@@ -860,6 +860,18 @@ SH_PRIOR = 300
 # used. Neutral on the 70-matchup re-score (0.5529 -> 0.5534); kept so goalies and skaters are pulled alike.
 ROS_SHRINK_G = {"SV": 0.6, "SHO": 0.5}
 ROS_SHRINK = {"PtD": 0.85, "G": 0.9, "A": 0.85, "PIM": 0.8, "SOG": 0.85, "STP": 0.9, "Hit": 1.0, "Blk": 0.85, "Tk": 0.75, "Cor": 0.8}
+# ... and in six categories the average it is pulled toward is that of players with his ice time (2026-12-23): a line per
+# position (forwards, defensemen) through the blended rates on ice time per game, all and power play, everyone with 3+
+# games, weighted by games; a player with few games gets mostly the plain pull (3 games of it), one with none all of it. A
+# third-liner is pulled toward third-liners, a first-liner toward first-liners, and the pull can be stronger (these
+# values instead of ROS_SHRINK's). Error against the plain pull, tools/research/ros_refit.py, lineup locks of weeks 11-12
+# scored on every game after them: Pt-D 0.976, G 0.982, A 0.987, SOG 0.976, STP 0.987, Tk 0.990; week by week from week 7:
+# 0.985-0.994. Whole past seasons (tools/research/ros_past.py, 2023-24 to 2025-26, games to Nov 14 or Dec 21 against the
+# rest of the season): 0.90-0.97, lower in 35 of 36. The values are halfway between what the two tests prefer (0.5-0.7
+# this season, 0.6-0.9 over whole seasons). PIM, hits and Cor gain nothing and keep the plain pull; blocks gained in one
+# past season and lost in two. docs/BUILD_NOTES.md "Toward players with his ice time".
+ROS_ICE = {"PtD": 0.7, "G": 0.7, "A": 0.7, "SOG": 0.8, "STP": 0.7, "Tk": 0.7}
+ROS_ICE_MIN = 3   # games: the line is fitted on players with this many, and a player's own ice time counts gp / (gp + 3)
 # Shots and blocks: the preseason projections run high this season (players' SOG so far 0.95 of what their preseason
 # rates said over the same games, Blk 0.97-0.98), so the preseason rate is scaled by that ratio (what the projected
 # players have done so far / what their preseason rates said, with PROJ_LEVEL_K skater-games at the projected rate
@@ -886,7 +898,8 @@ AVAIL_K = 20   # fallback only (a player with no weekly evidence file): preseaso
 # (fewer of them, starts not lineups): k = 5, lam = 0.9, 13-20% lower.
 AV_SK = {"k": 2, "lam": 0.5, "lineup": 1}
 AV_G = {"k": 5, "lam": 0.9, "lineup": 0}
-AV_WEEKS = 10            # weeks of evidence (0.5^10 < 0.1%; goalies 0.9^10 = 35%, so they use the whole season)
+AV_WEEKS = 10            # weeks of evidence (0.5^10 < 0.1%; for goalies, 0.9^10 = 35%, ten weeks did as well as all twelve:
+                         # tools/research/goalie_ros.py)
 AV_DIR = os.path.join(RAW, "avail")
 # a finished week is kept for good once it was read this many days after it ended. The NHL's report can miss a late game
 # the first night: the build of 2026-12-14 04:15 UTC stored week 11 one game short for the 38 players in TBL @ STL on
@@ -1187,6 +1200,30 @@ def availability(players, sched, season_start, weeks, today):
     return out, out_long, out_inj
 
 
+def ice_line(rows):
+    """Least squares line rate = b0 + b1 x ice time per game + b2 x power-play ice time per game, weighted by games.
+    rows = [(rate, minutes, PP minutes, games)]; None with too few rows (a week into the season)."""
+    if len(rows) < 30:
+        return None
+    a = [[0.0] * 4 for _ in range(3)]
+    for y, t, pp, g in rows:
+        x = (1.0, t, pp)
+        for i in range(3):
+            for j in range(3):
+                a[i][j] += g * x[i] * x[j]
+            a[i][3] += g * x[i] * y
+    for i in range(3):       # Gauss-Jordan
+        m = max(range(i, 3), key=lambda r: abs(a[r][i]))
+        if abs(a[m][i]) < 1e-9:
+            return None
+        a[i], a[m] = a[m], a[i]
+        a[i] = [v / a[i][i] for v in a[i]]
+        for r in range(3):
+            if r != i:
+                a[r] = [v - a[r][i] * w for v, w in zip(a[r], a[i])]
+    return [a[i][3] for i in range(3)]
+
+
 def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, avail_long=None, avail_inj=None):
     """2026-27 NHL stats so far -> p['ytd'] (Fantrax category order) and a rest-of-season projection that replaces
     p['p26'] (the preseason projection is kept in p['pre']). Nothing changes before the first game."""
@@ -1317,6 +1354,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
         return "nt" in p and not p["nt"]
 
     n = 0
+    ICE_GP = {}  # player -> ice time per game so far (all, power play) for the ROS_ICE pull
     rates = []   # (player, blended per-game rates in cats order, projected GP, GP so far) for the ROS_SHRINK pull below
     g_rates = []  # goalies: (player, [W per GP, GAA, SV%, SHO per GP], projected GP, GP so far) for ROS_SHRINK_G
     for p in players.values():
@@ -1356,6 +1394,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             rr = [(ROS_K[cat] * base[c] + ev[c]) / (ROS_K[cat] + h["gp"]) for c, cat in enumerate(cats)]
             new += [round(r * tot_gp, 2) for r in rr]
             rates.append((p, rr, tot_gp, h["gp"]))
+            ICE_GP[p["id"]] = (h["toi"] / h["gp"], h["pp"] / h["gp"])
             p["ytd"], p["pre"], p["p26"] = ytd, pre, new
             # ice time per game (minutes): this season all / power play, and last season's for the usage trend
             last = (sk_hist.get(nid) or {}).get(ROS_SEASON - 10001) or {}
@@ -1398,12 +1437,22 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
         sh = ROS_SHRINK.get(cat, 1.0)
         pool = [x for x in rates if cat != "PtD" or x[0]["pos"] == "D"]
         wsum = sum(g for _, _, _, g in pool)
-        if sh == 1.0 or not wsum:
+        if (sh == 1.0 and cat not in ROS_ICE) or not wsum:
             continue
         mu = sum(r[c] * g for _, r, _, g in pool) / wsum
         SHRINK_MU[cat] = round(mu, 4)
-        for p, r, tgp, _ in pool:
-            p["p26"][c + 1] = round((mu + sh * (r[c] - mu)) * tgp, 2)
+        lines, si = {}, ROS_ICE.get(cat)
+        if si is not None:     # toward players at his position with his ice time (ROS_ICE)
+            for d in (True, False):
+                lines[d] = ice_line([(r[c], *ICE_GP[p["id"]], g) for p, r, _, g in pool
+                                     if (p["pos"] == "D") == d and g >= ROS_ICE_MIN and p["id"] in ICE_GP])
+        for p, r, tgp, g in pool:
+            v = mu + sh * (r[c] - mu)
+            b = lines.get(p["pos"] == "D") if g and p["id"] in ICE_GP else None
+            if b:     # few games: mostly the plain pull
+                w, m = g / (g + ROS_ICE_MIN), b[0] + b[1] * ICE_GP[p["id"]][0] + b[2] * ICE_GP[p["id"]][1]
+                v = max(0.0, w * (m + si * (r[c] - m)) + (1 - w) * v)
+            p["p26"][c + 1] = round(v * tgp, 2)
     gw = sum(g for _, _, _, g in g_rates)
     for c, (cat, total, nd) in enumerate((("W", True, 2), ("GAA", False, 3), ("SV", False, 4), ("SHO", True, 2))):
         sh = ROS_SHRINK_G.get(cat, 1.0)
@@ -1415,7 +1464,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             v = mu + sh * (r[c] - mu)
             p["p26"][c + 1] = round(v * tgp, nd) if total else round(v, nd)
     lvl_txt = ", ".join("%s x%.3f" % (c, v) for c, v in proj_lvl.items())   # (no nested quotes in f-strings: CI runs Python 3.11)
-    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {lvl_txt}, goalies goals/shot x{g_sv:.3f} GAA x{g_gaa:.3f}; rates pulled toward the category averages by {ROS_SHRINK}, goalies {ROS_SHRINK_G})")
+    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {lvl_txt}, goalies goals/shot x{g_sv:.3f} GAA x{g_gaa:.3f}; rates pulled toward the category averages by {ROS_SHRINK}, toward players with the same ice time by {ROS_ICE}, goalies {ROS_SHRINK_G})")
     log(f"  rest-of-season games: {n_mis[0]} injured players expected to miss {n_mis[1]:.0f} more games in all ("
         f"{'curves from ' + os.path.relpath(INJ_CURVES, ROOT) if curves else 'no injury curves'})")
     return n
@@ -2423,7 +2472,7 @@ def main():
     league["hist"] = hist
     league["fxWeeks"] = fx_week_scores(h2h)
     league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR,
-                     "tk": {str(k): v for k, v in TK_LEVEL.items()}, "shrink": ROS_SHRINK, "shrinkG": ROS_SHRINK_G, "shrinkMu": SHRINK_MU}
+                     "tk": {str(k): v for k, v in TK_LEVEL.items()}, "shrink": ROS_SHRINK, "shrinkG": ROS_SHRINK_G, "ice": ROS_ICE, "shrinkMu": SHRINK_MU}
     if avail:
         league["ros"]["av"], league["ros"]["avG"] = AV_SK, AV_G
         if os.path.exists(INJ_CURVES):   # injury return curves for the engine's week-by-week games (E.games)
@@ -2435,7 +2484,7 @@ def main():
     league["penalties"] = cap_penalties(players, sheet, fx_moves)
     league["drafts"] = load_drafts(players)
     build_prospects(players, act27, hist26, bios, leagues)
-    write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_cor, league, opp)
+    write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, league, opp)
     write_calendars(weeks, h2h)
     write_aging(sk, bios, gk)
     write_comps(players, sk, bios, gk)
@@ -3048,11 +3097,11 @@ def rules_from_config():
     htd = C.get("hometownDiscount", {})
     return {
         "goalieMinGP": C.get("goalieMinGP", 2), "goalieMinCats": C.get("goalieMinCats", ["GAA", "SV%"]),
-        "goalieMinCatsNote": C.get("goalieMinCatsNote", ""), "goalieMinNote": C.get("goalieMinNote", ""),
-        "deadCapPct": C.get("deadCapPct", 0.5), "deadCapNote": C.get("deadCapNote", ""),
+        "goalieMinNote": C.get("goalieMinNote", ""),
+        "deadCapPct": C.get("deadCapPct", 0.5),
         "deadCapContracts": C.get("deadCapContracts", ["BID", "ELC1", "RFA1"]),
-        "irCapExempt": C.get("irCapExempt", True), "irNote": C.get("irNote", ""),
-        "minorsCapExempt": C.get("minorsCapExempt", True), "minorsNote": C.get("minorsNote", ""),
+        "irCapExempt": C.get("irCapExempt", True),
+        "minorsCapExempt": C.get("minorsCapExempt", True),
         "gradSkater": g.get("skaterGP", 84), "gradGoalie": g.get("goalieGP", 42), "gradNote": C.get("gradNote", ""),
         "elcSalary": e.get("salary", 1.5), "elcYears": e.get("years", 2), "elcNote": e.get("note", ""),
         "minSalary": C.get("minSalary", 1.0), "lineup": C.get("lineup", {"F": 12, "D": 6, "G": 2, "bench": 3}),
@@ -3096,7 +3145,7 @@ def write_career(old):
     log(f"wrote data/career.js ({os.path.getsize(os.path.join(OUT, 'career.js')) / 1e6:.2f} MB, {len(old)} players)")
 
 
-def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_cor, league, opp=None):
+def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, league, opp=None):
     plist = []
     for p in sorted(players.values(), key=lambda p: (p["gm"] is None, -(p["fxp"][0] or 0), p["n"])):
         o = {k: p[k] for k in ("id", "n", "t", "pos", "gm", "ct", "sal", "fxage", "s25", "p26", "fx", "fxp", "cgp") if k in p}
@@ -3133,7 +3182,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, hist26, beta_co
             {"name": "NHL stats API per-game team reports (opponent factors for weekly projections)", "url": "https://api.nhle.com/stats/rest/en/team/realtime?isGame=true"},
         ],
     }
-    offseason = {"act27": act27, "hist26": hist26}
+    offseason = {"act27": act27}
     # Safety net: never publish a build whose this-season NHL stats suddenly cover far fewer players than the last one
     # (on 2026-11-19 the NHL stats API started capping every response at 100 rows and a build went out with 177 of
     # ~860). Same season only; DP_ALLOW_SHRINK=1 overrides. The workflow then fails and the site keeps its last build.

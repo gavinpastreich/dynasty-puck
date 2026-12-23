@@ -59,7 +59,7 @@ The room is three parts:
    A max you can't afford yet (no open spots, or not enough cap space) is kept and says so ("It can't bid yet: …");
    it bids for you as soon as you have room, while he's up. Only a max shows as "Your max" on a card, not a plain bid.
    A quick **Bid** tap on a card that moved or changed price in the last moment and a half (a rival's bid re-sorted
-   the lots under your thumb) is held back with "That lot just changed": look, and tap again if you still want it.
+   the lots under your thumb) is held back with "That card just changed": look, and tap again if you still want it.
    While the auction is paused, or overnight when the league takes no bids overnight, the Bid buttons are off and the
    card says why and when they come back; the clocks read "🌙 stopped" and start counting again in the morning.
    Back in the room after a while away, a box at the top says what happened since you were last on that device: what
@@ -213,6 +213,17 @@ closes, to its nominator or its winner; when they go to the winner and the board
 leaves, an hour at most, every team with an open spot and none left gets one, so the auction can't run dry) or **turns** (an order, with an optional time limit per turn); the most players
 up at once; the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
 start time.
+
+**Settings that don't go together** are said in yellow under the rules on the setup form as you pick them, and on the
+Commissioner page. Nothing is refused:
+
+- turns with no time limit (the auction waits for a team that's away);
+- one player at a time on a clock of an hour or more, with how long the whole pool would take at the least;
+- more than ten players up at once on a clock of 15 minutes or less;
+- a clock of six hours or more with no overnight pause.
+
+Fewer nominations per team while the auction runs: a team that has more than the new number out on players keeps those,
+and its next nominations don't come back until it is down to the new number.
 
 Every settings change is in the public history.
 
@@ -517,7 +528,7 @@ over (the signing keys stay). A restore keeps them. A new setup or a restore doe
 
 If the disk can't take `alerts.json`, the server logs "alerts.json not saved" and carries on (the auction's own files
 are looked after separately). If `alerts.json` can't be read at the start (a damaged file), it is kept as
-`alerts.json.bad-<time>` and never written over, and the server starts with new keys: managers turn notifications on
+`alerts.json.bad-<time>` and never written over, and the copy in `backups/` takes its place. Without one the server starts with new keys: managers turn notifications on
 again.
 
 ### The container by itself
@@ -564,7 +575,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `--new-setup-key` | | print a new setup key |
 | `--new-commish-password` | | the commissioner's was lost: with the server stopped, print a new one, then stop (the teams stay signed in) |
 | `--verify` | | replay the record file, compare it with the saved state, then stop |
-| `--restore <file\|latest>` | | go back to a backup, paused, then stop |
+| `--restore <file\|latest>` | | go back to a backup, paused, then stop. In the real auction, a test's backup is refused and `latest` passes over it |
 
 ### Files in the data folder
 
@@ -575,7 +586,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `access.json` | password hashes, device key hashes, the setup key |
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
 | `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list and choices (see Alerts) |
-| `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them). `access-copy.json` in it holds the same hashes as `access.json` (no password or key), so this folder alone brings the whole room back |
+| `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them). `access-copy.json` in it holds the same hashes as `access.json` (no password or key) and `alerts-copy.json` is `alerts.json` again, so this folder alone brings the whole room back |
 | `alive` | when the server last ran |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
 | `reports.jsonl` | problems managers reported from the room (the last 2,000); a new setup puts the old ones aside |
@@ -661,7 +672,9 @@ One folder, one server: a second one started on the same folder stops itself wit
      at their lots and maxes, then resume. Open pages pick it up by themselves.
    - With only one backup file and no `access-copy.json`, nobody's password came along: the log prints a new commissioner
      password. Sign in with it, change it, and give each team a new one.
-   - Alerts: `alerts.json` isn't in the backups. After a lost machine managers turn 🔔 Alerts on again.
+   - Alerts come back with the backups folder too (`alerts-copy.json`). With only one backup file, managers turn 🔔 Alerts
+     on again.
+   - The backups folder holds the managers' alert email addresses: keep the off-machine copy private.
 10. **After**
    - Results → **📋 Copy for Google Sheets** and paste under the contract sheet's last row (or download the contract
      sheet rows), then download the results CSV and the full JSON.
@@ -676,7 +689,7 @@ Run these before any change to the room goes out:
   sign-in, reports, starting over, none of it in a real auction, and `test-night.js` with a stand-in for `cloudflared`.
 - `node tools/test/auction_testnight_browser_check.js` (Playwright, 40 seconds): the evening itself, from the printed link to a report read by the
   commissioner and a second round.
-- `node tools/test/check_auction_core.js`: the rules. About 890 checks, including:
+- `node tools/test/check_auction_core.js`: the rules. About 910 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
   - budgets and the reserve;
@@ -729,7 +742,7 @@ Run these before any change to the room goes out:
   - a sign-out that also stops a half-sent move, the commissioner's changes named in the history, files only the
     server's own account can read, broken-off downloads, formulas in the exports;
   - a stand-in for somebody else's server, with page code in every name and number, drawn on every auction page.
-- `node tools/test/check_auction_crash.js`: bad days for the server's machine (about 280 checks, under a minute on a quiet
+- `node tools/test/check_auction_crash.js`: bad days for the server's machine (about 360 checks, under a minute on a quiet
   machine; `ONLY=disk` runs one part):
   - killed at every single file operation of a bid, a restore, a setup and a test started over, and 12 times at random with four teams busy:
     every answered move is there once, a move sent again counts once, and the records rebuild the auction;
@@ -738,7 +751,7 @@ Run these before any change to the room goes out:
   - the data folder copied while it runs; only the backups left; one backup file on a new machine; a lost commissioner
     password; a restore or a second server beside a running one;
   - the clock jumping an hour ahead and back, a frozen machine, an automatic start the clock jumped over.
-- `node tools/test/check_auction_alerts.js`: alerts with the room closed (96 checks), against a stand-in push service
+- `node tools/test/check_auction_alerts.js`: alerts with the room closed (105 checks), against a stand-in push service
   that checks every notification the way the real ones do (the signature, the contact address, the encryption only
   that device can undo) and a stand-in mail server (both in `tools/test/auction_test_fakes.js`):
   - turning notifications on (an unknown push host or a bad key refused), two devices of one team, one browser
@@ -757,8 +770,8 @@ Run these before any change to the room goes out:
     devices, address and lists;
   - email alerts off after a new team password, "sign out everywhere" and a password change that signs the others
     out (not after one that doesn't); a new auction starts every team over;
-  - a disk that can't take `alerts.json` (logged, alerts still go) and a damaged `alerts.json` (kept aside, a new
-    start).
+  - a disk that can't take `alerts.json` (logged, alerts still go) and a damaged or lost `alerts.json` (kept
+    aside; the copy in `backups/` takes its place; without one, a new start).
 - `node tools/test/auction_browser_check.js`: 15 real browsers (14 managers + the commissioner) against one server:
   - simultaneous nominations;
   - a 13-way race for one bid;
@@ -783,7 +796,7 @@ Run these before any change to the room goes out:
     the offline copy, a page older or newer than the server; a slow phone network;
   - `server`: killed and started, taken back to a backup, an older copy of its folder put back, all with rooms open;
   - `cost`: 14 rooms asking from one address (measured: under 1% of one processor core).
-- `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (39 checks):
+- `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (42 checks):
   - the rules set on the setup form reach the server, and a new cap moves the budgets;
   - setup budgets equal HQ's next-season cap space;
   - locked rules ask before a change and the history says so;
@@ -807,12 +820,12 @@ Run these before any change to the room goes out:
   out, the queue for it, handing the turn over, the order moved, reversed and shuffled, nobody with room, a queue that
   waits for a turn when nominations go by tokens), a backup restored from the page, the end of the auction and
   a reopening (36 checks).
-- `node tools/test/auction_guard_browser_check.js`: what stops a costly mistake or says what really happened (28 checks): a
+- `node tools/test/auction_guard_browser_check.js`: what stops a costly mistake or says what really happened (29 checks): a
   team its calls put over the cap, calls nobody made, a bid far past the next one, times like 1:30, decisions in people's
   own words, a sale corrected in one step, undone bids said as that, clocks changed while a manager was away, the view-only
   link (what a guest sees, one link replaced by another), the Nominate list on a computer. Needs Playwright.
 - `node tools/test/auction_manager_browser_check.js`: a manager's side of a slow auction, on a phone and a computer
-  (49 checks):
+  (52 checks):
   - signing in: the team list starts at "Pick your team", a per-team link picks the team, the toast names it;
   - before the start: when nominations open and how many each team gets; 16 px fields on a phone;
   - typing in the search box while the room repaints keeps the letters in order and the caret at the end;
@@ -865,7 +878,7 @@ Run these before any change to the room goes out:
   - no console errors in any browser.
 
   Needs Docker, Playwright and the caddy image. Screenshots go to a temp folder it prints.
-- `node tools/test/check_auction_roundtrip.js` (16 checks, under a minute; needs Playwright, and Python with openpyxl): the way back
+- `node tools/test/check_auction_roundtrip.js` (17 checks, under a minute; needs Playwright, and Python with openpyxl): the way back
   into HQ. An auction with every kind of contract call and sales in every price band; the Results page's two copies pasted
   under last season's contract sheet; the site moved to the new season on a scratch copy and its data built. Every player
   won or kept must then have the right team, salary, contract type, years and what comes after, every team the cap space and

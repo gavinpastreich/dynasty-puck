@@ -35,7 +35,7 @@
   DP.liveOdds = function (a, b) {
     var sc = DP.league.score, E = DP.E, k = oddsKey(a, b, sc);
     if (!sc || !sc.teams) return null;
-    var g = (DP.meta.h2h || []).filter(function (m) { return m[0] === sc.week && m[1] === b && m[2] === a; })[0];
+    var g = DP.E.weekGames(sc.week).filter(function (m) { return m[1] === b && m[2] === a; })[0];
     if (g) { if (!DP.liveOddsCache[k]) { var o = DP.liveOdds(b, a); DP.liveOddsCache[k] = o ? flipOdds(o) : null; } return DP.liveOddsCache[k]; }
     if (!DP.liveOddsCache[k]) DP.liveOddsCache[k] = E.liveOdds(a, b, sc, 3000);
     return DP.liveOddsCache[k];
@@ -71,6 +71,8 @@
   // and a live run started before the key existed put week 12's back
   feed.better = function (sc, cur) {
     if (!sc || !sc.week || !sc.teams || !Object.keys(sc.teams).length || sc.test) return false;
+    // half a file: a team left out would read as a team with nothing in any category (and its odds with it)
+    if (DP.E.weekGames(sc.week).some(function (g) { return !sc.teams[g[1]] || !sc.teams[g[2]]; })) return false;
     if (!cur || sc.week !== cur.week) return !cur || sc.week > cur.week;
     return Date.parse(sc.asOf) > Date.parse(cur.asOf) && !(sc.est && !cur.est);
   };
@@ -90,6 +92,7 @@
         var cur = DP.league.score, changed = false;
         if (feed.better(sc, cur)) {
           DP.league.score = sc; DP.liveOddsCache = {}; changed = true;
+          if (sc.final && sc.week > DP.E.REG_WEEKS) DP.E.version++;   // a playoff week just ended: the bracket and the title odds are worked out again with it
         }
         if (done) done(changed);
       })
@@ -132,9 +135,11 @@
       var E = DP.E, sc = DP.league.score, me = DP.state.team, H = E.history();
       var h = '<div class="page-head"><h1>' + ui.icon('live') + 'Live Scoreboard</h1><p class="sub">Every category of every matchup: each team\'s locked Fantrax lineup × what those players did in NHL games that week. The week in progress updates during games and the rest of it is simulated; finished weeks are final. Fantrax is the official score.</p></div>';
       if ((!sc || !sc.week) && !H.n) {
-        h += '<div class="callout">The scoreboard starts once Week 1 is underway. ' + esc(DP.lockText && DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Meanwhile, see the <a href="#/preview">Weekly Preview</a>.</div>';
+        h += E.nowWeek() > 0 ? '<div class="callout warn">The weekly scores aren\'t in the data right now.</div>' : '<div class="callout">The scoreboard starts once Week 1 is underway. ' + esc(DP.lockText && DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Meanwhile, see the <a href="#/weekly?w=next">preview of every matchup</a>.</div>';
         el.innerHTML = h; return;
       }
+      // the week that has locked isn't scored yet: the first hours after the lock, or a refresh that failed
+      var nw = E.nowWeek(); if (!E.seasonOver() && nw >= 0 && (!sc || !(sc.week > nw))) h += '<div class="callout small" data-note="noscore">' + esc(DP.weekName(nw).charAt(0).toUpperCase() + DP.weekName(nw).slice(1)) + ' has locked, but its scores aren\'t in yet. They come with the week\'s first games.</div>';
       // weeks to choose from: the one in progress (or just finished) + every archived week
       var curN = sc && sc.week ? sc.week : null, opts = [];
       if (curN) opts.push({ n: curN, cur: true, final: !!sc.final });
@@ -154,10 +159,10 @@
       U.qs('#lv-week', el).addEventListener('change', function (e) { DP.go('live', null, { w: e.target.value }); });
       U.qs('#lv-img', el).addEventListener('click', function () {
         var hw = H.weeks.filter(function (x) { return x.n === sel.n; })[0];
-        var games = sel.cur ? DP.meta.h2h.filter(function (m) { return m[0] === sel.n; }).map(function (m) {
+        var games = sel.cur ? DP.E.weekGames(sel.n).map(function (m) {
           var od = DP.liveOdds(m[1], m[2]), ls = od ? E.liveScore(od) : [0, 0, E.NC], fav = od && od.win >= od.loss;
           return { kind: 'game', a: m[1], b: m[2], sa: ls[0], sb: ls[1], win: ls[0] > ls[1] ? m[1] : ls[1] > ls[0] ? m[2] : null, note: [ls[2] ? ls[2] + ' tied' : '', od && !sc.final ? U.teamAbbr(fav ? m[1] : m[2]) + ' ' + U.pct(fav ? od.win : od.loss) + ' to win' : ''].filter(Boolean).join(' · ') };
-        }) : (hw ? hw.games : []).map(function (g) { return { kind: 'game', a: g.a, b: g.b, sa: g.sa.W, sb: g.sb.W, win: g.sa.W > g.sb.W ? g.a : g.sb.W > g.sa.W ? g.b : null, note: g.sa.T ? g.sa.T + ' tied' : '' }; });
+        }) : (hw ? DP.weekResults(hw) : []).map(function (g) { return { kind: 'game', a: g.a, b: g.b, sa: g.sa.W, sb: g.sb.W, win: g.win || (g.sa.W > g.sb.W ? g.a : g.sb.W > g.sa.W ? g.b : null), note: g.sa.T ? g.sa.T + ' tied' : '' }; });
         var fin = !sel.cur || sel.final;
         DP.shareCard({ title: weekLabel(w) + (fin ? ' final' : ' so far'), sub: dateRange(w.start, w.end) + (fin ? '' : ' · categories each side leads now'), rows: games }, 'dynasty-puck-week-' + sel.n + (fin ? '-final' : '-live') + '.png');
       });
@@ -178,14 +183,14 @@
         if (!d.hidden && d.dataset.week) loadLines(d);
       });
       if (sel.cur) {
-        var games = w.po ? [] : DP.meta.h2h.filter(function (g) { return g[0] === w.n; });
+        var games = DP.E.weekGames(w.n);
         games.sort(function (x, y) { return (y[1] === me || y[2] === me ? 1 : 0) - (x[1] === me || x[2] === me ? 1 : 0); });
         setTimeout(function () {
           var box = U.qs('#live-games', el); if (!box) return;
           // your matchup, then who is short of goalie games, then the rest of the league
           var cards = games.map(function (g) { return g[2] === me ? card(g[2], g[1], sc, me) : card(g[1], g[2], sc, me); }), mineN = games.length && (games[0][1] === me || games[0][2] === me) ? 1 : 0;
           cards.splice(mineN, 0, DP.goalieWatchHtml(DP.goalieWatch(sc)));
-          box.innerHTML = cards.join('') || '<p class="muted">Playoff pairings come from the final standings; open a matchup from the Weekly Matchup page.</p>';
+          box.innerHTML = cards.join('') || (w && !w.po ? '<p class="muted">No matchups are on the schedule for this week.</p>' : '') || '<p class="muted">The playoff pairings come from the final standings, which aren\'t in yet. The <a href="#/playoffs">Playoff Picture</a> has the projected bracket.</p>';
         }, 20);
       } else U.qsa('[data-week]', el).forEach(function (d) { if (!d.hidden) loadLines(d); });
     }
@@ -196,7 +201,7 @@
   DP.goalieWatch = function (sc) {
     var E = DP.E, min = E.RULES.goalieMinGP || 2; if (!sc || !sc.week || !sc.teams || sc.final) return [];
     var out = [];
-    DP.meta.h2h.filter(function (g) { return g[0] === sc.week; }).forEach(function (g) {
+    DP.E.weekGames(sc.week).forEach(function (g) {
       var o = DP.liveOdds(g[1], g[2]); if (!o) return;
       [[g[1], o.ggpA, o.left && o.left[0]], [g[2], o.ggpB, o.left && o.left[1]]].forEach(function (x) {
         if (x[1] >= min) return;
@@ -243,10 +248,15 @@
     return h + '<div id="live-games"' + (me ? ' class="lv-fold"' : '') + '><p class="muted">Simulating the rest of the week…</p></div>';
   }
 
+  // the matchups of a finished week: the schedule's, or the playoff bracket's (E.history keeps those apart)
+  DP.weekResults = function (w) { return w ? (w.games && w.games.length ? w.games : w.po || []) : []; };
+  // who goes through from a playoff matchup in whichever order the two teams are asked for (level: the higher seed)
+  DP.poThrough = function (a, b, n) { var g = DP.E.weekGames(n).filter(function (m) { return (m[1] === a && m[2] === b) || (m[1] === b && m[2] === a); })[0]; return g ? DP.E.poWinner(g[1], g[2], n - 1) : null; };
+  function poTie(n) { return n > DP.E.REG_WEEKS ? ' title="Level on categories: the site sends the higher seed through (its assumption; Fantrax decides)"' : ''; }
   function card(a, b, sc, me) {
     var E = DP.E, o = DP.liveOdds(a, b), sNow = E.liveScore(o), key = a + '|' + b, id = 'l' + key.replace(/[^A-Za-z0-9]/g, '_');
     var onA = playing(a, sc), onB = playing(b, sc), fin = !!sc.final;
-    var badge = fin ? (sNow[0] === sNow[1] ? '<span class="u-right badge warn">Final: tied</span>' : '<span class="u-right badge good">Final: ' + esc(U.teamName(sNow[0] > sNow[1] ? a : b)) + ' won</span>')
+    var badge = fin ? (sNow[0] === sNow[1] ? '<span class="u-right badge warn"' + poTie(sc.week) + '>Final: tied' + (sc.week > E.REG_WEEKS ? ', ' + esc(U.teamName(DP.poThrough(a, b, sc.week) || a)) + ' through' : '') + '</span>' : '<span class="u-right badge good">Final: ' + esc(U.teamName(sNow[0] > sNow[1] ? a : b)) + ' won</span>')
       : '<span class="badge ' + (Math.abs(o.win - o.loss) < 0.2 ? 'warn' : 'good') + '" style="margin-left:auto">' + esc(U.teamAbbr(o.win >= o.loss ? a : b)) + ' ' + U.pct(Math.max(o.win, o.loss)) + ' to win</span>';
     var h = '<div class="u-mb card lv-card' + (a === me || b === me ? ' mine-card' : '') + '">' + title(a, b, sNow[0], sNow[1], sNow[2], badge);
     // "now" only while the feed is fresh (eighth HQ usability test: "On the ice now" under "Not live · 7 h ago")
@@ -332,11 +342,11 @@
     if (!W) return '<div class="callout warn">No category totals stored for this week.</div>';
     var corTxt = W.cor === 'model' ? 'Cor is estimated from shot attempts' : 'Cor counted from the NHL play-by-play, not Fantrax\'s own records';
     var h = '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ') · <b>final</b>' + (W.final ? '' : ' (stat corrections can still move a number for a day or two)') + '. ' + (W.fx ? 'Scores are Fantrax\'s official ones. The category numbers are rebuilt from the locked lineups and NHL stats (' + corTxt + '), so in a close call they can disagree with Fantrax; those matchups say so.' : 'Rebuilt from the locked lineups and NHL stats (' + corTxt + '), so a near-tie can differ from Fantrax.') + '</div>';
-    var games = W.games.slice().sort(function (x, y) { return (y.a === me || y.b === me ? 1 : 0) - (x.a === me || x.b === me ? 1 : 0); });
-    if (!games.length) return h + '<p class="muted">No head-to-head schedule stored for this week.</p>';
+    var games = DP.weekResults(W).slice().sort(function (x, y) { return (y.a === me || y.b === me ? 1 : 0) - (x.a === me || x.b === me ? 1 : 0); });
+    if (!games.length) return h + '<p class="muted">' + (w.po ? 'The playoff pairings for this week aren\'t settled here yet.' : 'No head-to-head schedule stored for this week.') + '</p>';
     games.forEach(function (g) {
       var va = W.vec[g.a], vb = W.vec[g.b], key = W.n + ':' + g.a + '|' + g.b, id = 'p' + key.replace(/[^A-Za-z0-9]/g, '_');
-      var res = g.sa.W === g.sb.W ? '<span class="u-right badge warn">Tied</span>' : '<span class="u-right badge good">' + esc(U.teamName(g.sa.W > g.sb.W ? g.a : g.b)) + ' won</span>';
+      var res = g.sa.W === g.sb.W ? '<span class="u-right badge warn"' + (g.win ? poTie(W.n) : '') + '>Tied' + (g.win ? ', ' + esc(U.teamName(g.win)) + ' through' : '') + '</span>' : '<span class="u-right badge good">' + esc(U.teamName(g.sa.W > g.sb.W ? g.a : g.b)) + ' won</span>';
       h += '<div class="u-mb card lv-card' + (g.a === me || g.b === me ? ' mine-card' : '') + '">' + title(g.a, g.b, g.sa.W, g.sb.W, g.sa.T, res) +
         '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false">Categories ▾</button><div class="lv-body">' +
         '<div class="tbl-wrap"><table class="t"><thead><tr><th>Cat</th><th class="num">' + esc(U.teamAbbr(g.a)) + '</th><th class="num">' + esc(U.teamAbbr(g.b)) + '</th><th class="num" title="Share of the other 13 teams this number would have beaten that week">' + esc(U.teamAbbr(g.a)) + ' vs league</th><th class="num">' + esc(U.teamAbbr(g.b)) + ' vs league</th></tr></thead><tbody>' +

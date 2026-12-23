@@ -21,7 +21,7 @@
     { k: 'over', t: 'Try to bid more than you can afford', w: 'The room says no, and why.' },
     { k: 'queue', t: 'Line up two players in your nomination queue', w: 'They go up by themselves when you can nominate.', done: function (v) { return !!(v.my && v.my.nq && (v.my.nq.items || []).length > 1); } },
     { k: 'star', t: 'Put a ★ on a player you want', w: 'He\'s on "★ My list", and you\'re told when he goes up.', done: function () { return Object.keys(AU.want() || {}).length > 0; } },
-    { k: 'alert', t: 'Turn on 🔔 Alerts and send yourself a test', w: 'It arrives with the room closed.', srv: 1, done: function () { var a = AU.al; return !!(a && ((a.web && a.web.on) || (a.mail && a.mail.ok))); } },
+    { k: 'alert', t: 'Turn on Alerts (the bell) and send yourself a test', w: 'It arrives with the room closed.', srv: 1, done: function () { var a = AU.al; return !!(a && ((a.web && a.web.on) || (a.mail && a.mail.ok))); } },
     { k: 'sleep', t: 'Lock your phone for two minutes, then come back', w: 'The room catches up by itself and says what you missed.' },
     { k: 'net', t: 'Switch from Wi-Fi to mobile data and bid', w: 'The bid counts once.', srv: 1 },
     { k: 'win', t: 'Win a player, then look at your cap', w: 'Teams & cap shows his salary, his years and what you have left.', done: function (v, me) { return v.done.some(function (d) { return d.by === me && !d.ret && !d.void; }); } },
@@ -49,14 +49,14 @@
     if (v.status !== 'setup') all.forEach(function (x) { if (d[x.k] === undefined && x.done && x.done(v, me)) { mark(x.k, true); d[x.k] = 1; } });
     var n = all.filter(function (x) { return d[x.k]; }).length, left = n < all.length;
     var row = function (x) { return '<li><label><input type="checkbox" data-try="' + x.k + '"' + (d[x.k] ? ' checked' : '') + '> <span' + (d[x.k] ? ' class="muted"' : '') + '><b>' + esc(x.t) + '.</b> <span class="small muted">' + esc(x.w) + '</span></span></label></li>'; };
-    return '<details class="card aur-try"' + (U.store.get('aur_tryopen', left) ? ' open' : '') + '><summary>' + ui.icon('flask') + '<b>Things to try</b> <span class="muted small">' + (left ? n + ' of ' + all.length + ' done' : 'all done, thank you') + '</span></summary><ul>' + L.me.map(row).join('') + '</ul>' +
+    return '<details class="card aur-try"' + (U.store.get('aur_tryopen', left && window.innerWidth > 860) ? ' open' : '') + '><summary>' + ui.icon('flask') + ' <b>Things to try</b> <span class="muted small">' + (left ? n + ' of ' + all.length + ' done' : 'all done, thank you') + '</span></summary><ul>' + L.me.map(row).join('') + '</ul>' +
       (L.cm.length ? '<p class="small muted">For the commissioner:</p><ul>' + L.cm.map(row).join('') + '</ul>' : '') +
       '<p class="small muted">Most tick themselves when it happens.' + (srv ? ' Anything odd or annoying: <button type="button" class="btn sm" data-report="1">Report a problem</button>' : '') + '</p></details>';
   };
   // refused for money: the "try to overbid" item (the room refuses some bids before sending them, and says so under the box)
   var act0 = AU.act;
   AU.act = function (a) { return act0(a).then(function (r) { if (r && !r.ok && /^(bid|max|nominate)$/.test(a.type) && /most (you|this team) can bid|afford|cap space|budget/i.test(r.err || '')) mark('over', true); return r; }); };
-  document.addEventListener('input', function (e) { var f = e.target.closest && e.target.closest('.aurapp .aur-lot form'); if (f) setTimeout(function () { var b = U.qs('.aur-hint .bad', f.closest('.aur-lot') || f); if (b && /most you can/i.test(b.textContent)) mark('over', true); }, 50); });
+  document.addEventListener('input', function (e) { var f = e.target.closest && e.target.closest('.aurapp .aur-lot form, #aur-bmf'); if (f) setTimeout(function () { var b = U.qs('.aur-hint .bad, .aur-hint .warn', f.closest('.aur-lot') || f); if (b && /most you can/i.test(b.textContent)) mark('over', true); }, 50); });
   var hid = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { hid = Date.now(); return; }
@@ -71,8 +71,8 @@
   AU.testBar = function (v) {
     if (!v.settings.test) return '';
     var b = v.bots || [], n = v.teams.length - b.length;
-    return '<div class="callout info aur-test">' + ui.icon('flask') + ' <b>Test auction.</b> Nothing here counts.' +
-      (v.settings.bots ? ' ' + (n ? n + ' of ' + v.teams.length + ' teams signed in' : 'Nobody has signed in as a team yet') + (b.length ? '; <span title="' + esc(listNames(b)) + '">the computer plays ' + (!n ? 'all ' + b.length : b.length === 1 ? 'the other one' : 'the other ' + b.length) + '</span>' : '') + '.' : '') + '</div>';
+    return ' <span class="aur-test">' + ui.icon('flask') + ' Nothing counts.' +
+      (v.settings.bots ? '<span class="aur-wide"> ' + (n ? n + ' of ' + v.teams.length + ' teams signed in' : 'Nobody has signed in as a team yet') + (b.length ? '; <span title="' + esc(listNames(b)) + '">the computer plays ' + (!n ? 'all ' + b.length : b.length === 1 ? 'the other one' : 'the other ' + b.length) + '</span>' : '') + '.</span>' : '') + '</span>';
   };
 
   // ---------------------------------------------------------------- report a problem

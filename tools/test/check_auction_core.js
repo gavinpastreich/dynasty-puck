@@ -772,6 +772,33 @@ function mkCalls(o) {
   ok(!A.tick(S, T0 + 200e3) && S.lots.length === 2, 'queue: nothing goes up while paused');
 })();
 
+// ------------------------------------------------------------------ fewer nominations per team while they are out on players
+(function () {
+  const S = mk({ settings: { openSecs: 600, extSecs: 60, nomPerTeam: 2 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'fewer nominations: start');
+  must(go(S, T0 + 1e3, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'fewer nominations: A nominates'); must(go(S, T0 + 2e3, 'A', { type: 'nominate', pid: 'p2', amt: 100 }), 'fewer nominations: and again');
+  must(go(S, T0 + 3e3, 'B', { type: 'nominate', pid: 'p3', amt: 100 }), 'fewer nominations: B once');
+  must(go(S, T0 + 4e3, null, { type: 'cm.settings', patch: { nomPerTeam: 1 } }, 1), 'fewer nominations: 2 -> 1');
+  eq([S.tok.A, S.tok.B, S.tok.C, S.owe], [0, 0, 1, { A: 1 }], 'fewer nominations: B, C lose one, A owes one');
+  A.tick(S, T0 + 601.5e3); eq([S.lots.length, S.tok.A], [2, 0], 'fewer nominations: A\'s first player sold settles what it owed');
+  const d = S.done.find((x) => x.pid === 'p1'); eq([d.tok, d.owe], ['', 'A'], 'fewer nominations: ...and the sale says so');
+  A.tick(S, T0 + 604e3); eq([S.lots.length, S.tok.A, S.tok.B, S.owe], [0, 1, 1, {}], 'fewer nominations: everybody ends with 1');
+  must(go(S, T0 + 605e3, null, { type: 'cm.unsell', lot: d.id, how: 'reopen' }, 1), 'fewer nominations: that sale reopened');
+  eq([S.tok.A, S.owe], [1, { A: 1 }], 'fewer nominations: reopening the sale brings the debt back');
+  must(go(S, T0 + 606e3, null, { type: 'cm.settings', patch: { nomPerTeam: 3 } }, 1), 'fewer nominations: 1 -> 3'); eq([S.tok.A, S.tok.B, S.owe], [2, 3, {}], 'fewer nominations: more again, less what is owed');
+  eq(A.audit(S), [], 'fewer nominations: the sums are right');
+})();
+
+// ------------------------------------------------------------------ settings that work but don't go together
+(function () {
+  const c = (o, players) => { const r = A.cleanSettings(o, A.defaults()); if (r.err) throw new Error(r.err); return A.cautions(r.set, 14, players == null ? 60 : players); };
+  eq(c({}), [], 'cautions: none for the usual slow auction');
+  eq(c({ nomMode: 'turns', nomSecs: 60, openSecs: 60, extSecs: 15, maxLots: 1 }), [], 'cautions: none for one player at a time on a live evening');
+  ok(/no time limit/.test(c({ nomMode: 'turns', nomSecs: 0, openSecs: 60, extSecs: 15, maxLots: 1 }).join()), 'cautions: turns with no time limit');
+  ok(/60 players would take at least 90 days/.test(c({ nomMode: 'turns', nomSecs: 60, maxLots: 1 }).join()), 'cautions: one at a time on a day-long clock: ' + c({ nomMode: 'turns', nomSecs: 60, maxLots: 1 }).join());
+  ok(/28/.test(c({ openSecs: 180, extSecs: 45 }).join()), 'cautions: 28 players at once on a clock of minutes');
+  ok(/middle of the night/.test(c({ sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } }).join()), 'cautions: a day-long clock with no overnight pause');
+})();
+
 // ------------------------------------------------------------------ found by the 2026-12-22 fuzzing
 // a refused team edit changes nothing (the budget used to change before the bad spots were noticed, unrecorded)
 (function () {

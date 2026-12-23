@@ -108,7 +108,7 @@ async function call(method, p, tok, body) {
     await pg.selectOption('#aur-lt', teams[i].t);
     await pg.fill('#aur-lp', pwOf(teams[i].name));
     await pg.click('#aur-lf2 button');
-    await pg.waitForSelector('#aur-nom', { timeout: 30000 });
+    await pg.waitForSelector('.aur-me', { timeout: 30000 });
     await pg.waitForFunction(() => DP.AU.live === 'live', null, { timeout: 30000 });
     return pg;
   };

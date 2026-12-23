@@ -48,7 +48,7 @@
   // all (optional, the whole log): a window that opens with a return from "out" (injury, healthy scratch) is measured
   // from where he was before he went out, so coming back to the same spot is no move and coming back higher is a
   // promotion. Breakout Watch passes it (eighth data audit: Sennecke's Nov 19 returns to F2 and PP1 undid a Nov 18
-  // scratch just outside the 30 days and counted as two promotions); the Line & PP Changes page shows the raw moves.
+  // scratch just outside the 30 days and counted as two promotions); the Lines & Ice Time page shows the raw moves.
   DP.lineNet = function (evs, all) {
     var by = {}, out = [];
     evs.forEach(function (e) { var k = e.t + '|' + e.n + '|' + e.k; (by[k] = by[k] || []).push(e); });
@@ -78,7 +78,7 @@
       var one = function (e) { return ui.plink(e.p) + ' ' + chip(e); };
       li.hidden = false;
       li.innerHTML = '<span class="ic" aria-hidden="true">' + ui.icon('shuffle') + ' </span><span>' + (mine.length ? 'Your players\' line moves: ' + mine.slice(0, 4).map(one).join(', ') + (mine.length > 4 ? ' +' + (mine.length - 4) + ' more' : '') : '') +
-        (mine.length && fa.length ? '. ' : '') + (fa.length ? 'Free agents moving up: ' + fa.slice(0, 3).map(one).join(', ') : '') + '</span><a class="u-right small" href="#/lines">→</a>';
+        (mine.length && fa.length ? '. ' : '') + (fa.length ? 'Free agents moving up: ' + fa.slice(0, 3).map(one).join(', ') : '') + '</span><a class="u-right small" href="#/lines?view=moves">→</a>';
     });
   };
 
@@ -121,14 +121,18 @@
     });
   }
   DP.pages.lines = {
-    title: 'Line & PP Changes',
+    title: 'Lines & Ice Time',
     render: function (el, hsh) {
       var q = hsh.q, me = DP.state.team, days = +q.days || 7;
-      var h = '<div class="page-head"><h1>' + ui.icon('lines') + 'Line & PP Changes</h1><p class="sub">Night-to-night moves in Daily Faceoff\'s depth charts: power-play units, top-six forwards and top-four defense, in and out of the lineup, and the goalie order. A promotion is often the first sign of more points; a scratch means no games.</p></div>';
-      el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the depth-chart log…</p></div>';
+      var V = ui.views([['moves', 'Line changes'], ['ice', 'Ice time']], q.view || (q.days || q.all ? 'moves' : q.sort || q.owner || q.age ? 'ice' : ''), 'linesView', 'Lines & Ice Time views');
+      var h = '<div class="page-head"><h1>' + ui.icon('lines') + 'Lines & Ice Time</h1><p class="sub">Who moved up or down in the lineup, on the power play and in net, and who is getting more minutes. A promotion is often the first sign of more points; a scratch means no games. Lines from Daily Faceoff\'s depth charts, minutes from the NHL, both nightly.</p></div>';
+      el.innerHTML = h + V.html + '<div class="lz" data-tv="moves"><p class="muted small">Loading the depth-chart log…</p></div><div data-tv="ice" id="ln-ice"></div>';
+      var ice = 0;
+      V.wire(el, function (v) { if (v === 'ice' && !ice++) DP.iceView(U.qs('#ln-ice', el), q); });
       DP.loadDepthLog(function (L) {
         var box = U.qs('.lz', el); if (!box) return;
-        if (!L || !L.events.length) { box.innerHTML = '<div class="callout">No depth-chart changes logged yet. They come with the nightly refresh.</div>'; return; }
+        if (!L) { box.innerHTML = '<div class="callout">The history of line changes didn\'t load.</div>'; return; }
+        if (!L.events.length) { box.innerHTML = '<div class="callout">No depth-chart changes logged yet. They come with the nightly refresh.</div>'; return; }
         var all = DP.lineEvents(L, days), raw = all.filter(function (e) { return e.p; }), inLeague = DP.lineNet(raw), every = q.all === '1';
         var hh = '<div class="controls"><div class="seg" role="group">' + [3, 7, 14, 30].map(function (d) { return '<button data-days="' + d + '" class="' + (d === days ? 'on' : '') + '">' + d + ' days</button>'; }).join('') + '</div><span class="small muted">' + inLeague.length + ' changes for ' + Object.keys(inLeague.reduce(function (o, e) { o[e.p.id] = 1; return o; }, {})).length + ' players (' + raw.length + ' night-to-night moves) in the league\'s player pool · Daily Faceoff, compared night to night</span></div>';
         var li = function (e) { return '<li><div class="fml">' + ui.pcell(e.p, { pos: 1 }) + '<div class="fmd small muted">' + esc(KIND[e.k]) + ' · ' + esc(U.date(new Date(e.d + 'T12:00:00Z'))) + (e.n0 > 1 ? ' (' + e.n0 + ' moves)' : '') + ' · ' + ui.owner(e.p) + '</div></div><span class="fmr">' + chip(e) + '</span></li>'; };
@@ -139,10 +143,10 @@
           (faUp.length ? '<ul class="list-plain fmlist">' + faUp.slice(0, 12).map(li).join('') + '</ul>' : '<p class="small muted">None in this window.</p>') + '</div>';
         if (!me) hh += '<div class="card"><h2>Your players</h2><p class="small muted">Pick your team at the top of the page to see every move for your players here.</p></div>';
         else hh += '<div class="card"><h2>' + U.teamBadge(me) + ' Your players</h2><div class="hint">Every move for ' + esc(U.poss(U.teamName(me))) + ' players, newest first.</div>' + (mine.length ? '<ul class="list-plain fmlist">' + mine.slice(0, 15).map(li).join('') + '</ul>' : '<p class="small muted">No changes for your players in this window.</p>') + '</div>';
-        hh += '</div><div class="u-mt card flush"><h2>' + (every ? 'Every nightly change' : 'Every player who moved') + '</h2><div class="hint">' + (every ? 'Each night\'s change on its own. <a href="#/lines' + (days !== 7 ? '?days=' + days : '') + '">Show one row per player</a> (where he started the window and where he is now).' : 'One row per player and kind: where he was at the start of the window and where he is now (a move that was undone is left out). <a href="#/lines?all=1' + (days !== 7 ? '&days=' + days : '') + '">Show every nightly change</a>.') + '</div><div id="ln-t" class="u-pad u-padb"></div></div>';
+        hh += '</div><div class="u-mt card flush"><h2>' + (every ? 'Every nightly change' : 'Every player who moved') + '</h2><div class="hint">' + (every ? 'Each night\'s change on its own. <a href="#/lines?view=moves' + (days !== 7 ? '&days=' + days : '') + '">Show one row per player</a> (where he started the window and where he is now).' : 'One row per player and kind: where he was at the start of the window and where he is now (a move that was undone is left out). <a href="#/lines?all=1' + (days !== 7 ? '&days=' + days : '') + '">Show every nightly change</a>.') + '</div><div id="ln-t" class="u-pad u-padb"></div></div>';
         box.innerHTML = hh + '<div class="mvz"></div>';
         movesCard(U.qs('.mvz', box), days, me);
-        U.qsa('[data-days]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('lines', null, { days: b.dataset.days === '7' ? undefined : b.dataset.days, all: every ? '1' : undefined }); }); });
+        U.qsa('[data-days]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('lines', null, { view: 'moves', days: b.dataset.days === '7' ? undefined : b.dataset.days, all: every ? '1' : undefined }); }); });
         ui.table(U.qs('#ln-t', el), {
           rows: (every ? raw : inLeague).slice().reverse(), sort: 'd', csv: 'line-changes.csv', search: function (e) { return e.n + ' ' + e.t; },
           rowCls: function (e) { return e.p.gm && e.p.gm === me ? 'mine' : ''; },

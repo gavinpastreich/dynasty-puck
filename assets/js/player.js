@@ -30,11 +30,11 @@
   // the last step of the rest-of-season projection (Rules, section 1 "Spread"): each rate pulled toward its category's average
   function shrinkTxt(p) {
     var r = DP.league.ros || {}, sh = p.G ? r.shrinkG : r.shrink; if (!sh) return '';
-    var v = Object.keys(sh).map(function (k) { return sh[k]; }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
+    var v = Object.keys(sh).map(function (k) { return !p.G && r.ice && r.ice[k] ? r.ice[k] : sh[k]; }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
     var pc = function (x) { return Math.round(x * 100) + '%'; };
     var rng = Math.round(lo * 100) + '–' + pc(hi);
     return p.G ? ' Then his SV% and shutout rate are pulled toward the goalie average (he keeps ' + pc(sh.SV) + ' and ' + pc(sh.SHO) + ' of his gap from it), since goalies projected far from average fell back toward it this season.'
-      : ' Then each category is pulled toward its average (he keeps ' + rng + ' of his gap from it, depending on the category), since the highest projections fell back this season and the lowest did better (Rules, section 1).';
+      : ' Then each category is pulled toward its average' + (r.ice ? ', in ' + Object.keys(r.ice).length + ' of them the average of players at his position with his ice time' : '') + ' (he keeps ' + rng + ' of his gap from it, depending on the category), since the highest projections fell back this season and the lowest did better (Rules, section 1).';
   }
   function rosK(p) {
     var r = DP.league && DP.league.ros, k = r && (p.G ? r.kG : r.k);
@@ -87,7 +87,7 @@
     var why = ['recent weeks count most', 'games missed while day-to-day included'];
     if (!p.ytd) why.push('no NHL games yet this season');
     if (p.inj && /IR|OUT|Injured/i.test(p.inj[0])) why.push('weeks on the injury list left out');
-    else if (!p.G) why.push(p.dep && p.dep.ln ? 'in tonight\'s lineup (' + p.dep.ln + ')' : 'not in tonight\'s Daily Faceoff lineup');
+    else if (!p.G) why.push(p.dep && p.dep.ln ? 'in his team\'s lineup on Daily Faceoff (' + p.dep.ln + ')' : 'not in his team\'s lineup on Daily Faceoff');
     return '<p class="u-mts small"><b>' + ui.icon('plan') + ' Availability</b>: about <b>' + U.fmt(rem, 0) + '</b> of ' + esc(p.nt26) + '\'s ' + left + ' games left' +
       (mis ? '. Listed ' + esc(p.inj[0] + (p.inj[2] ? ', ' + p.inj[2] : '')) + ': players listed that way this season went on to miss about <b>' + U.fmt(mis, 0) + '</b> more of their team\'s games, then he plays about ' + U.pct(rest) + ' of the rest' : ' (about ' + U.pct(rest) + ' of them)') +
       // on the injury list the week line replaces the recent share (the weekly model uses the list, then his long-run share)
@@ -103,7 +103,7 @@
         var cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
         var ev = (M.ev || []).filter(function (m) { return m[1] === p.nhl && m[0] >= cut; });
         if (!ev.length) return;
-        box.innerHTML = '<p class="u-mts"><b>NHL roster</b>: ' + ev.map(function (m) { return DP.moveText(m) + ', seen ' + esc(U.date(new Date(m[0] + 'T12:00:00Z'))); }).join('; ') + ' <a href="#/lines">All moves →</a></p>';
+        box.innerHTML = '<p class="u-mts"><b>NHL roster</b>: ' + ev.map(function (m) { return DP.moveText(m) + ', seen ' + esc(U.date(new Date(m[0] + 'T12:00:00Z'))); }).join('; ') + ' <a href="#/lines?view=moves">All moves →</a></p>';
       });
     });
   }
@@ -637,7 +637,7 @@
         var low = function (f) { var v = f(t); return 1 + all.filter(function (x) { return f(x) < v; }).length; };
         if (p.G) bits.push(t.sag.toFixed(1) + ' shots against a game (' + U.ord(low(function (x) { return x.sag; })) + ' fewest)', U.fmt(gag(t), 2) + ' goals against a game (' + U.ord(low(gag)) + ' fewest)');
         else bits.push('PP ' + (100 * t.pp).toFixed(1) + '% (' + U.ord(rank(function (x) { return x.pp; })) + ')', U.fmt(gfg(t), 2) + ' goals a game (' + U.ord(rank(gfg)) + ')');
-        return '<p class="small gl-team">' + bits.join(' · ') + ' <a href="#/nhlteams?v=stats">NHL Standings →</a></p>';
+        return '<p class="small gl-team">' + bits.join(' · ') + '</p>';
       };
       var paint = function () {
         var L = showAll ? all : all.slice(0, 10), prevWk = null;

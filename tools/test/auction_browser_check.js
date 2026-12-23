@@ -58,7 +58,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await pg.selectOption('#aur-lt', teams[i][0]);
     await pg.fill('#aur-lp', pwOf(teams[i][1]));
     await pg.click('#aur-lf2 button');
-    await pg.waitForSelector('#aur-nom', { timeout: 30000 });
+    await pg.waitForSelector('.aur-me', { timeout: 30000 });
     await pg.waitForFunction(() => DP.AU.live === 'live', null, { timeout: 30000 });
     return pg;
   };

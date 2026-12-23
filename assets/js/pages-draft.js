@@ -98,7 +98,7 @@
       if (q.p) { report(el, V, q.p, +q.y || DP.E.Y0 + 1); return; }
       var tab = q.tab === 'b' + DP.yr(1) ? 'c27' : q.tab || 'c27';
       var nNews = D ? Object.keys(D.news || {}).reduce(function (s, k) { return s + D.news[k].length; }, 0) : 0;
-      var h = '<div class="page-head"><h1>' + ui.icon('draft') + 'Draft Center</h1><p class="sub">The ' + DP.yr(1) + ' NHL draft class followed all season: Tankathon\'s live board' + (D && D.tkUpdated ? ' (updated ' + esc(day(D.tkUpdated)) + ')' : '') + ', NHL Central Scouting once it publishes, this season\'s stats, who is rising and falling, and headlines from ' + (D ? D.sources.length : 'public') + ' public sources. Plus the ' + DP.yr(0) + ' class this season, the league\'s own rookie drafts and early ' + DP.yr(2) + ' and ' + DP.yr(3) + ' boards. <a href="#/mock">Run a mock of the ' + DP.yr(1) + ' league draft →</a></p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('draft') + 'Draft Center</h1><p class="sub">The ' + DP.yr(1) + ' NHL draft class followed all season: Tankathon\'s live board' + (D && D.tkUpdated ? ' (updated ' + esc(day(D.tkUpdated)) + ')' : '') + ', NHL Central Scouting once it publishes, this season\'s stats, who is rising and falling, and headlines from ' + (D ? D.sources.length + ' ' : '') + 'public sources. Plus the ' + DP.yr(0) + ' class this season, the league\'s own rookie drafts and early ' + DP.yr(2) + ' and ' + DP.yr(3) + ' boards. <a href="#/mock">Run a mock of the ' + DP.yr(1) + ' league draft →</a></p></div>';
       h += '<div class="tabs" role="tablist">' + [['c27', DP.yr(1) + ' class'], ['news', 'News wire' + (nNews ? ' (' + nNews + ')' : '')], ['nhl26', DP.yr(0) + ' NHL Draft'], ['league', 'League drafts'], ['b' + DP.yr(2), DP.yr(2) + ' watch'], ['b' + DP.yr(3), DP.yr(3) + ' watch']].map(function (t) {
         return '<button role="tab" aria-selected="' + (t[0] === tab) + '" class="' + (t[0] === tab ? 'on' : '') + '" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="dc-body"></div>';
       el.innerHTML = h;
@@ -115,13 +115,13 @@
   // ---------------------------------------------------------------- 2027 class
   function classTab(box, V, q) {
     var D = V.D, me = DP.state.team, w = q.w && V.refs[q.w] ? q.w : 'pre';
-    if (!D || !V.rows.length) { box.innerHTML = '<div class="callout warn">The draft tracker (data/draft.js) hasn\'t been built yet. It runs with the nightly data refresh.</div>'; return; }
+    if (!D || !V.rows.length) { box.innerHTML = '<div class="callout warn">The ' + DP.yr(1) + ' class (data/draft.js) didn\'t load. It is refreshed every night.</div>'; return; }
     var rows = V.rows, on = rows.filter(function (x) { return x.rk; }), css = (D.status.css || []), cssN = css.reduce(function (s, c) { return s + (c.n || 0); }, 0);
     var mv = function (x) { var m = x.m[w]; return m && m.dr !== undefined ? m.dr : null; };
     var risers = on.filter(function (x) { return mv(x) > 0; }).sort(function (a, b) { return mv(b) - mv(a) || a.rk - b.rk; }).slice(0, 8);
-    var fallers = rows.filter(function (x) { return mv(x) < 0 || x.m[w].off; }).sort(function (a, b) { return (mv(a) === null ? -99 : mv(a)) - (mv(b) === null ? -99 : mv(b)); }).slice(0, 8);
+    var fallers = rows.filter(function (x) { return mv(x) < 0; }).sort(function (a, b) { return mv(a) - mv(b); }).slice(0, 8);
     var hot = on.filter(function (x) { return x.s && x.s.gp >= 5 && x.s.nhle !== undefined; }).sort(function (a, b) { return b.s.nhle - a.s.nhle; });
-    var f0 = fallers.filter(function (x) { return mv(x) !== null; })[0];
+    var f0 = fallers[0];
     var d14 = addDays(V.last || D.built.slice(0, 10), -14), news14 = rows.reduce(function (s, x) { return s + x.news.filter(function (it) { return it.d >= d14; }).length; }, 0);
     var h = '<p class="small muted">' + on.length + ' players on <a href="' + esc(D.status.tk.url) + '" target="_blank" rel="noopener">Tankathon\'s ' + DP.yr(1) + ' big board</a> (updated ' + esc(day(D.tkUpdated)) + '), checked every night since ' + esc(day(D.seeded)) + '.' + (D.status.tk.ok ? '' : ' <span class="bad">Tankathon could not be read last night; showing the last good board.</span>') + '</p><details class="fine"><summary>What the columns mean</summary><p>' +
       'Rank and this season\'s stats are Tankathon\'s; <b>NHLe</b> is Tankathon\'s NHL-equivalent points over 82 games at this season\'s pace. ' +
@@ -136,7 +136,7 @@
       (w === 'pre' ? 'vs Tankathon\'s board on ' + day(D.seeded) : w === '30' ? 'vs Tankathon\'s board on ' + day(V.refs['30']) : 'vs Tankathon\'s board before its ' + day(V.last) + ' update (' + day(V.refs.up) + ')') + '</span></div>';
     var card = function (title, list, up) {
       return '<div class="card"><h2>' + title + '</h2>' + (list.length ? '<ul class="list-plain mvlist">' + list.map(function (x, i) {
-        return '<li class="' + ui.xm(i, 4) + '"><b>' + (up ? '<span class="good">▲' + mv(x) + '</span>' : x.m[w].off ? '<span class="bad">off</span>' : '<span class="bad">▼' + (-mv(x)) + '</span>') + '</b> ' + (x.rk ? '#' + x.rk + ' ' : '') + nameHtml(x) + ' <span class="faint small">' + esc((x.pos || '') + ' · ' + (x.team || '') + (x.lg ? ' (' + x.lg + ')' : '')) + '</span><br><span class="small muted">' + why(x, w) + '</span></li>';
+        return '<li class="' + ui.xm(i, 4) + '"><b>' + (up ? '<span class="good">▲' + mv(x) + '</span>' : '<span class="bad">▼' + (-mv(x)) + '</span>') + '</b> ' + (x.rk ? '#' + x.rk + ' ' : '') + nameHtml(x) + ' <span class="faint small">' + esc((x.pos || '') + ' · ' + (x.team || '') + (x.lg ? ' (' + x.lg + ')' : '')) + '</span><br><span class="small muted">' + why(x, w) + '</span></li>';
       }).join('') + '</ul>' + ui.xmore(list.length, 4) : '<p class="small muted">No moves in this window yet. The board history starts ' + esc(day(D.seeded)) + ' and grows every time Tankathon re-ranks.</p>') + '</div>';
     };
     h += '<div class="grid g2">' + card('Risers', risers, true) + card('Fallers', fallers, false) + '</div>';
@@ -449,7 +449,7 @@
       }
       var st = mockState, onClock = st.order[st.i], done = !onClock, queue = queueOf(me), qset = {}; queue.forEach(function (k) { qset[k] = 1; });
       var odds = st.odds && st.odds.at === st.i ? st.odds : null, oNext = odds && odds.picks.length ? odds.cnt[0] : null;
-      var h = '<div class="page-head"><h1>' + ui.icon('mock') + '' + DP.yr(1) + ' League Mock Draft</h1><p class="sub">3 rounds in projected order (reverse of the simulated standings; traded picks go to their owners). Pool: the ' + DP.yr(1) + ' NHL draft class on Tankathon\'s live board (players already on a league roster left out) plus unowned prospects, valued on the league\'s own ' + DP.yr(0) + ' rookie-draft curve. The other GMs take the best value with a little randomness and a nudge toward D or G when their pipeline is thin. ★ players go in your queue: auto-pick takes them first.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('mock') + '' + DP.yr(1) + ' League Mock Draft</h1><p class="sub">3 rounds in projected order (reverse of the simulated standings; traded picks go to their owners). Pool: the ' + DP.yr(1) + ' NHL draft class on Tankathon\'s live board (players already on a league roster left out) plus unowned prospects, valued on the league\'s own ' + E.curveYear() + ' rookie-draft curve. The other GMs take the best value with a little randomness and a nudge toward D or G when their pipeline is thin. ★ players go in your queue: auto-pick takes them first.</p></div>';
       h += '<div class="controls"><label>I\'m drafting for ' + ui.teamSelect('mk-team', me, 'Nobody (watch only)') + '</label><button class="btn" id="mk-new">↻ New mock</button>' +
         (me && !done ? '<button class="btn ghost" id="mk-auto">Auto-pick the rest</button><button class="btn ghost" id="mk-odds">' + ui.icon('dice') + 'Odds at my picks</button>' : '') + (done ? '<button class="btn ghost" id="mk-copy">' + ui.icon('copy') + 'Copy results</button>' : '') + '<span id="mk-msg" class="small muted"></span></div>';
       if (me) h += picksCard(st, me, odds);
@@ -537,7 +537,7 @@
     return (mine ? '<p>Your haul: ' + mine.list.map(function (l) { return '<b>' + DP.pickLabel(st.log.indexOf(l) + 1) + '</b> <a class="plink" href="' + esc(l.x.href) + '">' + esc(l.x.name) + '</a> <span class="faint small">' + esc(l.x.pos) + '</span>'; }).join(' · ') + '</p>' : '') +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Grade</th><th class="num">Value drafted</th><th class="num">vs slot value</th><th>Picks</th></tr></thead><tbody>' + rows.map(function (o) {
         return '<tr class="' + (o.t === me ? 'mine' : '') + '"><td>' + U.teamChip(o.t, { b: 1 }) + '</td><td><b>' + o.grade + '</b></td><td class="num">' + U.fmt(o.v, 1) + '</td><td class="num">' + ui.delta(o.d, 1) + '</td><td class="small">' + o.list.map(function (l) { return esc(l.x.name); }).join(', ') + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="small muted">Grade = value drafted minus what the league\'s ' + DP.yr(0) + ' rookie-draft curve says those slots are worth, ranked across teams.</p>';
+      }).join('') + '</tbody></table></div><p class="small muted">Grade = value drafted minus what the league\'s ' + DP.E.curveYear() + ' rookie-draft curve says those slots are worth, ranked across teams.</p>';
   }
   function shareText(st, me) {
     var out = ['Dynasty Puck ' + DP.yr(1) + ' mock draft (' + U.date(new Date()) + ', Dynasty Puck HQ)'];

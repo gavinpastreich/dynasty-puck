@@ -33,20 +33,17 @@ function add(page, key, s, kind) {
 // tables: page -> [[a header that marks the table, 'team' | 'player' (whose row it is), { header: spec }]]
 // spec: 'fact' | ['fact', regex (first group) , kind] | an array of those
 const T = {
-  home: [['Actual W-L-T', 'team', { 'Actual W-L-T': ['record', null, 'text'], 'Proj cat W-L-T': ['projected record', null, 'text'], 'Proj Win%': 'projected win %', Playoffs: 'playoff odds', Title: 'title odds', 'Title window': ['title window', null, 'text'], Dynasty: 'team dynasty value', '#': 'dynasty power place' }]],
+  home: [],
   standings: [['GB', 'team', { 'W-L-T': ['record', null, 'text'], 'Win%': 'win %', 'Proj final': ['projected record', null, 'text'], 'Avg seed': 'average seed', Playoffs: 'playoff odds', Title: 'title odds', '#1 pick': 'odds of the first pick', Div: ['division', null, 'text'] }],
     ['Proj final', 'team', { 'W-L-T': ['record', null, 'text'], 'Proj final': ['projected record', null, 'text'], Playoffs: 'playoff odds' }]],
-  playoffs: [['Clinch on its own', 'team', { Div: ['division', null, 'text'], 'W-L-T': ['record', null, 'text'], 'Avg seed': 'average seed', Playoffs: 'playoff odds', 'Round 2': 'odds of round 2', Final: 'odds of the final', Title: 'title odds' }],
+  playoffs: [['Clinch on its own', 'team', { Div: ['division', null, 'text'], 'W-L-T': ['record', null, 'text'], 'Avg seed': 'average seed', Playoffs: 'playoff odds', 'Round 2': 'odds of round 2', Final: 'odds of the final', Title: 'title odds', Last: 'odds of the first pick' }],
     ['If win / lose', 'team', { 'Chance to win': 'live win chance', 'Playoffs now': [['playoff odds'], ['playoff odds with the live score', /(\S+) live/]], 'If win / lose': [['playoff odds with a win this week', /^(\S+)/], ['playoff odds with a loss this week', /\/ (\S+)/]] }],
     ['Round 1 (wk 25)', 'team', { 'Round 1 (wk 25)': 'skater games week 25', 'Round 2 (wk 26)': 'skater games week 26', 'Final (wk 27)': 'skater games week 27' }]],
-  season: [['Proj final', 'team', { 'Proj final': ['projected record', null, 'text'], 'Win%': 'projected win %', 'Avg seed': 'average seed', Playoffs: 'playoff odds', 'Round 2': 'odds of round 2', Final: 'odds of the final', Champion: 'title odds', Last: 'odds of the first pick' }]],
-  rankings: [['Consensus', 'team', { Standings: [['place', /^(\d+)/], ['record', /(\d+-\d+-\d+)/, 'text']], Power: 'weekly power place', Elo: [['Elo place', /^(\d+)/], ['Elo', /^\d+ (\d+)/]], Playoffs: ['playoff odds', /(\S+%)/], Title: ['title odds', /(\S+%)/], 'Report card': ['report card', /([A-D][+-]?)$/, 'text'], Luck: ['schedule luck', /^\d+ (\S+)/], 'Easiest left': ['schedule left', /(\d+%)/] }]],
-  power: [],
-  elo: [['Got', 'team', { Luck: 'schedule luck' }]],
+  power: [['Consensus', 'team', { Standings: [['place', /^(\d+)/], ['record', /(\d+-\d+-\d+)/, 'text']], Power: 'weekly power place', Playoffs: ['playoff odds', /(\S+%)/], Title: ['title odds', /(\S+%)/], 'Report card': ['report card', /([A-D][+-]?)$/, 'text'], Luck: ['schedule luck', /^\d+ (\S+)/], 'Easiest left': ['schedule left', /(\d+%)/] }],
+    ['Got', 'team', { Luck: 'schedule luck' }]],
   grades: [['GM', 'team', { Overall: ['report card', /^([A-D][+-]?)/, 'text'], '🏒 Results': ['record', /(\d+-\d+-\d+)/, 'text'], '🤝 Trades': [] }]],
   windows: [['Win-now weight', 'team', { Status: ['title window', null, 'text'], 'Title odds': 'title odds' }]],
-  draftrace: [['Picks value, R1–3', 'team', { 'Exp.': 'draft slot', '#1 pick': 'odds of the first pick', Record: ['record', null, 'text'], Playoffs: 'playoff odds' }]],
-  picks: [['Exp. 2027 slot', 'team', { 'Exp. 2027 slot': ['draft slot', /#(\S+)/] }]],
+  picks: [['Picks value, R1–3', 'team', { 'Exp.': 'draft slot', '#1 pick': 'odds of the first pick', Record: ['record', null, 'text'], Playoffs: 'playoff odds' }]],
   deadline: [["Sellers' chips", 'team', { 'Title window': ['title window', null, 'text'], Title: 'title odds', Playoffs: 'playoff odds', 'Cap space': 'cap space' }],
     ['Contenders with room', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }], ['Hometown discount', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }]],
   weekly: [['This week', 'team', { '#': 'place', 'W-L-T': ['record', null, 'text'], 'Win %': 'win %' }]],
@@ -54,20 +51,16 @@ const T = {
   cap: [['Players', 'team', { '2026-27': [['cap hit'], ['cap space', /(-?\$\S+M) left/], ['cap space', /(\$\S+M) over/, 'over']], '2027-28': [['committed next season'], ['space next season', /(-?\$\S+M) left/]], Players: 'roster size' }],
     ['Last season', 'player', { Contract: ['contract', null, 'text'], Salary: 'salary', WAR: 'WAR', Dynasty: 'dynasty value' }], ['WAR 27-28', 'player', { Contract: ['contract', null, 'text'], Salary: 'salary' }]],
   commish: [['Counted', 'team', { Counted: 'cap hit', Space: 'cap space', 'Off cap: IR': 'on IR, off the cap', 'Dead cap': 'dead cap', 'Active+Bench': ['active and bench players', /^(\d+)/], Roster: 'roster size' }]],
-  outlook: [['Exp.', 'team', {}]],
   preview: [['Optimal', 'team', { Set: 'lineup as set, expected cats', Optimal: 'best lineup, expected cats' }]],
   matchup: [],
   players: [['Worth $', 'player', { Pos: ['position', null, 'text'], Age: 'age', Contract: ['contract', null, 'text'], Salary: 'salary', Thru: ['contract through', /^(\d+)/], GP: 'projected GP', WAR: 'WAR', 'Worth $': 'worth in $', Surplus: 'surplus', Dynasty: 'dynasty value', 'Career GP': 'career GP' }]],
   fa: [['Proj GP', 'player', { Pos: ['position', null, 'text'], WAR: 'WAR', 'Last 14 days': ['last 14 days', /([+-]?\d+%)/], 'Proj GP': 'projected GP', Age: 'age', 'Market $': 'worth in $' }]],
   rater: [['vs preseason', 'player', { GP: 'GP so far', 'Proj. WAR': 'WAR', Dynasty: 'dynasty value' }]],
-  adp: [['Our #', 'player', { WAR: 'WAR', Dynasty: 'dynasty value' }]],
   breakout: [['30-day moves', 'player', { Age: ['age', null, 'floor'], 'Last 14 d': ['last 14 days', /([+-]?\d+%)/], Dynasty: 'dynasty value' }], ['Estimate now', 'player', { Dynasty: 'dynasty value' }]],
   luck: [['Normal', 'player', { GP: 'GP so far', G: 'goals so far', SOG: 'shots so far', Value: 'dynasty value' }]],
-  shots: [['HD/GP', 'player', { GP: 'GP so far', G: 'goals so far', Dynasty: 'dynasty value' }]],
   usage: [['P/60', 'player', { GP: 'GP so far', Dynasty: 'dynasty value' }]],
   form: [['Form', 'player', { 'vs proj': ['last 14 days', /([+-]?\d+%)/] }]],
   prospects: [['P(grad 26-27)', 'player', { Pos: ['position', null, 'text'], 'Career GP': ['career GP', /^(\d+)/], 'Proj GP 26-27': 'projected GP', WAR: 'WAR', Dynasty: 'dynasty value' }]],
-  punt: [['From punted', 'player', { Dynasty: 'dynasty value' }]],
   injuries: [['Team space if activated', 'player', { Salary: 'salary' }], ['Expected return', 'player', { WAR: 'WAR' }]],
   lines: [['Moves', 'player', { WAR: 'WAR' }]],
   moves: [['Value then → now', 'player', { 'Value then → now': ['dynasty value', /→ (\S+)/] }]],
@@ -78,7 +71,7 @@ const T = {
   team: [['Career GP', 'player', { Pos: ['position', null, 'text'], Age: 'age', Contract: ['contract', null, 'text'], Salary: 'salary', Thru: ['contract through', /^(\d+)/], GP: 'projected GP', WAR: 'WAR', 'Worth $': 'worth in $', Surplus: 'surplus', Dynasty: 'dynasty value', 'Career GP': 'career GP' }],
     ['Space if activated', 'player', { Salary: 'salary' }]],
   offseason: [], auction: [['Max bid', 'team', { Space: 'space for the auction', 'Open spots': 'open spots', 'Max bid': 'max auction bid' }]],
-  wjc: [], radar: [], draft: [], stacks: [], scorecard: [], fixtures: [], calendar: [], cats: [], trophies: [], records: [], rivals: [], tape: [], history: [], awards: [], feed: [], live: [], mypage: [], leaders: [], schedule: [], scenarios: [], scout: [], mock: [], path: []
+  wjc: [], radar: [], draft: [], scorecard: [], fixtures: [], calendar: [], cats: [], records: [], rivals: [], history: [], feed: [], live: [], mypage: [], schedule: [], race: [], mock: []
 };
 
 // runs in the page: helpers used by every reader below
@@ -156,7 +149,8 @@ function install() {
     const k = 'player ' + id + ' | '; let m;
     if (pg !== 'movers' && (m = s.match(/(?:^|[^+\d.] )(-?\d+\.\d)(?: ?†)? WAR/))) add(pg, k + 'WAR', m[1]);   // the movers' WAR is a change
     if ((m = s.match(/(?:dynasty value|\bDV) (-?\d+\.\d)/))) add(pg, k + 'dynasty value', m[1]);
-    if ((m = s.match(/(\$\d+\.\d+M) (BID|RFA1|ELC1|MNR|FA)\b/) || (m = s.match(/\b(BID|RFA1|ELC1|MNR|FA) (\$\d+\.\d+M)/)))) { const c = /^\$/.test(m[1]) ? [m[2], m[1]] : [m[1], m[2]]; add(pg, k + 'contract', c[0], 'text'); add(pg, k + 'salary', c[1]); }
+    if (pg !== 'history' && ((m = s.match(/(\$\d+\.\d+M) (BID|RFA1|ELC1|MNR|FA)\b/)) || (m = s.match(/\b(BID|RFA1|ELC1|MNR|FA) (\$\d+\.\d+M)/)))) {   // (the history's moves carry the contract of that day)
+      const c = /^\$/.test(m[1]) ? [m[2], m[1]] : [m[1], m[2]]; add(pg, k + 'contract', c[0], 'text'); add(pg, k + 'salary', c[1]); }
     if ((m = s.match(/(\d+)\/(?:84|42) GP/))) add(pg, k + 'career GP', m[1]);
   }); };
   // dates and the like that several pages mention in their text
@@ -171,8 +165,9 @@ function install() {
 
   // ------ the league pages, once
   await as(L.teams[0][0]);
+  const AT = { auction: 'offseason?tab=auction', signing: 'offseason?tab=try', preview: 'weekly?w=next', moves: 'feed?view=moves', usage: 'lines?view=ice', lines: 'lines?view=moves', feed: 'feed?view=all' };   // a view of another page
   for (const pg of Object.keys(T)) {
-    await go(pg); await page.evaluate(() => __AG.more()); await K.settle(page);
+    await go(AT[pg] || pg); await page.evaluate(() => __AG.more()); await K.settle(page);
     await readTables(pg); await readLines(pg);
     const s = await text(); readDates(pg, s);
     if (pg === 'live') (await page.evaluate(() => [...document.querySelectorAll('#main .lv-card h2')].map((h) => __AG.txt(h)))).forEach((h) => {
@@ -183,20 +178,15 @@ function install() {
       const [a, b] = k.split('|'); live(pg, a, b, n[0], n[1], (t.match(/(\d+) tied/) || [])[1]); const m = t.match(re('TEAM (\\S+%) to win')); if (m) add(pg, 'team ' + NAME[m[1]] + ' | live win chance', m[2]);
     });
     if (pg === 'power') (await page.evaluate(() => [...document.querySelectorAll('#main .pwlist li')].map((l) => [__AG.team(l), __AG.txt(l)]))).forEach(([t, x], i) => { add(pg, 'team ' + t + ' | weekly power place', (x.match(/^(\d+)/) || [])[1]); one(pg, 'team ' + t + ' | record', x, /(\d+-\d+-\d+)/, 'text'); const m = x.match(/Playoff odds \S+ → (\S+%)/); if (m) add(pg, 'team ' + t + ' | playoff odds after the last week', m[1]); });
-    if (pg === 'elo') {
-      (await page.evaluate(() => [...document.querySelectorAll('#main .pwlist li')].map((l) => [__AG.team(l), __AG.txt(l)]))).forEach(([t, x]) => { add(pg, 'team ' + t + ' | Elo place', (x.match(/^(\d+)/) || [])[1]); add(pg, 'team ' + t + ' | Elo', (x.match(/ (\d{4}) peak/) || [])[1]); });
-      (await page.evaluate(() => [...document.querySelectorAll('#main .mwlist li')].map((l) => __AG.txt(l)))).forEach((x) => { const m = x.match(/model: (\S+) (\S+%) to win/); if (m && AB[m[1]]) add(pg, wk(AB[m[1]], L.lock, 'win chance, both best lineups'), m[2]); });
-    }
-    if (pg === 'scenarios') (await page.evaluate(() => [...document.querySelectorAll('#main .card')].map((c) => __AG.txt(c)))).forEach((x) => { let m; const h = x.match(/^Week (\d+)/); if (!h) return; const isLive = /being played/.test(x), r = re('(?:^| )\\S+ TEAM (\\S+%) no pick \\S+ TEAM (\\S+%)', 'g'); while ((m = r.exec(x))) { [[m[1], m[2]], [m[3], m[4]]].forEach(([n, v]) => add(pg, isLive ? 'team ' + NAME[n] + ' | live win chance' : wk(NAME[n], h[1], 'win chance, both best lineups'), v)); } });
+    if (pg === 'race') (await page.evaluate(() => [...document.querySelectorAll('#rc-whatif .scn')].map((c) => __AG.txt(c.previousElementSibling) + ' ' + __AG.txt(c)))).forEach((x) => { let m; const h = x.match(/^Week (\d+)/); if (!h) return; const isLive = /being played/.test(x), r = re('(?:^| )\\S+ TEAM (\\S+%) no pick \\S+ TEAM (\\S+%)', 'g'); while ((m = r.exec(x))) { [[m[1], m[2]], [m[3], m[4]]].forEach(([n, v]) => add(pg, isLive ? 'team ' + NAME[n] + ' | live win chance' : wk(NAME[n], h[1], 'win chance, both best lineups'), v)); } });
     if (pg === 'preview') { let m; const r = re('\\d\\. TEAM at TEAM: (?:TEAM[^(]*\\((\\S+%)\\)|[^,]*), expected cats ([\\d.]+)-([\\d.]+)\\.', 'g'); while ((m = r.exec(s))) { if (m[3]) add(pg, wk(NAME[m[3]], L.lock, 'win chance, both best lineups'), m[4]); add(pg, wk(NAME[m[1]], L.lock, 'expected cats, both best lineups'), m[5]); add(pg, wk(NAME[m[2]], L.lock, 'expected cats, both best lineups'), m[6]); } const sg = re('\\d\\. TEAM at TEAM:.*?Skater games: (\\d+) vs (\\d+)', 'g'); while ((m = sg.exec(s))) { add(pg, wk(NAME[m[1]], L.lock, 'skater games, best lineup'), m[3]); add(pg, wk(NAME[m[2]], L.lock, 'skater games, best lineup'), m[4]); } }
-    if (pg === 'matchup') (await page.evaluate(() => { const t = [...document.querySelectorAll('#main table')].find((x) => /Away NHL games/.test(x.textContent)); return t ? [...t.querySelectorAll('tbody tr')].map((r) => [...r.cells].map((c) => [__AG.team(c), __AG.txt(c)])) : []; })).forEach((r) => { const a = r[0][0], b = r[4][0]; add(pg, wk(a, L.lock, 'expected cats, both best lineups'), r[1][1]); add(pg, wk(b, L.lock, 'expected cats, both best lineups'), r[3][1]); add(pg, wk(a, L.lock, 'skater games, best lineup'), r[5][1]); add(pg, wk(b, L.lock, 'skater games, best lineup'), r[6][1]); });
     if (pg === 'fixtures') (await page.evaluate(() => { const t = document.querySelector('#main table'), hs = [...t.querySelectorAll('thead th')].map((h) => __AG.txt(h)); return [...t.querySelectorAll('tbody tr')].map((r) => { const c = [...r.cells]; return { t: __AG.team(c[0]), rec: __AG.txt(c[1]), left: __AG.txt(c[2]), w: c.slice(3).map((x, i) => [hs[i + 3], __AG.txt(x)]) }; }); })).forEach((r) => {
       add(pg, 'team ' + r.t + ' | matchup record', r.rec, 'text'); add(pg, 'team ' + r.t + ' | schedule left', r.left);
       r.w.forEach(([w, x]) => { const p = x.match(/^(\S+) (\d+%)$/), g = x.match(/^(\S+) (\d+)-(\d+)( ●)?$/); if (p) { add(pg, wk(r.t, w, 'win chance, both best lineups'), p[2]); add(pg, wk(r.t, w, 'opponent'), AB[p[1]], 'text'); } if (g && g[4]) { add(pg, 'team ' + r.t + ' | this week, categories won so far', g[2]); } if (g && !g[4]) add(pg, wk(r.t, w, 'score'), g[2] + '-' + g[3], 'text'); });
     });
-    if (pg === 'picks') (await page.evaluate(() => { const t = [...document.querySelectorAll('#main table')].find((x) => /Original team/.test(x.textContent)); return [...t.querySelectorAll('[data-tip]')].map((c) => { const d = document.createElement('div'); d.innerHTML = c.dataset.tip; return __AG.txt(d); }); })).forEach((x) => { const m = x.match(re('^(\\S+) value (20\\d\\d R\\d) of TEAM · ~#(\\d+) · owner TEAM$')); if (!m) return; const k = 'pick ' + m[2] + ' of ' + NAME[m[3]]; add(pg, k + ' | value', m[1]); add(pg, k + ' | slot', m[4]); add(pg, k + ' | owner', NAME[m[5]], 'text'); });
-    if (pg === 'draftrace') {
-      (await page.evaluate(() => { const t = [...document.querySelectorAll('#main table')].find((x) => /#1 pick/.test(x.textContent)); return [...t.querySelectorAll('tbody tr')].map((r) => [__AG.team(r.cells[1]), __AG.team(r.cells[r.cells.length - 1]), __AG.txt(r.cells[r.cells.length - 1])]); })).forEach(([t, o, x]) => { const y = (s.match(/\(1 to 14\)/) ? s : '').match(/(20\d\d) 1st owned by/); if (!y) return; add(pg, 'pick ' + y[1] + ' R1 of ' + t + ' | owner', o || t, 'text'); add(pg, 'pick ' + y[1] + ' R1 of ' + t + ' | value', (x.match(/([\d.]+)$/) || [])[1]); });
+    if (pg === 'picks') (await page.evaluate(() => { const t = [...document.querySelectorAll('#main table')].find((x) => /^\s*Original team/.test(x.textContent)); return [...t.querySelectorAll('[data-tip]')].map((c) => { const d = document.createElement('div'); d.innerHTML = c.dataset.tip; return __AG.txt(d); }); })).forEach((x) => { const m = x.match(re('^(\\S+) value (20\\d\\d R\\d) of TEAM · ~#(\\d+) · owner TEAM$')); if (!m) return; const k = 'pick ' + m[2] + ' of ' + NAME[m[3]]; add(pg, k + ' | value', m[1]); add(pg, k + ' | slot', m[4]); add(pg, k + ' | owner', NAME[m[5]], 'text'); });
+    if (pg === 'picks') {
+      (await page.evaluate(() => { const t = [...document.querySelectorAll('#main table')].find((x) => /#1 pick/.test(x.textContent)); return [...t.querySelectorAll('tbody tr')].map((r) => [__AG.team(r.cells[1]), __AG.team(r.cells[r.cells.length - 1]), __AG.txt(r.cells[r.cells.length - 1])]); })).forEach(([t, o, x]) => { const y = s.match(/(20\d\d) 1st owned by/); if (!y) return; add(pg, 'pick ' + y[1] + ' R1 of ' + t + ' | owner', o || t, 'text'); add(pg, 'pick ' + y[1] + ' R1 of ' + t + ' | value', (x.match(/([\d.]+)$/) || [])[1]); });
     }
     if (pg === 'wjc' || pg === 'radar') { /* their own numbers; the player cells are read above */ }
     
@@ -242,45 +232,41 @@ function install() {
     await slotGames('team');
 
     await go('matchup'); await slotGames('matchup'); s = await text();
-    if ((m = s.match(re('TEAM expected cats ([\\d.]+) of 15 TEAM expected cats ([\\d.]+) of 15 TEAM wins the week (\\S+%).*? TEAM wins the week (\\S+%)')))) { add('matchup', wk(NAME[m[1]], L.lock, 'expected cats, both best lineups'), m[2]); add('matchup', wk(NAME[m[3]], L.lock, 'expected cats, both best lineups'), m[4]); add('matchup', wk(NAME[m[5]], L.lock, 'win chance, both best lineups'), m[6]); add('matchup', wk(NAME[m[7]], L.lock, 'win chance, both best lineups'), m[8]); add('matchup', wk(t, L.lock, 'opponent'), NAME[m[1]] === t ? NAME[m[3]] : NAME[m[1]], 'text'); }
+    if ((m = s.match(re('TEAM wins the week (\\S+%) ([\\d.]+) of 15 categories expected TEAM wins the week (\\S+%) ([\\d.]+) of 15')))) { add('matchup', wk(NAME[m[1]], L.lock, 'win chance, both best lineups'), m[2]); add('matchup', wk(NAME[m[1]], L.lock, 'expected cats, both best lineups'), m[3]); add('matchup', wk(NAME[m[4]], L.lock, 'win chance, both best lineups'), m[5]); add('matchup', wk(NAME[m[4]], L.lock, 'expected cats, both best lineups'), m[6]); add('matchup', wk(t, L.lock, 'opponent'), NAME[m[1]] === t ? NAME[m[4]] : NAME[m[1]], 'text'); }
     if ((m = s.match(re('Goalie minimum risk: TEAM (\\S+%) · TEAM (\\S+%)')))) { add('matchup', wk(NAME[m[1]], L.lock, 'goalie-minimum risk, best lineup'), m[2]); add('matchup', wk(NAME[m[3]], L.lock, 'goalie-minimum risk, best lineup'), m[4]); }
     const mine1 = m && NAME[m[1]] === t; MU[t] = {};
     (await page.evaluate(() => [...document.querySelectorAll('#main .probrow')].map((r) => { const d = document.createElement('div'); d.innerHTML = r.dataset.tip || ''; return [__AG.txt(r.querySelector('b')), __AG.txt(d)]; }))).forEach(([c, tip]) => { const x = tip.match(re('^TEAM (\\d+)% · tie (\\d+)% · TEAM (\\d+)%.*?: (\\S+) vs (\\S+)$')); if (!x) return; MU[t][c] = { p: +(mine1 ? x[2] : x[5]) + x[3] / 2 }; add('matchup', wk(NAME[x[1]], L.lock, c + ' chance'), x[2]); add('matchup', wk(NAME[x[4]], L.lock, c + ' chance'), x[5]); add('matchup', wk(NAME[x[1]], L.lock, c + ' projected'), x[6].replace(/^\./, '0.')); add('matchup', wk(NAME[x[4]], L.lock, c + ' projected'), x[7].replace(/^\./, '0.')); });
 
-    await go('scout'); s = await text();
-    if ((m = s.match(/(\S+%) your chance to win the week · ([\d.]+) of 15/))) { if (/Tuned for them [\d.]+ same lineup/.test(s)) add('scout', wk(t, L.lock, 'win chance, your best against their set lineup'), m[1]); add('scout', T0 + 'expected cats, tuned lineup', m[2]); }
-    if (/Tuned for them [\d.]+ same lineup/.test(s)) one('scout', wk(t, L.lock, 'win chance, both best lineups'), s, /If they fix theirs \(.*?\): (\S+%)/);
-    one('scout', wk(t, L.lock, 'win chance, both best lineups'), s, /as on the Weekly Preview: (\S+%)/);
-    if ((m = s.match(/Best vs the league ([\d.]+) .*? As set in Fantrax ([\d.]+) expected/))) { add('scout', T0 + 'best lineup, expected cats', m[1]); add('scout', T0 + 'lineup as set, expected cats', m[2]); }
-    if ((m = s.match(/Week (\d+) opponent · (\d+-\d+-\d+) · (Contender|Bubble|Not contending)/))) { const o = await page.evaluate(() => __AG.team(document.querySelector('#main .card, #main .hero'))); if (o && o !== t) { add('scout', 'team ' + o + ' | record', m[2], 'text'); add('scout', 'team ' + o + ' | title window', m[3], 'text'); add('scout', wk(t, m[1], 'opponent'), o, 'text'); } }
-
-    { const o = await page.evaluate(() => __AG.team(document.querySelector('#main .hero'))), x = s.slice(s.indexOf('Their season, category by category')); if (o && o !== t) L.cats.forEach((c) => { const q = x.match(new RegExp('(?:^|[\\d.] )' + c.replace(/[+%]/g, '\\$&') + ' (\\d+)\\w\\w (\\d+-\\d+(?:-\\d+)?)(?= |$)')); if (q) { add('scout', 'team ' + o + ' | ' + c + ' rank so far', q[1]); add('scout', 'team ' + o + ' | ' + c + ' record', q[2].replace(/^(\d+-\d+)$/, '$1-0'), 'text'); } }); }
+    if ((m = s.match(/(\S+%) with your best lineup against their Fantrax/))) add('matchup', wk(t, L.lock, 'win chance, your best against their set lineup'), m[1]);
+    if ((m = s.match(/it is worth ([\d.]+) of 15 categories(?:, ([\d.]+) with the best lineup against the whole league)?(?: and ([\d.]+) with the one set|, (about the same))?/))) { add('matchup', T0 + 'expected cats, tuned lineup', m[1]); add('matchup', T0 + 'best lineup, expected cats', m[2] || m[1]); if (m[3] || m[4]) add('matchup', T0 + 'lineup as set, expected cats', m[3] || m[1]); }
+    { const o = await page.evaluate(() => { const e = document.querySelector('#m-them .card h2'); return e ? __AG.team(e) : null; }), x = s.slice(s.indexOf('season so far Rank of'));
+      if (o && o !== t) { if ((m = x.match(/ (\d+-\d+-\d+) · (Contender|Bubble|Not contending) ·/))) { add('matchup', 'team ' + o + ' | record', m[1], 'text'); add('matchup', 'team ' + o + ' | title window', m[2], 'text'); }
+        L.cats.forEach((c) => { const q = x.match(new RegExp('(?:^|[\\d.] )' + c.replace(/[+%]/g, '\\$&') + ' (\\d+)\\w\\w (\\d+-\\d+(?:-\\d+)?)(?= |$)')); if (q) { add('matchup', 'team ' + o + ' | ' + c + ' rank so far', q[1]); add('matchup', 'team ' + o + ' | ' + c + ' record', q[2].replace(/^(\d+-\d+)$/, '$1-0'), 'text'); } }); } }
 
     await go('cats?view=mine'); (await page.evaluate(() => { const x = [...document.querySelectorAll('#main table')].find((q) => /All-play/.test(q.textContent) && /So far/.test(q.textContent)); return x ? [...x.querySelectorAll('tbody tr')].map((r) => [...r.cells].map((c) => __AG.txt(c))) : []; })).forEach((r) => { const c = L.cats.find((k) => r[0].indexOf(k + ' ') === 0); if (!c) return; const k = T0 + c; add('cats', k + ' per week so far', r[2].replace(/^\./, '0.')); add('cats', k + ' rank so far', r[3]); add('cats', k + ' record', r[4].replace(/^(\d+-\d+)$/, '$1-0'), 'text'); add('cats', k + ' per week, rest of season', r[6].replace(/^\./, '0.')); });
 
     const foe = L.teams[(L.teams.findIndex((x) => x[0] === t) + 1) % L.teams.length][0];
-    await go('tape?a=' + encodeURIComponent(t) + '&b=' + encodeURIComponent(foe)); s = await text();
+    await go('rivals?a=' + encodeURIComponent(t) + '&b=' + encodeURIComponent(foe)); s = await text();
     { const x = s.slice(s.indexOf('Category by category'));
-      if ((m = s.match(/(\d+-\d+-\d+) (\d+)\w\w Category record (\d+-\d+-\d+) (\d+)\w\w/))) { add('tape', T0 + 'record', m[1], 'text'); add('tape', T0 + 'place', m[2]); add('tape', 'team ' + foe + ' | record', m[3], 'text'); add('tape', 'team ' + foe + ' | place', m[4]); }
-      [['Playoff odds', '(\\S+%)', 'playoff odds'], ['Title odds', '(\\S+%)', 'title odds'], ['Dynasty power rank', '(\\d+)\\w\\w', 'dynasty power place'], ['Dynasty value \\(roster\\)', '(\\d+)', 'team dynasty value'], ['Cap space 20\\d\\d-\\d\\d', '(-?\\$[\\d.]+M)', 'cap space'], ['Roster', '(\\d+) players', 'roster size'], ['Avg starter age', '([\\d.]+)', 'average starter age'], ["Starters' 20\\d\\d-\\d\\d WAR", '([\\d.]+)', 'starters WAR']].forEach(([lab, v, k]) => { const q = s.match(new RegExp(v + ' ' + lab + ' ' + v)); if (q) { add('tape', T0 + k, q[1]); add('tape', 'team ' + foe + ' | ' + k, q[2]); } });
-      if ((m = s.match(/(\$[\d.]+M) (-?\$[\d.]+M) free Committed 20\d\d-\d\d (\$[\d.]+M) (-?\$[\d.]+M) free/))) { add('tape', T0 + 'committed next season', m[1]); add('tape', T0 + 'space next season', m[2]); add('tape', 'team ' + foe + ' | committed next season', m[3]); add('tape', 'team ' + foe + ' | space next season', m[4]); }
-      if ((m = s.match(/(\d+)\w\w ([\d.]+)% Projected finish (\d+)\w\w ([\d.]+)%/))) { add('tape', T0 + 'projected finish', m[1]); add('tape', 'team ' + foe + ' | projected finish', m[3]); }
-      if ((m = s.match(/#?(\d+)\w\w · (\d+) MNR Prospect pool \S+ (\d+)\w\w · (\d+) MNR/))) { add('tape', T0 + 'prospect pool place', m[1]); add('tape', T0 + 'MNR players', m[2]); add('tape', 'team ' + foe + ' | prospect pool place', m[3]); add('tape', 'team ' + foe + ' | MNR players', m[4]); }
-      L.cats.forEach((c) => { const q = x.match(new RegExp('(\\S+) (\\d+)\\w\\w ' + c.replace(/[+%]/g, '\\$&') + ' (\\d+)\\w\\w (\\S+)')) || (0 && 1), z = q || x.match(new RegExp('(\\d+)\\w\\w (\\S+) ' + c.replace(/[+%]/g, '\\$&') + ' (\\S+) (\\d+)\\w\\w')); if (!q) { void z; return; } add('tape', T0 + c + ' per week so far', q[1].replace(/^\./, '0.')); add('tape', T0 + c + ' rank so far', q[2]); add('tape', 'team ' + foe + ' | ' + c + ' rank so far', q[3]); add('tape', 'team ' + foe + ' | ' + c + ' per week so far', q[4].replace(/^\./, '0.')); });
-      const lv = s.match(re('This week, being played: Week \\d+ (\\S+%) TEAM · \\S+ tie · (\\S+%) TEAM')); if (lv) { add('tape', 'team ' + NAME[lv[2]] + ' | live win chance', lv[1]); add('tape', 'team ' + NAME[lv[4]] + ' | live win chance', lv[3]); }
-      const nx = s.match(re('Next: Week (\\d+).*? (\\S+%) TEAM .*?(\\S+%) TEAM')); if (nx) { add('tape', wk(NAME[nx[3]], nx[1], 'win chance, both best lineups'), nx[2]); add('tape', wk(NAME[nx[5]], nx[1], 'win chance, both best lineups'), nx[4]); }
+      if ((m = s.match(/(\d+-\d+-\d+) (\d+)\w\w Category record (\d+-\d+-\d+) (\d+)\w\w/))) { add('rivals', T0 + 'record', m[1], 'text'); add('rivals', T0 + 'place', m[2]); add('rivals', 'team ' + foe + ' | record', m[3], 'text'); add('rivals', 'team ' + foe + ' | place', m[4]); }
+      [['Playoff odds', '(\\S+%)', 'playoff odds'], ['Title odds', '(\\S+%)', 'title odds'], ['Dynasty power rank', '(\\d+)\\w\\w', 'dynasty power place'], ['Dynasty value \\(roster\\)', '(\\d+)', 'team dynasty value'], ['Cap space 20\\d\\d-\\d\\d', '(-?\\$[\\d.]+M)', 'cap space'], ['Roster', '(\\d+) players', 'roster size'], ['Avg starter age', '([\\d.]+)', 'average starter age'], ["Starters' 20\\d\\d-\\d\\d WAR", '([\\d.]+)', 'starters WAR']].forEach(([lab, v, k]) => { const q = s.match(new RegExp(v + ' ' + lab + ' ' + v)); if (q) { add('rivals', T0 + k, q[1]); add('rivals', 'team ' + foe + ' | ' + k, q[2]); } });
+      if ((m = s.match(/(\$[\d.]+M) (-?\$[\d.]+M) free Committed 20\d\d-\d\d (\$[\d.]+M) (-?\$[\d.]+M) free/))) { add('rivals', T0 + 'committed next season', m[1]); add('rivals', T0 + 'space next season', m[2]); add('rivals', 'team ' + foe + ' | committed next season', m[3]); add('rivals', 'team ' + foe + ' | space next season', m[4]); }
+      if ((m = s.match(/(\d+)\w\w ([\d.]+)% Projected finish (\d+)\w\w ([\d.]+)%/))) { add('rivals', T0 + 'projected finish', m[1]); add('rivals', 'team ' + foe + ' | projected finish', m[3]); }
+      if ((m = s.match(/#?(\d+)\w\w · (\d+) MNR Prospect pool \S+ (\d+)\w\w · (\d+) MNR/))) { add('rivals', T0 + 'prospect pool place', m[1]); add('rivals', T0 + 'MNR players', m[2]); add('rivals', 'team ' + foe + ' | prospect pool place', m[3]); add('rivals', 'team ' + foe + ' | MNR players', m[4]); }
+      L.cats.forEach((c) => { const q = x.match(new RegExp('(\\S+) (\\d+)\\w\\w ' + c.replace(/[+%]/g, '\\$&') + ' (\\d+)\\w\\w (\\S+)')) || (0 && 1), z = q || x.match(new RegExp('(\\d+)\\w\\w (\\S+) ' + c.replace(/[+%]/g, '\\$&') + ' (\\S+) (\\d+)\\w\\w')); if (!q) { void z; return; } add('rivals', T0 + c + ' per week so far', q[1].replace(/^\./, '0.')); add('rivals', T0 + c + ' rank so far', q[2]); add('rivals', 'team ' + foe + ' | ' + c + ' rank so far', q[3]); add('rivals', 'team ' + foe + ' | ' + c + ' per week so far', q[4].replace(/^\./, '0.')); });
+      const lv = s.match(re('This week, being played: Week \\d+ (\\S+%) TEAM · \\S+ tie · (\\S+%) TEAM')); if (lv) { add('rivals', 'team ' + NAME[lv[2]] + ' | live win chance', lv[1]); add('rivals', 'team ' + NAME[lv[4]] + ' | live win chance', lv[3]); }
+      const nx = s.match(re('Next: Week (\\d+).*? (\\S+%) TEAM .*?(\\S+%) TEAM')); if (nx) { add('rivals', wk(NAME[nx[3]], nx[1], 'win chance, both best lineups'), nx[2]); add('rivals', wk(NAME[nx[5]], nx[1], 'win chance, both best lineups'), nx[4]); }
     }
 
-    await go('outlook'); s = await text(); const OL = {}; { const x = (s.match(/the closest are (.*?)\. /) || [])[1]; if (x) x.split(', ').forEach((y) => { const q = y.match(/^(\S+) (\d+)%$/); if (q) OL[q[1]] = q[2]; }); one('outlook', wk(t, L.lock, 'expected cats, both best lineups'), s, /Against [^:]*: ([\d.]+) expected/); Object.keys(OL).forEach((c) => { const x = (MU[t] || {})[c]; if (x) { const k = wk(t, L.lock, c + ' expected result'); nRead += 2; (FACTS[k] = FACTS[k] || []).push({ page: 'outlook', s: OL[c] + '%', lo: +OL[c] - 0.5, hi: +OL[c] + 0.5, d: 0 }, { page: 'matchup', s: 'win + half of tie ' + x.p + '%', lo: x.p - 0.76, hi: x.p + 0.76, d: 0 }); } }); }
+    await go('cats?v=next'); s = await text(); const OL = {}; { const x = (s.match(/the closest are (.*?)\. /) || [])[1]; if (x) x.split(', ').forEach((y) => { const q = y.match(/^(\S+) (\d+)%$/); if (q) OL[q[1]] = q[2]; }); one('cats', wk(t, L.lock, 'expected cats, both best lineups'), s, /Against [^:]*: ([\d.]+) expected/); Object.keys(OL).forEach((c) => { const x = (MU[t] || {})[c]; if (x) { const k = wk(t, L.lock, c + ' expected result'); nRead += 2; (FACTS[k] = FACTS[k] || []).push({ page: 'cats', s: OL[c] + '%', lo: +OL[c] - 0.5, hi: +OL[c] + 0.5, d: 0 }, { page: 'matchup', s: 'win + half of tie ' + x.p + '%', lo: x.p - 0.76, hi: x.p + 0.76, d: 0 }); } }); }
 
     await go('pickup'); s = await text();
     if ((m = s.match(/([\d.]+) expected cats now/))) add('pickup', T0 + 'best lineup, expected cats', m[1]);
     one('pickup', wk(t, L.lock, 'win chance, your best against their set lineup'), s, /expected cats now · (\S+%) to win the week vs their Fantrax/);
     one('pickup', wk(t, L.lock, 'win chance, your best against their set lineup'), s, /win (\S+%) → \S+%/);
-    one('pickup', wk(t, L.lock, 'win chance, both best lineups'), s, /as on the Weekly Preview: (\S+%)/);
+    one('pickup', wk(t, L.lock, 'win chance, both best lineups'), s, /as on the Weekly Matchup: (\S+%)/);
     one('pickup', T0 + 'cap space', s, /Cap space now (-?\$[\d.]+M)/); one('pickup', T0 + 'active and bench players', s, /Active \+ Bench is full \((\d+) of/);
 
-    await go('season'); (await page.evaluate(() => { const x = [...document.querySelectorAll('#main table')].find((q) => /Result \/ exp cats/.test(q.textContent)); return x ? [...x.querySelectorAll('tbody tr')].map((r) => [...r.cells].map((c) => __AG.txt(c))) : []; })).forEach((r) => { const w = r[0].match(/\d+/)[0], o = Object.keys(NAME).find((n) => r[1].indexOf(n) >= 0); if (o) add('season', wk(t, w, 'opponent'), NAME[o], 'text'); if (/^[\d.]+$/.test(r[3])) { add('season', wk(t, w, 'expected cats, both best lineups'), r[3]); add('season', wk(t, w, 'skater games, best lineup'), r[2]); } else if (/^\d+-\d+-\d+/.test(r[3])) add('season', wk(t, w, 'score'), r[3].split('-').slice(0, 2).join('-'), 'text'); });
 
     await go('mypage'); s = await text();
     one('mypage', T0 + 'live win chance', s, /(\S+%) to win the week/);

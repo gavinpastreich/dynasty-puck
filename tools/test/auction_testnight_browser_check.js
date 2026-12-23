@@ -52,9 +52,27 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   await m.goto((/(http:\/\/\S+auction-setup\?server=\S+)/.exec(msg) || [])[1]); await m.waitForSelector('#aur-lt');
   const team = await m.evaluate((n) => { const s = document.querySelector('#aur-lt'); const o = [...s.options].find((x) => x.textContent.trim() === n); s.value = o.value; return o.value; }, pws[3][0]);
   await m.fill('#aur-lp', pws[3][1]); await m.click('#aur-lf2 button'); await m.waitForSelector('.aur-test'); await m.waitForSelector('.aur-try');
-  ok(/2 of 14 teams signed in/.test(await m.textContent('.aur-test')), 'the bar on every page: ' + (await m.textContent('.aur-test')).trim());
-  await m.waitForFunction(() => DP.AU.v.lots.length >= 2, null, { timeout: 40000 });
+  ok(/Nothing counts/.test(await m.textContent('.aur-test')) && /2 of 14 teams signed in/.test(await cm.textContent('.aur-test')), 'the bar on every page: ' + (await cm.textContent('.aur-test')).trim());
+  await m.waitForFunction(() => DP.AU.v.lots.length >= 2 && document.querySelectorAll('.aur-lot').length >= 2, null, { timeout: 40000 });
+  // the first screen is for the players: the first one, with both his buttons, above the bar at the bottom, and the money line in view
+  const fold = await m.evaluate(() => { const r = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : { top: 9999, bottom: 9999, height: 0 }; }; scrollTo(0, 0); return { card: Math.round(r('.aur-lot').top), act: Math.round(r('.aur-lot .aur-act').bottom), bar: Math.round(r('#aur-tabs').top), me: Math.round(r('.aur-me').bottom), btns: document.querySelectorAll('.aur-lot:first-child .aur-act button').length, h: Math.round(r('.aur-lot .aur-quick').height), site: getComputedStyle(document.querySelector('#tabbar')).display, off: document.querySelector('#aur-off').hidden ? 0 : document.querySelector('#aur-off').innerText }; });
+  ok(fold.act <= fold.bar && fold.card < 420 && fold.me < fold.card && fold.btns === 2 && fold.h >= 40 && fold.site === 'none', 'a phone\'s first screen has a player with his two buttons, under the money line ' + JSON.stringify(fold));
+  await m.evaluate(() => scrollTo(0, 900)); await m.waitForTimeout(250);
+  ok(await m.evaluate(() => { const r = document.querySelector('.aur-me').getBoundingClientRect(); return r.top > 40 && r.top < 70 && /Can bid up to \$/.test(document.querySelector('.aur-me').innerText); }), 'the most you can bid stays on the screen while scrolling'); await m.evaluate(() => scrollTo(0, 0));
+  // a clock is red only near its own end (every clock of a quick test was red from the start)
+  ok(await m.evaluate(() => { const ms = DP.AU.v.settings.openSecs * 1000; return Array.from(document.querySelectorAll('.aur-lot .aur-clk[data-ends]')).filter((x) => +x.dataset.ends - DP.AU.now() > ms * 0.5).every((x) => x.className === 'aur-clk'); }), 'clocks with more than half their time left aren\'t red or amber');
+  // the group chat's link again, on a phone that's signed in: the room, not a sign-in form
+  await m.goto('about:blank'); await m.goto((/(http:\/\/\S+auction-setup\?server=\S+)/.exec(msg) || [])[1]);
+  ok(await m.waitForSelector('.aur-lot', { timeout: 15000 }).then(() => 1, () => 0) && /#\/auction-room$/.test(m.url()), 'the same link on a signed-in phone opens the room: ' + m.url().replace(/.*#/, '#'));
   await snap(m, 'tn-room-phone'); ok(await wide(m), 'no sideways scroll on a phone');
+  const al = await m.$$eval('.aur-lot', (xs) => xs.map((c) => Math.round(c.querySelector('.aur-pline .aur-pos').getBoundingClientRect().left - c.querySelector('.aur-pl1').getBoundingClientRect().left)));
+  ok(al.length && al.every((x) => Math.abs(x) <= 1), 'the position line starts right under the name (' + al + ')');
+  // the Market's list with its buttons, and later the sales: whole on a 390 px screen (the hometown text once pushed the buttons off it)
+  const fits = async (r, t) => { await m.evaluate((x) => { location.hash = '#/' + x; }, r); await m.waitForSelector(t, { timeout: 15000 }); await m.waitForTimeout(300); return m.$eval(t, (x) => x.parentNode.scrollWidth - x.parentNode.clientWidth); };
+  const fm0 = await fits('auction-market', 'table.aur-best'); ok(fm0 <= 1, 'Market: the players left fit a phone, buttons and all (' + fm0 + ' px over)');
+  await cm.evaluate(async () => { const S = DP.AU.state(), p = Object.keys(S.pool).filter((x) => DPA.available(S, x)).sort((a, b) => S.pool[b].n.length - S.pool[a].n.length)[0]; return DP.AU.act({ type: 'cm.assign', pid: p, team: DP.AU.v.teams[2].t, amt: 1250, why: 'test' }); });
+  const fr0 = await fits('auction-results', 'table.aur-res'); ok(fr0 <= 1, 'Results: the sales fit a phone (' + fr0 + ' px over)');
+  await m.evaluate(() => { location.hash = '#/auction-room'; }); await m.waitForSelector('.aur-lot');
   const act = (a) => m.evaluate((x) => DP.AU.act(x), a);
   const pid = await m.evaluate(() => { const S = DP.AU.state(); return Object.keys(S.pool).filter((x) => DPA.available(S, x)).sort((a, b) => (S.pool[b].v || 0) - (S.pool[a].v || 0))[0]; });
   const over = await m.evaluate((p) => { const S = DP.AU.state(); return DP.AU.act({ type: 'nominate', pid: p, amt: DPA.capFor(S, DP.AU.me().t, p) + 100 }); }, pid); ok(!over.ok, 'too much is refused: ' + over.err);
@@ -62,7 +80,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   await act({ type: 'max', pid, amt: 300 }); await act({ type: 'chat', text: 'hello from my phone' });
   await m.waitForFunction(() => ['nom', 'max', 'over', 'chat'].every((k) => { const i = document.querySelector('[data-try="' + k + '"]'); return i && i.checked; }), null, { timeout: 8000 }).catch(() => {});
   const t = await m.$$eval('[data-try]', (l) => l.filter((x) => x.checked).map((x) => x.dataset.try)); ok(['nom', 'max', 'over', 'chat'].every((k) => t.includes(k)), 'the checklist ticks itself: ' + t.join(', '));
-  await m.evaluate(() => document.querySelector('.aur-try').scrollIntoView()); await snap(m, 'tn-try-phone');
+  ok(!(await m.$eval('.aur-try', (x) => x.open)), 'on a phone the checklist is one line until it\'s opened');
+  await m.evaluate(() => { document.querySelector('.aur-try').open = true; document.querySelector('.aur-try').scrollIntoView(); }); await snap(m, 'tn-try-phone');
   await m.click('[data-try="sleep"]'); await m.waitForTimeout(1200); ok(await m.isChecked('[data-try="sleep"]'), 'one can be ticked by hand, and stays ticked while bids come in');
   await m.click('.aur-bar [data-report]'); await m.fill('#aur-rt', 'The clock jumped when I came back\nfrom the other app'); await snap(m, 'tn-report-phone'); await m.click('#aur-rf button.primary');
   await cm.waitForFunction(() => /The clock jumped/.test(document.querySelector('#aur-crep').textContent), null, { timeout: 8000 }).catch(() => {});
@@ -82,6 +101,10 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
     if (q.method === 'GET' && q.url.startsWith('/api/events')) return;   // never answered
     const u = http.request({ host: '127.0.0.1', port: PORT, path: q.url, method: q.method, headers: q.headers }, (x) => { r.writeHead(x.statusCode, x.headers); x.pipe(r); }); u.on('error', () => r.destroy()); q.pipe(u);
   }).listen(HP, '127.0.0.1');
+  // signed out: what the room is and the way in, none of the controls
+  const out0 = await mk('signedout', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await out0.goto('http://localhost:' + PORT + '/#/auction-room'); await out0.waitForSelector('.aur-door');
+  const dr = await out0.evaluate(() => { const vis = (x) => x.getClientRects().length > 0; return [Array.from(document.querySelectorAll('.aur-door a')).map((x) => x.innerText.trim()), Array.from(document.querySelectorAll('#main button, #main input')).filter(vis).length, /open now|opens/i.test(document.querySelector('.aur-door').innerText)]; });
+  ok(dr[0].join() === 'Sign in,Try the practice room' && dr[1] === 0, 'signed out, the room is one card with Sign in and the practice room, and no other controls: ' + JSON.stringify(dr)); await snap(out0, 'tn-door-phone'); await out0.context().close();
   const w = await mk('held'); await w.goto('http://localhost:' + PORT + '/#/auction-setup?server=' + encodeURIComponent('http://localhost:' + HP)); await w.waitForSelector('#aur-lt');
   await w.selectOption('#aur-lt', { label: pws[5][0] }); await w.fill('#aur-lp', pws[5][1]); await w.click('#aur-lf2 button');
   const slow = await w.waitForFunction(() => /every few seconds/.test((document.querySelector('.aur-conn') || {}).textContent), null, { timeout: 25000 }).then(() => 1, () => 0);

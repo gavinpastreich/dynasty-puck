@@ -53,6 +53,11 @@ lineup set for that period), getDraftPicks (future picks with original owner), g
   tools/test/live_fx_check.js covers no key yet and the four fx.json cases in a browser and that the page makes no Fantrax requests.
 
 Tests (run before pushing; the browser ones need Playwright via PW_PATH):
+- **All of them:** `node tools/test/all.js` runs what the changes since the last push call for, several at once, one line each.
+  `all.js numbers` (the rules and data, about a minute), `all.js pages` (every page in a browser), `all.js auction`, `all.js all`, or single
+  names. The ones that need Docker, the full-size auction and the hidden fantasy app's run only by name.
+  `--browser=webkit` or `firefox` runs them in Safari's or Firefox's engine (tools/test/other_browser.js); GitHub does that and the rest on
+  every push to staging (.github/workflows/site-checks.yml: a failed check is a warning on the run, never an email).
 - `node tools/test/check_trade.js`: assertions for contention weights, use value, in-season proration, IR cap, picks.
 - `node tools/test/check_scoreboard.js`: the scoreboard is not empty once a week has locked, weekly history adds up
   and stays within 5% of the Fantrax standings, category strength / partner fit, live-day fractions.
@@ -68,6 +73,10 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   clicks, typing, options and dialogs in long sequences over every page, with the steps that led to any script error
   and any page wider than the screen. Without `--hq` it runs the staging app's pages. 2026-12-13: 2,000 steps at each
   width, no errors, nothing too wide (~10 min a width).
+- `node tools/test/agree_check.js`: do the pages agree? The same fact read off every page that shows it (see "Pages that
+  disagreed" at the end), 2-3 minutes. `links_check.js`: every link and button on every page, about 4 minutes.
+  `monkey_check.js`: a minute of seeded random use of the HQ pages, each finding with a line that replays it. All three
+  share `page_kit.js`; `DP_ROOT=path` tests another copy.
 - Pages attach click handlers to their container; app.js gives each render a fresh `<main>` so they never stack
   (stacked handlers made one Mock Draft click take two picks and crash at the end of the draft).
 
@@ -325,7 +334,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     `dp_plan_<team>`.
   - League outlook: cap space by team x season (with the model's calls, or signed deals only), what comes off the
     books each summer (DP.contractEvent: UFA / RFA / ELC up / ELC to sign), and every event for a chosen summer.
-  - Decisions & auction: the old 2027 Offseason tables (DP.offseasonTables in pages-cap.js), unchanged.
+  - Decisions, Auction plan, Signing Sim (staging, December 2026): `DP.decisionTables` (pages-cap.js), `DP.auctionPlan`
+    (pages-warroom.js) and `DP.signingView` (pages-sims.js, plans in `dp_sign_<team>`), see "Fewer pages".
   - ELC length: the contract sheet's Term column already says whether a signed ELC is 1 or 2 years (16 ELCs on
     2026-11-13: 13 with two seasons left, 2 with one, 1 marked UFA after). Shown as "2y" next to the contract and
     it sets when the ELC-up decision falls. New ELCs default to 2 years (config elc.years).
@@ -667,8 +677,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   doesn't grow with every release. The browser suites take `DP_ROOT=<built site>` to test the bundle.
 
 ## Navigation and declutter (2026-12-11, reviewed on the preview site first)
-- Menu = nine hubs, `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,
-  Players, Trades, League, Models, Prospects, About). `PAGES` is the page registry (route, icon, title) and `PG` maps a
+- Menu = eight hubs (nine until December 2026; Models went into About), `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,
+  Players, Trades, League, Prospects, About). `PAGES` is the page registry (route, icon, title) and `PG` maps a
   route to it; `DP.NAV` is derived from the hubs so search, favorites, My Page and the phone bar keep working.
   `HUB_OF` / `TAB_OF` map a route to its hub and tab; player pages belong to the Players hub.
 - `#famtabs` above `<main>`: `.tabs1` = the hub's tabs (the first route of each tab is the link); `.subtabs` = a
@@ -3154,3 +3164,141 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
   simulation takes about twice as long as without them (0.6 s against 0.3 s here), and what-ifs (`force`, `weeks`) leave them out.
 - **Projected record**: the expected result of every matchup left (`E.expStandings`), on the Season Sim's first view too. The average
   of the simulated seasons can sit a category off it.
+
+## Fewer pages (staging, December 23, 2026)
+
+`docs/STAGING_REVIEW.md` says what and why; its "Built on staging" table says where each page is now and how to get it back.
+
+- **Old addresses**: `DP.MOVED` in `assets/js/app.js`, one line per old route: a function of the query and argument that gives
+  `[new route, query, argument]`. `render()` swaps the address in place (`replaceState`, so Back skips the old one). A query
+  key `at=<element id>` scrolls to that card, opens it when it is a closed block, and is taken out of the address.
+- **Saved names**: `DP.favs()`, `DP.tabRoutes()` and My Page's quick links go through `DP.routeNow()`/`DP.nowList()`, so an old
+  page saved on a phone shows the page it is now.
+- **Search**: `DP.SPOTS` (a page that is now part of another one) and `DP.OLD_NAMES` (a page put away) keep the old names findable.
+- **Put away**: `assets/js/parked/` holds the code of the dropped pages. Not loaded; `index.html` lists them. With its script line
+  back, `PARKED` in app.js puts the page in the menu and the search again, and its old address stops redirecting.
+- **A part that moved** (a tab or view of a page that still exists): `DP.MOVED_PART`, the same functions by route; null means it
+  stayed. `DP.linkNow('moves?team=SPG')` gives the new address of an old link (the update list's "Open" links use it).
+- **One time of the year**: `DP.inSeason(route)` hides Trade Deadline, World Juniors and Mock Draft from the menu, tabs and tour
+  outside their weeks; their addresses and the search always work. The season review and the playoff weeks open up the same way.
+- **Offseason**: compared player by player before the merge (December 23, 2026). The contract sheet's list of next summer's
+  decisions (`DP.offseason.act27`) and the planner's own (`E.nextDecision`) named the same 20 players, and the cap outlook, the
+  War Room's budgets and the planner's cap space were equal for all 14 teams, so one of each is left. `DP.sheetCalls()`
+  repeats the first comparison, and Commissioner Checks shows a note when the two lists differ. The War Room's own sale tracker
+  (`dp_auction27`) is gone: sales belong to the auction room.
+- **Smaller pieces**: `DP.starterGames()` (Season Grid's closed block, once a Schedule Tools tab), `DP.dataTools` (Commissioner
+  Checks, once on Data & Updates).
+- **Methods**: the notes on Rules & Methods are named after the page they are about now, and renumbered (the notes on NHL Team
+  Stacks, the Rankings Hub, the category pairs and the Punt Planner are gone with their pages; a page that comes back needs its
+  note back). Texts elsewhere say "section N": change them together.
+- **Unused code taken out** (December 23, 2026): functions, styles and local names nothing read, and from the build
+  `DP.offseason.hist26` and four rule notes (`irNote`, `deadCapNote`, `minorsNote`, `goalieMinCatsNote`: they stay in
+  config/league.json, where they explain the settings). Kept: `legacy/`, the fantasy app (`fx-*.js`), `fa/`, `prospects/` and
+  `shinylive-sw.js` (they catch old links).
+- **Test**: `node tools/test/moved_check.js [route]`. Every key of `DP.MOVED` and `DP.MOVED_PART` needs a line in its CASES.
+## Model checks on 12 weeks (2026-12-23)
+
+What each means for a manager is in `docs/wip/model-changes.md`. Ranges are 90%, resampling matchups by week, players, goalies,
+teams or trades. One rule: a change has to beat today's model on data it wasn't fitted on.
+
+### Were the odds right?
+`tools/research/asof.py` rebuilds the season-to-date projection as of any past day from the game logs, the counted Cor and
+`p.pre` (its self-check rebuilds tonight's to 0.1% of the rate); `asof_weeks.py` writes rates, availability and opponent factors
+at each lock; `calib_weeks.js --score --season --inj --asof` runs today's engine on them; `odds_check.py` scores the result.
+- 84 matchups, weeks 1-12. Log loss / Brier: 50/50 0.693 / 0.229; better record so far (fitted on the other weeks) 0.647 /
+  0.204; the site's calls as made 0.547 / 0.168, slope 0.76 (0.59-0.98); today's model 0.511 / 0.151, slope 1.15 (0.89-1.50),
+  locked lineups 0.523 / 0.154. Weeks 11-12, after December's fits: 0.492 / 0.160 (locked 0.360 / 0.102).
+- Scoring the locked lineups with the lineup-already-set injury rule (`locked: true`) in calib_weeks.js corrects the earlier runs.
+- 1,260 category calls: slope 1.00 (0.83-1.19). No skill in PIM (0.28) and Tk (0.21), little in G and SHO; A too unsure (1.68,
+  1.22-2.34). A steady factor per category wouldn't hold: Pt-D, A and STP ran 4-9% over the projection to week 10 and 4-10%
+  under it after.
+- Mid-week odds (`calib_days.js`, 497 points): slope 1.11 (0.87-1.41). Blk (1.37) and 2G+A (1.32) are still a bit unsure.
+- **Season simulation, tested, not used.** From each lock, the odds of a playoff spot after week 12 and the size of the error in a
+  team's category points (`season_noise.py`). The error summed over h weeks grows like 2.3^2 h + 1.05^2 h^2: a lasting error of
+  1.05 points a week (0.25-1.51), and `noise` 0.035 in `E.simSeason` stands for 0.43. A value picked on weeks 1-6 (about 0.06)
+  described later weeks better, and the odds' Brier went from 0.118 to 0.112, but resampling teams the change is -0.015 to
+  +0.001 and it helps 5 of 14. Rerun after the regular season; if it holds, 0.06 is the value to try.
+
+### Toward players with his ice time
+`ROS_ICE` in `tools/build_data.py` (published as `league.ros.ice`). The plain pull of `ROS_SHRINK` brought fantasy starters toward
+an NHL average full of third-liners: over the locks of weeks 3 on, skaters in locked lineups did 1.07 (Pt-D), 1.09 (A), 1.09 (STP),
+1.05 (SOG) and 1.07 (G) times their projection. Now Pt-D, G, A, SOG, STP and Tk are pulled toward a line per position on ice time
+and power-play time per game (1.04, 1.06, 1.06, 1.03, 1.05).
+- This season (`ros_refit.py`): games after the locks of weeks 11-12, error against the plain pull 0.976 Pt-D, 0.982 G, 0.987 A,
+  0.976 SOG, 0.987 STP, 0.990 Tk; strengths fitted on locks 4-9 alone gave 0.966-0.987. Three past seasons (`ros_past.py`, a
+  5/4/3 average of the seasons before standing in for Fantrax's projection): 0.90-0.97 over the rest of the season.
+- Matchup log loss 0.519 -> 0.511 (-0.013 to -0.003), locked lineups 0.532 -> 0.523 (-0.014 to -0.004).
+- Not used: other k's (0.99-1.01 on later weeks); blocks (one past season 0.89, the other two 1.01-1.05); PIM, hits, Cor. In past
+  seasons hits wanted k 5-10, this season's locked lineups didn't.
+- Values: owned players move 0.4 points on average, Schaefer +7, Drysdale +6. With the build that ships it, turn on the line in
+  `tools/model_breaks.js`. `node tools/test/check_season.js` needs data from the same build in all files (league, career, sim, values).
+
+### Injuries and goalies again
+- `injury_return.py --check`: curves as known on December 11, scored on the 681 player-nights since: 2.49 games missed expected, 2.44
+  actual. Against November 1's curves the error is 0.960 (0.925-1.005), against December 1's 1.020 (1.004-1.041): more nights no
+  longer help the first ten games, only longer follow-up changes the tail (Months 17.4 -> 21.1 of the next 54). Rewritten with
+  games to December 21.
+- `goalie_ros.py`: k 5, lam 0.9 for goalies' starts is still the best of 35 settings, over two weeks and to the last game; the ten-week
+  window (`AV_WEEKS`) costs nothing (0.996). k 20 and the pulls for W, GAA, SV% and SHO: refits 0.97-1.03 on later weeks and
+  0.96-1.03 on held-out past seasons (`ros_past.py --goalies`), every range across 1.
+
+### Shot quality in the goals projection: waiting for data
+data/mp.js is in git only since December 12. `moneypuck.py` now files the first download of each week in
+`raw/<season>/moneypuck/<Monday>.json` (`--backfill` did the first three from git). With eight or so (early February): add
+individual expected goals as a third kind of evidence next to goals and shots x normal SH% in `asof.py`, fit the mix on the early
+weeks, and score the goals after the later ones as `ros_refit.py` does.
+
+### The trade lens on trades it hasn't seen
+`lens_check.js`, 28 trades, none new since the last fit. Mean squared imbalance per trade: leave one out 0.105 against 0.135 for the model
+lens (difference -0.074 to +0.014); fitted before this season, 0.134 against 0.265 on this season's four. Resampled, picks land
+on x2-x8 in 84% of the fits and cap on 0 in 84%. `--wide` (this season to x4, no yearly discount) gives 0.095, better by 0.001 to
+0.020, but sits at the edge again and nearly doubles the grid a phone has to work through. Not used; rerun after the deadline.
+
+### How far off is an auction estimate?
+`auction_range.js`. The range (`E.auction.lo`/`hi`, the middle half of price / model) was measured on one auction, so it is checked on the
+other: the 148 deals of the 2025 auction still on the sheet, valued from the three seasons before it (its own k, 0.357 against
+0.152: every team had a whole cap). 52% inside, 84% inside the 10th-90th percentile range. By price (each auction's own spread): 29%
+inside under $5M, 84% over $10M. A spread growing with price^0.25 scored better inside the 2025 auction (7.54 against 8.34,
+-1.01 to -0.58) and the same inside 2026's, but carried from 2026 to 2025 it held only 22%, so one multiplier stays. The words
+come from `E.auctionOff()`; the 2025 deals of one year have run out, so cheap players there are untested.
+
+### Days ahead and bad data (2026-12-23)
+
+- **The fantasy playoffs.** Fantrax's schedule stops at the regular season, so the site works out the rest: `E.poSeeds()` (the
+  final standings, division winners in seeds 1-2; null until every regular week is in), `E.poPairs(wi)`, `E.poScore`,
+  `E.poWinner` (level goes to the higher seed: our assumption, Fantrax has the official result), `E.champion()`. `E.weekGames(n)`
+  gives any week's matchups, playoffs included: use it, not `DP.meta.h2h`. `DP.poStatus(team)` says how a season stands in
+  words; `E.poOut(team)` is true for a team with nothing left to play (no lineup advice, no lock reminders). The season
+  simulation starts from these results; before the playoffs its numbers are unchanged (`presim.js --check`).
+- **After the trade deadline** a deal can't help this season: `E.nextOnly()` is true until next season's data, and
+  `E.tradeL(lens)` drops this season's value from a lens.
+- **A file that didn't load**: `DP.dataNote()` in app.js puts a note on every page when one of the first files is missing or cut
+  off, a part of data/league.js is gone (a roster, the standings, the finished weeks), or the last refresh is over 30 hours old.
+  Files a page asks for itself are listed in `LAZY` there: add a new one, and its failure is named on the page by itself.
+- **Checks**: `node tools/test/days_check.js` (the browser's clock and the data moved to the days ahead: locks, a day without
+  games, deadline night, the playoffs, the summer, the next season, three time zones) and `node tools/test/baddata_check.js`
+  (each file missing, cut off, empty, old, or with a part gone). Both take the parts to run as arguments and need Playwright.
+
+### Pages that disagreed, dead links, random use (2026-12-23)
+
+Three checks read the pages as a member sees them, not the data behind them.
+- **`agree_check.js`** reads about 94,000 values off the rendered pages (all 14 teams, 60 players on their own pages and in
+  Compare, every player in the tables) and compares 16,700 facts shown on two or more pages. Two numbers agree when both can
+  be one value rounded; two different numbers with the same decimals don't. `MUST` holds on how many pages each main fact is
+  read: when a page is rebuilt and its reader goes blind the check fails; `--where` shows which pages it reads.
+- **`links_check.js`** presses each kind of button once a page and opens every different place the links go.
+- **`monkey_check.js`** starts every page from fresh browser data and its own seed, so one line replays a finding.
+
+What they found, fixed at the cause:
+- **One matchup, several win chances.** The Matchup page drew 6,000 weeks, the Preview 3,000, Scouting 4,000, Pickups 2,500
+  and Elo 1,000, each with its own seed: 38% and 40% for one pair of lineups, 29% and 32% side by side for another. Every
+  page goes through `DP.weekSim()` now (`DP.WEEK_SIMS` weeks, the Preview's seed, in the schedule's order), and so does the
+  Model Scorecard's nightly record.
+- **Two teams in 7th.** Home and the Team Hub gave exact ties the same place; `DP.standPlace()` keeps Fantrax's order.
+- **Values rounded twice** (4.345 kept as 4.35, shown as 4.4): `DP.valueNow()`.
+- **Cap space** rounded up to $8.8M where the team has $8.75M; a lineup fix worth "+0.1 (7.7 → 7.7)"; Cor as "11.0".
+- **Links**: a "%" that isn't a code left the site on "Loading"; a team not in the league broke the Signing Simulator; a
+  news note led to "Player not found".
+- **Sideways scroll**: the header between 521 and 720 px, the phone's search list once the keyboard was put away, and the
+  Matchup page's lineups between 861 and 1280 px. Measure it on a phone as `scrollWidth` against the width that was set:
+  with Playwright's `isMobile`, `innerWidth` grows with the page and hides it.

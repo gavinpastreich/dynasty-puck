@@ -139,13 +139,13 @@ function net(port) {
     const j = await r; ok(!j.ok && /isn't sure your bid of \$1\.5M on Player \d+ got through/.test(j.err), 'no answer at all: "' + j.err + '"');
     ok(await g.is(() => !document.querySelector('#aur-off').hidden, 9000) && /Not up to date/.test(await g.txt('#aur-off')), 'the page says it isn\'t up to date: ' + await g.txt('#aur-off'));
     g.net.act = ''; g.net.on();
-    ok(await g.is(() => /✅ Bid of \$1\.5M on Player \d+: it did get through, and counted/.test((document.querySelector('.aur-note') || {}).textContent || ''), 15000), 'back again: ' + await g.txt('.aur-note'));
+    ok(await g.is(() => /Bid of \$1\.5M on Player \d+: it did get through, and counted/.test((document.querySelector('.aur-note') || {}).textContent || ''), 15000), 'back again: ' + await g.txt('.aur-note'));
     ok((await truth(L)).bids.length === 1, '...once'); ok(await g.is(() => document.querySelector('#aur-off').hidden && DP.AU.live === 'live'), '...and the page is live again by itself');
     await g.click('[data-aunote]'); ok(!(await g.txt('.aur-note')), 'the note goes with a tap on OK');
     // a bid stuck on the way that turns up after the phone was told it didn't count
     L = await lot(); await g.sees(L.id, 100); g.net.act = 'late';
     const k = await g.evaluate((id) => DP.AU.act({ type: 'bid', lot: id, amt: 170 }), L.id); ok(!k.ok && /isn't sure/.test(k.err), 'a bid the server never got: not sure either');
-    g.net.act = ''; ok(await g.is(() => /⚠️ Bid of \$1\.7M on Player \d+: it never reached the server, so it didn't count/.test((document.querySelector('.aur-note') || {}).textContent || ''), 9000), '...then: ' + await g.txt('.aur-note'));
+    g.net.act = ''; ok(await g.is(() => /Bid of \$1\.7M on Player \d+: it never reached the server, so it didn't count/.test((document.querySelector('.aur-note') || {}).textContent || ''), 9000), '...then: ' + await g.txt('.aur-note'));
     ok(g.net.held.length >= 4, 'it had tried at least four times (' + g.net.held.length + ')'); for (const s of g.net.held.splice(0)) await s();
     ok((await truth(L)).bid === 100, 'turning up later, it still doesn\'t count: what the phone said stays true');
     await g.ctx.close();
