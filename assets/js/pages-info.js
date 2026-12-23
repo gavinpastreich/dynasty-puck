@@ -11,6 +11,7 @@
     return a + '–' + (a.slice(0, 3) === b.slice(0, 3) ? b.slice(4) : b);
   }
   DP.wkDates = wkDates;
+  function dayT(d) { return /^\d{4}-/.test(d) ? U.date(new Date(d + 'T12:00:00Z')) : esc(d); }
   // ------------------------------------------------------------ Schedule tools
   DP.pages.schedule = {
     title: 'Schedule Tools',
@@ -67,8 +68,8 @@
       // fits (third HQ usability test: he showed as unowned here while the IR table on this page had him)
       inj.forEach(function (x) { x.p = x.id && E.byId[x.id] ? E.byId[x.id] : idx[norm(x.name)] || byLast[norm(String(x.name).split(' ').slice(1).join(' ')) + '|' + x.team] || undefined; });
       if (DP.irLeagueHtml) h += DP.irLeagueHtml();
-      h += '<div class="card flush"><h2>Injury report</h2><div class="hint">' + esc((R.injuries && R.injuries.note) || '') + ' Compiled ' + esc((R.injuries && R.injuries.updated) || '') + '.</div><div id="inj" class="u-pad u-padb"></div></div>';
-      if (dep && dep.teams) h += '<details class="u-mt card fold"><summary><h2>Depth notes: power play & goalie tandems <span class="small muted">' + Object.keys(dep.teams).length + ' teams</span></h2></summary><div class="hint">' + esc(dep.note || '') + ' Compiled ' + esc(dep.updated || '') + '.</div><div id="dep"></div></details>';
+      h += '<div class="card flush"><h2>Injury report</h2><div class="hint">' + esc((R.injuries && R.injuries.note) || '') + (R.injuries && R.injuries.updated ? ' Read ' + dayT(R.injuries.updated) + '.' : '') + '</div><div id="inj" class="u-pad u-padb"></div></div>';
+      if (dep && dep.teams) h += '<details class="u-mt card fold"><summary><h2>Depth notes: power play & goalie tandems <span class="small muted">' + Object.keys(dep.teams).length + ' teams</span></h2></summary><div class="hint">' + esc(dep.note || '') + (dep.updated ? ' Read ' + dayT(dep.updated) + '.' : '') + '</div><div id="dep"></div></details>';
       el.innerHTML = h;
       ui.table(U.qs('#inj', el), {
         rows: inj, sort: 'own', desc: false, page: 15, /* your team first, then the league's, free agents last (a table sorts high to low unless told, so they came first) */ search: function (x) { return x.name + ' ' + x.team + ' ' + (x.injury || ''); }, csv: 'injury-report.csv',
@@ -79,7 +80,7 @@
           { k: 'status', ph: 1, l: 'Status', v: function (x) { return x.status; }, f: function (x) { return '<span class="badge ' + (/out|ir|lt/i.test(x.status) ? 'bad' : 'warn') + '">' + esc(x.status) + '</span>'; } },
           { k: 'injury', l: 'Injury', v: function (x) { return x.injury; } }, { k: 'ret', ph: 1, l: 'Expected return', v: function (x) { return x.ret || ''; } },
           { k: 'war', l: 'WAR', cls: 'num', title: 'Projected wins above replacement this season: how much the absence costs a fantasy team', v: function (x) { return x.p ? x.p.WAR : null; }, f: function (x) { return x.p && x.p.r ? U.fmt(x.p.WAR, 1) : '–'; } },
-          { k: 'src', l: 'Source', cls: 'cw-m', v: null, f: function (x) { return '<span class="small">' + (x.url ? '<a target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.source || 'link') + '</a>' : esc(x.source || '')) + (x.date ? ' · ' + esc(x.date) + ((E.now() - new Date(x.date + 'T12:00:00Z')) / 864e5 > 60 ? ' <span class="badge warn" title="The latest news on this player is over two months old and Daily Faceoff still lists the player: check before relying on the return date">old news</span>' : '') : '') + '</span>'; } }]
+          { k: 'src', l: 'Source', cls: 'cw-m', v: null, f: function (x) { return '<span class="small">' + (x.url ? '<a target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.source || 'link') + '</a>' : esc(x.source || '')) + (x.date ? ' · ' + dayT(x.date) + ((E.now() - new Date(x.date + 'T12:00:00Z')) / 864e5 > 60 ? ' <span class="badge warn" title="The latest news on this player is over two months old and Daily Faceoff still lists the player: check before relying on the return date">old news</span>' : '') : '') + '</span>'; } }]
       });
       if (dep && dep.teams) {
         // one compact table (it was 32 cards): the NHL teams your players are on, or every team

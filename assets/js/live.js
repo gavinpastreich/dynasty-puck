@@ -193,7 +193,7 @@
     var h = '<h2>Fantrax live sync</h2>';
     if (!FX) return h + '<p class="small">' + ((((DP.league || {}).fantrax) || {}).source === 'league-server' ? 'The league lives on the league server, so there is nothing to sync from Fantrax.' : 'No Fantrax league is set up.') + '</p>';
     if (live.state === 'ok') {
-      h += '<p class="small">As Fantrax had them at ' + esc(live.at.toLocaleString()) + ' (lineups for Fantrax period ' + live.period + '; read by the live scoreboard job on game days: every 15 minutes while games are on, every half hour before). ' +
+      h += '<p class="small">As Fantrax had them at ' + esc(U.leagueTime(live.at, { month: 'short', day: 'numeric' })) + ' (lineups for Fantrax period ' + live.period + '; read by the live scoreboard job on game days: every 15 minutes while games are on, every half hour before). ' +
         (live.changes.length ? live.changes.length + ' change' + (live.changes.length > 1 ? 's' : '') + ' since the nightly build:' : 'Nothing changed since the nightly build.') + '</p>';
       if (live.changes.length) h += '<ul class="small">' + live.changes.map(function (c) { return '<li>' + live.describe(c) + '</li>'; }).join('') + '</ul>';
       if (live.unknown.length) h += '<p class="small muted">' + live.unknown.length + ' rostered player' + (live.unknown.length > 1 ? 's are' : ' is') + ' new to Fantrax since the nightly build; they appear after the next build.</p>';

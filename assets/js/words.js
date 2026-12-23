@@ -76,7 +76,7 @@
     add('NHLe', 'NHL equivalent: points in another league, turned into what they would be in the NHL.', 'nhl equivalent, league factor', nums);
     add('P/GP', 'Points per game.', 'points per game, p gp', null, /\bP\/GP\b/);
     add('P(NHL)', 'The chance of an NHL career: 200 games, 100 for a goalie. From what players picked and producing like him went on to do.', 'career odds, chance of a career', nums, /P\(NHL\)/);
-    add('P(grad)', 'The chance that he reaches the graduation line this season.', 'graduation chance', 'prospects', /P\(grad/);
+    add('Chance to graduate', 'The chance that he reaches the graduation line this season.', 'graduation chance', 'prospects', /Chance to graduate/);
     add('WJC', 'The World Junior Championship: the best under-20 players, December 26 to early January.', 'world juniors', 'wjc', /\bWJC\b/);
     return out;
   };

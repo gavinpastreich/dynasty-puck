@@ -173,7 +173,8 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 /* .tallr: the second card is the long one, so the first and third stand above each other beside it */
-@media (min-width: 861px) { .g2.tallr { grid-template-rows: auto 1fr; } .g2.tallr > :nth-child(2):not(:last-child) { grid-column: 2; grid-row: 1 / span 2; } }
+@media (min-width: 861px) { .g2.tallr { grid-template-rows: auto 1fr; } .g2.tallr > :nth-child(2):not(:last-child) { grid-column: 2; grid-row: 1 / span 2; }
+  .g2.tall3 { grid-template-rows: auto auto 1fr; } .g2.tall3 > :nth-child(3) { grid-column: 2; grid-row: 1 / span 3; } }   /* the same for four cards with the long one third */
 .span2 { grid-column: span 2; }
 .card { background: var(--card); border: 1px solid var(--line2); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
 /* a card's title is the same size whether the page wrote it as h2 or h3; an h3 further down is a smaller sub-heading */
@@ -307,6 +308,7 @@ a.chip, button.chip { border-radius: var(--r-full); }
 .tbl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; } .tbl-tools[hidden] { display: none; }
 .tbl-tools .grow { flex: 1; } @media (min-width: 701px) { .tbl-tools select { max-width: 180px; } }   /* (a long team name made the row wrap) */
 .tbl-tools input[type=search] { width: 220px; max-width: 100%; }
+@media (min-width: 701px) { .tbl-tools:has(> label ~ label ~ label) > input[type=search] { width: 150px; } .tbl-tools:has(> label ~ label ~ label) select { max-width: 140px; } }   /* three filters or more: still one row */
 .tbl-tools label { display: inline-flex; align-items: center; gap: 6px; }
 table.t { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 table.t th { position: sticky; top: 0; background: var(--card2); color: var(--muted); font-weight: 600; text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1; }
@@ -361,6 +363,7 @@ table.t td.hot { background: var(--good-bg); } table.t td.cold { background: var
 /* player page, first row: the stat table and the outlook's season table each need about 510 px, so under 1350 px
    the two cards stack (side by side, the percentile numbers were cut off at the stat table's right edge) */
 @media (max-width: 1350px) { .g2.pgrid { grid-template-columns: minmax(0, 1fr); } }
+.pstack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
 table.t.pout th, table.t.pout td { padding-left: 6px; padding-right: 6px; }
 .t.pstat .pbar { gap: 6px; } .t.pstat .pbar .meter { min-width: 44px; } .t.pstat .pbar > span { width: 26px !important; }
 .catbar { display: grid; grid-template-columns: 54px 1fr 44px; gap: 8px; align-items: center; margin: 3px 0; font-size: var(--fs-sm); }
@@ -562,7 +565,7 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .newsitem .nd { min-width: 48px; padding-top: 2px; white-space: nowrap; }
 .newsitem > div { min-width: 0; overflow-wrap: anywhere; }
 .newsday { margin: 14px 0 2px; font-size: var(--fs-md); color: var(--muted); }
-.newsday:first-child { margin-top: 0; }
+.newsday:first-child { margin-top: 0; } .card > h3.newsday { font-size: var(--fs-md); } .newsday + ul .nd { display: none; }   /* (the day is in the heading) */
 details.card > summary { cursor: pointer; }
 @media (max-width: 700px) { details.card ul { columns: 1 !important; } }
 
@@ -852,7 +855,7 @@ table.t th { font-size: var(--fs-xs); }
 /* Start Here tour */
 .tour-step { margin-top: 14px; }
 .tour-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: var(--fs-md); margin-right: 10px; vertical-align: 2px; }
-.tour-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+.tour-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-top: 10px; }
 .yopts { display: inline-grid; grid-template-columns: auto auto; gap: 0 12px; font-size: var(--fs-sm); white-space: nowrap; } .yopts b { font-weight: 400; color: var(--muted); }
 #went-list { margin-top: 14px; } .u-ul.five { margin: 6px 0 8px; } .five li + li { margin-top: 4px; }
 .cmp-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0; } .cmp-add > .muted { flex-basis: 100%; }
@@ -1133,7 +1136,7 @@ table.t td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), t
 details.msec { border-top: 1px solid var(--line2); }
 details.msec > summary { cursor: pointer; padding: 9px 2px; font-weight: 600; font-size: var(--fs-lg); list-style-position: outside; }
 details.msec > summary:hover { color: var(--accent); }
-details.msec[open] > summary { color: var(--accent); }
+details.msec[open] > summary { color: var(--accent); } @media (min-width: 701px) { details.msec > summary { margin-left: 16px; } }   /* (the triangle sat on the card's edge) */
 details.msec > :not(summary) { margin-left: 2px; }
 .msec-tools input[type=search] { flex: 1; min-width: 200px; }
 @media (max-width: 700px) { .nw-ph { white-space: nowrap; } }
