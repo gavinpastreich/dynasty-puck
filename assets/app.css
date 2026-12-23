@@ -886,9 +886,9 @@ td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transpare
 /* phone: the header search was about 54px wide while typing, with its results cut off at the right. While it has the
    focus it spreads across the header, results under it at full width (third HQ usability test) */
 @media (max-width: 520px) {
-  .search:focus-within { position: absolute; left: 10px; right: 10px; top: 8px; z-index: 60; }
-  .search:focus-within input { background: var(--card); }
-  .search:focus-within .results { left: 0; right: 0; width: auto; max-width: none; }
+  :is(.search:focus-within, .search:has(.results.open)) { position: absolute; left: 10px; right: 10px; top: 8px; z-index: 60; }
+  :is(.search:focus-within, .search:has(.results.open)) input { background: var(--card); }
+  :is(.search:focus-within, .search:has(.results.open)) .results { left: 0; right: 0; width: auto; max-width: none; }
 }
 /* phone: the menu button, menu rows and their stars were 26-34px tall: at least 40px to tap */
 @media (pointer: coarse) {
