@@ -116,10 +116,10 @@
         (M.since ? 'Tracked since ' + esc(U.date(new Date(M.since + 'T12:00:00Z'))) + '.' : '') + '</div>';
       if (!ev.length) h += '<p class="small muted">' + (M.since && M.since >= cut ? 'No moves logged yet: the first comparison comes with the next nightly refresh.' : 'No roster moves in this window.') + '</p>';
       else {
-        if (me && mine.length) h += '<h3 class="small muted">Your players</h3><ul class="list-plain fmlist">' + mine.map(li).join('') + '</ul>';
+        if (me && mine.length) h += '<h3 class="small muted">Your players</h3><ul class="list-plain two fmlist">' + mine.map(li).join('') + '</ul>';
         var others = owned.filter(function (x) { return x.p.gm !== me; });
-        if (others.length) h += '<h3 class="small muted">Owned in our league</h3><ul class="list-plain fmlist">' + others.slice(0, 20).map(li).join('') + '</ul>';
-        if (rest.length) h += '<details><summary>Everyone else (' + rest.length + ')</summary><ul class="list-plain fmlist">' + rest.slice(0, 80).map(li).join('') + '</ul></details>';
+        if (others.length) h += '<h3 class="small muted">Owned in our league</h3><ul class="list-plain two fmlist">' + others.slice(0, 20).map(li).join('') + '</ul>';
+        if (rest.length) h += '<details><summary>Everyone else (' + rest.length + ')</summary><ul class="list-plain two fmlist">' + rest.slice(0, 80).map(li).join('') + '</ul></details>';
       }
       box.innerHTML = h + '</div>';
     });

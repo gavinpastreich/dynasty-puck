@@ -28,6 +28,19 @@ E.teams.forEach((t) => {
   ok(U.teamLabel(t).indexOf('tbadge') > 0 && U.teamChip(t, { link: 1 }).indexOf('#/team/') > 0, `${t}: label and chip`);
 });
 
+// a traded pick names its team as it is called today, whatever the team was called when Fantrax wrote the trade down
+{
+  const now = new Set(E.teams.map((t) => U.teamName(t))), left = [].concat(...(DP.league.trades || []).map((t) => t.moves.filter((m) => m.kind === 'pick'))).filter((m) => { const x = /\(([^()]+)\)$/.exec(U.fxLabel(m.label)); return !x || !now.has(x[1]) || x[1] !== U.teamName(m.orig); });
+  ok(!left.length, 'trade log: every pick with its team\'s name of today: ' + left.slice(0, 3).map((m) => U.fxLabel(m.label)).join(', '));
+  ok(U.fxLabel('2027 R1 (constructor)') === '2027 R1 (constructor)' && U.fxLabel('2027 R1 (Nobody HC)') === '2027 R1 (Nobody HC)', 'a team nobody knows stays as it is written');
+}
+
+// a number's minus is one sign on every page: the "-" of U.fmt and U.m ("−" stands between two things in a formula)
+{
+  const D = path.join(ROOT, 'assets/js'), odd = []; fs.readdirSync(D).filter((f) => /\.js$/.test(f) && !/^fx-/.test(f)).forEach((f) => fs.readFileSync(path.join(D, f), 'utf8').split('\n').forEach((l, i) => { if (/'−'|>−'|[\s'">(]−\$?\d/.test(l.replace(/\/\/ .*$/, ''))) odd.push(f + ':' + (i + 1)); }));
+  ok(!odd.length && U.chg(-2) === '-2' && U.chg(-0.2) === '0', 'one minus sign for numbers: ' + odd.join(', '));
+}
+
 // ---- IR activation check
 const lim = ((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23;
 E.teams.forEach((t) => {
@@ -386,6 +399,9 @@ const RB = DP.recordData();
   ok(at(noon(W12.end, 0)) === 11 && at(noon(W12.end, 1)) === 12 && at(noon(last.end, 0)) === E.NW - 1 && at(noon(last.end, 1)) === E.NW, 'weekAhead: the last day of a week is still that week, the day after is the next one');
   ok(/No weeks left/.test(DP.starterGames(null)) && !/Infinity|NaN/.test(DP.starterGames(null)), 'starter games: nothing left after the season');
   at(noon(W12.end, 1)); ok(!new RegExp('<th class="num[^"]*">' + 12 + '</th>').test(DP.starterGames(null)) && /<th class="num[^"]*">13<\/th>/.test(DP.starterGames(null)), 'starter games on the Monday between weeks: from the next week on');
+  const lastDone = Math.max(...E.history().weeks.filter((w) => w.games && w.games.length).map((w) => w.n)), nx = E.weeks[lastDone];
+  if (nx && !nx.po) { at(noon(nx.end, 0)); const A = DP._weekly.nowBits(lastDone).next; at(noon(nx.end, 1)); const B = DP._weekly.nowBits(lastDone).next; ok(A.live && !A.over && B.over, 'the weekly: a week whose last day was yesterday is over, not under way, while its results are on their way'); }
+  at(noon(W12.end, 1));
   const t0 = E.teams[0], st0 = DP.state; DP.state = Object.assign({}, st0, { team: t0 }); ok(DP.tapePair({})[1] === E.opponent(t0, 12), 'tale of the tape between weeks: the next opponent'); DP.state = st0; E.now = now0;
 }
 const gi = E.CATS.findIndex((c) => c.k === 'G');
@@ -1131,7 +1147,7 @@ E.teams.slice(0, 4).forEach((t) => {
 
 // ---- Ice time: the page's numbers are the build's minutes per game
 {
-  ok(DP.mmss(18.4) === '18:24' && DP.mmss(2.5) === '2:30' && DP.mmss(-1.5) === '−1:30' && DP.mmss(null) === '–' && DP.mmss(0.999) === '1:00', 'ice time: minutes:seconds');
+  ok(DP.mmss(18.4) === '18:24' && DP.mmss(2.5) === '2:30' && DP.mmss(-1.5) === '-1:30' && DP.mmss(null) === '–' && DP.mmss(0.999) === '1:00', 'ice time: minutes:seconds');
   const R = DP.usageData();
   ok(R.every((x) => !x.p.G && x.p.ytd[0] >= 5), 'ice time: skaters with 5+ GP');
   ok(R.every((x) => near(x.o.toi, x.p.ice[0], 1e-9) && near(x.o.pp, x.p.ice[1], 1e-9) && (x.p.ice.length > 2 ? near(x.o.dS, x.p.ice[0] - x.p.ice[2], 1e-9) && near(x.o.dPp, x.p.ice[1] - x.p.ice[3], 1e-9) : x.o.dS === null) && (x.p.i14 ? near(x.o.d14, x.p.i14[0] - x.p.ice[0], 1e-9) : x.o.d14 === null)), 'ice time: deltas = this season minus last, last 14 days minus the season');
@@ -1738,6 +1754,26 @@ if (E.actual() && !E.actual().odd) {
     } finally { DP.league.score = sc0; DP.withWeek.k = 0; }
   }
 }
+// ---- a week that is over and still on the scoreboard (the Monday before the lock): My Page, the search box's answers and the
+// standings with the week in give Fantrax's score for it, as the Dashboard and the Live Scoreboard do (check_scoreboard.js)
+{
+  const sc0 = DP.league.score, act0 = E.actual, box = { innerHTML: '' }, st = DP.state; DP.state = {}; const W = E.history().weeks.filter((w) => w.games && w.games.some((g) => g.off)); load(['assets/js/jump.js', 'assets/js/answers.js']);
+  try {
+    W.forEach((w) => {
+      const h = DP.league.hist.find((x) => x.n === w.n), a = act0(); DP.league.score = { week: w.n, from: w.from, to: w.to, asOf: w.to + 'T12:00:00Z', final: true, live: null, teams: Object.fromEntries(Object.keys(h.teams).map((t) => [t, { tot: h.teams[t], pl: {}, active: [] }])) };
+      E.actual = () => Object.assign({}, a, { done: w.n - 1 }); DP.withWeek.k = 0; const X = DP.withWeek(), bad = [];
+      DP.WIDGETS.allgames.render(box, {}); const all = box.innerHTML;
+      w.games.forEach((g) => [[g.a, g.b, g.sa, g.sb], [g.b, g.a, g.sb, g.sa]].forEach(([t, o, x, y]) => {
+        DP.state = { team: t }; DP.WIDGETS.matchup.render(box, {}, t);
+        if (!new RegExp('>' + x.W + '</b>.*>' + y.W + '</b>').test(box.innerHTML)) bad.push(t + ' My matchup');
+        if (all.indexOf('>' + x.W + '–' + y.W + '<') < 0 && all.indexOf('>' + y.W + '–' + x.W + '<') < 0) bad.push(t + ' Every matchup');
+        if (!X || X.rec[t].wk.join() !== [x.W, x.L, x.T].join()) bad.push(t + ' standings');
+        const s = (DP.answers('my opponent week ' + w.n)[0] || {}).label || ''; if (s.indexOf(' ' + x.W + '-' + y.W + '-' + x.T) < 0) bad.push(t + ' search: ' + s);
+      }));
+      ok(!bad.length, `week ${w.n} over: Fantrax's score on My Page, in the search box and in the standings with the week (${bad.join('; ')})`);
+    });
+  } finally { DP.league.score = sc0; E.actual = act0; DP.state = st; DP.withWeek.k = 0; }
+}
 // ---- a playoff round that has been played: The Weekly has its results (it wrote a preview of it, with a favourite, and said for good
 // that the recap wasn't in yet), and opens on the last one
 {
@@ -1748,6 +1784,14 @@ if (E.actual() && !E.actual().odd) {
   ok(DP.poResults(R) === null && DP.poResults(R + 2) === null, 'playoff results: none for a regular week or a round not played yet');
   DP.pages.weekly.render(el, { q: {} }); const t = el.innerHTML.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
   ok(/Playoffs round 1 results/.test(t) && t.indexOf(U.teamName(T[3])) > 0 && /10-4/.test(t) && !/preview ·|recap isn't in yet/.test(t), 'The Weekly opens on the round just played, with its results and no preview');
+  // the search box and My Page say that round too, not the last regular week
+  const H = E.history(), rnd = { n: R + 1, games: [], po: [{ a: T[0], b: T[1], sa: { W: 9, L: 5, T: 1 }, sb: { W: 5, L: 9, T: 1 }, win: T[0] }] }; put('history', () => Object.assign({}, H, { weeks: H.weeks.concat(rnd) }));
+  const last = (x) => { DP.state = { team: x }; return (DP.answers('did i win last week')[0] || {}).label || ''; }; DP.state = { team: T[0] }; DP.WIDGETS.results.render(el, {});
+  ok(/^Playoffs round 1: .* beat .*, 9-5-1$/.test(last(T[0])) && /^Playoffs round 1: .* lost to .*, 5-9-1$/.test(last(T[1])) && !/^Playoffs/.test(last(T[6])) && /Playoffs round 1.*9-5-1/.test(el.innerHTML), 'last week in the playoffs is the round just played (' + last(T[0]) + ')');
+
+  // a level matchup is decided by an assumption: said in the text, which a phone shows, not only on hover
+  const said = (h) => h.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), lv = said(DP.levelNote(T[4]));
+  ok(/as the site assumes/.test(t) && lv.indexOf(U.teamName(T[4])) > 0 && /higher seed/.test(lv) && /assumption/.test(lv) && DP.levelNote(null) === '', 'a level playoff matchup says that the higher seed going through is the site\'s assumption');
   Object.keys(keep).forEach((k) => { E[k] = keep[k]; }); DP.state = st; DP.lockWeekNo = lwn;
 }
 // ---- two teams with the same record: the Playoff Race has them in Fantrax's order, like the standings

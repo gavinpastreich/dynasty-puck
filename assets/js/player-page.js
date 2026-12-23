@@ -124,7 +124,7 @@
     else h += stat('Career NHL GP', U.fmt(p.cgp || 0), p.cgps === 'est' ? 'estimate (' + DP.sy(-1) + ' only)' : 'regular season, NHL API', '');
     h += '</div>';
     if (grad && p.inj && grad.week !== null && grad.week - Math.max(0, E.nowWeek()) < 8) h += '<div class="callout warn">Injury/absence flag: projected to graduate around week ' + (grad.week + 1) + ', but currently listed ' + esc(p.inj[4] ? 'as a contract holdout' : p.inj[0] + (p.inj[2] ? ' (' + p.inj[2] + ')' : '')) + '. Missed games push that back. If he hasn\'t graduated by the end of the regular season, he can stay at $0 next season too.</div>';
-    if (grad && grad.status === 'graduated') h += '<div class="callout warn">Has ' + p.cgp + ' career NHL games, past the ' + grad.thr + '-game line. He stays at $0 for the rest of the season and signs an ELC ($1.5M) in the offseason (or is dropped). If he\'s on the active roster he can\'t be moved back down to the minors.</div>';
+    if (grad && grad.status === 'graduated') h += '<div class="callout warn">Has ' + p.cgp + ' career NHL games, past the ' + grad.thr + '-game line. ' + (E.seasonOver() ? 'The season is over: his team signs him to an ELC (' + U.m(E.RULES.elcSalary || 1.5, 1) + ', 1 or 2 years) this summer or drops him.' : 'He stays at $0 for the rest of the season and signs an ELC (' + U.m(E.RULES.elcSalary || 1.5, 1) + ') in the offseason (or is dropped). If he\'s on the active roster he can\'t be moved back down to the minors.') + '</div>';
 
     // categories: 2025-26 actual vs 2026-27 projection
     var labels = p.G ? GKL : SKL;
@@ -578,9 +578,9 @@
     var top = rows.slice(0, 5), mine = me && me !== p.gm ? rows.find(function (r) { return r.t === me; }) : null;
     var h = '<p class="small muted">Use value: what adding him does for each team\'s lineup (depth, positions, categories) across the seasons it would control him, × that team\'s win-now weight, minus cap cost. Market value (same for everyone): <b>' + U.fmt(p.DV, 1) + '</b>.</p>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Status</th><th class="num">Worth to them</th><th class="num">vs ' + esc(U.teamAbbr(p.gm)) + '</th></tr></thead><tbody>' +
-      '<tr class="' + (p.gm === me ? 'mine' : '') + '"><td>' + U.teamChip(p.gm, { b: 1 }) + ' <span class="faint small">current team</span></td><td>' + DP.tierBadge(p.gm) + '</td><td class="num"><b>' + U.fmt(own, 1) + '</b></td><td></td></tr>' +
+      '<tr class="' + (p.gm === me ? 'mine' : '') + '"><td>' + U.teamChip(p.gm, { b: 1 }) + ' <span class="faint small">current team</span></td><td>' + DP.tierBadge(p.gm, 1) + '</td><td class="num"><b>' + U.fmt(own, 1) + '</b></td><td></td></tr>' +
       top.concat(mine && top.indexOf(mine) < 0 ? [mine] : []).map(function (r) {
-        return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td>' + DP.tierBadge(r.t) + '</td><td class="num">' + U.fmt(r.v, 1) + '</td><td class="num">' + ui.delta(r.v - own, 1) + '</td></tr>';
+        return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td>' + DP.tierBadge(r.t, 1) + '</td><td class="num">' + U.fmt(r.v, 1) + '</td><td class="num">' + ui.delta(r.v - own, 1) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     var best = rows[0];
     h += '<p class="small">' + (best && best.v > own + 0.5 ? 'Worth most to ' + U.teamChip(best.t, { b: 1 }) + ' (+' + U.fmt(best.v - own, 1) + ' more than to ' + esc(U.teamName(p.gm)) + '), so a deal there can help both sides.' : esc(U.teamName(p.gm)) + ' values him about as much as anyone: no obvious trade surplus.') + ' ' +

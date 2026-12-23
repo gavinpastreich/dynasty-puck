@@ -81,7 +81,7 @@
           { k: 'status', ph: 1, l: 'Status', v: function (x) { return x.status; }, f: function (x) { return '<span class="badge ' + (/out|ir|lt/i.test(x.status) ? 'bad' : 'warn') + '">' + esc(x.status) + '</span>'; } },
           { k: 'injury', l: 'Injury', v: function (x) { return x.injury; } }, { k: 'ret', ph: 1, l: 'Expected return', v: function (x) { return x.ret || ''; } },
           { k: 'war', l: 'WAR', cls: 'num', title: 'Projected wins above replacement this season: how much the absence costs a fantasy team', v: function (x) { return x.p ? x.p.WAR : null; }, f: function (x) { return x.p && x.p.r ? U.fmt(x.p.WAR, 1) : '–'; } },
-          { k: 'src', l: 'Source', cls: 'cw-m', v: null, f: function (x) { return '<span class="small">' + (x.url ? '<a target="_blank" rel="noopener" href="' + esc(x.url) + '" aria-label="' + esc((x.source || 'link') + ' on ' + ((x.p && x.p.n) || x.n || x.name || '')) + '">' + esc(x.source || 'link') + '</a>' : esc(x.source || '')) + (x.date ? ' · ' + dayT(x.date) + ((E.now() - new Date(x.date + 'T12:00:00Z')) / 864e5 > 60 ? ' <span class="badge warn" title="The latest news on this player is over two months old and Daily Faceoff still lists the player: check before relying on the return date">old news</span>' : '') : '') + '</span>'; } }]
+          { k: 'src', l: 'Source', cls: 'cw-m', v: null, f: function (x) { return '<span class="small">' + (x.url ? '<a target="_blank" rel="noopener" href="' + esc(x.url) + '" aria-label="' + esc((x.source || 'link') + ' on ' + ((x.p && x.p.n) || x.n || x.name || '')) + '">' + esc(x.source || 'link') + '</a>' : esc(x.source || '')) + (x.date ? ' <span class="nw">· ' + dayT(x.date) + '</span>' + ((E.now() - new Date(x.date + 'T12:00:00Z')) / 864e5 > 60 ? ' <span class="badge warn" title="The latest news on this player is over two months old and Daily Faceoff still lists the player: check before relying on the return date">old news</span>' : '') : '') + '</span>'; } }]
       });
       if (dep && dep.teams) {
         // one compact table (it was 32 cards): the NHL teams your players are on, or every team
@@ -130,7 +130,7 @@
   DP.oppPct = function (x, lowGood) {
     if (x === null || x === undefined) return '<span class="faint">–</span>';
     var d = (x - 1) * 100, r = Math.round(d), cls = Math.abs(d) < 2 ? 'muted' : ((d > 0) !== !!lowGood ? 'good' : 'bad');
-    return '<span class="' + cls + '">' + (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + '%</span>';
+    return '<span class="' + cls + '">' + (r > 0 ? '+' : r < 0 ? '-' : '±') + Math.abs(r) + '%</span>';
   };
   // his share of his team's games when it is low (p.av from the build): "· 44%" after the games count
   // goalies: most play about half their team's games, so only a backup-level share (under 40%) is flagged
@@ -151,7 +151,7 @@
     var k = g && g.k; if (!k || !g.N) return '';
     var sc = p.G ? DP.gOpp(k) : (k.SOG + k.Hit + k.Blk + 2 * k.G) / 5, d = sc - 1;
     if (Math.abs(d) < 0.03) return '';
-    var f = function (x) { var r = Math.round((x - 1) * 100); return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + '%'; };
+    var f = function (x) { var r = Math.round((x - 1) * 100); return (r > 0 ? '+' : r < 0 ? '-' : '±') + Math.abs(r) + '%'; };
     var tip = (d > 0 ? 'Soft' : 'Tough') + ' opponents this week vs his usual schedule: ' + (p.G
       ? 'they score ' + f(k.GF) + ' and shoot ' + f(k.SF) + (DP.oppHasW() ? '; goalies facing them win ' + f(k.W || 1) : '')
       : 'they allow shots ' + f(k.SOG) + ', goals ' + f(k.G) + ', hits ' + f(k.Hit) + ', blocks ' + f(k.Blk));
@@ -223,6 +223,9 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates. The older ones: pages-about.js
   DP.NEWS = [
+    ['2026-12-23', 'Help in one category', 'Category Insights lists what your team needs. Each need now has a link to the trades that would help with it, already filtered to that category.', 'cats?view=mine'],
+    ['2026-12-23', 'A page left open keeps up', 'Leave the site open on your phone or a second screen and it says when newer numbers are out. One tap loads them.', 'data'],
+    ['2026-12-23', 'Auction: ending the evening', 'The commissioner\'s "Last players" button: nobody new goes up, the players on the board run on, and the auction ends when the last one is sold. Everyone is told.', 'auction-room'],
     ['2026-12-23', 'Contract by season on every player', 'His page shows what he costs each season: the years he has signed, then what the site expects his next deal to be (in italics, with a ~). A negative dynasty value now says why: the wins he should bring, less his salary.', 'players'],
     ['2026-12-23', 'Compare the rest of the season', 'Compare players over the full season, only the games still to come, or what they have done so far. The switch is above the numbers.', 'compare'],
     ['2026-12-23', 'Watch a player from his page', 'The ☆ Watch button is on every player\'s page now, and the message after it takes you to your list.', 'radar?tab=watch'],

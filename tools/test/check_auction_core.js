@@ -484,6 +484,7 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   must(go(S, T0, null, { type: 'cm.settings', patch: { minBid: 120 } }, 1), 'lock: before the start the rules change freely');
   must(go(S, T0, null, { type: 'cm.start' }, 1), 'lock: start');
   no(go(S, T0 + 1, null, { type: 'cm.settings', patch: { minBid: 150 } }, 1), 'lock: after the start a rule change is refused', /locked/);
+  no(go(S, T0 + 1, null, { type: 'cm.settings', patch: { futureCap: 'block' } }, 1), 'lock: ... in words that read right for every rule', /to change this \(a later season over the cap\)$/);
   must(go(S, T0 + 1, null, { type: 'cm.settings', patch: { name: 'Renamed' } }, 1), 'lock: the name can still change');
   must(go(S, T0 + 2, null, { type: 'cm.settings', patch: { minBid: 150 }, force: true }, 1), 'lock: "anyway" changes it');
   ok(/rules were locked/.test(S.log[S.log.length - 1].x), 'lock: the history says it was changed after the start');
@@ -1435,6 +1436,117 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   const id = S.done.find((d) => d.pid === 'p1').id, was = A.room(S, 'B').money; ok(was < 0, 'over and reopened: B is over'); must(cm({ type: 'cm.settings', patch: { htdPct: 0 } }), 'over and reopened: no discount any more');
   no(cm({ type: 'cm.unsell', lot: id, how: 'reopen' }), 'over and reopened: at the full price', /over its cap/); eq([A.room(S, 'B').money, S.lots.length], [was, 0], 'over and reopened: nothing changed');
   must(cm({ type: 'cm.settings', patch: { htdPct: 10 } }), 'over and reopened: the discount back'); must(cm({ type: 'cm.unsell', lot: id, how: 'reopen' }), 'over and reopened: at what it paid, he can go back up'); eq(A.room(S, 'B').money, was, 'over and reopened: B stands where it did');
+})();
+
+// the last players: nobody new goes up (a manager, a queue, a turn, a refill), the clocks run on, and with the last one sold it's over
+(function () {
+  let S; const cm = (at, a, m) => must(go(S, at, null, a, 1), 'last: ' + (m || a.type)), left = (pid) => lotFor(S, pid).ends, was = (k) => S.log.filter((e) => e.k === k), same = () => JSON.stringify(S);
+  // nominations a few each, with a queue waiting
+  S = mk({ settings: { openSecs: 600, extSecs: 120, nomPerTeam: 1 } }); no(go(S, T0, null, { type: 'cm.last' }, 1), 'last: not before the start', /started/); cm(T0, { type: 'cm.start' });
+  no(go(S, T0, null, { type: 'cm.last', off: 1 }, 1), 'last: nothing to take back', /already/); no(go(S, T0, 'A', { type: 'cm.last' }), 'last: not a manager\'s to call');
+  must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: p1 is up'); must(go(S, T0, 'A', { type: 'queue', on: 'now', items: [{ pid: 'p2' }] }), 'last: A queues p2'); const ends = left('p1');
+  no(go(S, T0 + M, null, { type: 'cm.end' }, 1), 'last: ending with a player up says what to do instead', /still up.*"Last players".*when he's sold/);
+  cm(T0 + M, { type: 'cm.last' }); eq([left('p1'), S.last, S.log[S.log.length - 1].n], [ends, { at: T0 + M, end: 1, t: 0 }, 1], 'last: his clock runs on'); eq(A.view(S, 'A').last, { at: T0 + M, end: 1 }, 'last: every page is told');
+  no(go(S, T0 + M, null, { type: 'cm.last' }, 1), 'last: called twice', /Nothing changed/); no(go(S, T0 + M, null, { type: 'cm.end' }, 1), 'last: it ends by itself', /ends by itself when he's sold/);
+  no(go(S, T0 + M, 'B', { type: 'nominate', pid: 'p3', amt: 100 }), 'last: a manager can\'t put anyone up', /commissioner called the last ones/); must(go(S, T0 + 2 * M, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 110 }), 'last: bids count as ever');
+  cm(T0 + 2 * M, { type: 'cm.nominate', team: 'C', pid: 'p4', amt: 100 }, 'the commissioner still can'); A.tick(S, ends); eq([S.status, S.lots.map((l) => l.pid)], ['live', ['p4']], 'last: p1 is sold, and A\'s queue puts nobody up with the nomination that came back');
+  A.tick(S, T0 + 12 * M); eq([S.status, was('end').length, was('end')[0].cm, was('note').length, S.lots.length], ['done', 1, undefined, 1, 0], 'last: the last one is sold and it\'s over, with the auction in a few lines');
+  // reopened to put something right: still nobody new, and it doesn't end again at once
+  cm(T0 + H, { type: 'cm.reopenAuction' }); A.tick(S, T0 + H + 1); eq([S.status, S.lots.length, S.last.end], ['live', 0, 0], 'last: reopened, it stays open and nobody goes up'); cm(T0 + H, { type: 'cm.unsell', lot: S.done.find((d) => d.pid === 'p1').id, how: 'reopen' }, 'the sale put back up'); A.tick(S, T0 + 2 * H); eq(S.status, 'live', 'last: sold again, and it waits for the commissioner');
+  cm(T0 + 2 * H, { type: 'cm.last', off: 1 }, 'taken back'); eq([S.last, A.view(S, 'A').last], [undefined, undefined], 'last: taken back leaves nothing'); A.tick(S, T0 + 2 * H); ok(!!lotFor(S, 'p2'), 'last: ... and A\'s queue goes on'); A.tick(S, T0 + 3 * H); eq(S.status, 'live', 'last: and the auction doesn\'t end by itself any more');
+  // the room stays open instead, and the other way round while they're up
+  must(go(S, T0 + 3 * H, 'B', { type: 'nominate', pid: 'p5', amt: 100 }), 'last: p5 is up'); cm(T0 + 3 * H, { type: 'cm.last', end: 0 }); A.tick(S, T0 + 4 * H); eq([S.status, S.lots.length], ['live', 0], 'last: with "stay open" it waits'); no(go(S, T0 + 4 * H, 'C', { type: 'nominate', pid: 'p6', amt: 100 }), 'last: ... with nobody new', /last ones/);
+  cm(T0 + 4 * H, { type: 'cm.last', end: 1 }, 'end after all'); eq(S.last.at, T0 + 3 * H, 'last: since when stays'); ok(A.nextDue(S) > 0 && A.nextDue(S) <= T0 + 4 * H, 'last: nobody up, so it is over at the next look'); A.tick(S, T0 + 4 * H); eq(S.status, 'done', 'last: over');
+  // turns: the clock to nominate stops, and the same team is on it again when it's taken back
+  S = mk({ settings: { nomMode: 'turns', nomSecs: 60, openSecs: 600, maxLots: 1 } }); cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: turns, p1 is up'); must(go(S, T0, 'B', { type: 'queue', on: 'late', items: [{ pid: 'p2' }] }), 'last: B\'s queue, for a turn that runs out'); eq(S.order[S.turn.i], 'B', 'last: B is on the clock');
+  cm(T0 + M, { type: 'cm.last', end: 0 }); eq(S.turn, null, 'last: turns, nobody is on the clock'); no(go(S, T0 + M, null, { type: 'cm.turn', team: 'C' }, 1), 'last: no turn to hand out', /let teams nominate again/); A.tick(S, T0 + H); A.tick(S, T0 + 2 * H); eq([S.lots.length, S.turn, S.paused, was('miss').length], [0, null, null, 0], 'last: turns, nobody misses a turn and nothing pauses');
+  cm(T0 + 2 * H, { type: 'cm.settings', patch: { nomMode: 'tokens' } }); cm(T0 + 2 * H, { type: 'cm.settings', patch: { nomMode: 'turns' } }); eq(S.turn, null, 'last: new rules hand no turn out either'); cm(T0 + 2 * H, { type: 'cm.last', off: 1 }); eq([S.order[S.turn.i], S.turn.ends], ['B', T0 + 2 * H + M], 'last: taken back, B is on the clock again, with a whole turn');
+  A.tick(S, T0 + 2 * H + M); ok(lotFor(S, 'p2').nomBy === 'B', 'last: ... and its queue has its turn'); cm(T0 + 3 * H, { type: 'cm.last' }); A.tick(S, T0 + 3 * H); eq(S.status, 'done', 'last: turns, over with the last one sold');
+  // paused, then called and taken back; the clock time left stays
+  S = mk({ settings: { nomMode: 'turns', nomSecs: 60, openSecs: 600 } }); cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: paused, p1 is up'); cm(T0 + M, { type: 'cm.pause' }); cm(T0 + 2 * M, { type: 'cm.last' }); A.tick(S, T0 + H); eq([S.status, S.lots.length], ['live', 1], 'last: called in a pause, his clock stands');
+  cm(T0 + H, { type: 'cm.resume' }); eq([left('p1') - T0 - H, S.turn], [9 * M, null], 'last: resumed with what he had left and nobody on the clock'); A.tick(S, T0 + H + 9 * M); eq(S.status, 'done', 'last: and over when he is sold');
+  // the overnight pause: his clock waits for the morning, and so does the end
+  S = mk({ settings: { openSecs: 6 * 3600, sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' }, sleepBids: false } }); const N = Date.UTC(2027, 6, 14, 2, 0); cm(N, { type: 'cm.start' }); must(go(S, N, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: p1 is up at 10 PM'); cm(N + M, { type: 'cm.last' });
+  A.tick(S, N + 8 * H); eq(S.status, 'live', 'last: overnight it isn\'t over'); eq(left('p1'), Date.UTC(2027, 6, 14, 16, 0), 'last: his clock goes on to noon'); A.tick(S, left('p1')); eq(S.status, 'done', 'last: over at noon');
+  // nominations that go to the winner: an empty board hands none out while nobody can go up, and does once it's taken back
+  S = mk({ settings: { openSecs: 600, extSecs: 120, nomPerTeam: 1, tokenTo: 'winner' } }); cm(T0, { type: 'cm.start' }); ['A', 'B', 'C', 'D'].forEach((t, i) => must(go(S, T0, t, { type: 'nominate', pid: 'p' + (i + 1), amt: 100 }), 'last: winner, ' + t)); ['p1', 'p2', 'p3', 'p4'].forEach((p) => { if (lotFor(S, p).by !== 'A') must(go(S, T0 + 1, 'A', { type: 'bid', lot: lotFor(S, p).id, amt: 110 }), 'last: A wins ' + p); });
+  cm(T0 + M, { type: 'cm.last', end: 0 }); A.tick(S, T0 + H); A.tick(S, T0 + 2 * H); eq([S.tok.B, S.dry], [0, undefined], 'last: no nominations handed out on an empty board'); cm(T0 + 2 * H, { type: 'cm.last', off: 1 }); A.tick(S, T0 + 2 * H); A.tick(S, T0 + 3 * H); eq(S.tok.B, 1, 'last: they are once teams can nominate again');
+  // an undo and a player taken down work as ever; with the last one down it's over
+  S = mk({ settings: { openSecs: 600, extSecs: 120 } }); cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: undo, p1 is up'); cm(T0, { type: 'cm.last' }); must(go(S, T0 + 1, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 110 }), 'last: B bids'); cm(T0 + 2, { type: 'cm.undo', lot: lotFor(S, 'p1').id }); eq([lotFor(S, 'p1').by, !!S.last], ['A', true], 'last: undone, and still the last players');
+  const copy = JSON.parse(same()); cm(T0 + 3, { type: 'cm.void', lot: lotFor(S, 'p1').id }); A.tick(S, T0 + 4); eq(S.status, 'done', 'last: the last one taken down, it\'s over'); A.tick(copy, T0 + 10 * M); eq(copy.status, 'done', 'last: a backup from before goes on the same way');
+  ok(/last,.*yes/.test(A.historyCsv(S)), 'last: the history file has it');
+})();
+
+// ------------------------------------------------------------------ against the rules written out again, the slow way (2026-12-23,
+// from tools/test/mutate.js: small bugs planted in these sums that every check above let through). The most a team can bid is
+// found here by trying every price; the clock by walking minute by minute; a price settled by max bids by the auction's own rule
+(function () {
+  let s = 7; const rnd = () => { s = (s * 48271) % 2147483647; return s / 2147483647; }, int = (n) => Math.floor(rnd() * n), pick = (a) => a[int(a.length)];
+  const T = ['A', 'B', 'C'], off = {}; let n = 0; const why = {}, bad = (k, m) => { off[k] = off[k] || m; };
+  for (let k = 0; k < 500; k++) {
+    const unit = pick([1, 1, 5, 10]), set = { unit, minBid: pick([100, 100, 50, 150]), step: 10, reserve: rnd() < 0.6, htdPct: pick([10, 0, 25]), minSalary: 100, maxBid: pick([0, 0, 0, 600]), futureCap: pick(['off', 'warn', 'block', 'block', 'block']), nomPerTeam: 5,
+      caps: pick([[], [2000, 2100, 2200], [2000, 1700, 1800, 1500]]), bands: [[100, 290, 1], [300, 440, 2], [450, 740, 3], [750, null, 5]] };
+    const S = mk({ teams: T, settings: set }), C = set.caps, term = (b) => (b < 300 ? 1 : b < 450 ? 2 : b < 750 ? 3 : 5), pays = (t, pid, b) => { if (S.pool[pid].htd !== t || !set.htdPct) return b; return Math.min(b, Math.max(100, Math.round(b * (100 - set.htdPct) / 100))); };
+    S.teams.forEach((x) => { x.budget = 300 + int(1500); x.spots = 1 + int(5); x.cap = C.length ? { com: C.map((c) => c - 200 - int(900)), adj: pick([[], [0, 50], [0, 0, -50]]) } : undefined; });
+    for (let i = 1; i <= 8; i++) if (rnd() < 0.4) S.pool['p' + i].htd = pick(T);
+    must(go(S, T0, null, { type: 'cm.start' }, 1), 'by hand: start');
+    const amt = () => { const a = set.minBid + 10 * int(50); return a - a % unit; };
+    for (let i = 1; i <= 3; i++) if (rnd() < 0.5) go(S, T0 + i, null, { type: 'cm.assign', pid: 'p' + i, team: pick(T), amt: amt(), force: rnd() < 0.2 ? 1 : undefined }, 1);
+    for (let i = 4; i <= 6; i++) if (rnd() < 0.6) go(S, T0 + i, pick(T), { type: 'nominate', pid: 'p' + i, amt: amt() });
+    T.forEach((t) => ['p4', 'p5', 'p7', 'p8'].forEach((pid) => {
+      const x = A.team(S, t), won = S.done.filter((d) => d.by === t), lead = S.lots.filter((l) => l.by === t && l.pid !== pid), spots = x.spots - won.length - lead.length;
+      const has = won.map((d) => [d.pay, d.term]).concat(lead.map((l) => [pays(t, l.pid, l.bid), term(l.bid)])), money = x.budget - has.reduce((q, y) => q + y[0], 0) - (set.reserve ? (spots - 1) * set.minBid : 0);
+      const later = (b) => set.futureCap !== 'block' || C.every((c, y) => !y || y >= term(b) || c + (x.cap.adj[y] || 0) - x.cap.com[y] - has.reduce((q, z) => q + (z[1] > y ? z[0] : 0), 0) >= pays(t, pid, b));
+      let most = 0; if (spots > 0) for (let b = unit; b <= 2600; b += unit) if (pays(t, pid, b) <= money && (!set.maxBid || b <= set.maxBid) && later(b)) most = b;
+      const g = A.capInfo(S, t, pid), w = spots < 1 ? 'spots' : g.why; n++; why[g.why] = (why[g.why] || 0) + 1;
+      if (g.cap !== most || g.why !== w || (g.why === 'spots') !== (spots < 1)) bad('most', 'auction ' + k + ' ' + t + ' on ' + pid + ': ' + JSON.stringify(g) + ', every price tried: ' + most);
+      const short = A.futureShort(S, t, pid, 500).map((y) => [y.k, y.over]), hand = [1, 2].filter((y) => C[y] != null).map((y) => [y, 500 * (S.pool[pid].htd === t && set.htdPct ? (100 - set.htdPct) / 100 : 1) - (C[y] + (x.cap.adj[y] || 0) - x.cap.com[y] - has.reduce((q, z) => q + (z[1] > y ? z[0] : 0), 0))]).filter((y) => y[1] > 0);
+      if (JSON.stringify(short) !== JSON.stringify(hand)) bad('later', 'auction ' + k + ' ' + t + ' on ' + pid + ': ' + JSON.stringify([short, hand]));
+    }));
+  }
+  eq(off, {}, 'by hand: the most a team can bid (' + n + ' times), against trying every price, and the later seasons a $5.0M bid goes over in'); ok(['spots', 'money', 'max', 'future'].every((k) => why[k] > 40), 'by hand: every limit came up ' + JSON.stringify(why));
+})();
+(function () {
+  // the overnight pause, minute by minute, over a year's odd nights (both clock changes) and three zones
+  let s = 11; const rnd = () => { s = (s * 48271) % 2147483647; return s / 2147483647; }, int = (n) => Math.floor(rnd() * n), pick = (a) => a[int(a.length)], bad = [];
+  for (let k = 0; k < 160; k++) {
+    const sl = { on: true, from: pick([0, 1320, 1380, 60]), to: pick([480, 420, 150]), tz: pick(['America/New_York', 'America/Chicago', 'Europe/Stockholm']) }, set = A.cleanSettings({ sleep: sl }, A.defaults()).set;
+    const day = pick([Date.UTC(2027, 6, 13), Date.UTC(2027, 10, 6, 12), Date.UTC(2027, 2, 13, 12), Date.UTC(2027, 9, 30, 12)]), a = day + int(36 * 60) * M + pick([0, 0, 1, 30e3, 59999]), len = pick([1, 1000, 60e3, 600e3, 3600e3, 5 * H, 15 * H, 20 * H + 12345]);
+    const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: sl.tz, hour: '2-digit', minute: '2-digit' }), out = (ms) => { const [h, m] = fmt.format(ms).split(':'), x = +h * 60 + +m; return sl.from < sl.to ? x < sl.from || x >= sl.to : x < sl.from && x >= sl.to; };
+    let t = a, left = len, end = null, g = 0; const next = (x) => (Math.floor(x / M) + 1) * M;
+    while (end === null && g++ < 4000) { const e = next(t); if (out(t)) { if (left <= e - t) end = t + left; else left -= e - t; } t = e; }
+    if (A.addAwake(set, a, len) !== end) bad.push(['addAwake', sl, a, len, A.addAwake(set, a, len), end]);
+    if (A.awakeBetween(set, a, end) !== len || A.awakeBetween(set, end, a) !== 0) bad.push(['awakeBetween', sl, a, end, A.awakeBetween(set, a, end), len]);
+    let w = a; while (!out(w)) w = next(w); if (A.wakeAt(set, a) !== w) bad.push(['wakeAt', sl, a, A.wakeAt(set, a), w]);
+    if (out(a)) { let z = a; while (out(z)) z = next(z); if (A.sleepAt(set, a) !== z) bad.push(['sleepAt', sl, a, A.sleepAt(set, a), z]); }
+  }
+  eq(bad.slice(0, 2), [], 'by hand: the overnight pause (' + bad.length + ' of 160 off)');
+})();
+(function () {
+  // max bids on one player: the highest wins at one step over the next one, never over his own max; of equal ones the first; the price
+  // never falls. The clock after each move: at least extSecs left, or extSecs more a move and never over extMax
+  let s = 5; const rnd = () => { s = (s * 48271) % 2147483647; return s / 2147483647; }, int = (n) => Math.floor(rnd() * n), pick = (a) => a[int(a.length)], bad = [];
+  for (let k = 0; k < 300; k++) {
+    const tiers = pick([[], [[300, 50]]]), set = { step: pick([10, 20]), stepTiers: tiers, extMode: pick(['least', 'add']), extSecs: pick([0, 60, 600]), extMax: pick([0, 900]), openSecs: 1800, nomPerTeam: 3 }, S = mk({ budget: 90000, settings: set }), T = ['A', 'B', 'C', 'D'];
+    const step = (b) => (tiers.length && b >= 300 ? 50 : set.step); must(go(S, T0, null, { type: 'cm.start' }, 1), 'by hand: start');
+    const max = {}, at = {}; let by = pick(T), bid = 100 + 10 * int(10), now = T0 + 1000; max[by] = bid + pick([0, 10 * int(30)]); at[by] = 0; must(go(S, now, by, { type: 'nominate', pid: 'p1', amt: bid, max: max[by] }), 'by hand: up'); let ends = now + 1800e3;
+    const L = lotFor(S, 'p1'), state = () => JSON.stringify([L.by, L.bid, T.map((x) => A.myMax(S, x, 'p1'))]), past = [[state(), ends]]; if (L.ends !== ends) bad.push([k, 'the first clock']);
+    for (let i = 1; i < 9; i++) {
+      now += 1000 * (1 + int(300)); if (now >= ends) break; const t = pick(T), a = bid + 10 * int(25); if (t === by || a < bid + step(bid)) continue;
+      const m = a + pick([0, 10 * int(20)]); must(go(S, now, t, { type: 'bid', lot: L.id, amt: a, max: m }), 'by hand: a bid'); max[t] = Math.max(m, max[t] || 0); if (max[t] === m) at[t] = i;
+      // the bid stands, then the two highest maxes settle it
+      const o = T.filter((x) => max[x] >= a && x !== t).sort((x, y) => max[y] - max[x] || at[x] - at[y])[0];
+      if (!o) { by = t; bid = a; } else if (max[o] >= max[t]) { by = o; bid = max[o] === max[t] ? max[t] : Math.min(max[o], max[t] + step(max[t])); } else { by = t; bid = max[o] === a ? a : Math.min(max[t], max[o] + step(max[o])); }
+      if (set.extMode === 'least') ends = Math.max(ends, now + 1000 * set.extSecs); else { const e = ends + 1000 * set.extSecs; ends = set.extMax && set.extSecs ? Math.max(ends, Math.min(e, now + 1000 * set.extMax)) : e; }
+      if (L.by !== by || L.bid !== bid || L.ends !== ends) { bad.push([k, i, set, L.by, L.bid, L.ends - now, by, bid, ends - now]); break; }
+      past.push([state(), ends]);
+    }
+    // ... and undone one by one: the leader, the price, everybody's max as they were, and the clock too, but never less than
+    // a bid leaves, an hour at most, or than he has now (a clock that has run out: the time a bid leaves)
+    for (let i = past.length - 2; i >= 0; i--) { const back = 1000 * (set.extSecs || set.openSecs), left = L.ends - now, old = past[i][1] - now, want = old > 0 ? Math.max(old, Math.min(left, back, 3600e3)) : back; must(go(S, now, null, { type: 'cm.undo', lot: L.id }, 1), 'by hand: undone'); if (state() !== past[i][0] || L.ends !== now + want) { bad.push([k, 'undo to ' + i, set, state(), past[i][0], L.ends - now, past[i][1] - now]); break; } }
+    no(go(S, now, null, { type: 'cm.undo', lot: L.id }, 1), 'by hand: nothing left to undo', /^Nothing to undo/);
+  }
+  eq(bad.slice(0, 2), [], 'by hand: who leads, the price and the clock after every bid, and after each is undone (' + bad.length + ' of 300 off)');
 })();
 
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');

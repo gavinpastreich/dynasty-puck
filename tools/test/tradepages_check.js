@@ -143,7 +143,27 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   if (need.length) { await go(need[0][0].slice(2)); ok(await page.evaluate((w) => document.querySelector('#ds-want').value === w, decodeURIComponent(/want=([^&]+)/.exec(need[0][0])[1])), 'and it opens the search with that category chosen'); }
   await go('finder?mode=all&want=cat:nonsense'); ok(await page.evaluate(() => document.querySelector('#ds-want').value === ''), 'a category that isn\'t one: anything that helps');
 
-  // ---- 9. an errand test on the other pages: the answer is where the question is asked
+  // ---- 9. Trade Deadline: "Buyers with room" counts a team's room with its own injured players back, as the Trade Finder does
+  if (await page.evaluate(() => !DP.E.nextOnly())) {
+    await go('deadline'); await page.waitForSelector('#dl-rent table');
+    const F = await page.evaluate(() => {
+      const E = DP.E, C = E.contention(), cs = E.teams.filter((t) => C[t].tier !== 'out'), i = [...document.querySelectorAll('#dl-rent thead th')].findIndex((x) => /Buyers with room/.test(x.textContent)), out = { n: 0, bad: [], all: /Every rental here/.test(document.querySelector('#main').textContent) };
+      document.querySelectorAll('#dl-rent tbody tr').forEach((r) => { const l = r.querySelector('[data-pid]'), p = l && E.byId[l.dataset.pid]; if (!p) return; out.n++; const want = cs.filter((t) => E.capWithIR(t).low >= p.sal26 - 0.0005).length, got = i < 0 ? cs.length : +r.children[i].textContent; if (want !== got) out.bad.push([p.n, got, want]); });
+      return out;
+    });
+    ok(F.n > 5 && !F.bad.length, 'Trade Deadline: the contenders with room for a rental, their injured players back included (' + F.n + ' rentals)', F.bad.slice(0, 4));
+    // and a contender's "Help for this season" says what has to go back by the same room
+    const t = await page.evaluate(() => { const C = DP.E.contention(); return DP.E.teams.filter((x) => C[x].tier === 'contender').sort((a, b) => DP.E.capWithIR(a).low - DP.E.capWithIR(b).low)[0]; });
+    if (t) {
+      await go('team/' + encodeURIComponent(t) + '?view=strat'); await page.waitForFunction(() => /Help for this season/.test(document.querySelector('#main').textContent), null, { timeout: 30000 }).catch(() => {});
+      const B = await page.evaluate((x) => { const E = DP.E, low = Math.max(0, E.capWithIR(x).low), h = [...document.querySelectorAll('#main h3')].filter((y) => /Help for this season/.test(y.textContent))[0]; return h ? [...h.parentNode.querySelectorAll('li')].map((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid], m = /\$([\d.]+)M has to go back/.exec(l.textContent), w = p.sal26 - low; return [p.n, m ? +m[1] : 0, w > 0.0005 ? +w.toFixed(2) : 0]; }) : null; }, t);
+      ok(B && B.length && B.every((x) => Math.abs(x[1] - x[2]) < 0.06), 'Team Hub, help for a contender: what has to go back for the cap counts its injured players too', [t, B]);
+      // ... and the line of contenders under the lists gives the same room (it read $22.7M for a team with $0.00M once its three are back)
+      const G = await page.evaluate((x) => { const E = DP.E, C = E.contention(), p = [...document.querySelectorAll('#t-strat p')].filter((y) => /Value gap = /.test(y.textContent))[0]; return E.teams.filter((u) => u !== x && C[u].tier === 'contender').filter((u) => !p || p.textContent.indexOf(DP.U.teamName(u) + ' ' + DP.poPct(C[u].odds, 0) + ' · ' + DP.U.m(E.capWithIR(u).low) + ' space') < 0); }, t);
+      ok(!G.length, 'Team Hub: the contenders named under the lists, with their room once their injured players are back', G);
+    }
+  }
+  // ---- 10. an errand test on the other pages: the answer is where the question is asked
   await go('cap?view=cap'); const C9 = await page.evaluate(() => ({ t: document.querySelector('#cap-me').innerText.replace(/\s+/g, ' '), top: Math.round(document.querySelector('#cap-me').getBoundingClientRect().bottom + scrollY), w: DP.E.teamCap('CGN').slice(0, 3).map((c, i) => DP.U.m(c.space) + ' left in ' + DP.E.YEARS[i]) }));
   ok(C9.w.every((x) => C9.t.includes(x)) && C9.top < 844 && !(await wide()), 'Contracts & Cap: your own space, three seasons, on the first screen', C9);
   await go('cap?view=tools'); const F9 = await page.evaluate(() => { const E = DP.E, f = document.querySelector('#dc-free'), l = E.rosters.CGN.filter((p) => p.ct !== 'MNR' && p.sal26 > 0 && !E.sum(E.deadCap(p))).map((p) => p.n).sort(); return { l, s: f ? [...f.querySelectorAll('a')].map((a) => a.textContent).sort() : [] }; });
@@ -154,6 +174,11 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(!R9.length || R9.every((x) => /^(\S+% to beat|vs|beat|lost to|level with) \S|^–$/.test(x)), 'Playoff Race: a chance to win says whom it beats', R9.slice(0, 3));
   await go('radar?tab=rank&scope=fa'); const A9 = await page.evaluate(() => [...document.querySelectorAll('#rk tbody tr')].map((r) => /not in Fantrax/.test(r.innerText))); ok(A9.length > 5 && !A9.some(Boolean), 'Prospect Radar, free agents: nobody Fantrax hasn\'t got', A9.length);
   await go('draft'); ok(await page.evaluate(() => { const a = document.querySelector('#dc-mock'), r = a && a.getBoundingClientRect(); return !!r && r.width > 0 && r.bottom < innerHeight && a.getAttribute('href') === '#/mock'; }), 'Draft Center: the mock draft is a button on the first screen');
+
+  // ---- 10. a link with five teams in it: each has its own column (the fifth was in the sums and nowhere on the page); one that does nothing goes first
+  const five = await page.evaluate(() => { const E = DP.E, T = E.teams.slice(0, 6), mv = T.slice(1).map((t, i) => 'p:' + E.rosters[t].filter((p) => p.r)[3].id + '>' + T[1 + (i + 1) % 5]); return { q: 'trade?t=' + encodeURIComponent(T.slice(0, 4).join(',')) + '&a=' + encodeURIComponent(mv.join('|')), T: T.slice(1).map((t) => DP.U.teamName(t)) }; });
+  await go(five.q); const col = await page.$$eval('#tr-cols > .tradecol', (l) => l.map((x) => [x.querySelector('h3').innerText.replace(/\s+/g, ' '), x.querySelectorAll('.pl').length]));
+  ok(col.length === 5 && five.T.every((t) => col.some((c) => c[0].includes(t) && c[1] === 1)) && !(await wide()), 'a link with five teams shows what each of the five sends', [five.T, col]);
 
   ok(!errs.length, 'no errors', errs); await browser.close();
   console.log((fails ? '✗ ' : '✅ ') + (n - fails) + '/' + n + ' checks: the trade pages'); process.exit(fails ? 1 : 0);

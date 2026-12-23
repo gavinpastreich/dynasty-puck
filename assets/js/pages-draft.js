@@ -287,6 +287,7 @@
     var E = DP.E, PR = DP.prospects || {}, me = DP.state.team, picks = PR['draft' + DP.yr(0)] || [], RV = DP.radar ? DP.radarView() : null;
     var rowOf = function (r) { return RV ? RV.by[r.fid] || RV.by['n' + r.nhl] || null : null; };
     var lineTxt = function (row) { var l = row && row.lines[0]; if (!l) return ''; return row.p.slot === 'G' ? l[0] + ' ' + l[2] + ' GP, ' + l[3] + ' W, ' + U.rate(l[5]) : l[0] + ' ' + l[2] + ' GP, ' + l[3] + '-' + l[4] + '-' + l[5]; };
+    if (!picks.length) { box.innerHTML = '<div class="callout">The ' + DP.yr(0) + ' NHL Draft\'s picks aren\'t in the data yet. They come with a nightly update after the draft.</div>'; return; }
     box.innerHTML = '<p class="small muted">' + picks.length + ' picks (NHL API). "League" = the Dynasty Puck team that owns him now. <b>This season</b> and <b>Radar</b> come from the Prospect Radar (re-scored nightly; ▲▼ = rank change over 30 days). Scouting notes, styles and risers/fallers are the pre-draft notes from the old Prospect app.</p><div id="d26"></div>';
     ui.table(U.qs('#d26', box), {
       rows: picks, sort: 'ov', desc: false, csv: 'nhl-draft-' + DP.yr(0) + '.csv', page: 64, search: function (r) { return r.n + ' ' + r.team + ' ' + (r.club || '') + ' ' + (r.gm || ''); },

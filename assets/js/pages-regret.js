@@ -65,7 +65,7 @@
     return best ? Object.assign({ n: n, t: t, o: o, s0: s0, flip: (s0[0] <= s0[1]) && best.s1[0] > best.s1[1] }, best) : null;
   }
   DP.regretText = function (r, opt) {
-    var tie = (r.s0 && r.s0[2]) || (r.s1 && r.s1[2]), res = function (s) { return s[0] + '-' + s[1] + (tie ? '-' + (s[2] || 0) : ''); };   // "14-1-0 instead of 13-1-1", not "14-1 instead of 13-1-1"
+    var tie = (r.s0 && r.s0[2]) || (r.s1 && r.s1[2]), res = function (s) { return '<span class="nw">' + s[0] + '-' + s[1] + (tie ? '-' + (s[2] || 0) : '') + '</span>'; };   // "14-1-0 instead of 13-1-1", not "14-1 instead of 13-1-1"
     return (opt && opt.team === false ? '' : '<b>' + esc(U.teamName(r.t)) + '</b>: ') + 'starting ' + ui.plink(r.inP) + ' (' + esc(DP.regretLine(r.inP, r.inL)) + (r.from === 'minors' ? ', in the minors' : ', on the bench') + ') instead of ' + ui.plink(r.outP) + ' (' + esc(DP.regretLine(r.outP, r.outL)) + ') would have made it ' + res(r.s1) + ' instead of ' + res(r.s0) + (r.gmin ? ' (the swap gets the team to the ' + ((DP.E.RULES && DP.E.RULES.goalieMinGP) || 2) + '-start goalie minimum)' : '') + (r.flip ?' and <b>won the matchup</b>' : '') + '.';
   };
   // a team's regrets over every finished week (needs the week files loaded)
