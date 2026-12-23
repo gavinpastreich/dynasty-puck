@@ -79,6 +79,14 @@
     Object.keys(S).forEach(function (r) { if (!DP.pages[r]) out.push(item({ kind: 'page', key: 'page:' + r, route: r, icon: ui.icon(r), label: S[r], sub: 'in ' + (name[DP.routeNow(r)] || ''), was: old[r] ? [[norm(old[r])]] : null }, S[r], (old[r] || '') + words(r))); });
     return out;
   }
+  // the league's rules by subject: [the card on Rules & Methods, its name, other words for it, its heading when that is longer]
+  DP.RULES = [['week', 'A week', 'scoring categories lineup lock goalie minimum tie standings points how do we score'], ['roster', 'Roster', 'slots roster size limit bench ir injured reserve minors starters how many players spots 23'],
+    ['contracts', 'Contracts', 'contract types bid rfa1 elc1 mnr fa dead cap drop penalty buyout release cut'], ['cap', 'Salary cap', 'cap number space trade cap minimum salary next season'],
+    ['auction', 'Auction contracts', 'auction years term bands bid winning how many years long ufa length', 'The auction: how long is the contract?'], ['htd', 'Hometown discount', 'htd 10 percent less home town deadline'],
+    ['elc', 'After an ELC', 'entry level contract expired up resign re-sign extension options price', 'After an entry-level contract'], ['rfa', 'After an RFA deal', 'restricted free agent premium 27 re-sign resign offer sheet times', 'After an RFA contract'],
+    ['mnr', 'Prospects', 'graduation graduate mnr 84 42 games minor league rookie call up send down'], ['draft', 'League draft', 'rookie draft order rounds picks lottery'], ['playoffs', 'Season and playoffs', 'seeds division winners bracket rounds weeks tiebreak final'],
+    ['open', 'Not settled', 'assumptions undecided open questions unclear tied', 'Not settled: what the site assumes']];
+  function rules() { return DP.RULES.map(function (r) { return item({ kind: 'rule', key: 'rule:' + r[0], icon: ui.icon('rules'), label: r[1], sub: 'the rule', run: function () { DP.go('rules', null, { view: 'rules', at: 'rl-' + r[0] }); } }, r[1], r[2] + ' rule rules'); }); }
   function teams() { return DP.meta.gms.map(function (g) { return item({ kind: 'team', key: 'team:' + g.code, code: g.code, label: g.name, sub: g.code }, g.name + ' ' + g.code + ' ' + (U.teamAbbr ? U.teamAbbr(g.code) : ''), 'team hub roster'); }); }
   var plist = null;
   function players() {
@@ -142,7 +150,7 @@
     });
     return out;
   }
-  var ORDER = { word: 0.5, page: 0, team: 1, act: 2, player: 3 }, MAX = { word: 2, page: 5, team: 5, act: 4, player: 10 }, HEAD = { word: 'What it means', page: 'Pages', team: 'Teams', act: 'Actions', player: 'Players' };
+  var ORDER = { word: 0.5, page: 0, rule: 0.7, team: 1, act: 2, player: 3 }, MAX = { word: 2, page: 5, rule: 2, team: 5, act: 4, player: 10 }, HEAD = { word: 'What it means', page: 'Pages', rule: 'League rules', team: 'Teams', act: 'Actions', player: 'Players' };
   var recent = U.store.get('jump', null); if (!Array.isArray(recent)) recent = (U.store.get('recent', []) || []).map(function (id) { return 'player:' + id; });
   var note = function (key) { if (!key) return; recent = [key].concat(recent.filter(function (x) { return x !== key; })).slice(0, 8); U.store.set('jump', recent); };
   DP.recentPlayers = function (n) { return recent.map(function (k) { return /^player:/.test(k) ? DP.E.byId[k.slice(7)] : null; }).filter(Boolean).slice(0, n); };
@@ -151,13 +159,13 @@
   // the results for what is typed, in groups: the group with the best match first
   DP.jumpFind = function (q) {
     var what = /^\s*(?:what(?:'s|s| is| are| does| do)?|meaning of|define|explain)\s+(?:an?\s+|the\s+)?(\S.*?)(?:\s+means?)?\s*\??\s*$/i.exec(q), ws = ask(what ? what[1] : q); if (!ws.length) return [];
-    var src = { page: pages(), team: teams(), act: actions(), player: players() }, G = { word: words(what ? what[1] : q, !!what) }, n = G.word.length;
+    var src = { page: pages(), rule: rules(), team: teams(), act: actions(), player: players() }, G = { word: words(what ? what[1] : q, !!what) }, n = G.word.length;
     var run = function (fuzzy) {
       Object.keys(src).forEach(function (k) {
         var have = {}; (G[k] = G[k] || []).forEach(function (x) { have[x.key] = 1; });
         src[k].forEach(function (x, i) {
-          if (have[x.key]) return; var s = rate(ws, x, fuzzy); if (s === null) return;
-          var at = recent.indexOf(x.key); x.s = s - (at >= 0 ? 0.4 : 0); (x.kind === 'page' && x.was || []).forEach(function (o) { if (o[0] === ws.full && o[1]) x.sub = 'instead of ' + o[1]; }); x.i = i; G[k].push(x); n++;   // opened lately: first among equals
+          if (have[x.key]) return; var s = rate(ws, x, fuzzy); if (s === null) return;   // (a rule comes after the pages, unless its whole name was typed)
+          var at = recent.indexOf(x.key); x.s = s - (at >= 0 ? 0.4 : 0) + (x.kind !== 'rule' ? 0 : s === -2 && ws.length > 1 ? 1 : 4); (x.kind === 'page' && x.was || []).forEach(function (o) { if (o[0] === ws.full && o[1]) x.sub = 'instead of ' + o[1]; }); x.i = i; G[k].push(x); n++;   // opened lately: first among equals
         });
       });
     };
@@ -174,7 +182,7 @@
   };
   // nothing typed: what was opened last, then a few actions
   function start() {
-    var by = {}; pages().concat(teams(), actions()).forEach(function (x) { by[x.key] = x; });
+    var by = {}; pages().concat(rules(), teams(), actions()).forEach(function (x) { by[x.key] = x; });
     var rec = recent.map(function (k) { if (by[k]) return by[k]; var p = /^player:/.test(k) && DP.E.byId[k.slice(7)]; return p ? { kind: 'player', key: k, p: p } : null; }).filter(Boolean).slice(0, 6).map(function (x) { return Object.assign({}, x, { grp: 'Recently opened' }); });
     var has = {}; rec.forEach(function (x) { has[x.key] = 1; });
     return rec.concat(['act:team', 'act:theme', 'act:custom'].map(function (k) { return by[k]; }).filter(function (x) { return x && !has[x.key]; }));

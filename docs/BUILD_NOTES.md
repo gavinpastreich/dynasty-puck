@@ -3727,3 +3727,11 @@ Ways in: a button on your own matchup while its week is open, one under the Team
 - "Your categories": the ones given up are left out of the ranking of players, never out of the odds or expected categories.
 - Speed: everything but the odds is drawn at once; the odds follow one simulation at a time (`U.inTurns`).
 - Test: `tools/test/trylineup_check.js` (compares with the Weekly Matchup page and with sums made from the engine alone).
+
+## The league rules by subject (Dec 23, 2026; staging)
+The first tab of Rules & Methods was one list of about 25 bullets. It's now a card per subject (`leagueRules()` in assets/js/pages-about.js), with a row of buttons to
+jump to one. Every number is read from the league file through `E.RULES`, and the prices after a contract come from `E.resignOptions()`, the function the projections and
+the Offseason Planner use, so the page can't say something else than the site does. The subjects, their other names and their longer headings are `DP.RULES` in
+assets/js/jump.js: the search box finds them ("dead cap", "how many years", "offer sheet"), after the pages unless the rule's name is typed. A card's address is
+`#/rules?view=rules&at=rl-<subject>`. A new rule needs a line in `DP.RULES` and an `add('<subject>', ...)`; `node tools/test/quick_check.js rules` fails if either is missing or
+a number isn't the league file's.

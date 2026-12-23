@@ -24,6 +24,8 @@ example "1: 12 hours, 5: refuse". Anything you don't mention keeps the default.
 | 16 | A team drops out halfway. What happens to the players it won and its cap space? | Nothing by itself: the commissioner can set its open spots to 0 or give its sales back one by one | its players go back up; or the team is finished by somebody else | Your league's call, best settled before the first auction. Keeping the sales is simplest, because other teams bid against them. |
 | 17 | A bid reached the server after the clock ran out. May it still count? | No. The commissioner sees every refused bid with its time, to the second, and can correct the sale | yes, within a few seconds | Keep. Everyone sees the same clock, and a max bid set early never comes too late. |
 | 18 | The server is away for a moment. How long does each clock have when it's back? | What was left, and at least 15 seconds | any time | Keep for an auction over days. For a live night with 12-second clocks, 15 seconds is one extra breath. |
+| 19 | Only with turns: a team's time to nominate runs out. What then? | It goes to the next team, and this one waits for its next turn | a second chance at the end of the round; or the first player on its list goes up by itself (each manager can already switch that on) | Keep. The message says so, and the nomination queue covers anyone who expects to be away. |
+| 20 | A manager can't get in. May somebody bid for that team? | Only the commissioner ("Bid for a team"), and the history shows it was them | nobody | Keep, but agree beforehand that it needs the manager's word, for example a text with player and price. |
 
 ## How long the auction will take
 

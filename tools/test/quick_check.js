@@ -1,6 +1,7 @@
 // "What needs me today" (needs.js), the player quick view (quick.js) and Jump anywhere (jump.js), in a browser:
-//   PW_PATH=... node tools/test/quick_check.js            all four parts (about a minute)
-//   PW_PATH=... node tools/test/quick_check.js needs      one part alone (needs, view, pros or jump)
+//   PW_PATH=... node tools/test/quick_check.js            all five parts (about a minute)
+//   PW_PATH=... node tools/test/quick_check.js needs      one part alone (needs, view, pros, jump or rules)
+// rules: the league's rules by subject: findable, at their card, the numbers those of config/league.json
 // needs: the card's lines against the pages they link to, for every team; made-up rosters for the lines no team has today
 // jump:  what the search finds for things people type, the keys, recents, actions, on a desk and a phone
 // view:  the panel's numbers against the player page for 40 random players, how fast it opens on a slow phone, how it closes
@@ -15,6 +16,26 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, DESK = { viewport: { width: 1360, height: 900 } };
 
 const PARTS = {};
+// the league's rules by subject (Rules & Methods): every one findable, with its card, and its numbers the league file's
+PARTS.rules = async (open) => {
+  const C = JSON.parse(require('fs').readFileSync(path.join(ROOT, 'config/league.json'), 'utf8')), sheet = (y) => { const k = Object.keys(C.auctionBands).filter((x) => /^\d+$/.test(x) && +x <= y).sort().pop(); return C.auctionBands[k].bands; };
+  for (const [name, D] of [['desk', DESK], ['phone', PHONE]]) {
+    const p = await open(D, 'ROO'); await p.goto(URL + 'rules?view=methods'); await p.waitForSelector('#rl-week', { state: 'attached' });
+    const r = await p.evaluate(() => { const c = [...document.querySelectorAll('.rl .card')].map((x) => x.id), b = [...document.querySelectorAll('[data-rl]')].map((x) => 'rl-' + x.dataset.rl), l = DP.RULES.map((x) => 'rl-' + x[0]); return { same: String(c) === String(l) && String(b) === String(l), lost: DP.RULES.filter((x) => !DP.jumpFind(x[1]).some((y) => y.key === 'rule:' + x[0])).map((x) => x[1]), first: ['cap', 'draft', 'playoffs', 'rules', 'auction', 'week'].filter((q) => DP.jumpFind(q)[0].kind !== 'page'), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+    ok(r.same && !r.lost.length, 'rules ' + name + ': each has its card, its button and is found by its name', r); ok(!r.first.length && r.wide <= 0, 'rules ' + name + ': a page still comes before a rule, and nothing sticks out', r);
+    await p.evaluate(() => DP.jumpFind('hometown discount').find((x) => x.kind === 'rule').run()); await p.waitForTimeout(500);
+    ok(await p.evaluate(() => { const c = document.querySelector('#rl-htd').getBoundingClientRect(); return c.height > 0 && c.top > 0 && c.top < 160; }), 'rules ' + name + ': found from another view, it opens at its card');
+    await p.click('[data-rl="rfa"]'); await p.waitForTimeout(400); ok(await p.evaluate(() => { const t = document.querySelector('#rl-rfa').getBoundingClientRect().top; return (t > 0 && t < 160 || window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) && document.activeElement.closest('#rl-rfa'); }), 'rules ' + name + ': a button goes to its card, the keyboard too');
+    if (name === 'desk') {
+      const t = (id) => p.evaluate((id) => [...document.querySelectorAll('#rl-' + id + ' table')].map((T) => [...T.querySelectorAll('tbody tr')].map((x) => [...x.children].map((y) => y.textContent.trim()))), id), num = (x) => (x.match(/[\d.]+/g) || []).map(Number), y = await p.evaluate(() => DP.E.Y0 + 1);
+      const A = (await t('auction'))[0], S = sheet(y); ok(A.length === S.length && A.every((x, i) => num(x[0])[0] === S[i][0] && (i === S.length - 1 || num(x[0])[1] === S[i][1]) && num(x[1])[0] === S[i][2]), 'rules: the auction\'s years are the league file\'s', A);
+      const X = (await t('elc'))[0], O = C.elcExpiry.options; ok(num(X[0][1])[0] === C.elcExpiry.extension1yr && Object.keys(O).every((k, i) => num(X[i + 1][0])[0] === +k && num(X[i + 1][1])[0] === O[k]), 'rules: the prices after an ELC too', X);
+      const F = (await t('rfa'))[0], lo = O[Object.keys(O)[0]], hi = O[Object.keys(O).pop()], P = C.rfa.premium; ok(F.every((x) => { const n = num(x[0])[0]; return Math.abs(num(x[2])[0] - Math.max(lo, O[n]) * P[n - 1]) < 0.006 && Math.abs(num(x[3])[0] - Math.max(hi, O[n]) * P[n - 1]) < 0.006; }), 'rules: and after an RFA deal, from the higher starting price', F);
+      for (const [b, w] of [[S[2][0], S[2][2]], [S[1][1] + 0.05, S[1][2]], [S[S.length - 1][0] + 3, S[S.length - 1][2]]]) { await p.fill('#rl-bid', String(b)); ok((await p.textContent('#rl-out')).startsWith(w + ' year'), 'rules: a bid of ' + b + ' is ' + w + ' years', await p.textContent('#rl-out')); }
+      await p.fill('#rl-bid', '0.2'); ok(/smallest bid/.test(await p.textContent('#rl-out')), 'rules: under the smallest bid it says so');
+    }
+  }
+};
 PARTS.needs = async (open) => {
   let page = await open(DESK, null);
   await page.goto(URL + 'home'); await page.waitForSelector('.page-head');
