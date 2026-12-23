@@ -289,6 +289,18 @@
     return a + '–' + (a.split(' ')[0] === b.split(' ')[0] ? b.split(' ')[1] : b);
   };
   U.fxStale = function () { return U.fxLag() > 30 && !(DP.live && DP.live.state === 'ok'); };
+  // whose line change it is (data/depthlog.js, Daily Faceoff's depth charts): by name, or by the last name, the first letter and the
+  // NHL team: Daily Faceoff's Ben Kindel and Matthew Kessel are Fantrax's Benjamin and Matt. The Lines page and the morning alerts
+  var lnorm = function (s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
+  var near = function (n, team) { var w = String(n).trim().split(/\s+/); return lnorm(w[w.length - 1]) + '|' + lnorm(w[0]).charAt(0) + '|' + team; };
+  var idx = null, idn = null;
+  DP.lineWho = function (name, team, e) {
+    if (!idx) { idx = {}; idn = {}; DP.E.P.forEach(function (p) { var k = lnorm(p.n), q = near(p.n, p.nt || p.t); (idx[k] = idx[k] || []).push(p); (idn[q] = idn[q] || []).push(p); }); }
+    var c = idx[lnorm(name)] || [], at = String((e && (e.to || e.from)) || '').charAt(0);
+    // no player of that name: the one on that NHL team it can be, by position where the move says it (nobody when two fit)
+    if (!c.length) { c = (idn[near(name, team)] || []).filter(function (p) { return e && e.k === 'g' ? p.G : !p.G && (at === 'D' ? p.pos === 'D' : at === 'F' ? p.pos !== 'D' : true); }); return c.length === 1 ? c[0] : null; }
+    return c.filter(function (p) { return (p.nt || p.t) === team; })[0] || c[0] || null;
+  };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
     var cur = U.parseHash(), nq = Object.assign({}, cur.q, q);
     history.replaceState(history.state, '', U.hash(cur.route, cur.arg, nq)); // keep the entry's state (app.js numbers the entries)

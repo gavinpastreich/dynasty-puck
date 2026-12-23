@@ -199,7 +199,7 @@ async function doDaily() {
     const kind = { line: 'line', pp: 'power play', g: 'net' };
     // (one line per player and kind: where he was and where he is now, not every step in between)
     const net = {}, rank = (x) => (/\d/.test(x || '') ? +x.replace(/\D/g, '') : 99);
-    ((DP.depthLog && DP.depthLog.events) || []).filter((ev) => fresh('line', ev, ev.d) && E.rosters[t].some((p) => p.n === ev.n && (p.nt || p.t) === ev.t))
+    ((DP.depthLog && DP.depthLog.events) || []).filter((ev) => fresh('line', ev, ev.d) && (DP.lineWho(ev.n, ev.t, ev) || {}).gm === t)
       .forEach((ev) => { const k = ev.n + '|' + ev.k; if (net[k]) net[k].to = ev.to; else net[k] = Object.assign({}, ev); });
     Object.values(net).filter((ev) => (ev.from || '') !== (ev.to || '')).forEach((ev) => list.push(`${rank(ev.to) < rank(ev.from) ? 'Up' : 'Down'}: ${ev.n} ${kind[ev.k] || ev.k} ${ev.from || 'out'} → ${ev.to || 'out'}`));
     // NHL roster moves for this roster since yesterday (data/nhlmoves.js): called up, sent down, traded or claimed
