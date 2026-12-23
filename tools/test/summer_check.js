@@ -130,7 +130,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   r = await at(Y1 + '-07-15T15:00:00Z', { status: 'live', left: 0 }); ok(r[1] === '#/auction-room', 'while it runs: ' + r[0], r);
   r = await at(Y1 + '-07-25T15:00:00Z', { status: 'done', left: 0 }); ok(/auction-plan/.test(r[1]), 'after it: ' + r[0], r);
   await at(null);
-  const out = sent.filter((u) => !/^https:\/\/assets\.nhle\.com\/mugs\/\S+ $/.test(u));
+  const out = sent.filter((u) => !/^https:\/\/assets\.nhle\.com\/mugs\/\S+ $|\/api\/hello $/.test(u));   // (nor does asking whether there is an auction server: nothing goes with it)
   ok(!out.length, 'nothing about any of it was sent anywhere', out.slice(0, 3));
   ok(!errs.length, 'no errors on any page', errs.slice(0, 3));
   await browser.close();

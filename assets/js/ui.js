@@ -479,7 +479,7 @@
     bg.classList.remove('open'); document.body.style.overflow = '';
     setInert(false);
     ui.tipHide();
-    try { if (was && keepHistory !== true && history.state && history.state.dpModal) { ui.selfBack = true; history.back(); } } catch (e) { /* ignore */ }   // ui.selfBack: app.js knows this Back was ours
+    try { if (was && keepHistory !== true && history.state && history.state.dpModal) { ui.selfBack = Date.now(); history.back(); } } catch (e) { /* ignore */ }   // ui.selfBack: app.js knows this Back was ours
     if (!was) return;
     var op = opener, mk = openMark; opener = openMark = null;
     // after the click handler that closed it has redrawn the page (most do)

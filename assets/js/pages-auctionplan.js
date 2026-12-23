@@ -55,7 +55,11 @@
       function draw() {
         h.paint(U.qs('#aur-bar', el), h.barHtml());
         var v = AU.v, S = AU.state(), me = AU.me().t, box = { s: U.qs('#aur-cxs', el), m: U.qs('#aur-cxm', el), c: U.qs('#aur-cxc', el), l: U.qs('#aur-cxl', el) };
-        if (!v || !S) { Object.keys(box).forEach(function (k) { h.paint(box[k], ''); }); return; }
+        if (!v || !S) {   // signed out: the calls can be picked before there is an auction to sign in to
+          Object.keys(box).forEach(function (k) { h.paint(box[k], ''); });
+          if (DP.planOf) h.paint(box.s, '<p class="small">Not signed in yet? Try your calls on the <a href="' + U.hash('offseason') + '">Offseason Planner</a>: it shows the cap space each choice leaves, and they are suggested here once you sign in on this device.</p>');
+          return;
+        }
         var all = v.calls || [], left = all.filter(function (c) { return c.pick == null; }), nobody = all.filter(function (c) { return c.by === 'd'; }), no = shut(v);
         if (!all.length) {
           h.paint(box.s, '<div class="card"><p class="muted" style="margin:0">This auction was set up without contract calls: each player whose deal is up counts at HQ\'s projected call, as on <a href="#/auction-teams">Teams & cap</a>.</p></div>');

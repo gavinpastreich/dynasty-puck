@@ -352,7 +352,7 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
       after a question. Nothing goes to the server before that. The auction HQ sets up never sees them.
     - The "Next:" line (stepOf in pages-planner.js) picks the one thing to do now from the calls, the plan, the date and
       the room's status.
-  - League outlook: cap space by team x season (with the model's calls, or signed deals only), what comes off the
+  - League outlook: cap space by team x season (with HQ's calls, or signed deals only), what comes off the
     books each summer (DP.contractEvent: UFA / RFA / ELC up / ELC to sign), and every event for a chosen summer.
   - Decisions, Auction plan, Signing Sim (staging, December 2026): `DP.decisionTables` (pages-cap.js), `DP.auctionPlan`
     (pages-warroom.js) and `DP.signingView` (pages-sims.js, plans in `dp_sign_<team>`), see "Fewer pages".

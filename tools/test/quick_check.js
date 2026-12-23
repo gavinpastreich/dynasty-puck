@@ -187,7 +187,15 @@ PARTS.view = async (open) => {
   ok(!s.open && /^#\/player\//.test(s.hash), 'view: setting "Enter opens the full page"', s);
   await page.goBack(); await page.waitForTimeout(700); await page.click(L(1)); await page.click('.qv-set summary'); await page.selectOption('.qv [data-qset="mode"]', 'card'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   await page.click(L(1)); await page.waitForTimeout(300); s = await st(); ok(s.open && !s.qv && s.full, 'view: turned off, a name opens the full card as before', s);
-  await page.keyboard.press('Escape'); await page.goto(URL + 'mypage'); await page.waitForTimeout(700); await page.click('.mp-cust summary'); await page.selectOption('.mp-cust [data-qset="mode"]', 'page');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(600);
+  // a page opened right after a panel closes: closing steps the browser's history back, which must not undo that page
+  const race = []; for (const ms of [0, 0, 1, 10, 40, 150]) race.push(await page.evaluate(async (ms) => {
+    const w = (n) => new Promise((r) => setTimeout(r, n)), h1 = () => document.querySelector('#main h1').textContent.trim();
+    if (location.hash !== '#/players') { location.hash = '#/players'; await w(900); }
+    DP.ui.modal('<h2>x</h2><p>y</p>'); await w(250); DP.ui.closeModal(); if (ms) await w(ms); location.hash = '#/rules'; await w(1000);
+    const a = [location.hash, /Rules/.test(h1())]; history.back(); await w(900); return ms + ': ' + a.concat(location.hash, /Players/.test(h1())).join(' '); }, ms));
+  ok(race.every((x) => / #\/rules true #\/players true$/.test(x)), 'view: a page opened right after closing it stays open, and Back returns', race);
+  await page.goto(URL + 'mypage'); await page.waitForTimeout(700); await page.click('.mp-cust summary'); await page.selectOption('.mp-cust [data-qset="mode"]', 'page');
   await page.goto(URL + 'players'); await page.waitForTimeout(700); await page.click(L(1)); await page.waitForTimeout(500); s = await st();
   ok(!s.open && /^#\/player\//.test(s.hash), 'view: set on My Page to open the full page', s);
 
