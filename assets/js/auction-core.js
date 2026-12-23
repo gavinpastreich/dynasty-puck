@@ -421,8 +421,8 @@
   // what the winning team pays: the bid, less the hometown discount for the team holding it (never under the minimum)
   A.payFor = function (S, t, pid, bid) {
     if (!t || A.htdTeam(S, pid) !== t || !S.settings.htdPct) return bid;
-    var v = Math.round(bid * (100 - S.settings.htdPct) / 100);
-    return bid >= S.settings.minSalary ? Math.max(S.settings.minSalary, v) : v;
+    // the discount never takes a salary under the lowest one; a bid under that already is paid as it is
+    return Math.min(bid, Math.max(S.settings.minSalary, Math.round(bid * (100 - S.settings.htdPct) / 100)));
   };
   A.thru = function (S, term) { var y = +String(S.settings.firstSeason).slice(0, 4) + term - 1; return y + '-' + String(y + 1).slice(2); };
   A.season = function (S, k) { return A.thru(S, k + 1); };
@@ -1186,8 +1186,12 @@
         S.done.push({ id: L.id, pid: L.pid, nomBy: L.nomBy, at: L.at, by: null, bid: L.bid, pay: 0, term: 0, void: 1, ret: 1, soldAt: at });
         if (set.nomMode === 'tokens' && !L.noTok && teamOf(S, L.nomBy)) giveTok(S, L.nomBy);
         // the nomination set the nominator's max (at least the opening bid): a lot taken down as a mistake takes that with it,
-        // or it would bid again the next time he's up. Other teams' maxes were their own choice and stay.
+        // or it would bid again the next time he's up. A plain bid is over too: only the maxes other teams chose stay.
         if (S.maxes[L.nomBy]) delete S.maxes[L.nomBy][L.pid];
+        S.log.forEach(function (e) {
+          var m = e.l === L.id && (e.k === 'bid' || e.k === 'cm') && S.maxes[e.t] && S.maxes[e.t][L.pid];
+          if (m && m.a === e.a && m.at === e.at) delete S.maxes[e.t][L.pid];
+        });
         var vs = []; S.log.forEach(function (e) { if (e.l === L.id && !e.u && (e.k === 'bid' || e.k === 'auto' || e.k === 'cm' || e.k === 'open')) { e.u = 1; vs.push(e.s); } });
         logE(S, at, { k: 'void', cm: 1, l: L.id, p: L.pid, us: vs, x: str(a.why, 200) ? a.why : '' });
         if (S.turn) armTurn(S, at);
