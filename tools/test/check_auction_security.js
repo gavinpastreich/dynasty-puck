@@ -58,6 +58,17 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok(ex.indexOf('720') < 0, '... which has no max bid in it');
   }
 
+  // ---- password guessing: an IPv6 visitor has a whole /64 of addresses to pick from, so they count as one
+  {
+    let last = 0; for (let i = 0; i < 12; i++) last = (await call('POST', '/api/login', null, { team: 'T4', password: 'guess' + i }, '2001:db8:7:9::' + (i + 1).toString(16))).code;
+    ok(last === 429, 'wrong passwords from 12 addresses of one IPv6 network: limited (' + last + ')');
+    ok((await call('POST', '/api/login', null, { team: 'T4', password: su.passwords.T4 }, '2001:db8:7:a::1')).code === 200, '... and the network next door isn\'t');
+    ok((await call('GET', '/api/status', null, null, '2001:db8:7:9::5')).j.ip === '2001:db8:7:9::5', '/api/status still shows the whole address');
+    // signing in costs the server a slow password check each time, the right password included
+    let n = 0; for (let i = 0; i < 70; i++) if ((await call('POST', '/api/login', null, { team: 'T4', password: su.passwords.T4 }, '198.51.100.7')).code === 200) n++;
+    ok(n >= 40 && n <= 60, 'signing in over and over with the right password: limited too (' + n + ' in a minute)');
+  }
+
   await kill();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction security: ' + pass + ' checks passed, ' + fail + ' failed');

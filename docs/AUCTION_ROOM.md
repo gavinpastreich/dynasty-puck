@@ -302,7 +302,8 @@ the bids they made are in the history.
   server keeps only its hash.
 - **Rate limits**:
   - 8 wrong passwords per team per 15 minutes;
-  - 40 wrong passwords per address per 15 minutes;
+  - 40 wrong passwords per address per 15 minutes (all of a home's or a phone's IPv6 addresses count as one);
+  - 60 sign-ins per address per minute;
   - 60 moves per device per 10 seconds;
   - 15 chat messages per team per minute.
 - **What it doesn't stop**: a manager who shares their password. Every move is logged with the team that made it.

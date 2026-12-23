@@ -320,7 +320,14 @@ function ipOf(req) {
     if (hv) ip = hv;
     else if (x.length) ip = x[Math.max(0, x.length - PROXY_HOPS)];
   }
-  return ip.replace(/^::ffff:/, '').slice(0, 64);
+  return ip.replace(/^::ffff:/i, '').slice(0, 64);
+}
+// what the limits count: the address, or for IPv6 its /64 (one home or phone has the whole /64 to pick addresses from)
+function netOf(ip) {
+  if (ip.indexOf(':') < 0) return ip;
+  const h = ip.split('%')[0].split('::'), a = h[0] ? h[0].split(':') : [], b = h[1] ? h[1].split(':') : [];
+  while (h.length > 1 && a.length + b.length < 8) a.push('0');
+  return a.concat(b).slice(0, 4).map((x) => (parseInt(x, 16) || 0).toString(16)).join(':') + '::/64';
 }
 function cors(req, res) {
   const o = req.headers.origin;
@@ -392,7 +399,7 @@ const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr:
 
 const routes = {
   'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
-  'GET /api/status': (req, res, sess, ip) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip, status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, records: S ? S.seq : 0, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
+  'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip: ipOf(req), status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, records: S ? S.seq : 0, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
   'POST /api/setup': async (req, res, sess, ip) => {
     if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });
     const b = await body(req, 4e6);
@@ -429,6 +436,7 @@ const routes = {
     if (!S) return send(res, 409, { ok: false, err: 'No auction is set up on this server yet' });
     const team = typeof b.team === 'string' ? b.team : '', isC = team === '*commish*';
     if (!isC && !Object.prototype.hasOwnProperty.call(acc.teams, team)) return send(res, 400, { ok: false, err: 'Pick your team' });
+    if (limited('login:' + ip, 60, 60000)) return send(res, 429, { ok: false, err: 'Too many sign-ins from here: wait a minute' });   // each one is slow to check, for every room
     const kT = 'pw:' + ip + ':' + team, kIp = 'pwip:' + ip;
     if (peek(kT, 8, 9e5) || peek(kIp, 40, 9e5)) return send(res, 429, { ok: false, err: 'Too many wrong passwords from here: wait 15 minutes, or ask the commissioner for a new one' });
     const good = isC ? pwOk(acc.commish, b.password) : pwOk(acc.teams[team], b.password);
@@ -634,7 +642,7 @@ function serveSite(req, res, pathname) {
 const server = http.createServer(async (req, res) => {
   let u;
   try { u = new URL(req.url, 'http://x'); } catch (e) { return send(res, 400, { ok: false, err: 'Bad address' }); }
-  const ip = ipOf(req);
+  const ip = netOf(ipOf(req));
   if (!ip) return send(res, 400, { ok: false, err: 'No address' });
   if (u.pathname.startsWith('/api/')) {
     cors(req, res);
