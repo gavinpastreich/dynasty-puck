@@ -81,12 +81,12 @@ if (!jobs.length) process.exit(0);
 const MAX = Math.max(1, +opt('jobs', Math.max(1, os.cpus().length - 1))), LOG = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-checks-')), T0 = Date.now();
 const env = Object.assign({}, process.env); if (!env.NODE_PATH) { try { env.NODE_PATH = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim(); } catch (e) { /* playwright from the project, then */ } }
 if (opt('browser')) { env.DP_BROWSER = opt('browser'); env.NODE_OPTIONS = ((env.NODE_OPTIONS || '') + ' --require=' + path.join(__dirname, 'other_browser.js')).trim(); }
-let again = arg.includes('--retry') ? [] : null, busy = 0, at = 0, bad = 0, port = +opt('port', 20000), live = new Set();
+let again = arg.includes('--retry') ? [] : null, busy = 0, at = 0, bad = 0, notRun = 0, port = +opt('port', 20000), live = new Set();
 const secs = (t) => Math.round((Date.now() - t) / 1000) + ' s';
 function next() {
   while (at < jobs.length && (!busy || busy + jobs[at].w <= MAX)) run(jobs[at++]);
   if (!busy && again && again.length) return run(Object.assign(again.shift(), { second: true, w: MAX }));
-  if (!busy) { if (opt('status')) fs.writeFileSync(opt('status'), bad ? 'failure' : 'success'); console.log((bad ? '❌ ' + bad + ' of ' + jobs.length + ' checks failed' : '✅ all ' + jobs.length + ' checks passed') + ' in ' + secs(T0) + ' (output: ' + LOG + ')'); process.exit(bad ? 1 : 0); }
+  if (!busy) { if (opt('status')) fs.writeFileSync(opt('status'), bad ? 'failure' : 'success'); console.log((bad ? '❌ ' + bad + ' of ' + jobs.length + ' checks failed' : '✅ ' + (notRun ? (jobs.length - notRun) + ' of ' + jobs.length + ' checks passed, ' + notRun + ' not run on this machine' : 'all ' + jobs.length + ' checks passed')) + ' in ' + secs(T0) + ' (output: ' + LOG + ')'); process.exit(bad ? 1 : 0); }
 }
 function run(j) {
   busy += j.w; const t = Date.now(), f = path.join(LOG, j.say.replace(/[^\w]+/g, '-').slice(0, 60) + (j.second ? '-second' : '') + '.txt'), out = fs.openSync(f, 'w'), py = /\.py$/.test(j.name); port += 100;   // (a check may use the next 99)
@@ -95,7 +95,7 @@ function run(j) {
   let slow = false; const tm = setTimeout(() => { slow = true; try { process.kill(-p.pid, 'SIGKILL'); } catch (e) { /* gone */ } }, 10 * 60e3);
   p.on('close', (code) => {
     clearTimeout(tm); live.delete(p.pid); fs.closeSync(out); busy -= j.w; const L = fs.readFileSync(f, 'utf8').trim().split('\n'), last = (L[L.length - 1] || '').replace(/^[✅❌✓✗]\s*/u, '').slice(0, 110);
-    if (code !== 0) {   // (null: killed, by the ten minutes or for memory)
+    if (code === 77) { notRun++; console.log('– ' + j.say + ' (' + secs(t) + ')  ' + last); } else if (code !== 0) {   // (77: this machine can't run it; null: killed, by the ten minutes or for memory)
       const later = again && !j.second; if (later) again.push(j); else bad++; console.log((later ? '↻ ' : '✗ ') + j.say + ' (' + secs(t) + ')' + (later ? ' failed, a second try at the end' : '') + (slow ? ' stopped after 10 minutes' : '')); const w = L.filter((x) => /✗|FAIL|Error|❌/.test(x)); (w.length ? w : L).slice(-8).forEach((x) => console.log('    ' + x.slice(0, 260))); } else console.log('✓ ' + j.say + ' (' + secs(t) + (j.second ? ', second try' : '') + ')  ' + last);
     next();
   });
