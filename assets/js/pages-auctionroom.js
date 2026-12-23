@@ -2270,7 +2270,7 @@
           (AU.hqAhead() ? '<div class="callout bad"><b>The wrong season.</b> ' + esc(AU.aheadText(AU.hqAhead())) + '</div>' : '') +
           '<p class="small muted">Everything is filled in from HQ: each team\'s ' + esc(fs0) + ' cap space and open spots, the players and the rules. Pick what it\'s for, look at the lines at the bottom, and press Create. It can all still be changed afterwards.</p>' +
           '<form id="aur-sf" class="aur-form"><fieldset class="aur-why"><legend>What is it for?</legend><label><input type="radio" name="why" value="real" checked> <span><b>The real auction</b></span></label><label><input type="radio" name="why" value="test"> <span><b>A test</b> with some or all of the managers: quick clocks, marked as a test on every page, and you can start it over with one tap</span></label><label class="aur-sbots" hidden><input type="checkbox" id="aur-sbots" checked> <span>The computer plays the teams nobody has signed in to, so two or three people are enough</span></label></fieldset>' +
-          '<details class="aur-sec" id="aur-ssrv"' + (given ? '' : ' open') + '><summary><b>Server</b> <span class="small muted">' + (given ? 'filled in by the link' : 'open the link from the server\'s window again, or copy the address and the setup key from it') + '</span></summary><div class="aur-setg"><label>Server address <input type="url" id="aur-surl" value="' + esc(url0) + '" placeholder="https://auction.example.com"></label><label>Setup key (the server shows it when it starts) <input type="text" id="aur-skey" autocomplete="off" spellcheck="false" value="' + esc(AU.skey || '') + '"></label></div></details>' +
+          '<details class="aur-sec" id="aur-ssrv"' + (given ? '' : ' open') + '><summary><b>Server</b> <span class="small muted">' + (given ? 'filled in by the link' : 'the address and the setup key are in the server\'s window (a test\'s link there fills them in)') + '</span></summary><div class="aur-setg"><label>Server address <input type="url" id="aur-surl" value="' + esc(url0) + '" placeholder="https://auction.example.com"></label><label>Setup key (the server shows it when it starts) <input type="text" id="aur-skey" autocomplete="off" spellcheck="false" value="' + esc(AU.skey || '') + '"></label></div></details>' +
           '<div class="aur-setg"><label>Commissioner password (empty = one is made) <input type="password" id="aur-scp" autocomplete="new-password"></label>' +
           '<label>Your own team, if you\'re bidding too <select id="aur-smine"><option value="">None: I only run it</option>' + s.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === DP.state.team ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label></div>' +
           chk('aur-scalls', true, 'Contract calls first: before it opens, each team keeps or lets go its players whose ELC or RFA deal is up and its graduated prospects (' + s.calls.length + ' in all). Off: what HQ expects stands') +
@@ -2321,10 +2321,12 @@
         return s;
       }
       function draw() { paint(U.qs('#aur-bar', el), AU.skey && !(AU.conn && AU.conn.token) ? '' : barHtml()); drawSignIn(); drawPractice(); drawNew(); }
+      // a server with nothing on it yet: whoever is here is most likely the commissioner, so the form is open
+      function notYet() { var d = U.qs('#aur-new > details', el); if (d && hello && hello.ok && !hello.setup) d.open = true; }
       function check(u) {
         u = cleanUrl(u); if (!u) { U.toast('Type the server address'); return; }
         url0 = u; U.store.set('aur_url', u);
-        api('GET', '/api/hello', undefined, u, null).then(function (j) { hello = j.ok && j.server === 'dynasty-puck-auction' ? j : { ok: false, err: j.ok ? 'That address answers, but it isn\'t an auction server' : j.err }; drawSignIn(); var p = U.qs('#aur-lp', el); if (p) p.focus(); });
+        api('GET', '/api/hello', undefined, u, null).then(function (j) { hello = j.ok && j.server === 'dynasty-puck-auction' ? j : { ok: false, err: j.ok ? 'That address answers, but it isn\'t an auction server' : j.err }; drawSignIn(); notYet(); var p = U.qs('#aur-lp', el); if (p) p.focus(); });
       }
       draw(); live(el, draw);
       // newer rosters from HQ after the page opened (live.js): the setup form is worked out again, unless it's been touched
@@ -2343,7 +2345,7 @@
           AU.conn = { mode: 'server', url: cleanUrl(url0), token: j.token, me: j.me }; saveConn(); AU.err = ''; AU.v = null; AU.start(); location.hash = '#/auction-board';
         });
       } else if (url0 && (!(AU.conn && AU.conn.token) || AU.watching())) check(url0);
-      else if (!url0 && !(AU.conn && AU.conn.token) && /^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) api('GET', '/api/hello', undefined, location.origin, null).then(function (j) { if (j.ok && j.server === 'dynasty-puck-auction' && !url0) { url0 = location.origin; hello = j; drawSignIn(); var su = U.qs('#aur-surl', el); if (su && !su.value) su.value = url0; } });
+      else if (!url0 && !(AU.conn && AU.conn.token) && /^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) api('GET', '/api/hello', undefined, location.origin, null).then(function (j) { if (j.ok && j.server === 'dynasty-puck-auction' && !url0) { url0 = location.origin; hello = j; drawSignIn(); notYet(); var su = U.qs('#aur-surl', el); if (su && !su.value) su.value = url0; } });
       el.addEventListener('submit', function (e) {
         var f = e.target; e.preventDefault();
         if (f.id === 'aur-cf') check(U.qs('#aur-url', f).value);
@@ -2386,7 +2388,7 @@
               AU.v = null; AU.start();
               AU.skey = ''; if (document.contains(f)) f.closest('details').open = false;   // done with: a second Create would start over
               // (kept in this tab's memory only: passwordsModal)
-              AU.pw = { url: u, name: s.settings.name, test: !!s.settings.test, cm: j.commishPassword, rows: s.teams.map(function (x) { return [x.name, j.passwords[x.t], x.t]; }), mine: me.t || '', sent: cp ? { '-1': 1 } : {}, first: true, saved: false };
+              AU.pw = { url: u, name: s.settings.name, test: !!s.settings.test, cm: j.commishPassword, rows: s.teams.map(function (x) { return [x.name, j.passwords[x.t], x.t]; }), mine: me.t || '', typed: !!cp, sent: {}, first: true, saved: false };
               window.addEventListener('beforeunload', pwLeave); passwordsModal();
               });
             });
@@ -2423,11 +2425,11 @@
   // The passwords exist only in this tab, from the moment they're made until it's closed or reloaded. So the box can be closed
   // by accident (a click beside it, Esc, Back) and opened again, and leaving the tab before they're copied or downloaded asks first
   var pwLeave = function (e) { e.preventDefault(); e.returnValue = ''; };
-  // sent: which were copied, by row (-1: the commissioner's, known from the start when it was typed on the form)
+  // sent: which were copied, by row (-1: the commissioner's; typed: they chose it on the form, so they know it)
   function pwSent(ks) {
     var p = AU.pw; if (!p) return; ks.forEach(function (k) { p.sent[k] = 1; });
     U.qsa('[data-pwone]').forEach(function (b) { if (p.sent[b.dataset.pwone]) b.textContent = '✓ Copied'; });
-    if (!p.saved && p.sent[-1] && p.rows.every(function (r, i) { return p.sent[i] || r[2] === p.mine; })) { p.saved = true; window.removeEventListener('beforeunload', pwLeave); emit(); }
+    if (!p.saved && (p.sent[-1] || p.typed) && p.rows.every(function (r, i) { return p.sent[i] || r[2] === p.mine; })) { p.saved = true; window.removeEventListener('beforeunload', pwLeave); emit(); }
   }
   function pwForget() { AU.pw = null; window.removeEventListener('beforeunload', pwLeave); }
   function pwHere() { var p = AU.pw; return p && AU.conn && AU.conn.url === p.url && AU.me().c ? p : null; }
@@ -2455,7 +2457,7 @@
     }); });
     U.qs('#aur-pwdl').addEventListener('click', function () { U.download('auction-passwords.txt', text, 'text/plain'); pwSent([-1].concat(teams)); });
     U.qs('#aur-pwdone').addEventListener('click', function () {
-      if (!p.sent[-1] && !confirm('Your own password, the commissioner\'s, isn\'t saved yet. Without it you can\'t run the auction from another device, or from this one after signing out.\n\nGo on without saving it? (You can still show the passwords until you close or reload this page.)')) return;
+      if (!p.sent[-1] && !p.typed && !confirm('Your own password, the commissioner\'s, isn\'t saved yet. Without it you can\'t run the auction from another device, or from this one after signing out.\n\nGo on without saving it? (You can still show the passwords until you close or reload this page.)')) return;
       var to = p.first; p.first = false; if (!to) { ui.closeModal(); return; }
       // closing the dialog steps the history back: go on once it has (a hash set at once was undone by it)
       var gone = false, go = function () { if (gone) return; gone = true; window.removeEventListener('popstate', go); setTimeout(function () { location.hash = '#/auction-admin'; }, 0); };
