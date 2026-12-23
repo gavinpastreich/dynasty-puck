@@ -52,6 +52,7 @@
     gem: 'M7 4.5h10l4 5L12 20 3 9.5zM3 9.5h18M9 9.5 12 20l3-10.5-3-5z',
     tag: 'M4 4h8l8.5 8.5-8 8L4 12zM8.3 8.3h.01',
     history: 'M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5M12 8v4.2l3 1.8',
+    crown: 'M4 18.5h16M4.5 15.5 3.5 7.5l4.7 3.5L12 5.5l3.8 5.5 4.7-3.5-1 8z',
     list: 'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2.2M4 12l1 1 2-2.2M4 18l1 1 2-2.2',
     ticket: 'M3.5 6.5h17V10a2 2 0 0 0 0 4v3.5h-17V14a2 2 0 0 0 0-4zM14 6.5v2M14 11v2M14 15.5v2',
     hourglass: 'M6.5 3.5h11M6.5 20.5h11M8 3.5v3.8l4 4.7 4-4.7V3.5M8 20.5v-3.8l4-4.7 4 4.7v3.8',
@@ -117,7 +118,7 @@
     '⚖': 'compare', '🥇': 'podium', '🩹': 'cross', '🔀': 'shuffle', '🕒': 'clock', '⏳': 'hourglass', '⏰': 'clock', '🔁': 'swap', '🤝': 'swap', '🔎': 'search', '💎': 'gem', '🏷': 'tag', '📜': 'history', '🧾': 'list', '🎟': 'ticket', '🔭': 'eye', '🥊': 'sticks', '⚔': 'sticks', '🌡': 'bars', '🎲': 'dice',
     '🔮': 'branch', '🗺': 'route', '🧮': 'gauge', '✍': 'pen', '✏': 'pen', '🧭': 'ranks', '📣': 'speaker', '⚡': 'bolt', '📐': 'pulse', '📏': 'ruler', '📚': 'book', '📖': 'book', '📘': 'book', '📝': 'check', '🏅': 'medal', '🧩': 'sliders', '🪟': 'timeline', '🎁': 'medal', '💰': 'money', '💸': 'money', '💵': 'money',
     '📅': 'plan', '📆': 'calendar', '🗓': 'days', '🔨': 'gavel', '📡': 'radar', '🌱': 'sprout', '🌍': 'globe', '🧪': 'flask', '🏁': 'flag', '🧱': 'layers', '🏒': 'puck', '👋': 'signpost', '🔔': 'bell', '🗂': 'database', '🔒': 'lock', '🌙': 'moon', '🧊': 'snow', '🥅': 'net', '📱': 'phone', '✉': 'mail', '🔗': 'link',
-    '🖼': 'image', '⬇': 'download', '⚙': 'sliders', '⚠': 'alert', '🗒': 'note', '🧬': 'users', '📤': 'swap', '🔑': 'key', '🎓': 'check', '🪑': 'users', '🏟': 'home', '👀': 'eye', '🤏': 'compare', '🕸': 'branch', '🏋': 'podium', '🔢': 'ranks', '💡': 'info', '⬆': 'up' };
+    '🖼': 'image', '⬇': 'download', '⚙': 'sliders', '⚠': 'alert', '🗒': 'note', '🧬': 'users', '📤': 'swap', '🔑': 'key', '🎓': 'check', '🪑': 'users', '🏟': 'home', '👀': 'eye', '🤏': 'compare', '🕸': 'branch', '🏋': 'podium', '🔢': 'ranks', '💡': 'info', '⬆': 'up', '💯': 'check', '💥': 'bolt', '👑': 'crown', '📸': 'flag', '🧼': 'net', '🦹': 'key' };
   ui.em = function (e, cls) { var k = String(e || '').replace(/\uFE0F/g, ''); return EM[k] ? ui.icon(EM[k], cls) : e || ''; };
 
   // ---------------------------------------------------------------- labels
@@ -140,7 +141,7 @@
     var av = opts.av !== false && !(DP.state && DP.state.noAv) && DP.headshot ? DP.headshot(p, 24) : '';
     var pos = opts.pos ? ui.pos(p) : '';
     // phones: the position moves from the tag in front to the line under the name (app.css .ph-pos)
-    var txt = ui.plink(p) + ui.injBadge(p) + ' <span class="faint small psub">' + (pos ? '<span class="ph-pos">' + esc(p.fd ? 'F/D' : p.pos) + (sub.length ? ' · ' : '') + '</span>' : '') + sub.join(' · ') + '</span>';
+    var txt = ui.plink(p) + ui.injBadge(p) + ' <span class="faint small psub">' + (pos ? '<span class="ph-pos">' + esc(p.fd ? 'F/D' : p.pos) + (sub.length ? ' · ' : '') + '</span>' : '') + sub.join(' · ') + '</span>' + (opts.more ? '<span class="pmore small muted">' + opts.more + '</span>' : '');   // more: a second line under the name, for lists
     return av || pos ? '<span class="pc">' + pos + av + '<span class="pct">' + txt + '</span></span>' : txt;
   };
   // the badge's word alone, for plain-text places (the share image)
@@ -237,7 +238,7 @@
     tipEl.innerHTML = html; tipEl.style.display = 'block';
     var x = e.clientX + 14, y = e.clientY + 14, w = tipEl.offsetWidth, h = tipEl.offsetHeight;
     if (x + w > window.innerWidth - 8) x = e.clientX - w - 14;
-    if (y + h > window.innerHeight - 8) y = e.clientY - h - 14;
+    if (y + h > window.innerHeight - 8 || e.pointerType === 'touch') y = Math.max(8, e.clientY - h - 22);   // over the finger, not under it
     tipEl.style.left = Math.max(4, x) + 'px'; tipEl.style.top = Math.max(4, y) + 'px';
   }
   ui.tipShow = tipShow;
@@ -252,8 +253,11 @@
   });
   document.addEventListener('pointerout', function (e) {
     var t = e.target.closest && e.target.closest('[data-tip]');
+    if (e.pointerType === 'touch') return;   // a tap's values stay up until the next tap or a scroll (they went with the finger)
     if (t && !(e.relatedTarget && t.contains(e.relatedTarget))) ui.tipHide();
   });
+  document.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch' && !(e.target.closest && e.target.closest('[data-tip]'))) ui.tipHide(); });
+  document.addEventListener('scroll', function () { if (tipEl && tipEl.style.display === 'block') ui.tipHide(); }, { passive: true, capture: true });
   document.addEventListener('focusin', function (e) {
     var t = e.target.closest && e.target.closest('[data-tip]');
     if (t) { var r = t.getBoundingClientRect(); tipShow({ clientX: r.right, clientY: r.top }, t.getAttribute('data-tip')); }

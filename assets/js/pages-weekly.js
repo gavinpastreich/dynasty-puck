@@ -172,12 +172,12 @@
   DP.seasonStrip = function (t) {
     var R = DP.seasonRows(t), nT = DP.E.teams.length;
     if (!R.length) return '<p class="muted small">This fills in after the first week is played.</p>';
-    var W = 760, H = 170, padL = 34, padR = 16, padT = 14, padB = 24, n = R.length;
+    var W = DP.C.w(760), H = 170, padL = 30, padR = 16, padT = 14, padB = 24, n = R.length, every = Math.max(1, Math.ceil(n * 28 / (W - padL - padR)));
     var px = function (i) { return padL + (n === 1 ? (W - padL - padR) / 2 : i / (n - 1) * (W - padL - padR)); };
     var py = function (r) { return padT + (r - 1) / (nT - 1) * (H - padT - padB); };
     var col = U.teamColor(t), resCol = { W: 'var(--good)', L: 'var(--bad)', T: 'var(--faint)' };
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="max-width:' + W + 'px" role="img" aria-label="Place in the standings after each week">';
-    [1, 4, 8, 11, 14].forEach(function (r) { if (r > nT) return; s += '<line class="gridl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + py(r) + '" y2="' + py(r) + '"' + (r === 8 ? ' stroke-dasharray="4 4"' : '') + '/><text class="axis" x="' + (padL - 6) + '" y="' + (py(r) + 4) + '" text-anchor="end">' + U.ord(r) + '</text>'; });
+    [1, 4, 8, 11, 14].forEach(function (r) { if (r > nT) return; s += '<line class="gridl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + py(r) + '" y2="' + py(r) + '"' + (r === 8 ? ' stroke-dasharray="5 4"' : '') + '/><text class="axis" x="' + (padL - 6) + '" y="' + (py(r) + 4) + '" text-anchor="end">' + U.ord(r) + '</text>'; });
     var po = (DP.meta.playoffs || {}).teams || 8;
     s += '<text class="axis" x="' + (W - padR) + '" y="' + (py(po) - 5) + '" text-anchor="end">playoff line</text>';
     s += '<path d="' + R.map(function (r, i) { return (i ? 'L' : 'M') + px(i).toFixed(1) + ',' + py(r.place).toFixed(1); }).join('') + '" fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
@@ -185,7 +185,7 @@
       var tip = '<div class="tv">Week ' + r.n + ': ' + (r.res === 'W' ? 'beat ' : r.res === 'L' ? 'lost to ' : 'tied ') + esc(U.teamName(r.opp)) + ' ' + r.W + '-' + r.L + '-' + r.T + '</div><div class="tl">' + U.ord(r.place) + ' after the week (' + r.rec.W + '-' + r.rec.L + '-' + r.rec.T + ')' + (r.ap !== null ? ' · numbers beat ' + U.pct(r.ap) + ' of the league' : '') + '</div>';
       var bw = (W - padL - padR) / Math.max(1, n - 1);
       s += '<g data-tip="' + esc(tip) + '"><rect class="hit" x="' + (px(i) - bw / 2) + '" y="0" width="' + bw + '" height="' + H + '"/><circle cx="' + px(i) + '" cy="' + py(r.place) + '" r="5.5" fill="' + resCol[r.res] + '" stroke="var(--card)" stroke-width="2"/></g>';
-      s += '<text class="axis" x="' + px(i) + '" y="' + (H - 6) + '" text-anchor="middle">W' + r.n + '</text>';
+      if ((n - 1 - i) % every === 0) s += '<text class="axis" x="' + px(i) + '" y="' + (H - 6) + '" text-anchor="middle">W' + r.n + '</text>';
     });
     s += '</svg>';
     var chips = '<div class="wkchips">' + R.map(function (r) {

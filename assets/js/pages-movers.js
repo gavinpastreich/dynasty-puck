@@ -61,14 +61,14 @@
     T.forEach(function (t) { series[t].forEach(function (v) { if (v !== null && v !== undefined) all.push(v); }); });
     var step = opts.step || (Math.max.apply(null, all) - Math.min.apply(null, all) > 160 ? 50 : 25);
     var lo = opts.lo !== undefined ? opts.lo : Math.floor(Math.min.apply(null, all) / step) * step, hi = opts.hi !== undefined ? opts.hi : Math.ceil(Math.max.apply(null, all) / step) * step;
-    var W = 900, H = 400, padL = 42, padR = 150, padT = 12, padB = 26;
+    var W = DP.C.w(900), ph = W < 400, H = ph ? 300 : 400, padL = ph ? 34 : 42, padR = ph ? 72 : 158, padT = 12, padB = 26;
     var t0 = Date.parse(dates[0] + 'T12:00:00Z'), t1 = Date.parse(dates[n - 1] + 'T12:00:00Z');
     var px = function (i) { return padL + (Date.parse(dates[i] + 'T12:00:00Z') - t0) / Math.max(1, t1 - t0) * (W - padL - padR); };
     var py = function (v) { return padT + (1 - (v - lo) / Math.max(1e-9, hi - lo)) * (H - padT - padB); };
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="bump" role="img" aria-label="' + esc(opts.title || 'Every team, night by night') + '">';
     for (var g = lo; g <= hi + 1e-9; g += step) s += '<line class="gridl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + py(g).toFixed(1) + '" y2="' + py(g).toFixed(1) + '"/><text class="axis" x="' + (padL - 6) + '" y="' + (py(g) + 4).toFixed(1) + '" text-anchor="end">' + esc(fmt(g)) + '</text>';
     var lastLab = -1;
-    dates.forEach(function (d, i) { var x = px(i); if (i === 0 || i === n - 1 || x - lastLab > 70) { if (i === n - 1 && x - lastLab < 50 && lastLab >= 0) return; s += '<text class="axis" x="' + x.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(day(d).replace(/,.*/, '')) + '</text>'; lastLab = x; } });
+    dates.forEach(function (d, i) { var x = px(i); if (i === 0 || i === n - 1 || x - lastLab > (ph ? 60 : 70)) { if (i === n - 1 && x - lastLab < 50 && lastLab >= 0) return; s += '<text class="axis" x="' + x.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(day(d).replace(/,.*/, '')) + '</text>'; lastLab = x; } });
     var lastOf = function (t) { var v = series[t]; for (var k = v.length - 1; k >= 0; k--) if (v[k] !== null && v[k] !== undefined) return v[k]; return lo; };
     var ends = T.map(function (t) { return { t: t, y: py(lastOf(t)) }; }).sort(function (a, b) { return a.y - b.y; });
     for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 13) ends[k].y = ends[k - 1].y + 13;
@@ -80,8 +80,8 @@
       var col = U.teamColor(t), v = series[t], pen = false, d = '';
       v.forEach(function (x, i) { if (x === null || x === undefined) { pen = false; return; } d += (pen ? 'L' : 'M') + px(i).toFixed(1) + ',' + py(x).toFixed(1); pen = true; });
       var tip = '<div class="tv">' + esc(U.teamName(t)) + '</div><div class="tl">' + esc(opts.tip ? opts.tip(t, v) : fmt(lastOf(t)) + ' now') + '</div>';
-      s += '<g class="bl' + (t === me ? ' me' : '') + '" data-tip="' + esc(tip) + '"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (t === me ? 4.5 : 2.6) + '" stroke-linejoin="round" stroke-linecap="round"/>' +
-        '<text x="' + (W - padR + 8) + '" y="' + (labY[t] + 4).toFixed(1) + '" style="fill:' + col + ';font-size:12px;font-weight:' + (t === me ? 800 : 600) + '">' + esc(fmt(lastOf(t))) + ' ' + esc(U.teamName(t).length > 15 ? U.teamName(t).slice(0, 14) + '…' : U.teamName(t)) + '</text></g>';
+      s += '<g class="bl' + (t === me ? ' me' : '') + '" data-tip="' + esc(tip) + '"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (t === me ? 3.5 : 2) + '" stroke-linejoin="round" stroke-linecap="round"/>' +
+        '<rect x="' + (W - padR + 6) + '" y="' + (labY[t] - 5).toFixed(1) + '" width="3" height="10" rx="1" fill="' + col + '"/><text class="bl-l" x="' + (W - padR + 13) + '" y="' + (labY[t] + 4).toFixed(1) + '">' + esc(fmt(lastOf(t))) + ' ' + esc(ph ? U.teamAbbr(t) : U.teamName(t).length > 16 ? U.teamName(t).slice(0, 15) + '…' : U.teamName(t)) + '</text></g>';
     });
     return '<div class="chart">' + s + '</svg></div>';
   };
