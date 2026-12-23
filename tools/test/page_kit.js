@@ -8,7 +8,7 @@ const URL0 = 'file://' + path.join(ROOT, 'index.html');
 const PHONE = { width: 390, height: 844 }, DESK = { width: 1360, height: 900 };
 // words and values that never belong on screen
 const JUNK = /\bNaN\b|\bundefined\b|\[object \w+\]|-?\bInfinity\b|\bInvalid Date\b|\bnull\b(?! and void)/;
-const LOADING = /\b(Loading|Simulating|Projecting|Crunching|Counting|Reading|Running|Working|Checking)\b[^.…]{0,60}…/;
+const LOADING = /\b(Loading|Simulating|Projecting|Crunching|Counting|Reading|Running|Working|Checking|Writing|Searching|Scoring|Rebuilding|Sizing)\b[^.…]{0,60}…/;
 
 // opts: { team: 'ROO' or null (nobody picked), size, phone, theme }
 async function open(opts) {
