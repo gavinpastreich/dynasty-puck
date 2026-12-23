@@ -157,6 +157,9 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
       await go('team/' + encodeURIComponent(t) + '?view=strat'); await page.waitForFunction(() => /Help for this season/.test(document.querySelector('#main').textContent), null, { timeout: 30000 }).catch(() => {});
       const B = await page.evaluate((x) => { const E = DP.E, low = Math.max(0, E.capWithIR(x).low), h = [...document.querySelectorAll('#main h3')].filter((y) => /Help for this season/.test(y.textContent))[0]; return h ? [...h.parentNode.querySelectorAll('li')].map((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid], m = /\$([\d.]+)M has to go back/.exec(l.textContent), w = p.sal26 - low; return [p.n, m ? +m[1] : 0, w > 0.0005 ? +w.toFixed(2) : 0]; }) : null; }, t);
       ok(B && B.length && B.every((x) => Math.abs(x[1] - x[2]) < 0.06), 'Team Hub, help for a contender: what has to go back for the cap counts its injured players too', [t, B]);
+      // ... and the line of contenders under the lists gives the same room (it read $22.7M for a team with $0.00M once its three are back)
+      const G = await page.evaluate((x) => { const E = DP.E, C = E.contention(), p = [...document.querySelectorAll('#t-strat p')].filter((y) => /Value gap = /.test(y.textContent))[0]; return E.teams.filter((u) => u !== x && C[u].tier === 'contender').filter((u) => !p || p.textContent.indexOf(DP.U.teamName(u) + ' ' + DP.poPct(C[u].odds, 0) + ' · ' + DP.U.m(E.capWithIR(u).low) + ' space') < 0); }, t);
+      ok(!G.length, 'Team Hub: the contenders named under the lists, with their room once their injured players are back', G);
     }
   }
 
