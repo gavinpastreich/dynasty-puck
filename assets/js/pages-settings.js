@@ -63,9 +63,9 @@
     { k: 'tabs', g: 'you', d: null, say: function () { return 'the tabs at the bottom of a phone'; }, ok: function (v) { var a = stars(v, 4); return a && a.length === 4 ? a : undefined; } },
     { k: 'navOpen', g: 'you', d: {}, say: function () { return 'the open parts of the menu'; }, ok: function (v) { if (!obj(v)) return undefined; var o = {}; DP.HUBS.forEach(function (h) { if (v[h[0]] === true) o[h[0]] = true; }); return o; } },
     { k: 'theme', g: 'look', d: null, say: function (v) { return { dark: 'dark mode', light: 'light mode', auto: 'dark or light like the device' }[v]; }, ok: one(['dark', 'light', 'auto']) },
-    { k: 'look', g: 'look', d: {}, say: function () { return 'text size, rows, motion and colors'; }, ok: function (v) {
+    { k: 'look', g: 'look', d: {}, say: function () { return 'text size, rows, pictures, motion and colors'; }, ok: function (v) {
       if (!obj(v)) return undefined; var o = {};
-      if (/^(l|xl)$/.test(v.text)) o.text = v.text; if (/^[cr]$/.test(v.rows)) o.rows = v.rows; if (v.calm) o.calm = 1; if (v.gb === 'b') o.gb = 'b'; if (v.accent === 'team') o.accent = 'team'; return o; } },
+      if (/^(l|xl)$/.test(v.text)) o.text = v.text; if (/^[cr]$/.test(v.rows)) o.rows = v.rows; if (v.calm) o.calm = 1; if (v.gb === 'b') o.gb = 'b'; if (/^[in]$/.test(v.pics)) o.pics = v.pics; if (v.accent === 'team') o.accent = 'team'; return o; } },
     { k: 'quick', g: 'how', d: 'panel', say: function () { return 'what tapping a name does'; }, ok: one(['panel', 'card', 'page']) },
     { k: 'quickEnter', g: 'how', d: false, say: function () { return 'what the Enter key on a name does'; }, ok: yes },
     { k: 'liveOff', g: 'how', d: false, say: function (v) { return 'live rosters ' + (v ? 'off' : 'on'); }, ok: yes },
@@ -229,6 +229,7 @@
       line('Good and bad', seg('gb', L.gb === 'b' ? 'b' : '', [['', 'Green and red'], ['b', 'Blue and red']], 'Colors for good and bad'), '<b class="good">+2.4</b> <b class="bad">−1.8</b> Blue is the easier one to tell from red for many color-blind people.') +
       line('Text', seg('text', L.text || '', [['', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size')) +
       line('Rows', seg('rows', L.rows || '', [['c', 'Compact'], ['', 'Normal'], ['r', 'Roomy']], 'Row height in tables and lists')) +
+      line('Player pictures', seg('pics', L.pics || '', [['', 'Photos'], ['i', 'Initials'], ['n', 'Names only']], 'Pictures of players'), 'The photos come from NHL.com. Without them a long list loads less; “Names only” also leaves more room in a table on a phone.') +
       line('Motion', '<label class="tog"><input type="checkbox" id="set-calm"' + (L.calm || os ? ' checked' : '') + (os ? ' disabled' : '') + '>Less motion</label>', os ? 'Your device asks for less motion, so the site does too.' : 'Panels and pages change without sliding or blinking.') +
       '<div class="set-ex"><p class="lab">For example</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th class="num sorted">WAR ▾</th><th class="num">Value</th></tr></thead><tbody>' + ps.map(function (p, i) { return '<tr' + (i === 1 ? ' class="mine"' : '') + '><td>' + ui.pcell(p, { pos: 1 }) + '</td><td class="num">' + U.fmt(p.WAR, 1) + '</td><td class="num">' + U.fmt(p.DV, 1) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>';
   }

@@ -36,7 +36,7 @@ const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: 
     const look = () => page.evaluate(() => { const c = getComputedStyle(document.documentElement), d = document.querySelector('.set-ex td'); return { th: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, fs: parseFloat(c.fontSize), acc: c.getPropertyValue('--accent').trim(), pad: parseFloat(getComputedStyle(d).paddingTop), anim: getComputedStyle(document.querySelector('.livebtn .dot')).transitionDuration, on: [...document.querySelectorAll('[data-set][aria-pressed="true"]')].map((b) => b.dataset.set + '=' + b.dataset.v).join(' ') }; });
     const press = (k, v) => page.click('[data-set="' + k + '"][data-v="' + v + '"]');
     const was = await look();
-    ok(was.th === 'dark' && was.fs === 16 && was.pad === 6 && was.on === 'theme=dark accent= gb= text= rows= zone=', 'a fresh device is dark, normal text, normal rows, site orange: ' + JSON.stringify(was));
+    ok(was.th === 'dark' && was.fs === 16 && was.pad === 6 && was.on === 'theme=dark accent= gb= text= rows= pics= zone=', 'a fresh device is dark, normal text, normal rows, site orange: ' + JSON.stringify(was));
     await press('theme', 'light'); await press('text', 'xl'); await press('rows', 'c'); await press('accent', 'team'); await page.click('label:has(#set-calm)');
     const now = await look(), tint = await page.evaluate(() => DP.tint(DP.U.teamColor('ROO')).l);
     ok(now.th === 'light' && now.bg !== was.bg && now.fs === 20 && now.pad === 3 && now.acc === tint && now.acc !== was.acc, 'light, larger, compact and the team color act at once: ' + JSON.stringify(now));
@@ -51,6 +51,10 @@ const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: 
     const good = () => page.evaluate(() => { const c = getComputedStyle(document.querySelector('.set-l .good')).color, w = DP.U.hue('Green'), b = getComputedStyle(document.querySelector('.card')).backgroundColor, h = (x) => '#' + x.match(/\d+/g).slice(0, 3).map((v) => ('0' + (+v).toString(16)).slice(-2)).join(''); return { c, w, n: DP.contrast(h(c), h(b)) }; });
     const g0 = await good(); await press('gb', 'b'); const g1 = await good(), txt = await page.evaluate(() => document.querySelector('#main').textContent);
     ok(g0.w === 'Green' && g1.w === 'Blue' && g0.c !== g1.c && g1.n >= 4.5 && /Blue, red and yellow, the categories/.test(txt), 'good can be blue in place of green, light theme: ' + JSON.stringify([g0, g1]));
+    // pictures of players: photos, initials (nothing is fetched), or names only in lists; the example under it shows which
+    const pics = () => page.evaluate(() => { const c = document.querySelector('.set-ex'), p = DP.E.rosters.ROO.filter((q) => q.nhl)[0]; return [c.querySelectorAll('.av').length, /<img/.test(DP.headshot(p)), DP.headshot(p, 24) === ''].join(); });
+    const p0 = await pics(); await press('pics', 'i'); const p1 = await pics(); await press('pics', 'n'); const p2 = await pics(); await again(page); const p3 = await pics(); await press('pics', '');
+    ok(p0 === '3,true,false' && p1 === '3,false,false' && p2 === '0,false,true' && p3 === p2 && await pics() === p0, 'player pictures: photos, initials, names only: ' + JSON.stringify([p0, p1, p2, p3]));
     await press('theme', 'dark'); const g2 = await good(); ok(g2.c !== g1.c && g2.n >= 4.5, 'and in the dark theme: ' + JSON.stringify(g2));
     await again(page); ok(same(await good(), g2), 'and after a reload'); await press('gb', ''); ok((await good()).w === 'Green', 'and back'); await press('theme', 'light');
     await page.click('#themebtn'); ok((await look()).th === 'dark' && /theme=dark/.test((await look()).on), 'the button in the header and the Settings page say the same');

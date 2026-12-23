@@ -147,7 +147,7 @@
     var pos = opts.pos ? ui.pos(p) : '';
     // phones: the position moves from the tag in front to the line under the name (app.css .ph-pos)
     var txt = ui.plink(p) + (DP.notes ? DP.notes.mark(p) : '') + ui.injBadge(p) + ' <span class="faint small psub">' + (pos ? '<span class="ph-pos">' + esc(p.fd ? 'F/D' : p.pos) + (sub.length ? ' · ' : '') + '</span>' : '') + sub.join(' · ') + '</span>' + (opts.more ? '<span class="pmore small muted">' + opts.more + '</span>' : '');   // more: a second line under the name, for lists
-    return av || pos ? '<span class="pc">' + pos + av + '<span class="pct">' + txt + '</span></span>' : txt;
+    return av || pos || (opts.av !== false && document.documentElement.dataset.pics === 'n') ? '<span class="pc">' + pos + av + '<span class="pct">' + txt + '</span></span>' : txt;
   };
   // the badge's word alone, for plain-text places (the share image)
   ui.injWord = function (p) { return !p.inj ? '' : p.inj[4] ? 'HOLD' : /OUT|IR|Injured/i.test(p.inj[0]) ? 'OUT' : 'DTD'; };
