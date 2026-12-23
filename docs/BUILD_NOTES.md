@@ -3122,7 +3122,7 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
 - **"TommyG10: the lineup without call-ups is no better than the fix."** The optimizer picks by weekly value at an even
   matchup, so it could call up a player who wins nothing against this week's opponent (Fowler for Sorokin: 9.329 expected
   categories against 9.330 without him) and cost a roster spot. When call-ups go past the Active + Bench limit and don't
-  beat staying put, `E.lineupCheck` now keeps the lineup without them.
+  beat staying put by `E.WASH` (0.05 expected categories, since 2026-12-23), `E.lineupCheck` keeps the lineup without them.
 - **"Optimal bench: Active/Bench players before Minors or IR."** With fewer than three healthy spares, `E.lineup` filled
   the bench from the Minors, against its own rule. The injured players still in Active or Bench slots sit there now; a
   bench can hold fewer than three. (Rosters frozen since Dec 15, with nobody moved to IR, made this common.)
@@ -3751,8 +3751,8 @@ sent, and the search box.
   Planner uses the same function for the best lineup with each free agent in it: "Making room" is for its best add, "Cap after"
   for each one's own spots and cheapest moves. (It used to count the pickup alone: for 8 of 14 teams the best lineup also calls up
   one or two players from Minors or IR slots, so 2 or 3 have to go, and "Cap after" was up to $3.9M too high.) A free agent the
-  best lineup has no place for is counted on the bench there, while "Try" puts him in a starter's spot. The Team Hub's "Roster
-  room" (`E.lineupCheck`) has its own sum in engine.js; check_season.js holds all of them together, for every team. One too many, or a cap below zero: it asks who goes, from `E.roomMoves`
+  best lineup has no place for is counted on the bench there, while "Try" puts him in a starter's spot. All of them, the Team Hub's
+  "Roster room" (`E.lineupCheck`) too, count with `E.spots`; check_season.js holds them together, for every team. One too many, or a cap below zero: it asks who goes, from `E.roomMoves`
   (IR, Minors slot, then the cheapest drop, with `DP.deadText` for the dead cap), nobody who starts. A graduated prospect is named
   as not offered. The pick is the swap's third item (`[out, in, goes, ...]`), so one Undo takes both back; it only counts while a
   spot or cap is short. Closed without an answer, the page keeps the question open. For a call-up of your own the page only says

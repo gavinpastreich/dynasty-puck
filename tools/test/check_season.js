@@ -187,18 +187,21 @@ if (lw !== null) E.teams.forEach((t) => {
   ok(X.start.length === X.sit.length, `${t}: every start has a sit`);
 });
 
-// ---- call-ups to a full roster: the lineup check on the pages (DP.lineupChk) and the lineup to beat this opponent only make
-// them when they get more than a wash; otherwise it is the best lineup without them, and E.lineupCheck's in every other case
+// ---- call-ups to a full roster: the lineup check (E.lineupCheck, kept by DP.lineupChk for the pages) and the lineup to beat
+// this opponent only make them when they get more than a wash; otherwise it is the best lineup without them. Worked out here again
 if (lw !== null) (function () {
-  const full = lim, wash = DP.WASH, on = (p) => p.fs === 'A' || p.fs === 'R', starters = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id).sort().join();
+  const full = lim, wash = E.WASH, on = (p) => p.fs === 'A' || p.fs === 'R', starters = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id).sort().join();
   let n = 0, few = 0;
   const same = (t) => {
-    const ros = E.rosters[t], raw = E.lineupCheck(t, lw), c = DP.lineupChk(t, lw); if (!raw) return;
+    const ros = E.rosters[t], c = DP.lineupChk(t, lw), op = E.opponent(t, lw); if (!c) return;
     const off = {}; ros.forEach((p) => { if (!on(p)) off[p.id] = 1; });
-    const stay = E.teamWeek(ros, lw, { injuries: true, exclude: off }), ups = raw.start.some((x) => !on(x.p)), over = ups && raw.room, small = over && raw.eOpt - raw.room.eStay < wash;
+    const oa = op && E.setLineupIds(op), B = op && E.teamWeek(E.rosters[op], lw, oa ? { only: oa, injuries: true } : { injuries: true }), exp = (A) => E.sum(E.matchupProbs(A, B).map((x) => x.w + x.t / 2)); if (!B) return;
+    const best = E.teamWeek(ros, lw, { injuries: true }), stay = E.teamWeek(ros, lw, { injuries: true, exclude: off }), nUp = best.lu.F.concat(best.lu.D, best.lu.G).filter((x) => !on(x.p)).length;
+    const over = nUp && ros.filter(on).length + nUp > full, small = over && exp(best) - exp(stay) < wash;
     n++; if (small) few++;
     ok(E.rosters[t] === ros, `${t}: the lineup check leaves the roster as it was`);
-    ok(starters(c.opt) === starters(small ? stay : raw.opt) && near(c.eOpt, small ? raw.room.eStay : raw.eOpt) && near(c.eSet, raw.eSet), `${t}: call-ups worth ${over ? (raw.eOpt - raw.room.eStay).toFixed(3) : 'nothing to weigh'}: ${small ? 'left out' : 'as the engine has it'}`);
+    ok(starters(c.opt) === starters(small ? stay : best) && near(c.eOpt, exp(small ? stay : best)), `${t}: call-ups worth ${over ? (exp(best) - exp(stay)).toFixed(3) : 'nothing to weigh'}: ${small ? 'left out' : 'made'}`);
+    ok(!c.room === !(over && !small) && (!c.room || c.room.over === ros.filter(on).length + nUp - full), `${t}: ${over && !small ? 'says who has to go' : 'nobody has to go'}`);
     ok(!small || (!c.gradRisk.length && !c.irCap && c.start.every((x) => on(x.p))), `${t}: nobody to call up, so no graduation or cap warning`);
     const X = DP.scoutData(t, lw); if (!X) return;
     const up = X.T.tuned.lu.F.concat(X.T.tuned.lu.D, X.T.tuned.lu.G).filter((x) => !on(x.p)).length;
@@ -270,12 +273,12 @@ const pkIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
 const pkExp = (P) => E.sum(P.map((x) => x.w + x.t / 2));
 // the two ways to bring somebody in (r null: nobody): the best lineup, and the best one that calls nobody up from a Minors or
 // IR slot; the second is the one to set when it gets as much (to the second decimal: 0.005), or when somebody would have to go
-// for the call-ups and they are no more than a wash (DP.WASH)
+// for the call-ups and they are no more than a wash (E.WASH)
 const pkWays = (t, p, B, wi) => {
   const ros = E.rosters[t], off = {}; ros.forEach((q) => { if (q.fs === 'M' || q.fs === 'IR') off[q.id] = 1; });
   const w = [{}, { exclude: off }].map((o) => { const A = E.teamWeek(p ? ros.concat([p]) : ros, wi === undefined ? lw : wi, Object.assign({ injuries: true }, o)); return { A, e: pkExp(E.matchupProbs(A, B)) }; }), ups = pkIds(w[0].A).filter((id) => off[id]).length;
   const full = ros.filter((q) => q.fs === 'A' || q.fs === 'R').length + (p ? 1 : 0) + ups > lim;
-  return { big: w[0], small: ups ? w[1] : null, ups, isSmall: ups > 0 && w[1].e >= w[0].e - (full ? DP.WASH : 0.005) };
+  return { big: w[0], small: ups ? w[1] : null, ups, isSmall: ups > 0 && w[1].e >= w[0].e - (full ? E.WASH : 0.005) };
 };
 const pkRoom = (t, r, A) => {   // the same sums without the page's code
   const ros = E.rosters[t], L = pkIds(A), inn = {}; L.concat(r.p.id).forEach((id) => { inn[id] = 1; });
@@ -312,7 +315,7 @@ if (lw !== null) E.teams.forEach((t) => {
   pkSame(t, X);
   // the dashboard's line (40 free agents, not 80) names the same player with the same count
   const Y = DP.pickupData(t, lw, 40); ok(!X.rows.length || (Y.rows[0].gain >= X.rows[0].gain - 1e-9 && Y.rows[0].R.over === X.rows.find((r) => r.p === Y.rows[0].p).R.over && near(Y.rows[0].room, X.rows.find((r) => r.p === Y.rows[0].p).room)), `${t}: the dashboard's best pickup is the planner's`);
-  // the Team Hub's "Roster room" counts the same way (E.lineupCheck has its own sum: the lineup alone, over the limit or not)
+  // the Team Hub's "Roster room" counts the same way (E.spots, for both)
   const chk = E.lineupCheck(t, lw), R = chk && DP.lineupRoom(t, lw, pkIds(chk.opt)); if (chk && R.up.length) ok(R.over === (chk.room ? chk.room.over : 0) && (!chk.room || chk.room.moves.every((x, i) => x.p === R.moves[i].p)), `${t}: Roster room on the Team Hub, ${chk.room ? chk.room.over : 0} to go, here ${R.over}`);
 });
 // the cases a night's rosters may not have: a roster over the limit, one with open spots, call-ups from both kinds of slot
@@ -334,7 +337,7 @@ if (lw !== null) (function () {
   let small = 0, big = 0, neg = 0;
   for (let wi = lw; wi < Math.min(lw + 5, E.REG_WEEKS); wi++) E.teams.forEach((t) => {
     const X = DP.pickupData(t, wi, 20); if (!X) return;
-    X.rows.forEach((r) => { const W = pkWays(t, r.p, X.B, wi); ok(r.small === W.isSmall && !!r.alt === (W.ups > 0), `week ${wi + 1}, ${t}: ${r.p.n}: ${W.isSmall ? 'without' : 'with'} the call-ups`); if (r.small) { small++; if (r.R.over > r.alt.R.over || r.alt.gain > r.gain + (r.alt.R.over ? DP.WASH : 0.005) + 1e-9) neg++; } else if (r.alt) { big++; if (r.gain < r.alt.gain + (r.R.over ? DP.WASH : 0.005) - 1e-9) neg++; } });
+    X.rows.forEach((r) => { const W = pkWays(t, r.p, X.B, wi); ok(r.small === W.isSmall && !!r.alt === (W.ups > 0), `week ${wi + 1}, ${t}: ${r.p.n}: ${W.isSmall ? 'without' : 'with'} the call-ups`); if (r.small) { small++; if (r.R.over > r.alt.R.over || r.alt.gain > r.gain + (r.alt.R.over ? E.WASH : 0.005) + 1e-9) neg++; } else if (r.alt) { big++; if (r.gain < r.alt.gain + (r.R.over ? E.WASH : 0.005) - 1e-9) neg++; } });
   });
   ok(neg === 0, `${neg} pickups where the wrong way is the one to set`); console.log(`     pickups over five weeks: ${big} where the call-ups are worth it, ${small} where only the free agent should come in`);
 })();
@@ -1496,7 +1499,7 @@ if (E.actual() && !E.actual().odd) {
     if (nAR + upN > lim) {
       const oa = chk.opp && E.setLineupIds(chk.opp), O = chk.opp && E.teamWeek(E.rosters[chk.opp], wiR, oa ? { only: oa, injuries: true } : { injuries: true });
       const ex = (A) => (O ? E.sum(E.matchupProbs(A, O).map((x) => x.w + x.t / 2)) : null), stay = E.teamWeek(ros, wiR, { injuries: true, exclude: no });
-      if (O) ok(near(chk.eOpt, Math.max(ex(free0), ex(stay)), 1e-9) && (up > 0) === (ex(free0) > ex(stay)), t + ': call-ups past the limit only when they beat staying put');
+      const win = ex(free0) - ex(stay) >= E.WASH; if (O) ok(near(chk.eOpt, win ? ex(free0) : ex(stay), 1e-9) && (up > 0) === win, t + ': call-ups past the limit only when they beat staying put by more than a wash');
     }
   });
   ok(benchN === 0 || benchOk === benchN, 'optimal bench: Active/Bench players before Minors or IR (' + benchOk + '/' + benchN + ')');

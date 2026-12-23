@@ -21,11 +21,10 @@
   // all: E.roomMoves(team, wi) when many lineups are asked about. (The planner used to count the pickup alone, so a best
   // lineup that calls up two of its own needed one spot there and three here)
   DP.lineupRoom = function (team, wi, list, all) {
-    var E = DP.E, keep = {}, ps = list.map(function (id) { keep[id] = 1; return E.byId[id]; }), on = function (p) { return p.fs === 'A' || p.fs === 'R'; };
-    var ar = E.rosters[team].filter(on), add = ps.filter(function (p) { return p.gm !== team; }), up = ps.filter(function (p) { return p.gm === team && (p.fs === 'M' || p.fs === 'IR'); }), lim = E.rosterLimit(), n = ar.length + add.length + up.length;
-    var sal = E.sum(up.map(function (p) { return E.offCap(p) && typeof p.cy[0] === 'number' ? p.cy[0] : 0; })) + E.sum(add.map(DP.faSalary)), any = all || E.roomMoves(team, wi);
-    return { add: add, up: up, now: ar.length, n: n, lim: lim, over: add.length + up.length ? Math.max(0, n - lim) : 0, sal: sal, cap: E.teamCap(team)[0].space - sal, moves: any.filter(function (x) { return !keep[x.p.id]; }),
-      stuck: ar.filter(function (p) { return !keep[p.id] && !any.some(function (x) { return x.p === p; }); }) };
+    var E = DP.E, S = E.spots(team, list), keep = {}; list.forEach(function (id) { keep[id] = 1; });
+    var sal = E.sum(S.up.map(function (p) { return E.offCap(p) && typeof p.cy[0] === 'number' ? p.cy[0] : 0; })) + E.sum(S.add.map(DP.faSalary)), any = all || E.roomMoves(team, wi);
+    return { add: S.add, up: S.up, now: S.now, n: S.n, lim: S.lim, over: S.add.length + S.up.length ? S.over : 0, sal: sal, cap: E.teamCap(team)[0].space - sal, moves: any.filter(function (x) { return !keep[x.p.id]; }),
+      stuck: E.rosters[team].filter(function (p) { return (p.fs === 'A' || p.fs === 'R') && !keep[p.id] && !any.some(function (x) { return x.p === p; }); }) };
   };
   // the cap one of those moves frees, and the space left once the cheapest of them have made the room
   DP.roomFrees = function (x) { return x.how === 'minors' ? 0 : x.free; };
@@ -34,7 +33,7 @@
   // a team's week with a free agent on the roster (or p left out: without one), two ways: big = the best lineup, which may
   // also call up the team's own players from a Minors or IR slot, and small = the best one from Active + Bench and him, when
   // big calls anybody up. small is the one to set when it gets as much against B, their lineup (within half of the last digit
-  // shown), or when the call-ups are worth no more than a wash and somebody has to go for them (DP.WASH, as in the lineup
+  // shown), or when the call-ups are worth no more than a wash and somebody has to go for them (E.WASH, as in the lineup
   // check, DP.lineupChk): fewer players have to go. The optimizer picks by weekly value, so a call-up can be worth nothing
   // against this opponent, or less. The one choice for the Pickup Planner and for the way from
   // it into Try a lineup. -> { small: chosen?, A: that lineup, K: the same with the categories given up (punt) weighing nothing,
@@ -49,7 +48,7 @@
     };
     var up = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).filter(function (x) { return off[x.p.id]; }).length; };
     var big = way({ injuries: true }), small = up(big.A) || (P && up(big.K)) ? way({ injuries: true, exclude: off }) : null, full = ros.length - Object.keys(off).length + up(big.A) > E.rosterLimit();
-    var s = !!small && small.e >= big.e - (full ? DP.WASH : DP.PICKUP_SAME), w = s ? small : big;
+    var s = !!small && small.e >= big.e - (full ? E.WASH : DP.PICKUP_SAME), w = s ? small : big;
     return { small: s, A: w.A, K: w.K, Q: w.Q, e: w.e, ways: { big: big, small: small } };
   };
 

@@ -15,7 +15,7 @@
     var E = DP.E, ros = E.rosters[team], punt = (opts && opts.punt) || [], T = tune(ros, wi, B, punt), S;
     var R = DP.lineupRoom(team, wi, Object.keys(ids(T.tuned.lu)), []);
     if (R.over && R.up.length) S = tune(ros.filter(function (p) { return p.fs === 'A' || p.fs === 'R'; }), wi, B, punt);
-    return S && S.eTuned > T.eTuned - DP.WASH ? S : T;
+    return S && S.eTuned > T.eTuned - E.WASH ? S : T;
   };
   function tune(ros, wi, B, punt) {
     var expCats = function (P) { return kept(P, punt); };

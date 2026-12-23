@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
-  var DAY = 864e5, GMIN_RISK = 0.12, SWAP_MIN = DP.WASH;   // the Team Hub's own cut-offs (DP.lineupCheckHtml)
+  var DAY = 864e5, GMIN_RISK = 0.12, SWAP_MIN = DP.E.WASH;   // the Team Hub's own cut-offs (DP.lineupCheckHtml)
 
   function names(ps, n, f) {
     f = f || function (p) { return '<b>' + esc(p.n) + '</b>'; };

@@ -1598,6 +1598,18 @@
         use: use[p.id] || 0, of: nW, no: !!(g && g.status === 'graduated' && !hurt), cost: how === 'drop' ? E.dropCost(p) : 0 };
     }).filter(function (x) { return !x.no; }).sort(function (a, b) { return rank(a) - rank(b) || (a.how === 'drop' ? E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)) : a.use - b.use || (a.p.DV || 0) - (b.p.DV || 0)); });
   };
+  // Active + Bench with these players starting (ids): up = the ones the team has in a Minors or IR slot, add = the ones from
+  // outside, now = how many it holds, n = with them, over = how many past the limit that is (with nobody coming in too: a
+  // roster over the limit already). The one count for every page
+  E.spots = function (team, ids) {
+    var on = 0, slot = {}, add = [], up = [];
+    E.rosters[team].forEach(function (p) { slot[p.id] = p.fs; if (p.fs === 'A' || p.fs === 'R') on++; });
+    ids.forEach(function (id) { var f = slot[id]; if (f === undefined) add.push(E.byId[id]); else if (f !== 'A' && f !== 'R') up.push(E.byId[id]); });
+    var n = on + add.length + up.length, lim = E.rosterLimit();
+    return { lim: lim, now: on, add: add, up: up, n: n, over: Math.max(0, n - lim) };
+  };
+  // a week's lineup that gets less than this many expected categories more than another one: a wash
+  E.WASH = 0.05;
   E.lineupCheck = function (team, wi) {
     var ros = E.rosters[team], act = E.setLineupIds(team);
     if (!act || wi === null || wi === undefined) return null;
@@ -1613,14 +1625,15 @@
     var ids = function (lu) { var o = {}; lu.F.concat(lu.D, lu.G).forEach(function (x) { o[x.p.id] = x; }); return o; };
     // Active + Bench: starting a Minors or IR player adds him to the active roster, so past the limit someone has to go
     // (tenth HQ usability test: "4 changes" that made it 25 of 23, the bench holding 5). stay = the best lineup without
-    // calling anyone up. The optimizer picks by weekly value at an even matchup, so against this week's opponent the
-    // call-ups can be worth nothing (TommyG10, Week 14: Fowler for Sorokin, 9.329 expected cats against 9.330 without
-    // him, and a player to send off): then stay is the lineup to set
-    var lim = E.rosterLimit(), onAR = {}, notAR = {}, nAR = 0, stay = null;
-    ros.forEach(function (p) { if (p.fs === 'A' || p.fs === 'R') { onAR[p.id] = 1; nAR++; } else notAR[p.id] = 1; });
-    if (nAR + opt.lu.F.concat(opt.lu.D, opt.lu.G).filter(function (x) { return !onAR[x.p.id]; }).length > lim) {
+    // calling anyone up. A call-up costs somebody that place, so it has to be worth more than a wash (E.WASH) against this
+    // week's opponent: the optimizer picks by weekly value at an even matchup (TommyG10, Week 14: Fowler for Sorokin, 9.329
+    // expected cats against 9.330 without him; "start Fowler", who graduates that week, and drop Ekman-Larsson for it, for
+    // 9.20 against 9.18). Otherwise stay is the lineup to set
+    var notAR = {}, stay = null;
+    ros.forEach(function (p) { if (p.fs !== 'A' && p.fs !== 'R') notAR[p.id] = 1; });
+    if (E.spots(team, Object.keys(ids(opt.lu))).over) {
       stay = E.teamWeek(ros, wi, { injuries: true, exclude: notAR });
-      if (exp(stay) >= exp(opt)) opt = stay;
+      if (exp(opt) - exp(stay) < E.WASH) opt = stay;
     }
     var io = ids(opt.lu), is = ids(set.lu);
     var start = Object.keys(io).filter(function (id) { return !is[id]; }).map(function (id) { return io[id]; });
@@ -1636,11 +1649,11 @@
       .filter(function (x) { return x.g.status === 'graduated' || x.g.week !== null; });
     // room = the extra moves the call-ups need, cheapest first, and the best lineup without them (eStay), to weigh the
     // call-ups against what they cost
-    var up = start.filter(function (x) { return !onAR[x.p.id]; }), over = nAR + up.length - lim, room = null;
+    var S = E.spots(team, Object.keys(io)), over = S.over, room = null;
     if (over > 0) {
       var keep = {}; Object.keys(io).forEach(function (id) { keep[id] = 1; });
       var mv = E.roomMoves(team, wi, keep);
-      room = { team: team, lim: lim, now: nAR, up: up.length, over: over, moves: mv.slice(0, over), alt: mv.slice(over, over + 3), short: Math.max(0, over - mv.length), eStay: exp(stay) };
+      room = { team: team, lim: S.lim, now: S.now, up: S.up.length, over: over, moves: mv.slice(0, over), alt: mv.slice(over, over + 3), short: Math.max(0, over - mv.length), eStay: exp(stay) };
     }
     return { wi: wi, opp: opp, opt: opt, set: set, eOpt: exp(opt), eSet: exp(set), start: start.sort(byV), sit: sit.sort(byV).reverse(),
       hurt: hurt, dead: dead, nAct: Object.keys(act).length, gFailSet: set.r.gFail, gFailOpt: opt.r.gFail, irCap: irCap, gradRisk: gradRisk, room: room };

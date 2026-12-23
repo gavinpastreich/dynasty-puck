@@ -240,7 +240,7 @@ Added December 23, 10:40 UTC: what the last helpers and the pass over every page
 |---|---|---|---|
 | 13.1 | **Done.** Look at every page by eye once more: light theme, a laptop's width, a tablet | Scripts find what is broken, not what is ugly. The phone and the auction room are done | M |
 | 13.2 | **Done.** **The pickup without the call-ups:** next to "2 players have to go", what the week looks like if only the free agent comes in | The best lineup may call up two of your own players; often one move gets most of it | S |
-| 13.3 | Roster spots counted in one place in the engine too (`E.lineupCheck` has its own sum) | Two sums can drift apart. A check compares them every night until then | S |
+| 13.3 | **Done.** Roster spots counted in one place in the engine too (`E.lineupCheck` has its own sum) | Two sums can drift apart. A check compares them every night until then | S |
 | 13.4 | **Done.** The largest text size on the last four pages where something sticks out (Settings, Matchup, My plan, "My team" in the bottom bar) | Some people read at that size | S |
 | 13.5 | **Done.** Auction on a phone: shorter rows on the Market page; on a laptop, team names on one line on the Board | Seen in the pass by eye | S |
 | 13.6 | **Done.** Prepare a page's next view while it is idle (Team Hub's Season takes 0.4 s on its first tap on a slow phone) | The one tap that got slower when the page got faster | S |
@@ -257,7 +257,7 @@ Added December 23, midday (UTC). The first five are done.
 | 14.3 | **Done.** **Keyboard shortcuts:** ? lists them, G then a letter opens a page | There were six by now, and no list | S |
 | 14.4 | **Done.** **Auction: before it opens:** the opening and the close of the contract calls for your calendar; the commissioner sees who hasn't signed in and copies a reminder | The likeliest way an auction goes wrong is somebody who isn't there | S |
 | 14.5 | **Done.** Auction: the commissioner's Teams table on a phone, with Save beside the boxes | A changed budget looked saved and wasn't | S |
-| 14.6 | **Another ten thousand random auctions** on the rules after the review (new seeds, every setting) | The random ones found the last rare case; the review changed 13 things | S |
+| 14.6 | **Done.** **Another ten thousand random auctions** on the rules after the review (new seeds, every setting). 13,321 auctions, 1.66 million moves: one fault, fixed (HQ's rosters brought in over a sale whose player HQ had moved to another team) | The random ones found the last rare case; the review changed 13 things | S |
 | 14.7 | **Done.** **A week on the new site, day by day:** Monday's lock, a midweek injury, a pickup, a trade offer, Sunday night; one person, one phone, no plan | Every page is tested; the way through a real week is not, since the merges | M |
 | 14.8 | **Done.** What a manager who never opens HQ gets, read as a stranger: the links still work; the messages now use team names, readable dates and one line per player, and a new check reads all of them (`check_alerts.js`) | Half the league may only ever see those | S |
 | 14.9 | The guide's pictures against the merged pages; the auction quick guide again if the room's look changed | Two passes by eye have moved things since | S |

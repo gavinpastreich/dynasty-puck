@@ -43,24 +43,14 @@
   };
   // a season's chance (playoffs, title), counted in simulated seasons: all or none of them is only certain once the regular season is over
   DP.poPct = function (x, d) { return U.odds(x, d, (x === 0 || x === 1) && DP.E.nowWeek() >= DP.E.REG_WEEKS); };
-  // a week's lineup that gets less than this many expected categories more than another one: a wash
-  DP.WASH = 0.05;
-  // the lineup check (E.lineupCheck) every page and the alerts show, with one more rule: a player called up from a Minors or IR
-  // slot to a full roster costs somebody his place, so he has to be worth more than a wash; else the lineup to set is the best
-  // one without call-ups. (Week 14, 2026-27: "start Fowler", who graduates that week, and drop Ekman-Larsson for it, for 9.20
-  // expected categories against 9.18.) Kept while nothing it reads has changed: it isn't cheap on a phone
+  // the lineup check (E.lineupCheck), kept while nothing it reads has changed: it isn't cheap on a phone
   var chkMemo = {};
   DP.lineupChk = function (team, wi) {
-    var E = DP.E, opp = wi === null || wi === undefined ? null : E.opponent(team, wi), ros = E.rosters[team];
+    var E = DP.E, opp = wi === null || wi === undefined ? null : E.opponent(team, wi);
     var slots = function (t) { return (E.rosters[t] || []).map(function (p) { return p.id + p.fs; }).join(); };
     var key = [E.version, team, wi, slots(team), opp ? slots(opp) : ''].join('|');
-    if (chkMemo.k === key) return chkMemo.v;
-    var c = E.lineupCheck(team, wi);
-    if (c && c.room && c.room.up && c.eOpt - c.room.eStay < DP.WASH) {
-      try { E.rosters[team] = ros.filter(function (p) { return p.fs === 'A' || p.fs === 'R'; }); c = E.lineupCheck(team, wi); } finally { E.rosters[team] = ros; }
-    }
-    chkMemo = { k: key, v: c };
-    return c;
+    if (chkMemo.k !== key) chkMemo = { k: key, v: E.lineupCheck(team, wi) };
+    return chkMemo.v;
   };
   U.pct = function (x, d) { return x === null || x === undefined || isNaN(x) ? '–' : (x * 100).toFixed(d === undefined ? 0 : d) + '%'; };
   // signed number; one that rounds to zero shows plain 0.0 (not -0.0 or +0.0)
