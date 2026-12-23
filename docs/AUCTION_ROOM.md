@@ -253,6 +253,7 @@ Commissioner page; they aren't part of the auction's public history.
   a team has room again.
   When every team that could nominate passes or runs out of time, one after the other, and no player is up, the auction pauses
   by itself: end it, or resume it for another round.
+- **Tokens per team** can be changed while it runs (Settings): every team gets the difference right away.
 - With nominations that go to the **winner**, they can all end up with teams that are full or done. If the board stays empty for as
   long as a new high bid leaves on a clock (an hour at most), each team with an open spot and none left gets one.
 - Go back to a backup (**Server → Backups**): each shows when it was made. Every open page follows, paused, and says which
@@ -685,8 +686,18 @@ Run these before any change to the room goes out:
 
   A failure is cut down to the few moves that cause it and printed with its seed. `--seed N` runs that auction again,
   `--secs N` runs for longer, `--from N` starts at another seed.
-- `node tools/test/check_auction_mocks.js`: 36 whole mock auctions on next summer's real pool and budgets, with simulated
-  managers and a different set of rules each time. A referee with its own sums watches every change (about 10 seconds).
+- `node tools/test/check_auction_mocks.js`: 36 whole mock auctions, each with other rules, in under a minute (`--only 7 --seed 3`
+  plays one again exactly). Next summer's pool, budgets and open spots as the setup page builds them; simulated managers
+  (`tools/test/auction_bots.js`) who pay about what the league paid in 2026 (`--real 20` prints the comparison), some slow, away
+  or never there, some sending moves the rules must refuse; a commissioner correcting things in the middle. A referee with its own
+  sums checks every change: money, open spots, the $1M kept for each, raises, clocks, turns, and each sale's price, years and hometown
+  discount against the bids. After each one the records replayed give the same auction, the exports match, and it has run down
+  by itself. `--table 20 --seed 101` makes the table in `docs/AUCTION_DECISIONS.md`.
+- `node tools/test/check_auction_days.js`: a slow auction of about three days on the real server, in about a minute. The test
+  moves the server's clock (`tools/test/auction_fast_clock.js`, loaded in front of it; the server has no such setting, and the
+  file refuses a folder that holds a real auction). 14 simulated managers over HTTP; after every look the server must show what the
+  rules alone say. Every "outbid" and "you won" reaches the right phone once; emails are on time and still true; nothing closes
+  overnight; a crash, a 25-minute outage, backups within 11 minutes of every change and one put back; the end.
 - `node tools/test/check_auction_server.js`: the server (153 checks):
   - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;

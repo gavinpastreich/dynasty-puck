@@ -1031,10 +1031,13 @@
           if (nw.nomMode === 'tokens') { S.turn = null; S.teams.forEach(function (x) { S.tok[x.t] = Math.max(0, nw.nomPerTeam - A.openBy(S, x.t)); }); }
           else { S.settings = nw; nextTurn(S, at, -1); }
         }
+        // more (or fewer) nominations per team while it runs: every team gets the difference now, never under 0
+        var more = S.status === 'live' && nw.nomMode === 'tokens' && old.nomMode === 'tokens' ? nw.nomPerTeam - old.nomPerTeam : 0;
+        if (more) S.teams.forEach(function (x) { S.tok[x.t] = Math.max(0, (S.tok[x.t] || 0) + more); });
         S.settings = nw;
         if (keys.indexOf('caps') >= 0) recap(S);
         if (S.turn && keys.indexOf('nomSecs') >= 0) armTurn(S, at);
-        logE(S, at, { k: 'set', cm: 1, x: keys.map(function (k) { return A.setChange(k, old[k], nw[k]); }).join('; ') + (nw.nomMode === 'tokens' && old.nomMode === 'turns' ? '. No more turns, so a queue set for "only if my turn runs out" puts nobody up until its team chooses again' : '') + (locked ? ' (changed after the start: the rules were locked)' : ''), ch: keys.map(function (k) { return [k, old[k], nw[k]]; }) });
+        logE(S, at, { k: 'set', cm: 1, x: keys.map(function (k) { return A.setChange(k, old[k], nw[k]); }).join('; ') + (nw.nomMode === 'tokens' && old.nomMode === 'turns' ? '. No more turns, so a queue set for "only if my turn runs out" puts nobody up until its team chooses again' : '') + (more ? ' (each team has ' + Math.abs(more) + (more > 0 ? ' more' : ' fewer') + ' to use now)' : '') + (locked ? ' (changed after the start: the rules were locked)' : ''), ch: keys.map(function (k) { return [k, old[k], nw[k]]; }) });
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
         return '';
       }
