@@ -65,7 +65,7 @@
     history: 'past trades trade log', matchup: 'opponent this week simulator', season: 'playoff chances title odds monte carlo', signing: 'free agent signing simulator extension', cap: 'cap space salary cap payrolls contract',
     auction: 'free agency summer money', radar: 'prospect rankings watchlist watched players stars', prospects: 'minor leaguers farm graduating graduate', draft: 'entry draft draft class prospects rankings', alerts: 'notification phone email reminder calendar',
     rules: 'faq help league rules scoring cap rules war dynasty value meaning explain glossary definitions', data: 'changelog whats new news latest', awards: 'year in review mvp', windows: 'contending rebuilding window', standings: 'table points place',
-    playoffs: 'race', schedule: 'who plays most games off night back to back', moves: 'who dropped who added', lines: 'pp units power play units goalie starts', form: 'who is hot last two weeks', luck: 'buy sell', wjc: 'junior tournament', records: 'history best ever', tour: 'faq tutorial'
+    race: 'who to cheer for root for clinch clinched eliminated bubble cut line magic number scoreboard watching', styleguide: 'design colors icons', playoffs: 'bracket seeds', schedule: 'who plays most games off night back to back', moves: 'who dropped who added', lines: 'pp units power play units goalie starts', form: 'who is hot last two weeks', luck: 'buy sell', wjc: 'junior tournament', records: 'history best ever', tour: 'faq tutorial'
   };
   function pages() {
     var out = [], W = DP.PAGE_WORDS || {}, was = {}, S = DP.SPOTS || {}, name = {}, words = function (r) { return ' ' + (W[r] || '') + ' ' + (MORE[r] || ''); };

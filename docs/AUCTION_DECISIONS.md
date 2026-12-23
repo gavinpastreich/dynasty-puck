@@ -24,17 +24,64 @@ example "1: 12 hours, 5: refuse". Anything you don't mention keeps the default.
 
 ## How long the auction will take
 
-With the defaults, a 24-hour clock takes a day and a half (16 running hours a day), and 14 teams with 2 players each have at
-most 28 up at once. So the quickest it can go is:
+**About a week with the defaults, 3 or 4 days with a 12-hour clock, one evening if everyone is online together.**
 
-| Players sold | 24-hour clock | 12-hour clock |
+These numbers come from simulated managers, not real ones: each kind of auction below was played 20 times from start to finish on
+the room's own rules, with next summer's free agents, cap space and open spots as HQ sees them today.
+
+| The rules | Usually | Slowest of 20 | Players sold | Bids | Bids that moved a clock |
+|---|---|---|---|---|---|
+| **The defaults** (24-hour clock, a bid leaves at least 12 hours, stopped overnight, 2 players up per team) | **7.2 days** | 9.9 days | 51 | 353 | 36 |
+| Defaults, but 1 player up per team | 11.4 days | 18.1 days | 46 | 351 | 48 |
+| Defaults, but 3 up per team | 5.0 days | 7.3 days | 47 | 346 | 40 |
+| Defaults, but 5 up per team | 4.4 days | 8.2 days | 49 | 385 | 44 |
+| Defaults, but no more than 14 players up in all | 8.1 days | 11.9 days | 45 | 311 | 34 |
+| Defaults, but the clocks never stop | 4.8 days | 5.8 days | 44 | 300 | 37 |
+| Defaults, but no bids overnight | 6.0 days | 8.1 days | 45 | 325 | 33 |
+| 24-hour clock, a bid leaves at least 4 hours | 6.1 days | 12.2 days | 47 | 337 | 20 |
+| 24-hour clock, a bid **adds** 2 hours (24 at most) | 6.5 days | 8.4 days | 48 | 326 | 171 |
+| **12-hour clock**, a bid leaves at least 6 hours | **3.5 days** | 5.4 days | 45 | 337 | 55 |
+| 12-hour clock, a bid **adds** 30 minutes (no limit) | 3.5 days | 8.4 days | 47 | 331 | 156 |
+| Turns, 4 hours each, 24-hour clock | 13.2 days | 28.1 days | 46 | 312 | 28 |
+| Turns, 1 hour each, 12-hour clock | 9.1 days | 44.1 days | 46 | 316 | 32 |
+| Defaults, 4 managers away for 3 or 4 days | 6.9 days | 11.0 days | 50 | 346 | 41 |
+| Defaults, only 7 managers ever show up | 7.8 days | 10.4 days | 36 | 233 | 32 |
+| **A live night**, 1 player at a time, 2-minute clock | **2.0 hours** | 2.4 hours | 50 | 306 | 15 |
+| A live night, 3 at a time, 2-minute clock | 45 minutes | 1 hour | 46 | 366 | 31 |
+| A live night, 5 at a time, 3-minute clock | 45 minutes | 50 minutes | 45 | 314 | 162 |
+| A live night, 14 at a time, 5-minute clock | 35 minutes | 50 minutes | 49 | 307 | 28 |
+
+What it says:
+
+- **Want it faster? Let each team have 3 players up instead of 2** (about two days less), or use a 12-hour clock (half the time).
+- **Taking turns doesn't suit a slow auction.** One team that isn't looking holds everyone up, and near the end round after
+  round goes by with nobody nominating. (When that happens the auction now pauses, and you end it or resume it.) Keep turns for
+  a live night.
+- A bid that "leaves at least" some time moves a clock about 1 time in 10. One that "adds" time moves it about every second bid.
+- Managers who are away for a few days don't slow it down much. With half the league missing, fewer players are sold.
+- Under any of these rules about 50 of the 194 free agents are signed. Of the 50 best by HQ's estimates, about 17 aren't; in
+  2026 it was 18 (by the same estimates, as they are today).
+- The live nights assume everyone is there and quick, with no breaks. Plan for double.
+
+What the simulated managers do: 3 in 10 look every couple of waking hours and come back soon after an "outbid" alert, 1 in 4 look
+about once a day with alerts off, and the rest are in between. All of them sleep. Some use a private max, some go up a step at a
+time, some jump, some wait for the last hours. What they would pay is HQ's own price estimate, higher or lower by chance, set so
+that a replay of the 2026 auction looks like the real one:
+
+| The 2026 auction | Real | Replayed 20 times (usual, and the middle 80%) |
 |---|---|---|
-| 62 (the 2026 auction's signings) | about 4½ days | about 2¼ days |
-| 112 | about 6 days | about 3 days |
-| 168 | about 9 days | about 4½ days |
+| Players signed | 62 | 61 (56 to 74) |
+| Spent | $145.6M | $134.8M ($116M to $159M) |
+| Average price | $2.35M | $2.17M |
+| Middle price | $1.60M | $1.70M |
+| Highest price | $7.5M | $8.8M ($5.6M to $11.6M) |
+| Signed for $1.0M or less | 27% | 22% |
+| Signed for $3M or more | 26% | 22% |
 
-Real auctions run longer: late bids add time, and teams don't always nominate right away. If that's too slow, 3 players up per
-team instead of 2 cuts it by a quarter to a third without rushing anyone.
+Real managers will be slower or faster than these. The first days of the real one will say more than this table: if players sit with
+no new bids, you can shorten the clocks or give each team a third nomination while it runs.
+
+To run it again when the free agents change: `node tools/test/check_auction_mocks.js --table 20 --seed 101` (about 2 minutes).
 
 ## Also needed, with dates
 
