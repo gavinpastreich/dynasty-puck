@@ -157,10 +157,20 @@
         return '<th class="' + cls + '" data-i="' + i + '"' + (c.title ? ' title="' + esc(c.title) + '"' : '') + (sortable ? ' tabindex="0" aria-sort="' + (st.sort === c.k ? (st.desc ? 'descending' : 'ascending') : 'none') + '"' : '') + '>' + esc(c.l) + arrow + '</th>';
       }).join('');
     }
-    function val(c, r) { return c.v ? c.v(r) : r[c.k]; }
+    // a team counts by its name (sorting, the search box, the CSV), not by the Fantrax code the rows carry
+    var TN = (DP.E && DP.E.teamName) || {};
+    function val(c, r) { var v = c.v ? c.v(r) : r[c.k]; return typeof v === 'string' && TN[v] ? TN[v] : v; }
+    // the CSV: what a column sorts by, except where that only stands in for something the page says in words ("–", "FA",
+    // "needs help" sort as -99, "zz", 199.5): those cells say what the page says, a dash is left empty
+    function csvVal(c, r) {
+      var v = val(c, r); if (!c.f || (typeof v !== 'number' && v !== 'zz')) return v;
+      var t = String(c.f(r)).replace(/<[^>]*>/g, '').trim();
+      return /^[–—-]$/.test(t) ? '' : v === 'zz' || (/[a-z]/i.test(t) && !/\d/.test(t)) ? t : v;
+    }
+    function words(r) { var s = o.search(r); return (s + ' ' + s.split(' ').map(function (w) { return TN[w] || ''; }).join(' ')).toLowerCase(); }
     function filtered() {
       var rows = o.rows.slice(), q = st.q.toLowerCase();
-      if (q && o.search) rows = rows.filter(function (r) { return o.search(r).toLowerCase().indexOf(q) >= 0; });
+      if (q && o.search) rows = rows.filter(function (r) { return words(r).indexOf(q) >= 0; });
       (o.filters || []).forEach(function (f, i) { if (st.f[i] !== '') rows = rows.filter(function (r) { return f.fn(r, st.f[i]); }); });
       if (st.sort) {
         var c = o.cols.find(function (x) { return x.k === st.sort; });
@@ -225,7 +235,7 @@
       }
       if (e.target.dataset && e.target.dataset.r === 'csv') {
         var cols = o.cols.filter(function (c) { return c.csv !== false; });
-        U.download(o.csv, U.csv(filtered(), cols.map(function (c) { return { l: c.l, v: function (r) { return c.csv ? c.csv(r) : val(c, r); } }; })));
+        U.download(o.csv, U.csv(filtered(), cols.map(function (c) { return { l: c.l, v: function (r) { return c.csv ? c.csv(r) : csvVal(c, r); } }; })));
       }
     });
     hdr(); body();
