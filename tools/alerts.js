@@ -44,6 +44,27 @@ const lines = (moves) => {
 };
 // moves the site first had after `from` (a time): by the time they were seen, older entries without one by their day
 const movesSince = (from) => (DP.league.moves || []).filter((x) => { const s = Date.parse(x.seen); return isNaN(s) ? x.d >= new Date(from).toISOString().slice(0, 10) : s > from; });
+// The run that sent the last morning message, {at, sha}: a day's first from 11:00 UTC on (one a little earlier may have started
+// late: better told twice than not at all) in which the sending worked. In season the live scoreboard starts these runs every
+// hour, so that is nearly always one of its runs, not one of GitHub's timer (2026-12-22: sent at 11:15; the timer's first run was at
+// 16:56, after two more data refreshes, and what was new in those was taken for told). Runs a person started say nothing.
+// A run that missed one team counts as failed, but the others have their message from it and get no second one that day: the
+// day's first run that sent anything counts then, as long as one of the day's runs got through to everybody.
+async function toldBy(gh, ago) {
+  const all = ((await gh(`workflows/alerts.yml/runs?status=completed&per_page=100&created=${ago(3)}..${ago(1)}`)).workflow_runs || [])
+    .filter((x) => (x.event === 'schedule' || (x.actor || {}).type === 'Bot') && x.created_at.slice(0, 10) < ago(0) && x.created_at.slice(11, 16) >= '10:50' && x.created_at.slice(11, 13) < '22')
+    .sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+  for (const day of [ago(1), ago(2), ago(3)]) {
+    let first = null;
+    for (const x of all.filter((y) => y.created_at.slice(0, 10) === day).slice(0, 6)) {
+      const steps = [].concat(...((await gh(`runs/${x.id}/jobs`)).jobs || []).map((j) => j.steps || []));
+      const did = steps.filter((t) => /^Push alerts/.test(t.name)).map((t) => t.conclusion);
+      if (did.some((c) => c === 'success' || c === 'failure')) first = first || { at: x.created_at, sha: x.head_sha };
+      if (did.includes('success')) return first;
+    }
+  }
+  return null;
+}
 // What the last morning message was built from: the data files as they stood in the commit its run used. Everything that
 // was in them has been told. (Injuries, lines and NHL roster moves carry a day but no time: by day alone each was in two
 // messages running, and what a late chart dated two days back was in none.) A day without a run is made up by the next one.
@@ -60,14 +81,13 @@ async function lastDaily(d) {
     else {
       const repo = process.env.GITHUB_REPOSITORY, tok = process.env.GH_TOKEN; if (!repo || NOW) return null;
       const ago = (n) => new Date(d - n * 864e5).toISOString().slice(0, 10);
-      const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/alerts.yml/runs?event=schedule&status=success&per_page=100&created=${ago(3)}..${ago(0)}`,
-        { headers: Object.assign({ Accept: 'application/vnd.github+json', 'User-Agent': 'DynastyPuckHQ' }, tok ? { Authorization: 'Bearer ' + tok } : {}) });
-      if (!r.ok) throw new Error('GitHub: ' + r.status);
-      // the first run of a day from 11:00 UTC on sent that day's message (one a little earlier may have started late: better told twice than not at all)
-      const runs = ((await r.json()).workflow_runs || []).map((x) => ({ at: x.created_at, sha: x.head_sha }))
-        .filter((x) => x.at.slice(0, 10) < ago(0) && x.at.slice(11, 16) >= '10:50' && x.at.slice(11, 13) < '22').sort((a, b) => (a.at < b.at ? -1 : 1));
-      if (!runs.length) return null;
-      day = runs[runs.length - 1].at.slice(0, 10); const run = runs.find((x) => x.at.slice(0, 10) === day), txt = {};
+      const gh = async (q) => {
+        const r = await fetch(`https://api.github.com/repos/${repo}/actions/${q}`, { signal: AbortSignal.timeout(30000), headers: Object.assign({ Accept: 'application/vnd.github+json', 'User-Agent': 'DynastyPuckHQ' }, tok ? { Authorization: 'Bearer ' + tok } : {}) });
+        if (!r.ok) throw new Error('GitHub: ' + r.status);
+        return r.json();
+      };
+      const run = await toldBy(gh, ago), txt = {}; if (!run) return null;
+      day = run.at.slice(0, 10);
       for (const f of ['league', 'depthlog', 'nhlmoves']) { const q = await fetch(`https://raw.githubusercontent.com/${repo}/${run.sha}/data/${f}.js`); if (q.ok) txt[f] = await q.text(); }
       old = read((f) => txt[f]); console.log(`last morning message: ${run.at}, built from ${run.sha.slice(0, 7)}`);
     }
@@ -80,19 +100,38 @@ async function lastDaily(d) {
 const shortDay = (iso) => new Date(iso + 'T12:00:00Z').toLocaleString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
 const m = (x) => '$' + (Math.round(x * 100) / 100).toFixed(2) + 'M';
 
+let missed = 0;   // messages ntfy didn't take: the run counts as failed, and the next one sends them
+/** A request to ntfy, tried three times (it answers 429 when a machine asks too much, and GitHub's machines are shared). Once
+ * three have failed each of the rest gets one try: with ntfy hanging, 78 seconds a team took the job past its ten minutes, and a
+ * run stopped for that counts as cancelled, which tools/run_watch.py doesn't count as failed. */
+async function ask(url, opt) {
+  let why = '';
+  for (let i = 0, tries = missed > 2 ? 1 : 3; i < tries; i++) {
+    if (i) await new Promise((f) => setTimeout(f, (process.env.DP_ALERT_WAIT ? +process.env.DP_ALERT_WAIT : 6000) * i));
+    try {
+      const r = await fetch(url, Object.assign({ signal: AbortSignal.timeout(20000) }, opt));
+      if (r.ok) return r;
+      why = 'HTTP ' + r.status; if (r.status !== 429 && r.status < 500) break;
+    } catch (e) { why = e.message; }
+  }
+  throw new Error('ntfy: ' + why);
+}
 async function ntfy(topic, title, message, click) {
   if (DRY) { console.log(`[dry] ${topic} | ${title}\n${message}\n`); return; }
-  const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ topic, title, message, click, tags: ['ice_hockey'] }) });
-  console.log(`sent ${topic}: ${title} (${r.status})`);
+  try {
+    const r = await ask('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, title, message, click, tags: ['ice_hockey'] }) });
+    console.log(`sent ${topic}: ${title} (${r.status})`);
+  } catch (e) { missed++; console.log(`  ! not sent to ${topic}: ${title} (${e.message})`); }   // the other teams still get theirs
 }
-// dedupe without keeping state: ask ntfy whether a message with this title went to the topic recently
+// dedupe without keeping state: ask ntfy whether a message with this title went to the topic recently. null = it can't be asked:
+// news waits for the next run then (missed), a lock reminder goes out all the same (twice is better than never)
 async function alreadySent(topic, title, since) {
   if (DRY) return false;
   try {
-    const r = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=${since || '24h'}`);
+    const r = await ask(`https://ntfy.sh/${topic}/json?poll=1&since=${since || '24h'}`);
     return (await r.text()).split('\n').filter(Boolean).some((l) => { try { return JSON.parse(l).title === title; } catch (e) { return false; } });
-  } catch (e) { return false; }
+  } catch (e) { missed++; console.log(`  ! ${topic}: can't see what was sent (${e.message})`); return null; }
 }
 
 async function syncFantrax(period) { // same live overlay the website applies on load; true when Fantrax answered
@@ -101,7 +140,7 @@ async function syncFantrax(period) { // same live overlay the website applies on
   try {
     // Fantrax needs an API key since Dec 16, 2026 (tools/fantrax_api.py); without one it refuses and DP.live.apply throws
     const key = process.env.FANTRAX_API_KEY || '', kp = process.env.FANTRAX_KEY_PARAM || 'apiKey', kh = process.env.FANTRAX_KEY_HEADER || 'X-API-Key';
-    const r = await fetch(`https://www.fantrax.com/fxea/general/getTeamRosters?leagueId=${FX.id}&period=${period}` + (key ? `&${kp}=${encodeURIComponent(key)}` : ''), { headers: Object.assign({ 'User-Agent': 'DynastyPuckHQ/1.0 (lineup alerts; github.com/gavinpastreich/dynasty-puck)', Accept: 'application/json' }, key ? { [kh]: key } : {}) });
+    const r = await fetch(`https://www.fantrax.com/fxea/general/getTeamRosters?leagueId=${FX.id}&period=${period}` + (key ? `&${kp}=${encodeURIComponent(key)}` : ''), { signal: AbortSignal.timeout(40000), headers: Object.assign({ 'User-Agent': 'DynastyPuckHQ/1.0 (lineup alerts; github.com/gavinpastreich/dynasty-puck)', Accept: 'application/json' }, key ? { [kh]: key } : {}) });
     const res = DP.live.apply(await r.json());
     if (res.changes.length) E.init();
     console.log(`Fantrax: ${res.changes.length} roster changes, ${res.slots} lineup-slot changes since the nightly build`);
@@ -179,13 +218,13 @@ async function doDaily() {
     });
     if (!list.length) continue;
     const topic = topicOf(t);
-    if (FORCE !== 'daily' && await alreadySent(topic, title, '12h')) continue;
+    if (FORCE !== 'daily' && await alreadySent(topic, title, '12h') !== false) continue;
     await ntfy(topic, title, list.join('\n'), SITE + '#/team/' + encodeURIComponent(t));
   }
   const trades = moves.filter((x) => x.type === 'move' || x.type === 'pick' || x.type === 'cap');
   if (trades.length) {
     const topic = topicOf('league');
-    if (FORCE === 'daily' || !await alreadySent(topic, title, '12h')) await ntfy(topic, title, lines(trades).map((y) => y[1]).join('\n'), SITE + '#/history');
+    if (FORCE === 'daily' || await alreadySent(topic, title, '12h') === false) await ntfy(topic, title, lines(trades).map((y) => y[1]).join('\n'), SITE + '#/history');
   }
   console.log('daily done', today);
 }
@@ -201,7 +240,7 @@ async function doDeadline() {
     Math.round((E.RULES.htdPct || 0.1) * 100) + '% hometown discount at the auction. Trade Finder and Trade Machine: ' + SITE + '#/finder';
   for (const t of E.teams.concat(['league'])) {
     const topic = topicOf(t);
-    if (FORCE !== 'deadline' && await alreadySent(topic, title, '12h')) continue;
+    if (FORCE !== 'deadline' && await alreadySent(topic, title, '12h') !== false) continue;
     await ntfy(topic, title, msg, SITE + '#/finder');
   }
 }
@@ -282,4 +321,5 @@ async function doWeekly() {
   for (const k of which) {
     try { await ({ lock: doLock, daily: doDaily, deadline: doDeadline, weekly: doWeekly })[k](); } catch (e) { console.error(k, 'failed:', e); process.exitCode = 1; }
   }
+  if (missed) { console.log(missed + ' request' + (missed > 1 ? 's' : '') + ' ntfy didn\'t answer: the next run sends what is missing'); process.exitCode = 1; }
 })();

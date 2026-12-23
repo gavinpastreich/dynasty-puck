@@ -138,7 +138,9 @@
   };
   DP.simAgain = function (root, q) {
     var E = DP.E, me = DP.state.team, dt = U.qs('#po-again', root), el = U.qs('#s-body', root); if (!dt || !el) return;
-    var S = { n: +(q.n || 1500), po: +(q.po || 8), noise: q.noise !== undefined ? +q.noise : 3.5 }, asked = q.n || q.po || q.noise !== undefined, drawn = false, runId = 0;   // "Run" while a run is going starts over
+    // the choices, and the link's setting when it is one of them (another number of playoff teams stopped the run with an error)
+    var OPT = { n: [500, 1000, 1500, 2000, 5000], po: [8, 6, 4], noise: [0, 2, 3.5, 6] }, had = function (k) { return !!q[k] && OPT[k].indexOf(+q[k]) >= 0; };
+    var S = { n: had('n') ? +q.n : 1500, po: had('po') ? +q.po : 8, noise: had('noise') ? +q.noise : 3.5 }, asked = had('n') || had('po') || had('noise'), drawn = false, runId = 0;   // "Run" while a run is going starts over
     var opt = function (list, v) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + x[1] + '</option>'; }).join(''); };
     var table = function (res) {
       ui.table(U.qs('#s-table', el), {
@@ -156,7 +158,7 @@
       });
     };
     var seeds = function (res) {
-      var sh = '<div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + E.teams.map(function (_, k) { return '<th class="num">' + (k + 1) + '</th>'; }).join('') + '</tr></thead><tbody>';
+      var sh = '<div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + E.teams.map(function (_, k) { return '<th class="num hc">' + (k + 1) + '</th>'; }).join('') + '</tr></thead><tbody>';
       res.slice().sort(function (a, b) { return b.pct - a.pct; }).forEach(function (r) {
         sh += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="nowrap">' + U.teamChip(r.t) + '</td>' + r.seed.map(function (x, k) {
           var t = Math.min(1, x / 0.45);
@@ -177,7 +179,7 @@
     };
     var draw = function () {
       if (drawn) return; drawn = true;
-      el.innerHTML = '<div class="controls"><label>Seasons <select id="s-n">' + opt([500, 1000, 1500, 2000, 5000].map(function (x) { return [x, x.toLocaleString('en-US')]; }), S.n) + '</select></label>' +
+      el.innerHTML = '<div class="controls"><label>Seasons <select id="s-n">' + opt(OPT.n.map(function (x) { return [x, x.toLocaleString('en-US')]; }), S.n) + '</select></label>' +
         '<label>Playoff teams <select id="s-po">' + opt([[8, '8 (our league)'], [6, '6 (top 2 get a bye)'], [4, '4']], S.po) + '</select></label>' +
         '<label title="The spread of a season-long push up or down for each team">Unsure projections <select id="s-noise">' + opt([[0, 'not at all'], [2, 'a little'], [3.5, 'medium'], [6, 'a lot']], S.noise) + '</select></label>' +
         '<button class="btn primary" id="s-run">Run</button> <span class="small muted" id="s-status"></span></div><div id="s-table"></div><div id="s-seeds" class="u-mt"></div>';
@@ -259,7 +261,7 @@
       if (stale.length) h2 += '<p class="small warn">Removed from your saved plan (the league moved on): ' + stale.map(function (p) { return ui.plink(p) + (p.gm ? ' (now on ' + esc(U.teamName(p.gm)) + ')' : ' (no longer on your roster)'); }).join(', ') + '.</p>';
       if (!st.adds.length && !st.drops.length) h2 += '<p class="muted">No moves yet. Add signings or drops above.</p>';
       h2 += '<ul class="list-plain">' + st.adds.map(function (a) { var p = E.byId[a.id]; return '<li>' + ui.pos(p) + '<span>' + (a.kind === 'fa' ? 'Sign ' : 'Re-sign ') + ui.plink(p) + ' <span class="muted small">WAR ' + U.fmt(p.WAR, 1) + (a.kind === 'own' && E.nowWeek() >= 0 ? ' · from ' + DP.sy(1) : '') + '</span></span><span class="u-right num">' + U.m(a.sal) + '</span><button class="btn sm ghost" data-rm="' + esc(a.id) + '" aria-label="Remove">✕</button></li>'; }).join('') +
-        drops.map(function (p) { return '<li>' + ui.pos(p) + '<span>Drop ' + ui.plink(p) + ' <span class="muted small">dead cap ' + U.m(E.deadCap(p)[0]) + ' this season</span></span><span class="u-right num bad">−' + U.m(p.sal26) + '</span><button class="btn sm ghost" data-rm="' + esc(p.id) + '" aria-label="Remove">✕</button></li>'; }).join('') + '</ul>';
+        drops.map(function (p) { return '<li>' + ui.pos(p) + '<span>Drop ' + ui.plink(p) + ' <span class="muted small">dead cap ' + U.m(E.deadCap(p)[0]) + ' this season</span></span><span class="u-right num bad">-' + U.m(p.sal26) + '</span><button class="btn sm ghost" data-rm="' + esc(p.id) + '" aria-label="Remove">✕</button></li>'; }).join('') + '</ul>';
       h2 += '<div class="u-mt stats">' + DP.statTile('Cap ' + DP.sy(0), U.m(capA[0].total), 'was ' + U.m(capB[0].total) + ' · space ' + U.m(capA[0].space)) +
         DP.statTile('Cap ' + DP.sy(1), U.m(capA[1].total), 'was ' + U.m(capB[1].total)) +
         DP.statTile('Roster', String(after.length), 'was ' + ros.length) +

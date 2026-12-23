@@ -1,7 +1,7 @@
 {
   "_README": [
     "Dynasty Puck HQ commissioner settings. Edit this file on GitHub (pencil icon), then 'Commit changes'.",
-    "The site rebuilds itself about 3 minutes after you commit (GitHub Actions > 'Nightly data refresh').",
+    "The site rebuilds itself about 10 minutes after you commit (GitHub Actions > 'Nightly data refresh').",
     "Money is in $ millions. Seasons are written like '2026-27'. Keep the quotes, commas and brackets as they are;",
     "if a commit breaks the file, the rebuild fails and the site keeps the last good version (you'll get an email).",
     "See docs/COMMISSIONER.md for what every setting does and the once-a-year checklist."

@@ -66,6 +66,16 @@
     return DP.liveOddsCache[oddsKey(a, b, sc)] || E.liveNow(a, b, sc);
   };
 
+  // the week on the scoreboard once it is over: the same week as the standings and The Weekly have it (Fantrax's official score
+  // where it is on file), or null while it is being played. On the Monday before the next lock this page and the Dashboard
+  // still showed the score counted from the categories, a category off Fantrax's in 5 of 84 matchups
+  DP.finalWeek = function () { var sc = DP.league.score; return sc && sc.final && !sc.est && DP.E.history().weeks.filter(function (w) { return w.n === sc.week; })[0] || null; };
+  // the score of a matchup of that week, a's side first: [won, lost, tied]
+  DP.scoreNow = function (a, b, o) {
+    var g = DP.weekResults(DP.finalWeek()).filter(function (x) { return (x.a === a && x.b === b) || (x.a === b && x.b === a); })[0];
+    return !g ? (o ? DP.E.liveScore(o) : null) : g.a === a ? [g.sa.W, g.sb.W, g.sa.T] : [g.sb.W, g.sa.W, g.sb.T];
+  };
+
   // ------------------------------------------------------------ live feed (published by the GitHub job between builds)
   var feed = DP.scoreFeed = { state: 'idle', at: null, err: null };
   feed.url = function () { return ((DP.meta || {}).live || {}).url || null; };
@@ -171,17 +181,17 @@
       }).join('') + '</select></label>' + (sel.cur && feed.url() ? '<button class="btn sm" id="lv-refresh">↻ Refresh</button>' : '') + '<button class="btn sm" id="lv-img">' + ui.icon('image') + 'Image</button>' + (me ? '<button class="btn sm" data-lvall aria-pressed="false">Open all matchups</button>' : '') +
         (nLive ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE · ' + nLive + ' NHL game' + (nLive > 1 ? 's' : '') + ' on</span>' : nWas ? '<span class="badge" title="The newest numbers caught ' + nWas + ' game' + (nWas > 1 ? 's' : '') + ' in progress, but they are ' + esc(ago(sc.asOf)) + ' old: not live">⏸ Not live · ' + esc(ago(sc.asOf)) + '</span>' : '') + '<span class="small muted" id="live-stamp"></span></div>';
 
-      if (sel.cur) h += currentWeek(sc, w, me);
-      else h += '<div' + (me ? ' class="lv-fold"' : '') + '>' + pastWeek(H.weeks.filter(function (x) { return x.n === sel.n; })[0], w, me) + '</div>';
+      var done = sel.cur ? DP.finalWeek() : H.weeks.filter(function (x) { return x.n === sel.n; })[0] || null;   // a finished week's results; null: being played (or estimated)
+      if (sel.cur && !done) h += currentWeek(sc, w, me);
+      else h += '<div' + (me ? ' class="lv-fold"' : '') + '>' + pastWeek(done, w, me) + '</div>';
       el.innerHTML = h;
       stamp();
       U.qs('#lv-week', el).addEventListener('change', function (e) { DP.go('live', null, { w: e.target.value }); });
       U.qs('#lv-img', el).addEventListener('click', function () {
-        var hw = H.weeks.filter(function (x) { return x.n === sel.n; })[0];
-        var games = sel.cur ? DP.E.weekGames(sel.n).map(function (m) {
+        var games = sel.cur && !done ? DP.E.weekGames(sel.n).map(function (m) {
           var od = DP.liveOdds(m[1], m[2]), ls = od ? E.liveScore(od) : [0, 0, E.NC];
           return { kind: 'game', a: m[1], b: m[2], sa: ls[0], sb: ls[1], win: ls[0] > ls[1] ? m[1] : ls[1] > ls[0] ? m[2] : null, note: [ls[2] ? ls[2] + ' tied' : '', od && !sc.final ? DP.oddsText(m[1], m[2], od) : ''].filter(Boolean).join(' · ') };
-        }) : (hw ? DP.weekResults(hw) : []).map(function (g) { return { kind: 'game', a: g.a, b: g.b, sa: g.sa.W, sb: g.sb.W, win: g.win || (g.sa.W > g.sb.W ? g.a : g.sb.W > g.sa.W ? g.b : null), note: g.sa.T ? g.sa.T + ' tied' : '' }; });
+        }) : DP.weekResults(done).map(function (g) { return { kind: 'game', a: g.a, b: g.b, sa: g.sa.W, sb: g.sb.W, win: g.win || (g.sa.W > g.sb.W ? g.a : g.sb.W > g.sa.W ? g.b : null), note: g.sa.T ? g.sa.T + ' tied' : '' }; });
         var fin = !sel.cur || sel.final;
         DP.shareCard({ title: weekLabel(w) + (fin ? ' final' : ' so far'), sub: dateRange(w.start, w.end) + (fin ? '' : ' · categories each side leads now'), rows: games }, 'dynasty-puck-week-' + sel.n + (fin ? '-final' : '-live') + '.png');
       });
@@ -201,7 +211,7 @@
         d.hidden = !d.hidden; open[b.dataset.key] = !d.hidden;
         if (!d.hidden && d.dataset.week) loadLines(d);
       });
-      if (sel.cur) {
+      if (sel.cur && !done) {
         var games = DP.E.weekGames(w.n);
         games.sort(function (x, y) { return (y[1] === me || y[2] === me ? 1 : 0) - (x[1] === me || x[2] === me ? 1 : 0); });
         setTimeout(function () {
@@ -273,13 +283,15 @@
   DP.weekResults = function (w) { return w ? (w.games && w.games.length ? w.games : w.po || []) : []; };
   // who goes through from a playoff matchup in whichever order the two teams are asked for (level: the higher seed)
   DP.poThrough = function (a, b, n) { var g = DP.E.weekGames(n).filter(function (m) { return (m[1] === a && m[2] === b) || (m[1] === b && m[2] === a); })[0]; return g ? DP.E.poWinner(g[1], g[2], n - 1) : null; };
-  function poTie(n) { return n > DP.E.REG_WEEKS ? ' title="Level on categories: the site sends the higher seed through (its assumption; Fantrax decides)"' : ''; }
+  // under a playoff matchup that ended level: why one of the two is through here (on the page, not only a title: phones show none)
+  DP.levelNote = function (up) { return up ? '<p class="u-m0 small muted lv-level">Level on categories, so ' + esc(U.teamName(up)) + ' goes through as the higher seed. That is the site\'s assumption: Fantrax decides.</p>' : ''; };
   function card(a, b, sc, me) {
     var E = DP.E, o = DP.liveOdds(a, b), sNow = E.liveScore(o), key = a + '|' + b, id = 'l' + key.replace(/[^A-Za-z0-9]/g, '_');
     var onA = playing(a, sc), onB = playing(b, sc), fin = !!sc.final;
-    var badge = fin ? (sNow[0] === sNow[1] ? '<span class="u-right badge warn"' + poTie(sc.week) + '>Final: tied' + (sc.week > E.REG_WEEKS ? ', ' + esc(U.teamName(DP.poThrough(a, b, sc.week) || a)) + ' through' : '') + '</span>' : '<span class="u-right badge good">Final: ' + esc(U.teamName(sNow[0] > sNow[1] ? a : b)) + ' won</span>')
+    var po = sc.week > E.REG_WEEKS, up = fin && po && sNow[0] === sNow[1] ? DP.poThrough(a, b, sc.week) || a : null;
+    var badge = fin ? (sNow[0] === sNow[1] ? '<span class="u-right badge warn">Final: tied' + (up ? ', ' + esc(U.teamName(up)) + ' through' : '') + '</span>' : '<span class="u-right badge good">Final: ' + esc(U.teamName(sNow[0] > sNow[1] ? a : b)) + ' won</span>')
       : '<span class="badge ' + (Math.abs(o.win - o.loss) < 0.2 ? 'warn' : 'good') + '" style="margin-left:auto">' + esc(DP.oddsText(a, b, o)) + '</span>';
-    var h = '<div class="u-mb card lv-card' + (a === me || b === me ? ' mine-card' : '') + '">' + title(a, b, sNow[0], sNow[1], sNow[2], badge);
+    var h = '<div class="u-mb card lv-card' + (a === me || b === me ? ' mine-card' : '') + '">' + title(a, b, sNow[0], sNow[1], sNow[2], badge) + DP.levelNote(up);
     // "now" only while the feed is fresh (eighth HQ usability test: "On the ice now" under "Not live · 7 h ago")
     if (onA || onB) h += '<p class="u-mt0 u-mbs small"><span class="' + (feed.fresh() ? 'bad' : 'faint') + '">●</span> ' + (feed.fresh() ? 'On the ice now' : 'On the ice at the last update' + (sc.asOf ? ', ' + esc(ago(sc.asOf)) : '')) + ': ' + esc(U.teamName(a)) + ' ' + onA + ', ' + esc(U.teamName(b)) + ' ' + onB + ' players.</p>';
     // on a phone the other matchups start as their score line; the categories open with this button
@@ -306,7 +318,7 @@
     }).join(', ') + '.</p>';
     if (!fin && o.left) h += '<p class="u-mts u-mb0 small"><b>Games left this week</b>: ' + esc(U.teamName(a)) + ' ' + U.fmt(o.left[0].sk, 0) + ' skater games · ' + U.fmt(o.left[0].g, 1) + ' goalie starts; ' + esc(U.teamName(b)) + ' ' + U.fmt(o.left[1].sk, 0) + ' · ' + U.fmt(o.left[1].g, 1) + (Math.abs(o.left[0].sk - o.left[1].sk) >= 3 ? ' <span class="badge ' + (o.left[0].sk > o.left[1].sk ? 'good' : 'warn') + '">' + esc(U.teamAbbr(o.left[0].sk > o.left[1].sk ? a : b)) + ' +' + U.fmt(Math.abs(o.left[0].sk - o.left[1].sk), 0) + ' games</span>' : '') + '</p>';
     h += inNet(a, b, sc);
-    h += '<p class="small muted">Goalie GP' + (fin ? '' : ' so far') + ': ' + esc(U.teamName(a)) + ' ' + o.ggpA + ', ' + esc(U.teamName(b)) + ' ' + o.ggpB + ' (minimum ' + gm + ').' + (fin ? '' : ' Tie odds ' + U.pct(o.tie) + '.') + '</p><p class="lv-btns"><button class="btn sm ghost" data-lines="' + id + '" data-key="' + esc(key) + '">Player lines</button> <button class="btn sm ghost" data-flowbtn="f' + id + '">' + ui.icon('up') + 'Day by day</button> <a class="btn sm ghost" title="The Weekly Matchup page: the projection made before the week started, category by category (the odds above are live)" href="' + U.hash('matchup', null, { w: sc.week, a: a, b: b, set: '1' }) + '">Pre-week projection</a></p>';
+    h += '<p class="small muted">Goalie GP' + (fin ? '' : ' so far') + ': ' + esc(U.teamName(a)) + ' ' + o.ggpA + ', ' + esc(U.teamName(b)) + ' ' + o.ggpB + ' (minimum ' + gm + ').' + (fin ? '' : ' Tie odds ' + U.pct(o.tie) + (po ? ' (level at the end, the site sends the higher seed through; Fantrax decides)' : '') + '.') + '</p><p class="lv-btns"><button class="btn sm ghost" data-lines="' + id + '" data-key="' + esc(key) + '">Player lines</button> <button class="btn sm ghost" data-flowbtn="f' + id + '">' + ui.icon('up') + 'Day by day</button> <a class="btn sm ghost" title="The Weekly Matchup page: the projection made before the week started, category by category (the odds above are live)" href="' + U.hash('matchup', null, { w: sc.week, a: a, b: b, set: '1' }) + '">Pre-week projection</a></p>';
     h += '<div id="' + id + '"' + (open[key] ? '' : ' hidden') + '>' + lines(a, sc.teams[a], sc) + lines(b, sc.teams[b], sc) + '</div>';
     h += '<div id="f' + id + '" data-week="' + sc.week + '" data-a="' + esc(a) + '" data-b="' + esc(b) + '" hidden></div>';
     return h + '</div></div>';
@@ -368,8 +380,8 @@
     if (!games.length) return h + '<p class="muted">' + (w.po ? 'The playoff pairings for this week aren\'t settled here yet.' : 'No head-to-head schedule stored for this week.') + '</p>';
     games.forEach(function (g) {
       var va = W.vec[g.a], vb = W.vec[g.b], key = W.n + ':' + g.a + '|' + g.b, id = 'p' + key.replace(/[^A-Za-z0-9]/g, '_');
-      var res = g.sa.W === g.sb.W ? '<span class="u-right badge warn"' + (g.win ? poTie(W.n) : '') + '>Tied' + (g.win ? ', ' + esc(U.teamName(g.win)) + ' through' : '') + '</span>' : '<span class="u-right badge good">' + esc(U.teamName(g.sa.W > g.sb.W ? g.a : g.b)) + ' won</span>';
-      h += '<div class="u-mb card lv-card' + (g.a === me || g.b === me ? ' mine-card' : '') + '">' + title(g.a, g.b, g.sa.W, g.sb.W, g.sa.T, res) +
+      var res = g.sa.W === g.sb.W ? '<span class="u-right badge warn">Tied' + (g.win ? ', ' + esc(U.teamName(g.win)) + ' through' : '') + '</span>' : '<span class="u-right badge good">' + esc(U.teamName(g.sa.W > g.sb.W ? g.a : g.b)) + ' won</span>';
+      h += '<div class="u-mb card lv-card' + (g.a === me || g.b === me ? ' mine-card' : '') + '">' + title(g.a, g.b, g.sa.W, g.sb.W, g.sa.T, res) + DP.levelNote(g.win && g.sa.W === g.sb.W ? g.win : null) +
         '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false" aria-label="Categories: ' + esc(U.teamName(g.a) + ' and ' + U.teamName(g.b)) + '">Categories ▾</button><div class="lv-body">' +
         '<div class="tbl-wrap"><table class="t"><thead><tr><th>Cat</th><th class="num">' + esc(U.teamAbbr(g.a)) + '</th><th class="num">' + esc(U.teamAbbr(g.b)) + '</th><th class="num" title="Share of the other 13 teams this number would have beaten that week">' + esc(U.teamAbbr(g.a)) + ' vs league</th><th class="num">' + esc(U.teamAbbr(g.b)) + ' vs league</th></tr></thead><tbody>' +
         E.CATS.map(function (cat, c) {

@@ -201,7 +201,7 @@
     return '<div class="card"><h2>' + ui.icon('styleguide') + 'Look' + back('look') + '</h2>' +
       line('Colors', seg('theme', th === 'light' || th === 'auto' ? th : 'dark', [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Same as the device']], 'Dark or light')) +
       line('Accent', seg('accent', L.accent === 'team' ? 'team' : '', [['', 'Site orange'], ['team', me ? 'Your team\'s color' : 'Your team\'s color (pick a team first)', !me]], 'Accent color'), 'For what is selected, the main buttons and your team\'s rows. ' + U.hue('Green') + ', red and yellow, the categories and the team badges keep theirs.') +
-      line('Good and bad', seg('gb', L.gb === 'b' ? 'b' : '', [['', 'Green and red'], ['b', 'Blue and red']], 'Colors for good and bad'), '<b class="good">+2.4</b> <b class="bad">−1.8</b> Blue is the easier one to tell from red for many color-blind people.') +
+      line('Good and bad', seg('gb', L.gb === 'b' ? 'b' : '', [['', 'Green and red'], ['b', 'Blue and red']], 'Colors for good and bad'), '<b class="good">+2.4</b> <b class="bad">-1.8</b> Blue is the easier one to tell from red for many color-blind people.') +
       line('Text', seg('text', L.text || '', [['', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size')) +
       line('Rows', seg('rows', L.rows || '', [['c', 'Compact'], ['', 'Normal'], ['r', 'Roomy']], 'Row height in tables and lists')) +
       line('Player pictures', seg('pics', L.pics || '', [['', 'Photos'], ['i', 'Initials'], ['n', 'Names only']], 'Pictures of players'), 'The photos come from NHL.com. Without them a long list loads less; “Names only” also leaves more room in a table on a phone.') +

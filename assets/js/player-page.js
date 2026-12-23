@@ -14,9 +14,15 @@
       : ' Then each category is pulled toward its average' + (r.ice ? ', in ' + Object.keys(r.ice).length + ' of them the average of players at his position with his ice time' : '') + ' (he keeps ' + rng + ' of his gap from it, depending on the category), since the highest projections fell back this season and the lowest did better (Rules, section 1).';
   }
   // the rest-of-season blend weights from the build (DP.league.ros): "15-150" style range for the player's kind
+  // the share of them a skater's preseason number gets: less with little NHL history (ROS_K_NEW in the build)
+  function kShare(p) {
+    var n = !p.G && DP.league && DP.league.ros && DP.league.ros.kNew; if (!n) return 1;
+    var y = DP.E.Y0 - 3, gp = (p.h || []).reduce(function (s, h) { return s + (h[0] >= y * 10000 + y + 1 && h[0] < DP.E.Y0 * 10000 ? h[1] : 0); }, 0);
+    return Math.min(1, n[0] + (1 - n[0]) * gp / n[1]);
+  }
   function rosK(p) {
-    var r = DP.league && DP.league.ros, k = r && (p.G ? r.kG : r.k);
-    var v = k ? Object.keys(k).map(function (c) { return k[c]; }) : [];
+    var r = DP.league && DP.league.ros, k = r && (p.G ? r.kG : r.k), f = kShare(p);
+    var v = k ? Object.keys(k).map(function (c) { return Math.max(1, Math.round(k[c] * f)); }) : [];
     if (!v.length) return 'a set number of';
     var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
     return lo === hi ? String(lo) : lo + '-' + hi;
@@ -118,7 +124,7 @@
     else h += stat('Career NHL GP', U.fmt(p.cgp || 0), p.cgps === 'est' ? 'estimate (' + DP.sy(-1) + ' only)' : 'regular season, NHL API', '');
     h += '</div>';
     if (grad && p.inj && grad.week !== null && grad.week - Math.max(0, E.nowWeek()) < 8) h += '<div class="callout warn">Injury/absence flag: projected to graduate around week ' + (grad.week + 1) + ', but currently listed ' + esc(p.inj[4] ? 'as a contract holdout' : p.inj[0] + (p.inj[2] ? ' (' + p.inj[2] + ')' : '')) + '. Missed games push that back. If he hasn\'t graduated by the end of the regular season, he can stay at $0 next season too.</div>';
-    if (grad && grad.status === 'graduated') h += '<div class="callout warn">Has ' + p.cgp + ' career NHL games, past the ' + grad.thr + '-game line. He stays at $0 for the rest of the season and signs an ELC ($1.5M) in the offseason (or is dropped). If he\'s on the active roster he can\'t be moved back down to the minors.</div>';
+    if (grad && grad.status === 'graduated') h += '<div class="callout warn">Has ' + p.cgp + ' career NHL games, past the ' + grad.thr + '-game line. ' + (E.seasonOver() ? 'The season is over: his team signs him to an ELC (' + U.m(E.RULES.elcSalary || 1.5, 1) + ', 1 or 2 years) this summer or drops him.' : 'He stays at $0 for the rest of the season and signs an ELC (' + U.m(E.RULES.elcSalary || 1.5, 1) + ') in the offseason (or is dropped). If he\'s on the active roster he can\'t be moved back down to the minors.') + '</div>';
 
     // categories: 2025-26 actual vs 2026-27 projection
     var labels = p.G ? GKL : SKL;
@@ -572,9 +578,9 @@
     var top = rows.slice(0, 5), mine = me && me !== p.gm ? rows.find(function (r) { return r.t === me; }) : null;
     var h = '<p class="small muted">Use value: what adding him does for each team\'s lineup (depth, positions, categories) across the seasons it would control him, × that team\'s win-now weight, minus cap cost. Market value (same for everyone): <b>' + U.fmt(p.DV, 1) + '</b>.</p>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Status</th><th class="num">Worth to them</th><th class="num">vs ' + esc(U.teamAbbr(p.gm)) + '</th></tr></thead><tbody>' +
-      '<tr class="' + (p.gm === me ? 'mine' : '') + '"><td>' + U.teamChip(p.gm, { b: 1 }) + ' <span class="faint small">current team</span></td><td>' + DP.tierBadge(p.gm) + '</td><td class="num"><b>' + U.fmt(own, 1) + '</b></td><td></td></tr>' +
+      '<tr class="' + (p.gm === me ? 'mine' : '') + '"><td>' + U.teamChip(p.gm, { b: 1 }) + ' <span class="faint small">current team</span></td><td>' + DP.tierBadge(p.gm, 1) + '</td><td class="num"><b>' + U.fmt(own, 1) + '</b></td><td></td></tr>' +
       top.concat(mine && top.indexOf(mine) < 0 ? [mine] : []).map(function (r) {
-        return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td>' + DP.tierBadge(r.t) + '</td><td class="num">' + U.fmt(r.v, 1) + '</td><td class="num">' + ui.delta(r.v - own, 1) + '</td></tr>';
+        return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td>' + DP.tierBadge(r.t, 1) + '</td><td class="num">' + U.fmt(r.v, 1) + '</td><td class="num">' + ui.delta(r.v - own, 1) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     var best = rows[0];
     h += '<p class="small">' + (best && best.v > own + 0.5 ? 'Worth most to ' + U.teamChip(best.t, { b: 1 }) + ' (+' + U.fmt(best.v - own, 1) + ' more than to ' + esc(U.teamName(p.gm)) + '), so a deal there can help both sides.' : esc(U.teamName(p.gm)) + ' values him about as much as anyone: no obvious trade surplus.') + ' ' +

@@ -12,8 +12,8 @@ prospects did the day before, every morning from December 27 to January 6. It's 
 
 **1. The auction room is ready for you to try with people, and it's free.** [This guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md) takes about
 10 minutes in your browser. The computer plays every team nobody has signed in to, so two or three people are enough. **Try it alone first, on one
-phone:** no real phone has used it yet, and I can't test the public address from here. Two evenings were played here with made-up managers; the 38 things
-they stumbled over are fixed, and in the full auction every dollar, roster spot and contract year matched a separate count. The settings that need your word are on
+phone:** no real phone has used it yet, and I can't test the public address from here. Three evenings were played here with made-up managers, and what they
+stumbled over is fixed. A second set of rules, written separately, now replays whole auctions and checks every price, winner and clock. The settings that need your word are on
 [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.
 
 **2. The new version of the site is ready for your yes.** The menu has 50 pages instead of 69, and every old link still works. Look at
@@ -21,8 +21,8 @@ they stumbled over are fixed, and in the full auction every dollar, roster spot 
 what I kept, joined or dropped, and how to get a page back. The switch and the way back are rehearsed. Say yes by Tuesday, December 29, and it goes live on the 30th
 ([how](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md)). Nothing goes live without your yes.
 
-**3. One model change waits for the same yes.** Players are now compared with players who get the same ice time. It was 1 to 2% closer this season and 3 to 10%
-closer in three past ones. [The results in plain words](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/model-changes.md).
+**3. Four model changes wait for the same yes,** each tested on past seasons. The main one: players are compared with players who get the same ice time, which was
+1 to 2% closer this season and 3 to 10% closer in three past ones. The others: rookies' preseason numbers, how often shutouts tie, and fringe prospects. [The results in plain words](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/model-changes.md).
 
 **4. Worth a look on staging:**
 
@@ -34,10 +34,11 @@ closer in three past ones. [The results in plain words](https://github.com/gavin
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right; about a dozen
 smaller things weren't and are fixed. The one that mattered most: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of the 14 teams.
 
-**6. The failed-run emails are over.** You'd still get one if the nightly itself fails or holds back bad data, because then the live site is out of date.
+**6. The failed-run emails are fixed for good.** One bad night no longer emails you, because the next one usually puts it right. You only hear about trouble that lasts
+two days or more, when the live site really is out of date. The first refresh with the new rules ran clean today.
 
 **To announce it:** pictures for the group chat of [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_FOR_THE_CHAT.png) and [the auction test night](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/TEST_NIGHT_FOR_THE_CHAT.png).
-**Still to come:** the last three World Juniors rosters (USA, Finland and Latvia). **Two questions that can wait** are under "What needs you".
+**Still to come:** the last two World Juniors rosters (Finland and Latvia, due December 24 and 25). **Two questions that can wait** are under "What needs you".
 
 ## In one minute
 
@@ -78,6 +79,10 @@ smaller things weren't and are fixed. The one that mattered most: the Pickup Pla
   full one, every dollar, roster spot and contract year matched a separate count.
 - *How long yours would take* (simulated): about a week with today's settings, 3 to 4 days with a 12-hour clock, 2 hours as a live night.
 - *A fresh reviewer read all of its code* and found 13 rare faults, such as a corrected sale that could take a team further over its cap. Then 16,000 random auctions found two more. All are fixed.
+- *A second round on December 23* went over the room, its server and every clock again. The ones that mattered: a bid on a player who was taken down came back by itself the next time he
+  was up; a player could be sold seconds after a bid was undone; a computer that froze for a few seconds sold somebody nobody could bid on. All fixed, each with a test.
+- *New:* "Last players" ends an evening: nobody new goes up, and the auction is over when the last one is sold.
+- *If anybody ever doubts a result*, one command replays the whole auction by a second set of rules and says whether every price and winner is right.
 - *New:* your auction plan prints on one page, with your prices, the best players left at each position, and room to write who went where.
 - *One rule I changed:* a $1.0M win with a hometown discount costs $0.9M, because that's what Doughty and Podkolzin cost last summer. The other settings are on
   [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.

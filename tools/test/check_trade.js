@@ -38,7 +38,8 @@ ok(near(E.baseSim().reduce((s, r) => s + r.champ, 0), 1, 1e-9), 'title odds sum 
 E.teams.forEach((t) => { const u = E.useValue(t, [], []); ok(near(u.total, 0), `no-op use value is 0 for ${t}`); });
 const top = E.teams.slice().sort((a, b) => C[b].k[0] - C[a].k[0])[0];
 const bottom = E.teams.slice().sort((a, b) => C[a].k[0] - C[b].k[0])[0];
-const vet = E.rosters[bottom].filter((p) => p.yVal && p.yVal[0] > 1).sort((a, b) => b.yVal[0] - a.yVal[0])[0];
+// (the best one who would get into the contender's lineup: a deep roster can have no room for the very best on some nights)
+const vet = E.rosters[bottom].filter((p) => p.yVal && p.yVal[0] > 1).sort((a, b) => b.yVal[0] - a.yVal[0]).find((p) => E.useValue(top, [p], []).g0 > 0);
 if (vet) {
   ok(E.valueGap(vet, top) > 0, `${vet.n} is worth more to contender ${top} than to ${bottom}`);
   const uTop = E.useValue(top, [vet], []), uBot = E.useValue(bottom, [], [vet]);
@@ -183,12 +184,12 @@ E.teams.forEach((t) => {
 // ---- in-season proration: this season's value shrinks as weeks lock; later seasons don't
 {
   const vet2 = E.P.filter((p) => p.gm && p.yVal && p.yVal[0] > 2).sort((a, b) => b.yVal[0] - a.yVal[0])[0];
-  const early = E.now() < new Date('2027-01-28T15:00:00Z'), dv0 = vet2.DV, later0 = vet2.yVal.slice(1).reduce((s, v, i) => s + Math.pow(E.DISCOUNT, i + 1) * v, 0);
+  const remNow = E.remFrac(), dv0 = vet2.DV, later0 = vet2.yVal.slice(1).reduce((s, v, i) => s + Math.pow(E.DISCOUNT, i + 1) * v, 0);
   ok(near(E.remFrac(), 1, 1e-9) || E.lockWeek() !== 0, 'full season ahead before week 1 locks');
   DP.nowOverride = '2027-01-28T15:00:00Z'; E.init();
   const v2 = E.byId[vet2.id], rem = E.remFrac();
   ok(rem > 0.1 && rem < 0.5, `about a quarter of the season left at the deadline (${rem.toFixed(2)})`);
-  if (early) ok(v2.DV < dv0, `${v2.n}: market value lower at the deadline (${dv0.toFixed(1)} → ${v2.DV.toFixed(1)})`);
+  if (rem < remNow) ok(v2.DV < dv0, `${v2.n}: market value lower at the deadline (${dv0.toFixed(1)} → ${v2.DV.toFixed(1)})`);   // (less is left than today: not from the deadline on)
   ok(near(v2.DV, later0 + v2.yVal[0] * rem, 1e-6), 'DV = remaining share of this season + later seasons');
   DP.nowOverride = '2027-05-01T15:00:00Z'; E.init();
   ok(near(E.remFrac(), 0), 'nothing left after the last lock');
@@ -329,6 +330,12 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
     ok(rel.cost.slice(y).every((v) => v === null) && rel.status[y] === 'UFA', `released: nothing on the books after graduation for ${p.n}`);
     if (one.dec.length && two.dec.length) ok(one.dec[0].y === two.dec[0].y - 1, `ELC-up decision moves up a year with a 1-year ELC (${p.n})`);
   });
+  // the team may release him at graduation: his value never goes below zero for an ELC nobody has to sign, and the path
+  // (cap space, planner, contracts) still has the ELC teams really sign
+  const mnr = E.P.filter((p) => p.gm && p.ct === 'MNR'), later = (p) => p.yVal.reduce((s, v, y) => s + Math.pow(E.DISCOUNT, y) * v * (y ? 1 : E.remFrac()), 0);
+  ok(mnr.every((p) => p.DV > -1e-9), 'no MNR player is worth less than nothing: ' + mnr.filter((p) => p.DV <= -1e-9).map((p) => p.n).join(', '));
+  ok(mnr.every((p) => near(p.DV, later(p), 1e-6)), 'an MNR player\'s value is the sum of his seasons');
+  ok(mnr.filter((p) => p.grad !== null && p.grad < 6).every((p) => p.yStatus[p.grad + 1] === 'ELC' && p.yCost[p.grad + 1] === E.RULES.elcSalary), 'every graduate has his ELC on the books');
   // re-sign decisions: any listed term can be forced, or the player let go
   const decs = E.P.filter((p) => p.gm && p.ct !== 'MNR' && p.yDec && p.yDec[0] && p.yDec[0].opts);
   ok(decs.length > 0, 'there are re-sign decisions in the window');
@@ -353,6 +360,26 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
   // the one-year $1.75M extension: written on next season's sheet as ELC1, then UFA
   const x = Object.assign({}, elcs[0], { cy: [1.75, 'UFA', null, null, null, null, null] }), cx = E.costPath(x, elcs[0].yWar);
   ok(cx.dec.length === 0 && cx.cost[0] === 1.75 && cx.status.slice(1).every((v) => v === 'UFA'), 'a one-year ELC extension ends in free agency, with no second set of ELC options');
+}
+
+// ---- a signed RFA deal ('RFA1' on file) is valued like any other contract: an overpaid season costs at least the dead cap of
+// dropping him. Only a season the model re-signs him for ('RFA 3yr', 'ELC ext') can be declined for nothing (it counted as 0
+// too until 2026-12-23: Zegras was 1.1 too high)
+{
+  const L = E.LENS_MODEL, want = (p, y) => {
+    const c = p.yCost[y], w = Math.max(0, p.yWar[y]), st = p.yStatus[y], dy = E.dpwY(y);
+    if (c === null) return 0;
+    const v = w - L.lam * Math.max(0, c - E.RULES.minSalary) / dy;
+    if (st === 'contract' || st === p.ct) return Math.max(v, E.deadCapCounts(p) ? -L.lam * E.RULES.deadCapPct * c / dy : 0);
+    return /^RFA \d|^ELC ext/.test(st) ? Math.max(0, v) : v;
+  };
+  const rf = E.P.filter((p) => p.gm && p.ct === 'RFA1' && p.yVal), all = E.P.filter((p) => p.gm && p.yVal && p.yWar);
+  rf.forEach((p) => ok(near(p.yVal[0], want(p, 0)), `${p.n}: this season of a signed RFA deal is ${want(p, 0).toFixed(3)}, not ${p.yVal[0].toFixed(3)}`));
+  all.forEach((p) => {
+    const dv = E.YEARS.reduce((s, _, y) => s + Math.pow(L.disc, y) * want(p, y) * (y === 0 ? E.remFrac() : 1), 0);
+    if (E.YEARS.length === 7) ok(near(p.DV, dv), `${p.n}: dynasty value worked out by hand from his WAR and contract path (${dv.toFixed(3)}, engine ${p.DV.toFixed(3)})`);
+    ok(near(E.dvWith(p, L), p.DV), `${p.n}: the default lens gives the same value`);
+  });
 }
 
 // ---- the rules worked out by hand on made-up contracts, rosters and settings (2026-12-23, from tools/test/mutate.js: small

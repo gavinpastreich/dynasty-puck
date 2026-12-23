@@ -120,7 +120,8 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   eq([d2.by, d2.bid, d2.pay, d2.term, d2.htd], ['B', 1000, 900, 5, 1], 'hometown team pays 90% of $10.0M; the bid sets 5 years');
   eq(A.thru(S, d2.term), '2031-32', 'a 5-year deal from 2027-28 runs through 2031-32');
   eq(A.payFor(S, 'B', 'p2', 100), 90, 'a $1.0M win costs the hometown team $0.9M, as in 2026');
-  S.settings.minSalary = 100; eq([A.payFor(S, 'B', 'p2', 100), A.payFor(S, 'B', 'p2', 105), A.payFor(S, 'B', 'p2', 120)], [100, 100, 108], 'with a floor of $1.0M the discount never takes a salary under it'); S.settings.minSalary = 90;
+  S.settings.minSalary = 100; eq([A.payFor(S, 'B', 'p2', 100), A.payFor(S, 'B', 'p2', 105), A.payFor(S, 'B', 'p2', 120)], [100, 100, 108], 'with a floor of $1.0M the discount never takes a salary under it');
+  eq([50, 60, 99, 100, 111, 112].map((b) => A.payFor(S, 'B', 'p2', b)), [50, 60, 99, 100, 100, 101], 'a bid under that floor already (a minimum bid of $0.5M) isn\'t taken further under it'); S.settings.minSalary = 90;
   // the target set before the start bids when p3 comes up
   must(go(S, T0 + 6 * H, 'C', { type: 'nominate', pid: 'p3', amt: 100 }), 'C nominates p3');
   eq([lotFor(S, 'p3').by, lotFor(S, 'p3').bid], ['A', 110], 'A\'s max set before the auction bid one step over');
@@ -252,13 +253,30 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   eq(A.myMax(S, 'B', 'p1'), 0, 'B\'s max from the undone bid is gone');
   eq(A.myMax(S, 'A', 'p1'), 300, 'A\'s own max stays');
   ok(S.log.filter((e) => e.l === L.id && e.u).length === 1, 'the undone bid is marked in the history');
+  // undone with his old clock nearly out: he isn't sold before anybody can answer
+  (function () {
+    const run = (set, bidAt, undoAt) => { const W = mk({ settings: Object.assign({ openSecs: 86400, extSecs: 43200 }, set) }), x = 24 * H; go(W, T0, null, { type: 'cm.start' }, true); go(W, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 });
+      must(go(W, T0 + x - bidAt, 'B', { type: 'bid', lot: 'L1', amt: 1500 }), 'undo, clock: a slip'); must(go(W, T0 + x - undoAt, null, { type: 'cm.undo', lot: 'L1' }, true), 'undo, clock: undone'); return (W.lots[0].ends - (T0 + x - undoAt)) / 1000; };
+    eq(run({}, 40e3, 20e3), 3600, 'undo, clock: 20 s were left on a 24-hour clock: an hour now');
+    eq(run({}, 5 * H, 4 * H), 4 * 3600, 'undo, clock: with 4 hours left it is his old clock');
+    eq(run({}, 40e3, -20e3), 43200, 'undo, clock: his old time ran out meanwhile: what a new high bid leaves');
+    eq(run({ extSecs: 12 }, 5e3, 2e3), 9, 'undo, clock: 12-second bids: never more than he had before the undo');
+    eq(run({ extSecs: 0 }, 40e3, 20e3), 20, 'undo, clock: bids that add no time: nothing to put back');
+  })();
   must(go(S, T0 + 3 * M, 'B', { type: 'bid', lot: L.id, amt: 200 }), 'B bids $2.0M for real');
   eq([L.by, L.bid], ['A', 210], 'A\'s max answers');
   must(go(S, T0 + 4 * M, null, { type: 'cm.void', lot: L.id, why: 'nominated by mistake' }, true), 'the commissioner takes the lot down');
   ok(!lotFor(S, 'p1') && A.available(S, 'p1'), 'p1 is back in the pool');
   eq(S.tok.A, 2, 'A got his nomination back');
   eq(A.myMax(S, 'A', 'p1'), 0, 'the max A\'s nomination set goes with the lot (it would bid again the next time p1 is up)');
-  eq(A.myMax(S, 'B', 'p1'), 200, '...B\'s own max on p1 stays');
+  eq(A.myMax(S, 'B', 'p1'), 0, '...and B\'s plain $2.0M: it never set a max, so nothing bids for it the next time he\'s up');
+  // the same with a max: the ones other teams chose stay, and bid when he's up again
+  (function () {
+    const W = mk(), at = T0 + M; go(W, T0, null, { type: 'cm.start' }, true); go(W, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 });
+    must(go(W, at, 'B', { type: 'bid', lot: 'L1', amt: 200 }), 'taken down: a plain bid'); must(go(W, at, 'C', { type: 'bid', lot: 'L1', amt: 250, max: 400 }), 'taken down: a bid with a max'); must(go(W, at + 1, 'D', { type: 'max', pid: 'p1', amt: 300 }), 'taken down: a max');
+    must(go(W, at + 2, null, { type: 'cm.void', lot: 'L1' }, true), 'taken down'); eq(['A', 'B', 'C', 'D'].map((t) => A.myMax(W, t, 'p1')), [0, 0, 400, 300], 'taken down: only the maxes chosen stay');
+    must(go(W, at + 3, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'taken down: up again'); eq([W.lots[0].by, W.lots[0].bid, W.log.some((e) => e.l === 'L2' && e.t === 'B')], ['C', 310, false], 'taken down: C and D\'s maxes bid, nothing bids for B');
+  })();
   // a sale given back to the pool, and one reopened
   go(S, T0 + 5 * M, 'C', { type: 'nominate', pid: 'p2', amt: 150 });
   A.tick(S, T0 + 2 * H);
@@ -293,6 +311,7 @@ const lotFor = (S, pid) => A.openLot(S, pid);
     eq(A.entries(W), [], 'nothing to enter before a sale');
     go(W, T0, 'C', { type: 'nominate', pid: 'p2', amt: 150 }); A.tick(W, T0 + 2 * H);
     must(go(W, T0 + 2 * H, null, { type: 'cm.assign', pid: 'p5', team: 'D', amt: 500 }, true), 'a second sale');
+    { const was = JSON.stringify(W); no(go(W, T0 + 2 * H, null, { type: 'cm.entered', pids: ['p5'], on: 0 }, true), 'unticking what was never ticked', /Nothing changed/); eq(JSON.stringify(W), was, 'a refused tick leaves nothing behind (--verify compares to the letter)'); }
     let e = A.entries(W); const sale = A.sale(W, 'p5');
     eq(e.map((x) => [x.pid, x.t, x.sal, x.ct, x.y, x.ok]), [['p2', 'C', A.sale(W, 'p2').pay, 'BID', 1, false], ['p5', 'D', sale.pay, 'BID', sale.term, false]], 'each sale: team, salary after a hometown discount, BID, years');
     no(go(W, T0 + 2 * H, 'D', { type: 'cm.entered', pids: ['p5'] }), 'ticking is the commissioner\'s', /Only the commissioner/);
@@ -322,8 +341,13 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   eq([R.by, R.bid, R.ends], ['D', 120, T0 + 4 * H + 600e3], 'reopened at the same bid with the extension on the clock');
   // assign: over the limit needs force
   no(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 9999 }, true), 'assign over the max refused', /over A.*max bid|to do it anyway/);
+  (function () {   // out of the pool, sold all the same, given back: the pages have to hear he's in it again
+    const W = mk(), cm = (a) => must(go(W, T0, null, a, true), 'out, sold, back: ' + a.type); cm({ type: 'cm.start' }); cm({ type: 'cm.pool', pid: 'p4', remove: true }); const pv = W.pv;
+    cm({ type: 'cm.assign', pid: 'p4', team: 'A', amt: 250 }); cm({ type: 'cm.unsell', lot: A.sale(W, 'p4').id, how: 'pool' }); ok(A.available(W, 'p4') && W.pv > pv, 'out, sold, back: he can be put up, and the pool has a new number');
+  })();
   must(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 250, why: 'phoned in' }, true), 'assign p4 to A at $2.5M');
   eq([A.sale(S, 'p4').by, A.sale(S, 'p4').term], ['A', 1], 'p4 is A\'s on a 1-year band');
+  no(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p6', team: 'A', amt: 1e308, force: true }, true), 'a price past any sum', /too high/);
   {
     // nominations go to the winner: a reopened sale takes back the one its close gave; one the commissioner entered gave none
     const W = mk({ settings: { openSecs: 3600, extSecs: 600, nomPerTeam: 2, tokenTo: 'winner' } });
@@ -343,6 +367,8 @@ const lotFor = (S, pid) => A.openLot(S, pid);
     eq([W.tok.C, W.tok.B], [c0 - 1, b0], '...C\'s nomination taken back, B\'s untouched');
     A.tick(W, T0 + 5 * H);
     eq(W.tok.C, c0, '...and given back when it closes again');
+    must(go(W, T0 + 5 * H, null, { type: 'cm.fixsale', lot: A.sale(W, 'p5').id, team: 'D', amt: 150 }, true), 'winner tokens: the sale was D\'s');
+    eq([W.tok.C, W.tok.D, W.tok.B], [c0 - 1, 3, b0], '...so the nomination it gave is D\'s too');
   }
   // pool edits
   must(go(S, T0 + 4 * H, null, { type: 'cm.pool', add: { id: 'x1', n: 'Late Signing', pos: 'D' } }, true), 'a player added to the pool');
@@ -458,6 +484,7 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   must(go(S, T0, null, { type: 'cm.settings', patch: { minBid: 120 } }, 1), 'lock: before the start the rules change freely');
   must(go(S, T0, null, { type: 'cm.start' }, 1), 'lock: start');
   no(go(S, T0 + 1, null, { type: 'cm.settings', patch: { minBid: 150 } }, 1), 'lock: after the start a rule change is refused', /locked/);
+  no(go(S, T0 + 1, null, { type: 'cm.settings', patch: { futureCap: 'block' } }, 1), 'lock: ... in words that read right for every rule', /to change this \(a later season over the cap\)$/);
   must(go(S, T0 + 1, null, { type: 'cm.settings', patch: { name: 'Renamed' } }, 1), 'lock: the name can still change');
   must(go(S, T0 + 2, null, { type: 'cm.settings', patch: { minBid: 150 }, force: true }, 1), 'lock: "anyway" changes it');
   ok(/rules were locked/.test(S.log[S.log.length - 1].x), 'lock: the history says it was changed after the start');
@@ -842,8 +869,9 @@ function mkCalls(o) {
   must(cm(T0 + 112 * M, { type: 'cm.unsell', lot: d.id, how: 'reopen' }), 'paused clocks: the sale reopened');
   must(cm(T0 + 500 * M, { type: 'cm.resume' }), 'paused clocks: resumed'); A.tick(S, T0 + 501 * M);
   eq([lotFor(S, 'p1') && lotFor(S, 'p1').ends - T0, S.lots.length], [530 * M, 2], 'paused clocks: the reopened lot has its 30 minutes, not 0');
+  eq(lotFor(S, 'p2')._u[0].ends - T0, 504 * M, 'paused clocks: the clock an undo would put back stood still too: the 4 minutes it had when the pause began');
   must(cm(T0 + 502 * M, { type: 'cm.undo', lot: lotFor(S, 'p2').id }), 'paused clocks: the bid undone after the pause');
-  eq(lotFor(S, 'p2').ends - T0, 504 * M, 'paused clocks: and the 4 minutes it had left when the pause began, less the 2 since');
+  eq(lotFor(S, 'p2').ends - T0, 529 * M, 'paused clocks: with 2 of them left, he keeps the 27 minutes he had before the undo');
   must(cm(T0 + 503 * M, { type: 'cm.pause' }), 'paused clocks: paused again'); must(cm(T0 + 504 * M, { type: 'cm.clock', lot: lotFor(S, 'p2').id, secs: 600 }), 'paused clocks: a clock set');
   eq(lotFor(S, 'p2').ends - T0, 513 * M, 'paused clocks: the page shows the new time at once');
   must(cm(T0 + 600 * M, { type: 'cm.resume' }), 'paused clocks: resumed again'); eq(lotFor(S, 'p2').ends - T0, 610 * M, 'paused clocks: and it runs from there');
@@ -959,8 +987,8 @@ function mkCalls(o) {
 (function () {
   const S = mk(); must(go(S, T0, null, { type: 'cm.start' }, 1), 'odd input: started'); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'odd input: p1 up');
   const odd = [null, {}, [], { toString: 1, valueOf: 1 }, 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', 0, -1, 1.5, 1e308, true, 'x'.repeat(5000), [null], [{ pid: 'constructor' }], [{ pid: { toString: 1 } }]];
-  const keys = ['pid', 'lot', 'team', 'amt', 'max', 'y', 'a', 'items', 'picks', 'patch', 'cap', 'order', 'minSecs', 'secs', 'text', 'add', 'htd', 'budget', 'spots', 'tok', 'name', 'on', 'how', 'why', 'teams', 'pool', 'calls', 'caps'];
-  const types = ['nominate', 'bid', 'max', 'pass', 'chat', 'queue', 'call', 'cm.settings', 'cm.call', 'cm.calls', 'cm.sync', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.assign', 'cm.fixsale', 'cm.team', 'cm.clock', 'cm.turn', 'cm.order', 'cm.bid', 'cm.nominate', 'cm.pool', 'constructor', '__proto__'];
+  const keys = ['pid', 'lot', 'team', 'amt', 'max', 'y', 'a', 'items', 'picks', 'patch', 'cap', 'order', 'minSecs', 'secs', 'text', 'add', 'htd', 'budget', 'spots', 'tok', 'name', 'on', 'how', 'why', 'teams', 'pool', 'calls', 'caps', 'pids', 'sigs'];
+  const types = ['nominate', 'bid', 'max', 'pass', 'chat', 'queue', 'call', 'cm.settings', 'cm.call', 'cm.calls', 'cm.sync', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.assign', 'cm.fixsale', 'cm.team', 'cm.clock', 'cm.turn', 'cm.order', 'cm.bid', 'cm.nominate', 'cm.pool', 'cm.entered', 'constructor', '__proto__'];
   const base = { pid: 'p2', lot: 'L1', team: 'B', amt: 200 }, bad = [];
   types.forEach((type) => keys.forEach((k) => odd.forEach((v) => {
     const X = JSON.parse(JSON.stringify(S)); if (type === 'cm.resume') X.paused = { at: T0, why: '', rem: {}, turn: 0 };
@@ -971,6 +999,14 @@ function mkCalls(o) {
       if (X.lots.some((l) => !/^p\d+$/.test(l.pid) || !(l.ends > 0)) || Object.keys(X.pool).some((p) => !X.pool[p] || !X.pool[p].n)) bad.push(type + ' ' + k + '=' + (typeof v === 'string' ? v.slice(0, 20) : typeof v) + ': a broken lot or player');
     } catch (e) { bad.push(type + ' ' + k + '=' + (typeof v === 'string' ? v.slice(0, 20) : typeof v) + ' threw ' + e.message); }
   })));
+  // the same inside a list or a player, with contract calls still to make, and no amount that breaks the sums
+  const C = mkCalls(), inside = (v) => [[{ type: 'cm.calls', picks: [{ pid: 'r1', y: v }] }, 1], [{ type: 'cm.calls', picks: [{ pid: 'r1', y: 1, a: v }] }, 1], [{ type: 'cm.calls', picks: [v] }, 1], [{ type: 'cm.call', pid: 'r1', y: v }, 1], [{ type: 'call', pid: 'r1', y: v }],
+    [{ type: 'cm.entered', pids: [v] }, 1], [{ type: 'cm.entered', pids: ['p1'], sigs: [v] }, 1], [{ type: 'queue', items: [{ pid: 'p1', amt: v }, v] }], [{ type: 'cm.assign', pid: 'p1', team: 'B', amt: v, force: 1 }, 1]].concat(['id', 'n', 'pos', 'nhl', 'age', 'v', 'htd', 'from', 'note'].map((k) => [{ type: 'cm.pool', add: Object.assign({ id: 'z1', n: 'Zed' }, { [k]: v }) }, 1]));
+  const finite = (x) => typeof x === 'number' ? isFinite(x) : !x || typeof x !== 'object' || Object.values(x).every(finite);
+  odd.forEach((v) => inside(v).forEach(([a, cm]) => {
+    const X = JSON.parse(JSON.stringify(C)), was = JSON.stringify(X), what = JSON.stringify(a).slice(0, 90);
+    try { const r = A.apply(X, { at: T0 + 5e3, by: { t: cm ? null : 'A', c: cm || 0 }, a }); if (!r.ok && JSON.stringify(X) !== was) bad.push(what + ': refused but changed'); if (!finite(X)) bad.push(what + ': a sum that isn\'t a number'); if (r.ok) A.view(X, 'A'); } catch (e) { bad.push(what + ' threw ' + e.message); }
+  }));
   eq(bad.slice(0, 12), [], 'odd input: every one answered, nothing half done');
   no(go(S, T0 + 1e3, 'B', { type: 'nominate', pid: 'constructor', amt: 100 }), 'odd input: "constructor" isn\'t a player'); no(go(S, T0 + 1e3, 'B', { type: 'max', pid: '__proto__', amt: 100 }), 'odd input: nor is "__proto__"');
   no(go(S, T0 + 1e3, null, { type: 'cm.settings', patch: { constructor: 5, firstSeason: ['2027-28'] } }, 1), 'odd input: settings', /First season/);
@@ -1402,6 +1438,45 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   must(cm({ type: 'cm.settings', patch: { htdPct: 10 } }), 'over and reopened: the discount back'); must(cm({ type: 'cm.unsell', lot: id, how: 'reopen' }), 'over and reopened: at what it paid, he can go back up'); eq(A.room(S, 'B').money, was, 'over and reopened: B stands where it did');
 })();
 
+// the last players: nobody new goes up (a manager, a queue, a turn, a refill), the clocks run on, and with the last one sold it's over
+(function () {
+  let S; const cm = (at, a, m) => must(go(S, at, null, a, 1), 'last: ' + (m || a.type)), left = (pid) => lotFor(S, pid).ends, was = (k) => S.log.filter((e) => e.k === k), same = () => JSON.stringify(S);
+  // nominations a few each, with a queue waiting
+  S = mk({ settings: { openSecs: 600, extSecs: 120, nomPerTeam: 1 } }); no(go(S, T0, null, { type: 'cm.last' }, 1), 'last: not before the start', /started/); cm(T0, { type: 'cm.start' });
+  no(go(S, T0, null, { type: 'cm.last', off: 1 }, 1), 'last: nothing to take back', /already/); no(go(S, T0, 'A', { type: 'cm.last' }), 'last: not a manager\'s to call');
+  must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: p1 is up'); must(go(S, T0, 'A', { type: 'queue', on: 'now', items: [{ pid: 'p2' }] }), 'last: A queues p2'); const ends = left('p1');
+  no(go(S, T0 + M, null, { type: 'cm.end' }, 1), 'last: ending with a player up says what to do instead', /still up.*"Last players".*when he's sold/);
+  cm(T0 + M, { type: 'cm.last' }); eq([left('p1'), S.last, S.log[S.log.length - 1].n], [ends, { at: T0 + M, end: 1, t: 0 }, 1], 'last: his clock runs on'); eq(A.view(S, 'A').last, { at: T0 + M, end: 1 }, 'last: every page is told');
+  no(go(S, T0 + M, null, { type: 'cm.last' }, 1), 'last: called twice', /Nothing changed/); no(go(S, T0 + M, null, { type: 'cm.end' }, 1), 'last: it ends by itself', /ends by itself when he's sold/);
+  no(go(S, T0 + M, 'B', { type: 'nominate', pid: 'p3', amt: 100 }), 'last: a manager can\'t put anyone up', /commissioner called the last ones/); must(go(S, T0 + 2 * M, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 110 }), 'last: bids count as ever');
+  cm(T0 + 2 * M, { type: 'cm.nominate', team: 'C', pid: 'p4', amt: 100 }, 'the commissioner still can'); A.tick(S, ends); eq([S.status, S.lots.map((l) => l.pid)], ['live', ['p4']], 'last: p1 is sold, and A\'s queue puts nobody up with the nomination that came back');
+  A.tick(S, T0 + 12 * M); eq([S.status, was('end').length, was('end')[0].cm, was('note').length, S.lots.length], ['done', 1, undefined, 1, 0], 'last: the last one is sold and it\'s over, with the auction in a few lines');
+  // reopened to put something right: still nobody new, and it doesn't end again at once
+  cm(T0 + H, { type: 'cm.reopenAuction' }); A.tick(S, T0 + H + 1); eq([S.status, S.lots.length, S.last.end], ['live', 0, 0], 'last: reopened, it stays open and nobody goes up'); cm(T0 + H, { type: 'cm.unsell', lot: S.done.find((d) => d.pid === 'p1').id, how: 'reopen' }, 'the sale put back up'); A.tick(S, T0 + 2 * H); eq(S.status, 'live', 'last: sold again, and it waits for the commissioner');
+  cm(T0 + 2 * H, { type: 'cm.last', off: 1 }, 'taken back'); eq([S.last, A.view(S, 'A').last], [undefined, undefined], 'last: taken back leaves nothing'); A.tick(S, T0 + 2 * H); ok(!!lotFor(S, 'p2'), 'last: ... and A\'s queue goes on'); A.tick(S, T0 + 3 * H); eq(S.status, 'live', 'last: and the auction doesn\'t end by itself any more');
+  // the room stays open instead, and the other way round while they're up
+  must(go(S, T0 + 3 * H, 'B', { type: 'nominate', pid: 'p5', amt: 100 }), 'last: p5 is up'); cm(T0 + 3 * H, { type: 'cm.last', end: 0 }); A.tick(S, T0 + 4 * H); eq([S.status, S.lots.length], ['live', 0], 'last: with "stay open" it waits'); no(go(S, T0 + 4 * H, 'C', { type: 'nominate', pid: 'p6', amt: 100 }), 'last: ... with nobody new', /last ones/);
+  cm(T0 + 4 * H, { type: 'cm.last', end: 1 }, 'end after all'); eq(S.last.at, T0 + 3 * H, 'last: since when stays'); ok(A.nextDue(S) > 0 && A.nextDue(S) <= T0 + 4 * H, 'last: nobody up, so it is over at the next look'); A.tick(S, T0 + 4 * H); eq(S.status, 'done', 'last: over');
+  // turns: the clock to nominate stops, and the same team is on it again when it's taken back
+  S = mk({ settings: { nomMode: 'turns', nomSecs: 60, openSecs: 600, maxLots: 1 } }); cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: turns, p1 is up'); must(go(S, T0, 'B', { type: 'queue', on: 'late', items: [{ pid: 'p2' }] }), 'last: B\'s queue, for a turn that runs out'); eq(S.order[S.turn.i], 'B', 'last: B is on the clock');
+  cm(T0 + M, { type: 'cm.last', end: 0 }); eq(S.turn, null, 'last: turns, nobody is on the clock'); no(go(S, T0 + M, null, { type: 'cm.turn', team: 'C' }, 1), 'last: no turn to hand out', /let teams nominate again/); A.tick(S, T0 + H); A.tick(S, T0 + 2 * H); eq([S.lots.length, S.turn, S.paused, was('miss').length], [0, null, null, 0], 'last: turns, nobody misses a turn and nothing pauses');
+  cm(T0 + 2 * H, { type: 'cm.settings', patch: { nomMode: 'tokens' } }); cm(T0 + 2 * H, { type: 'cm.settings', patch: { nomMode: 'turns' } }); eq(S.turn, null, 'last: new rules hand no turn out either'); cm(T0 + 2 * H, { type: 'cm.last', off: 1 }); eq([S.order[S.turn.i], S.turn.ends], ['B', T0 + 2 * H + M], 'last: taken back, B is on the clock again, with a whole turn');
+  A.tick(S, T0 + 2 * H + M); ok(lotFor(S, 'p2').nomBy === 'B', 'last: ... and its queue has its turn'); cm(T0 + 3 * H, { type: 'cm.last' }); A.tick(S, T0 + 3 * H); eq(S.status, 'done', 'last: turns, over with the last one sold');
+  // paused, then called and taken back; the clock time left stays
+  S = mk({ settings: { nomMode: 'turns', nomSecs: 60, openSecs: 600 } }); cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: paused, p1 is up'); cm(T0 + M, { type: 'cm.pause' }); cm(T0 + 2 * M, { type: 'cm.last' }); A.tick(S, T0 + H); eq([S.status, S.lots.length], ['live', 1], 'last: called in a pause, his clock stands');
+  cm(T0 + H, { type: 'cm.resume' }); eq([left('p1') - T0 - H, S.turn], [9 * M, null], 'last: resumed with what he had left and nobody on the clock'); A.tick(S, T0 + H + 9 * M); eq(S.status, 'done', 'last: and over when he is sold');
+  // the overnight pause: his clock waits for the morning, and so does the end
+  S = mk({ settings: { openSecs: 6 * 3600, sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' }, sleepBids: false } }); const N = Date.UTC(2027, 6, 14, 2, 0); cm(N, { type: 'cm.start' }); must(go(S, N, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: p1 is up at 10 PM'); cm(N + M, { type: 'cm.last' });
+  A.tick(S, N + 8 * H); eq(S.status, 'live', 'last: overnight it isn\'t over'); eq(left('p1'), Date.UTC(2027, 6, 14, 16, 0), 'last: his clock goes on to noon'); A.tick(S, left('p1')); eq(S.status, 'done', 'last: over at noon');
+  // nominations that go to the winner: an empty board hands none out while nobody can go up, and does once it's taken back
+  S = mk({ settings: { openSecs: 600, extSecs: 120, nomPerTeam: 1, tokenTo: 'winner' } }); cm(T0, { type: 'cm.start' }); ['A', 'B', 'C', 'D'].forEach((t, i) => must(go(S, T0, t, { type: 'nominate', pid: 'p' + (i + 1), amt: 100 }), 'last: winner, ' + t)); ['p1', 'p2', 'p3', 'p4'].forEach((p) => { if (lotFor(S, p).by !== 'A') must(go(S, T0 + 1, 'A', { type: 'bid', lot: lotFor(S, p).id, amt: 110 }), 'last: A wins ' + p); });
+  cm(T0 + M, { type: 'cm.last', end: 0 }); A.tick(S, T0 + H); A.tick(S, T0 + 2 * H); eq([S.tok.B, S.dry], [0, undefined], 'last: no nominations handed out on an empty board'); cm(T0 + 2 * H, { type: 'cm.last', off: 1 }); A.tick(S, T0 + 2 * H); A.tick(S, T0 + 3 * H); eq(S.tok.B, 1, 'last: they are once teams can nominate again');
+  // an undo and a player taken down work as ever; with the last one down it's over
+  S = mk({ settings: { openSecs: 600, extSecs: 120 } }); cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: undo, p1 is up'); cm(T0, { type: 'cm.last' }); must(go(S, T0 + 1, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 110 }), 'last: B bids'); cm(T0 + 2, { type: 'cm.undo', lot: lotFor(S, 'p1').id }); eq([lotFor(S, 'p1').by, !!S.last], ['A', true], 'last: undone, and still the last players');
+  const copy = JSON.parse(same()); cm(T0 + 3, { type: 'cm.void', lot: lotFor(S, 'p1').id }); A.tick(S, T0 + 4); eq(S.status, 'done', 'last: the last one taken down, it\'s over'); A.tick(copy, T0 + 10 * M); eq(copy.status, 'done', 'last: a backup from before goes on the same way');
+  ok(/last,.*yes/.test(A.historyCsv(S)), 'last: the history file has it');
+})();
+
 // ------------------------------------------------------------------ against the rules written out again, the slow way (2026-12-23,
 // from tools/test/mutate.js: small bugs planted in these sums that every check above let through). The most a team can bid is
 // found here by trying every price; the clock by walking minute by minute; a price settled by max bids by the auction's own rule
@@ -1411,7 +1486,7 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   for (let k = 0; k < 500; k++) {
     const unit = pick([1, 1, 5, 10]), set = { unit, minBid: pick([100, 100, 50, 150]), step: 10, reserve: rnd() < 0.6, htdPct: pick([10, 0, 25]), minSalary: 100, maxBid: pick([0, 0, 0, 600]), futureCap: pick(['off', 'warn', 'block', 'block', 'block']), nomPerTeam: 5,
       caps: pick([[], [2000, 2100, 2200], [2000, 1700, 1800, 1500]]), bands: [[100, 290, 1], [300, 440, 2], [450, 740, 3], [750, null, 5]] };
-    const S = mk({ teams: T, settings: set }), C = set.caps, term = (b) => (b < 300 ? 1 : b < 450 ? 2 : b < 750 ? 3 : 5), pays = (t, pid, b) => { if (S.pool[pid].htd !== t || !set.htdPct) return b; const v = Math.round(b * (100 - set.htdPct) / 100); return b >= 100 ? Math.max(100, v) : v; };
+    const S = mk({ teams: T, settings: set }), C = set.caps, term = (b) => (b < 300 ? 1 : b < 450 ? 2 : b < 750 ? 3 : 5), pays = (t, pid, b) => { if (S.pool[pid].htd !== t || !set.htdPct) return b; return Math.min(b, Math.max(100, Math.round(b * (100 - set.htdPct) / 100))); };
     S.teams.forEach((x) => { x.budget = 300 + int(1500); x.spots = 1 + int(5); x.cap = C.length ? { com: C.map((c) => c - 200 - int(900)), adj: pick([[], [0, 50], [0, 0, -50]]) } : undefined; });
     for (let i = 1; i <= 8; i++) if (rnd() < 0.4) S.pool['p' + i].htd = pick(T);
     must(go(S, T0, null, { type: 'cm.start' }, 1), 'by hand: start');
@@ -1466,8 +1541,9 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
       if (L.by !== by || L.bid !== bid || L.ends !== ends) { bad.push([k, i, set, L.by, L.bid, L.ends - now, by, bid, ends - now]); break; }
       past.push([state(), ends]);
     }
-    // ... and undone one by one: the leader, the price, everybody's max and the clock as they were (if that clock has run out: the time a bid leaves)
-    for (let i = past.length - 2; i >= 0; i--) { must(go(S, now, null, { type: 'cm.undo', lot: L.id }, 1), 'by hand: undone'); if (state() !== past[i][0] || L.ends !== (past[i][1] > now ? past[i][1] : now + 1000 * (set.extSecs || set.openSecs))) { bad.push([k, 'undo to ' + i, set, state(), past[i][0], L.ends - now, past[i][1] - now]); break; } }
+    // ... and undone one by one: the leader, the price, everybody's max as they were, and the clock too, but never less than
+    // a bid leaves, an hour at most, or than he has now (a clock that has run out: the time a bid leaves)
+    for (let i = past.length - 2; i >= 0; i--) { const back = 1000 * (set.extSecs || set.openSecs), left = L.ends - now, old = past[i][1] - now, want = old > 0 ? Math.max(old, Math.min(left, back, 3600e3)) : back; must(go(S, now, null, { type: 'cm.undo', lot: L.id }, 1), 'by hand: undone'); if (state() !== past[i][0] || L.ends !== now + want) { bad.push([k, 'undo to ' + i, set, state(), past[i][0], L.ends - now, past[i][1] - now]); break; } }
     no(go(S, now, null, { type: 'cm.undo', lot: L.id }, 1), 'by hand: nothing left to undo', /^Nothing to undo/);
   }
   eq(bad.slice(0, 2), [], 'by hand: who leads, the price and the clock after every bid, and after each is undone (' + bad.length + ' of 300 off)');

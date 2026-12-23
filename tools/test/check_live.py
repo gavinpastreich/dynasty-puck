@@ -136,6 +136,21 @@ calls, lines, el = run([(D, [game("live")]), (D, [game("final")])], env={"DP_REF
 refresh = [c for c in calls if c[0] == "refresh-data.yml"]
 ok(refresh and 180 + 60 - 1 <= refresh[0][1] <= 180 + 60 + 5, f"DP_REFRESH_SETTLE sets the wait ({refresh})")
 
+# 10b. The trade deadline's night (tools/deadline_eve.py): one refresh about 40 minutes before it, from a run that polls, from
+# one that is asleep until tomorrow's first game, and from none that is too early, too late or without a deadline.
+import deadline_eve as DE  # noqa: E402
+real_left, dl_at = DE.minutes_left, [None]
+DE.minutes_left = lambda cfg, now: (T0 + dt.timedelta(minutes=dl_at[0]) - now).total_seconds() / 60 if dl_at[0] is not None else None
+try:
+    for what, states in (("games on", [(D, [game("live")])]), ("waiting for a puck drop", [(D, [game("pre", 500)])])):
+        for at_min, want in ((200, 1), (30, 1), (-5, 0), (600, 0), (None, 0)):
+            dl_at[0] = at_min
+            calls, lines, el = run(states, budget=5 * 3600)
+            r = [c[1] / 60 for c in calls if c[0] == "refresh-data.yml" and (at_min or 0) > c[1] / 60]
+            ok(len(r) == want and all(30 <= at_min - x <= 40 for x in r), f"trade deadline in {at_min} minutes, {what}: {want} refresh before it ({r})")
+finally:
+    DE.minutes_left = real_left
+
 # 11. plan(): poll while live, wait before a puck drop, done when the next game is far off.
 real_npd = SB.next_puck_drop
 try:

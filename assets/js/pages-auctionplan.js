@@ -179,13 +179,13 @@
       e.preventDefault();
       var a = { type: 'cm.call', pid: pid, y: sy.value === '' ? null : +sy.value };
       if (a.y > 0) { var s = h.parseM(ia.value); if (!(s >= 0)) { U.toast('Type the salary in $M'); return; } a.a = s; }
-      send(a, 'Saved', U.qs('#aur-ceok')).then(function (r) { if (r.ok) ui.closeModal(); });
+      var b = U.qs('#aur-ceok'); send(a, 'Saved', b).then(function (r) { if (r.ok) h.shut(b); });
     });
   }
   function deadlineModal() {
     var cur = AU.v.settings.callsBy || (AU.v.settings.startAt ? AU.v.settings.startAt - 864e5 : 0);
     ui.modal('<h2>When teams\' contract calls close</h2><p class="small muted">Your own time zone. Each manager sees it in theirs. Teams with calls left and alerts on are reminded a day before.</p><form id="aur-cd0" class="aur-form"><label>Close at <input type="datetime-local" id="aur-cdt" value="' + AU.dtl(cur) + '"></label><p class="controls"><button class="btn primary" id="aur-cdk">Save</button>' + (AU.v.settings.callsBy ? '<button type="button" class="btn ghost" id="aur-cdx">No deadline (until the auction opens)</button>' : '') + '<button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
-    var go = function (ms) { h.act({ type: 'cm.settings', patch: { callsBy: ms } }, 'Saved', U.qs('#aur-cdk')).then(function (r) { if (r.ok) ui.closeModal(); }); };
+    var b = U.qs('#aur-cdk'), go = function (ms) { h.act({ type: 'cm.settings', patch: { callsBy: ms } }, 'Saved', b).then(function (r) { if (r.ok) h.shut(b); }); };
     if (U.qs('#aur-cdx')) U.qs('#aur-cdx').addEventListener('click', function () { go(0); });
     U.qs('#aur-cd0').addEventListener('submit', function (e) { e.preventDefault(); var t = new Date(U.qs('#aur-cdt').value).getTime(); if (!(t > AU.now())) { U.toast('Pick a time that hasn\'t passed'); return; } go(t); });
   }
@@ -207,7 +207,7 @@
         var picks = diff.map(function (p) { var x = { pid: p.pid, y: p.y }; if (p.a != null) x.a = p.a; return x; }), wait = 0;
         U.qsa('[data-need]', out).forEach(function (s) { if (s.value) picks.push({ pid: s.dataset.need, y: +s.value }); else wait++; });
         if (!picks.length) { U.toast('Pick the years first'); return; }
-        var enter = function () { send({ type: 'cm.calls', picks: picks }, plural(picks.length, 'call') + ' entered', U.qs('#aur-pxok')).then(function (x) { if (x.ok) ui.closeModal(); }); };
+        var b = U.qs('#aur-pxok'), enter = function () { send({ type: 'cm.calls', picks: picks }, plural(picks.length, 'call') + ' entered', b).then(function (x) { if (x.ok) h.shut(b); }); };
         if (wait) ui.ask('Enter the other ' + picks.length + '? ' + plural(wait, 'player') + ' still ' + (wait === 1 ? 'needs' : 'need') + ' years and will be left as they are.', 'Enter them').then(function (y) { if (y) enter(); }); else enter();
       });
     });
@@ -220,7 +220,7 @@
 
   // ================================================================== the market: prices so far, money left, who's left
   var POS = ['F', 'D', 'G'], PNAME = { F: 'Forwards', D: 'Defense', G: 'Goalies' }, START = { F: 12, D: 6, G: 2 };
-  function pct(r) { var x = Math.round((r - 1) * 100); return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x) + '%'; }
+  function pct(r) { var x = Math.round((r - 1) * 100); return (x > 0 ? '+' : x < 0 ? '-' : '') + Math.abs(x) + '%'; }
   // everything on the page, from the view and the pool (no state of its own)
   function market(S, v) {
     var P = AU.pool, min = v.settings.minBid, m = { sold: [], pos: {}, teams: {} };
@@ -301,11 +301,13 @@
   AU.card = function (pid) {
     DP.openPlayer(pid);
     var body = U.qs('#modal-body'); if (!body || !AU.v) return;
-    var box = document.createElement('div'); box.className = 'callout aur-pcard'; body.insertBefore(box, body.firstChild);
+    var box = document.createElement('div'); box.className = 'callout aur-pcard'; body.insertBefore(box, body.firstChild); var was = '';
     function draw() {
       var v = AU.v, S = AU.state(); if (!v || !S || !U.qs('#modal-bg').classList.contains('open')) return;
       var me = AU.me().t, L = A.openLot(S, pid), p = AU.pool[pid], c = call(pid), d = v.done.filter(function (x) { return x.pid === pid && !x.ret && !x.void; }).pop(), t = '', b = '';
-      if (L) t = '<b>Up for bids:</b> ' + fm(L.bid) + ', ' + (L.by === me ? '<b class="good">you lead</b>' : h.chip(L.by) + ' leads') + ' · ' + h.clk(L.ends, v.paused || v.status !== 'live') + (me ? ' · the most you can bid: ' + fm(Math.max(0, A.capFor(S, me, pid))) : '');
+      // (the price that changes under a finger holds the button back a moment, as on the room's own cards: quickBid)
+      var sig = L ? L.id + ':' + A.nextBid(S, L) + ':' + L.by : ''; if (L && was && was !== sig) { AU.lotMoved[L.id] = Date.now(); AU.lotHold[L.id] = 1000; } was = sig;
+      if (L) t = '<b>Up for bids:</b> ' + fm(L.bid) + ', ' + (L.by === me ? '<b class="good">you lead</b>' : h.chip(L.by) + ' leads') + ' · ' + h.clk(L.ends, v.paused || v.status !== 'live', A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + (me ? ' · the most you can bid: ' + fm(Math.max(0, A.capFor(S, me, pid))) : '');
       else if (d) t = '<b>Sold</b> to ' + h.chip(d.by) + ' for ' + fm(d.bid) + ', ' + h.years(d.term) + (d.htd ? ' (pays ' + fm(d.pay) + ')' : '');
       else if (c && c.pick !== 0) t = '<b>' + KINDS[c.kind] + ':</b> ' + h.chip(c.t) + ' ' + badgeOf(c) + (c.pick == null ? ' HQ projects: ' + projTxt(c) : '');
       else if (p && !p.out) t = '<b>In the pool.</b> HQ estimate ' + (p.v ? fm(p.v) : '–') + (p.htd ? ' · ' + ui.icon('home') + ' ' + h.chip(p.htd) + ' has his hometown discount' : '');
@@ -316,7 +318,7 @@
       if (me && p && !p.out && !d && v.status !== 'done') {
         var mx = v.my && v.my.maxes[pid];
         if (L && mx) AU.log.forEach(function (e) { if (e.l === L.id && e.t === me && !e.u && (e.k === 'bid' || e.k === 'open') && mx <= e.a) mx = 0; });   // a plain bid, not a max (as on his lot)
-        b = (L && L.by !== me && v.status === 'live' && !v.paused && A.capFor(S, me, pid) >= A.nextBid(S, L) ? '<button type="button" class="btn sm primary" data-cbid="' + A.nextBid(S, L) + '" data-lot="' + esc(L.id) + '" data-lp="' + esc(pid) + '">Bid ' + fm(A.nextBid(S, L)) + '</button> ' : '') +
+        b = (L && L.by !== me && v.status === 'live' && !h.shutTxt(v, AU.now()) && A.capFor(S, me, pid) >= A.nextBid(S, L) ? '<button type="button" class="btn sm primary" data-cbid="' + A.nextBid(S, L) + '" data-lot="' + esc(L.id) + '">Bid ' + fm(A.nextBid(S, L)) + '</button> ' : '') +
           '<button type="button" class="btn sm" data-pre="' + esc(pid) + '">' + (mx ? 'Your max ' + fm(mx) : 'Set max') + '</button> ' + (L ? '' : h.queueBtn(pid)) + (AU.planBtn ? ' ' + AU.planBtn(pid) + ' ' : '') + h.star(pid, h.pn(pid));
       }
       h.paint(box, '<div>' + t + '</div>' + (L && AU.planLine ? AU.planLine(S, L) : '') + (b ? '<div class="controls">' + b + '</div>' : ''));
@@ -326,7 +328,7 @@
       var b = e.target.closest('button'); if (!b) return; e.stopPropagation();
       if (b.dataset.want) { AU.wantToggle(b.dataset.want); draw(); }
       else if (b.dataset.gpadd) { AU.planToggle(b.dataset.gpadd); draw(); }
-      else if (b.dataset.cbid) h.act({ type: 'bid', lot: b.dataset.lot, pid: b.dataset.lp, amt: +b.dataset.cbid }, 'You bid ' + fm(+b.dataset.cbid), b);
+      else if (b.dataset.cbid) h.quickBid(b.dataset.lot, +b.dataset.cbid, b);
       else if (b.dataset.pre) h.maxModal(b.dataset.pre);
       else h.queueClick(b);
     });
@@ -338,17 +340,17 @@
     render: function (el) {
       h.ensureStarted();
       el.innerHTML = h.pageHead('📺 Board', 'The whole auction on one screen, for a TV or a second monitor. It updates by itself. The commissioner can make a view-only link for it.') +
-        '<p class="controls"><button type="button" class="btn sm" id="aur-fs">Full screen</button></p><div id="aur-bd" class="aur-board"></div>';
-      var bd = U.qs('#aur-bd', el), lock = null;
+        '<p class="controls"><button type="button" class="btn sm" id="aur-fs">Full screen</button></p><div id="aur-bds"><div id="aur-bd" class="aur-board"></div></div>';
+      var bd = U.qs('#aur-bd', el), full = U.qs('#aur-bds', el), off = U.qs('#aur-off', el), lock = null;
       function draw() {
         h.paint(U.qs('#aur-bar', el), h.barHtml());
         var v = AU.v, S = AU.state(); if (!v || !S) { h.paint(bd, ''); return; }
         var now = AU.now(), night = v.status === 'live' && A.asleep(v.settings, now), lots = AU.order(v), cur = v.settings.nomMode === 'turns' && v.status === 'live' && v.turn ? v.order[v.turn.i] : null;
-        var st = v.status === 'setup' ? 'Not open yet' + (v.settings.startAt ? ': opens ' + h.when(v.settings.startAt) : '') : v.status === 'done' ? 'Over' : v.paused ? 'Paused' + (v.paused.why && !v.paused.auto ? ': ' + v.paused.why : '') : night ? 'Overnight: clocks stopped until ' + h.clock(A.wakeAt(v.settings, now)) : 'Open';
-        var o = '<div class="bd-top"><b>' + esc(v.settings.name) + '</b><span class="bd-st">' + esc(st) + '</span>' + (cur ? '<span>On the clock: ' + h.chip(cur, true) + (v.turn.ends ? ' ' + h.clk(v.turn.ends, v.paused) : '') + '</span>' : '') + '<span class="bd-n">' + v.lots.length + ' up · ' + A.results(S).length + ' sold</span></div><div class="bd-main"><div class="bd-lots" data-n="' + Math.min(lots.length, 13) + '">';
+        var st = v.status === 'setup' ? 'Not open yet' + (v.settings.startAt ? ': opens ' + h.when(v.settings.startAt) : '') : v.status === 'done' ? 'Over' : v.paused ? 'Paused' + (!v.paused.auto && h.pauseWhy(v) ? ': ' + h.pauseWhy(v) : '') : night ? 'Overnight: clocks stopped until ' + h.clock(A.wakeAt(v.settings, now)) : v.last ? 'Last players: nobody new goes up' + (v.last.end ? '' : ' for now') : 'Open';
+        var o = '<div class="bd-top"><b>' + esc(v.settings.name) + '</b><span class="bd-st' + (v.status === 'live' && (v.paused || v.last) ? ' warn' : '') + '">' + esc(st) + '</span>' + (cur ? '<span>On the clock: ' + h.chip(cur, true) + (v.turn.ends ? ' ' + h.clk(v.turn.ends, v.paused) : '') + '</span>' : '') + '<span class="bd-n">' + v.lots.length + ' up · ' + A.results(S).length + ' sold</span></div><div class="bd-main"><div class="bd-lots" data-n="' + Math.min(lots.length, 13) + '">';
         // one or two up, as on a live night: his picture, HQ's estimate and how the bidding went, as large as the screen allows
         var big = function (L, p) {
-          var who = DP.E && DP.E.byId && DP.E.byId[L.pid], b = AU.log.filter(function (e) { return e.l === L.id && !e.u && e.a != null && e.t; }), n = lots.length === 1 ? 7 : 4;
+          var who = DP.E && DP.E.byId && DP.E.byId[L.pid], b = AU.log.filter(function (e) { return e.l === L.id && !e.u && e.a != null && e.t && /^(open|bid|auto|cm)$/.test(e.k); }), n = lots.length === 1 ? 7 : 4;
           return '<div class="bd-x">' + (who ? '<div class="bd-face">' + DP.headshot(who, lots.length === 1 ? 220 : 130) + '</div>' : '') + '<div class="bd-how">' + (p.v ? '<p>HQ estimate <b>' + fm(p.v) + '</b>' + (p.htd && v.settings.htdPct ? ' · ' + h.chip(p.htd) + ' would pay ' + v.settings.htdPct + '% less' : '') + '</p>' : '') +
             '<ol>' + b.slice(-n).reverse().map(function (e, i) { return '<li' + (i ? '' : ' class="on"') + '>' + h.chip(e.t) + '<b>' + fm(e.a) + '</b></li>'; }).join('') + '</ol>' + (b.length > n ? '<p class="faint">' + (b.length - n) + ' more before these</p>' : '') + '</div></div>';
         };
@@ -359,13 +361,14 @@
         var sold = A.results(S).slice(-8).reverse(), next = cur ? v.order.slice(v.turn.i + 1).concat(v.order.slice(0, v.turn.i)).filter(function (t) { return A.canTurn(S, t); }).slice(0, 4) : [];
         o += '<div class="bd-side">' + (next.length ? '<h2>Next to nominate</h2><p class="bd-next">' + next.map(function (t) { return h.chip(t); }).join('') + '</p>' : '') + '<h2>Last sold</h2>' + (sold.length ? '<ul>' + sold.map(function (r) { return '<li>' + h.badge(r.t) + ' <b>' + esc(r.n) + '</b><span>' + fm(r.bid) + ' · ' + h.years(r.term) + '</span></li>'; }).join('') + '</ul>' : '<p class="muted">Nobody yet.</p>') +
           '<h2>' + (A.capsOn(S) ? 'Cap space' : 'Money left') + '</h2><table><thead><tr><th>Team</th><th>Left</th><th>Can bid</th><th>Spots</th></tr></thead><tbody>' + v.teams.slice().sort(function (a, b) { return b.money - a.money; }).map(function (x) { return '<tr' + (x.t === cur ? ' class="on"' : '') + '><td>' + h.chip(x.t) + '</td><td>' + fm(x.money) + '</td><td>' + fm(Math.max(0, x.maxNow)) + '</td><td>' + Math.max(0, x.spotsLeft) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
-        h.paint(bd, o); if (AU.nightMark) AU.nightMark();
+        h.paint(bd, (document.fullscreenElement === full ? h.annHtml(v) : '') + o); if (AU.nightMark) AU.nightMark();
       }
       draw(); h.live(el, draw);
       // the screen stays on while the board fills it (where the browser can)
-      function awake() { if (document.fullscreenElement === bd && navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () { /* not allowed: the TV's own setting decides */ }); else if (document.fullscreenElement !== bd && lock) { lock.release(); lock = null; } }
-      U.qs('#aur-fs', el).addEventListener('click', function () { if (bd.requestFullscreen) bd.requestFullscreen().then(awake, function () { U.toast('This browser won\'t go full screen from here: use its own full screen'); }); else U.toast('This browser has no full screen for pages'); });
-      bd.addEventListener('fullscreenchange', awake);
+      function awake() { if (document.fullscreenElement === full && navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () { /* not allowed: the TV's own setting decides */ }); else if (document.fullscreenElement !== full && lock) { lock.release(); lock = null; } }
+      U.qs('#aur-fs', el).addEventListener('click', function () { if (full.requestFullscreen) full.requestFullscreen().then(awake, function () { U.toast('This browser won\'t go full screen from here: use its own full screen'); }); else U.toast('This browser has no full screen for pages'); });
+      // (what the page says over itself comes along: a TV that lost its connection went on counting down old prices)
+      full.addEventListener('fullscreenchange', function () { if (document.fullscreenElement === full) full.insertBefore(off, bd); else U.qs('.page-head', el).after(off); draw(); awake(); });
     }
   };
 
@@ -438,7 +441,7 @@
   function syncTeams(v, a) {
     var r = A.syncPreview(AU.state(), a, AU.now()); if (r.err) return { n: 0, html: '<p class="callout bad">' + esc(r.err) + '</p>' };
     var ch = r.teams.filter(function (x) { return x.b0 !== x.b1 || x.s0 !== x.s1; }), held = r.teams.filter(function (x) { return x.own && x.b0 === x.b1; }), moved = ch.some(function (x) { return x.own && x.b0 !== x.b1; });
-    var sg = function (n) { return (n > 0 ? '+' : '−') + fm(Math.abs(n)); };
+    var sg = function (n) { return (n > 0 ? '+' : '-') + fm(Math.abs(n)); };
     var html = ch.length ? '<div class="tbl-wrap"><table class="t" id="aur-syt"><thead><tr><th>Team</th><th>Budget now</th><th>After</th><th>Open spots</th></tr></thead><tbody>' + ch.map(function (x) {
       return '<tr data-t="' + esc(x.t) + '"><td>' + esc(h.tname(x.t)) + (x.own && x.b0 !== x.b1 ? '<br><span class="small warn">Set by hand, and it moves: HQ\'s ' + fm(x.b1 - x.own) + ' with your ' + sg(x.own) + '</span>' : '') + '</td><td>' + fm(x.b0) + '</td><td>' + (x.b0 === x.b1 ? 'same' : '<b>' + fm(x.b1) + '</b>') + '</td><td>' + (x.s0 === x.s1 ? x.s0 : x.s0 + ' → <b>' + x.s1 + '</b>') + '</td></tr>';
     }).join('') + '</tbody></table></div>' : '<p>No team\'s budget or open spots change.</p>';
@@ -472,7 +475,7 @@
         '<p class="controls"><button type="button" class="btn primary" id="aur-syk">Bring them in</button><button type="button" class="btn ghost" onclick="DP.ui.closeModal()">' + (d.length || tm.n ? 'Cancel' : 'Close') + '</button></p>';
       if (U.qs('#aur-syc')) U.qs('#aur-syc').addEventListener('change', function () { U.qs('#aur-sytm').innerHTML = syncTeams(v, act()).html; });
       U.qs('#aur-syk').addEventListener('click', function () {
-        h.act(act(), 'HQ\'s rosters are in: see the last line of the history for what changed', U.qs('#aur-syk')).then(function (r) { if (r.ok) ui.closeModal(); });
+        var b = this; h.act(act(), 'HQ\'s rosters are in: see the last line of the history for what changed', b).then(function (r) { if (r.ok) h.shut(b); });
       });
     }, 30);
   };

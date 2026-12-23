@@ -14,6 +14,7 @@
    node tools/test/check_auction_mocks.js                 every setup once, two at a time (under a minute)
      --only 7 [--seed 3]    one setup (a number or part of its name), one seed: the same auction every time
      --seed 3               another seed for all of them
+     --dump <folder>        writes the auctions (--only's, or all) down for the referee (auction_trace.js, auction_referee.py)
      --table 12 [--jobs 2]  the table for docs/AUCTION_DECISIONS.md: 12 auctions a setup (some minutes)
      --real 20              the league's 2026 auction replayed 20 times beside the real one (how well the managers are tuned) */
 'use strict';
@@ -113,13 +114,13 @@ function run(cfg, seed, opt) {
   const t0 = cfg.start === 'fall' ? sunday(10, 1) - 2 * DAY + 16 * H : cfg.start === 'spring' ? sunday(2, 2) - 2 * DAY + 17 * H : sunday(6, 2) + 2 * DAY + 16 * H;
   Object.assign(doc.settings, cfg.set);
   let S = A.create(doc, t0 - 5 * DAY);
-  const base = JSON.stringify(S), recs = [], teams = S.teams.map((x) => x.t), mark = {};   // mark: teams the commissioner put past a rule on purpose
+  const base = JSON.stringify(S), recs = [], sent = [], teams = S.teams.map((x) => x.t), mark = {};   // mark: teams the commissioner put past a rule on purpose
   let now = t0 - 5 * DAY, ticksDue = 0, moves = 0, refused = 0, badOk = 0, ext = 0, cmDid = {}, cmNo = 0;
   // ---- records, as the server writes them
-  const tick = (at) => { before(at); if (A.tick(S, at)) { recs.push({ at, tick: 1 }); after(at, null); ticksDue = at + 1000; } };
+  const tick = (at) => { before(at); if (A.tick(S, at)) { recs.push({ at, tick: 1 }); sent.push({ at, tick: 1 }); after(at, null); ticksDue = at + 1000; } };
   const send = (at, by, a, isBad) => {
     a = JSON.parse(JSON.stringify(a)); before(at);
-    const v0 = S.v, q0 = S.seq, whole = isBad && (++badOk % 25 === 0) ? JSON.stringify(S) : '', rec = { at, by, a }, x = A.apply(S, rec);
+    const v0 = S.v, q0 = S.seq, whole = isBad && (++badOk % 25 === 0) ? JSON.stringify(S) : '', rec = { at, by, a }, x = A.apply(S, rec); sent.push(rec);
     if (x.ok) { moves++; recs.push(rec); after(at, rec); ticksDue = at + 1000; }
     else {
       refused++;
@@ -321,6 +322,7 @@ function run(cfg, seed, opt) {
     if (tot !== S.settings.nomPerTeam * teams.length + more) say(tot + ' nominations at the end, not ' + (S.settings.nomPerTeam * teams.length + more));
   }
 
+  if (opt.dump) require('./auction_trace.js').write(path.join(opt.dump, 'mock-' + cfg.i + '-' + seed + '.jsonl'), JSON.parse(base), sent);
   const lastAt = Math.max(t0, ...sold.map((d) => d.soldAt)), log = S.log.filter((e) => !e.u), left = Object.keys(S.pool).filter((p) => !S.pool[p].out && !A.sale(S, p));
   const best = Object.keys(S.pool).map((p) => S.pool[p]).sort((x, y) => (y.v || 0) - (x.v || 0)).slice(0, 50);
   return { i: cfg.i, seed, bad, ms: 0, moves, refused, badTried: badOk, recs: recs.length, cm: cmDid, cmNo, days: (lastAt - t0) / DAY, sold: sold.length, spent: sold.reduce((q, d) => q + d.pay, 0), prices: sold.map((d) => d.pay).sort((x, y) => y - x),
@@ -372,6 +374,7 @@ const long = (d) => (d < 1 ? (d * 24 < 10 ? (d * 24).toFixed(1) : Math.round(d *
   }
   const list = only ? SETUPS.filter((s) => String(s.i) === only || (isNaN(+only) && s.name.toLowerCase().indexOf(only.toLowerCase()) >= 0)) : SETUPS;
   if (!list.length) { console.log('No setup "' + only + '"'); process.exit(2); }
+  if (argv.indexOf('--dump') >= 0) { list.forEach((s) => { const x = run(s, seed, { dump: arg('--dump') }); console.log(x.i + ' ' + s.name + ': ' + x.recs + ' moves written, ' + x.sold + ' sold'); }); process.exit(0); }
   const table = argv.indexOf('--table') >= 0 ? +arg('--table', 12) : 0, todo = [];
   (table ? list.filter((s) => s.row) : list).forEach((s) => { for (let k = 0; k < (table || 1); k++) todo.push({ i: s.i, seed: seed + k }); });
   let fails = 0;

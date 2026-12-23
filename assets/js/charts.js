@@ -14,6 +14,8 @@
   C.half = function () { var v = vw(); return v <= 700 ? C.w(560) : v <= 860 ? C.full() : (C.full() - 48) / 2; };
   C.phone = function () { return vw() <= 700; };
   C.SERIES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)'];
+  // money charts: a contract type has the hue of its pill and of the planner's cells (BID blue, ELC green, RFA gold, dead cap red)
+  C.CT = { BID: 'var(--s1)', RFA1: 'var(--s4)', ELC1: 'var(--s3)', FA: 'var(--muted)', MNR: 'var(--s7)', Dead: 'var(--s8)', signed: 'var(--s1)', elc: 'var(--s3)', re: 'var(--s4)', auc: 'var(--s7)', dead: 'var(--s8)' };
 
   function niceTicks(min, max, n) {
     if (max === min) { max = min + 1; }

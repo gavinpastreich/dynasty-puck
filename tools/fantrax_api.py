@@ -135,6 +135,20 @@ def _fetch(ep):
     return data
 
 
+def _ask(ep, tries=3):
+    """_fetch(), tried again when Fantrax didn't answer or answered with a server error or a web page: one time-out used
+    to cost the night's rosters. A refusal, "too many requests" or any other 4xx is an answer and is not asked again."""
+    for i in range(tries):
+        try:
+            return _fetch(ep)
+        except Exception as e:
+            code = getattr(e, "code", None)
+            if isinstance(e, FantraxRefused) or (code and code < 500) or i == tries - 1:
+                raise
+            print(f"  ~ Fantrax {ep.split('?')[0]}: {type(e).__name__}; once more")
+            time.sleep(5 * (i + 1))
+
+
 def cached(ep, key, max_age_days=1, tries=3):
     """A Fantrax answer kept in tools/cache/<key>.json for max_age_days. It asks through _fetch, so the pause after an
     HTTP 429 holds here too (no request, no retry); a network error is tried again. When Fantrax can't be read, the
@@ -228,19 +242,19 @@ def current_period(periods, now=None):
 
 def fetch_snapshot():
     """Pull the live league state from Fantrax and reduce it to what the build needs."""
-    info = _fetch(f"getLeagueInfo?leagueId={LEAGUE_ID}")
+    info = _ask(f"getLeagueInfo?leagueId={LEAGUE_ID}")
     now = dt.datetime.now(dt.timezone.utc)   # one time for both periods: a lock passing between the two reads would skip a week
     period = next_lock_period(info.get("rosterPeriods", []), now)
     # the roster for the next lineup lock = the lineups teams have set and can still change
-    rosters = _fetch(f"getTeamRosters?leagueId={LEAGUE_ID}" + (f"&period={period}" if period else ""))
+    rosters = _ask(f"getTeamRosters?leagueId={LEAGUE_ID}" + (f"&period={period}" if period else ""))
     # the period being played right now (weekly lock): whoever is Active there is scoring this week
     cur = current_period(info.get("rosterPeriods", []), now)
-    cur_rosters = _fetch(f"getTeamRosters?leagueId={LEAGUE_ID}&period={cur}") if cur and cur != period else None
+    cur_rosters = _ask(f"getTeamRosters?leagueId={LEAGUE_ID}&period={cur}") if cur and cur != period else None
     # the season's last week has no lock after it: the rosters just read are the lineups being played (until it ends)
     if cur and cur == period and any(q["number"] == cur and q.get("endDate") and now <= _ts(q["endDate"]) for q in info["rosterPeriods"]):
         cur_rosters = rosters
-    picks = _fetch(f"getDraftPicks?leagueId={LEAGUE_ID}")
-    standings = _fetch(f"getStandings?leagueId={LEAGUE_ID}")
+    picks = _ask(f"getDraftPicks?leagueId={LEAGUE_ID}")
+    standings = _ask(f"getStandings?leagueId={LEAGUE_ID}")
     for what, r in (("next", rosters), ("current", cur_rosters)):   # a team left out would be logged as ~45 drops
         gone = missing_teams(r.get("rosters"), info.get("teamInfo")) if r is not None else []
         if gone:

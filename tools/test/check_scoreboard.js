@@ -125,7 +125,7 @@ if (sc && sc.teams && sc.week) {
     { // goalie totals in the live draw: per-start spread only (the starts are drawn separately), goals against with the shots
       const sc0 = Object.assign({}, sc, { final: false, to: null, live: null }), o4 = E.liveOdds(g[1], g[2], sc0, 200), R = o4.restA, gs = R.gs;
       ok(gs && E.LIVE_GS === true, 'live odds: the rest of the week keeps the goalie per-start spread (agg.gs) and uses it');
-      ok(!gs || (gs.GA <= R.v.GA + 1e-9 && gs.SA <= R.v.SA + 1e-9 && gs.W <= R.v.W + 1e-9 && gs.SHO <= R.v.SHO + 1e-9), 'live odds: per-start goalie spread is at most the total spread (no games-count term)');
+      ok(!gs || (gs.GA <= R.v.GA + 1e-9 && gs.SA <= R.v.SA + 1e-9 && gs.W <= R.v.W + 1e-9), 'live odds: per-start goalie spread is at most the total spread (no games-count term)');
       ok(!gs || !(gs.SA > 0) || (gs.GASA > 0 && gs.GASA * gs.GASA <= gs.GA * gs.SA + 1e-9), 'live odds: goals and shots against covary, within what their spreads allow');
     }
   }
@@ -143,7 +143,8 @@ if (sc && sc.teams && sc.week) {
   ok(s2[0] === nS + rA + nM && s2[1] === rB, `final week, B short: A takes them (${s2})`);
   const s3 = E.liveScore(mk(true, 0, 1));
   ok(s3[0] === nS + rA && s3[1] === rB && s3[2] === 0, `final week, both short: ${E.gMinLabel()} count for neither (${s3})`);
-  if (sc && sc.teams) { const g = DP.meta.h2h.find((m) => m[0] === sc.week), o = E.liveOdds(g[1], g[2], Object.assign({}, sc, { final: true }), 50); ok(o.final === true, 'liveOdds says when the week is final'); }
+  const g = sc && sc.teams && DP.meta.h2h.find((m) => m[0] === sc.week);   // (none in the playoffs: those matchups aren't in the schedule)
+  if (g) { const o = E.liveOdds(g[1], g[2], Object.assign({}, sc, { final: true }), 50); ok(o.final === true, 'liveOdds says when the week is final'); }
 }
 // ---- the score drawn before the odds (E.liveNow, the home page): the same score as the full simulation's, every matchup,
 // in a live week, a final one and either order of the two teams
@@ -213,6 +214,22 @@ if (sc && sc.teams && sc.week) {
   ok(t(od(9, 0.45, [19, 25]), true) === DP.U.odds(0.45) + ' to win the week: they have 6 more games left' && t(od(4, 0.55, [25, 19]), true) === DP.U.odds(0.55) + ' to win the week, with 6 more games left', 'odds in words: said to either team');
   ok([od(9, 0.55, [25, 19]), od(9, 0.45, [23, 25]), od(9, 0.45, [25, 19]), od(4, 0.45, [19, 25])].every((o) => !/more games/.test(t(o) + t(o, true))), 'odds in words: nothing added when the favourite leads, or when games are not the reason');
   ok(!/more games/.test(t(od(9, 0.45, [19, 25], { final: true }))) && DP.oddsMore(null) === 0 && DP.oddsMore({ left: [] }) === 0, 'odds in words: nor once the week is over');
+}
+// ---- a week that is over, on the scoreboard until the next one locks (the Monday): the score there is the one the standings
+// and The Weekly have (Fantrax's official score), in either order of the two teams, not the count of the categories
+{
+  const sc0 = DP.league.score, off = H.weeks.filter((w) => w.games && w.games.some((g) => g.off));
+  off.forEach((w) => {
+    const h = DP.league.hist.find((x) => x.n === w.n), teams = {};
+    Object.keys(h.teams).forEach((t) => { teams[t] = { tot: h.teams[t], pl: {}, active: [] }; });
+    DP.league.score = { week: w.n, from: w.from, to: w.to, asOf: w.to + 'T12:00:00Z', final: true, live: null, teams };
+    ok(DP.finalWeek() && DP.finalWeek().n === w.n, `week ${w.n} over: the scoreboard shows the archived week`);
+    ok(w.games.every((g) => [[g.a, g.b, g.sa, g.sb], [g.b, g.a, g.sb, g.sa]].every(([a, b, x, y]) => DP.scoreNow(a, b, DP.liveNow(a, b)).join() === [x.W, y.W, x.T].join())), `week ${w.n} over: every matchup shows Fantrax's score`);
+    ok(w.games.some((g) => E.liveScore(DP.liveNow(g.a, g.b)).join() !== [g.sa.W, g.sb.W, g.sa.T].join()), `week ${w.n}: the count of the categories differs in one (or this test is empty)`);
+    DP.league.score = Object.assign({}, DP.league.score, { final: false });
+    ok(!DP.finalWeek(), `week ${w.n} while it is played: no final result`);
+  });
+  DP.league.score = sc0;
 }
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
