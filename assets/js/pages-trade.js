@@ -588,13 +588,13 @@
       rows: cands.slice(0, 50), sort: 'score', page: 25,
       cols: [
         { k: 'n', l: 'You get', v: function (c) { return c.kind === 'player' ? c.p.n : E.pickLabel(c.picks[0]); }, f: function (c) { return c.kind === 'player' ? ui.pcell(c.p) : '<span class="pos">PK</span> ' + c.picks.map(function (pk) { return esc(E.pickLabel(pk)) + ' <span class="faint small">~#' + E.pickOverall(pk) + '</span>'; }).join(' + '); } },
-        { k: 't', ph: 1, l: 'From', v: function (c) { return c.t; }, f: function (c) { return U.teamLabel(c.t) + ' ' + DP.tierBadge(c.t); } },
+        { k: 't', ph: 1, l: 'From', v: function (c) { return c.t; }, f: function (c) { return U.teamLabel(c.t) + (C.phone() ? '<br>' : ' ') + DP.tierBadge(c.t); } },   // (stacked on a phone, so Open is on the screen)
         { k: 'v', l: 'Market value', cls: 'num', v: function (c) { return c.v; }, f: function (c) { return U.fmt(c.v, 1); } },
         { k: 'war', l: 'WAR', cls: 'num', v: function (c) { return c.kind === 'player' ? c.p.WAR : null; }, f: function (c) { return c.kind !== 'player' ? '' : c.p.WAR < 0 ? ui.warCell(c.p.WAR, c.p) : U.fmt(c.p.WAR, 1); } },
         { k: 'sal', l: 'Salary', cls: 'num', v: function (c) { return c.kind === 'player' ? c.p.sal26 : 0; }, f: function (c) { return (c.kind === 'player' ? U.m(c.p.sal26) + ' ' + ui.pill(c.p.ct) : '') + capBadge(c.fit, c.t); } },
         { k: 'mine', l: 'For you', cls: 'num', title: 'Your use value: roster fit x your win-now weight, all seasons', v: function (c) { return c.mine; }, f: function (c) { return ui.delta(c.mine, 1); } },
         { k: 'theirs', l: 'For them', cls: 'num', title: 'Their use value: roster fit x their win-now weight, all seasons', v: function (c) { return c.theirs; }, f: function (c) { return ui.delta(c.theirs, 1); } },
-        { k: 'score', ph: 1, l: 'Mutual fit', cls: 'num', v: function (c) { return c.score; }, f: function (c) { return '<b>' + U.fmt(c.score, 1) + '</b>'; } },
+        { k: 'score', ph: 1, l: C.phone() ? 'Fit' : 'Mutual fit', cls: 'num', title: 'What the deal gives both teams for their own situation', v: function (c) { return c.score; }, f: function (c) { return '<b>' + U.fmt(c.score, 1) + '</b>'; } },
         { k: 'go', ph: 1, l: '', v: null, f: function (c) { return '<a class="btn sm" href="' + U.hash('trade', null, { t: me + ',' + c.t, a: ['p:' + x.id + '>' + c.t].concat(c.kind === 'player' ? ['p:' + c.p.id + '>' + me] : c.picks.map(function (pk) { return 'k:' + E.pickKey(pk) + '>' + me; })).join('|') }) + '">Open</a>'; } }
       ]
     });
