@@ -21,9 +21,12 @@ const STATE = () => {
   m.querySelectorAll('.seg button, [role=tab], [aria-pressed]').forEach((e) => put('choice ' + e.textContent.trim().slice(0, 30) + ' [' + near(e) + ']', e.classList.contains('on') || e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-pressed') === 'true'));
   m.querySelectorAll('.tbl-wrap').forEach((w) => { const t = w.querySelector('table'); if (t && t.tBodies[0] && vis(w)) put('table [' + near(w) + ']', t.tBodies[0].rows.length + ' rows, ' + (t.tHead ? t.tHead.textContent.replace(/\s+/g, ' ').slice(0, 200) : '') + ' ' + [...t.tBodies[0].rows].slice(0, 2).map((r) => r.cells[0].textContent.trim().slice(0, 30)).join(' / ') + ', across ' + Math.round(w.scrollLeft)); });
   put('hidden rows shown', m.querySelectorAll('.xall').length);
-  put('place', Math.round(window.scrollY)); put('address', location.hash);
+  put('place', PLACE()); put('address', location.hash);
   return out;
 };
+// the place as the person sees it: how far down the screen the player's name stands that was left from (no name: the page's own position).
+// (Not the page's position alone: Firefox lays a table out again when it comes back, a line higher or lower above the screen, and holds what is on it still)
+const PLACE = () => { const L = window.__pid ? [...document.querySelectorAll('#main a[data-pid]')].filter((x) => x.dataset.pid === window.__pid && x.getClientRects().length).map((x) => x.getBoundingClientRect().top) : []; return Math.round(L.length ? L.sort((a, b) => Math.abs(a - 420) - Math.abs(b - 420))[0] : -window.scrollY); };
 // change what can be changed without leaving the page's address
 const SET = async () => {
   const m = () => document.getElementById('main'), h0 = location.hash, wait = (ms) => new Promise((f) => setTimeout(f, ms)), vis = (e) => e.getClientRects().length > 0, fire = (e, t) => e.dispatchEvent(new Event(t, { bubbles: true })), did = [];
@@ -47,6 +50,7 @@ const SET = async () => {
   const bad = []; let n = 0, did = 0;
   for (const phone of size ? [size === 'phone'] : [true, false]) {
     const S = await K.open({ team: 'ROO', phone, size: { width: 1280, height: 860 } }), P = S.page;
+    await S.ctx.addInitScript('window.PLACE = ' + PLACE); await P.evaluate('window.PLACE = ' + PLACE);
     const pages = only || (arg === 'all' ? (await K.routes(P)).filter((r) => !/^player$/.test(r)) : MOST);
     for (const r of pages) {
       await K.go(P, r); const a = await P.evaluate(SET); await K.settle(P, 6000);
@@ -58,7 +62,7 @@ const SET = async () => {
       if (!(await P.evaluate(() => { const b = document.querySelector('#modal-bg.qv.open .qv-b a.primary'); if (b) b.click(); return !!b; }))) await P.evaluate(() => DP.go('player', DP.E.P[3].id));
       await P.waitForFunction(() => /^#\/player\//.test(location.hash) && document.querySelector('#main .phead')); await P.waitForTimeout(450);
       await P.goBack(); await P.waitForFunction((h) => location.hash === h, was.address, { timeout: 3000 }).catch(() => {});
-      await P.waitForTimeout(150); const soon = await P.evaluate(() => Math.round(scrollY)); await K.settle(P, 8000); await P.waitForTimeout(phone ? 350 : 250);
+      await P.waitForTimeout(150); const soon = await P.evaluate(PLACE); await K.settle(P, 8000); await P.waitForTimeout(phone ? 350 : 250);
       const now = await P.evaluate(STATE), diff = Object.keys(was).filter((k) => k === 'place' ? r !== 'live' && Math.abs(was[k] - now[k]) > 3 : was[k] !== now[k]);
       n++; did += a.length;
       diff.forEach((k) => bad.push((phone ? 'phone' : 'laptop') + ' ' + r + ': ' + k + ': ' + String(was[k]).slice(0, 90) + ' -> ' + String(now[k]).slice(0, 90)));
