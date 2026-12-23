@@ -25,24 +25,42 @@ awake, with that window open. On a laptop, turn off sleep for the evening.
 ## Then
 
 1. **Open the setup link** (it's only for you: it holds the setup key). Everything is filled in: 8 players up at once, 3 minutes each,
-   at least 45 seconds left after a bid. Press **Create the auction**.
-2. Press **Copy a message for the group chat** and send it. It has the link and every team's password. (For the real auction each manager
-   gets their own password, privately.) Keep the commissioner's password for yourself: **Copy all** or **Download** has it.
-3. When people are in, **Commissioner → Start the auction now**.
-4. To bid yourself: open the link on your phone and sign in as your team, or unlock the commissioner tools with your commissioner password
-   once you're signed in as your team.
+   at least 45 seconds left after a bid. Pick **Your own team** if you want to bid too, and press **Create the auction**.
+2. A box with the passwords opens. Press **Copy a message for the group chat** and send it: it has the link and every team's password. (For
+   the real auction each manager gets their own password, privately.)
+3. In the same box, press **Save them all to a file**. That has your own password too, the commissioner's, which isn't in the group message.
+   Closed the box too soon? The top of the page says **Show them** until you close or reload that page.
+4. Press **Done**. You're on the **Commissioner** page. When people are in, press **Start the auction now**. (Commissioner is in the row of
+   pages at the top of every auction page: Room, Contract calls, Market and so on.)
+
+To bid from your phone as well, open the link there and sign in as your team.
 
 ## During the test
 
 - Everyone has a **🧪 Things to try** list on the Room page. It ticks itself as things happen: put a player up, set a private max, get
   outbid, bid too much, lock the phone and come back, and so on. Yours has a few extra: pause, change the clocks, undo a bid.
+- On the **Commissioner** page, from the top:
+  - **Pause** stops every clock, and everyone sees your reason. **Resume** asks how many minutes every player gets at least; press OK for
+    the usual.
+  - **Change the clocks** works while players are up. Everyone has the new times at once.
+  - **Announce** puts a line at the top of everyone's page until they press "Got it".
+  - A bid that shouldn't count: **Undo last bid**, next to the player. The wrong team won, or at the wrong price: **Correct the sale**, under Sales.
+  - Someone lost their password: **New password**, next to the team under Teams. Copy the message and send it to them. Their old password
+    stops working.
 - **Report a problem** is at the top of every auction page. The reports come to your **Commissioner** page ("Problems reported"), with the
-  page, the time and the kind of phone. **Copy all**, and paste them to Claude.
+  page, the time and the kind of phone. **Copy all** there, and paste them to Claude.
 - **Start the test over** (Commissioner, "This test") puts every player and budget back and keeps the passwords. Good for trying other
-  settings: turns instead of tokens, one player at a time, other clocks.
+  settings: open **Bid rules and settings** on the same page. "A live night" fills in one player at a time, with teams taking turns.
 - Someone who signs in to a team the computer was playing takes it over as it stands: its players and money. The computer's private maxes are gone.
 
 An hour is plenty: 10 minutes to sign in and look around, 30 to bid, 10 for a second round with other settings.
+
+## At the end
+
+1. **Results** (in the same row of pages) has every sale, with the price and the years. **Downloads**, under it, saves them.
+2. Copy the problem reports (Commissioner, "Problems reported").
+3. **End the auction** closes it for good. It needs every player sold or taken down first. For a test you can also just leave it.
+4. Close it: way A, delete the codespace (step 3 above); way B, press Ctrl+C in the window.
 
 ## Good to know
 

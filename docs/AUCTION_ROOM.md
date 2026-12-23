@@ -118,13 +118,15 @@ bid off HQ's values. Use it to learn the buttons before the real one. Tick **Mak
 
 ### Bid rules (set before the start, on the setup form or the Commissioner page)
 
-The setup form has the whole rules form, so the auction can be created with its rules already set. Until the
-commissioner presses Start, the Commissioner page shows **Bid rules and settings** first.
+The setup form has the whole rules form, folded under **Bid rules and settings** with a line that says what's in it, so the
+auction can be created with its rules already set. The Commissioner page has the same form, folded the same way: **Change
+them** under "Before you start" opens it. Three buttons at its top fill in the clocks and nominations for a slow auction over
+days, a live night or a quick test. Boxes the other choices switch off aren't shown.
 
 - **Minimum bid** and **bid step**.
 - **Bigger steps for bigger bids** (optional rows): from a bid of $X, the next bid must be at least $Y higher (e.g.
   $0.25M from $5M, $0.5M from $10M).
-- **Every bid a multiple of** ($0.01M = any amount; e.g. $0.1M or $0.05M). Every amount the rules make (minimum, steps,
+- **Bids only in units of** ($0.01M = any amount; e.g. $0.1M or $0.05M). Every amount the rules make (minimum, steps,
   top bid) has to be a whole number of these.
 - **Most anyone can bid on one player** (empty = no limit). Bids and max bids over it are refused.
 - **The cap**: tick "Budgets are cap space" and set the cap for each season (it starts at HQ's: the NHL cap, then the
@@ -191,9 +193,9 @@ contract calls and hometown teams come out each time.
 **Change the clocks** on the Commissioner page (a phone is fine) sets how long a new player is up and what a new high bid
 does, in hours, minutes or seconds, at any time:
 
-- **leaves at least this much on the clock** (the default: a bid with an hour left on a 12-hour rule puts 12 hours back), or
-- **adds this much to the clock**, every time, with a limit on what the clock can ever hold. Picking "adds" fills the limit
-  in with twice a new lot's clock (48 hours for a 24-hour lot). You can change it, or empty it for no limit: then the form,
+- **leaves him up at least this long** (the default: a bid with an hour left on a 12-hour rule puts 12 hours back), or
+- **adds this much time**, every time, with a limit on what the clock can ever hold. Picking "adds" fills the limit
+  in with twice what a new player gets (48 hours for 24). You can change it, or empty it for no limit: then the form,
   the Commissioner page and the checklist before the start warn that a bidding war can keep a player up for days (with 12
   hours a bid, ten bids in a row add five days). An auction already running without a limit is never changed; it only gets
   the warning.
@@ -206,7 +208,7 @@ Players already up keep the time they have left; the next bid on each uses the n
 ### Other settings (changeable at any time, from the Commissioner page, unless the rules are locked)
 
 Auction name; first contract season; overnight pause (default 12:00–8:00 AM Eastern, bids still taken, clocks wait for
-morning; on or off, any hours, any time zone); nominations by **tokens** (each team holds N, one comes back when a lot
+morning; on or off, any hours, any time zone); nominations by **tokens** (the form says "when they like, a few each": each team holds N, one comes back when a lot
 closes, to its nominator or its winner; when they go to the winner and the board has stood empty as long as a new high bid
 leaves, an hour at most, every team with an open spot and none left gets one, so the auction can't run dry) or **turns** (an order, with an optional time limit per turn); the most players
 up at once; the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
@@ -232,7 +234,8 @@ Commissioner page; they aren't part of the auction's public history.
 
 ### Fixing things
 
-- Pause or resume (with a reason everyone sees).
+- Pause or resume (with a reason everyone sees). Resume asks for the least time every player gets: it starts at what a new
+  high bid leaves, an hour at most.
 - Undo a lot's last bid (the room asks for a reason; the history shows it).
 - Take a lot down (back to the pool, no sale). The max bid its nomination set goes with it; other teams' maxes stay.
 - Set a lot's clock.
@@ -258,7 +261,8 @@ Commissioner page; they aren't part of the auction's public history.
 - Go back to a backup (**Server → Backups**): each shows when it was made. Every open page follows, paused, and says which
   moment the auction was put back to; bids, maxes, nominations and sales after it don't count.
 - Edit the player pool: take a player out, put one back, add one who's missing, change the hometown discount.
-- Post announcements.
+- Post an announcement: every device says it at once, and it stays at the top of every auction page until that person presses
+  "Got it".
 
 The teams affected are told what you did in those words ("The commissioner undid the last bid on …"), in the room and in
 their 🔔 Alerts, never as "Outbid".
@@ -320,8 +324,9 @@ the bids they made are in the history.
 
 ## Sign-in (what "small and simple" means here)
 
-- **Team passwords**: the server makes each team a password like `K7QM-3WTX` at setup. It's shown once, so the
-  commissioner sends it privately. It can be typed in any case, with or without the dash.
+- **Team passwords**: the server makes each team a password like `K7QM-3WTX` at setup. The
+  commissioner sends it privately (**Copy** makes the whole message). The passwords can be shown again until the page they
+  were made on is closed or reloaded, never after that: the server doesn't keep them. It can be typed in any case, with or without the dash.
 - **Changing passwords**: a manager can change their own password (6+ characters) and sign their other devices out.
   The sign-in page says how many devices are signed in as the team.
   The commissioner can make a team a new password, which signs its devices out and clears that team's wrong-password
@@ -491,7 +496,7 @@ Managers turn them on in the room (🔔 Alerts, see "For the managers"). On the 
   `https://gavinpastreich.github.io/dynasty-puck/staging/` while the room is on the preview site.
 - **Check**: the server's log says at the start what is on ("Alerts with the room closed: notifications on (sender
   …), email on (from …), room at …"), and `/api/status` has `alerts: {web, mail}`. On the Commissioner page,
-  **Signed-in devices** shows which teams have alerts on and how (📱 notifications, ✉️ email; never the address),
+  **Who's signed in** shows which teams have alerts on and how (📱 notifications, ✉️ email; never the address),
   the teams with none yet, and the last problem sending, if there was one (what the push or mail server said, with
   any address taken out). It shows no running count of what was sent: one that went up each time a player was put up
   would tell the commissioner who had a hidden max on him.
@@ -583,13 +588,13 @@ One folder, one server: a second one started on the same folder stops itself wit
 1. **Two weeks before**
    - Start the server on the real host.
    - In Sign in & setup, set up the auction:
-     1. enter the server address and the setup key;
-     2. choose a commissioner password;
-     3. review the pool and budgets.
+     1. open the server's address, then enter it with the setup key;
+     2. choose a commissioner password, and your own team if you have one (you're then signed in as both);
+     3. review the rules, the pool and the budgets.
    - Send the passwords and the sign-in link.
    - Set the deadline for contract calls (or paste them in from the sheet).
-   - Have every manager sign in and confirm, and turn on 🔔 Alerts (and send themselves a test). **Signed-in
-     devices** on the Commissioner page shows who hasn't.
+   - Have every manager sign in and confirm, and turn on 🔔 Alerts (and send themselves a test). **Who's
+     signed in** on the Commissioner page (under Server) names the teams that haven't.
 2. **The day before**
    - Commissioner page, **Before you start**: every line ✅. **Bring in HQ's changes** if the rosters are older than HQ's.
    - Check settings and the Rules page.

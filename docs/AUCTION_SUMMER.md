@@ -14,8 +14,8 @@ this auction or bring in roster changes for it.
 | | You | Put the auction on a server if it isn't yet (about 20 minutes, once). | [AUCTION_ROOM.md](AUCTION_ROOM.md), "Hosting" |
 | | Everyone | **Test night**: a pretend auction with short clocks. Each manager signs in on their own phone, turns on alerts, makes a contract call, nominates and bids. Write down what confused people. | Sign in & setup; Room |
 | **May** | You | Get what the test night found fixed. Before the real setup in June, one more short practice on the real server with the final settings. | Sign in & setup |
-| **Mid June** (*suggested*) | You | Set up the real auction: check the pool, each team's cap space and open spots, and the 🏠 hometown team of the big names. Send each team its password. | Sign in & setup; Commissioner; Teams & cap |
-| | You | Set when contract calls close (*suggested*: 3 days before the auction). ⚖️ 11, 12 | Commissioner |
+| **Mid June** (*suggested*) | You | Set up the real auction: check the pool, each team's cap space and open spots, and the 🏠 hometown team of the big names. Send each team its password (**Copy** next to a team makes its message), and save your own. | Sign in & setup; Commissioner; Teams & cap |
+| | You | Set when contract calls close (*suggested*: 3 days before the auction). ⚖️ 11, 12 | Contract calls, "Set a deadline" |
 | **Until the calls close** | Each team | Keep or let go every player whose entry-level or RFA deal is up and every graduated prospect, and pick the years. The price of each length is shown. | Contract calls |
 | | You | Decisions kept in a Google Sheet? Paste them in. Remind the teams still missing. A team that never decides gets HQ's projection. ⚖️ 12 | Contract calls |
 | **When Fantrax renews the league** (last summer: before July 24) | You | Give HQ the new league's ID, or it won't see trades made there. Change that one line only. | COMMISSIONER.md, "New season checklist", step 1 |
