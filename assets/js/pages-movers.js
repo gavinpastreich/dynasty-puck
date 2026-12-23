@@ -128,14 +128,14 @@
         var o = V && V.p[id]; if (!o) return;
         var n = V.dates.length - 1, now = o.v[n], at = function (j) { var x = o.v[V.ref[j]]; return x === null || x === undefined ? null : now - x; };
         var bits = [[2, DP.valueWin(2)], [3, DP.valueWin(3)], [4, 'since ' + day(V.dates[0]).replace(/,.*/, '')]].map(function (b) { var d = at(b[0]); return d === null ? '' : esc(b[1]) + ' ' + ui.delta(d, 1); }).filter(Boolean);
-        parts.v = '<div class="pct-row"><span class="pct-k">📈 Value</span><b class="num">' + U.fmt(now, 1) + '</b> ' + spark(o.v, 96, 20) + ' <span class="small">' + bits.join(' · ') + '</span> <a class="small" href="#/movers">Market Movers</a></div>';
+        parts.v = '<div class="pct-row"><span class="pct-k">' + ui.icon('up') + ' Value</span><b class="num">' + U.fmt(now, 1) + '</b> ' + spark(o.v, 96, 20) + ' <span class="small">' + bits.join(' · ') + '</span> <a class="small" href="#/movers">Market Movers</a></div>';
         show();
       });
       DP.loadDepthLog(function (L) {
         if (!L) return;
         var ev = DP.lineEvents(L, 30).filter(function (e) { return e.p === p; }).reverse().slice(0, 4);
         if (!ev.length) return;
-        parts.l = '<div class="pct-row"><span class="pct-k">🔀 Lines</span>' + ev.map(function (e) { return lineChip(e) + ' <span class="faint small">' + esc(day(e.d).replace(/,.*/, '')) + '</span>'; }).join(' ') + ' <a class="small" href="#/lines?days=30">Line changes</a></div>';
+        parts.l = '<div class="pct-row"><span class="pct-k">' + ui.icon('shuffle') + ' Lines</span>' + ev.map(function (e) { return lineChip(e) + ' <span class="faint small">' + esc(day(e.d).replace(/,.*/, '')) + '</span>'; }).join(' ') + ' <a class="small" href="#/lines?days=30">Line changes</a></div>';
         show();
       });
     });
@@ -170,7 +170,7 @@
     title: 'Market Movers',
     render: function (el, hsh) {
       var q = hsh.q, me = DP.state.team, E = DP.E;
-      var h = '<div class="page-head"><h1>📈 Market Movers</h1><p class="sub">Every player\'s dynasty value, night by night, re-scored with today\'s model so the nights compare: who is rising, who is falling and why, and which teams gained or lost the most value. Values are model estimates (see Rules & Methods).</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('movers') + 'Market Movers</h1><p class="sub">Every player\'s dynasty value, night by night, re-scored with today\'s model so the nights compare: who is rising, who is falling and why, and which teams gained or lost the most value. Values are model estimates (see Rules & Methods).</p></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the value history…</p></div>';
       DP.loadValues(function (V) {
         var box = U.qs('.lz', el); if (!box) return;
@@ -181,7 +181,7 @@
         var hh = (V.stale ? '<div class="callout warn">The valuation changed since this history was scored; older nights may not compare exactly until it is re-scored.</div>' : '');
         // projection updates in the data build inside this window: their one-night step is booked to the model
         (V.breaks || []).filter(function (b) { return b.date > from && b.date <= to; }).forEach(function (b) {
-          hh += '<p class="small muted">🔧 ' + esc(day(b.date)) + ': ' + esc(b.note) + '. The values that night moved because of the model, so that step is left out of the changes here (the night\'s game results go with it).</p>';
+          hh += '<p class="small muted">' + esc(day(b.date)) + ': ' + esc(b.note) + '. The values that night moved because of the model, so that step is left out of the changes here (the night\'s game results go with it).</p>';
         });
         hh += '<div class="controls"><div class="seg" role="group">' + WIN.map(function (x) { return '<button data-w="' + x[0] + '" class="' + (x === wk ? 'on' : '') + '"' + (x[0] !== 's' && DP.valueDays(x[2]) !== +x[0] ? ' title="The nearest night on file: ' + esc(day(V.dates[V.ref[x[2]]])) + ', ' + DP.valueWin(x[2]) + ' back"' : '') + '>' + x[1] + (x[0] !== 's' && DP.valueDays(x[2]) !== +x[0] ? '<sup>*</sup>' : '') + '</button>'; }).join('') + '</div><span class="small muted">' + esc(day(from)) + ' → ' + esc(day(to)) + ' · ' + V.dates.length + ' nights on file since ' + esc(day(V.dates[0])) + '</span></div>';
         var li = function (r, i) {
@@ -189,13 +189,13 @@
         };
         var up = rows.filter(function (r) { return r.d > 0.05; }).sort(function (a, b) { return b.d - a.d; });
         var dn = rows.filter(function (r) { return r.d < -0.05; }).sort(function (a, b) { return a.d - b.d; });
-        hh += '<div class="grid g2"><div class="card"><h2>📈 Risers</h2><div class="hint">Biggest gains in dynasty value.</div><ul class="list-plain fmlist">' + up.slice(0, 12).map(li).join('') + '</ul>' + ui.xmore(Math.min(12, up.length), 5) + '</div>' +
-          '<div class="card"><h2>📉 Fallers</h2><div class="hint">Biggest drops.</div><ul class="list-plain fmlist">' + dn.slice(0, 12).map(li).join('') + '</ul>' + ui.xmore(Math.min(12, dn.length), 5) + '</div></div>';
-        if (V.teams) hh += '<div class="card" style="margin-top:14px"><h2>📊 Team value through the season</h2><div class="hint">Each team\'s total dynasty value on every night on file (every player it owned that night, scored with today\'s model). Hover a line to pick a team out' + (me ? '; yours is the thick one' : '') + '.</div>' + DP.teamValueChart(me) + '</div>';
+        hh += '<div class="grid g2"><div class="card"><h2>Risers</h2><div class="hint">Biggest gains in dynasty value.</div><ul class="list-plain fmlist">' + up.slice(0, 12).map(li).join('') + '</ul>' + ui.xmore(Math.min(12, up.length), 5) + '</div>' +
+          '<div class="card"><h2>Fallers</h2><div class="hint">Biggest drops.</div><ul class="list-plain fmlist">' + dn.slice(0, 12).map(li).join('') + '</ul>' + ui.xmore(Math.min(12, dn.length), 5) + '</div></div>';
+        if (V.teams) hh += '<div class="u-mt card"><h2>Team value through the season</h2><div class="hint">Each team\'s total dynasty value on every night on file (every player it owned that night, scored with today\'s model). Hover a line to pick a team out' + (me ? '; yours is the thick one' : '') + '.</div>' + DP.teamValueChart(me) + '</div>';
         var TV = DP.teamValueMoves(j).sort(function (a, b) { return b.d - a.d; });
-        hh += '<div class="card flush" style="margin-top:14px"><h2>💼 Team value</h2><div class="hint">Total dynasty value of each roster now vs ' + esc(day(from)) + '. "Held players" = value change of the players a team had both then and now; "moves" = what trades, adds and drops changed.</div><div class="tbl-wrap" style="padding:0 12px 12px"><table class="t"><thead><tr><th>Team</th><th class="num">Then</th><th class="num">Now</th><th class="num">Change</th><th class="num">Held players</th><th class="num">Moves</th></tr></thead><tbody>' +
+        hh += '<div class="u-mt card flush"><h2>Team value</h2><div class="hint">Total dynasty value of each roster now vs ' + esc(day(from)) + '. "Held players" = value change of the players a team had both then and now; "moves" = what trades, adds and drops changed.</div><div class="u-pad u-padb tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Then</th><th class="num">Now</th><th class="num">Change</th><th class="num">Held players</th><th class="num">Moves</th></tr></thead><tbody>' +
           TV.map(function (x) { return '<tr class="' + (x.t === me ? 'mine' : '') + '"><td>' + U.teamChip(x.t, { link: 1 }) + '</td><td class="num">' + U.fmt(x.then, 0) + '</td><td class="num">' + U.fmt(x.now, 0) + '</td><td class="num"><b>' + ui.delta(x.d, 1) + '</b></td><td class="num">' + ui.delta(x.held, 1) + '</td><td class="num">' + ui.delta(x.moves, 1) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
-        hh += '<div class="card flush" style="margin-top:14px"><h2>Everyone</h2><div id="mv-t" style="padding:0 12px 12px"></div></div>';
+        hh += '<div class="u-mt card flush"><h2>Everyone</h2><div id="mv-t" class="u-pad u-padb"></div></div>';
         box.innerHTML = hh;
         U.qsa('[data-w]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('movers', null, { w: b.dataset.w === '7' ? undefined : b.dataset.w }); }); });
         ui.table(U.qs('#mv-t', el), {

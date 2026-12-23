@@ -76,7 +76,7 @@
     title: 'Season Grid',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, sort = hsh.q.sort || 'rec';
-      var h = '<div class="page-head"><h1>🗓️ Season Grid</h1><p class="sub">Every team\'s whole regular season on one screen: results for the weeks played (green won, red lost, grey tied, with the category score), the week being played with its live score (●) and the projected chance to win each week still ahead (darker = better odds). Projections use today\'s rosters with optimal lineups.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.ui.icon('fixtures') + 'Season Grid</h1><p class="sub">Every team\'s whole regular season on one screen: results for the weeks played (green won, red lost, grey tied, with the category score), the week being played with its live score (●) and the projected chance to win each week still ahead (darker = better odds). Projections use today\'s rosters with optimal lineups.</p></div>';
       h += '<div class="controls"><div class="seg">' + [['rec', 'By record'], ['sos', 'Easiest schedule left'], ['name', 'By name']].map(function (s) { return '<button data-sort="' + s[0] + '" class="' + (s[0] === sort ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Projecting the weeks ahead…</p></div>';
       U.qsa('[data-sort]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('fixtures', null, { sort: b.dataset.sort === 'rec' ? undefined : b.dataset.sort }); }); });

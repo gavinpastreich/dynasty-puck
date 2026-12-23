@@ -132,15 +132,15 @@
     title: 'GM Report Cards',
     render: function (el) {
       var E = DP.E, me = DP.state.team;
-      var h = '<div class="page-head"><h1>📝 GM Report Cards</h1><p class="sub">Every GM graded against the other 13 on five things the site measures: results, lineup calls, the waiver wire, trades and roster value. Grades are ranks, not opinions (how each is measured is under the table and on Rules & Methods). Luck is shown but not graded.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('grades') + 'GM Report Cards</h1><p class="sub">Every GM graded against the other 13 on five things the site measures: results, lineup calls, the waiver wire, trades and roster value. Grades are ranks, not opinions (how each is measured is under the table and on Rules & Methods). Luck is shown but not graded.</p></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the value history and the weekly lines…</p></div>';
       var weeks = E.history().weeks.map(function (w) { return w.n; });
       DP.loadValues(function () {
         DP.loadWeeks(weeks, function (details) {
           var box = U.qs('.lz', el); if (!box) return;
           var G = DP.gmReport(details);
-          var hh = '<div class="controls"><button class="btn sm" id="gr-img">🖼️ Share as image</button><button class="btn sm" id="gr-copy">📋 Copy for the chat</button><span class="small muted">' + G.weeks + ' week' + (G.weeks === 1 ? '' : 's') + ' played' + (G.from ? ' · values since ' + dt(G.from) : '') + '</span></div>';
-          hh += '<div class="card flush"><div class="tbl-wrap"><table class="t grtab"><thead><tr><th>#</th><th>GM</th><th>Overall</th>' + KEYS.map(function (k) { return '<th>' + k[2] + ' ' + esc(k[1]) + '</th>'; }).join('') + '<th title="Category points (W + ½T) vs what the weekly projections expected: luck plus projection misses; not graded. Schedule luck on Elo &amp; Luck is a different measure.">🍀 Luck vs proj.</th></tr></thead><tbody>' +
+          var hh = '<div class="controls"><button class="btn sm" id="gr-img">' + ui.icon('image') + 'Share as image</button><button class="btn sm" id="gr-copy">' + ui.icon('copy') + 'Copy for the chat</button><span class="small muted">' + G.weeks + ' week' + (G.weeks === 1 ? '' : 's') + ' played' + (G.from ? ' · values since ' + dt(G.from) : '') + '</span></div>';
+          hh += '<div class="card flush"><div class="tbl-wrap"><table class="t grtab"><thead><tr><th>#</th><th>GM</th><th>Overall</th>' + KEYS.map(function (k) { return '<th>' + esc(k[1]) + '</th>'; }).join('') + '<th title="Category points (W + ½T) vs what the weekly projections expected: luck plus projection misses; not graded. Schedule luck on Elo &amp; Luck is a different measure.">Luck vs proj.</th></tr></thead><tbody>' +
             G.rows.map(function (r) {
               return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="num">' + r.rank + '</td><td>' + U.teamChip(r.t, { link: 1, b: 1 }) + '</td><td>' + DP.gradeChip(r.overall) + ' <span class="small muted num">' + (r.gpa !== null ? U.fmt(r.gpa, 2) : '') + '</span></td>' +
                 KEYS.map(function (k) { return '<td class="nw">' + gl(r.g[k[0]]) + ' <span class="small num">' + num(r, k[0]) + '</span></td>'; }).join('') +
@@ -148,9 +148,9 @@
             }).join('') + '</tbody></table></div></div>';
           hh += '<p class="small muted">How it is measured: <b>Results</b> = season all-play (the share of the other teams each week\'s 15 category totals would have beaten). <b>Lineup calls</b> = category points per week the best single bench or minors swap would have added (lower is better; see Lineup regrets). <b>Waiver wire</b> = dynasty value of pickups still on the roster + ' + WEEK_START + ' per week a pickup started, minus value gained since the drop by players who got away. <b>Trades</b> = net dynasty value today from trades since the ' + DP.yr(0) + ' offseason (model lens; teams with no trades aren\'t graded). <b>Roster value</b> = change in the team\'s total dynasty value since the first night on file. Letters by rank: ' + letterRule() + '; overall = the average.</p>';
           var keep = function (r, i) { return me ? r.t === me : i < 2; }, nHid = G.rows.filter(function (r, i) { return !keep(r, i); }).length;
-          hh += '<div data-xbox><div class="grid g2" style="margin-top:14px">' + G.rows.map(function (r, i) {
-            return '<div class="card grcard' + (r.t === me ? ' mine' : '') + (keep(r, i) ? '' : ' xrow') + '" id="gr-' + esc(r.t) + '" style="--tc:' + U.teamColor(r.t) + '"><h2>' + U.teamChip(r.t, { link: 1, b: 1 }) + '<span style="margin-left:auto">' + DP.gradeChip(r.overall) + '</span></h2>' +
-              '<div class="grrow">' + KEYS.map(function (k) { return '<div class="grcell"><span class="small muted">' + k[2] + ' ' + esc(k[1]) + '</span>' + gl(r.g[k[0]]) + '<span class="small num">' + num(r, k[0]) + '</span></div>'; }).join('') + '</div>' +
+          hh += '<div data-xbox><div class="u-mt grid g2">' + G.rows.map(function (r, i) {
+            return '<div class="card grcard' + (r.t === me ? ' mine' : '') + (keep(r, i) ? '' : ' xrow') + '" id="gr-' + esc(r.t) + '" style="--tc:' + U.teamColor(r.t) + '"><h2>' + U.teamChip(r.t, { link: 1, b: 1 }) + '<span class="u-right">' + DP.gradeChip(r.overall) + '</span></h2>' +
+              '<div class="grrow">' + KEYS.map(function (k) { return '<div class="grcell"><span class="small muted">' + esc(k[1]) + '</span>' + gl(r.g[k[0]]) + '<span class="small num">' + num(r, k[0]) + '</span></div>'; }).join('') + '</div>' +
               (r.notes.length ? '<ul class="small grnotes">' + r.notes.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') + '</div>';
           }).join('') + '</div>' + (nHid ? '<div class="tbl-more"><button class="btn sm" data-xrows>Every GM\'s card (' + nHid + ' more)</button></div>' : '') + '</div>';
           box.innerHTML = hh;

@@ -23,7 +23,7 @@
     title: 'Category Outlook',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, lw = E.lockWeek();
-      var h = '<div class="page-head"><h1>🌡️ Category Outlook</h1><p class="sub">Next week, category by category: each team\'s chance to win every category against the average opponent, from its projected optimal lineup (games played, injured players benched). Darker = stronger. Use it to see where your lineup is thin before the lock, and who is strong where.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('outlook') + 'Category Outlook</h1><p class="sub">Next week, category by category: each team\'s chance to win every category against the average opponent, from its projected optimal lineup (games played, injured players benched). Darker = stronger. Use it to see where your lineup is thin before the lock, and who is strong where.</p></div>';
       if (lw === null) { el.innerHTML = h + '<div class="callout">No lineup locks left this season.</div>'; return; }
       var wi = hsh.q.w ? +hsh.q.w - 1 : lw;
       h += '<div class="controls"><label>Week <select id="ol-w">' + E.weeks.map(function (w, i) { return i < lw ? '' : '<option value="' + (i + 1) + '"' + (i === wi ? ' selected' : '') + '>' + (w.po ? 'Playoffs ' + w.po : 'Week ' + w.n) + (i === lw ? ' (next lock)' : '') + '</option>'; }).join('') + '</select></label></div>';

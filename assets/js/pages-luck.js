@@ -68,9 +68,9 @@
     var buy = mine.filter(function (r) { return r.sig === 'buy'; }).sort(function (a, b) { return a.z - b.z; }).slice(0, 4);
     if (!sell.length && !buy.length) return '';
     var li = function (r) { return '<li>' + ui.plink(r.p) + ' <span class="small muted">' + esc(why(r)) + '</span></li>'; };
-    return '<div class="card"><h2>🎰 Luck check</h2><div class="hint">Players on this roster scoring (or saving) well away from their own normal rate this season. <a href="' + U.hash('luck', null, { owner: t === me ? 'mine' : t }) + '">Buy Low / Sell High →</a></div>' +
+    return '<div class="card"><h2>Luck check</h2><div class="hint">Players on this roster scoring (or saving) well away from their own normal rate this season. <a href="' + U.hash('luck', null, { owner: t === me ? 'mine' : t }) + '">Buy Low / Sell High →</a></div>' +
       (sell.length ? '<h3 class="small">Running hot (sell-high candidates)</h3><ul class="small" style="padding-left:18px;margin:0 0 8px">' + sell.map(li).join('') + '</ul>' : '') +
-      (buy.length ? '<h3 class="small">Running cold (likely to pick up)</h3><ul class="small" style="padding-left:18px;margin:0">' + buy.map(li).join('') + '</ul>' : '') + '</div>';
+      (buy.length ? '<h3 class="small">Running cold (likely to pick up)</h3><ul class="u-ul small">' + buy.map(li).join('') + '</ul>' : '') + '</div>';
   };
 
   DP.pages.luck = {
@@ -79,7 +79,7 @@
       var E = DP.E, q = hsh.q, me = DP.state.team, L = DP.luck(), kind = q.k === 'G' ? 'G' : 'S';
       var owner = q.owner || '', sig = q.sig !== undefined ? q.sig : 'flag';
       var go = function (o) { DP.go('luck', null, Object.assign({ k: kind === 'G' ? 'G' : undefined, owner: owner || undefined, sig: sig === 'flag' ? undefined : sig || 'all' }, o)); };
-      var h = '<div class="page-head"><h1>🎰 Buy Low / Sell High</h1><p class="sub">Who is scoring or stopping pucks well above or below his own normal rate this season. Shooting and save percentages swing a lot over a few hundred shots and tend to drift back, so a hot shooter is a sell-high candidate and a cold one a buy-low target, especially when his shots are still coming. ' +
+      var h = '<div class="page-head"><h1>' + ui.icon('luck') + 'Buy Low / Sell High</h1><p class="sub">Who is scoring or stopping pucks well above or below his own normal rate this season. Shooting and save percentages swing a lot over a few hundred shots and tend to drift back, so a hot shooter is a sell-high candidate and a cold one a buy-low target, especially when his shots are still coming. ' +
         'Normal rate = his last three NHL seasons, pulled toward the league average (' + U.pct(L.lg.F, 1) + ' for forwards, ' + U.pct(L.lg.D, 1) + ' for D, ' + U.rate(L.lg.G) + ' save %) when he has few shots. A model read, not a forecast: role, linemates and injuries change real talent too.</p></div>';
       if (me) {
         var mineSell = L.rows.filter(function (r) { return r.p.gm === me && r.sig === 'sell'; }).sort(function (a, b) { return b.z - a.z; }).slice(0, 5);
@@ -95,7 +95,7 @@
           card('Buy-low targets', tgt, function (r) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: r.p.id }) + '">What would it take?</a>'; }, 'No rostered player elsewhere is running far below his normal rate.') +
           card('Cold free agents', fa, null, 'No free agent with a positive projection is running far below his normal rate.') + '</div>';
       }
-      h += '<div class="controls" style="margin-top:14px"><div class="seg"><button data-k="S" class="' + (kind === 'S' ? 'on' : '') + '">Skaters: shooting</button><button data-k="G" class="' + (kind === 'G' ? 'on' : '') + '">Goalies: save %</button></div>' +
+      h += '<div class="u-mt controls"><div class="seg"><button data-k="S" class="' + (kind === 'S' ? 'on' : '') + '">Skaters: shooting</button><button data-k="G" class="' + (kind === 'G' ? 'on' : '') + '">Goalies: save %</button></div>' +
         '<label>Owner <select id="lk-owner"><option value="">Everyone</option>' + (me ? '<option value="mine"' + (owner === 'mine' ? ' selected' : '') + '>My team</option><option value="others"' + (owner === 'others' ? ' selected' : '') + '>Other teams</option>' : '') + '<option value="fa"' + (owner === 'fa' ? ' selected' : '') + '>Free agents</option>' + DP.meta.gms.map(function (g) { return '<option value="' + esc(g.code) + '"' + (owner === g.code ? ' selected' : '') + '>' + esc(g.code) + '</option>'; }).join('') + '</select></label>' +
         '<label>Show <select id="lk-sig"><option value="flag"' + (sig === 'flag' ? ' selected' : '') + '>Flagged only</option><option value="sell"' + (sig === 'sell' ? ' selected' : '') + '>Sell high</option><option value="buy"' + (sig === 'buy' ? ' selected' : '') + '>Buy low</option><option value="all"' + (sig === 'all' ? ' selected' : '') + '>Everyone (' + (kind === 'S' ? LUCK.minSOG + '+ shots' : LUCK.minGP + '+ GP') + ')</option></select></label></div><div id="lk-t"></div>';
       h += '<p class="small muted">Flag: ' + (kind === 'S' ? 'at least ' + LUCK.sk.goals + ' goals away from expected' : 'at least ' + LUCK.g.goals + ' goals saved away from his norm') + ' and at least ' + LUCK.sk.z + ' standard deviations from it (about a 1-in-15 swing by chance alone). ' +

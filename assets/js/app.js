@@ -82,16 +82,16 @@
   function navHtml(cur) {
     var fv = DP.favs(), item = function (it) {
       var on = fv.indexOf(it[0]) >= 0;
-      return '<div class="navi"><a href="#/' + it[0] + '" class="' + (cur === it[0] ? 'on' : '') + '"' + (cur === it[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + it[1] + '</span>' + esc(it[2]) + '</a><button type="button" class="fav' + (on ? ' on' : '') + '" data-fav="' + esc(it[0]) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' + esc(it[2]) + ' from favorites' : 'Add ' + esc(it[2]) + ' to favorites') + '" title="' + (on ? 'Remove from favorites' : 'Pin to favorites (this device)') + '">' + (on ? '★' : '☆') + '</button></div>';
+      return '<div class="navi"><a href="#/' + it[0] + '" class="' + (cur === it[0] ? 'on' : '') + '"' + (cur === it[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(it[0]) || it[1]) + '</span>' + esc(it[2]) + '</a><button type="button" class="fav' + (on ? ' on' : '') + '" data-fav="' + esc(it[0]) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' + esc(it[2]) + ' from favorites' : 'Add ' + esc(it[2]) + ' to favorites') + '" title="' + (on ? 'Remove from favorites' : 'Pin to favorites (this device)') + '">' + (on ? '★' : '☆') + '</button></div>';
     };
     var here = HUB_OF[cur];
     return (fv.length ? '<div class="grp">★ Favorites</div>' + fv.map(pageInfo).map(item).join('') : '') +
       '<div class="grp">' + (fv.length ? 'Everything' : 'Menu') + '</div>' + HUBS.map(function (h, i) {
         var at = here === h, open = at || !!opened[h[0]];
-        return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + h[1] + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
+        return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + (ui.icon(h[0]) || h[1]) + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
           (at ? '' : '<button type="button" class="hubx" data-hub="' + h[0] + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the ' + esc(h[2]) + ' pages">' + (open ? '▾' : '▸') + '</button>') + '</div>' +
           (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(item).join('') + '</div>' : '');
-      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">📘</span>League guide (PDF)</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
+      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
   }
 
   // phones: the five places people go most, one thumb away (the full menu is the last button)
@@ -106,14 +106,14 @@
     DP._route = route;
     var T = DP.tabRoutes().map(function (r) { var d = TABS.filter(function (t) { return t[0] === r; })[0], pi = pageInfo(r); return d || [r, pi ? pi[1] : '•', SHORT[r] || (pi ? pi[2] : r)]; }).concat([TABS[4]]);
     el.innerHTML = T.map(function (t) {
-      return t[0] ? '<a href="#/' + t[0] + '" class="' + (route === t[0] ? 'on' : '') + '"' + (route === t[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + t[1] + '</span>' + t[2] + '</a>'
-        : '<button type="button" data-act="menu"><span class="i" aria-hidden="true">' + t[1] + '</span>' + t[2] + '</button>';
+      return t[0] ? '<a href="#/' + t[0] + '" class="' + (route === t[0] ? 'on' : '') + '"' + (route === t[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(t[0]) || t[1]) + '</span>' + t[2] + '</a>'
+        : '<button type="button" data-act="menu"><span class="i" aria-hidden="true">' + ui.icon('menu') + '</span>' + t[2] + '</button>';
     }).join('');
   }
 
   function teamBtn() {
     var t = DP.state.team, b = U.qs('#teambtn');
-    b.innerHTML = t ? U.teamBadge(t, 'sm') + '<span class="tn">' + esc(U.teamName(t)) + '</span>' : '<span aria-hidden="true">🧢</span><span class="tn">Pick your team</span>';
+    b.innerHTML = t ? U.teamBadge(t, 'sm') + '<span class="tn">' + esc(U.teamName(t)) + '</span>' : ui.icon('jersey') + '<span class="tn">Pick your team</span>';
     b.title = t ? 'Your team: ' + U.teamName(t) + ' (' + t + '). Click to change.' : 'Choose your team';
     // its name hides on a narrow phone (the badge stays), so the button says who it is itself
     b.setAttribute('aria-label', t ? 'Your team: ' + U.teamName(t) + ' (change)' : 'Pick your team');
@@ -140,7 +140,7 @@
   DP.pickerJoin = function () {
     var FXn = DP.FX && DP.FX.net, jn = U.qs('#picker-join');
     if (!jn) return;
-    jn.innerHTML = FXn && FXn.here && !FXn.on ? '<div class="card" style="margin:8px 0;border-color:var(--accent)"><b>🔑 Joining ' + esc(FXn.here.name || 'the league') + '?</b> Picking a team below only changes what this site shows you. To bid, trade and message for your team, use the code or sign-in link your commissioner sent. <p style="margin:8px 0 0"><a class="btn primary" href="#/app-net" id="picker-joinbtn">Join with your code</a></p></div>' : '';
+    jn.innerHTML = FXn && FXn.here && !FXn.on ? '<div class="card" style="margin:8px 0;border-color:var(--accent)"><b>' + ui.icon('key') + ' Joining ' + esc(FXn.here.name || 'the league') + '?</b> Picking a team below only changes what this site shows you. To bid, trade and message for your team, use the code or sign-in link your commissioner sent. <p class="u-mts u-mb0"><a class="btn primary" href="#/app-net" id="picker-joinbtn">Join with your code</a></p></div>' : '';
     var jb = U.qs('#picker-joinbtn'); if (jb) jb.addEventListener('click', function () { DP.closePicker(); });
   };
   DP.closePicker = function () {
@@ -198,16 +198,16 @@
       });
     } else if (back && want === 0) window.scrollTo(0, 0);
   }
-  // phones: a long page intro shows its first three lines; "More" opens the rest (the page's content comes first)
+  // phones: a long page intro shows its first two lines; "More" opens the rest (the page's content comes first)
   function clampIntro(main) {
     if (window.innerWidth > 700) return;
     var sub = U.qs('.page-head .sub', main); if (!sub || sub.classList.contains('clamp')) return;
-    // about four lines at this width, by character count: measuring the text forced a layout of the whole new page
+    // more than two lines at this width, by character count: measuring the text forced a layout of the whole new page
     // before its first paint (~130 ms on a slow phone)
-    if ((sub.textContent || '').length < window.innerWidth * 0.52) return;
+    if ((sub.textContent || '').length < window.innerWidth * 0.31) return;
     sub.classList.add('clamp');
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'sub-more'; b.textContent = 'More about this page ▾'; b.setAttribute('aria-expanded', 'false');
-    b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less ▴' : 'More about this page ▾'; b.setAttribute('aria-expanded', open); });
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'sub-more'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More about this page');
+    b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less' : 'More'; b.setAttribute('aria-expanded', open); });
     sub.parentNode.insertBefore(b, sub.nextSibling);
   }
   // keyboard focus across a redraw: a page that redraws after a button press (a lineup move, a draft pick) would drop
@@ -348,6 +348,9 @@
   function edgeFade(w) {
     var more = w.scrollWidth - w.clientWidth > 1 && w.scrollLeft < w.scrollWidth - w.clientWidth - 1;
     if (w.classList.contains('more-r') !== more) w.classList.toggle('more-r', more);
+    // it fits: no scroll box needed, so its header can stay in view while the page scrolls (app.css .tbl-wrap.fits)
+    var fits = w.scrollWidth <= w.clientWidth + 1 && !w.style.maxHeight;
+    if (w.classList.contains('fits') !== fits) w.classList.toggle('fits', fits);
   }
   if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('scroll', function (e) {
     var t = e.target; if (t && t.classList && t.classList.contains('tbl-wrap')) edgeFade(t);
@@ -401,7 +404,7 @@
       NAV.forEach(function (g) {
         g[1].forEach(function (it) {
           var name = norm(it[2]), all = name + ' ' + norm(g[0]) + ' ' + (PAGE_WORDS[it[0]] || '');
-          if (starts(all, nq)) out.push({ kind: 'page', route: it[0], icon: it[1], label: it[2], sub: g[0], rank: name.indexOf(nq) === 0 ? 0 : starts(name, nq) ? 1 : 2 });
+          if (starts(all, nq)) out.push({ kind: 'page', route: it[0], icon: ui.icon(it[0]) || it[1], label: it[2], sub: g[0], rank: name.indexOf(nq) === 0 ? 0 : starts(name, nq) ? 1 : 2 });
         });
       });
       out.sort(function (a, b) { return a.rank - b.rank; });
@@ -414,9 +417,9 @@
     }
     function row(x, i) {
       var cls = i === hl ? 'hl' : '';
-      if (x.kind === 'player') return '<button data-i="' + i + '" class="' + cls + '">' + ui.pos(x.p) + '<span>' + esc(x.p.n) + ' <span class="faint small">' + esc(x.p.t || '') + '</span></span><span style="margin-left:auto" class="small">' + (x.p.gm ? U.teamLabel(x.p.gm) : '<span class="muted">FA</span>') + '</span></button>';
-      if (x.kind === 'team') return '<button data-i="' + i + '" class="' + cls + '"><span class="pos" aria-hidden="true">🧢</span><span>' + esc(x.label) + ' <span class="faint small">' + esc(x.sub) + '</span></span><span style="margin-left:auto" class="small muted">Team Hub</span></button>';
-      return '<button data-i="' + i + '" class="' + cls + '"><span class="pos" aria-hidden="true">' + x.icon + '</span><span>' + esc(x.label) + '</span><span style="margin-left:auto" class="small muted">' + esc(x.sub) + '</span></button>';
+      if (x.kind === 'player') return '<button data-i="' + i + '" class="' + cls + '">' + ui.pos(x.p) + '<span>' + esc(x.p.n) + ' <span class="faint small">' + esc(x.p.t || '') + '</span></span><span class="u-right small">' + (x.p.gm ? U.teamLabel(x.p.gm) : '<span class="muted">FA</span>') + '</span></button>';
+      if (x.kind === 'team') return '<button data-i="' + i + '" class="' + cls + '"><span class="pos" aria-hidden="true">' + ui.icon('jersey') + '</span><span>' + esc(x.label) + ' <span class="faint small">' + esc(x.sub) + '</span></span><span class="u-right small muted">Team Hub</span></button>';
+      return '<button data-i="' + i + '" class="' + cls + '"><span class="pos" aria-hidden="true">' + x.icon + '</span><span>' + esc(x.label) + '</span><span class="u-right small muted">' + esc(x.sub) + '</span></button>';
     }
     function show() {
       var q = inp.value.trim(), h = '', last = null;
@@ -464,11 +467,15 @@
     return res && res.length === Eb.teams.length ? res : null;
   };
 
+  // a phone's status bar takes the page's own background color
+  function barColor() { var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = document.documentElement.dataset.theme === 'light' ? '#f6f8fa' : '#0d1117'; }
+
   // ------------------------------------------------------------ boot
   function boot() {
     var t0 = Date.now();
     var theme = U.store.get('theme', null);
     if (theme) document.documentElement.dataset.theme = theme;
+    barColor();
     DP.E.init();
     if (DP.applyOverrides) DP.applyOverrides();
     // the season simulation the nightly job already ran on this exact data (tools/presim.js): use it instead of running
@@ -483,7 +490,7 @@
     U.qs('#teambtn').addEventListener('click', DP.openPicker);
     U.qs('#themebtn').addEventListener('click', function () {
       var cur = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-      document.documentElement.dataset.theme = cur; U.store.set('theme', cur); render();
+      document.documentElement.dataset.theme = cur; U.store.set('theme', cur); barColor(); render();
     });
     U.qs('#menubtn').addEventListener('click', function () { U.qs('#nav').classList.toggle('open'); });
     U.qs('#nav').addEventListener('click', function (e) {

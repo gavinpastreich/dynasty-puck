@@ -72,9 +72,9 @@
     var cv;
     try { cv = DP.drawCard(spec); } catch (e) { U.toast('Couldn\'t draw the picture on this browser'); return; }
     var url = cv.toDataURL('image/png'), canFiles = !!(navigator.canShare && window.File);
-    var body = DP.ui.modal('<h2>🖼️ ' + esc(spec.title) + '</h2><p class="small muted">A picture for the group chat. Nothing is uploaded: it\'s drawn here in your browser.</p>' +
+    var body = DP.ui.modal('<h2>' + esc(spec.title) + '</h2><p class="small muted">A picture for the group chat. Nothing is uploaded: it\'s drawn here in your browser.</p>' +
       '<img src="' + url + '" alt="' + esc(spec.title) + '" style="width:100%;max-width:540px;border-radius:12px;border:1px solid var(--line);display:block;margin:10px 0">' +
-      '<div class="controls"><a class="btn primary" download="' + esc(filename) + '" href="' + url + '">⬇ Download PNG</a>' + (canFiles ? '<button class="btn" id="sh-share">📤 Share</button>' : '') + '</div>');
+      '<div class="controls"><a class="btn primary" download="' + esc(filename) + '" href="' + url + '">' + DP.ui.icon('download') + 'Download PNG</a>' + (canFiles ? '<button class="btn" id="sh-share">' + DP.ui.icon('swap') + 'Share</button>' : '') + '</div>');
     var sb = U.qs('#sh-share', body);
     if (sb) sb.addEventListener('click', function () {
       cv.toBlob(function (b) {

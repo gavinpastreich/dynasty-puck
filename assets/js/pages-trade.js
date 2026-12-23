@@ -41,7 +41,7 @@
     // the last two days: say so on the trade pages too, not only on the Deadline page and the dashboard
     if (ms > 0 && ms < 2 * 864e5 && !(opts && opts.noSoon)) {
       var hh = Math.floor(ms / 36e5), mm = Math.floor(ms % 36e5 / 6e4);
-      return '<div class="callout warn">⏳ The trade deadline is <b>' + esc(E.deadlineText()) + '</b>, in ' + (hh ? hh + ' hour' + (hh === 1 ? '' : 's') + ' ' : '') + mm + ' minute' + (mm === 1 ? '' : 's') + '. A deal has to go through in Fantrax by then; after it, trades wait until the season is over. <a href="#/deadline">Deadline hub</a></div>';
+      return '<div class="callout warn">' + ui.icon('hourglass') + ' The trade deadline is <b>' + esc(E.deadlineText()) + '</b>, in ' + (hh ? hh + ' hour' + (hh === 1 ? '' : 's') + ' ' : '') + mm + ' minute' + (mm === 1 ? '' : 's') + '. A deal has to go through in Fantrax by then; after it, trades wait until the season is over. <a href="#/deadline">Deadline hub</a></div>';
     }
     if (end && now > end) return '<div class="callout info">The ' + esc(E.YEARS[0]) + ' season is over and trades are open again. The hometown discount goes only to a team that held a player from the deadline (' + esc(E.deadlineText()) + ') until he became a free agent, so a pending free agent traded now carries none.</div>';
     return '';
@@ -79,7 +79,7 @@
     else if (good.length && bad.length) { verdict = 'Helps ' + good.map(function (r) { return U.teamName(r.t); }).join(', ') + '; costs ' + bad.map(function (r) { return U.teamName(r.t); }).join(', '); cls = 'warn'; }
     else { verdict = 'Roughly neutral for everyone'; cls = 'info'; }
     var fairMkt = marketBal !== null && marketBal !== undefined && Math.abs(marketBal) < 0.1; // same line as the "Fair" badge above
-    var h = '<div class="card" style="margin-top:14px"><h2>Team context <span class="badge multiline ' + cls + '">' + esc(verdict) + '</span></h2><div class="hint">Market value (above) is the same for every team. This is what the deal is worth to <b>each team</b> given its roster and window: ' + DP.sy(0) + ' = change in expected category wins with weekly lineups re-optimised (depth, positions, category fit) × that team\'s win-now weight; later seasons = change in its best projected lineup; minus cap cost; picks at market value' + (hasCap ? '; cap space = the salary room it adds or gives up for the rest of this season' : '') + '.</div>' +
+    var h = '<div class="u-mt card"><h2>Team context <span class="badge multiline ' + cls + '">' + esc(verdict) + '</span></h2><div class="hint">Market value (above) is the same for every team. This is what the deal is worth to <b>each team</b> given its roster and window: ' + DP.sy(0) + ' = change in expected category wins with weekly lineups re-optimised (depth, positions, category fit) × that team\'s win-now weight; later seasons = change in its best projected lineup; minus cap cost; picks at market value' + (hasCap ? '; cap space = the salary room it adds or gives up for the rest of this season' : '') + '.</div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Status</th><th class="num" title="What one ' + DP.sy(0) + ' category win is worth to this team vs the league average (from its title odds)">Win-now weight</th><th class="num" title="The change in expected category wins this season (the Δ in Impact by team), net of the salary taken on or shed, × the win-now weight. Hover a cell for the steps.">' + DP.sy(0) + '</th>' + (hasCap ? '<th class="num" title="Cap space in the deal: what that much salary room is worth to this team for the rest of ' + DP.sy(0) + ' (already inside the ' + DP.sy(0) + ' column)">of which cap space</th>' : '') + '<th class="num">Later seasons</th><th class="num">Picks</th><th class="num">Total for them</th></tr></thead><tbody>' +
       rows.map(function (r) {
         return '<tr><td>' + U.teamChip(r.t, { b: 1 }) + '</td><td>' + DP.tierBadge(r.t) + ' <span class="faint small">' + U.pct(r.c.champ, 1) + ' title</span></td><td class="num">×' + U.fmt(r.c.k[0], 2) + '</td><td class="num" title="' + esc(nowWhy(r)) + '">' + ui.delta(r.u.now, 1) + '</td>' + (hasCap ? '<td class="num">' + ui.delta(r.u.cap || 0, 1) + '</td>' : '') + '<td class="num">' + ui.delta(r.u.later - (r.u.picks || 0), 1) + '</td><td class="num">' + ui.delta(r.u.picks || 0, 1) + '</td><td class="num"><b>' + ui.delta(r.u.total, 1) + '</b></td></tr>';
@@ -110,7 +110,7 @@
     // a pending free agent traded before the deadline takes his hometown discount to the new team (ninth HQ usability
     // test: a deadline sale with nothing said about it)
     var pend = U.htdIf() && DP.pendingUFA ? moves.filter(function (m) { return m.asset.kind === 'player' && DP.pendingUFA(m.asset.p); }) : [];
-    if (pend.length) h += '<div class="callout info">🏠 Hometown discount moves with ' + (pend.length > 1 ? 'them' : 'him') + ': ' + pend.map(function (m) {
+    if (pend.length) h += '<div class="callout info">' + ui.icon('home') + ' Hometown discount moves with ' + (pend.length > 1 ? 'them' : 'him') + ': ' + pend.map(function (m) {
       var p = m.asset.p, A = E.auctionPrice(p, 1);
       return esc(p.n) + ' to ' + esc(U.teamName(m.to)) + (A ? ' (about ' + U.m(A.mid * (E.RULES.htdPct || 0)) + ' a year off a ' + A.term + '-year deal at the model\'s ' + U.m(A.mid) + ')' : '');
     }).join('; ') + '. Contract' + (pend.length > 1 ? 's end' : ' ends') + ' this season: the team that has him at the trade deadline (' + esc(E.deadlineText()) + ') and keeps him until he becomes a free agent pays ' + Math.round((E.RULES.htdPct || 0) * 100) + '% less than its winning bid at the ' + DP.yr(1) + ' auction.</div>';
@@ -163,10 +163,10 @@
     var E = DP.E, v = E.assetValue(a, L);
     if (a.kind === 'player') {
       var p = a.p;
-      return ui.pos(p) + '<span>' + ui.plink(p) + ui.injBadge(p) + ' <span class="faint small">' + esc(p.t) + ' · ' + Math.floor(U.ageNow(p) || 0) + 'y</span><br><span class="small muted">' + ui.pill(p.ct) + ' ' + U.m(p.sal26) + ' · WAR ' + (p.WAR < 0 ? ui.warCell(p.WAR, p) : U.fmt(p.WAR, 1)) + ' <span data-vt="' + esc(p.id) + '"></span></span></span><span class="num" style="margin-left:auto"><b>' + U.fmt(v, 1) + '</b></span>';
+      return ui.pos(p) + '<span>' + ui.plink(p) + ui.injBadge(p) + ' <span class="faint small">' + esc(p.t) + ' · ' + Math.floor(U.ageNow(p) || 0) + 'y</span><br><span class="small muted">' + ui.pill(p.ct) + ' ' + U.m(p.sal26) + ' · WAR ' + (p.WAR < 0 ? ui.warCell(p.WAR, p) : U.fmt(p.WAR, 1)) + ' <span data-vt="' + esc(p.id) + '"></span></span></span><span class="u-right num"><b>' + U.fmt(v, 1) + '</b></span>';
     }
-    if (a.kind === 'pick') return '<span class="pos">PK</span><span>' + esc(E.pickLabel(a.pk)) + '<br><span class="small muted">~#' + E.pickOverall(a.pk) + ' overall</span></span><span class="num" style="margin-left:auto"><b>' + U.fmt(v, 1) + '</b></span>';
-    return '<span class="pos">$</span><span>Cap space <span class="nw">$<input type="number" class="capamt" data-cap="' + esc(a.from || '') + '" value="' + a.amt + '" min="0.1" max="60" step="0.1" inputmode="decimal" aria-label="Cap space sent, $ millions">M</span><br><span class="small muted">' + DP.sy(0) + ' cap room · no salary moves</span></span><span class="num" style="margin-left:auto"><b>' + U.fmt(v, 1) + '</b></span>';
+    if (a.kind === 'pick') return '<span class="pos">PK</span><span>' + esc(E.pickLabel(a.pk)) + '<br><span class="small muted">~#' + E.pickOverall(a.pk) + ' overall</span></span><span class="u-right num"><b>' + U.fmt(v, 1) + '</b></span>';
+    return '<span class="pos">$</span><span>Cap space <span class="nw">$<input type="number" class="capamt" data-cap="' + esc(a.from || '') + '" value="' + a.amt + '" min="0.1" max="60" step="0.1" inputmode="decimal" aria-label="Cap space sent, $ millions">M</span><br><span class="small muted">' + DP.sy(0) + ' cap room · no salary moves</span></span><span class="u-right num"><b>' + U.fmt(v, 1) + '</b></span>';
   }
 
   // encode / decode trade assets in the URL: p:ID>TO | k:YEAR-RD-ORIG>TO | c:AMOUNT($M):FROM>TO (cap space)
@@ -207,7 +207,7 @@
       var state = function (o) { return Object.assign({ t: teams.join(','), a: encode(moves), lens: lensKey }, lensKey === 'custom' ? { lam: L.lam, disc: L.disc, pick: L.pick, now: L.now } : {}, o || {}); };
       var go = function (o) { DP.go('trade', null, state(o)); };
 
-      var h = '<div class="page-head"><h1>🔁 Trade Machine</h1><p class="sub">Any 2–4 teams: players, draft picks and cap space. Shows value balance under different valuation lenses, this-season category impact (lineups re-optimized every week), projected standings, multi-year cap and playoff odds. Share the link to propose it.</p></div>'; h += DP.deadlineNote();
+      var h = '<div class="page-head"><h1>' + ui.icon('trade') + 'Trade Machine</h1><p class="sub">Any 2–4 teams: players, draft picks and cap space. Shows value balance under different valuation lenses, this-season category impact (lineups re-optimized every week), projected standings, multi-year cap and playoff odds. Share the link to propose it.</p></div>'; h += DP.deadlineNote();
       h += '<div class="controls">' + teams.map(function (t, i) { return '<label>Team ' + (i + 1) + ' <select data-team="' + i + '">' + U.teamOptions(t) + '</select></label>'; }).join('') +
         (teams.length < 4 ? '<button class="btn sm" id="tr-addteam">＋ Add team</button>' : '') + (teams.length > 2 ? '<button class="btn sm ghost" id="tr-rmteam">− Remove last team</button>' : '') +
         '<button class="btn sm ghost" id="tr-clear">Clear</button></div>';
@@ -231,8 +231,8 @@
           '</optgroup><optgroup label="Draft picks">' + picks.map(function (pk) { return '<option value="k:' + esc(E.pickKey(pk)) + '">' + esc(E.pickLabel(pk) + ' · ~#' + E.pickOverall(pk) + ' · value ' + U.fmt(E.pickValue(pk, L), 1)) + '</option>'; }).join('') + '</optgroup>' +
           (out.some(function (m) { return m.asset.kind === 'cap'; }) ? '' : '<optgroup label="Cap space (' + DP.sy(0) + ')"><option value="c:1:' + esc(t) + '">Cap space: starts at $1.0M, then set the amount (' + U.m(Math.max(0, E.teamCap(t)[0].space), 1) + ' free now)</option></optgroup>') + '</select></div>';
       });
-      h += '</div><div id="tr-res" style="margin-top:14px"></div>';
-      h += '<div class="card" style="margin-top:14px"><h2>📊 How this league values things</h2><div id="tr-league"></div></div>';
+      h += '</div><div id="tr-res" class="u-mt"></div>';
+      h += '<div class="u-mt card"><h2>How this league values things</h2><div id="tr-league"></div></div>';
       el.innerHTML = h;
       if (DP.fillValueTrends) DP.fillValueTrends(el);
 
@@ -296,11 +296,11 @@
       var verdict = Math.abs(bal) < 0.1 ? 'Fair' : Math.abs(bal) < 0.3 ? 'Leans ' + U.teamName(bal > 0 ? a : b) : 'Lopsided toward ' + U.teamName(bal > 0 ? a : b);
       h += '<div class="card"><h2>Market value <span class="badge ' + (Math.abs(bal) < 0.1 ? 'good' : Math.abs(bal) < 0.3 ? 'warn' : 'bad') + '">' + esc(verdict) + '</span></h2><div class="hint">Value each side receives under the selected lens (' + esc(L.name || 'custom') + '). Needle left = ' + esc(U.teamName(b)) + ' wins, right = ' + esc(U.teamName(a)) + ' wins.</div>' +
         '<div style="display:flex;justify-content:space-between" class="small"><span>' + esc(U.teamName(b)) + ' gets more</span><span>' + esc(U.teamName(a)) + ' gets more</span></div><div class="fair" role="meter" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="' + bal.toFixed(2) + '" aria-label="Trade balance"><div class="needle" style="left:' + (50 + U.clamp(bal, -1, 1) * 50).toFixed(1) + '%"></div></div>' +
-        '<p class="small muted" style="margin-top:8px">Under the other lenses: model ' + balTxt(valM, a, b) + ' · league-implied ' + balTxt(valL, a, b) + '.</p>' + balancer(teams, moves, L, ia, ib) + '</div>';
+        '<p class="u-mts small muted">Under the other lenses: model ' + balTxt(valM, a, b) + ' · league-implied ' + balTxt(valL, a, b) + '.</p>' + balancer(teams, moves, L, ia, ib) + '</div>';
     }
     h += contextCard(teams, moves, L, teams.length === 2 ? (function () { var ia = (val[teams[0]] || {}).in || 0, ib = (val[teams[1]] || {}).in || 0; return (ia - ib) / (ia + ib || 1); })() : null);
     // per-team impact table
-    h += '<div class="card" style="margin-top:14px"><h2>Impact by team</h2>\u0001PHSUM\u0001<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Net value</th><th class="num">Δ exp. cat wins (' + DP.sy(0) + ')</th><th class="num" title="This season\'s cap room after the deal: the team\'s cap (league cap plus or minus traded cap space) minus payroll">Cap space after</th><th class="num">Proj. finish</th><th class="num">Value in</th><th class="num">Value out</th><th class="num">Payroll ' + DP.sy(0).slice(2) + ' after</th><th class="num">Roster</th><th>Biggest category changes</th></tr></thead><tbody>';
+    h += '<div class="u-mt card"><h2>Impact by team</h2>\u0001PHSUM\u0001<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Net value</th><th class="num">Δ exp. cat wins (' + DP.sy(0) + ')</th><th class="num" title="This season\'s cap room after the deal: the team\'s cap (league cap plus or minus traded cap space) minus payroll">Cap space after</th><th class="num">Proj. finish</th><th class="num">Value in</th><th class="num">Value out</th><th class="num">Payroll ' + DP.sy(0).slice(2) + ' after</th><th class="num">Roster</th><th>Biggest category changes</th></tr></thead><tbody>';
     var capRows = [], capIn = capNet(moves), phSum = [];
     teams.forEach(function (t) {
       var v = val[t] || { in: 0, out: 0, net: 0 };
@@ -318,9 +318,9 @@
     });
     h = h.replace('\u0001PHSUM\u0001', '<ul class="ph-only small" style="margin:0 0 8px;padding-left:18px">' + phSum.join('') + '</ul>');
     h += '</tbody></table></div><p class="small muted">Value = dynasty value under the lens (discounted category wins). Δ exp. cat wins re-optimizes each team\'s weekly lineups over the regular-season weeks still to lock, against its real schedule. Cap space = the team\'s own ' + DP.sy(0) + ' cap minus payroll (IR salaries are off the cap); negative = over the cap, in red. "With IR back" = the space left once the IR players the projection has playing again this season are activated (their salaries count again, and the odds count on their games).</p>' +
-      '<div class="controls"><button class="btn" id="tr-odds">🎲 Playoff odds before/after</button><button class="btn" id="tr-share">🔗 Copy share link</button><button class="btn" id="tr-img">🖼️ Image</button><span id="tr-odds-out" class="small"></span></div></div>';
+      '<div class="controls"><button class="btn" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button><button class="btn" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn" id="tr-img">' + ui.icon('image') + 'Image</button><span id="tr-odds-out" class="small"></span></div></div>';
     // multi-year cap
-    h += '<div class="card" style="margin-top:14px"><h2>Multi-year cap impact</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    h += '<div class="u-mt card"><h2>Multi-year cap impact</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('') + '</tr></thead><tbody>' +
       capRows.map(function (r) {
         return '<tr><td><b>' + esc(U.teamName(r.t)) + '</b></td>' + r.a.map(function (y, i) { var d = y.total - r.b[i].total; return '<td class="num ' + (y.space < -0.0005 ? 'bad' : '') + '">' + U.m(y.total, 1) + (Math.abs(d) > 0.001 ? '<br><span class="small ' + (d > 0 ? 'bad' : 'good') + '">' + U.sm(d, 1) + '</span>' : '') + (i === 0 && Math.abs(y.adj) > 0.001 ? '<br><span class="small muted" title="This team\'s own ' + DP.sy(0) + ' cap after traded cap space">cap ' + U.m(y.cap, 1) + '</span>' : '') + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div><p class="small muted">Committed salary after the trade (league cap $' + E.capY(0) + 'M, $' + E.capY(1) + 'M next season, $' + E.capY(2) + 'M projected after). Expiring RFA/UFA seasons are not counted.' +
@@ -337,7 +337,7 @@
         return +s.toFixed(2);
       });
     });
-    if (moves.some(function (m) { return m.asset.kind === 'player'; })) h += '<div class="card" style="margin-top:14px"><h2>Who wins when?</h2><div class="hint">Net player value gained per season (model, before discounting; picks and cap space excluded). Above zero = that team comes out ahead that season.</div>' +
+    if (moves.some(function (m) { return m.asset.kind === 'player'; })) h += '<div class="u-mt card"><h2>Who wins when?</h2><div class="hint">Net player value gained per season (model, before discounting; picks and cap space excluded). Above zero = that team comes out ahead that season.</div>' +
       C.lines(E.YEARS.map(function (y) { return y.slice(2); }), teams.map(function (t, i) { return { name: U.teamName(t), values: yearsVal[i], color: U.teamColor(t) }; }), { height: 230, width: 900, zero: true, title: 'Net value by season' }) + '</div>';
     box.innerHTML = h;
     U.qs('#tr-share', box).addEventListener('click', function () {
@@ -384,7 +384,7 @@
           var km = (k0 + k1) / 2, now2 = u.now * km / k0;
           return esc(U.teamName(t)) + '\'s win-now weight goes from ×' + U.fmt(k0, 2) + ' to ×' + U.fmt(k1, 2) + '; at the midpoint (×' + U.fmt(km, 2) + ') its ' + DP.sy(0) + ' part of Team context is ' + U.sgn(now2, 1) + ' instead of ' + U.sgn(u.now, 1) + ', total ' + U.sgn(u.total - u.now + now2, 1) + ' instead of ' + U.sgn(u.total, 1);
         }).filter(Boolean);
-        if (shift.length) o.insertAdjacentHTML('beforeend', '<div class="small" style="margin-top:4px"><b>The deal moves the windows too.</b> ' + shift.join('; ') + '. Team context weighs ' + DP.sy(0) + ' at each team\'s weight before the deal; one that changes a team\'s title odds is worth somewhere between the two.</div>');
+        if (shift.length) o.insertAdjacentHTML('beforeend', '<div class="u-mts small"><b>The deal moves the windows too.</b> ' + shift.join('; ') + '. Team context weighs ' + DP.sy(0) + ' at each team\'s weight before the deal; one that changes a team\'s title odds is worth somewhere between the two.</div>');
       } }); };
       if (base) withTrade(base);
       else E.simSeason({ n: 1500, alive: alive, then: function (b) { if (!E._bsim || E._bsim.v !== E.version) E._bsim = { v: E.version, n: 1500, res: b }; withTrade(b); } });
@@ -436,7 +436,7 @@
     title: 'Trade Finder',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = DP.state.team;
-      var h = '<div class="page-head"><h1>🔎 Trade Finder</h1><p class="sub">"Who could I get for X?" and "What would it take to get Y?": deals that are roughly even in market value, ranked by how much they help <b>both</b> teams for their own situation (roster needs, category fit, and whether they are contending this season or building for later).</p></div>'; h += DP.deadlineNote();
+      var h = '<div class="page-head"><h1>' + ui.icon('finder') + 'Trade Finder</h1><p class="sub">"Who could I get for X?" and "What would it take to get Y?": deals that are roughly even in market value, ranked by how much they help <b>both</b> teams for their own situation (roster needs, category fit, and whether they are contending this season or building for later).</p></div>'; h += DP.deadlineNote();
       if (!me) { el.innerHTML = h; ui.needTeam(el.appendChild(document.createElement('div')), 'trade ideas'); return; }
       var target = q.p && E.byId[q.p] ? E.byId[q.p] : null;
       var mode = q.mode || (target && target.gm !== me ? 'get' : 'give');
@@ -447,7 +447,7 @@
       var mine = E.rosters[me].slice().sort(U.by(function (p) { return E.dvWith(p, L); }, true));
       h += '<div class="controls"><div class="seg" role="group"><button data-mode="give" class="' + (mode === 'give' ? 'on' : '') + '">Trade away one of mine</button><button data-mode="get" class="' + (mode === 'get' ? 'on' : '') + '">Acquire a target</button></div>' +
         '<label>Lens <select id="f-lens">' + ['model', 'league'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label></div>' +
-        '<details class="f-punt"' + (punt.length ? ' open' : '') + '><summary class="small">🎯 Punt lens' + (punt.length ? ': ' + punt.map(function (k) { return esc(E.CATS.filter(function (c) { return c.k === k; })[0].l); }).join(', ') : ' (score deals as if you give up a category or two)') + '</summary><div class="controls punt-pick" role="group" aria-label="Categories I am punting"><span class="small muted" title="Up to 3 categories your team is giving up on purpose: they count for nothing in your side of the fit (this season\'s category wins and later seasons\' WAR). The other team is valued as usual.">I\'m punting:</span> ' + E.CATS.map(function (c) { var on = punt.indexOf(c.k) >= 0; return '<button class="btn sm' + (on ? ' on' : '') + '" data-fpk="' + esc(c.k) + '" aria-pressed="' + on + '" title="' + esc(c.name) + '">' + esc(c.l) + '</button>'; }).join('') + (punt.length ? ' <button class="btn sm ghost" data-fpk="">No punt</button>' : '') + (DP.pages.punt ? ' <a class="small" href="' + U.hash('punt', null, { p: punt.join(',') || undefined }) + '">Punt Planner →</a>' : '') + '</div></details>';
+        '<details class="f-punt"' + (punt.length ? ' open' : '') + '><summary class="small">' + ui.icon('target') + ' Punt lens' + (punt.length ? ': ' + punt.map(function (k) { return esc(E.CATS.filter(function (c) { return c.k === k; })[0].l); }).join(', ') : ' (score deals as if you give up a category or two)') + '</summary><div class="controls punt-pick" role="group" aria-label="Categories I am punting"><span class="small muted" title="Up to 3 categories your team is giving up on purpose: they count for nothing in your side of the fit (this season\'s category wins and later seasons\' WAR). The other team is valued as usual.">I\'m punting:</span> ' + E.CATS.map(function (c) { var on = punt.indexOf(c.k) >= 0; return '<button class="btn sm' + (on ? ' on' : '') + '" data-fpk="' + esc(c.k) + '" aria-pressed="' + on + '" title="' + esc(c.name) + '">' + esc(c.l) + '</button>'; }).join('') + (punt.length ? ' <button class="btn sm ghost" data-fpk="">No punt</button>' : '') + (DP.pages.punt ? ' <a class="small" href="' + U.hash('punt', null, { p: punt.join(',') || undefined }) + '">Punt Planner →</a>' : '') + '</div></details>';
       // no player in the link: the one picked last time on this device, else a sensible first choice
       var last = E.byId[U.store.get('finder_' + mode, '')];
       if (mode === 'give') {
@@ -571,7 +571,7 @@
     title: 'Trade History',
     render: function (el, hsh) {
       var E = DP.E, T = (DP.league && DP.league.trades) || [], LS = DP.lenses(), me = DP.state.team, ft = hsh.q.team || '';
-      var h = '<div class="page-head"><h1>📜 Trade History</h1><p class="sub">Every trade in the Fantrax log (' + T.length + ' trades), judged with <b>today\'s</b> projections. Fantrax\'s export has no trade number, so trades processed the same night are told apart by their objection count and by who swapped with whom: one team swapping with two others that send each other nothing counts as two trades. Old team names mapped to current GMs: ' + Object.keys(DP.league.aliases).filter(function (k) { return DP.league.aliases[k] !== k; }).map(function (k) { return esc(k) + ' = ' + esc(DP.league.aliases[k]); }).join(', ') + '.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('trades') + 'Trade History</h1><p class="sub">Every trade in the Fantrax log (' + T.length + ' trades), judged with <b>today\'s</b> projections. Fantrax\'s export has no trade number, so trades processed the same night are told apart by their objection count and by who swapped with whom: one team swapping with two others that send each other nothing counts as two trades. Old team names mapped to current GMs: ' + Object.keys(DP.league.aliases).filter(function (k) { return DP.league.aliases[k] !== k; }).map(function (k) { return esc(k) + ' = ' + esc(DP.league.aliases[k]); }).join(', ') + '.</p></div>';
       // scoreboard
       var score = {}; E.teams.forEach(function (t) { score[t] = { t: t, n: 0, m: 0, l: 0 }; });
       var cards = T.map(function (tr) {
@@ -600,10 +600,10 @@
       });
       h += '<div class="grid g2"><div class="card"><h2>Trade scoreboard</h2><div class="hint">Net value gained across all trades (value received minus value sent, averaged per counterpart), using today\'s projections. A ' + DP.yr(0) + ' pick is valued as the player drafted with it (an average pick in that round if nobody was).</div><div id="h-score"></div></div>';
       h += '<div class="card"><h2>What the history says</h2>' + (function () { var f = LS.league; return '<p>Best-fitting league lens: cap cost counted <b>' + Math.round(f.lam * 100) + '%</b>, future discounted <b>' + Math.round((1 - f.disc) * 100) + '%/yr</b>, picks valued <b>×' + f.pick + '</b>, current season <b>×' + f.now + '</b>.</p><p class="small muted">Most active: ' + (function () { var a = Object.keys(score).map(function (t) { return score[t]; }).filter(function (s) { return s.n > 0; }).sort(function (a, b) { return b.n - a.n || String(a.t).localeCompare(String(b.t)); }), cut = a.length > 4 ? a[3].n : 0; return a.filter(function (s) { return s.n >= cut; }); })().map(function (s) { return esc(U.teamName(s.t)) + ' (' + s.n + ')'; }).join(', ') + '. Pick-heavy deals dominate the 2026 offseason.</p><p><a href="#/trade?lens=league">Try the league lens in the Trade Machine →</a></p>'; })() + '</div></div>';
-      h += '<div class="controls" style="margin-top:14px"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label></div><div id="h-list"></div>';
+      h += '<div class="u-mt controls"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label></div><div id="h-list"></div>';
       h += DP.tradeNetworkCard ? DP.tradeNetworkCard(DP.state.team) : '';
-      h += '<div class="card" style="margin-top:14px"><h2>🧠 GM trade personas</h2><div class="hint">How each GM has traded so far: picks, age, cap and win-now value moving in and out.</div>' + (DP.personasHtml ? DP.personasHtml() : '') + '</div>';
-      h += '<div class="card" style="margin-top:14px"><h2>🔔 Fantrax roster log <a class="btn sm" href="#/moves" style="margin-left:auto">Every move →</a></h2><div class="hint">The latest adds, drops, trades and contract changes from the nightly Fantrax sync. Transactions has all of them, with what each pickup has produced since.</div>' + DP.activityHtml(15) + '</div>';
+      h += '<div class="u-mt card"><h2>GM trade personas</h2><div class="hint">How each GM has traded so far: picks, age, cap and win-now value moving in and out.</div>' + (DP.personasHtml ? DP.personasHtml() : '') + '</div>';
+      h += '<div class="u-mt card"><h2>Fantrax roster log <a class="u-right btn sm" href="#/moves">Every move →</a></h2><div class="hint">The latest adds, drops, trades and contract changes from the nightly Fantrax sync. Transactions has all of them, with what each pickup has produced since.</div>' + DP.activityHtml(15) + '</div>';
       el.innerHTML = h;
       ui.table(U.qs('#h-score', el), {
         rows: Object.keys(score).map(function (t) { return score[t]; }), sort: 'm',
@@ -625,7 +625,7 @@
       U.qs('#h-list', el).innerHTML = list.map(function (c) {
         var tr = c.tr, ts = Object.keys(c.sides);
         var best = ts.slice().sort(function (a, b) { return c.sides[b].m - c.sides[a].m; })[0], grade = DP.tradeGrades ? DP.tradeGrades(c) : {};
-        return '<div class="card" style="margin-bottom:12px"><h3>' + esc(U.moveDate(tr)) + ', ' + esc(tr.date.slice(0, 4)) + ' <span class="faint small">' + esc(tr.season) + (tr.obj ? ' · ' + tr.obj + ' objection' + (tr.obj > 1 ? 's' : '') : '') + '</span></h3><div class="grid" style="grid-template-columns:repeat(' + ts.length + ',minmax(0,1fr))">' +
+        return '<div class="u-mb card"><h3>' + esc(U.moveDate(tr)) + ', ' + esc(tr.date.slice(0, 4)) + ' <span class="faint small">' + esc(tr.season) + (tr.obj ? ' · ' + tr.obj + ' objection' + (tr.obj > 1 ? 's' : '') : '') + '</span></h3><div class="grid" style="grid-template-columns:repeat(' + ts.length + ',minmax(0,1fr))">' +
           ts.map(function (t) {
             var s = c.sides[t];
             return '<div class="tradecol"><h3 class="small">' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' received ' + (grade[t] ? '<span title="Net ' + U.sgn(grade[t].net, 1) + ' in dynasty value today (model lens), ' + U.sgn(grade[t].r * 100, 0) + '% of the deal\'s size">' + DP.gradeChip(grade[t].l) + '</span> ' : '') + (t === best && ts.length === 2 ? '<span class="badge good">wins today</span>' : '') + '</h3>' + s.items.map(function (x) {
@@ -633,8 +633,8 @@
               var now = a.kind === 'player' ? (a.p.gm === t ? '' : a.p.gm ? 'now ' + a.p.gm : 'now FA') : '';
               var sub = function (bits) { bits = bits.filter(Boolean); return bits.length ? ' <span class="faint small">' + esc(bits.join(' · ')) + '</span>' : ''; };
               var name = a.kind === 'player' ? ui.plink(a.p) + sub([frm, now]) : a.kind === 'pick' ? esc(U.fxLabel(x.m.label)) + sub([frm]) : a.kind === 'usedpick' ? esc(U.fxLabel(x.m.label)) + (a.dp ? ' → ' + ui.plink(a.dp) + sub([frm, a.dp.gm === t ? '' : a.dp.gm ? 'now ' + a.dp.gm : 'now FA']) : sub([frm, 'used'])) : a.kind === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(a.amt) + sub(['from ' + x.m.from, tr.season === DP.meta.season ? DP.sy(0) + ' cap' : 'that season\'s cap']) : esc(U.fxLabel(x.m.label)) + sub([frm, 'no longer in data']);
-              return '<div class="pl"><span>' + name + '</span><span class="num" style="margin-left:auto">' + U.fmt(val, 1) + '</span></div>';
-            }).join('') + '<div class="small muted" style="margin-top:6px">Total: model <b>' + U.fmt(s.m, 1) + '</b> · league lens <b>' + U.fmt(s.l, 1) + '</b></div></div>';
+              return '<div class="pl"><span>' + name + '</span><span class="u-right num">' + U.fmt(val, 1) + '</span></div>';
+            }).join('') + '<div class="u-mts small muted">Total: model <b>' + U.fmt(s.m, 1) + '</b> · league lens <b>' + U.fmt(s.l, 1) + '</b></div></div>';
           }).join('') + '</div><div class="small h-since" data-since="' + T.indexOf(tr) + '"></div></div>';
       }).join('') || '<p class="muted">No trades for this team.</p>';
       // the newest six (three on a phone); the rest one click away (the list ran 20 screens on a phone)
@@ -672,8 +672,8 @@
     render: function (el) {
       var E = DP.E, me = DP.state.team, P = DP.league.picks.filter(function (p) { return p.year > DP.E.Y0; });
       var years = U.uniq(P.map(function (p) { return p.year; })).sort();
-      var h = '<div class="page-head"><h1>🎟️ League Draft Picks</h1><p class="sub">3-round league draft; picks exist through ' + years[years.length - 1] + ' and a new year is added after each draft. Ownership comes from Fantrax\'s own list of every future pick, refreshed each night; the trade history (each team starts with its own picks) is replayed only to show how each pick moved, and Fantrax wins where the two differ. Order: reverse standings, champion picks 14th.</p></div>';
-      if (me && DP.picksSummary) h += '<div class="callout" style="margin-bottom:14px"><b>' + esc(U.teamName(me)) + '</b>' + DP.picksSummary(me).replace(' <a href="#/picks">All picks →</a>', '') + '</div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('picks') + 'League Draft Picks</h1><p class="sub">3-round league draft; picks exist through ' + years[years.length - 1] + ' and a new year is added after each draft. Ownership comes from Fantrax\'s own list of every future pick, refreshed each night; the trade history (each team starts with its own picks) is replayed only to show how each pick moved, and Fantrax wins where the two differ. Order: reverse standings, champion picks 14th.</p></div>';
+      if (me && DP.picksSummary) h += '<div class="u-mb callout"><b>' + esc(U.teamName(me)) + '</b>' + DP.picksSummary(me).replace(' <a href="#/picks">All picks →</a>', '') + '</div>';
       h += '<div class="grid g2"><div class="card span2"><h2>Who owns each team\'s pick</h2><div class="hint">Rows = original team. A highlighted cell = traded; it shows the current owner. Hover or tap a cell for its value.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Original team</th>' + years.map(function (y) { return [1, 2, 3].map(function (r) { return '<th class="num">' + y + ' R' + r + '</th>'; }).join(''); }).join('') + '<th class="num">Exp. ' + DP.yr(1) + ' slot</th></tr></thead><tbody>';
       E.teams.forEach(function (t) {
         h += '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { b: 1 }) + '</td>';

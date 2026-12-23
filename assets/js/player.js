@@ -81,7 +81,7 @@
     if (!p.ytd) why.push('no NHL games yet this season');
     if (p.inj && /IR|OUT|Injured/i.test(p.inj[0])) why.push('weeks on the injury list left out');
     else if (!p.G) why.push(p.dep && p.dep.ln ? 'in tonight\'s lineup (' + p.dep.ln + ')' : 'not in tonight\'s Daily Faceoff lineup');
-    return '<p class="small" style="margin-top:6px"><b>📅 Availability</b>: about <b>' + U.fmt(rem, 0) + '</b> of ' + esc(p.nt26) + '\'s ' + left + ' games left' +
+    return '<p class="u-mts small"><b>' + ui.icon('plan') + ' Availability</b>: about <b>' + U.fmt(rem, 0) + '</b> of ' + esc(p.nt26) + '\'s ' + left + ' games left' +
       (mis ? '. Listed ' + esc(p.inj[0] + (p.inj[2] ? ', ' + p.inj[2] : '')) + ': players listed that way this season went on to miss about <b>' + U.fmt(mis, 0) + '</b> more of their team\'s games, then he plays about ' + U.pct(rest) + ' of the rest' : ' (about ' + U.pct(rest) + ' of them)') +
       // on the injury list the week line replaces the recent share (the weekly model uses the list, then his long-run share)
       (iwl ? '.' + iwl : '. Next few weeks: <b>' + U.pct(p.av) + '</b> of games (' + why.join('; ') + ').') + ' <a href="#/rules">How</a></p>';
@@ -96,7 +96,7 @@
         var cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
         var ev = (M.ev || []).filter(function (m) { return m[1] === p.nhl && m[0] >= cut; });
         if (!ev.length) return;
-        box.innerHTML = '<p style="margin-top:6px"><b>🚌 NHL roster</b>: ' + ev.map(function (m) { return DP.moveText(m) + ', seen ' + esc(U.date(new Date(m[0] + 'T12:00:00Z'))); }).join('; ') + ' <a href="#/lines">All moves →</a></p>';
+        box.innerHTML = '<p class="u-mts"><b>NHL roster</b>: ' + ev.map(function (m) { return DP.moveText(m) + ', seen ' + esc(U.date(new Date(m[0] + 'T12:00:00Z'))); }).join('; ') + ' <a href="#/lines">All moves →</a></p>';
       });
     });
   }
@@ -118,17 +118,17 @@
     else if (p.nhl) bio.push('Undrafted');
     h += '<div class="phead">' + DP.headshot(p) + '<div style="flex:1;min-width:220px"><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2>' +
       '<div class="muted">' + esc(p.t || '') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.ft && p.ft !== p.t && /^[A-Z]{3}$/.test(p.ft) ? ' <span class="faint" title="Fantrax\'s preseason player list had him on ' + esc(p.ft) + '">(was ' + esc(p.ft) + ')</span>' : '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
-      '<div style="margin-top:6px">' + (p.gm ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' ' : (p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ')) +
+      '<div class="u-mts">' + (p.gm ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' ' : (p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ')) +
       ui.pill(p.ct) + ' ' + (p.gm ? U.m(p.sal26) : '') + (p.act27 ? ' <span class="badge warn" title="On the ' + DP.yr(1) + ' offseason action list">' + DP.yr(1) + ' decision</span>' : '') + ui.depBadge(p) + '</div>' +
-      (p.inj ? '<div class="small" style="margin-top:6px">' + ui.injBadge(p) + ' ' + esc((p.inj[4] ? 'Contract holdout' : p.inj[0]) + (p.inj[1] ? ' (' + p.inj[1] + ')' : '') + (p.inj[2] ? ' · ' + p.inj[2] : '')) + ' <span class="faint">Daily Faceoff, ' + esc(p.inj[3]) + '</span></div>' : '') + '</div>' +
+      (p.inj ? '<div class="u-mts small">' + ui.injBadge(p) + ' ' + esc((p.inj[4] ? 'Contract holdout' : p.inj[0]) + (p.inj[1] ? ' (' + p.inj[1] + ')' : '') + (p.inj[2] ? ' · ' + p.inj[2] : '')) + ' <span class="faint">Daily Faceoff, ' + esc(p.inj[3]) + '</span></div>' : '') + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
       '<button class="btn sm" data-cmp="' + esc(p.id) + '">＋ Compare</button>' +
-      (p.gm ? '<a class="btn sm" href="' + U.hash('trade', null, { p: p.id }) + '">🔁 Trade for</a><a class="btn sm" href="' + U.hash('finder', null, { p: p.id }) + '">🔎 Trade finder</a>' : '') +
+      (p.gm ? '<a class="btn sm" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a><a class="btn sm" href="' + U.hash('finder', null, { p: p.id }) + '">' + ui.icon('search') + 'Trade finder</a>' : '') +
       (full ? '' : '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full page</a>') + '</div></div>';
 
     // key numbers
     var grad = p.ct === 'MNR' ? E.graduation(p) : null;
-    h += '<div class="stats" style="margin-top:14px">';
+    h += '<div class="u-mt stats">';
     h += stat('Season value (WAR)', p.r ? U.fmt(p.WAR, 1) : '–', p.r ? U.ord(p.posRank) + ' among ' + p.slot + (p.slot === 'F' ? 's' : '') + (p.yWar && typeof p.WAR === 'number' && p.yWar[0] - p.WAR > 0.05 ? ' · the games he plays (the Dynasty outlook fills the rest)' : '') : 'no ' + DP.sy(0) + ' NHL projection', 'Projected ' + DP.sy(0) + ' category wins above a replacement ' + p.slot + ' (see Rules & Methods).');
     h += stat('Market value', U.m(p.mkt), 'at ' + U.m(E.dollarPerWAR, 2) + ' per WAR', 'What the league pays per win above replacement, applied to this player.');
     h += stat(p.gm ? 'Contract surplus' : 'Pickup value', U.sm(p.surplus), p.gm ? 'market − salary (' + DP.sy(0) + ')' : 'vs a $1M signing', '');
@@ -143,7 +143,7 @@
     // categories: 2025-26 actual vs 2026-27 projection
     var labels = p.G ? GKL : SKL;
     var Y = p.ytd, PRE = p.pre;
-    h += '<div class="grid g2 pgrid" style="margin-top:4px"><div class="card"><h3>' + (Y ? DP.sy(0) + ' so far vs projection' : DP.sy(-1) + ' actual vs ' + DP.sy(0) + ' projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor counted from the NHL play-by-play)') + '. <b>Final proj</b> = so far + his projected games left at the rest-of-season rates (GAA and SV%: the rest-of-season rate). The rest-of-season rates blend the preseason projection with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official ' + DP.sy(-1) + ' and Fantrax ' + DP.sy(0) + ' projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = his projected per-game rate (rest of the season) vs ' + p.slot + ' with 30+ projected GP, not what he has done so far.</div>';
+    h += '<div class="u-mts grid g2 pgrid"><div class="card"><h3>' + (Y ? DP.sy(0) + ' so far vs projection' : DP.sy(-1) + ' actual vs ' + DP.sy(0) + ' projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor counted from the NHL play-by-play)') + '. <b>Final proj</b> = so far + his projected games left at the rest-of-season rates (GAA and SV%: the rest-of-season rate). The rest-of-season rates blend the preseason projection with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official ' + DP.sy(-1) + ' and Fantrax ' + DP.sy(0) + ' projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = his projected per-game rate (rest of the season) vs ' + p.slot + ' with 30+ projected GP, not what he has done so far.</div>';
     h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num" title="' + DP.sy(-1) + ' season">' + DP.sy(-1).slice(2) + '</th>' + (Y ? '<th class="num" title="' + DP.sy(0) + ' so far">So far</th><th class="num">Preseason</th><th class="num" title="Where his ' + DP.sy(0) + ' season ends up: so far plus his projected games left at the rest-of-season rates (GAA and SV%: the rest-of-season rate)">Final proj</th>' : '<th class="num">' + DP.sy(0) + ' proj</th>') + '<th class="num">WAR</th><th style="min-width:90px">Percentile</th></tr></thead><tbody>';
     // in season the final projection is what he has plus the rest of the season: p26 is a full season at the
     // rest-of-season rates (GP = games so far + games left), so it could sit below what he already has (24 PIM so
@@ -206,7 +206,7 @@
     h += '</div></div>';
 
     // history tables
-    h += '<div class="grid g2" style="margin-top:14px">';
+    h += '<div class="u-mt grid g2">';
     if (p.h && p.h.length && !p.G) {
       h += '<div class="card"><h3>NHL category history</h3><div class="hint">NHL stats API. Cor for seasons before 2025-26 is the Fantrax-equivalent estimate (see methods).</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">G</th><th class="num">A</th><th class="num">PIM</th><th class="num">SOG</th><th class="num">STP</th><th class="num">Hit</th><th class="num">Blk</th><th class="num">Tk</th><th class="num">Cor</th></tr></thead><tbody>' +
         p.h.map(function (r) { return '<tr><td>' + U.season(r[0]) + '</td><td>' + esc(r[13]) + '</td>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 14].map(function (i) { return '<td class="num">' + U.fmt(r[i]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
@@ -219,7 +219,7 @@
     // the development curve and career-by-league cards: filled again once the older career lines arrive (DP.withCareer)
     h += '<div class="p-career" data-id="' + esc(p.id) + '" style="display:contents">' + careerCards(p) + '</div>';
     h += '</div>';
-    h += '<div style="margin-top:14px">' + links(p) + '</div>';
+    h += '<div class="u-mt">' + links(p) + '</div>';
     return h;
   };
 
@@ -275,7 +275,7 @@
     // State, listed Seattle's week)
     if (DP.offNhl(p)) {
       var cl = DP.clubNow(p);
-      return '<div class="pc-next small"><span class="pct-k">📅 Next 7 days</span><span class="muted">Not on ' + esc(U.poss(p.nt26)) + ' NHL roster' +
+      return '<div class="pc-next small"><span class="pct-k">' + ui.icon('plan') + ' Next 7 days</span><span class="muted">Not on ' + esc(U.poss(p.nt26)) + ' NHL roster' +
         (cl ? ': playing for ' + esc(cl[2]) + ' (' + esc(cl[1]) + ')' : '') + ', so no NHL games until a call-up.</span> <span class="faint" title="The NHL\'s current team rosters, checked nightly, and the roster moves seen since">(NHL rosters, ' + esc(U.date(new Date(DP.meta.nrosDate + 'T12:00:00Z'))) + ')</span></div>';
     }
     var today = E.dayIndex(E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }));
@@ -289,7 +289,7 @@
       ? 'shots faced ' + DP.oppPct(mix.SF, true) + ', goals against ' + DP.oppPct(mix.GF, true) + (DP.oppHasW && DP.oppHasW() ? ', wins ' + DP.oppPct(mix.W) : '')
       : 'shots ' + DP.oppPct(mix.SOG) + ', scoring ' + DP.oppPct(mix.G) + ', hits ' + DP.oppPct(mix.Hit) + ', blocks ' + DP.oppPct(mix.Blk)) +
       ' · <a href="' + U.hash('schedule', null, { tab: 'opp' }) + '">all teams</a></div>';
-    return '<div class="pc-next small"><span class="pct-k">📅 Next 7 days</span>' + (g.length ? g.map(function (r) {
+    return '<div class="pc-next small"><span class="pct-k">' + ui.icon('plan') + ' Next 7 days</span>' + (g.length ? g.map(function (r) {
       var o = one(r[0]), tag = o === null || Math.abs(o - 1) < 0.03 ? '' : o > 1 ? ' <span class="good" title="Soft matchup for him">▲</span>' : ' <span class="bad" title="Tough matchup for him">▼</span>';
       return '<span class="pc-g' + (has[r[0] - 1] ? ' b2b' : '') + '" title="' + (has[r[0] - 1] ? 'Second night of a back-to-back' : '') + '">' + esc(day(r[0])) + ' ' + (r[2] ? 'vs' : '@') + ' <b>' + esc(r[1]) + '</b>' + tag + (has[r[0] - 1] ? ' <span class="faint">B2B</span>' : '') + '</span>';
     }).join('') : '<span class="muted">no games</span>') + wkGames(sc) + '</div>' + oppTxt;
@@ -354,7 +354,7 @@
         : '🤝 Traded from ' + tn(x.from) + ' to ' + tn(x.to) + (x.teams.length > 2 ? ' <span class="faint">(' + x.teams.length + '-team trade)</span>' : '') + (x.back.length ? '<br><span class="small muted">' + esc(U.teamName(x.from)) + ' got back: ' + esc(x.back.slice(0, 5).join(', ')) + (x.back.length > 5 ? ' +' + (x.back.length - 5) + ' more' : '') + '</span>' : '');
       return '<li><span class="small muted nw" style="min-width:86px">' + esc(x.w) + '</span><span>' + what + '</span></li>';
     };
-    return '<div class="card" style="margin-top:14px"><h2>🧾 Moves in Dynasty Puck</h2><div class="hint">Every add, drop and trade involving him in the Fantrax logs (adds and drops this season, trades since 2025-26). <a href="#/history">Trade History</a> values each trade.</div><ul class="list-plain pmoves">' + M.map(li).join('') + '</ul></div>';
+    return '<div class="u-mt card"><h2>Moves in Dynasty Puck</h2><div class="hint">Every add, drop and trade involving him in the Fantrax logs (adds and drops this season, trades since 2025-26). <a href="#/history">Trade History</a> values each trade.</div><ul class="list-plain pmoves">' + M.map(li).join('') + '</ul></div>';
   }
   DP.pages.player = {
     title: 'Player',
@@ -363,7 +363,7 @@
       if (!p) { el.innerHTML = '<div class="callout bad">Player not found.</div>'; return; }
       document.title = p.n + ' · Dynasty Puck HQ';
       if (DP.noteRecent) DP.noteRecent(p.id);
-      el.innerHTML = '<p><a href="#/players">← Players</a></p>' + DP.playerHtml(p, true) + (DP.radarBrief ? DP.radarBrief(p) : '') + (p.gm ? '<div class="card" style="margin-top:14px"><h2>💱 Trade market</h2><div id="p-market"><p class="muted small">Pricing him for every team…</p></div></div>' : '');
+      el.innerHTML = '<p><a href="#/players">← Players</a></p>' + DP.playerHtml(p, true) + (DP.radarBrief ? DP.radarBrief(p) : '') + (p.gm ? '<div class="u-mt card"><h2>Trade market</h2><div id="p-market"><p class="muted small">Pricing him for every team…</p></div></div>' : '');
       if (p.gm) setTimeout(function () { market(p, U.qs('#p-market', el)); }, 30);
       similarCard(p, el);
       if (DP.compsCard) DP.compsCard(p, el);
@@ -423,7 +423,7 @@
     };
     var cost = function (q) { return q.ct === 'MNR' ? 'MNR $0' : q.sal26 ? esc(q.ct || '') + ' ' + U.m(q.sal26, 1) : q.gm ? esc(q.ct || '') : 'FA'; };
     var card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '14px';
-    card.innerHTML = '<h2>👯 Plays like</h2><div class="hint">The closest per-game profiles in our categories among ' + (p.G ? 'goalies' : p.slot === 'D' ? 'defensemen' : 'forwards') + ' (rest-of-season projected rates). ' + esc(p.n) + ': ' + esc(prof(p)) + '. Useful for finding a cheaper or available version of the same player.</div>' +
+    card.innerHTML = '<h2>Plays like</h2><div class="hint">The closest per-game profiles in our categories among ' + (p.G ? 'goalies' : p.slot === 'D' ? 'defensemen' : 'forwards') + ' (rest-of-season projected rates). ' + esc(p.n) + ': ' + esc(prof(p)) + '. Useful for finding a cheaper or available version of the same player.</div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Owner</th><th>Per game</th><th>Match</th><th class="num">Value</th><th>Contract</th></tr></thead><tbody>' +
       L.map(function (x, i) {
         var q = x.p, cheaper = (p.sal26 || 0) - (q.sal26 || 0);
@@ -512,7 +512,7 @@
     if (!p.nhl || !p.ytd) return;
     var team = String(p.nt || (/^[A-Z]+$/.test(p.t || '') ? p.t : '') || 'FA');   // where tools/research/game_log.py files him
     var card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '14px';
-    card.innerHTML = '<h2>📋 Game log</h2><p class="small muted">Loading his games…</p>';
+    card.innerHTML = '<h2>Game log</h2><p class="small muted">Loading his games…</p>';
     var after = el.querySelector('.pgrid');
     if (after) after.insertAdjacentElement('afterend', card); else el.appendChild(card);
     var G = null, S = null, N = null, waiting = DP.loadNhlTeams ? 3 : 2, both = function () { if (--waiting === 0) show(); };
@@ -594,7 +594,7 @@
         }).join('');
         var foot = '<tr class="gl-tot"><td colspan="3"><b>' + (showAll ? 'Season' : 'Last ' + L.length) + '</b> <span class="faint">' + L.length + ' GP</span></td>' + tot(L).map(function (c) { return '<td class="num"><b>' + c + '</b></td>'; }).join('') + '</tr>';
         var st = S ? DP.streakLine(p, S) : '';
-        card.innerHTML = '<h2>📋 Game log</h2><div class="hint">Every NHL game this season, newest first, in the league\'s categories. ' + (p.G ? 'W = credited with the win.' + (qsOn ? ' QS = quality start, RBS = really bad start. ' + DP.qsDef(S) : '') : 'STP = power-play + shorthanded points; Cor is counted from the NHL play-by-play (on-ice shot attempts at 5-on-5 and with a goalie pulled), or estimated from shot attempts and PP/PK time when a game can\'t be counted.') + ' Wk = fantasy week; a line marks a new week. NHL stats API, updated nightly.</div>' +
+        card.innerHTML = '<h2>Game log</h2><div class="hint">Every NHL game this season, newest first, in the league\'s categories. ' + (p.G ? 'W = credited with the win.' + (qsOn ? ' QS = quality start, RBS = really bad start. ' + DP.qsDef(S) : '') : 'STP = power-play + shorthanded points; Cor is counted from the NHL play-by-play (on-ice shot attempts at 5-on-5 and with a goalie pulled), or estimated from shot attempts and PP/PK time when a game can\'t be counted.') + ' Wk = fantasy week; a line marks a new week. NHL stats API, updated nightly.</div>' +
           (st ? '<p class="small gl-st">' + st + '</p>' : '') + teamLine() +
           (rows.length >= 4 ? '<div class="seg" role="group" aria-label="Game log view" style="margin:6px 0 8px"><button type="button" data-glmode="games" aria-pressed="' + (mode === 'games') + '" class="' + (mode === 'games' ? 'on' : '') + '">Games</button><button type="button" data-glmode="splits" aria-pressed="' + (mode === 'splits') + '" class="' + (mode === 'splits' ? 'on' : '') + '">Splits</button></div>' : '') +
           (mode === 'splits' ? splitsHtml() :
@@ -610,12 +610,12 @@
     var E = DP.E, ns = E.history().weeks.map(function (w) { return w.n; });
     if (!DP.loadWeeks) return;
     var card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '14px';
-    card.innerHTML = '<h2>🏒 This season in Dynasty Puck</h2><p class="small muted">Loading the weekly lines…</p>';
+    card.innerHTML = '<h2>This season in Dynasty Puck</h2><p class="small muted">Loading the weekly lines…</p>';
     el.appendChild(card);   // before the router adds the footer
     DP.loadWeeks(ns, function (details) {
       if (!document.body.contains(card)) return;
       var R = DP.playerSeasonLog(p, details);
-      if (!R.length) { card.innerHTML = '<h2>🏒 This season in Dynasty Puck</h2><p class="small muted">Not in anyone\'s locked lineup in a week played so far.</p>'; return; }
+      if (!R.length) { card.innerHTML = '<h2>This season in Dynasty Puck</h2><p class="small muted">Not in anyone\'s locked lineup in a week played so far.</p>'; return; }
       var G = p.G, heads = G ? ['GP', 'W', 'GA', 'SA', 'SV%', 'SO'] : ['GP', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'];
       var tot = null, cell = function (l) {
         if (!l) return heads.map(function () { return '<td class="num muted">0</td>'; }).join('');
@@ -623,7 +623,7 @@
         return l.map(function (v, i) { return '<td class="num">' + U.fmt(v, i === 9 ? 1 : 0) + '</td>'; }).join('');
       };
       R.forEach(function (r) { if (!r.l || r.live) return; if (!tot) tot = []; r.l.forEach(function (v, i) { tot[i] = (tot[i] || 0) + v; }); });   // a goalie line may carry a 7th field (SVx)
-      card.innerHTML = '<h2>🏒 This season in Dynasty Puck</h2><div class="hint">Every week he was in a locked Fantrax lineup, with what he did in NHL games that week (the lines that counted). ' + R.filter(function (r) { return !r.live; }).length + ' of ' + ns.length + ' weeks played.</div>' +
+      card.innerHTML = '<h2>This season in Dynasty Puck</h2><div class="hint">Every week he was in a locked Fantrax lineup, with what he did in NHL games that week (the lines that counted). ' + R.filter(function (r) { return !r.live; }).length + ' of ' + ns.length + ' weeks played.</div>' +
         '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Week</th><th>Team</th>' + heads.map(function (x) { return '<th class="num">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
         R.map(function (r, i) { return '<tr' + (i < R.length - 5 ? ' class="xrowm"' : '') + '><td><a href="' + U.hash('live', null, { w: r.n }) + '">W' + r.n + '</a>' + (r.live ? ' <span class="badge warn">so far</span>' : '') + '</td><td>' + U.teamLabel(r.t) + '</td>' + cell(r.l) + '</tr>'; }).join('') +
         (tot ? '<tr class="tot"><td colspan="2"><b>Total</b> (finished weeks)</td>' + cell(tot) + '</tr>' : '') + '</tbody></table></div>' + ui.xmore(R.length, 5, 'weeks');

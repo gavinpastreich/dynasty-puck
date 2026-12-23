@@ -27,7 +27,7 @@
     title: 'NHL Standings',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, q = hsh.q, view = ['div', 'wc', 'league', 'stats'].indexOf(q.v) >= 0 ? q.v : 'div';
-      var head = '<div class="page-head"><h1>🏒 NHL Standings</h1><p class="sub">The 32 NHL clubs: standings, the team stats behind our categories, and each club\'s fantasy schedule. Updated nightly from the NHL.</p></div>';
+      var head = '<div class="page-head"><h1>' + ui.icon('nhlteams') + 'NHL Standings</h1><p class="sub">The 32 NHL clubs: standings, the team stats behind our categories, and each club\'s fantasy schedule. Updated nightly from the NHL.</p></div>';
       el.innerHTML = head + '<p class="small muted">Loading the standings…</p>';
       DP.loadNhlTeams(function (N) {
         if (!document.body.contains(el)) return;
@@ -50,7 +50,7 @@
             [t.gp, t.w, t.l, t.otl, '<b>' + t.pts + '</b>', t.ppct.toFixed(3).replace(/^0/, ''), t.rw, t.gf, t.ga, '<span class="' + (d > 0 ? 'good' : d < 0 ? 'bad' : '') + '">' + U.sgn(d, 0) + '</span>', rec(t.l10), esc(t.stk), rec(t.home), rec(t.road)].map(function (c) { return '<td class="num">' + c + '</td>'; }).join('') + '</tr>';
         };
         var table = function (title, list, cut, hint) {
-          return '<div class="card flush" style="margin-top:14px"><h2 style="padding:12px 12px 0">' + title + '</h2>' + (hint ? '<div class="hint" style="padding:0 12px">' + hint + '</div>' : '') + '<div class="tbl-wrap" tabindex="0" role="region" aria-label="' + esc(title) + '"><table class="t compact nhlst"><thead><tr>' + cols.map(function (c, i) { return '<th' + (i ? ' class="num"' : '') + '>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          return '<div class="u-mt card flush"><h2 class="u-pad u-padt">' + title + '</h2>' + (hint ? '<div class="u-pad hint">' + hint + '</div>' : '') + '<div class="tbl-wrap" tabindex="0" role="region" aria-label="' + esc(title) + '"><table class="t compact nhlst"><thead><tr>' + cols.map(function (c, i) { return '<th' + (i ? ' class="num"' : '') + '>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
             list.map(function (r, i) { return tr(r, i + 1, cut && i === cut ? 'cut' : ''); }).join('') + '</tbody></table></div></div>';
         };
         var bySeq = function (k) { return function (a, b) { return (a.t[k] || 99) - (b.t[k] || 99); }; };
@@ -69,7 +69,7 @@
         } else if (view === 'league') {
           h += table('League', rows.slice().sort(bySeq('lgSeq')), 0, 'All 32 clubs in the NHL\'s league order (by points).');
         } else {
-          h += '<div class="card flush" style="margin-top:14px"><h2 style="padding:12px 12px 0">Team stats and fantasy schedule</h2><div class="hint" style="padding:0 12px">Per game this season; goals a game leave out shootout goals, as the NHL\'s team stats do. PP% feeds STP (power-play points); SF and SA per game are shots for and against (a club that allows many shots means more shots and saves for both sides); hits, blocks and takeaways are the club\'s own. Wk = NHL games in that fantasy week; Playoffs = games in our playoff weeks (' + po.map(function (i) { return i + 1; }).join(', ') + '), with back-to-backs in them. Owned = this club\'s players on Dynasty Puck rosters outside the minors slot; Prospects = those in it.</div><div id="nt-t" style="padding:0 12px 12px"></div></div>';
+          h += '<div class="u-mt card flush"><h2 class="u-pad u-padt">Team stats and fantasy schedule</h2><div class="u-pad hint">Per game this season; goals a game leave out shootout goals, as the NHL\'s team stats do. PP% feeds STP (power-play points); SF and SA per game are shots for and against (a club that allows many shots means more shots and saves for both sides); hits, blocks and takeaways are the club\'s own. Wk = NHL games in that fantasy week; Playoffs = games in our playoff weeks (' + po.map(function (i) { return i + 1; }).join(', ') + '), with back-to-backs in them. Owned = this club\'s players on Dynasty Puck rosters outside the minors slot; Prospects = those in it.</div><div id="nt-t" class="u-pad u-padb"></div></div>';
         }
         el.innerHTML = h;
         U.qsa('[data-v]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('nhlteams', null, { v: b.dataset.v === 'div' ? undefined : b.dataset.v }); }); });

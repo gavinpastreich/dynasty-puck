@@ -65,18 +65,18 @@
     title: 'Power Rankings',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, H = E.history(), done = H.weeks.filter(function (w) { return w.games && w.games.length; });
-      var h = '<div class="page-head"><h1>⚡ Power Rankings</h1><p class="sub">Every team ranked after each week, with movement and a line on each, all from the site\'s numbers: 45% season all-play strength (the share of the league each team\'s weekly categories beat), 25% the last ' + RECENT + ' weeks, 30% rest-of-season projected strength of today\'s roster. A model, not an opinion (see Rules & Methods).</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('power') + 'Power Rankings</h1><p class="sub">Every team ranked after each week, with movement and a line on each, all from the site\'s numbers: 45% season all-play strength (the share of the league each team\'s weekly categories beat), 25% the last ' + RECENT + ' weeks, 30% rest-of-season projected strength of today\'s roster. A model, not an opinion (see Rules & Methods).</p></div>';
       if (!done.length) { el.innerHTML = h + '<div class="callout">Power rankings start after week 1.</div>'; return; }
       var n = +hsh.q.w || done[done.length - 1].n; if (!done.some(function (w) { return w.n === n; })) n = done[done.length - 1].n;
       var proj = projPct(), P = DP.powerAfter(n, proj), prev = n > 1 ? DP.powerAfter(n - 1, proj) : null;
-      h += '<div class="controls"><label>After <select id="pw-w">' + done.slice().reverse().map(function (w) { return '<option value="' + w.n + '"' + (w.n === n ? ' selected' : '') + '>Week ' + w.n + '</option>'; }).join('') + '</select></label><button class="btn sm" id="pw-img">🖼️ Share as image</button><button class="btn sm" id="pw-copy">📋 Copy for the chat</button></div>';
+      h += '<div class="controls"><label>After <select id="pw-w">' + done.slice().reverse().map(function (w) { return '<option value="' + w.n + '"' + (w.n === n ? ' selected' : '') + '>Week ' + w.n + '</option>'; }).join('') + '</select></label><button class="btn sm" id="pw-img">' + ui.icon('image') + 'Share as image</button><button class="btn sm" id="pw-copy">' + ui.icon('copy') + 'Copy for the chat</button></div>';
       h += '<div class="card flush"><ol class="list-plain pwlist">' + P.rows.map(function (r) {
         var d = prev && prev.by[r.t] ? prev.by[r.t].rank - r.rank : 0;
         var mv = !prev ? '' : d > 0 ? '<span class="good">▲' + d + '</span>' : d < 0 ? '<span class="bad">▼' + (-d) + '</span>' : '<span class="faint">–</span>';
         var rec = DP._weekly && DP._weekly.standingsAfter ? DP._weekly.standingsAfter(H, n).by[r.t] : null;
         return '<li class="' + (r.t === me ? 'mine' : '') + '" style="--tc:' + U.teamColor(r.t) + '"><span class="pw-rk num">' + r.rank + '</span><span class="pw-mv small">' + mv + '</span>' +
           '<div class="pw-body"><div class="pw-top">' + U.teamChip(r.t, { link: 1, b: 1 }) + (rec ? '<span class="small muted num">' + rec.W + '-' + rec.L + '-' + rec.T + '</span>' : '') +
-          '<span class="small muted" style="margin-left:auto" title="Season all-play · last ' + RECENT + ' weeks · rest-of-season projection rank">season ' + U.pct(r.season) + ' · last ' + RECENT + ' ' + U.pct(r.recent) + ' · strength ahead ' + U.ord(r.projRank) + '</span></div>' +
+          '<span class="u-right small muted" title="Season all-play · last ' + RECENT + ' weeks · rest-of-season projection rank">season ' + U.pct(r.season) + ' · last ' + RECENT + ' ' + U.pct(r.recent) + ' · strength ahead ' + U.ord(r.projRank) + '</span></div>' +
           '<div class="pw-blurb small" data-blurb="' + esc(r.t) + '">' + DP.powerBlurb(r.t, n, P, prev, null) + '</div></div></li>';
       }).join('') + '</ol></div>';
       el.innerHTML = h;

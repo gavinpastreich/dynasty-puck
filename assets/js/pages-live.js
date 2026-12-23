@@ -125,7 +125,7 @@
     title: 'Live Scoreboard',
     render: function (el, hsh) {
       var E = DP.E, sc = DP.league.score, me = DP.state.team, H = E.history();
-      var h = '<div class="page-head"><h1>📺 Live Scoreboard</h1><p class="sub">Every category of every matchup: each team\'s locked Fantrax lineup × what those players did in NHL games that week. The week in progress updates during games and the rest of it is simulated; finished weeks are final. Fantrax is the official score.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('live') + 'Live Scoreboard</h1><p class="sub">Every category of every matchup: each team\'s locked Fantrax lineup × what those players did in NHL games that week. The week in progress updates during games and the rest of it is simulated; finished weeks are final. Fantrax is the official score.</p></div>';
       if ((!sc || !sc.week) && !H.n) {
         h += '<div class="callout">The scoreboard starts once Week 1 is underway. ' + esc(DP.lockText && DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Meanwhile, see the <a href="#/preview">Weekly Preview</a>.</div>';
         el.innerHTML = h; return;
@@ -139,7 +139,7 @@
       h += '<div class="controls"><label>Week <select id="lv-week">' + opts.map(function (o) {
         var ww = E.weeks[o.n - 1];
         return '<option value="' + o.n + '"' + (o === sel ? ' selected' : '') + '>' + esc(weekLabel(ww) + ' · ' + dateRange(ww.start, ww.end) + (o.cur && !o.final ? ' · in progress' : ' · final')) + '</option>';
-      }).join('') + '</select></label>' + (sel.cur && feed.url() ? '<button class="btn sm" id="lv-refresh">↻ Refresh</button>' : '') + '<button class="btn sm" id="lv-img">🖼️ Image</button>' + (me ? '<button class="btn sm" data-lvall aria-pressed="false">Open all matchups</button>' : '') +
+      }).join('') + '</select></label>' + (sel.cur && feed.url() ? '<button class="btn sm" id="lv-refresh">↻ Refresh</button>' : '') + '<button class="btn sm" id="lv-img">' + ui.icon('image') + 'Image</button>' + (me ? '<button class="btn sm" data-lvall aria-pressed="false">Open all matchups</button>' : '') +
         (nLive ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE · ' + nLive + ' NHL game' + (nLive > 1 ? 's' : '') + ' on</span>' : nWas ? '<span class="badge" title="The newest numbers caught ' + nWas + ' game' + (nWas > 1 ? 's' : '') + ' in progress, but they are ' + esc(ago(sc.asOf)) + ' old: not live">⏸ Not live · ' + esc(ago(sc.asOf)) + '</span>' : '') + '<span class="small muted" id="live-stamp"></span></div>';
 
       if (sel.cur) h += currentWeek(sc, w, me);
@@ -200,7 +200,7 @@
   };
   DP.goalieWatchHtml = function (W) {
     if (!W.length) return '';
-    return '<div class="callout ' + (W.some(function (x) { return x.risk === 'high'; }) ? 'warn' : 'info') + ' small" style="margin-bottom:12px"><b>🥅 Goalie minimum watch</b> (' + (DP.E.RULES.goalieMinGP || 2) + ' GP or ' + esc(DP.E.gMinLabel()) + (DP.E.nGMIN === 1 ? ' is' : ' are') + ' lost): ' + W.map(function (x) {
+    return '<div class="u-mb callout ' + (W.some(function (x) { return x.risk === 'high'; }) ? 'warn' : 'info') + ' small"><b>' + ui.icon('net') + ' Goalie minimum watch</b> (' + (DP.E.RULES.goalieMinGP || 2) + ' GP or ' + esc(DP.E.gMinLabel()) + (DP.E.nGMIN === 1 ? ' is' : ' are') + ' lost): ' + W.map(function (x) {
       // "1 GP, needs 1 more; its goalies are projected to start about 0.9 more games this week (HQ model)"
       return '<b>' + esc(U.teamName(x.t)) + '</b> ' + x.gp + ' GP, needs ' + x.need + ' more; ' + (x.left < 0.05 ? 'its goalies have no more starts projected this week' : 'its goalies project for about ' + U.fmt(x.left, 1) + ' more start' + (Math.abs(x.left - 1) < 0.05 ? '' : 's') + ' this week') + /* not "about 0.0 more starts" (third HQ usability test) */ (x.risk === 'high' ? ' <span class="badge bad">at risk</span>' : x.risk === 'some' ? ' <span class="badge warn">tight</span>' : '');
     }).join(' · ') + '.</div>';
@@ -218,9 +218,9 @@
   }
   function currentWeek(sc, w, me) {
     if (!sc.teams || !Object.keys(sc.teams).length)
-      return '<div class="callout warn small">⚠️ <b>' + esc(weekLabel(w)) + ' can\'t be scored here yet</b>: Fantrax\'s locked lineups for it can\'t be read (its API has needed a key since Dec 16). Fantrax has the score; the <a href="#/matchup">Matchup Simulator</a> still projects the week.</div>';
+      return '<div class="callout warn small">' + ui.icon('alert') + ' <b>' + esc(weekLabel(w)) + ' can\'t be scored here yet</b>: Fantrax\'s locked lineups for it can\'t be read (its API has needed a key since Dec 16). Fantrax has the score; the <a href="#/matchup">Matchup Simulator</a> still projects the week.</div>';
     var L = sc.live, nPre = L ? L.games.filter(function (g) { return g.st === 'pre'; }).length : 0, nLive = feed.nWas(), stale = nLive && !feed.fresh();
-    var h = (sc.est ? '<div class="callout warn small">⚠️ <b>Estimated lineups.</b> ' + esc(U.scEstText(sc)) + '</div>' : '') + '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ')' +
+    var h = (sc.est ? '<div class="callout warn small">' + ui.icon('alert') + ' <b>Estimated lineups.</b> ' + esc(U.scEstText(sc)) + '</div>' : '') + '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ')' +
       (sc.final ? ' · <b>final</b>' : (sc.to ? ' · finished days through <b>' + esc(U.date(new Date(sc.to + 'T12:00:00Z'))) + '</b> are exact' : '') +
         (L ? ' · ' + esc(U.date(new Date(L.date + 'T12:00:00Z'))) + ': ' + (nLive ? '<b>' + nLive + ' game' + (nLive > 1 ? 's' : '') + (stale ? ' in progress at the last update, ' + esc(ago(sc.asOf)) : ' in progress') + '</b>' : '') + (nLive && nPre ? ', ' : '') + (nPre ? nPre + ' still to start' : '') + (!nLive && !nPre ? 'all games final' : '') + ' (counted from the NHL live feeds)' : '')) +
       (sc.test ? ' · <b class="bad">TEST DATA</b>' : '') + '. Cor is counted from the NHL play-by-play: on-ice shot attempts for minus against at 5-on-5 and with a goalie pulled, which lands within 7-8 attempts a season per player of Fantrax\'s own count (tested on 2025-26)' + (L && !sc.final ? ', the same way for games still being played' : '') + '.' +
@@ -232,11 +232,11 @@
   function card(a, b, sc, me) {
     var E = DP.E, o = DP.liveOdds(a, b), sNow = E.liveScore(o), key = a + '|' + b, id = 'l' + key.replace(/[^A-Za-z0-9]/g, '_');
     var onA = playing(a, sc), onB = playing(b, sc), fin = !!sc.final;
-    var badge = fin ? (sNow[0] === sNow[1] ? '<span class="badge warn" style="margin-left:auto">Final: tied</span>' : '<span class="badge good" style="margin-left:auto">Final: ' + esc(sNow[0] > sNow[1] ? a : b) + ' wins</span>')
+    var badge = fin ? (sNow[0] === sNow[1] ? '<span class="u-right badge warn">Final: tied</span>' : '<span class="u-right badge good">Final: ' + esc(sNow[0] > sNow[1] ? a : b) + ' wins</span>')
       : '<span class="badge ' + (Math.abs(o.win - o.loss) < 0.2 ? 'warn' : 'good') + '" style="margin-left:auto">' + esc(U.teamAbbr(o.win >= o.loss ? a : b)) + ' ' + U.pct(Math.max(o.win, o.loss)) + ' to win</span>';
-    var h = '<div class="card lv-card' + (a === me || b === me ? ' mine-card' : '') + '" style="margin-bottom:12px"><h2 style="flex-wrap:wrap">' + U.teamBadge(a) + ' ' + esc(U.teamName(a)) + ' <span class="num">' + sNow[0] + '</span><span class="muted">–</span><span class="num">' + sNow[1] + '</span> ' + esc(U.teamName(b)) + ' ' + U.teamBadge(b) + (sNow[2] ? ' <span class="small muted">(' + sNow[2] + ' tied)</span>' : '') + badge + '</h2>';
+    var h = '<div class="u-mb card lv-card' + (a === me || b === me ? ' mine-card' : '') + '"><h2 class="u-wrap">' + U.teamBadge(a) + ' ' + esc(U.teamName(a)) + ' <span class="num">' + sNow[0] + '</span><span class="muted">–</span><span class="num">' + sNow[1] + '</span> ' + esc(U.teamName(b)) + ' ' + U.teamBadge(b) + (sNow[2] ? ' <span class="small muted">(' + sNow[2] + ' tied)</span>' : '') + badge + '</h2>';
     // "now" only while the feed is fresh (eighth HQ usability test: "On the ice now" under "Not live · 7 h ago")
-    if (onA || onB) h += '<p class="small" style="margin:0 0 8px"><span class="' + (feed.fresh() ? 'bad' : 'faint') + '">●</span> ' + (feed.fresh() ? 'On the ice now' : 'On the ice at the last update' + (sc.asOf ? ', ' + esc(ago(sc.asOf)) : '')) + ': ' + esc(U.teamAbbr(a)) + ' ' + onA + ', ' + esc(U.teamAbbr(b)) + ' ' + onB + ' players.</p>';
+    if (onA || onB) h += '<p class="u-mt0 u-mbs small"><span class="' + (feed.fresh() ? 'bad' : 'faint') + '">●</span> ' + (feed.fresh() ? 'On the ice now' : 'On the ice at the last update' + (sc.asOf ? ', ' + esc(ago(sc.asOf)) : '')) + ': ' + esc(U.teamAbbr(a)) + ' ' + onA + ', ' + esc(U.teamAbbr(b)) + ' ' + onB + ' players.</p>';
     // on a phone the other matchups start as their score line; the categories open with this button
     h += '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false">Categories ▾</button><div class="lv-body">';
     // each team's projected final sits under its number now (it had its own column): on a phone the table was 467px in a
@@ -252,16 +252,16 @@
     var gm = E.RULES.goalieMinGP;
     // a team with no goalie games yet has no GAA or SV%: those count as even in the score above until it has one, and
     // the goalie minimum settles them when the week ends (fresh-eyes test: it read as a tie with no reason given)
-    if (!fin && o.cats.some(function (x, c) { return E.GMIN[c] && (x.a === null || x.b === null); })) h += '<p class="small muted" style="margin:6px 0 0">GAA and SV% count as even while a team has no goalie games yet (–). At the end of the week the goalie minimum (' + gm + ' GP) decides them: a team short of it loses both.</p>';
+    if (!fin && o.cats.some(function (x, c) { return E.GMIN[c] && (x.a === null || x.b === null); })) h += '<p class="u-mts u-mb0 small muted">GAA and SV% count as even while a team has no goalie games yet (–). At the end of the week the goalie minimum (' + gm + ' GP) decides them: a team short of it loses both.</p>';
     // the categories still in the balance (25-75%), closest first, with the current gap in the counting ones
     var swing = fin ? [] : o.cats.map(function (x, c) { return { x: x, c: c }; }).filter(function (s) { return s.x.pw > 0.25 && s.x.pw < 0.75; }).sort(function (p, q) { return Math.abs(p.x.pw - 0.5) - Math.abs(q.x.pw - 0.5); });
-    if (swing.length) h += '<p class="small lv-swing" style="margin:6px 0 0"><b>Up for grabs</b> (25–75%): ' + swing.map(function (s) {
+    if (swing.length) h += '<p class="u-mts u-mb0 small lv-swing"><b>Up for grabs</b> (25–75%): ' + swing.map(function (s) {
       var cat = E.CATS[s.c], ratio = cat.k === 'GAA' || cat.k === 'SV', d = ratio || s.x.a === null || s.x.b === null ? null : s.x.a - s.x.b;
       return '<b>' + esc(cat.l) + '</b> <span class="muted">(' + esc(U.teamAbbr(a)) + ' ' + U.pct(s.x.pw) + (d === null ? '' : Math.abs(d) < 1e-9 ? ', level' : ', ' + esc(U.teamAbbr(d > 0 ? a : b)) + ' up ' + fmt(s.c, Math.abs(d))) + ')</span>';
     }).join(', ') + '.</p>';
-    if (!fin && o.left) h += '<p class="small" style="margin:6px 0 0"><b>Games left this week</b>: ' + esc(U.teamAbbr(a)) + ' ' + U.fmt(o.left[0].sk, 0) + ' skater games · ' + U.fmt(o.left[0].g, 1) + ' goalie starts; ' + esc(U.teamAbbr(b)) + ' ' + U.fmt(o.left[1].sk, 0) + ' · ' + U.fmt(o.left[1].g, 1) + (Math.abs(o.left[0].sk - o.left[1].sk) >= 3 ? ' <span class="badge ' + (o.left[0].sk > o.left[1].sk ? 'good' : 'warn') + '">' + esc(U.teamAbbr(o.left[0].sk > o.left[1].sk ? a : b)) + ' +' + U.fmt(Math.abs(o.left[0].sk - o.left[1].sk), 0) + ' games</span>' : '') + '</p>';
+    if (!fin && o.left) h += '<p class="u-mts u-mb0 small"><b>Games left this week</b>: ' + esc(U.teamAbbr(a)) + ' ' + U.fmt(o.left[0].sk, 0) + ' skater games · ' + U.fmt(o.left[0].g, 1) + ' goalie starts; ' + esc(U.teamAbbr(b)) + ' ' + U.fmt(o.left[1].sk, 0) + ' · ' + U.fmt(o.left[1].g, 1) + (Math.abs(o.left[0].sk - o.left[1].sk) >= 3 ? ' <span class="badge ' + (o.left[0].sk > o.left[1].sk ? 'good' : 'warn') + '">' + esc(U.teamAbbr(o.left[0].sk > o.left[1].sk ? a : b)) + ' +' + U.fmt(Math.abs(o.left[0].sk - o.left[1].sk), 0) + ' games</span>' : '') + '</p>';
     h += inNet(a, b, sc);
-    h += '<p class="small muted">Goalie GP' + (fin ? '' : ' so far') + ': ' + esc(U.teamAbbr(a)) + ' ' + o.ggpA + ', ' + esc(U.teamAbbr(b)) + ' ' + o.ggpB + ' (minimum ' + gm + ').' + (fin ? '' : ' Tie odds ' + U.pct(o.tie) + '.') + ' <button class="btn sm ghost" data-lines="' + id + '" data-key="' + esc(key) + '">Player lines</button> <button class="btn sm ghost" data-flowbtn="f' + id + '">📈 Day by day</button> <a class="btn sm ghost" title="The Weekly Matchup page: the projection made before the week started, category by category (the odds above are live)" href="' + U.hash('matchup', null, { w: sc.week, a: a, b: b, set: '1' }) + '">Pre-week projection</a></p>';
+    h += '<p class="small muted">Goalie GP' + (fin ? '' : ' so far') + ': ' + esc(U.teamAbbr(a)) + ' ' + o.ggpA + ', ' + esc(U.teamAbbr(b)) + ' ' + o.ggpB + ' (minimum ' + gm + ').' + (fin ? '' : ' Tie odds ' + U.pct(o.tie) + '.') + ' <button class="btn sm ghost" data-lines="' + id + '" data-key="' + esc(key) + '">Player lines</button> <button class="btn sm ghost" data-flowbtn="f' + id + '">' + ui.icon('up') + 'Day by day</button> <a class="btn sm ghost" title="The Weekly Matchup page: the projection made before the week started, category by category (the odds above are live)" href="' + U.hash('matchup', null, { w: sc.week, a: a, b: b, set: '1' }) + '">Pre-week projection</a></p>';
     h += '<div id="' + id + '"' + (open[key] ? '' : ' hidden') + '>' + lines(a, sc.teams[a], sc) + lines(b, sc.teams[b], sc) + '</div>';
     h += '<div id="f' + id + '" data-week="' + sc.week + '" data-a="' + esc(a) + '" data-b="' + esc(b) + '" hidden></div>';
     return h + '</div></div>';
@@ -282,7 +282,7 @@
       });
     });
     if (!rows.length) return '';
-    return '<p class="small lv-net" style="margin:6px 0 0"><b>🥅 In net tonight</b>: ' + rows.join(' · ') + ' <span class="faint">(starters as listed by Daily Faceoff; a confirmed one counts as a sure start in these odds)</span></p>';
+    return '<p class="u-mts u-mb0 small lv-net"><b>' + ui.icon('net') + ' In net tonight</b>: ' + rows.join(' · ') + ' <span class="faint">(starters as listed by Daily Faceoff; a confirmed one counts as a sure start in these odds)</span></p>';
   }
   function playing(t, sc) {
     var on = {}, T = sc.teams[t]; if (!sc.live || !T) return 0;
@@ -322,8 +322,8 @@
     if (!games.length) return h + '<p class="muted">No head-to-head schedule stored for this week.</p>';
     games.forEach(function (g) {
       var va = W.vec[g.a], vb = W.vec[g.b], key = W.n + ':' + g.a + '|' + g.b, id = 'p' + key.replace(/[^A-Za-z0-9]/g, '_');
-      var res = g.sa.W === g.sb.W ? '<span class="badge warn" style="margin-left:auto">Tied</span>' : '<span class="badge good" style="margin-left:auto">' + esc(g.sa.W > g.sb.W ? g.a : g.b) + ' won</span>';
-      h += '<div class="card lv-card' + (g.a === me || g.b === me ? ' mine-card' : '') + '" style="margin-bottom:12px"><h2 style="flex-wrap:wrap">' + U.teamBadge(g.a) + ' ' + esc(U.teamName(g.a)) + ' <span class="num">' + g.sa.W + '</span><span class="muted">–</span><span class="num">' + g.sb.W + '</span> ' + esc(U.teamName(g.b)) + ' ' + U.teamBadge(g.b) + (g.sa.T ? ' <span class="small muted">(' + g.sa.T + ' tied)</span>' : '') + res + '</h2>' +
+      var res = g.sa.W === g.sb.W ? '<span class="u-right badge warn">Tied</span>' : '<span class="u-right badge good">' + esc(g.sa.W > g.sb.W ? g.a : g.b) + ' won</span>';
+      h += '<div class="u-mb card lv-card' + (g.a === me || g.b === me ? ' mine-card' : '') + '"><h2 class="u-wrap">' + U.teamBadge(g.a) + ' ' + esc(U.teamName(g.a)) + ' <span class="num">' + g.sa.W + '</span><span class="muted">–</span><span class="num">' + g.sb.W + '</span> ' + esc(U.teamName(g.b)) + ' ' + U.teamBadge(g.b) + (g.sa.T ? ' <span class="small muted">(' + g.sa.T + ' tied)</span>' : '') + res + '</h2>' +
         '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false">Categories ▾</button><div class="lv-body">' +
         '<div class="tbl-wrap"><table class="t"><thead><tr><th>Cat</th><th class="num">' + esc(U.teamAbbr(g.a)) + '</th><th class="num">' + esc(U.teamAbbr(g.b)) + '</th><th class="num" title="Share of the other 13 teams this number would have beaten that week">' + esc(U.teamAbbr(g.a)) + ' vs league</th><th class="num">' + esc(U.teamAbbr(g.b)) + ' vs league</th></tr></thead><tbody>' +
         E.CATS.map(function (cat, c) {
@@ -331,7 +331,7 @@
           return '<tr><td><b title="' + esc(cat.name) + '">' + esc(cat.l) + '</b></td><td class="num ' + (r === 1 ? 'good' : '') + '">' + (r === 1 ? '<b>' + fmt(c, va[c]) + '</b>' : fmt(c, va[c])) + '</td><td class="num ' + (r === -1 ? 'good' : '') + '">' + (r === -1 ? '<b>' + fmt(c, vb[c]) + '</b>' : fmt(c, vb[c])) + '</td><td class="num muted">' + U.pct(W.ap[g.a][c]) + '</td><td class="num muted">' + U.pct(W.ap[g.b][c]) + '</td></tr>';
         }).join('') + '</tbody></table></div>' +
         DP.offNote(W, g) +
-        '<p class="small muted">Goalie GP: ' + esc(U.teamAbbr(g.a)) + ' ' + va.ggp + ', ' + esc(U.teamAbbr(g.b)) + ' ' + vb.ggp + ' (minimum ' + E.RULES.goalieMinGP + '). <button class="btn sm ghost" data-lines="' + id + '" data-key="' + esc(key) + '">Player lines</button> <button class="btn sm ghost" data-flowbtn="f' + id + '">📈 Day by day</button></p>' +
+        '<p class="small muted">Goalie GP: ' + esc(U.teamAbbr(g.a)) + ' ' + va.ggp + ', ' + esc(U.teamAbbr(g.b)) + ' ' + vb.ggp + ' (minimum ' + E.RULES.goalieMinGP + '). <button class="btn sm ghost" data-lines="' + id + '" data-key="' + esc(key) + '">Player lines</button> <button class="btn sm ghost" data-flowbtn="f' + id + '">' + ui.icon('up') + 'Day by day</button></p>' +
         '<div id="' + id + '" data-week="' + W.n + '" data-a="' + esc(g.a) + '" data-b="' + esc(g.b) + '"' + (open[key] ? '' : ' hidden') + '><p class="small muted">Loading…</p></div>' +
         '<div id="f' + id + '" data-week="' + W.n + '" data-a="' + esc(g.a) + '" data-b="' + esc(g.b) + '" hidden></div></div></div>';
     });

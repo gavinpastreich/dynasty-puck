@@ -97,10 +97,10 @@
     title: 'League Feed',
     render: function (el, hsh) {
       var q = hsh.q, me = DP.state.team, team = q.team === 'all' ? '' : (q.team || ''), days = q.days === 'all' ? 0 : (+q.days || 14), kinds = q.k ? q.k.split(',') : [];
-      var h = '<div class="page-head"><h1>📣 League Feed</h1><p class="sub">Everything that happened in the league, newest first: trades, adds and drops, line and power-play moves, the biggest value swings and every week\'s results. Filter by team or kind.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('feed') + 'League Feed</h1><p class="sub">Everything that happened in the league, newest first: trades, adds and drops, line and power-play moves, the biggest value swings and every week\'s results. Filter by team or kind.</p></div>';
       h += '<div class="controls"><label>Team <select id="fd-team"><option value="all">Everyone</option>' + U.teamOptions(team) + '</select></label>' + (me && team !== me ? '<button class="btn sm" id="fd-me">Just my team</button>' : '') +
         '<div class="seg">' + [7, 14, 30, 'all'].map(function (d) { return '<button data-days="' + d + '" class="' + (String(d) === String(days || 'all') ? 'on' : '') + '">' + (d === 'all' ? 'All season' : d + ' days') + '</button>'; }).join('') + '</div></div>';
-      h += '<div class="controls feed-kinds">' + KINDS.map(function (k) { var on = !kinds.length || kinds.indexOf(k[0]) >= 0; return '<label class="small"><input type="checkbox" data-k="' + k[0] + '"' + (on ? ' checked' : '') + '> ' + k[1] + ' ' + esc(k[2]) + '</label>'; }).join('') + '</div>';
+      h += '<div class="controls feed-kinds">' + KINDS.map(function (k) { var on = !kinds.length || kinds.indexOf(k[0]) >= 0; return '<label class="small"><input type="checkbox" data-k="' + k[0] + '"' + (on ? ' checked' : '') + '> ' + ui.em(k[1]) + esc(k[2]) + '</label>'; }).join('') + '</div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the depth charts and the value history…</p></div>';
       var nav = function (o) { var Q = { team: team || undefined, days: days ? (days === 14 ? undefined : days) : 'all', k: kinds.length ? kinds.join(',') : undefined }; Object.keys(o).forEach(function (k) { Q[k] = o[k]; }); DP.go('feed', null, Q); };
       U.qs('#fd-team', el).addEventListener('change', function (e) { nav({ team: e.target.value === 'all' ? undefined : e.target.value }); });

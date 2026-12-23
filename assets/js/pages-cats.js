@@ -74,7 +74,7 @@
       // three views; a category picked (from the table head or "who to call") opens One category
       var V = ui.views([['league', 'League'], ['mine', 'My team'], ['drill', 'One category']], q.view || (q.cat !== undefined && q.cat !== '' ? 'drill' : ''), 'catsView', 'Category Insights views');
       var state = function (o) { return Object.assign({ v: mode, show: show, cat: q.cat, team: q.team, ccpos: q.ccpos, view: V.cur }, o || {}); };
-      var h = '<div class="page-head"><h1>🧩 Category Insights</h1><p class="sub">Where every team is strong and weak across the 15 categories, and who lines up as a trade partner. ' +
+      var h = '<div class="page-head"><h1>' + ui.icon('cats') + 'Category Insights</h1><p class="sub">Where every team is strong and weak across the 15 categories, and who lines up as a trade partner. ' +
         (H.nReg ? 'Actual numbers are rebuilt from each week\'s locked Fantrax lineup and NHL stats (' + H.nReg + ' week' + (H.nReg > 1 ? 's' : '') + ' played).' : 'Actual results appear after Week 1.') + '</p></div>';
       h += '<div class="controls"><div class="seg" role="group" aria-label="Basis">' + MODES.map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (m[0] === mode ? 'on' : '') + '">' + esc(m[1]) + '</button>'; }).join('') + '</div>' +
         '<label>Cells show <select id="ct-show"><option value="rank"' + (show === 'rank' ? ' selected' : '') + '>Rank (1 = best)</option><option value="val"' + (show === 'val' ? ' selected' : '') + '>Per-week number</option>' + (H.nReg ? '<option value="rec"' + (show === 'rec' ? ' selected' : '') + '>Category record (W-L-T)</option>' : '') + '</select></label>' +
@@ -85,7 +85,7 @@
       var order = E.teams.slice().sort(function (a, b) { return E.sum(S.rank[a]) - E.sum(S.rank[b]); });
       var valOf = function (t, c) { return mode === 'act' && H.nReg ? H.avg[t][c] : P.avg[t][c]; };
       h += '<div class="card flush" data-tv="league"><h2>League by category</h2><div class="hint">Blue = stronger than the league, orange = weaker. Teams are sorted by average rank. Hover or tap a cell for the details; tap a category name to drill in.</div>' +
-        '<div class="tbl-wrap" style="padding:0 12px 12px"><table class="t heat catmx"><thead><tr><th>Team</th>' + E.CATS.map(function (cat, c) { return '<th class="num"><a href="' + U.hash('cats', null, state({ cat: c, view: 'drill' })) + '" title="' + esc(cat.name) + '">' + esc(cat.l) + '</a></th>'; }).join('') + '<th class="num" title="Average rank across the 15 categories">Avg</th></tr></thead><tbody>' +
+        '<div class="u-pad u-padb tbl-wrap"><table class="t heat catmx"><thead><tr><th>Team</th>' + E.CATS.map(function (cat, c) { return '<th class="num"><a href="' + U.hash('cats', null, state({ cat: c, view: 'drill' })) + '" title="' + esc(cat.name) + '">' + esc(cat.l) + '</a></th>'; }).join('') + '<th class="num" title="Average rank across the 15 categories">Avg</th></tr></thead><tbody>' +
         order.map(function (t) {
           var avgR = E.sum(S.rank[t]) / E.NC;
           return '<tr class="' + (t === me ? 'mine' : '') + '"><td><a href="#/team/' + encodeURIComponent(t) + '">' + U.teamBadge(t) + ' <b>' + esc(U.teamName(t)) + '</b></a></td>' + E.CATS.map(function (cat, c) {
@@ -96,11 +96,11 @@
             return '<td class="hc" style="background:' + cellBg(S.z[t][c]) + '" data-tip="' + esc(tip) + '">' + txt + '</td>';
           }).join('') + '<td class="num"><b>' + U.fmt(avgR, 1) + '</b></td></tr>';
         }).join('') + '</tbody></table></div>' +
-        (H.check ? '<p class="small muted" style="padding:0 14px 12px;margin:0">Check: the rebuilt category records differ from the Fantrax standings on ' + H.check.diff + ' of ' + H.check.of + ' team-category results (Cor is counted from the NHL play-by-play, not Fantrax\'s own records, so near-ties in Cor can flip).' + (H.check.fx ? ' Weekly scores and the standings use Fantrax\'s official score for each matchup (' + H.check.fx + ' on file; ' + H.check.off + ' differ from the rebuild by a category or so).' : '') + '</p>' : '') + '</div>';
+        (H.check ? '<p class="u-pad u-padb u-m0 small muted">Check: the rebuilt category records differ from the Fantrax standings on ' + H.check.diff + ' of ' + H.check.of + ' team-category results (Cor is counted from the NHL play-by-play, not Fantrax\'s own records, so near-ties in Cor can flip).' + (H.check.fx ? ' Weekly scores and the standings use Fantrax\'s official score for each matchup (' + H.check.fx + ' on file; ' + H.check.off + ' differ from the rebuild by a category or so).' : '') + '</p>' : '') + '</div>';
 
       // ---------------- my team
       if (me && E.rosters[me]) h += '<div data-tv="mine">' + myTeam(me, S) + partners(me, S) + '</div>';
-      else h += '<div class="callout" style="margin-top:14px" data-tv="mine">Pick your team above to see your category report and how all 13 other teams line up as trade partners.</div>';
+      else h += '<div class="u-mt callout" data-tv="mine">Pick your team above to see your category report and how all 13 other teams line up as trade partners.</div>';
 
       // ---------------- drill-down
       var cat = q.cat !== undefined && q.cat !== '' && E.CATS[+q.cat] ? +q.cat : (me && E.rosters[me] ? S.rank[me].indexOf(Math.max.apply(null, S.rank[me])) : 0);
@@ -123,7 +123,7 @@
   function myTeam(me, S) {
     var E = DP.E, H = S.hist, P = S.proj, nT = E.teams.length, strongN = Math.ceil(nT * 0.3), weakN = nT - strongN + 1;
     var rows = E.CATS.map(function (cat, c) { return { c: c, cat: cat, r: S.rank[me][c] }; });
-    var h = '<div class="card" style="margin-top:14px"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ', category by category</h2><div class="hint">Verdict uses the basis chosen above. "Who to call" lists the teams strongest where you need help (when you need it) or weakest where you have plenty (when it\'s a strength).</div>' +
+    var h = '<div class="u-mt card"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ', category by category</h2><div class="hint">Verdict uses the basis chosen above. "Who to call" lists the teams strongest where you need help (when you need it) or weakest where you have plenty (when it\'s a strength).</div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Category</th><th>Verdict</th>' + (H.nReg ? '<th class="num">So far /wk</th><th class="num">Rank</th><th class="num">Record</th><th class="num" title="All-play: each week, the share of the other teams your number beat that same week, averaged over the weeks played (not the same as Category Thresholds\' column, which compares your average with every team-week)">All-play</th>' : '') + '<th class="num">Rest of season /wk</th><th class="num">Rank</th><th>Who to call</th></tr></thead><tbody>' +
       rows.map(function (x) {
         var c = x.c, v = x.r <= strongN ? ['good', 'Strength'] : x.r >= weakN ? ['bad', 'Need'] : ['info', 'Middle'];
@@ -147,7 +147,7 @@
     var max = Math.max.apply(null, fits.map(function (f) { return f.score; })) || 1;
     var chip = function (x, mine) { return '<span class="catchip" title="' + esc(E.CATS[x.c].name + ': they rank ' + U.ord(x.theirs) + ', you rank ' + U.ord(x.mine)) + '"><b>' + esc(E.CATS[x.c].l) + '</b> ' + U.ord(mine ? x.mine : x.theirs) + '</span>'; };
     var pl = function (m) { return ui.plink(m.p) + ' <span class="faint small">' + m.top.map(function (c) { return esc(E.CATS[c].l); }).join(', ') + ' · ' + U.fmt(m.p.DV, 1) + '</span>'; };
-    var h = '<div class="card" style="margin-top:14px"><h2>Best trade partners</h2><div class="hint">Fit = how well the two teams\' category strengths complement each other on the basis chosen above. It uses ranks, so it stays informative early in the season, and a real fit has to run both ways: a team that needs everything but has nothing you need ranks low. "They have" = categories where they are top-5 and you are bottom half; "They need" = the reverse. Players listed do the most for those categories over the rest of the season (the league\'s 40 most valuable players are left out as untouchable); the number is market value.</div>' +
+    var h = '<div class="u-mt card"><h2>Best trade partners</h2><div class="hint">Fit = how well the two teams\' category strengths complement each other on the basis chosen above. It uses ranks, so it stays informative early in the season, and a real fit has to run both ways: a team that needs everything but has nothing you need ranks low. "They have" = categories where they are top-5 and you are bottom half; "They need" = the reverse. Players listed do the most for those categories over the rest of the season (the league\'s 40 most valuable players are left out as untouchable); the number is market value.</div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th style="min-width:90px">Fit</th><th>They have what you need <span class="faint small">their rank</span></th><th>They need what you have <span class="faint small">your rank</span></th><th>Their players to ask about</th><th>Your players they\'d want</th><th></th></tr></thead><tbody>' +
       fits.map(function (f, fi) {
         var theirs = f.get.length ? movers(f.t, f.get, 3) : [], mine = f.give.length ? movers(me, f.give, 3) : [];
@@ -169,7 +169,7 @@
     var span = function (get) { var vs = teams.map(get).filter(function (x) { return x !== null && !isNaN(x); }); return [Math.min.apply(null, vs), Math.max.apply(null, vs)]; };
     var bar = function (v, rng) { if (v === null || isNaN(v)) return ''; var f = rng[1] === rng[0] ? 0.5 : (v - rng[0]) / (rng[1] - rng[0]); if (cat.low) f = 1 - f; return ui.meter(0.08 + 0.92 * f); };
     var ra = H.nReg ? span(function (t) { return H.avg[t][c]; }) : null, rp = span(function (t) { return P.avg[t][c]; });
-    var h = '<div class="card" style="margin-top:14px" id="ct-drill"><h2>Category drill-down <select id="ct-cat" aria-label="Category" style="margin-left:8px">' + E.CATS.map(function (x, i) { return '<option value="' + i + '"' + (i === c ? ' selected' : '') + '>' + esc(x.l + ' · ' + x.name) + '</option>'; }).join('') + '</select></h2>' +
+    var h = '<div class="u-mt card" id="ct-drill"><h2>Category drill-down <select id="ct-cat" aria-label="Category" style="margin-left:8px">' + E.CATS.map(function (x, i) { return '<option value="' + i + '"' + (i === c ? ' selected' : '') + '>' + esc(x.l + ' · ' + x.name) + '</option>'; }).join('') + '</select></h2>' +
       '<div class="grid g2"><div><h3>Every team in ' + esc(cat.l) + '</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>#</th><th>Team</th>' + (H.nReg ? '<th class="num">So far' + (cat.ratio ? '' : ' /wk') + '</th><th style="min-width:70px"></th><th class="num">Record</th>' : '') + '<th class="num">Rest of season' + (cat.ratio ? '' : ' /wk') + '</th><th style="min-width:70px"></th></tr></thead><tbody>' +
       teams.map(function (t) {
         return '<tr class="' + (t === me ? 'mine' : '') + '"><td class="num">' + S.rank[t][c] + '</td><td>' + U.teamChip(t, { link: 1 }) + '</td>' +
@@ -186,8 +186,8 @@
     h += '<div><h3>Players who move ' + esc(cat.l) + ' <span class="faint small">rest of season</span></h3>' +
       '<div class="tbl-wrap"><table class="t small">' + head + '<th>Their team in ' + esc(cat.l) + '</th></tr></thead><tbody>' +
       owned.map(function (r) { return row(r, '<td class="small">' + U.ord(S.rank[r.p.gm][c]) + (surplus(r.p.gm) ? ' <span class="badge good" title="His team is strong here, so it can spare some">can spare</span>' : '') + '</td>'); }).join('') + '</tbody></table></div>' +
-      (fa.length ? '<h3 style="margin-top:12px">Best free agents for ' + esc(cat.l) + '</h3><div class="tbl-wrap"><table class="t small">' + head + '</tr></thead><tbody>' + fa.map(function (r) { return row(r); }).join('') + '</tbody></table></div>' : '') +
-      (mine.length ? '<h3 style="margin-top:12px">Your top ' + esc(cat.l) + ' players</h3><div class="tbl-wrap"><table class="t small">' + head + '</tr></thead><tbody>' + mine.map(function (r) { return row(r); }).join('') + '</tbody></table></div>' : '') +
+      (fa.length ? '<h3 class="u-mt">Best free agents for ' + esc(cat.l) + '</h3><div class="tbl-wrap"><table class="t small">' + head + '</tr></thead><tbody>' + fa.map(function (r) { return row(r); }).join('') + '</tbody></table></div>' : '') +
+      (mine.length ? '<h3 class="u-mt">Your top ' + esc(cat.l) + ' players</h3><div class="tbl-wrap"><table class="t small">' + head + '</tr></thead><tbody>' + mine.map(function (r) { return row(r); }).join('') + '</tbody></table></div>' : '') +
       '<p class="small muted">' + (cat.ratio ? 'Goalies ranked by how far their projected ' + esc(cat.l) + ' beats the league average, weighted by starts.' : 'Projected ' + esc(cat.l) + ' per week = per-game rate × NHL games per week × availability.') + ' <a href="#/fa">Free-Agent Finder →</a></p></div></div></div>';
     void state;
     return h;
