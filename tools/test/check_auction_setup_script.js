@@ -42,7 +42,11 @@ const D = path.join(OPT, 'tools', 'auction-server', 'deploy');
 const compose = (...a) => execFileSync(realDocker, ['compose', ...a], { cwd: D, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 // who listens on a port, as `ss` tells it ('' when it's free)
-const holder = (port) => { const r = spawnSync('ss', ['-Hltnp', 'sport = :' + port], { encoding: 'utf8' }); return (r.stdout || '').trim(); };
+const noSs = spawnSync('ss', ['-V']).error;   // a machine without ss: the script asks the port itself, and can't name the program
+const holder = (port) => {
+  if (noSs) return spawnSync('bash', ['-c', '(exec 3<>/dev/tcp/127.0.0.1/' + port + ') 2>/dev/null']).status === 0 ? 'something answers on ' + port : '';
+  const r = spawnSync('ss', ['-Hltnp', 'sport = :' + port], { encoding: 'utf8' }); return (r.stdout || '').trim();
+};
 const nap = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 let blocker = null, notHere = '';
 const theirs = () => { const h = holder(80) + holder(443); return !!h && !!process.env.GITHUB_ACTIONS && !/docker|caddy|node/.test(h); };
@@ -62,7 +66,7 @@ try {
   blocker = spawn(process.execPath, ['-e', "require('net').createServer().listen(443, '0.0.0.0')"], { stdio: 'ignore' });
   for (let i = 0; i < 50 && !holder(443); i++) nap(100);
   const r0 = run(), out0 = (r0.stdout || '') + (r0.stderr || '');
-  ok(r0.status !== 0 && /STOPPED: port 443 is already in use on this machine \([^)]*process \d+\)/.test(out0), 'a port in use stops it, naming the program: ' + (/STOPPED: .*/.exec(out0) || [out0.slice(-300)])[0]);
+  ok(r0.status !== 0 && (noSs ? /STOPPED: port 443 is already in use on this machine \(program unknown\)/ : /STOPPED: port 443 is already in use on this machine \([^)]*process \d+\)/).test(out0), 'a port in use stops it, naming the program where it can: ' + (/STOPPED: .*/.exec(out0) || [out0.slice(-300)])[0]);
   ok(!compose('ps', '-aq').trim(), 'and nothing was started');
   blocker.kill(); blocker = null;
   for (let i = 0; i < 50 && holder(443); i++) nap(100);

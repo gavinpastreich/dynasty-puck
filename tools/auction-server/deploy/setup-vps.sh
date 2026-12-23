@@ -90,9 +90,10 @@ echo "  this machine's addresses: ${HERE_IPS:-unknown}"
 
 cd "$D"
 # ports 80 and 443 have to be free the first time (another web server on the machine is the usual reason they aren't)
-if command -v ss >/dev/null 2>&1 && [ -z "$(docker compose ps -q --status running caddy 2>/dev/null || true)" ]; then
+if [ -z "$(docker compose ps -q --status running caddy 2>/dev/null || true)" ]; then
   for P in 80 443; do
-    HELD="$(ss -Hltnp "sport = :$P" 2>/dev/null || true)"
+    if command -v ss >/dev/null 2>&1; then HELD="$(ss -Hltnp "sport = :$P" 2>/dev/null || true)"
+    else HELD="$( (exec 3<>"/dev/tcp/127.0.0.1/$P") 2>/dev/null && echo held || true)"; fi   # no ss here: does anything answer?
     if [ -n "$HELD" ]; then
       WHO="$(printf '%s' "$HELD" | grep -o '"[^"]*",pid=[0-9]*' | head -1 | sed 's/"\([^"]*\)",pid=\([0-9]*\)/\1, process \2/' || true)"
       die "port $P is already in use on this machine (${WHO:-program unknown}). Stop that program, or use a machine without another web server, then run this again. Nothing was started."
