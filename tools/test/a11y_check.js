@@ -119,7 +119,7 @@ function look(o) {
 }
 const audit = async (P, where, o) => {
   const r = await P.evaluate('(' + look.toString() + ')(' + JSON.stringify(o) + ')'); nLook += r.n; r.out.forEach((x) => say(x, where));
-  if (AXE && !o.zoom) { await P.evaluate(AXE); (await P.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'], rules: { region: { enabled: false } } }).then((v) => v.violations.map((q) => q.id + ' ' + q.nodes[0].target.join(' ') + ' ' + ((q.nodes[0].any[0] || {}).message || '').slice(0, 120))))).forEach((x) => say('axe: ' + x, where)); }
+  if (AXE && !o.zoom) { await P.evaluate(() => DP.focusScrollers()); await P.evaluate(AXE); (await P.evaluate(() => window.axe.run(document, { preload: false, runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'], rules: { region: { enabled: false } } }).then((v) => v.violations.map((q) => q.id + ' ' + q.nodes[0].target.join(' ') + ' ' + ((q.nodes[0].any[0] || {}).message || '').slice(0, 120))))).forEach((x) => say('axe: ' + x, where)); }
 };
 
 const theme = (P, t) => P.evaluate((x) => { document.documentElement.dataset.theme = x; }, t);

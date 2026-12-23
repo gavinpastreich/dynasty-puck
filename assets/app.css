@@ -201,7 +201,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .callout.bad > .gi:first-child, .callout.bad > b:first-child, .callout.bad > .gi:first-child + b { color: var(--bad); }
 .callout.good > .gi:first-child, .callout.good > b:first-child, .callout.good > .gi:first-child + b { color: var(--good); }
 /* the small print behind a page: closed until asked for */
-details.fine { margin: 6px 0 12px; } .callout details.fine { margin: 4px 0 0; }
+details.fine { margin: 6px 0 12px; } details.fine > summary { min-height: 24px; } .callout details.fine { margin: 4px 0 0; }
 .list-plain li > .u-right a { white-space: nowrap; }
 /* a player, his number and a button: at large text the button goes under them instead of past the edge */
 @media (max-width: 600px) { .list-plain li:has(> .pc ~ .u-right ~ .btn) { flex-wrap: wrap; } .list-plain li:has(> .pc ~ .u-right ~ .btn) > .pc { flex: 1 1 9rem; min-width: 0; } .list-plain li > .pc ~ .u-right ~ .btn { margin-left: auto; } }
