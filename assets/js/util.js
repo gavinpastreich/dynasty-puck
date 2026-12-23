@@ -74,7 +74,13 @@
   DP.STAGING = typeof location !== 'undefined' && /\/staging\//.test(location.pathname || '');
   var PFX = DP.STAGING ? 'dps_' : 'dp_';
   U.store = {
-    get: function (k, def) { try { var v = localStorage.getItem(PFX + k); if (v === null && DP.STAGING) v = localStorage.getItem('dp_' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
+    // (def is a list or a set of names and something else is kept there, by an older version say: def. It stopped the whole site)
+    get: function (k, def) {
+      try {
+        var v = localStorage.getItem(PFX + k); if (v === null && DP.STAGING) v = localStorage.getItem('dp_' + k); v = v === null ? def : JSON.parse(v);
+        return def && typeof def === 'object' && (!v || typeof v !== 'object' || Array.isArray(v) !== Array.isArray(def)) ? def : v;
+      } catch (e) { return def; }
+    },
     // true when saved; false when the browser refused it (storage full, private mode, blocked site data)
     set: function (k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
     del: function (k) { try { localStorage.removeItem(PFX + k); } catch (e) { /* ignore */ } }
@@ -156,6 +162,8 @@
     })).join('\n');
   };
   U.download = function (name, text, type) {
+    // (Excel reads a CSV as UTF-8 only with this mark in front: "Östlund" came out garbled. U.parseCSV takes it off)
+    if (/csv/.test(type || 'csv') && /[^\x00-\x7f]/.test(text)) text = '\ufeff' + text;
     var blob = new Blob([text], { type: type || 'text/csv' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -209,8 +217,8 @@
   U.parseHash = function () {
     var h = (location.hash || '#/').slice(1), qi = h.indexOf('?'), path = qi >= 0 ? h.slice(0, qi) : h, q = {};
     if (qi >= 0) h.slice(qi + 1).split('&').forEach(function (kv) { if (!kv) return; var p = kv.split('='); q[dec(p[0])] = dec((p[1] || '').replace(/\+/g, ' ')); });
-    var parts = path.split('/').filter(Boolean);
-    return { route: parts[0] || 'home', arg: parts[1] ? dec(parts[1]) : null, q: q };
+    var parts = path.split('/').filter(Boolean), arg = parts[1] ? dec(parts[1]) : null;
+    return { route: parts[0] || 'home', arg: arg in {} ? null : arg, q: q };
   };
   U.hash = function (route, arg, q) {
     var s = '#/' + route + (arg ? '/' + encodeURIComponent(arg) : '');
