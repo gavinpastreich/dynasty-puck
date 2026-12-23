@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Bad days for the auction server's machine (tools/auction-server/server.js), about a minute:
-   - killed (SIGKILL) at every single file operation of a bid, a lot closing, a restore from the page and a setup, and at
+   - killed (SIGKILL) at every single file operation of a bid, a lot closing, a restore from the page, a setup and a test
+     started over, and at
      random moments under traffic: back at once, every answered move there exactly once, the same move sent again counted
      once, the records rebuilding the auction;
    - the disk full part way through a write, a read-only folder, both also at the start;
@@ -78,7 +79,7 @@ const bidsOf = (log, t, a) => log.filter((e) => e.k === 'bid' && e.t === t && e.
 const parts = {
   // ---------------------------------------------------------------- killed at every file operation
   async points() {
-    const s = await auction('points');
+    const s = await auction('points', { test: true, bots: false });
     // a bid: how many file operations it takes, then the server killed at each one in turn (before it, and half way
     // through it). The room sends the same move again, as it does when the answer never came
     await s.msg({}); await s.act('T1', { type: 'bid', lot: 'L1', amt: 110 }); const ops = await s.msg({ ops: 1 });
@@ -112,7 +113,7 @@ const parts = {
     const bk = (await s.call('POST', '/api/backup-now', s.cm)).file; await s.act('T1', { type: 'chat', text: 'after the backup' });
     await s.kill(); const keep = path.join(ROOT, 'points', 'keep'); copyDir(s.dir, keep);
     const over = { key: s.key, setup: Object.assign(doc(), { id: 'second' }), confirm: 'START OVER', commishPassword: CPW }, jobs = [];
-    for (const [what, p, b] of [['a restore', '/api/restore', { file: bk }], ['a setup', '/api/setup', over]]) {
+    for (const [what, p, b] of [['a restore', '/api/restore', { file: bk }], ['a setup', '/api/setup', over], ['a test started over', '/api/test-reset', {}]]) {
       const z = server(copyDir(keep, path.join(ROOT, 'points', 'z' + p.slice(5)))); await z.start({ pause: 900 }); await z.msg({});
       ok((await z.call('POST', p, s.cm, b)).ok, what + ' goes through'); const o = await z.msg({ ops: 1 }); await z.kill();
       for (let k = 1; k <= o.n + 1; k++) jobs.push({ what, p, b, k, at: o.list[k - 1] || 'after it all', id: p.slice(5) + k });
@@ -125,15 +126,16 @@ const parts = {
       const up = await r.start({ pause: 900 }), li = up && await r.call('POST', '/api/login', null, { team: '*commish*', password: CPW }), v = li && li.ok && await r.view(li.token);
       const old = !!v && v.id === 'crash' && (await r.call('GET', '/api/log?after=0', li.token)).log.some((e) => e.x === 'after the backup');
       const t1 = up && old && await r.call('POST', '/api/login', null, { team: 'T1', password: s.pw.T1 });
-      const right = v && (old ? v.lots.length === 5 && v.done.length === 1 && !v.paused && t1.ok : j.what === 'a restore' ? v.id === 'crash' && !!v.paused && v.lots.length === 5 && v.done.length === 1 : v.id === 'second' && v.status === 'setup');
+      const right = v && (old ? v.lots.length === 5 && v.done.length === 1 && !v.paused && t1.ok : j.what === 'a restore' ? v.id === 'crash' && !!v.paused && v.lots.length === 5 && v.done.length === 1 : v.id === (j.what === 'a setup' ? 'second' : 'crash') && v.status === 'setup' && !v.lots.length);
       cnt[j.what + (old ? ' old' : ' new')] = 1;
       ok(right, j.what + ' killed at "' + j.at + '": ' + (old ? 'the auction as it was' : v ? 'done' : 'nobody can sign in: ' + r.out.slice(-300)));
+      if (up && old && j.what === 'a test started over') ok((await r.call('POST', j.p, li.token, {})).ok, '...and it can be started over again (' + j.at + ')');
       const c = v && await r.call('POST', '/api/act', li.token, { a: { type: 'chat', text: 'going on' } }); await r.kill();
       ok(c && c.ok && r.same(), '...and it goes on from there, its records whole (' + j.what + ', ' + j.at + '): ' + r.said);
       fs.rmSync(d, { recursive: true, force: true });
     };
     await Promise.all([6, 7, 8].map(async (n) => { while (jobs.length) await one(jobs.shift(), PORT + n); }));
-    ok(Object.keys(cnt).length === 4, 'killed early they changed nothing, late they were done (' + Object.keys(cnt).join(', ') + ')');
+    ok(Object.keys(cnt).length === 6, 'killed early they changed nothing, late they were done (' + Object.keys(cnt).join(', ') + ')');
   },
   // ---------------------------------------------------------------- killed at random, with everybody bidding
   async random() {

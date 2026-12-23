@@ -14,6 +14,8 @@
      records.jsonl   one line per change: who, when, what (and the clock's own moves)
      access.json     password hashes, signed-in devices (hashes of their keys), the setup key's hash
      refused.jsonl   moves the rules refused (the last 5,000), for questions afterwards
+     setup.json      a test auction's setup, for starting it over
+     reports.jsonl   problems managers reported from the room (the last 2,000)
      backups/        a copy of the auction every 10 minutes it changed (the last 300) and before any restore, and
                      access-copy.json, the same hashes as access.json
      alive           the time the server last ran: after a gap of more than --down-pause-secs (default 60) at a
@@ -37,6 +39,7 @@
 'use strict';
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
+require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-bots.js'));   // A.botStep: the computer's teams in a test auction
 const VERSION = '2026-12-18';
 
 const argv = process.argv.slice(2);
@@ -59,10 +62,11 @@ const BACKUP_MS = Math.max(1000, +arg('--backup-every-ms', 600000));
 const TICK_MS = Math.max(100, +arg('--tick-ms', 1000));
 const SESSION_DAYS = 120, SESSIONS_PER_TEAM = 30;
 
+process.umask(0o077);   // the auction's files (max bids are in them) are for this account only
 fs.mkdirSync(path.join(DIR, 'backups'), { recursive: true, mode: 0o700 });
 const F = (n) => path.join(DIR, n);
-let lastBackupV = 0, lastBackupAt = 0;   // the last timed backup (set before anything can call backup())
-const F_STATE = F('state.json'), F_BASE = F('base.json'), F_REC = F('records.jsonl'), F_ACC = F('access.json'), F_REF = F('refused.jsonl'), F_ALIVE = F('alive');
+let lastBackupV = 0, lastBackupAt = 0, lastBackupN = 0, lastOwnAt = 0;   // the last timed backup (set before anything can call backup())
+const F_STATE = F('state.json'), F_BASE = F('base.json'), F_REC = F('records.jsonl'), F_ACC = F('access.json'), F_REF = F('refused.jsonl'), F_ALIVE = F('alive'), F_SETUP = F('setup.json'), F_REP = F('reports.jsonl');
 
 // ------------------------------------------------------------------ small helpers
 const nowMs = () => Date.now();
@@ -217,7 +221,7 @@ function newCommish() {
   if (!S) { console.error('No auction in ' + DIR); process.exit(1); }
   const pw = newPassword() + '-' + newPassword(); acc.commish = setPw(pw);
   S.teams.forEach((x) => { if (!acc.teams[x.t]) acc.teams[x.t] = { at: 0 }; });
-  Object.keys(acc.sessions).forEach((k) => { if (acc.sessions[k].c) delete acc.sessions[k]; });
+  Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; if (x.c && x.t) x.c = false; else if (x.c) delete acc.sessions[k]; });   // a manager who also had the tools stays signed in as the team
   saveAcc();
   console.log('\n  NEW COMMISSIONER PASSWORD: ' + pw + '\n  (sign in as the commissioner on the Auction room page and change it there; a team without a password gets one from\n  the Commissioner page, Teams)\n');
 }
@@ -236,7 +240,8 @@ function backup(tag) {
   if (!S) return '';
   const name = 'auction-' + stamp() + '-v' + S.v + (tag ? '-' + tag : '') + '.json', f = path.join(DIR, 'backups', name);
   writeAtomic(f, JSON.stringify(S));
-  lastBackupV = S.v; lastBackupAt = Date.now();
+  lastBackupN = S._rn || 0; lastOwnAt = Date.now();
+  if (tag !== 'own') { lastBackupV = S.v; lastBackupAt = Date.now(); }
   const all = backupsByTime(); all.slice(0, Math.max(0, all.length - 300)).forEach((x) => { try { fs.unlinkSync(path.join(DIR, 'backups', x)); } catch (e) { /* gone */ } });
   if (BACKUP_CMD) {
     const p = require('child_process').spawn('sh', ['-c', BACKUP_CMD], { env: Object.assign({}, process.env, { AUCTION_BACKUP: f }), stdio: 'ignore' });
@@ -343,7 +348,7 @@ setInterval(() => { const now = nowMs(); hits.forEach((a, k) => { const b = a.fi
 // ------------------------------------------------------------------ live: the event stream
 const streams = new Set();   // {res, t, c, sid}
 const tickets = new Map();   // ticket -> {sid, exp}
-function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; return v; }
+function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) v.reports = reports; return v; }
 // the heartbeat on every live stream (below). Each change on a stream says so (hb), so a room knows from the first message
 // that a quiet stream is a dead one
 const HB_MS = 10000;
@@ -355,7 +360,7 @@ function push(c) {
 }
 // a stream that can't be written to is ended as well as forgotten: one only forgotten stayed open in the browser, "live"
 // with nothing coming
-function broadcast() { streams.forEach((c) => { try { push(c); } catch (e) { try { c.res.end(); } catch (e2) { /* gone */ } streams.delete(c); } }); }
+function broadcast(own) { streams.forEach((c) => { if (own && c.t !== own) return; try { push(c); } catch (e) { try { c.res.end(); } catch (e2) { /* gone */ } streams.delete(c); } }); }
 // a heartbeat every 10 s, as an event the page can see (a ": comment" never reaches the page's code): a room that hears
 // nothing for 25 s opens a new stream. A stream can die without either end being told (a proxy or a phone network that
 // drops it, a server stopped while its last packets are lost): the room showed "live" and got no bids. Signed-out
@@ -401,13 +406,21 @@ function durably(fn) {
   }
 }
 // the state file is only a shortcut for the start-up (the records are what count): failing to write it is logged, not fatal
-function commit() {
+// own: a team that changed only what it alone can see (a max bid that didn't bid, its queue). Its own rooms are told, and no
+// other connection gets anything: a message, even one with nothing new in it, would say somebody had just done something
+function commit(own) {
   try { saveState(); } catch (e) { console.error('state.json not saved (' + (e.code || e.message) + '): the records have everything'); }
-  broadcast();
+  broadcast(own);
   try { AL.scan(); } catch (e) { console.error('alerts:', e.stack || e); }   // what to tell teams with the room closed
 }
 setInterval(() => { try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) console.error('clock:', e.stack || e); } }, TICK_MS).unref();
-setInterval(() => { if (S && S.v !== lastBackupV && Math.abs(nowMs() - lastBackupAt) >= BACKUP_MS) { try { backup(); } catch (e) { console.error('backup:', e.stack || e); } } }, Math.min(BACKUP_MS, 60000)).unref();
+// (one made only because a team changed its own max bids or queue is marked "own": it's on the disk and copied off the
+// machine like the others, but neither the status nor the commissioner's list shows it, or its time would say somebody did)
+setInterval(() => {
+  if (!S) return;
+  const pub = S.v !== lastBackupV && Math.abs(nowMs() - lastBackupAt) >= BACKUP_MS, own = S.v === lastBackupV && (S._rn || 0) !== lastBackupN && Math.abs(nowMs() - lastOwnAt) >= BACKUP_MS;
+  if (pub || own) { try { backup(pub ? '' : 'own'); } catch (e) { console.error('backup:', e.stack || e); } }
+}, Math.min(BACKUP_MS, 60000)).unref();
 function act(sess, a, ip, mid) {
   a = JSON.parse(JSON.stringify(a));   // as the record will read it back (a number like 1e999 is written as null), so a replay does the same
   let ticked = false, res, r;
@@ -424,7 +437,7 @@ function act(sess, a, ip, mid) {
     if (e.disk) return { ok: false, disk: 1, err: 'The server couldn\'t save that to its disk, so it didn\'t count. Tell the commissioner, and try again in a minute' };
     throw e;
   }
-  if (res.ok) commit();
+  if (res.ok) commit(res.own && !ticked ? sess.t : null);
   else {
     if (ticked) commit();
     const big = JSON.stringify(a).length > 4000;   // (a refused move can be up to 512 KB: only its start is kept)
@@ -432,6 +445,20 @@ function act(sess, a, ip, mid) {
   }
   return res;
 }
+// ------------------------------------------------------------------ a test auction's computer players
+// the teams the computer plays: in a test auction with that setting on, every team no device is signed in to
+function botTeams() {
+  if (!S || !S.settings.test || !S.settings.bots) return [];
+  const on = {}; Object.keys(acc.sessions).forEach((k) => { if (acc.sessions[k].t) on[acc.sessions[k].t] = 1; });
+  return S.teams.map((x) => x.t).filter((t) => !on[t]);
+}
+const botMem = {};
+setInterval(() => {
+  if (!S || !S.settings.test || !S.settings.bots || S.status !== 'live' || S.paused || disk) return;
+  try { A.botStep(S, nowMs(), botTeams(), botMem, (t, a) => act({ t, c: 0 }, a, 'computer').ok); } catch (e) { console.error('computer players:', e.stack || e); }
+}, 500).unref();
+// problems managers report from the room: kept outside the auction's own record, for the commissioner
+let reports = 0; try { reports = fs.readFileSync(F_REP, 'utf8').split('\n').filter(Boolean).length; } catch (e) { /* none yet */ }
 // keep refused.jsonl to its last 5,000 lines
 setInterval(() => { try { const l = fs.readFileSync(F_REF, 'utf8').split('\n').filter(Boolean); if (l.length > 6000) fs.writeFileSync(F_REF, l.slice(-5000).join('\n') + '\n'); } catch (e) { /* none yet */ } }, 36e5).unref();
 
@@ -444,7 +471,14 @@ function ipOf(req) {
     if (hv) ip = hv;
     else if (x.length) ip = x[Math.max(0, x.length - PROXY_HOPS)];
   }
-  return ip.replace(/^::ffff:/, '').slice(0, 64);
+  return ip.replace(/^::ffff:/i, '').slice(0, 64);
+}
+// what the limits count: the address, or for IPv6 its /64 (one home or phone has the whole /64 to pick addresses from)
+function netOf(ip) {
+  if (ip.indexOf(':') < 0) return ip;
+  const h = ip.split('%')[0].split('::'), a = h[0] ? h[0].split(':') : [], b = h[1] ? h[1].split(':') : [];
+  while (h.length > 1 && a.length + b.length < 8) a.push('0');
+  return a.concat(b).slice(0, 4).map((x) => (parseInt(x, 16) || 0).toString(16)).join(':') + '::/64';
 }
 function cors(req, res) {
   const o = req.headers.origin;
@@ -470,7 +504,7 @@ function body(req, max) {
       n += d.length; if (n > max) { over = true; parts.length = 0; reject(Object.assign(new Error('Too big'), { code: 413 })); return; }
       parts.push(d);
     });
-    req.on('end', () => { if (over) return; try { const v = n ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}; resolve(v && typeof v === 'object' ? v : {}); } catch (e) { reject(Object.assign(new Error('Not JSON'), { code: 400 })); } });
+    req.on('end', () => { if (over) return; if (req.sid && !acc.sessions[req.sid]) { reject(Object.assign(new Error('Your sign-in ended: sign in again'), { code: 401 })); return; } try { const v = n ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}; resolve(v && typeof v === 'object' ? v : {}); } catch (e) { reject(Object.assign(new Error('Not JSON'), { code: 400 })); } });
     req.on('error', reject);
   });
 }
@@ -514,7 +548,7 @@ const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr:
 
 const routes = {
   'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
-  'GET /api/status': (req, res, sess, ip) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip, status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, records: S ? S._rn || 0 : 0, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
+  'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip: ipOf(req), status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
   'POST /api/setup': async (req, res, sess, ip) => {
     if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });
     const b = await body(req, 4e6);
@@ -537,6 +571,7 @@ const routes = {
     acc.teams = teams; acc.commish = setPw(cpw); acc.sessions = {}; delete acc.watch;
     // the setup key is only kept as a hash from now on (for starting over)
     if (acc.setupKey) { acc.setupHash = sha(acc.setupKey); acc.setupKey = null; }
+    if (N.settings.test) { try { writeAtomic(F_SETUP, JSON.stringify(b.setup)); } catch (e) { console.error('setup.json not saved (' + (e.code || e.message) + ')'); } } else fs.rmSync(F_SETUP, { force: true });   // (a test can be started over)
     saveAcc(); try { backup('setup'); } catch (e) { console.error('backup:', e.message); } AL.newAuction();   // a new auction starts with no alerts set: every team turns its own on
     streams.forEach((c) => { try { c.res.end(); } catch (e) { /* gone */ } }); streams.clear();
     const token = newSession(null, true, req), resp = { ok: true, passwords: pws, commishPassword: cpw, token, me: { t: null, c: true } };
@@ -548,11 +583,15 @@ const routes = {
     if (!S) return send(res, 409, { ok: false, err: 'No auction is set up on this server yet' });
     const team = typeof b.team === 'string' ? b.team : '', isC = team === '*commish*';
     if (!isC && !Object.prototype.hasOwnProperty.call(acc.teams, team)) return send(res, 400, { ok: false, err: 'Pick your team' });
+    if (limited('login:' + ip, 60, 60000)) return send(res, 429, { ok: false, err: 'Too many sign-ins from here: wait a minute' });   // each one is slow to check, for every room
     const kT = 'pw:' + ip + ':' + team, kIp = 'pwip:' + ip;
     if (peek(kT, 8, 9e5) || peek(kIp, 40, 9e5)) return send(res, 429, { ok: false, err: 'Too many wrong passwords from here: wait 15 minutes, or ask the commissioner for a new one' });
     const good = isC ? pwOk(acc.commish, b.password) : pwOk(acc.teams[team], b.password);
     if (!good) { limited(kT, 8, 9e5); limited(kIp, 40, 9e5); return send(res, 403, { ok: false, err: 'Wrong password for ' + (isC ? 'the commissioner' : A.name(S, team)) }); }
+    const wasBot = !isC && botTeams().indexOf(team) >= 0;
     const token = newSession(isC ? null : team, isC, req);
+    // a test: the computer played this team until now. Its private maxes go; the players it leads or won stay
+    if (wasBot) { Object.keys(S.maxes[team] || {}).forEach((pid) => { act({ t: team, c: 0 }, { type: 'max', pid, amt: 0 }, ip); }); broadcast(); }
     send(res, 200, { ok: true, token, me: { t: isC ? null : team, c: isC } });
   },
   'POST /api/elevate': async (req, res, sess, ip) => {
@@ -603,7 +642,7 @@ const routes = {
   },
   'GET /api/me': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
-    send(res, 200, { ok: true, me: { t: sess.t, c: sess.c }, name: sess.t ? A.name(S, sess.t) : sess.w ? 'Watching (view only)' : 'Commissioner' });
+    send(res, 200, { ok: true, me: { t: sess.t, c: sess.c }, name: sess.t ? A.name(S, sess.t) : sess.w ? 'Watching (view only)' : 'Commissioner', devices: sess.t ? Object.keys(acc.sessions).filter((k) => acc.sessions[k].t === sess.t).length : undefined });
   },
   'GET /api/state': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
@@ -619,9 +658,10 @@ const routes = {
   'POST /api/act': async (req, res, sess, ip) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Your sign-in ended: sign in again' });
     if (sess.w) return send(res, 403, { ok: false, err: 'This is a view-only link: sign in as your team to take part' });
-    if (limited('act:' + sess.sid, 60, 10000)) return send(res, 429, { ok: false, err: 'Slow down: too many moves in a few seconds' });   // a runaway script, not a person
-    const b = await body(req, 512000), a = b && b.a;
+    if (limited('act:' + sess.sid, 60, 10000) || (sess.t && limited('actT:' + sess.t, 150, 10000))) return send(res, 429, { ok: false, err: 'Slow down: too many moves in a few seconds' });   // a runaway script, not a person
+    const b = await body(req, sess.c ? 512000 : 20000), a = b && b.a;   // every move is kept for good: a team's are short (a full queue is about 5 KB)
     if (!a || typeof a !== 'object' || typeof a.type !== 'string') return send(res, 400, { ok: false, err: 'No move' });
+    delete a.auto; delete a.back;   // "the server paused it" is the server's to say
     if (a.type === 'chat' && limited('chat:' + (sess.t || 'cm'), 15, 60000)) return send(res, 429, { ok: false, err: 'That\'s a lot of messages: wait a minute' });
     // a move sent again with the same id (the answer was lost, so the browser tried again): the first answer, not a second move
     const mid = typeof b.mid === 'string' && b.mid.length >= 8 ? sha(sess.sid + ':' + b.mid.slice(0, 64)).slice(0, 24) : null;
@@ -632,6 +672,22 @@ const routes = {
       if (mid && !x.disk) { moved.set(mid, r); if (moved.size > MOVED) moved.delete(moved.keys().next().value); }
     }
     send(res, r.ok ? 200 : r.disk ? 503 : 409, { ok: r.ok, err: r.err, v: S.v, view: viewFor(sess.t, sess.c) });
+  },
+  // "Report a problem" in the room: what the manager wrote, with the page, the time and what the room was showing
+  'POST /api/report': async (req, res, sess) => {
+    if (!sess) return send(res, 401, { ok: false, err: 'Your sign-in ended: sign in again' });
+    if (sess.w) return send(res, 403, { ok: false, err: 'This is a view-only link: sign in as your team to send a report' });
+    if (limited('rep:' + sess.sid, 10, 6e5)) return send(res, 429, { ok: false, err: 'That\'s a lot of reports: wait ten minutes' });
+    const b = await body(req, 16384), cut = (x, n) => (typeof x === 'string' ? x.trim().slice(0, n) : '');
+    const text = cut(b.text, 2000); if (!text) return send(res, 400, { ok: false, err: 'Write what went wrong first' });
+    const r = { at: nowMs(), t: sess.t || null, c: sess.c ? 1 : 0, text, page: cut(b.page, 80), live: cut(b.live, 20), err: cut(b.err, 200), size: cut(b.size, 20), ua: String(req.headers['user-agent'] || '').slice(0, 160), v: S.v };
+    try {
+      let l = []; try { l = fs.readFileSync(F_REP, 'utf8').split('\n').filter(Boolean); } catch (e) { /* the first */ }
+      l.push(JSON.stringify(r)); if (l.length > 2000) l = l.slice(-2000);
+      writeAtomic(F_REP, l.join('\n') + '\n'); reports = l.length;
+    } catch (e) { return send(res, 503, { ok: false, err: 'The server couldn\'t save that: tell the commissioner another way' }); }
+    streams.forEach((c) => { if (c.c) try { push(c); } catch (e) { /* the next change tells it */ } });
+    send(res, 200, { ok: true });
   },
   // alerts with the room closed: this team's devices, email and choices (alerts.js)
   'GET /api/alerts': (req, res, sess) => {
@@ -705,10 +761,31 @@ const routes = {
     const n = dropSessions((s, k2) => s.c && k2 !== sess.sid, 'the commissioner password was changed');   // other commissioner sign-ins end
     saveAcc(); send(res, 200, { ok: true, signedOut: n });
   },
+  // a test auction started over: the setup as it was, with the settings as they are now; the teams keep their passwords and sign-ins
+  'POST /api/test-reset': async (req, res, sess) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    if (!S.settings.test) return send(res, 409, { ok: false, err: 'This is the real auction, not a test: it can\'t be started over with one tap' });
+    const setup = readJson(F_SETUP, null);
+    if (!setup || setup.id !== S.id || !Array.isArray(setup.teams) || setup.teams.map((x) => x.t).join() !== S.teams.map((x) => x.t).join()) return send(res, 409, { ok: false, err: 'The setup of this test wasn\'t kept: set it up again from the setup page' });
+    const at = nowMs(), set = JSON.parse(JSON.stringify(S.settings));
+    if (set.startAt && set.startAt <= at) set.startAt = 0;
+    if (set.callsBy && set.callsBy <= at) set.callsBy = 0;
+    let N; try { N = A.create(Object.assign({}, setup, { settings: set }), at); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
+    backup('before-test-reset');
+    N.created = Math.max(at, S.created + 1); N.v = Math.max(N.v, S.v) + 1;
+    switchTo(N, ''); AL.reset(); moved.clear(); broadcast();
+    send(res, 200, { ok: true, v: S.v });
+  },
+  'GET /api/reports': (req, res, sess) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    let l = []; try { l = fs.readFileSync(F_REP, 'utf8').split('\n').filter(Boolean).slice(-500).map((x) => JSON.parse(x)).reverse(); } catch (e) { /* none yet */ }
+    send(res, 200, { ok: true, reports: l });
+  },
   'GET /api/backups': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
-    const all = backupsByTime().reverse().slice(0, 100).map((x) => { const st = fs.statSync(path.join(DIR, 'backups', x)); return { file: x, at: st.mtimeMs, size: st.size }; });
-    send(res, 200, { ok: true, backups: all, records: S ? S._rn || 0 : 0 });
+    // (not the ones made for a team's own max bids or queue, nor the count of every move saved, nor a file's size: each would say somebody acted. records: the history's lines)
+    const all = backupsByTime().filter((x) => !/-own\.json$/.test(x)).reverse().slice(0, 100).map((x) => ({ file: x, at: fs.statSync(path.join(DIR, 'backups', x)).mtimeMs }));
+    send(res, 200, { ok: true, backups: all, records: S ? S.seq : 0 });
   },
   'POST /api/backup-now': (req, res, sess) => { if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' }); send(res, 200, { ok: true, file: backup('by-commissioner') }); },
   'POST /api/restore': async (req, res, sess) => {
@@ -726,7 +803,7 @@ const routes = {
     const X = JSON.parse(JSON.stringify(S)); delete X._rn;
     // max bids stay private for good, the unused ones left at the end included (the room promises "not even the
     // commissioner"): the bids they made are in the history; the server's own backups keep them for a restore
-    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l.q; }); delete X.nq;
+    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l.q; }); delete X.nq; delete X.mn; X.log = X.log.map(A.noG); X.ng = 0;
     X.note = 'Max bids and nomination queues are left out: they are private (the bids and nominations they made are in the history)';
     send(res, 200, JSON.stringify(X), 'application/json; charset=utf-8');
   }
@@ -745,7 +822,7 @@ function serveSite(req, res, pathname) {
     fs.stat(real, (e1, st) => {
       if (e1 || !st.isFile()) return send(res, 404, 'not found', 'text/plain');
       res.writeHead(200, { 'Content-Type': MIME[path.extname(real)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
-      fs.createReadStream(real).pipe(res);
+      require('stream').pipeline(fs.createReadStream(real), res, () => {});   // closes the file when the visitor leaves part way; an error ends the answer, not the server
     });
   });
 }
@@ -756,7 +833,7 @@ try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) throw e; if (ha
 const server = http.createServer(async (req, res) => {
   let u;
   try { u = new URL(req.url, 'http://x'); } catch (e) { return send(res, 400, { ok: false, err: 'Bad address' }); }
-  const ip = ipOf(req);
+  const ip = netOf(ipOf(req));
   if (!ip) return send(res, 400, { ok: false, err: 'No address' });
   if (u.pathname.startsWith('/api/')) {
     cors(req, res);
@@ -767,9 +844,14 @@ const server = http.createServer(async (req, res) => {
     const needsAuction = !/^(GET \/api\/(hello|status)|POST \/api\/(setup|login))$/.test(req.method + ' ' + u.pathname);
     if (needsAuction && !S) return send(res, 409, { ok: false, err: 'No auction is set up on this server yet' });
     const sess = sessionOf(req);
-    if (!sess) res.goneWhy = goneWhy(req);
+    if (sess) req.sid = sess.sid;   // (checked again once the body is in: the device may have been signed out meanwhile)
+    else res.goneWhy = goneWhy(req);
     try { await h(req, res, sess, ip, u.searchParams); }
-    catch (e) { if (!res.headersSent && e.syscall) send(res, 503, { ok: false, disk: 1, err: 'The server couldn\'t save that to its disk (' + e.code + '), so nothing was changed. Free some space on the server, then try again' }); else if (!res.headersSent) send(res, e.code === 413 ? 413 : e.code === 400 ? 400 : 500, { ok: false, err: e.code ? e.message : 'Server error' }); if (!e.code) console.error(e.stack || e); }
+    catch (e) {
+      const mine = typeof e.code === 'number';   // (a file error's own words name the server's folders: they go in the log)
+      if (!res.headersSent) { if (e.syscall && /^(ENOSPC|EROFS|EACCES|EPERM|EIO|EDQUOT)$/.test(e.code)) send(res, 503, { ok: false, disk: 1, err: 'The server couldn\'t save that to its disk, so nothing was changed. Free some space on the server, then try again' }); else send(res, mine ? e.code : 500, { ok: false, err: mine ? e.message : 'Server error' }); }
+      if (!mine && e.code !== 'ECONNRESET') console.error(e.stack || e);
+    }
     return;
   }
   if (SITE && (req.method === 'GET' || req.method === 'HEAD')) return serveSite(req, res, u.pathname);

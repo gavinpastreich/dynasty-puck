@@ -6,6 +6,7 @@ on:
     branches: [claude/happy-lamport-cxojhx]
     paths:
       - 'assets/js/auction-core.js'
+      - 'assets/js/auction-bots.js'
       - 'assets/js/pages-auction*.js'
       - 'tools/auction-server/**'
       - 'tools/app-server/webpush.js'      # the auction server's alerts use these two
@@ -34,6 +35,7 @@ jobs:
       - run: node tools/test/check_auction_server.js
       - run: node tools/test/check_auction_crash.js
       - run: node tools/test/check_auction_alerts.js
+      - run: node tools/test/check_auction_testnight.js
 
   browsers:
     name: 15 browsers, bid rules, the cap, a manager's side, contract calls, turns
@@ -54,6 +56,8 @@ jobs:
       - run: node tools/test/auction_guard_browser_check.js
       - run: node tools/test/auction_entry_browser_check.js
       - run: node tools/test/auction_turns_browser_check.js
+      - run: node tools/test/auction_testnight_browser_check.js
+      - run: node tools/test/check_auction_security.js
       - name: A whole auction at full size (14 bot managers, 4 browsers, a server restart)
         run: node tools/test/auction_soak.js
 

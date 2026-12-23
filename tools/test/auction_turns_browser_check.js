@@ -88,7 +88,15 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await says(cm, '#toast, .toast', 'can\'t nominate: no open roster spots'), 'handing the turn to a team with no spots says why not');
   for (const t of O) await act(cm, { type: 'cm.team', team: t, spots: 0, force: true });
   ok(await says(a, '#aur-turn', 'Nobody can nominate right now'), 'nobody with room: the room says so instead of nothing');
+  // by tokens there are no turns: a queue for "only if my turn runs out" says it puts nobody up, and the team is told as it happens
+  const q3 = await b.evaluate((x) => Object.keys(DP.AU.pool).filter((p) => window.DPA.available(DP.AU.state(), p) && x.indexOf(p) < 0)[0], q);
+  await act(b, { type: 'queue', on: 'late', items: [{ pid: q3 }] }); await go(b, 'auction-room', '#aur-qs');
+  const av = await a.evaluate(() => DP.AU.v.v);
+  await act(b, { type: 'queue', on: 'late', items: [{ pid: q3, amt: 150 }] }); await until(b, () => /opens at \$1\.5M/.test((document.querySelector('.aur-ql') || {}).innerText || ''));
+  ok(await a.evaluate(() => DP.AU.v.v) === av && await b.evaluate(() => DP.AU.v.my.n > 0), 'a team changing its queue moves nothing on another team\'s page');
   await act(cm, { type: 'cm.settings', patch: { nomMode: 'tokens' }, force: true });
+  ok(await says(b, '#toast, .toast', 'your queue puts nobody up') && await says(b, '#aur-qs', 'Nobody goes up from here: you chose .only if my turn is about to run out') && await b.locator('#aur-qon').inputValue() === 'late', 'by tokens, a queue set for "only if my turn runs out" says it does nothing now');
+  await b.selectOption('#aur-qon', 'now'); ok(await until(b, () => DP.AU.v.my.nq.on === 'now' && document.querySelectorAll('#aur-qon option').length === 2), '... until its team chooses again'); await act(b, { type: 'queue', on: '', items: [] });
   ok(await says(a, '#aur-bar .aur-me', 'Nominations 0 while you have no open spots') && await a.locator('#aur-bar a:has-text("Nominate")').count() === 0, 'by tokens, a full team\'s bar doesn\'t offer it nominations');
   await act(cm, { type: 'cm.team', team: O[0], spots: 3, force: true });
   ok(await says(a, '#aur-bar .aur-me', 'Nominations [1-9]\\d*( |$)'), '... and shows them again once it has a spot');

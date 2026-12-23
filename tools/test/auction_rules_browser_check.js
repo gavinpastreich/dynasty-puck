@@ -179,15 +179,15 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const [dl] = await Promise.all([a.waitForEvent('download'), a.click('[data-dl=sheet]')]);
   const csv = fs.readFileSync(await dl.path(), 'utf8');
   console.log('    contract sheet CSV:\n' + csv.split('\n').slice(0, 3).map((l) => '      ' + l).join('\n'));
-  ok(/^Player,Team,Position,GM,Age,Salary,Contract,Contract Signed,Term Length,28 Offseason Action Required,2025-26,2026-27,2027-28,2028-29,2029-30,2030-31,2031-32,2032-33\n/.test(csv), 'contract-sheet CSV has the 2026-27 sheet\'s columns (seasons 2025-26 to 2032-33)');
-  ok(/,12000000,BID,2027,5,,,,12,12,12,12,12,UFA \| BID\n/.test(csv), 'the $12M deal: blank before 2027-28, 5 seasons at $12M, then UFA | BID in 2032-33');
-  ok(/,6600000,BID,2027,3,,,,6\.6,6\.6,6\.6,(RFA|UFA \| BID),,/.test(csv), 'the $6.6M deal: 3 seasons, then RFA or UFA | BID');
+  ok(/^Player,Team,Position,GM,Age,Salary,Contract,Contract Signed,Term Length,28 Offseason Action Required,2026-27,2027-28,2028-29,2029-30,2030-31,2031-32,2032-33,2033-34\n/.test(csv), 'contract-sheet CSV has the new sheet\'s columns (seasons 2026-27 to 2033-34)');
+  ok(/,12000000,BID,2027,5,,,12,12,12,12,12,UFA \| BID,\n/.test(csv), 'the $12M deal: blank before 2027-28, 5 seasons at $12M, then UFA | BID in 2032-33');
+  ok(/,6600000,BID,2027,3,,,6\.6,6\.6,6\.6,UFA \| BID,,/.test(csv), 'the $6.6M deal: 3 seasons, then UFA | BID');
   const [dl2] = await Promise.all([a.waitForEvent('download'), a.click('[data-dl=results]')]);
   ok(/Winning bid/.test(fs.readFileSync(await dl2.path(), 'utf8')), 'results CSV downloads');
   await a.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL0 });
   await a.click('[data-cp=sheet]'); await a.waitForTimeout(400);
   const clip = await a.evaluate(() => navigator.clipboard.readText().catch(() => ''));
-  ok(clip.split('\n').filter(Boolean).length === 2 && clip.indexOf('\t12000000\tBID\t2027\t5\t\t\t\t12\t') > 0 && !/^Player/.test(clip), 'copy for Google Sheets: 2 tab-separated rows, no header');
+  ok(clip.split('\n').filter(Boolean).length === 2 && clip.indexOf('\t12000000\tBID\t2027\t5\t\t\t12\t') > 0 && !/^Player/.test(clip), 'copy for Google Sheets: 2 tab-separated rows, no header');
   await a.screenshot({ path: path.join(SP, 'aur-results.png'), fullPage: true });
   // teams & cap
   await a.goto(URL0 + '/#/auction-teams'); await a.waitForTimeout(700);

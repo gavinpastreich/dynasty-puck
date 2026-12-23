@@ -338,7 +338,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     const afterRs = await cm.evaluate(() => ({ done: DP.AU.v.done.length, last: (DP.AU.log[DP.AU.log.length - 1] || {}).x || '' }));
     ok(afterRs.done === nSold && /Restored from a backup/.test(afterRs.last), `after the restore every browser reloads it: ${afterRs.done} sales, "${afterRs.last.slice(0, 60)}"`);
     const v3 = (await call(SRV + '/api/status')).json;
-    ok(v3.status === 'live' && v3.records >= 0, 'status after the drill: ' + JSON.stringify({ status: v3.status, paused: v3.paused, sold: v3.sold, streams: v3.streams }));
+    ok(v3.status === 'live' && v3.v > 0, 'status after the drill: ' + JSON.stringify({ status: v3.status, paused: v3.paused, sold: v3.sold, streams: v3.streams }));
     ok(v3.streams === 15, `${v3.streams} live streams open (one per browser)`);
     if (v3.streams !== 15) {
       // which rooms the server has no stream for, and what each room thinks it has

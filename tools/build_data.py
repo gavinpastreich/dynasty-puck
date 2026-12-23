@@ -487,34 +487,75 @@ def load_contracts():
             "sal": r[5], "ct": r[6], "signed": signed, "term": r[8], "act27": bool(r[9]),
             "y2526": yrs[0], "yrs": yrs[1:],
         })
-    # next summer's offseason action (extension price table)
-    act = []
-    ws = wb[f"{_y0 + 1} Offseason Action"]
-    ar = [r for r in ws.iter_rows(values_only=True)]
-    h = [str(x) if x else "" for x in ar[1]]
-    for r in ar[2:]:
-        if not r[0]:
-            continue
-        d = dict(zip(h, r))
-        act.append({
-            "name": d["Player"], "team": d["Team"], "pos": d["Position"], "gm": d["GM"], "age": d[f"Age (9/16/{_y0 % 100})"],
-            "sal": d["Salary"], "ct": d["Contract"], "signed": d["Contract Signed"], "term": d["Term Length"],
-            "y2728": d[sy(1)], "decision": d.get("Decision"),
-            "ext": [d.get("1-Yr Extension Cap"), d.get("2-Yr"), d.get("3-Yr"), d.get("4-Yr"), d.get("5-Yr"), d.get("6-Yr")],
-        })
-    hist = []
-    ws = wb[f"{_y0} Offseason Action"]
-    ar = [r for r in ws.iter_rows(values_only=True)]
-    h = [str(x) if x else "" for x in ar[1]]
-    for r in ar[2:]:
-        if not r[0]:
-            continue
-        d = dict(zip(h, r))
-        hist.append({"name": d["Player"], "team": d["Team"], "pos": d["Position"], "gm": d["GM"],
-                     "sal": d["Current Salary"], "ct": d["Current Contract"], "to": d[SEASON_LABEL],
-                     "decision": d.get("Decision"),
-                     "ext": [d.get("1-Yr Extension Cap"), d.get("2-Yr"), d.get("3-Yr"), d.get("4-Yr"), d.get("5-Yr"), d.get("6-Yr")]})
+    check_columns(sheet)
+    # next summer's offseason action (extension price table). A new season's sheet made by copying last year's has no such
+    # tab yet: the list is then every contract on the sheet with RFA rights ending next summer (the pages price them
+    # with the league's formulas either way)
+    def tab(name):
+        if name not in wb.sheetnames:
+            return []
+        ar = [r for r in wb[name].iter_rows(values_only=True)]
+        h = [str(x) if x else "" for x in ar[1]] if len(ar) > 1 else []
+        return [dict(zip(h, r)) for r in ar[2:] if r[0]]
+
+    def ext(d):
+        return [d.get("1-Yr Extension Cap"), d.get("2-Yr"), d.get("3-Yr"), d.get("4-Yr"), d.get("5-Yr"), d.get("6-Yr")]
+    act = [{
+        "name": d["Player"], "team": d["Team"], "pos": d["Position"], "gm": d["GM"], "age": next((v for k, v in d.items() if k.startswith("Age")), None),
+        "sal": d["Salary"], "ct": d["Contract"], "signed": d["Contract Signed"], "term": d["Term Length"],
+        "y2728": d.get(sy(1)), "decision": d.get("Decision"), "ext": ext(d),
+    } for d in tab(f"{_y0 + 1} Offseason Action")]
+    if not act:
+        for r in sheet:
+            if r["gm"] and r["ct"] != "MNR" and r["yrs"][1] == "RFA" and isinstance(r["yrs"][0], (int, float)):
+                r["act27"] = True
+                act.append({"name": r["name"], "team": r["team"], "pos": r["pos"], "gm": r["gm"], "age": r["age"], "sal": r["sal"],
+                            "ct": r["ct"], "signed": r["signed"], "term": r["term"], "y2728": "RFA", "decision": None, "ext": [None] * 6})
+        log(f"  ~ contract sheet: no '{_y0 + 1} Offseason Action' tab with players in it: {len(act)} deals ending in RFA rights next summer listed from the main tab")
+    # last summer's (kept as last year's sheet had it, "Salary", or as the 2026 tab has it, "Current Salary")
+    hist = [{"name": d["Player"], "team": d.get("Team"), "pos": d.get("Position"), "gm": d.get("GM"),
+             "sal": d.get("Current Salary", d.get("Salary")), "ct": d.get("Current Contract", d.get("Contract")), "to": d.get(SEASON_LABEL),
+             "decision": d.get("Decision"), "ext": ext(d)} for d in tab(f"{_y0} Offseason Action")]
     return sheet, act, hist
+
+
+def check_columns(sheet):
+    """A contract signed this summer ends in its Contract Signed year + Term Length (true of every row on the 2026-27
+    sheet). When most of this summer's rows end in another season, they were pasted a column off: the build stops, so
+    the site keeps its last good data instead of showing every new salary in the wrong years."""
+    new = [r for r in sheet if r["signed"] == _y0 and r["ct"] in ("BID", "RFA1", "ELC1") and isinstance(r["term"], (int, float)) and 1 <= r["term"] <= 6]
+    off = []
+    for r in new:
+        last = max([k for k, v in enumerate([r["y2526"]] + r["yrs"]) if isinstance(v, (int, float)) and v > 0], default=None)
+        if last is None or last != r["term"]:   # (column 0 is last season, so a deal from this season ends in column `term`)
+            off.append((r, None if last is None else last - int(r["term"])))
+    for r, k in off[:12]:
+        log(f"  ! contract sheet: {r['name']} signed in {_y0} for {r['term']:.0f} year(s), but his salaries don't end in {sy(int(r['term']) - 1)}")
+    if len(off) >= 3 and len(off) > len(new) / 2:
+        raise SystemExit(f"! {SHEET_NAME}: {len(off)} of the {len(new)} contracts signed in {_y0} have their salaries in the wrong season columns. "
+                         f"Paste them again so the first pasted season is under the right heading (the auction room's Results page has "
+                         f"\"Contract sheet's first season column\"). The site keeps its last good data until then.")
+
+
+def pick_row(p, rows):
+    """The contract sheet row that holds a player's contract now. With several, in this order: his position, a deal that
+    pays this season, the salary and contract type Fantrax has, the latest signed, his team, the lowest on the sheet.
+    Older deals of his are marked `old`: cap_penalties() still counts one that was dropped with years left."""
+    if len(rows) < 2:
+        return rows[0] if rows else None
+
+    def pays(r):
+        return isinstance(r["yrs"][0], (int, float))
+
+    def key(i):
+        r = rows[i]
+        return (r["pos"] == p["pos"], pays(r), pays(r) and r["ct"] == p["ct"] and abs(r["yrs"][0] - p["sal"] / 1e6) < 0.001,
+                r["signed"] or 0, r["gm"] == p["gm"], i)
+    best = rows[max(range(len(rows)), key=key)]
+    for r in rows:
+        if r is not best and r["pos"] == best["pos"] and (r["signed"] or 0) < (best["signed"] or 0):
+            r["old"] = True
+    return best
 
 
 def load_h2h():
@@ -1780,10 +1821,12 @@ def cap_penalties(players, sheet, moves):
             continue
         amt = [round(v * pct, 3) if isinstance(v, (int, float)) and v > 0 else 0 for v in r["yrs"]]
         key = norm_name(r["name"])
-        if not any(amt) or (key, gm) in on_team:
+        # an older deal of a player who has signed a new one since (pick_row): the team that dropped it still pays, whoever
+        # has him now, itself included
+        if not any(amt) or ((key, gm) in on_team and not r.get("old")):
             continue
         cur = r["yrs"][0] if isinstance(r["yrs"][0], (int, float)) else None
-        if any(q["ct"] == r["ct"] and cur is not None and abs(q["sal"] / 1e6 - cur) < 0.001 for q in by_name.get(key, [])):
+        if not r.get("old") and any(q["ct"] == r["ct"] and cur is not None and abs(q["sal"] / 1e6 - cur) < 0.001 for q in by_name.get(key, [])):
             continue  # traded with his contract
         out[(gm, key)] = {"gm": gm, "n": r["name"], "amt": amt, "src": "contract sheet",
                           "note": f"{r['ct']} ${cur or 0:.2f}M, no longer on that roster"}
@@ -2217,9 +2260,9 @@ def main():
         lc = p.pop("lc", None)
         key = norm_name(p["n"])
         rows = by_name.get(key) or by_name.get(alias.get(key, ""), [])
-        if len(rows) > 1:  # e.g. the two Elias Petterssons: pick by position / GM
-            rows = [r for r in rows if (r["gm"] == p["gm"]) or (r["pos"] == p["pos"])] or rows
-        r = rows[0] if rows else None
+        # several rows: the two Elias Petterssons (by position), or a player's old deal left on the sheet above the new one
+        # pasted under it after an auction or a contract call
+        r = pick_row(p, rows)
         if lc and p["gm"]:  # the league server's own contract (the app is the contract sheet)
             yrs = (list(lc["y"]) + [None] * 7)[:7]
             num_yrs = sum(1 for v in yrs if isinstance(v, (int, float)))

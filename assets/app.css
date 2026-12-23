@@ -1660,6 +1660,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-qon { display: grid; gap: 3px; color: var(--muted); }
 .aur-stack { flex-direction: column; align-items: stretch; }
 .aur-dur { display: flex; gap: 6px; }
+.aur-exn { margin: 0; grid-column: 1 / -1; }
 .aur-form .aur-dur input[type=text] { flex: 1; width: 0; min-width: 60px; }
 .aur-form .aur-dur select { width: auto; flex: none; }
 .aur-pre { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
@@ -1721,3 +1722,17 @@ tr.cutline td { border-bottom: 2px solid var(--accent); }
 .deal-n { display: flex; flex-wrap: wrap; gap: 4px 14px; border-top: 1px solid var(--line); padding-top: 8px; }
 .ds-keep .chip { cursor: pointer; font: inherit; font-size: .8rem; color: var(--ink2); padding: 5px 11px; min-height: 32px; }
 .ds-keep .chip.on { border-color: var(--accent); color: var(--ink); text-decoration: line-through; }
+
+/* trying the auction room: the test bar, the checklist, reports */
+.aur-test { margin: 0 0 8px; }
+.aur-try { margin: 0; }
+.aur-try summary { cursor: pointer; min-height: 28px; }
+.aur-try ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.aur-try label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; min-height: 28px; }
+.aur-try input { margin-top: 3px; }
+.aur-why { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; gap: 6px; margin: 0 0 10px; }
+.aur-why legend { padding: 0 6px; font-weight: 600; }
+.aur-form .aur-why label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }
+.aur-form .aur-why input { width: auto; margin: 3px 0 0; }
+.aur-rept { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
+.aur-reps { max-height: 420px; overflow: auto; }
