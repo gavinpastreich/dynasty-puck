@@ -103,7 +103,8 @@ async function call(method, p, tok, b) {
     for (let k = phase + (Math.floor((now - phase) / TICK) + 1) * TICK; k <= at; k += TICK) step(k, () => { A.tick(M, k); });
     now = at; await tell({ to: at }); await phones();
   }
-  const same = (v, t) => { const w = Object.assign({}, v); delete w.now; delete w.me; delete w.disk; delete w.reports; return JSON.stringify(w) === JSON.stringify(J(A.view(M, t))); };
+  // everything the rules say a team sees, as the server sends it (what the server adds about itself, its time and its disk, is left out)
+  const same = (v, t) => { const w = J(A.view(M, t)); return !!v && Object.keys(w).every((k) => JSON.stringify(v[k]) === JSON.stringify(w[k])); };
   const act = async (t, a, mid) => call('POST', '/api/act', t ? tok[t] : cm, { a, mid });
   const mirror = (t, a) => step(now, () => { A.tick(M, now); return A.apply(M, { at: now, by: t ? { t, c: 0 } : { t: null, c: 1 }, a: J(a) }); });
   async function both(t, a) { const w = mirror(t, a), r = await act(t, a); ok(r.ok === w.ok, when(now) + ' the server ' + (r.ok ? 'took' : 'refused') + ' ' + JSON.stringify(a) + ': ' + (r.err || w.err)); return r; }

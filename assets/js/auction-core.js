@@ -1418,6 +1418,9 @@
     }) };
   };
 
+  // how the page and the server talk: raise it when a page from before can't work with the server any more (it asks for a reload)
+  A.NET = 1;
+
   // ------------------------------------------------------------------ what a team sees
   // everything but the other teams' max bids and the undo points; the pool and the log go separately
   A.view = function (S, t) {

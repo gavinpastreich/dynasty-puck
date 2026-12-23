@@ -56,8 +56,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   }).listen(HP, '127.0.0.1');
   const w = await mk('held'); await w.goto('http://localhost:' + PORT + '/#/auction-setup?server=' + encodeURIComponent('http://localhost:' + HP)); await w.waitForSelector('#aur-lt');
   await w.selectOption('#aur-lt', { label: pws[5][0] }); await w.fill('#aur-lp', pws[5][1]); await w.click('#aur-lf2 button');
-  const slow = await w.waitForFunction(() => /every 3 s/.test((document.querySelector('.aur-conn') || {}).textContent), null, { timeout: 25000 }).then(() => 1, () => 0);
-  ok(slow, 'no live stream: the room says it checks every 3 seconds: ' + await w.textContent('.aur-conn').catch(() => ''));
+  const slow = await w.waitForFunction(() => /every few seconds/.test((document.querySelector('.aur-conn') || {}).textContent), null, { timeout: 25000 }).then(() => 1, () => 0);
+  ok(slow, 'no live stream: the room says it checks every few seconds: ' + await w.textContent('.aur-conn').catch(() => ''));
   let worst = 0; for (let i = 0; i < 3; i++) { const x = 'late? ' + i; await act({ type: 'chat', text: x }); const t0 = Date.now(); await w.waitForFunction((y) => DP.AU.log.some((e) => e.x === y), x, { timeout: 25000 }).catch(() => {}); worst = Math.max(worst, Date.now() - t0); }
   ok(worst < 6000, 'and what others do shows within seconds (' + (worst / 1000).toFixed(1) + ' s)');
   await w.context().close(); held.close(); held.closeAllConnections();
