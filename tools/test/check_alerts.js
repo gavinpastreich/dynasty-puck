@@ -63,7 +63,9 @@ const yd = new Date(Date.now() - 864e5).toISOString().slice(0, 10), bot = { type
 const R0 = [{ id: 1, created_at: yd + 'T09:15:00Z', event: 'workflow_dispatch', actor: bot, head_sha: 'early00', step: 'success' }, { id: 2, created_at: yd + 'T11:05:00Z', event: 'workflow_dispatch', actor: man, head_sha: 'byhand0', step: 'success' },
   { id: 3, created_at: yd + 'T11:10:00Z', event: 'workflow_dispatch', actor: bot, head_sha: 'failed0', step: 'failure' }, { id: 4, created_at: yd + 'T11:15:00Z', event: 'workflow_dispatch', actor: bot, head_sha: 'botrun0', step: 'success' }, { id: 5, created_at: yd + 'T16:56:00Z', event: 'schedule', actor: man, head_sha: 'timer00', step: 'success' }];
 const from = (runs) => (/built from (\S+)/.exec(send({ runs }, ['--force', 'daily']).out) || [])[1];
-ok(from(R0) === 'botrun0', 'the last morning message: the first run that sent it, whoever started it', from(R0)); ok(from(R0.slice(4)) === 'timer00', '... GitHub\'s own when that was the only one', from(R0.slice(4)));
+ok(from(R0) === 'failed0', 'the last morning message: the first run that sent it, whoever started it, also when it missed a team (the others got no second one that day, so what was new in between was told to nobody)', from(R0)); ok(from(R0.slice(3)) === 'botrun0', '... a live run before GitHub\'s own', from(R0.slice(3)));
+ok(from(R0.slice(2, 3)) === undefined && from([Object.assign({}, R0[2], { step: 'skipped' })].concat(R0.slice(3))) === 'botrun0', '... not a day on which every run failed, nor a run that never got to it');
+ok(from(R0.slice(4)) === 'timer00', '... GitHub\'s own when that was the only one', from(R0.slice(4)));
 fs.unlinkSync(stub);
 ok(msgs > 30, 'only ' + msgs + ' messages written');
 console.log((n - bad) + '/' + n + ' checks of ' + msgs + ' alerts passed'); process.exit(bad ? 1 : 0);

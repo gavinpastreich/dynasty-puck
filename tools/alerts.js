@@ -48,14 +48,19 @@ const movesSince = (from) => (DP.league.moves || []).filter((x) => { const s = D
 // late: better told twice than not at all) in which the sending worked. In season the live scoreboard starts these runs every
 // hour, so that is nearly always one of its runs, not one of GitHub's timer (2026-12-22: sent at 11:15; the timer's first run was at
 // 16:56, after two more data refreshes, and what was new in those was taken for told). Runs a person started say nothing.
+// A run that missed one team counts as failed, but the others have their message from it and get no second one that day: the
+// day's first run that sent anything counts then, as long as one of the day's runs got through to everybody.
 async function toldBy(gh, ago) {
   const all = ((await gh(`workflows/alerts.yml/runs?status=completed&per_page=100&created=${ago(3)}..${ago(1)}`)).workflow_runs || [])
     .filter((x) => (x.event === 'schedule' || (x.actor || {}).type === 'Bot') && x.created_at.slice(0, 10) < ago(0) && x.created_at.slice(11, 16) >= '10:50' && x.created_at.slice(11, 13) < '22')
     .sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
   for (const day of [ago(1), ago(2), ago(3)]) {
+    let first = null;
     for (const x of all.filter((y) => y.created_at.slice(0, 10) === day).slice(0, 6)) {
       const steps = [].concat(...((await gh(`runs/${x.id}/jobs`)).jobs || []).map((j) => j.steps || []));
-      if (steps.some((t) => /^Push alerts/.test(t.name) && t.conclusion === 'success')) return { at: x.created_at, sha: x.head_sha };
+      const did = steps.filter((t) => /^Push alerts/.test(t.name)).map((t) => t.conclusion);
+      if (did.some((c) => c === 'success' || c === 'failure')) first = first || { at: x.created_at, sha: x.head_sha };
+      if (did.includes('success')) return first;
     }
   }
   return null;
