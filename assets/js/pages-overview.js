@@ -152,7 +152,7 @@
     if (wi === null) return '<p class="muted small">No lineup locks left this season.</p>';
     var S0 = DP.poStatus ? DP.poStatus(team) : null;
     if (S0 && S0.out) return '<p class="muted small">No lineups left to set: ' + esc(U.teamName(team)) + ' ' + esc(S0.text) + '.</p>';
-    var chk = E.lineupCheck(team, wi), w = E.weeks[wi], lab = w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n;
+    var chk = DP.lineupChk(team, wi), w = E.weeks[wi], lab = w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n;
     var head = '<b>' + lab + '</b> ' + esc(DP.lockText(wi)) + (chk && chk.opp ? ' · vs ' + esc(U.teamName(chk.opp)) : '');
     if (!chk) return compact ? '' : '<p class="small">' + head + '</p><p class="small muted">No Fantrax lineup found for this team yet (no players in Active slots).</p>';
     var gap = chk.eOpt - chk.eSet, fine = gap < 0.05 && !chk.hurt.length && !chk.dead.length;
@@ -286,7 +286,7 @@
               '<div class="yw-flow" data-ywf="' + sc.week + '|' + esc(me) + '|' + esc(lo) + '"></div><div class="small" data-stakes></div></a>';
           }
           // next lock + to-do list
-          var chk = needs || wiL === null ? null : E.lineupCheck(me, wiL), todo = [];
+          var chk = needs || wiL === null ? null : DP.lineupChk(me, wiL), todo = [];
           if (wiL !== null && !needs) {
             var wl = E.weeks[wiL], wlab = wl.po ? 'Playoffs round ' + wl.po : 'Week ' + wl.n;
             if (!chk) todo.push(['warn', '🔒', 'No Fantrax lineup found for ' + wlab + ' yet.', '#/team/' + encodeURIComponent(me)]);
@@ -533,7 +533,7 @@
         }
       };
       function lineup(wi) {
-        var agg = E.baseline[t][wi], lu = agg.lu;
+        var chk = wi === E.lockWeek() ? DP.lineupChk(t, wi) : null, agg = chk ? chk.opt : E.baseline[t][wi], lu = agg.lu;   // the next lock: the lineup the check above suggests
         var slot = function (x) { var g = E.games(x.p, wi); return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + DP.fsTag(x.p) + ' ' + (x.p.ct === 'MNR' ? ui.pill('MNR') : '') + '<span class="gms" title="NHL games this week × availability">' + (g.N || 0) + 'G</span>' + DP.avTag(x.p, wi) + DP.oppTag(x.p, g) + '</div>'; };
         var starters = {}; lu.F.concat(lu.D, lu.G, lu.bench).forEach(function (x) { starters[x.p.id] = 1; });
         var rest = ros.filter(function (p) { return !starters[p.id]; });

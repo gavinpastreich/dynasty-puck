@@ -53,7 +53,7 @@
       bind(el);
       var wi = DP.E.lockWeek(), pre = U.qs('#al-preview', el);
       if (wi !== null) {
-        var c = DP.E.lineupCheck(t, wi), w = DP.E.weeks[wi];
+        var c = DP.lineupChk(t, wi), w = DP.E.weeks[wi];
         var lines = [(w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n) + ' ' + DP.lockText(wi)];
         if (c) {
           lines.push((c.opp ? 'vs ' + U.teamName(c.opp) + ' · ' : '') + 'your Fantrax lineup projects ' + c.eSet.toFixed(1) + ' of 15 cats' + (c.eOpt - c.eSet >= 0.05 ? ' (optimal ' + c.eOpt.toFixed(1) + ').' : ', which is optimal. ✓'));

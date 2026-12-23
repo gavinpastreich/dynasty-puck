@@ -631,7 +631,7 @@
       var prev = tr.seen ? Date.parse(tr.prev) : NaN;
       return (isNaN(prev) ? tr.date > dlDay : prev >= +dl) && U.moveDay(tr) <= endDay;
     }) : [];
-    var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.map(function (t) { return { t: t, c: E.lineupCheck(t, wi) }; });
+    var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.map(function (t) { return { t: t, c: DP.lineupChk(t, wi) }; });
     return { teams: teams, lim: lim, gmiss: gmiss, irHealthy: irHealthy, grads: grads, soon: soon, gradBad: gradBad, gradLog: !!G, late: late, lineups: lineups, wi: wi, asOf: asOf, minGP: minGP };
   };
   // what the commissioner has to act on this week, worst first: { lv: 2 against a rule, 1 to look at, 0 to know, t: html,

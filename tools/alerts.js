@@ -71,7 +71,7 @@ const lineupsStale = (synced) => !synced && U.fxStale();
 // ------------------------------------------------------------------ lineup-lock reminders
 function lockMessage(team, wi, stale) {
   if (stale) return { title: `${weekLabel(wi)} locks ${lockLabel(wi)}`, message: `Set your 12 F / 6 D / 2 G in Fantrax before the lock. The site's Fantrax data is from ${U.fxText()} (Fantrax hasn't answered since), so it can't check the lineup you've set this time.` };
-  const c = E.lineupCheck(team, wi), lines = [];
+  const c = DP.lineupChk(team, wi), lines = [];
   if (!c) return { title: `${weekLabel(wi)} locks ${lockLabel(wi)}`, message: 'No lineup set in Fantrax yet. Set your 12 F / 6 D / 2 G before puck drop.' };
   const gap = c.eOpt - c.eSet;
   lines.push((c.opp ? `vs ${E.teamName[c.opp]} · ` : '') + `your Fantrax lineup projects ${c.eSet.toFixed(1)} of 15 cats` + (gap >= 0.05 ? ` (optimal ${c.eOpt.toFixed(1)}).` : ', which is optimal. ✓'));
@@ -98,7 +98,7 @@ async function doLock() {
     const msg = lockMessage(t, wi, stale), topic = topicOf(t);
     if (FORCE !== 'lock' && !await alreadySent(topic, msg.title, '12h')) { await ntfy(topic, msg.title, msg.message, SITE + '#/team/' + encodeURIComponent(t)); continue; }
     if (FORCE === 'lock') { await ntfy(topic, msg.title, msg.message, SITE + '#/team/' + encodeURIComponent(t)); continue; }
-    const c = E.lineupCheck(t, wi), fix = c && (c.eOpt - c.eSet >= 0.3 || c.hurt.length || c.dead.length || c.gFailSet > 0.25);
+    const c = DP.lineupChk(t, wi), fix = c && (c.eOpt - c.eSet >= 0.3 || c.hurt.length || c.dead.length || c.gFailSet > 0.25);
     const t2 = 'Last call: ' + msg.title;
     if (last && fix && !await alreadySent(topic, t2, '12h')) await ntfy(topic, t2, msg.message, SITE + '#/team/' + encodeURIComponent(t));
   }
@@ -195,7 +195,7 @@ async function doWeekly() {
     H('</ul>'); T('');
   }
   // lineups as set in Fantrax: only when the site's copy is current (the digest goes out before the live read)
-  const watch = U.fxStale() ? [] : E.teams.filter((t) => !E.poOut(t)).map((t) => ({ t, c: E.lineupCheck(t, wi) })).filter((x) => x.c && x.c.eOpt - x.c.eSet >= 0.1);
+  const watch = U.fxStale() ? [] : E.teams.filter((t) => !E.poOut(t)).map((t) => ({ t, c: DP.lineupChk(t, wi) })).filter((x) => x.c && x.c.eOpt - x.c.eSet >= 0.1);
   if (watch.length) {
     H('<h3>Lineup watch</h3><p style="color:#59636e;margin:0">Lineups as set in Fantrax right now vs the best possible lineup.</p><ul style="padding-left:18px">'); T('LINEUP WATCH');
     watch.sort((a, b) => (b.c.eOpt - b.c.eSet) - (a.c.eOpt - a.c.eSet)).forEach((x) => {

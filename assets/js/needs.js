@@ -1,22 +1,12 @@
 /* Dynasty Puck HQ - "What needs me today": the first card on the home page and on your own Team Hub. One line per thing
    that needs a decision, most urgent first, each a link to the part of the site that sorts it out. Everything is read
-   from the helpers those pages use (E.lineupCheck, DP.irCheck, E.teamCap, E.graduation, DP.wjcTodo), so the card can't
+   from the helpers those pages use (DP.lineupChk, DP.irCheck, E.teamCap, E.graduation, DP.wjcTodo), so the card can't
    disagree with them. Things nobody can act on now (the week in progress is locked, a player already past the
    graduation line) are left out or listed apart under "Nothing to do now". Test: tools/test/quick_check.js. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
-  var DAY = 864e5, GMIN_RISK = 0.12, SWAP_MIN = 0.05;   // the Team Hub's own cut-offs (DP.lineupCheckHtml)
-
-  // E.lineupCheck kept while nothing it reads has changed (the home page asks for it twice, and it isn't cheap on a phone)
-  var memo = {};
-  DP.lineupChk = function (team, wi) {
-    var E = DP.E, opp = wi === null || wi === undefined ? null : E.opponent(team, wi);
-    var slots = function (t) { return (E.rosters[t] || []).map(function (p) { return p.id + p.fs; }).join(); };
-    var key = [E.version, team, wi, slots(team), opp ? slots(opp) : ''].join('|');
-    if (memo.k !== key) memo = { k: key, v: E.lineupCheck(team, wi) };
-    return memo.v;
-  };
+  var DAY = 864e5, GMIN_RISK = 0.12, SWAP_MIN = DP.WASH;   // the Team Hub's own cut-offs (DP.lineupCheckHtml)
 
   function names(ps, n, f) {
     f = f || function (p) { return '<b>' + esc(p.n) + '</b>'; };
