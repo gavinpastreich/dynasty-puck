@@ -3183,7 +3183,7 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
 - **Safari and dropdowns:** Safari counts a dropdown's longest choice as part of the page's width. A label around a select, and `.stepper`, are clipped sideways on phones for
   that reason (`overflow-x: clip` in app.css); a new wrapper around a select needs the same, or the page scrolls sideways there and nowhere else.
 - **Closed cards on a phone** (`data-fold="what is inside"` on a card, `foldCards()` in app.js, `[data-fold]` in app.css, 700 px and under): what
-  somebody opens is kept in `dp_folds` (page and heading, the last 40), so a card opened on one player's page is open on the next one's. A card
+  somebody opens is kept in `dp_folds` (page and heading without its badges and small print, or the card's id; the last 40), so a card opened on one player's page is open on the next one's. A card
   that is drawn again needs `removeAttribute('data-fw')` first. `DP.unfold(el)` opens one for a link into it without keeping it. The line
   should be the card's answer where there is one. Test: `folds_check.js`.
 - **assets/js/deals.js**: trades somebody keeps on the Trade Machine (plan 19.1), in `dp_deals` on this device only: the address's own `t` and `a`, who
@@ -3610,7 +3610,7 @@ Somebody who changes nothing has nothing stored and sees the table as the page d
 - **Back to where you were** (app.js, `keepPage`): the page you leave is kept as its own elements (the last five) and put back
   whole, so a page needn't remember anything itself: open cards, "show more", typed text, sideways scroll, the focused name.
   Not kept: the scoreboard, the auction room, a page still working (`U.working`, a "Loading…" text, a data file on its way).
-  Thrown away when a stored setting changed (`U.onStore`: a star or the compare list only where it is listed), the data, the
+  Thrown away when a stored setting changed (`U.onStore`: a star, the compare list or a kept deal only where it is listed, a card opened only on its own kind of page), the data, the
   team, the theme or the width did, or after 20 minutes; then the page is drawn again with its tables as they were
   (`ui._tstate`, also after a reload or when a phone dropped the tab: `dp_here`). A page that works for a while should use
   `U.inTurns`, and say "Loading …" while it waits, or it may be kept unfinished.

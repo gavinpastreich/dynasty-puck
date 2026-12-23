@@ -1,7 +1,8 @@
 // Deals you're working on (assets/js/deals.js): trades kept on the Trade Machine, about 15 seconds:
 //   node tools/test/deals_check.js        needs Playwright
 // kept and taken away (with a way back), what a kept deal is worth now against the answer above it, what has happened to it
-// since (gone through, a player on another team, dropped), the line on the to-do list, other teams' deals, bad saved data
+// since (gone through, a player on another team, dropped, a pick used), the line on the to-do list, other teams' deals,
+// a second tab, Back, bad saved data
 const K = require('./page_kit.js');
 let n = 0, fails = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } else console.log('ok  ', m); };
@@ -41,7 +42,49 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(N.length === 2 && N[0].includes(X.e.n) && N[1].includes(X.fa.n), 'the to-do list names the two that can\'t be made any more', N);
   const code = await page.evaluate(() => DP.setupNow().deals); ok(code && code.length === 5, 'they come along when a setup is taken to another device');
 
-  // saved data of the wrong kind
+  // a deal that the page's address doesn't spell out ("Trade for" on a player's page), and a team on the page with no part in it
+  const kept = () => page.$eval('#tr-keep', (b) => b.innerText.trim() + ' ' + b.getAttribute('aria-pressed')), keep = async () => { await page.waitForSelector('#tr-keep'); await page.tap('#tr-keep'); await K.settle(page, 8000); };
+  await put([]); await go('trade?p=' + encodeURIComponent(X.a.id)); await keep();
+  ok(await kept() === 'Kept true' && (await store()).length === 1, 'a deal opened with "Trade for": the button says it is kept', await kept());
+  await put([]); await go(u('ROO,SPG,BHHC', 'p:' + X.a.id + '>BHHC|p:' + X.c.id + '>SPG')); await keep(); s = await store();
+  ok(s.length === 1 && s[0].t === 'SPG,BHHC' && !('v' in s[0]) && await kept() === 'Kept true', 'three teams on the page and yours without a piece yet: kept as the deal of the other two', s);
+  await put([]); await go(u('ROO,SPG,BHHC', 'p:' + X.b.id + '>BHHC|p:' + X.c.id + '>ROO')); await keep(); await go('trade'); t = await card(); s = await store();
+  ok(s.length === 1 && s[0].t === 'ROO,BHHC' && t.includes('You give ' + X.b.n) && !t.includes(await page.evaluate(() => DP.U.teamName('SPG'))), 'two of three teams trade: what you give is there, the third team isn\'t', t);
+
+  // pieces that can't be traded any more: a pick of a draft that was held, a player the site doesn't list; a day that isn't one
+  const y0 = await page.evaluate(() => DP.E.Y0);
+  await put([D('k:' + y0 + '-1-SPG>ROO|p:' + X.b.id + '>SPG', 'SPG,ROO'), D('p:*gone*>ROO|p:' + X.b.id + '>SPG', 'SPG,ROO'), D('p:' + X.a.id + '>ROO|p:' + X.b.id + '>SPG', 'SPG,ROO', { d: '2026-99-99' })]);
+  await go('rules'); await go('trade'); const G = await page.$$eval('.deals > li', (l) => l.map((x) => x.innerText.replace(/\s+/g, ' ')));
+  ok(G.length === 2 && G[0].includes(y0 + ' R1') && /has been used/.test(G[0]) && !/Worth/.test(G[0]), 'a pick that was used: said, and no worth for the rest', G);
+  ok(/no longer listed here isn't on a team/.test(G[1]) && !/Worth/.test(G[1]), 'a player the site doesn\'t list any more: said too', G[1]);
+  await go('home'); ok((await page.$$('[data-need=deal]')).length === 2, 'and both are on the to-do list');
+
+  // another tab keeps a deal while this one shows the list; the cross removes the deal of its own line, whatever was saved since
+  const other = D('p:' + X.c.id + '>ROO|p:' + X.b.id + '>BHHC', 'BHHC,ROO', { t: 'ROO,BHHC' }), mine = D(A1, 'SPG,SPG,ROO');
+  await put([mine]); await go('trade'); const T2 = await S.ctx.newPage(); await T2.goto(page.url().split('#')[0] + '#/rules'); await T2.waitForFunction(() => window.DP && DP.U && document.querySelector('#main h1'));
+  await T2.evaluate((l) => DP.U.store.set('deals', l), [other, mine]); await T2.close();
+  ok(await page.waitForFunction(() => document.querySelectorAll('.deals > li').length === 2, null, { timeout: 3000 }).then(() => true, () => false), 'a deal kept in another tab shows up in this one');
+  await put([mine]); await go('rules'); await go('trade'); await put([other, mine]); await page.tap('.deals [data-ddrop="0"]'); await page.waitForTimeout(150);
+  s = await store(); ok(s.length === 1 && s[0].t === 'ROO,BHHC', 'the cross removes the deal of its line', s);
+
+  // two deals with one team sound different; a setup from another device adds its deals to the ones here
+  await put([D(A1, 'SPG,SPG,ROO'), D('p:' + X.a.id + '>ROO|p:' + X.b.id + '>SPG', 'SPG,ROO')]); await go('rules'); await go('trade');
+  const said = await page.$$eval('.deals [data-ddrop]', (l) => l.map((x) => x.getAttribute('aria-label'))); ok(said.length === 2 && said[0] !== said[1] && said.every((x) => /^Remove the deal with /.test(x)), 'two deals with the same team have different names for a screen reader', said);
+  const df = await page.evaluate((o) => { const d = DP.setupDiff({ deals: [o, DP.deals.list()[0]] }); return { n: d.put.deals.length, first: d.put.deals[2].t, add: d.add, swap: d.swap }; }, other);
+  ok(df.n === 3 && df.first === 'ROO,BHHC' && /^1 deal /.test(df.add[0]) && !df.swap.length, 'a setup from another device: its deals join yours', df);
+  // a shared trade link with a pick that has been used says so
+  await go('trade?t=ROO,SPG&a=' + encodeURIComponent('k:' + y0 + '-1-SPG>ROO|p:' + X.b.id + '>SPG')); t = (await page.innerText('#main')).replace(/\s+/g, ' ');
+  ok(t.includes(y0 + ' R1 has been used, so this trade is shown without that pick.'), 'a link with a used pick says so', t.slice(0, 400));
+
+  // the Trade Finder's list is still there after a deal from it was kept
+  await put([]); await go('finder?mode=get&p=' + encodeURIComponent(X.a.id)); await K.settle(page, 15000);
+  const f1 = await page.evaluate(() => { document.querySelector('#main').markX = 1; const a = document.querySelector('#main a[href^="#/trade"][href*="a="]'); return a && a.getAttribute('href'); });
+  await page.waitForTimeout(400); await page.evaluate((h) => { location.hash = h; }, f1); await keep(); await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(700);
+  ok(await page.evaluate(() => /^#\/finder/.test(location.hash) && document.querySelector('#main').markX === 1), 'Back from a kept deal: the finder\'s list as it was left');
+
+  // saved data of the wrong kind, and an address with it
+  await put([]); await go('trade?t=ROO,constructor&a=' + encodeURIComponent('p:' + X.a.id + '>constructor')); ok(!/Something went wrong/.test(await page.innerText('#main')), 'a team code that isn\'t one doesn\'t stop the page');
+  await put([D('p:' + X.a.id + '>constructor', 'SPG', { t: 'ROO,constructor' })]); await go('trade'); ok(!/Something went wrong/.test(await page.innerText('#main')), '... nor in a kept deal');
   for (const bad of ['x', { a: 1 }, [null, 5, { a: 'p:<img src=x onerror=alert(1)>ROO', t: '<b>x', d: '2026-12-01' }, { a: 'x>constructor|c:NaN:ROO>SPG', t: 'constructor', d: '2026-12-01', o: {} }]]) { await put(bad); await go('trade'); await go('trade?t=ROO,SPG'); const c = await card(); if (c === null || /Something went wrong/.test(await page.innerText('#main')) || await page.$('#tr-deals img')) ok(false, 'bad saved data', [bad, c]); }
   ok(!errs.length, 'no page errors', errs.slice(0, 3));
   await browser.close(); console.log((fails ? '❌ ' : '✅ ') + (n - fails) + '/' + n + ' checks of kept deals passed'); process.exit(fails ? 1 : 0);

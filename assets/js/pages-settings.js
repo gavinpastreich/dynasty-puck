@@ -87,7 +87,7 @@
     { k: 'notes', g: 'mine', d: {}, join: true, say: function (v) { return 'your tags and notes on ' + many(Object.keys(v).length, 'player', 'players'); }, ok: function (v) { return obj(v) && DP.notes ? Object.assign({}, DP.notes.clean(v)) : undefined; } },
     { k: 'tcols', g: 'how', d: {}, join: true, say: function (v) { return 'your own columns on ' + many(Object.keys(v).length, 'table', 'tables'); }, ok: function (v) { return obj(v) ? DP.tset.cleanCols(v) : undefined; } },
     { k: 'tviews', g: 'mine', d: {}, join: true, say: function (v) { return 'your saved views on ' + many(Object.keys(v).length, 'table', 'tables'); }, ok: function (v) { return obj(v) ? DP.tset.cleanViews(v) : undefined; } },
-    { k: 'deals', g: 'mine', d: [], say: function (v) { return many(v.length, 'deal', 'deals') + ' you\'re working on'; }, ok: function (v) { return Array.isArray(v) ? DP.deals.cleanList(v) : undefined; } },
+    { k: 'deals', g: 'mine', d: [], more: function (now, v) { return DP.deals.cleanList(now.concat(v)); }, say: function (v) { return many(v.length, 'deal', 'deals') + ' you\'re working on'; }, ok: function (v) { return Array.isArray(v) ? DP.deals.cleanList(v) : undefined; } },
     { k: 'folds', g: 'how', d: [], say: function (v) { return many(v.length, 'card', 'cards') + ' kept open on a phone'; }, ok: function (v) { return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && /^[a-z-]{1,30}\|[^<>]{1,80}$/.test(x); }).slice(-40) : undefined; } },
     { k: 'cmp', g: 'mine', d: [], say: function (v) { return many(v.length, 'player', 'players') + ' to compare'; }, ok: list(word, 4) },
     { k: /^sign_/, g: 'mine', d: { adds: [], drops: [] }, say: function (v, k) { return 'the Signing Sim plan' + whose(k); }, ok: function (v, k) {
@@ -159,6 +159,7 @@
     var D = { put: {}, swap: [], add: [] };
     Object.keys(ok).forEach(function (k) {
       var s = spec(k), v = ok[k], now = here(k);
+      if (s.more && !bare(k, now)) { var L = s.more(now, v); if (L.length <= now.length) return; D.put[k] = L; D.add.push(s.say(L.slice(now.length), k)); return; }   // (a list: yours first, then the ones you didn't have)
       if (s.join && !bare(k, now)) { var o = Object.assign({}, v, now), extra = {}; Object.keys(v).forEach(function (x) { if (!Object.prototype.hasOwnProperty.call(now, x)) extra[x] = v[x]; }); if (!Object.keys(extra).length) return; D.put[k] = o; D.add.push(s.say(extra, k)); return; }
       if (now !== undefined && flat(now) === flat(v)) return;
       D.put[k] = v; (bare(k, now) ? D.add : D.swap).push(s.say(v, k));
@@ -261,7 +262,7 @@
       '<p class="small muted">Before anything changes you see what is replaced and what is added. On an iPhone the site on the home screen keeps its own setup, apart from the browser\'s: paste the code there.</p></div>';
   }
   function resetCard() {
-    return '<div class="card"><h2>' + ui.icon('refresh') + 'Back to normal</h2><div class="hint">Each can be undone. Your team stays picked.</div><div class="controls"><button type="button" class="btn" data-reset="you look how">Every choice on this page</button><button type="button" class="btn" data-reset="mine">My Page, watchlist and saved plans</button></div></div>';
+    return '<div class="card"><h2>' + ui.icon('refresh') + 'Back to normal</h2><div class="hint">Each can be undone. Your team stays picked.</div><div class="controls"><button type="button" class="btn" data-reset="you look how">Every choice on this page</button><button type="button" class="btn" data-reset="mine">My Page, watchlist, tags, notes, kept deals and plans</button></div></div>';
   }
 
   DP.pages = DP.pages || {};
@@ -284,7 +285,7 @@
       });
       on('#set-calm', 'change', function (x) { var L = Object.assign({}, S.get('look', {})); if (x.checked) L.calm = 1; else delete L.calm; S.set('look', L); DP.applyLook(); });
       on('#set-live', 'change', function (x) { S.set('liveOff', !x.checked); if (DP.live && DP.live.start) DP.live.start(); });
-      on('[data-reset]', 'click', function (x) { var g = x.dataset.reset; reset(g.split(' '), { you: 'Start page, tabs, favorites, Dashboard, Team Hub and your categories are back to normal', look: 'The look is back to normal', how: 'Back to normal', mine: 'My Page, watchlist, tags, notes and plans cleared' }[g] || 'Every choice is back to normal', g === 'mine' || g.length > 5); });
+      on('[data-reset]', 'click', function (x) { var g = x.dataset.reset; reset(g.split(' '), { you: 'Start page, tabs, favorites, Dashboard, Team Hub and your categories are back to normal', look: 'The look is back to normal', how: 'Back to normal', mine: 'My Page, watchlist, tags, notes, kept deals and plans cleared' }[g] || 'Every choice is back to normal', g === 'mine' || g.length > 5); });
       on('#set-prev', 'click', function () { var p = S.get(PREV, null); if (p) { S.del(PREV); restore(p.was); U.toast('Your setup from before is back'); } });
       on('#set-in', 'submit', function (x, e) { e.preventDefault(); offer(U.qs('#set-code', el).value); });
       on('#set-open', 'click', function () { U.qs('#set-file', el).click(); });

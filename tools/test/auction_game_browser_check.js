@@ -78,7 +78,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(pp.on && !pp.rest && pp.rows === mine.L.length && pp.one.includes(n0) && /\$4\.0M \$5\.2M/.test(pp.one), 'on paper: the list with the prices as typed, and nothing else of the page');
   ok(/Went to For/.test(pp.t) && /Budget by position/.test(pp.t) && pp.lists.length === 3 && pp.lists.every((x) => x > 3) && !/undefined|NaN/.test(pp.t), '... with room to write, the budget and the best of the rest by position');
   await ph.evaluate(() => window.dispatchEvent(new Event('afterprint'))); await ph.emulateMedia({ media: null });
-  ok(await ph.evaluate(() => { window.__pr = 0; window.print = () => { window.__pr++; }; return !document.querySelector('.aur-paper').getClientRects().length; }), '... and only on paper'); await ph.locator('[data-gp=print]').tap(); ok(await until(ph, () => window.__pr === 1), '"Print it on one page" opens the print window');
+  ok(await ph.evaluate(() => { window.__pr = 0; window.print = () => { window.__pr++; }; return !document.querySelector('.aur-paper').getClientRects().length; }), '... and only on paper'); await ph.locator('[data-gp=print]').tap(); ok(await until(ph, () => window.__pr === 1), '"Print this plan" opens the print window');
 
   // ---- the auction is set up; the same phone signs in: the plan is there
   const cm = await mk('cm');
@@ -90,6 +90,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await ph.selectOption('#aur-lt', T.t); await ph.fill('#aur-lp', pw(T.name)); await ph.click('#aur-lf2 button'); await ph.waitForFunction(() => DP.AU.live === 'live');
   await go(ph, 'auction-plan', '.aur-gpr');
   ok(await rows.count() === 5 && await rows.nth(0).locator('[data-gpi=s]').inputValue() === '5.2' && /as it stands/.test(await text(ph, '#aur-gps')) && !/isn't open/.test(await text(ph, '#aur-gpn')), 'signed in to the real auction, the plan made before it is there');
+  // on paper the team is called what the auction calls it, also a name the commissioner changed there
+  const odd = 'Los Niños & "Co" <b>'; await act(cm, { type: 'cm.team', team: T.t, name: odd }); await until(ph, (x) => DP.AU.v.teams.some((t) => t.name === x), odd);
+  await ph.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); const hd = await ph.evaluate(() => { const h = document.querySelector('.aur-paper h2'); return h ? h.textContent : ''; }); await ph.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  ok(hd.startsWith(odd + ', '), 'on paper: the team\'s name in this auction, as it was typed: ' + hd); await act(cm, { type: 'cm.team', team: T.t, name: T.name }); await until(ph, (x) => DP.AU.v.teams.some((t) => t.name === x), T.name);
   // (no overnight stop, or nothing sells when this runs between midnight and 8 AM Eastern)
   const day = await act(cm, { type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } } }); if (!day.ok) console.log('  (overnight: ' + day.err + ')');
   const st = await act(cm, { type: 'cm.start' }); if (!st.ok) await act(cm, { type: 'cm.start', force: true });

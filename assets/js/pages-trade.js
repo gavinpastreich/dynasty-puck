@@ -196,14 +196,15 @@
   // encode / decode trade assets in the URL: p:ID>TO | k:YEAR-RD-ORIG>TO | c:AMOUNT($M):FROM>TO (cap space)
   // a player or pick that no longer has an owner (dropped since the link was made) is left out; lost gets his name
   // lost: names of players on no team any more; done: assets already on the team this link sends them to
-  function decode(str, lost, done) {
+  // used: picks of a draft that is over
+  function decode(str, lost, done, used) {
     var E = DP.E, out = (str || '').split('|').filter(Boolean).map(function (s) {
-      var m = s.split('>'), to = m[1], id = m[0];
+      var m = s.split('>'), to = m[1], id = m[0]; if (to in {}) return null;   // (a name every object has, like "constructor", isn't a team: it stopped the page)
       if (id.indexOf('p:') === 0) { var p = E.byId[id.slice(2)]; return p ? { asset: { kind: 'player', p: p }, from: p.gm, to: to } : null; }
-      if (id.indexOf('k:') === 0) { var pk = E.pickByKey(id.slice(2)); return pk ? { asset: { kind: 'pick', pk: pk }, from: pk.owner, to: to } : null; }
+      if (id.indexOf('k:') === 0) { var pk = E.pickByKey(id.slice(2)), no = used && (!pk || pk.year <= E.Y0) && /^(\d{4})-(\d)-/.exec(id.slice(2)); if (no) { used.push(no[1] + ' R' + no[2]); return null; } return pk ? { asset: { kind: 'pick', pk: pk }, from: pk.owner, to: to } : null; }
       if (id.indexOf('c:') === 0) {
         var c = id.slice(2).split(':'), amt = Math.round(+c[0] * 100) / 100, from = c.slice(1).join(':');
-        return amt > 0 && E.rosters[from] && E.rosters[to] && from !== to ? { asset: { kind: 'cap', amt: Math.min(amt, 60), cur: true, from: from }, from: from, to: to } : null;
+        return amt > 0 && !(from in {}) && E.rosters[from] && E.rosters[to] && from !== to ? { asset: { kind: 'cap', amt: Math.min(amt, 60), cur: true, from: from }, from: from, to: to } : null;
       }
       return null;
     }).filter(function (m) {
@@ -226,8 +227,8 @@
     title: 'Trade Machine',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = DP.state.team;
-      var teams = (q.t || '').split(',').filter(function (t) { return E.rosters[t]; });
-      var lost = [], done = [], moves = decode(q.a, lost, done), asked = teams.slice();
+      var teams = (q.t || '').split(',').filter(function (t) { return E.teams.indexOf(t) >= 0; });
+      var lost = [], done = [], used = [], moves = decode(q.a, lost, done, used), asked = teams.slice();
       if (q.p && E.byId[q.p] && E.byId[q.p].gm) { // "trade for this player"
         var tp = E.byId[q.p], mine = me && me !== tp.gm ? me : null;
         teams = U.uniq([mine || E.teams.find(function (t) { return t !== tp.gm; }), tp.gm]);
@@ -246,6 +247,7 @@
       // an old link from the chat: the deal went through (it opened as an empty page), or a player has moved on since (his new team joined the deal without a word)
       var many = function (x) { return x.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ').replace(/, ([^,]*)$/, ' and $1'); };
       if (done.length) h += '<div class="callout">' + (moves.some(function (m) { return m.asset.kind !== 'cap'; }) ? 'Part of this deal has' : 'This deal has') + ' gone through: ' + many(done) + (done.length > 1 ? ' are' : ' is') + ' already on the team it sends them to. <a href="#/history">Trade History →</a></div>';
+      if (used.length) h += '<div class="callout">' + many(used) + (used.length > 1 ? ' have' : ' has') + ' been used, so this trade is shown without ' + (used.length > 1 ? 'them' : 'that pick') + '.</div>';
       if (asked.length > 1) moves.filter(function (m) { return m.asset.p && asked.indexOf(m.from) < 0; }).forEach(function (m) { h += '<div class="callout warn"><b>' + esc(m.asset.p.n) + '</b> is on ' + esc(U.teamName(m.from)) + ' now, so this isn\'t the deal the link was made for any more.</div>'; });
       h += '<div class="controls">' + teams.map(function (t, i) { return '<label>Team ' + (i + 1) + ' <select data-team="' + i + '">' + U.teamOptions(t) + '</select></label>'; }).join('') +
         (teams.length < 4 ? '<button class="btn sm" id="tr-addteam">＋ Add team</button>' : '') + (teams.length > 2 ? '<button class="btn sm ghost" id="tr-rmteam">− Remove last team</button>' : '') +

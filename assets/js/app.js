@@ -380,10 +380,11 @@
     return k && k.v === stampOf() && Date.now() - k.at < 20 * 60000 ? k : null;
   }
   // something kept on this device changed (your team, a setting): the kept pages may say the old thing. A star or the compare
-  // list only matters where it is listed; what was looked at, or a table's own columns, doesn't
+  // list only matters where it is listed, a deal kept from the Trade Finder's list not on that list, a card opened only on
+  // pages of its own kind; what was looked at, or a table's own columns, doesn't
   U.onStore = function (k) {
     if (/^(recent|jump|navOpen|tcols|tviews|tourSeen|newsTop|newlook|went)$/.test(k)) return;
-    var only = k === 'favs' || k === 'tabs' ? /^#\/(settings|mypage)/ : k === 'watch' ? /^#\/(home|mypage|radar|alerts)?(\?|$)|^$/ : k === 'cmp' ? /^#\/compare/ : null;
+    var only = k === 'favs' || k === 'tabs' ? /^#\/(settings|mypage)/ : k === 'watch' ? /^#\/(home|mypage|radar|alerts)?(\?|$)|^$/ : k === 'cmp' ? /^#\/compare/ : k === 'deals' ? /^#\/(home|team|trade|mypage|settings)?([/?]|$)|^$/ : k === 'folds' ? new RegExp('^#/(settings|' + String(current).replace(/\W/g, '.') + ')([/?]|$)') : null;
     if (only) nav.kept = nav.kept.filter(function (x) { return !only.test(x.hash); }); else nav.rev++;
   };
   window.addEventListener('storage', function (e) { U.onStore(String(e.key || '').replace(/^dps?_/, '')); });   // changed in another tab
@@ -430,7 +431,9 @@
     var was = null;
     U.qsa('#main .card[data-fold]:not([data-fw])').forEach(function (c) {
       var h = U.qs('h2, h3', c); if (!h || h.parentNode !== c) return;
-      var name = h.textContent.trim(), k = current + '|' + (c.id || name), b = document.createElement('button');
+      // (its name without what changes in it: "3 changes", a lock time; with them an open card closed when one was made)
+      var t = h.cloneNode(true); U.qsa('.badge, .small', t).forEach(function (x) { x.remove(); });
+      var name = t.textContent.trim(), k = current + '|' + (c.id || name), b = document.createElement('button');
       c.setAttribute('data-fw', '1'); b.type = 'button'; b.className = 'fold-b'; b.setAttribute('aria-label', 'Show or hide: ' + name);
       if (!was) was = folds();
       if (was.indexOf(k) >= 0) c.classList.add('fo');
