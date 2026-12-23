@@ -2,7 +2,8 @@
 /* The instructions the owner and the managers follow, checked against what is really there (about a second, no browser):
    every link, file, folder, setting, job, check, server option and page address a document names exists; every button
    it says to press is a text of the site, the server or a GitHub job; and no table row has a cell too many (an unescaped
-   "|" cuts the rest of a row off on GitHub).
+   "|" cuts the rest of a row off on GitHub). In docs/BUILD_NOTES.md: the links in its contents, and every title that the code or
+   another document names.
      node tools/test/check_docs.js            Failures say file:line. A renamed button fails here until the text follows it. */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -91,6 +92,18 @@ GUIDES.forEach((f) => {
   (t.match(/\bAUCTION_[A-Z_]+\b/g) || []).forEach((x) => ok(/^AUCTION_(ROOM|SUMMER|TEST_NIGHT|DECISIONS|QUICK_GUIDE)$/.test(x) || [srv, read('tools/auction-server/deploy/docker-compose.yml'), read('tools/auction-server/deploy/env.example')].some((s) => s.includes(x)), 'docs/AUCTION_ROOM.md: nothing reads ' + x));
   const sec = t.slice(t.indexOf('\n## Tests'));
   fs.readdirSync(at('tools/test')).filter((x) => /^(check_auction_\w+|auction_\w*check|auction_soak|auction_https_rehearsal)\.js$/.test(x)).forEach((x) => ok(sec.includes('`' + x + '`'), 'docs/AUCTION_ROOM.md, "Tests", leaves out ' + x));
+}
+// ---- docs/BUILD_NOTES.md: its links lead to a heading, and a title named in the code ('docs/BUILD_NOTES.md "The data gate"') is one
+{
+  const t = read('docs/BUILD_NOTES.md'), names = t.split('\n').filter((l) => /^#+ /.test(l)).map((l) => l.replace(/^#+ /, '')), seenAt = {}, ids = new Set();
+  names.forEach((h) => { const a = slug(h), k = seenAt[a] = (seenAt[a] || 0) + 1; ids.add(k > 1 ? a + '-' + (k - 1) : a); });
+  for (const m of t.matchAll(/\]\(#([^)\s]+)\)/g)) ok(ids.has(m[1]), 'docs/BUILD_NOTES.md: no heading #' + m[1]);
+  ok(names.includes('New notes, not sorted yet'), 'docs/BUILD_NOTES.md has a place for new notes');
+  const has = (q) => names.some((h) => h.startsWith(q));
+  walk('assets/js', /\.js$/).concat(walk('tools', /\.(js|py|sh)$/), walk('docs', /\.md$/), 'CLAUDE.md', 'README.md').forEach((f) => {
+    const s = read(f).replace(/\n[ \t]*(\/\/|\*|#)?[ \t]*/g, ' ');   // (a title can run over two lines of a comment)
+    if (f !== 'tools/test/check_docs.js') for (const m of s.matchAll(/BUILD_NOTES(?:\.md)?`? "([^"]{4,120})"/g)) ok(has(m[1]), f + ' points to a note that isn\'t in docs/BUILD_NOTES.md: "' + m[1] + '"');
+  });
 }
 console.log(`${n - fails}/${n} checks of the instructions passed`);
 process.exit(fails ? 1 : 0);
