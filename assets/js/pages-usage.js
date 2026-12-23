@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - Ice Time: how much each skater plays, from the NHL stats API "timeonice" report in the nightly
+/* Dynasty Puck HQ - Ice time (a view of Lines & Ice Time, pages-lines.js): how much each skater plays, from the NHL stats API "timeonice" report in the nightly
    build. p.ice = [TOI per game this season, PP TOI per game, last season's TOI per game, PP per game, GP] (minutes; last
    season only with 10+ GP), p.i14 = [TOI per game, PP per game] over the last 14 days (the Hot & Cold window). More ice
    time, and power-play time above all, usually comes before more points: the coach sees something. A record of usage,
@@ -62,7 +62,7 @@
     if (o.toi14 !== null && o.gp14 >= 2) bits.push('last 14 days ' + DP.mmss(o.toi14) + ' ' + dcell(o.d14, 1) + ', PP ' + DP.mmss(o.pp14));
     if (o.last !== null) bits.push(U.season(DP.meta.seasonId - 10001) + ': ' + DP.mmss(o.last) + ' (PP ' + DP.mmss(o.lastPp) + ') ' + dcell(o.dS, 1));
     var s6 = DP.per60(p); if (s6) bits.push(U.fmt(s6.p60, 2) + ' points per 60 minutes');
-    return '<p class="u-mts small"><b>' + ui.icon('clock') + ' Ice time</b>: ' + bits.join(' · ') + ' <a href="#/usage">Ice Time →</a></p>';
+    return '<p class="u-mts small"><b>' + ui.icon('clock') + ' Ice time</b>: ' + bits.join(' · ') + ' <a href="#/lines?view=ice">Everyone\'s ice time →</a></p>';
   };
 
   DP.usageData = function () {
@@ -77,50 +77,42 @@
     }).join('') + '</ol>' + ui.xmore(R.length, 5);
   }
 
-  DP.pages.usage = {
-    title: 'Ice Time',
-    render: function (el, hsh) {
-      var me = DP.state.team, q = hsh.q, R = DP.usageData(), last = U.season(DP.meta.seasonId - 10001);
-      var h = '<div class="page-head"><h1>' + ui.icon('usage') + 'Ice Time</h1><p class="sub">How much every skater plays: time on ice per game this season, on the power play, over the last 14 days and against last season. More minutes, and power-play minutes above all, often come before more points. From the NHL\'s time-on-ice report, updated nightly.</p></div>';
-      if (!R.length) { el.innerHTML = h + '<div class="callout">Ice time arrives with the next nightly update.</div>'; return; }
-      var fa = R.filter(function (x) { return !x.p.gm; }), young = R.filter(function (x) { return x.p.age && x.p.age < 26; });
-      h += '<div class="grid g3">' +
-        '<div class="card"><h3>More ice than last season</h3><div class="hint">Time on ice per game, this season minus ' + esc(last) + ' (10+ GP then).</div>' + topList(R, 'dS', 8, function (x) { return '<b class="good">' + dmm(x.o.dS) + '</b> <span class="faint small">' + DP.mmss(x.o.toi) + '</span>'; }) + '</div>' +
-        '<div class="card"><h3>Rising in the last 14 days</h3><div class="hint">Last 14 days minus his season average (2+ games in the stretch).</div>' + topList(R.filter(function (x) { return x.o.gp14 >= 2; }), 'd14', 8, function (x) { return '<b class="good">' + dmm(x.o.d14) + '</b> <span class="faint small">' + DP.mmss(x.o.toi14) + '</span>'; }) + '</div>' +
-        '<div class="card"><h3>Free agents on the power play</h3><div class="hint">Unowned skaters with the most power-play time per game, last 14 days (season if no games).</div>' + topList(fa.map(function (x) { return { p: x.p, o: Object.assign({}, x.o, { ppk: x.o.gp14 >= 2 && x.o.pp14 !== null ? x.o.pp14 : x.o.pp }) }; }), 'ppk', 8, function (x) { return '<b>' + DP.mmss(x.o.ppk) + '</b> <span class="faint small">PP/gp</span>'; }) + '</div>' +
-        '</div>';
-      var UU = DP.underused();
-      h += '<div class="u-mb card"><h3>Underused scorers</h3><div class="hint">Points per 60 minutes in the top quarter of their position (forwards or defense, 10+ games) while playing less than the median ice time. If the minutes go up, the points usually follow: a record of this season, not a projection.</div>' +
-        (UU.length ? '<ol class="list-plain uslist">' + UU.slice(0, 12).map(function (x, i) { return '<li class="' + (x.p.gm && x.p.gm === DP.state.team ? 'mine' : '') + ui.xm(i, 5) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small">' + ui.owner(x.p) + '</span><span class="us-v num"><b>' + U.fmt(x.s.p60, 2) + '</b> <span class="faint small">P/60 · ' + DP.mmss(x.s.toi) + '</span></span></li>'; }).join('') + '</ol>' + ui.xmore(Math.min(12, UU.length), 5) : '<p class="small muted">Nobody yet (needs 10+ games).</p>') + '</div>';
-      h += '<div class="card"><h3>Young players getting more power-play time</h3><div class="hint">25 and under: power-play time per game this season minus ' + esc(last) + '. One of the signals Breakout Watch adds up.</div>' + topList(young, 'dPp', 10, function (x) { return '<b class="good">' + dmm(x.o.dPp) + '</b> <span class="faint small">PP ' + DP.mmss(x.o.pp) + '</span>'; }) + '</div>';
-      el.innerHTML = h + '<div id="us-t" class="u-mt"></div><p class="small muted">Minutes:seconds per game. Δ = change; green = up a minute or more (a game), red = down a minute or more. Last season needs 10+ games then; the last 14 days needs 2+ games. P/60 = goals + assists per 60 minutes on the ice (10+ games).</p>';
-      ui.table(U.qs('#us-t', el), {
-        rows: R, sort: q.sort || 'toi', csv: 'ice-time.csv', search: function (x) { return x.p.n + ' ' + (x.p.nt || '') + ' ' + (x.p.gm || ''); },
-        rowCls: function (x) { return x.p.gm && x.p.gm === me ? 'mine' : ''; },
-        filters: [{ l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], def: q.owner || '', fn: function (x, v) { return v === 'mine' ? x.p.gm === me : v === 'owned' ? !!x.p.gm : !x.p.gm; } },
-          { l: 'Position', opts: [['', 'All'], ['F', 'Forwards'], ['D', 'Defense']], fn: function (x, v) { return v === 'D' ? x.p.pos === 'D' : x.p.pos !== 'D'; } },
-          { l: 'Age', opts: [['', 'Any age'], ['25', '25 and under']], def: q.age || '', fn: function (x, v) { return x.p.age && x.p.age < 26; } }],
-        cols: [
-          { k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p, { pos: 1 }); } },
-          { k: 'own', l: 'Owner', v: function (x) { return x.p.gm || 'zz'; }, f: function (x) { return ui.owner(x.p); }, asc: true },
-          { k: 'gp', l: 'GP', cls: 'num', v: function (x) { return x.o.gp; } },
-          { k: 'toi', l: 'TOI/gp', cls: 'num', v: function (x) { return x.o.toi; }, f: function (x) { return '<b>' + DP.mmss(x.o.toi) + '</b>'; } },
-          { k: 'dS', l: 'Δ ' + last.slice(-5), cls: 'num', v: function (x) { return x.o.dS === null ? -99 : x.o.dS; }, f: function (x) { return dcell(x.o.dS, 1); }, title: 'This season minus last season, per game' },
-          // the last 14 days only with 2+ games in them, as the note under the table says (data audit, 2026-12-13)
-          { k: 'toi14', l: '14 d', cls: 'num', v: function (x) { return x.o.toi14 === null || x.o.gp14 < 2 ? -1 : x.o.toi14; }, f: function (x) { return x.o.toi14 === null || x.o.gp14 < 2 ? '<span class="faint" title="' + (x.o.gp14 ? '1 game' : 'No games') + ' in the last 14 days">–</span>' : DP.mmss(x.o.toi14); }, title: 'Last 14 days, per game (2+ games)' },
-          { k: 'd14', l: 'Δ 14 d', cls: 'num', v: function (x) { return x.o.d14 === null || x.o.gp14 < 2 ? -99 : x.o.d14; }, f: function (x) { return x.o.gp14 < 2 ? '<span class="faint">–</span>' : dcell(x.o.d14, 1); }, title: 'Last 14 days minus the season average' },
-          { k: 'pp', l: 'PP/gp', cls: 'num', v: function (x) { return x.o.pp; }, f: function (x) { return DP.mmss(x.o.pp); } },
-          { k: 'dPp', l: 'Δ PP', cls: 'num', v: function (x) { return x.o.dPp === null ? -99 : x.o.dPp; }, f: function (x) { return dcell(x.o.dPp, 0.5); }, title: 'Power-play time per game, this season minus last' },
-          { k: 'pp14', l: 'PP 14 d', cls: 'num', v: function (x) { return x.o.pp14 === null || x.o.gp14 < 2 ? -1 : x.o.pp14; }, f: function (x) { return x.o.pp14 === null || x.o.gp14 < 2 ? '<span class="faint">–</span>' : DP.mmss(x.o.pp14); } },
-          { k: 'p60', l: 'P/60', cls: 'num', v: function (x) { var s = DP.per60(x.p); return s ? s.p60 : -1; }, f: function (x) { var s = DP.per60(x.p); return s ? U.fmt(s.p60, 2) : '<span class="faint">–</span>'; }, title: 'Goals + assists per 60 minutes of ice time this season (10+ GP)' },
-          { k: 'dv', l: 'Dynasty', cls: 'num', v: function (x) { return x.p.DV; }, f: function (x) { return U.fmt(x.p.DV, 1); } }
-        ]
-      });
-    }
+  // the "Ice time" view of Lines & Ice Time, drawn into el; q = { sort, owner, age } from the address
+  DP.iceView = function (el, q) {
+    var me = DP.state.team, R = DP.usageData(), last = U.season(DP.meta.seasonId - 10001);
+    if (!R.length) { el.innerHTML = '<div class="callout">Ice time arrives with the next nightly update.</div>'; return; }
+    var UU = DP.underused();
+    var h = '<div class="grid g2">' +
+      '<div class="card"><h2>Rising in the last 14 days</h2><div class="hint">Minutes per game over the last 14 days, against his season average (2+ games in the stretch).</div>' + topList(R.filter(function (x) { return x.o.gp14 >= 2; }), 'd14', 8, function (x) { return '<b class="good">' + dmm(x.o.d14) + '</b> <span class="faint small">' + DP.mmss(x.o.toi14) + '</span>'; }) + '</div>';
+    h += '<div class="card"><h2>Underused scorers</h2><div class="hint">Points per 60 minutes in the top quarter of their position (forwards or defense, 10+ games) while playing less than the median ice time. If the minutes go up, the points usually follow: a record of this season, not a projection.</div>' +
+      (UU.length ? '<ol class="list-plain uslist">' + UU.slice(0, 12).map(function (x, i) { return '<li class="' + (x.p.gm && x.p.gm === DP.state.team ? 'mine' : '') + ui.xm(i, 5) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small">' + ui.owner(x.p) + '</span><span class="us-v num"><b>' + U.fmt(x.s.p60, 2) + '</b> <span class="faint small">P/60 · ' + DP.mmss(x.s.toi) + '</span></span></li>'; }).join('') + '</ol>' + ui.xmore(Math.min(12, UU.length), 5) : '<p class="small muted">Nobody yet (needs 10+ games).</p>') + '</div></div>';
+    el.innerHTML = h + '<div id="us-t" class="u-mt"></div><p class="small muted">Minutes:seconds per game. Δ = change; green = up a minute or more (a game), red = down a minute or more. Last season needs 10+ games then; the last 14 days needs 2+ games. P/60 = goals + assists per 60 minutes on the ice (10+ games).</p>';
+    ui.table(U.qs('#us-t', el), {
+      rows: R, sort: q.sort || 'toi', csv: 'ice-time.csv', search: function (x) { return x.p.n + ' ' + (x.p.nt || '') + ' ' + (x.p.gm || ''); },
+      rowCls: function (x) { return x.p.gm && x.p.gm === me ? 'mine' : ''; },
+      filters: [{ l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], def: q.owner || '', fn: function (x, v) { return v === 'mine' ? x.p.gm === me : v === 'owned' ? !!x.p.gm : !x.p.gm; } },
+        { l: 'Position', opts: [['', 'All'], ['F', 'Forwards'], ['D', 'Defense']], fn: function (x, v) { return v === 'D' ? x.p.pos === 'D' : x.p.pos !== 'D'; } },
+        { l: 'Age', opts: [['', 'Any age'], ['25', '25 and under']], def: q.age || '', fn: function (x, v) { return x.p.age && x.p.age < 26; } }],
+      cols: [
+        { k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p, { pos: 1 }); } },
+        { k: 'own', l: 'Owner', v: function (x) { return x.p.gm || 'zz'; }, f: function (x) { return ui.owner(x.p); }, asc: true },
+        { k: 'gp', l: 'GP', cls: 'num', v: function (x) { return x.o.gp; } },
+        { k: 'toi', l: 'TOI/gp', cls: 'num', v: function (x) { return x.o.toi; }, f: function (x) { return '<b>' + DP.mmss(x.o.toi) + '</b>'; } },
+        { k: 'dS', l: 'Δ ' + last.slice(-5), cls: 'num', v: function (x) { return x.o.dS === null ? -99 : x.o.dS; }, f: function (x) { return dcell(x.o.dS, 1); }, title: 'This season minus last season, per game' },
+        // the last 14 days only with 2+ games in them, as the note under the table says (data audit, 2026-12-13)
+        { k: 'toi14', l: '14 d', cls: 'num', v: function (x) { return x.o.toi14 === null || x.o.gp14 < 2 ? -1 : x.o.toi14; }, f: function (x) { return x.o.toi14 === null || x.o.gp14 < 2 ? '<span class="faint" title="' + (x.o.gp14 ? '1 game' : 'No games') + ' in the last 14 days">–</span>' : DP.mmss(x.o.toi14); }, title: 'Last 14 days, per game (2+ games)' },
+        { k: 'd14', l: 'Δ 14 d', cls: 'num', v: function (x) { return x.o.d14 === null || x.o.gp14 < 2 ? -99 : x.o.d14; }, f: function (x) { return x.o.gp14 < 2 ? '<span class="faint">–</span>' : dcell(x.o.d14, 1); }, title: 'Last 14 days minus the season average' },
+        { k: 'pp', l: 'PP/gp', cls: 'num', v: function (x) { return x.o.pp; }, f: function (x) { return DP.mmss(x.o.pp); } },
+        { k: 'dPp', l: 'Δ PP', cls: 'num', v: function (x) { return x.o.dPp === null ? -99 : x.o.dPp; }, f: function (x) { return dcell(x.o.dPp, 0.5); }, title: 'Power-play time per game, this season minus last' },
+        { k: 'pp14', l: 'PP 14 d', cls: 'num', v: function (x) { return x.o.pp14 === null || x.o.gp14 < 2 ? -1 : x.o.pp14; }, f: function (x) { return x.o.pp14 === null || x.o.gp14 < 2 ? '<span class="faint">–</span>' : DP.mmss(x.o.pp14); } },
+        { k: 'p60', l: 'P/60', cls: 'num', v: function (x) { var s = DP.per60(x.p); return s ? s.p60 : -1; }, f: function (x) { var s = DP.per60(x.p); return s ? U.fmt(s.p60, 2) : '<span class="faint">–</span>'; }, title: 'Goals + assists per 60 minutes of ice time this season (10+ GP)' },
+        { k: 'dv', l: 'Dynasty', cls: 'num', v: function (x) { return x.p.DV; }, f: function (x) { return U.fmt(x.p.DV, 1); } }
+      ]
+    });
   };
 
   // My Page widget: the biggest jumps in ice time per game vs last season (your roster or everyone)
-  (DP.regWidget || function (k, s) { (DP._wq = DP._wq || []).push([k, s]); })('ice', { name: 'Ice time risers', ic: '🕒', cat: 'players', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Skaters playing the most extra minutes a game compared with last season, on your roster or anywhere.', link: function () { return '#/usage?sort=dS'; },
+  (DP.regWidget || function (k, s) { (DP._wq = DP._wq || []).push([k, s]); })('ice', { name: 'Ice time risers', ic: '🕒', cat: 'players', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Skaters playing the most extra minutes a game compared with last season, on your roster or anywhere.', link: function () { return '#/lines?view=ice&sort=dS'; },
     render: function (box, o, t) {
       var H = DP.myWidgetHelpers, R = DP.usageData().filter(function (x) { return x.o.dS !== null && (o.team === '*' ? true : x.p.gm === t); }).sort(function (a, b) { return b.o.dS - a.o.dS; });
       box.innerHTML = R.length ? H.list(R.slice(0, o.n || 6).map(function (x) { return H.li(ui.plink(x.p) + ' <span class="faint small">' + (o.team === '*' ? esc(x.p.gm ? U.teamName(x.p.gm) : 'FA') + ' · ' : '') + DP.mmss(x.o.toi) + '</span>', '<b class="' + (x.o.dS >= 0 ? 'good' : 'bad') + '">' + dmm(x.o.dS) + '</b>'); })) : '<p class="small muted">No ice-time data yet.</p>';

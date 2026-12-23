@@ -65,6 +65,14 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   await m.goto('about:blank'); await m.goto((/(http:\/\/\S+auction-setup\?server=\S+)/.exec(msg) || [])[1]);
   ok(await m.waitForSelector('.aur-lot', { timeout: 15000 }).then(() => 1, () => 0) && /#\/auction-room$/.test(m.url()), 'the same link on a signed-in phone opens the room: ' + m.url().replace(/.*#/, '#'));
   await snap(m, 'tn-room-phone'); ok(await wide(m), 'no sideways scroll on a phone');
+  const al = await m.$$eval('.aur-lot', (xs) => xs.map((c) => Math.round(c.querySelector('.aur-pline .aur-pos').getBoundingClientRect().left - c.querySelector('.aur-pl1').getBoundingClientRect().left)));
+  ok(al.length && al.every((x) => Math.abs(x) <= 1), 'the position line starts right under the name (' + al + ')');
+  // the Market's list with its buttons, and later the sales: whole on a 390 px screen (the hometown text once pushed the buttons off it)
+  const fits = async (r, t) => { await m.evaluate((x) => { location.hash = '#/' + x; }, r); await m.waitForSelector(t, { timeout: 15000 }); await m.waitForTimeout(300); return m.$eval(t, (x) => x.parentNode.scrollWidth - x.parentNode.clientWidth); };
+  const fm0 = await fits('auction-market', 'table.aur-best'); ok(fm0 <= 1, 'Market: the players left fit a phone, buttons and all (' + fm0 + ' px over)');
+  await cm.evaluate(async () => { const S = DP.AU.state(), p = Object.keys(S.pool).filter((x) => DPA.available(S, x)).sort((a, b) => S.pool[b].n.length - S.pool[a].n.length)[0]; return DP.AU.act({ type: 'cm.assign', pid: p, team: DP.AU.v.teams[2].t, amt: 1250, why: 'test' }); });
+  const fr0 = await fits('auction-results', 'table.aur-res'); ok(fr0 <= 1, 'Results: the sales fit a phone (' + fr0 + ' px over)');
+  await m.evaluate(() => { location.hash = '#/auction-room'; }); await m.waitForSelector('.aur-lot');
   const act = (a) => m.evaluate((x) => DP.AU.act(x), a);
   const pid = await m.evaluate(() => { const S = DP.AU.state(); return Object.keys(S.pool).filter((x) => DPA.available(S, x)).sort((a, b) => (S.pool[b].v || 0) - (S.pool[a].v || 0))[0]; });
   const over = await m.evaluate((p) => { const S = DP.AU.state(); return DP.AU.act({ type: 'nominate', pid: p, amt: DPA.capFor(S, DP.AU.me().t, p) + 100 }); }, pid); ok(!over.ok, 'too much is refused: ' + over.err);

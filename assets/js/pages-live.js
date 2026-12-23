@@ -135,7 +135,7 @@
       var E = DP.E, sc = DP.league.score, me = DP.state.team, H = E.history();
       var h = '<div class="page-head"><h1>' + ui.icon('live') + 'Live Scoreboard</h1><p class="sub">Every category of every matchup: each team\'s locked Fantrax lineup × what those players did in NHL games that week. The week in progress updates during games and the rest of it is simulated; finished weeks are final. Fantrax is the official score.</p></div>';
       if ((!sc || !sc.week) && !H.n) {
-        h += E.nowWeek() > 0 ? '<div class="callout warn">The weekly scores aren\'t in the data right now.</div>' : '<div class="callout">The scoreboard starts once Week 1 is underway. ' + esc(DP.lockText && DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Meanwhile, see the <a href="#/preview">Weekly Preview</a>.</div>';
+        h += E.nowWeek() > 0 ? '<div class="callout warn">The weekly scores aren\'t in the data right now.</div>' : '<div class="callout">The scoreboard starts once Week 1 is underway. ' + esc(DP.lockText && DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Meanwhile, see the <a href="#/weekly?w=next">preview of every matchup</a>.</div>';
         el.innerHTML = h; return;
       }
       // the week that has locked isn't scored yet: the first hours after the lock, or a refresh that failed

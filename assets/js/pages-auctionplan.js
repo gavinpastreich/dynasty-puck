@@ -336,7 +336,7 @@
     var left = (v.calls || []).filter(function (c) { return c.pick == null; }), over = v.teams.filter(function (x) { return x.money < 0; }), full = v.teams.filter(function (x) { return x.spotsLeft < 0; }), rows = [];
     var hd = U.fxDate && U.fxDate(), hq = hd && !isNaN(hd) ? hd.toISOString().slice(0, 10) : '';
     var names = function (L) { return L.map(function (x) { return esc(x.name); }).join(', '); };
-    var li = function (ok, t) { rows.push('<li><span aria-hidden="true">' + (ok ? '✅' : '⚠️') + '</span> ' + t + '</li>'); };
+    var li = function (ok, t) { rows.push('<li><span class="' + (ok ? 'good' : 'warn') + '" aria-hidden="true">' + ui.icon(ok ? 'check' : 'alert') + '</span> ' + t + '</li>'); };
     if (v.calls) li(!left.length, left.length ? plural(left.length, 'contract call') + ' not made yet. <a href="#/auction-calls?show=todo">See them</a>' : 'Every contract call is made');
     li(!over.length, over.length ? 'Over the cap, so ' + (over.length === 1 ? 'it' : 'they') + ' can\'t bid on anyone: ' + over.map(function (x) { return esc(x.name) + ' (' + fm(-x.money) + ')'; }).join(', ') : 'Every team is under the cap');
     li(!full.length, full.length ? 'Over the roster limit, so ' + (full.length === 1 ? 'it' : 'they') + ' can\'t bid on anyone: ' + names(full) : 'Every team is within the roster limit');

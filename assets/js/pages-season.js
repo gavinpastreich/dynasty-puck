@@ -115,12 +115,12 @@
   };
   DP.pages.deadline = {
     title: 'Trade Deadline',
-    render: function (el) {
+    render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, TS = DP.teamSummary(), C = E.contention();
       var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, cd = dl && !isNaN(dl) ? countdown(dl) : null;
       // shut: past the deadline with the season still on (no deal can be made); past: the deadline is behind us either way
       var shut = E.tradesClosed(), past = E.nextOnly(), P = function (r) { return past ? r.c.at(1) : { tier: r.c.tier, odds: r.c.champ, k: r.c.k[0] }; };
-      var h = '<div class="page-head"><h1>' + ui.icon('deadline') + 'Trade Deadline</h1><p class="sub">' + (past ? 'What the deadline settled: who carries a hometown discount to the ' + DP.yr(1) + ' auction, and where every team stands for ' + DP.sy(1) + '.' : 'Who is buying, who is selling, the rentals on the market and what the hometown discount is worth.') + ' Status and odds come from the season sim; auction prices are the Auction War Room\'s model (estimates).</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('deadline') + 'Trade Deadline</h1><p class="sub">' + (past ? 'What the deadline settled: who carries a hometown discount to the ' + DP.yr(1) + ' auction, and where every team stands for ' + DP.sy(1) + '.' : 'Who is buying, who is selling, the rentals on the market and what the hometown discount is worth.') + ' Status and odds come from the season sim; auction prices are the Offseason Planner\'s estimates.</p></div>';
       // on the last day: hours and minutes ("0 days 0 hours" at 11:30 PM said nothing)
       var cdBox = function (n, l) { return '<div><div class="cd-n num">' + n + '</div><div class="cd-l">' + l + '</div></div>'; };
       if (cd) h += '<div class="countdown">' + (cd.d ? cdBox(cd.d, cd.d === 1 ? 'day' : 'days') + cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') : cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') + cdBox(cd.m, cd.m === 1 ? 'minute' : 'minutes')) + '<div class="cd-t">until the deadline: <b>' + esc(E.deadlineText()) + '</b>. ' +
@@ -133,7 +133,9 @@
       if (past) h += '<div class="u-mt card flush"><h2>The other teams\' pending free agents</h2><div class="hint">Contracts that end after this season with no re-sign rights: they go to the ' + DP.yr(1) + ' auction. "Hometown discount" = what his team saves there (10% of the model\'s price, every year of the term the price sets) if it has held him since the deadline and still does when he becomes a free agent; everyone else pays the full bid. RFAs and ELCs aren\'t here: their team can re-sign them.</div><div id="dl-rent" class="u-pad u-padb"></div></div>';
       else h += '<div class="u-mt card flush"><h2>Rentals: pending free agents on teams not contending</h2><div class="hint">Contracts that end after this season with no re-sign rights (he goes to the ' + DP.yr(1) + ' auction) on non-contenders, by projected ' + DP.sy(0) + ' WAR. RFAs and ELCs that end this season aren\'t here: their team can re-sign them, so a buyer gets those rights, not a rental. "Hometown discount" = what his team at season\'s end saves at the auction (10% of the model\'s price, every year of the term the price sets), if it holds him from the deadline on.</div><div id="dl-rent" class="u-pad u-padb"></div></div>';
       if (!past) h += mineCard;
+      if (DP.pathCard && (!past || shut)) h += '<div class="u-mt card" id="dl-path"></div>';
       el.innerHTML = h;
+      if (U.qs('#dl-path', el)) DP.pathCard(U.qs('#dl-path', el), (hsh && hsh.q) || {});
       var weak = function (t) { return DP.weakCats(TS[t], 3).map(function (c) { return E.CATS[c].l; }); };
       var chips = function (t) {
         return E.rosters[t].filter(function (p) { return p.ct !== 'MNR' && p.r && p.yStatus && (p.yStatus[1] === 'UFA' || p.yStatus[2] === 'UFA'); }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 2);
@@ -411,7 +413,7 @@
     var mc = BO[ck] || (BO[ck] = DP.bestWeekSim(lu(g[1]), lu(g[2]), w, gi));
     return g[1] === team ? { win: mc.win, loss: mc.loss, tie: mc.tie } : { win: mc.loss, loss: mc.win, tie: mc.tie };
   };
-  DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Preview. Opponent Scouting and Pickups pit your lineup against the one they have set in Fantrax.';
+  DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Matchup page. The Pickup Planner pits your lineup against the one they have set in Fantrax.';
   DP.midWeekNote = function () {
     var E = DP.E, sc = DP.league.score, act = E.actual();
     if (!sc || sc.final || !sc.teams || !act || sc.week !== act.done + 1) return '';
@@ -474,7 +476,7 @@
   }
   DP.pages.playoffs = {
     title: 'Playoff Picture',
-    render: function (el) {
+    render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, act = E.actual(), M = DP.playoffMath(), divs = (DP.league.fantrax || {}).divisions || {};
       var PO = DP.meta.playoffs || {}, wks = (PO.weeks || [25, 26, 27]).map(function (n) { return n - 1; });
       // once the regular season is in the standings the bracket is real: its seeds, then its results (null before that)
@@ -485,9 +487,14 @@
       if (!real) h += '<div class="u-mt callout"><b><a href="#/race">Playoff Race</a></b>: this week\'s stakes, which other results to cheer for, and who can clinch or be eliminated.</div>';
       h += '<div class="u-mt card"><h2>Playoff odds through the season</h2><div class="hint">Every team\'s playoff odds on each night on file: the same season simulation run with that night\'s standings, rosters and projections (re-run with today\'s model, so the nights compare). Point at or tap a line to pick a team out' + (me ? '; yours is the thick one' : '') + '.</div><div id="po-hist"><p class="small muted">Loading…</p></div></div>';
       h += '<div class="u-mt card flush"><h2>Odds by round</h2><div class="hint">' + (act && !act.odd && !real ? act.done + ' of ' + E.REG_WEEKS + ' weeks played, ' + (M ? M[E.teams[0]].left : 0) + ' category decisions left for every team. ' : '') + (DP.midWeekNote() ? esc(DP.midWeekNote()) + ' ' : '') + (real ? 'The standings are final.' : '"Settled" only when the math rules it in or out no matter what happens. "Clinch on its own" = category points (W + ½T) that would guarantee a top-' + (PO.teams || 8) + ' finish whatever the other teams do.') + '</div><div id="po-tbl" class="u-pad u-padb"><p class="muted small">…</p></div></div>';
-      if (leftPo.length) h += '<div class="u-mt card flush"><h2>Playoff-week schedule</h2><div class="hint">NHL games for each team\'s current optimal lineup (12F / 6D / 2G) in the playoff weeks, from the real NHL schedule: the goalies\' team games count too, so these run above the Calendar\'s, which counts skaters only. More games = more counting stats in a one-week matchup. Rosters as they are today.</div><div id="po-sch" class="u-pad u-padb"></div></div>';
-      if (me && E.rosters[me] && leftPo.length && !(real && real.indexOf(me) >= (PO.teams || 8))) h += '<div class="u-mt card flush"><h2>Your players in the playoff weeks</h2><div class="hint">NHL games for each player on ' + esc(U.teamName(me)) + ' in each playoff week, from the real NHL schedule (players not in the NHL left out). ★ = in the current optimal lineup for the final week.</div><div id="po-mine" class="u-pad u-padb"></div></div>';
+      // closed until the playoffs come into view (two long tables, months ahead of time)
+      var pw = DP.inSeason('plweeks') ? ' open' : '';
+      if (leftPo.length) h += '<details class="u-mt card flush fold"' + pw + '><summary><h2>Playoff-week schedule</h2></summary><div class="hint">NHL games for each team\'s current optimal lineup (12F / 6D / 2G) in the playoff weeks, from the real NHL schedule: the goalies\' team games count too, so these run above the Calendar\'s, which counts skaters only. More games = more counting stats in a one-week matchup. Rosters as they are today.</div><div id="po-sch" class="u-pad u-padb"></div></details>';
+      if (me && E.rosters[me] && leftPo.length && !(real && real.indexOf(me) >= (PO.teams || 8))) h += '<details class="u-mt card flush fold"' + pw + '><summary><h2>Your players in the playoff weeks</h2></summary><div class="hint">NHL games for each player on ' + esc(U.teamName(me)) + ' in each playoff week, from the real NHL schedule (players not in the NHL left out). ★ = in the current optimal lineup for the final week.</div><div id="po-mine" class="u-pad u-padb"></div></details>';
+      var q = (hsh && hsh.q) || {};
+      h += DP.simAgainHtml(!!(q.n || q.po || q.noise !== undefined));
       el.innerHTML = h;
+      DP.simAgain(el, q);
       // schedule edge: the playoff weeks still to play, for the teams that can still be in them
       var rl = function (wi, sh) { var k = wks.indexOf(wi); return (k === wks.length - 1 ? 'Final' : (sh ? 'R' : 'Round ') + (k + 1)) + ' (wk ' + (wi + 1) + ')'; };
       var pairN = real && leftPo.length ? E.poPairs(leftPo[0]) : null, inIt = real ? (pairN ? [].concat.apply([], pairN) : real.slice(0, PO.teams || 8)) : E.teams;
@@ -581,6 +588,9 @@
             { k: 'r2', l: 'Round 2', cls: 'num', v: function (r) { return r.s.r2; }, f: function (r) { return U.pct(r.s.r2); } },
             { k: 'fin', l: 'Final', cls: 'num', v: function (r) { return r.s.fin; }, f: function (r) { return U.pct(r.s.fin, 1); } },
             { k: 'champ', ph: 1, l: 'Title', cls: 'num', v: function (r) { return r.s.champ; }, f: function (r) { return U.pct(r.s.champ, 1); } },
+            { k: 'first', l: '1st place', cls: 'num', v: function (r) { return r.s.first; }, f: function (r) { return U.pct(r.s.first, 1); }, title: 'Chance to win the regular season' },
+            { k: 'last', l: 'Last', cls: 'num', v: function (r) { return r.s.last; }, f: function (r) { return U.pct(r.s.last, 1); }, title: 'Chance to finish last' },
+            { k: 'slot', l: DP.yr(1) + ' pick', cls: 'num', asc: true, v: function (r) { return E.expSlot(r.t, E.Y0 + 1); }, f: function (r) { return '#' + U.fmt(E.expSlot(r.t, E.Y0 + 1), 1); }, title: 'Expected spot in the ' + DP.yr(1) + ' league draft (the worst team picks first; playoff teams by the round they go out)' },
             { k: 'st', l: real ? 'Playoffs' : 'Settled', v: function (r) { return r.m ? (r.m.st === 'in' ? 2 : r.m.st === 'out' ? 0 : 1) : null; }, f: function (r) { return !r.m ? '–' : r.m.st === 'in' ? '<span class="badge good">' + (real ? 'made it' : 'clinched') + '</span>' + (r.m.div ? ' <span class="badge good">division</span>' : '') : r.m.st === 'out' ? '<span class="badge bad">' + (real ? 'missed out' : 'eliminated') + '</span>' : '<span class="faint small">not yet</span>'; } },
             { k: 'need', l: 'Clinch on its own', cls: 'num', v: function (r) { return r.m ? r.m.need : null; }, f: function (r) { return r.m ? (r.m.st === 'in' ? '✓' : r.m.need > r.m.left ? '<span class="faint small">needs help</span>' : U.fmt(r.m.need, 1) + ' <span class="faint small">of ' + r.m.left + ' left</span>') : '–'; }, title: 'Category points (W + T/2) it would still need to be sure of a top-8 finish whatever anyone else does. "Needs help" = it can\'t be sure on its own results alone; it needs other teams to lose too.' }
           ].filter(function (c) { return !(real && c.k === 'need'); })
@@ -654,8 +664,12 @@
       if (ctd.length) h += '<div class="u-mt callout warn"><b>Fantrax and the contract sheet disagree on a contract type:</b> ' + ctd.map(function (p) {
         return ui.plink(p) + ' (' + esc(U.teamName(p.gm)) + '): Fantrax ' + esc(p.ct) + ' ' + U.m(p.sal26) + ', the sheet ' + esc(p.c.sct) + (p.ct === 'BID' && p.sal26 < E.RULES.minSalary ? ' (a BID contract below the ' + U.m(E.RULES.minSalary) + ' minimum)' : '');
       }).join('; ') + '. The site follows Fantrax, so his contract years, RFA/UFA status and cap numbers come from the Fantrax type: fix whichever is wrong.</div>';
+      var sc = DP.sheetCalls ? DP.sheetCalls() : null, nm = function (a) { return a.map(function (p) { return ui.plink(p) + ' (' + esc(U.teamName(p.gm)) + ')'; }).join(', '); };
+      if (sc && (sc.sheetOnly.length || sc.planOnly.length)) h += '<div class="u-mt callout warn"><b>Next summer\'s decisions:</b> ' + (sc.sheetOnly.length ? 'on the contract sheet\'s list, but not among the Offseason Planner\'s decisions: ' + nm(sc.sheetOnly) + '. ' : '') + (sc.planOnly.length ? 'in the planner, but not on the sheet\'s list: ' + nm(sc.planOnly) + '. ' : '') + 'Check the contract: type, last season, age.</div>';
       if (X.late.length) h += '<div class="u-mt callout bad"><b>Trades dated after the deadline:</b> ' + X.late.map(function (tr) { return esc(tr.date) + ' ' + tr.teams.map(esc).join(' / '); }).join('; ') + '.</div>';
+      if (DP.dataTools) h += '<details class="u-mt card fold" id="cm-tools"><summary><h2>Files, export and rebuild</h2></summary><div class="hint">Changes you make here stay in <b>this browser only</b>. For everyone else the nightly build does it.</div>' + DP.dataTools.html() + '</details>';
       el.innerHTML = h;
+      if (DP.dataTools) DP.dataTools.wire(el);
       ui.table(U.qs('#cm-cap', el), {
         rows: X.teams, sort: 'space', desc: false, csv: 'commissioner-cap-roster.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [

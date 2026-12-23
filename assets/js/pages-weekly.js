@@ -231,15 +231,34 @@
   DP.pages.weekly = {
     title: 'The Weekly',
     render: function (el, hsh) {
+      // a finished week is a recap, any other a preview; one week picker for both. w = a week number, or "next" (the week
+      // the next lock applies to: what the old Weekly Preview page opened on)
       var E = DP.E, H = E.history(), done = H.weeks.filter(function (x) { return x.games && x.games.length; }), me = DP.state.team;
-      var h = '<div class="page-head"><h1>' + ui.icon('weekly') + 'The Weekly</h1><p class="sub">An auto-written recap of every finished week: the results, who got lucky, who climbed, the players who carried their teams, the week\'s trades and pickups and, for the latest week, what to watch next. Every number comes from the site\'s data (locked Fantrax lineups × NHL stats). Copy it into the league chat.</p></div>';
-      if (!done.length) { el.innerHTML = h + '<div class="callout">No finished week yet. The first recap appears the morning after week 1 ends.</div>'; return; }
-      var n = +hsh.q.w || done[done.length - 1].n;
-      if (!done.some(function (x) { return x.n === n; })) n = done[done.length - 1].n;
-      var D = DP.weeklyData(n), w = D.w;
-      h += '<div class="controls"><label>Week <select id="wk-n">' + done.slice().reverse().map(function (x) { return '<option value="' + x.n + '"' + (x.n === n ? ' selected' : '') + '>Week ' + x.n + ' · ' + esc(day(x.from)) + '–' + esc(day(x.to)) + '</option>'; }).join('') + '</select></label>' +
-        '<button class="btn" id="wk-copy">' + ui.icon('copy') + 'Copy for the chat</button><button class="btn" id="wk-img">' + ui.icon('image') + 'Share as image</button><a class="btn ghost" href="' + U.hash('live', null, { w: n }) + '">Full box scores →</a><a class="btn ghost" href="' + U.hash('preview', null, { w: n + 1 }) + '">Week ' + (n + 1) + ' preview →</a></div>';
-      h += '<h2 style="margin:6px 0 10px">Week ' + n + ' · ' + esc(day(w.from)) + '–' + esc(day(w.to)) + (w.final ? '' : ' <span class="badge warn" title="Stat corrections can still move a number for a day or two">provisional</span>') + '</h2>';
+      var isDone = function (n) { return done.some(function (x) { return x.n === n; }); }, last = done.length ? done[done.length - 1].n : 0, next = DP.lockWeekNo(), hasGames = function (k) { return E.weekGames(k).length > 0; }, planned = E.weeks[next - 1] && !isDone(next) && hasGames(next);
+      var n = hsh.q.w === 'next' ? next : +hsh.q.w;
+      if (!isDone(n) && !E.weeks[n - 1]) n = last || next;
+      var recap = isDone(n), wn = E.weeks[n - 1], D = recap ? DP.weeklyData(n) : null, w = recap ? D.w : null;
+      var h = '<div class="page-head"><h1>' + ui.icon('weekly') + 'The Weekly</h1><p class="sub">The league\'s week, written up from the site\'s own numbers: a preview of every matchup before it is played, the recap after. Copy either into the league chat.</p></div>';
+      var opt = function (x, k) { return '<option value="' + x.n + '"' + (x.n === n ? ' selected' : '') + '>' + (E.weeks[x.n - 1].po ? 'Playoffs round ' + E.weeks[x.n - 1].po : 'Week ' + x.n) + ' · ' + esc(k === 'r' ? day(x.from) + '–' + day(x.to) : U.date(new Date(x.start + 'T12:00:00Z')) + '–' + U.date(new Date(x.end + 'T12:00:00Z'))) + '</option>'; };
+      var ahead = E.weeks.filter(function (x) { return !isDone(x.n) && x.n > last && (hasGames(x.n) || x.n === n); });   // a playoff round is listed once its pairs are known
+      var quick = [last ? [last, 'Last week'] : null, planned ? [next, 'Next week'] : null].filter(Boolean);
+      h += '<div class="controls">' + (quick.length > 1 ? '<div class="seg" role="group" aria-label="Week">' + quick.map(function (x) { return '<button type="button" data-wk="' + x[0] + '" class="' + (x[0] === n ? 'on' : '') + '" aria-pressed="' + (x[0] === n) + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') +
+        '<label>Week <select id="wk-n">' + (ahead.length ? '<optgroup label="Previews">' + ahead.map(function (x) { return opt(x); }).join('') + '</optgroup>' : '') + (done.length ? '<optgroup label="Recaps">' + done.slice().reverse().map(function (x) { return opt(x, 'r'); }).join('') + '</optgroup>' : '') + '</select></label>' +
+        '<button class="btn" id="' + (recap ? 'wk-copy' : 'pv-copy') + '">' + ui.icon('copy') + 'Copy for the chat</button>' + (recap ? '<button class="btn" id="wk-img">' + ui.icon('image') + 'Share as image</button><a class="btn ghost" href="' + U.hash('live', null, { w: n }) + '">Full box scores →</a>' : '') + '</div>';
+      var wire = function () {
+        U.qs('#wk-n', el).addEventListener('change', function (e) { DP.go('weekly', null, { w: e.target.value }); });
+        U.qsa('[data-wk]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('weekly', null, { w: b.dataset.wk }); }); });
+      };
+      h += '<h2 style="margin:6px 0 10px">' + (wn.po ? 'Playoffs round ' + wn.po : 'Week ' + n) + (recap ? ' recap · ' + esc(day(w.from)) + '–' + esc(day(w.to)) + (w.final ? '' : ' <span class="badge warn" title="Stat corrections can still move a number for a day or two">provisional</span>')
+        : ' preview · ' + esc(U.date(new Date(wn.start + 'T12:00:00Z'))) + '–' + esc(U.date(new Date(wn.end + 'T12:00:00Z')))) + '</h2>';
+      if (!recap && !hasGames(n)) {
+        el.innerHTML = h + '<p class="muted">Who meets whom here is settled by ' + (wn.po > 1 ? 'playoffs round ' + (wn.po - 1) : 'the final standings') + '. The <a href="#/playoffs">Playoff Picture</a> has the bracket as it looks now.</p>';
+        U.qs('#pv-copy', el).disabled = true; wire(); return;
+      }
+      if (!recap) {
+        el.innerHTML = h + '<p class="small muted">Win chances pit both teams\' best lineups, 3,000 simulated weeks each.' + (last ? '' : ' The first recap appears the morning after week 1 ends.') + '</p>' + (E.nowWeek() > n - 1 || E.seasonOver() ? '<div class="callout small">This week has been played and its recap isn\'t in yet. Below is what a preview says with today\'s rosters and projections.</div>' : '') + '<div id="pv-out"></div>';
+        wire(); DP.weekPreview(el, n); return;
+      }
       // results
       h += '<div class="grid g2"><div class="card"><h2>Results</h2><ul class="list-plain mvlist">' + D.sorted.map(function (x) {
         var g = x.g, mine = g.a === me || g.b === me;
@@ -270,7 +289,7 @@
       if (X.next && X.next.marquee) {
         var mq = X.next.marquee, cl = X.next.closest;
         W2.push('<b>Week ' + X.next.n + (X.next.live ? ' (under way)' : '') + ' marquee:</b> ' + esc(tn(mq.a)) + ' vs ' + esc(tn(mq.b)) + ' (projected ' + U.fmt(mq.ea, 1) + ' – ' + U.fmt(mq.eb, 1) + ' categories).' + (cl && cl !== mq ? ' Closest on paper: ' + esc(tn(cl.a)) + ' vs ' + esc(tn(cl.b)) + ' (' + U.fmt(cl.ea, 1) + ' – ' + U.fmt(cl.eb, 1) + ').' : '') +
-          (X.next.live ? ' <a href="#/live">Live scoreboard →</a>' : ' <a href="' + U.hash('preview', null, { w: X.next.n }) + '">Preview →</a>'));
+          (X.next.live ? ' <a href="#/live">Live scoreboard →</a>' : ' <a href="' + U.hash('weekly', null, { w: X.next.n }) + '">Preview →</a>'));
       }
       if (W2.length) h += '<div class="u-mt card"><h2>What to watch</h2><ul class="u-ul small">' + W2.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '</ul><p class="small muted">From the Prospect Radar, the draft tracker, the regression watch and next week\'s projections, as of today.</p></div>';
       // standings table
@@ -279,7 +298,7 @@
         return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="num">' + r.rank + '</td><td>' + U.teamChip(r.t, { b: 1 }) + '</td><td class="num">' + r.W + '-' + r.L + '-' + r.T + '</td><td class="num">' + U.rate(r.pct) + '</td><td class="num">' + (n > 1 && d ? '<span class="' + (d > 0 ? 'good' : 'bad') + '">' + (d > 0 ? '▲' : '▼') + Math.abs(d) + '</span>' : '<span class="faint">–</span>') + '</td><td class="num">' + (x ? score(x.g, x.g.a === r.t ? 'a' : 'b') : '') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="small muted">Rebuilt from the weekly results; Fantrax is the official record (they match on about 99% of category decisions).</p></div>';
       el.innerHTML = h;
-      U.qs('#wk-n', el).addEventListener('change', function (e) { DP.go('weekly', null, { w: e.target.value }); });
+      wire();
       var starsTxt = [];
       loadWeek(n, function (W) {
         var li = U.qs('#wk-stars', el); if (!li) return;

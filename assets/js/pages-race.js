@@ -135,14 +135,17 @@
     render: function (el, hsh) {
       var E = DP.E, me = (hsh && hsh.q && E.rosters[hsh.q.team] ? hsh.q.team : null) || DP.state.team, L = DP.raceLine(), act = E.actual(), wk = act && !act.odd ? act.done + 1 : null;
       var h = '<div class="page-head"><h1>' + ui.icon('race') + 'Playoff Race</h1><p class="sub">This week in the race: where the line is, which other results help you, and who can be settled. The bracket and the odds round by round are on the <a href="#/playoffs">Playoff Picture</a>.</p></div>';
-      if (!L || wk > E.REG_WEEKS) { el.innerHTML = h + '<div class="card"><p>' + (L ? 'The regular season is over: the <a href="#/playoffs">Playoff Picture</a> has the bracket.' : 'The race starts with the first week\'s results.') + '</p></div>'; return; }
+      var wif = DP.whatIfCard && DP.scenarioWeeks().length ? '<div class="u-mt card" id="rc-whatif"></div>' : '';
+      var whatIf = function () { var c = U.qs('#rc-whatif', el); if (c) DP.whatIfCard(c, hsh && hsh.q && hsh.q.f); };
+      if (!L || wk > E.REG_WEEKS) { el.innerHTML = h + '<div class="card"><p>' + (L ? 'The regular season is over: the <a href="#/playoffs">Playoff Picture</a> has the bracket.' : 'The race starts with the first week\'s results.') + '</p></div>' + (L ? '' : wif); if (!L) whatIf(); return; }
       h += '<div class="card" id="rc-cheer-card"><h2>Who to cheer for in week ' + wk + '</h2><div class="controls"><label>Team ' + ui.teamSelect('rc-team', me, 'Choose a team…') + '</label></div><div id="rc-cheer">' + (me ? '<p class="muted small rc-wait">Re-deciding this week\'s matchups in ' + N.toLocaleString('en-US') + ' simulated seasons…</p>' : '<p class="small muted">Choose a team to see which of this week\'s other results help it.</p>') + '</div></div>';
       h += '<div class="card flush"><h2>Around the line</h2><div class="hint">The standings after ' + L.done + ' weeks, seeded as the playoffs would be (' + ((DP.meta.playoffs || {}).divisionWinnersTopSeeds ? 'division leaders first, ' : '') + L.nPO + ' teams). Points = category wins plus half the ties. ' + (DP.midWeekNote() ? 'Week ' + wk + ' is in progress and isn\'t in the points yet; the odds play it from last night\'s projection.' : '') + '</div><div id="rc-line" style="padding:0 12px 12px"></div></div>';
       h += '<div class="card"><h2>Can be settled this week</h2><div id="rc-set"><p class="muted small">Working through the results…</p></div><p class="small muted">Exact, from the schedule and the standings: no simulation in this one.</p></div>';
-      h += '<div class="card"><h2>What is riding on each matchup</h2><div class="hint">Both teams\' playoff odds if they win the week and if they lose it, and the title odds for teams that have any. The matchup with the most riding on it comes first.</div><div id="po-stakes"><p class="muted small">Simulating the season…</p></div></div>';
+      h += '<div class="card"><h2>What is riding on each matchup</h2><div class="hint">Both teams\' playoff odds if they win the week and if they lose it, and the title odds for teams that have any. The matchup with the most riding on it comes first.</div><div id="po-stakes"><p class="muted small">Simulating the season…</p></div></div>' + wif;
       el.innerHTML = h;
+      whatIf();
       var alive = function () { return document.body.contains(U.qs('#rc-cheer', el)) && U.qs('#rc-cheer', el) !== null; };
-      U.qs('#rc-team', el).addEventListener('change', function (e) { DP.go('race', null, e.target.value && e.target.value !== DP.state.team ? { team: e.target.value } : undefined); });
+      U.qs('#rc-team', el).addEventListener('change', function (e) { DP.go('race', null, { team: e.target.value !== DP.state.team ? e.target.value : undefined, f: U.parseHash().q.f }); });
       setTimeout(function () { var b = U.qs('#rc-set', el); if (b && alive()) b.innerHTML = settled(me); }, 30);
       DP.getSim(function (sim) {
         if (!alive()) return;
@@ -175,7 +178,7 @@
             '<p>Playoff odds <b>' + U.pct(by[me].po) + '</b>' + (x ? ': <b>' + U.pct(x.poW) + '</b> with a win over ' + esc(U.teamName(opp[me])) + ', <b>' + U.pct(x.poL) + '</b> with a loss. That matters most.' : '.') + (big.length ? ' Then, in order:' : ' None of the other results moves them by a full point.') + '</p>';
           // settled either way: a table of "nothing" helps nobody
           if ((by[me].po > 0.995 || by[me].po < 0.005) && !rows.some(function (r) { return r.d >= 0.005; })) {
-            box.innerHTML = head + '<p class="small"><a href="' + (by[me].po < 0.005 ? U.hash('draftrace') : U.hash('playoffs')) + '">' + (by[me].po < 0.005 ? 'What losing and winning mean for ' + (who === 'You' ? 'your' : 'their') + ' pick: Draft Race' : 'Who ' + (who === 'You' ? 'you' : 'they') + ' could meet: Playoff Picture') + '</a></p>';
+            box.innerHTML = head + '<p class="small"><a href="' + (by[me].po < 0.005 ? U.hash('picks', null, { at: 'p-race' }) : U.hash('playoffs')) + '">' + (by[me].po < 0.005 ? 'What losing and winning mean for ' + (who === 'You' ? 'your' : 'their') + ' pick: Draft Picks' : 'Who ' + (who === 'You' ? 'you' : 'they') + ' could meet: Playoff Picture') + '</a></p>';
             return;
           }
           box.innerHTML = head + (rows.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Cheer for</th><th class="num" title="Your playoff odds if they win minus if they lose, in points">Worth</th><th class="fxc-ph">Against</th><th class="num po-od">Your odds: win / lose</th><th class="num">Chance they win</th></tr></thead><tbody>' + rows.map(function (r) {

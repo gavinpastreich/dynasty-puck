@@ -14,6 +14,41 @@
   DP.GRADE_KEYS = KEYS;
   var WEEK_START = 0.6, YEAR0 = (DP.yr ? DP.yr(0) : '2026') + ' offseason';
 
+  DP.tradeNets = function () { // per trade: net value by team under the model lens (a used pick = the player taken with it, U.draftee)
+    var E = DP.E;
+    return ((DP.league && DP.league.trades) || []).map(function (tr) {
+      var net = {};
+      tr.teams.forEach(function (t) { net[t] = 0; });
+      tr.moves.forEach(function (m) {
+        var dp, v = m.kind === 'player' ? (m.id && E.byId[m.id] ? E.dvWith(E.byId[m.id]) : 0) : m.kind === 'pick' ? (m.year > DP.E.Y0 ? E.pickValue({ year: m.year, round: m.round, orig: m.orig }) : (dp = U.draftee(m.year, m.round, m.orig)) ? E.dvWith(dp) : 0)
+          : m.kind === 'cap' && tr.season === DP.meta.season ? E.assetValue({ kind: 'cap', amt: m.amt, cur: true }) : 0; // cap space from a past season is used up
+        if (net[m.to] !== undefined) net[m.to] += v; if (net[m.from] !== undefined) net[m.from] -= v;
+      });
+      return { tr: tr, net: net };
+    });
+  };
+  // actual category points (W + T/2) vs what the odds expected before each lock in the weeks already played: each
+  // week's call as the site made it (DP.weekCall, Model Scorecard: that night's rosters and injuries, the model live
+  // then), loaded with data/values.js. A week with no recorded call falls back to today's model on today's rosters
+  // (E.baseline), which is what every week used until 2026-12-18: it read last October's matchups with December's
+  // rosters (eighth data audit: BHHC +12.5 by that, about even by the calls made at the time). r.nNow = such weeks.
+  DP.luckMeter = function () {
+    var E = DP.E, act = E.actual(); if (!act || act.odd || !act.done) return null;
+    var exp = {}, nNow = 0, wk = {}; E.teams.forEach(function (t) { exp[t] = 0; });
+    DP.meta.h2h.forEach(function (g) {
+      if (g[0] - 1 >= act.done) return;
+      var C = DP.weekCall ? DP.weekCall(g[0]) : null, c = C && C.g.filter(function (x) { return (x[0] === g[1] && x[1] === g[2]) || (x[0] === g[2] && x[1] === g[1]); })[0];
+      if (c) { var mine = c[0] === g[1]; exp[g[1]] += mine ? c[4] : DP.callExB(c); exp[g[2]] += mine ? DP.callExB(c) : c[4]; return; }
+      wk[g[0]] = 1;
+      var pr = E.matchupProbs(E.baseline[g[1]][g[0] - 1], E.baseline[g[2]][g[0] - 1]);
+      exp[g[1]] += E.sum(pr.map(function (x) { return x.w + x.t / 2; })); exp[g[2]] += E.sum(E.flipProbs(pr).map(function (x) { return x.w + x.t / 2; }));
+    });
+    nNow = Object.keys(wk).length;
+    var out = E.teams.map(function (t) { var a = act.rec[t] || { W: 0, T: 0 }; return { t: t, act: a.W + a.T / 2, exp: exp[t], luck: a.W + a.T / 2 - exp[t] }; }).sort(function (a, b) { return b.luck - a.luck; });
+    out.nNow = nNow; out.weeks = act.done;
+    return out;
+  };
+
   // the cut-offs in words: a grade's letter comes from its rank's place between first (0) and last (1) among the teams
   // with a number (the footnote said "top 15% A", but with 11 teams in Trades ranks 1-2 get an A: eighth data audit)
   function letterRule() {
@@ -76,7 +111,7 @@
     }
     // trades this league year: net value today (model lens)
     rows.forEach(function (r) { r.trd = null; r.nTr = 0; r.bestTr = null; r.worstTr = null; });
-    (DP.tradeNets ? DP.tradeNets() : []).forEach(function (x) {
+    DP.tradeNets().forEach(function (x) {
       if (!inYear(x.tr)) return;
       Object.keys(x.net).forEach(function (t) {
         var r = by[t]; if (!r) return;
@@ -89,7 +124,7 @@
     // roster value since the first night on file
     rows.forEach(function (r) { var v = V && V.teams && V.teams[r.t]; r.val = v && v.length > 1 ? v[v.length - 1] - v[0] : null; r.val0 = V ? V.dates[0] : null; });
     // luck (not graded)
-    var L = DP.luckMeter ? DP.luckMeter() : null;
+    var L = DP.luckMeter();
     (L || []).forEach(function (x) { if (by[x.t]) by[x.t].luck = x.luck; });
 
     grade(rows, 'res'); grade(rows, 'lin', true); grade(rows, 'wav'); grade(rows, 'trd'); grade(rows, 'val');

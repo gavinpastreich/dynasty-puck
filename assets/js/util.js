@@ -43,7 +43,6 @@
   };
   U.qs = function (sel, root) { return (root || document).querySelector(sel); };
   U.qsa = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
-  U.debounce = function (fn, ms) { var t; return function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms); }; };
   U.by = function (f, desc) { return function (a, b) { var x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1); }; };
   // fn(item, i) for each item in order, a slice at a time (about 40 ms, then the page gets a turn), then done(); stops
   // when alive() turns false (the page moved on). In one loop a phone-speed CPU froze for a third of a second or more
@@ -197,8 +196,8 @@
   // hash routing: #/route?key=val&... A link cut or mangled on the way (a "%" that isn't a code) is read as it stands:
   // decodeURIComponent throws on it, and the whole page stayed blank
   function dec(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
-  U.parseHash = function () {
-    var h = (location.hash || '#/').slice(1), qi = h.indexOf('?'), path = qi >= 0 ? h.slice(0, qi) : h, q = {};
+  U.parseHash = function (s) {   // the address bar's, or a link's ("#/feed?view=moves")
+    var h = (s || location.hash || '#/').slice(1), qi = h.indexOf('?'), path = qi >= 0 ? h.slice(0, qi) : h, q = {};
     if (qi >= 0) h.slice(qi + 1).split('&').forEach(function (kv) { if (!kv) return; var p = kv.split('='); q[dec(p[0])] = dec((p[1] || '').replace(/\+/g, ' ')); });
     var parts = path.split('/').filter(Boolean);
     return { route: parts[0] || 'home', arg: parts[1] ? dec(parts[1]) : null, q: q };

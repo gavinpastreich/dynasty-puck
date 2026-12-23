@@ -53,6 +53,11 @@ lineup set for that period), getDraftPicks (future picks with original owner), g
   tools/test/live_fx_check.js covers no key yet and the four fx.json cases in a browser and that the page makes no Fantrax requests.
 
 Tests (run before pushing; the browser ones need Playwright via PW_PATH):
+- **All of them:** `node tools/test/all.js` runs what the changes since the last push call for, several at once, one line each.
+  `all.js numbers` (the rules and data, about a minute), `all.js pages` (every page in a browser), `all.js auction`, `all.js all`, or single
+  names. The ones that need Docker, the full-size auction and the hidden fantasy app's run only by name.
+  `--browser=webkit` or `firefox` runs them in Safari's or Firefox's engine (tools/test/other_browser.js); GitHub does that and the rest on
+  every push to staging (.github/workflows/site-checks.yml: a failed check is a warning on the run, never an email).
 - `node tools/test/check_trade.js`: assertions for contention weights, use value, in-season proration, IR cap, picks.
 - `node tools/test/check_scoreboard.js`: the scoreboard is not empty once a week has locked, weekly history adds up
   and stays within 5% of the Fantrax standings, category strength / partner fit, live-day fractions.
@@ -329,7 +334,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     `dp_plan_<team>`.
   - League outlook: cap space by team x season (with the model's calls, or signed deals only), what comes off the
     books each summer (DP.contractEvent: UFA / RFA / ELC up / ELC to sign), and every event for a chosen summer.
-  - Decisions & auction: the old 2027 Offseason tables (DP.offseasonTables in pages-cap.js), unchanged.
+  - Decisions, Auction plan, Signing Sim (staging, December 2026): `DP.decisionTables` (pages-cap.js), `DP.auctionPlan`
+    (pages-warroom.js) and `DP.signingView` (pages-sims.js, plans in `dp_sign_<team>`), see "Fewer pages".
   - ELC length: the contract sheet's Term column already says whether a signed ELC is 1 or 2 years (16 ELCs on
     2026-11-13: 13 with two seasons left, 2 with one, 1 marked UFA after). Shown as "2y" next to the contract and
     it sets when the ELC-up decision falls. New ELCs default to 2 years (config elc.years).
@@ -671,8 +677,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   doesn't grow with every release. The browser suites take `DP_ROOT=<built site>` to test the bundle.
 
 ## Navigation and declutter (2026-12-11, reviewed on the preview site first)
-- Menu = nine hubs, `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,
-  Players, Trades, League, Models, Prospects, About). `PAGES` is the page registry (route, icon, title) and `PG` maps a
+- Menu = eight hubs (nine until December 2026; Models went into About), `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,
+  Players, Trades, League, Prospects, About). `PAGES` is the page registry (route, icon, title) and `PG` maps a
   route to it; `DP.NAV` is derived from the hubs so search, favorites, My Page and the phone bar keep working.
   `HUB_OF` / `TAB_OF` map a route to its hub and tab; player pages belong to the Players hub.
 - `#famtabs` above `<main>`: `.tabs1` = the hub's tabs (the first route of each tab is the link); `.subtabs` = a
@@ -3159,6 +3165,37 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
 - **Projected record**: the expected result of every matchup left (`E.expStandings`), on the Season Sim's first view too. The average
   of the simulated seasons can sit a category off it.
 
+## Fewer pages (staging, December 23, 2026)
+
+`docs/STAGING_REVIEW.md` says what and why; its "Built on staging" table says where each page is now and how to get it back.
+
+- **Old addresses**: `DP.MOVED` in `assets/js/app.js`, one line per old route: a function of the query and argument that gives
+  `[new route, query, argument]`. `render()` swaps the address in place (`replaceState`, so Back skips the old one). A query
+  key `at=<element id>` scrolls to that card, opens it when it is a closed block, and is taken out of the address.
+- **Saved names**: `DP.favs()`, `DP.tabRoutes()` and My Page's quick links go through `DP.routeNow()`/`DP.nowList()`, so an old
+  page saved on a phone shows the page it is now.
+- **Search**: `DP.SPOTS` (a page that is now part of another one) and `DP.OLD_NAMES` (a page put away) keep the old names findable.
+- **Put away**: `assets/js/parked/` holds the code of the dropped pages. Not loaded; `index.html` lists them. With its script line
+  back, `PARKED` in app.js puts the page in the menu and the search again, and its old address stops redirecting.
+- **A part that moved** (a tab or view of a page that still exists): `DP.MOVED_PART`, the same functions by route; null means it
+  stayed. `DP.linkNow('moves?team=SPG')` gives the new address of an old link (the update list's "Open" links use it).
+- **One time of the year**: `DP.inSeason(route)` hides Trade Deadline, World Juniors and Mock Draft from the menu, tabs and tour
+  outside their weeks; their addresses and the search always work. The season review and the playoff weeks open up the same way.
+- **Offseason**: compared player by player before the merge (December 23, 2026). The contract sheet's list of next summer's
+  decisions (`DP.offseason.act27`) and the planner's own (`E.nextDecision`) named the same 20 players, and the cap outlook, the
+  War Room's budgets and the planner's cap space were equal for all 14 teams, so one of each is left. `DP.sheetCalls()`
+  repeats the first comparison, and Commissioner Checks shows a note when the two lists differ. The War Room's own sale tracker
+  (`dp_auction27`) is gone: sales belong to the auction room.
+- **Smaller pieces**: `DP.starterGames()` (Season Grid's closed block, once a Schedule Tools tab), `DP.dataTools` (Commissioner
+  Checks, once on Data & Updates).
+- **Methods**: the notes on Rules & Methods are named after the page they are about now, and renumbered (the notes on NHL Team
+  Stacks, the Rankings Hub, the category pairs and the Punt Planner are gone with their pages; a page that comes back needs its
+  note back). Texts elsewhere say "section N": change them together.
+- **Unused code taken out** (December 23, 2026): functions, styles and local names nothing read, and from the build
+  `DP.offseason.hist26` and four rule notes (`irNote`, `deadCapNote`, `minorsNote`, `goalieMinCatsNote`: they stay in
+  config/league.json, where they explain the settings). Kept: `legacy/`, the fantasy app (`fx-*.js`), `fa/`, `prospects/` and
+  `shinylive-sw.js` (they catch old links).
+- **Test**: `node tools/test/moved_check.js [route]`. Every key of `DP.MOVED` and `DP.MOVED_PART` needs a line in its CASES.
 ## Model checks on 12 weeks (2026-12-23)
 
 What each means for a manager is in `docs/wip/model-changes.md`. Ranges are 90%, resampling matchups by week, players, goalies,

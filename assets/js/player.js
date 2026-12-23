@@ -103,7 +103,7 @@
         var cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
         var ev = (M.ev || []).filter(function (m) { return m[1] === p.nhl && m[0] >= cut; });
         if (!ev.length) return;
-        box.innerHTML = '<p class="u-mts"><b>NHL roster</b>: ' + ev.map(function (m) { return DP.moveText(m) + ', seen ' + esc(U.date(new Date(m[0] + 'T12:00:00Z'))); }).join('; ') + ' <a href="#/lines">All moves →</a></p>';
+        box.innerHTML = '<p class="u-mts"><b>NHL roster</b>: ' + ev.map(function (m) { return DP.moveText(m) + ', seen ' + esc(U.date(new Date(m[0] + 'T12:00:00Z'))); }).join('; ') + ' <a href="#/lines?view=moves">All moves →</a></p>';
       });
     });
   }
@@ -637,7 +637,7 @@
         var low = function (f) { var v = f(t); return 1 + all.filter(function (x) { return f(x) < v; }).length; };
         if (p.G) bits.push(t.sag.toFixed(1) + ' shots against a game (' + U.ord(low(function (x) { return x.sag; })) + ' fewest)', U.fmt(gag(t), 2) + ' goals against a game (' + U.ord(low(gag)) + ' fewest)');
         else bits.push('PP ' + (100 * t.pp).toFixed(1) + '% (' + U.ord(rank(function (x) { return x.pp; })) + ')', U.fmt(gfg(t), 2) + ' goals a game (' + U.ord(rank(gfg)) + ')');
-        return '<p class="small gl-team">' + bits.join(' · ') + ' <a href="#/nhlteams?v=stats">NHL Standings →</a></p>';
+        return '<p class="small gl-team">' + bits.join(' · ') + '</p>';
       };
       var paint = function () {
         var L = showAll ? all : all.slice(0, 10), prevWk = null;
