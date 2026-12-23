@@ -51,17 +51,19 @@
       h += '<div class="controls"><label>Fit for ' + ui.teamSelect('fa-team', me, 'No team (rank by WAR)') + '</label><span class="small muted" id="fa-status"></span></div>';
       if (me) {
         var s = DP.teamSummary()[me], order = E.CATS.map(function (c, i) { return i; }).sort(function (a, b) { return s.z[a] - s.z[b]; });
-        h += '<div class="callout">Weakest categories for ' + esc(U.teamName(me)) + ': ' + order.slice(0, 5).map(function (c) { return '<b>' + esc(E.CATS[c].l) + '</b> (' + U.ord(s.rank[c]) + ')'; }).join(', ') + '. The fit score already weights these by how often they swing your matchups.</div><div id="fa-ctx"></div>';
+        h += '<div class="callout">Weakest categories for ' + esc(U.teamName(me)) + ': ' + order.slice(0, 5).map(function (c) { return '<b>' + esc(E.CATS[c].l) + '</b> (' + U.ord(s.rank[c]) + ')'; }).join(', ') + '. The fit score already weights these by how often they swing your matchups.</div>' + '<div id="fa-ctx"><div class="callout fa-wait1 muted">Working out what a category win is worth to your team…</div></div>';
       }
-      h += '<div id="fa-rise"></div><div id="fa-t"></div>';
+      // the list below comes with the depth-chart log a moment later: its card holds the place, so the table doesn't jump
+      var rise = '<div class="u-mb card fa-wait2"><h2>Free agents on the rise</h2><div class="hint">The Breakout Watch signal for every age: producing above their projection, a bigger role on the depth chart, recent promotions, more ice time than last season and a hot two weeks. A reason to look closer, not a forecast.</div>';
+      h += '<div id="fa-rise">' + (DP.breakoutData && DP.loadDepthLog ? rise + '<p class="muted">Reading the depth charts…</p></div>' : '') + '</div><div id="fa-t"></div>';
       el.innerHTML = h;
       // free agents on the rise: the Breakout Watch signal for every age (role, promotions, ice time, form, production)
       if (DP.breakoutData && DP.loadDepthLog) DP.loadDepthLog(function (L) {
         var box = U.qs('#fa-rise', el); if (!box) return;
         var B = DP.breakoutData(L, { maxAge: 99, fa: true }).filter(function (x) { return x.score > 1; }).slice(0, 8);
-        if (!B.length) return;
-        box.innerHTML = '<div class="u-mb card"><h2>Free agents on the rise</h2><div class="hint">The Breakout Watch signal for every age: producing above their projection, a bigger role on the depth chart, recent promotions, more ice time than last season and a hot two weeks. A reason to look closer, not a forecast.</div><ul class="list-plain uslist">' +
-          B.map(function (x) { var d = x.p.dep || {}, io = x.io; return '<li><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small muted">' + esc([d.ln, d.pp ? 'PP' + d.pp : ''].filter(Boolean).join(' · ') || '–') + (io && io.dS !== null ? ' · ice ' + (io.dS >= 0 ? '+' : '−') + DP.mmss(Math.abs(io.dS)) : '') + '</span><span class="us-v num">signal <b>' + U.fmt(x.score, 1) + '</b></span></li>'; }).join('') + '</ul><p class="small"><a href="' + U.hash('breakout', null, { owner: 'fa' }) + '">Breakout Watch (25 and under) →</a></p></div>';
+        if (!B.length) { box.innerHTML = ''; return; }
+        box.innerHTML = rise + '<ul class="list-plain uslist">' +
+          B.map(function (x, i) { var d = x.p.dep || {}, io = x.io; return '<li class="' + ui.xm(i, 4) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small muted">' + esc([d.ln, d.pp ? 'PP' + d.pp : ''].filter(Boolean).join(' · ') || '–') + (io && io.dS !== null ? ' · ice ' + (io.dS >= 0 ? '+' : '−') + DP.mmss(Math.abs(io.dS)) : '') + '</span><span class="us-v num">signal <b>' + U.fmt(x.score, 1) + '</b></span></li>'; }).join('') + '</ul>' + ui.xmore(B.length, 4) + '<p class="small"><a href="' + U.hash('breakout', null, { owner: 'fa' }) + '">Breakout Watch (25 and under) →</a></p></div>';
       });
       if (me) DP.getSim(function () {
         var box = U.qs('#fa-ctx', el), c = E.contention()[me]; if (!box || !c) return;

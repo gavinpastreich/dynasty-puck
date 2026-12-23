@@ -8,13 +8,20 @@
   var GKL = ['GP', 'W', 'GAA', 'SV%', 'SHO'];
 
   // NHL.com headshot (assets.nhle.com). Small ones (lists) are round avatars; a player with no NHL id gets his initials.
+  // no photo of him: the NHL's blank silhouette; not that either (offline): his initials, not a broken picture
+  DP.noImg = function (im, fb, init) {
+    if (!im.dataset.f) { im.dataset.f = '1'; im.src = fb; return; }
+    im.onerror = null; var av = im.parentNode, d;
+    if (av && av.classList.contains('av')) { av.classList.add('noimg'); av.textContent = init; return; }
+    d = document.createElement('div'); d.className = 'noimg'; d.style.cssText = im.style.cssText; d.textContent = init; im.replaceWith(d);
+  };
   DP.headshot = function (p, size) {
     var team = p.nt || p.t, s = size || 92, small = s <= 40;
-    var init = esc(p.n.split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2));
+    var init = esc(p.n.split(' ').map(function (w) { return w[0]; }).join('').replace(/[^A-Za-zÀ-ž]/g, '').slice(0, 2));
     if (!p.nhl) return small ? '<span class="av noimg" style="width:' + s + 'px;height:' + s + 'px" aria-hidden="true">' + init + '</span>' : '<div class="noimg" style="width:' + s + 'px;height:' + s + 'px">' + init + '</div>';
     var src = 'https://assets.nhle.com/mugs/nhl/' + DP.meta.seasonId + '/' + encodeURIComponent(team || 'NHL') + '/' + p.nhl + '.png';
     var fb = 'https://assets.nhle.com/mugs/nhl/default-' + (p.pos === 'G' ? 'goalie' : 'skater') + '.png';
-    var img = '<img loading="lazy" decoding="async" alt="' + (small ? '' : esc(p.n) + ' headshot') + '" src="' + src + '" width="' + s + '" height="' + s + '"' + (small ? '' : ' style="width:' + s + 'px;height:' + s + 'px"') + ' onerror="this.onerror=null;this.src=\'' + fb + '\'">';
+    var img = '<img loading="lazy" decoding="async" alt="' + (small ? '' : esc(p.n) + ' headshot') + '" src="' + src + '" width="' + s + '" height="' + s + '"' + (small ? '' : ' style="width:' + s + 'px;height:' + s + 'px"') + ' onerror="DP.noImg(this,\'' + fb + '\',\'' + init + '\')">';
     return small ? '<span class="av" style="width:' + s + 'px;height:' + s + 'px" aria-hidden="true">' + img + '</span>' : img;
   };
 

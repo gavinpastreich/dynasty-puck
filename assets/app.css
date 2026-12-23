@@ -120,7 +120,10 @@ nav.side .hubp { margin: 0 0 6px 14px; padding-left: 6px; border-left: 1px solid
 nav.side .hubp a { font-size: var(--fs-md); padding: 4px 8px; }
 nav.side .hubp a .i { width: 16px; font-size: var(--fs-sm); }
 .mainwrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-main { flex: 1; min-width: 0; padding: 18px 22px 60px; }
+main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 100px); }
+/* places held for parts that come a moment later, so what is below them doesn't jump */
+#live-stamp { flex-basis: 100%; min-height: 1.4em; } .fa-wait1 { min-height: 62px; } .fa-wait2 { min-height: 372px; }
+@media (max-width: 700px) { .fa-wait1 { min-height: 124px; } .fa-wait2 { min-height: 396px; } }
 /* the hub's tab row above the page, and the switch between pages that share a tab */
 .famtabs { border-bottom: 1px solid var(--line2); }
 .famtabs[hidden] { display: none; }
@@ -136,7 +139,8 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; }
 .page-head h1 { display: flex; align-items: center; gap: 10px; margin: 0; }
 .page-head h1 > .gi { width: 24px; height: 24px; color: var(--accent); }
 .page-head .sub { color: var(--muted); flex-basis: 100%; max-width: 120ch; margin: 0; text-wrap: pretty; }
-.foot { color: var(--faint); line-height: 1.6; font-size: var(--fs-sm); margin-top: 40px; border-top: 1px solid var(--line2); padding-top: 12px; }
+/* top: 100vh keeps it at the bottom of a page that is still filling in */
+.foot { position: sticky; top: 100vh; color: var(--faint); line-height: 1.6; font-size: var(--fs-sm); margin-top: 40px; border-top: 1px solid var(--line2); padding-top: 12px; }
 
 /* ---------- cards & grid */
 .grid { display: grid; gap: var(--gap); }
@@ -168,7 +172,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; }
   .card.flush .hint .hm[aria-expanded="false"] { right: 16px; }
 }
 /* cards and card grids one after another on a page keep the same distance (margins that are already there don't add up) */
-:where(#main, #main > div:not(.grid)) > :where(.card, .grid, .stats) + :where(.card, .grid) { margin-top: var(--gap); }
+:where(#main, #main > div:not(.grid, .lv-fold, .mp-grid)) > :where(.card, .grid, .stats) + :where(.card, .grid) { margin-top: var(--gap); }
 .card .hint { color: var(--muted); font-size: var(--fs-sm); margin: -2px 0 10px; max-width: 110ch; text-wrap: pretty; }
 /* a card holding a table edge to edge: text around the table keeps the card's own inset */
 .card.flush { padding: 0; }
@@ -1052,6 +1056,11 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
 .gw-l li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line2); }
 .gw-l li .small { grid-column: 2; }
 .lv-tg { display: none; }
+.lv-ta, .lv-tb { display: inline-flex; align-items: center; gap: 8px; min-width: 0; } .lv-tag { display: inline-flex; flex: 1; align-items: center; gap: 8px; justify-content: space-between; }
+@media (max-width: 640px) {
+  .card > h2.lv-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; } .lv-da { display: none; }
+  .lv-ta { grid-area: 1 / 1; } .lv-sa { grid-area: 1 / 2; } .lv-tb { grid-area: 2 / 1; flex-direction: row-reverse; justify-content: flex-end; } .lv-sb { grid-area: 2 / 2; } .lv-h .lv-sa, .lv-h .lv-sb { font-size: var(--fs-xl); } .lv-tag { grid-area: 3 / 1 / 4 / 3; }
+}
 .lv-fold .lv-card:not(.mine-card) .lv-tg { display: inline-flex; margin: -2px 0 2px; }
 .lv-fold .lv-card:not(.mine-card):not(.lv-open) .lv-body { display: none; }
 .lv-fold .lv-card:not(.mine-card):not(.lv-open) { padding-bottom: 10px; }

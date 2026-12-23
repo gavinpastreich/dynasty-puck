@@ -6,6 +6,11 @@
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  // a matchup's heading: one line on a wide screen; on a phone a row per team with its score at the right, then the tag
+  function title(a, b, wa, wb, tied, tag) {
+    return '<h2 class="lv-h"><span class="lv-ta">' + U.teamBadge(a) + ' ' + esc(U.teamName(a)) + '</span> <span class="num lv-sa">' + wa + '</span><span class="muted lv-da">–</span><span class="num lv-sb">' + wb + '</span> <span class="lv-tb">' + esc(U.teamName(b)) + ' ' + U.teamBadge(b) + '</span>' +
+      (tied || tag ? '<span class="lv-tag">' + (tied ? '<span class="small muted">(' + tied + ' tied)</span> ' : '') + (tag || '') + '</span>' : '') + '</h2>';
+  }
   DP.pages = DP.pages || {};
 
   function fmt(c, v) {
@@ -241,9 +246,9 @@
   function card(a, b, sc, me) {
     var E = DP.E, o = DP.liveOdds(a, b), sNow = E.liveScore(o), key = a + '|' + b, id = 'l' + key.replace(/[^A-Za-z0-9]/g, '_');
     var onA = playing(a, sc), onB = playing(b, sc), fin = !!sc.final;
-    var badge = fin ? (sNow[0] === sNow[1] ? '<span class="u-right badge warn">Final: tied</span>' : '<span class="u-right badge good">Final: ' + esc(sNow[0] > sNow[1] ? a : b) + ' wins</span>')
+    var badge = fin ? (sNow[0] === sNow[1] ? '<span class="u-right badge warn">Final: tied</span>' : '<span class="u-right badge good">Final: ' + esc(U.teamName(sNow[0] > sNow[1] ? a : b)) + ' won</span>')
       : '<span class="badge ' + (Math.abs(o.win - o.loss) < 0.2 ? 'warn' : 'good') + '" style="margin-left:auto">' + esc(U.teamAbbr(o.win >= o.loss ? a : b)) + ' ' + U.pct(Math.max(o.win, o.loss)) + ' to win</span>';
-    var h = '<div class="u-mb card lv-card' + (a === me || b === me ? ' mine-card' : '') + '"><h2 class="u-wrap">' + U.teamBadge(a) + ' ' + esc(U.teamName(a)) + ' <span class="num">' + sNow[0] + '</span><span class="muted">–</span><span class="num">' + sNow[1] + '</span> ' + esc(U.teamName(b)) + ' ' + U.teamBadge(b) + (sNow[2] ? ' <span class="small muted">(' + sNow[2] + ' tied)</span>' : '') + badge + '</h2>';
+    var h = '<div class="u-mb card lv-card' + (a === me || b === me ? ' mine-card' : '') + '">' + title(a, b, sNow[0], sNow[1], sNow[2], badge);
     // "now" only while the feed is fresh (eighth HQ usability test: "On the ice now" under "Not live · 7 h ago")
     if (onA || onB) h += '<p class="u-mt0 u-mbs small"><span class="' + (feed.fresh() ? 'bad' : 'faint') + '">●</span> ' + (feed.fresh() ? 'On the ice now' : 'On the ice at the last update' + (sc.asOf ? ', ' + esc(ago(sc.asOf)) : '')) + ': ' + esc(U.teamAbbr(a)) + ' ' + onA + ', ' + esc(U.teamAbbr(b)) + ' ' + onB + ' players.</p>';
     // on a phone the other matchups start as their score line; the categories open with this button
@@ -331,8 +336,8 @@
     if (!games.length) return h + '<p class="muted">No head-to-head schedule stored for this week.</p>';
     games.forEach(function (g) {
       var va = W.vec[g.a], vb = W.vec[g.b], key = W.n + ':' + g.a + '|' + g.b, id = 'p' + key.replace(/[^A-Za-z0-9]/g, '_');
-      var res = g.sa.W === g.sb.W ? '<span class="u-right badge warn">Tied</span>' : '<span class="u-right badge good">' + esc(g.sa.W > g.sb.W ? g.a : g.b) + ' won</span>';
-      h += '<div class="u-mb card lv-card' + (g.a === me || g.b === me ? ' mine-card' : '') + '"><h2 class="u-wrap">' + U.teamBadge(g.a) + ' ' + esc(U.teamName(g.a)) + ' <span class="num">' + g.sa.W + '</span><span class="muted">–</span><span class="num">' + g.sb.W + '</span> ' + esc(U.teamName(g.b)) + ' ' + U.teamBadge(g.b) + (g.sa.T ? ' <span class="small muted">(' + g.sa.T + ' tied)</span>' : '') + res + '</h2>' +
+      var res = g.sa.W === g.sb.W ? '<span class="u-right badge warn">Tied</span>' : '<span class="u-right badge good">' + esc(U.teamName(g.sa.W > g.sb.W ? g.a : g.b)) + ' won</span>';
+      h += '<div class="u-mb card lv-card' + (g.a === me || g.b === me ? ' mine-card' : '') + '">' + title(g.a, g.b, g.sa.W, g.sb.W, g.sa.T, res) +
         '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false">Categories ▾</button><div class="lv-body">' +
         '<div class="tbl-wrap"><table class="t"><thead><tr><th>Cat</th><th class="num">' + esc(U.teamAbbr(g.a)) + '</th><th class="num">' + esc(U.teamAbbr(g.b)) + '</th><th class="num" title="Share of the other 13 teams this number would have beaten that week">' + esc(U.teamAbbr(g.a)) + ' vs league</th><th class="num">' + esc(U.teamAbbr(g.b)) + ' vs league</th></tr></thead><tbody>' +
         E.CATS.map(function (cat, c) {

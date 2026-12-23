@@ -291,8 +291,8 @@
         if (st.grinder && st.grinder.l[6] + st.grinder.l[7] >= 12) parts.push(['Grinder', st.grinder]);
         if (st.goalie) parts.push(['Goalie of the week', st.goalie]);
         li.className = '';
-        li.innerHTML = '<b>Players of the week</b> (locked starters): ' + parts.map(function (x) { return x[0] + ': ' + ui.plink(x[1].p) + ' (' + esc(x[1].t) + '), ' + esc(lineTxt(x[1])); }).join('; ') + '.';
-        starsTxt = parts.map(function (x) { return x[0] + ': ' + x[1].p.n + ' (' + x[1].t + '), ' + lineTxt(x[1]); });
+        li.innerHTML = '<b>Players of the week</b> (locked starters): ' + parts.map(function (x) { return x[0] + ': ' + ui.plink(x[1].p) + ' (' + esc(U.teamName(x[1].t)) + '), ' + esc(lineTxt(x[1])); }).join('; ') + '.';
+        starsTxt = parts.map(function (x) { return x[0] + ': ' + x[1].p.n + ' (' + U.teamName(x[1].t) + '), ' + lineTxt(x[1]); });
         // lineup regret of the week: the one swap that would have changed a result most
         var RG = DP.lineupRegrets ? DP.lineupRegrets(n) : null, rg = RG && RG[0], rli = U.qs('#wk-regret', el);
         if (rli && rg && rg.gain >= 2) { rli.hidden = false; rli.innerHTML = '<b>Lineup regret of the week:</b> ' + DP.regretText(rg) + ' <span class="muted">(' + RG.filter(function (x) { return x.flip; }).length + ' matchup' + (RG.filter(function (x) { return x.flip; }).length === 1 ? '' : 's') + ' a single swap would have flipped)</span>'; }
