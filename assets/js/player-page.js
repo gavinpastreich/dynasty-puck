@@ -112,7 +112,7 @@
     h += stat('Market value', U.m(p.mkt), 'at ' + U.m(E.dollarPerWAR, 2) + ' per WAR', 'What the league pays per win above replacement, applied to this player.');
     h += stat(p.gm ? 'Contract surplus' : 'Pickup value', U.sm(p.surplus), p.gm ? 'market − salary (' + DP.sy(0) + ')' : 'vs a $1M signing', '');
     var rng = E.dvRange ? E.dvRange(p) : null;
-    h += stat('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p, ' · ') + (rng && rng.hi - rng.lo > 0.15 ? 'range ' + U.fmt(rng.lo, 1) + ' to ' + U.fmt(rng.hi, 1) : 'discounted wins, 7 seasons'), 'Sum of projected WAR ' + DP.sy(0) + ' to ' + DP.sy(6) + ' net of ' + (E.LAMBDA * 100) + '% of cap cost, discounted ' + E.DISCOUNT + '/yr, contract rules applied.');
+    h += stat('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p, ' · ') + (DP.dvAfter(p) ? DP.dvAfter(p) + ' · ' : '') + (rng && rng.hi - rng.lo > 0.15 ? 'range ' + U.fmt(rng.lo, 1) + ' to ' + U.fmt(rng.hi, 1) : 'discounted wins, 7 seasons'), 'Sum of projected WAR ' + DP.sy(0) + ' to ' + DP.sy(6) + ' net of ' + (E.LAMBDA * 100) + '% of cap cost, discounted ' + E.DISCOUNT + '/yr, contract rules applied.');
     if (grad) h += stat('Career NHL GP', (p.cgp || 0) + ' / ' + grad.thr, grad.status === 'graduated' ? 'already graduated' : grad.week !== null ? 'projected to graduate wk ' + (grad.week + 1) + (grad.date ? ' (' + U.date(grad.date) + ')' : '') : 'not projected to graduate in ' + DP.sy(0), 'MNR graduation uses career NHL regular-season GP: ' + E.RULES.gradSkater + ' skaters / ' + E.RULES.gradGoalie + ' goalies.');
     else h += stat('Career NHL GP', U.fmt(p.cgp || 0), p.cgps === 'est' ? 'estimate (' + DP.sy(-1) + ' only)' : 'regular season, NHL API', '');
     h += '</div>';
@@ -176,11 +176,15 @@
         '<div class="small muted">10th to 90th percentile of the model\'s outcomes, on the league\'s scale (the bar runs to the best ceiling of any rostered player, ' + U.fmt(span, 0) + ')' + (rng.pNhl !== null && rng.pNhl !== undefined ? '; chance of an NHL career ' + U.pct(rng.pNhl) : '') + (rng.hi - p.DV > Math.max(5, 0.6 * Math.max(1, p.DV)) ? '. <b class="good">Big upside</b>: the good case is worth far more than the expected value.' : rng.hi - rng.lo < 0.3 * Math.max(1, p.DV) ? '. A safe value: a narrow range.' : '.') + ' <a href="#/rules">How it works</a></div></div>';
     }
     h += C.lines(yrs, [{ name: 'Projected WAR', values: p.yWar.map(function (x) { return +x.toFixed(2); }) }, { name: 'Value net of cap cost', values: p.yVal.map(function (x) { return +x.toFixed(2); }), color: 'var(--s3)' }], { height: 170, title: 'Dynasty outlook' });
-    h += '<div class="tbl-wrap"><table class="t pout"><thead><tr><th>Season</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y.slice(2) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    // what is signed, and what is only the model's next contract, look different (a tester took $7.35M in 2028-29 for signed money)
+    var signed = function (y) { return p.ct === 'MNR' ? p.yStatus[y] === 'MNR' : typeof (p.cy || [])[y] === 'number'; }, est = p.gm && p.yCost.some(function (c, y) { return c !== null && !signed(y); });
+    var gone = p.gm ? (p.yDec || []).filter(function (d) { return d.kind !== 'grad' && d.opts && d.opts.length && !d.pick; })[0] : null;
+    h += '<h3 class="lab u-mts" id="pc-cy">Contract by season</h3><div class="tbl-wrap"><table class="t pout"><thead><tr><th>Season</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y.slice(2) + '</th>'; }).join('') + '</tr></thead><tbody>';
     h += '<tr><td title="His age on Sep 16 of each season, the age the projections use">Age on Sep 16</td>' + E.YEARS.map(function (_, y) { return '<td class="num">' + (p.age ? Math.floor(p.age + y) : '–') + '</td>'; }).join('') + '</tr>';
-    h += '<tr><td>Cap hit</td>' + p.yCost.map(function (c) { return '<td class="num">' + (c === null ? '<span class="faint">–</span>' : U.m(c, c < 10 ? 2 : 1)) + '</td>'; }).join('') + '</tr>';
-    h += '<tr><td>Status</td>' + p.yStatus.map(function (s) { return '<td class="num small">' + esc(s === 'contract' ? '' : s) + '</td>'; }).join('') + '</tr>';
+    h += '<tr><td>Cap hit</td>' + p.yCost.map(function (c, y) { return '<td class="num">' + (c === null ? '<span class="faint">–</span>' : signed(y) ? U.m(c, c < 10 ? 2 : 1) : '<i class="muted">~' + U.m(c, c < 10 ? 2 : 1) + '</i>') + '</td>'; }).join('') + '</tr>';
+    h += '<tr><td>Status</td>' + p.yStatus.map(function (s, y) { return '<td class="num small">' + (gone && gone.y === y ? 'RFA, let go' : p.gm && !signed(y) && p.yCost[y] !== null ? '<i class="muted">' + esc(s) + '</i>' : esc(s === 'contract' ? 'signed' : s)) + '</td>'; }).join('') + '</tr>';
     h += '<tr><td>WAR</td>' + p.yWar.map(function (w) { return '<td class="num">' + U.fmt(w, 1) + '</td>'; }).join('') + '</tr></tbody></table></div>';
+    if (est || gone) h += '<p class="small muted u-mts">' + (est ? '<i>~ in italics</i>: not signed, the contract the model expects next. ' : '') + (gone ? '<b>RFA, let go</b>: he can be re-signed in the summer of ' + DP.yr(gone.y) + ', but at the league\'s prices the model wouldn\'t.' : '') + '</p>';
     h += dec;
     if (p._pros) {
       var pr = p._pros;
@@ -326,7 +330,7 @@
       var t = h.textContent.replace(/^[^A-Za-z0-9]+/, '').trim(), m = JUMP.filter(function (j) { return j[0].test(t); })[0];
       return '<button type="button" class="chip" data-jump="' + i + '">' + esc(m ? m[1] : t.split(/[:·(]/)[0].trim().split(' ').slice(0, 3).join(' ')) + '</button>';
     }).join('');
-    U.qsa('[data-jump]', box).forEach(function (b) { b.addEventListener('click', function () { var h = hs[+b.dataset.jump]; if (!el.contains(h)) h = heads()[+b.dataset.jump];   /* a card drawn again since (Splits in the game log) has a new heading */ if (h) DP.unfold(h); if (h) h.closest('.card').scrollIntoView({ behavior: U.glide(), block: 'start' }); }); });
+    U.qsa('[data-jump]', box).forEach(function (b) { b.addEventListener('click', function () { var h = hs[+b.dataset.jump]; if (!el.contains(h)) h = heads()[+b.dataset.jump];   /* a card drawn again since (Splits in the game log) has a new heading */ if (h) DP.unfold(h); var cy = b.textContent === 'Contract' && U.qs('#pc-cy', el); if (h) (cy && cy.offsetParent ? cy : h.closest('.card')).scrollIntoView({ behavior: U.glide(), block: 'start' }); }); });
   };
   DP.similarPlayers = function (p, n) {
     if (!p || !p.r) return [];

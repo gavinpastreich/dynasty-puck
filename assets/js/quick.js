@@ -39,7 +39,7 @@
     var h = '<div class="qv-grab" aria-hidden="true"></div><div class="phead">' + DP.headshot(p, 56) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + esc(p.t || 'No NHL team') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.age ? ' · Age ' + U.fmt(U.ageNow(p), 1) : '') + '</div></div></div>';
     h += '<div class="qv-c">' + (p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' : p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ') + ui.pill(p.ct) + (p.gm ? ' <b>' + U.m(p.sal26) + '</b><span class="muted">' + thru(p) + '</span>' : '') + (DP.fsTag && p.gm ? ' ' + DP.fsTag(p) : '') + '</div>';
     h += DP.injLine(p);
-    h += '<div class="stats">' + DP.statTile('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p) || 'over 7 seasons') +
+    h += '<div class="stats">' + DP.statTile('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p) || DP.dvAfter(p) || 'over 7 seasons') +
       (p.r ? DP.statTile('Season value (WAR)', U.fmt(p.WAR, 1), U.ord(p.posRank) + ' among ' + DP.slotText(p)) : g ? DP.statTile('Career NHL games', (p.cgp || 0) + ' / ' + g.thr, g.status === 'graduated' ? 'already graduated' : 'graduation limit') : DP.statTile('Season value (WAR)', '–', 'no ' + DP.sy(0) + ' NHL projection')) + '</div>';
     if (DP.whySlot) h += DP.whySlot(p.id);   // why his value moved
     if (S) h += '<h3 class="lab">' + DP.sy(0) + ' so far</h3>' + cells(S);
