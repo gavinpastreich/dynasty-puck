@@ -52,7 +52,7 @@ const G = {
     'days_check',
     'baddata_check',
   ],
-  auction: ['check_auction_core', 'check_auction_random', 'check_auction_mocks', 'check_auction_server', 'check_auction_alerts', 'check_auction_testnight', 'check_auction_security', 'check_auction_days', 'check_auction_crash',
+  auction: ['check_auction_core', 'check_auction_random', 'check_auction_mocks', 'check_auction_referee', 'check_auction_server', 'check_auction_alerts', 'check_auction_testnight', 'check_auction_security', 'check_auction_days', 'check_auction_crash',
     ['auction_browser_check', [], 2], 'auction_network_check', 'auction_rules_browser_check', 'auction_manager_browser_check', 'auction_plan_browser_check', 'auction_guard_browser_check', 'auction_big_browser_check', 'auction_turns_browser_check', 'auction_night_browser_check',
     'auction_entry_browser_check', 'auction_game_browser_check', 'auction_testnight_browser_check', 'check_auction_roundtrip', 'auction_recap_check'],
   room: [['auction_browser_check', [], 2], 'auction_manager_browser_check', 'auction_testnight_browser_check', 'auction_network_check', 'auction_rules_browser_check', 'auction_plan_browser_check',

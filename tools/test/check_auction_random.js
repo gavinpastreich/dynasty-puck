@@ -16,6 +16,7 @@
      - replaying the moves that counted rebuilds the same auction to the letter, a save and a reload in the middle included.
    A failure is cut down to the few moves that cause it and printed with its seed.
    Usage: node tools/test/check_auction_random.js [--secs 40] [--seed N (that auction only)] [--from N] [--steps 220] [-v]
+     --dump <folder> [--count 20]    only writes that many auctions down for the referee (auction_trace.js, auction_referee.py)
    (GitHub runs it for five minutes with each push and starts from other auctions every time: RANDOM_SECS and RANDOM_FROM) */
 'use strict';
 const path = require('path');
@@ -277,6 +278,12 @@ function run(seed) {
   } catch (e) { return { C, recs, setup, e }; }
 }
 
+const DUMP = process.argv.indexOf('--dump');
+if (DUMP > 0) {
+  const T = require('./auction_trace.js'), dir = process.argv[DUMP + 1], n = ONE ? 1 : arg('--count', 20);
+  for (let seed = ONE || FROM, k = 0; k < n; k++, seed++) { const x = run(seed), base = A.create(cp((x.C || {}).setup || x.setup), T0); T.write(path.join(dir, 'random-' + seed + '.jsonl'), base, x.recs); }
+  process.exit(0);
+}
 const t1 = Date.now(), seen = {}, tot = {}; let runs = 0, moves = 0, refused = 0, fails = 0, sales = 0;
 for (let seed = ONE || FROM; ONE ? seed === ONE : (Date.now() - t1 < SECS * 1000 && fails < 6); seed++) {
   const x = run(seed); runs++; moves += x.C.kept.length; refused += x.recs.length - x.C.kept.length; sales += x.C.S.log.filter((e) => e.k === 'sold').length;
