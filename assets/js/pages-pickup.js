@@ -31,7 +31,8 @@
   DP.roomCap = function (R) { return R.cap + DP.E.sum(R.moves.slice(0, R.over).map(DP.roomFrees)); };
 
   // a team's week with a free agent on the roster (or p left out: without one), two ways: big = the best lineup, which may
-  // also call up the team's own players from a Minors or IR slot, and small = the best one from Active + Bench and him, when
+  // also call up the team's own players from a Minors or IR slot, each of them worth it by himself (E.earned; when none is,
+  // the best one with them all), and small = the best one from Active + Bench and him, when
   // big calls anybody up. small is the one to set when the call-ups are worth no more than a wash against B, their lineup, or
   // not enough for the players who have to be dropped for them (E.upFloor, as in the lineup check, DP.lineupChk). The optimizer picks by weekly value, so a call-up can be worth nothing
   // against this opponent, or less. The one choice for the Pickup Planner and for the way from
@@ -40,14 +41,22 @@
   DP.pickupWeek = function (team, wi, p, B, punt) {
     var E = DP.E, off = {}, ros = p ? E.rosters[team].concat([p]) : E.rosters[team], P = punt && punt.length;
     ros.forEach(function (x) { if (x !== p && (x.fs === 'M' || x.fs === 'IR')) off[x.id] = 1; });
+    var val = function (Q) { return P ? DP.mycats.kept(Q.map(function (x) { return x.w + x.t / 2; }), punt) : expCats(Q); }, forK = function (f) { return P ? E.withWeights(DP.mycats.zero(punt), f) : f(); };
     var way = function (o) {
-      var week = function () { return E.teamWeek(ros, wi, o); }, A = week(), K = P ? E.withWeights(DP.mycats.zero(punt), week) : A, Q = E.matchupProbs(K, B);
-      return { A: A, K: K, Q: Q, e: P ? DP.mycats.kept(Q.map(function (x) { return x.w + x.t / 2; }), punt) : expCats(Q) };
+      var week = function () { return E.teamWeek(ros, wi, o); }, A = week(), K = P ? forK(week) : A, Q = E.matchupProbs(K, B);
+      return { A: A, K: K, Q: Q, e: val(Q) };
     };
     var ids = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p.id; }); }, up = function (A) { return ids(A).some(function (id) { return off[id]; }); };
     var inn = function (A) { var l = ids(A); return p && l.indexOf(p.id) < 0 ? l.concat(p.id) : l; };   // (he takes a spot on the bench too)
-    var big = way({ injuries: true }), small = up(big.A) || (P && up(big.K)) ? way({ injuries: true, exclude: off }) : null;
-    var s = !!small && small.e > big.e - E.upFloor(team, wi, inn(big.A), inn(small.A)), w = s ? small : big;
+    var big = way({ injuries: true }), small = up(big.A) || (P && up(big.K)) ? way({ injuries: true, exclude: off }) : null, none = false;
+    if (small) {
+      var was = {}, no = Object.assign({}, off); ros.forEach(function (x) { if (!off[x.id]) was[x.id] = 1; });
+      var L = E.earned(team, wi, big.K, was, function (sit) { return forK(function () { return E.teamWeek(ros, wi, { injuries: true, sit: sit }); }); }, function (A) { return val(E.matchupProbs(A, B)); }, p && p.id);
+      ids(L).forEach(function (id) { delete no[id]; });
+      none = !up(L);
+      if (!none && Object.keys(off).some(function (id) { return no[id] && (ids(big.A).indexOf(id) >= 0 || ids(big.K).indexOf(id) >= 0); })) big = way({ injuries: true, exclude: no });
+    }
+    var s = !!small && (none || small.e > big.e - E.upFloor(team, wi, inn(big.A), inn(small.A))), w = s ? small : big;
     return { small: s, A: w.A, K: w.K, Q: w.Q, e: w.e, ways: { big: big, small: small } };
   };
 

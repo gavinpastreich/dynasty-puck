@@ -621,11 +621,13 @@
     return n > 80 ? out.sort(byValue) : out;
   }
   // weekly-lock optimizer: best 12F / 6D / 2G from every owned player (MNR included)
+  // opts.sit: players (ids) who don't start but can be on the bench (E.earned); opts.exclude: not there at all
   E.lineup = function (roster, wi, opts) {
-    var L = E.RULES.lineup, excl = (opts && opts.exclude) || null, inj = opts && opts.injuries, only = (opts && opts.only) || null;
+    var L = E.RULES.lineup, excl = (opts && opts.exclude) || null, inj = opts && opts.injuries, only = (opts && opts.only) || null, sit = (opts && opts.sit) || null;
     // injuries: keep players the weekly rule has out of a lineup being chosen; a lineup already set keeps them (their
     // games are the chance they are back, E.games)
-    var pool = ranked(roster.filter(function (p) { return p.r && (!excl || !excl[p.id]) && (!only || only[p.id]) && (!inj || only || !E.injuredOut(p, wi)); }), wi);
+    var pool = ranked(roster.filter(function (p) { return p.r && (!excl || !excl[p.id]) && (!only || only[p.id]) && (!inj || only || !E.injuredOut(p, wi)); }), wi), all = pool;
+    if (sit) pool = all.filter(function (x) { return !sit[x.p.id]; });
     var G = [], D = [], F = [], n = pool.length, k, x; mark++;
     for (k = 0; k < n && G.length < L.G; k++) if (pool[k].p.G) take(pool[k], G);
     if (only) {
@@ -658,12 +660,12 @@
     // more than an empty place (the lineup check's "without calling anyone up" left two empty: BULLIES, Week 14, 3.4 expected
     // categories where the lineup as set had 3.5). One on the bench or IR is never put in. 2026-12-23
     if (inj && G.length + D.length + F.length < L.G + L.D + L.F) {
-      ranked(roster.filter(function (p) { return p.r && p.fs === 'A' && !taken(p) && !(excl && excl[p.id]) && E.injuredOut(p, wi); }), wi).forEach(function (x) {
+      ranked(roster.filter(function (p) { return p.r && p.fs === 'A' && !taken(p) && !(excl && excl[p.id]) && !(sit && sit[p.id]) && E.injuredOut(p, wi); }), wi).forEach(function (x) {
           var A = !x.v ? null : x.p.G ? (G.length < L.G ? G : null) : (x.p.D || x.p.fd) && D.length < L.D ? D : (!x.p.D || x.p.fd) && F.length < L.F ? F : null;
           if (A) take(x, A);
         });
     }
-    return { F: F, D: D, G: G, bench: benchOf(roster, pool, excl, inj, wi) };
+    return { F: F, D: D, G: G, bench: benchOf(roster, all, excl, inj, wi) };
   };
   // bench: players already on the active roster. A bench spot doesn't score, so it never pulls anyone up from a Minors
   // or IR slot (it named a graduated MNR player, whose promotion can't be undone. Tenth HQ usability test). Short of
@@ -1838,10 +1840,78 @@
     };
     return Math.max(E.WASH, E.DROP_WORTH * (drops(big) - drops(small)));
   };
+  // A suggested lineup with only the changes that earn their place. A = the lineup, was = who may start without a word (ids: the
+  // lineup as set, or everybody in an Active or Bench slot); every other starter in A has to bring in what E.upFloor asks with
+  // the rest of A in place, or he is left out, the one furthest from it first. (All the changes were weighed as one: a call-up
+  // worth 0.00, or a swap that cost a little, came along with a good one. 2026-12-23) Two who only pay together stay: without
+  // either one the other's worth goes too. A call-up is measured against everybody already in an Active or Bench slot, a bench
+  // player against the ones he starts for; for a place nobody else could fill he only has to be better than nobody.
+  // week(sit) = the best lineup without starting those players (ids), val(A) = what it can expect to win. fa: a free agent (id)
+  // who takes a spot whether he starts or not
+  E.earned = function (team, wi, A, was, week, val, fa) {
+    var ids = function (X) { return X.lu.F.concat(X.lu.D, X.lu.G).map(function (x) { return x.p.id; }); }, ros = E.rosters[team], no = {}, act = {}, has = function (l) { return fa && l.indexOf(fa) < 0 ? l.concat(fa) : l; };
+    ros.forEach(function (p) { if (p.fs === 'A' || p.fs === 'R') act[p.id] = 1; });
+    for (;;) {
+      var on = ids(A), add = on.filter(function (id) { return !was[id]; }), v = add.length ? val(A) : 0, out = null;
+      add.forEach(function (id) {
+        var o = {}; o[id] = 1;   // (a bench player left out for a wash is still there to do a call-up's job)
+        ros.forEach(function (p) { if ((act[id] || !act[p.id]) && (no[p.id] || (!was[p.id] && on.indexOf(p.id) < 0))) o[p.id] = 1; });
+        var L = week(o), l = ids(L), f = E.upFloor(team, wi, has(on), has(l)), d = v - val(L) - (act[id] && l.length < on.length && f <= E.WASH ? 0 : f);
+        if (d < 0 && (!out || d < out.d)) out = { d: d, id: id, L: L };
+      });
+      if (!out) return A;
+      no[out.id] = 1; A = out.L;
+    }
+  };
+  // The usual lineup optimizer values a stat by what it's worth in an even matchup. Against one known opponent a category
+  // you'll win or lose by a mile is worth little, and a close one is worth a lot: weight each category by how likely one more
+  // unit is to flip it (the normal density at the projected margin). punt: the categories a team gives up (mycats.js), no weight
+  E.flipWeights = function (A, B, punt) {
+    var a = E.catVec(A), b = E.catVec(B), mult = {};
+    E.CATS.forEach(function (cat, c) {
+      if (punt.indexOf(cat.k) >= 0) { mult[cat.k] = 0; return; }
+      if (a.mu[c] === null || b.mu[c] === null) { mult[cat.k] = 1; return; }
+      if (cat.k === 'SHO') { mult.SHO = Math.max(0.1, E.shoGain(a.sho.p, b.sho.p) / E.W8.SHO); return; }
+      var z = (a.mu[c] - b.mu[c]) / Math.sqrt(Math.max(1e-9, a.va[c] + b.va[c]));
+      mult[cat.k] = Math.max(0.1, Math.exp(-0.5 * z * z));
+    });
+    return mult;
+  };
+  // The lineup to set for week wi: the one answer for the lineup check, the Weekly Matchup and the alerts (each picked its own,
+  // so on a near-tie the Team Hub started a player the Weekly Matchup sat. 2026-12-23). B = the opponent's week (null: none yet),
+  // val(A) = what a lineup can expect to win. Two passes of E.flipWeights over the best lineup against the league (base).
+  // Active + Bench: starting a Minors or IR player adds him to the active roster, so past the limit someone has to go
+  // (tenth HQ usability test: "4 changes" that made it 25 of 23, the bench holding 5). stay = the best lineup without
+  // calling anyone up. A call-up has to be worth more than a wash, and more than that when somebody has to be dropped for
+  // it (E.upFloor): TommyG10, Week 14: "start Fowler", who graduates that week, and drop Ekman-Larsson for it, for 9.20
+  // against 9.18. Each change on its own first (E.earned; a starter who is out or has no games has no claim to his place),
+  // then all the call-ups together. Otherwise stay is the lineup to set
+  // The lineup as set is one of the lineups to choose from, whatever the weekly values say: the best one can't project less
+  // than it does (asSet = that lineup, with who is left on the bench)
+  E.toSet = function (team, wi, B, val, punt) {
+    var ros = E.rosters[team], act = E.setLineupIds(team), notAR = {}, was = {}, set = act ? E.teamWeek(ros, wi, { only: act, injuries: true }) : null, eSet = set ? val(set) : null;
+    var ids = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p.id; }); };
+    ros.forEach(function (p) { if (p.fs !== 'A' && p.fs !== 'R') notAR[p.id] = 1; if (act ? act[p.id] && p.r && !E.injuredOut(p, wi) && E.games(p, wi).N : !notAR[p.id]) was[p.id] = 1; });
+    var find = function (off) {
+      var week = function (sit) { return E.teamWeek(ros, wi, { injuries: true, exclude: off, sit: sit }); };
+      var base = week(), eBase = val(base), A = base, v = eBase, w = {}, cur = base; (punt || []).forEach(function (k) { w[k] = 0; });
+      for (var it = 0; B && it < 2; it++) { var m = E.flipWeights(cur, B, punt || []); cur = E.withWeights(m, week); var e = val(cur); if (e > v + 1e-6) { A = cur; v = e; w = m; } }
+      var L = E.earned(team, wi, A, was, function (sit) { return E.withWeights(w, function () { return week(sit); }); }, val), T = { base: base, eBase: eBase, tuned: L, eTuned: L === A ? v : val(L) };
+      if (set && eSet > T.eTuned) {
+        mark++; set.lu.F.concat(set.lu.D, set.lu.G).forEach(function (x) { MARK[numOf(x.p)] = mark; });   // who has a place (taken)
+        var pool = ros.filter(function (p) { return p.r && !E.injuredOut(p, wi); }).map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; });
+        T.tuned = Object.assign({}, set, { lu: { F: set.lu.F, D: set.lu.D, G: set.lu.G, bench: benchOf(ros, pool, null, true, wi) } }); T.eTuned = eSet;
+      }
+      return T;
+    };
+    var T = find(null), on = ids(T.tuned), s = E.spots(team, on), S = s.up.length || s.over ? find(notAR) : null;
+    if (S && s.up.length && T.eTuned - S.eTuned < E.upFloor(team, wi, on, ids(S.tuned))) T = S;
+    T.eStay = S ? S.eTuned : null; T.set = set; T.eSet = eSet;
+    return T;
+  };
   E.lineupCheck = function (team, wi) {
     var ros = E.rosters[team], act = E.setLineupIds(team);
     if (!act || wi === null || wi === undefined) return null;
-    var opt = E.teamWeek(ros, wi, { injuries: true }), set = E.teamWeek(ros, wi, { only: act, injuries: true });
     var opp = E.opponent(team, wi), oppW = null;
     if (opp) { var oa = E.setLineupIds(opp); oppW = E.teamWeek(E.rosters[opp], wi, oa ? { only: oa, injuries: true } : { injuries: true }); }
     var exp = function (A) {
@@ -1851,28 +1921,7 @@
       return s / n;
     };
     var ids = function (lu) { var o = {}; lu.F.concat(lu.D, lu.G).forEach(function (x) { o[x.p.id] = x; }); return o; };
-    // Active + Bench: starting a Minors or IR player adds him to the active roster, so past the limit someone has to go
-    // (tenth HQ usability test: "4 changes" that made it 25 of 23, the bench holding 5). stay = the best lineup without
-    // calling anyone up. A call-up has to be worth more than a wash, and more than that when somebody has to be dropped for
-    // it (E.upFloor), against this week's opponent: the optimizer picks by weekly value at an even matchup (TommyG10, Week 14: Fowler for Sorokin, 9.329
-    // expected cats against 9.330 without him; "start Fowler", who graduates that week, and drop Ekman-Larsson for it, for
-    // 9.20 against 9.18). Otherwise stay is the lineup to set
-    // The lineup as set is one of the lineups to choose from, whatever the weekly values say: the best one can't project less
-    // than it does (asSet = that lineup, with who is left on the bench)
-    var asSet = function () {
-      var used = ids(set.lu), pool = ros.filter(function (p) { return p.r && !E.injuredOut(p, wi); }).map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; });
-      mark++; Object.keys(used).forEach(function (id) { MARK[numOf(used[id].p)] = mark; });   // who has a place (taken)
-      return Object.assign({}, set, { lu: { F: set.lu.F, D: set.lu.D, G: set.lu.G, bench: benchOf(ros, pool, null, true, wi) } });
-    };
-    var notAR = {}, stay = null;
-    ros.forEach(function (p) { if (p.fs !== 'A' && p.fs !== 'R') notAR[p.id] = 1; });
-    var S0 = E.spots(team, Object.keys(ids(opt.lu)));
-    if (S0.up.length || S0.over) {
-      stay = E.teamWeek(ros, wi, { injuries: true, exclude: notAR });
-      if (exp(set) > exp(stay)) stay = asSet();
-      if (exp(opt) - exp(stay) < E.upFloor(team, wi, Object.keys(ids(opt.lu)), Object.keys(ids(stay.lu)))) opt = stay;
-    }
-    if (exp(set) > exp(opt)) opt = asSet();
+    var T = E.toSet(team, wi, oppW, exp), opt = T.tuned, set = T.set;
     var io = ids(opt.lu), is = ids(set.lu);
     var start = Object.keys(io).filter(function (id) { return !is[id]; }).map(function (id) { return io[id]; });
     var sit = Object.keys(is).filter(function (id) { return !io[id]; }).map(function (id) { return is[id]; });
@@ -1891,9 +1940,9 @@
     if (over > 0) {
       var keep = {}; Object.keys(io).forEach(function (id) { keep[id] = 1; });
       var mv = E.roomMoves(team, wi, keep);
-      room = { team: team, lim: S.lim, now: S.now, up: S.up.length, over: over, moves: mv.slice(0, over), alt: mv.slice(over, over + 3), short: Math.max(0, over - mv.length), eStay: exp(stay) };
+      room = { team: team, lim: S.lim, now: S.now, up: S.up.length, over: over, moves: mv.slice(0, over), alt: mv.slice(over, over + 3), short: Math.max(0, over - mv.length), eStay: T.eStay };
     }
-    return { wi: wi, opp: opp, opt: opt, set: set, eOpt: exp(opt), eSet: exp(set), start: start.sort(byV), sit: sit.sort(byV).reverse(),
+    return { wi: wi, opp: opp, opt: opt, set: set, eOpt: T.eTuned, eSet: T.eSet, start: start.sort(byV), sit: sit.sort(byV).reverse(),
       hurt: hurt, dead: dead, nAct: Object.keys(act).length, gFailSet: set.r.gFail, gFailOpt: opt.r.gFail, irCap: irCap, gradRisk: gradRisk, room: room };
   };
 
