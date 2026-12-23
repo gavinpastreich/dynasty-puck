@@ -1437,5 +1437,44 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   must(cm({ type: 'cm.settings', patch: { htdPct: 10 } }), 'over and reopened: the discount back'); must(cm({ type: 'cm.unsell', lot: id, how: 'reopen' }), 'over and reopened: at what it paid, he can go back up'); eq(A.room(S, 'B').money, was, 'over and reopened: B stands where it did');
 })();
 
+// the last players: nobody new goes up (a manager, a queue, a turn, a refill), the clocks run on, and with the last one sold it's over
+(function () {
+  let S; const cm = (at, a, m) => must(go(S, at, null, a, 1), 'last: ' + (m || a.type)), left = (pid) => lotFor(S, pid).ends, was = (k) => S.log.filter((e) => e.k === k), same = () => JSON.stringify(S);
+  // nominations a few each, with a queue waiting
+  S = mk({ settings: { openSecs: 600, extSecs: 120, nomPerTeam: 1 } }); no(go(S, T0, null, { type: 'cm.last' }, 1), 'last: not before the start', /started/); cm(T0, { type: 'cm.start' });
+  no(go(S, T0, null, { type: 'cm.last', off: 1 }, 1), 'last: nothing to take back', /already/); no(go(S, T0, 'A', { type: 'cm.last' }), 'last: not a manager\'s to call');
+  must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: p1 is up'); must(go(S, T0, 'A', { type: 'queue', on: 'now', items: [{ pid: 'p2' }] }), 'last: A queues p2'); const ends = left('p1');
+  no(go(S, T0 + M, null, { type: 'cm.end' }, 1), 'last: ending with a player up says what to do instead', /still up.*"Last players".*when he's sold/);
+  cm(T0 + M, { type: 'cm.last' }); eq([left('p1'), S.last, S.log[S.log.length - 1].n], [ends, { at: T0 + M, end: 1, t: 0 }, 1], 'last: his clock runs on'); eq(A.view(S, 'A').last, { at: T0 + M, end: 1 }, 'last: every page is told');
+  no(go(S, T0 + M, null, { type: 'cm.last' }, 1), 'last: called twice', /Nothing changed/); no(go(S, T0 + M, null, { type: 'cm.end' }, 1), 'last: it ends by itself', /ends by itself when he's sold/);
+  no(go(S, T0 + M, 'B', { type: 'nominate', pid: 'p3', amt: 100 }), 'last: a manager can\'t put anyone up', /commissioner called the last ones/); must(go(S, T0 + 2 * M, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 110 }), 'last: bids count as ever');
+  cm(T0 + 2 * M, { type: 'cm.nominate', team: 'C', pid: 'p4', amt: 100 }, 'the commissioner still can'); A.tick(S, ends); eq([S.status, S.lots.map((l) => l.pid)], ['live', ['p4']], 'last: p1 is sold, and A\'s queue puts nobody up with the nomination that came back');
+  A.tick(S, T0 + 12 * M); eq([S.status, was('end').length, was('end')[0].cm, was('note').length, S.lots.length], ['done', 1, undefined, 1, 0], 'last: the last one is sold and it\'s over, with the auction in a few lines');
+  // reopened to put something right: still nobody new, and it doesn't end again at once
+  cm(T0 + H, { type: 'cm.reopenAuction' }); A.tick(S, T0 + H + 1); eq([S.status, S.lots.length, S.last.end], ['live', 0, 0], 'last: reopened, it stays open and nobody goes up'); cm(T0 + H, { type: 'cm.unsell', lot: S.done.find((d) => d.pid === 'p1').id, how: 'reopen' }, 'the sale put back up'); A.tick(S, T0 + 2 * H); eq(S.status, 'live', 'last: sold again, and it waits for the commissioner');
+  cm(T0 + 2 * H, { type: 'cm.last', off: 1 }, 'taken back'); eq([S.last, A.view(S, 'A').last], [undefined, undefined], 'last: taken back leaves nothing'); A.tick(S, T0 + 2 * H); ok(!!lotFor(S, 'p2'), 'last: ... and A\'s queue goes on'); A.tick(S, T0 + 3 * H); eq(S.status, 'live', 'last: and the auction doesn\'t end by itself any more');
+  // the room stays open instead, and the other way round while they're up
+  must(go(S, T0 + 3 * H, 'B', { type: 'nominate', pid: 'p5', amt: 100 }), 'last: p5 is up'); cm(T0 + 3 * H, { type: 'cm.last', end: 0 }); A.tick(S, T0 + 4 * H); eq([S.status, S.lots.length], ['live', 0], 'last: with "stay open" it waits'); no(go(S, T0 + 4 * H, 'C', { type: 'nominate', pid: 'p6', amt: 100 }), 'last: ... with nobody new', /last ones/);
+  cm(T0 + 4 * H, { type: 'cm.last', end: 1 }, 'end after all'); eq(S.last.at, T0 + 3 * H, 'last: since when stays'); ok(A.nextDue(S) > 0 && A.nextDue(S) <= T0 + 4 * H, 'last: nobody up, so it is over at the next look'); A.tick(S, T0 + 4 * H); eq(S.status, 'done', 'last: over');
+  // turns: the clock to nominate stops, and the same team is on it again when it's taken back
+  S = mk({ settings: { nomMode: 'turns', nomSecs: 60, openSecs: 600, maxLots: 1 } }); cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: turns, p1 is up'); must(go(S, T0, 'B', { type: 'queue', on: 'late', items: [{ pid: 'p2' }] }), 'last: B\'s queue, for a turn that runs out'); eq(S.order[S.turn.i], 'B', 'last: B is on the clock');
+  cm(T0 + M, { type: 'cm.last', end: 0 }); eq(S.turn, null, 'last: turns, nobody is on the clock'); no(go(S, T0 + M, null, { type: 'cm.turn', team: 'C' }, 1), 'last: no turn to hand out', /let teams nominate again/); A.tick(S, T0 + H); A.tick(S, T0 + 2 * H); eq([S.lots.length, S.turn, S.paused, was('miss').length], [0, null, null, 0], 'last: turns, nobody misses a turn and nothing pauses');
+  cm(T0 + 2 * H, { type: 'cm.settings', patch: { nomMode: 'tokens' } }); cm(T0 + 2 * H, { type: 'cm.settings', patch: { nomMode: 'turns' } }); eq(S.turn, null, 'last: new rules hand no turn out either'); cm(T0 + 2 * H, { type: 'cm.last', off: 1 }); eq([S.order[S.turn.i], S.turn.ends], ['B', T0 + 2 * H + M], 'last: taken back, B is on the clock again, with a whole turn');
+  A.tick(S, T0 + 2 * H + M); ok(lotFor(S, 'p2').nomBy === 'B', 'last: ... and its queue has its turn'); cm(T0 + 3 * H, { type: 'cm.last' }); A.tick(S, T0 + 3 * H); eq(S.status, 'done', 'last: turns, over with the last one sold');
+  // paused, then called and taken back; the clock time left stays
+  S = mk({ settings: { nomMode: 'turns', nomSecs: 60, openSecs: 600 } }); cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: paused, p1 is up'); cm(T0 + M, { type: 'cm.pause' }); cm(T0 + 2 * M, { type: 'cm.last' }); A.tick(S, T0 + H); eq([S.status, S.lots.length], ['live', 1], 'last: called in a pause, his clock stands');
+  cm(T0 + H, { type: 'cm.resume' }); eq([left('p1') - T0 - H, S.turn], [9 * M, null], 'last: resumed with what he had left and nobody on the clock'); A.tick(S, T0 + H + 9 * M); eq(S.status, 'done', 'last: and over when he is sold');
+  // the overnight pause: his clock waits for the morning, and so does the end
+  S = mk({ settings: { openSecs: 6 * 3600, sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' }, sleepBids: false } }); const N = Date.UTC(2027, 6, 14, 2, 0); cm(N, { type: 'cm.start' }); must(go(S, N, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: p1 is up at 10 PM'); cm(N + M, { type: 'cm.last' });
+  A.tick(S, N + 8 * H); eq(S.status, 'live', 'last: overnight it isn\'t over'); eq(left('p1'), Date.UTC(2027, 6, 14, 16, 0), 'last: his clock goes on to noon'); A.tick(S, left('p1')); eq(S.status, 'done', 'last: over at noon');
+  // nominations that go to the winner: an empty board hands none out while nobody can go up, and does once it's taken back
+  S = mk({ settings: { openSecs: 600, extSecs: 120, nomPerTeam: 1, tokenTo: 'winner' } }); cm(T0, { type: 'cm.start' }); ['A', 'B', 'C', 'D'].forEach((t, i) => must(go(S, T0, t, { type: 'nominate', pid: 'p' + (i + 1), amt: 100 }), 'last: winner, ' + t)); ['p1', 'p2', 'p3', 'p4'].forEach((p) => { if (lotFor(S, p).by !== 'A') must(go(S, T0 + 1, 'A', { type: 'bid', lot: lotFor(S, p).id, amt: 110 }), 'last: A wins ' + p); });
+  cm(T0 + M, { type: 'cm.last', end: 0 }); A.tick(S, T0 + H); A.tick(S, T0 + 2 * H); eq([S.tok.B, S.dry], [0, undefined], 'last: no nominations handed out on an empty board'); cm(T0 + 2 * H, { type: 'cm.last', off: 1 }); A.tick(S, T0 + 2 * H); A.tick(S, T0 + 3 * H); eq(S.tok.B, 1, 'last: they are once teams can nominate again');
+  // an undo and a player taken down work as ever; with the last one down it's over
+  S = mk({ settings: { openSecs: 600, extSecs: 120 } }); cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'last: undo, p1 is up'); cm(T0, { type: 'cm.last' }); must(go(S, T0 + 1, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 110 }), 'last: B bids'); cm(T0 + 2, { type: 'cm.undo', lot: lotFor(S, 'p1').id }); eq([lotFor(S, 'p1').by, !!S.last], ['A', true], 'last: undone, and still the last players');
+  const copy = JSON.parse(same()); cm(T0 + 3, { type: 'cm.void', lot: lotFor(S, 'p1').id }); A.tick(S, T0 + 4); eq(S.status, 'done', 'last: the last one taken down, it\'s over'); A.tick(copy, T0 + 10 * M); eq(copy.status, 'done', 'last: a backup from before goes on the same way');
+  ok(/last,.*yes/.test(A.historyCsv(S)), 'last: the history file has it');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

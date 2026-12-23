@@ -97,6 +97,7 @@ function move(R, S, C) {
   if (r < 0.94) { const c = S.calls && R.pick(S.calls); if (c) return cm({ type: 'cm.call', pid: c.id, y: R.n(4) }); }
   if (r < 0.945) return cm({ type: 'cm.pool', pid: pid(), [R.pick(['remove', 'restore'])]: true });
   if (r < 0.955) return cm({ type: 'cm.pool', pid: pid(), htd: R.p(0.7) ? t : null });
+  if (r < 0.9575 || (S.last && R.p(0.15))) return cm({ type: 'cm.last', off: S.last && R.p(0.6) ? 1 : undefined, end: R.p(0.4) ? 0 : undefined });
   if (r < 0.96 || (!S.lots.length && R.p(0.02))) return cm({ type: 'cm.end' });
   if (r < 0.965) return cm({ type: 'cm.start', force: 1 });
   const P = {}, st = S.settings, one = [
@@ -170,7 +171,7 @@ function after(C, rec, pre, room0, bad) {
   } else if (S.status === 'live' && pre.status === 'live' && st.nomMode === 'tokens' && pre.settings.nomMode === 'tokens' && !(a.type === 'cm.team' && a.tok != null) && more) bad('nominations held and out went from ' + tokens(pre) + ' to ' + tokens(S));
   // since when nobody has been up with the auction running, and how long that has to last before nominations are given out
   const gap = Math.min(st.extSecs || st.openSecs, 3600) * 1000;
-  if (S.lots.length || pre.lots.length || S.paused || pre.paused || S.status !== 'live' || pre.status !== 'live') { C.empty = at; C.need = gap; } else C.need = (a.patch || {}).sleep ? 0 : Math.min(C.need, gap);
+  if (S.lots.length || pre.lots.length || S.paused || pre.paused || S.last || pre.last || S.status !== 'live' || pre.status !== 'live') { C.empty = at; C.need = gap; } else C.need = (a.patch || {}).sleep ? 0 : Math.min(C.need, gap);
   // lots: prices go up, clocks move only as the rules say
   const plain = !S.paused && !pre.paused && a.type !== 'cm.clock' && a.type !== 'cm.undo' && !(a.type === 'cm.settings');
   S.lots.forEach((L) => {
@@ -219,10 +220,15 @@ function after(C, rec, pre, room0, bad) {
   });
   // the clock again at the same moment has nothing more to do, and the next thing due is still ahead
   if (rec.tick ) { const Z = JSON.parse(J(S)); if (A.tick(Z, at) && A.tick(Z, at) && A.tick(Z, at)) bad('the clock never settles'); const n = A.nextDue(S); if (n && n <= at && S.status === 'live') bad('something due at ' + n + ' was left at ' + at); }
+  // after the last players are called no team, queue or turn puts anyone up; the ones up run on, and with the last one sold it's over
+  if (pre.last && S.last && !S.log.every((e) => e.s <= pre.seq || e.k !== 'open' || e.cm)) bad('a team put a player up after the last players were called');
+  if (S.last && S.turn) bad('a team is on the clock to nominate after the last players were called');
+  if (rec.tick && S.last && S.last.end && S.status === 'live' && !S.paused && !S.lots.length) bad('the last players are sold and the auction goes on');
+  if (rec.tick && pre.status === 'live' && S.status === 'done' && !(pre.last && pre.last.end && !S.lots.length)) bad('the auction ended by itself');
   // turns
   if (S.turn && !(S.turn.i >= 0 && S.turn.i < S.order.length)) bad('the turn is nobody\'s: ' + J(S.turn));
   if (S.turn && (st.nomMode !== 'turns' || S.status !== 'live')) bad('a turn with no turns');
-  if (rec.tick && S.status === 'live' && !S.paused && st.nomMode === 'turns') {
+  if (rec.tick && S.status === 'live' && !S.paused && !S.last && st.nomMode === 'turns') {
     if (S.turn ? !A.canTurn(S, S.order[S.turn.i]) : S.teams.some((x) => A.canTurn(S, x.t))) bad(S.turn ? 'Team ' + S.order[S.turn.i] + ' is on the clock and can\'t nominate' : 'nobody is on the clock and somebody can nominate');
     const full = st.maxLots && S.lots.length >= st.maxLots;
     if (S.turn && !!S.turn.ends !== !!(st.nomSecs && !full)) bad('the turn\'s clock is ' + (S.turn.ends ? 'running' : 'stopped') + ' on a ' + (full ? 'full' : 'free') + ' board');
@@ -291,7 +297,7 @@ for (let seed = ONE || FROM; ONE ? seed === ONE : (Date.now() - t1 < SECS * 1000
   L.slice(-14).forEach((r) => console.log('    +' + ((r.at - T0) / 1000 || 0) + ' s ' + (r.reload ? 'saved and loaded' : r.tick ? 'tick' : (r.by.t || '') + (r.by.c ? '*' : '') + ' ' + J(r.a).slice(0, 260))));
 }
 if (V) console.log(J(tot));
-const never = ['nominate', 'bid', 'max', 'queue', 'pass', 'call', 'cm.call', 'cm.calls', 'cm.sync', 'cm.assign', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.fixsale', 'cm.bid', 'cm.nominate', 'cm.clock', 'cm.turn', 'cm.order', 'cm.team', 'cm.pool', 'cm.settings', 'cm.end', 'cm.reopenAuction', 'cm.entered'].filter((k) => !tot[k]);
+const never = ['nominate', 'bid', 'max', 'queue', 'pass', 'call', 'cm.call', 'cm.calls', 'cm.sync', 'cm.assign', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.fixsale', 'cm.bid', 'cm.nominate', 'cm.clock', 'cm.turn', 'cm.order', 'cm.team', 'cm.pool', 'cm.settings', 'cm.end', 'cm.last', 'cm.reopenAuction', 'cm.entered'].filter((k) => !tot[k]);
 if (!ONE && runs > 100 && never.length) { fails++; console.log('FAIL never got through: ' + never.join(', ')); }
 Object.keys(seen).forEach((k) => { if (seen[k] > 1) console.log('  (' + seen[k] + ' auctions failed the same way: ' + k + ')'); });
 console.log((fails ? '❌' : '✅') + ' random auctions: ' + runs + ' auctions from seed ' + (ONE || FROM) + ', ' + moves + ' moves counted, ' + refused + ' refused, ' + sales + ' sales, ' + fails + ' problem' + (fails === 1 ? '' : 's') + ' (' + Math.round((Date.now() - t1) / 1000) + ' s)');
