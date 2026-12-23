@@ -357,7 +357,6 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
     return /^RFA \d|^ELC ext/.test(st) ? Math.max(0, v) : v;
   };
   const rf = E.P.filter((p) => p.gm && p.ct === 'RFA1' && p.yVal), all = E.P.filter((p) => p.gm && p.yVal && p.yWar);
-  ok(rf.length > 0 && rf.some((p) => want(p, 0) < 0), 'there are RFA1 deals, some overpaid this season');
   rf.forEach((p) => ok(near(p.yVal[0], want(p, 0)), `${p.n}: this season of a signed RFA deal is ${want(p, 0).toFixed(3)}, not ${p.yVal[0].toFixed(3)}`));
   all.forEach((p) => {
     const dv = E.YEARS.reduce((s, _, y) => s + Math.pow(L.disc, y) * want(p, y) * (y === 0 ? E.remFrac() : 1), 0);

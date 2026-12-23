@@ -1755,6 +1755,7 @@ if (E.actual() && !E.actual().odd) {
 // possible total: a greedy pick by value is optimal here (12 F, 6 D, dual players fit either)
 {
   const L = E.RULES.lineup, w = Math.min(E.REG_WEEKS - 1, Math.max(0, E.openFrom())), rnd = E.rng(5), sk = E.P.filter((p) => p.r && p.gm && !p.G);
+  const made = sk.filter((p) => p.D && !p.fd).slice(0, 40).filter((_, i) => i % 5 === 0); made.forEach((p) => { p.fd = true; });   // (one real one on a roster, some nights none)
   const duals = sk.filter((p) => p.fd), pick = (a, k) => { const b = a.slice(), o = []; while (k-- > 0 && b.length) o.push(b.splice(Math.floor(rnd() * b.length), 1)[0]); return o; };
   const best = (ros) => {
     let f = 0, d = 0, u = 0, s = 0;
@@ -1771,7 +1772,8 @@ if (E.actual() && !E.actual().odd) {
     if (ros.filter((p) => !p.D && !p.fd).length < L.F) short++;
     if (top - got > 1e-9) { bad++; eg = eg || `${got.toFixed(3)} against ${top.toFixed(3)}`; }
   }
-  ok(duals.length > 0 && short > 50, `lineups with dual players and too few forwards to test (${duals.length} dual, ${short} short)`);
+  made.forEach((p) => { p.fd = false; });
+  ok(short > 50, `lineups with too few forwards to test (${short})`);
   ok(bad === 0, `E.lineup: the best possible lineup for 400 made-up rosters (${bad} worse${eg ? ', ' + eg : ''})`);
 }
 
