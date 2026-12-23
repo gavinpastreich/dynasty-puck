@@ -119,7 +119,8 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   const d2 = A.sale(S, 'p2');
   eq([d2.by, d2.bid, d2.pay, d2.term, d2.htd], ['B', 1000, 900, 5, 1], 'hometown team pays 90% of $10.0M; the bid sets 5 years');
   eq(A.thru(S, d2.term), '2031-32', 'a 5-year deal from 2027-28 runs through 2031-32');
-  eq(A.payFor(S, 'B', 'p2', 100), 100, 'the discount never takes a salary under the minimum');
+  eq(A.payFor(S, 'B', 'p2', 100), 90, 'a $1.0M win costs the hometown team $0.9M, as in 2026');
+  S.settings.minSalary = 100; eq([A.payFor(S, 'B', 'p2', 100), A.payFor(S, 'B', 'p2', 105), A.payFor(S, 'B', 'p2', 120)], [100, 100, 108], 'with a floor of $1.0M the discount never takes a salary under it'); S.settings.minSalary = 90;
   // the target set before the start bids when p3 comes up
   must(go(S, T0 + 6 * H, 'C', { type: 'nominate', pid: 'p3', amt: 100 }), 'C nominates p3');
   eq([lotFor(S, 'p3').by, lotFor(S, 'p3').bid], ['A', 110], 'A\'s max set before the auction bid one step over');

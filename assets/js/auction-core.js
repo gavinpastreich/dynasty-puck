@@ -57,7 +57,7 @@
       nomSecs: 0,                  // turns: time to nominate before the turn passes (0 = no limit)
       reserve: true,               // a team's max bid keeps the minimum bid for each of its other open spots
       htdPct: 10,                  // hometown discount, percent off the winning bid
-      minSalary: 100,              // the discount never takes a salary under this
+      minSalary: 90,               // the discount never takes a salary under this ($0.9M: what a $1.0M win cost in the 2026 auction)
       wonRfa: false,               // a player won here who's still under 27 when the deal ends: false = back to the auction (as the league's sheet has every 2026 auction deal), true = an RFA
       bands: [[100, 290, 1], [300, 440, 2], [450, 740, 3], [750, 990, 4], [1000, 1390, 5], [1400, null, 6]],
       startAt: 0,                  // when nominations open on their own (0 = when the commissioner starts it)

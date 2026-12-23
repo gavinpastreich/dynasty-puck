@@ -625,7 +625,7 @@
     var path = function (p) { return (o.paths && o.paths[p.id]) || { cost: p.yCost, status: p.yStatus }; }, cst = function (p) { return path(p).cost; }, sta = function (p) { return path(p).status; };
     var set = A.defaults();
     set.firstSeason = E.YEARS[1];
-    if (E.RULES.minSalary) set.minBid = set.minSalary = Math.round(E.RULES.minSalary * 100);
+    if (E.RULES.minSalary) { set.minBid = Math.round(E.RULES.minSalary * 100); set.minSalary = Math.round(E.htdPrice(E.RULES.minSalary) * 100); }   // (as the 2026 sheet: two $0.9M deals)
     if (E.RULES.htdPct != null) set.htdPct = Math.round(E.RULES.htdPct * 100);
     try { var bd = E.bandsFor(+String(E.YEARS[1]).slice(0, 4)); if (bd && bd.length) set.bands = bd.map(function (b) { return [Math.round(b[0] * 100), b[1] == null ? null : Math.round(b[1] * 100), b[2]]; }); } catch (e) { /* defaults */ }
     // the cap for each season from the auction's first (config capByYear: the NHL's cap, projected for later years)
@@ -1977,7 +1977,7 @@
             : '<li>Each team\'s budget is its cap space for ' + esc(set.firstSeason) + '. Players won and players you lead both count against it.</li>') +
           (set.reserve ? '<li><b>Can bid up to</b> is the most you can bid on one player. It keeps ' + fm(set.minBid) + ' for each of your other open spots, so you can always fill your roster.</li>' : '') +
           '<li>A team with no open spots left (counting the players it leads) can\'t nominate or bid.</li>' +
-          (set.htdPct ? '<li><b>Hometown discount:</b> the team that had a player on its roster continuously from the trade deadline until he became a free agent pays ' + (100 - set.htdPct) + '% of its winning bid (never under ' + fm(set.minSalary) + '). The bid itself still sets the years. Marked ' + ui.icon('home') + '.</li>' : '') +
+          (set.htdPct ? '<li><b>Hometown discount:</b> the team that had a player on its roster continuously from the trade deadline until he became a free agent pays ' + (100 - set.htdPct) + '% of its winning bid (' + (set.minSalary > set.minBid * (100 - set.htdPct) / 100 ? 'never under ' + fm(set.minSalary) : 'a ' + fm(set.minBid) + ' win costs ' + fm(Math.round(set.minBid * (100 - set.htdPct) / 100))) + '). The bid itself still sets the years. Marked ' + ui.icon('home') + '.</li>' : '') +
           '</ul></div><div class="card"><h2>Nominations</h2><ul class="aur-rules">' +
           (set.nomMode === 'tokens' ? '<li>Each team starts with <b>' + set.nomPerTeam + '</b> nomination' + (set.nomPerTeam === 1 ? '' : 's') + '. One comes back to the <b>' + (set.tokenTo === 'winner' ? 'winner' : 'nominator') + '</b> when a player is sold.' + (set.tokenTo === 'winner' ? ' If no player is up and a team with an open spot has none left, it gets one.' : '') + '</li>' : '<li>Teams nominate in turn, in this order: ' + AU.v.order.map(function (t) { return esc(tname(t)); }).join(', ') + '.' + (set.nomSecs ? ' A team has <b>' + A.secsTxt(set.nomSecs) + '</b> to nominate before its turn passes.' : '') + ' You can pass. If every team lets its turn go by and no player is up, the auction pauses.</li>') +
           (set.maxLots ? '<li>' + (set.maxLots === 1 ? '<b>One player</b> is up at a time' : 'At most <b>' + set.maxLots + '</b> players are up at once') + '.</li>' : '') +

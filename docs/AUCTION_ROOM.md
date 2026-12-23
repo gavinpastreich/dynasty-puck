@@ -83,8 +83,8 @@ The room is three parts:
    traded cap, a total, what it has won and what it leads.
 6. **Results** shows who won each player, the winning bid, what he pays and his years (see below).
 7. The winning bid sets the contract's term (the league's bands, shown on **Rules**). The team that held a player
-   continuously from the trade deadline until he became a free agent pays 10% less than its bid (never under the league
-   minimum); the bid still sets the term.
+   continuously from the trade deadline until he became a free agent pays 10% less than its bid ($0.9M for a $1.0M
+   win, as in 2026; "Lowest salary after the discount" sets a floor); the bid still sets the term.
 8. **🔔 Alerts** (the button in the room; a note at the top suggests it until you turn them on): get told with the
    room closed when you're outbid, when a player you set a max on is put up (and whether your max leads), when a
    player on your ★ list is put up, when your queue puts a player up for you, when you still have contract calls to make
