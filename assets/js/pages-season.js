@@ -346,6 +346,7 @@
   };
   // this week's stakes: each matchup of the first unplayed week, with both teams' playoff and title odds if they win or
   // lose it (the result set either way in every simulated season, as the Scenario Builder and the Draft Race do) and the chance to win it (live odds while the week is being played)
+  DP.overText = function (pw, tie) { return tie > 0.5 ? 'level' : pw > 0.5 ? 'won' : 'lost'; };   // a week nobody has a game left in (DP.liveOver)
   DP.stakes = function (sim, week) {
     var by = {}; sim.forEach(function (r) { by[r.t] = r; });
     var any = sim.filter(function (r) { return r.stakes; })[0]; if (!any) return null;
@@ -356,7 +357,7 @@
       var x = by[t][key]; if (!x) return null;
       // the plain chance to win, as Live and the Dashboard show it (a tie is neither; fourth HQ usability test)
       var pw = live && o ? (k === 0 ? o.win : o.loss) : x.pW;
-      return { t: t, pw: pw, po: by[t].po, poLive: live && o ? DP.liveMix(x, by[t].po, pw, k === 0 ? o.loss : o.win, o.tie) : null, poW: x.poW, poL: x.poL, sw: x.poW - x.poL, chW: x.chW, chL: x.chL };
+      return { t: t, pw: pw, over: live && DP.liveOver(o) ? DP.overText(pw, o.tie) : null, po: by[t].po, poLive: live && o ? DP.liveMix(x, by[t].po, pw, k === 0 ? o.loss : o.win, o.tie) : null, poW: x.poW, poL: x.poL, sw: x.poW - x.poL, chW: x.chW, chL: x.chL };
     };
     var games = DP.E.weekGames(n).map(function (m) {
       var o = live ? DP.liveOdds(m[1], m[2]) : null, A = side(m[1], o, 0), B = side(m[2], o, 1);
