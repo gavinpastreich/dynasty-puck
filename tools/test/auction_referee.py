@@ -102,7 +102,7 @@ class Referee:
         self.lots, self.sales, self.n = [], [], b.get('nl', 0)
         self.maxes = {}         # (team, player) -> [amount, when it was set]
         self.tok, self.owe = dict(b['tok']), dict(b.get('owe') or {})
-        self.queues, self.turn, self.quiet, self.empty = {}, None, 0, 0
+        self.queues, self.turn, self.quiet, self.empty, self.last = {}, None, 0, 0, self.order[-1]
         self.paused, self.wait = None, False
         self.closing = None     # "Last players": {'end': does the auction end with the last one sold, 'on': the team that was on the clock}
         self.g = 0              # counts the moves: an undo takes back one move on a player, with every bid it set off there
@@ -270,8 +270,9 @@ class Referee:
 
     def fight(self, l, now):
         """the maxes bid against each other: only as high as it takes to lead (one step over the next best), up to the max; of two
-        equal maxes the one set first leads"""
-        moved = False
+        equal maxes the one set first leads. Everyone whose max goes over the price they start from is in it: with maxes of $1.7M and $1.1M
+        waiting for a player put up at $1.0M, the first leads at $1.2M, the same as when the second had bid his $1.1M by hand"""
+        moved, start = False, l.bid
         while True:
             mine = max(l.bid, self.reach(l.by, l))
             m = self.maxes.get((l.by, l.pid))
@@ -281,7 +282,7 @@ class Referee:
                 if t == l.by:
                     continue
                 r = self.reach(t, l)
-                if r > l.bid or (r == l.bid and self.maxes.get((t, l.pid), [0, 1e99])[1] < mine_at and r == mine):
+                if r > start or (r == l.bid and self.maxes.get((t, l.pid), [0, 1e99])[1] < mine_at and r == mine):
                     k = (-r, self.maxes[(t, l.pid)][1])
                     if best is None or k < best[0]:
                         best = (k, t, r)
