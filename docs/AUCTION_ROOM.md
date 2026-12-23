@@ -646,8 +646,10 @@ One folder, one server: a second one started on the same folder stops itself wit
      on again.
    - The backups folder holds the managers' alert email addresses: keep the off-machine copy private.
 10. **After**: End the auction, then Results: the downloads, **Make the 2027-28 sheet**, **Keep this auction**. Only then switch the server off. The rest, in order:
-    [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md). For a second opinion on every price, winner and contract: `python3 tools/test/auction_referee.py <copy of the data folder>` (or a
-    backup, or the full JSON) works the auction out again with rules written separately, and says ✅ or what it sees differently.
+    [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
+    **If anybody doubts a price or a winner**: `python3 tools/test/auction_referee.py <data folder>` (on a copy of the server's
+    folder) plays every move again by rules written separately, and says ✅ or what it sees differently, player by player. With only
+    the full JSON or a backup, give it that file. Nothing is changed or sent.
 
 ## Sign-in
 
@@ -705,7 +707,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `check_auction_core.js` | the rules: bids, maxes, clocks, nominations, the cap, results, every commissioner tool | |
 | `check_auction_random.js` | random auctions with every kind of move, for 40 seconds; `--seed N` plays a failure again | |
 | `check_auction_mocks.js` | 36 whole mock auctions with other rules each; `--table 20 --seed 101` makes the table in `AUCTION_DECISIONS.md` | |
-| `check_auction_referee.js` | a second opinion: `auction_referee.py` has the rules once more, written from this page and never from the room's code, and plays random and mock auctions again move by move. A difference is a fault on either side, or something this page doesn't say (it goes under "The fine print") | `python3` 3.9 or newer |
+| `check_auction_referee.js` | a second opinion on the rules: some of the random and mock auctions, played again by `auction_referee.py`, which was written from this page and never from the room's code. After every move both must agree; planted faults must be noticed. `--count 60 --seed 100` makes others | needs `python3` 3.9 or newer |
 | `check_auction_server.js` | the server: sign-in, limits, privacy, records, backups, outages, a full disk | |
 | `check_auction_security.js` | holes that were found and closed | Playwright for its last part |
 | `check_auction_crash.js` | killed at every file operation, damaged files, a jumping clock | |

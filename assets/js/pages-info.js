@@ -223,6 +223,9 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates. The older ones: pages-about.js
   DP.NEWS = [
+    ['2026-12-23', 'Help in one category', 'Category Insights lists what your team needs. Each need now has a link to the trades that would help with it, already filtered to that category.', 'cats?view=mine'],
+    ['2026-12-23', 'A page left open keeps up', 'Leave the site open on your phone or a second screen and it says when newer numbers are out. One tap loads them.', 'data'],
+    ['2026-12-23', 'Auction: ending the evening', 'The commissioner\'s "Last players" button: nobody new goes up, the players on the board run on, and the auction ends when the last one is sold. Everyone is told.', 'auction-room'],
     ['2026-12-23', 'Contract by season on every player', 'His page shows what he costs each season: the years he has signed, then what the site expects his next deal to be (in italics, with a ~). A negative dynasty value now says why: the wins he should bring, less his salary.', 'players'],
     ['2026-12-23', 'Compare the rest of the season', 'Compare players over the full season, only the games still to come, or what they have done so far. The switch is above the numbers.', 'compare'],
     ['2026-12-23', 'Watch a player from his page', 'The ☆ Watch button is on every player\'s page now, and the message after it takes you to your list.', 'radar?tab=watch'],
