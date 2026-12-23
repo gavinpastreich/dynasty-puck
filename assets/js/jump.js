@@ -117,6 +117,7 @@
     if (DP.state.team) add('cats', 'target', 'Say which categories I\'m giving up', 'punt punting give up ignore weigh my categories', function () { DP.go('cats', null, { view: 'mine', at: 'my-cats' }); });
     if ((DP.tourWent ? DP.tourWent() : []).length) add('went', 'tour', 'Where did it go?', 'old menu old page pages missing moved new name place find a page whats different changed new version look', function () { DP.go('tour', null, { at: 'went-list' }); }, 'pages with a new place');
     if (url) add('fantrax', 'screen', 'Open the league on Fantrax', 'fantrax website set lineup', function () { window.open(url, '_blank', 'noopener'); });
+    if (DP.report && !/^auction-/.test(r || '')) add('report', 'alert', 'Report a problem with this page', 'bug broken wrong number error mistake feedback tell commissioner', function () { DP.report(); });
     add('guide', 'book', 'Open the league guide (PDF)', 'manual handbook help print', function () { window.open('assets/Dynasty-Puck-HQ-Guide.pdf', '_blank', 'noopener'); });
     return A;
   }

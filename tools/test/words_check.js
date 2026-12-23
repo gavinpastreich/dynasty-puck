@@ -54,6 +54,13 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   await p.evaluate(() => { document.querySelector('#gsearch').value = ''; document.querySelector('#gsearch').blur(); });
   // other pages: nothing breaks, something is explained
   for (const h of ['home', 'team/ROO', 'matchup', 'cap', 'radar', 'cats', 'race']) { await open(h); await p.evaluate(() => DP.wordsHere()); await p.waitForTimeout(250); s = await panel(); ok(s && s.d.length >= 2, `${h}: ${s ? s.d.length : 0} explained (${s ? s.d.slice(0, 6).join(', ') : ''})`); ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `${h}: nothing sticks out`); if (h === 'cap') await shot('cap'); await shut(); }
+  // "Something wrong here?" next to it: a message for the group chat, with the page, the data's date, the device and the page's own error
+  await open('matchup?view=try'); await p.evaluate(() => { navigator.share = (x) => { window.shared = x.text; return Promise.resolve(); }; setTimeout(() => { throw new Error('made up for the check'); }, 0); }); await p.waitForTimeout(100); errs.splice(0, errs.length, ...errs.filter((e) => !/made up/.test(e)));
+  await p.evaluate(() => document.querySelector('[data-wrong]').scrollIntoView()); await p.tap('[data-wrong]'); await p.waitForTimeout(300); await shot('report');
+  await p.tap('#rep-s'); ok(await p.evaluate(() => !window.shared && document.activeElement.id === 'rep-t'), 'report: nothing goes out without a word on what is wrong');
+  await p.fill('#rep-t', 'The odds say 110%'); await p.tap('#rep-s'); await p.waitForTimeout(500); const rp = await p.evaluate(() => [window.shared || '', document.querySelector('#modal-bg').classList.contains('open')]);
+  ok(/problem on Weekly Matchup:\nThe odds say 110%\n\nhttp\S+#\/matchup\?view=try\nKalamazoo Kangaroo · data from .+\n.+390 × 844 · (dark|light) mode/.test(rp[0]) && /Error: .*made up for the check/.test(rp[0]) && !rp[1], 'report: the message names the page, the team, the data and the device ' + JSON.stringify(rp));
+  await p.evaluate(() => { location.hash = '#/auction-room'; }); await p.waitForTimeout(900); ok(await p.evaluate(() => !!document.querySelector('.foot-w') && !document.querySelector('[data-wrong]')), 'report: the auction room keeps its own');
   ok(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
   await b.close(); srv.close(); console.log(`${n - bad}/${n} word checks passed`); process.exit(bad ? 1 : 0);
 })();
