@@ -29,6 +29,8 @@ const G = {
     'agree_check',
     'tables_check',
     'tableset_check',
+    'stars_check',
+    'dash_check',
     'back_check',
     'summer_check',
     'monkey_check',

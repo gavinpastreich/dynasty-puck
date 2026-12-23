@@ -145,6 +145,12 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .page-head h1 { display: flex; align-items: center; gap: 10px; margin: 0; }
 .page-head h1 > .gi { width: 24px; height: 24px; color: var(--accent); }
 .page-head .sub { color: var(--muted); flex-basis: 100%; padding-right: max(0px, calc(100% - 120ch)); margin: 0; text-wrap: pretty; }   /* (a max-width would let it sit beside a short title) */
+/* the star next to a page's title (stars.js), as tall as the title so nothing moves for it */
+.page-head h1:has(+ .pg-star) { max-width: calc(100% - 46px); }
+.pg-star { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin: -6px 0 -6px -12px; padding: 0; background: none; border: 0; border-radius: var(--r-sm); color: var(--faint); cursor: pointer; } .pg-star .gi { width: 19px; height: 19px; }
+.hero-tx h1:has(+ .pg-star) { display: inline; } .hero-tx .pg-star { vertical-align: -4px; margin: -8px 0 -8px 2px; }
+@media (max-width: 700px) { .hero-tx:has(> .pg-star) { position: relative; } .hero-tx h1:has(+ .pg-star) { display: block; padding-right: 24px; max-width: none; } .hero-tx .pg-star { position: absolute; top: -4px; right: -14px; margin: 0; } }
+.pg-star:hover, .pg-star.on { color: var(--accent); } .pg-star.on .gi { fill: currentColor; }
 /* top: 100vh keeps it at the bottom of a page that is still filling in */
 .foot { position: sticky; top: 100vh; color: var(--faint); line-height: 1.6; font-size: var(--fs-sm); margin-top: 40px; border-top: 1px solid var(--line2); padding-top: 12px; }
 .foot-w { background: none; border: 0; padding: 0; min-height: 44px; font: inherit; color: var(--link, var(--accent)); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-align: left; }
@@ -573,6 +579,7 @@ details.card > summary { cursor: pointer; }
   .tabbar .i { font-size: var(--fs-xl); line-height: 1.2; }
   .tabbar a { position: relative; } .tab-n { position: absolute; top: 3px; left: calc(50% + 5px); } .tab-n > :first-child { display: block; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--badge, #c4320a); color: #fff; font-weight: 700; font-size: 11px; line-height: 17px; text-align: center; }
   .tabbar a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabbar .tb-n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .tabbar a.on { color: var(--accent); }
   main { padding-bottom: 96px; }
   nav.side { height: calc(100vh - var(--top-h)); padding-bottom: 90px; }
@@ -1006,8 +1013,8 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .cal tr.cal-bench td:first-child { color: var(--muted); font-style: italic; }
 .cal tr.cal-sum td { border-bottom: 2px solid var(--line); }
 /* menu favorites (☆ on every menu item; a Favorites group at the top) */
-nav.side .navi { position: relative; }
-nav.side .navi a { padding-right: 26px; }
+nav.side .navi { position: relative; } .navi .nt { min-width: 0; overflow-wrap: anywhere; }
+nav.side .navi a { padding-right: 30px; }
 nav.side .navi .fav { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); padding: 2px 5px; background: none; border: 0; color: var(--faint); font-size: var(--fs-lg); cursor: pointer; opacity: 0; line-height: 1; border-radius: var(--r-sm); }
 nav.side .navi:hover .fav, nav.side .navi .fav:focus-visible, nav.side .navi .fav.on { opacity: 1; }
 nav.side .navi .fav:hover { color: var(--accent); }
@@ -2292,13 +2299,19 @@ input[aria-invalid=true] { border-color: var(--bad); }
 /* ---------- Settings: a name, its control, and under them what it does */
 .set-g { align-items: start; } .set-l { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line2); }
 .set-l:last-child { border-bottom: 0; } .set-n { font-weight: 600; } .set-x { grid-column: 2; } .set-c select { max-width: 100%; }
-.set-tabs, .set-favs { display: flex; flex-wrap: wrap; gap: 6px; } .set-tabs select { flex: 1 1 130px; min-width: 0; } .set-favs select { width: auto; }
+.set-tabs { display: flex; flex-wrap: wrap; gap: 6px; } .set-tabs select { flex: 1 1 130px; min-width: 0; } .st-l { margin-bottom: var(--s-2); } .st-l li { flex-wrap: wrap; } .st-b { display: flex; gap: 4px; margin-left: auto; } .st-n { flex: 1 1 5.5em; min-width: 0; padding: 4px 0; overflow-wrap: anywhere; line-height: 1.35; } .st-n .muted { display: block; } .st-f { align-items: flex-end; } .st-f label { flex: 1 1 220px; } .st-f input { width: 100%; } .st-l .btn { padding-inline: 6px; }
 .set-bar { display: flex; max-width: 340px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); }
 .set-bar > span { flex: 1 1 0; min-width: 0; padding: 5px 2px; text-align: center; font-size: var(--fs-micro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .set-bar .i { display: block; font-size: var(--fs-xl); line-height: 1.2; }
 .set-ex { margin-top: var(--s-3); padding: 10px 12px; border: 1px dashed var(--line); border-radius: var(--r-md); } .set-ex .lab { margin: 0 0 6px; }
 #set-in { align-items: flex-end; } #set-in label { flex: 1 1 220px; } #set-code { min-width: 0; width: 100%; } #set-qr { max-width: 420px; margin: 0 0 var(--s-3); } .qr { display: block; width: 100%; height: auto; border-radius: var(--r-md); margin-bottom: 6px; }
+/* ---------- the Dashboard while it is being arranged (dash.js): each card cut to its top, under a line with its name */
+.dz-foot { margin: var(--s-4) 0 0; } .dz-foot a { display: inline-block; padding: 8px 0; }
+.dz-top { position: sticky; top: calc(var(--top-h) + 6px); z-index: 15; background: var(--card); border-color: var(--on-line); } .dz-top p { max-width: 90ch; }
+.dz { list-style: none; margin: var(--gap) 0; padding: 0; } .dz > li { margin-bottom: var(--s-3); padding: 6px 12px 10px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: var(--r-lg, 12px); background: var(--bg); }
+.dz > li.drag { background: var(--card2); border-style: solid; } .dz-b { display: flex; align-items: center; gap: 4px; min-height: 44px; } .dz-b h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-lg); } .dz-b .btn { min-width: 36px; min-height: 36px; justify-content: center; } .dz > li.drag .tc-h { cursor: grabbing; }
+.dz > li > p { margin: 0; } .dz-c { max-height: 104px; overflow: hidden; opacity: .8; pointer-events: none; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); } .dz-c > * { margin: 0 !important; } .dz-c ul { list-style-type: disc; } .dz-c .list-plain, .dz-c .yw-todo { list-style: none; }
 @media (max-width: 860px) { .set-g { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 600px) { .set-l { grid-template-columns: minmax(0, 1fr); } .set-x { grid-column: 1; } .set-c > .seg { display: flex; } .set-c > .seg button { flex: 1 1 auto; min-height: 40px; } .set-c > select { width: 100%; } }
+@media (max-width: 600px) { .set-g .btn { white-space: normal; max-width: 100%; } .set-c > .seg { flex-wrap: wrap; } .set-l { grid-template-columns: minmax(0, 1fr); } .set-x { grid-column: 1; } .set-c > .seg { display: flex; } .set-c > .seg button { flex: 1 1 auto; min-height: 40px; } .set-c > select { width: 100%; } }
 /* ---------- one step at a time (step.js): ‹ list › for weeks and teams, ‹ 3 of 48 › for the players of a list */
 .stepper { display: inline-flex; align-items: stretch; gap: 4px; max-width: 100%; min-width: 0; } .stepper select { flex: 1 1 auto; min-width: 0; }
 .stepb { flex: none; min-width: 32px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card2, var(--card)); color: var(--ink); font-size: 1.25rem; line-height: 1; cursor: pointer; } .stepb:disabled { opacity: .35; cursor: default; } @media (hover: hover) { .stepb:hover:not(:disabled) { border-color: var(--accent); } }

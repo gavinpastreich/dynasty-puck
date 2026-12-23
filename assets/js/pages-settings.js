@@ -49,6 +49,7 @@
   var yes = function (v) { return v === true || v === false ? v : undefined; };
   var list = function (test, max) { return function (v) { return Array.isArray(v) ? v.filter(function (x) { return test(x); }).slice(0, max) : undefined; }; };
   var pageOk = function (r) { return word(r) && !!DP.pageInfo(DP.routeNow(r)); };
+  var stars = function (v, n) { return Array.isArray(v) ? v.slice(0, 200).map(function (x) { return typeof x === 'string' ? (pageOk(x) ? x : null) : DP.starClean(x); }).filter(Boolean).slice(0, n) : undefined; };   // pages, and views of them (stars.js)
   var ofTeam = function (k) { return team(k.slice(k.search(/[_:]/) + 1)); };
   var many = function (n, a, b) { return n + ' ' + (n === 1 ? a : b); };
   var whose = function (k) { var t = k.slice(k.search(/[_:]/) + 1); return t === DP.state.team ? '' : ' (' + U.teamName(t) + ')'; };
@@ -56,8 +57,9 @@
     { k: 'team', g: 'you', d: null, say: function (v) { return 'your team (' + U.teamName(v) + ')'; }, ok: function (v) { return team(v) ? v : undefined; } },
     { k: 'mycats', g: 'you', d: {}, say: function (v) { return 'the categories you\'re giving up (' + Object.keys(v).map(function (t) { return DP.mycats.names(v[t]) + (t === DP.state.team ? '' : ' for ' + U.teamName(t)); }).join('; ') + ')'; }, ok: function (v) { return obj(v) && DP.mycats ? DP.mycats.clean(v) : undefined; } },
     { k: 'startPage', g: 'you', d: '', say: function () { return 'the page the site opens on'; }, ok: function (v) { return v === '' || pageOk(v) ? v : undefined; } },
-    { k: 'favs', g: 'you', d: [], say: function (v) { return many(v.length, 'favorite page', 'favorite pages'); }, ok: list(pageOk, 40) },
-    { k: 'tabs', g: 'you', d: null, say: function () { return 'the tabs at the bottom of a phone'; }, ok: function (v) { var a = list(pageOk, 4)(v); return a && a.length === 4 ? a : undefined; } },
+    { k: 'favs', g: 'you', d: [], say: function (v) { return many(v.length, 'favorite', 'favorites'); }, ok: function (v) { return stars(v, 40); } },
+    { k: 'dash', g: 'you', d: {}, say: function () { return 'how your Dashboard is arranged'; }, ok: function (v) { return obj(v) ? DP.dash.clean(v) : undefined; } },
+    { k: 'tabs', g: 'you', d: null, say: function () { return 'the tabs at the bottom of a phone'; }, ok: function (v) { var a = stars(v, 4); return a && a.length === 4 ? a : undefined; } },
     { k: 'navOpen', g: 'you', d: {}, say: function () { return 'the open parts of the menu'; }, ok: function (v) { if (!obj(v)) return undefined; var o = {}; DP.HUBS.forEach(function (h) { if (v[h[0]] === true) o[h[0]] = true; }); return o; } },
     { k: 'theme', g: 'look', d: null, say: function (v) { return { dark: 'dark mode', light: 'light mode', auto: 'dark or light like the device' }[v]; }, ok: one(['dark', 'light', 'auto']) },
     { k: 'look', g: 'look', d: {}, say: function () { return 'text size, rows, motion and accent color'; }, ok: function (v) {
@@ -196,7 +198,7 @@
 
   // ------------------------------------------------------------ the page
   var seg = function (key, cur, L, label) { return '<div class="seg" role="group" aria-label="' + esc(label) + '">' + L.map(function (x) { return '<button type="button" data-set="' + key + '" data-v="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '"' + (x[0] === cur ? ' class="on"' : '') + (x[2] ? ' disabled' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; };
-  var line = function (name, ctl, note) { return '<div class="set-l"><span class="set-n">' + name + '</span><span class="set-c">' + ctl + '</span>' + (note ? '<span class="set-x small muted">' + note + '</span>' : '') + '</div>'; };
+  var line = function (name, ctl, note, id) { return '<div class="set-l"' + (id ? ' id="' + id + '"' : '') + '><span class="set-n">' + name + '</span><span class="set-c">' + ctl + '</span>' + (note ? '<span class="set-x small muted">' + note + '</span>' : '') + '</div>'; };
   var back = function (g) { return '<button type="button" class="btn sm ghost u-right" data-reset="' + g + '">Back to normal</button>'; };
   var pages = function (sel) { return DP.NAV.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (p) { return '<option value="' + esc(p[0]) + '"' + (p[0] === sel ? ' selected' : '') + '>' + esc(p[2]) + '</option>'; }).join('') + '</optgroup>'; }).join(''); };
   var size = function (n) { return n < 1000 ? n + ' characters' : U.fmt(n / 1000, 1) + ' thousand characters'; };
@@ -204,14 +206,14 @@
   var qrOpen = false;
 
   function you() {
-    var fv = DP.favs(), bar = (U.qs('#tabbar') || {}).innerHTML || '';
+    var bar = (U.qs('#tabbar') || {}).innerHTML || '', off = DP.dash.hiddenNames(DP.state.team);
     return '<div class="card"><h2>' + ui.icon('jersey') + 'You' + back('you') + '</h2>' +
       line('<label for="set-team">Your team</label>', ui.teamSelect('set-team', DP.state.team, 'None: just browsing'), DP.state.team ? 'Your lineup, needs, matchups and cap follow ' + U.teamChip(DP.state.team) : 'Pick one and the site shows its lineup, needs, matchups and cap.') +
       line('Your categories', DP.state.team ? DP.mycats.line(DP.state.team, { always: true, bare: true }) : '<span class="small muted">Pick a team first.</span>', 'Giving some up on purpose? Pickups and trade ideas then go by the others.') +
       line('<label for="set-start">The site opens on</label>', '<select id="set-start">' + pages(DP.startPage()) + '</select>', 'When you open it without a link to a page.') +
-      line('Tabs on a phone', '<span class="set-tabs">' + DP.tabRoutes().map(function (r, i) { return '<select data-bar="' + i + '" aria-label="Tab ' + (i + 1) + ' at the bottom of a phone">' + pages(r) + '</select>'; }).join('') + '</span>', '<span class="set-bar" aria-hidden="true">' + bar.replace(/<(a|button)\b[^>]*>/g, '<span>').replace(/<\/(a|button)>/g, '</span>') + '</span>') +
-      line('Favorites', '<span class="set-favs">' + fv.map(function (r) { return '<button type="button" class="btn sm" data-unfav="' + esc(r) + '" aria-label="Remove ' + esc(DP.pageInfo(r)[2]) + ' from favorites">' + esc(DP.pageInfo(r)[2]) + ' ✕</button>'; }).join('') +
-        '<select id="set-fav" aria-label="Add a page to favorites"><option value="">Add a page…</option>' + pages('') + '</select></span>', 'They stand at the top of the menu. The ☆ next to a page there does the same.') + '</div>';
+      line('Tabs on a phone', '<span class="set-tabs">' + DP.tabList().map(function (x, i) { return '<select data-bar="' + i + '" aria-label="Tab ' + (i + 1) + ' at the bottom of a phone">' + DP.tabOpts(x) + '</select>'; }).join('') + '</span>', '<span class="set-bar" aria-hidden="true">' + bar.replace(/<(a|button)\b[^>]*>/g, '<span>').replace(/<\/(a|button)>/g, '</span>') + '</span>') +
+      line('Dashboard', '<a class="btn" href="#/home?arrange=1">Arrange its cards</a>' + (DP.dash.arranged() ? ' <button type="button" class="btn ghost" data-dz="reset">Back to normal</button>' : ''), off.length ? 'Hidden: ' + esc(off.join(', ')) + '.' : 'Move its cards, or hide the ones you never read.', 'set-dash') +
+      line('Favorites', DP.starRows() + '<select id="set-fav" aria-label="Add a page to favorites"><option value="">Add a page…</option>' + pages('') + '</select>', 'They stand at the top of the menu. The ☆ next to a page\'s title does the same, and on a tab or a filtered table it keeps that view, under a name of yours. A star can also go in the bar above.', 'set-favs') + '</div>';
   }
   function look() {
     var E = DP.E, L = S.get('look', {}) || {}, th = S.get('theme', null), me = DP.state.team, ps = (me ? E.rosters[me] : E.P.filter(function (p) { return p.gm; })).filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 3);
@@ -263,9 +265,9 @@
       var on = function (sel, ev, fn) { U.qsa(sel, el).forEach(function (x) { x.addEventListener(ev, function (e) { fn(x, e); }); }); };
       on('#set-team', 'change', function (x) { DP.setTeam(x.value || null); });
       on('#set-start', 'change', function (x) { S.set('startPage', x.value === 'home' ? '' : x.value); U.toast('The site opens on ' + DP.pageInfo(DP.startPage())[2] + ' now'); });
-      on('[data-bar]', 'change', function (x) { var a = DP.tabRoutes().slice(), i = +x.dataset.bar, j = a.indexOf(x.value); if (j >= 0) a[j] = a[i]; a[i] = x.value; DP.setTabs(a); DP.render(); });   // a page that has a tab already changes places
+      on('[data-bar]', 'change', function (x) { DP.tabPut(+x.dataset.bar, x.value); DP.render(); });
       on('#set-fav', 'change', function (x) { if (x.value && DP.favs().indexOf(x.value) < 0) DP.flipFav(x.value); else DP.render(); });
-      on('[data-unfav]', 'click', function (x) { DP.flipFav(x.dataset.unfav); });
+      DP.starWire(el); on('#set-dash [data-dz]', 'click', DP.dash.reset);
       on('[data-set]', 'click', function (x) {
         var k = x.dataset.set, v = x.dataset.v, L;
         if (k === 'theme' || k === 'zone') S.set(k, v); else { L = Object.assign({}, S.get('look', {})); if (v) L[k] = v; else delete L[k]; S.set('look', L); }
@@ -273,7 +275,7 @@
       });
       on('#set-calm', 'change', function (x) { var L = Object.assign({}, S.get('look', {})); if (x.checked) L.calm = 1; else delete L.calm; S.set('look', L); DP.applyLook(); });
       on('#set-live', 'change', function (x) { S.set('liveOff', !x.checked); if (DP.live && DP.live.start) DP.live.start(); });
-      on('[data-reset]', 'click', function (x) { var g = x.dataset.reset; reset(g.split(' '), { you: 'Start page, tabs, favorites and your categories are back to normal', look: 'The look is back to normal', how: 'Back to normal', mine: 'My Page, watchlist, tags, notes and plans cleared' }[g] || 'Every choice is back to normal', g === 'mine' || g.length > 5); });
+      on('[data-reset]', 'click', function (x) { var g = x.dataset.reset; reset(g.split(' '), { you: 'Start page, tabs, favorites, Dashboard and your categories are back to normal', look: 'The look is back to normal', how: 'Back to normal', mine: 'My Page, watchlist, tags, notes and plans cleared' }[g] || 'Every choice is back to normal', g === 'mine' || g.length > 5); });
       on('#set-prev', 'click', function () { var p = S.get(PREV, null); if (p) { S.del(PREV); restore(p.was); U.toast('Your setup from before is back'); } });
       on('#set-in', 'submit', function (x, e) { e.preventDefault(); offer(U.qs('#set-code', el).value); });
       on('#set-open', 'click', function () { U.qs('#set-file', el).click(); });

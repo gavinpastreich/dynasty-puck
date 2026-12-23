@@ -226,6 +226,7 @@
           U.qsa('[data-tv]', el).forEach(function (c) { c.classList.toggle('tv-off', c.dataset.tv.split(' ').indexOf(v) < 0); });
           U.qsa('[data-tview]', el).forEach(function (b) { var on = b.dataset.tview === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
           if (onShow) onShow(v);
+          if (DP.starMark) DP.starMark();   // a starred view of this page lights up in the menu (stars.js)
         };
         show(cur);
         var on = U.qs('.tviews .on', el); if (on && on.parentNode && on.offsetLeft + on.offsetWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - 24;   // a phone shows the first few only
@@ -479,7 +480,8 @@
     if (T) {
       T.row = U.qs('[data-r=views]', el);
       T.redraw = function () { o.cols = o._shown = TS.cols(all, stick + 1, T.c); hdr(); body(); };
-      T.get = function () { var f = {}; (o.filters || []).forEach(function (x, i) { if (st.f[i] !== (x.def || '')) f[x.l] = st.f[i]; }); return { s: st.sort, d: st.desc ? 1 : 0, t: st.q, f: f }; };
+      T.get = function (x) { x = x || st; var f = {}; (o.filters || []).forEach(function (y, i) { if (x.f[i] !== (y.def || '')) f[y.l] = x.f[i]; }); return { s: x.sort, d: x.desc ? 1 : 0, t: x.q || '', f: f }; };
+      T.def = T.get(DEF); api.T = T;   // how it opens at this address, for a star (stars.js)
       T.put = function (v) { setState(v); controls(); T.redraw(); };
       T.csv = function (every) { csv(every ? all : o.cols); };
     }

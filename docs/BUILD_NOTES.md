@@ -3566,6 +3566,42 @@ Somebody who changes nothing has nothing stored and sees the table as the page d
 - **Checks**: `tableset_check.js` (columns, views, links, headings, a phone's filters), `back_check.js` (sets things on a page,
   opens a player, comes back, compares; `all` = every page).
 
+## Stars that keep the view (2026-12-23)
+
+`assets/js/stars.js`. `dp_favs` (menu) and `dp_tabs` (a phone's bar) hold pages (`"feed"`, as always) and views of them:
+`{ h: "feed?view=moves", n: "Transactions" }`. An older copy of the site passes over the second kind. Nothing about a page's
+state is stored anywhere else: **the address is the state.** `DP.viewNow()` reads it off the page: the address's own options,
+`view=` from the open tab (`ui.views`), and `tv=` for each table that doesn't stand as this address opens it (`DP.tset.now`,
+the words a saved view's link uses; several tables are joined with `~~`). Options in one order, so two views are the same when
+their addresses are.
+- **A page is starrable as it stands when its choices are in the address, in a `ui.views` tab or in a `ui.table` with an id
+  and seven columns.** A choice kept anywhere else is lost: put new ones in the address (`U.setQuery`).
+- Left out (`DROP`): `at`, and the week (`w`) on pages about a week, so a star doesn't go stale. The panel says so.
+- One light in the menu and one in the bar (`at()`): the same view; else the star the page was opened by, while only its table
+  was changed; else the same tab; else the page's own star.
+- `DP.favs()` / `DP.tabRoutes()` still give plain page names; `DP.stars()` / `DP.tabList()` give everything. Write with
+  `DP.setFavs` / `DP.setTabs`, never from `DP.favs()` alone (the views would be gone).
+- The star button (`.pg-star`) goes in after the title of every page but the Dashboard and the auction room's; `DP.starMark()`
+  runs after each draw, tab or table change, once a frame. With no view starred and no title it stops at two lookups.
+- **A sortable list** (`DP.tset.sorter(ul, moved)`): arrows, dragging and focus, for the Columns panel and Settings → Favorites.
+- Pressing a star in the menu or bar whose address is already open brings its view back as it was starred (a tab or a table
+  can have changed since without a new address); a page that draws its own heading again gets its star back (`DP.starMark`).
+- **Check**: `stars_check.js`.
+
+## The Dashboard your way (2026-12-23)
+
+`assets/js/dash.js` (`DP.dash`), kept in `dp_dash`: `{ o: the cards' order, h: the cards put away }`, nothing while it is as it
+comes. `pages-overview.js` fills `C[key]` with each card's HTML and `D.html()` puts them in order; `#/home?arrange=1` shows
+the cards cut to their top with arrows, a handle and Hide.
+- **Ask `DP.dash.on(key)` before working anything out for a card**, also in what runs after the draw. Your week's card reads
+  every matchup's odds for its goalie line and the stakes, so without the league board they still come a matchup per turn.
+- **A new card**: a line in `ALL` at its normal place, `if (on('key')) C.key = …`. Somebody who arranged the page before gets
+  it after the card it follows normally (`DP.tset.order`, the columns' rule).
+- Not cards: "What needs me today" (always first), the note about the new look, the tour's invitation (`pin`: under your week,
+  or first when that is hidden).
+- Settings has the link, the names of what is hidden and a reset; `dash` is in `DP.SETUP`.
+- **Check**: `dash_check.js`.
+
 ## Draft day (staging, December 23, 2026)
 
 `assets/js/pages-draftday.js` (`DP.draftDay`), a tab of the Draft Center: `#/draft?tab=day`, with `&v=results` and `&v=tv`. The draft

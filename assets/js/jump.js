@@ -96,6 +96,7 @@
     add('theme', light() ? 'moon' : 'sun', light() ? 'Dark mode' : 'Light mode', 'dark light mode theme night day colors black white', function () { U.qs('#themebtn').click(); });
     if (DP.cmp && DP.cmp.length) add('cmpclear', 'compare', 'Clear the compare list', 'empty reset compare', function () { DP.clearCmp(); }, DP.cmp.length + ' in it');
     if (pi) add('fav', 'star', (fav ? 'Remove this page from favorites' : 'Add this page to favorites'), 'pin star bookmark favorite unpin', function () { DP.flipFav(r); }, pi[2]);
+    if (pi && DP.viewNow && !DP.viewNow().plain && r !== 'home' && !/^(app|auction)(-|$)/.test(r)) add('favview', 'star', 'Star this view', 'pin star bookmark favorite save filters tab name keep', function () { DP.starPanel(); }, DP.starIdea());
     add('link', 'link', 'Copy a link to this page', 'share url address send', function () { U.copy(location.href, 'Link copied'); });
     if (DP.wordsHere) add('words', 'book', 'What the short names on this page mean', 'words glossary abbreviations explain help definitions legend', function () { DP.wordsHere(); });
     if (DP.printPage && window.print) add('print', 'print', 'Print this page', 'paper pdf printer save printout', function () { DP.printPage(); });

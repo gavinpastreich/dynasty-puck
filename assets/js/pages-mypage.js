@@ -377,10 +377,10 @@
       h += '<div id="mp-gal" hidden></div><div class="mp-grid' + (edit ? ' editing' : '') + '" id="mp-grid">' + L.w.map(function (x, i) { return '<div class="card mw' + (x.s === 2 ? ' wide' : '') + '" data-i="' + i + '"><div class="mw-head"></div><div class="mw-setbox" hidden></div><div class="mw-body"></div></div>'; }).join('') + '</div>';
       if (!L.w.length) h += '<div class="callout">Your page is empty. Press <b>＋ Add widgets</b> or pick a preset.</div>';
       if (!shared && DP.favs && DP.tabRoutes) {
-        var fv = DP.favs(), tr = DP.tabRoutes(), opts = function (sel) { return (DP.NAV || []).map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (p) { return '<option value="' + esc(p[0]) + '"' + (p[0] === sel ? ' selected' : '') + '>' + esc(p[2]) + '</option>'; }).join('') + '</optgroup>'; }).join(''); };
+        var fv = DP.favs(), tr = DP.tabList();
         h += '<details class="u-mt card mp-cust"><summary><b>' + ui.icon('sliders') + ' Customize the site</b> <span class="small muted">favorites in the menu, the phone tab bar, what tapping a player does</span></summary><p class="small">Colors, text size and everything else about the site are in <a href="#/settings">Settings</a>.</p>' +
-          '<h3 class="u-mts small">Favorites</h3><p class="small muted">Pinned at the top of the menu. You can also tap the ☆ next to any page in the menu.</p><div class="mw-pages">' + (DP.NAV || []).map(function (g) { return g[1].map(function (p) { return '<label class="small"><input type="checkbox" data-favpick="' + esc(p[0]) + '"' + (fv.indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + ui.icon(p[0]) + ' ' + esc(p[2]) + '</label>'; }).join(''); }).join('') + '</div>' +
-          '<h3 class="u-mt small">Phone tab bar</h3><p class="small muted">The four pages in the bar at the bottom of the screen on a phone (the last button always opens the menu).</p><div class="mp-tabs">' + tr.map(function (r, i) { return '<label class="small">' + (i + 1) + ' <select data-tab="' + i + '">' + opts(r) + '</select></label>'; }).join('') + '<button class="btn sm ghost" id="mp-tabreset">Reset</button></div>' +
+          '<h3 class="u-mts small">Favorites</h3><p class="small muted">Pinned at the top of the menu. You can also tap the ☆ next to a page\'s title. Their order, and the views you starred, are in <a href="#/settings?at=set-favs">Settings</a>.</p><div class="mw-pages">' + (DP.NAV || []).map(function (g) { return g[1].map(function (p) { return '<label class="small"><input type="checkbox" data-favpick="' + esc(p[0]) + '"' + (fv.indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + ui.icon(p[0]) + ' ' + esc(p[2]) + '</label>'; }).join(''); }).join('') + '</div>' +
+          '<h3 class="u-mt small">Phone tab bar</h3><p class="small muted">The four pages in the bar at the bottom of the screen on a phone (the last button always opens the menu).</p><div class="mp-tabs">' + tr.map(function (x, i) { return '<label class="small">' + (i + 1) + ' <select data-tab="' + i + '">' + DP.tabOpts(x) + '</select></label>'; }).join('') + '<button class="btn sm ghost" id="mp-tabreset">Reset</button></div>' +
           (DP.quickSettingsHtml ? '<h3 class="u-mt small">Player names</h3>' + DP.quickSettingsHtml() : '') + '</details>';
       }
       el.innerHTML = h;
@@ -388,11 +388,11 @@
       U.qsa('.mw', grid).forEach(function (cell) { var i = +cell.dataset.i; renderWidget(cell, L.w[i], i, edit); });
       var commit = function (keepEdit) { save(L); reload(keepEdit ? { edit: '1' } : {}); };
       var back = function (msg, was) { U.undo(msg, function () { save(was); if (DP._navCur === 'mypage') DP.render(); }); };
-      U.qsa('[data-favpick]', el).forEach(function (c) { c.addEventListener('change', function () { DP.setFavs(U.qsa('[data-favpick]', el).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.favpick; })); }); });
-      U.qsa('[data-tab]', el).forEach(function (s) { s.addEventListener('change', function () { var a = DP.tabRoutes().slice(); a[+s.dataset.tab] = s.value; DP.setTabs(a); U.toast('Phone tab bar updated'); }); });
+      U.qsa('[data-favpick]', el).forEach(function (c) { c.addEventListener('change', function () { var r = c.dataset.favpick, L = DP.stars().map(function (x) { return x.raw; }).filter(function (x) { return x !== r; }); DP.setFavs(c.checked ? L.concat([r]) : L); }); });
+      U.qsa('[data-tab]', el).forEach(function (s) { s.addEventListener('change', function () { DP.tabPut(+s.dataset.tab, s.value); DP.tabList().forEach(function (x, i) { U.qs('[data-tab="' + i + '"]', el).value = DP.starItem(x).h; }); U.toast('Phone tab bar updated'); }); });
       if (U.qs('#mp-tabreset', el)) U.qs('#mp-tabreset', el).addEventListener('click', function () {
-        var was = DP.tabRoutes().slice(); DP.setTabs(DP.TAB_DEFAULT.slice()); reload({});
-        if (was.join() !== DP.TAB_DEFAULT.join()) U.undo('The usual four tabs are back', function () { DP.setTabs(was); if (DP._navCur === 'mypage') DP.render(); });
+        var was = DP.tabList(); DP.setTabs(DP.TAB_DEFAULT.slice()); reload({});
+        if (JSON.stringify(was) !== JSON.stringify(DP.TAB_DEFAULT)) U.undo('The usual four tabs are back', function () { DP.setTabs(was); if (DP._navCur === 'mypage') DP.render(); });
       });
       if (shared) { U.qs('#mp-use', el).addEventListener('click', function () { var was = hasOwn ? DP.myLayout() : null; save(shared); reload({}); if (was) back('Saved as your page', was); else U.toast('Saved as your page'); }); return; }
       U.qs('#mp-edit', el).addEventListener('click', function () { reload(edit ? {} : { edit: '1' }); });
