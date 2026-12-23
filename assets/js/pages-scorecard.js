@@ -96,7 +96,7 @@
             { k: 'fav', l: 'Favorite', v: function (m) { return U.teamName(m.fav); }, f: function (m) { return U.teamChip(m.fav, { link: 1 }); } },
             { k: 'dog', l: 'Underdog', v: function (m) { return U.teamName(m.dog); }, f: function (m) { return U.teamChip(m.dog, { link: 1 }); } },
             { k: 'p', l: 'Chance', title: 'The favorite\'s chance to win the matchup plus half its chance of a tie: the number the calibration and Brier score use', cls: 'num', v: function (m) { return m.p; }, f: function (m) { return U.pct(m.p) + (m.re && src === 'called' ? ' <span class="faint" title="No call was recorded for this week before the lock: today\'s model on that night\'s data">†</span>' : ''); } },
-            { k: 'ex', l: 'Exp. cats', cls: 'num', v: function (m) { return m.exF; }, f: function (m) { return U.fmt(m.exF, 1); } },
+            { k: 'ex', l: 'Exp. cats', cls: 'num', title: 'How many categories the favorite was expected to win', v: function (m) { return m.exF; }, f: function (m) { return U.fmt(m.exF, 1); } },
             { k: 'res', l: 'Result', v: function (m) { return m.res; }, f: function (m) { return '<span class="' + (m.res === 1 ? 'good' : m.res === 0 ? 'bad' : 'muted') + '">' + (m.res === 1 ? 'Won' : m.res === 0 ? 'Lost' : 'Tied') + ' ' + m.sf.W + '-' + m.sf.L + (m.sf.T ? '-' + m.sf.T : '') + '</span>'; } },
             { k: 'act', l: 'Cats', cls: 'num', v: function (m) { return m.actF; }, f: function (m) { return U.fmt(m.actF, 1); } }
           ]

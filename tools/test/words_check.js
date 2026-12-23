@@ -35,6 +35,9 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   const was = await order(); const want = await hold('#main table.t th[title]', 700); const got = await tip(); await shot('held');
   ok(want && got.includes(want.slice(0, 40)), 'a finger held on a heading shows its meaning: ' + got.slice(0, 80)); ok(await order() === was, '...and the table keeps its order');
   await hold('#main table.t th[title]', 60); ok(await order() !== was, 'a short tap still sorts');
+  // a heading without a line of its own gets the dictionary's, one that has its own keeps it
+  const own = await p.evaluate(() => { const T = document.createElement('table'); T.innerHTML = '<tr><th>AAV</th><th>Surplus ▾</th><th title="mine">WAR</th><th>Player</th></tr>'; document.querySelector('#main').append(T); const r = [...T.querySelectorAll('th')].map((h) => { h.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); return h.title; }); T.remove(); return r; });
+  ok(/average/i.test(own[0]) && /salary/i.test(own[1]) && own[2] === 'mine' && own[3] === '', 'pointing at a bare heading shows the dictionary\'s line: ' + own.map((x) => x.slice(0, 30)).join(' / '));
   // the search box
   const find = async (q) => { await p.evaluate(() => { const g = document.querySelector('#gsearch'); g.blur(); g.value = ''; }); await p.click('#gsearch').catch(() => p.evaluate(() => document.querySelector('#gsearch').focus())); await p.fill('#gsearch', q); await p.waitForTimeout(120); return p.evaluate(() => [...document.querySelectorAll('#gresults > *')].map((e) => e.innerText.replace(/\s+/g, ' ').trim())); };
   let r = await find('war'); await shot('search'); ok(r[0] === 'What it means' || /what it means/i.test(r[0]) && /^WAR Wins above replacement/.test(r[1]), '"war": ' + r.slice(0, 2).join(' / ').slice(0, 90));

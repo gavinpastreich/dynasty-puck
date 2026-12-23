@@ -56,7 +56,7 @@
             { k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p, { pos: 1 }); } },
             { k: 'own', l: 'Owner', v: function (x) { return x.p.gm || 'zz'; }, f: function (x) { return ui.owner(x.p); }, asc: true },
             { k: 'age', l: 'Age', cls: 'num', v: function (x) { return x.p.age; }, f: function (x) { return String(Math.floor(U.ageNow(x.p))); } },
-            { k: 'score', ph: 1, l: 'Signal', cls: 'num', v: function (x) { return x.score; }, f: function (x) { return '<b>' + U.fmt(x.score, 1) + '</b>'; } },
+            { k: 'score', ph: 1, l: 'Signal', cls: 'num', title: 'Production against his projection, his role and how it is changing, his last 14 days and his ice time, added up. Higher = more signs of a breakout', v: function (x) { return x.score; }, f: function (x) { return '<b>' + U.fmt(x.score, 1) + '</b>'; } },
             { k: 'prod', l: 'vs proj.', cls: 'num', v: function (x) { return x.prod; }, f: function (x) { return ui.delta(x.prod, 1); } },
             { k: 'role', l: 'Role', v: function (x) { return x.role; }, f: function (x) { var d = x.p.dep || {}; return '<span class="small">' + esc([d.ln, d.pp ? 'PP' + d.pp : ''].filter(Boolean).join(' · ') || '–') + '</span>'; } },
             { k: 'trend', l: '30-day moves', v: function (x) { return x.trend; }, f: function (x) { return x.ev.length ? x.ev.map(function (e) { return '<span class="lchip ' + (e.up ? 'up' : 'dn') + '">' + esc(e.from || 'out') + ' → <b>' + esc(e.to || 'out') + '</b></span>'; }).join(' ') : '<span class="faint">–</span>'; } },

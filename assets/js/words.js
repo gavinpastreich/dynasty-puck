@@ -105,11 +105,21 @@
   };
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-words]')) { e.preventDefault(); DP.wordsHere(); } });
 
+  // a heading that says nothing about itself gets its line from the dictionary, when it is one of its words ("AAV", "Surplus")
+  var KNOWN = null;
+  function known(th) {
+    if (!th || th.title || th.querySelector('[title]')) return;
+    if (!KNOWN) { KNOWN = {}; DP.WORDS().forEach(function (x) { [x.w].concat(x.a ? x.a.split(',') : []).forEach(function (a) { a = DP.jumpNorm(a); if (a && !KNOWN[a]) KNOWN[a] = x.m; }); }); }
+    var m = KNOWN[DP.jumpNorm(cut(th.textContent))]; if (m) th.title = m;
+  }
+  document.addEventListener('pointerover', function (e) { if (e.target.closest) known(e.target.closest('#main th, #modal-body th')); }, { passive: true });
+
   // a finger held still on a heading or a badge for half a second shows what a mouse shows by pointing at it. The tap that would
   // follow (a heading sorts its table) is left out. Links keep the phone's own menu
   var timer = null, at = null, held = false, off = function () { clearTimeout(timer); timer = null; };
   document.addEventListener('pointerdown', function (e) {
     held = ui.tipHeld = false; off(); if (e.pointerType !== 'touch' || !e.target.closest) return;
+    known(e.target.closest('#main th, #modal-body th'));
     var t = e.target.closest('#main [title], #modal-body [title]') || (e.target.closest('#main th') && e.target.closest('th').querySelector('[title]'));
     if (!t || t.closest('a[href], input, select, textarea, [data-tip]')) return;
     at = [e.clientX, e.clientY]; var ev = { clientX: e.clientX, clientY: e.clientY, pointerType: 'touch' };

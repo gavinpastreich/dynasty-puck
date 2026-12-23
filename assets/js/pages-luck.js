@@ -106,25 +106,25 @@
         var cols = kind === 'S' ? [
           { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
           { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); } },
-          { k: 'sig', ph: 1, l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
+          { k: 'sig', ph: 1, l: 'Signal', title: 'Sell high: well above his normal rate, so likely to cool off. Buy low: well below it, so likely to pick up', v: function (r) { return r.z; }, f: sigBadge },
           { k: 'gp', l: 'GP', cls: 'num' },
           { k: 'G', l: 'G', cls: 'num' }, { k: 'S', l: 'SOG', cls: 'num' },
           { k: 'sh', l: 'Sh%', cls: 'num', v: function (r) { return r.sh; }, f: function (r) { return U.pct(r.sh, 1); } },
           { k: 'base', l: 'Normal', cls: 'num', title: 'His normal shooting %: last three seasons, pulled toward the league with ' + LUCK.shPrior + ' shots', v: function (r) { return r.base; }, f: function (r) { return U.pct(r.base, 1) + ' <span class="faint small">' + r.S0 + ' sh</span>'; } },
           { k: 'd', l: 'Goals vs expected', cls: 'num', v: function (r) { return r.d; }, f: function (r) { return ui.delta(r.d, 1); } },
-          { k: 'z', l: 'How unusual', cls: 'num', v: function (r) { return Math.abs(r.z); }, f: function (r) { return '<span title="' + U.fmt(r.z, 2) + ' standard deviations">' + howTxt(r) + '</span>'; } },
+          { k: 'z', l: 'How unusual', cls: 'num', title: 'How far he is from his own normal rate: normal, mild, clear, strong or extreme', v: function (r) { return Math.abs(r.z); }, f: function (r) { return '<span title="' + U.fmt(r.z, 2) + ' standard deviations">' + howTxt(r) + '</span>'; } },
           { k: 'ros', l: 'Projection assumes', cls: 'num', v: function (r) { return r.ros; }, f: function (r) { return r.ros === null ? '–' : U.pct(r.ros, 1); } },
           { k: 'dv', l: 'Value', cls: 'num', v: function (r) { return r.p.DV; }, f: function (r) { return U.fmt(r.p.DV, 1); } }
         ] : [
           { k: 'n', l: 'Goalie', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
           { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); } },
-          { k: 'sig', ph: 1, l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
+          { k: 'sig', ph: 1, l: 'Signal', title: 'Sell high: well above his normal rate, so likely to cool off. Buy low: well below it, so likely to pick up', v: function (r) { return r.z; }, f: sigBadge },
           { k: 'gp', l: 'GP', cls: 'num' },
           { k: 'sv', l: 'SV%', cls: 'num', v: function (r) { return r.sv; }, f: function (r) { return U.rate(r.sv); } },
           { k: 'base', l: 'Normal', cls: 'num', v: function (r) { return r.base; }, f: function (r) { return U.rate(r.base) + ' <span class="faint small">' + r.S0 + ' sh</span>'; } },
           { k: 'sa', l: 'Shots ≈', cls: 'num', v: function (r) { return r.sa; }, f: function (r) { return U.fmt(r.sa, 0); } },
           { k: 'd', l: 'Saved vs norm', cls: 'num', v: function (r) { return r.d; }, f: function (r) { return ui.delta(r.d, 1); } },
-          { k: 'z', l: 'How unusual', cls: 'num', v: function (r) { return Math.abs(r.z); }, f: function (r) { return '<span title="' + U.fmt(r.z, 2) + ' standard deviations">' + howTxt(r) + '</span>'; } },
+          { k: 'z', l: 'How unusual', cls: 'num', title: 'How far he is from his own normal rate: normal, mild, clear, strong or extreme', v: function (r) { return Math.abs(r.z); }, f: function (r) { return '<span title="' + U.fmt(r.z, 2) + ' standard deviations">' + howTxt(r) + '</span>'; } },
           { k: 'dv', l: 'Value', cls: 'num', v: function (r) { return r.p.DV; }, f: function (r) { return U.fmt(r.p.DV, 1); } }
         ];
         // two more views of the same question from MoneyPuck's shot model (where each shot came from), when the file is in
