@@ -1405,7 +1405,8 @@ if (E.actual() && !E.actual().odd) {
     const free0 = E.teamWeek(ros, wiR, { injuries: true }), upN = free0.lu.F.concat(free0.lu.D, free0.lu.G).filter((x) => no[x.p.id]).length;
     if (nAR + upN > lim) {
       const oa = chk.opp && E.setLineupIds(chk.opp), O = chk.opp && E.teamWeek(E.rosters[chk.opp], wiR, oa ? { only: oa, injuries: true } : { injuries: true });
-      const ex = (A) => (O ? E.sum(E.matchupProbs(A, O).map((x) => x.w + x.t / 2)) : null), stay = E.teamWeek(ros, wiR, { injuries: true, exclude: no });
+      const ex = (A) => (O ? E.sum(E.matchupProbs(A, O).map((x) => x.w + x.t / 2)) : null), stay0 = E.teamWeek(ros, wiR, { injuries: true, exclude: no });
+      const set0 = E.teamWeek(ros, wiR, { only: E.setLineupIds(t), injuries: true }), stay = ex(set0) > ex(stay0) ? set0 : stay0;   // the lineup as set is one to choose from as well
       if (O) ok(near(chk.eOpt, Math.max(ex(free0), ex(stay)), 1e-9) && (up > 0) === (ex(free0) > ex(stay)), t + ': call-ups past the limit only when they beat staying put');
     }
   });
@@ -1451,7 +1452,7 @@ if (E.actual() && !E.actual().odd) {
       const ids = {}; c.opt.lu.F.concat(c.opt.lu.D, c.opt.lu.G).forEach((x) => { ids[x.p.id] = 1; });
       const a = E.catVec(E.teamWeek(E.rosters[t], wl, { only: ids, injuries: true })), b = E.catVec(c.opt);
       ok(a.mu.every((m, k) => (m === null ? b.mu[k] === null : near(m, b.mu[k], 1e-9) && near(a.va[k], b.va[k], 1e-9))) && near(a.gFail, b.gFail, 1e-12), `${t}: before the lock the suggested lineup, set as is, scores the same as the suggestion`);
-      ok(c.eOpt >= c.eSet - 0.05, `${t}: the suggestion is not worse than the lineup as set (${c.eOpt.toFixed(2)} vs ${c.eSet.toFixed(2)})`);
+      ok(c.eOpt >= c.eSet - 1e-9 && (!c.room || c.room.eStay >= c.eSet - 1e-9), `${t}: neither the best lineup nor the best one without call-ups is worse than the lineup as set (${c.eOpt.toFixed(3)}, ${c.room ? c.room.eStay.toFixed(3) : '-'} vs ${c.eSet.toFixed(3)})`);
     });
     // the second team's side of a matchup is its own (the goalie minimum can make both lose)
     DP.meta.h2h.filter((g) => g[0] === wl + 1).forEach((g) => {

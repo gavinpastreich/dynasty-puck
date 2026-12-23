@@ -494,18 +494,21 @@
         F.splice(F.indexOf(worstF), 1, d); delete used[worstF.p.id];
       }
     }
-    // bench: players already on the active roster. A bench spot doesn't score, so it never pulls anyone up from a Minors
-    // or IR slot (it named a graduated MNR player, whose promotion can't be undone. Tenth HQ usability test). Short of
-    // healthy ones, the injured players still in Active or Bench slots are who sits there (it used to fill up with
-    // minor-leaguers: M.M, two injured on the bench, was shown calling up Cowan and Simashev to sit. 2026-12-22)
-    var onAct = function (p) { return p.fs !== 'M' && p.fs !== 'IR'; };
-    var bench = pool.filter(function (x) { return !used[x.p.id] && onAct(x.p); }).slice(0, L.bench);
-    if (bench.length < L.bench && inj) {
-      bench = bench.concat(roster.filter(function (p) { return p.r && onAct(p) && !(excl && excl[p.id]) && E.injuredOut(p, wi); })
-        .map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; })).slice(0, L.bench);
-    }
-    return { F: F, D: D, G: G, bench: bench };
+    return { F: F, D: D, G: G, bench: benchOf(roster, pool, used, excl, inj, wi) };
   };
+  // bench: players already on the active roster. A bench spot doesn't score, so it never pulls anyone up from a Minors
+  // or IR slot (it named a graduated MNR player, whose promotion can't be undone. Tenth HQ usability test). Short of
+  // healthy ones, the injured players still in Active or Bench slots are who sits there (it used to fill up with
+  // minor-leaguers: M.M, two injured on the bench, was shown calling up Cowan and Simashev to sit. 2026-12-22)
+  function benchOf(roster, pool, used, excl, inj, wi) {
+    var n = E.RULES.lineup.bench, onAct = function (p) { return p.fs !== 'M' && p.fs !== 'IR'; };
+    var bench = pool.filter(function (x) { return !used[x.p.id] && onAct(x.p); }).slice(0, n);
+    if (bench.length < n && inj) {
+      bench = bench.concat(roster.filter(function (p) { return p.r && onAct(p) && !used[p.id] && !(excl && excl[p.id]) && E.injuredOut(p, wi); })
+        .map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; })).slice(0, n);
+    }
+    return bench;
+  }
 
   // aggregate a team's weekly starters
   E.teamWeek = function (roster, wi, opts) {
@@ -1623,10 +1626,19 @@
     // him, and a player to send off): then stay is the lineup to set
     var lim = E.rosterLimit(), onAR = {}, notAR = {}, nAR = 0, stay = null;
     ros.forEach(function (p) { if (p.fs === 'A' || p.fs === 'R') { onAR[p.id] = 1; nAR++; } else notAR[p.id] = 1; });
+    // the lineup as set, with who is left on the bench
+    var asSet = function () {
+      var pool = ros.filter(function (p) { return p.r && !E.injuredOut(p, wi); }).map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; });
+      return Object.assign({}, set, { lu: { F: set.lu.F, D: set.lu.D, G: set.lu.G, bench: benchOf(ros, pool, ids(set.lu), null, true, wi) } });
+    };
     if (nAR + opt.lu.F.concat(opt.lu.D, opt.lu.G).filter(function (x) { return !onAR[x.p.id]; }).length > lim) {
       stay = E.teamWeek(ros, wi, { injuries: true, exclude: notAR });
+      // (the lineup as set calls nobody up either: with two injured starters the best one "without calling anyone up" left
+      // their places empty and projected 3.4 categories, less than the 3.5 of the lineup as set. BULLIES, Week 14)
+      if (exp(set) > exp(stay)) stay = asSet();
       if (exp(stay) >= exp(opt)) opt = stay;
     }
+    if (exp(set) > exp(opt)) opt = asSet();
     var io = ids(opt.lu), is = ids(set.lu);
     var start = Object.keys(io).filter(function (id) { return !is[id]; }).map(function (id) { return io[id]; });
     var sit = Object.keys(is).filter(function (id) { return !io[id]; }).map(function (id) { return is[id]; });
