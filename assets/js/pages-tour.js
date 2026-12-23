@@ -57,6 +57,11 @@
     ]]
   ];
 
+  // Pages that went into another page or were put away: the name they had -> where that is now (DP.MOVED in app.js)
+  var WENT = [['auction', 'Auction War Room'], ['awards', 'Awards & Wrapped'], ['outlook', 'Category Outlook'], ['draftrace', 'Draft Race'], ['elo', 'Elo & Luck'], ['usage', 'Ice Time'], ['leaders', 'Leaderboards', 1], ['adp', 'Market Check', 1],
+    ['nhlteams', 'NHL Standings', 1], ['stacks', 'NHL Team Stacks', 1], ['scout', 'Opponent Scouting'], ['punt', 'Punt Planner', 1], ['rankings', 'Rankings Hub'], ['scenarios', 'Scenario Builder'], ['season', 'Season Sim'],
+    ['signing', 'Signing Sim'], ['tape', 'Tale of the Tape'], ['path', 'Title Path'], ['moves', 'Transactions'], ['trophies', 'Trophy Case'], ['preview', 'Weekly Preview']];
+  DP.tourWent = function () { return WENT.filter(function (x) { return !DP.pages[x[0]]; }); };   // (a page brought back isn't on the list)
   DP.tourSteps = STEPS;
   DP.pages.tour = {
     title: 'Start Here',
@@ -77,6 +82,12 @@
           return href ? '<a class="' + cls + '" href="' + href + '">' + inner + '</a>' : x[0] === 'pick' ? '<button class="' + cls + '" data-pick>' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>';
         }).join('') + '</div>' + DP.ui.xmore(s[2].length, n, 'pages') + '</div>';
       }).join('');
+      var went = DP.tourWent();
+      if (went.length) h += '<div class="card" id="tour-went" data-fold="Pages with another name or place since December 2026"><h2>Where did it go?</h2><div class="hint">Old links and favorites still open the right place.</div>' +
+        '<ul class="list-plain went">' + went.map(function (x) {
+          var l = DP.linkNow(x[0]), to = DP.pageInfo(U.parseHash(l).route);
+          return '<li><span>' + esc(x[1]) + '</span><span class="u-right">' + (x[2] ? '<span class="faint">put away, see </span>' : '') + '<a href="' + esc(l) + '">' + esc(to ? to[2] : 'open') + '</a></span></li>';
+        }).join('') + '</ul></div>';
       h += '<p class="small muted">Something missing or wrong? Tell the commissioner. The site is rebuilt from the league\'s own data every night.</p>';
       el.innerHTML = h;
       U.qsa('[data-pick]', el).forEach(function (b) { b.addEventListener('click', function () { DP.openPicker(); }); });

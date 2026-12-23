@@ -781,6 +781,7 @@ table.t th { font-size: var(--fs-xs); }
 .tour-step { margin-top: 14px; }
 .tour-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: var(--fs-md); margin-right: 10px; vertical-align: 2px; }
 .tour-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+.went { columns: 2; column-gap: 32px; } .went li { break-inside: avoid; } .went li > span { white-space: nowrap; } @media (max-width: 900px) { .went { columns: 1; } }
 .tour-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--line2); border-radius: var(--r-md); background: var(--card2); color: var(--ink); text-align: left; font: inherit; cursor: default; }
 a.tour-item, button.tour-item { cursor: pointer; }
 a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color: var(--accent); }
