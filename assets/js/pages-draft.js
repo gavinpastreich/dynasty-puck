@@ -571,7 +571,7 @@
       }).join('') + '</tbody></table></div><p class="small muted">Grade = value drafted minus what the league\'s ' + DP.E.curveYear() + ' rookie-draft curve says those slots are worth, ranked across teams.</p>';
   }
   function shareText(st, me) {
-    var out = ['Dynasty Puck ' + DP.yr(1) + ' mock draft (' + U.date(new Date()) + ', Dynasty Puck HQ)'];
+    var out = ['Dynasty Puck ' + DP.yr(1) + ' mock draft (' + U.date(new Date(U.today() + 'T00:00:00Z')) + ', Dynasty Puck HQ)'];
     st.log.forEach(function (l, i) { out.push(DP.pickLabel(i + 1) + ' ' + U.teamName(l.slot.owner) + (l.slot.orig !== l.slot.owner ? ' (from ' + U.teamName(l.slot.orig) + ')' : '') + ': ' + l.x.name + ' (' + l.x.pos + (l.x.team ? ', ' + l.x.team : '') + ')' + (l.slot.owner === me ? '  <- mine' : '')); });
     return out.join('\n');
   }

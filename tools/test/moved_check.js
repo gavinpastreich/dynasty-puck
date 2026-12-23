@@ -42,7 +42,7 @@ if (require.main === module) (async () => {
     ok(L.length > 20 && !bad.length, `the league guide's ${L.length} page names are the site's`, bad);
   }
   if (!only) { // a team or a week the season doesn't have (an old link, a typo): the page opens as if none was named
-    const broke = []; for (const a of ['trade?team=constructor', 'alerts?team=nobody', 'cap?team=constructor', 'schedule?tab=opp&w=99', 'schedule?tab=opp&w=x', 'pickup?w=0', 'matchup?w=99']) { errs.length = 0; await K.go(page, a, 15000); if (errs.length || /Something went wrong/.test(await page.innerText('#main'))) broke.push([a, errs[0]]); }
+    const broke = []; for (const a of ['trade?team=constructor', 'alerts?team=nobody', 'cap?team=constructor', 'schedule?tab=opp&w=99', 'schedule?tab=opp&w=x', 'pickup?w=0', 'matchup?w=99', 'fa?view=constructor', 'radar?view=constructor', 'radar?tab=constructor', 'draft?tab=constructor', 'records?view=constructor']) { errs.length = 0; await K.go(page, a, 15000); if (errs.length || /Something went wrong/.test(await page.innerText('#main'))) broke.push([a, errs[0]]); }
     ok(!broke.length, 'a team or week that isn\'t there never stops a page', broke);
   }
   const hash = () => page.evaluate(() => location.hash.slice(2));

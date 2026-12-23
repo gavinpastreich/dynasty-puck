@@ -144,6 +144,11 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   await page.goto(BASE + '?v=' + (++visit) + '#/home'); await page.waitForFunction(() => window.DP && DP.live && DP.live.state === 'loading', null, { timeout: 15000 });
   await page.evaluate(() => { document.querySelector('#livebtn').click(); document.querySelector('[data-live="toggle"]').click(); }); await page.waitForTimeout(2200);
   const off = await page.evaluate(() => { DP.U.store.set('liveOff', false); return DP.live.state + ' ' + DP.live.changes.length; }); ok(off === 'off 0', 'switched off while it was loading: stays off (' + off + ')');
+  // the same once the newer rosters are on the page: it goes back to the nightly's
+  delay = 0; fx.at = new Date().toISOString(); await page.goto(BASE + '?v=' + (++visit) + '#/home'); await page.waitForFunction(() => window.DP && DP.live && DP.live.state === 'ok', null, { timeout: 15000 });
+  const had = await page.evaluate(() => { const n = DP.live.changes.length; window.old = 1; document.querySelector('#livebtn').click(); document.querySelector('[data-live="toggle"]').click(); return n; });
+  await page.waitForFunction(() => !window.old && window.DP && DP.live && DP.live.state === 'off', null, { timeout: 15000 }); const back = await page.evaluate(() => { DP.U.store.set('liveOff', false); return DP.live.changes.length; });
+  ok(had > 0 && back === 0, 'switched off with newer rosters on the page: back to the nightly\'s (' + had + ' changes, then ' + back + ')');
 
   ok(!fantrax.length, `the page never called Fantrax (${fantrax.slice(0, 3).join(', ')})`);
   ok(!errs.length, `no page errors (${errs.join(' | ')})`);

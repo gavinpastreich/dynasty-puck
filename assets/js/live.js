@@ -223,7 +223,7 @@
     if (b) { DP.ui.modal(live.panel()); return; }
     var a = e.target.closest('[data-live]'); if (!a) return;
     if (a.dataset.live === 'sync') { DP.ui.closeModal(); live.start(true); }
-    if (a.dataset.live === 'toggle') { var off = !U.store.get('liveOff', false); U.store.set('liveOff', off); DP.ui.closeModal(); if (!off) live.start(true); else { live.run = (live.run || 0) + 1; live.state = 'off'; chip(); } }
+    if (a.dataset.live === 'toggle') { var off = !U.store.get('liveOff', false); U.store.set('liveOff', off); DP.ui.closeModal(); if (!off) live.start(true); else { live.run = (live.run || 0) + 1; live.state = 'off'; chip(); if ((live.changes || []).length) location.reload(); } }   // (off: back to the nightly's rosters)
   });
   live.chip = chip;
 })();
