@@ -691,7 +691,7 @@ if (ST) {
   ST.games.forEach((g) => [g.a, g.b].forEach((x) => {
     ok(x.poW >= 0 && x.poW <= 1 && x.poL >= 0 && x.poL <= 1 && near(x.sw, x.poW - x.poL), `stakes ${x.t}: probabilities`);
     ok(x.sw >= 0 && x.chW >= x.chL, `stakes ${x.t}: a win is never worth less than a loss`);
-    const r = SIM.find((y) => y.t === x.t), s0 = r.stakes;
+    const r = SIM.find((y) => y.t === x.t), s0 = r.stakes; if (!s0) return;   // won by one side in every simulated season
     // the overall odds are close to the mix of the two (ties sit outside both, and a loss also says it was one of the team's
     // weaker seasons, which the odds after a set result don't count)
     ok(Math.abs(r.po - (s0.pW * s0.poW + (1 - s0.pW) * s0.poL)) < 0.03, `stakes ${x.t}: playoffs = P(win) x if-win + P(lose) x if-lose`);
@@ -701,6 +701,11 @@ if (ST) {
   if (ST2) {
     ok(ST2.n === ST.n + 1 && ST2.games.length === DP.meta.h2h.filter((m) => m[0] === ST2.n).length, `stakes: next week (${ST2.n}) too`);
     SIM.forEach((r) => { const x = r.stakesNext; if (x) ok(Math.abs(r.po - (x.pW * x.poW + (1 - x.pW) * x.poL)) < 0.03, `stakes next ${r.t}: playoffs = the win/lose mix`); });
+  }
+  { // a matchup one side wins in every simulated season has no "if they lose": it stays on the list, last, with nothing riding on it
+    const g = ST.games[0], cut = SIM.map((r) => (r.t === g.a.t || r.t === g.b.t ? Object.assign({}, r, { stakes: null }) : r)), S2 = DP.stakes(cut), x = S2.games[S2.games.length - 1];
+    ok(S2.games.length === ST.games.length && x.a.t === g.a.t && x.b.t === g.b.t && x.sw === 0 && x.a.sure && x.a.po === g.a.po && x.a.pw >= 0 && x.b.pw >= 0 && x.a.pw + x.b.pw <= 1 + 1e-9, 'stakes: a one-sided matchup is not dropped');
+    ok(!/NaN|undefined/.test(DP.stakesTable(cut, g.a.t)) && (DP.stakesTable(cut, g.a.t).match(/<tr class/g) || []).length === E.teams.length, 'stakes table: every team, a one-sided matchup too');
   }
   ok(DP.stakes(SIM, ST.n + 5) === null, 'stakes: weeks the sim did not split come back empty');
   // one number for "if they lose": the stakes and a "what if" pick on the Playoff Race (2026-12-23: 67% on the Weekly
