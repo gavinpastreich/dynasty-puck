@@ -860,6 +860,11 @@ function mkCalls(o) {
   A.tick(S, at(99)); eq(S.tok.B, 0, 'dry board: not yet'); A.tick(S, at(100)); eq(S.tok, { A: 3, B: 1, C: 1 }, 'dry board: B and C get one each, not A');
   ok(/^No player was up.*: Team B, Team C$/.test(S.log[S.log.length - 1].x), 'dry board: the history says so: ' + S.log[S.log.length - 1].x);
   must(go(S, at(101), 'B', { type: 'nominate', pid: 'p3', amt: 100 }), 'dry board: B goes on'); A.tick(S, at(102)); ok(!S.dry && A.nextDue(S) === S.lots[0].ends, 'dry board: nothing more to hand out');
+  // the wait starts over when somebody has been up since (sold in the same tick, a clock that slept), and after a pause
+  const P = mk({ teams: ['A', 'B', 'C'], budget: 2000, spots: 3, settings: { nomPerTeam: 1, tokenTo: 'winner', openSecs: 3600, extSecs: 1800 } }), cm = (m, a) => must(go(P, at(m), null, a, 1), 'dry board again: ' + a.type); cm(0, { type: 'cm.start' });
+  must(go(P, at(1), 'B', { type: 'nominate', pid: 'p1', amt: 100 }), 'dry board again: B puts p1 up'); must(go(P, at(2), 'A', { type: 'bid', lot: 'L1', amt: 110 }), 'dry board again: A takes him'); A.tick(P, at(70)); eq([P.tok, P.dry], [{ A: 2, B: 0, C: 1 }, at(100)], 'dry board again: B has none; half an hour to go');
+  must(go(P, at(80), 'C', { type: 'nominate', pid: 'p2', amt: 100 }), 'dry board again: C puts p2 up'); A.tick(P, at(150)); eq([P.lots.length, P.tok, P.dry], [0, { A: 2, B: 0, C: 1 }, at(180)], 'dry board again: he sells in the tick that would have handed one out: the half hour starts over');
+  cm(160, { type: 'cm.pause' }); cm(400, { type: 'cm.resume' }); A.tick(P, at(400)); eq([P.tok.B, P.dry], [0, at(430)], 'dry board again: a pause isn\'t part of the wait'); A.tick(P, at(430)); eq(P.tok, { A: 2, B: 1, C: 1 }, 'dry board again: then B gets one, and nobody else');
   const Q = mk({ settings: { nomPerTeam: 0, tokenTo: 'winner' } }); go(Q, T0, null, { type: 'cm.start' }, 1); go(Q, T0, null, { type: 'cm.nominate', team: 'A', pid: 'p1', amt: 100 }, 1); A.tick(Q, T0 + 90 * H); A.tick(Q, T0 + 99 * H);
   eq([Q.lots.length, Q.tok.A, Q.tok.B], [0, 0, 0], 'dry board: with 0 nominations a team the commissioner puts players up: none handed out');
 })();
