@@ -1938,7 +1938,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-isbig #aur-since, .aur-isbig #aur-alhint, .aur-isbig #aur-filter, .aur-isbig #aur-done, .aur-isbig .aur-gps { display: none !important; }
 body:has(.aur-isbig[data-sec=bids]) :is(#famtabs, .aur-bar) { display: none; }
 body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]) :is(#toast, #aur-snd) { bottom: auto; top: calc(var(--top-h) + 46px); }
-.aur-1l { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 6px 12px; }
+.aur-1l { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 6px 12px; } .aur-1l > .btn { flex: none; }
 .aur-f { display: flex; gap: 4px; flex: 1 1 130px; min-width: 0; }
 .aur-f input { width: 0; flex: 1; min-width: 60px; min-height: 36px; }
 .aur-f .btn { min-height: 36px; }
@@ -1961,7 +1961,7 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 .aur-pb { display: flex; gap: 4px; flex: none; }
 #aur-nom input[type=search] { width: 100%; }
 /* position, order and price in one row, also on a 360 px phone */
-.aur-nomf { display: flex; align-items: center; gap: 5px; margin: 6px 0; } .aur-nomf .btn { flex: none; min-width: 34px; padding-left: 8px; padding-right: 8px; } .aur-nomf label { display: flex; align-items: center; gap: 3px; margin-left: auto; white-space: nowrap; font-size: var(--fs-sm); color: var(--muted); } .aur-nomf input[type=text] { width: 46px; padding-left: 6px; padding-right: 6px; }
+.aur-nomf { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 6px 0; } .aur-nomf .btn { flex: none; min-width: 34px; padding-left: 8px; padding-right: 8px; } .aur-nomf label { display: flex; align-items: center; gap: 6px; margin-left: auto; white-space: nowrap; font-size: var(--fs-sm); color: var(--muted); } .aur-nomf input[type=text] { width: 46px; padding-left: 6px; padding-right: 6px; }
 .aur-feed { list-style: none; margin: 8px 0; padding: 0; font-size: var(--fs-sm); max-height: 420px; overflow: auto; }
 .aur-feed-l { max-height: none; }
 .aur-feed li { padding: 4px 0; border-top: 1px solid var(--line2); overflow-wrap: anywhere; }
@@ -2108,6 +2108,7 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
 .aur-calls { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 10px; }
 .aur-call { border: 1px solid var(--line2); border-left: 4px solid var(--good); border-radius: var(--r-lg); padding: 10px 12px; min-width: 0; }
 .aur-call.todo { border-left-color: var(--warn); }
+.aur-call > .aur-lh { flex-wrap: wrap; gap: 4px 10px; } .aur-call > .aur-lh > .aur-pn { flex: 1 1 230px; }   /* the badge goes under the name: beside it the name was a column of single words */
 @keyframes plHere { from { background: color-mix(in srgb, var(--accent) 28%, transparent); } } .pl-here { animation: plHere 1.6s ease-out; } #pl-gone { min-height: 28px; vertical-align: middle; }
 .aur-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 6px; }
 .aur-opts .btn { min-height: 36px; font-variant-numeric: tabular-nums; }
