@@ -50,7 +50,7 @@ function make(o) {
   const save = () => {
     if (noSave) return false;
     const t = F + '.tmp';
-    try { const fd = fs.openSync(t, 'w', 0o600); try { fs.writeSync(fd, JSON.stringify(D)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } fs.renameSync(t, F); return true; }
+    try { const fd = fs.openSync(t, 'w', 0o600); try { fs.writeFileSync(fd, JSON.stringify(D)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } fs.renameSync(t, F); return true; }
     catch (e) { console.error('alerts.json not saved (' + (e.code || e.message) + ')'); return false; }
   };
   // a server secret for the email codes' hashes (a 6-digit code hashed plainly is undone in a second)

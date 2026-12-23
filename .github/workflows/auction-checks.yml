@@ -35,6 +35,7 @@ jobs:
       - run: node tools/test/check_auction_random.js
       - run: node tools/test/check_auction_mocks.js
       - run: node tools/test/check_auction_server.js
+      - run: node tools/test/check_auction_crash.js
       - run: node tools/test/check_auction_alerts.js
       - run: node tools/test/check_auction_testnight.js
 
