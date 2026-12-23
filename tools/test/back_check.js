@@ -80,6 +80,8 @@ const SET = async () => {
       // the page waits as it is for the way back; drawn again it only looks the same on a fast machine (every fit is worked out anew)
       if (r !== 'live' && !(await P.evaluate(() => DP.keptPages().indexOf(__main) >= 0))) bad.push((phone ? 'phone' : 'laptop') + ' ' + r + ': not kept for the way back, Back draws it again');
       await P.waitForTimeout(450);
+      // (put away, My Page's cards measure nothing: they came back on top of each other until they were measured again)
+      if (r === 'mypage' && !(await P.evaluate(() => [...__main.querySelectorAll('.mw')].every((c) => parseInt(c.style.getPropertyValue('--rows'), 10) > 10)))) bad.push((phone ? 'phone' : 'laptop') + ' mypage: the cards gave up their places while it was away');
       await P.goBack(); await P.waitForFunction((h) => location.hash === h, was.address, { timeout: 3000 }).catch(() => {});
       await P.waitForTimeout(150); const soon = await P.evaluate(PLACE); await K.settle(P, 8000); await P.waitForTimeout(phone ? 350 : 250);
       const now = await P.evaluate(STATE), diff = Object.keys(was).filter((k) => k === 'place' ? r !== 'live' && Math.abs(was[k] - now[k]) > NEAR : was[k] !== now[k]);
