@@ -61,6 +61,16 @@
     return g ? g.code : null;
   }
 
+  // Dead cap for a contract dropped since the nightly update, by the same rule as the build (cap_penalties): half of every
+  // year left, for the team that dropped him. Until then that team read as having all of his salary back
+  function owe(p, gm) {
+    var a = DP.E && DP.E.deadCap && p.cy ? DP.E.deadCap(p) : [], L = DP.league.penalties = DP.league.penalties || [];
+    if (!a.some(function (v) { return v > 0; }) || L.some(function (x) { return x.gm === gm && x.n === p.n; })) return;
+    L.push({ gm: gm, n: p.n, amt: a.map(function (v) { return Math.round(v * 1e3) / 1e3; }), src: 'dropped since the nightly update', live: p.id, ct: p.ct, note: p.ct + ' ' + U.m(p.sal / 1e6) + ' dropped' });
+  }
+  // back on a team with that same contract (the drop was undone, or a claim took it over): nobody pays
+  function forgive(p, ct) { DP.league.penalties = (DP.league.penalties || []).filter(function (x) { return x.live !== p.id || x.ct !== ct; }); }
+
   // apply a getTeamRosters response; returns {changes, slots}
   live.apply = function (ros) {
     // a feed without a whole league in it (an error, an outage, a half answer) changes nothing: otherwise every player
@@ -81,9 +91,12 @@
         if (!p) { unknown.push({ id: it.id, gm: gm }); return; }
         seen[id] = 1;
         var ct = (it.contract && it.contract.name) || p.ct, sal = Math.round(+it.salary || 0), fs = SLOT[it.status] || it.status;
+        var fa = ct === 'FA' && p.ct !== 'FA';   // dropped and picked up as a free agent (or by his own team): the old deal is over
+        if (fa && p.gm) owe(p, p.gm); else if (p.gm !== gm || p.ct !== ct) forgive(p, ct);
         if (p.gm !== gm) { changes.push({ p: p, type: p.gm ? 'move' : 'add', from: p.gm, to: gm, ct: ct, sal: sal }); p.gm = gm; p.wv = 0; }
         else if (p.ct !== ct || p.sal !== sal) changes.push({ p: p, type: 'contract', to: gm, ct: ct, sal: sal, was: [p.ct, p.sal] });
         if (p.ct !== ct) p.ct = ct;
+        if (fa) p.c = { y: [sal / 1e6, 'UFA', null, null, null, null, null], signed: DP.E ? DP.E.Y0 : null, term: 1, src: 'fantrax' };
         if (p.sal !== sal) {
           p.sal = sal;
           if (p.c && p.c.y && typeof p.c.y[0] === 'number' && ct !== 'MNR') p.c.y[0] = sal / 1e6;
@@ -92,7 +105,7 @@
       });
     });
     DP.players.forEach(function (p) {
-      if (p.gm && !seen[p.id]) { changes.push({ p: p, type: 'drop', from: p.gm, ct: p.ct, sal: p.sal }); p.gm = null; p.fs = null; }
+      if (p.gm && !seen[p.id]) { changes.push({ p: p, type: 'drop', from: p.gm, ct: p.ct, sal: p.sal }); owe(p, p.gm); p.gm = null; p.fs = null; }
     });
     live.caps(ros, changes);
     return { changes: changes, slots: slots, unknown: unknown };
