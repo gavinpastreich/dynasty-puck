@@ -890,8 +890,7 @@
   var SCR = [];
   document.addEventListener('scroll', function (e) { var n = e.target; if (n.nodeType === 1 && SCR.indexOf(n) < 0) { SCR = SCR.filter(function (x) { return x.isConnected; }); SCR.push(n); } }, { capture: true, passive: true });
   function scrolledIn(box) {
-    // (the lists that scroll are asked too: Safari tells of a scroll only with its next picture, and a bid can come before it)
-    var L = U.qsa('.aur-feed, .tbl-wrap', box).concat(SCR.filter(function (n) { return n !== box && n.isConnected && box.contains(n) && !n.matches('.aur-feed, .tbl-wrap'); })).filter(function (n) { return n.scrollLeft || n.scrollTop; }).map(function (n) {
+    var L = SCR.filter(function (n) { return n !== box && n.isConnected && box.contains(n) && (n.scrollLeft || n.scrollTop); }).map(function (n) {
       var sel = n.tagName + (n.classList[0] ? '.' + n.classList[0] : ''), y = n.scrollTop, row = y ? [].filter.call(n.children, function (c) { return c.offsetTop - n.children[0].offsetTop + c.offsetHeight > y; })[0] : null;
       return { sel: sel, i: U.qsa(sel, box).indexOf(n), x: n.scrollLeft, y: y, row: row && row.outerHTML, by: row ? y - (row.offsetTop - n.children[0].offsetTop) : 0 };
     });
