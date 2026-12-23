@@ -326,6 +326,7 @@ Added December 23, 14:20 UTC. Small things a manager would use every week.
 | 19.3 | **There already** (Alerts page: a calendar to subscribe to, per team). Lineup locks in your own calendar | | |
 | 19.4 | **Done.** **A player's page is a third shorter on a phone** (7,300 px to 4,600): the later cards start as a heading and a line with the answer in it, and what you open stays open on every player's page and the next visit | It is the longest page on a phone | M |
 | 19.5 | **Done** (one fix: turned on its side, the list of things to try covered the players). **What the auction room looks like on a tablet and on a TV**, by eye, with 14 teams in it | Test night will have all of them | S |
+| 19.7 | **Done.** **Commissioner Checks on a phone:** 2,900 px instead of 5,300; what needs somebody is in "This week" at the top, the rest starts as a line | The commissioner opens it on a phone before each lock | S |
 | 19.6 | The auction's history: a new commissioner password and view-only links stand in it. **Done** | Everybody should see who was let in | S |
 
 ## Ready for New Year's?

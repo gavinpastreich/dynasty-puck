@@ -24,7 +24,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
     ok(r.list[0][1] === G[4] && /can't go back to the minors/.test(r.list[0][2]), 'with a message for his team');
     await p.click('.cm-l li [data-chat]'); const one = await p.evaluate(() => navigator.clipboard.readText()); ok(one.includes(G[2]) && !/<|undefined|null/.test(one), 'Copy: ' + one);
     await p.click('#cm-week h2 [data-chat]'); const all = await p.evaluate(() => navigator.clipboard.readText()), teams = new Set(r.list.filter((q) => q[2]).map((q) => q[1])); ok(all.split('\n').slice(2).length === teams.size && !/<|undefined|null/.test(all), `Copy for the chat: one line for each of the ${teams.size} teams`);
-    const back = await draw((x) => { DP.E.byId[x[0]].fs = 'A'; }, G); ok(!/has to stay up/.test(back.t), 'moved back up: the line is gone'); ok(await p.evaluate(() => /nobody has gone back down/.test(document.querySelector('#main').innerText)), 'and the page says it was checked');
+    const back = await draw((x) => { DP.E.byId[x[0]].fs = 'A'; }, G); ok(!/has to stay up/.test(back.t), 'moved back up: the line is gone'); ok(await p.evaluate(() => /nobody has gone back down/.test(document.querySelector('#main').textContent)), 'and the page says it was checked');
   }
   // a dropped contract with dead cap: the amount of the penalty on the site
   const d = await p.evaluate(() => { const q = DP.league.penalties[0]; return q ? [q.gm, q.n, q.amt[0]] : null; });

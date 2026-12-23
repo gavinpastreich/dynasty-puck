@@ -378,7 +378,8 @@ PARTS.jump = async (open) => {
   // its word is whole on a narrower phone and with larger text too (a shorter one, or only the magnifier; which one is up to the font)
   const vp = page.viewportSize(), words = []; for (const [w, t] of [[390, ''], [360, ''], [360, 'xl'], [320, 'xl']]) {
     await page.setViewportSize({ width: w, height: 844 }); await page.evaluate((t) => { document.documentElement.dataset.text = t; }, t); await page.waitForTimeout(250);
-    words.push(await page.evaluate(() => { const i = document.querySelector('#gsearch'), s = getComputedStyle(i), c = document.createElement('canvas').getContext('2d'); c.font = s.fontSize + ' ' + s.fontFamily; return [i.placeholder, Math.round(i.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - c.measureText(i.placeholder).width)]; }));
+    // (typed into the box, the same word would have to be scrolled if it didn't fit)
+    words.push(await page.evaluate(() => { const i = document.querySelector('#gsearch'); i.type = 'text'; i.value = i.placeholder; const r = [i.placeholder, i.clientWidth - i.scrollWidth]; i.value = ''; i.type = 'search'; return r; }));
   }
   ok(words.every((x) => !x[0] || x[1] >= -2) && words[3][0] !== 'Jump to…', 'jump: the word in the box is never cut', words); await page.evaluate(() => { delete document.documentElement.dataset.text; }); await page.setViewportSize(vp); await page.waitForTimeout(250);
   await page.tap('#gsearch'); await page.keyboard.type('makar'); await page.waitForTimeout(250);
