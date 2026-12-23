@@ -4057,3 +4057,22 @@ finished weeks (`calib_days.js`) have no games in progress.
 - The published preview still reads main's data files, scored with main's engine, so Market Movers and the value line on a player's page can end off
   the value beside them. `DP.valuesOff()` (pages-movers.js) says so in one line there, only on the preview and only while it is so. Its words name the
   shutouts: change them when another formula is what differs.
+
+- `node tools/test/check_radar.js` compares the stored Radar history with the live engine: after an engine change that moves values it fails until the
+  nightly (or `node tools/prospect_radar.js --backfill`) has scored the history again.
+
+## 2026-12-23: the facts checked from outside, and career games a night late
+
+- `tools/test/check_facts.py` (in the "numbers" group, a few seconds, no network) works the league's facts out from `raw/`
+  and `config/` with its own code and compares them with the site's (`facts_site.js` runs the data files, the engine and the
+  page functions in Node): schedule, standings, weeks, streaks and head-to-head, rosters and contracts, cap by season, career
+  games and graduation, picks, trades and drops, every game log line, totals and leaders. ✗ = the site shows something else
+  (exit 1). ! = two raw sources disagree or a file is missing: read it, it isn't a failure. `check_facts.py --pages` (the "pages"
+  group) reads Standings, Weekly Report, Contracts & Cap, Draft Picks, Trade History, Players, Rivalries, the Live Scoreboard and the
+  team pages as drawn; a page whose columns are renamed fails with "rows this check could read".
+- It shares no code with the build on purpose. When a league rule changes, change it there too, from the rule, not by copying.
+- Matchups Fantrax scores differently from the NHL's numbers (4 of 84 so far, one category each): most likely the NHL's
+  corrections of shots and takeaways, which go on for up to two days, after Fantrax has scored the week. The site shows Fantrax's.
+- Career NHL games (`p.cgp`) were the player page's career total, which the NHL updates hours after the season lines: on
+  Dec 20, 37 players were a game short and Michael Misa graduated on the site a night late. Now `career_games()`: the season
+  lines before this season plus the games in his season line here.
