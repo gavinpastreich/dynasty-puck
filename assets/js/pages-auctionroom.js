@@ -2257,7 +2257,8 @@
         else if (d.tpw) newTeamPassword(d.tpw, b);
         else if (d.tcap) capSheetModal(d.tcap);
         else if (d.turn) act({ type: 'cm.turn', team: d.turn }, 'Turn set', b);
-        else if (d.mv) { var o = v.order.slice(), i = o.indexOf(d.t), j = i + (+d.mv); if (j < 0 || j >= o.length) return; o[i] = o[j]; o[j] = d.t; act({ type: 'cm.order', order: o }, null, b).then(function () { ordFocus(['[data-mv="' + d.mv + '"][data-t="' + d.t + '"]', '[data-mv][data-t="' + d.t + '"]:not([disabled])']); }); }
+        else if (d.mv) { var o = (ordSent || v.order).slice(), i = o.indexOf(d.t), j = i + (+d.mv); if (j < 0 || j >= o.length) return; o[i] = o[j]; o[j] = d.t; ordSent = o;   // (a second arrow before the answer: it moves on from the order just sent)
+          act({ type: 'cm.order', order: o }, null, b).then(function () { if (ordSent === o) ordSent = null; ordFocus(['[data-mv="' + d.mv + '"][data-t="' + d.t + '"]', '[data-mv][data-t="' + d.t + '"]:not([disabled])']); }); }
         else if (d.ord) reorder(d.ord, b);
         else if (d.srv) serverTool(d.srv, b);
         else if (d.rows) rulesRows(b);
@@ -2432,6 +2433,7 @@
     if (how === 'shuffle') sure('Shuffle the whole nomination order at random? The order now is replaced.', 'Shuffle', send); else send();
   }
   // the button pressed is switched off while its change is sent, which drops the keyboard's place: give it back
+  var ordSent = null;   // the nomination order on its way to the server
   function ordFocus(sels) {
     var a = document.activeElement, box = U.qs('#aur-co'); if (!box || (a && a !== document.body && !a.disabled)) return;
     for (var i = 0; i < sels.length; i++) { var b = U.qs(sels[i], box); if (b && !b.disabled) { b.focus({ preventScroll: true }); return; } }
