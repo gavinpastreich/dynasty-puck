@@ -94,6 +94,7 @@ B.check_setup(); print("complete")`], { cwd: dir, encoding: 'utf8', env: Object.
     ok(own.length > 300 && own.every((p) => !p.ytd && !p.l14 && !p.ice), `no player has games this season yet (${own.filter((p) => p.ytd || p.l14 || p.ice).length} of ${own.length} had)`);
     if (HQ.players.filter((p) => p.ytd && p.ytd[0]).length > 300) ok(own.filter((p) => p.h && p.h.length && p.h[p.h.length - 1][0] === sid(Y1 - 1)).length > 150, 'last season\'s NHL lines are the newest in the histories');
     ok(!(G.hist || []).length && !(G.moves || []).length && !Object.keys(G.fxWeeks || {}).length && G.standings.every((s) => !s.W && !s.L), 'no results, moves or standings of last season');
+    const left = fs.readdirSync(path.join(dir, 'data/weeks')); ok(!left.length, 'last season\'s weeks are out of data/weeks (the new week 1 is short: the data gate would hold it back): ' + left.slice(0, 3).join(', '));
     // the trades: every one the site had, under its own season
     const a = H.trades.map(key).sort(), z = G.trades.map(key).sort(), lost = H.trades.filter((t) => z.indexOf(key(t)) < 0);
     ok(a.length === z.length && !lost.length, `every trade so far is still in the history (${z.length} of ${a.length}; lost: ${lost.map((t) => t.date + ' ' + t.teams.join('/')).join(', ')})`);
