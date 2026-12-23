@@ -256,7 +256,7 @@
         U.qs('#pv-copy', el).disabled = true; wire(); return;
       }
       if (!recap) {
-        el.innerHTML = h + '<p class="small muted">Win chances pit both teams\' best lineups, 3,000 simulated weeks each.' + (last ? '' : ' The first recap appears the morning after week 1 ends.') + '</p><div id="pv-out"></div>';
+        el.innerHTML = h + '<p class="small muted">Win chances pit both teams\' best lineups, 3,000 simulated weeks each.' + (last ? '' : ' The first recap appears the morning after week 1 ends.') + '</p>' + (E.nowWeek() > n - 1 || E.seasonOver() ? '<div class="callout small">This week has been played and its recap isn\'t in yet. Below is what a preview says with today\'s rosters and projections.</div>' : '') + '<div id="pv-out"></div>';
         wire(); DP.weekPreview(el, n); return;
       }
       // results

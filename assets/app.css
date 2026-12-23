@@ -1670,15 +1670,15 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-dot.bad { background: var(--bad); } .aur-dot.info { background: var(--link); }
 .aur-conn { color: var(--muted); margin-right: var(--s-2); }
 .aur-test { color: var(--ink2); margin-left: var(--s-2); }
-.aur-me { position: sticky; top: calc(var(--top-h) + 4px); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-height: 42px; padding: 5px 12px; margin: 0 0 var(--gap); border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 12px color-mix(in srgb, var(--bg) 70%, transparent); font-size: var(--fs-md); }
+.aur-me { position: sticky; top: calc(var(--top-h) + 4px); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 42px; padding: 5px 12px; margin: 0 0 var(--gap); border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 12px color-mix(in srgb, var(--bg) 70%, transparent); font-size: var(--fs-md); }
 .aur-me > a:not(.btn) { color: inherit; }
-.aur-me .aur-more { display: inline-flex; flex-wrap: wrap; gap: 6px 16px; margin-right: auto; }
+.aur-me .aur-more { display: inline-flex; flex-wrap: wrap; gap: 6px 12px; margin-right: auto; }
 .aur-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 var(--s-2); }
 .aur-filter .aur-h { margin: 0; } #aur-filter { scroll-margin-top: calc(var(--top-h) + 62px); } #aur-tp .card { scroll-margin-top: calc(var(--top-h) + 58px); }
 .aur-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .aur-chips::-webkit-scrollbar { display: none; }
 .aur-chips .btn { flex: none; }
 .aur-alnote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; margin: 0 0 10px; }
-.aur-alnote > span { flex: 1 1 190px; }
+.aur-alnote > span { flex: 1 1 190px; } #aur-since:has(.aur-since) ~ #aur-alhint { display: none; }   /* one note at a time: what you missed first */
 .aur-nums { list-style: none; margin: 0; padding: 0; }
 .aur-nums li { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line2); } .aur-nums li:first-child { border-top: 0; }
 .aur-tn { position: absolute; top: 3px; left: calc(50% + 9px); min-width: 17px; padding: 0 4px; border-radius: var(--r-full); background: var(--card2); border: 1px solid var(--line); color: var(--ink); font-size: var(--fs-micro); font-weight: 600; line-height: 1.35; text-align: center; }
@@ -1693,7 +1693,9 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-lot { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line2); border-left: 5px solid var(--line); border-radius: var(--r-lg); padding: 10px 12px; min-width: 0; }
 /* the edge says how you stand, nothing else: green, you lead; red, you were outbid */
 .aur-lot.lead { border-left-color: var(--good); } .aur-lot.out { border-left-color: var(--bad); }
-.aur-lh .aur-pn { flex: 1; } .aur-pline { display: block; } .aur-htd { white-space: nowrap; } .aur-star ~ .aur-pline { margin-left: 38px; }
+.aur-lh .aur-pn { flex: 1; } .aur-pline { display: block; } .aur-pos, .aur-htd { display: inline-block; } .aur-pos { white-space: nowrap; }
+/* his position line starts under his name, whatever the star takes */
+.aur-lh .aur-pn:has(.aur-star) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; } .aur-lh .aur-star { grid-row: 1 / 3; align-self: start; } .aur-lh .aur-star ~ * { grid-column: 2; } .aur-lh .aur-star + .aur-pl1 { max-width: none; }
 .aur-bid .badge { vertical-align: 4px; margin-left: 4px; }
 .aur-lh { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; }
 .aur-pn { min-width: 0; overflow-wrap: anywhere; }
@@ -1757,7 +1759,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-form label.aur-inl { display: inline-flex; align-items: center; gap: 4px; color: inherit; font-size: inherit; }
 .aur-form label.aur-lock { margin-top: 10px; font-weight: 600; }
 .aur-res-tot td { font-weight: 600; }
-@media (max-width: 640px) { .aur-res .teamchip .tn { display: none; } .aur-res td, .aur-res th { padding-left: 5px; padding-right: 5px; } }
+@media (max-width: 640px) { .aur-res .teamchip .tn { display: none; } #main table.aur-res td, #main table.aur-res th { padding-left: 3px; padding-right: 3px; } }
 @media print { .aur-noprint, .aur-bar, .aur-me { display: none !important; } }
 .aur-adm { list-style: none; margin: 0; padding: 0; }
 .aur-adm li { padding: 8px 0; border-top: 1px solid var(--line2); }
@@ -1806,7 +1808,7 @@ main:has(.aur-door) #aur-bar ~ *, main:has(.aur-door) .page-head .sub { display:
   .aur[data-sec=chat] .aur-feed { max-height: none; }
   .aur-act .btn { flex: 1; min-height: 44px; }
 }
-@media (max-width: 380px) { .aur-me { font-size: var(--fs-sm); } }
+@media (max-width: 380px) { .aur-me { font-size: var(--fs-sm); } .aur-best :is(th, td):nth-child(3) { display: none; } }
 @media (max-width: 600px) {
   .aur-lots { grid-template-columns: minmax(0, 1fr); }
   .aur-lot .btn, .aur-pl .btn, .aur-adm .btn { min-height: 40px; }

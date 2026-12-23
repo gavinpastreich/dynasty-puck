@@ -377,9 +377,11 @@
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
     // inside the fantasy app (app-…) its own home
     var fallback = missing && /^app(-|$)/.test(missing) && DP.pages.app ? 'app' : 'home';
-    // a team that isn't in the league in the address (an old or mistyped link): as if none was named (the Signing Simulator
+    // a team that isn't in the league in the address (an old or mistyped link): as if none was named (the signing view
     // and others stopped with "Something went wrong")
     if (h.q.team && !/^(all|none)$/.test(h.q.team) && !/^(app|auction)-|^app$/.test(h.route) && DP.E && DP.E.rosters && !DP.E.rosters[h.q.team]) delete h.q.team;
+    // the same for a week the season doesn't have (w=0, w=99)
+    if (h.q.w && /^(matchup|calendar|pickup)$/.test(h.route) && DP.E && DP.E.weeks && !DP.E.weeks[h.q.w - 1]) delete h.q.w;
     var page = DP.pages[h.route] || DP.pages[fallback];
     var route = DP.pages[h.route] ? h.route : fallback;
     var fm = current === route ? focusMark(U.qs('#main')) : null;
