@@ -76,7 +76,8 @@
     var unlucky = decided.slice().sort(function (x, y) { return y.sl - x.sl; })[0], lucky = decided.slice().sort(function (x, y) { return x.sw - y.sw; })[0];
     var best = E.teams.slice().sort(function (a, b) { return strength(w, b) - strength(w, a); });
     var before = standingsAfter(H, n - 1), after = standingsAfter(H, n);
-    var moves = E.teams.map(function (t) { return { t: t, from: before.by[t].rank, to: after.by[t].rank, d: before.by[t].rank - after.by[t].rank }; });
+    // nobody climbs or drops in the first week: before it everyone is level, and the order then is only a list
+    var moves = !before.list.some(function (r) { return r.W + r.L + r.T; }) ? [] : E.teams.map(function (t) { return { t: t, from: before.by[t].rank, to: after.by[t].rank, d: before.by[t].rank - after.by[t].rank }; });
     var up = moves.filter(function (m) { return m.d > 0; }).sort(function (a, b) { return b.d - a.d; })[0], down = moves.filter(function (m) { return m.d < 0; }).sort(function (a, b) { return a.d - b.d; })[0];
     // category records of the week: the best number league-wide in each category, with every team that had it. A week under
     // the goalie minimum lost the categories it decides, so it can't be the best in them (as in the Record Book)
@@ -318,7 +319,7 @@
       h += '<div class="u-mt card"><h2>Standings after week ' + n + '</h2><div class="tbl-wrap"><table class="t"><thead><tr><th class="num">#</th><th>Team</th><th class="num">W-L-T</th><th class="num">Win %</th><th class="num">Move</th><th class="num">This week</th></tr></thead><tbody>' + D.after.list.map(function (r) {
         var b = D.before.by[r.t], d = b.rank - r.rank, x = D.games.filter(function (g) { return g.a === r.t || g.b === r.t; })[0];
         return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="num">' + r.rank + '</td><td>' + U.teamChip(r.t, { b: 1 }) + '</td><td class="num">' + r.W + '-' + r.L + '-' + r.T + '</td><td class="num">' + U.rate(r.pct) + '</td><td class="num">' + (n > 1 && d ? '<span class="' + (d > 0 ? 'good' : 'bad') + '">' + (d > 0 ? '▲' : '▼') + Math.abs(d) + '</span>' : '<span class="faint">–</span>') + '</td><td class="num">' + (x ? score(x.g, x.g.a === r.t ? 'a' : 'b') : '') + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="small muted">Rebuilt from the weekly results; Fantrax is the official record (they match on about 99% of category decisions).</p></div>';
+      }).join('') + '</tbody></table></div><p class="small muted">' + (E.history().weeks.every(function (x) { return x.n > n || !(x.games || []).length || x.fx; }) ? 'From Fantrax\'s official score of every matchup.' : 'Added up from the weekly results: Fantrax\'s official scores where they are on file, the site\'s own count of the categories where they aren\'t yet.') + '</p></div>';
       el.innerHTML = h;
       wire();
       var starsTxt = [];
