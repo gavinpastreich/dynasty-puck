@@ -25,7 +25,11 @@ not changed.** All of the suggestions are now built on staging so you can try th
 
 Every old link, favorite, phone-bar button and My Page block opens the new place. A page that was dropped keeps its code in
 `assets/js/parked/`; `index.html` lists them, and adding a page's script line there puts it back in the menu and the search.
-A page that was merged comes back by undoing the commit named here.
+All seven parked files were put back in a copy on December 23 and worked.
+
+A page that was **merged** takes more work to get back. Its last version is in the code just before the commit named here,
+but plain undoing no longer works: later work touched the same 7 to 12 files, so someone has to fit it in by hand. If you
+want one back, say so before the new look goes live.
 
 | Page | Where it is now | How to get it back |
 |---|---|---|
@@ -34,24 +38,37 @@ A page that was merged comes back by undoing the commit named here.
 | NHL Standings | Dropped; the link opens "What opponents give up" on Schedule Tools | its line in `index.html` (`parked/nhlteams.js`) |
 | Market Check | Dropped; the link opens the Trade Value Chart. A player's page still shows where other leagues draft him | its line in `index.html` (`parked/adp.js`) |
 | Punt Planner | Dropped; the link opens your team on Category Insights. The Trade Finder keeps its small version | its line in `index.html` (`parked/punt.js`) |
-| Season Sim | The closed block "Run it again with other settings" at the bottom of the Playoff Picture; 1st place, last place and draft spot are columns in its "Odds by round" | undo "Season Sim, Scenario Builder and Title Path move to the pages that ask the question" |
-| Scenario Builder | The card "What if these teams win?" on the Playoff Race | the same commit |
-| Title Path | The card "Which one player would help most?" on Trade Deadline | the same commit |
-| Opponent Scouting | On Weekly Matchup: "Lineup to beat ..." and their season so far, next to the categories. One headline chance, with both best lineups; the chance against the lineup they have set in Fantrax is a line under it | undo "Opponent Scouting joins the Weekly Matchup" |
-| Rankings Hub | The card "Every ranking side by side" on Power Rankings, under the list (the list answers the question; the table fills in a moment later). The consensus is the average of three ranks now: standings, power, playoff odds | undo "Rankings Hub and Elo & Luck join the Power Rankings" |
-| Elo & Luck | "Schedule luck" is a card on Power Rankings. The Elo ratings stay as a My Page block | the same commit |
-| Category Outlook | The "Next week" button on Category Insights | undo "Category Outlook joins Category Insights" |
-| Draft Race | The first card on Draft Picks, "Who gets the top picks?". "Who holds the tickets" and "What a win costs" are gone | undo "Draft Race joins Draft Picks" |
-| Tale of the Tape | The first view of Rivalries, "Two teams" | undo "Tale of the Tape joins Rivalries" |
-| Trophy Case | Record Book, view "Badges" | undo "Trophy Case and the season review join the Record Book" |
-| Awards & Wrapped | Record Book, view "Season review" (with Rookie of the year). MVP race (WAR), contract, trade and pickup of the year and the luck list are gone | undo the same commit |
-| Ice Time | Lines & Ice Time (was Line & PP Changes), view "Ice time" | undo "Ice Time joins the line changes" |
+| Season Sim | The closed block "Run it again with other settings" at the bottom of the Playoff Picture; 1st place, last place and draft spot are columns in its "Odds by round" | by hand, from before `14c3d01` ("Season Sim, Scenario Builder and Title Path move to the pages that ask the question") |
+| Scenario Builder | The card "What if these teams win?" on the Playoff Race | by hand, from before the same commit |
+| Title Path | The card "Which one player would help most?" on Trade Deadline | by hand, from before the same commit |
+| Opponent Scouting | On Weekly Matchup: "Lineup to beat ..." and their season so far, next to the categories. One headline chance, with both best lineups; the chance against the lineup they have set in Fantrax is a line under it | by hand, from before `7c71256` ("Opponent Scouting joins the Weekly Matchup") |
+| Rankings Hub | The card "Every ranking side by side" on Power Rankings, under the list (the list answers the question; the table fills in a moment later). The consensus is the average of three ranks now: standings, power, playoff odds | by hand, from before `d12c660` ("Rankings Hub and Elo & Luck join the Power Rankings") |
+| Elo & Luck | "Schedule luck" is a card on Power Rankings. The Elo ratings stay as a My Page block | by hand, from before the same commit |
+| Category Outlook | The "Next week" button on Category Insights | by hand, from before `1fffa7b` ("Category Outlook joins Category Insights") |
+| Draft Race | The first card on Draft Picks, "Who gets the top picks?". "Who holds the tickets" and "What a win costs" are gone | by hand, from before `61cf180` ("Draft Race joins Draft Picks") |
+| Tale of the Tape | The first view of Rivalries, "Two teams" | by hand, from before `7fa0a50` ("Tale of the Tape joins Rivalries") |
+| Trophy Case | Record Book, view "Badges" | by hand, from before `ee80f55` ("Trophy Case and the season review join the Record Book") |
+| Awards & Wrapped | Record Book, view "Season review" (with Rookie of the year). MVP race (WAR), contract, trade and pickup of the year and the luck list are gone | by hand, from before the same commit |
+| Ice Time | Lines & Ice Time (was Line & PP Changes), view "Ice time" | by hand, from before `b5dda1a` ("Ice Time joins the line changes") |
 | Shot Quality | Buy Low / Sell High has the shot-model numbers in its table; the player pages keep their lines | its line in `index.html` (`parked/shots.js`) |
-| Transactions | League Feed, view "Pickups & drops" (GM activity is gone) | undo "Transactions join the League Feed, the Weekly Preview joins The Weekly" |
-| Weekly Preview | The Weekly: a week not yet played opens as the preview, a finished one as the recap | undo the same commit |
-| Auction War Room | Offseason Planner, view "Auction plan": budgets, player pool, targets, nominations, bid lengths and how prices are worked out. "Mark sold" is gone: the auction room keeps the sales | undo "The offseason has one page" |
-| Signing Sim | Offseason Planner, view "Signing Sim", with the plans you had saved | undo the same commit |
-| Contracts & Cap, "Next summer" | Offseason Planner: "Decisions" (now with the price of every contract length), "Auction plan" and "League" | undo the same commit |
+| Transactions | League Feed, view "Pickups & drops" (GM activity is gone) | by hand, from before `0796812` ("Transactions join the League Feed, the Weekly Preview joins The Weekly") |
+| Weekly Preview | The Weekly: a week not yet played opens as the preview, a finished one as the recap | by hand, from before the same commit |
+| Auction War Room | Offseason Planner, view "Auction plan": budgets, player pool, targets, nominations, bid lengths and how prices are worked out. "Mark sold" is gone: the auction room keeps the sales | by hand, from before `3794a41` ("The offseason has one page") |
+| Signing Sim | Offseason Planner, view "Signing Sim", with the plans you had saved | by hand, from before the same commit |
+| Contracts & Cap, "Next summer" | Offseason Planner: "Decisions" (now with the price of every contract length), "Auction plan" and "League" | by hand, from before the same commit |
+
+**What a manager could miss.** Every old address still opens the closest page, but these are nowhere on the site now:
+
+- Leaderboards: the top-10 list for each statistic. Players sorts by any column instead.
+- NHL Standings with the NHL teams' own stats, and NHL Team Stacks.
+- Punt Planner: which categories to give up. The Trade Finder keeps a small version.
+- Market Check: the whole list next to other leagues' drafts. Each player's page still has his own line.
+- War Room: "Mark sold", with any sales marked there. The auction room does this now.
+- Transactions: how active each GM is. Trade History: who trades with whom.
+- Draft Race: "Who holds the tickets" and "What a win costs".
+- Category Insights: which categories come together. Schedule Tools: strength of schedule for the whole season.
+
+The other cards that went repeat something another page still shows; they are under "Cards I'd remove" below.
 <!-- built-end -->
 
 ## Every page
