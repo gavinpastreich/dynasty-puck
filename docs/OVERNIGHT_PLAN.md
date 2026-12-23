@@ -362,7 +362,7 @@ Added December 23, 15:00 UTC.
 
 ## 22. Ask it, follow it, decide it
 
-Added December 23, 16:00 UTC.
+Added December 23, 15:50 UTC.
 
 | # | What | Why | Size |
 |---|---|---|---|
@@ -370,7 +370,7 @@ Added December 23, 16:00 UTC.
 | 22.2 | **Done.** What became of a trade: under each deal in Trade History, where every piece went next, with a link to that deal | "Who won that trade?" is asked for years in a dynasty league | S |
 | 22.3 | **Done** (`docs/BEFORE_AND_AFTER.pdf`). Today's site and the new one side by side, with what would be gone | The go-live decision should take five minutes, not an evening of clicking | S |
 | 22.4 | A fresh read of the code that splits the Dashboard from the other pages | It decides whether the site opens at all, so it gets a second pair of eyes | S |
-| 22.5 | A player's way through the league on his page: every trade he was in, from the first one on record to today's team | The same question as 22.2, asked from the player's side | S |
+| 22.5 | **Looked at, already there:** "Moves in Dynasty Puck" on his page lists every add, drop and trade on file, each trade with its link. A player's way through the league, from the first trade on record to today's team | The same question as 22.2, asked from the player's side | S |
 | 22.6 | The heavy checks once more on the version that would go live, and the switch rehearsed with it (20.6, 20.7) | A yes can come any day until December 29 | M |
 
 ## Ready for New Year's?
@@ -424,7 +424,7 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
-- **Dec 23, 16:05** (10:05 AM Central) The Dashboard opens without the other pages' code: a first visit on a slow phone takes 5.0 seconds instead of 6.6 (the live
+- **Dec 23, 15:55** (9:55 AM Central) The Dashboard opens without the other pages' code: a first visit on a slow phone takes 5.0 seconds instead of 6.6 (the live
   site: 8.7). A new check that every name in the code exists found one fault, fixed. Section 22 started: the search box answers questions,
   Trade History follows each piece of a deal, and a PDF shows today's site and the new one side by side. The full run on d605543b passed 80 of 81; the one that failed was the test
   itself losing its browser storage, and it starts over now when that happens. Under way: a fresh read of the loading code (22.4). Next: the heavy checks on a
