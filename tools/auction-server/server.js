@@ -389,6 +389,10 @@ const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t
 const HB_MS = 5000;
 function push(c) {
   if (!c.res.writable || c.res.writableLength > 4e6) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); return; }
+  // another auction since this stream's last change (a test started over, a backup put back): its history is numbered from the
+  // start again, and the room fetches it whole. A stream that kept its old place sent no lines until the new history got that
+  // far, so no room heard "You won" or "Your turn ran out" after a start-over
+  const k = S.created + '.' + (S.rid || 0); if (c.k !== k) { if (c.k) c.seq = S.seq; c.k = k; }
   const log = A.logAfter(S, c.seq, 500);
   if (log.length) c.seq = log[log.length - 1].s;
   c.res.write('event: s\ndata: ' + JSON.stringify({ view: viewFor(c.t, c.c), log, more: c.seq < S.seq, hb: HB_MS }) + '\n\n');
@@ -483,10 +487,13 @@ function act(sess, a, ip, mid) {
 }
 // ------------------------------------------------------------------ a test auction's computer players
 // the teams the computer plays: in a test auction with that setting on, every team no device is signed in to
+// (not one the commissioner just made a new password for: its manager is on the way back, and came back to players the
+// computer had bid on with their money meanwhile)
+const held = {}, HOLD = 15 * 60000;
 function botTeams() {
   if (!S || !S.settings.test || !S.settings.bots) return [];
   const on = {}; Object.keys(acc.sessions).forEach((k) => { if (acc.sessions[k].t) on[acc.sessions[k].t] = 1; });
-  return S.teams.map((x) => x.t).filter((t) => !on[t]);
+  return S.teams.map((x) => x.t).filter((t) => !on[t] && !(held[t] > nowMs()));
 }
 const botMem = {};
 setInterval(() => {
@@ -799,6 +806,7 @@ const routes = {
     if (!Object.prototype.hasOwnProperty.call(acc.teams, t)) return send(res, 400, { ok: false, err: 'No such team' });
     const pw = newPassword(); acc.teams[t] = setPw(pw);
     const n = dropSessions((s) => s.t === t && !s.c, 'the commissioner made a new password for your team');
+    if (n) held[t] = nowMs() + HOLD;
     AL.forget(t);   // whoever had the old password may have pointed the team's email alerts somewhere
     // the new password works at once, even from a device that was locked out after wrong guesses at the old one
     Array.from(hits.keys()).forEach((k) => { if (/^pw:/.test(k) && k.slice(k.lastIndexOf(':') + 1) === t) hits.delete(k); });

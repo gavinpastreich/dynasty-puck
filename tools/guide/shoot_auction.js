@@ -50,7 +50,7 @@ let srv = null;
   const [T2, T3] = st.teams.filter((x) => x[0] !== T1).sort((a, b) => b[2] - a[2]).map((x) => x[0]);
   const login = async (t) => {
     const pg = await phone(); await pg.goto(URL0 + '/#/auction-setup'); await pg.waitForSelector('#aur-lt'); await pg.selectOption('#aur-lt', t);
-    if (t === T1) await tryShot(pg, '#aur-lf2', 'signin', 520, 0, 12);
+    if (t === T1) { await pg.addStyleTag({ content: '#aur-lf2 ~ p { visibility: hidden; }' }); await tryShot(pg, '#aur-lf2', 'signin', 520, 0, 12); }   // (the small print under it would be cut in half)
     await pg.fill('#aur-lp', pws.find((x) => x[0] === nameOf(t))[1]); await pg.click('#aur-lf2 button'); await until(pg, () => DP.AU.live === 'live'); return pg;
   };
   // the rules as set up from HQ (config/league.json and the room's defaults), for the guide's numbers

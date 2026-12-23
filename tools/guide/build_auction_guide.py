@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Build the auction quick guide (docs/AUCTION_QUICK_GUIDE.pdf): two pages for the managers, one for the commissioner.
+"""Build the auction quick guide: two pages for the managers, one for the commissioner. The same file goes to two places:
+assets/Auction-Quick-Guide.pdf (on the site: the sign-in page, Auction rules and the group message of a test link to it) and
+docs/AUCTION_QUICK_GUIDE.pdf (to find it on GitHub).
 
     python3 tools/guide/build_auction_guide.py                 screenshots and PDF
     python3 tools/guide/build_auction_guide.py --work DIR --no-shots     the text only, with the screenshots already in DIR
@@ -22,6 +24,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "docs", "AUCTION_QUICK_GUIDE.pdf")
+SITE = os.path.join(ROOT, "assets", "Auction-Quick-Guide.pdf")
 
 
 def money(cents):
@@ -80,7 +83,8 @@ def main():
     with open(src, "w", encoding="utf-8") as f:
         f.write(html)
     subprocess.run(["node", os.path.join(HERE, "pdf.js"), src, OUT], check=True)
-    print("wrote", OUT, f"{os.path.getsize(OUT) / 1e6:.2f} MB")
+    shutil.copyfile(OUT, SITE)
+    print("wrote", OUT, "and", SITE, f"{os.path.getsize(OUT) / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":

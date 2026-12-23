@@ -41,6 +41,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   const msg = await cm.evaluate(() => navigator.clipboard.readText()); console.log('    ' + msg.split('\n').slice(0, 6).join('\n    '));
   const pws = msg.split('\n').filter((l) => /^.+: \S+$/.test(l) && !/^http/.test(l) && !/Dynasty Puck/.test(l)).map((l) => l.match(/^(.+): (\S+)$/).slice(1));
   ok(pws.length === 14 && !/ommissioner/.test(msg) && /auction-setup\?server=/.test(msg), 'the group message has the link and 14 passwords, not the commissioner\'s (' + pws.length + ')');
+  const gl = (/http\S+\.pdf/.exec(msg) || [])[0], gp = gl ? await fetch(gl).then(async (r) => [r.status, (await r.arrayBuffer()).byteLength], () => [0, 0]) : [0, 0]; ok(gp[0] === 200 && gp[1] > 1e5, 'the group message links to the quick guide, and it opens (' + gp + ')');
   await cm.click('#aur-pwcp'); const all = await cm.evaluate(() => navigator.clipboard.readText()); ok(leave && /Commissioner: \S+/.test(all) && await cm.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return !e.defaultPrevented; }), 'leaving the page asks until the commissioner\'s password is copied too');
   // the same page as a QR code, for a room full of phones: what's drawn is the link in the message
   const qrIs = (g, sel, url) => g.evaluate(([s, u]) => { const e = document.querySelector(s + ' svg.qr'); if (!e) return 'no code'; const t = document.createElement('div'); t.innerHTML = DP.qr(u); const r = e.getBoundingClientRect(); return t.firstChild.outerHTML === e.outerHTML ? (r.width >= 120 ? 'ok' : r.width + ' px') : 'another link'; }, [sel, url]);
@@ -81,6 +82,11 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   const fm0 = await fits('auction-market', 'table.aur-best'); ok(fm0 <= 1, 'Market: the players left fit a phone, buttons and all (' + fm0 + ' px over)');
   await cm.evaluate(async () => { const S = DP.AU.state(), p = Object.keys(S.pool).filter((x) => DPA.available(S, x)).sort((a, b) => S.pool[b].n.length - S.pool[a].n.length)[0]; return DP.AU.act({ type: 'cm.assign', pid: p, team: DP.AU.v.teams[2].t, amt: 1250, why: 'test' }); });
   const fr0 = await fits('auction-results', 'table.aur-res'); ok(fr0 <= 1, 'Results: the sales fit a phone (' + fr0 + ' px over)');
+  ok(await m.evaluate(() => { const v = DP.AU.v, r = document.querySelector('table.aur-res tbody tr'), d = v.done.filter((x) => !x.ret && !x.void)[0]; return r.innerText.includes(v.teams.find((x) => x.t === d.by).name); }), '... and name the team in full');
+  await m.evaluate(() => { location.hash = '#/auction-calls'; }); await m.waitForSelector('#aur-cxs .card'); ok(/^Nothing to do here in this auction/.test(await m.innerText('#aur-cxs .card')), 'Contract calls in a test without them says there is nothing to do');
+  // elsewhere on the site while it runs: a way back that says what's up
+  await m.evaluate(() => { location.hash = '#/players'; }); await m.waitForSelector('#aur-back', { timeout: 8000 }).catch(() => {}); ok(/Back to the auction/.test(await m.innerText('#aur-back').catch(() => '')) && await m.evaluate(() => { const r = document.querySelector('#aur-back').getBoundingClientRect(), t = document.querySelector('#tabbar').getBoundingClientRect(); return r.bottom <= t.top && r.left >= 0 && r.right <= innerWidth; }), 'on another page of the site: a button back to the auction, above the phone\'s bar'); await snap(m, 'tn-back-phone');
+  await m.click('#aur-back'); await m.waitForSelector('.aur-lot'); ok(!(await m.$('#aur-back')), '... gone in the room');
   await m.evaluate(() => { location.hash = '#/auction-room'; }); await m.waitForSelector('.aur-lot');
   const act = (a) => m.evaluate((x) => DP.AU.act(x), a);
   const pid = await m.evaluate(() => { const S = DP.AU.state(); return Object.keys(S.pool).filter((x) => DPA.available(S, x)).sort((a, b) => (S.pool[b].v || 0) - (S.pool[a].v || 0))[0]; });
@@ -103,7 +109,15 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   await m.click('[data-annok]'); await m.reload(); await m.waitForSelector('.aur-lots'); await m.waitForTimeout(500); ok(!(await m.$('.aur-ann')), '... until it\'s been read, and stays away after a reload');
   cm.dlg.length = 0; await cm.evaluate(() => DP.AU.act({ type: 'cm.pause', why: 'Paused by the commissioner' })); await m.waitForFunction(() => DP.AU.v.paused); await m.waitForTimeout(300);
   const pz = await m.textContent('#aur-bar'); ok(pz.split('Paused by the commissioner').length === 2 && /Paused by the commissioner\.\s+Clocks are stopped/.test(pz), 'the pause is said once');
+  // (a pause longer than a player had left: his card said "closingâ€¦" and lost its buttons, with nothing closing)
+  await m.evaluate(() => { window._now = DP.AU.now; DP.AU.now = () => window._now() + 36e5; DP.AU.redraw(); }); await m.waitForTimeout(300);
+  const lg = await m.evaluate(() => Array.from(document.querySelectorAll('.aur-lot')).map((x) => /closing/.test(x.innerText) || !/paused/.test(x.innerText) || !x.querySelector('.aur-act button'))); ok(lg.length && !lg.some(Boolean), 'an hour into a pause every player is still "paused", with his buttons (' + lg.length + ')'); await snap(m, 'tn-pause-phone');
+  await m.evaluate(() => { DP.AU.now = window._now; DP.AU.redraw(); });
   await cm.click('[data-cm=resume]'); await m.waitForFunction(() => !DP.AU.v.paused); ok(cm.dlg.length === 1 && cm.dlg[0][2] === '1', 'Resume starts from this auction\'s clocks, not an hour: ' + cm.dlg.map((d) => d[2]).join());
+  // one the manager bid on goes to someone else: said, with the team and the price
+  const L0 = await m.evaluate((x) => { const v = DP.AU.v, me = DP.AU.me().t, S = DP.AU.state(), l = v.lots.find((y) => y.pid === x); window._t = []; const f = DP.U.toast; DP.U.toast = function (s) { window._t.push(s); return f.apply(this, arguments); }; const r = v.teams.filter((t) => t.t !== me).sort((a, b) => b.maxNow - a.maxNow)[0]; return l ? { id: l.id, t: r.t, name: r.name, n: DP.AU.pool[x].n, amt: Math.max(DPA.nextBid(S, l), 600) } : null; }, pid);
+  if (L0) { await cm.evaluate((x) => DP.AU.act({ type: 'cm.bid', team: x.t, lot: x.id, amt: x.amt }), L0); await cm.evaluate((x) => DP.AU.act({ type: 'cm.clock', lot: x.id, secs: 10 }), L0); await m.waitForFunction((x) => DP.AU.v.done.some((d) => d.id === x), L0.id, { timeout: 40000 }).catch(() => {}); await m.waitForTimeout(300); }
+  const lost = await m.evaluate(() => window._t || []); ok(L0 && lost.some((x) => x.includes(L0.n + ' went to ')), 'a player the manager bid on went to another team: it says so (' + (lost.filter((x) => / went to /.test(x))[0] || lost.slice(-3).join(' / ')) + ')');
   await cm.click('[data-cm=end]'); await cm.waitForTimeout(300); ok(await cm.evaluate(() => DP.AU.v.status === 'live' && /still up/.test(document.querySelector('#toast').textContent)), 'End the auction with players up says what to do first');
   // ------------------------------------------------ a front that never lets the live stream through, as Cloudflare says of its quick tunnels
   const HP = PORT + (process.env.PORT ? 1 : 100), held = http.createServer((q, r) => {
@@ -113,7 +127,10 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   // signed out: what the room is and the way in, none of the controls
   const out0 = await mk('signedout', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await out0.goto('http://localhost:' + PORT + '/#/auction-room'); await out0.waitForSelector('.aur-door');
   const dr = await out0.evaluate(() => { const vis = (x) => x.getClientRects().length > 0; return [Array.from(document.querySelectorAll('.aur-door a')).map((x) => x.innerText.trim()), Array.from(document.querySelectorAll('#main button, #main input')).filter(vis).length, /open now|opens/i.test(document.querySelector('.aur-door').innerText)]; });
-  ok(dr[0].join() === 'Sign in,Try the practice room' && dr[1] === 0, 'signed out, the room is one card with Sign in and the practice room, and no other controls: ' + JSON.stringify(dr)); await snap(out0, 'tn-door-phone'); await out0.context().close();
+  ok(dr[0].join() === 'Sign in,Try the practice room' && dr[1] === 0, 'signed out, the room is one card with Sign in and the practice room, and no other controls: ' + JSON.stringify(dr)); await snap(out0, 'tn-door-phone');
+  // every other page of the room says what will be on it, with the same two buttons
+  const says = []; for (const r of ['room', 'calls', 'market', 'board', 'log', 'results', 'recap', 'teams', 'rules', 'admin']) { await out0.evaluate((x) => { location.hash = '#/auction-' + x; }, r); await out0.waitForTimeout(250); says.push(await out0.evaluate(() => { const d = document.querySelector('.aur-door'); return d ? [d.querySelector('h2').innerText, d.querySelector('p').innerText, Array.from(d.querySelectorAll('a')).map((x) => x.innerText.trim()).join()] : ['', '', '']; })); }
+  ok(new Set(says.map((x) => x[0])).size === 10 && new Set(says.map((x) => x[1])).size === 10 && says.every((x) => x[2] === 'Sign in,Try the practice room' && x[1].length < 200), 'signed out, each page says in its own words what will be there: ' + says.map((x) => x[0]).join(' / ')); await out0.context().close();
   const w = await mk('held'); await w.goto('http://localhost:' + PORT + '/#/auction-setup?server=' + encodeURIComponent('http://localhost:' + HP)); await w.waitForSelector('#aur-lt');
   await w.selectOption('#aur-lt', { label: pws[5][0] }); await w.fill('#aur-lp', pws[5][1]); await w.click('#aur-lf2 button');
   const slow = await w.waitForFunction(() => /every few seconds/.test((document.querySelector('.aur-conn') || {}).textContent), null, { timeout: 25000 }).then(() => 1, () => 0);
@@ -124,6 +141,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   // ------------------------------------------------ over again
   await cm.click('[data-test="reset"]'); await m.waitForFunction(() => DP.AU.v && DP.AU.v.status === 'setup' && !DP.AU.v.lots.length, null, { timeout: 10000 }).catch(() => {});
   ok(await m.evaluate(() => DP.AU.v.status === 'setup' && !DP.AU.v.lots.length && !DP.AU.log.some((e) => e.k === 'open') && DP.AU.me().t) === team, 'started over: the phone follows by itself, still signed in');
+  await m.waitForSelector('.aur-note', { timeout: 5000 }).catch(() => {}); ok(/started the test over/.test(await m.innerText('.aur-note').catch(() => '')) && !(await cm.$('.aur-note')), '... and says why everything is gone (the commissioner isn\'t told their own move)');
   await cm.goto(link.replace(/#.*/, '#/auction-teams')); await cm.waitForSelector('.aur-test'); await cm.waitForTimeout(500); await snap(cm, 'tn-teams');
   // the practice room has the checklist too, without the server's items
   const pr = await mk('practice'); await pr.goto('http://localhost:' + PORT + '/#/auction-setup'); await pr.waitForSelector('#aur-pf'); await pr.click('#aur-pf button'); await pr.waitForSelector('.aur-try');

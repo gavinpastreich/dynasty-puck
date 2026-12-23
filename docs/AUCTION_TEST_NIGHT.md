@@ -27,12 +27,15 @@ awake, with that window open. On a laptop, turn off sleep for the evening.
 1. **Open the setup link** (it's only for you: it holds the setup key). Everything is filled in: 8 players up at once, 3 minutes each,
    at least 45 seconds left after a bid. Pick **Your own team** if you want to bid too, and press **Create the auction**.
 2. A box with the passwords opens. Press **Copy a message for the group chat** and send it, with the time you'll
-   start: it has the link, the three steps to get in and every team's password. (For the real auction each manager gets their
-   own password, privately.)
+   start: it has the link, the three steps to get in, a link to the quick guide (two pages with pictures) and every team's
+   password. (For the real auction each manager gets their own password, privately.) The quick guide is about the real auction, so
+   its clocks are longer, and it has a part on contract calls, which a test skips. The message says so; the **Rules** page has the
+   times of the auction you're in.
 3. In the same box, press **Save them all to a file**. That has your own password too, the commissioner's, which isn't in the group message.
    Closed the box too soon? The top of the page can show them again until you close or reload it.
 4. Press **Done: to the Commissioner page**. You're on the **Commissioner** page. When people are in, press **Start the auction now**. (Commissioner is in the row of
    pages at the top of every auction page: Room, My plan, Contract calls, Market and so on. On a phone, slide that row sideways.)
+   The third page of the [quick guide](AUCTION_QUICK_GUIDE.pdf) is yours: what to do when something goes wrong.
 
 To bid from your phone as well, open the link there and sign in as your team.
 
@@ -50,11 +53,15 @@ The same code is under Commissioner, Server, **Sign-in page**.
   - **Announce** puts a line at the top of everyone's page until they press "Got it".
   - A bid that shouldn't count: **Undo last bid**, next to the player. The wrong team won, or at the wrong price: **Correct the sale**, under Sales.
   - Someone lost their password: **New password**, next to the team under Teams. Copy the message and send it to them. Their old password
-    stops working.
+    stops working. The computer leaves their team alone for 15 minutes, so nothing is bid with their money meanwhile.
 - **Report a problem** (just **Report** on a phone) is at the top of every auction page. The reports come to your **Commissioner** page ("Problems reported"), with the
-  page, the time and the kind of phone. **Copy all** there, and paste them to Claude.
+  page, the time and the kind of phone; a message at the foot of your screen says when one comes in. **Copy all** there, and paste them to Claude.
 - **Start the test over** (Commissioner, "This test") puts every player and budget back and keeps the passwords. Good for trying other
-  settings: open **Bid rules and settings** on the same page. "A live night" fills in one player at a time, with teams taking turns.
+  settings: open **Bid rules and settings** on the same page. "A live night" fills in one player at a time, with teams taking turns;
+  nothing changes until you press **Save settings** at the bottom. Everyone's screen says that the test was started over. Then press
+  **Start the auction now** again.
+- With teams taking turns, a team that doesn't put a player up in time (2 minutes) loses that turn, and it's the next team's. A player in
+  its **Nomination queue** can go up by himself instead.
 - Someone who signs in to a team the computer was playing takes it over as it stands: its players and money. The computer's private maxes are gone.
 
 An hour is plenty: 10 minutes to sign in and look around, 30 to bid, 10 for a second round with other settings.
@@ -62,10 +69,15 @@ An hour is plenty: 10 minutes to sign in and look around, 30 to bid, 10 for a se
 ## At the end
 
 1. **Results** (in the same row of pages) has every sale, with the price and the years. **Downloads and the sheet copy** saves them.
+   Results also has **Enter on Fantrax**, the new contract sheet and **Keep this auction**. Those are for the real auction: after a
+   test, leave them, and don't type anything into Fantrax.
 2. Copy the problem reports (Commissioner, "Problems reported").
 3. **End the auction** (Commissioner) closes it once every player is sold or taken down; **Reopen** undoes that. For a test you can also just
    leave it.
 4. Close it: way A, delete the codespace (step 3 above); way B, press Ctrl+C in the window.
+
+The real auction isn't this one started over: it's set up new, on a server that stays on. [AUCTION_SUMMER.md](AUCTION_SUMMER.md) has
+the steps and the dates.
 
 ## Good to know
 
