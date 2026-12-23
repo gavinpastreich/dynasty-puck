@@ -349,7 +349,7 @@ if (PART) (async () => {
   await go('scorecard', 4000);
   ok(await page.evaluate(() => !DP.values || !DP.values.calls || (document.querySelectorAll('#sc-t tbody tr').length + +(((document.querySelector('#sc-t .tbl-more') || {}).innerText || '').match(/\((\d+) left/) || [0, 0])[1] === DP.modelCalls().length && !!document.querySelector('svg.calib') && /Favorites won/.test(document.querySelector('#main').innerText))), 'model scorecard: tiles, calibration and every call');
   await go('records?view=review&team=SPG', 4000);
-  ok(await page.evaluate(() => document.querySelectorAll('#yr-team .stat').length === 6 && /South Philly Gravy/.test(document.querySelector('#yr-team').innerText) && document.querySelectorAll('.yr-card').length >= 8), 'record book, the season so far: every card, and the team asked for');
+  ok(await page.evaluate(() => document.querySelectorAll('#yr-team .stat').length === 6 && document.querySelector('#yr-sel').selectedOptions[0].text === 'South Philly Gravy' && document.querySelectorAll('.yr-card').length >= 8), 'record book, the season so far: every card, and the team asked for');
   // My Page: the default layout, add a widget, edit (move, remove, settings), share link round trip, every widget renders
   await page.evaluate(() => { try { localStorage.removeItem('dp_mypage'); } catch (e) {} });
   await go('mypage', 4000);

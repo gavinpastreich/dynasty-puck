@@ -3465,6 +3465,16 @@ tools/value_why.js), never in the browser.
   focus is on it, Ctrl/Cmd+Z too, and read out by screen readers. `back` puts the exact old value back.
 - `node tools/test/settings_check.js [choices contrast code undo wide]` (about 45 s) tests all of it.
 
+## What the short names mean (2026-12-23, staging)
+
+`assets/js/words.js` holds the site's dictionary (`DP.WORDS()`): the word, a sentence or two in plain words, other names people type,
+and where to read more. Numbers in it (graduation line, ELC salary, discount, goalie minimum) come from the league settings. Three ways
+in: "Words on this page" at the foot of every page (`DP.wordsHere`: words found in the page's text plus the tables' headings that
+carry a `title`; nothing is looked for until it's opened), the search box (kind `word` in jump.js: an exact word or name comes before
+teams and players, "what is ..." looks wider), and a finger held for half a second on anything in the page with a `title`, which
+until now only a mouse could read. The tap that would follow is swallowed, so a held heading doesn't sort its table. A new short
+name on the site needs a line here; a new table heading needs its `title`. Test: `tools/test/words_check.js`.
+
 ## Tables your way (2026-12-23)
 
 Every sortable table is drawn by `ui.table` (ui.js); `assets/js/tables.js` (`DP.tset`) holds what a manager can change about one.

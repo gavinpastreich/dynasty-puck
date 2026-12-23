@@ -88,7 +88,7 @@ function fromFiles() {
     await page.selectOption('#yr-sel', c); x = await tiles(page, 'team'); t = await text(page, 'team');
     const mu = [0, 0, 0]; F.games.filter((g) => g.a === c || g.b === c).forEach((g) => { mu[g.win === c ? 0 : g.win ? 1 : 2]++; });
     const top = /skater of the year so far (.+?) (\d+) goals? and (\d+) assists? in (\d+) games?/i.exec(t), mine = top && Object.keys(F.by[c]).some((id) => F.p[id] && F.p[id].n === top[1] && F.by[c][id][0] === +top[4] && F.by[c][id][1] === +top[2] && F.by[c][id][2] === +top[3]);
-    if (x['Category record'] !== wlt(F.rec[c]) || x.Matchups !== wlt(mu) || (x.Pickups || x.Pickup) !== String(cnt[c] || 0) || !mine || t.indexOf(nm(c)) < 0 || P.JUNK.test(t)) bad.push([c, x, mu, wlt(F.rec[c]), cnt[c], top && top[0]]);
+    if (x['Category record'] !== wlt(F.rec[c]) || x.Matchups !== wlt(mu) || (x.Pickups || x.Pickup) !== String(cnt[c] || 0) || !mine || (await page.$eval('#yr-sel', (e) => e.selectedOptions[0].text)).indexOf(nm(c)) < 0 || P.JUNK.test(t)) bad.push([c, x, mu, wlt(F.rec[c]), cnt[c], top && top[0]]);
     if (await page.evaluate((c) => location.hash !== '#/records?view=review&team=' + encodeURIComponent(c) || document.querySelectorAll('#yr-team .yr-path svg circle:not(.hit)').length, c) !== F.done) bad.push([c, 'the address or the chart']);
   }
   ok(!bad.length, 'every team\'s year: record, matchups, pickups and top skater from the files', bad);

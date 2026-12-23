@@ -70,6 +70,13 @@ PARTS.needs = async (open) => {
   }
   ok(!bad.length, 'needs: ' + lines + ' lines of ' + teams.length + ' teams agree with the pages they open (' + Object.keys(kinds).map((k) => k + ' ' + kinds[k]).join(', ') + ')', bad);
 
+  // the number on the phone's My team tab: the card's red and orange lines, also when no page has drawn the card
+  const worst = await page.evaluate(() => { const was = DP.state.team, L = DP.E.teams.map((t) => { DP.state.team = t; return [t, DP.needs(t).items.filter((x) => x.lvl).length]; }); DP.state.team = was; return L; });
+  const most = worst.slice().sort((x, y) => y[1] - x[1])[0], none = worst.filter((x) => !x[1])[0], tab = () => ph.evaluate(() => { const b = document.querySelector('#tabbar a[href="#/team"] .tab-n'); return b ? b.innerText.replace(/\s+/g, ' ').trim() : ''; });
+  let ph = await open(PHONE, most[0]);
+  if (most[1]) { await ph.goto(URL + 'rules'); const t = await ph.waitForFunction(() => document.querySelector('#tabbar .tab-n'), null, { timeout: 15000 }).then(tab, () => ''); ok(t === most[1] + ' ' + most[1] + ' thing' + (most[1] === 1 ? '' : 's') + ' to look at:', 'needs: ' + most[0] + ' has ' + most[1] + ' on the My team tab, from any page', t); }
+  if (none) { await ph.evaluate((t) => { DP.setTeam ? DP.setTeam(t) : (DP.state.team = t); DP.go('home'); }, none[0]); await ph.waitForTimeout(1200); await ph.waitForFunction(() => document.querySelector('#main .needs')); ok(!(await tab()), 'needs: ' + none[0] + ' has nothing urgent and no number', await tab()); }
+
   // lines no team may have today: made-up rosters and clocks (put back afterwards)
   const S = await page.evaluate(() => {
     const E = DP.E, out = {}, t = E.teams[0], save = DP.nowOverride, txt = () => { E.version++; const d = document.createElement('div'); d.innerHTML = DP.needsCard(t); return d.textContent.replace(/\s+/g, ' '); };

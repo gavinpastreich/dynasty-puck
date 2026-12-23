@@ -195,7 +195,7 @@
     DP._route = route;
     var T = DP.tabRoutes().map(function (r) { var d = TABS.filter(function (t) { return t[0] === r; })[0], pi = pageInfo(r); return d || [r, pi ? pi[1] : '•', SHORT[r] || (pi ? pi[2] : r)]; }).concat([TABS[4]]);
     el.innerHTML = T.map(function (t) {
-      return t[0] ? '<a href="#/' + t[0] + '" class="' + (route === t[0] ? 'on' : '') + '"' + (route === t[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(t[0]) || t[1]) + '</span>' + t[2] + '</a>'
+      return t[0] ? '<a href="#/' + t[0] + '" class="' + (route === t[0] ? 'on' : '') + '"' + (route === t[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(t[0]) || t[1]) + '</span>' + (t[0] === 'team' && DP.needBadge ? DP.needBadge() : '') + t[2] + '</a>'
         : '<button type="button" data-act="menu"><span class="i" aria-hidden="true">' + ui.icon('menu') + '</span>' + t[2] + '</button>';
     }).join('');
   }
@@ -522,7 +522,7 @@
     else if (missing && missing !== 'home') main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There is no page called “' + esc(missing) + '”, so here is the ' + (fallback === 'app' ? 'app\'s home page' : 'home page') + ' instead. The menu lists every page.</div>');
     if (fm) focusBack(fm, main);
     else if (fromPage) { var h1 = U.qs('h1', main) || main; if (h1 !== main) h1.setAttribute('tabindex', '-1'); try { h1.focus({ preventScroll: true }); } catch (e) { h1.focus(); } }
-    main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : U.fxStale() ? 'from ' + esc(U.fxText()) : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a></div>');
+    main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : U.fxStale() ? 'from ' + esc(U.fxText()) : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a><br><button type="button" class="foot-w" data-words="1">Words on this page: what the short names mean</button></div>');
     if (fresh) window.scrollTo(0, 0);
     if (at) goAt(at);
   }

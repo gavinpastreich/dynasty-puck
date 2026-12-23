@@ -49,7 +49,7 @@ if (require.main === module) (async () => {
     const r = await page.evaluate(({ sel, words }) => {
       const m = document.querySelector('#main'), e = sel ? [...m.querySelectorAll(sel)].filter((x) => x.getClientRects().length)[0] : null, b = e && e.getBoundingClientRect();
       return { h: location.hash.slice(2), note: /There is no page called/.test(m.innerText), broke: /Something went wrong/.test(m.innerText), h1: (m.querySelector('h1') || {}).innerText, sel: !sel || !!e,
-        seen: !sel || !!(b && b.top < innerHeight - 40 && b.bottom > 60), y: b ? Math.round(b.top) : null, words: !words || (e && e.innerText.indexOf(words) >= 0), nav: document.querySelectorAll('#nav a.on').length };
+        seen: !sel || !!(b && b.top < innerHeight - 40 && b.bottom > 60), y: b ? Math.round(b.top) : null, words: !words || (e && (e.innerText + [...e.querySelectorAll('select')].map((x) => (x.selectedOptions[0] || {}).text).join(' ')).indexOf(words) >= 0), nav: document.querySelectorAll('#nav a.on').length };
     }, { sel, words });
     ok(r.h === to && !r.note && !r.broke && r.sel && r.seen && r.words && r.nav > 0 && !errs.length, `#/${from} opens #/${to}` + (sel ? ' at ' + sel : ''), Object.assign(r, { errs }));
     const len = await page.evaluate(() => { history.back(); return true; }); await page.waitForFunction(() => location.hash === '#/rules', null, { timeout: 5000 }).catch(() => {});

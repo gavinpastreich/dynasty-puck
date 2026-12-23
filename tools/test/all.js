@@ -34,7 +34,7 @@ const G = {
     'monkey_check',
     'quick_check',
     'notes_check',
-    'mycats_check',
+    'mycats_check', 'words_check',
     'settings_check',
     'moved_check',
     'review_check',

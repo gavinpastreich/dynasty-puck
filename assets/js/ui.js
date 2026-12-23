@@ -268,7 +268,7 @@
     var t = e.target.closest && e.target.closest('[data-tip]');
     if (t) { var r = t.getBoundingClientRect(); tipShow({ clientX: r.right, clientY: r.top }, t.getAttribute('data-tip')); }
   });
-  document.addEventListener('focusout', ui.tipHide);
+  document.addEventListener('focusout', function () { if (!ui.tipHeld) ui.tipHide(); });   // (tipHeld: a finger is holding it, words.js)
   ui.tip = function (value, label) { return '<div class="tv">' + value + '</div>' + (label ? '<div class="tl">' + label + '</div>' : ''); };
 
   // ---------------------------------------------------------------- table

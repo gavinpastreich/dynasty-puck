@@ -30,6 +30,8 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   ctx.on('request', (q) => { if (/\/fx\.json(\?|$)/.test(q.url())) fxAsks++; });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errs.push(e.message));
+  // closing the panel steps the history back once; a page load that starts before that has landed is cancelled by it
+  const shut = async () => { await page.keyboard.press('Escape'); await page.waitForFunction(() => !(history.state && history.state.dpModal)); };
   let visit = 0; // a new query each time: going to the same address with only a # doesn't reload the page
   const load = async () => {
     await page.goto(BASE + '?v=' + (++visit) + '#/home'); await page.waitForFunction(() => window.DP && DP.live && ['ok', 'nightly', 'fail', 'off'].indexOf(DP.live.state) >= 0, null, { timeout: 15000 });
@@ -43,7 +45,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   const nightlyChip = (r) => r.stale ? /^Fantrax [A-Z][a-z]{2} \d{1,2}$/.test(r.chip) : r.chip === 'Nightly';
   ok(r.state === 'nightly' && r.why === 'nokey' && nightlyChip(r) && fxAsks === 0, `no key: no fx.json request, stays on the nightly data (${JSON.stringify(r)}, ${fxAsks} requests)`);
   ok(/Live reads start once the league's Fantrax key is in place/.test(p0), 'no key: the panel says live reads start with the key (' + (p0.match(/Showing[^\n]*/) || [''])[0].slice(0, 160) + ')');
-  await page.keyboard.press('Escape');
+  await shut();
 
   // 1. read with the key, nothing published yet
   keyed = true;
@@ -87,7 +89,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   ok(/As Fantrax had them at/.test(panel) && /1 change since the nightly build/.test(panel), 'the panel says when Fantrax had them and lists the change');
 
   // 4b. standings the job carried over from an earlier read (standingsAt): used only when newer than the nightly build's
-  await page.keyboard.press('Escape');
+  await shut();
   const stand = tids.map((t, i) => ({ teamId: t, teamName: '', rank: i + 1, points: '99-1-0', gamesBack: 0, winPercentage: 0.99 }));
   const stAt = async (h) => {
     fx = { at: new Date().toISOString(), period: base.period, rosters: base.rosters, standings: stand };
@@ -98,7 +100,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   ok(got.join() === `ok ${tids.length},ok ${tids.length},ok 0`, `carried-over standings: used when newer than the build's, else the build's stay (${got})`);
 
   // 5. the job's last read is days old and still newer than the build's (an expired key): used, but not called live
-  await page.keyboard.press('Escape');
+  await shut();
   const oldBuild = async (x) => { const res = await x.fetch(); x.fulfill({ response: res, body: (await res.text()) + '\n;DP.league.fantrax.keyed = true; DP.league.fantrax.fetched = new Date(Date.now() - 80 * 36e5).toISOString();' }); };
   await ctx.route('**/data/league.js*', oldBuild);
   fx = { at: new Date(Date.now() - 50 * 36e5).toISOString(), period: base.period, rosters: moved, standings: null };

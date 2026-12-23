@@ -93,6 +93,7 @@
     if (DP.cmp && DP.cmp.length) add('cmpclear', 'compare', 'Clear the compare list', 'empty reset compare', function () { DP.clearCmp(); }, DP.cmp.length + ' in it');
     if (pi) add('fav', 'star', (fav ? 'Remove this page from favorites' : 'Add this page to favorites'), 'pin star bookmark favorite unpin', function () { DP.flipFav(r); }, pi[2]);
     add('link', 'link', 'Copy a link to this page', 'share url address send', function () { U.copy(location.href, 'Link copied'); });
+    if (DP.wordsHere) add('words', 'book', 'What the short names on this page mean', 'words glossary abbreviations explain help definitions legend', function () { DP.wordsHere(); });
     if (DP.printPage && window.print) add('print', 'print', 'Print this page', 'paper pdf printer save printout', function () { DP.printPage(); });
     if (DP.live && DP.live.start) add('sync', 'refresh', 'Sync rosters with Fantrax now', 'refresh update reload live', function () { DP.live.start(true); });
     if (mode) add('quick', 'users', mode === 'panel' ? 'Turn the player quick view off' : 'Turn the player quick view on', 'panel popup player names tap card setting', function () { U.store.set('quick', mode === 'panel' ? 'card' : 'panel'); U.toast(mode === 'panel' ? 'Names open the full card again' : 'Names open the quick view'); });
@@ -124,15 +125,24 @@
     return out;
   }
 
-  var ORDER = { page: 0, team: 1, act: 2, player: 3 }, MAX = { page: 5, team: 5, act: 4, player: 10 }, HEAD = { page: 'Pages', team: 'Teams', act: 'Actions', player: 'Players' };
+  // the site's own words (words.js): "war", or "what is dead cap" with nothing else in the list
+  function words(q, asked) {
+    var out = [], n = norm(q); if (!DP.WORDS || n.length < 2) return out;
+    DP.WORDS().forEach(function (x, i) {
+      var s = null; [x.w].concat(x.a ? x.a.split(',') : []).forEach(function (a, j) { a = norm(a); var v = a === n ? (j ? 0.5 : -1.9) : (asked ? n.length > 2 : n.length > 3 && !j) && a.indexOf(n) === 0 ? 4.5 : asked && n.length > 3 && a.indexOf(n) > 0 ? 6 : null; if (v !== null && (s === null || v < s)) s = v; });
+      if (s !== null) out.push({ kind: 'word', key: null, icon: ui.icon('book'), label: x.w, sub: x.m, s: s, i: i, run: function () { DP.wordShow(x.w); } });
+    });
+    return out;
+  }
+  var ORDER = { word: 0.5, page: 0, team: 1, act: 2, player: 3 }, MAX = { word: 2, page: 5, team: 5, act: 4, player: 10 }, HEAD = { word: 'What it means', page: 'Pages', team: 'Teams', act: 'Actions', player: 'Players' };
   var recent = U.store.get('jump', null); if (!Array.isArray(recent)) recent = (U.store.get('recent', []) || []).map(function (id) { return 'player:' + id; });
   var note = function (key) { if (!key) return; recent = [key].concat(recent.filter(function (x) { return x !== key; })).slice(0, 8); U.store.set('jump', recent); };
   DP.noteRecent = function (id) { note('player:' + id); };   // called wherever a player's card or page opens
 
   // the results for what is typed, in groups: the group with the best match first
   DP.jumpFind = function (q) {
-    var ws = ask(q); if (!ws.length) return [];
-    var src = { page: pages(), team: teams(), act: actions(), player: players() }, G = {}, n = 0;
+    var what = /^\s*(?:what(?:'s|s| is| are| does| do)?|meaning of|define|explain)\s+(?:an?\s+|the\s+)?(\S.*?)(?:\s+means?)?\s*\??\s*$/i.exec(q), ws = ask(what ? what[1] : q); if (!ws.length) return [];
+    var src = { page: pages(), team: teams(), act: actions(), player: players() }, G = { word: words(what ? what[1] : q, !!what) }, n = G.word.length;
     var run = function (fuzzy) {
       Object.keys(src).forEach(function (k) {
         var have = {}; (G[k] = G[k] || []).forEach(function (x) { have[x.key] = 1; });
@@ -168,6 +178,7 @@
       var h = '<button type="button" role="option" tabindex="-1" id="gopt' + i + '" data-i="' + i + '" aria-selected="' + (i === hl) + '" class="' + (i === hl ? 'hl' : '') + '">', end = function (s) { return '<span class="u-right small muted">' + s + '</span></button>'; };
       if (x.kind === 'player') return h + ui.pos(x.p) + '<span>' + esc(x.p.n) + ' <span class="faint small">' + esc(x.p.t || '') + '</span></span><span class="u-right small">' + (x.p.gm ? U.teamLabel(x.p.gm) : '<span class="muted">FA</span>') + '</span></button>';
       if (x.kind === 'team') return h + '<span class="pos" aria-hidden="true">' + ui.icon('jersey') + '</span><span>' + esc(x.label) + ' <span class="faint small">' + esc(x.sub) + '</span></span>' + end('Team Hub');
+      if (x.kind === 'word') return h + '<span class="pos" aria-hidden="true">' + x.icon + '</span><span><b>' + esc(x.label) + '</b> <span class="small muted">' + esc(x.sub) + '</span></span></button>';
       return h + '<span class="pos" aria-hidden="true">' + x.icon + '</span><span>' + esc(x.label) + '</span>' + end(esc(x.sub));
     }
     function shut() { box.classList.remove('open'); box.parentNode.classList.remove('on'); inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
@@ -189,7 +200,7 @@
       if (x.kind !== 'player') note(x.key);
       if (x.kind === 'player') { if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(x.p.id); else if (DP.quickOpen) DP.quickOpen(x.p.id, ev); else DP.openPlayer(x.p.id); }   // in the app: the app's own player card (add, drop, trade)
       else if (x.kind === 'team') DP.go('team', x.code);
-      else if (x.kind === 'act') x.run();
+      else if (x.run) x.run();
       else DP.go(x.route);
     }
     function open() {
