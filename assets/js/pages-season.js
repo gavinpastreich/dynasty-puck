@@ -269,10 +269,11 @@
   DP.overText = function (pw, tie) { return tie > 0.5 ? 'level' : pw > 0.5 ? 'won' : 'lost'; };   // a week nobody has a game left in (DP.liveOver)
   DP.stakes = function (sim, week) {
     var by = {}; sim.forEach(function (r) { by[r.t] = r; });
-    var any = sim.filter(function (r) { return r.stakes; })[0]; if (!any) return null;
-    var key = week && any.stakesNext && week === any.stakesNext.wk + 1 ? 'stakesNext' : 'stakes';
-    if (week && week !== any[key].wk + 1) return null;
-    var n = any[key].wk + 1, sc = DP.league.score, live = sc && sc.week === n && sc.teams && DP.liveOdds;   // a week that is over counts too, until the standings have it: its odds are its result
+    // any team with a split week says which week it is: a team that wins (or loses) in every season has none
+    var has = function (k) { return sim.filter(function (r) { return r[k]; })[0]; }, any = has('stakes'), nx = has('stakesNext');
+    var key = week && nx && week === nx.stakesNext.wk + 1 ? 'stakesNext' : 'stakes', x0 = key === 'stakes' ? any : nx;
+    if (!x0 || (week && week !== x0[key].wk + 1)) return null;
+    var n = x0[key].wk + 1, sc = DP.league.score, live = sc && sc.week === n && sc.teams && DP.liveOdds;   // a week that is over counts too, until the standings have it: its odds are its result
     var side = function (t, o, k) {
       var x = by[t][key];
       // one side wins it in every simulated season: the matchup is still on the list, with nothing riding on it

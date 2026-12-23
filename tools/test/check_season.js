@@ -752,6 +752,9 @@ if (ST) {
     const g = ST.games[0], cut = SIM.map((r) => (r.t === g.a.t || r.t === g.b.t ? Object.assign({}, r, { stakes: null }) : r)), S2 = DP.stakes(cut), x = S2.games[S2.games.length - 1];
     ok(S2.games.length === ST.games.length && x.a.t === g.a.t && x.b.t === g.b.t && x.sw === 0 && x.a.sure && x.a.po === g.a.po && x.a.pw >= 0 && x.b.pw >= 0 && x.a.pw + x.b.pw <= 1 + 1e-9, 'stakes: a one-sided matchup is not dropped');
     ok(!/NaN|undefined/.test(DP.stakesTable(cut, g.a.t)) && (DP.stakesTable(cut, g.a.t).match(/<tr class/g) || []).length === E.teams.length, 'stakes table: every team, a one-sided matchup too');
+    // the first team on the list has no split next week: the Weekly Preview lost every matchup's stakes line
+    const nx = SIM.map((r, i) => (i ? r : Object.assign({}, r, { stakesNext: null }))), S3 = DP.stakes(nx, ST.n + 1);
+    ok(!ST2 || (S3 && S3.n === ST2.n && S3.games.length === ST2.games.length), 'stakes: one one-sided matchup next week does not empty the whole week');
   }
   ok(DP.stakes(SIM, ST.n + 5) === null, 'stakes: weeks the sim did not split come back empty');
   // one number for "if they lose": the stakes and a "what if" pick on the Playoff Race (2026-12-23: 67% on the Weekly
