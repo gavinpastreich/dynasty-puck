@@ -326,7 +326,10 @@
     U.qsa('[data-tocall]', box).forEach(function (b) { b.addEventListener('click', function () { toCall(b.dataset.tocall); }); });
     U.qs('#os-step', box.parentNode).onclick = function (e) { if (e.target.closest('[data-step]')) toCall(''); };
     if (MP) MP.watch(function () { if (!document.body.contains(box)) return false; DP.render(); });
-    var rs = U.qs('#pl-reset', box); if (rs) rs.addEventListener('click', function () { keep(t, function (pl) { Object.keys(pl).forEach(function (id) { delete pl[id]; }); }); DP.render(); });
+    var rs = U.qs('#pl-reset', box); if (rs) rs.addEventListener('click', function () {
+      var was = U.store.get('plan_' + t, null); keep(t, function (pl) { Object.keys(pl).forEach(function (id) { delete pl[id]; }); }); DP.render();
+      U.undo('Back to HQ\'s calls', function () { if (was) U.store.set('plan_' + t, was); DP.render(); });
+    });
   }
 
   // ---------------------------------------------------------------- League outlook tab

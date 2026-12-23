@@ -3403,3 +3403,29 @@ tools/value_why.js), never in the browser.
 - **A gap in old data looks like a move.** The builds of Dec 14 to 17 counted one game too few for 38 TBL and STL players
   (week 11, "Fourth data audit fixes" above) and projected them for about 5 games fewer. The nights' files stay as they
   were, so until Dec 25 the week's reasons say "more games expected" for them (Neighbours +3.2, Carlson +2.7).
+
+### Settings, a setup to take along, and Undo (2026-12-23)
+
+- **Settings** (`#/settings`, `assets/js/pages-settings.js`): every choice about the site. It adds no second copy of anything:
+  the ☾ button, the star in the menu, My Page and the quick view read and write the same keys (`U.store`).
+- **The look** is set by a few lines at the top of `index.html` (`dpLook`), before the stylesheet, so nothing is drawn in the
+  wrong look first. They stay inline: a script in the head would be left out of the bundle. They put `data-theme`,
+  `data-text` (l, xl), `data-rows` (c, r), `data-calm` and an inline `--accent` on `<html>`; `assets/app.css` does the rest.
+  Text size moves the root font size, so **new CSS uses `--fs-*` or rem**; letters inside SVG charts keep their size, because
+  their places are worked out in px. Table and list rows take their height from `--row-y`.
+- **Your team's color as the accent**: `DP.tint()` makes the color from `config/league.json` lighter (dark theme) or darker
+  (light) until it has 4.5:1 on all three backgrounds. What means something must not use `--accent`: use `--good`, `--bad`,
+  `--warn`, the series colors or a team's own color.
+- **League times** (lineup locks, the trade deadline, World Juniors games) go through `U.leagueTime()`: Eastern, or the
+  reader's zone if they choose that. Every other clock time on the site was in the reader's zone already.
+- **Take it with you**: `DP.SETUP` lists what a setup holds, one line a key, with a check of its value. It is the only way in
+  and out: a key that isn't there is never sent and never read. Never add the auction room's keys (`aur_*`), tokens or push
+  subscriptions. A new feature that keeps something worth taking along adds its line, and `settings_check.js` then asks for
+  an example of it. The code is `DP1z` + the squeezed JSON (or `DP1j`, plain, in old browsers) + a checksum; the link has it
+  after the #, so it reaches no server, and it leaves the address bar as soon as it is read. What a code or "clear lists and
+  plans" replaced is kept for two weeks (`setup_prev`) with a button on the page.
+- **QR codes**: `assets/js/qr.js`, `DP.qr(text)`, up to 1,732 bytes. Sixteen test codes of all sizes were read back with
+  ZXing, straight and tilted; `settings_check.js` holds the prints of three that OpenCV read as well.
+- **Undo**: `U.undo(message, back)` after a removal, in place of "are you sure?": 8 seconds, on hold while the pointer or the
+  focus is on it, Ctrl/Cmd+Z too, and read out by screen readers. `back` puts the exact old value back.
+- `node tools/test/settings_check.js [choices contrast code undo wide]` (about 45 s) tests all of it.

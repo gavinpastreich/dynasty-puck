@@ -193,7 +193,7 @@
           var p = E.P.find(function (x) { return x.n.toLowerCase() === inp.value.trim().toLowerCase(); });
           if (p) { if (DP.cmp.indexOf(p.id) < 0) DP.cmp.push(p.id); if (DP.cmp.length > 4) DP.cmp.shift(); U.store.set('cmp', DP.cmp); DP.go('compare'); DP.render(); }
         });
-        U.qs('#c-clear', el).addEventListener('click', function () { DP.cmp = []; U.store.set('cmp', []); DP.go('compare'); DP.render(); });
+        U.qs('#c-clear', el).addEventListener('click', DP.clearCmp);
         var sh = U.qs('#c-share', el);
         if (sh) sh.addEventListener('click', function () { var url = location.href.split('#')[0] + U.hash('compare', null, { ids: ids.join(',') }); U.copy(url, 'Link copied'); });
         el.addEventListener('click', function (e) { var b = e.target.closest('[data-rmc]'); if (!b) return; DP.cmp = DP.cmp.filter(function (x) { return x !== b.dataset.rmc; }); U.store.set('cmp', DP.cmp); DP.go('compare'); DP.render(); });

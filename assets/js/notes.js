@@ -21,15 +21,19 @@
   var MEM = null, watching = [];
   // read once, keeping only what looks like a tag or a note (a broken or hand-made store never stops a page)
   function all() {
-    if (MEM) return MEM;
-    var x = U.store.get('notes', {}), o = MEM = Object.create(null);
-    if (x && typeof x === 'object') Object.keys(x).forEach(function (id) {
-      var r = x[id]; if (!r || typeof r !== 'object' || id === '__proto__') return;
+    return MEM || (MEM = clean(U.store.get('notes', {})));
+  }
+  function clean(x) {
+    var o = Object.create(null);
+    if (x && typeof x === 'object') Object.keys(x).slice(0, 1500).forEach(function (id) {
+      var r = x[id]; if (!r || typeof r !== 'object' || id === '__proto__' || id.length > 40) return;
       var g = typeof r.g === 'string' && has(TAGS, r.g) ? r.g : '', t = typeof r.t === 'string' ? r.t.slice(0, MAX) : '';
-      if (g || t) { o[id] = { d: String(r.d || ''), n: String(r.n || '') }; if (g) o[id].g = g; if (t) o[id].t = t; }
+      if (g || t) { o[id] = { d: /^\d{4}-\d\d-\d\d$/.test(r.d) ? r.d : '', n: String(r.n || '').slice(0, 80) }; if (g) o[id].g = g; if (t) o[id].t = t; }
     });
     return o;
   }
+  // another setup, or an undo, puts its own in place (pages-settings.js)
+  ['set', 'put', 'del'].forEach(function (f) { var was = U.store[f]; U.store[f] = function (k, v) { if (k === 'notes') MEM = null; return was(k, v); }; });
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function by(id) { return has(DP.E.byId, id) ? DP.E.byId[id] : null; }
   function mine(p) { return !!p.gm && p.gm === DP.state.team; }
@@ -39,13 +43,14 @@
     if (!r.g) delete r.g; if (!r.t) delete r.t;
     if (r.g || r.t) { r.d = new Date().toISOString().slice(0, 10); r.n = p ? p.n : r.n; A[id] = r; } else delete A[id];
     if (!U.store.set('notes', A)) U.toast('This browser won\'t keep it: its storage is full or switched off', 6000);
-    marks(id); watching = watching.filter(function (fn) { return fn(id) !== false; });
+    marks(id); tell(id);
   }
+  function tell(id) { watching = watching.filter(function (fn) { return fn(id) !== false; }); }
   // changed in another tab
-  window.addEventListener('storage', function (e) { if (!e.key || /notes$/.test(e.key)) { MEM = null; watching = watching.filter(function (fn) { return fn() !== false; }); } });
+  window.addEventListener('storage', function (e) { if (!e.key || /notes$/.test(e.key)) { MEM = null; tell(); } });
 
   var N = DP.notes = {
-    TAGS: TAGS, all: all,
+    TAGS: TAGS, all: all, clean: clean,
     tag: function (p) { var r = rec(p), g = r && r.g; return g && TAGS[g] && TAGS[g].own === mine(p) ? g : ''; },
     text: function (p) { var r = rec(p); return (r && r.t) || ''; },
     off: function (p) { var g = N.tag(p); return g === 'keep' || g === 'no'; },
@@ -89,7 +94,10 @@
     var b = e.target.closest && e.target.closest('[data-ntag], [data-nadd], [data-ndel]'); if (!b) return;
     var box = b.closest('[data-nbox]'), id = box ? box.dataset.nbox : b.dataset.ndel;
     if (b.dataset.nadd) { b.hidden = true; var t = U.qs('.nb-t', box); t.hidden = false; U.qs('textarea', t).focus(); return; }
-    if (b.dataset.ndel) { N.del(id); return; }
+    if (b.dataset.ndel) {
+      var was = U.store.raw('notes'), nm = (all()[id] || {}).n || 'this player'; N.del(id);
+      U.undo('Your tag and note on ' + nm + ' are gone', function () { U.store.put('notes', was); marks(id); tell(id); }); return;
+    }
     var on = b.getAttribute('aria-pressed') !== 'true', k = b.dataset.ntag; N.set(id, on ? k : '');
     U.qsa('[data-nbox]').forEach(function (x) { if (x.dataset.nbox === id) U.qsa('[data-ntag]', x).forEach(function (y) { var z = on && y.dataset.ntag === k; y.classList.toggle('on', z); y.setAttribute('aria-pressed', String(z)); }); });
     U.toast(on ? TAGS[k].l + ': ' + TAGS[k].say : 'Tag taken off');
@@ -116,7 +124,7 @@
         { k: 'g', ph: 1, l: 'Tag', v: function (x) { return x.r.g ? TAGS[x.r.g] ? TAGS[x.r.g].l : '' : ''; }, f: function (x) { var g = x.r.g; if (!TAGS[g]) return '–'; var on = x.p && N.tag(x.p) === g; return '<span class="' + (on ? '' : 'faint ') + 'nw">' + ui.icon(TAGS[g].ic, 'n-' + g) + ' ' + TAGS[g].l + (on || !x.p ? '' : TAGS[g].own ? ' <span class="small">(not yours now)</span>' : ' <span class="small">(yours now)</span>') + '</span>'; } },
         { k: 't', ph: 1, l: 'Note', cls: 'cw-m', v: function (x) { return x.r.t || ''; }, f: function (x) { return x.r.t ? '<span class="small">' + esc(x.r.t) + '</span>' : '–'; } },
         { k: 'dv', l: 'Dynasty', cls: 'num', v: function (x) { return x.p ? x.p.DV : null; }, f: function (x) { return x.p ? U.fmt(x.p.DV, 1) : '–'; } },
-        { k: 'd', l: 'Changed', v: function (x) { return x.r.d || ''; }, f: function (x) { return /^\d{4}-\d\d-\d\d$/.test(x.r.d) ? '<span class="small">' + esc(U.date(new Date(x.r.d + 'T12:00:00Z'))) + '</span>' : '–'; } },
+        { k: 'd', l: 'Changed', v: function (x) { return x.r.d || ''; }, f: function (x) { return x.r.d ? '<span class="small">' + esc(U.date(new Date(x.r.d + 'T12:00:00Z'))) + '</span>' : '–'; } },
         { k: 'x', l: '', v: null, csv: false, f: function (x) { return '<button type="button" class="btn sm ghost" data-ndel="' + esc(x.id) + '" aria-label="Remove your tag and note on ' + esc(x.r.n || 'this player') + '">Remove</button>'; } }] });
     };
     if (draw() !== false) N.watch(draw);

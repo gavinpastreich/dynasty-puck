@@ -75,7 +75,15 @@
     get: function (k, def) { try { var v = localStorage.getItem(PFX + k); if (v === null && DP.STAGING) v = localStorage.getItem('dp_' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
     // true when saved; false when the browser refused it (storage full, private mode, blocked site data)
     set: function (k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
-    del: function (k) { try { localStorage.removeItem(PFX + k); } catch (e) { /* ignore */ } }
+    del: function (k) { try { localStorage.removeItem(PFX + k); } catch (e) { /* ignore */ } },
+    // for moving or undoing a whole setup (pages-settings.js): what is kept under a name, as text (null: nothing here),
+    // put back the same way, and the names in use
+    raw: function (k) { try { return localStorage.getItem(PFX + k); } catch (e) { return null; } },
+    put: function (k, s) { if (s === null || s === undefined) return U.store.del(k); try { localStorage.setItem(PFX + k, s); return true; } catch (e) { return false; } },
+    keys: function () {
+      var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var m = /^dps?_(.+)$/.exec(localStorage.key(i)); if (m && (DP.STAGING || localStorage.key(i).slice(0, 4) !== 'dps_')) o[m[1]] = 1; } } catch (e) { /* none */ }
+      return Object.keys(o);
+    }
   };
 
   // teams
@@ -175,13 +183,42 @@
   };
 
   // how to scroll to a card: gliding, or at once for someone who asked their device for less motion
-  U.glide = function () { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; };
+  U.glide = function () { return document.documentElement.dataset.calm || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; };
   U.toast = function (msg, ms) {
     var t = U.qs('#toast');
     if (!t) return;
     t.textContent = msg; t.style.display = 'block';
-    clearTimeout(U._tt); U._tt = setTimeout(function () { t.style.display = 'none'; }, ms || 2600);
+    undoing = null;
+    clearTimeout(U._tt); U._tt = setTimeout(function () { t.style.display = 'none'; undoing = null; }, ms || 2600);
   };
+  // Something was removed or reset: U.undo('Removed from your watch list', back) says so for 8 seconds with an Undo button.
+  // back() puts it back and redraws what shows it. Ctrl+Z (Cmd+Z) does the same outside a text field. The clock stops while
+  // the pointer or the keyboard is on the message; when the control that was pressed from the keyboard is gone, the button
+  // gets the focus. Use this instead of asking "are you sure?"
+  var undoing = null, lastAct = { mark: null, key: false };
+  U.undo = function (msg, back) {
+    var t = U.qs('#toast'); if (!t) return;
+    U.toast(msg, 8000);
+    var act = lastAct, b = document.createElement('button'), run = undoing = function () {
+      if (undoing !== run) return;
+      clearTimeout(U._tt); t.style.display = 'none'; undoing = null; back();
+      U.toast('Put back');
+      if (act.mark && DP.focusBack) DP.focusBack(act.mark, document.body);
+    };
+    b.type = 'button'; b.className = 'btn sm'; b.id = 'undo'; b.textContent = 'Undo'; b.title = 'Put it back (Ctrl+Z)';
+    b.addEventListener('click', function () { run(); });
+    t.appendChild(document.createTextNode(' ')); t.appendChild(b);
+    if (act.key) setTimeout(function () { var a = document.activeElement; if (undoing === run && (!a || a === document.body)) b.focus({ preventScroll: true }); }, 90);
+  };
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', function (e) { if (!(e.target.closest && e.target.closest('#toast'))) lastAct = { mark: DP.focusMark ? DP.focusMark(document.body) : null, key: !e.detail }; }, true);
+    document.addEventListener('keydown', function (e) {
+      if (undoing && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && /^z$/i.test(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) { e.preventDefault(); undoing(); }
+    });
+    var hold = function (on) { return function (e) { var t = undoing && e.target.closest && e.target.closest('#toast'); if (!t) return; clearTimeout(U._tt); if (!on) U._tt = setTimeout(function () { t.style.display = 'none'; undoing = null; }, 4000); }; };
+    document.addEventListener('pointerover', hold(true)); document.addEventListener('focusin', hold(true));
+    document.addEventListener('pointerout', hold(false)); document.addEventListener('focusout', hold(false));
+  }
 
   // copy text: async clipboard API, then the legacy execCommand path, and if both are blocked show the text to copy by hand
   U.copy = function (text, okMsg) {
@@ -280,6 +317,13 @@
     var s = U.moveSpan(m); if (!s) return U.date(new Date(U.moveDay(m) + 'T12:00:00Z'));
     var a = U.date(s[0]), b = U.date(s[1]);
     return a + '–' + (a.split(' ')[0] === b.split(' ')[0] ? b.split(' ')[1] : b);
+  };
+  // a league time (a lineup lock, the trade deadline, a World Juniors game): Eastern, the league's own, marked "ET"; or, when
+  // Settings says so, the reader's zone with its name ("11:00 AM PST"). Every other clock time on the site is the reader's already
+  U.leagueTime = function (d, o) {
+    var own = U.store.get('zone', '') === 'own';
+    o = Object.assign({ hour: 'numeric', minute: '2-digit' }, o || {}, own ? { timeZoneName: 'short' } : { timeZone: 'America/New_York' });
+    return d.toLocaleString('en-US', o) + (own ? '' : ' ET');
   };
   U.fxStale = function () { return U.fxLag() > 30 && !(DP.live && DP.live.state === 'ok'); };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering

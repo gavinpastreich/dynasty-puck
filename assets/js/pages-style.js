@@ -15,7 +15,7 @@
     var hurt = DP.players.filter(function (p) { return p.gm && p.inj; })[0], few = ps.slice(0, 4);
     var ct = ['BID', 'RFA1', 'ELC1', 'MNR', 'FA'];
     return [
-      ['Colors', 'Orange marks the main button, what is selected, and your team. Green, red and yellow always mean good, bad and careful, and come with a word or a sign.', function () {
+      ['Colors', 'The accent (orange, or your team\'s color if you choose that in Settings) marks the main button, what is selected, and your team. Green, red and yellow always mean good, bad and careful, and come with a word or a sign.', function () {
         return '<div class="sg-sws">' + sw('bg', 'Page') + sw('card', 'Card') + sw('card2', 'Box in a card') + sw('line', 'Border') + sw('ink', 'Text') + sw('muted', 'Quiet text') + sw('accent', 'Accent') + sw('link', 'Link') + sw('good', 'Good') + sw('warn', 'Careful') + sw('bad', 'Bad') + '</div>';
       }],
       ['Chart colors', 'In this order, never repeated. Checked for the common kinds of color-blindness.', function () {
@@ -61,7 +61,7 @@
       ['Cards that open', 'On a phone the cards after a page\'s first ones start as a heading and a line on what is inside (data-fold). On a computer they are open.', function (th) {
         return '<div class="card" id="sg-fold-' + th + '" data-fold="What is inside, in a few words"><h2>A card further down</h2><p>What the card says, once it is open.</p></div>';
       }],
-      ['Charts', 'Thin lines, quiet grid, values when you point or tap. Your team is the orange one.', function () {
+      ['Charts', 'Thin lines, quiet grid, values when you point or tap. Your team is the one in the accent color.', function () {
         var cv = E.pickCurve().slice(0, 28);
         return C.lines(cv.map(function (_, i) { return String(i + 1); }), [{ name: 'Value', values: cv.map(function (v) { return +v.toFixed(2); }), area: true }], { height: 160, maxLabels: 8, title: 'Value of a draft pick by overall number' }) +
           C.hbars(few.map(function (p, i) { return { label: p.n, value: p.WAR, hl: i === 0 }; }), { title: 'Projected wins above replacement', valW: 44 });

@@ -139,7 +139,7 @@
   // ------------------------------------------------------------ shared: Fantrax lineup lock + lineup check
   DP.lockText = function (wi) {
     var E = DP.E, t = E.lockTime(wi); if (!t) return '';
-    var s = t.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
+    var s = U.leagueTime(t, { weekday: 'short', month: 'short', day: 'numeric' });
     var ms = t - E.now(); if (ms <= 0) return 'locked ' + s;
     var d = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5), mm = Math.floor(ms % 36e5 / 6e4);
     return 'locks ' + s + ' (in ' + (d ? d + 'd ' + hh + 'h' : hh ? hh + 'h ' + mm + 'm' : mm + 'm') + ')';

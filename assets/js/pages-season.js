@@ -744,7 +744,12 @@
   DP.WJC = { flag: FLAG, nation: NATION };   // for pages-wjcday.js, with wjcAt and wjcTime below
   // the tournament's games (W.games: start times in Eastern time, as NHL.com lists them; late December = EST, UTC-5)
   var etDate = function (g) { return new Date(g.d + 'T' + g.t + ':00-05:00'); };
-  var etTime = function (t) { var hr = +t.slice(0, 2), mi = t.slice(3, 5); return (hr % 12 || 12) + (mi !== '00' ? ':' + mi : '') + (hr < 12 ? ' a.m.' : ' p.m.') + ' ET'; };
+  // in Eastern time, or (Settings) the reader's own, with the weekday when that is another day than the Eastern one
+  var etTime = function (g) {
+    var t = g.t, hr = +t.slice(0, 2), mi = t.slice(3, 5), d = etDate(g);
+    if (U.store.get('zone', '') === 'own') return U.leagueTime(d, d.toLocaleDateString('en-CA') === g.d ? {} : { weekday: 'short' });
+    return (hr % 12 || 12) + (mi !== '00' ? ':' + mi : '') + (hr < 12 ? ' a.m.' : ' p.m.') + ' ET';
+  };
   DP.wjcAt = etDate; DP.wjcTime = etTime;
   var dayName = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); };
   function gamesCard(W, rows, me) {
@@ -762,7 +767,7 @@
     h += order.map(function (d) {
       return '<h3 class="small" style="margin:12px 0 4px">' + esc(dayName(d)) + '</h3><ul class="list-plain">' + days[d].map(function (g) {
         var mineIn = me && rows.some(function (r) { return r.owned && r.p.gm === me && (r.nat === g.a || r.nat === g.b) && (R[r.nat] ? r.named === r.nat : !r.nhl); });
-        return '<li style="flex-wrap:wrap' + (mineIn ? ';font-weight:500' : '') + '"><span class="nw small muted" style="min-width:86px">' + esc(etTime(g.t)) + '</span><span style="flex:1 1 240px">' + (FLAG[g.a] || '') + ' ' + esc(NATION[g.a] || g.a) + ' vs ' + (FLAG[g.b] || '') + ' ' + esc(NATION[g.b] || g.b) + ' <span class="faint small">' + esc(g.v) + '</span></span>' +
+        return '<li style="flex-wrap:wrap' + (mineIn ? ';font-weight:500' : '') + '"><span class="nw small muted" style="min-width:86px">' + esc(etTime(g)) + '</span><span style="flex:1 1 240px">' + (FLAG[g.a] || '') + ' ' + esc(NATION[g.a] || g.a) + ' vs ' + (FLAG[g.b] || '') + ' ' + esc(NATION[g.b] || g.b) + ' <span class="faint small">' + esc(g.v) + '</span></span>' +
           '<span class="small faint" style="flex-basis:100%;font-weight:400">' + side(g.a) + ' · ' + side(g.b) + '</span></li>';
       }).join('') + '</ul>';
     }).join('');
@@ -770,7 +775,7 @@
       var pd = {}, po = [];
       W.playoffs.forEach(function (g) { if (!pd[g.d]) { pd[g.d] = []; po.push(g.d); } pd[g.d].push(g); });
       h += '<h3 class="small" style="margin:14px 0 4px">Playoffs</h3><ul class="list-plain">' + po.map(function (d) {
-        return '<li class="u-wrap"><span class="nw" style="min-width:86px"><b>' + esc(dayName(d)) + '</b></span><span class="small">' + pd[d].map(function (g) { return esc(g.g) + (g.a && g.b ? ' (' + (FLAG[g.a] || '') + ' ' + esc(NATION[g.a] || g.a) + ' vs ' + (FLAG[g.b] || '') + ' ' + esc(NATION[g.b] || g.b) + ')' : '') + ' ' + esc(etTime(g.t)) + ' <span class="faint">(' + esc(g.v) + ')</span>'; }).join(' · ') + '</span></li>';
+        return '<li class="u-wrap"><span class="nw" style="min-width:86px"><b>' + esc(dayName(d)) + '</b></span><span class="small">' + pd[d].map(function (g) { return esc(g.g) + (g.a && g.b ? ' (' + (FLAG[g.a] || '') + ' ' + esc(NATION[g.a] || g.a) + ' vs ' + (FLAG[g.b] || '') + ' ' + esc(NATION[g.b] || g.b) + ')' : '') + ' ' + esc(etTime(g)) + ' <span class="faint">(' + esc(g.v) + ')</span>'; }).join(' · ') + '</span></li>';
       }).join('') + '</ul>';
     }
     return h + '</div>';
@@ -796,7 +801,7 @@
     var all = W.games.concat(W.playoffs || []).filter(function (x) { return x.d === today && x.a && x.b; }), left = all.filter(function (x) { return !news || now - etDate(x) < 3 * 36e5; });   // with the lines so far, only the games still to come
     var g = left.map(function (x) {
       var who = mine.filter(function (r) { return r.nat === x.a || r.nat === x.b; });
-      return who.length ? (FLAG[x.a] || '') + ' vs ' + (FLAG[x.b] || '') + ' ' + esc(etTime(x.t)) + ' (' + who.map(function (r) { return esc(last(r)); }).join(', ') + ')' : '';
+      return who.length ? (FLAG[x.a] || '') + ' vs ' + (FLAG[x.b] || '') + ' ' + esc(etTime(x)) + ' (' + who.map(function (r) { return esc(last(r)); }).join(', ') + ')' : '';
     }).filter(Boolean);
     var po = (W.playoffs || []).filter(function (x) { return x.d === today && !(x.a && x.b) && (!news || now - etDate(x) < 3 * 36e5); });
     var pts = mine.map(function (r) { var t = DP.wjcLine(r.p); return t && !t.G ? t.pts : 0; }).reduce(function (a, b) { return a + b; }, 0);
