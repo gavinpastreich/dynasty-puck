@@ -577,6 +577,9 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
     run([w1, w2, w3], 2);
     eq([E.poPairs(R + 2), E.champion(), S.map(E.poOut).filter((x) => !x).length, E.poOut(S[1]), E.poOut(S[3])], [[[S[1], S[3]]], S[3], 1, true, false], 'the final and the champion: the only one never beaten');
     const H = E.history(); eq([H.weeks[0].po.length, H.weeks[0].po[0].sa, H.weeks[0].po[0].win, H.weeks[2].po[0].win, H.nReg], [4, { W: 0, L: 3, T: E.NC - 3 }, S[7], S[3], 0], 'playoff results kept apart from the season\'s');
+    // the average week: seven days' worth of the regular season (a two-week week isn't one big week), the playoff weeks not in it
+    { const L2 = E.weeks.findIndex((w) => !w.po && w.days > 7), wks = [0, 1].concat(L2 > 1 ? [L2] : []), reg = wks.map((i) => { const w = wk(i + 1, {}); Object.values(w.teams).forEach((x) => { x.SOG = 30 * E.weeks[i].days / 7; }); return w; });
+      run(reg.concat([w1, w2, w3]), 3); const H3 = E.history(); ok(H3.n === wks.length + 3 && H3.nReg === wks.length && T.every((t) => near(H3.avg[t][5], 30, 1e-9)) && near(H3.avg[S[7]][1], 7 * wks.length / wks.reduce((q, i) => q + E.weeks[i].days, 0), 1e-9), 'the average week so far: per 7 days, regular season only', H3.avg[S[7]].slice(0, 6)); run([w1, w2, w3], 2); E.history(); }
     // the simulation starts from all of that: the champion is certain, the draft order is the reverse of the finish
     const sim = E.simSeason({ n: 40 }), by = {}; sim.forEach((r) => { by[r.t] = r; }); const slot = (t) => by[t].slot.indexOf(1) + 1, out8 = fin.slice(8).reverse();
     eq([by[S[3]].champ, by[S[1]].fin, by[S[1]].champ, by[S[5]].r2, by[S[0]].r2, by[fin[8]].po, by[S[6]].po], [1, 1, 0, 1, 0, 0, 1], 'the simulation after the season: what happened, every time');

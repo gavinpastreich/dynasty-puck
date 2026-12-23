@@ -22,7 +22,7 @@
     var sc = DP.league.score;
     if (sc && sc.week === n && sc.teams && sc.teams[a] && sc.teams[b]) {
       var o = DP.liveOdds(a, b); if (!o) return null;
-      var s = DP.E.liveScore(o);
+      var s = DP.scoreNow(a, b, o);
       return { live: !sc.final, final: !!sc.final, sa: s[0], sb: s[1], st: s[2], pa: o.win, pb: o.loss, o: o };
     }
     var H = DP.E.history(), w = H && H.weeks ? H.weeks.filter(function (x) { return x.n === n; })[0] : null;

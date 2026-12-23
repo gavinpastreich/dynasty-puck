@@ -489,15 +489,18 @@ ok(net('B').length === 1 && net('B')[0].from === '' && net('B')[0].to === 'PP1' 
 ok(!net('C').length, 'line net: F2 -> F1 over the window is a shuffle inside the top six');
 ok(net('D').length === 1 && !net('D')[0].up, 'line net: G1 -> G2 is a demotion');
 if (LG && LG.events.length) {
+  const lastD = LG.events[LG.events.length - 1].d, on = (n, fn) => { DP.nowOverride = new Date(Date.parse(lastD + 'T17:00:00Z') + n * 864e5).toISOString(); try { return fn(); } finally { delete DP.nowOverride; } };
   [3, 7, 30].forEach((d) => {
-    const ev = DP.lineEvents(LG, d), last = LG.events[LG.events.length - 1].d;
-    ok(ev.every((e) => (Date.parse(last) - Date.parse(e.d)) / 864e5 < d), `lines: the ${d}-day window`);
+    const ev = on(0, () => DP.lineEvents(LG, d)), gone = (e) => (Date.parse(lastD) - Date.parse(e.d)) / 864e5;
+    ok(ev.length && ev.every((e) => gone(e) < d) && ev.length === LG.events.filter((e) => gone(e) < d).length, `lines: the ${d}-day window`);
+    // two quiet days later (no games over Christmas) the window has moved on by two, and in the end it is empty
+    ok(on(2, () => DP.lineEvents(LG, d)).length === LG.events.filter((e) => gone(e) < d - 2).length && !on(d, () => DP.lineEvents(LG, d)).length, `lines: the last ${d} days count back from today, not from the last change`);
     ok(ev.filter((e) => e.p).every((e) => U.esc(e.p.n).length && (e.p.nt || e.p.t || e.t)), `lines ${d}d: matched players`);
     const nt = DP.lineNet(ev.filter((e) => e.p));
     ok(nt.every((e) => e.from !== e.to), `lines ${d}d: every net row is a real move`);
   });
   { // Daily Faceoff writes some first names another way (Ben Kindel is Fantrax's Benjamin Kindel): the move is still that player's, and never another's
-    const mk = (n, t, k, to) => DP.lineEvents({ events: [{ d: '2026-12-01', t, n, k, from: null, to, up: true }] }, 3)[0].p;
+    const mk = (n, t, k, to) => DP.lineEvents({ events: [{ d: '2026-12-01', t, n, k, from: null, to, up: true }] }, 400)[0].p;
     const one = E.P.filter((p) => !p.G && p.nt && p.pos !== 'D' && /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(p.n)).find((p) => E.P.filter((x) => (x.nt || x.t) === p.nt && x.n.split(' ').pop() === p.n.split(' ').pop()).length === 1);
     const odd = one.n[0] + 'zz ' + one.n.split(' ')[1];
     ok(mk(odd, one.nt, 'line', 'F1') === one && mk(odd, one.nt, 'pp', 'PP1') === one, `lines: ${odd} on the depth chart is ${one.n}`);
@@ -505,7 +508,7 @@ if (LG && LG.events.length) {
     const all = DP.lineEvents(LG, 400), lost = new Set(all.filter((e) => !e.p && E.P.some((p) => (p.nt || p.t) === e.t && p.dep && p.n.split(' ').pop() === e.n.split(' ').pop() && p.n[0] === e.n[0])).map((e) => e.n));
     ok(lost.size <= 2, 'lines: nobody on the depth charts loses his moves to a spelling (' + [...lost].join(', ') + ')');
   }
-  const m7 = DP.lineEvents(LG, 7), hit = m7.filter((e) => e.p).length;
+  const m7 = on(0, () => DP.lineEvents(LG, 7)), hit = m7.filter((e) => e.p).length;
   ok(hit >= m7.length * 0.5, `lines: most names match a player in the pool (${hit}/${m7.length})`);
 }
 
@@ -756,6 +759,9 @@ if (ST) {
     const g = ST.games[0], cut = SIM.map((r) => (r.t === g.a.t || r.t === g.b.t ? Object.assign({}, r, { stakes: null }) : r)), S2 = DP.stakes(cut), x = S2.games[S2.games.length - 1];
     ok(S2.games.length === ST.games.length && x.a.t === g.a.t && x.b.t === g.b.t && x.sw === 0 && x.a.sure && x.a.po === g.a.po && x.a.pw >= 0 && x.b.pw >= 0 && x.a.pw + x.b.pw <= 1 + 1e-9, 'stakes: a one-sided matchup is not dropped');
     ok(!/NaN|undefined/.test(DP.stakesTable(cut, g.a.t)) && (DP.stakesTable(cut, g.a.t).match(/<tr class/g) || []).length === E.teams.length, 'stakes table: every team, a one-sided matchup too');
+    // the first team on the list has no split next week: the Weekly Preview lost every matchup's stakes line
+    const nx = SIM.map((r, i) => (i ? r : Object.assign({}, r, { stakesNext: null }))), S3 = DP.stakes(nx, ST.n + 1);
+    ok(!ST2 || (S3 && S3.n === ST2.n && S3.games.length === ST2.games.length), 'stakes: one one-sided matchup next week does not empty the whole week');
   }
   ok(DP.stakes(SIM, ST.n + 5) === null, 'stakes: weeks the sim did not split come back empty');
   // one number for "if they lose": the stakes and a "what if" pick on the Playoff Race (2026-12-23: 67% on the Weekly
@@ -1794,17 +1800,23 @@ if (E.actual() && !E.actual().odd) {
   try {
     W.forEach((w) => {
       const h = DP.league.hist.find((x) => x.n === w.n), a = act0(); DP.league.score = { week: w.n, from: w.from, to: w.to, asOf: w.to + 'T12:00:00Z', final: true, live: null, teams: Object.fromEntries(Object.keys(h.teams).map((t) => [t, { tot: h.teams[t], pl: {}, active: [] }])) };
-      E.actual = () => Object.assign({}, a, { done: w.n - 1 }); DP.withWeek.k = 0; const X = DP.withWeek(), bad = [];
+      E.actual = () => Object.assign({}, a, { done: w.n - 1 }); DP.withWeek.k = 0; const X = DP.withWeek(), bad = [], GS = {};
+      const S9 = E.baseSim(), k9 = S9.map((r) => r.stakes && r.stakes.wk); S9.forEach((r) => { if (r.stakes) r.stakes.wk = w.n - 1; }); (DP.stakes(S9) || { games: [] }).games.forEach((g) => { GS[g.a.t] = g.a; GS[g.b.t] = g.b; }); S9.forEach((r, i) => { if (r.stakes) r.stakes.wk = k9[i]; });
       DP.WIDGETS.allgames.render(box, {}); const all = box.innerHTML;
       w.games.forEach((g) => [[g.a, g.b, g.sa, g.sb], [g.b, g.a, g.sb, g.sa]].forEach(([t, o, x, y]) => {
         DP.state = { team: t }; DP.WIDGETS.matchup.render(box, {}, t);
         if (!new RegExp('>' + x.W + '</b>.*>' + y.W + '</b>').test(box.innerHTML)) bad.push(t + ' My matchup');
         if (all.indexOf('>' + x.W + '–' + y.W + '<') < 0 && all.indexOf('>' + y.W + '–' + x.W + '<') < 0) bad.push(t + ' Every matchup');
         if (!X || X.rec[t].wk.join() !== [x.W, x.L, x.T].join()) bad.push(t + ' standings');
+        if (GS[t].over !== (x.W > y.W ? 'won' : x.W < y.W ? 'lost' : 'level')) bad.push(t + ' stakes: ' + GS[t].over);
         const s = (DP.answers('my opponent week ' + w.n)[0] || {}).label || ''; if (s.indexOf(' ' + x.W + '-' + y.W + '-' + x.T) < 0) bad.push(t + ' search: ' + s);
       }));
-      ok(!bad.length, `week ${w.n} over: Fantrax's score on My Page, in the search box and in the standings with the week (${bad.join('; ')})`);
+      ok(!bad.length, `week ${w.n} over: Fantrax's score on My Page, in the search box, in the stakes and in the standings with the week (${bad.join('; ')})`);
     });
+    // an official score that names the other side than our count of the categories: the odds of the week that is over go with it, from both sides
+    if (W.length) { const w = W[W.length - 1], g = w.games.find((x) => x.sa.W !== x.sb.W && !x.off), fx = DP.league.fxWeeks, v = (x) => [x.W, x.L, x.T], up = g.sb.W > g.sa.W ? 1 : 0;
+      DP.league.fxWeeks = Object.assign({}, fx, { [w.n]: Object.assign({}, fx[w.n], { [g.a]: v(g.sb), [g.b]: v(g.sa) }) }); DP.league.score = Object.assign({}, DP.league.score, { asOf: w.to + 'T13:00:00Z' });
+      try { const o = DP.liveOdds(g.a, g.b), q = DP.liveOdds(g.b, g.a); ok(o.win === up && o.loss === 1 - up && q.win === 1 - up && !o.tie, 'a week that is over: won by the side Fantrax says, not by our count', [g.a, g.b, o.win, o.loss]); } finally { DP.league.fxWeeks = fx; } }
   } finally { DP.league.score = sc0; E.actual = act0; DP.state = st; DP.withWeek.k = 0; }
 }
 // ---- a playoff round that has been played: The Weekly has its results (it wrote a preview of it, with a favourite, and said for good
