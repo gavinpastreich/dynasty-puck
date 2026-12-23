@@ -2200,6 +2200,21 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .mu-tags { display: flex; flex-wrap: wrap; gap: 4px 14px; } .mu-tags > span { min-width: 0; }
 .mu-side { display: grid; gap: var(--s-4); align-content: start; min-width: 0; } .mu-side #m-them:empty { display: none; } .mu-side #m-them > .card { margin-top: 0; }
 .path-h { display: flex; align-items: center; gap: 8px; }
+/* Try a lineup (pages-trylineup.js): the numbers stay in view while the players change */
+.tl-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 var(--s-3); } .tl-from .seg button b { margin-right: 2px; }
+.tl-bar { position: sticky; top: calc(var(--top-h) + 4px); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin: 0 0 var(--gap); padding: 8px var(--s-4); box-shadow: 0 4px 12px color-mix(in srgb, var(--bg) 70%, transparent); }
+.tl-n { display: flex; align-items: center; gap: 8px; line-height: 1.3; } .tl-n > .num { font-size: var(--fs-2xl); min-width: 1.6em; } .tl-bar > .btn { margin-left: auto; flex: none; } .tl-ccw { transform: scaleX(-1); }
+.tl-mv { flex: 1 1 200px; min-width: 0; margin: 0; } html:has(.tl-bar) { scroll-padding-top: calc(var(--top-h) + 120px); }
+.tl-g { align-items: start; } @media (min-width: 1100px) { .tl-g { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } } .tl-side { display: grid; gap: var(--s-4); min-width: 0; } #tl-lu h3 { margin: var(--s-3) 0 6px; font-size: var(--fs-sm); color: var(--muted); } .tl-h2 { margin: var(--s-4) 0 var(--s-2); }
+.lineup .tl-row, .tl-sheet .tl-row { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; min-height: 36px; padding: 4px 8px; font: inherit; font-size: var(--fs-sm); text-align: left; color: var(--ink); background: var(--card2); border: 1px solid transparent; border-radius: var(--r-sm); cursor: pointer; }
+.tl-row:hover { border-color: var(--muted) !important; } .tl-row .plink { font-weight: 500; } .tl-row .badge, .tl-row .gms { flex: none; white-space: nowrap; }
+.lineup .tl-new { background: var(--on-bg); border-color: var(--on-line); } .lineup .tl-empty { border: 1px dashed var(--line); color: var(--muted); background: none; }
+.tl-sheet h2 { padding-right: 46px; } .tl-sheet .list-plain li { padding: 3px 0; border-bottom: 0; } .tl-sheet .gms { margin-left: auto; color: var(--muted); } .tl-sheet .plink { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .tl-d { min-width: 3.4em; text-align: right; font-weight: 600; }
+@media (pointer: coarse), (max-width: 700px) { .lineup .tl-row, .tl-sheet .tl-row { min-height: 44px; } .lineup .slot.tl-row .plink { margin: 0; padding: 0; } }
+@media (max-width: 600px) { .tl-bar { gap: 4px 14px; padding: 8px 12px; } .tl-mv { flex-basis: 60%; } .tl-from .seg { display: flex; width: 100%; } .tl-from .seg button { flex: 1 1 0; white-space: normal; padding: 5px 4px; min-width: 0; font-size: var(--fs-sm); } .tl-from .seg button b { display: block; margin: 0; font-size: var(--fs-md); text-align: center; } }
+@media (max-width: 370px) { .tl-bar { gap: 4px 8px; padding: 8px 10px; } .tl-n { gap: 5px; } .tl-n > .num { font-size: var(--fs-xl); } }
+@media (max-width: 17em), (max-height: 480px) { .tl-bar { position: static; } .lineup .tl-row, .tl-sheet .tl-row { flex-wrap: wrap; } .tl-row .plink { white-space: normal !important; } }
+@media print { main button.tl-row { display: flex !important; } }
 /* The Weekly, a week ahead: a card a matchup, yours first */
 .pv-c h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 6px; font-size: var(--fs-lg); } .pv-t { display: flex; align-items: center; margin-bottom: 4px; } .pv-c .list-plain li { display: block; padding: 5px 0; }
 /* Power Rankings: the table that fills in late keeps its place */
