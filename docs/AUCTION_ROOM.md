@@ -405,6 +405,10 @@ The links in alert emails go to the preview site. Once the site is live, set `AU
 
 Running the script again updates the code and restarts the server. That takes seconds, and the auction and every
 sign-in are kept, but **don't update during the auction**.
+If a fault forces one, pause first and download a backup (Commissioner page), run the script, look the sales over, then
+resume. The auction loads as it was saved, and only the moves after it follow the new code. `--verify` replays the whole
+record with the new code, so from then on it can say the record doesn't rebuild the auction; the saved state is the one
+that counts.
 
 | Task | Command (in `/opt/dynasty-puck/tools/auction-server/deploy`) |
 | --- | --- |
