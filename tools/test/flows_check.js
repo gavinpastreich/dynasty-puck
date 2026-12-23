@@ -396,8 +396,8 @@ if (PART) (async () => {
   }
   await go('values?lens=model', 4000);
   ok(await page.evaluate(() => [...document.querySelectorAll('#v-t th')].some((t) => /Floor – ceiling/.test(t.innerText))), 'trade value chart: floor and ceiling column');
-  await go('outlook', 4000);
-  ok(await page.evaluate(() => document.querySelectorAll('.olk tbody tr').length === DP.E.teams.length && document.querySelectorAll('.olk tbody td.olc').length === DP.E.teams.length * 15), 'category outlook: the heatmap');
+  await go('cats?v=next', 4000);
+  ok(await page.evaluate(() => document.querySelectorAll('.olk tbody tr').length === DP.E.teams.length && document.querySelectorAll('#ct-next .olk tbody td.hc').length === DP.E.teams.length * 15), 'category insights: next week, every team by category');
   await go('breakout', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('#bo-t tbody tr').length > 10), 'breakout watch: the table');
   ok(await page.evaluate(() => [...document.querySelectorAll('#bo-t th')].some((t) => /Ice vs LY/.test(t.innerText))), 'breakout watch: the ice time column');

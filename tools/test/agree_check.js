@@ -51,7 +51,6 @@ const T = {
   cap: [['Players', 'team', { '2026-27': [['cap hit'], ['cap space', /(-?\$\S+M) left/], ['cap space', /(\$\S+M) over/, 'over']], '2027-28': [['committed next season'], ['space next season', /(-?\$\S+M) left/]], Players: 'roster size' }],
     ['Last season', 'player', { Contract: ['contract', null, 'text'], Salary: 'salary', WAR: 'WAR', Dynasty: 'dynasty value' }], ['WAR 27-28', 'player', { Contract: ['contract', null, 'text'], Salary: 'salary' }]],
   commish: [['Counted', 'team', { Counted: 'cap hit', Space: 'cap space', 'Off cap: IR': 'on IR, off the cap', 'Dead cap': 'dead cap', 'Active+Bench': ['active and bench players', /^(\d+)/], Roster: 'roster size' }]],
-  outlook: [['Exp.', 'team', {}]],
   preview: [['Optimal', 'team', { Set: 'lineup as set, expected cats', Optimal: 'best lineup, expected cats' }]],
   matchup: [],
   players: [['Worth $', 'player', { Pos: ['position', null, 'text'], Age: 'age', Contract: ['contract', null, 'text'], Salary: 'salary', Thru: ['contract through', /^(\d+)/], GP: 'projected GP', WAR: 'WAR', 'Worth $': 'worth in $', Surplus: 'surplus', Dynasty: 'dynasty value', 'Career GP': 'career GP' }]],
@@ -258,7 +257,7 @@ function install() {
       const nx = s.match(re('Next: Week (\\d+).*? (\\S+%) TEAM .*?(\\S+%) TEAM')); if (nx) { add('tape', wk(NAME[nx[3]], nx[1], 'win chance, both best lineups'), nx[2]); add('tape', wk(NAME[nx[5]], nx[1], 'win chance, both best lineups'), nx[4]); }
     }
 
-    await go('outlook'); s = await text(); const OL = {}; { const x = (s.match(/the closest are (.*?)\. /) || [])[1]; if (x) x.split(', ').forEach((y) => { const q = y.match(/^(\S+) (\d+)%$/); if (q) OL[q[1]] = q[2]; }); one('outlook', wk(t, L.lock, 'expected cats, both best lineups'), s, /Against [^:]*: ([\d.]+) expected/); Object.keys(OL).forEach((c) => { const x = (MU[t] || {})[c]; if (x) { const k = wk(t, L.lock, c + ' expected result'); nRead += 2; (FACTS[k] = FACTS[k] || []).push({ page: 'outlook', s: OL[c] + '%', lo: +OL[c] - 0.5, hi: +OL[c] + 0.5, d: 0 }, { page: 'matchup', s: 'win + half of tie ' + x.p + '%', lo: x.p - 0.76, hi: x.p + 0.76, d: 0 }); } }); }
+    await go('cats?v=next'); s = await text(); const OL = {}; { const x = (s.match(/the closest are (.*?)\. /) || [])[1]; if (x) x.split(', ').forEach((y) => { const q = y.match(/^(\S+) (\d+)%$/); if (q) OL[q[1]] = q[2]; }); one('cats', wk(t, L.lock, 'expected cats, both best lineups'), s, /Against [^:]*: ([\d.]+) expected/); Object.keys(OL).forEach((c) => { const x = (MU[t] || {})[c]; if (x) { const k = wk(t, L.lock, c + ' expected result'); nRead += 2; (FACTS[k] = FACTS[k] || []).push({ page: 'cats', s: OL[c] + '%', lo: +OL[c] - 0.5, hi: +OL[c] + 0.5, d: 0 }, { page: 'matchup', s: 'win + half of tie ' + x.p + '%', lo: x.p - 0.76, hi: x.p + 0.76, d: 0 }); } }); }
 
     await go('pickup'); s = await text();
     if ((m = s.match(/([\d.]+) expected cats now/))) add('pickup', T0 + 'best lineup, expected cats', m[1]);

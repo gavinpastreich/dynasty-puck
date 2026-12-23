@@ -40,6 +40,7 @@ A page that was merged comes back by undoing the commit named here.
 | Opponent Scouting | On Weekly Matchup: "Lineup to beat ..." and their season so far, next to the categories. One headline chance, with both best lineups; the chance against the lineup they have set in Fantrax is a line under it | undo "Opponent Scouting joins the Weekly Matchup" |
 | Rankings Hub | The card "Every ranking side by side" on Power Rankings, under the list (the list answers the question; the table fills in a moment later). The consensus is the average of three ranks now: standings, power, playoff odds | undo "Rankings Hub and Elo & Luck join the Power Rankings" |
 | Elo & Luck | "Schedule luck" is a card on Power Rankings. The Elo ratings stay as a My Page block | the same commit |
+| Category Outlook | The "Next week" button on Category Insights | undo "Category Outlook joins Category Insights" |
 <!-- built-end -->
 
 ## Every page
@@ -64,7 +65,7 @@ Merges and drops are in bold. The page names are links.
 | [Live Scoreboard](https://gavinpastreich.github.io/dynasty-puck/staging/#/live) | What is the score right now? | Keep | Scores and chances for every matchup while games are on. |
 | [Weekly Matchup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup) | Will I win this week, and in which categories? | Keep, takes in Opponent Scouting | One page for one matchup. |
 | [Opponent Scouting](https://gavinpastreich.github.io/dynasty-puck/staging/#/scout) | How do I beat this opponent? | **Merge into Weekly Matchup** (done on staging) | Both pages list your chances in all 15 categories and both lineups. For week 14 they opened on 76% and 81%, because they start different lineups. |
-| [Category Outlook](https://gavinpastreich.github.io/dynasty-puck/staging/#/outlook) | Where is each team strong next week? | **Merge into Category Insights** | The same team-by-category grid, for one week. |
+| [Category Outlook](https://gavinpastreich.github.io/dynasty-puck/staging/#/outlook) | Where is each team strong next week? | **Merge into Category Insights** (done on staging) | The same team-by-category grid, for one week. |
 | [Pickup Planner](https://gavinpastreich.github.io/dynasty-puck/staging/#/pickup) | Which free agent helps me most this week? | Keep | It tries each free agent on your roster against your next opponent. No other list does. |
 | [Season Grid](https://gavinpastreich.github.io/dynasty-puck/staging/#/fixtures) | Who plays whom, all season? | Keep | The whole season on one screen and a half. |
 | [Schedule Tools](https://gavinpastreich.github.io/dynasty-puck/staging/#/schedule) | How many games do NHL teams have each week? | Keep, trim | NHL games, the goalie planner and what opponents give up are useful. The other two of its five tabs are not (see the next list). |

@@ -931,7 +931,6 @@ nav.side .navi .fav.on { color: var(--accent); }
 .rkhub .rk-n.top { background: var(--good-bg); color: var(--good); }
 .rkhub .rk-n.bot { background: var(--bad-bg); color: var(--bad); }
 /* Category Outlook heatmap */
-.olk td.olc { text-align: center; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--link) calc((var(--v) - 0.2) * 72%), transparent); min-width: 34px; }
 .olk tr.opp td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
 /* dynasty floor / ceiling (player page) */
 .dvr { margin: 8px 0 12px; }

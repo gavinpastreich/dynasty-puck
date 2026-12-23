@@ -11,7 +11,7 @@
     ['Overview', [['home', '🏠', 'Dashboard'], ['mypage', '🛠️', 'My Page'], ['team', '🧢', 'Team Hub'], ['live', '📺', 'Live Scoreboard'], ['weekly', '🗞️', 'The Weekly'], ['standings', '📊', 'Standings'], ['race', '🏁', 'Playoff Race'], ['playoffs', '🏆', 'Playoff Picture']]],
     ['Players', [['players', '📋', 'Players'], ['rater', '⭐', 'Player Rater'], ['breakout', '🚀', 'Breakout Watch'], ['fa', '🛒', 'Free Agents'], ['pickup', '📥', 'Pickup Planner'], ['form', '🔥', 'Hot & Cold'], ['movers', '📈', 'Market Movers'], ['luck', '🎰', 'Buy Low / Sell High'], ['shots', '🎯', 'Shot Quality'], ['compare', '⚖️', 'Compare'], ['injuries', '🩹', 'Injuries & Depth'], ['lines', '🔀', 'Line & PP Changes'], ['usage', '🕒', 'Ice Time']]],
     ['Trades', [['deadline', '⏳', 'Trade Deadline'], ['trade', '🔁', 'Trade Machine'], ['finder', '🔎', 'Trade Finder'], ['values', '💎', 'Trade Value Chart'], ['history', '📜', 'Trade History'], ['moves', '🧾', 'Transactions'], ['picks', '🎟️', 'Draft Picks']]],
-    ['Models & Sims', [['matchup', '🥊', 'Weekly Matchup'], ['outlook', '🌡️', 'Category Outlook'], ['scorecard', '🧮', 'Model Scorecard'], ['aging', '📉', 'Aging Curves'], ['signing', '✍️', 'Signing Sim']]],
+    ['Models & Sims', [['matchup', '🥊', 'Weekly Matchup'], ['scorecard', '🧮', 'Model Scorecard'], ['aging', '📉', 'Aging Curves'], ['signing', '✍️', 'Signing Sim']]],
     ['League', [['feed', '📣', 'League Feed'], ['power', '⚡', 'Power Rankings'], ['rivals', '⚔️', 'Rivalries'], ['tape', '📏', 'Tale of the Tape'], ['records', '📚', 'Record Book'], ['grades', '📝', 'GM Report Cards'], ['trophies', '🏅', 'Trophy Case'], ['cats', '🧩', 'Category Insights'], ['windows', '🪟', 'Contention Windows'], ['awards', '🎁', 'Awards & Wrapped']]],
     ['Cap & Contracts', [['cap', '💰', 'Contracts & Cap'], ['offseason', '📅', 'Offseason Planner'], ['auction', '🔨', 'Auction War Room']]],
     ['Prospects', [['radar', '📡', 'Prospect Radar'], ['prospects', '🌱', 'Prospects & MNR'], ['wjc', '🌍', 'World Juniors'], ['draft', '🎯', 'Draft Center'], ['mock', '🧪', 'Mock Draft'], ['draftrace', '🏁', 'Draft Race']]],
@@ -28,7 +28,7 @@
   var HUBS = [
     ['home', '🏠', 'Home', [['Dashboard', ['home']], ['My Page', ['mypage']], ['League Feed', ['feed']]]],
     ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Calendar', ['calendar']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason', 'auction', 'signing']], ['Alerts', ['alerts']]]],
-    ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup', 'outlook']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule']], ['Next week', ['preview']], ['Last week', ['weekly']]]],
+    ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule']], ['Next week', ['preview']], ['Last week', ['weekly']]]],
     ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater']], ['Form', ['form', 'usage']], ['Signals', ['breakout', 'luck', 'shots']], ['Lineups', ['injuries', 'lines']]]],
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers']], ['History', ['history', 'moves']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', ['standings', 'race', 'playoffs']], ['Power', ['power']], ['Rivalries', ['rivals', 'tape']], ['Honors', ['records', 'trophies', 'awards', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
@@ -51,6 +51,7 @@
     adp: function () { return ['values']; },
     punt: function (q) { return ['cats', { view: 'mine', team: q.team }]; },
     scout: function (q) { return ['matchup', { a: q.team, w: q.w }]; },
+    outlook: function (q) { return ['cats', { v: 'next', w: q.w }]; },
     rankings: function () { return ['power', { at: 'pw-all' }]; },
     elo: function () { return ['power', { at: 'pw-luck' }]; },
     season: function (q) { return ['playoffs', q.n || q.po || q.noise ? { n: q.n, po: q.po, noise: q.noise, at: 'po-again' } : {}]; },
@@ -71,7 +72,7 @@
   });
   // pages that live on as a part of another page, for the search (jump.js): old route -> what that part is called now
   DP.SPOTS = {
-    scout: 'Opponent Scouting', rankings: 'Every ranking side by side', elo: 'Schedule luck', season: 'Season Sim', scenarios: 'What if these teams win?', path: 'Which one player would help most?'
+    scout: 'Opponent Scouting', outlook: 'Category Outlook (next week)', rankings: 'Every ranking side by side', elo: 'Schedule luck', season: 'Season Sim', scenarios: 'What if these teams win?', path: 'Which one player would help most?'
   };
   // a page put away: its old name still finds the page that took its place
   DP.OLD_NAMES = {}; PARKED.forEach(function (x) { DP.OLD_NAMES[x[0]] = x[2]; });
