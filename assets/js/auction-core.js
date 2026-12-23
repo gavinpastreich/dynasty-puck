@@ -1224,6 +1224,8 @@
         L = lotOf(S, String(a.lot)); if (!L) return 'He is sold: give the sale back instead';
         var u = L._u && L._u[L._u.length - 1];
         if (!u) return 'Nothing to undo on him (his opening bid is undone by taking him down)';
+        // (n: his bids so far, as the page showed them when it asked. One more came in on the way here: that one isn't undone in its place)
+        if (a.n !== undefined && a.n !== L.n) return 'A new bid came in first, so nothing was undone. Look at him again and undo what\'s wrong';
         var keep = { bid: L.bid, by: L.by, ends: L.ends, n: L.n, leadAt: L.leadAt, mx: S.maxes };
         S.maxes = {}; S.teams.forEach(function (x) { S.maxes[x.t] = Object.assign({}, keep.mx[x.t]); });   // (a refused undo puts the very same ones back)
         L.bid = u.bid; L.by = u.by; L.ends = u.ends; L.n = u.n; L.leadAt = u.leadAt;

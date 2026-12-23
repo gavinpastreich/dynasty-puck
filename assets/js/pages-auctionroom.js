@@ -534,6 +534,8 @@
       if (a[pid] === b[pid] || Date.now() < (ownMax[pid] || 0)) return false;
       var L = up(v, pid), o = up(pv, pid), p = AU.pool[pid];
       if (!p || p.out || (o && !L) || did[(L || o || {}).id]) return false;
+      // (put up and sold while this phone was asleep: the sale took it)
+      if (v.done.some(function (d) { return d.pid === pid && !pv.done.some(function (z) { return z.id === d.id && z.soldAt === d.soldAt; }); })) return false;
       return !L || (b[pid] || a[pid]) > L.bid;
     }).map(function (pid) { return 'Your team\'s max on ' + pn(pid) + (b[pid] ? ' is now ' + fm(b[pid]) + ', set' : ' was cleared') + ' on another device'; });
   }
@@ -2422,9 +2424,9 @@
   }
   // (a bid that came in while the reason was typed was undone in place of the one the question named: it asks again)
   function askUndo(lid, pid, b, typed) {
-    var top = function () { return lastBids(lid).map(function (e) { return e.s; }).join(); }, was = top();
+    var top = function () { return lastBids(lid).map(function (e) { return e.s; }).join(); }, was = top(), n = (lotOf(lid) || {}).n;
     sure((typed === undefined ? '' : 'A new bid came in while you were asked. ') + undoTxt(lid, pid), 'Undo it', function (wu) {
-      if (top() !== was) askUndo(lid, pid, b, wu); else act({ type: 'cm.undo', lot: lid, why: wu }, 'Bid undone', b);
+      if (top() !== was) askUndo(lid, pid, b, wu); else act({ type: 'cm.undo', lot: lid, n: n, why: wu }, 'Bid undone', b);
     }, Object.assign({}, WHY, { input: typed || '' }));
   }
   // what putting a sale back up does: the price, who leads, and the clock (the time a bid leaves, not a whole new one)

@@ -2423,7 +2423,7 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
     if snap.get("newer"):  # Fantrax lists a renewed season of the league (FX.newer_season): Data & Updates says so
         league["fantrax"]["newer"] = snap["newer"]
     # a team that took a new name in Fantrax: the site shows the one in the settings, and Commissioner Checks says so
-    new = new_names(CFG, OLD_TEAM_NAMES, {t.get("code"): t.get("name") for t in snap["teams"].values()})
+    new = new_names(CFG, {t.get("code"): t.get("name") for t in snap["teams"].values()})
     if new:
         league["fantrax"]["renamed"] = new
     attach_locks(weeks, snap)
@@ -2794,7 +2794,7 @@ def main():
     for fi, hi, nm in fields:
         ok = sum(1 for p in s_hist if abs(p["s25"][fi] - p["h"][-1][hi]) <= 0.5)
         log(f"  {nm:4s} Fantrax {sy(-1)} == NHL: {ok}/{len(s_hist)}")
-        if nm == "SOG" and len(s_hist) > 200 and ok < len(s_hist) / 2:   # (every player's shots differ: it's another season's file)
+        if nm == "SOG" and not API.OFFLINE and len(s_hist) > 200 and ok < len(s_hist) / 2:   # (every player's shots differ: it's another season's file)
             raise SystemExit(f"Not everything for {sy(0)} is there yet, so the site stays as it was. Missing or wrong: "
                              f"{fx_name('Skaters_Official', -1)} doesn't hold {sy(-1)}'s stats (only {ok} of {len(s_hist)} players have the shots the NHL has for them) {CHECKLIST}")
 

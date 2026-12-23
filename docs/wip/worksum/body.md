@@ -82,8 +82,11 @@ two days or more, when the live site really is out of date. The first refresh wi
 - *A fresh reviewer read all of its code* and found 13 rare faults, such as a corrected sale that could take a team further over its cap. Then 16,000 random auctions found two more. All are fixed.
 - *A second round on December 23* went over the room, its server and every clock again. The ones that mattered: a bid on a player who was taken down came back by itself the next time he
   was up; a player could be sold seconds after a bid was undone; a computer that froze for a few seconds sold somebody nobody could bid on. All fixed, each with a test.
-- *New:* "Last players" ends an evening: nobody new goes up, and the auction is over when the last one is sold.
+- *New:* "Last players" ends an evening: nobody new goes up, and the auction is over when the last one is sold. You can press it, or set a time for it
+  ("no new players after 10 PM") and it happens by itself.
 - *If anybody ever doubts a result*, one command replays the whole auction by a second set of rules and says whether every price and winner is right.
+- *One auction is running in real time*, nights included, since the afternoon of the 23rd: 14 made-up managers, a 4-hour clock, and a server that gets stopped or killed every
+  seven hours. How it went will be here when it's over.
 - *New:* your auction plan prints on one page, with your prices, the best players left at each position, and room to write who went where.
 - *One rule I changed:* a $1.0M win with a hometown discount costs $0.9M, because that's what Doughty and Podkolzin cost last summer. The other settings are on
   [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.
@@ -105,6 +108,10 @@ two days or more, when the live site really is out of date. The first refresh wi
 - **It knows the time of year:** at the deadline, in the playoffs and in the summer, pages say what's next instead of going quiet.
 - **Next season won't erase this one.** Until now the records, the playoffs and the season's story would have been gone once 2027-28 was set. The site now files a
   finished season by itself, and the Record Book will show the champions and the best weeks of all time. If you know how 2025-26 ended, it can be typed in.
+- **The change to 2027-28 is rehearsed** with your checklist in hand. If a step is forgotten, the nightly refresh stops with one plain sentence that says which, and the site keeps
+  the last good day. Trades, drafts and names from before stay.
+- **Older phones:** an iPhone or Android from 2021 shows the site properly. An even older one gets one sentence on what to do instead of a broken page.
+- **Your tags count:** a player you mark "untouchable" is the last one named to drop, and one you're not interested in isn't named as your best pickup. The tables still list everybody.
 - **Smaller things:** shorter pages on a phone, a link for every trade, blue and red in place of green and red if you need it. The rest is under "What's new" on the Dashboard.
 - **Type a trade** in the search box the way you'd write it in the chat ("Leonard and a 1st for Makar"), and it opens with both sides filled in.
 

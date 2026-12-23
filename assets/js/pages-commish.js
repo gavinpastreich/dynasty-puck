@@ -88,7 +88,7 @@
     X.clash.forEach(function (x) { add(1, x.p.gm, team(x.p.gm) + ': <b>Fantrax and the contract sheet disagree</b> on ' + ui.plink(x.p) + '. ' + esc(x.t) + '. The site follows Fantrax: correct whichever is wrong.'); });
     // a team with a new name in Fantrax (from the build): the site goes on with the one in the settings
     var ren = (L.fantrax || {}).renamed || {}; E.teams.filter(function (t) { return ren[t]; }).forEach(function (t) {
-      add(1, null, team(t) + ' is called <b>' + esc(ren[t]) + '</b> in Fantrax now. The site takes its names from the <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/config/league.json" target="_blank" rel="noopener">settings file</a>: change the team\'s <code>name</code> there, and the next morning it\'s everywhere.');
+      add(1, null, team(t) + ' is called <b>' + esc(ren[t]) + '</b> in Fantrax. If that is the new name, change the team\'s <code>name</code> in the <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/config/league.json" target="_blank" rel="noopener">settings file</a>, and the next morning it\'s everywhere. If it\'s the old one, it still has to be changed in Fantrax.');
     });
     // contracts dropped since the last lock but one: what Fantrax's cap hit penalties should show
     var from = new Date(now - 8 * 864e5).toISOString().slice(0, 10), pen = {};

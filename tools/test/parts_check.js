@@ -67,7 +67,9 @@ const server = http.createServer((q, r) => {
   const diff = []; let k = 0;
   for (const r of list.filter((x) => x !== 'auction-recap').concat('offseason?tab=auction', 'offseason', 'rules', 'data')) {
     k++; S.log = []; p = await device(); await p.goto(AT + '#/' + r); const a = await up(p); await p.waitForTimeout(500); await go(whole, r); await whole.waitForTimeout(700);
-    const x = (await text(p)).replace(/\s+/g, ' '), y = (await text(whole)).replace(/\s+/g, ' '); if (!a || parts() + about() !== 1 || x !== y) diff.push([r, a, parts(), x.length, y.length, x.slice(0, 60)]); await p.context().close();
+    // (some cards fill in a moment after the page: both get up to 8 s to say the same)
+    let x, y; for (let i = 0; i < 16; i++) { x = (await text(p)).replace(/\s+/g, ' '); y = (await text(whole)).replace(/\s+/g, ' '); if (x === y) break; await p.waitForTimeout(500); }
+    if (!a || parts() + about() !== 1 || x !== y) { let j = 0; while (x[j] === y[j]) j++; diff.push([r, a, parts(), x.length, y.length, x.slice(Math.max(0, j - 40), j + 80), y.slice(Math.max(0, j - 40), j + 80)]); } await p.context().close();
   }
   ok(!diff.length, k + ' pages opened from a link are the same as without parts', diff); await whole.context().close();
 
