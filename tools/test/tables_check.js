@@ -9,9 +9,9 @@ const only = process.argv[2] ? process.argv[2].split(',') : null, TEAM = 'ROO', 
 (async () => {
   const S = await K.open({ team: TEAM }), P = S.page, bad = {}; let nT = 0, nC = 0, nS = 0;
   await P.evaluate(() => {
-    window.__T = []; window.__csv = null;
+    window.__T = []; window.__csv = null; window.__n = 0;
     const t = DP.ui.table; DP.ui.table = function (el, o) { const r = t.apply(this, arguments); __T.push({ el: el, o: o }); return r; };
-    DP.U.download = function (name, text) { window.__csv = text; };
+    DP.U.download = function (name, text) { window.__csv = text; window.__n++; };
   });
   const pages = only || (await P.evaluate(() => Object.keys(DP.pages))).filter((r) => !/^app(-|$)|^auction-/.test(r)).concat(['usage?tab=goalies', 'shots?tab=quality', 'shots?tab=goalies', 'prospects?tab=grad', 'team/' + TEAM + '?view=roster', 'cap?view=calls']);
   for (const h of pages) {
@@ -21,12 +21,13 @@ const only = process.argv[2] ? process.argv[2].split(',') : null, TEAM = 'ROO', 
       const names = DP.E.teamName, codes = Object.keys(names).filter((c) => names[c] !== c), out = { f: [], t: 0, c: 0, s: 0 }, say = (s) => { if (out.f.indexOf(s) < 0) out.f.push(s); };
       const inert = document.implementation.createHTMLDocument('').body, text = (html) => { inert.innerHTML = String(html); return inert.textContent.replace(/\s+/g, ' ').trim(); };
       const parse = (csv) => { const rows = [[]]; let q = false, cell = ''; for (let i = 0; i < csv.length; i++) { const ch = csv[i]; if (q) { if (ch === '"') { if (csv[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; } else if (ch === '"') q = true; else if (ch === ',') { rows[rows.length - 1].push(cell); cell = ''; } else if (ch === '\n') { rows[rows.length - 1].push(cell); cell = ''; rows.push([]); } else cell += ch; } rows[rows.length - 1].push(cell); return rows; };
-      __T.filter((x) => x.el && x.el.isConnected).forEach((x) => {
+      __T.filter((x, i) => x.el && x.el.isConnected && !__T.slice(i + 1).some((y) => y.el === x.el)).forEach((x) => {   // the newest in each place
         const el = x.el, o = x.o, name = o.csv || 'a table'; out.t++;
         const btn = el.querySelector('[data-r=csv]');
         if (btn) {
-          window.__csv = null; btn.click();
+          window.__csv = null; window.__n = 0; btn.click();
           if (!window.__csv) { say(name + ': the CSV button gives nothing'); return; }
+          if (__n > 1) say(name + ': one press on CSV downloads ' + __n + ' files');
           const T = parse(__csv), cols = o.cols.filter((c) => c.csv !== false);
           T.slice(1).forEach((r) => { if (r.length !== cols.length) say(name + ': a row with ' + r.length + ' cells under ' + cols.length + ' headings'); });
           cols.forEach((c, i) => {
