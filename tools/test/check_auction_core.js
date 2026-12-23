@@ -987,6 +987,25 @@ function mkCalls(o) {
   no(go(S, T0, 'A', { type: 'nominate', pid: 'p2', amt: 100 }), 'the last $0.95M: not somebody else', /over the most this team can bid/); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'the last $0.95M: its own hometown player'); eq(A.room(S, 'A').money, 5, 'the last $0.95M: he costs $0.9M');
   S = mk({ settings: { htdPct: 10, minSalary: 100 }, htd: { 1: 'A' } }); cm(T0, { type: 'cm.team', team: 'A', budget: 95, spots: 1 }); cm(T0, { type: 'cm.start' });
   no(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'the last $0.95M: not with a lowest salary of $1.0M', /Not enough/);
+
+  // undo: a later season the team is over by its own contracts doesn't matter for a one-year deal, only for one that reaches it
+  [[100, 1], [320, 0]].forEach(([amt, back]) => {
+    const later = (n) => ({ type: 'cm.team', team: 'A', cap: { com: [500, n, 500] }, force: 1 }), w = 'undo, over a later cap, ' + A.fmtM(amt) + ': ';
+    S = A.create({ id: 'later', settings: { caps: [2000, 2200, 2400], futureCap: 'block' }, teams: ['A', 'B'].map((t) => ({ t, budget: 1500, spots: 4, cap: { com: [500, 500, 500], adj: [] } })), pool: [{ id: 'p1', n: 'Player 1', pos: 'C' }] }, T0);
+    cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt }), w + 'A puts p1 up'); must(go(S, T0 + 1e3, 'B', { type: 'bid', lot: 'L1', amt: amt + 50 }), w + 'B bids');
+    cm(T0 + 2e3, later(2300)); const u = go(S, T0 + 3e3, null, { type: 'cm.undo', lot: 'L1' }, 1);
+    if (back) { must(u, w + 'undone'); eq([S.lots[0].by, S.lots[0].bid], ['A', amt], w + 'A leads again'); } else no(u, w + 'refused', /later seasons' cap room/);
+  });
+
+  // "adds": the time goes on what the clock has left. No bids overnight and a max waiting for the morning: at 8:00 it has a minute left and gets
+  // its half hour more; answered late (the server was away for the moment the clock ran out), half an hour from then, not from when it ran out
+  let at8 = T0 + 12 * H; at8 -= at8 % M; while (mins(at8) % 1440 !== 480) at8 += M;
+  [[0, 31], [3, 30], [50, 30]].forEach(([late, left]) => {
+    S = mk({ settings: { openSecs: 60, extSecs: 1800, extMode: 'add', sleepBids: false, sleep: { on: true, from: 1320, to: 480, tz: 'America/New_York' } } }); const w = 'adds, the morning answer ' + late + ' min late: ', eve = at8 - 11 * H;
+    cm(eve, { type: 'cm.start' }); must(go(S, eve, 'A', { type: 'max', pid: 'p1', amt: 600 }), w + 'A\'s max'); cm(eve + 2 * H, { type: 'cm.nominate', pid: 'p1', team: 'B', amt: 280 });
+    eq([S.lots[0].by, S.lots[0].ends - at8], ['B', M], w + 'put up at night, he has his minute from 8:00'); A.tick(S, at8 + late * M);
+    eq([S.lots.map((l) => [l.by, l.bid]), S.lots.length && S.lots[0].ends - at8 - late * M], [[['A', 290]], left * M], w + 'A\'s max answers, and B has time to');
+  });
 })();
 
 // a refused undo leaves the state exactly as it was, down to the order of the max bids (--verify compares the text)

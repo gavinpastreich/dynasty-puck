@@ -145,7 +145,8 @@ the unit is easy to miss):
   in with twice what a new player gets (48 hours for 24). You can change it, or empty it for no limit: then the form,
   the Commissioner page and the checklist before the start warn that a bidding war can keep a player up for days (with 12
   hours a bid, ten bids in a row add five days). An auction already running without a limit is never changed; it only gets
-  the warning.
+  the warning. The time goes on what the clock has left; on one that has just run out (a max that answers late, after the server was
+  away for a moment) it counts from the answer.
 
 Lengths are typed as 24, 1.5 or 1:30 (an hour and a half; with the unit on minutes, a minute and a half).
 
@@ -262,7 +263,7 @@ What the room does where the rules above don't say. The league can want any of t
 - **During a pause** nobody can change or remove a max on a player who is up. Maxes on the others can be changed.
 - **Turns**: with the board full the time to nominate stands still, and starts when a place is free. When a player is taken down, or the
   commissioner puts one up for another team, the team on the clock gets its whole time again. Passes are counted in a row, from the last
-  sale, nomination or resume, or from a turn the commissioner set. A team that can't put anybody up is passed over: that isn't a pass. When the
+  sale, nomination, resume or reopening, or from a turn the commissioner set. A team that can't put anybody up is passed over: that isn't a pass. When the
   last one lets its turn go by the auction pauses at once, before anybody's queue acts.
 - **The last $0.9M**: a team with a little less than the lowest bid left can still put up (and win) its own 🏠 player when the discount brings him within it.
 - **An empty board** (nominations that go to the winner): the wait before every team without one gets a nomination starts again after a
