@@ -24,7 +24,7 @@ import fantrax_api as FX
 import nhl_api as API
 import scoreboard as SB
 from scoreboard import skater_rows, goalie_rows  # shared with the live scoreboard job
-from team_names import old_names
+from team_names import new_names, old_names
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Commissioner settings (config/league.json, editable on GitHub). Everything league-specific lives there.
@@ -2125,8 +2125,7 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
     if snap.get("newer"):  # Fantrax lists a renewed season of the league (FX.newer_season): Data & Updates says so
         league["fantrax"]["newer"] = snap["newer"]
     # a team that took a new name in Fantrax: the site shows the one in the settings, and Commissioner Checks says so
-    was = {t["code"]: t["name"] for t in CFG["teams"]}
-    new = {t["code"]: t["name"].strip()[:60] for t in snap["teams"].values() if t.get("code") in was and (t.get("name") or "").strip() not in ("", was[t["code"]])}
+    new = new_names(CFG, OLD_TEAM_NAMES, {t.get("code"): t.get("name") for t in snap["teams"].values()})
     if new:
         league["fantrax"]["renamed"] = new
     attach_locks(weeks, snap)
