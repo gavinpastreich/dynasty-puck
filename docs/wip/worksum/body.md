@@ -19,7 +19,7 @@ yet, and I can't test the free public address from here.
 - *Two evenings were played here* with made-up managers: a full auction with 14 of them, then one with people who had only your invitation. They stumbled over 38 things, all fixed. In the
   full one, every dollar, roster spot and contract year matched a separate count.
 - *How long yours would take* (simulated): about a week with today's settings, 3 to 4 days with a 12-hour clock, 2 hours as a live night.
-- *A fresh reviewer read all of its code* and found 13 rare faults, such as a corrected sale that could take a team further over its cap. All are fixed.
+- *A fresh reviewer read all of its code* and found 13 rare faults, such as a corrected sale that could take a team further over its cap. Then 16,000 random auctions found two more. All are fixed.
 - *One rule I changed:* a $1.0M win with a hometown discount costs $0.9M, because that's what Doughty and Podkolzin cost last summer. The other settings are on
   [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.
 
@@ -33,12 +33,14 @@ It waits for your yes too. HQ's odds held up: when it said 75%, the favorite won
 
 - **[Try a lineup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup?view=try):** move players in and out, free agents too, and watch your chance to win change.
 - **[The season so far, in pictures](https://gavinpastreich.github.io/dynasty-puck/staging/#/records?view=review):** every card saves as a picture for the group chat.
+- **[A trade in short](https://gavinpastreich.github.io/dynasty-puck/staging/#/trade):** one line per team saying whether the deal helps and why, with the numbers side by side.
+- **[Standings with this week's score](https://gavinpastreich.github.io/dynasty-puck/staging/#/standings)** added, so Sunday night shows where you are before Fantrax files the week.
 - **Your order:** "Arrange this page" at the foot of the Dashboard and the Team Hub moves or hides cards. A star keeps any tab or filtered table.
 - **[The league rules](https://gavinpastreich.github.io/dynasty-puck/staging/#/rules)** as twelve short cards. Type "hometown discount" or "WAR" in the search box to find what it means.
 - **The first visit on a phone:** all 14 teams on one screen to pick from, then a two-minute tour before anything else.
 - **Faster:** on a slow phone the first visit takes about 6 seconds. The live site takes almost 9.
 - **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the bottom of every page writes a message for the group chat with the page, the date and the device in it.
-- The rest is under "What's new" on the Dashboard.
+- **Color-blind friendly:** Settings has blue and red in place of green and red. The rest is under "What's new" on the Dashboard.
 
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right. Ten smaller
 things weren't and are fixed: wrong dates on injuries and pickups, cap space rounded up, and a Trade History card that had been empty since November, among others. This morning one more: the **Pickup Planner** counted too few roster spots for 8 of the 14 teams, so its "Cap
@@ -47,8 +49,8 @@ after" was up to $3.9M too high. The weekly email and phone alerts now say team 
 **6. The failed-run emails are over.** The nightly has passed since December 22, and the staging checks no longer send emails. You'd still get one if the nightly itself
 fails or holds back bad data, because then the live site is out of date.
 
-**Being done now:** a week on the new site, day by day, as one manager on one phone; the slow tests once more on everything together; the last World Juniors rosters
-as they come out.
+**Being done now:** the days before the trade deadline, played as a buyer and as a seller; two fresh readers going through everything written tonight; the last World
+Juniors rosters as they come out.
 
 **Two questions that can wait:**
 
