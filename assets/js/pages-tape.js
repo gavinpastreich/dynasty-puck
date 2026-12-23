@@ -81,7 +81,7 @@
   DP.tapeView = function (el, a, b) {
     var E = DP.E, T = E.teams, me = DP.state.team;
     var D = DP.tapeData(a, b), M = DP.tapeMeetings(a, b), A = D.A, B = D.B;
-    var h = '<div class="controls"><label>Team ' + ui.teamSelect('tp-a', a) + '</label><button class="btn sm" id="tp-swap" title="Swap sides">⇄</button><label>vs ' + ui.teamSelect('tp-b', b) + '</label><button class="btn sm" id="tp-share">' + ui.icon('image') + 'Share as image</button></div>';
+    var h = '<div class="controls"><label>Team ' + ui.teamSelect('tp-a', a) + '</label><button class="btn sm" id="tp-swap" title="Swap sides" aria-label="Swap sides">⇄</button><label>vs ' + ui.teamSelect('tp-b', b) + '</label><button class="btn sm" id="tp-share">' + ui.icon('image') + 'Share as image</button></div>';
     var head = function (X, side) {
       return '<div class="tp-team ' + side + '" style="--tc:' + U.teamColor(X.t) + '"><a href="#/team/' + encodeURIComponent(X.t) + '" aria-label="' + esc(U.teamName(X.t)) + ' Team Hub">' + U.teamBadge(X.t, 'xl') + '</a><div><div class="tp-name">' + esc(U.teamName(X.t)) + '</div><div class="small muted">' + (X.rec ? X.rec.W + '-' + X.rec.L + '-' + X.rec.T + ' ' : '') + DP.tierBadge(X.t) + '</div></div></div>';
     };

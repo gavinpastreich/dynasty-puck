@@ -92,7 +92,7 @@
         filters: [{ l: 'Players', opts: [['S', 'Skaters'], ['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies']], def: q.pos || 'S', fn: function (r, v) { return v === 'G' ? r.kind === 'G' : r.kind === 'S' && (v === 'S' || (v === 'D' ? r.p.pos === 'D' : r.p.pos !== 'D')); } },
           { l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], def: q.owner || '', fn: function (r, v) { return v === 'mine' ? r.p.gm === me : v === 'owned' ? !!r.p.gm : !r.p.gm; } }],
         cols: [
-          { k: 'rk', l: '#', cls: 'num', v: function (r) { return r[k + 'Rank']; } },
+          { k: 'rk', l: '#', title: 'Rank', cls: 'num', v: function (r) { return r[k + 'Rank']; } },
           { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p, { pos: 1 }); } },
           { k: 'own', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); }, asc: true },
           { k: 'gp', l: 'GP', cls: 'num', v: function (r) { return r.gp; } },

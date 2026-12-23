@@ -273,7 +273,7 @@
     ui.table(box, {
       rows: st, sort: 'rank', desc: false, page: 20, cls: 'fxst',
       rowCls: function (r) { return (r.t === FX.me() ? 'mine ' : '') + (seeds.indexOf(r.t) === (P.teams || 8) - 1 ? 'fxcut' : ''); },
-      cols: [{ k: 'rank', l: '#', cls: 'num', v: function (r) { return r.rank; } },
+      cols: [{ k: 'rank', l: '#', title: 'Rank', cls: 'num', v: function (r) { return r.rank; } },
         { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return FX.chip(r.t, compact && window.innerWidth < 500 ? { short: true } : compact ? { resp: 1 } : {}); } },   // the full standings show team names on phones too
         compact ? null : { k: 'div', l: 'Div', cls: 'fx-wide', v: function (r) { return div[r.t] || ''; } },
         { k: 'rec', l: 'W-L-T', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.W + '-' + r.L + '-' + r.T; } },

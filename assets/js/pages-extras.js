@@ -35,7 +35,7 @@
         filters: [{ l: 'Type', opts: [['', 'All'], ['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies'], ['pick', 'Picks'], ['mnr', 'MNR prospects']], fn: function (a, v) { return v === 'pick' ? a.kind === 'pick' : a.kind === 'player' && (v === 'mnr' ? a.p.ct === 'MNR' : a.p.slot === v); } },
           { l: 'Owner', opts: [['', 'All'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), def: '', fn: function (a, v) { var o = a.kind === 'pick' ? a.pk.owner : a.p.gm; return v === '__fa' ? !o : o === v; } }],
         rowCls: function (a) { var o = a.kind === 'pick' ? a.pk.owner : a.p.gm; return (o === me && me ? 'mine' : '') + (a.rank > 1 && assets[a.rank - 2] && assets[a.rank - 2].tier !== a.tier ? ' sep' : ''); },
-        cols: [{ k: 'rank', l: '#', cls: 'num', v: function (a) { return a.rank; } },
+        cols: [{ k: 'rank', l: '#', title: 'Rank', cls: 'num', v: function (a) { return a.rank; } },
           // Asset before Tier: on a phone the first column after # stays in view and the decision columns move up next to it,
           // so with Tier first the names were cut off (tenth HQ usability test)
           { k: 'asset', l: 'Asset', v: function (a) { return a.kind === 'player' ? a.p.n : E.pickLabel(a.pk); }, f: function (a) { return a.kind === 'player' ? ui.pcell(a.p, { pos: 1 }) : '<span class="pos">PK</span> <b>' + esc(a.pk.year + ' Round ' + a.pk.round) + '</b> <span class="small muted">' + esc(U.poss(U.teamName(a.pk.orig))) + ' · ~#' + E.pickOverall(a.pk) + '</span>'; } },
@@ -232,7 +232,7 @@
               return '<tr class="' + (r.t === DP.state.team ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td>' + (c ? '<td class="num">' + U.fmt(c.eSet, 1) + '</td><td class="num">' + U.fmt(c.eOpt, 1) + '</td><td class="num ' + (gap > 0.3 ? 'bad' : gap > 0.05 ? 'warn' : 'good') + '">' + (gap > 0.05 ? U.fmt(gap, 2) : '✓') + '</td><td class="small cw-l">' + (c.start.length ? c.start.length + ' (' + c.start.slice(0, 2).map(function (x) { return esc(x.p.n); }).join(', ') + (c.start.length > 2 ? '…' : '') + ')' : '–') + '</td>' : '<td colspan="4" class="muted small">no lineup set in Fantrax</td>') + '</tr>';
             }).join('') + '</tbody></table></div></div>';
         }
-        out.innerHTML = now + '<div class="grid g2 pv-g">' + cards.join('') + '</div>' + grads + watch + '<details class="u-mt"><summary>Text version</summary><textarea id="pv-text" rows="18">' + esc(text.join('\n')) + '</textarea></details>';
+        out.innerHTML = now + '<div class="grid g2 pv-g">' + cards.join('') + '</div>' + grads + watch + '<details class="u-mt"><summary>Text version</summary><textarea id="pv-text" rows="18" aria-label="The preview as text">' + esc(text.join('\n')) + '</textarea></details>';
         U.qs('#pv-copy', el).onclick = function () { U.copy(text.join('\n'), 'Preview copied. Paste it in the league chat.'); };
       }, function () { return document.body.contains(el); });
     }, 30);

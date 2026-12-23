@@ -158,7 +158,7 @@
     render: function (box, o, t) {
       var R = roster(t).map(function (p) { return { p: p, f: DP.formOf ? DP.formOf(p) : null }; }).filter(function (x) { return x.f && x.f.pct !== null && x.f.pct !== undefined; }).sort(function (a, b) { return b.f.pct - a.f.pct; }), n = o.n || 4;
       var row = function (x) { return li(ui.plink(x.p) + ' ' + (DP.formBadge ? DP.formBadge(x.p) : ''), (x.f.pct >= 0 ? '+' : '') + Math.round(x.f.pct * 100) + '% vs proj · ' + x.f.gp + ' GP'); };
-      box.innerHTML = '<h4 class="mw-h">Hot</h4>' + list(R.slice(0, n).filter(function (x) { return x.f.pct > 0; }).map(row), 'No one running hot.') + '<h4 class="mw-h">Cold</h4>' + list(R.slice(-n).reverse().filter(function (x) { return x.f.pct < 0; }).map(row), 'No one running cold.');
+      box.innerHTML = '<h3 class="mw-h">Hot</h3>' + list(R.slice(0, n).filter(function (x) { return x.f.pct > 0; }).map(row), 'No one running hot.') + '<h3 class="mw-h">Cold</h3>' + list(R.slice(-n).reverse().filter(function (x) { return x.f.pct < 0; }).map(row), 'No one running cold.');
     } });
   reg('hotfa', { name: 'Hot free agents', ic: '🛒', cat: 'players', ns: [5, 8, 12], n: 6, desc: 'Unowned players producing the most above their projection in the last 14 days.', link: function () { return '#/form'; },
     render: function (box, o) {
@@ -184,7 +184,7 @@
         var net = DP.lineNet(DP.lineEvents(L, 7).filter(function (e) { return e.p; }));
         var promo = function (e) { return e.up && ((e.k === 'pp' && e.to === 'PP1') || (e.k === 'line' && (e.to === 'F1' || e.to === 'F2' || e.to === 'D1')) || (e.k === 'g' && e.to === 'G1')); };
         var my = net.filter(function (e) { return e.p.gm === t; }).reverse(), fa = net.filter(function (e) { return !e.p.gm && promo(e); }).sort(function (a, b) { return (b.p.WAR || 0) - (a.p.WAR || 0); }), n = o.n || 6;
-        box.innerHTML = '<h4 class="mw-h">' + esc(U.teamName(t)) + '</h4>' + list(my.slice(0, n).map(function (e) { return li(ui.plink(e.p), chip(e)); }), 'No moves for your players.') + '<h4 class="mw-h">Free agents moving up</h4>' + list(fa.slice(0, n).map(function (e) { return li(ui.plink(e.p), chip(e)); }), 'None this week.');
+        box.innerHTML = '<h3 class="mw-h">' + esc(U.teamName(t)) + '</h3>' + list(my.slice(0, n).map(function (e) { return li(ui.plink(e.p), chip(e)); }), 'No moves for your players.') + '<h3 class="mw-h">Free agents moving up</h3>' + list(fa.slice(0, n).map(function (e) { return li(ui.plink(e.p), chip(e)); }), 'None this week.');
       });
     } });
   reg('luck', { name: 'Buy low / sell high', ic: '🎰', cat: 'players', team: 1, anyTeam: 1, ns: [4, 6, 10], n: 6, desc: 'Players scoring (or stopping pucks) far above or below their normal rate.', link: function () { return '#/luck'; },
@@ -343,7 +343,7 @@
   function teamOf(spec, o) { return o.team && o.team !== '*' ? o.team : DP.state.team || null; }
   function renderWidget(cell, x, i, edit) {
     var spec = W[x.k], o = x.o || {}, t = teamOf(spec, o), body = U.qs('.mw-body', cell);
-    var head = '<span class="mw-ic">' + ui.em(spec.ic) + '</span><span class="mw-name">' + esc(spec.name) + '</span>' + (spec.team && o.team === '*' ? ' <span class="faint small">everyone</span>' : spec.team && o.team && o.team !== DP.state.team ? ' ' + U.teamBadge(o.team) : '');
+    var head = '<span class="mw-ic">' + ui.em(spec.ic) + '</span><span class="mw-name" role="heading" aria-level="2">' + esc(spec.name) + '</span>' + (spec.team && o.team === '*' ? ' <span class="faint small">everyone</span>' : spec.team && o.team && o.team !== DP.state.team ? ' ' + U.teamBadge(o.team) : '');
     U.qs('.mw-head', cell).innerHTML = head + (edit ? '<span class="mw-ctl"><button class="btn sm ghost" data-mv="-1" title="Move earlier" aria-label="Move earlier">◀</button><button class="btn sm ghost" data-mv="1" title="Move later" aria-label="Move later">▶</button><button class="btn sm ghost" data-sz title="Half or full width" aria-label="Change width">' + (x.s === 2 ? '◧' : '⬌') + '</button><button class="btn sm ghost" data-set title="Settings" aria-label="Settings">' + ui.icon('sliders') + '</button><button class="btn sm ghost" data-rm title="Remove" aria-label="Remove">✕</button></span>'
       : (spec.link ? '<a class="small mw-go" href="' + spec.link(t || '') + '">open →</a>' : ''));
     if (spec.team && !t && !spec.anyTeam) { body.innerHTML = '<p class="small muted">Pick your team (top right), or set a team for this widget under Edit layout, then Settings.</p>'; return; }
