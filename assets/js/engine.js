@@ -2788,6 +2788,7 @@
       sho: mine && (mine[5] > 0 || rows.length > 1) ? 0 : Math.pow(r.sho, lf),
       ga: r.ga * lf, sa: r.sa * lf, vSA: r.sa * E.SA_DISP * lf, vGA: (q * q * r.sa * E.SA_DISP + r.sa * r.sv * q) * E.GA_VAR * lf, cv: q };
   }
+  E.goalieOn = goalieOn;
   var CUR_KEYS = ['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W', null, null, 'SHO'];
   E.curRatios = function (t) {
     return { GAA: t.GTOI > 0 ? t.GA * 60 / t.GTOI : null, SV: t.SA > 0 ? 1 - (t.GA - (t.SVx || 0)) / t.SA : null };
