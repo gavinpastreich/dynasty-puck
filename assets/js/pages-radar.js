@@ -151,7 +151,7 @@
       el.innerHTML = h;
       U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('radar', null, { tab: b.dataset.tab, scope: scope, w: q.w }); }); });
       var body = U.qs('#rd-body', el), set = function (o) { DP.go('radar', null, Object.assign({ tab: tab, scope: scope, w: q.w, tag: q.tag }, o)); };
-      if (tab === 'watch' && DP.watchTab) DP.watchTab(body);
+      if (tab === 'watch' && DP.watchTab) DP.watchTab(body, true);
       else if (tab === 'rank') rankings(body, V, scope, me);
       else if (tab === 'news') newsTab(body, V, scope, me, q.tag || '', set);
       else stockTab(body, V, scope, me, w, set);

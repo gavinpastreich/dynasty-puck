@@ -139,7 +139,7 @@
   // ------------------------------------------------------------ shared: Fantrax lineup lock + lineup check
   DP.lockText = function (wi) {
     var E = DP.E, t = E.lockTime(wi); if (!t) return '';
-    var s = t.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
+    var s = U.leagueTime(t, { weekday: 'short', month: 'short', day: 'numeric' });
     var ms = t - E.now(); if (ms <= 0) return 'locked ' + s;
     var d = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5), mm = Math.floor(ms % 36e5 / 6e4);
     return 'locks ' + s + ' (in ' + (d ? d + 'd ' + hh + 'h' : hh ? hh + 'h ' + mm + 'm' : mm + 'm') + ')';
@@ -520,11 +520,13 @@
         var slot = function (x) { var g = E.games(x.p, wi); return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + DP.fsTag(x.p) + ' ' + (x.p.ct === 'MNR' ? ui.pill('MNR') : '') + '<span class="gms" title="NHL games this week × availability">' + (g.N || 0) + 'G</span>' + DP.avTag(x.p, wi) + DP.oppTag(x.p, g) + '</div>'; };
         var starters = {}; lu.F.concat(lu.D, lu.G, lu.bench).forEach(function (x) { starters[x.p.id] = 1; });
         var rest = ros.filter(function (p) { return !starters[p.id]; });
+        DP.chat.make.lineup = function () { return DP.chat.lineup(t, lu, wi, 'Best lineup, projected'); };
         U.qs('#t-lineup', el).innerHTML = '<h3 class="small muted">Forwards (12)</h3><div class="lineup">' + lu.F.map(slot).join('') + '</div>' +
           '<h3 class="u-mts small muted">Defense (6)</h3><div class="lineup">' + lu.D.map(slot).join('') + '</div>' +
           '<h3 class="u-mts small muted">Goalies (2)</h3><div class="lineup">' + lu.G.map(slot).join('') + '</div>' +
           '<p class="small ' + (agg.r.gFail > 0.1 ? 'bad' : 'muted') + '">Goalie minimum: ' + U.pct(1 - agg.r.gFail) + ' chance of reaching 2 goalie GP in ' + DP.weekName(wi) + ' (expected ' + U.fmt(agg.m.GGP, 1) + ').</p>' +
           '<h3 class="u-mts small muted">Bench (3)</h3><div class="lineup">' + lu.bench.map(slot).join('') + '</div>' +
+          '<p class="u-mts">' + DP.chat.btn('lineup', '') + '</p>' +
           (lu.F.concat(lu.D, lu.G, lu.bench).some(function (x) { return DP.oppTag(x.p, E.games(x.p, wi)); }) ? '<p class="small muted"><span class="good">▲</span>/<span class="bad">▼</span> soft or tough opponents this week compared with the player\'s usual schedule (hover for the numbers). <a href="#/schedule?tab=opp">All teams</a></p>' : '') +
           '<details class="u-mts"><summary>Reserves / minors (' + rest.length + ')</summary><div class="u-mts lineup">' + rest.map(function (p) { return '<div class="slot">' + ui.pos(p) + ui.plink(p) + ' ' + ui.pill(p.ct) + '<span class="gms">' + (p.projGP ? p.projGP + ' GP proj' : 'no NHL proj') + '</span></div>'; }).join('') + '</div></details>';
       }
@@ -617,9 +619,9 @@
       return ' (mostly ' + esc(E.YEARS[iy]) + ': weighted ×' + U.fmt(C[gain].k[iy], 2) + ' for ' + esc(U.teamName(gain)) + ', ×' + U.fmt(C[lose].k[iy], 2) + ' for ' + esc(U.teamName(lose)) + ')';
     };
     var byY = function (a, m) { return a.byYear.map(function (v, i) { return v + (m.byYear[i] || 0); }); };
-    var alive = function () { return document.body.contains(box); };
+    var alive = function () { return document.body.contains(box); }, own = me === DP.state.team;   // own: your tags count on your own page only
     var buy = function (done) {
-      var shortlist = E.P.filter(function (p) { return p.gm && p.gm !== me && p.yVal && p.yVal[ky] > 0.5 && sy[p.gm].k < sy[me].k; })
+      var shortlist = E.P.filter(function (p) { return p.gm && p.gm !== me && p.yVal && p.yVal[ky] > 0.5 && sy[p.gm].k < sy[me].k && !(own && DP.notes.off(p)); })
         .map(function (p) { return { p: p, q: E.valueGap(p, me) }; }).sort(function (a, b) { return b.q - a.q; }).slice(0, 24);
       U.inTurns(shortlist, function (x) { var a = E.useValue(me, [x.p], []), m = E.useValue(x.p.gm, [], [x.p]); x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m); }, function () {
         done(shortlist.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6));
@@ -632,7 +634,7 @@
       // when none can, the best buyer, with the salary that has to come back
       var room = {}; buyers.forEach(function (u) { room[u] = E.capWithIR(u).low; });
       var salOf = function (p) { var v = p.cy && p.cy[0]; return typeof v === 'number' ? v : (p.sal26 || 0); };
-      var shortlist = E.rosters[me].filter(function (p) { return p.yVal && p.yVal[ky] > 0.5; }).map(function (p) {
+      var shortlist = E.rosters[me].filter(function (p) { return p.yVal && p.yVal[ky] > 0.5 && !(own && DP.notes.off(p)); }).map(function (p) {
         var best = null, bestFit = null, s = salOf(p);
         buyers.forEach(function (u) { var g = E.valueGap(p, u); if (!best || g > best.q) best = { u: u, q: g }; if (room[u] >= s - 0.0005 && (!bestFit || g > bestFit.q)) bestFit = { u: u, q: g }; });
         var b = bestFit || best;
@@ -665,7 +667,7 @@
       filters: o.filters || [
         { l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v || (v === 'D' && p.fd); } },
         { l: 'Contract', opts: [['', 'All'], ['BID', 'BID'], ['RFA1', 'RFA1'], ['ELC1', 'ELC1'], ['MNR', 'MNR'], ['FA', 'FA']], fn: function (p, v) { return p.ct === v; } }
-      ].concat(o.extraFilters || []),
+      ].concat(o.extraFilters || [], DP.notes ? DP.notes.filter() : []),
       rowCls: function (p) { return DP.state.team && p.gm === DP.state.team && o.mark !== false ? 'mine' : ''; },
       cols: [
         { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); }, asc: true },

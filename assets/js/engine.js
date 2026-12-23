@@ -1252,7 +1252,7 @@
   E.htdUnsure = function (p) { return E.htdInfo(p).unsure; };
   E.deadlineText = function () {
     var d = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;
-    return d && !isNaN(d) ? d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET' : null;
+    return !d || isNaN(d) ? null : DP.U && DP.U.leagueTime ? DP.U.leagueTime(d, { month: 'short', day: 'numeric', year: 'numeric' }) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
   };
   // the end of the season: the last day of the last week (the final), 11:59 PM ET (April, so EDT)
   E.seasonEnd = function () {
@@ -1304,6 +1304,15 @@
     return null;
   };
 
+  // What one player would be worth with some of his numbers changed and the rest of the league as it stands: replacement
+  // level, category weights, the market and the prospect fits stay. q: a copy of his raw data; rem: share of the season
+  // still to play. tools/value_why.js (why a value moved) puts an earlier night's numbers back into tonight with it.
+  E.revalue = function (q, rem) {
+    prepPlayer(q);
+    q.war = q.r ? E.warOf(q, E.seasonTotals(q), E.repl[q.slot]) : null;
+    q.WAR = q.war ? q.war.total : 0;
+    return dynastyOf(q, rem === undefined ? E.remFrac() : rem).DV;
+  };
   // one player's 7-season value: projection, contract path and value per season. rem = share of 2026-27 still to play.
   function dynastyOf(p, rem) {
     var pr = E.projectYears(p);

@@ -3,6 +3,7 @@
   'use strict';
   var DP = window.DP = window.DP || {};
   var U = DP.U, esc = U.esc;
+  var vw = U.vw || function () { return window.innerWidth || 1200; };   // (a slow connection can get an older util.js from the saved copy)
   var ui = DP.ui = {};
 
   // ---------------------------------------------------------------- icons
@@ -90,6 +91,7 @@
     menu: 'M4 6.5h16M4 12h16M4 17.5h16',
     moon: 'M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z',
     sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4',
+    ban: C0 + 'M6.2 6.2l11.6 11.6',
     lock: 'M6 10.5h12v10H6zM8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3',
     download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15',
     copy: 'M8.5 8.5h11v11h-11zM15.5 8.5v-4h-11v11h4',
@@ -107,7 +109,7 @@
   // a page's icon, by route
   var ROUTE_IC = { mypage: 'layout', team: 'jersey', myteam: 'jersey', weekly: 'news', standings: 'table', playoffs: 'bracket', players: 'users', rater: 'star', breakout: 'up', fa: 'useradd', pickup: 'inbox', form: 'flame',
     movers: 'updown', luck: 'percent', shots: 'target', leaders: 'podium', injuries: 'cross', lines: 'shuffle', usage: 'clock', deadline: 'hourglass', trade: 'swap', trades: 'swap', finder: 'search', values: 'gem', adp: 'tag', moves: 'list',
-    picks: 'ticket', scout: 'eye', matchup: 'sticks', outlook: 'bars', season: 'dice', models: 'dice', scenarios: 'branch', path: 'route', punt: 'minus', scorecard: 'gauge', aging: 'down', signing: 'pen', rankings: 'ranks', power: 'bolt', elo: 'pulse',
+    picks: 'ticket', scout: 'eye', matchup: 'sticks', outlook: 'bars', season: 'dice', models: 'dice', scenarios: 'branch', path: 'route', punt: 'minus', scorecard: 'gauge', aging: 'down', settings: 'sliders', signing: 'pen', rankings: 'ranks', power: 'bolt', elo: 'pulse',
     rivals: 'shield', tape: 'ruler', records: 'book', grades: 'check', trophies: 'trophy', cats: 'sliders', windows: 'timeline', awards: 'medal', cap: 'money', offseason: 'plan', auction: 'gavel', prospects: 'sprout', wjc: 'globe', draft: 'board', mock: 'flask',
     draftrace: 'flag', race: 'finish', fixtures: 'grid', schedule: 'days', stacks: 'layers', nhlteams: 'puck', tour: 'signpost', alerts: 'bell', commish: 'guard', rules: 'book', data: 'database', preview: 'next', styleguide: 'palette', week: 'live', league: 'table', about: 'info',
     auctionroom: 'gavel', 'auction-room': 'gavel', 'auction-plan': 'plan', 'auction-calls': 'pen', 'auction-market': 'updown', 'auction-board': 'screen', 'auction-log': 'history', 'auction-results': 'trophy', 'auction-teams': 'users', 'auction-rules': 'book', 'auction-admin': 'guard', 'auction-setup': 'key' };
@@ -142,7 +144,7 @@
     var av = opts.av !== false && !(DP.state && DP.state.noAv) && DP.headshot ? DP.headshot(p, 24) : '';
     var pos = opts.pos ? ui.pos(p) : '';
     // phones: the position moves from the tag in front to the line under the name (app.css .ph-pos)
-    var txt = ui.plink(p) + ui.injBadge(p) + ' <span class="faint small psub">' + (pos ? '<span class="ph-pos">' + esc(p.fd ? 'F/D' : p.pos) + (sub.length ? ' · ' : '') + '</span>' : '') + sub.join(' · ') + '</span>' + (opts.more ? '<span class="pmore small muted">' + opts.more + '</span>' : '');   // more: a second line under the name, for lists
+    var txt = ui.plink(p) + (DP.notes ? DP.notes.mark(p) : '') + ui.injBadge(p) + ' <span class="faint small psub">' + (pos ? '<span class="ph-pos">' + esc(p.fd ? 'F/D' : p.pos) + (sub.length ? ' · ' : '') + '</span>' : '') + sub.join(' · ') + '</span>' + (opts.more ? '<span class="pmore small muted">' + opts.more + '</span>' : '');   // more: a second line under the name, for lists
     return av || pos ? '<span class="pc">' + pos + av + '<span class="pct">' + txt + '</span></span>' : txt;
   };
   // the badge's word alone, for plain-text places (the share image)
@@ -283,7 +285,7 @@
     var stick = Math.max(0, o.cols.findIndex(function (c) { return c.l !== '#' && c.l !== ''; }));
     if (stick > 1) stick = 0;
     // rows per page: the table's own choice, else 60; at most 25 on a phone, where every row is a thumb-scroll
-    var PS = U.vw() <= 700 ? Math.min(o.phPage || o.page || 25, 25) : o.page || 60;   // phPage: fewer still on a phone, for a table that isn't the last thing on its page
+    var PS = typeof window !== 'undefined' && vw() <= 700 ? Math.min(o.phPage || o.page || 25, 25) : o.page || 60;   // phPage: fewer still on a phone, for a table that isn't the last thing on its page
     var st = { sort: o.sort || null, desc: o.desc !== undefined ? o.desc : true, q: '', f: {}, shown: PS };
     (o.filters || []).forEach(function (f, i) { st.f[i] = f.def || ''; });
     // o.start = {filter index: value}: a link can open the table on one filter (the app's watch-list alerts)

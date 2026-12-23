@@ -36,6 +36,7 @@
     h += DP.injLine(p);
     h += '<div class="stats">' + DP.statTile('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p) || 'over 7 seasons') +
       (p.r ? DP.statTile('Season value (WAR)', U.fmt(p.WAR, 1), U.ord(p.posRank) + ' among ' + DP.slotText(p)) : g ? DP.statTile('Career NHL games', (p.cgp || 0) + ' / ' + g.thr, g.status === 'graduated' ? 'already graduated' : 'graduation limit') : DP.statTile('Season value (WAR)', '–', 'no ' + DP.sy(0) + ' NHL projection')) + '</div>';
+    if (DP.whySlot) h += DP.whySlot(p.id);   // why his value moved
     if (S) h += '<h3 class="lab">' + DP.sy(0) + ' so far</h3>' + cells(S);
     else {
       // no NHL games this season: the line from the club played for, as on the player page's Career by league
@@ -47,6 +48,8 @@
     if (DP.nextGames) h += DP.nextGames(p);
     h += '<div class="qv-b"><a class="btn primary" href="' + page + '">Full page</a><button type="button" class="btn" data-cmp="' + esc(p.id) + '">＋ Compare</button>' + (DP.watch ? DP.watch.btn(key).replace('btn sm star', 'btn star') : '') +
       (!p.gm ? '' : p.gm === me ? '<a class="btn" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">' + ui.icon('swap') + 'Trade away</a>' : '<a class="btn" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a>') + '</div>';
+    if (DP.notes) h += DP.notes.box(p);
+    h += '<p class="u-mts">' + DP.chat.btn('player', p.id) + '</p>';
     h += '<details class="fine qv-set"><summary>What tapping a name does</summary>' + DP.quickSettingsHtml() + '</details>';
     return h;
   };
@@ -58,7 +61,7 @@
   };
   document.addEventListener('change', function (e) {
     var c = e.target.closest && e.target.closest('[data-qset]'); if (!c) return;
-    if (c.dataset.qset === 'mode') { U.store.set('quick', c.value); U.toast({ panel: 'Names open the quick view', card: 'Names open the full card', page: 'Names open the full player page' }[c.value] + ' on this device. Change it any time on My Page → Customize the site.'); }
+    if (c.dataset.qset === 'mode') { U.store.set('quick', c.value); U.toast({ panel: 'Names open the quick view', card: 'Names open the full card', page: 'Names open the full player page' }[c.value] + ' on this device. Change it any time in Settings.'); }
     else { U.store.set('quickEnter', c.checked); U.toast(c.checked ? 'Enter on a name opens the full page' : 'Enter on a name does the same as a tap'); }
   });
 
@@ -66,7 +69,8 @@
     var p = DP.E.byId[id]; if (!p) return;
     var b = bg(), m = b.querySelector('.modal'), was = b.classList.contains('qv') && b.classList.contains('open');
     unpanel(); b.classList.add('qv'); b.classList.toggle('qv-in', !was);
-    swipe(m); base(DP.quickHtml(p)); m.scrollTop = 0;
+    swipe(m); base(DP.quickHtml(p) + (DP.trailBar ? DP.trailBar(p) : '')); m.scrollTop = 0;
+    if (DP.fillWhy) DP.fillWhy(m);
     if (DP.noteRecent) DP.noteRecent(p.id);
   };
   // what a tap (or the Enter key) on a player's name opens; ev = the click, when there is one

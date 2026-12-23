@@ -118,7 +118,7 @@
     if (AU.conn.mode !== 'server') return '';
     var n = v.reports || 0, key = AU.conn.url + '|' + n;
     if (REP.key !== key) { REP.key = key; if (n) AU.api('GET', '/api/reports').then(function (j) { if (j.ok) { REP.l = j.reports; redraw(); } }); else REP.l = []; }
-    return '<div class="card"><h2>Problems reported' + (n ? ' <span class="faint">(' + n + ')</span>' : '') + '</h2>' + (!n ? '<p class="small muted">None yet. Managers send them from "Report a problem" at the top of every auction page.</p>'
+    return '<div class="card"><h2>Problems reported' + (n ? ' <span class="faint">(' + n + ')</span>' : '') + '</h2>' + (!n ? '<p class="small muted">None yet. Managers send them with <b>Report</b>, at the top of every auction page.</p>'
       : '<ul class="aur-adm aur-reps">' + REP.l.slice(0, 30).map(function (r) { return '<li><div><b>' + esc(r.t ? h.tname(r.t) : 'Commissioner') + '</b> <span class="faint small">' + esc(h.when(r.at)) + ' · ' + esc(pageName(r.page)) + ' · ' + esc(phone(r.ua || '')) + (r.live && r.live !== 'live' ? ' · connection: ' + esc(r.live) : '') + '</span><div class="aur-rept">' + esc(r.text) + '</div></div></li>'; }).join('') + '</ul>' +
         '<div class="controls"><button type="button" class="btn sm" data-reps="copy">Copy all</button></div>') + '</div>';
   };

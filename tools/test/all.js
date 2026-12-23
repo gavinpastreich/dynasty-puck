@@ -17,18 +17,22 @@ const ROOT = path.join(__dirname, '..', '..'), arg = process.argv.slice(2), opt 
 // [name, arguments, how much of the machine it takes]
 const G = {
   numbers: ['check_trade', 'check_season', 'check_weekly', 'check_proj', 'check_draft', 'check_radar', 'check_deals', 'check_scoreboard', 'check_gate',
-    'check_fantrax.py', 'check_pbpcor.py', 'check_avail.py', 'check_dfo.py', 'check_depthlog.py', 'check_nhlmoves.py', 'check_gamelog.py', 'check_nhlteams.py', 'check_live.py', 'check_wjclog.py', 'check_sources.py'],
+    'check_why', 'check_fantrax.py', 'check_pbpcor.py', 'check_avail.py', 'check_dfo.py', 'check_depthlog.py', 'check_nhlmoves.py', 'check_gamelog.py', 'check_nhlteams.py', 'check_live.py', 'check_wjclog.py', 'check_sources.py'],
   // (one per line: helpers add theirs at the same time)
-  pages: [...sweep(3), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]),
+  pages: [...parts('browser_check', 3, 'pages'), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]),
     ...['--phone', '--desk', '--keys'].map((x) => ['a11y_check', [x]]),
     'speed_check',
-    ...parts('interact_check', 3),
+    ...parts('interact_check', 4, 'buttons'),
+    'chat_check',
+    'step_check',
     'links_check',
     'agree_check',
     'tables_check',
     'summer_check',
     'monkey_check',
     'quick_check',
+    'notes_check',
+    'settings_check',
     'moved_check',
     'wjcday_check',
     'live_fx_check',
@@ -42,21 +46,15 @@ const G = {
     'auction_guard_browser_check', 'auction_turns_browser_check', 'auction_night_browser_check', 'auction_entry_browser_check', 'auction_game_browser_check', 'check_auction_security'],
   app: ['check_app', 'check_appscore', 'check_server', 'check_shared', 'check_guard', 'check_hardening', 'check_restore', 'check_dm', 'check_watch', 'check_webpush', 'check_maillink', 'check_passkey']
 };
-// every page at two sizes, in n parts (browser_check.js knows the pages)
-function sweep(n) {
-  const m = /: (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(__dirname, 'browser_check.js'), 'utf8')), r = m ? eval(m[1]) : [], out = [];   // eslint-disable-line no-eval
-  for (let i = 0; i < n; i++) out.push(['browser_check', r.filter((_, j) => j % n === i), 1, 'pages, part ' + (i + 1) + ' of ' + n, { SHOTS: path.join(os.tmpdir(), 'dp-shots-' + i) }]);
-  return out;
-}
-// a check that goes through a list of pages (its ROUTES), in n parts
-function parts(name, n) {
-  const m = /ROUTES = [^\n]*?: (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(__dirname, name + '.js'), 'utf8')), r = m ? eval(m[1]) : [], out = [];   // eslint-disable-line no-eval
-  for (let i = 0; i < n; i++) out.push([name, r.filter((_, j) => j % n === i), 1, name + ', part ' + (i + 1) + ' of ' + n]);
+// a check that walks a list of pages, in n parts (the check itself knows the pages)
+function parts(check, n, what) {
+  const m = /: (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(__dirname, check + '.js'), 'utf8')), r = m ? eval(m[1]) : [], out = [];   // eslint-disable-line no-eval
+  for (let i = 0; i < n; i++) out.push([check, r.filter((_, j) => j % n === i), 1, what + ', part ' + (i + 1) + ' of ' + n, { SHOTS: path.join(os.tmpdir(), 'dp-shots-' + i) }]);
   return out;
 }
 const file = (n) => /\.py$/.test(n) ? n : n + '.js';
 // what a changed file calls for
-const FOR = [[/auction|webpush|push-sw|app-server\/mail/, ['auction']], [/^(tools\/(build_data|scoreboard|nhl_api|fantrax_api|pbp_cor|data_gate)|tools\/research\/.*\.py|config\/)/, ['numbers']], [/^assets\/js\/(engine|season|live)/, ['numbers', 'pages']],
+const FOR = [[/auction|webpush|push-sw|app-server\/mail/, ['auction']], [/^(tools\/(build_data|value_history|value_why|scoreboard|nhl_api|fantrax_api|pbp_cor|data_gate)|tools\/research\/.*\.py|config\/)/, ['numbers']], [/^assets\/js\/(engine|season|live)/, ['numbers', 'pages']],
   [/^(assets\/|index\.html|sw\.js|data\/)/, ['pages', 'numbers']]];
 function changed() {
   const g = (...a) => { try { return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); } catch (e) { return []; } };
@@ -74,6 +72,8 @@ names.forEach((n) => (G[n] || [n]).forEach((j) => {
   if (!fs.existsSync(path.join(__dirname, file(a[0])))) { if (G[n]) return; console.error('No check called ' + a[0]); process.exit(2); }   // (a group's check that this branch doesn't have)
   jobs.push({ name: a[0], args: a[1] || [], w: a[2] || 1, say: a[3] || a[0].replace(/\.py$/, '') + (a[1] && a[1].length ? ' ' + a[1].join(' ') : ''), env: a[4] || {} });
 }));
+// (its slowed-down phone is a setting only Chromium has)
+if (opt('browser') && opt('browser') !== 'chromium') for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].name === 'speed_check') { jobs.splice(i, 1); console.log('– speed_check left out: Chromium only'); }
 if (opt('part')) { const [i, n] = opt('part').split('/').map(Number); jobs.splice(0, jobs.length, ...jobs.filter((_, k) => k % n === i - 1)); }
 if (arg.includes('--list')) { jobs.forEach((j) => console.log(j.say)); process.exit(0); }
 if (!jobs.length) process.exit(0);
@@ -94,7 +94,8 @@ function run(j) {
   let slow = false; const tm = setTimeout(() => { slow = true; try { process.kill(-p.pid, 'SIGKILL'); } catch (e) { /* gone */ } }, 10 * 60e3);
   p.on('close', (code) => {
     clearTimeout(tm); live.delete(p.pid); fs.closeSync(out); busy -= j.w; const L = fs.readFileSync(f, 'utf8').trim().split('\n'), last = (L[L.length - 1] || '').replace(/^[✅❌✓✗]\s*/u, '').slice(0, 110);
-    if (code !== 0) { const later = again && !j.second; if (later) again.push(j); else bad++; console.log((later ? '↻ ' : '✗ ') + j.say + ' (' + secs(t) + ')' + (later ? ' failed, a second try at the end' : '') + (slow ? ' stopped after 10 minutes' : '')); const w = L.filter((x) => /✗|FAIL|Error|❌/.test(x)); (w.length ? w : L).slice(-8).forEach((x) => console.log('    ' + x.slice(0, 260))); } else console.log('✓ ' + j.say + ' (' + secs(t) + (j.second ? ', second try' : '') + ')  ' + last);
+    if (code !== 0) {   // (null: killed, by the ten minutes or for memory)
+      const later = again && !j.second; if (later) again.push(j); else bad++; console.log((later ? '↻ ' : '✗ ') + j.say + ' (' + secs(t) + ')' + (later ? ' failed, a second try at the end' : '') + (slow ? ' stopped after 10 minutes' : '')); const w = L.filter((x) => /✗|FAIL|Error|❌/.test(x)); (w.length ? w : L).slice(-8).forEach((x) => console.log('    ' + x.slice(0, 260))); } else console.log('✓ ' + j.say + ' (' + secs(t) + (j.second ? ', second try' : '') + ')  ' + last);
     next();
   });
 }

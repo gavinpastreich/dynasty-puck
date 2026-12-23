@@ -76,7 +76,7 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   mock draft, auction tracker, search, team picker, theme, CSV upload + reset, phone menu). Eight parts, three at a time
   (about 3 minutes); `flows_check.js 4` runs part 4 alone.
 - `node tools/test/interact_check.js`: fuzz; uses every select / tab / slider / button / sort on every route and
-  flags page errors, render failures and junk text (NaN, undefined, [object Object]). About five minutes; all.js runs it in three parts.
+  flags page errors, render failures and junk text (NaN, undefined, [object Object]). About five minutes; all.js runs it in four parts.
 - `node tools/test/a11y_check.js`: can everyone use it? Contrast in both themes, names, headings, focus rings, things to tap,
   200% text and the main jobs with the keyboard alone, the practice auction included. `--phone`, `--desk` and `--keys` are its three
   parts (under a minute each); `AXE=path/axe.min.js` adds the axe rules (axe isn't in the repository).
@@ -3101,6 +3101,21 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   urgent first (rank); `notes` are facts nobody can act on now (past the graduation limit, World Juniors). A line with `sec` opens
   the Team Hub on that card, whatever view was used last. The week in progress is locked, so it is never on the list. The home
   page's hero keeps games today, the best pickup and the deadline (the old to-do list is still there if the card can't be made).
+- **assets/js/chat.js**: the same thing as text for the group chat (plan 9.6). `DP.chat.player/lineup/matchup/trade` build the lines from the
+  objects the page already has, `DP.chat.card(spec)` turns any `DP.shareCard` picture's rows into text (give the picture its own with `spec.chat`),
+  `DP.chat.btn(kind, arg)` is the button and `DP.chat.make[kind]` the page's own text for it. Team names, never codes; a player's link has `%2A` for `*`,
+  because chats read `*...*` as bold. Test: `tools/test/chat_check.js`.
+- **assets/js/step.js**: one step at a time (plan 9.10). `DP.steppers()` (called by the page observer in app.js) puts a ‹ and a › beside the
+  selects in `LISTS`; the neighbour is by number, because some week lists run newest first. A tap on a player's name remembers the list it was
+  in (its column in a table, else its list or card; only rows on the screen) in sessionStorage `dp_trail`, and `DP.trailBar(p)` draws
+  "‹ name, 3 of 48, name ›" in the quick view and on the player page. The full page steps with `location.replace`, so Back goes to the list.
+  Arrow keys only when nothing else uses them; a sideways swipe on the quick view, never from the screen's edge. Test: `step_check.js`.
+- **assets/js/notes.js**: your own tags and notes on players (plan 9.4), in `dp_notes` on this device only. `DP.notes.tag(p)` gives a
+  tag only while it fits who owns him (untouchable / would trade: yours; target / not interested: anyone else's), so a trade never leaves
+  an old tag at work. `DP.notes.off(p)` is what every trade idea asks before it offers or suggests a player: the Trade Finder both ways,
+  "Search every team" (`DP.dealSearchUi`, whose "players I won't offer" are these tags now), the Team Hub's buy and sell lists (your own
+  page only). New trade tools should ask it too, and say how many were left out (`DP.notes.leftOut`). `DP.notes.mark(p)` is the sign in
+  `ui.pcell`, `DP.notes.box(p)` the buttons in the quick view and on the player page, `DP.notesList` the table. Test: `notes_check.js`.
 - **assets/js/quick.js**: `DP.quickOpen(id, event)` is what a tap on a `[data-pid]` name calls (app.js); `DP.quickView` draws the
   panel, a class (`qv`) on the site's own dialog, so Escape, Back, the focus trap and `inert` are `ui.modal`'s. Its numbers come
   from functions shared with the player page in player.js: `DP.seasonLine`, `DP.catFmt`, `DP.injLine`, `DP.dvRankText` (place in
@@ -3358,3 +3373,71 @@ team chosen, this version against the live site:
 
 **A check that all.js stops after ten minutes now counts as failed.** `interact_check.js` was one: it needed twenty-five, was stopped at page
 41 of 66 every time and shown as passed. It waits for each page to finish now instead of a fixed time (all 66 pages in five minutes).
+
+### Why a value moved (2026-12-23)
+
+Market Movers ("What changed" and the cards), the player page's value box, the quick view and a "why" button in the Trade
+Machine say why a player's dynasty value moved in the last day, week, month and since the first night on file:
+"Up 4.0 in 8 days: +3.8 from his return from injury (68 games this season, 56 before), +1.0 from more goals and shots,
+-0.7 from the rest of the league". Worked out at night (`whyMoved()` in tools/value_history.js, the split in
+tools/value_why.js), never in the browser.
+
+- **The split.** The later night's league is held still (replacement level, category weights, market, prospect fits) and the
+  player's own numbers are put back to the earlier night's one group at a time (`E.revalue`). Shapley value: each group's
+  effect averaged over every order of putting them back, so the parts add up and no order had to be picked. What is left of
+  the change shown is "the rest of the league". Groups: **production** (projected numbers per game), **games** (projected
+  games, with injuries and availability), **contract** (owned or not, type, salary, years), **record** (what the prospect
+  model reads: this season's lines in every league, career NHL games, draft, birth date), **calendar** (this season counts
+  only for the part still to play, `E.remFrac`). `check_why.js` puts a whole earlier player into tonight's league and gets the
+  same value as all groups put back: a field the engine starts to read and no group holds fails there.
+- **What can't be a reason.** A model change (today's engine reads both nights). Age (taken as of September). Line and
+  power play: the engine doesn't read `p.dep`; they work through the projection. Who owns him: only owned or not matters to
+  the value, so a trade in our league is named beside the reasons ("moved A → B") with no number, and so is a new NHL team.
+- **Projection updates** (tools/model_breaks.js): the values shown leave the update's step out, so the reasons do too. The
+  window is split in two (up to the night before it, and from its night on), each half in its own later night's league. "Then"
+  and "now" of a projection don't compare across an update, so those facts aren't quoted.
+- **What is said.** Under 0.3 (`WHY.MIN`): "no real change". A part is named from 0.3 and a tenth of the change; the rest
+  is "other things" when it is over 0.15. A rookie's NHL games move his projection and his prospect numbers: one reason when
+  both point the same way. The numbers in brackets are the player's own from the two nights' files: what he did in between
+  against his average before (from 5 games) or his projection, and only when they point the way the value went.
+- **"Passing 150 NHL games".** A player under 25 off his rookie deals leaves the prospect model at 150 NHL games
+  (`E.projectYears`), a step in value in one night (Mateychuk -2.3 on the way from 147 to 151 games).
+- **The old nights** come out of git (`nightFiles()`). The nightly's checkout has one commit, so it makes a temporary copy
+  with the commits only and reads the few files it needs: 6 nights in about 5 s. A night counts only when its file gives the
+  history's values for 97% of the players; a missing one, or no network, means no reasons for that window (the pages then
+  show what they did before) and never a failed build. No new night is started after 60 s.
+- **The file.** data/values.js: `why` = { min, j: windows with reasons }, `p[id].y[window - 1]` = [production, games,
+  contract, record, calendar (hundredths), then production, games and record facts in short codes (listed above `prodFact`,
+  `gamesFact` and `recordFact` in tools/value_why.js), NHL team then]. 213 -> 249 KB (+17%; 49 -> 63 KB as sent). The words are made by
+  `DP.whyParts`/`DP.whyLine` in assets/js/pages-movers.js.
+- To see it before the nightly has run: `node tools/value_history.js`. When engine.js changed it re-scores every night first
+  (about 3.5 min, full clone).
+- **A gap in old data looks like a move.** The builds of Dec 14 to 17 counted one game too few for 38 TBL and STL players
+  (week 11, "Fourth data audit fixes" above) and projected them for about 5 games fewer. The nights' files stay as they
+  were, so until Dec 25 the week's reasons say "more games expected" for them (Neighbours +3.2, Carlson +2.7).
+
+### Settings, a setup to take along, and Undo (2026-12-23)
+
+- **Settings** (`#/settings`, `assets/js/pages-settings.js`): every choice about the site. It adds no second copy of anything:
+  the ☾ button, the star in the menu, My Page and the quick view read and write the same keys (`U.store`).
+- **The look** is set by a few lines at the top of `index.html` (`dpLook`), before the stylesheet, so nothing is drawn in the
+  wrong look first. They stay inline: a script in the head would be left out of the bundle. They put `data-theme`,
+  `data-text` (l, xl), `data-rows` (c, r), `data-calm` and an inline `--accent` on `<html>`; `assets/app.css` does the rest.
+  Text size moves the root font size, so **new CSS uses `--fs-*` or rem**; letters inside SVG charts keep their size, because
+  their places are worked out in px. Table and list rows take their height from `--row-y`.
+- **Your team's color as the accent**: `DP.tint()` makes the color from `config/league.json` lighter (dark theme) or darker
+  (light) until it has 4.5:1 on all three backgrounds. What means something must not use `--accent`: use `--good`, `--bad`,
+  `--warn`, the series colors or a team's own color.
+- **League times** (lineup locks, the trade deadline, World Juniors games) go through `U.leagueTime()`: Eastern, or the
+  reader's zone if they choose that. Every other clock time on the site was in the reader's zone already.
+- **Take it with you**: `DP.SETUP` lists what a setup holds, one line a key, with a check of its value. It is the only way in
+  and out: a key that isn't there is never sent and never read. Never add the auction room's keys (`aur_*`), tokens or push
+  subscriptions. A new feature that keeps something worth taking along adds its line, and `settings_check.js` then asks for
+  an example of it. The code is `DP1z` + the squeezed JSON (or `DP1j`, plain, in old browsers) + a checksum; the link has it
+  after the #, so it reaches no server, and it leaves the address bar as soon as it is read. What a code or "clear lists and
+  plans" replaced is kept for two weeks (`setup_prev`) with a button on the page.
+- **QR codes**: `assets/js/qr.js`, `DP.qr(text)`, up to 1,732 bytes. Sixteen test codes of all sizes were read back with
+  ZXing, straight and tilted; `settings_check.js` holds the prints of three that OpenCV read as well.
+- **Undo**: `U.undo(message, back)` after a removal, in place of "are you sure?": 8 seconds, on hold while the pointer or the
+  focus is on it, Ctrl/Cmd+Z too, and read out by screen readers. `back` puts the exact old value back.
+- `node tools/test/settings_check.js [choices contrast code undo wide]` (about 45 s) tests all of it.

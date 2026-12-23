@@ -282,6 +282,8 @@
     } });
   reg('watch', { name: 'Prospect watchlist', ic: '⭐', cat: 'prospects', size: 2, desc: 'The prospects you starred on the Prospect Radar (this device).', link: function () { return '#/radar?tab=watch'; },
     render: function (box) { if (DP.watchTab) DP.watchTab(box); } });
+  reg('notes', { name: 'My tags and notes', ic: '🏷', cat: 'players', size: 2, desc: 'The players you tagged or wrote a note on (this device).', link: function () { return '#/radar?tab=watch&at=my-notes'; },
+    render: function (box) { if (DP.notesList) DP.notesList(box, { page: 8 }); } });
 
   // ------------------------------------------------------------ model & site
   reg('scorecard', { name: 'Model scorecard', ic: '🧮', cat: 'model', desc: 'How the site\'s matchup odds have done against the real results.', link: function () { return '#/scorecard'; },
@@ -314,7 +316,7 @@
     prospects: { name: 'Prospect hound', w: [['prospects', 1], ['mnr', 1], ['picks', 1], ['watch', 2]] },
     junkie: { name: 'League junkie', w: [['power', 1], ['standings', 1], ['race', 2], ['grades', 1], ['streaks', 1], ['results', 1], ['closest', 1], ['trades', 1], ['scorecard', 1], ['network', 2]] }
   };
-  DP.MYPAGE_PRESETS = PRESETS;
+  DP.MYPAGE_PRESETS = PRESETS; DP.MYPAGE_WIDGETS = W;
   function fromPreset(k) { return { v: 1, w: PRESETS[k].w.map(function (x) { return { k: x[0], s: x[1], o: {} }; }) }; }
   function clean(L) {
     if (!L || !Array.isArray(L.w)) return null;
@@ -368,14 +370,14 @@
     title: 'My Page',
     render: function (el, hsh) {
       var shared = hsh.q.l ? DP.decodeLayout(hsh.q.l) : null, edit = hsh.q.edit === '1' && !shared, L = shared || DP.myLayout(), hasOwn = !!U.store.get(KEY, null);
-      var h = '<div class="page-head"><h1>' + ui.icon('mypage') + 'My Page</h1><p class="sub">Build your own page: pick the widgets you want, in the order you want, at the size you want. It\'s kept on this device; the share link copies it to another phone or to a leaguemate.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('mypage') + 'My Page</h1><p class="sub">Build your own page: pick the widgets you want, in the order you want, at the size you want. It\'s kept on this device; the share link copies it to a leaguemate, and <a href="#/settings?at=set-move">Settings</a> moves your whole setup to another phone.</p></div>';
       if (shared) h += '<div class="callout info"><b>A shared layout</b> with ' + shared.w.length + ' widget' + (shared.w.length === 1 ? '' : 's') + ' (shown below). <button class="btn sm" id="mp-use">Use it as my page</button> <a class="btn sm ghost" href="#/mypage">' + (hasOwn ? 'Back to mine' : 'No thanks') + '</a>' + (hasOwn ? ' <span class="small muted">Using it replaces your current layout.</span>' : '') + '</div>';
       else h += '<div class="controls mp-bar"><button class="btn sm' + (edit ? ' on' : '') + '" id="mp-edit">' + (edit ? '✓ Done editing' : ui.icon('pen') + 'Edit layout') + '</button><button class="btn sm" id="mp-add">＋ Add widgets</button><button class="btn sm" id="mp-share">' + ui.icon('link') + 'Copy share link</button><label class="small">Start from <select id="mp-preset"><option value="">a preset…</option>' + Object.keys(PRESETS).map(function (k) { return '<option value="' + k + '">' + esc(PRESETS[k].name) + '</option>'; }).join('') + '</select></label><label class="small" title="When you open the site without a page in the link, it opens on My Page instead of the Dashboard (this device)"><input type="checkbox" id="mp-start"' + (U.store.get('startPage', '') === 'mypage' ? ' checked' : '') + '> Open the site on My Page</label></div>';
       h += '<div id="mp-gal" hidden></div><div class="mp-grid' + (edit ? ' editing' : '') + '" id="mp-grid">' + L.w.map(function (x, i) { return '<div class="card mw' + (x.s === 2 ? ' wide' : '') + '" data-i="' + i + '"><div class="mw-head"></div><div class="mw-setbox" hidden></div><div class="mw-body"></div></div>'; }).join('') + '</div>';
       if (!L.w.length) h += '<div class="callout">Your page is empty. Press <b>＋ Add widgets</b> or pick a preset.</div>';
       if (!shared && DP.favs && DP.tabRoutes) {
         var fv = DP.favs(), tr = DP.tabRoutes(), opts = function (sel) { return (DP.NAV || []).map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (p) { return '<option value="' + esc(p[0]) + '"' + (p[0] === sel ? ' selected' : '') + '>' + esc(p[2]) + '</option>'; }).join('') + '</optgroup>'; }).join(''); };
-        h += '<details class="u-mt card mp-cust"><summary><b>' + ui.icon('sliders') + ' Customize the site</b> <span class="small muted">favorites in the menu, the phone tab bar, what tapping a player does</span></summary>' +
+        h += '<details class="u-mt card mp-cust"><summary><b>' + ui.icon('sliders') + ' Customize the site</b> <span class="small muted">favorites in the menu, the phone tab bar, what tapping a player does</span></summary><p class="small">Colors, text size and everything else about the site are in <a href="#/settings">Settings</a>.</p>' +
           '<h3 class="u-mts small">Favorites</h3><p class="small muted">Pinned at the top of the menu. You can also tap the ☆ next to any page in the menu.</p><div class="mw-pages">' + (DP.NAV || []).map(function (g) { return g[1].map(function (p) { return '<label class="small"><input type="checkbox" data-favpick="' + esc(p[0]) + '"' + (fv.indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + ui.icon(p[0]) + ' ' + esc(p[2]) + '</label>'; }).join(''); }).join('') + '</div>' +
           '<h3 class="u-mt small">Phone tab bar</h3><p class="small muted">The four pages in the bar at the bottom of the screen on a phone (the last button always opens the menu).</p><div class="mp-tabs">' + tr.map(function (r, i) { return '<label class="small">' + (i + 1) + ' <select data-tab="' + i + '">' + opts(r) + '</select></label>'; }).join('') + '<button class="btn sm ghost" id="mp-tabreset">Reset</button></div>' +
           (DP.quickSettingsHtml ? '<h3 class="u-mt small">Player names</h3>' + DP.quickSettingsHtml() : '') + '</details>';
@@ -384,18 +386,21 @@
       var grid = U.qs('#mp-grid', el);
       U.qsa('.mw', grid).forEach(function (cell) { var i = +cell.dataset.i; renderWidget(cell, L.w[i], i, edit); });
       var commit = function (keepEdit) { save(L); reload(keepEdit ? { edit: '1' } : {}); };
+      var back = function (msg, was) { U.undo(msg, function () { save(was); if (DP._navCur === 'mypage') DP.render(); }); };
       U.qsa('[data-favpick]', el).forEach(function (c) { c.addEventListener('change', function () { DP.setFavs(U.qsa('[data-favpick]', el).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.favpick; })); }); });
       U.qsa('[data-tab]', el).forEach(function (s) { s.addEventListener('change', function () { var a = DP.tabRoutes().slice(); a[+s.dataset.tab] = s.value; DP.setTabs(a); U.toast('Phone tab bar updated'); }); });
-      if (U.qs('#mp-tabreset', el)) U.qs('#mp-tabreset', el).addEventListener('click', function () { DP.setTabs(DP.TAB_DEFAULT.slice()); reload({}); });
-      if (shared) { U.qs('#mp-use', el).addEventListener('click', function () { save(shared); U.toast('Saved as your page'); reload({}); }); return; }
+      if (U.qs('#mp-tabreset', el)) U.qs('#mp-tabreset', el).addEventListener('click', function () {
+        var was = DP.tabRoutes().slice(); DP.setTabs(DP.TAB_DEFAULT.slice()); reload({});
+        if (was.join() !== DP.TAB_DEFAULT.join()) U.undo('The usual four tabs are back', function () { DP.setTabs(was); if (DP._navCur === 'mypage') DP.render(); });
+      });
+      if (shared) { U.qs('#mp-use', el).addEventListener('click', function () { var was = hasOwn ? DP.myLayout() : null; save(shared); reload({}); if (was) back('Saved as your page', was); else U.toast('Saved as your page'); }); return; }
       U.qs('#mp-edit', el).addEventListener('click', function () { reload(edit ? {} : { edit: '1' }); });
       U.qs('#mp-start', el).addEventListener('change', function (e) { U.store.set('startPage', e.target.checked ? 'mypage' : ''); if (e.target.checked && !hasOwn) save(L); U.toast(e.target.checked ? 'The site will open on My Page on this device' : 'The site will open on the Dashboard'); });
       U.qs('#mp-share', el).addEventListener('click', function () { var url = location.href.split('#')[0] + '#/mypage?l=' + DP.encodeLayout(L); U.copy(url, 'Link copied. Open it on another device (or send it to a leaguemate) to use this layout.'); });
       U.qs('#mp-preset', el).addEventListener('change', function (e) {
         var k = e.target.value; if (!k) return;
-        if (!hasOwn || !L.w.length) { L = fromPreset(k); commit(false); return; }
-        e.target.value = '';
-        ui.ask('Replace your page with the "' + PRESETS[k].name + '" preset?', 'Replace it').then(function (y) { if (y) { L = fromPreset(k); commit(false); } });
+        var was = L, own = hasOwn && L.w.length; L = fromPreset(k); commit(false);
+        if (own) back('Your page is the “' + PRESETS[k].name + '” preset now', was);
       });
       U.qs('#mp-add', el).addEventListener('click', function () {
         var gal = U.qs('#mp-gal', el); if (!gal.hidden) { gal.hidden = true; return; }
@@ -414,7 +419,7 @@
         on('[data-mv="-1"]', function () { if (i > 0) { L.w.splice(i - 1, 0, L.w.splice(i, 1)[0]); commit(true); } });
         on('[data-mv="1"]', function () { if (i < L.w.length - 1) { L.w.splice(i + 1, 0, L.w.splice(i, 1)[0]); commit(true); } });
         on('[data-sz]', function () { x.s = x.s === 2 ? 1 : 2; commit(true); });
-        on('[data-rm]', function () { L.w.splice(i, 1); commit(true); });
+        on('[data-rm]', function () { var was = L.w.slice(); L.w.splice(i, 1); commit(true); back('“' + W[x.k].name + '” is off your page', { v: 1, w: was }); });
         on('[data-set]', function () {
           var sb = U.qs('.mw-setbox', cell); sb.hidden = !sb.hidden; if (sb.hidden) return;
           sb.innerHTML = settingsHtml(x);

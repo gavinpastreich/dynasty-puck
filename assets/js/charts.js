@@ -3,11 +3,12 @@
   'use strict';
   var DP = window.DP = window.DP || {};
   var U = DP.U, esc = U.esc;
+  var vw = U.vw || function () { return window.innerWidth || 1200; };   // (a slow connection can get an older util.js from the saved copy)
   var C = DP.C = {};
   // a chart is drawn at the width it will be shown at: on a phone its own card's width, so the 11 px labels stay 11 px
   // (a 560-wide drawing squeezed into 324 px had 6 px labels)
-  C.w = function (w) { var v = U.vw(); return v <= 700 ? Math.min(w, Math.max(270, v - 66)) : w; };
-  C.phone = function () { return U.vw() <= 700; };
+  C.w = function (w) { var v = vw(); return v <= 700 ? Math.min(w, Math.max(270, v - 66)) : w; };
+  C.phone = function () { return vw() <= 700; };
   C.SERIES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)'];
 
   function niceTicks(min, max, n) {

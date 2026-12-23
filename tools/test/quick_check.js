@@ -228,7 +228,7 @@ PARTS.jump = async (open) => {
   // [typed, the first result, or any result when it starts with ~]
   const T = [['cap', 'Contracts & Cap'], ['salary', 'Contracts & Cap'], ['waivers', '~Free Agents'], ['score', 'Live Scoreboard'], ['trade machine', 'Trade Machine'], ['go to the trade machine', 'Trade Machine'], ['who is hot', '~Hot & Cold'],
     ['what needs me today', 'Dashboard'], ['watchlist', '~Prospect Radar'], ['standings', 'Standings'], ['standigns', 'Standings'], ['compre', 'Compare'], ['world juniors', 'World Juniors'], ['punt', '~Category Insights'], ['who to cheer for', 'Playoff Race'], ['clinch', '~Playoff Race'], ['season sim', 'Season Sim'], ['title path', '~Which one player would help most?'], ['ice time', '~Ice Time'], ['shot quality', '~Buy Low / Sell High'], ['leaderboards', '~Players'], ['nhl standings', '~Schedule Tools'], ['kalam', 'Kalamazoo Kangaroo'], ['kangaro', 'Kalamazoo Kangaroo'],
-    ['switch team', '~Pick your team'], ['switch to colganites', 'Switch to Colganites'], ['dark mode', 'Light mode'], ['theme', 'Light mode'], ['settings', '~Customize the site'], ['favorite', '~Add this page to favorites']];
+    ['switch team', '~Pick your team'], ['switch to colganites', 'Switch to Colganites'], ['dark mode', 'Light mode'], ['theme', 'Light mode'], ['settings', 'Settings'], ['text size', 'Settings'], ['move my setup', 'Move my setup to another device'], ['favorite', '~Add this page to favorites']];
   const got = await page.evaluate((T) => T.map((t) => DP.jumpFind(t[0]).map((x) => (x.p ? x.p.n : x.label))), T);
   const miss = T.map((t, i) => (t[1][0] === '~' ? got[i].indexOf(t[1].slice(1)) >= 0 : got[i][0] === t[1]) ? null : t[0] + ' → ' + got[i].slice(0, 3).join(', ')).filter(Boolean);
   ok(!miss.length, 'jump: ' + T.length + ' things people type find the page, team or action', miss);
@@ -266,7 +266,7 @@ PARTS.jump = async (open) => {
   s = await act('compare makar and quinn hughes'); ok(/^#\/compare\?ids=/.test(s.hash) && await page.evaluate(() => /Makar/.test(document.querySelector('#main').innerText) && /Hughes/.test(document.querySelector('#main').innerText)), 'jump: "compare makar and quinn hughes"', s.hash);
   s = await act('trade for mcdavid'); ok(/^#\/(trade|finder)\?/.test(s.hash), 'jump: "trade for mcdavid"', s.hash);
   await act('watch makar'); ok(await page.evaluate(() => DP.watch.has(DP.watchKey(DP.E.P.find((p) => p.n === 'Cale Makar')))), 'jump: "watch makar"');
-  await act('customize the site'); ok(await page.evaluate(() => { const d = document.querySelector('.mp-cust'); return !!d && d.open; }), 'jump: customize opens the settings on My Page');
+  await act('customize the site'); await page.waitForTimeout(200); ok(await page.evaluate(() => /^#\/settings/.test(location.hash) && !!document.querySelector('#set-move')), 'jump: customize opens the Settings page');
   await act('turn the player quick view off'); ok(await page.evaluate(() => DP.quickMode() === 'card'), 'jump: turn the quick view off');
 
   // left open, the list hung off the edge of a phone: it closes when Tab leaves the box and when the page changes under it

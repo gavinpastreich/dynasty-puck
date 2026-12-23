@@ -176,7 +176,7 @@
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
       '<button class="btn sm" data-cmp="' + esc(p.id) + '">＋ Compare</button>' +
       (p.gm ? '<a class="btn sm" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a><a class="btn sm" href="' + U.hash('finder', null, { p: p.id }) + '">' + ui.icon('search') + 'Trade finder</a>' : '') +
-      (full ? '' : '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full page</a>') + '</div></div>';
+      (full ? '' : '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full page</a>') + DP.chat.btn('player', p.id, 'Copy') + '</div></div>' + (DP.notes ? DP.notes.box(p) : '');
 
     // key numbers
     var grad = p.ct === 'MNR' ? E.graduation(p) : null;
@@ -367,7 +367,11 @@
   };
 
   // compare list (shared with the Compare page)
-  DP.cmp = U.store.get('cmp', []);
+  DP.cmp = U.store.get('cmp', []) || [];
+  DP.clearCmp = function () {
+    var was = DP.cmp, set = function (a) { DP.cmp = a; U.store.set('cmp', a); if (DP._navCur === 'compare') { DP.go('compare'); DP.render(); } };
+    set([]); if (was.length) U.undo('Compare list cleared', function () { set(was); });
+  };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-cmp]');
     if (!b) return;
@@ -415,7 +419,7 @@
       if (!p) { el.innerHTML = '<div class="page-head"><h1>Player</h1></div><div class="callout bad">Player not found. <a href="#/players">Browse all players →</a></div>'; return; }
       document.title = p.n + ' · Dynasty Puck HQ';
       if (DP.noteRecent) DP.noteRecent(p.id);
-      el.innerHTML = '<p><a href="#/players">← Players</a></p>' + DP.playerHtml(p, true) + (DP.radarBrief ? DP.radarBrief(p) : '') + (p.gm ? '<div class="u-mt card"><h2>Trade market</h2><div id="p-market"><p class="muted small">Pricing him for every team…</p></div></div>' : '');
+      el.innerHTML = '<p><a href="#/players">← Players</a></p>' + (DP.trailBar ? DP.trailBar(p) : '') + DP.playerHtml(p, true) + (DP.radarBrief ? DP.radarBrief(p) : '') + (p.gm ? '<div class="u-mt card"><h2>Trade market</h2><div id="p-market"><p class="muted small">Pricing him for every team…</p></div></div>' : '');
       if (p.gm) setTimeout(function () { market(p, U.qs('#p-market', el)); }, 30);
       similarCard(p, el);
       if (DP.compsCard) DP.compsCard(p, el);

@@ -1,4 +1,4 @@
-// node tools/test/auction_night_browser_check.js   (needs Playwright; PORT=8835 by default; SHOTS_DIR=<folder> keeps pictures)
+// node tools/test/auction_night_browser_check.js   (needs Playwright; PORT=8835 by default; SHOTS_DIR=<folder> keeps pictures; DP_NO_AUDIO=1 the stand-in for sound)
 // Auction night with the room open (assets/js/pages-auctionnight.js): sounds and buzzes off until switched on, one for each
 // moment and never two, none for old news, one after a gap, one from two tabs, the "Tap to turn sound on" line, the last
 // ten seconds on a card (nothing moves; pauses; reduced motion; another part of the room), the screen kept on, and times in the
@@ -15,10 +15,21 @@ let pass = 0, fail = 0, proc = null;
 const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m); } };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // in the page before its own scripts: what it plays (one entry a sound, told by its notes), buzzes and locks; and a screen to switch off
-const WRAP = () => {
+const WRAP = (standIn) => {
   window.__snd = []; window.__buzz = []; window.__ctx = 0; window.__lock = { on: 0, asked: 0 };
   const names = { '784,523': 'out', '659,659': 'turn', 1175: 'up', '880,880,880': 'go', '523,659,784,1047': 'won' };
-  const A0 = window.AudioContext; let notes = [];
+  // Firefox's and Safari's engines on a machine with no sound card never get their audio going, so there the page is given a
+  // stand-in with the browser's own rule: silent until the person has clicked, tapped or typed on this page
+  let used = false; ['pointerdown', 'keydown', 'click', 'touchend'].forEach((k) => window.addEventListener(k, () => { used = true; }, true));
+  class Quiet extends EventTarget {
+    constructor() { super(); this.state = used ? 'running' : 'suspended'; this.destination = {}; this.onstatechange = null; }
+    get currentTime() { return performance.now() / 1000; }
+    resume() { return used ? Promise.resolve().then(() => { if (this.state === 'suspended') { this.state = 'running'; const e = new Event('statechange'); this.dispatchEvent(e); if (this.onstatechange) this.onstatechange(e); } }) : new Promise(() => {}); }
+    suspend() { this.state = 'suspended'; return Promise.resolve(); } close() { this.state = 'closed'; return Promise.resolve(); }
+    part() { const n = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} }); return { type: 'sine', frequency: n(), gain: n(), connect() {}, disconnect() {}, start() {}, stop() {} }; }
+    createOscillator() { return this.part(); } createGain() { return this.part(); }
+  }
+  const A0 = standIn ? Quiet : window.AudioContext; let notes = [];
   window.AudioContext = class extends A0 {
     constructor() { super(); window.__ctx++; }
     createOscillator() { const o = super.createOscillator(), s = o.start.bind(o); o.start = (t) => { notes.push(Math.round(o.frequency.value)); if (notes.length === 1) queueMicrotask(() => { window.__snd.push(names[notes.join()] || notes.join()); notes = []; }); return s(t); }; return o; }
@@ -37,8 +48,8 @@ const WRAP = () => {
   const key = /SETUP KEY: (\S+)/.exec(out)[1], browser = await chromium.launch(), errs = [];
   const mk = async (name, o, ctx0) => {
     const ctx = ctx0 || await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
-    if (!ctx0) await ctx.addInitScript(WRAP);
-    pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d|ERR_INTERNET_DISCONNECTED/.test(m.text())) errs.push(name + ': ' + m.text()); });
+    if (!ctx0) await ctx.addInitScript(WRAP, !!(process.env.DP_BROWSER && process.env.DP_BROWSER !== 'chromium') || !!process.env.DP_NO_AUDIO);
+    pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d|ERR_INTERNET_DISCONNECTED|ERR_FAILED|WebKit encountered an internal error|Load failed|NetworkError/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
     onAsk(pg, (d) => d.accept()); return pg;
   };
@@ -128,6 +139,15 @@ const WRAP = () => {
   const a2 = await login(T1, null, a.context()); await a2.click('#aur-bar'); await until(a2, () => window.__ctx > 0); await wait(400); await got(a); await got(a2);
   await bid(K, T1, 130); await has(a2, K, T1); await bid(K, R, 140); await wait(1500); const both = [await got(a), await got(a2)];
   ok(both.filter((x) => x === 'out').length === 1 && both.join('').length === 3, 'two tabs of one browser: one of them makes the sound ' + JSON.stringify(both)); await a2.close();
+  // ---------------------------------------------------------------- news that comes with your own move's answer (the live updates are late)
+  const d = await login(T2, null, b.context()); await b.goto('about:blank'); await d.goto('about:blank'); await act({ type: 'cm.settings', patch: { extSecs: 60 } });
+  const J = await put(R), J2 = await put(R); await bid(J, T2, 110); await d.route(/\/api\/(events|ticket|since)/, (r) => r.abort());
+  await d.goto(URL0 + '/#/auction-room'); await has(d, J, T2); await d.waitForSelector('.aur-lot[data-l="' + J.id + '"]'); await bid(J, R, 120); await wait(700);
+  const late = await d.evaluate((id) => DP.AU.v.lots.find((l) => l.id === id).by, J.id), saidIt = (n) => until(d, (x) => [...document.querySelectorAll('.toast, #toast')].some((e) => e.textContent.includes('Outbid on ' + x)), n, 3000);
+  const nm = await d.evaluate((p) => DP.AU.pool[p].n, J.pid); await d.evaluate((id) => DP.AU.act({ type: 'bid', lot: id, amt: 110 }), J2.id);
+  ok(late === T2 && await saidIt(nm), 'outbid on one player while you bid on another: the answer to your own bid says so');
+  const J3 = await put(R); await d.evaluate(() => document.querySelectorAll('.toast, #toast').forEach((e) => { e.textContent = ''; })); await d.evaluate((id) => DP.AU.act({ type: 'bid', lot: id, amt: 110 }), J3.id); await wait(500);
+  ok(!(await d.evaluate(() => [...document.querySelectorAll('.toast, #toast')].some((e) => /Outbid/.test(e.textContent)))), '... once'); await d.close();
   // ---------------------------------------------------------------- old news is silent
   await wait(Math.max(0, 21500 - (Date.now() - gone))); await got(c); await c.context().setOffline(false); await has(c, M, R); await wait(2500);
   ok(await got(c) === '' && await c.evaluate((id) => /Outbid/.test(document.querySelector('.aur-lot[data-l="' + id + '"]').innerText), M.id), 'an outbid from over 20 seconds before the connection came back shows, without a sound');

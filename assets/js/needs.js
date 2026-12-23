@@ -119,7 +119,7 @@
     return ros.filter(function (p) { return p.G && p.fs === 'A' && p.nt26 && (DP.nhl.sched[p.nt26] || []).some(function (r) { return r[0] === d; }); }).map(function (p) {
       var h = V.sg[p.nt26], e = h && h.length ? h[h.length - 1] : null, own = e && e[3] !== null && e[3] !== undefined && String(e[3]) === String(p.nhl);
       if (e && e[2] === 'C' && own) return '';
-      var at = lock.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
+      var at = U.leagueTime(lock);
       return '<b>' + esc(p.n) + '</b> ' + (e && e[2] === 'C' ? 'is not starting tonight (' + esc(e[1]) + ' is confirmed)' : 'isn\'t confirmed to start tonight') + ': lineups lock at ' + at + '.';
     }).filter(Boolean);
   }

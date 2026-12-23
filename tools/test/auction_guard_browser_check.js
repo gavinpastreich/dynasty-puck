@@ -152,6 +152,15 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   // ---- paused: Set max is off with the bids
   await act(cm, { type: 'cm.pause', why: 'test' }); await go(b, 'auction-room', '.aur-lot'); await until(b, () => DP.AU.v.paused);
   ok(await until(b, () => Array.from(document.querySelectorAll('.aur-lot .aur-act button')).every((x) => x.disabled) && document.querySelectorAll('.aur-lot .aur-act button').length > 0), 'while paused, Set max is off too');
+  // ---- many sales: the commissioner sees the last eight and finds the rest; the number a manager wants is in sight on a phone
+  const extra = await cm.evaluate(async () => { const v = DP.AU.v, S = DP.AU.state(), P = Object.keys(DP.AU.pool).filter((p) => DP.AUC ? DP.AUC.available(S, p) : DPA.available(S, p)).slice(0, 11), T = v.teams.filter((x) => x.spotsLeft > 1), out = [];
+    for (let i = 0; i < P.length; i++) { const r = await DP.AU.act({ type: 'cm.assign', pid: P[i], team: T[i % T.length].t, amt: 100, force: true }); if (!r.ok) out.push(r.err); } return { err: out, first: DP.AU.pool[P[0]].n, by: T[0].name }; });
+  await go(cm, 'auction-admin', '#aur-cd .aur-adm'); await until(cm, () => document.querySelectorAll('#aur-cd .aur-adm > li').length === 8);
+  ok(!extra.err.length && await cm.locator('#aur-cd .aur-adm > li').count() === 8 && /The last 8 of \d+/.test(await cm.locator('#aur-cd').innerText()), 'the last eight sales, not all of them' + (extra.err[0] ? ': ' + extra.err[0] : ''));
+  await cm.fill('#aur-cdq input', extra.first.split(' ').pop().toUpperCase()); ok((await cm.locator('#aur-cd').innerText()).includes(extra.first), 'an older one by name'); await act(cm, { type: 'chat', text: 'hello', note: true }); await cm.waitForTimeout(400);
+  ok(await cm.inputValue('#aur-cdq input') === extra.first.split(' ').pop().toUpperCase() && (await cm.locator('#aur-cd').innerText()).includes(extra.first), 'the search stays while the room moves on'); await cm.fill('#aur-cdq input', 'zzz'); ok(/No sale matches/.test(await cm.locator('#aur-cd').innerText()), 'and says when nothing matches');
+  await go(b, 'auction-teams', '#aur-tt table'); await b.waitForTimeout(300);
+  ok(await b.evaluate(() => { const w = document.querySelector('#aur-tt .tbl-wrap').getBoundingClientRect(), t = document.querySelector('#aur-tt tbody tr').cells[1].getBoundingClientRect(); return /Can bid up to/.test(document.querySelector('#aur-tt thead tr').cells[1].textContent) && t.right <= w.right + 1; }), 'Teams on a phone: "Can bid up to" is in sight without scrolling');
   ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : ''));
   await browser.close();
   console.log((fail ? '❌' : '✅') + ' auction guards in the browser: ' + pass + ' passed, ' + fail + ' failed');

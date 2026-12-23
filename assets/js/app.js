@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var vw = U.vw || function () { return window.innerWidth || 1200; };   // (a slow connection can get an older util.js from the saved copy)
   DP.state = { team: U.store.get('team', null) };
   if (DP.state.team && DP.meta && !DP.meta.gms.some(function (g) { return g.code === DP.state.team; })) DP.state.team = null;
 
@@ -16,7 +17,7 @@
     ['Cap & Contracts', [['cap', '💰', 'Contracts & Cap'], ['offseason', '📅', 'Offseason Planner']]],
     ['Prospects', [['radar', '📡', 'Prospect Radar'], ['prospects', '🌱', 'Prospects & MNR'], ['wjc', '🌍', 'World Juniors'], ['draft', '🎯', 'Draft Center'], ['mock', '🧪', 'Mock Draft']]],
     ['Schedule', [['calendar', '📆', 'Weekly Calendar'], ['fixtures', '📅', 'Season Grid'], ['schedule', '🗓️', 'Schedule Tools']]],
-    ['About', [['tour', '👋', 'Start Here'], ['alerts', '🔔', 'Alerts'], ['commish', '🧑‍⚖️', 'Commissioner Checks'], ['rules', '📖', 'Rules & Methods'], ['data', '🗂️', 'Data & Updates'], ['styleguide', '🎨', 'Style guide']]]
+    ['About', [['tour', '👋', 'Start Here'], ['alerts', '🔔', 'Alerts'], ['commish', '🧑‍⚖️', 'Commissioner Checks'], ['rules', '📖', 'Rules & Methods'], ['data', '🗂️', 'Data & Updates'], ['settings', '⚙️', 'Settings'], ['styleguide', '🎨', 'Style guide']]]
   ];
   // the prospective fantasy app: only when its scripts are loaded (hidden since 2026-12-22: tools/app-server/apppage.js)
   if (DP.FX) PAGES.push(['Fantasy app', [['app', '🏟️', 'League home (app)'], ['app-team', '🧢', 'My team (app)'], ['app-match', '🥊', 'Matchup (app)'], ['app-news', '📰', 'News (app)'], ['app-players', '📋', 'Players (app)'], ['app-trades', '🔁', 'Trades (app)'], ['app-league', '📊', 'Standings (app)'], ['app-season', '🏆', 'Season playout & playoffs (app)'], ['app-moves', '🧾', 'League activity (app)'], ['app-msgs', '💬', 'Messages (app)'], ['app-off', '📅', 'Offseason Center'], ['app-auction', '🔨', 'Auction room'], ['app-draft', '🎯', 'Draft room'], ['app-commish', '🧑‍⚖️', 'Commissioner (app)'], ['app-cmtools', '🛠️', 'Commissioner tools (app)'], ['app-lab', '🧪', 'Rules lab (app)'], ['app-sched', '📅', 'Schedule maker (app)'], ['app-rules', '📜', 'Rulebook (app)'], ['app-plan', '🧭', 'Fantrax vs our app'], ['app-net', '🌐', 'Shared league (app)']]]);
@@ -32,7 +33,7 @@
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers']], ['History', ['history']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', ['standings', 'race', 'playoffs']], ['Power', ['power']], ['Rivalries', ['rivals']], ['Honors', ['records', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock']], ['World Juniors', ['wjc']]]],
-    ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Model Scorecard', ['scorecard']], ['Aging Curves', ['aging']], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
+    ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Settings', ['settings']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Model Scorecard', ['scorecard']], ['Aging Curves', ['aging']], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
     // a prototype of a fantasy app for the league (fx-*.js): separate from HQ, sandboxed on this device
     ['fxapp', '🏟️', 'Potential fantasy app replacement', [['Home', ['app']], ['My team', ['app-team']], ['Matchup', ['app-match']], ['News', ['app-news']], ['Players', ['app-players']], ['Trades', ['app-trades']], ['Standings', ['app-league']], ['Season & playoffs', ['app-season']], ['Activity', ['app-moves']], ['Messages', ['app-msgs']], ['Offseason', ['app-off', 'app-auction', 'app-draft']], ['Commissioner', ['app-commish', 'app-cmtools', 'app-lab', 'app-sched']], ['Rulebook', ['app-rules']], ['Shared league', ['app-net']], ['Fantrax vs ours', ['app-plan']]], 'prototype'],
     // the league's own live auction (pages-auctionroom.js + auction-core.js, served by tools/auction-server): replaces CouchManagers
@@ -153,7 +154,13 @@
   DP.setFavs = function (a) { U.store.set('favs', a); if (U.qs('#nav')) U.qs('#nav').innerHTML = navHtml(DP._navCur); };
   // The menu: favorites first, then the nine hubs. The hub you're in lists its pages; the others are one line each
   // and open with their arrow (remembered on this device).
-  var opened = U.store.get('navOpen', {});
+  var opened = U.store.get('navOpen', {}) || {};
+  DP.menuAgain = function () { opened = U.store.get('navOpen', {}) || {}; };   // the saved choice changed somewhere else (Settings)
+  DP.flipFav = function (r) {   // the star on a page: on or off, with a way back
+    var was = DP.favs(), fv = was.slice(), i = fv.indexOf(r), show = function (L) { DP.setFavs(L); if (DP._navCur === 'settings') DP.render(); }; if (i >= 0) fv.splice(i, 1); else fv.push(r);
+    show(fv);
+    if (i >= 0) U.undo('Removed from favorites', function () { show(was); }); else U.toast('Pinned to Favorites at the top of the menu');
+  };
   function navHtml(cur) {
     var fv = DP.favs(), item = function (it) {
       var on = fv.indexOf(it[0]) >= 0;
@@ -166,7 +173,7 @@
         return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + (ui.icon(h[0]) || h[1]) + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
           (at ? '' : '<button type="button" class="hubx" data-hub="' + h[0] + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the ' + esc(h[2]) + ' pages">' + (open ? '▾' : '▸') + '</button>') + '</div>' +
           (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return (pg[0] === cur || DP.inSeason(pg[0])) && !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(item).join('') + '</div>' : '');
-      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
+      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a><a href="#/settings"><span class="i" aria-hidden="true">' + ui.icon('settings') + '</span>Settings</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
   }
 
   // phones: the five places people go most, one thumb away (the full menu is the last button)
@@ -182,6 +189,7 @@
     DP.TAB_DEFAULT.forEach(function (r) { if (a.length < 4 && a.indexOf(r) < 0) a.push(r); });
     return a;
   };
+  DP.startPage = function () { var r = DP.routeNow(String(U.store.get('startPage', '') || 'home')); return pageInfo(r) ? r : 'home'; };
   DP.setTabs = function (a) { U.store.set('tabs', a); tabbar(DP._route || 'home'); };
   function tabbar(route) {
     var el = U.qs('#tabbar'); if (!el) return;
@@ -234,6 +242,7 @@
   };
   DP.setTeam = function (code) {
     DP.state.team = code; U.store.set('team', code); teamBtn();
+    if (DP.applyLook) DP.applyLook();   // the accent can be your team's color
     DP.closePicker();
     render();
   };
@@ -298,11 +307,11 @@
   }
   // phones: a long page intro shows its first two lines; "More" opens the rest (the page's content comes first)
   function clampIntro(main) {
-    if (U.vw() > 700) return;
+    if (vw() > 700) return;
     var sub = U.qs('.page-head .sub', main); if (!sub || sub.classList.contains('clamp')) return;
     // more than two lines at this width, by character count: measuring the text forced a layout of the whole new page
     // before its first paint (~130 ms on a slow phone)
-    if ((sub.textContent || '').length < U.vw() * 0.31) return;
+    if ((sub.textContent || '').length < vw() * 0.31) return;
     sub.classList.add('clamp');
     var b = document.createElement('button'); b.type = 'button'; b.className = 'sub-more'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More about this page');
     b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less' : 'More'; b.setAttribute('aria-expanded', open); });
@@ -316,9 +325,9 @@
   // the same for a card's explanation: three lines on a phone, then "More" (some ran to twelve and pushed the table off the
   // screen). Runs from the page observer below, before the new text is painted, so nothing jumps
   function clampHints() {
-    if (U.vw() > 700) return;
+    if (vw() > 700) return;
     U.qsa('#main .hint:not([data-h])').forEach(function (p) {
-      p.setAttribute('data-h', '1'); if ((p.textContent || '').length < U.vw() * 0.46 || U.qs('button, select, input', p)) return;
+      p.setAttribute('data-h', '1'); if ((p.textContent || '').length < vw() * 0.46 || U.qs('button, select, input', p)) return;
       var b = document.createElement('button'); b.type = 'button'; b.className = 'hm'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More of this explanation');
       b.addEventListener('click', function (e) { e.stopPropagation(); var open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); b.textContent = open ? 'Less' : 'More'; });
       p.appendChild(b);
@@ -522,7 +531,7 @@
   function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); }, 500); }
   DP.focusScrollers = focusScrollers;
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
-    new MutationObserver(function (ms) { clampHints(); foldCards(); headIcon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
+    new MutationObserver(function (ms) { clampHints(); foldCards(); headIcon(); if (DP.steppers) DP.steppers(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
       .observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', focusScrollersSoon);
   }
@@ -564,9 +573,6 @@
     var res = hit && (hit.res || SP.res);
     return res && res.length === Eb.teams.length ? res : null;
   };
-
-  // a phone's status bar takes the page's own background color
-  function barColor() { var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = document.documentElement.dataset.theme === 'light' ? '#f6f8fa' : '#0d1117'; }
 
   // ------------------------------------------------------------ boot
   // the data files the page loads before anything else (index.html), and what is wrong on screen when one didn't come through
@@ -610,9 +616,10 @@
   function boot() {
     if (!DP.league || !DP.meta || !(DP.players || []).length) return noData();
     try { DP.E.init(); } catch (e) { return noData(e); }
-    var theme = U.store.get('theme', null);
-    if (theme) document.documentElement.dataset.theme = theme;
-    barColor();
+    // the look (theme, text size, accent) was set in index.html before the first paint; an older index.html from the offline
+    // copy doesn't do that yet
+    if (!window.dpLook) window.dpLook = function () { document.documentElement.dataset.theme = U.store.get('theme', null) === 'light' ? 'light' : 'dark'; };
+    if (DP.applyLook) DP.applyLook(); else window.dpLook();
     if (DP.applyOverrides) DP.applyOverrides();
     // the season simulation the nightly job already ran on this exact data (tools/presim.js): use it instead of running
     // 1,500 seasons on this device, while it still matches (same build, lineup week, week in progress and Eastern date;
@@ -625,17 +632,14 @@
     if (DP.jumpInit) DP.jumpInit();
     U.qs('#teambtn').addEventListener('click', DP.openPicker);
     U.qs('#themebtn').addEventListener('click', function () {
-      var cur = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-      document.documentElement.dataset.theme = cur; U.store.set('theme', cur); barColor(); render();
+      U.store.set('theme', document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'); window.dpLook(); render();
     });
     U.qs('#menubtn').addEventListener('click', function () { U.qs('#nav').classList.toggle('open'); });
     U.qs('#nav').addEventListener('click', function (e) {
       var fb = e.target.closest('[data-fav]');
       if (fb) {
         e.preventDefault(); e.stopPropagation();
-        var r = fb.dataset.fav, fv = DP.favs(), i = fv.indexOf(r);
-        if (i >= 0) fv.splice(i, 1); else fv.push(r);
-        DP.setFavs(fv); U.toast(i >= 0 ? 'Removed from favorites' : 'Pinned to Favorites at the top of the menu');
+        var r = fb.dataset.fav; DP.flipFav(r);
         var again2 = U.qs('#nav [data-fav="' + r.replace(/"/g, '') + '"]'); if (again2) again2.focus();
         return;
       }
@@ -694,7 +698,8 @@
     });
     navInit();
     window.addEventListener('hashchange', onHash);
-    if ((!location.hash || location.hash === '#' || location.hash === '#/') && U.store.get('startPage', '') === 'mypage') { try { history.replaceState(null, '', '#/mypage'); } catch (e) { location.hash = '#/mypage'; } }
+    var first = DP.startPage();   // the page the site opens on (Settings, or the tick on My Page)
+    if ((!location.hash || location.hash === '#' || location.hash === '#/') && first !== 'home') { try { history.replaceState(null, '', '#/' + first); } catch (e) { location.hash = '#/' + first; } }
     if (DP.noteVisit) DP.noteVisit(); // before the first render: "since your last visit" needs the previous visit's time
     render();
     if (!DP.state.team && U.parseHash().route === 'home') DP.openPicker();
