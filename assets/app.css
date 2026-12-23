@@ -198,6 +198,8 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 /* the small print behind a page: closed until asked for */
 details.fine { margin: 6px 0 12px; } .callout details.fine { margin: 4px 0 0; }
 .list-plain li > .u-right a { white-space: nowrap; }
+.list-plain li:has(> .pc .pmore), .pc:has(> .pct > .pmore) { align-items: flex-start; }
+.pm-act { display: block; margin: 6px 0 2px; }
 @media (max-width: 600px) {
   /* a result: winner and score on the first line, the other team and the week under it */
   .list-plain li:has(> .teamchip ~ .teamchip ~ .u-right:last-child) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 8px; }
@@ -563,6 +565,7 @@ span.av { display: inline-block; vertical-align: middle; margin: -3px 7px -3px 0
 span.av img { display: block; width: 100%; height: 100%; transform: scale(1.45); transform-origin: 50% 18%; }
 span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; font-weight: 700; color: var(--faint); }
 /* headshot + name: the name wraps beside the picture, never under it */
+.pc:has(> .pct > .pmore) { align-items: flex-start; }
 .pc { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; vertical-align: middle; }
 .pc > span.av { margin: -3px 0; }
 .pc > .pct { min-width: 0; }
@@ -809,7 +812,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .grcard h2 .gr { font-size: var(--fs-xl); }
 .grrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin: 6px 0 4px; }
 .grcell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px 8px; border: 1px solid var(--line2); border-radius: var(--r-md); min-width: 0; }
-.grcell .small { overflow-wrap: anywhere; white-space: normal; text-align: left; }
+.grcell .small { overflow-wrap: break-word; white-space: normal; text-align: left; }
 .grnotes { margin: 8px 0 0; padding-left: 18px; }
 .grnotes li { margin-bottom: 4px; }
 .pmoves li { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line2); }
@@ -897,6 +900,13 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .gr-F { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
 /* Season Grid */
 .sgrid td.sg { text-align: center; padding: 2px 3px; min-width: 38px; line-height: 1.1; }
+.sgrid td.sgn { white-space: nowrap; } .sgrid .sgn .ph-only { margin: 1px 0 0 25px; font-size: var(--fs-xs); }
+@media (max-width: 600px) { .sgrid td.sgn { white-space: normal; } .sgrid td.sg { min-width: 42px; } }
+.tc-sub { margin: 4px 0 0 25px; }
+.card[data-tv=rules] > ul > li { margin-bottom: 8px; }
+@media (max-width: 600px) { p > .btn { margin-block: 3px; } }   /* buttons in a line of text that wraps: the rows touched */
+@media (max-width: 600px) { li.upset { flex-wrap: wrap; gap: 2px 8px !important; } li.upset > .u-right { margin-left: 0 !important; flex-basis: 100%; } }
+.grcell .num .faint { white-space: nowrap; }
 .sgrid td.sg b { display: block; font-size: var(--fs-xs); }
 .sgrid td.sg span { display: block; font-size: var(--fs-micro); color: var(--ink2); }
 .sgrid td.sg a { color: inherit; text-decoration: none; display: block; }

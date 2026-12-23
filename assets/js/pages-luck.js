@@ -57,7 +57,7 @@
   }
   function howTxt(r) { var a = Math.abs(r.z); return a >= 3 ? 'extreme' : a >= 2 ? 'strong' : a >= 1.5 ? 'clear' : a >= 1 ? 'mild' : 'normal'; }
   function why(r) {
-    if (r.kind === 'S') return r.G + ' goals on ' + r.S + ' shots (' + U.pct(r.sh, 1) + ') vs his normal ' + U.pct(r.base, 1) + ': ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1) + ' goals vs expected' + (r.ros !== null ? '; the projection assumes ' + U.pct(r.ros, 1) + ' from here' : '');
+    if (r.kind === 'S') return r.G + (r.G === 1 ? ' goal on ' : ' goals on ') + r.S + ' shots (' + U.pct(r.sh, 1) + ') vs his normal ' + U.pct(r.base, 1) + ': ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1) + ' goals vs expected' + (r.ros !== null ? '; the projection assumes ' + U.pct(r.ros, 1) + ' from here' : '');
     return U.rate(r.sv) + ' save % vs his normal ' + U.rate(r.base) + ' on ' + (r.saReal ? '' : '~') + Math.round(r.sa) + ' shots: ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1) + ' goals saved vs his norm';
   }
   DP.luckWhy = why;
@@ -88,7 +88,7 @@
         var fa = L.rows.filter(function (r) { return !r.p.gm && r.sig === 'buy' && r.p.WAR > 0; }).sort(function (a, b) { return b.p.WAR - a.p.WAR; }).slice(0, 5);
         var card = function (title, list, act, empty) {
           return '<div class="card"><h2>' + title + '</h2>' + (list.length ? '<ul class="list-plain">' + list.map(function (r) {
-            return '<li>' + ui.pcell(r.p, { pos: 1, more: (r.p.gm && r.p.gm !== me ? U.teamChip(r.p.gm) + '<br>' : '') + esc(why(r)) }) + (act ? '<span class="u-right">' + act(r) + '</span>' : '') + '</li>';
+            return '<li>' + ui.pcell(r.p, { pos: 1, more: (r.p.gm && r.p.gm !== me ? U.teamChip(r.p.gm) + '<br>' : '') + esc(why(r)) + (act ? '<span class="pm-act">' + act(r) + '</span>' : '') }) + '</li>';
           }).join('') + '</ul>' : '<p class="small muted">' + empty + '</p>') + '</div>';
         };
         h += '<div class="grid g3">' +
