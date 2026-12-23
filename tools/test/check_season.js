@@ -1775,6 +1775,21 @@ if (E.actual() && !E.actual().odd) {
   ok(bad === 0, `E.lineup: the best possible lineup for 400 made-up rosters (${bad} worse${eg ? ', ' + eg : ''})`);
 }
 
+// ---- final standings, two teams level: the simulation seeds them in Fantrax's order, like the bracket on the pages
+// (E.poSeeds); it put the one with more category wins first until 2026-12-23
+if ((DP.league.standings || []).length === E.teams.length) {
+  const keep = [DP.league.standings, DP.league.score, DP.nowOverride, DP.live], tot = E.NC * E.REG_WEEKS, k = E.teams.length;
+  DP.nowOverride = new Date(E.seasonStart + (E.weeks[E.REG_WEEKS].d0) * 864e5 + 14 * 36e5).toISOString();
+  DP.league.score = null; DP.live = null;
+  DP.league.standings = keep[0].map((r, i) => { const pts = Math.round(tot * (0.62 - 0.24 * (i === 4 ? 3 : i) / (k - 1))), T = i === 4 ? 6 : 24; return { t: r.t, rank: i + 1, W: pts - T / 2, L: tot - pts - T / 2, T }; });
+  E.init();
+  const S = E.poSeeds(), sim = E.simSeason({ n: 40 }), st = DP.league.standings;
+  ok(st[4].W > st[3].W && st[4].W + st[4].T / 2 === st[3].W + st[3].T / 2, 'tied standings: fourth and fifth level on points, fifth with more category wins');
+  ok(!!S && S.every((t, i) => sim.find((r) => r.t === t).seed[i] === 1), 'final standings, two teams level: the simulation\'s seeds are the bracket\'s');
+  DP.league.standings = keep[0]; DP.league.score = keep[1]; DP.nowOverride = keep[2]; DP.live = keep[3];
+  E.init();
+}
+
 
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

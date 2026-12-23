@@ -1726,7 +1726,7 @@
   var INJ_OPEN = { injuries: true };
   E.weekOpts = function (wi) { var lw = E.lockWeek(); return lw !== null && wi >= lw ? INJ_OPEN : undefined; };
   E.expectedStandings = function (weeksByTeam) {
-    var rec = {}, act = E.actual(), done = act ? act.done : 0;
+    var rec = {}, act = E.actual(), done = act ? act.done : 0, ord = act ? act.list.map(function (r) { return r.t; }) : [], at = function (t) { return ord.indexOf(t); };   // level once every week is in: Fantrax's order
     E.teams.forEach(function (t) {
       var r0 = act && act.rec[t];
       rec[t] = { t: t, W: r0 ? r0.W : 0, L: r0 ? r0.L : 0, T: r0 ? r0.T : 0, cats: new Array(E.NC).fill(0), mw: 0 };
@@ -1743,7 +1743,7 @@
     });
     var list = E.teams.map(function (t) {
       var r = rec[t]; r.pct = (r.W + 0.5 * r.T) / Math.max(1, r.W + r.L + r.T); return r;
-    }).sort(function (a, b) { return b.pct - a.pct; });
+    }).sort(function (a, b) { return b.pct - a.pct || at(a.t) - at(b.t); });
     list.forEach(function (r, i) { r.rank = i + 1; });
     return list;
   };
@@ -2376,7 +2376,7 @@
     var act = opts.fromScratch ? null : E.actual(), done = act ? act.done : 0;
     // playoff weeks already played (opts.poOpen: play them out as if they were still to come)
     var poWk = act && !opts.poOpen ? E.poWeeks() : {};
-    var fin0 = act && done >= E.REG_WEEKS ? E.poSeeds() : null;   // the standings are final: level teams in Fantrax's order, no coin flip
+    var fin0 = act && done >= E.REG_WEEKS ? E.poSeeds() : null;   // the standings are final: level teams in Fantrax's order (E.poSeeds), not by wins or a coin flip
     var games = DP.meta.h2h.filter(function (g) { return g[0] - 1 >= done; }).map(function (g) { return [g[0] - 1, idx[g[1]], idx[g[2]]]; });
     var W0 = teams.map(function (t) { return act && act.rec[t] ? act.rec[t].W : 0; });
     var L0 = teams.map(function (t) { return act && act.rec[t] ? act.rec[t].L : 0; });
@@ -2504,7 +2504,7 @@
       for (t = 0; t < nt; t++) order.push(t);
       // ties in category win %: more category wins first (as the standings pages sort), then a coin flip. The W term
       // (at most ~4e-5) stays below the smallest real gap in win % (half a category over a full season, ~1e-3)
-      var flip = order.map(function (i) { var c = rand(); return (fin0 ? 1 - fin0.indexOf(teams[i]) / nt : c) * 1e-9; }), pctOf = function (i) { return (W[i] + 0.5 * T[i]) / Math.max(1, W[i] + L[i] + T[i]) + W[i] * 1e-7 + flip[i]; };
+      var flip = order.map(function (i) { var c = rand(); return (fin0 ? 1 - fin0.indexOf(teams[i]) / nt : c) * 1e-9; }), pctOf = function (i) { return (W[i] + 0.5 * T[i]) / Math.max(1, W[i] + L[i] + T[i]) + (fin0 ? 0 : W[i] * 1e-7) + flip[i]; };
       var pct = order.map(pctOf);
       order.sort(function (x, y) { return pct[y] - pct[x]; });
       var seedOrder = seedTeams(order), ra0 = rand.at(), na0 = nrm.at();   // where the playoffs' random numbers start
