@@ -30,6 +30,11 @@ const now = () => E.now();
 const et = (d, o) => d.toLocaleString('en-US', Object.assign({ timeZone: 'America/New_York' }, o));
 const lockLabel = (wi) => et(E.lockTime(wi), { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' ET';
 const weekLabel = (wi) => { const w = E.weeks[wi]; return w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n; };
+const tm = (c) => (c && E.teamName[c]) || c || 'the league';   // names, never the sheet's team codes
+// what a move was: "South Philly Gravy added X (FA $1.00M)", "2028 R2 pick (Beginner's Luck): Beginner's Luck → Wags8210"
+const what = (x) => x.type === 'add' ? `${tm(x.to)} added ${x.n} (${x.ct}${x.ct === 'MNR' ? '' : ' ' + m(x.sal / 1e6)})` : x.type === 'drop' ? `${tm(x.from)} dropped ${x.n}`
+  : x.type === 'move' || x.type === 'pick' || x.type === 'cap' ? `${x.type === 'pick' ? x.n.replace(/\(([^)]+)\)$/, (a, c) => '(' + tm(c) + ')') : x.n}: ${tm(x.from)} → ${tm(x.to)}` : `${x.n} (${tm(x.to)}): now ${x.ct} ${m(x.sal / 1e6)}`;
+const shortDay = (iso) => new Date(iso + 'T12:00:00Z').toLocaleString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
 const m = (x) => '$' + (Math.round(x * 100) / 100).toFixed(2) + 'M';
 
 async function ntfy(topic, title, message, click) {
@@ -65,7 +70,7 @@ const lineupsStale = (synced) => !synced && U.fxStale();
 
 // ------------------------------------------------------------------ lineup-lock reminders
 function lockMessage(team, wi, stale) {
-  if (stale) return { title: `${weekLabel(wi)} locks ${lockLabel(wi)}`, message: `Set your 12 F / 6 D / 2 G in Fantrax before the lock. The site's Fantrax data is from ${U.fxText()} (Fantrax's API needs a key now), so it can't check the lineup you've set this time.` };
+  if (stale) return { title: `${weekLabel(wi)} locks ${lockLabel(wi)}`, message: `Set your 12 F / 6 D / 2 G in Fantrax before the lock. The site's Fantrax data is from ${U.fxText()} (Fantrax hasn't answered since), so it can't check the lineup you've set this time.` };
   const c = E.lineupCheck(team, wi), lines = [];
   if (!c) return { title: `${weekLabel(wi)} locks ${lockLabel(wi)}`, message: 'No lineup set in Fantrax yet. Set your 12 F / 6 D / 2 G before puck drop.' };
   const gap = c.eOpt - c.eSet;
@@ -108,15 +113,16 @@ async function doDaily() {
   const today = d.toISOString().slice(0, 10), yday = new Date(d - 864e5).toISOString().slice(0, 10);
   const moves = (DP.league.moves || []).filter((x) => x.d >= yday);
   const title = 'Dynasty Puck update ' + et(d, { month: 'short', day: 'numeric' });
-  const desc = (x) => x.type === 'add' ? `${x.to} added ${x.n} (${x.ct}${x.ct === 'MNR' ? '' : ' ' + m(x.sal / 1e6)})`
-    : x.type === 'drop' ? `${x.from} dropped ${x.n}` : x.type === 'move' || x.type === 'pick' || x.type === 'cap' ? `${x.n}: ${x.from || 'league'} → ${x.to || 'league'}` : `${x.n} (${x.to}): now ${x.ct} ${m(x.sal / 1e6)}`;
   for (const t of E.teams) {
-    const lines = moves.filter((x) => x.from === t || x.to === t).map((x) => desc(x) + (U.moveSpan(x) ? ` (some time ${U.moveDate(x)})` : ''));
+    const lines = moves.filter((x) => x.from === t || x.to === t).map((x) => what(x) + (U.moveSpan(x) ? ` (some time ${U.moveDate(x)})` : ''));
     E.rosters[t].filter((p) => p.inj && p.inj[3] >= yday && p.r).forEach((p) => lines.push(`Injury: ${p.n} ${p.inj[0]}${p.inj[1] ? ' (' + p.inj[1] + ')' : ''}${p.inj[2] ? ', ' + p.inj[2] : ''}`));
     // line and power-play moves for this roster since yesterday (Daily Faceoff depth charts, data/depthlog.js)
     const kind = { line: 'line', pp: 'power play', g: 'net' };
+    // (one line per player and kind: where he was and where he is now, not every step in between)
+    const net = {}, rank = (x) => (/\d/.test(x || '') ? +x.replace(/\D/g, '') : 99);
     ((DP.depthLog && DP.depthLog.events) || []).filter((ev) => ev.d >= yday && ev.d <= today && E.rosters[t].some((p) => p.n === ev.n && (p.nt || p.t) === ev.t))
-      .forEach((ev) => lines.push(`${ev.up ? 'Up' : 'Down'}: ${ev.n} ${kind[ev.k] || ev.k} ${ev.from || 'out'} → ${ev.to || 'out'}`));
+      .forEach((ev) => { const k = ev.n + '|' + ev.k; if (net[k]) net[k].to = ev.to; else net[k] = Object.assign({}, ev); });
+    Object.values(net).filter((ev) => (ev.from || '') !== (ev.to || '')).forEach((ev) => lines.push(`${rank(ev.to) < rank(ev.from) ? 'Up' : 'Down'}: ${ev.n} ${kind[ev.k] || ev.k} ${ev.from || 'out'} → ${ev.to || 'out'}`));
     // NHL roster moves for this roster since yesterday (data/nhlmoves.js): called up, sent down, traded or claimed
     ((DP.nhlmoves && DP.nhlmoves.ev) || []).filter((mv) => mv[0] >= yday && mv[0] <= today && E.rosters[t].some((p) => p.id === mv[6]))
       .forEach((mv) => lines.push(mv[4] && mv[5] ? `NHL: ${mv[2]} ${mv[4]} → ${mv[5]} (traded or claimed)` : mv[5] ? `NHL: ${mv[2]} added to ${mv[5]}'s roster (called up, claimed or signed)` : `NHL: ${mv[2]} off ${mv[4]}'s roster (sent down, waived or released)`));
@@ -132,7 +138,7 @@ async function doDaily() {
   const trades = moves.filter((x) => x.type === 'move' || x.type === 'pick' || x.type === 'cap');
   if (trades.length) {
     const topic = topicOf('league');
-    if (FORCE === 'daily' || !await alreadySent(topic, title, '12h')) await ntfy(topic, title, trades.map(desc).join('\n'), SITE + '#/history');
+    if (FORCE === 'daily' || !await alreadySent(topic, title, '12h')) await ntfy(topic, title, trades.map(what).join('\n'), SITE + '#/history');
   }
   console.log('daily done', today);
 }
@@ -168,7 +174,7 @@ async function doWeekly() {
   const H = (s) => html.push(s), T = (s) => txt.push(s), esc = U.esc;
   const subject = `Dynasty Puck: ${weekLabel(wi)} preview (locks ${lockLabel(wi)})`;
   H(`<div style="font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:640px;margin:auto;color:#1f2328">`);
-  H(`<h2 style="margin:0 0 4px">🏒 Dynasty Puck: ${esc(weekLabel(wi))}</h2><p style="color:#59636e;margin:0 0 14px">${esc(w.start)} to ${esc(w.end)} · lineups lock ${esc(lockLabel(wi))} · <a href="${SITE}">open Dynasty Puck HQ</a></p>`);
+  H(`<h2 style="margin:0 0 4px">🏒 Dynasty Puck: ${esc(weekLabel(wi))}</h2><p style="color:#59636e;margin:0 0 14px">${esc(shortDay(w.start))} to ${esc(shortDay(w.end))} · lineups lock ${esc(lockLabel(wi))} · <a href="${SITE}">open Dynasty Puck HQ</a></p>`);
   T(subject, ''); T(SITE, '');
   const act = E.actual();
   if (act && !act.odd) {
@@ -198,18 +204,18 @@ async function doWeekly() {
     });
     H('</ul>'); T('');
   } else if (U.fxStale()) {
-    const why = `Lineup watch is off this week: the site's Fantrax data is from ${U.fxText()} (Fantrax's API needs a key now), so it can't see the lineups you've set.`;
+    const why = `Lineup watch is off this week: the site's Fantrax data is from ${U.fxText()} (Fantrax hasn't answered since), so it can't see the lineups you've set.`;
     H(`<h3>Lineup watch</h3><p style="color:#59636e;margin:0">${esc(why)}</p>`); T('LINEUP WATCH\n' + why + '\n');
   }
   const grads = E.P.filter((p) => p.gm && p.ct === 'MNR').map((p) => [p, E.graduation(p)]).filter((x) => x[1].week !== null && x[1].week <= wi + 1 && x[1].status !== 'graduated');
   if (grads.length) {
-    H('<h3>Graduation watch</h3><ul style="padding-left:18px">' + grads.map((x) => `<li>${esc(x[0].n)} (${esc(x[0].gm)}): ${x[1].cgp}/${x[1].thr} NHL GP</li>`).join('') + '</ul>');
-    T('GRADUATION WATCH'); grads.forEach((x) => T(`- ${x[0].n} (${x[0].gm}): ${x[1].cgp}/${x[1].thr} NHL GP`)); T('');
+    H('<h3>Graduation watch</h3><ul style="padding-left:18px">' + grads.map((x) => `<li>${esc(x[0].n)} (${esc(tm(x[0].gm))}): ${x[1].cgp}/${x[1].thr} NHL GP</li>`).join('') + '</ul>');
+    T('GRADUATION WATCH'); grads.forEach((x) => T(`- ${x[0].n} (${tm(x[0].gm)}): ${x[1].cgp}/${x[1].thr} NHL GP`)); T('');
   }
   const since = new Date(d - 7 * 864e5).toISOString().slice(0, 10), mv = (DP.league.moves || []).filter((x) => x.d >= since);
   if (mv.length) {
-    H('<h3>Roster moves this week</h3><ul style="padding-left:18px">' + mv.map((x) => `<li>${esc(U.moveDate(x))}: ${esc(x.type === 'move' || x.type === 'pick' || x.type === 'cap' ? x.n + ': ' + (x.from || 'league') + ' → ' + (x.to || 'league') : x.type === 'add' ? x.to + ' added ' + x.n : x.type === 'drop' ? x.from + ' dropped ' + x.n : x.n + ' contract change')}</li>`).join('') + '</ul>');
-    T('ROSTER MOVES'); mv.forEach((x) => T(`- ${U.moveDate(x)} ${x.type} ${x.n}`)); T('');
+    H('<h3>Roster moves this week</h3><ul style="padding-left:18px">' + mv.map((x) => `<li>${esc(U.moveDate(x))}: ${esc(what(x))}</li>`).join('') + '</ul>');
+    T('ROSTER MOVES'); mv.forEach((x) => T(`- ${U.moveDate(x)}: ${what(x)}`)); T('');
   }
   const unsub = A.emailAddress ? `mailto:${A.emailAddress}?subject=${encodeURIComponent('Dynasty Puck HQ: unsubscribe')}` : SITE + '#/alerts';
   H(`<p style="color:#818b98;font-size:12px;margin-top:20px">Projections are model estimates. You get this because you signed up on Dynasty Puck HQ. <a href="${unsub}">Unsubscribe</a> (or reply with "unsubscribe").</p></div>`);

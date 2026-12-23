@@ -215,7 +215,7 @@ Added December 23, 08:30 UTC. Things a manager does every week or every day, mad
 | 11.4 | **Done.** **On the phone's home screen:** the number of things that need you on the app's icon, and a long press that offers Lineup, Live and Trade | One look, without opening it | S |
 | 11.5 | **Done.** **A smaller first download:** the auction's code only comes with the auction's pages, the long texts (Rules & Methods, old news) with theirs | They were about a third of the code a phone loads on the first visit (677 KB, now 470) | M |
 | 11.6 | **Done.** The short version of the auction goes to the room's chat when it ends, and its record is kept for the 2028 page | Ends the evening by itself | S |
-| 11.7 | Everything timed and tested again after tonight's merges: slow phone, all browsers, dates through July, the hosting setups | Many hands were in the same files | M |
+| 11.7 | **Done (with 12.1).** Everything timed and tested again after tonight's merges: slow phone, all browsers, dates through July, the hosting setups | Many hands were in the same files | M |
 
 ## 12. After the merges
 
@@ -238,13 +238,30 @@ Added December 23, 10:40 UTC: what the last helpers and the pass over every page
 
 | # | Job | Why | Size |
 |---|---|---|---|
-| 13.1 | Look at every page by eye once more: light theme, a laptop's width, a tablet | Scripts find what is broken, not what is ugly. The phone and the auction room are done | M |
-| 13.2 | **The pickup without the call-ups:** next to "2 players have to go", what the week looks like if only the free agent comes in | The best lineup may call up two of your own players; often one move gets most of it | S |
+| 13.1 | **Done.** Look at every page by eye once more: light theme, a laptop's width, a tablet | Scripts find what is broken, not what is ugly. The phone and the auction room are done | M |
+| 13.2 | **Done.** **The pickup without the call-ups:** next to "2 players have to go", what the week looks like if only the free agent comes in | The best lineup may call up two of your own players; often one move gets most of it | S |
 | 13.3 | Roster spots counted in one place in the engine too (`E.lineupCheck` has its own sum) | Two sums can drift apart. A check compares them every night until then | S |
-| 13.4 | The largest text size on the last four pages where something sticks out (Settings, Matchup, My plan, "My team" in the bottom bar) | Some people read at that size | S |
-| 13.5 | Auction on a phone: shorter rows on the Market page; on a laptop, team names on one line on the Board | Seen in the pass by eye | S |
-| 13.6 | Prepare a page's next view while it is idle (Team Hub's Season takes 0.4 s on its first tap on a slow phone) | The one tap that got slower when the page got faster | S |
+| 13.4 | **Done.** The largest text size on the last four pages where something sticks out (Settings, Matchup, My plan, "My team" in the bottom bar) | Some people read at that size | S |
+| 13.5 | **Done.** Auction on a phone: shorter rows on the Market page; on a laptop, team names on one line on the Board | Seen in the pass by eye | S |
+| 13.6 | **Done.** Prepare a page's next view while it is idle (Team Hub's Season takes 0.4 s on its first tap on a slow phone) | The one tap that got slower when the page got faster | S |
 | 13.7 | A real person who has only the invitation | Made-up strangers found 21 things; a real one will find others | Owner |
+
+## 14. Open anywhere, tell us anything
+
+Added December 23, midday (UTC). The first five are done.
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 14.1 | **Done.** **One visit is enough to open the site without a signal:** every page, Rules & Methods and the auction pages included | A first visit saved nothing, so a phone needed two before a plane or a rink | S |
+| 14.2 | **Done.** **"Something wrong here?" at the bottom of every page:** a message with the page, the data's date and the device in it, ready for the group chat | After a big switch, "the page is broken" is no help to anyone | S |
+| 14.3 | **Done.** **Keyboard shortcuts:** ? lists them, G then a letter opens a page | There were six by now, and no list | S |
+| 14.4 | **Done.** **Auction: before it opens:** the opening and the close of the contract calls for your calendar; the commissioner sees who hasn't signed in and copies a reminder | The likeliest way an auction goes wrong is somebody who isn't there | S |
+| 14.5 | **Done.** Auction: the commissioner's Teams table on a phone, with Save beside the boxes | A changed budget looked saved and wasn't | S |
+| 14.6 | **Another ten thousand random auctions** on the rules after the review (new seeds, every setting) | The random ones found the last rare case; the review changed 13 things | S |
+| 14.7 | **A week on the new site, day by day:** Monday's lock, a midweek injury, a pickup, a trade offer, Sunday night; one person, one phone, no plan | Every page is tested; the way through a real week is not, since the merges | M |
+| 14.8 | What a manager who never opens HQ gets: the weekly email and the calendar, read as a stranger, and whether they still match the new pages' names and links | Half the league may only ever see those | S |
+| 14.9 | The guide's pictures against the merged pages; the auction quick guide again if the room's look changed | Two passes by eye have moved things since | S |
+| 14.10 | Contract calls through a Google Sheet, start to finish, with a sheet like the league's (if the league prefers that to the room) | The owner may choose it; it has only been tried with made-up rows | S |
 
 ## Ready for New Year's?
 
@@ -297,6 +314,14 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 11:25**
+  - *Auction:* a second reviewer read all of the room's code with fresh eyes: 13 rare mistakes fixed, each with a test (a max typed with a bid that was lower than the one
+    before, clocks after an undone bid and a new overnight pause, a sale put back up taking a team further over its cap). Every way of hosting it was run again, a whole evening
+    in 15 browsers over a secure connection included; the server's setup script now also finds a taken port on a bare machine. New: 14.4 and 14.5.
+  - *Staging, HQ:* every page looked at on a laptop, a wide screen and a tablet (13.1): half-empty cards in two columns, headings that line up, long explanations that
+    fold. The pickup without the call-ups (13.2), the largest text size everywhere (13.4), 14.1 to 14.3.
+  - *Checks:* all 12 groups on GitHub passed, in three browsers' engines. Every page on 21 dates through next summer: 1,512 pages, no error.
+  - *Next:* everything once more on the merged version, then 14.6 to 14.10. World Juniors rosters this evening.
 - **Dec 23, 10:40**
   - *Auction:* three made-up strangers with only the invitation played an evening on phones, and what they stumbled over is fixed: news stopped after a test was
     started over, a lost password handed the team to the computer, a pause read "closing". The quick guide is on the site. "Things to try" starts above the players on a
