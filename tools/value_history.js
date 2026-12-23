@@ -76,10 +76,11 @@ function put(hist, snap, live) {
   hist.odds = hist.odds || {};
   // the latest night before each week's lock keeps its call (later nights overwrite earlier ones until the lock)
   if (snap.call) { hist.calls = hist.calls || {}; const c = hist.calls[snap.call.n]; if (!c || c.t <= snap.call.t) hist.calls[snap.call.n] = snap.call; }
-  // tonight's build scored with tonight's engine: the call as the site makes it (never re-scored)
+  // tonight's build scored with tonight's engine: the call as the site makes it (never re-scored, so not from the same build a
+  // second time either: the preview's engine on the live site's data, tools/rescore_staging.sh)
   if (live && snap.call) {
     hist.asCalled = hist.asCalled || {}; const c = hist.asCalled[snap.call.n];
-    if (!c || c.t <= snap.call.t) hist.asCalled[snap.call.n] = Object.assign({}, snap.call, { eng: ENGINE_V });
+    if (!c || c.t < snap.call.t) hist.asCalled[snap.call.n] = Object.assign({}, snap.call, { eng: ENGINE_V });
   }
   let i = hist.dates.indexOf(snap.date);
   if (i < 0) {
