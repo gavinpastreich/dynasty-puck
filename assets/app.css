@@ -972,6 +972,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .mp-grid .mw.wide { grid-column: 1 / -1; }
 .mp-grid.editing .mw { outline: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: -2px; }
 @media (max-width: 760px) { .mp-grid { grid-template-columns: 1fr; } }
+@media (min-width: 761px) { .mp-grid.packed { grid-auto-rows: 2px; row-gap: 0; } .mp-grid.packed .mw { grid-row-end: span var(--rows, 100); } }
 .mw-head { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 8px; flex-wrap: wrap; }
 .mw-head .mw-ic { font-size: var(--fs-lg); line-height: 1; color: var(--accent); }
 .mw-head .mw-go, .mw-head .mw-ctl { margin-left: auto; font-weight: 400; }

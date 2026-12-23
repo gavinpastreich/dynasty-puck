@@ -374,7 +374,7 @@
     title: 'My Page',
     render: function (el, hsh) {
       var shared = hsh.q.l ? DP.decodeLayout(hsh.q.l) : null, edit = hsh.q.edit === '1' && !shared, L = shared || DP.myLayout(), hasOwn = !!U.store.get(KEY, null);
-      var h = '<div class="page-head"><h1>' + ui.icon('mypage') + 'My Page</h1><p class="sub">Build your own page: pick the widgets you want, in the order you want, at the size you want. It\'s kept on this device; the share link copies it to a leaguemate, and <a href="#/settings?at=set-move">Settings</a> moves your whole setup to another phone.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('mypage') + 'My Page</h1><p class="sub">Your own page: the widgets you want, in the order and size you want. It\'s kept on this device; <a href="#/settings?at=set-move">Settings</a> moves your whole setup to another one.</p></div>';
       if (shared) h += '<div class="callout info"><b>A shared layout</b> with ' + shared.w.length + ' widget' + (shared.w.length === 1 ? '' : 's') + ' (shown below). <button class="btn sm" id="mp-use">Use it as my page</button> <a class="btn sm ghost" href="#/mypage">' + (hasOwn ? 'Back to mine' : 'No thanks') + '</a>' + (hasOwn ? ' <span class="small muted">Using it replaces your current layout.</span>' : '') + '</div>';
       else h += (hsh.q.l ? '<div class="callout warn">This link\'s layout couldn\'t be read: the end of the link may be missing. Below is ' + (hasOwn ? 'your own page' : 'the page everybody starts with') + '.</div>' : '') + '<div class="controls mp-bar"><button class="btn sm' + (edit ? ' on' : '') + '" id="mp-edit">' + (edit ? '✓ Done editing' : ui.icon('pen') + 'Edit layout') + '</button><button class="btn sm" id="mp-add">＋ Add widgets</button><button class="btn sm" id="mp-share">' + ui.icon('link') + 'Copy share link</button><label class="small">Start from <select id="mp-preset"><option value="">a preset…</option>' + Object.keys(PRESETS).map(function (k) { return '<option value="' + k + '">' + esc(PRESETS[k].name) + '</option>'; }).join('') + '</select></label><label class="small" title="When you open the site without a page in the link, it opens on My Page instead of the Dashboard (this device)"><input type="checkbox" id="mp-start"' + (U.store.get('startPage', '') === 'mypage' ? ' checked' : '') + '> Open the site on My Page</label></div>';
       if (!DP.state.team && !edit && L.w.some(function (x) { return W[x.k] && W[x.k].team && !(x.o || {}).team; })) h += ui.teamAsk('your matchup, your lineup and your players on this page');
@@ -390,6 +390,13 @@
       el.innerHTML = h;
       var grid = U.qs('#mp-grid', el);
       U.qsa('.mw', grid).forEach(function (cell) { var i = +cell.dataset.i; renderWidget(cell, L.w[i], i, edit); });
+      // two cards side by side are seldom as tall as each other: each takes the rows it needs, so the next one goes up under
+      // the shorter one (the widgets fill in at their own time: measured again whenever one changes size)
+      if (window.ResizeObserver) {
+        var cells = U.qsa('.mw', grid), fitRows = function (a) { a.map(function (c) { return c.offsetHeight; }).forEach(function (h, i) { a[i].style.setProperty('--rows', Math.ceil((h + 14) / 2)); }); };
+        fitRows(cells); grid.classList.add('packed');
+        var ro = new ResizeObserver(function (es) { fitRows(es.map(function (e) { return e.target; })); }); cells.forEach(function (c) { ro.observe(c); });
+      }
       var commit = function (keepEdit) { var ok = save(L); reload(keepEdit ? { edit: '1' } : {}); return ok; };
       var back = function (msg, was) { U.undo(msg, function () { save(was); if (DP._navCur === 'mypage') DP.render(); }); };
       U.qsa('[data-favpick]', el).forEach(function (c) { c.addEventListener('change', function () { var r = c.dataset.favpick, L = DP.stars().map(function (x) { return x.raw; }).filter(function (x) { return x !== r; }); DP.setFavs(c.checked ? L.concat([r]) : L); }); });
