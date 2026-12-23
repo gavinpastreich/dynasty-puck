@@ -61,7 +61,8 @@ async function call(method, p, tok, body) {
 
 (async () => {
   startServer();
-  for (let i = 0; i < 80 && !/SETUP KEY: (\S+)/.test(out); i++) await sleep(100);
+  for (let i = 0; i < 300 && !/SETUP KEY: (\S+)/.test(out); i++) await sleep(100);
+  if (!/SETUP KEY: /.test(out)) throw new Error('the auction server did not start: ' + (out.slice(-500) || 'it said nothing in 30 seconds'));
   const key = /SETUP KEY: (\S+)/.exec(out)[1];
   const browser = await chromium.launch();
   const errs = [];

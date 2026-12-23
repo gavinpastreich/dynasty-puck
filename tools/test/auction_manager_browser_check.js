@@ -24,7 +24,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   { stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, { AUCTION_SMTP: 'smtp://localhost:' + MP, AUCTION_MAIL_FROM: 'auction@example.test' }) });
   let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; });
   process.on('exit', () => { try { srv.kill(); } catch (e) { /* gone */ } });   // a crash mid-test leaves no server behind
-  for (let i = 0; i < 50 && !/SETUP KEY: (\S+)/.test(out); i++) await wait(100);
+  for (let i = 0; i < 300 && !/SETUP KEY: (\S+)/.test(out); i++) await wait(100);
+  if (!/SETUP KEY: /.test(out)) throw new Error('the auction server did not start: ' + (out.slice(-500) || 'it said nothing in 30 seconds'));
   const key = /SETUP KEY: (\S+)/.exec(out)[1];
   const browser = await chromium.launch();
   const errs = [];

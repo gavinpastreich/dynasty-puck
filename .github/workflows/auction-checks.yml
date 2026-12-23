@@ -38,6 +38,10 @@ jobs:
       - run: >-
           node tools/test/all.js check_auction_core check_auction_random check_auction_mocks check_auction_days check_auction_server
           check_auction_crash check_auction_alerts check_auction_testnight --jobs=2 --retry --status=result.txt | tee out.txt || true
+        # five minutes of random auctions, other ones with every push (the usual 40 seconds are always the same 170)
+        env:
+          RANDOM_SECS: 300
+          RANDOM_FROM: ${{ github.run_number }}0000
       - name: Say how it went
         if: always()
         uses: ./.github/actions/say

@@ -44,7 +44,8 @@ const WRAP = (standIn) => {
   const srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '100'], { stdio: ['ignore', 'pipe', 'pipe'] });
   proc = srv; process.on('exit', () => { try { srv.kill(); } catch (e) { /* gone */ } });
   let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; });
-  for (let i = 0; i < 80 && !/SETUP KEY: (\S+)/.test(out); i++) await wait(100);
+  for (let i = 0; i < 300 && !/SETUP KEY: (\S+)/.test(out); i++) await wait(100);
+  if (!/SETUP KEY: /.test(out)) throw new Error('the auction server did not start: ' + (out.slice(-500) || 'it said nothing in 30 seconds'));
   const key = /SETUP KEY: (\S+)/.exec(out)[1], browser = await chromium.launch(), errs = [];
   const mk = async (name, o, ctx0) => {
     const ctx = ctx0 || await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(12000);

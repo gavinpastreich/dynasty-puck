@@ -14,12 +14,13 @@
        the page's own sums (from its view) are the server's;
      - replaying the moves that counted rebuilds the same auction to the letter, a save and a reload in the middle included.
    A failure is cut down to the few moves that cause it and printed with its seed.
-   Usage: node tools/test/check_auction_random.js [--secs 40] [--seed N (that auction only)] [--from N] [--steps 220] [-v] */
+   Usage: node tools/test/check_auction_random.js [--secs 40] [--seed N (that auction only)] [--from N] [--steps 220] [-v]
+   (GitHub runs it for five minutes with each push and starts from other auctions every time: RANDOM_SECS and RANDOM_FROM) */
 'use strict';
 const path = require('path');
 const A = require(process.env.DPA_CORE || path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? +process.argv[i + 1] : d; };
-const SECS = arg('--secs', 40), ONE = arg('--seed', 0), FROM = arg('--from', 1), STEPS = arg('--steps', 220), V = process.argv.indexOf('-v') > 0;
+const SECS = arg('--secs', +process.env.RANDOM_SECS || 40), ONE = arg('--seed', 0), FROM = arg('--from', +process.env.RANDOM_FROM || 1), STEPS = arg('--steps', 220), V = process.argv.indexOf('-v') > 0;
 const M = 60e3, H = 3600e3, DAY = 24 * H, T0 = Date.UTC(2027, 6, 13, 16, 0);
 const J = JSON.stringify, cp = (x) => JSON.parse(J(x));
 function rng(seed) { let s = (seed * 2654435761) >>> 0; const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
