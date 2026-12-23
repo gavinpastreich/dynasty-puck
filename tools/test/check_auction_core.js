@@ -359,6 +359,8 @@ const lotFor = (S, pid) => A.openLot(S, pid);
     eq([W.tok.C, W.tok.B], [c0 - 1, b0], '...C\'s nomination taken back, B\'s untouched');
     A.tick(W, T0 + 5 * H);
     eq(W.tok.C, c0, '...and given back when it closes again');
+    must(go(W, T0 + 5 * H, null, { type: 'cm.fixsale', lot: A.sale(W, 'p5').id, team: 'D', amt: 150 }, true), 'winner tokens: the sale was D\'s');
+    eq([W.tok.C, W.tok.D, W.tok.B], [c0 - 1, 3, b0], '...so the nomination it gave is D\'s too');
   }
   // pool edits
   must(go(S, T0 + 4 * H, null, { type: 'cm.pool', add: { id: 'x1', n: 'Late Signing', pos: 'D' } }, true), 'a player added to the pool');

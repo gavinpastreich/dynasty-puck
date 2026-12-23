@@ -1234,6 +1234,8 @@
         logE(S, at, { k: 'unsold', cm: 1, l: F.id, p: F.pid, t: F.by, a: F.bid, fix: 1, x: 'corrected' });
         assign(S, at, fa, 'corrected by the commissioner: was ' + nameOf(S, F.by) + ', ' + A.fmtM(F.bid));
         var N = S.done[S.done.length - 1]; N.nomBy = F.nomBy; N.n = F.n || 0;
+        // (nominations that go to the winner: the one this sale gave goes along, unless it's used already)
+        if (F.tok && F.tok === F.by && N.by !== F.by && set.nomMode === 'tokens' && set.tokenTo === 'winner' && S.tok[F.by] > 0) { S.tok[F.by]--; giveTok(S, N.by); }
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
         return '';
       }
