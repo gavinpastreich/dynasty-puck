@@ -178,7 +178,7 @@
             '<p>Playoff odds <b>' + U.pct(by[me].po) + '</b>' + (x ? ': <b>' + U.pct(x.poW) + '</b> with a win over ' + esc(U.teamName(opp[me])) + ', <b>' + U.pct(x.poL) + '</b> with a loss. That matters most.' : '.') + (big.length ? ' Then, in order:' : ' None of the other results moves them by a full point.') + '</p>';
           // settled either way: a table of "nothing" helps nobody
           if ((by[me].po > 0.995 || by[me].po < 0.005) && !rows.some(function (r) { return r.d >= 0.005; })) {
-            box.innerHTML = head + '<p class="small"><a href="' + (by[me].po < 0.005 ? U.hash('picks', null, { at: 'p-race' }) : U.hash('playoffs')) + '">' + (by[me].po < 0.005 ? 'What losing and winning mean for ' + (who === 'You' ? 'your' : 'their') + ' pick: Draft Race' : 'Who ' + (who === 'You' ? 'you' : 'they') + ' could meet: Playoff Picture') + '</a></p>';
+            box.innerHTML = head + '<p class="small"><a href="' + (by[me].po < 0.005 ? U.hash('picks', null, { at: 'p-race' }) : U.hash('playoffs')) + '">' + (by[me].po < 0.005 ? 'What losing and winning mean for ' + (who === 'You' ? 'your' : 'their') + ' pick: Draft Picks' : 'Who ' + (who === 'You' ? 'you' : 'they') + ' could meet: Playoff Picture') + '</a></p>';
             return;
           }
           box.innerHTML = head + (rows.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Cheer for</th><th class="num" title="Your playoff odds if they win minus if they lose, in points">Worth</th><th class="fxc-ph">Against</th><th class="num po-od">Your odds: win / lose</th><th class="num">Chance they win</th></tr></thead><tbody>' + rows.map(function (r) {

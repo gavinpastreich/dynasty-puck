@@ -20,7 +20,7 @@
     ['During the week', 'Follow along and spot the next move early.', [
       ['feed', '📣', 'League Feed', 'Everything that happened, on one timeline: trades, moves, line changes, value swings, results. And the best pickups and drops of the season.'],
       ['live', '📺', 'Live Scoreboard', 'Every matchup with live NHL stats, updating during games, and the odds with the rest of the week simulated.'],
-      ['form', '🔥', 'Hot & Cold', 'The last 14 days against each player\'s projection: who is running hot, who is cold, hot free agents.'],
+      ['form', '🔥', 'Hot & Cold', 'The last 14 days against each player\'s projection: who is running hot, who is cold, and whether it lasts.'],
       ['lines', '🔀', 'Lines & Ice Time', 'Who moved up or down in the lineup, on the power play and in net, and who is getting more minutes.'],
       ['fixtures', '📅', 'Season Grid', 'Every team\'s ' + DP.meta.weeks.filter(function (w) { return !w.po; }).length + ' weeks on one screen: results so far and projected odds ahead.'],
       ['injuries', '🩹', 'Injuries & Depth', 'The injury report and each NHL team\'s current lines.'],
@@ -35,7 +35,7 @@
     ]],
     ['The long game', 'Dynasty means next season matters too.', [
       ['cap', '💰', 'Contracts & Cap', 'Every contract, cap space by season (traded cap and IR relief included) and dead cap.'],
-      ['offseason', '📅', 'Offseason Planner', 'Your roster season by season: ELC choices, RFA prices, who to keep and the cap that leaves.'],
+      ['offseason', '📅', 'Offseason Planner', 'Your roster season by season: ELC choices, who to keep and at what price, a plan for the auction, and a place to try signings and drops.'],
       ['picks', '🎟️', 'Draft Picks', 'Who gets the top ' + DP.yr(1) + ' picks, who owns every pick and what they are worth.'],
       ['aging', '📉', 'Aging Curves', 'When players peak in each of our categories and how fast they decline, from ten NHL seasons, goalies included.'],
       ['breakout', '🚀', 'Breakout Watch', 'Young players with a bigger role, promotions and production above their projection, and how often similar players broke out.'],

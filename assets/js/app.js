@@ -9,10 +9,10 @@
   // and the phone bar read it through DP.NAV / DP.pageInfo)
   var PAGES = [
     ['Overview', [['home', '🏠', 'Dashboard'], ['mypage', '🛠️', 'My Page'], ['team', '🧢', 'Team Hub'], ['live', '📺', 'Live Scoreboard'], ['weekly', '🗞️', 'The Weekly'], ['standings', '📊', 'Standings'], ['race', '🏁', 'Playoff Race'], ['playoffs', '🏆', 'Playoff Picture']]],
-    ['Players', [['players', '📋', 'Players'], ['rater', '⭐', 'Player Rater'], ['breakout', '🚀', 'Breakout Watch'], ['fa', '🛒', 'Free Agents'], ['pickup', '📥', 'Pickup Planner'], ['form', '🔥', 'Hot & Cold'], ['movers', '📈', 'Market Movers'], ['luck', '🎰', 'Buy Low / Sell High'], ['compare', '⚖️', 'Compare'], ['injuries', '🩹', 'Injuries & Depth'], ['lines', '🔀', 'Lines & Ice Time'], ]],
+    ['Players', [['players', '📋', 'Players'], ['rater', '⭐', 'Player Rater'], ['breakout', '🚀', 'Breakout Watch'], ['fa', '🛒', 'Free Agents'], ['pickup', '📥', 'Pickup Planner'], ['form', '🔥', 'Hot & Cold'], ['movers', '📈', 'Market Movers'], ['luck', '🎰', 'Buy Low / Sell High'], ['compare', '⚖️', 'Compare'], ['injuries', '🩹', 'Injuries & Depth'], ['lines', '🔀', 'Lines & Ice Time']]],
     ['Trades', [['deadline', '⏳', 'Trade Deadline'], ['trade', '🔁', 'Trade Machine'], ['finder', '🔎', 'Trade Finder'], ['values', '💎', 'Trade Value Chart'], ['history', '📜', 'Trade History'], ['picks', '🎟️', 'Draft Picks']]],
     ['Models & Sims', [['matchup', '🥊', 'Weekly Matchup'], ['scorecard', '🧮', 'Model Scorecard'], ['aging', '📉', 'Aging Curves']]],
-    ['League', [['feed', '📣', 'League Feed'], ['power', '⚡', 'Power Rankings'], ['rivals', '⚔️', 'Rivalries'], ['records', '📚', 'Record Book'], ['grades', '📝', 'GM Report Cards'], ['cats', '🧩', 'Category Insights'], ['windows', '🪟', 'Contention Windows'], ]],
+    ['League', [['feed', '📣', 'League Feed'], ['power', '⚡', 'Power Rankings'], ['rivals', '⚔️', 'Rivalries'], ['records', '📚', 'Record Book'], ['grades', '📝', 'GM Report Cards'], ['cats', '🧩', 'Category Insights'], ['windows', '🪟', 'Contention Windows']]],
     ['Cap & Contracts', [['cap', '💰', 'Contracts & Cap'], ['offseason', '📅', 'Offseason Planner']]],
     ['Prospects', [['radar', '📡', 'Prospect Radar'], ['prospects', '🌱', 'Prospects & MNR'], ['wjc', '🌍', 'World Juniors'], ['draft', '🎯', 'Draft Center'], ['mock', '🧪', 'Mock Draft']]],
     ['Schedule', [['calendar', '📆', 'Weekly Calendar'], ['fixtures', '📅', 'Season Grid'], ['schedule', '🗓️', 'Schedule Tools']]],
@@ -22,8 +22,8 @@
   if (DP.FX) PAGES.push(['Fantasy app', [['app', '🏟️', 'League home (app)'], ['app-team', '🧢', 'My team (app)'], ['app-match', '🥊', 'Matchup (app)'], ['app-news', '📰', 'News (app)'], ['app-players', '📋', 'Players (app)'], ['app-trades', '🔁', 'Trades (app)'], ['app-league', '📊', 'Standings (app)'], ['app-season', '🏆', 'Season playout & playoffs (app)'], ['app-moves', '🧾', 'League activity (app)'], ['app-msgs', '💬', 'Messages (app)'], ['app-off', '📅', 'Offseason Center'], ['app-auction', '🔨', 'Auction room'], ['app-draft', '🎯', 'Draft room'], ['app-commish', '🧑‍⚖️', 'Commissioner (app)'], ['app-cmtools', '🛠️', 'Commissioner tools (app)'], ['app-lab', '🧪', 'Rules lab (app)'], ['app-sched', '📅', 'Schedule maker (app)'], ['app-rules', '📜', 'Rulebook (app)'], ['app-plan', '🧭', 'Fantrax vs our app'], ['app-net', '🌐', 'Shared league (app)']]]);
   PAGES.push(['Auction room', [['auction-room', '🔨', 'Room'], ['auction-calls', '✍️', 'Contract calls'], ['auction-market', '💹', 'Market'], ['auction-board', '📺', 'Board for a TV'], ['auction-log', '📜', 'Bid history'], ['auction-results', '🏆', 'Results'], ['auction-teams', '🧾', 'Teams & cap'], ['auction-rules', '📖', 'Auction rules'], ['auction-admin', '🧑‍⚖️', 'Commissioner'], ['auction-setup', '🔑', 'Sign in & setup']]]);
   var PG = {}; PAGES.forEach(function (g) { g[1].forEach(function (x) { PG[x[0]] = x; }); });
-  // The menu: nine hubs. Each hub's pages share a row of tabs at the top; a tab can hold a few closely related
-  // pages, switched with a second, smaller row (Form = Hot & Cold + Ice Time). [key, icon, name, [[tab, [routes]]]]
+  // The menu: eight hubs. Each hub's pages share a row of tabs at the top; a tab can hold a few closely related
+  // pages, switched with a second, smaller row (Schedule = Season Grid + Schedule Tools). [key, icon, name, [[tab, [routes]]]]
   var HUBS = [
     ['home', '🏠', 'Home', [['Dashboard', ['home']], ['My Page', ['mypage']], ['League Feed', ['feed']]]],
     ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Calendar', ['calendar']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason']], ['Alerts', ['alerts']]]],
@@ -31,9 +31,8 @@
     ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater']], ['Form', ['form']], ['Signals', ['breakout', 'luck']], ['Lineups', ['injuries', 'lines']]]],
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers']], ['History', ['history']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', ['standings', 'race', 'playoffs']], ['Power', ['power']], ['Rivalries', ['rivals']], ['Honors', ['records', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
-    ['models', '🎲', 'Models', [['Aging Curves', ['aging']], ['Scorecard', ['scorecard']]]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock']], ['World Juniors', ['wjc']]]],
-    ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
+    ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Model Scorecard', ['scorecard']], ['Aging Curves', ['aging']], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
     // a prototype of a fantasy app for the league (fx-*.js): separate from HQ, sandboxed on this device
     ['fxapp', '🏟️', 'Potential fantasy app replacement', [['Home', ['app']], ['My team', ['app-team']], ['Matchup', ['app-match']], ['News', ['app-news']], ['Players', ['app-players']], ['Trades', ['app-trades']], ['Standings', ['app-league']], ['Season & playoffs', ['app-season']], ['Activity', ['app-moves']], ['Messages', ['app-msgs']], ['Offseason', ['app-off', 'app-auction', 'app-draft']], ['Commissioner', ['app-commish', 'app-cmtools', 'app-lab', 'app-sched']], ['Rulebook', ['app-rules']], ['Shared league', ['app-net']], ['Fantrax vs ours', ['app-plan']]], 'prototype'],
     // the league's own live auction (pages-auctionroom.js + auction-core.js, served by tools/auction-server): replaces CouchManagers
@@ -529,7 +528,6 @@
 
   // ------------------------------------------------------------ boot
   function boot() {
-    var t0 = Date.now();
     var theme = U.store.get('theme', null);
     if (theme) document.documentElement.dataset.theme = theme;
     barColor();
@@ -539,7 +537,7 @@
     // 1,500 seasons on this device, while it still matches (same build, lineup week, week in progress and Eastern date;
     // `alt` holds the next two days, with their own result only where it differs)
     try {
-      var SP = DP.simPre, Eb = DP.E, hit = DP.simPreHit = DP.simPreFor(SP);
+      var SP = DP.simPre, Eb = DP.E, hit = DP.simPreFor(SP);
       if (hit) Eb._bsim = { v: Eb.version, n: SP.n, res: hit, pre: true };
     } catch (e) { /* simulate on the device as before */ }
     teamBtn();
@@ -616,7 +614,6 @@
     if (DP.noteVisit) DP.noteVisit(); // before the first render: "since your last visit" needs the previous visit's time
     render();
     if (!DP.state.team && U.parseHash().route === 'home') DP.openPicker();
-    DP.bootMs = Date.now() - t0;
     if (DP.live) DP.live.start();
     // offline copy (sw.js): only on the real site, never on file:// or a local server
     try { if (!DP.STAGING && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) { /* ignore */ }

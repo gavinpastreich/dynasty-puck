@@ -1,7 +1,7 @@
 # Staging review: what to keep, join or drop
 
 Checked December 22-23, 2026. I opened every page on a phone-sized screen as a manager with a team picked. **The live site has
-not changed.** The suggestions are being built on staging so you can try them; "done on staging" marks each one that is.
+not changed.** All of the suggestions are now built on staging so you can try them ("done on staging" marks each one).
 
 - **Now:** 72 pages in the menu, plus the 10 auction room pages, which I left alone.
 - **After:** 50 pages. 5 would go, and 17 would become part of another page. Three of the 50 would only show in season, so
@@ -199,7 +199,7 @@ the settings. All in one function, `DP.inSeason` in `assets/js/app.js`: take a l
 | Trade Deadline (with Title Path) | From the start of the season until the deadline, January 29, 2027 |
 | World Juniors | From two weeks before the tournament until a few days after it (December 26 to January 5) |
 | Mock Draft | From the end of our playoffs until the league draft |
-| Auction plan (now the War Room) inside the Offseason Planner | From the end of our playoffs until the auction is over |
+| Auction plan (once the War Room) inside the Offseason Planner | All year: it is one button on a page you open for next summer anyway, and the prices matter for trades now |
 | Playoff-week schedule, and your players in those weeks (Playoff Picture) | From about February. They take almost four phone screens now, three months early. |
 | Team Wrapped and the season awards | From March |
 

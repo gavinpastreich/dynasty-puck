@@ -668,8 +668,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   doesn't grow with every release. The browser suites take `DP_ROOT=<built site>` to test the bundle.
 
 ## Navigation and declutter (2026-12-11, reviewed on the preview site first)
-- Menu = nine hubs, `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,
-  Players, Trades, League, Models, Prospects, About). `PAGES` is the page registry (route, icon, title) and `PG` maps a
+- Menu = eight hubs (nine until December 2026; Models went into About), `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,
+  Players, Trades, League, Prospects, About). `PAGES` is the page registry (route, icon, title) and `PG` maps a
   route to it; `DP.NAV` is derived from the hubs so search, favorites, My Page and the phone bar keep working.
   `HUB_OF` / `TAB_OF` map a route to its hub and tab; player pages belong to the Players hub.
 - `#famtabs` above `<main>`: `.tabs1` = the hub's tabs (the first route of each tab is the link); `.subtabs` = a
@@ -3179,4 +3179,11 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
   (`dp_auction27`) is gone: sales belong to the auction room.
 - **Smaller pieces**: `DP.starterGames()` (Season Grid's closed block, once a Schedule Tools tab), `DP.dataTools` (Commissioner
   Checks, once on Data & Updates).
+- **Methods**: the notes on Rules & Methods are named after the page they are about now, and renumbered (the notes on NHL Team
+  Stacks, the Rankings Hub, the category pairs and the Punt Planner are gone with their pages; a page that comes back needs its
+  note back). Texts elsewhere say "section N": change them together.
+- **Unused code taken out** (December 23, 2026): functions, styles and local names nothing read, and from the build
+  `DP.offseason.hist26` and four rule notes (`irNote`, `deadCapNote`, `minorsNote`, `goalieMinCatsNote`: they stay in
+  config/league.json, where they explain the settings). Kept: `legacy/`, the fantasy app (`fx-*.js`), `fa/`, `prospects/` and
+  `shinylive-sw.js` (they catch old links).
 - **Test**: `node tools/test/moved_check.js [route]`. Every key of `DP.MOVED` and `DP.MOVED_PART` needs a line in its CASES.
