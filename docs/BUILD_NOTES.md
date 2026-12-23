@@ -3968,3 +3968,11 @@ Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the s
   `E.capWithIR(t).low`, the Trade Deadline's "with IR back". A contract type that Fantrax and the contract sheet have differently
   (`DP.typeClash()` in pages-cap.js, from the build's `p.c.sct`) is in the list too, and Data & Updates counts it as a fourth check beside the
   nightly three (`DP.qcHtml`), so it no longer says "all match" while Commissioner Checks names one.
+
+## Rest-of-season blend: less preseason weight with little NHL history (2026-12-23)
+- `ROS_K_NEW` (tools/build_data.py): a skater's preseason number counts as k x (0.25 + 0.75 x his NHL games over the last three seasons / 120)
+  games, all of k from 120 on; goalies unchanged. Published as `league.ros.kNew`, said on the Rules page and in the "preseason counts as ..." line
+  of a player page (`kShare()` in player-page.js), checked on hits in `check_weekly.js` (the one category with no level and no pull). Test:
+  `tools/research/young_k.py [--past]`; numbers in docs/wip/model-changes.md, 7. `asof.py` has the same rule and rebuilds the build's rates.
+- A local build without the network needs these in tools/cache first (through tools/nhl_api.py), or it says "no games yet" and stops: the date
+  ranges `<Sep 1>_<yesterday>`, the last 14 days, this week so far, and `team_games()` of this season and the last.

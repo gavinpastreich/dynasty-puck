@@ -157,6 +157,56 @@ estimate, and 1 in 5 for less than half or about double. A $5M estimate means a 
 - Now said in words on the Auction War Room, the auction room's Market page, the Cap page and Rules. The auction room's Nominate
   box shows the range for the player you're about to put up.
 
+# Second round, December 23
+
+Same rules: a change goes in only when it is better on games it wasn't fitted to. **One change came out of it.** Ranges in
+brackets are 90% ranges; in the tables 100 = today's error, under 100 = better.
+
+**Not tried again**, because an earlier test already said no: refitting how fast each category moves off the preseason number;
+a fixed correction by category; back-to-backs for skaters, teams and goalie starts; home ice and arena counting; opponent
+effects on takeaways, penalty minutes and goalie starts; power-play role; recent form and recent ice time; tracking data; aging by
+category; other goalie-start settings (35 of them); wider or narrower mid-week odds. Shot quality still can't be tested before
+February.
+
+## 7. Players with little NHL history: their preseason number now counts for less
+
+**In plain words.** The preseason projection of a 10-year veteran is worth a lot. A rookie's is closer to a guess, yet HQ let both
+count the same. Now a skater with fewer than 120 NHL games over the last three seasons moves faster toward what he is actually doing:
+with no NHL games his preseason number counts for a quarter of the usual weight, with 60 for a bit over half, from 120 on for
+all of it. Goalies stay as they were.
+
+| Error against today's model | Everyone | Players under 120 games |
+|---|---|---|
+| This season, setting picked on weeks 2-8, scored on every game after the locks of weeks 9-12 | 99.3 (98.8-99.7) | 97.7 (96.5-98.9) |
+| The same, only the week after each lock | 99.5 (99.2-99.7) | |
+| Players in the league's own locked lineups, next week | 99.8 (99.6-99.9) | 98.3 (97.0-99.3) |
+| 2024-25, first 13 weeks, rest of the season | 98.6 (97.7-99.5) | 96.4 (93.4-99.4) |
+| 2025-26, the same | 98.5 (97.7-99.3) | 94.9 (92.4-97.3) |
+
+- Hits gain most (95.2), then blocks (98.8) and shots (99.0); defense points and takeaways are a hair worse (100.6 and 100.7).
+- Settings around it do about as well, so it isn't a lucky pick. Halving the weight for veterans too is 3% worse for them: their
+  preseason numbers are good.
+- The two past seasons use a stand-in for the preseason projection (the three seasons before), since the real ones aren't kept.
+- Weekly matchup odds barely move: over all 1,092 pairings of locked lineups the error goes from 0.5255 to 0.5242
+  (-0.0040 to +0.0009).
+
+**Players it moves most** (full-season projections, December 23 data):
+
+| Player | Team | NHL games before this season | Dynasty value | Goals + assists | Shots | Hits |
+|---|---|---|---|---|---|---|
+| Porter Martone | South Philly Gravy | 9 | 28.5 → 20.1 | 50 → 43 | 153 → 134 | 149 → 146 |
+| Michael Brandsegg-Nygard | mcianfrani | 14 | 20.2 → 27.4 | 27 → 31 | 121 → 124 | 306 → 328 |
+| Cole Hutson | Wags8210 | 14 | 71.6 → 78.1 | 54 → 56 | 183 → 186 | 90 → 90 |
+| Anton Frondell | Upper Darby Rats | 12 | 16.5 → 12.1 | 47 → 45 | 171 → 159 | 58 → 60 |
+| Victor Eklund | Cake Eaters | 1 | 13.5 → 10.6 | 49 → 39 | 104 → 97 | 185 → 201 |
+| Easton Cowan | Milwaukee Musketeers | 66 | 5.8 → 8.1 | 42 → 43 | 133 → 135 | 113 → 116 |
+| Matthew Schaefer | TommyG1095 | 82 | 108.3 → 110.5 | 68 → 69 | 260 → 264 | 48 → 49 |
+| Beckett Sennecke | Worcester Gators | 82 | 44.7 → 45.7 | 73 → 74 | 208 → 210 | 72 → 70 |
+| Connor McDavid | Upper Darby Rats | 225 | 16.6 → 16.7 | 130 → 130 | 245 → 245 | 58 → 58 |
+
+Martone was projected for 0.97 points a game and has 0.39 after 36. Fifteen owned skaters move by more than 1; no team's playoff
+chance moves by more than a point. Script: `tools/research/young_k.py`.
+
 ## When this goes live
 
 1. Merge, then let the nightly build run: it redoes the projections, the season simulation, Market Movers and the Prospect
