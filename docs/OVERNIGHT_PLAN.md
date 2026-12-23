@@ -507,6 +507,13 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 21:25** (3:25 PM Central) **Auction room**: "Last players" can be set for a time, also before the auction opens, and happens by itself; a leader who changes the
+  max keeps the lead; a $0 sale for a full team asks first; an undo that crosses a new bid does nothing and says so. The random auctions make the seldom moves too now, and the two sets of
+  rules agree on every one. One auction runs in real time since 20:32 (27.4). **The change to 2027-28** was done in a copy with the checklist: five things would have gone wrong
+  in August (older trades and drafts gone, a half-done set-up published, the opening week held back, false alarm emails), all fixed, with a test of its own (`check_newseason.js`).
+  **Phones from 2021** show the site properly on staging as soon as the live site's build tool has the change. **Planted faults**: 84 of 100 are caught now in the auction's rules,
+  79 of 100 in the engine (67 and 46 before), and three real ones turned up on the way. Both films are done. Next: fewer taps, the rest of the small findings, the rehearsal of the switch
+  with the final version (25.4), Latvia's roster on the 25th.
 - **Dec 23, 20:20** (2:20 PM Central; a usage limit from 18:35 to 19:40, it went on by itself) **Live site**: 19 commits of number fixes from the review of staging. The ones a manager could
   meet: once the trade deadline is past, a deal is worth what it brings from next season on; playoff and title odds don't read 100% or 0% before it's settled; cap room counts the players
   who come back from injured reserve; three-team trades name the right sender; on the Monday before a lock the pages count the week that starts, not the one that ended. All of main's own

@@ -13,7 +13,7 @@ prospects did the day before, every morning from December 27 to January 6. It's 
 **1. The auction room is ready for you to try with people, and it's free.** [This guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md) takes about
 10 minutes in your browser. The computer plays every team nobody has signed in to, so two or three people are enough. **Try it alone first, on one
 phone:** no real phone has used it yet, and I can't test the public address from here. Three evenings were played here with made-up managers, and what they
-stumbled over is fixed. A second set of rules, written separately, now replays whole auctions and checks every price, winner and clock. The settings that need your word are on
+stumbled over is fixed. The settings that need your word are on
 [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.
 
 **2. The new version of the site is ready for your yes.** The menu has about 50 pages instead of 69, and every old link still works. Look at
@@ -29,16 +29,15 @@ what I kept, joined or dropped, and how to get a page back. The switch and the w
 - **[Try a lineup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup?view=try):** move players in and out, free agents too, and watch your chance to win change.
 - **The search box:** ask it "cap space Gators" or "when do lineups lock", or type a trade: "Makar for Quinn Hughes".
 - **[A trade in short](https://gavinpastreich.github.io/dynasty-puck/staging/#/trade):** one line per team saying whether the deal helps and why. Keep a deal you're still talking about.
-- **[The season so far, in pictures](https://gavinpastreich.github.io/dynasty-puck/staging/#/records?view=review):** every card saves as a picture for the group chat.
 
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right; about 30
-smaller things weren't and are fixed. The two that mattered most: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of the 14 teams, and the owners of 13
-players whose names are spelled differently elsewhere (Kindel, Perreault, Stützle, Vladar) never got a message about their line changes.
+smaller things weren't and are fixed. The two that mattered most: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of the 14 teams, and 13 players whose
+names are spelled differently elsewhere never set off a line-change message.
 
 **6. The failed-run emails are fixed for good.** One bad night no longer emails you, because the next one usually puts it right. You only hear about trouble that lasts
-two days or more, when the live site really is out of date. The first refresh with the new rules ran clean today.
+two days or more, when the live site really is out of date.
 
-**To announce it:** two 40-second films for the group chat, made from the real pages: [how the auction room works](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_IN_40_SECONDS.mp4) and [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_IN_40_SECONDS.mp4). Also pictures of [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_FOR_THE_CHAT.png) and [the auction test night](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/TEST_NIGHT_FOR_THE_CHAT.png).
+**For the group chat:** 40-second films of [how the auction room works](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_IN_40_SECONDS.mp4) and [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_IN_40_SECONDS.mp4), and pictures of [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_FOR_THE_CHAT.png) and [the test night](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/TEST_NIGHT_FOR_THE_CHAT.png).
 **Still to come:** the last World Juniors roster (Latvia, due December 25). **Two questions that can wait** are under "What needs you".
 
 ## In one minute
