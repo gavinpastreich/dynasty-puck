@@ -54,6 +54,7 @@
       var E = DP.E, me = hsh.q.team || DP.state.team;
       var fas = E.P.filter(function (p) { return !p.gm && p.r && p.projGP >= 5; });
       var h = '<div class="page-head"><h1>' + ui.icon('fa') + 'Free-Agent Finder</h1><p class="sub">' + fas.length + ' unowned players with a ' + DP.sy(0) + ' projection' + (me ? ', ranked by fit for ' + U.teamChip(me, { b: 1 }) + ': the change in your expected ' + DP.sy(0) + ' category wins if you add the player (your lineup re-optimized every week, replacing whoever he bumps).' : '. Pick a team to rank them by fit.') + '</p></div>';
+      if (E.seasonOver()) h += '<div class="callout">The ' + DP.sy(0) + ' season is over: the numbers here are that season\'s. For who is worth signing next, see the auction prices in the <a href="#/auction">Auction War Room</a> and your own <a href="#/offseason">Offseason Planner</a>.</div>';
       h += '<div class="controls"><label>Fit for ' + ui.teamSelect('fa-team', me, 'No team (rank by WAR)') + '</label><span class="small muted" id="fa-status"></span></div>';
       if (me) {
         var s = DP.teamSummary()[me], order = E.CATS.map(function (c, i) { return i; }).sort(function (a, b) { return s.z[a] - s.z[b]; });

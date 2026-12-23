@@ -183,6 +183,7 @@
       el.innerHTML = h;
       U.qs('#pv-w', el).addEventListener('change', function (e) { DP.go('preview', null, { w: e.target.value }); });
       if (!E.weekGames(w).length) { U.qs('#pv-out', el).innerHTML = '<p class="muted">Who meets whom here is settled by ' + (wk.po > 1 ? 'playoffs round ' + (wk.po - 1) : 'the final standings') + '. The <a href="#/playoffs">Playoff Picture</a> has the bracket as it looks now.</p>'; return; }
+      if (E.now() >= E.lockTime(wi) && (E.nowWeek() > wi || E.seasonOver())) U.qs('.controls', el).insertAdjacentHTML('afterend', '<div class="callout small">This week has been played: <a href="' + U.hash('weekly', null, { w: w }) + '">see what happened</a>. Below is what a preview says with today\'s rosters and projections.</div>');
       setTimeout(function () { (DP.loadDepthLog || function (cb) { cb(null); })(function (L) {
         if (!U.qs('#pv-out', el)) return;
         var games = DP.E.weekGames(w), cards = [], text = ['Dynasty Puck: ' + (wk.po ? 'Playoffs round ' + wk.po : 'Week ' + w) + ' preview (' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ')', ''];

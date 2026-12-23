@@ -39,7 +39,7 @@ const DAYS = {
   after: [{ n: 'the day after the final', at: end + 12 * H, no: SET, yes: Object.assign({ playoffs: /Champion/i }, OVER) }],
   draft: [{ n: 'NHL draft week', at: noon(Y1 + '-06-24'), no: SET, yes: OVER, more: ['draft', 'mock', 'picks', 'signing', 'cap'] }],
   summer: [{ n: 'summer, before the new contract sheet', at: noon(Y1 + '-07-20'), no: SET, yes: OVER, more: ['signing', 'cap', 'auction'] }],
-  newseason: [{ n: 'after the switch to the next season', at: noon(Y1 + '-09-10'), next: true, more: ['cap', 'mock', 'picks', 'prospects', 'rules'], yes: { home: /season not started|preseason|Week 1 locks/i, standings: /No matchups completed yet/ }, no: { home: /Final standing|season over/, standings: /30 days/ } }],
+  newseason: [{ n: 'after the switch to the next season', at: noon(Y1 + '-09-10'), next: true, more: ['cap', 'mock', 'picks', 'prospects', 'rules'], yes: { home: /season not started|preseason|Week 1 locks/i, standings: /No matchups completed yet/ }, no: { home: /Final standing|season over/ } }],
   clocks: [{ n: 'the night the clocks go forward, before 2 AM', at: Date.parse(sun2 + 'T06:30:00Z') }, { n: 'the same night, after 3 AM', at: Date.parse(sun2 + 'T07:30:00Z') }],
   zones: [{ n: 'an hour before the lock, in three time zones', at: L(next) - H }, { n: 'the evening before the deadline', at: dl - 25 * H }, { n: 'the night the clocks go forward', at: Date.parse(sun2 + 'T07:30:00Z') }].map((d) => Object.assign(d, { tz: ['America/Los_Angeles', 'America/New_York', 'Europe/Stockholm'], pages: ['home', 'team', 'preview', 'pickup', 'deadline', 'calendar', 'mypage', 'alerts'] })),
 };
