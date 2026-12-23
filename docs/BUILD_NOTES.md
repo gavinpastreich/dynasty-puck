@@ -3315,3 +3315,31 @@ What they found, fixed at the cause:
 - **Sideways scroll**: the header between 521 and 720 px, the phone's search list once the keyboard was put away, and the
   Matchup page's lineups between 861 and 1280 px. Measure it on a phone as `scrollWidth` against the width that was set:
   with Playwright's `isMobile`, `innerWidth` grows with the page and hides it.
+
+## Tables your way (2026-12-23)
+
+Every sortable table is drawn by `ui.table` (ui.js); `assets/js/tables.js` (`DP.tset`) holds what a manager can change about one.
+Somebody who changes nothing has nothing stored and sees the table as the page draws it.
+- **Columns** (`dp_tcols`, by `route|element id`): a Columns button on tables of seven columns or more. A choice is the order
+  (`o`, only once something was moved), the hidden keys (`h`) and the optional ones shown (`s`), read against the columns the
+  site has that day: a key that is gone is passed over, a new column shows after its neighbor on the left. **So a column's `k`
+  is its name for ever: change its heading or place freely, not its key.** `off: true` = offered in the panel, not shown at
+  first; `lead: 1` = the name column when it isn't the first; `ph: 1` = next to the name on a phone; `variant` on the table =
+  one place that shows tables with different columns (Players' four parts). The CSV has the columns shown; the panel gives all.
+- **Saved views** (`dp_tviews`): the page's own address options, filters (by their label), search, order and columns under a
+  name. While one is open, changes belong to it until "Keep changes" or another chip. The link carries it readably in `tv=`.
+- **The heading row** stays by CSS on a table that fits (`.tbl-wrap.fits`, over 860 px wide). Elsewhere the table sits in a
+  scroll box of its own, so `DP.tset.heads()` lays one fixed copy (`.fhead`) under the site's header while a table passes it:
+  out of the page's flow, hidden from screen readers, a press on it presses the real heading. The first column sticks at
+  every width (`.wide`: the table doesn't fit).
+- **Phones**: search and one Filters button on a line, the choices behind it, the ones in use as chips (`.tbl-tools.tf`).
+- **Back to where you were** (app.js, `keepPage`): the page you leave is kept as its own elements (the last five) and put back
+  whole, so a page needn't remember anything itself: open cards, "show more", typed text, sideways scroll, the focused name.
+  Not kept: the scoreboard, the auction room, a page still working (`U.working`, a "Loading…" text, a data file on its way).
+  Thrown away when a stored setting changed (`U.onStore`: a star or the compare list only where it is listed), the data, the
+  team, the theme or the width did, or after 20 minutes; then the page is drawn again with its tables as they were
+  (`ui._tstate`, also after a reload or when a phone dropped the tab: `dp_here`). A page that works for a while should use
+  `U.inTurns`, and say "Loading …" while it waits, or it may be kept unfinished.
+- A table drawn again into the same place with the same columns and order keeps its search, filters and sort.
+- **Checks**: `tableset_check.js` (columns, views, links, headings, a phone's filters), `back_check.js` (sets things on a page,
+  opens a player, comes back, compares; `all` = every page).
