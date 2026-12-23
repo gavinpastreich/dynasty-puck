@@ -18,8 +18,8 @@
     toggle: function (k) {
       var W = DP.watch.all(), q = W[k] ? null : watchedNhl(k), V = !W[k] && !q && DP.radarView ? DP.radarView() : null, row = V && V.by[k];
       if (W[k]) delete W[k];
-      else if (q) W[k] = { d: new Date().toISOString().slice(0, 10), n: q.n, dv: +(q.DV || 0).toFixed(1) };   // an NHL player: his dynasty value that day
-      else W[k] = { s: row ? +row.stock.toFixed(2) : null, r: row ? row.rank : null, d: new Date().toISOString().slice(0, 10), n: row ? row.p.n : k };
+      else if (q) W[k] = { d: U.today(), n: q.n, dv: +(q.DV || 0).toFixed(1) };   // an NHL player: his dynasty value that day
+      else W[k] = { s: row ? +row.stock.toFixed(2) : null, r: row ? row.rank : null, d: U.today(), n: row ? row.p.n : k };
       U.store.set('watch', W);
       return !!W[k];
     },

@@ -8,7 +8,7 @@
   function before() {
     if (was !== null) return; was = root.dataset.theme || 'dark'; root.dataset.theme = 'light';
     var m = U.qs('#main'), h = m && m.querySelector('h1'), d = document.createElement('div'); if (!m) return;
-    d.className = 'prt-h'; d.innerHTML = '<b>Dynasty Puck HQ</b><span>' + esc([h ? h.textContent.trim() : '', DP.state.team ? U.teamName(DP.state.team) : ''].filter(Boolean).join(' · ')) + '</span><span>Printed ' + esc(U.date(new Date())) + (DP.meta && DP.meta.built ? ' · data of ' + esc(U.builtText()) : '') + '</span>';
+    d.className = 'prt-h'; d.innerHTML = '<b>Dynasty Puck HQ</b><span>' + esc([h ? h.textContent.trim() : '', DP.state.team ? U.teamName(DP.state.team) : ''].filter(Boolean).join(' · ')) + '</span><span>Printed ' + esc(U.date(new Date(U.today() + 'T12:00:00Z'))) + (DP.meta && DP.meta.built ? ' · data of ' + esc(U.builtText()) : '') + '</span>';
     m.insertBefore(d, m.firstChild);
     // a chosen value reads as text: a dropdown on paper is only its value
     opened = [].slice.call(m.querySelectorAll('select')).filter(function (s) { return s.offsetParent && s.selectedIndex >= 0; }).map(function (s) { var t = document.createElement('span'); t.className = 'prt-v'; t.textContent = s.options[s.selectedIndex].text; s.parentNode.insertBefore(t, s); return t; }).concat([d]);

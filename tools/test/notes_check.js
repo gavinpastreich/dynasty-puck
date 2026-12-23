@@ -63,6 +63,13 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(await page.locator('#wl-notes tbody tr').count() === 3 && /Asked for in October\. <b>No<\/b>/.test(await page.evaluate(() => document.querySelector('#wl-notes').textContent)) && !(await wide()), 'the list has all three, the note as typed');
   await page.evaluate((id) => document.querySelector('[data-ndel="' + id + '"]').click(), K2); await page.waitForTimeout(200);
   ok(await page.locator('#wl-notes tbody tr').count() === 2 && !(await store())[K2], 'one is removed');
+  await page.evaluate((id) => DP.notes.note(id, 'Written meanwhile'), N1); await page.click('#undo'); await page.waitForTimeout(200); r = await store();
+  ok(r[K2] && r[K2].g === 'keep' && r[N1].t === 'Written meanwhile', 'and put back, without losing what was written about another player meanwhile', r);
+  await page.evaluate(([a, b]) => { DP.notes.del(a); DP.notes.note(b, ''); }, [K2, N1]);
+  { // an evening on the west coast: Greenwich is a day ahead, the reader isn't
+    const c = await browser.newContext({ timezoneId: 'America/Los_Angeles' }), q = await c.newPage(); await q.clock.setFixedTime(new Date('2026-12-24T03:30:00Z')); await c.route(/^https?:/, (x) => x.abort()); await q.goto(K.URL0 + '#/rules'); await q.waitForSelector('#main .foot', { state: 'attached' });
+    const d = await q.evaluate((id) => { DP.notes.set(id, 'want'); DP.watch.toggle(Object.keys(DP.radarView().by)[0]); window.dispatchEvent(new Event('beforeprint')); return [DP.notes.all()[id].d, Object.values(DP.watch.all())[0].d, (document.querySelector('.prt-h').textContent.match(/Printed (\w+ \d+)/) || [])[1]]; }, N1);
+    ok(d.join() === '2026-12-23,2026-12-23,Dec 23', 'a tag, a star and a printed page carry the day it is where the reader is', d); await c.close(); }
   await go('players'); await page.waitForSelector('#main table');
   const F = page.locator('#main select').filter({ has: page.locator('option[value="t"]', { hasText: 'With a note' }) });
   if (await F.count()) { await page.tap('#main [data-r=flt]'); await F.first().selectOption('any'); await page.waitForTimeout(400); ok(await page.locator('#main .tbl-wrap tbody tr:visible').count() === 2, 'the Players table can show only them'); } else ok(false, 'the Players table has the filter');

@@ -76,6 +76,8 @@
     if (!(d instanceof Date) || isNaN(d)) return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });   // as before ("Invalid Date")
     return (DF || (DF = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }))).format(d);
   };
+  // today where the reader is, as '2026-12-23' (toISOString is a day ahead every evening in North America)
+  U.today = function () { return new Date().toLocaleDateString('en-CA'); };
   U.qs = function (sel, root) { return (root || document).querySelector(sel); };
   U.qsa = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   U.by = function (f, desc) { return function (a, b) { var x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1); }; };

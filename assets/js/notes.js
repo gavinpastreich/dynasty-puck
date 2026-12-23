@@ -41,7 +41,7 @@
   function change(id, f) {
     var A = all(), p = by(id), r = Object.assign({}, A[id]); f(r);
     if (!r.g) delete r.g; if (!r.t) delete r.t;
-    if (r.g || r.t) { r.d = new Date().toISOString().slice(0, 10); r.n = p ? p.n : r.n; A[id] = r; } else delete A[id];
+    if (r.g || r.t) { r.d = U.today(); r.n = p ? p.n : r.n; A[id] = r; } else delete A[id];
     if (!U.store.set('notes', A)) U.toast('This browser won\'t keep it: its storage is full or switched off', 6000);
     marks(id); tell(id);
   }
@@ -95,8 +95,9 @@
     var box = b.closest('[data-nbox]'), id = box ? box.dataset.nbox : b.dataset.ndel;
     if (b.dataset.nadd) { b.hidden = true; var t = U.qs('.nb-t', box); t.hidden = false; U.qs('textarea', t).focus(); return; }
     if (b.dataset.ndel) {
-      var was = U.store.raw('notes'), nm = (all()[id] || {}).n || 'this player'; N.del(id);
-      U.undo('Your tag and note on ' + nm + ' are gone', function () { U.store.put('notes', was); marks(id); tell(id); }); return;
+      var was = all()[id], nm = (was || {}).n || 'this player'; N.del(id);
+      // (his alone: another player's note may have been written since)
+      U.undo('Your tag and note on ' + nm + ' are gone', function () { var A = all(); if (was) A[id] = was; U.store.set('notes', A); marks(id); tell(id); }); return;
     }
     var on = b.getAttribute('aria-pressed') !== 'true', k = b.dataset.ntag; N.set(id, on ? k : '');
     U.qsa('[data-nbox]').forEach(function (x) { if (x.dataset.nbox === id) U.qsa('[data-ntag]', x).forEach(function (y) { var z = on && y.dataset.ntag === k; y.classList.toggle('on', z); y.setAttribute('aria-pressed', String(z)); }); });
