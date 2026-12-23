@@ -1,0 +1,73 @@
+// Back to where you were: on each page a manager sets things (filters, a sort, "show more", a search, open cards, "More", a
+// place far down), opens a player's full page from there and comes back. Is it all as it was left?
+//   node tools/test/back_check.js                 the pages used most, phone and laptop; exit 1 on a difference
+//   node tools/test/back_check.js all [phone]     every page (about three minutes)
+//   node tools/test/back_check.js fa,prospects    these pages
+//   DP_ROOT=path                                  another copy of the site
+const K = require('./page_kit.js');
+const MOST = ['home', 'mypage', 'players', 'fa', 'prospects', 'radar?tab=rank', 'pickup', 'values', 'injuries', 'team/ROO?view=roster', 'movers', 'breakout', 'form', 'finder', 'cap?view=calls', 'draft'];
+const arg = process.argv[2], only = arg && !/^(all|phone|laptop)$/.test(arg) ? arg.split(',') : null, t0 = Date.now(), size = process.argv.slice(2).filter((a) => /^(phone|laptop)$/.test(a))[0];
+
+// the state of what a manager can set on a page, as text
+const STATE = () => {
+  const m = document.getElementById('main'), vis = (e) => e.getClientRects().length > 0, out = {}, near = (e) => { const c = e.closest('.card, details'), h = c && c.querySelector('h2, h3, summary'); return h ? h.textContent.trim().slice(0, 30) : ''; };
+  const put = (k, v) => { let n = 1, q = k; while (q in out) q = k + ' #' + ++n; out[q] = v; };
+  m.querySelectorAll('select, input[type=search], input[type=text], input[type=number], input[type=range], input:not([type])').forEach((e) => put('control ' + (e.id || e.dataset.r || e.getAttribute('aria-label') || ''), e.value));
+  m.querySelectorAll('input[type=checkbox], input[type=radio]').forEach((e) => put('box ' + (e.id || e.name || ''), e.checked));
+  m.querySelectorAll('details').forEach((e) => put('card "' + e.querySelector('summary').textContent.trim().slice(0, 40) + '"', e.open));
+  m.querySelectorAll('[aria-expanded]').forEach((e) => put('open ' + (e.getAttribute('aria-label') || e.textContent.trim()).slice(0, 40), e.getAttribute('aria-expanded')));
+  m.querySelectorAll('.seg button, [role=tab], [aria-pressed]').forEach((e) => put('choice ' + e.textContent.trim().slice(0, 30) + ' [' + near(e) + ']', e.classList.contains('on') || e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-pressed') === 'true'));
+  m.querySelectorAll('.tbl-wrap').forEach((w) => { const t = w.querySelector('table'); if (t && t.tBodies[0] && vis(w)) put('table [' + near(w) + ']', t.tBodies[0].rows.length + ' rows, ' + (t.tHead ? t.tHead.textContent.replace(/\s+/g, ' ').slice(0, 200) : '') + ' ' + [...t.tBodies[0].rows].slice(0, 2).map((r) => r.cells[0].textContent.trim().slice(0, 30)).join(' / ') + ', across ' + Math.round(w.scrollLeft)); });
+  put('hidden rows shown', m.querySelectorAll('.xall').length);
+  put('place', Math.round(window.scrollY)); put('address', location.hash);
+  return out;
+};
+// change what can be changed without leaving the page's address
+const SET = async () => {
+  const m = () => document.getElementById('main'), h0 = location.hash, wait = (ms) => new Promise((f) => setTimeout(f, ms)), vis = (e) => e.getClientRects().length > 0, fire = (e, t) => e.dispatchEvent(new Event(t, { bubbles: true })), did = [];
+  const tabs = [...m().querySelectorAll('.seg button:not(.on)')].filter((b) => vis(b) && !b.closest('.tbl-tools') && !/share|copy/i.test(b.textContent)).slice(0, 1);
+  for (const b of tabs) { const was = location.hash; b.click(); await wait(250); if (location.hash !== was) { did.push('(address) ' + b.textContent.trim()); } else did.push(b.textContent.trim()); }
+  const hs = location.hash;
+  const own = [...m().querySelectorAll('select')].filter((s) => vis(s) && s.options.length > 1 && !s.closest('.tbl-tools'));
+  if (own[0] && hs === h0) { const s = own[own.length - 1]; s.selectedIndex = (s.selectedIndex + 1) % s.options.length; fire(s, 'change'); did.push('select ' + (s.id || '')); await wait(400); }
+  for (const t of [...m().querySelectorAll('.tbl-tools')].filter(vis).slice(0, 2)) {
+    const box = t.parentNode, f = t.querySelector('select'), th = () => [...box.querySelectorAll('th.sortable')].filter(vis);
+    if (f && f.options.length > 1) { f.selectedIndex = 1; fire(f, 'change'); did.push('filter'); }
+    if (th().length > 3) { th()[2].click(); did.push('sort'); }
+    const more = box.querySelector('[data-more=page]'); if (more) { more.click(); did.push('show more'); }
+    const w = box.querySelector('.tbl-wrap'); if (w && w.scrollWidth > w.clientWidth + 60) { w.scrollLeft = 50; did.push('sideways'); }
+  }
+  [...m().querySelectorAll('details:not([open]) > summary')].filter(vis).slice(0, 2).forEach((s) => { s.click(); did.push('open ' + s.textContent.trim().slice(0, 20)); });
+  [...m().querySelectorAll('.fold-b[aria-expanded=false], .hm[aria-expanded=false], [data-xrows]')].filter(vis).slice(0, 3).forEach((s) => { s.click(); did.push('more'); });
+  return did;
+};
+(async () => {
+  const bad = []; let n = 0, did = 0;
+  for (const phone of size ? [size === 'phone'] : [true, false]) {
+    const S = await K.open({ team: 'ROO', phone, size: { width: 1280, height: 860 } }), P = S.page;
+    const pages = only || (arg === 'all' ? (await K.routes(P)).filter((r) => !/^player$/.test(r)) : MOST);
+    for (const r of pages) {
+      await K.go(P, r); const a = await P.evaluate(SET); await K.settle(P, 6000);
+      // a name well down the page: scrolled there, then its panel and "Full page"
+      const y = await P.evaluate(() => { const L = [...document.querySelectorAll('#main a[data-pid]')].filter((e) => e.getClientRects().length), e = L[Math.floor(L.length * 0.6)]; window.__pid = e ? e.dataset.pid : null; if (e) window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 420); else window.scrollTo(0, 500); return scrollY; });
+      await P.waitForFunction(() => !DP.U.busy, null, { timeout: 20000 }).catch(() => {}); await P.waitForTimeout(350);
+      const was = await P.evaluate(STATE);
+      if (await P.evaluate(() => { const e = window.__pid && [...document.querySelectorAll('#main a[data-pid]')].filter((x) => x.dataset.pid === __pid && x.getClientRects().length).sort((a, b) => Math.abs(a.getBoundingClientRect().top - 420) - Math.abs(b.getBoundingClientRect().top - 420))[0]; if (!e) return false; e.click(); return true; })) await P.waitForTimeout(80);
+      if (!(await P.evaluate(() => { const b = document.querySelector('#modal-bg.qv.open .qv-b a.primary'); if (b) b.click(); return !!b; }))) await P.evaluate(() => DP.go('player', DP.E.P[3].id));
+      await P.waitForFunction(() => /^#\/player\//.test(location.hash) && document.querySelector('#main .phead')); await P.waitForTimeout(450);
+      await P.goBack(); await P.waitForFunction((h) => location.hash === h, was.address, { timeout: 3000 }).catch(() => {});
+      await P.waitForTimeout(150); const soon = await P.evaluate(() => Math.round(scrollY)); await K.settle(P, 8000); await P.waitForTimeout(phone ? 350 : 250);
+      const now = await P.evaluate(STATE), diff = Object.keys(was).filter((k) => k === 'place' ? Math.abs(was[k] - now[k]) > 3 : was[k] !== now[k]);
+      n++; did += a.length;
+      diff.forEach((k) => bad.push((phone ? 'phone' : 'laptop') + ' ' + r + ': ' + k + ': ' + String(was[k]).slice(0, 90) + ' -> ' + String(now[k]).slice(0, 90)));
+      if (!diff.length && Math.abs(soon - was.place) > 3) bad.push((phone ? 'phone' : 'laptop') + ' ' + r + ': the place comes back late (' + soon + ', then ' + was.place + ')');
+      S.errs.splice(0).forEach((e) => bad.push(r + ': ' + e));
+      if (process.env.VERBOSE) diff.forEach((k) => console.log('    ' + k + ': ' + String(was[k]).slice(0, 260) + ' -> ' + String(now[k]).slice(0, 260)));
+      if (process.env.VERBOSE) console.log((phone ? 'phone ' : 'laptop ') + r + ': ' + (diff.length || 'ok') + '  [' + a.join(', ') + ', at ' + y + ']');
+    }
+    await S.browser.close();
+  }
+  bad.forEach((b) => console.log('✗ ' + b));
+  console.log((bad.length ? '✗ ' : '✓ ') + n + ' pages left for a player and come back to, ' + did + ' things set, ' + bad.length + ' not as they were left (' + Math.round((Date.now() - t0) / 1000) + ' s)');
+  process.exit(bad.length ? 1 : 0);
+})();

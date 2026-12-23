@@ -50,12 +50,13 @@
   U.inTurns = function (list, fn, done, alive) {
     var i = 0, n = list.length;
     if (!n) { if (done) done(); return; }
+    U.busy = (U.busy || 0) + 1;   // (app.js: a page still working isn't one to keep)
     (function step() {
-      if (alive && !alive()) return;
+      if (alive && !alive()) { U.busy--; return; }
       var t0 = Date.now();
-      while (i < n) { fn(list[i], i); i++; if (Date.now() - t0 > 40) break; }
-      if (i < n) setTimeout(step, 0);
-      else if (done) { if (Date.now() - t0 > 10) setTimeout(function () { if (!alive || alive()) done(); }, 0); else done(); }
+      try { while (i < n) { fn(list[i], i); i++; if (Date.now() - t0 > 40) break; } } catch (e) { U.busy--; throw e; }
+      if (i < n) { setTimeout(step, 0); return; }
+      U.busy--; if (done) { if (Date.now() - t0 > 10) setTimeout(function () { if (!alive || alive()) done(); }, 0); else done(); }
     })();
   };
   U.uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
@@ -68,8 +69,8 @@
   U.store = {
     get: function (k, def) { try { var v = localStorage.getItem(PFX + k); if (v === null && DP.STAGING) v = localStorage.getItem('dp_' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
     // true when saved; false when the browser refused it (storage full, private mode, blocked site data)
-    set: function (k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
-    del: function (k) { try { localStorage.removeItem(PFX + k); } catch (e) { /* ignore */ } }
+    set: function (k, v) { try { var s = JSON.stringify(v); if (U.onStore && localStorage.getItem(PFX + k) !== s) U.onStore(k); localStorage.setItem(PFX + k, s); return true; } catch (e) { return false; } },
+    del: function (k) { try { if (U.onStore && localStorage.getItem(PFX + k) !== null) U.onStore(k); localStorage.removeItem(PFX + k); } catch (e) { /* ignore */ } }
   };
 
   // teams

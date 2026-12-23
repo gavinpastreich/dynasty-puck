@@ -29,7 +29,8 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-watch]'); if (!b) return;
     var on = DP.watch.toggle(b.dataset.watch);
-    U.qsa('[data-watch="' + b.dataset.watch + '"]').forEach(function (x) { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.textContent = x.classList.contains('mini') ? (on ? '★' : '☆') : (on ? '★ Watching' : '☆ Watch'); });
+    // (and on the pages kept for Back)
+    var sel = '[data-watch="' + b.dataset.watch + '"]'; (DP.keptPages ? DP.keptPages() : []).reduce(function (L, m) { return L.concat(U.qsa(sel, m)); }, U.qsa(sel)).forEach(function (x) { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.textContent = x.classList.contains('mini') ? (on ? '★' : '☆') : (on ? '★ Watching' : '☆ Watch'); });
     U.toast(on ? 'Added to your watchlist (Prospect Radar → Watchlist)' : 'Removed from your watchlist');
   });
   // the Radar's Watchlist tab
