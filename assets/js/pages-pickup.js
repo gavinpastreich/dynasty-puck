@@ -9,6 +9,21 @@
   // what a free agent costs: Fantrax's listed salary for him (the league minimum when it lists none)
   DP.faSalary = function (p) { return p.sal ? p.sal / 1e6 : (DP.E.RULES.minSalary || 1); };
 
+  // the dead cap a drop leaves, in words
+  DP.deadText = function (p) {
+    var dc = DP.E.deadCap(p).filter(function (v) { return v > 0; });
+    return dc.length ? U.m(dc[0]) + ' dead cap this season' + (dc.length > 1 ? ', ' + U.m(DP.E.sum(dc)) + ' over ' + dc.length + ' seasons' : '') : 'no dead cap';
+  };
+  // the free agents worth a look for a week: healthy, with NHL games in it, the n with the most weekly value (without the
+  // categories given up), plus the best quarter of n (10 at least) at defense and in goal even when no skater ranks below them
+  // (the top 80 were all forwards and D, so "Pos: G" listed nobody while a team risked the goalie minimum. HQ usability test)
+  DP.faPool = function (wi, punt, n) {
+    var E = DP.E, get = function () { return E.P.filter(function (p) { return !p.gm && p.r && !E.injuredOut(p, wi) && (E.games(p, wi).N || 0) > 0; }).map(function (p) { return { p: p, wv: E.weeklyValue(p, wi) }; }); };
+    var pool = (punt.length ? E.withWeights(DP.mycats.zero(punt), get) : get()).sort(function (a, b) { return b.wv - a.wv; }).map(function (x) { return x.p; }), out = pool.slice(0, n), per = Math.max(10, Math.round(n / 4));
+    [function (p) { return p.slot === 'D' || p.fd; }, function (p) { return p.G; }].forEach(function (is) { pool.filter(is).slice(0, per).forEach(function (p) { if (out.indexOf(p) < 0) out.push(p); }); });
+    return out;
+  };
+
   // punt: the categories you're giving up (mycats.js, your own team only). They count for nothing in what a free agent adds
   // (gain) and in who starts with him (E.withWeights); the expected categories now (e0) and the win chances count them all
   DP.pickupData = function (me, wi, n) {
@@ -31,16 +46,9 @@
     // player can't go back down and dropping one gives away a prospect, so those are never suggested
     var drops = E.roomMoves(me, wi, starters).slice(0, Math.max(4, need));
     var freed = drops.slice(0, need).reduce(function (t, d) { return t + d.free; }, 0);
-    var pool = keep(function () { return E.P.filter(function (p) { return !p.gm && p.r && !E.injuredOut(p, wi) && (E.games(p, wi).N || 0) > 0; })
-      .map(function (p) { return { p: p, wv: E.weeklyValue(p, wi) }; }); }).sort(function (a, b) { return b.wv - a.wv; });
-    // the top free agents by weekly value, plus the best defensemen and goalies even when no skater ranks below them
-    // (the top 80 were all forwards and D, so "Pos: G" listed nobody while a team risked the goalie minimum. HQ usability test)
-    var N = n || 80, per = Math.max(10, Math.round(N / 4)), cands = pool.slice(0, N);
-    [function (p) { return p.slot === 'D' || p.fd; }, function (p) { return p.G; }].forEach(function (is) {
-      pool.filter(function (c) { return is(c.p); }).slice(0, per).forEach(function (c) { if (cands.indexOf(c) < 0) cands.push(c); });
-    });
-    var rows = cands.map(function (c) {
-      var p = c.p, A1 = keep(function () { return week(ros.concat([p])); }), P1 = E.matchupProbs(A1, B), e1 = exp(P1);
+    var N = n || 80, per = Math.max(10, Math.round(N / 4));
+    var rows = DP.faPool(wi, punt, N).map(function (p) {
+      var A1 = keep(function () { return week(ros.concat([p])); }), P1 = E.matchupProbs(A1, B), e1 = exp(P1);
       var starts = A1.lu.F.concat(A1.lu.D, A1.lu.G).some(function (x) { return x.p === p; });
       var bumped = starts ? K0.lu.F.concat(K0.lu.D, K0.lu.G).map(function (x) { return x.p; }).filter(function (q) { return !A1.lu.F.concat(A1.lu.D, A1.lu.G).some(function (x) { return x.p === q; }); })[0] : null;
       var by = P1.map(function (x, k) { return (x.w + x.t / 2) - (Q0[k].w + Q0[k].t / 2); });
@@ -68,15 +76,17 @@
       h += '<div class="hero" style="--tc:' + U.teamColor(X.opp) + '"><div class="hero-id">' + U.teamBadge(X.opp, 'xl') + '<div class="hero-tx"><h2 class="hero-h">vs ' + esc(U.teamName(X.opp)) + '</h2><p class="sub">' + (w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n) + ' · ' + esc(DP.lockText(wi)) + '</p></div></div>' +
         '<div class="hero-rec"><div class="big num">' + U.fmt(X.e0, 1) + '</div><div class="small">expected cats now · <span data-pk-o0>…</span> to win the week</div><div class="small">vs <b>' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + '</b></div>' + (X.oppSet && DP.bestOdds ? '<div class="u-mts small" title="' + esc(DP.bestOddsNote) + '">Both teams\' best lineups, as on the Weekly Matchup: <b data-pk-best>…</b></div>' : '') + '</div>' +
         '<div class="hero-sel small"><a href="' + U.hash('matchup', null, { w: wi + 1 }) + '">' + ui.icon('eye') + ' The whole matchup →</a></div></div>';
+      // straight into Try a lineup with that player in it (pages-trylineup.js), while the week's lineups can still change
+      var tryIt = function (r) { return DP.tryLu && lw !== null && wi >= lw ? '<a class="btn sm pk-try" href="' + DP.tryLu.href(r.p.id, wi, X.oppSet ? 'set' : 'best', me) + '" title="See the week with ' + esc(r.p.n) + ' in the lineup">' + ui.icon('swap') + '<span>Try in ' + (me === DP.state.team ? 'my' : 'this') + ' lineup</span></a>' : ''; };
       if (best.length) {
         h += '<div class="grid g2"><div class="card"><h2>Best adds for ' + (w.po ? 'playoffs round ' + w.po : 'week ' + w.n) + '</h2><div class="hint">Win chance with each one added (' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks against their lineup).</div><ul class="list-plain" id="pk-best">' +
           best.map(function (r, k) {
-            return '<li>' + ui.pcell(r.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + r.g + ' games · <b class="good">' + U.sgn(r.gain, 2) + ' cats</b><br>win <span data-pk-o0>…</span> → <b data-pk-o="' + k + '">…</b></span></li>';
+            return '<li>' + ui.pcell(r.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + r.g + ' games · <b class="good">' + U.sgn(r.gain, 2) + ' cats</b><br>win <span data-pk-o0>…</span> → <b data-pk-o="' + k + '">…</b>' + (tryIt(r) ? '<br>' + tryIt(r) : '') + '</span></li>';
           }).join('') + '</ul></div>';
         h += '<div class="card"><h2>Making room</h2><div class="hint">' + (X.full ? (X.need > 1 ? 'Your Active + Bench has ' + X.n + ' of ' + X.lim + ', already over the limit, so a pickup needs ' + X.need + ' spots freed (Cap after counts the first ' + X.need + ' below).' : 'Your Active + Bench is full (' + X.n + ' of ' + X.lim + '), so a pickup needs a spot.') + ' Cheapest first: IR, then a Minors slot, then the drop that costs least (his dynasty value plus any dead cap it leaves):' : 'You have ' + (X.lim - X.n) + ' open Active + Bench spot' + (X.lim - X.n > 1 ? 's' : '') + ': no drop needed.') + ' Cap space now ' + U.m(X.space) + '; a free agent costs his Fantrax salary (' + U.m(E.RULES.minSalary || 1) + ' minimum).</div>' +
           (X.full ? '<ul class="list-plain">' + X.drops.map(function (d) {
-            var dc = d.how === 'drop' ? E.deadCap(d.p).filter(function (v) { return v > 0; }) : [], inj = d.p.inj && d.p.inj[0];
-            return '<li>' + ui.pcell(d.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + (d.how === 'IR' ? 'injured: move to IR' + (inj && !/OUT|IR|Injured/i.test(inj) ? ' (listed ' + esc(inj) + ': if Fantrax lets him into an IR slot)' : '') : d.how === 'minors' ? 'MNR: move to a Minors slot' : 'drop (' + esc(d.p.ct) + ' ' + U.m(d.p.sal26) + ')') + '<br>frees ' + U.m(d.free) + (dc.length ? ' · ' + U.m(dc[0]) + ' dead cap this season' + (dc.length > 1 ? ', ' + U.m(E.sum(dc)) + ' over ' + dc.length + ' seasons' : '') : d.how === 'drop' ? ' · no dead cap' : '') + '</span></li>';
+            var inj = d.p.inj && d.p.inj[0];
+            return '<li>' + ui.pcell(d.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + (d.how === 'IR' ? 'injured: move to IR' + (inj && !/OUT|IR|Injured/i.test(inj) ? ' (listed ' + esc(inj) + ': if Fantrax lets him into an IR slot)' : '') : d.how === 'minors' ? 'MNR: move to a Minors slot' : 'drop (' + esc(d.p.ct) + ' ' + U.m(d.p.sal26) + ')') + '<br>frees ' + U.m(d.free) + (d.how === 'drop' ? ' · ' + DP.deadText(d.p) : '') + '</span></li>';
           }).join('') + '</ul>' : '') + '</div></div>';
       } else h += '<div class="callout">No free agent with games that week raises your expected category wins against ' + esc(U.teamName(X.opp)) + '. Your lineup is already as good as the pool allows.</div>';
       h += '<div class="u-mt card flush"><h2>Free agents with games that week</h2><div class="hint">The ' + X.nTop + ' with the most weekly value, plus the best ' + X.per + ' defensemen and ' + X.per + ' goalies. Δ cats = change in expected category wins against ' + esc(U.teamName(X.opp)) + ' ' + (X.punt.length ? 'without ' + DP.mycats.names(X.punt) + ', ' : '') + 'with him added and your lineup re-optimized (0 = he wouldn\'t crack your lineup). "Cap after" assumes the first move under Making room when your roster is full.</div><div id="pk-t" class="u-pad u-padb"></div></div>';
@@ -89,7 +99,7 @@
         cols: [
           { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p, { pos: 1 }); } },
           { k: 'g', l: 'Games', cls: 'num', title: 'NHL games this week (▲ soft / ▼ tough opponents)', v: function (r) { return r.g; }, f: function (r) { return r.g + DP.oppTag(r.p, E.games(r.p, wi)); } },
-          { k: 'gain', l: 'Δ cats', cls: 'num', title: 'How many more categories your best lineup can expect to win that week with him in it', v: function (r) { return r.gain; }, f: function (r) { return r.gain > 0.005 ? '<b>' + ui.delta(r.gain, 2) + '</b>' : '<span class="faint">0</span>'; } }].concat(focusCol).concat([
+          { k: 'gain', l: 'Δ cats', cls: 'num', title: 'How many more categories your best lineup can expect to win that week with him in it', v: function (r) { return r.gain; }, f: function (r) { return r.gain > 0.005 ? '<b>' + ui.delta(r.gain, 2) + '</b>' : '<span class="faint">0</span>'; } }].concat(focusCol).concat(DP.tryLu && lw !== null && wi >= lw ? [{ k: 'try', l: 'Try', title: 'See the week with this player in the lineup, and who makes room', cls: 'nw', v: null, f: tryIt }] : []).concat([
           // what it replaces and the cap after it come before the category moves: on a phone they were off the screen
           // and the moves wrapped one to a line (third HQ usability test)
           { k: 'bump', l: 'Replaces', cls: 'nw', title: 'Who leaves your best lineup for him', v: null, f: function (r) { return r.bumped ? '<span class="small">' + esc(r.bumped.n) + '</span>' : '<span class="faint small">–</span>'; } },
