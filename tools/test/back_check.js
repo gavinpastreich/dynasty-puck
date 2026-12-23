@@ -15,13 +15,15 @@ const STATE = () => {
   const m0 = document.getElementById('main'), vis = (e) => e.getClientRects().length > 0, out = {}, near = (e) => { const c = e.closest('.card, details'), h = c && c.querySelector('h2, h3, summary'); return h ? h.textContent.trim().slice(0, 30) : ''; };
   // (a view made ready out of sight and not opened yet isn't something that was left in a state)
   const m = { querySelectorAll: (q) => [...m0.querySelectorAll(q)].filter((e) => !e.closest('[data-ahead]')) };
+  // (a headshot that can't be loaded turns into the player's initials, whenever the browser gets to it: not something that was set)
+  const said = (e) => { const c = e.cloneNode(true); c.querySelectorAll('.av, .noimg').forEach((x) => x.remove()); return c.textContent.trim(); };
   const put = (k, v) => { let n = 1, q = k; while (q in out) q = k + ' #' + ++n; out[q] = v; };
   m.querySelectorAll('select, input[type=search], input[type=text], input[type=number], input[type=range], input:not([type])').forEach((e) => put('control ' + (e.id || e.dataset.r || e.getAttribute('aria-label') || ''), e.value));
   m.querySelectorAll('input[type=checkbox], input[type=radio]').forEach((e) => put('box ' + (e.id || e.name || ''), e.checked));
   m.querySelectorAll('details').forEach((e) => put('card "' + e.querySelector('summary').textContent.trim().slice(0, 40) + '"', e.open));
-  m.querySelectorAll('[aria-expanded]').forEach((e) => put('open ' + (e.getAttribute('aria-label') || e.textContent.trim()).slice(0, 40), e.getAttribute('aria-expanded')));
-  m.querySelectorAll('.seg button, [role=tab], [aria-pressed]').forEach((e) => put('choice ' + e.textContent.trim().slice(0, 30) + ' [' + near(e) + ']', e.classList.contains('on') || e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-pressed') === 'true'));
-  m.querySelectorAll('.tbl-wrap').forEach((w) => { const t = w.querySelector('table'); if (t && t.tBodies[0] && vis(w)) put('table [' + near(w) + ']', t.tBodies[0].rows.length + ' rows, ' + (t.tHead ? t.tHead.textContent.replace(/\s+/g, ' ').slice(0, 200) : '') + ' ' + [...t.tBodies[0].rows].slice(0, 2).map((r) => r.cells[0].textContent.trim().slice(0, 30)).join(' / ') + ', across ' + Math.round(w.scrollLeft)); });
+  m.querySelectorAll('[aria-expanded]').forEach((e) => put('open ' + (e.getAttribute('aria-label') || said(e)).slice(0, 40), e.getAttribute('aria-expanded')));
+  m.querySelectorAll('.seg button, [role=tab], [aria-pressed]').forEach((e) => put('choice ' + said(e).slice(0, 30) + ' [' + near(e) + ']', e.classList.contains('on') || e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-pressed') === 'true'));
+  m.querySelectorAll('.tbl-wrap').forEach((w) => { const t = w.querySelector('table'); if (t && t.tBodies[0] && vis(w)) put('table [' + near(w) + ']', t.tBodies[0].rows.length + ' rows, ' + (t.tHead ? t.tHead.textContent.replace(/\s+/g, ' ').slice(0, 200) : '') + ' ' + [...t.tBodies[0].rows].slice(0, 2).map((r) => said(r.cells[0]).slice(0, 30)).join(' / ') + ', across ' + Math.round(w.scrollLeft)); });
   put('hidden rows shown', m.querySelectorAll('.xall').length);
   put('place', PLACE()); put('address', location.hash);
   return out;
