@@ -1665,25 +1665,40 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 /* Auction room (pages-auctionroom.js): the league's own live auction */
 .linkbtn { background: none; border: 0; padding: 0; color: var(--link); cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .aur { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
-.aur-side { display: grid; gap: 12px; position: sticky; top: 60px; max-height: calc(100vh - 76px); overflow: auto; overscroll-behavior: contain; }
+.aur-side { display: grid; gap: 12px; position: sticky; top: 108px; max-height: calc(100vh - 124px); overflow: auto; overscroll-behavior: contain; }
 .aur-side .card { margin: 0; }
 .aur-side h2 { margin-top: 0; }
 .aur-h { font-size: 1.05rem; margin: 6px 0 8px; }
 .aur-h3 { font-size: .9rem; margin: 12px 0 6px; color: var(--ink2); }
-.aur-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; font-size: .9rem; }
-.aur-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); flex: none; }
+.aur-nar { display: none; }   /* .aur-wide: only with room for it; .aur-nar: only on a phone or small tablet */
+#aur-bar { display: contents; }   /* so the money line below can stay on screen the whole way down the page */
+.aur-bar { display: flex; align-items: center; gap: var(--s-2) 10px; margin: 0 0 var(--s-2); font-size: var(--fs-md); }
+.aur-bt { flex: 1; min-width: 0; }
+.aur-dot { width: 10px; height: 10px; border-radius: var(--r-full); background: var(--warn); flex: none; }
 .aur-dot.good { background: var(--good); box-shadow: 0 0 0 3px var(--good-bg); }
 .aur-dot.bad { background: var(--bad); } .aur-dot.info { background: var(--link); }
-.aur-conn { color: var(--muted); }
-.aur-st { margin-left: auto; }
-.aur-me { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 12px; margin: 0 0 12px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line2); font-size: .9rem; }
-.aur-me > a.btn { margin-left: auto; }
-.aur-filter .btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.aur-filter .grow { flex: 1; }
+.aur-conn { color: var(--muted); margin-right: var(--s-2); }
+.aur-test { color: var(--ink2); margin-left: var(--s-2); }
+.aur-me { position: sticky; top: calc(var(--top-h) + 4px); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-height: 42px; padding: 5px 12px; margin: 0 0 12px; border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 12px color-mix(in srgb, var(--bg) 70%, transparent); font-size: var(--fs-md); }
+.aur-me > a:not(.btn) { color: inherit; }
+.aur-me .aur-more { display: inline-flex; flex-wrap: wrap; gap: 6px 16px; margin-right: auto; }
+.aur-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 var(--s-2); }
+.aur-filter .aur-h { margin: 0; } #aur-filter { scroll-margin-top: calc(var(--top-h) + 62px); } #aur-tp .card { scroll-margin-top: calc(var(--top-h) + 58px); }
+.aur-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .aur-chips::-webkit-scrollbar { display: none; }
+.aur-chips .btn { flex: none; }
+.aur-alnote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; margin: 0 0 10px; }
+.aur-alnote > span { flex: 1 1 190px; }
+.aur-nums { list-style: none; margin: 0; padding: 0; }
+.aur-nums li { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line2); } .aur-nums li:first-child { border-top: 0; }
+.aur-tn { position: absolute; top: 3px; left: calc(50% + 9px); min-width: 17px; padding: 0 4px; border-radius: var(--r-full); background: var(--card2); border: 1px solid var(--line); color: var(--ink); font-size: var(--fs-micro); font-weight: 600; line-height: 1.35; text-align: center; }
+.aur-tabs a { position: relative; }
+.aur-since ul { margin: var(--s-1) 0 var(--s-2); padding-left: 18px; } .aur-since li { margin: 3px 0; } .aur-since .controls { margin: 0; }
 .aur-lots { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; margin-bottom: 14px; }
-.aur-lot { background: var(--card); border: 1px solid var(--line2); border-left: 5px solid var(--tc); border-radius: 10px; padding: 10px 12px; min-width: 0; }
-.aur-lot.lead { box-shadow: 0 0 0 1px var(--good) inset; }
-.aur-lot.watch { box-shadow: 0 0 0 1px var(--warn) inset; }
+.aur-lot { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line2); border-left: 5px solid var(--line); border-radius: var(--r-lg); padding: 10px 12px; min-width: 0; }
+/* the edge says how you stand, nothing else: green, you lead; red, you were outbid */
+.aur-lot.lead { border-left-color: var(--good); } .aur-lot.out { border-left-color: var(--bad); }
+.aur-lh .aur-pn { flex: 1; } .aur-pline { display: block; } .aur-htd { white-space: nowrap; } .aur-star ~ .aur-pline { margin-left: 38px; }
+.aur-bid .badge { vertical-align: 4px; margin-left: 4px; }
 .aur-lh { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; }
 .aur-pn { min-width: 0; overflow-wrap: anywhere; }
 .aur-clkw { text-align: right; flex: none; }
@@ -1698,6 +1713,14 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-f input { width: 0; flex: 1; min-width: 60px; min-height: 36px; }
 .aur-f .btn { min-height: 36px; }
 .aur-meta { margin-top: 6px; }
+.aur-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: auto; padding-top: 6px; } .aur-foot .linkbtn { color: inherit; }
+/* a phone's bid box: near the top, clear of the keyboard */
+.modal:has(.aur-bidm) { width: min(420px, 100%); }
+.aur-bidm h2 { margin: 0; padding-right: 44px; min-height: 0; }
+.aur-bidm #aur-bmt p { margin: 6px 0 10px; } .aur-bmc { margin-left: 8px; }
+.aur-bidm #aur-bma { font-size: 20px; font-weight: 700; min-height: 46px; }
+.aur-bidm .aur-hint { min-height: 2.9em; color: var(--ink2); }
+.aur-bmb { display: flex; gap: 8px; } .aur-bmb .btn { flex: 1; min-height: 46px; padding: 6px 8px; white-space: normal; line-height: 1.2; }
 .aur-pl { list-style: none; margin: 8px 0 0; padding: 0; }
 .aur-pl li { display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: space-between; align-items: center; padding: 6px 0; border-top: 1px solid var(--line2); }
 .aur-pl .aur-pn { flex: 1 1 190px; }
@@ -1757,20 +1780,41 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-rules li { margin: 4px 0; }
 .aur-turn { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 #aur-si code { overflow-wrap: anywhere; }
+/* signed out: one card with the way in, in place of controls that would do nothing */
+main:has(.aur-door) #aur-bar ~ *, main:has(.aur-door) .page-head .sub { display: none; }
+.aur-door { max-width: 520px; margin: var(--s-4) auto; padding: var(--s-5); text-align: center; }
+.aur-door > .gi { width: 40px; height: 40px; color: var(--accent); }
+.aur-door h2 { margin: var(--s-2) 0; font-size: var(--fs-xl); text-wrap: balance; }
+.aur-doorb { display: grid; gap: var(--s-2); max-width: 300px; margin: var(--s-4) auto; }
+.aur-doorb .btn.primary { min-height: 46px; font-size: var(--fs-lg); }
+#aur-lf2 .btn.primary { width: 100%; min-height: 44px; }
+.aur-addr { margin-top: var(--s-2); color: var(--muted); }
 .modal code { overflow-wrap: anywhere; }
-@media (max-width: 900px) {
+@media (max-width: 860px) {
   .aur { grid-template-columns: minmax(0, 1fr); }
   .aur-side { position: static; max-height: none; overflow: visible; }
+  .aur-wide { display: none !important; } .aur-nar { display: revert; } .aur-nar.sr-only { display: inline; }
+  body:has(.aur-tabs a) #tabbar { display: none; } .aur-tabs:empty { display: none; }
+  /* the room's title is on the tab above it: the first screen is for the players */
+  main:has(.aur[data-sec]):not(:has(.aur-door)) .page-head { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  .aur-dot.good + .aur-bt .aur-conn { display: none; }
+  .aur-filter .aur-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .aur-chips { width: 100%; } .aur-bt { font-size: var(--fs-sm); } .aur-test { margin-left: 2px; }
+  .aur-me { top: calc(var(--top-h) + 1px); justify-content: space-between; gap: 2px 10px; min-height: 38px; padding: 5px 16px; margin: 0 -16px 10px; border-width: 1px 0; border-radius: 0; } .aur-me .teamchip { display: none; }
+  /* one part of the room at a time */
+  .aur[data-sec] #aur-nom, .aur[data-sec] #aur-queue, .aur[data-sec] #aur-mine, .aur[data-sec] #aur-feed, .aur[data-sec] #aur-try, .aur[data-sec]:not([data-sec=bids]) .aur-main > * { display: none; }
+  .aur[data-sec=bids] #aur-try, .aur[data-sec=nom] #aur-nom, .aur[data-sec=nom] #aur-queue:not([hidden]), .aur[data-sec=nom] .aur-main > #aur-turn, .aur[data-sec=team] #aur-mine:not([hidden]), .aur[data-sec=chat] #aur-feed { display: block; }
+  .aur:not([data-sec=bids]) { gap: 0; }
+  .aur[data-sec=chat] .aur-feed { max-height: none; }
+  .aur-act .btn { flex: 1; min-height: 44px; }
 }
+@media (max-width: 380px) { .aur-me { font-size: var(--fs-sm); } }
 @media (max-width: 600px) {
-  .aur-me { gap: 4px 12px; font-size: .85rem; }
-  .aur-me > a.btn { margin-left: 0; }
   .aur-lots { grid-template-columns: minmax(0, 1fr); }
-  .aur-st { margin-left: 0; }
   .aur-lot .btn, .aur-pl .btn, .aur-adm .btn { min-height: 40px; }
   .aur-f input { min-height: 40px; }
 }
-/* the 🔔 Alerts window */
+/* the Alerts window */
 .aur-alh { font-size: 1rem; margin: 16px 0 4px; }
 .aur-alk { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-size: .9rem; color: var(--ink); }
 .aur-alk input { margin-top: 3px; flex: none; }
@@ -1859,8 +1903,7 @@ tr.cutline td { border-bottom: 2px solid var(--accent); }
 .ds-keep .chip { cursor: pointer; font: inherit; font-size: .8rem; color: var(--ink2); padding: 5px 11px; min-height: 32px; }
 .ds-keep .chip.on { border-color: var(--accent); color: var(--ink); text-decoration: line-through; }
 
-/* trying the auction room: the test bar, the checklist, reports */
-.aur-test { margin: 0 0 8px; }
+/* trying the auction room: the checklist, reports */
 .aur-try { margin: 0; }
 .aur-try summary { cursor: pointer; min-height: 28px; }
 .aur-try ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
