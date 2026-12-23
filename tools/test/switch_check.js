@@ -51,7 +51,7 @@ const server = http.createServer((q, r) => {
   const offlineCopy = async (p) => { await p.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise((d) => navigator.serviceWorker.addEventListener('controllerchange', d)); }); };
 
   // ---- 1. first visit
-  const A = await device(KEPT), p = A.p; ok(await visit(p), 'the site opens with what the live site kept');
+  const A = await device(Object.assign({ dp_visitAt: String(Date.now() - 36e5) }, KEPT)), p = A.p; ok(await visit(p), 'the site opens with what the live site kept');
   const got = await p.evaluate((KEPT) => {
     const o = { changed: [], lost: [], unread: [] }, val = (k) => JSON.parse(KEPT[k]), eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     Object.keys(KEPT).forEach((k) => { if (localStorage.getItem(k) !== KEPT[k]) o.changed.push([k, localStorage.getItem(k)]); });
@@ -82,8 +82,10 @@ const server = http.createServer((q, r) => {
   const plan = await p.evaluate(() => ({ calls: DP.planOf('SPG'), mine: DP.myPlan.of('SPG').all.map((x) => x.id), here: DP.E.rosters.SPG.map((x) => x.id) })), old = Object.keys(names.plan).filter((id) => plan.here.includes(id));
   ok(old.length > 2 && old.every((id) => (names.plan[id].rebuy ? plan.mine.includes(id) : JSON.stringify(plan.calls[id]) === JSON.stringify(names.plan[id]))), 'the offseason plan\'s calls', plan);
   ok(await p.evaluate((q) => JSON.stringify(DP.U.store.get('mockq_SPG')) === q, KEPT.dp_mockq_SPG), 'the mock draft queue');
-  await to(p, 'home'); const card = await p.evaluate(() => { const c = document.querySelector('#newscard'); return c && [...c.querySelectorAll('li')].map((x) => [x.querySelector('b').textContent, (x.querySelector('a') || {}).hash]); });
-  ok(card && card.length === 3 && card[0][1] === '#/tour?at=tour-went', 'the Dashboard says first where the pages went', card);
+  // one box says what changed and where the pages went; the ordinary news waits, and doesn't come up afterwards
+  await to(p, 'home'); const box = () => p.evaluate(() => [...document.querySelectorAll('#newlook, #newscard')].map((x) => x.id + ' ' + [...x.querySelectorAll('a')].map((a) => a.hash).join(' '))); const b1 = await box();
+  ok(b1.length === 1 && /^newlook .*#\/tour\?at=went-list/.test(b1[0]), 'the Dashboard says once what changed, with where the pages went', b1);
+  await p.click('#newlook [data-act="look-seen"]'); await to(p, 'rules'); await to(p, 'home'); const b2 = await box(); ok(!b2.length, 'and neither box is there after Got it', b2);
   for (const r of ['home', 'mypage', 'matchup', 'players', 'team/SPG', 'trade', 'cap', 'live', 'mock']) { const t = await to(p, r); ok(!broke(t), 'opens: #/' + r, t.slice(0, 120)); }
   ok(!errs.length, 'no page errors on the first visit', errs.splice(0));
 
@@ -99,7 +101,7 @@ const server = http.createServer((q, r) => {
   ok(!errs.length, 'no page errors on a second visit or offline', errs.splice(0)); await A.ctx.close();
 
   // ---- 4. the slow phone. Its offline copy has the older page; the new one takes longer than sw.js waits
-  { const B = await device(KEPT), q = B.p; S.page = BEFORE; S.now = false; await q.goto(AT + 'manifest.json'); await offlineCopy(q);
+  { const B = await device(Object.assign({ dp_visitAt: String(Date.now() - 36e5) }, KEPT)), q = B.p; S.page = BEFORE; S.now = false; await q.goto(AT + 'manifest.json'); await offlineCopy(q);
     await q.evaluate(async (h) => { const c = await caches.open('dp-v1'); await c.put(location.href.replace('manifest.json', ''), new Response(h, { headers: { 'content-type': 'text/html' } })); }, BEFORE);
     S.page = NOW; S.now = true; S.slow = 4600; await q.goto(AT + '#/matchup').catch(() => {});
     const said = await q.waitForFunction(() => /Getting the new version/.test((document.querySelector('#main') || {}).innerText || ''), null, { timeout: 9000 }).then(() => true, () => false);

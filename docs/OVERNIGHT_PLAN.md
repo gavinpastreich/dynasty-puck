@@ -192,8 +192,8 @@ of section 9.
 
 | # | Job | Why | Size |
 |---|---|---|---|
-| 10.1 | **Rehearse the switch in a copy:** merge staging into the live branch, run the nightly's steps on it, open the result, and go back again | December 30 should be a button, not an adventure | L |
-| 10.2 | **Devices that already know the site:** a phone with the live site's saved settings, stars, plans and offline copy gets the new version | Nobody may lose his lists or be stuck on the old pages | M |
+| 10.1 | **Done.** **Rehearse the switch in a copy:** merge staging into the live branch, run the nightly's steps on it, open the result, and go back again | December 30 should be a button, not an adventure | L |
+| 10.2 | **Done.** **Devices that already know the site:** a phone with the live site's saved settings, stars, plans and offline copy gets the new version | Nobody may lose his lists or be stuck on the old pages | M |
 | 10.3 | **Done. "Where did it go?"** Somebody who uses the live site every day does his ten usual things on staging, on a phone | 22 pages moved; old habits are the test | M |
 | 10.4 | **One evening, fourteen people:** an auction night played by personalities (eager, slow, lost, on a bad phone, commissioner under pressure), start to Fantrax entry | The room was changed a lot since its last test with fresh eyes | L |
 | 10.5 | Auction leftovers: a big-button bid view, two orange Bid buttons in My plan, small links, the strip that covers a line | Known, small, visible on the night | M |
@@ -209,7 +209,7 @@ Added December 23, 08:30 UTC. Things a manager does every week or every day, mad
 
 | # | Job | Why | Size |
 |---|---|---|---|
-| 11.1 | **Try a lineup:** put players in and out of next week's lineup and see your chance to win and each category move at once; start from Fantrax's lineup or the best one, copy the result for Fantrax or the chat | The site says what is best, but not what your own idea is worth | L |
+| 11.1 | **Done.** **Try a lineup:** put players in and out of next week's lineup and see your chance to win and each category move at once; start from Fantrax's lineup or the best one, copy the result for Fantrax or the chat | The site says what is best, but not what your own idea is worth | L |
 | 11.2 | **A star keeps the view:** star a page with its filters and tab (Transactions, my watchlist, defensemen under 24), and put it on the phone's bar | A star opens the page's front door today, not where you were | M |
 | 11.3 | **Your Dashboard:** hide a card you never read, move one up, back to normal in one tap | My Page is for builders; most people only want one card gone | M |
 | 11.4 | **On the phone's home screen:** the number of things that need you on the app's icon, and a long press that offers Lineup, Live and Trade | One look, without opening it | S |

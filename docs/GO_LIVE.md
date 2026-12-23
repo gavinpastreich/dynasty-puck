@@ -74,7 +74,7 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 ## What managers will notice
 
 - **A new menu**: 50 pages in eight parts instead of 72. Old links, favorites and phone buttons open the right place, the search knows
-  the old names, and Start Here lists what went where. The Dashboard's news says so first.
+  the old names, and Start Here lists what went where. A note on the Dashboard says so once, until it is tapped away.
 - **A new look**, a Settings page (dark, light, text size), notes and tags on players, "What needs me today".
 - **Player values move a little** (projections use ice time now): 0.4 points on average, more than 2 for 23 of 622 owned players,
   up most for Schaefer (+6.8) and Drysdale (+6.0). Playoff odds move by 3 points at most, title odds by 2. Measured on December 23.
