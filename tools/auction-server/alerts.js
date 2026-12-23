@@ -81,7 +81,19 @@ function make(o) {
     return { id: X.id, v: X.v, status: X.status, paused: !!X.paused, turn: X.turn && X.order ? X.order[X.turn.i] || null : null,
       lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), seq: X.seq, done: new Map(X.done.map((d) => [d.id + ':' + d.soldAt, { by: d.ret || d.void ? null : d.by, pid: d.pid }])), tok: Object.assign({}, X.tok) };
   }
-  function reset() { prev = S() ? snap(S()) : null; }
+  function reset() { prev = S() ? snap(S()) : null; pauseNews(); }
+  const pauseKey = (X) => X.id + ':' + X.paused.at;
+  function pauseItem(X) {
+    const why = String(X.paused.why || '').replace(/\.\s*$/, '');
+    return { k: 'room', ic: '⏸', t: 'The auction is paused' + (/^Restored from a backup/.test(why) ? ': it was put back to an earlier copy, so later bids don\'t count. Check your lots and max bids' : why ? ': ' + why : '') + (/clocks (are )?stopped/i.test(why) ? '' : '. Clocks are stopped') };
+  }
+  // paused by the server itself and not told yet: it came back after an outage, or the auction was put back from a backup. Both
+  // happen before the next look for changes, which would find nothing new (D.paused: the last pause told, so a restart says it once)
+  function pauseNews() {
+    const X = S(); if (!X || X.status !== 'live' || !X.paused || !X.paused.auto || D.paused === pauseKey(X)) return;
+    D.paused = pauseKey(X); save();
+    X.teams.forEach((x) => deliver(x.t, 'room', pauseItem(X)));
+  }
   // a lot's alert, said as it stands now (when it is sent, and again when an email goes later)
   function lotText(form, t, L) {
     const lead = L.by === t, at = fm(L.bid) + ', ends ' + when(L.ends);
@@ -135,7 +147,8 @@ function make(o) {
       if (P.done.has(d.id + ':' + d.soldAt) || d.ret || d.void || !inLeague(d.by) || fixed.has(d.id)) return;
       ev.push([d.by, 'won', { k: 'won:' + d.id, ic: '✅', t: 'You won ' + pn(d.pid) + ' for ' + fm(d.bid) + (d.htd ? ' (you pay ' + fm(d.pay) + ' with the hometown discount)' : '') + ': ' + d.term + (d.term === 1 ? ' year' : ' years') }]);
     });
-    if (cur.turn && cur.turn !== P.turn && cur.status === 'live' && inLeague(cur.turn)) ev.push([cur.turn, 'turn', { k: 'turn', ic: '🎯', t: 'Your turn to nominate' + (X.turn.ends ? ', by ' + when(X.turn.ends) : '') }]);
+    // (not while it's paused: the team on the clock hears when the auction runs again, with its new time)
+    if (cur.turn && !cur.paused && (cur.turn !== P.turn || P.paused) && cur.status === 'live' && inLeague(cur.turn)) ev.push([cur.turn, 'turn', { k: 'turn', ic: '🎯', t: 'Your turn to nominate' + (X.turn.ends ? ', by ' + when(X.turn.ends) : '') }]);
     // a slow auction (nominations): a team that had none left gets one back (a lot closed, or the commissioner gave one),
     // so it can put a player up again; the auction moves on as fast as teams hear about it
     if (X.settings.nomMode === 'tokens' && cur.status === 'live' && P.status === 'live') {
@@ -147,7 +160,7 @@ function make(o) {
     const all = (it) => X.teams.forEach((x) => ev.push([x.t, 'room', Object.assign({}, it)]));
     if (cur.status === 'live' && P.status === 'setup') all({ k: 'room', ic: '🔨', t: 'The auction is open: players can be put up and bid on' });
     if (cur.status === 'done' && P.status !== 'done') all({ k: 'room', ic: '🏁', t: 'The auction is over' });
-    else if (cur.paused && !P.paused) all({ k: 'room', ic: '⏸', t: 'The auction is paused' + (/^Restored from a backup/.test(X.paused.why || '') ? ': it was put back to an earlier copy, so later bids don\'t count. Check your lots and max bids' : X.paused.why ? ': ' + X.paused.why : '') + '. Clocks are stopped' });
+    else if (cur.paused && !P.paused) { D.paused = pauseKey(X); save(); all(pauseItem(X)); }
     else if (!cur.paused && P.paused && cur.status === 'live') all({ k: 'room', ic: '▶️', t: 'The auction is running again: the clocks have restarted' });
     ev.forEach((e) => deliver(e[0], e[1], e[2]));
   }
