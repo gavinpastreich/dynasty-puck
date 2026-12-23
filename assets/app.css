@@ -279,7 +279,8 @@ hr.sep { border: 0; border-top: 1px solid var(--line2); margin: 14px 0; }
   .search input { width: 150px; }
   .brand .full { display: none; }
 }
-@media (max-width: 520px) {
+/* up to 760px (a phone on its side, a small tablet): at 540-720px the full header was up to 154px wider than the screen */
+@media (max-width: 760px) {
   .top { gap: 6px; padding: 8px 10px; }
   .brand > span:not(.logo) { display: none; }
   .teambtn { padding: 6px 7px; }
@@ -287,7 +288,7 @@ hr.sep { border: 0; border-top: 1px solid var(--line2); margin: 14px 0; }
   .top .iconbtn { flex: none; }
   .teambtn .tn { max-width: 74px; overflow: hidden; text-overflow: ellipsis; }
 }
-@media (max-width: 430px) {
+@media (max-width: 450px) {
   /* the search box got 18px beside the team name and the Fantrax pill (fifth HQ usability test): the team's badge is enough here */
   .teambtn .tn { display: none; }
   .search { flex: 1; min-width: 0; }
@@ -295,6 +296,8 @@ hr.sep { border: 0; border-top: 1px solid var(--line2); margin: 14px 0; }
   .search input { width: 100%; max-width: none; }
   .search input::placeholder { color: transparent; }
   .search .results { right: auto; left: 0; width: 88vw; }
+}
+@media (max-width: 430px) {
   h1 { font-size: 1.3rem; }
   .stat .v { font-size: 1.2rem; }
   .modal .mbody { padding: 14px 12px 18px; }
