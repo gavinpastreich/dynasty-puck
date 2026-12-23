@@ -300,8 +300,8 @@ Added December 23, 13:00 UTC.
 |---|---|---|---|
 | 17.1 | **Done.** **Summer on the Dashboard and the Team Hub:** "What needs me today" names the contract calls still to make and then follows the Offseason Planner's next step up to the auction; cap space is next season's; the Team Hub has no lineup view until autumn | From April to September the first page said "nothing needs you today" with four contracts to decide | S |
 | 17.2 | **Done.** **Player pictures** under Settings: photos, initials or names only | Long lists load less, and a phone's table has room for one more column | S |
-| 17.3 | **A picture for the group chat** on the day the new version goes live: four screens and five lines, made by one command | A message with a picture gets read; the text for it is in docs/GO_LIVE.md already | S |
-| 17.4 | The same for the auction's test night | The invitation is text only | S |
+| 17.3 | **Done.** **A picture for the group chat** (`docs/NEW_SITE_FOR_THE_CHAT.png`) for the day the new version goes live: four screens and five lines, made by one command | A message with a picture gets read; the text for it is in docs/GO_LIVE.md already | S |
+| 17.4 | **Done.** The same for the auction's test night (`docs/TEST_NIGHT_FOR_THE_CHAT.png`) | The invitation is text only | S |
 | 17.5 | Pages read out loud: the ten most used, with a screen reader's own view of them (names, order, tables) | The automatic check finds missing names, not a confusing order | M |
 
 ## Ready for New Year's?

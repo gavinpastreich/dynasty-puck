@@ -27,7 +27,7 @@ awake, with that window open. On a laptop, turn off sleep for the evening.
 1. **Open the setup link** (it's only for you: it holds the setup key). Everything is filled in: 8 players up at once, 3 minutes each,
    at least 45 seconds left after a bid. Pick **Your own team** if you want to bid too, and press **Create the auction**.
 2. A box with the passwords opens. Press **Copy a message for the group chat** and send it, with the time you'll
-   start: it has the link, the three steps to get in, a link to the quick guide (two pages with pictures) and every team's
+   start (a picture to go before it: `docs/TEST_NIGHT_FOR_THE_CHAT.png`): it has the link, the three steps to get in, a link to the quick guide (two pages with pictures) and every team's
    password. (For the real auction each manager gets their own password, privately.) The quick guide is about the real auction, so
    its clocks are longer, and it has a part on contract calls, which a test skips. The message says so; the **Rules** page has the
    times of the auction you're in.

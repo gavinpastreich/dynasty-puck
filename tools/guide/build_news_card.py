@@ -1,29 +1,47 @@
 #!/usr/bin/env python3
-"""One picture for the group chat: the new version of the site in four screens and a line each.
+"""Pictures for the group chat, four screens and a line each: the new version of the site, and the auction's test night.
 
-    python3 tools/guide/build_news_card.py [out.png]        default: docs/NEW_SITE_FOR_THE_CHAT.png (about half a minute)
+    python3 tools/guide/build_news_card.py site [out.png]        docs/NEW_SITE_FOR_THE_CHAT.png
+    python3 tools/guide/build_news_card.py auction [out.png]     docs/TEST_NIGHT_FOR_THE_CHAT.png
 
-It takes the screens from this checkout with shoot.js (needs Playwright: PW_PATH to point at it) and lays them out at
-1080 x 1350, the size a phone's chat shows without cutting. Words to change are in SCREENS and TOP below.
+Each takes its screens from this checkout with shoot.js or shoot_auction.js (needs Playwright: PW_PATH to point at it; about
+half a minute) and lays them out at 1080 x 1350, the size a phone's chat shows without cutting. The words are in CARDS below.
 """
-import html, json, os, subprocess, sys, tempfile
+import html, os, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-TOP = ("The league site has a new look", "Your team, favorites and plans are still there. Old links still work.")
-SCREENS = [
-    ("today", "What needs you today", "Lineup, injuries and deadlines, first on the Dashboard"),
-    ("live", "Your week, live", "Every category, and your chance to win"),
-    ("short", "A trade in short", "Who it helps, and why, before all the detail"),
-    ("look", "Make it yours", "Dark or light, text size, the order of your pages"),
-]
-SITE = "gavinpastreich.github.io/dynasty-puck"
+CARDS = {
+    "site": {
+        "out": "NEW_SITE_FOR_THE_CHAT.png", "shoot": "shoot.js",
+        "top": ("The league site has a new look", "Your team, favorites and plans are still there. Old links still work."),
+        "screens": [
+            ("today", "What needs you today", "Lineup, injuries and deadlines, first on the Dashboard"),
+            ("live", "Your week, live", "Every category, and your chance to win"),
+            ("short", "A trade in short", "Who it helps, and why, before all the detail"),
+            ("look", "Make it yours", "Dark or light, text size, the order of your pages"),
+        ],
+        "foot": "gavinpastreich.github.io/dynasty-puck"},
+    "auction": {
+        "out": "TEST_NIGHT_FOR_THE_CHAT.png", "shoot": "shoot_auction.js",
+        "top": ("Try our own auction room", "A test night. Nothing counts, so bid like it\u2019s not your money."),
+        "screens": [
+            ("signin", "Easy to get in", "Pick your team, type your password. Your phone remembers it"),
+            ("nominate", "Put a player up", "With HQ\u2019s price for him, and what you can pay"),
+            ("lotbid", "Bid from the couch", "Type your most and it bids for you, or go up a step at a time"),
+            ("refused", "Can\u2019t overbid by accident", "It knows your cap space and your open spots"),
+        ],
+        "foot": "The link and your password come in the next message"},
+}
 
 def main():
-    out = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, "docs", "NEW_SITE_FOR_THE_CHAT.png")
+    if len(sys.argv) < 2 or sys.argv[1] not in CARDS:
+        sys.exit(__doc__)
+    C = CARDS[sys.argv[1]]
+    out = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.join(ROOT, "docs", C["out"])
     with tempfile.TemporaryDirectory() as work:
-        subprocess.run(["node", os.path.join(HERE, "shoot.js"), work] + [s[0] for s in SCREENS], check=True)
-        cards = "".join('<figure><div class="shot"><img src="%s.png" alt=""></div><figcaption><b>%s</b>%s</figcaption></figure>' % (n, html.escape(t), html.escape(d)) for n, t, d in SCREENS)
+        subprocess.run(["node", os.path.join(HERE, C["shoot"]), work] + ([s[0] for s in C["screens"]] if C["shoot"] == "shoot.js" else []), check=True)
+        cards = "".join('<figure><div class="shot"><img src="%s.png" alt=""></div><figcaption><b>%s</b>%s</figcaption></figure>' % (n, html.escape(t), html.escape(d)) for n, t, d in C["screens"])
         page = os.path.join(work, "card.html")
         with open(page, "w", encoding="utf-8") as f:
             f.write("""<!doctype html><meta charset="utf-8"><style>
@@ -35,13 +53,13 @@ h1 { font-size: 50px; line-height: 1.1; letter-spacing: -.02em; }
 header p { color: #9da7b3; font-size: 24px; margin-top: 6px; }
 main { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
 figure { background: #161b22; border: 1px solid #30363d; border-radius: 24px; overflow: hidden; height: 516px; display: flex; flex-direction: column; }
-.shot { flex: 1; overflow: hidden; position: relative; background: #0d1117; }
+.shot { flex: 1; overflow: hidden; position: relative; padding-top: 10px; display: grid; align-content: safe center; }
 .shot img { width: 100%%; display: block; }
 .shot::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(transparent, #161b22); }
 figcaption { padding: 12px 22px 18px; font-size: 22px; color: #9da7b3; }
 figcaption b { display: block; color: #f0883e; font-size: 29px; line-height: 1.25; }
 footer { text-align: center; font-size: 28px; font-weight: 650; margin-top: 26px; }
-</style><header><img src="file://%s/assets/icon-192.png" alt=""><div><h1>%s</h1><p>%s</p></div></header><main>%s</main><footer>%s</footer>""" % (ROOT, html.escape(TOP[0]), html.escape(TOP[1]), cards, SITE))
+</style><header><img src="file://%s/assets/icon-192.png" alt=""><div><h1>%s</h1><p>%s</p></div></header><main>%s</main><footer>%s</footer>""" % (ROOT, html.escape(C["top"][0]), html.escape(C["top"][1]), cards, html.escape(C["foot"])))
         subprocess.run(["node", "-e", """
 const { chromium } = require(process.env.PW_PATH || 'playwright');
 (async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1080, height: 1350 } });
