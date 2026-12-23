@@ -323,5 +323,9 @@ if (DP.league.ros && DP.league.ros.inj) {
   ok(moved.every((p) => p.t === p.nt && p.ft !== p.nt), 'labels: a second E.init keeps the export\'s team in p.ft');
 }
 
+// ---- the league's goalie starts and shots in a playoff week (what a goalie's GAA and SV% weigh in a lineup): the regular
+// season's average for its number of days, not week 1's (six days: 2.9 starts a team against 3.6)
+{ const R = E.REG_WEEKS, day = E.sum(E.weeks.slice(0, R).map((w) => w.days)); let g = 0, s = 0; E.teams.forEach((t) => { for (let w = 0; w < R; w++) { const x = E.teamWeek(E.rosters[t], w).m; g += x.GGP; s += x.SA; } });
+  for (let w = R; w < E.NW; w++) { const k = E.weeks[w].days / day / E.teams.length; ok(near(E.lg.teamGGP[w] / (g * k), 1, 0.03) && near(E.lg.teamSA[w] / (s * k), 1, 0.03), `playoff week ${w + 1}: an average team's goalie starts (${E.lg.teamGGP[w].toFixed(2)}) and shots`); } }
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

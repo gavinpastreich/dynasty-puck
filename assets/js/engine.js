@@ -644,10 +644,12 @@
       E.SIG = sums.map(function (s) { return Math.sqrt(2 * s / n); });
       E.sigTeamMu = E.sigTeamMu.map(function (s) { return s / n; });
       E.sigTeamSd = muSq.map(function (s, c) { return Math.sqrt(Math.max(0, s / n - E.sigTeamMu[c] * E.sigTeamMu[c])); });
-      var nt = E.teams.length;
+      // a playoff week: the regular season's average for its number of days (it had week 1's, a short one)
+      var nt = E.teams.length, days = sum(E.weeks.slice(0, E.REG_WEEKS).map(function (w) { return w.days; }));
       for (var wi2 = 0; wi2 < E.NW; wi2++) {
-        E.lg.teamGGP[wi2] = wi2 < E.REG_WEEKS ? Math.max(1, ggp[wi2] / nt) : E.lg.teamGGP[0];
-        E.lg.teamSA[wi2] = wi2 < E.REG_WEEKS ? Math.max(20, sa[wi2] / nt) : E.lg.teamSA[0];
+        var f = E.weeks[wi2].days / days, reg = wi2 < E.REG_WEEKS;
+        E.lg.teamGGP[wi2] = Math.max(1, (reg ? ggp[wi2] : sum(ggp) * f) / nt);
+        E.lg.teamSA[wi2] = Math.max(20, (reg ? sa[wi2] : sum(sa) * f) / nt);
       }
       E.lg.gFailRate = fails / n;
       // weights: marginal win probability per unit of stat at an even matchup
