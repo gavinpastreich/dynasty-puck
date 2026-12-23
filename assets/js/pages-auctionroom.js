@@ -1783,10 +1783,10 @@
         var v = AU.v, S = AU.state(); if (!v) { U.qs('#aur-tt', el).innerHTML = ''; U.qs('#aur-tp', el).innerHTML = ''; return; }
         var me = AU.me().t, set = v.settings, capsOn = A.capsOn(S), s1 = capsOn && set.caps.length > 1 ? A.season(S, 1) : '';
         paint(U.qs('#aur-tt', el), '<div class="card"><h2>Every team</h2><p class="small muted">Tap a team for its cap sheet. "Can bid up to" is on one player: the money left, less ' + fm(set.minBid) + ' for each other open spot.' + (capsOn ? ' "Going in" is the ' + esc(set.firstSeason) + ' cap space before the auction.' : '') + '</p>' +
-          '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Left now</th><th class="num">Open spots</th><th class="num">Can bid up to</th><th class="num">Won</th><th class="num">Leading</th><th class="num">Going in</th>' + (s1 ? '<th class="num">' + esc(s1) + ' left</th>' : '') + (set.nomMode === 'tokens' ? '<th class="num">Nominations</th>' : '') + '</tr></thead><tbody>' +
+          '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Can bid up to</th><th class="num">Left now</th><th class="num">Open spots</th><th class="num">Won</th><th class="num">Leading</th><th class="num">Going in</th>' + (s1 ? '<th class="num">' + esc(s1) + ' left</th>' : '') + (set.nomMode === 'tokens' ? '<th class="num">Nominations</th>' : '') + '</tr></thead><tbody>' +
           v.teams.map(function (x) {
             var nr = s1 ? A.seasonRoom(S, x.t, 1) : null;
-            return '<tr class="' + (x.t === me ? 'mine' : '') + '"><td><button class="linkbtn" data-team="' + esc(x.t) + '">' + chip(x.t, x.t === open) + '</button></td><td class="num"><b>' + fm(x.money) + '</b></td><td class="num">' + x.spotsLeft + '</td><td class="num"><b>' + fm(Math.max(0, x.maxNow)) + '</b></td><td class="num">' + x.won + (x.paid ? ' · ' + fm(x.paid) : '') + '</td><td class="num">' + x.leads + (x.leads ? ' · ' + fm(x.lead) : '') + '</td><td class="num">' + fm(x.budget) + '</td>' +
+            return '<tr class="' + (x.t === me ? 'mine' : '') + '"><td><button class="linkbtn" data-team="' + esc(x.t) + '">' + chip(x.t, x.t === open) + '</button></td><td class="num"><b>' + fm(Math.max(0, x.maxNow)) + '</b></td><td class="num">' + fm(x.money) + '</td><td class="num">' + x.spotsLeft + '</td><td class="num">' + x.won + (x.paid ? ' · ' + fm(x.paid) : '') + '</td><td class="num">' + x.leads + (x.leads ? ' · ' + fm(x.lead) : '') + '</td><td class="num">' + fm(x.budget) + '</td>' +
               (s1 ? '<td class="num' + (nr != null && nr < 0 ? ' bad' : '') + '">' + (nr == null ? '–' : fm(nr)) + '</td>' : '') + (set.nomMode === 'tokens' ? '<td class="num">' + (v.tok[x.t] || 0) + '</td>' : '') + '</tr>';
           }).join('') + '</tbody></table></div></div>');
         paint(U.qs('#aur-tp', el), open && T(open) ? teamPanel(S, v, open) : '');
@@ -1907,6 +1907,7 @@
         mode0 = v.settings.nomMode;
       }
       draw(); live(el, draw);
+      el.addEventListener('input', function (e) { if (e.target.closest('#aur-cdq')) { saleQ = e.target.value; paint(U.qs('#aur-cd', el), salesAdminHtml()); } });
       el.addEventListener('submit', function (e) {
         var f = e.target, id = f.id; e.preventDefault();
         if (id === 'aur-elev') {
@@ -2000,7 +2001,7 @@
     return '<div class="grid g2"><div class="card"><h2>Auction</h2><div id="aur-cs"></div><div id="aur-cpre"></div><form id="aur-note" class="aur-chat"><input type="text" maxlength="500" placeholder="Tell every team something" aria-label="Announcement to every team"><button class="btn sm">Announce</button></form></div>' +
       '<div class="card"><h2>Players up</h2><div id="aur-cl"></div></div></div>' +
       '<div class="grid g2"><div id="aur-ctest"></div><div id="aur-crep"></div></div>' +
-      '<div class="grid g2"><div class="card"><h2>Sales</h2><div id="aur-cd"></div></div><div class="card"><h2>Enter a sale, or put a player up for a team</h2>' +
+      '<div class="grid g2"><div class="card"><h2>Sales</h2><p id="aur-cdq" hidden><input type="search" placeholder="Find a sale by player or team" aria-label="Find a sale by player or team" autocomplete="off" value="' + esc(saleQ) + '"></p><div id="aur-cd"></div></div><div class="card"><h2>Enter a sale, or put a player up for a team</h2>' +
       '<form id="aur-assign" class="aur-form"><input type="search" id="aur-aq" placeholder="Find a player in the pool" aria-label="Find a player" autocomplete="off"><select name="pid" aria-label="Player"><option value="">Pick a player above</option></select>' +
       '<select name="team" aria-label="Team"><option value="">Team</option>' + v.teams.map(function (x) { return '<option value="' + esc(x.t) + '">' + esc(x.name) + '</option>'; }).join('') + '</select>' +
       '<label>Price or opening bid ($M) <input type="text" name="amt" inputmode="decimal"></label><select name="mode" aria-label="What to do"><option value="sell">He\'s sold (a sale made outside the room)</option><option value="nom">Put him up for bids, as this team</option></select>' +
@@ -2042,12 +2043,16 @@
           '<td class="num">' + fm(x.money) + '</td><td class="aur-tbtn"><button class="btn sm" data-tsave="' + esc(x.t) + '">Save</button>' + (x.cap ? '<button class="btn sm ghost" data-tcap="' + esc(x.t) + '">Cap sheet</button>' : '') + (srv ? '<button class="btn sm ghost" data-tpw="' + esc(x.t) + '">New password</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
+  var saleQ = '';   // the last eight, or what a search finds: forty sales with three buttons each were ten screens on a phone
   function salesAdminHtml() {
-    var v = AU.v, sold = v.done.filter(function (d) { return !d.ret && !d.void; }).slice().reverse();
-    if (!sold.length) return '<p class="muted small">Nothing sold yet.</p>';
-    return '<ul class="aur-adm">' + sold.slice(0, 40).map(function (d) {
+    var v = AU.v, sold = v.done.filter(function (d) { return !d.ret && !d.void; }).slice().reverse(), all = sold.length, box = U.qs('#aur-cdq'), k = A.plain(saleQ), N = k ? 30 : 8;
+    if (box) box.hidden = all <= 8;
+    if (!all) return '<p class="muted small">Nothing sold yet.</p>';
+    if (k) sold = sold.filter(function (d) { return (A.plain(pn(d.pid)) + '|' + A.plain(tname(d.by))).indexOf(k) >= 0; });
+    if (!sold.length) return '<p class="muted small">No sale matches “' + esc(saleQ) + '”.</p>';
+    return '<ul class="aur-adm">' + sold.slice(0, N).map(function (d) {
       return '<li><div><b>' + esc(pn(d.pid)) + '</b> ' + badge(d.by) + ' ' + esc(tname(d.by)) + ' ' + fm(d.bid) + ' · ' + years(d.term) + '</div><div class="controls"><button class="btn sm" data-fixs="' + esc(d.id) + '">Correct the sale</button><button class="btn sm" data-unsell="' + esc(d.id) + '" data-how="reopen" data-ap="' + esc(d.pid) + '">Back up for bids</button><button class="btn sm ghost" data-unsell="' + esc(d.id) + '" data-how="pool" data-ap="' + esc(d.pid) + '">Back to the pool</button></div></li>';
-    }).join('') + '</ul>' + (sold.length > 40 ? '<p class="small faint">The 40 most recent. Older ones are on the history page.</p>' : '');
+    }).join('') + '</ul>' + (sold.length > N ? '<p class="small muted">' + (saleQ ? 'The first ' + N + ' of ' + sold.length + ' that match.' : 'The last ' + N + ' of ' + all + '. Search for an older one.') + '</p>' : '');
   }
   // a team straight to a place, or the whole order at once: one change, one line in the history. A button sends it, not the
   // lists themselves: on a keyboard, every arrow press on a closed list would be a change of its own

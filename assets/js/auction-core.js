@@ -123,7 +123,7 @@
         s.caps = v.slice();
       }
       else if (k === 'nomMode') { if (v !== 'tokens' && v !== 'turns') return { err: 'Nominations are by tokens or turns' }; s.nomMode = v; }
-      else if (k === 'tokenTo') { if (v !== 'nominator' && v !== 'winner') return { err: 'A closed lot gives its nomination back to the nominator or the winner' }; s.tokenTo = v; }
+      else if (k === 'tokenTo') { if (v !== 'nominator' && v !== 'winner') return { err: 'A sold player\'s nomination goes back to whoever put him up or whoever won him' }; s.tokenTo = v; }
       else if (k === 'startAt') { if (!(v === 0 || intIn(v, 1e12, 1e13))) return { err: 'Start time is not a time' }; s.startAt = v; }
       else if (k === 'sleep') {
         if (!v || typeof v !== 'object') return { err: 'Overnight pause settings are missing' };
@@ -789,7 +789,7 @@
   // settings in words, for the history and the commissioner's prompts ("overnight pause 12:00 AM to 8:00 AM → off")
   var SET_NAME = { name: 'name', firstSeason: 'first contract season', minBid: 'minimum bid', step: 'bid step', openSecs: 'clock for a new player',
     extSecs: 'time after a new high bid', extMode: 'a new high bid', extMax: 'the most a clock can be pushed up to', sleep: 'overnight pause', sleepBids: 'bids overnight', nomMode: 'nominations', nomPerTeam: 'nominations per team',
-    tokenTo: 'a closed lot\'s nomination goes to', maxLots: 'most players up at once', nomSecs: 'time to nominate', reserve: 'keep the minimum for open spots',
+    tokenTo: 'a sold player\'s nomination goes to', maxLots: 'most players up at once', nomSecs: 'time to nominate', reserve: 'keep the minimum for open spots',
     htdPct: 'hometown discount', minSalary: 'lowest salary after the discount', wonRfa: 'RFA rights when an auction deal ends under 27', bands: 'contract years by bid', startAt: 'opening time', stepTiers: 'bigger steps',
     unit: 'bid unit', maxBid: 'top bid', lockRules: 'locked rules', test: 'test auction', bots: 'the computer plays the teams nobody has signed in to', caps: 'caps', futureCap: 'a later season over the cap',
     callsWho: 'contract calls made by', callsBy: 'contract calls close', callsDef: 'a contract call not made' };
@@ -1116,7 +1116,7 @@
       case 'cm.end':
         if (S.status === 'done') return 'The auction is already over';
         if (S.status === 'setup') return 'The auction hasn\'t started yet';
-        if (S.lots.length) return 'Close or take down the ' + S.lots.length + ' open lot' + (S.lots.length === 1 ? '' : 's') + ' first';
+        if (S.lots.length) return (S.lots.length === 1 ? 'One player is' : S.lots.length + ' players are') + ' still up: sell or take ' + (S.lots.length === 1 ? 'him' : 'them') + ' down first';
         S.status = 'done'; S.turn = null; S.paused = null; delete S.dry; logE(S, at, { k: 'end', cm: 1 }); return '';
       case 'cm.reopenAuction':
         if (S.status !== 'done') return 'The auction isn\'t over';
@@ -1571,6 +1571,7 @@
     return rows;
   };
   var plain = function (x) { return String(x || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').replace(/[đĐ]/g, 'd').replace(/[æÆ]/g, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  A.plain = plain;
   // a paste as rows of cells. Google Sheets and Excel put quotes round a cell that has a line break, a tab or a quote in it
   // ("" for a quote): its line break doesn't end the row
   function pasteRows(text) {
@@ -1725,7 +1726,7 @@
     return out;
   };
   A.historyCsv = function (S) {
-    var rows = [['#', 'Time (UTC)', 'What', 'Team', 'Player', 'Lot', 'Amount ($M)', 'Undone', 'By the commissioner', 'Note']];
+    var rows = [['#', 'Time (UTC)', 'What', 'Team', 'Player', 'Listing', 'Amount ($M)', 'Undone', 'By the commissioner', 'Note']];
     S.log.forEach(function (e) {
       if (e.k === 'chat') return;
       var p = e.p && S.pool[e.p];
