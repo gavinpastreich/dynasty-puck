@@ -28,6 +28,8 @@ The nightly data is split the same way when index.html has the comment <!-- data
 assets/js/engine.js values young players from their career lines, so those stay in start.js (KEEP). tools/test/parts_check.js
 compares every page with the whole data, and counts any read of a field that hasn't come yet.
 The separate files stay published. Without terser (no network) the site keeps its separate scripts, parts and all.
+
+assets/app.css gets what older phones need (tools/old_css.py): nothing changes in today's browsers.
 """
 import hashlib, json, os, re, subprocess, sys
 
@@ -115,8 +117,21 @@ def split_data(d, html):
     return say
 
 
+def style(d):
+    f = os.path.join(d, 'assets', 'app.css')
+    try:
+        import old_css
+        css = open(f, encoding='utf-8').read()
+        if old_css.NO_MIX not in css:
+            css = old_css.finish(css)
+            open(f, 'w', encoding='utf-8').write(css)
+    except Exception as e:   # (the style sheet as it is still suits every newer browser)
+        print('%s: app.css goes out as it is, without the lines for older phones (%s: %s)' % (d, type(e).__name__, e))
+
+
 def main():
     d, plain = sys.argv[1], '--plain' in sys.argv[2:]
+    style(d)
     page = os.path.join(d, 'index.html')
     html = open(page, encoding='utf-8').read()
     parts = {}
