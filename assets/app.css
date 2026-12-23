@@ -2279,7 +2279,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .aur-form .aur-lat input { margin: 0 4px 0 0; max-width: 100%; }
 .aur-lat p { margin: 4px 0 0; }
 .aur-rept { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
-.aur-reps { max-height: 420px; overflow: auto; }
+.aur-reps { max-height: 420px; overflow: auto; } #aur-ctest:empty { display: none; } #aur-ctest:empty + #aur-crep { grid-column: 1 / -1; }   /* "This test" is only there in a test */
 /* the auction's pages on a phone: every control tall enough to tap */
 #aur-bar > .small.muted { margin: 0 0 var(--gap); } .linkbtn { text-align: left; } .aur-adm .tbadge:not(.teamchip > .tbadge) { margin-right: 4px; }
 .aurapp :where(#main) :where(div:not(.grid, .aur, .aur-side, .aur-calls, .aur-lots)) > .card + .card, .aurapp :where(#main, #main > div) > [id^=aur-]:has(> .card) ~ .card, .aurapp :where(#main, #main > div) > :has(> .card) + [id^=aur-] > .card:first-child, .aurapp :where(#main, #main > div) > .card + [id^=aur-] > .card:first-child { margin-top: var(--gap); }
