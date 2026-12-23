@@ -442,21 +442,29 @@
   // the bracket once its seeds are settled: every matchup that is known, with its score when it has been played and the
   // simulation's chance to win it when it hasn't; "?" where the pair depends on a matchup still to come
   function realBracket(seeds, by, wks, me) {
-    var E = DP.E, nPO = (DP.meta.playoffs || {}).teams || 8, keys = ['r2', 'fin', 'champ'], ch = E.champion(), past = E.poWeeks();
-    var line = function (t, wi, k, sc, j, win) {
-      var tx = sc ? '<b class="num' + (win === t ? ' good' : '') + '" title="categories won">' + sc[j] + '</b>' : '<span class="num small muted" title="chance to win this matchup">' + U.pct(by[t][keys[k]]) + '</span>';
+    var E = DP.E, nPO = (DP.meta.playoffs || {}).teams || 8, keys = ['r2', 'fin', 'champ'], ch = E.champion(), past = E.poWeeks(), sc0 = DP.league.score, last = wks[wks.length - 1];
+    // the round being played: the live odds, as Live and the home page show them; level goes to the higher seed. The season
+    // simulation only knows the nightly projection, so it said 52% while Live said 82%
+    var lv = function (m, wi) {
+      if (past[wi] || !sc0 || sc0.final || !sc0.teams || sc0.week !== wi + 1 || !DP.liveOdds) return null;
+      var o = DP.liveOdds(m[0], m[1]); return o ? [1 - o.loss, o.loss] : null;
+    };
+    var line = function (t, wi, k, sc, j, win, L) {
+      var tx = L ? '<span class="num small muted" title="chance to go through, with the score so far (level goes to the higher seed)">' + U.pct(L[j]) + '</span>' : sc ? '<b class="num' + (win === t ? ' good' : '') + '" title="categories won">' + sc[j] + '</b>' : '<span class="num small muted" title="chance to win this matchup">' + U.pct(by[t][keys[k]]) + '</span>';
       return '<div class="bt' + (t === me ? ' mine' : '') + '"><span class="sd">' + (seeds.indexOf(t) + 1) + '</span>' + (win === t ? '<b>' + U.teamChip(t, { link: 1 }) + '</b>' : U.teamChip(t, { link: 1 })) + tx + '</div>';
     };
-    var b = '<div class="bracket">' + wks.map(function (wi, k) {
+    var fin = null, b = '<div class="bracket">' + wks.map(function (wi, k) {
       var pr = E.poPairs(wi), n = Math.max(1, nPO / Math.pow(2, k + 1)), played = !!past[wi], h = '<div class="bcol"><div class="bh">' + (k === wks.length - 1 ? 'Final' : 'Round ' + (k + 1)) + ' · week ' + (wi + 1) + (played ? ' · final score' : wi === E.nowWeek() ? ' · being played' : '') + '</div>';
       if (!pr) { for (var q = 0; q < n; q++) h += '<div class="bm"><div class="bt muted small">Set by round ' + k + '</div></div>'; return h + '</div>'; }
       return h + pr.map(function (m) {
-        var sc = played ? E.poScore(m[0], m[1], wi) : null, w = played ? E.poWinner(m[0], m[1], wi) : null;
-        return '<div class="bm">' + line(m[0], wi, k, sc, 0, w) + line(m[1], wi, k, sc, 1, w) + '</div>';
+        var sc = played ? E.poScore(m[0], m[1], wi) : null, w = played ? E.poWinner(m[0], m[1], wi) : null, L = lv(m, wi);
+        if (L && wi === last) { fin = {}; fin[m[0]] = L[0]; fin[m[1]] = L[1]; }
+        return '<div class="bm">' + line(m[0], wi, k, sc, 0, w, L) + line(m[1], wi, k, sc, 1, w, L) + '</div>';
       }).join('') + '</div>';
     }).join('');
-    var favs = E.teams.filter(function (t) { return by[t].champ > 0; }).sort(function (x, y) { return by[y].champ - by[x].champ; }).slice(0, 3);
-    b += '<div class="bcol"><div class="bh">' + (ch ? 'Champion' : 'Title odds') + '</div><div class="bm champ">' + (ch ? [ch] : favs).map(function (t) { return '<div class="bt' + (t === me ? ' mine' : '') + '">' + U.teamChip(t, { link: 1 }) + (ch ? '' : '<span class="num small muted" title="title odds">' + U.pct(by[t].champ) + '</span>') + '</div>'; }).join('') + '</div></div></div>';
+    var tOdds = function (t) { return fin ? fin[t] || 0 : by[t].champ; };
+    var favs = E.teams.filter(function (t) { return tOdds(t) > 0; }).sort(function (x, y) { return tOdds(y) - tOdds(x); }).slice(0, 3);
+    b += '<div class="bcol"><div class="bh">' + (ch ? 'Champion' : 'Title odds') + '</div><div class="bm champ">' + (ch ? [ch] : favs).map(function (t) { return '<div class="bt' + (t === me ? ' mine' : '') + '">' + U.teamChip(t, { link: 1 }) + (ch ? '' : '<span class="num small muted" title="title odds">' + U.pct(tOdds(t)) + '</span>') + '</div>'; }).join('') + '</div></div></div>';
     var S = DP.poStatus(me), tx = !S ? '' : S.champ || S.out ? '<b>' + esc(U.teamName(me)) + '</b> ' + esc(S.text) + '.' : DP.titleWhy(me, E.teams.map(function (t) { return by[t]; }));
     return b + (tx ? '<div class="u-mts callout small"><b>' + U.teamBadge(me) + ' Your ' + (S.champ || S.out ? 'season' : 'path') + '</b><p style="margin:4px 0">' + tx + '</p></div>' : '');
   }
@@ -468,7 +476,7 @@
       // once the regular season is in the standings the bracket is real: its seeds, then its results (null before that)
       var real = E.poSeeds(), champT = E.champion(), pastPo = E.poWeeks(), leftPo = wks.filter(function (wi) { return !pastPo[wi]; });
       var h = '<div class="page-head"><h1>' + ui.icon('playoffs') + 'Playoff Picture</h1><p class="sub">' + (champT ? 'The bracket as it was played, and how every team finished. ' : real ? 'The bracket with the results so far, each team\'s odds round by round (simulated from the results on file), and who has the most NHL games in the playoff weeks left. ' : 'The projected bracket, each team\'s odds round by round (from simulated seasons that start from the real standings), what is already settled for sure, and who has the most NHL games in the playoff weeks. ') + esc(PO.note || '') + '</p></div>';
-      if (real) h += '<div class="card"><h2>Playoff bracket</h2><div class="hint">Seeds from the final standings' + (PO.divisionWinnersTopSeeds ? ', division winners in seeds 1-2' : '') + '. ' + (champT ? '' : 'Percentages: chance to win the matchup. ') + (Object.keys(pastPo).length ? 'Scores: categories won that week, rebuilt from the locked lineups and NHL stats; a level matchup goes to the higher seed here. Fantrax has the official result.' : '') + '</div><div id="po-br"><p class="muted small">Simulating the season…</p></div></div>';
+      if (real) h += '<div class="card"><h2>Playoff bracket</h2><div class="hint">Seeds from the final standings' + (PO.divisionWinnersTopSeeds ? ', division winners in seeds 1-2' : '') + '. ' + (champT ? '' : 'Percentages: chance to win the matchup' + (DP.league.score && !DP.league.score.final && wks.indexOf(DP.league.score.week - 1) >= 0 ? ' (the round being played: with the score so far)' : '') + '. ') + (Object.keys(pastPo).length ? 'Scores: categories won that week, rebuilt from the locked lineups and NHL stats; a level matchup goes to the higher seed here. Fantrax has the official result.' : '') + '</div><div id="po-br"><p class="muted small">Simulating the season…</p></div></div>';
       else h += '<div class="card"><h2>Projected bracket</h2><div class="hint">Seeds = projected standings (category win %: the real record plus the simulated weeks left), with each division\'s projected leader in seeds 1-2. Percentages: chance to make the playoffs, then to reach each round and win it all.</div><div id="po-br"><p class="muted small">Simulating the season…</p></div></div>';
       if (!real) h += '<div class="u-mt callout"><b><a href="#/race">Playoff Race</a></b>: this week\'s stakes, which other results to cheer for, and who can clinch or be eliminated.</div>';
       h += '<div class="u-mt card"><h2>Playoff odds through the season</h2><div class="hint">Every team\'s playoff odds on each night on file: the same season simulation run with that night\'s standings, rosters and projections (re-run with today\'s model, so the nights compare). Point at or tap a line to pick a team out' + (me ? '; yours is the thick one' : '') + '.</div><div id="po-hist"><p class="small muted">Loading…</p></div></div>';
