@@ -2,7 +2,7 @@
    player. Every picture made by share.js can be copied as text too. Nothing is sent: the text goes to the clipboard.
      DP.chat.player(p)  DP.chat.lineup(team, lu, wi, how)  DP.chat.matchup(o)  DP.chat.trade(teams, moves)
      DP.chat.card(spec)   a picture's own rows as text (share.js)
-     DP.chat.btn(kind, arg, label)   a button that copies; pages hand in the text with DP.chat.make[kind] */
+     DP.chat.btn(kind, arg, label, cls, full)   (full: its whole name when the label is one of many "Copy") a button that copies; pages hand in the text with DP.chat.make[kind] */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, esc = U.esc;
@@ -83,7 +83,7 @@
   };
 
   K.copy = function (text) { U.copy(text, 'Copied. Paste it in the group chat.'); };
-  K.btn = function (kind, arg, label, cls) { return '<button type="button" class="btn' + (cls === undefined ? ' sm' : cls) + '" data-chat="' + esc(kind + ':' + arg) + '">' + DP.ui.icon('copy') + esc(label || 'Copy for the chat') + '</button>'; };
+  K.btn = function (kind, arg, label, cls, full) { return '<button type="button" class="btn' + (cls === undefined ? ' sm' : cls) + '" data-chat="' + esc(kind + ':' + arg) + '"' + (full ? ' aria-label="' + esc(full) + '"' : '') + '>' + DP.ui.icon('copy') + esc(label || 'Copy for the chat') + '</button>'; };
   K.make.player = function (id) { var p = DP.E.byId[id]; return p ? K.player(p) : ''; };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-chat]'); if (!b) return;

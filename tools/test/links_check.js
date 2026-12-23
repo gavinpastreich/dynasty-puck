@@ -4,6 +4,7 @@
 //  - a link to a file of the site (calendars, PDFs) has that file; a link out is a well-formed address (not fetched)
 //  - a button does something when pressed: the page, the address, the clipboard, a download, a window, focus or saved data
 //    changes. Each kind of button once a page.
+//  - no page has more than three different links or buttons with the same short name, or a heading that skips a level
 //   node tools/test/links_check.js [ROO]          (about two minutes; exit 1 on a finding)
 //   node tools/test/links_check.js --pages=cap,trade  only these pages;  --links / --buttons  only that half
 const fs = require('fs'), path = require('path');
@@ -40,6 +41,15 @@ const LINKS = !opt('--buttons'), BUTTONS = !opt('--links');
     for (const r of routes.concat(subs)) {
       const stuck = await K.go(page, r); nPages++;
       S.errs.splice(0).forEach((e) => say('error', e, r + who)); if (stuck) say('stuck', stuck, r + who);
+      // heard one after the other (a screen reader's list of links), "Open, Open, Open" says nothing: each needs its own name
+      // (aria-label); and headings don't skip a level
+      if (LINKS && team) (await page.evaluate(() => {
+        const o = [], seen = {}, vis = (e) => e.getClientRects().length > 0; let last = 0;
+        document.querySelectorAll('#main a[href], #main button, #main summary').forEach((e) => { if (!vis(e)) return; const n = (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' '); if (n.length < 14) (seen[n] = seen[n] || new Set()).add(e.getAttribute('href') || Math.random()); });
+        Object.keys(seen).forEach((n) => { if (seen[n].size > 3 && !/^\d|^[A-Z]{2,3}[\d-]*$|^no pick$/.test(n)) o.push(seen[n].size + ' different things called "' + n + '"'); });
+        document.querySelectorAll('#main h1, #main h2, #main h3, #main h4, #main h5, #main [role=heading]').forEach((h) => { if (!vis(h)) return; const l = +(h.getAttribute('aria-level') || h.tagName[1]); if (l > last + 1) o.push('heading level ' + l + ' right after ' + last + ': "' + h.textContent.trim().slice(0, 40) + '"'); last = l; });
+        return o;
+      })).forEach((x) => say('for a screen reader', x, r));
       if (LINKS) {
         const L = await page.evaluate(() => {
           document.querySelectorAll('[data-more="all"]').forEach((b) => { if (b.getClientRects().length) b.click(); });

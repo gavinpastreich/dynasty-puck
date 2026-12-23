@@ -499,14 +499,14 @@
         ui.table(U.qs('#mk-avail', el), {
           rows: avail, sort: 'v', page: 40, search: function (x) { return x.name + ' ' + x.team; }, maxH: 560,
           filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (x, v) { return x.pos === v; } }],
-          cols: [{ k: 'q', l: '', v: null, f: function (x) { return me ? '<button class="btn sm ghost" data-star="' + esc(x.key) + '" title="' + (qset[x.key] ? 'In your queue: click to remove' : 'Add to your queue') + '" aria-label="Queue">' + (qset[x.key] ? '★' : '☆') + '</button>' : ''; } },
+          cols: [{ k: 'q', l: '', v: null, f: function (x) { return me ? '<button class="btn sm ghost" data-star="' + esc(x.key) + '" title="' + (qset[x.key] ? 'In your queue: click to remove' : 'Add to your queue') + '" aria-label="' + (qset[x.key] ? 'Take ' + esc(x.name) + ' off' : 'Put ' + esc(x.name) + ' in') + ' your queue">' + (qset[x.key] ? '★' : '☆') + '</button>' : ''; } },
             { k: 'name', l: 'Player', v: function (x) { return x.name; }, f: function (x) {
               var y = x.x, mv = y ? moveHtml(y.m.pre) : '';
               return '<a class="plink" href="' + esc(x.href) + '">' + esc(x.name) + '</a> <span class="faint small">' + esc(x.pos) + '</span>' + (y && y.news.length ? ' <span title="' + y.news.length + ' headlines">' + ui.icon('news') + ' </span>' : '') +
                 '<br><span class="faint small">' + esc(x.team || '') + (y && y.s ? ' · ' + esc(line(y.s)) : '') + '</span>' + (y ? '<br><span class="small">' + esc(x.src) + ' ' + mv + '</span>' : '<br><span class="small muted">' + esc(x.src) + '</span>'); } },
             { k: 'v', l: 'Value', cls: 'num', v: function (x) { return x.v; }, f: function (x) { return U.fmt(x.v, 1); } },
             oNext ? { k: 'o', l: 'Still there at ' + DP.pickLabel(odds.picks[0] + 1), cls: 'num', title: 'Share of ' + odds.N + ' simulated drafts in which he is still there at your next pick (if you pass on him now)', v: function (x) { return (oNext[x.key] || 0) / odds.N; }, f: function (x) { var p = (oNext[x.key] || 0) / odds.N; return '<span class="' + (p >= 0.6 ? 'good' : p < 0.2 ? 'bad' : '') + '">' + U.pct(p) + '</span>'; } } : null,
-            { k: 'go', l: '', v: null, f: function (x) { return onClock.owner === me ? '<button class="btn sm primary" data-draft="' + esc(x.key) + '">Draft</button>' : ''; } }]
+            { k: 'go', l: '', v: null, f: function (x) { return onClock.owner === me ? '<button class="btn sm primary" data-draft="' + esc(x.key) + '" aria-label="Draft ' + esc(x.name) + '">Draft</button>' : ''; } }]
         });
       }
       U.qs('#mk-log', el).innerHTML = '<div class="tbl-wrap" style="max-height:560px;overflow:auto"><table class="t"><thead><tr><th class="num">Pick</th><th>Team</th><th>Player</th><th class="num">Value</th></tr></thead><tbody>' + st.order.map(function (o, i) {

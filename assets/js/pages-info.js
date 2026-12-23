@@ -81,7 +81,7 @@
           { k: 'status', ph: 1, l: 'Status', v: function (x) { return x.status; }, f: function (x) { return '<span class="badge ' + (/out|ir|lt/i.test(x.status) ? 'bad' : 'warn') + '">' + esc(x.status) + '</span>'; } },
           { k: 'injury', l: 'Injury', v: function (x) { return x.injury; } }, { k: 'ret', ph: 1, l: 'Expected return', v: function (x) { return x.ret || ''; } },
           { k: 'war', l: 'WAR', cls: 'num', title: 'Projected wins above replacement this season: how much the absence costs a fantasy team', v: function (x) { return x.p ? x.p.WAR : null; }, f: function (x) { return x.p && x.p.r ? U.fmt(x.p.WAR, 1) : '–'; } },
-          { k: 'src', l: 'Source', cls: 'cw-m', v: null, f: function (x) { return '<span class="small">' + (x.url ? '<a target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.source || 'link') + '</a>' : esc(x.source || '')) + (x.date ? ' · ' + dayT(x.date) + ((E.now() - new Date(x.date + 'T12:00:00Z')) / 864e5 > 60 ? ' <span class="badge warn" title="The latest news on this player is over two months old and Daily Faceoff still lists the player: check before relying on the return date">old news</span>' : '') : '') + '</span>'; } }]
+          { k: 'src', l: 'Source', cls: 'cw-m', v: null, f: function (x) { return '<span class="small">' + (x.url ? '<a target="_blank" rel="noopener" href="' + esc(x.url) + '" aria-label="' + esc((x.source || 'link') + ' on ' + ((x.p && x.p.n) || x.n || x.name || '')) + '">' + esc(x.source || 'link') + '</a>' : esc(x.source || '')) + (x.date ? ' · ' + dayT(x.date) + ((E.now() - new Date(x.date + 'T12:00:00Z')) / 864e5 > 60 ? ' <span class="badge warn" title="The latest news on this player is over two months old and Daily Faceoff still lists the player: check before relying on the return date">old news</span>' : '') : '') + '</span>'; } }]
       });
       if (dep && dep.teams) {
         // one compact table (it was 32 cards): the NHL teams your players are on, or every team
@@ -94,7 +94,7 @@
           U.qs('#dep', el).innerHTML = (Object.keys(mine).length ? '<div class="u-mbs seg" role="group" aria-label="Which teams"><button type="button" data-dep="mine" class="' + (depMode === 'mine' ? 'on' : '') + '">Your players\' teams (' + Object.keys(mine).length + ')</button><button type="button" data-dep="all" class="' + (depMode === 'all' ? 'on' : '') + '">All ' + Object.keys(dep.teams).length + ' teams</button></div>' : '') +
             '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Depth notes"><table class="t small stk"><thead><tr><th>Team</th><th>PP1</th><th>PP2</th><th>Goalies</th><th>Note</th></tr></thead><tbody>' + ts.map(function (t) {
               var d = dep.teams[t], nm = nmOf(d);
-              return '<tr><td class="nw"><b>' + esc(t) + '</b>' + (d.url ? ' <a target="_blank" rel="noopener" href="' + esc(d.url) + '" class="small">source</a>' : '') + '</td><td class="cw-l" data-l="First power play">' + (d.pp1 ? d.pp1.map(nm).join(', ') : '–') + '</td><td class="cw-l" data-l="Second power play">' + (d.pp2 ? d.pp2.map(nm).join(', ') : '–') + '</td><td class="cw-m" data-l="Goalies">' + (d.goalies ? d.goalies.map(nm).join(' / ') : '–') + '</td><td class="muted cw-m">' + esc(d.note || '') + '</td></tr>';
+              return '<tr><td class="nw"><b>' + esc(t) + '</b>' + (d.url ? ' <a target="_blank" rel="noopener" href="' + esc(d.url) + '" class="small" aria-label="source for ' + esc(t) + '">source</a>' : '') + '</td><td class="cw-l" data-l="First power play">' + (d.pp1 ? d.pp1.map(nm).join(', ') : '–') + '</td><td class="cw-l" data-l="Second power play">' + (d.pp2 ? d.pp2.map(nm).join(', ') : '–') + '</td><td class="cw-m" data-l="Goalies">' + (d.goalies ? d.goalies.map(nm).join(' / ') : '–') + '</td><td class="muted cw-m">' + esc(d.note || '') + '</td></tr>';
             }).join('') + '</tbody></table></div>';
           U.qsa('[data-dep]', el).forEach(function (b) { b.addEventListener('click', function () { depMode = b.dataset.dep; U.store.set('depAll', depMode === 'all'); drawDep(); }); });
         };
@@ -249,7 +249,7 @@
   DP.newsHtml = function (since, max, from) { // the newest `since` entries (all when not a number), at most `max` of them, skipping the first `from`
     var day = function (d) { return U.date(new Date(d + 'T12:00:00Z')); };
     return DP.NEWS.slice(0, typeof since === 'number' ? since : DP.NEWS.length).slice(from || 0).slice(0, max || 99).map(function (x) {
-      return '<li><span class="faint small">' + esc(day(x[0])) + '</span> <b>' + esc(x[1]) + (/[.?!]$/.test(x[1]) ? '' : '.') + '</b> <span class="newsd">' + esc(x[2]) + '</span>' + (x[3] ? ' <a href="' + DP.linkNow(x[3]) + '">Open →</a>' : '') + '</li>';
+      return '<li><span class="faint small">' + esc(day(x[0])) + '</span> <b>' + esc(x[1]) + (/[.?!]$/.test(x[1]) ? '' : '.') + '</b> <span class="newsd">' + esc(x[2]) + '</span>' + (x[3] ? ' <a href="' + DP.linkNow(x[3]) + '" aria-label="Open: ' + esc(x[1]) + '">Open →</a>' : '') + '</li>';
     }).join('');
   };
   DP.newsCard = function () { // Dashboard: what's new since this visitor last dismissed it

@@ -129,7 +129,7 @@
   // the Data page's list: a line per update, the newest open, the rest a tap away (six full entries were four phone screens)
   DP.newsFold = function (since, from) {
     return DP.NEWS.slice(from || 0, since || DP.NEWS.length).map(function (x, i) {
-      return '<details class="newsi"' + (i || from ? '' : ' open') + '><summary><span class="faint small nw">' + esc(U.date(new Date(x[0] + 'T12:00:00Z'))) + '</span><b>' + esc(x[1]) + '</b></summary><p>' + esc(x[2]) + (x[3] ? ' <a href="' + DP.linkNow(x[3]) + '">Open →</a>' : '') + '</p></details>';
+      return '<details class="newsi"' + (i || from ? '' : ' open') + '><summary><span class="faint small nw">' + esc(U.date(new Date(x[0] + 'T12:00:00Z'))) + '</span><b>' + esc(x[1]) + '</b></summary><p>' + esc(x[2]) + (x[3] ? ' <a href="' + DP.linkNow(x[3]) + '" aria-label="Open: ' + esc(x[1]) + '">Open →</a>' : '') + '</p></details>';
     }).join('');
   };
 

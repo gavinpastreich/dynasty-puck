@@ -182,7 +182,7 @@
           '<td class="cw-n" data-l="They have (their rank)">' + (f.get.map(function (x) { return chip(x, false); }).join(' ') || '<span class="faint small">nothing clear</span>') + '</td>' +
           '<td class="cw-n" data-l="They need (your rank)">' + (f.give.map(function (x) { return chip(x, true); }).join(' ') || '<span class="faint small">nothing clear</span>') + '</td>' +
           '<td class="small cw-l"' + (theirs.length ? ' data-l="Their players to ask for"' : '') + '>' + (theirs.map(pl).join('<br>') || '') + '</td><td class="small cw-l"' + (mine.length ? ' data-l="Yours they\'d want"' : '') + '>' + (mine.map(pl).join('<br>') || '') + '</td>' +
-          '<td><a class="btn sm" href="' + U.hash('trade', null, a ? { t: me + ',' + f.t, a: a } : { t: me + ',' + f.t }) + '">Build trade</a></td></tr>';
+          '<td><a class="btn sm" href="' + U.hash('trade', null, a ? { t: me + ',' + f.t, a: a } : { t: me + ',' + f.t }) + '" aria-label="Build trade with ' + esc(U.teamName(f.t)) + '">Build trade</a></td></tr>';
       }).join('') + '</tbody></table></div>' + (fits.length > 5 ? '<div class="tbl-more"><button class="btn sm" data-xrows>Show all ' + fits.length + ' teams</button></div>' : '') + '<p class="small muted">"Build trade" opens the Trade Machine with the first player from each side loaded; it then shows market value, what the deal is worth to each team, and the cap.</p></div>';
     return h;
   }

@@ -287,7 +287,7 @@ Added December 23, afternoon (UTC).
 | 16.3 | **Done.** **A trade in short:** a line per team (helps or costs, and why) and its numbers side by side, above everything else | The answer was spread over three cards | M |
 | 16.4 | **Done.** **The standings with this week's score added**, and on Sunday night on Home and the Team Hub | Fantrax files a week hours after its last game; until then every page showed the old record | S |
 | 16.5 | **Done.** What needs me today: a better lineup for a lock more than four days away is no warning; the goalie watch lists only the teams that are short before anybody has played | Orange every Monday evening is orange nobody reads | S |
-| 16.6 | **The days before the trade deadline, lived:** a buyer on a laptop and a seller on a phone, January 26 to 29, from "should I sell?" to the deal in the group chat | The league's busiest week; its pages are tested one by one only | M |
+| 16.6 | **Done.** **The days before the trade deadline, lived** as a buyer on a laptop and a seller on a phone, January 26 to 30: the deal's answer and its buttons in one card, roster spots counted (every team is full, so somebody usually has to go), the page says what to do as a buyer or a seller, old deal links say what came of them | The league's busiest week; its pages are tested one by one only | M |
 | 16.7 | **Everything that went into staging today, read again by somebody who didn't write it** | About 60 changes in one day by several hands | M |
 | 16.9 | **Done.** **Good and bad in blue and red**, a choice under Settings | Green and red are nearly one color to the most common kind of color-blindness; in 14 managers there may well be one | S |
 | 16.8 | Done (Dec 23): the last week, the three playoff rounds and the day after, each as a team still in it and one that is out. Title odds follow the live score of the round being played (a team down 1-10 was still the favorite); standings and odds tables drop the projection columns once the season is settled and say where each team's season stands; the last round is "the playoff final" everywhere; free agents are ranked by next season for a team that is out | The same as 14.7 for the weeks that count most | M |
@@ -302,7 +302,18 @@ Added December 23, 13:00 UTC.
 | 17.2 | **Done.** **Player pictures** under Settings: photos, initials or names only | Long lists load less, and a phone's table has room for one more column | S |
 | 17.3 | **Done.** **A picture for the group chat** (`docs/NEW_SITE_FOR_THE_CHAT.png`) for the day the new version goes live: four screens and five lines, made by one command | A message with a picture gets read; the text for it is in docs/GO_LIVE.md already | S |
 | 17.4 | **Done.** The same for the auction's test night (`docs/TEST_NIGHT_FOR_THE_CHAT.png`) | The invitation is text only | S |
-| 17.5 | Pages read out loud: the ten most used, with a screen reader's own view of them (names, order, tables) | The automatic check finds missing names, not a confusing order | M |
+| 17.5 | **Done.** Pages read out loud, with a screen reader's own view of them: the order was right everywhere; week lists were read with their buttons' names, and 150 buttons in ten lists were all called "Open", "Deals", "Draft" or "Copy". Now a rule in the links check | The automatic check finds missing names, not a confusing order | M |
+
+## 18. What the last reviews left, and the auction read out loud
+
+Added December 23, 13:20 UTC.
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 18.1 | **Who a rebuilding team should sell:** its first name on the Strategy view was a 20-year-old on an entry deal | A list a manager laughs at once isn't read again | S |
+| 18.2 | The auction room read out loud: a new bid, being outbid, the clock running out | A manager who can't see the room well should be able to bid | M |
+| 18.3 | A trade in the league feed opens its own entry in Trade History | From "who traded?" to "who won it?" in one tap | S |
+| 18.4 | Three-team deals on a phone: the third column of the short answer is cut | The table is as wide as the names | S |
 
 ## Ready for New Year's?
 

@@ -275,7 +275,7 @@
     // "now" only while the feed is fresh (eighth HQ usability test: "On the ice now" under "Not live · 7 h ago")
     if (onA || onB) h += '<p class="u-mt0 u-mbs small"><span class="' + (feed.fresh() ? 'bad' : 'faint') + '">●</span> ' + (feed.fresh() ? 'On the ice now' : 'On the ice at the last update' + (sc.asOf ? ', ' + esc(ago(sc.asOf)) : '')) + ': ' + esc(U.teamName(a)) + ' ' + onA + ', ' + esc(U.teamName(b)) + ' ' + onB + ' players.</p>';
     // on a phone the other matchups start as their score line; the categories open with this button
-    h += '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false">Categories ▾</button><div class="lv-body">';
+    h += '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false" aria-label="Categories: ' + esc(U.teamName(a) + ' and ' + U.teamName(b)) + '">Categories ▾</button><div class="lv-body">';
     // each team's projected final sits under its number now (it had its own column): on a phone the table was 467px in a
     // 324px card and the second team's numbers needed a sideways scroll (third HQ usability test)
     var pj = function (c, v) { return fin ? '' : '<div class="faint small">→ ' + fmt(c, v) + '</div>'; };
@@ -362,7 +362,7 @@
       var va = W.vec[g.a], vb = W.vec[g.b], key = W.n + ':' + g.a + '|' + g.b, id = 'p' + key.replace(/[^A-Za-z0-9]/g, '_');
       var res = g.sa.W === g.sb.W ? '<span class="u-right badge warn"' + (g.win ? poTie(W.n) : '') + '>Tied' + (g.win ? ', ' + esc(U.teamName(g.win)) + ' through' : '') + '</span>' : '<span class="u-right badge good">' + esc(U.teamName(g.sa.W > g.sb.W ? g.a : g.b)) + ' won</span>';
       h += '<div class="u-mb card lv-card' + (g.a === me || g.b === me ? ' mine-card' : '') + '">' + title(g.a, g.b, g.sa.W, g.sb.W, g.sa.T, res) +
-        '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false">Categories ▾</button><div class="lv-body">' +
+        '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false" aria-label="Categories: ' + esc(U.teamName(g.a) + ' and ' + U.teamName(g.b)) + '">Categories ▾</button><div class="lv-body">' +
         '<div class="tbl-wrap"><table class="t"><thead><tr><th>Cat</th><th class="num">' + esc(U.teamAbbr(g.a)) + '</th><th class="num">' + esc(U.teamAbbr(g.b)) + '</th><th class="num" title="Share of the other 13 teams this number would have beaten that week">' + esc(U.teamAbbr(g.a)) + ' vs league</th><th class="num">' + esc(U.teamAbbr(g.b)) + ' vs league</th></tr></thead><tbody>' +
         E.CATS.map(function (cat, c) {
           var r = g.r[c];
