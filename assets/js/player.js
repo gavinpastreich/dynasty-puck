@@ -367,7 +367,11 @@
   };
 
   // compare list (shared with the Compare page)
-  DP.cmp = U.store.get('cmp', []);
+  DP.cmp = U.store.get('cmp', []) || [];
+  DP.clearCmp = function () {
+    var was = DP.cmp, set = function (a) { DP.cmp = a; U.store.set('cmp', a); if (DP._navCur === 'compare') { DP.go('compare'); DP.render(); } };
+    set([]); if (was.length) U.undo('Compare list cleared', function () { set(was); });
+  };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-cmp]');
     if (!b) return;

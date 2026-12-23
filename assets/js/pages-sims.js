@@ -211,10 +211,14 @@
     U.qs('#g-fa-add', el).addEventListener('click', function () { if (!st.adds.some(function (a) { return a.id === faSel.value; })) st.adds.push({ id: faSel.value, sal: +U.qs('#g-fa-sal', el).value || 0, kind: 'fa' }); save(); });
     U.qs('#g-own-add', el).addEventListener('click', function () { st.adds = st.adds.filter(function (a) { return a.id !== ownSel.value; }); st.adds.push({ id: ownSel.value, sal: +U.qs('#g-own-sal', el).value || 0, kind: 'own' }); save(); });
     U.qs('#g-drop-add', el).addEventListener('click', function () { var id = U.qs('#g-drop', el).value; if (st.drops.indexOf(id) < 0) st.drops.push(id); save(); });
-    U.qs('#g-reset', el).addEventListener('click', function () { st = { adds: [], drops: [] }; save(); });
+    U.qs('#g-reset', el).addEventListener('click', function () {
+      var was = st, any = st.adds.length + st.drops.length; st = { adds: [], drops: [] }; save();
+      if (any) U.undo('Plan cleared', function () { U.store.set('sign_' + t, was); if (el.isConnected) { st = was; out(); } });
+    });
     U.qs('#g-out', el).addEventListener('click', function (e) {
       var r = e.target.closest('[data-rm]'); if (!r) return;
-      var id = r.dataset.rm; st.adds = st.adds.filter(function (a) { return a.id !== id; }); st.drops = st.drops.filter(function (d) { return d !== id; }); save();
+      var id = r.dataset.rm, was = { adds: st.adds, drops: st.drops }; st.adds = st.adds.filter(function (a) { return a.id !== id; }); st.drops = st.drops.filter(function (d) { return d !== id; }); save();
+      U.undo(((E.byId[id] || {}).n || 'That move') + ' is off the plan', function () { U.store.set('sign_' + t, was); if (el.isConnected) { st = was; out(); } });
     });
     function out() {
       var box = U.qs('#g-out', el);

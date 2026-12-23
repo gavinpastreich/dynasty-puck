@@ -205,7 +205,10 @@
         U.store.set('plan_' + t, pl); DP.render();
       });
     });
-    var rs = U.qs('#pl-reset', box); if (rs) rs.addEventListener('click', function () { U.store.del('plan_' + t); DP.render(); });
+    var rs = U.qs('#pl-reset', box); if (rs) rs.addEventListener('click', function () {
+      var was = U.store.get('plan_' + t, {}); U.store.set('plan_' + t, {}); DP.render();
+      U.undo('Back to the model\'s calls', function () { U.store.set('plan_' + t, was); DP.render(); });
+    });
   }
 
   // ---------------------------------------------------------------- League outlook tab

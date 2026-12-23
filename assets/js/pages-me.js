@@ -25,12 +25,19 @@
     },
     btn: function (k) { var on = DP.watch.has(k); return '<button type="button" class="btn sm star' + (on ? ' on' : '') + '" data-watch="' + esc(k) + '" aria-pressed="' + on + '" title="' + (on ? 'Remove from' : 'Add to') + ' your watchlist (kept on this device)">' + (on ? '★ Watching' : '☆ Watch') + '</button>'; }
   };
+  // every star for the same player on the page
+  function stars(k) { var on = DP.watch.has(k); U.qsa('[data-watch]').forEach(function (x) { if (x.dataset.watch !== k) return; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.textContent = x.classList.contains('mini') ? (on ? '★' : '☆') : (on ? '★ Watching' : '☆ Watch'); }); }
+  // on or off, said in a message; taking a player off can be undone (his stock and date from when he was starred come back)
+  DP.watch.flip = function (k) {
+    var was = DP.watch.all(), nm = (was[k] || {}).n, on = DP.watch.toggle(k), list = DP._navCur === 'radar' && (!!U.qs('#wl-n, #wl-t') || !U.qs('#main [data-watch]'));   // the watch list itself is on screen
+    stars(k); if (list) DP.render();
+    if (on) U.toast('Added to your watchlist (Prospect Radar → Watchlist)');
+    else U.undo((nm && nm !== k ? nm + ' is off' : 'Removed from') + ' your watchlist', function () { var W = DP.watch.all(); W[k] = was[k]; U.store.set('watch', W); stars(k); if (list) DP.render(); });
+    return on;
+  };
   // one click handler for every star on the page
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-watch]'); if (!b) return;
-    var on = DP.watch.toggle(b.dataset.watch);
-    U.qsa('[data-watch="' + b.dataset.watch + '"]').forEach(function (x) { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.textContent = x.classList.contains('mini') ? (on ? '★' : '☆') : (on ? '★ Watching' : '☆ Watch'); });
-    U.toast(on ? 'Added to your watchlist (Prospect Radar → Watchlist)' : 'Removed from your watchlist');
+    var b = e.target.closest && e.target.closest('[data-watch]'); if (b) DP.watch.flip(b.dataset.watch);
   });
   // the Radar's Watchlist tab
   DP.watchTab = function (body) {

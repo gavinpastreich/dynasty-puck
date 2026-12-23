@@ -1252,7 +1252,7 @@
   E.htdUnsure = function (p) { return E.htdInfo(p).unsure; };
   E.deadlineText = function () {
     var d = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;
-    return d && !isNaN(d) ? d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET' : null;
+    return !d || isNaN(d) ? null : DP.U && DP.U.leagueTime ? DP.U.leagueTime(d, { month: 'short', day: 'numeric', year: 'numeric' }) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
   };
   // the end of the season: the last day of the last week (the final), 11:59 PM ET (April, so EDT)
   E.seasonEnd = function () {
