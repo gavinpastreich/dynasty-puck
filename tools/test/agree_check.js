@@ -328,6 +328,8 @@ function install() {
 
   // ---------------------------------------------------------------- compare
   const nice = (k) => k.replace(/player (\*[^* ]+\*)/, (a, id) => (pname[id] || id) + ' ' + id).replace(/(team|of) (\S+?)(,| \||$)/, (a, w, c, e) => { const t = L.teams.find((x) => x[0] === c); return (w === 'of' ? 'of ' : '') + (t ? t[1] : c) + e; });
+  // numbers a manager acts on to the last digit: shown alike everywhere ($8.75M here and $8.8M there is a finding)
+  const SAME = /\| (cap space|space next season|salary|expected cats the lineup fix adds)$/;
   const bad = [], soft = [], alone = {}; let shared = 0;
   Object.keys(FACTS).forEach((k) => {
     const F = FACTS[k], pages = [...new Set(F.map((f) => f.page))];
@@ -338,7 +340,7 @@ function install() {
     // the same number of decimals and another number is a disagreement too, even when both round one value (18.5 and 18.6)
     const byD = {}; F.forEach((f) => { (byD[f.d] = byD[f.d] || new Set()).add(f.v); });
     if (Math.max(...F.map((f) => f.lo)) > Math.min(...F.map((f) => f.hi)) || Object.values(byD).some((x) => x.size > 1)) { bad.push([k, F]); return; }
-    if (new Set(F.map((f) => f.d)).size > 1) soft.push([k, F]);
+    if (new Set(F.map((f) => f.d)).size > 1) (SAME.test(k) ? bad : soft).push([k, F]);
   });
   const show = (F) => { const by = {}; F.forEach((f) => { (by[f.s] = by[f.s] || new Set()).add(f.page); }); return Object.keys(by).map((s) => s + ' (' + [...by[s]].join(', ') + ')').join('  vs  '); };
   const group = (list, max) => { const by = {}; list.forEach(([k, F]) => { const f = k.replace(/^.*\| /, ''); (by[f] = by[f] || []).push([k, F]); }); Object.keys(by).forEach((f) => { console.log('  ' + f + ': ' + by[f].length); by[f].slice(0, max).forEach(([k, F]) => console.log('     ' + nice(k) + ': ' + show(F))); }); };
