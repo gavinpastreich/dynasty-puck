@@ -36,7 +36,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.waitForSelector('#aur-scalls'); await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
   await cm.fill('#aur-skey', key); await cm.fill('#aur-scp', 'commish-pass-1');
   // ---- times: 1:30 is an hour and a half; half a number is refused
-  await cm.fill('#aur-sf [name=openH]', '1:3'); await cm.click('#aur-sf button.btn.primary'); await cm.waitForTimeout(300);
+  await cm.click('#aur-srules > summary'); await cm.fill('#aur-sf [name=openH]', '1:3'); await cm.click('#aur-sf button.btn.primary'); await cm.waitForTimeout(300);
   ok(await cm.locator('.aur-pw').count() === 0, 'a time it can\'t read ("1:3") is refused, not half read');
   await cm.fill('#aur-sf [name=openH]', '1:30');
   await cm.click('#aur-sf button.btn.primary'); await cm.waitForSelector('.aur-pw');

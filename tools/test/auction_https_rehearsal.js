@@ -116,6 +116,7 @@ const call = (u, tok, method) => new Promise((resolve, reject) => {
     const cm = await mk('commish');
     await load(cm, SITE + '/#/auction-setup?setup=1', '#aur-sf');
     await cm.fill('#aur-surl', SRV);
+    await cm.click('#aur-srules > summary');
     await cm.fill('#aur-sf [name=unit]', '0.1');
     await cm.fill('#aur-sf [name=maxBid]', '30');
     await cm.click('#aur-sf [data-rows=tiers]');
