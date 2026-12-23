@@ -1652,6 +1652,16 @@ if (E.actual() && !E.actual().odd) {
   DP.nowOverride = ov;
 }
 
+// ---- Trade History: a team's net = what it got minus what it gave itself (three teams too), and a traded pick carries its
+// team's name of today
+{
+  const v = (x) => x.a, X = [['A', 'B', 5], ['B', 'C', 3], ['C', 'A', 1], ['C', 'B', 2]].map(([from, to, a]) => ({ m: { from, to }, a })), net = DP.tradeNet(X, v, {});
+  ok(net.A === -4 && net.B === 4 && net.C === 0, 'trade scoreboard: three teams, each by what it got and gave');
+  const now = new Set(E.teams.map((t) => U.teamName(t))), left = [].concat(...(DP.league.trades || []).map((t) => t.moves.filter((m) => m.kind === 'pick'))).filter((m) => { const x = /\(([^()]+)\)$/.exec(U.fxLabel(m.label)); return !x || !now.has(x[1]) || x[1] !== U.teamName(m.orig); });
+  ok(!left.length, 'trade log: every pick with its team\'s name of today: ' + left.slice(0, 3).map((m) => U.fxLabel(m.label)).join(', '));
+  ok(U.fxLabel('2027 R1 (constructor)') === '2027 R1 (constructor)' && U.fxLabel('2027 R1 (Nobody HC)') === '2027 R1 (Nobody HC)', 'a team nobody knows stays as it is written');
+}
+
 // ---- simulated playoff and title odds never read 100% or 0% before the regular season is over
 {
   const ov = DP.nowOverride, at = (w) => { DP.nowOverride = new Date(E.lockTime(w).getTime() + 36e5).toISOString(); };

@@ -578,6 +578,13 @@
   }
 
   // ------------------------------------------------------------ Trade History
+  // what each team in a trade came out ahead: the value it got minus the value it gave (assets: [{m: {from, to}, a}], v: an
+  // asset's value). With three teams the scoreboard took off the average of what the other two got instead (2026-12-23)
+  DP.tradeNet = function (assets, v, L) {
+    var net = {};
+    assets.forEach(function (x) { var y = v(x, L); net[x.m.to] = (net[x.m.to] || 0) + y; if (x.m.from) net[x.m.from] = (net[x.m.from] || 0) - y; });
+    return net;
+  };
   DP.pages.history = {
     title: 'Trade History',
     render: function (el, hsh) {
@@ -603,13 +610,11 @@
         Object.keys(sides).forEach(function (t) {
           if (!score[t]) return;
           score[t].n++;
-          var others = Object.keys(sides).filter(function (u) { return u !== t; });
-          score[t].m += sides[t].m - E.sum(others.map(function (u) { return sides[u].m; })) / Math.max(1, others.length);
-          score[t].l += sides[t].l - E.sum(others.map(function (u) { return sides[u].l; })) / Math.max(1, others.length);
         });
+        [['m', LS.model], ['l', LS.league]].forEach(function (k) { var net = DP.tradeNet(assets, v, k[1]); Object.keys(net).forEach(function (t) { if (score[t]) score[t][k[0]] += net[t]; }); });
         return { tr: tr, sides: sides, v: v };
       });
-      h += '<div class="grid g2"><div class="card"><h2>Trade scoreboard</h2><div class="hint">Net value gained across all trades (value received minus value sent, averaged per counterpart), using today\'s projections. A ' + DP.yr(0) + ' pick is valued as the player drafted with it (an average pick in that round if nobody was).</div><div id="h-score"></div></div>';
+      h += '<div class="grid g2"><div class="card"><h2>Trade scoreboard</h2><div class="hint">Net value gained across all trades (value received minus value sent), using today\'s projections. A ' + DP.yr(0) + ' pick is valued as the player drafted with it (an average pick in that round if nobody was).</div><div id="h-score"></div></div>';
       h += '<div class="card"><h2>What the history says</h2>' + (function () { var f = LS.league; return '<p>Best-fitting league lens: cap cost counted <b>' + Math.round(f.lam * 100) + '%</b>, future discounted <b>' + Math.round((1 - f.disc) * 100) + '%/yr</b>, picks valued <b>×' + f.pick + '</b>, current season <b>×' + f.now + '</b>.</p><p class="small muted">Most active: ' + (function () { var a = Object.keys(score).map(function (t) { return score[t]; }).filter(function (s) { return s.n > 0; }).sort(function (a, b) { return b.n - a.n || String(a.t).localeCompare(String(b.t)); }), cut = a.length > 4 ? a[3].n : 0; return a.filter(function (s) { return s.n >= cut; }); })().map(function (s) { return esc(U.teamName(s.t)) + ' (' + s.n + ')'; }).join(', ') + '. Pick-heavy deals dominate the 2026 offseason.</p><p><a href="#/trade?lens=league">Try the league lens in the Trade Machine →</a></p>'; })() + '</div></div>';
       h += '<div class="controls" style="margin-top:14px"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label></div><div id="h-list"></div>';
       h += DP.tradeNetworkCard ? DP.tradeNetworkCard(DP.state.team) : '';
