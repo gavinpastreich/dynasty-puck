@@ -567,7 +567,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them) |
 | `alive` | when the server last ran |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
-| `reports.jsonl` | problems managers reported from the room (the last 2,000) |
+| `reports.jsonl` | problems managers reported from the room (the last 2,000); a new setup puts the old ones aside |
 
 ## Auction-day runbook
 
@@ -621,7 +621,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
-- `node tools/test/check_auction_testnight.js`: a test auction on the server (42 checks, 20 seconds): the computer's teams, a team handed over at
+- `node tools/test/check_auction_testnight.js`: a test auction on the server (43 checks, 20 seconds): the computer's teams, a team handed over at
   sign-in, reports, starting over, none of it in a real auction, and `test-night.js` with a stand-in for `cloudflared`.
 - `node tools/test/auction_testnight_browser_check.js` (Playwright, 40 seconds): the evening itself, from the printed link to a report read by the
   commissioner and a second round.
@@ -645,6 +645,13 @@ Run these before any change to the room goes out:
   - the outage pause (marked as the server's, not the commissioner's), CORS and file serving;
   - a disk that can't be written: the move doesn't count and isn't shown, no lot closes, the pause when it can write
     again, an exact replay after; and a record cut off part way, dropped at the start.
+- `node tools/test/check_auction_security.js`: holes that were found and closed (41 checks, about half a minute; the last
+  part needs Playwright and is left out without it):
+  - a private max bid moves no number another team or the commissioner can read;
+  - password limits an IPv6 visitor can't step around, and limits on a team's moves;
+  - a sign-out that also stops a half-sent move, the commissioner's changes named in the history, files only the
+    server's own account can read, broken-off downloads, formulas in the exports;
+  - a stand-in for somebody else's server, with page code in every name and number, drawn on every auction page.
 - `node tools/test/check_auction_alerts.js`: alerts with the room closed (87 checks), against a stand-in push service
   that checks every notification the way the real ones do (the signature, the contact address, the encryption only
   that device can undo) and a stand-in mail server (both in `tools/test/auction_test_fakes.js`):

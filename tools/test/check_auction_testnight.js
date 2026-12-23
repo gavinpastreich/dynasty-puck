@@ -70,6 +70,9 @@ async function testAuction() {
   // a restart in the middle keeps it all
   p.kill('SIGKILL'); await new Promise((r) => p.once('exit', r)); run(PORT, dir); await until(() => call('GET', '/api/hello').catch(() => null), 10000);
   const w3 = await view(aa); ok(w3 && w3.settings.test && w3.created === v.created, 'a crash and restart after starting over: the same test goes on');
+  // the real auction, set up on the same server afterwards: nothing of the test comes along
+  const re = await call('POST', '/api/setup', cm, { key, confirm: 'START OVER', setup: doc(false) }), rv = await view(re.token);
+  ok(re.ok && !rv.settings.test && rv.bots === undefined && !rv.reports && !(await call('GET', '/api/reports', re.token)).reports.length && !fs.existsSync(path.join(dir, 'setup.json')), 'the real auction set up where the test was: no computer teams, none of the test\'s problem reports: ' + (re.err || rv.reports));
 }
 async function realAuction() {
   const dir = path.join(TMP, 'b'), port = PORT + 1, p = run(port, dir), call = caller(port);

@@ -210,6 +210,18 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     } finally { await browser.close(); evil.close(); evil.closeAllConnections(); }
   }
 
+  // ---- the test auction's extras (computer players, one-tap start over, problem reports) can't reach a real auction
+  {
+    const S = A.create(Object.assign(setupDoc(), { settings: Object.assign(setupDoc().settings, { test: true, bots: true }) }), Date.now()), f = 'auction-2020-01-01T00-00-00-000Z-v1-setup.json', id = (await call('GET', '/api/state', CM)).j.view.created;
+    fs.writeFileSync(path.join(DIR, 'backups', f), JSON.stringify(S));
+    const r = await call('POST', '/api/restore', CM, { file: f }), v = (await call('GET', '/api/state', CM)).j.view;
+    ok(r.code === 409 && v.created === id && !v.settings.test && v.bots === undefined, 'a backup from an earlier test can\'t replace the real auction (the computer would bid for teams): ' + r.code + ' ' + r.j.err);
+    fs.unlinkSync(path.join(DIR, 'backups', f));
+    ok((await call('POST', '/api/test-reset', CM, {})).code === 409, 'the real auction can\'t be started over with one tap');
+    let n = 0; for (let d = 0; d < 3; d++) { const t = (await call('POST', '/api/login', null, { team: 'T4', password: su.passwords.T4 }, '10.9.0.' + d)).j.token; for (let i = 0; i < 6; i++) if ((await call('POST', '/api/report', t, { text: 'x' })).code === 200) n++; }
+    ok(n === 10, 'problem reports: ten per ten minutes for a team, however many devices it signs in (' + n + ' of 18)');
+  }
+
   // ---- a lost commissioner password: whoever runs the server makes a new one, and the old one and its devices are out
   {
     const ex = (await call('POST', '/api/elevate', tok.ROO, { password: 'commish-secret-1' })).j; await kill();
