@@ -198,7 +198,7 @@ if (O && O.t) {
     ok(R.av.k > 0 && R.av.lam > 0 && R.av.lam <= 1 && R.avG && R.avG.k > 0, 'availability parameters published for the Rules page');
     // takeaways: this season's league level scales the preseason Tk rate (the NHL's 2024-25 tracking change, BUILD_NOTES)
     const tk = R.tk || {};
-    ok(tk.env > 0.6 && tk.env < 1.3 && tk['20232024'] > tk['20252026'], `takeaway levels published (this season x${tk.env} vs 2025-26; 2023-24 on the old scale)`);
+    ok(tk.env > 0.6 && tk.env < 1.3 && (!tk['20232024'] || tk['20232024'] > (tk['20252026'] || 0)), `takeaway levels published (this season x${tk.env} vs ${DP.sy(-1)}; 2023-24, while it is loaded, on the old scale)`);
     // goalies: preseason SV% and GAA moved by this season's goalie level (league.ros.tk.proj)
     const zg = zero.filter((p) => p.G && p.pre[0] > 0);
     ok(lv.GoalsPerShot > 0.7 && lv.GoalsPerShot < 1.4 && lv.GAA > 0.7 && lv.GAA < 1.4, `goalie levels published (goals per shot x${lv.GoalsPerShot}, GAA x${lv.GAA})`);

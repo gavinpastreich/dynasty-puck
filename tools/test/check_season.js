@@ -288,12 +288,12 @@ if (WJ) {
   ok(WJ.rows.every((r) => r.named === (onRoster[nm(r.p.n)] || null) && r.out === (r.named ? null : outs[nm(r.p.n)] || null) && r.nat === (r.named || (r.out && r.out.c) || r.p.nat) && (r.onFile === (r.nat !== r.p.nat ? r.p.nat : null))), 'World Juniors: named players listed under the country they are named for, players out under the country they left');
   // home to-do line: only from two weeks before to the end, only for teams with a prospect named (or out), and today's games are that day's
   if (DP.wjcTodo) {
-    const save = DP.nowOverride, has = (t) => WJ.rows.some((r) => r.p.gm === t && (r.named || r.out));
-    DP.nowOverride = '2026-12-10T12:00:00Z'; ok(E.teams.every((t) => DP.wjcTodo(t) === null), 'World Juniors to-do: nothing more than two weeks out');
-    DP.nowOverride = '2027-01-07T12:00:00Z'; ok(E.teams.every((t) => DP.wjcTodo(t) === null), 'World Juniors to-do: nothing after the final');
-    DP.nowOverride = '2026-12-20T12:00:00Z'; ok(E.teams.every((t) => { const x = DP.wjcTodo(t); return has(t) ? x && x[3] === '#/wjc' && /^World Juniors in 6 days: /.test(x[2]) : x === null; }), 'World Juniors to-do: the countdown, in Eastern calendar days');
-    DP.nowOverride = '2026-12-27T15:00:00Z';
-    const day = WJ.W.games.filter((g) => g.d === '2026-12-27');
+    const save = DP.nowOverride, has = (t) => WJ.rows.some((r) => r.p.gm === t && (r.named || r.out)), on = (d, k) => new Date(Date.parse(d + 'T12:00:00Z') + k * 864e5).toISOString().slice(0, 10);
+    DP.nowOverride = on(WJ.W.start, -16) + 'T12:00:00Z'; ok(E.teams.every((t) => DP.wjcTodo(t) === null), 'World Juniors to-do: nothing more than two weeks out');
+    DP.nowOverride = on(WJ.W.end, 2) + 'T12:00:00Z'; ok(E.teams.every((t) => DP.wjcTodo(t) === null), 'World Juniors to-do: nothing after the final');
+    DP.nowOverride = on(WJ.W.start, -6) + 'T12:00:00Z'; ok(E.teams.every((t) => { const x = DP.wjcTodo(t); return has(t) ? x && x[3] === '#/wjc' && /^World Juniors in 6 days: /.test(x[2]) : x === null; }), 'World Juniors to-do: the countdown, in Eastern calendar days');
+    DP.nowOverride = on(WJ.W.start, 1) + 'T15:00:00Z';
+    const day = WJ.W.games.filter((g) => g.d === on(WJ.W.start, 1));
     ok(E.teams.every((t) => { const x = DP.wjcTodo(t); if (!has(t)) return x === null; const c = new Set(WJ.rows.filter((r) => r.p.gm === t && r.named).map((r) => r.nat)); return day.some((g) => c.has(g.a) || c.has(g.b)) ? /^World Juniors today: /.test(x[2]) : /no games for them today|^World Juniors: /.test(x[2]); }), 'World Juniors to-do: today\'s games for the countries your prospects are named to');
     DP.nowOverride = save;
   }
@@ -1288,7 +1288,7 @@ if (DP.aging) {
 
 // ---- Draft Race: the slot odds give the same pick values as the Trade Value Chart
 {
-  const sim = E.baseSim(), D = DP.draftRaceData(sim), P27 = (DP.league.picks || []).filter((p) => p.year === 2027);
+  const sim = E.baseSim(), D = DP.draftRaceData(sim), P27 = (DP.league.picks || []).filter((p) => p.year === E.Y0 + 1);
   ok(D.rows.length === E.teams.length && D.rows.every((r, i) => !i || D.rows[i - 1].exp <= r.exp), 'draft race: every team, best expected slot first');
   ok(D.rows.every((r) => near(E.sum(r.slot), 1, 1e-9) && r.exp >= 1 && r.exp <= E.teams.length && near(r.top3, r.slot[0] + r.slot[1] + r.slot[2], 1e-12)), 'draft race: slot odds add up to 1');
   ok(P27.every((p) => near(DP.slotPickValue(D.by[p.orig].slot, p.round), E.pickValue(p), 1e-9)), `draft race: ${P27.length} pick values = E.pickValue`);
@@ -1502,7 +1502,7 @@ if (E.actual() && !E.actual().odd) {
   ok(used.length > 0 && used.every((m) => { const p = U.draftee(m.year, m.round, m.orig), pk = p && DP.league.drafts[String(m.year)].picks.find((x) => x.id === p.id); return p && pk && pk.rd === m.round && pk.orig === m.orig; }), `trades: all ${used.length} used picks resolve to the player drafted with them`);
   const N = DP.tradeNets();
   ok(N.every((x) => near(E.sum(Object.values(x.net)), 0, 1e-6)), 'trade grades: value moved nets to zero in every trade');
-  ok(N.some((x) => x.tr.moves.some((m) => m.kind === 'pick' && m.year < 2027 && U.draftee(m.year, m.round, m.orig) && Math.abs(x.net[m.to]) > 0.01)), 'trade grades: a used pick carries value');
+  ok(N.some((x) => x.tr.moves.some((m) => m.kind === 'pick' && m.year <= E.Y0 && U.draftee(m.year, m.round, m.orig) && Math.abs(x.net[m.to]) > 0.01)), 'trade grades: a used pick carries value');
 }
 // ---- waiver wire: a player dropped and re-added counts each week once
 {
@@ -1670,7 +1670,7 @@ if (E.actual() && !E.actual().odd) {
     ok(M.every((x, i) => i === 0 || rank(M[i - 1]) <= rank(x)), 'Pickup Planner: IR, then Minors, then drops');
   }
   // picks and dead cap in words
-  const P = DP.league.picks.filter((p) => p.year >= 2027);
+  const P = DP.league.picks.filter((p) => p.year > E.Y0);
   E.teams.forEach((t) => {
     const txt = DP.picksSummary(t), own = P.filter((p) => p.owner === t).length, gone = P.filter((p) => p.orig === t && p.owner !== t).length;
     const yrs = U.uniq(P.map((p) => p.year));

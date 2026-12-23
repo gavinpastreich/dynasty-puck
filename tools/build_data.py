@@ -1816,6 +1816,13 @@ def weekly_results(players, weeks, snap, beta_cor):
         hist = []
     # player lines of each finished week, loaded by the Scoreboard page on demand (data/weeks/wNN.js)
     wk_dir = os.path.join(OUT, "weeks")
+    # first those of the season before go: its week 1 would be shown as this one's, and the data gate would take the new, still
+    # short one for a broken file and publish nothing in the opening week
+    begun = {w["n"] for w in weeks if dt.datetime.fromisoformat(w.get("lock") or w["start"] + "T23:59:00+00:00") <= SB.now_utc()}
+    for fn in os.listdir(wk_dir) if os.path.isdir(wk_dir) else []:
+        m = re.fullmatch(r"[wd](\d+)\.js", fn)
+        if m and (not last_build()["same"] or int(m.group(1)) not in begun):
+            os.remove(os.path.join(wk_dir, fn))
     for h in hist:
         src = os.path.join(raw_dir, f"week_{h['n']:02d}.json")
         if os.path.exists(src):

@@ -44,6 +44,9 @@ CHECKS = ("check_scoreboard.js", "check_trade.js", "check_radar.js", "check_draf
 # these look at a season that is being played (odds, weights, the next lock): after the last regular week's lock their
 # questions have no answer (all of them stop or fail on the data moved to the playoffs, April or July)
 IN_SEASON = ("check_scoreboard.js", "check_trade.js", "check_weekly.js", "check_season.js")
+# from the day the site moves to a new season until EARLY weeks are played these have too little to look at (no games, no
+# results, no draft board): they run and the run shows what they say, but nobody is emailed about it
+EARLY, YOUNG = 4, IN_SEASON + ("check_draft.js", "check_gamelog.py", "check_nhlteams.py", "check_pbpcor.py")
 CHECK_SECS = 240
 SAY = 700      # the longest a problem may be told: a half-done season set-up names every file and setting that is missing
 AGAIN = 7      # days between two emails about the same thing
@@ -115,10 +118,11 @@ def run_checks(names=CHECKS, secs=CHECK_SECS, now=None):
     """Runs the checks and notes the failures by name. Never stops the job: the site has its data by now."""
     try:
         with open(os.path.join(ROOT, "data", "league.js"), encoding="utf-8") as f:
-            last = published(f.read())["last_lock"]
+            pub = published(f.read())
     except OSError:
-        last = None
-    over = last and (now or dt.datetime.now(dt.timezone.utc)) >= last
+        pub = {}
+    now, last, full = now or dt.datetime.now(dt.timezone.utc), pub.get("last_lock"), pub.get("full_lock")
+    over, young = last and now >= last, full and now < full
     for name in names:
         if over and name in IN_SEASON:
             print(f"{name}: not run, the regular season's last week has locked")
@@ -135,7 +139,9 @@ def run_checks(names=CHECKS, secs=CHECK_SECS, now=None):
         except OSError as e:
             text, code = str(e), 1
         print(text.rstrip(), flush=True)
-        if code:
+        if code and young and name in YOUNG:
+            print(f"{name}: not counted, the season has fewer than {EARLY} weeks to check")
+        elif code:
             rows = [x.strip() for x in text.splitlines() if x.strip()]
             bad = [x for x in rows if x.startswith("FAIL")] or [x for x in rows if "Error" in x] or rows[-1:]
             note("checks:" + name.split(".")[0], f"{name}: " + " | ".join(bad[:2]))
@@ -153,12 +159,12 @@ def moment(s):
 
 def published(text):
     """{built, fetched (Fantrax's last answer), end (the fantasy season's last day), last_lock (of the regular season's last
-    week)} from a data/league.js."""
+    week), full_lock (of the week after the first EARLY ones)} from a data/league.js."""
     built = re.search(r'"built":"([^"]+)"', text)
     fx = re.search(r'"fantrax":\{.*?"fetched":"([^"]+)"', text, re.S)
     ends = re.findall(r'"end":"(\d{4}-\d\d-\d\d)"', text.split("DP.nhl=")[0])
-    locks = [moment(x) for x in re.findall(r'\{"n":\d+,"po":0,[^{}]*"lock":"([^"]+)"', text)]
-    return {"last_lock": max([x for x in locks if x], default=None), "built": moment(built.group(1)) if built else None, "fetched": moment(fx.group(1)) if fx else None,
+    locks = sorted(x for x in map(moment, re.findall(r'\{"n":\d+,"po":0,[^{}]*"lock":"([^"]+)"', text)) if x)
+    return {"last_lock": max(locks, default=None), "full_lock": locks[EARLY] if len(locks) > EARLY else None, "built": moment(built.group(1)) if built else None, "fetched": moment(fx.group(1)) if fx else None,
             "end": max(ends) if ends else None}
 
 

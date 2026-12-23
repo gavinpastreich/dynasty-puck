@@ -156,6 +156,16 @@ with tempfile.TemporaryDirectory() as tmp:
         r = subprocess.run([sys.executable, "-c", code, os.path.join(ROOT, "tools"), t], env=env, capture_output=True, text=True)
         got.append(r.stdout.strip().splitlines()[-1:])
     ok(got == [["KEYS ['checks:check_dfo']"], ["KEYS ['checks:check_dfo', 'checks:check_trade']"]], f"after the last regular week's lock only the data checks run ({got}, {r.stderr[-300:]})")
+    with open(os.path.join(tmp, "data", "league.js"), "w") as f:
+        f.write(",".join('{"n":%d,"po":0,"start":"2027-10-01","end":"2027-10-07","lock":"%s"}' % (i + 1, x) for i, x in enumerate(
+            ("2027-09-28T19:00:00-04:00", "2027-10-04T19:00:00-04:00", "2027-10-11T19:00:00-04:00", "2027-10-18T19:00:00-04:00", "2027-10-25T19:00:00-04:00", "2028-03-20T19:00:00-04:00"))))
+    got = []
+    for t in ("2027-08-10T00:00+00:00", "2027-10-25T22:59+00:00", "2027-10-25T23:01+00:00"):
+        os.remove(os.path.join(tmp, "tools", "cache", "nightly_notes.json"))
+        r = subprocess.run([sys.executable, "-c", code, os.path.join(ROOT, "tools"), t], env=env, capture_output=True, text=True)
+        got.append((r.stdout.strip().splitlines()[-1:], "check_trade.js: not counted" in r.stdout))
+    ok(got == [(["KEYS ['checks:check_dfo']"], True)] * 2 + [(["KEYS ['checks:check_dfo', 'checks:check_trade']"], False)],
+       f"a new season's first four weeks: what the season's own checks miss is shown, nobody is emailed ({got}, {r.stderr[-300:]})")
     r = go("verdict", NOTES="", DP_NOW="2027-01-08T12:00Z")
     ok(r.returncode == 0 and "stopped before its end" in r.stdout, "a refresh job that died without a word: noted, no email the first time")
 
