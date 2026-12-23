@@ -197,7 +197,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.waitForSelector('.aur-alnote', { timeout: 5000 }).catch(() => {});
   const note = await b2.evaluate(() => (document.querySelector('.aur-alnote') || {}).innerText || '');
   ok(/Get told when you're outbid/.test(note) && /room closed/.test(note), 'the room suggests alerts with the room closed: ' + note.replace(/\n+/g, ' / '));
+  // (Safari's and Firefox's engines get no push service from Playwright: there only the rest is checked, email included)
+  const PUSH = !process.env.DP_BROWSER || process.env.DP_BROWSER === 'chromium';
   await b2.click('.aur-alnote [data-alerts]');
+  let k0 = PS.got.length;
+  if (!PUSH) ok(await b2.waitForSelector('#aur-al form[data-alf=mail]', { timeout: 8000 }).then(() => 1, () => 0), 'without a push service the window offers email');
+  else {
   await b2.waitForSelector('#aur-al [data-al=won]', { timeout: 8000 }).catch(async () => console.log('    alerts window:', await b2.evaluate(() => [(document.querySelector('#aur-al') || {}).innerText, window.isSecureContext, typeof window.PushManager, 'serviceWorker' in navigator, window.Notification && Notification.permission])));
   await b2.screenshot({ path: path.join(SP, 'aur-mgr-alerts.png') });
   await b2.click('#aur-al [data-al=won]');
@@ -205,11 +210,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const on1 = await b2.evaluate(() => [document.querySelector('#aur-al').innerText, navigator.serviceWorker.getRegistration('assets/aupush/').then((r) => r && r.scope)]);
   const scope = await b2.evaluate(() => navigator.serviceWorker.getRegistration('assets/aupush/').then((r) => (r ? r.scope : '')));
   ok(/On for this device/.test(on1[0]) && /\/assets\/aupush\/$/.test(scope), 'Turn on for this device: on, with the helper under its own scope (' + scope + ')');
-  let k0 = PS.got.length;
+  k0 = PS.got.length;
   await b2.click('#aur-al [data-al=wtest]');
   await (async () => { for (let i = 0; i < 60 && !PS.to('phoneB', k0).length; i++) await wait(50); })();
   const tp = PS.to('phoneB', k0)[0];
   ok(tp && !tp.why.length && /^🔔 Test: alerts for /.test(tp.msg.body) && tp.msg.url === '#/auction-room', 'Send a test: the push reaches the phone, signed and readable only by it: ' + (tp && tp.msg.body));
+  }
   // what to send: wins off
   await b2.click('#aur-al [data-alk=won]');
   await b2.waitForTimeout(500);
@@ -238,8 +244,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.goto('about:blank');
   k0 = PS.got.length; m0 = MS.mails.length;
   const nb = await c.evaluate((l) => { const L = DP.AU.v.lots.find((x) => x.id === l); return DP.AU.act({ type: 'bid', lot: l, amt: window.DPA.nextBid(DP.AU.state(), L) }); }, bLead);
-  await (async () => { for (let i = 0; i < 80 && !PS.bodies('phoneB', k0).some((x) => /Outbid/.test(x)); i++) await wait(50); })();
-  ok(r.ok && nb.ok && PS.bodies('phoneB', k0).some((x) => /^⚠️ Outbid on .*: .* leads at \$/.test(x)), 'outbid with the room closed: the phone gets it: ' + PS.bodies('phoneB', k0).join(' | '));
+  if (PUSH) await (async () => { for (let i = 0; i < 80 && !PS.bodies('phoneB', k0).some((x) => /Outbid/.test(x)); i++) await wait(50); })();
+  if (PUSH) ok(r.ok && nb.ok && PS.bodies('phoneB', k0).some((x) => /^⚠️ Outbid on .*: .* leads at \$/.test(x)), 'outbid with the room closed: the phone gets it: ' + PS.bodies('phoneB', k0).join(' | '));
   await (async () => { for (let i = 0; i < 100 && MS.mails.length <= m0; i++) await wait(50); })();
   ok(MS.mails.length > m0 && /Outbid on/.test(MS.text(MS.mails[m0])) && MS.text(MS.mails[m0]).indexOf(URL0 + '/#/auction-room') >= 0, '... and an email a moment later, with the link to the room');
   await b2.goto(URL0 + '/#/auction-room'); await b2.waitForSelector('.aur-lot');
@@ -265,8 +271,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.goto('about:blank');
   k0 = PS.got.length;
   r = await c.evaluate((pid) => DP.AU.act({ type: 'nominate', pid: pid, amt: 100 }), wp);
-  await (async () => { for (let i = 0; i < 80 && !PS.bodies('phoneB', k0).some((x) => /on your list/.test(x)); i++) await wait(50); })();
-  ok(r && r.ok && PS.bodies('phoneB', k0).some((x) => /^★ .+ \(on your list\) is up for bids: .+ leads at \$/.test(x)), 'another team puts him up with the room closed: the phone is told: ' + (r && r.err ? r.err : PS.bodies('phoneB', k0).join(' | ')));
+  if (PUSH) await (async () => { for (let i = 0; i < 80 && !PS.bodies('phoneB', k0).some((x) => /on your list/.test(x)); i++) await wait(50); })();
+  if (PUSH) ok(r && r.ok && PS.bodies('phoneB', k0).some((x) => /^★ .+ \(on your list\) is up for bids: .+ leads at \$/.test(x)), 'another team puts him up with the room closed: the phone is told: ' + (r && r.err ? r.err : PS.bodies('phoneB', k0).join(' | ')));
   await b2.goto(URL0 + '/#/auction-room'); await b2.waitForSelector('.aur-lot');
   const wLot = await b2.evaluate((p) => { const L = DP.AU.v.lots.find((x) => x.pid === p); const card = L && document.querySelector('.aur-lot [data-want="' + p + '"]'); return [!!L, !!card && card.getAttribute('aria-pressed')]; }, wp);
   ok(wLot[0] && wLot[1] === 'true', 'back in the room, his card has the ★ on');

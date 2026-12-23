@@ -138,7 +138,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await tv.waitForSelector('#aur-lt');
   ok(/with a view-only link/.test(await text(tv, '#aur-si')) && !/Signed in to|Sign out everywhere/.test(await text(tv, '#aur-si')), 'a guest on the view-only link is told so (not "Commissioner"), with the team sign-in right there');
   await cm.click('[data-srv=devices]'); await cm.waitForSelector('#aur-srv table');
-  ok(/(Linux|Windows|Mac), Chrome/.test(await text(cm, '#aur-srv table')) && !/Mozilla/.test(await text(cm, '#aur-srv table')), 'devices are named in words');
+  ok(/(Linux|Windows|Mac), (Chrome|Safari|Firefox)/.test(await text(cm, '#aur-srv table')) && !/Mozilla/.test(await text(cm, '#aur-srv table')), 'devices are named in words');
   await cm.click('[data-srv=watch]'); await cm.waitForSelector('#aur-wl input');
   ok(await cm.inputValue('#aur-wl input') === link && /1 device/.test(await text(cm, '#aur-wls')), 'the commissioner\'s device shows the link again, and how many use it');
   dialogs.length = 0; cm._no = 1; await cm.click('[data-srv=watchnew]'); await cm.waitForTimeout(300);

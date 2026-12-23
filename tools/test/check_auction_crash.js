@@ -254,16 +254,18 @@ const parts = {
   },
   // ---------------------------------------------------------------- the machine's clock, a frozen machine
   async clock() {
-    const s = await auction('clock', null, { pause: 5 }); await s.act('cm', { type: 'cm.clock', lot: 'L1', secs: 1800 }); await sleep(250);
+    const s = await auction('clock', null, { pause: 5 }); const T0 = Date.now(); await s.act('cm', { type: 'cm.clock', lot: 'L1', secs: 1800 }); await sleep(250);
     const left = (v) => Math.round((v.lots.find((l) => l.id === 'L1').ends - (v.paused ? v.paused.at : v.now)) / 1000);
+    // what a 30-minute clock has left by now: 1800 s less, at most, the real seconds since (a busy machine takes its time)
+    const kept = (v) => left(v) <= 1801 && left(v) >= 1798 - (Date.now() - T0) / 1000;
     await s.msg({ skew: 3600e3 }); await sleep(400); let v = await s.view(s.cm);
     ok(v.lots.length === 6 && v.done.length === 0 && v.paused && v.paused.auto === 1, 'the clock jumps an hour ahead: nothing is sold, the auction pauses itself');
     ok(v.paused && /clock/.test(v.paused.why) && !v.paused.back, '...and says it was the clock: ' + (v.paused && v.paused.why));
-    ok(Math.abs(left(v) - 1800) <= 2, '...each lot keeps the time it had left (' + left(v) + ' s of 1800)');
-    ok((await s.act('cm', { type: 'cm.resume' })).ok && Math.abs(left(await s.view(s.cm)) - 1800) <= 3, '...and runs on from there once resumed');
+    ok(kept(v), '...each lot keeps the time it had left (' + left(v) + ' s of 1800)');
+    ok((await s.act('cm', { type: 'cm.resume' })).ok && kept(await s.view(s.cm)), '...and runs on from there once resumed');
     await s.msg({ skew: 0 }); await sleep(400); v = await s.view(s.cm);
-    ok(v.paused && /back/.test(v.paused.why) && Math.abs(left(v) - 1800) <= 5, 'the clock jumps an hour back: paused, each lot keeps its time (' + left(v) + ' s; ' + (v.paused && v.paused.why) + ')');
-    await s.act('cm', { type: 'cm.resume' }); v = await s.view(s.cm); ok(!v.paused && Math.abs(left(v) - 1800) <= 5, '...resumed: ' + left(v) + ' s left');
+    ok(v.paused && /back/.test(v.paused.why) && kept(v), 'the clock jumps an hour back: paused, each lot keeps its time (' + left(v) + ' s; ' + (v.paused && v.paused.why) + ')');
+    await s.act('cm', { type: 'cm.resume' }); v = await s.view(s.cm); ok(!v.paused && kept(v), '...resumed: ' + left(v) + ' s left');
     ok((await s.act('T2', { type: 'bid', lot: 'L3', amt: 500 })).ok, '...and takes bids');
     // a few seconds either way (the machine setting its clock) is nothing
     await s.msg({ skew: 3000 }); await sleep(300); await s.msg({ skew: 0 }); await sleep(300); ok(!(await s.view(s.cm)).paused, 'a clock set right by three seconds pauses nothing');

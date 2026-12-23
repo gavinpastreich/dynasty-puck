@@ -557,8 +557,8 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.documentElement.dataset.theme || '') !== th0, 'theme toggles');
   await page.click('#themebtn');
 
-  // ---- Data page: upload a real Fantrax export, then reset
-  await go('data', 1200);
+  // ---- Commissioner Checks: upload a real Fantrax export, then reset
+  await go('commish', 1500); await page.click('#cm-tools > summary');
   await page.setInputFiles('#up-file', path.join(__dirname, '..', '..', 'raw', '2026-27', 'Fantrax-Players-Dynasty Puck_Skaters_Projected2627.csv'));
   await page.waitForTimeout(2500);
   const log = await page.evaluate(() => document.querySelector('#up-log').innerText);
@@ -602,7 +602,7 @@ if (PART) (async () => {
   ok(await pp.evaluate(() => location.hash === '#/windows' && !document.querySelector('#nav').classList.contains('open')), 'phone: nav link navigates and closes the menu');
   ok(await pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 2), 'phone: no sideways scroll on Windows'); // clientWidth: an emulated phone's innerWidth grows with the page
   // tables that scroll sideways can be reached from the keyboard (tabindex, role=region, named after their card)
-  await pp.goto(URL + 'standings'); await pp.waitForTimeout(2500);
+  await pp.goto(URL + 'picks'); await pp.waitForTimeout(2500);
   ok(await pp.evaluate(() => { const w = [...document.querySelectorAll('#main .tbl-wrap')].filter((x) => x.scrollWidth > x.clientWidth + 1 && !x.querySelector('a[href], button, input, select, textarea, summary, [tabindex]'));
     return w.length > 0 && w.every((x) => x.getAttribute('tabindex') === '0' && x.getAttribute('role') === 'region' && / \(scrolls\)$/.test(x.getAttribute('aria-label') || '')); }), 'phone: sideways-scrolling tables are keyboard-focusable regions');
   // phone-only "show all": Hot & Cold lists show 5, the button opens the rest of that card only
@@ -630,7 +630,7 @@ if (PART) (async () => {
   await pp.goto(URL + 'draft?tab=nhl26'); await pp.waitForTimeout(3000);
   const rh = await pp.evaluate(() => { const r = [...document.querySelectorAll('#main table.t tbody tr')].filter((e) => e.offsetHeight > 0); return r.length ? Math.round(r.reduce((a, e) => a + e.offsetHeight, 0) / r.length) : 0; });
   ok(rh > 0 && rh < 120, 'phone: 2026 NHL Draft rows stay short (' + rh + ' px on average)');
-  const cl = await pp.evaluate(async () => { const b = document.querySelector('#main .tcl-more'); if (!b) return null; const tr = b.closest('tr'), h0 = tr.offsetHeight; b.click(); await new Promise((r) => setTimeout(r, 150)); const h1 = tr.offsetHeight, t1 = b.textContent; b.click(); await new Promise((r) => setTimeout(r, 150)); return [h0, h1, t1, tr.offsetHeight, b.getAttribute('aria-expanded')]; });
+  const cl = await pp.evaluate(async () => { const b = document.querySelector('#main .tcl-more'); if (!b) return null; const tr = b.previousElementSibling, h0 = tr.offsetHeight; b.click(); await new Promise((r) => setTimeout(r, 150)); const h1 = tr.offsetHeight, t1 = b.textContent; b.click(); await new Promise((r) => setTimeout(r, 150)); return [h0, h1, t1, tr.offsetHeight, b.getAttribute('aria-expanded')]; });
   ok(cl && cl[1] > cl[0] && cl[2] === 'less' && cl[3] === cl[0] && cl[4] === 'false', 'phone: a long scouting note shows three lines, "more" opens it and "less" closes it (' + cl + ')');
   // player page on a phone: "Plays like" and "seasons like his" start at four rows; the contract options at the model's best
   const pid = await pp.evaluate(() => { const P = DP.E.P.filter((q) => q.gm && !q.G && q.sal26 && q.yDec && DP.E.nextDecision(q) && DP.E.nextDecision(q).pick && DP.E.nextDecision(q).opts.length > 3); return P.length ? P[0].id : null; });
