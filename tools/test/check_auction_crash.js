@@ -180,27 +180,27 @@ const parts = {
       ok(!bad.length, 'sent again ' + what + ': ' + (bad.join('; ') || 'counted: ' + has.join(', ')));
     };
     const back = async (f) => { const r = await s.call('POST', '/api/restore', s.cm, { file: f }); await s.kill(); await s.start(); return r.ok; };
-    await send('A bids 120', 'T1', { type: 'bid', lot: 'L1', amt: 120 }); await send('A writes', 'T1', { type: 'chat', text: 'before the backup' });
+    await send('A bids 120', 'T1', { type: 'bid', lot: 'L1', amt: 120 }); await send('A writes', 'T1', { type: 'chat', text: 'before the backup' }); await send('A sets a max', 'T1', { type: 'max', pid: 'p21', amt: 250 });
     const X = await bk();
     await send('B bids 130', 'T2', { type: 'bid', lot: 'L1', amt: 130 }); await send('B writes', 'T2', { type: 'chat', text: 'after the backup' }); await send('B sets a max', 'T2', { type: 'max', pid: 'p20', amt: 300 });
     await s.kill(); await s.start(); await check('after a restart', Object.keys(sent), 130, 'T2');
     ok(await back(X), 'put back to the first backup, and the server started again');
     ok((await s.view(s.tok.T2)).my.maxes.p20 === undefined, 'the max bid made since is gone');
-    await check('after the restore and a restart', ['A bids 120', 'A writes'], 120, 'T1'); ok((await s.view(s.tok.T2)).my.maxes.p20 === undefined, '...and the max bid stays gone');
+    await check('after the restore and a restart', ['A bids 120', 'A writes', 'A sets a max'], 120, 'T1'); ok((await s.view(s.tok.T2)).my.maxes.p20 === undefined, '...and the max bid stays gone');
     const Y = fs.readdirSync(path.join(s.dir, 'backups')).filter((x) => /-before-restore\.json$/.test(x)).pop();
     await send('C bids 140', 'T3', { type: 'bid', lot: 'L1', amt: 140 }); const Z = await bk(); await send('C writes', 'T3', { type: 'chat', text: 'after the second backup' });
     // a second restore: to the auction as it was before the first one. What the first took back is there again; what came since isn't
     ok(await back(Y), 'put back again, to the copy made as the first restore was done');
-    await check('after a second restore', ['A bids 120', 'A writes', 'B bids 130', 'B writes', 'B sets a max'], 130, 'T2');
+    await check('after a second restore', ['A bids 120', 'A writes', 'A sets a max', 'B bids 130', 'B writes', 'B sets a max'], 130, 'T2');
     // a third, to a backup made after the first restore: by the clock B's moves are older than it, but they aren't in it
     ok(await back(Z), 'and a third time, to a backup from after the first restore');
-    await check('after a third restore', ['A bids 120', 'A writes', 'C bids 140'], 140, 'T3');
+    await check('after a third restore', ['A bids 120', 'A writes', 'A sets a max', 'C bids 140'], 140, 'T3');
     // records put aside at the start (base.json gone), twice started again; then --restore with the server stopped
-    await s.kill(); fs.unlinkSync(path.join(s.dir, 'base.json')); await s.start(); await s.kill(); await s.start(); await check('after the records had to start again', ['A bids 120', 'A writes', 'C bids 140'], 140, 'T3');
+    await s.kill(); fs.unlinkSync(path.join(s.dir, 'base.json')); await s.start(); await s.kill(); await s.start(); await check('after the records had to start again', ['A bids 120', 'A writes', 'A sets a max', 'C bids 140'], 140, 'T3');
     const mine = path.join(ROOT, 'again', 'mine.json'); fs.copyFileSync(path.join(s.dir, 'backups', X), mine);   // (a copy with a name and a time of its own)
-    await s.kill(); ok(s.run('--restore', mine) === 0, '--restore: ' + s.said); await s.start(); await check('after --restore', ['A bids 120', 'A writes'], 120, 'T1');
+    await s.kill(); ok(s.run('--restore', mine) === 0, '--restore: ' + s.said); await s.start(); await check('after --restore', ['A bids 120', 'A writes', 'A sets a max'], 120, 'T1');
     // state.json and base.json both damaged: the last backup, which is the one --restore made of what it replaced
-    await s.kill(); fs.writeFileSync(path.join(s.dir, 'state.json'), '{'); fs.writeFileSync(path.join(s.dir, 'base.json'), '{'); await s.start(); await check('after the last backup had to do', ['A bids 120', 'A writes', 'C bids 140'], 140, 'T3');
+    await s.kill(); fs.writeFileSync(path.join(s.dir, 'state.json'), '{'); fs.writeFileSync(path.join(s.dir, 'base.json'), '{'); await s.start(); await check('after the last backup had to do', ['A bids 120', 'A writes', 'A sets a max', 'C bids 140'], 140, 'T3');
     await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said);
     // a move the page was told never got here: still crossed out after a restart
     await s.start(); const lt = mid(), q1 = await s.call('POST', '/api/moved', s.tok.T4, { mid: lt }); await s.kill(); await s.start();
