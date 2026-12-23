@@ -1834,7 +1834,7 @@ body:has(.aur-goa) #aur-snd { margin-bottom: 60px; }
 .aur-bid { font-size: var(--fs-2xl); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .aur-terms { text-align: right; }
 .aur-act { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.aur-quick { min-height: 40px; } [data-quick].aur-wait { opacity: .55; }   /* the price has only just changed: a tap is held back for a second */
+.aur-quick { min-height: 40px; } [data-quick].aur-wait { opacity: .72; }   /* the price has only just changed: a tap is held back for a second */
 /* the big buttons (a phone in one hand): one player fills the screen between the money line and the tab bar, the buttons at
    the foot of it, where the thumb is; messages go to the top, off the buttons */
 .aur-bigin { white-space: nowrap; }
