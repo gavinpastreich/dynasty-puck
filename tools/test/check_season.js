@@ -1687,8 +1687,9 @@ if (E.actual() && !E.actual().odd) {
   at(E.REG_WEEKS - 1); ok(DP.poPct(1) === '>99%' && DP.poPct(0) === '<1%' && DP.poPct(0.9996, 1) === '>99.9%' && DP.poPct(0, 1) === '<0.1%' && DP.poPct(0.42) === '42%' && DP.poPct(null) === '–', 'odds in the last regular week: still open');
   at(E.REG_WEEKS); ok(DP.poPct(1) === '100%' && DP.poPct(0, 1) === '0.0%', 'odds once the playoffs have started: settled');
   DP.nowOverride = ov;
-  const left = fs.readdirSync(path.join(ROOT, 'assets/js')).filter((x) => /U\.pct\([^()]*\.(po|champ|poW|poL|chW|chL|poLive)(, \d)?\)/.test(fs.readFileSync(path.join(ROOT, 'assets/js', x), 'utf8')));
+  const left = fs.readdirSync(path.join(ROOT, 'assets/js')).filter((x) => /U\.pct\([^()]*\.(po|champ|poW|poL|chW|chL|poLive|ch|first|r2|fin)(, \d)?\)/.test(fs.readFileSync(path.join(ROOT, 'assets/js', x), 'utf8')));
   ok(!left.length, 'every page writes those odds with DP.poPct: ' + left.join(', '));
+  const tp = DP.tapeData(E.teams[0], E.teams[1]).rows.filter((r) => r && /^(Playoff|Title) odds$/.test(r.l)); ok(tp.length === 2 && tp.every((r) => String(r.f(0.5)) === '50' + (r.l[0] === 'T' ? '.0%' : '%') && r.f(1) === DP.poPct(1, r.l[0] === 'T' ? 1 : 0)), 'tale of the tape: the same');
 }
 
 // ---- small things that were wrong: a healthy value called negative, a dot for a player who isn't playing, an old pickup link

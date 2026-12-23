@@ -104,7 +104,7 @@
           var dv = C.win.val - C.loss.val, dpo = C.win.po - C.loss.po;
           W.innerHTML = '<p class="small">Week ' + C.wk + ' vs ' + U.teamChip(C.opp, { link: 1 }) + '</p><div class="tbl-wrap"><table class="t small"><thead><tr><th></th><th class="num">If they win</th><th class="num">If they lose</th><th class="num">Difference</th></tr></thead><tbody>' +
             '<tr><td>Playoff odds</td><td class="num">' + DP.poPct(C.win.po) + '</td><td class="num">' + DP.poPct(C.loss.po) + '</td><td class="num"><b>' + U.sgn(dpo * 100, 0) + ' pts</b></td></tr>' +
-            '<tr><td>Title odds</td><td class="num">' + U.pct(C.win.ch, 1) + '</td><td class="num">' + U.pct(C.loss.ch, 1) + '</td><td class="num">' + U.sgn((C.win.ch - C.loss.ch) * 100, 1) + ' pts</td></tr>' +
+            '<tr><td>Title odds</td><td class="num">' + DP.poPct(C.win.ch, 1) + '</td><td class="num">' + DP.poPct(C.loss.ch, 1) + '</td><td class="num">' + U.sgn((C.win.ch - C.loss.ch) * 100, 1) + ' pts</td></tr>' +
             '<tr><td>Expected draft slot</td><td class="num">' + U.fmt(C.win.exp, 2) + '</td><td class="num">' + U.fmt(C.loss.exp, 2) + '</td><td class="num">' + U.sgn(C.win.exp - C.loss.exp, 2) + '</td></tr>' +
             '<tr><td>#1 pick</td><td class="num">' + U.pct(C.win.p1, 1) + '</td><td class="num">' + U.pct(C.loss.p1, 1) + '</td><td class="num">' + U.sgn((C.win.p1 - C.loss.p1) * 100, 1) + ' pts</td></tr>' +
             '<tr><td>Value of its own ' + YEAR + ' picks</td><td class="num">' + U.fmt(C.win.val, 2) + '</td><td class="num">' + U.fmt(C.loss.val, 2) + '</td><td class="num"><b>' + U.sgn(dv, 2) + '</b></td></tr></tbody></table></div>' +

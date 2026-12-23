@@ -45,7 +45,7 @@
           R.map(function (r) {
             return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="num">' + r.consR + '</td><td>' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num"><b>' + (r.cons === null ? '–' : U.fmt(r.cons, 1)) + '</b></td>' +
               '<td class="num">' + rk(r, 'pts') + (r.rec ? ' <span class="faint small">' + r.rec.W + '-' + r.rec.L + '-' + r.rec.T + '</span>' : '') + '</td><td class="num">' + rk(r, 'pw') + '</td><td class="num">' + rk(r, 'elo') + (r.elo !== null ? ' <span class="faint small">' + Math.round(r.elo) + '</span>' : '') + '</td>' +
-              '<td class="num">' + rk(r, 'po') + (r.po !== null ? ' <span class="faint small">' + DP.poPct(r.po) + '</span>' : '') + '</td><td class="num">' + rk(r, 'ch') + (r.ch !== null ? ' <span class="faint small">' + U.pct(r.ch, 1) + '</span>' : '') + '</td>' +
+              '<td class="num">' + rk(r, 'po') + (r.po !== null ? ' <span class="faint small">' + DP.poPct(r.po) + '</span>' : '') + '</td><td class="num">' + rk(r, 'ch') + (r.ch !== null ? ' <span class="faint small">' + DP.poPct(r.ch, 1) + '</span>' : '') + '</td>' +
               '<td class="num">' + rk(r, 'gpa') + (r.grade ? ' ' + DP.gradeChip(r.grade) : '') + '</td><td class="num">' + rk(r, 'dv') + '</td><td class="num">' + rk(r, 'luck') + (r.luck !== null ? ' <span class="faint small">' + U.sgn(r.luck, 1) + '</span>' : '') + '</td><td class="num">' + rk(r, 'sos') + (r.sos !== null ? ' <span class="faint small">' + U.pct(r.sos) + '</span>' : '') + '</td></tr>';
           }).join('') + '</tbody></table></div></div><p class="small muted">Ranks: 1 = best (for luck, 1 = luckiest; for the schedule left, 1 = easiest). Green = top three, red = bottom three.</p>';
         };
