@@ -648,7 +648,7 @@
             c.sides[t].items.forEach(function (x) {
               if (x.a.kind !== 'player') return;
               var o = V.p[x.a.p.id], a = DP.valueAt(x.a.p.id, c.tr.date); if (!o || a === null || o.v[n] === null) return;
-              v0 += a; v1 += o.v[n]; k++;
+              v0 += a; v1 += DP.valueNow(x.a.p.id); k++;
             });
             return k ? { t: t, v0: v0, v1: v1 } : null;
           }).filter(Boolean);

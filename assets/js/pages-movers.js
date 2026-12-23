@@ -19,10 +19,17 @@
   // whose build failed is missing, so "30 days" can start 32 days back and "1 day" 3 days back. Labels say what it is.
   DP.valueDays = function (j) { var V = DP.values; if (!V) return null; return Math.round((Date.parse(V.dates[V.dates.length - 1] + 'T12:00:00Z') - Date.parse(V.dates[V.ref[j]] + 'T12:00:00Z')) / 864e5); };
   DP.valueWin = function (j, short) { var d = DP.valueDays(j); return d === null ? '' : short ? d + 'd' : d === 1 ? '1 day' : d + ' days'; };
+  // a player's value on the last night on file. The file keeps two decimals, and 4.345 kept as 4.35 then read 4.4 here
+  // and 4.3 on every other page: when that night is this build, his value itself
+  DP.valueNow = function (id) {
+    var V = DP.values, o = V && V.p[id]; if (!o) return null;
+    var v = o.v[V.dates.length - 1], p = DP.E.byId[id];
+    return typeof v === 'number' && p && typeof p.DV === 'number' && Math.abs(p.DV - v) < 0.0051 ? p.DV : v;
+  };
   // value change of one player over a window, with what changed: owner, contract, this-season projection, injury
   DP.moverRow = function (id, j) {
     var V = DP.values, o = V && V.p[id], E = DP.E; if (!o) return null;
-    var i0 = V.ref[j], n = V.dates.length - 1, v0 = o.v[i0], v1 = o.v[n];
+    var i0 = V.ref[j], n = V.dates.length - 1, v0 = o.v[i0], v1 = DP.valueNow(id); if (i0 === n) v0 = v1;
     if (v0 === null || v1 === null || v0 === undefined || v1 === undefined) return null;
     var m0 = o.m[j], m1 = o.m[0], p = E.byId[id], why = [];
     if (m0 && m1) {
