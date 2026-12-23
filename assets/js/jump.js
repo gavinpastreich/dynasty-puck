@@ -130,8 +130,59 @@
     return (K.length ? K : P).slice(0, 3);   // (of several by that name, not the ones nobody has or would want)
   };
   var person = function (text, strict) { var w = ask(text); if (!w.length) return []; var r = top(w, players(), 3); if (!r.length && !strict) r = top(w, players(), 3, true); return r.map(function (x) { return x[1].p; }); };
+  // As it is said in the group chat: "makar for hughes", "makar and a 2027 1st for hughes", "makar vs hutson", "gators vs bullies",
+  // "trade with bullies". Every piece needs somebody who has it, and a deal two teams: else nothing is offered
+  var ROUND = /\b(?:(\d)(?:st|nd|rd|th)|(first|second|third|fourth|fifth|sixth|seventh)|r(?:ou)?n?d? ?(\d))(?: ?(?:rounder|round))?\b/, NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'];
+  function piece(text) {   // one piece of a deal: {cap}, {round, year, orig}, {P: the players it can mean} or null
+    var c = /^\s*\$?\s*(\d{1,2}(?:\.\d+)?)\s*(?:m|mil|million)?\b(?:\s*(?:of\s+|in\s+)?(?:cap(?:\s+(?:space|room))?|space))?\s*$/i.exec(text), n = norm(text), r = ROUND.exec(n), y, left, orig = null;
+    if (c && /[$a-z]/i.test(text)) return +c[1] > 0 ? { cap: Math.round(+c[1] * 100) / 100 } : null;
+    if (r) {
+      y = /\b20\d\d\b/.exec(n); left = n.replace(r[0], ' ').replace(/\b20\d\d\b/, ' ').replace(/\b(a|the|my|our|his|her|their|your|own|pick|picks|draft|in|from|next|year|years)\b/g, ' ').trim();
+      if (left && !(orig = DP.jumpTeam(left))) return null;
+      return { round: +(r[1] || r[3]) || NTH.indexOf(r[2]), year: y ? +y[0] : null, orig: orig };
+    }
+    var P = DP.jumpPeople(text).filter(function (p) { return p.gm; }); return P.length ? { P: P } : null;   // (no guessing at a slip: "trade for makar" isn't Braden for Makar)
+  }
+  // what these pieces are if team t is the one that gives them: [assets, how far down the lists of names it had to go] or null
+  function held(L, t) {
+    var E = DP.E, out = [], far = 0;
+    for (var i = 0; i < L.length; i++) {
+      var x = L[i], a = null;
+      if (x.cap) a = { kind: 'cap', amt: x.cap, from: t };
+      else if (x.P) { for (var j = 0; j < x.P.length && !a; j++) if (x.P[j].gm === t) { a = { kind: 'player', p: x.P[j] }; far += j; } }
+      else { var pk = E.picksOf(t).filter(function (p) { return p.round === x.round && (!x.year || p.year === x.year) && (!x.orig || p.orig === x.orig); }).sort(function (p, q) { return p.year - q.year || (p.orig === t ? -1 : 0) - (q.orig === t ? -1 : 0); })[0]; if (pk) a = { kind: 'pick', pk: pk }; }
+      if (!a || out.some(function (o) { return o.kind === a.kind && (a.p ? o.p === a.p : a.pk ? o.pk === a.pk : 1); })) return null;
+      out.push(a);
+    }
+    return [out, far];
+  }
+  function chat(q) {
+    var E = DP.E, me = DP.state.team, out = [], text = q.replace(/[?!.\s]+$/, ''), m, put = function (ic, label, sub, page, o) { out.push({ kind: 'act', key: null, icon: ui.icon(ic), label: label, sub: sub, run: function () { DP.go(page, null, o); }, s: -1.5 + out.length * 0.01 }); };
+    if ((m = /^\s*(?:make\s+a\s+)?(?:trade|deal)\s+with\s+(\S.*)$/i.exec(text))) { var w = DP.jumpTeam(m[1]); if (w && me && w !== me) put('trade', 'Trade with ' + U.teamName(w), 'Trade Machine', 'trade', { t: me + ',' + w }); return out; }
+    if ((m = /^\s*(?:who(?:'?s|\s+is)\s+better,?\s+|compare\s+)?(\S.*?)\s+(?:vs\.?|versus|or)\s+(\S.*)$/i.exec(text))) {
+      var a = DP.jumpTeam(m[1]), b = DP.jumpTeam(m[2]);
+      if (a && b && a !== b) { put('rivals', U.teamName(a) + ' and ' + U.teamName(b), 'all their meetings, and how they compare', 'rivals', { a: a, b: b }); put('matchup', 'If ' + U.teamName(a) + ' played ' + U.teamName(b), 'Weekly Matchup', 'matchup', { a: a, b: b }); return out; }
+      var A = DP.jumpPeople(m[1]), B = DP.jumpPeople(m[2]);
+      A.forEach(function (x) { B.forEach(function (y) { if (x !== y && out.length < 3) put('compare', 'Compare ' + x.n + ' and ' + y.n, 'side by side', 'compare', { ids: x.id + ',' + y.id }); }); });
+      return out;
+    }
+    if (!(m = /^\s*(?:(?:should|would|do|did|can)\s+(?:i|you|we)\s+)?(?:(?:trade|swap|give(?:\s+up)?|send|offer|deal|get)\s+)?(\S.*?)\s+for\s+(\S.*)$/i.exec(text))) return out;
+    var S = [m[1], m[2]].map(function (x) { var L = x.split(/\s*[,&+]\s*|\s+(?:and|plus|with)\s+/i).filter(Boolean).map(piece); return L.length && L.length < 9 && L.every(Boolean) ? L : null; }); if (!S[0] || !S[1]) return out;
+    // a side with no name in it ("a 1st") can only be yours
+    var may = S.map(function (L) { return L.some(function (x) { return x.P || x.orig; }) ? E.teams : me ? [me] : []; }), D = [];
+    may[0].forEach(function (t) { var x = held(S[0], t); if (x) may[1].forEach(function (u) { var y = u !== t && held(S[1], u); if (y) D.push({ t: t, u: u, x: x[0], y: y[0], s: x[1] + y[1] - (t === me || u === me ? 100 : 0) }); }); });
+    var name = function (L) { return L.map(function (a) { return a.p ? a.p.n : a.pk ? E.pickLabel(a.pk) : U.m(a.amt) + ' cap'; }).join(' + '); };
+    // "leonard for a 1st" when he is yours: nobody named to trade with, so who would want him
+    if (!D.length && me && !may[1].some(function (t) { return t !== me; }) && S[0].length === 1 && S[0][0].P) S[0][0].P.forEach(function (p) { if (p.gm === me) put('trade', 'Who would trade for ' + p.n + '?', 'Trade Finder', 'finder', { mode: 'give', p: p.id }); });
+    D.sort(function (x, y) { return x.s - y.s; }).slice(0, 3).forEach(function (d) {
+      var mv = d.x.map(function (a) { return { asset: a, from: d.t, to: d.u }; }).concat(d.y.map(function (a) { return { asset: a, from: d.u, to: d.t }; }));
+      put('trade', name(d.x) + ' for ' + name(d.y), U.teamName(d.t) + ' and ' + U.teamName(d.u), 'trade', { t: (d.u === me ? [d.u, d.t] : [d.t, d.u]).join(','), a: DP.tradeCode.encode(mv) });
+    });
+    return out;
+  }
   // "compare makar and hughes", "trade for makar", "watch celebrini", "switch to colganites"
   function orders(q) {
+    var said = chat(q); if (said.length) return said;
     var out = [], m = /^\s*(compare|trade(?:\s+for|\s+away)?|get|acquire|sell|shop|watch|unwatch|star|switch(?:\s+team)?(?:\s+to)?|change(?:\s+team)?(?:\s+to)?)\s+(\S.*)$/i.exec(q); if (!m || /^\s*watch\s+lists?\s*$/i.test(q)) return out;
     var v = m[1].toLowerCase().split(/\s+/)[0], rest = m[2], put = function (id, ic, label, sub, run) { out.push({ kind: 'act', key: null, icon: ui.icon(ic), label: label, sub: sub, run: run, s: -1.5 + out.length * 0.01 }); };
     if (v === 'switch' || v === 'change') { if (!norm(rest).replace(/\b(my|the|to|team|teams|a|different|another)\b/g, '').trim()) return out; top(ask(rest), teams(), 3).forEach(function (r) { var c = r[1].code; if (c !== DP.state.team) put('to', 'jersey', 'Switch to ' + r[1].label, 'your team', function () { DP.setTeam(c); U.toast('Your team is now ' + U.teamName(c)); }); }); return out; }
@@ -196,7 +247,8 @@
     var has = {}; rec.forEach(function (x) { has[x.key] = 1; });
     // questions it answers itself (answers.js), as examples: picked, one is typed in
     var me = DP.state.team, o = DP.meta.gms.filter(function (g) { return g.code !== me; })[0], p = (players().filter(function (x) { return x.p.gm && x.p.gm !== me; })[0] || {}).p;
-    var askL = !DP.answers ? [] : [me ? 'Who do I play next week' : 'When do lineups lock', o && 'Cap space ' + o.name, p && 'Who has ' + p.n.split(' ').slice(1).join(' ')].filter(Boolean).map(function (t) { return { kind: 'act', grp: 'Ask it something', icon: ui.icon('search') || '?', label: t, sub: '', type: t }; });
+    var last = function (x) { return x.n.split(' ').slice(1).join(' '); }, my = me && (players().filter(function (x) { return x.p.gm === me; })[0] || {}).p;
+    var askL = !DP.answers ? [] : [me ? 'Who do I play next week' : 'When do lineups lock', o && 'Cap space ' + o.name, p && 'Who has ' + last(p), p && my && last(my) + ' for ' + last(p)].filter(Boolean).map(function (t) { return { kind: 'act', grp: 'Ask it something', icon: ui.icon('search') || '?', label: t, sub: '', type: t }; });
     return rec.concat(['act:team', 'act:theme', 'act:custom'].map(function (k) { return by[k]; }).filter(function (x) { return x && !has[x.key]; }), askL);
   }
 
