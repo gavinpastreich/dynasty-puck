@@ -1754,18 +1754,24 @@
     from = from && from < E.REG_WEEKS ? from : 0;   // from = first week counted (e.g. the next lock, for rest-of-season)
     var out = {};
     E.teams.forEach(function (t) {
-      var v = new Array(E.NC).fill(0), n = 0;
+      var v = new Array(E.NC).fill(0), n = new Array(E.NC).fill(0);
       for (var wi = from; wi < E.REG_WEEKS; wi++) {
         var cv = E.catVec(weeksByTeam[t][wi]), f = 7 / E.weeks[wi].days;
-        for (var c = 0; c < E.NC; c++) v[c] += (E.CATS[c].ratio ? (cv.mu[c] || 0) : cv.mu[c] * f);
-        n++;
+        for (var c = 0; c < E.NC; c++) if (cv.mu[c] !== null) { v[c] += E.CATS[c].ratio ? cv.mu[c] : cv.mu[c] * f; n[c]++; }
       }
-      out[t] = v.map(function (x) { return x / n; });
+      out[t] = v.map(function (x, c) { return n[c] ? x / n[c] : null; });
+    });
+    // no goalie at all (a plan that drops them): the worst team's number, and last. A week without one used to count as a GAA of 0,
+    // so the Signing Planner showed a team that dropped both its goalies go from 14th in GAA to 1st (2026-12-23)
+    var none = {};
+    E.CATS.forEach(function (cat, c) {
+      var has = E.teams.map(function (t) { return out[t][c]; }).filter(function (x) { return x !== null; });
+      E.teams.forEach(function (t) { if (out[t][c] === null) { none[t + c] = 1; out[t][c] = has.length ? Math[cat.low ? 'max' : 'min'].apply(null, has) : 0; } });
     });
     var ranks = {};
     E.teams.forEach(function (t) { ranks[t] = new Array(E.NC); });
     for (var c = 0; c < E.NC; c++) {
-      var order = E.teams.slice().sort(function (a, b) { return E.CATS[c].low ? out[a][c] - out[b][c] : out[b][c] - out[a][c]; });
+      var order = E.teams.slice().sort(function (a, b) { return (none[a + c] || 0) - (none[b + c] || 0) || (E.CATS[c].low ? out[a][c] - out[b][c] : out[b][c] - out[a][c]); });
       order.forEach(function (t, i) { ranks[t][c] = i + 1; });
     }
     var z = {};
@@ -2333,7 +2339,7 @@
       // cap space in the deal: worth what that much salary room is to this team for the rest of the season
       var capIn = 0;
       moves.forEach(function (m) { if (m.asset.kind === 'cap') { if (m.to === t) capIn += m.asset.amt; if (m.from === t) capIn -= m.asset.amt; } });
-      u.capIn = capIn; u.cap = u.k[0] * (L.now || 1) * (L.lam || 0) * capIn / E.dollarPerWAR * E.remFrac();
+      u.capIn = capIn; u.cap = u.k[0] * L.now * (L.lam || 0) * capIn / E.dollarPerWAR * E.remFrac();
       u.total += u.cap; u.now += u.cap;
       out[t] = u;
     });

@@ -43,10 +43,11 @@ const vet = E.rosters[bottom].filter((p) => p.yVal && p.yVal[0] > 1).sort((a, b)
 if (vet) {
   ok(E.valueGap(vet, top) > 0, `${vet.n} is worth more to contender ${top} than to ${bottom}`);
   const uTop = E.useValue(top, [vet], []), uBot = E.useValue(bottom, [], [vet]);
-  ok(uTop.now > 0, `${top} gains this season from ${vet.n}`);
+  const late = E.nextOnly();   // (after the deadline a deal does nothing for this season)
+  ok(late ? uTop.now === 0 : uTop.now > 0, `${top} gains this season from ${vet.n}`);
   ok(uBot.total < 0, `${bottom} loses value when ${vet.n} leaves`);
   // this-season value scales with the win-now weight: a contender's now-gain per cat win beats the rebuilder's
-  ok(uTop.now / Math.max(1e-9, uTop.g0) > -uBot.now / Math.max(1e-9, -uBot.g0), 'contender weighs 2026-27 wins more');
+  if (!late) ok(uTop.now / Math.max(1e-9, uTop.g0) > -uBot.now / Math.max(1e-9, -uBot.g0), 'contender weighs 2026-27 wins more');
 }
 // future seasons: a skater's carried-over missed games are filled at the replacement's per-game totals (IR + pickup)
 {
@@ -147,7 +148,7 @@ if (vet) {
     const P = ['Hit', 'PIM'], g = E.gain(team, [hitter], []), u0 = E.useValue(team, [hitter], []), u1 = E.useValue(team, [hitter], [], null, P);
     const kept = g.byCat.reduce((s, v, i) => s + (P.indexOf(E.CATS[i].k) < 0 ? v : 0), 0);
     ok(near(u1.g0, kept, 1e-9), `punt this-season gain = the kept categories' wins (${hitter.n})`);
-    ok(u1.g0 < u0.g0, `${team} gains less from hitter ${hitter.n} when it punts hits + PIM (${u0.g0.toFixed(3)} -> ${u1.g0.toFixed(3)})`);
+    if (u0.g0 > 1e-6) ok(u1.g0 < u0.g0, `${team} gains less from hitter ${hitter.n} when it punts hits + PIM (${u0.g0.toFixed(3)} -> ${u1.g0.toFixed(3)})`);
     ok(near(E.useValue(team, [hitter], [], null, []).total, u0.total, 1e-12), 'an empty punt list changes nothing');
   }
 }
@@ -295,12 +296,20 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
     ok(d0 >= -1e-9, 'salary never adds value');
   }
   // use value: the receiver gains, the sender gives up, in proportion to each one's win-now weight
-  const a = E.teams[0], b = E.teams[1], u = E.tradeUse([{ asset: { kind: 'cap', amt: 3, cur: true }, from: a, to: b }]);
+  const a = E.teams[0], b = E.teams[1], mv = [{ asset: { kind: 'cap', amt: 3, cur: true }, from: a, to: b }], now0 = DP.nowOverride, dl = Date.parse(E.RULES.tradeDeadline); E.contention();
+  if (dl) DP.nowOverride = new Date(dl - 864e5).toISOString();   // while deals can still be made (after the deadline this season's cap is worth nothing in one)
+  const u = E.tradeUse(mv);
   ok(u[b].cap > 0 && u[a].cap < 0 && near(u[b].capIn, 3) && near(u[a].capIn, -3), 'cap-only trade: receiver up, sender down');
   ok(near(u[b].cap / u[b].k[0], -u[a].cap / u[a].k[0], 1e-9), 'cap use value scales with the win-now weight');
   ok(near(u[b].total, u[b].cap, 1e-9) && near(u[a].total, u[a].cap, 1e-9), 'cap-only trade moves nothing else');
-  const tv = E.tradeValue([{ asset: { kind: 'cap', amt: 3, cur: true }, from: a, to: b }]);
+  const tv = E.tradeValue(mv);
   ok(near(tv[a].net, -tv[b].net, 1e-9) && tv[b].net > 0, 'market value of cap is zero-sum');
+  // a lens that leaves this season out leaves its cap space out, as everywhere else: the one after the deadline (it still counted
+  // in full until the last regular week locked, 2026-12-23) and the custom one set to 0
+  const w0 = E.tradeUse(mv, Object.assign({}, E.LENS_MODEL, { now: 0 })), w2 = E.tradeUse(mv, Object.assign({}, E.LENS_MODEL, { now: 2 }));
+  ok(w0[b].total === 0 && w0[a].total === 0 && near(w2[b].total, 2 * u[b].total, 1e-9), 'cap in a deal: counted by the lens\'s weight on this season, none at 0');
+  if (dl) { DP.nowOverride = new Date(dl + 864e5).toISOString(); const x = E.tradeUse(mv); ok(x[b].total === 0 && x[a].total === 0, 'cap in a deal: this season\'s is worth nothing once trades are closed'); }
+  DP.nowOverride = now0;
 }
 
 // ---- Offseason Planner: a plan overrides the model's contract calls, and nothing else
@@ -556,6 +565,78 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
     ok(near(by[fin[0]].W, 210, 1e-9) && near(by[fin[0]].pct, 220 / full, 1e-9) && near(by[S[1]].avgSeed, 2, 1e-9), '... and the records as they ended');
     const es = E.expectedStandings(E.baseline); ok(es.every((r, i) => r.t === fin[i] || (W[i] === W[i ^ 1])) && es[0].rank === 1 && es.every((r) => near(r.W + r.L + r.T, full, 1e-9)), 'the expected standings of a finished season are the standings');
   } finally { LG.standings = st0; DP.live = live0; LG.fantrax = fx0; LG.hist = hist0; LG.score = sc0; M.playoffs = po0; M.h2h = hh0; E.version = v0; E._hist = null; E._osim = null; E._bsim = null; E._cont = null; E._slots = null; DP.nowOverride = now0; if (live0 === undefined) delete DP.live; }
+}
+// ---- room on a roster, worked out by hand on a made-up team: who can go where, the order to do it in, players coming back from IR
+{
+  const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ' (got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b) + ')'), t0 = E.teams[0], t1 = E.teams[1], L = DP.league, M = DP.meta, R = E.REG_WEEKS;
+  const kp = { ros: E.rosters[t0], bl: E.baseline, by: E.byId, io: E.injuredOut, gr: E.graduation, ga: E.games, fx: L.fantrax, mv: L.moves, pen: L.penalties, adj: L.capAdj, RU: E.RULES, now: DP.nowOverride, cap: M.capByYear };
+  const pad = (a) => a.concat(new Array(7).fill(null)).slice(0, 7), man = (id, fs, ct, cy, o) => Object.assign({ id, n: id, gm: t0, r: 1, fs, ct, cy: pad(cy), sal26: cy[0], DV: 1, yStatus: [] }, o);
+  try {
+    E.RULES = Object.assign({}, E.RULES, { deadCapPct: 0.5, deadCapContracts: ['BID', 'ELC1', 'RFA1'], irCapExempt: true, minorsCapExempt: true, lineup: { F: 12, D: 6, G: 2, bench: 3 } });
+    M.capByYear = [100, 110, 120, 120, 120, 120, 120]; L.penalties = []; L.capAdj = {}; DP.nowOverride = new Date(E.lockTime(4).getTime() + 1000).toISOString();
+    const P = [man('hurt', 'A', 'BID', [6, 6], { hurt: 1, DV: 9 }), man('kid', 'R', 'MNR', [0], { g: 'on' }), man('grad', 'A', 'MNR', [0], { g: 'graduated' }), man('gradHurt', 'R', 'MNR', [0], { g: 'graduated', hurt: 1, DV: 3 }), man('fa', 'R', 'FA', [1], { DV: 0.2 }),
+      man('bad', 'A', 'BID', [5, 5], { DV: 0.2 }), man('good', 'A', 'RFA1', [4], { DV: 20 }), man('keep', 'A', 'FA', [1], { DV: 0 }), man('down', 'M', 'ELC1', [1.5, 1.5]), man('ir1', 'IR', 'BID', [3, 3]), man('ir2', 'IR', 'BID', [8], { _ib: 1, back: 7 }), man('ir3', 'IR', 'FA', [2]), man('ir4', 'IR', 'MNR', [0])];
+    E.rosters[t0] = P; E.byId = Object.assign(Object.create(kp.by), Object.fromEntries(P.map((p) => [p.id, p]))); E.injuredOut = (p) => !!p.hurt; E.graduation = (p) => ({ status: p.g || 'on', week: null }); E.games = (p, w) => ({ N: 4, m: w >= p.back ? 2 : 1.9 });
+    const wk = (ids) => ({ lu: { F: ids.map((id) => ({ p: E.byId[id] })), D: [], G: [], bench: [] } }); E.baseline = Object.assign({}, kp.bl, { [t0]: Array.from({ length: E.NW }, (_, w) => wk(w < 7 ? ['good', 'bad'] : w < R ? ['good', 'fa'] : ['keep'])) });
+    const rm = E.roomMoves(t0, 5, { keep: 1 }).map((x) => [x.p.id, x.how, x.dead, x.dead0, x.free, x.use, x.of]), n = R - 5;
+    eq(rm, [['gradHurt', 'IR', 0, 0, 0, 0, n], ['hurt', 'IR', 0, 0, 6, 0, n], ['kid', 'minors', 0, 0, 0, 0, n], ['fa', 'drop', 0, 0, 1, n - 2, n], ['bad', 'drop', 5, 2.5, 2.5, 2, n], ['good', 'drop', 2, 2, 2, n, n]], 'making room: hurt to IR, a prospect to the minors, then the cheapest drops; a graduated prospect stays');
+    eq(E.roomMoves(t0).map((x) => x.p.id + ' ' + x.how).filter((x) => !/drop/.test(x)), ['kid minors'], '... with no week given nobody is hurt');
+    L.fantrax = { roster: { maxTotalPlayers: 9 } }; eq([E.rosterLimit(), (L.fantrax = {}, E.rosterLimit()), (L.fantrax = null, E.rosterLimit())], [9, 23, 23], 'the active + bench limit: Fantrax\'s, else the lineup and the bench');
+    L.fantrax = { roster: { maxTotalPlayers: 9 } }; const oth = E.rosters[t1][0], sp = (ids) => { const s = E.spots(t0, ids); return [s.lim, s.now, s.add.map((p) => p.id), s.up.map((p) => p.id), s.n, s.over]; };
+    eq([sp([]), sp(['good', 'fa', 'down']), sp(['down', 'ir1', oth.id])], [[9, 8, [], [], 8, 0], [9, 8, [], ['down'], 9, 0], [9, 8, [oth.id], ['down', 'ir1'], 11, 2]], 'spots: active and bench with the call-ups and pickups, against the limit');
+    // the cap as players come back from IR: one not on the injury list at the next lock, one on it when he is likelier than not to play
+    eq(['good', 'down', 'ir1', 'ir2'].map((id) => E.irBack(E.byId[id])), [null, null, 5, 7], 'back from IR: the week'); const c = E.capWithIR(t0);
+    eq([c.space, c.low, c.back.map((x) => [x.p.id, x.w, x.sal, x.after])], [83, 70, [['ir1', 5, 3, 80], ['ir3', 5, 2, 78], ['ir2', 7, 8, 70]]], 'the cap space now and as they come back');
+    const y0 = E.YEARS[0].slice(0, 4); L.moves = [{ type: 'cap', d: y0 + '-07-01', to: t0, from: t1, amt: 2e6 }, { type: 'cap', d: y0 + '-10-01', to: t1, from: t0, amt: 5e5 }, { type: 'cap', d: y0 + '-06-30', to: t0, from: t1, amt: 9e6 }, { type: 'trade', d: y0 + '-10-01', to: t0, from: t1, amt: 9e6 }];
+    eq(E.capMoves(t0).map((m) => [m.other, m.amt]), [[t1, 2], [t1, -0.5]], 'cap traded this season: in is plus, out is minus, from July 1');
+  } finally { E.rosters[t0] = kp.ros; E.baseline = kp.bl; E.byId = kp.by; E.injuredOut = kp.io; E.graduation = kp.gr; E.games = kp.ga; L.fantrax = kp.fx; L.moves = kp.mv; L.penalties = kp.pen; L.capAdj = kp.adj; E.RULES = kp.RU; DP.nowOverride = kp.now; M.capByYear = kp.cap; }
+}
+// ---- a team's week worked out by hand: two skaters and two goalies with made-up rates, opponents and games
+{
+  const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ' (got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b) + ')'), cl = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+  const kp = { lu: E.lineup, ga: E.games, RU: E.RULES, now: DP.nowOverride, wg: E.wg, om: E.om, sch: DP.nhl.sched, w: E.weeks[5], ia: E.INJ_ADJ };
+  try {
+    E.RULES = Object.assign({}, E.RULES, { goalieMinGP: 2 });
+    const k = { SOG: 1.1, Hit: 0.9, Blk: 1.2, G: 0.8, SF: 1.05, GF: 1.3, W: 0.9 }, D = E.DISP, S1 = { PtD: 0.5, G: 0.2, A: 0.4, PIM: 0.6, SOG: 2.5, STP: 0.3, Hit: 1.5, Blk: 1.4, Tk: 0.5, Cor: 1.5 }, S2 = { PtD: 0, G: 0.5, A: 0.6, PIM: 0.3, SOG: 3.5, STP: 0.4, Hit: 0.5, Blk: 0.3, Tk: 0.7, Cor: -2 };
+    const G1 = { w: 0.5, ga: 2.7, sa: 28, sho: 0.06, sv: 1 - 2.7 / 28, gaa: 2.7 }, G2 = { w: 0.6, ga: 2.4, sa: 27, sho: 0.08, sv: 1 - 2.4 / 27, gaa: 2.4 };
+    const p = [{ id: 'a', r: S1 }, { id: 'b', r: S2 }, { id: 'g', G: true, r: G1, avail: 0.6 }, { id: 'h', G: true, r: G2, avail: 0.5 }], gm = { a: { m: 2.7, v: 0.27, N: 3, k }, b: { m: 3.6, v: 0.36, N: 4, k: null }, g: { m: 1.8, v: 0.72, N: 3, k }, h: { m: 1, v: 0.5, N: 2, k: null } };
+    E.games = (x) => gm[x.id]; E.lineup = () => ({ F: [{ p: p[1] }], D: [{ p: p[0] }], G: [{ p: p[2] }, { p: p[3] }], bench: [] });
+    const w = E.teamWeek([], 5), by = { SOG: 1.1, Hit: 0.9, Blk: 1.2, G: 0.8, A: 0.8, PtD: 0.8, STP: 0.8 };
+    ok(['PtD', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'].every((c) => { const x = S1[c] * (by[c] || 1), y = S2[c]; return cl(w.m[c], 2.7 * x + 3.6 * y) && cl(w.v[c], (c === 'Cor' ? 6.3 * E.COR_VAR : D[c] * (2.7 * x + 3.6 * y)) + 0.27 * x * x + 0.36 * y * y); }), 'a week by hand: the skaters\' totals and spreads, with the opponents');
+    const g1 = 0.8 * (2 * 0.2 + 0.4), g2 = 2 * 0.5 + 0.6; ok(cl(w.m.GA2, 2.7 * g1 + 3.6 * g2) && cl(w.v.GA2, 2.7 * 0.8 * (4 * 0.2 * D.G + 0.4 * D.A) + 3.6 * (4 * 0.5 * D.G + 0.6 * D.A) + 0.27 * g1 * g1 + 0.36 * g2 * g2), '... and 2G+A');
+    // goalies: the rates against these opponents, then totals, spreads and the ratios (delta method)
+    const r1 = { w: 0.45, sa: 28 * 1.05, ga: 2.7 * 1.3, sho: 0.06 * Math.exp(-2.7 * 0.3) }, L = [[r1, 1.8, 0.72], [G2, 1, 0.5]], tot = (f) => L.reduce((s, [r, m, v]) => s + f(r, m, v), 0), q = (r) => r.ga / r.sa, vs = (r) => r.sa * E.SA_DISP, vg = (r) => (q(r) * q(r) * vs(r) + r.ga * (1 - q(r))) * E.GA_VAR;
+    ok([['W', 'w'], ['SHO', 'sho']].every(([c, f]) => cl(w.m[c], tot((r, m) => m * r[f])) && cl(w.v[c], tot((r, m, v) => m * r[f] * (1 - r[f]) + v * r[f] * r[f]))) && cl(w.m.SA, tot((r, m) => m * r.sa)) && cl(w.v.SA, tot((r, m, v) => m * vs(r) + v * r.sa * r.sa)) && cl(w.m.GA, tot((r, m) => m * r.ga)) && cl(w.v.GA, tot((r, m, v) => m * vg(r) + v * r.ga * r.ga)) && cl(w.m.GGP, 2.8) && cl(w.v.GGP, 1.22), '... the goalies\' totals and spreads');
+    const R = w.m.GA / 2.8, Q = w.m.GA / w.m.SA, c1 = tot((r, m, v) => v * r.ga), c2 = tot((r, m, v) => m * q(r) * vs(r) + v * r.ga * r.sa);
+    ok(cl(w.r.GAA, R) && cl(w.r.SV, 1 - Q) && cl(w.r.GAAv, (w.v.GA - 2 * R * c1 + R * R * 1.22) / 7.84) && cl(w.r.SVv, (w.v.GA - 2 * Q * c2 + Q * Q * w.v.SA) / (w.m.SA * w.m.SA)), '... GAA, SV% and their spreads');
+    const bin = (n, a) => Array.from({ length: n + 1 }, (_, i) => [1, n, n * (n - 1) / 2, 1][i] * Math.pow(a, i) * Math.pow(1 - a, n - i)), x = bin(3, 0.6), y = bin(2, 0.5), pm = Array.from({ length: 6 }, (_, i) => x.reduce((s, v, j) => s + v * (y[i - j] || 0), 0));
+    ok(w.gpmf.length === 6 && w.gpmf.every((v, i) => cl(v, pm[i])) && cl(w.r.gFail, pm[0] + pm[1]), '... the goalie starts, game by game, and the chance to fall short of the minimum');
+    ok(cl(w.gs.W, 1.8 * 0.45 * 0.55 + 0.24) && cl(w.gs.SA, tot((r, m) => m * vs(r))) && cl(w.gs.GA, tot((r, m) => m * vg(r))) && cl(w.gs.GASA, tot((r, m) => m * q(r) * vs(r))) && cl(w.gs.SHO, tot((r, m) => m * r.sho * (1 - r.sho))), '... and per start, for the live odds');
+    const cv = E.catVec(w); eq([cv.mu, cv.va], [['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W'].map((c) => w.m[c]).concat(w.r.GAA, w.r.SV, w.m.SHO), ['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W'].map((c) => w.v[c]).concat(w.r.GAAv, w.r.SVv, w.v.SHO)], '... in the order of the categories');
+    E.lineup = () => ({ F: [], D: [], G: [], bench: [] }); const none = E.teamWeek([], 5); eq([none.r.GAA, none.r.SV, none.r.gFail], [null, null, 1], '... nobody in goal: no GAA, no SV%, short of the minimum');
+    // a player's games: his team's games x how often he plays; on the injury list, each game x the chance he is back by then
+    E.games = kp.ga; E.wg = Object.assign({}, E.wg, { ZZZ: E.weeks.map((_, i) => (i === 5 ? 3 : 2)) }); E.om = Object.assign({}, E.om, { ZZZ: E.weeks.map(() => null) }); const d0 = E.weeks[5].d0; DP.nhl.sched = Object.assign({}, DP.nhl.sched, { ZZZ: [[d0 - 1, 'X'], [d0, 'X'], [d0 + 2, 'X'], [d0 + 4, 'X'], [d0 + 7, 'X']] });
+    const h = { r: 1, nt26: 'ZZZ', avail: 0.8 }, hg = E.games(h, 5); ok(cl(hg.m, 2.4) && cl(hg.v, 0.48) && hg.N === 3, 'games by hand: 3 at 80%');
+    const ib = { [d0 - 1]: 0, [d0]: 0.2, [d0 + 2]: 0.5, [d0 + 4]: 0.9, [d0 + 7]: 1 }, sick = (inj) => ({ r: 1, G: true, nt26: 'ZZZ', avail: 0.1, _al: 0.8, _ib: ib, _igc: {}, inj }), run = (bs, a) => { // every way it can go: back before game i, then each game played or not
+      let m = 0, m2 = 0; const n = bs.length, pmf = new Array(n + 1).fill(0); for (let i = 0; i <= n; i++) { const pb = (i < n ? bs[i] : 1) - (i ? bs[i - 1] : 0); for (let z = 0; z < 1 << (n - i); z++) { let c = 0, pr = pb; for (let j = 0; j < n - i; j++) { const on = z >> j & 1; c += on; pr *= on ? a : 1 - a; } m += pr * c; m2 += pr * c * c; pmf[c] += pr; } } return [m, m2 - m * m, pmf]; };
+    E.INJ_ADJ = { set: { 'IR (no estimate)': 0.4 }, pre: { 'Day-to-day': 1 } };
+    const same = (x, [m, v, pmf], w) => ok(cl(x.m, m) && cl(x.v, v) && x.pmf.every((q2, i) => cl(q2, pmf[i])), w + ' (' + JSON.stringify([x.m, x.v, x.pmf, m, v, pmf]) + ')'), ir = sick(['IR', 'x', '', '2026-01-01', 0]);
+    same(E.games(ir, 5), run([0.2, 0.5, 0.9], 0.8), 'on the injury list: his games, by every way it can go'); same(E.games(ir, 5, true), run([0.52, 0.7, 0.94], 0.8), '... in a lineup already locked he is likelier to be back'); same(E.games(sick(['DTD', 'x', 'Day-to-day', '2026-01-01', 0]), 5), run([1, 1, 1], 0.8), '... day-to-day before the lock counts as healthy');
+    eq([['IR', '', ''], ['LTIR', '', ''], ['OUT', '', ''], ['DTD', '', ''], ['IR', '', 'Season'], ['OUT', '', 'Months'], ['DTD', '', 'Week-to-week'], ['Day', '', 'Day-to-day'], ['IR', '', '', '', 1], ['Fine', '', '']].map((inj) => E.injGroup({ inj })).concat(E.injGroup({})), ['IR (no estimate)', 'IR (no estimate)', 'OUT (no estimate)', 'DTD (no estimate)', 'Season', 'Months', 'Week-to-week', 'Day-to-day', null, null, null], 'the injury list\'s kinds');
+    DP.nowOverride = new Date(E.lockTime(3).getTime() + 1000).toISOString(); const out = (...a) => [3, 4, 5, 6, 11, 12, E.NW - 1].filter((wi) => E.injuredOut({ inj: a }, wi)).length;
+    eq([out('IR', '', 'Season'), out('IR', '', 'Months'), out('IR', '', 'Week-to-week'), out('IR', '', ''), out('OUT', '', ''), out('DTD', '', 'Day-to-day'), out('DTD', '', ''), out('DTD', '', 'Week-to-week'), out('', '', '', '', 1)], [7, 5, 3, 2, 2, 0, 0, 3, 2], 'out this week and how many more: season all, months 8, week-to-week 2, else 1');
+  } finally { E.lineup = kp.lu; E.games = kp.ga; E.RULES = kp.RU; DP.nowOverride = kp.now; E.wg = kp.wg; E.om = kp.om; DP.nhl.sched = kp.sch; E.INJ_ADJ = kp.ia; }
+}
+// ---- a team's category strength by hand: the average of its weeks (a 7-day week's worth of each count), rank and z
+{
+  const cl = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), NW = E.NW, R = E.REG_WEEKS, T = E.teams, n = T.length;
+  const wk = (x, g) => ({ m: { PtD: x, G: x, A: x, GA2: 3 * x, PIM: x, SOG: x, STP: x, Hit: x, Blk: x, Tk: x, Cor: -x, W: x / 10, SHO: x / 100 }, v: {}, r: { GAA: g, SV: g === null ? null : 1 - g / 30, GAAv: 1, SVv: 1, gFail: 0 }, gpmf: [1] });
+  const by = {}; T.forEach((t, i) => { by[t] = Array.from({ length: NW }, (_, w) => wk((10 + i + (w >= 4 ? i : 0)) * E.weeks[w].days / 7, i === 1 ? null : i === 2 && w % 2 ? null : 2 + i / 10)); });
+  const a = E.teamCats(by), b = E.teamCats(by, 4), x0 = (i) => 10 + i + i * (R - 4) / R, col = (S, c) => T.map((t) => S.rank[t][c]);
+  ok(T.every((t, i) => cl(a.avg[t][1], x0(i)) && cl(a.avg[t][3], 3 * x0(i)) && cl(b.avg[t][1], 10 + 2 * i) && cl(b.avg[t][10], -10 - 2 * i)), 'category strength: the average week, from the first one or from the next lock');
+  ok(T.every((t, i) => i === 1 || cl(a.avg[t][12], 2 + i / 10)) && cl(a.avg[T[1]][12], 2 + (n - 1) / 10) && cl(a.avg[T[1]][13], 1 - (2 + (n - 1) / 10) / 30), '... GAA and SV% only over the weeks with a goalie; a team that never has one gets the worst');
+  ok(JSON.stringify(col(a, 1)) === JSON.stringify(T.map((_, i) => n - i)) && JSON.stringify(col(a, 12)) === JSON.stringify(T.map((_, i) => (i === 1 ? n : i ? i : 1))) && JSON.stringify(col(a, 13)) === JSON.stringify(col(a, 12)) && JSON.stringify(col(b, 10)) === JSON.stringify(T.map((_, i) => i + 1)), '... ranked: most first, the lowest GAA first, no goalie last');
+  const m = (n - 1) / 2, sd = Math.sqrt(T.reduce((s, _, i) => s + (i - m) * (i - m), 0) / n); ok(T.every((t, i) => cl(b.z[t][1], (i - m) / sd)) && b.z[T[0]][12] > 0 && b.z[T[n - 1]][12] < 0, '... and in standard deviations from the average team');
 }
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
