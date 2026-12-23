@@ -143,6 +143,22 @@ if files:
         sk = {nz: {"gp": 0.5}}   # fewer played than counted, and the extra game isn't a zero
         PC.apply(sk, day, day, today=dt.date.fromisoformat(day) + dt.timedelta(days=30))
         ok("corx" not in sk[nz], "apply(): an extra counted game that isn't a zero -> the model")
+# the night's last game is counted from play-by-play before the NHL's reports have it (2026-12-21, CAR at VGK: 36 players
+# had the game in their Cor and nowhere else until the morning): left out until the rest of the row has it
+if len(files) > 7:
+    lo, day = files[-8][:-5], files[-1][:-5]
+    late = dt.date.fromisoformat(day) + dt.timedelta(days=30)
+    PC.ZEROS.clear()
+    tot, cnt = PC.range_cor(lo, day, today=late)
+    rec = json.load(open(os.path.join(folder, files[-1]), encoding="utf-8"))
+    gid = sorted(rec)[-1]
+    last = {int(p): v for p, v in rec[gid]["pl"].items()}
+    sk = {p: {"gp": c - (p in last)} for p, c in cnt.items() if c > (p in last)}
+    PC.apply(sk, lo, day, today=late)
+    ok(all(h.get("corx") == tot[p] - last.get(p, 0) for p, h in sk.items()), f"apply(): game {gid}, not in the reports yet, is left out of the counted Cor")
+    sk = {p: {"gp": c} for p, c in cnt.items()}
+    PC.apply(sk, lo, day, today=late)
+    ok(all(h.get("corx") == tot[p] for p, h in sk.items()), "apply(): and counted once they have it")
 # the season: L'Heureux (3 NHL games) was listed dressed on 2026-10-13 without a shift; his counted Cor is used
 tot, cnt = PC.range_cor("2026-10-07", "2026-10-13", today=dt.date(2026, 12, 13))
 if cnt.get(8482742):

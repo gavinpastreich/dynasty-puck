@@ -248,6 +248,17 @@ def apply(sk, start, end, today=None):
         return 0, 0
     ZEROS.clear()
     tot, n = range_cor(start, end, today)
+    # the night's last game can be missing from the NHL's reports for hours after it ends, while its play-by-play is
+    # already counted: such a game has (nearly) all its players one game ahead of their rows. Leave it out until the
+    # reports have it, so a row's Cor covers the same games as the rest of it
+    for g in (day_cor(end, today) or {}).values():
+        has = [int(p) for p in g["pl"] if (sk.get(int(p)) or {}).get("gp")]
+        if len(has) >= 10 and sum(n[p] > sk[p]["gp"] for p in has) >= 0.9 * len(has):
+            for p, v in g["pl"].items():
+                tot[int(p)] -= v
+                n[int(p)] -= 1
+                if v == 0:
+                    ZEROS[int(p)] -= 1
     k = 0
     for pid, h in sk.items():
         c, gp = n.get(int(pid)), h.get("gp")

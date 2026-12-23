@@ -337,7 +337,12 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
   // ELC lengths come from the contract sheet: every current ELC has 1 or 2 seasons left
   const elcs = E.P.filter((p) => p.gm && p.ct === 'ELC1');
   ok(elcs.every((p) => { const left = p.cy.filter((v) => typeof v === 'number').length; return left >= 1 && left <= 2; }), 'every current ELC has 1 or 2 seasons left on the sheet');
-  ok(elcs.every((p) => p.yDec && p.yDec[0] && p.yDec[0].kind === 'elcUp' && p.yDec[0].y === p.cy.filter((v) => typeof v === 'number').length), 'the ELC-up decision falls the summer the sheet says the ELC ends');
+  const ends = (p) => p.cy.filter((v) => typeof v === 'number').length, ufa = elcs.filter((p) => p.cy[ends(p)] === 'UFA');
+  ok(elcs.filter((p) => !ufa.includes(p)).every((p) => p.yDec && p.yDec[0] && p.yDec[0].kind === 'elcUp' && p.yDec[0].y === ends(p)), 'the ELC-up decision falls the summer the sheet says the ELC ends');
+  ok(ufa.every((p) => !p.yDec.length && p.yStatus[ends(p)] === 'UFA'), 'an ELC the sheet ends in free agency has no re-sign options: ' + ufa.map((p) => p.n).join(', '));
+  // the one-year $1.75M extension: written on next season's sheet as ELC1, then UFA
+  const x = Object.assign({}, elcs[0], { cy: [1.75, 'UFA', null, null, null, null, null] }), cx = E.costPath(x, elcs[0].yWar);
+  ok(cx.dec.length === 0 && cx.cost[0] === 1.75 && cx.status.slice(1).every((v) => v === 'UFA'), 'a one-year ELC extension ends in free agency, with no second set of ELC options');
 }
 
 console.log(`${n - fails}/${n} checks passed`);
