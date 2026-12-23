@@ -2876,3 +2876,34 @@ wrong, late or not at all (tools/fantrax_api.py, tools/scoreboard.py, assets/js/
   uses them only when they are newer than its nightly build.
 - **An error that quotes the request** is logged with the key blanked (`scrub()`).
 - **The status dot** shows the date of the last Fantrax read, not "Live", once that read is over 30 hours old.
+
+### The data gate (2026-12-23)
+
+`tools/data_gate.js`, the nightly's step before the commit. A source that sends nonsense (no rosters, half the players, all
+zeros) builds without an error, and twice that reached the site: November 19 (a report cut off at 100 rows) and
+December 16 (no rosters for two days, five builds). The gate compares tonight's files with the published ones (HEAD):
+- **Any file the nightly commits**: it has to parse and hold no NaN or Infinity, and no file of `data/` itself may be gone.
+- **data/league.js**: at least 100 players on teams, every team with players, real salaries, weeks, and NHL schedules in the
+  season. Then counts against the last build: players, each team's players, salaries, season totals in every category,
+  standings, schedule, moves, trades, finished weeks. In the season a team can lose half its players and the league 20%
+  before it trips; in the summer (contracts run out) 95% and 60%.
+- **The other files**: how many players, teams or games each holds, and whether a file is suddenly under 40% of its size.
+- **What goes back**: a broken extra (shot quality, EDGE, NHL moves, game logs, NHL standings, line changes, starting goalies,
+  draft tracker, Prospect Radar, Market Movers, simulation, source check, aging curves, comps) goes back to its last good
+  version alone, with its history in `raw/`, and the rest is published. Anything wrong with the core puts everything back, so
+  nothing is committed or deployed and the site stays on its last good day.
+- `--inputs` checks the Daily Faceoff injury and line lists before the build (scrape_dfo.py skips a team it can't read), so a
+  build goes on with the last good list. `--report` is the job's last step: if anything was held back the run fails and
+  GitHub emails, with what and why in the message. alerts.yml counts a failed refresh as one that ran, so it isn't retried.
+- **Publish anyway**: a real drop needs the box in Run workflow (`DP_ALLOW_SHRINK=1`, which also skips the older check in
+  `write_league()`). It lets smaller numbers through, never a file that doesn't parse, a NaN or empty rosters.
+- **Seasons**: counts are compared within one season and one Fantrax league id, so a new season's first build only has to meet
+  the minimums. They aren't compared with a published build that fails the minimums itself, so a repair always passes.
+- **Replay** (`--replay 400 --limits`, all 305 data commits on `main` after the first, 274 of them nightlies): 6
+  held, and all six are the real ones above (November 19 and the five blank builds of December 16). The repair of December 18
+  passes. On the nights that passed, season totals never fell under 98.7% of the last build's (limit 85%, or 60% in the
+  first weeks), players on teams 99.5% (80%), availability 94.5% (60%) and injury listings 92.4% (30%).
+- It takes about 2 seconds. A new data file is covered by the parse, NaN and size checks by itself; one that can fail alone
+  belongs in `groups()` (and `extras` for its counts), else it counts as core.
+- `node tools/test/check_gate.js`: each kind of nonsense, the summer, a renewed league, a new season, and the whole run in a
+  scratch repository (what goes back, what stays, exit codes).
