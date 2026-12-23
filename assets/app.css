@@ -106,6 +106,7 @@ small, .small { font-size: var(--fs-sm); }
 .menubtn { display: none; }
 .wrap { display: flex; min-height: calc(100vh - var(--top-h)); }
 nav.side { width: 214px; flex: 0 0 214px; border-right: 1px solid var(--line2); padding: 12px 8px 40px; position: sticky; top: var(--top-h); height: calc(100vh - var(--top-h)); overflow-y: auto; }
+@media (min-width: 1280px) { nav.side { width: 242px; flex-basis: 242px; } }   /* room for "Commissioner Checks" on one line */
 nav.side .grp { display: flex; width: calc(100% - 4px); align-items: center; justify-content: space-between; margin: 12px 2px 3px; padding: 3px 8px; background: none; border: 0; border-radius: var(--r-sm); cursor: pointer; text-align: left; }
 nav.side .grp:hover { color: var(--ink2); background: var(--card); }
 nav.side .grp .car { font-size: var(--fs-micro); opacity: .7; }
@@ -122,7 +123,7 @@ nav.side .hub.here .hubl { color: var(--accent); }
 nav.side .hubx { background: none; border: 0; color: var(--faint); cursor: pointer; padding: 6px 9px; font-size: var(--fs-xs); border-radius: var(--r-sm); }
 nav.side .hubx:hover { color: var(--ink); background: var(--card); }
 nav.side .hubp { margin: 0 0 6px 14px; padding-left: 6px; border-left: 1px solid var(--line2); }
-nav.side .hubp a { font-size: var(--fs-md); padding: 4px 8px; }
+nav.side .hubp a { font-size: var(--fs-md); padding: 4px 8px; gap: 7px; }
 nav.side .hubp a .i { width: 16px; font-size: var(--fs-sm); }
 .mainwrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 100px); }
@@ -143,7 +144,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .page-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: var(--s-4); }
 .page-head h1 { display: flex; align-items: center; gap: 10px; margin: 0; }
 .page-head h1 > .gi { width: 24px; height: 24px; color: var(--accent); }
-.page-head .sub { color: var(--muted); flex-basis: 100%; max-width: 120ch; margin: 0; text-wrap: pretty; }
+.page-head .sub { color: var(--muted); flex-basis: 100%; padding-right: max(0px, calc(100% - 120ch)); margin: 0; text-wrap: pretty; }   /* (a max-width would let it sit beside a short title) */
 /* top: 100vh keeps it at the bottom of a page that is still filling in */
 .foot { position: sticky; top: 100vh; color: var(--faint); line-height: 1.6; font-size: var(--fs-sm); margin-top: 40px; border-top: 1px solid var(--line2); padding-top: 12px; }
 .foot-w { background: none; border: 0; padding: 0; min-height: 44px; font: inherit; color: var(--link, var(--accent)); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-align: left; }
@@ -1006,7 +1007,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .cal tr.cal-sum td { border-bottom: 2px solid var(--line); }
 /* menu favorites (☆ on every menu item; a Favorites group at the top) */
 nav.side .navi { position: relative; }
-nav.side .navi a { padding-right: 30px; }
+nav.side .navi a { padding-right: 26px; }
 nav.side .navi .fav { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); padding: 2px 5px; background: none; border: 0; color: var(--faint); font-size: var(--fs-lg); cursor: pointer; opacity: 0; line-height: 1; border-radius: var(--r-sm); }
 nav.side .navi:hover .fav, nav.side .navi .fav:focus-visible, nav.side .navi .fav.on { opacity: 1; }
 nav.side .navi .fav:hover { color: var(--accent); }
@@ -1195,6 +1196,7 @@ nav.side .hub.fxhub { margin-top: 10px; border-top: 1px solid var(--line2); padd
 nav.side .hub.fxhub .hubl { line-height: 1.25; min-width: 0; }
 nav.side .hub.fxhub .fxlab { display: block; min-width: 0; }
 nav.side .hub.fxhub .fxnew { display: table; margin: 3px 0 0; }
+@media (min-width: 1280px) { nav.side .hub.fxhub .fxnew { display: inline-block; margin: 0 0 0 4px; } }
 .fxnew { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 4px; font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--on-bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--on-line); vertical-align: 1px; }
 .fxbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; margin: 0 0 14px; border-radius: var(--radius);
   background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 16%, var(--card)), color-mix(in srgb, var(--accent2) 14%, var(--card))); border: 1px solid var(--line2); }
