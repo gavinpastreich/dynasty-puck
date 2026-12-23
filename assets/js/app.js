@@ -422,17 +422,23 @@
     });
   }
   // phones: the cards after a page's first ones start as their heading and a line on what is inside (data-fold="..." on the
-  // card); a tap opens one, and it stays open while the site is. The closed look is CSS alone (app.css [data-fold]), so nothing
+  // card); a tap opens one, and it stays open on this device (`folds`: the cards somebody opened, by page and heading, so one
+  // opened on a player's page is open on the next player's). The closed look is CSS alone (app.css [data-fold]), so nothing
   // jumps while a page fills in; this adds the button that a tap, a keyboard and a screen reader use
-  var foldOpen = {};
+  var folds = function () { var a = U.store.get('folds', []); return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string'; }) : []; };
   function foldCards() {
+    var was = null;
     U.qsa('#main .card[data-fold]:not([data-fw])').forEach(function (c) {
-      var h = U.qs('h2', c); if (!h) return;
+      var h = U.qs('h2, h3', c); if (!h || h.parentNode !== c) return;
       var name = h.textContent.trim(), k = current + '|' + (c.id || name), b = document.createElement('button');
       c.setAttribute('data-fw', '1'); b.type = 'button'; b.className = 'fold-b'; b.setAttribute('aria-label', 'Show or hide: ' + name);
-      if (foldOpen[k]) c.classList.add('fo');
+      if (!was) was = folds();
+      if (was.indexOf(k) >= 0) c.classList.add('fo');
       b.setAttribute('aria-expanded', String(c.classList.contains('fo')));   // (a link can have opened it already)
-      b.addEventListener('click', function () { foldOpen[k] = !c.classList.contains('fo'); setFold(c, foldOpen[k]); });
+      b.addEventListener('click', function () {
+        var open = !c.classList.contains('fo'), a = folds().filter(function (x) { return x !== k; });
+        if (open) a.push(k); U.store.set('folds', a.slice(-40)); setFold(c, open);
+      });
       h.appendChild(b);
     });
   }

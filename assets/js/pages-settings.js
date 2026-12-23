@@ -88,6 +88,7 @@
     { k: 'tcols', g: 'how', d: {}, join: true, say: function (v) { return 'your own columns on ' + many(Object.keys(v).length, 'table', 'tables'); }, ok: function (v) { return obj(v) ? DP.tset.cleanCols(v) : undefined; } },
     { k: 'tviews', g: 'mine', d: {}, join: true, say: function (v) { return 'your saved views on ' + many(Object.keys(v).length, 'table', 'tables'); }, ok: function (v) { return obj(v) ? DP.tset.cleanViews(v) : undefined; } },
     { k: 'deals', g: 'mine', d: [], say: function (v) { return many(v.length, 'deal', 'deals') + ' you\'re working on'; }, ok: function (v) { return Array.isArray(v) ? DP.deals.cleanList(v) : undefined; } },
+    { k: 'folds', g: 'how', d: [], say: function (v) { return many(v.length, 'card', 'cards') + ' kept open on a phone'; }, ok: function (v) { return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && /^[a-z-]{1,30}\|[^<>]{1,80}$/.test(x); }).slice(-40) : undefined; } },
     { k: 'cmp', g: 'mine', d: [], say: function (v) { return many(v.length, 'player', 'players') + ' to compare'; }, ok: list(word, 4) },
     { k: /^sign_/, g: 'mine', d: { adds: [], drops: [] }, say: function (v, k) { return 'the Signing Sim plan' + whose(k); }, ok: function (v, k) {
       if (!ofTeam(k) || !obj(v)) return undefined;

@@ -3170,6 +3170,10 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   functions. In step.js such a prospect's id is `radar:<key>` or `draft:<key>`. Watch lists of later drafts (links with `&y=`) go to the report. Test: `quick_check.js pros`.
 - **Safari and dropdowns:** Safari counts a dropdown's longest choice as part of the page's width. A label around a select, and `.stepper`, are clipped sideways on phones for
   that reason (`overflow-x: clip` in app.css); a new wrapper around a select needs the same, or the page scrolls sideways there and nowhere else.
+- **Closed cards on a phone** (`data-fold="what is inside"` on a card, `foldCards()` in app.js, `[data-fold]` in app.css, 700 px and under): what
+  somebody opens is kept in `dp_folds` (page and heading, the last 40), so a card opened on one player's page is open on the next one's. A card
+  that is drawn again needs `removeAttribute('data-fw')` first. `DP.unfold(el)` opens one for a link into it without keeping it. The line
+  should be the card's answer where there is one. Test: `folds_check.js`.
 - **assets/js/deals.js**: trades somebody keeps on the Trade Machine (plan 19.1), in `dp_deals` on this device only: the address's own `t` and `a`, who
   had each piece, the day and what it was worth to the team then. `DP.deals.now(x)` says what is still to be made of it and what has happened since;
   `DP.deals.news(team)` gives the to-do list its line when one can't be made any more. Worth is `E.tradeUse` under the model lens, worked out one deal

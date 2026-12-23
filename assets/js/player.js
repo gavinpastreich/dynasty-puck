@@ -224,19 +224,19 @@
     if (DP.iceLine) h += DP.iceLine(p);
     // on a wide page the longer notes go under a short Dynasty outlook (no contract decision in it): this card ran
     // twice as long as the one beside it
-    var dec = DP.decisionHtml ? DP.decisionHtml(p) : '', side = !!(full && Y && U.vw() > 1350 && !/<table/.test(dec)), more = '';
+    var dec = DP.decisionHtml ? DP.decisionHtml(p) : '', side = !!(full && Y && U.vw() > 1350 && !/<table/.test(dec)), more = '', apart = side || !!(full && U.vw() <= 700);   // (on a phone they are a closed card of their own)
     if (DP.fillShots) more += '<div class="small pc-shots" data-shots="' + esc(p.id) + '"></div>';
     if (DP.fillEdge) more += '<div class="small pc-shots" data-edge="' + esc(p.id) + '"></div>';
-    if (!side) { h += more; more = ''; }
+    if (!apart) { h += more; more = ''; }
     h += availLine(p);
     if (p.nhl) h += '<div class="small pc-moves" data-moves="' + esc(p.id) + '"></div>';
     if (DP.adpLine) h += DP.adpLine(p);
     if (DP.mateLine) h += DP.mateLine(p);
-    var ageo = p.age ? '<div class="small pc-ageout" data-ageout="' + esc(p.id) + '"></div>' : ''; if (side) more += ageo; else h += ageo;
+    var ageo = p.age ? '<div class="small pc-ageout" data-ageout="' + esc(p.id) + '"></div>' : ''; if (apart) more += ageo; else h += ageo;
     h += DP.nextGames ? DP.nextGames(p) : '';
     h += '<div class="pc-trend" data-trend="' + esc(p.id) + '"></div>';
     var tkc = !p.tkc ? '' : '<p class="note">Preseason Tk/Cor projection (Fantrax doesn\'t project them): per-GP rates ' + U.fmt(p.tkc[0], 2) + ' Tk and ' + U.fmt(p.tkc[1], 1) + ' Cor, blended from his 2023-26 NHL games (' + U.fmt(p.tkc[4], 0) + ' weighted games for Tk' + (p.tkc[5] != null ? ', ' + U.fmt(p.tkc[5], 0) + ' for Cor, which leans on last season: it follows his team and linemates' : '') + ') with a role prior of ' + U.fmt(p.tkc[2], 2) + ' / ' + U.fmt(p.tkc[3], 1) + '. This season\'s games then move it like every other category (the rest-of-season column).</p>';
-    if (side) more += tkc; else h += tkc;
+    if (apart) more += tkc; else h += tkc;
     h += '</div>';
 
     // dynasty curve + contract timeline
@@ -262,33 +262,36 @@
       h += '<p class="note">Prospect model: ' + esc(pr.basis) + (pr.line ? ' · best recent line ' + esc(U.season(pr.line.season)) + ' ' + esc(pr.line.lg) + ' ' + pr.line.pts + ' pts in ' + pr.line.gp + ' GP (NHLe pace ' + U.fmt(pr.line.pace, 0) + ' pts/82)' : '') +
         (pr.peakPts ? ' · peak ~' + U.fmt(pr.peakPts, 0) + ' pts/82' : '') + ' · P(NHL regular) ' + U.pct(pr.p) + ' · ETA ' + (pr.eta === 0 ? 'now' : E.YEARS[Math.min(6, pr.eta)]) + '.</p>';
     }
-    h += (side ? '</div><div class="card"><h3>More numbers</h3>' + more + '</div>' : '') + '</div></div>';
+    h += (apart && more ? '</div><div class="card"' + (side ? '' : ' data-fold="Shot quality, skating and shot speed, what age does to players like him"') + '><h3>More numbers</h3>' + more : '') + (side ? '</div>' : '') + '</div></div>';
 
-    // history tables
+    // history tables (on a phone these start as a heading and a line: app.js foldCards)
+    var fold = function (t) { return full ? ' data-fold="' + esc(t) + '"' : ''; }, H = p.h || [], hl = H[H.length - 1], nh = H.length + (H.length === 1 ? ' season' : ' seasons');
     h += '<div class="u-mt grid g2">';
     if (p.h && p.h.length && !p.G) {
-      h += '<div class="card"><h3>NHL category history</h3><div class="hint">NHL stats API. Cor for seasons before 2025-26 is the Fantrax-equivalent estimate (see methods).</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">G</th><th class="num">A</th><th class="num">PIM</th><th class="num">SOG</th><th class="num">STP</th><th class="num">Hit</th><th class="num">Blk</th><th class="num">Tk</th><th class="num">Cor</th></tr></thead><tbody>' +
+      h += '<div class="card"' + fold(nh + '; ' + U.season(hl[0]) + ': ' + U.fmt(hl[2]) + ' G, ' + U.fmt(hl[3]) + ' A in ' + hl[1] + ' games') + '><h3>NHL category history</h3><div class="hint">NHL stats API. Cor for seasons before 2025-26 is the Fantrax-equivalent estimate (see methods).</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">G</th><th class="num">A</th><th class="num">PIM</th><th class="num">SOG</th><th class="num">STP</th><th class="num">Hit</th><th class="num">Blk</th><th class="num">Tk</th><th class="num">Cor</th></tr></thead><tbody>' +
         p.h.map(function (r) { return '<tr><td class="nw">' + U.season(r[0]) + '</td><td>' + esc(r[13]) + '</td>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 14].map(function (i) { return '<td class="num">' + U.fmt(r[i]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
       var ser = p.h.map(function (r) { return r[1] ? (r[2] + r[3]) / r[1] * 82 : null; });
       h += C.lines(p.h.map(function (r) { return U.season(r[0]); }), [{ name: 'Points per 82', values: ser }, { name: 'SOG per 82 ÷ 5', values: p.h.map(function (r) { return r[1] ? r[5] / r[1] * 82 / 5 : null; }), color: 'var(--s3)' }], { height: 150, title: 'NHL scoring pace' }) + '</div>';
     } else if (p.h && p.h.length && p.G) {
-      h += '<div class="card"><h3>NHL goalie history</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">W</th><th class="num">GAA</th><th class="num">SV%</th><th class="num">SHO</th></tr></thead><tbody>' +
+      h += '<div class="card"' + fold(nh + '; ' + U.season(hl[0]) + ': ' + U.rate(hl[4]) + ' in ' + hl[1] + ' games') + '><h3>NHL goalie history</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">W</th><th class="num">GAA</th><th class="num">SV%</th><th class="num">SHO</th></tr></thead><tbody>' +
         p.h.map(function (r) { return '<tr><td class="nw">' + U.season(r[0]) + '</td><td>' + esc(r[7]) + '</td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3].toFixed(2) + '</td><td class="num">' + U.rate(r[4]) + '</td><td class="num">' + r[5] + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
     }
     // the development curve and career-by-league cards: filled again once the older career lines arrive (DP.withCareer)
-    h += '<div class="p-career" data-id="' + esc(p.id) + '" style="display:contents">' + careerCards(p) + '</div>';
+    h += '<div class="p-career" data-id="' + esc(p.id) + '" style="display:contents">' + careerCards(p, full) + '</div>';
     h += '</div>';
     h += '<div class="u-mt plinks">' + links(p) + '</div>';
     return h;
   };
 
-  function careerCards(p) {
+  function careerCards(p, full) {
     var E = DP.E, h = '';
     if (DP.withCareer && !DP.careerMerged) return '';   // the older lines are still loading (fillCareer)
     if (DP.devCurveCard) h += DP.devCurveCard(p);
     if (p.car && p.car.length) {
       var rows = (p.car || []).slice().reverse();
-      h += '<div class="card"><h3>Career by league</h3><div class="hint">NHL API player landing (regular season). NHLe = points pace translated to 82 NHL games with league factors.</div><div class="tbl-wrap" style="max-height:340px;overflow:auto"><table class="t"><thead><tr><th>Season</th><th>League</th><th>Team</th><th class="num">GP</th>' +
+      var uniq = function (i) { return rows.map(function (s) { return s[i]; }).filter(function (x, j, a) { return a.indexOf(x) === j; }); }, lgs = uniq(1), ns = uniq(0).length;
+      // (a prospect's leagues are his page: open)
+      h += '<div class="card"' + (full && !p._pros ? ' data-fold="' + esc(ns + (ns === 1 ? ' season: ' : ' seasons: ') + lgs.slice(0, 4).join(', ') + (lgs.length > 4 ? ' and ' + (lgs.length - 4) + ' more' : '')) + '"' : '') + '><h3>Career by league</h3><div class="hint">NHL API player landing (regular season). NHLe = points pace translated to 82 NHL games with league factors.</div><div class="tbl-wrap" style="max-height:340px;overflow:auto"><table class="t"><thead><tr><th>Season</th><th>League</th><th>Team</th><th class="num">GP</th>' +
         (p.G ? '<th class="num">W</th><th class="num">GAA</th><th class="num">SV%</th><th class="num">SO</th>' : '<th class="num">G</th><th class="num">A</th><th class="num">P</th><th class="num">PIM</th><th class="num" title="NHL-equivalent points per 82 games">NHLe</th>') + '</tr></thead><tbody>' +
         rows.map(function (s) {
           if (p.G) return '<tr><td class="nw">' + U.season(s[0]) + '</td><td>' + esc(s[1]) + '</td><td class="small cw-s">' + esc(s[2]) + '</td><td class="num">' + s[3] + '</td><td class="num">' + s[4] + '</td><td class="num">' + (s[5] ? s[5].toFixed(2) : '–') + '</td><td class="num">' + (s[6] ? U.rate(s[6]) : '–') + '</td><td class="num">' + s[7] + '</td></tr>';
@@ -304,7 +307,7 @@
     var was = DP.careerMerged;
     DP.withCareer(function () {
       if (was) return;
-      U.qsa('.p-career[data-id]').forEach(function (box) { var p = DP.E.byId[box.dataset.id]; if (p) box.innerHTML = careerCards(p); });
+      U.qsa('.p-career[data-id]').forEach(function (box) { var p = DP.E.byId[box.dataset.id]; if (p) box.innerHTML = careerCards(p, !box.closest('#modal-bg')); });
       if (after) after();
     });
   }
@@ -418,7 +421,7 @@
         : '🤝 ' + (x.i >= 0 ? '<a href="' + DP.tradeHref(DP.league.trades[x.i]) + '" title="The whole trade, and what it is worth today">Traded</a>' : 'Traded') + ' from ' + tn(x.from) + ' to ' + tn(x.to) + (x.teams.length > 2 ? ' <span class="faint">(' + x.teams.length + '-team trade)</span>' : '') + (x.back.length ? '<br><span class="small muted">' + esc(U.teamName(x.from)) + ' got back: ' + esc(x.back.slice(0, 5).join(', ')) + (x.back.length > 5 ? ' +' + (x.back.length - 5) + ' more' : '') + '</span>' : '');
       return '<li><span class="small muted nw" style="min-width:86px">' + esc(x.w) + '</span><span>' + what + '</span></li>';
     };
-    return '<div class="u-mt card"><h2>Moves in Dynasty Puck</h2><div class="hint">Every add, drop and trade involving him in the Fantrax logs (adds and drops this season, trades since 2025-26). <a href="#/history">Trade History</a> values each trade.</div><ul class="list-plain pmoves">' + M.map(li).join('') + '</ul></div>';
+    return '<div class="u-mt card" data-fold="' + esc(M.length + (M.length === 1 ? ' move' : ' moves') + ' on file, the last: ' + M[0].w) + '"><h2>Moves in Dynasty Puck</h2><div class="hint">Every add, drop and trade involving him in the Fantrax logs (adds and drops this season, trades since 2025-26). <a href="#/history">Trade History</a> values each trade.</div><ul class="list-plain pmoves">' + M.map(li).join('') + '</ul></div>';
   }
   DP.pages.player = {
     title: 'Player',
@@ -427,7 +430,7 @@
       if (!p) { el.innerHTML = '<div class="page-head"><h1>Player</h1></div><div class="callout bad">Player not found. <a href="#/players">Browse all players →</a></div>'; return; }
       document.title = p.n + ' · Dynasty Puck HQ';
       if (DP.noteRecent) DP.noteRecent(p.id);
-      el.innerHTML = '<p><a href="#/players">← Players</a></p>' + (DP.trailBar ? DP.trailBar(p) : '') + DP.playerHtml(p, true) + (DP.radarBrief ? DP.radarBrief(p) : '') + (p.gm ? '<div class="u-mt card"><h2>Trade market</h2><div id="p-market"><p class="muted small">Pricing him for every team…</p></div></div>' : '');
+      el.innerHTML = '<p><a href="#/players">← Players</a></p>' + (DP.trailBar ? DP.trailBar(p) : '') + DP.playerHtml(p, true) + (DP.radarBrief ? DP.radarBrief(p) : '') + (p.gm ? '<div class="u-mt card" data-fold="What he is worth to each team"><h2>Trade market</h2><div id="p-market"><p class="muted small">Pricing him for every team…</p></div></div>' : '');
       if (p.gm) setTimeout(function () { market(p, U.qs('#p-market', el)); }, 30);
       similarCard(p, el);
       if (DP.compsCard) DP.compsCard(p, el);
@@ -469,7 +472,7 @@
       var t = h.textContent.replace(/^[^A-Za-z0-9]+/, '').trim(), m = JUMP.filter(function (j) { return j[0].test(t); })[0];
       return '<button type="button" class="chip" data-jump="' + i + '">' + esc(m ? m[1] : t.split(/[:·(]/)[0].trim().split(' ').slice(0, 3).join(' ')) + '</button>';
     }).join('');
-    U.qsa('[data-jump]', box).forEach(function (b) { b.addEventListener('click', function () { var h = hs[+b.dataset.jump]; if (!el.contains(h)) h = heads()[+b.dataset.jump];   /* a card drawn again since (Splits in the game log) has a new heading */ if (h) h.closest('.card').scrollIntoView({ behavior: U.glide(), block: 'start' }); }); });
+    U.qsa('[data-jump]', box).forEach(function (b) { b.addEventListener('click', function () { var h = hs[+b.dataset.jump]; if (!el.contains(h)) h = heads()[+b.dataset.jump];   /* a card drawn again since (Splits in the game log) has a new heading */ if (h) DP.unfold(h); if (h) h.closest('.card').scrollIntoView({ behavior: U.glide(), block: 'start' }); }); });
   };
   DP.similarPlayers = function (p, n) {
     if (!p || !p.r) return [];
@@ -487,6 +490,7 @@
     };
     var cost = function (q) { return q.ct === 'MNR' ? 'MNR $0' : q.sal26 ? esc(q.ct || '') + ' ' + U.m(q.sal26, 1) : q.gm ? esc(q.ct || '') : 'FA'; };
     var card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '14px';
+    card.setAttribute('data-fold', L.slice(0, 3).map(function (x) { return x.p.n; }).join(', ') + (L.length > 3 ? ' and ' + (L.length - 3) + ' more' : ''));
     card.innerHTML = '<h2>Plays like</h2><div class="hint">The closest per-game profiles in our categories among ' + (p.G ? 'goalies' : p.slot === 'D' ? 'defensemen' : 'forwards') + ' (rest-of-season projected rates). ' + esc(p.n) + ': ' + esc(prof(p)) + '. Useful for finding a cheaper or available version of the same player.</div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Owner</th><th>Per game</th><th>Match</th><th class="num">Value</th><th>Contract</th></tr></thead><tbody>' +
       L.map(function (x, i) {
@@ -688,7 +692,9 @@
         return l.map(function (v, i) { return '<td class="num">' + (i === 9 ? U.fmt1(v) : U.fmt(v, 0)) + '</td>'; }).join('');
       };
       R.forEach(function (r) { if (!r.l || r.live) return; if (!tot) tot = []; r.l.forEach(function (v, i) { tot[i] = (tot[i] || 0) + v; }); });   // a goalie line may carry a 7th field (SVx)
-      card.innerHTML = '<h2>This season in Dynasty Puck</h2><div class="hint">Every week he was in a locked Fantrax lineup, with what he did in NHL games that week (the lines that counted). ' + R.filter(function (r) { return !r.live; }).length + ' of ' + ns.length + ' weeks played.</div>' +
+      var nw = R.filter(function (r) { return !r.live; }).length;
+      card.removeAttribute('data-fw'); card.setAttribute('data-fold', 'In a locked lineup in ' + nw + ' of ' + ns.length + ' weeks');
+      card.innerHTML = '<h2>This season in Dynasty Puck</h2><div class="hint">Every week he was in a locked Fantrax lineup, with what he did in NHL games that week (the lines that counted). ' + nw + ' of ' + ns.length + ' weeks played.</div>' +
         '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Week</th><th>Team</th>' + heads.map(function (x) { return '<th class="num">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
         R.map(function (r, i) { return '<tr' + (i < R.length - 5 ? ' class="xrowm"' : '') + '><td><a href="' + U.hash('live', null, { w: r.n }) + '">W' + r.n + '</a>' + (r.live ? ' <span class="badge warn">so far</span>' : '') + '</td><td>' + U.teamLabel(r.t) + '</td>' + cell(r.l) + '</tr>'; }).join('') +
         (tot ? '<tr class="tot"><td colspan="2"><b>Total</b> (finished weeks)</td>' + cell(tot) + '</tr>' : '') + '</tbody></table></div>' + ui.xmore(R.length, 5, 'weeks');
@@ -715,5 +721,6 @@
     h += '<p class="small">' + (best && best.v > own + 0.5 ? 'Worth most to ' + U.teamChip(best.t, { b: 1 }) + ' (+' + U.fmt(best.v - own, 1) + ' more than to ' + esc(U.teamName(p.gm)) + '), so a deal there can help both sides.' : esc(U.teamName(p.gm)) + ' values him about as much as anyone: no obvious trade surplus.') + ' ' +
       (p.gm === me ? '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">Find deals for him</a>' : me ? '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: p.id }) + '">What would it take?</a>' : '') + '</p>';
     box.innerHTML = h;
+    if (best) box.closest('.card').setAttribute('data-fold', best.v > own + 0.5 ? 'Worth most to ' + U.teamName(best.t) + ', ' + U.fmt(best.v - own, 1) + ' more than to ' + U.teamName(p.gm) : 'Nobody has more use for him than ' + U.teamName(p.gm));
   }
 })();

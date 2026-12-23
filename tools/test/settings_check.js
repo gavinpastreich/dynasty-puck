@@ -15,6 +15,7 @@ const FULL = (P) => ({ team: 'CGN', startPage: 'live', favs: ['radar', { h: 'fee
   quick: 'page', quickEnter: true, liveOff: true, zone: 'own', mypage: { v: 1, w: [{ k: 'matchup', s: 2, o: {} }, { k: 'note', s: 1, o: { text: 'Ask about Büchel & <b>his</b> "deal"\nžluťoučký 🏒' } }] },
   watch: { [P.nhl]: { d: '2026-12-01', n: 'Someone O\'Neil', dv: 12.3 }, n8480000: { s: 55.5, r: 12, d: '2026-11-20', n: 'A Prospect' } }, cmp: [P.nhl, P.fa],
   notes: { [P.nhl]: { g: 'keep', t: 'Not for less than two firsts', d: '2026-12-01', n: 'Someone O\'Neil' }, [P.fa]: { g: 'want', d: '2026-12-02', n: 'A Free Agent' } },
+  folds: ['player|Trade market'],
   deals: [{ a: 'p:x1>SPG|c:2:SPG>ROO', t: 'ROO,SPG', o: 'ROO,SPG', d: '2026-12-01', m: 'ROO', v: 1.25 }],
   tcols: { 'players|pl-t': { o: [], h: ['WAR', 'pos'], s: [] }, 'fa|fa-t': { o: ['WAR', 'pos'], h: [], s: [] } }, tviews: { 'players|pl-t': [{ q: { view: 'proj' }, v: 'proj', c: { o: [], h: ['gp'], s: [] }, s: 'DV', d: 1, t: 'li', f: { Pos: 'D' }, id: 'abc1', n: 'Büchel & D <b>' }] },
   mycats: { CGN: ['PIM', 'Hit'] }, sign_CGN: { adds: [{ id: P.fa, sal: 2.5, kind: 'fa' }], drops: [P.nhl] }, plan_CGN: { _s: '2027-28', [P.nhl]: { dec: { 1: 3 } }, [P.fa]: { elc: 2 } }, mockq_CGN: ['c:landondupont', 'n8480000'],
