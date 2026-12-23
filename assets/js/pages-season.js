@@ -58,7 +58,8 @@
   function toIRLine(o) { return '<li>' + ui.plink(o.p) + ' is injured (' + esc(o.p.inj[0]) + ') but on the active roster: moving them to IR frees a spot and ' + U.m(o.free) + ' of cap.</li>'; }
   DP.irCard = function (team) {
     var X = DP.irCheck(team); if (!X.rows.length && !X.toIR.length) return '';
-    var h = '<div class="card span2" id="tj-ir"><h2>IR slots and the cap</h2><div class="hint">Players in an IR slot in Fantrax don\'t count against the ' + DP.sy(0) + ' cap; activating one adds his salary back. ' +
+    // (closed on a phone: who looks healthy again, or could go there, is in "What needs me" on top)
+    var h = '<div class="card span2" id="tj-ir" data-fold="' + (X.rows.length ? X.rows.length + ' on IR. ' : 'Nobody on IR. ') + 'Cap space now ' + esc(U.m(X.space)) + (X.rows.length ? ', ' + esc(U.m(X.all)) + ' with ' + (X.rows.length > 1 ? 'everyone' : 'that player') + ' back' : '') + '"><h2>IR slots and the cap</h2><div class="hint">Players in an IR slot in Fantrax don\'t count against the ' + DP.sy(0) + ' cap; activating one adds his salary back. ' +
       'Cap space now <b>' + U.m(X.space) + '</b>. Status from Daily Faceoff\'s injury lists' + (X.asOf ? ' (' + esc(U.date(new Date(X.asOf + 'T12:00:00Z'))) + ')' : '') + '.</div>';
     if (X.rows.length) h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Status</th><th class="num">Salary</th><th class="num">Space if activated</th>' + (X.wi !== null ? '<th class="num">Games wk ' + DP.E.weeks[X.wi].n + '</th>' : '') + '</tr></thead><tbody>' +
       X.rows.map(function (r) {
