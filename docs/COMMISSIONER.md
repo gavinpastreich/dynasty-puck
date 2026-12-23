@@ -7,7 +7,7 @@ Everything below runs on GitHub. None of it uses Claude, and all of it is free o
 | Job | When | What it does |
 | --- | --- | --- |
 | **Nightly data refresh** (`.github/workflows/refresh-data.yml`) | 05:17 and 10:17 UTC daily (GitHub often starts them hours late; see Timing), about 20 minutes after each game night's last final (started by the live scoreboard), when you edit `config/` or `raw/`, or on demand | Syncs Fantrax (rosters, contracts, salaries, lineup slots, standings, future picks), pulls NHL stats/schedules, Daily Faceoff injuries and lines, rebuilds `data/`, then collects prospect headlines (NHL.com plus the RSS feeds in `tools/research/feeds.json`) and re-scores every prospect for the Prospect Radar, precomputes the season simulation, re-checks standings, rosters and every owned player's NHL totals against Fantrax and the NHL (the result is on **Data & Updates**), commits, redeploys the site |
-| **Live scoreboard** (`.github/workflows/live-score.yml`) | One run covers a game night: it waits for the next puck drop (up to `live.waitHours`, set to 20, so the run that finishes one game night stays on for the next, handing over to a fresh run every five hours), re-scores every 3 minutes while NHL games are on, and stops when no game is within 20 hours (the scheduler restarts it). A run that followed the games to the end also starts the nightly data refresh 20 minutes after the last final, so the night's stats are on the site within about half an hour | Scores the week in progress (locked Fantrax lineups × NHL stats and live game feeds) and publishes one small file, `score.json`, to the `live-data` branch. The Live Scoreboard page reads it. Nothing is committed to `main` and the site isn't redeployed |
+| **Live scoreboard** (`.github/workflows/live-score.yml`) | One run covers a game night: it waits for the next puck drop (up to `live.waitHours`, set to 20, so the run that finishes one game night stays on for the next, handing over to a fresh run every five hours), re-scores every 3 minutes while NHL games are on, and stops when no game is within 20 hours (the small job **Wake the live scoreboard**, `live-wake.yml`, the alerts and the data refresh start it again when none is up). A run that followed the games to the end also starts the nightly data refresh 20 minutes after the last final, so the night's stats are on the site within about half an hour | Scores the week in progress (locked Fantrax lineups × NHL stats and live game feeds) and publishes one small file, `score.json`, to the `live-data` branch. The Live Scoreboard page reads it. Nothing is committed to `main` and the site isn't redeployed |
 | **Alerts** (`.github/workflows/alerts.yml`) | Whenever GitHub starts it (see the note on timing below); sends only when it's time, never twice | Lineup-lock reminders to each team's phone topic, a morning note when something happens to a team, the Monday email digest |
 | **Deploy** (`.github/workflows/deploy.yml`) | Every push to `main` | Publishes the site to GitHub Pages (`main` as it is when the job runs, so a deploy queued behind the nightly never puts older data back). Deploys and nightly refreshes take turns in one queue (`concurrency: pages`, `queue: max`), so none is dropped while another runs |
 
@@ -16,14 +16,26 @@ That stopped on Dec 16, 2026, when Fantrax's API began requiring a key (see **Fa
 (saved Dec 22, 2026) the nightly and the live scoreboard read Fantrax for the site. If Fantrax ever refuses it, the site
 keeps the last good Fantrax snapshot and every page says how old it is.
 
-To run a job right now: GitHub → **Actions** → pick the workflow → **Run workflow**. If a run fails, GitHub emails you and the
-site keeps the last good version. The nightly refresh ends with sanity checks; if one fails (for example the scoreboard
-came out empty during the season) the run is marked failed and you get that email, but the site is still updated.
+To run a job right now: GitHub → **Actions** → pick the workflow → **Run workflow**. The site always keeps its last good version when something goes wrong.
+
+**Emails from GitHub.** "Run failed" now means that something needs a look, because it didn't put itself right:
+
+| What | You hear about it | What to do |
+|---|---|---|
+| The site's data stopped updating | after about two nights, then weekly | Open the run: the red line at the top says why |
+| Fantrax doesn't answer (an expired key, most likely) | after two and a half days, then weekly; in the summer after two weeks | A new key in the secret `FANTRAX_API_KEY` ("Fantrax API key" below) |
+| One source keeps sending nonsense, so its last good data stays | after four days, then weekly | See "Held-back data" |
+| A check of the site's own numbers keeps failing (the site is up to date) | once, after three days | Pass it on to Claude |
+| Every run of the live scoreboard or of the alerts failed for a day | then, and weekly | Open the run it names |
+| You changed the settings or pressed **Run workflow** and nothing was published | right away | The red line at the top says why; undo the change if it was yours |
+
+A single bad night is a yellow note on that night's run and nothing else. A red job inside a green run is normal: the run's
+last job decides. What is still wrong, and since when, is in `data/health.json` (`tools/nightly_health.py` has the rules).
 
 **Held-back data.** Before it publishes, the nightly refresh compares the new files with the ones on the site. If a source
-sent nonsense (empty rosters, a team with no players, half the stats gone, a broken file), the last good data stays and the
-run fails on purpose. Open the run from GitHub's email: the error at the top starts with "Data gate" and says what was held
-back and why. Usually there is nothing to do, because the next refresh tries again. If the drop is real (say a team really
+sent nonsense (empty rosters, a team with no players, half the stats gone, a broken file), the last good data stays.
+The run's yellow notes say what was held back and why. Usually there is nothing to do, because the next refresh tries again;
+you get an email only when it lasts. If the drop is real (say a team really
 did clear out half its roster), run it by hand with the box ticked: **Actions** → **Nightly data refresh** → **Run
 workflow** → **Publish anyway**. Empty rosters and broken files are never published, box or not.
 
@@ -172,8 +184,9 @@ the league's seasons and Data & Updates shows the new id once it exists; set `fa
 
 **Add the key before the trade deadline (Jan 29, 2027).** The hometown discount depends on who had each player at
 the deadline, and the site works that out from its Fantrax snapshots: each move is placed between the snapshot before it
-and the one that showed it. On the deadline's night an extra refresh runs about 40 minutes before 11:59 PM ET
-(`.github/workflows/deadline-eve.yml`, from the deadline in `config/league.json`), so the window around the deadline is
+and the one that showed it. On the deadline's night an extra refresh runs about 40 minutes before 11:59 PM ET (the deadline in `config/league.json`).
+GitHub starts timed jobs hours late, so two things take care of it: `.github/workflows/deadline-eve.yml`, which starts in the
+afternoon and waits for the moment, and the live scoreboard, which is up on every game night. So the window around the deadline is
 about an hour. Trades in that window count as before the deadline (trades close at it). An add or drop in it, or any move
 first seen after nights with no snapshot that take in the deadline, can't be placed: that player's hometown discount is
 shown with a yellow **(unconfirmed)** note (Contracts & Cap, Offseason Planner), keeping the current
