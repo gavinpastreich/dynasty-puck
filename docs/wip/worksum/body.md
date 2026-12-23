@@ -24,7 +24,7 @@ yet, and I can't test the free public address from here.
 - *One rule I changed:* a $1.0M win with a hometown discount costs $0.9M, because that's what Doughty and Podkolzin cost last summer. The other settings are on
   [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.
 
-**2. The staging clean-up is built, and the switch is rehearsed.** 72 pages in the menu became 50, and every old link still works. [This list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says what I kept, joined
+**2. The staging clean-up is built, and the switch is rehearsed.** The menu has 50 pages instead of 69, and every old link still works. [These pictures](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/BEFORE_AND_AFTER.pdf) show today's site and the new one side by side; look at them first. [This list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says what I kept, joined
 or dropped, and how to get a page back. Say yes by Tuesday, December 29, and it can go live on the 30th ([how](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md)). Nothing goes live without your yes.
 
 **3. One model change is worth making.** Players are now compared with players who get the same ice time. It was 1 to 2% closer this season and 3 to 10% closer in three past ones.
@@ -40,7 +40,9 @@ It waits for your yes too. HQ's odds held up: when it said 75%, the favorite won
 - **Your order:** "Arrange this page" at the foot of the Dashboard and the Team Hub moves or hides cards. A star keeps any tab or filtered table.
 - **[The league rules](https://gavinpastreich.github.io/dynasty-puck/staging/#/rules)** as twelve short cards. Type "hometown discount" or "WAR" in the search box to find what it means.
 - **The first visit on a phone:** all 14 teams on one screen to pick from, then a two-minute tour before anything else.
-- **Faster:** on a slow phone the first visit takes about 6 seconds. The live site takes almost 9.
+- **Ask the search box:** "cap space Gators", "who has Makar", "when do lineups lock". It answers right there, and only when it understands every word.
+- **[What became of a trade](https://gavinpastreich.github.io/dynasty-puck/staging/#/history):** under each old deal, where every piece went next.
+- **Faster:** on a simulated slow phone the first visit takes 5 seconds. The live site takes almost 9.
 - **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the foot of every page writes a message for the group chat, with the page and device in it.
 - **It knows the time of year:** at the deadline, in the playoffs and in the summer, pages say what's next instead of going quiet.
 - **Next season won't erase this one.** Until now the records, the playoffs and the season's story would have been gone once 2027-28 was set. The site now files a
@@ -57,7 +59,7 @@ fails or holds back bad data, because then the live site is out of date.
 **To announce it,** there are two pictures for the group chat: [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_FOR_THE_CHAT.png) and
 [the auction test night](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/TEST_NIGHT_FOR_THE_CHAT.png).
 
-**Still to come:** the last four World Juniors rosters (USA, Finland, Germany and Latvia), as they're announced.
+**Still to come:** the last three World Juniors rosters (USA, Finland and Latvia), as they're announced.
 
 **Two questions that can wait:**
 

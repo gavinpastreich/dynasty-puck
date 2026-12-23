@@ -3,7 +3,7 @@
 Checked December 22-23, 2026. I opened every page on a phone-sized screen as a manager with a team picked. **The live site has
 not changed.** All of the suggestions are now built on staging so you can try them ("done on staging" marks each one).
 
-- **Now:** 72 pages in the menu, plus the 10 auction room pages, which I left alone.
+- **Before the clean-up:** 72 pages in staging's menu (the live site's has 69), plus the 10 auction room pages, which I left alone.
 - **After:** 50 pages. 5 would go, and 17 would become part of another page. Three of the 50 would only show in season, so
   most of the year the menu has 47.
 - **Old links would still open the right page.**

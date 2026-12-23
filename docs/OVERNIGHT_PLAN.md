@@ -360,6 +360,19 @@ Added December 23, 15:00 UTC.
 | 21.6 | **Done** (one page up to 19 players). The printed auction plan: fewer "best of the rest" when your own list is long | With 15 players or more on it, it takes two pages | S |
 | 21.7 | **Looked at, nothing to change:** it runs a minute after the build, so only a trade in that minute could look wrong. The check of the data's sources (Data & Updates) on the evening of a trade: does it cry wolf? | A false alarm on deadline night would be read by fourteen people | S |
 
+## 22. Ask it, follow it, decide it
+
+Added December 23, 16:00 UTC.
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 22.1 | **Done.** The search box answers simple questions: "cap space Gators", "who has Makar", "when do lineups lock", "playoff odds". It answers only when it understands every word | Most visits are for one fact | M |
+| 22.2 | **Done.** What became of a trade: under each deal in Trade History, where every piece went next, with a link to that deal | "Who won that trade?" is asked for years in a dynasty league | S |
+| 22.3 | **Done** (`docs/BEFORE_AND_AFTER.pdf`). Today's site and the new one side by side, with what would be gone | The go-live decision should take five minutes, not an evening of clicking | S |
+| 22.4 | A fresh read of the code that splits the Dashboard from the other pages | It decides whether the site opens at all, so it gets a second pair of eyes | S |
+| 22.5 | A player's way through the league on his page: every trade he was in, from the first one on record to today's team | The same question as 22.2, asked from the player's side | S |
+| 22.6 | The heavy checks once more on the version that would go live, and the switch rehearsed with it (20.6, 20.7) | A yes can come any day until December 29 | M |
+
 ## Ready for New Year's?
 
 The owner decides; this is only a proposal. To leave two quiet days for problems, a yes by **Tuesday, December 29** means
@@ -371,7 +384,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | One look, less text, phone polish, faster pages (3.1, 3.6-3.9, 5.9, 5.10) | On staging, tested in Chrome's, Safari's and Firefox's engines | A look from the owner | Yes |
 | "What needs me today", quick view, jump anywhere (3.2-3.4) | On staging, tested | A look from the owner | Yes |
 | Settings, undo, your own tags and notes (9.1, 9.2, 9.4, 9.7) | On staging, tested | A look from the owner | Yes |
-| Fewer pages: 72 in the menu to 50 (section 8) | On staging, tested | The owner's yes or no per page (`docs/STAGING_REVIEW.md`, staging branch) | With the new menu |
+| Fewer pages: 69 in the live site's menu, 50 in the new one (section 8); side by side in `docs/BEFORE_AND_AFTER.pdf` | On staging, tested | The owner's yes or no per page (`docs/STAGING_REVIEW.md`, staging branch) | With the new menu |
 | Playoff race (4.2) | On staging | A look from the owner | Yes |
 | Why a player's value moved (4.5) | Built and tested; shows nothing until it is live and one nightly has run | A look the morning after | With the rest |
 | World Juniors recap (4.6) | On staging, tested | **A yes before December 26**: it covers December 26 to January 5 | Yes, ahead of the rest |
@@ -411,6 +424,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 16:05** (10:05 AM Central) The Dashboard opens without the other pages' code: a first visit on a slow phone takes 5.0 seconds instead of 6.6 (the live
+  site: 8.7). A new check that every name in the code exists found one fault, fixed. Section 22 started: the search box answers questions,
+  Trade History follows each piece of a deal, and a PDF shows today's site and the new one side by side. The full run on d605543b passed 80 of 81; the one that failed was the test
+  itself losing its browser storage, and it starts over now when that happens. Under way: a fresh read of the loading code (22.4). Next: the heavy checks on a
+  quiet machine and the switch rehearsed again (22.6), the USA's World Juniors roster tonight.
 - **Dec 23, 15:05** (9:05 AM Central) Three things finished since the last entry. **World Juniors without upkeep** (20.10): the nightly reads scores and
   playoff pairings by itself (live site), and staging shows them. **A real trade rehearsed** (20.4): what it found is fixed on both sites; the worst charged
   both teams dead cap when the new one dropped the traded player. **A fresh read** (20.5): 14 faults, fixed. Germany's final World Juniors

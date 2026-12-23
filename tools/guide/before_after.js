@@ -27,7 +27,7 @@ async function shoot(b, root) {
     await ctx.addInitScript(() => { if (localStorage.getItem('dp_team')) return; const o = { team: 'ROO', theme: 'light', newlook: { at: Date.now(), ok: 1 }, newsTop: '*', tourSeen: 1, visitAt: Date.now() - 864e5 }; Object.keys(o).forEach((k) => localStorage.setItem('dp_' + k, JSON.stringify(o[k]))); });
     await ctx.route((u) => !u.href.startsWith(url) && !/assets\.nhle\.com/.test(u.href), (r) => r.abort());
     const p = await ctx.newPage(); await p.goto(url + '#/home'); await p.waitForFunction(() => window.DP && DP.E && document.querySelector('#main .page-head'), null, { timeout: 30000 }); await p.waitForTimeout(3000);
-    if (ph) R.pages = await p.evaluate(() => DP.NAV.reduce((a, g) => a + g[1].filter((x) => DP.pages[x[0]] && !/^(app|auction)-/.test(x[0])).length, 0));
+    if (ph) R.pages = await p.evaluate(() => DP.NAV.reduce((a, g) => a + g[1].filter((x) => DP.pages[x[0]] && !/^(app|auction)-/.test(x[0]) && (!DP.inSeason || DP.inSeason(x[0]))).length, 0));
     const id = await p.evaluate(() => { const E = DP.E, top = (t, i) => E.rosters[t].slice().sort((a, b) => b.DV - a.DV)[i].id; return { p: (E.P.find((x) => x.n === 'Cale Makar') || E.P[0]).id, a: top('ROO', 1), b: top('SPG', 2) }; });
     const at = { player: 'player/' + id.p, trade: 'trade?t=ROO,SPG&a=p:' + id.b + '>ROO|p:' + id.a + '>SPG', menu: 'standings' };
     for (const [n] of ph ? PH : PC) {
