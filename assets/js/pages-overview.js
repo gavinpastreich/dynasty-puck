@@ -234,9 +234,9 @@
       // with a team picked, your week comes first and these two follow it: the tour nudge right under your team's card (until
       // the tour is opened or hidden; a new manager who picked a team first used to get only the changelog: HQ usability test
       // 10), the site news after the numbers
-      var nudge = '', news = DP.newsCard ? DP.newsCard() : '';
-      if (me && !U.store.get('tourSeen', false)) nudge = '<div class="callout info" id="tour-nudge">New to the site or to this team? <a href="#/tour"><b>Start here</b></a>: a two-minute tour of what each page is for, then <a href="#/rules">the league rules</a> (roster slots, contract types, the cap). <button type="button" class="btn sm ghost" data-tourhide>Hide</button></div>';
-      if (!me) h += news + '<div class="callout info">New here? <a href="#/tour"><b>Start here</b></a>: a two-minute tour of what the site does and when to use each page. Then pick your team at the top right.</div>';
+      var due = !!(DP.newLookDue && DP.newLookDue()), nudge = '', news = DP.newsCard && !due ? DP.newsCard() : '';   // due: "what's different" is on this page now (pages-tour.js)
+      if (me && !due && !U.store.get('tourSeen', false)) nudge = '<div class="callout info" id="tour-nudge">New to the site or to this team? <a href="#/tour"><b>Start here</b></a>: a two-minute tour of what each page is for, then <a href="#/rules">the league rules</a> (roster slots, contract types, the cap). <button type="button" class="btn sm ghost" data-tourhide>Hide</button></div>';
+      if (!me && !due) h += news + '<div class="callout info">New here? <a href="#/tour"><b>Start here</b></a>: a two-minute tour of what the site does and when to use each page. Then pick your team at the top right.</div>';
       var sc = DP.league.score, scGames = sc && sc.week && sc.teams ? DP.E.weekGames(sc.week) : [];
       // categories each side leads right now (the scoreboard's own count) and the odds with the rest of the week simulated
       // the score is drawn at once (DP.liveNow); the win odds simulate the rest of each week 3,000 times a matchup (a
@@ -406,7 +406,7 @@
       if (DP.needsCard) h += DP.needsCard(t);   // your own team only (needs.js)
       // four views of the page, one at a time (remembered on this device): the page used to be 16 cards long
       var TV = ui.views([['week', 'This week'], ['season', 'Season'], ['strat', 'Strategy'], ['roster', 'Roster']], hsh.q.view, 'teamView', 'Team Hub views');
-      h += TV.html;
+      h += TV.html.replace('tviews', 'tviews stay');
       var PS = DP.poStatus ? DP.poStatus(t) : null;   // the playoffs are on or over: the result, not odds
       h += '<div class="stats stats6">' +
         DP.statTile(PS ? 'Final standing' : 'Projected finish', U.ord(PS ? aRank : s.exp.rank), U.wlt(PS && arec ? arec : s.exp) + ' category record') +
@@ -441,7 +441,7 @@
       el.innerHTML = h;
       U.qs('#tsel', el).addEventListener('change', function (e) { DP.go('team', e.target.value); });
       // which view each card belongs to: by id, else by its heading
-      var VIEW_OF = { 'tj-lineup': 'week', 'tj-slots': 'week', 'tj-season': 'season', 'tj-regret': 'season', 'tj-carry': 'season', 'tj-cats': 'season', 'tj-strat': 'strat', 'tj-recs': 'strat', 'tj-pipe': 'roster', 'tj-roster': 'roster' };
+      var VIEW_OF = { 'tj-lineup': 'week', 'tj-slots': 'week', 'tj-season': 'season', 'tj-regret': 'season', 'tj-carry': 'season', 'tj-cats': 'season strat', 'tj-strat': 'strat', 'tj-recs': 'strat', 'tj-pipe': 'roster', 'tj-roster': 'roster' };
       var BY_HEAD = [[/IR slots/, 'week'], [/Lineup usage/, 'season'], [/Prospect Radar/, 'roster']];
       U.qsa('.grid.g2 > .card', el).forEach(function (c) {
         var head = (c.querySelector('h2') || {}).textContent || '', m = BY_HEAD.filter(function (x) { return x[0].test(head); })[0];

@@ -377,6 +377,7 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates.
   DP.NEWS = [
+    ['2026-12-23', 'The new version in five lines', 'For everybody who knew the site before: the shorter menu, what comes first on the Dashboard, what a tap on a player does, the buttons above the tables, and the search. With a list of every page that has another name or place. The search box knows the old names too.', 'tour?at=tour-went'],
     ['2026-12-23', 'What does that mean?', 'Type WAR, Cor, dead cap or any other short name in the search box and the first line says what it means. At the foot of every page, "Words on this page" explains the ones you see there. On a phone, hold a finger on a table heading.', 'players'],
     ['2026-12-23', 'Tables your way', 'Pick the columns you want and their order, and save a set of filters, order and columns under a name to open it with one tap or send it as a link. On wide tables the heading row and the names stay in sight. On a phone the filters sit behind one button. And Back brings you to the page just as you left it.', 'players'],
     ['2026-12-23', 'A quick look at prospects too', 'Tap a prospect on the Radar, in the Draft Center, the Mock Draft or on the World Juniors page and his numbers open in the small panel: rank and how it moved, chance of an NHL career, this season\'s line, the latest headline. Go through the whole list from there, or open the full report.', 'radar'],

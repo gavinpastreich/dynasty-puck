@@ -45,12 +45,14 @@
   }
   // words that only join a sentence ("go to the trade machine") are left out when others remain
   var SMALL = { a: 1, the: 1, my: 1, me: 1, to: 1, go: 1, open: 1, show: 1, page: 1, of: 1, for: 1, is: 1, please: 1 };
-  function ask(q) { var all = norm(q).split(' ').filter(Boolean), w = all.filter(function (x) { return !SMALL[x]; }); return w.length ? w : all; }
+  function ask(q) { var f = norm(q), all = f.split(' ').filter(Boolean), w = all.filter(function (x) { return !SMALL[x]; }); w = w.length ? w : all; w.full = f; return w; }
   function rate(ws, it, fuzzy) {
     var t = 0, hit = false, i, s;
-    for (i = 0; i < ws.length; i++) { s = word(ws[i], it.nw, it.mw, fuzzy); if (s === null) return null; if (s < 3 || s > 4 && s < 8) hit = true; t += s; }
+    for (i = 0; i < ws.length; i++) { s = word(ws[i], it.nw, it.mw, fuzzy); if (s === null) return null; if (s < 3 || s > 4 && s < 9) hit = true;   // (5 to 8 = a name, inside it or with a slip or two; its other words are 3, 4 and 9)
+      t += s; }
     if (it.needName && !hit) return null;   // a player is found by name; club and position only narrow it down
     t = t / ws.length + 0.02 * Math.min(9, Math.max(0, it.nw.length - ws.length)); var q = ws.join(' ');   // of equal matches, the shorter name
+    if (ws.full && (it.nt === ws.full || (it.was || []).some(function (o) { return o[0] === ws.full; }))) return -3;   // the whole name, or the name it had before
     return it.nt === q ? -2 : it.nt.indexOf(q) === 0 ? t - 1 : t;
   }
   var item = function (x, name, more) { x.nt = norm(name); x.nw = x.nt.split(' '); x.mw = norm(more || '').split(' ').filter(Boolean); return x; };
@@ -59,20 +61,21 @@
   // names people use for a page that are in neither its title nor PAGE_WORDS
   var MORE = {
     home: 'home main front what needs me today to do list todo tasks', mypage: 'favorites widgets', settings: 'preferences options customize the site setup tab bar bottom tabs favorites start page player names accent team color text size font bigger letters rows compact roomy motion time zone undo reset backup', team: 'lineup check ir slots bench squad my players what needs me today',
-    live: 'scores winning goalies tonight odds', players: 'player list database stats table everyone', fa: 'free agent waiver wire unowned available players', pickup: 'streamer goalie pickup add',
-    compare: 'compare players two players vs', leaders: 'top scorers most goals leaders', injuries: 'injured hurt out injury report depth chart', trade: 'trade calculator', finder: 'who should i trade trade ideas', values: 'calculator worth tiers',
-    history: 'past trades trade log', matchup: 'opponent this week simulator', season: 'playoff chances title odds monte carlo', signing: 'free agent signing simulator extension', cap: 'cap space salary cap payrolls contract',
-    auction: 'free agency summer money', radar: 'prospect rankings watchlist watched players stars', prospects: 'minor leaguers farm graduating graduate', draft: 'entry draft draft class prospects rankings', alerts: 'notification phone email reminder calendar',
-    rules: 'faq help league rules scoring cap rules war dynasty value meaning explain glossary definitions', data: 'changelog whats new news latest', awards: 'season review so far year in review my year recap wrapped story pictures champion mvp', windows: 'contending rebuilding window', standings: 'table points place',
-    race: 'who to cheer for root for clinch clinched eliminated bubble cut line magic number scoreboard watching', styleguide: 'design colors icons', playoffs: 'bracket seeds', schedule: 'who plays most games off night back to back', moves: 'who dropped who added', lines: 'pp units power play units goalie starts', form: 'who is hot last two weeks', luck: 'buy sell', wjc: 'junior tournament', records: 'history best ever', tour: 'faq tutorial'
+    live: 'scores winning goalies tonight odds starting goalies starter who plays today games box scores', players: 'player list database stats table everyone', fa: 'free agent waiver wire unowned available players', pickup: 'streamer goalie pickup add',
+    compare: 'compare players two players vs', leaders: 'top scorers most goals leaders', injuries: 'injured hurt out injury report injured reserve depth chart', trade: 'trade calculator', finder: 'who should i trade trade ideas', values: 'calculator worth tiers pick picks round',
+    history: 'past trades trade log', matchup: 'opponent this week simulator', season: 'playoff chances title odds monte carlo', signing: 'free agent signing simulator extension', cap: 'cap space salary cap payrolls contract buyout penalty release cut calculator', offseason: 'qualifying offer keep contract calls', picks: 'pick value worth first second third 1st 2nd 3rd round rounder order who owns future', commish: 'illegal lineup lineups message managers export download csv file files upload', weekly: 'group chat message copy paste league news box scores', scout: 'scout your opponent',
+    auction: 'free agency summer money', radar: 'prospect rankings watchlist watch list watched starred players stars', prospects: 'minor leaguers farm graduating graduate', draft: 'entry draft draft class prospects rankings', alerts: 'notification phone email reminder calendar',
+    rules: 'faq help league rules scoring cap rules war dynasty value meaning explain glossary definitions', data: 'changelog whats new news latest', awards: 'season review so far year in review my year recap wrapped story pictures champion mvp awards trophies', trophies: 'trophies', windows: 'contending rebuilding window', standings: 'table points place',
+    race: 'who to cheer for root for clinch clinched eliminated bubble cut line magic number scoreboard watching', styleguide: 'design colors icons', playoffs: 'bracket seeds', schedule: 'who plays most games off night back to back', moves: 'who dropped who added', lines: 'pp units power play units goalie starts', form: 'who is hot last two weeks', luck: 'buy sell', wjc: 'junior tournament', records: 'history best ever', tour: 'faq tutorial whats different new look'
   };
   function pages() {
-    var out = [], W = DP.PAGE_WORDS || {}, was = {}, S = DP.SPOTS || {}, name = {}, words = function (r) { return ' ' + (W[r] || '') + ' ' + (MORE[r] || ''); };
+    var out = [], W = DP.PAGE_WORDS || {}, was = {}, S = DP.SPOTS || {}, name = {}, old = {}, had = {}, words = function (r) { return ' ' + (W[r] || '') + ' ' + (MORE[r] || ''); };
     // the old name and words of a page that was put away find the page that took its place
-    Object.keys(DP.OLD_NAMES || {}).forEach(function (r) { if (!DP.pages[r]) { var k = DP.routeNow(r); was[k] = (was[k] || '') + ' ' + DP.OLD_NAMES[r] + words(r); } });
-    (DP.NAV || []).forEach(function (g) { g[1].forEach(function (it) { name[it[0]] = it[2]; out.push(item({ kind: 'page', key: 'page:' + it[0], route: it[0], icon: ui.icon(it[0]) || it[1], label: it[2], sub: g[0] }, it[2], g[0] + words(it[0]) + (was[it[0]] || ''))); }); });
+    Object.keys(DP.OLD_NAMES || {}).forEach(function (r) { if (!DP.pages[r]) { var k = DP.routeNow(r); was[k] = (was[k] || '') + ' ' + DP.OLD_NAMES[r] + words(r); (had[k] = had[k] || []).push([norm(DP.OLD_NAMES[r]), DP.OLD_NAMES[r]]); } });
+    (DP.WENT || []).forEach(function (x) { old[x[0]] = x[1]; });   // and the name a part had as a page of its own ("Awards & Wrapped")
+    (DP.NAV || []).forEach(function (g) { g[1].forEach(function (it) { name[it[0]] = it[2]; out.push(item({ kind: 'page', key: 'page:' + it[0], route: it[0], icon: ui.icon(it[0]) || it[1], label: it[2], sub: g[0], was: had[it[0]] }, it[2], g[0] + words(it[0]) + (was[it[0]] || ''))); }); });
     // parts of a page that used to be a page of their own: found by name, and opened at their place (DP.MOVED)
-    Object.keys(S).forEach(function (r) { if (!DP.pages[r]) out.push(item({ kind: 'page', key: 'page:' + r, route: r, icon: ui.icon(r), label: S[r], sub: 'in ' + (name[DP.routeNow(r)] || '') }, S[r], words(r))); });
+    Object.keys(S).forEach(function (r) { if (!DP.pages[r]) out.push(item({ kind: 'page', key: 'page:' + r, route: r, icon: ui.icon(r), label: S[r], sub: 'in ' + (name[DP.routeNow(r)] || ''), was: old[r] ? [[norm(old[r])]] : null }, S[r], (old[r] || '') + words(r))); });
     return out;
   }
   function teams() { return DP.meta.gms.map(function (g) { return item({ kind: 'team', key: 'team:' + g.code, code: g.code, label: g.name, sub: g.code }, g.name + ' ' + g.code + ' ' + (U.teamAbbr ? U.teamAbbr(g.code) : ''), 'team hub roster'); }); }
@@ -98,16 +101,18 @@
     if (DP.live && DP.live.start) add('sync', 'refresh', 'Sync rosters with Fantrax now', 'refresh update reload live', function () { DP.live.start(true); });
     if (mode) add('quick', 'users', mode === 'panel' ? 'Turn the player quick view off' : 'Turn the player quick view on', 'panel popup player names tap card setting', function () { U.store.set('quick', mode === 'panel' ? 'card' : 'panel'); U.toast(mode === 'panel' ? 'Names open the full card again' : 'Names open the quick view'); });
     add('move', 'phone', 'Move my setup to another device', 'transfer new phone copy settings code link qr export import backup restore sync', function () { DP.go('settings', null, { at: 'set-move' }); });
+    if (DP.watch) add('watch', 'star', 'My watchlist', 'watch list watched starred stars players prospects following', function () { DP.go('radar', null, { tab: 'watch' }); }, 'players you starred');
     if (DP.state.team) add('cats', 'target', 'Say which categories I\'m giving up', 'punt punting give up ignore weigh my categories', function () { DP.go('cats', null, { view: 'mine', at: 'my-cats' }); });
+    if ((DP.tourWent ? DP.tourWent() : []).length) add('went', 'tour', 'Where did it go?', 'old menu old page pages missing moved new name place find a page whats different changed new version look', function () { DP.go('tour', null, { at: 'went-list' }); }, 'pages with a new place');
     if (url) add('fantrax', 'screen', 'Open the league on Fantrax', 'fantrax website set lineup', function () { window.open(url, '_blank', 'noopener'); });
     add('guide', 'book', 'Open the league guide (PDF)', 'manual handbook help print', function () { window.open('assets/Dynasty-Puck-HQ-Guide.pdf', '_blank', 'noopener'); });
     return A;
   }
   var top = function (ws, L, n, fuzzy) { return L.map(function (x) { return [rate(ws, x, fuzzy), x]; }).filter(function (r) { return r[0] !== null; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n); };
-  var person = function (text) { var w = ask(text); if (!w.length) return []; var r = top(w, players(), 3); if (!r.length) r = top(w, players(), 3, true); return r.map(function (x) { return x[1].p; }); };
+  var person = function (text, strict) { var w = ask(text); if (!w.length) return []; var r = top(w, players(), 3); if (!r.length && !strict) r = top(w, players(), 3, true); return r.map(function (x) { return x[1].p; }); };
   // "compare makar and hughes", "trade for makar", "watch celebrini", "switch to colganites"
   function orders(q) {
-    var out = [], m = /^\s*(compare|trade(?:\s+for|\s+away)?|get|acquire|sell|shop|watch|unwatch|star|switch(?:\s+team)?(?:\s+to)?|change(?:\s+team)?(?:\s+to)?)\s+(\S.*)$/i.exec(q); if (!m) return out;
+    var out = [], m = /^\s*(compare|trade(?:\s+for|\s+away)?|get|acquire|sell|shop|watch|unwatch|star|switch(?:\s+team)?(?:\s+to)?|change(?:\s+team)?(?:\s+to)?)\s+(\S.*)$/i.exec(q); if (!m || /^\s*watch\s+lists?\s*$/i.test(q)) return out;
     var v = m[1].toLowerCase().split(/\s+/)[0], rest = m[2], put = function (id, ic, label, sub, run) { out.push({ kind: 'act', key: null, icon: ui.icon(ic), label: label, sub: sub, run: run, s: -1.5 + out.length * 0.01 }); };
     if (v === 'switch' || v === 'change') { if (!norm(rest).replace(/\b(my|the|to|team|teams|a|different|another)\b/g, '').trim()) return out; top(ask(rest), teams(), 3).forEach(function (r) { var c = r[1].code; if (c !== DP.state.team) put('to', 'jersey', 'Switch to ' + r[1].label, 'your team', function () { DP.setTeam(c); U.toast('Your team is now ' + U.teamName(c)); }); }); return out; }
     if (v === 'compare') {
@@ -116,7 +121,7 @@
       (ps[0] || []).forEach(function (p) { put('cmp', 'compare', 'Add ' + p.n + ' to Compare', p.t || '', function () { if (DP.cmp.indexOf(p.id) < 0) DP.cmp.push(p.id); if (DP.cmp.length > 4) DP.cmp.shift(); U.store.set('cmp', DP.cmp); if (DP._navCur === 'compare' && !U.parseHash().q.ids) DP.render(); else DP.go('compare'); }); });
       return out;
     }
-    person(rest).forEach(function (p) {
+    person(rest, top(ask(q), pages(), 1).length > 0).forEach(function (p) {   // "trade value", "watch list": a page by that name, so nobody whose name is nearly "value"
       if (/watch|star/.test(v)) { if (DP.watch && DP.watchKey) { var on = DP.watch.has(DP.watchKey(p)); if (v === 'unwatch' && !on) return; put('watch', 'star', (on ? 'Stop watching ' : 'Watch ') + p.n, p.t || '', function () { DP.watch.flip(DP.watchKey(p)); }); } return; }
       if (!p.gm) return;
       if (p.gm === DP.state.team) put('trade', 'swap', 'Trade away ' + p.n, 'Trade Finder', function () { DP.go('finder', null, { mode: 'give', p: p.id }); });
@@ -148,7 +153,7 @@
         var have = {}; (G[k] = G[k] || []).forEach(function (x) { have[x.key] = 1; });
         src[k].forEach(function (x, i) {
           if (have[x.key]) return; var s = rate(ws, x, fuzzy); if (s === null) return;
-          var at = recent.indexOf(x.key); x.s = s - (at >= 0 ? 0.4 : 0); x.i = i; G[k].push(x); n++;   // opened lately: first among equals
+          var at = recent.indexOf(x.key); x.s = s - (at >= 0 ? 0.4 : 0); (x.kind === 'page' && x.was || []).forEach(function (o) { if (o[0] === ws.full && o[1]) x.sub = 'instead of ' + o[1]; }); x.i = i; G[k].push(x); n++;   // opened lately: first among equals
         });
       });
     };

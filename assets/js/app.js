@@ -40,7 +40,8 @@
     ['auctionroom', '🔨', 'Auction room', [['Room', ['auction-room']], ['My plan', ['auction-plan']], ['Contract calls', ['auction-calls']], ['Market', ['auction-market']], ['Board', ['auction-board']], ['Bid history', ['auction-log']], ['Results', ['auction-results']], ['Teams & cap', ['auction-teams']], ['Rules', ['auction-rules']], ['Commissioner', ['auction-admin']], ['Sign in & setup', ['auction-setup']]], 'new']
   ];
   // Pages that were put away or went into another page (docs/STAGING_REVIEW.md). Their old addresses (links in chats,
-  // bookmarks, favorites, the phone bar) open the new place without a word: old route -> function of the old link's
+  // bookmarks, favorites, the phone bar) open the new place (the first time, a short message says so to
+  // somebody who knew the old menu: DP.sayMoved): old route -> function of the old link's
   // query (and argument) giving [route, query, argument], with the parts that still mean something there. `at` in a
   // query is the id of the card to open and bring into view; it is taken out of the address again (see render)
   DP.MOVED = {
@@ -172,12 +173,14 @@
         return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + (ui.icon(h[0]) || h[1]) + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
           (at ? '' : '<button type="button" class="hubx" data-hub="' + h[0] + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the ' + esc(h[2]) + ' pages">' + (open ? '▾' : '▸') + '</button>') + '</div>' +
           (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return (pg[0] === cur || DP.inSeason(pg[0])) && !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(item).join('') + '</div>' : '');
-      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a><a href="#/settings"><span class="i" aria-hidden="true">' + ui.icon('settings') + '</span>Settings</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
+      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a><a href="#/settings"><span class="i" aria-hidden="true">' + ui.icon('settings') + '</span>Settings</a>' +
+      // somebody who knows the old menu looks for an old name here first
+      (DP.knewOld && DP.knewOld(60) ? '<a href="#/tour?at=went-list"><span class="i" aria-hidden="true">' + ui.icon('tour') + '</span>Where did it go?</a>' : '') + '<div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
   }
 
   // phones: the five places people go most, one thumb away (the full menu is the last button)
   var TABS = [['home', '🏠', 'Home'], ['team', '🧢', 'My team'], ['live', '📺', 'Live'], ['trade', '🔁', 'Trade'], ['', '☰', 'More']];
-  var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', race: 'Race', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Radar', prospects: 'Prospects', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries' };
+  var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', race: 'Race', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Radar', prospects: 'Prospects', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries', deadline: 'Deadline', picks: 'Picks', luck: 'Buy / sell', breakout: 'Breakout', rater: 'Rater', cats: 'Categories', rivals: 'Rivalries', wjc: 'Juniors', mock: 'Mock', windows: 'Windows', calendar: 'Calendar', fixtures: 'Season', scorecard: 'Scorecard', aging: 'Aging', commish: 'Checks', data: 'Updates', rules: 'Rules', tour: 'Start' };
   DP.TAB_DEFAULT = TABS.slice(0, 4).map(function (t) { return t[0]; });
   // phones: the four pages in the bottom bar can be chosen (My Page → Customize); the menu is always the last button
   // (a page that went into another one keeps its place under that page's name; two that are now the same page leave a
@@ -337,7 +340,7 @@
   // something kept on this device changed (your team, a setting): the kept pages may say the old thing. A star or the compare
   // list only matters where it is listed; what was looked at, or a table's own columns, doesn't
   U.onStore = function (k) {
-    if (/^(recent|jump|navOpen|tcols|tviews|tourSeen|newsTop)$/.test(k)) return;
+    if (/^(recent|jump|navOpen|tcols|tviews|tourSeen|newsTop|newlook|went)$/.test(k)) return;
     var only = k === 'watch' ? /^#\/(home|mypage|radar|alerts)?(\?|$)|^$/ : k === 'cmp' ? /^#\/compare/ : null;
     if (only) nav.kept = nav.kept.filter(function (x) { return !only.test(x.hash); }); else nav.rev++;
   };
@@ -445,7 +448,7 @@
         var t = token === nav.token && document.getElementById(id); if (!t) return;
         for (var d = t.closest('details'); d; d = d.parentNode.closest('details')) d.open = true;
         if (ms < 800) DP.unfold(t);   // once: closing it again right away is up to the reader
-        var top = U.qs('header.top'), gap = (top ? top.getBoundingClientRect().bottom : 0) + 10, r = t.getBoundingClientRect();
+        var gap = ui.headH(t) + 10, r = t.getBoundingClientRect();
         if (Math.abs(r.top - gap) > 3) window.scrollTo(0, Math.max(0, window.scrollY + r.top - gap));
       }, ms);
     });
@@ -453,7 +456,7 @@
   DP.goAt = goAt;
   function render(k) {   // k: a kept page to put back
     // an address from before a page moved: put the new one in its place (no new history entry, no second draw)
-    var h = U.parseHash(), mv = movedTo(h.route, h.q, h.arg), at = null;
+    var h = U.parseHash(), mv = movedTo(h.route, h.q, h.arg), was0 = h.route, at = null;
     if (mv) h = { route: mv[0], q: mv[1] || {}, arg: mv[2] || null };
     if (h.q.at) { at = h.q.at; delete h.q.at; }
     if (mv || at) { try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the page still opens */ } h = U.parseHash(); }
@@ -512,6 +515,7 @@
       return;
     }
     clampIntro(main); headIcon();
+    if (DP.newLook) DP.newLook(main, route);   // what's different, once, for somebody who knew the old menu (pages-tour.js)
     // Fantrax data older than the rest of the build (no API key, or Fantrax down): say so on every page, since rosters,
     // lineups, contracts and standings then miss every move since that date. Not in the auction room, which runs on its own
     // copy taken at setup (the setup page, where the budgets come from HQ's cap sheets, keeps it), and not in the fantasy app
@@ -525,6 +529,7 @@
     main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : U.fxStale() ? 'from ' + esc(U.fxText()) : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a><br><button type="button" class="foot-w" data-words="1">Words on this page: what the short names mean</button></div>');
     if (fresh) window.scrollTo(0, 0);
     if (at) goAt(at);
+    if (mv && was0 && DP.sayMoved) DP.sayMoved(was0, route);
   }
   DP.render = function () { render(); };
   // the skip button (first Tab stop): to the page's heading (the app's pages: the content under its tab row)
@@ -747,6 +752,7 @@
     window.addEventListener('hashchange', onHash);
     var first = DP.startPage();   // the page the site opens on (Settings, or the tick on My Page)
     if ((!location.hash || location.hash === '#' || location.hash === '#/') && first !== 'home') { try { history.replaceState(null, '', '#/' + first); } catch (e) { location.hash = '#/' + first; } }
+    if (DP.noteOld) DP.noteOld();     // before noteVisit: has this device been here before the new menu?
     if (DP.noteVisit) DP.noteVisit(); // before the first render: "since your last visit" needs the previous visit's time
     var was = null; try { was = JSON.parse(sessionStorage.getItem('dp_here')); sessionStorage.removeItem('dp_here'); } catch (e) { /* storage off */ }
     var how = performance.getEntriesByType ? (performance.getEntriesByType('navigation')[0] || {}).type : '';

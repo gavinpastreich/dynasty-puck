@@ -3261,6 +3261,24 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
   config/league.json, where they explain the settings). Kept: `legacy/`, the fantasy app (`fx-*.js`), `fa/`, `prospects/` and
   `shinylive-sw.js` (they catch old links).
 - **Test**: `node tools/test/moved_check.js [route]`. Every key of `DP.MOVED` and `DP.MOVED_PART` needs a line in its CASES.
+
+### What's different: for a manager who knew the old menu (December 23, 2026)
+
+In `assets/js/pages-tour.js`; what a regular stumbled over is in `docs/wip/habits.md`.
+
+- **Who**: `DP.noteOld()` runs before `DP.noteVisit()` at the start of every visit. A device with a `visitAt` from before gets
+  `newlook: { at }`, a new one `{ fresh: 1 }`, for good. `DP.newLookDue()` is true until "Got it" or for three days, then `{ at, ok: 1 }`.
+- **The note**: `DP.newLook()` puts it under the heading of the page the site opens on (Home, or the start page). Five lines
+  (`fiveThings`), and the starred pages and phone tabs that have another name now. While it is due, Home leaves out "New on the
+  site" and "Start here"; reading it also marks the updates so far as seen (`newsTop`), so nobody gets a second box.
+- **Later**: the same five lines and "Where did it go?" are a card on Start Here (`#/tour?at=tour-went`, the list alone
+  `?at=went-list`). The menu links the list for 60 days, the search always ("Where did it go?").
+- **Old addresses**: `DP.sayMoved()` says "Season Sim is part of Playoff Picture now." once per old page (`went`).
+- **Search**: an old name typed in full (`WENT` in pages-tour.js) comes first; for a page put away the row says "instead of
+  Market Check".
+- **Team Hub**: its view buttons stay under the header on a phone (as the old jump bar did), and a tap goes to what it shows
+  when that starts below the screen (`ui.views`). `ui.headH(t)` = how much of the top is taken; use it when scrolling to something.
+- **Test**: `node tools/test/newlook_check.js`.
 ## Model checks on 12 weeks (2026-12-23)
 
 What each means for a manager is in `docs/wip/model-changes.md`. Ranges are 90%, resampling matchups by week, players, goalies,

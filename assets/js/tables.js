@@ -73,7 +73,7 @@
       }).join('');
     };
     var lead = t.all.slice(0, t.lead).map(name).join(', ');
-    var b = DP.sidePanel(GRAB + '<div class="tc-w"><h2>Columns</h2><p class="small muted">Untick a column to hide it. Drag one, or use its arrows, to move it. ' + esc(lead) + ' always comes first. ' + (t.view ? 'These belong to the view you have open.' : 'Kept for this table, on this device.') + '</p>' +
+    var b = DP.sidePanel(GRAB + '<div class="tc-w"><h2>Columns</h2><p class="small muted">Untick a column to hide it. Drag one, or use its arrows, to move it. ' + esc(lead) + ' always comes first. ' + (t.view ? 'These belong to the view you have open.' : 'Kept for this table, on this device.') + (t.o.csv ? ' The CSV download is at the end of this list.' : '') + '</p>' +
       '<ul class="tc-l">' + rows() + '</ul><p class="sr-only" aria-live="polite" id="tc-say"></p><div class="controls tc-b"><button type="button" class="btn" data-tc="reset">Back to normal</button>' + (t.o.csv ? '<button type="button" class="btn" data-tc="now">' + ui.icon('download') + 'CSV</button><button type="button" class="btn" data-tc="csv">' + ui.icon('download') + 'CSV with all columns</button>' : '') +
       (t.o.filters ? '<button type="button" class="btn" data-tc="save">' + ui.icon('star') + 'Save this view</button>' : '') + '</div>' + (t.o.filters ? '<p class="small muted">A view keeps the columns together with the filters and the order, under a name.</p>' : '') + '</div>');
     var ul = U.qs('.tc-l', b), say = U.qs('#tc-say', b), keys = function () { return U.qsa('li', ul).map(function (l) { return l.dataset.k; }); };
@@ -246,7 +246,7 @@
   }
   function look() {
     tick = 0; if (!wraps.length && !cur) return;
-    var top = U.qs('header.top'), H = top ? top.getBoundingClientRect().bottom : 0, hit = null, R = null;
+    var H = DP.ui.headH(), hit = null, R = null;
     for (var i = 0; i < wraps.length && !hit; i++) {
       var w = wraps[i], r = w.isConnected && w.getBoundingClientRect();
       if (r && r.height && r.top < H - 1 && r.bottom > H + 60 && !w.closest('details:not([open])')) { hit = w; R = r; }   // (a closed card's table still has a place in some browsers)
