@@ -32,6 +32,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   page.on('pageerror', (e) => errs.push(e.message));
   let visit = 0; // a new query each time: going to the same address with only a # doesn't reload the page
   const load = async () => {
+    if (visit) await page.waitForTimeout(250);   // (Escape closes the panel through the browser's Back; a visit started before that is done is cancelled)
     await page.goto(BASE + '?v=' + (++visit) + '#/home'); await page.waitForFunction(() => window.DP && DP.live && ['ok', 'nightly', 'fail', 'off'].indexOf(DP.live.state) >= 0, null, { timeout: 15000 });
     return page.evaluate(() => ({ state: DP.live.state, why: DP.live.why, changes: DP.live.changes.length, chip: (document.querySelector('#livebtn .lt') || {}).textContent, stale: DP.U.fxStale() }));
   };
