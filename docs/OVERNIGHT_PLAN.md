@@ -341,7 +341,7 @@ Added December 23, 14:15 UTC.
 | 20.4 | **Done** (what it found is fixed, on the live site too: a trade whose halves come on two nights is one trade everywhere, dead cap is paid once and by the team that drops the player, a move is in one morning's message instead of two, a contract dropped today leaves its dead cap at once). **A real trade arriving from Fantrax,** rehearsed through the nightly build and the live rosters: players, a pick, cap space, an IR slot, a drop with dead cap, two halves seen on different nights | The deadline is January 29, and only made-up links have been tried | M |
 | 20.5 | **Done** (14 faults, fixed: a kept deal could be removed by a second tap or by another tab, cards on a phone closed by themselves when their heading changed, the printed plan promised one page and took two, Start Here ran off a 320 px phone). A fresh read of everything written on the morning of the 23rd | Whoever wrote it reads past their own mistakes | M |
 | 20.6 | The heavy checks on the newest version: the full-size auction, the server group, speed limits for the three newest pages | They last ran before the merges | S |
-| 20.7 | The switch to live and back rehearsed once more in a copy, on the version that would go live | It was rehearsed on an older one | S |
+| 20.7 | **Done** (22.6). The switch to live and back rehearsed once more in a copy, on the version that would go live | It was rehearsed on an older one | S |
 | 20.8 | **Done.** **Past seasons:** the nightly files a finished season whole (43 KB) and closes the book a week after the final. The Record Book gets "Past seasons": champions, best weeks of all time, every team over all seasons, each season's review with the names of then. 2025-26 can be typed in (docs/COMMISSIONER.md). It shows by itself next summer; 34 checks | A new season would have wiped the old one's records, playoffs and review | M |
 | 20.9 | **Done.** "Only use the nightly update" with newer rosters on the page did nothing in Safari's engine: the reload now waits for the panel to close | Found by the Safari run on GitHub | S |
 | 20.10 | **Done.** **World Juniors without upkeep:** the nightly reads the scores and who plays whom in the playoffs from NHL.com (live site; nobody types pairings in any more). On staging the page shows them: scores, group standings, how each country finished, and the day's results above the prospects' lines | It was the one thing the commissioner had to add by hand, in the week this run ends | S |
@@ -369,9 +369,10 @@ Added December 23, 15:50 UTC.
 | 22.1 | **Done.** The search box answers simple questions: "cap space Gators", "who has Makar", "when do lineups lock", "playoff odds". It answers only when it understands every word | Most visits are for one fact | M |
 | 22.2 | **Done.** What became of a trade: under each deal in Trade History, where every piece went next, with a link to that deal | "Who won that trade?" is asked for years in a dynasty league | S |
 | 22.3 | **Done** (`docs/BEFORE_AND_AFTER.pdf`). Today's site and the new one side by side, with what would be gone | The go-live decision should take five minutes, not an evening of clicking | S |
-| 22.4 | A fresh read of the code that splits the Dashboard from the other pages | It decides whether the site opens at all, so it gets a second pair of eyes | S |
+| 22.4 | **Done** (four faults, fixed: with a kept deal, or on the first visit after a week ended, the Dashboard stayed empty when the later code was lost; a slow tap opened over another page). A fresh read of the code that splits the Dashboard from the other pages | It decides whether the site opens at all, so it gets a second pair of eyes | S |
 | 22.5 | **Looked at, already there:** "Moves in Dynasty Puck" on his page lists every add, drop and trade on file, each trade with its link. A player's way through the league, from the first trade on record to today's team | The same question as 22.2, asked from the player's side | S |
-| 22.6 | The heavy checks once more on the version that would go live, and the switch rehearsed with it (20.6, 20.7) | A yes can come any day until December 29 | M |
+| 22.6 | **Done** (the full-size auction 21 of 21; the switch, a night after it and the way back in a copy). The heavy checks once more on the version that would go live, and the switch rehearsed with it (20.6, 20.7) | A yes can come any day until December 29 | M |
+| 22.7 | **Done.** Type a trade as you would in the chat: "Makar for Quinn Hughes", "Leonard and a 1st for Makar", "Makar vs Hutson", "Gators vs Bullies" | Filling in both sides of a trade by hand takes several taps and searches | S |
 
 ## Ready for New Year's?
 
@@ -424,6 +425,10 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 16:15** (10:15 AM Central) The switch to live is rehearsed again with today's version: check, prepare, switch, a night after it, and back. Every old address opened, and going
+  back restored the old site exactly with that night's data kept. The full-size auction (14 teams, 108 sales) passed 21 of 21. The fresh read of the loading code (22.4) found four
+  faults, fixed. The search box reads trades (22.7). No news on the World Juniors rosters of the USA, Finland and Latvia yet; next look tonight. Next: speed limits for the newest pages,
+  the marks on GitHub, more of section 22.
 - **Dec 23, 15:55** (9:55 AM Central) The Dashboard opens without the other pages' code: a first visit on a slow phone takes 5.0 seconds instead of 6.6 (the live
   site: 8.7). A new check that every name in the code exists found one fault, fixed. Section 22 started: the search box answers questions,
   Trade History follows each piece of a deal, and a PDF shows today's site and the new one side by side. The full run on d605543b passed 80 of 81; the one that failed was the test
