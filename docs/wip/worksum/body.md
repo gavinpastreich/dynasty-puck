@@ -82,7 +82,7 @@ two days or more, when the live site really is out of date.
 - *A second round on December 23* went over the room, its server and every clock again. The ones that mattered: a bid on a player who was taken down came back by itself the next time he
   was up; a player could be sold seconds after a bid was undone; a computer that froze for a few seconds sold somebody nobody could bid on. All fixed, each with a test.
 - *New:* "Last players" ends an evening: nobody new goes up, and the auction is over when the last one is sold. You can press it, or set a time for it
-  ("no new players after 10 PM") and it happens by itself.
+  ("no new players after 10 PM"), in the setup form or while it runs, and it happens by itself.
 - *If anybody ever doubts a result*, one command replays the whole auction by a second set of rules and says whether every price and winner is right.
 - *One auction is running in real time*, nights included, since the afternoon of the 23rd: 14 made-up managers, a 4-hour clock, and a server that gets stopped or killed every
   seven hours. How it went will be here when it's over.
@@ -102,7 +102,8 @@ two days or more, when the live site really is out of date.
 - **The first visit on a phone:** all 14 teams on one screen to pick from, then a two-minute tour before anything else.
 - **Ask the search box:** "cap space Gators", "who has Makar", "when do lineups lock". It answers right there, and only when it understands every word.
 - **[What became of a trade](https://gavinpastreich.github.io/dynasty-puck/staging/#/history):** under each old deal, where every piece went next.
-- **Faster:** on a simulated slow phone the first visit takes 5 seconds. The live site takes almost 9.
+- **Faster:** on a simulated slow phone the first visit takes 5 seconds. The live site takes almost 9. The season simulation and the live odds need half the
+  time or less, with exactly the same results.
 - **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the foot of every page writes a message for the group chat, with the page and device in it.
 - **It knows the time of year:** at the deadline, in the playoffs and in the summer, pages say what's next instead of going quiet.
 - **Next season won't erase this one.** Until now the records, the playoffs and the season's story would have been gone once 2027-28 was set. The site now files a
@@ -111,7 +112,8 @@ two days or more, when the live site really is out of date.
   the last good day. Trades, drafts and names from before stay.
 - **Older phones:** an iPhone or Android from 2021 shows the site properly. An even older one gets one sentence on what to do instead of a broken page.
 - **Your tags count:** a player you mark "untouchable" is the last one named to drop, and one you're not interested in isn't named as your best pickup. The tables still list everybody.
-- **Smaller things:** shorter pages on a phone, a link for every trade, blue and red in place of green and red if you need it. The rest is under "What's new" on the Dashboard.
+- **Lineup advice** names only changes that are worth it one by one. It used to bring a pointless swap along with a good one.
+- **Smaller things:** shorter pages on a phone (the long cards start closed, with their answer in the title), a link for every trade, blue and red in place of green and red if you need it. The rest is under "What's new" on the Dashboard.
 - **Type a trade** in the search box the way you'd write it in the chat ("Leonard and a 1st for Makar"), and it opens with both sides filled in.
 
 **Fixed on the live site**
