@@ -121,6 +121,11 @@ def tankathon():
     board = [out[r] for r in sorted(out)]
     if len(board) < 30 or board[0]["rk"] != 1:
         raise ValueError(f"Tankathon board looks wrong ({len(board)} players)")
+    # after the draft in June the board turns to the next class, while the site may still be on this one until its new season is
+    # set up: next year's names must not land in this year's list. First-year eligibles are born from mid-September to mid-September
+    dob = sorted(r["dob"] for r in board if r["dob"])
+    if len(dob) > 20 and not f"{YEAR - 19}-09" <= dob[len(dob) // 2] < f"{YEAR - 18}-09":
+        raise ValueError(f"Tankathon's board is another draft year's (median birth month {dob[len(dob) // 2]}), not {YEAR}'s")
     return board, (upd.group(1)[:10] if upd else None)
 
 
@@ -164,15 +169,16 @@ def board(year):
 
 
 def seed(tr):
-    """First run: the September consensus board's Tankathon ranks (dated to Tankathon's update then) start every history."""
+    """First run: the September consensus board's Tankathon ranks (dated to Tankathon's update then) start every history. A class
+    whose own board has none (written two years out) starts with the first Tankathon board read: fetch()."""
     b = board(YEAR)
     src = next((s for s in b.get("sources", []) if "Tankathon" in s.get("name", "")), {})
-    when = src.get("date") or b.get("updated") or "2026-09-10"
+    when = src.get("date") or b.get("updated") or f"{YEAR - 1}-09-10"
     for p in b["players"]:
         tk = next((s.get("rank") for s in p.get("sources", []) if s.get("name") == "Tankathon" and s.get("rank")), None)
         if tk:
             tr["p"].setdefault(key(p["name"]), {"n": p["name"], "r": [], "s": [], "c": []})["r"].append([when, tk])
-    tr["seeded"] = when
+            tr["seeded"] = when
 
 
 def fetch():
@@ -201,7 +207,7 @@ def fetch():
         for k, h in tr["p"].items():   # dropped off the board: a None rank marks the date
             if k not in on and h["r"] and h["r"][-1][1] is not None:
                 h["r"].append([upd or today, None])
-        tr["latest"], tr["tkUpdated"] = tk, upd
+        tr["latest"], tr["tkUpdated"], tr["seeded"] = tk, upd, tr.get("seeded") or upd or today
     except Exception as e:     # Tankathon down or changed: keep yesterday's board
         st["tk"] = {"ok": False, "n": len(tr.get("latest") or []), "note": str(e)[:120], "url": TK_URL, "updated": tr.get("tkUpdated")}
     css, cst = central_scouting()
@@ -279,9 +285,10 @@ def publish():
         if lst:
             feed[c["id"]] = sorted(lst, key=lambda x: (x["d"], x.get("w", 1)), reverse=True)
     out = {"built": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "year": YEAR, "fetched": tr.get("fetched"),
+           "ranked": any(s.get("rank") for p in board(YEAR)["players"] for s in p.get("sources") or []),   # (else "pre" is the board's own order)
            "seeded": tr.get("seeded"), "tkUpdated": tr.get("tkUpdated"), "status": tr.get("status", {}), "rows": rows,
            "news": feed, "newsAsOf": news.get("fetched"), "sources": news.get("sources", [])}
-    js = ("/* Draft tracker (tools/research/draft_tracker.py): the 2027 class on Tankathon's board and NHL Central Scouting, "
+    js = (f"/* Draft tracker (tools/research/draft_tracker.py): the {YEAR} class on Tankathon's board and NHL Central Scouting, "
           "with headlines. Generated nightly; do not edit. */\nwindow.DP=window.DP||{};DP.draft="
           + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n")
     strip = lambda t: re.sub(r'"(built|fetched)":"[^"]*"', "", t)
@@ -290,7 +297,7 @@ def publish():
         with open(OUT, "w", encoding="utf-8") as f:
             f.write(js)
     n_news = sum(len(v) for v in feed.values())
-    print(f"Draft tracker: wrote data/draft.js ({len(rows)} players in the 2027 class, {n_news} headlines for {len(feed)} draft prospects)")
+    print(f"Draft tracker: wrote data/draft.js ({len(rows)} players in the {YEAR} class, {n_news} headlines for {len(feed)} draft prospects)")
     return 0
 
 

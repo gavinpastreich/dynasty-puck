@@ -385,7 +385,7 @@
   DP.wjcFinal = function (W, c) { return (W.final || []).indexOf(c) >= 0; };
   DP.wjcShort = function (r) { var n = r.p.n.split(' '); return n.length > 1 && n[0].indexOf('.') < 0 ? n[0].charAt(0) + '. ' + n.slice(1).join(' ') : r.p.n; };
   DP.wjcRows = function () {
-    var W = (DP.research || {}).wjc; if (!W) return null;
+    var W = (DP.research || {}).wjc; if (!W || W.end < DP.yr(0) + '-07') return null;   // (last season's tournament, until the new one's file is in)
     var E = DP.E, cut = (W.born || 2007) + '-01-01', teams = {}, named = {};
     Object.keys(W.groups || {}).forEach(function (g) { W.groups[g].teams.forEach(function (c) { teams[c] = g; }); });
     var norm = function (x) { return String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
@@ -563,7 +563,7 @@
       var E = DP.E, me = DP.state.team, D = DP.wjcRows();
       var h = '<div class="page-head"><h1>' + ui.icon('wjc') + 'World Juniors</h1><p class="sub">Which of our prospects play, when, and how they do. A big tournament moves a prospect\'s stock.</p></div>';
       h += '<div id="wj-day"></div>';   // from the first game on: how the prospects did yesterday (pages-wjcday.js)
-      if (!D) { el.innerHTML = h + '<div class="callout">Tournament details aren\'t loaded yet (tools/research/wjc.json).</div>'; return; }
+      if (!D) { el.innerHTML = h + '<div class="callout">The ' + DP.yr(1) + ' tournament starts around Christmas. Its groups, its games and which of our prospects are on a list come in here before it (for the commissioner: tools/research/wjc.json).</div>'; return; }
       var W = D.W, g0 = (W.games || [])[0], st = g0 ? etDate(g0) : new Date(W.start + 'T17:00:00Z'), now = E.now();
       var cd = st > now ? DP.countdown(st) : null;
       // calendar days (Eastern) to opening day, as the dashboard counts them (the whole days left read 7 here and 8 there.

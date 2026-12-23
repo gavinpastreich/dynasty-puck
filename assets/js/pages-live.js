@@ -104,6 +104,8 @@
   // and a live run started before the key existed put week 12's back
   feed.better = function (sc, cur) {
     if (!sc || !sc.week || !sc.teams || !Object.keys(sc.teams).length || sc.test) return false;
+    // last season's final, on the live branch until the new season's first lock: week 27 would count as later than week 1
+    if (String(sc.asOf).slice(0, 10) < DP.E.weeks[0].start) return false;
     // half a file: a team left out would read as a team with nothing in any category (and its odds with it)
     if (DP.E.weekGames(sc.week).some(function (g) { return !sc.teams[g[1]] || !sc.teams[g[2]]; })) return false;
     if (!cur || sc.week !== cur.week) return !cur || sc.week > cur.week;
@@ -273,7 +275,7 @@
   }
   function currentWeek(sc, w, me) {
     if (!sc.teams || !Object.keys(sc.teams).length)
-      return '<div class="callout warn small">' + ui.icon('alert') + ' <b>' + esc(weekLabel(w)) + ' can\'t be scored here yet</b>: Fantrax\'s locked lineups for it can\'t be read (its API has needed a key since Dec 16). Fantrax has the score; the <a href="#/matchup">Matchup Simulator</a> still projects the week.</div>';
+      return '<div class="callout warn small">' + ui.icon('alert') + ' <b>' + esc(weekLabel(w)) + ' can\'t be scored here yet</b>: Fantrax\'s locked lineups for it can\'t be read (its API needs a key). Fantrax has the score; the <a href="#/matchup">Matchup Simulator</a> still projects the week.</div>';
     var L = sc.live, nPre = L ? L.games.filter(function (g) { return g.st === 'pre'; }).length : 0, nLive = feed.nWas(), stale = nLive && !feed.fresh();
     var h = (sc.est ? '<div class="callout warn small">' + ui.icon('alert') + ' <b>Estimated lineups.</b> ' + esc(U.scEstText(sc)) + '</div>' : '') + '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ')' +
       (sc.final ? ' · <b>final</b>' : (sc.to ? ' · finished days through <b>' + esc(U.date(new Date(sc.to + 'T12:00:00Z'))) + '</b> are exact' : '') +

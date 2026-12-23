@@ -458,10 +458,11 @@ ok((DP.league.trades || []).filter((t) => (t.seen ? Date.parse(t.seen) + 36e5 > 
 }
 { // the live feed: estimated lineups never replace the week's real ones, even with more games
   load(['assets/js/pages-live.js']);
-  const F = DP.scoreFeed, cur = { week: 13, to: '2026-12-21', asOf: '2026-12-22T21:14+00:00', teams: Object.fromEntries(DP.meta.gms.map((g) => [g.code, 1])) }, sc = (o) => Object.assign({}, cur, { asOf: '2026-12-22T22:50+00:00' }, o), est = { period: 12 };
+  const F = DP.scoreFeed, Y = DP.yr(0), cur = { week: 13, to: Y + '-12-21', asOf: Y + '-12-22T21:14+00:00', teams: Object.fromEntries(DP.meta.gms.map((g) => [g.code, 1])) }, sc = (o) => Object.assign({}, cur, { asOf: Y + '-12-22T22:50+00:00' }, o), est = { period: 12 };
   ok(!F.better(sc({ teams: Object.fromEntries(DP.meta.gms.slice(1).map((g) => [g.code, 1])) }), cur), 'live feed: a file with a team left out is refused');
   ok(F.better(sc({}), cur) && !F.better(cur, sc({})) && F.better(sc({ est }), null) && F.better(sc({ week: 14, est }), cur) && !F.better(sc({ test: true }), cur), 'live feed: newer numbers and later weeks replace the page\'s score');
-  ok(!F.better(sc({ est, live: { games: [{ st: 'pre' }] } }), cur) && !F.better(sc({ est, live: { games: [{ st: 'live' }] } }), cur) && !F.better(sc({ est, to: '2026-12-22' }), cur) && F.better(sc({ est }), Object.assign({ est }, cur)), 'live feed: estimated lineups never replace the real ones, even with more games');
+  ok(!F.better(sc({ est, live: { games: [{ st: 'pre' }] } }), cur) && !F.better(sc({ est, live: { games: [{ st: 'live' }] } }), cur) && !F.better(sc({ est, to: Y + '-12-22' }), cur) && F.better(sc({ est }), Object.assign({ est }, cur)), 'live feed: estimated lineups never replace the real ones, even with more games');
+  const old = sc({ week: 27, final: true, to: Y + '-04-11', asOf: Y + '-04-12T10:00+00:00' }); ok(!F.better(old, null) && !F.better(old, sc({ week: 1 })), 'live feed: last season\'s final is not this season\'s score, before week 1 and in it');
 }
 
 // ---- Market Movers (data/values.js from tools/value_history.js)
