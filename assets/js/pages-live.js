@@ -55,7 +55,12 @@
     if (!sc || !sc.teams) return null;
     var g = DP.E.weekGames(sc.week).filter(function (m) { return m[1] === b && m[2] === a; })[0];
     if (g) { if (!DP.liveOddsCache[k]) { var o = DP.liveOdds(b, a); DP.liveOddsCache[k] = o ? flipOdds(o) : null; } return DP.liveOddsCache[k]; }
-    if (!DP.liveOddsCache[k]) DP.liveOddsCache[k] = E.liveOdds(a, b, sc, 3000);
+    if (!DP.liveOddsCache[k]) {
+      // a week that is over: who won it is Fantrax's official score where it is on file, not the count of our categories (the
+      // two differ in 5 of 84 matchups), so the stakes and the playoff odds with the week in never name the other side
+      var od = E.liveOdds(a, b, sc, 3000), s = od && DP.scoreNow(a, b);
+      DP.liveOddsCache[k] = s ? Object.assign({}, od, { win: s[0] > s[1] ? 1 : 0, loss: s[1] > s[0] ? 1 : 0, tie: s[0] === s[1] ? 1 : 0 }) : od;
+    }
     return DP.liveOddsCache[k];
   };
   // the score as it stands without the rest of the week simulated (instant): the full odds when they're already worked

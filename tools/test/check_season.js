@@ -1796,17 +1796,23 @@ if (E.actual() && !E.actual().odd) {
   try {
     W.forEach((w) => {
       const h = DP.league.hist.find((x) => x.n === w.n), a = act0(); DP.league.score = { week: w.n, from: w.from, to: w.to, asOf: w.to + 'T12:00:00Z', final: true, live: null, teams: Object.fromEntries(Object.keys(h.teams).map((t) => [t, { tot: h.teams[t], pl: {}, active: [] }])) };
-      E.actual = () => Object.assign({}, a, { done: w.n - 1 }); DP.withWeek.k = 0; const X = DP.withWeek(), bad = [];
+      E.actual = () => Object.assign({}, a, { done: w.n - 1 }); DP.withWeek.k = 0; const X = DP.withWeek(), bad = [], GS = {};
+      const S9 = E.baseSim(), k9 = S9.map((r) => r.stakes && r.stakes.wk); S9.forEach((r) => { if (r.stakes) r.stakes.wk = w.n - 1; }); (DP.stakes(S9) || { games: [] }).games.forEach((g) => { GS[g.a.t] = g.a; GS[g.b.t] = g.b; }); S9.forEach((r, i) => { if (r.stakes) r.stakes.wk = k9[i]; });
       DP.WIDGETS.allgames.render(box, {}); const all = box.innerHTML;
       w.games.forEach((g) => [[g.a, g.b, g.sa, g.sb], [g.b, g.a, g.sb, g.sa]].forEach(([t, o, x, y]) => {
         DP.state = { team: t }; DP.WIDGETS.matchup.render(box, {}, t);
         if (!new RegExp('>' + x.W + '</b>.*>' + y.W + '</b>').test(box.innerHTML)) bad.push(t + ' My matchup');
         if (all.indexOf('>' + x.W + '–' + y.W + '<') < 0 && all.indexOf('>' + y.W + '–' + x.W + '<') < 0) bad.push(t + ' Every matchup');
         if (!X || X.rec[t].wk.join() !== [x.W, x.L, x.T].join()) bad.push(t + ' standings');
+        if (GS[t].over !== (x.W > y.W ? 'won' : x.W < y.W ? 'lost' : 'level')) bad.push(t + ' stakes: ' + GS[t].over);
         const s = (DP.answers('my opponent week ' + w.n)[0] || {}).label || ''; if (s.indexOf(' ' + x.W + '-' + y.W + '-' + x.T) < 0) bad.push(t + ' search: ' + s);
       }));
-      ok(!bad.length, `week ${w.n} over: Fantrax's score on My Page, in the search box and in the standings with the week (${bad.join('; ')})`);
+      ok(!bad.length, `week ${w.n} over: Fantrax's score on My Page, in the search box, in the stakes and in the standings with the week (${bad.join('; ')})`);
     });
+    // an official score that names the other side than our count of the categories: the odds of the week that is over go with it, from both sides
+    if (W.length) { const w = W[W.length - 1], g = w.games.find((x) => x.sa.W !== x.sb.W && !x.off), fx = DP.league.fxWeeks, v = (x) => [x.W, x.L, x.T], up = g.sb.W > g.sa.W ? 1 : 0;
+      DP.league.fxWeeks = Object.assign({}, fx, { [w.n]: Object.assign({}, fx[w.n], { [g.a]: v(g.sb), [g.b]: v(g.sa) }) }); DP.league.score = Object.assign({}, DP.league.score, { asOf: w.to + 'T13:00:00Z' });
+      try { const o = DP.liveOdds(g.a, g.b), q = DP.liveOdds(g.b, g.a); ok(o.win === up && o.loss === 1 - up && q.win === 1 - up && !o.tie, 'a week that is over: won by the side Fantrax says, not by our count', [g.a, g.b, o.win, o.loss]); } finally { DP.league.fxWeeks = fx; } }
   } finally { DP.league.score = sc0; E.actual = act0; DP.state = st; DP.withWeek.k = 0; }
 }
 // ---- a playoff round that has been played: The Weekly has its results (it wrote a preview of it, with a favourite, and said for good
