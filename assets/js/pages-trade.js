@@ -266,7 +266,7 @@
       if (!ui._again && Date.now() - own > 3000) window.scrollTo(0, 0);
       own = 0;
 
-      var h = '<div class="page-head"><h1>' + ui.icon('trade') + 'Trade Machine</h1><p class="sub">Any 2–4 teams: players, draft picks and cap space. Shows value balance under different valuation lenses, this-season category impact (lineups re-optimized every week), projected standings, multi-year cap and playoff odds. Share the link to propose it.</p></div>'; h += DP.deadlineNote();
+      var h = '<div class="page-head"><h1>' + ui.icon('trade') + 'Trade Machine</h1><p class="sub">Any 2–4 teams: players, draft picks and cap space. See what it does to the value, the categories, the cap and the playoff odds of each, then share the link to propose it.</p></div>'; h += DP.deadlineNote();
       if (lost.length) h += '<div class="callout">' + lost.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ') + (lost.length > 1 ? ' aren\'t' : ' isn\'t') + ' on a team any more, so this trade is shown without ' + (lost.length > 1 ? 'them' : 'that player') + '.</div>';
       // an old link from the chat: the deal went through (it opened as an empty page), or a player has moved on since (his new team joined the deal without a word)
       var many = function (x) { return x.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ').replace(/, ([^,]*)$/, ' and $1'); };
@@ -541,7 +541,7 @@
     title: 'Trade Finder',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = DP.state.team;
-      var h = '<div class="page-head"><h1>' + ui.icon('finder') + 'Trade Finder</h1><p class="sub">"Who could I get for X?" and "What would it take to get Y?": deals that are roughly even in market value, ranked by how much they help <b>both</b> teams for their own situation (roster needs, category fit, and whether they are contending this season or building for later).</p></div>'; h += DP.deadlineNote();
+      var h = '<div class="page-head"><h1>' + ui.icon('finder') + 'Trade Finder</h1><p class="sub">"Who could I get for X?" and "What would it take to get Y?": deals of about even value, ranked by how much they help <b>both</b> teams, now or later, whichever each is playing for.</p></div>'; h += DP.deadlineNote();
       if (!me) { el.innerHTML = h; ui.needTeam(el.appendChild(document.createElement('div')), 'trade ideas'); return; }
       var target = q.p && E.byId[q.p] ? E.byId[q.p] : null;
       var mode = q.mode || (target ? target.gm !== me ? 'get' : 'give' : DP.dealSearchUi ? 'all' : 'give');
@@ -715,7 +715,7 @@
     render: function (el, hsh) {
       var one = hsh.q.trade || '';   // #/history?trade=…: a trade opened from the feed, on top
       var E = DP.E, T = (DP.league && DP.league.trades) || [], LS = DP.lenses(), me = DP.state.team, ft = hsh.q.team || '';
-      var h = '<div class="page-head"><h1>' + ui.icon('trades') + 'Trade History</h1><p class="sub">Every trade in the Fantrax log (' + T.length + ' trades), judged with <b>today\'s</b> projections. Teams go by today\'s names: ' + Object.keys(DP.league.aliases).filter(function (k) { return DP.league.aliases[k] !== k; }).map(function (k) { return esc(k) + ' is now ' + esc(U.teamName(DP.league.aliases[k])); }).join(', ') + '. Trades made the same night are told apart by who swapped with whom, since Fantrax doesn\'t number them.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('trades') + 'Trade History</h1><p class="sub">Every trade in the Fantrax log (' + T.length + ' trades), judged with <b>today\'s</b> projections. Teams go by today\'s names: ' + Object.keys(DP.league.aliases).filter(function (k) { return DP.league.aliases[k] !== k; }).map(function (k) { return esc(k) + ' is now ' + esc(U.teamName(DP.league.aliases[k])); }).join(', ') + '.</p></div>';
       // scoreboard
       var score = {}; E.teams.forEach(function (t) { score[t] = { t: t, n: 0, m: 0, l: 0 }; });
       var cards = T.map(function (tr) {

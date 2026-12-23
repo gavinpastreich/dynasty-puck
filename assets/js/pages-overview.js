@@ -84,13 +84,11 @@
   DP.picksSummary = function (t) {
     var P = ((DP.league || {}).picks || []).filter(function (p) { return p.year > DP.E.Y0; });
     var yrs = U.uniq(P.map(function (p) { return p.year; })).sort(), byR = function (a, b) { return a.round - b.round; };
-    var own = yrs.map(function (y) {
-      var l = P.filter(function (p) { return p.year === y && p.owner === t; }).sort(byR);
-      return '<b>' + y + '</b> ' + (l.length ? l.map(function (p) { return 'R' + p.round + (p.orig !== t ? ' (from ' + esc(U.teamName(p.orig)) + ')' : ''); }).join(', ') : 'none');
-    });
-    var gone = P.filter(function (p) { return p.orig === t && p.owner !== t; }).sort(function (a, b) { return a.year - b.year || a.round - b.round; })
-      .map(function (p) { return p.year + ' R' + p.round + ' to ' + esc(U.teamName(p.owner)); });
-    return '<p class="small"><b>Draft picks owned:</b> ' + own.join(' · ') + (gone.length ? '<br><b>Own picks traded away:</b> ' + gone.join(' · ') : '') + ' <a href="#/picks">All picks →</a></p>';
+    // one line a season: who owns what in 2029 was in the middle of a run-on line
+    var line = function (y, l, say) { return ' <span class="pk-y"><b>' + y + '</b> ' + (l.length ? l.sort(byR).map(say).join(', ') : 'none') + '</span>'; }, at = function (y, f) { return P.filter(function (p) { return p.year === y && f(p); }); };
+    var own = yrs.map(function (y) { return line(y, at(y, function (p) { return p.owner === t; }), function (p) { return 'R' + p.round + (p.orig !== t ? ' (from ' + esc(U.teamName(p.orig)) + ')' : ''); }); });
+    var gone = yrs.map(function (y) { var l = at(y, function (p) { return p.orig === t && p.owner !== t; }); return l.length ? line(y, l, function (p) { return 'R' + p.round + ' to ' + esc(U.teamName(p.owner)); }) : ''; }).join('');
+    return '<p class="small"><b>Draft picks owned:</b>' + own.join('') + (gone ? '<b class="pk-g">Own picks traded away:</b>' + gone : '') + ' <a href="#/picks">All picks →</a></p>';
   };
   DP.minorsNote = function (ps) {
     var m = (ps || []).filter(function (p) { return p && p.fs === 'M'; }); if (!m.length) return '';

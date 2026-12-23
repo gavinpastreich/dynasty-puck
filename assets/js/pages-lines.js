@@ -118,7 +118,7 @@
     render: function (el, hsh) {
       var q = hsh.q, me = DP.state.team, days = +q.days || 7;
       var V = ui.views([['moves', 'Line changes'], ['ice', 'Ice time']], q.view || (q.days || q.all ? 'moves' : q.sort || q.owner || q.age ? 'ice' : ''), 'linesView', 'Lines & Ice Time views');
-      var h = '<div class="page-head"><h1>' + ui.icon('lines') + 'Lines & Ice Time</h1><p class="sub">Who moved up or down in the lineup, on the power play and in net, and who is getting more minutes. A promotion is often the first sign of more points; a scratch means no games. Lines from Daily Faceoff\'s depth charts, minutes from the NHL, both nightly.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('lines') + 'Lines & Ice Time</h1><p class="sub">Who moved up or down in the lineup, on the power play and in net, and who is getting more minutes. Lines from Daily Faceoff, minutes from the NHL, both nightly.</p></div>';
       el.innerHTML = h + V.html + '<div class="lz" data-tv="moves"><p class="muted small">Loading the depth-chart log…</p></div><div data-tv="ice" id="ln-ice"></div>';
       var ice = 0;
       V.wire(el, function (v) { if (v === 'ice' && !ice++) DP.iceView(U.qs('#ln-ice', el), q); });

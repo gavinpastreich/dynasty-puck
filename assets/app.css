@@ -131,8 +131,8 @@ nav.side .hubp a .i { width: 16px; font-size: var(--fs-sm); }
 .mainwrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 100px); }
 /* places held for parts that come a moment later, so what is below them doesn't jump */
-#live-stamp { flex-basis: 100%; min-height: 1.4em; } .fa-wait1 { min-height: 62px; } .fa-wait2 { min-height: 372px; }
-@media (max-width: 700px) { .fa-wait1 { min-height: 124px; } .fa-wait2 { min-height: 396px; } }
+#live-stamp { flex-basis: 100%; min-height: 1.4em; } .fa-wait1 { min-height: 62px; }
+@media (max-width: 700px) { .fa-wait1 { min-height: 86px; } }
 /* the hub's tab row above the page, and the switch between pages that share a tab */
 .famtabs { border-bottom: 1px solid var(--line2); }
 .famtabs[hidden] { display: none; }
@@ -228,6 +228,7 @@ h3:not(.card > h3) > .tbadge { margin-right: 4px; }   /* (the card headings abov
 .callout.warn > .gi:first-child, .callout.warn > b:first-child, .callout.warn > .gi:first-child + b { color: var(--warn); }
 .callout.bad > .gi:first-child, .callout.bad > b:first-child, .callout.bad > .gi:first-child + b { color: var(--bad); }
 .callout.good > .gi:first-child, .callout.good > b:first-child, .callout.good > .gi:first-child + b { color: var(--good); }
+.callout > p:last-child { margin-bottom: 0; }
 th.wk-now { box-shadow: inset 0 -2px var(--accent); color: var(--ink); } .wk-pl { list-style: none; margin: 4px 0 0; padding: 0; } .wk-pl li { padding: 2px 0; }
 /* the small print behind a page: closed until asked for */
 .u-dw { display: inline-block; min-width: 2.2em; }   /* a number beside a small chart: the charts line up */
@@ -378,11 +379,16 @@ table.heat th.hc { text-align: center; }   /* the heading over a centered column
 .cmp-span td { padding-top: 14px; } .cmp-span .seg { position: sticky; left: 10px; display: inline-flex; }
 @media (max-width: 700px) { .cmp-span .seg { max-width: calc(100vw - 72px); } .cmp-span .seg button { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; min-width: 0; } .cmp-h > img, .cmp-h > .noimg, .cmp-h > img + br, .cmp-h > .noimg + br { display: none; } }
 table.t.pout th, table.t.pout td { padding-left: 6px; padding-right: 6px; }
+/* the contract by season sits in a half-width card: every season fits, and the row names stay on one line */
+table.t.pcy :is(th, td) { padding-left: 4px; padding-right: 4px; white-space: nowrap; } table.t.pcy :is(th, td):first-child { padding-left: 0; }
+@media (min-width: 861px) { table.t.pcy :is(th, td) { font-size: var(--fs-xs); padding-left: 3px; padding-right: 3px; } }
 .t.pstat .pbar { gap: 6px; } .t.pstat .pbar .meter { min-width: 44px; } .t.pstat .pbar > span { width: 26px !important; }
 .catbar { display: grid; grid-template-columns: 54px 1fr 44px; gap: 8px; align-items: center; margin: 3px 0; font-size: var(--fs-sm); }
 .catbar .track { position: relative; height: 10px; background: var(--card2); border-radius: var(--r-sm); }
 .catbar .track .mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--axis); }
 .catbar .track span { position: absolute; top: 0; bottom: 0; border-radius: var(--r-sm); }
+/* a team's draft picks, a line a season */
+.pk-y { display: grid; grid-template-columns: 3em minmax(0, 1fr); line-height: 1.5; margin-top: 2px; } .pk-g { display: block; margin-top: 6px; }
 
 /* ---------- charts */
 .chart { position: relative; width: 100%; }
@@ -966,6 +972,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .mp-grid .mw.wide { grid-column: 1 / -1; }
 .mp-grid.editing .mw { outline: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: -2px; }
 @media (max-width: 760px) { .mp-grid { grid-template-columns: 1fr; } }
+@media (min-width: 761px) { .mp-grid.packed { grid-auto-rows: 2px; row-gap: 0; } .mp-grid.packed .mw { grid-row-end: span var(--rows, 100); } }
 .mw-head { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 8px; flex-wrap: wrap; }
 .mw-head .mw-ic { font-size: var(--fs-lg); line-height: 1; color: var(--accent); }
 .mw-head .mw-go, .mw-head .mw-ctl { margin-left: auto; font-weight: 400; }
@@ -1104,7 +1111,7 @@ nav.side .navi .fav.on { color: var(--accent); }
 
 /* Ice Time lists */
 .uslist li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line2); }
-.uslist li:last-child { border-bottom: 0; } @media (min-width: 1000px) { .uslist.two { columns: 2; column-gap: 32px; } .uslist.two li { break-inside: avoid; } #fa-rise .fa-wait2 { min-height: 0; } }
+.uslist li:last-child { border-bottom: 0; } @media (min-width: 1000px) { .uslist.two { columns: 2; column-gap: 32px; } .uslist.two li { break-inside: avoid; } }
 .uslist li.mine { background: var(--mine); }
 .uslist .us-o { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uslist .us-v { white-space: nowrap; text-align: right; }

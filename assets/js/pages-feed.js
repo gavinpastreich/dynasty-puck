@@ -96,7 +96,7 @@
     title: 'League Feed',
     render: function (el, hsh) {
       var q = hsh.q, me = DP.state.team, V = ui.views([['all', 'Everything'], ['moves', 'Pickups & drops']], q.view || (q.team || q.k || q.days ? 'all' : ''), 'feedView', 'League Feed views'), team = q.team === 'all' ? '' : (q.team || ''), days = q.days === 'all' ? 0 : (+q.days || 14), kinds = q.k ? q.k.split(',') : [];
-      var h = '<div class="page-head"><h1>' + ui.icon('feed') + 'League Feed</h1><p class="sub">Everything that happened in the league, newest first: trades, adds and drops, line and power-play moves, the biggest value swings and every week\'s results. Filter by team or kind.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('feed') + 'League Feed</h1><p class="sub">Trades, adds and drops, line and power-play moves, the biggest value swings and every week\'s results, newest first.</p></div>';
       h += V.html + '<div data-tv="all"><div class="controls"><label>Team <select id="fd-team"><option value="all">Everyone</option>' + U.teamOptions(team) + '</select></label>' + (me && team !== me ? '<button class="btn sm" id="fd-me">Just my team</button>' : '') +
         '<div class="seg">' + [7, 14, 30, 'all'].map(function (d) { return '<button data-days="' + d + '" class="' + (String(d) === String(days || 'all') ? 'on' : '') + '">' + (d === 'all' ? 'All season' : d + ' days') + '</button>'; }).join('') + '</div></div>';
       h += '<div class="controls feed-kinds">' + KINDS.map(function (k) { var on = !kinds.length || kinds.indexOf(k[0]) >= 0; return '<label class="tog"><input type="checkbox" data-k="' + k[0] + '"' + (on ? ' checked' : '') + '> ' + ui.em(k[1]) + esc(k[2]) + '</label>'; }).join('') + '</div>';
