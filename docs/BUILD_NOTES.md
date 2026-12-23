@@ -91,7 +91,7 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   disagreed" at the end), 2-3 minutes. `links_check.js`: every link and button on every page, about 4 minutes.
   `monkey_check.js`: a minute of seeded random use of the HQ pages, each finding with a line that replays it. All three
   share `page_kit.js`; `DP_ROOT=path` tests another copy. `tables_check.js` (30 seconds): every table's CSV, search box and
-  owner column say what the page says. `look_check.js` (a minute; `all` = every page): text that runs into the next column, a
+  owner column say what the page says. `look_check.js` (a minute; `all` = every page; the tablet in light too, and the auction's pages with a practice auction): cards that touch, text on a card's edge, text that runs into the next column, a
   name broken mid-word, a heading beside its colored cells (`th.hc` over `td.hc`), your own row without its green and red.
 - Pages attach click handlers to their container; app.js gives each render a fresh `<main>` so they never stack
   (stacked handlers made one Mock Draft click take two picks and crash at the end of the draft).
@@ -4110,3 +4110,12 @@ finished weeks (`calib_days.js`) have no games in progress.
   playoffs, in summer).
 - Fantrax's order of teams level in category win %: in 53 different standings we saved, the team with more category wins was first every time; with the same
   wins too, the order changed from night to night.
+
+## The two short films for the group chat (2026-12-23)
+- `tools/guide/build_video.js auction|site` takes a picture of the real pages at every step and cuts them together with ffmpeg (1080 x 1920, H.264,
+  no sound). The words are in its `snap()` calls, `\n` starts the second line; `--keep DIR`, then `--from DIR`, tries new wording or timing in
+  `DIR/film.json` without opening a page.
+- The page is 390 x 609: what a browser's bars leave of a phone, so the bar at the bottom and every pop-up is whole under the words.
+- Only teams with a real team name (a space in it) are bidding, trading or playing in them. The trade shown is legal and costs neither team; when no
+  week is left to set a lineup for, the site's film can't be made (Try a lineup is in it).
+- They age with the pages: make them again after a change to the room's cards, the Dashboard, Try a lineup or the menu.

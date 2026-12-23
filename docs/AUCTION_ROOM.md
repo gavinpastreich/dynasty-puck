@@ -12,6 +12,7 @@ the summer of 2027.
 
 **For the managers:** [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), two pages with pictures made for a phone, and a third one for you:
 the auction day on one card. The sign-in page, the Rules page and a test's group message link to it.
+[`AUCTION_IN_40_SECONDS.mp4`](AUCTION_IN_40_SECONDS.mp4) shows how to bid, for the group chat.
 
 **On this page:** [For the managers](#for-the-managers) · [For the commissioner](#for-the-commissioner) · [Fixing things](#fixing-things) ·
 [Results](#results) · [Hosting](#hosting-needed-before-the-real-auction) · [Auction-day runbook](#auction-day-runbook) (also: the server goes down, a big mistake) ·
@@ -751,6 +752,6 @@ Run these before a change to the room goes out (each file says at its top what i
 **Where things are:** the rules `assets/js/auction-core.js` (one auction is one state object, every move a record: the same records give the same auction), the server
 `tools/auction-server/server.js` (plain Node 22, no packages; every change is on the disk before it is answered), the pages `assets/js/pages-auction*.js`. The quick guide is rebuilt
 with `python3 tools/guide/build_auction_guide.py` after the pages or rules change: it takes its own pictures from a test auction, and its numbers come from `config/league.json`
-and the room's defaults.
+and the room's defaults. The film: `node tools/guide/build_video.js auction`.
 
 **Not tried for real yet:** the 14 managers (it was tested by scripts and automated browsers), Fly.io and Render themselves, and sounds on real phones.
