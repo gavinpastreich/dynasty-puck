@@ -355,6 +355,114 @@ def pos_group(code):
     return "F"
 
 
+# ----------------------------------------------------------------------------- the season's set-up
+CHECKLIST = '(docs/COMMISSIONER.md, "New season checklist")'
+
+
+def check_setup():
+    """A new season's settings and files go in by hand, on GitHub (docs/COMMISSIONER.md "New season checklist"). Half done, or with
+    last season's file under a new name, the build would stop with a programmer's error, or worse: show last season's numbers
+    as this season's. It stops here instead, with everything that is missing in one line, and the site stays as it was."""
+    bad = []
+    if SEASON_LABEL != sy(0):
+        bad.append(f'"season" is written like "{sy(0)}", not "{SEASON_LABEL}"')
+    if sy(0) not in _caps:
+        bad.append(f'"capByYear" has no {sy(0)}')
+    dl = str((CFG.get("hometownDiscount") or {}).get("tradeDeadline") or "")[:10]
+    if dl and not f"{_y0}-09" < dl < f"{_y0 + 1}-07":
+        bad.append(f'"tradeDeadline" is {dl}, not a day in {sy(0)}')
+    if not os.path.isdir(RAW):
+        bad.append(f'there is no folder {RAW_NAME} ("rawFolder"), with the contract sheet, Fantrax\'s exports and the schedule in it')
+    else:
+        bad += check_files()
+    if bad:
+        raise SystemExit(f"Not everything for {sy(0)} is there yet, so the site stays as it was. Missing or wrong: {'; '.join(bad)} {CHECKLIST}")
+
+
+def check_files():
+    bad, gone, same = [], [], []
+
+    def last_seasons(name):
+        """Is it a copy of a file of the season before? (By content, whatever it is called.)"""
+        with open(os.path.join(RAW, name), "rb") as f:
+            mine = f.read()
+        for folder in earlier(RAW)[:1]:
+            for fn in os.listdir(folder):
+                path = os.path.join(folder, fn)
+                if os.path.isfile(path) and os.path.getsize(path) == len(mine) and open(path, "rb").read() == mine:
+                    same.append(f"{name} is last season's file ({os.path.basename(folder)}/{fn})")
+                    return True
+        return False
+    names = sorted(os.listdir(RAW))
+    if SHEET_NAME not in names:
+        other = [n for n in names if n.lower().endswith((".xlsx", ".xls")) and not n.startswith("~")]
+        gone.append(f'"{SHEET_NAME}" ("contractSheet"' + (f"; {', '.join(other)} is there" if other else "") + ")")
+    elif not last_seasons(SHEET_NAME):
+        import openpyxl
+        try:
+            wb = openpyxl.load_workbook(os.path.join(RAW, SHEET_NAME), read_only=True)
+            head = [str(c) for c in next(wb["Contract Sheet"].iter_rows(max_row=1, values_only=True), ())] if "Contract Sheet" in wb.sheetnames else None
+        except Exception as e:   # (a page saved as .xlsx, half an upload)
+            bad.append(f'"{SHEET_NAME}" can\'t be opened as an Excel file ({type(e).__name__})')
+        else:
+            if head is None:
+                bad.append(f'"{SHEET_NAME}" has no tab called "Contract Sheet"')
+            elif sy(0) not in head:
+                bad.append(f'"{SHEET_NAME}" has no {sy(0)} column')
+    for what, k in (("Skaters_Official", -1), ("Skaters_Projected", 0), ("Goalies_Official", -1), ("Goalies_Projected", 0)):
+        n = fx_name(what, k)
+        if n not in names:
+            gone.append(f'"{n}"')
+        else:
+            last_seasons(n)
+    if "h2h_schedule_fantrax.txt" not in names:
+        gone.append('"h2h_schedule_fantrax.txt"')
+    else:
+        bad += check_schedule()
+    # the whole folder of last season copied: its nightly logs would count as this season's
+    logs = sorted(os.listdir(GL_DIR))[:1] if os.path.isdir(GL_DIR) else []
+    first = min((e.get("d") or "9" for e in FX._load(FX.MOVES, [])), default="9")
+    if (logs and logs[0] < f"{_y0}-07") or first < f"{_y0}-07":
+        bad.append(f"{RAW_NAME} has last season's nightly files in it: of last season's folders only league/ may be copied")
+    return ([f"not in {RAW_NAME}: " + ", ".join(gone)] if gone else []) + bad + same
+
+
+def check_league(snap):
+    """Fantrax's side of a new season: its new folder has no copy of the rosters to fall back on yet, and with the old
+    league's id the site would go on with last season's teams."""
+    if "--no-fantrax" in sys.argv or API.OFFLINE:
+        return
+    if not snap:
+        raise SystemExit(f"Fantrax didn't give the league's rosters, and there is no earlier copy for {sy(0)} to go on with: the site stays "
+                         "as it was, and the next refresh tries again")
+    year = (snap.get("league") or {}).get("season")
+    if isinstance(year, int) and year < _y0 and not FX.LEAGUE_SERVER:
+        new = snap.get("newer") or {}
+        raise SystemExit(f'"fantraxLeagueId" is still the {year}-{str(year + 1)[2:]} league\'s, so the site stays as it was: '
+                         + (f'put {new["leagueId"]} there' if new.get("leagueId") else f"Fantrax doesn't list a {sy(0)} league yet") + f" {CHECKLIST}")
+
+
+def check_schedule():
+    """The league's schedule as pasted: this season's, whole, and with the playoffs the settings have."""
+    try:
+        weeks, games = load_h2h()
+        first = weeks[0]["start"]
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+        return ["h2h_schedule_fantrax.txt can't be read (it needs Fantrax's lines: \"Scoring Period 1\", the dates in brackets, one line a matchup)"]
+    if not f"{_y0}-07" < first < f"{_y0 + 1}":
+        return [f"{RAW_NAME}/h2h_schedule_fantrax.txt starts on {first}: that's another season's schedule"]
+    reg, po = [w["n"] for w in weeks if not w["po"]], [w["n"] for w in weeks if w["po"]]
+    for n in reg:
+        teams = [t for g in games if g[0] == n for t in g[1:]]
+        if len(teams) != len(GMS) // 2 * 2 or len(set(teams)) != len(teams):
+            return [f"h2h_schedule_fantrax.txt: week {n} has {len(teams) // 2} matchups for {len(GMS)} teams"]
+    want = (CFG.get("playoffs") or {}).get("weeks")
+    if want and want != po:
+        return ['the playoffs are weeks ' + ", ".join(map(str, want)) + ' in the settings ("playoffs", "weeks") and '
+                + (", ".join(map(str, po)) if po else "missing") + " in h2h_schedule_fantrax.txt"]
+    return []
+
+
 # ----------------------------------------------------------------------------- raw loaders
 def read_csv(name):
     with open(os.path.join(RAW, name), encoding="utf-8-sig") as f:
@@ -2431,10 +2539,12 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     log(f"Dynasty Puck HQ build {dt.datetime.now().isoformat(timespec='seconds')}")
 
+    check_setup()
     players = load_fantrax()
     if "--no-fantrax" in sys.argv:
         FX._pause["off"] = True
     fx_snap, fx_moves = FX.sync(offline="--no-fantrax" in sys.argv, log=log)
+    check_league(fx_snap)
     apply_fantrax(players, fx_snap)
     apply_adp(players, offline="--no-fantrax" in sys.argv)
     sheet, act27, hist26 = load_contracts()
@@ -2685,6 +2795,9 @@ def main():
     for fi, hi, nm in fields:
         ok = sum(1 for p in s_hist if abs(p["s25"][fi] - p["h"][-1][hi]) <= 0.5)
         log(f"  {nm:4s} Fantrax {sy(-1)} == NHL: {ok}/{len(s_hist)}")
+        if nm == "SOG" and len(s_hist) > 200 and ok < len(s_hist) / 2:   # (every player's shots differ: it's another season's file)
+            raise SystemExit(f"Not everything for {sy(0)} is there yet, so the site stays as it was. Missing or wrong: "
+                             f"{fx_name('Skaters_Official', -1)} doesn't hold {sy(-1)}'s stats (only {ok} of {len(s_hist)} players have the shots the NHL has for them) {CHECKLIST}")
 
     # ---- NHL schedule -> fantasy weeks
     wk_of = {}
@@ -2712,6 +2825,8 @@ def main():
             rows = old
         sched[t] = rows
     log(f"NHL schedule: games per team {Counter(team_games.values())}")
+    if not any(sched.values()):   # (every week would show no games, and every projection zero)
+        raise SystemExit(f"The NHL sent no {sy(0)} schedule (it is published in July): the site stays as it was, and the next refresh tries again")
     outside = sum(1 for t, rows in sched.items() for r in rows
                   if (season_start + dt.timedelta(days=r[0])).isoformat() not in wk_of)
     log(f"NHL games outside the fantasy calendar: {outside}")
