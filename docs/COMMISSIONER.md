@@ -266,6 +266,7 @@ moved on, it can't set up that summer's auction or bring in roster changes for i
    `hometownDiscount.tradeDeadline`, and `playoffs.weeks` if the playoff weeks move. (`nhlGames` can be added if the
    NHL's season is ever not 84 games.)
 3. Create the new raw folder with:
+   - the auction's record, if it ran in the auction room: Results, **Keep this auction**, into `raw/auctions/` (before the server is switched off).
    - the new contract sheet. If the auction ran in the auction room, Results has it ready: **Make the 2027-28 sheet**
      (commissioner only) checks it and downloads the whole file, `Contract Sheet 2027-28.xlsx`: everybody won or kept, deals that
      run on, the minors, and the rows dead cap comes from. Read the check first: it names teams over the cap or their spots,

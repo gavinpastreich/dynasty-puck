@@ -1118,7 +1118,9 @@
         if (S.status === 'done') return 'The auction is already over';
         if (S.status === 'setup') return 'The auction hasn\'t started yet';
         if (S.lots.length) return (S.lots.length === 1 ? 'One player is' : S.lots.length + ' players are') + ' still up: sell or take ' + (S.lots.length === 1 ? 'him' : 'them') + ' down first';
-        S.status = 'done'; S.turn = null; S.paused = null; delete S.dry; logE(S, at, { k: 'end', cm: 1 }); return '';
+        S.status = 'done'; S.turn = null; S.paused = null; delete S.dry; logE(S, at, { k: 'end', cm: 1 });
+        x = A.wrap(S); if (x) logE(S, at, { k: 'note', cm: 1, x: x });
+        return '';
       case 'cm.reopenAuction':
         if (S.status !== 'done') return 'The auction isn\'t over';
         S.status = 'live'; logE(S, at, { k: 'start', cm: 1, x: 'reopened by the commissioner' });
@@ -1493,6 +1495,34 @@
       return { i: i + 1, id: d.id, pid: d.pid, n: p.n, pos: p.pos || '', nhl: p.nhl || '', age: p.age, t: d.by, team: T ? T.name : d.by, bid: d.bid, htd: !!d.htd,
         pay: d.pay, term: d.term, first: S.settings.firstSeason, last: A.thru(S, d.term), soldAt: d.soldAt, nomBy: d.nomBy ? nameOf(S, d.nomBy) : 'commissioner', bids: d.n || 0, cm: !!d.cm };
     });
+  };
+  // the auction in a few lines, for the room's chat when it ends (the whole story is on Results, How it went)
+  A.wrap = function (S) {
+    var R = A.results(S), by = {}, top, spent; if (!R.length) return '';
+    R.forEach(function (r) { var o = by[r.t] = by[r.t] || { n: 0, a: 0, name: r.team }; o.n++; o.a += r.pay; });
+    top = R.slice().sort(function (a, b) { return b.bid - a.bid || a.i - b.i; }); spent = Object.keys(by).map(function (t) { return by[t]; }).sort(function (a, b) { return b.a - a.a || b.n - a.n; })[0];
+    var long = R.slice().sort(function (a, b) { return b.bids - a.bids || a.i - b.i; })[0], sum = R.reduce(function (s, r) { return s + r.pay; }, 0);
+    return 'That\'s the auction: ' + R.length + (R.length === 1 ? ' player' : ' players') + ' sold for ' + A.fmtM(sum) + ' a year. ' + (R.length > 1 ? 'Highest bids: ' : 'The bid: ') +
+      top.slice(0, 3).map(function (r) { return r.n + ' ' + A.fmtM(r.bid) + ' (' + r.team + ')'; }).join(', ') + '.' + (R.length > 3 && long.bids > 2 ? ' Most bids: ' + long.n + ', ' + long.bids + '.' : '') +
+      (Object.keys(by).length > 1 ? ' Spent the most: ' + spent.name + ', ' + A.fmtM(spent.a) + ' on ' + spent.n + (spent.n === 1 ? ' player' : ' players') + '.' : '') + ' The whole story is on Results, under How it went.';
+  };
+  // ------------------------------------------------------------------ the record the site keeps
+  // One finished auction as a file for raw/auctions/ (the build puts it on the site): every sale, every bid and what the
+  // moves around them were, the teams' money and the players' estimates. Only what every team saw anyway, and not what
+  // people wrote: no chat, no announcements, no max bids, no queues, no sign-ins.
+  var KEPT = { open: 1, bid: 1, auto: 1, cm: 1, sold: 1, unsold: 1, undo: 1, void: 1, clock: 1, reopen: 1, set: 1, pause: 1, resume: 1, start: 1, end: 1 };
+  A.record = function (v, pool, log) {
+    var L = log.filter(function (e) { return KEPT[e.k]; }), P = {}, use = function (pid) { if (pid && pool[pid]) P[pid] = pool[pid]; }, o = {};
+    v.done.concat(L).forEach(function (x) { use(x.pid); use(x.p); }); (v.calls || []).forEach(function (c) { use(c.id); use(c.pid); });
+    ['fmt', 'id', 'seq', 'pv', 'status', 'settings', 'order', 'created', 'teams', 'lots', 'done', 'calls', 'asof'].forEach(function (k) { if (v[k] !== undefined) o[k] = v[k]; });
+    return { kind: 'dynasty-puck-auction', v: 1, year: A.year(v), view: o, pool: P, log: L };
+  };
+  A.year = function (v) { return (/\d{4}/.exec(v.settings.firstSeason) || [''])[0]; };
+  // what the recap page reads: { S, log, year }, or null for anything that isn't a record
+  A.fromRecord = function (raw) {
+    var r; try { r = A.fromServer(raw); } catch (e) { return null; }
+    if (!r || r.kind !== 'dynasty-puck-auction' || !r.view || !r.view.settings || !Array.isArray(r.view.teams) || !Array.isArray(r.view.done) || !Array.isArray(r.view.lots) || !Array.isArray(r.log) || !r.pool) return null;
+    return { S: A.fromView(r.view, r.pool), log: r.log, year: A.year(r.view) };
   };
   // a name or reason that starts like a formula goes out as text (a leading '), numbers as they are
   var text = function (x) { x = x == null ? '' : String(x); return /^[=+@\t\r-]./.test(x) && !/^[+-]?[\d.,]+%?$/.test(x) ? "'" + x : x; };

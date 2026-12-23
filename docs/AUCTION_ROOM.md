@@ -398,6 +398,17 @@ team's auction, team by team. **Share** makes a card a picture or text for the g
   browser. The 2026 auction can't be shown: only its contracts are on file, not the bids, times or who bid, and HQ's
   estimates were fitted on its prices.
 
+**The end, and keeping it.** Ending the auction puts a few lines in the room's chat: how many players for how much, the three
+highest bids, who spent the most. Then, before you switch the server off:
+
+1. Results, **Keep this auction** (commissioner only): **Download the record**. It's one file, `auction-2027.json`, with every sale and
+   every bid. No chat, no max bids, no queues, no sign-ins.
+2. Put it in the repository's `raw/auctions/` folder (GitHub: Add file → Upload files). The next build gives the auction its own
+   page, `#/auction-recap?year=2027`, with the same cards, the bid histories and the CSV. It needs no server and stays for good; How it went
+   links every year the site has. **Look at a record** shows a file before you upload it.
+
+The build (`auction_records()` in tools/build_data.py) leaves out a test auction, one that isn't over, and any other file, and says so in its output.
+
 **Bid history → ⬇ Full history CSV** gives every bid and change. The whole auction is also a JSON download
 (Commissioner → Server → Download everything). Max bids and nomination queues are never in it, even after the end: they're private, and
 the bids they made are in the history.

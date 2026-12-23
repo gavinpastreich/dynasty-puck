@@ -25,6 +25,7 @@ this auction or bring in roster changes for it.
 | | Everyone | Nominate and bid until rosters are full or nobody nominates. With 24-hour clocks, 60 players take at least 4½ days: plan for a week or more. ⚖️ 1 to 10 | Room; Market |
 | **The day it ends** | You | End it, then save all the downloads. | Commissioner; Results |
 | | You | **Make the 2027-28 sheet**: read what the check says, then download it. It's the whole new contract sheet, ready for the site. Keep it safe, and make it again if a trade or drop follows. ⚖️ 13, 14 | Results, "2027-28 contract sheet" |
+| | You | **Keep this auction**, on Results too: download the record and upload it to `raw/auctions/` on GitHub. The auction then has a page on the site for good. Only then switch the server off. | AUCTION_ROOM.md, "Results" |
 | | Everyone | Look back: the auction in numbers, the biggest fight, a card per team. Each one goes to the group chat as a picture or as text. | Results, "How it went" |
 | **August** | You | Type the contracts into Fantrax, team by team, ticking each one. | Results, "Enter on Fantrax" |
 | **Early September** | You or Claude | Move HQ to 2027-28. You need the new contract sheet, the Fantrax player exports and the schedule. | COMMISSIONER.md, "New season checklist" |

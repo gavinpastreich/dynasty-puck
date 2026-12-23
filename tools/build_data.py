@@ -2581,6 +2581,7 @@ def main():
     league["grads"] = graduates(players, FX._load(FX.SLOTS, {}), dt.date.today().isoformat())
     league["drafts"] = load_drafts(players)
     build_prospects(players, act27, hist26, bios, leagues)
+    league["auctions"] = auction_records()
     write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, league, opp)
     write_calendars(weeks, h2h)
     write_aging(sk, bios, gk)
@@ -3241,6 +3242,38 @@ def write_career(old):
         json.dump(old, f, separators=(",", ":"), ensure_ascii=False)
         f.write(";\n")
     log(f"wrote data/career.js ({os.path.getsize(os.path.join(OUT, 'career.js')) / 1e6:.2f} MB, {len(old)} players)")
+
+
+def auction_records(src=None, out=None):
+    """Finished auctions the site keeps: raw/auctions/<anything>.json, the record the auction room's Results page downloads
+    (A.record in assets/js/auction-core.js) -> data/auctions/<year>.js, read by #/auction-recap?year=<year>. Returns the
+    list for DP.league.auctions, newest first. A file that isn't a record is named in the build's output and left out;
+    two records of one year: the one saved with more bids in it (the later one)"""
+    src, out = src or os.path.join(ROOT, "raw", "auctions"), out or os.path.join(OUT, "auctions")
+    best = {}
+    for f in sorted(os.listdir(src)) if os.path.isdir(src) else []:
+        if not f.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(src, f), encoding="utf-8") as h:
+                d = json.load(h)
+            v, year = d["view"], str(d["year"])
+            if d["kind"] != "dynasty-puck-auction" or not re.fullmatch(r"20\d\d", year) or v["status"] != "done" or v["settings"].get("test"):
+                raise ValueError("not the record of a finished auction")
+            sales = [x for x in v["done"] if not x.get("ret") and not x.get("void")]
+            row = {"y": int(year), "name": str(v["settings"]["name"])[:80], "n": len(sales), "a": sum(x["pay"] for x in sales)}
+        except (ValueError, KeyError, TypeError, AttributeError) as e:
+            print(f"raw/auctions/{f}: left out ({e})")
+            continue
+        if year not in best or v.get("seq", 0) > best[year][1]["view"].get("seq", 0):
+            best[year] = (row, d)
+    for year, (row, d) in best.items():
+        os.makedirs(out, exist_ok=True)
+        with open(os.path.join(out, year + ".js"), "w", encoding="utf-8") as h:
+            h.write("window.DP=window.DP||{};(DP.auctionRec=DP.auctionRec||{})[\"" + year + "\"]=")
+            h.write(json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
+            h.write(";\n")
+    return [best[y][0] for y in sorted(best, reverse=True)]
 
 
 def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, league, opp=None):

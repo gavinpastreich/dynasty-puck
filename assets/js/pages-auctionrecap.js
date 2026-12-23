@@ -208,7 +208,7 @@
     if (f) o.push('Biggest fight: ' + plain(f.rows[0].text) + ', ' + plain(f.rows[0].sub).replace(/\.$/, ''));
     ['Slipped through', 'Wanted more than HQ thought'].forEach(function (w) { var i = e ? e.rows.map(function (r) { return r.text; }).indexOf(w) : -1, r = i >= 0 && e.rows[i + 1]; if (r) o.push(w + ': ' + plain(r.text) + ' to ' + plain(r.sub) + ' HQ\'s estimate'); });
     var hm = R.filter(function (r) { return r.htd; }); if (hm.length) o.push('Hometown discounts: ' + hm.length + ', ' + fm(sum(hm, function (r) { return r.bid - r.pay; })) + ' off');
-    return o.concat('', DP.chat.link('#/auction-recap')).join('\n');
+    return o.concat('', DP.chat.link(here(F))).join('\n');
   }
 
   // ------------------------------------------------------------------ on the page
@@ -231,8 +231,9 @@
       rows(F, c.rows, me) + (c.lot && !F.ex ? '<p class="u-mts aur-noprint"><button type="button" class="btn sm ghost" data-arch="' + esc(c.lot) + '">' + ui.icon('history') + ' ' + esc(c.more) + '</button></p>' : '') +
       (c.note ? '<details class="fine"><summary>How it is counted</summary><p>' + esc(c.note) + '</p></details>' : '') + '</section>';
   }
+  function here(F, t) { var q = [F.year ? 'year=' + F.year : '', t ? 'team=' + encodeURIComponent(t) : ''].filter(Boolean).join('&'); return '#/auction-recap' + (q ? '?' + q : ''); }
   function picture(F, c) {
-    return { title: c.title, sub: c.sub, accent: c.accent, link: '#/auction-recap' + (c.t ? '?team=' + encodeURIComponent(c.t) : ''), rows: c.rows.map(function (r) { var x = Object.assign({}, r); ['text', 'sub'].forEach(function (k) { if (r[k] !== undefined) x[k] = plain(r[k]); }); return x; }) };
+    return { title: c.title, sub: c.sub, accent: c.accent, link: here(F, c.t), rows: c.rows.map(function (r) { var x = Object.assign({}, r); ['text', 'sub'].forEach(function (k) { if (r[k] !== undefined) x[k] = plain(r[k]); }); return x; }) };
   }
   function fileName(F, c) { return [F.set.name, F.set.firstSeason, c.t ? tn(F, c.t) : c.id].join('-').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '.png'; }
 
@@ -261,13 +262,31 @@
     })();
   }
 
+  // ------------------------------------------------------------------ auctions the site keeps
+  // Each finished auction's record (A.record, downloaded on Results) sits in raw/auctions/; the build writes it to
+  // data/auctions/<year>.js and lists it in DP.league.auctions: [{ y, name, n, a }]. #/auction-recap?year=2027 reads it, with
+  // no server. The commissioner can look at a downloaded file here before it goes on the site: nothing is sent
+  var REC = {}, FILE = null;
+  function kept() { return (DP.league && DP.league.auctions) || []; }
+  function loadRec(y, done) {
+    if (REC[y] !== undefined) return done(REC[y]);
+    if (!kept().some(function (k) { return String(k.y) === y; })) return done(null);
+    var s = document.createElement('script'); s.src = 'data/auctions/' + encodeURIComponent(y) + '.js?v=' + encodeURIComponent((DP.meta && DP.meta.built) || '');
+    s.onload = function () { var raw = DP.auctionRec && DP.auctionRec[y]; done(REC[y] = raw ? A.fromRecord(JSON.stringify(raw)) : null); };
+    s.onerror = function () { s.remove(); done(null); }; document.head.appendChild(s);
+  }
+  function yearsHtml(on) {
+    var L = kept(); if (!L.length) return '';
+    return '<nav class="controls aur-noprint arc-years" aria-label="Auctions"><a class="btn sm' + (on ? '' : ' primary" aria-current="page') + '" href="#/auction-recap">Now</a> ' + L.map(function (k) { var c = String(k.y) === on; return '<a class="btn sm' + (c ? ' primary" aria-current="page' : '') + '" href="#/auction-recap?year=' + encodeURIComponent(k.y) + '">' + esc(k.y) + '</a>'; }).join(' ') + '</nav>';
+  }
+
   var EX = null;   // kept for this visit, so the way back from a player's page still finds it
   DP.pages['auction-recap'] = {
     title: 'How the auction went',
     render: function (el, hsh) {
-      h.ensureStarted();
-      var t = hsh.q.team || '', C = {}, F = null, busyEx = false, ex = hsh.q.example === '1';
-      el.innerHTML = h.pageHead('🎬 How it went', 'The auction so far, or the whole of it once it\'s over. Any card can go to the group chat as a picture or as text.') + '<div id="arc"></div><div id="arc-ex" class="aur-noprint"></div>';
+      var t = hsh.q.team || '', C = {}, F = null, busyEx = false, ex = hsh.q.example === '1', year = hsh.q.year || '', K = null;   // K: a kept auction
+      if (!year) h.ensureStarted();
+      el.innerHTML = h.pageHead('🎬 ' + (year && year !== 'file' ? 'The ' + esc(year.replace(/\D/g, '')) + ' auction' : 'How it went'), (year ? 'An auction that is over, from the record the site keeps.' : 'The auction so far, or the whole of it once it\'s over.') + ' Any card can go to the group chat as a picture or as text.') + '<div id="arc-yrs">' + yearsHtml(year) + '</div><div id="arc"></div><div id="arc-ex" class="aur-noprint"></div>';
       var box = U.qs('#arc', el), alive = function () { return document.body.contains(el); };
       function exCard(big) {
         return '<div class="callout">' + (big ? '' : '<b>What will this page look like?</b> ') + 'The computer\'s teams can play a whole auction against each other right here, with HQ\'s pool and estimates. ' + (busyEx ? '<b role="status">Bidding…</b>' : '<button type="button" class="btn sm" data-arx="go">' + ui.icon('gavel') + ' Show me an example</button>') + '</div>';
@@ -278,28 +297,36 @@
         if (ex && EX) {
           h.paint(bar, '<div class="callout warn arc-exn"><b>An example, not a forecast.</b> The computer\'s teams bid against each other just now; it says nothing about what will happen. Nothing is saved or sent. <button type="button" class="btn sm" data-arx="go">Another one</button> <button type="button" class="btn sm ghost" data-arx="stop">Close the example</button></div>');
           S = EX; log = EX.log; me = AU.me().t || DP.state.team;
+        } else if (year) {
+          if (!K) return;
+          h.paint(bar, year === 'file' ? '<div class="callout info"><b>From the file you opened.</b> Nobody else sees it. <a class="btn sm" href="#/auction-recap">Close it</a></div>' : ''); S = K.S; log = K.log; me = DP.state.team;
         } else { h.paint(bar, h.barHtml()); S = AU.state(); log = AU.log; me = AU.me().t; }
-        var ready = DP.E && DP.E.auction && DP.E.byId, wait = AU.conn && AU.conn.mode === 'server' && AU.conn.token && !AU.v && AU.live !== 'down';
+        var ready = DP.E && DP.E.auction && DP.E.byId, wait = !year && AU.conn && AU.conn.mode === 'server' && AU.conn.token && !AU.v && AU.live !== 'down';
         if (!S || !ready) { F = null; h.paint(box, ''); h.paint(U.qs('#arc-ex', el), ready && !wait && !AU.v ? exCard() : ''); return; }
-        F = facts(S, log); F.ex = S === EX;
+        F = facts(S, log); F.ex = S === EX; F.year = K && year !== 'file' ? year : '';
         if (!F.sales.length) {
           h.paint(box, '<div class="callout">' + (S.status === 'setup' ? 'Nothing to look back on yet: the auction hasn\'t opened.' : S.status === 'done' ? 'The auction ended without a sale.' : 'Nobody has been sold yet.') + ' The cards appear as players are sold.</div>');
           h.paint(U.qs('#arc-ex', el), exCard()); return;
         }
         h.paint(U.qs('#arc-ex', el), '');
         if (!A.team(S, t)) t = A.team(S, me) ? me : F.teams.slice().sort(function (a, b) { return b.pay - a.pay; })[0].t;
-        C = {}; var o = '<p class="controls aur-noprint"><button type="button" class="btn sm" data-arx="brief">' + ui.icon('copy') + ' Copy the short version</button><button type="button" class="btn sm ghost" data-arx="print">' + ui.icon('print') + ' Print</button></p><div class="yr arc">';
+        C = {}; var o = '<p class="controls aur-noprint"><button type="button" class="btn sm" data-arx="brief">' + ui.icon('copy') + ' Copy the short version</button><button type="button" class="btn sm ghost" data-arx="print">' + ui.icon('print') + ' Print</button>' + (year ? '<button type="button" class="btn sm ghost" data-arx="csv">' + ui.icon('download') + ' Every sale (CSV)</button>' : '') + '</p><div class="yr arc">';
         ['sum', 'fight', 'est', 'pos', 'bid', 'home'].forEach(function (k) { C[k] = CARD[k](F); if (C[k]) o += cardHtml(F, C[k], me); });
         C.team = team(F, t); C.all = CARD.all(F);
         o += cardHtml(F, C.team, null, '<div class="controls"><label>Team <select id="arc-t">' + S.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === t ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label></div>') + cardHtml(F, C.all, me);
         h.paint(box, o + '</div><p class="small muted">From the auction\'s own bid history and sales. Undone bids and corrected sales are counted as they stand now' + (S.status === 'done' ? '.' : ', and the page keeps up while the auction runs.') + '</p>');
       }
-      draw(); h.live(el, draw);
+      if (year) {
+        h.paint(box, '<p class="muted" role="status">Loading…</p>');
+        var got = function (rec) { if (!alive()) return; K = rec; if (rec) draw(); else h.paint(box, '<div class="callout warn">' + (year === 'file' ? 'The file isn\'t open any more.' : 'The site has no auction kept for ' + esc(year) + '.') + ' <a href="#/auction-recap">How it went</a></div>'); };
+        if (year === 'file') got(FILE); else if (DP.E && DP.E.byId) loadRec(year, got);
+      } else { draw(); h.live(el, draw); }
       el.addEventListener('change', function (e) { if (e.target.id === 'arc-t') { t = e.target.value; U.setQuery({ team: t, example: ex ? '1' : '' }); draw(); } });
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'), k = b && b.dataset.arx; if (!b) return;
         if (b.dataset.arc && F && C[b.dataset.arc]) DP.shareCard(picture(F, C[b.dataset.arc]), fileName(F, C[b.dataset.arc]));
-        else if (b.dataset.arch) h.lotHistory(b.dataset.arch);
+        else if (b.dataset.arch) h.lotHistory(b.dataset.arch, K);
+        else if (k === 'csv' && F) U.download('auction-' + (F.year || K.year) + '-results.csv', A.resultsCsv(F.S), 'text/csv');
         else if (k === 'brief' && F) DP.chat.copy(brief(F));
         else if (k === 'print') window.print();
         else if (k === 'stop') { ex = false; EX = null; U.setQuery({ example: '', team: '' }); draw(); }
@@ -495,6 +522,24 @@
     return '<div class="card"><h2>' + esc(v.settings.firstSeason) + ' contract sheet</h2><p class="small muted">The whole new sheet in one file, for the site\'s move to ' + esc(v.settings.firstSeason) + ': everybody won or kept here, every deal that runs on, prospects in the minors, and the dead cap of dropped players. You see a check first.</p>' +
       '<div class="controls"><button type="button" class="btn sm' + (v.status === 'done' && !pretend() ? ' primary' : '') + '" data-nsheet="check">' + ui.icon('download') + ' Make the ' + esc(v.settings.firstSeason) + ' sheet</button></div></div>';
   };
+  // the record for the site (A.record), and a look at a downloaded one before it goes there
+  AU.recordCard = function (v) {
+    if (!AU.isCm() || v.status !== 'done') return '';
+    var y = A.year(v);
+    return '<div class="card"><h2>Keep this auction</h2><p class="small muted">One file with every sale and every bid. In the site\'s <b>raw/auctions</b> folder it gives the ' + esc(y) + ' auction a page of its own that stays when this room is switched off. No chat and no max bids in it.</p>' +
+      '<div class="controls"><button type="button" class="btn sm" data-arec="get">' + ui.icon('download') + ' Download the record</button><button type="button" class="btn sm ghost" data-arec="look">Look at a record</button><input type="file" id="arec-f" accept=".json,application/json" hidden></div></div>';
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-arec]'), v = AU.v, pre; if (!b) return;
+    if (b.dataset.arec === 'look') { U.qs('#arec-f').click(); return; }
+    if (!v) return; pre = pretend();
+    U.download((pre ? pre + '-' : '') + 'auction-' + A.year(v) + '.json', JSON.stringify(A.record(v, AU.pool, AU.log)), 'application/json');
+    U.toast(pre ? 'A ' + pre + ' auction: don\'t put this one on the site' : 'Saved. It goes in raw/auctions on GitHub', 6000);
+  });
+  document.addEventListener('change', function (e) {
+    var f = e.target.id === 'arec-f' && e.target.files[0]; if (!f) return; e.target.value = '';
+    f.text().then(function (raw) { FILE = A.fromRecord(raw); if (FILE) DP.go('auction-recap', null, { year: 'file' }); else U.toast('That isn\'t an auction record', 5000); });
+  });
   var NS = null;
   function checkModal() {
     var S = AU.state(); if (!S) return;
