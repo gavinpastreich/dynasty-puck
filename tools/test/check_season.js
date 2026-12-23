@@ -1614,5 +1614,12 @@ if (E.actual() && !E.actual().odd) {
   at(last.end, 24); ok(DP.weekAhead() === E.NW - 1, 'weekAhead: never past the last week'); DP.nowOverride = ov;
 }
 
+// ---- Contracts & Cap says who leaves dead cap, as E.deadCap counts it: an FA contract is dropped for free
+{
+  const src = fs.readFileSync(path.join(ROOT, 'assets/js/pages-cap.js'), 'utf8');
+  ok(!/Dropped contracts leave/.test(src) && /dropping an FA contract is free/.test(src) && E.P.filter((p) => p.gm && p.ct === 'FA').every((p) => E.sum(E.deadCap(p)) === 0), 'contracts & cap: dropping an FA contract is free');
+  ok(!/Turns 27 before/.test(src), 'contracts & cap: a 31-year-old free agent does not "turn 27"');
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

@@ -32,7 +32,7 @@
     }
     h += '<div class="card" style="margin-top:12px"><h3>Next contract decision · ' + esc(yr(d.y)) + '</h3>';
     if (d.why === 'age') {
-      h += '<p class="small">Turns 27 before June 30, ' + (E.Y0 + d.y) + ', so there are no RFA rights: he goes to the UFA auction.</p>';
+      h += '<p class="small">He is 27 or older on June 30, ' + (E.Y0 + d.y) + ', so there are no RFA rights: he goes to the UFA auction.</p>';
     } else {
       h += '<div class="hint">' + (d.kind === 'elcUp' ? 'ELC expires. League options: 2y $2.5M, 3y $4.0M, 4y $5.5M, 5y $7.0M, 6y $9.0M, one more ELC year at $1.75M (then UFA), or release.'
         : d.kind === 'rfa' ? 'RFA contract is up and he is under 27 on June 30: re-sign 2-6 years at 1.5x (2-4 yrs) or 1.75x (5-6 yrs) of the base; the base can\'t drop. Other teams can make offer sheets (offers or trade packages for his rights; no set compensation).'
@@ -60,7 +60,7 @@
     title: 'Contracts & Cap',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, t = hsh.q.team || me || E.teams[0];
-      var h = '<div class="page-head"><h1>💰 Contracts & Cap</h1><p class="sub">Cap by season: ' + E.YEARS.slice(0, 4).map(function (y, i) { return y + ' <b>$' + E.capY(i) + 'M</b>'; }).join(' · ') + ' (' + esc(DP.meta.capNote || '') + ') ' + DP.sy(0) + ' salaries from Fantrax; later seasons from the contract sheet. Contract types: BID, RFA1, ELC1 ($1.5M), MNR ($0), FA. Dropped contracts leave 50% dead cap for each remaining year.</p></div>';
+      var h = '<div class="page-head"><h1>💰 Contracts & Cap</h1><p class="sub">Cap by season: ' + E.YEARS.slice(0, 4).map(function (y, i) { return y + ' <b>$' + E.capY(i) + 'M</b>'; }).join(' · ') + ' (' + esc(DP.meta.capNote || '') + ') ' + DP.sy(0) + ' salaries from Fantrax; later seasons from the contract sheet. Contract types: BID, RFA1, ELC1 ($1.5M), MNR ($0), FA. A dropped BID, RFA1 or ELC contract leaves ' + U.pct(E.RULES.deadCapPct) + ' dead cap for each remaining year; dropping an FA contract is free.</p></div>';
       h += '<div class="card flush"><h2>League cap table</h2><div class="hint">Committed salary by season. Red = over the cap. Only Active and Bench slots count against the ' + DP.sy(0) + ' cap: salaries in IR and Minors slots are shown as "IR" and "minors" off. A team that traded cap space has its own ' + DP.sy(0) + ' cap (marked ⇄, from Fantrax). Click a team for its chart.</div><div id="cap-league" style="padding:0 12px 12px"></div></div>';
       h += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Team cap by season</h2><div class="controls"><label>Team ' + ui.teamSelect('cap-team', t) + '</label></div><div id="cap-chart"></div></div>';
       h += '<div class="card"><h2>Contract option calculator</h2><div class="hint">Pick a player to see every option at his next decision (ELC up, RFA re-sign, or auction) with the model\'s pick. Or price an auction-contract RFA by salary with the league formula (1yr S+1, 2yr 1.5S+1, 3yr 1.5S+2, 4yr 1.5S+3, 5yr 1.75S+4, 6yr 1.75S+5).</div>' +
