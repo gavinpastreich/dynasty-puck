@@ -35,6 +35,7 @@ const G = {
     'quick_check',
     'notes_check',
     'mycats_check', 'words_check',
+    'trylineup_check',
     'settings_check',
     'moved_check',
     'newlook_check',

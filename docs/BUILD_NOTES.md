@@ -3601,3 +3601,23 @@ browser's storage), after that on the tab last used.
   own, and otherwise its best week. Always a fact, never a dig at anyone.
 - The review reads the season that is loaded. When config/league.json moves to the next season it starts over
   (docs/COMMISSIONER.md, new season checklist).
+
+## Try a lineup (2026-12-23; staging)
+`matchup?view=try` (assets/js/pages-trylineup.js), a view of the Weekly Matchup page, not a page or menu entry of its own.
+Ways in: a button on your own matchup while its week is open, one under the Team Hub's lineup check, one at the end of the
+"Lineup to beat" card, and the search box.
+- **Same numbers as everywhere:** a lineup is scored by `E.teamWeek` + `E.matchupProbs` and simulated by `DP.weekSim`. Both best
+  lineups give the Weekly Matchup's default, both as set in Fantrax its "Lineups as set in Fantrax". "Against" is a choice of its
+  own, so the starting points are always compared against the same lineup.
+- **Starting points:** `set` (Fantrax), `best` (`E.baseline`), `beat` (`DP.tunedLineup`, only shown when it isn't the best
+  lineup). Each keeps its own list of swaps `[out, in]`; undo takes the last one off. A link says where to start (`from=`, `vs=`);
+  a lineup already being worked on comes back instead, except for a link to the lineup to beat them.
+- **What can't be done** is decided in one place, `DP.tryLu.no(list, out, in, week)`, which returns the reason: 12F / 6D / 2G with
+  an F/D player in either place, an NHL game that week, a projection. Minors and IR players can go in; the card "What to change
+  in Fantrax" then says who has to make room (`E.roomMoves`) and what it does to the cap.
+- **Kept** in `dp_trylu` per team and week. Dropped when read: weeks that have locked, another season, a swap whose player left
+  the roster (the page names him), one made in Fantrax since. When the week locks while the page is open, the next tap says so.
+- The copied text is always the way from the lineup set in Fantrax, whatever the starting point; with none set it's the whole lineup.
+- "Your categories": the ones given up are left out of the ranking of players, never out of the odds or expected categories.
+- Speed: everything but the odds is drawn at once; the odds follow one simulation at a time (`U.inTurns`).
+- Test: `tools/test/trylineup_check.js` (compares with the Weekly Matchup page and with sums made from the engine alone).
