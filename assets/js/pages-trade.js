@@ -199,12 +199,12 @@
   function decode(str, lost, done) {
     var E = DP.E;
     return (str || '').split('|').filter(Boolean).map(function (s) {
-      var m = s.split('>'), to = m[1], id = m[0];
+      var m = s.split('>'), to = m[1], id = m[0]; if (to in {}) return null;   // (a name every object has, like "constructor", isn't a team: it stopped the page)
       if (id.indexOf('p:') === 0) { var p = E.byId[id.slice(2)]; return p ? { asset: { kind: 'player', p: p }, from: p.gm, to: to } : null; }
       if (id.indexOf('k:') === 0) { var pk = E.pickByKey(id.slice(2)); return pk ? { asset: { kind: 'pick', pk: pk }, from: pk.owner, to: to } : null; }
       if (id.indexOf('c:') === 0) {
         var c = id.slice(2).split(':'), amt = Math.round(+c[0] * 100) / 100, from = c.slice(1).join(':');
-        return amt > 0 && E.rosters[from] && E.rosters[to] && from !== to ? { asset: { kind: 'cap', amt: Math.min(amt, 60), cur: true, from: from }, from: from, to: to } : null;
+        return amt > 0 && !(from in {}) && E.rosters[from] && E.rosters[to] && from !== to ? { asset: { kind: 'cap', amt: Math.min(amt, 60), cur: true, from: from }, from: from, to: to } : null;
       }
       return null;
     }).filter(function (m) {
@@ -224,7 +224,7 @@
     title: 'Trade Machine',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = DP.state.team;
-      var teams = (q.t || '').split(',').filter(function (t) { return E.rosters[t]; });
+      var teams = (q.t || '').split(',').filter(function (t) { return E.teams.indexOf(t) >= 0; });
       var lost = [], done = [], moves = decode(q.a, lost, done), asked = teams.slice();
       if (q.p && E.byId[q.p] && E.byId[q.p].gm) { // "trade for this player"
         var tp = E.byId[q.p], mine = me && me !== tp.gm ? me : null;

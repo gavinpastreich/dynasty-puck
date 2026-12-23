@@ -380,10 +380,11 @@
     return k && k.v === stampOf() && Date.now() - k.at < 20 * 60000 ? k : null;
   }
   // something kept on this device changed (your team, a setting): the kept pages may say the old thing. A star or the compare
-  // list only matters where it is listed; what was looked at, or a table's own columns, doesn't
+  // list only matters where it is listed, a deal kept from the Trade Finder's list not on that list, a card opened only on
+  // pages of its own kind; what was looked at, or a table's own columns, doesn't
   U.onStore = function (k) {
     if (/^(recent|jump|navOpen|tcols|tviews|tourSeen|newsTop|newlook|went)$/.test(k)) return;
-    var only = k === 'favs' || k === 'tabs' ? /^#\/(settings|mypage)/ : k === 'watch' ? /^#\/(home|mypage|radar|alerts)?(\?|$)|^$/ : k === 'cmp' ? /^#\/compare/ : null;
+    var only = k === 'favs' || k === 'tabs' ? /^#\/(settings|mypage)/ : k === 'watch' ? /^#\/(home|mypage|radar|alerts)?(\?|$)|^$/ : k === 'cmp' ? /^#\/compare/ : k === 'deals' ? /^#\/(home|team|trade|mypage|settings)?([/?]|$)|^$/ : k === 'folds' ? new RegExp('^#/(settings|' + String(current).replace(/\W/g, '.') + ')([/?]|$)') : null;
     if (only) nav.kept = nav.kept.filter(function (x) { return !only.test(x.hash); }); else nav.rev++;
   };
   window.addEventListener('storage', function (e) { U.onStore(String(e.key || '').replace(/^dps?_/, '')); });   // changed in another tab
