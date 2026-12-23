@@ -1044,9 +1044,12 @@
         });
         // the team put back in the lead may have spent that money (or used that spot) since: then it can't be undone
         var back = A.room(S, L.by), tmB = teamOf(S, L.by), futOver = set.futureCap === 'block' && A.futureOver(S, L.by).length > 0;
-        if (back.spotsLeft < 0 || (back.money < 0 && tmB.budget >= 0) || futOver) {
+        // (or may no longer have the minimum bid for each open spot, which no bid of its own could have done)
+        var resv = set.reserve && back.spotsLeft > 0 && back.money >= 0 && back.money < back.spotsLeft * set.minBid;
+        if (back.spotsLeft < 0 || (back.money < 0 && tmB.budget >= 0) || futOver || resv) {
           L.bid = keep.bid; L.by = keep.by; L.ends = keep.ends; L.n = keep.n; L.leadAt = keep.leadAt;
           S.maxes = keep.mx;
+          if (resv && !futOver) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', with ' + A.fmtM(back.money) + ' left for its ' + back.spotsLeft + ' other open spot' + (back.spotsLeft === 1 ? '' : 's') + ' (' + A.fmtM(set.minBid) + ' is kept for each) after what it has spent since. Take the lot down, or bid for a team, instead';
           return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' has used that ' + (back.spotsLeft < 0 ? 'roster spot' : futOver && back.money >= 0 ? 'later seasons\' cap room' : 'money') + ' on other players since. Take the lot down, or bid for a team, instead';
         }
         L._u.pop();

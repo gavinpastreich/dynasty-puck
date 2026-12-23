@@ -831,6 +831,17 @@ function mkCalls(o) {
   must(cm(T0 + 14 * M, { type: 'cm.void', lot: S.lots[0].id }), 'token count: taken down'); eq(S.tok.A, 2, 'token count: still 2, not 3');
 })();
 
+// an undo can't leave the team it puts back in the lead short of the $1M it has to keep for each open spot
+(function () {
+  const S = mk({ budget: 1000, spots: 4, settings: { nomPerTeam: 3 } }), lot = (p) => lotFor(S, p).id; must(go(S, T0, null, { type: 'cm.start' }, 1), 'undo and the reserve: started');
+  must(go(S, T0 + 1e3, 'A', { type: 'nominate', pid: 'p1', amt: 400 }), 'undo and the reserve: A leads p1 at $4.0M'); must(go(S, T0 + 2e3, 'B', { type: 'bid', lot: lot('p1'), amt: 500 }), 'undo and the reserve: B\'s slip');
+  must(go(S, T0 + 3e3, 'A', { type: 'nominate', pid: 'p2', amt: 500 }), 'undo and the reserve: A spends $5.0M of its $10.0M on p2'); const was = JSON.stringify(S);
+  no(go(S, T0 + 4e3, null, { type: 'cm.undo', lot: lot('p1') }, 1), 'undo and the reserve: $1.0M left for 2 open spots', /with \$1\.0M left for its 2 other open spots \(\$1\.0M is kept for each\)/);
+  ok(JSON.stringify(S) === was, 'undo and the reserve: refused, nothing changed');
+  must(go(S, T0 + 5e3, null, { type: 'cm.settings', patch: { reserve: false } }, 1), 'undo and the reserve: the rule off'); must(go(S, T0 + 6e3, null, { type: 'cm.undo', lot: lot('p1') }, 1), 'undo and the reserve: without the rule it goes through');
+  eq([lotFor(S, 'p1').by, lotFor(S, 'p1').bid], ['A', 400], 'undo and the reserve: A leads p1 again');
+})();
+
 // a refused undo leaves the state exactly as it was, down to the order of the max bids (--verify compares the text)
 (function () {
   const S = mk({ budget: 1000, spots: 1, settings: { nomPerTeam: 3 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'refused undo: started');
