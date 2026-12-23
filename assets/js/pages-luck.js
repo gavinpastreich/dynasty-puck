@@ -73,8 +73,11 @@
         'Normal rate = his last three NHL seasons, pulled toward the league\'s (' + U.pct(L.lg.F, 1) + ' for forwards, ' + U.pct(L.lg.D, 1) + ' for D, ' + U.rate(L.lg.G) + ' save %) when he has few shots. A model read, not a forecast.</p></div>';
       if (me) {
         var mineSell = L.rows.filter(function (r) { return r.p.gm === me && r.sig === 'sell'; }).sort(function (a, b) { return b.z - a.z; }).slice(0, 5);
-        var tgt = L.rows.filter(function (r) { return r.p.gm && r.p.gm !== me && r.sig === 'buy'; }).sort(function (a, b) { return b.p.DV - a.p.DV; }).slice(0, 5);
+        var tgt = L.rows.filter(function (r) { return r.p.gm && r.p.gm !== me && r.sig === 'buy'; }).sort(function (a, b) { return b.p.DV - a.p.DV; });
         var fa = L.rows.filter(function (r) { return !r.p.gm && r.sig === 'buy' && r.p.WAR > 0; }).sort(function (a, b) { return b.p.WAR - a.p.WAR; }).slice(0, 5);
+        // on a wide screen the targets stand beside the other two lists: as many as those have together, or the shorter side ends in
+        // an empty half card (everybody flagged is in the table below)
+        tgt = tgt.slice(0, Math.max(3, Math.min(8, mineSell.length + fa.length)));
         var card = function (title, list, act, empty) {
           return '<div class="card"><h2>' + title + '</h2>' + (list.length ? '<ul class="list-plain">' + list.map(function (r) {
             return '<li>' + ui.pcell(r.p, { pos: 1, more: (r.p.gm && r.p.gm !== me ? U.teamChip(r.p.gm) + '<br>' : '') + esc(why(r)) + (act ? '<span class="pm-act">' + act(r) + '</span>' : '') }) + '</li>';
