@@ -73,6 +73,15 @@
     </div>
   </div>
 
+  <script>/* a browser from before iOS 14.5 or Chrome 87 (it doesn't know "inset", and much of the style sheet with it): one plain
+     sentence, and nothing after this line is read (<plaintext>), so no half-drawn page. "Open it anyway" is for this visit */
+  (function () {
+    var any = 0; try { any = sessionStorage.getItem('dp_anyway'); } catch (e) { /* no storage */ }
+    if (any || (window.CSS && CSS.supports && CSS.supports('inset', '0'))) return;
+    window.dpOld = 1; document.querySelector('.top').style.display = 'none'; document.getElementById('main').innerHTML = '<h1>This browser is too old for our site</h1><p>On an iPhone or iPad: open Settings, General, Software Update. On an Android phone: update Chrome in the Play Store. On a computer: update the browser.</p>' +
+      '<p>If there is no update for it, open the site on another phone or a computer.</p><p><a href="" onclick="try { sessionStorage.setItem(\'dp_anyway\', 1); } catch (e) {} location.reload(); return false">Open it anyway</a> (parts of it won\'t look right)</p>';
+    document.write('<plaintext style="display:none">');
+  })();</script>
   <nav class="tabbar" id="tabbar" aria-label="Quick links"></nav>
 
   <div class="picker-bg" id="picker-bg" role="dialog" aria-modal="true" aria-labelledby="picker-title">
