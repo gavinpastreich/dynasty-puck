@@ -459,7 +459,7 @@ setInterval(() => { streams.forEach((c) => { try { if (!acc.sessions[c.sid]) { c
 function tickNow() {
   if (!S) return false;
   lookAtClock();
-  const at = nowMs(), d = disk;
+  const at = seenAt, d = disk;   // (the same look: a machine that stands still between two of them would sell what it slept through)
   let ch = false;
   if (halt) { const v = S.v; pauseAt(); ch = S.v !== v; }
   else if (blink && !d) { const v = S.v; clocksBack(); ch = S.v !== v; }   // (while the disk fails, the lines below do it, once)
