@@ -36,7 +36,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.waitForSelector('#aur-scalls'); await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
   await cm.fill('#aur-skey', key); await cm.fill('#aur-scp', 'commish-pass-1');
   // ---- times: 1:30 is an hour and a half; half a number is refused
-  await cm.fill('#aur-sf [name=openH]', '1:3'); await cm.click('#aur-sf button.btn.primary'); await cm.waitForTimeout(300);
+  await cm.click('#aur-srules > summary'); await cm.fill('#aur-sf [name=openH]', '1:3'); await cm.click('#aur-sf button.btn.primary'); await cm.waitForTimeout(300);
   ok(await cm.locator('.aur-pw').count() === 0, 'a time it can\'t read ("1:3") is refused, not half read');
   await cm.fill('#aur-sf [name=openH]', '1:30');
   await cm.click('#aur-sf button.btn.primary'); await cm.waitForSelector('.aur-pw');
@@ -44,7 +44,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.click('text=Done');
   ok(await cm.evaluate(() => DP.AU.v.settings.openSecs) === 5400, '"1:30" hours is saved as 90 minutes');
   await go(cm, 'auction-admin', '[data-cm=clocks]'); await cm.click('[data-cm=clocks]'); await cm.fill('#aur-ckf [name=openH]', '0'); await cm.click('#aur-ckok');
-  ok(await until(cm, () => window.__t.some((x) => /Clock for a new lot can be from 10 seconds to 30 days/.test(x))), 'a clock out of range is refused in words');
+  ok(await until(cm, () => window.__t.some((x) => /Clock for a new player can be from 10 seconds to 30 days/.test(x))), 'a clock out of range is refused in words');
   await cm.click('#aur-ckf .ghost');
   const st = await cm.evaluate(() => ({ teams: DP.AU.v.teams.map((x) => [x.t, x.name]), calls: DP.AU.v.calls.map((c) => ({ id: c.id, t: c.t, n: c.n, kind: c.kind, opts: c.opts, proj: c.proj })) }));
   const of = (t) => st.calls.filter((c) => c.t === t), order = st.teams.map((x) => x[0]).sort((a, b) => of(b).length - of(a).length), [T1, T2, T3] = order, nameOf = (t) => st.teams.find((x) => x[0] === t)[1];
@@ -112,7 +112,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await b.waitForTimeout(400); const home = b.url(); await b.goto('about:blank');
   await act(cm, { type: 'cm.settings', patch: { openSecs: 60, extSecs: 15 } });
   await b.goto(home); await b.waitForSelector('#aur-since .aur-since');
-  ok(/The commissioner changed the clocks: now 60 sec for a new lot|The commissioner changed the clocks: now 1 min for a new lot/.test(await text(b, '#aur-since')), 'a manager who was away is told the clocks changed: ' + (await text(b, '#aur-since')).replace(/\n/g, ' ').slice(0, 170));
+  ok(/The commissioner changed the clocks: now 60 sec for a new player|The commissioner changed the clocks: now 1 min for a new player/.test(await text(b, '#aur-since')), 'a manager who was away is told the clocks changed: ' + (await text(b, '#aur-since')).replace(/\n/g, ' ').slice(0, 170));
 
   // ---- a sale: a $25M slip asks, a wrong team is put right in one move, and the teams are told
   await cm.fill('#aur-aq', p1[1].n); await cm.waitForFunction((id) => Array.from(document.querySelectorAll('#aur-assign [name=pid] option')).some((o) => o.value === id), p1[1].id);
