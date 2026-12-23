@@ -143,7 +143,7 @@
     rows.push({ kind: 'item', t: ap.t, top: 'The best week', text: [{ t: ap.t }, ', ', wk(ap.w.n, 1)], sub: 'Category by category, its numbers would have beaten ' + U.pct(ap.v) + ' of the league.' });
     var runs = E.teams.map(function (t) { return run(y, t); }), mx = Math.max.apply(null, runs.map(function (r) { return r.n; })), rs = runs.filter(function (r) { return r.n === mx; });
     if (mx >= 3) rows.push({ kind: 'item', t: rs[0].t, top: 'The longest winning run', text: (rs.length > 3 ? rs.length + ' teams' : names(rs.map(function (r) { return r.t; }))) + ', ' + mx + ' in a row', sub: rs.length === 1 ? 'Weeks ' + rs[0].a + ' to ' + rs[0].b + (rs[0].b === y.W[y.n - 1].n && !y.seeds ? ', and still going.' : '.') : rs.length > 3 ? names(rs.map(function (r) { return r.t; })) + '.' : rs.map(function (r) { return tn(r.t) + ' weeks ' + r.a + ' to ' + r.b; }).join('; ') + '.' });
-    return rows.length ? { id: 'moments', title: 'Weeks to remember', sub: y.span, rows: rows, links: [['records?view=teams', 'All the records'], ['scorecard', 'How the odds have done']] } : null;
+    return rows.length ? { id: 'moments', title: 'Weeks to remember', sub: y.span, rows: rows, note: 'The closest: won by the fewest categories, and of those the one where the winners\' narrowest category was the narrowest. A matchup where Fantrax\'s score and this site\'s count of the categories differ is left out of that one. Best week: the share of the other teams its 15 totals would have beaten.', links: [['records?view=teams', 'All the records'], ['scorecard', 'How the odds have done']] } : null;
   };
   // a team's longest run of won matchups: { n, a (first week), b (last week) }
   function run(y, t) {

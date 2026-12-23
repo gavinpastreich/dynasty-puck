@@ -3480,7 +3480,8 @@ browser's storage), after that on the tab last used.
   schedule luck; totals. The first card needs no extra files; the rest wait for data/values.js and data/weeks/wNN.js and are
   added one at a time from the top, so nothing on screen moves.
 - **Where the numbers come from:** results, all-play and schedule luck `E.history()`; the table after each week
-  `standingsAfter()` (The Weekly); the closest matchup = won by the fewest categories, then the smallest `DP.closeCalls` z;
+  `standingsAfter()` (The Weekly); the closest matchup = won by the fewest categories, then the smallest `DP.closeCalls` z
+  (matchups with `g.off` are left out: which category decided them isn't certain);
   the upset = the last odds recorded before the lock (`DP.modelCalls`, never the re-scored ones); players of the year = the MVP race
   (`DP.mvpRace`), for a team over its own lineups; best pickup = value gained + 0.6 per week started (as in the League Feed);
   the trade that moved most = the widest gap between the sides' change in dynasty value of what they received, players and
