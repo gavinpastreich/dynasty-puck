@@ -387,7 +387,7 @@
         else nav.done = Date.now();
         nav.gone = ''; return;
       }
-      if (open) ui.closeModal(true);
+      if (open) { var q = U.qs('dialog.ask'); if (q) q.close('no'); ui.closeModal(true); }   // (a question asked over the card goes with it)
       else if (s.dpModal) { try { if (dir < 0) history.back(); else history.forward(); } catch (e) { /* ignore */ } } // a closed card's leftover entry: step over it
     });
   }
@@ -887,7 +887,7 @@
     navInit();
     window.addEventListener('hashchange', onHash);
     var first = DP.starItem(DP.startStar()).h;
-    if ((!location.hash || location.hash === '#' || location.hash === '#/') && first !== 'home') { try { history.replaceState(null, '', '#/' + first); } catch (e) { location.hash = '#/' + first; } }
+    if ((!location.hash || location.hash === '#' || location.hash === '#/') && first !== 'home') { try { history.replaceState(history.state, '', '#/' + first); } catch (e) { location.hash = '#/' + first; } }
     if (DP.noteOld) DP.noteOld();     // before noteVisit: has this device been here before the new menu?
     if (DP.noteVisit) DP.noteVisit(); // before the first render: "since your last visit" needs the previous visit's time
     var was = null; try { was = JSON.parse(sessionStorage.getItem('dp_here')); sessionStorage.removeItem('dp_here'); } catch (e) { /* storage off */ }
