@@ -1117,7 +1117,8 @@
     } else {
       while (y < 7 && typeof p.cy[y] === 'number') push(p.cy[y], y === 0 ? p.ct : 'contract');
       var mark = y < 7 ? p.cy[y] : null, last = y > 0 && typeof p.cy[y - 1] === 'number' ? p.cy[y - 1] : (p.sal26 || R.minSalary);
-      if (p.ct === 'ELC1') st = { kind: 'elcUp' };
+      // the sheet's UFA mark on an ELC (the one-year extension ends in free agency) means no re-sign options
+      if (p.ct === 'ELC1') st = mark === 'UFA' ? null : { kind: 'elcUp' };
       else if (mark === 'RFA') st = { kind: 'rfaInit', sal: last };  // BID / RFA1 lineage
     }
     while (y < 7) {
