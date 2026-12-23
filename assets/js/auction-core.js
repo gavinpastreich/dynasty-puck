@@ -168,27 +168,25 @@
     var sl = set.sleep, m = localMin(ms, sl.tz);
     return sl.from < sl.to ? m >= sl.from && m < sl.to : m >= sl.from || m < sl.to;
   };
-  // the first whole minute at or after ms whose local time of day is `target` minutes after midnight (across a
-  // daylight-saving change too: the guess is moved an hour either way until the local time matches)
-  function nextAt(ms, target, tz) {
-    var m = localMin(ms, tz), d = (target - m + 1440) % 1440, c = ms - (ms % 60000) + d * 60000;
+  // the first whole minute at or after ms when the pause is on (want) or off. On the day of a daylight-saving change the
+  // plain sum lands an hour out, or on a time of day that night doesn't have: then the minutes are walked
+  function nextFlip(set, ms, want) {
+    var sl = set.sleep, target = want ? sl.from : sl.to, d = (target - localMin(ms, sl.tz) + 1440) % 1440, c = ms - (ms % 60000) + d * 60000;
     if (c < ms) c += 1440 * 60000;
-    if (localMin(c, tz) !== target) {
-      var tries = [c - 3600000, c + 3600000, c - 7200000, c + 7200000];
-      for (var i = 0; i < tries.length; i++) if (tries[i] >= ms && localMin(tries[i], tz) === target) return tries[i];
-    }
-    return c;
+    if (localMin(c, sl.tz) === target) return c;
+    var t = Math.ceil(ms / 60000) * 60000;
+    for (var i = 0; i < 3000 && A.asleep(set, t) !== want; i++) t += 60000;
+    return t;
   }
   // when the clocks next run again (ms itself if they're running)
-  A.wakeAt = function (set, ms) { return A.asleep(set, ms) ? nextAt(ms, set.sleep.to, set.sleep.tz) : ms; };
-  A.sleepAt = function (set, ms) { return sleepOn(set) ? nextAt(ms, set.sleep.from, set.sleep.tz) : 0; };
+  A.wakeAt = function (set, ms) { return A.asleep(set, ms) ? nextFlip(set, ms, false) : ms; };
+  A.sleepAt = function (set, ms) { return sleepOn(set) ? nextFlip(set, ms, true) : 0; };
   // ms of clock time from t: the instant the clock reaches it, skipping the overnight pauses
   A.addAwake = function (set, t, ms) {
     if (!sleepOn(set) || ms <= 0) return t + Math.max(0, ms);
-    var sl = set.sleep;
     for (var guard = 0; guard < 2000; guard++) {
-      if (A.asleep(set, t)) { t = nextAt(t, sl.to, sl.tz); continue; }
-      var s = nextAt(t, sl.from, sl.tz);
+      if (A.asleep(set, t)) { t = nextFlip(set, t, false); continue; }
+      var s = nextFlip(set, t, true);
       if (s <= t) s = t + 60000;
       if (t + ms <= s) return t + ms;
       ms -= s - t; t = s;
@@ -199,10 +197,10 @@
   A.awakeBetween = function (set, a, b) {
     if (b <= a) return 0;
     if (!sleepOn(set)) return b - a;
-    var sl = set.sleep, t = a, tot = 0;
+    var t = a, tot = 0;
     for (var guard = 0; guard < 4000 && t < b; guard++) {
-      if (A.asleep(set, t)) { t = Math.min(b, nextAt(t, sl.to, sl.tz)); continue; }
-      var s = nextAt(t, sl.from, sl.tz); if (s <= t) s = t + 60000;
+      if (A.asleep(set, t)) { t = Math.min(b, nextFlip(set, t, false)); continue; }
+      var s = nextFlip(set, t, true); if (s <= t) s = t + 60000;
       var e = Math.min(b, s); tot += e - t; t = e;
     }
     return tot;

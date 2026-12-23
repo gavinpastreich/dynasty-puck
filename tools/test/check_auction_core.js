@@ -1114,5 +1114,24 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   ok(/don't match/.test(A.syncPreview(S, { teams: n.teams.slice(1), pool: [], calls: [] }, T0).err), 'preview: says why it can\'t');
 })();
 
+// ---------------------------------------------------------------- the overnight pause over a daylight-saving change, against
+// a walk through every minute (a pause that starts or ends inside the missing or the repeated hour came out 30 to 60 minutes off)
+(() => {
+  const bad = []; let n = 0;
+  for (const [tz, d0] of [['America/New_York', '2027-03-13T12:00:00Z'], ['America/New_York', '2027-11-06T12:00:00Z'], ['Europe/Stockholm', '2027-03-27T12:00:00Z'], ['Europe/Stockholm', '2027-10-30T12:00:00Z']]) {
+    for (const [from, to] of [[0, 480], [1380, 420], [60, 180], [90, 150], [30, 90], [120, 480]]) {
+      const set = { sleep: { on: true, from, to, tz } }, t0 = Date.parse(d0), aw = [];
+      for (let i = 0; i < 2880; i++) aw.push(!A.asleep(set, t0 + i * 6e4));
+      for (const s0 of [0, 600, 845, 960, 1075, 1100, 1139]) for (const mins of [1, 45, 300, 900]) {
+        let left = mins, i = s0, c = 0; while (i < 2880 && left > 0) { if (aw[i]) { left--; c++; } i++; }
+        if (left) continue;
+        const at = t0 + s0 * 6e4, end = t0 + i * 6e4, got = A.addAwake(set, at, mins * 6e4), btw = A.awakeBetween(set, at, end); n++;
+        if (got !== end || btw !== c * 6e4) bad.push([tz, d0.slice(0, 10), from + '-' + to, '+' + s0, mins + ' min:', (got - end) / 6e4, btw / 6e4 - c].join(' '));
+      }
+    }
+  }
+  ok(n > 600 && !bad.length, n + ' clocks over the daylight-saving changes come out to the minute: ' + bad.slice(0, 5).join('; '));
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
