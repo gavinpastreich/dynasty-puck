@@ -1,11 +1,10 @@
-/* Dynasty Puck HQ - Trophy Case: badges each team has earned this season, every one from a real result on the site
+/* Dynasty Puck HQ - badges (the Record Book's "Badges" view): what each team has earned this season, every one from a real result on the site
    (the weekly category results, the Fantrax logs, the value history and the pre-lock odds). Nothing is voted on or
    made up: each badge says what earned it and when. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
-
   // { team: [ { k, ic, name, why, n (week, when there is one) } ] }; needs data/values.js and the week files for all of them
   // only: just that team's badges are needed (the others' clean-sheet checks are skipped)
   DP.trophies = function (details, only) {
@@ -80,25 +79,21 @@
     DP.loadValues(function () { DP.loadWeeks(ns, function (details) { done(DP.trophies(details)); }); });
   };
 
-  DP.pages.trophies = {
-    title: 'Trophy Case',
-    render: function (el) {
-      var E = DP.E, me = DP.state.team;
-      var h = '<div class="page-head"><h1>' + ui.icon('trophies') + 'Trophy Case</h1><p class="sub">Badges every team has earned this season, each from a real result: perfect weeks, blowouts, streaks, category records, heists against the odds, a clean lineup sheet and more. Hover (or long-press) a badge for what earned it.</p></div>';
-      el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the season…</p></div>';
-      DP.loadTrophies(function (T) {
-        var box = U.qs('.lz', el); if (!box) return;
-        var teams = E.teams.slice().sort(function (a, b) { return T[b].length - T[a].length; });
-        if (me) teams = [me].concat(teams.filter(function (t) { return t !== me; }));
-        var all = []; E.teams.forEach(function (t) { T[t].forEach(function (b) { all.push(b); }); });
-        var kinds = DP.trophyGroups(all).sort(function (a, b) { return a.n - b.n; });
-        var hh = '<div class="grid g2">' + teams.map(function (t) {
-          return '<div class="card' + (t === me ? ' mine-card' : '') + '" style="border-left:4px solid ' + U.teamColor(t) + '"><h2>' + U.teamChip(t, { link: 1, b: 1 }) + '<span class="u-right small muted">' + T[t].length + ' badge' + (T[t].length === 1 ? '' : 's') + '</span></h2>' + DP.trophyHtml(T[t]) +
-            '<details class="u-mts small"><summary>What earned them</summary><ul>' + T[t].map(function (b) { return '<li><b>' + esc(b.name) + '</b>: ' + esc(b.why) + '</li>'; }).join('') + '</ul></details></div>';
-        }).join('') + '</div>';
-        hh += '<div class="u-mt card"><h2>The rarest badges</h2><div class="hint">How many times each badge has been earned this season.</div><div class="troph">' + kinds.map(function (x) { return '<span class="tro"><span class="tro-ic">' + DP.ui.em(x.b.ic) + '</span>' + esc(x.b.name) + ' <b>×' + x.n + '</b></span>'; }).join('') + '</div></div>';
-        box.innerHTML = hh;
-      });
-    }
+  // the Record Book's "Badges" view: a card per team, then how often each badge has been earned
+  DP.badgesView = function (box) {
+    var E = DP.E, me = DP.state.team;
+    box.innerHTML = '<p class="muted small">Loading the season…</p>';
+    DP.loadTrophies(function (T) {
+      if (!document.body.contains(box)) return;
+      var teams = E.teams.slice().sort(function (a, b) { return T[b].length - T[a].length; });
+      if (me) teams = [me].concat(teams.filter(function (t) { return t !== me; }));
+      var all = []; E.teams.forEach(function (t) { T[t].forEach(function (b) { all.push(b); }); });
+      var kinds = DP.trophyGroups(all).sort(function (a, b) { return a.n - b.n; });
+      box.innerHTML = '<div class="grid g2">' + teams.map(function (t) {
+        return '<div class="card' + (t === me ? ' mine-card' : '') + '" style="border-left:4px solid ' + U.teamColor(t) + '"><h2>' + U.teamChip(t, { link: 1, b: 1 }) + '<span class="u-right small muted">' + T[t].length + ' badge' + (T[t].length === 1 ? '' : 's') + '</span></h2>' + DP.trophyHtml(T[t]) +
+          '<details class="u-mts small"><summary>What earned them</summary><ul>' + T[t].map(function (b) { return '<li><b>' + esc(b.name) + '</b>: ' + esc(b.why) + '</li>'; }).join('') + '</ul></details></div>';
+      }).join('') + '</div>' +
+        '<div class="u-mt card"><h2>The rarest badges</h2><div class="hint">How many times each badge has been earned this season.</div><div class="troph">' + kinds.map(function (x) { return '<span class="tro"><span class="tro-ic">' + DP.ui.em(x.b.ic) + '</span>' + esc(x.b.name) + ' <b>×' + x.n + '</b></span>'; }).join('') + '</div></div>';
+    });
   };
 })();

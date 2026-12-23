@@ -330,6 +330,8 @@ if (PART) (async () => {
   ok(await page.evaluate(() => [...document.querySelectorAll('.card h2')].some((h) => /Moves in Dynasty Puck/.test(h.innerText)) && /Traded from/.test(document.querySelector('.pmoves').innerText)), 'player page: moves in the league');
   await go('scorecard', 4000);
   ok(await page.evaluate(() => !DP.values || !DP.values.calls || (document.querySelectorAll('#sc-t tbody tr').length + +(((document.querySelector('#sc-t .tbl-more') || {}).innerText || '').match(/\((\d+) left/) || [0, 0])[1] === DP.modelCalls().length && !!document.querySelector('svg.calib') && /Favorites won/.test(document.querySelector('#main').innerText))), 'model scorecard: tiles, calibration and every call');
+  await go('records?view=review&team=SPG', 4000);
+  ok(await page.evaluate(() => document.querySelectorAll('#rv-body .stat').length >= 9 && /best categories/.test(document.querySelector('#rv-body').innerText)), 'record book, season review: a team\'s season in one card');
   await go('history', 3500);
   ok(await page.evaluate(() => document.querySelectorAll('#th-net svg.tnet circle').length === DP.E.teams.length && document.querySelectorAll('#th-net path.te').length === DP.tradePairs().pairs.length), 'trade history: who trades with whom');
   // My Page: the default layout, add a widget, edit (move, remove, settings), share link round trip, every widget renders
@@ -373,8 +375,8 @@ if (PART) (async () => {
   ok(await page.evaluate(() => [...document.querySelectorAll('.feed li')].every((li) => li.classList.contains('feed-trade')) && document.querySelectorAll('.feed li').length === (DP.league.trades || []).filter((t) => t.teams.includes('ROO')).length), 'league feed: team and kind filters');
   }
   if (PART === 4) {
-  await go('trophies', 5000);
-  ok(await page.evaluate(() => document.querySelectorAll('.lz .grid .card').length === DP.E.teams.length && document.querySelectorAll('.tro').length > 10), 'trophy case: a card per team with badges');
+  await go('records?view=badges', 5000);
+  ok(await page.evaluate(() => document.querySelectorAll('#rb-badges .grid .card').length === DP.E.teams.length && document.querySelectorAll('#rb-badges .tro').length > 10), 'record book, badges: a card per team with badges');
   await go('history', 3500);
   ok(await page.evaluate(() => [...document.querySelectorAll('#h-list .tradecol h3')].every((h) => !!h.querySelector('.gr'))), 'trade history: a grade for every side');
   await go('team/ROO', 7000);

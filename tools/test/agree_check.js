@@ -71,7 +71,7 @@ const T = {
   team: [['Career GP', 'player', { Pos: ['position', null, 'text'], Age: 'age', Contract: ['contract', null, 'text'], Salary: 'salary', Thru: ['contract through', /^(\d+)/], GP: 'projected GP', WAR: 'WAR', 'Worth $': 'worth in $', Surplus: 'surplus', Dynasty: 'dynasty value', 'Career GP': 'career GP' }],
     ['Space if activated', 'player', { Salary: 'salary' }]],
   offseason: [], auction: [['Max bid', 'team', { Space: 'space for the auction', 'Open spots': 'open spots', 'Max bid': 'max auction bid' }]],
-  wjc: [], radar: [], draft: [], scorecard: [], fixtures: [], calendar: [], cats: [], trophies: [], records: [], rivals: [], history: [], awards: [], feed: [], live: [], mypage: [], schedule: [], race: [], mock: [], path: []
+  wjc: [], radar: [], draft: [], scorecard: [], fixtures: [], calendar: [], cats: [], records: [], rivals: [], history: [], awards: [], feed: [], live: [], mypage: [], schedule: [], race: [], mock: [], path: []
 };
 
 // runs in the page: helpers used by every reader below

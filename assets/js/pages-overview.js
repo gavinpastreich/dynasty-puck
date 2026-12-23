@@ -499,7 +499,7 @@
           if (DP.trophies && DP.loadValues && rns.length) DP.loadValues(function () { setTimeout(function () {
             var tb = tbx; if (!here(tb)) return;
             var T = DP.trophies(details, t)[t] || []; if (!T.length) return;
-            tb.hidden = false; tb.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px"><span>' + ui.icon('medal') + ' Trophy case:</span>' + DP.trophyHtml(T) + '<a href="#/trophies">All teams →</a></div>';
+            tb.hidden = false; tb.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px"><span>' + ui.icon('medal') + ' Trophy case:</span>' + DP.trophyHtml(T) + '<a href="#/records?view=badges">All teams →</a></div>';
           }, 0); });
           if (DP.gmReport && DP.loadValues && rns.length) DP.loadValues(function () { setTimeout(function () {
             var gb = gbx; if (!here(gb)) return;

@@ -54,10 +54,8 @@
       ['weekly', '🗞️', 'The Weekly', 'An auto-written recap of every finished week, shareable as an image.'],
       ['power', '⚡', 'Power Rankings', 'Every team ranked each week, with movement and a line on each, every other ranking next to it, and who has had a lucky schedule.'],
       ['rivals', '⚔️', 'Rivalries', 'Any two teams side by side, their meetings, and who has whose number.'],
-      ['records', '📚', 'Record Book', 'Best weeks, biggest wins, streaks and individual highs.'],
-      ['grades', '📝', 'GM Report Cards', 'Every GM graded on results, lineup calls, pickups, trades and roster value.'],
-      ['awards', '🎁', 'Awards & Wrapped', 'Season awards and your team\'s year in review.'],
-      ['trophies', '🏅', 'Trophy Case', 'The badges every team has earned, each from a real result.']
+      ['records', '📚', 'Record Book', 'Best weeks, biggest wins, streaks, individual highs, every team\'s badges and its season review.'],
+      ['grades', '📝', 'GM Report Cards', 'Every GM graded on results, lineup calls, pickups, trades and roster value.']
     ]]
   ];
 

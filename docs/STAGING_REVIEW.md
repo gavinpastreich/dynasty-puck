@@ -43,6 +43,8 @@ A page that was merged comes back by undoing the commit named here.
 | Category Outlook | The "Next week" button on Category Insights | undo "Category Outlook joins Category Insights" |
 | Draft Race | The first card on Draft Picks, "Who gets the top picks?". "Who holds the tickets" and "What a win costs" are gone | undo "Draft Race joins Draft Picks" |
 | Tale of the Tape | The first view of Rivalries, "Two teams" | undo "Tale of the Tape joins Rivalries" |
+| Trophy Case | Record Book, view "Badges" | undo "Trophy Case and the season review join the Record Book" |
+| Awards & Wrapped | Record Book, view "Season review" (with Rookie of the year). MVP race (WAR), contract, trade and pickup of the year and the luck list are gone | undo the same commit |
 <!-- built-end -->
 
 ## Every page
@@ -108,8 +110,8 @@ Merges and drops are in bold. The page names are links.
 | [Rivalries](https://gavinpastreich.github.io/dynasty-puck/staging/#/rivals) | Which teams do I always beat, or never beat? | Keep, takes in Tale of the Tape | Fun, and quick to read. |
 | [Tale of the Tape](https://gavinpastreich.github.io/dynasty-puck/staging/#/tape) | How do two teams compare? | **Merge into Rivalries** (done on staging) | Both list the real meetings between two teams. |
 | [Record Book](https://gavinpastreich.github.io/dynasty-puck/staging/#/records) | What are the season's records? | Keep, takes in two pages | Home for everything that is just for bragging. |
-| [Trophy Case](https://gavinpastreich.github.io/dynasty-puck/staging/#/trophies) | Which badges has my team earned? | **Merge into Record Book** | Several badges are the same records as in the Record Book, and your own badges are already on the Team Hub. |
-| [Awards & Wrapped](https://gavinpastreich.github.io/dynasty-puck/staging/#/awards) | Who wins the season awards? | **Merge into Record Book** | Four of its cards are on other pages with the same or a competing answer. The season review only means something at the end. |
+| [Trophy Case](https://gavinpastreich.github.io/dynasty-puck/staging/#/trophies) | Which badges has my team earned? | **Merge into Record Book** (done on staging) | Several badges are the same records as in the Record Book, and your own badges are already on the Team Hub. |
+| [Awards & Wrapped](https://gavinpastreich.github.io/dynasty-puck/staging/#/awards) | Who wins the season awards? | **Merge into Record Book** (done on staging) | Four of its cards are on other pages with the same or a competing answer. The season review only means something at the end. |
 | [GM Report Cards](https://gavinpastreich.github.io/dynasty-puck/staging/#/grades) | How good a manager am I? | Keep | Short, and people will argue about it. |
 | [Category Insights](https://gavinpastreich.github.io/dynasty-puck/staging/#/cats) | Where am I weak, and who can help? | Keep, takes in Category Outlook | The best page for finding a trade partner. |
 | [Contention Windows](https://gavinpastreich.github.io/dynasty-puck/staging/#/windows) | Should I buy or sell? | Keep, trim | The table answers it. The long list under it does not change the answer. |

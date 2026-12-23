@@ -19,6 +19,7 @@ const CASES = [
   ['rankings', 'power', '#pw-all', 'Every ranking side by side'], ['elo', 'power', '#pw-luck', 'Schedule luck'],
   ['outlook', 'cats?v=next', '#ct-next', 'by category'], ['outlook?w=16', 'cats?v=next&w=16', '#ct-next', 'Week 16 by category'],
   ['draftrace', 'picks', '#p-race', 'Who gets the top picks'], ['draftrace?t=CGN', 'picks', '#p-race'],
+  ['trophies', 'records?view=badges', '#rb-badges', 'badge'], ['awards', 'records?view=review', '#rb-review', 'Rookie of the year'], ['awards?team=SPG', 'records?view=review&team=SPG', '#rb-review', 'Category record'],
   ['tape', 'rivals?view=two', '#rv-two', 'Head to head'], ['tape?a=CGN&b=SPG', 'rivals?a=CGN&b=SPG', '#rv-two', 'Colganites'],
   ['season', 'playoffs'], ['season?n=500&po=6&noise=2', 'playoffs?n=500&po=6&noise=2', '#po-again #s-table tbody', '%'],
   ['scenarios', 'race', '#rc-whatif', 'What if these teams win?'], ['path?team=CGN&n=500', 'deadline?team=CGN&n=500', '#dl-path', 'Which one player would help most?'],
