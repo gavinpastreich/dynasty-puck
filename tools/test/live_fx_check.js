@@ -1,13 +1,17 @@
 // The site's live Fantrax sync reads fx.json (published next to score.json by the live scoreboard job, which holds the
 // Fantrax API key) and never calls Fantrax itself. Cases: no key yet (no request), no fx.json, one no newer than the nightly build, one for a
-// lock that has passed, and a fresh one with a trade in it. Needs Playwright and the site served locally:
-//   python3 -m http.server 8879 --bind 127.0.0.1 &   node tools/test/live_fx_check.js
+// lock that has passed, and a fresh one with a trade in it. Needs Playwright; serves the site itself on PORT (8879):
+//   node tools/test/live_fx_check.js          (DP_BASE=http://...: a site that is served already)
 const { chromium } = require('playwright');
-const BASE = process.env.DP_BASE || 'http://127.0.0.1:8879/';
+const PORT = +process.env.PORT || 8879, BASE = process.env.DP_BASE || 'http://127.0.0.1:' + PORT + '/';
+const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..', '..'), TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2' };
+const serve = () => new Promise((ok1) => { const h = require('http').createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(ROOT, path.normalize(u));
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(PORT, '127.0.0.1', () => ok1(h)); });
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
 
 (async () => {
+  const web = process.env.DP_BASE ? null : await serve();
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
   const fantrax = [], errs = [];

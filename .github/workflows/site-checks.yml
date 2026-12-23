@@ -1,7 +1,7 @@
 name: Site checks
 # The whole site's checks on every push to staging, and the auction room and every page once more in Safari's and Firefox's
 # engines (an iPhone uses Safari's; Claude's own machine only has Chrome's). One line per check, in the run's summary.
-# It never fails on purpose: a failed check is a warning on the run, not an email to the league's owner.
+# A failure is a red mark on the commit and a warning on the run, not an email to the league's owner (.github/actions/say).
 on:
   push:
     branches: [claude/happy-lamport-cxojhx]
@@ -15,6 +15,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  statuses: write
 concurrency:
   group: site-checks-${{ github.ref }}
   cancel-in-progress: true
@@ -23,6 +24,7 @@ jobs:
   checks:
     name: ${{ matrix.browser }}, ${{ matrix.what }}
     runs-on: ubuntu-24.04
+    continue-on-error: true
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -46,16 +48,9 @@ jobs:
       - name: The browser
         if: matrix.what != 'numbers'
         run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
-      - name: ${{ matrix.what }} in ${{ matrix.browser }}
-        run: |
-          set -o pipefail
-          node tools/test/all.js ${{ matrix.what }} --browser=${{ matrix.browser }} | tee out.txt || echo "::warning title=${{ matrix.browser }}, ${{ matrix.what }}::$(tail -1 out.txt)"
-          { echo '### ${{ matrix.browser }}, ${{ matrix.what }}'; echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Each check's whole output
+      - run: node tools/test/all.js ${{ matrix.what }} --browser=${{ matrix.browser }} --retry --status=result.txt | tee out.txt || true
+      - name: Say how it went
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: ./.github/actions/say
         with:
-          name: output-${{ matrix.browser }}-${{ matrix.what }}
-          path: /tmp/dp-checks-*
-          if-no-files-found: ignore
-          retention-days: 7
+          name: 'Site: ${{ matrix.what }}, ${{ matrix.browser }}'

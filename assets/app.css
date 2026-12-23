@@ -1808,7 +1808,8 @@ main:has(.aur-door) #aur-bar ~ *, main:has(.aur-door) .page-head .sub { display:
   .aur[data-sec=chat] .aur-feed { max-height: none; }
   .aur-act .btn { flex: 1; min-height: 44px; }
 }
-@media (max-width: 380px) { .aur-me { font-size: var(--fs-sm); } .aur-best :is(th, td):nth-child(3) { display: none; } }
+@media (max-width: 430px) { .aur-best :is(th, td):nth-child(3) { display: none; } }   /* every phone upright: Firefox's and Safari's letters are wider than Chrome's */
+@media (max-width: 380px) { .aur-me { font-size: var(--fs-sm); } }
 @media (max-width: 600px) {
   .aur-lots { grid-template-columns: minmax(0, 1fr); }
   .aur-lot .btn, .aur-pl .btn, .aur-adm .btn { min-height: 40px; }
