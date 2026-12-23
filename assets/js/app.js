@@ -152,6 +152,8 @@
     // a team that isn't in the league in the address (an old or mistyped link): as if none was named (the Signing Simulator
     // and others stopped with "Something went wrong")
     if (h.q.team && !/^(all|none)$/.test(h.q.team) && DP.E && DP.E.rosters && !DP.E.rosters[h.q.team]) delete h.q.team;
+    // the same for a week the season doesn't have (w=0, w=99)
+    if (h.q.w && /^(matchup|preview|calendar|outlook|pickup|scout)$/.test(h.route) && DP.E && DP.E.weeks && !DP.E.weeks[h.q.w - 1]) delete h.q.w;
     var route = DP.pages[h.route] ? h.route : 'home';
     var navCur = route === 'player' ? 'players' : route === 'preview' ? 'weekly' : route;
     U.qs('#nav').innerHTML = navHtml(navCur); DP._navCur = navCur;
