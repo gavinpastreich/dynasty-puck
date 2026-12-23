@@ -16,7 +16,14 @@
   function FIRST() { return window.innerWidth > 860 ? 24 : 12; }
   var look = { q: '', pos: '', n: FIRST(), to: null, me: null, by: 'pick', rd: '' };   // what this visit chose: search, position, rows shown, the pick being entered
 
-  function year() { return DP.E.Y0 + 1; }
+  // the next draft: the summer after this season, or this summer's when HQ has moved to the new season before it was held
+  // (not in the league's drafts on file yet, its picks still on Fantrax's list, week 1 not started)
+  function year() {
+    var E = DP.E, y = E.Y0, on = ((DP.league || {}).drafts || {})[y], w = E.weeks && E.weeks[0];
+    return !(on && on.picks && on.picks.length) && w && E.now() < new Date(w.start + 'T00:00:00Z') && (DP.league.picks || []).some(function (p) { return p.year === y; }) ? y : y + 1;
+  }
+  function moved() { return year() === DP.E.Y0; }
+  function over() { return moved() || DP.E.seasonOver(); }
   function key() { return 'draftday_' + year(); }
   function today() { return DP.E.now().toISOString().slice(0, 10); }
   function dayText(d) { return U.date(new Date(d + 'T12:00:00Z')); }
@@ -24,11 +31,12 @@
   function team(c) { return typeof c === 'string' && DP.E.teams.indexOf(c) >= 0; }
 
   // ------------------------------------------------------------ the picks
-  // the order as it stands: projected (or real, once the season is over) finish, reversed, each pick with its owner on Fantrax
+  // the order as it stands: projected (or real, once the season is over) finish, reversed, each pick with its owner on Fantrax.
+  // On the new season last season's finish is gone: any order, for the commissioner to set
   function projected() {
-    var E = DP.E, n = E.teams.length, R = DP.league.rounds || 3, o = DP._mock.order(), out = [];
+    var E = DP.E, n = E.teams.length, R = DP.league.rounds || 3, o = moved() ? [] : DP._mock.order(), out = [];
     if (o.length === n * R) return o.map(function (s) { return { r: s.r, f: s.orig, t: s.owner }; });
-    var own = owners(), slot = {}; E.teams.forEach(function (t) { slot[t] = E.expSlot(t, year()); });   // a pick missing on Fantrax's list is its own team's
+    var own = owners(), slot = {}; E.teams.forEach(function (t, i) { slot[t] = moved() ? i : E.expSlot(t, year()); });   // a pick missing on Fantrax's list is its own team's
     var ts = E.teams.slice().sort(function (a, b) { return slot[a] - slot[b]; });
     for (var r = 1; r <= R; r++) ts.forEach(function (t) { out.push({ r: r, f: t, t: own[r + '-' + t] || t }); });
     return out;
@@ -117,7 +125,8 @@
   var cache = null;
   function pool() {
     var E = DP.E; if (cache && cache.v === E.version && cache.D === DP.draft) return cache;
-    var L = DP._mock.pool(), by = {}; L.forEach(function (x, i) { x.rk = i + 1; by[x.key] = x; });
+    var L = DP._mock.pool().filter(function (x) { return !moved() || x.key.slice(0, 2) !== 'c:'; }), by = {};   // (moved: the followed class is next summer's)
+    L.forEach(function (x, i) { x.rk = i + 1; by[x.key] = x; });
     return (cache = { v: E.version, D: DP.draft, L: L, by: by, need: DP._mock.needs() });
   }
   function watched(L) { return DP.watch ? L.filter(function (x) { var p = siteP(x); return DP.watch.has(x.key) || (p && DP.watchKey && DP.watch.has(DP.watchKey(p))); }) : []; }
@@ -204,11 +213,12 @@
 
   // ------------------------------------------------------------ entering the picks
   function statusHtml(s) {
-    var E = DP.E, over = E.seasonOver(), made = s.o.some(function (x) { return x.p || x.x; }), b = function (a, l) { return ' <button type="button" class="btn sm" data-dd="' + a + '">' + l + '</button>'; }, h = '';
-    if (s.live) h = over ? 'The order comes from the final standings and playoffs as this site has them. Check it with the commissioner\'s.' + b('order', 'Set the order') : 'The order is a projection until the season is over: the simulated standings, worst team first. It moves every night.' + b('order', 'Set the final order');
-    else if (over && (s.fin || s.on || '') < E.seasonEnd().toISOString().slice(0, 10)) return '<div class="callout warn dd-st">' + ui.icon('alert') + ' This board was started on ' + esc(dayText(s.on || s.fin)) + ', before the season was over.' + b('clear', 'Start over') + b('order', 'Keep it and set the order') + '</div>';
+    var E = DP.E, end = over(), made = s.o.some(function (x) { return x.p || x.x; }), b = function (a, l) { return ' <button type="button" class="btn sm" data-dd="' + a + '">' + l + '</button>'; }, h = '';
+    if (s.live && moved()) h = 'The site is on the new season and no longer has last season\'s finish, so this isn\'t the order yet.' + b('order', 'Set the order');
+    else if (s.live) h = end ? 'The order comes from the final standings and playoffs as this site has them. Check it with the commissioner\'s.' + b('order', 'Set the order') : 'The order is a projection until the season is over: the simulated standings, worst team first. It moves every night.' + b('order', 'Set the final order');
+    else if (end && !moved() && (s.fin || s.on || '') < E.seasonEnd().toISOString().slice(0, 10)) return '<div class="callout warn dd-st">' + ui.icon('alert') + ' This board was started on ' + esc(dayText(s.on || s.fin)) + ', before the season was over.' + b('clear', 'Start over') + b('order', 'Keep it and set the order') + '</div>';
     else if (s.fin) h = 'Order set by hand on ' + esc(dayText(s.fin)) + '.' + b('order', 'Change it');
-    else h = (over ? 'The order is the one this site had on ' : 'A trial: the season isn\'t over. The order is the projection of ') + esc(dayText(s.on || today())) + '.' + b('order', 'Set the order') + (made ? '' : b('fresh', 'Use today\'s'));
+    else h = (end ? 'The order is the one this site had on ' : 'A trial: the season isn\'t over. The order is the projection of ') + esc(dayText(s.on || today())) + '.' + b('order', 'Set the order') + (made ? '' : b('fresh', 'Use today\'s'));
     h = '<div class="' + (s.fin ? 'small muted dd-st' : 'callout dd-st') + '">' + h + '</div>';
     if (!s.live) {   // Fantrax's owners, once this order is kept
       var own = owners(), diff = []; s.o.forEach(function (x, i) { var t = own[x.r + '-' + x.f]; if (t && t !== x.t && !x.h && !x.p && team(t)) diff.push([i, t]); });
@@ -220,7 +230,7 @@
     box.innerHTML = '<div id="dd-st"></div><div class="dd-2"><div><section class="card dd-top" id="dd-top" aria-label="On the clock"></section>' +
       '<section class="card" aria-labelledby="dd-avh"><h2 id="dd-avh"></h2><div class="controls dd-find"><input type="search" id="dd-q" placeholder="Any player\'s name" aria-label="Find a player" autocomplete="off" enterkeyhint="search"><div class="seg" id="dd-pos" role="group" aria-label="Which players"></div></div><div id="dd-av"></div></section></div>' +
       '<section class="card" aria-labelledby="dd-orh"><h2 id="dd-orh">Every pick</h2><div id="dd-or"></div></section></div>' +
-      '<details class="fine"><summary>How this page works</summary><p>The draft itself is on Fantrax. This is your own copy to follow it: tap <b>Pick</b> beside a player and he goes to the team on the clock. It stays on this device, and nobody else sees it. A second window of the same browser (the board for a TV, say) follows along. Any earlier pick can be changed with the pen beside it.</p><p>The players are the Draft Center\'s ' + DP.yr(1) + ' class and unowned prospects, best value first (the Mock Draft\'s model). ' +
+      '<details class="fine"><summary>How this page works</summary><p>The draft itself is on Fantrax. This is your own copy to follow it: tap <b>Pick</b> beside a player and he goes to the team on the clock. It stays on this device, and nobody else sees it. A second window of the same browser (the board for a TV, say) follows along. Any earlier pick can be changed with the pen beside it.</p><p>The players are ' + (moved() ? '' : 'the Draft Center\'s ' + year() + ' class and ') + 'unowned prospects, best value first (the Mock Draft\'s model). ' +
       'Stars and their order are the <a href="#/mock">Mock Draft</a>\'s queue. "Thin" means bottom third of the league by the value of a team\'s prospects at that position, picks made here included. "Still there" is the share of simulated drafts from this point in which he lasts to your next pick.</p></details>';
     var st = U.qs('#dd-st', box), top = U.qs('#dd-top', box), av = U.qs('#dd-av', box), or = U.qs('#dd-or', box), qi = U.qs('#dd-q', box), ps = U.qs('#dd-pos', box), odds = null;
     qi.value = look.q;
@@ -421,7 +431,7 @@
   function shareOf(s) {
     var o = s.o, n = 0, all = 0, url = ((DP.meta.alerts || {}).siteUrl || '') , head = 'Dynasty Puck ' + year() + ' prospect draft', L = [], R = [], by = look.by === 'team', gone = 0;
     o.forEach(function (x) { if (look.rd && x.r !== +look.rd) return; all++; if (x.p) n++; if (x.x === 2) gone++; });
-    var sub = (look.rd ? 'Round ' + look.rd : 'All rounds') + (n + gone < all ? ', ' + n + ' of ' + many(all, 'pick') + ' so far' : '') + (!DP.E.seasonOver() && !s.fin ? ' (a trial, on the projected order)' : '');
+    var sub = (look.rd ? 'Round ' + look.rd : 'All rounds') + (n + gone < all ? ', ' + n + ' of ' + many(all, 'pick') + ' so far' : '') + (!over() && !s.fin ? ' (a trial, on the projected order)' : '');
     if (by) byTeam(s).forEach(function (t) {
       var w = t.L.map(function (i) { return lab(i) + ' ' + o[i].p.n + ' (' + o[i].p.g + ')'; }).join(', ');
       L.push(U.teamName(t.t) + ': ' + w); R.push({ kind: 'team', t: t.t, text: U.teamName(t.t), right: many(t.L.length, 'pick') }, { kind: 'text', text: w, muted: true });
@@ -447,10 +457,10 @@
         var T = byTeam(s);
         h += (T.length ? '<div class="dd-teams">' + T.map(function (t) {
           return '<section class="card' + (t.t === look.me ? ' dd-you' : '') + '" aria-label="' + esc(U.teamName(t.t)) + '"><h3>' + U.teamChip(t.t, { b: 1 }) + '</h3><ol class="dd-tl">' + t.L.map(function (i) { return '<li><span class="num muted">' + lab(i) + '</span> ' + nameOf(o[i].p) + '</li>'; }).join('') + '</ol>' +
-            (t.nv ? '<p class="small muted">Value ' + U.fmt(t.v, 1) + ', against slot value ' + ui.delta(t.d, 1) + '</p>' : '') + '</section>'; }).join('') + '</div>' : '<p class="muted">Nobody has a player in this round yet.</p>') +
+            (t.nv ? '<p class="small muted">Value ' + U.fmt(t.v, 1) + ', ' + ui.delta(t.d, 1) + ' against the slots' + (t.nv < t.L.length ? ' (' + many(t.L.length - t.nv, 'player') + ' without a value left out)' : '') + '</p>' : '') + '</section>'; }).join('') + '</div>' : '<p class="muted">Nobody has a player in this round yet.</p>') +
           '<details class="fine"><summary>What the value means</summary><p>HQ\'s own estimate, not a fact: a player\'s value to a dynasty team when he was picked, on the scale of the Mock Draft. Slot value is what the same places brought in the league\'s ' + DP.E.curveYear() + ' draft. Best first. A name added by hand has no value.</p></details>';
       } else {
-        h += '<div class="card flush"><div class="tbl-wrap"><table class="t" id="dd-rt"><thead><tr><th class="num">Pick</th><th>Team</th><th>Player</th><th class="no-ph">From</th></tr></thead><tbody>' + o.map(function (x, i) {
+        h += '<div class="card flush"><div class="tbl-wrap"><table class="t" id="dd-rt"><thead><tr><th class="num">Pick</th><th>Team</th><th>Player</th><th class="no-ph">Club</th></tr></thead><tbody>' + o.map(function (x, i) {
           if (look.rd && x.r !== +look.rd || !said(x)) return '';
           return '<tr class="' + (x.t === look.me ? 'mine' : '') + '"><td class="num">' + lab(i) + '</td><td>' + U.teamChip(x.t) + (x.t !== x.f ? '<br><span class="small faint">from ' + esc(U.teamName(x.f)) + '</span>' : '') + '</td><td>' + (x.p ? nameOf(x.p) : '<span class="muted">' + said(x) + '</span>') + '</td><td class="small muted no-ph">' + esc(x.p ? x.p.m : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
       }
@@ -476,7 +486,7 @@
     page.draw = function () {
       var s = board(), o = s.o, at = clockAt(o), n = o.length, h = '', made = [], next = [], x = o[at];
       o.forEach(function (y, i) { if (y.p) made.push(i); else if (i > at && !y.x && next.length < 7) next.push(i); });
-      h = '<div class="bd-top"><b>Dynasty Puck ' + year() + ' prospect draft</b><span class="bd-st">' + (at < 0 ? 'Over' : 'Round ' + x.r + ', pick ' + (at + 1) + ' of ' + n) + '</span><span class="bd-n">' + (s.live || (!s.fin && !DP.E.seasonOver()) ? 'Projected order' : many(made.length, 'pick') + ' made') + '</span></div>';
+      h = '<div class="bd-top"><b>Dynasty Puck ' + year() + ' prospect draft</b><span class="bd-st">' + (at < 0 ? 'Over' : 'Round ' + x.r + ', pick ' + (at + 1) + ' of ' + n) + '</span><span class="bd-n">' + (s.live || (!s.fin && !over()) ? 'Projected order' : many(made.length, 'pick') + ' made') + '</span></div>';
       if (at < 0) {   // the whole draft, a column for each round
         var R = {}; o.forEach(function (y, i) { (R[y.r] = R[y.r] || []).push(i); });
         h += '<div class="dd-tva" style="--n:' + Object.keys(R).length + '">' + Object.keys(R).map(function (r) { return '<div><h2>Round ' + r + '</h2><ol>' + R[r].map(function (i) { return '<li>' + U.teamBadge(o[i].t) + '<b>' + esc(said(o[i])) + '</b></li>'; }).join('') + '</ol></div>'; }).join('') + '</div>';
@@ -497,5 +507,5 @@
     page.draw();
   }
 
-  DP.draftDay = { render: render, clean: clean, board: board, clockAt: clockAt, key: key };
+  DP.draftDay = { render: render, clean: clean, board: board, clockAt: clockAt, key: key, year: year };
 })();

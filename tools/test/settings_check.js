@@ -15,7 +15,8 @@ const FULL = (P) => ({ team: 'CGN', startPage: 'live', favs: ['radar', 'cap'], t
   quick: 'page', quickEnter: true, liveOff: true, zone: 'own', mypage: { v: 1, w: [{ k: 'matchup', s: 2, o: {} }, { k: 'note', s: 1, o: { text: 'Ask about Büchel & <b>his</b> "deal"\nžluťoučký 🏒' } }] },
   watch: { [P.nhl]: { d: '2026-12-01', n: 'Someone O\'Neil', dv: 12.3 }, n8480000: { s: 55.5, r: 12, d: '2026-11-20', n: 'A Prospect' } }, cmp: [P.nhl, P.fa],
   notes: { [P.nhl]: { g: 'keep', t: 'Not for less than two firsts', d: '2026-12-01', n: 'Someone O\'Neil' }, [P.fa]: { g: 'want', d: '2026-12-02', n: 'A Free Agent' } },
-  sign_CGN: { adds: [{ id: P.fa, sal: 2.5, kind: 'fa' }], drops: [P.nhl] }, plan_CGN: { _s: '2027-28', [P.nhl]: { dec: { 1: 3 } }, [P.fa]: { elc: 2 } }, mockq_CGN: ['c:landondupont', 'n8480000'], 'dealkeep:CGN': ['p:' + P.nhl, 'k:2027-1-CGN'], finder_give: P.nhl, finder_get: P.fa });
+  sign_CGN: { adds: [{ id: P.fa, sal: 2.5, kind: 'fa' }], drops: [P.nhl] }, plan_CGN: { _s: '2027-28', [P.nhl]: { dec: { 1: 3 } }, [P.fa]: { elc: 2 } }, mockq_CGN: ['c:landondupont', 'n8480000'],
+  draftday_2027: { y: 2027, o: P.gms.map((t, i) => Object.assign({ r: 1, f: t, t: i === 2 ? P.gms[0] : t }, i === 2 ? { h: 1 } : {}, i === 1 ? { x: 1 } : {}, i ? {} : { p: { k: 'c:landondupont', n: 'Landon "L." DuPont', g: 'D', m: 'Michigan (NCAA)', v: 9.5 } })), on: '2027-06-20', lim: 3 }, 'dealkeep:CGN': ['p:' + P.nhl, 'k:2027-1-CGN'], finder_give: P.nhl, finder_get: P.fa });
 const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: { max: 'SECRET-2' }, fxnet: { token: 'SECRET-3' }, overrides: { players: 'SECRET-4' }, jump: ['player:SECRET-5'], alertTeam: 'SECRET-6', setup_prev: { was: { team: 'SECRET-7' } } };
 
 (async () => {
@@ -25,7 +26,7 @@ const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: 
   // a reload of a file:// page often gets a new process: what was just stored needs a moment to arrive there
   const again = async (page) => { await page.waitForTimeout(200); await page.reload(); await page.waitForFunction(() => window.DP && DP.E && document.querySelector('#main .foot'), null, { timeout: 20000 }); };
   const same = (a, b) => { const s = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, k) => { o[k] = x[k]; return o; }, {}) : x)); return s(a) === s(b); };
-  const ids = (page) => page.evaluate(() => ({ nhl: DP.E.rosters.CGN.filter((p) => p.r && p.ct !== 'MNR')[0].id, fa: DP.E.P.filter((p) => !p.gm && p.r)[0].id }));
+  const ids = (page) => page.evaluate(() => ({ nhl: DP.E.rosters.CGN.filter((p) => p.r && p.ct !== 'MNR')[0].id, fa: DP.E.P.filter((p) => !p.gm && p.r)[0].id, gms: DP.E.teams }));
   const asks = [];
   // (the kit's own `team` would be set again at such a reload, because sessionStorage doesn't move along)
   const S = await K.open({ browser, first: 'settings' }), page = S.page; await put(page, { team: 'ROO' }); await again(page);
@@ -98,7 +99,7 @@ const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: 
     const no = await page.evaluate((L) => Promise.all(L.map((x) => DP.readSetup(x).then(() => 'read', (e) => e.message))), [G.code.slice(0, -20), G.code.replace(/^(DP1z.{30})./, (_, a) => a + (G.code[34] === 'A' ? 'B' : 'A')), G.code.split('.')[0], 'hello', '', '{"k":', '{"a":1}', '[1]', mk(null), 'DP1j!!!.00000000', bomb]);
     no.forEach((m, i) => ok(m !== 'read' && /[a-z ]{10,}/i.test(m) && !/undefined|JSON|Unexpected/.test(m), 'a bad code is refused in words, no. ' + i + ': ' + m));
     const X = '<img src=x onerror="window.__xss=1">', evil = { aur_conn: { token: 'x' }, aur_plan_1: 1, fxnet: 1, nonsense: 1, tint: { d: 'red' }, setup_prev: 1, __proto__x: 1, team: X, theme: X, startPage: X, favs: [X, 'cap'], tabs: ['cap', X, 'fa', 'live'], look: { text: X, accent: X, rows: 'c' }, zone: X, quick: X, quickEnter: 'yes', cmp: [X], navOpen: { [X]: true },
-      watch: { [X]: { d: '2026-01-01', n: 'x' }, abc1: { d: X, n: 'x' }, abc2: { d: '2026-01-01', n: X, s: X } }, mypage: { w: [{ k: X, s: 1 }, { k: 'constructor' }, { k: 'note', s: X, o: { text: X, team: X, n: X, ids: [X], pages: [X] } }] }, plan_CGN: { [X]: { elc: 1 }, abc: { elc: X } }, ['plan_' + X]: {}, sign_CGN: { adds: [{ id: X, sal: 1, kind: 'fa' }], drops: [X] }, 'dealkeep:CGN': [X], mockq_CGN: [X], finder_give: X };
+      watch: { [X]: { d: '2026-01-01', n: 'x' }, abc1: { d: X, n: 'x' }, abc2: { d: '2026-01-01', n: X, s: X } }, mypage: { w: [{ k: X, s: 1 }, { k: 'constructor' }, { k: 'note', s: X, o: { text: X, team: X, n: X, ids: [X], pages: [X] } }] }, plan_CGN: { [X]: { elc: 1 }, abc: { elc: X } }, ['plan_' + X]: {}, sign_CGN: { adds: [{ id: X, sal: 1, kind: 'fa' }], drops: [X] }, 'dealkeep:CGN': [X], mockq_CGN: [X], draftday_2027: { y: 2027, o: [{ r: 1, f: X, t: X, p: { k: X, n: X } }], on: X, lim: X }, finder_give: X };
     const E = await page.evaluate((c) => DP.readSetup(c), mk(evil));
     ok(same(E.ok, { favs: ['cap'], look: { rows: 'c' }, watch: { abc2: { d: '2026-01-01', n: 'abc2' } }, mypage: { v: 1, w: [{ k: 'note', s: 1, o: { text: X, ids: [], pages: [] } }] } }), 'of a made-up code only the sound parts are read: ' + JSON.stringify(E.ok)); ok(E.left >= 12, 'and it says how many were left out: ' + E.left);
     // another device: asked once, everything arrives, what was there is said and comes back
