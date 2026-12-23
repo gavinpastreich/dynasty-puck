@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+/* The instructions the owner and the managers follow, checked against what is really there (about a second, no browser):
+   every link, file, folder, setting, job, check, server option and page address a document names exists; every button
+   it says to press is a text of the site, the server or a GitHub job; and no table row has a cell too many (an unescaped
+   "|" cuts the rest of a row off on GitHub).
+     node tools/test/check_docs.js            Failures say file:line. A renamed button fails here until the text follows it. */
+'use strict';
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..', '..'), at = (p) => path.join(ROOT, p), read = (p) => fs.readFileSync(at(p), 'utf8');
+let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
+const DOCS = ['COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'AUCTION_ROOM', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'IDEAS'].map((x) => 'docs/' + x + '.md');
+const GUIDES = ['tools/guide/guide.html', 'tools/guide/auction_guide.html'];
+const cfg = JSON.parse(read('config/league.json'));
+
+// ---- what the screens say: the site's code without its comments, the auction server, the jobs on GitHub, the setup files
+const walk = (d, re) => fs.readdirSync(at(d), { withFileTypes: true }).reduce((l, e) => l.concat(e.isDirectory() ? walk(d + '/' + e.name, re) : re.test(e.name) ? [d + '/' + e.name] : []), []);
+const plain = (s) => s.replace(/\\'/g, "'").replace(/&amp;/g, '&').replace(/’/g, "'");
+const code = walk('assets/js', /\.js$/).filter((f) => !/\/(fx-|parked\/)/.test(f)).concat(['index.html', 'tools/auction-server/server.js', 'tools/auction-server/test-night.js']);
+const JOBS = walk('.github/workflows', /\.yml$/).map((f) => (/^name: (.+)$/m.exec(read(f)) || [])[1].trim());
+const SCREEN = plain(code.map((f) => read(f).split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l)).join('\n')).join('\n') + '\n' + walk('.github', /\.yml$/).map(read).join('\n'));
+// buttons and pages that aren't ours: GitHub's, Fantrax's, a phone's
+const ELSEWHERE = ['Actions', 'Run workflow', 'Disable workflow', 'Add file', 'Upload files', 'Create new file', 'Commit changes', 'History', 'Settings', 'Secrets and variables', 'Create codespace', 'Delete', '⋯',
+  'Request an API Key', 'My own league', 'Share', 'Add to Home Screen', 'Install app'];
+// a label with a season or a number in it is put together on the screen
+const vague = (t) => t.replace(/\b20\d\d-\d\d\b/g, '\u0000').replace(/\bN\b/g, '\u0000').split('\u0000').map((x) => x.trim()).filter((x) => x.length > 2);
+const shown = (t0) => { const t = t0.replace(/^\+ /, ''); return seen(t); };   // (the plus is a picture there)
+const seen = (t) => ELSEWHERE.includes(t) || JOBS.includes(t) || SCREEN.includes(t) || (vague(t)[0] !== t && vague(t).length > 0 && vague(t).every((x) => SCREEN.includes(x)));
+const routes = new Set((read('assets/js/app.js') + walk('assets/js', /^pages-.*\.js$/).map(read).join('')).match(/(?:DP\.pages(?:\.|\[')|\[')([a-z][\w-]*)/g).map((x) => x.replace(/^.*(?:\.|')/, '')));
+
+// ---- files that don't exist yet, or live on another machine
+const LATER = /^\.\/|<|…|\.\.\.|\*|^\/|^~|2027-28|raw\/(seasons|auctions)\/|board_2030|draft_2027_rookie|^(claude|data\/weeks|contracts\/owner)\/|example\.com|matchup_unread|^league\/|^backups\/|\.env$/;
+const slug = (h) => h.toLowerCase().replace(/`|\*/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[^\w\- ]/g, '').trim().replace(/ /g, '-');
+
+DOCS.forEach((f) => {
+  const src = read(f), lines = src.split('\n'), heads = new Set(lines.filter((l) => /^#+ /.test(l)).map((l) => slug(l.replace(/^#+ /, ''))));
+  let fence = false, cells = 0;
+  lines.forEach((l, i) => {
+    const where = f + ':' + (i + 1) + ' ';
+    if (/^\s*```/.test(l)) { fence = !fence; return; }
+    if (fence) return;
+    // a table's rows have the cells of its heading
+    if (/^\s*\|/.test(l)) { const c = (l.match(/(?<!\\)\|/g) || []).length; if (cells) ok(c === cells, where + 'this row has ' + (c - 1) + ' cells, its table ' + (cells - 1) + ' (write \\| for a bar inside a cell)'); else cells = c; } else cells = 0;
+    // links
+    for (const m of l.matchAll(/\]\(([^)\s]+)\)/g)) {
+      const t = m[1]; if (/^(https?|mailto):/.test(t)) continue;
+      const [p, h] = t.split('#');
+      if (p) ok(fs.existsSync(path.join(path.dirname(at(f)), p)), where + 'the link ' + t + ' leads nowhere');
+      else ok(heads.has(h), where + 'no heading #' + h + ' on this page');
+    }
+    // files, folders and checks
+    for (const m of l.matchAll(/`([^`]+)`/g)) {
+      const t = fs.existsSync(at(m[1])) ? m[1].split(' ')[0].replace(/[^/]*$/, '') : m[1].replace(/^(sudo )?(node|bash|python3?) /, '').split(' ')[0].replace(/:\d+$/, '');
+      if (/^[\w.][\w./-]*\/[\w.-]*$/.test(t) && !LATER.test(m[1]) && !LATER.test(t) && !/^[\w-]+\.[a-z]+\//.test(t)) ok([t, 'docs/' + t, 'assets/js/' + t].some((x) => fs.existsSync(at(x))), where + 'no file or folder ' + t);
+      else if (/^(auction|check|summer|site|live)[\w]*\.(js|py)$/.test(t) && f !== 'docs/GO_LIVE.md') ok(fs.existsSync(at('tools/test/' + t)), where + 'no check ' + t);
+    }
+    // what it says to press: a bold text after "press", "tap", "open", "choose" ..., or in a row of → steps
+    const press = l.replace(/\]\([^)]*\)/g, ']');
+    for (const m of press.matchAll(/(?:\b(?:[Pp]ress|[Tt]ap|[Oo]pen|[Cc]hoose|[Tt]ick|[Pp]ick)(?: the)? |→ )\*\*([^*]+)\*\*|\*\*([^*]+)\*\*(?= →)/g)) {
+      const t = plain((m[1] || m[2]).replace(/[.,:]$/, '').replace(/`/g, '')).trim();
+      if (/^(the |https?:)/i.test(t)) continue;
+      ok(shown(t), where + 'nothing on the screen says "' + t + '"');
+    }
+    for (const m of l.matchAll(/dynasty-puck\/(?:staging\/)?#\/([\w-]+)/g)) ok(routes.has(m[1]), where + 'no page #/' + m[1]);
+  });
+  // the jobs a text sends somebody to
+  for (const m of src.matchAll(/\*\*Actions\*\* → \*\*([^*]+)\*\*/g)) ok(JOBS.includes(m[1]), f + ' no job called "' + m[1] + '" in .github/workflows');
+});
+
+// ---- the guides: every page they link to, every bold label that is a name on the screen
+GUIDES.forEach((f) => {
+  const s = read(f);
+  for (const m of s.matchAll(/\[\[([\w-]+)[^|\]]*\|/g)) ok(routes.has(m[1]), f + ' links to a page that isn\'t there: ' + m[1]);
+  for (const m of s.matchAll(/(?:[Pp]ress|[Tt]ap|→) <b>([^<{]+)<\/b>/g)) { const t = plain(m[1]).replace(/[.,:]$/, ''); ok(shown(t), f + ' nothing on the screen says "' + t + '"'); }
+});
+
+// ---- the commissioner's table of settings: each one exists, and none is missing from it
+{
+  const t = read('docs/COMMISSIONER.md'), a = t.indexOf('| Setting | Meaning |'), rows = t.slice(a, t.indexOf('\n\n', a)).split('\n').slice(2), named = new Set();
+  rows.forEach((r) => (r.split('|')[1].match(/`(\w+)`/g) || []).forEach((k) => named.add(k.replace(/`/g, ''))));
+  ok(named.size > 15, 'the table of settings is in docs/COMMISSIONER.md');
+  named.forEach((k) => ok(k in cfg, 'docs/COMMISSIONER.md explains `' + k + '`, which isn\'t in config/league.json'));
+  // (the season's own four are in the new-season checklist)
+  Object.keys(cfg).filter((k) => !/^_|(N|n)ote$/.test(k)).forEach((k) => ok(named.has(k) || new RegExp('`' + k + '`').test(t), 'config/league.json has `' + k + '`, docs/COMMISSIONER.md doesn\'t mention it'));
+}
+// ---- the auction server's options, both ways, and the list of its checks
+{
+  const t = read('docs/AUCTION_ROOM.md'), srv = read('tools/auction-server/server.js') + read('tools/auction-server/alerts.js'), a = t.indexOf('| Flag | Environment |'), tab = t.slice(a, t.indexOf('\n\n', a));
+  const have = new Set([...srv.matchAll(/(?:arg|flag)\('(--[\w-]+)'/g)].map((m) => m[1])), say = new Set((tab.match(/`(--[\w-]+)/g) || []).map((x) => x.slice(1)));
+  ok(say.size > 10, 'the table of server options is in docs/AUCTION_ROOM.md');
+  say.forEach((x) => ok(have.has(x), 'docs/AUCTION_ROOM.md: the server has no option ' + x));
+  (t.match(/\bAUCTION_[A-Z_]+\b/g) || []).forEach((x) => ok(/^AUCTION_(ROOM|SUMMER|TEST_NIGHT|DECISIONS|QUICK_GUIDE)$/.test(x) || [srv, read('tools/auction-server/deploy/docker-compose.yml'), read('tools/auction-server/deploy/env.example')].some((s) => s.includes(x)), 'docs/AUCTION_ROOM.md: nothing reads ' + x));
+  const sec = t.slice(t.indexOf('\n## Tests'));
+  fs.readdirSync(at('tools/test')).filter((x) => /^(check_auction_\w+|auction_\w*check|auction_soak|auction_https_rehearsal)\.js$/.test(x)).forEach((x) => ok(sec.includes('`' + x + '`'), 'docs/AUCTION_ROOM.md, "Tests", leaves out ' + x));
+}
+console.log(`${n - fails}/${n} checks of the instructions passed`);
+process.exit(fails ? 1 : 0);

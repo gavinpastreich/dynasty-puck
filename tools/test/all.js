@@ -16,7 +16,7 @@ const { spawn, execFileSync } = require('child_process'), fs = require('fs'), os
 const ROOT = path.join(__dirname, '..', '..'), arg = process.argv.slice(2), opt = (n, d) => { const a = arg.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
 // [name, arguments, how much of the machine it takes]
 const G = {
-  numbers: ['check_names', 'check_trade', 'check_tradeday', 'check_season', 'check_weekly', 'check_proj', 'check_draft', 'check_radar', 'check_deals', 'check_scoreboard', 'check_gate',
+  numbers: ['check_names', 'check_docs', 'check_trade', 'check_tradeday', 'check_season', 'check_weekly', 'check_proj', 'check_draft', 'check_radar', 'check_deals', 'check_scoreboard', 'check_gate',
     'check_why', 'check_alerts', 'check_fantrax.py', 'check_pbpcor.py', 'check_avail.py', 'check_dfo.py', 'check_depthlog.py', 'check_nhlmoves.py', 'check_gamelog.py', 'check_nhlteams.py', 'check_live.py', 'check_wjclog.py', 'check_wjcresults.py', 'check_sources.py'],
   // (one per line: helpers add theirs at the same time)
   pages: [...parts('browser_check', 3, 'pages'), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]),
