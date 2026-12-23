@@ -778,14 +778,14 @@
   };
   // A page left open (a tab, the site on a phone's home screen): a night's refresh can have come since. Looked up when somebody
   // comes back to it or opens another page, once an hour at most, by the address of the data in the published page (?v=, made by
-  // tools/bundle_site.py). 'no-store' also keeps sw.js out of it: a newer page without its files is no offline copy
+  // tools/bundle_site.py). sw.js leaves ?look= alone: a newer page without its files is no offline copy
   var newer = false, looked = Date.now(), DATA_V = /data\/start\.js\?v=(\w+)/;
   var newNote = '<div class="callout info small" role="status" data-note="new"><b>There are newer numbers</b> than the ones this page was opened with. <button type="button" class="btn sm" onclick="location.reload()">Show them</button></div>';
   DP.lookEvery = 36e5;
   function lookNewer() {
     var s = U.qs('script[src^="data/start.js?v="]'); if (newer || !s || !window.fetch || navigator.onLine === false || Date.now() - looked < DP.lookEvery) return;
     looked = Date.now();
-    fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+    fetch(location.pathname + '?look=' + looked, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
       var v = DATA_V.exec(t), m = U.qs('#main'), old = U.qs('[data-note=old]', m); if (!v || v[1] === DATA_V.exec(s.getAttribute('src'))[1]) return;
       newer = true; if (!NO_NOTE.test(current) && U.qs('.foot', m)) { if (old) old.remove(); m.insertAdjacentHTML('afterbegin', newNote); }
     }).catch(function () { /* no connection: next time */ });
