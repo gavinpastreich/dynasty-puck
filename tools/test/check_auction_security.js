@@ -209,6 +209,14 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok((await call('GET', '/api/devices', CM)).code === 403 && (await call('GET', '/api/devices', tok.ROO)).code === 403 && (await call('GET', '/api/me', tok.ROO)).j.me.t === 'ROO', '... the old commissioner devices lost the tools, and a team stays signed in as its team');
   }
 
+  // ---- HQ's update before the opening sets every team's cap space: the history says whose moved, and by how much
+  {
+    const T0 = Date.now(), cap = (n) => ({ com: [n, 0], adj: [0] }), doc = setupDoc(); doc.settings.caps = [9000, 9000]; doc.teams.forEach((t) => { t.cap = cap(4000); });
+    const S = A.create(doc, T0), teams = TEAMS.map((t, i) => ({ t, spots: i === 1 ? 7 : 8, cap: cap(i === 0 ? 2500 : 4000) }));
+    const r = A.apply(S, { at: T0 + 1000, by: { c: 1 }, a: { type: 'cm.sync', teams, pool: doc.pool, caps: [9000, 9000] } }), x = S.log[S.log.length - 1].x;
+    ok(r.ok && /Team ROO \$50\.0M → \$65\.0M; Team SPG open spots 8 → 7\)/.test(x), 'an HQ update names the teams it changed: ' + (r.err || x));
+  }
+
   await kill();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction security: ' + pass + ' checks passed, ' + fail + ' failed');

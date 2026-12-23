@@ -1297,10 +1297,17 @@
     });
     out.lost = lost;
     S.teams.forEach(function (x) { Object.keys(S.maxes[x.t]).forEach(function (pid) { if (N.pool[pid] && !N.pool[pid].out) N.maxes[x.t][pid] = S.maxes[x.t][pid]; }); });
-    var tc = S.teams.filter(function (x) { var n = teamOf(N, x.t); return n.spots !== x.spots || n.budget !== x.budget || JSON.stringify(n.cap.com) !== JSON.stringify(x.cap ? x.cap.com : []); }).length;
+    // each team it moved and by how much: its cap space is what it bids with, and only the commissioner sees the preview
+    var td = S.teams.map(function (x) {
+      var n = teamOf(N, x.t), d = [];
+      if (n.budget !== x.budget) d.push(A.fmtM(x.budget) + ' → ' + A.fmtM(n.budget));
+      if (n.spots !== x.spots) d.push('open spots ' + x.spots + ' → ' + n.spots);
+      if (!d.length && JSON.stringify(n.cap.com) !== JSON.stringify(x.cap ? x.cap.com : [])) d.push('later seasons');
+      return d.length ? x.name + ' ' + d.join(', ') : '';
+    }).filter(Boolean), tc = td.length;
     var ins = Object.keys(N.pool).filter(function (p) { return !S.pool[p]; }).length, outs = Object.keys(S.pool).filter(function (p) { return !N.pool[p]; }).length;
     if (JSON.stringify(caps0) !== JSON.stringify(N.settings.caps)) ch.push(A.setChange('caps', caps0, N.settings.caps));
-    ch.push(tc + ' team' + (tc === 1 ? '\'s' : 's\'') + ' cap or spots changed', ins + ' player' + (ins === 1 ? '' : 's') + ' into the pool, ' + outs + ' out');
+    ch.push(tc + ' team' + (tc === 1 ? '\'s' : 's\'') + ' cap or spots changed' + (tc ? ' (' + td.join('; ') + ')' : ''), ins + ' player' + (ins === 1 ? '' : 's') + ' into the pool, ' + outs + ' out');
     // a budget the commissioner set is a difference from HQ's: where HQ's number moved, the history says so
     S.teams.forEach(function (x) { var n = teamOf(N, x.t), own = ownBudget(S, x); if (own && n.budget !== x.budget) ch.push(x.name + '\'s budget, set by hand, ' + A.fmtM(x.budget) + ' → ' + A.fmtM(n.budget) + ' (HQ\'s number ' + (own > 0 ? 'plus ' : 'less ') + A.fmtM(Math.abs(own)) + ')'); });
     if (kept) ch.push(kept + ' contract call' + (kept === 1 ? '' : 's') + ' kept');
