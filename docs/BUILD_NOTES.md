@@ -3101,6 +3101,10 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   urgent first (rank); `notes` are facts nobody can act on now (past the graduation limit, World Juniors). A line with `sec` opens
   the Team Hub on that card, whatever view was used last. The week in progress is locked, so it is never on the list. The home
   page's hero keeps games today, the best pickup and the deadline (the old to-do list is still there if the card can't be made).
+- **assets/js/chat.js**: the same thing as text for the group chat (plan 9.6). `DP.chat.player/lineup/matchup/trade` build the lines from the
+  objects the page already has, `DP.chat.card(spec)` turns any `DP.shareCard` picture's rows into text (give the picture its own with `spec.chat`),
+  `DP.chat.btn(kind, arg)` is the button and `DP.chat.make[kind]` the page's own text for it. Team names, never codes; a player's link has `%2A` for `*`,
+  because chats read `*...*` as bold. Test: `tools/test/chat_check.js`.
 - **assets/js/notes.js**: your own tags and notes on players (plan 9.4), in `dp_notes` on this device only. `DP.notes.tag(p)` gives a
   tag only while it fits who owns him (untouchable / would trade: yours; target / not interested: anyone else's), so a trade never leaves
   an old tag at work. `DP.notes.off(p)` is what every trade idea asks before it offers or suggests a player: the Trade Finder both ways,

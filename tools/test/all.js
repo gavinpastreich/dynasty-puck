@@ -19,10 +19,11 @@ const G = {
   numbers: ['check_trade', 'check_season', 'check_weekly', 'check_proj', 'check_draft', 'check_radar', 'check_deals', 'check_scoreboard', 'check_gate',
     'check_why', 'check_fantrax.py', 'check_pbpcor.py', 'check_avail.py', 'check_dfo.py', 'check_depthlog.py', 'check_nhlmoves.py', 'check_gamelog.py', 'check_nhlteams.py', 'check_live.py', 'check_wjclog.py', 'check_sources.py'],
   // (one per line: helpers add theirs at the same time)
-  pages: [...sweep(3), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]),
+  pages: [...parts('browser_check', 3, 'pages'), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]),
     ...['--phone', '--desk', '--keys'].map((x) => ['a11y_check', [x]]),
     'speed_check',
-    'interact_check',
+    ...parts('interact_check', 4, 'buttons'),
+    'chat_check',
     'links_check',
     'agree_check',
     'tables_check',
@@ -44,10 +45,10 @@ const G = {
     'auction_guard_browser_check', 'auction_turns_browser_check', 'auction_night_browser_check', 'auction_entry_browser_check', 'auction_game_browser_check', 'check_auction_security'],
   app: ['check_app', 'check_appscore', 'check_server', 'check_shared', 'check_guard', 'check_hardening', 'check_restore', 'check_dm', 'check_watch', 'check_webpush', 'check_maillink', 'check_passkey']
 };
-// every page at two sizes, in n parts (browser_check.js knows the pages)
-function sweep(n) {
-  const m = /: (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(__dirname, 'browser_check.js'), 'utf8')), r = m ? eval(m[1]) : [], out = [];   // eslint-disable-line no-eval
-  for (let i = 0; i < n; i++) out.push(['browser_check', r.filter((_, j) => j % n === i), 1, 'pages, part ' + (i + 1) + ' of ' + n, { SHOTS: path.join(os.tmpdir(), 'dp-shots-' + i) }]);
+// a check that walks a list of pages, in n parts (the check itself knows the pages)
+function parts(check, n, what) {
+  const m = /: (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(__dirname, check + '.js'), 'utf8')), r = m ? eval(m[1]) : [], out = [];   // eslint-disable-line no-eval
+  for (let i = 0; i < n; i++) out.push([check, r.filter((_, j) => j % n === i), 1, what + ', part ' + (i + 1) + ' of ' + n, { SHOTS: path.join(os.tmpdir(), 'dp-shots-' + i) }]);
   return out;
 }
 const file = (n) => /\.py$/.test(n) ? n : n + '.js';

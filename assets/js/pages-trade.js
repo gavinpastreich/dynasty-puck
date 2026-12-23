@@ -322,7 +322,7 @@
     });
     h = h.replace('\u0001PHSUM\u0001', '<ul class="ph-only small" style="margin:0 0 8px;padding-left:18px">' + phSum.join('') + '</ul>');
     h += '</tbody></table></div><p class="small muted">Value = dynasty value under the lens (discounted category wins)' + (late ? ', from ' + DP.sy(1) + ' on: a deal made now can\'t help the ' + DP.sy(0) + ' season any more, so its category wins, finish and playoff odds aren\'t shown' : '. Δ exp. cat wins re-optimizes each team\'s weekly lineups over the regular-season weeks still to lock, against its real schedule') + '. Cap space = the team\'s own ' + DP.sy(0) + ' cap minus payroll (IR salaries are off the cap); negative = over the cap, in red. "With IR back" = the space left once the IR players the projection has playing again this season are activated (their salaries count again, and the odds count on their games).</p>' +
-      '<div class="controls">' + (late ? '' : '<button class="btn" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn" id="tr-img">' + ui.icon('image') + 'Image</button><span id="tr-odds-out" class="small"></span></div></div>';
+      '<div class="controls">' + (late ? '' : '<button class="btn" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn" id="tr-img">' + ui.icon('image') + 'Image</button><button class="btn" id="tr-text">' + ui.icon('copy') + 'Copy as text</button><span id="tr-odds-out" class="small"></span></div></div>';
     // multi-year cap
     h += '<div class="u-mt card"><h2>Multi-year cap impact</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('') + '</tr></thead><tbody>' +
       capRows.map(function (r) {
@@ -348,6 +348,7 @@
     U.qs('#tr-share', box).addEventListener('click', function () {
       U.copy(location.href, 'Link copied. Paste it in the league chat.');
     });
+    U.qs('#tr-text', box).addEventListener('click', function () { DP.chat.copy(DP.chat.trade(teams, moves, location.href)); });
     U.qs('#tr-img', box).addEventListener('click', function () {
       var rows = [];
       teams.forEach(function (t) {
@@ -361,7 +362,7 @@
             : { kind: 'team', t: m.from, text: 'Cap space, ' + DP.sy(0), right: U.m(a.amt, 1) });
         });
       });
-      DP.shareCard({ title: 'Trade proposal', sub: teams.map(U.teamName).join(' · '), rows: rows, foot: location.href.length < 110 ? location.href : ((DP.meta.alerts || {}).siteUrl || '') + ' · Trade Machine' }, 'dynasty-puck-trade.png');
+      DP.shareCard({ title: 'Trade proposal', sub: teams.map(U.teamName).join(' · '), rows: rows, chat: DP.chat.trade(teams, moves, location.href), foot: location.href.length < 110 ? location.href : ((DP.meta.alerts || {}).siteUrl || '') + ' · Trade Machine' }, 'dynasty-puck-trade.png');
     });
     var oddsRun = null;
     if (!late) U.qs('#tr-odds', box).addEventListener('click', function () {

@@ -61,7 +61,7 @@
       var wk = E.weeks[wi];
       var side1 = function (t, win, ex) { return DP.statTile(U.teamName(t) + ' wins the week', U.pct(win), U.fmt(ex, 1) + ' of ' + E.NC + ' categories expected'); };
       h += '<div class="stats">' + side1(a, mc.win, expA) + side1(b, mc.loss, expB) + '</div>' +
-        '<p class="small muted u-mts"><b>' + U.pct(mc.tie) + '</b> to end level' + (wk.po ? ' (goes to the higher seed in the playoffs, the site\'s assumption)' : '') + '. ' + (useSet ? 'Both lineups as set in Fantrax' : 'Both teams\' best lineups') + ', ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks. ' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ', ' + wk.days + ' days.' + (wk.po && !E.opponent(a, wi) && a === me ? ' ' + DP.noOppText(a, wi) : wk.po && E.opponent(a, wi) !== b ? ' Playoff pairings depend on the final seeds: see the <a href="#/playoffs">Playoff Picture</a>.' : '') + '</p><div id="m-alt"></div>';
+        '<p class="small muted u-mts"><b>' + U.pct(mc.tie) + '</b> to end level' + (wk.po ? ' (goes to the higher seed in the playoffs, the site\'s assumption)' : '') + '. ' + (useSet ? 'Both lineups as set in Fantrax' : 'Both teams\' best lineups') + ', ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks. ' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ', ' + wk.days + ' days.' + (wk.po && !E.opponent(a, wi) && a === me ? ' ' + DP.noOppText(a, wi) : wk.po && E.opponent(a, wi) !== b ? ' Playoff pairings depend on the final seeds: see the <a href="#/playoffs">Playoff Picture</a>.' : '') + '</p><div id="m-alt"></div><div class="controls u-mts">' + DP.chat.btn('matchup', '') + '<button type="button" class="btn sm" id="m-img">' + ui.icon('image') + 'Share as image</button></div>';
       var lw0 = E.lockWeek(), wlab0 = wk.po ? 'Playoffs round ' + wk.po : 'Week ' + w;
       if (lw0 === null || wi < lw0) h += '<div class="callout small">' + esc(wlab0) + (wi === E.nowWeek() ? ' is under way' : ' has been played') + ': this simulates it from the start with ' +
         (useSet ? 'the lineups as set in Fantrax' : 'each team\'s best lineup') + ', not the lineups that locked or the games so far. <a href="' + U.hash('live', null, { w: w }) + '">Live</a> has the score' + (wi === E.nowWeek() ? ' and the odds from here' : '') + '.</div>';
@@ -83,8 +83,20 @@
       var dist = Object.keys(mc.dist).map(function (k) { return [k, mc.dist[k]]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 6);
       h += '<p class="small muted">Most likely final scores (' + esc(U.teamName(a)) + '–' + esc(U.teamName(b)) + '): ' + dist.map(function (d) { return d[0] + ' (' + U.pct(d[1] / DP.WEEK_SIMS) + ')'; }).join(', ') + '</p></div>';
       h += (scout ? '<div class="mu-side"><div class="card" id="m-beat"><p class="small muted">Trying lineups…</p></div><div id="m-them"></div></div>' : '') + '</div>';
-      h += '<div class="u-mt card"' + (Object.keys(excl).length ? '' : ' data-fold="Who starts for each team; take a player out to see what changes"') + '><h2>Starting lineups</h2><div class="hint">' + (useSet ? 'As set in Fantrax' + esc(U.fxAsOf()) : 'Each team\'s best 12F / 6D / 2G for the week') + '. G = NHL games that week. Click ✕ to take a player out (injury what-if).</div><div class="grid g2">' + side(A, a, wi, excl, q) + side(B, b, wi, excl, q) + '</div></div>';
+      h += '<div class="u-mt card"' + (Object.keys(excl).length ? '' : ' data-fold="Who starts for each team; take a player out to see what changes"') + '><h2>Starting lineups</h2><div class="hint">' + (useSet ? 'As set in Fantrax' + esc(U.fxAsOf()) : 'Each team\'s best 12F / 6D / 2G for the week') + '. G = NHL games that week. Click ✕ to take a player out (injury what-if).</div><div class="grid g2">' + side(A, a, wi, 'a') + side(B, b, wi, 'b') + '</div></div>';
       el.innerHTML = h;
+      var how = useSet ? 'lineups as set in Fantrax' : 'both best lineups', gone = Object.keys(excl).map(function (id) { return E.byId[id].n; });
+      if (gone.length) how += ', without ' + gone.join(' and ');
+      var M = { w: w, a: a, b: b, mc: mc, pr: pr, how: how, hash: U.hash('matchup', null, { w: w, a: a, b: b, x: q.x, inj: q.inj, set: q.set }) };
+      DP.chat.make.matchup = function () { return DP.chat.matchup(M); };
+      DP.chat.make.lineup = function (k) { return DP.chat.lineup(k === 'a' ? a : b, (k === 'a' ? A : B).lu, wi, (useSet ? 'As set in Fantrax' : 'Best lineup, projected') + (gone.length ? ', without ' + gone.join(' and ') : '')); };
+      U.qs('#m-img', el).addEventListener('click', function () {
+        var T = DP.chat.matchup(M).split('\n').slice(2).filter(function (x) { return /(ahead|grabs): /.test(x); });
+        var rows = [{ kind: 'game', a: a, b: b, sa: U.pct(mc.win), sb: U.pct(mc.loss), win: mc.win > mc.loss ? a : b, note: 'level ' + U.pct(mc.tie) }];
+        T.forEach(function (x) { var i = x.indexOf(': '); rows.push({ kind: 'head', text: x.slice(0, i) }, { kind: 'text', text: x.slice(i + 2) }); });
+        rows.push({ kind: 'text', text: 'Projected, ' + how, muted: true });
+        DP.shareCard({ title: DP.chat.week(wi).replace(/ \(.*/, ''), sub: DP.chat.week(wi).replace(/^[^(]*\(|\)$/g, '') + ' · who wins the week', rows: rows, chat: DP.chat.matchup(M), foot: DP.chat.link(M.hash) }, 'dynasty-puck-week-' + w + '-' + a + '-' + b + '.png');
+      });
       if (scout) setTimeout(function () {   // a moment later: it tries a few lineups
         var box = U.qs('#m-them', el); if (!box || !document.body.contains(box)) return;
         var X = DP.scoutData(us, wi);
@@ -115,14 +127,14 @@
     pr.forEach(function (x, c) { var p = x.w + x.t / 2; G[p >= 0.8 ? 0 : p >= 0.6 ? 1 : p > 0.4 ? 2 : p > 0.2 ? 3 : 4].push(DP.E.CATS[c].l); });
     return '<p class="small mu-tags">' + G.map(function (g, i) { return g.length ? '<span><span class="badge ' + T[i][1] + '">' + esc(T[i][0]) + '</span> ' + g.map(esc).join(', ') + '</span>' : ''; }).join('') + '</p>';
   };
-  function side(agg, t, wi, excl, q) {
+  function side(agg, t, wi, key) {
     var E = DP.E, lu = agg.lu;
     var row = function (x) {
       var g = E.games(x.p, wi);
       return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + ui.injBadge(x.p) + '<span class="gms">' + g.N + 'G</span>' + DP.oppTag(x.p, g) + '<button class="btn sm ghost xout" data-out="' + esc(x.p.id) + '" title="Take out of the lineup" aria-label="Remove ' + esc(x.p.n) + '">✕</button></div>';
     };
     var ng = E.sum(lu.F.concat(lu.D).map(function (x) { return E.games(x.p, wi).N; }));
-    return '<div><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</h3><p class="small muted">' + ng + ' skater games · goalies ' + U.fmt(agg.m.GGP, 1) + ' exp GP</p><div class="lineup" style="grid-template-columns:1fr">' + lu.F.concat(lu.D, lu.G).map(row).join('') + '</div></div>';
+    return '<div><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</h3><p class="small muted">' + ng + ' skater games · goalies ' + U.fmt(agg.m.GGP, 1) + ' exp GP</p><div class="lineup" style="grid-template-columns:1fr">' + lu.F.concat(lu.D, lu.G).map(row).join('') + '</div><p class="u-mts">' + DP.chat.btn('lineup', key, 'Copy this lineup') + '</p></div>';
   }
 
   // ------------------------------------------------------------ the season simulation with other settings
