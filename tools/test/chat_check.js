@@ -10,7 +10,7 @@ const JUNK = /undefined|NaN|\[object|<|>|&[a-z]+;|null/;
   const S = await K.open({ phone: true, team: 'ROO', first: 'matchup' }), { page, errs, browser } = S, sent = [];
   page.on('request', (r) => { if (/^https?:/.test(r.url()) && r.postData()) sent.push(r.url()); });
   const go = (r) => K.go(page, r, 30000), wide = () => page.evaluate(() => document.documentElement.scrollWidth > 391);
-  await page.evaluate(() => { window.__t = []; DP.U.copy = (t) => window.__t.push(t); });
+  await page.evaluate(() => { window.__t = []; window.__copy = DP.U.copy; DP.U.copy = (t) => window.__t.push(t); });
   const last = () => page.evaluate(() => window.__t[window.__t.length - 1]);
   const codes = await page.evaluate(() => DP.E.teams.filter((t) => DP.U.teamName(t) !== t));
   const clean = (t, what) => { const c = codes.filter((x) => new RegExp('(^|[^\\w=/])' + x.replace(/[^\w]/g, '\\$&') + '($|[^\\w])').test(t.split('\n').filter((l) => !/#\//.test(l)).join('\n'))); ok(!JUNK.test(t) && !c.length, what + ': plain text, team names', JUNK.exec(t) || c); };
@@ -69,6 +69,18 @@ const JUNK = /undefined|NaN|\[object|<|>|&[a-z]+;|null/;
     await page.evaluate(() => document.querySelector('#tr-img').click()); await page.waitForSelector('#sh-text'); await page.waitForTimeout(500); await page.tap('#sh-text'); ok(await last() === t, 'trade: the picture\'s text is the same');
     await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   } else ok(false, 'trade: the page shows the deal and its buttons');
+
+  // ---- every button that copies an address (U.copy itself this time): the stars around a player's id are %2A in it, and it opens the same page
+  await page.evaluate(() => { const f = DP.U.copy; window.__stub = f; DP.U.copy = window.__copy; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__t.push(t); return Promise.resolve(); } } }); });
+  const link = async (what, route, btn, back) => {
+    await go(route); await page.waitForSelector(btn, { state: 'attached', timeout: 20000 }); const want = await page.evaluate(back), was = await page.evaluate(() => window.__t.length); await page.evaluate((b) => document.querySelector(b).click(), btn);
+    const u = await last(); ok(await page.evaluate(() => window.__t.length) === was + 1 && /#\/\S*%2A\w+%2A/.test(u) && !/\*/.test(u), what + ': the copied link has no star in it', u);
+    await go('rules'); await go(/#\/(\S+)/.exec(u)[1]); await page.waitForSelector(btn, { state: 'attached', timeout: 20000 }); ok(JSON.stringify(await page.evaluate(back)) === JSON.stringify(want) && want.length > 1, what + ': and opens the same', [want, await page.evaluate(back)]);
+  };
+  await link('Trade Machine', 'trade?p=' + encodeURIComponent(tr.b), '#tr-share', () => [...document.querySelectorAll('#main a.plink')].slice(0, 4).map((a) => a.textContent).concat(document.querySelector('h1').textContent));
+  await link('Compare', 'compare?ids=' + tr.a + ',' + tr.b, '#c-share', () => [...document.querySelectorAll('[data-rmc]')].map((b) => b.dataset.rmc));
+  await go('player/' + tr.a); await page.evaluate(() => DP.jumpFind('copy a link to this page').find((x) => x.key === 'act:link').run()); t = await last(); ok(/#\/player\/%2A\w+%2A$/.test(t), 'search box, "Copy a link to this page": no star in it', t);
+  ok(await page.evaluate(() => { DP.U.copy('*Bold* and https://x.y/#/player/*01*?a=*2*, *more*'); return window.__t.pop(); }) === '*Bold* and https://x.y/#/player/%2A01%2A?a=%2A2%2A, *more*', 'only addresses are changed'); await page.evaluate(() => { DP.U.copy = window.__stub; });
 
   // ---- pictures without their own text: made from their rows
   await go('power'); await page.waitForSelector('#pw-img'); await page.evaluate(() => document.querySelector('#pw-img').click()); await page.waitForSelector('#sh-text'); await page.waitForTimeout(500); await page.tap('#sh-text');

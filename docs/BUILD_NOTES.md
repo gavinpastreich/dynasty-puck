@@ -3149,7 +3149,8 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
 - **assets/js/chat.js**: the same thing as text for the group chat (plan 9.6). `DP.chat.player/lineup/matchup/trade` build the lines from the
   objects the page already has, `DP.chat.card(spec)` turns any `DP.shareCard` picture's rows into text (give the picture its own with `spec.chat`),
   `DP.chat.btn(kind, arg)` is the button and `DP.chat.make[kind]` the page's own text for it. Team names, never codes; a player's link has `%2A` for `*`,
-  because chats read `*...*` as bold. Test: `tools/test/chat_check.js`.
+  because chats read `*...*` as bold. `U.copy` does that to every address in what it copies (`U.noStars`), so all "Copy link"
+  buttons have it. Test: `tools/test/chat_check.js`.
 - **assets/js/step.js**: one step at a time (plan 9.10). `DP.steppers()` (called by the page observer in app.js) puts a ‹ and a › beside the
   selects in `LISTS`; the neighbour is by number, because some week lists run newest first. A tap on a player's name remembers the list it was
   in (its column in a table, else its list or card; only rows on the screen) in sessionStorage `dp_trail`, and `DP.trailBar(p)` draws
