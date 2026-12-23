@@ -710,6 +710,9 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   what is in it, except behind a check (`if (DP.AU)`); a page of the app that needs a part is named in `USES` in app.js (the
   Offseason Planner). A part fits only the app it was built with: after a release it reloads an older page, once. Test:
   `node tools/test/parts_check.js`. New news goes on top of `DP.NEWS` in pages-info.js; move the last ones to pages-about.js now and then.
+- **Without a connection** (`sw.js`, `DP.offlineOn` in app.js): the worker only sees what is asked for once it runs, so on a first visit the page
+  hands it its own files eight seconds later, out of the browser's cache, plus the parts not opened yet (not on a device that saves data). One visit is
+  then enough for all 64 pages. Only on the live site (https, not /staging/). Test: `node tools/test/offline_check.js`.
 - **Data in two files (2026-12-23).** Where index.html has the comment `<!-- data: ... -->`, bundle_site.py also publishes the nightly data
   as `data/start.js` (343 KB on the wire: what every page and the value model need) and `data/more.js` (281 KB: the Radar's history and
   headlines, the draft class, last summer's draft, and players' season lines, career lines, Tk/Cor details, height and weight). The app

@@ -707,6 +707,21 @@
     if (e) console.error(e);
     U.qs('#main').innerHTML = '<div class="callout bad" role="alert"><p><b>The league\'s data didn\'t load, so there is nothing to show yet.</b></p><p>One file is missing or came through only in part. That is usually the connection, or the site being refreshed at this very minute.</p><p>' + retry + '</p></div>';
   }
+  // The offline copy (sw.js). The worker only sees what is asked for once it runs, so on a first visit the files of this page
+  // are handed to it after the page is done, out of the browser's own cache: one visit is enough to open the site on a plane.
+  // The parts not opened yet (Rules & Methods, the auction room's pages) are fetched then too, unless the device saves data
+  DP.offlineOn = function (wait) {
+    if (!('serviceWorker' in navigator) || !window.caches) return Promise.resolve();
+    var first = !navigator.serviceWorker.controller, part = function (k) { return CODE[k] ? [new URL(CODE[k].src, location.href).href] : []; };
+    return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function () { return new Promise(function (go) { setTimeout(go, wait || 0); }); })
+      .then(function () { return caches.open('dp-v1'); }).then(function (c) {   // (the name in sw.js)
+        var L = first ? [location.href.split('#')[0]].concat(performance.getEntriesByType('resource').map(function (e) { return e.name; })) : [];
+        if (!(navigator.connection || {}).saveData) L = L.concat(part('more'), part('about'), part('auction'));
+        return Promise.all(L.filter(function (u, i) { return u.indexOf(location.origin + '/') === 0 && !/\/api\//.test(u) && L.indexOf(u) === i; }).map(function (u) {
+          return c.match(u).then(function (r) { return r || fetch(u, { cache: 'force-cache' }).then(function (x) { return x.ok ? c.put(u, x) : 0; }); }).catch(function () { /* next time */ });
+        }));
+      }).catch(function () { /* no offline copy here */ });
+  };
   function boot() {
     if (DP.oldShell) return;   // util.js is fetching the page this code belongs to
     if (!DP.league || !DP.meta || !(DP.players || []).length) return noData();
@@ -810,10 +825,8 @@
     if (document.readyState === 'complete') rest(); else window.addEventListener('load', rest);
     // a device that has been in the auction room gets its code once this page is done, before the first tap there
     if (U.store.get('aur_in', null) || U.store.get('aur_conn', null)) setTimeout(function () { DP.loadPart('auction'); }, 4000);
-    // the site on a home screen keeps working offline (sw.js), Rules & Methods included: fetched once, well after everything else
-    if (!DP.STAGING && window.matchMedia && matchMedia('(display-mode: standalone)').matches) setTimeout(function () { DP.loadPart('about'); }, 15000);
     // offline copy (sw.js): only on the real site, never on file:// or a local server
-    try { if (!DP.STAGING && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) { /* ignore */ }
+    if (!DP.STAGING && location.protocol === 'https:') DP.offlineOn(8000);
     // the preview copy says what it is, with a way back to the live site
     if (DP.STAGING) document.body.insertAdjacentHTML('afterbegin', '<div class="staging-bar" role="note">Preview: the next version of Dynasty Puck HQ, for review. Your settings here are separate. <a href="../">Live site →</a></div>');
     // (not on the auction room's pages: they say themselves when the auction server can't be reached)
