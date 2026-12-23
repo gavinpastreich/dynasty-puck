@@ -1073,7 +1073,7 @@
       el.innerHTML = pageHead('🔨 Auction room') +
         '<div class="aur" data-sec="' + (AU.sec || 'bids') + '"><div class="aur-main"><div id="aur-since"></div><div id="aur-alhint"></div><div id="aur-turn"></div><div id="aur-filter"></div><div id="aur-lots"></div><div id="aur-done"></div></div>' +
         '<aside class="aur-side"><div class="card" id="aur-nom"></div><div class="card" id="aur-queue"></div><div class="card" id="aur-mine"></div><div class="card" id="aur-feed"></div><div id="aur-try"></div></aside></div>';
-      var q = '', nom0 = window.innerWidth <= 600 ? 5 : 10, nomN = nom0;
+      var q = '', nom0 = U.vw() <= 600 ? 5 : 10, nomN = nom0;
       AU.lotSig = null;
       // this team's alert settings, once a sign-in (for the "turn on alerts" note)
       var tk = AU.conn && AU.conn.mode === 'server' ? AU.conn.token : '';

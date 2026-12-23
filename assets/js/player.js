@@ -452,7 +452,7 @@
   var JUMP = [[/so far vs projection|projection/i, 'This season'], [/Dynasty outlook/i, 'Outlook'], [/contract decision/i, 'Contract'], [/category history/i, 'Stats history'], [/^Game log/i, 'Games'], [/Development curve/i, 'Development'], [/Career by league/i, 'Career'], [/Trade market/i, 'Market'], [/Plays like/i, 'Plays like'], [/seasons like his/i, 'Comps'], [/^Moves in Dynasty Puck/i, 'League moves'], [/in Dynasty Puck/i, 'In our league'], [/moves in the league|transactions/i, 'Moves']];
   DP.playerJump = function (el, box) {
     var hs = U.qsa('.card h2, .card h3', el).filter(function (h) { var c = h.closest('.card'); return c && h === c.querySelector('h2, h3'); });
-    if (hs.length < 4) { box.innerHTML = ''; return; }
+    box.hidden = hs.length < 4; if (box.hidden) { box.innerHTML = ''; return; }
     box.innerHTML = hs.map(function (h, i) {
       var t = h.textContent.replace(/^[^A-Za-z0-9]+/, '').trim(), m = JUMP.filter(function (j) { return j[0].test(t); })[0];
       return '<button type="button" class="chip" data-jump="' + i + '">' + esc(m ? m[1] : t.split(/[:·(]/)[0].trim().split(' ').slice(0, 3).join(' ')) + '</button>';

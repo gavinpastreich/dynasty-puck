@@ -58,6 +58,10 @@
       else if (done) { if (Date.now() - t0 > 10) setTimeout(function () { if (!alive || alive()) done(); }, 0); else done(); }
     })();
   };
+  // the window's width. Asking a phone's browser for it (innerWidth) makes it lay out the whole page first, and a page that is
+  // drawing itself asks dozens of times: 0.8 s on a slow phone on Hot & Cold. Kept until the window changes size
+  var vw = 0; U.vw = function () { return vw || (vw = (typeof window !== 'undefined' && window.innerWidth) || 1200); };
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', function () { vw = 0; });
   U.uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
 
   // storage (can throw in private mode / thumbnails): never rely on it

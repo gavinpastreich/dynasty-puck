@@ -283,11 +283,11 @@
   }
   // phones: a long page intro shows its first two lines; "More" opens the rest (the page's content comes first)
   function clampIntro(main) {
-    if (window.innerWidth > 700) return;
+    if (U.vw() > 700) return;
     var sub = U.qs('.page-head .sub', main); if (!sub || sub.classList.contains('clamp')) return;
     // more than two lines at this width, by character count: measuring the text forced a layout of the whole new page
     // before its first paint (~130 ms on a slow phone)
-    if ((sub.textContent || '').length < window.innerWidth * 0.31) return;
+    if ((sub.textContent || '').length < U.vw() * 0.31) return;
     sub.classList.add('clamp');
     var b = document.createElement('button'); b.type = 'button'; b.className = 'sub-more'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More about this page');
     b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less' : 'More'; b.setAttribute('aria-expanded', open); });
@@ -301,9 +301,9 @@
   // the same for a card's explanation: three lines on a phone, then "More" (some ran to twelve and pushed the table off the
   // screen). Runs from the page observer below, before the new text is painted, so nothing jumps
   function clampHints() {
-    if (window.innerWidth > 700) return;
+    if (U.vw() > 700) return;
     U.qsa('#main .hint:not([data-h])').forEach(function (p) {
-      p.setAttribute('data-h', '1'); if ((p.textContent || '').length < window.innerWidth * 0.46 || U.qs('button, select, input', p)) return;
+      p.setAttribute('data-h', '1'); if ((p.textContent || '').length < U.vw() * 0.46 || U.qs('button, select, input', p)) return;
       var b = document.createElement('button'); b.type = 'button'; b.className = 'hm'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More of this explanation');
       b.addEventListener('click', function (e) { e.stopPropagation(); var open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); b.textContent = open ? 'Less' : 'More'; });
       p.appendChild(b);
@@ -319,8 +319,8 @@
       var name = h.textContent.trim(), k = current + '|' + (c.id || name), b = document.createElement('button');
       c.setAttribute('data-fw', '1'); b.type = 'button'; b.className = 'fold-b'; b.setAttribute('aria-label', 'Show or hide: ' + name);
       if (foldOpen[k]) c.classList.add('fo');
-      b.setAttribute('aria-expanded', String(!!foldOpen[k]));
-      b.addEventListener('click', function () { foldOpen[k] = !foldOpen[k]; setFold(c, foldOpen[k]); });
+      b.setAttribute('aria-expanded', String(c.classList.contains('fo')));   // (a link can have opened it already)
+      b.addEventListener('click', function () { foldOpen[k] = !c.classList.contains('fo'); setFold(c, foldOpen[k]); });
       h.appendChild(b);
     });
   }
@@ -377,7 +377,7 @@
   // brings a card into view after a link that names it (at=<id>): cards above it may still be filling in, so it looks
   // again for a few seconds, until the reader scrolls, taps or types
   function goAt(id) {
-    var token = ++nav.token;
+    var token = ++nav.token, now = document.getElementById(id); if (now) DP.unfold(now);   // open from the first look, not a moment later
     [0, 80, 300, 800, 1600, 2800, 4500].forEach(function (ms) {
       setTimeout(function () {
         var t = token === nav.token && document.getElementById(id); if (!t) return;
