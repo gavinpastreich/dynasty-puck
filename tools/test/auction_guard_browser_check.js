@@ -89,11 +89,12 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   // ---- a bid far past the next one asks, and offers a max
   const p1 = await cm.evaluate((ts) => Object.values(DP.AU.pool).filter((p) => p.v >= 150 && p.v <= 700 && ts.indexOf(p.htd) < 0).sort((x, y) => y.v - x.v).slice(0, 4).map((p) => ({ id: p.id, n: p.n, v: p.v })), [T1, T2, T3]);
   await act(a, { type: 'nominate', pid: p1[0].id, amt: 100 }); await go(b, 'auction-room', '.aur-lot');
-  await b.fill('.aur-lot [data-form=bid] input', '8'); await b.click('.aur-lot [data-form=bid] button'); await b.waitForSelector('#aur-jm');
-  ok(/\$1\.1M takes the lead now/.test(await text(b, '#modal-body')) && await b.evaluate(() => DP.AU.v.lots[0].bid) === 100, 'typing 8 at $1.0M asks first, saying $1.1M takes the lead');
+  // (on a phone: in the bid box, with the max as the first button)
+  await b.tap('.aur-lot [data-bidm]'); await b.fill('#aur-bma', '8'); await b.tap('#aur-bmn'); await b.waitForTimeout(300);
+  ok(/\$1\.1M takes the lead now/.test(await text(b, '#aur-bmh')) && await b.evaluate(() => DP.AU.v.lots[0].bid) === 100, 'a phone: bidding 8 at $1.0M asks first, saying $1.1M takes the lead');
   await b.screenshot({ path: path.join(SHOTS, 'jump.png') });
-  await b.click('#aur-jm'); await until(b, (t) => DP.AU.v.lots[0].by === t, T2);
-  ok(await b.evaluate((pid) => DP.AU.v.lots[0].bid === 110 && DP.AU.v.my.maxes[pid] === 800, p1[0].id), 'the max it offers leads at $1.1M, up to $8.0M');
+  await b.tap('#aur-bmx'); await until(b, (t) => DP.AU.v.lots[0].by === t, T2);
+  ok(await b.evaluate((pid) => DP.AU.v.lots[0].bid === 110 && DP.AU.v.my.maxes[pid] === 800, p1[0].id), '"Set my max" beside it leads at $1.1M, up to $8.0M');
   await b.waitForFunction(() => !document.querySelector('#modal-bg').classList.contains('open'));
 
   // ---- his card: the auction estimate first, and "Your max" only for a real one
@@ -103,7 +104,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await a.screenshot({ path: path.join(SHOTS, 'card.png') }); await a.keyboard.press('Escape');
 
   // ---- the commissioner undoes a bid: said as that, not "Outbid"
-  await act(a, { type: 'max', pid: p1[0].id, amt: 850 }); await until(b, (t) => DP.AU.v.lots[0].by === t, T1); await toasts(a); await toasts(b);
+  // on a computer the same slip opens a question with the max in it
+  await go(a, 'auction-room', '.aur-lot [data-form=bid]'); await a.fill('.aur-lot [data-form=bid] input', '8.5'); await a.click('.aur-lot [data-form=bid] button'); await a.waitForSelector('#aur-jm');
+  ok(/takes the lead now/.test(await text(a, '#modal-body')) && await a.evaluate(() => DP.AU.v.lots[0].bid) === 110, 'a computer: typing 8.5 at $1.1M asks first'); await a.click('#aur-jm'); await until(b, (t) => DP.AU.v.lots[0].by === t, T1); await toasts(a); await toasts(b);
   await go(cm, 'auction-admin', '[data-undo]'); await cm.click('[data-undo]'); await until(a, (t) => DP.AU.v.lots[0].by === t, T2);
   await a.waitForTimeout(300); let ta = await toasts(a);
   ok(ta.some((x) => /The commissioner undid the last bid on/.test(x)) && !ta.some((x) => /Outbid/.test(x)), 'the team whose bid is undone reads that, not "Outbid": ' + JSON.stringify(ta));
@@ -142,12 +145,12 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(/stops working, and 1 device/.test(dialogs[0] || '') && await tv.evaluate(() => DP.AU.live) === 'live', 'a new link asks first, and "Cancel" leaves the TV on');
 
   // ---- "My cap" on a phone: the team's own sheet, not the top of the 14
-  await go(b, 'auction-room', '.aur-me a[href*="auction-teams"]'); await b.click('.aur-me a[href*="auction-teams"]'); await b.waitForSelector('#aur-tp .card'); await b.waitForTimeout(500);
+  await go(b, 'auction-room?s=team', '#aur-mine a[href*="auction-teams"]'); await b.tap('#aur-mine a[href*="auction-teams"]'); await b.waitForSelector('#aur-tp .card'); await b.waitForTimeout(500);
   const y = await b.evaluate(() => document.querySelector('#aur-tp').getBoundingClientRect().top);
   ok(y > -20 && y < 300, '"My cap" on a phone opens at the team\'s own sheet (' + Math.round(y) + ' px from the top)');
   // ---- paused: Set max is off with the bids
   await act(cm, { type: 'cm.pause', why: 'test' }); await go(b, 'auction-room', '.aur-lot'); await until(b, () => DP.AU.v.paused);
-  ok(await until(b, () => Array.from(document.querySelectorAll('.aur-lot [data-form] button')).every((x) => x.disabled)), 'while paused, Set max is off too');
+  ok(await until(b, () => Array.from(document.querySelectorAll('.aur-lot .aur-act button')).every((x) => x.disabled) && document.querySelectorAll('.aur-lot .aur-act button').length > 0), 'while paused, Set max is off too');
   ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : ''));
   await browser.close();
   console.log((fail ? '❌' : '✅') + ' auction guards in the browser: ' + pass + ' passed, ' + fail + ' failed');

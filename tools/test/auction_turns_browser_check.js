@@ -42,10 +42,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     await pg.waitForFunction(() => DP.AU.live === 'live'); return pg;
   };
   const [a, b, c] = [await login(O[0]), await login(O[1]), await login(O[2])];
-  await go(b, 'auction-room', '#aur-nom [data-q]');
+  await go(b, 'auction-room?s=nom', '#aur-nom [data-q]');
   const q = await b.$$eval('#aur-nom [data-q]', (x) => x.slice(0, 2).map((y) => y.dataset.q));
   await b.click(`#aur-nom [data-q="${q[0]}"]`); await b.click('[data-qm=late]');
-  await go(a, 'auction-room', '#aur-nom [data-q]'); await go(c, 'auction-rules', '#main .card'); await go(cm, 'auction-admin', '[data-cm=start]');
+  await go(a, 'auction-room', '#aur-turn, .aur-me'); await go(c, 'auction-rules', '#main .card'); await go(cm, 'auction-admin', '[data-cm=start]');
   ok(await cm.locator('#aur-co [data-turn]').count() === 0 && /starting with the first/.test(await cm.locator('#aur-co').innerText()), 'before the start the order can be changed, and there is no turn to set yet');
   // the order changed in one go: a team straight to a place, all of it reversed, all of it shuffled (each one line in the history)
   const ordN = () => cm.evaluate(() => ({ o: DP.AU.v.order, n: DP.AU.log.filter((e) => e.k === 'order').length }));
@@ -73,7 +73,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const rules = await c.locator('#main').innerText();
   ok(rules.indexOf('in this order: ' + O.slice(0, 3).map((t) => nm[t]).join(', ')) > 0, 'the rules page gives the managers the nomination order');
   await act(cm, { type: 'cm.start' });
-  ok(await says(a, '#aur-turn', 'Your turn to nominate\\. .* left Pass Next: '), 'the first team is told it\'s its turn, the time left and who\'s next');
+  ok(await says(a, '#aur-turn', 'Your turn to nominate\\. .* left Pick a player Pass Next: '), 'the first team is told it\'s its turn, the time left and who\'s next');
+  // on a phone the players to put up are under Nominate: the message leads there
+  await a.tap('#aur-turn [data-sec=nom]'); await a.waitForSelector('#aur-nom [data-nom]');
   await a.click('#aur-nom [data-nom]'); ok(await says(a, '#modal-body', 'Your turn: .* left'), 'the nominate form shows the time left on the turn'); await a.evaluate(() => DP.ui.closeModal());
   for (const p of ['auction-rules', 'auction-teams', 'auction-market', 'auction-log', 'auction-results']) { await go(c, p, '#aur-bar .aur-turn'); }
   ok(await says(c, '#aur-bar .aur-turn', 'On the clock to nominate: .*(You\'re up in 2 turns|You\'re next)') && await c.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'every other page says who is on the clock and how far off your turn is, on a phone');
@@ -90,16 +92,17 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await says(a, '#aur-turn', 'Nobody can nominate right now'), 'nobody with room: the room says so instead of nothing');
   // by tokens there are no turns: a queue for "only if my turn runs out" says it puts nobody up, and the team is told as it happens
   const q3 = await b.evaluate((x) => Object.keys(DP.AU.pool).filter((p) => window.DPA.available(DP.AU.state(), p) && x.indexOf(p) < 0)[0], q);
-  await act(b, { type: 'queue', on: 'late', items: [{ pid: q3 }] }); await go(b, 'auction-room', '#aur-qs');
+  await act(b, { type: 'queue', on: 'late', items: [{ pid: q3 }] }); await go(b, 'auction-room?s=nom', '#aur-qs');
   const av = await a.evaluate(() => DP.AU.v.v);
   await act(b, { type: 'queue', on: 'late', items: [{ pid: q3, amt: 150 }] }); await until(b, () => /opens at \$1\.5M/.test((document.querySelector('.aur-ql') || {}).innerText || ''));
   ok(await a.evaluate(() => DP.AU.v.v) === av && await b.evaluate(() => DP.AU.v.my.n > 0), 'a team changing its queue moves nothing on another team\'s page');
   await act(cm, { type: 'cm.settings', patch: { nomMode: 'tokens' }, force: true });
   ok(await says(b, '#toast, .toast', 'your queue puts nobody up') && await says(b, '#aur-qs', 'Nobody goes up from here: you chose .only if my turn is about to run out') && await b.locator('#aur-qon').inputValue() === 'late', 'by tokens, a queue set for "only if my turn runs out" says it does nothing now');
   await b.selectOption('#aur-qon', 'now'); ok(await until(b, () => DP.AU.v.my.nq.on === 'now' && document.querySelectorAll('#aur-qon option').length === 2), '... until its team chooses again'); await act(b, { type: 'queue', on: '', items: [] });
-  ok(await says(a, '#aur-bar .aur-me', 'Nominations 0 while you have no open spots') && await a.locator('#aur-bar a:has-text("Nominate")').count() === 0, 'by tokens, a full team\'s bar doesn\'t offer it nominations');
+  await a.tap('#aur-tabs [data-sec=team]');
+  ok(await says(a, '#aur-bar .aur-me', 'Roster full: you can.t bid') && await says(a, '#aur-mine', 'Nominations 0 while you have no open spots') && await a.locator('#aur-bar a:has-text("Nominate")').count() === 0, 'by tokens, a full team is told its roster is full, and isn\'t offered nominations');
   await act(cm, { type: 'cm.team', team: O[0], spots: 3, force: true });
-  ok(await says(a, '#aur-bar .aur-me', 'Nominations [1-9]\\d*( |$)'), '... and shows them again once it has a spot');
+  ok(await says(a, '#aur-mine', 'Nominations [1-9]\\d*( |$)') && await says(a, '#aur-bar .aur-me', 'Can bid up to \\$\\d'), '... and shows them again once it has a spot'); await a.tap('#aur-tabs [data-sec=bids]');
   await act(cm, { type: 'cm.settings', patch: { nomMode: 'turns' }, force: true });
   await act(cm, { type: 'cm.settings', patch: { nomSecs: 0 } }); await act(cm, { type: 'cm.team', team: O[0], spots: 3 });
   ok(await says(a, '#aur-turn', 'Your turn to nominate'), 'room again: the turn comes back by itself');
@@ -115,7 +118,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(!/object Object/.test(list) && /Back up now/.test(first) && /ago/.test(first), 'the backups list says when each was made, the newest first');
   dialogs.length = 0; await cm.locator('#aur-srv [data-srv=restore]').first().click();
   ok(await until(a, (n) => DP.AU.v.paused && DP.AU.v.lots.length === n, n0) && /how it stood/.test(dialogs[0]), 'Restore puts every open page back to it, paused');
-  ok(await says(a, '#aur-bar', 'put back to how it stood .*check your lots') && !/\.json/.test(await a.locator('#aur-bar').innerText()), '... and says in words what that means');
+  ok(await says(a, '#aur-bar', 'put back to how it stood .*check the players you lead') && !/\.json/.test(await a.locator('#aur-bar').innerText()), '... and says in words what that means');
 
   // ---- the end: the last lot closes, nobody has room, the commissioner ends it, the totals agree, reopened
   await act(cm, { type: 'cm.resume' }); await act(cm, { type: 'cm.settings', patch: { nomSecs: 0 } });
