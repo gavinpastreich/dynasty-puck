@@ -595,7 +595,7 @@
     var pid = String(a.pid), T = teamOf(S, a.team), amt = money(a.amt), pay = A.payFor(S, T.t, pid, amt), term = A.term(S, amt), id = 'L' + (++S.nl);
     S.done.push({ id: id, pid: pid, nomBy: null, at: at, by: T.t, bid: amt, pay: pay, term: term, htd: pay !== amt ? 1 : 0, soldAt: at, n: 0, cm: 1 });
     S.teams.forEach(function (x) { delete S.maxes[x.t][pid]; });
-    S.pool[pid].out = 0;
+    if (S.pool[pid].out) { S.pool[pid].out = 0; S.pv++; }   // (the pages fetch the pool again: given back later, he's in it)
     logE(S, at, { k: 'sold', cm: 1, t: T.t, p: pid, l: id, a: amt, pay: pay, term: term, x: note + (str(a.why, 200) && a.why ? ': ' + a.why : '') });
     return '';
   }

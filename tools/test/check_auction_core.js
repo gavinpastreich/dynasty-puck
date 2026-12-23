@@ -333,6 +333,10 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   eq([R.by, R.bid, R.ends], ['D', 120, T0 + 4 * H + 600e3], 'reopened at the same bid with the extension on the clock');
   // assign: over the limit needs force
   no(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 9999 }, true), 'assign over the max refused', /over A.*max bid|to do it anyway/);
+  (function () {   // out of the pool, sold all the same, given back: the pages have to hear he's in it again
+    const W = mk(), cm = (a) => must(go(W, T0, null, a, true), 'out, sold, back: ' + a.type); cm({ type: 'cm.start' }); cm({ type: 'cm.pool', pid: 'p4', remove: true }); const pv = W.pv;
+    cm({ type: 'cm.assign', pid: 'p4', team: 'A', amt: 250 }); cm({ type: 'cm.unsell', lot: A.sale(W, 'p4').id, how: 'pool' }); ok(A.available(W, 'p4') && W.pv > pv, 'out, sold, back: he can be put up, and the pool has a new number');
+  })();
   must(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 250, why: 'phoned in' }, true), 'assign p4 to A at $2.5M');
   eq([A.sale(S, 'p4').by, A.sale(S, 'p4').term], ['A', 1], 'p4 is A\'s on a 1-year band');
   no(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p6', team: 'A', amt: 1e308, force: true }, true), 'a price past any sum', /too high/);
