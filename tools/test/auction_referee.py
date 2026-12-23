@@ -1526,6 +1526,9 @@ def referee_file(path):
             if e.get('auto') and (not closes or at_ < closes):
                 bad(e, 'the last players were called by themselves, and the time set for it %s' % ('was ' + say.when(closes) if closes else 'was none'))
             closing, closes = not e.get('off'), None
+        elif k == 'lastat' and e.get('soon'):       # (a reminder sets nothing: it says the time that was set)
+            if e['to'] != closes:
+                bad(e, 'a reminder of the last players at %s, and the time set was %s' % (say.when(e['to']), say.when(closes) if closes else 'none'))
         elif k == 'lastat':
             closes = None if e.get('off') else e['to']
         elif k == 'end':
