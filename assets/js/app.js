@@ -339,14 +339,22 @@
   // (it went on saying "Nothing needs you today" in the summer, with eight contract calls to make). Not under a dialog or
   // while something is being typed: a moment later, then. Another page, or Home opened again, has it anyway
   function homeAgain() {
-    var P = CODE.rest, box = U.qs('#main'), here = location.hash; if (!P || P.here) return;
-    P.wait = (P.wait || []).concat(function (ok) {
-      (function go() {
-        if (!P.here && !ok) return homeAgain(); if (location.hash !== here || U.qs('#main') !== box) return; var f = document.activeElement;
-        if (document.querySelector('.modal-bg.open') || f && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) setTimeout(go, 1500); else render();
-      })();
-    });
+    var P = CODE.rest, box = U.qs('#main'); if (!P || P.here) return; box._old = 1;
+    (function wait() {
+      P.wait = (P.wait || []).concat(function (ok) { if (!document.contains(box)) return; if (P.here || ok) DP.renderSoon(); else wait(); });
+    })();
   }
+  document.addEventListener('input', function (e) { if (e.isTrusted && !/^(checkbox|radio|range)$/.test(e.target.type)) e.target._typed = 1; }, true);
+  // this page says something that has changed (its rosters, code that came late): drawn again where it stands, once no dialog is
+  // open and nothing is being typed. Left before that, it isn't kept for Back as it is
+  DP.renderSoon = function () {
+    var box = U.qs('#main'), here = location.hash; if (box._soon) return; box._old = box._soon = 1;
+    (function go() {
+      if (U.qs('#main') !== box) return; var f = document.activeElement, moved = here !== location.hash; here = location.hash;   // (moved: a choice in its address, or a page about to open)
+      var typed = U.qsa('textarea, input', box).some(function (x) { return x._typed && x.value && !x.closest('.tbl-tools'); });   // (typed and left standing; a table keeps its own search)
+      if (moved || typed || document.querySelector('.modal-bg.open') || f && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) setTimeout(go, 1500); else render();
+    })();
+  };
   var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?
   // History entries are numbered (history.state.i) so the app can tell Back / Forward from a new page:
   //   - Back with a player card open closes the card and stays on the page
@@ -424,7 +432,7 @@
     var h = nav.here, m = U.qs('#main'), wait = false; nav.here = null;
     if (m && m._leave) m._leave();   // a view made ready out of sight and never shown goes: half made, it would count as an unfinished page
     U.qsa('head script[src*="data/"]').forEach(function (x) { if (!x._pg) x._pg = m; if (!x._done && x._pg === m) wait = true; });   // a file this page asked for is still on its way
-    if (!h || h.hash === location.hash || !m || MOVING.test(current)) return;
+    if (!h || h.hash === location.hash || !m || m._old || MOVING.test(current)) return;
     if (U.working(m) || performance.now() - nav.moved < 300 || wait || BUSY.test(m.textContent)) return;
     var a = document.activeElement; a = a && a !== m && m.contains(a) ? a : nav.from && m.contains(nav.from) ? nav.from : null;
     nav.kept = nav.kept.filter(function (x) { return x.i !== h.i; }).slice(-4).concat({ i: h.i, hash: h.hash, node: m, y: nav.y, inner: nav.inner, focus: a, title: document.title, v: stampOf(), at: Date.now() });
