@@ -156,5 +156,11 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  �
   ok(!(await pr.$('[data-try="alert"]')) && !(await pr.$('.aur-test')) && !(await pr.$('[data-report]')), 'practice room: a checklist without the server\'s items, no test bar or reports');
   await pr.waitForFunction(() => DP.AU.v && DP.AU.v.lots.length >= 2, null, { timeout: 40000 }).catch(() => {}); ok(await pr.evaluate(() => DP.AU.v.lots.length) >= 2, 'and its bots still play');
   ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : ''));
+  // the real auction, set up after the test on the same server: the phone is told the old password is done with, and the test's line about starting over stays behind
+  const doc = JSON.parse(fs.readFileSync(path.join(DIR, 'data', 'setup.json'), 'utf8')); Object.assign(doc.settings, { test: false, bots: false, name: 'The real one' });
+  const re = await cm.evaluate((x) => DP.AU.api('POST', '/api/setup', x), { key: decodeURIComponent((/[?&]key=([^&]+)/.exec(link) || [])[1] || ''), setup: doc, confirm: 'START OVER' }); ok(re.ok, 'the real auction replaces the test: ' + (re.err || 'set up'));
+  await m.waitForSelector('.aur-door .warn', { timeout: 20000 }).catch(() => {}); const bye = await m.innerText('.aur-door .warn').catch(() => ''); ok(/new password the commissioner sends you/.test(bye), 'the phone signed out by it is told to use the new password: ' + bye);
+  await m.evaluate(() => { location.hash = '#/auction-setup'; }); await m.waitForSelector('#aur-lp'); await m.selectOption('#aur-lt', team); await m.fill('#aur-lp', (re.passwords || {})[team] || ''); await m.click('#aur-lf2 button');
+  ok(await m.waitForFunction(() => DP.AU.v && DP.AU.v.settings.name === 'The real one' && document.querySelector('#aur-bar .aur-me'), null, { timeout: 15000 }).then(() => 1, () => 0) && !/started the test over/.test(await m.innerText('body')), '... and in the real auction nothing says a test was started over');
   await b.close(); console.log((fail ? '❌ ' : '✅ ') + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

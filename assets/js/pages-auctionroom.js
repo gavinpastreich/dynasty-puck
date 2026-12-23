@@ -159,9 +159,12 @@
     if (log && !reset) addLog(log);
     if (live && pv && !reset) alerts(pv, v, log || []);
     // a test started over: the players you led and won are gone from one moment to the next, and nothing said why
-    if (live && reset && v.settings.test && v.id === pv.id && v.created > pv.created && (v.rid || 0) === (pv.rid || 0) && !(v.me && v.me.c)) told('The commissioner started the test over. Every player is back, and so is everyone\'s money.', /^#\/auction-/.test(location.hash));
+    if (live && reset && v.settings.test && v.id === pv.id && v.created > pv.created && (v.rid || 0) === (pv.rid || 0) && !(v.me && v.me.c)) told(OVER, /^#\/auction-/.test(location.hash));
+    // ... and that line stays until it's tapped away: not into the real auction, set up after the test on the same server
+    if (!v.settings.test) AU.notes = AU.notes.filter(function (t) { return t !== OVER; });
     return reset ? 'reset' : 'ok';
   }
+  var OVER = 'The commissioner started the test over. Every player is back, and so is everyone\'s money.';
   function addLog(list, all) {
     if (!all && list.length && list[0].s > AU.seq + 1) return;   // lines missing before these: catchUp gets them all, in order
     list.forEach(function (e) {
