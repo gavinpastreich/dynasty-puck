@@ -36,6 +36,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **Big buttons** (on a phone, while the auction runs): one player on the screen with one big **Bid** button. **Full room** goes back.
    - Back after a while away, a box at the top says what happened since. **Got it** clears it.
 3. **Nominate** when you have a nomination, or when it's your turn, with an opening bid of at least the minimum.
+   - Above the list: **F**, **D** or **G**, **Cheapest** first, and a highest price (HQ's estimate). A cheap defenseman is two taps away.
    - **My list**: tap ☆ by a player to follow him. It's private, and follows you to your other devices.
    - **Nomination queue**: tap **+ Queue** by a player and put them in your order. The room can just keep the list, put them up **as soon as you can nominate**, or
      (with turns) **only if my turn runs out**, with your phone off too. It never spends a nomination on a choice you didn't make. Private, like a max.
@@ -187,6 +188,13 @@ at once, 3 minutes each, at least 45 seconds after a bid), and:
 
 **Report a problem** (**Report** on a phone) is on every auction page, in tests and in the real auction. The commissioner reads the reports on the
 Commissioner page; they aren't part of the auction's public history.
+
+### Ending an evening
+
+- **Last players** (while somebody is up): nobody new goes up from then on, not by a team, a queue, a turn or the computer. The ones who are up run on, and with the
+  last one sold the auction is over; or it stays open, if you pick that. Every team is told. **Let teams nominate again** takes it back.
+- You can still put a player up for a team. After **Reopen**, to put a sale right, teams still can't until you let them.
+- Only a break, or going on tomorrow with the same players up: **Pause**.
 
 ### Fixing things
 
@@ -621,7 +629,7 @@ One folder, one server: a second one started on the same folder stops itself wit
    - Alerts come back with the backups folder too (`alerts-copy.json`). With only one backup file, managers turn 🔔 Alerts
      on again.
    - The backups folder holds the managers' alert email addresses: keep the off-machine copy private.
-10. **After**: End the auction, then Results: the downloads, **Make the 2027-28 sheet**, **Keep this auction**. Only then switch the server off. The rest, in order:
+10. **After**: **Last players** ends it once they're sold (or End the auction, with nobody up), then Results: the downloads, **Make the 2027-28 sheet**, **Keep this auction**. Only then switch the server off. The rest, in order:
     [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
 
 ## Sign-in
@@ -690,6 +698,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_network_check.js` | bad networks: lost answers, dead streams, sleeping phones | Playwright |
 | `auction_rules_browser_check.js`, `auction_guard_browser_check.js`, `auction_big_browser_check.js` | bid rules and the cap, costly mistakes, the big buttons | Playwright |
 | `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
+| `auction_evening_browser_check.js` | the last players and the end, a cheap player to nominate, two devices on one team | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
 | `auction_plan_browser_check.js`, `auction_game_browser_check.js`, `summer_check.js` | contract calls and live clock changes, My plan, the Offseason Planner and the room as one path | Playwright |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |
