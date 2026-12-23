@@ -3552,6 +3552,20 @@ their addresses are.
 - **A sortable list** (`DP.tset.sorter(ul, moved)`): arrows, dragging and focus, for the Columns panel and Settings → Favorites.
 - **Check**: `stars_check.js`.
 
+## The Dashboard your way (2026-12-23)
+
+`assets/js/dash.js` (`DP.dash`), kept in `dp_dash`: `{ o: the cards' order, h: the cards put away }`, nothing while it is as it
+comes. `pages-overview.js` fills `C[key]` with each card's HTML and `D.html()` puts them in order; `#/home?arrange=1` shows
+the cards cut to their top with arrows, a handle and Hide.
+- **Ask `DP.dash.on(key)` before working anything out for a card**, also in what runs after the draw. Your week's card reads
+  every matchup's odds for its goalie line and the stakes, so without the league board they still come a matchup per turn.
+- **A new card**: a line in `ALL` at its normal place, `if (on('key')) C.key = …`. Somebody who arranged the page before gets
+  it after the card it follows normally (`DP.tset.order`, the columns' rule).
+- Not cards: "What needs me today" (always first), the note about the new look, the tour's invitation (`pin`: under your week,
+  or first when that is hidden).
+- Settings has the link, the names of what is hidden and a reset; `dash` is in `DP.SETUP`.
+- **Check**: `dash_check.js`.
+
 ## Draft day (staging, December 23, 2026)
 
 `assets/js/pages-draftday.js` (`DP.draftDay`), a tab of the Draft Center: `#/draft?tab=day`, with `&v=results` and `&v=tv`. The draft

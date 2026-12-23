@@ -11,7 +11,7 @@ const crypto = require('crypto'), fs = require('fs'), os = require('os'), path =
 const parts = process.argv.slice(2).filter((a) => !/^--/.test(a)), run = (p) => !parts.length || parts.includes(p);
 let bad = 0, good = 0; const ok = (c, what) => { if (c) good++; else { bad++; console.log('  ✗ ' + what); } };
 // a setup with something under every key of the list, in the shape the pages save
-const FULL = (P) => ({ team: 'CGN', startPage: 'live', favs: ['radar', { h: 'feed?view=moves', n: 'Büchel\'s <b> "moves"' }, 'cap'], tabs: ['live', 'radar', { h: 'players?tv=pl-t~s.DV.1~f.Pos.G&view=proj', n: 'Goalies' }, 'fa'], navOpen: { trades: true }, theme: 'light', look: { text: 'l', rows: 'c', calm: 1, accent: 'team' },
+const FULL = (P) => ({ team: 'CGN', startPage: 'live', favs: ['radar', { h: 'feed?view=moves', n: 'Büchel\'s <b> "moves"' }, 'cap'], tabs: ['live', 'radar', { h: 'players?tv=pl-t~s.DV.1~f.Pos.G&view=proj', n: 'Goalies' }, 'fa'], dash: { o: ['board', 'week', 'tiles', 'news', 'since', 'activity'], h: ['activity'] }, navOpen: { trades: true }, theme: 'light', look: { text: 'l', rows: 'c', calm: 1, accent: 'team' },
   quick: 'page', quickEnter: true, liveOff: true, zone: 'own', mypage: { v: 1, w: [{ k: 'matchup', s: 2, o: {} }, { k: 'note', s: 1, o: { text: 'Ask about Büchel & <b>his</b> "deal"\nžluťoučký 🏒' } }] },
   watch: { [P.nhl]: { d: '2026-12-01', n: 'Someone O\'Neil', dv: 12.3 }, n8480000: { s: 55.5, r: 12, d: '2026-11-20', n: 'A Prospect' } }, cmp: [P.nhl, P.fa],
   notes: { [P.nhl]: { g: 'keep', t: 'Not for less than two firsts', d: '2026-12-01', n: 'Someone O\'Neil' }, [P.fa]: { g: 'want', d: '2026-12-02', n: 'A Free Agent' } },

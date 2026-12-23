@@ -66,7 +66,7 @@
   // a list whose rows go in another order: by their two arrows ([data-mv]), or dragged by the handle (.tc-h) with a finger or a
   // mouse. moved(li) is called after each move; the arrow at an end is off, and the keyboard goes to the other one
   TS.sorter = function (ul, moved) {
-    var ends = function () { var L = U.qsa('li', ul); L.forEach(function (l, i) { var b = U.qsa('[data-mv]', l); if (b[0]) { b[0].disabled = !i; b[1].disabled = i === L.length - 1; } }); }, order = function () { return U.qsa('li', ul); };
+    var ends = function () { var L = order(); L.forEach(function (l, i) { var b = U.qsa('[data-mv]', l); if (b[0]) { b[0].disabled = !i; b[1].disabled = i === L.length - 1; } }); }, order = function () { return Array.prototype.slice.call(ul.children); };
     ends();
     ul.addEventListener('click', function (e) {
       var m = e.target.closest('[data-mv]'); if (!m) return;

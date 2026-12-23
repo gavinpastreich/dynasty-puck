@@ -9,7 +9,7 @@
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, MAX = 40, LEN = 40;
   var page = function (r) { return DP.pageInfo(r); }, isV = function (x) { return typeof x === 'object'; };
   // not part of a star: what only leads to a spot (at), a week or a day (it would be last week's next week), one evening's what-ifs
-  var DROP = { mypage: ['edit', 'l'], settings: ['c'], race: ['f'], matchup: ['w', 'x', 'inj', 'set'] };
+  var DROP = { home: ['arrange'], mypage: ['edit', 'l'], settings: ['c'], race: ['f'], matchup: ['w', 'x', 'inj', 'set'] };
   ['calendar', 'pickup', 'live', 'weekly', 'power', 'cats', 'schedule'].forEach(function (r) { DROP[r] = ['w']; });
   var FRONT = { records: 'teams' };   // the tab a page opens on, where that isn't its first one
   var drops = function (r, k) { return k === 'at' || (DROP[r] || []).indexOf(k) >= 0; };
