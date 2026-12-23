@@ -140,8 +140,9 @@
   // auction room adds up its cap sheet: { space, open, per: money per open spot, most: on one player, keeping the minimum for
   // each other spot, n, pos }. Every page that shows a team's own auction money reads it here, or from the room's rules on
   // the same calls: tools/test/summer_check.js holds the two together for all 14 teams
+  var cents = function (x) { return Math.round(+((x || 0) * 100).toFixed(4)); };   // each salary in whole cents of $1M, half a one up: every sum of them the same way
   DP.auctionMoney = function (t, plan) {
-    var E = DP.E, P = DP.planFor(t, plan || DP.planOf(t)), o = P.yrs[1], c100 = function (x) { return Math.round(+((x || 0) * 100).toFixed(4)); };
+    var E = DP.E, P = DP.planFor(t, plan || DP.planOf(t)), o = P.yrs[1], c100 = cents;
     var cap = c100(E.capY(1)) + c100(E.capOf(t, 1) - E.capY(1)), space = P.rows.reduce(function (a, r) { return a - (typeof r.cost[1] === 'number' ? c100(r.cost[1]) : 0); }, cap - c100(o.dead));
     return { cap: cap, space: space, open: o.open, per: o.open > 0 ? Math.max(0, Math.round(space / o.open)) : 0, most: o.open > 0 ? Math.max(0, space - (o.open - 1) * c100(E.RULES.minSalary)) : 0, n: o.n, pos: o.pos };
   };
@@ -151,7 +152,7 @@
   // (until one is made on this device HQ's call counts). { list: the calls, best player first, left: still to decide, kept: "2 ELCs
   // signed ($3.00M), 2 let go", signed: the space ($0.01M) under only the contracts signed today }
   DP.callsIn = function (t) {
-    var E = DP.E, plan = DP.planOf(t), L = callsOf(DP.planFor(t, plan)).sort(function (a, b) { return b.p.DV - a.p.DV; }), c100 = function (r) { return typeof r.cost[1] === 'number' ? Math.round(r.cost[1] * 100) : 0; };
+    var E = DP.E, plan = DP.planOf(t), L = callsOf(DP.planFor(t, plan)).sort(function (a, b) { return b.p.DV - a.p.DV; }), c100 = function (r) { return typeof r.cost[1] === 'number' ? cents(r.cost[1]) : 0; };
     var on = L.filter(c100), elc = on.filter(function (r) { return r.ch.kind === 'elc'; }), re = on.filter(function (r) { return r.ch.kind !== 'elc'; }), sum = function (a) { return ' (' + fm(E.sum(a.map(c100))) + ')'; };
     return { list: L, left: L.filter(function (r) { return !r.ch.made; }).length, signed: DP.auctionMoney(t, plan).space + E.sum(L.map(c100)),
       kept: [elc.length ? count(elc.length, 'ELC') + ' signed' + sum(elc) : '', re.length ? re.length + ' re-signed' + sum(re) : '', L.length > on.length ? (L.length - on.length) + ' let go' : ''].filter(Boolean).join(', ') };
@@ -277,7 +278,7 @@
         return '<div class="aur-call' + (ch.made ? '' : ' todo') + '"><div><b>' + ui.plink(p) + '</b> <span class="faint small">' + [p.fd ? 'F/D' : p.pos, p.nt || p.t, p.age ? 'age ' + Math.floor(U.ageNow(p)) : ''].filter(Boolean).map(esc).join(' · ') + '</span><br><span class="small muted">' +
           (gr ? (gr.status === 'graduated' ? 'Graduated prospect' : 'Prospect due to graduate, ' + gr.cgp + ' of ' + gr.thr + ' games') : (UP[ch.up] || 'Deal up') + ', makes ' + U.m(p.sal26)) + (a ? ' · auction ~' + U.m(a.mid) + (E.htdTeam(p) === t ? ', ' + U.m(E.htdPrice(a.mid)) + ' for ' + (mine ? 'you' : 'this team') + U.htdQ(p) : '') + (hq && hq[0] !== '0' && cost(hq) - (E.htdTeam(p) === t ? E.htdPrice(a.mid) : a.mid) >= 0.005 ? ', <span class="warn">less than ★</span>' : '') : '') + '</span></div>' +
           (r.pl && r.pl.r ? '<p class="small u-m0">Made in the auction room: <b>' + esc(ch.opts.filter(function (o) { return o[0] === ch.cur; }).map(say)[0] || 'done') + '</b></p>' :
-            '<select class="plsel' + (ch.cur !== ch.model ? ' chg' : '') + '" data-plan="' + esc(p.id) + '" data-kind="' + ch.kind + '" data-y="1" data-model="' + esc(ch.model) + '" aria-label="Your call on ' + esc(p.n) + '"><option value=""' + (ch.made ? '' : ' selected') + '>' + (ch.made ? 'Not decided' : 'To decide') + (hq ? ' (★ ' + esc(say(hq)) + ')' : '') + '</option>' + ch.opts.map(function (o) { return '<option value="' + o[0] + '"' + (ch.made && o[0] === ch.cur ? ' selected' : '') + '>' + esc(say(o)) + ' · leaves ' + fm(M.space + Math.round((now - cost(o)) * 100)) + (o[0] === ch.model ? ' ★' : '') + '</option>'; }).join('') + '</select>') + '</div>';
+            '<select class="plsel' + (ch.cur !== ch.model ? ' chg' : '') + '" data-plan="' + esc(p.id) + '" data-kind="' + ch.kind + '" data-y="1" data-model="' + esc(ch.model) + '" aria-label="Your call on ' + esc(p.n) + '"><option value=""' + (ch.made ? '' : ' selected') + '>' + (ch.made ? 'Not decided' : 'To decide') + (hq ? ' (★ ' + esc(say(hq)) + ')' : '') + '</option>' + ch.opts.map(function (o) { return '<option value="' + o[0] + '"' + (ch.made && o[0] === ch.cur ? ' selected' : '') + '>' + esc(say(o)) + ' · leaves ' + fm(M.space + cents(now) - cents(cost(o))) + (o[0] === ch.model ? ' ★' : '') + '</option>'; }).join('') + '</select>') + '</div>';
       }).join('') + '</div>';
     if (gone.length) h += '<p class="small u-mt"><b>' + (L.length ? 'Also leaving' : 'Leaving') + ':</b> ' + gone.map(function (r, i) { return (i === 5 && gone.length > 6 ? '<span> <button type="button" class="linkbtn" id="pl-gone">and ' + (gone.length - 5) + ' more</button></span><span hidden>' : '') + (i ? ', ' : '') + ui.plink(r.p) + ' <span class="faint">' + U.m(r.cost[0] || 0) + '</span>'; }).join('') + (gone.length > 6 ? '</span>' : '') + ' (' + U.m(E.sum(gone.map(function (r) { return r.cost[0] || 0; })), 1) + ' of salary in all). Their rights end, so there\'s no call to make. <a href="' + here(t, 'auction') + '">Win someone back</a></p>';
     if (L.some(function (r) { return r.ch.made && !r.pl.r; })) h += '<p class="u-m0"><button type="button" class="btn sm ghost" id="pl-reset">Back to HQ\'s calls</button></p>';
