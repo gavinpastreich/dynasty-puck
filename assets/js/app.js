@@ -324,6 +324,12 @@
       if (!partsOf(route, U.parseHash().q.arrange).length) return draw();   // the Dashboard, without the few lines that needed it
       box.innerHTML = '<div class="callout warn" role="alert"><b>This page couldn\'t be loaded.</b> ' + (navigator.onLine === false ? 'You\'re offline: it needs the internet the first time.' : 'Check your connection.') + ' <button type="button" class="btn sm" id="part-again">Try again</button></div>';
       U.qs('#part-again', box).addEventListener('click', function () { fetchPart(parts, route, k, at, was0); });
+      // online and the file isn't on the site any more: another version was published under this page (one without it, when the
+      // site goes a version back), so asking again never helps. The site is opened anew, once per version
+      var x = parts.filter(function (n) { return !CODE[n].here; })[0], once = null; try { once = sessionStorage.getItem('dp_gone'); } catch (e) { return; }
+      if (x && window.fetch && navigator.onLine !== false && once !== String(window.dpApp)) fetch(CODE[x].src, { method: 'HEAD', cache: 'no-store' }).then(function (res) {
+        if (res.status !== 404 || !still()) return; try { sessionStorage.setItem('dp_gone', String(window.dpApp)); } catch (e) { return; } location.reload();
+      }).catch(function () { /* no connection: the button */ });
     };
     parts.forEach(function (x) { DP.loadPart(x, function (ok) { if (off) return; if (!ok) { off = true; no(); } else if (--left === 0) draw(); }); });
     // (it still opens by itself if the code comes after that; the Dashboard, which needs it for a line or two, waits six seconds)
