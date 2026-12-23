@@ -1186,8 +1186,12 @@
         S.done.push({ id: L.id, pid: L.pid, nomBy: L.nomBy, at: L.at, by: null, bid: L.bid, pay: 0, term: 0, void: 1, ret: 1, soldAt: at });
         if (set.nomMode === 'tokens' && !L.noTok && teamOf(S, L.nomBy)) giveTok(S, L.nomBy);
         // the nomination set the nominator's max (at least the opening bid): a lot taken down as a mistake takes that with it,
-        // or it would bid again the next time he's up. Other teams' maxes were their own choice and stay.
+        // or it would bid again the next time he's up. A plain bid is over too: only the maxes other teams chose stay.
         if (S.maxes[L.nomBy]) delete S.maxes[L.nomBy][L.pid];
+        S.log.forEach(function (e) {
+          var m = e.l === L.id && (e.k === 'bid' || e.k === 'cm') && S.maxes[e.t] && S.maxes[e.t][L.pid];
+          if (m && m.a === e.a && m.at === e.at) delete S.maxes[e.t][L.pid];
+        });
         var vs = []; S.log.forEach(function (e) { if (e.l === L.id && !e.u && (e.k === 'bid' || e.k === 'auto' || e.k === 'cm' || e.k === 'open')) { e.u = 1; vs.push(e.s); } });
         logE(S, at, { k: 'void', cm: 1, l: L.id, p: L.pid, us: vs, x: str(a.why, 200) ? a.why : '' });
         if (S.turn) armTurn(S, at);

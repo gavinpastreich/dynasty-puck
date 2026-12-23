@@ -269,7 +269,14 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   ok(!lotFor(S, 'p1') && A.available(S, 'p1'), 'p1 is back in the pool');
   eq(S.tok.A, 2, 'A got his nomination back');
   eq(A.myMax(S, 'A', 'p1'), 0, 'the max A\'s nomination set goes with the lot (it would bid again the next time p1 is up)');
-  eq(A.myMax(S, 'B', 'p1'), 200, '...B\'s own max on p1 stays');
+  eq(A.myMax(S, 'B', 'p1'), 0, '...and B\'s plain $2.0M: it never set a max, so nothing bids for it the next time he\'s up');
+  // the same with a max: the ones other teams chose stay, and bid when he's up again
+  (function () {
+    const W = mk(), at = T0 + M; go(W, T0, null, { type: 'cm.start' }, true); go(W, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 });
+    must(go(W, at, 'B', { type: 'bid', lot: 'L1', amt: 200 }), 'taken down: a plain bid'); must(go(W, at, 'C', { type: 'bid', lot: 'L1', amt: 250, max: 400 }), 'taken down: a bid with a max'); must(go(W, at + 1, 'D', { type: 'max', pid: 'p1', amt: 300 }), 'taken down: a max');
+    must(go(W, at + 2, null, { type: 'cm.void', lot: 'L1' }, true), 'taken down'); eq(['A', 'B', 'C', 'D'].map((t) => A.myMax(W, t, 'p1')), [0, 0, 400, 300], 'taken down: only the maxes chosen stay');
+    must(go(W, at + 3, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'taken down: up again'); eq([W.lots[0].by, W.lots[0].bid, W.log.some((e) => e.l === 'L2' && e.t === 'B')], ['C', 310, false], 'taken down: C and D\'s maxes bid, nothing bids for B');
+  })();
   // a sale given back to the pool, and one reopened
   go(S, T0 + 5 * M, 'C', { type: 'nominate', pid: 'p2', amt: 150 });
   A.tick(S, T0 + 2 * H);
