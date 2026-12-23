@@ -61,7 +61,7 @@ let srv = null;
   await go(cm, 'auction-admin', '[data-cm=start]'); await cm.click('[data-cm=start]'); await until(a, () => DP.AU.v.status === 'live');
 
   const others = st.pool.filter((p) => p.id !== H.id && p.htd !== T1 && p.v >= 150 && p.v <= 700), P = others[0], Q = others[1], R = others[2], W = others[3];
-  await go(a, 'auction-room', '#aur-nom [data-nom]'); await tryShot(a, '#aur-nom', 'nominate', 326);
+  await go(a, 'auction-room?s=nom', '#aur-nom [data-nom]'); await tryShot(a, '#aur-nom', 'nominate', 326);
   await act(b, { type: 'nominate', pid: H.id, amt: 100 }); await act(a, { type: 'nominate', pid: P.id, amt: 100 }); await act(b, { type: 'nominate', pid: Q.id, amt: 150 });
   await until(a, () => DP.AU.v.lots.length >= 3);
   const lot = (pg, n) => pg.locator('.aur-lot', { hasText: n }).first();
@@ -69,14 +69,15 @@ let srv = null;
   await tryShot(a, '#aur-bar .aur-me', 'bar', 260);
   // a bid over what the team can afford: the room says why
   const most = await a.evaluate((t) => DP.AU.v.teams.find((x) => x.t === t).maxNow, T1);
-  await lot(a, Q.n).locator('[data-form=bid] input').fill(String((most + 500) / 100)); await a.waitForTimeout(300); await tryShot(a, lot(a, Q.n), 'refused', 460);
-  await lot(a, Q.n).locator('[data-form=bid] input').fill('');
+  await lot(a, Q.n).locator('[data-bidm]').click(); await a.fill('#aur-bma', String((most + 500) / 100)); await a.waitForTimeout(300); await tryShot(a, '#modal-body', 'refused', 322);
+  await a.evaluate(() => DP.ui.closeModal()); await a.waitForTimeout(400);
   // a max at HQ's estimate, then a rival's bid it answers
   await act(a, { type: 'max', pid: H.id, amt: Math.max(400, Math.round(H.v / 10) * 10) }); await until(a, (id) => DP.AU.v.my.maxes[id], H.id); await act(b, { type: 'bid', lot: await b.evaluate((id) => DP.AU.v.lots.find((l) => l.pid === id).id, H.id), amt: 200 }); await a.waitForTimeout(500);
   await tryShot(a, lot(a, H.n), 'lotmax', 420);
   // my list
-  for (const p of [P, R, W]) { const s = a.locator('[data-want="' + p.id + '"]').first(); if (await s.count()) { await s.click(); await a.waitForTimeout(250); } }
-  await a.waitForTimeout(400); await tryShot(a, '#aur-mine', 'mylist', 212);
+  await go(a, 'auction-room?s=nom', '#aur-nom [data-want]');
+  for (const p of [P, R, W]) { const s = a.locator('[data-want="' + p.id + '"]').first(); if (await s.count()) { await s.evaluate((x) => x.click()); /* a phone shows one part of the room at a time: his star may be on another */ await a.waitForTimeout(250); } }
+  await go(a, 'auction-room?s=team', '#aur-mine .aur-want'); await a.waitForTimeout(400); await a.$eval('#aur-mine .aur-want', (x) => { x.style.padding = '8px 12px'; }); await tryShot(a, '#aur-mine .aur-want', 'mylist', 160);
   // the commissioner: two sales, the correction form, Enter on Fantrax
   await act(cm, { type: 'cm.assign', pid: R.id, team: T2, amt: 520 }); await act(cm, { type: 'cm.assign', pid: W.id, team: T1, amt: 310 });
   await go(cm, 'auction-admin', '[data-fixs]');
