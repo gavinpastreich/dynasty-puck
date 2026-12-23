@@ -4,6 +4,7 @@
 //   node tools/test/all.js check_trade links_check    single checks by name
 //   --jobs=3   how much runs at once (default: the processor's cores less one; a check with many browsers counts double)
 //   --list     only says what would run
+//   --browser=webkit    in Safari's engine, or firefox (other_browser.js); "room" = the auction checks that use a browser
 // Each check's whole output is kept in a folder named at the end; a failed one's last lines are printed. Exit 1 when one fails.
 // Not in any group, by name only: the ones that need Docker (check_auction_container, check_auction_https,
 // auction_https_rehearsal, check_auction_setup_script), the full-size auction (auction_soak), and the hidden fantasy app's (group "app").
@@ -18,6 +19,8 @@ const G = {
   auction: ['check_auction_core', 'check_auction_random', 'check_auction_mocks', 'check_auction_server', 'check_auction_alerts', 'check_auction_testnight', 'check_auction_security', 'check_auction_days', 'check_auction_crash',
     ['auction_browser_check', [], 2], 'auction_network_check', 'auction_rules_browser_check', 'auction_manager_browser_check', 'auction_plan_browser_check', 'auction_guard_browser_check', 'auction_turns_browser_check',
     'auction_entry_browser_check', 'auction_testnight_browser_check', 'check_auction_roundtrip'],
+  room: [['auction_browser_check', [], 2], 'auction_manager_browser_check', 'auction_testnight_browser_check', 'auction_network_check', 'auction_rules_browser_check', 'auction_plan_browser_check',
+    'auction_guard_browser_check', 'auction_turns_browser_check', 'auction_entry_browser_check', 'auction_game_browser_check', 'check_auction_security'],
   app: ['check_app', 'check_appscore', 'check_server', 'check_shared', 'check_guard', 'check_hardening', 'check_restore', 'check_dm', 'check_watch', 'check_webpush', 'check_maillink', 'check_passkey']
 };
 // every page at two sizes, in n parts (browser_check.js knows the pages)
@@ -50,6 +53,7 @@ if (arg.includes('--list')) { jobs.forEach((j) => console.log(j.say)); process.e
 if (!jobs.length) process.exit(0);
 const MAX = Math.max(1, +opt('jobs', Math.max(1, os.cpus().length - 1))), LOG = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-checks-')), T0 = Date.now();
 const env = Object.assign({}, process.env); if (!env.NODE_PATH) { try { env.NODE_PATH = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim(); } catch (e) { /* playwright from the project, then */ } }
+if (opt('browser')) { env.DP_BROWSER = opt('browser'); env.NODE_OPTIONS = ((env.NODE_OPTIONS || '') + ' --require=' + path.join(__dirname, 'other_browser.js')).trim(); }
 let busy = 0, at = 0, bad = 0, port = +opt('port', 20000), live = new Set();
 const secs = (t) => Math.round((Date.now() - t) / 1000) + ' s';
 function next() {

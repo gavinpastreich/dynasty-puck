@@ -56,6 +56,8 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
 - **All of them:** `node tools/test/all.js` runs what the changes since the last push call for, several at once, one line each.
   `all.js numbers` (the rules and data, about a minute), `all.js pages` (every page in a browser), `all.js auction`, `all.js all`, or single
   names. The ones that need Docker, the full-size auction and the hidden fantasy app's run only by name.
+  `--browser=webkit` or `firefox` runs them in Safari's or Firefox's engine (tools/test/other_browser.js); GitHub does that and the rest on
+  every push to staging (.github/workflows/site-checks.yml: a failed check is a warning on the run, never an email).
 - `node tools/test/check_trade.js`: assertions for contention weights, use value, in-season proration, IR cap, picks.
 - `node tools/test/check_scoreboard.js`: the scoreboard is not empty once a week has locked, weekly history adds up
   and stays within 5% of the Fantrax standings, category strength / partner fit, live-day fractions.
