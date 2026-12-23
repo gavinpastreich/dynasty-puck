@@ -6,7 +6,9 @@
  *  deadline - the day before the trade deadline: a reminder to every team topic and the league topic
  *  weekly - Monday morning: writes tools/out/digest.{txt,html} + subject.txt for tools/alerts_email.py to email
  * Topics: <alerts.ntfyPrefix>-<team code letters> (e.g. dynastypuck-7q2-MM) and <prefix>-league.
- * Usage: node tools/alerts.js [--dry] [--force lock|daily|deadline|weekly] [--now 2026-10-05T20:30:00Z]
+ * Usage: node tools/alerts.js [--dry] [--force lock|daily|deadline|weekly] [--now 2026-10-05T20:30:00Z] [--send]
+ * It writes to every team's phone, so it sends only on GitHub or with --send; anywhere else it's a dry run. An argument it
+ * doesn't know stops it (--help did a live run on Dec 23, 2026; only the day's message already being there kept it silent).
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -14,7 +16,12 @@ const ROOT = path.join(__dirname, '..');
 const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'league.json'), 'utf8'));
 const A = CFG.alerts || {};
 const args = process.argv.slice(2), arg = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
-const DRY = args.includes('--dry'), FORCE = arg('--force'), NOW = arg('--now');
+const FORCE = arg('--force'), NOW = arg('--now');
+{ const odd = args.filter((a, i) => !['--dry', '--send', '--force', '--now'].includes(a) && !['--force', '--now'].includes(args[i - 1]));
+  if (odd.length || (args.includes('--force') && !['lock', 'daily', 'deadline', 'weekly'].includes(FORCE)) || (args.includes('--now') && isNaN(Date.parse(NOW)))) {
+    console.error('Nothing was sent. node tools/alerts.js [--dry] [--force lock|daily|deadline|weekly] [--now 2026-10-05T20:30:00Z] [--send]' + (odd.length ? '\nNot known: ' + odd.join(' ') : '')); process.exit(2);
+  } }
+const DRY = args.includes('--dry') || !(process.env.GITHUB_ACTIONS === 'true' || args.includes('--send'));
 
 global.window = global; global.self = global;
 for (const f of ['data/league.js', 'data/prospects.js', 'data/research.js', 'assets/js/util.js', 'assets/js/engine.js', 'assets/js/live.js']) {
