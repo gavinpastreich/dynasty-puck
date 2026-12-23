@@ -1,0 +1,176 @@
+/* Dynasty Puck HQ - Deal search: the best deals for one team across the whole league, without picking a player first
+   (Trade Finder, "Search every team"; linked from the Trade Deadline page).
+   1. What each piece is worth to each side: E.useValue (roster fit x window) of my pieces leaving me and joining each
+      team, and of each team's pieces leaving it and joining me. Picks count at their lens value on both sides.
+   2. Every one-for-one, two-for-one and one-for-two deal is screened by adding those up; it must be fair by market value
+      (model lens and the league's own, fitted to its trades) and help both sides.
+   3. The best of them are worked out exactly (E.tradeUse: pieces interact), with both caps checked as the Trade Finder does.
+   4. The top deals get playoff and title odds from the season simulation on the same random draws as the site's own. */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var FAIR = 0.15, FAIR_LG = 0.25, KEEP = 24, PICKS = 6;
+
+  // a, b: totals of the two sides under a lens; how far apart, as a share of the larger
+  function gap(a, b) { var m = Math.max(a, b); return m > 0 ? Math.abs(a - b) / m : 1; }
+
+  // the pieces a team could move: its best players (and prospects) by market value and its best picks
+  function pieces(t, L, LL) {
+    var E = DP.E;
+    var pl = E.rosters[t].filter(function (p) { return p.r || p.ct === 'MNR'; }).map(function (p) { return { k: 'p:' + p.id, kind: 'player', p: p, asset: { kind: 'player', p: p }, v: E.dvWith(p, L), vl: E.dvWith(p, LL) }; })
+      .filter(function (a) { return a.v > 0.4; }).sort(function (a, b) { return b.v - a.v; }).slice(0, KEEP);
+    var pk = E.picksOf(t).map(function (x) { return { k: 'k:' + E.pickKey(x), kind: 'pick', pk: x, asset: { kind: 'pick', pk: x }, v: E.pickValue(x, L), vl: E.pickValue(x, LL) }; })
+      .filter(function (a) { return a.v > 0.3; }).sort(function (a, b) { return b.v - a.v; }).slice(0, PICKS);
+    return pl.concat(pk);
+  }
+
+  /* DP.dealSearch(me, {alive, step(done, total), then(deals)}): the work in slices of about 30 ms. Kept for the same data and
+     team, so changing a filter only screens again (DP.dealPick). */
+  var DS = {};
+  DP.dealSearch = function (me, o) {
+    var E = DP.E, ck = E.version + '|' + me + '|' + E.openFrom();
+    if (DS.k === ck) return o.then(DS.s);
+    var L = E.LENS_MODEL, LL = E.fitLeagueLens(), mine = pieces(me, L, LL), S = { me: me, L: L, LL: LL, mine: mine, by: {} }, jobs = [];
+    var use = function (t, add, rem) { return E.useValue(t, add, rem, L).total; };
+    // my side also split into this season's category wins (g) and the later seasons' value (l), for the "aim" choice
+    var my = function (a, k, add, rem) { var u = E.useValue(me, add, rem, L); a[k] = u.total; a[k + 'G'] = u.g0; a[k + 'L'] = u.later; };
+    mine.forEach(function (a) { if (a.kind === 'pick') { a.out = a.outL = -a.v; a.outG = 0; } else jobs.push(function () { my(a, 'out', [], [a.p]); }); });
+    E.teams.forEach(function (t) {
+      if (t === me) return;
+      var th = pieces(t, L, LL), into = {}; S.by[t] = { th: th, into: into };
+      th.forEach(function (b) {
+        if (b.kind === 'pick') { b.out = -b.v; b.in = b.inL = b.v; b.inG = 0; return; }
+        jobs.push(function () { b.out = use(t, [], [b.p]); }); jobs.push(function () { my(b, 'in', [b.p], []); });
+      });
+      mine.forEach(function (a) { if (a.kind === 'pick') into[a.k] = a.v; else jobs.push(function () { into[a.k] = use(t, [a.p], []); }); });
+    });
+    var i = 0;
+    (function slice() {
+      if (o.alive && !o.alive()) return;
+      for (var t0 = Date.now(); i < jobs.length;) { jobs[i++](); if (Date.now() - t0 > 30) break; }
+      if (o.step) o.step(i, jobs.length);
+      if (i < jobs.length) return void setTimeout(slice, 0);
+      DS = { k: ck, s: S }; o.then(S);
+    })();
+  };
+  // both sides' cap after a deal, as the Trade Finder counts it (IR players the projection brings back included)
+  function capAfter(t, inn, out) {
+    var E = DP.E, x = {}; out.forEach(function (p) { x[p.id] = 1; });
+    return E.capWithIR(t, E.rosters[t].filter(function (p) { return !x[p.id]; }).concat(inn));
+  }
+  function pls(list) { return list.filter(function (a) { return a.kind === 'player'; }).map(function (a) { return a.p; }); }
+
+  /* DP.dealPick(S, {keep: {key: 1} pieces of mine not on offer, want: 'F' | 'D' | 'G' | 'young' | 'pick' | '', aim: 'now' (gains
+     category wins this season) | 'later' (gains in the seasons after) | '', n}): the best deals, exact */
+  DP.dealPick = function (S, f) {
+    var E = DP.E, me = S.me, keep = f.keep || {}, want = f.want || '', aim = f.aim || '', all = [];
+    var isWant = function (b) { return !want || (want === 'pick' ? b.kind === 'pick' : want === 'young' ? b.kind === 'player' && b.p.age !== null && b.p.age <= 23 : b.kind === 'player' && (b.p.slot === want || (b.p.fd && (want === 'F' || want === 'D')))); };
+    var mine = S.mine.filter(function (a) { return !keep[a.k]; });
+    var sum = function (l, k) { var s = 0; for (var i = 0; i < l.length; i++) s += l[i][k]; return s; };
+    var score = function (a, b) { return Math.min(a, b) + 0.25 * (a + b); };   // the Trade Finder's mutual fit
+    Object.keys(S.by).forEach(function (t) {
+      var B = S.by[t], found = [];
+      var tryIt = function (g, r) {   // g: what I give, r: what I get
+        var vg = sum(g, 'v'), vr = sum(r, 'v'); if (gap(vg, vr) > FAIR) return;
+        if (gap(sum(g, 'vl'), sum(r, 'vl')) > FAIR_LG) return;
+        if (Math.max(vg, vr) < 1.5 || !r.some(isWant)) return;
+        if (!g.concat(r).some(function (a) { return a.kind === 'player'; })) return;
+        var m = sum(g, 'out') + sum(r, 'in'), h = sum(r, 'out'); g.forEach(function (a) { h += B.into[a.k]; });
+        if (m < 0.2 || h < 0.1) return;
+        if (aim === 'now' && sum(g, 'outG') + sum(r, 'inG') < 0.5 || aim === 'later' && sum(g, 'outL') + sum(r, 'inL') < 0.3) return;
+        found.push({ t: t, g: g, r: r, s: score(m, h) });
+      };
+      var th = B.th, i, j, k;
+      for (i = 0; i < mine.length; i++) for (j = 0; j < th.length; j++) {
+        tryIt([mine[i]], [th[j]]);
+        for (k = i + 1; k < mine.length; k++) tryIt([mine[i], mine[k]], [th[j]]);
+        for (k = j + 1; k < th.length; k++) tryIt([mine[i]], [th[j], th[k]]);
+      }
+      found.sort(function (a, b) { return b.s - a.s; });
+      all = all.concat(found.slice(0, 14));
+    });
+    // exact: the pieces of a deal interact (two centers for one spot), and the caps have to work
+    all = all.map(function (d) {
+      var moves = d.g.map(function (a) { return { asset: a.asset, from: me, to: d.t }; }).concat(d.r.map(function (a) { return { asset: a.asset, from: d.t, to: me }; }));
+      var u = E.tradeUse(moves, S.L); d.moves = moves; d.mine = u[me]; d.theirs = u[d.t]; d.s = score(d.mine.total, d.theirs.total);
+      return d;
+    }).filter(function (d) { return d.mine.total > 0.2 && d.theirs.total > 0.1 && (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || d.mine.later >= 0.3); }).sort(function (a, b) { return b.s - a.s; });
+    var out = [], nT = {}, nG = {}, nR = {}, top = function (l) { return l.slice().sort(function (a, b) { return b.v - a.v; })[0].k; };
+    for (var q = 0; q < all.length && out.length < (f.n || 8); q++) {
+      var d = all[q], g1 = top(d.g), r1 = top(d.r);
+      if ((nT[d.t] || 0) >= 2 || (nG[g1] || 0) >= 2 || nR[r1]) continue;   // variety: a target once, a team or my piece twice
+      d.capMe = capAfter(me, pls(d.r), pls(d.g)); d.capThem = capAfter(d.t, pls(d.g), pls(d.r));
+      if (d.capMe.low < -0.0005 || d.capThem.low < -0.0005) continue;
+      nT[d.t] = (nT[d.t] || 0) + 1; nG[g1] = (nG[g1] || 0) + 1; nR[r1] = 1; out.push(d);
+    }
+    return out;
+  };
+
+  // ---------------------------------------------------------------- words
+  function next(list) { return DP.E.sum(pls(list).map(function (p) { var v = p.yCost && p.yCost[1]; return typeof v === 'number' ? v : 0; })); }
+  function names(list) { return list.map(function (a) { return a.kind === 'player' ? esc(a.p.n) : 'the ' + esc(DP.E.pickLabel(a.pk)); }).join(' and '); }
+  DP.dealWhy = function (d, me) {
+    var E = DP.E, C = E.contention(), line = function (t, u, gets, gives) {
+      var k = C[t], b = [];
+      if (u.g0 >= 0.3 && u.now >= u.later) b.push('better now (' + U.sgn(u.g0, 1) + ' category wins the rest of this season' + (k.k[0] >= 1.15 ? ', and this season counts extra for a team in the title race' : '') + ')');
+      else if (u.later >= 0.3 && u.later >= u.now) b.push('better from ' + DP.sy(1) + ' on' + (u.g0 <= -0.3 ? ', for ' + U.fmt(-u.g0, 1) + ' category wins this season' + (k.k[0] < 0.6 ? ' that hardly count for it' : '') : ''));
+      else if (u.g0 < 0.3 && u.now >= 0.2) b.push('about as good now for less salary');
+      else b.push('a small gain over the seasons ahead');
+      var rent = DP.pendingUFA ? pls(gives).filter(DP.pendingUFA) : [], ds = next(gets) - next(gives);
+      if (rent.length) b.push('gives up ' + rent.map(function (p) { return esc(p.n); }).join(' and ') + ', whose contract ends this season');
+      if (ds <= -1) b.push('saves ' + U.m(-ds, 1) + ' of ' + DP.sy(1) + ' cap');
+      return b.join('; ');
+    };
+    return { mine: line(me, d.mine, d.r, d.g), theirs: line(d.t, d.theirs, d.g, d.r) };
+  };
+  var side = function (l) { return l.map(function (a) { return a.kind === 'player' ? '<div>' + ui.pcell(a.p, { pos: 1 }) + ' <span class="small faint nowrap">' + (a.p.ct === 'MNR' ? 'minors contract, $0' : U.m(a.p.sal26)) + '</span></div>' : '<div><span class="pos">PK</span> ' + esc(DP.E.pickLabel(a.pk)) + ' <span class="small faint">about #' + DP.E.pickOverall(a.pk) + '</span></div>'; }).join(''); };
+
+  // the search box: controls, then a card per deal
+  DP.dealSearchUi = function (box, me) {
+    var E = DP.E, kKey = 'dealkeep:' + me, keep = {}, want = '', aim = '', S = null, run = 0;
+    (U.store.get(kKey, []) || []).forEach(function (k) { keep[k] = 1; });
+    var alive = function () { return document.body.contains(box); };
+    box.innerHTML = '<p class="small muted">Searches every one-for-one, two-for-one and one-for-two deal with the other ' + (E.teams.length - 1) + ' teams for the ones that are fair by market value, fit both caps and help <b>both</b> teams for their own situation. You are ' + DP.tierBadge(me) + '.</p>' +
+      '<div class="controls"><label>Looking for <select id="ds-want">' + [['', 'Anything that helps'], ['F', 'A forward'], ['D', 'A defenseman'], ['G', 'A goalie'], ['young', 'A player 23 or younger'], ['pick', 'Draft picks']].map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</select></label><label>Aim <select id="ds-aim"><option value="">Whatever suits my situation</option><option value="now">Win more this season</option><option value="later">Build for later</option></select></label></div>' +
+      '<details class="ds-keep"><summary class="small">🔒 Players I won\'t offer <span id="ds-kn"></span></summary><div class="controls" id="ds-k" role="group" aria-label="Players I won\'t offer"></div></details><div id="ds-out" aria-live="polite"><p class="muted small">Working out what every player is worth to every team…</p></div>';
+    var out = U.qs('#ds-out', box), kn = function () { var n = Object.keys(keep).length; U.qs('#ds-kn', box).textContent = n ? '(' + n + ')' : ''; };
+    var draw = function () {
+      if (!S || !alive()) return;
+      var id = ++run, D = DP.dealPick(S, { keep: keep, want: want, aim: aim, n: 8 }), sim = {};
+      if (!D.length) { out.innerHTML = '<div class="callout">No deal of this size is fair, fits both caps and helps both teams' + (want || aim || Object.keys(keep).length ? ' with these choices. Widen them, or' : '. You can still') + ' build a bigger one in the <a href="#/trade">Trade Machine</a>.</div>'; return; }
+      out.innerHTML = '<div class="deals">' + D.map(function (d, i) {
+        var w = DP.dealWhy(d, me), link = U.hash('trade', null, { t: me + ',' + d.t, a: d.g.map(function (a) { return a.k + '>' + d.t; }).concat(d.r.map(function (a) { return a.k + '>' + me; })).join('|') });
+        var ex = d.r.length - d.g.length;
+        return '<div class="card deal"><div class="deal-h"><span class="faint">' + (i + 1) + '</span> ' + U.teamChip(d.t, { link: 1, b: 1 }) + ' ' + DP.tierBadge(d.t) + '<a class="btn sm" style="margin-left:auto" href="' + link + '" aria-label="Open this deal with ' + esc(U.teamName(d.t)) + ' in the Trade Machine">Open</a></div>' +
+          '<div class="deal-s"><div><div class="small muted">You get</div>' + side(d.r) + '</div><div><div class="small muted">You give</div>' + side(d.g) + '</div></div>' +
+          '<p class="small"><b>You:</b> ' + w.mine + '.<br><b>They:</b> ' + w.theirs + '.</p>' +
+          '<div class="deal-n small"><span>For you <b>' + ui.delta(d.mine.total, 1) + '</b></span><span>For them <b>' + ui.delta(d.theirs.total, 1) + '</b></span><span title="Cap space left this season after the deal, once injured players the projection brings back return">Your cap after <b>' + U.m(d.capMe.low, 1) + '</b></span><span data-od="' + i + '" class="muted">odds…</span></div>' +
+          (ex > 0 ? '<p class="small muted">One more player comes in than goes out: check your roster spots.</p>' : '') + '</div>';
+      }).join('') + '</div><p class="small muted">"For you" and "for them" are the Trade Finder\'s use values: roster fit × how much each season counts for that team. Fair = market values within ' + Math.round(FAIR * 100) + '%, and within ' + Math.round(FAIR_LG * 100) + '% on the lens fitted to this league\'s own trades. It is a starting point for a talk, not advice that they will say yes. Pieces worth little on their own aren\'t searched: add those in the Trade Machine.</p>';
+      // odds one deal at a time, on the same random draws as the site's own run
+      var base = null, i = 0, live = function () { return alive() && id === run; };
+      DP.getSim(function (res) {
+        base = res.filter(function (r) { return r.t === me; })[0];
+        (function one() {
+          if (!live() || i >= D.length) return;
+          var d = D[i], cell = U.qs('[data-od="' + i + '"]', out), R = {}, ids = {}; i++;
+          pls(d.g).concat(pls(d.r)).forEach(function (p) { ids[p.id] = 1; });
+          R[me] = E.rosters[me].filter(function (p) { return !ids[p.id]; }).concat(pls(d.r)); R[d.t] = E.rosters[d.t].filter(function (p) { return !ids[p.id]; }).concat(pls(d.g));
+          E.simSeason({ n: 1500, weeks: E.weeksFor(R, [me, d.t]), alive: live, then: function (a) {
+            var x = a.filter(function (r) { return r.t === me; })[0], dp = Math.round(x.po * 100) - Math.round(base.po * 100), dc = x.champ - base.champ; sim[i] = x;
+            if (cell) cell.innerHTML = '<span title="Your playoff and title odds with the deal, from 1,500 simulated seasons; a point either way is noise">Playoffs <b>' + U.pct(x.po) + '</b>' + (dp ? ' (' + ui.delta(dp, 0) + ')' : '') + ' · Title <b>' + U.pct(x.champ, 1) + '</b>' + (Math.abs(dc) >= 0.005 ? ' (' + ui.delta(dc * 100, 1) + ')' : '') + '</span>', cell.className = '';
+            setTimeout(one, 20);
+          } });
+        })();
+      });
+    };
+    U.qs('#ds-want', box).addEventListener('change', function (e) { want = e.target.value; draw(); });
+    U.qs('#ds-aim', box).addEventListener('change', function (e) { aim = e.target.value; draw(); });
+    DP.dealSearch(me, { alive: alive, step: function (i, n) { out.innerHTML = '<p class="muted small">Working out what every player is worth to every team: ' + Math.round(100 * i / n) + '%</p>'; }, then: function (s) {
+      S = s; kn();
+      U.qs('#ds-k', box).innerHTML = S.mine.map(function (a) { return '<button type="button" class="chip' + (keep[a.k] ? ' on' : '') + '" data-k="' + esc(a.k) + '" aria-pressed="' + !!keep[a.k] + '">' + (a.kind === 'player' ? esc(a.p.n) : esc(E.pickLabel(a.pk))) + '</button>'; }).join('');
+      U.qsa('[data-k]', box).forEach(function (b) { b.addEventListener('click', function () { var k = b.dataset.k; if (keep[k]) delete keep[k]; else keep[k] = 1; b.classList.toggle('on', !!keep[k]); b.setAttribute('aria-pressed', String(!!keep[k])); U.store.set(kKey, Object.keys(keep)); kn(); draw(); }); });
+      draw();
+    } });
+  };
+})();

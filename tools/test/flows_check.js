@@ -121,7 +121,9 @@ if (PART) (async () => {
   }
 
   // ---- Trade Finder: both modes produce ranked results with an Open link into the machine
-  await go('finder', 2500);
+  await go('finder', 6000);
+  ok(await page.evaluate(() => document.querySelectorAll('.deal').length >= 1 || /No deal of this size/.test((document.querySelector('#ds-out') || {}).innerText || '')), 'finder: the best deals across the league');
+  await go('finder?mode=give', 2500);
   ok(await q('#f-t tbody tr') >= 1, 'finder give: results'); // how many deals exist depends on the player and that night's values
   const href = await page.evaluate(() => (document.querySelector('#f-t a.btn') || {}).getAttribute && document.querySelector('#f-t a.btn').getAttribute('href'));
   await page.goto(URL + href.replace(/^#\//, '')); await page.waitForTimeout(1500);

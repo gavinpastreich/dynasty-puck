@@ -1709,3 +1709,13 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 
 /* the playoff line in the Playoff Race table */
 tr.cutline td { border-bottom: 2px solid var(--accent); }
+
+/* deal search (Trade Finder, "Search every team") */
+.deals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; margin-top: 10px; }
+.deal { margin: 0; }
+.deal-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.deal-s { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 6px; }
+.deal-s > div { min-width: 0; }
+.deal-n { display: flex; flex-wrap: wrap; gap: 4px 14px; border-top: 1px solid var(--line); padding-top: 8px; }
+.ds-keep .chip { cursor: pointer; font: inherit; font-size: .8rem; color: var(--ink2); padding: 5px 11px; min-height: 32px; }
+.ds-keep .chip.on { border-color: var(--accent); color: var(--ink); text-decoration: line-through; }
