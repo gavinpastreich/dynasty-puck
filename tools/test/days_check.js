@@ -24,6 +24,7 @@ const BASE = ['home', 'team', 'live', 'weekly?w=next', 'matchup', 'matchup?view=
 // what must not be said (no) and what must be (yes) in each state; by page, or on every page
 const BUY = /Trade deadline (in|today)|Buyers and sellers|Rentals: pending free agents|until the deadline/, SET = /\d+ lineup changes? for|locks \w{3}, \w{3} \d/;
 const CLOSED = { deadline: /has passed/, trade: /has passed/ }, OVER = { home: /season over[^]*(contract calls?|Pick who to go after|auction)[^]*Trades are open again[^]*Cap space \d{4}-\d\d/, team: /(won the title|went out in|finished \d+\w\w and missed)[^]*Cap space \d{4}-\d\d[^]*Trade strategy/i };
+const DEAL = (() => { const own = (t) => D.players.find((p) => p.gm === t && p.sal > 2e6), u = D.players.find((p) => p.gm && p.gm !== ME && own(p.gm)).gm; return 'trade?t=' + ME + ',' + u + '&a=p:' + own(ME).id + '>' + u + '|p:' + own(u).id + '>' + ME; })();
 const DAYS = {
   lock: [{ n: 'an hour before the lineups lock', at: L(next) - H, yes: { home: /locks .*\(in (1h 0m|59m)\)/ } },
     { n: 'an hour after they locked', at: L(next) + H, opts: { feedScore: true, st: 'live' }, yes: { live: /in progress/ } }],
@@ -32,7 +33,8 @@ const DAYS = {
   break: [{ n: 'the break in the NHL schedule', at: brk && noon(K.addDays(brk, 1)), no: { home: /Today: [1-9]\d* of your starting/ } }],
   deadline: [{ n: 'an hour before the trade deadline', at: dl - H, opts: { feedScore: true, st: 'live' }, yes: { deadline: /until the deadline/ }, no: { trade: /has passed/ } },
     { n: 'an hour after it', at: dl + H, opts: { build: iso(dl - H / 2), st: 'final' }, no: BUY, yes: CLOSED }],
-  nextday: [{ n: 'the day after the deadline', at: dl + 12 * H, no: BUY, yes: CLOSED }],
+  // (a deal built then is next season's: its cap space is, too)
+  nextday: [{ n: 'the day after the deadline', at: dl + 12 * H, no: BUY, yes: Object.assign({ [DEAL]: new RegExp('In short[^]*Cap space ' + Y1 + '-\\d\\d') }, CLOSED), more: [DEAL] }],
   lastweek: [{ n: 'the last regular week', at: noon(K.addDays(reg[reg.length - 1].start, 2)), no: BUY, yes: CLOSED }],
   between: [{ n: 'between the last regular week and the playoffs', at: L(po[0]) - 5 * H, no: BUY, yes: { home: /Final standing/, standings: /Still in[^]*Missed/, playoffs: /Seeds from the final standings/, race: /regular season is over/, live: /final/ } }],
   playoffs: po.map((w, i) => ({ n: 'playoffs round ' + (i + 1), at: noon(K.addDays(w.start, 3)), no: BUY, yes: { home: /Final standing/, live: new RegExp((i < po.length - 1 ? 'Playoffs round ' + (i + 1) : 'Playoff final') + ' .*in progress'), playoffs: /being played[^]*start from its score so far/i, standings: /Still in[^]*Missed/, fa: /still in the playoffs|no games left this season/, power: /What counts now is the bracket/, tape: /Final standing/ }, more: ['power', 'tape'] })),

@@ -92,7 +92,7 @@
     var R = DP.lineupRoom(X.me, wi, Object.keys(ids(X.T.tuned.lu)), []);
     if (R.over && R.up.length) h += '<p class="small warn">That makes ' + R.n + ' players on Active + Bench, and ' + R.lim + ' is the most: ' + (R.over > 1 ? R.over + ' have' : 'one has') + ' to go. The <a href="' + U.hash('team', X.me, { view: 'week' }) + '">Team Hub</a> has the cheapest ways.</p>';
     if (hurt.length) h += '<p class="small">Hurt but still active for them in Fantrax: ' + hurt.map(function (p) { return ui.plink(p) + ' (' + esc(p.inj[0]) + ')'; }).join(', ') + '.</p>';
-    if (X.B.r.gFail > 0.12) h += '<p class="small warn">With the goalies they have set, they have a ' + U.pct(X.B.r.gFail) + ' chance of fewer than ' + E.RULES.goalieMinGP + ' goalie games, which would hand ' + (mine ? 'you' : esc(U.teamName(X.me))) + ' ' + esc(E.gMinLabel()) + '.</p>';
+    if (X.B.r.gFail > 0.12) h += '<p class="small warn">With the goalies they have set, they have a ' + U.odds(X.B.r.gFail) + ' chance of fewer than ' + E.RULES.goalieMinGP + ' goalie games, which would hand ' + (mine ? 'you' : esc(U.teamName(X.me))) + ' ' + esc(E.gMinLabel()) + '.</p>';
     return h;
   };
   // what they do well this season (real weekly results), or '' before the first week is in

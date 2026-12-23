@@ -1162,6 +1162,7 @@ details.card.fold > summary { cursor: pointer; list-style: none; }
 details.card.fold > summary::-webkit-details-marker { display: none; }
 details.card.fold > summary { position: relative; padding-right: 34px; }
 details.card.fold > summary h2 { display: inline-flex; align-items: baseline; gap: 8px; margin: 0; }
+details.card.fold.th-sb > summary h2 { flex-wrap: wrap; gap: 0 8px; }
 .fold-b { display: none; }
 details.card.flush.fold > summary { padding-right: 48px; } details.card.flush.fold > summary::after { right: 18px; }
 details.card.fold > summary::after { content: ''; position: absolute; right: 2px; top: 50%; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); }

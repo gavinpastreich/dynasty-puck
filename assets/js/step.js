@@ -26,6 +26,8 @@
       if (s.options.length < 2) return;
       var w = document.createElement('span'), l = s.closest('label'); w.className = 'stepper';
       if (l && !l.htmlFor) l.htmlFor = s.id;   // the word beside it still means the list, not the first button
+      // and is the list's whole name: the buttons land inside the label, so it read "Week Previous: Week 13 Next: Week 15"
+      if (l && !s.getAttribute('aria-label')) { var c = l.cloneNode(true); U.qsa('select', c).forEach(function (x) { x.remove(); }); if (c.textContent.trim()) s.setAttribute('aria-label', c.textContent.trim()); }
       var had = document.activeElement === s;
       s.parentNode.insertBefore(w, s); w.appendChild(s); if (had) s.focus({ preventScroll: true });
       [-1, 1].forEach(function (d) {

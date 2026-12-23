@@ -53,11 +53,11 @@
         // fewer than the minimum goalie games loses the goalie categories: the fix is another goalie on the roster, or a pickup
         if (chk.gFailSet > GMIN_RISK) {
           var better = chk.gFailSet - chk.gFailOpt >= 0.05, g = better ? up.filter(function (p) { return p.G; }) : [];
-          var risk = '<b>' + U.pct(chk.gFailSet) + '</b> chance your ' + wkA + ' goalies play fewer than ' + (E.RULES.goalieMinGP || 2) + ' games, which loses ' + esc(E.gMinLabel()), lvl = soon(chk.gFailSet > 0.3 ? 'bad' : 'warn');
+          var risk = '<b>' + U.odds(chk.gFailSet) + '</b> chance your ' + wkA + ' goalies play fewer than ' + (E.RULES.goalieMinGP || 2) + ' games, which loses ' + esc(E.gMinLabel()), lvl = soon(chk.gFailSet > 0.3 ? 'bad' : 'warn');
           // the goalie who cuts it is one of the changes just listed: one thing to do, so one line
           var same = g.length ? items.filter(function (x) { return x.sec === 'tj-lineup' && swap && x.html.indexOf(swap) >= 0; })[0] : null;
-          if (same) { same.html += ' As set there is a ' + risk + ' (' + U.pct(chk.gFailOpt) + ' with ' + names(g, 2) + ').'; if (same.lvl !== 'bad' && lvl) same.lvl = lvl; }
-          else add(25, 'gmin', lvl, 'net', risk + ': ' + (g.length ? 'start ' + names(g, 2) + ' (' + U.pct(chk.gFailOpt) + ')' : 'a goalie pickup is the way to cut it') + '.', g.length ? hub('week') : '#/pickup', g.length ? 'tj-lineup' : null);
+          if (same) { same.html += ' As set there is a ' + risk + ' (' + U.odds(chk.gFailOpt) + ' with ' + names(g, 2) + ').'; if (same.lvl !== 'bad' && lvl) same.lvl = lvl; }
+          else add(25, 'gmin', lvl, 'net', risk + ': ' + (g.length ? 'start ' + names(g, 2) + ' (' + U.odds(chk.gFailOpt) + ')' : 'a goalie pickup is the way to cut it') + '.', g.length ? hub('week') : '#/pickup', g.length ? 'tj-lineup' : null);
         }
         tonight(team, wi, now, ros).forEach(function (h) { add(5, 'goalie', 'warn', 'net', h, hub('week'), 'tj-lineup'); });
       }

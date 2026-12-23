@@ -668,7 +668,7 @@
       if (!c) { w.push('no lineup set'); m.push('no lineup is set'); } else {
         if (c.hurt.length) { w.push('starting ' + links(c.hurt) + ', injured'); m.push(names(c.hurt) + (c.hurt.length > 1 ? ' are' : ' is') + ' injured'); }
         if (c.dead.length) { w.push(links(c.dead) + ' without a game'); m.push(names(c.dead) + (c.dead.length > 1 ? ' have' : ' has') + ' no games'); }
-        if (c.gFailSet > 0.12) { w.push(U.pct(c.gFailSet) + ' risk of missing the ' + X.minGP + '-goalie-game minimum'); m.push('there\'s a ' + U.pct(c.gFailSet) + ' chance your goalies play fewer than ' + X.minGP + ' games'); }
+        if (c.gFailSet > 0.12) { w.push(U.odds(c.gFailSet) + ' risk of missing the ' + X.minGP + '-goalie-game minimum'); m.push('there\'s a ' + U.odds(c.gFailSet) + ' chance your goalies play fewer than ' + X.minGP + ' games'); }
       }
       if (w.length) add(!c || c.gFailSet > 0.3 ? 1.5 : 1, r.t, team(r.t) + ': ' + w.join('; ') + '.', week + ' locks ' + lock + '. In the lineup you have now, ' + m.join('; ') + '.');
     });
@@ -729,7 +729,7 @@
         (X.lineups.length ? (function () {
           var bad = X.lineups.filter(function (r) { return !r.c || r.c.gFailSet > 0.12 || r.c.hurt.length || r.c.dead.length; });
           return bad.length ? '<ul class="list-plain">' + bad.map(function (r) {
-            var why = !r.c ? 'no lineup set' : [r.c.gFailSet > 0.12 ? U.pct(r.c.gFailSet) + ' goalie-minimum risk' : '', r.c.hurt.length ? r.c.hurt.length + ' injured starter' + (r.c.hurt.length > 1 ? 's' : '') : '', r.c.dead.length ? r.c.dead.length + ' starter' + (r.c.dead.length > 1 ? 's' : '') + ' with no games' : ''].filter(Boolean).join(' · ');
+            var why = !r.c ? 'no lineup set' : [r.c.gFailSet > 0.12 ? U.odds(r.c.gFailSet) + ' goalie-minimum risk' : '', r.c.hurt.length ? r.c.hurt.length + ' injured starter' + (r.c.hurt.length > 1 ? 's' : '') : '', r.c.dead.length ? r.c.dead.length + ' starter' + (r.c.dead.length > 1 ? 's' : '') + ' with no games' : ''].filter(Boolean).join(' · ');
             return '<li>' + U.teamChip(r.t, { link: 1 }) + '<span class="u-right small ' + (!r.c || r.c.gFailSet > 0.3 ? 'bad' : 'warn') + '">' + why + '</span></li>';
           }).join('') + '</ul>' : '<p class="small muted">✓ Every team has a lineup with healthy, playing starters.</p>';
         })() : '') + '</div>';

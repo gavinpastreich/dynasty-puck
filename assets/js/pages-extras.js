@@ -203,7 +203,7 @@
         var lines = [
           (gi + 1) + '. ' + U.teamName(g[1]) + (wk.po ? ' vs ' : ' at ') + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.odds(mc.win) + ' / ' + U.odds(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.odds(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(E.sum(E.flipProbs(pr).map(function (x) { return x.w + x.t / 2; })), 1) + '.',
           '   Edges: ' + edgeOf(1, g[1]) + '; ' + edgeOf(-1, g[2]) + '. Swing cats: ' + swing.join(', ') + '.',
-          '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + U.teamName(gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk with each team\'s best two goalies started: ' + U.teamName(g[1]) + ' ' + U.pct(A.r.gFail) + ', ' + U.teamName(g[2]) + ' ' + U.pct(B.r.gFail) + ' (Commissioner Checks shows it for the goalies actually set, which can differ).' : '')
+          '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + U.teamName(gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk with each team\'s best two goalies started: ' + U.teamName(g[1]) + ' ' + U.odds(A.r.gFail) + ', ' + U.teamName(g[2]) + ' ' + U.odds(B.r.gFail) + ' (Commissioner Checks shows it for the goalies actually set, which can differ).' : '')
         ];
         if (inj.length) lines.push('   Missing: ' + inj.map(function (p) { return p.n + ' (' + U.teamName(p.gm) + ')'; }).join(', ') + '.');
         var sx = stOf[g[1] + '|' + g[2]];
