@@ -393,7 +393,7 @@
       // two cards side by side are seldom as tall as each other: each takes the rows it needs, so the next one goes up under
       // the shorter one (the widgets fill in at their own time: measured again whenever one changes size)
       if (window.ResizeObserver) {
-        var cells = U.qsa('.mw', grid), fitRows = function (a) { a.map(function (c) { return c.offsetHeight; }).forEach(function (h, i) { a[i].style.setProperty('--rows', Math.ceil((h + 14) / 2)); }); };
+        var cells = U.qsa('.mw', grid), fitRows = function (a) { a.map(function (c) { return c.offsetHeight; }).forEach(function (h, i) { if (h) a[i].style.setProperty('--rows', Math.ceil((h + 14) / 2)); }); };   // (no height: the page is put away for the way back, and has to be as tall as it was when it returns)
         fitRows(cells); grid.classList.add('packed');
         var ro = new ResizeObserver(function (es) { fitRows(es.map(function (e) { return e.target; })); }); cells.forEach(function (c) { ro.observe(c); });
       }

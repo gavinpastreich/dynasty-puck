@@ -534,6 +534,8 @@
       if (a[pid] === b[pid] || Date.now() < (ownMax[pid] || 0)) return false;
       var L = up(v, pid), o = up(pv, pid), p = AU.pool[pid];
       if (!p || p.out || (o && !L) || did[(L || o || {}).id]) return false;
+      // (put up and sold while this phone was asleep: the sale took it)
+      if (v.done.some(function (d) { return d.pid === pid && !pv.done.some(function (z) { return z.id === d.id && z.soldAt === d.soldAt; }); })) return false;
       return !L || (b[pid] || a[pid]) > L.bid;
     }).map(function (pid) { return 'Your team\'s max on ' + pn(pid) + (b[pid] ? ' is now ' + fm(b[pid]) + ', set' : ' was cleared') + ' on another device'; });
   }

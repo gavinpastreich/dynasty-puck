@@ -64,6 +64,9 @@ const SET = async () => {
     const early = await P.evaluate(async () => { const m = document.getElementById('main'), wait = (ms) => new Promise((f) => setTimeout(f, ms)), files = () => [...document.querySelectorAll('head script[src*="data/"]')].filter((x) => !x._done).length, n0 = files(); m.querySelector('td a[data-pid]').click(); await wait(80); const n = files(); document.querySelector('#modal-bg.qv.open .qv-b a.primary').click(); await wait(150); return [n0, n, DP.keptPages().indexOf(m) >= 0]; });
     slow = false; await K.settle(P, 8000);
     if (early[0] || !early[1]) bad.push('players: the check itself: no file of the panel was on its way (' + early + ')'); else if (!early[2]) bad.push((phone ? 'phone' : 'laptop') + ' players: left while the panel was still loading, and not kept for the way back');
+    // a choice remembered for the next time (the team you trade with, whose prospects) isn't one the page left behind shows: it is still put back as it was
+    await K.go(P, 'players'); await P.waitForTimeout(350); await P.evaluate(() => { window.__main = document.getElementById('main'); }); await K.go(P, 'trade'); await P.waitForTimeout(350);
+    if (!(await P.evaluate(async () => { const kept = DP.keptPages().indexOf(__main) >= 0; DP.U.store.set('tradeWith', DP.E.teams.find((t) => t !== DP.state.team)); DP.U.store.set('radarShow', 'fa'); history.back(); for (let i = 0; i < 60 && document.getElementById('main') !== __main; i++) await new Promise((f) => setTimeout(f, 50)); DP.U.store.del('radarShow'); return kept && document.getElementById('main') === __main; }))) bad.push((phone ? 'phone' : 'laptop') + ' players: drawn again on the way back from a trade');
     const pages = only || (arg === 'all' ? (await K.routes(P)).filter((r) => !/^player$/.test(r)) : MOST);
     for (const r of pages) {
       await K.go(P, r); const a = await P.evaluate(SET); await K.settle(P, 6000);
@@ -77,6 +80,8 @@ const SET = async () => {
       // the page waits as it is for the way back; drawn again it only looks the same on a fast machine (every fit is worked out anew)
       if (r !== 'live' && !(await P.evaluate(() => DP.keptPages().indexOf(__main) >= 0))) bad.push((phone ? 'phone' : 'laptop') + ' ' + r + ': not kept for the way back, Back draws it again');
       await P.waitForTimeout(450);
+      // (put away, My Page's cards measure nothing: they came back on top of each other until they were measured again)
+      if (r === 'mypage' && !(await P.evaluate(() => [...__main.querySelectorAll('.mw')].every((c) => parseInt(c.style.getPropertyValue('--rows'), 10) > 10)))) bad.push((phone ? 'phone' : 'laptop') + ' mypage: the cards gave up their places while it was away');
       await P.goBack(); await P.waitForFunction((h) => location.hash === h, was.address, { timeout: 3000 }).catch(() => {});
       await P.waitForTimeout(150); const soon = await P.evaluate(PLACE); await K.settle(P, 8000); await P.waitForTimeout(phone ? 350 : 250);
       const now = await P.evaluate(STATE), diff = Object.keys(was).filter((k) => k === 'place' ? r !== 'live' && Math.abs(was[k] - now[k]) > NEAR : was[k] !== now[k]);
