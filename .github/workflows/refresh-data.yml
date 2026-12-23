@@ -3,6 +3,10 @@ name: Nightly data refresh
 # Daily Faceoff depth/injuries every night during the season, collects prospect headlines and re-scores every prospect,
 # commits the result, and redeploys the site. (Pushes made with GITHUB_TOKEN don't trigger other
 # workflows, so this job deploys Pages itself.)
+# The first job never fails the run: nearly everything that goes wrong in it is right again the next night, and the site
+# keeps its last good data. It notes what went wrong; the second job fails the run (= the owner gets an email) only for what
+# has lasted: tools/nightly_health.py has the rules. Every download has a time limit, so a source that hangs can't keep
+# the deployments behind this job waiting for hours.
 on:
   schedule:
     - cron: "17 10 * * *"   # 10:17 UTC daily = early morning in North America
@@ -28,7 +32,12 @@ concurrency:
   queue: max
 jobs:
   refresh:
+    name: Refresh (red here is no email; the next job decides)
     runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 90
+    outputs:
+      notes: ${{ steps.notes.outputs.notes }}
     env:
       # Fantrax's league API needs a key since Dec 16, 2026 (empty until the secret is added; the jobs then keep the last good rosters)
       FANTRAX_API_KEY: ${{ secrets.FANTRAX_API_KEY }}
@@ -38,43 +47,62 @@ jobs:
       DP_ALLOW_SHRINK: ${{ inputs.publish_anyway && '1' || '' }}
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url || steps.deployment_last.outputs.page_url }}
     steps:
+      # main as it is when this job starts, not as it was when the run was queued: a run that waited behind another refresh
+      # would build on the data from before it, and its own (newer) data could then not be saved
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install openpyxl
+      - run: for i in 1 2 3; do pip install openpyxl && exit 0; sleep $((i * 20)); done; exit 1
       - name: Sync Fantrax, refresh research (injuries, depth charts) and rebuild data
+        id: build
+        continue-on-error: true
         run: |
-          python tools/research/scrape_dfo.py || echo "depth/injury scrape failed; keeping previous"
+          mkdir -p tools/cache
+          timeout 300 python tools/research/scrape_dfo.py || echo "depth/injury scrape failed; keeping previous"
           # half an injury or line list: the build goes on with the last good one
-          node tools/data_gate.js --inputs || echo "injury and line lists not checked"
-          python tools/research/depth_log.py || echo "line-change log failed; keeping the previous file"
+          timeout 120 node tools/data_gate.js --inputs || echo "injury and line lists not checked"
+          timeout 120 python tools/research/depth_log.py || echo "line-change log failed; keeping the previous file"
           # only while the World Juniors are on: scores and playoff pairings from NHL.com, for the build and the log below
-          python tools/research/wjc_results.py || echo "World Juniors results failed; keeping the previous file"
-          python tools/build_data.py --refresh
+          timeout 120 python tools/research/wjc_results.py || echo "World Juniors results failed; keeping the previous file"
+          build() { timeout -k 10 1500 python -u tools/build_data.py "$@" 2>&1 | tee tools/cache/build.log; return "${PIPESTATUS[0]}"; }
+          if ! build --refresh; then
+            # the NHL's servers not answering is over in minutes most of the time: once more, with what did come kept
+            if grep -q "IncompleteReport" tools/cache/build.log; then echo "The NHL's stats didn't come whole: once more in 4 minutes"; sleep 240; build || failed=1; else failed=1; fi
+          fi
+          if [ -n "$failed" ]; then python tools/nightly_health.py note build "The data build stopped: $(grep -v '^ *$' tools/cache/build.log | tail -n 1)"; exit 1; fi
           # only while the World Juniors are on (tools/research/wjc.json); the player pages it reads are the build's
-          python tools/research/wjc_log.py || echo "World Juniors log failed; keeping the previous file"
-          python tools/research/moneypuck.py || echo "MoneyPuck shot-quality fetch failed; keeping the previous file"
-          python tools/research/nhl_edge.py || echo "NHL EDGE fetch failed; keeping the previous file"
-          python tools/research/nhl_moves.py || echo "NHL roster moves failed; keeping the previous file"
-          python tools/research/game_log.py || echo "game logs failed; keeping the previous files"
-          python tools/research/nhl_teams.py || echo "NHL standings failed; keeping the previous file"
-          python tools/research/starting_goalies.py --archive || echo "starting-goalie listings not filed"
+          timeout 300 python tools/research/wjc_log.py || echo "World Juniors log failed; keeping the previous file"
+          timeout 300 python tools/research/moneypuck.py || echo "MoneyPuck shot-quality fetch failed; keeping the previous file"
+          timeout 900 python tools/research/nhl_edge.py || echo "NHL EDGE fetch failed; keeping the previous file"
+          timeout 300 python tools/research/nhl_moves.py || echo "NHL roster moves failed; keeping the previous file"
+          timeout 600 python tools/research/game_log.py || echo "game logs failed; keeping the previous files"
+          timeout 300 python tools/research/nhl_teams.py || echo "NHL standings failed; keeping the previous file"
+          timeout 120 python tools/research/starting_goalies.py --archive || echo "starting-goalie listings not filed"
       - name: Prospect Radar and draft tracker (public rankings, headlines from NHL.com and public feeds, tonight's re-score)
+        if: steps.build.outcome == 'success'
         run: |
-          python tools/research/draft_tracker.py fetch || echo "draft tracker fetch failed; keeping yesterday's board"
-          python tools/research/scrape_news.py || echo "prospect news scrape failed; keeping the previous headlines"
-          node tools/prospect_radar.js || echo "prospect radar build failed; keeping the previous file"
-          node tools/value_history.js || echo "market movers build failed; keeping the previous file"
-          node tools/presim.js || echo "precomputed season simulation failed; the site simulates on the device instead"
-          node tools/qc_sources.js || echo "source check failed; keeping the previous result"
-          python tools/research/draft_tracker.py publish || echo "draft tracker publish failed; keeping the previous file"
+          timeout 300 python tools/research/draft_tracker.py fetch || echo "draft tracker fetch failed; keeping yesterday's board"
+          timeout 600 python tools/research/scrape_news.py || echo "prospect news scrape failed; keeping the previous headlines"
+          timeout 300 node tools/prospect_radar.js || echo "prospect radar build failed; keeping the previous file"
+          timeout 1200 node tools/value_history.js || echo "market movers build failed; keeping the previous file"
+          timeout 300 node tools/presim.js || echo "precomputed season simulation failed; the site simulates on the device instead"
+          timeout 600 node tools/qc_sources.js || echo "source check failed; keeping the previous result"
+          timeout 120 python tools/research/draft_tracker.py publish || echo "draft tracker publish failed; keeping the previous file"
       - name: Data gate (tonight's files against the published ones; where a source sent nonsense the last good files stay)
-        run: node tools/data_gate.js --publish
+        id: gate
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          timeout 300 node tools/data_gate.js --publish || { python tools/nightly_health.py note gate "The data gate itself stopped, so nothing was published"; exit 1; }
+          python tools/nightly_health.py gate
       - name: Commit if data changed
         id: commit
+        if: steps.gate.outcome == 'success'
         run: |
           git config user.name "dynasty-puck-bot"
           git config user.email "dynasty-puck-bot@users.noreply.github.com"
@@ -84,14 +112,11 @@ jobs:
           for d in fantrax weekly prospects draft values depth avail rosters gamelog cor startgoalies wjc; do
             if [ -d "$raw/$d" ]; then git add "$raw/$d"; fi
           done
-          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else
-            git commit -m "Nightly data refresh $(date -u +%Y-%m-%d)"
-            # if someone pushed to main while this job was building: put this build on top of their commit; if the
-            # two touch the same generated files, leave it unpublished rather than fail (the next run redoes it)
-            if git push || (git pull --rebase origin main && git push); then echo "changed=true" >> "$GITHUB_OUTPUT"; else
-              git rebase --abort 2>/dev/null || true
-              echo "main moved while this job was building and the two changes overlap; this build is not published"
-              echo "changed=false" >> "$GITHUB_OUTPUT"; fi; fi
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -q -m "Nightly data refresh $(date -u +%Y-%m-%d)"
+          if bash tools/push_main.sh; then echo "changed=true" >> "$GITHUB_OUTPUT"; else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            python tools/nightly_health.py note publish "Tonight's data was built but couldn't be saved to GitHub (another change touched the same files, or GitHub didn't answer)"; fi
       - name: Assemble site
         if: steps.commit.outputs.changed == 'true'
         run: bash tools/assemble_site.sh   # the live app, plus the preview at /staging/ (see the script)
@@ -105,13 +130,22 @@ jobs:
         if: steps.commit.outputs.changed == 'true'
         uses: actions/deploy-pages@v4
         continue-on-error: true
-      # GitHub refuses a deployment while the previous one is still finishing: wait and try once more
+      # GitHub refuses a deployment while the previous one is still finishing, and about one time in eight it can't find the
+      # files uploaded a second ago: wait and try again
       - name: Previous deployment still finishing; wait before one more try
         if: steps.commit.outputs.changed == 'true' && steps.deployment.outcome == 'failure'
         run: sleep 120
       - id: deployment_retry
         if: steps.commit.outputs.changed == 'true' && steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Once more, five minutes later
+        if: steps.commit.outputs.changed == 'true' && steps.deployment_retry.outcome == 'failure'
+        run: sleep 300
+      - id: deployment_last
+        if: steps.commit.outputs.changed == 'true' && steps.deployment_retry.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
       - name: Wake the live scoreboard (GitHub's scheduler is unreliable, so every job that does run gives it a nudge)
         if: always()
         env:
@@ -126,31 +160,39 @@ jobs:
           curl -sS -o /dev/null -w "live scoreboard dispatch: HTTP %{http_code}\n" -X POST \
             -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/live-score.yml/dispatches" -d '{"ref":"main"}' || true
-      - name: Sanity checks (a failure here emails the repository owner; the site has already been updated)
-        if: always()
+      - name: Sanity checks (the site has been updated by now; what fails here is noted for the next job)
+        if: always() && steps.gate.outcome == 'success'
         run: |
-          rc=0
-          node tools/test/check_scoreboard.js || rc=1
-          node tools/test/check_trade.js || rc=1
-          node tools/test/check_radar.js || rc=1
-          node tools/test/check_draft.js || rc=1
-          node tools/test/check_weekly.js || rc=1
-          node tools/test/check_season.js || rc=1
-          python tools/test/check_fantrax.py || rc=1
-          python tools/test/check_depthlog.py || rc=1
-          python tools/test/check_nhlmoves.py || rc=1
-          python tools/test/check_gamelog.py || rc=1
-          python tools/test/check_nhlteams.py || rc=1
-          python tools/test/check_wjclog.py || rc=1
-          python tools/test/check_wjcresults.py || rc=1
-          python tools/test/check_live.py || rc=1
-          python tools/test/check_pbpcor.py || rc=1
-          python tools/test/check_avail.py || rc=1
-          python tools/test/check_dfo.py || rc=1
-          node tools/test/check_gate.js || rc=1
+          python tools/nightly_health.py checks
           # every published number against its source; a note only, because the NHL corrects a stat by one now and then between two downloads
-          python tools/test/check_sources.py || echo "::warning title=A number differs from its source::see the lines above; the next refresh usually puts it right"
-          exit $rc
-      - name: Was anything held back by the data gate? (a failure here emails the repository owner, with what and why)
+          timeout 600 python tools/test/check_sources.py || echo "::warning title=A number differs from its source::see the lines above; the next refresh usually puts it right"
+      - name: What went wrong, for the next job
+        id: notes
         if: always()
-        run: node tools/data_gate.js --report
+        run: python3 tools/nightly_health.py out
+  verdict:
+    name: Does something need a look? (fails only for what the nights after it didn't put right)
+    needs: refresh
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        id: main
+        continue-on-error: true
+        with:
+          ref: main
+      - if: steps.main.outcome == 'success'
+        env:
+          NOTES: ${{ needs.refresh.outputs.notes }}
+        run: |
+          rc=0; python3 tools/nightly_health.py verdict || rc=$?
+          # what is still wrong, and since when, stays on file for the next run
+          if [ -n "$(git status --porcelain -- data/health.json)" ]; then
+            git config user.name "dynasty-puck-bot"
+            git config user.email "dynasty-puck-bot@users.noreply.github.com"
+            git add data/health.json
+            git commit -q -m "What needs a look after the data refresh"
+            bash tools/push_main.sh || echo "not saved this time"
+          fi
+          exit $rc
