@@ -154,8 +154,10 @@ function after(C, rec, pre, room0, bad) {
     if (d.pay !== pay || d.term !== A.term(G, d.bid)) bad('sale ' + d.id + ' at ' + d.bid + ' pays ' + d.pay + ' for ' + d.term + ', the rules say ' + pay + ' for ' + A.term(G, d.bid));
   });
   S.teams.forEach((x) => { const r = A.room(S, x.t), sum = A.results(S).filter((y) => y.t === x.t).reduce((s, y) => s + y.pay, 0); if (sum !== r.paid || r.money !== x.budget - r.paid - r.lead) bad('Team ' + x.t + '\'s sums: results ' + sum + ', paid ' + r.paid); });
-  // nominations by tokens: only the commissioner's changes make or lose any
-  if (S.status === 'live' && pre.status === 'live' && st.nomMode === 'tokens' && pre.settings.nomMode === 'tokens' && !(a.type === 'cm.team' && a.tok != null) && tokens(S) !== tokens(pre)) bad('nominations held and out went from ' + tokens(pre) + ' to ' + tokens(S));
+  // nominations by tokens: only the commissioner's changes make or lose any, and the one each team without any gets when the
+  // board has run dry (nominations to the winner), which the history has to say, team by team
+  const dry = S.log.filter((e) => e.s > pre.seq && e.k === 'note' && /^No player was up, so every team/.test(e.x)).reduce((n, e) => n + e.x.split(': ').pop().split(', ').length, 0);
+  if (S.status === 'live' && pre.status === 'live' && st.nomMode === 'tokens' && pre.settings.nomMode === 'tokens' && !(a.type === 'cm.team' && a.tok != null) && tokens(S) !== tokens(pre) + dry) bad('nominations held and out went from ' + tokens(pre) + ' to ' + tokens(S) + (dry ? ', and the history says ' + dry + ' were given out' : ''));
   // lots: prices go up, clocks move only as the rules say
   const plain = !S.paused && !pre.paused && a.type !== 'cm.clock' && a.type !== 'cm.undo' && !(a.type === 'cm.settings');
   S.lots.forEach((L) => {
