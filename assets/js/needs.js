@@ -161,7 +161,7 @@
     if (c.dataset.tv && c.classList.contains('tv-off')) { var b = U.qs('[data-tview="' + c.dataset.tv.split(' ')[0] + '"]'); if (b) b.click(); }
     if (DP.unfold) DP.unfold(c);
     var h = U.qs('h2', c);
-    var top = c.getBoundingClientRect().top + window.scrollY - (((U.qs('.top') || {}).offsetHeight) || 50) - 10;
+    var top = c.getBoundingClientRect().top + window.scrollY - ui.headH(c) - 10;
     window.scrollTo({ top: top, behavior: tries < 0 ? 'auto' : U.glide() });
     if (h) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
   }

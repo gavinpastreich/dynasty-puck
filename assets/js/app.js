@@ -445,7 +445,7 @@
         var t = token === nav.token && document.getElementById(id); if (!t) return;
         for (var d = t.closest('details'); d; d = d.parentNode.closest('details')) d.open = true;
         if (ms < 800) DP.unfold(t);   // once: closing it again right away is up to the reader
-        var top = U.qs('header.top'), gap = (top ? top.getBoundingClientRect().bottom : 0) + 10, r = t.getBoundingClientRect();
+        var gap = ui.headH(t) + 10, r = t.getBoundingClientRect();
         if (Math.abs(r.top - gap) > 3) window.scrollTo(0, Math.max(0, window.scrollY + r.top - gap));
       }, ms);
     });

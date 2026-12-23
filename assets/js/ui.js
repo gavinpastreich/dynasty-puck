@@ -207,6 +207,12 @@
   ui.clampTxt = function (html, cls) { return '<span class="tclamp' + (cls ? ' ' + cls : '') + '">' + html + '</span>'; };
   ui.xm2 = function (i, nPhone, nAll) { return i >= nAll ? ' xrow' : ui.xm(i, nPhone); };
   ui.xmore2 = function (total, nPhone, nAll, what) { return total > nAll ? '<div class="tbl-more"><button class="btn sm" data-xrows>Show all ' + total + (what ? ' ' + what : '') + '</button></div>' : ui.xmore(total, nPhone, what); };
+  // how much of the screen's top is taken: the header, and on a phone the Team Hub's view buttons once they stand under it
+  // (t: something to scroll to; they will stand there by then when it comes after them)
+  ui.headH = function (t) {
+    var hd = U.qs('header.top'), H = hd ? hd.getBoundingClientRect().bottom : 0, s = U.qs('#main .tviews.stay');
+    return s && getComputedStyle(s).position === 'sticky' && (t ? s.compareDocumentPosition(t) & 4 : s.getBoundingClientRect().top <= H + 1) ? H + s.offsetHeight : H;
+  };
   ui.views = function (views, q, store, label) {
     var has = function (k) { return views.some(function (v) { return v[0] === k; }); };
     var cur = has(q) ? q : U.store.get(store, views[0][0]);
@@ -223,7 +229,15 @@
         };
         show(cur);
         var on = U.qs('.tviews .on', el); if (on && on.parentNode && on.offsetLeft + on.offsetWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - 24;   // a phone shows the first few only
-        U.qsa('[data-tview]', el).forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tview); }); });
+        // where what a button shows starts below the screen (Team Hub on a phone: the tiles stand in between), the tap goes there:
+        // it looked as if nothing had happened
+        U.qsa('[data-tview]', el).forEach(function (b) { b.addEventListener('click', function () {
+          show(b.dataset.tview);
+          var c = U.qsa('[data-tv]:not(.tv-off)', el).filter(function (x) { return x.getClientRects().length; })[0], to = b.parentNode;
+          if (!c || c.getBoundingClientRect().top <= window.innerHeight * 0.75) return;
+          var p = getComputedStyle(to).position === 'sticky' ? c : to;   // where the buttons don't stay in view, they go to the top and what they show follows
+          window.scrollTo(0, window.scrollY + p.getBoundingClientRect().top - ui.headH(p) - 8);
+        }); });
         return show;
       }
     };

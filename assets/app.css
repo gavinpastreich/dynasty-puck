@@ -1075,7 +1075,8 @@ td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transpare
 .staging-bar { background: #6f42c1; color: #fff; font-size: var(--fs-sm); padding: 5px 12px; text-align: center; }
 .staging-bar a { color: #fff; font-weight: 600; }
 /* dashboard: where the rest of the league's numbers live */
-/* Team Hub: one view at a time */
+/* Team Hub: one view at a time. On a phone its buttons stay under the header, as the page's old jump bar did (what they show starts under the tiles) */
+@media (max-width: 700px) { .seg.tviews.stay { position: sticky; top: var(--top-h); z-index: 20; padding-top: 8px !important; padding-bottom: 8px !important; margin-top: 0; margin-bottom: 6px; background: var(--bg); } [id^="tj-"] { scroll-margin-top: calc(var(--top-h) + 62px); } }
 /* a page's views (ui.views): outlined pills, so they don't read as an option toggle (.seg) or the page tabs above */
 .seg.tviews { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 var(--gap); padding: 0; border: 0; border-radius: 0; background: none; }
 .seg.tviews button { font-weight: 600; padding: 6px 14px; min-height: var(--ctl); border: 1px solid var(--line); border-radius: var(--r-full); }

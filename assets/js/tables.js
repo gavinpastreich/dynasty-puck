@@ -246,7 +246,7 @@
   }
   function look() {
     tick = 0; if (!wraps.length && !cur) return;
-    var top = U.qs('header.top'), H = top ? top.getBoundingClientRect().bottom : 0, hit = null, R = null;
+    var H = DP.ui.headH(), hit = null, R = null;
     for (var i = 0; i < wraps.length && !hit; i++) {
       var w = wraps[i], r = w.isConnected && w.getBoundingClientRect();
       if (r && r.height && r.top < H - 1 && r.bottom > H + 60 && !w.closest('details:not([open])')) { hit = w; R = r; }   // (a closed card's table still has a place in some browsers)
