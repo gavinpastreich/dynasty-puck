@@ -23,7 +23,7 @@
   DP.irBackNote = function (ir) {
     if (!ir || !ir.back.length) return '';
     var tip = ir.back.map(function (x) { return x.p.n + ' (' + U.m(x.sal) + ', ' + DP.irBackWhen(x) + '): ' + U.m(x.after); }).join('; ');
-    return '<br><span class="small ' + (ir.low < -0.0005 ? 'bad' : 'muted') + '" title="' + esc('Cap space as the IR players the projection has back this season are activated, earliest first. ' + tip) + '">' + U.m(ir.low) + ' with IR back</span>';
+    return '<br><span class="small ' + (ir.low < -0.0005 ? 'bad' : 'muted') + '" title="' + esc('Cap space as the IR players the projection has back this season are activated, earliest first. ' + tip) + '">' + U.m(ir.low) + '<span class="no-ph"> with IR back</span></span>';
   };
   DP.irCheck = function (team) {
     var E = DP.E, ros = E.rosters[team] || [], c0 = E.teamCap(team)[0], space = c0.space, wi = E.lockWeek();
@@ -499,7 +499,7 @@
             (mine.opp && mine.opp.length ? '<ul class="list-plain">' + mine.opp.map(function (o, k) {
               var tot = reach[k]; if (!o || !(tot >= 0.005)) return '';
               var top = Object.keys(o).sort(function (x, y) { return o[y] - o[x]; }).slice(0, 3);
-              return '<li><b>' + (labs[k] || 'Round ' + (k + 1)) + '</b> (' + U.pct(tot) + ' to get there): likeliest opponents ' + top.map(function (u) { return esc(U.teamAbbr(u)) + ' ' + U.pct(o[u] / tot); }).join(', ') + '</li>';
+              return '<li><b class="nw">' + (labs[k] || 'Round ' + (k + 1)) + '</b><span>' + U.pct(tot) + ' to get there. Likeliest opponents: ' + top.map(function (u) { return esc(U.teamName(u)) + ' ' + U.pct(o[u] / tot); }).join(', ') + '</span></li>';
             }).join('') + '</ul><p class="faint" style="margin:2px 0 0">Opponent shares are of the seasons in which you reach that round.</p>' : '') + '</div>';
         }
         U.qs('#po-br', el).innerHTML = b;
@@ -756,7 +756,7 @@
         return '<div class="card"><h2>Group ' + esc(g) + ' <span class="faint small">' + esc(G.venue) + '</span></h2><ul class="list-plain">' + G.teams.map(function (c) {
           var mine = owned.filter(function (r) { return r.nat === c; }), all = rows.filter(function (r) { return r.nat === c; });
           var rn = (W.rosterNotes || {})[c], nm = rows.filter(function (r) { return r.named === c; }).length;
-          return '<li class="u-wrap"><span>' + (FLAG[c] || '') + ' <b>' + esc(NATION[c] || c) + '</b>' + (rn ? (DP.wjcFinal(W, c) ? ' <span class="badge good">final roster</span>' : ' <span class="badge">camp list</span>') : '') + '</span><span class="u-right small muted">' + all.length + ' eligible · ' + mine.length + ' on league rosters</span>' +
+          return '<li class="u-wrap wjc-n"><span>' + (FLAG[c] || '') + ' <b>' + esc(NATION[c] || c) + '</b>' + (rn ? (DP.wjcFinal(W, c) ? ' <span class="badge good">final roster</span>' : ' <span class="badge">camp list</span>') : '') + '</span><span class="u-right small muted">' + all.length + ' eligible · ' + mine.length + ' on league rosters</span>' +
             '<span class="u-full small faint">' + (rn ? 'Roster: ' + esc(rn) + ' · ' + nm + ' prospect' + (nm === 1 ? '' : 's') + ' on the site on it' : 'Roster not added yet') + '</span></li>';
         }).join('') + '</ul></div>';
       }).join('') + '</div>';
@@ -779,7 +779,7 @@
           { k: 'dob', l: 'Born', v: function (r) { return r.p.dob; }, f: function (r) { return '<span class="small nw">' + esc(r.p.dob) + '</span>'; } },
           { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return r.p.gm ? U.teamLabel(r.p.gm) : '<span class="faint">' + (r.r && r.r.x && !r.r.x.inPool ? 'not in Fantrax' : 'unowned') + '</span>'; }, asc: true },
           { k: 'where', l: 'Playing now', v: function (r) { return r.nhl ? 'NHL' : r.r && r.r.where ? r.r.where.lg : ''; }, f: function (r) { var dn = r.r && r.r.down ? ' <span class="faint small nw">(off the NHL roster, seen ' + esc(U.date(new Date(r.r.down + 'T12:00:00Z'))) + ')</span>' : ''; return r.nhl ? '<span class="badge info">NHL</span>' : r.r && r.r.where ? esc(r.r.where.lg) + ' <span class="faint small">' + esc(r.r.where.team || '') + '</span>' + dn : dn ? dn.replace(/^ /, '') : '–'; } },
-          { k: 'line', l: 'This season', v: null, f: function (r) { var l = r.r && r.r.lines && r.r.lines[0]; return l ? '<span class="small">' + esc(l[0]) + ' ' + (r.p.slot === 'G' || r.p.G ? l[2] + ' GP' : l[2] + ' GP, ' + l[3] + '-' + l[4] + '-' + l[5]) + '</span>' : '<span class="faint small">–</span>'; } },
+          { k: 'line', l: 'This season', cls: 'nw', v: null, f: function (r) { var l = r.r && r.r.lines && r.r.lines[0]; return l ? '<span class="small">' + esc(l[0]) + ' ' + (r.p.slot === 'G' || r.p.G ? l[2] + ' GP' : l[2] + ' GP, ' + l[3] + '-' + l[4] + '-' + l[5]) + '</span>' : '<span class="faint small">–</span>'; } },
           { k: 'tour', l: 'At the tournament', v: function (r) { var t = DP.wjcLine(r.p); return t ? (t.G ? t.gp : t.pts + t.gp / 100) : null; }, f: function (r) { var t = DP.wjcLine(r.p); return t ? '<span class="small nw">' + esc(wjcText(t)) + '</span>' : '<span class="faint small">–</span>'; } },
           { k: 'stock', l: 'Stock', cls: 'num', v: function (r) { return r.r ? r.r.stock : null; }, f: function (r) { return r.r ? U.fmt(r.r.stock, 1) + ' <span class="faint small">#' + r.r.rank + '</span>' : '<span class="faint">–</span>'; } },
           { k: 'named', l: 'Roster', v: function (r) { return r.named ? 1 : r.out ? -1 : 0; }, f: function (r) { return r.named ? (DP.wjcFinal(W, r.named) ? '<span class="badge good">named</span>' : '<span class="badge" title="On a camp or preliminary list: can still be cut">camp list</span>') : r.out ? '<span class="badge warn">' + (r.out.why === 'injured' ? 'out, injured' : r.out.why || 'withdrew') + '</span> <span class="faint small nw">' + esc(U.date(new Date(r.out.d + 'T12:00:00Z'))) + '</span>' : '<span class="faint small">–</span>'; } }

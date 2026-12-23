@@ -152,7 +152,7 @@
         { l: 'Move', opts: [['', 'All'], ['up', 'Rising'], ['down', 'Falling'], ['new', 'New to the board']], fn: function (x, v) { var m = x.m[w]; return v === 'up' ? m.dr > 0 : v === 'down' ? m.dr < 0 || m.off : m.isNew; } }],
       rowCls: function (x) { return x.gm && x.gm === me ? 'mine' : ''; },
       cols: [{ k: 'rk', l: '#', cls: 'num', asc: true, v: function (x) { return x.rk || 999; }, f: function (x) { return x.rk ? x.rk : '<span class="faint">–</span>'; }, csv: function (x) { return x.rk || ''; } },
-        { k: 'n', l: 'Player', v: function (x) { return x.n; }, f: function (x) { return nameHtml(x) + '<br><span class="faint small">' + esc(bioTxt(x)) + '</span>'; } },
+        { k: 'n', l: 'Player', cls: 'cw-n', v: function (x) { return x.n; }, f: function (x) { return nameHtml(x) + '<br><span class="faint small">' + esc(bioTxt(x)) + '</span>'; } },
         { k: 'mv', l: 'Move', cls: 'num', v: function (x) { return mv(x) === null ? (x.m[w].isNew ? 0.5 : -999) : mv(x); }, f: function (x) { return moveHtml(x.m[w]); }, csv: function (x) { return mv(x); } },
         { k: 'team', l: 'Team', v: function (x) { return (x.lg || '') + ' ' + (x.team || ''); }, f: function (x) { return '<span class="small">' + esc(x.team || '') + (x.lg ? ' <span class="faint">(' + esc(x.lg) + ')</span>' : '') + '</span>'; } },
         { k: 'line', l: 'This season', v: function (x) { return x.s ? x.s.pts : null; }, f: function (x) { return x.s ? '<span class="small nw">' + esc(line(x.s)) + '</span>' : x.ls ? '<span class="faint small" title="' + esc(x.ls.season + ': ' + line(x.ls)) + '">no games yet</span>' : x.g === 'G' ? '<span class="faint small">no goalie stats</span>' : '<span class="faint small">–</span>'; }, csv: function (x) { return line(x.s); } },

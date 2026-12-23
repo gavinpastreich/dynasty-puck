@@ -634,10 +634,10 @@
           ts.map(function (t) {
             var s = c.sides[t];
             return '<div class="tradecol"><h3 class="small">' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' received ' + (grade[t] ? '<span title="Net ' + U.sgn(grade[t].net, 1) + ' in dynasty value today (model lens), ' + U.sgn(grade[t].r * 100, 0) + '% of the deal\'s size">' + DP.gradeChip(grade[t].l) + '</span> ' : '') + (t === best && ts.length === 2 ? '<span class="badge good">wins today</span>' : '') + '</h3>' + s.items.map(function (x) {
-              var a = x.a, val = c.v(x, DP.E.LENS_MODEL), frm = ts.length > 2 && x.m.from ? 'from ' + x.m.from : '';
-              var now = a.kind === 'player' ? (a.p.gm === t ? '' : a.p.gm ? 'now ' + a.p.gm : 'now FA') : '';
+              var a = x.a, val = c.v(x, DP.E.LENS_MODEL), frm = ts.length > 2 && x.m.from ? 'from ' + U.teamName(x.m.from) : '';
+              var now = a.kind === 'player' ? (a.p.gm === t ? '' : a.p.gm ? 'now ' + U.teamName(a.p.gm) : 'now a free agent') : '';
               var sub = function (bits) { bits = bits.filter(Boolean); return bits.length ? ' <span class="faint small">' + esc(bits.join(' · ')) + '</span>' : ''; };
-              var name = a.kind === 'player' ? ui.plink(a.p) + sub([frm, now]) : a.kind === 'pick' ? esc(U.fxLabel(x.m.label)) + sub([frm]) : a.kind === 'usedpick' ? esc(U.fxLabel(x.m.label)) + (a.dp ? ' → ' + ui.plink(a.dp) + sub([frm, a.dp.gm === t ? '' : a.dp.gm ? 'now ' + a.dp.gm : 'now FA']) : sub([frm, 'used'])) : a.kind === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(a.amt) + sub(['from ' + x.m.from, tr.season === DP.meta.season ? DP.sy(0) + ' cap' : 'that season\'s cap']) : esc(U.fxLabel(x.m.label)) + sub([frm, 'no longer in data']);
+              var name = a.kind === 'player' ? ui.plink(a.p) + sub([frm, now]) : a.kind === 'pick' ? esc(U.fxLabel(x.m.label)) + sub([frm]) : a.kind === 'usedpick' ? esc(U.fxLabel(x.m.label)) + (a.dp ? ' → ' + ui.plink(a.dp) + sub([frm, a.dp.gm === t ? '' : a.dp.gm ? 'now ' + U.teamName(a.dp.gm) : 'now a free agent']) : sub([frm, 'used'])) : a.kind === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(a.amt) + sub(['from ' + U.teamName(x.m.from), tr.season === DP.meta.season ? DP.sy(0) + ' cap' : 'that season\'s cap']) : esc(U.fxLabel(x.m.label)) + sub([frm, 'no longer in data']);
               return '<div class="pl"><span>' + name + '</span><span class="u-right num">' + U.fmt(val, 1) + '</span></div>';
             }).join('') + '<div class="u-mts small muted">Total: model <b>' + U.fmt(s.m, 1) + '</b> · league lens <b>' + U.fmt(s.l, 1) + '</b></div></div>';
           }).join('') + '</div><div class="small h-since" data-since="' + T.indexOf(tr) + '"></div></div>';
@@ -692,10 +692,10 @@
         h += '<td class="num">#' + U.fmt(E.expSlot(t, E.Y0 + 1), 1) + '</td></tr>';
       });
       h += '</tbody></table></div></div>';
-      h += '<div class="card"><h2>Pick inventory & value</h2><div class="hint">Value = expected dynasty value of the prospect taken at the projected slot (the ' + DP.yr(0) + ' class on league rosters sets the curve), discounted per year out. ' + DP.yr(1) + ' slots come from the season simulation.</div><div id="p-inv"></div></div>';
+      h += '<div class="card span2"><h2>Pick inventory & value</h2><div class="hint">Value = expected dynasty value of the prospect taken at the projected slot (the ' + DP.yr(0) + ' class on league rosters sets the curve), discounted per year out. ' + DP.yr(1) + ' slots come from the season simulation.</div><div id="p-inv"></div></div>';
       var curve = E.pickCurve();
-      h += '<div class="card"><h2>Pick value curve</h2><div class="hint">Model value by overall pick (1–42), ' + DP.yr(1) + ' draft. The first ~8 picks carry most of the value in this format.</div>' +
-        C.lines(curve.map(function (_, i) { return String(i + 1); }), [{ name: 'Value', values: curve.map(function (v) { return +v.toFixed(2); }), area: true }], { height: 200, maxLabels: 14, title: 'Pick value curve' }) + '</div></div>';
+      h += '<div class="card span2"><h2>Pick value curve</h2><div class="hint">Model value by overall pick (1–42), ' + DP.yr(1) + ' draft. The first ~8 picks carry most of the value in this format.</div>' +
+        C.lines(curve.map(function (_, i) { return String(i + 1); }), [{ name: 'Value', values: curve.map(function (v) { return +v.toFixed(2); }), area: true }], { width: 1100, height: 200, maxLabels: 14, title: 'Pick value curve' }) + '</div></div>';
       el.innerHTML = h;
       var inv = E.teams.map(function (t) {
         var own = E.picksOf(t);

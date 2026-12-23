@@ -197,6 +197,14 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .callout.good > .gi:first-child, .callout.good > b:first-child, .callout.good > .gi:first-child + b { color: var(--good); }
 /* the small print behind a page: closed until asked for */
 details.fine { margin: 6px 0 12px; } .callout details.fine { margin: 4px 0 0; }
+.list-plain li > .u-right a { white-space: nowrap; }
+@media (max-width: 600px) {
+  /* a result: winner and score on the first line, the other team and the week under it */
+  .list-plain li:has(> .teamchip ~ .teamchip ~ .u-right:last-child) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 8px; }
+  .list-plain li:has(> .teamchip ~ .teamchip ~ .u-right:last-child) > .teamchip:first-child { grid-column: 1 / 3; }
+  .list-plain li.wjc-n > .u-right { margin-left: 0 !important; flex-basis: 100%; }
+}
+details.callout > summary { line-height: 20px; padding-block: 10px; } details.callout { padding-block: 4px; }
 details.fine > summary { font-size: var(--fs-sm); color: var(--muted); } details.fine > summary:hover { color: var(--ink2); }
 details.fine > :not(summary) { font-size: var(--fs-sm); color: var(--ink2); margin: 4px 0 8px; max-width: 110ch; }
 .callout .faint, .callout .fs { color: var(--ink2); }
@@ -468,7 +476,7 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .t td.nw { white-space: nowrap !important; }   /* also where the first column sticks */
 /* text columns in tables that scroll sideways: wide enough that a row stays a few lines tall on a phone or a small
    laptop (wider than 1300 px the tables fit their cards without it, and the minimum would make them scroll) */
-@media (max-width: 1300px) { .t td.cw-s { min-width: 116px; } .t td.cw-m { min-width: 150px; } .t td.cw-l { min-width: 260px; } }
+@media (max-width: 1300px) { .t td.cw-s { min-width: 116px; } .t td.cw-n { min-width: 168px; } .t td.cw-m { min-width: 150px; } .t td.cw-l { min-width: 260px; } }
 .mv { align-items: flex-start !important; }
 .mv .rk { min-width: 38px; color: var(--muted); font-variant-numeric: tabular-nums; font-size: var(--fs-md); padding-top: 1px; }
 .mv .who { flex: 1; min-width: 0; }
@@ -1064,11 +1072,13 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
    the same once a team is picked (.lv-fold around the cards), with "Open all matchups" at the top. */
 /* the goalie minimum watch: how many teams are short, then a line for each */
 .gwatch { margin: 0 0 var(--gap); } .gwatch > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--ink); }
-.gwatch > summary::after { content: '▾'; margin-left: auto; color: var(--muted); } .gwatch[open] > summary::after { content: '▴'; }
+.gwatch { position: relative; } .gwatch > summary { padding-right: 22px; } .gwatch > summary::after { content: '▾'; position: absolute; right: 14px; top: 14px; color: var(--muted); } .gwatch[open] > summary::after { content: '▴'; }
 .gwatch > summary::-webkit-details-marker { display: none; } .gwatch > summary { list-style: none; }
+.lv-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
 .gw-l { list-style: none; margin: 4px 0 2px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 24px; }
 .gw-l li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line2); }
 .gw-l li .small { grid-column: 2; }
+@media (max-width: 600px) { .t td.cw-l { min-width: 340px; } }
 .lv-tg { display: none; }
 .lv-ta, .lv-tb { display: inline-flex; align-items: center; gap: 8px; min-width: 0; } .lv-tag { display: inline-flex; flex: 1; align-items: center; gap: 8px; justify-content: space-between; }
 @media (max-width: 640px) {
@@ -1859,7 +1869,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 }
 /* a phone-only summary of the columns a wide table keeps off-screen (seventh HQ usability test) */
 .ph-only { display: none; }
-@media (max-width: 600px) { .ph-only { display: block; } }
+@media (max-width: 600px) { .ph-only { display: block; } .no-ph { display: none; } }
 
 /* Rules & Methods: contents list of the methods sections */
 .rm-toc { margin: 4px 0 14px; } .rm-toc summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
