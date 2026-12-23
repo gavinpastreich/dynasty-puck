@@ -60,6 +60,16 @@ let lastBackupV = 0, lastBackupAt = 0;   // the last timed backup (set before an
 const F_STATE = F('state.json'), F_BASE = F('base.json'), F_REC = F('records.jsonl'), F_ACC = F('access.json'), F_REF = F('refused.jsonl'), F_ALIVE = F('alive');
 
 // ------------------------------------------------------------------ small helpers
+const nowMs = () => Date.now();
+const BOOT = crypto.randomBytes(4).toString('hex');   // this run of the server
+function aliveNow() { try { return fs.readFileSync(F_ALIVE, 'utf8'); } catch (e) { return ''; } }
+// is a server running on this folder? It writes `alive` every 10 seconds; one that was stopped properly said so
+function stillRunning() {
+  const a = aliveNow(); if (!a || /stopped/.test(a) || Math.abs(nowMs() - parseFloat(a)) > 12000) return false;
+  console.log('Checking that no server is running on this folder (11 seconds)...');
+  for (let i = 0; i < 22; i++) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500); if (aliveNow() !== a) return true; }
+  return false;
+}
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
 const rand = (n) => crypto.randomBytes(n).toString('base64url');
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L
@@ -82,24 +92,35 @@ function writeAtomic(f, s, mode) {
   try { writeAll(t, 'w', s, mode); fs.renameSync(t, f); }
   catch (e) { try { fs.unlinkSync(t); } catch (e2) { /* never made */ } throw e; }
 }
-[DIR, path.join(DIR, 'backups')].forEach((d) => fs.readdirSync(d).filter((x) => /\.json\.tmp$/.test(x)).forEach((x) => { try { fs.unlinkSync(path.join(d, x)); } catch (e) { /* left */ } }));   // from a stop part way
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
 
+const good = (x) => !!(x && typeof x === 'object' && x.settings && Array.isArray(x.teams) && Array.isArray(x.lots) && Array.isArray(x.log) && x.v > 0);   // an auction, whole
+// a file that can't be read is kept beside, never written over
+function aside(f) { const to = f + '.bad-' + stamp(); try { fs.renameSync(f, to); } catch (e) { /* stays */ } return path.basename(to); }
+
 // ------------------------------------------------------------------ access: setup key, passwords, devices
-let acc = readJson(F_ACC, null) || { setupKey: null, setupHash: null, teams: {}, commish: null, sessions: {} };
-acc.sessions = acc.sessions || {}; acc.teams = acc.teams || {};
+// a copy goes in backups/ (hashes only, no password or key), so the backups folder alone brings a lost machine back with
+// everyone still signed in
+const F_ACC2 = path.join(DIR, 'backups', 'access-copy.json'), okAcc = (x) => !!(x && typeof x === 'object' && x.teams && typeof x.teams === 'object');
+let acc = readJson(F_ACC, null);
+if (!okAcc(acc)) {
+  const bad = fs.existsSync(F_ACC) ? aside(F_ACC) : ''; acc = readJson(F_ACC2, null);
+  if (okAcc(acc)) console.log('access.json was ' + (bad ? 'damaged (kept as ' + bad + ')' : 'missing') + ': passwords and sign-ins taken from backups/access-copy.json');
+  else { acc = { setupKey: null, setupHash: null, teams: {}, commish: null, sessions: {} }; if (bad) console.error('access.json could not be read (kept as ' + bad + ')'); }
+}
+acc.sessions = acc.sessions || {};
 // not saved (a full disk): it holds in memory and is tried again every 30 seconds, so people can still sign in and look
 let accDirty = false;
-function saveAcc() { try { writeAtomic(F_ACC, JSON.stringify(acc, null, 1), 0o600); return true; } catch (e) { accDirty = true; console.error('access.json not saved (' + (e.code || e.message) + '): trying again'); return false; } }
-const MOVED = 5000, moved = new Map();   // a move's id -> the answer to it, for resends (POST /api/act)
-let S = null;
-if (fs.existsSync(F_STATE)) S = readJson(F_STATE, null);
-if (!S && (flag('--new-setup-key') || !acc.setupHash)) {
-  if (!acc.setupKey || flag('--new-setup-key')) acc.setupKey = rand(18);
-  saveAcc();
+function saveAcc() {
+  try {
+    writeAtomic(F_ACC, JSON.stringify(acc, null, 1), 0o600);
+    writeAtomic(F_ACC2, JSON.stringify(Object.assign({}, acc, { setupKey: null, setupHash: acc.setupKey ? sha(acc.setupKey) : acc.setupHash })), 0o600);
+    return true;
+  } catch (e) { accDirty = true; console.error('access.json not saved (' + (e.code || e.message) + '): trying again'); return false; }
 }
-if (S && flag('--new-setup-key')) { acc.setupKey = rand(18); saveAcc(); }
+const MOVED = 5000, moved = new Map();   // a move's id -> the answer to it, for resends (POST /api/act)
+let S = null, mend = '';   // mend: why the records have to start again from the auction as it is (settle)
 const setupOk = (k) => typeof k === 'string' && (acc.setupKey ? same(String(k || ''), acc.setupKey) : !!acc.setupHash && same(sha(String(k || '')), acc.setupHash));
 
 // ------------------------------------------------------------------ the auction on disk: base + records = state
@@ -110,7 +131,7 @@ function recLines(fix) {
   const end = txt.lastIndexOf('\n') + 1;
   if (end < txt.length) {
     console.error('records.jsonl: dropping a last line cut off part way (' + (txt.length - end) + ' characters)');
-    if (fix) fs.truncateSync(F_REC, Buffer.byteLength(txt.slice(0, end)));
+    if (fix) try { fs.truncateSync(F_REC, Buffer.byteLength(txt.slice(0, end))); } catch (e) { mend = 'its last line was cut off part way'; }
     txt = txt.slice(0, end);
   }
   return txt.split('\n').filter(Boolean);
@@ -127,27 +148,73 @@ if (flag('--verify')) {
   process.exit(okSame && !bad.length ? 0 : 1);
 }
 const RESTORE = arg('--restore', '');
+if (RESTORE || flag('--new-commish-password')) {
+  // the server holds the auction and the passwords in memory and would write over this: it has to be stopped
+  if (stillRunning()) { console.error('An auction server is running on ' + DIR + ': stop it first, then run this again'); process.exit(1); }
+  S = readJson(F_STATE, null); if (!good(S)) S = null;
+}
+if (flag('--new-commish-password')) { newCommish(); process.exit(0); }
 if (RESTORE) {
   let f = RESTORE;
   if (f === 'latest') { const all = backupsByTime(); f = all.length ? path.join(DIR, 'backups', all[all.length - 1]) : ''; }
   else if (!path.isAbsolute(f)) f = fs.existsSync(path.join(DIR, 'backups', f)) ? path.join(DIR, 'backups', f) : path.resolve(f);
   const B = readJson(f, null);
-  if (!B || !B.teams || !B.settings) { console.error('Not an auction backup: ' + f); process.exit(1); }
+  if (!good(B)) { console.error('Not an auction backup: ' + (f || 'there are none in ' + path.join(DIR, 'backups'))); process.exit(1); }
   restoreTo(B, path.basename(f));
   console.log('✅ Restored ' + path.basename(f) + ' (version ' + B.v + '). The auction is paused: the commissioner resumes it.');
   process.exit(0);
 }
 
-if (S) {
-  // finish what a crash cut off: records written after the last state save are played on top
-  const lines = recLines(true), rn = S._rn || 0;
-  if (lines.length > rn) {
-    lines.slice(rn).forEach((l) => { const r = JSON.parse(l); if (r.tick) A.tick(S, r.at); else A.apply(S, r); }); S._rn = lines.length;
-    console.log('Played ' + (lines.length - rn) + ' records the last save missed');
-    try { saveState(); } catch (e) { console.error('state.json not saved (' + (e.code || e.message) + '): the records have everything'); }
+// ------------------------------------------------------------------ the start: the auction as the folder has it, whatever happened
+// to a file. state.json is the auction; without it, base.json and the records make it again; without those, the last backup,
+// paused. records.jsonl behind state.json (a power cut, a folder copied while the server ran), or from another auction (a
+// stop part way through a setup or a restore): state.json is right, and the records start again from it
+[DIR, path.join(DIR, 'backups')].forEach((d) => fs.readdirSync(d).filter((x) => /\.tmp$/.test(x)).forEach((x) => { try { fs.unlinkSync(path.join(d, x)); } catch (e) { /* left */ } }));   // files a stop cut off
+function play(R, lines) {   // the records on top of R; how many could be read
+  let i = 0; for (; i < lines.length; i++) { let r; try { r = JSON.parse(lines[i]); } catch (e) { break; } if (r.tick) A.tick(R, r.at); else A.apply(R, r); }
+  return i;
+}
+function load() {
+  const st = readJson(F_STATE, null); if (good(st)) return st;
+  const was = fs.existsSync(F_STATE) ? 'could not be read (kept as ' + aside(F_STATE) + ')' : 'is missing', base = readJson(F_BASE, null);
+  if (good(base)) {
+    const lines = recLines(true), n = play(base, lines); base._rn = n;
+    if (n < lines.length) mend = 'record ' + (n + 1) + ' of ' + lines.length + ' can\'t be read: the auction is as it was just before it';
+    console.error('state.json ' + was + ': made again from base.json and ' + n + ' records'); return base;
   }
+  for (const f of backupsByTime().reverse()) {
+    const B = readJson(path.join(DIR, 'backups', f), null); if (!good(B)) continue;
+    console.error('state.json ' + was + ' and base.json can\'t be read either: going back to the last backup, ' + f + ', paused');
+    restoreTo(B, f); return S;
+  }
+  return null;
+}
+function settle() {
+  const lines = recLines(true), rn = S._rn || 0, base = readJson(F_BASE, null);
   // the moves already counted, so one sent again after the restart (its answer was lost with the server) isn't counted twice
-  lines.slice(-MOVED).forEach((l) => { const r = JSON.parse(l); if (r.m) moved.set(r.m, { ok: true }); });
+  lines.slice(-MOVED).forEach((l) => { try { const r = JSON.parse(l); if (r.m) moved.set(r.m, { ok: true }); } catch (e) { /* counted below */ } });
+  if (!mend) mend = !good(base) ? 'base.json ' + (fs.existsSync(F_BASE) ? 'can\'t be read' : 'is missing') : base.id !== S.id || base.created !== S.created || base.v > S.v ? 'base.json is from another setup or restore, stopped part way' : lines.length < rn ? 'records.jsonl has ' + lines.length + ' of the ' + rn + ' changes state.json counts' : '';
+  if (!mend && lines.length > rn) {   // finish what a crash cut off: records written after the last state save
+    const n = play(S, lines.slice(rn)); S._rn = rn + n;
+    if (S._rn < lines.length) mend = 'record ' + (S._rn + 1) + ' of ' + lines.length + ' can\'t be read: the auction is as it was just before it';
+    console.log('Played ' + n + ' records the last save missed');
+  } else if (!mend && fs.existsSync(F_STATE)) return;
+  try { if (mend) startRecords(); else saveState(); } catch (e) { console.error('Not saved yet (' + (e.code || e.message) + ')'); }
+}
+// the records start again from the auction as it is; the old ones are kept beside
+function startRecords() { const why = mend; switchTo(S, 'aside-'); mend = ''; console.error('The records start again from state.json (' + why + '); the old files are kept as records-aside-... and base-aside-...'); }
+S = load();
+if (S) settle();
+if (S ? flag('--new-setup-key') : flag('--new-setup-key') || (!acc.setupHash && !acc.setupKey)) { acc.setupKey = rand(18); saveAcc(); }
+// a folder with no passwords (one backup file on a new machine): a way in for the commissioner, who gives the teams theirs
+if (S && !acc.commish) newCommish();
+function newCommish() {
+  if (!S) { console.error('No auction in ' + DIR); process.exit(1); }
+  const pw = newPassword() + '-' + newPassword(); acc.commish = setPw(pw);
+  S.teams.forEach((x) => { if (!acc.teams[x.t]) acc.teams[x.t] = { at: 0 }; });
+  Object.keys(acc.sessions).forEach((k) => { if (acc.sessions[k].c) delete acc.sessions[k]; });
+  saveAcc();
+  console.log('\n  NEW COMMISSIONER PASSWORD: ' + pw + '\n  (sign in as the commissioner on the Auction room page and change it there; a team without a password gets one from\n  the Commissioner page, Teams)\n');
 }
 function saveState() { writeAtomic(F_STATE, JSON.stringify(S)); }
 let disk = null;   // { since, err }: writing the records has failed since then
@@ -159,7 +226,7 @@ function record(r) {
   S._rn = (S._rn || 0) + 1;
   if (disk) { console.log('Writing the records works again (it failed from ' + new Date(disk.since).toISOString() + ')'); disk = null; }
 }
-function backupsByTime() { try { return fs.readdirSync(path.join(DIR, 'backups')).filter((x) => /\.json$/.test(x)).sort(); } catch (e) { return []; } }
+function backupsByTime() { try { return fs.readdirSync(path.join(DIR, 'backups')).filter((x) => /\.json$/.test(x) && x !== 'access-copy.json').sort(); } catch (e) { return []; } }
 function backup(tag) {
   if (!S) return '';
   const name = 'auction-' + stamp() + '-v' + S.v + (tag ? '-' + tag : '') + '.json', f = path.join(DIR, 'backups', name);
@@ -176,14 +243,14 @@ function backup(tag) {
 // another auction in the folder (a setup, a restore). state.json, written last, is what makes it count: stopped before
 // that, or with no room on the disk, the auction that was there goes on. Its records and start are kept beside
 function switchTo(N, tag) {
-  const ts = stamp(), put = [];
+  const ts = stamp(), put = [], rn = N._rn;
   N._rn = 0;
   try {
     [[F_REC, 'records-' + tag + ts + '.jsonl'], [F_BASE, 'base-' + tag + ts + '.json']].forEach((x) => { if (fs.existsSync(x[0])) { fs.renameSync(x[0], F(x[1])); put.push([F(x[1]), x[0]]); } });
     writeAtomic(F_BASE, JSON.stringify(strip(N)));
     writeAtomic(F_REC, '');
     writeAtomic(F_STATE, JSON.stringify(N));
-  } catch (e) { put.forEach((x) => { try { fs.renameSync(x[0], x[1]); } catch (e2) { /* the next start puts it right (settle) */ } }); throw e; }
+  } catch (e) { put.forEach((x) => { try { fs.renameSync(x[0], x[1]); } catch (e2) { /* the next start puts it right (settle) */ } }); N._rn = rn; throw e; }
   S = N;
 }
 // a backup becomes the auction: the records since the old base are kept beside it, the new base is the backup, paused
@@ -196,15 +263,16 @@ function restoreTo(B, name) {
   // a backup from before the opening, restored after the opening time: it would open again within a second, on calls not yet
   // fixed. It waits for the commissioner instead
   if (R.status === 'setup' && R.settings.startAt && R.settings.startAt <= now) A.apply(R, { at: now, by: { c: 1 }, a: { type: 'cm.settings', patch: { startAt: 0 } } });
-  R.v = Math.max(R.v, (S && S.v) || 0) + 1;
+  // under a newer version than any room has open, or they'd take it for an old copy. On a new machine nobody knows how far
+  // the lost one had got: far past it
+  R.v = S ? Math.max(R.v, S.v) + 1 : R.v + 1e6;
   switchTo(R, 'before-restore-');
 }
 
 // ------------------------------------------------------------------ the downtime pause (at start)
 function howLong(gap) { const mins = Math.round(gap / 60000); return mins < 1 ? Math.round(gap / 1000) + ' seconds' : mins < 120 ? mins + (mins === 1 ? ' minute' : ' minutes') : Math.round(mins / 60) + ' hours'; }
-const nowMs = () => Date.now();
 // when the server last ran: the `alive` file, written every 10 seconds, or the last thing that happened
-const lastRan = () => { let a = 0; try { a = +fs.readFileSync(F_ALIVE, 'utf8') || fs.statSync(F_ALIVE).mtimeMs; } catch (e) { /* none */ } return Math.max(a, S && S.log.length ? S.log[S.log.length - 1].at : 0); };
+const lastRan = () => { let a = 0; try { a = parseFloat(fs.readFileSync(F_ALIVE, 'utf8')) || fs.statSync(F_ALIVE).mtimeMs; } catch (e) { /* none */ } return Math.max(a, S && S.log.length ? S.log[S.log.length - 1].at : 0); };
 const RAN = lastRan();
 function pauseForOutage() {
   if (!S || S.status !== 'live' || S.paused || !RAN || nowMs() - RAN <= DOWN_PAUSE) return;
@@ -237,8 +305,16 @@ const AL = require('./alerts.js')({ dir: DIR, A, getS: () => S, sessOk: (sid, t)
   subject: NO_ALERTS ? '' : VAPID_SUBJECT, pushHosts: PUSH_HOSTS, smtp: NO_ALERTS ? '' : MAIL_URL, mailFrom: MAIL_FROM, siteUrl: SITE_URL,
   gapMs: +arg('--mail-gap-ms', process.env.AUCTION_MAIL_GAP_MS || 6e5) });
 
-const heartbeat = () => { try { fs.writeFileSync(F_ALIVE + '.tmp', String(nowMs())); fs.renameSync(F_ALIVE + '.tmp', F_ALIVE); } catch (e) { /* disk trouble shows elsewhere */ } };
-heartbeat(); setInterval(heartbeat, 10000).unref();
+const heartbeat = (end) => { try { fs.writeFileSync(F_ALIVE + '.tmp', nowMs() + ' ' + (end || BOOT)); fs.renameSync(F_ALIVE + '.tmp', F_ALIVE); } catch (e) { /* disk trouble shows elsewhere */ } };
+// two servers on one folder would each write over the other. Started just after another one was running (a crash, or it still
+// is), this one leaves `alive` alone for the first 11 seconds: if somebody else writes it meanwhile, this one stops
+const FRESH = aliveNow(); let taking = /stopped/.test(FRESH) || Math.abs(nowMs() - (parseFloat(FRESH) || 0)) > 12000 ? 0 : nowMs() + 11000;
+const beat = () => {
+  if (taking && aliveNow() !== FRESH) { console.error('Another auction server is running on ' + DIR + ': this one stops'); process.exit(1); }
+  if (taking && nowMs() < taking) return;
+  taking = 0; heartbeat();
+};
+beat(); setInterval(() => { if (taking) beat(); }, 1000).unref(); setInterval(beat, 10000).unref();
 
 // ------------------------------------------------------------------ rate limits
 const hits = new Map();
@@ -294,10 +370,10 @@ function tickNow() {
 // fn's changes all count, or none do: on any error the record file is cut back and the auction in memory put back
 function durably(fn) {
   if (!S) return fn();
-  const snap = JSON.stringify(S), size = recSize();
-  try { return fn(); }
+  const snap = JSON.stringify(S); let size = -1;
+  try { if (mend) startRecords(); size = recSize(); return fn(); }
   catch (e) {
-    try { if (recSize() !== size) fs.truncateSync(F_REC, size); }
+    try { if (size >= 0 && recSize() !== size) fs.truncateSync(F_REC, size); }
     catch (e2) { console.error('Can\'t put records.jsonl back as it was (' + (e2.code || e2.message) + '): stopping, so the restart rebuilds the auction from the records'); process.exit(70); }
     S = JSON.parse(snap);
     if (e && e.syscall) {
@@ -624,7 +700,7 @@ const routes = {
     const b = await body(req, 4096), f = typeof b.file === 'string' ? b.file : '';
     if (!/^[\w.-]+\.json$/.test(f) || backupsByTime().indexOf(f) < 0) return send(res, 400, { ok: false, err: 'No such backup' });
     const B = readJson(path.join(DIR, 'backups', f), null);
-    if (!B || !B.teams || !B.settings) return send(res, 400, { ok: false, err: 'That file isn\'t an auction backup' });
+    if (!good(B)) return send(res, 400, { ok: false, err: 'That file isn\'t an auction backup' });
     restoreTo(B, f); AL.reset(); broadcast();
     send(res, 200, { ok: true, v: S.v });
   },
@@ -692,5 +768,5 @@ server.listen(PORT, () => {
   if (NO_ALERTS) console.log('Alerts with the room closed: off (--no-alerts or AUCTION_ALERTS=0)');
   else console.log('Alerts with the room closed: notifications ' + (al.web ? 'on (sender ' + VAPID_SUBJECT + ')' : 'off (no --vapid-subject, https --site-url or https --origin)') + ', email ' + (al.mail ? 'on (from ' + MAIL_FROM + ')' : 'off (no AUCTION_SMTP)') + (SITE_URL ? ', room at ' + SITE_URL : ''));
 });
-function stop() { try { if (S) saveState(); heartbeat(); } catch (e) { /* best effort */ } process.exit(0); }
+function stop() { try { if (S) saveState(); if (!taking) heartbeat('stopped'); } catch (e) { /* best effort */ } process.exit(0); }
 process.on('SIGTERM', stop); process.on('SIGINT', stop);
