@@ -210,7 +210,7 @@
       items.push('<li><span class="faint small">' + esc(U.moveDate(m)) + '</span> ' + txt + '</li>');
     });
     if (!items.length) return '<p class="small muted">No roster moves logged yet. From ' + esc(((L.fantrax || {}).fetched || '2026-09-26').slice(0, 10)) + ' on, every add, drop, trade and contract change in Fantrax is logged here each night (and changes since then show up live).</p>';
-    return '<ul class="u-ul small">' + items.slice(0, limit || 12).join('') + '</ul>' + (items.length > (limit || 12) ? '<p class="small muted">' + (items.length - (limit || 12)) + ' older moves on the <a href="#/moves">Transactions</a> page.</p>' : '');
+    return '<ul class="u-ul small">' + items.slice(0, limit || 12).join('') + '</ul>' + (items.length > (limit || 12) ? '<p class="small muted">' + (items.length - (limit || 12)) + ' older moves in the <a href="#/feed?view=moves">League Feed</a>.</p>' : '');
   };
 
   // ------------------------------------------------------------ Dashboard
@@ -337,7 +337,7 @@
       h += '<div class="card span2 dash-more"><h2>More around the league</h2><div class="dm-links">' + [
         ['#/players', '📋', 'Players', 'everybody, best and worst contracts'], ['#/prospects', '🎓', 'Graduation watch', 'MNR players closest to ' + E.RULES.gradSkater + ' career GP'],
         ['#/standings', '📊', 'Standings & playoff odds', 'the real table and the bracket'], ['#/radar', '📡', 'Prospect Radar', 'risers, fallers and headlines'],
-        ['#/moves', '🧾', 'Transactions', 'every add, drop and trade'], ['#/deadline', '⏳', 'Trade Deadline', 'buyers, sellers and the countdown']
+        ['#/feed?view=moves', '🧾', 'Transactions', 'every add, drop and trade'], ['#/deadline', '⏳', 'Trade Deadline', 'buyers, sellers and the countdown']
       ].map(function (x) { return '<a class="dml" href="' + x[0] + '"><span aria-hidden="true">' + (ui.icon(x[0].slice(2)) || x[1]) + '</span><b>' + esc(x[2]) + '</b><span class="small muted">' + esc(x[3]) + '</span></a>'; }).join('') + '</div></div>';
       h += '</div>';
       el.innerHTML = h;

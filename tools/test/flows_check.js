@@ -318,7 +318,7 @@ if (PART) (async () => {
   await go('race', 5000);
   ok(await page.evaluate(() => document.querySelectorAll('#rc-line tbody tr').length === DP.E.teams.length || /regular season is over|starts with the first/.test(document.querySelector('#main').innerText)), 'playoff race: every team around the line');
   ok(await page.evaluate(() => { const r = document.querySelectorAll('#po-stakes tbody tr').length; return r === 0 ? /No regular-season week/.test(document.querySelector('#po-stakes').innerText) : r === DP.E.teams.length; }), "playoff race: this week's stakes for every team");
-  await page.evaluate(() => { location.hash = '#/preview?w=' + (DP.E.lockWeek() + 1); }); await page.waitForTimeout(6000);
+  await page.evaluate(() => { location.hash = '#/weekly?w=next'; }); await page.waitForTimeout(6000);
   ok(await page.evaluate(() => { const t = (document.querySelector('#pv-text') || {}).value || ''; return /Playoff odds at stake|preview/.test(t); }), 'weekly preview: stakes in the text');
   // waiver watch: shown for the week being set, matches the Free Agents "on the rise" signal (only when someone qualifies)
   ok(await page.evaluate(() => { const t = (document.querySelector('#pv-text') || {}).value || ''; const B = DP.breakoutData && DP.depthLog ? DP.breakoutData(DP.depthLog, { maxAge: 99, fa: true }).filter((x) => x.score > 1) : []; return B.length ? t.indexOf('Waiver watch: ' + B[0].p.n) >= 0 : !/Waiver watch/.test(t); }), 'weekly preview: waiver watch line matches the free agents on the rise');
@@ -476,8 +476,8 @@ if (PART) (async () => {
   await page.click('#pt-go'); await page.waitForFunction(() => /Done:/.test((document.querySelector('#pt-prog') || {}).innerText || ''), null, { timeout: 120000 }).catch(() => {});
   // 12 free agents, 24 players on other teams and up to 8 more whose salary fits the cap space, each with a cap-fit cell
   ok(await page.evaluate(() => { const n = DP.pathCandidates(DP.state.team, 12, 24, 8).length, rows = [...document.querySelectorAll('#pt-tab tbody tr')]; return n >= 36 && rows.length === n && rows.every((r) => /fits|over/.test(r.cells[4].innerText)) && /Baseline:/.test(document.querySelector('#pt-prog').innerText); }), 'trade deadline, which one player: the search runs and ranks every candidate, with salary and cap fit');
-  await go('moves', 4500);
-  ok(await page.evaluate(() => document.querySelectorAll('.fmlist li').length >= 3 && document.querySelectorAll('#mv-log tbody tr').length > 10), 'transactions: best pickups and the full log');
+  await go('feed?view=moves', 4500);
+  ok(await page.evaluate(() => document.querySelectorAll('.fmlist li').length >= 3 && document.querySelectorAll('#mv-log tbody tr').length > 10), 'league feed, pickups and drops: the best pickups and the full log');
   await go('history', 3500);
   ok(await page.evaluate(() => !DP.values || [...document.querySelectorAll('.h-since')].some((x) => /Since the trade/.test(x.innerText))), 'trade history: value since the trade');
   await go('records', 6000);

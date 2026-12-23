@@ -608,7 +608,7 @@
       h += '<div class="u-mt controls"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label></div><div id="h-list"></div>';
       h += DP.tradeNetworkCard ? DP.tradeNetworkCard(DP.state.team) : '';
       h += '<div class="u-mt card"><h2>GM trade personas</h2><div class="hint">How each GM has traded so far: picks, age, cap and win-now value moving in and out.</div>' + (DP.personasHtml ? DP.personasHtml() : '') + '</div>';
-      h += '<div class="u-mt card"><h2>Fantrax roster log <a class="u-right btn sm" href="#/moves">Every move →</a></h2><div class="hint">The latest adds, drops, trades and contract changes from the nightly Fantrax sync. Transactions has all of them, with what each pickup has produced since.</div>' + DP.activityHtml(15) + '</div>';
+      h += '<div class="u-mt card"><h2>Fantrax roster log <a class="u-right btn sm" href="#/feed?view=moves">Every move →</a></h2><div class="hint">The latest adds, drops, trades and contract changes from the nightly Fantrax sync. Transactions has all of them, with what each pickup has produced since.</div>' + DP.activityHtml(15) + '</div>';
       el.innerHTML = h;
       ui.table(U.qs('#h-score', el), {
         rows: Object.keys(score).map(function (t) { return score[t]; }), sort: 'm',

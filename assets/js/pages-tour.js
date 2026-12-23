@@ -18,7 +18,7 @@
       ['team', '🧢', 'Team Hub', 'Your roster, the best lineup for the week (games × per-game value), the IR and cap check, and your season so far.']
     ]],
     ['During the week', 'Follow along and spot the next move early.', [
-      ['feed', '📣', 'League Feed', 'Everything that happened, on one timeline: trades, moves, line changes, value swings, results.'],
+      ['feed', '📣', 'League Feed', 'Everything that happened, on one timeline: trades, moves, line changes, value swings, results. And the best pickups and drops of the season.'],
       ['live', '📺', 'Live Scoreboard', 'Every matchup with live NHL stats, updating during games, and the odds with the rest of the week simulated.'],
       ['form', '🔥', 'Hot & Cold', 'The last 14 days against each player\'s projection: who is running hot, who is cold, hot free agents.'],
       ['lines', '🔀', 'Lines & Ice Time', 'Who moved up or down in the lineup, on the power play and in net, and who is getting more minutes.'],
@@ -31,7 +31,6 @@
       ['finder', '🔎', 'Trade Finder', 'Pick a player to get or give: it searches every team for deals that work for both sides.'],
       ['trade', '🔁', 'Trade Machine', '2 to 4 teams, players, picks and cap space: value under different lenses, category impact, cap and odds. Share the link to propose it.'],
       ['values', '💎', 'Trade Value Chart', 'Every player and pick on one dynasty value scale.'],
-      ['moves', '🧾', 'Transactions', 'Every add, drop and trade this season, the best pickups and the drops that got away.'],
       ['deadline', '⏳', 'Trade Deadline', 'Countdown, buyers and sellers, rentals, the hometown discount, and which one player would help you most.']
     ]],
     ['The long game', 'Dynasty means next season matters too.', [
@@ -50,7 +49,7 @@
       ['mock', '🧪', 'Mock Draft', 'Run your own mock with availability odds for your picks.']
     ]],
     ['For fun', 'Bragging rights, with receipts.', [
-      ['weekly', '🗞️', 'The Weekly', 'An auto-written recap of every finished week, shareable as an image.'],
+      ['weekly', '🗞️', 'The Weekly', 'A written preview of every matchup before the week, the recap after it. Copy either into the chat.'],
       ['power', '⚡', 'Power Rankings', 'Every team ranked each week, with movement and a line on each, every other ranking next to it, and who has had a lucky schedule.'],
       ['rivals', '⚔️', 'Rivalries', 'Any two teams side by side, their meetings, and who has whose number.'],
       ['records', '📚', 'Record Book', 'Best weeks, biggest wins, streaks, individual highs, every team\'s badges and its season review.'],

@@ -47,6 +47,8 @@ A page that was merged comes back by undoing the commit named here.
 | Awards & Wrapped | Record Book, view "Season review" (with Rookie of the year). MVP race (WAR), contract, trade and pickup of the year and the luck list are gone | undo the same commit |
 | Ice Time | Lines & Ice Time (was Line & PP Changes), view "Ice time" | undo "Ice Time joins the line changes" |
 | Shot Quality | Buy Low / Sell High has the shot-model numbers in its table; the player pages keep their lines | its line in `index.html` (`parked/shots.js`) |
+| Transactions | League Feed, view "Pickups & drops" (GM activity is gone) | undo "Transactions join the League Feed, the Weekly Preview joins The Weekly" |
+| Weekly Preview | The Weekly: a week not yet played opens as the preview, a finished one as the recap | undo the same commit |
 <!-- built-end -->
 
 ## Every page
@@ -76,7 +78,7 @@ Merges and drops are in bold. The page names are links.
 | [Season Grid](https://gavinpastreich.github.io/dynasty-puck/staging/#/fixtures) | Who plays whom, all season? | Keep | The whole season on one screen and a half. |
 | [Schedule Tools](https://gavinpastreich.github.io/dynasty-puck/staging/#/schedule) | How many games do NHL teams have each week? | Keep, trim | NHL games, the goalie planner and what opponents give up are useful. The other two of its five tabs are not (see the next list). |
 | [NHL Standings](https://gavinpastreich.github.io/dynasty-puck/staging/#/nhlteams) | How are the real NHL teams doing? | **Drop** (done on staging) | Any hockey app shows this. The one fantasy part, what each team gives up, is already in Schedule Tools. |
-| [Weekly Preview](https://gavinpastreich.github.io/dynasty-puck/staging/#/preview) | What should I know about next week's matchups? | **Merge with The Weekly** | One page: past weeks show the recap, coming weeks show the preview. |
+| [Weekly Preview](https://gavinpastreich.github.io/dynasty-puck/staging/#/preview) | What should I know about next week's matchups? | **Merge with The Weekly** (done on staging) | One page: past weeks show the recap, coming weeks show the preview. |
 | [The Weekly](https://gavinpastreich.github.io/dynasty-puck/staging/#/weekly) | What happened last week? | Keep, takes in Weekly Preview | A readable recap that can be shared in the chat. |
 | **Players** | | | |
 | [Players](https://gavinpastreich.github.io/dynasty-puck/staging/#/players) | Where do I find any player? | Keep | The main list. Sorting it already gives most of the Leaderboards. |
@@ -99,7 +101,7 @@ Merges and drops are in bold. The page names are links.
 | [Market Movers](https://gavinpastreich.github.io/dynasty-puck/staging/#/movers) | Whose value went up or down? | Keep, trim | The risers and fallers are useful. The team list repeats the chart above it. |
 | [Market Check](https://gavinpastreich.github.io/dynasty-puck/staging/#/adp) | Do other leagues rate him differently? | **Drop** (done on staging) | It compares with other leagues' draft positions from before the season. The page itself says part of the gap is just the season so far. The line on the player page stays. |
 | [Trade History](https://gavinpastreich.github.io/dynasty-puck/staging/#/history) | Who won past trades? | Keep, trim | The scoreboard and the trades are the good part. Three cards repeat other pages or lead nowhere. |
-| [Transactions](https://gavinpastreich.github.io/dynasty-puck/staging/#/moves) | Who added and dropped whom? | **Merge into League Feed** | The feed already lists the same moves. "Best pickups" and "The ones that got away" would move over. |
+| [Transactions](https://gavinpastreich.github.io/dynasty-puck/staging/#/moves) | Who added and dropped whom? | **Merge into League Feed** (done on staging) | The feed already lists the same moves. "Best pickups" and "The ones that got away" would move over. |
 | [Draft Picks](https://gavinpastreich.github.io/dynasty-puck/staging/#/picks) | Who owns which pick, and what is it worth? | Keep, takes in Draft Race | The full pick table for three years. |
 | [Trade Deadline](https://gavinpastreich.github.io/dynasty-puck/staging/#/deadline) | Who is buying and selling before the deadline? | Keep, in season only | Trades made after January 29 wait for the offseason, so the page has nothing to do then. |
 | **League** | | | |

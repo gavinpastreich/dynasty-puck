@@ -262,7 +262,7 @@ PARTS.jump = async (open) => {
   await page.keyboard.press('Escape'); await page.focus('#gsearch'); await page.keyboard.type('makar'); await page.waitForTimeout(150); const open1 = (await st()).open;
   await page.keyboard.press('Tab'); await page.waitForTimeout(100); const tab = (await st()).open;
   await page.focus('#gsearch'); await page.waitForTimeout(150); const open2 = (await st()).open;
-  await page.evaluate(() => { location.hash = '#/moves'; }); await page.waitForTimeout(400); s = await st(); ok(open1 && !tab && open2 && !s.open, 'jump: the list closes when Tab leaves the box and when the page changes', [open1, tab, open2, s.open]);
+  await page.evaluate(() => { location.hash = '#/feed'; }); await page.waitForTimeout(400); s = await st(); ok(open1 && !tab && open2 && !s.open, 'jump: the list closes when Tab leaves the box and when the page changes', [open1, tab, open2, s.open]);
   // phone: the box says what it is, a tap opens the overlay, a tap on a result
   page = await open(PHONE, 'ROO');
   await page.goto(URL + 'standings'); await page.waitForSelector('.page-head');

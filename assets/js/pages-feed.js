@@ -96,19 +96,21 @@
   DP.pages.feed = {
     title: 'League Feed',
     render: function (el, hsh) {
-      var q = hsh.q, me = DP.state.team, team = q.team === 'all' ? '' : (q.team || ''), days = q.days === 'all' ? 0 : (+q.days || 14), kinds = q.k ? q.k.split(',') : [];
+      var q = hsh.q, me = DP.state.team, V = ui.views([['all', 'Everything'], ['moves', 'Pickups & drops']], q.view || (q.team || q.k || q.days ? 'all' : ''), 'feedView', 'League Feed views'), team = q.team === 'all' ? '' : (q.team || ''), days = q.days === 'all' ? 0 : (+q.days || 14), kinds = q.k ? q.k.split(',') : [];
       var h = '<div class="page-head"><h1>' + ui.icon('feed') + 'League Feed</h1><p class="sub">Everything that happened in the league, newest first: trades, adds and drops, line and power-play moves, the biggest value swings and every week\'s results. Filter by team or kind.</p></div>';
-      h += '<div class="controls"><label>Team <select id="fd-team"><option value="all">Everyone</option>' + U.teamOptions(team) + '</select></label>' + (me && team !== me ? '<button class="btn sm" id="fd-me">Just my team</button>' : '') +
+      h += V.html + '<div data-tv="all"><div class="controls"><label>Team <select id="fd-team"><option value="all">Everyone</option>' + U.teamOptions(team) + '</select></label>' + (me && team !== me ? '<button class="btn sm" id="fd-me">Just my team</button>' : '') +
         '<div class="seg">' + [7, 14, 30, 'all'].map(function (d) { return '<button data-days="' + d + '" class="' + (String(d) === String(days || 'all') ? 'on' : '') + '">' + (d === 'all' ? 'All season' : d + ' days') + '</button>'; }).join('') + '</div></div>';
       h += '<div class="controls feed-kinds">' + KINDS.map(function (k) { var on = !kinds.length || kinds.indexOf(k[0]) >= 0; return '<label class="tog"><input type="checkbox" data-k="' + k[0] + '"' + (on ? ' checked' : '') + '> ' + ui.em(k[1]) + esc(k[2]) + '</label>'; }).join('') + '</div>';
-      el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the depth charts and the value history…</p></div>';
-      var nav = function (o) { var Q = { team: team || undefined, days: days ? (days === 14 ? undefined : days) : 'all', k: kinds.length ? kinds.join(',') : undefined }; Object.keys(o).forEach(function (k) { Q[k] = o[k]; }); DP.go('feed', null, Q); };
+      el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the depth charts and the value history…</p></div></div><div data-tv="moves" id="fd-moves"></div>';
+      var seen = 0;
+      V.wire(el, function (v) { if (v === 'moves' && !seen++) DP.movesView(U.qs('#fd-moves', el), team); });
+      var nav = function (o) { var Q = { view: q.view, team: team || undefined, days: days ? (days === 14 ? undefined : days) : 'all', k: kinds.length ? kinds.join(',') : undefined }; Object.keys(o).forEach(function (k) { Q[k] = o[k]; }); DP.go('feed', null, Q); };
       U.qs('#fd-team', el).addEventListener('change', function (e) { nav({ team: e.target.value === 'all' ? undefined : e.target.value }); });
       if (U.qs('#fd-me', el)) U.qs('#fd-me', el).addEventListener('click', function () { nav({ team: me }); });
       U.qsa('[data-days]', el).forEach(function (b) { b.addEventListener('click', function () { nav({ days: b.dataset.days === '14' ? undefined : b.dataset.days }); }); });
       U.qsa('[data-k]', el).forEach(function (c) { c.addEventListener('change', function () { var on = U.qsa('[data-k]', el).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.k; }); nav({ k: on.length === KINDS.length || !on.length ? undefined : on.join(',') }); }); });
       DP.loadFeed(function (items) {
-        var box = U.qs('.lz', el); if (!box) return;
+        var box = U.qs('[data-tv="all"] .lz', el); if (!box) return;
         var last = items.length ? items[0].d : null, since = days && last ? addDay(last, -(days - 1)) : null;
         var F = DP.feedFilter(items, { team: team, kinds: kinds, since: since });
         // the newest 60 (25 on a phone), then 100 more at a time

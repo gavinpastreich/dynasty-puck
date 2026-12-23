@@ -57,7 +57,6 @@ const T = {
   rater: [['vs preseason', 'player', { GP: 'GP so far', 'Proj. WAR': 'WAR', Dynasty: 'dynasty value' }]],
   breakout: [['30-day moves', 'player', { Age: ['age', null, 'floor'], 'Last 14 d': ['last 14 days', /([+-]?\d+%)/], Dynasty: 'dynasty value' }], ['Estimate now', 'player', { Dynasty: 'dynasty value' }]],
   luck: [['Normal', 'player', { GP: 'GP so far', G: 'goals so far', SOG: 'shots so far', Value: 'dynasty value' }]],
-  shots: [['HD/GP', 'player', { GP: 'GP so far', G: 'goals so far', Dynasty: 'dynasty value' }]],
   usage: [['P/60', 'player', { GP: 'GP so far', Dynasty: 'dynasty value' }]],
   form: [['Form', 'player', { 'vs proj': ['last 14 days', /([+-]?\d+%)/] }]],
   prospects: [['P(grad 26-27)', 'player', { Pos: ['position', null, 'text'], 'Career GP': ['career GP', /^(\d+)/], 'Proj GP 26-27': 'projected GP', WAR: 'WAR', Dynasty: 'dynasty value' }]],
@@ -71,7 +70,7 @@ const T = {
   team: [['Career GP', 'player', { Pos: ['position', null, 'text'], Age: 'age', Contract: ['contract', null, 'text'], Salary: 'salary', Thru: ['contract through', /^(\d+)/], GP: 'projected GP', WAR: 'WAR', 'Worth $': 'worth in $', Surplus: 'surplus', Dynasty: 'dynasty value', 'Career GP': 'career GP' }],
     ['Space if activated', 'player', { Salary: 'salary' }]],
   offseason: [], auction: [['Max bid', 'team', { Space: 'space for the auction', 'Open spots': 'open spots', 'Max bid': 'max auction bid' }]],
-  wjc: [], radar: [], draft: [], scorecard: [], fixtures: [], calendar: [], cats: [], records: [], rivals: [], history: [], awards: [], feed: [], live: [], mypage: [], schedule: [], race: [], mock: [], path: []
+  wjc: [], radar: [], draft: [], scorecard: [], fixtures: [], calendar: [], cats: [], records: [], rivals: [], history: [], feed: [], live: [], mypage: [], schedule: [], race: [], mock: []
 };
 
 // runs in the page: helpers used by every reader below
@@ -164,8 +163,9 @@ function install() {
 
   // ------ the league pages, once
   await as(L.teams[0][0]);
+  const AT = { preview: 'weekly?w=next', moves: 'feed?view=moves', usage: 'lines?view=ice', lines: 'lines?view=moves', feed: 'feed?view=all' };   // a view of another page
   for (const pg of Object.keys(T)) {
-    await go(pg); await page.evaluate(() => __AG.more()); await K.settle(page);
+    await go(AT[pg] || pg); await page.evaluate(() => __AG.more()); await K.settle(page);
     await readTables(pg); await readLines(pg);
     const s = await text(); readDates(pg, s);
     if (pg === 'live') (await page.evaluate(() => [...document.querySelectorAll('#main .lv-card h2')].map((h) => __AG.txt(h)))).forEach((h) => {
