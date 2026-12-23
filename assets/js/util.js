@@ -196,6 +196,12 @@
     return tstyle[code] || {};
   }
   U.teamColor = function (code) { var c = ts(code).color; return /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#6e7681'; };
+  // the theme color --name at pct %, see-through or over another one (--over). A browser from before color-mix (an iPhone until iOS
+  // 16.2, Chrome until 111) takes it from the colors in numbers that tools/old_css.py puts in the published style sheet
+  var MIX = !!(window.CSS && CSS.supports && CSS.supports('color', 'color-mix(in srgb, red, red)'));
+  U.tint = function (name, pct, over) { return MIX ? 'color-mix(in srgb, var(--' + name + ') ' + pct + '%, ' + (over ? 'var(--' + over + ')' : 'transparent') + ')' : 'rgba(var(--' + name + '-n), ' + pct / 100 + ')'; };
+  // a hero's team color, also in numbers for those browsers
+  U.heroTc = function (code) { var c = U.teamColor(code), h = c.length < 6 ? c.replace(/[^#]/g, '$&$&') : c; return '--tc:' + c + ';--tc-n:' + [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }).join(); };
   U.teamAbbr = function (code) {
     var g = ts(code); if (g.abbr) return String(g.abbr).slice(0, 3);
     var w = String(g.name || code || '?').replace(/[^A-Za-z ]/g, ' ').trim().split(/\s+/);

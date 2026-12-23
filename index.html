@@ -30,7 +30,7 @@
     var c = L.accent === 'team' ? (g('tint') || {})[light ? 'l' : 'd'] : '', put = function (k, v) { if (v) D[k] = v; else delete D[k]; };
     D.theme = light ? 'light' : 'dark';
     put('text', /^(l|xl)$/.test(L.text) ? L.text : ''); put('rows', /^[cr]$/.test(L.rows) ? L.rows : ''); put('calm', L.calm ? '1' : ''); put('gb', L.gb === 'b' ? 'b' : ''); put('pics', /^[in]$/.test(L.pics) ? L.pics : '');
-    if (/^#[0-9a-f]{6}$/i.test(c || '')) R.style.setProperty('--accent', c); else R.style.removeProperty('--accent');
+    if (/^#[0-9a-f]{6}$/i.test(c || '')) { R.style.setProperty('--accent', c); R.style.setProperty('--accent-n', [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }).join()); } else { R.style.removeProperty('--accent'); R.style.removeProperty('--accent-n'); }   // (-n: the same in numbers, tools/old_css.py)
     if (m) m.content = light ? '#f6f8fa' : '#0d1117';
   };
   dpLook();
