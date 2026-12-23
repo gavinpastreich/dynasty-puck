@@ -3684,7 +3684,8 @@ browser's storage), after that on the tab last used.
 ## Try a lineup (2026-12-23; staging)
 `matchup?view=try` (assets/js/pages-trylineup.js), a view of the Weekly Matchup page, not a page or menu entry of its own.
 Ways in: a button on your own matchup while its week is open, one under the Team Hub's lineup check, one at the end of the
-"Lineup to beat" card, "Try in my lineup" on the Pickup Planner's free agents, a link somebody sent, and the search box.
+"Lineup to beat" card, "Try in my lineup" on the Pickup Planner, the Free Agents page and a player's quick view, a link somebody
+sent, and the search box.
 - **Same numbers as everywhere:** a lineup is scored by `E.teamWeek` + `E.matchupProbs` and simulated by `DP.weekSim`. Both best
   lineups give the Weekly Matchup's default, both as set in Fantrax its "Lineups as set in Fantrax". "Against" is a choice of its
   own, so the starting points are always compared against the same lineup.
@@ -3697,19 +3698,28 @@ Ways in: a button on your own matchup while its week is open, one under the Team
   player isn't on the roster; his id is kept in `fa`, so somebody the team drops later never turns into a pickup by accident. The
   list is the Pickup Planner's pool (`DP.faPool`), each tried in every spot he can take and ranked by what that does to the
   expected categories. In or out of the lineup is all that counts: taken out again, he isn't an add any more.
-- **Who makes room** (`S.room`): players on Active + Bench plus free agents plus call-ups, against `E.rosterLimit()`, and the cap
-  after `DP.faSalary` and the salaries that count again. One too many, or a cap below zero: it asks who goes, from `E.roomMoves`
+- **Who makes room** (`S.room`): `DP.lineupRoom(team, week, ids)` in pages-pickup.js counts players on Active + Bench plus free
+  agents plus call-ups, against `E.rosterLimit()`, and the cap after `DP.faSalary` and the salaries that count again. The Pickup
+  Planner uses the same function for the best lineup with each free agent in it: "Making room" is for its best add, "Cap after"
+  for each one's own spots and cheapest moves. (It used to count the pickup alone: for 8 of 14 teams the best lineup also calls up
+  one or two players from Minors or IR slots, so 2 or 3 have to go, and "Cap after" was up to $3.9M too high.) A free agent the
+  best lineup has no place for is counted on the bench there, while "Try" puts him in a starter's spot. The Team Hub's "Roster
+  room" (`E.lineupCheck`) has its own sum in engine.js; check_season.js holds all of them together, for every team. One too many, or a cap below zero: it asks who goes, from `E.roomMoves`
   (IR, Minors slot, then the cheapest drop, with `DP.deadText` for the dead cap), nobody who starts. A graduated prospect is named
   as not offered. The pick is the swap's third item (`[out, in, goes, ...]`), so one Undo takes both back; it only counts while a
   spot or cap is short. Closed without an answer, the page keeps the question open. For a call-up of your own the page only says
   so, with a button. Dropping somebody never changes the week's numbers.
 - **From the Pickup Planner** (`DP.tryLu.href`: `add=`, `from=best`, and the opponent's lineup the planner counts) it is the best
-  lineup with that player in it, so the win chance is the planner's "win a → b". Swaps already made there are put aside, with a
+  lineup with that player in it, so the win chance is the planner's "win a → b". Free Agents and the quick view use the same link
+  through `DP.tryLu.link(p, team, icon)`, which is '' unless a team is chosen, he plays in the week still to lock, isn't out hurt
+  and isn't on another team. For your own player there is no `from=`: he goes in where he's worth most, on top of the swaps already
+  made; one who starts already reads "Try without him" and opens with who could go in for him. Swaps already made there are put aside, with a
   button to bring them back.
 - **A link** ("Copy link"): `team`, `w`, `from`, `vs`, `lu` (the starters), `add`, `drop`; ids without their stars, about 240
   letters. It carries the lineup, not the numbers: they are worked out on opening, the same as the sender's while the data is the
   same. A lineup from a link lives in the address, changes too, and never touches `dp_trylu`; "Use my own" goes back, "Keep this
-  one" (your own team only, with Undo) stores it. Players who have moved are left out and named, their spots empty.
+  one" (your own team only, with Undo) stores it. With no team chosen it offers "Pick your team" and stays open after that, as
+  does a Weekly Matchup link (one line above the odds; with a team, "My own matchup" beside the buttons). Players who have moved are left out and named, their spots empty.
 - **Kept** in `dp_trylu` per team and week. Dropped when read: weeks that have locked, another season, a swap whose player left
   the roster or, a free agent, signed elsewhere (the page names him), one made in Fantrax since. When the week locks while the page is open, the next tap says so.
 - The copied text is always the way from the lineup set in Fantrax, whatever the starting point, adds and drops first; with none set

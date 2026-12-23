@@ -305,7 +305,7 @@
           }
           if (DP.pickupData && wiL !== null && E.opponent(me, wiL)) { // the best free-agent add for the next lock, when it really helps
             var pk = DP.pickupData(me, wiL, 40), top = pk && pk.rows[0];
-            if (top && top.gain >= 0.15) todo.push(['', '📥', 'Best pickup for ' + (E.weeks[wiL].po ? 'the playoffs' : 'week ' + E.weeks[wiL].n) + ': ' + esc(top.p.n) + ' (' + top.g + ' games, ' + U.sgn(top.gain, 1) + ' expected cats vs ' + esc(U.teamName(pk.opp)) + (pk.punt.length ? ', without ' + DP.mycats.names(pk.punt) : '') + ')', '#/pickup']);
+            if (top && top.gain >= 0.15) todo.push(['', '📥', 'Best pickup for ' + (E.weeks[wiL].po ? 'the playoffs' : 'week ' + E.weeks[wiL].n) + ': ' + esc(top.p.n) + ' (' + top.g + ' games, ' + U.sgn(top.gain, 1) + ' expected cats vs ' + esc(U.teamName(pk.opp)) + (pk.punt.length ? ', without ' + DP.mycats.names(pk.punt) : '') + ')' + (top.R.over > 1 ? '. ' + top.R.over + ' players would have to go' + (top.R.up.length ? ': that lineup also calls up ' + esc(top.R.up.map(function (p) { return p.n; }).join(' and ')) : '') : '') + (top.room < 0 ? '. ' + U.m(-top.room) + ' over the cap after it' : ''), '#/pickup']);
           }
           var mine = E.rosters[me].filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; })
             .filter(function (x) { return x[1].week !== null && x[1].week < 10; }).sort(function (a, b) { return a[1].week - b[1].week; });

@@ -9,7 +9,8 @@
   var day = function (s) { return U.date(new Date(s + 'T12:00:00Z')).replace(/,.*/, ''); };
   function week(wi) { var w = DP.E.weeks[wi]; return (w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n) + (w.end ? ' (' + day(w.start) + ' – ' + day(w.end) + ')' : ''); }
   // a link that works for whoever gets it: this site's own address, or the league site when opened from a file
-  function link(hash) { return (/^https?:/.test(location.protocol) ? location.href.split('#')[0] : (DP.meta.alerts || {}).siteUrl || '') + hash; }
+  // (a chat reads *…* as bold, so the stars around a player's id are written %2A)
+  function link(hash) { return (/^https?:/.test(location.protocol) ? location.href.split('#')[0] : (DP.meta.alerts || {}).siteUrl || '') + String(hash).replace(/\*/g, '%2A'); }
   function pos(p) { return p.fd ? 'F/D' : p.pos; }
   function nhl(p) { return p.nt || p.t || ''; }
   // the last season of the current deal, from the same cap hits as the player page
@@ -24,7 +25,7 @@
     out.push(p.gm ? U.teamName(p.gm) + ', ' + deal(p) : p.wv ? 'On waivers' : 'Free agent');
     if (S) out.push(DP.sy(0) + ': ' + S.map(function (x) { return x[1] + ' ' + x[0]; }).join(', '));
     if (typeof p.DV === 'number') out.push('Dynasty value ' + U.fmt(p.DV, 1) + (r ? ' (' + r + ')' : ''));
-    out.push(link('#/player/' + encodeURIComponent(p.id).replace(/\*/g, '%2A')));   // (a chat reads *…* as bold)
+    out.push(link('#/player/' + encodeURIComponent(p.id)));
     return out.join('\n');
   };
 
@@ -61,7 +62,7 @@
           : U.m(a.amt, 1) + ' of ' + DP.sy(0) + ' cap space') + (teams.length > 2 ? ' (from ' + U.teamName(m.from) + ')' : ''));
       });
     });
-    out.push('', url || link(location.hash));
+    out.push('', (url || link(location.hash)).replace(/\*/g, '%2A'));
     return out.join('\n');
   };
 

@@ -26,7 +26,11 @@ const JUNK = /undefined|NaN|\[object|<|>|&[a-z]+;|null/;
   // a player taken out: the text says so, and its link opens the same what-if
   await page.evaluate(() => document.querySelector('[data-out]').click()); await page.waitForFunction(() => /x=/.test(location.hash) && document.querySelector('#main .callout.warn'));
   await page.waitForTimeout(300); await page.evaluate(() => document.querySelector('[data-chat^=matchup]').click()); t = await last();
-  ok(/without \S+/.test(t) && /[?&]x=/.test(t), 'matchup: a what-if says who is out', t);
+  ok(/without \S+/.test(t) && /[?&]x=%2A/.test(t) && !/\*/.test(t), 'matchup: a what-if says who is out, nothing a chat turns bold', t); const out0 = await page.evaluate(() => document.querySelector('#main .callout.warn').innerText);
+  await page.evaluate((h) => { location.hash = '#/rules'; setTimeout(() => { location.hash = h; }, 300); }, '#/' + await opens(t, 'matchup, a what-if')); await page.waitForFunction(() => /x=%2A/.test(location.hash) && document.querySelector('#m-img') && document.querySelector('#main .callout.warn')); ok(await page.evaluate(() => document.querySelector('#main .callout.warn').innerText) === out0, 'matchup: the link opens the same what-if', out0); await page.waitForTimeout(300);
+  // one whose stars a chat has eaten, and one with a team and a player there aren't
+  const bad = async (h) => { await go(h); await page.waitForSelector('#m-img', { timeout: 5000 }).catch(() => {}); return page.evaluate(() => [[...document.querySelectorAll('#main .callout.warn')].map((c) => c.innerText).join(), document.querySelector('#m-a') && document.querySelector('#m-a').value, /went wrong/.test(document.querySelector('#main').innerText)]); }, h0 = /#\/(\S+)/.exec(t)[1];
+  let b0 = await bad(h0.replace(/%2A/g, '')); ok(b0[0] === out0 && !b0[2], 'matchup: a link that lost its stars opens the same', b0); b0 = await bad('matchup?a=ZZZ&b=nobody&x=*nope*,constructor'); ok(b0[1] === 'ROO' && !b0[0] && !b0[2], 'matchup: a team and a player there aren\'t: your own matchup', b0); await go(h0); await page.waitForSelector('#main .callout.warn'); await page.waitForTimeout(300);
   await page.evaluate(() => document.querySelector('[data-chat="lineup:a"]').click()); let lu = await last(); clean(lu, 'lineup');
   const L = lu.split('\n'), cnt = (k) => (L.find((x) => x.startsWith(k + ': ')) || '').split(', ').length;
   ok(cnt('F') === 12 && cnt('D') === 6 && cnt('G') === 2 && /without/.test(L[1]), 'lineup: 12 F, 6 D, 2 G, without the player taken out', L);
@@ -59,7 +63,7 @@ const JUNK = /undefined|NaN|\[object|<|>|&[a-z]+;|null/;
   const tr = await page.evaluate(() => { const E = DP.E, a = E.rosters.ROO.find((p) => p.sal26 > 2), o = E.teams.find((x) => x !== 'ROO'), b = E.rosters[o].find((p) => p.sal26 > 2), pk = E.P && (DP.league.picks || []).find; return { a: a.id, b: b.id, o, an: a.n, bn: b.n, on: DP.U.teamName(o) }; });
   await go('trade?p=' + encodeURIComponent(tr.b)); await page.waitForSelector('#tr-text', { state: 'attached', timeout: 20000 }).catch(() => {});
   if (await page.locator('#tr-text').count()) {
-    await page.evaluate(() => document.querySelector('#tr-text').click()); t = await last(); clean(t, 'trade');
+    await page.evaluate(() => document.querySelector('#tr-text').click()); t = await last(); clean(t, 'trade'); ok(!/\*/.test(t), 'trade: nothing a chat turns bold', t);
     ok(t.includes(tr.bn) && t.includes(tr.on) && /gets/.test(t), 'trade: who gets whom', t);
     await opens(t, 'trade');
     await page.evaluate(() => document.querySelector('#tr-img').click()); await page.waitForSelector('#sh-text'); await page.waitForTimeout(500); await page.tap('#sh-text'); ok(await last() === t, 'trade: the picture\'s text is the same');
