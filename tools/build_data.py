@@ -912,6 +912,7 @@ def r2(X, y, beta):
 
 
 SHRINK_MU = {}   # per category: the average blended rate per game the ROS_SHRINK pull goes toward (season_to_date)
+COR_FIT = {}    # how well the Cor translation fits last season's (r2; Rules & Methods shows it)
 TK_LEVEL = {}   # league takeaways per skater-game by season (filled by project_tk_cor)
 TK_ENV_K = 500   # skater-games: this season's takeaway level is pulled toward last season's only on the first night or two
 
@@ -937,8 +938,9 @@ def project_tk_cor(players, sk):
     X = [[h["sat"], h["pp"], h["shtoi"], h["gp"]] for p, h in fit_rows]
     y = [p["s25"][10] for p, h in fit_rows]
     beta_cor = ols(X, y)
+    COR_FIT["r2"] = round(r2(X, y, beta_cor), 3)
     log(f"Cor translation (n={len(X)}): Cor = {beta_cor[0]:.3f}*SAT5v5 + {beta_cor[1]:.3f}*PPmin + "
-        f"{beta_cor[2]:.3f}*SHmin + {beta_cor[3]:.3f}*GP   R^2={r2(X, y, beta_cor):.3f}")
+        f"{beta_cor[2]:.3f}*SHmin + {beta_cor[3]:.3f}*GP   R^2={COR_FIT['r2']:.3f}")
     tk_match = sum(1 for p, h in fit_rows if abs(h["tk"] - p["s25"][9]) <= 1)
     log(f"Tk check: Fantrax {sy(-1)} Tk equals NHL takeaways (+-1) for {tk_match}/{len(fit_rows)} matched skaters")
 
@@ -3632,7 +3634,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, leagu
         # the seasons before this one that are on file (tools/season_book.js): the Record Book's "Past seasons"
         "past": sorted(f[:-5] for f in (os.listdir(os.path.join(ROOT, "raw", "seasons")) if os.path.isdir(os.path.join(ROOT, "raw", "seasons")) else [])
                        if re.fullmatch(r"\d{4}-\d\d\.json", f) and f[:-5] < SEASON_LABEL),
-        "corModel": [round(b, 4) for b in beta_cor],
+        "corModel": [round(b, 4) for b in beta_cor], "corR2": COR_FIT.get("r2"),
         "sources": [
             {"name": f"Fantrax exports ({sy(-1)} official, {SEASON_LABEL} projected)", "file": f"{RAW_NAME}/*.csv"},
             {"name": "Fantrax league API (rosters, contracts, salaries, lineup slots, picks, standings), synced nightly and live in the app",

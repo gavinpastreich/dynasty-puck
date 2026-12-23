@@ -392,7 +392,7 @@
   U.scEst = function (sc) { return sc && sc.est ? ' <span class="badge warn" title="' + esc(U.scEstText(sc)) + '">estimated lineups</span>' : ''; };
   U.scEstText = function (sc) {
     var e = (sc && sc.est) || {}, f = e.fetched ? new Date(e.fetched) : null, wk = (DP.E && DP.E.weeks || []).filter(function (w) { return w.n === e.period; })[0];
-    return 'Fantrax\'s locked lineups for Week ' + sc.week + ' can\'t be read (its API has needed a key since Dec 16), so this week is scored with each team\'s last lineup the site has: ' +
+    return 'Fantrax\'s locked lineups for Week ' + sc.week + ' can\'t be read (its API needs a key), so this week is scored with each team\'s last lineup the site has: ' +
       (wk ? U.wk(wk, 'in') : 'Week ' + e.period) + '\'s' + (f && !isNaN(f) ? ', as of ' + f.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') +
       '. Anyone moved into or out of a lineup since then is wrong here, so it is an estimate: Fantrax has the real score, and this week won\'t count in the standings or records here.';
   };
