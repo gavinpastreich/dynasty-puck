@@ -41,6 +41,8 @@
     var srv = AU.conn && AU.conn.mode === 'server', me = AU.me(), ok = function (x) { return srv || !x.srv; };
     return { me: me.t ? TRY.filter(ok) : [], cm: me.c && srv ? CM.filter(ok) : [] };
   }
+  // nothing tried yet, on a phone: the card starts above the players (below them nobody found it on the test evening)
+  AU.tryFirst = function (v) { var L = lists(v), d = tried(); return U.vw() <= 860 && !L.me.concat(L.cm).some(function (x) { return d[x.k]; }); };
   // the card on the room's page, in a test or a practice auction
   AU.tryHtml = function (v) {
     var srv = AU.conn && AU.conn.mode === 'server'; if (AU.watching() || (srv && !v.settings.test)) return '';

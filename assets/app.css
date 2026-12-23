@@ -1810,7 +1810,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-conn { color: var(--muted); margin-right: var(--s-2); }
 .aur-test { display: inline-block; color: var(--ink2); margin-left: var(--s-2); }
 .aur-me { position: sticky; top: calc(var(--top-h) + 4px); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 42px; padding: 5px 12px; margin: 0 0 var(--gap); border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 12px color-mix(in srgb, var(--bg) 70%, transparent); font-size: var(--fs-md); }
-.aur-me a:not(.btn) { color: inherit; }
+.aur-me a:not(.btn) { color: inherit; } .aur-me > :is(span:not(.aur-more), a) { white-space: nowrap; }
 .aur-me .aur-more { display: inline-flex; flex-wrap: wrap; gap: 6px 12px; margin-right: auto; }
 .aur-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 var(--s-2); }
 .aur-filter .aur-h { margin: 0; } #aur-filter { scroll-margin-top: calc(var(--top-h) + 62px); } #aur-tp .card { scroll-margin-top: calc(var(--top-h) + 58px); }
@@ -2131,7 +2131,7 @@ tr.cutline td { border-bottom: 2px solid var(--accent); }
 #aur-cm details > summary { cursor: pointer; }
 #aur-cm details[open] > summary { margin-bottom: 10px; }
 .aur-pwt td:last-child { text-align: right; white-space: nowrap; }
-.aur-try { margin: 0; }
+.aur-try { margin: 0; } .aur-main .aur-try { margin-bottom: var(--gap); }
 .aur-try > summary { cursor: pointer; min-height: var(--ctl); display: flex; align-items: center; gap: 8px; list-style: none; } .aur-try > summary::-webkit-details-marker { display: none; }
 .aur-try > summary::after { content: '▸'; margin-left: auto; color: var(--muted); } .aur-try[open] > summary::after { content: '▾'; } .aur-try > summary .gi, .aur-test > .gi { color: var(--accent); }
 .aur-try ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 2px; }

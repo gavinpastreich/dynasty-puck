@@ -1164,7 +1164,7 @@
         '<div class="aur" data-sec="' + (AU.sec || 'bids') + '"><div class="aur-main"><div id="aur-since"></div><div id="aur-turn"></div><div id="aur-alhint"></div><div id="aur-filter"></div><div id="aur-lots"></div><div id="aur-done"></div></div>' +
         '<aside class="aur-side"><div class="card" id="aur-nom"></div><div class="card" id="aur-queue"></div><div class="card" id="aur-mine"></div><div class="card" id="aur-feed"></div><div id="aur-try"></div></aside></div>';
       var q = '', nom0 = U.vw() <= 600 ? 5 : 10, nomN = nom0;
-      AU.lotSig = null;
+      AU.lotSig = null; var tryAt = null;
       // this team's alert settings, once a sign-in (for the "turn on alerts" note)
       var tk = AU.conn && AU.conn.mode === 'server' ? AU.conn.token : '';
       if (tk && AU.alTok !== tk) { AU.alTok = tk; AU.alertsLoad().then(function () { if (document.contains(el)) draw(); }); }
@@ -1216,7 +1216,7 @@
         var qb = U.qs('#aur-queue', el), qh = me ? queueHtml(S, v, me) : ''; paint(qb, qh); qb.hidden = !qh;
         drawMine(S, v, me);
         drawFeed(v);
-        if (AU.tryHtml) paint(U.qs('#aur-try', el), AU.tryHtml(v));
+        if (AU.tryHtml) { var tb = U.qs('#aur-try', el); if (tryAt === null) { tryAt = AU.tryFirst(v); if (tryAt) U.qs('.aur-main', el).insertBefore(tb, U.qs('#aur-filter', el)); } paint(tb, AU.tryHtml(v)); }   // (its place is chosen once, so nothing jumps under a thumb)
         if (AU.nightMark) AU.nightMark();   // the last ten seconds' marks (pages-auctionnight.js), on the cards just drawn
         fade();
       }

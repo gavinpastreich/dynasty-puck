@@ -61,6 +61,8 @@ async function testAuction() {
   // a team whose manager gets a new password isn't the computer's while they sign in again (they came back to its bids)
   const npw = await call('POST', '/api/team-password', cm, { team: 'AA' }); v = await view(cm);
   ok(npw.ok && !v.bots.includes('AA') && (await call('GET', '/api/state', aa)).http === 401, 'a new password signs AA out, and the computer leaves AA alone');
+  { const f = path.join(dir, 'access.json'), t0 = Date.now(); await until(() => JSON.parse(fs.readFileSync(f, 'utf8')).held, 3000); const H = JSON.parse(fs.readFileSync(f, 'utf8')).held || {};
+    ok(H.AA > t0 && H.AA < t0 + 16 * 60000, 'and for a quarter of an hour, a restart included', H); }
   aa = (await call('POST', '/api/login', null, { team: 'AA', password: npw.password })).token;
   // a room that stays open through a start-over: its stream brings the new auction's lines (it kept its place in the old
   // history, so nobody heard "You won" or "Your time to nominate ran out" from then on)

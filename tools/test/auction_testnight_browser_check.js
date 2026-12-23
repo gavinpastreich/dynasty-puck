@@ -90,6 +90,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   await m.evaluate(() => { location.hash = '#/auction-room'; }); await m.waitForSelector('.aur-lot');
   const act = (a) => m.evaluate((x) => DP.AU.act(x), a);
   const pid = await m.evaluate(() => { const S = DP.AU.state(); return Object.keys(S.pool).filter((x) => DPA.available(S, x)).sort((a, b) => (S.pool[b].v || 0) - (S.pool[a].v || 0))[0]; });
+  ok(await m.evaluate(() => { const t = document.querySelector('.aur-try'), l = document.querySelector('.aur-lot'), b = [...document.querySelectorAll('.aur-me > span:not(.aur-more), .aur-me > a')].filter((x) => x.offsetHeight); return t && t.offsetHeight > 0 && t.getBoundingClientRect().top < l.getBoundingClientRect().top && b.every((x) => x.getClientRects().length === 1 && getComputedStyle(x).whiteSpace === 'nowrap'); }), 'on a phone the checklist starts above the players, and the money line breaks between its parts only');
   const over = await m.evaluate((p) => { const S = DP.AU.state(); return DP.AU.act({ type: 'nominate', pid: p, amt: DPA.capFor(S, DP.AU.me().t, p) + 100 }); }, pid); ok(!over.ok, 'too much is refused: ' + over.err);
   const nr = await act({ type: 'nominate', pid, amt: await m.evaluate(() => DP.AU.v.settings.minBid) }); ok(nr.ok, 'the manager puts a player up: ' + (nr.err || 'ok'));
   await act({ type: 'max', pid, amt: 300 }); await act({ type: 'chat', text: 'hello from my phone' });

@@ -489,11 +489,12 @@ function act(sess, a, ip, mid) {
 // the teams the computer plays: in a test auction with that setting on, every team no device is signed in to
 // (not one the commissioner just made a new password for: its manager is on the way back, and came back to players the
 // computer had bid on with their money meanwhile)
-const held = {}, HOLD = 15 * 60000;
+// (kept with the sign-ins, so a restart in those 15 minutes doesn't give the team to the computer after all)
+const HOLD = 15 * 60000;
 function botTeams() {
   if (!S || !S.settings.test || !S.settings.bots) return [];
   const on = {}; Object.keys(acc.sessions).forEach((k) => { if (acc.sessions[k].t) on[acc.sessions[k].t] = 1; });
-  return S.teams.map((x) => x.t).filter((t) => !on[t] && !(held[t] > nowMs()));
+  return S.teams.map((x) => x.t).filter((t) => !on[t] && !((acc.held || {})[t] > nowMs()));
 }
 const botMem = {};
 setInterval(() => {
@@ -806,7 +807,7 @@ const routes = {
     if (!Object.prototype.hasOwnProperty.call(acc.teams, t)) return send(res, 400, { ok: false, err: 'No such team' });
     const pw = newPassword(); acc.teams[t] = setPw(pw);
     const n = dropSessions((s) => s.t === t && !s.c, 'the commissioner made a new password for your team');
-    if (n) held[t] = nowMs() + HOLD;
+    if (n) { acc.held = Object.fromEntries(Object.entries(acc.held || {}).filter((x) => x[1] > nowMs())); acc.held[t] = nowMs() + HOLD; }   // (saved below)
     AL.forget(t);   // whoever had the old password may have pointed the team's email alerts somewhere
     // the new password works at once, even from a device that was locked out after wrong guesses at the old one
     Array.from(hits.keys()).forEach((k) => { if (/^pw:/.test(k) && k.slice(k.lastIndexOf(':') + 1) === t) hits.delete(k); });
