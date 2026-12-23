@@ -43,10 +43,11 @@ const vet = E.rosters[bottom].filter((p) => p.yVal && p.yVal[0] > 1).sort((a, b)
 if (vet) {
   ok(E.valueGap(vet, top) > 0, `${vet.n} is worth more to contender ${top} than to ${bottom}`);
   const uTop = E.useValue(top, [vet], []), uBot = E.useValue(bottom, [], [vet]);
-  ok(uTop.now > 0, `${top} gains this season from ${vet.n}`);
+  const open = !E.tradeL || E.tradeL().now > 0;   // from the trade deadline on, a trade can't change this season: the model counts it as nothing
+  ok(open ? uTop.now > 0 : uTop.now === 0, `${top} gains this season from ${vet.n}, nothing once trades are closed`);
   ok(uBot.total < 0, `${bottom} loses value when ${vet.n} leaves`);
   // this-season value scales with the win-now weight: a contender's now-gain per cat win beats the rebuilder's
-  ok(uTop.now / Math.max(1e-9, uTop.g0) > -uBot.now / Math.max(1e-9, -uBot.g0), 'contender weighs 2026-27 wins more');
+  if (open) ok(uTop.now / Math.max(1e-9, uTop.g0) > -uBot.now / Math.max(1e-9, -uBot.g0), 'contender weighs 2026-27 wins more');
 }
 // future seasons: a skater's carried-over missed games are filled at the replacement's per-game totals (IR + pickup)
 {
