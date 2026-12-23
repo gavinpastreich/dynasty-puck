@@ -70,7 +70,13 @@ const ok = (c, what, got) => { n++; if (!c) { bad++; console.log('  ✗ ' + what
   ok(!(await say('cap space', pp)).length && !(await say('my record', pp)).length && (await say('gators record', pp)).length === 1, 'no team chosen: nothing about "my" team, other teams still');
   await pp.evaluate(() => DP.setTeam('ROO')); await pp.waitForTimeout(300); await pp.tap('#gsearch'); await pp.keyboard.type('who do i play next week'); await pp.waitForTimeout(200);
   s = await pp.evaluate(() => { const b = document.querySelector('#gresults button'), t = b.querySelector('b').getBoundingClientRect(), r = b.getBoundingClientRect(); return { over: document.documentElement.scrollWidth - innerWidth, cut: b.scrollWidth - b.clientWidth, inside: t.right <= r.right && t.bottom <= r.bottom + 1, h: r.height }; });
-  ok(s.over <= 0 && s.cut <= 0 && s.inside && s.h >= 44, 'phone: the whole line shows', s); ok(!ph.errs.length, 'phone: no errors', ph.errs);
+  ok(s.over <= 0 && s.cut <= 0 && s.inside && s.h >= 44, 'phone: the whole line shows', s);
+  // the smallest phones: the box in the header is only its icon there; a tap on it is a box as wide as the screen, and what it finds can be tapped
+  await pp.evaluate(() => { document.activeElement.blur(); document.querySelector('#gsearch').value = ''; }); await pp.setViewportSize({ width: 320, height: 568 }); await pp.waitForTimeout(200);
+  const sm = () => pp.evaluate(() => { const i = document.querySelector('#gsearch'), b = i.getBoundingClientRect(), l = document.querySelector('#gresults').getBoundingClientRect(); return { on: document.activeElement === i, x: b.x, w: b.width, h: b.height, l: l.x, r: l.right, sel: getComputedStyle(i).color !== 'rgba(0, 0, 0, 0)' }; }), s0 = await sm();
+  await pp.tap('#gsearch'); await pp.keyboard.type('standings'); await pp.waitForTimeout(250); const s1 = await sm(); await pp.tap('#gresults button'); await pp.waitForFunction(() => /^#\/standings/.test(location.hash), null, { timeout: 5000 }).catch(() => {});
+  ok(s0.w >= 40 && s0.h >= 34 && s1.on && s1.w >= 280 && s1.x >= 0 && s1.x + s1.w <= 320 && s1.l >= 0 && s1.r <= 321 && await pp.evaluate(() => /^#\/standings/.test(location.hash)), 'at 320 px: the search icon opens a box across the screen, and a tap on a result goes there', [s0, s1]);
+  ok(!ph.errs.length, 'phone: no errors', ph.errs);
   await ph.browser.close();
   console.log((bad ? '✗ ' : '✅ ') + (n - bad) + '/' + n + ' checks: the search box answers (' + Math.round((Date.now() - t0) / 1000) + ' s)'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + (e && e.stack || e)); process.exit(1); });
