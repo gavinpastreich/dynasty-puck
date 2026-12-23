@@ -375,6 +375,12 @@ PARTS.jump = async (open) => {
   page = await open(PHONE, 'ROO');
   await page.goto(URL + 'standings'); await page.waitForSelector('.page-head');
   ok(await page.evaluate(() => { const i = document.querySelector('#gsearch'), r = i.getBoundingClientRect(); return /Jump/.test(i.placeholder) && r.width > 90 && r.height >= 32 && getComputedStyle(i, '::placeholder').color !== 'rgba(0, 0, 0, 0)' && parseFloat(getComputedStyle(i).fontSize) >= 16; }), 'jump: on a phone the box is labelled and big enough (no zoom on focus)');
+  // its word is whole on a narrower phone and with larger text too ("Find", or only the magnifier)
+  const vp = page.viewportSize(), words = []; for (const [w, t] of [[390, ''], [360, ''], [360, 'xl'], [320, 'xl']]) {
+    await page.setViewportSize({ width: w, height: 844 }); await page.evaluate((t) => { document.documentElement.dataset.text = t; }, t); await page.waitForTimeout(250);
+    words.push(await page.evaluate(() => { const i = document.querySelector('#gsearch'), s = getComputedStyle(i), c = document.createElement('canvas').getContext('2d'); c.font = s.fontSize + ' ' + s.fontFamily; return [i.placeholder, Math.round(i.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - c.measureText(i.placeholder).width)]; }));
+  }
+  ok(words.every((x) => !x[0] || x[1] >= -2) && words[1][0] === 'Find', 'jump: the word in the box is never cut', words); await page.evaluate(() => { delete document.documentElement.dataset.text; }); await page.setViewportSize(vp); await page.waitForTimeout(250);
   await page.tap('#gsearch'); await page.keyboard.type('makar'); await page.waitForTimeout(250);
   const g = await page.evaluate(() => { const r = document.querySelector('#gresults').getBoundingClientRect(), b = document.querySelector('#gresults button').getBoundingClientRect(); return { l: r.left, r: innerWidth - r.right, h: b.height, sw: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
   ok(g.l >= 0 && g.r >= 0 && g.h >= 44 && g.sw <= 0, 'jump: results fit a phone, rows big enough to tap', g);
