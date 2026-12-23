@@ -28,6 +28,13 @@ E.teams.forEach((t) => {
   ok(U.teamLabel(t).indexOf('tbadge') > 0 && U.teamChip(t, { link: 1 }).indexOf('#/team/') > 0, `${t}: label and chip`);
 });
 
+// a traded pick names its team as it is called today, whatever the team was called when Fantrax wrote the trade down
+{
+  const now = new Set(E.teams.map((t) => U.teamName(t))), left = [].concat(...(DP.league.trades || []).map((t) => t.moves.filter((m) => m.kind === 'pick'))).filter((m) => { const x = /\(([^()]+)\)$/.exec(U.fxLabel(m.label)); return !x || !now.has(x[1]) || x[1] !== U.teamName(m.orig); });
+  ok(!left.length, 'trade log: every pick with its team\'s name of today: ' + left.slice(0, 3).map((m) => U.fxLabel(m.label)).join(', '));
+  ok(U.fxLabel('2027 R1 (constructor)') === '2027 R1 (constructor)' && U.fxLabel('2027 R1 (Nobody HC)') === '2027 R1 (Nobody HC)', 'a team nobody knows stays as it is written');
+}
+
 // ---- IR activation check
 const lim = ((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23;
 E.teams.forEach((t) => {

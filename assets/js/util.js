@@ -161,9 +161,11 @@
   var back = null;
   U.asTeams = function (T, fn) { var was = back; back = T || null; try { return fn(); } finally { back = was; } };
   U.teamName = function (code) { return (back && back[code] && back[code].n) || (DP.E && DP.E.teamName[code]) || code || 'Free agent'; };
-  // a Fantrax move label with a team code in brackets ("2027 R1 (mertin)") gets the team's name ("2027 R1 (Ulysses' Dynasty)")
+  // a Fantrax move label with a team in brackets, as its code ("2027 R1 (mertin)") or as the name it had when Fantrax wrote the
+  // trade down ("2027 R3 (Gavitron)": config "oldTeamNames"), gets the team's name of today
   U.fxLabel = function (s) {
-    return String(s == null ? '' : s).replace(/\(([^()]+)\)\s*$/, function (all, c) { return DP.E && DP.E.teamName[c] ? '(' + DP.E.teamName[c] + ')' : all; });
+    var T = (DP.E && DP.E.teamName) || {}, old = (DP.league && DP.league.aliases) || {}, own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+    return String(s == null ? '' : s).replace(/\(([^()]+)\)\s*$/, function (all, c) { var k = own(T, c) ? c : own(old, c) ? old[c] : null; return k && own(T, k) ? '(' + U.teamName(k) + ')' : all; });
   };
   // a projected W-L-T, rounded so the three still add up to the whole (W and L rounded, T the rest): rounding each one on
   // its own gave 203-129-27 = 359 of 360 decisions (fifth HQ usability test)
