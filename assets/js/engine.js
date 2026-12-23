@@ -1259,12 +1259,17 @@
   E.seasonEnd = function () {
     var w = E.weeks && E.weeks[E.weeks.length - 1]; return w && w.end ? new Date(w.end + 'T23:59:59-04:00') : null;
   };
+  E.seasonOver = function () { var e = E.seasonEnd(); return !!e && E.now() > e; };
   // trades closed: after the deadline until the season is over (the offseason reopens them). It used to stop at the
   // last lineup lock (Apr 5), so finals week read as open (fifth HQ usability test)
   E.tradesClosed = function () {
     var d = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, end = E.seasonEnd();
     return !!(d && !isNaN(d) && E.now() > d && (!end || E.now() <= end));
   };
+  // a deal made now can only help from next season on: trades are closed until this one is over, or it is over already.
+  // Trade values then leave this season out (E.tradeL: the lens with this season's weight at zero)
+  E.nextOnly = function () { return E.tradesClosed() || E.seasonOver(); };
+  E.tradeL = function (L) { L = L || E.LENS_MODEL; return L.now && E.nextOnly() ? Object.assign({}, L, { now: 0 }) : L; };
   E.htdPrice = function (bid) { return bid * (1 - (E.RULES.htdPct || 0)); };
   // projected price at the 2027 auction (y = 1), or what he'd have gone for in the 2026 auction (y = 0)
   E.auctionPrice = function (p, y) {
@@ -1542,7 +1547,7 @@
     var lw = E.lockWeek(); return lw === null ? E.NW - 1 : lw - 1;
   };
   E.opponent = function (team, wi) {
-    var g = DP.meta.h2h.find(function (m) { return m[0] === wi + 1 && (m[1] === team || m[2] === team); });
+    var g = E.weekGames(wi + 1).find(function (m) { return m[1] === team || m[2] === team; });
     return g ? (g[1] === team ? g[2] : g[1]) : null;
   };
 
@@ -2125,6 +2130,63 @@
     if (!E._bsim || E._bsim.v !== E.version) E._bsim = { v: E.version, n: 1500, res: E.simSeason({ n: 1500 }) };
     return E._bsim.res;
   };
+  // the same seasons with the playoffs still to play. Until the first playoff week is over that is baseSim itself; after
+  // it, title odds say who has won (0 or 100% in the end), not how strong the teams are, which is what E.contention needs
+  E.openSim = function () {
+    if (!Object.keys(E.poWeeks()).length) return E.baseSim();
+    if (!E._osim || E._osim.v !== E.version) E._osim = { v: E.version, res: E.simSeason({ n: 1500, poOpen: true }) };
+    return E._osim.res;
+  };
+  // playoff weeks that are over and on file: { week index: that week's category totals (E.history) }, only once every
+  // regular-season week is in the standings (the seeds are settled then)
+  E.poWeeks = function () {
+    var a = E.actual(), out = {}; if (!a || a.odd || a.done < E.REG_WEEKS) return out;
+    var H = E.history(); H.weeks.forEach(function (w) { if (w.n > E.REG_WEEKS && w.vec) out[w.n - 1] = w; });
+    return out;
+  };
+  // who won a finished playoff matchup: more categories that week; level, the higher seed (hi), as the simulation has it
+  E.poScore = function (hi, lo, wi) {
+    var w = E.poWeeks()[wi]; if (!w || !w.vec[hi] || !w.vec[lo]) return null;
+    var a = 0, b = 0; E.catResults(w.vec[hi], w.vec[lo]).forEach(function (x) { if (x === 1) a++; else if (x === -1) b++; });
+    return [a, b];
+  };
+  E.poWinner = function (hi, lo, wi) { var s = E.poScore(hi, lo, wi); return !s ? null : s[1] > s[0] ? lo : hi; };
+  // the playoff seeds, once every regular-season week is in the standings (null before that): category win %, ties by more
+  // category wins, then Fantrax's own order, with each division's winner on top when the league says so
+  E.poSeeds = function () {
+    var a = E.actual(); if (!a || a.odd || a.done < E.REG_WEEKS) return null;
+    var P = DP.meta.playoffs || {}, div = (DP.league.fantrax || {}).divisions || {}, row = {}; a.list.forEach(function (r, i) { row[r.t] = { p: (r.W + r.T / 2) / Math.max(1, r.W + r.L + r.T), W: r.W, k: r.rank || i + 1 }; });
+    var o = E.teams.filter(function (t) { return row[t]; }).sort(function (x, y) { var A = row[x], B = row[y]; return Math.abs(B.p - A.p) > 1e-9 ? B.p - A.p : B.W - A.W || A.k - B.k; });
+    if (P.divisionWinnersTopSeeds) { var seen = {}, top = o.filter(function (t) { var d = div[t]; if (!d || seen[d]) return false; seen[d] = 1; return true; }); o = top.concat(o.filter(function (t) { return top.indexOf(t) < 0; })); }
+    return o;
+  };
+  // the playoff matchups of week wi as [higher seed, lower seed]: the first round from the final standings, later rounds
+  // from the results on file; null while they aren't settled
+  E.poPairs = function (wi) {
+    var P = DP.meta.playoffs || {}, br = P.bracket, w = E.weeks[wi], s = w && w.po && br && br.length ? E.poSeeds() : null; if (!s) return null;
+    var at = function (x) { return s.indexOf(x); }, w0 = E.REG_WEEKS, pr = br.map(function (m) { return [s[m[0] - 1], s[m[1] - 1]]; });
+    for (var k = w0; k < wi; k++) {
+      if (pr.length < 2 || !E.poWeeks()[k]) return null;
+      var win = pr.map(function (m) { return E.poWinner(m[0], m[1], k); }), nx = [];
+      for (var i = 0; i + 1 < win.length; i += 2) nx.push(at(win[i]) < at(win[i + 1]) ? [win[i], win[i + 1]] : [win[i + 1], win[i]]);
+      pr = nx;
+    }
+    return pr;
+  };
+  // week n's matchups, [n, team, team]: Fantrax's schedule, which stops at the regular season, then the playoff bracket
+  E.weekGames = function (n) {
+    var r = (DP.meta.h2h || []).filter(function (g) { return g[0] === n; });
+    return r.length || n <= E.REG_WEEKS ? r : (E.poPairs(n - 1) || []).map(function (m) { return [n, m[0], m[1]]; });
+  };
+  // the champion once the last playoff week is over, else null
+  E.champion = function () { var wi = E.NW - 1, p = E.poWeeks()[wi] && E.poPairs(wi); return p && p.length === 1 ? E.poWinner(p[0][0], p[0][1], wi) : null; };
+  // a team whose season is finished while others still play: seeds settled without it, or beaten in a finished playoff week
+  E.poOut = function (t) {
+    var s = E.poSeeds(); if (!s) return false;
+    if (s.indexOf(t) >= ((DP.meta.playoffs || {}).teams || 8)) return true;
+    for (var wi = E.REG_WEEKS; wi < E.NW && E.poWeeks()[wi]; wi++) if ((E.poPairs(wi) || []).some(function (m) { return m.indexOf(t) >= 0 && E.poWinner(m[0], m[1], wi) !== t; })) return true;
+    return false;
+  };
   // Win-now weight: what one more category win this season is worth to a team, relative to the league average.
   // Title odds behave like a softmax of team strength, so d(title odds)/d(strength) is proportional to p(1-p): steep for
   // the few real contenders, close to zero for everyone else. A floor keeps some credit for this-season production
@@ -2138,7 +2200,7 @@
   };
   E.contention = function () {
     if (E._cont && E._cont.v === E.version) return E._cont.d;
-    var K = E.CONTEND, teams = E.teams, n = teams.length, sim = E.baseSim(), by = {};
+    var K = E.CONTEND, teams = E.teams, n = teams.length, sim = E.openSim(), by = {};
     sim.forEach(function (r) { by[r.t] = r; });
     var S = teams.map(function (t) { return E.windowStrength(t); });
     var soft = function (xs, b) { var m = Math.max.apply(null, xs), e = xs.map(function (x) { return Math.exp(b * (x - m)); }), z = sum(e); return e.map(function (v) { return v / z; }); };
@@ -2154,13 +2216,19 @@
       var py = soft(S.map(function (s) { return s[y]; }), beta), w = Math.pow(K.shrink, y);
       share.push(py); ks.push(lev(py).map(function (k) { return 1 + w * (k - 1); }));
     }
+    // the status is about the season a deal still helps: this one, or, once it is over, the next (its title share, on the
+    // same scale: k without the shrink)
+    var y0 = E.seasonOver() && E.YEARS.length > 1 ? 1 : 0, real = {}; E.baseSim().forEach(function (r) { real[r.t] = r; });
     var d = {};
     teams.forEach(function (t, i) {
       var k = ks.map(function (row) { return row[i]; }), sh = share.map(function (row) { return row[i]; });
-      var tier = k[0] >= K.contender ? 'contender' : k[0] >= K.bubble ? 'bubble' : 'out';
+      var R = real[t], gone = by[t].champ > 0 && !R.champ;   // knocked out of the playoffs
+      var tierY = function (y) { var lv = 1 + (k[y] - 1) / Math.pow(K.shrink, y); return !y && gone ? 'out' : lv >= K.contender ? 'contender' : lv >= K.bubble ? 'bubble' : 'out'; };
       // rising: within 3 seasons the core already under contract projects a title share 1.5x the league average
-      var rise = null; for (var yy = 1; yy <= 3; yy++) if (sh[yy] >= 1.5 / n && sh[yy] > sh[0]) { rise = yy; break; }
-      d[t] = { t: t, champ: by[t].champ, po: by[t].po, k: k, share: sh, tier: tier, rise: rise, strength: S[i] };
+      var riseY = function (y) { for (var yy = y + 1; yy <= y + 3; yy++) if (sh[yy] >= 1.5 / n && sh[yy] > sh[y]) return yy; return null; };
+      // at(y): the status for season y (0 = this one), as the trade pages need it once a deal can only help the next
+      var at = function (y) { return { y: y, tier: tierY(y), rise: riseY(y), odds: y ? sh[y] : R.champ, k: k[y] }; }, A = at(y0);
+      d[t] = { t: t, champ: R.champ, po: R.po, y0: y0, odds: A.odds, k: k, share: sh, tier: A.tier, rise: A.rise, strength: S[i], at: at };
     });
     d._beta = beta;
     E._cont = { v: E.version, d: d };
@@ -2174,7 +2242,7 @@
   // punt (optional, category keys): the team gives those categories up, so they count for nothing in its gain this
   // season (the category wins in the others) and in later seasons' strength (E.puntShare); the Trade Finder's punt lens
   E.useValue = function (team, add, remove, L, punt) {
-    L = L || E.LENS_MODEL; add = add || []; remove = remove || [];
+    L = E.tradeL(L); add = add || []; remove = remove || [];
     var c = E.contention()[team], ids = {}, minS = E.RULES.minSalary, P = punt && punt.length ? punt : null;
     remove.forEach(function (p) { ids[p.id] = 1; });
     var before = E.rosters[team], after = before.filter(function (p) { return !ids[p.id]; }).concat(add);
@@ -2196,7 +2264,7 @@
   // use value of a whole trade for every team in it (picks count at their lens value: a future asset is worth
   // about the same to everyone)
   E.tradeUse = function (moves, L) {
-    L = L || E.LENS_MODEL;
+    L = E.tradeL(L);
     var out = {}, teams = [];
     moves.forEach(function (m) { [m.from, m.to].forEach(function (t) { if (teams.indexOf(t) < 0) teams.push(t); }); });
     teams.forEach(function (t) {
@@ -2217,11 +2285,11 @@
   // how much more a player is worth in `team`'s window than in his current team's (standalone yearly values x the
   // two teams' win-now weights; quick screen, the Trade Finder does the exact roster-fit math)
   E.valueGap = function (p, team, L) {
-    L = L || E.LENS_MODEL;
+    L = E.tradeL(L);
     if (!p.yVal || !p.gm || p.gm === team) return 0;
     var C = E.contention(), a = C[team], b = C[p.gm], g = 0;
     var rem = E.remFrac();
-    for (var y = 0; y < p.yVal.length; y++) g += Math.pow(L.disc, y) * (a.k[y] - b.k[y]) * p.yVal[y] * (y === 0 ? rem : 1);
+    for (var y = 0; y < p.yVal.length; y++) g += Math.pow(L.disc, y) * (a.k[y] - b.k[y]) * p.yVal[y] * (y === 0 ? rem * L.now : 1);
     return g;
   };
 
@@ -2249,6 +2317,9 @@
       });
     });
     var act = opts.fromScratch ? null : E.actual(), done = act ? act.done : 0;
+    // playoff weeks already played (opts.poOpen: play them out as if they were still to come)
+    var poWk = act && !opts.poOpen ? E.poWeeks() : {};
+    var fin0 = act && done >= E.REG_WEEKS ? E.poSeeds() : null;   // the standings are final: level teams in Fantrax's order, no coin flip
     var games = DP.meta.h2h.filter(function (g) { return g[0] - 1 >= done; }).map(function (g) { return [g[0] - 1, idx[g[1]], idx[g[2]]]; });
     var W0 = teams.map(function (t) { return act && act.rec[t] ? act.rec[t].W : 0; });
     var L0 = teams.map(function (t) { return act && act.rec[t] ? act.rec[t].L : 0; });
@@ -2376,7 +2447,7 @@
       for (t = 0; t < nt; t++) order.push(t);
       // ties in category win %: more category wins first (as the standings pages sort), then a coin flip. The W term
       // (at most ~4e-5) stays below the smallest real gap in win % (half a category over a full season, ~1e-3)
-      var flip = order.map(function () { return rand() * 1e-9; }), pctOf = function (i) { return (W[i] + 0.5 * T[i]) / Math.max(1, W[i] + L[i] + T[i]) + W[i] * 1e-7 + flip[i]; };
+      var flip = order.map(function (i) { var c = rand(); return (fin0 ? 1 - fin0.indexOf(teams[i]) / nt : c) * 1e-9; }), pctOf = function (i) { return (W[i] + 0.5 * T[i]) / Math.max(1, W[i] + L[i] + T[i]) + W[i] * 1e-7 + flip[i]; };
       var pct = order.map(pctOf);
       order.sort(function (x, y) { return pct[y] - pct[x]; });
       var seedOrder = seedTeams(order), ra0 = rand.at(), na0 = nrm.at();   // where the playoffs' random numbers start
@@ -2415,6 +2486,7 @@
       if (nPO >= 2) {
         var seeds = seedOrder.slice(0, nPO);
         var play = function (x, y, wi) { // x = higher seed
+          if (poWk[wi]) return E.poWinner(teams[x], teams[y], wi) === teams[y] ? y : x;
           var a2 = sample(P[x][wi], x, eps), b2 = sample(P[y][wi], y, eps), r2 = compare(a2, b2);
           return r2[1] > r2[0] ? y : x;
         };
@@ -2808,6 +2880,21 @@
     var luck = {}; teams.forEach(function (t) { luck[t] = nReg ? wl[t].W + wl[t].T / 2 - exp[t] : 0; });
     var res = { weeks: list, n: list.length, nReg: nReg, rec: rec, avg: avg, rank: rank, rankT: rankT, z: z, ap: ap, wl: wl, wlRb: wlRb, allPlay: exp, luck: luck, check: chk, nFx: nFx, nOff: nOff };
     E._hist = { v: E.version, src: src, sc: sc, d: res };
+    // playoff weeks: the bracket's matchups, kept apart (w.po) because they aren't in the standings, records or all-play
+    // above. After the cache is set: the pairs of a later round come from the earlier rounds in it (E.poPairs)
+    list.forEach(function (w) {
+      if (w.n <= E.REG_WEEKS || w.games.length) return;
+      w.ap = {}; teams.forEach(function (t) {
+        var row = new Array(NC).fill(0);
+        teams.forEach(function (u) { if (u !== t) E.catResults(w.vec[t], w.vec[u]).forEach(function (x, c) { row[c] += x === 1 ? 1 : x === 0 ? 0.5 : 0; }); });
+        w.ap[t] = row.map(function (x) { return x / (nT - 1); });
+      });
+      w.po = E.weekGames(w.n).map(function (g) {
+        var r = E.catResults(w.vec[g[1]], w.vec[g[2]]), a = { W: 0, L: 0, T: 0 }, b = { W: 0, L: 0, T: 0 };
+        r.forEach(function (x) { if (x === 1) { a.W++; b.L++; } else if (x === -1) { a.L++; b.W++; } else if (x === 0) { a.T++; b.T++; } else { a.L++; b.L++; } });
+        return { a: g[1], b: g[2], r: r, sa: a, sb: b, win: E.poWinner(g[1], g[2], w.n - 1) };   // win: level goes to the higher seed (a)
+      });
+    });
     return res;
   };
   // category strength for trade talk. mode: 'proj' = rest of season on current rosters (optimal lineups, projections

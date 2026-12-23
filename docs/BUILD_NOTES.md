@@ -3220,3 +3220,20 @@ other: the 148 deals of the 2025 auction still on the sheet, valued from the thr
 inside under $5M, 84% over $10M. A spread growing with price^0.25 scored better inside the 2025 auction (7.54 against 8.34,
 -1.01 to -0.58) and the same inside 2026's, but carried from 2026 to 2025 it held only 22%, so one multiplier stays. The words
 come from `E.auctionOff()`; the 2025 deals of one year have run out, so cheap players there are untested.
+
+### Days ahead and bad data (2026-12-23)
+
+- **The fantasy playoffs.** Fantrax's schedule stops at the regular season, so the site works out the rest: `E.poSeeds()` (the
+  final standings, division winners in seeds 1-2; null until every regular week is in), `E.poPairs(wi)`, `E.poScore`,
+  `E.poWinner` (level goes to the higher seed: our assumption, Fantrax has the official result), `E.champion()`. `E.weekGames(n)`
+  gives any week's matchups, playoffs included: use it, not `DP.meta.h2h`. `DP.poStatus(team)` says how a season stands in
+  words; `E.poOut(team)` is true for a team with nothing left to play (no lineup advice, no lock reminders). The season
+  simulation starts from these results; before the playoffs its numbers are unchanged (`presim.js --check`).
+- **After the trade deadline** a deal can't help this season: `E.nextOnly()` is true until next season's data, and
+  `E.tradeL(lens)` drops this season's value from a lens.
+- **A file that didn't load**: `DP.dataNote()` in app.js puts a note on every page when one of the first files is missing or cut
+  off, a part of data/league.js is gone (a roster, the standings, the finished weeks), or the last refresh is over 30 hours old.
+  Files a page asks for itself are listed in `LAZY` there: add a new one, and its failure is named on the page by itself.
+- **Checks**: `node tools/test/days_check.js` (the browser's clock and the data moved to the days ahead: locks, a day without
+  games, deadline night, the playoffs, the summer, the next season, three time zones) and `node tools/test/baddata_check.js`
+  (each file missing, cut off, empty, old, or with a part gone). Both take the parts to run as arguments and need Playwright.

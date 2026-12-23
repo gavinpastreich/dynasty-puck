@@ -312,7 +312,8 @@ ok((DP.league.trades || []).filter((t) => (t.seen ? Date.parse(t.seen) + 36e5 > 
 }
 { // the live feed: estimated lineups never replace the week's real ones, even with more games
   load(['assets/js/pages-live.js']);
-  const F = DP.scoreFeed, cur = { week: 13, to: '2026-12-21', asOf: '2026-12-22T21:14+00:00', teams: { A: 1 } }, sc = (o) => Object.assign({}, cur, { asOf: '2026-12-22T22:50+00:00' }, o), est = { period: 12 };
+  const F = DP.scoreFeed, cur = { week: 13, to: '2026-12-21', asOf: '2026-12-22T21:14+00:00', teams: Object.fromEntries(DP.meta.gms.map((g) => [g.code, 1])) }, sc = (o) => Object.assign({}, cur, { asOf: '2026-12-22T22:50+00:00' }, o), est = { period: 12 };
+  ok(!F.better(sc({ teams: Object.fromEntries(DP.meta.gms.slice(1).map((g) => [g.code, 1])) }), cur), 'live feed: a file with a team left out is refused');
   ok(F.better(sc({}), cur) && !F.better(cur, sc({})) && F.better(sc({ est }), null) && F.better(sc({ week: 14, est }), cur) && !F.better(sc({ test: true }), cur), 'live feed: newer numbers and later weeks replace the page\'s score');
   ok(!F.better(sc({ est, live: { games: [{ st: 'pre' }] } }), cur) && !F.better(sc({ est, live: { games: [{ st: 'live' }] } }), cur) && !F.better(sc({ est, to: '2026-12-22' }), cur) && F.better(sc({ est }), Object.assign({ est }, cur)), 'live feed: estimated lineups never replace the real ones, even with more games');
 }

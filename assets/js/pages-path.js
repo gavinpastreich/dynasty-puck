@@ -49,15 +49,18 @@
     render: function (el, hsh) {
       var E = DP.E, t = hsh.q.team || DP.state.team, n = +hsh.q.n || 1000;
       var h = '<div class="page-head"><h1>' + ui.icon('path') + 'Title Path</h1><p class="sub">Which single player would do the most for a team\'s title odds this season? Each candidate is added to the roster, the lineup re-optimized for every week still to lock, and the season re-simulated against the same luck as the baseline, so the difference is his effect. A model estimate; what you would give up isn\'t counted (price a full deal in the Trade Machine).</p></div>';
-      h += '<div class="controls"><label>Team ' + ui.teamSelect('pt-team', t, 'Choose a team…') + '</label><label>Seasons per player <select id="pt-n">' + [500, 1000, 2000].map(function (x) { return '<option value="' + x + '"' + (x === n ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label><button class="btn" id="pt-go"' + (t ? '' : ' disabled') + '>▶ Run the search</button></div>';
-      h += '<div id="pt-out">' + (t ? '<p class="small muted">Checks the 12 best free agents, the 24 best players on other teams and the 8 best others whose salary fits ' + esc(U.poss(U.teamName(t))) + ' cap space (by projected ' + DP.sy(0) + ' WAR): about ' + Math.max(5, Math.round(44 * n / 2000)) + ' seconds at ' + n + ' seasons each. Your device does the work; nothing leaves it.</p>' : '<div class="callout">Pick a team.</div>') + '</div>';
+      // after the trade deadline only free agents can still be added; with no lineup left to lock there is nothing to search
+      var shut = E.tradesClosed(), none = E.lockWeek() === null || (t && E.poOut(t));
+      if (none) h += '<div class="callout">' + (E.lockWeek() === null ? 'No lineup locks left this season, so no player can change it.' : esc(U.teamName(t)) + ' has no matchup left this season.') + ' The <a href="#/offseason">Offseason Planner</a> is for what comes next.</div>';
+      h += '<div class="controls"><label>Team ' + ui.teamSelect('pt-team', t, 'Choose a team…') + '</label><label>Seasons per player <select id="pt-n">' + [500, 1000, 2000].map(function (x) { return '<option value="' + x + '"' + (x === n ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label><button class="btn" id="pt-go"' + (t && !none ? '' : ' disabled') + '>▶ Run the search</button></div>';
+      h += '<div id="pt-out">' + (none ? '' : t ? '<p class="small muted">Checks the ' + (shut ? '30 best free agents (trades are closed since the deadline' : '12 best free agents, the 24 best players on other teams and the 8 best others whose salary fits ' + esc(U.poss(U.teamName(t))) + ' cap space (') + (shut ? '; ' : '') + 'by projected ' + DP.sy(0) + ' WAR): about ' + Math.max(5, Math.round((shut ? 30 : 44) * n / 2000)) + ' seconds at ' + n + ' seasons each. Your device does the work; nothing leaves it.</p>' : '<div class="callout">Pick a team.</div>') + '</div>';
       el.innerHTML = h;
       U.qs('#pt-team', el).addEventListener('change', function (e) { DP.go('path', null, { team: e.target.value, n: n !== 1000 ? n : undefined }); });
       U.qs('#pt-n', el).addEventListener('change', function (e) { DP.go('path', null, { team: t, n: +e.target.value !== 1000 ? e.target.value : undefined }); });
       var go = U.qs('#pt-go', el);
       go.addEventListener('click', function () {
         go.disabled = true;
-        var out = U.qs('#pt-out', el), C = DP.pathCandidates(t, 12, 24, 8), rows = [], i = 0, base = null, site = null, space = E.teamCap(t)[0].space;
+        var out = U.qs('#pt-out', el), C = shut ? DP.pathCandidates(t, 30, 0, 0) : DP.pathCandidates(t, 12, 24, 8), rows = [], i = 0, base = null, site = null, space = E.teamCap(t)[0].space;
         // the odds shown are the site's own (E.baseSim: 1,500 seasons, what every page shows) plus each player's change,
         // which is measured on this page's own run with and without him on the same random draws (seventh HQ usability
         // test: the baseline read 5.5% / 34% here and 5.3% / 36% everywhere else)

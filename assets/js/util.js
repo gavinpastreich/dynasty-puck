@@ -30,6 +30,8 @@
   U.pct = function (x, d) { return x === null || x === undefined || isNaN(x) ? '–' : (x * 100).toFixed(d === undefined ? 0 : d) + '%'; };
   // signed number; one that rounds to zero shows plain 0.0 (not -0.0 or +0.0)
   U.sgn = function (x, d) { if (x === null || x === undefined || isNaN(x)) return '–'; var s = U.fmt(x, d === undefined ? 1 : d); if (/^-?0(\.0+)?$/.test(s)) return s.replace(/^-/, ''); return x > 0 ? '+' + s : s; };
+  // the same with a real minus sign, for running text and shaded cells: "+3", "−2", and "0" (never "−0" or "+0")
+  U.chg = function (x, d) { var s = Math.abs(x).toFixed(d || 0); return (+s === 0 ? '' : x > 0 ? '+' : '−') + s; };
   U.ord = function (n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
   U.rate = function (x) { return x === null || x === undefined ? '–' : x.toFixed(3).replace(/^0/, ''); };
   U.clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
@@ -212,6 +214,9 @@
     var d = new Date(String(DP.meta.built).slice(0, 16) + ':00Z');
     return isNaN(d) ? String(DP.meta.built).replace('T', ' ') : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   };
+  // hours since the last refresh (over 30: a night was missed, or this is an old saved copy)
+  U.buildLag = function () { var b = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); return isNaN(b) ? 0 : Math.max(0, (DP.E.now() - b) / 36e5); };
+  U.buildOld = function () { return U.buildLag() > 30; };
   // the Fantrax part of the data: the last time Fantrax answered the nightly build (raw/<season>/fantrax/snapshot.json).
   // Since Dec 16, 2026 Fantrax's API needs a key; without one the build keeps that snapshot while everything else
   // (NHL stats, games, projections) stays current, so the two dates can drift apart

@@ -98,7 +98,7 @@
       if (q.p) { report(el, V, q.p, +q.y || DP.E.Y0 + 1); return; }
       var tab = q.tab === 'b' + DP.yr(1) ? 'c27' : q.tab || 'c27';
       var nNews = D ? Object.keys(D.news || {}).reduce(function (s, k) { return s + D.news[k].length; }, 0) : 0;
-      var h = '<div class="page-head"><h1>' + ui.icon('draft') + 'Draft Center</h1><p class="sub">The ' + DP.yr(1) + ' NHL draft class followed all season: Tankathon\'s live board' + (D && D.tkUpdated ? ' (updated ' + esc(day(D.tkUpdated)) + ')' : '') + ', NHL Central Scouting once it publishes, this season\'s stats, who is rising and falling, and headlines from ' + (D ? D.sources.length : 'public') + ' public sources. Plus the ' + DP.yr(0) + ' class this season, the league\'s own rookie drafts and early ' + DP.yr(2) + ' and ' + DP.yr(3) + ' boards. <a href="#/mock">Run a mock of the ' + DP.yr(1) + ' league draft →</a></p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('draft') + 'Draft Center</h1><p class="sub">The ' + DP.yr(1) + ' NHL draft class followed all season: Tankathon\'s live board' + (D && D.tkUpdated ? ' (updated ' + esc(day(D.tkUpdated)) + ')' : '') + ', NHL Central Scouting once it publishes, this season\'s stats, who is rising and falling, and headlines from ' + (D ? D.sources.length + ' ' : '') + 'public sources. Plus the ' + DP.yr(0) + ' class this season, the league\'s own rookie drafts and early ' + DP.yr(2) + ' and ' + DP.yr(3) + ' boards. <a href="#/mock">Run a mock of the ' + DP.yr(1) + ' league draft →</a></p></div>';
       h += '<div class="tabs" role="tablist">' + [['c27', DP.yr(1) + ' class'], ['news', 'News wire' + (nNews ? ' (' + nNews + ')' : '')], ['nhl26', DP.yr(0) + ' NHL Draft'], ['league', 'League drafts'], ['b' + DP.yr(2), DP.yr(2) + ' watch'], ['b' + DP.yr(3), DP.yr(3) + ' watch']].map(function (t) {
         return '<button role="tab" aria-selected="' + (t[0] === tab) + '" class="' + (t[0] === tab ? 'on' : '') + '" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="dc-body"></div>';
       el.innerHTML = h;
@@ -115,7 +115,7 @@
   // ---------------------------------------------------------------- 2027 class
   function classTab(box, V, q) {
     var D = V.D, me = DP.state.team, w = q.w && V.refs[q.w] ? q.w : 'pre';
-    if (!D || !V.rows.length) { box.innerHTML = '<div class="callout warn">The draft tracker (data/draft.js) hasn\'t been built yet. It runs with the nightly data refresh.</div>'; return; }
+    if (!D || !V.rows.length) { box.innerHTML = '<div class="callout warn">The ' + DP.yr(1) + ' class (data/draft.js) didn\'t load. It is refreshed every night.</div>'; return; }
     var rows = V.rows, on = rows.filter(function (x) { return x.rk; }), css = (D.status.css || []), cssN = css.reduce(function (s, c) { return s + (c.n || 0); }, 0);
     var mv = function (x) { var m = x.m[w]; return m && m.dr !== undefined ? m.dr : null; };
     var risers = on.filter(function (x) { return mv(x) > 0; }).sort(function (a, b) { return mv(b) - mv(a) || a.rk - b.rk; }).slice(0, 8);
