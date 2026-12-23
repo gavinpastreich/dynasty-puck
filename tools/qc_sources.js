@@ -65,7 +65,8 @@ async function rosters() {
   const per = ((info && info.rosterPeriods) || []).map((p) => ({ n: p.number, t: Date.parse(String(p.startDate).replace(/\.0([+-]\d\d)(\d\d)$/, '$1:$2')) }));
   const next = per.length ? (per.find((p) => p.t > built) || per[per.length - 1]).n : null;
   const fx = await getJSON(FX + 'getTeamRosters?leagueId=' + F.id + (next ? '&period=' + next : ''));
-  if (!fx || !fx.rosters) { c.skip = Object.keys(codeOf).length; return c; }
+  // no rosters, or another week's: not checked, instead of a list of differences that aren't there
+  if (!fx || !fx.rosters || (next && fx.period != null && String(fx.period) !== String(next))) { c.skip = Object.keys(codeOf).length; return c; }
   if (next) c.label += ' (week ' + next + ')';
   const byId = {}; DP.players.forEach((p) => { byId[fid(p)] = p; });
   Object.keys(fx.rosters).forEach((tid) => {

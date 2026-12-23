@@ -99,12 +99,6 @@ def range_stats(start, end, max_age_days=0.02):
 
 
 # ----------------------------------------------------------------------------- Fantrax lineups
-def other_period(answer, asked):
-    """The period a Fantrax rosters answer names when it isn't the one asked for, else None (none asked, none named)."""
-    got = (answer or {}).get("period")
-    return got if asked and got is not None and str(got) != str(asked) else None
-
-
 def period_lineups(period, teams, snap=None):
     """{team code: [(fantrax id, slot position F/D/G)]} for the Active slots of a Fantrax period (the locked lineup)."""
     import fantrax_api as FX
@@ -117,7 +111,7 @@ def period_lineups(period, teams, snap=None):
             # every team or none: the live job keeps what it gets for the whole week, so half an answer would leave the
             # other teams without a score all night
             gone = [c for c in ((t or {}).get("code") or tid for tid, t in (teams or {}).items()) if not out.get(c)]
-            other = other_period(d, period)
+            other = FX.other_period(d, period)
             if out and any(out.values()) and not gone and not other:
                 return out
             if other:
@@ -164,7 +158,7 @@ def fx_overlay(period, fetch, known=None):
                   "contract": {"name": (it.get("contract") or {}).get("name")}} for it in t.get("rosterItems") or [] if it.get("id")]
         n += len(items)
         teams[tid] = {"teamName": t.get("teamName"), "salaryCap": t.get("salaryCap"), "rosterItems": items}
-    if n < FX.MIN_ROSTERED or FX.missing_teams(teams, known) or other_period(ros, period):
+    if n < FX.MIN_ROSTERED or FX.missing_teams(teams, known) or FX.other_period(ros, period):
         return None
     try:
         st = fetch(f"getStandings?leagueId={FX.LEAGUE_ID}")
@@ -244,7 +238,7 @@ def period_bench(period, teams):
     except Exception as e:
         print(f"  ! Fantrax rosters for period {period} failed: {e}")
         return None
-    if other_period(d, period):
+    if FX.other_period(d, period):
         print(f"  ! Fantrax answered with another period's rosters when asked for period {period}: not used")
         return None
     out = {}
