@@ -512,7 +512,7 @@
     if (r.spotsLeft < 1) return 'No open roster spots left (counting the lots you lead)';
     if (A.capFor(S, t, '') < set.minBid) return 'Not enough budget left to open a bid at the minimum';
     if (set.nomMode === 'turns') { var cur = S.turn && S.order[S.turn.i]; if (cur !== t) return cur ? 'It\'s ' + nameOf(S, cur) + '\'s turn to nominate' : 'Nobody is on the clock to nominate'; }
-    else if ((S.tok[t] || 0) < 1) return 'No nominations left: one comes back when a lot ' + (set.tokenTo === 'winner' ? 'you win' : 'you nominated') + ' closes';
+    else if ((S.tok[t] || 0) < 1) return 'No nominations left: one comes back when ' + (set.tokenTo === 'winner' ? 'you win a player' : 'a player you put up is sold');
     return '';
   };
   function nameOf(S, t) { var x = teamOf(S, t); return x ? x.name : t; }
