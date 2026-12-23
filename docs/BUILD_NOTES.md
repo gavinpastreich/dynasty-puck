@@ -2391,6 +2391,24 @@ loaded" after `DP.partWait` (25 s) without an answer, and still opens by itself 
 waiting. "Try again" asks with an address of its own (`&try=1`): on GitHub's Safari engine a second request for an address that
 had failed was never answered, neither loaded nor failed, so the page stayed empty for good. Test: `tools/test/parts_check.js`.
 
+## Older phones (2026-12-23, staging)
+The site is meant to be read and used, the auction room included, from iOS 15.0 and Chrome 95 on (an iPhone 6s, 7 or SE stays on iOS 15,
+an 8 or X on 16). The scripts are no problem: they are written in the JavaScript of 2009, and whatever newer they ask of the browser they
+ask for first. The style sheet was. Which browser knows what comes from MDN's browser-compat-data (8.1.14, read December 23, 2026).
+- `assets/app.css` is written for today's browsers. `tools/bundle_site.py` runs it through `tools/old_css.py`, which adds what older ones need
+  behind each rule. Today's browsers skip it or see the same rule twice; the file grows by 2 KB zipped. Nothing to think of when writing a rule:
+  - `color-mix()` (iOS 16.2, Chrome 111): with a variable in it an older browser doesn't skip the line, it empties the property, so an
+    earlier plain line is no help. The step adds the rule again in `@supports not (...)` with `rgba(var(--accent-n), .17)`; `--accent-n` is the
+    theme color in numbers, which the step makes from every `#rrggbb` variable.
+  - `:has()` (iOS 15.4, Chrome 105) or `:focus-visible` in a list of selectors takes the whole rule down: such lists are split.
+  - `@container` (iOS 16, Chrome 105) is said again with the screen's width.
+- By hand: a color mixed in a script is `U.tint(name, pct, over)`, a team's hero `U.heroTc(code)`. What only works with `:has()` and matters (a
+  toggle's state, the room's bar at the bottom) has its plain form in the block "Phones without :has()" in `app.css`.
+- Notifications on an iPhone need iOS 16.4: the room's Alerts window says so instead of sending people to the home screen.
+- Before iOS 14.5 or Chrome 87 `index.html` shows one sentence (update, or use another device) and reads nothing more; "Open it anyway" tries.
+- Test: `tools/test/oldphone_check.js` (pictures: `--shots=<folder>`). `tools/test/old_phone.js` makes Chromium such a phone: names it shouldn't know are
+  misspelled in the style sheet, newer objects are deleted. It is no real iPhone: WebKit's own faults don't show there.
+
 ## Fourth usability pass on the HQ (2026-12-18)
 A test run through the holiday week on a phone, with the Fantrax copy three days old. What changed, and where:
 - **Ages.** `p.age` is the age on Sep 16, 2026 (`age_on()` in the build): the models' season-start age, and it stays that

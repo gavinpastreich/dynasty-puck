@@ -85,6 +85,7 @@ const G = {
     'draftday_check', 'commish_check', 'print_check',
     'live_fx_check', 'shell_check',
     'days_check',
+    'oldphone_check',
     'baddata_check',
   ],
   auction: ['check_auction_core', 'check_auction_random', 'check_auction_mocks', 'check_auction_referee', 'check_auction_server', 'check_auction_alerts', 'check_auction_testnight', 'check_auction_security', 'check_auction_days', 'check_auction_crash',
