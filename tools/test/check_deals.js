@@ -10,7 +10,7 @@ const L = E.LENS_MODEL, LL = E.fitLeagueLens(), gap = (a, b) => Math.abs(a - b) 
 const teams = process.argv.slice(2).length ? process.argv.slice(2) : E.teams;
 const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.map((a) => a.k).join('+');
 (async () => {
-  let deals = 0;
+  let deals = 0, nCat = 0;
   for (const me of teams) {
     const S = await new Promise((r) => DP.dealSearch(me, { then: r })), D = DP.dealPick(S, { n: 8 });
     { const D2 = await new Promise((r) => DP.dealPick(S, { n: 8 }, r)); ok(JSON.stringify(D2.map((d) => [d.t, d.s, d.g.map((a) => a.k), d.r.map((a) => a.k)])) === JSON.stringify(D.map((d) => [d.t, d.s, d.g.map((a) => a.k), d.r.map((a) => a.k)])), `${me}: worked out in slices, the same deals`); }
@@ -38,10 +38,12 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
       ok(!N.length || (A.length && A[0].s >= N[0].s - 1e-9), `${me}: "Anything" is never behind ${want || 'any'}/${aim || 'any'} (${A.length ? A[0].s.toFixed(2) : 'none'} against ${N.length ? N[0].s.toFixed(2) : 'none'})`); }));
     ok(DP.dealPick(S, { n: 5, want: 'D' }).every((d) => d.r.some((a) => a.kind === 'player' && (a.p.slot === 'D' || a.p.fd))), `${me}: looking for a defenseman finds one in every deal`);
     ok(DP.dealPick(S, { n: 5, want: 'pick' }).every((d) => d.r.some((a) => a.kind === 'pick')), `${me}: looking for picks`);
+    E.CATS.forEach((c, i) => { const N = DP.dealPick(S, { n: 4, want: 'cat:' + c.k }), g = N.map((d) => E.gain(me, d.r.filter((a) => a.kind === 'player').map((a) => a.p), d.g.filter((a) => a.kind === 'player').map((a) => a.p)).byCat[i]);
+      nCat += N.length; ok(g.every((x, j) => x > 0.15 && (!j || x <= g[j - 1] + 1e-9)) && (!N.length || D.length > 0), `${me}: help in ${c.l}, the most first (${g.map((x) => x.toFixed(2)).join(', ')})`); });
     ok(DP.dealPick(S, { n: 5, aim: 'now' }).every((d) => d.mine.g0 >= 0.5), `${me}: "win more this season" gains category wins this season`);
     ok(DP.dealPick(S, { n: 5, aim: 'later' }).every((d) => d.mine.later >= 0.3), `${me}: "build for later" gains later`);
   }
-  ok(deals > 0 || teams.length < 3, 'deals exist somewhere in the league');
+  ok(deals > 0 || teams.length < 3, 'deals exist somewhere in the league'); ok(nCat > 0 || teams.length < 3, 'and some of them help in a category');
   // a team whose injured players will put it over the cap, deal or no deal: the ones that don't make that worse stay
   const hurt = teams.slice(0, -1).map((t) => ({ t, c: E.capWithIR(t) })).filter((x) => x.c.back.length && x.c.space - x.c.low >= 2).sort((a, b) => (b.c.space - b.c.low) - (a.c.space - a.c.low))[0];
   if (hurt) {

@@ -3915,6 +3915,9 @@ Test for all of it: `tools/test/tradepages_check.js` (phone), with the sums in `
 - **Trade History**: every side says what it got and what it gave (`sides[t].m` and `.gm`; `.l` and `.gl` by the league's lens), the letter comes from those two and the line
   above the list says how. The trade scoreboard adds up the same numbers: in the one three-team trade it used to take off the average of what the
   other two got (Bethesda -10.4 for a deal it came out of at +0.3), which the GM report cards never did.
+- **Help in one category** ("Looking for" on Search every team; `want: 'cat:Hit'`): deals that add more than 0.15 expected wins in it over the weeks still to lock, the
+  most first. It is `E.gain().byCat`, the number behind "Biggest category changes" in the Trade Machine and its cut-off (`E.useValue` hands it on as `by0`), not a new measure.
+  The categories come weakest first by the ranks behind the Team Hub's weaknesses; the ones given up are left out, and all of them once a deal can't help this season.
 
 ## The morning message: what is new (2026-12-23)
 GitHub starts the hourly alerts job only every few hours, so the daily message goes out anywhere from 11:00 to 22:00 UTC. Injuries, line changes

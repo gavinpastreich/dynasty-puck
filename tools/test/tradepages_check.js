@@ -1,6 +1,6 @@
 // The trade pages as a manager meets them on a phone (testers who only saw the screen, December 2026): about 20 seconds.
 //   node tools/test/tradepages_check.js        needs Playwright
-// Search every team for a team whose injured players put it over the cap, the same in the Trade Finder's lists; what the Trade
+// Search every team for a team whose injured players put it over the cap, and for help in one category; the same cap rule in the Trade Finder's lists; what the Trade
 // Machine offers to even out a deal; the trade buttons on a player, and
 // where the page is when one of them is tapped halfway down; what each side of an old trade got and gave
 const K = require('./page_kit.js');
@@ -29,6 +29,21 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     const c = (await page.$$('#ds-out .deal')).length; if (c) ok(D.length > 0, 'a narrower choice (' + w + ') finds ' + c + ', and so does "Anything"');
   }
   ok(!(await wide()), 'nothing runs off the side');
+  // help in a category: weakest first, by the ranks the Team Hub uses; the gain on the card is the Trade Machine's own
+  const O = await page.$$eval('#ds-want optgroup option', (l) => l.map((x) => [x.value, x.textContent])), rk = await page.evaluate(() => DP.E.CATS.map((c, i) => [c.k, c.name.replace(/ \(.*?\)/, ''), DP.teamSummary().CGN.rank[i], c.l]));
+  ok(O.length === 15 && O.every((o, i) => { const c = rk.filter((x) => 'cat:' + x[0] === o[0])[0], num = +/\((\d+)/.exec(o[1])[1]; return c && num === c[2] && o[1].indexOf(c[1] + ' (') === 0 && (!i || num <= +/\((\d+)/.exec(O[i - 1][1])[1]); }), 'Looking for: all 15 categories, the weakest first', O.slice(0, 4));
+  let hit = null, none = null;
+  for (const o of O) {
+    if (hit && none) break;
+    await page.selectOption('#ds-want', o[0]); await K.settle(page, 8000); const c = rk.filter((x) => 'cat:' + x[0] === o[0])[0], l = c[3];
+    const g = await page.$$eval('#ds-out .deal', (c) => c.map((x) => [x.querySelector('.deal-n').innerText.replace(/\s+/g, ' '), x.querySelector('a.btn').getAttribute('href')]));
+    if (g.length && !hit) { hit = { l, g }; ok(g.every((x) => x[0].indexOf(l + ' +') === 0) && (await page.innerText('#ds-out')).includes('The most help in ' + c[1] + ' first'), 'help in ' + c[1] + ': every deal says how much', g[0]); }
+    if (!g.length && !none) { none = l; ok((await page.innerText('#ds-out')).includes('adds much in your category this season: ' + c[1] + '. Category Insights has the teams'), 'a category no deal helps with (' + c[1] + ') says so and leads on', await page.innerText('#ds-out')); }
+  }
+  if (hit) {
+    await go(hit.g[0][1].slice(2)); const big = await page.evaluate(() => { const r = [...document.querySelectorAll('#tr-res table')].filter((t) => /Biggest category changes/.test(t.textContent))[0]; return [...r.querySelectorAll('tbody tr')].filter((x) => /Colganites/.test(x.textContent))[0].children[2].textContent.replace(/−/g, '-'); });
+    const w = /\+[\d.]+/.exec(hit.g[0][0])[0]; ok(big.includes(w + ' ' + hit.l), 'and the Trade Machine shows the same gain under "Biggest category changes"', [w + ' ' + hit.l, big]);
+  }
   await go('finder?mode=give'); await page.waitForSelector('#f-t table');
   const B = await page.evaluate(() => [...document.querySelectorAll('#f-t .badge')].map((b) => [b.textContent.trim(), b.title, b.className]).filter((b) => / over /.test(b[0])));
   ok(B.length && B.every((b) => (/over cap$/.test(b[0]) ? /bad/.test(b[2]) : / over with IR back$/.test(b[0]) && /warn/.test(b[2]) && /it fits today, with/.test(b[1]))) && B.some((b) => /^you still \$[\d.]+M over with IR back$/.test(b[0]) && /Without the deal it is /.test(b[1])),

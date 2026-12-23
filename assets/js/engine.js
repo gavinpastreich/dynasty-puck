@@ -2277,13 +2277,13 @@
     remove.forEach(function (p) { ids[p.id] = 1; });
     var before = E.rosters[team], after = before.filter(function (p) { return !ids[p.id]; }).concat(add);
     var sB = E.windowStrength(team, before, P), sA = E.windowStrength(team, after, P);
-    var g0 = 0;
+    var g0 = 0, by0 = null;   // by0: this season's change by category, all 15
     if (add.length || remove.length) {
-      var gg = E.gain(team, add, remove);
+      var gg = E.gain(team, add, remove); by0 = gg.byCat;
       g0 = P ? sum(gg.byCat.filter(function (_, i) { return P.indexOf(E.CATS[i].k) < 0; })) : gg.total;
     }
     var cost = function (list, y) { return sum(list.map(function (p) { var v = p.yCost && p.yCost[y]; return typeof v === 'number' ? Math.max(0, v - minS) : 0; })); };
-    var out = { now: 0, later: 0, total: 0, byYear: [], k: c.k, tier: c.tier, g0: g0 }, rem = E.remFrac();
+    var out = { now: 0, later: 0, total: 0, byYear: [], k: c.k, tier: c.tier, g0: g0, by0: by0 }, rem = E.remFrac();
     for (var y = 0; y < E.YEARS.length; y++) {
       var dl = y === 0 ? g0 : sA[y] - sB[y], dc = (cost(add, y) - cost(remove, y)) * L.lam / E.dpwY(y) * (y === 0 ? rem : 1);
       var v = Math.pow(L.disc, y) * c.k[y] * (dl - dc) * (y === 0 ? L.now : 1);

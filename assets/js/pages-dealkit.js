@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
-  var FAIR = 0.15, FAIR_LG = 0.25, KEEP = 24, PICKS = 6;
+  var FAIR = 0.15, FAIR_LG = 0.25, KEEP = 24, PICKS = 6, CAT_MIN = 0.15;   // CAT_MIN: the Trade Machine's line for "Biggest category changes"
 
   // a, b: totals of the two sides under a lens; how far apart, as a share of the larger
   function gap(a, b) { var m = Math.max(a, b); return m > 0 ? Math.abs(a - b) / m : 1; }
@@ -91,15 +91,21 @@
     if (S.ready) then(); else if (S.all) go(); else U.inTurns(Object.keys(S.by), screen, go, alive);
   }
 
-  /* DP.dealPick(S, {keep: {key: 1} pieces to leave out, mine or theirs, want: 'F' | 'D' | 'G' | 'young' | 'pick' | '', aim: 'now' (gains
-     category wins this season) | 'later' (gains in the seasons after) | '', n}): the best deals, exact. With then(deals) it works
+  // 'cat:Hit' as a category's number (-1: not one), and what a deal does to my expected category wins in it this season (E.gain)
+  function catOf(want) { return want.indexOf('cat:') === 0 ? DP.E.CATS.map(function (c) { return c.k; }).indexOf(want.slice(4)) : -1; }
+  function catName(c) { return c.name.replace(/ \([^)]*\)/, ''); }   // "Goals-against average", without "(lower wins)"
+  function catGain(d, c) { return d.mine.by0 ? d.mine.by0[c] : 0; }
+
+  /* DP.dealPick(S, {keep: {key: 1} pieces to leave out, mine or theirs, want: 'F' | 'D' | 'G' | 'young' | 'pick' | 'cat:Hit' (a category:
+     what the deal adds to my expected wins in it over the weeks left, most first) | '', aim: 'now' (gains category wins this season) |
+     'later' (gains in the seasons after) | '', n}): the best deals, exact. With then(deals) it works
      in slices and answers there (in one go it froze a slow phone for most of a second); alive() false stops it */
   DP.dealPick = function (S, f, then, alive) {
-    var keep = f.keep || {}, want = f.want || '', aim = f.aim || '';
-    var isWant = function (b) { return !want || (want === 'pick' ? b.kind === 'pick' : want === 'young' ? b.kind === 'player' && b.p.age !== null && b.p.age <= 23 : b.kind === 'player' && (b.p.slot === want || (b.p.fd && (want === 'F' || want === 'D')))); };
+    var keep = f.keep || {}, want = f.want || '', aim = f.aim || '', cat = catOf(want);
+    var isWant = function (b) { return !want || cat >= 0 || (want === 'pick' ? b.kind === 'pick' : want === 'young' ? b.kind === 'player' && b.p.age !== null && b.p.age <= 23 : b.kind === 'player' && (b.p.slot === want || (b.p.fd && (want === 'F' || want === 'D')))); };
     var kept = function (a) { return keep[a.k]; }, top = function (l) { return l.slice().sort(function (a, b) { return b.v - a.v; })[0].k; };
     var best = function () {
-      var all = S.all.filter(function (d) { return d.ok && !d.g.some(kept) && !d.r.some(kept) && d.r.some(isWant) && (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || d.mine.later >= 0.3); }).sort(function (a, b) { return b.s - a.s; });
+      var all = S.all.filter(function (d) { return d.ok && !d.g.some(kept) && !d.r.some(kept) && d.r.some(isWant) && (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || d.mine.later >= 0.3) && (cat < 0 || catGain(d, cat) > CAT_MIN); }).sort(function (a, b) { return cat >= 0 && catGain(b, cat) - catGain(a, cat) || b.s - a.s; });
       var out = [], nT = {}, nG = {}, nR = {};
       for (var q = 0; q < all.length && out.length < (f.n || 8); q++) {
         var d = all[q], g1 = top(d.g), r1 = top(d.r);
@@ -146,8 +152,11 @@
     (U.store.get(kKey, []) || []).forEach(function (k) { keep[k] = 1; });   // picks; a player not on offer is one tagged Untouchable (notes.js)
     var no = function (a) { return !!keep[a.k] || (a.kind === 'player' && DP.notes.off(a.p)); };
     var alive = function () { return document.body.contains(box); };
+    // help in one category, my weakest first, by the ranks the Team Hub's weaknesses go by (not the ones I'm giving up)
+    var rank = DP.teamSummary()[me].rank, cats = E.nextOnly() ? '' : '<optgroup label="Help in a category (where you rank)">' + E.CATS.map(function (c, i) { return i; }).filter(function (i) { return punt.indexOf(E.CATS[i].k) < 0; }).sort(function (a, b) { return rank[b] - rank[a]; })
+      .map(function (i) { return '<option value="cat:' + E.CATS[i].k + '">' + esc(catName(E.CATS[i])) + ' (' + U.ord(rank[i]) + ')</option>'; }).join('') + '</optgroup>';
     box.innerHTML = '<p class="small muted">Searches every one-for-one, two-for-one and one-for-two deal with the other ' + (E.teams.length - 1) + ' teams for the ones that are fair by market value, fit both caps and help <b>both</b> teams for their own situation. Your team: ' + DP.tierBadge(me) + '.</p>' +
-      '<div class="controls"><label>Looking for <select id="ds-want">' + [['', 'Anything that helps'], ['F', 'A forward'], ['D', 'A defenseman'], ['G', 'A goalie'], ['young', 'A player 23 or younger'], ['pick', 'Draft picks']].map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</select></label>' + (E.nextOnly() ? '' : '<label>Aim <select id="ds-aim"><option value="">Whatever suits my situation</option><option value="now">Win more this season</option><option value="later">Build for later</option></select></label>') + '</div>' +
+      '<div class="controls"><label>Looking for <select id="ds-want">' + [['', 'Anything that helps'], ['F', 'A forward'], ['D', 'A defenseman'], ['G', 'A goalie'], ['young', 'A player 23 or younger'], ['pick', 'Draft picks']].map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + cats + '</select></label>' + (E.nextOnly() ? '' : '<label>Aim <select id="ds-aim"><option value="">Whatever suits my situation</option><option value="now">Win more this season</option><option value="later">Build for later</option></select></label>') + '</div>' +
       '<details class="ds-keep"><summary class="small">' + ui.icon('lock') + ' Players I won\'t offer <span id="ds-kn"></span></summary><div class="controls" id="ds-k" role="group" aria-label="Players I won\'t offer"></div></details><div id="ds-out" aria-live="polite"><p class="muted small">Working out what every player is worth to every team…</p></div>';
     var out = U.qs('#ds-out', box), kn = function () { var n = S.mine.filter(no).length; U.qs('#ds-kn', box).textContent = n ? '(' + n + ')' : ''; };
     var draw = function () {
@@ -157,7 +166,8 @@
       var id = ++run; DP.dealPick(S, { keep: skip, want: want, aim: aim, n: 8 }, function (D) { show(D, id, Object.keys(skip).length, nNo ? '<p>' + DP.notes.leftOut(nNo, '"not interested" player') + '</p>' : ''); }, function () { return alive() && id === run; });
     };
     var show = function (D, id, nSkip, left) {
-      var sim = {};
+      var sim = {}, cat = catOf(want), C = E.CATS[cat];
+      if (!D.length && C) { out.innerHTML = '<div class="callout">No deal of this size that is fair, fits both caps and helps both teams adds much in your category this season: ' + esc(catName(C)) + '. <a href="' + U.hash('cats', null, { cat: cat, view: 'drill' }) + '">Category Insights</a> has the teams that are strong in it and the players who move it.</div>' + left; return; }
       if (!D.length) { out.innerHTML = '<div class="callout">No deal of this size is fair, fits both caps and helps both teams' + (want || aim || nSkip ? ' with these choices. Widen them, or' : '. You can still') + ' build a bigger one in the <a href="#/trade">Trade Machine</a>.</div>' + left; return; }
       out.innerHTML = left + '<div class="deals">' + D.map(function (d, i) {
         var w = DP.dealWhy(d, me), link = U.hash('trade', null, { t: me + ',' + d.t, a: d.g.map(function (a) { return a.k + '>' + d.t; }).concat(d.r.map(function (a) { return a.k + '>' + me; })).join('|') });
@@ -166,9 +176,9 @@
         return '<div class="card deal"><div class="deal-h"><span class="faint">' + (i + 1) + '</span> ' + U.teamChip(d.t, { link: 1, b: 1 }) + ' ' + DP.tierBadge(d.t) + '<a class="u-right btn sm" href="' + link + '" aria-label="Open this deal with ' + esc(U.teamName(d.t)) + ' in the Trade Machine">Open</a></div>' +
           '<div class="deal-s"><div><div class="small muted">You get</div>' + side(d.r) + '</div><div><div class="small muted">You give</div>' + side(d.g) + '</div></div>' +
           '<p class="small"><b>You:</b> ' + w.mine + '.<br><b>They:</b> ' + w.theirs + '.</p>' +
-          '<div class="deal-n small"><span>For you <b>' + ui.delta(d.mine.total, 1) + '</b></span><span>For them <b>' + ui.delta(d.theirs.total, 1) + '</b></span><span title="Cap space left this season after the deal, once injured players the projection brings back return">Your cap space after <b>' + U.m(d.capMe.low) + '</b>' + (d.capMe.back.length ? ' once IR is back' : '') + '</span>' + (E.nextOnly() ? '' : '<span data-od="' + i + '" class="muted">odds…</span>') + '</div>' +
+          '<div class="deal-n small">' + (C ? '<span title="Expected category wins in ' + esc(C.name) + ' over the weeks still to lock, with the best lineups after the deal">' + esc(C.l) + ' <b>' + ui.delta(catGain(d, cat), 1) + '</b> wins</span>' : '') + '<span>For you <b>' + ui.delta(d.mine.total, 1) + '</b></span><span>For them <b>' + ui.delta(d.theirs.total, 1) + '</b></span><span title="Cap space left this season after the deal, once injured players the projection brings back return">Your cap space after <b>' + U.m(d.capMe.low) + '</b>' + (d.capMe.back.length ? ' once IR is back' : '') + '</span>' + (E.nextOnly() ? '' : '<span data-od="' + i + '" class="muted">odds…</span>') + '</div>' +
           capStill(d) + (sp.length ? '<p class="small muted">' + sp.map(function (x) { return x[0] + ' would have ' + x[1].n + ' on Active + Bench (' + x[1].lim + ' at most): ' + (x[1].over > 1 ? x[1].over + ' have' : 'one has') + ' to go.'; }).join(' ') + '</p>' : '') + '</div>';
-      }).join('') + '</div><p class="small muted">"For you" and "for them" are the Trade Finder\'s use values: roster fit × how much each season counts for that team. Fair = market values within ' + Math.round(FAIR * 100) + '%, and within ' + Math.round(FAIR_LG * 100) + '% on the lens fitted to this league\'s own trades. It is a starting point for a talk, not advice that they will say yes. Pieces worth little on their own aren\'t searched: add those in the Trade Machine.</p>';
+      }).join('') + '</div><p class="small muted">' + (C ? 'The most help in ' + esc(catName(C)) + ' first: the change in your expected category wins in it over the weeks still to lock, the number the Trade Machine shows under "Biggest category changes". ' : '') + '"For you" and "for them" are the Trade Finder\'s use values: roster fit × how much each season counts for that team. Fair = market values within ' + Math.round(FAIR * 100) + '%, and within ' + Math.round(FAIR_LG * 100) + '% on the lens fitted to this league\'s own trades. It is a starting point for a talk, not advice that they will say yes. Pieces worth little on their own aren\'t searched: add those in the Trade Machine.</p>';
       // odds one deal at a time, on the same random draws as the site's own run, for the deals that have been on the screen: all
       // eight are some ten seconds of a slow phone's processor
       if (E.nextOnly()) return;   // no odds for a deal that can't touch this season
