@@ -5,7 +5,8 @@
  *   Goalies: goals saved vs his normal save % (last three seasons, shrunk toward the league with 1,500 shots) on an
  *     this season's real shots against (p.sa from the build; before 2026-12-19 an estimate, GAA x games / (1 - SV%), that ran
  *     up to 34% high for goalies pulled or in relief and made 3 of 73 flags; ninth data audit).
- * Only facts go in (NHL stats); the "normal" rate and the flags are a documented model, shown as such. */
+ * Only facts go in (NHL stats); the "normal" rate and the flags are a documented model, shown as such. The table also shows
+ * what MoneyPuck's shot model makes of the same shots (pages-shots.js); the flags don't read it. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
@@ -99,44 +100,55 @@
         '<label>Owner <select id="lk-owner"><option value="">Everyone</option>' + (me ? '<option value="mine"' + (owner === 'mine' ? ' selected' : '') + '>My team</option><option value="others"' + (owner === 'others' ? ' selected' : '') + '>Other teams</option>' : '') + '<option value="fa"' + (owner === 'fa' ? ' selected' : '') + '>Free agents</option>' + DP.meta.gms.map(function (g) { return '<option value="' + esc(g.code) + '"' + (owner === g.code ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select></label>' +
         '<label>Show <select id="lk-sig"><option value="flag"' + (sig === 'flag' ? ' selected' : '') + '>Flagged only</option><option value="sell"' + (sig === 'sell' ? ' selected' : '') + '>Sell high</option><option value="buy"' + (sig === 'buy' ? ' selected' : '') + '>Buy low</option><option value="all"' + (sig === 'all' ? ' selected' : '') + '>Everyone (' + (kind === 'S' ? LUCK.minSOG + '+ shots' : LUCK.minGP + '+ GP') + ')</option></select></label></div><div id="lk-t"></div>';
       h += '<p class="small muted">Flag: ' + (kind === 'S' ? 'at least ' + LUCK.sk.goals + ' goals away from expected' : 'at least ' + LUCK.g.goals + ' goals saved away from his norm') + ' and at least ' + LUCK.sk.z + ' standard deviations from it (about a 1-in-15 swing by chance alone). ' +
-        (kind === 'S' ? '<b>Projection assumes</b> = the shooting % the site\'s rest-of-season projection implies from here (it blends this season into the preseason projection), so you can see whether his value already expects him to cool off.' : 'Shots against are the NHL\'s count for this season (a ~ marks an estimate from GAA × games ÷ (1 − SV%), used only until the nightly build has the real count).') + '</p>';
+        (kind === 'S' ? '<b>Projection assumes</b> = the shooting % the site\'s rest-of-season projection implies from here (it blends this season into the preseason projection), so you can see whether his value already expects him to cool off.' : 'Shots against are the NHL\'s count for this season (a ~ marks an estimate from GAA × games ÷ (1 − SV%), used only until the nightly build has the real count).') + '</p><p class="small muted" id="lk-mp"></p>';
       el.innerHTML = h;
       U.qsa('[data-k]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('luck', null, { k: b.dataset.k === 'G' ? 'G' : undefined, owner: owner || undefined, sig: sig === 'flag' ? undefined : sig }); }); });
       U.qs('#lk-owner', el).addEventListener('change', function (e) { owner = e.target.value; go({}); });
       U.qs('#lk-sig', el).addEventListener('change', function (e) { sig = e.target.value; go({}); });
-      var rows = L.rows.filter(function (r) {
-        if (r.kind !== kind) return false;
-        if (owner === 'mine' && r.p.gm !== me) return false;
-        if (owner === 'others' && (!r.p.gm || r.p.gm === me)) return false;
-        if (owner === 'fa' && r.p.gm) return false;
-        if (owner && !/^(mine|others|fa)$/.test(owner) && r.p.gm !== owner) return false;
-        return sig === 'all' ? true : sig === 'flag' ? !!r.sig : r.sig === sig;
-      });
-      var cols = kind === 'S' ? [
-        { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
-        { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); } },
-        { k: 'sig', l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
-        { k: 'gp', l: 'GP', cls: 'num' },
-        { k: 'G', l: 'G', cls: 'num' }, { k: 'S', l: 'SOG', cls: 'num' },
-        { k: 'sh', l: 'Sh%', cls: 'num', v: function (r) { return r.sh; }, f: function (r) { return U.pct(r.sh, 1); } },
-        { k: 'base', l: 'Normal', cls: 'num', title: 'His normal shooting %: last three seasons, pulled toward the league with ' + LUCK.shPrior + ' shots', v: function (r) { return r.base; }, f: function (r) { return U.pct(r.base, 1) + ' <span class="faint small">' + r.S0 + ' sh</span>'; } },
-        { k: 'd', l: 'Goals vs expected', cls: 'num', v: function (r) { return r.d; }, f: function (r) { return ui.delta(r.d, 1); } },
-        { k: 'z', l: 'How unusual', cls: 'num', v: function (r) { return Math.abs(r.z); }, f: function (r) { return '<span title="' + U.fmt(r.z, 2) + ' standard deviations">' + howTxt(r) + '</span>'; } },
-        { k: 'ros', l: 'Projection assumes', cls: 'num', v: function (r) { return r.ros; }, f: function (r) { return r.ros === null ? '–' : U.pct(r.ros, 1); } },
-        { k: 'dv', l: 'Value', cls: 'num', v: function (r) { return r.p.DV; }, f: function (r) { return U.fmt(r.p.DV, 1); } }
-      ] : [
-        { k: 'n', l: 'Goalie', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
-        { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); } },
-        { k: 'sig', l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
-        { k: 'gp', l: 'GP', cls: 'num' },
-        { k: 'sv', l: 'SV%', cls: 'num', v: function (r) { return r.sv; }, f: function (r) { return U.rate(r.sv); } },
-        { k: 'base', l: 'Normal', cls: 'num', v: function (r) { return r.base; }, f: function (r) { return U.rate(r.base) + ' <span class="faint small">' + r.S0 + ' sh</span>'; } },
-        { k: 'sa', l: 'Shots ≈', cls: 'num', v: function (r) { return r.sa; }, f: function (r) { return U.fmt(r.sa, 0); } },
-        { k: 'd', l: 'Saved vs norm', cls: 'num', v: function (r) { return r.d; }, f: function (r) { return ui.delta(r.d, 1); } },
-        { k: 'z', l: 'How unusual', cls: 'num', v: function (r) { return Math.abs(r.z); }, f: function (r) { return '<span title="' + U.fmt(r.z, 2) + ' standard deviations">' + howTxt(r) + '</span>'; } },
-        { k: 'dv', l: 'Value', cls: 'num', v: function (r) { return r.p.DV; }, f: function (r) { return U.fmt(r.p.DV, 1); } }
-      ];
-      ui.table(U.qs('#lk-t', el), { rows: rows, sort: 'z', cols: cols, csv: 'buy-low-sell-high.csv', page: 50, search: function (r) { return r.p.n + ' ' + (r.p.gm || 'FA') + ' ' + (r.p.t || ''); }, rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; }, empty: 'Nobody matches this filter.' });
+      var draw = function () {
+        var rows = L.rows.filter(function (r) {
+          if (r.kind !== kind) return false;
+          if (owner === 'mine' && r.p.gm !== me) return false;
+          if (owner === 'others' && (!r.p.gm || r.p.gm === me)) return false;
+          if (owner === 'fa' && r.p.gm) return false;
+          if (owner && !/^(mine|others|fa)$/.test(owner) && r.p.gm !== owner) return false;
+          return sig === 'all' ? true : sig === 'flag' ? !!r.sig : r.sig === sig;
+        });
+        var cols = kind === 'S' ? [
+          { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
+          { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); } },
+          { k: 'sig', l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
+          { k: 'gp', l: 'GP', cls: 'num' },
+          { k: 'G', l: 'G', cls: 'num' }, { k: 'S', l: 'SOG', cls: 'num' },
+          { k: 'sh', l: 'Sh%', cls: 'num', v: function (r) { return r.sh; }, f: function (r) { return U.pct(r.sh, 1); } },
+          { k: 'base', l: 'Normal', cls: 'num', title: 'His normal shooting %: last three seasons, pulled toward the league with ' + LUCK.shPrior + ' shots', v: function (r) { return r.base; }, f: function (r) { return U.pct(r.base, 1) + ' <span class="faint small">' + r.S0 + ' sh</span>'; } },
+          { k: 'd', l: 'Goals vs expected', cls: 'num', v: function (r) { return r.d; }, f: function (r) { return ui.delta(r.d, 1); } },
+          { k: 'z', l: 'How unusual', cls: 'num', v: function (r) { return Math.abs(r.z); }, f: function (r) { return '<span title="' + U.fmt(r.z, 2) + ' standard deviations">' + howTxt(r) + '</span>'; } },
+          { k: 'ros', l: 'Projection assumes', cls: 'num', v: function (r) { return r.ros; }, f: function (r) { return r.ros === null ? '–' : U.pct(r.ros, 1); } },
+          { k: 'dv', l: 'Value', cls: 'num', v: function (r) { return r.p.DV; }, f: function (r) { return U.fmt(r.p.DV, 1); } }
+        ] : [
+          { k: 'n', l: 'Goalie', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
+          { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); } },
+          { k: 'sig', l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
+          { k: 'gp', l: 'GP', cls: 'num' },
+          { k: 'sv', l: 'SV%', cls: 'num', v: function (r) { return r.sv; }, f: function (r) { return U.rate(r.sv); } },
+          { k: 'base', l: 'Normal', cls: 'num', v: function (r) { return r.base; }, f: function (r) { return U.rate(r.base) + ' <span class="faint small">' + r.S0 + ' sh</span>'; } },
+          { k: 'sa', l: 'Shots ≈', cls: 'num', v: function (r) { return r.sa; }, f: function (r) { return U.fmt(r.sa, 0); } },
+          { k: 'd', l: 'Saved vs norm', cls: 'num', v: function (r) { return r.d; }, f: function (r) { return ui.delta(r.d, 1); } },
+          { k: 'z', l: 'How unusual', cls: 'num', v: function (r) { return Math.abs(r.z); }, f: function (r) { return '<span title="' + U.fmt(r.z, 2) + ' standard deviations">' + howTxt(r) + '</span>'; } },
+          { k: 'dv', l: 'Value', cls: 'num', v: function (r) { return r.p.DV; }, f: function (r) { return U.fmt(r.p.DV, 1); } }
+        ];
+        // two more views of the same question from MoneyPuck's shot model (where each shot came from), when the file is in
+        var MR = DP.mpRows && DP.mpRows(), mp = function (r) { return MR && MR.byId[r.p.id]; }, dash = '<span class="faint">–</span>';
+        if (MR) cols.splice(cols.length - 1, 0, kind === 'S' ?
+          { k: 'xg', l: 'Chances', cls: 'num', title: 'Expected goals from where and how he shot this season, whoever is shooting (MoneyPuck.com)', v: function (r) { var x = mp(r); return x ? x.xg : null; }, f: function (r) { var x = mp(r); return x ? U.fmt(x.xg, 1) : dash; } } :
+          { k: 'gsax', l: 'vs shots faced', cls: 'num', title: 'Goals saved above expected: what the shots he faced were worth, from where they came (MoneyPuck.com), minus the goals he allowed', v: function (r) { var x = mp(r); return x ? x.gsax : null; }, f: function (r) { var x = mp(r); return x ? ui.delta(x.gsax, 1) : dash; } });
+        if (MR && kind === 'S') cols.splice(cols.length - 1, 0, { k: 'dxg', l: 'vs chances', cls: 'num', title: 'His goals minus what his chances were worth (MoneyPuck.com). Elite shooters stay above it year after year', v: function (r) { var x = mp(r); return x ? x.d : null; }, f: function (r) { var x = mp(r); return x ? ui.delta(x.d, 1) : dash; } });
+        U.qs('#lk-mp', el).innerHTML = MR ? (kind === 'S' ? '<b>Chances</b> = the goals his shots were worth, by where and how he took them. <b>vs chances</b> = his goals minus that; the best shooters stay above it every year.' : '<b>vs shots faced</b> = the goals he saved, with the quality of the shots taken into account. One season of it says little about the next.') + ' The flags don\'t use it. ' + DP.mpCredit + DP.mpAsOf() : '';
+        ui.table(U.qs('#lk-t', el), { rows: rows, sort: 'z', cols: cols, csv: 'buy-low-sell-high.csv', page: 50, search: function (r) { return r.p.n + ' ' + (r.p.gm || 'FA') + ' ' + (r.p.t || ''); }, rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; }, empty: 'Nobody matches this filter.' });
+      };
+      draw();
+      if (!DP.mp && DP.loadMP) DP.loadMP(function (M) { if (M && document.body.contains(U.qs('#lk-mp', el))) draw(); });
     }
   };
 })();

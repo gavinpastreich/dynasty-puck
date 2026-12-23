@@ -19,6 +19,7 @@ const CASES = [
   ['rankings', 'power', '#pw-all', 'Every ranking side by side'], ['elo', 'power', '#pw-luck', 'Schedule luck'],
   ['outlook', 'cats?v=next', '#ct-next', 'by category'], ['outlook?w=16', 'cats?v=next&w=16', '#ct-next', 'Week 16 by category'],
   ['draftrace', 'picks', '#p-race', 'Who gets the top picks'], ['draftrace?t=CGN', 'picks', '#p-race'],
+  ['usage', 'lines?view=ice', '#ln-ice', 'Underused scorers'], ['usage?sort=dS&owner=fa', 'lines?view=ice&sort=dS&owner=fa', '#ln-ice', 'Rising'], ['shots', 'luck', '.page-head', 'Buy Low'], ['shots?k=G', 'luck?k=G', '.page-head', 'Buy Low'],
   ['trophies', 'records?view=badges', '#rb-badges', 'badge'], ['awards', 'records?view=review', '#rb-review', 'Rookie of the year'], ['awards?team=SPG', 'records?view=review&team=SPG', '#rb-review', 'Category record'],
   ['tape', 'rivals?view=two', '#rv-two', 'Head to head'], ['tape?a=CGN&b=SPG', 'rivals?a=CGN&b=SPG', '#rv-two', 'Colganites'],
   ['season', 'playoffs'], ['season?n=500&po=6&noise=2', 'playoffs?n=500&po=6&noise=2', '#po-again #s-table tbody', '%'],

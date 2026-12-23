@@ -17,7 +17,7 @@
       });
     } });
 
-  reg('underused', { name: 'Underused scorers', ic: '⚡', cat: 'players', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Top-quarter points per 60 minutes on below-median ice time: if the minutes go up, the points usually follow (Ice Time).', link: function () { return '#/usage'; },
+  reg('underused', { name: 'Underused scorers', ic: '⚡', cat: 'players', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Top-quarter points per 60 minutes on below-median ice time: if the minutes go up, the points usually follow (Ice Time).', link: function () { return '#/lines?view=ice'; },
     render: function (box, o, t) {
       var R = DP.underused ? DP.underused().filter(function (x) { return o.team === '*' ? true : x.p.gm === t; }) : [];
       box.innerHTML = H.list(R.slice(0, o.n || 6).map(function (x) { return H.li(ui.plink(x.p) + ' <span class="faint small">' + (o.team === '*' ? esc(x.p.gm || 'FA') + ' · ' : '') + DP.mmss(x.s.toi) + '</span>', '<b>' + U.fmt(x.s.p60, 2) + '</b> <span class="faint small">P/60</span>'); }), o.team === '*' ? 'Nobody yet (needs 10+ games).' : 'None of your skaters is underused right now.');

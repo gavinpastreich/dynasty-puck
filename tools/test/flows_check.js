@@ -176,6 +176,7 @@ if (PART) (async () => {
 
   // ---- Buy Low / Sell High: filters, cards, links into the Trade Finder
   await go('luck', 1500);
+  ok(await page.evaluate(() => /MoneyPuck\.com/.test(document.querySelector('#lk-mp').innerText) && [...document.querySelectorAll('#lk-t th')].some((t) => /vs chances/.test(t.innerText))), 'luck: the shot-model columns, with the credit under the table');
   ok(await q('#lk-t tbody tr') > 3 && await page.evaluate(() => /Sell high on your roster|Buy-low targets/.test(document.querySelector('#main').innerText)), 'luck: flagged players and the cards for my team');
   await page.click('[data-k="G"]'); await page.waitForTimeout(900);
   ok(/k=G/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => [...document.querySelectorAll('#lk-t thead th')].some((t) => /SV%/.test(t.textContent))), 'luck: goalie view');
@@ -407,9 +408,9 @@ if (PART) (async () => {
   ok(await page.evaluate(() => [...document.querySelectorAll('#bo-t th')].some((t) => /Ice vs LY/.test(t.innerText))), 'breakout watch: the ice time column');
   ok(await page.evaluate(() => { const th = [...document.querySelectorAll('#bo-t th')].map((t) => t.innerText.replace(/[▾▴]/g, '').trim()), i = th.indexOf('History'); return i > 0 && [...document.querySelectorAll('#bo-t tbody tr')].some((r) => /^\d\/\d$/.test(r.children[i].innerText.trim())); }), 'breakout watch: history column from the comps');
   ok(await page.evaluate(() => document.querySelectorAll('#bo-dev tbody tr').length > 5), 'breakout watch: ahead of the development curve');
-  await go('usage', 3000);
+  await go('lines?view=ice', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('#us-t tbody tr').length > 10 && document.querySelectorAll('.uslist li').length >= 10), 'ice time: lists and the table');
-  ok(await page.evaluate(() => { const h = [...document.querySelectorAll('#main h3')].find((x) => /Underused scorers/.test(x.textContent)); return h && h.closest('.card').querySelectorAll('li').length === Math.min(12, DP.underused().length) && [...document.querySelectorAll('#us-t th')].some((t) => /P\/60/.test(t.innerText)); }), 'ice time: underused scorers and the P/60 column');
+  ok(await page.evaluate(() => { const h = [...document.querySelectorAll('#main h2')].find((x) => /Underused scorers/.test(x.textContent)); return h && h.closest('.card').querySelectorAll('li').length === Math.min(12, DP.underused().length) && [...document.querySelectorAll('#us-t th')].some((t) => /P\/60/.test(t.innerText)); }), 'ice time: underused scorers and the P/60 column');
   await go('cats', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('.ccmap tbody tr').length === DP.CATMAP_KEYS.length), 'category insights: which categories come together');
   ok(await page.evaluate(() => [...document.querySelectorAll('.card h2')].some((h) => /What wins each category/.test(h.innerText))), 'category insights: what wins each category');
@@ -490,7 +491,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => !DP.values || !DP.values.odds || [...document.querySelectorAll('#tj-season h3')].some((h) => /Playoff odds through the season/.test(h.innerText))), 'team hub: playoff odds through the season');
   await page.evaluate(() => { location.hash = '#/compare?ids=' + encodeURIComponent(DP.E.P.filter((p) => p.gm).slice(0, 2).map((p) => p.id).join(',')); }); await page.waitForTimeout(2500);
   ok(await page.evaluate(() => !DP.values || !!document.querySelector('#cmp-vt svg')), 'compare: value through the season');
-  await go('lines', 2500);
+  await go('lines?view=moves', 2500);
   ok(await page.evaluate(() => !DP.depthLog || (document.querySelectorAll('#ln-t tbody tr').length > 10 && !!document.querySelector('.foot'))), 'line changes: one row per player who moved');
   const netRows = await page.evaluate(() => document.querySelector('#ln-t').innerText.match(/(\d+) rows/));
   await go('lines?all=1', 2500);

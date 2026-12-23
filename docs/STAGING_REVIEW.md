@@ -45,6 +45,8 @@ A page that was merged comes back by undoing the commit named here.
 | Tale of the Tape | The first view of Rivalries, "Two teams" | undo "Tale of the Tape joins Rivalries" |
 | Trophy Case | Record Book, view "Badges" | undo "Trophy Case and the season review join the Record Book" |
 | Awards & Wrapped | Record Book, view "Season review" (with Rookie of the year). MVP race (WAR), contract, trade and pickup of the year and the luck list are gone | undo the same commit |
+| Ice Time | Lines & Ice Time (was Line & PP Changes), view "Ice time" | undo "Ice Time joins the line changes" |
+| Shot Quality | Buy Low / Sell High has the shot-model numbers in its table; the player pages keep their lines | its line in `index.html` (`parked/shots.js`) |
 <!-- built-end -->
 
 ## Every page
@@ -83,10 +85,10 @@ Merges and drops are in bold. The page names are links.
 | [Player Rater](https://gavinpastreich.github.io/dynasty-puck/staging/#/rater) | Who has been best so far this season? | Keep | The only ranking by what players have really done. |
 | [Leaderboards](https://gavinpastreich.github.io/dynasty-puck/staging/#/leaders) | Who tops each list? | **Drop** (done on staging) | Each list is the Players table sorted another way. The top five best contracts are the same five as on Awards. |
 | [Hot & Cold](https://gavinpastreich.github.io/dynasty-puck/staging/#/form) | Who is playing above or below normal lately? | Keep, trim hard | More than nine phone screens in ten cards. The page says itself that the last two weeks predict the next one no better than the season projection. |
-| [Ice Time](https://gavinpastreich.github.io/dynasty-puck/staging/#/usage) | Who is getting more minutes? | **Merge into Line & PP Changes** | Both answer "whose role is growing?". |
+| [Ice Time](https://gavinpastreich.github.io/dynasty-puck/staging/#/usage) | Who is getting more minutes? | **Merge into Line & PP Changes** (done on staging) | Both answer "whose role is growing?". |
 | [Breakout Watch](https://gavinpastreich.github.io/dynasty-puck/staging/#/breakout) | Which young players are about to take off? | Keep | A list you can trade from. Its score has not been tested against real results, and it would be fair to say so on the page. |
 | [Buy Low / Sell High](https://gavinpastreich.github.io/dynasty-puck/staging/#/luck) | Who has been lucky or unlucky? | Keep, takes in Shot Quality | Short lists you can act on. |
-| [Shot Quality](https://gavinpastreich.github.io/dynasty-puck/staging/#/shots) | Who gets good scoring chances? | **Merge into Buy Low / Sell High** | Its main lists, "Scoring above their chances" and "Due for goals", ask the same question. The page says itself that the Buy Low method predicted the next season better. |
+| [Shot Quality](https://gavinpastreich.github.io/dynasty-puck/staging/#/shots) | Who gets good scoring chances? | **Merge into Buy Low / Sell High** (done on staging) | Its main lists, "Scoring above their chances" and "Due for goals", ask the same question. The page says itself that the Buy Low method predicted the next season better. |
 | [Injuries & Depth](https://gavinpastreich.github.io/dynasty-puck/staging/#/injuries) | Who is hurt? | Keep | Needed before every lineup lock. |
 | [Line & PP Changes](https://gavinpastreich.github.io/dynasty-puck/staging/#/lines) | Who moved up or down a line last night? | Keep, takes in Ice Time | The earliest sign that a role is changing. |
 | [NHL Team Stacks](https://gavinpastreich.github.io/dynasty-puck/staging/#/stacks) | Which NHL clubs does each fantasy team lean on? | **Drop** (done on staging) | Interesting once. I could not find a decision it changes. |
