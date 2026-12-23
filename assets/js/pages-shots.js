@@ -17,13 +17,15 @@
   var CREDIT = '<span class="mp-credit small">Data: <a href="https://moneypuck.com" target="_blank" rel="noopener">MoneyPuck.com</a></span>';
   DP.mpCredit = CREDIT;   // must stand under every table or line that shows a MoneyPuck number
 
+  // a file of the season before (a new season has none until its first games): nothing, rather than last season's numbers
+  var now = function (X) { return X && +X.season === +DP.meta.seasonId ? X : null; };
   // load data/mp.js once (not part of the app's first load); cb(DP.mp or null)
   var wait = null;
   DP.loadMP = function (cb) {
     if (DP.mp || DP._mpFailed) return cb(DP.mp || null);
     if (wait) { wait.push(cb); return; }
     wait = [cb];
-    var end = function () { var w = wait || []; wait = null; w.forEach(function (f) { f(DP.mp || null); }); };
+    var end = function () { var w = wait || []; wait = null; if (!(DP.mp = now(DP.mp))) DP._mpFailed = true; w.forEach(function (f) { f(DP.mp || null); }); };
     var s = document.createElement('script');
     s.src = 'data/mp.js?v=' + encodeURIComponent((DP.meta && DP.meta.built) || '');
     s.onload = end; s.onerror = function () { DP._mpFailed = true; end(); };
@@ -107,7 +109,7 @@
     if (DP.edge || DP._edgeFailed) return cb(DP.edge || null);
     if (ewait) { ewait.push(cb); return; }
     ewait = [cb];
-    var end = function () { var w = ewait || []; ewait = null; w.forEach(function (f) { f(DP.edge || null); }); };
+    var end = function () { var w = ewait || []; ewait = null; if (!(DP.edge = now(DP.edge))) DP._edgeFailed = true; w.forEach(function (f) { f(DP.edge || null); }); };
     var sc = document.createElement('script');
     sc.src = 'data/edge.js?v=' + encodeURIComponent((DP.meta && DP.meta.built) || '');
     sc.onload = end; sc.onerror = function () { DP._edgeFailed = true; end(); };

@@ -8,10 +8,10 @@
 
   var wait = null;
   DP.loadNhlTeams = function (done) {
-    if (DP.nhlteams) return done(DP.nhlteams);
+    if (DP.nhlteams && +DP.nhlteams.season === +DP.meta.seasonId) return done(DP.nhlteams);
     if (wait) { wait.push(done); return; }
     wait = [done];
-    var end = function () { var w = wait || []; wait = null; w.forEach(function (f) { f(DP.nhlteams || null); }); };
+    var end = function () { var w = wait || [], N = DP.nhlteams; wait = null; w.forEach(function (f) { f(N && +N.season === +DP.meta.seasonId ? N : null); }); };   // (last season's table until the new one has games: none)
     var s = document.createElement('script');
     s.src = 'data/nhlteams.js?v=' + encodeURIComponent((DP.meta && DP.meta.built) || '');
     s.onload = end; s.onerror = end;
