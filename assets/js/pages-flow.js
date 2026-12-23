@@ -11,10 +11,7 @@
 
   DP.loadDays = function (n, done) {
     if (DP.weekDays[n]) return done(DP.weekDays[n]);
-    var s = document.createElement('script');
-    s.src = 'data/weeks/d' + (n < 10 ? '0' : '') + n + '.js';
-    s.onload = function () { done(DP.weekDays[n] || null); }; s.onerror = function () { done(null); };
-    document.head.appendChild(s);
+    U.dataFile('data/weeks/d' + (n < 10 ? '0' : '') + n + '.js', function () { done(DP.weekDays[n] || null); });
   };
   function dates(w) {
     var out = [], t1 = Date.parse(w.end + 'T12:00:00Z');

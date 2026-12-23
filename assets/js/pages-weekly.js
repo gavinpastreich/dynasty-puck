@@ -218,10 +218,7 @@
     // only weeks in the build's history have a file (data/weeks/wNN.js): none for the week in progress, so don't ask
     // (each "Day by day" click logged a 404. HQ usability test)
     if (DP.league && DP.league.hist && !DP.league.hist.some(function (h) { return h.n === n; })) return done(null);
-    var s = document.createElement('script');
-    s.src = 'data/weeks/w' + (n < 10 ? '0' : '') + n + '.js';
-    s.onload = function () { done(DP.weekDetail[n] || null); }; s.onerror = function () { done(null); };
-    document.head.appendChild(s);
+    U.dataFile('data/weeks/w' + (n < 10 ? '0' : '') + n + '.js', function () { done(DP.weekDetail[n] || null); });
   }
   DP.loadWeek = loadWeek;
   // every finished week's player lines, then done(list of weekDetail)

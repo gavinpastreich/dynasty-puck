@@ -371,6 +371,14 @@
     return d.toLocaleString('en-US', o) + (own ? '' : ' ET');
   };
   U.fxStale = function () { return U.fxLag() > 30 && !(DP.live && DP.live.state === 'ok'); };
+  // a data file, as a script tag: fetched once however many cards ask for it while it is on its way; then done(), there or not
+  var asked = {};
+  U.dataFile = function (src, done) {
+    var a = asked[src]; if (a) { a.w.push(done); a.s._pg = U.page; return; }   // (_pg: the page that waits for it, app.js keepPage)
+    a = asked[src] = { s: document.createElement('script'), w: [done] };
+    a.s.src = src; a.s.onload = a.s.onerror = function () { delete asked[src]; a.w.forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); };
+    document.head.appendChild(a.s);
+  };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
     var cur = U.parseHash(), nq = Object.assign({}, cur.q, q);
     history.replaceState(history.state, '', U.hash(cur.route, cur.arg, nq)); // keep the entry's state (app.js numbers the entries)

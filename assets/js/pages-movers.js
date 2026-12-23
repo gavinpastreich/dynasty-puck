@@ -9,10 +9,7 @@
 
   DP.loadValues = function (done) {
     if (DP.values) return done(DP.values);
-    var s = document.createElement('script');
-    s.src = 'data/values.js';
-    s.onload = function () { done(DP.values || null); }; s.onerror = function () { done(null); };
-    document.head.appendChild(s);
+    U.dataFile('data/values.js', function () { done(DP.values || null); });
   };
   function day(d) { return U.date(new Date(d + 'T12:00:00Z')); }
   // how far back window j really reaches: the history keeps every night for three weeks, then Mondays only, and a night
