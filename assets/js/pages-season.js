@@ -358,7 +358,10 @@
       var x = by[t][key]; if (!x) return null;
       // the plain chance to win, as Live and the Dashboard show it (a tie is neither; fourth HQ usability test)
       var pw = live && o ? (k === 0 ? o.win : o.loss) : x.pW;
-      return { t: t, pw: pw, over: live && DP.liveOver(o) ? DP.overText(pw, o.tie) : null, po: by[t].po, poLive: live && o ? DP.liveMix(x, by[t].po, pw, k === 0 ? o.loss : o.win, o.tie) : null, poW: x.poW, poL: x.poL, sw: x.poW - x.poL, chW: x.chW, chL: x.chL };
+      // winning never costs a team: where the few seasons behind an odds make a loss look better than a win (title odds of
+      // 11.4% and 10.7%), both get their average, and the page shows no difference
+      var pair = function (w, l) { var a = x.pW, b = typeof x.pL === 'number' ? x.pL : 1 - x.pW, m = (a * w + b * l) / ((a + b) || 1); return w >= l ? [w, l] : [m, m]; }, P = pair(x.poW, x.poL), C = pair(x.chW, x.chL);
+      return { t: t, pw: pw, over: live && DP.liveOver(o) ? DP.overText(pw, o.tie) : null, po: by[t].po, poLive: live && o ? DP.liveMix(x, by[t].po, pw, k === 0 ? o.loss : o.win, o.tie) : null, poW: P[0], poL: P[1], sw: P[0] - P[1], chW: C[0], chL: C[1] };
     };
     var games = DP.E.weekGames(n).map(function (m) {
       var o = live ? DP.liveOdds(m[1], m[2]) : null, A = side(m[1], o, 0), B = side(m[2], o, 1);

@@ -690,6 +690,7 @@ if (ST) {
   ok(ST.games.length === DP.meta.h2h.filter((m) => m[0] === ST.n).length, `stakes: every matchup of week ${ST.n}`);
   ST.games.forEach((g) => [g.a, g.b].forEach((x) => {
     ok(x.poW >= 0 && x.poW <= 1 && x.poL >= 0 && x.poL <= 1 && near(x.sw, x.poW - x.poL), `stakes ${x.t}: probabilities`);
+    ok(x.sw >= 0 && x.chW >= x.chL, `stakes ${x.t}: a win is never worth less than a loss`);
     const r = SIM.find((y) => y.t === x.t), s0 = r.stakes;
     // the overall odds are close to the mix of the two (ties sit outside both, and a loss also says it was one of the team's
     // weaker seasons, which the odds after a set result don't count)
