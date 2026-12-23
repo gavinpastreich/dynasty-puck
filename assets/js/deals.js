@@ -106,6 +106,7 @@
 
   // for "What needs me today": kept deals of yours that can't be made as they were kept, in a line each
   D.news = function (me) {
+    if (!DP.tradeCode) return [];   // (the Trade Machine's code couldn't be fetched: app.js homeRest)
     return D.list().filter(function (x) { return x.t.split(',').indexOf(me) >= 0; }).map(function (x) {
       var N = D.now(x), who = x.t.split(',').filter(function (t) { return t !== me; }).map(U.teamName).join(' and ');
       if (N.done.length || !(N.lost.length || N.moved.length || N.used.length)) return null;

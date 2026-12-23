@@ -137,7 +137,8 @@ def main():
     for k, js in made.items():
         first = ("if(window.dpApp&&window.dpApp!=='%s'){var dpOld=0;try{dpOld=sessionStorage.getItem('dp_part')!=='%s';sessionStorage.setItem('dp_part','%s')}catch(e){}"
                  "if(dpOld){window.dpAgain=1;location.reload();throw new Error('This page is from an earlier version of the site: opening the new one')}}\n") % (v, v, v)
-        js = first.encode() + js
+        # (asked for twice on a very slow connection, both answers come: the second must not run, every listener would be there twice)
+        js = (first + "if(!(window.dpRan=window.dpRan||{}).%s){dpRan.%s=1;\n" % (k, k)).encode() + js + b'\n}\n'
         open(os.path.join(d, 'assets', k + '.min.js'), 'wb').write(js)
         pages = []
         for f in parts[k]:
