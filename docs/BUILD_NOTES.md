@@ -4031,3 +4031,17 @@ finished weeks (`calib_days.js`) have no games in progress.
   0% and 7% worse). `past_weeks.py --fetch` first.
 - `tools/research/goalie_shots.py`: GAA = (1 - SV%) x shots faced (his and his team's), better in five past seasons, not in our lineups. Re-run in
   February; `asof_weeks.py --cfg '{"gsa":[20,1,1]}'` then `pairs_check.py` for our own weeks. Everything tried and left alone: model-changes.md, 8.
+
+## Small leftovers (2026-12-23)
+- **Auction, My plan's fit** (`AU.fillSpots`, pages-auctiongame.js): the starting spots a team has nobody for are filled with real players at
+  replacement level (WAR nearest 0, which HQ prices at the minimum salary) before a target is added. With the spots empty, the first goalie or
+  defenseman was worth the whole spot, whoever he was.
+- **Large text**: `@media (max-width: 17em)` answers the browser's own text size, not a font size set on `html`. A part that has to change with
+  either (Weekly Matchup's bars) asks its card: `container-type: inline-size` and `@container` in rem. A table on an auction page goes in `.tbl-wrap`;
+  `auction_rules_browser_check.js` opens every fold of those pages at 200% text and looks for anything off the side.
+- **The saved copy (sw.js) doesn't grow**: `prune()` keeps one version of each file. 200 nights of new data files in the real sw.js: 237 copies,
+  13 MB, as after the first night.
+- **Two opposite waiver claims** between the same two teams within two days read as one trade (`join_halves`), on purpose: Fantrax's rosters say who
+  has a player, not how he got there, and a claim keeps the contract like a trade does. Trades whose halves reach Fantrax on two nights are real.
+- **Back after a player's panel** (app.js, `pageFiles`): a page isn't kept while a file it asked for is on its way, but one asked for with a panel open
+  is the panel's. `back_check.js` holds those files back 0.7 s and asks that the page left is among `DP.keptPages()`.
