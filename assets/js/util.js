@@ -52,6 +52,8 @@
     if (chkMemo.k !== key) chkMemo = { k: key, v: E.lineupCheck(team, wi) };
     return chkMemo.v;
   };
+  // the word for the "good" color, as Settings has it: green, or blue
+  U.hue = function (w) { return document.documentElement.dataset.gb === 'b' ? w.replace('green', 'blue').replace('Green', 'Blue') : w; };
   U.pct = function (x, d) { return x === null || x === undefined || isNaN(x) ? '–' : (x * 100).toFixed(d === undefined ? 0 : d) + '%'; };
   // signed number; one that rounds to zero shows plain 0.0 (not -0.0 or +0.0)
   U.sgn = function (x, d) { if (x === null || x === undefined || isNaN(x)) return '–'; var s = U.fmt(x, d === undefined ? 1 : d); if (/^-?0(\.0+)?$/.test(s)) return s.replace(/^-/, ''); return x > 0 ? '+' + s : s; };

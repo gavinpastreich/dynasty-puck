@@ -3515,6 +3515,9 @@ tools/value_why.js), never in the browser.
   `data-text` (l, xl), `data-rows` (c, r), `data-calm` and an inline `--accent` on `<html>`; `assets/app.css` does the rest.
   Text size moves the root font size, so **new CSS uses `--fs-*` or rem**; letters inside SVG charts keep their size, because
   their places are worked out in px. Table and list rows take their height from `--row-y`.
+- **Good and bad in blue and red** (`data-gb="b"`, 2026-12-23): `--good` turns blue. Green and red are 2.7 (dark) apart for the most
+  common kind of color-blindness, where 8 is the least a pair should have; this blue and the red are 20 and more in both themes. A text
+  that names the color says it with `U.hue('green')`. The shared pictures keep green: they are read by others.
 - **Your team's color as the accent**: `DP.tint()` makes the color from `config/league.json` lighter (dark theme) or darker
   (light) until it has 4.5:1 on all three backgrounds. What means something must not use `--accent`: use `--good`, `--bad`,
   `--warn`, the series colors or a team's own color.

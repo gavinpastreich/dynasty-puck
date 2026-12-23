@@ -36,7 +36,7 @@ const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: 
     const look = () => page.evaluate(() => { const c = getComputedStyle(document.documentElement), d = document.querySelector('.set-ex td'); return { th: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, fs: parseFloat(c.fontSize), acc: c.getPropertyValue('--accent').trim(), pad: parseFloat(getComputedStyle(d).paddingTop), anim: getComputedStyle(document.querySelector('.livebtn .dot')).transitionDuration, on: [...document.querySelectorAll('[data-set][aria-pressed="true"]')].map((b) => b.dataset.set + '=' + b.dataset.v).join(' ') }; });
     const press = (k, v) => page.click('[data-set="' + k + '"][data-v="' + v + '"]');
     const was = await look();
-    ok(was.th === 'dark' && was.fs === 16 && was.pad === 6 && was.on === 'theme=dark accent= text= rows= zone=', 'a fresh device is dark, normal text, normal rows, site orange: ' + JSON.stringify(was));
+    ok(was.th === 'dark' && was.fs === 16 && was.pad === 6 && was.on === 'theme=dark accent= gb= text= rows= zone=', 'a fresh device is dark, normal text, normal rows, site orange: ' + JSON.stringify(was));
     await press('theme', 'light'); await press('text', 'xl'); await press('rows', 'c'); await press('accent', 'team'); await page.click('label:has(#set-calm)');
     const now = await look(), tint = await page.evaluate(() => DP.tint(DP.U.teamColor('ROO')).l);
     ok(now.th === 'light' && now.bg !== was.bg && now.fs === 20 && now.pad === 3 && now.acc === tint && now.acc !== was.acc, 'light, larger, compact and the team color act at once: ' + JSON.stringify(now));
@@ -47,6 +47,12 @@ const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: 
     ok(await page.evaluate(() => window.__first) === 'light xl c ' + tint, 'the look is set before anything is drawn: ' + await page.evaluate(() => window.__first));
     ok(same(await look(), now), 'the look is the same after a reload');
     ok(await page.evaluate(() => document.querySelector('meta[name=theme-color]').content) === '#f6f8fa', 'the phone\'s status bar follows the theme');
+    // good and bad: blue for green, everywhere the color is used and in the texts that name it, readable on both themes
+    const good = () => page.evaluate(() => { const c = getComputedStyle(document.querySelector('.set-l .good')).color, w = DP.U.hue('Green'), b = getComputedStyle(document.querySelector('.card')).backgroundColor, h = (x) => '#' + x.match(/\d+/g).slice(0, 3).map((v) => ('0' + (+v).toString(16)).slice(-2)).join(''); return { c, w, n: DP.contrast(h(c), h(b)) }; });
+    const g0 = await good(); await press('gb', 'b'); const g1 = await good(), txt = await page.evaluate(() => document.querySelector('#main').textContent);
+    ok(g0.w === 'Green' && g1.w === 'Blue' && g0.c !== g1.c && g1.n >= 4.5 && /Blue, red and yellow, the categories/.test(txt), 'good can be blue in place of green, light theme: ' + JSON.stringify([g0, g1]));
+    await press('theme', 'dark'); const g2 = await good(); ok(g2.c !== g1.c && g2.n >= 4.5, 'and in the dark theme: ' + JSON.stringify(g2));
+    await again(page); ok(same(await good(), g2), 'and after a reload'); await press('gb', ''); ok((await good()).w === 'Green', 'and back'); await press('theme', 'light');
     await page.click('#themebtn'); ok((await look()).th === 'dark' && /theme=dark/.test((await look()).on), 'the button in the header and the Settings page say the same');
     await press('theme', 'auto'); await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(60); ok((await look()).th === 'light', 'same as the device: light when the device is');
     await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(60); ok((await look()).th === 'dark' && /theme=auto/.test((await look()).on), 'same as the device: dark when the device is');

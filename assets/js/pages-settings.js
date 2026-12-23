@@ -63,9 +63,9 @@
     { k: 'tabs', g: 'you', d: null, say: function () { return 'the tabs at the bottom of a phone'; }, ok: function (v) { var a = stars(v, 4); return a && a.length === 4 ? a : undefined; } },
     { k: 'navOpen', g: 'you', d: {}, say: function () { return 'the open parts of the menu'; }, ok: function (v) { if (!obj(v)) return undefined; var o = {}; DP.HUBS.forEach(function (h) { if (v[h[0]] === true) o[h[0]] = true; }); return o; } },
     { k: 'theme', g: 'look', d: null, say: function (v) { return { dark: 'dark mode', light: 'light mode', auto: 'dark or light like the device' }[v]; }, ok: one(['dark', 'light', 'auto']) },
-    { k: 'look', g: 'look', d: {}, say: function () { return 'text size, rows, motion and accent color'; }, ok: function (v) {
+    { k: 'look', g: 'look', d: {}, say: function () { return 'text size, rows, motion and colors'; }, ok: function (v) {
       if (!obj(v)) return undefined; var o = {};
-      if (/^(l|xl)$/.test(v.text)) o.text = v.text; if (/^[cr]$/.test(v.rows)) o.rows = v.rows; if (v.calm) o.calm = 1; if (v.accent === 'team') o.accent = 'team'; return o; } },
+      if (/^(l|xl)$/.test(v.text)) o.text = v.text; if (/^[cr]$/.test(v.rows)) o.rows = v.rows; if (v.calm) o.calm = 1; if (v.gb === 'b') o.gb = 'b'; if (v.accent === 'team') o.accent = 'team'; return o; } },
     { k: 'quick', g: 'how', d: 'panel', say: function () { return 'what tapping a name does'; }, ok: one(['panel', 'card', 'page']) },
     { k: 'quickEnter', g: 'how', d: false, say: function () { return 'what the Enter key on a name does'; }, ok: yes },
     { k: 'liveOff', g: 'how', d: false, say: function (v) { return 'live rosters ' + (v ? 'off' : 'on'); }, ok: yes },
@@ -225,7 +225,8 @@
     var os = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     return '<div class="card"><h2>' + ui.icon('styleguide') + 'Look' + back('look') + '</h2>' +
       line('Colors', seg('theme', th === 'light' || th === 'auto' ? th : 'dark', [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Same as the device']], 'Dark or light')) +
-      line('Accent', seg('accent', L.accent === 'team' ? 'team' : '', [['', 'Site orange'], ['team', me ? 'Your team\'s color' : 'Your team\'s color (pick a team first)', !me]], 'Accent color'), 'For what is selected, the main buttons and your team\'s rows. Green, red and yellow, the categories and the team badges keep theirs.') +
+      line('Accent', seg('accent', L.accent === 'team' ? 'team' : '', [['', 'Site orange'], ['team', me ? 'Your team\'s color' : 'Your team\'s color (pick a team first)', !me]], 'Accent color'), 'For what is selected, the main buttons and your team\'s rows. ' + U.hue('Green') + ', red and yellow, the categories and the team badges keep theirs.') +
+      line('Good and bad', seg('gb', L.gb === 'b' ? 'b' : '', [['', 'Green and red'], ['b', 'Blue and red']], 'Colors for good and bad'), '<b class="good">+2.4</b> <b class="bad">−1.8</b> Blue is the easier one to tell from red for many color-blind people.') +
       line('Text', seg('text', L.text || '', [['', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size')) +
       line('Rows', seg('rows', L.rows || '', [['c', 'Compact'], ['', 'Normal'], ['r', 'Roomy']], 'Row height in tables and lists')) +
       line('Motion', '<label class="tog"><input type="checkbox" id="set-calm"' + (L.calm || os ? ' checked' : '') + (os ? ' disabled' : '') + '>Less motion</label>', os ? 'Your device asks for less motion, so the site does too.' : 'Panels and pages change without sliding or blinking.') +

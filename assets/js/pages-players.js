@@ -186,7 +186,7 @@
       if (goalies) {
         h += row('W (proj)', function (p) { return p.G ? DP.finProj(p, 1) : null; }, 'max') + row('GAA (proj)', function (p) { return p.G ? DP.finProj(p, 2) : null; }, 'min') + row('SV% (proj)', function (p) { return p.G ? DP.finProj(p, 3) : null; }, 'max') + row('SHO (proj)', function (p) { return p.G ? DP.finProj(p, 4) : null; }, 'max');
       }
-      h += '</tbody></table></div><p class="small muted">Green = best in the row.</p></div>';
+      h += '</tbody></table></div><p class="small muted">' + U.hue('Green') + ' = best in the row.</p></div>';
       h += '<div class="u-mt card"><h2>Dynasty curves</h2><div class="hint">Projected WAR per season.</div>' + C.lines(E.YEARS.map(function (y) { return y.slice(2); }), ps.map(function (p, i) { return { name: p.n, values: p.yWar.map(function (x) { return +x.toFixed(2); }), color: C.SERIES[i] }; }), { height: 240, width: C.full(), title: 'Projected WAR by season' }) + '</div>';
       h += '<div class="u-mt card"><h2>Dynasty value through the season</h2><div class="hint">Each player\'s dynasty value on every night on file (every night for the last three weeks, Mondays before that), scored with today\'s model (Market Movers).</div><div id="cmp-vt"><p class="small muted">Loading the value history…</p></div></div>';
       el.innerHTML = h;

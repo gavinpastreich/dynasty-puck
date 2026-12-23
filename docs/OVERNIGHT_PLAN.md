@@ -289,6 +289,7 @@ Added December 23, afternoon (UTC).
 | 16.5 | **Done.** What needs me today: a better lineup for a lock more than four days away is no warning; the goalie watch lists only the teams that are short before anybody has played | Orange every Monday evening is orange nobody reads | S |
 | 16.6 | **The days before the trade deadline, lived:** a buyer on a laptop and a seller on a phone, January 26 to 29, from "should I sell?" to the deal in the group chat | The league's busiest week; its pages are tested one by one only | M |
 | 16.7 | **Everything that went into staging today, read again by somebody who didn't write it** | About 60 changes in one day by several hands | M |
+| 16.9 | **Done.** **Good and bad in blue and red**, a choice under Settings | Green and red are nearly one color to the most common kind of color-blindness; in 14 managers there may well be one | S |
 | 16.8 | Playoffs and the last week on the new pages, day by day (March to April) | The same as 14.7 for the weeks that count most | M |
 
 ## Ready for New Year's?

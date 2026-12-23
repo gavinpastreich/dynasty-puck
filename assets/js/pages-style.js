@@ -15,7 +15,7 @@
     var hurt = DP.players.filter(function (p) { return p.gm && p.inj; })[0], few = ps.slice(0, 4);
     var ct = ['BID', 'RFA1', 'ELC1', 'MNR', 'FA'];
     return [
-      ['Colors', 'The accent (orange, or your team\'s color if you choose that in Settings) marks the main button, what is selected, and your team. Green, red and yellow always mean good, bad and careful, and come with a word or a sign.', function () {
+      ['Colors', 'The accent (orange, or your team\'s color if you choose that in Settings) marks the main button, what is selected, and your team. ' + U.hue('Green') + ', red and yellow always mean good, bad and careful, and come with a word or a sign.', function () {
         return '<div class="sg-sws">' + sw('bg', 'Page') + sw('card', 'Card') + sw('card2', 'Box in a card') + sw('line', 'Border') + sw('ink', 'Text') + sw('muted', 'Quiet text') + sw('accent', 'Accent') + sw('link', 'Link') + sw('good', 'Good') + sw('warn', 'Careful') + sw('bad', 'Bad') + '</div>';
       }],
       ['Chart colors', 'In this order, never repeated. Checked for the common kinds of color-blindness.', function () {
@@ -47,7 +47,7 @@
       ['Number tiles', 'The three to six numbers a page is about.', function () {
         return '<div class="stats">' + DP.statTile('Salary cap', U.m(E.CAP), DP.sy(0)) + DP.statTile('Players', String(ps.length), 'not counting minors') + '</div>' + ui.meter(0.62, 'good', '62%');
       }],
-      ['Messages', 'Blue explains, yellow asks you to look, red says something is wrong, green says it is done.', function () {
+      ['Messages', 'Blue explains, yellow asks you to look, red says something is wrong, ' + U.hue('green') + ' says it is done.', function () {
         return '<div class="callout">Lineups lock on Monday.</div><div class="callout warn">' + ui.icon('alert') + ' <b>Two starters</b> have no games this week.</div><div class="callout bad">' + ui.icon('alert') + ' <b>Over the cap</b> once your injured players are back.</div><div class="callout good">' + ui.icon('check') + ' <b>All set.</b> Your best lineup is in.</div>' +
           '<details class="fine"><summary>Small print folds away</summary><p>How a number is worked out goes here, one tap from the number.</p></details><p class="muted">Nothing to show yet: say why, and what will fill it.</p>';
       }],

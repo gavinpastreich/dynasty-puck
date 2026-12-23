@@ -38,6 +38,10 @@
   --ct-bid: #0550ae; --ct-mnr: #6639ba; --ct-elc: #116329; --ct-rfa: #7d4e00;
   --grid: #e1e0d9; --axis: #c3c2b7; --shadow: 0 8px 30px rgba(0,0,0,.12);
 }
+/* Settings, "Good and bad": blue in place of green, for whoever sees green and red as much the same color (deutan and protan
+   difference 20 and more, green and red 3). A shade away from the links' blue. U.hue() says the word in texts */
+[data-gb="b"][data-theme="dark"], [data-gb="b"] [data-theme="dark"] { --good: #35bdf2; --good-bg: rgba(53,189,242,.14); }
+[data-gb="b"][data-theme="light"], [data-gb="b"] [data-theme="light"] { --good: #0069a8; --good-bg: rgba(0,105,168,.10); }
 /* one look for "this one is selected" (tabs, toggles, filters) and "this is your team"; solid orange is for the main button */
 :root, [data-theme] {
   --on-bg: color-mix(in srgb, var(--accent) 17%, transparent); --on-line: color-mix(in srgb, var(--accent) 70%, transparent);
@@ -2383,14 +2387,14 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .btn, .badge, .pill, .teamchip .tn, .nw:not(td):not(th) { white-space: normal; } .btn, input, select, textarea { max-width: 100%; }
   .card, .controls, .callout, #main p, #main li { overflow-wrap: anywhere; } #main table, .tbadge { overflow-wrap: normal; } #main :is(h1, h2, h3) { overflow-wrap: break-word; }
   .tbadge { width: auto; min-width: 1.9em; height: auto; line-height: 1.5; } .yw-todo li a > :first-child { width: auto; }
-  .probrow { grid-template-columns: 3.1em 2.4em minmax(0, 1fr) 2.4em; } .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } .catbar { grid-template-columns: 3.1em minmax(0, 1fr) 3.1em; } .probrow > *, .catbar > * { overflow-wrap: normal; } .mg { min-width: 0; } .mg .mt .tn { white-space: normal; }
+  .probrow { grid-template-columns: 3.3em 2.4em minmax(0, 1fr) 2.4em; } .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } .catbar { grid-template-columns: 3.1em minmax(0, 1fr) 3.1em; } .probrow > *, .catbar > * { overflow-wrap: normal; } .mg { min-width: 0; } .mg .mt .tn { white-space: normal; }
   .controls > label:has(> select) { flex-basis: 100%; } .stat { padding-inline: 8px; }
   .bd-side table { display: block; overflow-x: auto; } .mg { grid-template-columns: minmax(0, 1fr); }
   .list-plain li, .card > h2, .card > h2:has(> .u-right.btn:last-child), .controls, .pc, .pv-t, .tp-head { flex-wrap: wrap; } .controls > *, .pgrid > *, .grid > * { min-width: 0; }
 }
 
 /* the site's own largest text on a small phone: Weekly Matchup's bars kept 34 px between their numbers, so the projected totals go under them */
-@media (max-width: 400px) { :root[data-text="xl"] .probrow { grid-template-columns: 2.9em 2.4em minmax(0, 1fr) 2.4em; } :root[data-text="xl"] .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } }
+@media (max-width: 400px) { :root[data-text="xl"] .probrow { grid-template-columns: 3.3em 2.4em minmax(0, 1fr) 2.4em; } :root[data-text="xl"] .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } }
 
 /* ---------- Settings: a name, its control, and under them what it does */
 .set-g { align-items: start; } .set-l { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line2); }

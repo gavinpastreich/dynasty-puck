@@ -43,7 +43,7 @@
             '<td class="num">' + rk(r, 'pts') + (r.rec ? ' <span class="faint small">' + r.rec.W + '-' + r.rec.L + '-' + r.rec.T + '</span>' : '') + '</td><td class="num">' + rk(r, 'pw') + '</td>' +
             '<td class="num">' + rk(r, 'po') + (r.po !== null ? ' <span class="faint small">' + DP.poPct(r.po) + '</span>' : '') + '</td><td class="num">' + rk(r, 'ch') + (r.ch !== null ? ' <span class="faint small">' + DP.poPct(r.ch, 1) + '</span>' : '') + '</td>' +
             '<td class="num">' + rk(r, 'gpa') + (r.grade ? ' ' + DP.gradeChip(r.grade) : '') + '</td><td class="num">' + rk(r, 'dv') + '</td><td class="num">' + rk(r, 'luck') + (r.luck !== null ? ' <span class="faint small">' + U.sgn(r.luck, 1) + '</span>' : '') + '</td><td class="num">' + rk(r, 'sos') + (r.sos !== null ? ' <span class="faint small">' + U.pct(r.sos) + '</span>' : '') + '</td></tr>';
-        }).join('') + '</tbody></table></div><p class="small muted">1 = best (for luck, the luckiest; for the schedule left, the easiest). Green = top three, red = bottom three. Tap a heading for its page.</p>';
+        }).join('') + '</tbody></table></div><p class="small muted">1 = best (for luck, the luckiest; for the schedule left, the easiest). ' + U.hue('Green') + ' = top three, red = bottom three. Tap a heading for its page.</p>';
       };
       draw();
       DP.gridWarm(draw, function () { return document.body.contains(box); });
