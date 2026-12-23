@@ -293,6 +293,7 @@ const lotFor = (S, pid) => A.openLot(S, pid);
     eq(A.entries(W), [], 'nothing to enter before a sale');
     go(W, T0, 'C', { type: 'nominate', pid: 'p2', amt: 150 }); A.tick(W, T0 + 2 * H);
     must(go(W, T0 + 2 * H, null, { type: 'cm.assign', pid: 'p5', team: 'D', amt: 500 }, true), 'a second sale');
+    { const was = JSON.stringify(W); no(go(W, T0 + 2 * H, null, { type: 'cm.entered', pids: ['p5'], on: 0 }, true), 'unticking what was never ticked', /Nothing changed/); eq(JSON.stringify(W), was, 'a refused tick leaves nothing behind (--verify compares to the letter)'); }
     let e = A.entries(W); const sale = A.sale(W, 'p5');
     eq(e.map((x) => [x.pid, x.t, x.sal, x.ct, x.y, x.ok]), [['p2', 'C', A.sale(W, 'p2').pay, 'BID', 1, false], ['p5', 'D', sale.pay, 'BID', sale.term, false]], 'each sale: team, salary after a hometown discount, BID, years');
     no(go(W, T0 + 2 * H, 'D', { type: 'cm.entered', pids: ['p5'] }), 'ticking is the commissioner\'s', /Only the commissioner/);
@@ -324,6 +325,7 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   no(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 9999 }, true), 'assign over the max refused', /over A.*max bid|to do it anyway/);
   must(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 250, why: 'phoned in' }, true), 'assign p4 to A at $2.5M');
   eq([A.sale(S, 'p4').by, A.sale(S, 'p4').term], ['A', 1], 'p4 is A\'s on a 1-year band');
+  no(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p6', team: 'A', amt: 1e308, force: true }, true), 'a price past any sum', /too high/);
   {
     // nominations go to the winner: a reopened sale takes back the one its close gave; one the commissioner entered gave none
     const W = mk({ settings: { openSecs: 3600, extSecs: 600, nomPerTeam: 2, tokenTo: 'winner' } });
@@ -959,8 +961,8 @@ function mkCalls(o) {
 (function () {
   const S = mk(); must(go(S, T0, null, { type: 'cm.start' }, 1), 'odd input: started'); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'odd input: p1 up');
   const odd = [null, {}, [], { toString: 1, valueOf: 1 }, 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', 0, -1, 1.5, 1e308, true, 'x'.repeat(5000), [null], [{ pid: 'constructor' }], [{ pid: { toString: 1 } }]];
-  const keys = ['pid', 'lot', 'team', 'amt', 'max', 'y', 'a', 'items', 'picks', 'patch', 'cap', 'order', 'minSecs', 'secs', 'text', 'add', 'htd', 'budget', 'spots', 'tok', 'name', 'on', 'how', 'why', 'teams', 'pool', 'calls', 'caps'];
-  const types = ['nominate', 'bid', 'max', 'pass', 'chat', 'queue', 'call', 'cm.settings', 'cm.call', 'cm.calls', 'cm.sync', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.assign', 'cm.fixsale', 'cm.team', 'cm.clock', 'cm.turn', 'cm.order', 'cm.bid', 'cm.nominate', 'cm.pool', 'constructor', '__proto__'];
+  const keys = ['pid', 'lot', 'team', 'amt', 'max', 'y', 'a', 'items', 'picks', 'patch', 'cap', 'order', 'minSecs', 'secs', 'text', 'add', 'htd', 'budget', 'spots', 'tok', 'name', 'on', 'how', 'why', 'teams', 'pool', 'calls', 'caps', 'pids', 'sigs'];
+  const types = ['nominate', 'bid', 'max', 'pass', 'chat', 'queue', 'call', 'cm.settings', 'cm.call', 'cm.calls', 'cm.sync', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.assign', 'cm.fixsale', 'cm.team', 'cm.clock', 'cm.turn', 'cm.order', 'cm.bid', 'cm.nominate', 'cm.pool', 'cm.entered', 'constructor', '__proto__'];
   const base = { pid: 'p2', lot: 'L1', team: 'B', amt: 200 }, bad = [];
   types.forEach((type) => keys.forEach((k) => odd.forEach((v) => {
     const X = JSON.parse(JSON.stringify(S)); if (type === 'cm.resume') X.paused = { at: T0, why: '', rem: {}, turn: 0 };
@@ -971,6 +973,14 @@ function mkCalls(o) {
       if (X.lots.some((l) => !/^p\d+$/.test(l.pid) || !(l.ends > 0)) || Object.keys(X.pool).some((p) => !X.pool[p] || !X.pool[p].n)) bad.push(type + ' ' + k + '=' + (typeof v === 'string' ? v.slice(0, 20) : typeof v) + ': a broken lot or player');
     } catch (e) { bad.push(type + ' ' + k + '=' + (typeof v === 'string' ? v.slice(0, 20) : typeof v) + ' threw ' + e.message); }
   })));
+  // the same inside a list or a player, with contract calls still to make, and no amount that breaks the sums
+  const C = mkCalls(), inside = (v) => [[{ type: 'cm.calls', picks: [{ pid: 'r1', y: v }] }, 1], [{ type: 'cm.calls', picks: [{ pid: 'r1', y: 1, a: v }] }, 1], [{ type: 'cm.calls', picks: [v] }, 1], [{ type: 'cm.call', pid: 'r1', y: v }, 1], [{ type: 'call', pid: 'r1', y: v }],
+    [{ type: 'cm.entered', pids: [v] }, 1], [{ type: 'cm.entered', pids: ['p1'], sigs: [v] }, 1], [{ type: 'queue', items: [{ pid: 'p1', amt: v }, v] }], [{ type: 'cm.assign', pid: 'p1', team: 'B', amt: v, force: 1 }, 1]].concat(['id', 'n', 'pos', 'nhl', 'age', 'v', 'htd', 'from', 'note'].map((k) => [{ type: 'cm.pool', add: Object.assign({ id: 'z1', n: 'Zed' }, { [k]: v }) }, 1]));
+  const finite = (x) => typeof x === 'number' ? isFinite(x) : !x || typeof x !== 'object' || Object.values(x).every(finite);
+  odd.forEach((v) => inside(v).forEach(([a, cm]) => {
+    const X = JSON.parse(JSON.stringify(C)), was = JSON.stringify(X), what = JSON.stringify(a).slice(0, 90);
+    try { const r = A.apply(X, { at: T0 + 5e3, by: { t: cm ? null : 'A', c: cm || 0 }, a }); if (!r.ok && JSON.stringify(X) !== was) bad.push(what + ': refused but changed'); if (!finite(X)) bad.push(what + ': a sum that isn\'t a number'); if (r.ok) A.view(X, 'A'); } catch (e) { bad.push(what + ' threw ' + e.message); }
+  }));
   eq(bad.slice(0, 12), [], 'odd input: every one answered, nothing half done');
   no(go(S, T0 + 1e3, 'B', { type: 'nominate', pid: 'constructor', amt: 100 }), 'odd input: "constructor" isn\'t a player'); no(go(S, T0 + 1e3, 'B', { type: 'max', pid: '__proto__', amt: 100 }), 'odd input: nor is "__proto__"');
   no(go(S, T0 + 1e3, null, { type: 'cm.settings', patch: { constructor: 5, firstSeason: ['2027-28'] } }, 1), 'odd input: settings', /First season/);
