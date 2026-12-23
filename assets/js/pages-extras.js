@@ -87,8 +87,10 @@
       var nC = rows.filter(function (r) { return r.c.tier === 'contender'; }).length, nB = rows.filter(function (r) { return r.c.tier === 'bubble'; }).length;
       var topShare = E.sum(rows.map(function (r) { return r.c.tier === 'contender' ? r.c.odds : 0; }));
       var y0 = rows[0].c.y0;   // the season the status is about: this one, or the next once it is over
-      var h = '<div class="page-head"><h1>' + ui.icon('windows') + 'Contention Windows</h1><p class="sub">Who is really playing for the ' + DP.sy(y0) + ' title, and who is built for later. Status comes from ' + (y0 ? 'each roster\'s projected strength that season, with the players already under contract for it' : 'the season sim\'s title odds') + '; the heat map is each roster\'s projected strength by season (best 12 F / 6 D / 2 G by projected WAR, counting only seasons the team still controls the player). Window = the seasons where the team\'s projected title share beats an average team\'s 1 in ' + E.teams.length + ' (' + DP.sy(0) + ' from the sim, later seasons from roster strength alone). Signings, trades and drafts will change it.</p></div>';
-      h += '<div class="stats">' + DP.statTile('Contenders', String(nC), U.pct(topShare, 0) + ' of the title ' + (y0 ? 'share' : 'odds') + ' between them') + DP.statTile('On the bubble', String(nB), 'one big move from contending') + DP.statTile('Not contending', String(rows.length - nC - nB), E.nextOnly() && !y0 ? 'out of this season\'s race' : 'better off selling ' + DP.sy(y0) + ' value') + '</div>';
+      // during a playoff round the title odds start from its live score, as on every other page (DP.getSim): filled in below
+      var round = !y0 && DP.liveRound();
+      var h = '<div class="page-head"><h1>' + ui.icon('windows') + 'Contention Windows</h1><p class="sub">Who is really playing for the ' + DP.sy(y0) + ' title, and who is built for later. Status comes from ' + (y0 ? 'each roster\'s projected strength that season, with the players already under contract for it' : 'the season sim\'s title odds' + (round ? ' from before this round (the title odds in the table start from its score so far)' : '')) + '; the heat map is each roster\'s projected strength by season (best ' + U.rule('lineup') + ' by projected WAR, counting only seasons the team still controls the player). Window = the seasons where the team\'s projected title share beats an average team\'s 1 in ' + E.teams.length + ' (' + DP.sy(0) + ' from the sim, later seasons from roster strength alone). Signings, trades and drafts will change it.</p></div>';
+      h += '<div class="stats">' + DP.statTile('Contenders', String(nC), (round ? '…' : U.pct(topShare, 0)) + ' of the title ' + (y0 ? 'share' : 'odds') + ' between them') + DP.statTile('On the bubble', String(nB), 'one big move from contending') + DP.statTile('Not contending', String(rows.length - nC - nB), E.nextOnly() && !y0 ? 'out of this season\'s race' : 'better off selling ' + DP.sy(y0) + ' value') + '</div>';
       // phones: the strength-by-season heat map comes right after the team, the status columns after it (they pushed the
       // heat map off a 412px screen. HQ usability test 10)
       var narrow = window.matchMedia && window.matchMedia('(max-width: 600px)').matches;
@@ -97,7 +99,7 @@
       rows.sort(function (a, b) { return b.c.k[y0] - a.c.k[y0] || b.avg3 - a.avg3; }).forEach(function (r) {
         // window: the seasons whose projected title share beats an average team's (1 in 14), shown as ranges
         var c = r.c, label = DP.windowLabel(c.share);
-        h += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1, b: 1 }) + '<div class="tc-sub">' + DP.tierBadge(r.t) + '</div></td>' + lead('<td class="num">' + DP.poPct(c.odds, 1) + '</td><td class="num">×' + U.fmt(c.k[y0], 2) + '</td>', r.s.map(function (v, y) {
+        h += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1, b: 1 }) + '<div class="tc-sub">' + DP.tierBadge(r.t) + '</div></td>' + lead('<td class="num" data-odds="' + esc(r.t) + '">' + (round ? '…' : DP.poPct(c.odds, 1)) + '</td><td class="num">×' + U.fmt(c.k[y0], 2) + '</td>', r.s.map(function (v, y) {
           var t = (v - lo) / (hi - lo || 1);
           return '<td class="hc" style="background:' + C.heat(t) + ';color:' + C.heatInk(t) + '" data-tip="' + esc('<div class="tv">' + U.fmt(v, 0) + ' WAR</div><div class="tl">' + U.teamName(r.t) + ' · ' + E.YEARS[y] + (y ? ' · projected title share on this roster ' + U.pct(c.share[y], 0) : '') + '</div>') + '">' + U.fmt(v, 0) + '</td>';
         }).join('')) + '<td class="small" style="min-width:140px">' + esc(label).replace(/\d{4}-\d\d/g, '<span class="nw">$&</span>') + '</td><td class="small" style="min-width:110px"><b>' + esc(DP.strategy(r.t).short) + '</b></td></tr>';
@@ -109,6 +111,10 @@
           '<div class="card"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ' vs the league</h2>' + C.lines(E.YEARS.map(function (y) { return y.slice(2); }), [{ name: U.teamName(me), values: mine.s.map(function (v) { return +v.toFixed(1); }), color: U.teamColor(me) }, { name: 'League average', values: avg.map(function (v) { return +v.toFixed(1); }), color: 'var(--s1)', dash: true }], { height: 220, width: C.half(), title: 'Window vs league average' }) + '</div></div>';
       }
       el.innerHTML = h;
+      if (round) DP.getSim(function (sim) {
+        var top = 0; sim.forEach(function (x) { var td = el.querySelector('[data-odds="' + x.t + '"]'); if (td) td.textContent = DP.poPct(x.champ, 1); if (CT[x.t].tier === 'contender') top += x.champ; });
+        var b = el.querySelector('.stat .d'); if (b) b.textContent = U.pct(top, 0) + ' of the title odds between them';
+      });
     }
   };
 
@@ -130,13 +136,13 @@
     title: 'Standings',
     render: function (el) {
       // over: every regular-season week is in, so nothing here is a projection any more except the title odds
-      var E = DP.E, act = E.actual(), FX = DP.league.fantrax || {}, div = FX.divisions || {}, me = DP.state.team, over = !!E.poSeeds();
+      var E = DP.E, act = E.actual(), PO = DP.meta.playoffs || {}, FX = DP.league.fantrax || {}, div = FX.divisions || {}, me = DP.state.team, over = !!E.poSeeds();
       var h = '<div class="page-head"><h1>' + ui.icon('standings') + 'Standings</h1><p class="sub">Category W-L-T straight from Fantrax (' + (DP.live.state === 'ok' ? 'live' : 'nightly sync') + ')' + (over ? ': how the regular season ended, and where each team stands in the <a href="#/playoffs">playoffs</a>.' : ', with projected final records (the real record plus the expected categories in the weeks left) and odds from the season sim, which starts from the real standings and simulates only the weeks left.') + (DP.midWeekNote && DP.midWeekNote() ? ' ' + esc(DP.midWeekNote()) : '') + '</p></div>';
       if (!act && E.nowWeek() > 0) h += '<div class="callout">The standings aren\'t in the data right now, so this page shows projections only.</div>';
       else if (!act) h += '<div class="callout">No matchups completed yet. ' + esc(DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Until its results are in, this page shows projections only.</div>';
       else if (act.odd) h += '<div class="callout warn">The Fantrax standings don\'t add up to 15 categories per week, so the sim is projecting from scratch.</div>';
       else if (!over) h += '<div class="callout">' + act.done + ' of ' + E.REG_WEEKS + ' regular-season weeks played.' + (DP.withWeek && DP.withWeek() ? ' <span class="ph-only">Under each record: with week ' + DP.withWeek().wk + (DP.withWeek().final ? '' : ' as it stands') + ', and the places it moves.</span>' : '') + '</div>';
-      h += '<div class="card flush"><div id="st-table" style="padding:12px"></div><p class="small muted u-pad u-padb" id="st-why" hidden></p></div>' + (Object.keys(div).length ? '<p class="small muted">Divisions come from Fantrax. Playoffs: 8 teams, no byes; the two division winners are seeds 1-2, everyone else by category win%.</p>' : '');
+      h += '<div class="card flush"><div id="st-table" style="padding:12px"></div><p class="small muted u-pad u-padb" id="st-why" hidden></p></div>' + (Object.keys(div).length ? '<p class="small muted">Divisions come from Fantrax. Playoffs: ' + (PO.teams || 8) + ' teams, no byes; ' + (PO.divisionWinnersTopSeeds ? 'the two division winners are seeds 1-2, everyone else by category win%' : 'seeded by category win%') + '.</p>' : '');
       if (DP.bumpChart && act && !act.odd && act.done >= 2) h += '<div class="u-mt card"><h2>The race so far <a class="u-right btn sm" href="#/rivals">Rivalries →</a></h2><div class="hint">Every team\'s place after each week (from the weekly results: Fantrax\'s official scores). Dashed line = the playoff cut.</div>' + DP.bumpChart(me) + '</div>';
       el.innerHTML = h;
       // projected final record: the expected one the dashboard and Team Hub show (E.expStandings), not the sim's average, which
@@ -227,7 +233,7 @@
         var lines = [
           (gi + 1) + '. ' + U.teamName(g[1]) + (wk.po ? ' vs ' : ' at ') + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.odds(mc.win) + ' / ' + U.odds(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.odds(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(E.sum(E.flipProbs(pr).map(function (x) { return x.w + x.t / 2; })), 1) + '.',
           '   Edges: ' + edgeOf(1, g[1]) + '; ' + edgeOf(-1, g[2]) + '. Swing cats: ' + swing.join(', ') + '.',
-          '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + U.teamName(gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk with each team\'s best two goalies started: ' + U.teamName(g[1]) + ' ' + U.odds(A.r.gFail) + ', ' + U.teamName(g[2]) + ' ' + U.odds(B.r.gFail) + '.' : '')
+          '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + U.teamName(gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk with each team\'s best goalies started: ' + U.teamName(g[1]) + ' ' + U.odds(A.r.gFail) + ', ' + U.teamName(g[2]) + ' ' + U.odds(B.r.gFail) + '.' : '')
         ];
         if (inj.length) lines.push('   Out, would start if healthy: ' + inj.map(function (x) { return x[1].map(function (p) { return p.n; }).join(', ') + ' (' + U.teamName(x[0]) + ')'; }).join('; ') + '.');
         var sx = stOf[g[1] + '|' + g[2]];
@@ -261,10 +267,10 @@
           watch = '<div class="u-mt card" data-fold="Who has set their best lineup, and who is leaving wins on the bench"><h2>Lineup watch <span class="muted small">' + esc(DP.lockText(wi)) + '</span></h2><div class="hint">Each team\'s lineup as set in Fantrax vs its optimal weekly lineup: expected category wins left on the table.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Set</th><th class="num">Optimal</th><th class="num">Gap</th><th class="cw-l">Swaps</th></tr></thead><tbody>' +
             rows.sort(function (x, y) { return (y.c ? y.c.eOpt - y.c.eSet : 9) - (x.c ? x.c.eOpt - x.c.eSet : 9); }).map(function (r) {
               var c = r.c, gap = c ? c.eOpt - c.eSet : null;
-              return '<tr class="' + (r.t === DP.state.team ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td>' + (c ? '<td class="num">' + U.fmt(c.eSet, 2) + '</td><td class="num">' + U.fmt(c.eOpt, 2) + '</td><td class="num ' + (gap > 0.3 ? 'bad' : gap > 0.05 ? 'warn' : 'good') + '">' + (gap > 0.05 ? U.fmt(gap, 2) : '✓') + '</td><td class="small cw-l">' + (c.start.length ? c.start.length + ' (' + c.start.slice(0, 2).map(function (x) { return esc(x.p.n); }).join(', ') + (c.start.length > 2 ? '…' : '') + ')' : '–') + '</td>' : '<td colspan="4" class="muted small">no lineup set in Fantrax</td>') + '</tr>';
+              return '<tr class="' + (r.t === DP.state.team ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td>' + (c ? '<td class="num">' + U.fmt(c.eSet, 2) + '</td><td class="num">' + U.fmt(c.eOpt, 2) + '</td><td class="num ' + (gap > 0.3 ? 'bad' : gap > 0.05 ? 'warn' : 'good') + '">' + (gap > 0.05 ? U.fmt(DP.lineupGain(c), 2) : '✓') + '</td><td class="small cw-l">' + (c.start.length ? c.start.length + ' (' + c.start.slice(0, 2).map(function (x) { return esc(x.p.n); }).join(', ') + (c.start.length > 2 ? '…' : '') + ')' : '–') + '</td>' : '<td colspan="4" class="muted small">no lineup set in Fantrax</td>') + '</tr>';
             }).join('') + '</tbody></table></div></div>';
         }
-        out.innerHTML = now + '<div class="grid g2 pv-g">' + cards.join('') + '</div>' + (gRisk ? '<p class="small muted">Goalie-minimum risk here is with each team\'s best two goalies. For the goalies each team has set' + (lw === wi ? '' : ' for the next lock') + ': <a href="#/commish">Commissioner Checks</a>.</p>' : '') + grads + watch + '<details class="u-mt"><summary>Text version</summary><textarea id="pv-text" rows="18" aria-label="The preview as text">' + esc(text.join('\n')) + '</textarea></details>';
+        out.innerHTML = now + '<div class="grid g2 pv-g">' + cards.join('') + '</div>' + (gRisk ? '<p class="small muted">Goalie-minimum risk here is with each team\'s best goalies. For the goalies each team has set' + (lw === wi ? '' : ' for the next lock') + ': <a href="#/commish">Commissioner Checks</a>.</p>' : '') + grads + watch + '<details class="u-mt"><summary>Text version</summary><textarea id="pv-text" rows="18" aria-label="The preview as text">' + esc(text.join('\n')) + '</textarea></details>';
         U.qs('#pv-copy', el).onclick = function () { U.copy(text.join('\n'), 'Preview copied. Paste it in the league chat.'); };
       }, function () { return document.body.contains(el); });
     }, 30);

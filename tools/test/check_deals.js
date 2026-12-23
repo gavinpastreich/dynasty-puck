@@ -54,5 +54,14 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
     ok(!DP.tradeCap(hurt.t, [Object.assign({}, E.rosters[E.teams.find((t) => t !== hurt.t)].find((p) => p.fs === 'A' && p.cy[0] >= 1))], []).ok, `${hurt.t}: one that makes it worse is out`);
     if (was) adj[hurt.t] = was; else delete adj[hurt.t];
   }
+  // once only next season's cap counts: a team already over it (contracts signed at an auction) isn't left without a single deal
+  {
+    const t = teams[0], other = E.teams.find((u) => u !== t), next = E.nextOnly, p = E.rosters[t].find((q) => q.cy[1] > 0), was = p.cy; E.nextOnly = () => true;
+    p.cy = was.slice(); p.cy[1] += E.teamCap(t)[1].space + 1; const y = E.rosters[other].find((q) => q.cy[1] >= 1), same = DP.tradeCap(t, [], []), less = DP.tradeCap(t, [], [p]), more = DP.tradeCap(t, [y], []);
+    ok(same.y === 1 && Math.abs(same.space + 1) < 0.001 && same.ok && same.still && less.ok && !less.still && !more.ok, `${t} $1M over next season's cap: only a deal that makes it worse is out (${[same, less, more].map((c) => c.ok + ' ' + c.space.toFixed(2)).join(', ')})`);
+    const D = DP.dealPick(await new Promise((r) => DP.dealSearch(t, { then: r })), { n: 8 }), still = D.filter((d) => d.capMe.still);
+    ok(D.length > 0 && D.every((d) => d.capMe.low >= -1.001), `${t}: and it still finds deals (${D.length}, ${still.length} of them still over)`);
+    p.cy = was; E.nextOnly = next;
+  }
   console.log(`${n - fails}/${n} checks passed (${deals} deals)`); process.exit(fails ? 1 : 0);
 })();

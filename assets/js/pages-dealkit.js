@@ -141,7 +141,7 @@
   function capStill(d) {
     var one = function (c, you, who) {
       if (!c.still) return '';
-      return (you ? 'You\'d be ' : esc(who) + ' would be ') + '<b>' + U.m(-c.low) + ' over the cap</b> once ' + (you ? 'your' : 'its') + ' injured players are back, ' + (c.low - c.was < 0.005 ? 'the same as without this deal.' : 'and ' + U.m(-c.was) + ' without this deal.');
+      return (you ? 'You\'d be ' : esc(who) + ' would be ') + '<b>' + U.m(-c.low) + ' over the ' + (c.y ? DP.sy(c.y) + ' cap</b>, ' : 'cap</b> once ' + (you ? 'your' : 'its') + ' injured players are back, ') + (c.low - c.was < 0.005 ? 'the same as without this deal.' : 'and ' + U.m(-c.was) + ' without this deal.');
     }, t = [one(d.capMe, 1), one(d.capThem, 0, U.teamName(d.t))].filter(Boolean).join(' ');
     return t ? '<p class="small muted">' + t + '</p>' : '';
   }

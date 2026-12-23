@@ -29,6 +29,7 @@ row in AUCTION_DECISIONS.md.
 | | You | **Keep this auction**, on Results too: download the record and upload it to [`raw/auctions/`](../raw/auctions) on GitHub. The auction then has a page on the site for good. Only then switch the server off. | AUCTION_ROOM.md, "Results" |
 | | Everyone | Look back: the auction in numbers, the biggest fight, a card per team. Each one goes to the group chat as a picture or as text. | Results, "How it went" |
 | **August** | You | Type the contracts into Fantrax, team by team, ticking each one. | Results, "Enter on Fantrax" |
+| **Before the move to 2027-28** | Everyone | The rookie draft. Once HQ has moved, this year's picks count as used and can't be traded on it. | Draft Center, "Draft day" |
 | **Early September** | You or Claude | Move HQ to 2027-28. You need the new contract sheet, the Fantrax player exports and the schedule. | COMMISSIONER.md, "New season checklist" |
 | | You | Open the same list again. It now checks every player's team, salary and contract against Fantrax and marks what's wrong. | Results, "Enter on Fantrax" |
 | | Each team | Look over its own roster and cap. | My Team |

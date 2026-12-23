@@ -590,12 +590,13 @@
   // projection brings back return (the Team Hub's sell list and the Trade Machine count it that way). ok: a deal can't put a team over on
   // the day, nor leave it over once they are back, unless it is over then without the deal too and the deal doesn't make that
   // worse (still): a team with a star on IR had no deals at all, a swap of two $0 prospects included (testers, Colganites)
-  // (Once trades are closed or the season is over: next season's cap, with the contracts signed for it, as on the Trade Machine; c.y = which)
+  // (Once trades are closed or the season is over: next season's cap, with the contracts signed for it, as on the Trade Machine; c.y = which.
+  // Nobody has to be under that one today, so a team already over it is held to the same: not worse)
   DP.tradeCap = function (t, inn, out) {
     var E = DP.E, x = {}, y = E.nextOnly() && E.YEARS[1] ? 1 : 0; out.forEach(function (p) { x[p.id] = 1; });
     var cap = function (r) { if (!y) return E.capWithIR(t, r); var s = E.teamCap(t, r)[y].space; return { space: s, back: [], low: s }; };
     var was = cap(E.rosters[t]).low, c = cap(E.rosters[t].filter(function (p) { return !x[p.id]; }).concat(inn)), over = c.low < -0.0005;
-    c.y = y; c.was = was; c.still = over && c.space >= -0.0005 && c.low >= was - 0.0005; c.ok = c.space >= -0.0005 && (!over || c.still);
+    c.y = y; c.was = was; c.still = over && (y || c.space >= -0.0005) && c.low >= was - 0.0005; c.ok = c.still || !over && c.space >= -0.0005;
     return c;
   };
   function capFit(me, them, inP, outP) { return { mine: DP.tradeCap(me, inP, outP), theirs: DP.tradeCap(them, outP, inP) }; }
@@ -814,15 +815,15 @@
     render: function (el) {
       var E = DP.E, me = DP.state.team, P = (DP.league.picks || []).filter(function (p) { return p.year > DP.E.Y0; });
       if (!P.length) { el.innerHTML = '<div class="page-head"><h1>' + ui.icon('picks') + 'League Draft Picks</h1></div><div class="callout warn">The list of draft picks isn\'t in the data right now.</div>'; return; }
-      var years = U.uniq(P.map(function (p) { return p.year; })).sort();
-      var h = '<div class="page-head"><h1>' + ui.icon('picks') + 'Draft Picks</h1><p class="sub">Who picks where, who owns every pick through ' + years[years.length - 1] + ', and what they are worth. Three rounds, worst team first, the champion last. Owners come from Fantrax every night.</p></div>';
+      var years = U.uniq(P.map(function (p) { return p.year; })).sort(), rds = U.uniq(P.map(function (p) { return p.round; })).sort(), curve = E.pickCurve();
+      var h = '<div class="page-head"><h1>' + ui.icon('picks') + 'Draft Picks</h1><p class="sub">Who picks where, who owns every pick through ' + years[years.length - 1] + ', and what they are worth. ' + (DP.league.rounds || 3) + ' rounds, worst team first, the champion last. Owners come from Fantrax every night.</p></div>';
       if (me && DP.picksSummary) h += '<div class="u-mb callout"><b>' + esc(U.teamName(me)) + '</b>' + DP.picksSummary(me).replace(' <a href="#/picks">All picks →</a>', '') + '</div>';
       if (DP.pickRaceHtml) h += '<div class="u-mb card" id="p-race"><h2>Who gets the top picks in ' + DP.yr(1) + '?</h2><div class="hint">Every team\'s chance at each first-round pick, from the season simulation. ' + (E.poSeeds() ? 'The teams that missed the playoffs pick first, worst record on top; then the playoff teams, in the order they go out. The champion picks last.' : 'Every loss moves a team up.') + '</div><div class="p-race" style="min-height:' + (E.teams.length * 38 + 60) + 'px"><p class="muted small">Simulating the season…</p></div></div>';
-      h += '<div class="grid g2"><div class="card span2" id="p-own" data-fold="All 14 teams, every round; traded picks marked"><h2>Who owns each team\'s pick</h2><div class="hint">Rows = original team. A highlighted cell = traded; it shows the current owner. Hover or tap a cell for its value.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Original team</th>' + years.map(function (y) { return [1, 2, 3].map(function (r) { return '<th class="num">' + y + ' R' + r + '</th>'; }).join(''); }).join('') + '</tr></thead><tbody>';
+      h += '<div class="grid g2"><div class="card span2" id="p-own" data-fold="All ' + E.teams.length + ' teams, every round; traded picks marked"><h2>Who owns each team\'s pick</h2><div class="hint">Rows = original team. A highlighted cell = traded; it shows the current owner. Hover or tap a cell for its value.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Original team</th>' + years.map(function (y) { return rds.map(function (r) { return '<th class="num">' + y + ' R' + r + '</th>'; }).join(''); }).join('') + '</tr></thead><tbody>';
       E.teams.forEach(function (t) {
         h += '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { b: 1 }) + '</td>';
         years.forEach(function (y) {
-          [1, 2, 3].forEach(function (r) {
+          rds.forEach(function (r) {
             var pk = P.find(function (p) { return p.year === y && p.round === r && p.orig === t; });
             if (!pk) { h += '<td class="num faint">–</td>'; return; }   // (one Fantrax left out took the whole page down)
             var moved = pk.owner !== t, v = E.pickValue(pk);
@@ -833,8 +834,7 @@
       });
       h += '</tbody></table></div></div>';
       h += '<div class="card span2" data-fold="How many picks each team has and what they add up to"><h2>Pick inventory & value</h2><div class="hint">Value = expected dynasty value of the prospect taken at the projected slot (the ' + E.curveYear() + ' league draft sets the curve), discounted per year out. ' + DP.yr(1) + ' slots come from the season simulation.</div><div id="p-inv"></div></div>';
-      var curve = E.pickCurve();
-      h += '<div class="card span2" data-fold="What each spot from 1 to 42 is worth"><h2>Pick value curve</h2><div class="hint">Model value by overall pick (1–42), ' + DP.yr(1) + ' draft. The first ~8 picks carry most of the value in this format.</div>' +
+      h += '<div class="card span2" data-fold="What each spot from 1 to ' + curve.length + ' is worth"><h2>Pick value curve</h2><div class="hint">Model value by overall pick (1–' + curve.length + '), ' + DP.yr(1) + ' draft. The first ~8 picks carry most of the value in this format.</div>' +
         C.lines(curve.map(function (_, i) { return String(i + 1); }), [{ name: 'Value', values: curve.map(function (v) { return +v.toFixed(2); }), area: true }], { width: C.full(), height: 200, maxLabels: 14, title: 'Pick value curve' }) + '</div></div>';
       el.innerHTML = h;
       var rc = U.qs('.p-race', el);

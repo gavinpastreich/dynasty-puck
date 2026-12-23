@@ -10,7 +10,7 @@
   function grp(p) { return p.G ? 'G' : p.pos === 'D' ? 'D' : 'F'; }
   // a player's weekly line as additions to the team's week totals
   function delta(p, l, isD) {
-    if (p.G) return { W: l[1], GA: l[2], SA: l[3], SHO: l[4], GGP: l[0], GTOI: l[5] };
+    if (p.G) return { W: l[1], GA: l[2], SA: l[3], SHO: l[4], GGP: l[0], GTOI: l[5], SVx: l[6] || 0 };
     var d = { G: l[1], A: l[2], GA2: 2 * l[1] + l[2], PIM: l[3], SOG: l[4], STP: l[5], Hit: l[6], Blk: l[7], Tk: l[8], Cor: l[9], SGP: l[0] };
     if (isD) d.PtD = l[1] + l[2];
     return d;
