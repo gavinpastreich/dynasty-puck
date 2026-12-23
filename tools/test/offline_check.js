@@ -27,7 +27,7 @@ const server = http.createServer((q, r) => {
   const t0 = Date.now(); await new Promise((f) => server.listen(PORT, f)); const browser = await chromium.launch(), errs = [];
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await c.addInitScript(() => { if (!localStorage.getItem('dp_team')) { localStorage.setItem('dp_team', '"SPG"'); localStorage.setItem('dp_newlook', '{"done":1}'); } });
   const p = await c.newPage(); kit(p, (d) => d.accept()); // (Safari's engine reports a file the saved copy doesn't have as a page error, in two lines: the check of each page covers it)
-  p.on('pageerror', (e) => { const m = e.message.split('\n')[0]; if (!/^(TypeError: )?Load failed$|^\/localhost:\d+\/dynasty-puck\/data\/[\w/]+\.js\.?$/.test(m)) errs.push(m); });
+  p.on('pageerror', (e) => { const m = e.message.split('\n')[0]; if (!/^(TypeError: )?Load failed$|^\/localhost:\d+\/dynasty-puck\/data\/[\w/]+\.js(\?v=[\w%.-]*)?$/.test(m)) errs.push(m); });
   await p.route((u) => /^http/.test(u.protocol) && u.hostname !== 'localhost', (r) => r.abort());
   const up = (ms) => p.waitForSelector('#main .foot', { state: 'attached', timeout: ms || 20000 }).then(() => true, () => false), cut = (m) => { S.mode = m; server.closeAllConnections(); };
   const h1 = () => p.evaluate(() => (document.querySelector('#main h1') || { innerText: '' }).innerText.trim());
