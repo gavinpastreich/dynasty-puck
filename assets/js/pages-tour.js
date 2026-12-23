@@ -130,15 +130,15 @@
       h += '<div class="callout info">' + (me ? 'You\'re set up as <b>' + esc(U.teamName(me)) + '</b>. ' : '<b>First:</b> <button class="btn sm" data-pick>Pick your team</button> ') +
         'Search any player, team or page with the box at the top (or press /).' + (DP.knewOld() ? ' <b>Know the site already?</b> <a href="#/tour?at=tour-went">What\'s different</a>, and <a href="#/tour?at=went-list">where each page went</a>.' : '') + '<details class="fine"><summary>Where the numbers come from</summary><p>Fantrax league data and NHL stats refresh every night (the scoreboard is live during games). Projections, values and odds are model estimates, explained on <a href="#/rules">Rules & Methods</a>.</p></details>' +
         (DP.HUBS ? '<details class="fine"><summary>Getting around</summary><p>The menu (More at the bottom of a phone) has ' + DP.HUBS.length + ' sections (' + DP.HUBS.map(function (x) { return esc(x[2]); }).join(', ') + '); inside a section, the tabs across the top of the page switch between its pages.</p></details>' : '') + '</div>';
-      // on a phone each step shows its first three pages (all of step 1), "Show all" opens the rest
+      // on a phone step 1 is open and the others start as their name and the pages in them; the whole tour was five screens
       h += STEPS.map(function (s) { return [s[0], s[1], s[2].filter(function (x) { return (x[0] !== 'pick' || !me) && (!DP.inSeason || DP.inSeason(x[0])); })]; }).map(function (s, i) {
-        var n = i === 0 ? 99 : 3;
-        return '<div class="card tour-step"><h2><span class="tour-n">' + (i + 1) + '</span>' + esc(s[0]) + '</h2><div class="hint">' + esc(s[1]) + '</div><div class="tour-grid">' + s[2].map(function (x, j) {
+        var in3 = s[2].slice(0, 3).map(function (x) { return x[2]; }).join(', ') + (s[2].length > 3 ? ' and ' + (s[2].length - 3) + ' more' : '');
+        return '<div class="card tour-step"' + (i ? ' data-fold="' + esc(in3) + '"' : '') + '><h2><span class="tour-n">' + (i + 1) + '</span>' + esc(s[0]) + '</h2><div class="hint">' + esc(s[1]) + '</div><div class="tour-grid">' + s[2].map(function (x) {
           var href = x[0] === 'pick' || x[0] === 'install' ? null : '#/' + x[0];
           var inner = '<span class="tour-ic">' + (DP.ui.icon(x[0]) || DP.ui.em(x[1])) + '</span><span><b>' + esc(x[2]) + '</b><span class="small muted">' + esc(x[3]) + '</span></span>';
-          var cls = 'tour-item' + DP.ui.xm(j, n);
+          var cls = 'tour-item';
           return href ? '<a class="' + cls + '" href="' + href + '">' + inner + '</a>' : x[0] === 'pick' ? '<button class="' + cls + '" data-pick>' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>';
-        }).join('') + '</div>' + DP.ui.xmore(s[2].length, n, 'pages') + '</div>';
+        }).join('') + '</div></div>';
       }).join('');
       var went = DP.tourWent();
       if (went.length) h += '<div class="card" id="tour-went" data-fold="Five things to know, and every page with another name or place"><h2>If you knew the site before the new menu</h2>' + fiveThings(me) +
