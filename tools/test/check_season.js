@@ -867,6 +867,15 @@ HW.forEach((w) => {
   ok(RG.every((r, i) => !i || RG[i - 1].flip > r.flip || (RG[i - 1].flip === r.flip && RG[i - 1].gain >= r.gain)), `regrets week ${w.n}: flips first, then by gain`);
 });
 ok(nReg > 0, `lineup regrets found (${nReg})`);
+// what a player gives in a week is kept (weekOf in engine.js): the same roster made of copies with ids of their own, so nothing kept for them,
+// gives the same weeks and lineups; and a changed injury, share of games or weight of the categories counts at once
+{
+  const t = E.teams[0], ros = E.rosters[t], w = E.REG_WEEKS - 2; let k = 0; const fresh = (l) => l.map((p) => Object.assign({}, p, { id: 'new' + ++k, _n: 0 })), line = (r) => { const a = E.teamWeek(r, w, { injuries: true }), n = (x) => x.p.n + x.v; return JSON.stringify([a.m, a.v, a.r, a.gpmf, a.lu.F.map(n), a.lu.D.map(n), a.lu.G.map(n), a.lu.bench.map(n)]); };
+  const same = () => line(ros) === line(fresh(ros)), was = line(ros), p = E.teamWeek(ros, w).lu.F[0].p, q = E.teamWeek(ros, w).lu.D[0].p, keep = [p.avail, q.inj, q._ib, q._igc]; const st = [same()];
+  p.avail = keep[0] / 2; q.inj = ['IR', 'test', 'Season', '', 0]; q._ib = {}; q._igc = {}; const chg = line(ros); st.push(same(), chg !== was);
+  p.avail = keep[0]; q.inj = keep[1]; q._ib = keep[2]; q._igc = keep[3]; st.push(line(ros) === was, E.withWeights({ PIM: 0, Hit: 0 }, () => same() && line(ros) !== was), line(ros) === was);
+  ok(st.every(Boolean), 'team weeks: what is kept per player and week is what a fresh start works out, also after a change (' + st.join() + ')');
+}
 // a player listed at forward and defense (one is owned, so most weeks have none): made so for a moment, a benched one can go in for either,
 // and a starter only makes way for someone who fits the place he had; his points count for Pt-D from a defense place. Every swap worked out again
 {
