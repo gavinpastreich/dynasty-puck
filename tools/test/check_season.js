@@ -1761,6 +1761,9 @@ if (E.actual() && !E.actual().odd) {
   ok(DP.poResults(R) === null && DP.poResults(R + 2) === null, 'playoff results: none for a regular week or a round not played yet');
   DP.pages.weekly.render(el, { q: {} }); const t = el.innerHTML.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
   ok(/Playoffs round 1 results/.test(t) && t.indexOf(U.teamName(T[3])) > 0 && /10-4/.test(t) && !/preview ·|recap isn't in yet/.test(t), 'The Weekly opens on the round just played, with its results and no preview');
+  // a level matchup is decided by an assumption: said in the text, which a phone shows, not only on hover
+  const said = (h) => h.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), lv = said(DP.levelNote(T[4]));
+  ok(/as the site assumes/.test(t) && lv.indexOf(U.teamName(T[4])) > 0 && /higher seed/.test(lv) && /assumption/.test(lv) && DP.levelNote(null) === '', 'a level playoff matchup says that the higher seed going through is the site\'s assumption');
   Object.keys(keep).forEach((k) => { E[k] = keep[k]; }); DP.state = st; DP.lockWeekNo = lwn;
 }
 // ---- two teams with the same record: the Playoff Race has them in Fantrax's order, like the standings
