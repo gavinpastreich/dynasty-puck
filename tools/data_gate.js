@@ -147,7 +147,7 @@ const inputRows = {
 
 // ---- the groups that go back together: [name, its paths], in this season's raw folder R. Everything else = the core.
 const groups = (R) => [
-  ['shot quality (MoneyPuck)', ['data/mp.js']],
+  ['shot quality (MoneyPuck)', ['data/mp.js', R + '/moneypuck']],
   ['skating and shot speed (NHL EDGE)', ['data/edge.js']],
   ['NHL roster moves', ['data/nhlmoves.js', R + '/rosters']],
   ['game logs', ['data/gl', 'data/streaks.js', R + '/gamelog']],
@@ -165,7 +165,7 @@ const groups = (R) => [
 const CORE = 'players, rosters and stats';
 /** Every path the nightly commits (refresh-data.yml "Commit if data changed"). */
 const published = (R) => ['data', 'raw/nhl-history', 'tools/research/injuries.json', 'tools/research/depth.json', 'tools/build_report.txt']
-  .concat(['fantrax', 'weekly', 'prospects', 'draft', 'values', 'depth', 'avail', 'rosters', 'gamelog', 'cor', 'startgoalies'].map((d) => R + '/' + d));
+  .concat(['fantrax', 'weekly', 'prospects', 'draft', 'values', 'depth', 'avail', 'rosters', 'gamelog', 'cor', 'startgoalies', 'moneypuck'].map((d) => R + '/' + d));
 
 /** Compares two sides (each {list, read}) -> [{group, file, msg, hard}]; hard = never let through. */
 function check(now, last, opt) {
