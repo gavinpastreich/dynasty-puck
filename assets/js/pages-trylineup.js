@@ -86,6 +86,19 @@
   // the win chance there is the one here
   T.href = function (id, wi, vs, team) { return U.hash('matchup', null, { view: 'try', w: wi + 1, from: 'best', vs: vs, add: short([id]), team: team === DP.state.team ? '' : team }); };
 
+  // the way in from anywhere else (the quick view, Free Agents): one small link, or '' when there is nothing to try: no team
+  // chosen, no lineup left to set, the player on another team, or with no games to play that week. Your own player goes in
+  // where he's worth most in the lineup you're working on; one already in it opens with who could go in for him.
+  // team: whose lineup (yours unless said); icon: only the picture, for a table
+  T.link = function (p, team, icon) {
+    var E = DP.E, me = team || DP.state.team, lw = me && p ? E.lockWeek() : null, opp = lw === null ? null : E.opponent(me, lw), g;
+    if (!opp || !p.r || (p.gm && p.gm !== me) || E.injuredOut(p, lw)) return '';
+    g = E.games(p, lw); if (!g.N || !(g.m > 0)) return '';
+    var inn = p.gm && T.state(me, lw).list().indexOf(p.id) >= 0, mine = me === DP.state.team, say = inn ? 'Try without him' : 'Try in ' + (mine ? 'my' : 'this') + ' lineup';
+    var to = p.gm ? U.hash('matchup', null, { view: 'try', w: lw + 1, add: short([p.id]), team: mine ? '' : team }) : T.href(p.id, lw, E.setLineupIds(opp) ? 'set' : 'best', me);
+    return '<a class="btn sm tl-in" href="' + to + '" title="' + esc(weekName(lw) + (inn ? ' with somebody else in for ' + p.n : ' with ' + p.n + ' in the lineup')) + '"' + (icon ? ' aria-label="' + esc(say + ': ' + p.n) + '"' : '') + '>' + ui.icon('swap') + (icon ? '' : say) + '</a>';
+  };
+
   // ------------------------------------------------------------ the numbers
   var key = function (ids) { return ids.slice().sort().join(); };
   var ids = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p.id; }); };
@@ -119,15 +132,12 @@
     S.lose = function (id) { var p = P(id), n = p ? p.n : 'A player'; if (!S.lost.some(function (x) { return x.n === n; })) S.lost.push({ n: n, fa: !!S.fa[id], at: p && p.gm && p.gm !== team ? U.teamName(p.gm) : '' }); };
     S.used = function () { var o = {}; KEYS.forEach(function (k) { S.mv[k].forEach(function (m) { [m[0], m[1]].forEach(function (id) { if (S.fa[id] && !S.on[id]) o[id] = 1; }); }); }); return Object.keys(o); };
     // what a lineup does to the roster: free agents added, players called up from a Minors or IR slot, whether Active + Bench
-    // still holds them all, who goes (the ones picked, as long as a spot or cap is short; E.roomMoves says how and what it
-    // costs), who else could, and the cap space after it. skip: as if this one hadn't been picked
+    // still holds them all (DP.lineupRoom, the count the Pickup Planner uses), who goes (the ones picked, as long as a spot or
+    // cap is short), who else could, and the cap space after it. skip: as if this one hadn't been picked
     S.room = function (list, skip) {
-      var ps = list.map(P), add = ps.filter(function (p) { return !S.on[p.id]; }), up = ps.filter(function (p) { return S.on[p.id] && (p.fs === 'M' || p.fs === 'IR'); }), keep = {}, go = [], more = add.length + up.length, r;
-      var n = ros.filter(function (p) { return p.fs === 'A' || p.fs === 'R'; }).length + more, over = more ? Math.max(0, n - E.rosterLimit()) : 0;
-      var sal = E.sum(up.map(function (p) { return E.offCap(p) && typeof p.cy[0] === 'number' ? p.cy[0] : 0; })) + E.sum(add.map(DP.faSalary)), cap = E.teamCap(team)[0].space - sal;
-      list.forEach(function (id) { keep[id] = 1; }); r = E.roomMoves(team, wi, keep);
-      if (more) S.mv[S.from].forEach(function (m) { m.slice(2).forEach(function (id) { var x = r.filter(function (y) { return y.p.id === id; })[0]; if (x && id !== skip && go.indexOf(x) < 0 && (go.length < over || cap < 0)) { go.push(x); cap += T.frees(x); } }); });
-      return { add: add, up: up, n: n, over: over, go: go, left: over - go.length, sal: sal, cap: cap, can: r.filter(function (x) { return go.indexOf(x) < 0; }), stuck: ros.filter(function (p) { return (p.fs === 'A' || p.fs === 'R') && !keep[p.id] && !r.some(function (x) { return x.p === p; }); }) };
+      var R = DP.lineupRoom(team, wi, list), r = R.moves, go = [], over = R.over, cap = R.cap;
+      if (R.add.length + R.up.length) S.mv[S.from].forEach(function (m) { m.slice(2).forEach(function (id) { var x = r.filter(function (y) { return y.p.id === id; })[0]; if (x && id !== skip && go.indexOf(x) < 0 && (go.length < over || cap < 0)) { go.push(x); cap += DP.roomFrees(x); } }); });
+      return { add: R.add, up: R.up, n: R.n, over: over, go: go, left: over - go.length, sal: R.sal, cap: cap, can: r.filter(function (x) { return go.indexOf(x) < 0; }), stuck: R.stuck };
     };
     // whoever is picked belongs to the swap that needs the room: the last one that brings somebody in from outside. With no
     // swap made (the site's best lineup can call somebody up itself) the pick stands alone, as ['', '', id]
@@ -166,8 +176,7 @@
     var at = function (x) { return 'FDG'.indexOf(P(x[0] || x[1]).slot); };
     return r.concat(out.map(function (x) { return [x, '']; }), inn.map(function (x) { return ['', x]; })).sort(function (a, b) { return at(a) - at(b); });
   };
-  // one way to make room: the cap it frees, and in words. (A player an IR slot may not take is marked as on the Pickup Planner)
-  T.frees = function (x) { return x.how === 'minors' ? 0 : x.free; };
+  // one way to make room, in words. (A player an IR slot may not take is marked as on the Pickup Planner)
   T.goText = function (x) { return x.how === 'IR' ? 'Move ' + x.p.n + ' to IR' : x.how === 'minors' ? 'Move ' + x.p.n + ' to a Minors slot' : 'Drop ' + x.p.n + ' (' + DP.deadText(x.p) + ')'; };
   T.addText = function (p) { return 'Add ' + p.n + ' (' + (p.wv ? 'on waivers' : 'free agent') + ', ' + U.m(DP.faSalary(p)) + ')'; };
   T.short = function (r) { return r.left > 0 ? (r.left > 1 ? r.left + ' more have' : 'One more has') + ' to go to make room' : ''; };
@@ -208,15 +217,17 @@
     // a link says where to start, but a lineup already being worked on comes back
     if (KEYS.indexOf(q.from) >= 0 && (q.from !== 'set' || S.hasSet) && (q.from === 'beat' || q.lu || q.add || !S.mv[S.from].length)) S.from = q.from;
     if (/^(best|set)$/.test(q.vs)) S.vs = q.vs === 'set' && S.oppSet ? 'set' : 'best';
-    var came = '', aside = null;   // the free agent the Pickup Planner sent, and the swaps put aside to show the week with that one alone
+    var came = '', aside = null, starts = false;   // the player another page sent, the swaps put aside to show the week with that one alone, and whether your lineup has him already
     if (q.lu) S.open(q); else if (q.add) came = bring(long(q.add)[0]);
     if (!S.link) save(S); if (!S.link && (q.from || q.vs || q.add)) U.setQuery({ from: '', vs: '', add: '' });   // (a page drawn again keeps what was picked since)
+    var tried = Object.keys(all().t).length > 0;
     var weeks = E.weeks.map(function (_, i) { return i; }).filter(function (i) { return i >= lw && E.opponent(me, i); }); weeks = weeks.filter(function (i, k) { return k < 4 || i === wi; });
     h += '<div class="controls"><label>Week <select id="m-w">' + weeks.map(function (i) { return '<option value="' + (i + 1) + '"' + (i === wi ? ' selected' : '') + '>' + esc(weekName(i)) + ' · vs ' + esc(U.teamName(E.opponent(me, i))) + '</option>'; }).join('') + '</select></label>' +
       (S.oppSet ? '<label>Against <select id="tl-vs"><option value="best">their best lineup</option><option value="set"' + (S.vs === 'set' ? ' selected' : '') + '>their lineup set in Fantrax</option></select></label>' : '') + '<a class="btn sm" href="' + U.hash('matchup', null, { w: wi + 1, a: q.team }) + '">' + ui.icon('eye') + 'The whole matchup</a></div>' +
       '<p class="small muted">' + (nw >= 0 && wi === lw ? esc(weekName(nw)) + ' is locked, so this is for ' + esc(weekName(wi)) + ': it ' : esc(weekName(wi)) + ' ') + esc(DP.lockText(wi)) + '.</p>' +
       (DP.mycats ? DP.mycats.line(me, { say: 'The players to swap are ranked without them; win chances count all ' + E.NC + '.' }) : '') +
-      (S.link ? '<div class="callout small tl-link"><span>' + (me === DP.state.team ? 'A lineup for your team' : 'A lineup for <b>' + esc(U.teamName(me)) + '</b>') + ', from a link. What you tried yourself is still there.</span> <span class="tl-lb"><a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: DP.state.team && E.opponent(DP.state.team, wi) ? wi + 1 : '' }) + '">Use my own</a>' + (me === DP.state.team ? ' <button type="button" class="btn sm" data-tlkeep>Keep this one</button>' : '') + '</span></div>' : '') +
+      (S.link ? '<div class="callout small tl-link"><span>' + (me === DP.state.team ? 'A lineup for your team' : 'A lineup for <b>' + esc(U.teamName(me)) + '</b>') + ', from a link. ' + (!DP.state.team ? 'Change what you like: only you see it. For your own lineup, pick your team.' : tried ? 'What you tried yourself is still there.' : 'Change what you like: only you see it.') + '</span> <span class="tl-lb">' +
+        (DP.state.team ? '<a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: E.opponent(DP.state.team, wi) ? wi + 1 : '' }) + '">' + (tried ? 'Use' : 'Try') + ' my own</a>' : '<button type="button" class="btn sm primary" data-act="pick-team">Pick your team</button>') + (me === DP.state.team ? ' <button type="button" class="btn sm" data-tlkeep>Keep this one</button>' : '') + '</span></div>' : '') +
       (aside ? '<div class="callout small tl-link" id="tl-aside"><span>This starts again from the ' + (S.from === 'best' ? 'site\'s best lineup' : 'same lineup') + ', with ' + esc(P(came).n) + ' in it.</span> <button type="button" class="btn sm" data-tlback>Bring back your swaps</button></div>' : '') +
       (S.lost.length ? '<div class="callout warn small" id="tl-lost">' + lostText(S) + '</div>' : '') +
       '<div class="tl-from"><span class="small muted" id="tl-fl">Start from</span><div class="seg" role="group" aria-labelledby="tl-fl"></div></div><div class="card tl-bar"></div><p class="sr-only" role="status" id="tl-say"></p>' +
@@ -231,8 +242,13 @@
     // the spot where it costs least)
     function bring(id) {
       var p = P(id), st = S.start(S.from).ids, l; if (!p) return '';
+      if (S.on[id]) {   // your own player: into the lineup as it is now; one who starts already is asked about once the page is drawn
+        var now = S.list(), at; if (now.indexOf(id) >= 0) { starts = true; return id; }
+        at = best(p, now, ['']); if (at) S.mv[S.from].push([at.o, id]); else S.lost.push({ n: p.n, why: T.no(now, '', id, wi, me) });
+        return at ? id : '';
+      }
       S.fa[id] = 1; if (!S.has(id)) { S.lose(id); return ''; }
-      if (S.from === 'best' && !S.on[id] && p.r) { l = ids(E.teamWeek(S.ros.concat([p]), wi, { injuries: true })); if (l.indexOf(id) < 0) l = null; }
+      if (S.from === 'best' && p.r) { l = ids(E.teamWeek(S.ros.concat([p]), wi, { injuries: true })); if (l.indexOf(id) < 0) l = null; }
       if (!l) { var w = best(p, st, ['']); if (!w) { S.lost.push({ n: p.n, why: T.no(st, '', id, wi, me) }); return ''; } l = T.after(st, w.o, id); }
       var old = S.mv[S.from], two = function (m) { return m.slice(0, 2).join(); }; S.set(l);
       if (old.map(two).join(';') === S.mv[S.from].map(two).join(';')) S.mv[S.from] = old; else if (old.length) aside = { k: S.from, mv: old };   // (the same again: who goes has been picked)
@@ -318,16 +334,16 @@
     // it on the page); calling up your own player only says so on the page
     function then(id, ask) {
       var r = S.room(S.list()), nw = r.add[r.add.length - 1];
-      if (ask && (r.left > 0 || (r.cap < 0 && r.can.some(function (x) { return T.frees(x) > 0; })))) { draw(); makeRoom(); } else { ui.closeModal(); draw(function () { look(id || (nw && nw.id)); }); }
+      if (ask && (r.left > 0 || (r.cap < 0 && r.can.some(function (x) { return DP.roomFrees(x) > 0; })))) { draw(); makeRoom(); } else { ui.closeModal(); draw(function () { look(id || (nw && nw.id)); }); }
     }
     var amount = function (x) { return '<span class="tl-d num">' + x + '</span>'; };
     function makeRoom(old) {
       if (shut()) return;
-      var r = S.room(S.list(), old), who = r.add.concat(r.up), t0 = Date.now(), spot = r.left > 0, L = r.can.filter(function (x) { return spot || T.frees(x) > 0; });
+      var r = S.room(S.list(), old), who = r.add.concat(r.up), t0 = Date.now(), spot = r.left > 0, L = r.can.filter(function (x) { return spot || DP.roomFrees(x) > 0; });
       var m = DP.sidePanel('<div class="qv-grab" aria-hidden="true"></div><div class="tl-sheet"><h2>Who goes to make room' + (who.length < 4 ? ' for ' + esc(who.map(function (p) { return p.n; }).join(', ').replace(/, ([^,]*)$/, ' and $1')) : '') + '?</h2>' +
         '<p class="small muted">' + (spot ? 'Active + Bench would hold ' + (r.n - r.go.length) + ' players, and ' + E.rosterLimit() + ' is the most.' : 'The ' + DP.sy(0) + ' cap would be ' + U.m(-r.cap) + ' short.') + ' Cheapest to lose first. The amount is your ' + DP.sy(0) + ' cap space after it.</p>' +
         '<ul class="list-plain">' + L.map(function (x) {
-          var p = x.p, c = r.cap + T.frees(x);
+          var p = x.p, c = r.cap + DP.roomFrees(x);
           return '<li><button type="button" class="slot tl-row' + (p.id === old ? ' tl-new' : '') + '" data-go="' + esc(p.id) + '"' + (old ? ' aria-pressed="' + (p.id === old) + '"' : '') + '>' + ui.pos(p) + '<span class="tl-2"><span class="plink">' + esc(p.n) + '</span><span class="small muted">' +
             (x.how === 'IR' ? 'injured: move to IR' + (/OUT|IR|Injured/i.test(p.inj[0]) ? '' : ' (listed ' + esc(p.inj[0]) + ': if Fantrax lets him into an IR slot)') : x.how === 'minors' ? 'move to a Minors slot' : 'drop (' + esc(p.ct) + ' ' + U.m(p.sal26) + ') · ' + DP.deadText(p) + (p.DV >= 0.5 ? ' · dynasty value ' + U.fmt(p.DV, 1) : '')) + '</span></span>' + amount('<span class="' + (c < 0 ? 'bad' : '') + '">' + U.m(c) + '</span>') + '</button></li>';
         }).join('') + '</ul>' + (L.length ? '' : '<p class="small">Nobody on the bench can go' + (spot ? '' : ' and free cap') + '. Take a starter out first, or undo this.</p>') +
@@ -417,7 +433,7 @@
       U.undo('This is your own lineup to work on now', function () { if (was) U.store.set('trylu', was); else U.store.del('trylu'); DP.go('matchup', null, at); });
     }
     T.now = S; draw();
-    if (came && S.room(S.list()).left > 0) makeRoom();
+    if (starts) sheet(came); else if (came && !S.on[came] && S.room(S.list()).left > 0) makeRoom();
   };
 
   // whoever has moved since a swap was kept or a link was sent, in words

@@ -50,7 +50,7 @@
     h += '<div class="qv-b"><a class="btn primary" href="' + page + '">Full page</a><button type="button" class="btn" data-cmp="' + esc(p.id) + '">＋ Compare</button>' + (DP.watch ? DP.watch.btn(key).replace('btn sm star', 'btn star') : '') +
       (!p.gm ? '' : p.gm === me ? '<a class="btn" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">' + ui.icon('swap') + 'Trade away</a>' : '<a class="btn" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a>') + '</div>';
     if (DP.notes) h += DP.notes.box(p);
-    h += '<p class="u-mts">' + DP.chat.btn('player', p.id) + '</p>';
+    h += '<div class="controls u-mts u-mb0">' + DP.chat.btn('player', p.id) + (DP.tryLu ? DP.tryLu.link(p) : '') + '</div>';
     h += '<details class="fine qv-set"><summary>What tapping a name does</summary>' + DP.quickSettingsHtml() + '</details>';
     return h;
   };

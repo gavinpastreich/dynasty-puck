@@ -9,7 +9,7 @@ const opt = (f) => (fs.existsSync(path.join(ROOT, f)) ? [f] : []);
 load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('data/draft.js'), opt('data/research.js'), opt('data/career.js'))
   .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/pages-overview.js', 'assets/js/pages-trade.js',
     'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
-    'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
+    'assets/js/pages-trylineup.js', 'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
     'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
 const E = DP.E, U = DP.U; E.init();
 let fails = 0, n = 0;
@@ -236,33 +236,52 @@ ok(CK.gmiss.every((x) => { const w = DP.league.hist.find((h) => h.n === x.n); re
 ok(CK.irHealthy.every((x) => x.p.fs === 'IR' && !x.p.inj), 'checks: IR players not on the injury list');
 ok(CK.grads.every((x) => x.p.ct === 'MNR' && x.p.cgp >= x.p.gradThr), 'checks: graduated MNR players');
 
-// ---- Pickup Planner
-if (lw !== null) ['M.M', 'ROO', 'SPG'].forEach((t) => {
+// ---- Pickup Planner, for every team. What a pickup needs (spots, who goes, the cap) is DP.lineupRoom, the count Try a lineup
+// makes too, for the best lineup with him in it. Recounted here from the slots and the salaries
+const pkIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
+const pkRoom = (t, r) => {   // the same sums without the page's code
+  const ros = E.rosters[t], L = pkIds(E.teamWeek(ros.concat([r.p]), lw, { injuries: true })), inn = {}; L.concat(r.p.id).forEach((id) => { inn[id] = 1; });
+  const up = ros.filter((p) => inn[p.id] && (p.fs === 'M' || p.fs === 'IR')), over = Math.max(0, ros.filter((p) => p.fs === 'A' || p.fs === 'R').length + up.length + 1 - lim), mv = E.roomMoves(t, lw, inn).slice(0, over);
+  const back = E.sum(up.map((p) => (E.offCap(p) && typeof p.cy[0] === 'number' ? p.cy[0] : 0))), pay = r.p.sal ? r.p.sal / 1e6 : E.RULES.minSalary || 1;
+  return { up, over, mv, cap: E.teamCap(t)[0].space - pay - back + E.sum(mv.map((x) => (x.how === 'minors' ? 0 : x.free))) };
+};
+const pkSame = (t, X, m) => X.rows.forEach((r) => {
+  const w = pkRoom(t, r), id = (l) => l.map((x) => (x.p || x).id).join(), S = DP.tryLu.state(t, lw), l = pkIds(X.best(r)); S.from = 'best'; S.vs = 'best'; S.mv = { set: [], best: [], beat: [] };
+  ok(r.R.over === w.over && id(r.R.up) === id(l.map((x) => E.byId[x]).filter((p) => w.up.includes(p))) && r.R.up.length === w.up.length, `${m || t}: ${r.p.n} needs ${w.over} spot(s) with ${w.up.length} called up (${r.R.over}, ${r.R.up.length})`);
+  ok(id(r.R.moves.slice(0, r.R.over)) === id(w.mv), `${m || t}: ${r.p.n}: Making room = the Team Hub's list (E.roomMoves), same moves in the same order`);
+  ok(near(r.room, w.cap, 1e-9), `${m || t}: ${r.p.n}: Cap after ${r.room} = ${w.cap}`);
+  if (!l.includes(r.p.id)) return;
+  // Try a lineup with him in it: as many spots, and the same cap once the first of the list are picked
+  S.fa[r.p.id] = 1; S.set(l); let q = S.room(S.list()); ok(S.list().slice().sort().join() === l.slice().sort().join() && q.over === r.R.over && q.left === r.R.over && id(q.up) === id(r.R.up), `${m || t}: ${r.p.n}: Try a lineup asks for ${q.over} spots, the planner ${r.R.over}`);
+  r.R.moves.slice(0, r.R.over).forEach((x) => S.go(x.p.id)); q = S.room(S.list()); ok(near(q.cap, r.room, 1e-9) && q.go.length === Math.min(r.R.over, r.R.moves.length), `${m || t}: ${r.p.n}: Try a lineup's cap space ${q.cap}, the planner's ${r.room}`);
+});
+if (lw !== null) E.teams.forEach((t) => {
   const X = DP.pickupData(t, lw); if (!X) return;
   const ros = E.rosters[t], B = X.B, exp = (P) => E.sum(P.map((x) => x.w + x.t / 2));
   ok(X.rows.every((r) => !r.p.gm && r.p.r && r.g > 0 && !E.injuredOut(r.p, lw)), `${t}: pickups are healthy free agents with games that week`);
   ok(X.rows.every((r, i) => i === 0 || r.gain <= X.rows[i - 1].gain), `${t}: best gain first`);
   X.rows.slice(0, 3).forEach((r) => ok(near(r.gain, exp(E.matchupProbs(E.teamWeek(ros.concat([r.p]), lw, { injuries: true }), B)) - X.e0, 1e-9), `${t}: ${r.p.n} gain = expected cats with him − without`));
-  ok(X.drops.every((d) => !(d.p.ct === 'MNR' && d.p.cgp >= d.p.gradThr) || d.how === 'IR'), `${t}: never suggests sending a graduated player down`);
-  // the Team Hub's list (E.roomMoves): a drop frees this season's cap number minus this season's dead cap
-  ok(X.drops.every((d) => { const sal = typeof d.p.cy[0] === 'number' ? d.p.cy[0] : d.p.sal26 || 0; return near(d.free + (d.how === 'drop' ? d.dead0 : 0), sal, 1e-9); }), `${t}: drop frees salary minus dead cap`);
-  const st = {}; X.A0.lu.F.concat(X.A0.lu.D, X.A0.lu.G).forEach((x) => { st[x.p.id] = 1; });
-  ok(X.drops.map((d) => d.p.id).join() === E.roomMoves(t, lw, st).slice(0, X.drops.length).map((d) => d.p.id).join(), `${t}: Making room = the Team Hub's list (E.roomMoves), same moves in the same order`);
-  ok(X.need === Math.max(0, X.n + 1 - X.lim), `${t}: spots a pickup needs = roster + 1 - limit (${X.need})`);
-  const freed = X.drops.slice(0, X.need).reduce((a, d) => a + d.free, 0);
-  ok(X.rows.every((r) => near(r.room, X.space + freed - r.sal, 1e-9)), `${t}: cap after = space + what the first ${X.need} drop(s) free - his salary`);
+  const all = E.roomMoves(t, lw);
+  ok(all.every((d) => !(d.p.ct === 'MNR' && d.p.cgp >= d.p.gradThr) || d.how === 'IR'), `${t}: never suggests sending a graduated player down`);
+  // a drop frees this season's cap number minus this season's dead cap
+  ok(all.every((d) => { const sal = typeof d.p.cy[0] === 'number' ? d.p.cy[0] : d.p.sal26 || 0; return near(d.free + (d.how === 'drop' ? d.dead0 : 0), sal, 1e-9); }), `${t}: drop frees salary minus dead cap`);
+  pkSame(t, X);
+  // the dashboard's line (40 free agents, not 80) names the same player with the same count
+  const Y = DP.pickupData(t, lw, 40); ok(!X.rows.length || (Y.rows[0].gain >= X.rows[0].gain - 1e-9 && Y.rows[0].R.over === X.rows.find((r) => r.p === Y.rows[0].p).R.over && near(Y.rows[0].room, X.rows.find((r) => r.p === Y.rows[0].p).room)), `${t}: the dashboard's best pickup is the planner's`);
+  // the Team Hub's "Roster room" counts the same way (E.lineupCheck has its own sum: the lineup alone, over the limit or not)
+  const chk = E.lineupCheck(t, lw), R = chk && DP.lineupRoom(t, lw, pkIds(chk.opt)); if (chk && R.up.length) ok(R.over === (chk.room ? chk.room.over : 0) && (!chk.room || chk.room.moves.every((x, i) => x.p === R.moves[i].p)), `${t}: Roster room on the Team Hub, ${chk.room ? chk.room.over : 0} to go, here ${R.over}`);
 });
-// a roster already over the limit (a player back from IR) needs two spots freed for a pickup, not one
+// the cases a night's rosters may not have: a roster over the limit, one with open spots, call-ups from both kinds of slot
 if (lw !== null) (function () {
-  const t = 'SPG', extra = E.rosters[t].filter((p) => p.fs !== 'A' && p.fs !== 'R' && !p.G).slice(0, 2), was = extra.map((p) => p.fs);
-  const X0 = DP.pickupData(t, lw); if (!X0 || X0.n + extra.length <= X0.lim) return;
-  const add = X0.lim - X0.n + 1; if (add > extra.length) return;
-  extra.slice(0, add).forEach((p) => { p.fs = 'A'; });
+  const t = E.teams.find((x) => E.opponent(x, lw)); if (!t) return;
+  const ros = E.rosters[t], was = ros.map((p) => p.fs), ar = (p) => p.fs === 'A' || p.fs === 'R', best = pkIds(E.teamWeek(ros, lw, { injuries: true }));
+  const set = (n, not) => { let k = ros.filter(ar).length; ros.forEach((p) => { if (k > n && ar(p) && !best.includes(p.id)) { p.fs = 'M'; k--; } else if (k < n && !ar(p) && !(not || []).includes(p)) { p.fs = 'R'; k++; } }); return k === n; };
   try {
-    const X = DP.pickupData(t, lw);
-    ok(X.n === X0.lim + 1 && X.need === 2, `over the limit: ${X.n} of ${X.lim} needs 2 spots (${X.need})`);
-    ok(X.drops.length >= 2 && X.rows.every((r) => near(r.room, X.space + X.drops[0].free + X.drops[1].free - r.sal, 1e-9)), 'over the limit: cap after counts both spots freed');
-  } finally { extra.forEach((p, i) => { p.fs = was[i]; }); }
+    [[lim + 1, 2], [lim - 2, 0]].forEach((c) => { if (!set(c[0])) return; const X = DP.pickupData(t, lw), n0 = X.rows.find((r) => !r.R.up.length); if (n0) ok(n0.R.now === c[0] && n0.R.over === c[1], `${c[0]} of ${lim}: a pickup needs ${n0.R.over}`); pkSame(t, X, `${t} with ${c[0]}`); });
+    if (!set(lim)) return;
+    const two = best.map((id) => E.byId[id]).filter((p) => ar(p) && typeof p.cy[0] === 'number' && p.cy[0] > 0).slice(0, 2); if (two.length < 2) return; two[0].fs = 'IR'; two[1].fs = 'M'; if (!set(lim, two)) return;
+    const X = DP.pickupData(t, lw); ok(X.rows.some((r) => r.R.up.includes(two[0]) && r.R.up.includes(two[1]) && r.R.over === r.R.up.length + 1), `two starters off the roster: a pickup needs three spots`); pkSame(t, X, t + ' with two call-ups');
+  } finally { ros.forEach((p, i) => { p.fs = was[i]; }); }
 })();
 
 // ---- Hot & Cold (last 14 days, published nightly as p.l14)
@@ -1439,10 +1458,10 @@ if (E.actual() && !E.actual().odd) {
     ok(X.low.every((o, i) => i === 0 || E.cmpKeys(E.dropKey(X.low[i - 1].p, X.low[i - 1].use), E.dropKey(o.p, o.use)) <= 0), t + ': IR card make-room list by drop cost');
   });
   const meT = E.teams.find((t) => E.opponent(t, wiR)), pk = meT && DP.pickupData(meT, wiR, 20);
-  if (pk && pk.drops) {
-    const d = pk.drops.filter((x) => x.how === 'drop');
+  if (pk && pk.rows.length) {
+    const M = pk.rows[0].R.moves, d = M.filter((x) => x.how === 'drop');
     ok(d.every((x, i) => i === 0 || E.cmpKeys(E.dropKey(d[i - 1].p), E.dropKey(x.p)) <= 0), 'Pickup Planner: drops by what they cost');
-    ok(pk.drops.every((x, i) => i === 0 || rank(pk.drops[i - 1]) <= rank(x)), 'Pickup Planner: IR, then Minors, then drops');
+    ok(M.every((x, i) => i === 0 || rank(M[i - 1]) <= rank(x)), 'Pickup Planner: IR, then Minors, then drops');
   }
   // picks and dead cap in words
   const P = DP.league.picks.filter((p) => p.year >= 2027);
