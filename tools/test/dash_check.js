@@ -66,6 +66,13 @@ const foot = (P) => P.evaluate(() => document.querySelector('.dz-foot').textCont
   await K.go(P, 'home'); c = await cards(P); ok(c.filter((k) => k !== 'tour')[1] === 'activity' && !c.includes('tiles'), 'the same Dashboard on the other device', c);
   for (const w of [320, 390]) { await P.setViewportSize({ width: w, height: 760 }); await K.go(P, 'rules'); await K.go(P, 'home?arrange=1'); r = await P.evaluate(() => { scrollTo(0, 400); const t = document.querySelector('[data-dz=out]').getBoundingClientRect(), b = [...document.querySelectorAll('.dz-b button')].map((x) => x.getBoundingClientRect()); return { wide: document.documentElement.scrollWidth > innerWidth, done: t.top > 0 && t.bottom < innerHeight, small: b.filter((x) => x.height < 34 || x.width < 34 || x.right > innerWidth).length, row: Math.max(...[...document.querySelectorAll('.dz-b')].map((x) => x.offsetHeight)) }; }); ok(!r.wide && r.done && !r.small && r.row < 90, 'phone, ' + w + ' px: arranging fits, Done stays in reach', r); }
   await P.evaluate(() => scrollTo(0, 0)); await P.tap('.dz [data-card=board][data-dz=hide]'); await P.tap('[data-dz=out]'); await K.settle(P); ok(!(await cards(P)).includes('board') && /2 cards hidden/.test(await foot(P)), 'with a finger');
+
+  // ---- a browser that keeps nothing (blocked, or full): it says so, never "Hidden", "added" or "on your watchlist"
+  await P.evaluate(() => { const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (this === localStorage) throw new DOMException('full', 'QuotaExceededError'); return f.call(this, k, v); }; });
+  const tells = async (fn) => { await P.evaluate(() => DP.U.toast('-')); await P.evaluate(fn); await P.waitForTimeout(250); return P.evaluate(() => document.querySelector('#toast').innerText); }, no = [];
+  await K.go(P, 'home?arrange=1'); no.push(await tells(() => document.querySelector('.dz [data-dz=hide]').click())); no.push(await tells(() => DP.watch.flip(Object.keys(DP.radarView().by)[0])));
+  await K.go(P, 'mypage'); await P.evaluate(() => document.querySelector('#mp-add').click()); no.push(await tells(() => document.querySelector('[data-add]').click()));
+  ok(no.every((x) => /^This browser won't keep it/.test(x)), 'nothing can be kept: hiding a card, a star and a new widget say so', no);
   ok(!errs.flat().length, 'no errors', errs.flat().slice(0, 3));
   await B.close();
   console.log((bad ? bad + ' of ' + n + ' checks failed' : 'The Dashboard your way: all ' + n + ' checks passed') + ', ' + Math.round((Date.now() - t0) / 1000) + ' s'); process.exit(bad ? 1 : 0);

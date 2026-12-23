@@ -387,6 +387,8 @@ if (PART) (async () => {
     ok(await page.evaluate((i) => document.querySelectorAll('#mp-grid .mw[data-i="' + i + '"] .mwlist li').length === 5, si), 'my page: widget settings (show 5)');
   }
   const all = await page.evaluate(() => DP.encodeLayout({ w: Object.keys(DP.WIDGETS).map((k) => ({ k, s: DP.WIDGETS[k].size, o: {} })) }));
+  await page.evaluate((l) => { location.hash = '#/mypage?l=' + l.slice(0, 41); }, all); await page.waitForTimeout(1500);
+  ok(await page.evaluate(() => /This link's layout couldn't be read/.test(document.querySelector('#main').innerText)), 'my page: a share link that was cut off says so');
   await page.evaluate((l) => { location.hash = '#/mypage?l=' + l; }, all); await page.waitForTimeout(9000);
   ok(await page.evaluate(() => /A shared layout/.test(document.querySelector('#main').innerText) && document.querySelectorAll('#mp-grid .mw').length === Object.keys(DP.WIDGETS).length && ![...document.querySelectorAll('.mw-body')].some((b) => /could not load/.test(b.innerText))), 'my page: a shared layout with every widget renders');
   await page.click('#mp-use'); await page.waitForTimeout(1500);
