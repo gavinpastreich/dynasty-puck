@@ -498,7 +498,7 @@
   A.capInfo = capInfo;
   A.myMax = function (S, t, pid) { var m = (S.maxes[t] || {})[pid]; return m ? m.a : 0; };
   A.available = function (S, pid) { var p = S.pool[pid]; return !!p && !p.out && !openLotOfPid(S, pid) && !soldOf(S, pid); };
-  A.openBy = function (S, t) { return S.lots.filter(function (l) { return l.nomBy === t; }).length; };
+  A.openBy = function (S, t) { return S.lots.filter(function (l) { return l.nomBy === t && !l.noTok; }).length; };   // nominations out: a lot that gives none back isn't one
   // can this team put a player up now? '' or the reason in words
   A.canNominate = function (S, t, at) {
     var set = S.settings;
@@ -1137,7 +1137,7 @@
         if (S.status === 'done') return 'The auction is already over';
         if (S.status === 'setup') return 'The auction hasn\'t started yet';
         if (S.lots.length) return (S.lots.length === 1 ? 'One player is' : S.lots.length + ' players are') + ' still up: sell or take ' + (S.lots.length === 1 ? 'him' : 'them') + ' down first';
-        S.status = 'done'; S.turn = null; S.paused = null; delete S.dry; logE(S, at, { k: 'end', cm: 1 });
+        S.status = 'done'; S.turn = null; S.paused = null; delete S.dry; delete S.idle; logE(S, at, { k: 'end', cm: 1 });
         x = A.wrap(S); if (x) logE(S, at, { k: 'note', cm: 1, x: x });
         return '';
       case 'cm.reopenAuction':

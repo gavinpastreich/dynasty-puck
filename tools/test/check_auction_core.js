@@ -1351,5 +1351,15 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   }));
 })();
 
+// two odd moments: turns to tokens with a player up whom the commissioner put up (his lot gives no nomination back, so it isn't
+// one the team is waiting for), and an auction ended part way through a round of passes, then reopened (the round starts over)
+(function () {
+  let S; const cm = (at, a) => must(go(S, at, null, a, 1), 'odd: ' + a.type);
+  S = mk({ settings: { openSecs: 600, nomPerTeam: 1 } }); cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'odd: A uses its nomination'); cm(T0, { type: 'cm.nominate', team: 'A', pid: 'p2', amt: 100 });
+  cm(T0, { type: 'cm.settings', patch: { nomMode: 'turns' } }); cm(T0, { type: 'cm.settings', patch: { nomMode: 'tokens', nomPerTeam: 2 } }); eq(S.tok, { A: 1, B: 2, C: 2, D: 2 }, 'odd: back to tokens, two each: A has one out'); A.tick(S, T0 + H); eq([S.done.length, S.tok.A], [2, 2], 'odd: both sold, A has its two');
+  S = mk({ settings: { nomMode: 'turns', nomSecs: 60 } }); cm(T0, { type: 'cm.start' }); ['A', 'B', 'C'].forEach((t) => must(go(S, T0 + 1, t, { type: 'pass' }), 'odd: ' + t + ' passes')); cm(T0 + 2, { type: 'cm.end' }); cm(T0 + H, { type: 'cm.reopenAuction' });
+  ['A', 'B', 'C'].forEach((t) => { must(go(S, T0 + H, t, { type: 'pass' }), 'odd: reopened, ' + t + ' passes'); ok(!S.paused, 'odd: ... and it goes on'); }); must(go(S, T0 + H, 'D', { type: 'pass' }), 'odd: D too'); ok(!!S.paused, 'odd: everybody passed: paused');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
