@@ -18,7 +18,8 @@
      alive           the time the server last ran: after a gap of more than --down-pause-secs (default 60) at a
                      start, the auction is paused at that time, so nobody loses a lot while the server was down
 
-   Other flags: --new-setup-key (print a new setup key, for starting over), --verify (replay and compare, then stop),
+   Other flags: --new-setup-key (print a new setup key, for starting over), --new-commish-password (the commissioner's was
+   lost: print a new one, then stop; run it with the server stopped), --verify (replay and compare, then stop),
    --restore <backups/file.json|latest> (go back to a backup, then stop), --backup-cmd '<shell>' (run after each
    backup with AUCTION_BACKUP set to the file, to copy it off the machine), --site (also serve the HQ site from the
    repository, so the room is at http://host:port/#/auction-room).
@@ -112,6 +113,12 @@ if (flag('--verify')) {
   const okSame = JSON.stringify(strip(R)) === JSON.stringify(strip(cur)), bad = A.audit(R);
   console.log((okSame ? '✅' : '❌') + ' replaying ' + lines.length + ' records ' + (okSame ? 'rebuilds state.json exactly' : 'does NOT match state.json') + '; sums: ' + (bad.length ? bad.join('; ') : 'fine'));
   process.exit(okSame && !bad.length ? 0 : 1);
+}
+if (flag('--new-commish-password')) {   // the commissioner's was lost, and no device is signed in with it
+  if (!acc.commish) { console.error('No auction is set up in ' + DIR + ': the commissioner password is chosen at the setup'); process.exit(1); }
+  const pw = newPassword() + '-' + newPassword(); acc.commish = setPw(pw);
+  Object.keys(acc.sessions).forEach((k) => { const s = acc.sessions[k]; if (s.c && s.t) s.c = false; else if (s.c) delete acc.sessions[k]; });
+  saveAcc(); console.log('NEW COMMISSIONER PASSWORD: ' + pw + ' (every device that had the commissioner\'s tools needs it now)'); process.exit(0);
 }
 const RESTORE = arg('--restore', '');
 if (RESTORE) {

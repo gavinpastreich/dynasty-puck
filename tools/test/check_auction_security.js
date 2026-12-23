@@ -133,6 +133,15 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok(starts.every((c, i) => /[=@]/.test(c) === false && (!/[+-]/.test(c) || i === 5 || i === 6 || i === 9)) && /\t-1\.50\t\+3\tPlayer 5\t/.test(tsv), 'copied for Google Sheets: numbers as they were, formulas as text: ' + tsv.trim());
   }
 
+  // ---- a lost commissioner password: whoever runs the server makes a new one, and the old one and its devices are out
+  {
+    const ex = (await call('POST', '/api/elevate', tok.ROO, { password: 'commish-secret-1' })).j; await kill();
+    const r = cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--new-commish-password'], { encoding: 'utf8' }), pw = (/PASSWORD: (\S+)/.exec(r.stdout) || [])[1];
+    await start();
+    ok(ex.me.c && r.status === 0 && pw && (await call('POST', '/api/login', null, { team: '*commish*', password: pw })).code === 200 && (await call('POST', '/api/login', null, { team: '*commish*', password: 'commish-secret-1' })).code === 403, 'a new commissioner password from the server: it works, the old one doesn\'t');
+    ok((await call('GET', '/api/devices', CM)).code === 403 && (await call('GET', '/api/devices', tok.ROO)).code === 403 && (await call('GET', '/api/me', tok.ROO)).j.me.t === 'ROO', '... the old commissioner devices lost the tools, and a team stays signed in as its team');
+  }
+
   await kill();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction security: ' + pass + ' checks passed, ' + fail + ' failed');
