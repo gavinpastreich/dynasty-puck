@@ -679,6 +679,19 @@
     for (guard = 0; guard < 60; guard++) { var did = false; S.order.forEach(function (t) { if (fromQueue(S, at, t, false)) did = true; }); if (!did) break; any = true; }
     return any;
   }
+  // nominations that go to the winner can all end up with teams that are full or want nobody else: with no player up, nobody
+  // could ever get one back. After the board has been empty for as long as a new high bid leaves (an hour at most), each team
+  // with room and none left gets one
+  function dryBoard(S) { var set = S.settings; return set.nomMode === 'tokens' && set.tokenTo === 'winner' && set.nomPerTeam > 0 && !S.lots.length && S.done.length > 0 && S.teams.some(function (x) { return !S.tok[x.t] && canTurn(S, x.t); }); }
+  function refill(S, at) {
+    if (!dryBoard(S)) { if (!S.dry) return false; delete S.dry; return true; }
+    if (!S.dry) { S.dry = A.addAwake(S.settings, at, Math.min(backSecs(S.settings), 3600) * 1000); return true; }
+    if (at < S.dry) return false;
+    var to = S.teams.filter(function (x) { return !S.tok[x.t] && canTurn(S, x.t); });
+    to.forEach(function (x) { S.tok[x.t] = 1; }); delete S.dry;
+    logE(S, at, { k: 'note', x: 'No player was up, so every team with an open spot and no nominations left gets one: ' + to.map(function (x) { return x.name; }).join(', ') });
+    return true;
+  }
   // the clock moves: a scheduled start, lots whose time is up, a turn that ran out. true if anything changed
   A.tick = function (S, at) {
     var changed = false;
@@ -704,6 +717,7 @@
       }
     }
     if (runQueues(S, at)) changed = true;
+    if (refill(S, at)) changed = true;
     if (changed) S.v++;
     return changed;
   };
@@ -714,6 +728,7 @@
     var n = 0;
     S.lots.forEach(function (l) { if (!n || l.ends < n) n = l.ends; });
     if (S.turn && S.turn.ends && (!n || S.turn.ends < n)) n = S.turn.ends;
+    if (S.dry && (!n || S.dry < n)) n = S.dry;
     return n;
   };
 

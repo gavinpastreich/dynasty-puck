@@ -831,6 +831,21 @@ function mkCalls(o) {
   must(cm(T0 + 14 * M, { type: 'cm.void', lot: S.lots[0].id }), 'token count: taken down'); eq(S.tok.A, 2, 'token count: still 2, not 3');
 })();
 
+// nominations to the winner can all end up with a team that's full: with nobody up the auction would stop for good
+(function () {
+  const S = mk({ teams: ['A', 'B', 'C'], budget: 2000, spots: 2, settings: { nomPerTeam: 1, tokenTo: 'winner', openSecs: 3600, extSecs: 1800 } }), at = (m) => T0 + m * M; must(go(S, T0, null, { type: 'cm.start' }, 1), 'dry board: started');
+  must(go(S, at(1), 'B', { type: 'nominate', pid: 'p1', amt: 100 }), 'dry board: B puts p1 up'); must(go(S, at(2), 'C', { type: 'nominate', pid: 'p2', amt: 100 }), 'dry board: C puts p2 up');
+  must(go(S, at(3), 'A', { type: 'bid', lot: 'L1', amt: 110 }), 'dry board: A takes p1'); must(go(S, at(4), 'A', { type: 'bid', lot: 'L2', amt: 110 }), 'dry board: A takes p2');
+  A.tick(S, at(70)); eq([S.lots.length, S.tok], [0, { A: 3, B: 0, C: 0 }], 'dry board: A is full and holds every nomination');
+  no(go(S, at(71), 'B', { type: 'nominate', pid: 'p3', amt: 100 }), 'dry board: B can\'t put anyone up', /No nominations left/);
+  eq(A.nextDue(S), at(100), 'dry board: something happens half an hour later (what a new high bid leaves)');
+  A.tick(S, at(99)); eq(S.tok.B, 0, 'dry board: not yet'); A.tick(S, at(100)); eq(S.tok, { A: 3, B: 1, C: 1 }, 'dry board: B and C get one each, not A');
+  ok(/^No player was up.*: Team B, Team C$/.test(S.log[S.log.length - 1].x), 'dry board: the history says so: ' + S.log[S.log.length - 1].x);
+  must(go(S, at(101), 'B', { type: 'nominate', pid: 'p3', amt: 100 }), 'dry board: B goes on'); A.tick(S, at(102)); ok(!S.dry && A.nextDue(S) === S.lots[0].ends, 'dry board: nothing more to hand out');
+  const Q = mk({ settings: { nomPerTeam: 0, tokenTo: 'winner' } }); go(Q, T0, null, { type: 'cm.start' }, 1); go(Q, T0, null, { type: 'cm.nominate', team: 'A', pid: 'p1', amt: 100 }, 1); A.tick(Q, T0 + 90 * H); A.tick(Q, T0 + 99 * H);
+  eq([Q.lots.length, Q.tok.A, Q.tok.B], [0, 0, 0], 'dry board: with 0 nominations a team the commissioner puts players up: none handed out');
+})();
+
 // an undo can't leave the team it puts back in the lead short of the $1M it has to keep for each open spot
 (function () {
   const S = mk({ budget: 1000, spots: 4, settings: { nomPerTeam: 3 } }), lot = (p) => lotFor(S, p).id; must(go(S, T0, null, { type: 'cm.start' }, 1), 'undo and the reserve: started');
