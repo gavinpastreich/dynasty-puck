@@ -158,7 +158,7 @@ if (PART) (async () => {
   }
 
   // ---- Trade Finder: both modes produce ranked results with an Open link into the machine
-  await go('finder', 6000);
+  await go('finder', 1000); await page.waitForFunction(() => document.querySelectorAll('.deal').length || /No deal of this size/.test((document.querySelector('#ds-out') || {}).innerText || ''), null, { timeout: 40000 }).catch(() => {});
   ok(await page.evaluate(() => document.querySelectorAll('.deal').length >= 1 || /No deal of this size/.test((document.querySelector('#ds-out') || {}).innerText || '')), 'finder: the best deals across the league');
   await go('finder?mode=give', 2500);
   ok(await q('#f-t tbody tr') >= 1, 'finder give: results'); // how many deals exist depends on the player and that night's values
@@ -254,6 +254,8 @@ if (PART) (async () => {
   const lv0 = await lvs();
   if (lv0[0] > 1 && lv0[2] && await q('[data-lvall]')) {
     ok(lv0[1] === 1 && await page.evaluate(() => document.querySelector('.lv-card.mine-card .lv-body').offsetHeight > 0), 'live scoreboard: your matchup open, the others folded (' + lv0 + ')');
+    const low = await page.evaluate(() => [...document.querySelectorAll('.lv-fold > .lv-card:not(.mine-card, .lv-open)')].filter((c) => { const b = c.querySelector('.lv-tg').getBoundingClientRect(), t = c.querySelector('.lv-tag').getBoundingClientRect(); return b.top > t.bottom - 4 || t.right > b.left; }).map((c) => c.querySelector('h2').textContent));
+    ok(!low.length, 'live scoreboard: a folded matchup\'s button stands beside its odds, not on a row of its own ' + low.join(', '));
     await page.click('[data-lvall]'); await page.waitForTimeout(200);
     const lv1 = await lvs();
     ok(lv1[1] === lv1[0], 'live scoreboard: "Open all matchups" opens every matchup (' + lv1 + ')');
@@ -304,6 +306,13 @@ if (PART) (async () => {
   await go('matchup', 2500);
   ok(await page.evaluate(() => document.querySelectorAll('#main .probrow').length === DP.E.NC && /^Lineup to beat /.test(document.querySelector('#m-beat').innerText) && /season so far/.test(document.querySelector('#m-them').innerText) && document.querySelectorAll('#m-them .catcell').length === DP.E.NC), 'weekly matchup: every category, the lineup to beat them and their season');
   ok(await page.evaluate(() => { const E = DP.E, wi = E.lockWeek(), t = DP.state.team, X = DP.scoutData(t, wi), pct = DP.U.pct(DP.bestOdds(wi, t).win), tile = document.querySelector('#main .stats .stat').innerText; return tile.indexOf(pct) >= 0 && (!X.oddsFix || document.querySelector('#m-alt').innerText.indexOf(DP.U.pct(X.odds.win)) >= 0); }), 'weekly matchup: one headline chance (both best lineups), the others under it');
+  // text at twice the size on a phone (a font size set on the page, not the browser's own setting: a11y_check.js has that one)
+  await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await page.waitForTimeout(300);
+  const big = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, Math.max(...[...document.querySelectorAll('#main .probrow > *')].map((x) => Math.round(x.getBoundingClientRect().right))), Math.min(...[...document.querySelectorAll('#main .probbar')].map((x) => Math.round(x.getBoundingClientRect().width)))]);
+  ok(big[0] <= 0 && big[1] <= 390 && big[2] >= 24, 'weekly matchup: with text at 200% every category fits the phone, its bar too (' + big + ')');
+  await go('mypage', 1500); await page.evaluate(() => { for (let d = document.querySelector('.mp-tabs').parentElement; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true; });
+  const mps = await page.evaluate(() => [...document.querySelectorAll('.mp-tabs select')].map((x) => Math.round(x.getBoundingClientRect().right))); ok(mps.length === 4 && Math.max(...mps) <= 390, 'my page: at that size the four lists for the phone\'s tab bar are on the screen too (' + mps + ')');
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; }); await page.setViewportSize({ width: 1360, height: 900 });
   await go('matchup?a=M.M&b=SPG&w=' + await page.evaluate(() => DP.E.weeks.findIndex((w, i) => DP.E.opponent('M.M', i) !== 'SPG') + 1), 2000);
   ok(await page.evaluate(() => !document.querySelector('#m-beat') && document.querySelectorAll('#main .probrow').length === DP.E.NC), 'weekly matchup: two teams that do not meet that week: no lineup advice');
   await go('wjc', 2500);
@@ -472,7 +481,7 @@ if (PART) (async () => {
   await go('compare?ids=' + encodeURIComponent(await page.evaluate(() => DP.E.P.filter((p) => p.ice && p.gm).slice(0, 2).map((p) => p.id).join(','))), 3000);
   ok(await page.evaluate(() => /Ice time a game/.test(document.querySelector('#main').innerText) && /Dynasty ceiling/.test(document.querySelector('#main').innerText)), 'compare: ice time and floor/ceiling rows');
   await go('home', 4000);
-  ok(await page.evaluate(() => DP.E.nowWeek() === null || DP.E.nowWeek() < 0 || [...document.querySelectorAll('.yw-todo li')].some((li) => /^(🌙\s*)?Today:/.test(li.innerText.trim())) || !document.querySelector('.yw-todo')), 'dashboard: who plays today');
+  ok(await page.evaluate(() => DP.E.nowWeek() === null || DP.E.nowWeek() < 0 || [...document.querySelectorAll('.yw-todo li')].some((li) => /^(🌙\s*)?Today:/.test(li.innerText.trim()) || DP.idleText && li.innerText.indexOf(DP.idleText(DP.E.nowWeek())) >= 0) || !document.querySelector('.yw-todo')), 'dashboard: who plays today');
   await go('fa', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('#fa-rise .uslist li').length > 0), 'free agents: on the rise');
   await go('player/' + encodeURIComponent(await page.evaluate(() => DP.E.P.find((p) => !p.G && p.dep && p.dep.ln === 'F1' && DP.linemates(p).line.length === 2).id)), 2000);
@@ -507,7 +516,9 @@ if (PART) (async () => {
   { // the pick changed the address under the table: sorted by hand before or after it, a reload shows it the same way
     const head = () => page.evaluate(() => { const t = document.querySelector('#rc-line th.sorted'); return t ? t.textContent.trim() : ''; }), tap = (k) => page.evaluate((x) => [...document.querySelectorAll('#rc-line th.sortable')].find((t) => t.textContent.trim().startsWith(x)).click(), k);
     await tap('Points'); await page.click('.scn-b[data-v="-1"]'); await page.waitForTimeout(300); const a = await head();
-    await page.reload(); await page.waitForSelector('#rc-line th.sorted', { timeout: 20000 }); const b = await head();
+    await page.reload();
+    // (the page draws it once without the column that needs the value history: the sort comes with the second drawing)
+    await page.waitForFunction(() => { const t = document.querySelector('#rc-line th.sorted'); return t && /^Points/.test(t.textContent.trim()); }, null, { timeout: 15000 }).catch(() => 0); const b = await head();
     ok(/^Points/.test(a) && a === b, `playoff race: the table stays sorted through a pick and a reload (${a} -> ${b})`);
   }
   await go('calendar', 3000);

@@ -268,8 +268,8 @@ same as with the curve, so they keep it.
 | Defense points, special-teams points, goals, assists, takeaways, penalty minutes, blocks | | within 0.0002 | No |
 
 - The past seasons are what decides it: our own weeks are too few to prove it alone, and they point the same way.
-- **The chance to win a matchup is as good as before**, on our 84 matchups 0.5184 before and 0.5186 now, during the week 0.3827 and
-  0.3828. What changes is the shutout category's own odds, its tie share, and expected categories.
+- **The chance to win a matchup is as good as before**: over every pairing 0.5242 before and 0.5243 now, on our 84 matchups 0.5184
+  and 0.5186, during the week 0.3827 and 0.3828. What changes is the shutout category's own odds, its tie share, and expected categories.
 - Every page takes these odds from the same place, so the weekly preview, the live scoreboard, the season simulation, Try a lineup,
   the scouting page and the sandbox agree. The "Next week's ranges" card shows shutouts as whole numbers from the same counts.
 - **Goalies are worth a bit less.** One more shutout brings half a category win if you were level and half if you were one behind: 0.42 on

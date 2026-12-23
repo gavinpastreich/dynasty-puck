@@ -420,12 +420,24 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | # | What | Why | State |
 |---|---|---|---|
 | 25.1 | "Last players": the commissioner ends an auction evening without leaving anybody half sold | At a test night the board is always full, so "End" could never be pressed | Done, staging |
-| 25.2 | A second errand test: 32 errands, four people who have never seen the site | The first one found 38 stumbles | Under way |
+| 25.2 | A second errand test: about 42 errands, four people who have never seen the site | The first one found 38 stumbles | Done: twelve fixes. The worst: a playoff chance printed next to the wrong team |
 | 25.3 | The whole of today's work read once more by somebody who wrote none of it | Many hands, one site | Under way: five finds so far, fixed |
 | 25.4 | Going live rehearsed again with the final version, and the way back | The last rehearsal was 200 changes ago | To do when the helpers are through |
 | 25.5 | How fast each page opens, measured again | Every fix adds a little | To do, after 25.4 |
 | 25.6 | `docs/BUILD_NOTES.md` sorted by topic instead of by date | The next maintainer looks for a part, not for a day | To do, last |
 | 25.7 | The pictures for the league chat, the before-and-after PDF and the guides with today's screens | They show buttons that have moved | To do, last |
+
+## 26. The last two days (added December 23, 2 PM Central)
+
+| # | What | Why | State |
+|---|---|---|---|
+| 26.1 | Two short videos for the league chat: how to bid, and the new site | Managers watch 40 seconds sooner than they read a guide | Under way |
+| 26.2 | The auction played by the referee with new random seeds, a few hundred at a time; then every night on GitHub, without ever sending an email | A rare fault shows up in the thousandth auction, not in the tenth | 240 new ones played: 28 differences, 27 settled (four small faults in the room fixed, the others the referee's), one being looked at. Every push now plays 80 other ones on GitHub, with a mark and never an email |
+| 26.3 | The auction's price estimates tested: how often did real prices land inside the range the site shows? | Every plan and every "worth it?" in the room leans on them | Already done (section 6 of `docs/wip/model-changes.md`): half of them, on 2026 and on 2025, as the pages say |
+| 26.4 | The Playoff Picture's chart and table from the same simulation | They can differ by a point today | Done: the chart's last point is the simulation the tables show |
+| 26.5 | "Win chance day by day" on the Dashboard opens the chart itself, not the top of the live page | Found by the second errand test | Done |
+| 26.7 | More fresh eyes on the look: the Free Agent Finder's first row further up, draft picks a line per season, "Contract by season" whole on a laptop, charts and contrast | What the look helper found and had no time for | Under way |
+| 26.6 | World Juniors rosters: Finland (due December 24), Latvia (December 25) | The live site's World Juniors page starts on the 26th | Looked on the 23rd at 2 PM Central: both still camp lists |
 
 ## Ready for New Year's?
 
@@ -481,6 +493,13 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 20:20** (2:20 PM Central; a usage limit from 18:35 to 19:40, it went on by itself) **Live site**: 19 commits of number fixes from the review of staging. The ones a manager could
+  meet: once the trade deadline is past, a deal is worth what it brings from next season on; playoff and title odds don't read 100% or 0% before it's settled; cap room counts the players
+  who come back from injured reserve; three-team trades name the right sender; on the Monday before a lock the pages count the week that starts, not the one that ended. All of main's own
+  checks pass, and the published pages were opened one by one. **Four helpers are done**: the outside audit compared 71,980 facts the site shows with the raw files (one real fault, fixed on both
+  sites), every contract option in the engine matches a second calculation, the leftover list is empty, and the two model changes are measured. **Staging** gets the auction's second round: the
+  commissioner's undo asks again when a new bid came in meanwhile, a move a restored backup took back isn't confirmed, signing in after signing out works without a reload. Next: this batch
+  to staging, section 26, the look helper's second list, the last two World Juniors rosters.
 - **Dec 23, 17:50** (11:50 AM Central) **Failed-run emails, the real end of it** (live): one bad night no longer emails anybody. The nightly notes what went wrong, the next one mostly
   puts it right, and an email comes only for what has lasted two to four days; `docs/COMMISSIONER.md` has the table. The deadline night's extra refresh would have started hours late (GitHub's timer
   runs 3 to 7 hours behind here): fixed. A page the NHL doesn't send can't turn a player's career into last season's games any more, and career games are counted the same night. Also live:

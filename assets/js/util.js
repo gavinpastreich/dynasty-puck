@@ -35,6 +35,14 @@
     return (x < 0 && +a > 0 ? '-$' : '$') + a + 'M';
   };
   U.sm = function (x, d) { return (x > 0 ? '+' : '') + U.m(x, d); };
+  U.usd = function (x) { return '$' + +(+x).toFixed(2) + 'M'; };   // money in a sentence: $1M, $1.5M, $1.75M
+  // the league's own numbers in a sentence, from its settings (config/league.json), so that a changed rule changes the words too.
+  // others: the other teams in the league; drop: the contracts that leave dead cap
+  U.rule = function (k) {
+    var R = DP.E.RULES, L = R.lineup, pc = function (x) { return Math.round(x * 1000) / 10 + '%'; }, D = (R.deadCapContracts || []).map(function (c) { return c === 'ELC1' ? 'ELC' : c; }).sort(function (a, b) { return 'BID RFA1 ELC'.indexOf(a) - 'BID RFA1 ELC'.indexOf(b); });
+    return { htd: pc(R.htdPct || 0), dead: pc(R.deadCapPct), drop: D.length > 1 ? D.slice(0, -1).join(', ') + ' or ' + D[D.length - 1] : D.join(''), elc: U.usd(R.elcSalary), min: U.usd(R.minSalary), age: R.rfaAge || 27,
+      lineup: L.F + 'F / ' + L.D + 'D / ' + L.G + 'G', others: DP.E.teams.length - 1, po: ((DP.meta.playoffs || {}).teams || 8) + ' of ' + DP.E.teams.length }[k];
+  };
   // a chance of something not decided yet: never 0% or 100% ("<1%", ">99%"; with d decimals "<0.1%", ">99.9%"). settled: it is
   // decided after all (no games left), so 0% and 100% are the truth. The "<" needs no escaping: a tag never starts with a digit
   U.odds = function (x, d, settled) {
@@ -45,6 +53,8 @@
   DP.poPct = function (x, d) { return U.odds(x, d, (x === 0 || x === 1) && (DP.E.nowWeek() >= DP.E.REG_WEEKS || !!DP.E.poSeeds())); };
   // the lineup check (E.lineupCheck), kept while nothing it reads has changed: it isn't cheap on a phone
   var chkMemo = {};
+  // what the better lineup adds, as the two figures next to it show: 8.15 against 7.43 is 0.72, not the 0.73 their unrounded values give
+  DP.lineupGain = function (chk) { return Math.max(0, (Math.round(chk.eOpt * 100) - Math.round(chk.eSet * 100)) / 100); };
   DP.lineupChk = function (team, wi) {
     var E = DP.E, opp = wi === null || wi === undefined ? null : E.opponent(team, wi);
     var slots = function (t) { return (E.rosters[t] || []).map(function (p) { return p.id + p.fs; }).join(); };

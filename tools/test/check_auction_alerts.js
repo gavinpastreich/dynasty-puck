@@ -307,6 +307,13 @@ function setupDoc() {
   k0 = got.length;
   await act(cm, { type: 'cm.team', team: 'T14', tok: 3 }); await sleep(400);
   ok(!bodies('t14', k0).length, '... only when it had none (2 to 3 says nothing)');
+  // ---- the last players: everyone is told, a nomination back isn't news meanwhile, and it's taken back
+  await act(cm, { type: 'cm.team', team: 'T14', tok: 0 }); await sleep(300); k0 = got.length;
+  r = await act(cm, { type: 'cm.last', end: 1 }); const nUp = r.view.lots.length;
+  await until(() => bodies('t14', k0).length); await act(cm, { type: 'cm.team', team: 'T14', tok: 2 }); await sleep(400);
+  ok(nUp > 1 && bodies('t14', k0).join(' | ') === '🏁 Last players: nobody new goes up, and the auction ends when the ' + nUp + ' who are up are sold', 'the last players: every team is told, and nothing about a nomination nobody can use: ' + bodies('t14', k0).join(' | '));
+  k0 = got.length; await act(cm, { type: 'cm.last', off: 1 }); await until(() => bodies('t14', k0).length); await sleep(200);
+  ok(bodies('t14', k0).join(' | ') === '🔨 Teams can put players up again', '... and when it\'s taken back: ' + bodies('t14', k0).join(' | '));
   // ---- a lost password: the email alerts go with the sign-ins (whoever had it may have pointed them anywhere)
   const mailOn = async (tk, addr) => {
     const m1 = mails.length; await al(tk, { email: addr });
