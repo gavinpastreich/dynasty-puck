@@ -1,0 +1,55 @@
+// What the page checks share (links_check.js, monkey_check.js, agree_check.js): a browser on the built site with
+// nothing fetched from outside, and "wait until this page has finished drawing itself".
+//   DP_ROOT=path      test another copy of the site (a built site, another checkout)
+const path = require('path');
+const { chromium } = require(process.env.PW_PATH || 'playwright');
+const ROOT = path.resolve(process.env.DP_ROOT || path.join(__dirname, '..', '..'));
+const URL0 = 'file://' + path.join(ROOT, 'index.html');
+const PHONE = { width: 390, height: 844 }, DESK = { width: 1360, height: 900 };
+// words and values that never belong on screen
+const JUNK = /\bNaN\b|\bundefined\b|\[object \w+\]|-?\bInfinity\b|\bInvalid Date\b|\bnull\b(?! and void)/;
+const LOADING = /\b(Loading|Simulating|Projecting|Crunching|Counting|Reading|Running|Working|Checking)\b[^.…]{0,60}…/;
+
+// opts: { team: 'ROO' or null (nobody picked), size, phone, theme }
+async function open(opts) {
+  opts = opts || {};
+  const browser = opts.browser || await chromium.launch();
+  const ctx = await browser.newContext(opts.phone ? { viewport: PHONE, isMobile: true, hasTouch: true } : { viewport: opts.size || DESK });
+  await ctx.addInitScript((o) => { try { if (!sessionStorage.getItem('kit')) { sessionStorage.setItem('kit', '1'); if (o.team) localStorage.setItem('dp_team', JSON.stringify(o.team)); if (o.theme) localStorage.setItem('dp_theme', JSON.stringify(o.theme)); } } catch (e) { /* no storage */ } }, { team: opts.team || null, theme: opts.theme || null });
+  await ctx.route(/^https?:/, (r) => r.abort());   // nothing outside is asked for: no live feed, photos or alerts
+  const page = await ctx.newPage(), errs = [];
+  page.on('pageerror', (e) => errs.push('page error: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('console: ' + m.text()); });
+  page.on('dialog', (d) => d.dismiss().catch(() => {}));
+  await page.goto(URL0 + '#/' + (opts.first || 'rules'));
+  await page.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot'), null, { timeout: 20000 });
+  return { browser, ctx, page, errs };
+}
+
+// wait until the page on screen has stopped changing and says nothing about loading; returns the loading text it is stuck
+// on after `max` ms, or null
+async function settle(page, max, quiet) {
+  return page.evaluate(async ({ max, quiet, re }) => {
+    const R = new RegExp(re), t0 = Date.now(), tick = () => new Promise((f) => setTimeout(f, 30));
+    const box = () => (document.querySelector('#modal-bg.open') ? document.getElementById('modal-body') : document.getElementById('main'));
+    let last = null, since = Date.now(), load = null;
+    for (;;) {
+      const b = box(), h = b ? b.innerHTML.length + '|' + (b.textContent || '').length + '|' + location.hash : '';
+      if (h !== last) { last = h; since = Date.now(); }
+      else if (Date.now() - since >= quiet) {
+        const m = b && (b.textContent || '').match(R); load = m ? m[0] : null;
+        // a message of that kind in a part that isn't shown, or in the page's own wording, isn't a page still loading
+        if (load && ![...b.querySelectorAll('*')].some((e) => !e.children.length && R.test(e.textContent) && e.getClientRects().length)) load = null;
+        if (!load) return null;
+      }
+      if (Date.now() - t0 > max) return load || 'the page keeps changing';
+      await tick();
+    }
+  }, { max: max || 8000, quiet: quiet || 140, re: LOADING.source });
+}
+
+async function go(page, route, max) {
+  await page.evaluate((r) => { if (DP.closePicker) DP.closePicker(); if (DP.ui && DP.ui.closeModal && document.querySelector('#modal-bg.open')) DP.ui.closeModal(true); location.hash = '#/' + r; }, route);
+  return settle(page, max);
+}
+module.exports = { ROOT, URL0, PHONE, DESK, JUNK, LOADING, open, settle, go, chromium };
