@@ -131,8 +131,8 @@ nav.side .hubp a .i { width: 16px; font-size: var(--fs-sm); }
 .mainwrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 100px); }
 /* places held for parts that come a moment later, so what is below them doesn't jump */
-#live-stamp { flex-basis: 100%; min-height: 1.4em; } .fa-wait1 { min-height: 62px; } .fa-wait2 { min-height: 372px; }
-@media (max-width: 700px) { .fa-wait1 { min-height: 124px; } .fa-wait2 { min-height: 396px; } }
+#live-stamp { flex-basis: 100%; min-height: 1.4em; } .fa-wait1 { min-height: 62px; }
+@media (max-width: 700px) { .fa-wait1 { min-height: 86px; } }
 /* the hub's tab row above the page, and the switch between pages that share a tab */
 .famtabs { border-bottom: 1px solid var(--line2); }
 .famtabs[hidden] { display: none; }
@@ -1104,7 +1104,7 @@ nav.side .navi .fav.on { color: var(--accent); }
 
 /* Ice Time lists */
 .uslist li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line2); }
-.uslist li:last-child { border-bottom: 0; } @media (min-width: 1000px) { .uslist.two { columns: 2; column-gap: 32px; } .uslist.two li { break-inside: avoid; } #fa-rise .fa-wait2 { min-height: 0; } }
+.uslist li:last-child { border-bottom: 0; } @media (min-width: 1000px) { .uslist.two { columns: 2; column-gap: 32px; } .uslist.two li { break-inside: avoid; } }
 .uslist li.mine { background: var(--mine); }
 .uslist .us-o { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uslist .us-v { white-space: nowrap; text-align: right; }
