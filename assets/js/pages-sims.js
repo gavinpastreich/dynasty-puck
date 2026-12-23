@@ -69,7 +69,7 @@
       // a real matchup still to lock, with nothing changed by hand: also the lineup to beat them, the odds with other lineups
       // and their season
       var us = b === me ? b : a, them = us === a ? b : a, scout = !useSet && autoInj && !Object.keys(excl).length && lw0 !== null && wi >= lw0 && E.opponent(us, wi) === them;
-      h += '<div class="grid g2"><div class="card' + (scout ? '' : ' span2') + '"><h2>Category by category</h2><div class="hint">Who wins each category, from the projected difference and how much it swings week to week. Fewer than ' + E.RULES.goalieMinGP + ' goalie games loses ' + esc(E.gMinLabel()) + '.</div>' + DP.catTags(pr, a, b);
+      h += '<div class="grid g2 pgrid"><div class="card' + (scout ? '' : ' span2') + '"><h2>Category by category</h2><div class="hint">Who wins each category, from the projected difference and how much it swings week to week. Fewer than ' + E.RULES.goalieMinGP + ' goalie games loses ' + esc(E.gMinLabel()) + '.</div>' + DP.catTags(pr, a, b);
       h += '<div class="legend"><span><span class="k" style="background:var(--s1)"></span>' + esc(U.teamName(a)) + ' wins</span><span><span class="k" style="background:var(--line)"></span>tie</span><span><span class="k" style="background:var(--s2)"></span>' + esc(U.teamName(b)) + ' wins</span>' + (pr.some(function (x) { return (x.bl || 0) >= 0.005; }) ? '<span><span class="k" style="background:var(--muted)"></span>both lose (both under the goalie minimum)</span>' : '') + '</div>';
       pr.forEach(function (x, c) {
         var cat = E.CATS[c];
@@ -141,7 +141,7 @@
         rows: res, sort: 'pct', csv: 'season-sim.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [
           { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
-          { k: 'rec', l: 'Avg W-L-T', v: function (r) { return r.W; }, f: function (r) { return U.wlt(r); }, cls: 'num' },
+          { k: 'rec', l: 'Avg W-L-T', title: 'The average record of these seasons. It can be a category off the projected record on the Standings, which is worked out, not drawn', v: function (r) { return r.W; }, f: function (r) { return U.wlt(r); }, cls: 'num' },
           { k: 'pct', l: 'Win%', v: function (r) { return r.pct; }, f: function (r) { return U.rate(r.pct); }, cls: 'num' },
           { k: 'avgSeed', l: 'Avg seed', v: function (r) { return r.avgSeed; }, f: function (r) { return U.fmt(r.avgSeed, 1); }, cls: 'num', asc: true },
           { k: 'po', ph: 1, l: 'Playoffs', v: function (r) { return r.po; }, f: function (r) { return '<div class="pbar">' + ui.meter(r.po, r.po > .75 ? 'good' : r.po < .25 ? 'bad' : '') + '<span class="num" style="width:40px">' + U.pct(r.po) + '</span></div>'; } },
@@ -165,7 +165,7 @@
       var my = ++runId, box = U.qs('#s-table', el), st = U.qs('#s-status', el), t0 = Date.now(), n = S.n; st.textContent = 'Running ' + n.toLocaleString('en-US') + ' seasons…';
       // a slice at a time (a phone-speed CPU froze for seconds); the time shown is the wall time
       setTimeout(function () {
-        E.simSeason({ n: n, playoffTeams: S.po, noise: S.noise / 100, seed: Date.now() % 100000, alive: function () { return my === runId && document.body.contains(box); }, then: function (res) {
+        E.simSeason({ n: n, playoffTeams: S.po, noise: S.noise / 100, stakes: 0, seed: Date.now() % 100000, alive: function () { return my === runId && document.body.contains(box); }, then: function (res) {
           st.textContent = n.toLocaleString('en-US') + ' seasons in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s: a fresh draw, for this block only.';
           table(res); seeds(res);
         } });

@@ -218,7 +218,7 @@
           if (onShow) onShow(v);
         };
         show(cur);
-        var on = U.qs('.tviews .on', el); if (on && on.offsetLeft + on.offsetWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - 24;   // a phone shows the first few only
+        var on = U.qs('.tviews .on', el); if (on && on.parentNode && on.offsetLeft + on.offsetWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - 24;   // a phone shows the first few only
         U.qsa('[data-tview]', el).forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tview); }); });
         return show;
       }

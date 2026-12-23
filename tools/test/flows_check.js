@@ -31,6 +31,7 @@ if (PART) (async () => {
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: true });
   await ctx.addInitScript(() => { try { if (!localStorage.getItem('dp_team')) localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
   await ctx.route('https://www.fantrax.com/**', (r) => r.abort());
+  await ctx.route('https://api.github.com/**', (r) => r.abort());   // the live feed's fallback: no answer to file:// pages behind a proxy
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
@@ -697,7 +698,12 @@ if (PART) (async () => {
     ok(/\[Pages\] \| .*Contracts & Cap/.test(await res('cap')) && !/Awards/.test(await res('cap')), 'search: "cap" finds the Contracts & Cap page (word starts only)');
     ok(/\[Teams\] \| .*Kalamazoo Kangaroo/.test(await res('kalam')), 'search: finds a team by name');
     ok(/Live Scoreboard/.test(await res('score')) && /Free Agents/.test(await res('waiv')), 'search: finds pages by what people call them');
-    await res('kalam'); await np.keyboard.press('Enter'); await np.waitForTimeout(1500);
+    // the phone's keyboard put away (the box loses focus, the list stays to pick from): nothing hangs off the screen
+    await res('mc'); await np.evaluate(() => document.querySelector('#gsearch').blur()); await np.waitForTimeout(200);
+    ok(await np.evaluate(() => { const b = document.querySelector('#gresults'), r = b.getBoundingClientRect(); return b.classList.contains('open') && r.left >= 0 && r.right <= window.innerWidth && document.documentElement.scrollWidth <= window.innerWidth; }), 'phone search: the list stays on screen when the keyboard is put away');
+    await np.evaluate(() => { location.hash = '#/cap'; }); await np.waitForTimeout(700);
+    ok(await np.evaluate(() => !document.querySelector('#gresults').classList.contains('open')), 'search: the list closes when the page changes');
+    await np.focus('#gsearch'); await res('kalam'); await np.keyboard.press('Enter'); await np.waitForTimeout(1500);
     ok((await S()).hash === '#/team/ROO', 'search: Enter on a team opens its Team Hub');
     // Back with a card open, and scroll kept on the way back
     await np.goto(URL + 'players'); await np.waitForTimeout(1800);
