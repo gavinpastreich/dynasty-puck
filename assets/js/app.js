@@ -455,6 +455,7 @@
     U.qsa('#main .tclamp:not(.open)').forEach(function (s) {
       var nx = s.nextElementSibling;
       if (!s.offsetHeight || (nx && nx.classList.contains('tcl-more')) || s.scrollHeight <= s.clientHeight + 1) return;
+      if (s.scrollHeight <= s.clientHeight * 4 / 3 + 2) { s.classList.add('open'); return; }   // one line over: "more" would take that line itself
       var b = document.createElement('button'); b.type = 'button'; b.className = 'tcl-more'; b.textContent = 'more'; b.setAttribute('aria-expanded', 'false');
       s.parentNode.insertBefore(b, s.nextSibling);
     });
