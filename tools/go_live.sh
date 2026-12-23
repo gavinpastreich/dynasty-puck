@@ -16,7 +16,7 @@ sync() { git fetch --quiet origin "+refs/heads/$LIVE:refs/remotes/origin/$LIVE" 
 # be on a branch exactly as it is on GitHub; commits of it that only exist here are never thrown away
 on() {
   if git show-ref --quiet "refs/heads/$1"; then
-    git merge-base --is-ancestor "$1" "origin/$1" || die "the branch $1 here has commits that aren't on GitHub: push them or put them aside first"
+    git merge-base --is-ancestor "$1" "origin/$1" || die "the branch $1 here has commits that aren't on GitHub (left from a push GitHub refused? docs/GO_LIVE.md, \"GitHub refuses the push?\")"
     git switch --quiet "$1"; git merge --quiet --ff-only "origin/$1"
   else git switch --quiet -c "$1" "origin/$1"; fi
 }
@@ -29,7 +29,8 @@ check)
   last=$(git log -1 --format=%ct "origin/$LIVE" -- data/league.js); age=$(( ($(date +%s) - last) / 3600 )); [ $age -lt 26 ] && r=0 || r=1; say $r "the live site's data is fresh ($age hours old)"
   git show "origin/$PREVIEW:tools/assemble_site.sh" | grep -q 'BUNDLE:-all' && r=0 || r=1; say $r "the live site will load one bundle"
   git ls-remote --exit-code --tags origin "$TAG" >/dev/null 2>&1 && r=1 || r=0; say $r "the tag $TAG isn't used yet"
-  echo "By eye: GitHub > Actions: \"Site checks\" is green on the preview branch's last commit ($(git rev-parse --short "origin/$PREVIEW")), and no \"Nightly data refresh\" is running."
+  # (the "Site checks" run is green whatever it found: what failed is a mark on the commit)
+  echo "By eye: the preview branch's last commit ($(git rev-parse --short "origin/$PREVIEW")) has a green tick, https://github.com/gavinpastreich/dynasty-puck/commits/$PREVIEW, and no \"Nightly data refresh\" is running."
   [ $bad = 0 ] && echo "Ready." || exit 1 ;;
 prepare)
   clean; sync; on "$PREVIEW"
