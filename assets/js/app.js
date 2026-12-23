@@ -288,7 +288,8 @@
   function onHash(e) {
     var s = history.state, back = s && typeof s.i === 'number', to = e && e.newURL && e.newURL.indexOf('#') >= 0 ? e.newURL.slice(e.newURL.indexOf('#')) : '';
     if (to && to !== location.hash) {
-      if (back && nav.done && Date.now() - nav.done < 1000) { nav.done = 0; reopen(to); return; }
+      // (Safari can also say "a page opened" when the step has landed but before it says so: ownBack is still set then)
+      if (back && (ownBack() || (nav.done && Date.now() - nav.done < 1000))) { nav.done = 0; ui.selfBack = 0; reopen(to); return; }
       if (nav.redo === location.hash) return;   // the step back itself: the page opened again is about to be drawn
     }
     nav.redo = '';

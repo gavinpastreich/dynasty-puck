@@ -203,6 +203,8 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 /* the small print behind a page: closed until asked for */
 details.fine { margin: 6px 0 12px; } .callout details.fine { margin: 4px 0 0; }
 .list-plain li > .u-right a { white-space: nowrap; }
+/* a player, his number and a button: at large text the button goes under them instead of past the edge */
+@media (max-width: 600px) { .list-plain li:has(> .pc ~ .u-right ~ .btn) { flex-wrap: wrap; } .list-plain li:has(> .pc ~ .u-right ~ .btn) > .pc { flex: 1 1 9rem; min-width: 0; } .list-plain li > .pc ~ .u-right ~ .btn { margin-left: auto; } }
 .list-plain li:has(> .pc .pmore), .pc:has(> .pct > .pmore) { align-items: flex-start; }
 .mw-pages label { display: flex; align-items: center; gap: 7px; } .mw-pages .gi { color: var(--muted); }
 @media (pointer: coarse) { .mw-pages label { min-height: 40px; } }
@@ -2089,7 +2091,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .qv .pc-opp { display: none; }
 .qv-b { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); margin: var(--s-4) 0 var(--s-3); } .qv-b .btn { min-height: 42px; }
 .qv-why { margin: 0 0 var(--s-3); color: var(--ink2); } .qv-why.wait { min-height: 3em; }
-.qset { display: grid; gap: var(--s-2); } .qset select { max-width: 100%; }
+.qset { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); } .qset select { max-width: 100%; }
 @media (max-width: 700px) {
   .modal-bg.qv { justify-content: center; align-items: flex-end; }
   .modal-bg.qv .modal { width: 100%; max-height: 88vh; max-height: 88dvh; border-width: 1px 0 0; border-radius: var(--r-xl) var(--r-xl) 0 0; }
