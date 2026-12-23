@@ -28,6 +28,13 @@
   };
   U.sm = function (x, d) { return (x > 0 ? '+' : '') + U.m(x, d); };
   U.pct = function (x, d) { return x === null || x === undefined || isNaN(x) ? '–' : (x * 100).toFixed(d === undefined ? 0 : d) + '%'; };
+  // playoff and title odds from the season sim: until the regular season is over they never read 100% or 0% (it said "100%" for
+  // a team that hasn't clinched, 11 weeks before the end)
+  DP.poPct = function (x, d) {
+    var s = U.pct(x, d), v = parseFloat(s), E = DP.E;
+    if (isNaN(v) || (v > 0 && v < 100) || !E || !E.weeks || E.nowWeek() >= E.REG_WEEKS) return s;
+    return v <= 0 ? '<' + (d ? '0.1' : '1') + '%' : '>' + (d ? '99.9' : '99') + '%';
+  };
   // signed number; one that rounds to zero shows plain 0.0 (not -0.0 or +0.0)
   U.sgn = function (x, d) { if (x === null || x === undefined || isNaN(x)) return '–'; var s = U.fmt(x, d === undefined ? 1 : d); if (/^-?0(\.0+)?$/.test(s)) return s.replace(/^-/, ''); return x > 0 ? '+' + s : s; };
   // the same with a real minus sign, for running text and shaded cells: "+3", "−2", and "0" (never "−0" or "+0")

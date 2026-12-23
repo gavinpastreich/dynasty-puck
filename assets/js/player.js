@@ -627,14 +627,14 @@
   // (a few teams per turn: all 14 in one went 0.16 s on a phone-speed CPU)
   function market(p, box) {
     if (!box) return;
-    var E = DP.E, me = DP.state.team, own = 0, rows = [], others = E.teams.filter(function (t) { return t !== p.gm; });
+    var E = DP.E, L = E.tradeL(E.LENS_MODEL), me = DP.state.team, own = 0, rows = [], others = E.teams.filter(function (t) { return t !== p.gm; });
     U.inTurns([p.gm].concat(others), function (t, i) {
-      if (!i) own = -E.useValue(p.gm, [], [p]).total; else rows.push({ t: t, v: E.useValue(t, [p], []).total });
+      if (!i) own = -E.useValue(p.gm, [], [p], L).total; else rows.push({ t: t, v: E.useValue(t, [p], [], L).total });
     }, function () { rows.sort(function (a, b) { return b.v - a.v; }); marketHtml(p, box, me, own, rows); }, function () { return document.body.contains(box); });
   }
   function marketHtml(p, box, me, own, rows) {
     var top = rows.slice(0, 5), mine = me && me !== p.gm ? rows.find(function (r) { return r.t === me; }) : null;
-    var h = '<p class="small muted">Use value: what adding him does for each team\'s lineup (depth, positions, categories) across the seasons it would control him, × that team\'s win-now weight, minus cap cost. Market value (same for everyone): <b>' + U.fmt(p.DV, 1) + '</b>.</p>' +
+    var h = '<p class="small muted">Use value: what adding him does for each team\'s lineup (depth, positions, categories) across the seasons it would control him, × that team\'s win-now weight, minus cap cost' + (DP.E.tradesClosed() ? ' (' + DP.sy(0) + ' left out: trades are closed until the season is over)' : '') + '. Market value (same for everyone): <b>' + U.fmt(p.DV, 1) + '</b>.</p>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Status</th><th class="num">Worth to them</th><th class="num">vs ' + esc(U.teamAbbr(p.gm)) + '</th></tr></thead><tbody>' +
       '<tr class="' + (p.gm === me ? 'mine' : '') + '"><td>' + U.teamChip(p.gm, { b: 1 }) + ' <span class="faint small">current team</span></td><td>' + DP.tierBadge(p.gm) + '</td><td class="num"><b>' + U.fmt(own, 1) + '</b></td><td></td></tr>' +
       top.concat(mine && top.indexOf(mine) < 0 ? [mine] : []).map(function (r) {

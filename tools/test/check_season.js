@@ -1638,5 +1638,19 @@ if (E.actual() && !E.actual().odd) {
   ok(k.length > 20 && k.every((p) => f(p) === T.filter((t) => E.capWithIR(t).low >= p.sal26 - 0.0005).length), 'trade deadline: contenders with room, their injured players back included');
 }
 
+// ---- after the trade deadline (until the season is over) a deal can't help this season: the trade pages leave it out
+{
+  const ov = DP.nowOverride, dl = new Date(E.RULES.tradeDeadline).getTime(), at = (d) => { DP.nowOverride = new Date(dl + d * 864e5).toISOString(); };
+  const [a, b] = E.teams, top = (t) => E.rosters[t].filter((p) => p.r && p.ct !== 'MNR').sort((x, y) => y.WAR - x.WAR)[0];
+  const mv = [{ asset: { kind: 'player', p: top(a) }, from: a, to: b }, { asset: { kind: 'player', p: top(b) }, from: b, to: a }, { asset: { kind: 'cap', amt: 3, cur: true }, from: a, to: b }];
+  at(-2); const L0 = DP.lenses({}, 1).model, u0 = E.tradeUse(mv, L0);
+  ok(L0.now === 1 && Math.abs(u0[b].now) > 0.01 && u0[b].cap > 0 && !/Trades closed/.test(DP.strategy(a).short), 'before the deadline a deal counts this season');
+  at(3); const L1 = DP.lenses({ lens: 'custom', now: '2' }, 1), u1 = E.tradeUse(mv, L1.model);
+  ok(['model', 'league', 'custom'].every((k) => L1[k].now === 0) && DP.lenses({ now: '2' }).custom.now === 2 && /left out/.test(DP.lensText(L1.model)), 'after the deadline every lens leaves this season out');
+  ok([a, b].every((t) => near(u1[t].now, 0) && near(u1[t].cap, 0) && near(u1[t].total, u1[t].later)), 'after the deadline neither this season nor its cap space counts in a deal');
+  ok(E.teams.every((t) => /only free agents can still help/.test(DP.strategy(t).text) && !/makes sense|should fetch/.test(DP.strategy(t).text)), 'after the deadline nobody is told to trade for this season');
+  DP.nowOverride = ov;
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

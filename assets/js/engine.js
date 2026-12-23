@@ -1289,6 +1289,8 @@
     var d = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, end = E.seasonEnd();
     return !!(d && !isNaN(d) && E.now() > d && (!end || E.now() <= end));
   };
+  // the lens for judging a deal that could be made now: after the deadline it can't help this season any more
+  E.tradeL = function (L) { return E.tradesClosed() ? Object.assign({}, L, { now: 0 }) : L; };
   E.htdPrice = function (bid) { return bid * (1 - (E.RULES.htdPct || 0)); };
   // projected price at the 2027 auction (y = 1), or what he'd have gone for in the 2026 auction (y = 0)
   E.auctionPrice = function (p, y) {
@@ -2240,7 +2242,7 @@
       // cap space in the deal: worth what that much salary room is to this team for the rest of the season
       var capIn = 0;
       moves.forEach(function (m) { if (m.asset.kind === 'cap') { if (m.to === t) capIn += m.asset.amt; if (m.from === t) capIn -= m.asset.amt; } });
-      u.capIn = capIn; u.cap = u.k[0] * (L.now || 1) * (L.lam || 0) * capIn / E.dollarPerWAR * E.remFrac();
+      u.capIn = capIn; u.cap = u.k[0] * L.now * (L.lam || 0) * capIn / E.dollarPerWAR * E.remFrac();
       u.total += u.cap; u.now += u.cap;
       out[t] = u;
     });
@@ -2253,7 +2255,7 @@
     if (!p.yVal || !p.gm || p.gm === team) return 0;
     var C = E.contention(), a = C[team], b = C[p.gm], g = 0;
     var rem = E.remFrac();
-    for (var y = 0; y < p.yVal.length; y++) g += Math.pow(L.disc, y) * (a.k[y] - b.k[y]) * p.yVal[y] * (y === 0 ? rem : 1);
+    for (var y = 0; y < p.yVal.length; y++) g += Math.pow(L.disc, y) * (a.k[y] - b.k[y]) * p.yVal[y] * (y === 0 ? (L.now === 0 ? 0 : rem) : 1);
     return g;
   };
 

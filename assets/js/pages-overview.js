@@ -682,6 +682,8 @@
     var E = DP.E, C = E.contention(), c = C[t], st = DP.strategy(t), me = t, tb = box.closest('.card') && box.closest('.card').querySelector('#t-tier');
     if (tb) tb.innerHTML = DP.tierBadge(t);
     var h = DP.deadlineNote({ noSoon: 1 }) + '<p>' + esc(st.text) + '</p>';
+    // nothing to buy or sell until the season is over
+    if (E.tradesClosed()) { box.innerHTML = h + '<p class="small">Working out a summer deal? The <a href="#/finder">Trade Finder</a> and the <a href="#/trade">Trade Machine</a> leave this season out of its value.</p>'; return; }
     var li = function (x, side) {
       var p = x.p, who = side === 'buy' ? p.gm : x.to;
       var link = side === 'buy' ? U.hash('finder', null, { mode: 'get', p: p.id }) : U.hash('finder', null, { mode: 'give', p: p.id });
