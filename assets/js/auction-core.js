@@ -588,6 +588,7 @@
     if (soldOf(S, pid)) return p.n + ' is already sold';
     if (!isInt(amt) || amt < 0) return 'Type a price in $M';
     if (amt > 1e6) return 'That price is too high';
+    if (!a.force && A.room(S, T.t).spotsLeft < 1) return T.name + ' has no open roster spot left (counting the players it leads). Tick "even if it\'s more than the team can bid" to do it anyway';
     if (!a.force && amt > A.capFor(S, T.t, pid)) return 'That is over ' + T.name + '\'s max bid (' + A.fmtM(A.capFor(S, T.t, pid)) + '). Tick "even if it\'s more than the team can bid" to do it anyway';
     return '';
   }
