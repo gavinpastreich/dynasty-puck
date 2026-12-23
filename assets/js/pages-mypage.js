@@ -324,7 +324,7 @@
   DP.myLayout = function () { var L = clean(U.store.get(KEY, null)); return L || fromPreset('starter'); };
   function save(L) { return U.store.set(KEY, L) || (U.notKept(), false); }
   // changed in another tab: drawn again, or this tab's next change would put its older list back
-  window.addEventListener('storage', function (e) { if (DP._navCur === 'mypage' && (!e.key || /^dps?_mypage$/.test(e.key))) DP.render(); });
+  if (window.addEventListener) window.addEventListener('storage', function (e) { if (DP._navCur === 'mypage' && (!e.key || /^dps?_mypage$/.test(e.key))) DP.render(); });
   // share links: [[key, size, team, count, text, ids, pages]] as URL-safe base64 JSON
   DP.encodeLayout = function (L) {
     var a = L.w.map(function (x) { var o = x.o || {}, r = [x.k, x.s, o.team || '', o.n || 0]; if (o.text || o.ids || o.pages) r.push(o.text || '', o.ids || [], o.pages || []); return r; });
@@ -334,7 +334,7 @@
     try {
       var a = JSON.parse(decodeURIComponent(escape(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')))));
       // (a link can say anything: the same test as a page from another device, pages-settings.js)
-      var L = DP.SETUP.filter(function (x) { return x.k === KEY; })[0].ok({ w: a.map(function (r) { var o = {}; if (r[2]) o.team = r[2]; if (r[3]) o.n = r[3]; if (r[4]) o.text = String(r[4]).slice(0, 2000); if (r[5] && r[5].length) o.ids = r[5].slice(0, 30); if (r[6] && r[6].length) o.pages = r[6].slice(0, 20); return { k: r[0], s: r[1], o: o }; }) });
+      var S = (DP.SETUP || []).filter(function (x) { return x.k === KEY; })[0], L = (S ? S.ok : clean)({ w: a.map(function (r) { var o = {}; if (r[2]) o.team = r[2]; if (r[3]) o.n = r[3]; if (r[4]) o.text = String(r[4]).slice(0, 2000); if (r[5] && r[5].length) o.ids = r[5].slice(0, 30); if (r[6] && r[6].length) o.pages = r[6].slice(0, 20); return { k: r[0], s: r[1], o: o }; }) });
       return L && L.w.length ? L : null;
     } catch (e) { return null; }
   };
