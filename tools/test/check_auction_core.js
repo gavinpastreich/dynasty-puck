@@ -963,6 +963,32 @@ function mkCalls(o) {
   eq([lotFor(S, 'p1').by, lotFor(S, 'p1').bid], ['A', 400], 'undo and the reserve: A leads p1 again');
 })();
 
+// four finds of the second rule book and the server's review, December 23
+(function () {
+  // undoing a bid the leader's own max answered: he leads before and after, for less, whatever he has spent since
+  let S = mk({ budget: 1000, spots: 4, settings: { nomPerTeam: 3 } }); const cm = (at, a) => must(go(S, at, null, a, 1), 'finds: ' + a.type); cm(T0, { type: 'cm.start' });
+  must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 190, max: 300 }), 'undo, same leader: A leads p1 with a max'); must(go(S, T0 + 1e3, 'B', { type: 'bid', lot: 'L1', amt: 200 }), 'undo, same leader: B\'s slip');
+  eq([S.lots[0].by, S.lots[0].bid], ['A', 210], 'undo, same leader: A\'s max answers'); cm(T0 + 2e3, { type: 'cm.assign', pid: 'p2', team: 'A', amt: 900, force: 1 }); eq(A.room(S, 'A').money, -110, 'undo, same leader: A is put over its cap');
+  cm(T0 + 3e3, { type: 'cm.undo', lot: 'L1' }); eq([S.lots[0].by, S.lots[0].bid, A.room(S, 'A').money], ['A', 190, -90], 'undo, same leader: B\'s bid is undone, and A pays less');
+
+  // turns: a team that can't use its turn any more hasn't let it go by, so the auction doesn't pause before everybody had one
+  S = mk({ teams: ['A', 'B', 'C'], settings: { nomMode: 'turns', nomSecs: 60, reserve: false } }); cm(T0, { type: 'cm.team', team: 'B', budget: 120 }); cm(T0, { type: 'cm.start' }); A.tick(S, T0 + M); eq([S.order[S.turn.i], S.idle], ['B', 1], 'turns, a poor team: A let its turn go by');
+  cm(T0 + M + 1e3, { type: 'cm.settings', patch: { minBid: 150 } }); A.tick(S, T0 + 2 * M); eq([S.order[S.turn.i], S.idle, S.paused, S.log.filter((e) => e.k === 'miss' && e.t === 'B').length], ['C', 1, null, 0], 'turns, a poor team: B can\'t open a bid any more, so it\'s C\'s turn and nothing pauses');
+  A.tick(S, T0 + 3 * M); ok(!!S.paused, 'turns, a poor team: C lets it go by too, and then it pauses');
+
+  // the wait on an empty board keeps the time it had left when the hours of the overnight pause change
+  S = mk({ teams: ['A', 'B', 'C'], budget: 2000, spots: 3, settings: { nomPerTeam: 1, tokenTo: 'winner', openSecs: 60, extSecs: 1800 } }); cm(T0, { type: 'cm.start' });
+  must(go(S, T0, 'B', { type: 'nominate', pid: 'p1', amt: 100 }), 'empty board, new hours: B puts p1 up'); must(go(S, T0, 'A', { type: 'bid', lot: 'L1', amt: 110 }), 'empty board, new hours: A wins him'); A.tick(S, T0 + H); const end = S.dry; eq(end, T0 + H + 30 * M, 'empty board, new hours: B gets one in half an hour');
+  const mins = (t) => +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(t) * 60 + new Date(t).getUTCMinutes(), nap = mins(T0 + H + 10 * M);
+  cm(T0 + H + 5 * M, { type: 'cm.settings', patch: { sleep: { on: true, from: nap, to: nap + 120, tz: 'America/New_York' } } }); eq(S.dry, end + 2 * H, 'empty board, new hours: a break of two hours before it is up isn\'t part of the wait');
+
+  // $0.9M left is enough to put up your own hometown player: a $1.0M bid costs $0.9M
+  S = mk({ settings: { htdPct: 10, minSalary: 90 }, htd: { 1: 'A' } }); cm(T0, { type: 'cm.team', team: 'A', budget: 95, spots: 1 }); cm(T0, { type: 'cm.start' });
+  no(go(S, T0, 'A', { type: 'nominate', pid: 'p2', amt: 100 }), 'the last $0.95M: not somebody else', /over the most this team can bid/); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'the last $0.95M: its own hometown player'); eq(A.room(S, 'A').money, 5, 'the last $0.95M: he costs $0.9M');
+  S = mk({ settings: { htdPct: 10, minSalary: 100 }, htd: { 1: 'A' } }); cm(T0, { type: 'cm.team', team: 'A', budget: 95, spots: 1 }); cm(T0, { type: 'cm.start' });
+  no(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'the last $0.95M: not with a lowest salary of $1.0M', /Not enough/);
+})();
+
 // a refused undo leaves the state exactly as it was, down to the order of the max bids (--verify compares the text)
 (function () {
   const S = mk({ budget: 1000, spots: 1, settings: { nomPerTeam: 3 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'refused undo: started');
