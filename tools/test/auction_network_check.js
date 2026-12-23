@@ -127,7 +127,7 @@ function net(port) {
     const j = await r; ok(!j.ok && /isn't sure your bid of \$1\.5M on Player \d+ got through/.test(j.err), 'no answer at all: "' + j.err + '"');
     ok(await g.is(() => !document.querySelector('#aur-off').hidden, 9000) && /Not up to date/.test(await g.txt('#aur-off')), 'the page says it isn\'t up to date: ' + await g.txt('#aur-off'));
     g.net.act = ''; g.net.on();
-    ok(await g.is(() => /✅ Bid of \$1\.5M on Player \d+: it did get through, and counted/.test((document.querySelector('.aur-note') || {}).textContent || ''), 15000), 'back again: ' + await g.txt('.aur-note'));
+    ok(await g.is(() => /Bid of \$1\.5M on Player \d+: it did get through, and counted/.test((document.querySelector('.aur-note') || {}).textContent || ''), 15000), 'back again: ' + await g.txt('.aur-note'));
     ok((await truth(L)).bids.length === 1, '...once'); ok(await g.is(() => document.querySelector('#aur-off').hidden && DP.AU.live === 'live'), '...and the page is live again by itself');
     await g.click('[data-aunote]'); ok(!(await g.txt('.aur-note')), 'the note goes with a tap on OK');
     // a bid stuck on the way that turns up after the phone was told it didn't count

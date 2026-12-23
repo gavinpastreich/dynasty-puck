@@ -1950,8 +1950,7 @@ tr.cutline td { border-bottom: 2px solid var(--accent); }
 .aur-form .aur-why label[hidden] { display: none; }
 .aur-rept { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
 .aur-reps { max-height: 420px; overflow: auto; }
-/* the auction's pages on a phone: your team's numbers as a small grid with its buttons beside the name, the filters on one line
-   that swipes (Alerts stays in reach), and every control tall enough to tap */
+/* the auction's pages on a phone: every control tall enough to tap */
 #aur-bar > .small.muted { margin: 0 0 var(--gap); } .linkbtn { text-align: left; } .aur-adm .tbadge:not(.teamchip > .tbadge) { margin-right: 4px; }
 .aurapp :where(#main) :where(div:not(.grid, .aur, .aur-side, .aur-calls, .aur-lots)) > .card + .card, .aurapp :where(#main, #main > div) > [id^=aur-]:has(> .card) ~ .card, .aurapp :where(#main, #main > div) > :has(> .card) + [id^=aur-] > .card:first-child, .aurapp :where(#main, #main > div) > .card + [id^=aur-] > .card:first-child { margin-top: var(--gap); }
 .aur-sec > summary, .aur-ent > summary { min-height: 28px; }
@@ -1963,10 +1962,6 @@ tr.cutline td { border-bottom: 2px solid var(--accent); }
   .livebtn { min-width: 34px; justify-content: center; }
 }
 @media (max-width: 600px) {
-  .aur-me { gap: 8px 12px; padding: 10px 12px 12px; } .aur-me > :first-child { flex: 1 1 120px; min-width: 0; } .aur-me > a.btn { order: 1; } .aur-me::after { content: ''; order: 2; flex: 0 0 100%; margin-top: -8px; }
-  .aur-me > span:not(:first-child) { order: 3; flex: 1 1 26%; min-width: 0; font-size: var(--fs-sm); align-self: flex-end; } .aur-me > span:not(:first-child) > .faint:first-child { display: block; font-size: var(--fs-xs); } .aur-me > span:not(:first-child) > b { font-size: var(--fs-md); }
-  .aur-filter { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 0 0 0 16px; } .aur-filter > .btn { flex: none; } .aur-filter > .small.muted, .aur-filter > .grow { display: none; }
-  .aur-filter > [data-act] { position: sticky; right: 16px; margin-right: 16px; background: var(--bg); box-shadow: -10px 0 10px var(--bg), 16px 0 0 var(--bg); }
   .aur-adm .controls > .btn { flex: 1 1 40%; } .aur-calls + .controls { margin-top: var(--gap); }
   .aurapp .t th { white-space: normal; } .aurapp .t td:first-child { min-width: 118px; }
 }
