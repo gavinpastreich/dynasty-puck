@@ -508,8 +508,8 @@ const routes = {
   'POST /api/act': async (req, res, sess, ip) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Your sign-in ended: sign in again' });
     if (sess.w) return send(res, 403, { ok: false, err: 'This is a view-only link: sign in as your team to take part' });
-    if (limited('act:' + sess.sid, 60, 10000)) return send(res, 429, { ok: false, err: 'Slow down: too many moves in a few seconds' });   // a runaway script, not a person
-    const b = await body(req, 512000), a = b && b.a;
+    if (limited('act:' + sess.sid, 60, 10000) || (sess.t && limited('actT:' + sess.t, 150, 10000))) return send(res, 429, { ok: false, err: 'Slow down: too many moves in a few seconds' });   // a runaway script, not a person
+    const b = await body(req, sess.c ? 512000 : 20000), a = b && b.a;   // every move is kept for good: a team's are short (a full queue is about 5 KB)
     if (!a || typeof a !== 'object' || typeof a.type !== 'string') return send(res, 400, { ok: false, err: 'No move' });
     if (a.type === 'chat' && limited('chat:' + (sess.t || 'cm'), 15, 60000)) return send(res, 429, { ok: false, err: 'That\'s a lot of messages: wait a minute' });
     // a move sent again with the same id (the answer was lost, so the browser tried again): the first answer, not a second move

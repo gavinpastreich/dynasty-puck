@@ -69,6 +69,21 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok(n >= 40 && n <= 60, 'signing in over and over with the right password: limited too (' + n + ' in a minute)');
   }
 
+  // ---- one team can't fill the server's disk or take its time: a move is short, and a team's devices share a limit
+  {
+    const big = await act(tok.T3, { type: 'max', pid: 'p20', amt: 200, junk: 'x'.repeat(40000) });
+    ok(big.code === 413, 'a team\'s move with 40 KB of junk in it: refused (' + big.code + ')');
+    const q = await act(tok.T3, { type: 'queue', on: '', items: Array.from({ length: 100 }, (x, i) => ({ pid: 'p' + (i + 11), amt: 1000, n: 'x'.repeat(60) })) });
+    ok(q.code === 200, 'a full nomination queue of 100 still goes through (' + q.code + ')');
+    const rec = fs.readFileSync(path.join(DIR, 'records.jsonl'), 'utf8').trim().split('\n');
+    ok(rec.every((l) => l.length < 20000), 'no record is over 20 KB');
+    const more = []; for (let i = 0; i < 6; i++) more.push((await call('POST', '/api/login', null, { team: 'T3', password: su.passwords.T3 }, '198.51.100.9')).j.token);
+    let c429 = 0, c200 = 0;
+    await Promise.all(more.map(async (tk) => { for (let i = 0; i < 50; i++) { const c = (await act(tk, { type: 'max', pid: 'p' + (30 + i), amt: 200 })).code; if (c === 429) c429++; else if (c === 200) c200++; } }));
+    ok(c200 <= 150 && c429 >= 150, 'six devices of one team at once: ' + c200 + ' moves taken, ' + c429 + ' told to slow down');
+    ok((await act(tok.SPG, { type: 'max', pid: 'p31', amt: 200 })).code === 200, '... and other teams aren\'t slowed by it');
+  }
+
   await kill();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction security: ' + pass + ' checks passed, ' + fail + ' failed');
