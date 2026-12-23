@@ -18,7 +18,7 @@
       C.n++; C.war += w; (C.by[p.gm] = C.by[p.gm] || { n: 0, war: 0, ps: [] }); C.by[p.gm].n++; C.by[p.gm].war += w; C.by[p.gm].ps.push(p);
       T.n++; T.war += w; (T.by[c] = T.by[c] || { n: 0, war: 0 }); T.by[c].n++; T.by[c].war += w;
     });
-    var wi = Math.max(0, E.nowWeek()), wn = E.lockWeek();
+    var wi = DP.weekAhead(), wn = E.lockWeek();
     Object.keys(clubs).forEach(function (c) { var g = E.wg && E.wg[clubs[c].sk]; clubs[c].g0 = g ? g[wi] || 0 : null; clubs[c].g1 = g && wn !== null ? g[wn] || 0 : null; });
     E.teams.forEach(function (t) {
       var T = team[t], top = Object.keys(T.by).map(function (c) { return { c: c, n: T.by[c].n, war: T.by[c].war, share: T.war > 0 ? T.by[c].war / T.war : 0 }; }).sort(function (a, b) { return b.war - a.war || b.n - a.n; });

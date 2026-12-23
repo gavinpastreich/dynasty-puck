@@ -76,7 +76,7 @@
       var E = DP.E, q = hsh.q, me = DP.state.team, T = E.teams;
       var a = T.indexOf(q.a) >= 0 ? q.a : (me || T[0]);
       var b = T.indexOf(q.b) >= 0 && q.b !== a ? q.b : null;
-      if (!b) { var op = me && a === me && E.opponent ? E.opponent(me, E.nowWeek()) : null; b = op && op !== a ? op : T.filter(function (t) { return t !== a; })[0]; }
+      if (!b) { var op = me && a === me && E.opponent ? E.opponent(me, DP.weekAhead()) : null; b = op && op !== a ? op : T.filter(function (t) { return t !== a; })[0]; }
       var D = DP.tapeData(a, b), M = DP.tapeMeetings(a, b), A = D.A, B = D.B;
       var h = '<div class="page-head"><h1>📏 Tale of the Tape</h1><p class="sub">Any two teams side by side: this season, the dynasty picture, all 15 categories, every meeting and the best players. Projections and values are model estimates (see Rules & Methods).</p></div>';
       h += '<div class="controls"><label>Team ' + ui.teamSelect('tp-a', a) + '</label><button class="btn sm" id="tp-swap" title="Swap sides">⇄</button><label>vs ' + ui.teamSelect('tp-b', b) + '</label><button class="btn sm" id="tp-share">🖼️ Share as image</button></div>';

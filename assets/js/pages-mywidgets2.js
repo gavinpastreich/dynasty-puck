@@ -57,6 +57,7 @@
   reg('tonight', { name: 'Playing tonight', ic: '🌙', cat: 'week', team: 1, ns: [8, 12, 20], n: 12, desc: 'Your players with an NHL game today (Eastern time), projected starters first.', link: function (t) { return U.hash('calendar', null, { team: t && t !== (DP.state || {}).team ? t : undefined }); },
     render: function (box, o, t) {
       var E = DP.E, wi = E.nowWeek(); if (wi === null || wi < 0 || !DP.calendarData) { box.innerHTML = H.list([], 'No fantasy week in progress.'); return; }
+      wi = DP.weekAhead();   // the Monday before the lock is the next week's first day
       var iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(E.now()), d = E.dayIndex(iso);
       var C = DP.calendarData(t, wi), R = C ? C.rows.filter(function (r) { return r.by[d] && !r.ir; }) : [];
       var nStart = R.filter(function (r) { return r.start; }).length;

@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..', '..');
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return { getContext() { return null; } }; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
 const opt = (f) => (fs.existsSync(path.join(ROOT, f)) ? [f] : []);
 load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('data/draft.js'), opt('data/research.js'), opt('data/career.js'))
-  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/pages-overview.js', 'assets/js/pages-trade.js',
+  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/pages-overview.js', 'assets/js/pages-sims.js', 'assets/js/pages-trade.js',
     'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-scout.js',
     'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
     'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/pages-stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/pages-catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/pages-punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
@@ -1597,6 +1597,21 @@ if (E.actual() && !E.actual().odd) {
     ok(ot.W > dn.W && ot.W < up.W && ot.g > 0, `...and tied after 60 minutes the win is still open (${ot.W.toFixed(2)})`);
     ok(near(drop.g - rest, 0.98, 1e-6) && near(end.g, rest, 1e-6), `...the starts left count what is left of the game, and nothing at the horn (${drop.g.toFixed(2)}, ${end.g.toFixed(2)})`);
   }
+}
+
+// ---- the Monday between two weeks: until the lock E.nowWeek() is the week that ended on Sunday, and pages that look
+// ahead go to the next one
+{
+  const ov = DP.nowOverride, k = 11, W12 = E.weeks[k], last = E.weeks[E.NW - 1], at = (d, h) => { DP.nowOverride = new Date(Date.parse(d + 'T15:00:00Z') + h * 36e5).toISOString(); };
+  at(W12.end, 0); ok(DP.weekAhead() === k && !DP.weekPast(k + 1), 'weekAhead: the last day of a week is still that week');
+  at(W12.end, 24); ok(E.nowWeek() === k && DP.weekAhead() === k + 1 && DP.weekPast(k + 1), 'weekAhead: the day after, before the lock, is the next one');
+  const lastDone = Math.max(...E.history().weeks.filter((w) => w.games && w.games.length).map((w) => w.n)), nx = E.weeks[lastDone];
+  if (nx && !nx.po) { at(nx.end, 24); ok(DP._weekly.nowBits(lastDone).next.live && DP.weekPast(nx.n), 'the weekly: the week that ended yesterday is known to be over'); }
+  const box = {}, t0 = E.teams[0]; at(W12.end, 24);
+  DP.WIDGETS.games.render(box, { n: 3 }, t0); ok(box.innerHTML.indexOf('Week ' + (k + 2) + ' ') > 0, 'my page: games this week on the Monday before the lock are the new week\'s');
+  const day = E.dayIndex(DP.nowOverride.slice(0, 10)), C = DP.calendarData(t0, k + 1), some = C.rows.some((r) => r.by[day] && !r.ir);
+  DP.WIDGETS.tonight.render(box, { n: 12 }, t0); ok(some === !/Nobody on this roster plays today/.test(box.innerHTML), 'my page: tonight\'s players on the Monday before the lock');
+  at(last.end, 24); ok(DP.weekAhead() === E.NW - 1, 'weekAhead: never past the last week'); DP.nowOverride = ov;
 }
 
 console.log(`${n - fails}/${n} checks passed`);

@@ -23,6 +23,17 @@
     var today = E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
     return wk.end && today >= wk.end ? DP.lockWeekNo() : nw + 1;
   };
+  // the Monday between two weeks: until the lineups lock E.nowWeek() is still the week that ended on Sunday. weekPast(n):
+  // is week n's last day behind us (Eastern). weekAhead(): the week in progress or, once that one is over, the next (0-based)
+  DP.weekPast = function (n) {
+    var w = DP.E.weeks[n - 1];
+    return !!w && DP.E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) > w.end;
+  };
+  DP.weekAhead = function () {
+    var E = DP.E, w = Math.max(0, E.nowWeek());
+    while (w < E.NW - 1 && DP.weekPast(w + 1)) w++;
+    return w;
+  };
   function catFmt(c, v) {
     if (v === null || v === undefined) return '–';
     if (c === 12) return v.toFixed(2);
@@ -62,8 +73,8 @@
         DP.statTile(U.teamName(a) + ' wins the week', U.pct(mc.win), (useSet ? 'lineups as set' : 'both best lineups') + ' · ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks') + DP.statTile(U.teamName(b) + ' wins the week', U.pct(mc.loss), 'tie ' + U.pct(mc.tie) + (wk.po ? ': in the playoffs a tie goes to the higher seed (the site\'s assumption, Rules)' : '')) +
         DP.statTile('Week length', wk.days + ' days', U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z'))) + '</div>';
       var lw0 = E.lockWeek(), wlab0 = wk.po ? 'Playoffs round ' + wk.po : 'Week ' + w;
-      if (lw0 === null || wi < lw0) h += '<div class="callout small">' + esc(wlab0) + (wi === E.nowWeek() ? ' is under way' : ' has been played') + ': this simulates it from the start with ' +
-        (useSet ? 'the lineups as set in Fantrax' : 'each team\'s best lineup') + ', not the lineups that locked or the games so far. <a href="' + U.hash('live', null, { w: w }) + '">Live</a> has the score' + (wi === E.nowWeek() ? ' and the odds from here' : '') + '.</div>';
+      if (lw0 === null || wi < lw0) h += '<div class="callout small">' + esc(wlab0) + (wi === E.nowWeek() && !DP.weekPast(w) ? ' is under way' : ' has been played') + ': this simulates it from the start with ' +
+        (useSet ? 'the lineups as set in Fantrax' : 'each team\'s best lineup') + ', not the lineups that locked or the games so far. <a href="' + U.hash('live', null, { w: w }) + '">Live</a> has the score' + (wi === E.nowWeek() && !DP.weekPast(w) ? ' and the odds from here' : '') + '.</div>';
       if (Object.keys(excl).length) h += '<div class="callout warn">What-if: ' + Object.keys(excl).map(function (id) { return ui.plink(E.byId[id]); }).join(', ') + ' removed from lineups. <a href="' + U.hash('matchup', null, { w: w, a: a, b: b }) + '">Reset</a></div>';
       h += '<div class="grid g2 pgrid"><div class="card"><h2>Category win probabilities</h2><div class="hint">Normal approximation on each weekly difference (±0.5 continuity correction for count stats). Goalie rule: fewer than ' + E.RULES.goalieMinGP + ' goalie GP loses ' + esc(E.gMinLabel()) + '.</div>';
       h += '<div class="legend"><span><span class="k" style="background:var(--s1)"></span>' + esc(U.teamName(a)) + ' wins</span><span><span class="k" style="background:var(--line)"></span>tie</span><span><span class="k" style="background:var(--s2)"></span>' + esc(U.teamName(b)) + ' wins</span>' + (pr.some(function (x) { return (x.bl || 0) >= 0.005; }) ? '<span><span class="k" style="background:var(--muted)"></span>both lose (both under the goalie minimum)</span>' : '') + '</div>';

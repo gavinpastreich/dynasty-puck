@@ -237,7 +237,7 @@
           var watch = '', lw = E.lockWeek();
           // the week in progress has already locked: point to its live score and to the week lineups are being set for
           if (lw !== null && wi === lw - 1 && !E.weeks[lw].po) {
-            watch = '<div class="callout">Week ' + E.weeks[wi].n + ' is underway and its lineups are locked: <a href="#/live">Live Scoreboard →</a>. Week ' + E.weeks[lw].n + ' ' + esc(DP.lockText(lw)) + ': <a href="' + U.hash('preview', null, { w: lw + 1 }) + '">preview Week ' + E.weeks[lw].n + ' with the lineup watch →</a></div>';
+            watch = '<div class="callout">Week ' + E.weeks[wi].n + (DP.weekPast(w) ? ' has been played' : ' is underway and its lineups are locked') + ': <a href="#/live">Live Scoreboard →</a>. Week ' + E.weeks[lw].n + ' ' + esc(DP.lockText(lw)) + ': <a href="' + U.hash('preview', null, { w: lw + 1 }) + '">preview Week ' + E.weeks[lw].n + ' with the lineup watch →</a></div>';
           }
           if (lw === wi) {
             var rows = E.teams.map(function (t) { return { t: t, c: E.lineupCheck(t, wi) }; });
