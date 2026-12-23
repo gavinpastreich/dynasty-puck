@@ -184,7 +184,9 @@
       }
       return rows;
     }
-    var api = { rows: null };
+    // drawn again into the same place (a filter, data that came late): only the newest table answers. The old one's CSV button
+    // used to download its file too
+    var api = el._table = { rows: null };
     function body() {
       var rows = filtered(); api.rows = rows;
       var shown = rows.slice(0, st.shown), h = '';
@@ -218,14 +220,17 @@
     thead.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.target.click(); });
     more.addEventListener('click', function (e) { var b = e.target.closest('[data-more]'); if (!b) return; st.shown = b.dataset.more === 'all' ? o.rows.length : st.shown + (o.page || 60); body(); });
     el.addEventListener('input', function (e) {
+      if (el._table !== api) return;
       var r = e.target.dataset && e.target.dataset.r;
       if (r === 'q') { st.q = e.target.value; st.shown = o.page || 60; body(); }
     });
     el.addEventListener('change', function (e) {
+      if (el._table !== api) return;
       var r = e.target.dataset && e.target.dataset.r;
       if (r && r[0] === 'f') { st.f[+r.slice(1)] = e.target.value; st.shown = o.page || 60; body(); }
     });
     el.addEventListener('click', function (e) {
+      if (el._table !== api) return;
       if (e.target.dataset && e.target.dataset.r === 'clear') {
         st.q = ''; (o.filters || []).forEach(function (f, i) { st.f[i] = f.def || ''; }); st.shown = o.page || 60;
         var qi = U.qs('[data-r=q]', el); if (qi) qi.value = '';
