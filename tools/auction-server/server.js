@@ -42,6 +42,7 @@ const argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && i + 1 < argv.length && !/^--/.test(argv[i + 1]) ? argv[i + 1] : d; };
 const flag = (k) => argv.indexOf(k) >= 0;
 const PORT = +arg('--port', process.env.PORT || 8810);
+const HOST = arg('--host', process.env.AUCTION_HOST || '') || undefined;   // 127.0.0.1: only programs on this machine (a front or tunnel beside it) can connect
 const DIR = path.resolve(arg('--dir', process.env.AUCTION_DIR || path.join(process.cwd(), 'auction-data')));
 const ORIGIN = arg('--origin', process.env.AUCTION_ORIGIN || '*');
 const TRUST_PROXY = flag('--trust-proxy') || process.env.AUCTION_TRUST_PROXY === '1';
@@ -744,7 +745,7 @@ const server = http.createServer(async (req, res) => {
   send(res, 404, { ok: false, err: 'This is the Dynasty Puck auction server: open the Auction room page and connect to this address' });
 });
 server.headersTimeout = 20000; server.requestTimeout = 60000; server.keepAliveTimeout = 30000;
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
   console.log('Dynasty Puck auction server ' + VERSION + ' on port ' + PORT + ', data in ' + DIR + (SITE ? ', serving the site' : ''));
   console.log('Visitor addresses: ' + (!TRUST_PROXY ? 'the connection itself (no HTTPS front)' : IP_HEADER ? 'the ' + IP_HEADER + ' header, else X-Forwarded-For' : 'X-Forwarded-For, ' + PROXY_HOPS + ' from the right') + '; check with GET /api/status (its "ip" is you)');
   if (!S && acc.setupKey) console.log('\n  SETUP KEY: ' + acc.setupKey + '\n  (the commissioner types it on the Auction room page to set the auction up)\n');

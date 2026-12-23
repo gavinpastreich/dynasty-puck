@@ -527,7 +527,7 @@ Put an HTTPS front in front of port 8810. Keep `AUCTION_TRUST_PROXY=1` only behi
 ### Without Docker
 
 ```sh
-node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --origin https://gavinpastreich.github.io --trust-proxy
+node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/dp-auction --origin https://gavinpastreich.github.io --trust-proxy
 ```
 
 ### Server flags
@@ -535,6 +535,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | Flag | Environment | What it does |
 | --- | --- | --- |
 | `--port` | `PORT` | port (default 8810) |
+| `--host` | `AUCTION_HOST` | the address to listen on (default: every one). `127.0.0.1` when the front or tunnel runs on the same machine: then nobody gets around it |
 | `--dir` | `AUCTION_DIR` | where everything is kept (default `./auction-data`) |
 | `--origin` | `AUCTION_ORIGIN` | the site's address, so only it can call the server (default `*`) |
 | `--trust-proxy` | `AUCTION_TRUST_PROXY=1` | behind an HTTPS front: the visitor's address comes from the front (see Visitor addresses) |
@@ -621,7 +622,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
-- `node tools/test/check_auction_testnight.js`: a test auction on the server (43 checks, 20 seconds): the computer's teams, a team handed over at
+- `node tools/test/check_auction_testnight.js`: a test auction on the server (44 checks, 20 seconds): the computer's teams, a team handed over at
   sign-in, reports, starting over, none of it in a real auction, and `test-night.js` with a stand-in for `cloudflared`.
 - `node tools/test/auction_testnight_browser_check.js` (Playwright, 40 seconds): the evening itself, from the printed link to a report read by the
   commissioner and a second round.
