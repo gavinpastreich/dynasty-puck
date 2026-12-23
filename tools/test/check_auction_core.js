@@ -1062,6 +1062,92 @@ soak('soak (bid rules + cap)', { seed: 11, caps: true, settings: { unit: 10, ste
 soak('soak (contract calls, time added per bid)', { seed: 23, caps: true, calls: true, settings: { extMode: 'add', extSecs: 1800, extMax: 8 * 3600, caps: [10000, 10500, 11000, 11000] } });
 soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 1200 } });
 
+// ------------------------------------------------------------------ contract calls against players sold before the start
+// the commissioner sells players directly before it opens (a sale agreed outside the room); the calls made after count them
+(function () {
+  // A: $20.0M cap, $10.4M on the books with r1 at HQ's projected two years ($5.4M), 5 open spots
+  let S = mkCalls({ settings: { reserve: false } }); const cm = (at, a) => go(S, at, null, a, 1);
+  must(cm(T0 + 1, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 900 }), 'calls after a sale: p1 to A at $9.0M');
+  eq(A.room(S, 'A').money, 60, 'calls after a sale: $0.6M left with r1 at two years');
+  let was = JSON.stringify(S);
+  no(go(S, T0 + 2, 'A', { type: 'call', pid: 'r1', y: 3 }), 'calls after a sale: three years at $7.4M is over', /Keeping Rae RFA for 3 years would put you over your cap or roster/);
+  no(go(S, T0 + 2, 'A', { type: 'call', pid: 'e1', y: 1 }), 'calls after a sale: nor can it keep its ELC too', /over your cap or roster/);
+  no(cm(T0 + 2, { type: 'cm.call', pid: 'r1', y: 3 }), 'calls after a sale: the commissioner is told as well', /over its cap or roster with the players it has won: tick "anyway"/);
+  no(cm(T0 + 2, { type: 'cm.calls', picks: [{ pid: 'g1', y: 2 }, { pid: 'r1', y: 6 }] }), 'calls after a sale: a whole sheet too', /That puts Team A over/);
+  ok(JSON.stringify(S) === was, 'calls after a sale: a refused call changes nothing');
+  must(go(S, T0 + 3, 'A', { type: 'call', pid: 'r1', y: 1 }), 'calls after a sale: one year at $4.6M fits');
+  must(go(S, T0 + 3, 'A', { type: 'call', pid: 'r1', y: 0 }), 'calls after a sale: or let him go');
+  must(go(S, T0 + 3, 'A', { type: 'call', pid: 'e1', y: 3 }), 'calls after a sale: which makes room for the ELC');
+  no(go(S, T0 + 4, 'A', { type: 'call', pid: 'r1', y: null }), 'calls after a sale: taking a call back is checked the same way', /Taking that back would put you over/);
+  must(cm(T0 + 5, { type: 'cm.call', pid: 'r1', y: 3, force: 1 }), 'calls after a sale: the commissioner can, with "anyway"');
+  must(go(S, T0 + 6, 'A', { type: 'call', pid: 'r1', y: 2 }), 'calls after a sale: a team that is over can still make a cheaper call, even if it stays over');
+  ok(A.room(S, 'A').money < 0, 'calls after a sale: (it is)');
+  no(go(S, T0 + 6, 'A', { type: 'call', pid: 'r1', y: 3 }), 'calls after a sale: not a dearer one', /over your cap or roster/);
+  // spots: four players sold to a team with five, then one kept player fills it
+  S = mkCalls({ setup: { pool: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map((id) => ({ id, n: id })) } });
+  ['p1', 'p2', 'p3', 'p4', 'p5'].forEach((pid) => must(cm(T0 + 1, { type: 'cm.assign', pid, team: 'B', amt: 100 }), 'calls after a sale: ' + pid + ' to B'));
+  no(go(S, T0 + 2, 'B', { type: 'call', pid: 'g1', y: 2 }), 'calls after a sale: no spot left for the graduate', /over your cap or roster/);
+  must(go(S, T0 + 2, 'B', { type: 'call', pid: 'g1', y: 0 }), 'calls after a sale: he can go');
+  must(cm(T0 + 3, { type: 'cm.start', force: 1 }), 'calls after a sale: started'); eq(A.audit(S), [], 'calls after a sale: sums fine');
+  // a team with nobody bought works its calls out freely, over the cap for a while or not
+  S = mkCalls(); must(cm(T0 + 1, { type: 'cm.team', team: 'A', budget: 100 }), 'calls, nobody bought: a small budget');
+  must(go(S, T0 + 2, 'A', { type: 'call', pid: 'r1', y: 6 }), 'calls, nobody bought: nothing is refused'); ok(A.room(S, 'A').money < 0, 'calls, nobody bought: (over for now)');
+  // later seasons, where the league refuses going over them
+  S = mkCalls({ settings: { futureCap: 'block', caps: [3000, 1500, 1500] } });
+  must(cm(T0 + 1, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 500 }), 'calls after a sale, later seasons: p1 to A for 3 years');
+  no(go(S, T0 + 2, 'A', { type: 'call', pid: 'r1', y: 3 }), 'calls after a sale, later seasons: three years runs over the second season\'s cap', /over your cap or roster/);
+  must(go(S, T0 + 2, 'A', { type: 'call', pid: 'r1', y: 1 }), 'calls after a sale, later seasons: one year doesn\'t');
+})();
+
+// ------------------------------------------------------------------ turns: moved during a pause; a team filled by the lot that just went up
+(function () {
+  const S = mk({ settings: { nomMode: 'turns', nomSecs: 600 } }), cm = (at, a) => go(S, at, null, a, 1);
+  must(cm(T0, { type: 'cm.start' }), 'turn in a pause: start, A on the clock');
+  must(cm(T0 + 9 * M, { type: 'cm.pause' }), 'turn in a pause: paused with a minute left');
+  must(cm(T0 + H, { type: 'cm.turn', team: 'C' }), 'turn in a pause: handed to C'); must(cm(T0 + 2 * H, { type: 'cm.resume' }), 'turn in a pause: resumed');
+  eq([S.order[S.turn.i], S.turn.ends - (T0 + 2 * H)], ['C', 600e3], 'turn in a pause: C has the full ten minutes, not A\'s last one');
+  must(cm(T0 + 2 * H + 4 * M, { type: 'cm.pause' }), 'turn in a pause: paused again'); must(cm(T0 + 3 * H, { type: 'cm.resume' }), 'turn in a pause: resumed, same team');
+  eq([S.order[S.turn.i], S.turn.ends - (T0 + 3 * H)], ['C', 360e3], 'turn in a pause: the same team keeps the six minutes it had');
+  // B, next up with one spot, has a max on the player A puts up: he takes B's last spot, so the turn goes on to C at once
+  const F = mk({ settings: { nomMode: 'turns', nomSecs: 600 } });
+  must(go(F, T0, null, { type: 'cm.team', team: 'B', spots: 1 }, 1), 'turn, full: B has one spot'); must(go(F, T0, 'B', { type: 'max', pid: 'p1', amt: 500 }), 'turn, full: and a max on p1');
+  must(go(F, T0, 'A', { type: 'queue', on: 'now', items: [{ pid: 'p1' }] }), 'turn, full: A has p1 queued'); must(go(F, T0, null, { type: 'cm.start' }, 1), 'turn, full: start');
+  ok(A.tick(F, T0 + 1e3), 'turn, full: the queue puts p1 up'); eq([lotFor(F, 'p1').by, F.order[F.turn.i]], ['B', 'C'], 'turn, full: B leads him and is skipped in the same move');
+})();
+
+// ------------------------------------------------------------------ a queue for "only if my turn runs out", with no turns
+(function () {
+  const S = mk({ settings: { nomMode: 'turns', nomSecs: 60 } }), cm = (at, a) => go(S, at, null, a, 1);
+  must(go(S, T0, 'A', { type: 'queue', on: 'late', items: [{ pid: 'p1' }] }), 'late queue: set'); must(cm(T0, { type: 'cm.start' }), 'late queue: start');
+  must(cm(T0 + 1e3, { type: 'cm.settings', patch: { nomMode: 'tokens' } }), 'late queue: the league goes to tokens');
+  ok(/only if my turn runs out/.test(S.log[S.log.length - 1].x), 'late queue: the history says what that does to such a queue');
+  A.tick(S, T0 + H); eq([S.lots.length, S.tok.A, A.queue(S, 'A').items.length], [0, 2, 1], 'late queue: nobody is put up, no nomination is spent, and the list is kept');
+  must(cm(T0 + H, { type: 'cm.settings', patch: { nomMode: 'turns' } }), 'late queue: back to turns'); A.tick(S, T0 + H + 61e3);
+  eq(S.lots.map((l) => l.nomBy + ':' + l.pid), ['A:p1'], 'late queue: works again as it was set');
+  must(go(S, T0 + 2 * H, 'B', { type: 'queue', on: 'late', items: [{ pid: 'p2' }] }), 'late queue: B too'); must(cm(T0 + 2 * H, { type: 'cm.settings', patch: { nomMode: 'tokens' } }), 'late queue: tokens');
+  must(go(S, T0 + 2 * H, 'B', { type: 'queue', on: 'now', items: [{ pid: 'p2' }] }), 'late queue: B chooses again'); A.tick(S, T0 + 2 * H + 1e3); ok(!!lotFor(S, 'p2'), 'late queue: and he goes up');
+})();
+
+// ------------------------------------------------------------------ private moves: nothing anyone else can see changes
+(function () {
+  const S = mk({ settings: { nomPerTeam: 3 } }), others = () => JSON.stringify(['B', 'C', 'D', null].map((t) => A.view(S, t)).concat([S.log, S.pv, S.ng])), n = () => A.view(S, 'A').my.n;
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'private: start');
+  must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'private: A puts p1 up'); must(go(S, T0, 'B', { type: 'bid', lot: 'L1', amt: 110 }), 'private: B leads'); must(go(S, T0, 'A', { type: 'bid', lot: 'L1', amt: 150 }), 'private: A leads again');
+  const was = others(), quiet = (a, m) => { const k = n(); must(go(S, T0 + 5e3, 'A', a), 'private: ' + m); ok(others() === was, 'private: ' + m + ': no other team can tell'); eq(n(), k + 1, 'private: ' + m + ': A\'s own number moves'); };
+  quiet({ type: 'max', pid: 'p1', amt: 900 }, 'a max on a player it leads');
+  for (let i = 0; i < 14; i++) quiet({ type: 'max', pid: 'p1', amt: 910 + 10 * i }, 'raised, time ' + (i + 1));
+  quiet({ type: 'max', pid: 'p1', amt: 0 }, 'cleared');
+  quiet({ type: 'max', pid: 'p9', amt: 300 }, 'a max on a player not up yet');
+  quiet({ type: 'queue', on: '', items: [{ pid: 'p9' }] }, 'a queue'); quiet({ type: 'queue', on: 'late', items: [{ pid: 'p9' }, { pid: 'p8', amt: 150 }] }, 'a queue changed');
+  ok(!A.tick(S, T0 + 6e3) && others() === was, 'private: the next clock tick says nothing either');
+  must(go(S, T0 + 7e3, null, { type: 'cm.undo', lot: 'L1' }, 1), 'private: the last bid can still be undone after all those'); eq([S.lots[0].by, S.lots[0].bid], ['B', 110], 'private: back to B');
+  must(go(S, T0 + 8e3, null, { type: 'cm.undo', lot: 'L1' }, 1), 'private: and the one before'); eq([S.lots[0].by, S.lots[0].bid], ['A', 100], 'private: back to the opening bid');
+  // a max too small to afford is private; one that bids is public
+  const v0 = S.v; must(go(S, T0 + 9e3, null, { type: 'cm.team', team: 'C', spots: 0 }, 1), 'private: C full'); const v1 = S.v, b = JSON.stringify([A.view(S, 'A'), A.view(S, 'B')]);
+  must(go(S, T0 + 9e3, 'C', { type: 'max', pid: 'p1', amt: 400 }), 'private: C\'s max can\'t bid yet'); ok(v1 === v0 + 1 && S.v === v1 && JSON.stringify([A.view(S, 'A'), A.view(S, 'B')]) === b, 'private: so nobody sees it');
+  must(go(S, T0 + 9e3, 'B', { type: 'max', pid: 'p1', amt: 400 }), 'private: B\'s bids'); ok(S.v === v1 + 1 && S.lots[0].by === 'B', 'private: and everyone sees that');
+})();
+
 // ------------------------------------------------------------------ calls from a sheet with Resign and Drop tick boxes
 (function () {
   const S = mkCalls(), rd = (t) => { const r = A.readCalls(S, t); return [r.picks.map((p) => [p.pid, p.y]), r.need.map((n) => n.pid + ': ' + n.why), r.miss, r.blank]; };

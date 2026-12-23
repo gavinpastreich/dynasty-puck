@@ -339,6 +339,7 @@
     if (v.calls) li(!left.length, left.length ? plural(left.length, 'contract call') + ' not made yet. <a href="#/auction-calls?show=todo">See them</a>' : 'Every contract call is made');
     li(!over.length, over.length ? 'Over the cap, so ' + (over.length === 1 ? 'it' : 'they') + ' can\'t bid on anyone: ' + over.map(function (x) { return esc(x.name) + ' (' + fm(-x.money) + ')'; }).join(', ') : 'Every team is under the cap');
     li(!full.length, full.length ? 'Over the roster limit, so ' + (full.length === 1 ? 'it' : 'they') + ' can\'t bid on anyone: ' + names(full) : 'Every team is within the roster limit');
+    if (AU.noMax(v.settings)) li(false, 'Every new high bid adds ' + esc(A.secsTxt(v.settings.extSecs)) + ' to the clock, with no limit. ' + esc(AU.noMaxTxt(v.settings)) + ' <button type="button" class="btn sm" data-cm="clocks">Set a limit</button>');
     if (v.asof) li(!hq || hq <= v.asof, 'Rosters and contracts as of <b>' + esc(day(v.asof)) + '</b>' + (hq > v.asof ? '; HQ has newer ones (' + esc(day(hq)) + ')' : ', the newest HQ has') + '. <button type="button" class="btn sm" data-cm="sync">Bring in HQ\'s changes</button>');
     li(true, Object.keys(AU.pool).filter(function (p) { return A.available(S, p); }).length + ' players in the pool, for ' + v.teams.reduce(function (s, x) { return s + Math.max(0, x.spotsLeft); }, 0) + ' open spots');
     return '<h3 class="aur-h3">Before you start</h3><ul class="aur-pre small">' + rows.join('') + '</ul>';

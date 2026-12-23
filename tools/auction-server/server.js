@@ -61,7 +61,7 @@ const SESSION_DAYS = 120, SESSIONS_PER_TEAM = 30;
 process.umask(0o077);   // the auction's files (max bids are in them) are for this account only
 fs.mkdirSync(path.join(DIR, 'backups'), { recursive: true, mode: 0o700 });
 const F = (n) => path.join(DIR, n);
-let lastBackupV = 0, lastBackupAt = 0;   // the last timed backup (set before anything can call backup())
+let lastBackupV = 0, lastBackupAt = 0, lastBackupN = 0, lastOwnAt = 0;   // the last timed backup (set before anything can call backup())
 const F_STATE = F('state.json'), F_BASE = F('base.json'), F_REC = F('records.jsonl'), F_ACC = F('access.json'), F_REF = F('refused.jsonl'), F_ALIVE = F('alive'), F_SETUP = F('setup.json'), F_REP = F('reports.jsonl');
 
 // ------------------------------------------------------------------ small helpers
@@ -155,7 +155,8 @@ function backup(tag) {
   if (!S) return '';
   const name = 'auction-' + stamp() + '-v' + S.v + (tag ? '-' + tag : '') + '.json', f = path.join(DIR, 'backups', name);
   writeAtomic(f, JSON.stringify(S));
-  lastBackupV = S.v; lastBackupAt = Date.now();
+  lastBackupN = S._rn || 0; lastOwnAt = Date.now();
+  if (tag !== 'own') { lastBackupV = S.v; lastBackupAt = Date.now(); }
   const all = backupsByTime(); all.slice(0, Math.max(0, all.length - 300)).forEach((x) => { try { fs.unlinkSync(path.join(DIR, 'backups', x)); } catch (e) { /* gone */ } });
   if (BACKUP_CMD) {
     const p = require('child_process').spawn('sh', ['-c', BACKUP_CMD], { env: Object.assign({}, process.env, { AUCTION_BACKUP: f }), stdio: 'ignore' });
@@ -245,7 +246,7 @@ function push(c) {
 }
 // a stream that can't be written to is ended as well as forgotten: one only forgotten stayed open in the browser, "live"
 // with nothing coming
-function broadcast() { streams.forEach((c) => { try { push(c); } catch (e) { try { c.res.end(); } catch (e2) { /* gone */ } streams.delete(c); } }); }
+function broadcast(own) { streams.forEach((c) => { if (own && c.t !== own) return; try { push(c); } catch (e) { try { c.res.end(); } catch (e2) { /* gone */ } streams.delete(c); } }); }
 // a heartbeat every 10 s, as an event the page can see (a ": comment" never reaches the page's code): a room that hears
 // nothing for 25 s opens a new stream. A stream can die without either end being told (a proxy or a phone network that
 // drops it, a server stopped while its last packets are lost): the room showed "live" and got no bids. Signed-out
@@ -289,13 +290,21 @@ function durably(fn) {
   }
 }
 // the state file is only a shortcut for the start-up (the records are what count): failing to write it is logged, not fatal
-function commit() {
+// own: a team that changed only what it alone can see (a max bid that didn't bid, its queue). Its own rooms are told, and no
+// other connection gets anything: a message, even one with nothing new in it, would say somebody had just done something
+function commit(own) {
   try { saveState(); } catch (e) { console.error('state.json not saved (' + (e.code || e.message) + '): the records have everything'); }
-  broadcast();
+  broadcast(own);
   try { AL.scan(); } catch (e) { console.error('alerts:', e.stack || e); }   // what to tell teams with the room closed
 }
 setInterval(() => { try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) console.error('clock:', e.stack || e); } }, TICK_MS).unref();
-setInterval(() => { if (S && S.v !== lastBackupV && nowMs() - lastBackupAt >= BACKUP_MS) { try { backup(); } catch (e) { console.error('backup:', e.stack || e); } } }, Math.min(BACKUP_MS, 60000)).unref();
+// (one made only because a team changed its own max bids or queue is marked "own": it's on the disk and copied off the
+// machine like the others, but neither the status nor the commissioner's list shows it, or its time would say somebody did)
+setInterval(() => {
+  if (!S) return;
+  const pub = S.v !== lastBackupV && nowMs() - lastBackupAt >= BACKUP_MS, own = S.v === lastBackupV && (S._rn || 0) !== lastBackupN && nowMs() - lastOwnAt >= BACKUP_MS;
+  if (pub || own) { try { backup(pub ? '' : 'own'); } catch (e) { console.error('backup:', e.stack || e); } }
+}, Math.min(BACKUP_MS, 60000)).unref();
 function act(sess, a, ip) {
   a = JSON.parse(JSON.stringify(a));   // as the record will read it back (a number like 1e999 is written as null), so a replay does the same
   let ticked = false, res, r;
@@ -311,7 +320,7 @@ function act(sess, a, ip) {
     if (e.disk) return { ok: false, disk: 1, err: 'The server couldn\'t save that to its disk, so it didn\'t count. Tell the commissioner, and try again in a minute' };
     throw e;
   }
-  if (res.ok) commit();
+  if (res.ok) commit(res.own && !ticked ? sess.t : null);
   else {
     if (ticked) commit();
     const big = JSON.stringify(a).length > 4000;   // (a refused move can be up to 512 KB: only its start is kept)
@@ -424,7 +433,7 @@ const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr:
 
 const routes = {
   'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
-  'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip: ipOf(req), status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, records: S ? S.seq : 0, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
+  'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip: ipOf(req), status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
   'POST /api/setup': async (req, res, sess, ip) => {
     if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });
     const b = await body(req, 4e6);
@@ -664,7 +673,8 @@ const routes = {
   },
   'GET /api/backups': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
-    const all = backupsByTime().reverse().slice(0, 100).map((x) => { const st = fs.statSync(path.join(DIR, 'backups', x)); return { file: x, at: st.mtimeMs, size: Math.ceil(st.size / 10240) * 10240 }; });   // (counts and sizes here are the history's, or rounded: private max bids are saved too)
+    // (not the ones made for a team's own max bids or queue, nor the count of every move saved, nor a file's size: each would say somebody acted. records: the history's lines)
+    const all = backupsByTime().filter((x) => !/-own\.json$/.test(x)).reverse().slice(0, 100).map((x) => ({ file: x, at: fs.statSync(path.join(DIR, 'backups', x)).mtimeMs }));
     send(res, 200, { ok: true, backups: all, records: S ? S.seq : 0 });
   },
   'POST /api/backup-now': (req, res, sess) => { if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' }); send(res, 200, { ok: true, file: backup('by-commissioner') }); },
@@ -683,7 +693,7 @@ const routes = {
     const X = JSON.parse(JSON.stringify(S)); delete X._rn;
     // max bids stay private for good, the unused ones left at the end included (the room promises "not even the
     // commissioner"): the bids they made are in the history; the server's own backups keep them for a restore
-    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l.q; }); delete X.nq; X.log = X.log.map(A.noG); X.ng = 0;
+    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l.q; }); delete X.nq; delete X.mn; X.log = X.log.map(A.noG); X.ng = 0;
     X.note = 'Max bids and nomination queues are left out: they are private (the bids and nominations they made are in the history)';
     send(res, 200, JSON.stringify(X), 'application/json; charset=utf-8');
   }

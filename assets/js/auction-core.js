@@ -374,6 +374,25 @@
     if (soldOf(S, c.id)) return c.n + ' is already sold: give the sale back first';
     return '';
   }
+  // would these calls ([{c, y, a}]) put a team over its cap or roster (or further over it) with the players it has won and leads?
+  // The team, or null. Before the start that is the sales the commissioner entered: a team with none is still working out its
+  // roster, and nothing stops it. Tried on the sums alone, so a refused call has touched nothing
+  function callsOver(S, todo) {
+    var left = function (x) {   // what must not go (further) under zero: its money, its spots and, when they bind, its later seasons
+      var r = A.room(S, x.t), o = [r.money, r.spotsLeft], k;
+      if (S.settings.futureCap === 'block') for (k = 1; k < S.settings.caps.length; k++) o.push(A.seasonRoom(S, x.t, k) || 0);
+      return o;
+    };
+    var was = S.teams.map(left), keep = S.teams.map(function (x) { return { cap: x.cap, spots: x.spots, budget: x.budget }; });
+    S.teams.forEach(function (x) { if (x.cap) x.cap = Object.assign({}, x.cap, { com: x.cap.com.slice() }); });
+    todo.forEach(function (z) { capMove(S, teamOf(S, z.c.t), callNow(z.c), z.y === null ? z.c.base : callAs(z.y, z.a)); });
+    var bad = S.teams.filter(function (x, i) {
+      var r = A.room(S, x.t);
+      return (S.status !== 'setup' || r.won + r.leads > 0) && left(x).some(function (v, k) { return v < 0 && v < was[i][k]; });
+    });
+    S.teams.forEach(function (x, i) { x.cap = keep[i].cap; if (!x.cap) delete x.cap; x.spots = keep[i].spots; x.budget = keep[i].budget; });
+    return bad[0] || null;
+  }
   function logCall(S, at, c, cm) { var e = { k: 'call', t: c.t, p: c.id, n: c.n, y: c.pick == null ? null : c.pick, x: callTxt(c) }; if (c.pick > 0) e.a = c.a; if (cm) e.cm = 1; logE(S, at, e); }
   // the auction opens: a call nobody made becomes HQ's projected one, or lets him go (settings.callsDef)
   function settleCalls(S, at) {
@@ -650,6 +669,7 @@
   }
   function armTurn(S, at) {
     if (!S.turn) return;
+    if (S.paused) S.paused.turn = 0;   // set while paused (another team, another turn length): a full clock at the resume, not what was left of the old one
     var full = S.settings.maxLots && S.lots.length >= S.settings.maxLots;
     S.turn.ends = S.settings.nomSecs && !full && !S.paused ? A.addAwake(S.settings, at, S.settings.nomSecs * 1000) : 0;
   }
@@ -674,7 +694,8 @@
     return d;
   }
   // the nomination queues: a team that can nominate now puts up the first player on its list who's still there and whom it can
-  // open on (tokens: as many as it has nominations for). mode 'late' waits for its turn to run out. true if anyone went up
+  // open on (tokens: as many as it has nominations for). mode 'late' waits for its turn to run out; with
+  // tokens there is no turn, so it stays a list (the page says so, and the team is told). true if anyone went up
   A.queue = function (S, t) { return (S.nq || {})[t] || null; };
   function fromQueue(S, at, t, late) {
     var Q = A.queue(S, t); if (!Q || !Q.on || !Q.items.length || (Q.on === 'late' && !late)) return false;
@@ -736,6 +757,8 @@
     }
     if (runQueues(S, at)) changed = true;
     if (refill(S, at)) changed = true;
+    // a lot that just went up can use the last spot or money of the team now on the clock (its max bid leads it): on to the next
+    for (var tn = 0; tn < S.order.length && S.turn && !canTurn(S, S.order[S.turn.i]); tn++) { nextTurn(S, at, S.turn.i); runQueues(S, at); changed = true; }
     if (changed) S.v++;
     return changed;
   };
@@ -874,8 +897,11 @@
     if (!MGR[a.type] && !cm) return { ok: false, err: 'Only the commissioner can do that' };
     if (a.type === 'chat' && !cm && !teamOf(S, t)) return { ok: false, err: 'Sign in as a team to do that' };
     if ([a.pid, a.lot, a.team].some(badId) || [a.items, a.picks].some(function (l) { return Array.isArray(l) && l.some(function (x) { return x && badId(x.pid); }); })) return { ok: false, err: 'That isn\'t a player, lot or team in this auction' };
-    var r = act(S, at, t, cm, a);
+    var seq0 = S.seq, r = act(S, at, t, cm, a);
     if (r) return { ok: false, err: r };
+    // a max bid that didn't bid, or a change to a team's own queue, is that team's business: the version everybody sees
+    // stays, and only the team's own number (S.mn, in its own view) moves
+    if ((a.type === 'max' || a.type === 'queue') && S.seq === seq0) { S.mn = S.mn || {}; S.mn[t] = (S.mn[t] || 0) + 1; return { ok: true, own: 1 }; }
     S.v++;
     return { ok: true };
   };
@@ -909,11 +935,17 @@
         if (amt > 1e6) return 'That max is too high';
         if (amt % (set.unit || 1)) return unitWhy(set);
         if (amt && set.maxBid && amt > set.maxBid) return topWhy(set);
+        var s0 = S.seq, u0 = L && L._u ? L._u.slice() : null, bidIt = false;
         g = ++S.ng;
         if (L) touch(S, L, g);
         setMax(S, t, pid, amt, at);
-        if (L) { resolveAll(S, at, g); var top = L._u[L._u.length - 1]; if (top && top.g === g && !S.log.some(function (e) { return e.g === g; })) L._u.pop(); }
+        if (L) {
+          resolveAll(S, at, g);
+          for (var li = S.log.length - 1; li >= 0 && S.log[li].s > s0; li--) if (S.log[li].l === L.id) bidIt = true;
+          if (!bidIt) { if (u0) L._u = u0; else delete L._u; }   // it made no bid here: nothing to undo, and every undo point it had is still there
+        }
         sealGroup(S, g);
+        if (S.seq === s0) S.ng--;   // nobody else can see anything happened: the next bid's group number doesn't skip one either
         return '';
       }
       case 'pass':
@@ -929,7 +961,7 @@
         return '';
       case 'queue': {
         // the team's nomination queue, whole: items in order ({pid, amt?: the opening bid}), on: '' (a list only), 'now' (up as
-        // soon as the team can nominate) or 'late' (turns: only when its time runs out)
+        // soon as the team can nominate) or 'late' (turns: only when its time runs out; tokens: a list only)
         if (!Array.isArray(a.items) || a.items.length > 100) return 'A nomination queue holds up to 100 players';
         var qi = [], qs = {}, on = a.on === 'late' ? 'late' : a.on ? 'now' : '';
         for (var w0 = 0; w0 < a.items.length; w0++) {
@@ -954,6 +986,7 @@
         if (cy !== null && (cy < 0 || ca === undefined)) return 'Pick one of the lengths the rules price, or let him go';
         why = callBad(S, C, cy, ca); if (why) return why;
         if (cy === (C.pick == null ? null : C.pick) && (!(cy > 0) || ca === C.a)) return 'Nothing changed';
+        if (callsOver(S, [{ c: C, y: cy, a: ca }])) return (cy === null ? 'Taking that back' : cy ? 'Keeping ' + C.n + ' for ' + cy + ' year' + (cy === 1 ? '' : 's') : 'That') + ' would put you over your cap or roster with the players you already have from the auction: let someone go first, or ask the commissioner';
         setCall(S, C, cy, ca); C.by = 't'; C.at = at; if (cy === null) { delete C.by; delete C.at; }
         logCall(S, at, C, false); return '';
       }
@@ -991,7 +1024,7 @@
         S.settings = nw;
         if (keys.indexOf('caps') >= 0) recap(S);
         if (S.turn && keys.indexOf('nomSecs') >= 0) armTurn(S, at);
-        logE(S, at, { k: 'set', cm: 1, x: keys.map(function (k) { return A.setChange(k, old[k], nw[k]); }).join('; ') + (locked ? ' (changed after the start: the rules were locked)' : ''), ch: keys.map(function (k) { return [k, old[k], nw[k]]; }) });
+        logE(S, at, { k: 'set', cm: 1, x: keys.map(function (k) { return A.setChange(k, old[k], nw[k]); }).join('; ') + (nw.nomMode === 'tokens' && old.nomMode === 'turns' ? '. No more turns, so a queue set for "only if my turn runs out" puts nobody up until its team chooses again' : '') + (locked ? ' (changed after the start: the rules were locked)' : ''), ch: keys.map(function (k) { return [k, old[k], nw[k]]; }) });
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
         return '';
       }
@@ -1013,18 +1046,9 @@
           if (y0 !== (C0.pick == null ? null : C0.pick) || (y0 > 0 && a0 !== C0.a)) todo.push({ c: C0, y: y0, a: a0 });
         }
         if (!todo.length) return 'Nothing changed';
-        // once it's open, a kept player's salary and spot can be ones the team has already used: tried on the sums alone first,
-        // so a refused call has touched nothing
-        if (S.status !== 'setup' && !a.force) {
-          var pre0 = overTeams(S), keep0 = S.teams.map(function (x) { return { cap: x.cap, spots: x.spots, budget: x.budget, left: A.room(S, x.t).spotsLeft }; });
-          S.teams.forEach(function (x) { if (x.cap) x.cap = Object.assign({}, x.cap, { com: x.cap.com.slice() }); });
-          todo.forEach(function (z) { capMove(S, teamOf(S, z.c.t), callNow(z.c), callAs(z.y, z.a)); });
-          var post0 = overTeams(S), bad = S.teams.filter(function (x, i) { var s1 = A.room(S, x.t).spotsLeft; return (post0.indexOf(x.t) >= 0 && pre0.indexOf(x.t) < 0) || (s1 < 0 && s1 < keep0[i].left); });
-          // (a budget that went under zero with nothing won is over too)
-          bad = bad.concat(S.teams.filter(function (x, i) { return x.budget < 0 && x.budget < keep0[i].budget && bad.indexOf(x) < 0; }));
-          S.teams.forEach(function (x, i) { x.cap = keep0[i].cap; if (!x.cap) delete x.cap; x.spots = keep0[i].spots; x.budget = keep0[i].budget; });
-          if (bad.length) return 'That puts ' + bad[0].name + ' over its cap or roster with the players it has won and leads: tick "anyway" to do it';
-        }
+        // a kept player's salary and spot can be ones the team has already used
+        var ovr = a.force ? null : callsOver(S, todo);
+        if (ovr) return 'That puts ' + ovr.name + ' over its cap or roster with the players it has won' + (S.status === 'setup' ? '' : ' and leads') + ': tick "anyway" to do it';
         todo.forEach(function (z) { setCall(S, z.c, z.y, z.a); });
         todo.forEach(function (z) { z.c.by = 'c'; z.c.at = at; if (z.y === null) { delete z.c.by; delete z.c.at; } logCall(S, at, z.c, true); });
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
@@ -1397,7 +1421,7 @@
     if (S.asof) v.asof = S.asof;
     if (S.ent) v.ent = S.ent;
     if (S.calls) v.calls = S.calls.map(function (c) { var o = {}; for (var k in c) if (k !== 'base' && k !== 'row') o[k] = c[k]; o.now = callNow(c); return o; });
-    if (t && S.maxes[t]) { var m = {}; Object.keys(S.maxes[t]).forEach(function (pid) { m[pid] = S.maxes[t][pid].a; }); v.my = { t: t, maxes: m }; if (A.queue(S, t)) v.my.nq = S.nq[t]; }
+    if (t && S.maxes[t]) { var m = {}; Object.keys(S.maxes[t]).forEach(function (pid) { m[pid] = S.maxes[t][pid].a; }); v.my = { t: t, maxes: m, n: (S.mn && S.mn[t]) || 0 }; if (A.queue(S, t)) v.my.nq = S.nq[t]; }
     return v;
   };
   // an answer from a server, read on the page. The address can come from a link, so the server may be anybody's: outside the
