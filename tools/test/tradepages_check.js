@@ -2,7 +2,8 @@
 //   node tools/test/tradepages_check.js        needs Playwright
 // Search every team for a team whose injured players put it over the cap, and for help in one category; the same cap rule in the Trade Finder's lists; what the Trade
 // Machine offers to even out a deal; the trade buttons on a player, and
-// where the page is when one of them is tapped halfway down; what each side of an old trade got and gave
+// where the page is when one of them is tapped halfway down; what each side of an old trade got and gave; and what four testers stumbled over
+// on the pages next to them (section 9: cap space, free drops, pickups for one category, odds next to the right team, prospects who can be added)
 const K = require('./page_kit.js');
 let n = 0, fails = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } else console.log('ok  ', m); };
@@ -142,11 +143,11 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   if (need.length) { await go(need[0][0].slice(2)); ok(await page.evaluate((w) => document.querySelector('#ds-want').value === w, decodeURIComponent(/want=([^&]+)/.exec(need[0][0])[1])), 'and it opens the search with that category chosen'); }
   await go('finder?mode=all&want=cat:nonsense'); ok(await page.evaluate(() => document.querySelector('#ds-want').value === ''), 'a category that isn\'t one: anything that helps');
 
-  // ---- 9. Trade Deadline: "Contenders with room" counts a team's room with its own injured players back, as the Trade Finder does
+  // ---- 9. Trade Deadline: "Buyers with room" counts a team's room with its own injured players back, as the Trade Finder does
   if (await page.evaluate(() => !DP.E.nextOnly())) {
     await go('deadline'); await page.waitForSelector('#dl-rent table');
     const F = await page.evaluate(() => {
-      const E = DP.E, C = E.contention(), cs = E.teams.filter((t) => C[t].tier !== 'out'), i = [...document.querySelectorAll('#dl-rent thead th')].findIndex((x) => /Contenders with room/.test(x.textContent)), out = { n: 0, bad: [], all: /Every rental here/.test(document.querySelector('#main').textContent) };
+      const E = DP.E, C = E.contention(), cs = E.teams.filter((t) => C[t].tier !== 'out'), i = [...document.querySelectorAll('#dl-rent thead th')].findIndex((x) => /Buyers with room/.test(x.textContent)), out = { n: 0, bad: [], all: /Every rental here/.test(document.querySelector('#main').textContent) };
       document.querySelectorAll('#dl-rent tbody tr').forEach((r) => { const l = r.querySelector('[data-pid]'), p = l && E.byId[l.dataset.pid]; if (!p) return; out.n++; const want = cs.filter((t) => E.capWithIR(t).low >= p.sal26 - 0.0005).length, got = i < 0 ? cs.length : +r.children[i].textContent; if (want !== got) out.bad.push([p.n, got, want]); });
       return out;
     });
@@ -162,6 +163,17 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
       ok(!G.length, 'Team Hub: the contenders named under the lists, with their room once their injured players are back', G);
     }
   }
+  // ---- 10. an errand test on the other pages: the answer is where the question is asked
+  await go('cap?view=cap'); const C9 = await page.evaluate(() => ({ t: document.querySelector('#cap-me').innerText.replace(/\s+/g, ' '), top: Math.round(document.querySelector('#cap-me').getBoundingClientRect().bottom + scrollY), w: DP.E.teamCap('CGN').slice(0, 3).map((c, i) => DP.U.m(c.space) + ' left in ' + DP.E.YEARS[i]) }));
+  ok(C9.w.every((x) => C9.t.includes(x)) && C9.top < 844 && !(await wide()), 'Contracts & Cap: your own space, three seasons, on the first screen', C9);
+  await go('cap?view=tools'); const F9 = await page.evaluate(() => { const E = DP.E, f = document.querySelector('#dc-free'), l = E.rosters.CGN.filter((p) => p.ct !== 'MNR' && p.sal26 > 0 && !E.sum(E.deadCap(p))).map((p) => p.n).sort(); return { l, s: f ? [...f.querySelectorAll('a')].map((a) => a.textContent).sort() : [] }; });
+  ok(F9.l.join() === F9.s.join(), 'and who can go without dead cap: ' + F9.l.length, F9);
+  const P9 = await page.evaluate(() => { const E = DP.E, wi = E.lockWeek(), X = wi === null ? null : DP.pickupData('CGN', wi), c = X ? E.CATS.map((_, i) => i).filter((i) => X.rows.some((r) => r.by[i] >= 0.005))[0] : undefined; return c === undefined ? null : { c, n: E.CATS[c].name, l: X.rows.filter((r) => r.by[c] >= 0.005).sort((a, b) => b.by[c] - a.by[c]).slice(0, 5).map((r) => r.p.n) }; });
+  if (P9) { await go('pickup?cat=' + P9.c); const g = await page.evaluate(() => [document.querySelector('#pk-best').closest('.card').querySelector('h2').textContent, [...document.querySelectorAll('#pk-best .plink')].map((a) => a.textContent)]); ok(g[0].includes('Best adds for ' + P9.n + ' in ') && P9.l.every((n, i) => g[1][i].includes(n)), 'Pickup Planner, focus on ' + P9.n + ': the best adds are the best for it', [P9, g]); }
+  await go('race'); await page.waitForSelector('#rc-line table', { timeout: 30000 }).catch(() => {}); const R9 = await page.$$eval('#rc-line tbody tr', (l) => l.map((r) => r.lastElementChild.innerText.replace(/\s+/g, ' ').trim()));
+  ok(!R9.length || R9.every((x) => /^(\S+% to beat|vs|beat|lost to|level with) \S|^–$/.test(x)), 'Playoff Race: a chance to win says whom it beats', R9.slice(0, 3));
+  await go('radar?tab=rank&scope=fa'); const A9 = await page.evaluate(() => [...document.querySelectorAll('#rk tbody tr')].map((r) => /not in Fantrax/.test(r.innerText))); ok(A9.length > 5 && !A9.some(Boolean), 'Prospect Radar, free agents: nobody Fantrax hasn\'t got', A9.length);
+  await go('draft'); ok(await page.evaluate(() => { const a = document.querySelector('#dc-mock'), r = a && a.getBoundingClientRect(); return !!r && r.width > 0 && r.bottom < innerHeight && a.getAttribute('href') === '#/mock'; }), 'Draft Center: the mock draft is a button on the first screen');
 
   ok(!errs.length, 'no errors', errs); await browser.close();
   console.log((fails ? '✗ ' : '✅ ') + (n - fails) + '/' + n + ' checks: the trade pages'); process.exit(fails ? 1 : 0);
