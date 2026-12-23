@@ -207,7 +207,8 @@ Players already up keep the time they have left; the next bid on each uses the n
 
 Auction name; first contract season; overnight pause (default 12:00–8:00 AM Eastern, bids still taken, clocks wait for
 morning; on or off, any hours, any time zone); nominations by **tokens** (each team holds N, one comes back when a lot
-closes, to its nominator or its winner) or **turns** (an order, with an optional time limit per turn); the most players
+closes, to its nominator or its winner; when they go to the winner and the board has stood empty as long as a new high bid
+leaves, an hour at most, every team with an open spot and none left gets one, so the auction can't run dry) or **turns** (an order, with an optional time limit per turn); the most players
 up at once; the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
 start time.
 
@@ -628,7 +629,7 @@ Run these before any change to the room goes out:
   sign-in, reports, starting over, none of it in a real auction, and `test-night.js` with a stand-in for `cloudflared`.
 - `node tools/test/auction_testnight_browser_check.js` (Playwright, 40 seconds): the evening itself, from the printed link to a report read by the
   commissioner and a second round.
-- `node tools/test/check_auction_core.js`: the rules. About 830 checks, including:
+- `node tools/test/check_auction_core.js`: the rules. About 880 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
   - budgets and the reserve;
@@ -651,6 +652,8 @@ Run these before any change to the room goes out:
 
   A failure is cut down to the few moves that cause it and printed with its seed. `--seed N` runs that auction again,
   `--secs N` runs for longer, `--from N` starts at another seed.
+- `node tools/test/check_auction_mocks.js`: 36 whole mock auctions on next summer's real pool and budgets, with simulated
+  managers and a different set of rules each time. A referee with its own sums watches every change (about 10 seconds).
 - `node tools/test/check_auction_server.js`: the server (153 checks):
   - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
