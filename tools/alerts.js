@@ -34,6 +34,16 @@ const tm = (c) => (c && E.teamName[c]) || c || 'the league';   // names, never t
 // what a move was: "South Philly Gravy added X (FA $1.00M)", "2028 R2 pick (Beginner's Luck): Beginner's Luck → Wags8210"
 const what = (x) => x.type === 'add' ? `${tm(x.to)} added ${x.n} (${x.ct}${x.ct === 'MNR' ? '' : ' ' + m(x.sal / 1e6)})` : x.type === 'drop' ? `${tm(x.from)} dropped ${x.n}`
   : x.type === 'move' || x.type === 'pick' || x.type === 'cap' ? `${x.type === 'pick' ? x.n.replace(/\(([^)]+)\)$/, (a, c) => '(' + tm(c) + ')') : x.n}: ${tm(x.from)} → ${tm(x.to)}` : `${x.n} (${tm(x.to)}): now ${x.ct} ${m(x.sal / 1e6)}`;
+// the moves as lines: a trade is one line, whole, not one for every player and pick in it
+const pickText = (s) => s.replace(/\(([^)]+)\)$/, (a, c) => '(' + tm(c) + ')').replace(/^(\d{4} R\d)(?! pick)/, '$1 pick');
+const tradeText = (tr) => 'Trade: ' + tr.teams.map((t) => tm(t) + ' got ' + (tr.moves.filter((x) => x.to === t).map((x) => x.kind === 'cap' ? m(x.amt) + ' of cap space' : x.kind === 'pick' ? pickText(x.label) : x.label).join(', ') || 'nothing listed')).join('; ');
+const lines = (moves) => {
+  const told = [], out = [];
+  moves.forEach((x) => { const tr = E.tradeOf(x); if (!tr) out.push([x, what(x)]); else if (told.indexOf(tr) < 0) { told.push(tr); out.push([tr, tradeText(tr)]); } });
+  return out;
+};
+// moves the site first had after `from` (a time): by the time they were seen, older entries without one by their day
+const movesSince = (from) => (DP.league.moves || []).filter((x) => { const s = Date.parse(x.seen); return isNaN(s) ? x.d >= new Date(from).toISOString().slice(0, 10) : s > from; });
 const shortDay = (iso) => new Date(iso + 'T12:00:00Z').toLocaleString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
 const m = (x) => '$' + (Math.round(x * 100) / 100).toFixed(2) + 'M';
 
@@ -54,6 +64,7 @@ async function alreadySent(topic, title, since) {
 
 async function syncFantrax(period) { // same live overlay the website applies on load; true when Fantrax answered
   const FX = DP.league.fantrax; if (!FX) return false;
+  if (!process.env.FANTRAX_API_KEY) { console.log('Fantrax: no API key, using the nightly data'); return false; }   // it refuses anyone without one
   try {
     // Fantrax needs an API key since Dec 16, 2026 (tools/fantrax_api.py); without one it refuses and DP.live.apply throws
     const key = process.env.FANTRAX_API_KEY || '', kp = process.env.FANTRAX_KEY_PARAM || 'apiKey', kh = process.env.FANTRAX_KEY_HEADER || 'X-API-Key';
@@ -111,34 +122,36 @@ async function doDaily() {
   // messages, which is what stops a second send
   if (FORCE !== 'daily' && !(hourUTC >= 11 && hourUTC < 22)) return;
   const today = d.toISOString().slice(0, 10), yday = new Date(d - 864e5).toISOString().slice(0, 10);
-  const moves = (DP.league.moves || []).filter((x) => x.d >= yday);
+  // what yesterday's message couldn't have: it goes out from 11:00 UTC on, after the 10:17 UTC refresh (by day alone, every
+  // move was in two messages running)
+  const moves = movesSince(Date.parse(yday + 'T10:45:00Z'));
   const title = 'Dynasty Puck update ' + et(d, { month: 'short', day: 'numeric' });
   for (const t of E.teams) {
-    const lines = moves.filter((x) => x.from === t || x.to === t).map((x) => what(x) + (U.moveSpan(x) ? ` (some time ${U.moveDate(x)})` : ''));
-    E.rosters[t].filter((p) => p.inj && p.inj[3] >= yday && p.r).forEach((p) => lines.push(`Injury: ${p.n} ${p.inj[0]}${p.inj[1] ? ' (' + p.inj[1] + ')' : ''}${p.inj[2] ? ', ' + p.inj[2] : ''}`));
+    const list = lines(moves.filter((x) => x.from === t || x.to === t)).map((y) => y[1] + (U.moveSpan(y[0]) ? ` (some time ${U.moveDate(y[0])})` : ''));
+    E.rosters[t].filter((p) => p.inj && p.inj[3] >= yday && p.r).forEach((p) => list.push(`Injury: ${p.n} ${p.inj[0]}${p.inj[1] ? ' (' + p.inj[1] + ')' : ''}${p.inj[2] ? ', ' + p.inj[2] : ''}`));
     // line and power-play moves for this roster since yesterday (Daily Faceoff depth charts, data/depthlog.js)
     const kind = { line: 'line', pp: 'power play', g: 'net' };
     // (one line per player and kind: where he was and where he is now, not every step in between)
     const net = {}, rank = (x) => (/\d/.test(x || '') ? +x.replace(/\D/g, '') : 99);
     ((DP.depthLog && DP.depthLog.events) || []).filter((ev) => ev.d >= yday && ev.d <= today && E.rosters[t].some((p) => p.n === ev.n && (p.nt || p.t) === ev.t))
       .forEach((ev) => { const k = ev.n + '|' + ev.k; if (net[k]) net[k].to = ev.to; else net[k] = Object.assign({}, ev); });
-    Object.values(net).filter((ev) => (ev.from || '') !== (ev.to || '')).forEach((ev) => lines.push(`${rank(ev.to) < rank(ev.from) ? 'Up' : 'Down'}: ${ev.n} ${kind[ev.k] || ev.k} ${ev.from || 'out'} → ${ev.to || 'out'}`));
+    Object.values(net).filter((ev) => (ev.from || '') !== (ev.to || '')).forEach((ev) => list.push(`${rank(ev.to) < rank(ev.from) ? 'Up' : 'Down'}: ${ev.n} ${kind[ev.k] || ev.k} ${ev.from || 'out'} → ${ev.to || 'out'}`));
     // NHL roster moves for this roster since yesterday (data/nhlmoves.js): called up, sent down, traded or claimed
     ((DP.nhlmoves && DP.nhlmoves.ev) || []).filter((mv) => mv[0] >= yday && mv[0] <= today && E.rosters[t].some((p) => p.id === mv[6]))
-      .forEach((mv) => lines.push(mv[4] && mv[5] ? `NHL: ${mv[2]} ${mv[4]} → ${mv[5]} (traded or claimed)` : mv[5] ? `NHL: ${mv[2]} added to ${mv[5]}'s roster (called up, claimed or signed)` : `NHL: ${mv[2]} off ${mv[4]}'s roster (sent down, waived or released)`));
+      .forEach((mv) => list.push(mv[4] && mv[5] ? `NHL: ${mv[2]} ${mv[4]} → ${mv[5]} (traded or claimed)` : mv[5] ? `NHL: ${mv[2]} added to ${mv[5]}'s roster (called up, claimed or signed)` : `NHL: ${mv[2]} off ${mv[4]}'s roster (sent down, waived or released)`));
     E.rosters[t].filter((p) => p.ct === 'MNR').forEach((p) => {
       const g = E.graduation(p);
-      if (g.status !== 'graduated' && g.need > 0 && g.need <= 3) lines.push(`Graduation watch: ${p.n} is ${g.need} NHL GP from ${g.thr}.`);
+      if (g.status !== 'graduated' && g.need > 0 && g.need <= 3) list.push(`Graduation watch: ${p.n} is ${g.need} NHL GP from ${g.thr}.`);
     });
-    if (!lines.length) continue;
+    if (!list.length) continue;
     const topic = topicOf(t);
     if (FORCE !== 'daily' && await alreadySent(topic, title, '12h')) continue;
-    await ntfy(topic, title, lines.join('\n'), SITE + '#/team/' + encodeURIComponent(t));
+    await ntfy(topic, title, list.join('\n'), SITE + '#/team/' + encodeURIComponent(t));
   }
   const trades = moves.filter((x) => x.type === 'move' || x.type === 'pick' || x.type === 'cap');
   if (trades.length) {
     const topic = topicOf('league');
-    if (FORCE === 'daily' || !await alreadySent(topic, title, '12h')) await ntfy(topic, title, trades.map(what).join('\n'), SITE + '#/history');
+    if (FORCE === 'daily' || !await alreadySent(topic, title, '12h')) await ntfy(topic, title, lines(trades).map((y) => y[1]).join('\n'), SITE + '#/history');
   }
   console.log('daily done', today);
 }
@@ -211,10 +224,11 @@ async function doWeekly() {
     H('<h3>Graduation watch</h3><ul style="padding-left:18px">' + grads.map((x) => `<li>${esc(x[0].n)} (${esc(tm(x[0].gm))}): ${x[1].cgp}/${x[1].thr} NHL GP</li>`).join('') + '</ul>');
     T('GRADUATION WATCH'); grads.forEach((x) => T(`- ${x[0].n} (${tm(x[0].gm)}): ${x[1].cgp}/${x[1].thr} NHL GP`)); T('');
   }
-  const since = new Date(d - 7 * 864e5).toISOString().slice(0, 10), mv = (DP.league.moves || []).filter((x) => x.d >= since);
+  // since last week's email (it goes out from 9 AM ET on: a move in the Monday morning refresh was in both)
+  const mv = lines(movesSince(Date.parse(new Date(d - 7 * 864e5).toISOString().slice(0, 10) + 'T10:45:00Z')));
   if (mv.length) {
-    H('<h3>Roster moves this week</h3><ul style="padding-left:18px">' + mv.map((x) => `<li>${esc(U.moveDate(x))}: ${esc(what(x))}</li>`).join('') + '</ul>');
-    T('ROSTER MOVES'); mv.forEach((x) => T(`- ${U.moveDate(x)}: ${what(x)}`)); T('');
+    H('<h3>Roster moves this week</h3><ul style="padding-left:18px">' + mv.map((y) => `<li>${esc(U.moveDate(y[0]))}: ${esc(y[1])}</li>`).join('') + '</ul>');
+    T('ROSTER MOVES'); mv.forEach((y) => T(`- ${U.moveDate(y[0])}: ${y[1]}`)); T('');
   }
   const unsub = A.emailAddress ? `mailto:${A.emailAddress}?subject=${encodeURIComponent('Dynasty Puck HQ: unsubscribe')}` : SITE + '#/alerts';
   H(`<p style="color:#818b98;font-size:12px;margin-top:20px">Projections are model estimates. You get this because you signed up on Dynasty Puck HQ. <a href="${unsub}">Unsubscribe</a> (or reply with "unsubscribe").</p></div>`);

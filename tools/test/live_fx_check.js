@@ -82,6 +82,22 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   const panel = await page.evaluate(() => { document.querySelector('#livebtn').click(); return (document.querySelector('.modal') || document.body).innerText; });
   ok(/As Fantrax had them at/.test(panel) && /1 change since the nightly build/.test(panel), 'the panel says when Fantrax had them and lists the change');
 
+  // 4a. a contract dropped since the nightly update leaves its dead cap at once, as the build works it out (the team's cap
+  // space read as if all of his salary was back); picked up as a free agent it stays; back with the same contract it goes
+  await page.keyboard.press('Escape');
+  const drop = await page.evaluate((not) => { const E = DP.E, p = DP.players.find((x) => x.gm && not.indexOf(x.gm) < 0 && x.ct === 'BID' && x.fs !== 'IR' && typeof x.cy[1] === 'number'); return { id: p.id.replace(/\*/g, ''), n: p.n, gm: p.gm, sal: p.sal26, next: p.cy[1], pct: E.RULES.deadCapPct, space: E.teamCap(p.gm).slice(0, 2).map((x) => x.space) }; }, [tids[0], tids[1]].map((t) => base.teamIds[t]));
+  const dropT = tids.find((t) => base.teamIds[t] === drop.gm), without = JSON.parse(JSON.stringify(base.rosters)), him = without[dropT].rosterItems.find((x) => x.id === drop.id);
+  without[dropT].rosterItems = without[dropT].rosterItems.filter((x) => x !== him);
+  const claimed = JSON.parse(JSON.stringify(without)); claimed[tids[0]].rosterItems.push(Object.assign({}, him, { salary: 1000000, contract: { name: 'FA' } }));
+  const capNow = async (ros) => { fx = { at: new Date().toISOString(), period: base.period, rosters: ros, standings: null }; await load(); return page.evaluate((d) => ({ space: DP.E.teamCap(d.gm).slice(0, 2).map((x) => x.space), dead: DP.E.penaltiesOf(d.gm).filter((x) => x.n === d.n).map((x) => x.amt.slice(0, 2)), cy: DP.E.byId['*' + d.id + '*'].cy[1] }), drop); };
+  const near = (x, y) => x.every((v, i) => Math.abs(v - y[i]) < 0.002), half = [drop.sal * drop.pct, drop.next * drop.pct];
+  let c = await capNow(without);
+  ok(c.dead.length === 1 && near(c.dead[0], half) && near(c.space, drop.space.map((v, i) => v + half[i])), `a contract dropped live: half of every year left stays on the books (${JSON.stringify([drop, c])})`);
+  c = await capNow(claimed);
+  ok(c.dead.length === 1 && near(c.dead[0], half) && c.cy === 'UFA', `... also when another team has picked him up as a free agent, whose own deal is one year (${JSON.stringify(c)})`);
+  c = await page.evaluate((x) => { DP.live.apply({ rosters: x.a }); DP.live.apply({ rosters: x.b }); return DP.E.penaltiesOf(x.d.gm).filter((y) => y.n === x.d.n).length; }, { a: without, b: base.rosters, d: drop }).catch((e) => e.message);
+  ok(c === 0, `... and a drop undone the same day costs nothing (${c})`);
+
   // 4b. standings the job carried over from an earlier read (standingsAt): used only when newer than the nightly build's
   await page.keyboard.press('Escape');
   const stand = tids.map((t, i) => ({ teamId: t, teamName: '', rank: i + 1, points: '99-1-0', gamesBack: 0, winPercentage: 0.99 }));

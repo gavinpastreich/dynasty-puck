@@ -1727,6 +1727,36 @@ def split_trades(mvs):
     return out
 
 
+def join_halves(groups, days=2):
+    """A trade whose two sides reached Fantrax's rosters on different nights -> one trade again. groups: [(day, moves)], as
+    split_trades makes them for each day; returns lists of those pairs, one list per trade, its earliest part first.
+    A part that goes one way only joins one seen within two days between the same teams: the other way's one-way part,
+    or, when it holds a pick or cap space (which only change hands in trades), whatever trade those teams made. A lone
+    player going one way beside a finished trade stays on his own (a waiver claim)."""
+    def at(x):
+        t = max((e.get("seen") or "" for e in x[1]), default="") or x[0] + "T12:00:00+00:00"
+        return dt.datetime.fromisoformat(t.replace("Z", "+00:00"))
+
+    def legs(c):
+        return {(e["from"], e["to"]) for x in c for e in x[1]}
+    out = [[x] for x in sorted(groups, key=at)]
+    for x in [c[0] for c in out]:
+        mine = next(c for c in out if any(y is x for y in c))
+        way = legs([x])
+        if len(way) != 1 or len(legs(mine)) != 1:
+            continue
+        (a, b), sure = next(iter(way)), any(e["type"] in ("pick", "cap") for e in x[1])
+        near = [(min(abs((at(y) - at(x)).total_seconds()) for y in c), i) for i, c in enumerate(out)
+                if c is not mine and {a, b} <= {t for leg in legs(c) for t in leg} and (legs(c) == {(b, a)} or sure)]
+        near = [n for n in near if n[0] <= days * 86400]
+        if near:
+            c = out[min(near)[1]]
+            c += mine
+            c.sort(key=at)
+            out = [o for o in out if o is not mine]
+    return sorted(out, key=lambda c: at(c[0]))
+
+
 def load_trades(players):
     """Fantrax trade history -> trades (grouped) + current draft-pick ownership (replayed from pick trades)."""
     folder = os.path.join(RAW, "league")
@@ -1829,12 +1859,21 @@ def cap_penalties(players, sheet, moves):
     for p in players.values():
         if p["gm"]:
             by_name[norm_name(p["n"])].append(p)
+    # deals that were traded this season, contract and all: whoever drops the player pays, not the team on the sheet
+    dealt = defaultdict(list)
+    for e in moves or []:
+        if e.get("type") == "move" and e.get("sal"):
+            p = players.get(f"*{e['id'].strip('*')}*")
+            dealt[norm_name(p["n"] if p else e.get("n") or e["id"])].append(e)
     for r in sheet:
         gm = team_code(r["gm"]) if r["gm"] else None
         if not gm or r["ct"] not in counts:
             continue
         amt = [round(v * pct, 3) if isinstance(v, (int, float)) and v > 0 else 0 for v in r["yrs"]]
         key = norm_name(r["name"])
+        for e in dealt.get(key, []):
+            if e["from"] == gm and e["ct"] == r["ct"] and isinstance(r["yrs"][0], (int, float)) and abs(e["sal"] / 1e6 - r["yrs"][0]) < 0.001:
+                gm = e["to"]
         if not any(amt) or (key, gm) in on_team:
             continue
         cur = r["yrs"][0] if isinstance(r["yrs"][0], (int, float)) else None
@@ -1910,30 +1949,35 @@ def add_logged_trades(league, moves):
         if e["type"] in ("move", "pick", "cap") and e.get("from") and e.get("to") and not listed(e):
             by_day[e["d"]].append(e)
     added = 0
-    for day, evs in sorted(by_day.items()):
-        for g in split_trades(evs):
-            dirs = {(e["from"], e["to"]) for e in g}
-            if not any((b, a) in dirs for a, b in dirs) and not any(e["type"] in ("pick", "cap") for e in g):
-                continue  # one-way player move: waiver claim
-            mv = []
-            for e in g:
-                if e["type"] == "cap":
-                    mv.append({"date": day, "from": e["from"], "to": e["to"], "kind": "cap", "amt": e["amt"] / 1e6,
-                               "label": f"Cap space: ${e['amt']:,.0f}", "obj": 0, "period": 0})
-                elif e["type"] == "pick":
-                    mv.append({"date": day, "from": e["from"], "to": e["to"], "kind": "pick", "year": e["year"], "round": e["round"],
-                               "orig": e["orig"], "label": f"{e['year']} R{e['round']} ({e['orig']})", "obj": 0, "period": 0})
-                else:
-                    mv.append({"date": day, "from": e["from"], "to": e["to"], "kind": "player", "id": e["id"], "label": e["n"],
-                               "obj": 0, "period": 0})
-            tr = {"date": day, "period": 0, "teams": sorted({e["from"] for e in g} | {e["to"] for e in g}),
-                  "moves": mv, "obj": 0, "season": SEASON_LABEL, "src": "Fantrax nightly log (date seen)"}
-            if all(e.get("prev") and e.get("seen") for e in g):  # made between the two snapshots (E.htdInfo)
-                tr["prev"], tr["seen"] = min(e["prev"] for e in g), max(e["seen"] for e in g)
-                if FX.gap_days(tr["prev"], tr["seen"]) > 1.5:  # seen after nights with no snapshot
-                    tr["src"] = "Fantrax nightly log (seen " + day + ", made some time after " + tr["prev"][:10] + ")"
-            league["trades"].append(tr)
-            added += 1
+    for parts in join_halves([(day, g) for day, evs in by_day.items() for g in split_trades(evs)]):
+        # (dated by its first part: the trade was made before any of it showed, and its address stays the same)
+        day, first = parts[0]
+        g = [e for _, part in parts for e in part]
+        dirs = {(e["from"], e["to"]) for e in g}
+        if not any((b, a) in dirs for a, b in dirs) and not any(e["type"] in ("pick", "cap") for e in g):
+            continue  # one-way player move: waiver claim
+        mv = []
+        for e in g:
+            if e["type"] == "cap":
+                mv.append({"date": day, "from": e["from"], "to": e["to"], "kind": "cap", "amt": e["amt"] / 1e6,
+                           "label": f"Cap space: ${e['amt']:,.0f}", "obj": 0, "period": 0})
+            elif e["type"] == "pick":
+                mv.append({"date": day, "from": e["from"], "to": e["to"], "kind": "pick", "year": e["year"], "round": e["round"],
+                           "orig": e["orig"], "label": f"{e['year']} R{e['round']} ({e['orig']})", "obj": 0, "period": 0})
+            else:
+                mv.append({"date": day, "from": e["from"], "to": e["to"], "kind": "player", "id": e["id"], "label": e["n"],
+                           "obj": 0, "period": 0})
+        tr = {"date": day, "period": 0, "teams": sorted({e["from"] for e in g} | {e["to"] for e in g}),
+              "moves": mv, "obj": 0, "season": SEASON_LABEL, "src": "Fantrax nightly log (date seen)"}
+        if all(e.get("prev") and e.get("seen") for e in first):  # made between the two snapshots (E.htdInfo)
+            tr["prev"], tr["seen"] = min(e["prev"] for e in first), max(e["seen"] for e in first)
+            if FX.gap_days(tr["prev"], tr["seen"]) > 1.5:  # seen after nights with no snapshot
+                tr["src"] = "Fantrax nightly log (seen " + day + ", made some time after " + tr["prev"][:10] + ")"
+        if len(parts) > 1:   # when the rest of it was seen (what's new since a visit)
+            tr["rest"] = max(e.get("seen") or d + "T12:00:00+00:00" for d, part in parts[1:] for e in part)
+            log(f"  trade between {' and '.join(tr['teams'])}: its parts were seen on {', '.join(d for d, _ in parts)}")
+        league["trades"].append(tr)
+        added += 1
     if added:
         league["trades"].sort(key=lambda t: t["date"], reverse=True)
         for i, t in enumerate(league["trades"]):

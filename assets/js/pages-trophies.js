@@ -50,8 +50,7 @@
     var M = DP.league.moves || [], cnt = function (f) { var c = {}; M.forEach(function (m) { var t = f(m); if (t && out[t]) c[t] = (c[t] || 0) + 1; }); return c; };
     var top = function (c, k, ic, name, why) { var ks = Object.keys(c); if (!ks.length) return; var mx = Math.max.apply(null, ks.map(function (t) { return c[t]; })); ks.filter(function (t) { return c[t] === mx; }).forEach(function (t) { add(t, { k: k, ic: ic, name: name, why: why(mx) }); }); };
     top(cnt(function (m) { return m.type === 'add' ? m.to : null; }), 'waiver', '🛒', 'Waiver king', function (n) { return 'The most pickups in the league this season (' + n + ').'; });
-    var td = {}; M.forEach(function (m) { if (m.type === 'move' || m.type === 'pick' || m.type === 'cap') [m.from, m.to].forEach(function (t) { if (out[t]) (td[t] = td[t] || {})[m.d] = 1; }); });
-    var tc = {}; Object.keys(td).forEach(function (t) { tc[t] = Object.keys(td[t]).length; });
+    var tn = E.tradeCount(), tc = {}; Object.keys(tn).forEach(function (t) { if (out[t]) tc[t] = tn[t]; });
     top(tc, 'dealer', '🤝', 'Wheeler-dealer', function (n) { return 'Part of the most trades this season (' + n + ').'; });
     // value and odds (data/values.js)
     var V = DP.values;

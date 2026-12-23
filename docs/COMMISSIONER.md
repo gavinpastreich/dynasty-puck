@@ -115,7 +115,8 @@ rebuild starts on its own.
 
 What updates itself vs. what needs you:
 - Automatic: rosters, contract types, salaries, lineups, standings, draft picks, adds/drops, **trades** (detected nightly
-  when players or picks switch teams; a one-way move is treated as a waiver claim), cap penalties from drops, NHL stats,
+  when players or picks switch teams; a player going one way counts as a waiver claim unless the other side follows within
+  two days), cap penalties from drops, NHL stats,
   injuries, projections, alerts.
 - Needs an upload now and then: the **contract sheet**, because Fantrax doesn't store contract lengths. Upload it after
   the offseason (RFA/ELC decisions, auction) or whenever multi-year deals change. Uploading Fantrax's trade-history

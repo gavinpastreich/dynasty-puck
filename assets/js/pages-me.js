@@ -56,10 +56,10 @@
     var E = DP.E, d0 = new Date(since).toISOString().slice(0, 10), out = { since: since, d0: d0, items: [] };
     // new since the visit: entries with snapshot times by the time they were seen (an hour for the build to publish), so a
     // second visit the same day doesn't list them again; older entries by day
-    var fresh = function (x) { var s = Date.parse(x.seen); return isNaN(s) ? (x.d || x.date) >= d0 : s + 36e5 > since; };
+    var fresh = function (x) { var s = Date.parse(x.rest || x.seen); return isNaN(s) ? (x.d || x.date) >= d0 : s + 36e5 > since; };
     var trades = (DP.league.trades || []).filter(fresh);
     var moves = (DP.league.moves || []).filter(fresh);
-    if (trades.length) out.items.push({ ic: '🔁', html: trades.length + ' trade' + (trades.length > 1 ? 's' : '') + ': ' + trades.slice(0, 3).map(function (t) { return t.teams.map(esc).join(' / '); }).join('; '), href: '#/history' });
+    if (trades.length) out.items.push({ ic: '🔁', html: trades.length + ' trade' + (trades.length > 1 ? 's' : '') + ': ' + trades.slice(0, 3).map(function (t) { return t.teams.map(function (x) { return esc(U.teamName(x)); }).join(' / '); }).join('; '), href: '#/history' });
     var adds = moves.filter(function (m) { return m.type === 'add'; }), drops = moves.filter(function (m) { return m.type === 'drop'; });
     if (adds.length || drops.length) {
       var mine = me ? moves.filter(function (m) { return (m.to === me || m.from === me) && (m.type === 'add' || m.type === 'drop'); }).length : 0;

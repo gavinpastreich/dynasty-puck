@@ -2953,3 +2953,14 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
   that isn't on its list starts reading `p26`.
 - **Projected record**: the expected result of every matchup left (`E.expStandings`), on the Season Sim's first view too. The average
   of the simulated seasons can sit a category off it.
+
+## A trade night, end to end (2026-12-23)
+Rehearsed with made-up Fantrax answers (a 2-for-1 with a pick, cap space and an IR player; a trade whose halves came a night apart).
+- **Halves on different nights**: `join_halves()` in tools/build_data.py joins a part that goes one way only with the part between the same teams seen
+  within two days. The trade keeps the first part's date and `prev`/`seen` window; `rest` = when the last part was seen (Since your last visit).
+- **`E.tradeOf(move)`** is the one place that matches a logged move to its trade; `E.tradeCount()` counts a team's trades (it was one per night). A move
+  that belongs to a trade is placed against the deadline by the trade's time (`E.htdInfo`), so a half seen after the deadline doesn't cost the discount.
+- **Dead cap**: `cap_penalties()` follows a traded contract to the team that has it now. The team that drops him pays, once. A contract dropped since the
+  nightly update leaves its dead cap at once on the site too (`owe()` in assets/js/live.js).
+- **Alerts**: one line per trade, and a move is in one morning's message and one Monday email (by when it was seen, not its day).
+- Tests: `tools/test/check_tradeday.js` (pages and messages), `check_fantrax.py` (joining, dead cap), `live_fx_check.js` (a drop between two builds).

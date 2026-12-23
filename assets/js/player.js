@@ -324,11 +324,10 @@
 
   // every add, drop and trade involving a player in this league (Fantrax moves log this season, trade log since 2025-26)
   DP.playerMoves = function (p) {
-    var out = [], T = (DP.league && DP.league.trades) || [], tdays = {};
+    var out = [], T = (DP.league && DP.league.trades) || [];
     T.forEach(function (tr, i) {
       tr.moves.forEach(function (m) {
         if (m.kind !== 'player' || m.id !== p.id) return;
-        tdays[tr.date] = 1;
         var with_ = tr.moves.filter(function (o) { return o !== m && o.to === m.from; }).map(function (o) { return o.label; });
         out.push({ d: tr.date, w: U.moveDate(tr), k: 'trade', from: m.from, to: m.to, teams: tr.teams, back: with_, season: tr.season, i: i });
       });
@@ -337,7 +336,7 @@
       if (m.id !== p.id) return;
       if (m.type === 'add') out.push({ d: m.d, w: U.moveDate(m), k: 'add', to: m.to, ct: m.ct, sal: m.sal });
       else if (m.type === 'drop') out.push({ d: m.d, w: U.moveDate(m), k: 'drop', from: m.from, ct: m.ct, sal: m.sal });
-      else if (m.type === 'move' && !tdays[m.d]) out.push({ d: m.d, w: U.moveDate(m), k: 'trade', from: m.from, to: m.to, teams: [m.from, m.to], back: [] });
+      else if (m.type === 'move' && !DP.E.tradeOf(m)) out.push({ d: m.d, w: U.moveDate(m), k: 'trade', from: m.from, to: m.to, teams: [m.from, m.to], back: [] });
     });
     return out.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
   };
