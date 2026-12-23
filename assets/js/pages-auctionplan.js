@@ -348,7 +348,7 @@
         var o = '<div class="bd-top"><b>' + esc(v.settings.name) + '</b><span class="bd-st' + (v.status === 'live' && v.paused ? ' warn' : '') + '">' + esc(st) + '</span>' + (cur ? '<span>On the clock: ' + h.chip(cur, true) + (v.turn.ends ? ' ' + h.clk(v.turn.ends, v.paused) : '') + '</span>' : '') + '<span class="bd-n">' + v.lots.length + ' up · ' + A.results(S).length + ' sold</span></div><div class="bd-main"><div class="bd-lots" data-n="' + Math.min(lots.length, 13) + '">';
         // one or two up, as on a live night: his picture, HQ's estimate and how the bidding went, as large as the screen allows
         var big = function (L, p) {
-          var who = DP.E && DP.E.byId && DP.E.byId[L.pid], b = AU.log.filter(function (e) { return e.l === L.id && !e.u && e.a != null && e.t; }), n = lots.length === 1 ? 7 : 4;
+          var who = DP.E && DP.E.byId && DP.E.byId[L.pid], b = AU.log.filter(function (e) { return e.l === L.id && !e.u && e.a != null && e.t && /^(open|bid|auto|cm)$/.test(e.k); }), n = lots.length === 1 ? 7 : 4;
           return '<div class="bd-x">' + (who ? '<div class="bd-face">' + DP.headshot(who, lots.length === 1 ? 220 : 130) + '</div>' : '') + '<div class="bd-how">' + (p.v ? '<p>HQ estimate <b>' + fm(p.v) + '</b>' + (p.htd && v.settings.htdPct ? ' · ' + h.chip(p.htd) + ' would pay ' + v.settings.htdPct + '% less' : '') + '</p>' : '') +
             '<ol>' + b.slice(-n).reverse().map(function (e, i) { return '<li' + (i ? '' : ' class="on"') + '>' + h.chip(e.t) + '<b>' + fm(e.a) + '</b></li>'; }).join('') + '</ol>' + (b.length > n ? '<p class="faint">' + (b.length - n) + ' more before these</p>' : '') + '</div></div>';
         };
