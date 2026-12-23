@@ -223,6 +223,7 @@
   DP.tradeCode = { decode: decode, encode: encode, key: key };   // for the deals somebody keeps (deals.js)
 
   // ------------------------------------------------------------ Trade Machine
+  var own = 0;   // when the page last changed its own deal: a piece added, or one of the pieces its answer offers
   DP.pages.trade = {
     title: 'Trade Machine',
     render: function (el, hsh) {
@@ -240,7 +241,11 @@
       teams = teams.slice(0, 4);
       var LS = DP.lenses(q, true), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
       var state = function (o) { return Object.assign({ t: teams.join(','), a: encode(moves), lens: lensKey }, lensKey === 'custom' ? { lam: L.lam, disc: L.disc, pick: L.pick, now: L.now } : {}, o || {}); };
-      var go = function (o) { DP.go('trade', null, state(o)); };
+      var go = function (o) { own = Date.now(); DP.go('trade', null, state(o)); };
+      // another deal opened from somewhere else while this page was scrolled ("Trade for" in a player's quick view, the search box, a deal
+      // you keep): from the top, where the deal is. app.js only does that for another page
+      if (!ui._again && Date.now() - own > 3000) window.scrollTo(0, 0);
+      own = 0;
 
       var h = '<div class="page-head"><h1>' + ui.icon('trade') + 'Trade Machine</h1><p class="sub">Any 2–4 teams: players, draft picks and cap space. Shows value balance under different valuation lenses, this-season category impact (lineups re-optimized every week), projected standings, multi-year cap and playoff odds. Share the link to propose it.</p></div>'; h += DP.deadlineNote();
       if (lost.length) h += '<div class="callout">' + lost.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ') + (lost.length > 1 ? ' aren\'t' : ' isn\'t') + ' on a team any more, so this trade is shown without ' + (lost.length > 1 ? 'them' : 'that player') + '.</div>';
@@ -303,7 +308,7 @@
           go();
         });
       });
-      el.addEventListener('click', function (e) { var r = e.target.closest('[data-rm]'); if (r) { moves = moves.filter(function (m) { return key(m) !== r.dataset.rm; }); go(); } });
+      el.addEventListener('click', function (e) { var r = e.target.closest('[data-rm]'); if (e.target.closest('#tr-res a[href^="#/trade"]')) own = Date.now(); if (r) { moves = moves.filter(function (m) { return key(m) !== r.dataset.rm; }); go(); } });
       U.qsa('[data-dest]', el).forEach(function (s) { s.addEventListener('change', function () { moves.forEach(function (m) { if (key(m) === s.dataset.dest) m.to = s.value; }); go(); }); });
       U.qsa('input[data-cap]', el).forEach(function (inp) {
         inp.addEventListener('change', function () {

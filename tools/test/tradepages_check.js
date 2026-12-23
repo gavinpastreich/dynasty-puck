@@ -1,7 +1,8 @@
 // The trade pages as a manager meets them on a phone (testers who only saw the screen, December 2026): about 20 seconds.
 //   node tools/test/tradepages_check.js        needs Playwright
 // Search every team for a team whose injured players put it over the cap, the same in the Trade Finder's lists; what the Trade
-// Machine offers to even out a deal; the trade buttons on a player
+// Machine offers to even out a deal; the trade buttons on a player, and
+// where the page is when one of them is tapped halfway down
 const K = require('./page_kit.js');
 let n = 0, fails = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } else console.log('ok  ', m); };
@@ -60,6 +61,18 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     await go('player/' + encodeURIComponent(P[k])); const b = await get(P[k]);
     ok(b[0] === b[1] && (k === 'mine' ? /^Trade away #\/finder\?mode=give&p=/ : k === 'his' ? /^Trade for #\/trade\?p=/ : /^$/).test(b[0]), { mine: 'your own player: "Trade away" on his page as in the quick view', his: 'another team\'s: "Trade for" on both', free: 'a free agent: neither' }[k], b);
   }
+
+  // ---- 4. another deal opened while the page is scrolled shows from the top; a change to the deal on it leaves the page where it is
+  const y = () => page.evaluate(() => [Math.round(scrollY), Math.round(document.querySelector('#tr-cols').getBoundingClientRect().top)]), down = async () => { await page.evaluate(() => window.scrollTo(0, 1500)); await page.waitForTimeout(3100); };
+  const X = await page.evaluate(() => { const r = (t, i) => DP.E.rosters[t].slice().sort((a, b) => b.DV - a.DV)[i]; return { a: r('CGN', 9).id, b: r('M.M', 2).id, c: r('M.M', 4).id }; });
+  await go('trade?t=CGN,M.M&a=' + encodeURIComponent('p:' + X.a + '>M.M|p:' + X.b + '>CGN')); await down(); const y0 = (await y())[0];
+  await page.evaluate((id) => DP.quickView(id), X.c); await page.tap('.qv-b a:has-text("Trade for")'); await page.waitForTimeout(1200); let Y = await y();
+  ok(y0 > 1000 && Y[0] === 0 && Y[1] > 0 && Y[1] < 700, '"Trade for" from further down the page: the new deal is on the screen', [y0, Y]);
+  await go('trade?t=CGN,M.M&a=' + encodeURIComponent('p:' + X.a + '>M.M|p:' + X.b + '>CGN')); await down();
+  await page.evaluate(() => document.querySelector('#tr-res a[href*="#/trade"]').click()); await K.settle(page, 8000); Y = await y();
+  ok(Y[0] > 400, 'a piece from "Balance it" is added where the reader is', Y); await down();
+  await page.selectOption('[data-add="CGN"]', { index: 3 }); await K.settle(page, 8000); ok((await y())[0] > 400, 'and so is one from the list');
+  await down(); await page.evaluate(() => history.back()); await page.waitForTimeout(1200); ok((await y())[0] > 400, 'Back goes to the deal before it, at its place', await y());
 
   ok(!errs.length, 'no errors', errs); await browser.close();
   console.log((fails ? '✗ ' : '✅ ') + (n - fails) + '/' + n + ' checks: the trade pages'); process.exit(fails ? 1 : 0);
