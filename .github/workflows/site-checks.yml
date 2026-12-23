@@ -49,8 +49,16 @@ jobs:
           python-version: '3.11'
       - run: pip install openpyxl
       - name: The browser
+        id: browser
         if: matrix.what != 'numbers'
+        continue-on-error: true
+        timeout-minutes: 6
         run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
+      # (the download has hung for 20 minutes and more: stopped after six, and tried once again)
+      - name: The browser, once more
+        if: matrix.what != 'numbers' && steps.browser.outcome != 'success'
+        timeout-minutes: 8
+        run: sudo pkill -9 apt-get || true; sudo dpkg --configure -a || true; npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
       - run: node tools/test/all.js ${{ matrix.what }} --browser=${{ matrix.browser }} --part=${{ matrix.part || '1/1' }} --retry --status=result.txt | tee out.txt || true
       - name: Say how it went
         if: always()

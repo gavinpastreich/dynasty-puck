@@ -58,7 +58,15 @@ jobs:
         with:
           python-version: "3.11"
       - name: Playwright and Chromium
+        id: browser
+        continue-on-error: true
+        timeout-minutes: 6
         run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium && pip install openpyxl
+      # (the download has hung for 20 minutes and more: stopped after six, and tried once again)
+      - name: Playwright and Chromium, once more
+        if: steps.browser.outcome != 'success'
+        timeout-minutes: 8
+        run: sudo pkill -9 apt-get || true; sudo dpkg --configure -a || true; npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium && pip install openpyxl
       # (check_auction_roundtrip: the results pasted into the next contract sheet, HQ built on the new season;
       #  auction_soak: a whole auction at full size, 14 bot managers, 4 browsers, a server restart)
       - run: node tools/test/all.js room check_auction_roundtrip auction_soak --jobs=2 --retry --status=result.txt | tee out.txt || true
@@ -79,7 +87,15 @@ jobs:
         with:
           node-version: '22'
       - name: Playwright and Chromium
+        id: browser
+        continue-on-error: true
+        timeout-minutes: 6
         run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      # (the download has hung for 20 minutes and more: stopped after six, and tried once again)
+      - name: Playwright and Chromium, once more
+        if: steps.browser.outcome != 'success'
+        timeout-minutes: 8
+        run: sudo pkill -9 apt-get || true; sudo dpkg --configure -a || true; npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Images
         run: |
           docker build -q -f tools/auction-server/Dockerfile -t dynasty-puck-auction .
