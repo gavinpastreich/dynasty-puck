@@ -61,7 +61,8 @@
     return [put('matchup', txt, t === DP.state.team ? go('matchup', { w: wi + 1 }) : go('fixtures'))];
   }
   function lastWeek(t) {
-    var E = DP.E, w = E.history().weeks.filter(function (x) { return x.games && x.games.length; }).slice(-1)[0], g = w && w.games.filter(function (x) { return x.a === t || x.b === t; })[0]; if (!g) return null;
+    // the team's last matchup, a playoff round too (in the playoffs it gave the last regular week's result)
+    var E = DP.E, its = function (x) { return DP.weekResults(x).filter(function (y) { return y.a === t || y.b === t; })[0]; }, w = E.history().weeks.filter(its).slice(-1)[0], g = w && its(w); if (!g) return null;
     var a = g.a === t, m = a ? g.sa : g.sb;
     return [put('matchup', U.wk(E.weeks[w.n - 1]) + ': ' + team(t) + (m.W > m.L ? ' beat ' : m.W < m.L ? ' lost to ' : ' tied ') + team(a ? g.b : g.a) + ', ' + wlt(m), go('weekly', { w: w.n }))];
   }
