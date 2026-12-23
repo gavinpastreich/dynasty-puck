@@ -126,9 +126,11 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const sid = await ph.evaluate((ids) => { const id = Object.keys(DP.AU.pool).find((x) => !DP.AU.pool[x].out && ids.indexOf(x) < 0); DP.AU.wantToggle(id); return id; }, P.L.map((x) => x.id));
   await go(ph, 'auction-plan', '[data-gp=star]'); await ph.locator('[data-gp=star]').tap(); ok((await plan(ph, key0)).L.pop().id === sid, 'the ★ list goes in with one tap');
   // ---- the browser's own text at 200%: every row's arrows and ✕ on the screen, and the words in the bottom bar whole
+  if (!process.env.DP_BROWSER || /^(chromium|http)$/.test(process.env.DP_BROWSER)) {   // (only Chrome lets a test change its text size)
   const cdp = await ph.context().newCDPSession(ph); await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } }); await ph.waitForTimeout(200);
   const big = await ph.evaluate(() => [Math.max(...[...document.querySelectorAll('.aur-gpr .btn, .aur-gpr input')].map((x) => Math.round(x.getBoundingClientRect().right))) - document.documentElement.clientWidth, [...document.querySelectorAll('.aur-tabs a, .aur-tabs button')].filter((x) => x.getClientRects().length && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent)]);
   ok(await fits(ph) && big[0] <= 0 && !big[1].length, 'with text at 200% My plan still fits the phone, buttons and bottom bar too (' + JSON.stringify(big) + ')'); await cdp.send('Page.setFontSizes', { fontSizes: { standard: 16, fixed: 13 } }); await ph.waitForTimeout(100);
+  }
   // ---- a price being typed isn't lost when the room changes
   await go(ph, 'auction-plan', '.aur-gpr'); const typing = rows.nth(0).locator('[data-gpi=t]'); await typing.fill('2.'); await act(rv, { type: 'nominate', pid: mid, amt: 100 }); await ph.waitForTimeout(500);
   ok(await typing.inputValue() === '2.' && await typing.evaluate((x) => x === document.activeElement), 'a half-typed price survives a change in the room'); await typing.fill('2'); await typing.blur();

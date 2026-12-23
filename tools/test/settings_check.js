@@ -174,8 +174,9 @@ const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: 
     }
     // on a narrower phone with the browser's own text at 200% as well: the words in the bottom bar and its picture on Settings whole,
     // and no category's numbers over the edge of its row on the Weekly Matchup
-    const cd = await W.ctx.newCDPSession(p); await p.setViewportSize({ width: 360, height: 780 });
-    for (const [big, look] of [[0, 'xl'], [32, '']]) {
+    // (only Chrome lets a test change its text size)
+    const CR = !process.env.DP_BROWSER || /^(chromium|http)$/.test(process.env.DP_BROWSER), cd = CR ? await W.ctx.newCDPSession(p) : null; await p.setViewportSize({ width: 360, height: 780 });
+    for (const [big, look] of CR ? [[0, 'xl'], [32, '']] : [[0, 'xl']]) {
       await put(p, { look: { text: look } }); if (big) await cd.send('Page.setFontSizes', { fontSizes: { standard: big, fixed: 26 } }); await again(p);
       for (const r of ['settings', 'matchup']) {
         await K.go(p, r, 5000); const o = await p.evaluate(() => { const cut = (e) => e.scrollWidth > e.clientWidth + 1; return { n: document.querySelectorAll('#tabbar a, #tabbar button').length, sw: document.documentElement.scrollWidth, cut: [...document.querySelectorAll('#tabbar a, #tabbar button, #tabbar .tb-n, .set-bar > span, .probrow > *')].filter((e) => e.getClientRects().length && cut(e)).map((e) => e.textContent) }; });
