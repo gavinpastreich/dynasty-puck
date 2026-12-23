@@ -11,7 +11,7 @@
   if (!A || !AU || !AU.h) return;
   var h = AU.h, fm = A.fmtM, inM = h.inM, parseM = h.parseM;
   var POS = ['F', 'D', 'G'], PNAME = { F: 'Forwards', D: 'Defense', G: 'Goalies' }, START = { F: 12, D: 6, G: 2 }, MOST = 40;
-  function mon(a) { return (a < 0 ? '−' : '') + fm(Math.abs(a)); }
+  function mon(a) { return (a < 0 ? '-' : '') + fm(Math.abs(a)); }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
   function names(L, most) { var x = L.slice(0, most || 4).map(function (y) { return esc(y.n); }), more = L.length - x.length; return more ? x.join(', ') + ' and ' + more + ' more' : x.length > 1 ? x.slice(0, -1).join(', ') + ' and ' + x[x.length - 1] : x.join(''); }
 
@@ -431,7 +431,7 @@
         if (!P.L.length) browse = true;   // an empty plan starts with the pool's best, and they stay for the rest of this visit
         if (!x && !browse) return o;
         L = Object.keys(S.pool).map(function (id) { return S.pool[id]; }).filter(function (p) { return !p.out && !A.sale(S, p.id); }).concat((x ? S.calls || [] : []).filter(function (y) { return y.pick == null && y.t !== c.me && !S.pool[y.id]; }));
-        L = L.filter(function (p) { return !has[p.id] && (!x || f(p.n).indexOf(x) >= 0 || f(p.nhl) === x || f(p.pos) === x || f(A.sheetPos(p.pos)) === x); }).sort(function (a, b) { return (b.v || 0) - (a.v || 0) || (a.n < b.n ? -1 : 1); });
+        L = L.filter(function (p) { return !has[p.id] && h.matches(p, x); }).sort(function (a, b) { return (b.v || 0) - (a.v || 0) || (a.n < b.n ? -1 : 1); });
         o += (x ? '' : '<p class="small muted u-mts">The highest estimates in the pool:</p>') + '<ul class="aur-pl">' + L.slice(0, more).map(function (p) {
           return '<li><span class="aur-pn">' + (DP.E.byId[p.id] ? ui.plink(DP.E.byId[p.id], p.n) : esc(p.n)) + ' <span class="faint small aur-pos">' + [p.pos, p.nhl, p.age ? 'age ' + p.age : ''].filter(Boolean).map(esc).join(' · ') + '</span><br><span class="small muted">HQ estimate ' + (p.v ? fm(p.v) : '–') + (p.t ? ' · ' + esc(A.team(S, p.t).name) + ' can still keep this player' : A.openLot(S, p.id) ? ' · up now at ' + fm(A.openLot(S, p.id).bid) : '') + '</span></span><button type="button" class="btn sm" data-gp="add" data-ap="' + esc(p.id) + '" aria-label="Add ' + esc(p.n) + ' to your plan">＋ Add</button></li>';
         }).join('') + '</ul>' + (L.length > more ? '<p class="small faint"><button type="button" class="btn sm ghost" data-gp="more">Show more</button> ' + (L.length - more) + ' more</p>' : !L.length ? '<p class="small muted">No player in the pool matches.</p>' : '');

@@ -2,7 +2,8 @@
 //   node tools/test/tradepages_check.js        needs Playwright
 // Search every team for a team whose injured players put it over the cap, and for help in one category; the same cap rule in the Trade Finder's lists; what the Trade
 // Machine offers to even out a deal; the trade buttons on a player, and
-// where the page is when one of them is tapped halfway down; what each side of an old trade got and gave
+// where the page is when one of them is tapped halfway down; what each side of an old trade got and gave; and what four testers stumbled over
+// on the pages next to them (section 9: cap space, free drops, pickups for one category, odds next to the right team, prospects who can be added)
 const K = require('./page_kit.js');
 let n = 0, fails = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } else console.log('ok  ', m); };
@@ -106,6 +107,78 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(H.cards.every((c) => Math.abs(c.reduce((a, x) => a + x.net, 0)) < 0.11 * c.length && (c.length < 3 ? c.every((x) => !x.three) : c.every((x) => x.three))), 'what one side gets another gives; with three teams each says what it gave', H.cards.filter((c) => c.length > 2)[0]);
   ok(H.score.length === 14 && H.score.every((r) => { const L = S0.filter((x) => x.t === r[0]); return L.length === r[1] && Math.abs(L.reduce((a, x) => a + x.net, 0) - r[2]) < 0.1 * L.length + 0.06; }), 'the scoreboard adds up the same numbers', H.score.filter((r) => Math.abs(S0.filter((x) => x.t === r[0]).reduce((a, x) => a + x.net, 0) - r[2]) > 1));
   ok(!(await wide()), 'nothing runs off the side');
+
+  // ---- 6. what the Trade Machine offers on its own: never a player tagged Untouchable, never cap space a team only has while somebody is on IR
+  const Z = await page.evaluate(() => {
+    const E = DP.E, L = E.tradeL(E.LENS_MODEL), R = { deals: 0, cap: 0, short: [], tag: null }, top = (t) => E.rosters[t].filter((p) => p.r).sort((a, b) => b.DV - a.DV), box = document.createElement('div');
+    E.teams.forEach((a, i) => { for (let k = 1; k < E.teams.length; k++) { const b = E.teams[(i + k) % E.teams.length]; [[1, 6], [3, 9], [6, 14]].forEach((s) => {
+      const x = top(a)[s[0]], y = top(b)[s[1]]; if (!x || !y) return; const mv = [{ asset: { kind: 'player', p: x }, from: a, to: b }, { asset: { kind: 'player', p: y }, from: b, to: a }], v = E.tradeValue(mv, L); R.deals++;
+      box.innerHTML = DP._balancer([a, b], mv, L, v[a].in, v[b].in);
+      const m = [...box.querySelectorAll('a')].map((l) => /c:([\d.]+):(.+?)>/.exec(decodeURIComponent(l.getAttribute('href')))).filter(Boolean)[0]; if (!m) return; R.cap++;
+      const ros = E.applyMoves([{ id: x.id, to: b }, { id: y.id, to: a }]), low = E.capWithIR(m[2], ros[m[2]], -m[1]).low; if (low < -0.0005) R.short.push([m[2], +m[1], low]);
+    }); } });
+    // the first counteroffer there is that names one of the reader's own players: tag him, ask again
+    const me = 'CGN';
+    for (const u of E.teams) { if (R.tag || u === me) continue; for (let s = 0; s < 12 && !R.tag; s++) {
+      const x = top(me)[s + 4], y = top(u)[s], mv = [{ asset: { kind: 'player', p: x }, from: me, to: u }, { asset: { kind: 'player', p: y }, from: u, to: me }], t = E.tradeUse(mv, L);
+      box.innerHTML = DP._counterOffer([me, u], mv, L, t) || ''; const l = [...box.querySelectorAll('a')].map((q) => ({ n: q.textContent, id: (/.*\|p:([^>]+)>/.exec(decodeURIComponent(q.getAttribute('href'))) || [])[1] })).filter((q) => q.id && E.byId[q.id] && E.byId[q.id].gm === me)[0]; if (!l) continue;
+      const p = E.byId[l.id]; DP.notes.set(p.id, 'keep'); box.innerHTML = DP._counterOffer([me, u], mv, L, t) || ''; R.tag = { n: p.n, off: DP.notes.off(p), still: [...box.querySelectorAll('a')].some((q) => q.textContent.includes(p.n)), txt: box.textContent.slice(0, 600) }; DP.notes.set(p.id, '');
+    } }
+    return R;
+  });
+  ok(Z.cap > 20 && !Z.short.length, 'Balance it: cap space offered in ' + Z.cap + ' of ' + Z.deals + ' deals, never more than the team has once its injured players are back', Z.short.slice(0, 3));
+  ok(Z.tag && Z.tag.off && !Z.tag.still && /left out/.test(Z.tag.txt), 'Counteroffer: a player you tag Untouchable is not offered, and it says somebody was left out', Z.tag);
+
+  // ---- 7. links to somebody who has moved: "Trade for" your own player, a target who is a free agent, one of yours who has left
+  await go('trade?p=' + encodeURIComponent(P.mine)); await page.waitForSelector('#f-p');
+  ok(await page.evaluate((id) => location.hash.startsWith('#/finder?mode=give&p=') && document.querySelector('#f-p').value === id, P.mine), 'an old "Trade for" link to your own player opens "Trade away" with him', await page.evaluate(() => location.hash));
+  await go('trade?p=' + encodeURIComponent(P.his)); ok(await page.evaluate((id) => /[?&]a=p%3A/.test(location.hash) && !/[?&]p=/.test(location.hash) && decodeURIComponent(location.hash).includes('p:' + id + '>CGN'), P.his), '"Trade for" another team\'s player: the address holds the whole deal, to share', await page.evaluate(() => location.hash));
+  const N7 = await page.evaluate((o) => [DP.E.byId[o.free].n, DP.E.byId[o.his].n], P);
+  await go('finder?mode=get&p=' + encodeURIComponent(P.free)); await page.waitForSelector('#f-out table, #f-out .muted'); ok((await page.innerText('#main')).includes(N7[0] + ' is a free agent now'), 'a target who is a free agent: it says so');
+  await go('finder?mode=give&p=' + encodeURIComponent(P.his)); await page.waitForSelector('#f-t table'); ok((await page.innerText('#main')).includes(N7[1] + ' is with '), 'one of yours who has left: it says where he is');
+
+  // ---- 8. a need in Category Insights leads to the trades that help with it
+  await go('cats?view=mine'); const need = await page.$$eval('#main a[href*="want=cat"]', (l) => l.map((a) => [a.getAttribute('href'), a.closest('tr').innerText.replace(/\s+/g, ' ')]));
+  ok(need.length && need.every((x) => /Need/.test(x[1])), need.length + ' needs, each with "Find trades"', need[0]);
+  if (need.length) { await go(need[0][0].slice(2)); ok(await page.evaluate((w) => document.querySelector('#ds-want').value === w, decodeURIComponent(/want=([^&]+)/.exec(need[0][0])[1])), 'and it opens the search with that category chosen'); }
+  await go('finder?mode=all&want=cat:nonsense'); ok(await page.evaluate(() => document.querySelector('#ds-want').value === ''), 'a category that isn\'t one: anything that helps');
+
+  // ---- 9. Trade Deadline: "Buyers with room" counts a team's room with its own injured players back, as the Trade Finder does
+  if (await page.evaluate(() => !DP.E.nextOnly())) {
+    await go('deadline'); await page.waitForSelector('#dl-rent table');
+    const F = await page.evaluate(() => {
+      const E = DP.E, C = E.contention(), cs = E.teams.filter((t) => C[t].tier !== 'out'), i = [...document.querySelectorAll('#dl-rent thead th')].findIndex((x) => /Buyers with room/.test(x.textContent)), out = { n: 0, bad: [], all: /Every rental here/.test(document.querySelector('#main').textContent) };
+      document.querySelectorAll('#dl-rent tbody tr').forEach((r) => { const l = r.querySelector('[data-pid]'), p = l && E.byId[l.dataset.pid]; if (!p) return; out.n++; const want = cs.filter((t) => E.capWithIR(t).low >= p.sal26 - 0.0005).length, got = i < 0 ? cs.length : +r.children[i].textContent; if (want !== got) out.bad.push([p.n, got, want]); });
+      return out;
+    });
+    ok(F.n > 5 && !F.bad.length, 'Trade Deadline: the contenders with room for a rental, their injured players back included (' + F.n + ' rentals)', F.bad.slice(0, 4));
+    // and a contender's "Help for this season" says what has to go back by the same room
+    const t = await page.evaluate(() => { const C = DP.E.contention(); return DP.E.teams.filter((x) => C[x].tier === 'contender').sort((a, b) => DP.E.capWithIR(a).low - DP.E.capWithIR(b).low)[0]; });
+    if (t) {
+      await go('team/' + encodeURIComponent(t) + '?view=strat'); await page.waitForFunction(() => /Help for this season/.test(document.querySelector('#main').textContent), null, { timeout: 30000 }).catch(() => {});
+      const B = await page.evaluate((x) => { const E = DP.E, low = Math.max(0, E.capWithIR(x).low), h = [...document.querySelectorAll('#main h3')].filter((y) => /Help for this season/.test(y.textContent))[0]; return h ? [...h.parentNode.querySelectorAll('li')].map((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid], m = /\$([\d.]+)M has to go back/.exec(l.textContent), w = p.sal26 - low; return [p.n, m ? +m[1] : 0, w > 0.0005 ? +w.toFixed(2) : 0]; }) : null; }, t);
+      ok(B && B.length && B.every((x) => Math.abs(x[1] - x[2]) < 0.06), 'Team Hub, help for a contender: what has to go back for the cap counts its injured players too', [t, B]);
+      // ... and the line of contenders under the lists gives the same room (it read $22.7M for a team with $0.00M once its three are back)
+      const G = await page.evaluate((x) => { const E = DP.E, C = E.contention(), p = [...document.querySelectorAll('#t-strat p')].filter((y) => /Value gap = /.test(y.textContent))[0]; return E.teams.filter((u) => u !== x && C[u].tier === 'contender').filter((u) => !p || p.textContent.indexOf(DP.U.teamName(u) + ' ' + DP.poPct(C[u].odds, 0) + ' · ' + DP.U.m(E.capWithIR(u).low) + ' space') < 0); }, t);
+      ok(!G.length, 'Team Hub: the contenders named under the lists, with their room once their injured players are back', G);
+    }
+  }
+  // ---- 10. an errand test on the other pages: the answer is where the question is asked
+  await go('cap?view=cap'); const C9 = await page.evaluate(() => ({ t: document.querySelector('#cap-me').innerText.replace(/\s+/g, ' '), top: Math.round(document.querySelector('#cap-me').getBoundingClientRect().bottom + scrollY), w: DP.E.teamCap('CGN').slice(0, 3).map((c, i) => DP.U.m(c.space) + ' left in ' + DP.E.YEARS[i]) }));
+  ok(C9.w.every((x) => C9.t.includes(x)) && C9.top < 844 && !(await wide()), 'Contracts & Cap: your own space, three seasons, on the first screen', C9);
+  await go('cap?view=tools'); const F9 = await page.evaluate(() => { const E = DP.E, f = document.querySelector('#dc-free'), l = E.rosters.CGN.filter((p) => p.ct !== 'MNR' && p.sal26 > 0 && !E.sum(E.deadCap(p))).map((p) => p.n).sort(); return { l, s: f ? [...f.querySelectorAll('a')].map((a) => a.textContent).sort() : [] }; });
+  ok(F9.l.join() === F9.s.join(), 'and who can go without dead cap: ' + F9.l.length, F9);
+  const P9 = await page.evaluate(() => { const E = DP.E, wi = E.lockWeek(), X = wi === null ? null : DP.pickupData('CGN', wi), c = X ? E.CATS.map((_, i) => i).filter((i) => X.rows.some((r) => r.by[i] >= 0.005))[0] : undefined; return c === undefined ? null : { c, n: E.CATS[c].name, l: X.rows.filter((r) => r.by[c] >= 0.005).sort((a, b) => b.by[c] - a.by[c]).slice(0, 5).map((r) => r.p.n) }; });
+  if (P9) { await go('pickup?cat=' + P9.c); const g = await page.evaluate(() => [document.querySelector('#pk-best').closest('.card').querySelector('h2').textContent, [...document.querySelectorAll('#pk-best .plink')].map((a) => a.textContent)]); ok(g[0].includes('Best adds for ' + P9.n + ' in ') && P9.l.every((n, i) => g[1][i].includes(n)), 'Pickup Planner, focus on ' + P9.n + ': the best adds are the best for it', [P9, g]); }
+  await go('race'); await page.waitForSelector('#rc-line table', { timeout: 30000 }).catch(() => {}); const R9 = await page.$$eval('#rc-line tbody tr', (l) => l.map((r) => r.lastElementChild.innerText.replace(/\s+/g, ' ').trim()));
+  ok(!R9.length || R9.every((x) => /^(\S+% to beat|vs|beat|lost to|level with) \S|^–$/.test(x)), 'Playoff Race: a chance to win says whom it beats', R9.slice(0, 3));
+  await go('radar?tab=rank&scope=fa'); const A9 = await page.evaluate(() => [...document.querySelectorAll('#rk tbody tr')].map((r) => /not in Fantrax/.test(r.innerText))); ok(A9.length > 5 && !A9.some(Boolean), 'Prospect Radar, free agents: nobody Fantrax hasn\'t got', A9.length);
+  await go('draft'); ok(await page.evaluate(() => { const a = document.querySelector('#dc-mock'), r = a && a.getBoundingClientRect(); return !!r && r.width > 0 && r.bottom < innerHeight && a.getAttribute('href') === '#/mock'; }), 'Draft Center: the mock draft is a button on the first screen');
+
+  // ---- 10. a link with five teams in it: each has its own column (the fifth was in the sums and nowhere on the page); one that does nothing goes first
+  const five = await page.evaluate(() => { const E = DP.E, T = E.teams.slice(0, 6), mv = T.slice(1).map((t, i) => 'p:' + E.rosters[t].filter((p) => p.r)[3].id + '>' + T[1 + (i + 1) % 5]); return { q: 'trade?t=' + encodeURIComponent(T.slice(0, 4).join(',')) + '&a=' + encodeURIComponent(mv.join('|')), T: T.slice(1).map((t) => DP.U.teamName(t)) }; });
+  await go(five.q); const col = await page.$$eval('#tr-cols > .tradecol', (l) => l.map((x) => [x.querySelector('h3').innerText.replace(/\s+/g, ' '), x.querySelectorAll('.pl').length]));
+  ok(col.length === 5 && five.T.every((t) => col.some((c) => c[0].includes(t) && c[1] === 1)) && !(await wide()), 'a link with five teams shows what each of the five sends', [five.T, col]);
 
   ok(!errs.length, 'no errors', errs); await browser.close();
   console.log((fails ? '✗ ' : '✅ ') + (n - fails) + '/' + n + ' checks: the trade pages'); process.exit(fails ? 1 : 0);

@@ -192,12 +192,19 @@ Commissioner page; they aren't part of the auction's public history.
 
 - Pause or resume (with a reason everyone sees). Resume asks for the least time every player gets: it starts at what a new
   high bid leaves, an hour at most. With turns, the team on the clock to nominate gets it too, up to a whole turn.
-- Undo the last bid on a player (the room asks for a reason; the history shows it).
-- Take a player down (back to the pool, no sale). The max bid his nomination set goes with it; other teams' maxes stay.
-- Set a player's clock.
+- Undo the last bid on a player (the room asks for a reason; the history shows it). The price, the leader and the clock go
+  back to what they were before it. When that clock is nearly out, he keeps what a new high bid leaves (an hour at most, and
+  never more than he had before the undo), so nobody wins him before the others can answer.
+- Take a player down (back to the pool, no sale). The bids on him are over, and so is the max bid his nomination set; the
+  maxes other teams set stay, and bid when he's put up again.
+- **Last players**: from now on nobody new goes up (no team, no queue, no turn, no computer team). The players who are up run on, and with
+  the last one sold the auction is over by itself; or pick that the room stays open. It can be taken back: with turns, the team that was on
+  the clock is on it again. The commissioner can still put a player up for a team.
+- Set a player's clock. Undoing a bid made before that takes the old clock back with it.
 - **Correct the sale**: the wrong team or price, put right in one step. The years, a hometown discount and both teams' cap
   space follow, the history keeps the old entry, and nobody can put the player up in between.
-- Give a sale back: to the pool (where a team, or its queue, can put him up again right away), or reopen the bidding at the winning bid. With nominations by tokens, reopening takes
+- Give a sale back: to the pool (where a team, or its queue, can put him up again right away), or reopen the bidding at the winning bid (he's up again for as long as a new high bid leaves, or a new player's time if that is set to 0; the bids
+  from before the sale can't be undone any more). With nominations by tokens, reopening takes
   back the token the sale gave out (a sale the commissioner entered gave none, so none is taken, and none comes back
   when it closes again). If the team has already spent that token, it keeps the player it spent it on, and the reopened
   one gives none back.
@@ -207,7 +214,8 @@ Commissioner page; they aren't part of the auction's public history.
 - **"I bid in time"**: under **Problems reported**, **Show refused bids** lists the bids and nominations the server got but turned
   down: the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
   neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
-- Change a team's budget, spots or nominations. With the cap on, a new budget is kept as an adjustment to that team's
+- Change a team's budget, spots or nominations. A change that leaves the team over its money or spots needs "anyway", also when
+  it was further over before. With the cap on, a new budget is kept as an adjustment to that team's
   first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
 - Change the nomination order (a place at a time, a team straight to a place, or the whole order reversed or shuffled: each is one
   line in the history) or whose turn it is (a team with no open spots or cap space can't be handed the turn: it says why).
@@ -230,6 +238,26 @@ their 🔔 Alerts, never as "Outbid".
 
 Each of these is logged with who and why. Settings changes are logged in words, old → new (e.g. "clock for a new
 player 24 h → 2 h").
+
+### The fine print (when two rules meet)
+
+What the room does where the rules above don't say. The league can want any of these another way: say which.
+
+- **One team's maxes, and money for one of them.** A team is outbid on one player, and its max on another player was waiting for that
+  money. The player whose clock ends first gets it, so the max on the player it was just outbid on may not answer.
+- **Equal bids**: the one made first leads. That goes for maxes and for typed bids.
+- **Less than a step**: a max that can't go a full step over the next best still leads if it's higher (steps of $0.1M: a max of $1.75M
+  beats one of $1.7M, at $1.75M). A typed bid always needs the full step.
+- **An undo takes back one move**: the bid and every max that answered it on that player. A max set earlier is still there and bids again
+  at once, so undoing its own bid changes nothing: its team lowers it, or the commissioner takes the player down.
+- **During a pause** nobody can change or remove a max on a player who is up. Maxes on the others can be changed.
+- **Turns**: with the board full the time to nominate stands still, and starts when a place is free. When a player is taken down, or the
+  commissioner puts one up for another team, the team on the clock gets its whole time again. Passes are counted in a row, from the last
+  sale, nomination or resume, or from a turn the commissioner set.
+- **An empty board** (nominations that go to the winner): the wait before every team without one gets a nomination starts again after a
+  pause, when the auction is reopened, and when "Last players" is taken back.
+- **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up; the maxes answer in the morning.
+- **The hometown discount** is rounded to the nearest $0.01M (half a cent up), and a bid already under the lowest salary is paid as it is.
 
 ### The player pool and budgets
 
@@ -576,7 +604,8 @@ One folder, one server: a second one started on the same folder stops itself wit
      Announce, then resume.
    - After a shorter stop (3 seconds or more) with a player due within a minute, the time nobody could bid in is given back by
      itself: the clocks go on from where they stood, with at least 15 seconds on each, and every page and the
-     history say so. The same goes for a disk that couldn't save for a few seconds.
+     history say so. The same goes for a disk that couldn't save for a few seconds, a machine that stood still for
+     seconds, and its clock jumping seconds ahead.
 5. **If the server can't save (a full or failing disk)**
    - Every page shows "The auction server can't save right now". A move is answered "didn't count" (and isn't shown
      to anyone), and no player is sold, until it can: nothing is ever shown that a restart would lose.
@@ -620,6 +649,9 @@ One folder, one server: a second one started on the same folder stops itself wit
    - The backups folder holds the managers' alert email addresses: keep the off-machine copy private.
 10. **After**: End the auction, then Results: the downloads, **Make the 2027-28 sheet**, **Keep this auction**. Only then switch the server off. The rest, in order:
     [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
+    **If anybody doubts a price or a winner**: `python3 tools/test/auction_referee.py <data folder>` (on a copy of the server's
+    folder) plays every move again by rules written separately, and says ✅ or what it sees differently, player by player. With only
+    the full JSON, a backup or the record from **Keep this auction**, give it that file. Nothing is changed or sent.
 
 ## Sign-in
 
@@ -677,6 +709,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `check_auction_core.js` | the rules: bids, maxes, clocks, nominations, the cap, results, every commissioner tool | |
 | `check_auction_random.js` | random auctions with every kind of move, for 40 seconds; `--seed N` plays a failure again | |
 | `check_auction_mocks.js` | 36 whole mock auctions with other rules each; `--table 20 --seed 101` makes the table in `AUCTION_DECISIONS.md` | |
+| `check_auction_referee.js` | a second opinion on the rules: some of the random and mock auctions, played again by `auction_referee.py`, which was written from this page and never from the room's code. After every move both must agree; planted faults must be noticed. `--count 60 --seed 100` makes others | needs `python3` 3.9 or newer |
 | `check_auction_server.js` | the server: sign-in, limits, privacy, records, backups, outages, a full disk | |
 | `check_auction_security.js` | holes that were found and closed | Playwright for its last part |
 | `check_auction_crash.js` | killed at every file operation, damaged files, a jumping clock | |
@@ -686,6 +719,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_browser_check.js` | 15 browsers on one server | Playwright |
 | `auction_network_check.js` | bad networks: lost answers, dead streams, sleeping phones | Playwright |
 | `auction_rules_browser_check.js`, `auction_guard_browser_check.js`, `auction_big_browser_check.js` | bid rules and the cap, costly mistakes, the big buttons | Playwright |
+| `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
 | `auction_plan_browser_check.js`, `auction_game_browser_check.js`, `summer_check.js` | contract calls and live clock changes, My plan, the Offseason Planner and the room as one path | Playwright |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |

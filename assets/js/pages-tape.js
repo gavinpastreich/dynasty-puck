@@ -73,12 +73,12 @@
     return { all: H ? H.M[a][b] : null, weeks: H ? H.weeks : 0, real: real, next: next, sim: sim };
   };
 
-  // which two teams the page opens on: the ones asked for, else yours and this week's opponent
+  // which two teams the page opens on: the ones asked for, else yours and this week's opponent (between weeks, the next one)
   DP.tapePair = function (q) {
     var E = DP.E, me = DP.state.team, T = E.teams;
     var a = T.indexOf(q.a) >= 0 ? q.a : (me || T[0]);
     var b = T.indexOf(q.b) >= 0 && q.b !== a ? q.b : null;
-    if (!b) { var op = me && a === me && E.opponent ? E.opponent(me, E.nowWeek()) : null; b = op && op !== a ? op : T.filter(function (t) { return t !== a; })[0]; }
+    if (!b) { var op = me && a === me && E.opponent ? E.opponent(me, Math.min(E.NW - 1, DP.weekAhead())) : null; b = op && op !== a ? op : T.filter(function (t) { return t !== a; })[0]; }
     return [a, b];
   };
   // no regular-season meeting left: what the playoffs made of the pair

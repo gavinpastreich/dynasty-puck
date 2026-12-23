@@ -24,7 +24,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), { execSync
 const ROOT = path.join(__dirname, '..', '..');
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'league.json'), 'utf8'));
 const WEEKLY = path.join(ROOT, ...(cfg.rawFolder || 'raw/2026-27').split('/'), 'weekly');
-const ENGINE = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'engine.js'), 'utf8');
+const ENGINE = fs.readFileSync(process.env.ENGINE || path.join(ROOT, 'assets', 'js', 'engine.js'), 'utf8');   // ENGINE=<file>: another copy, for before / after
 const git = (c) => execSync('git ' + c, { cwd: ROOT, maxBuffer: 3e8 }).toString();
 
 function load(leagueSrc, prospectsSrc, pin, av, al, opp, asof) {

@@ -115,6 +115,15 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   ok(/^ok 1 /.test(p2), `... and one that gets no answer leaves what was read before (${p2.slice(0, 200)})`);
   await shut();
 
+  // 4a0. they come while a player's card is open: the page under it is drawn again once the card is closed, not left as it was
+  let go0; held = new Promise((res) => { go0 = res; }); fx = { at: new Date().toISOString(), period: base.period, rosters: moved, standings: null }; await page.waitForTimeout(250);
+  await page.goto(BASE + '?v=' + (++visit) + '#/team/' + base.teamIds[tids[1]] + '?view=roster'); await page.waitForSelector('#t-roster tbody tr'); const late = await page.evaluate((id) => { const p = DP.E.byId['*' + id + '*']; DP.openPlayer(DP.E.rosters[DP.meta.gms[5].code][0].id); return { n: p.n, st: DP.live.state }; }, mover.id);
+  held = null; go0(); await page.waitForFunction(() => DP.live.state === 'ok', null, { timeout: 15000 }); await page.waitForTimeout(300);
+  const has = () => page.evaluate((n) => document.querySelector('#t-roster').textContent.includes(n), late.n), under = [await has(), await page.evaluate(() => !!document.querySelector('.modal-bg.open'))]; await page.keyboard.press('Escape');
+  const after = await page.waitForFunction((n) => document.querySelector('#t-roster') && document.querySelector('#t-roster').textContent.includes(n), late.n, { timeout: 5000 }).then(() => true, () => false);
+  ok(late.st === 'loading' && !under[0] && under[1] && after, `newer rosters under an open card: the page has them once it is closed (${JSON.stringify([late, under, after])})`);
+  await page.waitForTimeout(300);
+
   // 4a. a contract dropped since the nightly update leaves its dead cap at once, as the build works it out (the team's cap
   // space read as if all of his salary was back); picked up as a free agent it stays; back with the same contract it goes
   await shut();

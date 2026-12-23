@@ -85,6 +85,8 @@ weeks.forEach((w) => {
 }
 const last = weeks[weeks.length - 1], fin = W.standingsAfter(H, last.n);
 ok(E.teams.every((t) => fin.by[t].W === H.wl[t].W && fin.by[t].L === H.wl[t].L && fin.by[t].T === H.wl[t].T), 'standings after the last week = the season totals');
+ok(!DP.weeklyData(weeks[0].n).up && !DP.weeklyData(weeks[0].n).down, 'week 1: no climb or drop, everyone started level');
+ok(weeks.length < 3 || weeks.slice(1).some((w) => DP.weeklyData(w.n).up), 'later weeks have a biggest climb');
 ok(weeks.length < 2 || DP.weeklyData(weeks[0].n).before.list.every((r) => r.W + r.L + r.T === 0), 'standings before week 1 are empty');
 // players of the week, from the locked starters' lines of the latest week
 const wf = path.join(ROOT, 'data', 'weeks', 'w' + String(last.n).padStart(2, '0') + '.js');
@@ -102,6 +104,22 @@ const X = W.nowBits(last.n);
 const exC = (P) => E.sum(P.map((z) => z.w + z.t / 2)), mq = X.next && X.next.marquee, nwi = last.n;
 ok(!X.next || (X.next.n === last.n + 1 && mq && mq.ea + mq.eb <= E.NC + 1e-6 && mq.ea + mq.eb > E.NC - 2.5 &&
   near(mq.eb, exC(E.matchupProbs(E.baseline[mq.b][nwi], E.baseline[mq.a][nwi])), 1e-9)), 'next week: projected categories add up to 15 or less, each side from its own seat');
+
+// ---- shutouts are counted (cv.sho), not rounded from a bell curve: the expected number is still the projection's, the odds in a
+// matchup are the exact ones of two such counts, and the draws of the simulations follow the same counts
+{
+  const w = Math.max(0, E.openFrom()), S = E.CATS.findIndex((c) => c.k === 'SHO'), H = DP.meta.h2h.filter((g) => g[0] === Math.min(E.REG_WEEKS, w + 1));
+  const cv = {}; E.teams.forEach((t) => { cv[t] = E.catVec(E.baseline[t][Math.min(E.REG_WEEKS, w + 1) - 1]); });
+  ok(E.teams.every((t) => near(E.sum(cv[t].sho.p), 1, 1e-9) && cv[t].sho.p.every((x) => x > -1e-12) && near(E.sum(cv[t].sho.p.map((x, k) => k * x)), cv[t].mu[S], 1e-6)), 'shutouts: chances add to 1 and average to the projected shutouts, every team');
+  H.forEach((g) => {
+    const x = E.matchupProbs(E.baseline[g[1]][g[0] - 1], E.baseline[g[2]][g[0] - 1])[S], a = cv[g[1]].sho.p, b = cv[g[2]].sho.p;
+    ok(near(x.w + x.t + x.l, 1, 1e-9) && near(x.t, E.sum(a.map((v, k) => v * (b[k] || 0))), 1e-9), `shutouts ${g[1]}-${g[2]}: won, level and lost add to 1, level = both have the same number`);
+  });
+  const r = E.rng(5), nr = E.normalSampler(r), t0 = E.teams.slice().sort((x, y) => cv[y].mu[S] - cv[x].mu[S])[0], pm = cv[t0].gpmf, N = 60000, got = [0, 0, 0];
+  for (let i = 0; i < N; i++) { let u = r(), g = 0, acc = pm[0]; while (g < pm.length - 1 && u > acc) acc += pm[++g]; const k = g ? E.shoDraw(cv[t0].sho, g, nr()) : 0; got[Math.min(2, k)]++; }
+  ok(near(got[0] / N, cv[t0].sho.p[0], 0.01) && near(got[1] / N, cv[t0].sho.p[1], 0.01), `shutouts: drawn as often as the chances say (${got.map((x) => (x / N).toFixed(3)).join(' ')} vs ${cv[t0].sho.p.slice(0, 2).map((x) => x.toFixed(3)).join(' ')})`);
+  ok(E.W8.SHO > 0 && E.W8.SHO <= 0.5, `one more shutout is worth at most half a category win (${E.W8.SHO.toFixed(3)})`);
+}
 
 // ---- Opponent factors in the weekly projections (DP.nhl.opp from the build, E.om / E.omDay in the engine)
 const O = DP.nhl.opp;
@@ -193,6 +211,15 @@ if (O && O.t) {
       const want = SH[k] === 1 ? base : MU[k] + SH[k] * (base - MU[k]);
       return near(p.p26[c] / p.p26[0], want, 0.006 * (1 + Math.abs(want)) / p.p26[0] + 1e-9);
     })), 'no NHL games yet: every rate = average + shrink x (preseason rate x level - average)');
+    // little NHL history: the preseason number counts for less (ROS_K_NEW). Hits have no level and no pull, so the blend shows
+    // (games are rounded to 0.1, totals to 0.01)
+    if (SH.Hit === 1 && R.k) {
+      const y3 = E.Y0 - 3, share = (p) => !R.kNew ? 1 : Math.min(1, R.kNew[0] + (1 - R.kNew[0]) * (p.h || []).reduce((s, h) => s + (h[0] >= y3 * 10000 + y3 + 1 ? h[1] : 0), 0) / R.kNew[1]);
+      const sk = withAv.filter((p) => !p.G && p.ytd && p.ytd[0] > 0 && p.pre && p.pre[0] > 0 && p.p26[0] - p.ytd[0] > 5);
+      const off = sk.filter((p) => { const k = R.k.Hit * share(p), w = (k * p.pre[7] / p.pre[0] + p.ytd[7]) / (k + p.ytd[0]); return !near(p.p26[7] / p.p26[0], w, (0.006 + 0.055 * w) / p.p26[0]); });
+      ok(sk.length > 300 && !off.length, `hits: the preseason rate counts as k games, fewer with little NHL history (${sk.filter((p) => share(p) < 1).length} of ${sk.length} skaters; off: ${off.slice(0, 3).map((p) => p.n).join(', ') || 'none'})`);
+      ok(!R.kNew || (R.kNew[0] > 0 && R.kNew[0] <= 1 && R.kNew[1] > 0), 'the share for little NHL history is published for the Rules page');
+    }
     const sg = R.shrinkG || {};
     ok(sg.SV > 0.3 && sg.SV <= 1 && typeof MU.SV === 'number', `goalie SV% pulled toward ${MU.SV} (x${sg.SV})`);
     ok(zg.every((p) => { const sv0 = p.pre[3] <= 1 ? p.pre[3] : p.pre[3] / 1000, b = 1 - (1 - sv0) * lv.GoalsPerShot; return near(p.p26[3], MU.SV + sg.SV * (b - MU.SV), 0.0006); }), 'no NHL games yet: goalie SV% = average + shrink x (level-adjusted preseason - average)');

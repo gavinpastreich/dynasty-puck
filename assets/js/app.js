@@ -339,14 +339,22 @@
   // (it went on saying "Nothing needs you today" in the summer, with eight contract calls to make). Not under a dialog or
   // while something is being typed: a moment later, then. Another page, or Home opened again, has it anyway
   function homeAgain() {
-    var P = CODE.rest, box = U.qs('#main'), here = location.hash; if (!P || P.here) return;
-    P.wait = (P.wait || []).concat(function (ok) {
-      (function go() {
-        if (!P.here && !ok) return homeAgain(); if (location.hash !== here || U.qs('#main') !== box) return; var f = document.activeElement;
-        if (document.querySelector('.modal-bg.open') || f && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) setTimeout(go, 1500); else render();
-      })();
-    });
+    var P = CODE.rest, box = U.qs('#main'); if (!P || P.here) return; box._old = 1;
+    (function wait() {
+      P.wait = (P.wait || []).concat(function (ok) { if (!document.contains(box)) return; if (P.here || ok) DP.renderSoon(); else wait(); });
+    })();
   }
+  document.addEventListener('input', function (e) { if (e.isTrusted && !/^(checkbox|radio|range)$/.test(e.target.type)) e.target._typed = 1; }, true);
+  // this page says something that has changed (its rosters, code that came late): drawn again where it stands, once no dialog is
+  // open and nothing is being typed. Left before that, it isn't kept for Back as it is
+  DP.renderSoon = function () {
+    var box = U.qs('#main'), here = location.hash; if (box._soon) return; box._old = box._soon = 1;
+    (function go() {
+      if (U.qs('#main') !== box) return; var f = document.activeElement, moved = here !== location.hash; here = location.hash;   // (moved: a choice in its address, or a page about to open)
+      var typed = U.qsa('textarea, input', box).some(function (x) { return x._typed && x.value && !x.closest('.tbl-tools'); });   // (typed and left standing; a table keeps its own search)
+      if (moved || typed || document.querySelector('.modal-bg.open') || f && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) setTimeout(go, 1500); else render();
+    })();
+  };
   var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?
   // History entries are numbered (history.state.i) so the app can tell Back / Forward from a new page:
   //   - Back with a player card open closes the card and stays on the page
@@ -387,7 +395,7 @@
         else nav.done = Date.now();
         nav.gone = ''; return;
       }
-      if (open) ui.closeModal(true);
+      if (open) { var q = U.qs('dialog.ask'); if (q) q.close('no'); ui.closeModal(true); }   // (a question asked over the card goes with it)
       else if (s.dpModal) { try { if (dir < 0) history.back(); else history.forward(); } catch (e) { /* ignore */ } } // a closed card's leftover entry: step over it
     });
   }
@@ -409,6 +417,7 @@
     if (back && want === null && nav.pos[nav.i - 1] !== undefined && s.dpModal) want = nav.pos[nav.i - 1];   // a closed card's entry: the page under it
     ui.restore = !!back; // tables come back as they were left (see ui.table)
     try { render(k); } finally { ui.restore = false; }
+    lookNewer();
     if (want !== null && want > 0) goTo(want); else if (back && want === 0) window.scrollTo(0, 0);
   }
   function goTo(y) {
@@ -424,7 +433,7 @@
     var h = nav.here, m = U.qs('#main'), wait = false; nav.here = null;
     if (m && m._leave) m._leave();   // a view made ready out of sight and never shown goes: half made, it would count as an unfinished page
     U.qsa('head script[src*="data/"]').forEach(function (x) { if (!x._pg) x._pg = m; if (!x._done && x._pg === m) wait = true; });   // a file this page asked for is still on its way
-    if (!h || h.hash === location.hash || !m || MOVING.test(current)) return;
+    if (!h || h.hash === location.hash || !m || m._old || MOVING.test(current)) return;
     if (U.working(m) || performance.now() - nav.moved < 300 || wait || BUSY.test(m.textContent)) return;
     var a = document.activeElement; a = a && a !== m && m.contains(a) ? a : nav.from && m.contains(nav.from) ? nav.from : null;
     nav.kept = nav.kept.filter(function (x) { return x.i !== h.i; }).slice(-4).concat({ i: h.i, hash: h.hash, node: m, y: nav.y, inner: nav.inner, focus: a, title: document.title, v: stampOf(), at: Date.now() });
@@ -637,7 +646,7 @@
     // copy taken at setup (the setup page, where the budgets come from HQ's cap sheets, keeps it), and not in the fantasy app
     // (app, app-*), which keeps its own league: its rosters, lineups and standings are the app's, whatever Fantrax's age
     if (U.fxStale() && !/^(auction-(?!setup)|app($|-))/.test(route)) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small fxstale" role="status">' + ui.icon('alert') + ' <b>Rosters, lineups, contracts and standings are from ' + esc(U.fxText()) + '</b>' + (route === 'home' || route === 'data' ? ', the last time Fantrax answered: Fantrax\'s league API has needed a key since Dec 16, and moves made after that aren\'t in here yet. NHL stats, games and projections are ' + (U.buildOld() ? 'from ' + esc(U.builtText()) + '.' : 'current (' + esc(U.builtText()) + ').') + (DP.E.RULES.tradeDeadline && DP.E.now() < new Date(DP.E.RULES.tradeDeadline) ? ' The key is needed before the trade deadline (' + esc(DP.E.deadlineText()) + '): the hometown discount is worked out from the nightly roster record.' : '') : ' (Fantrax now needs an API key).' + (U.buildOld() ? '' : ' NHL stats are current.')) + (route === 'data' ? '' : ' <a href="#/data">What this means for you</a>') + '</div>');
-    if (!/^(auction-(?!setup)|app($|-))/.test(route)) main.insertAdjacentHTML('afterbegin', DP.dataNote());
+    if (!NO_NOTE.test(route)) main.insertAdjacentHTML('afterbegin', DP.dataNote());
     if (missing && /^app(-|$)/.test(missing) && !DP.FX) main.insertAdjacentHTML('afterbegin', '<div class="callout info small" role="status">The prospective fantasy app is put away for now: the league is staying with Fantrax. The <a href="#/auction-room">Auction room</a> is still here.</div>');
     else if (missing && missing !== 'home') main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There is no page called “' + esc(missing) + '”, so here is the ' + (fallback === 'app' ? 'app\'s home page' : 'home page') + ' instead. The menu lists every page.</div>');
     if (fm) focusBack(fm, main);
@@ -725,7 +734,7 @@
   // (the service worker can hand out an older engine.js, without DP.yr, with this file: the site must still start)
   var yr = function (k) { return DP.yr ? DP.yr(k) : String((parseInt((DP.meta || {}).season, 10) || 2026) + k); };
   var PAGE_WORDS = { app: 'fantasy app replacement prototype league home fantrax alternative', 'app-rules': 'rulebook constitution league rules bylaws cap contracts elc rfa auction bands graduation playoffs deadline app', 'app-team': 'lineup roster set lineup bench minors ir app', 'app-match': 'matchup head to head app', 'app-news': 'news injuries headlines line changes power play hot cold player news app', 'app-season': 'play out the season simulate playoffs bracket champion title draft order app', 'app-players': 'free agents add drop waivers claim app', 'app-trades': 'trade offer propose block app', 'app-league': 'standings schedule bracket app', 'app-moves': 'transactions activity adds drops trades log app', 'app-msgs': 'messages direct message dm chat private talk trade talk managers inbox app', 'app-off': 'offseason center decisions rfa elc re-sign', 'app-auction': 'auction room couchmanagers bid nominate free agent ufa', 'app-draft': 'draft room prospect minor league draft pick clock queue', 'app-commish': 'commissioner settings veto approve waivers app', 'app-lab': 'rules lab what if scoring format categories rotisserie roto all-play matchup wins playoff teams rule change vote commissioner app', 'app-cmtools': 'commissioner tools override edit roster contract salary penalty dead cap waive draft pick move undo log app', 'app-sched': 'schedule maker next season head to head matchups round robin division rivals strength of schedule draw commissioner app', 'app-plan': 'fantrax vs our app pros cons going live', 'app-net': 'league server shared league join code multiplayer every manager online sync commissioner setup app', 'auction-room': 'auction room couchmanagers live bid nominate max bid proxy free agent ufa summer', 'auction-calls': 'contract calls decisions keep let go elc rfa graduates extension re-sign offseason action google sheet paste auction', 'auction-plan': 'auction plan game plan targets target price walk away stop price budget by position who to bid on private my plan', 'auction-market': 'auction market prices estimates inflation money left players left position needs bargains overpays afford', 'auction-board': 'auction draft board tv full screen second monitor big screen watch spectator view only', 'auction-log': 'auction bid history log every bid sold', 'auction-results': 'auction results who won winning bid price years term contract sheet export csv copy google sheets print hometown discount',
-    'auction-recap': 'auction recap how it went review story biggest fight best value overpay most bids share picture group chat', 'auction-teams': 'auction budgets money left open spots max bid cap space cap sheet contracts on the books next season room', 'auction-rules': 'auction rules clock overnight pause nominations tokens turns hometown discount contract bands', 'auction-admin': 'auction commissioner pause resume undo bid take down settings passwords backups restore', 'auction-setup': 'auction sign in login password server setup practice room bots', adp: 'adp average draft position fantrax market drafters undervalued overvalued consensus', live: 'score scoreboard games tonight', fa: 'waivers pickups add', cap: 'salary salaries payroll space dead penalties', offseason: 'rfa ufa elc re-sign extension roster planner future contracts expiring ' + yr(1) + ' next season',
+    'auction-recap': 'auction recap how it went review story biggest fight best value overpay most bids share picture group chat', 'auction-teams': 'auction budgets money left open spots max bid cap space cap sheet contracts on the books next season room', 'auction-rules': 'auction rules clock overnight pause nominations tokens turns hometown discount contract bands', 'auction-admin': 'auction commissioner pause resume undo bid take down settings passwords backups restore', 'auction-setup': 'auction sign in login password server setup practice room bots', adp: 'adp average draft position fantrax market drafters undervalued overvalued consensus', live: 'score scoreboard games tonight', fa: 'waivers pickups add', cap: 'salary salaries payroll space dead penalties drop dropping a player cost calculator', offseason: 'rfa ufa elc re-sign extension roster planner future contracts expiring ' + yr(1) + ' next season',
     auction: 'bid ufa budget', trade: 'simulator analyzer three team cap space', finder: 'ideas partners targets', history: 'trades log roster moves', picks: 'draft picks', cats: 'categories needs strengths partners',
     radar: 'prospects news risers fallers rankings', prospects: 'mnr graduation minors pipeline', draft: 'rookie draft board draft day live picks on the clock', mock: 'mock draft', matchup: 'h2h weekly lineup odds try a lineup swap what if', season: 'playoff odds simulation',
     standings: 'record seeds playoffs', values: 'trade value chart rankings', windows: 'contender rebuild title odds', preview: 'matchups lineup watch', schedule: 'streaming games off-nights playoffs',
@@ -754,6 +763,7 @@
     ['radar', 'Prospect Radar', 'prospect scores and trends are missing'], ['draft', 'draft class', 'the Draft Center has no players to show'],
     ['nhlmoves', 'NHL roster moves', 'call-ups, send-downs and NHL trades are missing']];
   var retry = '<button type="button" class="btn sm" onclick="location.reload()">Try again</button>';
+  var NO_NOTE = /^(auction-(?!setup)|app($|-))/;   // the auction room and the app run on data of their own
   DP.dataNote = function () {
     var E = DP.E, L = DP.league, gone = PARTS.filter(function (x) { return !(/^(radar|draft)$/.test(x[0]) && CODE.more && !CODE.more.here) && !DP[x[0]]; }), h = '', done = E.weeks.filter(function (w) { return !w.po && Date.parse(w.end + 'T12:00:00Z') + 2 * 864e5 < E.now(); }).length;
     // and inside data/league.js: a team without a roster, finished weeks without standings or without results
@@ -761,10 +771,26 @@
     if (bare.length) gone.push([0, bare.length === E.teams.length ? 'rosters' : 'roster' + (bare.length > 1 ? 's' : '') + ' of ' + bare.map(U.teamName).join(', '), 'those players show as free agents here, and lineups and odds count nobody on the team']);
     if (done && !((DP.live && DP.live.standings) || L.standings || []).length) gone.push([0, 'standings', 'no team has a record here, and the projected records count from zero']);
     if (done && !(L.hist || []).length) gone.push([0, 'results of the finished weeks', 'pages built on them are empty']);
-    if (U.buildOld()) h += '<div class="callout warn small" role="status" data-note="old">' + ui.icon('alert') + ' <b>These numbers are from ' + esc(U.builtText()) + '.</b> The nightly refresh hasn\'t come through since, so newer games, injuries and roster moves aren\'t in here.</div>';
+    if (newer) h += newNote;
+    else if (U.buildOld()) h += '<div class="callout warn small" role="status" data-note="old">' + ui.icon('alert') + ' <b>These numbers are from ' + esc(U.builtText()) + '.</b> ' + (navigator.onLine === false ? 'You\'re offline' : 'The nightly refresh hasn\'t come through since') + ', so newer games, injuries and roster moves aren\'t in here.</div>';
     if (gone.length) h += '<div class="callout bad small" role="status" data-note="gone">' + ui.icon('alert') + ' <b>Part of the data didn\'t load:</b> ' + gone.map(function (x) { return 'the ' + x[1] + ' (' + x[2] + ')'; }).join('; ') + '. ' + retry + '</div>';
     return h;
   };
+  // A page left open (a tab, the site on a phone's home screen): a night's refresh can have come since. Looked up when somebody
+  // comes back to it or opens another page, once an hour at most, by the address of the data in the published page (?v=, made by
+  // tools/bundle_site.py). sw.js leaves ?look= alone: a newer page without its files is no offline copy
+  var newer = false, looked = Date.now(), DATA_V = /data\/start\.js\?v=(\w+)/;
+  var newNote = '<div class="callout info small" role="status" data-note="new"><b>There are newer numbers</b> than the ones this page was opened with. <button type="button" class="btn sm" onclick="location.reload()">Show them</button></div>';
+  DP.lookEvery = 36e5;
+  function lookNewer() {
+    var s = U.qs('script[src^="data/start.js?v="]'); if (newer || !s || !window.fetch || navigator.onLine === false || Date.now() - looked < DP.lookEvery) return;
+    looked = Date.now();
+    fetch(location.pathname + '?look=' + looked, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var v = DATA_V.exec(t), m = U.qs('#main'), old = U.qs('[data-note=old]', m); if (!v || v[1] === DATA_V.exec(s.getAttribute('src'))[1]) return;
+      newer = true; if (!NO_NOTE.test(current) && U.qs('.foot', m)) { if (old) old.remove(); m.insertAdjacentHTML('afterbegin', newNote); }
+    }).catch(function () { /* no connection: next time */ });
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) lookNewer(); });
   // the data files a page asks for itself (value history, line changes, box scores...): the pages take a missing one as "none
   // yet" and draw the rest, so a grade or a feed without it looked complete. One note per page says which one is missing; the
   // page asks again next time it opens
@@ -887,7 +913,7 @@
     navInit();
     window.addEventListener('hashchange', onHash);
     var first = DP.starItem(DP.startStar()).h;
-    if ((!location.hash || location.hash === '#' || location.hash === '#/') && first !== 'home') { try { history.replaceState(null, '', '#/' + first); } catch (e) { location.hash = '#/' + first; } }
+    if ((!location.hash || location.hash === '#' || location.hash === '#/') && first !== 'home') { try { history.replaceState(history.state, '', '#/' + first); } catch (e) { location.hash = '#/' + first; } }
     if (DP.noteOld) DP.noteOld();     // before noteVisit: has this device been here before the new menu?
     if (DP.noteVisit) DP.noteVisit(); // before the first render: "since your last visit" needs the previous visit's time
     var was = null; try { was = JSON.parse(sessionStorage.getItem('dp_here')); sessionStorage.removeItem('dp_here'); } catch (e) { /* storage off */ }

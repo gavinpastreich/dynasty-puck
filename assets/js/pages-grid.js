@@ -76,15 +76,16 @@
   // expected skater games of each team's best lineup (games x how often he plays) in every week from the one being
   // played on, the playoff weeks included: more games = more counting stats
   DP.starterGames = function (me) {
-    var E = DP.E, C = DP.C, w0 = Math.max(0, E.nowWeek() || 0), wks = [], i;
+    var E = DP.E, C = DP.C, w0 = DP.weekAhead(), wks = [], i;
     for (i = w0; i < E.NW; i++) wks.push(i);
+    if (!wks.length) return '<p class="small muted">No weeks left this season.</p>';
     var rows = E.teams.map(function (t) {
       var g = wks.map(function (wi) { var lu = E.baseline[t][wi].lu; return E.sum(lu.F.concat(lu.D).map(function (x) { return E.games(x.p, wi).m; })); });
       return { t: t, g: g, all: E.sum(g) };
     }).sort(function (a, b) { return b.all - a.all; });
     var all = [].concat.apply([], rows.map(function (r) { return r.g; })), lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
     return '<div class="hint">How many games the skaters in each team\'s best lineup should play each week (NHL games × how often each player is in the lineup). P1-P3 are our playoff weeks. More games means more goals, shots and hits.</div><div class="tbl-wrap" tabindex="0" role="region" aria-label="Starter games by week"><table class="t heat"><thead><tr><th>Team</th><th class="num">Left</th>' +
-      wks.map(function (wi) { var w = E.weeks[wi]; return '<th class="num">' + (w.po ? 'P' + w.po : w.n) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) {
+      wks.map(function (wi) { var w = E.weeks[wi]; return '<th class="num hc">' + (w.po ? 'P' + w.po : w.n) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) {
         return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td class="num"><b>' + Math.round(r.all) + '</b></td>' + r.g.map(function (x) { var k = (x - lo) / (hi - lo || 1); return '<td class="hc" style="background:' + C.heat(k) + ';color:' + C.heatInk(k) + '">' + Math.round(x) + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>';
   };
