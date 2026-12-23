@@ -821,7 +821,8 @@ if (PART) (async () => {
     // opened from files here, which a route can't rewrite, so the flag goes on as data/league.js sets DP.league
     await fc.addInitScript(() => { window.DP = window.DP || {}; let L; Object.defineProperty(window.DP, 'league', { configurable: true, enumerable: true, get: () => L, set: (v) => { if (v && v.fantrax) v.fantrax.keyed = true; L = v; } }); });
     const mock = await (async () => {
-      const t = await browser.newPage(); await t.route('https://www.fantrax.com/**', (r) => r.abort()); await t.goto(URL + 'rules'); await t.waitForTimeout(800);
+      const t = await browser.newPage(); await t.route(/^https:/, (r) => r.abort());   // the nightly rosters: with the live ones, a real pickup since then counted as a third change
+      await t.goto(URL + 'rules'); await t.waitForTimeout(800);
       const v = await t.evaluate(() => {
         const ids = DP.league.fantrax.teamIds, ST = { A: 'ACTIVE', R: 'RESERVE', M: 'MINORS', IR: 'INJURED_RESERVE' }, lw = DP.E.lockWeek(), out = { at: new Date().toISOString(), period: lw === null ? DP.E.NW : lw + 1, rosters: {}, standings: null };
         Object.keys(ids).forEach((tid) => {

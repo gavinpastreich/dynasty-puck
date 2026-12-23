@@ -274,7 +274,7 @@ PARTS.jump = async (open) => {
   const open = async (o, team, more) => {
     const ctx = await browser.newContext(o);
     await ctx.addInitScript(([t, s]) => { try { if (!sessionStorage.getItem('qc')) { sessionStorage.setItem('qc', 1); if (t) localStorage.setItem('dp_team', JSON.stringify(t)); localStorage.setItem('dp_tourSeen', 'true'); Object.keys(s).forEach((k) => localStorage.setItem('dp_' + k, JSON.stringify(s[k]))); } } catch (e) {} }, [team, more || {}]);
-    await ctx.route('https://**', (r) => r.abort());
+    await ctx.route(/^https?:/, (r) => r.abort());   // the build's own data only: no live rosters, no pictures
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errs.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text()); });

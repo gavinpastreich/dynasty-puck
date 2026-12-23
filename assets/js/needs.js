@@ -43,15 +43,15 @@
     if (wi !== null) {
       if (!chk) add(20, 'nolineup', 'bad', '🔒', 'No starters are set in Fantrax for ' + wk + ' yet.', hub('week'), 'tj-slots');
       else {
-        // starting, but not expected to play that week: on the injury list, or no NHL games
-        var idle = chk.dead.filter(function (p) { return !E.games(p, wi).N && chk.hurt.indexOf(p) < 0; }), waste = chk.hurt.length + idle.length, empty = Math.max(0, spots - chk.nAct);
+        // starting, but not expected to play that week: on the injury list, no NHL games, or no NHL projection
+        var idle = chk.dead.filter(function (p) { return chk.hurt.indexOf(p) < 0; }), waste = chk.hurt.length + idle.length, empty = Math.max(0, spots - chk.nAct);
         var gap = chk.eOpt - chk.eSet, up = chk.start.map(function (x) { return x.p; }), worth = up.length && gap >= SWAP_MIN;
         // call-ups that don't fit as things stand are said so: the Team Hub lists the moves
         var fit = chk.irCap && chk.irCap.space < 0 ? '; clear ' + U.m(-chk.irCap.space) + ' of cap first' : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
         var swap = worth ? 'start ' + names(up, 3) + ' (' + U.sgn(gap, 1) + ' expected categories' + fit + ')' : '';
         if (empty) add(21, 'empty', 'bad', '🪑', '<b>' + pl(empty, 'starting spot') + '</b> ' + (empty === 1 ? 'is' : 'are') + ' empty for ' + wk + (swap && !waste ? ': ' + swap : '') + '.', hub('week'), 'tj-lineup');
         if (waste) {
-          var who = names(chk.hurt.concat(idle), 3, function (p) { return chk.hurt.indexOf(p) >= 0 ? inj(p) : '<b>' + esc(p.n) + '</b> (no games)'; });
+          var who = names(chk.hurt.concat(idle), 3, function (p) { return chk.hurt.indexOf(p) >= 0 ? inj(p) : '<b>' + esc(p.n) + '</b> (' + (E.games(p, wi).N ? 'no NHL projection' : 'no games') + ')'; });
           add(22, 'waste', 'bad', '🚑', who + (waste === 1 ? ' is' : ' are') + ' in your ' + wk + ' lineup and not expected to play' + (swap ? ': ' + swap : '. Nobody on your roster does better, so look for a pickup') + '.', swap ? hub('week') : '#/pickup', swap ? 'tj-lineup' : null);
         } else if (worth && !empty) add(30, 'swap', gap > 0.3 ? 'warn' : '', '🔁', '<b>' + pl(up.length, 'lineup change') + '</b> for ' + wk + ': ' + swap + '.', hub('week'), 'tj-lineup');
         // fewer than the minimum goalie games loses the goalie categories: the fix is another goalie on the roster, or a pickup
