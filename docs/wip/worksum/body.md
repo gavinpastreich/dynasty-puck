@@ -39,7 +39,7 @@ players whose names are spelled differently elsewhere (Kindel, Perreault, Stütz
 two days or more, when the live site really is out of date. The first refresh with the new rules ran clean today.
 
 **To announce it:** two 40-second films for the group chat, made from the real pages: [how the auction room works](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_IN_40_SECONDS.mp4) and [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_IN_40_SECONDS.mp4). Also pictures of [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_FOR_THE_CHAT.png) and [the auction test night](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/TEST_NIGHT_FOR_THE_CHAT.png).
-**Still to come:** the last two World Juniors rosters (Finland and Latvia, due December 24 and 25). **Two questions that can wait** are under "What needs you".
+**Still to come:** the last World Juniors roster (Latvia, due December 25). **Two questions that can wait** are under "What needs you".
 
 ## In one minute
 
