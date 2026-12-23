@@ -293,6 +293,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await b.goto(URL0 + '/#/auction-results'); await b.waitForTimeout(600);
   await b.screenshot({ path: path.join(SP, 'aur-results-phone.png'), fullPage: true });
   await b.goto(URL0 + '/#/auction-rules'); await b.waitForTimeout(600);
+  ok(/A wrong bid\? Tap Report at the top.*only the commissioner can take a bid back/.test(await b.innerText('#aur-rl')) && await b.locator('#aur-bar [data-report]').count() === 1, 'the Rules page says what to do about a wrong bid, and the button is there');
   await b.screenshot({ path: path.join(SP, 'aur-rules-phone.png'), fullPage: true });
   // the practice room (rules run in this browser, no server): a player the commissioner adds by hand goes into the same
   // pool, and Nominate (which keeps the pool sorted between bids) shows him at once
