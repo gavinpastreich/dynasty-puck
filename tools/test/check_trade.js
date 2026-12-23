@@ -570,5 +570,52 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
     eq(E.capMoves(t0).map((m) => [m.other, m.amt]), [[t1, 2], [t1, -0.5]], 'cap traded this season: in is plus, out is minus, from July 1');
   } finally { E.rosters[t0] = kp.ros; E.baseline = kp.bl; E.byId = kp.by; E.injuredOut = kp.io; E.graduation = kp.gr; E.games = kp.ga; L.fantrax = kp.fx; L.moves = kp.mv; L.penalties = kp.pen; L.capAdj = kp.adj; E.RULES = kp.RU; DP.nowOverride = kp.now; M.capByYear = kp.cap; }
 }
+// ---- a team's week worked out by hand: two skaters and two goalies with made-up rates, opponents and games
+{
+  const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ' (got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b) + ')'), cl = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+  const kp = { lu: E.lineup, ga: E.games, RU: E.RULES, now: DP.nowOverride, wg: E.wg, om: E.om, sch: DP.nhl.sched, w: E.weeks[5], ia: E.INJ_ADJ };
+  try {
+    E.RULES = Object.assign({}, E.RULES, { goalieMinGP: 2 });
+    const k = { SOG: 1.1, Hit: 0.9, Blk: 1.2, G: 0.8, SF: 1.05, GF: 1.3, W: 0.9 }, D = E.DISP, S1 = { PtD: 0.5, G: 0.2, A: 0.4, PIM: 0.6, SOG: 2.5, STP: 0.3, Hit: 1.5, Blk: 1.4, Tk: 0.5, Cor: 1.5 }, S2 = { PtD: 0, G: 0.5, A: 0.6, PIM: 0.3, SOG: 3.5, STP: 0.4, Hit: 0.5, Blk: 0.3, Tk: 0.7, Cor: -2 };
+    const G1 = { w: 0.5, ga: 2.7, sa: 28, sho: 0.06, sv: 1 - 2.7 / 28, gaa: 2.7 }, G2 = { w: 0.6, ga: 2.4, sa: 27, sho: 0.08, sv: 1 - 2.4 / 27, gaa: 2.4 };
+    const p = [{ id: 'a', r: S1 }, { id: 'b', r: S2 }, { id: 'g', G: true, r: G1, avail: 0.6 }, { id: 'h', G: true, r: G2, avail: 0.5 }], gm = { a: { m: 2.7, v: 0.27, N: 3, k }, b: { m: 3.6, v: 0.36, N: 4, k: null }, g: { m: 1.8, v: 0.72, N: 3, k }, h: { m: 1, v: 0.5, N: 2, k: null } };
+    E.games = (x) => gm[x.id]; E.lineup = () => ({ F: [{ p: p[1] }], D: [{ p: p[0] }], G: [{ p: p[2] }, { p: p[3] }], bench: [] });
+    const w = E.teamWeek([], 5), by = { SOG: 1.1, Hit: 0.9, Blk: 1.2, G: 0.8, A: 0.8, PtD: 0.8, STP: 0.8 };
+    ok(['PtD', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'].every((c) => { const x = S1[c] * (by[c] || 1), y = S2[c]; return cl(w.m[c], 2.7 * x + 3.6 * y) && cl(w.v[c], (c === 'Cor' ? 6.3 * E.COR_VAR : D[c] * (2.7 * x + 3.6 * y)) + 0.27 * x * x + 0.36 * y * y); }), 'a week by hand: the skaters\' totals and spreads, with the opponents');
+    const g1 = 0.8 * (2 * 0.2 + 0.4), g2 = 2 * 0.5 + 0.6; ok(cl(w.m.GA2, 2.7 * g1 + 3.6 * g2) && cl(w.v.GA2, 2.7 * 0.8 * (4 * 0.2 * D.G + 0.4 * D.A) + 3.6 * (4 * 0.5 * D.G + 0.6 * D.A) + 0.27 * g1 * g1 + 0.36 * g2 * g2), '... and 2G+A');
+    // goalies: the rates against these opponents, then totals, spreads and the ratios (delta method)
+    const r1 = { w: 0.45, sa: 28 * 1.05, ga: 2.7 * 1.3, sho: 0.06 * Math.exp(-2.7 * 0.3) }, L = [[r1, 1.8, 0.72], [G2, 1, 0.5]], tot = (f) => L.reduce((s, [r, m, v]) => s + f(r, m, v), 0), q = (r) => r.ga / r.sa, vs = (r) => r.sa * E.SA_DISP, vg = (r) => (q(r) * q(r) * vs(r) + r.ga * (1 - q(r))) * E.GA_VAR;
+    ok([['W', 'w'], ['SHO', 'sho']].every(([c, f]) => cl(w.m[c], tot((r, m) => m * r[f])) && cl(w.v[c], tot((r, m, v) => m * r[f] * (1 - r[f]) + v * r[f] * r[f]))) && cl(w.m.SA, tot((r, m) => m * r.sa)) && cl(w.v.SA, tot((r, m, v) => m * vs(r) + v * r.sa * r.sa)) && cl(w.m.GA, tot((r, m) => m * r.ga)) && cl(w.v.GA, tot((r, m, v) => m * vg(r) + v * r.ga * r.ga)) && cl(w.m.GGP, 2.8) && cl(w.v.GGP, 1.22), '... the goalies\' totals and spreads');
+    const R = w.m.GA / 2.8, Q = w.m.GA / w.m.SA, c1 = tot((r, m, v) => v * r.ga), c2 = tot((r, m, v) => m * q(r) * vs(r) + v * r.ga * r.sa);
+    ok(cl(w.r.GAA, R) && cl(w.r.SV, 1 - Q) && cl(w.r.GAAv, (w.v.GA - 2 * R * c1 + R * R * 1.22) / 7.84) && cl(w.r.SVv, (w.v.GA - 2 * Q * c2 + Q * Q * w.v.SA) / (w.m.SA * w.m.SA)), '... GAA, SV% and their spreads');
+    const bin = (n, a) => Array.from({ length: n + 1 }, (_, i) => [1, n, n * (n - 1) / 2, 1][i] * Math.pow(a, i) * Math.pow(1 - a, n - i)), x = bin(3, 0.6), y = bin(2, 0.5), pm = Array.from({ length: 6 }, (_, i) => x.reduce((s, v, j) => s + v * (y[i - j] || 0), 0));
+    ok(w.gpmf.length === 6 && w.gpmf.every((v, i) => cl(v, pm[i])) && cl(w.r.gFail, pm[0] + pm[1]), '... the goalie starts, game by game, and the chance to fall short of the minimum');
+    ok(cl(w.gs.W, 1.8 * 0.45 * 0.55 + 0.24) && cl(w.gs.SA, tot((r, m) => m * vs(r))) && cl(w.gs.GA, tot((r, m) => m * vg(r))) && cl(w.gs.GASA, tot((r, m) => m * q(r) * vs(r))) && cl(w.gs.SHO, tot((r, m) => m * r.sho * (1 - r.sho))), '... and per start, for the live odds');
+    const cv = E.catVec(w); eq([cv.mu, cv.va], [['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W'].map((c) => w.m[c]).concat(w.r.GAA, w.r.SV, w.m.SHO), ['PtD', 'G', 'A', 'GA2', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor', 'W'].map((c) => w.v[c]).concat(w.r.GAAv, w.r.SVv, w.v.SHO)], '... in the order of the categories');
+    E.lineup = () => ({ F: [], D: [], G: [], bench: [] }); const none = E.teamWeek([], 5); eq([none.r.GAA, none.r.SV, none.r.gFail], [null, null, 1], '... nobody in goal: no GAA, no SV%, short of the minimum');
+    // a player's games: his team's games x how often he plays; on the injury list, each game x the chance he is back by then
+    E.games = kp.ga; E.wg = Object.assign({}, E.wg, { ZZZ: E.weeks.map((_, i) => (i === 5 ? 3 : 2)) }); E.om = Object.assign({}, E.om, { ZZZ: E.weeks.map(() => null) }); const d0 = E.weeks[5].d0; DP.nhl.sched = Object.assign({}, DP.nhl.sched, { ZZZ: [[d0 - 1, 'X'], [d0, 'X'], [d0 + 2, 'X'], [d0 + 4, 'X'], [d0 + 7, 'X']] });
+    const h = { r: 1, nt26: 'ZZZ', avail: 0.8 }, hg = E.games(h, 5); ok(cl(hg.m, 2.4) && cl(hg.v, 0.48) && hg.N === 3, 'games by hand: 3 at 80%');
+    const ib = { [d0 - 1]: 0, [d0]: 0.2, [d0 + 2]: 0.5, [d0 + 4]: 0.9, [d0 + 7]: 1 }, sick = (inj) => ({ r: 1, G: true, nt26: 'ZZZ', avail: 0.1, _al: 0.8, _ib: ib, _igc: {}, inj }), run = (bs, a) => { // every way it can go: back before game i, then each game played or not
+      let m = 0, m2 = 0; const n = bs.length, pmf = new Array(n + 1).fill(0); for (let i = 0; i <= n; i++) { const pb = (i < n ? bs[i] : 1) - (i ? bs[i - 1] : 0); for (let z = 0; z < 1 << (n - i); z++) { let c = 0, pr = pb; for (let j = 0; j < n - i; j++) { const on = z >> j & 1; c += on; pr *= on ? a : 1 - a; } m += pr * c; m2 += pr * c * c; pmf[c] += pr; } } return [m, m2 - m * m, pmf]; };
+    E.INJ_ADJ = { set: { 'IR (no estimate)': 0.4 }, pre: { 'Day-to-day': 1 } };
+    const same = (x, [m, v, pmf], w) => ok(cl(x.m, m) && cl(x.v, v) && x.pmf.every((q2, i) => cl(q2, pmf[i])), w + ' (' + JSON.stringify([x.m, x.v, x.pmf, m, v, pmf]) + ')'), ir = sick(['IR', 'x', '', '2026-01-01', 0]);
+    same(E.games(ir, 5), run([0.2, 0.5, 0.9], 0.8), 'on the injury list: his games, by every way it can go'); same(E.games(ir, 5, true), run([0.52, 0.7, 0.94], 0.8), '... in a lineup already locked he is likelier to be back'); same(E.games(sick(['DTD', 'x', 'Day-to-day', '2026-01-01', 0]), 5), run([1, 1, 1], 0.8), '... day-to-day before the lock counts as healthy');
+    eq([['IR', '', ''], ['LTIR', '', ''], ['OUT', '', ''], ['DTD', '', ''], ['IR', '', 'Season'], ['OUT', '', 'Months'], ['DTD', '', 'Week-to-week'], ['Day', '', 'Day-to-day'], ['IR', '', '', '', 1], ['Fine', '', '']].map((inj) => E.injGroup({ inj })).concat(E.injGroup({})), ['IR (no estimate)', 'IR (no estimate)', 'OUT (no estimate)', 'DTD (no estimate)', 'Season', 'Months', 'Week-to-week', 'Day-to-day', null, null, null], 'the injury list\'s kinds');
+    DP.nowOverride = new Date(E.lockTime(3).getTime() + 1000).toISOString(); const out = (...a) => [3, 4, 5, 6, 11, 12, E.NW - 1].filter((wi) => E.injuredOut({ inj: a }, wi)).length;
+    eq([out('IR', '', 'Season'), out('IR', '', 'Months'), out('IR', '', 'Week-to-week'), out('IR', '', ''), out('OUT', '', ''), out('DTD', '', 'Day-to-day'), out('DTD', '', ''), out('DTD', '', 'Week-to-week'), out('', '', '', '', 1)], [7, 5, 3, 2, 2, 0, 0, 3, 2], 'out this week and how many more: season all, months 8, week-to-week 2, else 1');
+  } finally { E.lineup = kp.lu; E.games = kp.ga; E.RULES = kp.RU; DP.nowOverride = kp.now; E.wg = kp.wg; E.om = kp.om; DP.nhl.sched = kp.sch; E.INJ_ADJ = kp.ia; }
+}
+// ---- a team's category strength by hand: the average of its weeks (a 7-day week's worth of each count), rank and z
+{
+  const cl = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), NW = E.NW, R = E.REG_WEEKS, T = E.teams, n = T.length;
+  const wk = (x, g) => ({ m: { PtD: x, G: x, A: x, GA2: 3 * x, PIM: x, SOG: x, STP: x, Hit: x, Blk: x, Tk: x, Cor: -x, W: x / 10, SHO: x / 100 }, v: {}, r: { GAA: g, SV: g === null ? null : 1 - g / 30, GAAv: 1, SVv: 1, gFail: 0 }, gpmf: [1] });
+  const by = {}; T.forEach((t, i) => { by[t] = Array.from({ length: NW }, (_, w) => wk((10 + i + (w >= 4 ? i : 0)) * E.weeks[w].days / 7, i === 1 ? null : i === 2 && w % 2 ? null : 2 + i / 10)); });
+  const a = E.teamCats(by), b = E.teamCats(by, 4), x0 = (i) => 10 + i + i * (R - 4) / R, col = (S, c) => T.map((t) => S.rank[t][c]);
+  ok(T.every((t, i) => cl(a.avg[t][1], x0(i)) && cl(a.avg[t][3], 3 * x0(i)) && cl(b.avg[t][1], 10 + 2 * i) && cl(b.avg[t][10], -10 - 2 * i)), 'category strength: the average week, from the first one or from the next lock');
+  ok(T.every((t, i) => i === 1 || cl(a.avg[t][12], 2 + i / 10)) && cl(a.avg[T[1]][12], 2 + (n - 1) / 10) && cl(a.avg[T[1]][13], 1 - (2 + (n - 1) / 10) / 30), '... GAA and SV% only over the weeks with a goalie; a team that never has one gets the worst');
+  ok(JSON.stringify(col(a, 1)) === JSON.stringify(T.map((_, i) => n - i)) && JSON.stringify(col(a, 12)) === JSON.stringify(T.map((_, i) => (i === 1 ? n : i ? i : 1))) && JSON.stringify(col(a, 13)) === JSON.stringify(col(a, 12)) && JSON.stringify(col(b, 10)) === JSON.stringify(T.map((_, i) => i + 1)), '... ranked: most first, the lowest GAA first, no goalie last');
+  const m = (n - 1) / 2, sd = Math.sqrt(T.reduce((s, _, i) => s + (i - m) * (i - m), 0) / n); ok(T.every((t, i) => cl(b.z[t][1], (i - m) / sd)) && b.z[T[0]][12] > 0 && b.z[T[n - 1]][12] < 0, '... and in standard deviations from the average team');
+}
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
