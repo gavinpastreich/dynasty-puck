@@ -466,6 +466,7 @@ select { max-width: 100%; text-overflow: ellipsis; }
 @media (max-width: 860px) {
   .grid[style*="repeat"] { grid-template-columns: minmax(0, 1fr) !important; }
   .controls label select { max-width: calc(100vw - 60px); }
+  .controls label:has(> select) { overflow-x: clip; }   /* Safari counts a dropdown's longest choice as part of the page's width */
 }
 
 /* scoreboard: NHL game ticker + live marker */
