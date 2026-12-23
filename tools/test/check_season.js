@@ -1688,6 +1688,18 @@ if (E.actual() && !E.actual().odd) {
     } finally { DP.league.score = sc0; DP.withWeek.k = 0; }
   }
 }
+// ---- a playoff round that has been played: The Weekly has its results (it wrote a preview of it, with a favourite, and said for good
+// that the recap wasn't in yet), and opens on the last one
+{
+  const R = E.REG_WEEKS, T = E.teams, keep = {}, put = (k, f) => { keep[k] = E[k]; E[k] = f; };
+  put('poWeeks', () => ({ [R]: 1 })); put('poPairs', (wi) => (wi === R ? [[T[0], T[1]], [T[2], T[3]], [T[4], T[5]]] : null)); put('poScore', (a) => (a === T[0] ? [9, 5] : a === T[2] ? [4, 10] : [7, 7])); put('poWinner', (a, b) => (a === T[2] ? b : a)); put('champion', () => null); const st = DP.state, lwn = DP.lockWeekNo; DP.state = st || {}; DP.lockWeekNo = () => R + 2;
+  const P = DP.poResults(R + 1), box = { addEventListener() {} }, el = { innerHTML: '', querySelector: () => box, querySelectorAll: () => [] };
+  ok(P.map((x) => [x.w, x.l, x.s.join('-'), x.lv].join()).join(' ') === [[T[0], T[1], '9-5', false], [T[3], T[2], '10-4', false], [T[4], T[5], '7-7', true]].map((x) => x.join()).join(' '), 'playoff results: who went through, the winner\'s categories first, level = the higher seed');
+  ok(DP.poResults(R) === null && DP.poResults(R + 2) === null, 'playoff results: none for a regular week or a round not played yet');
+  DP.pages.weekly.render(el, { q: {} }); const t = el.innerHTML.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+  ok(/Playoffs round 1 results/.test(t) && t.indexOf(U.teamName(T[3])) > 0 && /10-4/.test(t) && !/preview ·|recap isn't in yet/.test(t), 'The Weekly opens on the round just played, with its results and no preview');
+  Object.keys(keep).forEach((k) => { E[k] = keep[k]; }); DP.state = st; DP.lockWeekNo = lwn;
+}
 // ---- the style sheet: every { has its }. One lost at the end of an @media line put the rest of the file inside it, so the
 // desktop menu lost its look while phones were fine
 {

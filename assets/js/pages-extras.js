@@ -225,8 +225,9 @@
         // lineup watch: every team's Fantrax lineup vs optimal (only for the week lineups are being set for)
         var watch = '', now = '', lw = E.lockWeek();
         // the week in progress has already locked: point to its live score and to the week lineups are being set for
-        if (lw !== null && wi === lw - 1 && !E.weeks[lw].po) {
-          now = '<div class="callout">Week ' + E.weeks[wi].n + ' is underway and its lineups are locked: <a href="#/live">Live Scoreboard →</a>. Week ' + E.weeks[lw].n + ' ' + esc(DP.lockText(lw)) + ': <a href="' + U.hash('weekly', null, { w: lw + 1 }) + '">preview Week ' + E.weeks[lw].n + ' with the lineup watch →</a></div>';
+        if (wi === E.nowWeek() && !E.seasonOver()) {
+          var wt = DP.weekName(wi), nx = lw !== null && !E.weeks[lw].po;
+          now = '<div class="callout">' + wt.charAt(0).toUpperCase() + wt.slice(1) + ' is underway and its lineups are locked: <a href="#/live">Live Scoreboard →</a>.' + (!nx ? '' : ' Week ' + E.weeks[lw].n + ' ' + esc(DP.lockText(lw)) + ': <a href="' + U.hash('weekly', null, { w: lw + 1 }) + '">preview Week ' + E.weeks[lw].n + ' with the lineup watch →</a>') + '</div>';
         }
         if (lw === wi) {
           var rows = E.teams.map(function (t) { return { t: t, c: DP.lineupChk(t, wi) }; });
