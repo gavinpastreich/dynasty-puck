@@ -106,7 +106,7 @@
         var cols = kind === 'S' ? [
           { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
           { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); } },
-          { k: 'sig', l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
+          { k: 'sig', ph: 1, l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
           { k: 'gp', l: 'GP', cls: 'num' },
           { k: 'G', l: 'G', cls: 'num' }, { k: 'S', l: 'SOG', cls: 'num' },
           { k: 'sh', l: 'Sh%', cls: 'num', v: function (r) { return r.sh; }, f: function (r) { return U.pct(r.sh, 1); } },
@@ -118,7 +118,7 @@
         ] : [
           { k: 'n', l: 'Goalie', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
           { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); } },
-          { k: 'sig', l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
+          { k: 'sig', ph: 1, l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
           { k: 'gp', l: 'GP', cls: 'num' },
           { k: 'sv', l: 'SV%', cls: 'num', v: function (r) { return r.sv; }, f: function (r) { return U.rate(r.sv); } },
           { k: 'base', l: 'Normal', cls: 'num', v: function (r) { return r.base; }, f: function (r) { return U.rate(r.base) + ' <span class="faint small">' + r.S0 + ' sh</span>'; } },
@@ -134,7 +134,7 @@
           { k: 'gsax', l: 'vs shots faced', cls: 'num', title: 'Goals saved above expected: what the shots he faced were worth, from where they came (MoneyPuck.com), minus the goals he allowed', v: function (r) { var x = mp(r); return x ? x.gsax : null; }, f: function (r) { var x = mp(r); return x ? ui.delta(x.gsax, 1) : dash; } });
         if (MR && kind === 'S') cols.splice(cols.length - 1, 0, { k: 'dxg', l: 'vs chances', cls: 'num', title: 'His goals minus what his chances were worth (MoneyPuck.com). Elite shooters stay above it year after year', v: function (r) { var x = mp(r); return x ? x.d : null; }, f: function (r) { var x = mp(r); return x ? ui.delta(x.d, 1) : dash; } });
         U.qs('#lk-mp', el).innerHTML = MR ? (kind === 'S' ? '<b>Chances</b> = the goals his shots were worth, by where and how he took them. <b>vs chances</b> = his goals minus that; the best shooters stay above it every year.' : '<b>vs shots faced</b> = the goals he saved, with the quality of the shots taken into account. One season of it says little about the next.') + ' The flags don\'t use it. ' + DP.mpCredit + DP.mpAsOf() : '';
-        ui.table(U.qs('#lk-t', el), { rows: rows, sort: 'z', cols: cols, csv: 'buy-low-sell-high.csv', page: 50, search: function (r) { return r.p.n + ' ' + (r.p.gm || 'FA') + ' ' + (r.p.t || ''); }, rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; }, empty: 'Nobody matches this filter.' });
+        ui.table(U.qs('#lk-t', el), { rows: rows, sort: 'z', cols: cols, variant: kind === 'G' ? 'G' : '', csv: 'buy-low-sell-high.csv', page: 50, search: function (r) { return r.p.n + ' ' + (r.p.gm || 'FA') + ' ' + (r.p.t || ''); }, rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; }, empty: 'Nobody matches this filter.' });
       };
       draw();
       if (!DP.mp && DP.loadMP) DP.loadMP(function (M) { if (M && document.body.contains(U.qs('#lk-mp', el))) draw(); });

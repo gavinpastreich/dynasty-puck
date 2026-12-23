@@ -665,7 +665,7 @@
     var E = DP.E, lead = o && o.sort && o.sort !== 'DV' ? o.sort : null;   // on a phone the column in use comes up next to the name
     o = o || {};
     return ui.table(el, {
-      rows: rows, sort: o.sort || 'DV', desc: o.desc, start: o.start, search: function (p) { return p.n + ' ' + p.t + ' ' + (p.gm || ''); }, csv: o.csv || 'players.csv', page: o.page || 60,
+      rows: rows, sort: o.sort || 'DV', desc: o.desc, start: o.start, search: function (p) { return p.n + ' ' + p.t + ' ' + (p.gm || ''); }, csv: o.csv || 'players.csv', page: o.page || 60, extra: o.extra,
       filters: o.filters || [
         { l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v || (v === 'D' && p.fd); } },
         { l: 'Contract', opts: [['', 'All'], ['BID', 'BID'], ['RFA1', 'RFA1'], ['ELC1', 'ELC1'], ['MNR', 'MNR'], ['FA', 'FA']], fn: function (p, v) { return p.ct === v; } }

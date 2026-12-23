@@ -73,8 +73,8 @@
         rowCls: function (x) { return x.p && x.p.gm === me && me ? 'mine' : ''; },
         cols: [{ k: 'name', l: 'Player', v: function (x) { return x.name; }, f: function (x) { return x.p ? ui.plink(x.p) : esc(x.name); } }, { k: 'team', l: 'NHL', v: function (x) { return x.team; } },
           { k: 'own', l: 'League', v: function (x) { return x.p && x.p.gm ? (me && x.p.gm === me ? ' ' : '') + x.p.gm : 'zz'; }, f: function (x) { return x.p ? ui.owner(x.p) : '<span class="faint">–</span>'; }, asc: true },
-          { k: 'status', l: 'Status', v: function (x) { return x.status; }, f: function (x) { return '<span class="badge ' + (/out|ir|lt/i.test(x.status) ? 'bad' : 'warn') + '">' + esc(x.status) + '</span>'; } },
-          { k: 'injury', l: 'Injury', v: function (x) { return x.injury; } }, { k: 'ret', l: 'Expected return', v: function (x) { return x.ret || ''; } },
+          { k: 'status', ph: 1, l: 'Status', v: function (x) { return x.status; }, f: function (x) { return '<span class="badge ' + (/out|ir|lt/i.test(x.status) ? 'bad' : 'warn') + '">' + esc(x.status) + '</span>'; } },
+          { k: 'injury', l: 'Injury', v: function (x) { return x.injury; } }, { k: 'ret', ph: 1, l: 'Expected return', v: function (x) { return x.ret || ''; } },
           { k: 'war', l: 'WAR', cls: 'num', title: 'Projected wins above replacement this season: how much the absence costs a fantasy team', v: function (x) { return x.p ? x.p.WAR : null; }, f: function (x) { return x.p && x.p.r ? U.fmt(x.p.WAR, 1) : '–'; } },
           { k: 'src', l: 'Source', cls: 'cw-m', v: null, f: function (x) { return '<span class="small">' + (x.url ? '<a target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.source || 'link') + '</a>' : esc(x.source || '')) + (x.date ? ' · ' + esc(x.date) + ((E.now() - new Date(x.date + 'T12:00:00Z')) / 864e5 > 60 ? ' <span class="badge warn" title="The latest news on this player is over two months old and Daily Faceoff still lists the player: check before relying on the return date">old news</span>' : '') : '') + '</span>'; } }]
       });
@@ -377,6 +377,7 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates.
   DP.NEWS = [
+    ['2026-12-23', 'Tables your way', 'Pick the columns you want and their order, and save a set of filters, order and columns under a name to open it with one tap or send it as a link. On wide tables the heading row and the names stay in sight. On a phone the filters sit behind one button. And Back brings you to the page just as you left it.', 'players'],
     ['2026-12-23', 'A quick look at prospects too', 'Tap a prospect on the Radar, in the Draft Center, the Mock Draft or on the World Juniors page and his numbers open in the small panel: rank and how it moved, chance of an NHL career, this season\'s line, the latest headline. Go through the whole list from there, or open the full report.', 'radar'],
 
     ['2026-12-23', 'The season so far, in pictures', 'The Record Book opens with the story of the season: the league\'s year month by month, the matchups to remember, the moves and players of the year, who the schedule has helped, and a card with your own team\'s year. Every card has a Share button that makes a picture for the group chat. The final table, the playoffs and the champion join it in the spring.', 'records?view=review'],

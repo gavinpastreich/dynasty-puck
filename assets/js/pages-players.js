@@ -16,16 +16,18 @@
         ['mnr', 'Best MNR players', 'WAR', true, false, 'MNR players cost $0 until they graduate.']];
       var first = FIRST.filter(function (x) { return x[0] === (q.first || ''); })[0] || FIRST[0];
       var h = '<div class="page-head"><h1>' + ui.icon('players') + 'Players</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Click a name for the full card. Values are model estimates (see Rules & Methods).</p></div>';
+      // the ready-made orders: beside the views; on a phone behind the table's Filters button, in sight only while one is picked
+      var phone = U.vw() <= 600, firstSel = view === 'value' ? '<label class="' + (phone ? 'small muted' : '') + (q.first ? ' tf-on' : '') + '">First <select id="pl-first">' + FIRST.map(function (x) { return '<option value="' + x[0] + '"' + (x === first ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' : '';
       h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' +
-        (view === 'value' ? '<label>First <select id="pl-first">' + FIRST.map(function (x) { return '<option value="' + x[0] + '"' + (x === first ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' : '') + '</div>' +
+        (phone ? '' : firstSel) + '</div>' +
         (view === 'value' && first[5] ? '<p class="small muted">' + first[5] + '</p>' : '') +
         (view === 'proj' ? '<p class="small muted">Season totals: what each player has so far plus his projected games left at his rest-of-season rates (the Final proj on his page).</p>' : view === 'rates' ? '<p class="small muted">Projected per game for the rest of the season: the preseason projection blended with what he has done so far. Players projected for fewer than ' + RATE_GP + ' games in all are left out: a rate from one game says nothing.</p>' : '') + '<div id="pl-t"></div>';
       el.innerHTML = h;
       U.qsa('[data-view]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('players', null, { view: b.dataset.view }); }); });
       var ownerF = { l: 'Owner', opts: [['', 'All'], ['__owned', 'Owned'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), fn: function (p, v) { return v === '__owned' ? !!p.gm : v === '__fa' ? !p.gm : p.gm === v; } };
       if (view === 'value') {
-        U.qs('#pl-first', el).addEventListener('change', function (e) { DP.go('players', null, { first: e.target.value }); });
-        DP.rosterTable(U.qs('#pl-t', el), first[4] ? E.P.filter(function (p) { return p.gm && p.ct !== 'MNR'; }) : E.P, { csv: 'dynasty-puck-players.csv', extraFilters: [ownerF], sort: first[2], desc: first[3], start: first[0] === 'mnr' ? { 1: 'MNR' } : null });
+        DP.rosterTable(U.qs('#pl-t', el), first[4] ? E.P.filter(function (p) { return p.gm && p.ct !== 'MNR'; }) : E.P, { csv: 'dynasty-puck-players.csv', extraFilters: [ownerF], sort: first[2], desc: first[3], start: first[0] === 'mnr' ? { 1: 'MNR' } : null, extra: phone ? firstSel : '' });
+        U.qs('#pl-first', el).addEventListener('change', function (e) { e.stopPropagation(); DP.go('players', null, { first: e.target.value }); });
         return;
       }
       // one player's number in category i: last season's total, his projected season total (DP.finProj, as on his page), or
@@ -49,7 +51,7 @@
       };
       var arr = view === 'last' ? 's25' : 'p26';
       ui.table(U.qs('#pl-t', el), {
-        rows: E.P.filter(function (p) { return p[arr][0] >= (view === 'rates' ? RATE_GP : 0.05); }), sort: arr + '1' === arr + '1' ? (view === 'rates' ? 'p262' : arr + '2') : null, csv: 'dynasty-puck-' + view + '.csv',
+        rows: E.P.filter(function (p) { return p[arr][0] >= (view === 'rates' ? RATE_GP : 0.05); }), sort: view === 'rates' ? 'p262' : arr + '2', variant: view, csv: 'dynasty-puck-' + view + '.csv',
         search: function (p) { return p.n + ' ' + p.t + ' ' + (p.gm || ''); },
         filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v; } }, ownerF],
         rowCls: function (p) { return DP.state.team && p.gm === DP.state.team ? 'mine' : ''; },
@@ -73,7 +75,7 @@
         h += '<div class="callout">Weakest categories for ' + esc(U.teamName(me)) + ': ' + order.slice(0, 5).map(function (c) { return '<b>' + esc(E.CATS[c].l) + '</b> (' + U.ord(s.rank[c]) + ')'; }).join(', ') + '. The fit score already weights these by how often they swing your matchups.</div>' + DP.mycats.line(me, { always: true, say: 'The fit leaves them out; WAR counts all ' + E.NC + '.' }) + '<div id="fa-ctx"><div class="callout fa-wait1 muted">Working out what a category win is worth to your team…</div></div>';
       }
       // the list below comes with the depth-chart log a moment later: its card holds the place, so the table doesn't jump
-      var rise = '<div class="u-mb card fa-wait2"><h2>Free agents on the rise</h2><div class="hint">The Breakout Watch signal for every age: producing above their projection, a bigger role on the depth chart, recent promotions, more ice time than last season and a hot two weeks. A reason to look closer, not a forecast.</div>';
+      var rise = '<div class="u-mb card fa-wait2" data-fold="Unowned players with a bigger role or better numbers than expected"><h2>Free agents on the rise</h2><div class="hint">The Breakout Watch signal for every age: producing above their projection, a bigger role on the depth chart, recent promotions, more ice time than last season and a hot two weeks. A reason to look closer, not a forecast.</div>';
       h += '<div id="fa-rise">' + (DP.breakoutData && DP.loadDepthLog ? rise + '<p class="muted">Reading the depth charts…</p></div>' : '') + '</div><div id="fa-t"></div>';
       el.innerHTML = h;
       // free agents on the rise: the Breakout Watch signal for every age (role, promotions, ice time, form, production)
@@ -92,8 +94,9 @@
           : '<div class="callout">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(c.champ, 1) + ' title odds, so a ' + DP.sy(0) + ' category win is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you. Use roster spots on players with a future (try the <b>Age ≤ 23</b> filter) unless the pickup is cheap to cut. <a href="#/windows">Why →</a></div>';
       }, 1500);
       U.qs('#fa-team', el).addEventListener('change', function (e) { DP.go('fa', null, { team: e.target.value }); });
-      var draw = function () {
-        ui.table(U.qs('#fa-t', el), {
+      var tbl = null, draw = function () {
+        if (tbl) { tbl.update(); return; }   // the fits are in: the same table, with whatever was sorted, searched or filtered meanwhile
+        tbl = ui.table(U.qs('#fa-t', el), {
           rows: fas, sort: me ? 'fit' : 'WAR', csv: 'free-agents' + (me ? '-' + me : '') + '.csv', search: function (p) { return p.n + ' ' + p.t; },
           filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v || (v === 'D' && p.fd); } },
             { l: 'Status', opts: [['', 'All'], ['wv', 'On waivers'], ['young', 'Age ≤ 23']], fn: function (p, v) { return v === 'wv' ? p.wv : (p.age || 30) <= 23; } }],

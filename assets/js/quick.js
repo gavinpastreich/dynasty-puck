@@ -72,6 +72,8 @@
     swipe(m); base(html); m.scrollTop = 0;
     return m;
   }
+  // anything else in the same panel (tables.js: a table's columns, a saved view); returns the panel's body
+  DP.sidePanel = function (html) { show(html); return U.qs('#modal-body'); };
   DP.quickView = function (id) {
     if (id.indexOf(':') > 0) return prosView(id);
     var p = DP.E.byId[id]; if (!p) return;
@@ -124,7 +126,7 @@
   function swipe(m) {
     if (m.dataset.swipe) return; m.dataset.swipe = '1';
     m.addEventListener('touchstart', function (e) {
-      sw = bg().classList.contains('qv') && U.vw() <= 700 && m.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('select, input') ? { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0, t: Date.now() } : null;
+      sw = bg().classList.contains('qv') && U.vw() <= 700 && m.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('select, input, .tc-h') ? { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0, t: Date.now() } : null;
     }, { passive: true });
     m.addEventListener('touchmove', function (e) {
       if (!sw) return;

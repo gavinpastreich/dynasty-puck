@@ -155,7 +155,7 @@
             { l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], fn: function (e, v) { return v === 'mine' ? e.p.gm === me : v === 'owned' ? !!e.p.gm : !e.p.gm; } }],
           cols: [
             { k: 'd', l: 'Date', v: function (e) { return e.d; }, f: function (e) { return '<span class="small nw">' + esc(U.date(new Date(e.d + 'T12:00:00Z'))) + '</span>'; } },
-            { k: 'n', l: 'Player', v: function (e) { return e.n; }, f: function (e) { return ui.pcell(e.p, { pos: 1 }); } },
+            { k: 'n', lead: 1, l: 'Player', v: function (e) { return e.n; }, f: function (e) { return ui.pcell(e.p, { pos: 1 }); } },
             { k: 'own', l: 'Owner', v: function (e) { return e.p.gm || 'zz'; }, f: function (e) { return ui.owner(e.p); }, asc: true },
             { k: 'k', l: 'What', v: function (e) { return KIND[e.k]; } },
             { k: 'ch', l: 'Change', v: function (e) { return e.up ? 1 : 0; }, f: chip },

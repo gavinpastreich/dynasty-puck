@@ -64,14 +64,18 @@
   U.inTurns = function (list, fn, done, alive) {
     var i = 0, n = list.length;
     if (!n) { if (done) done(); return; }
+    var job = { m: U.page }, over = function () { jobs = jobs.filter(function (x) { return x !== job; }); };
+    jobs.push(job);
     (function step() {
-      if (alive && !alive()) return;
+      if (alive && !alive()) return over();
       var t0 = Date.now();
-      while (i < n) { fn(list[i], i); i++; if (Date.now() - t0 > 40) break; }
-      if (i < n) setTimeout(step, 0);
-      else if (done) { if (Date.now() - t0 > 10) setTimeout(function () { if (!alive || alive()) done(); }, 0); else done(); }
+      try { while (i < n) { fn(list[i], i); i++; if (Date.now() - t0 > 40) break; } } catch (e) { over(); throw e; }
+      if (i < n) { setTimeout(step, 0); return; }
+      if (done && Date.now() - t0 > 10) setTimeout(function () { over(); if (!alive || alive()) done(); }, 0); else { over(); if (done) done(); }
     })();
   };
+  // (U.page: the #main on screen, set by app.js) is this page still working something out that way? app.js: such a page isn't one to keep for Back
+  var jobs = []; U.working = function (m) { return jobs.some(function (x) { return x.m === m; }); };
   U.uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
 
   // storage (can throw in private mode / thumbnails): never rely on it
@@ -82,12 +86,12 @@
   U.store = {
     get: function (k, def) { try { var v = localStorage.getItem(PFX + k); if (v === null && DP.STAGING) v = localStorage.getItem('dp_' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
     // true when saved; false when the browser refused it (storage full, private mode, blocked site data)
-    set: function (k, v) { try { localStorage.setItem(PFX + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
-    del: function (k) { try { localStorage.removeItem(PFX + k); } catch (e) { /* ignore */ } },
+    set: function (k, v) { try { var s = JSON.stringify(v); if (U.onStore && localStorage.getItem(PFX + k) !== s) U.onStore(k); localStorage.setItem(PFX + k, s); return true; } catch (e) { return false; } },
+    del: function (k) { try { if (U.onStore && localStorage.getItem(PFX + k) !== null) U.onStore(k); localStorage.removeItem(PFX + k); } catch (e) { /* ignore */ } },
     // for moving or undoing a whole setup (pages-settings.js): what is kept under a name, as text (null: nothing here),
     // put back the same way, and the names in use
     raw: function (k) { try { return localStorage.getItem(PFX + k); } catch (e) { return null; } },
-    put: function (k, s) { if (s === null || s === undefined) return U.store.del(k); try { localStorage.setItem(PFX + k, s); return true; } catch (e) { return false; } },
+    put: function (k, s) { if (s === null || s === undefined) return U.store.del(k); try { if (U.onStore && localStorage.getItem(PFX + k) !== s) U.onStore(k); localStorage.setItem(PFX + k, s); return true; } catch (e) { return false; } },
     keys: function () {
       var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var m = /^dps?_(.+)$/.exec(localStorage.key(i)); if (m && (DP.STAGING || localStorage.key(i).slice(0, 4) !== 'dps_')) o[m[1]] = 1; } } catch (e) { /* none */ }
       return Object.keys(o);

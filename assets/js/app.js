@@ -252,7 +252,9 @@
   // History entries are numbered (history.state.i) so the app can tell Back / Forward from a new page:
   //   - Back with a player card open closes the card and stays on the page
   //   - going Back or Forward to a page puts you where you were on it; a new page starts at the top
-  var nav = { i: 0, pos: {}, want: null, token: 0 };
+  //   - the page you left is kept as it stands (its filters, open cards, "show more", what was typed) and put back whole;
+  //     one that can't be kept is drawn again, with its tables as they were left (docs/BUILD_NOTES.md "Tables your way")
+  var nav = { i: 0, pos: {}, want: null, token: 0, y: 0, inner: new Map(), kept: [], here: null, rev: 0, moved: 0 };
   function stamp(extra) { try { history.replaceState(Object.assign({ i: nav.i }, extra || {}), ''); } catch (e) { /* ignore */ } }
   // Closing a dialog steps the history back once (ui.closeModal), and the browser takes a moment to do it: a page opened in
   // that moment is what gets undone (Safari takes longest). nav.gone: that page; nav.done: when such a step has just landed
@@ -261,7 +263,13 @@
   function navInit() {
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* ignore */ }
     if (history.state && typeof history.state.i === 'number') nav.i = history.state.i; else stamp();
-    window.addEventListener('scroll', function () { nav.pos[nav.i] = window.scrollY; }, { passive: true });
+    window.addEventListener('scroll', function () { nav.pos[nav.i] = nav.y = window.scrollY; }, { passive: true });
+    // what was scrolled inside the page (a wide table, a row of tabs): put back with the page
+    document.addEventListener('scroll', function (e) { var t = e.target; if (t !== document && t.closest && t.closest('#main')) nav.inner.set(t, [t.scrollLeft, t.scrollTop]); }, { capture: true, passive: true });
+    ['load', 'error'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.tagName === 'SCRIPT') e.target._done = 1; }, true); });
+    // a phone drops a tab it needs the room of, and loads it again when it is looked at: where it was goes along in the tab's own storage
+    var here = function () { try { sessionStorage.setItem('dp_here', JSON.stringify({ h: location.hash, y: window.scrollY, at: Date.now(), t: Object.keys(ui._tstate).filter(function (k) { return k.indexOf(location.hash + '|') === 0; }).map(function (k) { return [k, ui._tstate[k]]; }) })); } catch (e) { /* storage off */ } };
+    window.addEventListener('pagehide', here); document.addEventListener('visibilitychange', function () { if (document.hidden) here(); });
     ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) { window.addEventListener(ev, function () { nav.token++; }, { passive: true }); }); // the reader took over: stop restoring
     ui.onModal = function () {
       if (history.state && history.state.dpModal) return;
@@ -292,19 +300,49 @@
       if (nav.redo === location.hash) return;   // the step back itself: the page opened again is about to be drawn
     }
     nav.redo = '';
+    if (nav.here && e && e.oldURL && e.oldURL.indexOf('#') >= 0) nav.here.hash = e.oldURL.slice(e.oldURL.indexOf('#'));   // (a select can have changed the page's address in place)
     if (!back && ownBack()) nav.gone = location.hash;
     if (!back) { nav.i++; stamp(); nav.want = null; }
+    var from = ui.modalFrom && ui.modalFrom();   // the name whose panel led away: the keyboard comes back to it
     ui.closeModal(true); U.qs('#picker-bg').classList.remove('open'); // following a link out of a card closes it
-    var want = back ? nav.want : null;
+    nav.token++; nav.from = from; keepPage();   // (and nothing goes on scrolling for the page that was left)
+    var k = back ? keptPage() : null, want = k ? k.y : back ? nav.want : null;
+    if (back && want === null && nav.pos[nav.i - 1] !== undefined && s.dpModal) want = nav.pos[nav.i - 1];   // a closed card's entry: the page under it
     ui.restore = !!back; // tables come back as they were left (see ui.table)
-    try { render(); } finally { ui.restore = false; }
-    if (want !== null && want > 0) {
-      var token = ++nav.token;
-      [0, 60, 250, 700].forEach(function (ms) {
-        setTimeout(function () { if (token === nav.token && Math.abs(window.scrollY - want) > 2) window.scrollTo(0, want); }, ms);
-      });
-    } else if (back && want === 0) window.scrollTo(0, 0);
+    try { render(k); } finally { ui.restore = false; }
+    if (want !== null && want > 0) goTo(want); else if (back && want === 0) window.scrollTo(0, 0);
   }
+  function goTo(y) {
+    var token = ++nav.token;
+    [0, 60, 250, 700].forEach(function (ms) { setTimeout(function () { if (token === nav.token && Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); }, ms); });
+  }
+  // the page about to be left, for Back: its own elements, taken out of the document as they are, so nothing on it has to be
+  // remembered one by one. Not when it isn't finished (what it still waits for would never arrive), nor a page with a clock of
+  // its own (the scoreboard, the auction room, the app)
+  var MOVING = /^(auction-|app(-|$)|live$)/, BUSY = /\b(Loading|Simulating|Projecting|Crunching|Counting|Reading|Running|Working|Checking|Writing|Searching|Scoring|Rebuilding|Sizing)\b[^.…]{0,60}…/;
+  function stampOf() { var L = DP.league || {}; return [nav.rev, DP.E && DP.E.version, vw(), document.documentElement.dataset.theme, (L.score || {}).asOf, DP.live && DP.live.state, DP.state.team].join('|'); }
+  function keepPage() {
+    var h = nav.here, m = U.qs('#main'), wait = false; nav.here = null;
+    U.qsa('head script[src*="data/"]').forEach(function (x) { if (!x._pg) x._pg = m; if (!x._done && x._pg === m) wait = true; });   // a file this page asked for is still on its way
+    if (!h || h.hash === location.hash || !m || MOVING.test(current)) return;
+    if (U.working(m) || performance.now() - nav.moved < 300 || wait || BUSY.test(m.textContent)) return;
+    var a = document.activeElement; a = a && a !== m && m.contains(a) ? a : nav.from && m.contains(nav.from) ? nav.from : null;
+    nav.kept = nav.kept.filter(function (x) { return x.i !== h.i; }).slice(-4).concat({ i: h.i, hash: h.hash, node: m, y: nav.y, inner: nav.inner, focus: a, title: document.title, v: stampOf(), at: Date.now() });
+  }
+  function keptPage() {
+    var L = nav.kept.filter(function (x) { return x.hash === location.hash && Math.abs(x.i - nav.i) < 2; }).sort(function (a, b) { return Math.abs(a.i - nav.i) - Math.abs(b.i - nav.i); }), k = L[0];
+    nav.kept = nav.kept.filter(function (x) { return x !== k; });
+    return k && k.v === stampOf() && Date.now() - k.at < 20 * 60000 ? k : null;
+  }
+  // something kept on this device changed (your team, a setting): the kept pages may say the old thing. A star or the compare
+  // list only matters where it is listed; what was looked at, or a table's own columns, doesn't
+  U.onStore = function (k) {
+    if (/^(recent|jump|navOpen|tcols|tviews|tourSeen|newsTop)$/.test(k)) return;
+    var only = k === 'watch' ? /^#\/(home|mypage|radar|alerts)?(\?|$)|^$/ : k === 'cmp' ? /^#\/compare/ : null;
+    if (only) nav.kept = nav.kept.filter(function (x) { return !only.test(x.hash); }); else nav.rev++;
+  };
+  window.addEventListener('storage', function (e) { U.onStore(String(e.key || '').replace(/^dps?_/, '')); });   // changed in another tab
+  DP.keptPages = function () { return nav.kept.map(function (x) { return x.node; }); };
   // phones: a long page intro shows its first two lines; "More" opens the rest (the page's content comes first)
   function clampIntro(main) {
     if (vw() > 700) return;
@@ -413,7 +451,7 @@
     });
   }
   DP.goAt = goAt;
-  function render() {
+  function render(k) {   // k: a kept page to put back
     // an address from before a page moved: put the new one in its place (no new history entry, no second draw)
     var h = U.parseHash(), mv = movedTo(h.route, h.q, h.arg), at = null;
     if (mv) h = { route: mv[0], q: mv[1] || {}, arg: mv[2] || null };
@@ -444,18 +482,20 @@
     tabbar(route); ui._tn = 0;
     // a fresh <main> each render: pages attach click handlers to it, and a reused node would stack them
     // (one click firing several times, e.g. a Mock Draft pick taken twice) and leak them onto other pages
-    var old = U.qs('#main'), main = old.cloneNode(false);
+    var old = U.qs('#main'), main = k ? k.node : old.cloneNode(false);
     // a new page starts at the top. Scrolled there before the new content goes in, as well as after: left at the old
     // page's spot while the new one is laid out, the browser's scroll anchoring (it keeps what was on screen in place)
     // later moved the page down when something went in above, such as the "Fantrax data out of date" banner
     // (flows: a new page starts at the top)
     var fresh = current !== route;
     if (fresh) window.scrollTo(0, 0);
-    old.parentNode.replaceChild(main, old);
-    ui.tipHide();
+    old.parentNode.replaceChild(main, old); U.page = main; nav.inner = k ? k.inner : new Map(); if (fresh) nav.y = 0;
+    ui._again = !k && (ui.restore || !fresh && nav.last === location.hash) ? {} : null; nav.last = location.hash;   // ui.table: tables come back as they were left
+    ui.tipHide(); if (DP.tset) DP.tset.headOff();
     // the fantasy app's league clock: waivers, review windows and offers whose time has come settle before the page shows
     if (/^app(-|$)/.test(route) && DP.FX && DP.FX.runDue) { try { DP.FX.runDue(); } catch (e) { console.error(e); } }
-    try {
+    if (k) document.title = k.title;
+    else try {
       document.title = (page.title ? page.title + ' · ' : '') + 'Dynasty Puck HQ'; // before render: a page may set its own
       page.render(main, h);
     } catch (e) {
@@ -464,7 +504,13 @@
     }
     // a link to a page that doesn't exist (an old bookmark, a typo) says so instead of quietly showing the dashboard
     // (fresh-eyes test)
-    current = route;
+    current = route; nav.here = { i: nav.i, hash: location.hash };
+    if (k) {   // all of it is there, so it is at its place before it is seen
+      nav.moved = 0; window.scrollTo(0, nav.y = k.y); k.inner.forEach(function (p, e) { e.scrollLeft = p[0]; e.scrollTop = p[1]; });
+      focusScrollersSoon();
+      if (k.focus) { try { k.focus.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
+      return;
+    }
     clampIntro(main); headIcon();
     // Fantrax data older than the rest of the build (no API key, or Fantrax down): say so on every page, since rosters,
     // lineups, contracts and standings then miss every move since that date. Not in the auction room, which runs on its own
@@ -480,7 +526,7 @@
     if (fresh) window.scrollTo(0, 0);
     if (at) goAt(at);
   }
-  DP.render = render;
+  DP.render = function () { render(); };
   // the skip button (first Tab stop): to the page's heading (the app's pages: the content under its tab row)
   (function () {
     var sk = document.getElementById('skip'); if (!sk) return;
@@ -523,15 +569,16 @@
     // it fits: no scroll box needed, so its header can stay in view while the page scrolls (app.css .tbl-wrap.fits)
     var fits = w.scrollWidth <= w.clientWidth + 1 && !w.style.maxHeight;
     if (w.classList.contains('fits') !== fits) w.classList.toggle('fits', fits);
+    if (w.classList.contains('wide') === fits) w.classList.toggle('wide', !fits);   // the name column stays while it is scrolled sideways
   }
   if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('scroll', function (e) {
     var t = e.target; if (t && t.classList && t.classList.contains('tbl-wrap')) edgeFade(t);
   }, { capture: true, passive: true });
   var fsTimer = null;
-  function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); }, 500); }
+  function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); if (DP.tset) DP.tset.heads(); }, 500); }
   DP.focusScrollers = focusScrollers;
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
-    new MutationObserver(function (ms) { clampHints(); foldCards(); headIcon(); if (DP.steppers) DP.steppers(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
+    new MutationObserver(function (ms) { clampHints(); foldCards(); headIcon(); if (DP.steppers) DP.steppers(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) { focusScrollersSoon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main') && !m.target.closest('.av') && !(m.addedNodes[0] && m.addedNodes[0].className === 'noimg'); })) nav.moved = performance.now(); } })
       .observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', focusScrollersSoon);
   }
@@ -701,7 +748,11 @@
     var first = DP.startPage();   // the page the site opens on (Settings, or the tick on My Page)
     if ((!location.hash || location.hash === '#' || location.hash === '#/') && first !== 'home') { try { history.replaceState(null, '', '#/' + first); } catch (e) { location.hash = '#/' + first; } }
     if (DP.noteVisit) DP.noteVisit(); // before the first render: "since your last visit" needs the previous visit's time
-    render();
+    var was = null; try { was = JSON.parse(sessionStorage.getItem('dp_here')); sessionStorage.removeItem('dp_here'); } catch (e) { /* storage off */ }
+    var how = performance.getEntriesByType ? (performance.getEntriesByType('navigation')[0] || {}).type : '';
+    if (was && was.h === location.hash && (document.wasDiscarded || /^(reload|back_forward)$/.test(how)) && Date.now() - was.at < 12 * 36e5) (was.t || []).forEach(function (x) { ui._tstate[x[0]] = x[1]; }); else was = null;
+    ui.restore = !!was; try { render(); } finally { ui.restore = false; }
+    if (was && was.y > 0) goTo(was.y);
     if (!DP.state.team && U.parseHash().route === 'home') DP.openPicker();
     if (DP.live) DP.live.start();
     // offline copy (sw.js): only on the real site, never on file:// or a local server

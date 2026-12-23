@@ -28,6 +28,8 @@ const G = {
     'links_check',
     'agree_check',
     'tables_check',
+    'tableset_check',
+    'back_check',
     'summer_check',
     'monkey_check',
     'quick_check',

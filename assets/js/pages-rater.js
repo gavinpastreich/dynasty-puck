@@ -96,7 +96,7 @@
           { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p, { pos: 1 }); } },
           { k: 'own', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); }, asc: true },
           { k: 'gp', l: 'GP', cls: 'num', v: function (r) { return r.gp; } },
-          { k: k, l: per ? 'Value / game' : 'Value', cls: 'num', v: function (r) { return r[k]; }, f: function (r) { return '<b>' + U.fmt(r[k], 1) + '</b>'; } },
+          { k: k, ph: 1, l: per ? 'Value / game' : 'Value', cls: 'num', v: function (r) { return r[k]; }, f: function (r) { return '<b>' + U.fmt(r[k], 1) + '</b>'; } },
           { k: 'vs', l: 'vs preseason', cls: 'num', v: function (r) { return r.vs; }, f: function (r) { return (r.hasProj ? '' : '<span class="faint small" title="No preseason projection: measured against the average regular">*</span> ') + ui.delta(r.vs, 1); } },
           { k: 'best', l: 'Best categories', cls: 'nw', v: function (r) { return best(r, per).length; }, f: function (r) { return best(r, per).map(function (x) { return '<span class="mw-cat W">' + esc(x.l) + ' ' + U.sgn(x.z, 1) + '</span>'; }).join(' '); } },
           { k: 'war', l: 'Proj. WAR', cls: 'num', v: function (r) { return r.p.WAR; }, f: function (r) { return r.p.r ? ui.warCell(r.p.WAR, r.p) : '–'; } },

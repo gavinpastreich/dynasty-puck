@@ -65,7 +65,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(await page.locator('#wl-notes tbody tr').count() === 2 && !(await store())[K2], 'one is removed');
   await go('players'); await page.waitForSelector('#main table');
   const F = page.locator('#main select').filter({ has: page.locator('option[value="t"]', { hasText: 'With a note' }) });
-  if (await F.count()) { await F.first().selectOption('any'); await page.waitForTimeout(400); ok(await page.locator('#main .tbl-wrap tbody tr:visible').count() === 2, 'the Players table can show only them'); } else ok(false, 'the Players table has the filter');
+  if (await F.count()) { await page.tap('#main [data-r=flt]'); await F.first().selectOption('any'); await page.waitForTimeout(400); ok(await page.locator('#main .tbl-wrap tbody tr:visible').count() === 2, 'the Players table can show only them'); } else ok(false, 'the Players table has the filter');
   // hostile and broken stores
   const bad = []; for (const v of ['null', '[]', '"x"', '{"a":null}', '{"*zz*":{"g":"constructor","t":5}}', '{"__proto__":{"g":"keep"}}', '{broken']) { await page.evaluate((x) => localStorage.setItem('dp_notes', x), v); await page.reload(); await K.settle(page, 30000); await go('radar?tab=watch'); if (!(await page.locator('#wl-notes').count())) bad.push(v); }
   ok(!bad.length, 'a broken store never stops a page', bad);

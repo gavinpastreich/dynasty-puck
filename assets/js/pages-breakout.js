@@ -56,7 +56,7 @@
             { k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p, { pos: 1 }); } },
             { k: 'own', l: 'Owner', v: function (x) { return x.p.gm || 'zz'; }, f: function (x) { return ui.owner(x.p); }, asc: true },
             { k: 'age', l: 'Age', cls: 'num', v: function (x) { return x.p.age; }, f: function (x) { return String(Math.floor(U.ageNow(x.p))); } },
-            { k: 'score', l: 'Signal', cls: 'num', v: function (x) { return x.score; }, f: function (x) { return '<b>' + U.fmt(x.score, 1) + '</b>'; } },
+            { k: 'score', ph: 1, l: 'Signal', cls: 'num', v: function (x) { return x.score; }, f: function (x) { return '<b>' + U.fmt(x.score, 1) + '</b>'; } },
             { k: 'prod', l: 'vs proj.', cls: 'num', v: function (x) { return x.prod; }, f: function (x) { return ui.delta(x.prod, 1); } },
             { k: 'role', l: 'Role', v: function (x) { return x.role; }, f: function (x) { var d = x.p.dep || {}; return '<span class="small">' + esc([d.ln, d.pp ? 'PP' + d.pp : ''].filter(Boolean).join(' · ') || '–') + '</span>'; } },
             { k: 'trend', l: '30-day moves', v: function (x) { return x.trend; }, f: function (x) { return x.ev.length ? x.ev.map(function (e) { return '<span class="lchip ' + (e.up ? 'up' : 'dn') + '">' + esc(e.from || 'out') + ' → <b>' + esc(e.to || 'out') + '</b></span>'; }).join(' ') : '<span class="faint">–</span>'; } },
@@ -80,8 +80,8 @@
             { k: 'age', l: 'Age', cls: 'num', v: function (x) { return x.p.age; }, f: function (x) { return String(Math.floor(U.ageNow(x.p))); } },
             { k: 'lg', l: 'Now', v: function (x) { return x.d.trend.to.lg.join(' + '); }, f: function (x) { return '<span class="small">' + esc(x.d.trend.to.lg.join(' + ')) + ' · ' + x.d.trend.to.gp + ' GP</span>'; } },
             { k: 'from', l: 'Estimate then', cls: 'num', v: function (x) { return x.d.trend.from.adj; }, f: function (x) { return U.fmt(x.d.trend.from.adj, 0) + ' <span class="faint small">' + esc(U.season(x.d.trend.from.season).slice(2)) + '</span>'; } },
-            { k: 'to', l: 'Estimate now', cls: 'num', v: function (x) { return x.d.trend.to.adj; }, f: function (x) { return '<b>' + U.fmt(x.d.trend.to.adj, 0) + '</b> <span class="faint small">' + esc(U.season(x.d.trend.to.season).slice(2)) + '</span>'; } },
-            { k: 'd', l: 'Gain', cls: 'num', v: function (x) { return x.d.trend.d; }, f: function (x) { return '<b class="good">+' + U.fmt(x.d.trend.d, 0) + '</b>'; }, title: 'Points per 82 games added to the age-adjusted estimate' },
+            { k: 'to', ph: 1, l: 'Estimate now', cls: 'num', v: function (x) { return x.d.trend.to.adj; }, f: function (x) { return '<b>' + U.fmt(x.d.trend.to.adj, 0) + '</b> <span class="faint small">' + esc(U.season(x.d.trend.to.season).slice(2)) + '</span>'; } },
+            { k: 'd', ph: 1, l: 'Gain', cls: 'num', v: function (x) { return x.d.trend.d; }, f: function (x) { return '<b class="good">+' + U.fmt(x.d.trend.d, 0) + '</b>'; }, title: 'Points per 82 games added to the age-adjusted estimate' },
             { k: 'rel', l: '%', title: 'The same jump in percent', cls: 'num', v: function (x) { return x.d.trend.rel; }, f: function (x) { return '<span class="good">+' + Math.round(x.d.trend.rel * 100) + '%</span>'; } },
             { k: 'dv', l: 'Dynasty', cls: 'num', v: function (x) { return x.p.DV; }, f: function (x) { return U.fmt(x.p.DV, 1); } }
           ]
