@@ -2849,3 +2849,30 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   roster, healthy first; and the last finished week put back to the night it ended (flow, player lines, regrets; also an
   estimated score, games still on, and a second missing day). check_avail.py: a game whose stats aren't in is nobody's
   missed game, one that is in still counts, and a week that can't be read says nothing (it used to count as missed).
+
+### Fantrax answers that can't be used (2026-12-22 and 23)
+
+The API key went in on December 22, so the live job and the nightly read Fantrax again. What each does when Fantrax answers
+wrong, late or not at all (tools/fantrax_api.py, tools/scoreboard.py, assets/js/live.js):
+- **A team missing from the answer** (`missing_teams()`): not used at all, by the nightly, the week's locked lineups or
+  fx.json. All 14 have to be there; a team left out would have been logged as about 45 drops.
+- **Another week than the one asked for** (`other_period()`): Fantrax names the period it answered for. Another one isn't
+  used by the locked lineups, the lineup regrets, fx.json and (since December 23) the nightly's `fetch_snapshot()` and the
+  source check. The nightly asks twice: next week's rosters for another week keep the whole last good snapshot; if only the
+  week being played is wrong, everything else is used and the last lineups on file stay under their own week. An answer that
+  names no period is used as before. Of the 259 snapshots in the repository that name a period, 258 have the one that was
+  asked for and the other is from before the code recorded it, so it refuses nothing on a normal night. Which week is next and which is on
+  is read once, so a lock passing between two requests can't skip a week. Never seen to happen; not testable against
+  Fantrax itself from here (check_fantrax.py uses made-up answers).
+- **HTTP 429, too many requests** (`_pause`, `pause_for()`): no Fantrax request until its Retry-After has passed, never
+  under 5 minutes or over an hour. Nothing sleeps: the live job goes on with the NHL part. Since December 23 `cached()`
+  (player ids, ADP, the league list) goes through `_fetch()` too, so the pause holds there and a 429 isn't tried again;
+  tools/qc_sources.js stops asking Fantrax after one. When Fantrax can't be read, `cached()` gives the last good answer on
+  file.
+- **The week's lineups can't be read** and an earlier run did read them: `kept_lineups()` takes them from the last
+  published score.json (lineups are locked for the week). An estimate is never kept that way, and never replaces real
+  lineups.
+- **Only the standings call fails**: fx.json keeps the last standings with the time they were read (`standingsAt`); the site
+  uses them only when they are newer than its nightly build.
+- **An error that quotes the request** is logged with the key blanked (`scrub()`).
+- **The status dot** shows the date of the last Fantrax read, not "Live", once that read is over 30 hours old.
