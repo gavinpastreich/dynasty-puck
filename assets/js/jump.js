@@ -1,0 +1,218 @@
+/* Dynasty Puck HQ - Jump anywhere: the search box in the header over pages (with the other names people use for them),
+   teams, actions ("dark mode", "switch team", "compare makar and hughes") and players. Opened with "/", Ctrl or Cmd + K,
+   or the box itself. Accents, dots and apostrophes don't matter, a typo or two is forgiven when nothing matches as
+   typed, and what was opened last comes first. Grew out of the search in app.js (page names from DP.NAV, their extra
+   words from DP.PAGE_WORDS). Kept on this device: dp_jump, the last things opened. Test: tools/test/quick_check.js. */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+
+  // ------------------------------------------------------------ text: accents, letters without a plain form, punctuation
+  var ODD = { 'ø': 'o', 'ł': 'l', 'đ': 'd', 'ð': 'd', 'þ': 'th', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss', 'ı': 'i' };
+  var norm = DP.jumpNorm = function (s) {
+    return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’`.]/g, '').replace(/[øłđðþæœßı]/g, function (c) { return ODD[c]; }).replace(/[^a-z0-9%+]+/g, ' ').trim();
+  };
+  // typed words against one word: how many slips (a wrong, missing, extra or swapped letter) from w to the start of x
+  function slips(w, x, max) {
+    if (Math.abs(w.length - x.length) > max && x.length < w.length) return 9;
+    x = x.slice(0, w.length + max);
+    var a = null, b = [], c, i, j; for (j = 0; j <= x.length; j++) b[j] = j;
+    for (i = 1; i <= w.length; i++) {
+      c = [i]; var low = i;
+      for (j = 1; j <= x.length; j++) {
+        c[j] = Math.min(b[j] + 1, c[j - 1] + 1, b[j - 1] + (w[i - 1] === x[j - 1] ? 0 : 1));
+        if (a && i > 1 && j > 1 && w[i - 1] === x[j - 2] && w[i - 2] === x[j - 1]) c[j] = Math.min(c[j], a[j - 2] + 1);
+        if (c[j] < low) low = c[j];
+      }
+      if (low > max) return 9;
+      a = b; b = c;
+    }
+    return Math.min.apply(null, b);
+  }
+  DP.jumpSlips = slips;
+  // one typed word against an item's name words and its other words. Lower is better, null = no match
+  function word(w, name, more, fuzzy) {
+    var best = null, i, d, put = function (s) { if (best === null || s < best) best = s; }, max = w.length < 4 ? 0 : w.length < 7 ? 1 : 2;
+    for (i = 0; i < name.length; i++) {
+      if (name[i] === w) return 0;
+      if (name[i].indexOf(w) === 0) put(1); else if (w.length > 2 && name[i].indexOf(w) > 0) put(5);
+      else if (fuzzy && max && (d = slips(w, name[i], max)) <= max) put(6 + d);
+    }
+    if (best === null || best > 3) for (i = 0; i < more.length; i++) {
+      if (more[i] === w) put(3); else if (more[i].indexOf(w) === 0) put(4);
+      else if (fuzzy && w.length > 4 && (d = slips(w, more[i], 1)) <= 1) put(8 + d);
+    }
+    return best;
+  }
+  // words that only join a sentence ("go to the trade machine") are left out when others remain
+  var SMALL = { a: 1, the: 1, my: 1, me: 1, to: 1, go: 1, open: 1, show: 1, page: 1, of: 1, for: 1, is: 1, please: 1 };
+  function ask(q) { var all = norm(q).split(' ').filter(Boolean), w = all.filter(function (x) { return !SMALL[x]; }); return w.length ? w : all; }
+  function rate(ws, it, fuzzy) {
+    var t = 0, hit = false, i, s;
+    for (i = 0; i < ws.length; i++) { s = word(ws[i], it.nw, it.mw, fuzzy); if (s === null) return null; if (s < 3 || s > 4 && s < 8) hit = true; t += s; }
+    if (it.needName && !hit) return null;   // a player is found by name; club and position only narrow it down
+    t = t / ws.length + 0.02 * Math.min(9, Math.max(0, it.nw.length - ws.length)); var q = ws.join(' ');   // of equal matches, the shorter name
+    return it.nt === q ? -2 : it.nt.indexOf(q) === 0 ? t - 1 : t;
+  }
+  var item = function (x, name, more) { x.nt = norm(name); x.nw = x.nt.split(' '); x.mw = norm(more || '').split(' ').filter(Boolean); return x; };
+
+  // ------------------------------------------------------------ what can be found
+  // names people use for a page that are in neither its title nor PAGE_WORDS
+  var MORE = {
+    home: 'home main front what needs me today to do list todo tasks', mypage: 'settings preferences options tab bar favorites', team: 'lineup check ir slots bench squad my players what needs me today',
+    live: 'scores winning goalies tonight odds', players: 'player list database stats table everyone', fa: 'free agent waiver wire unowned available players', pickup: 'streamer goalie pickup add',
+    compare: 'compare players two players vs', leaders: 'top scorers most goals leaders', injuries: 'injured hurt out injury report depth chart', trade: 'trade calculator', finder: 'who should i trade trade ideas', values: 'calculator worth tiers',
+    history: 'past trades trade log', matchup: 'opponent this week simulator', season: 'playoff chances title odds monte carlo', signing: 'free agent signing simulator extension', cap: 'cap space salary cap payrolls contract',
+    auction: 'free agency summer money', radar: 'prospect rankings watchlist watched players stars', prospects: 'minor leaguers farm graduating graduate', draft: 'entry draft draft class prospects rankings', alerts: 'notification phone email reminder calendar',
+    rules: 'faq help league rules scoring cap rules war dynasty value meaning explain glossary definitions', data: 'changelog whats new news latest', awards: 'year in review mvp', windows: 'contending rebuilding window', standings: 'table points place',
+    playoffs: 'race', schedule: 'who plays most games off night back to back', moves: 'who dropped who added', lines: 'pp units power play units goalie starts', form: 'who is hot last two weeks', luck: 'buy sell', wjc: 'junior tournament', records: 'history best ever', tour: 'faq tutorial'
+  };
+  function pages() {
+    var out = [], W = DP.PAGE_WORDS || {};
+    (DP.NAV || []).forEach(function (g) { g[1].forEach(function (it) { out.push(item({ kind: 'page', key: 'page:' + it[0], route: it[0], icon: ui.icon(it[0]) || it[1], label: it[2], sub: g[0] }, it[2], g[0] + ' ' + (W[it[0]] || '') + ' ' + (MORE[it[0]] || ''))); }); });
+    return out;
+  }
+  function teams() { return DP.meta.gms.map(function (g) { return item({ kind: 'team', key: 'team:' + g.code, code: g.code, label: g.name, sub: g.code }, g.name + ' ' + g.code + ' ' + (U.teamAbbr ? U.teamAbbr(g.code) : ''), 'team hub roster'); }); }
+  var plist = null;
+  function players() {
+    var E = DP.E; if (plist && plist.v === E.version) return plist.a;
+    var a = E.P.map(function (p) { return item({ kind: 'player', key: 'player:' + p.id, p: p, needName: true }, p.n, (p.t || '') + ' ' + (p.nt || '') + ' ' + ({ F: 'forward', D: 'defense defenseman', G: 'goalie' }[p.slot] || '') + (p.gm ? ' ' + U.teamName(p.gm) + ' ' + p.gm : ' free agent')); });
+    // rostered players first, then the better season (the order of a list with equal matches)
+    a.sort(function (x, y) { return (y.p.gm ? 1 : 0) - (x.p.gm ? 1 : 0) || y.p.WAR - x.p.WAR; });
+    plist = { v: E.version, a: a }; return a;
+  }
+  var light = function () { return document.documentElement.dataset.theme === 'light'; };
+  function actions() {
+    var r = DP._navCur, pi = DP.pageInfo && DP.pageInfo(r), fav = pi && DP.favs().indexOf(r) >= 0, mode = DP.quickMode ? DP.quickMode() : null, url = (DP.league.fantrax || {}).url, A = [];
+    var add = function (id, ic, label, more, run, sub) { A.push(item({ kind: 'act', key: 'act:' + id, icon: ui.icon(ic), label: label, run: run, sub: sub || '' }, label, more)); };
+    add('team', 'jersey', DP.state.team ? 'Switch team' : 'Pick your team', 'switch change my team pick choose select other', function () { DP.openPicker(); }, DP.state.team ? 'now ' + U.teamName(DP.state.team) : '');
+    add('theme', light() ? 'moon' : 'sun', light() ? 'Dark mode' : 'Light mode', 'dark light mode theme night day colors black white', function () { U.qs('#themebtn').click(); });
+    if (DP.cmp && DP.cmp.length) add('cmpclear', 'compare', 'Clear the compare list', 'empty reset compare', function () { DP.cmp = []; U.store.set('cmp', DP.cmp); U.toast('Compare list cleared'); if (r === 'compare') DP.render(); }, DP.cmp.length + ' in it');
+    if (pi) add('fav', 'star', (fav ? 'Remove this page from favorites' : 'Add this page to favorites'), 'pin star bookmark favorite unpin', function () { var f = DP.favs(), i = f.indexOf(r); if (i >= 0) f.splice(i, 1); else f.push(r); DP.setFavs(f); U.toast(i >= 0 ? 'Removed from favorites' : 'Pinned to Favorites at the top of the menu'); }, pi[2]);
+    add('link', 'link', 'Copy a link to this page', 'share url address send', function () { U.copy(location.href, 'Link copied'); });
+    if (DP.live && DP.live.start) add('sync', 'refresh', 'Sync rosters with Fantrax now', 'refresh update reload live', function () { DP.live.start(true); });
+    if (mode) add('quick', 'users', mode === 'panel' ? 'Turn the player quick view off' : 'Turn the player quick view on', 'panel popup player names tap card setting', function () { U.store.set('quick', mode === 'panel' ? 'card' : 'panel'); U.toast(mode === 'panel' ? 'Names open the full card again' : 'Names open the quick view'); });
+    add('custom', 'sliders', 'Customize the site', 'settings preferences options tab bar favorites start page player names', function () { DP.go('mypage'); var n = 0, t = setInterval(function () { var d = U.qs('.mp-cust'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } if (d || ++n > 40) clearInterval(t); }, 60); });
+    if (url) add('fantrax', 'screen', 'Open the league on Fantrax', 'fantrax website set lineup', function () { window.open(url, '_blank', 'noopener'); });
+    add('guide', 'book', 'Open the league guide (PDF)', 'manual handbook help print', function () { window.open('assets/Dynasty-Puck-HQ-Guide.pdf', '_blank', 'noopener'); });
+    return A;
+  }
+  var top = function (ws, L, n, fuzzy) { return L.map(function (x) { return [rate(ws, x, fuzzy), x]; }).filter(function (r) { return r[0] !== null; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n); };
+  var person = function (text) { var w = ask(text); if (!w.length) return []; var r = top(w, players(), 3); if (!r.length) r = top(w, players(), 3, true); return r.map(function (x) { return x[1].p; }); };
+  // "compare makar and hughes", "trade for makar", "watch celebrini", "switch to colganites"
+  function orders(q) {
+    var out = [], m = /^\s*(compare|trade(?:\s+for|\s+away)?|get|acquire|sell|shop|watch|unwatch|star|switch(?:\s+team)?(?:\s+to)?|change(?:\s+team)?(?:\s+to)?)\s+(\S.*)$/i.exec(q); if (!m) return out;
+    var v = m[1].toLowerCase().split(/\s+/)[0], rest = m[2], put = function (id, ic, label, sub, run) { out.push({ kind: 'act', key: null, icon: ui.icon(ic), label: label, sub: sub, run: run, s: -1.5 + out.length * 0.01 }); };
+    if (v === 'switch' || v === 'change') { if (!norm(rest).replace(/\b(my|the|to|team|teams|a|different|another)\b/g, '').trim()) return out; top(ask(rest), teams(), 3).forEach(function (r) { var c = r[1].code; if (c !== DP.state.team) put('to', 'jersey', 'Switch to ' + r[1].label, 'your team', function () { DP.setTeam(c); U.toast('Your team is now ' + U.teamName(c)); }); }); return out; }
+    if (v === 'compare') {
+      var ps = rest.split(/\s+(?:vs\.?|versus|and|with|to)\s+|\s*[,&+\/]\s*/i).filter(Boolean).slice(0, 4).map(function (t) { return person(t); });
+      if (ps.length > 1) { if (ps.every(function (a) { return a.length; })) { var L = ps.map(function (a) { return a[0]; }); put('cmp', 'compare', 'Compare ' + L.map(function (p) { return p.n; }).join(' and '), 'side by side', function () { DP.go('compare', null, { ids: L.map(function (p) { return p.id; }).join(',') }); }); } return out; }
+      (ps[0] || []).forEach(function (p) { put('cmp', 'compare', 'Add ' + p.n + ' to Compare', p.t || '', function () { if (DP.cmp.indexOf(p.id) < 0) DP.cmp.push(p.id); if (DP.cmp.length > 4) DP.cmp.shift(); U.store.set('cmp', DP.cmp); if (DP._navCur === 'compare' && !U.parseHash().q.ids) DP.render(); else DP.go('compare'); }); });
+      return out;
+    }
+    person(rest).forEach(function (p) {
+      if (/watch|star/.test(v)) { if (DP.watch && DP.watchKey) { var on = DP.watch.has(DP.watchKey(p)); if (v === 'unwatch' && !on) return; put('watch', 'star', (on ? 'Stop watching ' : 'Watch ') + p.n, p.t || '', function () { DP.watch.toggle(DP.watchKey(p)); U.toast(on ? 'Removed from your watchlist' : 'Added to your watchlist (Prospect Radar → Watchlist)'); if (DP._navCur === 'radar') DP.render(); }); } return; }
+      if (!p.gm) return;
+      if (p.gm === DP.state.team) put('trade', 'swap', 'Trade away ' + p.n, 'Trade Finder', function () { DP.go('finder', null, { mode: 'give', p: p.id }); });
+      else if (!/sell|shop/.test(v)) put('trade', 'swap', 'Trade for ' + p.n, U.teamName(p.gm), function () { DP.go('trade', null, { p: p.id }); });
+    });
+    return out;
+  }
+
+  var ORDER = { page: 0, team: 1, act: 2, player: 3 }, MAX = { page: 5, team: 5, act: 4, player: 10 }, HEAD = { page: 'Pages', team: 'Teams', act: 'Actions', player: 'Players' };
+  var recent = U.store.get('jump', null); if (!Array.isArray(recent)) recent = (U.store.get('recent', []) || []).map(function (id) { return 'player:' + id; });
+  var note = function (key) { if (!key) return; recent = [key].concat(recent.filter(function (x) { return x !== key; })).slice(0, 8); U.store.set('jump', recent); };
+  DP.noteRecent = function (id) { note('player:' + id); };   // called wherever a player's card or page opens
+
+  // the results for what is typed, in groups: the group with the best match first
+  DP.jumpFind = function (q) {
+    var ws = ask(q); if (!ws.length) return [];
+    var src = { page: pages(), team: teams(), act: actions(), player: players() }, G = {}, n = 0;
+    var run = function (fuzzy) {
+      Object.keys(src).forEach(function (k) {
+        var have = {}; (G[k] = G[k] || []).forEach(function (x) { have[x.key] = 1; });
+        src[k].forEach(function (x, i) {
+          if (have[x.key]) return; var s = rate(ws, x, fuzzy); if (s === null) return;
+          var at = recent.indexOf(x.key); x.s = s - (at >= 0 ? 0.4 : 0); x.i = i; G[k].push(x); n++;   // opened lately: first among equals
+        });
+      });
+    };
+    run(false); if (n < 2) run(true);
+    var cmds = orders(q), out = [];
+    Object.keys(G).forEach(function (k) { G[k].sort(function (a, b) { return a.s - b.s || a.i - b.i; }); G[k] = G[k].slice(0, MAX[k]); });
+    if (cmds.length) G.act = cmds.concat(G.act).slice(0, 5);
+    // whole points only between groups, so pages stay above players with an equal match (as the search always had it)
+    Object.keys(G).filter(function (k) { return G[k].length; }).map(function (k) { return [Math.floor(Math.max(-1, k === 'act' && cmds.length ? -9 : G[k][0].s)) + (k === 'act' && cmds.length ? -9 : 0), ORDER[k], k]; })
+      .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).forEach(function (o) { out = out.concat(G[o[2]]); });
+    return out;
+  };
+  // nothing typed: what was opened last, then a few actions
+  function start() {
+    var by = {}; pages().concat(teams(), actions()).forEach(function (x) { by[x.key] = x; });
+    var rec = recent.map(function (k) { if (by[k]) return by[k]; var p = /^player:/.test(k) && DP.E.byId[k.slice(7)]; return p ? { kind: 'player', key: k, p: p } : null; }).filter(Boolean).slice(0, 6).map(function (x) { return Object.assign({}, x, { grp: 'Recently opened' }); });
+    var has = {}; rec.forEach(function (x) { has[x.key] = 1; });
+    return rec.concat(['act:team', 'act:theme', 'act:custom'].map(function (k) { return by[k]; }).filter(function (x) { return x && !has[x.key]; }));
+  }
+
+  DP.jumpInit = function () {
+    var inp = U.qs('#gsearch'), box = U.qs('#gresults'), hl = -1, list = [], phone = window.matchMedia && matchMedia('(max-width: 700px)').matches;
+    inp.placeholder = phone ? 'Jump to…' : 'Search or jump to…  ( / or Ctrl K )';
+    inp.setAttribute('aria-label', 'Search or jump to a page, player, team or action'); inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-expanded', 'false'); inp.setAttribute('aria-controls', 'gresults'); inp.setAttribute('aria-autocomplete', 'list');
+    ['autocorrect', 'autocapitalize'].forEach(function (a) { inp.setAttribute(a, 'off'); }); inp.setAttribute('spellcheck', 'false'); box.setAttribute('aria-label', 'Results');
+    function row(x, i) {
+      var h = '<button type="button" role="option" tabindex="-1" id="gopt' + i + '" data-i="' + i + '" aria-selected="' + (i === hl) + '" class="' + (i === hl ? 'hl' : '') + '">', end = function (s) { return '<span class="u-right small muted">' + s + '</span></button>'; };
+      if (x.kind === 'player') return h + ui.pos(x.p) + '<span>' + esc(x.p.n) + ' <span class="faint small">' + esc(x.p.t || '') + '</span></span><span class="u-right small">' + (x.p.gm ? U.teamLabel(x.p.gm) : '<span class="muted">FA</span>') + '</span></button>';
+      if (x.kind === 'team') return h + '<span class="pos" aria-hidden="true">' + ui.icon('jersey') + '</span><span>' + esc(x.label) + ' <span class="faint small">' + esc(x.sub) + '</span></span>' + end('Team Hub');
+      return h + '<span class="pos" aria-hidden="true">' + x.icon + '</span><span>' + esc(x.label) + '</span>' + end(esc(x.sub));
+    }
+    function shut() { box.classList.remove('open'); inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
+    function mark() {
+      U.qsa('button[data-i]', box).forEach(function (b, i) { var on = i === hl; b.classList.toggle('hl', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest' }); });
+      if (hl >= 0) inp.setAttribute('aria-activedescendant', 'gopt' + hl); else inp.removeAttribute('aria-activedescendant');
+    }
+    function show() {
+      var q = inp.value.trim(), h = '', last = null, typed = norm(q).length > 1;
+      list = typed ? DP.jumpFind(q) : document.activeElement === inp ? start() : [];
+      if (!typed && !list.length) { shut(); return; }
+      hl = typed && list.length ? 0 : -1;   // the first result is what Enter opens
+      list.forEach(function (x, i) { var g = x.grp || HEAD[x.kind]; if (g !== last) { h += '<div class="shead" role="presentation">' + g + '</div>'; last = g; } h += row(x, i); });
+      box.innerHTML = h || '<div class="u-pad u-padt u-padb small muted" role="status">Nothing found. Try a player, a team or a page name.</div>';
+      box.scrollTop = 0; box.classList.add('open'); inp.setAttribute('aria-expanded', 'true'); mark();
+    }
+    function pick(x, ev) {
+      shut(); inp.value = ''; inp.blur();
+      if (x.kind !== 'player') note(x.key);
+      if (x.kind === 'player') { if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(x.p.id); else if (DP.quickOpen) DP.quickOpen(x.p.id, ev); else DP.openPlayer(x.p.id); }   // in the app: the app's own player card (add, drop, trade)
+      else if (x.kind === 'team') DP.go('team', x.code);
+      else if (x.kind === 'act') x.run();
+      else DP.go(x.route);
+    }
+    function open() {
+      if (U.qs('#modal-bg').classList.contains('open')) ui.closeModal();
+      if (U.qs('#picker-bg').classList.contains('open')) DP.closePicker();
+      inp.focus(); inp.select();
+    }
+    DP.jumpOpen = open;
+    inp.addEventListener('input', show); inp.addEventListener('focus', show);
+    inp.addEventListener('click', function () { if (!box.classList.contains('open')) show(); });
+    inp.addEventListener('keydown', function (e) {
+      var up = box.classList.contains('open'), n = list.length;
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) { if (!up) show(); hl = e.key === 'ArrowDown' ? (hl + 1) % n : (hl <= 0 ? n : hl) - 1; mark(); e.preventDefault(); }
+      else if (e.key === 'Enter' && n && up) { e.preventDefault(); pick(list[Math.max(0, hl)], { key: 'Enter' }); }
+      else if (e.key === 'Escape') { shut(); inp.blur(); }
+      else if (e.key === 'Tab') shut();
+    });
+    box.addEventListener('mousedown', function (e) { e.preventDefault(); });   // the field keeps the focus (on a phone the results sit in its overlay)
+    box.addEventListener('click', function (e) { var b = e.target.closest('button[data-i]'); if (b) pick(list[+b.dataset.i]); });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.search')) shut(); });
+    // the list closes when the page changes under it (the phone's back swipe) and when Tab leaves the box: left open on a
+    // phone it hung off the right edge and the whole page scrolled sideways
+    window.addEventListener('hashchange', shut);
+    box.parentNode.addEventListener('focusout', function (e) { if (e.relatedTarget && !e.relatedTarget.closest('.search')) shut(); });
+    document.addEventListener('keydown', function (e) {
+      var a = document.activeElement, field = a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); open(); }
+      else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !field) { e.preventDefault(); open(); }
+    });
+  };
+})();

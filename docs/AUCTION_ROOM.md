@@ -207,7 +207,8 @@ Players already up keep the time they have left; the next bid on each uses the n
 
 Auction name; first contract season; overnight pause (default 12:00–8:00 AM Eastern, bids still taken, clocks wait for
 morning; on or off, any hours, any time zone); nominations by **tokens** (each team holds N, one comes back when a lot
-closes, to its nominator or its winner) or **turns** (an order, with an optional time limit per turn); the most players
+closes, to its nominator or its winner; when they go to the winner and the board has stood empty as long as a new high bid
+leaves, an hour at most, every team with an open spot and none left gets one, so the auction can't run dry) or **turns** (an order, with an optional time limit per turn); the most players
 up at once; the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
 start time.
 
@@ -530,7 +531,7 @@ Put an HTTPS front in front of port 8810. Keep `AUCTION_TRUST_PROXY=1` only behi
 ### Without Docker
 
 ```sh
-node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --origin https://gavinpastreich.github.io --trust-proxy
+node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/dp-auction --origin https://gavinpastreich.github.io --trust-proxy
 ```
 
 ### Server flags
@@ -538,6 +539,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | Flag | Environment | What it does |
 | --- | --- | --- |
 | `--port` | `PORT` | port (default 8810) |
+| `--host` | `AUCTION_HOST` | the address to listen on (default: every one). `127.0.0.1` when the front or tunnel runs on the same machine: then nobody gets around it |
 | `--dir` | `AUCTION_DIR` | where everything is kept (default `./auction-data`) |
 | `--origin` | `AUCTION_ORIGIN` | the site's address, so only it can call the server (default `*`) |
 | `--trust-proxy` | `AUCTION_TRUST_PROXY=1` | behind an HTTPS front: the visitor's address comes from the front (see Visitor addresses) |
@@ -554,7 +556,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `--no-alerts` | `AUCTION_ALERTS=0` | no alerts with the room closed |
 | `--push-hosts` | `AUCTION_PUSH_HOSTS` | tests only: a local stand-in for the push services |
 | `--new-setup-key` | | print a new setup key |
-| `--new-commish-password` | | the commissioner's was lost: print a new one, then stop (with the server stopped) |
+| `--new-commish-password` | | the commissioner's was lost: with the server stopped, print a new one, then stop (the teams stay signed in) |
 | `--verify` | | replay the record file, compare it with the saved state, then stop |
 | `--restore <file\|latest>` | | go back to a backup, paused, then stop |
 
@@ -563,14 +565,18 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | File | What it holds |
 | --- | --- |
 | `state.json` | the auction now |
-| `base.json` + `records.jsonl` | the start and every change since (`--verify` replays them) |
+| `base.json` + `records.jsonl` | the start and every change since (`--verify` replays them). Each record is on the disk before the move is answered |
 | `access.json` | password hashes, device key hashes, the setup key |
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
 | `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list and choices (see Alerts) |
-| `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them) |
+| `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them). `access-copy.json` in it holds the same hashes as `access.json` (no password or key), so this folder alone brings the whole room back |
 | `alive` | when the server last ran |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
-| `reports.jsonl` | problems managers reported from the room (the last 2,000) |
+| `reports.jsonl` | problems managers reported from the room (the last 2,000); a new setup puts the old ones aside |
+| `...bad-<time>` | a file that couldn't be read, kept aside |
+| `records-aside-...`, `base-aside-...`, `...-before-restore-...` | the records from before they had to start again, or before a restore |
+
+One folder, one server: a second one started on the same folder stops itself within 11 seconds.
 
 ## Auction-day runbook
 
@@ -593,12 +599,14 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
    - Leave it alone. If something breaks, **pause first**, then fix (undo, take down, give back).
    - Managers can keep the Room open; it reconnects on its own after a phone sleeps or the server restarts. The server
      sends a heartbeat on each room's live stream every 10 seconds; a room that hears nothing for 25 seconds opens a new
-     stream, so a connection dropped without a word (a proxy, a phone network) costs at most about half a minute.
+     stream, so a connection dropped without a word (a proxy, a phone network) costs at most about half a minute. Where no
+     live stream gets through at all, the room checks every 3 seconds and says so at the top.
    - A bid sent just as a phone switches networks (Wi-Fi to cell) is sent again by itself, up to twice. Each move carries
      a one-off id, so a resend of a move the server already has gets the first answer back instead of counting twice. Setup
      works the same way: if the commissioner's answer is lost, the resend gets the same passwords back.
 4. **If the server goes down**
-   - Restart it. The auction is exactly as it was: every change was on disk before it was answered.
+   - Restart it (Docker does it by itself, in seconds). Nothing is lost: every change was on the disk before it was
+     answered. A bid sent as it went down is sent again by the page and counts once.
    - After more than a minute down, the auction starts **paused** at the moment it stopped, so nobody lost a lot.
    - Announce, then resume.
 5. **If the server can't save (a full or failing disk)**
@@ -608,13 +616,39 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
      (`docker compose logs auction`). The server picks up again by itself as soon as it can write.
    - If it couldn't save for more than a minute, the auction is then **paused** at the moment saving stopped, like
      after a server outage. Announce, then resume.
-   - A record cut off part way (the machine stopped mid-write) was never answered "ok": the next start drops it.
-6. **If the data is damaged or a big mistake is made**
-   - Stop the server.
+   - Restarted with the disk still full, the room comes up and says the same.
+6. **If the machine's clock jumps** (or the whole machine stood still for a while)
+   - More than a minute ahead or back: the auction **pauses** itself and says so, and each lot keeps the time it had left.
+     Nothing is sold because of it, and an automatic start doesn't happen by mistake (the commissioner starts it).
+   - Check the machine's time (`date -u`; `timedatectl` should say "synchronized: yes"), then resume. If it's put right
+     later, the auction pauses once more: resume again.
+7. **If a file is damaged**: restart the server and read its log. It says what it did.
+
+   | What is damaged or gone | What the server does | What is lost |
+   | --- | --- | --- |
+   | `state.json` | makes it again from `base.json` and `records.jsonl` | nothing |
+   | `records.jsonl` or `base.json` | goes on from `state.json`, with new records from there | nothing (`--verify` then covers only what came after) |
+   | the end of `records.jsonl` | drops the cut-off line: it was never answered "ok" | nothing |
+   | `state.json` and `base.json` | goes back to the last backup, **paused** | what happened since that backup, up to 10 minutes |
+   | `access.json` | takes `backups/access-copy.json` | nothing |
+   | `access.json` and its copy | prints a **new commissioner password** in the log | every password and sign-in: give each team a new password (Commissioner → Teams) |
+
+8. **If a big mistake is made**
+   - Stop the server (`--restore` refuses while it runs).
    - Run `--restore latest` (or a named backup).
    - Start the server again. The auction comes back paused; every open page reloads it.
    - `--verify` checks the saved state against the record file.
-7. **After**
+9. **If the machine is lost, or you move to another one**
+   - **Moving**: stop the server, copy the whole data folder, start the server on the new machine, point the name at it.
+     Everything comes along, sign-ins included. (A folder copied while the server ran works too, as it was at the copy.)
+   - **Lost**: set the new machine up, copy the off-machine backups into its data folder's `backups/`, run
+     `--restore latest`, start the server, point the name at it. The auction is back **paused**, as of the last copy:
+     what happened after it is lost (up to 20 minutes: a backup every 10, copied within 10). Say so, let managers look
+     at their lots and maxes, then resume. Open pages pick it up by themselves.
+   - With only one backup file and no `access-copy.json`, nobody's password came along: the log prints a new commissioner
+     password. Sign in with it, change it, and give each team a new one.
+   - Alerts: `alerts.json` isn't in the backups. After a lost machine managers turn 🔔 Alerts on again.
+10. **After**
    - Results → **📋 Copy for Google Sheets** and paste under the contract sheet's last row (or download the contract
      sheet rows), then download the results CSV and the full JSON.
    - Enter the contracts on Fantrax: Results → **🧾 Enter on Fantrax**, ticking each one. When HQ reads the new league,
@@ -624,11 +658,11 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
-- `node tools/test/check_auction_testnight.js`: a test auction on the server (42 checks, 20 seconds): the computer's teams, a team handed over at
+- `node tools/test/check_auction_testnight.js`: a test auction on the server (44 checks, 20 seconds): the computer's teams, a team handed over at
   sign-in, reports, starting over, none of it in a real auction, and `test-night.js` with a stand-in for `cloudflared`.
 - `node tools/test/auction_testnight_browser_check.js` (Playwright, 40 seconds): the evening itself, from the printed link to a report read by the
   commissioner and a second round.
-- `node tools/test/check_auction_core.js`: the rules. About 830 checks, including:
+- `node tools/test/check_auction_core.js`: the rules. About 880 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
   - budgets and the reserve;
@@ -651,6 +685,8 @@ Run these before any change to the room goes out:
 
   A failure is cut down to the few moves that cause it and printed with its seed. `--seed N` runs that auction again,
   `--secs N` runs for longer, `--from N` starts at another seed.
+- `node tools/test/check_auction_mocks.js`: 36 whole mock auctions on next summer's real pool and budgets, with simulated
+  managers and a different set of rules each time. A referee with its own sums watches every change (about 10 seconds).
 - `node tools/test/check_auction_server.js`: the server (153 checks):
   - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
@@ -662,6 +698,22 @@ Run these before any change to the room goes out:
   - the outage pause (marked as the server's, not the commissioner's), CORS and file serving;
   - a disk that can't be written: the move doesn't count and isn't shown, no lot closes, the pause when it can write
     again, an exact replay after; and a record cut off part way, dropped at the start.
+- `node tools/test/check_auction_security.js`: holes that were found and closed (41 checks, about half a minute; the last
+  part needs Playwright and is left out without it):
+  - a private max bid moves no number another team or the commissioner can read;
+  - password limits an IPv6 visitor can't step around, and limits on a team's moves;
+  - a sign-out that also stops a half-sent move, the commissioner's changes named in the history, files only the
+    server's own account can read, broken-off downloads, formulas in the exports;
+  - a stand-in for somebody else's server, with page code in every name and number, drawn on every auction page.
+- `node tools/test/check_auction_crash.js`: bad days for the server's machine (about 280 checks, under a minute on a quiet
+  machine; `ONLY=disk` runs one part):
+  - killed at every single file operation of a bid, a restore, a setup and a test started over, and 12 times at random with four teams busy:
+    every answered move is there once, a move sent again counts once, and the records rebuild the auction;
+  - the disk full part way through a write, a read-only folder, both also at the start;
+  - `state.json`, `base.json`, `records.jsonl`, `access.json` or `alive` empty, cut off or gone;
+  - the data folder copied while it runs; only the backups left; one backup file on a new machine; a lost commissioner
+    password; a restore or a second server beside a running one;
+  - the clock jumping an hour ahead and back, a frozen machine, an automatic start the clock jumped over.
 - `node tools/test/check_auction_alerts.js`: alerts with the room closed (96 checks), against a stand-in push service
   that checks every notification the way the real ones do (the signature, the contact address, the encryption only
   that device can undo) and a stand-in mail server (both in `tools/test/auction_test_fakes.js`):
@@ -824,6 +876,8 @@ Run these before any change to the room goes out:
   phone longer than 0.15 s.
 
 ## Timeline to summer 2027
+
+The commissioner's own calendar, step by step, is `docs/AUCTION_SUMMER.md`.
 
 | When | What |
 | --- | --- |

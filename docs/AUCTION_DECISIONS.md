@@ -20,6 +20,7 @@ example "1: 12 hours, 5: refuse". Anything you don't mention keeps the default.
 | 12 | A team that never makes those decisions? | HQ's projected choice stands | the player goes to the auction | Keep, and set a deadline a few days before the auction. |
 | 13 | A player won in the auction is still under 27 when that deal ends. What then? | Back to the auction | his team has RFA rights | Your league's call. The 2026-27 contract sheet marks all 15 such players won in 2026 "UFA | BID", so the room does the same. |
 | 14 | A $1.0M win with a hometown discount pays... | $1.0M (never under the league minimum) | $0.9M | Your league's call. The 2026-27 sheet has two $0.9M deals (Doughty, Podkolzin), so last summer it was $0.9M. To do that again, set "Lowest salary after the discount" to 0.9. |
+| 15 | A team drops a player in the summer with years left on his deal, then wins him in the auction. Hometown discount? | Yes (he was there from the deadline until he became a free agent), and it still pays his dead cap | no | Your league's call. To refuse it, take the 🏠 off that player on the Commissioner page. |
 
 ## How long the auction will take
 

@@ -666,6 +666,7 @@
     if (auto) S.paused.auto = 1;   // the room or its server paused it (a round with nobody put up, an outage, a restore), not the commissioner
     S.lots.forEach(function (l) { S.paused.rem[l.id] = A.awakeBetween(S.settings, at, l.ends); });
     if (S.turn && S.turn.ends) S.paused.turn = A.awakeBetween(S.settings, at, S.turn.ends);
+    delete S.dry;   // the wait on an empty board starts over at the resume: nobody could nominate in between
     logE(S, at, { k: 'pause', cm: auto ? undefined : 1, x: why });
   }
   function armTurn(S, at) {
@@ -737,6 +738,8 @@
     var changed = false;
     if (S.status === 'setup' && S.settings.startAt && at >= S.settings.startAt && !S.paused) { startAuction(S, at, null); changed = true; }
     if (S.status !== 'live' || S.paused) return changed;
+    // somebody was put up since: the wait on an empty board starts over once it's empty again (he may be sold in this very tick)
+    if (S.dry && S.lots.length) { delete S.dry; changed = true; }
     // something moved while bids were closed overnight (the commissioner's bid, an undo, a budget): the standing max bids answer
     // now, before any lot can close
     if (S.wait && (S.settings.sleepBids || !A.asleep(S.settings, at))) { var wg = ++S.ng; resolveAll(S, at, wg); sealGroup(S, wg); changed = true; }
@@ -1088,7 +1091,7 @@
         if (S.status === 'done') return 'The auction is already over';
         if (S.status === 'setup') return 'The auction hasn\'t started yet';
         if (S.lots.length) return 'Close or take down the ' + S.lots.length + ' open lot' + (S.lots.length === 1 ? '' : 's') + ' first';
-        S.status = 'done'; S.turn = null; S.paused = null; logE(S, at, { k: 'end', cm: 1 }); return '';
+        S.status = 'done'; S.turn = null; S.paused = null; delete S.dry; logE(S, at, { k: 'end', cm: 1 }); return '';
       case 'cm.reopenAuction':
         if (S.status !== 'done') return 'The auction isn\'t over';
         S.status = 'live'; logE(S, at, { k: 'start', cm: 1, x: 'reopened by the commissioner' });

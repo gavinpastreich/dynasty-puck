@@ -34,7 +34,7 @@ if (PART) (async () => {
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|live-data' from origin 'null' has been blocked by CORS/.test(m.text())) errs.push(m.text()); });   // (GitHub's answer without the header: over its hourly limit, or kept away from a page opened as a file)
   const go = async (r, w) => { await page.goto(URL + r); await page.waitForTimeout(w || 1200); };
   const q = (sel) => page.evaluate((s) => document.querySelectorAll(s).length, sel);
   const pickOpt = (sel, i) => page.evaluate(([s, i]) => { const e = document.querySelector(s); e.selectedIndex = i; e.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, i]);
@@ -219,7 +219,7 @@ if (PART) (async () => {
 
   // ---- Dashboard: your week, the to-do list, every matchup this week
   await go('home', 3500);
-  ok(await page.evaluate(() => !!document.querySelector('.hero.yw') && document.querySelectorAll('.yw-todo li').length >= 1), 'dashboard: your-week panel with a to-do list');
+  ok(await page.evaluate(() => !!document.querySelector('.hero.yw') && document.querySelectorAll('.needs .needs-l li, .needs .needs-ok').length >= 1), 'dashboard: your-week panel, and what needs you today');
   ok(await page.evaluate(() => { const n = document.querySelectorAll('.mini-board .mg').length; return n === 0 || n === DP.E.teams.length / 2; }), 'dashboard: one card per matchup this week');
   // ---- Team Hub: header, season strip, section buttons
   await go('team', 3500);
@@ -417,7 +417,7 @@ if (PART) (async () => {
   await go('windows', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('.trg li').length === DP.E.teams.length && document.querySelectorAll('.trg-m').length === DP.E.teams.length), 'contention windows: dynasty range for every team');
   await go('home', 4000);
-  ok(await page.evaluate(() => DP.E.nowWeek() === null || DP.E.nowWeek() < 0 || [...document.querySelectorAll('.yw-todo li')].some((li) => /^🌙\s*Today:/.test(li.innerText.trim())) || !document.querySelector('.yw-todo')), 'dashboard: who plays today');
+  ok(await page.evaluate(() => DP.E.nowWeek() === null || DP.E.nowWeek() < 0 || [...document.querySelectorAll('.yw-todo li')].some((li) => /^(🌙\s*)?Today:/.test(li.innerText.trim())) || !document.querySelector('.yw-todo')), 'dashboard: who plays today');
   await go('fa', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('#fa-rise .uslist li').length > 0), 'free agents: on the rise');
   await go('player/' + encodeURIComponent(await page.evaluate(() => DP.E.P.find((p) => !p.G && p.dep && p.dep.ln === 'F1' && DP.linemates(p).line.length === 2).id)), 2000);
@@ -825,7 +825,8 @@ if (PART) (async () => {
     // opened from files here, which a route can't rewrite, so the flag goes on as data/league.js sets DP.league
     await fc.addInitScript(() => { window.DP = window.DP || {}; let L; Object.defineProperty(window.DP, 'league', { configurable: true, enumerable: true, get: () => L, set: (v) => { if (v && v.fantrax) v.fantrax.keyed = true; L = v; } }); });
     const mock = await (async () => {
-      const t = await browser.newPage(); await t.route('https://www.fantrax.com/**', (r) => r.abort()); await t.goto(URL + 'rules'); await t.waitForTimeout(800);
+      const t = await browser.newPage(); await t.route(/^https:/, (r) => r.abort());   // the nightly rosters: with the live ones, a real pickup since then counted as a third change
+      await t.goto(URL + 'rules'); await t.waitForTimeout(800);
       const v = await t.evaluate(() => {
         const ids = DP.league.fantrax.teamIds, ST = { A: 'ACTIVE', R: 'RESERVE', M: 'MINORS', IR: 'INJURED_RESERVE' }, lw = DP.E.lockWeek(), out = { at: new Date().toISOString(), period: lw === null ? DP.E.NW : lw + 1, rosters: {}, standings: null };
         Object.keys(ids).forEach((tid) => {

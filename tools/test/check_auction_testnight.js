@@ -70,6 +70,9 @@ async function testAuction() {
   // a restart in the middle keeps it all
   p.kill('SIGKILL'); await new Promise((r) => p.once('exit', r)); run(PORT, dir); await until(() => call('GET', '/api/hello').catch(() => null), 10000);
   const w3 = await view(aa); ok(w3 && w3.settings.test && w3.created === v.created, 'a crash and restart after starting over: the same test goes on');
+  // the real auction, set up on the same server afterwards: nothing of the test comes along
+  const re = await call('POST', '/api/setup', cm, { key, confirm: 'START OVER', setup: doc(false) }), rv = await view(re.token);
+  ok(re.ok && !rv.settings.test && rv.bots === undefined && !rv.reports && !(await call('GET', '/api/reports', re.token)).reports.length && !fs.existsSync(path.join(dir, 'setup.json')), 'the real auction set up where the test was: no computer teams, none of the test\'s problem reports: ' + (re.err || rv.reports));
 }
 async function realAuction() {
   const dir = path.join(TMP, 'b'), port = PORT + 1, p = run(port, dir), call = caller(port);
@@ -93,6 +96,8 @@ async function starter() {
   const link = await until(() => (/(https:\/\/\S+#\/auction-setup\?server=\S+)/.exec(p.out) || [])[1], 25000); ok(!!link, 'it prints the setup link: ' + p.out.slice(-300)); if (!link) return;
   const q = new URLSearchParams(link.split('?')[1]); ok(q.get('server') === 'https://some-plain-words-here.trycloudflare.com' && q.get('test') === '1' && link.startsWith('https://gavinpastreich.github.io/dynasty-puck/staging/#'), 'with the public address, for a test, on the staging site');
   const call = caller(port), su = await call('POST', '/api/setup', null, { key: q.get('key'), setup: doc(true) }); ok(su.ok, 'the key in it sets the auction up');
+  const lan = Object.values(os.networkInterfaces()).flat().find((x) => x.family === 'IPv4' && !x.internal);
+  if (lan) ok(!await fetch('http://' + lan.address + ':' + port + '/api/hello', { signal: AbortSignal.timeout(4000) }).then(() => 1, () => 0), 'only the tunnel reaches the server, not the rest of the Wi-Fi (who could make up the address the password limits count)');
   const cors = async (o) => (await fetch('http://127.0.0.1:' + port + '/api/hello', { headers: { Origin: o } })).headers.get('access-control-allow-origin');
   ok(await cors('https://gavinpastreich.github.io') === 'https://gavinpastreich.github.io' && await cors('https://evil.example') === 'https://gavinpastreich.github.io', 'only the league\'s site may use the server from a browser');
   ok(!!await until(() => /running, \d+ up, \d+ sold/.test(p.out), 8000), 'a line now and then says it\'s alive');

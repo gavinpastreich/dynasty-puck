@@ -24,12 +24,15 @@ global.window = global;
 (0, eval)(fs.readFileSync(path.join(ROOT, 'data', 'league.js'), 'utf8'));
 const DP = global.DP, L = DP.league, F = L.fantrax || {}, codeOf = F.teamIds || {};
 
+let fxBusy = false;   // Fantrax answered HTTP 429: no more requests to it from this run
 async function getJSON(url, tries) {
+  if (fxBusy && url.startsWith(FX)) return null;
   for (let i = 0; i < (tries || 3); i++) {
     try {
       const r = await fetch(withKey(url), { headers: Object.assign({ 'User-Agent': UA, Accept: 'application/json' }, FXK && url.startsWith(FX) ? { [FXK_H]: FXK } : {}), signal: AbortSignal.timeout(30000) });
       if (r.ok) return await r.json();
       if (r.status === 404) return null;
+      if (r.status === 429 && url.startsWith(FX)) { fxBusy = true; return null; }   // too many requests: leave Fantrax alone
     } catch (e) { /* retry */ }
     await new Promise((res) => setTimeout(res, 1500 * (i + 1)));
   }
@@ -62,7 +65,8 @@ async function rosters() {
   const per = ((info && info.rosterPeriods) || []).map((p) => ({ n: p.number, t: Date.parse(String(p.startDate).replace(/\.0([+-]\d\d)(\d\d)$/, '$1:$2')) }));
   const next = per.length ? (per.find((p) => p.t > built) || per[per.length - 1]).n : null;
   const fx = await getJSON(FX + 'getTeamRosters?leagueId=' + F.id + (next ? '&period=' + next : ''));
-  if (!fx || !fx.rosters) { c.skip = Object.keys(codeOf).length; return c; }
+  // no rosters, or another week's: not checked, instead of a list of differences that aren't there
+  if (!fx || !fx.rosters || (next && fx.period != null && String(fx.period) !== String(next))) { c.skip = Object.keys(codeOf).length; return c; }
   if (next) c.label += ' (week ' + next + ')';
   const byId = {}; DP.players.forEach((p) => { byId[fid(p)] = p; });
   Object.keys(fx.rosters).forEach((tid) => {

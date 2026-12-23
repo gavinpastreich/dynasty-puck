@@ -375,9 +375,10 @@
       if (!L.w.length) h += '<div class="callout">Your page is empty. Press <b>＋ Add widgets</b> or pick a preset.</div>';
       if (!shared && DP.favs && DP.tabRoutes) {
         var fv = DP.favs(), tr = DP.tabRoutes(), opts = function (sel) { return (DP.NAV || []).map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (p) { return '<option value="' + esc(p[0]) + '"' + (p[0] === sel ? ' selected' : '') + '>' + p[1] + ' ' + esc(p[2]) + '</option>'; }).join('') + '</optgroup>'; }).join(''); };
-        h += '<details class="u-mt card mp-cust"><summary><b>' + ui.icon('sliders') + ' Customize the site</b> <span class="small muted">favorites in the menu, the phone tab bar</span></summary>' +
+        h += '<details class="u-mt card mp-cust"><summary><b>' + ui.icon('sliders') + ' Customize the site</b> <span class="small muted">favorites in the menu, the phone tab bar, what tapping a player does</span></summary>' +
           '<h3 class="u-mts small">Favorites</h3><p class="small muted">Pinned at the top of the menu. You can also tap the ☆ next to any page in the menu.</p><div class="mw-pages">' + (DP.NAV || []).map(function (g) { return g[1].map(function (p) { return '<label class="small"><input type="checkbox" data-favpick="' + esc(p[0]) + '"' + (fv.indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + p[1] + ' ' + esc(p[2]) + '</label>'; }).join(''); }).join('') + '</div>' +
-          '<h3 class="u-mt small">Phone tab bar</h3><p class="small muted">The four pages in the bar at the bottom of the screen on a phone (the last button always opens the menu).</p><div class="mp-tabs">' + tr.map(function (r, i) { return '<label class="small">' + (i + 1) + ' <select data-tab="' + i + '">' + opts(r) + '</select></label>'; }).join('') + '<button class="btn sm ghost" id="mp-tabreset">Reset</button></div></details>';
+          '<h3 class="u-mt small">Phone tab bar</h3><p class="small muted">The four pages in the bar at the bottom of the screen on a phone (the last button always opens the menu).</p><div class="mp-tabs">' + tr.map(function (r, i) { return '<label class="small">' + (i + 1) + ' <select data-tab="' + i + '">' + opts(r) + '</select></label>'; }).join('') + '<button class="btn sm ghost" id="mp-tabreset">Reset</button></div>' +
+          (DP.quickSettingsHtml ? '<h3 class="u-mt small">Player names</h3>' + DP.quickSettingsHtml() : '') + '</details>';
       }
       el.innerHTML = h;
       var grid = U.qs('#mp-grid', el);

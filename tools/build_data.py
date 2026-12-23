@@ -1951,7 +1951,14 @@ def team_caps(snap, moves):
             ("" if abs(a - b) < 0.001 else f"  ! the move log adds up to {b:+.2f}M"))
     if abs(sum(adj.values())) > 0.001:
         log(f"  ! team caps don't net to zero ({sum(adj.values()):+.2f}M): a cap was changed outside a trade")
-    return {t: [v] + [0] * (len(YEARS) - 1) for t, v in adj.items()}
+    out = {t: [v] + [0] * (len(YEARS) - 1) for t, v in adj.items()}
+    nxt = (snap.get("ahead") or {}).get("caps") or {}   # Fantrax's renewed league (FX.hold_season): next season's traded cap
+    nb = FX.cap_base(nxt)
+    for t, v in sorted(nxt.items()):
+        if v != nb:
+            out.setdefault(t, [0] * len(YEARS))[1] = round((v - nb) / 1e6, 3)
+            log(f"  $ cap traded {t}: {(v - nb) / 1e6:+.2f}M for {YEARS[1]} (Fantrax's {snap['ahead']['year']} league)")
+    return out
 
 
 def apply_fantrax_league(league, weeks, players, snap, moves):

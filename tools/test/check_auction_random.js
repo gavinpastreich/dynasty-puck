@@ -155,7 +155,16 @@ function after(C, rec, pre, room0, bad) {
   });
   S.teams.forEach((x) => { const r = A.room(S, x.t), sum = A.results(S).filter((y) => y.t === x.t).reduce((s, y) => s + y.pay, 0); if (sum !== r.paid || r.money !== x.budget - r.paid - r.lead) bad('Team ' + x.t + '\'s sums: results ' + sum + ', paid ' + r.paid); });
   // nominations by tokens: only the commissioner's changes make or lose any
-  if (S.status === 'live' && pre.status === 'live' && st.nomMode === 'tokens' && pre.settings.nomMode === 'tokens' && !(a.type === 'cm.team' && a.tok != null) && tokens(S) !== tokens(pre)) bad('nominations held and out went from ' + tokens(pre) + ' to ' + tokens(S));
+  // (or, when they go to the winner, a board empty for a while: each team with room and none left gets exactly one)
+  const more = tokens(S) - tokens(pre), given = S.teams.filter((x) => S.tok[x.t] !== pre.tok[x.t]);
+  if (rec.tick && more > 0 && !pre.lots.length && !S.lots.length && st.tokenTo === 'winner' && given.length === more && given.every((x) => !pre.tok[x.t] && S.tok[x.t] === 1 && A.canTurn(S, x.t))) {
+    C.n.refill = (C.n.refill || 0) + 1;
+    if (S.teams.some((x) => !S.tok[x.t] && A.canTurn(S, x.t))) bad('an empty board gave some teams a nomination and left another without');
+    if (awake(S, C.empty, at) < C.need - 1) bad('an empty board gave nominations out after ' + awake(S, C.empty, at) / 1000 + ' s, not ' + C.need / 1000);
+  } else if (S.status === 'live' && pre.status === 'live' && st.nomMode === 'tokens' && pre.settings.nomMode === 'tokens' && !(a.type === 'cm.team' && a.tok != null) && more) bad('nominations held and out went from ' + tokens(pre) + ' to ' + tokens(S));
+  // since when nobody has been up with the auction running, and how long that has to last before nominations are given out
+  const gap = Math.min(st.extSecs || st.openSecs, 3600) * 1000;
+  if (S.lots.length || pre.lots.length || S.paused || pre.paused || S.status !== 'live' || pre.status !== 'live') { C.empty = at; C.need = gap; } else C.need = (a.patch || {}).sleep ? 0 : Math.min(C.need, gap);
   // lots: prices go up, clocks move only as the rules say
   const plain = !S.paused && !pre.paused && a.type !== 'cm.clock' && a.type !== 'cm.undo' && !(a.type === 'cm.settings');
   S.lots.forEach((L) => {
