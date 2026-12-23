@@ -1935,7 +1935,7 @@
   AU.noMaxTxt = noMaxTxt;
   // the rules in a line, for the folded form
   function rulesLine(s, noClocks) {
-    return 'bids from ' + fm(s.minBid) + ' in steps of ' + fm(s.step) + (noClocks ? '' : ' · ' + clocksTxt(s)) + ' · ' + (s.nomMode === 'turns' ? 'teams put players up in turns' : plural(s.nomPerTeam, 'player') + ' up a team') + (s.maxLots ? ', ' + s.maxLots + ' at once' : '') + ' · ' + (s.sleep.on ? 'clocks stop from ' + A.hhmm(s.sleep.from) + ' to ' + A.hhmm(s.sleep.to) : 'no overnight pause') + (s.lockRules ? ' · locked at the start' : '');
+    return 'bids from ' + fm(s.minBid) + ' in steps of ' + fm(s.step) + (noClocks ? '' : ' · ' + clocksTxt(s)) + ' · ' + (s.nomMode === 'turns' ? 'teams put players up in turns' : plural(s.nomPerTeam, 'player') + ' up per team') + (s.maxLots ? ', ' + s.maxLots + ' at once' : '') + ' · ' + (s.sleep.on ? 'clocks stop from ' + A.hhmm(s.sleep.from) + ' to ' + A.hhmm(s.sleep.to) : 'no overnight pause') + (s.lockRules ? ' · locked at the start' : '');
   }
   // o: {locked: the rules were locked and the auction has started}
   function rulesHtml(s, o) {
