@@ -143,9 +143,9 @@
         var others = E.teams.filter(function (t) { return t !== me; });
         var call = x.r >= weakN ? others.slice().sort(function (a, b) { return S.rank[a][c] - S.rank[b][c]; }).slice(0, 3).map(function (t) { return esc(U.teamAbbr(t)) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(', ')
           : x.r <= strongN ? others.slice().sort(function (a, b) { return S.rank[b][c] - S.rank[a][c]; }).slice(0, 3).map(function (t) { return esc(U.teamAbbr(t)) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(', ') : '';
-        return '<tr><td><a class="catlnk" href="' + U.hash('cats', null, { v: S.mode, cat: c, team: me, view: 'drill' }) + '"><b>' + esc(x.cat.l) + '</b></a> <span class="faint small">' + esc(x.cat.name) + '</span></td><td><span class="badge ' + v[0] + '">' + v[1] + ' · ' + U.ord(x.r) + '</span></td>' +
+        return '<tr><td class="cw-s"><a class="catlnk" href="' + U.hash('cats', null, { v: S.mode, cat: c, team: me, view: 'drill' }) + '"><b>' + esc(x.cat.l) + '</b></a> <span class="faint small">' + esc(x.cat.name) + '</span></td><td><span class="badge ' + v[0] + '">' + v[1] + ' · ' + U.ord(x.r) + '</span></td>' +
           (H.nReg ? '<td class="num">' + fmt(c, H.avg[me][c]) + '</td><td class="num">' + U.ord(H.rankT[me][c]) + '</td><td class="num">' + recTxt(H.rec[me][c]) + '</td><td class="num">' + U.pct(H.ap[me][c]) + '</td>' : '') +
-          '<td class="num">' + fmt(c, P.avg[me][c]) + '</td><td class="num">' + U.ord(P.rank[me][c]) + '</td><td class="small">' + (call ? (x.r >= weakN ? 'has it: ' : 'needs it: ') + call : '') + '</td></tr>';
+          '<td class="num">' + fmt(c, P.avg[me][c]) + '</td><td class="num">' + U.ord(P.rank[me][c]) + '</td><td class="small nw">' + (call ? (x.r >= weakN ? 'has it: ' : 'needs it: ') + call : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     if (H.nReg) {
       var w = H.wl[me], lk = H.luck[me];
@@ -167,9 +167,9 @@
         var a = ['p:' + (theirs[0] ? theirs[0].p.id : '') + '>' + me, 'p:' + (mine[0] ? mine[0].p.id : '') + '>' + f.t].filter(function (x) { return x.indexOf('p:>') !== 0; }).join('|');
         return '<tr' + (fi >= 5 ? ' class="xrow"' : '') + '><td>' + U.teamChip(f.t, { link: 1, b: 1 }) + '<br>' + (DP.tierBadge ? DP.tierBadge(f.t) : '') + '</td>' +
           '<td>' + ui.meter(f.score / max, f.score / max > 0.66 ? 'good' : '', 'Fit ' + U.fmt(f.score, 1)) + '<span class="faint small">' + U.fmt(f.score, 1) + '</span></td>' +
-          '<td>' + (f.get.map(function (x) { return chip(x, false); }).join(' ') || '<span class="faint small">nothing clear</span>') + '</td>' +
-          '<td>' + (f.give.map(function (x) { return chip(x, true); }).join(' ') || '<span class="faint small">nothing clear</span>') + '</td>' +
-          '<td class="small">' + (theirs.map(pl).join('<br>') || '') + '</td><td class="small">' + (mine.map(pl).join('<br>') || '') + '</td>' +
+          '<td class="cw-n">' + (f.get.map(function (x) { return chip(x, false); }).join(' ') || '<span class="faint small">nothing clear</span>') + '</td>' +
+          '<td class="cw-n">' + (f.give.map(function (x) { return chip(x, true); }).join(' ') || '<span class="faint small">nothing clear</span>') + '</td>' +
+          '<td class="small cw-l">' + (theirs.map(pl).join('<br>') || '') + '</td><td class="small cw-l">' + (mine.map(pl).join('<br>') || '') + '</td>' +
           '<td><a class="btn sm" href="' + U.hash('trade', null, a ? { t: me + ',' + f.t, a: a } : { t: me + ',' + f.t }) + '">Build trade</a></td></tr>';
       }).join('') + '</tbody></table></div>' + (fits.length > 5 ? '<div class="tbl-more"><button class="btn sm" data-xrows>Show all ' + fits.length + ' teams</button></div>' : '') + '<p class="small muted">"Build trade" opens the Trade Machine with the first player from each side loaded; it then shows market value, what the deal is worth to each team, and the cap.</p></div>';
     return h;

@@ -274,7 +274,7 @@ a.chip, button.chip { border-radius: var(--r-full); }
 .tbl-wrap.more-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), rgba(0, 0, 0, .2));
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), rgba(0, 0, 0, .2)); }
 .tbl-wrap.more-r:focus-visible { -webkit-mask-image: none; mask-image: none; }
-.tbl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.tbl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; } .tbl-tools[hidden] { display: none; }
 .tbl-tools .grow { flex: 1; }
 .tbl-tools input[type=search] { width: 220px; max-width: 100%; }
 .tbl-tools label { display: inline-flex; align-items: center; gap: 6px; }
