@@ -98,13 +98,14 @@
       if (q.p) { report(el, V, q.p, +q.y || DP.E.Y0 + 1); return; }
       var tab = q.tab === 'b' + DP.yr(1) ? 'c27' : q.tab || 'c27';
       var nNews = D ? Object.keys(D.news || {}).reduce(function (s, k) { return s + D.news[k].length; }, 0) : 0;
-      var h = '<div class="page-head"><h1>' + ui.icon('draft') + 'Draft Center</h1><p class="sub">The ' + DP.yr(1) + ' NHL draft class followed all season: Tankathon\'s live board' + (D && D.tkUpdated ? ' (updated ' + esc(day(D.tkUpdated)) + ')' : '') + ', NHL Central Scouting once it publishes, this season\'s stats, who is rising and falling, and headlines from ' + (D ? D.sources.length + ' ' : '') + 'public sources. Plus the ' + DP.yr(0) + ' class this season, the league\'s own rookie drafts and early ' + DP.yr(2) + ' and ' + DP.yr(3) + ' boards. <a href="#/mock">Run a mock of the ' + DP.yr(1) + ' league draft →</a></p></div>';
-      h += '<div class="tabs" role="tablist">' + [['c27', DP.yr(1) + ' class'], ['news', 'News wire' + (nNews ? ' (' + nNews + ')' : '')], ['nhl26', DP.yr(0) + ' NHL Draft'], ['league', 'League drafts'], ['b' + DP.yr(2), DP.yr(2) + ' watch'], ['b' + DP.yr(3), DP.yr(3) + ' watch']].map(function (t) {
+      var h = '<div class="page-head"><h1>' + ui.icon('draft') + 'Draft Center</h1><p class="sub">' + (tab === 'day' ? 'The league\'s ' + DP.yr(1) + ' prospect draft, pick by pick: who is on the clock, who is left, and who took whom. The draft itself runs on Fantrax.</p></div>' : 'The ' + DP.yr(1) + ' NHL draft class followed all season: Tankathon\'s live board' + (D && D.tkUpdated ? ' (updated ' + esc(day(D.tkUpdated)) + ')' : '') + ', NHL Central Scouting once it publishes, this season\'s stats, who is rising and falling, and headlines from ' + (D ? D.sources.length + ' ' : '') + 'public sources. Plus the ' + DP.yr(0) + ' class this season, the league\'s own rookie drafts and early ' + DP.yr(2) + ' and ' + DP.yr(3) + ' boards. <a href="#/mock">Run a mock of the ' + DP.yr(1) + ' league draft →</a></p></div>');
+      h += '<div class="tabs" role="tablist">' + [['c27', DP.yr(1) + ' class'], ['day', 'Draft day'], ['news', 'News wire' + (nNews ? ' (' + nNews + ')' : '')], ['nhl26', DP.yr(0) + ' NHL Draft'], ['league', 'League drafts'], ['b' + DP.yr(2), DP.yr(2) + ' watch'], ['b' + DP.yr(3), DP.yr(3) + ' watch']].map(function (t) {
         return '<button role="tab" aria-selected="' + (t[0] === tab) + '" class="' + (t[0] === tab ? 'on' : '') + '" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="dc-body"></div>';
       el.innerHTML = h;
       U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('draft', null, { tab: b.dataset.tab === 'c27' ? undefined : b.dataset.tab }); }); });
       var body = U.qs('#dc-body', el);
-      if (tab === 'news') newsTab(body, V, q);
+      if (tab === 'day') DP.draftDay.render(body, q);   // pages-draftday.js
+      else if (tab === 'news') newsTab(body, V, q);
       else if (tab === 'nhl26') nhl26Tab(body);
       else if (tab === 'league') leagueDrafts(body, q);
       else if (tab === 'b' + DP.yr(2) || tab === 'b' + DP.yr(3)) boardTab(body, +tab.slice(1));
@@ -435,7 +436,7 @@
   };
   DP.mockProjectionReady = function () { return !!(projCache && projCache.v === DP.E.version && projCache.D === DP.draft); };
 
-  DP._mock = { pool: mockPool, order: mockOrder, needs: needs, aiPick: aiPick, pickFor: pickFor, run: mockRun, odds: oddsFrom }; // for tools/test/check_draft.js
+  DP._mock = { pool: mockPool, order: mockOrder, needs: needs, aiPick: aiPick, pickFor: pickFor, run: mockRun, odds: oddsFrom, href: reportHref, line: line, move: moveHtml }; // for tools/test/check_draft.js and Draft day (pages-draftday.js)
 
   var mockState = null;
   DP.pages.mock = {
