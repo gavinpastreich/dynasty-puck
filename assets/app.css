@@ -1932,6 +1932,7 @@ main:has(.aur-door) #aur-bar ~ *, main:has(.aur-door) .page-head .sub { display:
 .aur-star + .aur-pl1 { display: inline-block; max-width: calc(100% - 40px); vertical-align: middle; } /* a long name wraps beside its star, not under it */
 @media (pointer: coarse) { table.t td .aur-pl1 .plink { padding: 4px 0; margin: 0; } }
 .aur-pcard { margin-right: 44px; }
+.aurapp button.chip.on { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
 /* the board: sized off its own width, so it fills a TV and still reads on a laptop */
 .aur-board { container-type: inline-size; background: var(--bg); color: var(--ink); }
 .aur-board:fullscreen { padding: 1.2vw; overflow: auto; }
