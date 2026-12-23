@@ -216,7 +216,10 @@ E.teams.forEach((t) => {
   delete guy.inj;
   E.teams.forEach((t) => {
     const c = E.lineupCheck(t, lw);
-    if (c) ok(c.start.every((x) => !E.injuredOut(x.p, lw)) && c.opt.lu.F.concat(c.opt.lu.D, c.opt.lu.G).every((x) => !E.injuredOut(x.p, lw)), `lineup check never suggests an injured player (${t})`);
+    // someone hurt keeps his place only when nobody healthy on the bench can take it (a short roster in September)
+    const io = c ? c.opt.lu.F.concat(c.opt.lu.D, c.opt.lu.G).map((x) => x.p) : [], can = (a, b) => (a.G || b.G ? !!a.G === !!b.G : ['F', 'D'].some((k) => a.pos.includes(k) && b.pos.includes(k)));
+    const spare = E.rosters[t].filter((p) => p.r && p.fs === 'R' && !io.includes(p) && !E.injuredOut(p, lw) && E.games(p, lw).N);
+    if (c) ok(c.start.every((x) => !E.injuredOut(x.p, lw)) && io.every((p) => !E.injuredOut(p, lw) || (p.fs === 'A' && !spare.some((q) => can(p, q)))), `lineup check never suggests an injured player (${t})`);
   });
   const d0 = E.dataDay();
   E.P.filter((p) => p.gm && p.ct === 'MNR').forEach((p) => {
