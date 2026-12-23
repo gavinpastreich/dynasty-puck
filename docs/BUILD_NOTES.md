@@ -3976,3 +3976,11 @@ Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the s
   `tools/research/young_k.py [--past]`; numbers in docs/wip/model-changes.md, 7. `asof.py` has the same rule and rebuilds the build's rates.
 - A local build without the network needs these in tools/cache first (through tools/nhl_api.py), or it says "no games yet" and stops: the date
   ranges `<Sep 1>_<yesterday>`, the last 14 days, this week so far, and `team_games()` of this season and the last.
+
+## Backtests with more than our 84 matchups (2026-12-23)
+- `tools/research/pairs_check.py`: any model change scored on every pairing of the locked lineups (91 a week), ranges over teams and weeks. Use
+  it before `calib_weeks.py`'s 84 matchups, which are too few for anything small.
+- `tools/research/practice_leagues.py`: made-up leagues of real players' past weeks for `E.simSeason`'s `noise`. 0.035 stays (5% as good,
+  0% and 7% worse). `past_weeks.py --fetch` first.
+- `tools/research/goalie_shots.py`: GAA = (1 - SV%) x shots faced (his and his team's), better in five past seasons, not in our lineups. Re-run in
+  February; `asof_weeks.py --cfg '{"gsa":[20,1,1]}'` then `pairs_check.py` for our own weeks. Everything tried and left alone: model-changes.md, 8.
