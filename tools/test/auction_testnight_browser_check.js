@@ -41,6 +41,9 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   const msg = await cm.evaluate(() => navigator.clipboard.readText()); console.log('    ' + msg.split('\n').slice(0, 6).join('\n    '));
   const pws = msg.split('\n').filter((l) => /^.+: \S+$/.test(l) && !/^http/.test(l) && !/Dynasty Puck/.test(l)).map((l) => l.match(/^(.+): (\S+)$/).slice(1));
   ok(pws.length === 14 && !/ommissioner/.test(msg) && /auction-setup\?server=/.test(msg), 'the group message has the link and 14 passwords, not the commissioner\'s (' + pws.length + ')');
+  // set up with contract calls, the same message asks for them (it said a test has none)
+  await cm.evaluate(() => { DP.AU.pw.calls = true; }); await cm.click('#aur-pwgc'); const msg2 = await cm.evaluate(() => { DP.AU.pw.calls = false; return navigator.clipboard.readText(); });
+  ok(/no contract calls/.test(msg) && !/no contract calls/.test(msg2) && /say which of your players you keep/.test(msg2), 'the group message says whether this test has contract calls');
   const gl = (/http\S+\.pdf/.exec(msg) || [])[0], gp = gl ? await fetch(gl).then(async (r) => [r.status, (await r.arrayBuffer()).byteLength], () => [0, 0]) : [0, 0]; ok(gp[0] === 200 && gp[1] > 1e5, 'the group message links to the quick guide, and it opens (' + gp + ')');
   await cm.click('#aur-pwcp'); const all = await cm.evaluate(() => navigator.clipboard.readText()); ok(leave && /Commissioner: \S+/.test(all) && await cm.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return !e.defaultPrevented; }), 'leaving the page asks until the commissioner\'s password is copied too');
   // the same page as a QR code, for a room full of phones: what's drawn is the link in the message
