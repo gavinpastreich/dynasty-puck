@@ -275,6 +275,13 @@
   // the pointer or the keyboard is on the message; when the control that was pressed from the keyboard is gone, the button
   // gets the focus. Use this instead of asking "are you sure?"
   var undoing = null, lastAct = { mark: null, key: false };
+  // a message with a way to what it is about ("Added to your watchlist · See the list")
+  U.toastLink = function (msg, label, href) {
+    var t = U.qs('#toast'); if (!t) return; U.toast(msg, 6000);
+    var a = document.createElement('a'); a.className = 'btn sm'; a.href = href; a.textContent = label;
+    a.addEventListener('click', function () { clearTimeout(U._tt); t.style.display = 'none'; });
+    t.appendChild(document.createTextNode(' ')); t.appendChild(a);
+  };
   U.undo = function (msg, back) {
     var t = U.qs('#toast'); if (!t) return;
     U.toast(msg, 8000); U.say('Undo with Control Z');

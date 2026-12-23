@@ -101,7 +101,7 @@
       ui.pill(p.ct) + ' ' + (p.gm ? U.m(p.sal26) : '') + (p.act27 ? ' <span class="badge warn" title="On the ' + DP.yr(1) + ' offseason action list">' + DP.yr(1) + ' decision</span>' : '') + ui.depBadge(p) + '</div>' +
       DP.injLine(p) + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-      '<button class="btn sm" data-cmp="' + esc(p.id) + '">＋ Compare</button>' +
+      (DP.watch && DP.watchKey ? DP.watch.btn(DP.watchKey(p)) : '') + '<button class="btn sm" data-cmp="' + esc(p.id) + '">＋ Compare</button>' +
       (p.gm ? '<a class="btn sm" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a><a class="btn sm" href="' + U.hash('finder', null, { p: p.id }) + '">' + ui.icon('search') + 'Trade finder</a>' : '') +
       (full ? '' : '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full page</a>') + DP.chat.btn('player', p.id, 'Copy') + '</div></div>' + (DP.notes ? DP.notes.box(p) : '');
 
@@ -322,15 +322,15 @@
     return (simCache[key] = { ks: ks, m: m, sd: sd, pool: pool });
   }
   // section chips for the player page: one per card heading, short labels for the usual ones
-  var JUMP = [[/so far vs projection|projection/i, 'This season'], [/Dynasty outlook/i, 'Outlook'], [/contract decision/i, 'Contract'], [/category history/i, 'Stats history'], [/^Game log/i, 'Games'], [/Development curve/i, 'Development'], [/Career by league/i, 'Career'], [/Trade market/i, 'Market'], [/Plays like/i, 'Plays like'], [/seasons like his/i, 'Comps'], [/^Moves in Dynasty Puck/i, 'League moves'], [/in Dynasty Puck/i, 'In our league'], [/moves in the league|transactions/i, 'Moves']];
+  var JUMP = [[/so far vs projection|projection/i, 'This season'], [/Dynasty outlook/i, 'Outlook'], [/^Contract by season/i, 'Contract'], [/category history/i, 'Stats history'], [/^Game log/i, 'Games'], [/Development curve/i, 'Development'], [/Career by league/i, 'Career'], [/Trade market/i, 'Market'], [/Plays like/i, 'Plays like'], [/seasons like his/i, 'Comps'], [/^Moves in Dynasty Puck/i, 'League moves'], [/in Dynasty Puck/i, 'In our league'], [/moves in the league|transactions/i, 'Moves']];
   DP.playerJump = function (el, box) {
-    var heads = function () { return U.qsa('.card h2, .card h3', el).filter(function (h) { var c = h.closest('.card'); return c && h === c.querySelector('h2, h3'); }); }, hs = heads();
+    var heads = function () { return U.qsa('.card h2, .card h3', el).filter(function (h) { var c = h.closest('.card'); return c && (h.id === 'pc-cy' || (h === c.querySelector('h2, h3') && !/contract decision/i.test(h.textContent))); }); }, hs = heads();
     box.hidden = hs.length < 4; if (box.hidden) { box.innerHTML = ''; return; }
     box.innerHTML = hs.map(function (h, i) {
       var t = h.textContent.replace(/^[^A-Za-z0-9]+/, '').trim(), m = JUMP.filter(function (j) { return j[0].test(t); })[0];
       return '<button type="button" class="chip" data-jump="' + i + '">' + esc(m ? m[1] : t.split(/[:·(]/)[0].trim().split(' ').slice(0, 3).join(' ')) + '</button>';
     }).join('');
-    U.qsa('[data-jump]', box).forEach(function (b) { b.addEventListener('click', function () { var h = hs[+b.dataset.jump]; if (!el.contains(h)) h = heads()[+b.dataset.jump];   /* a card drawn again since (Splits in the game log) has a new heading */ if (h) DP.unfold(h); var cy = b.textContent === 'Contract' && U.qs('#pc-cy', el); if (h) (cy && cy.offsetParent ? cy : h.closest('.card')).scrollIntoView({ behavior: U.glide(), block: 'start' }); }); });
+    U.qsa('[data-jump]', box).forEach(function (b) { b.addEventListener('click', function () { var h = hs[+b.dataset.jump]; if (!el.contains(h)) h = heads()[+b.dataset.jump];   /* a card drawn again since (Splits in the game log) has a new heading */ if (h) DP.unfold(h); if (h) (h.id === 'pc-cy' ? h : h.closest('.card')).scrollIntoView({ behavior: U.glide(), block: 'start' }); }); });
   };
   DP.similarPlayers = function (p, n) {
     if (!p || !p.r) return [];

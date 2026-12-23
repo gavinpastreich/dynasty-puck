@@ -279,7 +279,7 @@
       var E = E0(), P = E.picksOf(t).slice().sort(function (a, b) { return a.year - b.year || a.round - b.round; });
       box.innerHTML = list(P.map(function (pk) { return li(esc(E.pickLabel(pk)), '~#' + E.pickOverall(pk) + ' · value ' + U.fmt(E.pickValue(pk), 1)); }), 'No picks.');
     } });
-  reg('watch', { name: 'Prospect watchlist', ic: '⭐', cat: 'prospects', size: 2, desc: 'The prospects you starred on the Prospect Radar (this device).', link: function () { return '#/radar?tab=watch'; },
+  reg('watch', { name: 'My watchlist', ic: '⭐', cat: 'prospects', size: 2, desc: 'The players and prospects you pressed Watch on (this device).', link: function () { return '#/radar?tab=watch'; },
     render: function (box) { if (DP.watchTab) DP.watchTab(box); } });
   reg('notes', { name: 'My tags and notes', ic: '🏷', cat: 'players', size: 2, desc: 'The players you tagged or wrote a note on (this device).', link: function () { return '#/radar?tab=watch&at=my-notes'; },
     render: function (box) { if (DP.notesList) DP.notesList(box, { page: 8 }); } });

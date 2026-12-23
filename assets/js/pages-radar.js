@@ -143,11 +143,13 @@
         (R ? ' History since ' + esc(day(R.dates[0])) + ', scored with today\'s model.' : '') + '</p></div>';
       if (!R) h += '<div class="callout warn">The nightly history and headlines (data/radar.js) didn\'t load, so trends and news are empty. Rankings below come straight from the model.</div>';
       else if (R.stale) h += '<div class="callout warn">The prospect model changed since the history was built, so older ranks are not fully comparable until it is rebuilt.</div>';
-      h += '<div class="stats">' + DP.statTile('Prospects tracked', String(rows.length), rows.filter(function (r) { return r.x.owned; }).length + ' rostered · ' + rows.filter(function (r) { return !r.x.owned; }).length + ' unowned') +
+      if (tab !== 'watch') h += '<div class="stats">' + DP.statTile('Prospects tracked', String(rows.length), rows.filter(function (r) { return r.x.owned; }).length + ' rostered · ' + rows.filter(function (r) { return !r.x.owned; }).length + ' unowned') +
         DP.statTile('In the NHL right now', R ? String(rows.filter(function (r) { return r.nhlNow; }).length) : '–', 'played an NHL game in the last 14 days') +
         DP.statTile('Moved 10+ spots this week', R ? String(rows.filter(function (r) { return r.d['7'] && Math.abs(r.d['7'].dr) >= 10 && r.rank <= 200; }).length) : '–', 'inside the top 200') +
         DP.statTile('Headlines this week', R ? String(n7) : '–', R ? okSrc + ' of ' + R.sources.length + ' sources read' : 'not built yet') + '</div>';
-      h += '<div class="tabs" role="tablist">' + [['stock', 'Stock watch'], ['rank', 'Rankings'], ['news', 'News wire'], ['watch', 'Watchlist' + (DP.watch && Object.keys(DP.watch.all()).length ? ' (' + Object.keys(DP.watch.all()).length + ')' : '')]].map(function (t) { return '<button role="tab" aria-selected="' + (t[0] === tab) + '" class="' + (t[0] === tab ? 'on' : '') + '" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="rd-body"></div>';
+      var nw = DP.watch ? Object.keys(DP.watch.all()).length : 0, TB = [['stock', 'Stock watch'], ['rank', 'Rankings'], ['news', 'News wire']];
+      TB.splice(nw ? 1 : 3, 0, ['watch', 'Watchlist' + (nw ? ' (' + nw + ')' : '')]);   // with somebody on it, second: a phone cut it off at the end
+      h += '<div class="tabs" role="tablist">' + TB.map(function (t) { return '<button role="tab" aria-selected="' + (t[0] === tab) + '" class="' + (t[0] === tab ? 'on' : '') + '" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="rd-body"></div>';
       el.innerHTML = h;
       U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('radar', null, { tab: b.dataset.tab, scope: scope, w: q.w }); }); });
       var body = U.qs('#rd-body', el), set = function (o) { DP.go('radar', null, Object.assign({ tab: tab, scope: scope, w: q.w, tag: q.tag }, o)); };

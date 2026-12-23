@@ -31,7 +31,7 @@
     var was = DP.watch.all(), nm = (was[k] || {}).n, on = DP.watch.toggle(k), list = DP._navCur === 'radar' && (!!U.qs('#wl-n, #wl-t') || !U.qs('#main [data-watch]'));   // the watch list itself is on screen
     if (on === null) { U.notKept(); return DP.watch.has(k); }
     stars(k); if (list) DP.render();
-    if (on) U.toast('Added to your watchlist (Prospect Radar → Watchlist)');
+    if (on) U.toastLink('Added to your watchlist', 'See the list', U.hash('radar', null, { tab: 'watch' }));
     else U.undo((nm && nm !== k ? nm + ' is off' : 'Removed from') + ' your watchlist', function () { var W = DP.watch.all(); W[k] = was[k]; U.store.set('watch', W); stars(k); if (list) DP.render(); });
     return on;
   };
