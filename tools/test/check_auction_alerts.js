@@ -44,7 +44,7 @@ const al = (tok, b) => (b ? call('POST', '/api/alerts', tok, b) : call('GET', '/
 const TEAMS = ['ROO', 'TommyG10', 'Wags8210', 'BULLIES', 'nbracken', 'SPG', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12', 'T13', 'T14'];
 function setupDoc() {
   const pool = [];
-  for (let i = 1; i <= 60; i++) pool.push({ id: 'p' + i, n: 'Player ' + i, pos: ['C', 'LW', 'RW', 'D', 'G'][i % 5], nhl: 'TOR', age: 25, v: 300, htd: i === 9 ? 'T10' : undefined });
+  for (let i = 1; i <= 60; i++) pool.push({ id: 'p' + i, n: 'Player ' + i, pos: ['C', 'LW', 'RW', 'D', 'G'][i % 5], nhl: 'TOR', age: 25, v: 300, htd: i === 9 || i === 58 || i === 59 ? 'T10' : undefined });
   return { id: 'alerts27', settings: { name: 'Alert test', openSecs: 3600, extSecs: 120, nomPerTeam: 20, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } },
     teams: TEAMS.map((t) => ({ t, name: 'Team ' + t, abbr: t.slice(0, 3).toUpperCase(), color: '#2255aa', budget: 5000, spots: 15 })), pool };
 }
@@ -119,6 +119,13 @@ function setupDoc() {
   await act(tok.ROO, { type: 'nominate', pid: 'p9', amt: 100 });
   await until(() => bodies('t10', k0).length);
   ok(bodies('t10', k0).some((b) => /^🏠 Player 9 is up for bids, and you have his hometown discount \(you pay 10% less than your bid\)/.test(b)), 'T10: his hometown-discount player is up: ' + bodies('t10', k0).join(' | '));
+  // the hometown alert turned off, or no discount in this auction: the team still hears that a player it set a max on is up
+  // (it heard nothing, and with no discount it was told it pays 10% less)
+  k0 = got.length; await al(tok.T10, { kinds: { home: false } }); await act(tok.T10, { type: 'max', pid: 'p58', amt: 200 }); await act(tok.T14, { type: 'nominate', pid: 'p58', amt: 100 }); await until(() => bodies('t10', k0).length);
+  ok(bodies('t10', k0).length === 1 && /^🤖 Player 58 is up: your max bid leads/.test(bodies('t10', k0)[0]), 'T10, hometown alerts off: a hometown player it has a max on: ' + bodies('t10', k0).join(' | '));
+  k0 = got.length; await al(tok.T10, { kinds: { home: true } }); await act(cm, { type: 'cm.settings', patch: { htdPct: 0 }, force: true }); await act(tok.T10, { type: 'max', pid: 'p59', amt: 200 }); await act(tok.T14, { type: 'nominate', pid: 'p59', amt: 100 }); await until(() => bodies('t10', k0).length);
+  ok(bodies('t10', k0).length === 1 && /^🤖 Player 59 is up: your max bid leads/.test(bodies('t10', k0)[0]), 'no hometown discount in this auction: nobody is told of one: ' + bodies('t10', k0).join(' | '));
+  await act(cm, { type: 'cm.settings', patch: { htdPct: 10 }, force: true });
   // ---- ★ lists: a player on a team's list put up by another team
   v = await al(tok.TommyG10, { want: { p6: true, p7: true, nobody: true, p8: 'yes' } });
   ok(v.status === 200 && v.want.join() === 'p6,p7', 'a team saves its ★ list (players not in the pool, and anything but true/false, ignored): ' + v.want);

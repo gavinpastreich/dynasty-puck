@@ -124,8 +124,9 @@ function make(o) {
       if (!p) {
         if (L.q && inLeague(L.nomBy)) ev.push([L.nomBy, 'turn', Object.assign({ k: 'q:' + id, lot: id, form: 'q' }, lotText('q', L.nomBy, L))]);
         // put up: the hometown team, and every team that had set a max on him before
-        const ht = o.A.htdTeam(X, c.pid);
-        if (inLeague(ht) && ht !== L.nomBy) ev.push([ht, 'home', { k: 'home:' + id, ic: '🏠', t: pn(c.pid) + ' is up for bids, and you have his hometown discount (you pay ' + (X.settings.htdPct || 10) + '% less than your bid). ' + (c.by === ht ? 'You lead at ' : nm(c.by) + ' leads at ') + fm(c.bid) + ', ends ' + when(L.ends) }]);
+        // (no discount in this auction, or a team that turned the hometown alert off: it hears of its max or its list instead)
+        const h0 = X.settings.htdPct ? o.A.htdTeam(X, c.pid) : null, ht = h0 && kindsOf(h0).home ? h0 : null;
+        if (inLeague(ht) && ht !== L.nomBy) ev.push([ht, 'home', { k: 'home:' + id, ic: '🏠', t: pn(c.pid) + ' is up for bids, and you have his hometown discount (you pay ' + X.settings.htdPct + '% less than your bid). ' + (c.by === ht ? 'You lead at ' : nm(c.by) + ' leads at ') + fm(c.bid) + ', ends ' + when(L.ends) }]);
         X.teams.forEach((x) => {
           const m = (X.maxes[x.t] || {})[c.pid];
           if (!m || x.t === L.nomBy || x.t === ht) return;
