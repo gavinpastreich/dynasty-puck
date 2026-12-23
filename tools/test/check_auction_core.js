@@ -849,6 +849,16 @@ function mkCalls(o) {
   must(go(Q, T0 + 2 * M, 'B', { type: 'pass' }), 'idle round: B, the only one left, passes'); ok(Q.paused && Q.paused.auto, 'idle round: the auction pauses'); must(go(Q, T0 + 3 * M, null, { type: 'cm.end' }, 1), 'idle round: and the commissioner can end it');
 })();
 
+// "nominations per team" changed while the auction runs reaches the teams (it used to change only the number in the rules)
+(function () {
+  const S = mk({ teams: ['A', 'B', 'C'], settings: { nomPerTeam: 2, openSecs: 3600 } }), set = (n, m) => go(S, T0 + m * M, null, { type: 'cm.settings', patch: { nomPerTeam: n } }, 1); must(set(1, 0), 'per team: changed before the start');
+  must(set(2, 0), 'per team: and back'); must(go(S, T0, null, { type: 'cm.start' }, 1), 'per team: started'); eq(S.tok, { A: 2, B: 2, C: 2 }, 'per team: 2 each');
+  must(go(S, T0 + M, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'per team: A 1'); must(go(S, T0 + M, 'A', { type: 'nominate', pid: 'p2', amt: 100 }), 'per team: A 2'); no(go(S, T0 + M, 'A', { type: 'nominate', pid: 'p3', amt: 100 }), 'per team: A has none left', /No nominations left/);
+  must(set(3, 2), 'per team: 3 now'); eq(S.tok, { A: 1, B: 3, C: 3 }, 'per team: one more each'); ok(/each team has 1 more to use now/.test(S.log[S.log.length - 1].x), 'per team: the history says so: ' + S.log[S.log.length - 1].x);
+  must(go(S, T0 + 3 * M, 'A', { type: 'nominate', pid: 'p3', amt: 100 }), 'per team: A puts a third up'); must(set(1, 4), 'per team: 1 now'); eq(S.tok, { A: 0, B: 1, C: 1 }, 'per team: two fewer each, never under 0');
+  ok(A.audit(S).length === 0, 'per team: sums');
+})();
+
 // nominations to the winner can all end up with a team that's full: with nobody up the auction would stop for good
 (function () {
   const S = mk({ teams: ['A', 'B', 'C'], budget: 2000, spots: 2, settings: { nomPerTeam: 1, tokenTo: 'winner', openSecs: 3600, extSecs: 1800 } }), at = (m) => T0 + m * M; must(go(S, T0, null, { type: 'cm.start' }, 1), 'dry board: started');

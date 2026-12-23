@@ -223,6 +223,7 @@ Every settings change is in the public history.
   a team has room again.
   When every team that could nominate passes or runs out of time, one after the other, and no player is up, the auction pauses
   by itself: end it, or resume it for another round.
+- **Tokens per team** can be changed while it runs (Settings): every team gets the difference right away.
 - With nominations that go to the **winner**, they can all end up with teams that are full or done. If the board stays empty for as
   long as a new high bid leaves on a clock (an hour at most), each team with an open spot and none left gets one.
 - Go back to a backup (**Server → Backups**): each shows when it was made. Every open page follows, paused, and says which
