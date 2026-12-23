@@ -2059,6 +2059,21 @@ if ((DP.league.standings || []).length === E.teams.length) {
   }
 }
 
+// ---- the season simulated on the device when the nightly run doesn't fit (DP.getSim): in slices, once for all who ask at the same time, the
+// same seasons as in one piece, and again from the start when a move comes in under it
+if (!DP.liveRound()) {
+  const keep = [E._bsim, global.setTimeout, E.simSeason, E.version], want = JSON.stringify(E.baseSim()), got = [], q = []; let runs = 0, turns = 0, midway = null;
+  global.setTimeout = (f) => { q.push(f); return 0; }; E.simSeason = (o) => { if (o && o.then) runs++; return keep[2](o); };
+  const go = () => { while (q.length) { q.shift()(); turns++; if (turns === midway) E.version++; } }, page = U.page, busy = []; U.page = {};
+  E._bsim = null; DP.getSim((r) => got.push(r)); DP.getSim((r) => got.push(r)); busy.push(U.working(U.page)); go(); busy.push(U.working(U.page));
+  ok(got.length === 2 && got.every((r) => JSON.stringify(r) === want) && runs === 1 && E._bsim.res === got[0] && busy.join() === 'true,false', `season simulation in slices: one run for two askers, the same numbers, the page marked as waiting meanwhile (${runs} runs, ${got.length} answers, ${busy})`);
+  got.length = 0; runs = turns = 0; midway = 2; E._bsim = null; DP.getSim((r) => got.push(r)); go();
+  ok(got.length === 1 && JSON.stringify(got[0]) === want && runs === 2 && E._bsim.v === E.version, `...and again when the data changes under it (${runs} runs, ${got.length} answer)`);
+  got.length = 0; runs = turns = 0; midway = null; E._bsim = null; DP.getSim((r) => got.push(r)); q.shift()(); E.baseSim(); go();
+  ok(got.length === 1 && JSON.stringify(got[0]) === want && runs === 1, '...and it stops when the numbers have come another way');
+  [E._bsim, global.setTimeout, E.simSeason, E.version] = keep; U.page = page;
+}
+
 // ---- "Run it again with other settings" (Playoff Bracket): a link's settings only when they are ones the page offers; five
 // playoff teams has no bracket, and the run stopped with an error under "Running 1,500 seasons" (until 2026-12-23)
 {

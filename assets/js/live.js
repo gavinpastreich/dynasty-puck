@@ -181,14 +181,14 @@
       if (Date.now() - at > OLD_MS) { FX.fetched = fx.at; live.state = 'nightly'; live.why = 'stale'; }
       var stChanged = live.standings && JSON.stringify(live.standings.map(function (x) { return [x.t, x.W, x.L, x.T]; })) !==
         JSON.stringify((DP.league.standings || []).map(function (x) { return [x.t, x.W, x.L, x.T]; }));
-      if (r.changes.length || stChanged) { E.init(); DP._ts = null; DP.simCache = null; }
+      if (r.changes.length || stChanged) { E.init(); DP._ts = null; }
       chip();
       var route = U.parseHash().route;
       if (r.changes.length || stChanged || (r.slots && /^(home|team|matchup|preview|standings)$/.test(route || 'home'))) {
         // the auction room runs on its own server: drawing the page again would only empty a sign-in or setup form being
         // filled in (the CI's manager check met the sign-in form gone for a moment, Dec 23, 2026)
         if (/^auction-/.test(route)) { if (DP.AU && DP.AU.fresh) DP.AU.fresh(); }
-        else DP.renderSoon();   // (not under a dialog or while something is typed: right after)
+        else DP.getSim(function () { DP.renderSoon(); });   // the season simulated with the new rosters first, in slices (a page that needs it would do it in one piece); not under a dialog or while something is typed: right after
       }
       var told = r.changes.length && live.lines().length;   // (a trade is one change, not one for every player in it)
       if (told) U.toast('Fantrax: ' + told + ' change' + (told > 1 ? 's' : '') + ' since the nightly update');

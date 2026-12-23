@@ -32,7 +32,6 @@
   DP.muFmt = catFmt;
 
   // ------------------------------------------------------------ shared: Monte Carlo cache (async)
-  DP.simCache = null;
   // the playoff round being played: {wi, key, pairs [[higher seed, lower seed]]}, null when there is none (or no score yet)
   DP.liveRound = function () {
     var E = DP.E, sc = DP.league.score, wi = sc && sc.teams && !sc.test ? sc.week - 1 : -1;
@@ -55,14 +54,20 @@
   }
   // the same for a run of one's own (the Season Sim's button), once getSim has worked the round out
   DP.roundOpt = function () { var R = DP.liveRound(); return R && RD && RD.key === R.key ? RD.round : null; };
-  DP.getSim = function (cb, n) {
-    var E = DP.E, R = DP.liveRound(); if (R) return roundSim(R, cb);
-    if (DP.simCache && DP.simCache.v === E.version && DP.simCache.n >= (n || 1500)) return cb(DP.simCache.res);
-    if ((n || 1500) <= 1500 && E._bsim && E._bsim.v === E.version) return cb(E.baseSim());
+  // the season simulation (E.baseSim). When it isn't there yet (a move came in since the nightly run, an offline copy of an older day)
+  // it runs a slice at a time: in one piece a phone stood still for a second. Whoever asks meanwhile waits for the same run, and when
+  // the data changes under it, it starts again
+  var simWait = null;
+  DP.getSim = function (cb) {
+    var E = DP.E, R = DP.liveRound(), v = E.version, w = simWait; if (R) return roundSim(R, cb);
+    var got = function () { return E._bsim && E._bsim.v === E.version; }; if (got()) return cb(E.baseSim());
+    var ask = { cb: cb, over: U.hold() };
+    if (w && w.v === v) { w.asks.push(ask); return; }
+    w = simWait = { v: v, asks: [ask] };
+    var end = function () { if (simWait === w) simWait = null; w.asks.forEach(function (a) { setTimeout(function () { a.over(); DP.getSim(a.cb); }, 0); }); };
     setTimeout(function () {
-      var res = (n || 1500) <= 1500 ? E.baseSim() : E.simSeason({ n: n });
-      DP.simCache = { v: E.version, n: n || 1500, res: res };
-      cb(res);
+      E.simSeason({ n: 1500, alive: function () { if (E.version === v && !got()) return true; end(); return false; },
+        then: function (res) { if (E.version === v && !got()) E._bsim = { v: v, n: 1500, res: res }; end(); } });
     }, 20);
   };
 
