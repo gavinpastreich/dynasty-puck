@@ -252,12 +252,14 @@
       }
       if (!teams.length) teams = me ? [me] : [];
       moves.forEach(function (m) { if (teams.indexOf(m.from) < 0) teams.push(m.from); if (teams.indexOf(m.to) < 0) teams.push(m.to); });
+      // nobody named to trade with: the team you built the last deal with here (Clear forgets it), else the first one
+      if (teams.length === 1 && teams[0] === me) { var last = U.store.get('tradeWith', ''); if (last !== me && E.rosters[last]) teams.push(last); }
       while (teams.length < 2) teams.push(E.teams.find(function (t) { return teams.indexOf(t) < 0; }));
       // four at most, unless a link's deal has more in it: a fifth team counted in every sum here and had no column of its own
       if (teams.length > 4) { var inIt = teams.filter(function (t) { return moves.some(function (m) { return m.from === t || m.to === t; }); }); teams = inIt.concat(teams.filter(function (t) { return inIt.indexOf(t) < 0; })).slice(0, Math.max(4, inIt.length)); }
       var LS = DP.lenses(q, true), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
       var state = function (o) { return Object.assign({ t: teams.join(','), a: encode(moves), lens: lensKey }, lensKey === 'custom' ? { lam: L.lam, disc: L.disc, pick: L.pick, now: L.now || +q.now || 1 } : {}, o || {}); };   // (once trades are closed L.now is 0: the link keeps the weight that was chosen)
-      var go = function (o) { own = Date.now(); DP.go('trade', null, state(o)); };
+      var go = function (o) { own = Date.now(); if (teams.length === 2 && teams[0] === me) U.store.set('tradeWith', teams[1]); DP.go('trade', null, state(o)); };
       // "Trade for" a player: the address spells the deal out from here on. Shared as it was (#/trade?p=…) it opened as another deal: the
       // reader's own team trading for him
       if (q.p && moves.length) { try { history.replaceState(history.state, '', U.hash('trade', null, state())); } catch (e) { /* the page still works */ } }
@@ -312,7 +314,7 @@
       });
       var addT = U.qs('#tr-addteam', el); if (addT) addT.addEventListener('click', function () { teams.push(E.teams.find(function (x) { return teams.indexOf(x) < 0; })); go(); });
       var rmT = U.qs('#tr-rmteam', el); if (rmT) rmT.addEventListener('click', function () { var t = teams.pop(); moves = moves.filter(function (m) { return m.from !== t && m.to !== t; }); go(); });
-      U.qs('#tr-clear', el).addEventListener('click', function () { moves = []; go(); });
+      U.qs('#tr-clear', el).addEventListener('click', function () { moves = []; go(); U.store.set('tradeWith', ''); });
       U.qs('#tr-lens', el).addEventListener('change', function (e) { lensKey = e.target.value; L = LS[lensKey]; go(); });
       U.qsa('input[data-lens]', el).forEach(function (inp) {
         inp.addEventListener('input', function () { U.qs('#lv-' + inp.dataset.lens, el).textContent = inp.dataset.fmt === 'pct' ? Math.round(inp.value * 100) + '%' : '×' + inp.value; });

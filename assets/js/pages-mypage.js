@@ -265,7 +265,7 @@
     render: function (box, o, t) { box.innerHTML = DP.tradeNetworkSvg ? DP.tradeNetworkSvg(t) : ''; } });
 
   // ------------------------------------------------------------ prospects & draft
-  reg('prospects', { name: 'Top prospects', ic: '📡', cat: 'prospects', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Prospects by the model\'s rank, for one team or everyone (Everyone = unowned only).', link: function () { return '#/radar'; },
+  reg('prospects', { name: 'Top prospects', ic: '📡', cat: 'prospects', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Prospects by the model\'s rank, for one team or everyone (Everyone = unowned only).', link: function (t, o) { return U.hash('radar', null, { tab: 'rank', scope: (o && o.team === '*') || !t ? 'un' : t }); },
     render: function (box, o, t) {
       var R = E0().P.filter(function (p) { return p._pros && p.prRank && (o.team === '*' ? !p.gm : p.gm === t); }).sort(function (a, b) { return a.prRank - b.prRank; });
       box.innerHTML = list(R.slice(0, o.n || 6).map(function (p) { return li('<span class="num faint mw-rk">#' + p.prRank + '</span>' + ui.plink(p) + ' <span class="faint small">' + (p.age ? Math.floor(U.ageNow(p)) + 'y' : '') + '</span>', 'value ' + U.fmt(p.DV, 1)); }), 'No ranked prospects.');
@@ -351,7 +351,7 @@
     var spec = W[x.k], o = x.o || {}, t = teamOf(spec, o), body = U.qs('.mw-body', cell);
     var head = '<span class="mw-ic">' + ui.em(spec.ic) + '</span><span class="mw-name" role="heading" aria-level="2">' + esc(spec.name) + '</span>' + (spec.team && o.team === '*' ? ' <span class="faint small">everyone</span>' : spec.team && o.team && o.team !== DP.state.team ? ' ' + U.teamBadge(o.team) : '');
     U.qs('.mw-head', cell).innerHTML = head + (edit ? '<span class="mw-ctl"><button class="btn sm ghost" data-mv="-1" title="Move earlier" aria-label="Move earlier">◀</button><button class="btn sm ghost" data-mv="1" title="Move later" aria-label="Move later">▶</button><button class="btn sm ghost" data-sz title="Half or full width" aria-label="Change width">' + (x.s === 2 ? '◧' : '⬌') + '</button><button class="btn sm ghost" data-set title="Settings" aria-label="Settings">' + ui.icon('sliders') + '</button><button class="btn sm ghost" data-rm title="Remove" aria-label="Remove">✕</button></span>'
-      : (spec.link ? '<a class="small mw-go" href="' + spec.link(t || '') + '" aria-label="open ' + esc(spec.name) + '">open →</a>' : ''));
+      : (spec.link ? '<a class="small mw-go" href="' + spec.link(t || '', o) + '" aria-label="open ' + esc(spec.name) + '">open →</a>' : ''));
     if (spec.team && !t && !spec.anyTeam) { body.innerHTML = '<p class="small muted">Needs your team, or one set for this widget (Edit layout, then Settings).</p>'; return; }
     if (spec.team && !t && spec.anyTeam && o.team !== '*') { body.innerHTML = '<p class="small muted">Needs your team, or "Everyone" chosen for this widget (Edit layout, then Settings).</p>'; return; }
     try { spec.render(body, o, t); } catch (e) { body.innerHTML = '<p class="small bad">This widget could not load (' + esc(String(e.message).slice(0, 80)) + ').</p>'; if (window.console) console.error(e); }

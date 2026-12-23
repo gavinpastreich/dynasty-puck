@@ -166,7 +166,9 @@
         var seen = DP.recentPlayers ? DP.recentPlayers(6) : [], w = DP.watch ? E.P.filter(function (p) { return seen.indexOf(p) < 0 && DP.watch.has(DP.watchKey(p)); }).slice(0, 6) : [];
         el.innerHTML = h + '<div class="card"><h2>Nobody to compare yet</h2><p class="small muted">Type a name above, or tap one of these.</p>' + chips('Looked at lately', seen) + chips('Your watchlist', w) + (seen.length || w.length ? '' : chips('The most valuable', E.P.filter(function (p) { return p.gm; }).sort(U.by(function (p) { return p.DV; }, true)).slice(0, 6))) + '</div>'; wire(); return;
       }
-      if (ps.length < 4) h += chips('Like ' + esc(ps[0].n) + ':', DP.similarPlayers ? DP.similarPlayers(ps[0], 8).map(function (x) { return x.p; }).filter(function (p) { return !inIt(p); }).slice(0, 4) : []);
+      // free agents and nobody of yours beside them: the ones you'd drop for them, cheapest to lose first (as the Pickup Planner has it)
+      var me = DP.state.team, cut = ps.length < 4 && me && E.rosters[me] && ps.some(function (p) { return !p.gm; }) && !ps.some(function (p) { return p.gm === me; }) ? DP.roomMoves(me, E.lockWeek()).filter(function (x) { return x.how === 'drop'; }).slice(0, 4).map(function (x) { return x.p; }) : [];
+      if (ps.length < 4) h += cut.length ? chips('Cheapest to drop on your team:', cut) : chips('Like ' + esc(ps[0].n) + ':', DP.similarPlayers ? DP.similarPlayers(ps[0], 8).map(function (x) { return x.p; }).filter(function (p) { return !inIt(p); }).slice(0, 4) : []);
       var row = function (label, f, best) {
         var vals = ps.map(f), nums = vals.map(function (v) { return typeof v === 'number' ? v : null; });
         var valid = nums.filter(function (v) { return v !== null; }), top = best === 'min' ? Math.min.apply(null, valid) : Math.max.apply(null, valid);
