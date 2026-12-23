@@ -195,6 +195,12 @@ PARTS.view = async (open) => {
     DP.ui.modal('<h2>x</h2><p>y</p>'); await w(250); DP.ui.closeModal(); if (ms) await w(ms); location.hash = '#/rules'; await w(1000);
     const a = [location.hash, /Rules/.test(h1())]; history.back(); await w(900); return ms + ': ' + a.concat(location.hash, /Players/.test(h1())).join(' '); }, ms));
   ok(race.every((x) => / #\/rules true #\/players true$/.test(x)), 'view: a page opened right after closing it stays open, and Back returns', race);
+  // the same in an order of events only Safari has: the step back has landed, "a page opened" is said first, the step after it
+  const saf = await page.evaluate(async () => { const w = (n) => new Promise((r) => setTimeout(r, n)); if (location.hash !== '#/players') { location.hash = '#/players'; await w(900); }
+    DP.ui.modal('<h2>x</h2>'); await w(250); DP.ui.closeModal(true); DP.ui.selfBack = Date.now();
+    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: location.href, newURL: location.href.split('#')[0] + '#/rules' })); await w(900);
+    const a = [location.hash, /Rules/.test(document.querySelector('#main h1').textContent), DP.ui.selfBack]; history.back(); await w(900); return a.concat(location.hash).join(' '); });
+  ok(saf === '#/rules true 0 #/players', 'view: ... also when the browser says it in the other order', saf);
   await page.goto(URL + 'mypage'); await page.waitForTimeout(700); await page.click('.mp-cust summary'); await page.selectOption('.mp-cust [data-qset="mode"]', 'page');
   await page.goto(URL + 'players'); await page.waitForTimeout(700); await page.click(L(1)); await page.waitForTimeout(500); s = await st();
   ok(!s.open && /^#\/player\//.test(s.hash), 'view: set on My Page to open the full page', s);
