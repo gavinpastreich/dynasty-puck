@@ -84,6 +84,7 @@ PARTS.needs = async (open) => {
       if (ck && starts.length) {
         if (ck.start.length <= 4 && ck.sit.length <= 4) ck.start.concat(ck.sit).forEach((x) => { if (line.indexOf(x.p.n) < 0) out.bad.push('the lineup line leaves out ' + x.p.n); });
         const g1 = /\(\+([\d.]+) expected categories/.exec(line), g2 = /Left on the table ?([\d.]+?)expected/.exec(L); if (!g1 || !g2 || g1[1] !== g2[1]) out.bad.push('the gain is ' + (g1 && g1[1]) + ' on the card, ' + (g2 && g2[1]) + ' in the lineup check');
+        const s1 = /As set in Fantrax ?(\d+\.\d\d)/.exec(L), s2 = /Optimal ?(\d+\.\d\d)/.exec(L); if (!s1 || !s2 || !g2 || (s2[1] - s1[1]).toFixed(2) !== (+g2[1]).toFixed(2)) out.bad.push('the lineup check: ' + (s2 && s2[1]) + ' less ' + (s1 && s1[1]) + ' isn\'t the ' + (g2 && g2[1]) + ' it says');
       }
       // starters who may play hurt: named, as something to know and not to do, and never one who is counted out
       const sits = ck && ck.start.length && ck.eOpt - ck.eSet >= E.WASH ? ck.sit.map((x) => x.p) : [], may = ck ? E.rosters[t].filter((p) => p.fs === 'A' && p.r && p.inj && !E.injuredOut(p, N.wi) && E.games(p, N.wi).N && !sits.includes(p)) : [], dtd = N.notes.filter((x) => x.k === 'dtd')[0];
