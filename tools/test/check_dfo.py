@@ -5,6 +5,7 @@ differently. Fifth data audit, 2026-12-18.
 
     python tools/test/check_dfo.py
 """
+import datetime as dt
 import json
 import os
 import sys
@@ -102,7 +103,8 @@ ok(find("TOR", "Same Name") is None, "same name, neither club: no guess")
 
 # ---------------------------------------------------------------- attach_depth end to end
 tmp = tempfile.mkdtemp()
-B.RESEARCH = tmp
+B.RESEARCH, B.AV_DIR, B.GL_DIR = tmp, os.path.join(tmp, "avail"), os.path.join(tmp, "gamelog")   # no lists or logs yet
+B._TODAY[:] = [dt.date(2026, 12, 18)]
 json.dump({"updated": "2026-12-18", "teams": {"VAN": {
     "f1": ["Elias Pettersson", "Brock Boeser"], "d1": ["Elias Nils Pettersson"], "pp1": ["Elias Pettersson"],
     "pk1": ["Elias Nils Pettersson"], "pos": {"Elias Pettersson": "F", "Elias Nils Pettersson": "D", "Brock Boeser": "F"}}}},
@@ -115,6 +117,34 @@ ok(F.get("dep", {}).get("ln") == "F1" and F["dep"].get("pp") == 1, f"forward get
 ok(Dd.get("dep", {}).get("ln") == "D1" and Dd["dep"].get("pk") == 1 and "pp" not in Dd["dep"], f"defenseman gets D1 / PK1 only: {Dd.get('dep')}")
 ok(F.get("inj", [None])[0] == "DTD", "the forward's injury goes to the forward")
 ok("inj" not in Dd, "the defenseman isn't listed as hurt")
+
+# ---------------------------------------------------------------- old news, and since when a player is listed
+os.makedirs(B.AV_DIR)
+os.makedirs(B.GL_DIR)
+row = lambda nm, st="DTD", ps="F": [nm, "WPG", st, ps]
+json.dump({"2026-11-21": [row("Back Then"), row("Still Hurt")], "2026-12-15": [row("Still Hurt")],
+           "2026-12-16": [row("Still Hurt"), ["No News", "WPG", "IR"]], "2026-12-17": [row("Still Hurt"), ["No News", "WPG", "IR"], row("Back Then")],
+           "2026-12-18": [row("New Tonight")]}, open(os.path.join(B.AV_DIR, "injury_days.json"), "w"))
+for d, ids in {"2026-11-21": "13", "2026-11-23": "13", "2026-11-25": "1", "2026-12-14": "3", "2026-12-17": "13"}.items():
+    json.dump({"s": {i: ["WPG", "TOR"] for i in ids}, "g": {}}, open(os.path.join(B.GL_DIR, d + ".json"), "w"))
+people = {p["id"]: dict(p, nhl=i) for i, p in enumerate([pl("*1*", "Back Then", "WPG", "C"), pl("*2*", "Still Hurt", "WPG", "C"), pl(
+    "*3*", "One Game", "WPG", "C"), pl("*4*", "No News", "WPG", "C"), pl("*5*", "New Tonight", "WPG", "C")], 1)}
+
+
+def listed(nm, date, injury="personal", ret="", detail="His news."):
+    it = {"name": nm, "team": "WPG", "pos": "F", "status": "DTD", "injury": injury, "ret": ret, "date": date, "detail": detail}
+    k = B.date_injuries([it], B.dfo_matcher(people), "2026-12-18")
+    return k, it["injury"], it["ret"], it["date"], it["detail"] == B.NO_INJ_NEWS
+
+
+ok(listed("Back Then", "2026-11-21") == (1, "", "", "2026-12-17", True), "two games between the news and the list: the reason goes, listed since December 17")
+ok(listed("Back Then", "2026-12-17") == (0, "personal", "", "2026-12-17", False), "news from the night he was listed stays")
+ok(listed("Still Hurt", "2026-11-21", ret="Weeks") == (0, "personal", "Weeks", "2026-11-21", False), "no games since the news: it stays")
+ok(listed("One Game", "2026-12-14") == (0, "personal", "", "2026-12-14", False), "one game since the news: it stays")
+ok(listed("No News", "2026-12-18", "", "", B.NO_INJ_NEWS) == (0, "", "", "2026-12-16", True), "no news of his own: the first night on the list, not the page's last update")
+ok(listed("New Tonight", "2026-12-17", "", "", B.NO_INJ_NEWS)[3] == "2026-12-18", "first listed tonight, whether or not tonight is stored already")
+src = open(os.path.join(ROOT, "tools", "research", "scrape_dfo.py"), encoding="utf-8").read()
+ok(B.NO_INJ_NEWS in src, "the reader still writes the words date_injuries() looks for")
 
 print(f"check_dfo: {n - fails}/{n} passed")
 sys.exit(1 if fails else 0)

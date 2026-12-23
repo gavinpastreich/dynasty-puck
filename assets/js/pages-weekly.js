@@ -78,11 +78,13 @@
     var before = standingsAfter(H, n - 1), after = standingsAfter(H, n);
     var moves = E.teams.map(function (t) { return { t: t, from: before.by[t].rank, to: after.by[t].rank, d: before.by[t].rank - after.by[t].rank }; });
     var up = moves.filter(function (m) { return m.d > 0; }).sort(function (a, b) { return b.d - a.d; })[0], down = moves.filter(function (m) { return m.d < 0; }).sort(function (a, b) { return a.d - b.d; })[0];
-    // category records of the week: the best number league-wide in each category
+    // category records of the week: the best number league-wide in each category, with every team that had it. A week under
+    // the goalie minimum lost the categories it decides, so it can't be the best in them (as in the Record Book)
+    var minG = E.RULES.goalieMinGP || 2;
     var cats = E.CATS.map(function (cat, c) {
-      var vals = E.teams.map(function (t) { return { t: t, v: w.vec[t][c] }; }).filter(function (x) { return x.v !== null && x.v !== undefined; });
+      var vals = E.teams.map(function (t) { return { t: t, v: w.vec[t][c] }; }).filter(function (x) { return x.v !== null && x.v !== undefined && !(E.GMIN[c] && ((w.tot[x.t] || {}).GGP || 0) < minG); });
       vals.sort(function (x, y) { return cat.low ? x.v - y.v : y.v - x.v; });
-      return { cat: cat, c: c, top: vals[0] };
+      return { cat: cat, c: c, top: vals[0], ts: vals.filter(function (x) { return Math.abs(x.v - vals[0].v) < 1e-9; }).map(function (x) { return x.t; }) };
     });
     // the Fantrax log: trades and pickups that week, each in one week's recap only
     var trades = ((DP.league && DP.league.trades) || []).filter(function (t) { return DP.moveInWeek(t, w); });
@@ -272,7 +274,7 @@
       if (D.unlucky && D.unlucky.sl >= 0.5) S.push('<b>Hard luck:</b> ' + esc(tn(D.unlucky.lose)) + ' lost ' + esc(score(D.unlucky.g, D.unlucky.lose === D.unlucky.g.a ? 'a' : 'b')) + ' to ' + esc(tn(D.unlucky.win)) + ' with a week that beat ' + U.pct(D.unlucky.sl) + ' of the league.');
       if (D.lucky && D.lucky.sw < 0.5) S.push('<b>Stole one:</b> ' + esc(tn(D.lucky.win)) + ' won with numbers that beat only ' + U.pct(D.lucky.sw) + ' of the league.');
       S.push('<b>Standings:</b> ' + esc(tn(lead.t)) + ' lead' + (lead.t.slice(-1) === 's' ? '' : 's') + ' at ' + lead.W + '-' + lead.L + '-' + lead.T + '.' + (D.up ? ' Biggest climb: ' + esc(tn(D.up.t)) + ' (' + U.ord(D.up.from) + ' → ' + U.ord(D.up.to) + ').' : '') + (D.down ? ' Biggest drop: ' + esc(tn(D.down.t)) + ' (' + U.ord(D.down.from) + ' → ' + U.ord(D.down.to) + ').' : ''));
-      var ck = D.cats.filter(function (x) { return /^(G|Hit|SOG|SV|GAA)$/.test(x.cat.k) && x.top; }).map(function (x) { var v = x.top.v; return esc(x.cat.l) + ' ' + esc(tn(x.top.t)) + ' (' + (x.cat.k === 'SV' ? U.rate(v) : x.cat.k === 'GAA' ? U.fmt(v, 2) : U.fmt(v, 0)) + ')'; });
+      var ck = D.cats.filter(function (x) { return /^(G|Hit|SOG|SV|GAA)$/.test(x.cat.k) && x.top; }).map(function (x) { var v = x.top.v; return esc(x.cat.l) + ' ' + (x.ts.length > 3 ? x.ts.length + ' teams' : x.ts.map(function (t) { return esc(tn(t)); }).join(' and ')) + ' (' + (x.cat.k === 'SV' ? U.rate(v) : x.cat.k === 'GAA' ? U.fmt(v, 2) : U.fmt(v, 0)) + ')'; });
       if (ck.length) S.push('<b>League highs:</b> ' + ck.join(' · ') + '.');
       h += '<div class="card"><h2>The story</h2><ul class="u-ul small">' + S.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '<li id="wk-stars" class="u-mbs muted">Loading the players of the week…</li><li id="wk-swing" class="u-mbs" hidden></li><li id="wk-odds" class="u-mbs" hidden></li><li id="wk-regret" class="u-mbs" hidden></li>' + (function () { var cc = DP.closeCalls(D.w).slice(0, 3); return cc.length ? '<li class="u-mbs"><b>Closest calls:</b> ' + cc.map(DP.closeTxt).join('; ') + '.</li>' : ''; })() + '</ul></div></div><div id="wk-flow"></div>';
       // moves

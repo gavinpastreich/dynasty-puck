@@ -165,7 +165,7 @@
       tile('Best player', mvp ? esc(mvp.n) : '–', mvp ? U.fmt(mvp.WAR, 1) + ' WAR' : '') + tile('Best bargain', bargain ? esc(bargain.n) : '–', bargain ? U.sm(bargain.surplus) + ' surplus' : '') +
       tile('Top prospect', prospect ? esc(prospect.n) : '–', prospect ? 'DV ' + U.fmt(prospect.DV, 1) : '') + tile('Trades', myTrades.length, myTrades.length ? 'net ' + U.sgn(net, 1) + ' value' : 'none yet') +
       tile('Roster moves', mv.length, 'adds, drops and traded pieces' + (nTr ? ' (' + nTr + ' in trades)' : '')) + tile('Graduations', gDone + gProj, gDone + ' past the line, ' + gProj + ' projected to reach it') +
-      tile('Cap used', U.m(s.pay, 1), U.m(s.space, 1) + ' left') + (lk ? tile('Luck vs projections', U.sgn(lk.luck, 1), 'cat points vs expected') : '') + '</div>' +
+      tile('Cap used', U.m(s.pay), U.m(s.space) + ' left') + (lk ? tile('Luck vs projections', U.sgn(lk.luck, 1), 'cat points vs expected') : '') + '</div>' +
       '<p class="small">' + (realR ? 'This season\'s best categories (rank on per-week averages, ' + H.nReg + ' week' + (H.nReg === 1 ? '' : 's') + ')' : 'Projected best categories') + ': <b>' + strengths.slice(0, 3).map(function (x) { return esc(x[0]) + ' (' + U.ord(x[1]) + ')'; }).join(', ') + '</b> · needs work: ' + strengths.slice(-3).reverse().map(function (x) { return esc(x[0]) + ' (' + U.ord(x[1]) + ')'; }).join(', ') + '.</p>' +
       '<p class="small muted">Share it: <a href="' + U.hash('records', null, { view: 'review', team: t }) + '">link to this card</a>. At season\'s end this becomes the final recap.</p>';
   }

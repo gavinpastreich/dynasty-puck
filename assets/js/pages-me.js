@@ -92,7 +92,7 @@
     }
     if (me) {
       var hurt = E.rosters[me].filter(function (p) { return p.inj && p.inj[3] >= d0; });
-      if (hurt.length) out.items.push({ ic: '🩹', html: 'New on the injury report: ' + hurt.slice(0, 4).map(function (p) { return ui.plink(p) + ' (' + esc(p.inj[0]) + (p.inj[1] ? ', ' + esc(p.inj[1]) : '') + ')'; }).join(', ') + (hurt.length > 4 ? ' +' + (hurt.length - 4) : ''), href: '#/injuries' });
+      if (hurt.length) out.items.push({ ic: '🩹', html: 'Injury news: ' + hurt.slice(0, 4).map(function (p) { return ui.plink(p) + ' (' + esc(p.inj[0]) + (p.inj[1] ? ', ' + esc(p.inj[1]) : '') + ')'; }).join(', ') + (hurt.length > 4 ? ' +' + (hurt.length - 4) : ''), href: '#/injuries' });
       var H = E.history(), wk = H.weeks.filter(function (w) { return w.games && w.games.length && w.to >= d0; });
       wk.forEach(function (w) {
         var g = w.games.filter(function (x) { return x.a === me || x.b === me; })[0]; if (!g) return;

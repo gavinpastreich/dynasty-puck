@@ -65,6 +65,12 @@ if (E.RULES.tradeDeadline) {
   ok(DP.commishChecks().late.some((t) => t.date === next), 'commissioner checks: a trade the day after the deadline is flagged');
   DP.league.trades = (tr0 || []).concat([{ date: dlDay, moves: [{ id: hp.id }] }]);
   ok(!DP.commishChecks().late.some((t) => t.date === dlDay), 'commissioner checks: a trade on the deadline day is not');
+  // from the nightly log: dated the UTC day it was seen, so its window decides (no log: the date is Fantrax's own)
+  const T0 = Date.parse(E.RULES.tradeDeadline), when = (h) => new Date(T0 + h * 36e5).toISOString(), logged = (a, b) => ({ id: 'late?', date: when(b).slice(0, 10), prev: when(a), seen: when(b), teams: [], moves: [] });
+  const isLate = (t) => { DP.league.trades = (tr0 || []).concat([t]); return DP.commishChecks().late.some((x) => x.id === 'late?'); };
+  ok(!isLate(logged(-23, -3)), "commissioner checks: made on the deadline's evening and seen the same night: not late, though it is the next day in UTC");
+  ok(!isLate(logged(-0.7, 0.3)), 'commissioner checks: seen by the first run after the deadline: not late (trades close at it)');
+  ok(isLate(logged(5, 29)), 'commissioner checks: not there after the deadline, there a day later: late');
   DP.league.trades = tr0;
   ok(E.htdTeam(hp) === hp.gm, 'hometown discount: back to the real trades');
 

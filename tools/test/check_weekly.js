@@ -50,6 +50,12 @@ weeks.forEach((w) => {
   ok(E.teams.every((t) => D.after.by[t].W + D.after.by[t].L + D.after.by[t].T === D.before.by[t].W + D.before.by[t].L + D.before.by[t].T + E.NC), `week ${w.n}: every team adds ${E.NC} decisions`);
   ok(!D.unlucky || D.unlucky.sl === W.strength(w, D.unlucky.lose), `week ${w.n}: hard luck uses the loser's all-play`);
   ok(D.best.every((t, i) => i === 0 || W.strength(w, t) <= W.strength(w, D.best[i - 1])), `week ${w.n}: team of the week has the best all-play`);
+  // league highs: every team that had the best number, and none under the goalie minimum in the categories it decides
+  D.cats.forEach((x, c) => {
+    const v = E.teams.filter((t) => w.vec[t][c] !== null && !(E.GMIN[c] && (w.tot[t].GGP || 0) < (E.RULES.goalieMinGP || 2))).map((t) => [t, w.vec[t][c]]);
+    const top = (x.cat.low ? Math.min : Math.max)(...v.map((y) => y[1]));
+    ok(x.top.v === top && x.ts.slice().sort().join() === v.filter((y) => near(y[1], top)).map((y) => y[0]).sort().join(), `week ${w.n}: league high in ${x.cat.k} (${x.ts.join(', ')} ${x.top.v})`);
+  });
   // the nightly sync logs a move the next morning; one first seen after days without a snapshot carries its window
   const inWk = (m) => { const hi = new Date(Date.parse(w.to + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10), s = DP.U.moveSpan(m), d = m.d || m.date; return s ? s[0].toISOString().slice(0, 10) <= hi && s[1].toISOString().slice(0, 10) >= w.from : d >= w.from && d <= hi; };
   ok(D.trades.every(inWk) && D.adds.every((x) => x.m.type === 'add' && inWk(x.m)), `week ${w.n}: moves fall in the week`);
@@ -61,6 +67,7 @@ weeks.forEach((w) => {
   const wk = (from, to) => ({ from, to }), gap = { d: '2026-12-22', prev: '2026-12-15T12:32:56+00:00', seen: '2026-12-22T21:13:32+00:00' };
   ok(DP.moveInWeek(gap, wk('2026-12-14', '2026-12-20')) && !DP.moveInWeek(gap, wk('2026-12-21', '2026-12-27')), 'a move from the Dec 15-22 gap belongs to week 12');
   ok(DP.U.moveDate(gap) === 'Dec 15\u201322' && DP.U.moveDate({ d: '2026-12-14' }) === 'Dec 14' && DP.U.moveDate({ d: '2027-01-02', prev: '2026-12-30T12:00:00Z', seen: '2027-01-02T12:00:00Z' }) === 'Dec 30\u2013Jan 2' && DP.U.moveDate({ d: '2026-12-23', prev: '2026-12-22T21:13:32Z', seen: '2026-12-23T10:00:00Z' }) === 'Dec 23', 'a move first seen after a gap shows the gap, any other its day');
+  ok(DP.U.moveDate({ d: '2026-12-23', prev: '2026-12-22T21:13:32Z', seen: '2026-12-23T02:01:10Z' }) === 'Dec 22' && DP.U.moveDay({ d: '2026-12-14' }) === '2026-12-14', 'a move seen at 9 PM Eastern has that day, not tomorrow');
 }
 const last = weeks[weeks.length - 1], fin = W.standingsAfter(H, last.n);
 ok(E.teams.every((t) => fin.by[t].W === H.wl[t].W && fin.by[t].L === H.wl[t].L && fin.by[t].T === H.wl[t].T), 'standings after the last week = the season totals');
