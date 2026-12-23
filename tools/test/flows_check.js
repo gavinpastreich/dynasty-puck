@@ -274,7 +274,9 @@ if (PART) (async () => {
   await go('form', 2500);
   ok(await page.evaluate(() => !DP.league.form || (document.querySelectorAll('.fmlist li').length >= 10 && document.querySelectorAll('#fm-t tbody tr').length > 10)), 'hot & cold: hottest, coldest and the full table');
   await go('rivals', 2500);
-  ok(await page.evaluate(() => DP.raceData().weeks.length < 2 || (document.querySelectorAll('svg.bump g.bl').length === DP.E.teams.length && document.querySelectorAll('.h2hmx tbody tr').length === DP.E.teams.length)), 'rivalries: race chart and the all-play matrix');
+  await page.click('[data-tview="all"]'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => DP.raceData().weeks.length < 2 || (document.querySelectorAll('.h2hmx tbody tr').length === DP.E.teams.length && document.querySelector('.h2hmx').getClientRects().length > 0 && !document.querySelector('#rv-two').getClientRects().length)), 'rivalries: the all-play matrix in its own view');
+  await page.click('[data-tview="two"]');
   await go('records', 3500);
   ok(await page.evaluate(() => document.querySelector('.recgrid').querySelectorAll('.rec').length === 15 && !/Loading the weekly lines/.test(document.querySelector('#rb-ind').innerText)), 'record book: 15 category records and the individual highs');
   // ---- Market Movers, Line & PP Changes, Tale of the Tape, Start Here
@@ -492,7 +494,7 @@ if (PART) (async () => {
   await go('lines?all=1', 2500);
   const allRows = await page.evaluate(() => document.querySelector('#ln-t').innerText.match(/(\d+) rows/));
   ok(netRows && allRows && +allRows[1] >= +netRows[1], 'line changes: every nightly change >= one row per player');
-  await go('tape?a=ROO&b=SPG', 2500);
+  await go('rivals?a=ROO&b=SPG', 2500);
   ok(await page.evaluate(() => document.querySelectorAll('.tp-row.cat').length === 15 && document.querySelectorAll('.tp-pl li').length === 20), 'tale of the tape: 15 categories and both top tens');
   await page.click('#tp-swap'); await page.waitForTimeout(1200);
   ok(/a=SPG&b=ROO/.test(await page.evaluate(() => location.hash)), 'tale of the tape: swap sides');

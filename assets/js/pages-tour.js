@@ -30,7 +30,6 @@
     ['Trading', 'From "who should I call?" to a link you can send.', [
       ['finder', '🔎', 'Trade Finder', 'Pick a player to get or give: it searches every team for deals that work for both sides.'],
       ['trade', '🔁', 'Trade Machine', '2 to 4 teams, players, picks and cap space: value under different lenses, category impact, cap and odds. Share the link to propose it.'],
-      ['tape', '📏', 'Tale of the Tape', 'Any two teams side by side: record, value, cap, all 15 categories, head to head and trade fit.'],
       ['values', '💎', 'Trade Value Chart', 'Every player and pick on one dynasty value scale.'],
       ['moves', '🧾', 'Transactions', 'Every add, drop and trade this season, the best pickups and the drops that got away.'],
       ['deadline', '⏳', 'Trade Deadline', 'Countdown, buyers and sellers, rentals, the hometown discount, and which one player would help you most.']
@@ -54,7 +53,7 @@
     ['For fun', 'Bragging rights, with receipts.', [
       ['weekly', '🗞️', 'The Weekly', 'An auto-written recap of every finished week, shareable as an image.'],
       ['power', '⚡', 'Power Rankings', 'Every team ranked each week, with movement and a line on each, every other ranking next to it, and who has had a lucky schedule.'],
-      ['rivals', '⚔️', 'Rivalries', 'The standings race and who has whose number in all-play.'],
+      ['rivals', '⚔️', 'Rivalries', 'Any two teams side by side, their meetings, and who has whose number.'],
       ['records', '📚', 'Record Book', 'Best weeks, biggest wins, streaks and individual highs.'],
       ['grades', '📝', 'GM Report Cards', 'Every GM graded on results, lineup calls, pickups, trades and roster value.'],
       ['awards', '🎁', 'Awards & Wrapped', 'Season awards and your team\'s year in review.'],

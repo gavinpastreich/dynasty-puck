@@ -42,6 +42,7 @@ A page that was merged comes back by undoing the commit named here.
 | Elo & Luck | "Schedule luck" is a card on Power Rankings. The Elo ratings stay as a My Page block | the same commit |
 | Category Outlook | The "Next week" button on Category Insights | undo "Category Outlook joins Category Insights" |
 | Draft Race | The first card on Draft Picks, "Who gets the top picks?". "Who holds the tickets" and "What a win costs" are gone | undo "Draft Race joins Draft Picks" |
+| Tale of the Tape | The first view of Rivalries, "Two teams" | undo "Tale of the Tape joins Rivalries" |
 <!-- built-end -->
 
 ## Every page
@@ -105,7 +106,7 @@ Merges and drops are in bold. The page names are links.
 | [Power Rankings](https://gavinpastreich.github.io/dynasty-puck/staging/#/power) | Who is the best team right now, and why? | Keep, takes in two pages | The version with a sentence about each team, ready for the chat. |
 | [Elo & Luck](https://gavinpastreich.github.io/dynasty-puck/staging/#/elo) | Who is the best team by results only? | **Merge into Power Rankings** (done on staging) | A third ranking in nearly the same order. It called 50 of 70 matchups (71%), about the same as the site's own odds (56 of 77, 73%). The schedule luck table moves over. |
 | [Rivalries](https://gavinpastreich.github.io/dynasty-puck/staging/#/rivals) | Which teams do I always beat, or never beat? | Keep, takes in Tale of the Tape | Fun, and quick to read. |
-| [Tale of the Tape](https://gavinpastreich.github.io/dynasty-puck/staging/#/tape) | How do two teams compare? | **Merge into Rivalries** | Both list the real meetings between two teams. |
+| [Tale of the Tape](https://gavinpastreich.github.io/dynasty-puck/staging/#/tape) | How do two teams compare? | **Merge into Rivalries** (done on staging) | Both list the real meetings between two teams. |
 | [Record Book](https://gavinpastreich.github.io/dynasty-puck/staging/#/records) | What are the season's records? | Keep, takes in two pages | Home for everything that is just for bragging. |
 | [Trophy Case](https://gavinpastreich.github.io/dynasty-puck/staging/#/trophies) | Which badges has my team earned? | **Merge into Record Book** | Several badges are the same records as in the Record Book, and your own badges are already on the Team Hub. |
 | [Awards & Wrapped](https://gavinpastreich.github.io/dynasty-puck/staging/#/awards) | Who wins the season awards? | **Merge into Record Book** | Four of its cards are on other pages with the same or a competing answer. The season review only means something at the end. |
@@ -162,7 +163,7 @@ These are on pages that stay, or that would move into one that stays.
 | Trade History | What the history says | The Trade Machine says it, next to the trade you are making. |
 | Trade History | Who trades with whom | Nice to look at, nothing to do with it. |
 | Standings | East and West division tables | The same teams as in the table above. A division column is enough. |
-| Rivalries | The standings race | The same chart is on Standings. |
+| Rivalries | The standings race | The same chart is on Standings. (Done on staging.) |
 | Awards | MVP race, Contract, Trade and Pickup of the year, Luck meter | The Record Book, Players, Trade History, Transactions and GM Report Cards cover them. The site now names two different MVP lists. |
 | Category Insights | Which categories come together | Interesting, but it does not help you pick a player. |
 | Contention Windows | Dynasty range | Two phone screens that don't change the buy-or-sell answer. |

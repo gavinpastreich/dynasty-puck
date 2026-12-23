@@ -1,10 +1,9 @@
-/* Dynasty Puck HQ - Tale of the Tape: any two teams side by side. This season (record, projected finish, odds),
+/* Dynasty Puck HQ - two teams side by side, the first view of the Rivalries page (it was the Tale of the Tape page). This season (record, projected finish, odds),
    the dynasty picture (value, core by season, prospects, picks, cap), all 15 categories, every meeting (real and
    all-play) with the next scheduled one simulated, best players, and how the two fit as trade partners. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
-  DP.pages = DP.pages || {};
 
   function catFmt(c, v) {
     if (v === null || v === undefined || isNaN(v)) return '–';
@@ -70,67 +69,69 @@
     return { all: H ? H.M[a][b] : null, weeks: H ? H.weeks : 0, real: real, next: next, sim: sim };
   };
 
-  DP.pages.tape = {
-    title: 'Tale of the Tape',
-    render: function (el, hsh) {
-      var E = DP.E, q = hsh.q, me = DP.state.team, T = E.teams;
-      var a = T.indexOf(q.a) >= 0 ? q.a : (me || T[0]);
-      var b = T.indexOf(q.b) >= 0 && q.b !== a ? q.b : null;
-      if (!b) { var op = me && a === me && E.opponent ? E.opponent(me, E.nowWeek()) : null; b = op && op !== a ? op : T.filter(function (t) { return t !== a; })[0]; }
-      var D = DP.tapeData(a, b), M = DP.tapeMeetings(a, b), A = D.A, B = D.B;
-      var h = '<div class="page-head"><h1>' + ui.icon('tape') + 'Tale of the Tape</h1><p class="sub">Any two teams side by side: this season, the dynasty picture, all 15 categories, every meeting and the best players. Projections and values are model estimates (see Rules & Methods).</p></div>';
-      h += '<div class="controls"><label>Team ' + ui.teamSelect('tp-a', a) + '</label><button class="btn sm" id="tp-swap" title="Swap sides">⇄</button><label>vs ' + ui.teamSelect('tp-b', b) + '</label><button class="btn sm" id="tp-share">' + ui.icon('image') + 'Share as image</button></div>';
-      var head = function (X, side) {
-        return '<div class="tp-team ' + side + '" style="--tc:' + U.teamColor(X.t) + '"><a href="#/team/' + encodeURIComponent(X.t) + '" aria-label="' + esc(U.teamName(X.t)) + ' Team Hub">' + U.teamBadge(X.t, 'xl') + '</a><div><div class="tp-name">' + esc(U.teamName(X.t)) + '</div><div class="small muted">' + (X.rec ? X.rec.W + '-' + X.rec.L + '-' + X.rec.T + ' · ' : '') + DP.tierBadge(X.t) + '</div></div></div>';
-      };
-      h += '<div class="card tp-head">' + head(A, 'l') + '<div class="tp-vs"><b>' + D.edge.a + '</b><span>edges</span><b>' + D.edge.b + '</b></div>' + head(B, 'r') + '</div>';
-      // the tale
-      h += '<div class="card tp-card"><h2>The tale</h2><div class="hint">The highlighted side is better on that line (age, roster size and next season\'s commitments have no better side). The edge count above adds them up.</div><div class="tp-rows">' + D.rows.map(function (r) {
-        if (r.g) return '<div class="tp-g">' + esc(r.g) + '</div>';
-        return '<div class="tp-row"><span class="tp-v l' + (r.win === 'a' ? ' win' : '') + '">' + (r.a === null ? '–' : r.f(r.a, A)) + '</span><span class="tp-l">' + esc(r.l) + '</span><span class="tp-v r' + (r.win === 'b' ? ' win' : '') + '">' + (r.b === null ? '–' : r.f(r.b, B)) + '</span></div>';
-      }).join('') + '</div></div>';
-      // categories
-      var S = E.catStrength('blend'), Hh = S.hist, P = S.proj, nT = T.length, catEdge = [0, 0];
-      h += '<div class="u-mt card tp-card"><h2>Category by category</h2><div class="hint">Bars = category strength rank in the league (actual results so far blended with the rest-of-season projection, as on Category Insights); the highlighted side ranks higher there. Numbers = ' + (Hh.nReg ? 'per week so far and the league rank on those alone' : 'projected per week and league rank') + '.</div><div class="tp-rows">' + E.CATS.map(function (cat, c) {
-        var ra = S.rank[a][c], rb = S.rank[b][c], va = Hh.nReg ? Hh.avg[a][c] : P.avg[a][c], vb = Hh.nReg ? Hh.avg[b][c] : P.avg[b][c];
-        var na = Hh.nReg ? Hh.rankT[a][c] : ra, nb = Hh.nReg ? Hh.rankT[b][c] : rb;   // the rank that goes with the number shown (seventh data audit)
-        if (ra < rb) catEdge[0]++; else if (rb < ra) catEdge[1]++;
-        var bar = function (r, side) { return '<span class="tp-bar ' + side + '" title="Strength rank (blend): ' + U.ord(r) + '"><i style="width:' + Math.round((nT - r + 1) / nT * 100) + '%;background:' + U.teamColor(side === 'l' ? a : b) + '"></i></span>'; };
-        return '<div class="tp-row cat"><span class="tp-v l' + (ra < rb ? ' win' : '') + '">' + catFmt(c, va) + ' <span class="faint">' + U.ord(na) + '</span></span>' + bar(ra, 'l') + '<span class="tp-l" title="' + esc(cat.name) + '">' + esc(cat.l) + '</span>' + bar(rb, 'r') + '<span class="tp-v r' + (rb < ra ? ' win' : '') + '"><span class="faint">' + U.ord(nb) + '</span> ' + catFmt(c, vb) + '</span></div>';
-      }).join('') + '</div><p class="u-mts small muted">' + esc(U.teamName(a)) + ' ranks higher in <b>' + catEdge[0] + '</b>, ' + esc(U.teamName(b)) + ' in <b>' + catEdge[1] + '</b> of 15.</p></div>';
-      // meetings
-      h += '<div class="u-mt grid g2"><div class="card"><h2>Head to head</h2>';
-      if (M.real.length) h += '<ul class="list-plain">' + M.real.map(function (g) { var res = g.s.W > g.s.L ? 'W' : g.s.W < g.s.L ? 'L' : 'T'; return '<li><span class="wkchip ' + res + '"><span class="wk">W' + g.n + '</span><b>' + res + '</b> <span class="num">' + g.s.W + '-' + g.s.L + '-' + g.s.T + '</span></span> <span class="small muted">' + esc(U.poss(U.teamName(a))) + ' result</span></li>'; }).join('') + '</ul>';
-      else h += '<p class="small muted">They haven\'t met yet this season.</p>';
-      if (M.all && M.weeks) h += '<p class="small">All-play, every week played (' + M.weeks + '): <b>' + esc(U.teamName(a)) + ' ' + M.all.W + '-' + M.all.L + '-' + M.all.T + '</b> in categories, ' + M.all.wk[0] + '-' + M.all.wk[1] + '-' + M.all.wk[2] + ' in weeks. <a href="#/rivals">Rivalries</a></p>';
-      if (M.sim) h += '<div class="tp-sim"><div class="small muted">' + (M.sim.live ? 'This week, being played: Week ' : 'Next meeting: Week ') + M.sim.n + (M.next.length > 1 ? ' (then ' + M.next.slice(1).map(function (n) { return 'W' + n; }).join(', ') + ')' : '') + '</div>' +
-        '<div class="tp-odds"><span style="width:' + (M.sim.win * 100).toFixed(1) + '%;background:' + U.teamColor(a) + '"></span><span style="width:' + (M.sim.tie * 100).toFixed(1) + '%" class="tie"></span><span style="width:' + (M.sim.loss * 100).toFixed(1) + '%;background:' + U.teamColor(b) + '"></span></div>' +
-        '<div class="small"><b>' + U.pct(M.sim.win, 0) + '</b> ' + esc(U.teamName(a)) + ' · ' + U.pct(M.sim.tie, 0) + ' tie · <b>' + U.pct(M.sim.loss, 0) + '</b> ' + esc(U.teamName(b)) + ' <span class="muted">' + (M.sim.live ? '(score at the last update ' + M.sim.ls[0] + '-' + M.sim.ls[1] + '-' + M.sim.ls[2] + ', rest of the week simulated as on the <a href="#/live">Live page</a>)' : '(projected lineups, 3,000 simulated weeks, as on the Weekly Matchup)') + '</span></div></div>';
-      else h += '<p class="small muted">No more scheduled meetings in the regular season.</p>';
-      var fit = E.partnerFit(a, b), cl = function (x) { return x.map(function (y) { return E.CATS[y.c].l; }).join(', '); };
-      h += '</div><div class="card"><h2>Trade fit</h2><div class="hint">Categories one side is strong in and the other needs (from the category ranks above).</div>' +
-        '<p><b class="num">' + U.fmt(fit.score, 1) + '</b> <span class="small muted">fit score (Category Insights scale)</span></p>' +
-        '<p class="small">' + esc(U.teamName(a)) + ' could get: <b>' + esc(cl(fit.get) || 'nothing obvious') + '</b><br>' + esc(U.teamName(b)) + ' could get: <b>' + esc(cl(fit.give) || 'nothing obvious') + '</b></p>' +
-        '<a class="btn sm" href="' + U.hash('trade', null, { t: a + ',' + b }) + '">Open the Trade Machine with both</a></div></div>';
-      // best players
-      var top = function (t) { return E.rosters[t].slice().sort(function (x, y) { return y.DV - x.DV; }).slice(0, 10); };
-      var col = function (t) { return '<ol class="list-plain tp-pl">' + top(t).map(function (p, i) { return '<li><span class="faint num">' + (i + 1) + '</span>' + ui.pcell(p, { pos: 1 }) + '<span class="u-right num small">' + U.fmt(p.DV, 1) + '</span></li>'; }).join('') + '</ol>'; };
-      h += '<div class="u-mt card"><h2>Best players by dynasty value</h2><div class="grid g2"><div>' + U.teamChip(a, { b: 1 }) + col(a) + '</div><div>' + U.teamChip(b, { b: 1 }) + col(b) + '</div></div></div>';
-      el.innerHTML = h;
-      var go = function (x, y) { DP.go('tape', null, { a: x, b: y }); };
-      U.qs('#tp-a', el).addEventListener('change', function (e) { go(e.target.value, b === e.target.value ? a : b); });
-      U.qs('#tp-b', el).addEventListener('change', function (e) { go(a === e.target.value ? b : a, e.target.value); });
-      U.qs('#tp-swap', el).addEventListener('click', function () { go(b, a); });
-      U.qs('#tp-share', el).addEventListener('click', function () {
-        var rows = [{ kind: 'head', text: 'Edges ' + D.edge.a + ' – ' + D.edge.b + ' · categories ' + catEdge[0] + ' – ' + catEdge[1] }];
-        D.rows.forEach(function (r) {
-          if (r.g || r.a === null || r.b === null) return;
-          var plain = function (v, X) { var d = document.createElement('div'); d.innerHTML = r.f(v, X); return d.textContent; };
-          rows.push({ kind: 'text', text: r.l + ':  ' + plain(r.a, A) + (r.win === 'a' ? ' ◀' : '') + '   vs   ' + plain(r.b, B) + (r.win === 'b' ? ' ◀' : '') });
-        });
-        if (M.sim) rows.push({ kind: 'text', text: (M.sim.live ? 'This week (Week ' + M.sim.n + ', being played): ' : 'Next meeting (Week ' + M.sim.n + '): ') + U.pct(M.sim.win, 0) + ' / ' + U.pct(M.sim.tie, 0) + ' tie / ' + U.pct(M.sim.loss, 0) + (M.sim.live ? ' (score ' + M.sim.ls.join('-') + ' so far)' : ' (model)'), muted: true });
-        DP.shareCard({ title: 'Tale of the Tape', sub: U.teamName(a) + ' vs ' + U.teamName(b), accent: U.teamColor(a), rows: rows, foot: ((DP.meta.alerts || {}).siteUrl || '') + U.hash('tape', null, { a: a, b: b }) }, 'dynasty-puck-tape-' + a + '-' + b + '.png');
+  // which two teams the page opens on: the ones asked for, else yours and this week's opponent
+  DP.tapePair = function (q) {
+    var E = DP.E, me = DP.state.team, T = E.teams;
+    var a = T.indexOf(q.a) >= 0 ? q.a : (me || T[0]);
+    var b = T.indexOf(q.b) >= 0 && q.b !== a ? q.b : null;
+    if (!b) { var op = me && a === me && E.opponent ? E.opponent(me, E.nowWeek()) : null; b = op && op !== a ? op : T.filter(function (t) { return t !== a; })[0]; }
+    return [a, b];
+  };
+  // the "Two teams" view of the Rivalries page: draws the cards into el (it was the Tale of the Tape page)
+  DP.tapeView = function (el, a, b) {
+    var E = DP.E, T = E.teams, me = DP.state.team;
+    var D = DP.tapeData(a, b), M = DP.tapeMeetings(a, b), A = D.A, B = D.B;
+    var h = '<div class="controls"><label>Team ' + ui.teamSelect('tp-a', a) + '</label><button class="btn sm" id="tp-swap" title="Swap sides">⇄</button><label>vs ' + ui.teamSelect('tp-b', b) + '</label><button class="btn sm" id="tp-share">' + ui.icon('image') + 'Share as image</button></div>';
+    var head = function (X, side) {
+      return '<div class="tp-team ' + side + '" style="--tc:' + U.teamColor(X.t) + '"><a href="#/team/' + encodeURIComponent(X.t) + '" aria-label="' + esc(U.teamName(X.t)) + ' Team Hub">' + U.teamBadge(X.t, 'xl') + '</a><div><div class="tp-name">' + esc(U.teamName(X.t)) + '</div><div class="small muted">' + (X.rec ? X.rec.W + '-' + X.rec.L + '-' + X.rec.T + ' · ' : '') + DP.tierBadge(X.t) + '</div></div></div>';
+    };
+    h += '<div class="card tp-head">' + head(A, 'l') + '<div class="tp-vs"><b>' + D.edge.a + '</b><span>edges</span><b>' + D.edge.b + '</b></div>' + head(B, 'r') + '</div>';
+    // meetings
+    h += '<div class="u-mt grid g2"><div class="card"><h2>Head to head</h2>';
+    if (M.real.length) h += '<ul class="list-plain">' + M.real.map(function (g) { var res = g.s.W > g.s.L ? 'W' : g.s.W < g.s.L ? 'L' : 'T'; return '<li><span class="wkchip ' + res + '"><span class="wk">W' + g.n + '</span><b>' + res + '</b> <span class="num">' + g.s.W + '-' + g.s.L + '-' + g.s.T + '</span></span> <span class="small muted">' + esc(U.poss(U.teamName(a))) + ' result</span></li>'; }).join('') + '</ul>';
+    else h += '<p class="small muted">They haven\'t met yet this season.</p>';
+    if (M.all && M.weeks) h += '<p class="small">All-play, every week played (' + M.weeks + '): <b>' + esc(U.teamName(a)) + ' ' + M.all.W + '-' + M.all.L + '-' + M.all.T + '</b> in categories, ' + M.all.wk[0] + '-' + M.all.wk[1] + '-' + M.all.wk[2] + ' in weeks.</p>';
+    if (M.sim) h += '<div class="tp-sim"><div class="small muted">' + (M.sim.live ? 'This week, being played: Week ' : 'Next meeting: Week ') + M.sim.n + (M.next.length > 1 ? ' (then ' + M.next.slice(1).map(function (n) { return 'W' + n; }).join(', ') + ')' : '') + '</div>' +
+      '<div class="tp-odds"><span style="width:' + (M.sim.win * 100).toFixed(1) + '%;background:' + U.teamColor(a) + '"></span><span style="width:' + (M.sim.tie * 100).toFixed(1) + '%" class="tie"></span><span style="width:' + (M.sim.loss * 100).toFixed(1) + '%;background:' + U.teamColor(b) + '"></span></div>' +
+      '<div class="small"><b>' + U.pct(M.sim.win, 0) + '</b> ' + esc(U.teamName(a)) + ' · ' + U.pct(M.sim.tie, 0) + ' tie · <b>' + U.pct(M.sim.loss, 0) + '</b> ' + esc(U.teamName(b)) + ' <span class="muted">' + (M.sim.live ? '(score at the last update ' + M.sim.ls[0] + '-' + M.sim.ls[1] + '-' + M.sim.ls[2] + ', rest of the week simulated as on the <a href="#/live">Live page</a>)' : '(projected lineups, 3,000 simulated weeks, as on the Weekly Matchup)') + '</span></div></div>';
+    else h += '<p class="small muted">No more scheduled meetings in the regular season.</p>';
+    var fit = E.partnerFit(a, b), cl = function (x) { return x.map(function (y) { return E.CATS[y.c].l; }).join(', '); };
+    h += '</div><div class="card"><h2>Trade fit</h2><div class="hint">Categories one side is strong in and the other needs (from the category ranks below).</div>' +
+      '<p><b class="num">' + U.fmt(fit.score, 1) + '</b> <span class="small muted">fit score (Category Insights scale)</span></p>' +
+      '<p class="small">' + esc(U.teamName(a)) + ' could get: <b>' + esc(cl(fit.get) || 'nothing obvious') + '</b><br>' + esc(U.teamName(b)) + ' could get: <b>' + esc(cl(fit.give) || 'nothing obvious') + '</b></p>' +
+      '<a class="btn sm" href="' + U.hash('trade', null, { t: a + ',' + b }) + '">Open the Trade Machine with both</a></div></div>';
+    // the tale
+    h += '<div class="u-mt grid g2"><div class="card tp-card"><h2>Side by side</h2><div class="hint">The highlighted side is better on that line (age, roster size and next season\'s commitments have no better side). The edge count above adds them up.</div><div class="tp-rows">' + D.rows.map(function (r) {
+      if (r.g) return '<div class="tp-g">' + esc(r.g) + '</div>';
+      return '<div class="tp-row"><span class="tp-v l' + (r.win === 'a' ? ' win' : '') + '">' + (r.a === null ? '–' : r.f(r.a, A)) + '</span><span class="tp-l">' + esc(r.l) + '</span><span class="tp-v r' + (r.win === 'b' ? ' win' : '') + '">' + (r.b === null ? '–' : r.f(r.b, B)) + '</span></div>';
+    }).join('') + '</div></div>';
+    // categories
+    var S = E.catStrength('blend'), Hh = S.hist, P = S.proj, nT = T.length, catEdge = [0, 0];
+    h += '<div class="card tp-card"><h2>Category by category</h2><div class="hint">Bars = category strength rank in the league (actual results so far blended with the rest-of-season projection, as on Category Insights); the highlighted side ranks higher there. Numbers = ' + (Hh.nReg ? 'per week so far and the league rank on those alone' : 'projected per week and league rank') + '.</div><div class="tp-rows">' + E.CATS.map(function (cat, c) {
+      var ra = S.rank[a][c], rb = S.rank[b][c], va = Hh.nReg ? Hh.avg[a][c] : P.avg[a][c], vb = Hh.nReg ? Hh.avg[b][c] : P.avg[b][c];
+      var na = Hh.nReg ? Hh.rankT[a][c] : ra, nb = Hh.nReg ? Hh.rankT[b][c] : rb;   // the rank that goes with the number shown (seventh data audit)
+      if (ra < rb) catEdge[0]++; else if (rb < ra) catEdge[1]++;
+      var bar = function (r, side) { return '<span class="tp-bar ' + side + '" title="Strength rank (blend): ' + U.ord(r) + '"><i style="width:' + Math.round((nT - r + 1) / nT * 100) + '%;background:' + U.teamColor(side === 'l' ? a : b) + '"></i></span>'; };
+      return '<div class="tp-row cat"><span class="tp-v l' + (ra < rb ? ' win' : '') + '">' + catFmt(c, va) + ' <span class="faint">' + U.ord(na) + '</span></span>' + bar(ra, 'l') + '<span class="tp-l" title="' + esc(cat.name) + '">' + esc(cat.l) + '</span>' + bar(rb, 'r') + '<span class="tp-v r' + (rb < ra ? ' win' : '') + '"><span class="faint">' + U.ord(nb) + '</span> ' + catFmt(c, vb) + '</span></div>';
+    }).join('') + '</div><p class="u-mts small muted">' + esc(U.teamName(a)) + ' ranks higher in <b>' + catEdge[0] + '</b>, ' + esc(U.teamName(b)) + ' in <b>' + catEdge[1] + '</b> of 15.</p></div></div>';
+    // best players
+    var top = function (t) { return E.rosters[t].slice().sort(function (x, y) { return y.DV - x.DV; }).slice(0, 10); };
+    var col = function (t) { return '<ol class="list-plain tp-pl">' + top(t).map(function (p, i) { return '<li><span class="faint num">' + (i + 1) + '</span>' + ui.pcell(p, { pos: 1 }) + '<span class="u-right num small">' + U.fmt(p.DV, 1) + '</span></li>'; }).join('') + '</ol>'; };
+    h += '<details class="u-mt card fold"><summary><h2>Best players by dynasty value</h2></summary><div class="grid g2"><div>' + U.teamChip(a, { b: 1 }) + col(a) + '</div><div>' + U.teamChip(b, { b: 1 }) + col(b) + '</div></div></details>';
+    el.innerHTML = h;
+    var go = function (x, y) { DP.go('rivals', null, { a: x, b: y }); };
+    U.qs('#tp-a', el).addEventListener('change', function (e) { go(e.target.value, b === e.target.value ? a : b); });
+    U.qs('#tp-b', el).addEventListener('change', function (e) { go(a === e.target.value ? b : a, e.target.value); });
+    U.qs('#tp-swap', el).addEventListener('click', function () { go(b, a); });
+    U.qs('#tp-share', el).addEventListener('click', function () {
+      var rows = [{ kind: 'head', text: 'Edges ' + D.edge.a + ' – ' + D.edge.b + ' · categories ' + catEdge[0] + ' – ' + catEdge[1] }];
+      D.rows.forEach(function (r) {
+        if (r.g || r.a === null || r.b === null) return;
+        var plain = function (v, X) { var d = document.createElement('div'); d.innerHTML = r.f(v, X); return d.textContent; };
+        rows.push({ kind: 'text', text: r.l + ':  ' + plain(r.a, A) + (r.win === 'a' ? ' ◀' : '') + '   vs   ' + plain(r.b, B) + (r.win === 'b' ? ' ◀' : '') });
       });
-    }
+      if (M.sim) rows.push({ kind: 'text', text: (M.sim.live ? 'This week (Week ' + M.sim.n + ', being played): ' : 'Next meeting (Week ' + M.sim.n + '): ') + U.pct(M.sim.win, 0) + ' / ' + U.pct(M.sim.tie, 0) + ' tie / ' + U.pct(M.sim.loss, 0) + (M.sim.live ? ' (score ' + M.sim.ls.join('-') + ' so far)' : ' (model)'), muted: true });
+      DP.shareCard({ title: 'Tale of the Tape', sub: U.teamName(a) + ' vs ' + U.teamName(b), accent: U.teamColor(a), rows: rows, foot: ((DP.meta.alerts || {}).siteUrl || '') + U.hash('rivals', null, { a: a, b: b }) }, 'dynasty-puck-tape-' + a + '-' + b + '.png');
+    });
   };
 })();
