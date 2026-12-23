@@ -181,7 +181,7 @@
       var span = Math.max(1, E._dvTop.x, rng.hi), pos = function (v) { return Math.max(0, Math.min(100, v / span * 100)).toFixed(1); };
       h += '<div class="dvr"><div class="dvr-bar"><span class="dvr-r" style="left:' + pos(rng.lo) + '%;width:' + (pos(rng.hi) - pos(rng.lo)).toFixed(1) + '%"></span><span class="dvr-m" style="left:' + pos(p.DV) + '%"></span></div>' +
         '<div class="dvr-l small"><span>Floor <b>' + U.fmt(rng.lo, 1) + '</b></span><span>Expected <b>' + U.fmt(p.DV, 1) + '</b></span><span>Ceiling <b>' + U.fmt(rng.hi, 1) + '</b></span></div>' +
-        '<div class="small muted">10th to 90th percentile of the model\'s outcomes, on the league\'s scale (the bar runs to the best ceiling of any rostered player, ' + U.fmt(span, 0) + ')' + (rng.pNhl !== null && rng.pNhl !== undefined ? '; chance of an NHL career ' + U.pct(rng.pNhl) : '') + (rng.hi - p.DV > Math.max(5, 0.6 * Math.max(1, p.DV)) ? '. <b class="good">Big upside</b>: the good case is worth far more than the expected value.' : rng.hi - rng.lo < 0.3 * Math.max(1, p.DV) ? '. A safe value: a narrow range.' : '.') + ' <a href="#/rules">How it works</a></div></div>';
+        '<div class="small muted">The 10th to 90th percentile of what the model sees; the bar ends at the league\'s best ceiling, ' + U.fmt(span, 0) + (rng.pNhl !== null && rng.pNhl !== undefined ? '; chance of an NHL career ' + U.pct(rng.pNhl) : '') + (rng.hi - p.DV > Math.max(5, 0.6 * Math.max(1, p.DV)) ? '. <b class="good">Big upside</b>: the good case is worth far more than the expected value.' : rng.hi - rng.lo < 0.3 * Math.max(1, p.DV) ? '. A safe value: a narrow range.' : '.') + ' <a href="#/rules">How it works</a></div></div>';
     }
     h += C.lines(yrs, [{ name: 'Projected WAR', values: p.yWar.map(function (x) { return +x.toFixed(2); }) }, { name: 'Value net of cap cost', values: p.yVal.map(function (x) { return +x.toFixed(2); }), color: 'var(--s3)' }], { height: 170, title: 'Dynasty outlook' });
     // what is signed, and what is only the model's next contract, look different (a tester took $7.35M in 2028-29 for signed money)
@@ -223,7 +223,7 @@
   function careerCards(p, full) {
     var E = DP.E, h = '';
     if (DP.withCareer && !DP.careerMerged) return '';   // the older lines are still loading (fillCareer)
-    if (DP.devCurveCard) h += DP.devCurveCard(p);
+    if (DP.devCurveCard) h += DP.devCurveCard(p, full);
     if (p.car && p.car.length) {
       var rows = (p.car || []).slice().reverse();
       var uniq = function (i) { return rows.map(function (s) { return s[i]; }).filter(function (x, j, a) { return a.indexOf(x) === j; }); }, lgs = uniq(1), ns = uniq(0).length;

@@ -73,10 +73,13 @@
       .filter(function (x) { return x.d && x.d.trend && x.d.trend.label === 'ahead' && x.d.trend.to.gp >= 20 && x.d.trend.from.adj >= 10; })
       .sort(function (a, b) { return b.d.trend.d - a.d.trend.d; });
   };
-  DP.devCurveCard = function (p) {
+  // full = his own page, not the quick look: a phone starts it closed for a player who is past being a prospect, and the
+  // seasons (most of them are in Career by league as well) stand behind a line
+  DP.devCurveCard = function (p, full) {
     var D = DP.devCurve(p); if (!D || !D.rows.length || (p.age || 30) > 25.99) return '';
     var C = DP.C, labs = D.rows.map(function (o) { return U.season(o.season); });
-    var h = '<div class="card"><h3>Development curve</h3><div class="hint">Scoring translated to the NHL (NHLe, points per 82 games) and the age-adjusted peak estimate the prospect model reads from it. An estimate that climbs season over season = developing faster than his age alone would explain.</div>';
+    var T = D.trend, ln = !T ? 'Scoring by season, adjusted for age' : (T.label === 'jump' ? 'Made the jump' : T.label === 'ahead' ? 'Ahead of the curve' : T.label === 'behind' ? 'Behind the curve' : 'On the curve') + ', ' + U.season(T.from.season) + ' to ' + U.season(T.to.season);
+    var h = '<div class="card"' + (full && !p._pros ? ' data-fold="' + esc(ln) + '"' : '') + '><h3>Development curve</h3><div class="hint">Scoring translated to the NHL (NHLe, points per 82 games) and the age-adjusted peak estimate the prospect model reads from it. An estimate that climbs season over season = developing faster than his age alone would explain.</div>';
     if (C && C.lines && D.rows.length >= 2) h += C.lines(labs, [{ name: 'NHLe pts/82', values: D.rows.map(function (o) { return +o.pace.toFixed(1); }) }, { name: 'Age-adjusted peak estimate', values: D.rows.map(function (o) { return +o.adj.toFixed(1); }), color: 'var(--s3)' }], { height: 160, title: 'Development curve' });
     if (D.trend) {
       var t = D.trend;
@@ -84,9 +87,9 @@
       else h += '<p class="small" style="margin:6px 0">' + (t.label === 'ahead' ? '<span class="badge good">Ahead of the curve</span> ' : t.label === 'behind' ? '<span class="badge warn">Behind the curve</span> ' : '<span class="badge info">On the curve</span> ') +
         'Age-adjusted estimate ' + U.fmt(t.from.adj, 0) + ' → <b>' + U.fmt(t.to.adj, 0) + '</b> pts/82 from ' + esc(U.season(t.from.season)) + ' to ' + esc(U.season(t.to.season)) + ' (' + (t.d >= 0 ? '+' : '') + Math.round(t.rel * 100) + '%), ' + esc(t.to.lg.join(' + ')) + ', ' + t.to.gp + ' GP' + (t.to.gp < 30 ? ' <span class="muted">(a small sample so far: treat it as a first sign)</span>' : '') + '.' + (t.jump ? ' He has since made the jump to the NHL.' : '') + '</p>';
     }
-    h += '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Season</th><th class="num">Age</th><th>Leagues</th><th class="num">GP</th><th class="num">NHLe</th><th class="num">× age</th><th class="num">Estimate</th></tr></thead><tbody>' + D.rows.map(function (o) {
+    h += (full ? '<details class="fine"><summary>Season by season, with the age factor</summary>' : '') + '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Season</th><th class="num">Age</th><th>Leagues</th><th class="num">GP</th><th class="num">NHLe</th><th class="num">× age</th><th class="num">Estimate</th></tr></thead><tbody>' + D.rows.map(function (o) {
       return '<tr><td class="nw">' + esc(U.season(o.season)) + '</td><td class="num">' + (o.age === null ? '–' : U.fmt(o.age, 1)) + '</td><td class="small">' + esc(o.lg.join(', ')) + '</td><td class="num">' + o.gp + '</td><td class="num">' + U.fmt(o.pace, 1) + '</td><td class="num">' + U.fmt(o.mult, 2) + '</td><td class="num"><b>' + U.fmt(o.adj, 0) + '</b></td></tr>';
-    }).join('') + '</tbody></table></div></div>';
+    }).join('') + '</tbody></table></div>' + (full ? '</details>' : '') + '</div>';
     return h;
   };
 })();
