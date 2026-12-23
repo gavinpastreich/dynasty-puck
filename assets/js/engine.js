@@ -1401,6 +1401,8 @@
     p.pv = pr.pros ? pr.pros.peak : 0;
     return p;
   }
+  // the season an MNR player's ELC starts on his contract path (7 = not in the window, or he isn't an MNR player)
+  E.signsAt = function (p, status) { return p.gm && p.ct === 'MNR' ? status.lastIndexOf('MNR') + 1 : 7; };
   // a 7-season WAR path -> dynasty value: each season's WAR net of the cap cost of the contract path, discounted
   function valueYears(p, war, cp, rem) {
     var d = E.DISCOUNT, lam = E.LAMBDA, minS = E.RULES.minSalary;
@@ -1422,6 +1424,12 @@
       tal += Math.pow(d, y) * w;
       sur += Math.pow(d, y) * (w * E.dpwY(y) + minS - (c || 0));
     }
+    // An MNR player's team can release him when he graduates instead of signing his ELC, so the seasons after that never
+    // count below zero (44 fringe prospects sat a little under it). His contract path still has the ELC: in 2026 teams
+    // signed 16 of 17 graduates, 9 of them projected below its cost, and as a group they turned out worth it
+    // (docs/wip/model-changes.md, 10).
+    for (var g = E.signsAt(p, cp.status), after = 0, k = g; k < 7; k++) after += Math.pow(d, k) * yVal[k];
+    if (after < 0) { dv -= after; for (k = g; k < 7; k++) yVal[k] = 0; }
     return { dv: dv, tal: tal, sur: sur, yVal: yVal };
   }
   // ---------------------------------------------------------------- dynasty range: floor and ceiling
@@ -2037,7 +2045,7 @@
   E.dvWith = function (p, L) {
     L = L || E.LENS_MODEL;
     if (!p.yWar) return 0;
-    var dpw = E.dollarPerWAR, minS = E.RULES.minSalary, v = 0, rem = E.remFrac();
+    var minS = E.RULES.minSalary, v = 0, rem = E.remFrac(), g = E.signsAt(p, p.yStatus), after = 0;   // after: from his ELC on (valueYears)
     for (var y = 0; y < 7; y++) {
       var c = p.yCost[y], w = Math.max(0, p.yWar[y]);
       if (c === null && p.gm) continue;
@@ -2046,10 +2054,9 @@
       var dy = E.dpwY(y), val = w - L.lam * Math.max(0, c - minS) / dy;
       if (/^(RFA|ELC ext)/.test(p.yStatus[y]) && val < 0) val = 0;
       if (p.yStatus[y] === 'contract' || p.yStatus[y] === p.ct) val = Math.max(val, E.deadCapCounts(p) ? -L.lam * E.RULES.deadCapPct * c / dy : 0);
-      void dpw;
-      v += Math.pow(L.disc, y) * val * (y === 0 ? L.now * rem : 1);
+      if (y >= g) after += Math.pow(L.disc, y) * val; else v += Math.pow(L.disc, y) * val * (y === 0 ? L.now * rem : 1);
     }
-    return v;
+    return v + Math.max(0, after);
   };
   // league-draft value curve. Preferred: the league's real 2026 rookie draft (value today of the player actually taken
   // at each slot, smoothed with a decreasing isotonic fit). Fallback: 2026 draftees on rosters sorted by value.

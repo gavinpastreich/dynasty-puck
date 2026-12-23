@@ -159,7 +159,7 @@ estimate, and 1 in 5 for less than half or about double. A $5M estimate means a 
 
 # Second round, December 23
 
-Same rules: a change goes in only when it is better on games it wasn't fitted to. **Two changes came out of it** (7 and 9). Ranges in
+Same rules: a change goes in only when it is better on games it wasn't fitted to. **Three changes came out of it** (7, 9 and 10). Ranges in
 brackets are 90% ranges; in the tables 100 = today's error, under 100 = better.
 
 **Not tried again**, because an earlier test already said no: refitting how fast each category moves off the preseason number;
@@ -291,6 +291,30 @@ because a dollar of cap buys a hair less now, which tips one close call each: th
 
 Scripts: `tools/research/shutouts.py` (past seasons), `tools/research/pairs_check.py` (`--curve` = the old way); `ENGINE=<an older engine.js>`
 in front of `calib_weeks.js` or `calib_days.js` scores that version. The other categories were a one-off check without a script of its own.
+
+## 10. A graduate nobody would keep is worth 0, not less
+
+**In plain words.** HQ signs every prospect who graduates to a two-year, $1.5M entry-level contract. 44 fringe prospects came out slightly
+below zero for it (the lowest Maxim Shabanov, -0.44), though a team can simply release them. Now their value stops at 0. The contract
+itself stays in the projected cap space, because that is what teams here really do.
+
+**What our teams did in 2026** (the contract sheet): 17 prospects had graduated; 16 were signed, 14 of them for two years, and one
+was released (Colton Dach). By HQ's projections of late September, ten of the 17 were not worth the $1.5M. Nine of those ten were signed anyway:
+
+| | Not worth it in September | Worth it now |
+|---|---|---|
+| Signed | Finnie, Hryckowian, Kapanen, Korchinski, Minten, Öhgren, Savoie, Silovs, Sourdif | Finnie (+$4.3M), Minten (+$1.7M); the other seven still not (together -$2.9M) |
+| Released | Dach | Dach (+$3.4M) |
+
+So signing them wasn't a mistake: the two that worked out paid for the other seven, and the one released would have paid too. A
+model that released all ten would have been wrong about what nine of the ten teams did.
+
+- **Value:** an MNR player's seasons after he graduates never add up to less than 0. 44 players go to 0, everyone else stays.
+- **Cap space:** unchanged. 15 of the 45 prospects graduating this season aren't worth $1.5M by today's projections; their contracts are
+  $22.5M of the league's commitments for next summer, against $372M of space (6%). If teams release one in 17 again, that is two or three players, about $4M.
+- The planner, Cap Space, the player's page and the War Room show the same two-year contract as before; the planner still lets you
+  release him. The Cap page calls these players "Borderline", not "Sign ELC".
+- One summer and 17 players is little. Look again after next summer.
 
 ## When this goes live
 

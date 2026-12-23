@@ -319,6 +319,12 @@ ok(picks27.every((p) => E.rosters[p.owner] && E.rosters[p.orig]), 'every 2027 pi
     ok(rel.cost.slice(y).every((v) => v === null) && rel.status[y] === 'UFA', `released: nothing on the books after graduation for ${p.n}`);
     if (one.dec.length && two.dec.length) ok(one.dec[0].y === two.dec[0].y - 1, `ELC-up decision moves up a year with a 1-year ELC (${p.n})`);
   });
+  // the team may release him at graduation: his value never goes below zero for an ELC nobody has to sign, and the path
+  // (cap space, planner, contracts) still has the ELC teams really sign
+  const mnr = E.P.filter((p) => p.gm && p.ct === 'MNR'), later = (p) => p.yVal.reduce((s, v, y) => s + Math.pow(E.DISCOUNT, y) * v * (y ? 1 : E.remFrac()), 0);
+  ok(mnr.every((p) => p.DV > -1e-9), 'no MNR player is worth less than nothing: ' + mnr.filter((p) => p.DV <= -1e-9).map((p) => p.n).join(', '));
+  ok(mnr.every((p) => near(p.DV, later(p), 1e-6)), 'an MNR player\'s value is the sum of his seasons');
+  ok(mnr.filter((p) => p.grad !== null && p.grad < 6).every((p) => p.yStatus[p.grad + 1] === 'ELC' && p.yCost[p.grad + 1] === E.RULES.elcSalary), 'every graduate has his ELC on the books');
   // re-sign decisions: any listed term can be forced, or the player let go
   const decs = E.P.filter((p) => p.gm && p.ct !== 'MNR' && p.yDec && p.yDec[0] && p.yDec[0].opts);
   ok(decs.length > 0, 'there are re-sign decisions in the window');

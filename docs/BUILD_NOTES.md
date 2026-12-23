@@ -3985,11 +3985,13 @@ Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the s
 - `tools/research/goalie_shots.py`: GAA = (1 - SV%) x shots faced (his and his team's), better in five past seasons, not in our lineups. Re-run in
   February; `asof_weeks.py --cfg '{"gsa":[20,1,1]}'` then `pairs_check.py` for our own weeks. Everything tried and left alone: model-changes.md, 8.
 
-## Shutouts are counts (2026-12-23)
+## Shutouts are counts, and an MNR graduate can be released (2026-12-23)
 - `E.catVec(...).sho` = `{w, p}`: the team's chance of a shutout per start and the chances of 0, 1, 2 ... shutouts in the week (binomial, mixed over
   the goalie-games distribution). `E.matchupProbs` compares two of those exactly; every simulation draws from the same counts with
   `E.shoDraw(sho, starts, z)`: `simWeek`, `simSeason`, `liveOdds`, the sandbox's play-out (fx-season.js). A new simulation must do the same, or
   its tie share won't match the other pages. `E.W8.SHO` and the scouting weights use `E.shoGain` (half of P(level) + half of P(one behind)),
   not φ(0)/σ. `mu`/`va` for shutouts are still there for the expected number. Checks: `check_weekly.js`. Why only shutouts: model-changes.md, 9.
+- An MNR player's seasons after graduating never add up to less than 0 (`valueYears`), because his team may release him. `E.costPath`
+  still signs him for two years, as teams did with 16 of 17 graduates in 2026, so cap space and the planner count the ELC. Checks: `check_trade.js`.
 - `node tools/test/check_radar.js` compares the stored Radar history with the live engine: after an engine change that moves values it fails until the
   nightly (or `node tools/prospect_radar.js --backfill`) has scored the history again.
