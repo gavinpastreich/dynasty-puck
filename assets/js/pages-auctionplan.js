@@ -317,7 +317,7 @@
       if (est && !d) t = '<span class="aur-est">HQ\'s auction estimate <b>' + fm(est) + '</b></span> ' + t.replace(/ HQ estimate \$[\d.]+M/, '') + '<br><span class="small muted">"Market value" below is what his projected season is worth in wins at the league\'s average price per win. It isn\'t what he\'s expected to sell for.</span>';
       if (me && p && !p.out && !d && v.status !== 'done') {
         var mx = v.my && v.my.maxes[pid];
-        if (L && mx) AU.log.forEach(function (e) { if (e.l === L.id && e.t === me && !e.u && (e.k === 'bid' || e.k === 'open') && mx <= e.a) mx = 0; });   // a plain bid, not a max (as on his lot)
+        if (L && mx) mx = h.myMax(v, L, me);   // a plain bid, not a max (as on his lot)
         b = (L && L.by !== me && v.status === 'live' && !h.shutTxt(v, AU.now()) && A.capFor(S, me, pid) >= A.nextBid(S, L) ? '<button type="button" class="btn sm primary" data-cbid="' + A.nextBid(S, L) + '" data-lot="' + esc(L.id) + '">Bid ' + fm(A.nextBid(S, L)) + '</button> ' : '') +
           '<button type="button" class="btn sm" data-pre="' + esc(pid) + '">' + (mx ? 'Your max ' + fm(mx) : 'Set max') + '</button> ' + (L ? '' : h.queueBtn(pid)) + (AU.planBtn ? ' ' + AU.planBtn(pid) + ' ' : '') + h.star(pid, h.pn(pid));
       }

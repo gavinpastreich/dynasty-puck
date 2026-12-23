@@ -1083,7 +1083,7 @@
   // a bid is kept as a max at that amount (it never bids by itself); "your max" is only a max set above your own bids
   // a bid that stands: one the commissioner undid isn't "my bid", and nobody outbid it
   function isBid(e) { return !e.u && /^(open|bid|auto|cm)$/.test(e.k); }
-  function myTop(L, me) { var t = 0; AU.log.forEach(function (e) { if (e.l === L.id && e.t === me && !e.u && (e.k === 'bid' || e.k === 'open')) t = Math.max(t, e.a); }); return t; }
+  function myTop(L, me) { var t = 0; AU.log.forEach(function (e) { if (e.l === L.id && e.t === me && !e.u && /^(open|bid|cm)$/.test(e.k)) t = Math.max(t, e.a); }); return t; }
   function myMax(v, L, me) { var m = (v.my && v.my.maxes[L.pid]) || 0; return m > myTop(L, me) ? m : 0; }
   // why no bid counts right now ('' when they do)
   function shutTxt(v, now) { return v.paused ? 'Paused: bids wait until the commissioner resumes' : v.status === 'live' && A.asleep(v.settings, now) && !v.settings.sleepBids ? 'Overnight: bidding opens again at ' + clock(A.wakeAt(v.settings, now)) : ''; }

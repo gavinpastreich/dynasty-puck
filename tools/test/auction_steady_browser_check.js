@@ -152,6 +152,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   cm._no = 1; cm._held.accept('his slip'); await wait(1200); const l2 = await lead();
   ok(!r1 && !r2 && l1.join() === l2.join() && asked.length === 2 && /new bid came in/.test(asked[1]), 'a bid that comes in while an undo is being confirmed isn\'t undone in its place: ' + JSON.stringify([r1, r2, l1, l2, asked.map((x) => x.slice(0, 110))]));
 
+  // a bid the commissioner entered for a team is that bid, not a private max its manager never set
+  await go(ph, 'auction-room', '.aur-lot');
+  const cb = await cm.evaluate(async (t) => { const L = DP.AU.v.lots.filter((l) => l.by !== t && !(DP.AU.log.some((e) => e.l === l.id && e.t === t)))[0], r = await DP.AU.act({ type: 'cm.bid', team: t, lot: L.id, pid: L.pid, amt: L.bid + 100 }); return [L.pid, r.ok || r.err]; }, T1); await caught(ph, await seq(cm));
+  const cl = await ph.evaluate((pid) => { const L = DP.AU.v.lots.find((l) => l.pid === pid), n = DP.AU.pool[pid].n, c = [...document.querySelectorAll('.aur-lot')].find((x) => x.innerText.includes(n)); return [L.by, c ? c.innerText.replace(/\s+/g, ' ') : '']; }, cb[0]);
+  ok(cb[1] === true && cl[0] === T1 && /You lead/.test(cl[1]) && !/Your max/.test(cl[1]), 'a bid the commissioner entered for the team isn\'t shown as its own max: ' + cl[1].slice(0, 160));
+
   // ================================================================ the practice room gives the sign-in back
   await go(ph, 'auction-setup', '#aur-pf');
   await ph.selectOption('#aur-pt', T3); await ph.click('#aur-pf button.btn'); await ph.waitForFunction(() => DP.AU.conn.mode === 'practice' && DP.AU.state());
