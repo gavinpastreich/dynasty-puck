@@ -11,7 +11,7 @@
     ['Overview', [['home', '🏠', 'Dashboard'], ['mypage', '🛠️', 'My Page'], ['team', '🧢', 'Team Hub'], ['live', '📺', 'Live Scoreboard'], ['weekly', '🗞️', 'The Weekly'], ['standings', '📊', 'Standings'], ['race', '🏁', 'Playoff Race'], ['playoffs', '🏆', 'Playoff Picture']]],
     ['Players', [['players', '📋', 'Players'], ['rater', '⭐', 'Player Rater'], ['breakout', '🚀', 'Breakout Watch'], ['fa', '🛒', 'Free Agents'], ['pickup', '📥', 'Pickup Planner'], ['form', '🔥', 'Hot & Cold'], ['movers', '📈', 'Market Movers'], ['luck', '🎰', 'Buy Low / Sell High'], ['shots', '🎯', 'Shot Quality'], ['compare', '⚖️', 'Compare'], ['injuries', '🩹', 'Injuries & Depth'], ['lines', '🔀', 'Line & PP Changes'], ['usage', '🕒', 'Ice Time']]],
     ['Trades', [['deadline', '⏳', 'Trade Deadline'], ['trade', '🔁', 'Trade Machine'], ['finder', '🔎', 'Trade Finder'], ['values', '💎', 'Trade Value Chart'], ['history', '📜', 'Trade History'], ['moves', '🧾', 'Transactions'], ['picks', '🎟️', 'Draft Picks']]],
-    ['Models & Sims', [['scout', '🔭', 'Opponent Scouting'], ['matchup', '🥊', 'Weekly Matchup'], ['outlook', '🌡️', 'Category Outlook'], ['season', '🎲', 'Season Sim'], ['scenarios', '🔮', 'Scenario Builder'], ['path', '🗺️', 'Title Path'], ['scorecard', '🧮', 'Model Scorecard'], ['aging', '📉', 'Aging Curves'], ['signing', '✍️', 'Signing Sim']]],
+    ['Models & Sims', [['scout', '🔭', 'Opponent Scouting'], ['matchup', '🥊', 'Weekly Matchup'], ['outlook', '🌡️', 'Category Outlook'], ['scorecard', '🧮', 'Model Scorecard'], ['aging', '📉', 'Aging Curves'], ['signing', '✍️', 'Signing Sim']]],
     ['League', [['rankings', '🧭', 'Rankings Hub'], ['feed', '📣', 'League Feed'], ['power', '⚡', 'Power Rankings'], ['elo', '📐', 'Elo & Luck'], ['rivals', '⚔️', 'Rivalries'], ['tape', '📏', 'Tale of the Tape'], ['records', '📚', 'Record Book'], ['grades', '📝', 'GM Report Cards'], ['trophies', '🏅', 'Trophy Case'], ['cats', '🧩', 'Category Insights'], ['windows', '🪟', 'Contention Windows'], ['awards', '🎁', 'Awards & Wrapped']]],
     ['Cap & Contracts', [['cap', '💰', 'Contracts & Cap'], ['offseason', '📅', 'Offseason Planner'], ['auction', '🔨', 'Auction War Room']]],
     ['Prospects', [['radar', '📡', 'Prospect Radar'], ['prospects', '🌱', 'Prospects & MNR'], ['wjc', '🌍', 'World Juniors'], ['draft', '🎯', 'Draft Center'], ['mock', '🧪', 'Mock Draft'], ['draftrace', '🏁', 'Draft Race']]],
@@ -32,7 +32,7 @@
     ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater']], ['Form', ['form', 'usage']], ['Signals', ['breakout', 'luck', 'shots']], ['Lineups', ['injuries', 'lines']]]],
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers']], ['History', ['history', 'moves']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', ['standings', 'race', 'playoffs']], ['Rankings', ['rankings', 'power', 'elo']], ['Rivalries', ['rivals', 'tape']], ['Honors', ['records', 'trophies', 'awards', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
-    ['models', '🎲', 'Models', [['Season Sim', ['season', 'scenarios', 'path']], ['Aging Curves', ['aging']], ['Scorecard', ['scorecard']]]],
+    ['models', '🎲', 'Models', [['Aging Curves', ['aging']], ['Scorecard', ['scorecard']]]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock', 'draftrace']], ['World Juniors', ['wjc']]]],
     ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
     // a prototype of a fantasy app for the league (fx-*.js): separate from HQ, sandboxed on this device
@@ -49,7 +49,10 @@
     leaders: function () { return ['players']; },
     nhlteams: function () { return ['schedule', { tab: 'opp' }]; },
     adp: function () { return ['values']; },
-    punt: function (q) { return ['cats', { view: 'mine', team: q.team }]; }
+    punt: function (q) { return ['cats', { view: 'mine', team: q.team }]; },
+    season: function (q) { return ['playoffs', q.n || q.po || q.noise ? { n: q.n, po: q.po, noise: q.noise, at: 'po-again' } : {}]; },
+    scenarios: function (q) { return ['race', { f: q.f, at: 'rc-whatif' }]; },
+    path: function (q) { return ['deadline', { team: q.team, n: q.n, at: 'dl-path' }]; }
   };
   // Pages put away whole: their code is in assets/js/parked/, not loaded. index.html lists the files: with a page's
   // script line back in there, the page is in the menu again and its line in DP.MOVED is no longer used.
@@ -65,6 +68,7 @@
   });
   // pages that live on as a part of another page, for the search (jump.js): old route -> what that part is called now
   DP.SPOTS = {
+    season: 'Season Sim', scenarios: 'What if these teams win?', path: 'Which one player would help most?'
   };
   // a page put away: its old name still finds the page that took its place
   DP.OLD_NAMES = {}; PARKED.forEach(function (x) { DP.OLD_NAMES[x[0]] = x[2]; });

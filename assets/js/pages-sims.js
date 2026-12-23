@@ -1,4 +1,5 @@
-/* Dynasty Puck HQ - Weekly Matchup, Season Simulator, Offseason Signing Simulator. */
+/* Dynasty Puck HQ - Weekly Matchup, the season simulation with other settings (Playoff Picture), Offseason Signing
+   Simulator. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, C = DP.C;
@@ -80,7 +81,7 @@
       h += '<div class="card"><h2>Starting lineups</h2><div class="hint">' + (useSet ? 'As set in Fantrax' + esc(U.fxAsOf()) : 'Each team\'s best 12F / 6D / 2G for the week') + '. G = NHL games that week. Click ✕ to take a player out (injury what-if).</div><div class="grid g2">' + side(A, a, wi, excl, q) + side(B, b, wi, excl, q) + '</div></div></div>';
       // all matchups this week
       h += '<div class="u-mt card"><h2>All ' + (wk.po ? 'playoff' : 'Week ' + w) + ' matchups</h2>';
-      if (wk.po) h += '<p class="muted">Playoff pairings depend on final seeding; see the <a href="#/season">Season Sim</a> for odds.</p>';
+      if (wk.po) h += '<p class="muted">Playoff pairings depend on final seeding; see the <a href="#/playoffs">Playoff Picture</a> for odds.</p>';
       // every matchup with the same settings as the one above (injured benched, lineups as set), so this matchup's row
       // matches its header (it used the plain baseline: 9.3 vs 5.7 here, 9.4 vs 5.6 above. HQ usability test)
       var wkTab = {}, wkOf = function (t) { if (!wkTab[t]) wkTab[t] = t === a ? A : t === b ? B : E.teamWeek(E.rosters[t], wi, { injuries: autoInj, only: useSet ? E.setLineupIds(t) : null }); return wkTab[t]; };
@@ -115,93 +116,68 @@
     return '<div><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</h3><p class="small muted">' + ng + ' skater games · goalies ' + U.fmt(agg.m.GGP, 1) + ' exp GP</p><div class="lineup" style="grid-template-columns:1fr">' + lu.F.concat(lu.D, lu.G).map(row).join('') + '</div></div>';
   }
 
-  // ------------------------------------------------------------ Season simulator
-  DP.pages.season = {
-    title: 'Season Simulator',
-    render: function (el, hsh) {
-      var E = DP.E, q = hsh.q, me = DP.state.team;
-      var n = +(q.n || 1500), po = +(q.po || 8), noise = q.noise !== undefined ? +q.noise : 3.5;
-      var h = '<div class="page-head"><h1>' + ui.icon('season') + 'Season Simulator</h1><p class="sub">Monte Carlo of the rest of the ' + DP.E.REG_WEEKS + '-week Fantrax schedule, starting from the real standings, and an 8-team playoff (division winners are seeds 1-2; 1v8, 4v5, 3v6, 2v7; weeks 25-27). Each week left every category is drawn from its projected distribution; standings = total category W-L-T. A per-team strength shock (± projection error) is drawn each season.</p></div>';
-      h += '<div class="controls"><label>Simulations <select id="s-n">' + [500, 1000, 1500, 2000, 5000].map(function (x) { return '<option' + (x === n ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
-        '<label>Playoff teams <select id="s-po">' + [[8, '8 (league format)'], [6, '6 (what-if: top-2 byes)'], [4, '4 (what-if)']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === po ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
-        '<label title="Standard deviation of a season-long team strength shock">Projection uncertainty <select id="s-noise">' + [[0, 'none'], [2, 'low'], [3.5, 'medium'], [6, 'high']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === noise ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
-        '<button class="btn primary" id="s-run">Run again</button><span class="small muted" id="s-status"></span></div>';
-      h += '<div class="card flush"><h2>Projected standings & odds</h2><div class="hint">Win% counts ties as half. Draft slot = expected ' + DP.yr(1) + ' league-draft pick (reverse standings; playoff teams pick 7-14 by elimination round, champion 14th).</div><div id="s-table" class="u-pad u-padb"><p class="muted">Simulating…</p></div></div>';
-      h += '<div class="u-mt grid g2"><div class="card"><h2>Seed distribution</h2><div class="hint">Share of simulations ending at each playoff seed: the two division winners are seeds 1-2, then everyone else by category win % (so this is not the same as place in the standings); 9-14 are the teams that miss, best first.</div><div id="s-seeds"></div></div>';
-      h += '<div class="card"><h2>' + (me ? esc(U.teamName(me)) + ' week by week' : 'Pick your team for a week-by-week view') + '</h2><div id="s-weeks"></div></div></div>';
-      el.innerHTML = h;
-      // first view on the default settings: tonight's run (E.baseSim, the one every other page uses; instant when the
-      // precomputed data/sim.js is current). "Run again" or any other setting draws a fresh simulation.
-      var first = true;
-      var runId = 0;   // "Run again" while a run is going starts over
-      var run = function () {
-        var base = first && n === 1500 && po === 8 && noise === 3.5, myRun = ++runId; first = false;
-        U.qs('#s-status', el).textContent = 'Running ' + n + ' seasons…';
-        // a fresh run is simulated a slice at a time (a phone-speed CPU froze for seconds); the time shown is the wall time
-        var draw = function () {
-          var t0 = Date.now(), so = { n: n, playoffTeams: po, noise: noise / 100, seed: (Date.now() % 100000) }, box = U.qs('#s-table', el);
-          if (base) return show(E.baseSim());
-          so.alive = function () { return runId === myRun && document.body.contains(box); }; so.then = show;
-          E.simSeason(so);
-          function show(res) {
-            // a fresh draw stays on this page: every other page keeps tonight's run (ninth data audit: it used to replace the
-            // Playoff Picture's, Standings' and Draft Race's numbers but not the Team Hub's, Contention Windows' or the Trade
-            // Value Chart's, so pages disagreed until a reload)
-            U.qs('#s-status', el).textContent = base ? n.toLocaleString() + ' seasons: tonight\'s run, the one the other pages use. Run again for a fresh draw (this page only).' : n.toLocaleString() + ' seasons in ' + ((Date.now() - t0) / 1000).toFixed(1) + 's: a fresh draw for this page only (the other pages keep tonight\'s run)';
-            ui.table(U.qs('#s-table', el), {
-              rows: res, sort: 'pct', csv: 'season-sim.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
-              cols: [
-                { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
-                { k: 'rec', l: 'Avg W-L-T', v: function (r) { return r.W; }, f: function (r) { return U.wlt(r); }, cls: 'num' },
-                { k: 'pct', l: 'Win%', v: function (r) { return r.pct; }, f: function (r) { return U.rate(r.pct); }, cls: 'num' },
-                { k: 'avgSeed', l: 'Avg seed', v: function (r) { return r.avgSeed; }, f: function (r) { return U.fmt(r.avgSeed, 1); }, cls: 'num', asc: true },
-                { k: 'first', l: '1st place', v: function (r) { return r.first; }, f: function (r) { return U.pct(r.first, 1); }, cls: 'num' },
-                { k: 'po', ph: 1, l: 'Playoffs', v: function (r) { return r.po; }, f: function (r) { return '<div class="pbar">' + ui.meter(r.po, r.po > .75 ? 'good' : r.po < .25 ? 'bad' : '') + '<span class="num" style="width:40px">' + U.pct(r.po) + '</span></div>'; } },
-                { k: 'r2', l: 'Round 2', title: 'Chance to reach round 2 (the last four), as on the Playoff Picture', v: function (r) { return r.r2; }, f: function (r) { return U.pct(r.r2); }, cls: 'num' },
-                { k: 'fin', l: 'Final', v: function (r) { return r.fin; }, f: function (r) { return U.pct(r.fin, 1); }, cls: 'num' },
-                { k: 'champ', ph: 1, l: 'Champion', v: function (r) { return r.champ; }, f: function (r) { return '<b>' + U.pct(r.champ, 1) + '</b>'; }, cls: 'num' },
-                { k: 'last', l: 'Last', v: function (r) { return r.last; }, f: function (r) { return U.pct(r.last, 1); }, cls: 'num' },
-                { k: 'slot', l: DP.yr(1) + ' pick', title: 'Expected league-draft slot', v: function (r) { return E.sum(r.slot.map(function (x, k) { return x * (k + 1); })); }, f: function (r) { return '#' + U.fmt(E.sum(r.slot.map(function (x, k) { return x * (k + 1); })), 1); }, cls: 'num' }
-              ]
-            });
-            var nt = E.teams.length, sh = '<div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + E.teams.map(function (_, k) { return '<th class="num">' + (k + 1) + '</th>'; }).join('') + '</tr></thead><tbody>';
-            res.forEach(function (r) {
-              sh += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="nowrap">' + U.teamChip(r.t) + '</td>' + r.seed.map(function (x, k) {
-                var t = Math.min(1, x / 0.45);
-                return '<td class="hc" style="background:' + C.heat(t) + ';color:' + C.heatInk(t) + '" data-tip="' + esc('<div class="tv">' + U.pct(x, 1) + '</div><div class="tl">' + U.teamName(r.t) + ' is seed ' + (k + 1) + '</div>') + '">' + (x >= 0.005 ? Math.round(x * 100) : '') + '</td>';
-              }).join('') + '</tr>';
-              void nt;
-            });
-            U.qs('#s-seeds', el).innerHTML = sh + '</tbody></table></div><p class="small muted">Cells show % of seasons; more intense shading = more likely. Top ' + po + ' make the playoffs.</p>';
-          }
-        };
-        if (base && E._bsim && E._bsim.v === E.version) draw(); else setTimeout(draw, 30);
-      };
-      run();
-      if (me) {
-        // weeks already played show the real result (ninth data audit: they showed the projection, e.g. 11.1 expected for a
-        // week that ended 10-3-2); the weeks left show the projection the simulation plays
-        var Hs = E.history(), played = {};
-        (Hs.weeks || []).forEach(function (w) { (w.games || []).forEach(function (g) { if (g.a === me) played[w.n] = g.sa; else if (g.b === me) played[w.n] = g.sb; }); });
-        var rows = DP.meta.h2h.filter(function (g) { return g[1] === me || g[2] === me; }).map(function (g) {
-          var opp = g[1] === me ? g[2] : g[1], s0 = played[g[0]];
-          if (s0) return { w: g[0], opp: opp, ex: s0.W + s0.T / 2, act: s0, g: null };
-          var p2 = E.matchupProbs(E.baseline[me][g[0] - 1], E.baseline[opp][g[0] - 1]);
-          var ex = E.sum(p2.map(function (z) { return z.w + z.t / 2; }));
-          var myG = E.sum(E.baseline[me][g[0] - 1].lu.F.concat(E.baseline[me][g[0] - 1].lu.D).map(function (s) { return E.games(s.p, g[0] - 1).N; }));
-          return { w: g[0], opp: opp, ex: ex, g: myG };
-        });
-        U.qs('#s-weeks', el).innerHTML = C.lines(rows.map(function (r) { return 'W' + r.w; }), [{ name: 'Categories won (played weeks: the result; the rest: expected)', values: rows.map(function (r) { return r.ex; }) }], { height: 170, min: 0, max: 15, title: 'Categories per week' }) +
-          '<div class="tbl-wrap" style="max-height:300px;overflow:auto"><table class="t"><thead><tr><th>Wk</th><th>Opponent</th><th class="num">Skater games</th><th class="num" title="Played weeks: the result (W-L-T); the rest: expected categories won, ties as half">Result / exp cats</th></tr></thead><tbody>' + rows.map(function (r) {
-            return '<tr><td>' + r.w + '</td><td><a href="' + U.hash('matchup', null, { w: r.w, a: me, b: r.opp }) + '">' + esc(U.teamName(r.opp)) + '</a></td><td class="num">' + (r.g === null ? '<span class="faint">played</span>' : r.g) + '</td><td class="num ' + (r.ex >= 8 ? 'good' : r.ex < 7 ? 'bad' : '') + '">' + (r.act ? '<b>' + U.wlt(r.act) + '</b>' : U.fmt(r.ex, 1)) + '</td></tr>';
-          }).join('') + '</tbody></table></div>';
-      } else ui.needTeam(U.qs('#s-weeks', el), 'your weekly outlook');
-      var go = function (o) { DP.go('season', null, Object.assign({ n: n, po: po, noise: noise }, o)); };
-      U.qs('#s-n', el).addEventListener('change', function (e) { go({ n: e.target.value }); });
-      U.qs('#s-po', el).addEventListener('change', function (e) { go({ po: e.target.value }); });
-      U.qs('#s-noise', el).addEventListener('change', function (e) { go({ noise: e.target.value }); });
+  // ------------------------------------------------------------ the season simulation with other settings
+  // a closed block at the bottom of the Playoff Picture: how many seasons, how many playoff teams, how unsure the
+  // projections are. Opened, it shows tonight's run (E.baseSim, the one every page uses) seed by seed; a run from here is a
+  // fresh draw that stays in the block (ninth data audit: it used to replace the Playoff Picture's, Standings' and Draft
+  // Picks' numbers but not the Team Hub's, Contention Windows' or the Trade Value Chart's, so pages disagreed until a reload)
+  DP.simAgainHtml = function (open) {
+    return '<details class="u-mt card fold" id="po-again"' + (open ? ' open' : '') + '><summary><h2>Run it again with other settings</h2></summary>' +
+      '<div class="hint">Plays the rest of the ' + DP.E.REG_WEEKS + '-week schedule and the playoffs many times, from the real standings. Every week left, each category is drawn from its projected spread, and each team gets one season-long push up or down (how unsure the projections are). A run from here stays in this block: every other number on the site keeps tonight\'s run.</div><div id="s-body"></div></details>';
+  };
+  DP.simAgain = function (root, q) {
+    var E = DP.E, me = DP.state.team, dt = U.qs('#po-again', root), el = U.qs('#s-body', root); if (!dt || !el) return;
+    var S = { n: +(q.n || 1500), po: +(q.po || 8), noise: q.noise !== undefined ? +q.noise : 3.5 }, asked = q.n || q.po || q.noise !== undefined, drawn = false, runId = 0;   // "Run" while a run is going starts over
+    var opt = function (list, v) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + x[1] + '</option>'; }).join(''); };
+    var table = function (res) {
+      ui.table(U.qs('#s-table', el), {
+        rows: res, sort: 'pct', csv: 'season-sim.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
+        cols: [
+          { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
+          { k: 'rec', l: 'Avg W-L-T', v: function (r) { return r.W; }, f: function (r) { return U.wlt(r); }, cls: 'num' },
+          { k: 'pct', l: 'Win%', v: function (r) { return r.pct; }, f: function (r) { return U.rate(r.pct); }, cls: 'num' },
+          { k: 'avgSeed', l: 'Avg seed', v: function (r) { return r.avgSeed; }, f: function (r) { return U.fmt(r.avgSeed, 1); }, cls: 'num', asc: true },
+          { k: 'po', ph: 1, l: 'Playoffs', v: function (r) { return r.po; }, f: function (r) { return '<div class="pbar">' + ui.meter(r.po, r.po > .75 ? 'good' : r.po < .25 ? 'bad' : '') + '<span class="num" style="width:40px">' + U.pct(r.po) + '</span></div>'; } },
+          { k: 'r2', l: 'Round 2', v: function (r) { return r.r2; }, f: function (r) { return U.pct(r.r2); }, cls: 'num' },
+          { k: 'fin', l: 'Final', v: function (r) { return r.fin; }, f: function (r) { return U.pct(r.fin, 1); }, cls: 'num' },
+          { k: 'champ', ph: 1, l: 'Champion', v: function (r) { return r.champ; }, f: function (r) { return '<b>' + U.pct(r.champ, 1) + '</b>'; }, cls: 'num' }
+        ]
+      });
+    };
+    var seeds = function (res) {
+      var sh = '<div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + E.teams.map(function (_, k) { return '<th class="num">' + (k + 1) + '</th>'; }).join('') + '</tr></thead><tbody>';
+      res.slice().sort(function (a, b) { return b.pct - a.pct; }).forEach(function (r) {
+        sh += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="nowrap">' + U.teamChip(r.t) + '</td>' + r.seed.map(function (x, k) {
+          var t = Math.min(1, x / 0.45);
+          return '<td class="hc" style="background:' + C.heat(t) + ';color:' + C.heatInk(t) + '" data-tip="' + esc('<div class="tv">' + U.pct(x, 1) + '</div><div class="tl">' + U.teamName(r.t) + ' is seed ' + (k + 1) + '</div>') + '">' + (x >= 0.005 ? Math.round(x * 100) : '') + '</td>';
+        }).join('') + '</tr>';
+      });
+      U.qs('#s-seeds', el).innerHTML = '<h3>Which seed each team gets</h3><p class="small muted">Out of 100 seasons. The two division winners are seeds 1 and 2, then everyone else by category win % (so this is not the same as the place in the standings). Top ' + S.po + ' make the playoffs; the rest miss, best first.</p>' + sh + '</tbody></table></div>';
+    };
+    var run = function () {
+      var my = ++runId, box = U.qs('#s-table', el), st = U.qs('#s-status', el), t0 = Date.now(), n = S.n; st.textContent = 'Running ' + n.toLocaleString('en-US') + ' seasons…';
+      // a slice at a time (a phone-speed CPU froze for seconds); the time shown is the wall time
+      setTimeout(function () {
+        E.simSeason({ n: n, playoffTeams: S.po, noise: S.noise / 100, seed: Date.now() % 100000, alive: function () { return my === runId && document.body.contains(box); }, then: function (res) {
+          st.textContent = n.toLocaleString('en-US') + ' seasons in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s: a fresh draw, for this block only.';
+          table(res); seeds(res);
+        } });
+      }, 30);
+    };
+    var draw = function () {
+      if (drawn) return; drawn = true;
+      el.innerHTML = '<div class="controls"><label>Seasons <select id="s-n">' + opt([500, 1000, 1500, 2000, 5000].map(function (x) { return [x, x.toLocaleString('en-US')]; }), S.n) + '</select></label>' +
+        '<label>Playoff teams <select id="s-po">' + opt([[8, '8 (our league)'], [6, '6 (top 2 get a bye)'], [4, '4']], S.po) + '</select></label>' +
+        '<label title="The spread of a season-long push up or down for each team">Unsure projections <select id="s-noise">' + opt([[0, 'not at all'], [2, 'a little'], [3.5, 'medium'], [6, 'a lot']], S.noise) + '</select></label>' +
+        '<button class="btn primary" id="s-run">Run</button><span class="small muted" id="s-status"></span></div><div id="s-table"></div><div id="s-seeds" class="u-mt"></div>';
+      [['#s-n', 'n'], ['#s-po', 'po'], ['#s-noise', 'noise']].forEach(function (x) { U.qs(x[0], el).addEventListener('change', function (e) { S[x[1]] = +e.target.value; U.setQuery({ n: S.n === 1500 ? '' : S.n, po: S.po === 8 ? '' : S.po, noise: S.noise === 3.5 ? '' : S.noise }); run(); }); });
       U.qs('#s-run', el).addEventListener('click', run);
-    }
+      if (asked) return run();
+      U.qs('#s-status', el).textContent = 'Tonight\'s run is in the table above; its seeds are below.';
+      DP.getSim(function (res) { if (!runId && document.body.contains(el)) seeds(res); });
+    };
+    dt.addEventListener('toggle', function () { if (dt.open) draw(); });
+    if (dt.open) draw();
   };
 
   // ------------------------------------------------------------ Offseason signing simulator

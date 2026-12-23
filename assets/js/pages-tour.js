@@ -25,7 +25,7 @@
       ['lines', '🔀', 'Line & PP Changes', 'Night-to-night moves in NHL depth charts: who got promoted to PP1 or the top six, who got scratched, which goalie took the net.'],
       ['fixtures', '📅', 'Season Grid', 'Every team\'s ' + DP.meta.weeks.filter(function (w) { return !w.po; }).length + ' weeks on one screen: results so far and projected odds ahead.'],
       ['injuries', '🩹', 'Injuries & Depth', 'The injury report and each NHL team\'s current lines.'],
-      ['race', '🏁', 'Playoff Race', 'What this week\'s matchups are worth, which other results help you, and who can clinch or be eliminated.'],
+      ['race', '🏁', 'Playoff Race', 'What this week\'s matchups are worth, which other results help you, who can clinch or be eliminated, and what happens if the teams you pick win.'],
       ['playoffs', '🏆', 'Playoff Picture', 'The projected bracket, and odds by round and through the season.']
     ]],
     ['Trading', 'From "who should I call?" to a link you can send.', [
@@ -34,8 +34,7 @@
       ['tape', '📏', 'Tale of the Tape', 'Any two teams side by side: record, value, cap, all 15 categories, head to head and trade fit.'],
       ['values', '💎', 'Trade Value Chart', 'Every player and pick on one dynasty value scale.'],
       ['moves', '🧾', 'Transactions', 'Every add, drop and trade this season, the best pickups and the drops that got away.'],
-      ['deadline', '⏳', 'Trade Deadline', 'Countdown, buyers and sellers, rentals, and the hometown discount.'],
-      ['path', '🗺️', 'Title Path', 'Which one player would raise your title odds the most, re-simulated player by player.']
+      ['deadline', '⏳', 'Trade Deadline', 'Countdown, buyers and sellers, rentals, the hometown discount, and which one player would help you most.']
     ]],
     ['The long game', 'Dynasty means next season matters too.', [
       ['cap', '💰', 'Contracts & Cap', 'Every contract, cap space by season (traded cap and IR relief included) and dead cap.'],

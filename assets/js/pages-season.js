@@ -114,7 +114,7 @@
   };
   DP.pages.deadline = {
     title: 'Trade Deadline',
-    render: function (el) {
+    render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, TS = DP.teamSummary(), C = E.contention();
       var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, cd = dl && !isNaN(dl) ? countdown(dl) : null;
       var h = '<div class="page-head"><h1>' + ui.icon('deadline') + 'Trade Deadline</h1><p class="sub">Who is buying, who is selling, the rentals on the market and what the hometown discount is worth. Status and odds come from the season sim; auction prices are the Auction War Room\'s model (estimates).</p></div>';
@@ -127,7 +127,9 @@
       h += '<div class="card flush"><h2>Buyers and sellers</h2><div class="hint">Every team\'s status from its title odds (contender / bubble / not contending), cap space right now (and, under it, what is left once the IR players the projection has back this season are activated) and its three weakest categories in the projections for the rest of the season (rank of 14). Sellers\' chips = their best players on deals that end within two seasons; contenders are buying, and a bubble team has to pick a lane.</div><div id="dl-teams" class="u-pad u-padb"></div></div>';
       h += '<div class="u-mt card flush"><h2>Rentals: pending free agents on teams not contending</h2><div class="hint">Contracts that end after this season with no re-sign rights (he goes to the ' + DP.yr(1) + ' auction) on non-contenders, by projected ' + DP.sy(0) + ' WAR. RFAs and ELCs that end this season aren\'t here: their team can re-sign them, so a buyer gets those rights, not a rental. "Hometown discount" = what his team at season\'s end saves at the auction (10% of the model\'s price, every year of the term the price sets), if it holds him from the deadline on.</div><div id="dl-rent" class="u-pad u-padb"></div></div>';
       if (me) h += '<div class="u-mt card flush"><h2>Your pending free agents</h2><div class="hint">' + (cd ? 'Keep them past the deadline and you pay 10% less than your winning bid at the ' + DP.yr(1) + ' auction. Trade one away and his new team gets that discount instead, if the deal is done before the deadline.' : 'The deadline has passed: a player you have held since then, and still hold when he becomes a free agent, costs you 10% less than your winning bid at the ' + DP.yr(1) + ' auction (the bid still sets the term). One picked up after the deadline doesn\'t qualify, and one traded away in the offseason gets no team the discount.') + '</div><div id="dl-mine" class="u-pad u-padb"></div></div>';
+      if (DP.pathCard) h += '<div class="u-mt card" id="dl-path"></div>';
       el.innerHTML = h;
+      if (DP.pathCard) DP.pathCard(U.qs('#dl-path', el), (hsh && hsh.q) || {});
       var weak = function (t) { return DP.weakCats(TS[t], 3).map(function (c) { return E.CATS[c].l; }); };
       var chips = function (t) {
         return E.rosters[t].filter(function (p) { return p.ct !== 'MNR' && p.r && p.yStatus && (p.yStatus[1] === 'UFA' || p.yStatus[2] === 'UFA'); }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 2);
@@ -416,7 +418,7 @@
   };
   DP.pages.playoffs = {
     title: 'Playoff Picture',
-    render: function (el) {
+    render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, act = E.actual(), M = DP.playoffMath(), divs = (DP.league.fantrax || {}).divisions || {};
       var PO = DP.meta.playoffs || {}, wks = (PO.weeks || [25, 26, 27]).map(function (n) { return n - 1; });
       var h = '<div class="page-head"><h1>' + ui.icon('playoffs') + 'Playoff Picture</h1><p class="sub">The projected bracket, each team\'s odds round by round (from simulated seasons that start from the real standings), what is already settled for sure, and who has the most NHL games in the playoff weeks. ' + esc(PO.note || '') + '</p></div>';
@@ -426,7 +428,10 @@
       h += '<div class="u-mt card flush"><h2>Odds by round</h2><div class="hint">' + (act && !act.odd ? act.done + ' of ' + E.REG_WEEKS + ' weeks played, ' + (M ? M[E.teams[0]].left : 0) + ' category decisions left for every team. ' : '') + (DP.midWeekNote() ? esc(DP.midWeekNote()) + ' ' : '') + '"Settled" only when the math rules it in or out no matter what happens. "Clinch on its own" = category points (W + ½T) that would guarantee a top-' + (PO.teams || 8) + ' finish whatever the other teams do.</div><div id="po-tbl" class="u-pad u-padb"><p class="muted small">…</p></div></div>';
       h += '<div class="u-mt card flush"><h2>Playoff-week schedule</h2><div class="hint">NHL games for each team\'s current optimal lineup (12F / 6D / 2G) in the playoff weeks, from the real NHL schedule: the goalies\' team games count too, so these run above the Calendar\'s, which counts skaters only. More games = more counting stats in a one-week matchup. Rosters as they are today.</div><div id="po-sch" class="u-pad u-padb"></div></div>';
       if (me && E.rosters[me]) h += '<div class="u-mt card flush"><h2>Your players in the playoff weeks</h2><div class="hint">NHL games for each player on ' + esc(U.teamName(me)) + ' in each playoff week, from the real NHL schedule (players not in the NHL left out). ★ = in the current optimal lineup for the final week.</div><div id="po-mine" class="u-pad u-padb"></div></div>';
+      var q = (hsh && hsh.q) || {};
+      h += DP.simAgainHtml(!!(q.n || q.po || q.noise !== undefined));
       el.innerHTML = h;
+      DP.simAgain(el, q);
       // schedule edge
       var sch = E.teams.map(function (t) {
         var g = wks.map(function (wi) { var lu = E.baseline[t][wi] && E.baseline[t][wi].lu; return lu ? E.sum(lu.F.concat(lu.D, lu.G).map(function (x) { return E.games(x.p, wi).N || 0; })) : 0; });
@@ -512,6 +517,9 @@
             { k: 'r2', l: 'Round 2', cls: 'num', v: function (r) { return r.s.r2; }, f: function (r) { return U.pct(r.s.r2); } },
             { k: 'fin', l: 'Final', cls: 'num', v: function (r) { return r.s.fin; }, f: function (r) { return U.pct(r.s.fin, 1); } },
             { k: 'champ', ph: 1, l: 'Title', cls: 'num', v: function (r) { return r.s.champ; }, f: function (r) { return U.pct(r.s.champ, 1); } },
+            { k: 'first', l: '1st place', cls: 'num', v: function (r) { return r.s.first; }, f: function (r) { return U.pct(r.s.first, 1); }, title: 'Chance to win the regular season' },
+            { k: 'last', l: 'Last', cls: 'num', v: function (r) { return r.s.last; }, f: function (r) { return U.pct(r.s.last, 1); }, title: 'Chance to finish last' },
+            { k: 'slot', l: DP.yr(1) + ' pick', cls: 'num', asc: true, v: function (r) { return E.expSlot(r.t, E.Y0 + 1); }, f: function (r) { return '#' + U.fmt(E.expSlot(r.t, E.Y0 + 1), 1); }, title: 'Expected spot in the ' + DP.yr(1) + ' league draft (the worst team picks first; playoff teams by the round they go out)' },
             { k: 'st', l: 'Settled', v: function (r) { return r.m ? (r.m.st === 'in' ? 2 : r.m.st === 'out' ? 0 : 1) : null; }, f: function (r) { return !r.m ? '–' : r.m.st === 'in' ? '<span class="badge good">clinched</span>' + (r.m.div ? ' <span class="badge good">division</span>' : '') : r.m.st === 'out' ? '<span class="badge bad">eliminated</span>' : '<span class="faint small">not yet</span>'; } },
             { k: 'need', l: 'Clinch on its own', cls: 'num', v: function (r) { return r.m ? r.m.need : null; }, f: function (r) { return r.m ? (r.m.st === 'in' ? '✓' : r.m.need > r.m.left ? '<span class="faint small">needs help</span>' : U.fmt(r.m.need, 1) + ' <span class="faint small">of ' + r.m.left + ' left</span>') : '–'; }, title: 'Category points (W + T/2) it would still need to be sure of a top-8 finish whatever anyone else does. "Needs help" = it can\'t be sure on its own results alone; it needs other teams to lose too.' }
           ]

@@ -34,6 +34,9 @@ A page that was merged comes back by undoing the commit named here.
 | NHL Standings | Dropped; the link opens "What opponents give up" on Schedule Tools | its line in `index.html` (`parked/nhlteams.js`) |
 | Market Check | Dropped; the link opens the Trade Value Chart. A player's page still shows where other leagues draft him | its line in `index.html` (`parked/adp.js`) |
 | Punt Planner | Dropped; the link opens your team on Category Insights. The Trade Finder keeps its small version | its line in `index.html` (`parked/punt.js`) |
+| Season Sim | The closed block "Run it again with other settings" at the bottom of the Playoff Picture; 1st place, last place and draft spot are columns in its "Odds by round" | undo "Season Sim, Scenario Builder and Title Path move to the pages that ask the question" |
+| Scenario Builder | The card "What if these teams win?" on the Playoff Race | the same commit |
+| Title Path | The card "Which one player would help most?" on Trade Deadline | the same commit |
 <!-- built-end -->
 
 ## Every page
@@ -105,9 +108,9 @@ Merges and drops are in bold. The page names are links.
 | [Category Insights](https://gavinpastreich.github.io/dynasty-puck/staging/#/cats) | Where am I weak, and who can help? | Keep, takes in Category Outlook | The best page for finding a trade partner. |
 | [Contention Windows](https://gavinpastreich.github.io/dynasty-puck/staging/#/windows) | Should I buy or sell? | Keep, trim | The table answers it. The long list under it does not change the answer. |
 | **Models** | | | |
-| [Season Sim](https://gavinpastreich.github.io/dynasty-puck/staging/#/season) | What are the playoff chances? | **Merge into Playoff Picture** | The same chances as on Standings and Playoff Picture. The "run it again with other settings" part would move over. |
-| [Scenario Builder](https://gavinpastreich.github.io/dynasty-puck/staging/#/scenarios) | What if these teams win? | **Merge into Playoff Race** | It fits right under "Who to cheer for". |
-| [Title Path](https://gavinpastreich.github.io/dynasty-puck/staging/#/path) | Which one player would help me most? | **Merge into Trade Deadline** | A deadline question. It took about 20 seconds to run when I tried it. |
+| [Season Sim](https://gavinpastreich.github.io/dynasty-puck/staging/#/season) | What are the playoff chances? | **Merge into Playoff Picture** (done on staging) | The same chances as on Standings and Playoff Picture. The "run it again with other settings" part would move over. |
+| [Scenario Builder](https://gavinpastreich.github.io/dynasty-puck/staging/#/scenarios) | What if these teams win? | **Merge into Playoff Race** (done on staging) | It fits right under "Who to cheer for". |
+| [Title Path](https://gavinpastreich.github.io/dynasty-puck/staging/#/path) | Which one player would help me most? | **Merge into Trade Deadline** (done on staging) | A deadline question. It took about 20 seconds to run when I tried it. |
 | [Punt Planner](https://gavinpastreich.github.io/dynasty-puck/staging/#/punt) | Should I give up on a category? | **Drop** (done on staging) | In our standings every category counts the same. I checked all 14 teams: ignoring one category gains at most about 0.1 category wins in a whole season. |
 | [Aging Curves](https://gavinpastreich.github.io/dynasty-puck/staging/#/aging) | When do players decline? | Keep, trim, move to About | Good background for long deals, not something to open every week. |
 | [Model Scorecard](https://gavinpastreich.github.io/dynasty-puck/staging/#/scorecard) | How often is the site right? | Keep, trim, move to About | This is what earns the numbers their trust. |

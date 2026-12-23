@@ -240,8 +240,6 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('#famtabs .tabs1 a').length >= 5 && !!document.querySelector('#famtabs .tabs1 a.on[href="#/trade"]') && !document.querySelector('#famtabs .subtabs')), 'menu: the Trades hub tab row');
   await go('movers', 2000);
   ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Values' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/values,#/movers' && !!document.querySelector('#famtabs .subtabs a.on[href="#/movers"]')), 'menu: pages that share a tab switch from a second row');
-  await go('path', 2000);
-  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Season Sim' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/season,#/scenarios,#/path'), 'menu: Season Sim, Scenarios and Title Path share one Models tab');
   await go('compare', 1500);
   ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'All players' && !!document.querySelector('#famtabs .subtabs a.on[href="#/compare"]')), 'menu: Compare sits under All players');
   // ---- Trade Machine: counteroffer for a lopsided deal, picture of the trade
@@ -447,9 +445,9 @@ if (PART) (async () => {
   ok(await page.evaluate(() => /pos=G/.test(location.hash) && /save % peaks at/.test(document.querySelector('.lz .callout').innerText) && document.querySelectorAll('.lz svg').length >= 2 && document.querySelectorAll('.olk tbody tr').length === 4), 'aging curves: goalies');
   await go('rater', 3000);
   ok(await page.evaluate(() => [...document.querySelectorAll('#rt-t th')].some((t) => /vs preseason/.test(t.innerText))), 'player rater: vs preseason column');
-  await go('scenarios', 3000);
+  await go('scenarios', 3000);   // the old address: a card of the Playoff Race now
   await page.click('.scn-b[data-v="1"]'); await page.waitForTimeout(6000);
-  ok(await page.evaluate(() => /f=/.test(location.hash) && document.querySelectorAll('#sc-out tbody tr').length === DP.E.teams.length && document.querySelectorAll('.scn-b.on[data-v="1"]').length === 1), 'scenario builder: a pick re-simulates the season and stays in the link');
+  ok(await page.evaluate(() => /^#\/race\?f=/.test(location.hash) && document.querySelectorAll('#sc-out tbody tr').length === DP.E.teams.length && document.querySelectorAll('.scn-b.on[data-v="1"]').length === 1), 'playoff race, what if: a pick re-simulates the season and stays in the link');
   await go('calendar', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('.cal th.cal-d').length >= 6 && document.querySelectorAll('.cal td.cal-g').length > 20), 'weekly calendar: players by night');
   await go('rater', 3000);
@@ -472,7 +470,7 @@ if (PART) (async () => {
   await go('path?n=500', 2500);
   await page.click('#pt-go'); await page.waitForFunction(() => /Done:/.test((document.querySelector('#pt-prog') || {}).innerText || ''), null, { timeout: 120000 }).catch(() => {});
   // 12 free agents, 24 players on other teams and up to 8 more whose salary fits the cap space, each with a cap-fit cell
-  ok(await page.evaluate(() => { const n = DP.pathCandidates(DP.state.team, 12, 24, 8).length, rows = [...document.querySelectorAll('#pt-tab tbody tr')]; return n >= 36 && rows.length === n && rows.every((r) => /fits|over/.test(r.cells[4].innerText)) && /Baseline:/.test(document.querySelector('#pt-prog').innerText); }), 'title path: the search runs and ranks every candidate, with salary and cap fit');
+  ok(await page.evaluate(() => { const n = DP.pathCandidates(DP.state.team, 12, 24, 8).length, rows = [...document.querySelectorAll('#pt-tab tbody tr')]; return n >= 36 && rows.length === n && rows.every((r) => /fits|over/.test(r.cells[4].innerText)) && /Baseline:/.test(document.querySelector('#pt-prog').innerText); }), 'trade deadline, which one player: the search runs and ranks every candidate, with salary and cap fit');
   await go('moves', 4500);
   ok(await page.evaluate(() => document.querySelectorAll('.fmlist li').length >= 3 && document.querySelectorAll('#mv-log tbody tr').length > 10), 'transactions: best pickups and the full log');
   await go('history', 3500);
@@ -586,15 +584,15 @@ if (PART) (async () => {
 
   }
   if (PART === 7) {
-  // ---- the same record and playoff odds for every team on Standings, Season Sim and Playoff Picture
+  // ---- the same record and playoff odds for every team on Standings and the Playoff Picture
   {
     const T = await page.evaluate(() => { const E = DP.E, A = E.actual(); return E.teams.map((t) => { const d = document.createElement('div'); d.innerHTML = DP.U.teamChip(t); d.querySelectorAll('.tbadge').forEach((x) => x.remove()); const r = A.rec[t], s = E.baseSim().find((x) => x.t === t); return { t, nm: d.textContent.trim(), rec: r.W + '-' + r.L + '-' + r.T, po: s.po * 100 }; }); });
     const pct = (v) => [Math.round(v) + '%', v.toFixed(1) + '%'].concat(v < 1 ? ['<1%', '0%'] : []).concat(v > 99 ? ['>99%', '100%'] : []);
     const rows = {};
-    for (const r of ['standings', 'season', 'playoffs']) { await go(r, 3000); rows[r] = await page.evaluate(() => [...document.querySelectorAll('#main tr, #main li')].map((x) => x.innerText.replace(/\s+/g, ' '))); }
+    for (const r of ['standings', 'playoffs']) { await go(r, 3000); rows[r] = await page.evaluate(() => [...document.querySelectorAll('#main tr, #main li')].map((x) => x.innerText.replace(/\s+/g, ' '))); }
     const has = (pg, nm, wants) => rows[pg].some((r) => r.includes(nm) && wants.some((w) => r.includes(w)));
-    const gaps = T.filter((x) => !(has('standings', x.nm, [x.rec]) && has('standings', x.nm, pct(x.po)) && has('season', x.nm, pct(x.po)) && has('playoffs', x.nm, pct(x.po)))).map((x) => x.t);
-    ok(T.length === 14 && !gaps.length, 'every team: the same record and playoff odds on Standings, Season Sim and Playoff Picture' + (gaps.length ? ' (' + gaps.join(', ') + ')' : ''));
+    const gaps = T.filter((x) => !(has('standings', x.nm, [x.rec]) && has('standings', x.nm, pct(x.po)) && has('playoffs', x.nm, pct(x.po)))).map((x) => x.t);
+    ok(T.length === 14 && !gaps.length, 'every team: the same record and playoff odds on Standings and the Playoff Picture' + (gaps.length ? ' (' + gaps.join(', ') + ')' : ''));
   }
 
   // ---- Source check card (data/qc.js) and how a mismatch reads
