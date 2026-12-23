@@ -13,10 +13,10 @@
   var logged = function (me, f) { return AU.log.some(function (e) { return e.t === me && !e.cm && f(e); }); };
   var TRY = [
     { k: 'nom', t: 'Put a player up for bids', w: 'He appears for everyone within a second or two.', done: function (v, me) { return logged(me, function (e) { return e.k === 'open'; }); } },
-    { k: 'max', t: 'Set a private max on a player', w: 'The room bids for you, one step at a time, up to your max. Nobody else sees it.', done: function (v) { var m = v.my && v.my.maxes; return !!m && Object.keys(m).some(function (p) { return m[p] > 0; }); } },
+    { k: 'max', t: 'Set a private max on a player', w: 'The room bids for you, one step at a time, up to your max. Nobody else sees it.', done: function (v) { var m = v.my && v.my.maxes; return !!m && v.lots.some(function (l) { return m[l.pid] > l.bid; }); } },
     { k: 'back', t: 'Get outbid, then bid again', w: 'You\'re told you were outbid, and the clock gets more time.', done: function (v, me) {
       var mine = {}, out = {};
-      return AU.log.some(function (e) { if (!e.l || (e.k !== 'open' && e.k !== 'bid')) return false; if (e.t === me) { if (out[e.l]) return true; mine[e.l] = 1; } else if (mine[e.l]) out[e.l] = 1; return false; });
+      return AU.log.some(function (e) { if (!e.l || !/^(open|bid|auto|cm)$/.test(e.k)) return false; if (e.t === me) { if (out[e.l]) return true; mine[e.l] = 1; } else if (mine[e.l]) out[e.l] = 1; return false; });
     } },
     { k: 'over', t: 'Try to bid more than you can afford', w: 'The room says no, and why.' },
     { k: 'queue', t: 'Line up two players in your nomination queue', w: 'They go up by themselves when you can nominate.', done: function (v) { return !!(v.my && v.my.nq && (v.my.nq.items || []).length > 1); } },
@@ -30,7 +30,7 @@
   var CM = [
     { k: 'c-pause', t: 'Pause, then resume', w: 'Every clock stops for everyone and picks up where it was.', done: function () { return AU.log.some(function (e) { return e.k === 'resume'; }); } },
     { k: 'c-clock', t: 'Change the clocks while players are up', w: 'Every device shows the new clocks at once.', done: function () { return AU.log.some(function (e) { return e.k === 'set' && /clock|high bid/.test(e.x || ''); }); } },
-    { k: 'c-undo', t: 'Undo a bid', w: 'The lot goes back to how it was, and the history says so.', done: function () { return AU.log.some(function (e) { return e.k === 'undo'; }); } },
+    { k: 'c-undo', t: 'Undo a bid', w: 'The price and leader go back to what they were, and the history says so.', done: function () { return AU.log.some(function (e) { return e.k === 'undo'; }); } },
     { k: 'c-pw', t: 'Give a team a new password', w: 'Its old sign-in ends and the new one works.', srv: 1, done: function () { return AU.log.some(function (e) { return e.k === 'note' && /a new password/.test(e.x || ''); }); } },
     { k: 'c-res', t: 'Open Results and copy the rows for the contract sheet', w: 'Every sale, with salary and years.' }
   ];
@@ -72,7 +72,7 @@
     if (!v.settings.test) return '';
     var b = v.bots || [], n = v.teams.length - b.length;
     return '<div class="callout info aur-test"><b>🧪 Test auction.</b> Nothing here counts.' +
-      (v.settings.bots ? ' ' + (n ? n + ' of ' + v.teams.length + ' teams signed in' : 'Nobody has signed in as a team yet') + (b.length ? '; <span title="' + esc(listNames(b)) + '">the computer plays the other' + (b.length === 1 ? '' : ' ' + b.length) + '</span>' : '') + '.' : '') + '</div>';
+      (v.settings.bots ? ' ' + (n ? n + ' of ' + v.teams.length + ' teams signed in' : 'Nobody has signed in as a team yet') + (b.length ? '; <span title="' + esc(listNames(b)) + '">the computer plays ' + (!n ? 'all ' + b.length : b.length === 1 ? 'the other one' : 'the other ' + b.length) + '</span>' : '') + '.' : '') + '</div>';
   };
 
   // ---------------------------------------------------------------- report a problem
@@ -109,13 +109,15 @@
     }
   });
   var REP = { n: -1, l: [], url: '' };
+  var PG = { room: 'Auction room', calls: 'Contract calls', market: 'Market', board: 'Board', log: 'Bid history', results: 'Results', teams: 'Teams & cap', rules: 'Rules', admin: 'Commissioner', setup: 'Sign in & setup' };
+  function pageName(x) { var m = /^#?\/?(auction-)?([\w-]*)/.exec(x || ''); return (m && m[1] && PG[m[2]]) || (m && m[2]) || ''; }
   function phone(ua) { return /iPhone|iPad/.test(ua) ? 'iPhone or iPad' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'computer'; }
   AU.reportsCard = function (v, redraw) {
     if (AU.conn.mode !== 'server') return '';
     var n = v.reports || 0, key = AU.conn.url + '|' + n;
     if (REP.key !== key) { REP.key = key; if (n) AU.api('GET', '/api/reports').then(function (j) { if (j.ok) { REP.l = j.reports; redraw(); } }); else REP.l = []; }
     return '<div class="card"><h2>Problems reported' + (n ? ' <span class="faint">(' + n + ')</span>' : '') + '</h2>' + (!n ? '<p class="small muted">None yet. Managers send them from "Report a problem" at the top of every auction page.</p>'
-      : '<ul class="aur-adm aur-reps">' + REP.l.slice(0, 30).map(function (r) { return '<li><div><b>' + esc(r.t ? h.tname(r.t) : 'Commissioner') + '</b> <span class="faint small">' + esc(h.when(r.at)) + ' · ' + esc((r.page || '').replace(/^#\//, '').replace(/\?.*/, '')) + ' · ' + esc(phone(r.ua || '')) + (r.live && r.live !== 'live' ? ' · connection: ' + esc(r.live) : '') + '</span><div class="aur-rept">' + esc(r.text) + '</div></div></li>'; }).join('') + '</ul>' +
+      : '<ul class="aur-adm aur-reps">' + REP.l.slice(0, 30).map(function (r) { return '<li><div><b>' + esc(r.t ? h.tname(r.t) : 'Commissioner') + '</b> <span class="faint small">' + esc(h.when(r.at)) + ' · ' + esc(pageName(r.page)) + ' · ' + esc(phone(r.ua || '')) + (r.live && r.live !== 'live' ? ' · connection: ' + esc(r.live) : '') + '</span><div class="aur-rept">' + esc(r.text) + '</div></div></li>'; }).join('') + '</ul>' +
         '<div class="controls"><button type="button" class="btn sm" data-reps="copy">Copy all</button></div>') + '</div>';
   };
   document.addEventListener('click', function (e) {
