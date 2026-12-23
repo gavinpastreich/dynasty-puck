@@ -208,7 +208,8 @@ The kept contracts are on **Results**, with a copy for the contract sheet.
 
 ### Before you start: the checklist, and HQ's newer rosters
 
-The Commissioner page lists what's left before the start: calls not made, teams over the cap or the roster limit (they
+The Commissioner page lists what's left before the start: teams that haven't signed in yet (and which have no alerts on for when the room is
+closed), with **Copy a reminder for the group**: when it opens, the sign-in link, who hasn't signed in and whose contract calls are still to make. Then calls not made, teams over the cap or the roster limit (they
 can't bid on anyone, and Start names them before it asks you to go on), the size of the pool against the open spots, and the date of the rosters behind it all. If the auction was set up weeks earlier,
 **Bring in HQ's changes** shows what has changed since (trades, drops, salaries, new contract calls, players in and out of the
 pool, caps), with every budget and open-spots number that moves, before and after, and brings it in. Calls already made, your

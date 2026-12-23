@@ -168,6 +168,15 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await until(a, () => DP.AU.v.settings.minBid === 120 && DP.AU.v.settings.openSecs === 21600), 'saving that form changes only what was typed in it');
   await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { minBid: 100, nomPerTeam: 1, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } } }));
 
+  // who has signed in, and the message for the rest
+  const inN = await cm.evaluate(() => DP.AU.v.teams.length), wText = () => cm.evaluate(() => document.querySelector('.aur-pre').innerText);
+  ok(await cm.waitForFunction(() => /[1-9]\d* of \d+ teams have signed in\. Not yet: /.test(document.querySelector('.aur-pre').innerText), null, { timeout: 14000 }).then(() => true, () => false), 'the checks before the start say who has signed in: "' + (/.*teams have signed in/.exec(await wText()) || [''])[0] + '"');
+  await cm.evaluate((x) => DP.AU.act({ type: 'cm.settings', patch: { startAt: x } }), open9); await until(cm, () => DP.AU.v.settings.startAt > 0);
+  await cm.click('[data-remind]'); await cm.waitForTimeout(200);
+  const rem = await cm.evaluate(() => navigator.clipboard.readText()), notIn = (/Not signed in yet: (.*)/.exec(rem) || ['', ''])[1].split(', ');
+  ok(/ opens \w{3}, \w{3} \d+, .+ \w+\.\n/.test(rem) && rem.indexOf('#/auction-setup?server=') > 0 && notIn.length > 0 && notIn.length < inN && notIn.indexOf(await cm.evaluate((t) => DP.AU.h.tname(t), T1)) < 0 && /Contract calls still to make: .+ \(\d+\)/.test(rem), 'a message for the group: when it opens, where to sign in, who hasn\'t, and the calls still to make');
+  await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { startAt: 0 } }));
+
   // no limit: the warning is on the Commissioner page and in the checklist before the start, and only a warning
   ok(await until(cm, () => /With no limit/.test(document.querySelector('.aur-ckl').innerText) && /with no limit/.test(document.querySelector('.aur-pre').innerText)) && await cm.evaluate(() => DP.AU.v.settings.extMax) === 0, 'saved with no limit: the Commissioner page and the checklist warn about it');
   await cm.click('.aur-pre [data-cm=clocks]'); await cm.fill('#aur-ckf [name=extMax]', '12'); await cm.click('#aur-ckok');

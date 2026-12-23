@@ -369,12 +369,37 @@
   };
 
   // ================================================================== the commissioner's checks before the start
+  // who has signed in, and who hears of things with the room closed: asked of the server every 10 seconds while the list is on the
+  // screen (nothing in the auction moves when somebody signs in, so no news of it comes by itself)
+  var who = null, whoAt = 0, whoT = 0;
+  function whoIn() {
+    var c = AU.conn; if (!c || c.mode !== 'server') return null;
+    if (Date.now() - whoAt > 9000) {
+      whoAt = Date.now(); clearTimeout(whoT); whoT = setTimeout(function () { if (U.qs('[data-who]')) whoIn(); }, 10000);
+      h.api('GET', '/api/devices').then(function (j) { if (!j.ok || AU.conn !== c) return; var d = {}, by = (j.alerts || {}).by || {}; j.devices.forEach(function (x) { if (x.t) d[x.t] = 1; }); var was = JSON.stringify(who && [who.d, who.al]); who = { c: c, d: d, al: j.alerts && (j.alerts.web || j.alerts.mail) ? by : null }; if (JSON.stringify([who.d, who.al]) !== was) h.emit(); });
+    }
+    return who && who.c === c ? who : null;
+  }
+  // the message for the group: when it opens, where to sign in, and what is still to do, by team
+  function remindText() {
+    var v = AU.v, s = v.settings, w = whoIn(), z = function (ms) { return new Intl.DateTimeFormat([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(ms)); };
+    var not = w ? v.teams.filter(function (x) { return !w.d[x.t]; }) : [], open = v.calls && s.callsWho !== 'cm' && !(s.callsBy && AU.now() >= s.callsBy), todo = {};
+    if (open) v.calls.forEach(function (c) { if (c.pick == null) todo[c.t] = (todo[c.t] || 0) + 1; });
+    var due = v.teams.filter(function (x) { return todo[x.t]; });
+    return s.name + (s.startAt ? ' opens ' + z(s.startAt) : ' opens soon') + '.\nSign in once on your phone or computer, with the password I sent you: ' + h.signLink(AU.conn.url) +
+      (not.length ? '\nNot signed in yet: ' + not.map(function (x) { return x.name; }).join(', ') : '') +
+      (due.length ? '\nContract calls still to make' + (s.callsBy ? ', by ' + z(s.callsBy) : '') + ': ' + due.map(function (x) { return x.name + ' (' + todo[x.t] + ')'; }).join(', ') : '') + '\n';
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-remind]')) U.copy(remindText(), 'Copied: paste it in the group chat'); });
   AU.beforeHtml = function () {
     var v = AU.v, S = AU.state(); if (!v || v.status !== 'setup') return '';
     var left = (v.calls || []).filter(function (c) { return c.pick == null; }), over = v.teams.filter(function (x) { return x.money < 0; }), full = v.teams.filter(function (x) { return x.spotsLeft < 0; }), rows = [];
     var hd = U.fxDate && U.fxDate(), hq = hd && !isNaN(hd) ? hd.toISOString().slice(0, 10) : '';
     var names = function (L) { return L.map(function (x) { return esc(x.name); }).join(', '); };
     var li = function (ok, t) { rows.push('<li><span class="' + (ok ? 'good' : 'warn') + '" aria-hidden="true">' + ui.icon(ok ? 'check' : 'alert') + '</span> ' + t + '</li>'); };
+    var w = whoIn(), out = w ? v.teams.filter(function (x) { return !w.d[x.t]; }) : [], quiet = w && w.al ? v.teams.filter(function (x) { return w.d[x.t] && !w.al[x.t]; }) : [];
+    if (w) li(!out.length || !!v.settings.test, (out.length ? (v.teams.length - out.length) + ' of ' + v.teams.length + ' teams have signed in.' + (v.settings.test ? ' The computer plays the others.' : ' Not yet: ' + names(out)) : 'Every team has signed in') +
+      (quiet.length ? (out.length ? '' : '.') + ' <span class="muted">No alerts on yet for when the room is closed: ' + names(quiet) + '.</span>' : '') + (v.settings.test ? '' : ' <button type="button" class="btn sm" data-remind="1">Copy a reminder for the group</button>') + '<span data-who="1"></span>');
     if (v.calls) li(!left.length, left.length ? plural(left.length, 'contract call') + ' not made yet. <a href="#/auction-calls?show=todo">See them</a>' : 'Every contract call is made');
     li(!over.length, over.length ? 'Over the cap, so ' + (over.length === 1 ? 'it' : 'they') + ' can\'t bid on anyone: ' + over.map(function (x) { return esc(x.name) + ' (' + fm(-x.money) + ')'; }).join(', ') : 'Every team is under the cap');
     li(!full.length, full.length ? 'Over the roster limit, so ' + (full.length === 1 ? 'it' : 'they') + ' can\'t bid on anyone: ' + names(full) : 'Every team is within the roster limit');
