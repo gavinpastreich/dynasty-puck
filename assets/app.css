@@ -2173,6 +2173,8 @@ input[aria-invalid=true] { border-color: var(--bad); }
 #ap-pool [data-gpadd] { padding: 4px 7px; }
 .pl-tg { counter-reset: t; } .pl-tg li { counter-increment: t; } .pl-tg li::before { content: counter(t) "."; color: var(--muted); min-width: 1.4em; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { .pl-step { flex-wrap: wrap; } #pl-calls select.plsel { font-size: max(16px, 1rem); min-height: 42px; } .pl-money { grid-template-columns: 1fr 1fr; } }
+/* the categories you're giving up (mycats.js): one line with its buttons, the picker under it */
+.mycats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-2); margin: 0 0 var(--s-3); } .mycats > span { flex: 0 1 auto; min-width: 0; } .mc-p { flex: 1 0 100%; } .mc-p p { margin: var(--s-2) 0 0; max-width: 640px; } .set-c .mycats { margin: 0; } .set-c .mc-t { display: inline-block; } .set-c .mc-t::first-letter { text-transform: uppercase; }
 /* your own tags and notes on players (notes.js) */
 .nmk { display: inline-flex; gap: 2px; margin-left: 2px; color: var(--muted); vertical-align: -.1em; } .nmk .gi { width: 1.05em; height: 1.05em; }
 .n-keep, .n-want { color: var(--accent); } .n-shop { color: var(--good); } .n-no { color: var(--faint); }
