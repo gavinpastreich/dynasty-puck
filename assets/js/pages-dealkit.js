@@ -86,7 +86,7 @@
       if (S.punt.length) { var v = E.useValue(me, pls(d.r), pls(d.g), S.L, S.punt); v.picks = d.mine.picks; v.total += v.picks; v.later += v.picks; d.mine = v; d.punt = 1; }
       d.s = score(d.mine.total, d.theirs.total); d.ok = d.mine.total > 0.2 && d.theirs.total > 0.1;
     };
-    if (!then) { if (!S.all) { Object.keys(S.by).forEach(screen); S.all = all; } S.all.forEach(exact); return; }
+    if (!then) { if (!S.all) { Object.keys(S.by).forEach(screen); S.all = all; } S.all.forEach(exact); S.ready = 1; return; }
     var go = function () { S.all = S.all || all; U.inTurns(S.all, exact, function () { S.ready = 1; then(); }, alive); };
     if (S.ready) then(); else if (S.all) go(); else U.inTurns(Object.keys(S.by), screen, go, alive);
   }
