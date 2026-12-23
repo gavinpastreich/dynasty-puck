@@ -596,5 +596,29 @@ try:
 finally:
     FX._fetch, FX.cached, FX.SNAP, FX.MOVES, FX.newer_season, FX.WEEKS, FX.API.OFFLINE = _f, _cd, _sn, _mv0, _ns, _wk, _off
 
+# ---- a team drops a player on an auction deal and picks him up again as a free agent: the old deal's dead cap stays and
+# its years don't come back; a drop the commissioner undoes leaves neither
+_row = {"name": "Test Player", "gm": BD.CFG["teams"][0]["name"], "ct": "BID", "pos": "D", "signed": 2025, "yrs": [6.6, 6.6, 6.6, "UFA | BID", None, None, None]}
+_gm, _other = BD.CFG["teams"][0]["code"], BD.CFG["teams"][1]["code"]
+_drop = [{"d": f"{BD._y0}-11-21", "id": "zz1", "type": "drop", "from": _gm, "ct": "BID", "sal": 6600000}]
+_raw, BD.RAW = BD.RAW, tempfile.mkdtemp()   # no commissioner's file, so nothing else counts
+try:
+    open_file = os.path.join(BD.RAW, "league"); os.makedirs(open_file)
+    open(os.path.join(open_file, "cap_penalties.csv"), "w").write("team,player\n")
+    for who, gm, ct, sal, dead, deal in (("dropped", None, "BID", 6600000, 3.3, True), ("picked up again by the same team", _gm, "FA", 1000000, 3.3, False),
+                                         ("picked up by another team", _other, "FA", 1000000, 3.3, False), ("back on his deal", _gm, "BID", 6600000, 0, True),
+                                         ("traded with his deal", _other, "BID", 6600000, 0, True)):
+        pl = {"n": "Test Player", "gm": gm, "ct": ct, "sal": sal, "pos": "D"}
+        ok(BD.same_deal(pl, dict(_row, gm=_gm)) == deal, f"contract sheet: a player {who} is {'' if deal else 'not '}on the old deal")
+        for log_, sheet_ in ((_drop, [_row]), ([], [_row]), (_drop, [])):
+            if log_ and who.startswith("traded"):   # never dropped
+                continue
+            pl["c"] = {"y": _row["yrs"] if deal else [1, "UFA | BID", None, None, None, None, None]}
+            pen = BD.cap_penalties({"*zz1*": pl}, sheet_, log_)
+            want = [dead] * 3 if sheet_ else [dead] + [dead if deal else 0] * 2   # off the sheet, a new contract hides the old years
+            ok([x["amt"][:3] for x in pen] == ([want] if dead else []), f"dead cap: {who} ({'sheet' if sheet_ else 'log only'}): {[x['amt'][:3] for x in pen]}")
+finally:
+    BD.RAW = _raw
+
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)
