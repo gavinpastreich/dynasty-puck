@@ -1340,5 +1340,16 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   eq([R.log.filter((e) => e.k === 'bid').length, A.resultsCsv(F.S)], [1, A.resultsCsv(S)], 'record: the bids and the sales are all there');
 })();
 
+// a new overnight pause: every clock keeps the clock time it had left, the one an undone bid puts back and those in a pause too
+(function () {
+  const ON = { on: true, from: 0, to: 480, tz: 'America/New_York' }, OFF = Object.assign({}, ON, { on: false }), has = (S, at) => A.awakeBetween(S.settings, at, lotFor(S, 'p1').ends) / H;
+  [[OFF, ON], [ON, OFF]].forEach(([was, now]) => [false, true].forEach((paused) => {
+    const S = mk({ settings: { openSecs: 24 * 3600, extSecs: 2 * 3600, extMode: 'add', sleep: was } }), cm = (at, a) => must(go(S, at, null, a, 1), 'new nights: ' + a.type), m = (now.on ? 'on' : 'off') + (paused ? ', while paused' : '') + ': ';
+    cm(T0, { type: 'cm.start' }); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'new nights: up'); must(go(S, T0 + H, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 200 }), 'new nights: a bid');
+    if (paused) cm(T0 + H, { type: 'cm.pause' }); cm(T0 + H, { type: 'cm.settings', patch: { sleep: now } }); eq(has(S, T0 + H), 25, 'new nights, ' + m + '25 hours left, as before');
+    cm(T0 + H, { type: 'cm.undo', lot: lotFor(S, 'p1').id }); eq(has(S, T0 + H), 23, 'new nights, ' + m + '23 once the bid is undone'); if (paused) { cm(T0 + 9 * H, { type: 'cm.resume' }); eq(has(S, T0 + 9 * H), 23, 'new nights, ' + m + 'and at the resume'); }
+  }));
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -1057,9 +1057,11 @@
         }
         S.settings = old;
         // clocks keep the clock time they had left under the old overnight pause / extension rules
-        if (S.status === 'live' && !S.paused && keys.some(function (k) { return k === 'sleep'; })) {
-          S.lots.forEach(function (l) { l.ends = A.addAwake(nw, at, A.awakeBetween(old, at, l.ends)); });
-          if (S.turn && S.turn.ends) S.turn.ends = A.addAwake(nw, at, A.awakeBetween(old, at, S.turn.ends));
+        // (the one an undone bid would put back as well; in a pause they stand as they did when it began)
+        if (S.status === 'live' && keys.indexOf('sleep') >= 0) {
+          var t0 = S.paused ? S.paused.at : at, same = function (ends) { return ends > t0 ? A.addAwake(nw, t0, A.awakeBetween(old, t0, ends)) : ends; };
+          S.lots.forEach(function (l) { l.ends = same(l.ends); (l._u || []).forEach(function (u) { u.ends = same(u.ends); }); });
+          if (S.turn && S.turn.ends && !S.paused) S.turn.ends = same(S.turn.ends);
         }
         if (nw.nomMode !== old.nomMode && S.status === 'live') {
           delete S.idle; delete S.owe;
