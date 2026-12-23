@@ -89,6 +89,7 @@
     palette: 'M12 3.5a8.5 8.5 0 1 0 0 17c1.5 0 2-1 1.5-2.1-.6-1.2.3-2.4 1.7-2.4h2a3.3 3.3 0 0 0 3.3-3.3c0-5.2-3.8-9.2-8.5-9.2zM8 11.5h.01M11 7.8h.01M15.5 8.7h.01',
     menu: 'M4 6.5h16M4 12h16M4 17.5h16',
     moon: 'M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z',
+    columns: 'M4 5h16v14H4zM9.3 5v14M14.7 5v14',
     sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4',
     lock: 'M6 10.5h12v10H6zM8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3',
     download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15',
@@ -269,8 +270,11 @@
 
   // ---------------------------------------------------------------- table
   ui._tstate = {}; ui._tn = 0; ui.restore = false;
-  // cols: [{k, l, v(row)->sort value, f(row)->html, cls, title, csv(row), hide}]
+  // cols: [{k, l, v(row)->sort value, f(row)->html, cls, title, csv(row), ph: next to the name on a phone, off: starts hidden,
+  // lead: the name column when it isn't the first one}]. k is how a manager's own choice of columns finds the column again
+  // (tables.js): keep it when a column's heading or place changes. o.variant: for a place that shows tables with different columns
   ui.table = function (el, o) {
+    var TS = DP.tset; if (o._shown && o._shown === o.cols) o.cols = o._all;   // the same options drawn again
     o.cols = o.cols.filter(Boolean);
     // phones: columns marked ph (the ones a decision turns on) move up next to the name column, so they show without
     // scrolling sideways (sixth HQ usability test: the Trade Finder's For you / Mutual fit sat 669-887px across a 358px screen)
@@ -282,6 +286,9 @@
     // the column that stays in view when a wide table is scrolled sideways on a phone: the first one that isn't a rank number
     var stick = Math.max(0, o.cols.findIndex(function (c) { return c.l !== '#' && c.l !== ''; }));
     if (stick > 1) stick = 0;
+    var ld = o.cols.findIndex(function (c) { return c.lead; }); if (ld >= 0 && ld < 3) stick = ld;
+    var all = o.cols, T = TS ? TS.attach(el, o, all, stick + 1) : null;   // a table with columns to choose from: T.c is this manager's choice
+    if (T && T.c || all.some(function (c) { return c.off; })) o.cols = TS ? TS.cols(all, stick + 1, T && T.c) : all.filter(function (c) { return !c.off; });
     // rows per page: the table's own choice, else 60; at most 25 on a phone, where every row is a thumb-scroll
     var PS = typeof window !== 'undefined' && window.innerWidth <= 700 ? Math.min(o.phPage || o.page || 25, 25) : o.page || 60;   // phPage: fewer still on a phone, for a table that isn't the last thing on its page
     var st = { sort: o.sort || null, desc: o.desc !== undefined ? o.desc : true, q: '', f: {}, shown: PS };
@@ -289,21 +296,32 @@
     // o.start = {filter index: value}: a link can open the table on one filter (the app's watch-list alerts)
     if (o.start) Object.keys(o.start).forEach(function (i) { var f = (o.filters || [])[i], v = o.start[i]; if (f && v != null && f.opts.some(function (op) { return op[0] === v; })) st.f[i] = v; });
     // Back / Forward to a page: the table comes back as it was left (sort, search, filters, rows shown). The key is
-    // the page address plus the table's place on the page; app.js sets ui.restore only while re-rendering for Back/Forward.
-    var tkey = location.hash + '|' + (ui._tn = (ui._tn || 0) + 1), sig = o.cols.map(function (c) { return c.k; }).join(','), old = (ui.restore && ui._tstate[tkey]) || o.state;   // o.state: a state from api.state() to start from (a page redrawn with a new setting)
-    if (old && old.sig === sig) { st.sort = old.sort; st.desc = old.desc; st.q = o.search ? old.q : ''; st.shown = old.shown; (o.filters || []).forEach(function (f, i) { if (old.f[i] !== undefined && f.opts.some(function (op) { return op[0] === old.f[i]; })) st.f[i] = old.f[i]; }); }
+    // the page address plus the table's id (or its place on the page); app.js sets ui.restore only while re-rendering for Back/Forward.
+    var DEF = { sort: st.sort, desc: st.desc, f: Object.assign({}, st.f) }, n0 = ui._tn = (ui._tn || 0) + 1;
+    var tkey = location.hash + '|' + (el.id || n0), sig = all.map(function (c) { return c.k; }).sort().join(','), old = ((ui.restore || ui._again && !ui._again[tkey]) && ui._tstate[tkey]) || o.state;   // o.state: a state from api.state() to start from (a page redrawn with a new setting)
+    // drawn again into the same place with the same columns and order (a new week, data that came late): what was typed and picked stays
+    var pv = el._table; if (!old && pv && pv.o0 === sig + '|' + o.sort + '|' + o.desc) old = pv.state();
+    if (ui._again) ui._again[tkey] = 1;
+    if (old && old.sig !== sig) old = null;
+    var sv = T ? TS.start(T, old) : null;   // a saved view just picked, or one that came in the address
+    if (T && T.view) o.cols = TS.cols(all, stick + 1, T.c);
+    if (sv) setState(sv);
+    if (old) { st.sort = old.sort; st.desc = old.desc; st.q = o.search ? old.q : ''; st.shown = old.shown; (o.filters || []).forEach(function (f, i) { if (old.f[i] !== undefined && f.opts.some(function (op) { return op[0] === old.f[i]; })) st.f[i] = old.f[i]; }); }
     var id = 't' + Math.random().toString(36).slice(2, 8);
-    var tools = '';
+    // phones: the search box and one Filters button on a line, the choices behind it, the ones in use as chips to tap off (app.css .tf)
+    var tools = '', FL = (o.filters || []).length;
     if (o.search || o.filters || o.csv || o.extra) {
-      tools = '<div class="tbl-tools">';
-      if (o.search) tools += '<input type="search" placeholder="' + esc(o.searchPh || 'Search…') + '" aria-label="Search table" data-r="q" value="' + esc(st.q) + '">';
+      tools = '<div class="tbl-tools' + (o.search ? ' tf' : '') + '">';
+      if (o.search) tools += '<input type="search" placeholder="' + esc(o.searchPh || 'Search…') + '" aria-label="Search table" data-r="q" value="' + esc(st.q) + '">' + (FL ? '<button type="button" class="btn tf-b" data-r="flt" aria-expanded="false">Filters</button>' : '');
       (o.filters || []).forEach(function (f, i) {
         tools += '<label class="small muted">' + esc(f.l) + ' <select data-r="f' + i + '" aria-label="' + esc(f.l) + '">' +
           f.opts.map(function (op) { return '<option value="' + esc(op[0]) + '"' + (op[0] === st.f[i] ? ' selected' : '') + '>' + esc(op[1]) + '</option>'; }).join('') + '</select></label>';
       });
-      tools += '<span class="grow"></span>' + (o.extra || '') + '<span class="small muted" data-r="count"></span>';
+      tools += '<span class="grow"></span>' + (o.extra || '') + '<span class="small muted" data-r="count"></span>' + (o.search && FL ? '<span class="tf-c"></span>' : '');
+      if (T) tools += (o.filters ? '<button type="button" class="tv-s" data-r="save" hidden>Save view</button>' : '') + '<button type="button" class="btn sm" data-r="cols" title="Choose the columns and their order">' + ui.icon('columns') + '<span class="tf-w">Columns</span></button>';
       if (o.csv) tools += '<button class="btn sm" data-r="csv" title="Download as CSV">' + ui.icon('download') + 'CSV</button>';
       tools += '</div>';
+      if (T && o.filters) tools = '<div class="tv-row" data-r="views" role="group" aria-label="Saved views" hidden></div>' + tools;
     }
     el.innerHTML = tools + '<div class="tbl-wrap"' + (o.maxH ? ' style="max-height:' + o.maxH + 'px;overflow:auto"' : '') + '><table class="t hasstick' + (o.cls ? ' ' + o.cls : '') + '" id="' + id + '"><thead><tr></tr></thead><tbody></tbody></table></div><div class="tbl-more"></div>';
     var table = U.qs('#' + id, el), thead = U.qs('thead tr', table), tbody = U.qs('tbody', table), more = U.qs('.tbl-more', el);
@@ -331,7 +349,7 @@
       if (q && o.search) rows = rows.filter(function (r) { return words(r).indexOf(q) >= 0; });
       (o.filters || []).forEach(function (f, i) { if (st.f[i] !== '') rows = rows.filter(function (r) { return f.fn(r, st.f[i]); }); });
       if (st.sort) {
-        var c = o.cols.find(function (x) { return x.k === st.sort; });
+        var c = all.find(function (x) { return x.k === st.sort; });   // (also a column that is hidden)
         if (c) rows.sort(function (a, b) {
           var x = val(c, a), y = val(c, b);
           if (x === null || x === undefined || (typeof x === 'number' && isNaN(x))) return 1;
@@ -344,7 +362,7 @@
     }
     // drawn again into the same place (a filter, data that came late): only the newest table answers. The old one's CSV button
     // used to download its file too
-    var api = el._table = { rows: null };
+    var api = el._table = { rows: null, o0: sig + '|' + o.sort + '|' + o.desc };
     function body() {
       var rows = filtered(); api.rows = rows;
       var shown = rows.slice(0, st.shown), h = '';
@@ -367,9 +385,11 @@
       more.innerHTML = rows.length > st.shown ? '<button class="btn sm" data-more="page">Show more (' + (rows.length - st.shown) + ' left)</button>' + (rows.length - st.shown > PS && rows.length <= 1500 ? ' <button class="btn sm ghost" data-more="all">Show all ' + rows.length + '</button>' : '') : '';
       // the footnote for greyed WAR cells (ui.warCell): phones can't hover for the reason
       if (h.indexOf('<sup>†</sup>') >= 0) more.insertAdjacentHTML('beforeend', '<p class="u-mts u-mb0 small faint">† Projected for fewer NHL games than a replacement-level regular plays. Season WAR is a total, so the missing games pull it below zero (hover for his WAR over a full share of games at his rates). His dynasty value counts the seasons ahead.</p>');
+      if (o.search) inUse();
       var cnt = U.qs('[data-r=count]', el);
       if (cnt) cnt.textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
       ui._tstate[tkey] = { sig: sig, sort: st.sort, desc: st.desc, q: st.q, f: Object.assign({}, st.f), shown: st.shown };
+      if (T) { if (T.view) Object.assign(ui._tstate[tkey], { view: T.view, vw: T.vw, vc: T.c }); TS.sync(T); }
       if (o.onRender) o.onRender(rows);
     }
     thead.addEventListener('click', function (e) {
@@ -393,17 +413,50 @@
     el.addEventListener('click', function (e) {
       if (el._table !== api) return;
       if (e.target.dataset && e.target.dataset.r === 'clear') {
-        st.q = ''; (o.filters || []).forEach(function (f, i) { st.f[i] = f.def || ''; }); st.shown = o.page || 60;
-        var qi = U.qs('[data-r=q]', el); if (qi) qi.value = '';
-        (o.filters || []).forEach(function (f, i) { var se = U.qs('[data-r=f' + i + ']', el); if (se) se.value = st.f[i]; });
-        body(); var q2 = U.qs('[data-r=q]', el) || U.qs('[data-r=f0]', el); if (q2) q2.focus();
+        st.q = ''; (o.filters || []).forEach(function (f, i) { st.f[i] = f.def || ''; }); st.shown = PS;
+        controls(); body(); var q2 = U.qs('[data-r=q]', el) || U.qs('[data-r=f0]', el); if (q2) q2.focus();
         return;
       }
       if (e.target.dataset && e.target.dataset.r === 'csv') {
-        var cols = o.cols.filter(function (c) { return c.csv !== false; });
-        U.download(o.csv, U.csv(filtered(), cols.map(function (c) { return { l: c.l, v: function (r) { return c.csv ? c.csv(r) : csvVal(c, r); } }; })));
-      }
+        csv(o.cols); if (o.cols.length < all.length && T.c) U.toast('Downloaded the columns shown. For all ' + all.length + ': Columns → CSV with all columns', 5000);
+      } else if (e.target.closest('[data-r=flt]')) {
+        var tb = e.target.closest('[data-r=flt]'); tb.setAttribute('aria-expanded', U.qs('.tbl-tools', el).classList.toggle('open'));
+      } else if (e.target.dataset && e.target.dataset.fx) {
+        var fi = +e.target.dataset.fx; st.f[fi] = off(o.filters[fi]); st.shown = PS; controls(); body(); U.qs('[data-r=flt]', el).focus({ preventScroll: true });
+      } else if (T) TS.click(T, e);
     });
+    function csv(cols) {
+      U.download(o.csv, U.csv(filtered(), cols.filter(function (c) { return c.csv !== false; }).map(function (c) { return { l: c.l, v: function (r) { return c.csv ? c.csv(r) : csvVal(c, r); } }; })));
+    }
+    // the search box and the filters say what the table shows
+    function controls() {
+      var qi = U.qs('[data-r=q]', el); if (qi) qi.value = st.q;
+      (o.filters || []).forEach(function (f, i) { var se = U.qs('[data-r=f' + i + ']', el); if (se) se.value = st.f[i]; });
+    }
+    // phones: how many filters are in use, on the button, and each as a chip. "All" is '' (a page can open on another choice)
+    var off = function (f) { return f.opts.some(function (op) { return op[0] === ''; }) ? '' : f.def || ''; }, usedH = '';
+    function inUse() {
+      var box = U.qs('.tf-c', el), n = 0, h = !box ? '' : (o.filters || []).map(function (f, i) {
+        var v = st.f[i], op = v !== off(f) && f.opts.filter(function (x) { return x[0] === v; })[0]; if (!op) return ''; n++;
+        return '<button type="button" class="chip" data-fx="' + i + '" aria-label="' + esc('Take off the filter ' + f.l + ': ' + op[1]) + '">' + esc(f.l + ': ' + op[1]) + ' ✕</button>';
+      }).join(''), k = h + (st.q ? '|q' : ''); if (k === usedH) return; usedH = k;
+      U.qs('.tbl-tools', el).classList.toggle('act', !!(n || st.q)); if (!box) return;
+      box.innerHTML = h; U.qs('[data-r=flt]', el).innerHTML = 'Filters' + (n ? ' <b>' + n + '</b>' : '');
+    }
+    // a saved view's order, search and filters (by the filter's name); one the table doesn't have today is passed over
+    function setState(v) {
+      var c = v && all.find(function (x) { return x.k === v.s; });
+      st.sort = c ? v.s : DEF.sort; st.desc = c ? !!v.d : DEF.desc; st.q = (v && o.search && v.t) || ''; st.f = Object.assign({}, DEF.f); st.shown = PS;
+      (o.filters || []).forEach(function (f, i) { var x = v ? (v.f || {})[f.l] : undefined; if (v) st.f[i] = f.def || ''; if (x !== undefined && f.opts.some(function (op) { return op[0] === x; })) st.f[i] = x; });
+    }
+    if (T) {
+      T.row = U.qs('[data-r=views]', el);
+      T.redraw = function () { o.cols = o._shown = TS.cols(all, stick + 1, T.c); hdr(); body(); };
+      T.get = function () { var f = {}; (o.filters || []).forEach(function (x, i) { if (st.f[i] !== (x.def || '')) f[x.l] = st.f[i]; }); return { s: st.sort, d: st.desc ? 1 : 0, t: st.q, f: f }; };
+      T.put = function (v) { setState(v); controls(); T.redraw(); };
+      T.csv = function (every) { csv(every ? all : o.cols); };
+    }
+    if (o.cols !== all) { o._all = all; o._shown = o.cols; }
     hdr(); body();
     api.update = function (rows) { if (rows) o.rows = rows; body(); };
     api.state = function () { return ui._tstate[tkey]; };
@@ -473,6 +526,7 @@
       (inp || (o.careful ? U.qs('[value="no"]', d) : yes)).focus(); if (inp) inp.select();
     });
   };
+  ui.modalFrom = function () { return opener; };
   ui.closeModal = function (keepHistory) { // keepHistory === true: the history already moved (Back pressed, or a link followed)
     var bg = U.qs('#modal-bg'), was = bg.classList.contains('open');
     bg.classList.remove('open'); document.body.style.overflow = '';

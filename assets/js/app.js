@@ -428,7 +428,7 @@
     var fresh = current !== route;
     if (fresh) window.scrollTo(0, 0);
     old.parentNode.replaceChild(main, old);
-    ui.tipHide();
+    ui.tipHide(); if (DP.tset) DP.tset.headOff();
     // the fantasy app's league clock: waivers, review windows and offers whose time has come settle before the page shows
     if (/^app(-|$)/.test(route) && DP.FX && DP.FX.runDue) { try { DP.FX.runDue(); } catch (e) { console.error(e); } }
     try {
@@ -499,12 +499,13 @@
     // it fits: no scroll box needed, so its header can stay in view while the page scrolls (app.css .tbl-wrap.fits)
     var fits = w.scrollWidth <= w.clientWidth + 1 && !w.style.maxHeight;
     if (w.classList.contains('fits') !== fits) w.classList.toggle('fits', fits);
+    if (w.classList.contains('wide') === fits) w.classList.toggle('wide', !fits);   // the name column stays while it is scrolled sideways
   }
   if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('scroll', function (e) {
     var t = e.target; if (t && t.classList && t.classList.contains('tbl-wrap')) edgeFade(t);
   }, { capture: true, passive: true });
   var fsTimer = null;
-  function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); }, 500); }
+  function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); if (DP.tset) DP.tset.heads(); }, 500); }
   DP.focusScrollers = focusScrollers;
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
     new MutationObserver(function (ms) { clampHints(); foldCards(); headIcon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })

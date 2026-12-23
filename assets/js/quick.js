@@ -64,10 +64,14 @@
 
   DP.quickView = function (id) {
     var p = DP.E.byId[id]; if (!p) return;
+    DP.sidePanel(DP.quickHtml(p));
+    if (DP.noteRecent) DP.noteRecent(p.id);
+  };
+  // anything else in the same panel (tables.js: a table's columns, a saved view); returns the panel's body
+  DP.sidePanel = function (html) {
     var b = bg(), m = b.querySelector('.modal'), was = b.classList.contains('qv') && b.classList.contains('open');
     unpanel(); b.classList.add('qv'); b.classList.toggle('qv-in', !was);
-    swipe(m); base(DP.quickHtml(p)); m.scrollTop = 0;
-    if (DP.noteRecent) DP.noteRecent(p.id);
+    swipe(m); var body = base(html); m.scrollTop = 0; return body;
   };
   // what a tap (or the Enter key) on a player's name opens; ev = the click, when there is one
   var enterAt = 0;
@@ -95,7 +99,7 @@
   function swipe(m) {
     if (m.dataset.swipe) return; m.dataset.swipe = '1';
     m.addEventListener('touchstart', function (e) {
-      sw = bg().classList.contains('qv') && window.innerWidth <= 700 && m.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('select, input') ? { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0, t: Date.now() } : null;
+      sw = bg().classList.contains('qv') && window.innerWidth <= 700 && m.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('select, input, .tc-h') ? { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0, t: Date.now() } : null;
     }, { passive: true });
     m.addEventListener('touchmove', function (e) {
       if (!sw) return;

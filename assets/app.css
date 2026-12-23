@@ -294,6 +294,30 @@ table.t tr.mine td { background: var(--mine); }
 table.t tr.sep td { border-top: 2px solid var(--line); }
 table.t td.hot { background: var(--good-bg); } table.t td.cold { background: var(--bad-bg); }
 .tbl-more { text-align: center; padding: 8px; }
+/* a manager's own tables (tables.js): the saved views' chips, the Columns panel, the heading row's copy under the site's header */
+.tv-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; } .tv-row[hidden], .tbl-wrap.fhead[hidden] { display: none; }
+.tv-row .chip { cursor: pointer; font-size: var(--fs-sm); padding: 4px 11px; min-height: 30px; color: var(--ink2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tv-row .chip[aria-pressed=true] { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
+.tv-s[hidden] { display: none; } .tv-s { border: 0; background: none; padding: 5px 2px; color: var(--link); font-size: var(--fs-sm); cursor: pointer; white-space: nowrap; }
+.tc-l { list-style: none; margin: 0 0 var(--s-4); padding: 0; } .tc-l li { display: flex; align-items: center; gap: 4px; min-height: 40px; border-bottom: 1px solid var(--line2); }
+.tc-l label { flex: 1; display: flex; align-items: center; gap: 9px; align-self: stretch; cursor: pointer; } .tc-l input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+.tc-l .btn { min-width: 36px; min-height: 34px; justify-content: center; } .tc-h { cursor: grab; touch-action: none; padding: 9px 9px 9px 2px; color: var(--faint); user-select: none; -webkit-user-select: none; }
+.tc-l li.drag { background: var(--card2); box-shadow: 0 0 0 1px var(--on-line); } .tc-l li.drag .tc-h { cursor: grabbing; } .tc-e { display: grid; gap: var(--s-2); margin: var(--s-4) 0; } .tc-e .btn { justify-content: center; }
+.tbl-wrap.fhead { position: fixed; z-index: 20; overflow: hidden; border-radius: 0; background: var(--card2); box-shadow: 0 1px 0 var(--line); pointer-events: auto; }
+@media (min-width: 861px) {   /* (phones: below, "the name column stays put") */
+  .tbl-wrap.wide table.t.hasstick .stick { position: sticky; left: 0; z-index: 1; background: var(--tbg); box-shadow: 1px 0 0 var(--line2); }
+  .tbl-wrap.wide table.t.hasstick th.stick { z-index: 2; background: var(--card2); } .tbl-wrap.wide table.t.hasstick tr.mine .stick { background: linear-gradient(var(--mine), var(--mine)), var(--tbg); }
+}
+.tf-b, .tf-c { display: none; } .tf-b b { font-size: var(--fs-xs); min-width: 18px; padding: 0 4px; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); }
+@media (max-width: 600px) {   /* the search box and Filters on one line; the choices open under it; those in use are chips */
+  .tbl-tools > [data-r=cols] ~ [data-r=csv] { display: none; }   /* (in the Columns panel) */
+  .tbl-tools.tf > input[type=search] { flex: 1 1 140px; width: auto; min-width: 0; } .tf-b { display: inline-flex; min-height: 40px; } .tf-b[aria-expanded=true] { border-color: var(--on-line); }
+  .tbl-tools.tf:not(.open) > label:not(.tf-on), .tbl-tools.tf:not(.open) > .tf-b ~ [data-r=csv], .tbl-tools.tf:not(.act) > [data-r=count] { display: none; }
+  .tbl-tools.tf > label { order: 1; } .tbl-tools.tf > [data-r=cols] { min-height: 40px; min-width: 42px; } .tf > [data-r=cols] .tf-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tbl-tools.tf.act > [data-r=count] { flex: none; order: 5; } .tf-c { display: contents; } .tf-c .chip { order: 6; cursor: pointer; font-size: var(--fs-sm); min-height: 32px; padding: 4px 10px; color: var(--ink); background: var(--on-bg); border-color: var(--on-line); } .tf > .tv-s { order: 7; }
+  .tbl-tools.tf.act { align-items: center; } .tbl-tools.tf.act::after { content: ''; order: 4; flex: 0 0 100%; margin-top: -10px; }
+}
+@media print { .tbl-wrap.fhead { display: none; } }
 .heat td.hc { text-align: center; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); padding: 4px 2px; min-width: 26px; }
 
 /* ---------- bars / meters */
@@ -1064,7 +1088,7 @@ details.card.fold[open] > summary::after { transform: translateY(-20%) rotate(22
   .card[data-fold] > h2::after { content: ''; position: absolute; right: 18px; top: 20px; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .card[data-fold].fo > h2::after { top: 25px; transform: rotate(225deg); }
   .card[data-fold].fo > h2 { margin-bottom: 8px; }
-  .card[data-fold]:not(.fo) > :not(h2) { display: none !important; }
+  .card[data-fold]:not(.fo) { min-height: 0; } .card[data-fold]:not(.fo) > :not(h2) { display: none !important; }
   .card[data-fold]:not(.fo)::after { content: attr(data-fold); display: block; margin-top: 3px; padding-right: 34px; color: var(--muted); font-size: var(--fs-sm); }
   .card.flush[data-fold]:not(.fo)::after { padding: 0 48px var(--s-4) var(--s-4); }
   .fold-b { display: block; position: absolute; inset: 0; z-index: 1; background: none; border: 0; border-radius: inherit; }
