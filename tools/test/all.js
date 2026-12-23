@@ -31,6 +31,7 @@ const G = {
     'tableset_check',
     'stars_check',
     'dash_check',
+    'hub_check',
     'back_check',
     'summer_check',
     'monkey_check',

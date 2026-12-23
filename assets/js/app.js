@@ -180,7 +180,9 @@
   var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', race: 'Race', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Radar', prospects: 'Prospects', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries', deadline: 'Deadline', picks: 'Picks', luck: 'Buy / sell', breakout: 'Breakout', rater: 'Rater', cats: 'Categories', rivals: 'Rivalries', wjc: 'Juniors', mock: 'Mock', windows: 'Windows', calendar: 'Calendar', fixtures: 'Season', scorecard: 'Scorecard', aging: 'Aging', commish: 'Checks', data: 'Updates', rules: 'Rules', tour: 'Start' };
   DP.TAB_DEFAULT = TABS.slice(0, 4).map(function (t) { return t[0]; });
   // phones: the four places in the bottom bar can be chosen (Settings, My Page): DP.tabList in stars.js; the menu is always the last button
-  DP.startPage = function () { var r = DP.routeNow(String(U.store.get('startPage', '') || 'home')); return pageInfo(r) ? r : 'home'; };
+  // the page the site opens on (Settings, My Page), or a starred view of one, as a star (stars.js); DP.startPage: just its page
+  DP.startStar = function () { return DP.starClean(U.store.get('startPage', '') || 'home') || 'home'; };
+  DP.startPage = function () { return DP.starItem(DP.startStar()).r; };
   DP.setTabs = function (a) { U.store.set('tabs', a); tabbar(DP._route || 'home'); DP.starMark(); };
   function tabbar(route) {
     var el = U.qs('#tabbar'); if (!el) return;
@@ -463,10 +465,10 @@
   // brings a card into view after a link that names it (at=<id>): cards above it may still be filling in, so it looks
   // again for a few seconds, until the reader scrolls, taps or types
   function goAt(id) {
-    var token = ++nav.token, now = document.getElementById(id); if (now) DP.unfold(now);   // open from the first look, not a moment later
+    var token = ++nav.token, now = ui.bring(id); if (now) DP.unfold(now);   // open from the first look, not a moment later
     [0, 80, 300, 800, 1600, 2800, 4500].forEach(function (ms) {
       setTimeout(function () {
-        var t = token === nav.token && document.getElementById(id); if (!t) return;
+        var t = token === nav.token && ui.bring(id); if (!t) return;
         for (var d = t.closest('details'); d; d = d.parentNode.closest('details')) d.open = true;
         if (ms < 800) DP.unfold(t);   // once: closing it again right away is up to the reader
         var gap = ui.headH(t) + 10, r = t.getBoundingClientRect();
@@ -778,7 +780,7 @@
     });
     navInit();
     window.addEventListener('hashchange', onHash);
-    var first = DP.startPage();   // the page the site opens on (Settings, or the tick on My Page)
+    var first = DP.starItem(DP.startStar()).h;
     if ((!location.hash || location.hash === '#' || location.hash === '#/') && first !== 'home') { try { history.replaceState(null, '', '#/' + first); } catch (e) { location.hash = '#/' + first; } }
     if (DP.noteOld) DP.noteOld();     // before noteVisit: has this device been here before the new menu?
     if (DP.noteVisit) DP.noteVisit(); // before the first render: "since your last visit" needs the previous visit's time

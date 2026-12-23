@@ -23,7 +23,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   const pk0 = await ids('#f-out');
 
   // ---- marked in the quick view
-  await go('team'); await page.waitForFunction((x) => !!document.querySelector('#main a.plink[data-pid="' + x + '"]'), K1);
+  await go('team?view=roster'); await page.waitForFunction((x) => !!document.querySelector('#main a.plink[data-pid="' + x + '"]'), K1);
   const name = await page.evaluate((x) => DP.E.byId[x].n, K1);
   await page.evaluate((x) => document.querySelector('#main a.plink[data-pid="' + x + '"]').click(), K1); await page.waitForSelector('.nbox');
   ok((await page.$$eval('.nbox [data-ntag]', (b) => b.map((x) => x.innerText.trim()))).join() === 'Untouchable,Would trade', 'one of your own: Untouchable or Would trade');
@@ -52,7 +52,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(await page.evaluate(() => !/left out/.test(document.querySelector('#f-out').innerText)), '... and redraws when the tag changes');
   await go('finder?mode=get'); ok(await page.evaluate((id) => document.querySelector('#f-p option').value === id && /· target$/.test(document.querySelector('#f-p option').textContent), N1), 'a target comes first in the list');
   await T(N1, 'no');
-  await go('team'); await page.waitForFunction(() => /Buy targets|Sell candidates/.test(document.querySelector('#main').innerText), null, { timeout: 60000 }).catch(() => {});
+  await go('team?view=strat'); await page.waitForFunction(() => /Buy targets|Sell candidates/.test(document.querySelector('#main').innerText), null, { timeout: 60000 }).catch(() => {});
   const hub = await page.evaluate(() => { const u = [...document.querySelectorAll('#main h3')].filter((h) => /Sell candidates|Buy targets/.test(h.textContent)); return u.flatMap((h) => [...h.parentNode.querySelectorAll('li a.plink')].map((a) => a.dataset.pid)); });
   ok(hub.length > 0 && !hub.includes(K1) && !hub.includes(K2) && !hub.includes(N1), 'the Team Hub\'s buy and sell lists leave them out');
 

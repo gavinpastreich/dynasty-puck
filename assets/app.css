@@ -2304,12 +2304,13 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .set-bar > span { flex: 1 1 0; min-width: 0; padding: 5px 2px; text-align: center; font-size: var(--fs-micro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .set-bar .i { display: block; font-size: var(--fs-xl); line-height: 1.2; }
 .set-ex { margin-top: var(--s-3); padding: 10px 12px; border: 1px dashed var(--line); border-radius: var(--r-md); } .set-ex .lab { margin: 0 0 6px; }
 #set-in { align-items: flex-end; } #set-in label { flex: 1 1 220px; } #set-code { min-width: 0; width: 100%; } #set-qr { max-width: 420px; margin: 0 0 var(--s-3); } .qr { display: block; width: 100%; height: auto; border-radius: var(--r-md); margin-bottom: 6px; }
-/* ---------- the Dashboard while it is being arranged (dash.js): each card cut to its top, under a line with its name */
+/* ---------- a page while it is being arranged (dash.js: the Dashboard, the Team Hub): each card cut to its top, under a line with its name */
 .dz-foot { margin: var(--s-4) 0 0; } .dz-foot a { display: inline-block; padding: 8px 0; }
 .dz-top { position: sticky; top: calc(var(--top-h) + 6px); z-index: 15; background: var(--card); border-color: var(--on-line); } .dz-top p { max-width: 90ch; }
 .dz { list-style: none; margin: var(--gap) 0; padding: 0; } .dz > li { margin-bottom: var(--s-3); padding: 6px 12px 10px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: var(--r-lg, 12px); background: var(--bg); }
 .dz > li.drag { background: var(--card2); border-style: solid; } .dz-b { display: flex; align-items: center; gap: 4px; min-height: 44px; } .dz-b h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-lg); } .dz-b .btn { min-width: 36px; min-height: 36px; justify-content: center; } .dz > li.drag .tc-h { cursor: grabbing; }
 .dz > li > p { margin: 0; } .dz-c { max-height: 104px; overflow: hidden; opacity: .8; pointer-events: none; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); } .dz-c > * { margin: 0 !important; } .dz-c ul { list-style-type: disc; } .dz-c .list-plain, .dz-c .yw-todo { list-style: none; }
+.grid.g2 > .dz-w { grid-column: 1 / -1; } /* half a page wide and nobody beside it */
 @media (max-width: 860px) { .set-g { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .set-g .btn { white-space: normal; max-width: 100%; } .set-c > .seg { flex-wrap: wrap; } .set-l { grid-template-columns: minmax(0, 1fr); } .set-x { grid-column: 1; } .set-c > .seg { display: flex; } .set-c > .seg button { flex: 1 1 auto; min-height: 40px; } .set-c > select { width: 100%; } }
 /* ---------- one step at a time (step.js): ‹ list › for weeks and teams, ‹ 3 of 48 › for the players of a list */

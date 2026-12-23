@@ -213,6 +213,13 @@
     var hd = U.qs('header.top'), H = hd ? hd.getBoundingClientRect().bottom : 0, s = U.qs('#main .tviews.stay');
     return s && getComputedStyle(s).position === 'sticky' && (t ? s.compareDocumentPosition(t) & 4 : s.getBoundingClientRect().top <= H + 1) ? H + s.offsetHeight : H;
   };
+  // the card a link names (needs.js, at=), its view opened first when it stands in another one; null when it isn't here. A page
+  // that builds a view only when it is opened puts _bring(id) on its <main>: it gives the card, built if need be
+  ui.bring = function (id) {
+    var m = U.page, c = (m && m._bring && m._bring(id)) || document.getElementById(id), v = c && c.closest('[data-tv].tv-off'), b = v && U.qs('[data-tview="' + v.dataset.tv.split(' ')[0] + '"]', m);
+    if (b) b.click();
+    return c;
+  };
   ui.views = function (views, q, store, label) {
     var has = function (k) { return views.some(function (v) { return v[0] === k; }); };
     var cur = has(q) ? q : U.store.get(store, views[0][0]);

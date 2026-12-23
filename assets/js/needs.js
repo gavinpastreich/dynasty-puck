@@ -65,7 +65,7 @@
     }
 
     // ---- limits: the cap and Active + Bench
-    if (cap.space < -0.0005 && !over) add(10, 'cap', 'bad', 'money', 'You are <b>' + U.m(-cap.space) + ' over</b> the ' + DP.sy(0) + ' cap: clear room.', hub('roster'), 'tj-cap');
+    if (cap.space < -0.0005 && !over) add(10, 'cap', 'bad', 'money', 'You are <b>' + U.m(-cap.space) + ' over</b> the ' + DP.sy(0) + ' cap: clear room.', U.hash('cap', null, { view: 'cap' }));
     if (X.n > X.lim) add(11, 'roster', 'bad', 'list', 'Your Active + Bench holds <b>' + X.n + ' players</b>, ' + (X.n - X.lim) + ' over the limit of ' + X.lim + '.', hub('week'), 'tj-lineup');
 
     // ---- IR slots: injured players outside one, healthy players still in one
@@ -171,9 +171,8 @@
 
   // a line about a card on the Team Hub opens the page on that card (its view first: the Hub shows one view at a time)
   function show(sec, tries) {
-    var c = document.getElementById(sec);
+    var c = ui.bring(sec);
     if (!c) { if (tries > 0) setTimeout(function () { show(sec, tries - 1); }, 60); return; }
-    if (c.dataset.tv && c.classList.contains('tv-off')) { var b = U.qs('[data-tview="' + c.dataset.tv.split(' ')[0] + '"]'); if (b) b.click(); }
     if (DP.unfold) DP.unfold(c);
     var h = U.qs('h2', c);
     var top = c.getBoundingClientRect().top + window.scrollY - ui.headH(c) - 10;
@@ -183,7 +182,7 @@
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-needsec]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     var sec = a.dataset.needsec;
-    if (document.getElementById(sec)) { e.preventDefault(); show(sec, 0); } else setTimeout(function () { show(sec, 20); }, 80);
+    if (ui.bring(sec)) { e.preventDefault(); show(sec, 0); } else setTimeout(function () { show(sec, 20); }, 80);
   });
 
   if (DP.regWidget) DP.regWidget('needs', { name: 'What needs me today', ic: '📝', cat: 'week', size: 2, desc: 'What your team needs from you now: lineup, IR, cap, goalies and graduations, most urgent first.', link: function (t) { return '#/team/' + encodeURIComponent(t || DP.state.team || ''); },
