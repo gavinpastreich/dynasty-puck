@@ -343,6 +343,14 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 12:50**
+  - *Auction:* 13,321 more random auctions (14.6): one rare fault before the start, fixed. HQ's rosters could come in over a sale whose player had changed teams on HQ since.
+  - *Staging, HQ:* a week lived day by day as a manager (14.7), and what it turned up: advice that costs a roster spot for nothing is gone, the to-do list is quiet early in
+    the week, a finished week says who won. New: a trade in short, the standings with this week's score added, tables on a phone that start with the column you decide on,
+    and "good" in blue instead of green for whoever sees green and red as one color. The rule for call-ups is now one rule in one place (13.3).
+  - *The switch to live* was rehearsed again in a copy with today's version, there and back: works, old links and the way back included.
+  - *Checks:* 68 of 73 on the merged version at first; the five were a page test that didn't know the new phone tables, team badges too low to tap and a cut-off "2G+A". Fixed.
+  - *Under way:* the days before the trade deadline as a buyer and a seller (16.6), and two readers who go through everything written today (16.7).
 - **Dec 23, 12:05**
   - *Staging, HQ:* section 15 is through. The Team Hub's odds move with the live score; charts are as wide as their card; one shade per number of games in Schedule Tools; the
     Offseason Planner's seven seasons fit a laptop; Data & Updates says in plain words how fresh the rosters are and whether the numbers match their sources.

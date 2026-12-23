@@ -258,8 +258,8 @@ PARTS.view = async (open) => {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const ms = (await page.evaluate(() => _t)).sort((a, b) => a - b), load = require('os').loadavg()[0] / require('os').cpus().length;
   // a busy machine slows the page more than the throttling does (and never speeds it up, so one of the quicker taps counts):
-  // the limit then grows with the load
-  ok(ms.length === 9 && ms[2] < 100 * Math.max(1, load), 'view: from tap to picture, 4x slower: ' + ms[2] + ' ms, the third of nine (' + ms.join(', ') + '; load ' + load.toFixed(1) + ' per core)');
+  // the limit then grows with the load (at 1.0 per core every core is taken already)
+  ok(ms.length === 9 && ms[2] < 100 * Math.max(1, 1.3 * load), 'view: from tap to picture, 4x slower: ' + ms[2] + ' ms, the third of nine (' + ms.join(', ') + '; load ' + load.toFixed(1) + ' per core)');
 };
 
 PARTS.pros = async (open) => {
@@ -374,13 +374,13 @@ PARTS.jump = async (open) => {
   // phone: the box says what it is, a tap opens the overlay, a tap on a result
   page = await open(PHONE, 'ROO');
   await page.goto(URL + 'standings'); await page.waitForSelector('.page-head');
-  ok(await page.evaluate(() => { const i = document.querySelector('#gsearch'), r = i.getBoundingClientRect(); return /Jump/.test(i.placeholder) && r.width > 90 && r.height >= 32 && getComputedStyle(i, '::placeholder').color !== 'rgba(0, 0, 0, 0)' && parseFloat(getComputedStyle(i).fontSize) >= 16; }), 'jump: on a phone the box is labelled and big enough (no zoom on focus)');
-  // its word is whole on a narrower phone and with larger text too ("Find", or only the magnifier)
+  ok(await page.evaluate(() => { const i = document.querySelector('#gsearch'), r = i.getBoundingClientRect(); return /^(Jump to…|Search|Find)$/.test(i.placeholder) && r.width > 90 && r.height >= 32 && getComputedStyle(i, '::placeholder').color !== 'rgba(0, 0, 0, 0)' && parseFloat(getComputedStyle(i).fontSize) >= 16; }), 'jump: on a phone the box is labelled and big enough (no zoom on focus)');
+  // its word is whole on a narrower phone and with larger text too (a shorter one, or only the magnifier; which one is up to the font)
   const vp = page.viewportSize(), words = []; for (const [w, t] of [[390, ''], [360, ''], [360, 'xl'], [320, 'xl']]) {
     await page.setViewportSize({ width: w, height: 844 }); await page.evaluate((t) => { document.documentElement.dataset.text = t; }, t); await page.waitForTimeout(250);
     words.push(await page.evaluate(() => { const i = document.querySelector('#gsearch'), s = getComputedStyle(i), c = document.createElement('canvas').getContext('2d'); c.font = s.fontSize + ' ' + s.fontFamily; return [i.placeholder, Math.round(i.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - c.measureText(i.placeholder).width)]; }));
   }
-  ok(words.every((x) => !x[0] || x[1] >= -2) && words[1][0] === 'Find', 'jump: the word in the box is never cut', words); await page.evaluate(() => { delete document.documentElement.dataset.text; }); await page.setViewportSize(vp); await page.waitForTimeout(250);
+  ok(words.every((x) => !x[0] || x[1] >= -2) && words[3][0] !== 'Jump to…', 'jump: the word in the box is never cut', words); await page.evaluate(() => { delete document.documentElement.dataset.text; }); await page.setViewportSize(vp); await page.waitForTimeout(250);
   await page.tap('#gsearch'); await page.keyboard.type('makar'); await page.waitForTimeout(250);
   const g = await page.evaluate(() => { const r = document.querySelector('#gresults').getBoundingClientRect(), b = document.querySelector('#gresults button').getBoundingClientRect(); return { l: r.left, r: innerWidth - r.right, h: b.height, sw: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
   ok(g.l >= 0 && g.r >= 0 && g.h >= 44 && g.sw <= 0, 'jump: results fit a phone, rows big enough to tap', g);
