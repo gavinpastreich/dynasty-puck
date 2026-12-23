@@ -335,7 +335,7 @@
           f.opts.map(function (op) { return '<option value="' + esc(op[0]) + '"' + (op[0] === st.f[i] ? ' selected' : '') + '>' + esc(op[1]) + '</option>'; }).join('') + '</select></label>';
       });
       tools += '<span class="grow"></span>' + (o.extra || '') + '<span class="small muted" data-r="count"></span>' + (o.search && FL ? '<span class="tf-c"></span>' : '');
-      if (T) tools += (o.filters ? '<button type="button" class="tv-s" data-r="save" hidden>Save view</button>' : '') + '<button type="button" class="btn sm" data-r="cols" title="Choose the columns and their order">' + ui.icon('columns') + '<span class="tf-w">Columns</span></button>';
+      if (T) tools += (o.filters ? '<button type="button" class="tv-s" data-r="save" hidden>Save view</button>' : '') + '<button type="button" class="btn sm" data-r="cols" title="Choose the columns and their order' + (o.csv ? ', or download the table (CSV)' : '') + '">' + ui.icon('columns') + '<span class="tf-w">Columns</span></button>';
       if (o.csv) tools += '<button class="btn sm" data-r="csv" title="Download as CSV">' + ui.icon('download') + 'CSV</button>';
       tools += '</div>';
       if (T && o.filters) tools = '<div class="tv-row" data-r="views" role="group" aria-label="Saved views" hidden></div>' + tools;

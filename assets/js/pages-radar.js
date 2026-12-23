@@ -213,6 +213,7 @@
         { k: 'mv', l: '7 days', cls: 'num', title: 'Rank change over the last 7 days', v: function (r) { return d7(r) ? d7(r).dr : null; }, f: function (r) { return rankMove(d7(r)); }, csv: function (r) { return d7(r) ? d7(r).dr : ''; } },
         { k: 'n', l: 'Player', cls: 'nw', v: function (r) { return r.p.n; }, f: function (r) { return nameHtml(r); }, csv: function (r) { return r.p.n; } },
         { k: 'pos', l: 'Pos', v: function (r) { return r.p.slot; }, f: function (r) { return ui.pos(r.p); } },
+        { k: 'age', l: 'Age', cls: 'num', v: function (r) { return U.ageNow(r.p); }, f: function (r) { var a = U.ageNow(r.p); return a ? U.fmt(a, 1) : '–'; }, asc: true },
         { k: 'gm', l: 'Owner', cls: 'nw', v: function (r) { return r.x.owned ? r.p.gm : r.x.inPool ? 'zy' : 'zz'; }, f: ownerHtml, csv: function (r) { return r.x.owned ? r.p.gm : r.x.inPool ? 'unowned' : 'not in Fantrax'; }, asc: true },
         { k: 'stock', l: 'Stock', cls: 'num', v: function (r) { return r.stock; }, f: function (r) { return '<b>' + U.fmt(r.stock, 1) + '</b>'; } },
         { k: 'tr', l: 'Trend', title: R ? 'Stock since ' + day(R.dates[0]) : 'Stock history', v: function (r) { return r.d.s ? r.d.s.dv : null; }, f: function (r) { return r.h ? spark(r.h.v) : ''; }, csv: function (r) { return r.d.s ? r.d.s.dv.toFixed(2) : ''; } },
