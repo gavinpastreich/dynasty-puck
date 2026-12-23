@@ -36,7 +36,7 @@
     add('MNR', 'A prospect on a minor-league contract: $0, and he can be started. It lasts until he graduates.', 'minor league contract, minors contract', rules);
     add('FA', 'Free agent: on nobody\'s roster. As a contract, a player picked up during the season; dropping him costs nothing.', 'free agent, fa contract', rules, /\bFAs?\b/);
     add('Graduate', 'A prospect graduates at ' + R.gradSkater + ' career NHL games (goalies ' + R.gradGoalie + '). He stays at $0 for the rest of that season and needs an ELC in the summer.', 'graduated, graduation, graduating, graduation line', rules, /\bgraduat\w+/i);
-    add('Dead cap', 'What stays on your cap after you drop a player: half of his salary in every season he had left. Not for players picked up as free agents.', 'dead money, dead salary, cap penalty, buyout', rules, /\bdead cap\b/i);
+    add('Dead cap', 'What stays on your cap after you drop a player: ' + (R.deadCapPct === 0.5 ? 'half' : Math.round(100 * R.deadCapPct) + '%') + ' of his salary in every season he had left. Not for players picked up as free agents.', 'dead money, dead salary, cap penalty, buyout', rules, /\bdead cap\b/i);
     add('Hometown discount', 'The team that had a player on its roster from the trade deadline until he became a free agent pays ' + Math.round((R.htdPct || 0.1) * 100) + '% less than its winning bid.', 'htd, home town discount', rules, /\bhometown discount|\bHTD\b/i);
     add('AAV', 'Average per year: a contract\'s money divided by its seasons.', 'average annual value, cap hit', rules);
     add('Cap space', 'The cap minus the salaries on the active roster and any dead cap. This season, players in IR and Minors slots don\'t count.', 'cap room', rules, /\bcap space\b/i);
