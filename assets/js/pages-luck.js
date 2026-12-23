@@ -106,7 +106,7 @@
         var cols = kind === 'S' ? [
           { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
           { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); } },
-          { k: 'sig', l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
+          { k: 'sig', ph: 1, l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
           { k: 'gp', l: 'GP', cls: 'num' },
           { k: 'G', l: 'G', cls: 'num' }, { k: 'S', l: 'SOG', cls: 'num' },
           { k: 'sh', l: 'Sh%', cls: 'num', v: function (r) { return r.sh; }, f: function (r) { return U.pct(r.sh, 1); } },
@@ -118,7 +118,7 @@
         ] : [
           { k: 'n', l: 'Goalie', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
           { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); } },
-          { k: 'sig', l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
+          { k: 'sig', ph: 1, l: 'Signal', v: function (r) { return r.z; }, f: sigBadge },
           { k: 'gp', l: 'GP', cls: 'num' },
           { k: 'sv', l: 'SV%', cls: 'num', v: function (r) { return r.sv; }, f: function (r) { return U.rate(r.sv); } },
           { k: 'base', l: 'Normal', cls: 'num', v: function (r) { return r.base; }, f: function (r) { return U.rate(r.base) + ' <span class="faint small">' + r.S0 + ' sh</span>'; } },
