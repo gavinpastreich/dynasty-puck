@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, esc = U.esc;
-  var LISTS = '#m-w, #lv-week, #wk-n, #cl-w, #pk-w, #t-week, #pw-w, #wjd-d, #tsel';
+  var LISTS = '#m-w, #lv-week, #wk-n, #cl-w, #pk-w, #t-week, #pw-w, #wjd-d, #tsel, #yr-sel';
 
   // ------------------------------------------------------------ weeks and teams
   // the option one step on: by number when the list is numbered (some lists run newest first), else as listed
