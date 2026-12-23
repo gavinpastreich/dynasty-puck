@@ -79,7 +79,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(/Went to For/.test(pp.t) && /Budget by position/.test(pp.t) && pp.lists.length === 3 && pp.lists.every((x) => x > 3) && !/undefined|NaN/.test(pp.t), '... with room to write, the budget and the best of the rest by position');
   // a long plan still fits one page: fewer of the rest (Chromium only: the others can't write a PDF)
   const page19 = await ph.evaluate((t) => { const s2 = DPA.create(DP.AU.hqSetup(), Date.now()), k = 'aur_plan_' + s2.id + '_' + t, p = DP.U.store.get(k), was = JSON.stringify(p), has = p.L.map((x) => x.id); window.__was = [k, was]; Object.keys(s2.pool).filter((id) => has.indexOf(id) < 0 && !s2.pool[id].out).slice(0, 19 - p.L.length).forEach((id) => p.L.push({ id, n: s2.pool[id].n, t: 100, s: null })); DP.U.store.set(k, p); window.dispatchEvent(new StorageEvent('storage', { key: 'dp_' + k })); window.dispatchEvent(new Event('beforeprint')); return document.querySelectorAll('.aur-ppl tbody tr').length; }, T.t);
-  const sheets = await ph.pdf({ format: 'Letter' }).then((x) => (x.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, () => 1);
+  // (on both papers, and in the widest letters around: a printer's computer has its own)
+  const wide = await ph.addStyleTag({ content: '.aur-paper, .aur-paper * { font-family: "DejaVu Sans", Verdana, sans-serif !important }' }); let sheets = 1;
+  for (const format of ['Letter', 'A4']) sheets = Math.max(sheets, await ph.pdf({ format }).then((x) => (x.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, () => 1)); await wide.evaluate((x) => x.remove());
   ok(page19 === 19 && sheets === 1, '... 19 players on one page (' + page19 + ', ' + sheets + ')');
   await ph.evaluate(() => { DP.U.store.set(__was[0], JSON.parse(__was[1])); window.dispatchEvent(new StorageEvent('storage', { key: 'dp_' + __was[0] })); });
   await ph.evaluate(() => window.dispatchEvent(new Event('afterprint'))); await ph.emulateMedia({ media: null });
