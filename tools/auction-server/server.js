@@ -688,6 +688,7 @@ const routes = {
     if (!good) { limited(kT, 8, 9e5); limited(kIp, 40, 9e5); return send(res, 403, { ok: false, err: 'Wrong password for ' + (isC ? 'the commissioner' : A.name(S, team)) }); }
     const wasBot = !isC && botTeams().indexOf(team) >= 0;
     const token = newSession(isC ? null : team, isC, req);
+    let bot;   // for the page: which bids of this team are the computer's (after `since`, up to `to`)
     // a test: the computer played this team until now. Its private maxes go (not the ones the manager set before signing out);
     // the players it leads or won stay
     if (wasBot) {
@@ -697,9 +698,10 @@ const routes = {
       // (one they used themselves before signing out stays used)
       const spent = !left || S.lots.concat(S.done).some((x) => x.nomBy === team && x.at > left);
       if (spent && S.status === 'live' && S.settings.nomMode === 'tokens' && S.settings.nomPerTeam > 0 && !S.tok[team]) act({ t: null, c: 1 }, { type: 'cm.team', team, tok: 1 }, 'computer');
+      bot = { since: left, to: nowMs() };
       broadcast();
     }
-    send(res, 200, { ok: true, token, me: { t: isC ? null : team, c: isC } });
+    send(res, 200, { ok: true, token, me: { t: isC ? null : team, c: isC }, bot });
   },
   'POST /api/elevate': async (req, res, sess, ip) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Sign in first' });
