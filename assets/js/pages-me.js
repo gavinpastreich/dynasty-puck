@@ -127,7 +127,7 @@
           .filter(function (x) { return Math.abs(x.dr) >= 5; }).sort(function (a, b) { return Math.abs(b.dr) - Math.abs(a.dr); }).slice(0, 4);
         if (moved.length) out.items.push({ ic: '📡', html: 'Prospect stock: ' + moved.map(function (x) { return '<a href="' + U.hash('radar', null, { p: x.r.key }) + '">' + esc(x.r.p.n) + '</a> <span class="' + (x.dr > 0 ? 'good' : 'bad') + '">' + (x.dr > 0 ? '▲' : '▼') + Math.abs(x.dr) + '</span>'; }).join(', '), href: me ? '#/radar?scope=mine' : '#/radar?tab=watch' });
         var news = V.rows.filter(function (r) { return (me && r.x.owned && r.p.gm === me) || W[r.key]; }).reduce(function (n, r) { return n + r.news.filter(function (it) { return it.d >= d0; }).length; }, 0);
-        if (news) out.items.push({ ic: '📰', html: news + ' new headline' + (news > 1 ? 's' : '') + ' about your prospects', href: '#/radar?tab=news&scope=mine' });
+        if (news) out.items.push({ ic: '📰', html: news + ' new headline' + (news > 1 ? 's' : '') + ' about your prospects', href: me ? '#/radar?tab=news&scope=mine' : '#/radar?tab=watch' });
       }
     }
     return out;
