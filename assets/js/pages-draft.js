@@ -511,7 +511,7 @@
       }
       U.qs('#mk-log', el).innerHTML = '<div class="tbl-wrap" style="max-height:560px;overflow:auto"><table class="t"><thead><tr><th class="num">Pick</th><th>Team</th><th>Player</th><th class="num">Value</th></tr></thead><tbody>' + st.order.map(function (o, i) {
         var l = st.log[i], mine = o.owner === me;
-        return '<tr class="' + (mine ? 'mine' : '') + '"><td class="num">' + DP.pickLabel(i + 1) + '</td><td>' + U.teamLabel(o.owner) + (o.orig !== o.owner ? ' <span class="faint small">(from ' + esc(U.teamName(o.orig)) + ')</span>' : '') + '</td><td>' + (l ? '<a class="plink" href="' + esc(l.x.href) + '">' + esc(l.x.name) + '</a> <span class="faint small">' + esc(l.x.pos) + '</span>' : (i === st.i ? '<b>on the clock</b>' : '')) + '</td><td class="num">' + (l ? U.fmt(l.x.v, 1) : '') + '</td></tr>';
+        return '<tr class="' + (mine ? 'mine' : '') + '"><td class="num">' + DP.pickLabel(i + 1) + '</td><td>' + U.teamLabel(o.owner) + ' <span class="no-ph" aria-hidden="true">' + esc(U.teamName(o.owner)) + '</span>' + (o.orig !== o.owner ? ' <span class="faint small">(from ' + esc(U.teamName(o.orig)) + ')</span>' : '') + '</td><td>' + (l ? '<a class="plink" href="' + esc(l.x.href) + '">' + esc(l.x.name) + '</a> <span class="faint small">' + esc(l.x.pos) + '</span>' : (i === st.i ? '<b>on the clock</b>' : '')) + '</td><td class="num">' + (l ? U.fmt(l.x.v, 1) : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
 
       U.qs('#mk-team', el).addEventListener('change', function (e) { DP.go('mock', null, { team: e.target.value || 'none' }); });
@@ -572,7 +572,7 @@
   }
   function shareText(st, me) {
     var out = ['Dynasty Puck ' + DP.yr(1) + ' mock draft (' + U.date(new Date()) + ', Dynasty Puck HQ)'];
-    st.log.forEach(function (l, i) { out.push(DP.pickLabel(i + 1) + ' ' + l.slot.owner + (l.slot.orig !== l.slot.owner ? ' (from ' + l.slot.orig + ')' : '') + ': ' + l.x.name + ' (' + l.x.pos + (l.x.team ? ', ' + l.x.team : '') + ')' + (l.slot.owner === me ? '  <- mine' : '')); });
+    st.log.forEach(function (l, i) { out.push(DP.pickLabel(i + 1) + ' ' + U.teamName(l.slot.owner) + (l.slot.orig !== l.slot.owner ? ' (from ' + U.teamName(l.slot.orig) + ')' : '') + ': ' + l.x.name + ' (' + l.x.pos + (l.x.team ? ', ' + l.x.team : '') + ')' + (l.slot.owner === me ? '  <- mine' : '')); });
     return out.join('\n');
   }
 })();
