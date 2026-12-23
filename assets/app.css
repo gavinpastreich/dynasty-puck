@@ -343,8 +343,10 @@ table.t.pout th, table.t.pout td { padding-left: 6px; padding-right: 6px; }
 .picker .teams button .pt > span { color: var(--muted); font-size: var(--fs-sm); }
 
 /* ---------- misc components */
-.lineup { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; }
-.lineup .slot { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: var(--r-sm); background: var(--card2); font-size: var(--fs-sm); }
+.lineup { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 4px 12px; }
+.lineup .slot { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px; border-radius: var(--r-sm); background: var(--card2); font-size: var(--fs-sm); }
+/* a long name is cut rather than pushing the card off the screen (Matchup page between 860 and 1280px) */
+.lineup .slot .plink { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lineup .slot .gms { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .opptag { font-size: var(--fs-micro); margin-left: 3px; cursor: help; }
 .avtag { font-size: var(--fs-micro); margin-left: 4px; color: var(--warn, #b7791f); cursor: help; font-variant-numeric: tabular-nums; }
