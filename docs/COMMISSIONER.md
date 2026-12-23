@@ -66,7 +66,7 @@ The site shows the change about 10 minutes later. Money is in $ millions. Keep t
 | `alerts` | Phone-topic prefix, the league email address, how many hours before a lock the reminder goes out, day and hour (ET) of the weekly email. |
 | `live` | How often the scoreboard is counted during games. Leave it alone. |
 
-**A team changed its name?** Change its `name`, nothing else. The league schedule and old trades on file keep the old name, and the nightly
+**A team changed its name?** Change its `name`, nothing else (Commissioner Checks says when a team has a new one in Fantrax). The league schedule and old trades on file keep the old name, and the nightly
 refresh works out whose it was. If two teams change theirs in the same week, it can happen that it can't tell them apart: that refresh
 then stops with a message naming both, the site stays as it was, and adding the old names to `oldTeamNames` (`"Old name": "CODE"`) settles it.
 
