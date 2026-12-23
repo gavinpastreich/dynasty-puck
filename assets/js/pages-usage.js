@@ -13,9 +13,9 @@
   DP.mmss = function (m) {
     if (m === null || m === undefined || isNaN(m)) return '–';
     var s = Math.round(Math.abs(m) * 60), mm = Math.floor(s / 60), ss = s % 60;
-    return (m < 0 ? '−' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
+    return (m < 0 ? '-' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
   };
-  var dmm = function (d) { return d === null || d === undefined ? '' : (d >= 0 ? '+' : '−') + DP.mmss(Math.abs(d)); };
+  var dmm = function (d) { return d === null || d === undefined ? '' : (d >= 0 ? '+' : '-') + DP.mmss(Math.abs(d)); };
   var dcell = function (d, big) {
     if (d === null || d === undefined) return '<span class="faint">–</span>';
     var cls = d >= big ? 'good' : d <= -big ? 'bad' : 'muted';

@@ -11,7 +11,7 @@
   if (!A || !AU || !AU.h) return;
   var h = AU.h, fm = A.fmtM, inM = h.inM, parseM = h.parseM;
   var POS = ['F', 'D', 'G'], PNAME = { F: 'Forwards', D: 'Defense', G: 'Goalies' }, START = { F: 12, D: 6, G: 2 }, MOST = 40;
-  function mon(a) { return (a < 0 ? '−' : '') + fm(Math.abs(a)); }
+  function mon(a) { return (a < 0 ? '-' : '') + fm(Math.abs(a)); }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
   function names(L, most) { var x = L.slice(0, most || 4).map(function (y) { return esc(y.n); }), more = L.length - x.length; return more ? x.join(', ') + ' and ' + more + ' more' : x.length > 1 ? x.slice(0, -1).join(', ') + ' and ' + x[x.length - 1] : x.join(''); }
 
