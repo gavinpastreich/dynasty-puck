@@ -30,7 +30,12 @@ for (const f of ['data/depthlog.js', 'data/nhlmoves.js']) if (fs.existsSync(path
 // line changes find their player whatever Daily Faceoff calls him (accents, Matthew for Matt): owners got no word of theirs
 { const ev = (DP.depthLog && DP.depthLog.events) || [], ln = (x) => x.normalize('NFD').replace(/[^A-Za-z ]/g, '').split(' ').pop().toLowerCase(), own = E.P.filter((p) => p.gm);
   const lost = ev.filter((x) => !DP.lineWho(x.n, x.t, x) && own.filter((p) => (p.nt || p.t) === x.t && ln(p.n) === ln(x.n) && p.n[0] === x.n[0]).length === 1), other = ev.filter((x) => { const p = E.P.find((q) => q.n === x.n && (q.nt || q.t) === x.t); return p && DP.lineWho(x.n, x.t, x) !== p; });
-  ok(!lost.length && !other.length, 'a line change of an owned player finds him', lost.concat(other).slice(0, 5)); }
+  ok(!lost.length && !other.length, 'a line change of an owned player finds him', lost.concat(other).slice(0, 5));
+  // namesakes: on the right team, else of the right position, else nobody
+  const same = {}; E.P.forEach((p) => { const k = ln(p.n) + p.n[0] + '|' + p.n; (same[k] = same[k] || []).push(p); }); const two = Object.values(same).filter((L) => L.length > 1);
+  const wrong = two.flatMap((L) => L.map((p) => { const w = DP.lineWho(p.n, p.nt || p.t, { k: p.G ? 'g' : 'line', from: p.pos === 'D' ? 'D2' : 'F2' }), rivals = L.filter((q) => (q.nt || q.t) === (p.nt || p.t) && !!q.G === !!p.G && (q.pos === 'D') === (p.pos === 'D')); return rivals.length === 1 && w !== p ? p.n + ' ' + p.pos : null; })).filter(Boolean);
+  const guess = two.filter((L) => L.every((p) => !p.G) && L.filter((p) => p.pos === 'D').length !== 1 && DP.lineWho(L[0].n, 'XXX', { k: 'line', from: 'D1' })).map((L) => L[0].n);
+  ok(two.length > 0 && !wrong.length && !guess.length, 'of two players with one name, the one it is (' + two.map((L) => L[0].n).join(', ') + ')', [wrong, guess]); }
 const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-had-')), had = path.join(tmp, back(10)); fs.mkdirSync(had);
 const morning = (cut) => {   // yesterday's files = today's without what cut() takes out
   const c = JSON.parse(JSON.stringify({ moves: DP.league.moves, players: DP.players.map((p) => ({ id: p.id, n: p.n, inj: p.inj })), events: (DP.depthLog || {}).events || [], ev: (DP.nhlmoves || {}).ev || [] })); cut(c);

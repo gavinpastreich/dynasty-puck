@@ -478,9 +478,13 @@
   DP.lineWho = function (name, team, e) {
     if (!idx) { idx = {}; idn = {}; DP.E.P.forEach(function (p) { var k = lnorm(p.n), q = near(p.n, p.nt || p.t); (idx[k] = idx[k] || []).push(p); (idn[q] = idn[q] || []).push(p); }); }
     var c = idx[lnorm(name)] || [], at = String((e && (e.to || e.from)) || '').charAt(0);
+    var can = function (p) { return e && e.k === 'g' ? p.G : !p.G && (at === 'D' ? p.pos === 'D' : at === 'F' ? p.pos !== 'D' : true); }, one = function (L) { return L.length === 1 ? L[0] : null; };
     // no player of that name: the one on that NHL team it can be, by position where the move says it (nobody when two fit)
-    if (!c.length) { c = (idn[near(name, team)] || []).filter(function (p) { return e && e.k === 'g' ? p.G : !p.G && (at === 'D' ? p.pos === 'D' : at === 'F' ? p.pos !== 'D' : true); }); return c.length === 1 ? c[0] : null; }
-    return c.filter(function (p) { return (p.nt || p.t) === team; })[0] || c[0] || null;
+    if (!c.length) return one((idn[near(name, team)] || []).filter(can));
+    // namesakes (two Elias Petterssons play for Vancouver): the one on that team, then the one of that position; nobody rather than the wrong one
+    var on = c.filter(function (p) { return (p.nt || p.t) === team; }); if (on.length) c = on;
+    // (a power play has no position: the forward. Daily Faceoff calls Vancouver's defenseman Elias Nils Pettersson)
+    return c.length === 1 ? c[0] : one(c.filter(can)) || (at === 'P' ? one(c.filter(function (p) { return !p.G && p.pos !== 'D'; })) : null);
   };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
     var cur = U.parseHash(), nq = Object.assign({}, cur.q, q), was = location.hash;
