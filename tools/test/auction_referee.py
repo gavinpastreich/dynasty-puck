@@ -288,6 +288,8 @@ class Referee:
             mine = max(l.bid, self.reach(l.by, l))
             m = self.maxes.get((l.by, l.pid))
             mine_at = m[1] if m and m[0] >= l.bid else l.since
+            if mine == l.bid:           # (the bid he leads with stands, whatever he does with his max)
+                mine_at = min(mine_at, l.since)
             best = None
             for t in self.teams:
                 if t == l.by:
@@ -1408,6 +1410,8 @@ def referee_file(path):
     R = Referee(dict(S, settings=rules, lots=[], done=[], maxes={}, status='live', turn=None, tok={t['t']: 0 for t in S['teams']}))
     lots, sold, n, sure = {}, {}, {'bids': 0, 'sales': 0, 'clocks': 0}, True
     paused = closing = None
+    for c in S.get('calls') or []:          # (let go, sold, given back and then kept after all: not in the pool any more)
+        R.pool.setdefault(c['id'], {'id': c['id'], 'n': c.get('n'), 'htd': c.get('htd')})
     byhand = {e.get('p') for e in log if e['k'] == 'pool'}      # (his hometown team was set by hand at some point: the file has the last one only)
     bad = lambda e, why: out.append('%s, %s: %s' % (say.when(e['at']), say.who(e.get('p')), why))
     for i, e in enumerate(log):

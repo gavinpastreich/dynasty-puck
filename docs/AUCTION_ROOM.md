@@ -254,7 +254,7 @@ What the room does where the rules above don't say. The league can want any of t
 
 - **One team's maxes, and money for one of them.** A team is outbid on one player, and its max on another player was waiting for that
   money. The player whose clock ends first gets it, so the max on the player it was just outbid on may not answer.
-- **Equal bids**: the one made first leads. That goes for maxes and for typed bids.
+- **Equal bids**: the one made first leads. That goes for maxes and for typed bids. The team that leads doesn't lose its place by changing its max.
 - **Less than a step**: a max that can't go a full step over the next best still leads if it's higher (steps of $0.1M: a max of $1.75M
   beats one of $1.7M, at $1.75M). A typed bid always needs the full step.
 - **An undo takes back one move**: the bid and every max that answered it on that player. A max set earlier is still there and bids again
