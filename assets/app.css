@@ -228,6 +228,7 @@ h3:not(.card > h3) > .tbadge { margin-right: 4px; }   /* (the card headings abov
 .callout.warn > .gi:first-child, .callout.warn > b:first-child, .callout.warn > .gi:first-child + b { color: var(--warn); }
 .callout.bad > .gi:first-child, .callout.bad > b:first-child, .callout.bad > .gi:first-child + b { color: var(--bad); }
 .callout.good > .gi:first-child, .callout.good > b:first-child, .callout.good > .gi:first-child + b { color: var(--good); }
+.callout > p:last-child { margin-bottom: 0; }
 th.wk-now { box-shadow: inset 0 -2px var(--accent); color: var(--ink); } .wk-pl { list-style: none; margin: 4px 0 0; padding: 0; } .wk-pl li { padding: 2px 0; }
 /* the small print behind a page: closed until asked for */
 .u-dw { display: inline-block; min-width: 2.2em; }   /* a number beside a small chart: the charts line up */
@@ -383,6 +384,8 @@ table.t.pout th, table.t.pout td { padding-left: 6px; padding-right: 6px; }
 .catbar .track { position: relative; height: 10px; background: var(--card2); border-radius: var(--r-sm); }
 .catbar .track .mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--axis); }
 .catbar .track span { position: absolute; top: 0; bottom: 0; border-radius: var(--r-sm); }
+/* a team's draft picks, a line a season */
+.pk-y { display: grid; grid-template-columns: 3em minmax(0, 1fr); line-height: 1.5; margin-top: 2px; } .pk-g { display: block; margin-top: 6px; }
 
 /* ---------- charts */
 .chart { position: relative; width: 100%; }
