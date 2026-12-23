@@ -1604,6 +1604,53 @@ def nhle_factor(lg):
 
 
 # ----------------------------------------------------------------------------- depth charts & injuries (research)
+# a listing whose latest news isn't about the absence (the words tools/research/scrape_dfo.py puts there)
+NO_INJ_NEWS = "Listed on Daily Faceoff's injury list; latest news isn't about the absence."
+OLD_NEWS_GP = 2
+
+
+def date_injuries(items, find, today):
+    """Tonight's injury list (tools/research/injuries.json), changed in place, against the nightly lists before it
+    (raw/<season>/avail/injury_days.json) and the game logs. Two things a listing got wrong (number audit, 2026-12-23):
+    - old news as the reason: the newest blurb on the page can be about an earlier absence (Elias Salomonsson, listed
+      day-to-day on December 22, read "personal" from November 21, 14 games before). When a player has played
+      OLD_NEWS_GP or more NHL games between the blurb and the night he came on the list, the reason and the return in it
+      go. Played back over this season's lists that is 8 listings, with 4 to 18 games in between.
+    - a listing with no news of its own was dated by the page's last update, a new date every few nights. It now has the
+      first night of his stay on the list."""
+    ipath = os.path.join(AV_DIR, "injury_days.json")
+    past = json.load(open(ipath, encoding="utf-8")) if os.path.exists(ipath) else {}
+    nights = sorted((d for d in past if d < today), reverse=True)
+    on = {d: {(x[1], x[0], x[3] if len(x) > 3 else "") for x in past[d]} for d in nights}
+    played = {}
+
+    def days_played(nid):
+        if not played:
+            played[""] = set()
+            for fn in sorted(os.listdir(GL_DIR)) if os.path.isdir(GL_DIR) else []:
+                x = json.load(open(os.path.join(GL_DIR, fn), encoding="utf-8"))
+                for k in ("s", "g"):
+                    for pid in x.get(k) or {}:
+                        played.setdefault(pid, set()).add(fn[:10])
+        return played.get(str(nid), set())
+
+    n_old = 0
+    for it in items:
+        team, nm, ps, since = it.get("team", ""), it.get("name", ""), it.get("pos", ""), today
+        for d in nights:
+            if (team, nm, ps) not in on[d] and (team, nm, "") not in on[d]:
+                break
+            since = d
+        if it.get("date") and it["date"] < since and (it.get("injury") or it.get("ret")):
+            p = find(team, nm, ps or None)
+            if p and p.get("nhl") and sum(it["date"] < d < since for d in days_played(p["nhl"])) >= OLD_NEWS_GP:
+                it.update(injury="", ret="", detail=NO_INJ_NEWS, holdout=False)
+                n_old += 1
+        if it.get("detail") == NO_INJ_NEWS:
+            it["date"] = since
+    return n_old
+
+
 def attach_depth(players):
     """Tag players with their Daily Faceoff line / PP unit / goalie slot and current injury status."""
     dpath, ipath = os.path.join(RESEARCH, "depth.json"), os.path.join(RESEARCH, "injuries.json")
@@ -1629,13 +1676,13 @@ def attach_depth(players):
                 else:
                     dep["ln"] = key.upper()
                 tagged += 1
-    n_inj = 0
+    n_inj, n_old = 0, date_injuries(inj.get("items", []), find, league_today().isoformat())
     for it in inj.get("items", []):
         p = find(it["team"], it["name"], it.get("pos"))
         if p:
             p["inj"] = [it["status"], it.get("injury", ""), it.get("ret", ""), it.get("date", ""), 1 if it.get("holdout") else 0]
             n_inj += 1
-    log(f"Depth (Daily Faceoff, {depth.get('updated')}): {tagged} line/PP/goalie tags; injuries matched {n_inj}/{len(inj.get('items', []))}")
+    log(f"Depth (Daily Faceoff, {depth.get('updated')}): {tagged} line/PP/goalie tags; injuries matched {n_inj}/{len(inj.get('items', []))}, {n_old} with old news")
 
 
 # ----------------------------------------------------------------------------- league trades & draft picks
@@ -2489,6 +2536,7 @@ def build_prospects(players, act27, hist26, bios, leagues):
     # the player each Daily Faceoff name stands for, so the Injuries & Depth page doesn't match by name alone (two
     # Elias Petterssons in Vancouver); depth charts publish an id only for names more than one player has
     find = dfo_matcher(players, extra.get("depth"))
+    date_injuries((extra.get("injuries") or {}).get("items", []), find, league_today().isoformat())
     for it in (extra.get("injuries") or {}).get("items", []):
         p = find(it.get("team", ""), it.get("name", ""), it.get("pos"))
         if p:
