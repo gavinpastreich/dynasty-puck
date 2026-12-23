@@ -1,13 +1,13 @@
 # Work summary: what Claude has done on Dynasty Puck
 
 **Period:** Sep 26 – Dec 23, 2026, in one long working session, with breaks.
-**Last updated:** Dec 23, 2026, 14:21 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 407 on `main` (the live site) and 732 more that are only on the staging branch
+**Last updated:** Dec 23, 2026, 15:53 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 414 on `main` (the live site) and 757 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## Morning report: Wednesday, December 23
 
-*Last updated at 8:21 AM Central on the 23rd. The run is still going, and this page is updated as work finishes.*
+*Last updated at 9:53 AM Central on the 23rd. The run is still going, and this page is updated as work finishes.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
 prospects did the day before, every morning from December 27 to January 6. It's finished and on staging, and I'd say yes. Everything else can wait.
@@ -24,7 +24,7 @@ yet, and I can't test the free public address from here.
 - *One rule I changed:* a $1.0M win with a hometown discount costs $0.9M, because that's what Doughty and Podkolzin cost last summer. The other settings are on
   [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.
 
-**2. The staging clean-up is built, and the switch is rehearsed.** 72 pages in the menu became 50, and every old link still works. [This list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says what I kept, joined
+**2. The staging clean-up is built, and the switch is rehearsed.** The menu has 50 pages instead of 69, and every old link still works. [These pictures](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/BEFORE_AND_AFTER.pdf) show today's site and the new one side by side; look at them first. [This list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says what I kept, joined
 or dropped, and how to get a page back. Say yes by Tuesday, December 29, and it can go live on the 30th ([how](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md)). Nothing goes live without your yes.
 
 **3. One model change is worth making.** Players are now compared with players who get the same ice time. It was 1 to 2% closer this season and 3 to 10% closer in three past ones.
@@ -40,7 +40,9 @@ It waits for your yes too. HQ's odds held up: when it said 75%, the favorite won
 - **Your order:** "Arrange this page" at the foot of the Dashboard and the Team Hub moves or hides cards. A star keeps any tab or filtered table.
 - **[The league rules](https://gavinpastreich.github.io/dynasty-puck/staging/#/rules)** as twelve short cards. Type "hometown discount" or "WAR" in the search box to find what it means.
 - **The first visit on a phone:** all 14 teams on one screen to pick from, then a two-minute tour before anything else.
-- **Faster:** on a slow phone the first visit takes about 6 seconds. The live site takes almost 9.
+- **Ask the search box:** "cap space Gators", "who has Makar", "when do lineups lock". It answers right there, and only when it understands every word.
+- **[What became of a trade](https://gavinpastreich.github.io/dynasty-puck/staging/#/history):** under each old deal, where every piece went next.
+- **Faster:** on a simulated slow phone the first visit takes 5 seconds. The live site takes almost 9.
 - **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the foot of every page writes a message for the group chat, with the page and device in it.
 - **It knows the time of year:** at the deadline, in the playoffs and in the summer, pages say what's next instead of going quiet.
 - **Next season won't erase this one.** Until now the records, the playoffs and the season's story would have been gone once 2027-28 was set. The site now files a
@@ -57,7 +59,7 @@ fails or holds back bad data, because then the live site is out of date.
 **To announce it,** there are two pictures for the group chat: [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_FOR_THE_CHAT.png) and
 [the auction test night](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/TEST_NIGHT_FOR_THE_CHAT.png).
 
-**Still to come:** the last four World Juniors rosters (USA, Finland, Germany and Latvia), as they're announced.
+**Still to come:** the last three World Juniors rosters (USA, Finland and Latvia), as they're announced.
 
 **Two questions that can wait:**
 
@@ -1229,7 +1231,7 @@ Staging only, 34:
 
 ### Wed Dec 23, 2026
 
-Live site (`main`), 71:
+Live site (`main`), 78:
 
 - Fantrax: the pause after an HTTP 429 holds for player ids and ADP too
 - Nightly: Fantrax rosters for another week than the one asked for aren't used
@@ -1302,8 +1304,15 @@ Live site (`main`), 71:
 - Alerts and the weekly email: team names instead of codes, dates as words, each player once
 - Work summary: the morning report of December 23
 - Work summary: morning report for December 23, 8:30 AM Central
+- Work summary: wording
+- World Juniors: scores and playoff pairings read from NHL.com each night during the tournament
+- Trades: right when their halves arrive on different nights, and dead cap is paid once, by the team that drops the player
+- World Juniors: Germany's final roster (Mateu Späth Mariscal cut)
+- Morning message: only what the last one couldn't know (injuries and line changes were told twice)
+- Live job: fx.json also says who owns each future pick
+- Staging's build: the Dashboard's part comes first, and a link to another page fetches its code early
 
-Staging only, 524:
+Staging only, 549:
 
 - Auction room: move a team straight to a place in the nomination order, reverse it or shuffle it; a full team counts 0 nominations
 - Auction room: "Bring in HQ's changes" shows every budget and open spot it moves, before and after; Resign/Drop tick boxes read
@@ -1827,5 +1836,30 @@ Staging only, 524:
 - Test night: a forgotten one goes quiet, so a Codespace stops by itself; the guide has the 12-hour limit
 - Plan: section 20
 - League guide with today's screens; its list of moved pages fits its page again, and the builder says when one doesn't
+- Dead cap: a traded player's new team pays when it drops him, not both teams
 - Past seasons: a finished season is kept whole, and the Record Book shows champions, all-time bests and every team over all seasons
+- A trade whose halves reach Fantrax on different nights is one trade everywhere
+- Alerts: a trade is one line, and a move is in one morning's message and one Monday email
 - Live rosters switched off: the reload waits for the panel to close (Safari dropped it); the check no longer races the clock
+- Morning report and plan: past seasons, the printed auction plan
+- Morning report: shorter
+- Morning report: wording
+- Plan: section 20 rows
+- Live rosters: a contract dropped since the nightly update leaves its dead cap at once
+- A favourite that is behind says why: how many more games it has left
+- Kept deals and old trade links: a deal that has gone through no longer leaves its cap space behind
+- Kept deals: right when "Trade for" opened them, when a team on the page has no part, when a pick is used or another tab saves
+- Closed cards: one heading each, stay open when their heading changes, and "More numbers" says what is in it
+- My plan on paper: the team's name in this auction, and no promise of one page
+- World Juniors: scores, group standings and how each country finished
+- check_tradeday: runs on the live site's code too
+- Start Here on a 320 px phone: "Where did it go?" no longer runs off the side
+- Changes since the nightly update: a trade is one line, with who got whom
+- Plan: sections 20 and 21, progress log
+- Traded picks arrive during the day, a long auction plan prints on one page, plainer words on the trade page
+- Plan and What's new: this morning's work
+- The Dashboard opens without the code of the other pages; a check that every name exists
+- The printed auction plan stays on one page in any letters, on Letter and A4
+- The printed auction plan: the years stay on one line, so 19 players fit a page in wide letters too
+- The search box answers simple questions itself
+- Trade History says what became of each piece of a trade
