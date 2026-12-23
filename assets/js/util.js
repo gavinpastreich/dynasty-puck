@@ -218,6 +218,8 @@
     })).join('\n');
   };
   U.download = function (name, text, type) {
+    // (Excel reads a CSV as UTF-8 only with this mark in front: without it Östlund came out as Ã–stlund. U.parseCSV takes it off)
+    if (/csv/.test(type || 'csv') && /[^\x00-\x7f]/.test(text)) text = '\ufeff' + text;
     var blob = new Blob([text], { type: type || 'text/csv' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
