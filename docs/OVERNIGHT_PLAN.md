@@ -396,6 +396,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 14:30** (8:30 AM Central) Section 20 under way. The auction plan prints on one page (20.1); Settings say so when a browser can't keep a choice; a
+  forgotten test night stops by itself after four quiet hours. **Past seasons** (20.8): the nightly files a finished season whole, and the Record Book keeps the
+  champions and all-time bests. League guide rebuilt with today's screens. Every page check passed here on 12949f3a (53 of 53), and on GitHub 5d18a6f6 passed 11 of 12; the
+  twelfth found a real fault in Safari's engine (20.9), fixed. Two helpers are at work: a rehearsal of a Fantrax trade arriving, and a fresh read of this
+  morning's code. Next: merge both, the heavy checks on a quiet machine (20.6), World Juniors rosters tonight and tomorrow.
 - **Dec 23, 14:20**
   - *Auction:* read out loud for a manager who can't see the room well (a new bid, being outbid, one minute and ten seconds left); a new commissioner password or view-only link stands in the history.
   - *Staging, HQ:* the days before the deadline as a buyer and a seller (16.6) and two fresh reviews of everything written today (16.7) are through. Tables keep their sorting on

@@ -20,6 +20,7 @@ yet, and I can't test the free public address from here.
   full one, every dollar, roster spot and contract year matched a separate count.
 - *How long yours would take* (simulated): about a week with today's settings, 3 to 4 days with a 12-hour clock, 2 hours as a live night.
 - *A fresh reviewer read all of its code* and found 13 rare faults, such as a corrected sale that could take a team further over its cap. Then 16,000 random auctions found two more. All are fixed.
+- *New:* your auction plan prints on one page, with your prices, the best players left at each position, and room to write who went where.
 - *One rule I changed:* a $1.0M win with a hometown discount costs $0.9M, because that's what Doughty and Podkolzin cost last summer. The other settings are on
   [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.
 
@@ -44,6 +45,8 @@ It waits for your yes too. HQ's odds held up: when it said 75%, the favorite won
 - **It knows the time of year.** I set the clock to the trade deadline, the playoffs and the summer and used the site as a manager would. Pages that went quiet or said last month's things now say what's next.
 - **Shorter on a phone:** a player's page is a third shorter and Commissioner Checks almost half. The cards further down start as one line with the answer in it, and what you open stays open.
 - **Every trade has its own link:** tap one in the feed or on a player's page to see what it's worth today.
+- **Next season won't erase this one.** Until now the records, the playoffs and the season's story would have been gone once 2027-28 was set. The site now files a
+  finished season by itself, and the Record Book will show the champions and the best weeks of all time. If you know how 2025-26 ended, it can be typed in.
 - **Color-blind friendly:** Settings has blue and red in place of green and red. The rest is under "What's new" on the Dashboard.
 
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right. Ten smaller
