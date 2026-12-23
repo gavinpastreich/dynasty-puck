@@ -10,7 +10,7 @@ let n = 0, fails = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } else console.log('ok  ', m); };
 (async () => {
   const S = await K.open({ phone: true, team: 'BHHC', first: 'team', ask: (d) => d.accept() }), { page, errs, browser } = S, sent = [];
-  page.on('request', (r) => { if (/^https?:/.test(r.url()) && !(r.method() === 'GET' && /^http:\/\/127\.0\.0\.1:\d+\/[^?]*$/.test(r.url()))) sent.push(r.url() + ' ' + (r.postData() || '')); });
+  page.on('request', (r) => { if (/^https?:/.test(r.url()) && !(r.method() === 'GET' && /^http:\/\/127\.0\.0\.1:\d+\/[^?]*(\?v=\d{4}-\d\d-\d\d[T0-9%A:]*)?$/.test(r.url()))) sent.push(r.url() + ' ' + (r.postData() || '')); });
   const go = (r) => K.go(page, r, 30000), wide = () => page.evaluate(() => document.documentElement.scrollWidth > 391), store = () => page.evaluate(() => JSON.parse(localStorage.getItem('dp_notes') || '{}'));
   const T = (id, g) => page.evaluate(([i, x]) => DP.notes.set(i, x), [id, g]);
 
