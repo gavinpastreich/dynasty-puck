@@ -194,7 +194,7 @@
       rows: rows, sort: 'sk', csv: 'opponents-' + (wsel + 1) + (span > 1 ? '-3wk' : '') + '.csv', search: function (r) { return r.t + ' ' + r.opp; },
       cols: [{ k: 't', l: 'NHL team', v: function (r) { return r.t; }, f: function (r) { return '<b>' + esc(r.t) + '</b>'; } },
         { k: 'n', l: 'Games', cls: 'num', v: function (r) { return r.n; } },
-        { k: 'opp', l: 'Opponents', v: function (r) { return r.opp; }, f: function (r) { return '<span class="small">' + esc(r.opp || '–') + '</span>'; } },
+        { k: 'opp', l: 'Opponents', cls: 'opp-c', v: function (r) { return r.opp; }, f: function (r) { return '<span class="small">' + esc(r.opp || '–') + '</span>'; } },
         { k: 'sk', l: 'Skaters overall', cls: 'num', title: 'Average of shots, hits, blocks and scoring (scoring counted twice)', v: function (r) { return r.sk === null ? -9 : r.sk; }, f: function (r) { return DP.oppPct(r.sk); } },
         { k: 'SOG', l: 'Shots', cls: 'num', v: function (r) { return r.k.SOG || 0; }, f: pc('SOG') },
         { k: 'G', l: 'Scoring', cls: 'num', title: 'Goals, assists, Pt-D, STP', v: function (r) { return r.k.G || 0; }, f: pc('G') },

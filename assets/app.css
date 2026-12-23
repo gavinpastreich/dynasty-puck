@@ -152,7 +152,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .page-head h1:has(+ .pg-star) { max-width: calc(100% - 46px); }
 .pg-star { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin: -6px 0 -6px -12px; padding: 0; background: none; border: 0; border-radius: var(--r-sm); color: var(--faint); cursor: pointer; } .pg-star .gi { width: 19px; height: 19px; }
 .hero-tx h1:has(+ .pg-star) { display: inline; } .hero-tx .pg-star { vertical-align: -4px; margin: -8px 0 -8px 2px; }
-@media (max-width: 700px) { .hero-tx:has(> .pg-star) { position: relative; } .hero-tx h1:has(+ .pg-star) { display: block; padding-right: 24px; max-width: none; } .hero-tx .pg-star { position: absolute; top: -4px; right: -14px; margin: 0; } }
+@media (max-width: 860px) { .hero-tx:has(> .pg-star) { position: relative; } .hero-tx h1:has(+ .pg-star) { display: block; padding-right: 24px; max-width: none; } .hero-tx .pg-star { position: absolute; top: -4px; right: -14px; margin: 0; } }
 .pg-star:hover, .pg-star.on { color: var(--accent); } .pg-star.on .gi { fill: currentColor; }
 /* top: 100vh keeps it at the bottom of a page that is still filling in */
 .foot { position: sticky; top: 100vh; color: var(--faint); line-height: 1.6; font-size: var(--fs-sm); margin-top: 40px; border-top: 1px solid var(--line2); padding-top: 12px; }
@@ -321,7 +321,7 @@ a.chip, button.chip { border-radius: var(--r-full); }
 .tbl-tools label { display: inline-flex; align-items: center; gap: 6px; }
 table.t { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 table.t th { position: sticky; top: 0; background: var(--card2); color: var(--muted); font-weight: 600; text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1; }
-@media (min-width: 701px) { table.t th.hw { white-space: normal; vertical-align: bottom; } }   /* a heading of a few words takes two lines when the table is short of room */
+@media (min-width: 701px) { table.t th.hw { white-space: normal; vertical-align: bottom; } table.t.t :is(th, td).fa-nw { white-space: nowrap; } } .t td.opp-c { min-width: 8em; }   /* a heading of a few words takes two lines when the table is short of room */
 table.t th.sortable { cursor: pointer; user-select: none; }
 table.t th.sortable:hover { color: var(--ink); }
 table.t th.sorted { color: var(--accent); }
@@ -426,6 +426,7 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .phead img, .phead .noimg { width: 92px; height: 92px; border-radius: 50%; background: var(--card2); object-fit: cover; border: 2px solid var(--line); }
 .phead .noimg { display: grid; place-items: center; font-size: 1.875rem; color: var(--faint); }
 .phead h1, .phead h2 { font-size: var(--fs-2xl); margin: 0; }
+.ph-tx { flex: 1 1 0; min-width: 220px; } @media (min-width: 701px) { .ph-tx { flex-basis: 420px; } }   /* a tablet has no room for the buttons beside it: they go under it, not the words into a narrow column */
 
 /* ---------- team picker */
 .picker-bg { position: fixed; inset: 0; z-index: 80; background: rgba(1,4,9,.8); display: none; align-items: center; justify-content: center; padding: 16px; }
@@ -463,6 +464,7 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .list-plain { list-style: none; margin: 0; padding: 0; }
 .list-plain li { padding: var(--row-y) 0; border-bottom: 1px solid var(--line2); display: flex; gap: 8px; align-items: center; }
 .list-plain li:last-child { border-bottom: 0; }
+.list-plain li:has(> :is(.good, .bad):first-child) { align-items: baseline; }   /* a check's ✓ or ✗ beside its first line */
 @media (min-width: 1000px) { .list-plain.two { columns: 2; column-gap: 32px; } .list-plain.two li { break-inside: avoid; } }   /* a long list in a full-width card */
 .rank { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-sm); background: var(--card2); font-weight: 700; font-size: var(--fs-sm); }
 .tradecol { background: var(--card); border: 1px solid var(--line2); border-radius: var(--radius); padding: 12px; min-width: 0; }
@@ -1940,7 +1942,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-isbig #aur-since, .aur-isbig #aur-alhint, .aur-isbig #aur-filter, .aur-isbig #aur-done, .aur-isbig .aur-gps { display: none !important; }
 body:has(.aur-isbig[data-sec=bids]) :is(#famtabs, .aur-bar) { display: none; }
 body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]) :is(#toast, #aur-snd) { bottom: auto; top: calc(var(--top-h) + 46px); }
-.aur-1l { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 6px 12px; }
+.aur-1l { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 6px 12px; } .aur-1l > .btn { flex: none; }
 .aur-f { display: flex; gap: 4px; flex: 1 1 130px; min-width: 0; }
 .aur-f input { width: 0; flex: 1; min-width: 60px; min-height: 36px; }
 .aur-f .btn { min-height: 36px; }
@@ -2110,6 +2112,7 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
 .aur-calls { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 10px; }
 .aur-call { border: 1px solid var(--line2); border-left: 4px solid var(--good); border-radius: var(--r-lg); padding: 10px 12px; min-width: 0; }
 .aur-call.todo { border-left-color: var(--warn); }
+.aur-call > .aur-lh { flex-wrap: wrap; gap: 4px 10px; } .aur-call > .aur-lh > .aur-pn { flex: 1 1 230px; }   /* the badge goes under the name: beside it the name was a column of single words */
 @keyframes plHere { from { background: color-mix(in srgb, var(--accent) 28%, transparent); } } .pl-here { animation: plHere 1.6s ease-out; } #pl-gone { min-height: 28px; vertical-align: middle; }
 .aur-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 6px; }
 .aur-opts .btn { min-height: 36px; font-variant-numeric: tabular-nums; }

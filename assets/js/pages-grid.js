@@ -121,8 +121,8 @@
         hh += '<p class="small muted">Point at or tap a cell for the details; click a played week for its recap. "Left" is the average projected chance to win the matchups still to play: higher = an easier road from here. The chances are The Weekly\'s: both teams\' best lineups, 3,000 simulated weeks a matchup.</p>';
         var sw = U.qs('.tbl-wrap', box), x = sw ? sw.scrollLeft : 0;
         box.innerHTML = hh;
-        // a phone shows six weeks at a time: start at last week's results and the week being played, not at week 1
-        var now = !sw && U.vw() <= 600 && U.qs('td.LV, td.P', box) || !sw && U.vw() <= 600 && U.qs('td.sg:not(.W):not(.L):not(.T):not(:empty)', box);
+        // a phone shows six weeks at a time, a tablet about a dozen: start at last week's results and the week being played, not at week 1
+        var now = !sw && U.vw() <= 860 && U.qs('td.LV, td.P', box) || !sw && U.vw() <= 860 && U.qs('td.sg:not(.W):not(.L):not(.T):not(:empty)', box);
         if (now) x = now.offsetLeft - now.parentNode.firstElementChild.offsetWidth - now.offsetWidth;
         if (x) U.qs('.tbl-wrap', box).scrollLeft = x;
       };
