@@ -13,7 +13,8 @@ assets/js/app.js (partOf, loadPart) fetches it then. index.html tells it where, 
 
   window.dpParts = { auction: { src: 'assets/auction.min.js?v=<hash>', pages: ['auction-room', ...] } }
 
-pages: the ones its files define with DP.pages[...]. A part only fits the app it was built with. An app opened before a
+pages: the ones its files define with DP.pages[...]. The part "rest" is the code of every page but the Dashboard: it comes
+right after the Dashboard, or along with the app when the site is opened on another page. A part only fits the app it was built with. An app opened before a
 release and used after it would fetch the new part, so a part starts by comparing: another release, and the page reloads
 once instead of running it.
 
@@ -33,7 +34,7 @@ import hashlib, json, os, re, subprocess, sys
 TAG = r'<script src="(assets/js/[^"]+)"></script>'
 DATA = r'[ \t]*<script src="data/([\w-]+)\.js"></script>\n'
 MORE_FILES = ('radar', 'draft')
-MORE = ('h', 'car', 'tkc', 'slug', 'ht', 'wt')
+MORE = ('h', 'car', 'tkc', 'slug', 'ht', 'wt', 'fxp')
 TERSER = ['npx', '--yes', 'terser@5.36.0']
 
 
@@ -148,7 +149,10 @@ def main():
         say['more'] = {'src': data['more'], 'pages': []}
         html = re.sub(DATA, lambda m, n=[]: (n.append(1), '  <script src="%s"></script>\n' % data['start'] if len(n) == 1 else '')[1], html)
         html = re.sub(r'[ \t]*<!-- data:.*?-->\n', '', html, flags=re.S)
-    head = '  <script>window.dpApp = %s; window.dpParts = %s;</script>\n' % (json.dumps(v), json.dumps(say)) if say else ''
+    # opened on another page than the Dashboard (a link): the parts its page needs are fetched along with the app, not after it
+    early = ("(function(){var r=(/^#\\/?([\\w-]+)/.exec(location.hash)||[])[1],P=window.dpParts;if(r&&r!=='home')for(var k in P)if(k==='rest'||P[k].pages.indexOf(r)>=0)"
+             "{var l=document.createElement('link');l.rel='preload';l.as='script';l.href=P[k].src;document.head.appendChild(l)}})();") if 'rest' in made else ''
+    head = '  <script>window.dpApp = %s; window.dpParts = %s;%s</script>\n' % (json.dumps(v), json.dumps(say), early) if say else ''
     seen = []
 
     def swap(m):
