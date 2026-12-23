@@ -51,6 +51,8 @@ jobs:
           # half an injury or line list: the build goes on with the last good one
           node tools/data_gate.js --inputs || echo "injury and line lists not checked"
           python tools/research/depth_log.py || echo "line-change log failed; keeping the previous file"
+          # only while the World Juniors are on: scores and playoff pairings from NHL.com, for the build and the log below
+          python tools/research/wjc_results.py || echo "World Juniors results failed; keeping the previous file"
           python tools/build_data.py --refresh
           # only while the World Juniors are on (tools/research/wjc.json); the player pages it reads are the build's
           python tools/research/wjc_log.py || echo "World Juniors log failed; keeping the previous file"
@@ -140,6 +142,7 @@ jobs:
           python tools/test/check_gamelog.py || rc=1
           python tools/test/check_nhlteams.py || rc=1
           python tools/test/check_wjclog.py || rc=1
+          python tools/test/check_wjcresults.py || rc=1
           python tools/test/check_live.py || rc=1
           python tools/test/check_pbpcor.py || rc=1
           python tools/test/check_avail.py || rc=1

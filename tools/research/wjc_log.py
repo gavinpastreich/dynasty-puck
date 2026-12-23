@@ -37,6 +37,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import nhl_api as API  # noqa: E402
 import scoreboard as SB  # noqa: E402
+sys.path.insert(0, HERE)
+import wjc_results as WR  # noqa: E402
 
 CFG = json.load(open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8"))
 RAW = os.path.join(ROOT, *CFG.get("rawFolder", "raw/2026-27").split("/"), "wjc")
@@ -56,7 +58,7 @@ TEAM = {"canada": "CAN", "usa": "USA", "united states": "USA", "sweden": "SWE", 
 # ----------------------------------------------------------------------------- the schedule
 def schedule(W):
     """[(date, start as a time, country or None, country or None)] in order. Playoff games have no countries until
-    someone adds "a" and "b" to them in wjc.json. The file's times are Eastern."""
+    NHL.com names them (wjc_results.py) or someone adds "a" and "b" to them in wjc.json. The file's times are Eastern."""
     out = []
     for g in (W.get("games") or []) + (W.get("playoffs") or []):
         at = dt.datetime.fromisoformat(f"{g['d']}T{g['t']}:00").replace(tzinfo=SB.ET)
@@ -262,7 +264,7 @@ def read_pages(ids, hours=6):
 
 def main():
     with open(WJC, encoding="utf-8") as f:
-        W = json.load(f)
+        W = WR.apply(json.load(f))   # (with the playoff pairings NHL.com has by now)
     now = SB.now_utc()
     if not window(W, now):
         print(f"World Juniors log: the tournament isn't on ({W['start']} to {W['end']}), nothing to do")
