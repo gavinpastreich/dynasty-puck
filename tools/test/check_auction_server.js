@@ -128,10 +128,10 @@ function setupDoc() {
   // a max set before the auction opened stays private
   ok((await act(tok.BULLIES, { type: 'max', pid: 'p7', amt: 777 })).ok, 'BULLIES sets a $7.77M max on p7 before he is up');
   const vSpg = await call('GET', '/api/state', tok.SPG), vB = await call('GET', '/api/state', tok.BULLIES);
-  ok(JSON.stringify(vSpg).indexOf('777') < 0, 'another team\'s view has no trace of the max');
+  ok(JSON.stringify(vSpg).replace(/\d{13}/g, 'time').indexOf('777') < 0, 'another team\'s view has no trace of the max');
   ok(vB.view.my.maxes.p7 === 777, 'BULLIES sees his own max');
   const vCm = await call('GET', '/api/state', CM);
-  ok(JSON.stringify(vCm).indexOf('777') < 0, 'the commissioner doesn\'t see max bids either');
+  ok(JSON.stringify(vCm).replace(/\d{13}/g, 'time').indexOf('777') < 0, 'the commissioner doesn\'t see max bids either');
 
   // what a team does in private reaches its own rooms and no other connection, and no number anyone else can read moves
   const T2 = stream(tok.BULLIES);
