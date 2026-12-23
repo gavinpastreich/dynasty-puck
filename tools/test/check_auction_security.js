@@ -166,7 +166,8 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
       return S;
     };
     const both = { setup: mk(false), live: mk(true) }; let at = 'live';
-    const view = () => { const v = JSON.parse(JSON.stringify(A.view(both[at], 'ROO'))); v.me = { t: 'ROO', c: true }; v.now = Date.now(); v.teams.forEach((t) => { t.name += X; }); v.lots.forEach((l) => { l.n += X; }); Object.keys(v.tok).forEach((t) => { v.tok[t] += X; }); return v; };
+    const view = () => { const v = JSON.parse(JSON.stringify(A.view(both[at], 'ROO'))); v.me = { t: 'ROO', c: true }; v.now = Date.now(); v.teams.forEach((t) => { t.name += X; }); v.lots.forEach((l) => { l.n += X; }); Object.keys(v.tok).forEach((t) => { v.tok[t] += X; });
+      v.reports = '2' + X; if (at === 'live') { v.settings.test = v.settings.bots = true; v.bots = ['T3', 'T4' + X]; } return v; };
     const evil = http.createServer((req, res) => {
       const p = req.url.split('?')[0], j = (o) => { res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' }); res.end(JSON.stringify(o)); };
       if (req.method === 'OPTIONS') return j({});
@@ -176,13 +177,18 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
       if (p === '/api/pool') { const P = JSON.parse(JSON.stringify(both[at].pool)); Object.keys(P).forEach((k) => { P[k].n += X; P[k].pos += X; P[k].nhl += X; }); return j({ ok: true, pv: both[at].pv, pool: P }); }
       if (p === '/api/log') return j({ ok: true, log: both[at].log, seq: both[at].seq, more: false });
       if (p === '/api/devices') return j({ ok: true, devices: [{ t: 'ROO', at: T0, used: T0, ua: 'ua' + X }], alerts: { web: false, mail: false }, pwChanged: {}, watch: 0 });
+      if (p === '/api/reports') { reps++; return j({ ok: true, reports: [{ at: T0, t: 'ROO' + X, c: 0, text: 'r' + X, page: '#/auction-' + X, live: 'l' + X, err: X, size: X, ua: X, v: 1 }] }); }
       if (p === '/api/backups') return j({ ok: true, records: '5' + X, backups: [{ file: 'auction-' + X + '.json', at: T0, size: 1 }] });
       return j({ ok: false, err: 'no' + X });
     });
     await new Promise((r) => evil.listen(PORT + 1, '127.0.0.1', r));
     const EV = 'http://127.0.0.1:' + (PORT + 1), browser = await chromium.launch(), pg = await (await browser.newContext({ viewport: { width: 1200, height: 900 }, serviceWorkers: 'block' })).newPage(), asked = [];
-    let yes = false; pg.on('dialog', (d) => { asked.push(d.message()); if (yes) d.accept(); else d.dismiss(); });
+    let yes = false, reps = 0; pg.on('dialog', (d) => { asked.push(d.message()); if (yes) d.accept(); else d.dismiss(); });
     try {
+      // the setup link holds the setup key: the form gets it, the address bar (and what's shared from it) doesn't keep it
+      await pg.goto(URL0 + '/#/auction-setup?server=' + encodeURIComponent(URL0) + '&key=the-setup-key&test=1'); await pg.waitForSelector('#aur-skey', { state: 'attached' });
+      const had = async () => [await pg.inputValue('#aur-skey'), await pg.evaluate(() => location.hash)], k1 = await had(); await pg.evaluate(() => DP.render()); await pg.waitForSelector('#aur-skey', { state: 'attached' }); const k2 = await had();
+      ok(k1[0] === 'the-setup-key' && k2[0] === 'the-setup-key' && !/the-setup-key/.test(k1[1] + k2[1]) && /&test=1/.test(k2[1]), 'the setup key goes from the link into the form and out of the address: ' + JSON.stringify([k1, k2]));
       await pg.goto(URL0 + '/#/auction-setup'); await pg.waitForSelector('#aur-lt');
       await pg.selectOption('#aur-lt', 'ROO'); await pg.fill('#aur-lp', su.passwords.ROO); await pg.click('#aur-lf2 button'); await pg.waitForFunction(() => DP.AU.live === 'live');
       await pg.evaluate(() => { location.hash = '#/auction-setup'; });
@@ -199,7 +205,7 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
           await pg.evaluate((x) => { location.hash = '#/auction-' + x; }, p); await pg.waitForTimeout(250);
           await pg.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); const b = document.querySelector('[data-srv=devices]'), k = document.querySelector('[data-srv=backups]'); if (b) b.click(); if (k) k.click(); }); await pg.waitForTimeout(150);
         }
-        ok(!(await pg.evaluate(() => window.__x)), 'page code in a server\'s answers never runs on any auction page (' + at + '): ' + (await pg.evaluate(() => window.__x || 0)));
+        ok(!(await pg.evaluate(() => window.__x)) && reps > 0, 'page code in a server\'s answers never runs on any auction page (' + at + '): ' + (await pg.evaluate(() => window.__x || 0)));
       }
       // signed out, a link to a server this device never used says so beside the password box
       await pg.evaluate(() => { location.hash = '#/auction-setup'; }); await pg.waitForSelector('[data-si=out]'); await pg.click('[data-si=out]'); await pg.waitForTimeout(300);
