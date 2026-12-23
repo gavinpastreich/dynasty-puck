@@ -83,6 +83,10 @@ const server = http.createServer((q, r) => {
   ok(await go(p, 'players') && await up(p, '#main table'), 'the rest of the site goes on');
   await p.evaluate(() => { location.hash = '#/auction-room'; }); await p.waitForSelector('#part-again'); S.down = false; await p.click('#part-again'); ok(await up(p) && /Auction room/.test(await h1(p)), 'with a connection, Try again opens it'); await p.context().close();
 
+  // an answer that takes longer than the page waits: it says so, and opens the page when the code comes after all
+  S.log = []; S.slow = 2500; p = await device(); await p.goto(AT); await up(p); await p.evaluate(() => { DP.partWait = 600; location.hash = '#/auction-room'; }); await p.waitForSelector('#part-again');
+  ok(!/Auction room/.test(await h1(p).catch(() => '')) && parts() === 1, 'no answer for too long: it says so'); ok(await p.waitForFunction(() => !document.querySelector('#part-again') && /Auction room/.test((document.querySelector('#main h1') || {}).textContent || ''), null, { timeout: 8000 }).then(() => 1, () => 0) && parts() === 1, 'and the page opens when the code comes late'); await p.context().close(); S.slow = 0;
+
   // a release in between: this page is the older app
   const next = (s) => s.split(APP).join('ffffffffff'); S.log = []; p = await device(); await p.goto(AT); await up(p); S.part = next(PART); S.page = next(PAGE).replace('app.min.js?v=ffffffffff', 'app.min.js?v=' + APP);
   await p.evaluate(() => { window.__old = 1; location.hash = '#/auction-room'; }); await p.waitForFunction(() => !window.__old, null, { timeout: 8000 }).catch(() => 0);

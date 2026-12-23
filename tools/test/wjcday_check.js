@@ -25,7 +25,7 @@ const DAYS = {
   'march': ['2027-03-10T13:00:00Z', upto('2027-01-07')],
 };
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, DESK = { viewport: { width: 1360, height: 900 } };
-const only = process.argv.slice(2);
+const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names from the list above
 
 (async () => {
   const py = cp.spawnSync('python3', [path.join(__dirname, 'wjc_fake.py'), JSON.stringify(Object.fromEntries(Object.entries(DAYS).map(([k, v]) => [k, v[1]])))], { encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -155,6 +155,7 @@ const only = process.argv.slice(2);
     if (info.none) { S = await open(DESK, 'dec27', info.none); P = S.page; await P.evaluate(() => { location.hash = '#/wjc'; }); await P.waitForSelector('.wjd-c'); t = await card(P); ok(/None of yours has a line/.test(t), 'a team with nobody there', t); await S.close(); }
   }
   await b.close();
+  if (!n) { console.log('FAIL nothing was checked: no such day (' + only.join(', ') + ')'); process.exit(1); }
   console.log(`${n - fails}/${n} World Juniors day checks passed`);
   process.exit(fails ? 1 : 0);
 })();

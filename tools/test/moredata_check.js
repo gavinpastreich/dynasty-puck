@@ -61,12 +61,14 @@ const same = (x, y) => { try { require('assert').deepStrictEqual(x, y); return t
   }));
   ok(!not.length, routes.length + ' pages open without it, or wait', not); console.log('    waiting for it: ' + wait.join(', '));
   // (Home and Team Hub count the World Juniors among the players a team owns: all of those are there; compared below)
-  const R = Object.entries(reads).filter(([k]) => !/< DP\.wjcRows /.test(k)).map(([k, v]) => k + '   on ' + [...v].slice(0, 6).join(', ')); ok(!R.length, 'none of the others reads what hasn\'t come', '\n      ' + R.join('\n      '));
+  // (who the reader is comes from the error text, and only Chromium's names every function: asked there; the code is the same)
+  const R = !/^(|chromium)$/.test(process.env.DP_BROWSER || '') ? [] : Object.entries(reads).filter(([k]) => !/< DP\.wjcRows /.test(k)).map(([k, v]) => k + '   on ' + [...v].slice(0, 6).join(', ')); ok(!R.length, 'none of the others reads what hasn\'t come', '\n      ' + R.join('\n      '));
   // ---- 3. and with it
   if (!ONLY.length) {
     S.log = []; const p = await device(); await p.goto(AT); await up(p); await p.waitForTimeout(400); ok(S.log.filter((f) => f === 'data/more.js').length === 1 && S.log.indexOf('data/more.js') > S.log.indexOf('assets/app.min.js'), 'it is asked for right after the first page');
     const whole = await device(); await whole.goto('file://' + path.join(ROOT, 'index.html')); await up(whole); const diff = [], tx = (x) => x.evaluate(() => document.querySelector('#main').innerText.replace(/\s+/g, ' '));
-    const both = async (r) => { await Promise.all([go(p, r), go(whole, r)]); await p.waitForTimeout(900); const [x, y] = await Promise.all([tx(p), tx(whole)]); let i = 0; while (i < x.length && x[i] === y[i]) i++; if (x !== y || x.length < 200) diff.push([r, x.length, y.length, x.slice(i - 30, i + 60), y.slice(i - 30, i + 60)]); };
+    const both = async (r) => { await Promise.all([go(p, r), go(whole, r)]); let x, y; for (let k = 0; k < 12 && (k < 2 || x !== y); k++) { await p.waitForTimeout(450); [x, y] = await Promise.all([tx(p), tx(whole)]); } let i = 0;   // (photos and later columns: until both have them)
+      while (i < x.length && x[i] === y[i]) i++; if (x !== y || x.length < 200) diff.push([r, x.length, y.length, x.slice(i - 30, i + 60), y.slice(i - 30, i + 60)]); };
     for (const r of ['home', 'values', 'trade', 'standings']) await both(r); ok(!diff.length, 'Home and three others are complete without it', diff); diff.length = 0;
     await p.evaluate(() => DP.openPlayer(DP.E.P.find((x) => /McDavid/.test(x.n)).id)); await p.waitForTimeout(300); const early = await p.evaluate(() => document.querySelector('#modal-body').innerText); held.splice(0).forEach((f) => f()); S.hold = false;
     await p.waitForFunction(() => /Edmonton Oilers/.test(document.querySelector('#modal-body').innerText), null, { timeout: 6000 }).catch(() => 0);

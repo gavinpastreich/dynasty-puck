@@ -251,12 +251,18 @@
   Object.keys(CODE).forEach(function (k) { CODE[k].pages.forEach(function (r) { if (!DP.pages[r]) DP.pages[r] = { part: k }; }); });
   function partOf(route) { return [(DP.pages[route] || {}).part].concat(USES[route] || []).filter(function (k) { return k && CODE[k] && !CODE[k].here; })[0] || null; }
   DP.partDue = function (k) { return !!(CODE[k] && !CODE[k].here && !CODE[k].lost); };   // still to come (lost: asked for, and it couldn't be fetched)
-  // done(true) once it's there, done(false) when it can't be fetched. Asked for again while it's on its way: one request
+  // done(true) once it's there, done(false) when it can't be fetched. Asked for again while it's on its way: one request,
+  // unless nothing has been heard for DP.partWait (a dead connection can hang for minutes): then another. Each has an address
+  // of its own: Safari never answered a second request for one that had failed
+  DP.partWait = 25e3;
   DP.loadPart = function (k, done) {
     var P = CODE[k]; if (!P || P.here) { if (done) done(true); return; }
-    P.wait = (P.wait || []).concat(done || []); if (P.wait.length > 1 || P.busy) return;
-    var s = document.createElement('script'), end = function (ok) { var w = P.wait; P.wait = []; P.busy = 0; P.here = ok; P.lost = !ok; s.remove(); if (!window.dpAgain) w.forEach(function (f) { f(ok); }); };
-    P.busy = 1; s.src = P.src;
+    P.wait = (P.wait || []).concat(done || []); if (P.busy && Date.now() - P.busy < DP.partWait) return;
+    var s = document.createElement('script'), end = function (ok) {
+      if (P.here || (!ok && s !== P.last)) return;   // (an older request that fails says nothing about the newer one)
+      var w = P.wait; P.wait = []; P.busy = 0; P.here = ok; P.lost = !ok; s.remove(); if (!window.dpAgain) w.forEach(function (f) { f(ok); });
+    };
+    P.busy = Date.now(); P.last = s; s.src = P.src + (P.tries ? '&try=' + P.tries : ''); P.tries = (P.tries || 0) + 1;
     s.onload = function () { end(P.pages.every(function (r) { return DP.pages[r] && !DP.pages[r].part; })); }; s.onerror = function () { end(false); };
     document.head.appendChild(s);
   };
@@ -268,11 +274,14 @@
     if (current !== null) current = '';
     U.qs('#nav').innerHTML = navHtml(route); U.qs('#nav').classList.remove('open'); DP._navCur = route; famTabs(route); tabbar(route);
     t = setTimeout(function () { if (still()) box.innerHTML = '<p class="muted" role="status">Loading the page…</p>'; }, 250);
-    DP.loadPart(part, function (ok) {
+    var no = function () {
       clearTimeout(t); if (!still()) return;
-      if (ok) { render(k); if (at) goAt(at); return; }
       box.innerHTML = '<div class="callout warn" role="alert"><b>This page couldn\'t be loaded.</b> ' + (navigator.onLine === false ? 'You\'re offline: it needs the internet the first time.' : 'Check your connection.') + ' <button type="button" class="btn sm" id="part-again">Try again</button></div>';
       U.qs('#part-again', box).addEventListener('click', function () { render(k); });
+    }, late = setTimeout(no, DP.partWait);   // (it still opens by itself if the code comes after that)
+    DP.loadPart(part, function (ok) {
+      clearTimeout(t); clearTimeout(late); if (!ok) return no();
+      if (still()) { render(k); if (at) goAt(at); }
     });
   }
   var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?

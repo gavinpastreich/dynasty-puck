@@ -2349,6 +2349,16 @@ as the larger of the old base and the ELC-menu price; Drew Doughty's $0.90M BID 
   late games are in by the morning run isn't known yet; that is what the late-line handling is for.
 - The data gate has it as a group of its own ("World Juniors nights").
 
+**The page (2026-12-23, staging).** In the order a manager asks: your prospects with their next game (`mineCard`), the next day
+with games (`gamesCard`, the other days folded), who has done what, the ten countries, everyone young enough. From the first game
+on today's games are only in the card on top (`pages-wjcday.js`). How each roster stands, the roster news and the sources are
+folded.
+
+## A page whose code or data doesn't come (2026-12-23, staging)
+`DP.loadPart()` fetches the auction's code and the later half of the nightly data. A page that waits for one says "couldn't be
+loaded" after `DP.partWait` (25 s) without an answer, and still opens by itself if it comes after that; a card on a page just keeps
+waiting. "Try again" asks with an address of its own (`&try=1`): on GitHub's Safari engine a second request for an address that
+had failed was never answered, neither loaded nor failed, so the page stayed empty for good. Test: `tools/test/parts_check.js`.
 
 ## Fourth usability pass on the HQ (2026-12-18)
 A test run through the holiday week on a phone, with the Fantrax copy three days old. What changed, and where:
