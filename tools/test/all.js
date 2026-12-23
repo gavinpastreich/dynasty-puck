@@ -17,7 +17,7 @@ const ROOT = path.join(__dirname, '..', '..'), arg = process.argv.slice(2), opt 
 // [name, arguments, how much of the machine it takes]
 const G = {
   numbers: ['check_trade', 'check_season', 'check_weekly', 'check_proj', 'check_draft', 'check_radar', 'check_deals', 'check_scoreboard', 'check_gate',
-    'check_fantrax.py', 'check_pbpcor.py', 'check_avail.py', 'check_dfo.py', 'check_depthlog.py', 'check_nhlmoves.py', 'check_gamelog.py', 'check_nhlteams.py', 'check_live.py', 'check_wjclog.py', 'check_sources.py'],
+    'check_why', 'check_fantrax.py', 'check_pbpcor.py', 'check_avail.py', 'check_dfo.py', 'check_depthlog.py', 'check_nhlmoves.py', 'check_gamelog.py', 'check_nhlteams.py', 'check_live.py', 'check_wjclog.py', 'check_sources.py'],
   // (one per line: helpers add theirs at the same time)
   pages: [...sweep(3), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]),
     'interact_check',
@@ -48,7 +48,7 @@ function sweep(n) {
 }
 const file = (n) => /\.py$/.test(n) ? n : n + '.js';
 // what a changed file calls for
-const FOR = [[/auction|webpush|push-sw|app-server\/mail/, ['auction']], [/^(tools\/(build_data|scoreboard|nhl_api|fantrax_api|pbp_cor|data_gate)|tools\/research\/.*\.py|config\/)/, ['numbers']], [/^assets\/js\/(engine|season|live)/, ['numbers', 'pages']],
+const FOR = [[/auction|webpush|push-sw|app-server\/mail/, ['auction']], [/^(tools\/(build_data|value_history|value_why|scoreboard|nhl_api|fantrax_api|pbp_cor|data_gate)|tools\/research\/.*\.py|config\/)/, ['numbers']], [/^assets\/js\/(engine|season|live)/, ['numbers', 'pages']],
   [/^(assets\/|index\.html|sw\.js|data\/)/, ['pages', 'numbers']]];
 function changed() {
   const g = (...a) => { try { return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); } catch (e) { return []; } };

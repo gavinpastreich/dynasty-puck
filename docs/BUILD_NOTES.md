@@ -3326,3 +3326,45 @@ What they found, fixed at the cause:
 - **Sideways scroll**: the header between 521 and 720 px, the phone's search list once the keyboard was put away, and the
   Matchup page's lineups between 861 and 1280 px. Measure it on a phone as `scrollWidth` against the width that was set:
   with Playwright's `isMobile`, `innerWidth` grows with the page and hides it.
+
+### Why a value moved (2026-12-23)
+
+Market Movers ("What changed" and the cards), the player page's value box, the quick view and a "why" button in the Trade
+Machine say why a player's dynasty value moved in the last day, week, month and since the first night on file:
+"Up 4.0 in 8 days: +3.8 from his return from injury (68 games this season, 56 before), +1.0 from more goals and shots,
+-0.7 from the rest of the league". Worked out at night (`whyMoved()` in tools/value_history.js, the split in
+tools/value_why.js), never in the browser.
+
+- **The split.** The later night's league is held still (replacement level, category weights, market, prospect fits) and the
+  player's own numbers are put back to the earlier night's one group at a time (`E.revalue`). Shapley value: each group's
+  effect averaged over every order of putting them back, so the parts add up and no order had to be picked. What is left of
+  the change shown is "the rest of the league". Groups: **production** (projected numbers per game), **games** (projected
+  games, with injuries and availability), **contract** (owned or not, type, salary, years), **record** (what the prospect
+  model reads: this season's lines in every league, career NHL games, draft, birth date), **calendar** (this season counts
+  only for the part still to play, `E.remFrac`). `check_why.js` puts a whole earlier player into tonight's league and gets the
+  same value as all groups put back: a field the engine starts to read and no group holds fails there.
+- **What can't be a reason.** A model change (today's engine reads both nights). Age (taken as of September). Line and
+  power play: the engine doesn't read `p.dep`; they work through the projection. Who owns him: only owned or not matters to
+  the value, so a trade in our league is named beside the reasons ("moved A → B") with no number, and so is a new NHL team.
+- **Projection updates** (tools/model_breaks.js): the values shown leave the update's step out, so the reasons do too. The
+  window is split in two (up to the night before it, and from its night on), each half in its own later night's league. "Then"
+  and "now" of a projection don't compare across an update, so those facts aren't quoted.
+- **What is said.** Under 0.3 (`WHY.MIN`): "no real change". A part is named from 0.3 and a tenth of the change; the rest
+  is "other things" when it is over 0.15. A rookie's NHL games move his projection and his prospect numbers: one reason when
+  both point the same way. The numbers in brackets are the player's own from the two nights' files: what he did in between
+  against his average before (from 5 games) or his projection, and only when they point the way the value went.
+- **"Passing 150 NHL games".** A player under 25 off his rookie deals leaves the prospect model at 150 NHL games
+  (`E.projectYears`), a step in value in one night (Mateychuk -2.3 on the way from 147 to 151 games).
+- **The old nights** come out of git (`nightFiles()`). The nightly's checkout has one commit, so it makes a temporary copy
+  with the commits only and reads the few files it needs: 6 nights in about 5 s. A night counts only when its file gives the
+  history's values for 97% of the players; a missing one, or no network, means no reasons for that window (the pages then
+  show what they did before) and never a failed build. No new night is started after 60 s.
+- **The file.** data/values.js: `why` = { min, j: windows with reasons }, `p[id].y[window - 1]` = [production, games,
+  contract, record, calendar (hundredths), then production, games and record facts in short codes (listed above `prodFact`,
+  `gamesFact` and `recordFact` in tools/value_why.js), NHL team then]. 213 -> 249 KB (+17%; 49 -> 63 KB as sent). The words are made by
+  `DP.whyParts`/`DP.whyLine` in assets/js/pages-movers.js.
+- To see it before the nightly has run: `node tools/value_history.js`. When engine.js changed it re-scores every night first
+  (about 3.5 min, full clone).
+- **A gap in old data looks like a move.** The builds of Dec 14 to 17 counted one game too few for 38 TBL and STL players
+  (week 11, "Fourth data audit fixes" above) and projected them for about 5 games fewer. The nights' files stay as they
+  were, so until Dec 25 the week's reasons say "more games expected" for them (Neighbours +3.2, Carlson +2.7).

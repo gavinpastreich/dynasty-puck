@@ -36,6 +36,7 @@
     h += DP.injLine(p);
     h += '<div class="stats">' + DP.statTile('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p) || 'over 7 seasons') +
       (p.r ? DP.statTile('Season value (WAR)', U.fmt(p.WAR, 1), U.ord(p.posRank) + ' among ' + DP.slotText(p)) : g ? DP.statTile('Career NHL games', (p.cgp || 0) + ' / ' + g.thr, g.status === 'graduated' ? 'already graduated' : 'graduation limit') : DP.statTile('Season value (WAR)', '–', 'no ' + DP.sy(0) + ' NHL projection')) + '</div>';
+    if (DP.whySlot) h += DP.whySlot(p.id);   // why his value moved
     if (S) h += '<h3 class="lab">' + DP.sy(0) + ' so far</h3>' + cells(S);
     else {
       // no NHL games this season: the line from the club played for, as on the player page's Career by league
@@ -67,6 +68,7 @@
     var b = bg(), m = b.querySelector('.modal'), was = b.classList.contains('qv') && b.classList.contains('open');
     unpanel(); b.classList.add('qv'); b.classList.toggle('qv-in', !was);
     swipe(m); base(DP.quickHtml(p)); m.scrollTop = 0;
+    if (DP.fillWhy) DP.fillWhy(m);
     if (DP.noteRecent) DP.noteRecent(p.id);
   };
   // what a tap (or the Enter key) on a player's name opens; ev = the click, when there is one
