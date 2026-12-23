@@ -1738,6 +1738,26 @@ if (E.actual() && !E.actual().odd) {
     } finally { DP.league.score = sc0; DP.withWeek.k = 0; }
   }
 }
+// ---- a week that is over and still on the scoreboard (the Monday before the lock): My Page, the search box's answers and the
+// standings with the week in give Fantrax's score for it, as the Dashboard and the Live Scoreboard do (check_scoreboard.js)
+{
+  const sc0 = DP.league.score, act0 = E.actual, box = { innerHTML: '' }, st = DP.state; DP.state = {}; const W = E.history().weeks.filter((w) => w.games && w.games.some((g) => g.off)); load(['assets/js/jump.js', 'assets/js/answers.js']);
+  try {
+    W.forEach((w) => {
+      const h = DP.league.hist.find((x) => x.n === w.n), a = act0(); DP.league.score = { week: w.n, from: w.from, to: w.to, asOf: w.to + 'T12:00:00Z', final: true, live: null, teams: Object.fromEntries(Object.keys(h.teams).map((t) => [t, { tot: h.teams[t], pl: {}, active: [] }])) };
+      E.actual = () => Object.assign({}, a, { done: w.n - 1 }); DP.withWeek.k = 0; const X = DP.withWeek(), bad = [];
+      DP.WIDGETS.allgames.render(box, {}); const all = box.innerHTML;
+      w.games.forEach((g) => [[g.a, g.b, g.sa, g.sb], [g.b, g.a, g.sb, g.sa]].forEach(([t, o, x, y]) => {
+        DP.state = { team: t }; DP.WIDGETS.matchup.render(box, {}, t);
+        if (!new RegExp('>' + x.W + '</b>.*>' + y.W + '</b>').test(box.innerHTML)) bad.push(t + ' My matchup');
+        if (all.indexOf('>' + x.W + '–' + y.W + '<') < 0 && all.indexOf('>' + y.W + '–' + x.W + '<') < 0) bad.push(t + ' Every matchup');
+        if (!X || X.rec[t].wk.join() !== [x.W, x.L, x.T].join()) bad.push(t + ' standings');
+        const s = (DP.answers('my opponent week ' + w.n)[0] || {}).label || ''; if (s.indexOf(' ' + x.W + '-' + y.W + '-' + x.T) < 0) bad.push(t + ' search: ' + s);
+      }));
+      ok(!bad.length, `week ${w.n} over: Fantrax's score on My Page, in the search box and in the standings with the week (${bad.join('; ')})`);
+    });
+  } finally { DP.league.score = sc0; E.actual = act0; DP.state = st; DP.withWeek.k = 0; }
+}
 // ---- a playoff round that has been played: The Weekly has its results (it wrote a preview of it, with a favourite, and said for good
 // that the recap wasn't in yet), and opens on the last one
 {

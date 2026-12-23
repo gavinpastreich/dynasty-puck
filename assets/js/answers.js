@@ -55,7 +55,7 @@
     var E = DP.E, n = S.n, m = /\bweek (\d+)\b/.exec(n), wi = m ? m[1] - 1 : /\bnext\b/.test(n) ? Math.max(0, E.nowWeek() + 1) : DP.planWeek() - 1;
     var w = E.weeks[wi]; if (!m && E.seasonOver()) return week(); if (!w) return null;
     var o = E.opponent(t, wi); if (!o) return w.po ? [put('matchup', team(t) + ' has no matchup in ' + U.wk(w, 'in') + (E.poPairs(wi) ? '' : ' yet'), go('playoffs'))] : null;
-    var sc = DP.league.score, live = sc && sc.teams && !sc.est && !sc.test && sc.week === wi + 1 && DP.liveNow && DP.liveNow(t, o), s = live ? E.liveScore(live) : null, r = table(), pl = r && r.rec[o] ? DP.standPlace(o) : null;
+    var sc = DP.league.score, live = sc && sc.teams && !sc.est && !sc.test && sc.week === wi + 1 && DP.liveNow && DP.liveNow(t, o), s = live ? DP.scoreNow(t, o, live) : null, r = table(), pl = r && r.rec[o] ? DP.standPlace(o) : null;
     var txt = U.wk(w) + ': ' + team(t) + ' vs ' + team(o) + (pl ? ' (' + U.ord(pl) + ', ' + wlt(r.rec[o]) + ')' : '');
     if (s && s[0] + s[1] > 0) txt += ', ' + (s[0] === s[1] ? 'level at ' + s[0] + '-' + s[1] : (s[0] > s[1] ? (sc.final ? 'won ' : 'ahead ') : (sc.final ? 'lost ' : 'behind ')) + s[0] + '-' + s[1]) + '-' + s[2];
     return [put('matchup', txt, t === DP.state.team ? go('matchup', { w: wi + 1 }) : go('fixtures'))];

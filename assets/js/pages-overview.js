@@ -140,7 +140,7 @@
     var k = [sc.asOf, sc.week, sc.final, act.done, E.version].join('|'), c = DP.withWeek; if (c.k === k) return c.v;
     var rec = {}, played = false, G = E.weekGames(sc.week);
     G.forEach(function (g) {
-      var o = DP.liveNow(g[2], g[1]), ls = o ? E.liveScore(o) : null; if (!ls) return; if (ls[0] + ls[1]) played = true;
+      var o = DP.liveNow(g[2], g[1]), ls = DP.scoreNow(g[2], g[1], o); if (!ls) return; if (ls[0] + ls[1]) played = true;
       [[g[2], ls[0]], [g[1], ls[1]]].forEach(function (x) { var a = act.rec[x[0]], s = [x[1], E.NC - x[1] - ls[2], ls[2]]; if (a) rec[x[0]] = { W: a.W + s[0], L: a.L + s[1], T: a.T + s[2], wk: s, was: DP.standPlace(x[0]) }; });
     });
     var L = act.list.map(function (r) { return r.t; }).filter(function (t) { return rec[t]; });
