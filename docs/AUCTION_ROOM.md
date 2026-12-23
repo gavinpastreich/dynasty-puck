@@ -334,7 +334,7 @@ Three setups are ready in `tools/auction-server/deploy/`:
 
 | Setup | What it takes | Tested here |
 | --- | --- | --- |
-| **A server of your own** (recommended): `setup-vps.sh`, `docker-compose.yml`, `Caddyfile` | a small Ubuntu or Debian machine (1 CPU, 1 GB is plenty; any provider) and a name pointing at it | the whole thing, end to end, over HTTPS: `check_auction_https.js` (38 checks), `check_auction_setup_script.js` (13) and a full mock auction in 15 browsers, `auction_https_rehearsal.js` (51) |
+| **A server of your own** (recommended): `setup-vps.sh`, `docker-compose.yml`, `Caddyfile` | a small Ubuntu or Debian machine (1 CPU, 1 GB is plenty; any provider) and a name pointing at it | the whole thing, end to end, over HTTPS: `check_auction_https.js`, `check_auction_setup_script.js` and a full mock auction in 15 browsers, `auction_https_rehearsal.js` |
 | **Fly.io**: `fly.toml` | a Fly account, the `fly` command | the image and a root-owned disk like Fly's volumes (`check_auction_container.js`); not on Fly itself |
 | **Render**: `render.yaml` | a paid Render instance with a disk | the image; not on Render itself |
 
