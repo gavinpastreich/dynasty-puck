@@ -402,7 +402,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 24.1 | The auction's server and rules, read line by line as an attacker and as a lawyer | It has to work without a fault in summer 2027 | Under way |
 | 24.2 | The auction room's pages, the same way | Fourteen people on phones, for a week | Under way |
 | 24.3 | A test night played by seven kinds of people: a commissioner who doesn't code, a latecomer, a sleeper, a disputed sale | The first real evening should have no surprises | Under way |
-| 24.4 | The engine (values, cap, odds) against the rules, and against a second, simple version written from scratch | Every page shows its numbers | Under way |
+| 24.4 | The engine (values, cap, odds) against the rules, and against a second, simple version written from scratch | Every page shows its numbers | Done: 7 faults, fixed on both sites where they were live |
 | 24.5 | An outside audit: records, payrolls, dead cap, contracts, graduations worked out again from the raw files, without the site's code | "Never invent stats" only holds if somebody checks | Under way |
 | 24.6 | The frame every page stands on: menu, tables, search, settings, the offline copy | One fault there is a fault on 50 pages | Under way |
 | 24.7 | Trade, cap and prospect pages; and all season, live and player pages, at every time of the year | Most of the season is still ahead | Under way |
@@ -411,6 +411,9 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 24.10 | Faults planted on purpose, to see which ones the checks miss | A check that can't fail is no check | Under way |
 | 24.11 | Every instruction for the owner and the managers, followed word by word | A document that is wrong is worse than none | Under way |
 | 24.12 | Every page looked at on four screen sizes, light and dark | The look decides whether people come back | Under way |
+| 24.13 | The auction played by a second rule book, written from the league's documents alone in another language, move by move against the room's | Two rule books that agree on thousands of auctions are hard to argue with | Under way: two finds so far |
+| 24.14 | The list of small leftovers from the last days (large text, old team names, tiny phones) | Small things add up on the first evening | Under way |
+| 24.15 | Shutouts and wins counted as whole numbers in the odds | A shutout tie is too rare in the odds today (58% against 68% in the weeks played) | To be tested |
 
 ## Ready for New Year's?
 
@@ -430,6 +433,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
 | Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 21 questions | Practice room only, or wait for spring |
 | Model change: compare with players who get the same ice time (6.2) | Tested, better on this season and three past ones; players' values move, see `docs/wip/model-changes.md` | The owner's yes | Yes, with the rest, never on a lock day |
+| Model change: a rookie's preseason projection counts for less (second round, 7) | Tested, better this season and in the two before; Porter Martone's value 28.5 to 20.1, Cole Hutson's 71.6 to 78.1 | The owner's yes; staging shows it only after it is live, because staging uses the live site's data | Yes, with the rest |
 
 ## Only the owner can do these
 
@@ -463,6 +467,12 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 17:50** (11:50 AM Central) **Failed-run emails, the real end of it** (live): one bad night no longer emails anybody. The nightly notes what went wrong, the next one mostly
+  puts it right, and an email comes only for what has lasted two to four days; `docs/COMMISSIONER.md` has the table. The deadline night's extra refresh would have started hours late (GitHub's timer
+  runs 3 to 7 hours behind here): fixed. A page the NHL doesn't send can't turn a player's career into last season's games any more, and career games are counted the same night. Also live:
+  the odds during a goalie's game, 11 players' values with an overpriced signed RFA deal, a finished week shows Fantrax's official score, the USA's World Juniors roster (left: Finland,
+  Latvia). **Staging** has the first two rounds of the thirteen helpers' work: 91 commits of fixes, checks and shorter documents. The auction ones that mattered: a bid on a player who was taken down came back by itself
+  the next time he was up; the hometown discount took a bid below the lowest salary. Next: the rest of section 24, then a second errand test with other teams.
 - **Dec 23, 17:10** (11:10 AM Central) The errand test is through (section 23): 31 errands, 38 stumbles, all fixed but one name that is the owner's choice. The version before it
   passed all nine site checks on GitHub, in the engines of Chrome, Safari and Firefox. The owner asked for more at once before Christmas: thirteen helpers now go over the auction room, the
   numbers, the nightly, the documents and the look at the same time (section 24). No news on the World Juniors rosters of the USA (due December 24), Finland (after its game
