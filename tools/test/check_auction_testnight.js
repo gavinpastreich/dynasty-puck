@@ -110,6 +110,12 @@ async function realAuction() {
   const v = (await call('GET', '/api/state', cm)).view; ok(v.bots === undefined && !v.lots.length, 'the computer never plays in a real auction, even with the setting forced on (' + (b.ok ? 'taken' : b.err) + ')');
   ok((await call('POST', '/api/test-reset', cm, {})).http === 409, 'and it can\'t be started over');
   ok(!fs.existsSync(path.join(dir, 'setup.json')), 'no test setup is kept for it');
+  // a backup of this auction with a team the one set up now doesn't have (set up again with other teams since): the
+  // commissioner can give that team a password. ("No such team", and nobody could ever sign in for it)
+  const B = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')), X = B.teams.find((x) => x.t === 'AA'), f = 'auction-2099-01-01T00-00-00-000Z-v1-old.json';
+  B.teams.push(Object.assign({}, X, { t: 'OLD', name: 'Team OLD', abbr: 'OLD' })); B.maxes.OLD = {}; B.tok.OLD = 1; B.order.push('OLD'); fs.writeFileSync(path.join(dir, 'backups', f), JSON.stringify(B));
+  const rs = await call('POST', '/api/restore', cm, { file: f }), np = await call('POST', '/api/team-password', cm, { team: 'OLD' }), li = await call('POST', '/api/login', null, { team: 'OLD', password: np.password || 'x' });
+  ok(rs.ok && np.ok && li.ok, 'a team only the restored backup has gets a password and signs in: ' + [rs.err, np.err, li.err].filter(Boolean).join(' / '));
 }
 async function starter() {
   // a stand-in cloudflared: prints an address like the real one's; this process's fetch to it goes to the local server

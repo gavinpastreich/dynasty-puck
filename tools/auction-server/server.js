@@ -286,6 +286,8 @@ function restoreTo(B, name) {
   R.v = S ? Math.max(R.v, S.v) + 1 : R.v + 1e6;
   R.rid = now;   // which restore this is: an open room starts its history over (its own may have moves that were taken back)
   switchTo(R, 'before-restore-');
+  // a team this server has no password for (the auction was set up again with other teams since): the commissioner makes it one
+  const nw = S.teams.filter((x) => !acc.teams[x.t]); if (nw.length) { nw.forEach((x) => { acc.teams[x.t] = { at: 0 }; }); saveAcc(); }
 }
 
 // ------------------------------------------------------------------ the downtime pause (at start)
