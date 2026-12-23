@@ -928,7 +928,7 @@
     return AU.act(a).then(function (r) {
       if (btn && document.body.contains(btn)) btn.disabled = false;
       var late = !r.ok && AU.me().t ? lateTxt(a, r.err) : '';
-      if (r.ok) { var m = typeof ok === 'function' ? ok() : ok; if (m) U.toast(m, /^Outbid|still leads|can't bid yet/.test(m) ? 7000 : 2600); } else U.toast(late || (AU.me().t && /^(bid|max|nominate)$/.test(a.type) ? toYou(r.err || '') || 'That didn\'t go through' : r.err || 'That didn\'t go through'), late ? 9000 : 6000);
+      if (r.ok) { var m = typeof ok === 'function' ? ok() : ok; if (m) U.toast(m, /^Outbid|still leads|can't bid yet/.test(m) ? 7000 : 2600); } else U.toast(late || (AU.me().t && /^(bid|max|nominate)$/.test(a.type) ? toYou(r.err || '') || 'That didn\'t go through' : myTime(r.err) || 'That didn\'t go through'), late ? 9000 : 6000);
       return r;
     });
   }
@@ -1106,9 +1106,10 @@
   // the end of the auction: players sold, none up, and no team can open a bid any more
   function noRoom(v, S) { return v.status === 'live' && !v.lots.length && v.done.length > 0 && !v.teams.some(function (x) { return A.canTurn(S, x.t); }); }
   // why it's paused, unless it's only "Paused by the commissioner", which the pages say anyway
-  // the server's and the rules' own notes give times in UTC ("2027-07-05 01:10 to 01:14 UTC"): said in the viewer's time
+  // the server's and the rules' own notes give times in UTC ("2027-07-05 01:10 to 01:14 UTC", "2027-07-05T01:10:00.000Z"):
+  // said in the viewer's time
   function myTime(t) {
-    return String(t || '').replace(/(\d{4}-\d\d-\d\d) (\d\d:\d\d)(?: to (\d\d:\d\d))? UTC/g, function (x, d, a, b) {
+    return String(t || '').replace(/(\d{4}-\d\d-\d\d)T(\d\d:\d\d):\d\d(?:\.\d+)?Z/g, '$1 $2 UTC').replace(/(\d{4}-\d\d-\d\d) (\d\d:\d\d)(?: to (\d\d:\d\d))? UTC/g, function (x, d, a, b) {
       var from = Date.parse(d + 'T' + a + ':00Z'), to = b ? Date.parse(d + 'T' + b + ':00Z') : 0; if (isNaN(from)) return x;
       if (b && to < from && !/went back/.test(t)) to += 864e5; else if (b && to > from && /went back/.test(t)) to -= 864e5;
       return when(from) + (b ? ' to ' + fmt('t', { hour: 'numeric', minute: '2-digit' }).format(new Date(to)) : '') + ', your time';
@@ -1122,7 +1123,7 @@
     h += '<div class="aur-bar"><span class="aur-dot ' + dot[0] + '" aria-hidden="true"></span><span class="aur-bt"><span class="aur-conn">' + esc(dot[1]) + '</span> ';
     if (v) {
       h += '<span class="aur-st"><b>' + esc(v.settings.name) + '</b> ';
-      if (v.status === 'setup') h += '<b>Not open yet</b>' + (v.settings.startAt ? ': opens ' + esc(when(v.settings.startAt)) + calBtn(v.settings.startAt) : '');
+      if (v.status === 'setup') h += '<b>Not open yet</b>' + (v.settings.startAt ? ': opens <span class="nw">' + esc(when(v.settings.startAt)) + '</span>' + calBtn(v.settings.startAt) : '');
       else if (v.status === 'done') h += '<b>Over</b>';
       else if (v.paused) h += '<b class="bad">Paused</b>';
       else h += '<span class="good aur-wide">Open</span>';
@@ -2623,7 +2624,7 @@
       extFields(f); setBase(f, t);
     }
     var note = U.qs('#aur-setn', f);
-    if (note && ch.length) note.innerHTML = '<p class="callout small">Just changed: ' + esc(ch.map(function (k) { return A.setChange(k, a[k], AU.v.settings[k]); }).join('; ')) + '.' + (mine.length ? ' What you typed here is kept; saving sends only that.' : '') + '</p>';
+    if (note && ch.length) note.innerHTML = '<p class="callout small">Just changed: ' + esc(myTime(ch.map(function (k) { return A.setChange(k, a[k], AU.v.settings[k]); }).join('; '))) + '.' + (mine.length ? ' What you typed here is kept; saving sends only that.' : '') + '</p>';
   }
   function saveSettings(f) {
     var s = JSON.parse(f._base || '{}'), r = readRules(f);
