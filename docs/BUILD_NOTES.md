@@ -2344,8 +2344,8 @@ as the larger of the old base and the ELC-menu price; Drew Doughty's $0.90M BID 
 - **What can go wrong**, all in `tools/test/check_wjclog.py`: a missed night (the next change covers both days, `from`; a
   player whose country played on one of them gets that date, `on`), a page that couldn't be read, a line that comes in a
   day late (the schedule gives it its date back), a correction with or without a new game (`fix`, `x`), a second run on
-  one day, a broken file. Playoff games have no countries in wjc.json until someone adds `"a"` and `"b"`; until then a
-  change over two playoff days can't be given one date.
+  one day, a broken file. Playoff games have no countries until NHL.com names them (below); until then a change
+  over two playoff days can't be given one date.
 - The first night needs nothing before it: the "WJC-20" line of the season is this tournament's, so with no earlier
   reading the whole line is the change (also when the log starts late: then `from` is opening day).
 - How fresh the pages are: a Hungarian player's page read on December 11 at 00:54 UTC had his Division I A games of
@@ -2357,6 +2357,18 @@ as the larger of the old base and the ELC-menu price; Drew Doughty's $0.90M BID 
 with games (`gamesCard`, the other days folded), who has done what, the ten countries, everyone young enough. From the first game
 on today's games are only in the card on top (`pages-wjcday.js`). How each roster stands, the roster news and the sources are
 folded.
+
+### Scores and playoff pairings (2026-12-23)
+- `tools/research/wjc_results.py`, nightly before the build and only during the tournament: NHL.com keeps one story with every
+  result and pairing in plain lines ("Canada 2, Latvia 1 (OT)", "Quarterfinal 1: Sweden vs. Latvia, Rogers Place, 3:30 p.m. ET").
+  One request a night, to the same feed the news script uses. The address follows the year; `"resultsStory"` in wjc.json overrides it.
+- `raw/<season>/wjc/results.json` keeps what was read: a story that can't be read, or loses a line, takes nothing away; a
+  corrected line replaces the old one. A score is only taken once the game can be over (1.5 hours after its start) and for a
+  game that is on the schedule that day. `apply()` puts `s` (goals), `x` ("OT", "SO"), `a` and `b` on the games in
+  `data/research.js`; `wjc_log.py` uses it for its dates. Countries typed into wjc.json win.
+- A warning on the run says when over four finished games have no score: the story moved or changed its form.
+- `tools/test/check_wjcresults.py` reads the 2026 story as it ended (all 29 games, who met whom in the playoffs included) and the 2027 one as it
+  stood on December 23 (20 group games, the same as ours).
 
 ## A page whose code or data doesn't come (2026-12-23, staging)
 `DP.loadPart()` fetches the auction's code and the later half of the nightly data. A page that waits for one says "couldn't be

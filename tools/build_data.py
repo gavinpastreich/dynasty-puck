@@ -2697,6 +2697,13 @@ def build_prospects(players, act27, hist26, bios, leagues):
         if os.path.exists(path):
             with open(path, encoding="utf-8") as f:
                 extra[nm] = json.load(f)
+    if extra.get("wjc"):   # the scores and playoff pairings read from NHL.com so far (tools/research/wjc_results.py)
+        try:
+            sys.path.insert(0, RESEARCH)
+            import wjc_results
+            wjc_results.apply(extra["wjc"])
+        except Exception as e:
+            print("  ! World Juniors results not added:", e)
     # the player each Daily Faceoff name stands for, so the Injuries & Depth page doesn't match by name alone (two
     # Elias Petterssons in Vancouver); depth charts publish an id only for names more than one player has
     find = dfo_matcher(players, extra.get("depth"))
