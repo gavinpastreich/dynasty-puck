@@ -56,7 +56,9 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   const tv = await cm.context().newPage(); await tv.setViewportSize({ width: 1920, height: 1080 }); await tv.goto(cm.url().replace(/#.*$/, '') + '#/auction-board'); await tv.waitForSelector('.bd-join', { timeout: 15000 }); const q3 = await qrIs(tv, '.bd-join', signIn); await snap(tv, 'tn-board-join');
   ok(q2 === 'ok' && q3 === 'ok', 'the Commissioner page has the sign-in page and its code; the board shows the code until the auction opens (' + q2 + ', ' + q3 + ')');
   ok((await cm.evaluate(() => DP.AU.act({ type: 'cm.start' }))).ok, 'started');
-  ok(await tv.waitForSelector('.bd-join', { state: 'detached', timeout: 15000 }).then(() => true, () => false), '... and takes it off once it opens'); await tv.close();
+  ok(await tv.waitForSelector('.bd-join', { state: 'detached', timeout: 15000 }).then(() => true, () => false), '... and takes it off once it opens');
+  await tv.setViewportSize({ width: 1360, height: 900 }); await tv.waitForTimeout(300); const bd = await tv.evaluate(() => { const r = [...document.querySelectorAll('.bd-side tbody tr')].map((x) => Math.round(x.getBoundingClientRect().height)), d = document.documentElement; return [r.length, Math.max(...r), Math.max(...[...document.querySelectorAll('.bd-side .tn')].map((x) => x.scrollWidth - x.clientWidth)), d.scrollWidth - d.clientWidth]; });
+  ok(bd[0] === 14 && bd[1] <= 32 && bd[2] <= 0 && bd[3] <= 0, 'on a laptop every team in "Cap space" has its name on one line, whole (' + bd + ')'); await tv.close();
   // ------------------------------------------------ a manager on a phone
   const m = await mk('phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await m.goto((/(http:\/\/\S+auction-setup\?server=\S+)/.exec(msg) || [])[1]); await m.waitForSelector('#aur-lt');
@@ -80,6 +82,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   // the Market's list with its buttons, and later the sales: whole on a 390 px screen (the hometown text once pushed the buttons off it)
   const fits = async (r, t) => { await m.evaluate((x) => { location.hash = '#/' + x; }, r); await m.waitForSelector(t, { timeout: 15000 }); await m.waitForTimeout(300); return m.$eval(t, (x) => x.parentNode.scrollWidth - x.parentNode.clientWidth); };
   const fm0 = await fits('auction-market', 'table.aur-best'); ok(fm0 <= 1, 'Market: the players left fit a phone, buttons and all (' + fm0 + ' px over)');
+  const mr = await m.$$eval('table.aur-best tbody tr', (xs) => xs.map((r) => ({ h: Math.round(r.getBoundingClientRect().height), b: [...r.querySelectorAll('.aur-mb .btn')].map((x) => { const q = x.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height), Math.round(q.top), x.scrollWidth > x.clientWidth]; }) })));
+  ok(mr.length && mr.every((r) => r.h <= 100 && r.b.length === 3 && r.b.every((x) => x[0] >= 40 && x[1] >= 40 && x[2] === r.b[0][2] && !x[3])), 'Market on a phone: short rows, the three buttons side by side and at least 40 px each way (' + JSON.stringify(mr[0]) + ')');
   await cm.evaluate(async () => { const S = DP.AU.state(), p = Object.keys(S.pool).filter((x) => DPA.available(S, x)).sort((a, b) => S.pool[b].n.length - S.pool[a].n.length)[0]; return DP.AU.act({ type: 'cm.assign', pid: p, team: DP.AU.v.teams[2].t, amt: 1250, why: 'test' }); });
   const fr0 = await fits('auction-results', 'table.aur-res'); ok(fr0 <= 1, 'Results: the sales fit a phone (' + fr0 + ' px over)');
   ok(await m.evaluate(() => { const v = DP.AU.v, r = document.querySelector('table.aur-res tbody tr'), d = v.done.filter((x) => !x.ret && !x.void)[0]; return r.innerText.includes(v.teams.find((x) => x.t === d.by).name); }), '... and name the team in full');

@@ -439,9 +439,11 @@
       if (now(on)) upNow(pid, v.settings.minBid, ok); else ok();
     }); });
   }
+  // "＋ Queue" and "✓ Queue 2" in three pieces: on a phone the Market stacks them in two short lines (.aur-mb in app.css)
+  function togText(on, word, n) { return '<span class="m">' + (on ? '✓' : '＋') + '</span> <span class="w">' + word + '</span>' + (on ? ' <span class="k">' + n + '</span>' : ''); }
   function queueBtn(pid) {
     var i = -1; AU.queue().items.forEach(function (x, k) { if (x.pid === pid) i = k; });
-    return '<button type="button" class="btn sm' + (i >= 0 ? ' on' : '') + '" data-q="' + esc(pid) + '" aria-pressed="' + (i >= 0) + '" title="' + (i >= 0 ? 'In your nomination queue (tap to take him out)' : 'Add to your nomination queue') + '">' + (i >= 0 ? '✓ Queue ' + (i + 1) : '＋ Queue') + '</button>';
+    return '<button type="button" class="btn sm' + (i >= 0 ? ' on' : '') + '" data-q="' + esc(pid) + '" aria-pressed="' + (i >= 0) + '" title="' + (i >= 0 ? 'In your nomination queue (tap to take him out)' : 'Add to your nomination queue') + '">' + togText(i >= 0, 'Queue', i + 1) + '</button>';
   }
   function queueHtml(S, v, me) {
     var q = AU.queue(), set = v.settings, turns = set.nomMode === 'turns', its = q.items, now = AU.now(), why = A.canNominate(S, me, now);
@@ -1406,8 +1408,8 @@
   // who pays less for him: '' for nobody
   function htdTag(p, me, short) {
     var pc = AU.v.settings.htdPct, mine = p.htd === me; if (!p.htd || !pc) return '';
-    // short: in a table, where a phone has four words' room
-    var x = short ? (mine ? pc + '% off for you' : esc(tname(p.htd)) + ': ' + pc + '% off') : (mine ? 'Hometown discount: you\'d pay ' : esc(tname(p.htd)) + ' would pay ') + pc + '% less';
+    // short: in a table, where a phone has room for the team's badge, not its name (.aur-best in app.css)
+    var x = short ? (mine ? pc + '% off for you' : badge(p.htd) + '<span class="hn">' + esc(tname(p.htd)) + ': </span>' + pc + '% off') : (mine ? 'Hometown discount: you\'d pay ' : esc(tname(p.htd)) + ' would pay ') + pc + '% less';
     return ' <span class="aur-htd' + (mine ? ' good' : '') + '"' + (short ? ' title="Hometown discount"' : '') + '>' + ui.icon('home') + ' ' + x + '</span>';
   }
   function lotCard(S, v, L, me, now) {
@@ -2857,7 +2859,7 @@
   };
   // the helpers the other auction pages draw with (pages-auctionplan.js: contract calls, bringing HQ's changes in, the market)
   AU.h = { pl: pl, T: T, tname: tname, badge: badge, chip: chip, pn: pn, pline: pline, parseM: parseM, inM: inM, left: left, when: when, clock: clock, years: years, clk: clk, live: live, paint: paint, act: act, stuck: stuck,
-    signLink: signLink, qrOf: qrOf, pageHead: pageHead, barHtml: barHtml, ensureStarted: ensureStarted, sheetOpts: sheetOpts, star: star, htdTag: htdTag, myTop: myTop, myMax: myMax, queueBtn: queueBtn, queueClick: queueClick, nominateModal: nominateModal, maxModal: maxModal, poolByValue: poolByValue, lotHistory: lotHistory, rulesLine: rulesLine };
+    signLink: signLink, qrOf: qrOf, pageHead: pageHead, barHtml: barHtml, ensureStarted: ensureStarted, sheetOpts: sheetOpts, star: star, htdTag: htdTag, togText: togText, myTop: myTop, myMax: myMax, queueBtn: queueBtn, queueClick: queueClick, nominateModal: nominateModal, maxModal: maxModal, poolByValue: poolByValue, lotHistory: lotHistory, rulesLine: rulesLine };
   // a commissioner who has a team too: signed in as that team with the commissioner's tools, straight from the setup (it took
   // a sign-out, a sign-in as the team and the commissioner's password on another page). Anything in the way: as before
   function asMine(j, u, t, then) {

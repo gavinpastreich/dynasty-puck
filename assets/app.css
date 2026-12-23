@@ -1995,8 +1995,26 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
   .aur[data-sec=chat] .aur-feed { max-height: none; }
   .aur-act .btn { flex: 1; min-height: 44px; }
 }
+/* the Market on a phone: the estimate under the name, the discount with its team's badge, and the three buttons side by side in
+   two short lines each, 40 px high: rows of 79 px where they were 109 and more. With large text (a box under 17.5rem wide) the
+   buttons go under the name */
+.aur-htd .tbadge { display: none; }
+@media (max-width: 600px) {
+  .aur-best .aur-bh { display: inline; } .aur-best .aur-bp { margin-top: 1px; white-space: nowrap; } .aur-best .aur-bp b { font-variant-numeric: tabular-nums; margin-right: 3px; }
+  .aur-best .aur-htd .tbadge { display: inline-flex; margin: 0 2px; } .aur-best .aur-htd .hn { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .aur-best .aur-star { min-width: 28px; } .aur-best .aur-star + .aur-pl1 { max-width: calc(100% - 32px); }
+  .aur-bestw { container-type: inline-size; } .aurapp .aur-best td { vertical-align: middle; } .aurapp .t.aur-best td:first-child { padding-left: 2px; padding-right: 4px; } .aurapp .t.aur-best .aur-mb { width: calc(9rem + 6px); padding-left: 0; padding-right: 0; font-size: 0; }
+  .aur-mb .btn { display: inline-grid; grid-template-columns: auto auto; justify-content: center; align-content: center; gap: 0 3px; width: 3rem; min-height: 40px; padding: 3px 0; font-size: var(--fs-xs); line-height: 1.25; }
+  .aur-mb .btn + .btn { margin-left: 3px; } .aur-mb .btn .w { grid-row: 2; grid-column: 1 / 3; text-align: center; } .aur-mb .btn .m:nth-last-child(2) { grid-column: 1 / 3; text-align: center; }
+}
 @media (max-width: 430px) { .aur-best :is(th, td):nth-child(3) { display: none; } }   /* every phone upright: Firefox's and Safari's letters are wider than Chrome's */
-@media (max-width: 380px) { .aur-me { font-size: var(--fs-sm); } }
+@media (max-width: 380px) { .aur-me { font-size: var(--fs-sm); } .aurapp .t.aur-best .aur-mb { width: calc(8.7rem + 4px); } .aur-mb .btn { width: 2.9rem; } .aur-mb .btn + .btn { margin-left: 2px; } }
+@container (max-width: 17.5rem) {
+  .aur-best :is(tbody, tr) { display: block; } .aur-best thead { display: none; } .aur-best tr { padding: 8px 0; border-bottom: 1px solid var(--line2); }
+  .tbl-wrap .t.aur-best td, .tbl-wrap table.t.aur-best:not(.hasstick) td:first-child { display: block; padding: 0; border: 0; position: static; max-width: none; box-shadow: none; background: none; }
+  .tbl-wrap .t.aur-best td:is(.no-ph, .fxc-ph, :nth-child(3)) { display: none; }
+  .aur-best .aur-bp { white-space: normal; } .tbl-wrap .t.aur-best td.aur-mb { display: flex; gap: 4px; width: auto; padding-top: 6px; } .aur-mb .btn { flex: 1; width: auto; } .aur-mb .btn + .btn { margin-left: 0; }
+}
 @media (max-width: 600px) {
   .aur-lots { grid-template-columns: minmax(0, 1fr); }
   .aur-lot .btn, .aur-pl .btn, .aur-adm .btn { min-height: 40px; }
@@ -2049,6 +2067,10 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
 .bd-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; font-size: clamp(1rem, 1.7cqw, 2.2rem); margin-bottom: 12px; }
 .bd-st { color: var(--muted); } .bd-n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .bd-main { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+/* the side is as wide as its table with every team's name on one line; what else is in it never changes that. With no room for
+   both (a small window, large text) it goes under the players */
+@container (max-width: 49.99rem) { .bd-main { grid-template-columns: minmax(0, 1fr); } }
+@container (min-width: 50rem) { .bd-main { grid-template-columns: minmax(0, 1fr) auto; } .bd-side { min-width: 28.5cqw; } .bd-side > :is(ul, p) { contain: inline-size; } .bd-side :is(th, .tn) { white-space: nowrap; } }
 .bd-lots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .bd-lots[data-n="0"], .bd-lots[data-n="1"] { grid-template-columns: minmax(0, 1fr); } .bd-lots[data-n="2"], .bd-lots[data-n="3"], .bd-lots[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .bd-lot { background: var(--card); border: 1px solid var(--line2); border-left: 6px solid var(--tc); border-radius: 12px; padding: 10px 14px; min-width: 0; display: grid; gap: 4px; }
@@ -2093,7 +2115,7 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
 .dd-tva { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0 clamp(14px, 2.4cqw, 48px); } .dd-tva li { display: flex; align-items: center; gap: .5em; padding: .24em 0; border-bottom: 1px solid var(--line2); font-size: clamp(.9rem, 1.5cqw, 2rem); } .dd-tva li b { min-width: 0; overflow-wrap: anywhere; }
 @container (max-width: 760px) { .dd-tvm { grid-template-columns: minmax(0, 1fr); } .dd-tva { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
 @media (max-width: 860px) { .dd-2 { grid-template-columns: minmax(0, 1fr); } } @media (max-width: 600px) { .dd-w { grid-template-columns: minmax(0, 1fr); } .dd-act .btn { flex: 1 1 auto; justify-content: center; } }
-@media (max-width: 600px) { .aur-mb { white-space: normal; width: 72px; } .aur-mb .btn { width: 72px; padding-left: 4px; padding-right: 4px; margin: 2px 0; } .aurapp .t td, .aurapp .t th { padding-left: 6px; padding-right: 6px; } .aurapp .t .aur-mb { padding-left: 0; padding-right: 0; } .aurapp .t.aur-rows th, .aurapp .t.aur-rows td { padding-left: 2px; padding-right: 2px; } .aur-form .aur-rows input[type=text], .aur-form .aur-rows input[type=number] { width: 72px; } .aur-calls { grid-template-columns: minmax(0, 1fr); } .aur-opts .btn { min-height: 40px; } #aur-nom .aur-pl li { flex-wrap: wrap; } #aur-nom .aur-pl .aur-pn { flex: 1 1 100%; } }
+@media (max-width: 600px) { .aurapp .t td, .aurapp .t th { padding-left: 6px; padding-right: 6px; } .aurapp .t.aur-rows th, .aurapp .t.aur-rows td { padding-left: 2px; padding-right: 2px; } .aur-form .aur-rows input[type=text], .aur-form .aur-rows input[type=number] { width: 72px; } .aur-calls { grid-template-columns: minmax(0, 1fr); } .aur-opts .btn { min-height: 40px; } #aur-nom .aur-pl li { flex-wrap: wrap; } #aur-nom .aur-pl .aur-pn { flex: 1 1 100%; } }
 /* touch screens: the dashboard's quick links under the team card (19px) and the "New on the site" Open links (16px)
    are at least 32px tall to tap (sixth HQ usability test) */
 @media (pointer: coarse) {
