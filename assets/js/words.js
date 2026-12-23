@@ -30,14 +30,14 @@
     add('Goalie minimum', 'A team with fewer than ' + R.goalieMinGP + ' goalie games in a week loses ' + E.gMinLabel() + ', whatever its goalies did.', 'goalie games, minimum goalie games', rules);
     // contracts and the cap
     add('BID', 'A contract won at the auction. The winning bid set its length.', 'auction contract, bid contract', rules);
-    add('ELC', 'Entry-level contract: $' + R.elcSalary + 'M a season, for one or two years, once a prospect has graduated. ELC1 is its label in the lists.', 'elc1, entry level, entry level contract, rookie contract', rules, /\bELC1?s?\b/);
+    add('ELC', 'Entry-level contract: ' + U.rule('elc') + ' a season, for one or two years, once a prospect has graduated. ELC1 is its label in the lists.', 'elc1, entry level, entry level contract, rookie contract', rules, /\bELC1?s?\b/);
     add('RFA', 'Restricted free agent: his contract is up, but his team may re-sign him at a set price or let him go. RFA1 is the contract signed that way.', 'rfa1, restricted free agent', rules, /\bRFA1?s?\b/);
     add('UFA', 'Unrestricted free agent: his contract is up and he goes to the auction.', 'unrestricted free agent', rules, /\bUFAs?\b/);
     add('MNR', 'A prospect on a minor-league contract: $0, and he can be started. It lasts until he graduates.', 'minor league contract, minors contract', rules);
     add('FA', 'Free agent: on nobody\'s roster. As a contract, a player picked up during the season; dropping him costs nothing.', 'free agent, fa contract', rules, /\bFAs?\b/);
     add('Graduate', 'A prospect graduates at ' + R.gradSkater + ' career NHL games (goalies ' + R.gradGoalie + '). He stays at $0 for the rest of that season and needs an ELC in the summer.', 'graduated, graduation, graduating, graduation line', rules, /\bgraduat\w+/i);
-    add('Dead cap', 'What stays on your cap after you drop a player: half of his salary in every season he had left. Not for players picked up as free agents.', 'dead money, dead salary, cap penalty, buyout', rules, /\bdead cap\b/i);
-    add('Hometown discount', 'The team that had a player on its roster from the trade deadline until he became a free agent pays ' + Math.round((R.htdPct || 0.1) * 100) + '% less than its winning bid.', 'htd, home town discount', rules, /\bhometown discount|\bHTD\b/i);
+    add('Dead cap', 'What stays on your cap after you drop a player: ' + U.rule('dead') + ' of his salary in every season he had left. Not for players picked up as free agents.', 'dead money, dead salary, cap penalty, buyout', rules, /\bdead cap\b/i);
+    add('Hometown discount', 'The team that had a player on its roster from the trade deadline until he became a free agent pays ' + U.rule('htd') + ' less than its winning bid.', 'htd, home town discount', rules, /\bhometown discount|\bHTD\b/i);
     add('AAV', 'Average per year: a contract\'s money divided by its seasons.', 'average annual value, cap hit', rules);
     add('Cap space', 'The cap minus the salaries on the active roster and any dead cap. This season, players in IR and Minors slots don\'t count.', 'cap room', rules, /\bcap space\b/i);
     add('IR', 'Injured reserve. A red IR beside a name: his NHL team has him on it. An IR slot in Fantrax holds a hurt player, who then takes no active spot and doesn\'t count against this season\'s cap.', 'injured reserve, ir slot', rules);

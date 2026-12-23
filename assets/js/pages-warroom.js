@@ -46,7 +46,7 @@
     h += '<h2 class="sec u-mt">The auction as it looks today</h2><div class="stats">' + DP.statTile('League cap space', U.m(base.total, 0), DP.sy(1) + ' at $' + E.capY(1) + 'M, after modeled ELC/RFA calls') + DP.statTile('Players in the pool', pool.length, pool.filter(function (p) { return p.gm; }).length + ' coming off contracts') +
       DP.statTile('Price level vs ' + DP.yr(0), '×' + U.fmt(A.scale27, 2), 'space ÷ supply, calibrated on the ' + DP.yr(0) + ' auction') + '</div>';
     h += '<div class="card" data-fold="What each team can spend and its max bid"><h2>Budgets</h2><div class="hint">Max bid = cap space minus $' + E.RULES.minSalary + 'M for every other open spot (' + rosterMax + ' active + bench). ' + (me && Object.keys(paths).length ? 'Yours follows your calls on the roster planner; the others are' : 'Each team is') + ' at HQ\'s calls.</div><div id="au-bud"></div></div>';
-    h += '<div class="u-mt card" data-fold="' + pool.length + ' players: projected price, contract length and value"><h2>Player pool</h2><div class="hint">Everyone whose rights end next summer, and the unowned players worth more than $1M. Projected price (middle half of outcomes) · contract length that price buys · value over the next 3 seasons · surplus at the projected price. The hometown team pays ' + Math.round((1 - E.RULES.htdPct) * 100) + '% of its winning bid. ' + esc(E.auctionOff()) + '</div><div id="ap-pool"></div></div>';
+    h += '<div class="u-mt card" data-fold="' + pool.length + ' players: projected price, contract length and value"><h2>Player pool</h2><div class="hint">Everyone whose rights end next summer, and the unowned players worth more than ' + U.rule('min') + '. Projected price (middle half of outcomes) · contract length that price buys · value over the next 3 seasons · surplus at the projected price. The hometown team pays ' + Math.round((1 - E.RULES.htdPct) * 100) + '% of its winning bid. ' + esc(E.auctionOff()) + '</div><div id="ap-pool"></div></div>';
     h += '<div class="u-mt grid g2"><details class="card fold"><summary><h2>What a bid buys: contract lengths</h2></summary><div class="hint">The winning bid sets the length of the contract (' + DP.yr(0) + ' and ' + DP.yr(1) + ' auctions).</div>' + DP.bandsTable(1) + '</details><details class="card fold"><summary><h2>How the prices are worked out</h2></summary>' + DP.priceNote() + '</details></div>';
     el.innerHTML = h;
     ui.table(U.qs('#au-bud', el), {
@@ -89,7 +89,7 @@
       // why his rights end: too old for RFA rights, the model would let him go, or a deal that ends in the auction
       var why = function (p) {
         if (paths[p.id]) return ['let go', 'Let go in the calls picked on the roster planner'];
-        var d = E.nextDecision(p); if (d && d.y === 1) return d.why === 'age' ? ['27+', '27 or older on June 30: no RFA rights'] : ['let go', 'The model would let him go at the re-sign prices: his team may keep him'];
+        var d = E.nextDecision(p); if (d && d.y === 1) return d.why === 'age' ? [U.rule('age') + '+', U.rule('age') + ' or older on June 30: no RFA rights'] : ['let go', 'The model would let him go at the re-sign prices: his team may keep him'];
         return ['deal ends', p.ct === 'FA' ? 'An FA contract ends in the auction' : 'No RFA rights at any age on this deal (the contract sheet)'];
       };
       // plan

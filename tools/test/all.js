@@ -73,6 +73,7 @@ const G = {
     'tradelate_check',
     'trylineup_check',
     'settings_check',
+    'rulewords_check',
     'moved_check',
     'newlook_check',
     'look_check',
