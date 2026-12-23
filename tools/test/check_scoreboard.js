@@ -214,5 +214,21 @@ if (sc && sc.teams && sc.week) {
   ok([od(9, 0.55, [25, 19]), od(9, 0.45, [23, 25]), od(9, 0.45, [25, 19]), od(4, 0.45, [19, 25])].every((o) => !/more games/.test(t(o) + t(o, true))), 'odds in words: nothing added when the favourite leads, or when games are not the reason');
   ok(!/more games/.test(t(od(9, 0.45, [19, 25], { final: true }))) && DP.oddsMore(null) === 0 && DP.oddsMore({ left: [] }) === 0, 'odds in words: nor once the week is over');
 }
+// ---- a week that is over, on the scoreboard until the next one locks (the Monday): the score there is the one the standings
+// and The Weekly have (Fantrax's official score), in either order of the two teams, not the count of the categories
+{
+  const sc0 = DP.league.score, off = H.weeks.filter((w) => w.games && w.games.some((g) => g.off));
+  off.forEach((w) => {
+    const h = DP.league.hist.find((x) => x.n === w.n), teams = {};
+    Object.keys(h.teams).forEach((t) => { teams[t] = { tot: h.teams[t], pl: {}, active: [] }; });
+    DP.league.score = { week: w.n, from: w.from, to: w.to, asOf: w.to + 'T12:00:00Z', final: true, live: null, teams };
+    ok(DP.finalWeek() && DP.finalWeek().n === w.n, `week ${w.n} over: the scoreboard shows the archived week`);
+    ok(w.games.every((g) => [[g.a, g.b, g.sa, g.sb], [g.b, g.a, g.sb, g.sa]].every(([a, b, x, y]) => DP.scoreNow(a, b, DP.liveNow(a, b)).join() === [x.W, y.W, x.T].join())), `week ${w.n} over: every matchup shows Fantrax's score`);
+    ok(w.games.some((g) => E.liveScore(DP.liveNow(g.a, g.b)).join() !== [g.sa.W, g.sb.W, g.sa.T].join()), `week ${w.n}: the count of the categories differs in one (or this test is empty)`);
+    DP.league.score = Object.assign({}, DP.league.score, { final: false });
+    ok(!DP.finalWeek(), `week ${w.n} while it is played: no final result`);
+  });
+  DP.league.score = sc0;
+}
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

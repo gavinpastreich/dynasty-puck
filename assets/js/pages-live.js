@@ -66,6 +66,16 @@
     return DP.liveOddsCache[oddsKey(a, b, sc)] || E.liveNow(a, b, sc);
   };
 
+  // the week on the scoreboard once it is over: the same week as the standings and The Weekly have it (Fantrax's official score
+  // where it is on file), or null while it is being played. On the Monday before the next lock this page and the Dashboard
+  // still showed the score counted from the categories, a category off Fantrax's in 5 of 84 matchups
+  DP.finalWeek = function () { var sc = DP.league.score; return sc && sc.final && !sc.est && DP.E.history().weeks.filter(function (w) { return w.n === sc.week; })[0] || null; };
+  // the score of a matchup of that week, a's side first: [won, lost, tied]
+  DP.scoreNow = function (a, b, o) {
+    var g = DP.weekResults(DP.finalWeek()).filter(function (x) { return (x.a === a && x.b === b) || (x.a === b && x.b === a); })[0];
+    return !g ? (o ? DP.E.liveScore(o) : null) : g.a === a ? [g.sa.W, g.sb.W, g.sa.T] : [g.sb.W, g.sa.W, g.sb.T];
+  };
+
   // ------------------------------------------------------------ live feed (published by the GitHub job between builds)
   var feed = DP.scoreFeed = { state: 'idle', at: null, err: null };
   feed.url = function () { return ((DP.meta || {}).live || {}).url || null; };
@@ -171,17 +181,17 @@
       }).join('') + '</select></label>' + (sel.cur && feed.url() ? '<button class="btn sm" id="lv-refresh">↻ Refresh</button>' : '') + '<button class="btn sm" id="lv-img">' + ui.icon('image') + 'Image</button>' + (me ? '<button class="btn sm" data-lvall aria-pressed="false">Open all matchups</button>' : '') +
         (nLive ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE · ' + nLive + ' NHL game' + (nLive > 1 ? 's' : '') + ' on</span>' : nWas ? '<span class="badge" title="The newest numbers caught ' + nWas + ' game' + (nWas > 1 ? 's' : '') + ' in progress, but they are ' + esc(ago(sc.asOf)) + ' old: not live">⏸ Not live · ' + esc(ago(sc.asOf)) + '</span>' : '') + '<span class="small muted" id="live-stamp"></span></div>';
 
-      if (sel.cur) h += currentWeek(sc, w, me);
-      else h += '<div' + (me ? ' class="lv-fold"' : '') + '>' + pastWeek(H.weeks.filter(function (x) { return x.n === sel.n; })[0], w, me) + '</div>';
+      var done = sel.cur ? DP.finalWeek() : H.weeks.filter(function (x) { return x.n === sel.n; })[0] || null;   // a finished week's results; null: being played (or estimated)
+      if (sel.cur && !done) h += currentWeek(sc, w, me);
+      else h += '<div' + (me ? ' class="lv-fold"' : '') + '>' + pastWeek(done, w, me) + '</div>';
       el.innerHTML = h;
       stamp();
       U.qs('#lv-week', el).addEventListener('change', function (e) { DP.go('live', null, { w: e.target.value }); });
       U.qs('#lv-img', el).addEventListener('click', function () {
-        var hw = H.weeks.filter(function (x) { return x.n === sel.n; })[0];
-        var games = sel.cur ? DP.E.weekGames(sel.n).map(function (m) {
+        var games = sel.cur && !done ? DP.E.weekGames(sel.n).map(function (m) {
           var od = DP.liveOdds(m[1], m[2]), ls = od ? E.liveScore(od) : [0, 0, E.NC];
           return { kind: 'game', a: m[1], b: m[2], sa: ls[0], sb: ls[1], win: ls[0] > ls[1] ? m[1] : ls[1] > ls[0] ? m[2] : null, note: [ls[2] ? ls[2] + ' tied' : '', od && !sc.final ? DP.oddsText(m[1], m[2], od) : ''].filter(Boolean).join(' · ') };
-        }) : (hw ? DP.weekResults(hw) : []).map(function (g) { return { kind: 'game', a: g.a, b: g.b, sa: g.sa.W, sb: g.sb.W, win: g.win || (g.sa.W > g.sb.W ? g.a : g.sb.W > g.sa.W ? g.b : null), note: g.sa.T ? g.sa.T + ' tied' : '' }; });
+        }) : DP.weekResults(done).map(function (g) { return { kind: 'game', a: g.a, b: g.b, sa: g.sa.W, sb: g.sb.W, win: g.win || (g.sa.W > g.sb.W ? g.a : g.sb.W > g.sa.W ? g.b : null), note: g.sa.T ? g.sa.T + ' tied' : '' }; });
         var fin = !sel.cur || sel.final;
         DP.shareCard({ title: weekLabel(w) + (fin ? ' final' : ' so far'), sub: dateRange(w.start, w.end) + (fin ? '' : ' · categories each side leads now'), rows: games }, 'dynasty-puck-week-' + sel.n + (fin ? '-final' : '-live') + '.png');
       });
@@ -201,7 +211,7 @@
         d.hidden = !d.hidden; open[b.dataset.key] = !d.hidden;
         if (!d.hidden && d.dataset.week) loadLines(d);
       });
-      if (sel.cur) {
+      if (sel.cur && !done) {
         var games = DP.E.weekGames(w.n);
         games.sort(function (x, y) { return (y[1] === me || y[2] === me ? 1 : 0) - (x[1] === me || x[2] === me ? 1 : 0); });
         setTimeout(function () {

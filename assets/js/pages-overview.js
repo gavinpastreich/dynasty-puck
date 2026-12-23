@@ -335,7 +335,7 @@
         var up = sc.final && E.weeks[sc.week - 1].po ? DP.poThrough(g[1], g[2], sc.week) : null;
         return [x[2] ? x[2] + ' tied' : '', odds, up ? '<b>' + esc(U.teamName(up)) + '</b> ' + (E.champion() ? 'won the title' : 'goes through') + (x[0] === x[1] ? ' as the higher seed' : '') : ''].filter(Boolean).join(' · ') + '&nbsp;';
       };
-      var liveOf = function (a, b) { var nw = DP.liveNow ? DP.liveNow(a, b) : null; return nw ? { od: nw.win === undefined ? null : nw, ls: E.liveScore(nw) } : null; };
+      var liveOf = function (a, b) { var nw = DP.liveNow ? DP.liveNow(a, b) : null; return nw ? { od: nw.win === undefined ? null : nw, ls: DP.scoreNow(a, b, nw) } : null; };
 
       if (me && (on('week') || on('tiles'))) {
         var TS = DP.teamSummary(), s = TS[me], wiL = E.lockWeek();
