@@ -4110,3 +4110,17 @@ finished weeks (`calib_days.js`) have no games in progress.
   playoffs, in summer).
 - Fantrax's order of teams level in category win %: in 53 different standings we saved, the team with more category wins was first every time; with the same
   wins too, the order changed from night to night.
+
+## The change to a new season (2026-12-23)
+- `check_setup()` (tools/build_data.py) runs first, on the settings and the files alone: folder, exports, contract sheet, schedule (every team once a week,
+  dates in the season), cap, deadline, pick years, playoff weeks, team names. Anything missing ends the build with one sentence naming all of it, before a file in
+  data/ is touched; `nightly_health.py` puts that sentence in the note and the email.
+- Trades, league drafts, old team names and used picks of earlier seasons are read from their own `raw/<season>/league/` folders (`league_files`, `earlier`
+  in tools/team_names.py), so nothing is copied forward. A summer's draft can be the Draft day tab's CSV.
+- data/weeks/dNN.js of a season that is over goes with the first build of the next one: the gate took the opening week's small file for a broken one and
+  held back every nightly from the first game on.
+- The nightly checks that need games played (`YOUNG` in nightly_health.py) wait until `EARLY` = 4 weeks are finished.
+- Files the season before left behind (score.json on `live-data`, data/mp.js, edge.js, nhlteams.js, wjc.json) are told apart by their own season or dates and not shown.
+- The draft board: Tankathon goes on showing the class just drafted for some weeks. `tankathon()` compares the median birth month with the class
+  the season needs and keeps out another one; until ours is up the board carries `"ranked": false` and the pages show our own early order (`pre`).
+- Checked by `tools/test/check_newseason.js` (with `newseason_kit.js`, a scratch copy moved on by a season: the numbers in it are 2026-27's under next season's names).
