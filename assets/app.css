@@ -238,8 +238,10 @@ table.t.pout th, table.t.pout td { padding-left: 6px; padding-right: 6px; }
 .picker .teams button .pt > span { color: var(--muted); font-size: .8rem; }
 
 /* ---------- misc components */
-.lineup { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; }
-.lineup .slot { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 6px; background: var(--card2); font-size: .82rem; }
+.lineup { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 4px 12px; }
+.lineup .slot { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px; border-radius: 6px; background: var(--card2); font-size: .82rem; }
+/* a long name is cut rather than pushing the card off the screen (Matchup page between 860 and 1280px) */
+.lineup .slot .plink { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lineup .slot .gms { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .lineup .slot .xout { padding: 0 5px; min-height: 20px; }
 /* phones: the take-out ✕ was 23 x 21 px, too small to hit with a thumb (HQ usability test) */
