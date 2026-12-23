@@ -351,7 +351,7 @@
     var E = DP.E, wi = DP.planWeek ? DP.planWeek() - 1 : -1, w = E.weeks[wi]; if (!w || !w.start || !w.end) return '';
     var a = E.dayIndex(w.start), b = E.dayIndex(w.end), n = sc.filter(function (r) { return r[0] >= a && r[0] <= b; }).length;
     var md = function (iso) { var t = new Date(iso + 'T12:00:00Z'); return (t.getUTCMonth() + 1) + '/' + t.getUTCDate(); };
-    return ' <span class="faint" title="Games in the fantasy week being planned (the next lineup lock)">· ' + (w.po ? 'Playoffs R' + w.po : 'Week ' + w.n) + ' (' + md(w.start) + '–' + md(w.end) + '): <b>' + n + '</b> game' + (n === 1 ? '' : 's') + '</span>';
+    return ' <span class="faint" title="Games in the fantasy week being planned (the next lineup lock)">' + (w.po ? 'Playoffs R' + w.po : 'Week ' + w.n) + ' (' + md(w.start) + '–' + md(w.end) + '): <b>' + n + '</b> game' + (n === 1 ? '' : 's') + '</span>';
   }
   DP.openPlayer = function (id) {
     var p = DP.E.byId[id];

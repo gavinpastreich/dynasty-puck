@@ -50,14 +50,17 @@
     });
     return E.teams.map(function (t) { var x = out[t]; x.d = x.now - x.then; x.moves = x.d - x.held; return x; });
   };
-  function spark(v, w, h, fixLo, fixHi) {
+  // from (a night's index): the nights before it are drawn grey and only the window since then in color (a riser of the
+  // week had a red line, because its color said how the whole season went)
+  function spark(v, w, h, fixLo, fixHi, from) {
     w = w || 90; h = h || 22;
     var pts = []; (v || []).forEach(function (x, i) { if (x !== null) pts.push([i, x]); });
     if (pts.length < 2) return '';
     var lo = fixLo !== undefined ? fixLo : Math.min.apply(null, pts.map(function (q) { return q[1]; })), hi = fixHi !== undefined ? fixHi : Math.max.apply(null, pts.map(function (q) { return q[1]; })), n = v.length - 1;
-    var d = pts.map(function (q, k) { return (k ? 'L' : 'M') + (q[0] / n * (w - 2) + 1).toFixed(1) + ',' + (h - 2 - (q[1] - lo) / (hi - lo || 1) * (h - 4)).toFixed(1); }).join('');
-    var up = pts[pts.length - 1][1] >= pts[0][1];
-    return '<svg class="spark" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><path d="' + d + '" fill="none" stroke="var(--' + (up ? 'good' : 'bad') + ')" stroke-width="1.6"/></svg>';
+    var line = function (ps) { return ps.map(function (q, k) { return (k ? 'L' : 'M') + (q[0] / n * (w - 2) + 1).toFixed(1) + ',' + (h - 2 - (q[1] - lo) / (hi - lo || 1) * (h - 4)).toFixed(1); }).join(''); };
+    var win = from ? pts.filter(function (q) { return q[0] >= from; }) : pts; if (win.length < 2) win = pts;
+    var up = win[win.length - 1][1] >= win[0][1];
+    return '<svg class="spark" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + (win === pts ? '' : '<path d="' + line(pts) + '" fill="none" stroke="var(--faint)" stroke-width="1.2"/>') + '<path d="' + line(win) + '" fill="none" stroke="var(--' + (up ? 'good' : 'bad') + ')" stroke-width="1.6"/></svg>';
   }
   // one line per team over the nights on file (team colors; hover a line to pick it out). series = {team: [values]},
   // opts: { me, fmt(v) for labels and tips, step (gridline step), lo, hi, label(t, v) }
@@ -171,7 +174,7 @@
     var lastT = Date.parse(V.dates[V.dates.length - 1] + 'T12:00:00Z'), v = o.po.filter(function (_, i) { return lastT - Date.parse(V.dates[i] + 'T12:00:00Z') <= (days || 30) * 864e5; });
     return spark(v.map(function (x) { return x === null ? null : x * 100; }), w, h, 0, 100);
   };
-  DP.valueSpark = function (id, w, h) { var o = DP.values && DP.values.p[id]; return o ? spark(o.v, w, h) : ''; };
+  DP.valueSpark = function (id, w, h, from) { var o = DP.values && DP.values.p[id]; return o ? spark(o.v, w, h, undefined, undefined, from) : ''; };
 
   DP.pages.movers = {
     title: 'Market Movers',
@@ -192,11 +195,11 @@
         });
         hh += '<div class="controls"><div class="seg" role="group">' + WIN.map(function (x) { return '<button data-w="' + x[0] + '" class="' + (x === wk ? 'on' : '') + '"' + (x[0] !== 's' && DP.valueDays(x[2]) !== +x[0] ? ' title="The nearest night on file: ' + esc(day(V.dates[V.ref[x[2]]])) + ', ' + DP.valueWin(x[2]) + ' back"' : '') + '>' + x[1] + (x[0] !== 's' && DP.valueDays(x[2]) !== +x[0] ? '<sup>*</sup>' : '') + '</button>'; }).join('') + '</div><span class="small muted">' + esc(day(from)) + ' → ' + esc(day(to)) + ' · ' + V.dates.length + ' nights on file since ' + esc(day(V.dates[0])) + '</span></div>';
         var li = function (r, i) {
-          return '<li class="' + ui.xm(i, 5) + '"><div class="fml">' + ui.pcell(r.p, { pos: 1 }) + '<div class="fmd small muted">' + U.fmt(r.v0, 1) + ' → <b>' + U.fmt(r.v1, 1) + '</b>' + (r.own1 ? ' · ' + U.teamLabel(r.own1) : ' · FA') + (r.why.length ? ' · ' + esc(r.why.join('; ')) : '') + '</div></div><span class="fmr">' + DP.valueSpark(r.id, 70, 20) + '<br><b class="' + (r.d > 0 ? 'good' : 'bad') + '">' + U.sgn(r.d, 1) + '</b></span></li>';
+          return '<li class="' + ui.xm(i, 5) + '"><div class="fml">' + ui.pcell(r.p, { pos: 1 }) + '<div class="fmd small muted">' + U.fmt(r.v0, 1) + ' → <b>' + U.fmt(r.v1, 1) + '</b>' + (r.own1 ? ' · ' + U.teamLabel(r.own1) : ' · FA') + (r.why.length ? ' · ' + esc(r.why.join('; ')) : '') + '</div></div><span class="fmr">' + DP.valueSpark(r.id, 70, 20, V.ref[j]) + '<br><b class="' + (r.d > 0 ? 'good' : 'bad') + '">' + U.sgn(r.d, 1) + '</b></span></li>';
         };
         var up = rows.filter(function (r) { return r.d > 0.05; }).sort(function (a, b) { return b.d - a.d; });
         var dn = rows.filter(function (r) { return r.d < -0.05; }).sort(function (a, b) { return a.d - b.d; });
-        hh += '<div class="grid g2"><div class="card"><h2>Risers</h2><div class="hint">Biggest gains in dynasty value.</div><ul class="list-plain fmlist">' + up.slice(0, 12).map(li).join('') + '</ul>' + ui.xmore(Math.min(12, up.length), 5) + '</div>' +
+        hh += '<div class="grid g2"><div class="card"><h2>Risers</h2><div class="hint">Biggest gains in dynasty value. The line is the whole season; the colored end is the days picked above.</div><ul class="list-plain fmlist">' + up.slice(0, 12).map(li).join('') + '</ul>' + ui.xmore(Math.min(12, up.length), 5) + '</div>' +
           '<div class="card"><h2>Fallers</h2><div class="hint">Biggest drops.</div><ul class="list-plain fmlist">' + dn.slice(0, 12).map(li).join('') + '</ul>' + ui.xmore(Math.min(12, dn.length), 5) + '</div></div>';
         if (V.teams) hh += '<div class="u-mt card"><h2>Team value through the season</h2><div class="hint">Each team\'s total dynasty value on every night on file (every player it owned that night, scored with today\'s model). Point at or tap a line to pick a team out' + (me ? '; yours is the thick one' : '') + '.</div>' + DP.teamValueChart(me) + '</div>';
         var TV = DP.teamValueMoves(j).sort(function (a, b) { return b.d - a.d; });
@@ -213,10 +216,10 @@
           cols: [
             { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p, { pos: 1 }); } },
             { k: 'own', l: 'Owner', v: function (r) { return r.own1 || 'zz'; }, f: function (r) { return r.own1 ? U.teamLabel(r.own1) : '<span class="muted">FA</span>'; }, asc: true },
-            { k: 'trend', l: 'Trend', v: null, f: function (r) { return DP.valueSpark(r.id); } },
             { k: 'v1', l: 'Value', cls: 'num', v: function (r) { return r.v1; }, f: function (r) { return U.fmt(r.v1, 1); } },
             { k: 'd', l: 'Change', cls: 'num', v: function (r) { return r.d; }, f: function (r) { return '<b>' + ui.delta(r.d, 1) + '</b>'; } },
             { k: 'pct', l: '%', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.pct === null ? '–' : ui.delta(r.pct * 100, 0); } },
+            { k: 'trend', l: 'Trend', v: null, f: function (r) { return DP.valueSpark(r.id, 0, 0, DP.values.ref[j]); } },
             { k: 'why', l: 'What changed', v: null, f: function (r) { return '<span class="small">' + esc(r.why.join('; ')) + '</span>'; } }
           ]
         });
