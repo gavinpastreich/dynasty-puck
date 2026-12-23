@@ -203,7 +203,7 @@ Commissioner page; they aren't part of the auction's public history.
 - Set a player's clock. Undoing a bid made before that takes the old clock back with it.
 - **Correct the sale**: the wrong team or price, put right in one step. The years, a hometown discount and both teams' cap
   space follow, the history keeps the old entry, and nobody can put the player up in between.
-- Give a sale back: to the pool (where a team, or its queue, can put him up again right away), or reopen the bidding at the winning bid (he's up again for as long as a new high bid leaves; the bids
+- Give a sale back: to the pool (where a team, or its queue, can put him up again right away), or reopen the bidding at the winning bid (he's up again for as long as a new high bid leaves, or a new player's time if that is set to 0; the bids
   from before the sale can't be undone any more). With nominations by tokens, reopening takes
   back the token the sale gave out (a sale the commissioner entered gave none, so none is taken, and none comes back
   when it closes again). If the team has already spent that token, it keeps the player it spent it on, and the reopened
@@ -253,7 +253,9 @@ What the room does where the rules above don't say. The league can want any of t
 - **During a pause** nobody can change or remove a max on a player who is up. Maxes on the others can be changed.
 - **Turns**: with the board full the time to nominate stands still, and starts when a place is free. When a player is taken down, or the
   commissioner puts one up for another team, the team on the clock gets its whole time again. Passes are counted in a row, from the last
-  sale or nomination.
+  sale, nomination or resume, or from a turn the commissioner set.
+- **An empty board** (nominations that go to the winner): the wait before every team without one gets a nomination starts again after a
+  pause, when the auction is reopened, and when "Last players" is taken back.
 - **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up; the maxes answer in the morning.
 - **The hometown discount** is rounded to the nearest $0.01M (half a cent up), and a bid already under the lowest salary is paid as it is.
 
