@@ -67,6 +67,11 @@ if (PART) (async () => {
   }
   await page.click('#tr-odds'); await page.waitForSelector('.tr-short .tr-od', { timeout: 30000 }).catch(() => {});
   ok(await page.evaluate(() => { const r = [...document.querySelectorAll('.tr-short .tr-od')]; return r.length === 2 && r.every((x) => [...x.cells].slice(1).every((c) => /% → .*%/.test(c.innerText))); }), 'trade: the odds before and after join the numbers on top');
+  // an old link: a deal that went through says so, and so does a player who has moved on since
+  const old = await page.evaluate(() => { const E = DP.E, p = E.rosters.SPG[0], q = E.rosters.TommyG10[0]; return { n: p.n, a: 'trade?t=ROO,SPG&a=' + encodeURIComponent('p:' + p.id + '>SPG'), m: q.n, b: 'trade?t=ROO,SPG&a=' + encodeURIComponent('p:' + q.id + '>SPG') }; });
+  const says = () => page.evaluate(() => [...document.querySelectorAll('#main .callout')].map((x) => x.innerText).join(' '));
+  await go(old.a); ok((await says()).includes('This deal has gone through: ' + old.n + ' is already on the team'), 'trade: the link of a deal that went through says so');
+  await go(old.b); ok((await says()).includes(old.m + ' is on ') && /isn't the deal the link was made for/.test(await says()), 'trade: a link whose player has moved on says so');
   await go('trade?t=ROO,SPG'); await pickOpt('[data-add="ROO"]', 2); await page.waitForTimeout(900); await pickOpt('[data-add="SPG"]', 3); await page.waitForTimeout(900);
   await page.click('#tr-cols [data-rm]'); await page.waitForTimeout(900);
   ok(await q('#tr-cols .pl') === 1, 'trade: one click removes exactly one asset');

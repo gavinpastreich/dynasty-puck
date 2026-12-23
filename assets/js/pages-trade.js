@@ -78,10 +78,11 @@
     return '<li>' + U.teamBadge(t, 'sm') + ' <span><b' + (T ? ' class="' + (T > 0 ? 'good' : 'bad') + '"' : '') + '>' + (T > 0 ? 'Helps ' : T < 0 ? 'Costs ' : 'About even for ') + (you ? 'you' : esc(U.teamName(t))) + '</b>' + (why ? ': ' + why : '') + '.</span></li>';
   }
   // Active + Bench after a deal, everybody in the slot he is in now (a prospect in a Minors slot or a player on IR takes none), against the
-  // most a team may hold: { n, was, lim, over: how many have to go }. null when Fantrax's slots aren't in the data
+  // most a team may hold: { n, was, lim, over: how many have to go }. null when Fantrax's slots aren't in the data,
+  // or no lineup is left to lock, or trades are closed (a deal for the summer meets the summer's roster)
   DP.tradeSpots = function (t, inP, outP) {
     var E = DP.E, on = function (p) { return p.fs === 'A' || p.fs === 'R'; }, was = E.rosters[t].filter(on).length, lim = E.rosterLimit();
-    if (!was) return null;
+    if (!was || E.lockWeek() === null || E.nextOnly()) return null;
     var n = was + inP.filter(on).length - outP.filter(on).length;
     return { n: n, was: was, lim: lim, over: n > was ? Math.max(0, n - lim) : 0 };
   };
@@ -194,7 +195,8 @@
 
   // encode / decode trade assets in the URL: p:ID>TO | k:YEAR-RD-ORIG>TO | c:AMOUNT($M):FROM>TO (cap space)
   // a player or pick that no longer has an owner (dropped since the link was made) is left out; lost gets his name
-  function decode(str, lost) {
+  // lost: names of players on no team any more; done: assets already on the team this link sends them to
+  function decode(str, lost, done) {
     var E = DP.E;
     return (str || '').split('|').filter(Boolean).map(function (s) {
       var m = s.split('>'), to = m[1], id = m[0];
@@ -206,7 +208,8 @@
       }
       return null;
     }).filter(function (m) {
-      if (!m) return false; if (E.rosters[m.from] && E.rosters[m.to]) return m.from !== m.to;
+      if (!m) return false;
+      if (E.rosters[m.from] && E.rosters[m.to]) { if (done && m.from === m.to) done.push(m.asset.p ? m.asset.p.n : E.pickLabel(m.asset.pk)); return m.from !== m.to; }
       if (lost && !E.rosters[m.from] && m.asset.p) lost.push(m.asset.p.n); return false;
     });
   }
@@ -220,7 +223,7 @@
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = DP.state.team;
       var teams = (q.t || '').split(',').filter(function (t) { return E.rosters[t]; });
-      var lost = [], moves = decode(q.a, lost);
+      var lost = [], done = [], moves = decode(q.a, lost, done), asked = teams.slice();
       if (q.p && E.byId[q.p] && E.byId[q.p].gm) { // "trade for this player"
         var tp = E.byId[q.p], mine = me && me !== tp.gm ? me : null;
         teams = U.uniq([mine || E.teams.find(function (t) { return t !== tp.gm; }), tp.gm]);
@@ -236,6 +239,10 @@
 
       var h = '<div class="page-head"><h1>' + ui.icon('trade') + 'Trade Machine</h1><p class="sub">Any 2–4 teams: players, draft picks and cap space. Shows value balance under different valuation lenses, this-season category impact (lineups re-optimized every week), projected standings, multi-year cap and playoff odds. Share the link to propose it.</p></div>'; h += DP.deadlineNote();
       if (lost.length) h += '<div class="callout">' + lost.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ') + (lost.length > 1 ? ' aren\'t' : ' isn\'t') + ' on a team any more, so this trade is shown without ' + (lost.length > 1 ? 'them' : 'that player') + '.</div>';
+      // an old link from the chat: the deal went through (it opened as an empty page), or a player has moved on since (his new team joined the deal without a word)
+      var many = function (x) { return x.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ').replace(/, ([^,]*)$/, ' and $1'); };
+      if (done.length) h += '<div class="callout">' + (moves.some(function (m) { return m.asset.kind !== 'cap'; }) ? 'Part of this deal has' : 'This deal has') + ' gone through: ' + many(done) + (done.length > 1 ? ' are' : ' is') + ' already on the team it sends them to. <a href="#/history">Trade History →</a></div>';
+      if (asked.length > 1) moves.filter(function (m) { return m.asset.p && asked.indexOf(m.from) < 0; }).forEach(function (m) { h += '<div class="callout warn"><b>' + esc(m.asset.p.n) + '</b> is on ' + esc(U.teamName(m.from)) + ' now, so this isn\'t the deal the link was made for any more.</div>'; });
       h += '<div class="controls">' + teams.map(function (t, i) { return '<label>Team ' + (i + 1) + ' <select data-team="' + i + '">' + U.teamOptions(t) + '</select></label>'; }).join('') +
         (teams.length < 4 ? '<button class="btn sm" id="tr-addteam">＋ Add team</button>' : '') + (teams.length > 2 ? '<button class="btn sm ghost" id="tr-rmteam">− Remove last team</button>' : '') +
         '<button class="btn sm ghost" id="tr-clear">Clear</button></div>';
@@ -342,7 +349,7 @@
       var capB = E.teamCap(t), capA = E.teamCap(t, rosters[t], null, capIn[t] || 0);
       capRows.push({ t: t, b: capB, a: capA });
       var irA = E.capWithIR(t, rosters[t], capIn[t] || 0);
-      SUM.push({ t: t, net: v.net, cats: g.total, fin: [rb.rank, ra.rank], space: capA[0].space, ir: irA, sp: E.lockWeek() === null ? null : DP.tradeSpots(t, adds, rems), out: rems });
+      SUM.push({ t: t, net: v.net, cats: g.total, fin: [rb.rank, ra.rank], space: capA[0].space, ir: irA, sp: DP.tradeSpots(t, adds, rems), out: rems });
       var top = g.byCat.map(function (x, c) { return [c, x]; }).filter(function (x) { return Math.abs(x[1]) > 0.15; }).sort(function (x, y) { return Math.abs(y[1]) - Math.abs(x[1]); }).slice(0, 4);
       h += '<tr><td>' + U.teamChip(t, { b: 1 }) + '</td>' + (late ? '' : '<td class="num">' + ui.delta(g.total, 1) + '</td><td class="small">' + (top.map(function (x) { return ui.delta(x[1], 1) + ' ' + esc(E.CATS[x[0]].l); }).join(' · ') || '<span class="faint">none over 0.15</span>') + '</td>') + '<td class="num ' + (capA[0].space < -0.0005 ? 'bad' : '') + '"><b>' + U.m(capA[0].space) + '</b> <span class="faint small">(was ' + U.m(capB[0].space) + ')</span>' + DP.irBackNote(irA) + '</td>' +
         '<td class="num">' + U.fmt(v.in, 1) + '</td><td class="num">' + U.fmt(v.out, 1) + '</td><td class="num">' + U.m(capA[0].total) + ' <span class="faint small">(' + U.sm(capA[0].total - capB[0].total) + ')</span></td><td class="num">' + rosters[t].length + '</td></tr>';
