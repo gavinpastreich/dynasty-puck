@@ -92,6 +92,27 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok((await act(CM, { type: 'cm.resume' })).code === 200, 'resumed');
   }
 
+  // ---- the site's files (--site): a visitor who closes the page part way leaves nothing open on the server, and a file that
+  // can't be read (gone between two steps, too many files open) doesn't stop the auction
+  {
+    const big = fs.readdirSync(path.join(__dirname, '..', '..', 'data')).map((f) => '/data/' + f).filter((f) => /\.js$/.test(f)).sort((a, b) => fs.statSync(path.join(__dirname, '..', '..', b)).size - fs.statSync(path.join(__dirname, '..', '..', a)).size)[0];
+    const fds = () => fs.readdirSync('/proc/' + proc.pid + '/fd').length, n0 = fs.existsSync('/proc/self/fd') ? fds() : -1;
+    if (n0 >= 0) {
+      await Promise.all(Array.from({ length: 40 }, () => new Promise((res) => { const r = http.get({ port: PORT, path: big, agent: false }, (m) => { m.once('data', () => { r.destroy(); res(); }); }); r.on('error', res); })));
+      await sleep(400); const n1 = fds();
+      ok(n1 - n0 < 10, '40 downloads of ' + big + ' broken off: no files left open (' + n0 + ' -> ' + n1 + ')');
+    }
+    // every file the server keeps is for its own account only
+    const open = fs.readdirSync(DIR).concat(fs.readdirSync(path.join(DIR, 'backups')).map((x) => 'backups/' + x)).filter((x) => fs.statSync(path.join(DIR, x)).mode & 0o077);
+    ok(!open.length, 'nobody else on the machine can read the auction\'s files: ' + open.join(', '));
+    await kill();
+    const pre = path.join(TMP, 'gone.js'); fs.writeFileSync(pre, "const fs = require('fs'), o = fs.createReadStream; fs.createReadStream = (f, x) => o(/manifest\\.json$/.test(f) ? f + '.gone' : f, x);");
+    await start([], ['-r', pre]);
+    await fetch(URL0 + '/manifest.json').then((r) => r.text()).catch(() => {}); await sleep(200);
+    ok(proc.exitCode === null && (await call('GET', '/api/state', tok.T3).catch(() => ({}))).code === 200, 'a site file that vanishes while it\'s sent doesn\'t stop the server');
+    if (proc.exitCode === null) await kill(); await start();
+  }
+
   await kill();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction security: ' + pass + ' checks passed, ' + fail + ' failed');

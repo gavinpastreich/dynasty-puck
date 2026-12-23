@@ -54,6 +54,7 @@ const BACKUP_MS = Math.max(1000, +arg('--backup-every-ms', 600000));
 const TICK_MS = Math.max(100, +arg('--tick-ms', 1000));
 const SESSION_DAYS = 120, SESSIONS_PER_TEAM = 30;
 
+process.umask(0o077);   // the auction's files (max bids are in them) are for this account only
 fs.mkdirSync(path.join(DIR, 'backups'), { recursive: true, mode: 0o700 });
 const F = (n) => path.join(DIR, n);
 let lastBackupV = 0, lastBackupAt = 0;   // the last timed backup (set before anything can call backup())
@@ -635,7 +636,7 @@ function serveSite(req, res, pathname) {
     fs.stat(real, (e1, st) => {
       if (e1 || !st.isFile()) return send(res, 404, 'not found', 'text/plain');
       res.writeHead(200, { 'Content-Type': MIME[path.extname(real)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
-      fs.createReadStream(real).pipe(res);
+      require('stream').pipeline(fs.createReadStream(real), res, () => {});   // closes the file when the visitor leaves part way; an error ends the answer, not the server
     });
   });
 }
