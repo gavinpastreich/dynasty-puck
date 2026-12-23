@@ -637,7 +637,7 @@
   function startAuction(S, at, by) {
     if (S.calls) settleCalls(S, at);
     S.status = 'live';
-    S.teams.forEach(function (x) { S.tok[x.t] = S.settings.nomPerTeam; });
+    S.teams.forEach(function (x) { S.tok[x.t] = S.settings.nomPerTeam; }); delete S.owe;
     S.turn = null;
     logE(S, at, { k: 'start', x: by ? 'started by the commissioner' : 'opened on schedule', cm: by ? 1 : undefined });
     if (S.settings.nomMode === 'turns') nextTurn(S, at, -1);
@@ -692,7 +692,7 @@
     // a closed lot gives a nomination back (to its nominator or its winner); the sale notes whose it was, so a reopen
     // takes back exactly that one. A lot reopened from a sale the commissioner entered was never nominated: none
     if (L.noTok) d.noTok = 1;
-    else if (S.settings.nomMode === 'tokens') { var to = S.settings.tokenTo === 'winner' ? L.by : L.nomBy; d.tok = ''; if (teamOf(S, to)) { S.tok[to] = (S.tok[to] || 0) + 1; d.tok = to; } }
+    else if (S.settings.nomMode === 'tokens') { var to = S.settings.tokenTo === 'winner' ? L.by : L.nomBy; d.tok = ''; if (teamOf(S, to)) { d.tok = giveTok(S, to); if (!d.tok) d.owe = to; } }
     return d;
   }
   // the nomination queues: a team that can nominate now puts up the first player on its list who's still there and whom it can
@@ -723,6 +723,12 @@
   // nominations that go to the winner can all end up with teams that are full or want nobody else: with no player up, nobody
   // could ever get one back. After the board has been empty for as long as a new high bid leaves (an hour at most), each team
   // with room and none left gets one
+  // a nomination comes back to team t. After the commissioner lowered the number per team, a team that had them all out owes
+  // one, and that is settled first (it used to end up with more than the new number). Returns who got it, or ''
+  function giveTok(S, t) {
+    if (S.owe && S.owe[t] > 0) { if (--S.owe[t] < 1) delete S.owe[t]; return ''; }
+    S.tok[t] = (S.tok[t] || 0) + 1; return t;
+  }
   function dryBoard(S) { var set = S.settings; return set.nomMode === 'tokens' && set.tokenTo === 'winner' && set.nomPerTeam > 0 && !S.lots.length && S.done.length > 0 && S.teams.some(function (x) { return !S.tok[x.t] && canTurn(S, x.t); }); }
   function refill(S, at) {
     if (!dryBoard(S)) { if (!S.dry) return false; delete S.dry; return true; }
@@ -789,6 +795,19 @@
     callsWho: 'contract calls made by', callsBy: 'contract calls close', callsDef: 'a contract call not made' };
   function secsTxt(x) { return !x ? 'none' : x % 60 && x < 600 ? x + ' sec' : x % 3600 ? Math.round(x / 60) + ' min' : x / 3600 + ' h'; }
   A.secsTxt = secsTxt;
+  // settings that work but don't go together: said on the setup form, under the rules, and before the start. Nothing is refused.
+  // teams = how many there are, players = how many are expected to be sold (open spots or the pool, whichever is smaller)
+  A.cautions = function (set, teams, players) {
+    var o = [], turns = set.nomMode === 'turns', most = set.maxLots || (turns ? 0 : teams * set.nomPerTeam), awake = set.sleep && set.sleep.on ? 1 - ((set.sleep.to - set.sleep.from + 1440) % 1440) / 1440 : 1;
+    if (turns && !set.nomSecs) o.push('Turns have no time limit: when a team is away on its turn, the auction waits for it. Set a time to nominate.');
+    if (set.maxLots === 1 && set.openSecs >= 3600 && players > 1) {
+      var d = players * set.openSecs / 86400 / (awake || 1);
+      o.push('One player at a time with a clock of ' + secsTxt(set.openSecs) + ': ' + players + ' players would take at least ' + (d < 2 ? Math.ceil(d * 24) + ' hours' : Math.ceil(d) + ' days') + '. Let more players be up at once, or use a shorter clock.');
+    }
+    if (set.openSecs <= 900 && (most > 10 || (turns && !most && set.nomSecs && set.nomSecs * 6 < set.openSecs))) o.push('Many players can be up at once' + (most ? ' (' + most + ')' : '') + ' on a clock of ' + secsTxt(set.openSecs) + ': hard to follow. For a live evening, let only a few be up at once.');
+    if (set.openSecs >= 6 * 3600 && !(set.sleep && set.sleep.on)) o.push('There is no overnight pause, so players can be sold in the middle of the night.');
+    return o;
+  };
   function setVal(k, x) {
     if (x == null || x === '') return 'none';
     if (k === 'minBid' || k === 'step' || k === 'minSalary' || k === 'unit') return A.fmtM(x);
@@ -1027,13 +1046,17 @@
           if (S.turn && S.turn.ends) S.turn.ends = A.addAwake(nw, at, A.awakeBetween(old, at, S.turn.ends));
         }
         if (nw.nomMode !== old.nomMode && S.status === 'live') {
-          delete S.idle;
+          delete S.idle; delete S.owe;
           if (nw.nomMode === 'tokens') { S.turn = null; S.teams.forEach(function (x) { S.tok[x.t] = Math.max(0, nw.nomPerTeam - A.openBy(S, x.t)); }); }
           else { S.settings = nw; nextTurn(S, at, -1); }
         }
         // more (or fewer) nominations per team while it runs: every team gets the difference now, never under 0
         var more = S.status === 'live' && nw.nomMode === 'tokens' && old.nomMode === 'tokens' ? nw.nomPerTeam - old.nomPerTeam : 0;
-        if (more) S.teams.forEach(function (x) { S.tok[x.t] = Math.max(0, (S.tok[x.t] || 0) + more); });
+        // (one that is out on a player comes off when it would come back: giveTok)
+        if (more) S.teams.forEach(function (x) {
+          var have = (S.tok[x.t] || 0) - ((S.owe || {})[x.t] || 0) + more; S.tok[x.t] = Math.max(0, have);
+          if (have < 0) (S.owe = S.owe || {})[x.t] = -have; else if (S.owe) delete S.owe[x.t];
+        });
         S.settings = nw;
         if (keys.indexOf('caps') >= 0) recap(S);
         if (S.turn && keys.indexOf('nomSecs') >= 0) armTurn(S, at);
@@ -1134,7 +1157,7 @@
         L = lotOf(S, String(a.lot)); if (!L) return 'That lot is closed';
         S.lots.splice(S.lots.indexOf(L), 1);
         S.done.push({ id: L.id, pid: L.pid, nomBy: L.nomBy, at: L.at, by: null, bid: L.bid, pay: 0, term: 0, void: 1, ret: 1, soldAt: at });
-        if (set.nomMode === 'tokens' && !L.noTok && teamOf(S, L.nomBy)) S.tok[L.nomBy] = (S.tok[L.nomBy] || 0) + 1;
+        if (set.nomMode === 'tokens' && !L.noTok && teamOf(S, L.nomBy)) giveTok(S, L.nomBy);
         // the nomination set the nominator's max (at least the opening bid): a lot taken down as a mistake takes that with it,
         // or it would bid again the next time he's up. Other teams' maxes were their own choice and stay.
         if (S.maxes[L.nomBy]) delete S.maxes[L.nomBy][L.pid];
@@ -1162,6 +1185,7 @@
           // (a sale the commissioner entered gave none; one saved before sales noted it: whoever the rule says)
           var tt = d.tok != null ? d.tok : d.cm || d.noTok || set.nomMode !== 'tokens' ? '' : set.tokenTo === 'winner' ? d.by : d.nomBy;
           // (already spent on someone else: this lot then gives none when it closes, or the team would come out one ahead)
+          if (d.owe && teamOf(S, d.owe)) (S.owe = S.owe || {})[d.owe] = (S.owe[d.owe] || 0) + 1;
           if (teamOf(S, tt)) { if (S.tok[tt] > 0) S.tok[tt]--; else if (set.nomMode === 'tokens') R.noTok = 1; }
           logE(S, at, { k: 'reopen', cm: 1, l: R.id, p: R.pid, t: R.by, a: R.bid });
         } else {
@@ -1226,7 +1250,7 @@
           T.budget = a.budget;
         }
         if (a.spots != null && a.spots !== T.spots) { ch.push('open spots ' + T.spots + ' → ' + a.spots); T.spots = a.spots; }
-        if (a.tok != null && a.tok !== (S.tok[T.t] || 0)) { ch.push('nominations ' + (S.tok[T.t] || 0) + ' → ' + a.tok); S.tok[T.t] = a.tok; }
+        if (a.tok != null && a.tok !== (S.tok[T.t] || 0)) { ch.push('nominations ' + (S.tok[T.t] || 0) + ' → ' + a.tok); S.tok[T.t] = a.tok; if (S.owe) delete S.owe[T.t]; }
         if (a.name != null) { if (a.name.trim() !== T.name) { ch.push('renamed from ' + T.name + ' to ' + a.name.trim()); T.name = a.name.trim(); } }
         if (!ch.length) return 'Nothing changed';
         logE(S, at, { k: 'team', cm: 1, t: T.t, x: ch.join(', ') });

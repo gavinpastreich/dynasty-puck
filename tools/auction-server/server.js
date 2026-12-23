@@ -165,11 +165,16 @@ if (RESTORE || flag('--new-commish-password')) {
 }
 if (flag('--new-commish-password')) { newCommish(); process.exit(0); }
 if (RESTORE) {
-  let f = RESTORE;
-  if (f === 'latest') { const all = backupsByTime(); f = all.length ? path.join(DIR, 'backups', all[all.length - 1]) : ''; }
+  let f = RESTORE; const real = S && !S.settings.test;
+  // (the folder may also hold the backups of a test held here earlier: never those for the real auction)
+  if (f === 'latest') {
+    const all = backupsByTime(); while (real && all.length && (readJson(path.join(DIR, 'backups', all[all.length - 1]), { settings: {} }).settings || {}).test) all.pop();
+    f = all.length ? path.join(DIR, 'backups', all[all.length - 1]) : '';
+  }
   else if (!path.isAbsolute(f)) f = fs.existsSync(path.join(DIR, 'backups', f)) ? path.join(DIR, 'backups', f) : path.resolve(f);
   const B = readJson(f, null);
   if (!good(B)) { console.error('Not an auction backup: ' + (f || 'there are none in ' + path.join(DIR, 'backups'))); process.exit(1); }
+  if (real && B.settings.test) { console.error(path.basename(f) + ' is from a test auction, and the one in ' + DIR + ' is the real one: pick another backup'); process.exit(1); }
   restoreTo(B, path.basename(f));
   console.log('✅ Restored ' + path.basename(f) + ' (version ' + B.v + '). The auction is paused: the commissioner resumes it.');
   process.exit(0);

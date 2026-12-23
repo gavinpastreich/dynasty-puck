@@ -35,6 +35,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   if (ls && ls[t0[0]] != null) ok(Math.abs(t0[1] / 100 - (ls[t0[0]])) < 0.02, t0[0] + ' budget ' + t0[1] / 100 + ' matches HQ next-season space ' + JSON.stringify(ls[t0[0]]).slice(0, 80));
   // the bid rules, set in the setup form before the auction exists
   await cm.click('#aur-srules > summary');
+  // settings that don't go together are said under the rules as they are picked, and go away again
+  const caut = () => cm.$$eval('#aur-sf .aur-caut p', (x) => x.map((y) => y.textContent).join(' ')), kind = (x) => cm.selectOption('#aur-sf [name=nomMode]', x), c0 = await caut();
+  await kind('turns'); const c1 = await caut(); await cm.fill('#aur-sf [name=maxLots]', '1'); const c2 = await caut(); await cm.fill('#aur-sf [name=maxLots]', '0'); await kind('tokens');
+  ok(c0 === '' && /no time limit/.test(c1) && /One player at a time with a clock of 24 h/.test(c2) && (await caut()) === '', 'setup: warns about turns with no limit and one player at a time on a day-long clock');
   await cm.fill('#aur-sf [name=unit]', '0.1');
   await cm.fill('#aur-sf [name=maxBid]', '30');
   await cm.click('#aur-sf [data-rows=tiers]');
