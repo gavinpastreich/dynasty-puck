@@ -36,6 +36,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **Big buttons** (on a phone, while the auction runs): one player on the screen with one big **Bid** button. **Full room** goes back.
    - Back after a while away, a box at the top says what happened since. **Got it** clears it.
 3. **Nominate** when you have a nomination, or when it's your turn, with an opening bid of at least the minimum.
+   - Once the commissioner calls **Last players**, nobody new goes up: every page says so, queues wait, and bidding on the others goes on.
    - **My list**: tap ☆ by a player to follow him. It's private, and follows you to your other devices.
    - **Nomination queue**: tap **+ Queue** by a player and put them in your order. The room can just keep the list, put them up **as soon as you can nominate**, or
      (with turns) **only if my turn runs out**, with your phone off too. It never spends a nomination on a choice you didn't make. Private, like a max.
@@ -647,7 +648,7 @@ One folder, one server: a second one started on the same folder stops itself wit
    - Alerts come back with the backups folder too (`alerts-copy.json`). With only one backup file, managers turn 🔔 Alerts
      on again.
    - The backups folder holds the managers' alert email addresses: keep the off-machine copy private.
-10. **After**: End the auction, then Results: the downloads, **Make the 2027-28 sheet**, **Keep this auction**. Only then switch the server off. The rest, in order:
+10. **To end it**: **Last players** (nobody new goes up, and with the last one sold it's over), or **End the auction** with nobody up. Then Results: the downloads, **Make the 2027-28 sheet**, **Keep this auction**. Only then switch the server off. The rest, in order:
     [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
     **If anybody doubts a price or a winner**: `python3 tools/test/auction_referee.py <data folder>` (on a copy of the server's
     folder) plays every move again by rules written separately, and says ✅ or what it sees differently, player by player. With only

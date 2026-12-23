@@ -43,7 +43,7 @@ page that was **joined** to another has to be fitted in by hand from before the 
 |---|---|---|
 | NHL Team Stacks | Put away; the link opens Schedule Tools | `parked/stacks.js` |
 | Leaderboards | Put away; the link opens Players | `parked/leaders.js` |
-| NHL Standings | Put away; the link opens "What opponents give up" on Schedule Tools | `parked/nhlteams.js` |
+| NHL Standings | Put away; the link opens "What each team gives up" on Schedule Tools (tab Opponents) | `parked/nhlteams.js` |
 | Market Check | Put away; the link opens the Trade Value Chart | `parked/adp.js` |
 | Punt Planner | Put away; the link opens your team on Category Insights | `parked/punt.js` |
 | Shot Quality | In the Buy Low / Sell High table and on the player pages | `parked/shots.js` |
@@ -58,7 +58,7 @@ page that was **joined** to another has to be fitted in by hand from before the 
 | Draft Race | Draft Picks, "Who gets the top picks?" | `61cf180` |
 | Tale of the Tape | Rivalries, "Two teams" | `7fa0a50` |
 | Trophy Case | Record Book, "Badges" | `ee80f55` |
-| Awards & Wrapped | Record Book, "Season review" | `ee80f55` |
+| Awards & Wrapped | Record Book, "The season so far" | `ee80f55` |
 | Ice Time | Lines & Ice Time, "Ice time" | `b5dda1a` |
 | Transactions | League Feed, "Pickups & drops" | `0796812` |
 | Weekly Preview | The Weekly: a week not yet played opens as the preview | `0796812` |
