@@ -524,7 +524,10 @@
     if (top === '*') return '';
     if (top === null && U.store.get('newsSeen', '')) top = 'Traded cap space'; // dismissed back when a date was stored
     var i = top === null ? -1 : DP.NEWS.findIndex(function (x) { return x[1] === top; });
-    var items = DP.newsHtml(i < 0 ? DP.NEWS.length : i, 3);
+    // three of them: the newest, but the one that says where the pages went comes first for whoever hasn't seen it (older news
+    // that is new to a manager who last came before the menu changed)
+    var all = i < 0 ? DP.NEWS.length : i, m = DP.NEWS.findIndex(function (x) { return x[3] === 'tour?at=tour-went'; });
+    var items = m > 0 && m < all ? DP.newsHtml(m + 1, 1, m) + DP.newsHtml(Math.min(all, m), 2) : DP.newsHtml(all, 3);
     if (!items) return '';
     return '<div class="callout" id="newscard"><div style="display:flex;gap:8px;align-items:baseline"><b>New on the site</b><span class="u-right nw"><a class="small" href="#/data">all updates</a> <button class="btn sm" data-act="news-seen">Got it</button></span></div><ul class="u-ul u-mts small">' + items + '</ul></div>';
   };
