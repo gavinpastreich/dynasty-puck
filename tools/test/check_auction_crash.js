@@ -201,6 +201,10 @@ const parts = {
     // state.json and base.json both damaged: the last backup, which is the one --restore made of what it replaced
     await s.kill(); fs.writeFileSync(path.join(s.dir, 'state.json'), '{'); fs.writeFileSync(path.join(s.dir, 'base.json'), '{'); await s.start(); await check('after the last backup had to do', ['A bids 120', 'A writes', 'C bids 140'], 140, 'T3');
     await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said);
+    // a move the page was told never got here: still crossed out after a restart
+    await s.start(); const lt = mid(), q1 = await s.call('POST', '/api/moved', s.tok.T4, { mid: lt }); await s.kill(); await s.start();
+    const lr = await s.act('T4', { type: 'chat', text: 'an hour late' }, lt), q2 = await s.call('POST', '/api/moved', s.tok.T4, { mid: lt });
+    ok(q1.ok && !q1.known && !lr.ok && /too late/.test(lr.err) && !q2.known && !q2.done && !(await chats('an hour late')), 'a move that was crossed out stays out after a restart: ' + JSON.stringify([lr.ok, lr.err, q2.known])); await s.kill();
     // a folder from before the server kept this file: it starts, and the moves in its records count once
     fs.rmSync(path.join(s.dir, 'moves.json'), { force: true }); await s.start(); const n = mid(); await s.act('T4', { type: 'chat', text: 'an older folder' }, n); await s.kill(); fs.rmSync(path.join(s.dir, 'moves.json'), { force: true });
     await s.start(); ok((await s.act('T4', { type: 'chat', text: 'an older folder' }, n)).ok && (await chats('an older folder')) === 1, 'a folder without moves.json starts, and a move in its records counts once'); await s.kill();
@@ -237,6 +241,24 @@ const parts = {
       await s.kill();
     }
     await s.start(); ok((await s.act('T1', { type: 'chat', text: 'all well' })).ok, 'and all is well once there is room'); await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said);
+    // no room for longer than the pause after an outage: nobody could bid meanwhile, so the clocks stopped when it began
+    await s.start({ pause: 5 }); await s.act('cm', { type: 'cm.resume' }); await s.act('cm', { type: 'cm.clock', lot: 'L1', secs: 60 }); await s.msg({ full: 1 }); const t0 = Date.now(); await s.act('T1', { type: 'chat', text: 'x' }); await sleep(5600); await s.msg({});
+    const pv = await until(async () => { const x = await s.view(s.cm); return x.paused && x; }, 5000), L = pv && pv.lots.find((x) => x.id === 'L1');
+    ok(pv && /couldn't save to its disk/.test(pv.paused.why) && Math.abs(pv.paused.at - t0) < 700 && L && L.ends - pv.paused.at > 59000 && L.ends - pv.paused.at <= 61000, 'a disk full for longer than the limit: the auction is paused from the moment it filled up: ' + (pv ? pv.paused.why + ', ' + Math.round((L.ends - pv.paused.at) / 1000) + ' s left of 60' : 'not paused'));
+    await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said);
+    // one file operation fails part way through a restore, a test started over, a setup: refused, everything is as it was, and it goes on
+    const z = await auction('disk/two', { test: true, bots: false }), bk = (await z.call('POST', '/api/backup-now', z.cm)).file; await z.act('T1', { type: 'bid', lot: 'L1', amt: 150 });
+    for (const [what, p, b] of [['a restore', '/api/restore', { file: bk }], ['a test started over', '/api/test-reset', {}], ['a setup', '/api/setup', { key: z.key, setup: Object.assign(doc(), { id: 'second' }), confirm: 'START OVER', commishPassword: CPW }]]) {
+      const bad = [], steps = p === '/api/setup' ? [2, 5, 8, 11, 14, 17, 20, 999] : Array.from({ length: 60 }, (x, i) => i + 1); let n = 0, r = null;   // (ten setups in 15 minutes is the limit)
+      for (const k of steps) {
+        const a = await z.view(z.cm); await z.msg({ fail: k }); r = await z.call('POST', p, z.cm, b); const at = (await z.msg({ ops: 1 })).list[k - 1]; await z.msg({}); if (r.ok) break;
+        n++; const c = await z.view(z.tok.T1), m = await z.act(TEAMS[k % 4], { type: 'max', pid: 'p20', amt: 200 + 10 * k });
+        if (r.http !== 503 || !c || c.v !== a.v || c.lots.length !== a.lots.length || !m.ok || !z.verify()) bad.push(k + ' (' + at + '): ' + JSON.stringify([r.http, c && c.v, a.v, m.err, z.said]));
+      }
+      ok(r.ok && n >= 7 && !bad.length, what + ' where the disk fails once, ' + n + ' different places: nothing is changed and the auction goes on ' + bad.slice(0, 3).join('; '));
+      if (p === '/api/restore') { await z.act('cm', { type: 'cm.resume' }); await z.act('T1', { type: 'bid', lot: 'L1', amt: 150 }); }
+    }
+    await z.kill(); ok(z.verify(), '...and the records rebuild it: ' + z.said);
   },
   // ---------------------------------------------------------------- files damaged on the disk
   async files() {
@@ -260,7 +282,15 @@ const parts = {
     await each('state.json gone', (d) => fs.unlinkSync(st(d)), (r) => same(r, 'state.json gone'));
     await each('records.jsonl behind state.json', (d) => { const l = fs.readFileSync(rc(d), 'utf8').trim().split('\n'); fs.writeFileSync(rc(d), l.slice(0, -2).join('\n') + '\n'); }, (r) => same(r, 'records.jsonl behind state.json (a power cut, a copy made while running)'));
     await each('records.jsonl gone', (d) => fs.unlinkSync(rc(d)), (r) => same(r, 'records.jsonl gone'));
-    await each('base.json gone', (d) => fs.unlinkSync(path.join(d, 'base.json')), (r) => same(r, 'base.json gone'));
+    await each('base.json gone', (d) => fs.unlinkSync(path.join(d, 'base.json')), async (r, d) => {
+      await same(r, 'base.json gone'); await r.start(); await r.call('POST', '/api/act', s.tok.T1, { a: { type: 'chat', text: 'and on' } }); await r.kill();
+      const n = fs.readdirSync(d).filter((x) => /^records-aside-/.test(x)).length; ok(n === 1 && r.verify(), 'base.json gone: the records start again once, not at every move or start (' + n + '); ' + r.said);
+    });
+    // state.json gone and a record in the middle damaged: as it was just before that one, and the records start again from there
+    await each('state.json gone, a record damaged', (d) => { fs.unlinkSync(st(d)); const l = fs.readFileSync(rc(d), 'utf8').trim().split('\n'); l[l.length - 2] = l[l.length - 2].slice(0, 40); fs.writeFileSync(rc(d), l.join('\n') + '\n'); }, async (r) => {
+      const v = await r.view(s.cm), log = (await r.call('GET', '/api/log?after=0', s.cm)).log; ok(v && v.lots.find((l) => l.id === 'L1').bid === 150 && !log.some((e) => e.x === 'since the backup'), 'state.json gone and a record damaged: the auction as it was just before that record');
+      ok((await r.call('POST', '/api/act', s.tok.T1, { a: { type: 'chat', text: 'on we go' } })).ok, '...and it goes on'); await r.kill(); ok(r.verify(), '...and verifies: ' + r.said);
+    });
     await each('alive empty', (d) => fs.writeFileSync(path.join(d, 'alive'), ''), (r) => same(r, 'alive empty'));
     await each('a torn last record', (d) => fs.appendFileSync(rc(d), '{"at":17'), (r) => same(r, 'a torn last record'));
     // both the state and its records damaged: the last backup, paused, saying so
@@ -268,7 +298,7 @@ const parts = {
       const v = await r.view(s.cm); ok(v && v.paused && /^Restored from a backup/.test(v.paused.why) && v.lots.find((l) => l.id === 'L1').bid === 150, 'state.json and base.json damaged: the last backup, paused (' + (v && v.paused && v.paused.why) + ')');
     });
     // sign-ins and passwords
-    await each('access.json damaged', (d) => fs.writeFileSync(path.join(d, 'access.json'), '{"teams":'), async (r) => { ok((await r.call('GET', '/api/me', s.tok.T1)).ok && (await r.call('POST', '/api/login', null, { team: 'T2', password: s.pw.T2 })).ok, 'access.json damaged: the copy in backups/ keeps every sign-in and password'); });
+    await each('access.json damaged', (d) => fs.writeFileSync(path.join(d, 'access.json'), '{"teams":'), async (r) => { ok((await r.call('GET', '/api/me', s.tok.T1)).ok && (await r.call('POST', '/api/login', null, { team: 'T2', password: s.pw.T2 })).ok, 'access.json damaged: the copy in backups/ keeps every sign-in and password'); ok(fs.readdirSync(r.dir).some((x) => /^access\.json\.bad-/.test(x)), '...and the damaged file is kept aside'); });
     await each('access.json lost with its copy', (d) => { fs.unlinkSync(path.join(d, 'access.json')); try { fs.unlinkSync(path.join(d, 'backups', 'access-copy.json')); } catch (e) { /* none */ } }, async (r) => { await wayIn(r, 'access.json and its copy lost'); });
     await each('a commissioner who lost the password', () => {}, async (r, d) => { await r.kill(); ok(r.run('--new-commish-password') === 0, '--new-commish-password: ' + r.said); r.out0 = r.said; await r.start(); const pw = (/PASSWORD: (\S+)/.exec(r.out0) || [])[1], li = await r.call('POST', '/api/login', null, { team: '*commish*', password: pw || '' }); ok(li.ok, 'a lost commissioner password: the new one works'); ok((await r.call('GET', '/api/me', s.tok.T1)).ok, '...and the teams stay signed in'); });
   },
