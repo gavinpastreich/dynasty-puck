@@ -17,7 +17,7 @@ const ROOT = path.join(__dirname, '..', '..'), arg = process.argv.slice(2), opt 
 const G = {
   numbers: ['check_trade', 'check_season', 'check_weekly', 'check_proj', 'check_draft', 'check_radar', 'check_deals', 'check_scoreboard', 'check_gate',
     'check_fantrax.py', 'check_pbpcor.py', 'check_avail.py', 'check_dfo.py', 'check_depthlog.py', 'check_nhlmoves.py', 'check_gamelog.py', 'check_nhlteams.py', 'check_live.py', 'check_wjclog.py'],
-  pages: [...sweep(3), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]), ['interact_check'], ['links_check'], ['agree_check'], ['monkey_check'], ['quick_check'], ['moved_check'], ['wjcday_check'], ['live_fx_check'], ['days_check'], ['baddata_check']],
+  pages: [...sweep(3), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]), ['a11y_check', ['--phone']], ['a11y_check', ['--desk']], ['a11y_check', ['--keys']], ['speed_check'], ['interact_check'], ['links_check'], ['agree_check'], ['monkey_check'], ['quick_check'], ['moved_check'], ['wjcday_check'], ['live_fx_check'], ['days_check'], ['baddata_check']],
   auction: ['check_auction_core', 'check_auction_random', 'check_auction_mocks', 'check_auction_server', 'check_auction_alerts', 'check_auction_testnight', 'check_auction_security', 'check_auction_days', 'check_auction_crash',
     ['auction_browser_check', [], 2], 'auction_network_check', 'auction_rules_browser_check', 'auction_manager_browser_check', 'auction_plan_browser_check', 'auction_guard_browser_check', 'auction_turns_browser_check',
     'auction_entry_browser_check', 'auction_game_browser_check', 'auction_testnight_browser_check', 'check_auction_roundtrip'],
