@@ -54,6 +54,7 @@
   var whose = function (k) { var t = k.slice(k.search(/[_:]/) + 1); return t === DP.state.team ? '' : ' (' + U.teamName(t) + ')'; };
   DP.SETUP = [
     { k: 'team', g: 'you', d: null, say: function (v) { return 'your team (' + U.teamName(v) + ')'; }, ok: function (v) { return team(v) ? v : undefined; } },
+    { k: 'mycats', g: 'you', d: {}, say: function (v) { return 'the categories you\'re giving up (' + Object.keys(v).map(function (t) { return DP.mycats.names(v[t]) + (t === DP.state.team ? '' : ' for ' + U.teamName(t)); }).join('; ') + ')'; }, ok: function (v) { return obj(v) && DP.mycats ? DP.mycats.clean(v) : undefined; } },
     { k: 'startPage', g: 'you', d: '', say: function () { return 'the page the site opens on'; }, ok: function (v) { return v === '' || pageOk(v) ? v : undefined; } },
     { k: 'favs', g: 'you', d: [], say: function (v) { return many(v.length, 'favorite page', 'favorite pages'); }, ok: list(pageOk, 40) },
     { k: 'tabs', g: 'you', d: null, say: function () { return 'the tabs at the bottom of a phone'; }, ok: function (v) { var a = list(pageOk, 4)(v); return a && a.length === 4 ? a : undefined; } },
@@ -203,6 +204,7 @@
     var fv = DP.favs(), bar = (U.qs('#tabbar') || {}).innerHTML || '';
     return '<div class="card"><h2>' + ui.icon('jersey') + 'You' + back('you') + '</h2>' +
       line('<label for="set-team">Your team</label>', ui.teamSelect('set-team', DP.state.team, 'None: just browsing'), DP.state.team ? 'Your lineup, needs, matchups and cap follow ' + U.teamChip(DP.state.team) : 'Pick one and the site shows its lineup, needs, matchups and cap.') +
+      line('Your categories', DP.state.team ? DP.mycats.line(DP.state.team, { always: true, bare: true }) : '<span class="small muted">Pick a team first.</span>', 'Giving some up on purpose? Pickups and trade ideas then go by the others.') +
       line('<label for="set-start">The site opens on</label>', '<select id="set-start">' + pages(DP.startPage()) + '</select>', 'When you open it without a link to a page.') +
       line('Tabs on a phone', '<span class="set-tabs">' + DP.tabRoutes().map(function (r, i) { return '<select data-bar="' + i + '" aria-label="Tab ' + (i + 1) + ' at the bottom of a phone">' + pages(r) + '</select>'; }).join('') + '</span>', '<span class="set-bar" aria-hidden="true">' + bar.replace(/<(a|button)\b[^>]*>/g, '<span>').replace(/<\/(a|button)>/g, '</span>') + '</span>') +
       line('Favorites', '<span class="set-favs">' + fv.map(function (r) { return '<button type="button" class="btn sm" data-unfav="' + esc(r) + '" aria-label="Remove ' + esc(DP.pageInfo(r)[2]) + ' from favorites">' + esc(DP.pageInfo(r)[2]) + ' ✕</button>'; }).join('') +
@@ -268,7 +270,7 @@
       });
       on('#set-calm', 'change', function (x) { var L = Object.assign({}, S.get('look', {})); if (x.checked) L.calm = 1; else delete L.calm; S.set('look', L); DP.applyLook(); });
       on('#set-live', 'change', function (x) { S.set('liveOff', !x.checked); if (DP.live && DP.live.start) DP.live.start(); });
-      on('[data-reset]', 'click', function (x) { var g = x.dataset.reset; reset(g.split(' '), { you: 'Start page, tabs and favorites are back to normal', look: 'The look is back to normal', how: 'Back to normal', mine: 'My Page, watchlist, tags, notes and plans cleared' }[g] || 'Every choice is back to normal', g === 'mine' || g.length > 5); });
+      on('[data-reset]', 'click', function (x) { var g = x.dataset.reset; reset(g.split(' '), { you: 'Start page, tabs, favorites and your categories are back to normal', look: 'The look is back to normal', how: 'Back to normal', mine: 'My Page, watchlist, tags, notes and plans cleared' }[g] || 'Every choice is back to normal', g === 'mine' || g.length > 5); });
       on('#set-prev', 'click', function () { var p = S.get(PREV, null); if (p) { S.del(PREV); restore(p.was); U.toast('Your setup from before is back'); } });
       on('#set-in', 'submit', function (x, e) { e.preventDefault(); offer(U.qs('#set-code', el).value); });
       on('#set-open', 'click', function () { U.qs('#set-file', el).click(); });

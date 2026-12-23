@@ -63,14 +63,14 @@
   DP.pages.fa = {
     title: 'Free Agents',
     render: function (el, hsh) {
-      var E = DP.E, me = hsh.q.team || DP.state.team;
+      var E = DP.E, me = hsh.q.team || DP.state.team, P = DP.mycats.on(me);   // P: the categories this team gives up (your own only)
       var fas = E.P.filter(function (p) { return !p.gm && p.r && p.projGP >= 5; });
       var h = '<div class="page-head"><h1>' + ui.icon('fa') + 'Free-Agent Finder</h1><p class="sub">' + fas.length + ' unowned players with a ' + DP.sy(0) + ' projection' + (me ? ', ranked by fit for ' + U.teamChip(me, { b: 1 }) + ': the change in your expected ' + DP.sy(0) + ' category wins if you add the player (your lineup re-optimized every week, replacing whoever he bumps).' : '. Pick a team to rank them by fit.') + '</p></div>';
       if (E.seasonOver()) h += '<div class="callout">The ' + DP.sy(0) + ' season is over: the numbers here are that season\'s. For who is worth signing next, see the prices in the <a href="#/offseason?tab=auction">Offseason Planner</a>.</div>';
       h += '<div class="controls"><label>Fit for ' + ui.teamSelect('fa-team', me, 'No team (rank by WAR)') + '</label><span class="small muted" id="fa-status"></span></div>';
       if (me) {
-        var s = DP.teamSummary()[me], order = E.CATS.map(function (c, i) { return i; }).sort(function (a, b) { return s.z[a] - s.z[b]; });
-        h += '<div class="callout">Weakest categories for ' + esc(U.teamName(me)) + ': ' + order.slice(0, 5).map(function (c) { return '<b>' + esc(E.CATS[c].l) + '</b> (' + U.ord(s.rank[c]) + ')'; }).join(', ') + '. The fit score already weights these by how often they swing your matchups.</div>' + '<div id="fa-ctx"><div class="callout fa-wait1 muted">Working out what a category win is worth to your team…</div></div>';
+        var s = DP.teamSummary()[me], order = E.CATS.map(function (c, i) { return i; }).filter(function (c) { return P.indexOf(E.CATS[c].k) < 0; }).sort(function (a, b) { return s.z[a] - s.z[b]; });
+        h += '<div class="callout">Weakest categories for ' + esc(U.teamName(me)) + ': ' + order.slice(0, 5).map(function (c) { return '<b>' + esc(E.CATS[c].l) + '</b> (' + U.ord(s.rank[c]) + ')'; }).join(', ') + '. The fit score already weights these by how often they swing your matchups.</div>' + DP.mycats.line(me, { always: true, say: 'The fit leaves them out; WAR counts all ' + E.NC + '.' }) + '<div id="fa-ctx"><div class="callout fa-wait1 muted">Working out what a category win is worth to your team…</div></div>';
       }
       // the list below comes with the depth-chart log a moment later: its card holds the place, so the table doesn't jump
       var rise = '<div class="u-mb card fa-wait2"><h2>Free agents on the rise</h2><div class="hint">The Breakout Watch signal for every age: producing above their projection, a bigger role on the depth chart, recent promotions, more ice time than last season and a hot two weeks. A reason to look closer, not a forecast.</div>';
@@ -99,8 +99,8 @@
             { l: 'Status', opts: [['', 'All'], ['wv', 'On waivers'], ['young', 'Age ≤ 23']], fn: function (p, v) { return v === 'wv' ? p.wv : (p.age || 30) <= 23; } }],
           cols: [
             { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'pos', l: 'Pos', v: function (p) { return p.slot; }, f: ui.pos },
-            me ? { k: 'fit', l: 'Fit (Δ cat W)', cls: 'num', title: 'Change in expected ' + DP.sy(0) + ' category wins for your team', v: function (p) { return p._fit !== undefined ? p._fit : null; }, f: function (p) { return p._fit !== undefined ? '<b>' + ui.delta(p._fit, 1) + '</b>' : '<span class="faint" title="Being worked out">…</span>'; } } : null,
-            me ? { k: 'helps', l: 'Helps most', v: null, f: function (p) { if (!p._by) return ''; return '<span class="small">' + p._by.map(function (x, c) { return [c, x]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).filter(function (x) { return x[1] > 0.05; }).map(function (x) { return esc(E.CATS[x[0]].l); }).join(', ') + '</span>'; } } : null,
+            me ? { k: 'fit', l: 'Fit (Δ cat W)', cls: 'num', title: 'Change in expected ' + DP.sy(0) + ' category wins for your team' + (P.length ? ', without ' + DP.mycats.names(P) : ''), v: function (p) { return p._fit !== undefined ? p._fit : null; }, f: function (p) { return p._fit !== undefined ? '<b>' + ui.delta(p._fit, 1) + '</b>' : '<span class="faint" title="Being worked out">…</span>'; } } : null,
+            me ? { k: 'helps', l: 'Helps most', v: null, f: function (p) { if (!p._by) return ''; return '<span class="small">' + p._by.map(function (x, c) { return [c, x]; }).filter(function (x) { return P.indexOf(E.CATS[x[0]].k) < 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).filter(function (x) { return x[1] > 0.05; }).map(function (x) { return esc(E.CATS[x[0]].l); }).join(', ') + '</span>'; } } : null,
             { k: 'WAR', l: 'WAR', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR, p); } },
             { k: 'l14', l: 'Last 14 days', cls: 'num', title: 'Last 14 days of NHL games vs his projection, in our categories (goalies: goals saved vs projected save %). Hot & Cold page.', v: function (p) { var f = DP.formOf ? DP.formOf(p) : null; return f ? (f.kind === 'S' ? f.pct : f.gsax / 10) : null; }, f: function (p) { var f = DP.formOf ? DP.formOf(p) : null; if (!f) return '<span class="faint">–</span>'; return (DP.formBadge(p) || '') + ' <span class="small">' + (f.kind === 'S' ? (f.pct === null ? '' : ui.delta(f.pct * 100, 0) + '%') : U.sgn(f.gsax, 1) + ' GSAx') + '</span>'; } },
             // season totals are expected values (82.2 games, 14.28 goals): shown whole, sorted on the exact figure
@@ -127,7 +127,7 @@
       var alive = function () { return el._faTok === tok && !!U.qs('#fa-t', el); };   // the page was left or drawn again (another team)
       setTimeout(function () {
         U.inTurns(queue, function (p, i) {
-          var g = E.gain(me, [p], []); p._fit = g.total; p._by = g.byCat;
+          var g = E.gain(me, [p], []); p._fit = P.length ? DP.mycats.kept(g.byCat, P) : g.total; p._by = g.byCat;
           if ((i + 1) % 20 === 0 && i + 1 < queue.length) { var st = U.qs('#fa-status', el); if (st) st.textContent = 'Working out each player\'s fit: ' + (i + 1) + ' of ' + queue.length + '…'; }
         }, function () {
           draw();

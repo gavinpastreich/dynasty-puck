@@ -112,7 +112,7 @@
         (H.check ? '<details class="fine u-pad u-padb small muted"><summary>How these compare with Fantrax</summary><p>The rebuilt category records differ from the Fantrax standings on ' + H.check.diff + ' of ' + H.check.of + ' team-category results (Cor is counted from the NHL play-by-play, not Fantrax\'s own records, so near-ties in Cor can flip).' + (H.check.fx ? ' Weekly scores and the standings use Fantrax\'s official score for each matchup (' + H.check.fx + ' on file; ' + H.check.off + ' differ from the rebuild by a category or so).' : '') + '</p></details>' : '') + '</div>';
 
       // ---------------- my team
-      if (me && E.rosters[me]) h += '<div data-tv="mine">' + myTeam(me, S) + partners(me, S) + '</div>';
+      if (me && E.rosters[me]) h += '<div data-tv="mine"><div id="my-cats">' + DP.mycats.line(me, { always: true, say: 'They aren\'t a need below.' }) + '</div>' + myTeam(me, S) + partners(me, S) + '</div>';
       else h += '<div class="u-mt callout" data-tv="mine">Pick your team above to see your category report and how all 13 other teams line up as trade partners.</div>';
 
       // ---------------- drill-down
@@ -132,16 +132,24 @@
     }
   };
 
+  // the ranks with the categories you give up (mycats.js, your own team only): one of those is never something you need, so your
+  // rank in it counts as average at worst. What you have in it is still something to offer
+  function mySide(me, S) {
+    var E = DP.E, L = DP.mycats ? DP.mycats.on(me) : []; if (!L.length) return S;
+    var mid = (E.teams.length + 1) / 2, R = Object.assign({}, S.rank); R[me] = S.rank[me].map(function (r, c) { return L.indexOf(E.CATS[c].k) >= 0 ? Math.min(r, mid) : r; });
+    return Object.assign({}, S, { rank: R });
+  }
   // ------------------------------------------------------------ your team, category by category
   function myTeam(me, S) {
     var E = DP.E, H = S.hist, P = S.proj, nT = E.teams.length, strongN = Math.ceil(nT * 0.3), weakN = nT - strongN + 1;
-    var rows = E.CATS.map(function (cat, c) { return { c: c, cat: cat, r: S.rank[me][c] }; });
+    var rows = E.CATS.map(function (cat, c) { return { c: c, cat: cat, r: S.rank[me][c] }; }), gone = DP.mycats.on(me);
     var h = '<div class="u-mt card"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ', category by category</h2><div class="hint">Verdict uses the basis chosen above. "Who to call" lists the teams strongest where you need help (when you need it) or weakest where you have plenty (when it\'s a strength).</div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Category</th><th>Verdict</th>' + (H.nReg ? '<th class="num">So far /wk</th><th class="num">Rank</th><th class="num">Record</th><th class="num" title="All-play: each week, the share of the other teams your number beat that same week, averaged over the weeks played (not the same as Category Thresholds\' column, which compares your average with every team-week)">All-play</th>' : '') + '<th class="num">Rest of season /wk</th><th class="num">Rank</th><th>Who to call</th></tr></thead><tbody>' +
       rows.map(function (x) {
-        var c = x.c, v = x.r <= strongN ? ['good', 'Strength'] : x.r >= weakN ? ['bad', 'Need'] : ['info', 'Middle'];
+        var c = x.c, v = x.r <= strongN ? ['good', 'Strength'] : x.r >= weakN ? ['bad', 'Need'] : ['info', 'Middle'], up = gone.indexOf(x.cat.k) >= 0;
+        if (up) v = ['', 'Giving up'];
         var others = E.teams.filter(function (t) { return t !== me; });
-        var call = x.r >= weakN ? others.slice().sort(function (a, b) { return S.rank[a][c] - S.rank[b][c]; }).slice(0, 3).map(function (t) { return esc(U.teamAbbr(t)) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(', ')
+        var call = up && x.r > strongN ? '' : x.r >= weakN ? others.slice().sort(function (a, b) { return S.rank[a][c] - S.rank[b][c]; }).slice(0, 3).map(function (t) { return esc(U.teamAbbr(t)) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(', ')
           : x.r <= strongN ? others.slice().sort(function (a, b) { return S.rank[b][c] - S.rank[a][c]; }).slice(0, 3).map(function (t) { return esc(U.teamAbbr(t)) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(', ') : '';
         return '<tr><td class="cw-s"><a class="catlnk" href="' + U.hash('cats', null, { v: S.mode, cat: c, team: me, view: 'drill' }) + '"><b>' + esc(x.cat.l) + '</b></a> <span class="faint small">' + esc(x.cat.name) + '</span></td><td><span class="badge ' + v[0] + '">' + v[1] + ' · ' + U.ord(x.r) + '</span></td>' +
           (H.nReg ? '<td class="num">' + fmt(c, H.avg[me][c]) + '</td><td class="num">' + U.ord(H.rankT[me][c]) + '</td><td class="num">' + recTxt(H.rec[me][c]) + '</td><td class="num">' + U.pct(H.ap[me][c]) + '</td>' : '') +
@@ -156,7 +164,7 @@
 
   // ------------------------------------------------------------ all 13 trade partners
   function partners(me, S) {
-    var E = DP.E, fits = E.teams.filter(function (t) { return t !== me; }).map(function (t) { return E.partnerFit(me, t, S); }).sort(function (a, b) { return b.score - a.score; });
+    var E = DP.E, SM = mySide(me, S), fits = E.teams.filter(function (t) { return t !== me; }).map(function (t) { return E.partnerFit(me, t, SM); }).sort(function (a, b) { return b.score - a.score; });
     var max = Math.max.apply(null, fits.map(function (f) { return f.score; })) || 1;
     var chip = function (x, mine) { return '<span class="catchip" title="' + esc(E.CATS[x.c].name + ': they rank ' + U.ord(x.theirs) + ', you rank ' + U.ord(x.mine)) + '"><b>' + esc(E.CATS[x.c].l) + '</b> ' + U.ord(mine ? x.mine : x.theirs) + '</span>'; };
     var pl = function (m) { return ui.plink(m.p) + ' <span class="faint small">' + m.top.map(function (c) { return esc(E.CATS[c].l); }).join(', ') + ' · ' + U.fmt(m.p.DV, 1) + '</span>'; };
@@ -208,7 +216,7 @@
 
   // top partners for the Team Hub card
   DP.partnersBrief = function (me, n) {
-    var E = DP.E, S = E.catStrength('blend');
+    var E = DP.E, S = mySide(me, E.catStrength('blend'));
     return E.teams.filter(function (t) { return t !== me; }).map(function (t) { return E.partnerFit(me, t, S); }).sort(function (a, b) { return b.score - a.score; }).slice(0, n || 3);
   };
 })();
