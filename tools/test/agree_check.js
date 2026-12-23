@@ -86,7 +86,7 @@ function install() {
   A.tables = (spec) => {
     const out = [];
     document.querySelectorAll('#main table').forEach((t) => {
-      const ths = [...t.querySelectorAll('thead tr:last-child th')], hs = ths.map((h) => A.txt(h).replace(/\s*[▾▴]\s*$/, ''));
+      const ths = [...t.querySelectorAll('thead tr:last-child th')], hs = ths.map((h) => A.txt(h).replace(/\s*[▾▴]\s*$/, '').replace(/ · \$[\d.]+M$/, ''));   // (the Cap page's headings carry that season's cap)
       const sp = spec.find((x) => hs.includes(x[0])); if (!sp) return;
       t.querySelectorAll('tbody tr').forEach((r) => {
         const cells = [...r.cells]; if (cells.length < 2 || cells.length !== hs.length) return;
@@ -270,7 +270,7 @@ function install() {
 
     await go('mypage'); s = await text();
     one('mypage', T0 + 'live win chance', s, /(\S+%) to win the week/);
-    if ((m = s.match(/you project ([\d.]+) cats, optimal ([\d.]+) \((\S+?)\)/))) { add('mypage', T0 + 'lineup as set, expected cats', m[1]); add('mypage', T0 + 'best lineup, expected cats', m[2]); add('mypage', T0 + 'expected cats the lineup fix adds', m[3].replace(/^[-−–+]/, '')); }
+    if ((m = s.match(/you project ([\d.]+) cats, the best lineup ([\d.]*\d)/))) { add('mypage', T0 + 'lineup as set, expected cats', m[1]); add('mypage', T0 + 'best lineup, expected cats', m[2]); }
     await go('offseason?team=' + encodeURIComponent(t)); (await page.evaluate(() => __AG.tiles())).forEach(([l, v]) => { if (/^Cap space 20/.test(l)) add('offseason', T0 + 'space for the auction', v); if (/^Most on one player/.test(l)) add('offseason', T0 + 'max auction bid', v); if (/^Open spots/.test(l) && /^\d+$/.test(v)) add('offseason', T0 + 'open spots', v); });
     await go('trade?t=' + encodeURIComponent(t)); (await page.evaluate(() => { const o = []; document.querySelectorAll('#main select').forEach((x) => { if ([...x.options].some((q) => /· value/.test(q.textContent))) o.push([...x.options].map((q) => [q.value, q.textContent])); }); return o[0] || []; })).forEach(([v, x]) => {
       let q = x.match(re('^(20\\d\\d R\\d)(?: \\(TEAM\\))? · ~#(\\d+) · value (-?[\\d.]+)')); if (q) { const k = 'pick ' + q[1] + ' of ' + (q[2] ? NAME[q[2]] : t); add('trade', k + ' | owner', t, 'text'); add('trade', k + ' | slot', q[3]); add('trade', k + ' | value', q[4]); return; }
