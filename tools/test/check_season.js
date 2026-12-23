@@ -204,7 +204,7 @@ if (lw !== null) E.teams.forEach((t) => {
 // this opponent only make them when they get more than a wash; otherwise it is the best lineup without them. Worked out here again
 if (lw !== null) (function () {
   const full = lim, wash = E.WASH, on = (p) => p.fs === 'A' || p.fs === 'R', starters = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id).sort().join();
-  let n = 0, few = 0;
+  let n = 0, few = 0, warned = 0;
   const same = (t) => {
     const ros = E.rosters[t], c = DP.lineupChk(t, lw), op = E.opponent(t, lw); if (!c) return;
     const off = {}; ros.forEach((p) => { if (!on(p)) off[p.id] = 1; });
@@ -219,6 +219,9 @@ if (lw !== null) (function () {
     ok(starters(c.opt) === starters(pick) && near(c.eOpt, exp(pick)), `${t}: call-ups worth ${over ? (exp(best) - exp(stay)).toFixed(3) : 'nothing to weigh'}: ${small ? 'left out' : 'made'}`);
     if (pick === best) ok(!c.room === !(over && !small) && (!c.room || c.room.over === ros.filter(on).length + nUp - full), `${t}: ${over && !small ? 'says who has to go' : 'nobody has to go'}`);
     ok(!small || (!c.gradRisk.length && !c.irCap && c.start.every((x) => on(x.p))), `${t}: nobody to call up, so no graduation or cap warning`);
+    // the graduation warning: everyone the lineup calls up from the minors who has graduated, or does this season, and nobody else
+    const gr = c.start.map((x) => x.p).filter((p) => p.fs === 'M' && p.ct === 'MNR' && (E.graduation(p).status === 'graduated' || E.graduation(p).week !== null));
+    ok(c.gradRisk.map((x) => x.p.id).join() === gr.map((p) => p.id).join(), `${t}: ${gr.length ? 'a graduation warning for the player called up' : 'no graduation warning'}`); if (gr.length) warned++;
     const X = DP.scoutData(t, lw); if (!X) return;
     const up = X.T.tuned.lu.F.concat(X.T.tuned.lu.D, X.T.tuned.lu.G).filter((x) => !on(x.p)).length;
     if (up && ros.filter(on).length + up > full) { const b = E.sum(E.matchupProbs(stay, X.B).map((x) => x.w + x.t / 2)); ok(X.T.eTuned >= b + wash - 1e-9, `${t}: the call-ups to beat ${X.opp} get ${(X.T.eTuned - b).toFixed(3)} more than nobody called up`); }
@@ -232,6 +235,7 @@ if (lw !== null) (function () {
     });
   });
   ok(n >= E.teams.length, `lineup check: every team looked at (${n})`);
+  if (!warned) console.log('lineup check: nobody graduating to call up on these rosters, so the warning itself went untested');
   if (!few) console.log('lineup check: no call-ups worth next to nothing on these rosters, so that case went untested');   // the rosters' luck, not a fault
 })();
 
