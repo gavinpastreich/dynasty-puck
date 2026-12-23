@@ -564,6 +564,13 @@ if (V) {
   const id0 = Object.keys(V.p)[0], last = V.dates.length - 1;
   ok(Object.keys(V.p).every((id) => { const v = V.p[id].v[last], x = DP.valueNow(id), p = E.byId[id]; return v === null ? x === null : Math.abs(x - v) < 0.0051 && (!p || Math.abs(p.DV - v) > 0.0051 || x === p.DV); }), 'valueNow: the value every other page shows, not the file\'s two decimals');
   ok(DP.valueAt(id0, '2000-01-01') === V.p[id0].v[0] && DP.valueAt(id0, '2999-01-01') === DP.valueNow(id0) && DP.valueAt(id0, V.dates[2]) === V.p[id0].v[2], 'valueAt: first night on or after a date');
+  // the player card's trend row and the Trade Machine's: the same value and change (4.345, kept as 4.35, read 4.4 there and 4.3 beside it)
+  const qa = (b) => ({ querySelectorAll: () => [b], querySelector: () => b }), off = [], plain = (h) => h.replace(/<[^>]*>/g, ' ');
+  Object.keys(V.p).filter((id) => E.byId[id] && V.p[id].v[last] !== null).forEach((id) => {
+    const a = { dataset: { trend: id }, classList: { toggle() {} } }, b = { dataset: { vt: id } }, dv = U.fmt(DP.valueNow(id), 1); DP.fillTrends(qa(a)); DP.fillValueTrends(qa(b));
+    if (plain(a.innerHTML || '').indexOf('Value  ' + dv + ' ') < 0 || (/ → /.test(b.innerHTML || '') && b.innerHTML.indexOf(' → ' + dv + ' over ') < 0)) off.push(E.byId[id].n);
+  });
+  ok(!off.length, 'the value trend on a player card and in the Trade Machine ends at the value the page shows ' + off.slice(0, 5).join(', '));
 }
 
 // ---- Power Rankings

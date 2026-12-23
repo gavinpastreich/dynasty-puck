@@ -254,7 +254,7 @@
       var parts = { v: '', l: '' }, show = function () { box.innerHTML = parts.v + parts.l; box.classList.toggle('on', !!(parts.v || parts.l)); };
       DP.loadValues(function (V) {
         var o = V && V.p[id]; if (!o) return;
-        var n = V.dates.length - 1, now = o.v[n], at = function (j) { var x = o.v[V.ref[j]]; return x === null || x === undefined ? null : now - x; };
+        var now = DP.valueNow(id), at = function (j) { var x = o.v[V.ref[j]]; return now === null || x === null || x === undefined ? null : now - x; };
         // why, for the week, the month and the season, each where he really moved; the plain change for the others
         var why = [2, 3, 4].map(function (j) { var q = DP.whyParts(id, j); return q && q.length ? DP.whyLine(id, j, 5) : ''; });
         var bits = [[2, DP.valueWin(2)], [3, DP.valueWin(3)], [4, 'since ' + day(V.dates[0]).replace(/,.*/, '')]].map(function (b) { if (why[b[0] - 2]) return ''; var d = at(b[0]); return d === null ? '' : esc(b[1]) + ' ' + ui.delta(d, 1); }).filter(Boolean);
@@ -282,14 +282,14 @@
     if (!root || !U.qs('[data-vt]', root)) return;
     DP.loadValues(function (V) {
       if (!V) return;
-      var n = V.dates.length - 1, j = V.ref[3];
+      var j = V.ref[3];
       U.qsa('[data-vt]', root).forEach(function (b) {
-        var o = V.p[b.dataset.vt]; if (!o || o.v[j] === null || o.v[n] === null) return;
-        var d = o.v[n] - o.v[j], pct = Math.abs(o.v[j]) > 1 ? d / Math.abs(o.v[j]) : null;
+        var o = V.p[b.dataset.vt], now = DP.valueNow(b.dataset.vt); if (!o || o.v[j] === null || now === null) return;
+        var d = now - o.v[j], pct = Math.abs(o.v[j]) > 1 ? d / Math.abs(o.v[j]) : null;
         if (Math.abs(d) < 0.1) { b.innerHTML = '· <span class="faint">steady over ' + DP.valueWin(3) + '</span>'; return; }
-        b.innerHTML = '· <span class="' + (d > 0 ? 'good' : 'bad') + '" title="Dynasty value ' + U.fmt(o.v[j], 1) + ' → ' + U.fmt(o.v[n], 1) + ' over ' + DP.valueWin(3) + ' (Market Movers)">' + DP.valueWin(3, 1) + ' ' + U.sgn(d, 1) + (pct !== null && Math.abs(pct) >= 0.15 ? (d > 0 ? ' rising' : ' falling') : '') + '</span>';
+        b.innerHTML = '· <span class="' + (d > 0 ? 'good' : 'bad') + '" title="Dynasty value ' + U.fmt(o.v[j], 1) + ' → ' + U.fmt(now, 1) + ' over ' + DP.valueWin(3) + ' (Market Movers)">' + DP.valueWin(3, 1) + ' ' + U.sgn(d, 1) + (pct !== null && Math.abs(pct) >= 0.15 ? (d > 0 ? ' rising' : ' falling') : '') + '</span>';
         // a big move this week: its reasons, one tap away
-        var w = DP.whyParts(b.dataset.vt, 2, 3), d7 = o.v[n] - o.v[V.ref[2]];
+        var w = DP.whyParts(b.dataset.vt, 2, 3), d7 = now - o.v[V.ref[2]];
         if (w && w.length && Math.abs(d7) >= WHY_BIG) b.innerHTML += ' · <span class="nw">' + DP.valueWin(2, 1) + ' ' + ui.delta(d7, 1) + ' <button type="button" class="linkbtn" data-whyb="' + esc(b.dataset.vt) + '" aria-expanded="false" aria-label="Why ' + esc(DP.E.byId[b.dataset.vt] ? U.poss(DP.E.byId[b.dataset.vt].n) : 'his') + ' value moved this week">why</button><span class="vt-why" hidden></span></span>';
       });
     });
