@@ -19,7 +19,7 @@
   // ------------------------------------------------------------ team context: contention status + strategy
   DP.tierBadge = function (t) {
     var E = DP.E, c = E.contention()[t]; if (!c) return '';
-    return '<span class="badge ' + (c.tier === 'contender' ? 'good' : c.tier === 'bubble' ? 'warn' : 'info') + '" title="' + esc(DP.sy(0) + ' title odds ' + U.pct(c.champ, 1) + ' · win-now weight ×' + U.fmt(c.k[0], 2)) + '">' + esc(E.TIER[c.tier]) + '</span>';
+    return '<span class="badge ' + (c.tier === 'contender' ? 'good' : c.tier === 'bubble' ? 'warn' : 'info') + '" title="' + esc(DP.sy(0) + ' title odds ' + DP.poPct(c.champ, 1) + ' · win-now weight ×' + U.fmt(c.k[0], 2)) + '">' + esc(E.TIER[c.tier]) + '</span>';
   };
   // Contention Windows: the seasons whose projected title share beats an average team's (1 in n), as ranges
   // ("2026-27 to 2028-29", "2030-31 on"). Stated rule instead of the old labels' unstated z-score cut-offs (ninth data audit).
@@ -57,7 +57,7 @@
     // still well below average next season too: say so, since the sell list then includes young regulars whose value
     // is mostly next season's (the text said "veterans" above a list led by 22-year-olds. HQ usability test)
     var top1 = E.teams.reduce(function (m, x) { return Math.max(m, C[x].k[1] || 0); }, 0), two = E.YEARS.length > 1 && c.k[1] < 0.9 && top1 > c.k[1];
-    return { key: 'sell', short: c.rise ? 'Build for ' + E.YEARS[c.rise] : 'Sell & build', text: 'Not a title team this season (' + U.pct(c.champ, 1) + ' title odds)' + (two ? ' and not projected to be one in ' + E.YEARS[1] : '') + '. ' +
+    return { key: 'sell', short: c.rise ? 'Build for ' + E.YEARS[c.rise] : 'Sell & build', text: 'Not a title team this season (' + DP.poPct(c.champ, 1) + ' title odds)' + (two ? ' and not projected to be one in ' + E.YEARS[1] : '') + '. ' +
       (two ? E.YEARS[0] + ' and ' + E.YEARS[1] + ' production is worth ×' + U.fmt(c.k[0], 2) + ' and ×' + U.fmt(c.k[1], 2) + ' to you (×1 = its worth to an average team), but up to ×' + U.fmt(top, 2) + ' and ×' + U.fmt(top1, 2) + ' to a contender, so players whose value comes in those two seasons (veterans, and young regulars on deals that end by then) should fetch more in picks and prospects than they add here.'
         : E.YEARS[0] + ' production is worth ×' + U.fmt(c.k[0], 2) + ' to you but up to ×' + U.fmt(top, 2) + ' to a contender, so veterans on short deals should fetch more in picks and young players than they add here.') + (c.rise ? ' The core already under contract stacks up well against the league by ' + E.YEARS[c.rise] + ', so build toward that.' : '') };
   };
@@ -85,7 +85,7 @@
     var h = '<div class="card" style="margin-top:14px"><h2>Team context <span class="badge multiline ' + cls + '">' + esc(verdict) + '</span></h2><div class="hint">Market value (above) is the same for every team. This is what the deal is worth to <b>each team</b> given its roster and window: ' + DP.sy(0) + ' = change in expected category wins with weekly lineups re-optimised (depth, positions, category fit) × that team\'s win-now weight; later seasons = change in its best projected lineup; minus cap cost; picks at market value' + (hasCap ? '; cap space = the salary room it adds or gives up for the rest of this season' : '') + '.</div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Status</th><th class="num" title="What one ' + DP.sy(0) + ' category win is worth to this team vs the league average (from its title odds)">Win-now weight</th><th class="num" title="The change in expected category wins this season (the Δ in Impact by team), net of the salary taken on or shed, × the win-now weight. Hover a cell for the steps.">' + DP.sy(0) + '</th>' + (hasCap ? '<th class="num" title="Cap space in the deal: what that much salary room is worth to this team for the rest of ' + DP.sy(0) + ' (already inside the ' + DP.sy(0) + ' column)">of which cap space</th>' : '') + '<th class="num">Later seasons</th><th class="num">Picks</th><th class="num">Total for them</th></tr></thead><tbody>' +
       rows.map(function (r) {
-        return '<tr><td>' + U.teamChip(r.t, { b: 1 }) + '</td><td>' + DP.tierBadge(r.t) + ' <span class="faint small">' + U.pct(r.c.champ, 1) + ' title</span></td><td class="num">×' + U.fmt(r.c.k[0], 2) + '</td><td class="num" title="' + esc(nowWhy(r)) + '">' + ui.delta(r.u.now, 1) + '</td>' + (hasCap ? '<td class="num">' + ui.delta(r.u.cap || 0, 1) + '</td>' : '') + '<td class="num">' + ui.delta(r.u.later - (r.u.picks || 0), 1) + '</td><td class="num">' + ui.delta(r.u.picks || 0, 1) + '</td><td class="num"><b>' + ui.delta(r.u.total, 1) + '</b></td></tr>';
+        return '<tr><td>' + U.teamChip(r.t, { b: 1 }) + '</td><td>' + DP.tierBadge(r.t) + ' <span class="faint small">' + DP.poPct(r.c.champ, 1) + ' title</span></td><td class="num">×' + U.fmt(r.c.k[0], 2) + '</td><td class="num" title="' + esc(nowWhy(r)) + '">' + ui.delta(r.u.now, 1) + '</td>' + (hasCap ? '<td class="num">' + ui.delta(r.u.cap || 0, 1) + '</td>' : '') + '<td class="num">' + ui.delta(r.u.later - (r.u.picks || 0), 1) + '</td><td class="num">' + ui.delta(r.u.picks || 0, 1) + '</td><td class="num"><b>' + ui.delta(r.u.total, 1) + '</b></td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<p class="ph-only small">Total for each team: ' + rows.map(function (r) { return esc(U.teamName(r.t)) + ' <b>' + ui.delta(r.u.total, 1) + '</b>'; }).join(' · ') + '</p>';
     // legality: the cap this season (IR relief and traded cap space included) for every team after the deal
@@ -381,7 +381,7 @@
           var b = before.find(function (r) { return r.t === t; }), a2 = after.find(function (r) { return r.t === t; });
           // the change between the two numbers as shown ("1% → 1% (-1 pts)" read as a contradiction: eighth HQ usability test)
           var dpo = Math.round(a2.po * 100) - Math.round(b.po * 100);
-          return '<b>' + esc(U.teamName(t)) + '</b> playoffs ' + U.pct(b.po) + ' → ' + U.pct(a2.po) + (dpo ? ' (' + ui.delta(dpo, 0) + ' pts)' : '') + ', title ' + U.pct(b.champ, 1) + ' → ' + U.pct(a2.champ, 1);
+          return '<b>' + esc(U.teamName(t)) + '</b> playoffs ' + DP.poPct(b.po) + ' → ' + DP.poPct(a2.po) + (dpo ? ' (' + ui.delta(dpo, 0) + ' pts)' : '') + ', title ' + DP.poPct(b.champ, 1) + ' → ' + DP.poPct(a2.champ, 1);
         }).join(' · ') + '<div class="small muted">Before: the odds every page shows (1,500 simulated seasons). After: the same 1,500 seasons, on the same random draws, with the trade made. Moves of about a point or less are within the simulation\'s noise.</div>';
         // the deal moves the teams' windows too, and Team context weighs this season at each team's weight before it
         // (seventh HQ usability test: "costs Wags" next to +15 points of playoff odds). Its 2026-27 part scales with the

@@ -63,7 +63,7 @@
         // test: the baseline read 5.5% / 34% here and 5.3% / 36% everywhere else)
         var byT = function (res) { var by = {}; res.forEach(function (r) { by[r.t] = r; }); return by; };
         var cl = function (x) { return Math.max(0, Math.min(1, x)); };
-        var baseTxt = function () { return 'Baseline: ' + esc(U.teamName(t)) + ' ' + U.pct(site[t].champ, 1) + ' title, ' + U.pct(site[t].po) + ' playoffs (the season odds every page shows). '; };
+        var baseTxt = function () { return 'Baseline: ' + esc(U.teamName(t)) + ' ' + DP.poPct(site[t].champ, 1) + ' title, ' + DP.poPct(site[t].po) + ' playoffs (the season odds every page shows). '; };
         out.innerHTML = '<p class="small muted" id="pt-prog">Simulating the baseline…</p><div class="tbl-wrap"><table class="t" id="pt-tab"><thead><tr><th>Player</th><th class="num">Title odds</th><th>Owner</th><th class="num" title="This season\'s salary (a free agent signs for the minimum)">Salary</th><th title="Against this season\'s cap space of ' + esc(U.m(space)) + ': over = salary you\'d have to send back in the deal">Cap fit</th><th class="num">WAR</th><th class="num">Value</th><th class="num">Playoffs</th><th>His old team</th><th class="num">Title pts per value</th></tr></thead><tbody></tbody></table></div>';
         var draw = function () {
           var s = rows.slice().sort(function (a, b) { return b.dCh - a.dCh || b.dPo - a.dPo; }), tb = U.qs('#pt-tab tbody', out); if (!tb) return;

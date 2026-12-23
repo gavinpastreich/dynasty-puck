@@ -174,10 +174,10 @@
                 { k: 'pct', l: 'Win%', v: function (r) { return recOf(r).pct; }, f: function (r) { return U.rate(recOf(r).pct); }, cls: 'num' },
                 { k: 'avgSeed', l: 'Avg seed', v: function (r) { return r.avgSeed; }, f: function (r) { return U.fmt(r.avgSeed, 1); }, cls: 'num', asc: true },
                 { k: 'first', l: '1st place', v: function (r) { return r.first; }, f: function (r) { return U.pct(r.first, 1); }, cls: 'num' },
-                { k: 'po', ph: 1, l: 'Playoffs', v: function (r) { return r.po; }, f: function (r) { return '<div class="pbar">' + ui.meter(r.po, r.po > .75 ? 'good' : r.po < .25 ? 'bad' : '') + '<span class="num" style="width:40px">' + U.pct(r.po) + '</span></div>'; } },
+                { k: 'po', ph: 1, l: 'Playoffs', v: function (r) { return r.po; }, f: function (r) { return '<div class="pbar">' + ui.meter(r.po, r.po > .75 ? 'good' : r.po < .25 ? 'bad' : '') + '<span class="num" style="width:40px">' + DP.poPct(r.po) + '</span></div>'; } },
                 { k: 'r2', l: 'Round 2', title: 'Chance to reach round 2 (the last four), as on the Playoff Picture', v: function (r) { return r.r2; }, f: function (r) { return U.pct(r.r2); }, cls: 'num' },
                 { k: 'fin', l: 'Final', v: function (r) { return r.fin; }, f: function (r) { return U.pct(r.fin, 1); }, cls: 'num' },
-                { k: 'champ', ph: 1, l: 'Champion', v: function (r) { return r.champ; }, f: function (r) { return '<b>' + U.pct(r.champ, 1) + '</b>'; }, cls: 'num' },
+                { k: 'champ', ph: 1, l: 'Champion', v: function (r) { return r.champ; }, f: function (r) { return '<b>' + DP.poPct(r.champ, 1) + '</b>'; }, cls: 'num' },
                 { k: 'last', l: 'Last', v: function (r) { return r.last; }, f: function (r) { return U.pct(r.last, 1); }, cls: 'num' },
                 { k: 'slot', l: DP.yr(1) + ' pick', title: 'Expected league-draft slot', v: function (r) { return E.sum(r.slot.map(function (x, k) { return x * (k + 1); })); }, f: function (r) { return '#' + U.fmt(E.sum(r.slot.map(function (x, k) { return x * (k + 1); })), 1); }, cls: 'num' }
               ]

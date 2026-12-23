@@ -121,7 +121,7 @@
       box.innerHTML = '<p class="small muted">Simulating the season…</p>';
       DP.getSim(function (res) {
         if (!alive(box)) return;
-        box.innerHTML = list(res.slice().sort(function (a, b) { return b.po - a.po; }).slice(0, o.n || 8).map(function (r) { return li(U.teamChip(r.t, { link: 1 }), '<b>' + U.pct(r.po) + '</b> playoffs · ' + U.pct(r.champ, 1) + ' title', mine(r.t)); }));
+        box.innerHTML = list(res.slice().sort(function (a, b) { return b.po - a.po; }).slice(0, o.n || 8).map(function (r) { return li(U.teamChip(r.t, { link: 1 }), '<b>' + DP.poPct(r.po) + '</b> playoffs · ' + DP.poPct(r.champ, 1) + ' title', mine(r.t)); }));
       });
     } });
   reg('oddschart', { name: 'Playoff odds through the season', ic: '📉', cat: 'league', team: 1, size: 2, desc: 'Every team\'s playoff odds night by night, your team highlighted.', link: function () { return '#/playoffs'; },

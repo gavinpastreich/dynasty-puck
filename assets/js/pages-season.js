@@ -140,8 +140,8 @@
         cols: [
           { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
           { k: 'tier', l: 'Status', v: function (r) { return r.c.k[0]; }, f: function (r) { return DP.tierBadge(r.t); } },
-          { k: 'champ', ph: 1, l: 'Title', cls: 'num', v: function (r) { return r.c.champ; }, f: function (r) { return U.pct(r.c.champ, 1); } },
-          { k: 'po', l: 'Playoffs', cls: 'num', v: function (r) { return r.c.po; }, f: function (r) { return U.pct(r.c.po); } },
+          { k: 'champ', ph: 1, l: 'Title', cls: 'num', v: function (r) { return r.c.champ; }, f: function (r) { return DP.poPct(r.c.champ, 1); } },
+          { k: 'po', l: 'Playoffs', cls: 'num', v: function (r) { return r.c.po; }, f: function (r) { return DP.poPct(r.c.po); } },
           { k: 'sp', ph: 1, l: 'Cap space', cls: 'num', v: function (r) { return r.sp; }, f: function (r) { return '<span class="' + (r.sp < 1 ? 'bad' : '') + '">' + U.m(r.sp) + '</span>' + DP.irBackNote(r.ir); } },
           { k: 'weak', l: 'Weakest cats', v: null, f: function (r) { return '<span class="small">' + weak(r.t).map(esc).join(', ') + '</span>'; } },
           { k: 'chips', l: 'Sellers\' chips', title: 'A non-contender\'s two best players whose deals end within two seasons (then UFA), with projected ' + DP.sy(0) + ' WAR', v: null, f: function (r) { return r.c.tier === 'out' ? '<span class="small">' + chips(r.t).map(function (p) { return ui.plink(p) + ui.injBadge(p) + ' <span class="faint">' + U.fmt(p.WAR, 1) + ' WAR</span>'; }).join(', ') + '</span>' : '<span class="faint small">' + (r.c.tier === 'contender' ? 'buying' : 'pick a lane') + '</span>'; } },
@@ -212,7 +212,7 @@
     var top = E.teams.slice().sort(function (a, b) { return S.ap[b] - S.ap[a]; }).slice(0, 3);
     var wF = S.wks[S.wks.length - 1], h2h = fav !== t && E.baseline[fav][wF] ? DP.weekSim(t, fav, E.baseline[t][wF], E.baseline[fav][wF], wF + 1) : null;
     var nw = ['', 'one', 'two', 'three', 'four'][S.wks.length] || S.wks.length;
-    return 'Title odds ' + U.ord(tr) + ' (' + U.pct(r.champ, 1) + ') with the ' + (sr === 1 ? 'best' : U.ord(sr) + '-best') + ' average seed (' + U.fmt(r.avgSeed, 1) + '): the standings only set the seeds, and the title is ' + nw + ' one-week matchup' + (S.wks.length === 1 ? '' : 's') + '. ' +
+    return 'Title odds ' + U.ord(tr) + ' (' + DP.poPct(r.champ, 1) + ') with the ' + (sr === 1 ? 'best' : U.ord(sr) + '-best') + ' average seed (' + U.fmt(r.avgSeed, 1) + '): the standings only set the seeds, and the title is ' + nw + ' one-week matchup' + (S.wks.length === 1 ? '' : 's') + '. ' +
       'In the playoff weeks ' + (t === (DP.state || {}).team ? 'your' : esc(U.teamName(t)) + '\'s') + ' roster as it stands projects <b>' + U.ord(S.rank[t]) + ' of ' + E.teams.length + '</b> (' + U.fmt(S.ap[t], 1) + ' of ' + E.NC + ' categories a week against the average team; strongest: ' +
       top.map(function (u) { return esc(U.teamAbbr(u)) + ' ' + U.fmt(S.ap[u], 1); }).join(', ') + ').' +
       (h2h ? ' A final against ' + esc(U.teamName(fav)) + ', the title favorite: ' + U.pct(h2h.win) + ' to win (both best lineups, week ' + (wF + 1) + ').' : t === fav ? ' That makes it the title favorite.' : '');
@@ -470,7 +470,7 @@
         }
         var seeds = order.slice(0, PO.teams || 8);
         var br = PO.bracket || [[1, 8], [4, 5], [3, 6], [2, 7]];
-        var tm = function (t, k) { var r = by[t]; return '<div class="bt' + (t === me ? ' mine' : '') + '"><span class="sd">' + (k + 1) + '</span>' + U.teamChip(t, { link: 1 }) + '<span class="num small muted">' + U.pct(r.po) + '</span></div>'; };
+        var tm = function (t, k) { var r = by[t]; return '<div class="bt' + (t === me ? ' mine' : '') + '"><span class="sd">' + (k + 1) + '</span>' + U.teamChip(t, { link: 1 }) + '<span class="num small muted">' + DP.poPct(r.po) + '</span></div>'; };
         var b = '<div class="bracket"><div class="bcol"><div class="bh">Round 1 · week ' + (wks[0] + 1) + '</div>' + br.map(function (m) {
           return '<div class="bm">' + tm(seeds[m[0] - 1], m[0] - 1) + tm(seeds[m[1] - 1], m[1] - 1) + '</div>';
         }).join('') + '</div>';
@@ -507,7 +507,7 @@
           '<p class="small">Week ' + ST.n + (ST.live ? ' (in progress: chances to win are the live odds)' : '') + '.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Matchup</th><th>Team</th><th class="num">Chance to win</th><th class="num">Playoffs now</th><th class="num" title="Playoff odds if they win the week / if they lose it">If win / lose</th><th class="num">Swing</th><th class="num">Title win / lose</th></tr></thead><tbody>' +
           ST.games.map(function (g, i) {
             return [g.a, g.b].map(function (x, k) {
-              return '<tr class="' + (x.t === me ? 'mine' : '') + '">' + (k ? '' : '<td rowspan="2" class="small">' + (i === 0 ? '<span class="badge warn">Matchup of the week</span>' : '#' + (i + 1)) + (g.tie >= 0.005 ? '<div class="faint">tie ' + U.pct(g.tie) + '</div>' : '') + '</td>') + '<td>' + U.teamChip(x.t, { link: 1 }) + '</td><td class="num">' + U.pct(x.pw) + '</td><td class="num">' + U.pct(x.po) + (typeof x.poLive === 'number' ? '<br><span class="small" title="With the week\'s live score: the odds if they win, tie or lose it, weighted by the live chances">' + U.pct(x.poLive) + ' live</span>' : '') + '</td><td class="num nowrap"><span class="good">' + U.pct(x.poW) + '</span> / <span class="bad">' + U.pct(x.poL) + '</span></td><td class="num"><b>' + (x.sw >= 0.005 ? '±' + U.fmt(x.sw * 100, 0) : '0') + '</b></td><td class="num small">' + (x.chW + x.chL > 0.002 ? U.pct(x.chW, 1) + ' / ' + U.pct(x.chL, 1) : '–') + '</td></tr>';
+              return '<tr class="' + (x.t === me ? 'mine' : '') + '">' + (k ? '' : '<td rowspan="2" class="small">' + (i === 0 ? '<span class="badge warn">Matchup of the week</span>' : '#' + (i + 1)) + (g.tie >= 0.005 ? '<div class="faint">tie ' + U.pct(g.tie) + '</div>' : '') + '</td>') + '<td>' + U.teamChip(x.t, { link: 1 }) + '</td><td class="num">' + U.pct(x.pw) + '</td><td class="num">' + DP.poPct(x.po) + (typeof x.poLive === 'number' ? '<br><span class="small" title="With the week\'s live score: the odds if they win, tie or lose it, weighted by the live chances">' + DP.poPct(x.poLive) + ' live</span>' : '') + '</td><td class="num nowrap"><span class="good">' + DP.poPct(x.poW) + '</span> / <span class="bad">' + DP.poPct(x.poL) + '</span></td><td class="num"><b>' + (x.sw >= 0.005 ? '±' + U.fmt(x.sw * 100, 0) : '0') + '</b></td><td class="num small">' + (x.chW + x.chL > 0.002 ? DP.poPct(x.chW, 1) + ' / ' + DP.poPct(x.chL, 1) : '–') + '</td></tr>';
             }).join('');
           }).join('') + '</tbody></table></div><p class="small muted">Swing = playoff odds if they win minus if they lose, in points. From ' + (E._bsim ? E._bsim.n : 1500) + ' simulated seasons, so small differences are noise.' + (ST.live ? ' Playoffs now plays week ' + ST.n + ' out from the nightly whole-week projection (not the score so far), as the playoff odds everywhere on the site do; "live" under it weights the odds if they win, tie or lose by the live chances, so it counts how the matchup stands (the other matchups as projected).' : '') + '</p>';
         var rows = E.teams.map(function (t) { return { t: t, s: by[t], m: M ? M[t] : null, a: act && !act.odd ? act.rec[t] : null }; });
@@ -518,10 +518,10 @@
             { k: 'div', l: 'Div', v: function (r) { return divs[r.t] || ''; } },
             { k: 'rec', l: 'W-L-T', cls: 'num', v: function (r) { return r.m ? r.m.pts : null; }, f: function (r) { return r.a ? r.a.W + '-' + r.a.L + '-' + r.a.T : '–'; } },
             { k: 'seed', l: 'Avg seed', cls: 'num', v: function (r) { return -r.s.avgSeed; }, f: function (r) { return U.fmt(r.s.avgSeed, 1); } },
-            { k: 'po', ph: 1, l: 'Playoffs', cls: 'num', v: function (r) { return r.s.po; }, f: function (r) { return '<b>' + U.pct(r.s.po) + '</b>'; } },
+            { k: 'po', ph: 1, l: 'Playoffs', cls: 'num', v: function (r) { return r.s.po; }, f: function (r) { return '<b>' + DP.poPct(r.s.po) + '</b>'; } },
             { k: 'r2', l: 'Round 2', cls: 'num', v: function (r) { return r.s.r2; }, f: function (r) { return U.pct(r.s.r2); } },
             { k: 'fin', l: 'Final', cls: 'num', v: function (r) { return r.s.fin; }, f: function (r) { return U.pct(r.s.fin, 1); } },
-            { k: 'champ', ph: 1, l: 'Title', cls: 'num', v: function (r) { return r.s.champ; }, f: function (r) { return U.pct(r.s.champ, 1); } },
+            { k: 'champ', ph: 1, l: 'Title', cls: 'num', v: function (r) { return r.s.champ; }, f: function (r) { return DP.poPct(r.s.champ, 1); } },
             { k: 'st', l: 'Settled', v: function (r) { return r.m ? (r.m.st === 'in' ? 2 : r.m.st === 'out' ? 0 : 1) : null; }, f: function (r) { return !r.m ? '–' : r.m.st === 'in' ? '<span class="badge good">clinched</span>' + (r.m.div ? ' <span class="badge good">division</span>' : '') : r.m.st === 'out' ? '<span class="badge bad">eliminated</span>' : '<span class="faint small">not yet</span>'; } },
             { k: 'need', l: 'Clinch on its own', cls: 'num', v: function (r) { return r.m ? r.m.need : null; }, f: function (r) { return r.m ? (r.m.st === 'in' ? '✓' : r.m.need > r.m.left ? '<span class="faint small">needs help</span>' : U.fmt(r.m.need, 1) + ' <span class="faint small">of ' + r.m.left + ' left</span>') : '–'; }, title: 'Category points (W + T/2) it would still need to be sure of a top-8 finish whatever anyone else does. "Needs help" = it can\'t be sure on its own results alone; it needs other teams to lose too.' }
           ]

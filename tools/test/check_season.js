@@ -1652,5 +1652,15 @@ if (E.actual() && !E.actual().odd) {
   DP.nowOverride = ov;
 }
 
+// ---- simulated playoff and title odds never read 100% or 0% before the regular season is over
+{
+  const ov = DP.nowOverride, at = (w) => { DP.nowOverride = new Date(E.lockTime(w).getTime() + 36e5).toISOString(); };
+  at(E.REG_WEEKS - 1); ok(DP.poPct(1) === '>99%' && DP.poPct(0) === '<1%' && DP.poPct(0.9996, 1) === '>99.9%' && DP.poPct(0, 1) === '<0.1%' && DP.poPct(0.42) === '42%' && DP.poPct(null) === '–', 'odds in the last regular week: still open');
+  at(E.REG_WEEKS); ok(DP.poPct(1) === '100%' && DP.poPct(0, 1) === '0.0%', 'odds once the playoffs have started: settled');
+  DP.nowOverride = ov;
+  const left = fs.readdirSync(path.join(ROOT, 'assets/js')).filter((x) => /U\.pct\([^()]*\.(po|champ|poW|poL|chW|chL|poLive)(, \d)?\)/.test(fs.readFileSync(path.join(ROOT, 'assets/js', x), 'utf8')));
+  ok(!left.length, 'every page writes those odds with DP.poPct: ' + left.join(', '));
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
