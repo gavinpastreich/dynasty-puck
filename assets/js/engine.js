@@ -1201,6 +1201,28 @@
     // the day after the fantasy season's last day
     return new Date(Date.parse(w.start + 'T12:00:00Z') + (w.days || 7) * 864e5).toISOString().slice(0, 10);
   };
+  // the trade a logged move belongs to: the same asset between the same teams within four days (as the build matches them),
+  // or null (a waiver claim, a trade whose other side hasn't shown up yet)
+  E.tradeOf = function (m) {
+    if ((m.type !== 'move' && m.type !== 'pick' && m.type !== 'cap') || !m.from || !m.to) return null;
+    return ((DP.league && DP.league.trades) || []).filter(function (tr) {
+      return Math.abs(Date.parse(tr.date) - Date.parse(m.d)) <= 4 * 864e5 && tr.moves.some(function (x) {
+        return x.from === m.from && x.to === m.to && (m.type === 'cap' ? x.kind === 'cap' && Math.abs(x.amt - m.amt / 1e6) < 0.0005 : m.type === 'pick' ? x.kind === 'pick' && x.year === m.year && x.round === m.round && x.orig === m.orig : x.kind === 'player' && x.id === m.id);
+      });
+    })[0] || null;
+  };
+  // how many trades each team made this season (the nightly log's moves: a trade counts once, whatever nights its parts were
+  // seen on, and two trades on one night are two)
+  E.tradeCount = function () {
+    var by = {}, out = {};
+    ((DP.league && DP.league.moves) || []).forEach(function (m) {
+      if (m.type !== 'move' && m.type !== 'pick' && m.type !== 'cap') return;
+      var tr = E.tradeOf(m), k = tr ? 'trade ' + ((DP.league.trades || []).indexOf(tr)) : 'day ' + m.d;
+      [m.from, m.to].forEach(function (t) { if (t) (by[t] = by[t] || {})[k] = 1; });
+    });
+    Object.keys(by).forEach(function (t) { out[t] = Object.keys(by[t]).length; });
+    return out;
+  };
   var DLDAY = { k: null, v: null };   // the trade deadline's Eastern date (E.htdInfo)
   // the team with a player's hometown discount, and whether a gap in the roster record leaves it unconfirmed: a move first
   // seen after nights without a Fantrax snapshot (no key, an outage) carries `since`, the last good snapshot's date; one
@@ -1230,14 +1252,12 @@
       .map(function (t) { return { t: t, w: place(t, true) || (t.date > day ? 'after' : 'before') }; });
     if (tw.some(function (x) { return x.w === 'after'; })) return { t: null, unsure: false };
     if (tw.some(function (x) { return x.w === 'maybe'; })) unsure = true;
-    // a team-to-team move the log saw is a trade's other half when a trade for him was logged by the same run, or is in
-    // the uploaded trade export within two days (its dates are Eastern, the log's are the UTC day seen)
-    var traded = function (m) {
-      return tw.some(function (x) { return x.t.seen ? x.t.seen === m.seen : Math.abs(Date.parse(x.t.date) - Date.parse(m.d)) <= 2 * 864e5; });
-    };
+    // a team-to-team move the log saw is a trade's other half when that trade is on file (E.tradeOf): the trade's own time
+    // counts, placed above. A move seen a night later than the rest of its trade read as made after the deadline
     var mv = (DP.league.moves || []).filter(function (m) {
       if (m.id !== p.id || (m.type !== 'move' && m.type !== 'add' && m.type !== 'drop')) return false;
-      var w = place(m, m.type === 'move' && traded(m));
+      if (m.type === 'move' && E.tradeOf(m)) return false;
+      var w = place(m, false);
       if (w === 'maybe') unsure = true;
       return w ? w === 'after' : m.d > after;
     });

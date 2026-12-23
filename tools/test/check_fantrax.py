@@ -397,6 +397,34 @@ ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("C", "D"), _mv("D", "C")]) == [["A
 ok(_groups([_mv("A", "B"), _mv("B", "A"), _mv("A", "C"), _mv("C", "A"), _mv("A", "D"), _mv("D", "A")]) == [["A", "B"], ["A", "C"], ["A", "D"]],
    "trades: a hub with three spokes is three trades")
 
+# a trade whose two sides reached Fantrax's rosters on different nights is one trade, dated by its first part (it was a
+# one-way move on the first night and a trade with "nothing listed" on the other side on the second)
+def _ev(day, a, b, typ="move", run=0, **k):
+    prev = (__import__("datetime").date.fromisoformat(day) - __import__("datetime").timedelta(days=1)).isoformat()
+    return dict({"d": day, "id": k.get("n", "x"), "type": typ, "from": a, "to": b, "prev": prev + "T10:17:00+00:00", "seen": f"{day}T{5 + 5 * run:02d}:17:00+00:00"}, **k)
+
+
+def _logged(moves):
+    L = {"trades": []}
+    with contextlib.redirect_stdout(io.StringIO()):
+        BD.add_logged_trades(L, moves)
+    return [(t["date"], "/".join(t["teams"]), len(t["moves"])) for t in L["trades"]], L["trades"]
+
+
+_A, _B = _ev("2027-01-13", "A", "B", n="p1"), _ev("2027-01-14", "B", "A", n="p2")
+_pick = _ev("2027-01-14", "B", "A", "pick", n="2027 R2 (B)", year=2027, round=2, orig="B")
+got, T = _logged([_A, _B, _pick])
+ok(got == [("2027-01-13", "A/B", 3)] and T[0]["prev"] == _A["prev"] and T[0]["seen"] == _A["seen"] and T[0]["rest"] == _B["seen"], f"trades: two halves a night apart are one trade, seen when the first was ({got})")
+ok(_logged([_A])[0] == [], "trades: a player going one way with nothing back is a waiver claim")
+ok(_logged([_A, dict(_B, d="2027-01-18", seen="2027-01-18T05:17:00+00:00")])[0] == [], "trades: one-way moves five days apart are not a trade")
+ok(_logged([_A, _ev("2027-01-14", "C", "A", n="p2")])[0] == [], "trades: one-way moves between other teams are not joined")
+got = _logged([_A, _ev("2027-01-13", "B", "A", n="p3"), _ev("2027-01-14", "A", "B", n="p4")])[0]
+ok(got == [("2027-01-13", "A/B", 2)], f"trades: a lone player the night after a finished trade stays out of it ({got})")
+got = _logged([_A, _ev("2027-01-13", "B", "A", n="p3"), _pick])[0]
+ok(got == [("2027-01-13", "A/B", 3)], f"trades: a pick the night after joins the trade those teams made ({got})")
+got = _logged([_A, _ev("2027-01-13", "B", "A", n="p3"), _ev("2027-01-14", "A", "B", n="p4"), _ev("2027-01-14", "B", "A", n="p5")])[0]
+ok(sorted(got) == [("2027-01-13", "A/B", 2), ("2027-01-14", "A/B", 2)], f"trades: two full trades on two nights stay two ({got})")
+
 # dead cap: a player traded with his contract and dropped by the new team costs that team, once (the team that traded him
 # away paid too: it was still his team on the contract sheet)
 _sheet = [{"gm": BD.CFG["teams"][0]["code"], "name": "Test Player", "ct": "BID", "yrs": [5.8, 5.8, "RFA", None, None, None, None]}]

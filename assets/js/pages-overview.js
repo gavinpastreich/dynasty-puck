@@ -255,15 +255,6 @@
     return k + (i > 0 ? '-' + (i + 1) : '');
   };
   DP.tradeHref = function (tr) { return U.hash('history', null, { trade: DP.tradeKey(tr) }); };
-  // the trade a logged move belongs to: the same asset between the same teams within four days (as the build matches them)
-  function moveTrade(m) {
-    if ((m.type !== 'move' && m.type !== 'pick' && m.type !== 'cap') || !m.from || !m.to) return null;
-    return (DP.league.trades || []).filter(function (tr) {
-      return Math.abs(Date.parse(tr.date) - Date.parse(m.d)) <= 4 * 864e5 && tr.moves.some(function (x) {
-        return x.from === m.from && x.to === m.to && (m.type === 'cap' ? x.kind === 'cap' && Math.abs(x.amt - m.amt / 1e6) < 0.0005 : m.type === 'pick' ? x.kind === 'pick' && x.year === m.year && x.round === m.round && x.orig === m.orig : x.kind === 'player' && x.id === m.id);
-      });
-    })[0] || null;
-  }
   DP.activityHtml = function (limit) {
     var E = DP.E, L = DP.league, items = [];
     // live changes came since the nightly build's Fantrax copy: "today" only when that copy is a day old at most
@@ -271,7 +262,7 @@
     (DP.live.changes || []).forEach(function (c) { items.push('<li><span class="badge good">' + (old ? 'since ' + esc(U.date(fd)) : 'today') + '</span> ' + DP.live.describe(c) + '</li>'); });
     var told = [];   // a trade is one line, not one for every player and pick in it
     (L.moves || []).slice().reverse().forEach(function (m) {
-      var tr = moveTrade(m);
+      var tr = E.tradeOf(m);
       if (tr) { if (told.indexOf(tr) < 0) { told.push(tr); items.push('<li><span class="faint small">' + esc(U.moveDate(m)) + '</span> ' + DP.tradeGot(tr, function (t) { return esc(U.teamName(t)); }, true) + '</li>'); } return; }
       var p = m.type === 'pick' || m.type === 'cap' ? null : E.byId[m.id], who = p ? ui.plink(p) : esc(m.n || m.id), money = m.ct === 'MNR' ? 'MNR' : esc(m.ct) + ' ' + U.m(m.sal / 1e6);
       var txt = m.type === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(m.amt / 1e6) + ': ' + (m.from && m.to ? esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : m.to ? 'added to ' + esc(U.poss(U.teamName(m.to))) + ' cap' : 'taken off ' + esc(U.poss(U.teamName(m.from))) + ' cap')

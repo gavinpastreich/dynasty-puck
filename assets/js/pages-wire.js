@@ -51,13 +51,13 @@
       return { m: m, p: p, v0: v0, v1: v1, d: v0 !== null && v1 !== null ? v1 - v0 : null, gm: p && p.gm };
     });
     var act = {}; E.teams.forEach(function (t) { act[t] = { t: t, add: 0, drop: 0, trade: 0, cap: 0 }; });
-    var tradeDays = {};
+    var trades = E.tradeCount();
     M.forEach(function (m) {
       if (m.type === 'add' && act[m.to]) act[m.to].add++;
       else if (m.type === 'drop' && act[m.from]) act[m.from].drop++;
-      else if (m.type === 'move' || m.type === 'pick' || m.type === 'cap') { [m.from, m.to].forEach(function (t) { if (act[t]) (tradeDays[t] = tradeDays[t] || {})[m.d] = 1; }); if (m.type === 'cap') { if (act[m.from]) act[m.from].cap -= m.amt / 1e6; if (act[m.to]) act[m.to].cap += m.amt / 1e6; } }
+      else if (m.type === 'cap') { if (act[m.from]) act[m.from].cap -= m.amt / 1e6; if (act[m.to]) act[m.to].cap += m.amt / 1e6; }
     });
-    E.teams.forEach(function (t) { act[t].trade = Object.keys(tradeDays[t] || {}).length; act[t].total = act[t].add + act[t].drop + act[t].trade; });
+    E.teams.forEach(function (t) { act[t].trade = trades[t] || 0; act[t].total = act[t].add + act[t].drop + act[t].trade; });
     return { all: M, adds: adds, drops: drops, act: E.teams.map(function (t) { return act[t]; }) };
   };
 
