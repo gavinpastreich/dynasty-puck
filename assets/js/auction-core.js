@@ -574,7 +574,7 @@
       if (t === L.by && a < L.bid) { a = L.bid; mt = L.leadAt; }
       if (!a) return;
       var eff = Math.min(a, A.capFor(S, t, L.pid)); eff -= eff % (S.settings.unit || 1);
-      if (t === L.by) eff = Math.max(eff, L.bid);
+      if (t === L.by) { eff = Math.max(eff, L.bid); if (eff === L.bid) mt = Math.min(mt, L.leadAt - 1); }   // (the lead isn't lost by changing the max)
       else if (eff < L.bid) return;
       out.push({ t: t, eff: eff, at: mt, i: i });
     });

@@ -70,7 +70,7 @@
       var owner = q.owner || '', sig = q.sig !== undefined ? q.sig : 'flag';
       var go = function (o) { DP.go('luck', null, Object.assign({ k: kind === 'G' ? 'G' : undefined, owner: owner || undefined, sig: sig === 'flag' ? undefined : sig || 'all' }, o)); };
       var h = '<div class="page-head"><h1>' + ui.icon('luck') + 'Buy Low / Sell High</h1><p class="sub">Who is scoring or stopping pucks well above or below his own normal rate this season. Those rates tend to drift back: a hot shooter is a sell-high candidate, a cold one a buy-low target, above all while his shots keep coming. ' +
-        'Normal rate = his last three NHL seasons, pulled toward the league average (' + U.pct(L.lg.F, 1) + ' for forwards, ' + U.pct(L.lg.D, 1) + ' for D, ' + U.rate(L.lg.G) + ' save %) when he has few shots. A model read, not a forecast: role, linemates and injuries change real talent too.</p></div>';
+        'Normal rate = his last three NHL seasons, pulled toward the league\'s (' + U.pct(L.lg.F, 1) + ' for forwards, ' + U.pct(L.lg.D, 1) + ' for D, ' + U.rate(L.lg.G) + ' save %) when he has few shots. A model read, not a forecast.</p></div>';
       if (me) {
         var mineSell = L.rows.filter(function (r) { return r.p.gm === me && r.sig === 'sell'; }).sort(function (a, b) { return b.z - a.z; }).slice(0, 5);
         var tgt = L.rows.filter(function (r) { return r.p.gm && r.p.gm !== me && r.sig === 'buy'; }).sort(function (a, b) { return b.p.DV - a.p.DV; }).slice(0, 5);

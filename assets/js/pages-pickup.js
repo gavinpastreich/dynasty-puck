@@ -32,13 +32,11 @@
 
   // a team's week with a free agent on the roster (or p left out: without one), two ways: big = the best lineup, which may
   // also call up the team's own players from a Minors or IR slot, and small = the best one from Active + Bench and him, when
-  // big calls anybody up. small is the one to set when it gets as much against B, their lineup (within half of the last digit
-  // shown), or when the call-ups are worth no more than a wash and somebody has to go for them (E.WASH, as in the lineup
-  // check, DP.lineupChk): fewer players have to go. The optimizer picks by weekly value, so a call-up can be worth nothing
+  // big calls anybody up. small is the one to set when the call-ups are worth no more than a wash against B, their lineup, or
+  // not enough for the players who have to be dropped for them (E.upFloor, as in the lineup check, DP.lineupChk). The optimizer picks by weekly value, so a call-up can be worth nothing
   // against this opponent, or less. The one choice for the Pickup Planner and for the way from
   // it into Try a lineup. -> { small: chosen?, A: that lineup, K: the same with the categories given up (punt) weighing nothing,
   // e: what it can expect in the others, and both ways as ways.big / ways.small (small null when nobody is called up) }
-  DP.PICKUP_SAME = 0.005;
   DP.pickupWeek = function (team, wi, p, B, punt) {
     var E = DP.E, off = {}, ros = p ? E.rosters[team].concat([p]) : E.rosters[team], P = punt && punt.length;
     ros.forEach(function (x) { if (x !== p && (x.fs === 'M' || x.fs === 'IR')) off[x.id] = 1; });
@@ -46,9 +44,10 @@
       var week = function () { return E.teamWeek(ros, wi, o); }, A = week(), K = P ? E.withWeights(DP.mycats.zero(punt), week) : A, Q = E.matchupProbs(K, B);
       return { A: A, K: K, Q: Q, e: P ? DP.mycats.kept(Q.map(function (x) { return x.w + x.t / 2; }), punt) : expCats(Q) };
     };
-    var up = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).filter(function (x) { return off[x.p.id]; }).length; };
-    var big = way({ injuries: true }), small = up(big.A) || (P && up(big.K)) ? way({ injuries: true, exclude: off }) : null, full = ros.length - Object.keys(off).length + up(big.A) > E.rosterLimit();
-    var s = !!small && small.e >= big.e - (full ? E.WASH : DP.PICKUP_SAME), w = s ? small : big;
+    var ids = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p.id; }); }, up = function (A) { return ids(A).some(function (id) { return off[id]; }); };
+    var inn = function (A) { var l = ids(A); return p && l.indexOf(p.id) < 0 ? l.concat(p.id) : l; };   // (he takes a spot on the bench too)
+    var big = way({ injuries: true }), small = up(big.A) || (P && up(big.K)) ? way({ injuries: true, exclude: off }) : null;
+    var s = !!small && small.e > big.e - E.upFloor(team, wi, inn(big.A), inn(small.A)), w = s ? small : big;
     return { small: s, A: w.A, K: w.K, Q: w.Q, e: w.e, ways: { big: big, small: small } };
   };
 
@@ -87,7 +86,7 @@
       return { p: p, g: E.games(p, wi).N || 0, gain: r.gain, starts: starts, bumped: starts ? start(bw.K).filter(function (q) { return inn.indexOf(q) < 0; })[0] || null : null,
         by: W.Q.map(function (x, k) { return (x.w + x.t / 2) - (W0.Q[k].w + W0.Q[k].t / 2); }), sal: DP.faSalary(p), R: r.R, room: r.room, small: W.small, alt: alt, best: W.A };
     }).sort(function (a, b) { return b.gain - a.gain; });
-    var good = me === DP.state.team && DP.notes ? rows.filter(function (r) { return !DP.notes.off(r.p); }) : rows;   // the ones to name: without a player you tagged Not interested (the table has them all)
+    var good = DP.notes && me === DP.state.team ? rows.filter(function (r) { return !DP.notes.off(r.p); }) : rows;   // the ones to name: without a player you tagged Not interested (the table has them all)
     return { me: me, opp: opp, wi: wi, punt: punt, good: good, best: function (r) { return r.best; }, B: B, A0: A0, e0: e0, oppSet: !!oppSet, rows: rows, nTop: N, per: per, space: E.teamCap(me)[0].space };
   };
 
@@ -108,7 +107,7 @@
       // "Focus on" a category: these adds and the room for them follow it too, not only the table two screens down (errand test)
       var fc = q.cat !== undefined && q.cat !== '' && E.CATS[+q.cat] ? +q.cat : null, fcN = fc === null ? '' : esc(E.CATS[fc].name);
       var w = E.weeks[wi], top5 = function (L) { return (fc === null ? L.filter(function (r) { return r.gain > 0.01; }) : L.filter(function (r) { return r.by[fc] >= 0.005; }).sort(function (a, b) { return b.by[fc] - a.by[fc]; })).slice(0, 5); }, best = top5(X.good), nOff = top5(X.rows).filter(function (r) { return X.good.indexOf(r) < 0; }).length;
-      h += '<div class="hero" style="--tc:' + U.teamColor(X.opp) + '"><div class="hero-id">' + U.teamBadge(X.opp, 'xl') + '<div class="hero-tx"><h2 class="hero-h">vs ' + esc(U.teamName(X.opp)) + '</h2><p class="sub">' + U.wk(w) + ' · ' + esc(DP.lockText(wi)) + '</p></div></div>' +
+      h += '<div class="hero" style="' + U.heroTc(X.opp) + '"><div class="hero-id">' + U.teamBadge(X.opp, 'xl') + '<div class="hero-tx"><h2 class="hero-h">vs ' + esc(U.teamName(X.opp)) + '</h2><p class="sub">' + U.wk(w) + ' · ' + esc(DP.lockText(wi)) + '</p></div></div>' +
         '<div class="hero-rec"><div class="big num">' + U.fmt(X.e0, 1) + '</div><div class="small">expected cats now · <span data-pk-o0>…</span> to win the week</div><div class="small">vs <b>' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + '</b></div>' + (X.oppSet && DP.bestOdds ? '<div class="u-mts small" title="' + esc(DP.bestOddsNote) + '">Both teams\' best lineups, as on the Weekly Matchup: <b data-pk-best>…</b></div>' : '') + '</div>' +
         '<div class="hero-sel small"><a href="' + U.hash('matchup', null, { w: wi + 1 }) + '">' + ui.icon('eye') + ' The whole matchup →</a></div></div>';
       // straight into Try a lineup with that player in it (pages-trylineup.js), while the week's lineups can still change
@@ -124,7 +123,7 @@
         var alt = top.alt, one = function (n) { return n ? (n > 1 ? n + ' players have' : 'one player has') + ' to go' : 'nobody has to go'; }, cats = function (g, w) { return '<b class="nw">' + U.sgn(g, 2) + '</b>' + (w ? ' expected categories' : ''); }, other = '';
         if (alt && !top.small && alt.gain < -0.005) other = '<b>If you do only one of the two, call up ' + ups + '</b>: that does more for this week than bringing in ' + nmT + '.';   // (the lineup now, against only him in it)
         else if (alt && !top.small) other = '<b>Or bring in only ' + nmT + '</b>, and leave ' + ups + ' where ' + (R.up.length > 1 ? 'they are' : 'he is') + ': ' + cats(alt.gain, 1) + ' instead of ' + cats(top.gain) + ', ' + (alt.R.over === R.over ? '' : one(alt.R.over) + ' instead of ' + R.over + ', ') + 'and ' + U.m(alt.room) + ' of cap space after it.';
-        else if (alt) other = 'Calling up ' + and(alt.R.up.map(function (p) { return esc(p.n); })) + ' as well gets ' + (U.sgn(alt.gain, 2) === U.sgn(top.gain, 2) ? 'no more (' + cats(top.gain, 1) + ' either way)' : (alt.gain > top.gain ? 'hardly more: ' : 'less: ') + cats(alt.gain, 1) + ' instead of ' + cats(top.gain)) + (alt.R.over > R.over ? ', and then ' + one(alt.R.over) : '') + '.';
+        else if (alt) other = 'Calling up ' + and(alt.R.up.map(function (p) { return esc(p.n); })) + ' as well gets ' + (U.sgn(alt.gain, 2) === U.sgn(top.gain, 2) ? 'no more (' + cats(top.gain, 1) + ' either way)' : (alt.gain > top.gain ? (alt.gain - top.gain < E.WASH ? 'hardly more: ' : 'a little more: ') : 'less: ') + cats(alt.gain, 1) + ' instead of ' + cats(top.gain)) + (alt.R.over > R.over ? ', and then ' + one(alt.R.over) : '') + '.';
         h += '<div class="card" id="pk-room"><h2>Making room for ' + nmT + '</h2><div class="hint">' + (R.over ? 'Your Active + Bench ' + (R.now === R.lim ? 'is full (' + R.now + ' of ' + R.lim + ')' : 'has ' + R.now + ' of ' + R.lim + (R.now > R.lim ? ', already over the limit' : '')) + (ups ? ', and the lineup with ' + nmT + ' also calls up ' + ups : '') + ', so ' + (R.over > 1 ? R.over + ' players have' : 'one player has') + ' to go.' + (R.moves.length < R.over ? ' Only ' + R.moves.length + ' of those outside that lineup can.' : R.over > 1 ? ' The first ' + R.over + ' here are the cheapest.' : '') + ' The order: IR, then a Minors slot, then the drop that costs least (his dynasty value plus any dead cap it leaves).'
             : 'Active + Bench has ' + R.now + ' of ' + R.lim + ': there is room for ' + nmT + (ups ? ', and for ' + ups + ', who' + (R.up.length > 1 ? ' are' : ' is') + ' called up in that lineup' : '') + '.') + '</div>' +
           (R.over ? '<ul class="list-plain">' + R.moves.filter(function (d, k) { return k < R.over || k < 4 && !(d.how === 'drop' && DP.notes.off(d.p)); }).map(function (d) {

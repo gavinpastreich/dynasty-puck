@@ -30,8 +30,11 @@
     var lab = function (x) { return x || (e.k === 'line' ? 'out' : e.k === 'pp' ? 'none' : '–'); };
     return '<span class="lchip ' + (e.up ? 'up' : 'dn') + '">' + esc(lab(e.from)) + ' → <b>' + esc(lab(e.to)) + '</b> ' + (e.up ? '▲' : '▼') + '</span>';
   }
+  // the changes of the last `days` days, today (Eastern) the last of them: it used to count back from the last change, so
+  // over a break the "last 7 days" stayed those of the week before it
   DP.lineEvents = function (L, days) {
     var last = L.events.length ? L.events[L.events.length - 1].d : null; if (!last) return [];
+    var now = DP.E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); if (now > last) last = now;
     var cut = new Date(new Date(last + 'T12:00:00Z').getTime() - (days - 1) * 864e5).toISOString().slice(0, 10);
     return L.events.filter(function (e) { return e.d >= cut; }).map(function (e) { return Object.assign({ p: DP.lineWho(e.n, e.t, e) }, e); });
   };
@@ -63,8 +66,8 @@
     var li = U.qs('[data-since-lines]', root); if (!li) return;
     DP.loadDepthLog(function (L) {
       if (!L || !L.events.length || !document.body.contains(li)) return;
-      var d0 = li.dataset.sinceLines, last = L.events[L.events.length - 1].d, days = Math.max(1, Math.round((Date.parse(last) - Date.parse(d0)) / 864e5) + 1);
-      var net = DP.lineNet(DP.lineEvents(L, Math.min(days, 30)).filter(function (e) { return e.p && e.d >= d0; }));
+      var d0 = li.dataset.sinceLines;
+      var net = DP.lineNet(DP.lineEvents(L, 30).filter(function (e) { return e.p && e.d >= d0; }));
       var promo = function (e) { return e.up && ((e.k === 'pp' && e.to === 'PP1') || (e.k === 'line' && (e.to === 'F1' || e.to === 'F2' || e.to === 'D1')) || (e.k === 'g' && e.to === 'G1')); };
       var mine = me ? net.filter(function (e) { return e.p.gm === me; }) : [], fa = net.filter(function (e) { return !e.p.gm && promo(e); }).sort(function (a, b) { return (b.p.WAR || 0) - (a.p.WAR || 0); });
       if (!mine.length && !fa.length) return;
@@ -92,7 +95,7 @@
     DP.loadMoves(function (M) {
       if (!box.isConnected) return;
       if (!M) { box.innerHTML = ''; return; }
-      var cut = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10), byFx = {};
+      var cut = new Date(+DP.E.now() - days * 864e5).toISOString().slice(0, 10), byFx = {};
       DP.E.P.forEach(function (p) { byFx[p.id] = p; });
       var ev = (M.ev || []).filter(function (m) { return m[0] >= cut; }).map(function (m) { return { m: m, p: byFx[m[6]] || null }; });
       var owned = ev.filter(function (x) { return x.p && x.p.gm; }), mine = owned.filter(function (x) { return x.p.gm === me; });
@@ -101,7 +104,7 @@
         return '<li><div class="fml">' + (x.p ? ui.pcell(x.p, { pos: 1 }) : '<span>' + esc(x.m[2]) + ' <span class="faint small">' + esc(x.m[3]) + '</span></span>') +
           '<div class="fmd small muted">' + DP.moveText(x.m) + ' · seen ' + esc(U.date(new Date(x.m[0] + 'T12:00:00Z'))) + (x.p ? ' · ' + ui.owner(x.p) : '') + '</div></div></li>';
       };
-      var h = '<div class="u-mt card" data-fold="Call-ups, send-downs and trades in the last ' + days + ' days' + (owned.length ? ': ' + owned.length + ' of our league\'s players' : '') + '"><h2>NHL roster moves</h2><div class="hint">Night-to-night changes in the 32 NHL rosters (NHL web API), last ' + days + ' days. The roster lists don\'t say why a player moved, so the wording covers the usual reasons. Each move carries the date of the refresh that first saw it; most run after midnight Eastern, so a move made in the afternoon or evening usually shows under the next day. ' +
+      var h = '<div class="u-mt card" data-fold="Call-ups, send-downs and trades in the last ' + days + ' days' + (owned.length ? ': ' + owned.length + ' of our league\'s players' : '') + '"><h2>NHL roster moves</h2><div class="hint">Changes in the 32 NHL rosters, last ' + days + ' days. The NHL\'s lists don\'t say why a player moved, and an afternoon or evening move usually shows under the next day. ' +
         (M.since ? 'Tracked since ' + esc(U.date(new Date(M.since + 'T12:00:00Z'))) + '.' : '') + '</div>';
       if (!ev.length) h += '<p class="small muted">' + (M.since && M.since >= cut ? 'No moves logged yet: the first comparison comes with the next nightly refresh.' : 'No roster moves in this window.') + '</p>';
       else {

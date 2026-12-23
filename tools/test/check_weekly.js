@@ -118,6 +118,9 @@ ok(!X.next || (X.next.n === last.n + 1 && mq && mq.ea + mq.eb <= E.NC + 1e-6 && 
   const r = E.rng(5), nr = E.normalSampler(r), t0 = E.teams.slice().sort((x, y) => cv[y].mu[S] - cv[x].mu[S])[0], pm = cv[t0].gpmf, N = 60000, got = [0, 0, 0];
   for (let i = 0; i < N; i++) { let u = r(), g = 0, acc = pm[0]; while (g < pm.length - 1 && u > acc) acc += pm[++g]; const k = g ? E.shoDraw(cv[t0].sho, g, nr()) : 0; got[Math.min(2, k)]++; }
   ok(near(got[0] / N, cv[t0].sho.p[0], 0.01) && near(got[1] / N, cv[t0].sho.p[1], 0.01), `shutouts: drawn as often as the chances say (${got.map((x) => (x / N).toFixed(3)).join(' ')} vs ${cv[t0].sho.p.slice(0, 2).map((x) => x.toFixed(3)).join(' ')})`);
+  // the draw itself, start by start: from a bell-curve z to the number of shutouts whose chance (binomial) that z falls in
+  let off = 0; [0.05, 0.2, 0.5].forEach((w) => { for (let g = 1; g < 5; g++) { const c = []; for (let k = 0, m = 1, q = 0; k <= g; m = m * (g - k) / ++k) { q += m * w ** k * (1 - w) ** (g - k); c.push(q); } const S = { w, z: [] }; for (let z = -3.505; z < 3.5; z += 0.01) if (E.shoDraw(S, g, z) !== c.findIndex((q, k) => k === g || E.Phi(z) <= q)) off++; } });
+  ok(!off, `shutouts: one to four starts drawn as the binomial chances say (${off} draws off)`);
   ok(E.W8.SHO > 0 && E.W8.SHO <= 0.5, `one more shutout is worth at most half a category win (${E.W8.SHO.toFixed(3)})`);
 }
 
@@ -323,5 +326,9 @@ if (DP.league.ros && DP.league.ros.inj) {
   ok(moved.every((p) => p.t === p.nt && p.ft !== p.nt), 'labels: a second E.init keeps the export\'s team in p.ft');
 }
 
+// ---- the league's goalie starts and shots in a playoff week (what a goalie's GAA and SV% weigh in a lineup): the regular
+// season's average for its number of days, not week 1's (six days: 2.9 starts a team against 3.6)
+{ const R = E.REG_WEEKS, day = E.sum(E.weeks.slice(0, R).map((w) => w.days)); let g = 0, s = 0; E.teams.forEach((t) => { for (let w = 0; w < R; w++) { const x = E.teamWeek(E.rosters[t], w).m; g += x.GGP; s += x.SA; } });
+  for (let w = R; w < E.NW; w++) { const k = E.weeks[w].days / day / E.teams.length; ok(near(E.lg.teamGGP[w] / (g * k), 1, 0.03) && near(E.lg.teamSA[w] / (s * k), 1, 0.03), `playoff week ${w + 1}: an average team's goalie starts (${E.lg.teamGGP[w].toFixed(2)}) and shots`); } }
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

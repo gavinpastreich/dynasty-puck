@@ -10,7 +10,7 @@ import tempfile
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from team_names import old_names, schedule_names  # noqa: E402
+from team_names import new_names, old_names, schedule_names  # noqa: E402
 
 n = bad = 0
 
@@ -64,5 +64,10 @@ c["oldTeamNames"].update({CFG["teams"][0]["name"]: a})
 ok(whose(c, bare) == right, "one of the two in the settings' list: the other follows")
 ok(old_names(CFG, os.path.join(bare, "none")) == CFG["oldTeamNames"], "a new season without a schedule yet")
 shutil.rmtree(bare)
+# the name Fantrax shows: news when Fantrax changed first, not when the settings did (Commissioner Checks said to change it back)
+fx = {t["code"]: t["name"] for t in CFG["teams"]}
+ok(new_names(CFG, base, fx) == {}, "no team is called something else in Fantrax")
+ok(new_names(CFG, base, dict(fx, **{a: "Brand New Name "})) == {a: "Brand New Name"}, "a new name in Fantrax is told")
+ok(new_names(renamed(a), old_names(renamed(a), RAW), fx) == {}, "renamed in the settings first: nothing to change back")
 print(f"check_teamnames: {n - bad}/{n} ok")
 sys.exit(1 if bad else 0)

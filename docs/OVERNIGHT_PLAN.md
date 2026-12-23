@@ -424,7 +424,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 25.3 | The whole of today's work read once more by somebody who wrote none of it | Many hands, one site | Under way: five finds so far, fixed |
 | 25.4 | Going live rehearsed again with the final version, and the way back | The last rehearsal was 200 changes ago | To do when the helpers are through |
 | 25.5 | How fast each page opens, measured again | Every fix adds a little | To do, after 25.4 |
-| 25.6 | `docs/BUILD_NOTES.md` sorted by topic instead of by date | The next maintainer looks for a part, not for a day | To do, last |
+| 25.6 | `docs/BUILD_NOTES.md` sorted by topic instead of by date | The next maintainer looks for a part, not for a day | Done December 23: fifteen topics, no line lost, 33 overturned notes marked, a table of 32 ideas already tried |
 | 25.7 | The pictures for the league chat, the before-and-after PDF and the guides with today's screens | They show buttons that have moved | To do, last |
 
 ## 26. The last two days (added December 23, 2 PM Central)
@@ -437,7 +437,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 26.4 | The Playoff Picture's chart and table from the same simulation | They can differ by a point today | Done: the chart's last point is the simulation the tables show |
 | 26.5 | "Win chance day by day" on the Dashboard opens the chart itself, not the top of the live page | Found by the second errand test | Done |
 | 26.7 | More fresh eyes on the look: the Free Agent Finder's first row further up, draft picks a line per season, "Contract by season" whole on a laptop, charts and contrast | What the look helper found and had no time for | Under way |
-| 26.6 | World Juniors rosters: Finland (due December 24), Latvia (December 25) | The live site's World Juniors page starts on the 26th | Looked on the 23rd at 2 PM Central: both still camp lists |
+| 26.6 | World Juniors rosters: Finland (due December 24), Latvia (December 25) | The live site's World Juniors page starts on the 26th | Finland's is in (announced December 23, the same 25 as in camp). Latvia: look on the 25th |
 
 ## 27. While there is time (added December 23, 2:40 PM Central)
 
@@ -447,8 +447,11 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 27.2 | Fifteen things managers do every week, counted in taps and seconds on a phone, the worst ones shortened | Comfort comes from fewer taps, not from more pages | Under way |
 | 27.3 | The change to 2027-28 rehearsed in a copy with the checklist in hand, as a commissioner who doesn't code | It happens in August, when nobody is at the keyboard | Under way |
 | 27.4 | One auction on the real clock: 14 simulated managers from December 23 until it's over, nights included, with the server stopped or killed every seven hours | Every other long test moved the clock by hand | Running |
-| 27.5 | A team can be renamed: in the settings file that one line is enough, and Commissioner Checks says when a team has a new name in Fantrax | Changing only the name stopped the nightly | Done: the first half on the live site with the next push, the second on staging |
+| 27.5 | A team can be renamed: in the settings file that one line is enough, and Commissioner Checks says when a team has a new name in Fantrax | Changing only the name stopped the nightly | Done, both live and on staging |
 | 27.6 | GitHub's building blocks (`actions/checkout@v4` and so on) moved to their newer versions | GitHub calls the ones in use outdated; they run, with a notice | Not now: on the summer checklist. Nothing breaks today, and a change here could |
+| 27.7 | "Last players" at a set time: "no new players after 10 PM" happens by itself | So the commissioner doesn't have to watch the clock on the last evening | Under way |
+| 27.8 | Two 40-second films for the group chat: the auction room, the new site | A film says in the chat what a guide can't | Done: `docs/AUCTION_IN_40_SECONDS.mp4`, `docs/NEW_SITE_IN_40_SECONDS.mp4`. Make the second one again on go-live day |
+| 27.9 | The small findings of the last reviews, one after the other; and one more review of the day's changes by somebody who wrote none of them | Fourteen small things were known and left | Under way |
 
 ## Ready for New Year's?
 
@@ -466,7 +469,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Why a player's value moved (4.5) | Built and tested; shows nothing until it is live and one nightly has run | A look the morning after | With the rest |
 | World Juniors recap (4.6) | On staging, tested | **A yes before December 26**: it covers December 26 to January 5 | Yes, ahead of the rest |
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
-| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 21 questions | Practice room only, or wait for spring |
+| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 22 questions | Practice room only, or wait for spring |
 | Model change: compare with players who get the same ice time (6.2) | Tested, better on this season and three past ones; players' values move, see `docs/wip/model-changes.md` | The owner's yes | Yes, with the rest, never on a lock day |
 | Model change: a rookie's preseason projection counts for less (second round, 7) | Tested, better this season and in the two before; Porter Martone's value 28.5 to 20.1, Cole Hutson's 71.6 to 78.1 | The owner's yes; staging shows it only after it is live, because staging uses the live site's data | Yes, with the rest |
 | Model change: shutouts are counted (9 in `docs/wip/model-changes.md`) | Tested, better on five past seasons; goalies are worth a little less (Oettinger 19.9 to 16.9), nobody's chance to win moves | The owner's yes | Yes, with the rest |

@@ -644,10 +644,12 @@
       E.SIG = sums.map(function (s) { return Math.sqrt(2 * s / n); });
       E.sigTeamMu = E.sigTeamMu.map(function (s) { return s / n; });
       E.sigTeamSd = muSq.map(function (s, c) { return Math.sqrt(Math.max(0, s / n - E.sigTeamMu[c] * E.sigTeamMu[c])); });
-      var nt = E.teams.length;
+      // a playoff week: the regular season's average for its number of days (it had week 1's, a short one)
+      var nt = E.teams.length, days = sum(E.weeks.slice(0, E.REG_WEEKS).map(function (w) { return w.days; }));
       for (var wi2 = 0; wi2 < E.NW; wi2++) {
-        E.lg.teamGGP[wi2] = wi2 < E.REG_WEEKS ? Math.max(1, ggp[wi2] / nt) : E.lg.teamGGP[0];
-        E.lg.teamSA[wi2] = wi2 < E.REG_WEEKS ? Math.max(20, sa[wi2] / nt) : E.lg.teamSA[0];
+        var f = E.weeks[wi2].days / days, reg = wi2 < E.REG_WEEKS;
+        E.lg.teamGGP[wi2] = Math.max(1, (reg ? ggp[wi2] : sum(ggp) * f) / nt);
+        E.lg.teamSA[wi2] = Math.max(20, (reg ? sa[wi2] : sum(sa) * f) / nt);
       }
       E.lg.gFailRate = fails / n;
       // weights: marginal win probability per unit of stat at an even matchup
@@ -1699,6 +1701,18 @@
   };
   // a week's lineup that gets less than this many expected categories more than another one: a wash
   E.WASH = 0.05;
+  // what call-ups from the minors or IR have to bring in a week to be suggested, on every page: more than a wash, and
+  // DROP_WORTH for each player who has to be dropped to make room for them (a move to IR or the minors costs nobody). Set by
+  // hand: a player is gone for good and the week is one of many. big, small = the two lineups' starters (ids), with and without them
+  E.DROP_WORTH = 0.1;
+  E.upFloor = function (team, wi, big, small) {
+    var drops = function (ids) {
+      var over = E.spots(team, ids).over, keep = {}; if (!over) return 0;
+      ids.forEach(function (id) { keep[id] = 1; });
+      return Math.max(0, over - E.roomMoves(team, wi, keep).filter(function (x) { return x.how !== 'drop'; }).length);
+    };
+    return Math.max(E.WASH, E.DROP_WORTH * (drops(big) - drops(small)));
+  };
   E.lineupCheck = function (team, wi) {
     var ros = E.rosters[team], act = E.setLineupIds(team);
     if (!act || wi === null || wi === undefined) return null;
@@ -1714,8 +1728,8 @@
     var ids = function (lu) { var o = {}; lu.F.concat(lu.D, lu.G).forEach(function (x) { o[x.p.id] = x; }); return o; };
     // Active + Bench: starting a Minors or IR player adds him to the active roster, so past the limit someone has to go
     // (tenth HQ usability test: "4 changes" that made it 25 of 23, the bench holding 5). stay = the best lineup without
-    // calling anyone up. A call-up costs somebody that place, so it has to be worth more than a wash (E.WASH) against this
-    // week's opponent: the optimizer picks by weekly value at an even matchup (TommyG10, Week 14: Fowler for Sorokin, 9.329
+    // calling anyone up. A call-up has to be worth more than a wash, and more than that when somebody has to be dropped for
+    // it (E.upFloor), against this week's opponent: the optimizer picks by weekly value at an even matchup (TommyG10, Week 14: Fowler for Sorokin, 9.329
     // expected cats against 9.330 without him; "start Fowler", who graduates that week, and drop Ekman-Larsson for it, for
     // 9.20 against 9.18). Otherwise stay is the lineup to set
     // The lineup as set is one of the lineups to choose from, whatever the weekly values say: the best one can't project less
@@ -1726,10 +1740,11 @@
     };
     var notAR = {}, stay = null;
     ros.forEach(function (p) { if (p.fs !== 'A' && p.fs !== 'R') notAR[p.id] = 1; });
-    if (E.spots(team, Object.keys(ids(opt.lu))).over) {
+    var S0 = E.spots(team, Object.keys(ids(opt.lu)));
+    if (S0.up.length || S0.over) {
       stay = E.teamWeek(ros, wi, { injuries: true, exclude: notAR });
       if (exp(set) > exp(stay)) stay = asSet();
-      if (exp(opt) - exp(stay) < E.WASH) opt = stay;
+      if (exp(opt) - exp(stay) < E.upFloor(team, wi, Object.keys(ids(opt.lu)), Object.keys(ids(stay.lu)))) opt = stay;
     }
     if (exp(set) > exp(opt)) opt = asSet();
     var io = ids(opt.lu), is = ids(set.lu);
@@ -2959,8 +2974,9 @@
     });
     var nReg = 0;
     list.forEach(function (w) {
-      w.vec = {}; teams.forEach(function (t) { w.vec[t] = E.weekVec(w.tot[t]); Object.keys(w.tot[t]).forEach(function (k) { sumTot[t][k] = (sumTot[t][k] || 0) + w.tot[t][k]; }); });
-      w.games = DP.meta.h2h.filter(function (g) { return g[0] === w.n; }).map(function (g) {
+      var mm = DP.meta.h2h.filter(function (g) { return g[0] === w.n; });
+      w.vec = {}; teams.forEach(function (t) { w.vec[t] = E.weekVec(w.tot[t]); if (mm.length) Object.keys(w.tot[t]).forEach(function (k) { sumTot[t][k] = (sumTot[t][k] || 0) + w.tot[t][k]; }); });
+      w.games = mm.map(function (g) {
         var r = E.catResults(w.vec[g[1]], w.vec[g[2]]), a = { W: 0, L: 0, T: 0 }, b = { W: 0, L: 0, T: 0 };
         r.forEach(function (x, c) {
           if (x === 1) { a.W++; b.L++; rec[g[1]][c][0]++; rec[g[2]][c][1]++; }
@@ -2997,9 +3013,11 @@
         w.ap[t].forEach(function (x, c) { ap[t][c] += x; exp[t] += x; });
       });
     });
-    var avg = {}, rank = {}, rankT = {}, z = {};
+    // the average week: a 7-day week's worth of the regular season's totals, as E.teamCats has the weeks to come. Playoff
+    // weeks stay out (half the teams don't set a lineup for them) and a two-week week isn't one big week
+    var avg = {}, rank = {}, rankT = {}, z = {}, days = sum(list.map(function (w) { return w.games.length ? E.weeks[w.n - 1].days : 0; }));
     teams.forEach(function (t) {
-      var S = sumTot[t], n = list.length || 1;
+      var S = sumTot[t], n = days / 7 || 1;
       avg[t] = HKEYS.map(function (k) { return k ? (S[k] || 0) / n : null; });
       avg[t][12] = S.GTOI > 0 ? S.GA * 60 / S.GTOI : null;
       avg[t][13] = S.SA > 0 ? 1 - (S.GA - (S.SVx || 0)) / S.SA : null;   // saves / shots, as the weekly vectors (fifth data audit)

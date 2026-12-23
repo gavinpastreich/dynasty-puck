@@ -25,6 +25,8 @@ test is kept, the address is a new one.
    at least 45 seconds left after a bid. Pick **Your own team** if you want to bid too. Press **Create the auction**.
 2. In the box that opens, press **Copy a message for the group chat** and send it, with the time you'll start. It has the link, the three steps to
    get in, a link to the quick guide and every team's password. A picture to go before it: `docs/TEST_NIGHT_FOR_THE_CHAT.png`.
+   And for whoever won't read a guide: [`AUCTION_IN_40_SECONDS.mp4`](AUCTION_IN_40_SECONDS.mp4), a short film without sound of a manager signing in, bidding, setting a
+   max and putting a player up. Open it on GitHub, download it and attach it in the chat.
 3. Press **Save them all to a file**: that has your own password too, the commissioner's, which isn't in the message. (Closed the box too soon? The top of
    the page can show them again until you close or reload it.)
 4. Press **Done: to the Commissioner page**. When people are in, press **Start the auction now**.

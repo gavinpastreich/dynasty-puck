@@ -18,7 +18,7 @@
   function cellBg(z) {
     var a = Math.min(1, Math.abs(z) / 1.8), pct = Math.round(8 + a * 50);
     if (Math.abs(z) < 0.2) return 'var(--card2)';
-    return 'color-mix(in srgb, ' + (z > 0 ? 'var(--s1)' : 'var(--s2)') + ' ' + pct + '%, var(--card2))';
+    return U.tint(z > 0 ? 's1' : 's2', pct, 'card2');
   }
   DP.catCellBg = cellBg;
   DP.catModeNote = modeNote;   // (tools/test/check_season.js)
@@ -81,7 +81,7 @@
       var V = ui.views([['league', 'League'], ['mine', 'My team'], ['drill', 'One category']], q.view || (q.cat !== undefined && q.cat !== '' ? 'drill' : ''), 'catsView', 'Category Insights views');
       var state = function (o) { return Object.assign({ v: mode, show: show, cat: q.cat, team: q.team, ccpos: q.ccpos, view: V.cur }, o || {}); };
       var h = '<div class="page-head"><h1>' + ui.icon('cats') + 'Category Insights</h1><p class="sub">Where every team is strong and weak across the 15 categories, and who lines up as a trade partner. ' +
-        (H.nReg ? 'Actual numbers are rebuilt from each week\'s locked Fantrax lineup and NHL stats (' + H.nReg + ' week' + (H.nReg > 1 ? 's' : '') + ' played).' : 'Actual results appear after Week 1.') + '</p></div>';
+        (H.nReg ? 'Actual numbers: each week\'s locked lineup and NHL stats, ' + H.nReg + ' week' + (H.nReg > 1 ? 's' : '') + ' so far.' : 'Actual results appear after Week 1.') + '</p></div>';
       var modes = ended ? '' : '<div class="seg" role="group" aria-label="Basis">' + MODES.filter(function (m) { return m[0] !== 'next' || lw !== null; }).map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (m[0] === mode ? 'on' : '') + '">' + esc(m[0] === 'proj' && E.openFrom() >= E.REG_WEEKS ? 'Projected' : m[1]) + '</button>'; }).join('') + '</div>';
       var wireModes = function () { U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('cats', null, state({ v: b.dataset.mode })); }); }); };
       // next week: one table (every team against the average team that week), with a week to pick
@@ -176,7 +176,7 @@
       : '<b>No two-way fit:</b> nobody needs a category you are strong in. The teams strongest where you need help come first; what you have to offer is picks and prospects.') + '</p>';
     var chip = function (x, mine) { return '<span class="catchip" title="' + esc(E.CATS[x.c].name + ': they rank ' + U.ord(x.theirs) + ', you rank ' + U.ord(x.mine)) + '"><b>' + esc(E.CATS[x.c].l) + '</b> ' + U.ord(mine ? x.mine : x.theirs) + '</span>'; };
     var pl = function (m) { return ui.plink(m.p) + ' <span class="faint small">' + m.top.map(function (c) { return esc(E.CATS[c].l); }).join(', ') + ' · ' + U.fmt(m.p.DV, 1) + '</span>'; };
-    var h = '<div class="u-mt card"><h2>Best trade partners</h2><div class="hint">Fit = how well the two teams\' category strengths complement each other on the basis chosen above. It uses ranks, so it stays informative early in the season, and a real fit has to run both ways: a team that needs everything but has nothing you need scores 0. "They have" = categories where they are top-5 and you are bottom half; "They need" = the reverse. Players listed do the most for those categories over the rest of the season (the league\'s 40 most valuable players are left out as untouchable); the number is market value.</div>' + none +
+    var h = '<div class="u-mt card"><h2>Best trade partners</h2><div class="hint">Fit = how well your strong categories and theirs complete each other, on the basis chosen above. It has to run both ways: a team with nothing you need scores 0. "They have" = they are in the top five, you in the bottom half; "They need" = the reverse. The players listed do the most for those categories the rest of the season (the league\'s 40 most valuable are left out); the number is market value.</div>' + none +
       '<div class="tbl-wrap"><table class="t stk"><thead><tr><th>Team</th><th style="min-width:90px" title="How well your category strengths and theirs complete each other, both ways">Fit</th><th title="Categories you need and they are strong in, with their rank">They have <span class="faint small">(their rank)</span></th><th title="Categories they need and you are strong in, with your rank">They need <span class="faint small">(your rank)</span></th><th>Their players to ask about</th><th>Your players they\'d want</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
       fits.map(function (f, fi) {
         var theirs = f.get.length ? movers(f.t, f.get, 3) : [], mine = f.give.length ? movers(me, f.give, 3) : [];

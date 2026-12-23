@@ -328,8 +328,9 @@ table.t th.sortable:hover { color: var(--ink); }
 table.t th.sorted { color: var(--accent); }
 table.t th.num { text-align: right; }
 table.t td { padding: var(--row-y) 8px; border-bottom: 1px solid var(--line2); vertical-align: middle; }
+@media (max-width: 700px) { :where(body:not(.fxapp)) table.t :is(th, td) { padding-left: 6px; padding-right: 6px; } }   /* the room goes to the names (.pct below) */
 table.t tbody tr:hover td { background: color-mix(in srgb, var(--card2) 70%, transparent); }
-table.t tr.mine td { background: var(--mine); }
+table.t tr.mine td { background: var(--mine); } table.t tbody:not(:has(> tr:not(.mine))) { --mine: transparent; }   /* a list of your own players only: nothing to pick out */
 /* a table that fits its card (app.js edgeFade) lets its header stay in view under the top bar while you scroll the page */
 @media (min-width: 861px) {
   .tbl-wrap.fits { overflow: visible; } .tbl-wrap.fits table.t thead th { top: var(--top-h); }
@@ -389,6 +390,7 @@ table.t.pcy :is(th, td) { padding-left: 4px; padding-right: 4px; white-space: no
 .catbar .track span { position: absolute; top: 0; bottom: 0; border-radius: var(--r-sm); }
 /* a team's draft picks, a line a season */
 .pk-y { display: grid; grid-template-columns: 3em minmax(0, 1fr); line-height: 1.5; margin-top: 2px; } .pk-g { display: block; margin-top: 6px; }
+@media (min-width: 861px) { .callout > p:has(> .pk-g) { columns: 2; } .callout .pk-g { break-before: column; margin-top: 0; } }
 
 /* ---------- charts */
 .chart { position: relative; width: 100%; }
@@ -662,7 +664,7 @@ svg text.ax { font-size: 11px; fill: var(--muted); }
 .tbadge.xl { width: 3.375rem; height: 3.375rem; border-radius: var(--r-xl); font-size: var(--fs-xl); }
 .teamchip { display: inline-flex; vertical-align: middle; align-items: center; gap: 7px; min-width: 0; color: var(--ink); }
 .teamtag + .no-ph { margin-left: 4px; }   /* a badge and a name written apart: the chip's gap */
-.teamchip .tn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.teamchip .tn { min-width: 0; overflow: hidden; text-overflow: ellipsis; } @media (min-width: 1100px) { :is(.t.heat, #dl-teams .t) td:first-child .tn { white-space: nowrap; } }
 a.teamchip:hover { text-decoration: none; } a.teamchip:hover .tn { color: var(--link); text-decoration: underline; }
 
 /* small round headshots in lists */
@@ -680,7 +682,7 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 /* phones: two tidy lines, the name, then position, NHL team and age (the position tag in front took a fifth of the column) */
 @media (max-width: 700px) {
   .pc > .pos { display: none; } .ph-pos { display: inline; }
-  .pc > .pct > .plink { line-height: 1.25; } td .pc > .pct { min-width: 8.2em; }
+  .pc > .pct > .plink { line-height: 1.25; } td .pc > .pct { min-width: 9.2em; } #tj-ir td .pc > .pct, .fxapp td .pc > .pct { min-width: 8.2em; }
   .pc > .pct > .psub { display: block; font-size: var(--fs-xs); line-height: 1.35; }
 }
 
@@ -940,7 +942,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .grcard.mine { background: color-mix(in srgb, var(--accent) 6%, var(--card, transparent)); }
 .grcard h2 { display: flex; align-items: center; gap: 8px; }
 .grcard h2 .gr { font-size: var(--fs-xl); }
-.grrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin: 6px 0 4px; }
+.grrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; margin: 6px 0 4px; }
 .grcell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px 8px; border: 1px solid var(--line2); border-radius: var(--r-md); min-width: 0; }
 .grcell .small { overflow-wrap: break-word; white-space: normal; text-align: left; }
 .grnotes { margin: 8px 0 0; padding-left: 18px; }
@@ -2445,7 +2447,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 
 /* ---------- Settings: a name, its control, and under them what it does */
 .set-g { align-items: start; } .set-l { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 14px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line2); }
-.set-l:last-child { border-bottom: 0; } .set-n { font-weight: 600; } .set-x { grid-column: 2; } .set-c select { max-width: 100%; }
+.set-l:last-child { border-bottom: 0; } .set-n { font-weight: 600; } @media (min-width: 601px) { .set-l:has(> .set-x) > .set-n { grid-row: span 2; } } .set-x { grid-column: 2; } .set-c select { max-width: 100%; }
 .set-tabs { display: flex; flex-wrap: wrap; gap: 6px; } .set-tabs select { flex: 1 1 8.125rem; min-width: 0; } .st-l { margin-bottom: var(--s-2); } .st-l li { flex-wrap: wrap; } .st-b { display: flex; gap: 4px; margin-left: auto; } .st-n { flex: 1 1 5.5em; min-width: 0; padding: 4px 0; overflow-wrap: anywhere; line-height: 1.35; } .st-n .muted { display: block; } .st-f { align-items: flex-end; } .st-f label { flex: 1 1 220px; } .st-f input { width: 100%; } .st-l .btn { padding-inline: 6px; }
 .set-bar { display: flex; max-width: 340px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); }
 .set-bar > span { flex: 1 1 0; min-width: 0; padding: 5px 2px; text-align: center; font-size: min(var(--fs-micro), 3.3vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .set-bar .i { display: block; font-size: var(--fs-xl); line-height: 1.2; }
@@ -2473,6 +2475,18 @@ input[aria-invalid=true] { border-color: var(--bad); }
 /* Commissioner Checks: the week's list */
 .cm-l > li { align-items: flex-start; } .cm-l .badge { flex: none; min-width: 44px; justify-content: center; text-align: center; margin-top: 2px; } .cm-t { flex: 1 1 220px; min-width: 0; line-height: 1.5; } .cm-t .teamchip { vertical-align: top; } .cm-l .btn { flex: none; margin-left: auto; }
 @media (max-width: 600px) { .cm-l > li { flex-wrap: wrap; } .cm-l .cm-t { flex-basis: calc(100% - 60px); } }
+
+/* Phones without :has() (an iPhone on iOS 15.0 to 15.3, Chrome 95 to 104): what they can't do without. The other rules with
+   :has() only make things nicer, and are skipped there. Older phones in general: tools/old_css.py */
+@supports not selector(:has(a)) {
+  .tog input { position: static; opacity: 1; pointer-events: auto; width: 18px; height: 18px; margin: 0; }   /* shows its tick itself */
+  .hero-tx { position: relative; } .hero-tx h1 { padding-right: 24px; }
+  .aur-tabs { z-index: 41; }   /* the room's own bar lies over the site's */
+  .hint > .hm { display: none; }   /* "More": the text isn't cut short there */
+  .aur-form label > input[type=checkbox], .aur-form label > input[type=radio] { align-self: flex-start; }
+  .aurapp #main > div > [id^=aur-] ~ .card { margin-top: var(--gap); }
+  @media (max-width: 700px) { .seg:not(.tviews) { overflow: auto hidden; } }
+}
 
 /* On paper (assets/js/print.js turns the light look on and adds the line on top): the numbers, without what only a screen needs */
 .prt-h, .prt-v { display: none; }

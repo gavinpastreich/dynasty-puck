@@ -16,7 +16,7 @@ phone:** no real phone has used it yet, and I can't test the public address from
 stumbled over is fixed. A second set of rules, written separately, now replays whole auctions and checks every price, winner and clock. The settings that need your word are on
 [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.
 
-**2. The new version of the site is ready for your yes.** The menu has 50 pages instead of 69, and every old link still works. Look at
+**2. The new version of the site is ready for your yes.** The menu has about 50 pages instead of 69, and every old link still works. Look at
 [these pictures](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/BEFORE_AND_AFTER.pdf) first: today's site and the new one side by side. Then [try it](https://gavinpastreich.github.io/dynasty-puck/staging/). [This list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says
 what I kept, joined or dropped, and how to get a page back. The switch and the way back are rehearsed. Say yes by Tuesday, December 29, and it goes live on the 30th
 ([how](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md)). Nothing goes live without your yes.
@@ -38,8 +38,8 @@ players whose names are spelled differently elsewhere (Kindel, Perreault, Stütz
 **6. The failed-run emails are fixed for good.** One bad night no longer emails you, because the next one usually puts it right. You only hear about trouble that lasts
 two days or more, when the live site really is out of date. The first refresh with the new rules ran clean today.
 
-**To announce it:** pictures for the group chat of [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_FOR_THE_CHAT.png) and [the auction test night](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/TEST_NIGHT_FOR_THE_CHAT.png).
-**Still to come:** the last two World Juniors rosters (Finland and Latvia, due December 24 and 25). **Two questions that can wait** are under "What needs you".
+**To announce it:** two 40-second films for the group chat, made from the real pages: [how the auction room works](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_IN_40_SECONDS.mp4) and [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_IN_40_SECONDS.mp4). Also pictures of [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_FOR_THE_CHAT.png) and [the auction test night](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/TEST_NIGHT_FOR_THE_CHAT.png).
+**Still to come:** the last World Juniors roster (Latvia, due December 25). **Two questions that can wait** are under "What needs you".
 
 ## In one minute
 
@@ -47,7 +47,7 @@ two days or more, when the live site really is out of date. The first refresh wi
   on Sep 26. It has 69 pages in its menu, rebuilds itself every night from Fantrax, the NHL and a few public sources, and updates the scoreboard
   every 15 minutes during games. The Fantrax API key is in, so rosters, lineups, contracts and standings are current.
 - **Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)) is the next version, on the same data. It has two
-  large pieces you haven't approved for the live site yet: the cleaned-up site (50 pages in eight sections, faster, and yours to arrange), and **the
+  large pieces you haven't approved for the live site yet: the cleaned-up site (about 50 pages in eight sections, faster, and yours to arrange), and **the
   auction room that replaces CouchManagers**, due for the summer 2027 auction.
 - **The fantasy app prototype is hidden** since Dec 22, as you asked, because the league is staying with Fantrax. Its
   code is kept, and one command brings it back.

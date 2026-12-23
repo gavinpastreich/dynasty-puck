@@ -20,16 +20,22 @@ import sys
 import unicodedata
 from collections import Counter, defaultdict
 
-import fantrax_api as FX
-import nhl_api as API
-import scoreboard as SB
-from scoreboard import skater_rows, goalie_rows  # shared with the live scoreboard job
-from team_names import old_names
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# Commissioner settings (config/league.json, editable on GitHub). Everything league-specific lives there.
+# Commissioner settings (config/league.json, editable on GitHub). Everything league-specific lives there. Read before the other
+# parts of the build, which read it too: a slip of the pencil is said in words, not as a programmer's error
 with open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8") as _f:
-    CFG = json.load(_f)
+    try:
+        CFG = json.load(_f)
+    except ValueError as _e:
+        raise SystemExit("config/league.json can't be read, so the site stays as it was: a comma, a quote mark or a bracket is missing or one too many"
+                         + (f", at line {_e.lineno} or just above it" if getattr(_e, "lineno", 0) else "") + " (the file's History on GitHub has the last good one)")
+
+import fantrax_api as FX  # noqa: E402
+import nhl_api as API  # noqa: E402
+import scoreboard as SB  # noqa: E402
+from scoreboard import skater_rows, goalie_rows  # noqa: E402 (shared with the live scoreboard job)
+from team_names import earlier, league_files, new_names, old_names  # noqa: E402
+
 RAW_NAME = CFG.get("rawFolder", "raw/2026-27")
 RAW = os.path.join(ROOT, *RAW_NAME.split("/"))
 SHEET_NAME = CFG.get("contractSheet", "Contract Sheet 2026-27.xlsx")
@@ -349,14 +355,122 @@ def pos_group(code):
     return "F"
 
 
+# ----------------------------------------------------------------------------- the season's set-up
+CHECKLIST = '(docs/COMMISSIONER.md, "New season checklist")'
+
+
+def check_setup():
+    """A new season's settings and files go in by hand, on GitHub (docs/COMMISSIONER.md "New season checklist"). Half done, or with
+    last season's file under a new name, the build would stop with a programmer's error, or worse: show last season's numbers
+    as this season's. It stops here instead, with everything that is missing in one line, and the site stays as it was."""
+    bad = []
+    if SEASON_LABEL != sy(0):
+        bad.append(f'"season" is written like "{sy(0)}", not "{SEASON_LABEL}"')
+    if sy(0) not in _caps:
+        bad.append(f'"capByYear" has no {sy(0)}')
+    dl = str((CFG.get("hometownDiscount") or {}).get("tradeDeadline") or "")[:10]
+    if dl and not f"{_y0}-09" < dl < f"{_y0 + 1}-07":
+        bad.append(f'"tradeDeadline" is {dl}, not a day in {sy(0)}')
+    if not os.path.isdir(RAW):
+        bad.append(f'there is no folder {RAW_NAME} ("rawFolder"), with the contract sheet, Fantrax\'s exports and the schedule in it')
+    else:
+        bad += check_files()
+    if bad:
+        raise SystemExit(f"Not everything for {sy(0)} is there yet, so the site stays as it was. Missing or wrong: {'; '.join(bad)} {CHECKLIST}")
+
+
+def check_files():
+    bad, gone, same = [], [], []
+
+    def last_seasons(name):
+        """Is it a copy of a file of the season before? (By content, whatever it is called.)"""
+        with open(os.path.join(RAW, name), "rb") as f:
+            mine = f.read()
+        for folder in earlier(RAW)[:1]:
+            for fn in os.listdir(folder):
+                path = os.path.join(folder, fn)
+                if os.path.isfile(path) and os.path.getsize(path) == len(mine) and open(path, "rb").read() == mine:
+                    same.append(f"{name} is last season's file ({os.path.basename(folder)}/{fn})")
+                    return True
+        return False
+    names = sorted(os.listdir(RAW))
+    if SHEET_NAME not in names:
+        other = [n for n in names if n.lower().endswith((".xlsx", ".xls")) and not n.startswith("~")]
+        gone.append(f'"{SHEET_NAME}" ("contractSheet"' + (f"; {', '.join(other)} is there" if other else "") + ")")
+    elif not last_seasons(SHEET_NAME):
+        import openpyxl
+        try:
+            wb = openpyxl.load_workbook(os.path.join(RAW, SHEET_NAME), read_only=True)
+            head = [str(c) for c in next(wb["Contract Sheet"].iter_rows(max_row=1, values_only=True), ())] if "Contract Sheet" in wb.sheetnames else None
+        except Exception as e:   # (a page saved as .xlsx, half an upload)
+            bad.append(f'"{SHEET_NAME}" can\'t be opened as an Excel file ({type(e).__name__})')
+        else:
+            if head is None:
+                bad.append(f'"{SHEET_NAME}" has no tab called "Contract Sheet"')
+            elif sy(0) not in head:
+                bad.append(f'"{SHEET_NAME}" has no {sy(0)} column')
+    for what, k in (("Skaters_Official", -1), ("Skaters_Projected", 0), ("Goalies_Official", -1), ("Goalies_Projected", 0)):
+        n = fx_name(what, k)
+        if n not in names:
+            gone.append(f'"{n}"')
+        else:
+            last_seasons(n)
+    if "h2h_schedule_fantrax.txt" not in names:
+        gone.append('"h2h_schedule_fantrax.txt"')
+    else:
+        bad += check_schedule()
+    # the whole folder of last season copied: its nightly logs would count as this season's
+    logs = sorted(os.listdir(GL_DIR))[:1] if os.path.isdir(GL_DIR) else []
+    first = min((e.get("d") or "9" for e in FX._load(FX.MOVES, [])), default="9")
+    if (logs and logs[0] < f"{_y0}-07") or first < f"{_y0}-07":
+        bad.append(f"{RAW_NAME} has last season's nightly files in it: of last season's folders only league/ may be copied")
+    return ([f"not in {RAW_NAME}: " + ", ".join(gone)] if gone else []) + bad + same
+
+
+def check_league(snap):
+    """Fantrax's side of a new season: its new folder has no copy of the rosters to fall back on yet, and with the old
+    league's id the site would go on with last season's teams."""
+    if "--no-fantrax" in sys.argv or API.OFFLINE:
+        return
+    if not snap:
+        raise SystemExit(f"Fantrax didn't give the league's rosters, and there is no earlier copy for {sy(0)} to go on with: the site stays "
+                         "as it was, and the next refresh tries again")
+    year = (snap.get("league") or {}).get("season")
+    if isinstance(year, int) and year < _y0 and not FX.LEAGUE_SERVER:
+        new = snap.get("newer") or {}
+        raise SystemExit(f'"fantraxLeagueId" is still the {year}-{str(year + 1)[2:]} league\'s, so the site stays as it was: '
+                         + (f'put {new["leagueId"]} there' if new.get("leagueId") else f"Fantrax doesn't list a {sy(0)} league yet") + f" {CHECKLIST}")
+
+
+def check_schedule():
+    """The league's schedule as pasted: this season's, whole, and with the playoffs the settings have."""
+    try:
+        weeks, games = load_h2h()
+        first = weeks[0]["start"]
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+        return ["h2h_schedule_fantrax.txt can't be read (it needs Fantrax's lines: \"Scoring Period 1\", the dates in brackets, one line a matchup)"]
+    if not f"{_y0}-07" < first < f"{_y0 + 1}":
+        return [f"{RAW_NAME}/h2h_schedule_fantrax.txt starts on {first}: that's another season's schedule"]
+    reg, po = [w["n"] for w in weeks if not w["po"]], [w["n"] for w in weeks if w["po"]]
+    for n in reg:
+        teams = [t for g in games if g[0] == n for t in g[1:]]
+        if len(teams) != len(GMS) // 2 * 2 or len(set(teams)) != len(teams):
+            return [f"h2h_schedule_fantrax.txt: week {n} has {len(teams) // 2} matchups for {len(GMS)} teams"]
+    want = (CFG.get("playoffs") or {}).get("weeks")
+    if want and want != po:
+        return ['the playoffs are weeks ' + ", ".join(map(str, want)) + ' in the settings ("playoffs", "weeks") and '
+                + (", ".join(map(str, po)) if po else "missing") + " in h2h_schedule_fantrax.txt"]
+    return []
+
+
 # ----------------------------------------------------------------------------- raw loaders
 def read_csv(name):
     with open(os.path.join(RAW, name), encoding="utf-8-sig") as f:
         return list(csv.DictReader(f))
 
 
-def fx_csv(what, k):
-    """The preseason Fantrax export for season k, by its season: fx_csv("Skaters_Official", -1) reads
+def fx_name(what, k):
+    """The preseason Fantrax export for season k, by its season: fx_name("Skaters_Official", -1) is
     "...Skaters_Official2526.csv" in 2026-27. A raw folder with exactly one "...Skaters_Official*.csv" under another
     number (last season's file name kept) is read too."""
     pre = "Fantrax-Players-Dynasty Puck_" + what
@@ -364,8 +478,14 @@ def fx_csv(what, k):
     if not os.path.exists(os.path.join(RAW, name)):
         same = [f for f in sorted(os.listdir(RAW)) if f.startswith(pre) and f.endswith(".csv")]
         if len(same) == 1:
-            log(f"  ~ no {name}; reading {same[0]}")
-            name = same[0]
+            return same[0]
+    return name
+
+
+def fx_csv(what, k):
+    name = fx_name(what, k)
+    if not name.endswith(f"{(_y0 + k) % 100:02d}{(_y0 + k + 1) % 100:02d}.csv"):
+        log(f"  ~ no {what} export numbered for {sy(k)}; reading {name}")
     return read_csv(name)
 
 
@@ -1921,13 +2041,18 @@ def join_halves(groups, days=2):
     return sorted(out, key=lambda c: at(c[0]))
 
 
+def trade_season(day):
+    """The season a trade was made in, by its date: "2026-27", or "2026 offseason" from July to September."""
+    y = int(day[:4])
+    return f"{y} offseason" if "07-01" <= day[5:] < "10-01" else sy(y - _y0 - (day[5:] < "07-01"))
+
+
 def load_trades(players):
     """Fantrax trade history -> trades (grouped) + current draft-pick ownership (replayed from pick trades)."""
-    folder = os.path.join(RAW, "league")
     rows = []
-    for fn in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+    for fn, path in league_files(RAW).items():   # (a new season's folder needs no copy of the older files)
         if fn.startswith("trades") and fn.endswith(".csv"):
-            with open(os.path.join(folder, fn), encoding="utf-8-sig") as f:
+            with open(path, encoding="utf-8-sig") as f:
                 rows += list(csv.DictReader(f))
     months = {m: i for i, m in enumerate(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], 1)}
     by_name = {}
@@ -1978,7 +2103,7 @@ def load_trades(players):
             teams = sorted(set([m["from"] for m in g] + [m["to"] for m in g]))
             trades.append({"date": date, "period": g[0]["period"], "teams": teams, "moves": g,
                            "obj": max(m["obj"] for m in g),
-                           "season": f"{_y0 - 1}-{str(_y0)[2:]}" if date < SEASON_FROM else f"{_y0} offseason" if date < f"{_y0}-10-01" else SEASON_LABEL})
+                           "season": trade_season(date)})
     trades.sort(key=lambda t: t["date"], reverse=True)
     for i, t in enumerate(trades):
         t["id"] = len(trades) - i
@@ -2105,7 +2230,7 @@ def cap_penalties(players, sheet, moves):
         key = (e["from"], norm_name(name))
         if key not in out and any(amt):
             out[key] = {"gm": e["from"], "n": name, "amt": amt, "src": "Fantrax drop " + e["d"], "note": f"{e.get('ct')} ${e['sal'] / 1e6:.2f}M dropped"}
-    path = os.path.join(RAW, "league", "cap_penalties.csv")
+    path = league_files(RAW).get("cap_penalties.csv") or os.path.join(RAW, "league", "cap_penalties.csv")
     if os.path.exists(path):
         with open(path, encoding="utf-8-sig") as f:
             for r in csv.DictReader(f):
@@ -2131,9 +2256,10 @@ def cap_penalties(players, sheet, moves):
     return pen
 
 
-def add_logged_trades(league, moves):
+def add_logged_trades(league, moves, season=None):
     """Trades the nightly Fantrax log saw (players and picks switching teams the same night) that aren't in the uploaded
-    trade exports yet. A one-way player move with nothing coming back is a waiver claim, not a trade."""
+    trade exports yet. A one-way player move with nothing coming back is a waiver claim, not a trade.
+    season: the label for a trade's day, for the log of a season that is over (trade_season); else this season's."""
     # what the uploaded trade exports already list: the same asset going between the same two teams within a few days
     # of the night the log saw it (an asset can be traded again later, so the asset alone isn't enough)
     known = defaultdict(list)
@@ -2170,7 +2296,7 @@ def add_logged_trades(league, moves):
                 mv.append({"date": day, "from": e["from"], "to": e["to"], "kind": "player", "id": e["id"], "label": e["n"],
                            "obj": 0, "period": 0})
         tr = {"date": day, "period": 0, "teams": sorted({e["from"] for e in g} | {e["to"] for e in g}),
-              "moves": mv, "obj": 0, "season": SEASON_LABEL, "src": "Fantrax nightly log (date seen)"}
+              "moves": mv, "obj": 0, "season": season(day) if season else SEASON_LABEL, "src": "Fantrax nightly log (date seen)"}
         if all(e.get("prev") and e.get("seen") for e in first):  # made between the two snapshots (E.htdInfo)
             tr["prev"], tr["seen"] = min(e["prev"] for e in first), max(e["seen"] for e in first)
             if FX.gap_days(tr["prev"], tr["seen"]) > 1.5:  # seen after nights with no snapshot
@@ -2184,7 +2310,7 @@ def add_logged_trades(league, moves):
         league["trades"].sort(key=lambda t: t["date"], reverse=True)
         for i, t in enumerate(league["trades"]):
             t["id"] = len(league["trades"]) - i
-        log(f"Trades: {added} new trade(s) picked up from the Fantrax nightly log")
+        log(f"Trades: {added} {'new trade(s) picked up from the Fantrax nightly log' if not season else 'trade(s) from the nightly log of an earlier season'}")
 
 
 def team_caps(snap, moves):
@@ -2228,6 +2354,18 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
     fx = {(p["year"], p["round"], p["orig"]): p["owner"] for p in snap["picks"]}
     src = "the league server" if snap.get("source") == "league-server" else "Fantrax"
     mism = 0
+    # the nightly logs of the seasons before this one (they stay in their own folders). A pick that has been used isn't on
+    # Fantrax's list any more: who had it last comes from the trades on file and these
+    past = [(f, x) for f, x in ((f, FX._load(os.path.join(f, "fantrax", "moves.json"), [])) for f in reversed(earlier(RAW))) if x]
+    moved = {}
+    for m in [m for t in league["trades"] for m in t["moves"] if m["kind"] == "pick"]:
+        k = (m["year"], m["round"], m["orig"])
+        moved[k] = max(moved.get(k, ""), m["date"])
+    for e in [e for _, x in past for e in x if e["type"] == "pick" and e.get("to")]:
+        k = (e["year"], e["round"], e["orig"])
+        for pk in league["picks"]:
+            if (pk["year"], pk["round"], pk["orig"]) == k and e["d"] >= moved.get(k, ""):
+                pk["owner"] = e["to"]
     for pk in league["picks"]:
         k = (pk["year"], pk["round"], pk["orig"])
         if k in fx and fx[k] != pk["owner"]:
@@ -2244,9 +2382,24 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
     log(f"Picks: {src} lists {len(fx)} future picks; {mism} differ from the trade-history replay")
     league["note"] = (f"Future pick ownership comes from {src} "
                       f"(synced {snap['fetched'][:10]}) and matches the replayed "
-                      f"trade history in {len(fx) - mism} of {len(fx)} picks. 2026 picks come from the trade replay.")
+                      f"trade history in {len(fx) - mism} of {len(fx)} picks. {_y0} picks come from the trade replay.")
     league["standings"] = snap["standings"]
     names = {p["id"]: p["n"] for p in players.values()}
+
+    def shown(e, known):
+        """A move of the log as the site has it: the player's name, his id as the site writes it."""
+        e = dict(e)
+        if e["type"] == "pick":
+            e["n"] = f"{e['year']} R{e['round']} pick ({e['orig']})"
+        elif e["type"] == "cap":
+            e["n"] = f"Cap space ${e['amt'] / 1e6:.2f}M"
+        else:
+            e["n"] = names.get(f"*{e['id']}*") or e.get("n") or (known.get(e["id"]) or {}).get("n") or e["id"]
+            e["id"] = f"*{e['id']}*"
+        return e
+    for folder, log_then in past:   # the trades of the seasons before this one stay in the trade history
+        known = (FX._load(os.path.join(folder, "fantrax", "snapshot.json"), {}) or {}).get("names") or {}
+        add_logged_trades(league, [shown(e, known) for e in log_then], trade_season)
     out = []
     # the last 400, and every move since the week before the trade deadline: the hometown discount (E.htdInfo) needs
     # all of them until the auction, and a busy spring would push the deadline's moves out of the last 400
@@ -2255,15 +2408,7 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
     for i, e in enumerate(moves):
         if i < len(moves) - 400 and e.get("d", "") < htd_from:
             continue
-        e = dict(e)
-        if e["type"] == "pick":
-            e["n"] = f"{e['year']} R{e['round']} pick ({e['orig']})"
-        elif e["type"] == "cap":
-            e["n"] = f"Cap space ${e['amt'] / 1e6:.2f}M"
-        else:
-            e["n"] = names.get(f"*{e['id']}*") or e.get("n") or (snap["names"].get(e["id"]) or {}).get("n") or e["id"]
-            e["id"] = f"*{e['id']}*"
-        out.append(e)
+        out.append(shown(e, snap["names"]))
     league["moves"] = out
     add_logged_trades(league, out)
     league["capAdj"] = team_caps(snap, out)
@@ -2278,8 +2423,7 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
     if snap.get("newer"):  # Fantrax lists a renewed season of the league (FX.newer_season): Data & Updates says so
         league["fantrax"]["newer"] = snap["newer"]
     # a team that took a new name in Fantrax: the site shows the one in the settings, and Commissioner Checks says so
-    was = {t["code"]: t["name"] for t in CFG["teams"]}
-    new = {t["code"]: t["name"].strip()[:60] for t in snap["teams"].values() if t.get("code") in was and (t.get("name") or "").strip() not in ("", was[t["code"]])}
+    new = new_names(CFG, OLD_TEAM_NAMES, {t.get("code"): t.get("name") for t in snap["teams"].values()})
     if new:
         league["fantrax"]["renamed"] = new
     attach_locks(weeks, snap)
@@ -2299,7 +2443,7 @@ def load_drafts(players):
     import openpyxl
     import warnings
     warnings.filterwarnings("ignore")
-    folder = os.path.join(RAW, "league")
+    files = league_files(RAW)
     out = {}
     by_id = {p["id"]: p for p in players.values()}
     by_name = {}
@@ -2315,22 +2459,35 @@ def load_drafts(players):
         return p["id"] if p else None
 
     # the yearly rookie drafts (3 rounds, straight order by last season's reverse standings), 2026 on: one file a year,
-    # draft_<year>_rookie.xlsx, tabs "Rookies <year>" (Fantrax id, player) and "<year> Rookie Draft"
+    # draft_<year>_rookie.xlsx, tabs "Rookies <year>" (Fantrax id, player) and "<year> Rookie Draft", or the CSV of the Draft
+    # Center's Draft day tab under the name it is downloaded with, dynasty-puck-draft-<year>.csv
     for y in range(_y0, 2025, -1):
-        f_y = os.path.join(folder, f"draft_{y}_rookie.xlsx")
-        if not os.path.exists(f_y):
-            continue
-        wb = openpyxl.load_workbook(f_y, data_only=True)
-        idmap = {}
-        for r in list(wb[f"Rookies {y}"].iter_rows(values_only=True))[1:]:
-            if r[0] and r[1]:
-                idmap[norm_name(r[1])] = r[0]
+        f_y, f_c = files.get(f"draft_{y}_rookie.xlsx"), files.get(f"dynasty-puck-draft-{y}.csv")
         picks = []
-        for r in list(wb[f"{y} Rookie Draft"].iter_rows(values_only=True))[1:]:
-            if not r[1]:
+        if f_y:
+            wb = openpyxl.load_workbook(f_y, data_only=True)
+            idmap, tab = {}, f"{y} Rookie Draft"
+            if tab not in wb.sheetnames:
+                log(f'  ! {os.path.basename(f_y)} has no tab "{tab}": the {y} draft is left out')
                 continue
-            picks.append({"ov": int(r[1]), "rd": int(r[0]), "orig": PEOPLE.get(r[2]), "owner": PEOPLE.get(r[3]),
-                          "n": r[5], "id": pid_of(r[5], idmap)})
+            for r in list(wb[f"Rookies {y}"].iter_rows(values_only=True))[1:] if f"Rookies {y}" in wb.sheetnames else []:
+                if r[0] and r[1]:
+                    idmap[norm_name(r[1])] = r[0]
+            for r in list(wb[tab].iter_rows(values_only=True))[1:]:
+                if not r[1]:
+                    continue
+                picks.append({"ov": int(r[1]), "rd": int(r[0]), "orig": PEOPLE.get(r[2]) or team_code(r[2]), "owner": PEOPLE.get(r[3]) or team_code(r[3]),
+                              "n": r[5], "id": pid_of(r[5], idmap)})
+        elif f_c:
+            with open(f_c, encoding="utf-8-sig") as f:
+                for r in csv.DictReader(f):
+                    if r.get("Overall") and r.get("Player"):   # (a skipped pick has no player)
+                        picks.append({"ov": int(r["Overall"]), "rd": int(r["Round"]), "orig": team_code(r.get("From") or r["Team"]), "owner": team_code(r["Team"]),
+                                      "n": r["Player"], "id": pid_of(r["Player"], {})})
+        if not picks:
+            if y == _y0:
+                log(f"  ~ no {y} rookie draft on file yet (raw/<season>/league/draft_{y}_rookie.xlsx, or dynasty-puck-draft-{y}.csv from the Draft day tab)")
+            continue
         out[str(y)] = {"name": f"{y} Rookie Draft", "rounds": 3, "picks": picks, "snake": False}
         miss = [p["n"] for p in picks if not p["id"]]
         log(f"{y} rookie draft: {len(picks)} picks; unmatched players: {miss}")
@@ -2338,8 +2495,8 @@ def load_drafts(players):
         if bad:
             log(f"  ! unknown owner names in {len(bad)} picks of the {y} rookie draft")
     # 2025 initial rookie & minors draft (20-round snake)
-    f25 = os.path.join(folder, "draft_2025_initial_minors.xlsx")
-    if os.path.exists(f25):
+    f25 = files.get("draft_2025_initial_minors.xlsx")
+    if f25:
         wb = openpyxl.load_workbook(f25, data_only=True)
         idmap = {}
         for r in list(wb["Rookie & Minor Players"].iter_rows(values_only=True))[1:]:
@@ -2381,10 +2538,12 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     log(f"Dynasty Puck HQ build {dt.datetime.now().isoformat(timespec='seconds')}")
 
+    check_setup()
     players = load_fantrax()
     if "--no-fantrax" in sys.argv:
         FX._pause["off"] = True
     fx_snap, fx_moves = FX.sync(offline="--no-fantrax" in sys.argv, log=log)
+    check_league(fx_snap)
     apply_fantrax(players, fx_snap)
     apply_adp(players, offline="--no-fantrax" in sys.argv)
     sheet, act27, hist26 = load_contracts()
@@ -2635,6 +2794,9 @@ def main():
     for fi, hi, nm in fields:
         ok = sum(1 for p in s_hist if abs(p["s25"][fi] - p["h"][-1][hi]) <= 0.5)
         log(f"  {nm:4s} Fantrax {sy(-1)} == NHL: {ok}/{len(s_hist)}")
+        if nm == "SOG" and len(s_hist) > 200 and ok < len(s_hist) / 2:   # (every player's shots differ: it's another season's file)
+            raise SystemExit(f"Not everything for {sy(0)} is there yet, so the site stays as it was. Missing or wrong: "
+                             f"{fx_name('Skaters_Official', -1)} doesn't hold {sy(-1)}'s stats (only {ok} of {len(s_hist)} players have the shots the NHL has for them) {CHECKLIST}")
 
     # ---- NHL schedule -> fantasy weeks
     wk_of = {}
@@ -2662,6 +2824,8 @@ def main():
             rows = old
         sched[t] = rows
     log(f"NHL schedule: games per team {Counter(team_games.values())}")
+    if not any(sched.values()):   # (every week would show no games, and every projection zero)
+        raise SystemExit(f"The NHL sent no {sy(0)} schedule (it is published in July): the site stays as it was, and the next refresh tries again")
     outside = sum(1 for t, rows in sched.items() for r in rows
                   if (season_start + dt.timedelta(days=r[0])).isoformat() not in wk_of)
     log(f"NHL games outside the fantasy calendar: {outside}")

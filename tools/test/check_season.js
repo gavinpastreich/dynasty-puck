@@ -11,7 +11,7 @@ load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('d
     'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-deadline.js', 'assets/js/pages-playoffs.js', 'assets/js/pages-commish.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
     'assets/js/pages-trylineup.js', 'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
     'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/player-page.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js', 'assets/js/pages-sims.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
-const E = DP.E, U = DP.U; E.init();
+const E = DP.E, U = DP.U; E.init(); DP.state = DP.state || { team: null };   // (app.js, which has the reader's team, isn't loaded)
 let fails = 0, n = 0;
 const ok = (cond, msg) => { n++; if (!cond) { fails++; if (fails <= 25) console.log('FAIL', msg); } };
 const near = (a, b, t) => Math.abs(a - b) <= (t || 1e-9);
@@ -200,11 +200,29 @@ if (lw !== null) E.teams.forEach((t) => {
   ok(X.start.length === X.sit.length, `${t}: every start has a sit`);
 });
 
-// ---- call-ups to a full roster: the lineup check (E.lineupCheck, kept by DP.lineupChk for the pages) and the lineup to beat
-// this opponent only make them when they get more than a wash; otherwise it is the best lineup without them. Worked out here again
+// what call-ups have to bring in a week, worked out here again (E.upFloor): more than a wash (0.05), or 0.1 for each player who
+// has to be dropped for them. Players who can go to IR or down to the minors make room without a drop. big, small = starters (ids)
+const upFloor = (t, wi, big, small) => {
+  const ros = E.rosters[t], on = ros.filter((p) => p.fs === 'A' || p.fs === 'R');
+  const drops = (l) => Math.max(0, on.length + l.filter((id) => !on.some((p) => p.id === id)).length - E.rosterLimit() - on.filter((p) => l.indexOf(p.id) < 0 && (E.injuredOut(p, wi) || (p.ct === 'MNR' && E.graduation(p).status !== 'graduated'))).length);
+  return Math.max(0.05, 0.1 * (drops(big) - drops(small)));
+};
+const luIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
+if (lw !== null) { // one floor for every page: the numbers behind it, on made-up rosters (nothing to move but drops, then a player who can go to IR)
+  const t = E.teams.find((x) => E.rosters[x].some((p) => p.fs === 'M' && p.r)), ros = E.rosters[t], was = ros.map((p) => [p.fs, p.inj, p.ct]), up = ros.filter((p) => p.fs === 'M').slice(0, 2).map((p) => p.id);
+  try {
+    let k = 0; ros.forEach((p) => { if (up.indexOf(p.id) >= 0) return; p.inj = null; if (p.ct === 'MNR') p.ct = 'FA'; p.fs = k < E.rosterLimit() ? 'A' : 'M'; k++; }); const all = ros.filter((p) => p.fs === 'A'), st = all.slice(0, 18).map((p) => p.id);
+    if (all.length === E.rosterLimit() && up.length === 2) {
+      const f = [E.upFloor(t, lw, st, st), E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st), E.upFloor(t, lw, st.concat(up), st.concat(up[0]))]; all[20].inj = ['OUT', '', 'Season', '', false]; f.push(E.upFloor(t, lw, st.concat(up[0]), st), E.upFloor(t, lw, st.concat(up), st));
+      ok(f.map((x) => x.toFixed(2)).join() === '0.05,0.10,0.20,0.10,0.05,0.10', 'call-ups: a wash is the least, a tenth of a category for each player dropped, nothing more for a move to IR (' + f.join() + ')');
+    }
+  } finally { ros.forEach((p, i) => { [p.fs, p.inj, p.ct] = was[i]; }); }
+}
+// ---- call-ups: the lineup check (E.lineupCheck, kept by DP.lineupChk for the pages) and the lineup to beat this opponent only
+// make them when they get more than that; otherwise it is the best lineup without them
 if (lw !== null) (function () {
-  const full = lim, wash = E.WASH, on = (p) => p.fs === 'A' || p.fs === 'R', starters = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id).sort().join();
-  let n = 0, few = 0;
+  const full = lim, on = (p) => p.fs === 'A' || p.fs === 'R', starters = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id).sort().join();
+  let n = 0, few = 0, warned = 0;
   const same = (t) => {
     const ros = E.rosters[t], c = DP.lineupChk(t, lw), op = E.opponent(t, lw); if (!c) return;
     const off = {}; ros.forEach((p) => { if (!on(p)) off[p.id] = 1; });
@@ -212,16 +230,19 @@ if (lw !== null) (function () {
     // the lineup as set is one to choose from as well: where it gets more than one the weekly values pick, it stays
     const asSet = E.teamWeek(ros, lw, { only: E.setLineupIds(t), injuries: true }), more = (A) => (exp(asSet) > exp(A) ? asSet : A);
     const best = E.teamWeek(ros, lw, { injuries: true }), stay = more(E.teamWeek(ros, lw, { injuries: true, exclude: off })), nUp = best.lu.F.concat(best.lu.D, best.lu.G).filter((x) => !on(x.p)).length;
-    const over = nUp && ros.filter(on).length + nUp > full, small = over && exp(best) - exp(stay) < wash;
+    const over = nUp && ros.filter(on).length + nUp > full, small = nUp > 0 && exp(best) - exp(stay) < upFloor(t, lw, luIds(best), luIds(stay));
     n++; if (small) few++;
     ok(E.rosters[t] === ros, `${t}: the lineup check leaves the roster as it was`);
     const pick = more(small ? stay : best);
-    ok(starters(c.opt) === starters(pick) && near(c.eOpt, exp(pick)), `${t}: call-ups worth ${over ? (exp(best) - exp(stay)).toFixed(3) : 'nothing to weigh'}: ${small ? 'left out' : 'made'}`);
+    ok(starters(c.opt) === starters(pick) && near(c.eOpt, exp(pick)), `${t}: call-ups worth ${nUp ? (exp(best) - exp(stay)).toFixed(3) : 'nothing to weigh'}: ${small ? 'left out' : 'made'}`);
     if (pick === best) ok(!c.room === !(over && !small) && (!c.room || c.room.over === ros.filter(on).length + nUp - full), `${t}: ${over && !small ? 'says who has to go' : 'nobody has to go'}`);
     ok(!small || (!c.gradRisk.length && !c.irCap && c.start.every((x) => on(x.p))), `${t}: nobody to call up, so no graduation or cap warning`);
+    // the graduation warning: everyone the lineup calls up from the minors who has graduated, or does this season, and nobody else
+    const gr = c.start.map((x) => x.p).filter((p) => p.fs === 'M' && p.ct === 'MNR' && (E.graduation(p).status === 'graduated' || E.graduation(p).week !== null));
+    ok(c.gradRisk.map((x) => x.p.id).join() === gr.map((p) => p.id).join(), `${t}: ${gr.length ? 'a graduation warning for the player called up' : 'no graduation warning'}`); if (gr.length) warned++;
     const X = DP.scoutData(t, lw); if (!X) return;
     const up = X.T.tuned.lu.F.concat(X.T.tuned.lu.D, X.T.tuned.lu.G).filter((x) => !on(x.p)).length;
-    if (up && ros.filter(on).length + up > full) { const b = E.sum(E.matchupProbs(stay, X.B).map((x) => x.w + x.t / 2)); ok(X.T.eTuned >= b + wash - 1e-9, `${t}: the call-ups to beat ${X.opp} get ${(X.T.eTuned - b).toFixed(3)} more than nobody called up`); }
+    if (up) { const b = E.sum(E.matchupProbs(stay, X.B).map((x) => x.w + x.t / 2)); ok(X.T.eTuned >= b + upFloor(t, lw, luIds(X.T.tuned), luIds(stay)) - 1e-9, `${t}: the call-ups to beat ${X.opp} get ${(X.T.eTuned - b).toFixed(3)} more than nobody called up`); }
   };
   E.teams.forEach(same);
   // the case the night's rosters may not have: one of the last starters in a Minors slot, the roster full
@@ -232,6 +253,7 @@ if (lw !== null) (function () {
     });
   });
   ok(n >= E.teams.length, `lineup check: every team looked at (${n})`);
+  if (!warned) console.log('lineup check: nobody graduating to call up on these rosters, so the warning itself went untested');
   if (!few) console.log('lineup check: no call-ups worth next to nothing on these rosters, so that case went untested');   // the rosters' luck, not a fault
 })();
 
@@ -297,13 +319,12 @@ ok(CK.grads.every((x) => x.p.ct === 'MNR' && x.p.cgp >= x.p.gradThr), 'checks: g
 const pkIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
 const pkExp = (P) => E.sum(P.map((x) => x.w + x.t / 2));
 // the two ways to bring somebody in (r null: nobody): the best lineup, and the best one that calls nobody up from a Minors or
-// IR slot; the second is the one to set when it gets as much (to the second decimal: 0.005), or when somebody would have to go
-// for the call-ups and they are no more than a wash (E.WASH)
+// IR slot; the second is the one to set when the call-ups bring less than they have to (upFloor above)
 const pkWays = (t, p, B, wi) => {
   const ros = E.rosters[t], off = {}; ros.forEach((q) => { if (q.fs === 'M' || q.fs === 'IR') off[q.id] = 1; });
   const w = [{}, { exclude: off }].map((o) => { const A = E.teamWeek(p ? ros.concat([p]) : ros, wi === undefined ? lw : wi, Object.assign({ injuries: true }, o)); return { A, e: pkExp(E.matchupProbs(A, B)) }; }), ups = pkIds(w[0].A).filter((id) => off[id]).length;
-  const full = ros.filter((q) => q.fs === 'A' || q.fs === 'R').length + (p ? 1 : 0) + ups > lim;
-  return { big: w[0], small: ups ? w[1] : null, ups, isSmall: ups > 0 && w[1].e >= w[0].e - (full ? E.WASH : 0.005) };
+  const inn = (A) => { const l = pkIds(A); return p && l.indexOf(p.id) < 0 ? l.concat(p.id) : l; }, floor = upFloor(t, wi === undefined ? lw : wi, inn(w[0].A), inn(w[1].A));
+  return { big: w[0], small: ups ? w[1] : null, ups, floor, isSmall: ups > 0 && w[1].e > w[0].e - floor };
 };
 const pkRoom = (t, r, A) => {   // the same sums without the page's code
   const ros = E.rosters[t], L = pkIds(A), inn = {}; L.concat(r.p.id).forEach((id) => { inn[id] = 1; });
@@ -362,7 +383,7 @@ if (lw !== null) (function () {
   let small = 0, big = 0, neg = 0;
   for (let wi = lw; wi < Math.min(lw + 5, E.REG_WEEKS); wi++) E.teams.forEach((t) => {
     const X = DP.pickupData(t, wi, 20); if (!X) return;
-    X.rows.forEach((r) => { const W = pkWays(t, r.p, X.B, wi); ok(r.small === W.isSmall && !!r.alt === (W.ups > 0), `week ${wi + 1}, ${t}: ${r.p.n}: ${W.isSmall ? 'without' : 'with'} the call-ups`); if (r.small) { small++; if (r.R.over > r.alt.R.over || r.alt.gain > r.gain + (r.alt.R.over ? E.WASH : 0.005) + 1e-9) neg++; } else if (r.alt) { big++; if (r.gain < r.alt.gain + (r.R.over ? E.WASH : 0.005) - 1e-9) neg++; } });
+    X.rows.forEach((r) => { const W = pkWays(t, r.p, X.B, wi); ok(r.small === W.isSmall && !!r.alt === (W.ups > 0), `week ${wi + 1}, ${t}: ${r.p.n}: ${W.isSmall ? 'without' : 'with'} the call-ups`); if (r.small) { small++; if (r.R.over > r.alt.R.over || r.alt.gain > r.gain + W.floor + 1e-9) neg++; } else if (r.alt) { big++; if (r.gain < r.alt.gain + W.floor - 1e-9) neg++; } });
   });
   ok(neg === 0, `${neg} pickups where the wrong way is the one to set`); console.log(`     pickups over five weeks: ${big} where the call-ups are worth it, ${small} where only the free agent should come in`);
 })();
@@ -421,6 +442,11 @@ ok(!wfiles.length || (goals.top.length && goals.top[0].v === mx), `records: most
 // ---- since your last visit (league-wide parts)
 const SD = DP.sinceData(null, Date.now() - 7 * 864e5);
 ok(SD.items.every((it) => it.html && it.ic), 'since: items render');
+{ // a device without a team: news of a prospect on its watchlist opens the watchlist, not "My team" (an empty page)
+  const rv = DP.radarView, all = DP.watch.all, on = new Date(Date.now() - 864e5).toISOString().slice(0, 10), was = '2020-01-01';
+  DP.radarView = () => ({ R: { dates: [was, on, on] }, rows: [{ key: 'k', x: {}, p: { n: 'X' }, news: [{ d: on }], h: { r: [40, 40, 10] } }] }); DP.watch.all = () => ({ k: { n: 'X' } });
+  const to = (t) => DP.sinceData(t, Date.now() - 7 * 864e5).items.filter((i) => i.ic === '📡' || i.ic === '📰').map((i) => i.href);
+  ok(to(null).join() === '#/radar?tab=watch,#/radar?tab=watch' && to(E.teams[0]).join() === '#/radar?scope=mine,#/radar?tab=news&scope=mine', 'since: prospect lines open a list with the prospect in it: ' + to(null)); DP.radarView = rv; DP.watch.all = all; }
 ok((DP.league.trades || []).filter((t) => (t.seen ? Date.parse(t.seen) + 36e5 > SD.since : t.date >= SD.d0)).length === 0 || SD.items.some((it) => it.ic === '🔁'), 'since: recent trades are listed');
 
 { // moves seen before the visit the same day aren't new again; ones made in a gap that began before the visit say so
@@ -485,15 +511,18 @@ ok(net('B').length === 1 && net('B')[0].from === '' && net('B')[0].to === 'PP1' 
 ok(!net('C').length, 'line net: F2 -> F1 over the window is a shuffle inside the top six');
 ok(net('D').length === 1 && !net('D')[0].up, 'line net: G1 -> G2 is a demotion');
 if (LG && LG.events.length) {
+  const lastD = LG.events[LG.events.length - 1].d, on = (n, fn) => { DP.nowOverride = new Date(Date.parse(lastD + 'T17:00:00Z') + n * 864e5).toISOString(); try { return fn(); } finally { delete DP.nowOverride; } };
   [3, 7, 30].forEach((d) => {
-    const ev = DP.lineEvents(LG, d), last = LG.events[LG.events.length - 1].d;
-    ok(ev.every((e) => (Date.parse(last) - Date.parse(e.d)) / 864e5 < d), `lines: the ${d}-day window`);
+    const ev = on(0, () => DP.lineEvents(LG, d)), gone = (e) => (Date.parse(lastD) - Date.parse(e.d)) / 864e5;
+    ok(ev.length && ev.every((e) => gone(e) < d) && ev.length === LG.events.filter((e) => gone(e) < d).length, `lines: the ${d}-day window`);
+    // two quiet days later (no games over Christmas) the window has moved on by two, and in the end it is empty
+    ok(on(2, () => DP.lineEvents(LG, d)).length === LG.events.filter((e) => gone(e) < d - 2).length && !on(d, () => DP.lineEvents(LG, d)).length, `lines: the last ${d} days count back from today, not from the last change`);
     ok(ev.filter((e) => e.p).every((e) => U.esc(e.p.n).length && (e.p.nt || e.p.t || e.t)), `lines ${d}d: matched players`);
     const nt = DP.lineNet(ev.filter((e) => e.p));
     ok(nt.every((e) => e.from !== e.to), `lines ${d}d: every net row is a real move`);
   });
   { // Daily Faceoff writes some first names another way (Ben Kindel is Fantrax's Benjamin Kindel): the move is still that player's, and never another's
-    const mk = (n, t, k, to) => DP.lineEvents({ events: [{ d: '2026-12-01', t, n, k, from: null, to, up: true }] }, 3)[0].p;
+    const mk = (n, t, k, to) => DP.lineEvents({ events: [{ d: '2026-12-01', t, n, k, from: null, to, up: true }] }, 400)[0].p;
     const one = E.P.filter((p) => !p.G && p.nt && p.pos !== 'D' && /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(p.n)).find((p) => E.P.filter((x) => (x.nt || x.t) === p.nt && x.n.split(' ').pop() === p.n.split(' ').pop()).length === 1);
     const odd = one.n[0] + 'zz ' + one.n.split(' ')[1];
     ok(mk(odd, one.nt, 'line', 'F1') === one && mk(odd, one.nt, 'pp', 'PP1') === one, `lines: ${odd} on the depth chart is ${one.n}`);
@@ -501,7 +530,7 @@ if (LG && LG.events.length) {
     const all = DP.lineEvents(LG, 400), lost = new Set(all.filter((e) => !e.p && E.P.some((p) => (p.nt || p.t) === e.t && p.dep && p.n.split(' ').pop() === e.n.split(' ').pop() && p.n[0] === e.n[0])).map((e) => e.n));
     ok(lost.size <= 2, 'lines: nobody on the depth charts loses his moves to a spelling (' + [...lost].join(', ') + ')');
   }
-  const m7 = DP.lineEvents(LG, 7), hit = m7.filter((e) => e.p).length;
+  const m7 = on(0, () => DP.lineEvents(LG, 7)), hit = m7.filter((e) => e.p).length;
   ok(hit >= m7.length * 0.5, `lines: most names match a player in the pool (${hit}/${m7.length})`);
 }
 
@@ -752,6 +781,9 @@ if (ST) {
     const g = ST.games[0], cut = SIM.map((r) => (r.t === g.a.t || r.t === g.b.t ? Object.assign({}, r, { stakes: null }) : r)), S2 = DP.stakes(cut), x = S2.games[S2.games.length - 1];
     ok(S2.games.length === ST.games.length && x.a.t === g.a.t && x.b.t === g.b.t && x.sw === 0 && x.a.sure && x.a.po === g.a.po && x.a.pw >= 0 && x.b.pw >= 0 && x.a.pw + x.b.pw <= 1 + 1e-9, 'stakes: a one-sided matchup is not dropped');
     ok(!/NaN|undefined/.test(DP.stakesTable(cut, g.a.t)) && (DP.stakesTable(cut, g.a.t).match(/<tr class/g) || []).length === E.teams.length, 'stakes table: every team, a one-sided matchup too');
+    // the first team on the list has no split next week: the Weekly Preview lost every matchup's stakes line
+    const nx = SIM.map((r, i) => (i ? r : Object.assign({}, r, { stakesNext: null }))), S3 = DP.stakes(nx, ST.n + 1);
+    ok(!ST2 || (S3 && S3.n === ST2.n && S3.games.length === ST2.games.length), 'stakes: one one-sided matchup next week does not empty the whole week');
   }
   ok(DP.stakes(SIM, ST.n + 5) === null, 'stakes: weeks the sim did not split come back empty');
   // one number for "if they lose": the stakes and a "what if" pick on the Playoff Race (2026-12-23: 67% on the Weekly
@@ -797,8 +829,8 @@ HW.forEach((w) => {
   const RG = DP.lineupRegrets(w.n) || [];
   nReg += RG.length;
   RG.forEach((r) => {
-    const T = W.teams[r.t], g = (p) => (p.G ? 'G' : p.pos === 'D' ? 'D' : 'F');
-    ok(r.gain > 0 && r.s1[0] + r.s1[1] + r.s1[2] === E.NC && g(r.inP) === g(r.outP), `regret week ${w.n} ${r.t}: a better result at the same position`);
+    const T = W.teams[r.t], g = (p) => (p.G ? 'G' : p.fd ? 'FD' : p.pos === 'D' ? 'D' : 'F'), a = g(r.inP), b = g(r.outP);
+    ok(r.gain > 0 && r.s1[0] + r.s1[1] + r.s1[2] === E.NC && (a === b || (a !== 'G' && b !== 'G' && (a === 'FD' || b === 'FD'))), `regret week ${w.n} ${r.t}: a better result at the same position`);
     ok(T.active.indexOf(r.outP.id) >= 0 && T.active.indexOf(r.inP.id) < 0 && (T[r.from] || {})[r.inP.id] && r.inL[0] > 0, `regret week ${w.n} ${r.t}: a starter out, a ${r.from} player who played in`);
     ok(r.flip === (r.s0[0] <= r.s0[1] && r.s1[0] > r.s1[1]), `regret week ${w.n} ${r.t}: flip flag`);
     ok(DP.regretText(r).indexOf('instead of') > 0, `regret week ${w.n} ${r.t}: text`);
@@ -806,6 +838,27 @@ HW.forEach((w) => {
   ok(RG.every((r, i) => !i || RG[i - 1].flip > r.flip || (RG[i - 1].flip === r.flip && RG[i - 1].gain >= r.gain)), `regrets week ${w.n}: flips first, then by gain`);
 });
 ok(nReg > 0, `lineup regrets found (${nReg})`);
+// a player listed at forward and defense (one is owned, so most weeks have none): made so for a moment, a benched one can go in for either,
+// and a starter only makes way for someone who fits the place he had; his points count for Pt-D from a defense place. Every swap worked out again
+{
+  const L = E.RULES.lineup, pts = (x) => x[0] - x[1], res = (v) => [v.filter((q) => q === 1).length, v.filter((q) => q === -1 || q === -2).length], bad = []; let tried = 0, cross = 0;
+  HW.slice(-3).forEach((w) => { const W = DP.weekDetail[w.n]; if (!W || !w.games || !w.games.length) return; w.games.filter((g) => !g.off).forEach((g) => {
+    const t = g.a, T = W.teams[t]; if (!T || !T.bench) return; const by = (l, d) => l.map((id) => E.byId[id]).filter((p) => p && !p.G && !p.fd && (p.pos === 'D') === d), act = T.active, D = by(act, true), F = by(act, false);
+    if (D.length !== L.D || F.length !== L.F) return; const played = (d) => by(Object.keys(T.bench).filter((id) => T.bench[id] && T.bench[id][0]), d)[0];
+    [['a defenseman on the bench', played(true), 'D'], ['a forward on the bench', played(false), 'F'], ['a starting defenseman', D[0], 'D'], ['a starting forward', F[0], 'F']].forEach(([who, x]) => { if (!x) return;
+      const at = {}; act.forEach((id) => { const p = E.byId[id]; if (p) at[id] = p.G ? 'G' : D.indexOf(p) >= 0 ? 'D' : 'F'; });   // (6 and 12: he has the place he had)
+      const was = x.fd; x.fd = true; let best = null; try {
+        const line = (p, l, d) => { const o = { G: l[1], A: l[2], GA2: 2 * l[1] + l[2], PIM: l[3], SOG: l[4], STP: l[5], Hit: l[6], Blk: l[7], Tk: l[8], Cor: l[9], SGP: l[0] }; if (d) o.PtD = l[1] + l[2]; return o; }, s0 = res(E.catResults(w.vec[t], w.vec[g.b]));
+        ['bench', 'minors'].forEach((from) => Object.keys(T[from] || {}).forEach((b) => { const p = E.byId[b], l = T[from][b]; if (!p || p.G || !l || !l[0]) return; act.forEach((s) => { const q = E.byId[s]; if (!q || q.G || !(p.fd || (p.pos === 'D' ? 'D' : 'F') === at[s])) return;
+          const tot = Object.assign({}, w.tot[t]), put = (o, k) => Object.keys(o).forEach((c) => { tot[c] = (tot[c] || 0) + k * o[c]; }); put(line(p, l, at[s] === 'D'), 1); if ((T.pl || {})[s]) put(line(q, T.pl[s], at[s] === 'D'), -1);
+          const v = pts(res(E.catResults(E.weekVec(tot), w.vec[g.b]))) - pts(s0); if (v > 0 && (!best || v > best)) best = v; if (p.fd !== q.fd && (p.pos === 'D') !== (q.pos === 'D')) cross++; }); }));
+        E.version = v0() + '-fd' + tried++; const R = DP.lineupRegrets(w.n, t)[0] || null, gIn = R && R.inP.G ? null : best;   // (a goalie swap can be the week's best: not looked at here)
+        if (gIn !== null && (R ? R.gain : null) !== best || (R && !R.inP.G && !(R.inP.fd || (R.inP.pos === 'D' ? 'D' : 'F') === at[R.outP.id]))) bad.push([w.n, t, who, x.n, R && [R.inP.n, R.outP.n, R.gain], best]);
+      } finally { x.fd = was; } });
+  }); });
+  function v0() { return String(E.version).replace(/-fd\d+$/, ''); } E.version = v0();
+  ok(tried > 20 && cross > 50 && !bad.length, `lineup regrets with a player listed at forward and defense: ${tried} lineups, ${cross} swaps across (${JSON.stringify(bad.slice(0, 3))})`);
+}
 // a goal against that wasn't a shot on goal goes with its goalie when he is swapped out (it stayed in the team's save %): every starter gets five
 // of them for a moment, and each goalie swap has to do what the week added up again from its goalies' lines says
 {
@@ -1594,7 +1647,7 @@ if (E.actual() && !E.actual().odd) {
     if (nAR + upN > lim) {
       const oa = chk.opp && E.setLineupIds(chk.opp), O = chk.opp && E.teamWeek(E.rosters[chk.opp], wiR, oa ? { only: oa, injuries: true } : { injuries: true });
       const ex = (A) => (O ? E.sum(E.matchupProbs(A, O).map((x) => x.w + x.t / 2)) : null), stay0 = E.teamWeek(ros, wiR, { injuries: true, exclude: no }), set0 = E.teamWeek(ros, wiR, { only: E.setLineupIds(t), injuries: true }), stay = ex(set0) > ex(stay0) ? set0 : stay0;
-      const win = ex(free0) - ex(stay) >= E.WASH; if (O) ok(near(chk.eOpt, win ? ex(free0) : ex(stay), 1e-9) && (up > 0) === win, t + ': call-ups past the limit only when they beat staying put by more than a wash');
+      const win = ex(free0) - ex(stay) >= upFloor(t, wiR, luIds(free0), luIds(stay)); if (O) ok(near(chk.eOpt, win ? ex(free0) : ex(stay), 1e-9) && (up > 0) === win, t + ': call-ups past the limit only when they beat staying put by enough');
     }
   });
   ok(benchN === 0 || benchOk === benchN, 'optimal bench: Active/Bench players before Minors or IR (' + benchOk + '/' + benchN + ')');
@@ -1790,17 +1843,23 @@ if (E.actual() && !E.actual().odd) {
   try {
     W.forEach((w) => {
       const h = DP.league.hist.find((x) => x.n === w.n), a = act0(); DP.league.score = { week: w.n, from: w.from, to: w.to, asOf: w.to + 'T12:00:00Z', final: true, live: null, teams: Object.fromEntries(Object.keys(h.teams).map((t) => [t, { tot: h.teams[t], pl: {}, active: [] }])) };
-      E.actual = () => Object.assign({}, a, { done: w.n - 1 }); DP.withWeek.k = 0; const X = DP.withWeek(), bad = [];
+      E.actual = () => Object.assign({}, a, { done: w.n - 1 }); DP.withWeek.k = 0; const X = DP.withWeek(), bad = [], GS = {};
+      const S9 = E.baseSim(), k9 = S9.map((r) => r.stakes && r.stakes.wk); S9.forEach((r) => { if (r.stakes) r.stakes.wk = w.n - 1; }); (DP.stakes(S9) || { games: [] }).games.forEach((g) => { GS[g.a.t] = g.a; GS[g.b.t] = g.b; }); S9.forEach((r, i) => { if (r.stakes) r.stakes.wk = k9[i]; });
       DP.WIDGETS.allgames.render(box, {}); const all = box.innerHTML;
       w.games.forEach((g) => [[g.a, g.b, g.sa, g.sb], [g.b, g.a, g.sb, g.sa]].forEach(([t, o, x, y]) => {
         DP.state = { team: t }; DP.WIDGETS.matchup.render(box, {}, t);
         if (!new RegExp('>' + x.W + '</b>.*>' + y.W + '</b>').test(box.innerHTML)) bad.push(t + ' My matchup');
         if (all.indexOf('>' + x.W + '–' + y.W + '<') < 0 && all.indexOf('>' + y.W + '–' + x.W + '<') < 0) bad.push(t + ' Every matchup');
         if (!X || X.rec[t].wk.join() !== [x.W, x.L, x.T].join()) bad.push(t + ' standings');
+        if (GS[t].over !== (x.W > y.W ? 'won' : x.W < y.W ? 'lost' : 'level')) bad.push(t + ' stakes: ' + GS[t].over);
         const s = (DP.answers('my opponent week ' + w.n)[0] || {}).label || ''; if (s.indexOf(' ' + x.W + '-' + y.W + '-' + x.T) < 0) bad.push(t + ' search: ' + s);
       }));
-      ok(!bad.length, `week ${w.n} over: Fantrax's score on My Page, in the search box and in the standings with the week (${bad.join('; ')})`);
+      ok(!bad.length, `week ${w.n} over: Fantrax's score on My Page, in the search box, in the stakes and in the standings with the week (${bad.join('; ')})`);
     });
+    // an official score that names the other side than our count of the categories: the odds of the week that is over go with it, from both sides
+    if (W.length) { const w = W[W.length - 1], g = w.games.find((x) => x.sa.W !== x.sb.W && !x.off), fx = DP.league.fxWeeks, v = (x) => [x.W, x.L, x.T], up = g.sb.W > g.sa.W ? 1 : 0;
+      DP.league.fxWeeks = Object.assign({}, fx, { [w.n]: Object.assign({}, fx[w.n], { [g.a]: v(g.sb), [g.b]: v(g.sa) }) }); DP.league.score = Object.assign({}, DP.league.score, { asOf: w.to + 'T13:00:00Z' });
+      try { const o = DP.liveOdds(g.a, g.b), q = DP.liveOdds(g.b, g.a); ok(o.win === up && o.loss === 1 - up && q.win === 1 - up && !o.tie, 'a week that is over: won by the side Fantrax says, not by our count', [g.a, g.b, o.win, o.loss]); } finally { DP.league.fxWeeks = fx; } }
   } finally { DP.league.score = sc0; E.actual = act0; DP.state = st; DP.withWeek.k = 0; }
 }
 // ---- a playoff round that has been played: The Weekly has its results (it wrote a preview of it, with a favourite, and said for good

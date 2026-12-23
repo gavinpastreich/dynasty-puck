@@ -88,7 +88,7 @@
         var S = DP.stakes ? DP.stakes(res) : null;
         if (!S || !S.games) { box.innerHTML = '<p class="small muted">No regular-season week left to decide.</p>'; return; }
         box.innerHTML = list(S.games.slice(0, o.n || 5).map(function (g) {
-          return li(U.teamChip(g.a.t, { link: 1 }) + ' vs ' + U.teamChip(g.b.t, { link: 1 }), 'playoff swing ' + Math.round(g.a.sw * 100) + ' / ' + Math.round(g.b.sw * 100) + ' pts');
+          return li(U.teamChip(g.a.t, { link: 1 }) + ' vs ' + U.teamChip(g.b.t, { link: 1 }), g.a.sure && g.b.sure ? 'as good as decided' : 'playoff swing ' + Math.round(g.a.sw * 100) + ' / ' + Math.round(g.b.sw * 100) + ' pts');
         }));
       });
     } });

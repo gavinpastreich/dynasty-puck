@@ -86,11 +86,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const y0 = await pg.evaluate(() => scrollY); await rival(pg); const y1 = await pg.evaluate(() => scrollY);
     ok(y0 > 300 && Math.abs(y1 - y0) < 30, `${nm}: scrolled down from the button pressed last, a rival's bid doesn't pull the page back up (${y0} -> ${y1})`);
   }
-  // lists that scroll inside the page
+  // lists that scroll inside the page (a finger's scroll is told to the page with the next picture; WebKit draws none for a window behind another, so it is told here)
   await dk.evaluate(() => window.scrollTo(0, 0));
   const chat = (n) => ot.evaluate(async (k) => { for (let i = 0; i < k; i++) await DP.AU.act({ type: 'chat', text: 'line ' + i }); }, n);
   await chat(3); for (let i = 0; i < 4; i++) await rival(dk);
-  const feed = await dk.evaluate(() => { const f = document.querySelector('ol.aur-feed'); f.scrollTop = 200; return [f.scrollTop, f.scrollHeight, f.clientHeight]; });
+  const feed = await dk.evaluate(() => { const f = document.querySelector('ol.aur-feed'); f.scrollTop = 200; f.dispatchEvent(new Event('scroll')); return [f.scrollTop, f.scrollHeight, f.clientHeight]; });
   const topOf = () => dk.evaluate(() => { const f = document.querySelector('ol.aur-feed'), b = f.getBoundingClientRect(), li = [].find.call(f.children, (x) => x.getBoundingClientRect().bottom > b.top + 5); return [f.scrollTop, li.textContent.slice(0, 60)]; });
   const f0 = await topOf(); await rival(dk); const f1 = await topOf();
   ok(feed[0] > 50 && f0[1] === f1[1], 'the history beside the room stays on the line being read when a new one comes in: ' + JSON.stringify([feed, f0, f1]));

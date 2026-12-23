@@ -55,7 +55,12 @@
     if (!sc || !sc.teams) return null;
     var g = DP.E.weekGames(sc.week).filter(function (m) { return m[1] === b && m[2] === a; })[0];
     if (g) { if (!DP.liveOddsCache[k]) { var o = DP.liveOdds(b, a); DP.liveOddsCache[k] = o ? flipOdds(o) : null; } return DP.liveOddsCache[k]; }
-    if (!DP.liveOddsCache[k]) DP.liveOddsCache[k] = E.liveOdds(a, b, sc, 3000);
+    if (!DP.liveOddsCache[k]) {
+      // a week that is over: who won it is Fantrax's official score where it is on file, not the count of our categories (the
+      // two differ in 5 of 84 matchups), so the stakes and the playoff odds with the week in never name the other side
+      var od = E.liveOdds(a, b, sc, 3000), s = od && DP.scoreNow(a, b);
+      DP.liveOddsCache[k] = s ? Object.assign({}, od, { win: s[0] > s[1] ? 1 : 0, loss: s[1] > s[0] ? 1 : 0, tie: s[0] === s[1] ? 1 : 0 }) : od;
+    }
     return DP.liveOddsCache[k];
   };
   // the score as it stands without the rest of the week simulated (instant): the full odds when they're already worked
@@ -297,6 +302,12 @@
     if (onA || onB) h += '<p class="u-mt0 u-mbs small"><span class="' + (feed.fresh() ? 'bad' : 'faint') + '">●</span> ' + (feed.fresh() ? 'On the ice now' : 'On the ice at the last update' + (sc.asOf ? ', ' + esc(ago(sc.asOf)) : '')) + ': ' + esc(U.teamName(a)) + ' ' + onA + ', ' + esc(U.teamName(b)) + ' ' + onB + ' players.</p>';
     // on a phone the other matchups start as their score line; the categories open with this button
     h += '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false" aria-label="Categories: ' + esc(U.teamName(a) + ' and ' + U.teamName(b)) + '">Categories ▾</button><div class="lv-body">';
+    // the categories still in the balance (25-75%), closest first, with the current gap in the counting ones. Before the table: under it, it was a screen further down on a phone
+    var swing = fin ? [] : o.cats.map(function (x, c) { return { x: x, c: c }; }).filter(function (s) { return s.x.pw > 0.25 && s.x.pw < 0.75; }).sort(function (p, q) { return Math.abs(p.x.pw - 0.5) - Math.abs(q.x.pw - 0.5); });
+    if (swing.length) h += '<p class="u-mt0 small lv-swing"><b>Up for grabs</b> (25–75%): ' + swing.map(function (s) {
+      var cat = E.CATS[s.c], ratio = cat.k === 'GAA' || cat.k === 'SV', d = ratio || s.x.a === null || s.x.b === null ? null : s.x.a - s.x.b;
+      return '<b>' + esc(cat.l) + '</b> <span class="muted">(' + esc(U.teamAbbr(a)) + ' ' + U.pct(s.x.pw) + (d === null ? '' : Math.abs(d) < 1e-9 ? ', level' : ', ' + esc(U.teamAbbr(d > 0 ? a : b)) + ' up ' + fmt(s.c, Math.abs(d))) + ')</span>';
+    }).join(', ') + '.</p>';
     // each team's projected final sits under its number now (it had its own column): on a phone the table was 467px in a
     // 324px card and the second team's numbers needed a sideways scroll (third HQ usability test)
     var pj = function (c, v) { return fin ? '' : '<div class="faint small">→ ' + fmt(c, v) + '</div>'; };
@@ -311,12 +322,6 @@
     // a team with no goalie games yet has no GAA or SV%: those count as even in the score above until it has one, and
     // the goalie minimum settles them when the week ends (fresh-eyes test: it read as a tie with no reason given)
     if (!fin && o.cats.some(function (x, c) { return E.GMIN[c] && (x.a === null || x.b === null); })) h += '<p class="u-mts u-mb0 small muted">GAA and SV% count as even while a team has no goalie games yet (–). At the end of the week the goalie minimum (' + gm + ' GP) decides them: a team short of it loses both.</p>';
-    // the categories still in the balance (25-75%), closest first, with the current gap in the counting ones
-    var swing = fin ? [] : o.cats.map(function (x, c) { return { x: x, c: c }; }).filter(function (s) { return s.x.pw > 0.25 && s.x.pw < 0.75; }).sort(function (p, q) { return Math.abs(p.x.pw - 0.5) - Math.abs(q.x.pw - 0.5); });
-    if (swing.length) h += '<p class="u-mts u-mb0 small lv-swing"><b>Up for grabs</b> (25–75%): ' + swing.map(function (s) {
-      var cat = E.CATS[s.c], ratio = cat.k === 'GAA' || cat.k === 'SV', d = ratio || s.x.a === null || s.x.b === null ? null : s.x.a - s.x.b;
-      return '<b>' + esc(cat.l) + '</b> <span class="muted">(' + esc(U.teamAbbr(a)) + ' ' + U.pct(s.x.pw) + (d === null ? '' : Math.abs(d) < 1e-9 ? ', level' : ', ' + esc(U.teamAbbr(d > 0 ? a : b)) + ' up ' + fmt(s.c, Math.abs(d))) + ')</span>';
-    }).join(', ') + '.</p>';
     if (!fin && o.left) h += '<p class="u-mts u-mb0 small"><b>Games left this week</b>: ' + esc(U.teamName(a)) + ' ' + U.fmt(o.left[0].sk, 0) + ' skater games · ' + U.fmt(o.left[0].g, 1) + ' goalie starts; ' + esc(U.teamName(b)) + ' ' + U.fmt(o.left[1].sk, 0) + ' · ' + U.fmt(o.left[1].g, 1) + (Math.abs(o.left[0].sk - o.left[1].sk) >= 3 ? ' <span class="badge ' + (o.left[0].sk > o.left[1].sk ? 'good' : 'warn') + '">' + esc(U.teamAbbr(o.left[0].sk > o.left[1].sk ? a : b)) + ' +' + U.fmt(Math.abs(o.left[0].sk - o.left[1].sk), 0) + ' games</span>' : '') + '</p>';
     h += inNet(a, b, sc);
     h += '<p class="small muted">Goalie GP' + (fin ? '' : ' so far') + ': ' + esc(U.teamName(a)) + ' ' + o.ggpA + ', ' + esc(U.teamName(b)) + ' ' + o.ggpB + ' (minimum ' + gm + ').' + (fin ? '' : ' Tie odds ' + U.pct(o.tie) + (po ? ' (level at the end, the site sends the higher seed through; Fantrax decides)' : '') + '.') + '</p><p class="lv-btns"><button class="btn sm ghost" data-lines="' + id + '" data-key="' + esc(key) + '">Player lines</button> <button class="btn sm ghost" data-flowbtn="f' + id + '">' + ui.icon('up') + 'Day by day</button> <a class="btn sm ghost" title="The Weekly Matchup page: the projection made before the week started, category by category (the odds above are live)" href="' + U.hash('matchup', null, { w: sc.week, a: a, b: b, set: '1' }) + '">Pre-week projection</a></p>';

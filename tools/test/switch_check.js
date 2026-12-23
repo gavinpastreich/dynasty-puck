@@ -125,7 +125,7 @@ const server = http.createServer((q, r) => {
   // ---- 7. what is published, from a small copy of the repository (nothing is fetched: terser is a stand-in)
   { const T = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-switch-')), g = (dir, ...a) => cp.execFileSync('git', ['-C', dir, '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     try {
-      const w = path.join(T, 'site'); fs.mkdirSync(w); for (const f of ['index.html', 'manifest.json', 'sw.js', 'shinylive-sw.js', 'assets', 'fa', 'prospects', 'tools/assemble_site.sh', 'tools/bundle_site.py']) fs.cpSync(path.join(ROOT, f), path.join(w, f), { recursive: true });
+      const w = path.join(T, 'site'); fs.mkdirSync(w); for (const f of ['index.html', 'manifest.json', 'sw.js', 'shinylive-sw.js', 'assets', 'fa', 'prospects', 'tools/assemble_site.sh', 'tools/bundle_site.py', 'tools/old_css.py']) fs.cpSync(path.join(ROOT, f), path.join(w, f), { recursive: true });
       fs.mkdirSync(path.join(w, 'data')); fs.writeFileSync(path.join(w, 'data/x.js'), '1');
       const bin = path.join(T, 'bin'); fs.mkdirSync(bin); fs.writeFileSync(path.join(bin, 'npx'), '#!/bin/bash\nout=""; files=()\nwhile [ $# -gt 0 ]; do case "$1" in -o|--output) out="$2"; shift;; *.js) [ -f "$1" ] && files+=("$1");; esac; shift; done\n[ -n "$out" ] && cat "${files[@]}" > "$out" || cat "${files[@]}"\n', { mode: 0o755 });
       g(w, 'init', '-q', '-b', 'site'); g(w, 'add', '-A'); g(w, 'commit', '-qm', 'one'); g(w, 'branch', 'preview'); g(w, 'remote', 'add', 'origin', 'file://' + w);

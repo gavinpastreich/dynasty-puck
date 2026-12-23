@@ -291,6 +291,8 @@ class Referee:
             mine = max(l.bid, self.reach(l.by, l))
             m = self.maxes.get((l.by, l.pid))
             mine_at = m[1] if m and m[0] >= l.bid else l.since
+            if mine == l.bid:           # (the bid he leads with stands, whatever he does with his max)
+                mine_at = min(mine_at, l.since)
             best = None
             for t in self.teams:
                 if t == l.by:
@@ -675,9 +677,9 @@ class Referee:
             raise No('over what it can bid')
         was = (l.bid, l.by, l.since)
         l.bid, l.by, l.since = amt, t, now
-        if mx:
+        if mx and mx > amt:
             self.set_max(t, l.pid, mx, now)
-        elif amt > self.maxes.get((t, l.pid), [amt])[0]:        # a bid over its own max: that max is used up
+        elif (t, l.pid) in self.maxes and (mx or amt > self.maxes[(t, l.pid)][0]):      # a bid over its own max: that max is used up (and one no higher than the bid it comes with is just the bid)
             self.set_in.setdefault((t, l.pid), self.maxes.pop((t, l.pid)))
         self.changed(l, now, was)
         self.settle(now)
@@ -1443,6 +1445,8 @@ def referee_file(path):
     R = Referee(dict(S, settings=rules, lots=[], done=[], maxes={}, status='live', turn=None, tok={t['t']: 0 for t in S['teams']}))
     lots, sold, n, sure = {}, {}, {'bids': 0, 'sales': 0, 'clocks': 0}, True
     paused = closing = closes = None
+    for c in S.get('calls') or []:          # (let go, sold, given back and then kept after all: not in the pool any more)
+        R.pool.setdefault(c['id'], {'id': c['id'], 'n': c.get('n'), 'htd': c.get('htd')})
     byhand = {e.get('p') for e in log if e['k'] == 'pool'}      # (his hometown team was set by hand at some point: the file has the last one only)
     bad = lambda e, why: out.append('%s, %s: %s' % (say.when(e['at']), say.who(e.get('p')), why))
     for i, e in enumerate(log):
@@ -1477,11 +1481,14 @@ def referee_file(path):
                 bad(e, '%s bid %s on %s by %s: the next bid was %s' % (say.team.get(e['t']), say.m(e['a']), say.m(l.bid), say.team.get(l.by), say.m(R.next(l.bid))))
             if k == 'auto' and e['a'] < l.bid:
                 bad(e, 'a max bid %s, under the price %s' % (say.m(e['a']), say.m(l.bid)))
-            if l.moved != at_ or k != 'auto':       # (one move adds time once, however many maxes answer it)
+            mv = (at_, e.get('g'))
+            if l.moved == mv and k == 'auto' and e.get('g') is None and R.set['extMode'] == 'add':
+                l.sure = False          # (two moves in the same instant would add time twice, and a download doesn't say)
+            if l.moved != mv or k != 'auto':       # (one move adds time once, however many maxes answer it)
                 if at_ > l.ends and l.sure is not False and not (k == 'auto' and R.set['sleep']['on'] and not R.set['sleepBids']):     # (a max that answers in the morning can be late)
                     bad(e, 'a bid after his clock had run out (%s)' % say.when(l.ends))
                 R.extend(l, at_)
-            l.bid, l.by, l.moved = e['a'], e['t'], at_
+            l.bid, l.by, l.moved = e['a'], e['t'], mv
         elif k == 'undo' and l:
             l.bid, l.by, l.sure = e['a'], e['t'], False
         elif k == 'clock' and l:
@@ -1502,7 +1509,7 @@ def referee_file(path):
         elif k == 'reopen':
             sold.pop(e['l'], None)
             l = lots[e['l']] = Lot(e['l'], e['p'], None, e['t'], e['a'], 0)
-            l.sure, l.left, l.moved = False, 0, at_
+            l.sure, l.left, l.moved = False, 0, (at_, e.get('g'))
         elif k == 'sold':
             sold[e['l']] = e
             n['sales'] += 1

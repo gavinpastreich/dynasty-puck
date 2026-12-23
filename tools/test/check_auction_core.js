@@ -1000,6 +1000,12 @@ function mkCalls(o) {
   // turns: every queue that can act does, also a team's second player when the turn is back with it in the same moment
   S = mk({ teams: ['A', 'B', 'C'], settings: { nomMode: 'turns', nomSecs: 60 } }); [['A', 'p1', 'p4'], ['B', 'p2'], ['C', 'p3']].forEach(([t, ...q]) => must(go(S, T0, t, { type: 'queue', on: 'now', items: q.map((pid) => ({ pid })) }), 'queues in turns: ' + t + ' has one'));
   cm(T0, { type: 'cm.start' }); A.tick(S, T0); eq([S.lots.map((l) => l.pid + l.by), S.order[S.turn.i]], [['p1A', 'p2B', 'p3C', 'p4A'], 'B'], 'queues in turns: all four are up at once, and it\'s B\'s turn');
+  // the leader changes its own max: it keeps the lead, also when another team has bid as much as it can pay
+  [['a bid', { type: 'bid', amt: 300 }], ['a max', { type: 'max', amt: 300 }]].forEach(([what, move]) => [420, 300, 0].forEach((to) => {
+    S = mk({ settings: { nomPerTeam: 3 } }); cm(T0, { type: 'cm.team', team: 'A', budget: 500, spots: 3 }); cm(T0, { type: 'cm.start' }); const w = 'the leader\'s max, ' + what + ' as high as it can go, changed to ' + A.fmtM(to) + ': ';
+    must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100, max: 870 }), w + 'A puts p1 up'); must(go(S, T0 + 1e3, 'B', Object.assign({ lot: 'L1', pid: 'p1' }, move)), w + 'B'); eq([S.lots[0].by, S.lots[0].bid], ['A', 300], w + 'A was first');
+    const ends = S.lots[0].ends; must(go(S, T0 + 2e3, 'A', { type: 'max', pid: 'p1', amt: to }), w + 'A changes it'); eq([S.lots[0].by, S.lots[0].bid, S.lots[0].ends], ['A', 300, ends], w + 'A still leads');
+  }));
   // open spots: a number under what the team has won asks first, unless it's better than what it had (HQ's rosters two over the limit, one dropped)
   S = mk(); cm(T0, { type: 'cm.team', team: 'A', spots: -2, force: 1 }); cm(T0, { type: 'cm.start' }); must(go(S, T0, null, { type: 'cm.team', team: 'A', spots: -1 }, 1), 'open spots: from two over to one over');
   no(go(S, T0, null, { type: 'cm.team', team: 'A', spots: -3 }, 1), 'open spots: further over asks first', /more than -3 open spots/);

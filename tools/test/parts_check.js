@@ -81,8 +81,10 @@ const server = http.createServer((q, r) => {
   // no connection
   S.log = []; S.down = true; p = await device(); await p.goto(AT); await up(p); await p.evaluate(() => { location.hash = '#/auction-room'; }); await p.waitForSelector('#part-again');
   ok(/couldn.t be loaded/.test(await text(p)), 'no connection: it says so', await text(p));
-  await p.evaluate(() => { window.same = 1; }); await p.click('#part-again'); await p.waitForTimeout(600); ok(await p.locator('#part-again').count() === 1, 'trying again without one says so again');
-  await p.waitForTimeout(1200); ok(await p.evaluate(() => window.same === 1 && !sessionStorage.getItem('dp_fresh') && !!document.querySelector('#part-again')) && S.log.filter((f) => f === 'index.html').length === 1, 'and the site isn\'t opened again for it');
+  await p.evaluate(() => { window.same = 1; }); await p.click('#part-again'); await p.waitForTimeout(600);
+  // (WebKit asks a server that hangs up a second and third time by itself before it gives up)
+  ok(await p.waitForSelector('#part-again', { timeout: 9000 }).then(() => 1, () => 0), 'trying again without one says so again', (await text(p)).slice(0, 80));
+  await p.waitForTimeout(1200); ok(await p.evaluate(() => window.same === 1 && !sessionStorage.getItem('dp_fresh') && !!document.querySelector('#part-again')) && S.log.filter((f) => f === 'index.html').length === 1, 'and the site isn\'t opened again for it', [await p.evaluate(() => [window.same, sessionStorage.getItem('dp_fresh'), !!document.querySelector('#part-again')]), S.log.filter((f) => f === 'index.html').length]);
   ok(await go(p, 'players') && await up(p, '#main table'), 'the rest of the site goes on');
   await p.evaluate(() => { location.hash = '#/auction-room'; }); await p.waitForSelector('#part-again'); S.down = false; await p.click('#part-again'); ok(await up(p) && /Auction room/.test(await h1(p)), 'with a connection, Try again opens it'); await p.context().close();
 
