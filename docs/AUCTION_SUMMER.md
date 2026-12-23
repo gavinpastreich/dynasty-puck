@@ -1,20 +1,21 @@
 # Summer 2027, step by step (for the commissioner)
 
-Every step, in order, from the test night to rosters on Fantrax. (Before it, by March: choose where the
-room will run.) Pages are in the site's **Auction room** menu unless it says
-otherwise. Dates marked *suggested* are yours to move. ⚖️ = a league decision; the number is its row in
-[AUCTION_DECISIONS.md](AUCTION_DECISIONS.md).
+**Now:** nothing is due before April. If you like, try the room on any evening ([`AUCTION_TEST_NIGHT.md`](AUCTION_TEST_NIGHT.md), free) and
+read the five league questions at the top of [`AUCTION_DECISIONS.md`](AUCTION_DECISIONS.md).
 
 **The one rule about order: hold the auction first, move HQ to 2027-28 after it.** Once HQ is on the new season it can't set up
 this auction or bring in roster changes for it.
 
+Pages are in the site's **Auction room** menu unless it says otherwise. Dates marked *suggested* are yours to move. ⚖️ = a league decision; the number is its
+row in AUCTION_DECISIONS.md.
+
 | When | Who | What | Where |
 | --- | --- | --- | --- |
-| **April** (*suggested*: after the season ends April 10) | You | Settle the league decisions. Every one has a default, so an unanswered one stops nothing. ⚖️ all | AUCTION_DECISIONS.md |
-| | You | Put the auction on a server if it isn't yet (about 20 minutes, once). | [AUCTION_ROOM.md](AUCTION_ROOM.md), "Hosting" |
-| | Everyone | **Test night**: a pretend auction with short clocks. Each manager signs in on their own phone, turns on alerts, makes a contract call, nominates and bids. Write down what confused people. | Sign in & setup; Room |
-| **May** | You | Get what the test night found fixed. Before the real setup in June, one more short practice on the real server with the final settings. | Sign in & setup |
-| **Mid June** (*suggested*) | You | Set up the real auction: check the pool, each team's cap space and open spots, and the 🏠 hometown team of the big names. Send each team its password (**Copy** next to a team makes its message), and save your own. | Sign in & setup; Commissioner; Teams & cap |
+| **April** (*suggested*: after the season ends April 10) | You | Settle the league decisions. Every one has a default, so an unanswered one stops nothing. ⚖️ all | [AUCTION_DECISIONS.md](AUCTION_DECISIONS.md) |
+| | You | Choose a server that stays on and put the auction on it (about 20 minutes, once). | [AUCTION_ROOM.md](AUCTION_ROOM.md), "Hosting" |
+| | Everyone | **Test night**: a pretend auction with short clocks. Each manager signs in on their own phone, turns on alerts, nominates and bids. Whatever confused people goes in through **Report**. | [AUCTION_TEST_NIGHT.md](AUCTION_TEST_NIGHT.md) |
+| **May** | You | Get what the test night found fixed (paste the problem reports to Claude). Then one more short test on the real server, with the final settings. | Sign in & setup |
+| **Mid June** (*suggested*) | You | Set up the real auction: check the pool, each team's cap space and open spots, and the 🏠 hometown team of the big names. Send each team its password (**Copy** next to a team makes its message), and save your own. (A test on that server before? Open the server's setup link again, signed in as the commissioner: it asks you to type START OVER, and every password is a new one.) | Sign in & setup; Commissioner; Teams & cap |
 | | You | Set when contract calls close (*suggested*: 3 days before the auction). ⚖️ 11, 12 | Contract calls, "Set a deadline" |
 | **Until the calls close** | Each team | Keep or let go every player whose entry-level or RFA deal is up and every graduated prospect, and pick the years. The price of each length is shown. | Contract calls |
 | | You | Decisions kept in a Google Sheet? Paste them in. Remind the teams still missing. A team that never decides gets HQ's projection. ⚖️ 12 | Contract calls |
@@ -48,8 +49,6 @@ this auction or bring in roster changes for it.
 
 ## What was rehearsed
 
-On December 23, 2026, on a copy with the clock moved to June and July 2027: setup, calls made by teams, pasted from a sheet and
-never made, the closing time, a trade, a drop and a new cap number brought in, a short auction, every step after it, and HQ on
-2027-28 from the pasted sheet. Later that day the same with the downloaded sheet: every player on a roster, every team's cap space
-and spots, and the dead cap came out the same as from the pasted one. **Not tried for real**: Fantrax's own renewed league (only a made-up copy of one) and typing
-contracts into Fantrax.
+All of it, on December 23, 2026, on a copy with the clock moved to June and July 2027: setup, the calls, a trade, a drop and a new cap number brought in, a short
+auction, and HQ on 2027-28 from the new sheet, with every team's cap space, spots and dead cap as the auction left them. **Not tried for real**: Fantrax's own renewed
+league (only a made-up copy of one) and typing contracts into Fantrax.
