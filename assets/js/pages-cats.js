@@ -1,12 +1,12 @@
 /* Dynasty Puck HQ - Category Insights: how every team stacks up in each of the 15 categories (what the locked lineups
- * actually did, the rest-of-season projection, or a blend), category records, a drill-down per category, and a
+ * actually did, the rest-of-season projection, a blend, or next week alone), category records, a drill-down per category, and a
  * trade-partner view for all 13 other teams with the players who move the categories you need. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
 
-  var MODES = [['blend', 'Blend'], ['proj', 'Rest of season'], ['act', 'Season so far']];
+  var MODES = [['blend', 'Blend'], ['proj', 'Rest of season'], ['act', 'Season so far'], ['next', 'Next week']];
   function fmt(c, v) {
     if (v === null || v === undefined || isNaN(v)) return '–';
     if (c === 12) return v.toFixed(2);
@@ -20,6 +20,7 @@
     if (Math.abs(z) < 0.2) return 'var(--card2)';
     return 'color-mix(in srgb, ' + (z > 0 ? 'var(--s1)' : 'var(--s2)') + ' ' + pct + '%, var(--card2))';
   }
+  DP.catCellBg = cellBg;
   function modeNote(S) {
     var H = S.hist;
     if (S.mode === 'act') return H.nReg ? 'What each team\'s locked lineups actually put up over ' + H.nReg + ' week' + (H.nReg > 1 ? 's' : '') + ' (per-week average).' : 'No finished weeks yet, so this shows the projection.';
@@ -67,16 +68,28 @@
   DP.pages.cats = {
     title: 'Category Insights',
     render: function (el, hsh) {
-      var E = DP.E, q = hsh.q, me = q.team || DP.state.team, mode = MODES.some(function (m) { return m[0] === q.v; }) ? q.v : 'blend';
+      var E = DP.E, q = hsh.q, me = q.team || DP.state.team, mode = MODES.some(function (m) { return m[0] === q.v; }) ? q.v : 'blend', lw = E.lockWeek();
+      if (mode === 'next' && lw === null) mode = 'blend';
       var show = q.show === 'val' || q.show === 'rec' ? q.show : 'rank';
-      var S = E.catStrength(mode), H = S.hist, P = S.proj, nT = E.teams.length;
+      var S = E.catStrength(mode === 'next' ? 'blend' : mode), H = S.hist, P = S.proj, nT = E.teams.length;
       if (mode === 'act' && !H.nReg) show = show === 'rec' ? 'rank' : show;
       // three views; a category picked (from the table head or "who to call") opens One category
       var V = ui.views([['league', 'League'], ['mine', 'My team'], ['drill', 'One category']], q.view || (q.cat !== undefined && q.cat !== '' ? 'drill' : ''), 'catsView', 'Category Insights views');
       var state = function (o) { return Object.assign({ v: mode, show: show, cat: q.cat, team: q.team, ccpos: q.ccpos, view: V.cur }, o || {}); };
       var h = '<div class="page-head"><h1>' + ui.icon('cats') + 'Category Insights</h1><p class="sub">Where every team is strong and weak across the 15 categories, and who lines up as a trade partner. ' +
         (H.nReg ? 'Actual numbers are rebuilt from each week\'s locked Fantrax lineup and NHL stats (' + H.nReg + ' week' + (H.nReg > 1 ? 's' : '') + ' played).' : 'Actual results appear after Week 1.') + '</p></div>';
-      h += '<div class="controls"><div class="seg" role="group" aria-label="Basis">' + MODES.map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (m[0] === mode ? 'on' : '') + '">' + esc(m[1]) + '</button>'; }).join('') + '</div>' +
+      var modes = '<div class="seg" role="group" aria-label="Basis">' + MODES.filter(function (m) { return m[0] !== 'next' || lw !== null; }).map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (m[0] === mode ? 'on' : '') + '">' + esc(m[1]) + '</button>'; }).join('') + '</div>';
+      var wireModes = function () { U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('cats', null, state({ v: b.dataset.mode })); }); }); };
+      // next week: one table (every team against the average team that week), with a week to pick
+      if (mode === 'next') {
+        var wi = +q.w > lw && +q.w <= E.NW ? +q.w - 1 : lw;
+        el.innerHTML = h + '<div class="controls">' + modes + '<label>Week <select id="ol-w">' + E.weeks.map(function (w, i) { return i < lw ? '' : '<option value="' + (i + 1) + '"' + (i === wi ? ' selected' : '') + '>' + (w.po ? 'Playoffs ' + w.po : 'Week ' + w.n) + (i === lw ? ' (next lock)' : '') + '</option>'; }).join('') + '</select></label></div><div id="ct-next"><p class="small muted">Projecting every lineup…</p></div>';
+        wireModes();
+        U.qs('#ol-w', el).addEventListener('change', function (e) { DP.go('cats', null, { v: 'next', w: +e.target.value === lw + 1 ? undefined : e.target.value }); });
+        setTimeout(function () { var box = U.qs('#ct-next', el); if (box) box.innerHTML = DP.outlookHtml(wi); }, 30);
+        return;
+      }
+      h += '<div class="controls">' + modes +
         '<label>Cells show <select id="ct-show"><option value="rank"' + (show === 'rank' ? ' selected' : '') + '>Rank (1 = best)</option><option value="val"' + (show === 'val' ? ' selected' : '') + '>Per-week number</option>' + (H.nReg ? '<option value="rec"' + (show === 'rec' ? ' selected' : '') + '>Category record (W-L-T)</option>' : '') + '</select></label>' +
         '<label>My team ' + ui.teamSelect('ct-team', me, 'Nobody') + '</label></div>';
       h += '<p class="small muted" style="margin-top:-6px">' + esc(modeNote(S)) + '</p>' + V.html;
@@ -111,7 +124,7 @@
       V.wire(el);
       U.qsa('[data-ccpos]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('cats', null, state({ ccpos: b.dataset.ccpos === 'D' ? 'D' : undefined })); }); });
 
-      U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('cats', null, state({ v: b.dataset.mode })); }); });
+      wireModes();
       U.qs('#ct-show', el).addEventListener('change', function (e) { DP.go('cats', null, state({ show: e.target.value })); });
       U.qs('#ct-team', el).addEventListener('change', function (e) { DP.go('cats', null, state({ team: e.target.value })); });
       var cs = U.qs('#ct-cat', el); if (cs) cs.addEventListener('change', function (e) { DP.go('cats', null, state({ cat: e.target.value })); });

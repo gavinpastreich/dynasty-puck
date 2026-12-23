@@ -119,9 +119,9 @@
     var rows = V.rows, on = rows.filter(function (x) { return x.rk; }), css = (D.status.css || []), cssN = css.reduce(function (s, c) { return s + (c.n || 0); }, 0);
     var mv = function (x) { var m = x.m[w]; return m && m.dr !== undefined ? m.dr : null; };
     var risers = on.filter(function (x) { return mv(x) > 0; }).sort(function (a, b) { return mv(b) - mv(a) || a.rk - b.rk; }).slice(0, 8);
-    var fallers = rows.filter(function (x) { return mv(x) < 0 || x.m[w].off; }).sort(function (a, b) { return (mv(a) === null ? -99 : mv(a)) - (mv(b) === null ? -99 : mv(b)); }).slice(0, 8);
+    var fallers = rows.filter(function (x) { return mv(x) < 0; }).sort(function (a, b) { return mv(a) - mv(b); }).slice(0, 8);
     var hot = on.filter(function (x) { return x.s && x.s.gp >= 5 && x.s.nhle !== undefined; }).sort(function (a, b) { return b.s.nhle - a.s.nhle; });
-    var f0 = fallers.filter(function (x) { return mv(x) !== null; })[0];
+    var f0 = fallers[0];
     var d14 = addDays(V.last || D.built.slice(0, 10), -14), news14 = rows.reduce(function (s, x) { return s + x.news.filter(function (it) { return it.d >= d14; }).length; }, 0);
     var h = '<p class="small muted">' + on.length + ' players on <a href="' + esc(D.status.tk.url) + '" target="_blank" rel="noopener">Tankathon\'s ' + DP.yr(1) + ' big board</a> (updated ' + esc(day(D.tkUpdated)) + '), checked every night since ' + esc(day(D.seeded)) + '.' + (D.status.tk.ok ? '' : ' <span class="bad">Tankathon could not be read last night; showing the last good board.</span>') + '</p><details class="fine"><summary>What the columns mean</summary><p>' +
       'Rank and this season\'s stats are Tankathon\'s; <b>NHLe</b> is Tankathon\'s NHL-equivalent points over 82 games at this season\'s pace. ' +
@@ -136,7 +136,7 @@
       (w === 'pre' ? 'vs Tankathon\'s board on ' + day(D.seeded) : w === '30' ? 'vs Tankathon\'s board on ' + day(V.refs['30']) : 'vs Tankathon\'s board before its ' + day(V.last) + ' update (' + day(V.refs.up) + ')') + '</span></div>';
     var card = function (title, list, up) {
       return '<div class="card"><h2>' + title + '</h2>' + (list.length ? '<ul class="list-plain mvlist">' + list.map(function (x, i) {
-        return '<li class="' + ui.xm(i, 4) + '"><b>' + (up ? '<span class="good">▲' + mv(x) + '</span>' : x.m[w].off ? '<span class="bad">off</span>' : '<span class="bad">▼' + (-mv(x)) + '</span>') + '</b> ' + (x.rk ? '#' + x.rk + ' ' : '') + nameHtml(x) + ' <span class="faint small">' + esc((x.pos || '') + ' · ' + (x.team || '') + (x.lg ? ' (' + x.lg + ')' : '')) + '</span><br><span class="small muted">' + why(x, w) + '</span></li>';
+        return '<li class="' + ui.xm(i, 4) + '"><b>' + (up ? '<span class="good">▲' + mv(x) + '</span>' : '<span class="bad">▼' + (-mv(x)) + '</span>') + '</b> ' + (x.rk ? '#' + x.rk + ' ' : '') + nameHtml(x) + ' <span class="faint small">' + esc((x.pos || '') + ' · ' + (x.team || '') + (x.lg ? ' (' + x.lg + ')' : '')) + '</span><br><span class="small muted">' + why(x, w) + '</span></li>';
       }).join('') + '</ul>' + ui.xmore(list.length, 4) : '<p class="small muted">No moves in this window yet. The board history starts ' + esc(day(D.seeded)) + ' and grows every time Tankathon re-ranks.</p>') + '</div>';
     };
     h += '<div class="grid g2">' + card('Risers', risers, true) + card('Fallers', fallers, false) + '</div>';

@@ -3,6 +3,9 @@
 Everything the league owner has asked for across sessions, plus extras. Check items off in this file
 as you ship them, and add any new ideas you come up with.
 
+The list keeps the names pages had when they were built. On staging since 2026-12-23 there are 50 pages instead of 72: many of the
+features below are now part of another page, and a few are put away. `docs/STAGING_REVIEW.md` says where each one went.
+
 ## A. Must-haves (explicitly requested)
 - [x] ONE merged app replacing the FA app and Prospect app. Static HTML/JS that loads in about a second,
       works on phones, and needs no R.
@@ -90,7 +93,7 @@ as you ship them, and add any new ideas you come up with.
 - [x] Commissioner settings file (config/league.json) + rebuild on edit; cap hit penalties; division seeding.
 - [x] Opt-in alerts run by GitHub Actions: ntfy phone push, per-team calendar feeds, weekly email digest (Alerts page).
 - [x] Live Scoreboard (week-to-date totals + simulated rest of week) and rest-of-season projections.
-- [x] 2027 Auction War Room, league Mock Draft, Awards race & Team Wrapped, GM trade personas.
+- [x] 2027 Auction War Room, league Mock Draft, Awards race & Team Wrapped. (GM trade personas: the card on Trade History had stood empty since November 14 and is gone.)
 - [x] Team-context trade model (2026-09-26): win-now weight per team from the title odds (steep for the few real
       contenders), roster fit via re-optimized lineups, "use value" per team in the Trade Machine and Trade Finder
       (player and pick returns ranked by mutual fit), contender / bubble / not-contending status on Windows, the

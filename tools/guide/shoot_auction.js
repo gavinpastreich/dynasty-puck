@@ -13,7 +13,8 @@ let srv = null;
   fs.mkdirSync(OUT, { recursive: true });
   srv = spawn('node', [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '200'], { stdio: ['ignore', 'pipe', 'pipe'] });
   let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; });
-  for (let i = 0; i < 100 && !/SETUP KEY: (\S+)/.test(out); i++) await new Promise((r) => setTimeout(r, 100));
+  for (let i = 0; i < 300 && !/SETUP KEY: (\S+)/.test(out) && srv.exitCode === null; i++) await new Promise((r) => setTimeout(r, 100));
+  if (!/SETUP KEY: (\S+)/.test(out)) throw new Error('the auction server did not start: ' + (out.trim() || 'no output in 30 seconds'));
   const key = /SETUP KEY: (\S+)/.exec(out)[1], browser = await chromium.launch();
   const PHONE = { width: 390, height: 844 };
   const phone = async (o) => {
@@ -73,7 +74,7 @@ let srv = null;
   await a.evaluate(() => DP.ui.closeModal()); await a.waitForTimeout(400);
   // a max at HQ's estimate, then a rival's bid it answers
   await act(a, { type: 'max', pid: H.id, amt: Math.max(400, Math.round(H.v / 10) * 10) }); await until(a, (id) => DP.AU.v.my.maxes[id], H.id); await act(b, { type: 'bid', lot: await b.evaluate((id) => DP.AU.v.lots.find((l) => l.pid === id).id, H.id), amt: 200 }); await a.waitForTimeout(500);
-  await tryShot(a, lot(a, H.n), 'lotmax', 420);
+  await tryShot(a, lot(a, Q.n), 'lotbid', 420);   // a rival leads: the two buttons the guide talks about
   // my list
   await go(a, 'auction-room?s=nom', '#aur-nom [data-want]');
   for (const p of [P, R, W]) { const s = a.locator('[data-want="' + p.id + '"]').first(); if (await s.count()) { await s.evaluate((x) => x.click()); /* a phone shows one part of the room at a time: his star may be on another */ await a.waitForTimeout(250); } }

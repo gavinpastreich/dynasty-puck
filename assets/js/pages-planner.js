@@ -2,7 +2,9 @@
  *   Roster planner: one team's roster season by season, with every contract decision as a what-if (ELC length for
  *     graduating MNR players, re-sign terms, let go, win back at the auction) and the cap and roster room it leaves.
  *   League outlook: every team's commitments by season and what comes off the books each summer.
- *   Decisions & auction: the summer-2027 tables (pages-cap.js).
+ *   Decisions: every re-sign call and ELC next summer (pages-cap.js).
+ *   Auction plan: budgets, player pool, targets (pages-warroom.js).
+ *   Signing Sim: try signings and drops now (pages-sims.js).
  * A plan is saved per team on this device only (localStorage dp_plan_<team>). */
 (function () {
   'use strict';
@@ -101,21 +103,22 @@
   DP.pages.offseason = {
     title: 'Offseason Planner',
     render: function (el, hsh) {
-      var E = DP.E, q = hsh.q, me = DP.state.team, tab = /^(league|dec)$/.test(q.tab) ? q.tab : 'plan';
+      var E = DP.E, q = hsh.q, me = DP.state.team, tab = /^(league|dec|auction|try)$/.test(q.tab) ? q.tab : 'plan';
       var t = q.team !== undefined && (E.rosters[q.team] || q.team === '') ? q.team : (me || '');
       var go = function (o) { DP.go('offseason', null, Object.assign({ tab: tab === 'plan' ? '' : tab, team: t === (me || '') ? undefined : t, s: q.s, mode: q.mode }, o || {})); };
-      var h = '<div class="page-head"><h1>' + ui.icon('offseason') + 'Offseason Planner</h1><p class="sub">Plan the roster past this season: who is signed and for how long, which MNR players graduate and need an ELC, every re-sign decision as a what-if, and what it all leaves in cap space and roster spots. Plus the league\'s contracts by season and what comes off the books each summer.</p></div>';
-      h += '<div class="controls"><div class="seg" role="group">' + [['plan', 'Roster planner'], ['league', 'League outlook'], ['dec', 'Decisions & auction']].map(function (x) { return '<button data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-        (tab !== 'league' ? '<label>Team ' + ui.teamSelect('os-team', t, tab === 'dec' ? 'All teams' : 'Choose a team…') + '</label>' : '') + '</div><div id="os-body"></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('offseason') + 'Offseason Planner</h1><p class="sub">Next summer in one place: who you keep and what it costs, who signs an ELC, what the auction will look like, and what a signing or a drop does to your cap and your categories.</p></div>';
+      h += '<div class="seg tviews" role="group" aria-label="Planner views">' + [['plan', 'Roster planner'], ['dec', 'Decisions'], ['auction', 'Auction plan'], ['try', 'Signing Sim'], ['league', 'League']].map(function (x) { return '<button data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+        (tab !== 'league' ? '<div class="controls"><label>Team ' + ui.teamSelect('os-team', t, tab === 'dec' ? 'All teams' : 'Choose a team…') + '</label></div>' : '') + '<div id="os-body"></div>';
       el.innerHTML = h;
+      var on = U.qs('.tviews .on', el); if (on && on.parentNode && on.offsetLeft + on.offsetWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - 24;   // a phone shows the chosen view's button
       U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { go({ tab: b.dataset.tab === 'plan' ? '' : b.dataset.tab }); }); });
       var ts = U.qs('#os-team', el); if (ts) ts.addEventListener('change', function (e) { go({ team: e.target.value === (me || '') ? undefined : e.target.value }); });
       var body = U.qs('#os-body', el);
       if (tab === 'league') leagueTab(body, q, go);
-      else if (tab === 'dec') {
-        DP.offseasonTables.render(body, { q: { team: t } });
-        ['.page-head', '.controls'].forEach(function (s) { var x = U.qs(s, body); if (x) x.parentNode.removeChild(x); });
-      } else if (!t) body.innerHTML = '<div class="callout">Choose a team above to plan its roster. <button class="btn sm primary" data-act="pick-team">Set my team</button></div>';
+      else if (tab === 'dec') DP.decisionTables(body, t);
+      else if (tab === 'auction') DP.auctionPlan(body, t);
+      else if (!t) body.innerHTML = '<div class="callout">Choose a team above to plan its roster. <button class="btn sm primary" data-act="pick-team">Set my team</button></div>';
+      else if (tab === 'try') DP.signingView(body, t);
       else planTab(body, t);
     }
   };

@@ -15,7 +15,6 @@
   DP.pages = DP.pages || {};
   var MAX_AGE = 25.99, MIN_GP = 5, Wt = { prod: 1, role: 0.75, trend: 0.75, form: 1, ice: 0.75 };
   DP.BREAKOUT = { maxAge: 25, minGP: MIN_GP, w: Wt };
-  var RANK = { F1: 1, F2: 2, F3: 3, F4: 4, D1: 1, D2: 2, D3: 3, PP1: 1, PP2: 2 };
   var clip = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
 
   // o.maxAge (default 25.99, on today's age, the one the Age column shows: it was the age on Sep 16, which let 26-year-olds

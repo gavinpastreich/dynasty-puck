@@ -1,4 +1,5 @@
-/* Dynasty Puck HQ - Title Path: which one player would raise a team's title odds the most? Each candidate (the best
+/* Dynasty Puck HQ - "Which one player would help most?" on the Trade Deadline (it was the Title Path page): which
+   player would raise a team's title odds the most? Each candidate (the best
    free agents and the best players on other teams by projected 2026-27 WAR) is added to the team's roster for the rest
    of the season, every week still to lock is re-built with the optimal lineup (E.weeksFor), and the season is
    re-simulated with the same random numbers as the baseline (common seed), so the difference is the player's effect.
@@ -44,64 +45,64 @@
     o.alive = alive; o.then = function (res) { done(fin(res)); }; DP.E.simSeason(o);
   };
 
-  DP.pages.path = {
-    title: 'Title Path',
-    render: function (el, hsh) {
-      var E = DP.E, t = hsh.q.team || DP.state.team, n = +hsh.q.n || 1000;
-      var h = '<div class="page-head"><h1>' + ui.icon('path') + 'Title Path</h1><p class="sub">Which single player would do the most for a team\'s title odds this season? Each candidate is added to the roster, the lineup re-optimized for every week still to lock, and the season re-simulated against the same luck as the baseline, so the difference is his effect. A model estimate; what you would give up isn\'t counted (price a full deal in the Trade Machine).</p></div>';
-      // after the trade deadline only free agents can still be added; with no lineup left to lock there is nothing to search
-      var shut = E.tradesClosed(), none = E.lockWeek() === null || (t && E.poOut(t));
-      if (none) h += '<div class="callout">' + (E.lockWeek() === null ? 'No lineup locks left this season, so no player can change it.' : esc(U.teamName(t)) + ' has no matchup left this season.') + ' The <a href="#/offseason">Offseason Planner</a> is for what comes next.</div>';
-      h += '<div class="controls"><label>Team ' + ui.teamSelect('pt-team', t, 'Choose a team…') + '</label><label>Seasons per player <select id="pt-n">' + [500, 1000, 2000].map(function (x) { return '<option value="' + x + '"' + (x === n ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label><button class="btn" id="pt-go"' + (t && !none ? '' : ' disabled') + '>▶ Run the search</button></div>';
-      h += '<div id="pt-out">' + (none ? '' : t ? '<p class="small muted">Checks the ' + (shut ? '30 best free agents (trades are closed since the deadline' : '12 best free agents, the 24 best players on other teams and the 8 best others whose salary fits ' + esc(U.poss(U.teamName(t))) + ' cap space (') + (shut ? '; ' : '') + 'by projected ' + DP.sy(0) + ' WAR): about ' + Math.max(5, Math.round((shut ? 30 : 44) * n / 2000)) + ' seconds at ' + n + ' seasons each. Your device does the work; nothing leaves it.</p>' : '<div class="callout">Pick a team.</div>') + '</div>';
-      el.innerHTML = h;
-      U.qs('#pt-team', el).addEventListener('change', function (e) { DP.go('path', null, { team: e.target.value, n: n !== 1000 ? n : undefined }); });
-      U.qs('#pt-n', el).addEventListener('change', function (e) { DP.go('path', null, { team: t, n: +e.target.value !== 1000 ? e.target.value : undefined }); });
-      var go = U.qs('#pt-go', el);
-      go.addEventListener('click', function () {
-        go.disabled = true;
-        var out = U.qs('#pt-out', el), C = shut ? DP.pathCandidates(t, 30, 0, 0) : DP.pathCandidates(t, 12, 24, 8), rows = [], i = 0, base = null, site = null, space = E.teamCap(t)[0].space;
-        // the odds shown are the site's own (E.baseSim: 1,500 seasons, what every page shows) plus each player's change,
-        // which is measured on this page's own run with and without him on the same random draws (seventh HQ usability
-        // test: the baseline read 5.5% / 34% here and 5.3% / 36% everywhere else)
-        var byT = function (res) { var by = {}; res.forEach(function (r) { by[r.t] = r; }); return by; };
-        var cl = function (x) { return Math.max(0, Math.min(1, x)); };
-        var baseTxt = function () { return 'Baseline: ' + esc(U.teamName(t)) + ' ' + U.pct(site[t].champ, 1) + ' title, ' + U.pct(site[t].po) + ' playoffs (the season odds every page shows). '; };
-        out.innerHTML = '<p class="small muted" id="pt-prog">Simulating the baseline…</p><div class="tbl-wrap"><table class="t" id="pt-tab"><thead><tr><th>Player</th><th class="num">Title odds</th><th>Owner</th><th class="num" title="This season\'s salary (a free agent signs for the minimum)">Salary</th><th title="Against this season\'s cap space of ' + esc(U.m(space)) + ': over = salary you\'d have to send back in the deal">Cap fit</th><th class="num">WAR</th><th class="num">Value</th><th class="num">Playoffs</th><th>His old team</th><th class="num">Title pts per value</th></tr></thead><tbody></tbody></table></div>';
-        var draw = function () {
-          var s = rows.slice().sort(function (a, b) { return b.dCh - a.dCh || b.dPo - a.dPo; }), tb = U.qs('#pt-tab tbody', out); if (!tb) return;
-          tb.innerHTML = s.map(function (r) {
-            var v = r.p.DV || 0;
-            var sal = r.p.gm ? r.p.sal26 || 0 : E.RULES.minSalary, over = sal - space;
-            // a change under half a point reads as no change, not "0 → 100%" (eighth HQ usability test)
-            var chg = function (d, base, dig) { return Math.abs(d) < 0.005 ? '<span class="faint">' + U.pct(cl(base + d), dig) + ', no change</span>' : '<b>' + ui.delta(d * 100, dig) + '</b> <span class="faint">→ ' + U.pct(cl(base + d), dig) + '</span>'; };
-            return '<tr><td>' + ui.pcell(r.p, { pos: 1 }) + '</td><td class="num nowrap">' + chg(r.dCh, site[t].champ, 1) + '</td><td>' + ui.owner(r.p) + '</td>' +
-              '<td class="num">' + (r.p.gm ? U.m(sal) : '<span class="faint">' + U.m(sal) + '</span>') + '</td><td class="small nowrap">' + (over <= 1e-9 ? '<span class="good">fits</span>' : '<span class="bad">' + U.m(over) + ' over</span>') + '</td>' +
-              '<td class="num">' + U.fmt(r.p.WAR, 1) + '</td><td class="num">' + U.fmt(v, 1) + '</td><td class="num nowrap">' + chg(r.dPo, site[t].po, 0).replace('<b>', '').replace('</b>', '') + '</td>' +
-              '<td class="small">' + (r.from ? U.teamChip(r.from.t, { link: 1 }) + ' ' + ui.delta(r.from.dCh * 100, 1) + ' title' : '<span class="faint">free agent</span>') + '</td><td class="num">' + (v > 0.5 && r.dCh > 0 ? U.fmt(r.dCh * 100 / v, 2) : '–') + '</td></tr>';
-          }).join('');
-        };
-        // one simulated season a slice at a time (a candidate in one go froze a phone-speed CPU for over a second)
-        var alive = function () { return document.body.contains(out); };
-        var step = function () {
-          if (!alive()) return;
-          if (!site) {
-            if (E._bsim && E._bsim.v === E.version) site = byT(E._bsim.res);
-            else return E.simSeason({ n: 1500, alive: alive, then: function (b) { if (!E._bsim || E._bsim.v !== E.version) E._bsim = { v: E.version, n: 1500, res: b }; site = byT(b); setTimeout(step, 20); } });
-          }
-          if (!base) return DP.pathBase(n, function (b) { base = b; var pr = U.qs('#pt-prog', out); if (pr) pr.innerHTML = baseTxt() + 'Checking players: 0 of ' + C.length + '…'; return setTimeout(step, 20); }, alive);
-          if (i < C.length) {
-            return DP.pathEval(t, C[i], base, n, function (r) {
-              rows.push(r); i++;
-              var pr2 = U.qs('#pt-prog', out); if (pr2) pr2.innerHTML = baseTxt() + (i < C.length ? 'Checking players: ' + i + ' of ' + C.length + '…' : 'Done: ' + C.length + ' players, ' + n + ' seasons each.');
-              draw(); setTimeout(step, 20);
-            }, alive);
-          }
-          go.disabled = false;
-          out.insertAdjacentHTML('beforeend', '<p class="small muted">Title odds and playoffs: the change in ' + esc(U.poss(U.teamName(t))) + ' odds with him added (percentage points), measured on this page\'s own ' + n + ' simulated seasons with and without him on the same simulated luck (so small differences are noise), and added to the baseline above. Salary is this season\'s (a free agent signs for the ' + U.m(E.RULES.minSalary) + ' minimum); cap fit is against ' + esc(U.poss(U.teamName(t))) + ' ' + U.m(space) + ' of space, and "over" is salary that would have to go back the other way. His old team: the change in their title odds without him. Title pts per value: title-odds points per point of his dynasty value, a rough "bang for the buck" for a win-now move. The Trade Machine runs its own 1,500 seasons on different random numbers, so the same player can read a point or two apart there; trust the difference between rows here, and the full deal there.</p>');
-        };
-        setTimeout(step, 30);
-      });
-    }
+  // a card of the Trade Deadline page: runs when asked (about 20 seconds)
+  DP.pathCard = function (card, q) {
+    var E = DP.E, t = E.rosters[q.team] ? q.team : DP.state.team, n = +q.n || 1000, el = card;
+    var h = '<h2>' + ui.icon('path') + 'Which one player would help most?</h2><div class="hint">Adds one player at a time to a team, picks its best lineup again for every week still to lock and plays the season out, with and without him. A model estimate, and what you would give up for him isn\'t counted: price the whole deal in the Trade Machine.</div>';
+    // after the trade deadline only free agents can still be added; with no lineup left to lock there is nothing to search
+    var shut = E.tradesClosed(), none = E.lockWeek() === null || (t && E.poOut(t));
+    if (none) h += '<div class="callout">' + (E.lockWeek() === null ? 'No lineup locks left this season, so no player can change it.' : esc(U.teamName(t)) + ' has no matchup left this season.') + ' The <a href="#/offseason">Offseason Planner</a> is for what comes next.</div>';
+    h += '<div class="controls"><label>Team ' + ui.teamSelect('pt-team', t, 'Choose a team…') + '</label><label>Seasons per player <select id="pt-n">' + [500, 1000, 2000].map(function (x) { return '<option value="' + x + '"' + (x === n ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label><button class="btn" id="pt-go"' + (t && !none ? '' : ' disabled') + '>▶ Run the search</button></div>';
+    h += '<div id="pt-out">' + (none ? '' : t ? '<p class="small muted">Checks the ' + (shut ? '30 best free agents (trades are closed since the deadline' : '12 best free agents, the 24 best players on other teams and the 8 best others whose salary fits ' + esc(U.poss(U.teamName(t))) + ' cap space (') + (shut ? '; ' : '') + 'by projected ' + DP.sy(0) + ' WAR): about ' + Math.max(5, Math.round((shut ? 30 : 44) * n / 2000)) + ' seconds at ' + n + ' seasons each. Your device does the work; nothing leaves it.</p>' : '<div class="callout">Pick a team.</div>') + '</div>';
+    el.innerHTML = h;
+    // another team or number of seasons draws the card again, not the page; the address keeps them
+    var again = function (o) { U.setQuery({ team: o.team === DP.state.team ? '' : o.team, n: +o.n === 1000 ? '' : o.n }); DP.pathCard(card, o); };
+    U.qs('#pt-team', el).addEventListener('change', function (e) { again({ team: e.target.value, n: n }); });
+    U.qs('#pt-n', el).addEventListener('change', function (e) { again({ team: t, n: e.target.value }); });
+    var go = U.qs('#pt-go', el);
+    go.addEventListener('click', function () {
+      go.disabled = true;
+      var out = U.qs('#pt-out', el), C = shut ? DP.pathCandidates(t, 30, 0, 0) : DP.pathCandidates(t, 12, 24, 8), rows = [], i = 0, base = null, site = null, space = E.teamCap(t)[0].space;
+      // the odds shown are the site's own (E.baseSim: 1,500 seasons, what every page shows) plus each player's change,
+      // which is measured on this page's own run with and without him on the same random draws (seventh HQ usability
+      // test: the baseline read 5.5% / 34% here and 5.3% / 36% everywhere else)
+      var byT = function (res) { var by = {}; res.forEach(function (r) { by[r.t] = r; }); return by; };
+      var cl = function (x) { return Math.max(0, Math.min(1, x)); };
+      var baseTxt = function () { return 'Baseline: ' + esc(U.teamName(t)) + ' ' + U.pct(site[t].champ, 1) + ' title, ' + U.pct(site[t].po) + ' playoffs (the season odds every page shows). '; };
+      out.innerHTML = '<p class="small muted" id="pt-prog">Simulating the baseline…</p><div class="tbl-wrap"><table class="t" id="pt-tab"><thead><tr><th>Player</th><th class="num">Title odds</th><th>Owner</th><th class="num" title="This season\'s salary (a free agent signs for the minimum)">Salary</th><th title="Against this season\'s cap space of ' + esc(U.m(space)) + ': over = salary you\'d have to send back in the deal">Cap fit</th><th class="num">WAR</th><th class="num">Value</th><th class="num">Playoffs</th><th>His old team</th><th class="num">Title pts per value</th></tr></thead><tbody></tbody></table></div>';
+      var draw = function () {
+        var s = rows.slice().sort(function (a, b) { return b.dCh - a.dCh || b.dPo - a.dPo; }), tb = U.qs('#pt-tab tbody', out); if (!tb) return;
+        tb.innerHTML = s.map(function (r) {
+          var v = r.p.DV || 0;
+          var sal = r.p.gm ? r.p.sal26 || 0 : E.RULES.minSalary, over = sal - space;
+          // a change under half a point reads as no change, not "0 → 100%" (eighth HQ usability test)
+          var chg = function (d, base, dig) { return Math.abs(d) < 0.005 ? '<span class="faint">' + U.pct(cl(base + d), dig) + ', no change</span>' : '<b>' + ui.delta(d * 100, dig) + '</b> <span class="faint">→ ' + U.pct(cl(base + d), dig) + '</span>'; };
+          return '<tr><td>' + ui.pcell(r.p, { pos: 1 }) + '</td><td class="num nowrap">' + chg(r.dCh, site[t].champ, 1) + '</td><td>' + ui.owner(r.p) + '</td>' +
+            '<td class="num">' + (r.p.gm ? U.m(sal) : '<span class="faint">' + U.m(sal) + '</span>') + '</td><td class="small nowrap">' + (over <= 1e-9 ? '<span class="good">fits</span>' : '<span class="bad">' + U.m(over) + ' over</span>') + '</td>' +
+            '<td class="num">' + U.fmt(r.p.WAR, 1) + '</td><td class="num">' + U.fmt(v, 1) + '</td><td class="num nowrap">' + chg(r.dPo, site[t].po, 0).replace('<b>', '').replace('</b>', '') + '</td>' +
+            '<td class="small">' + (r.from ? U.teamChip(r.from.t, { link: 1 }) + ' ' + ui.delta(r.from.dCh * 100, 1) + ' title' : '<span class="faint">free agent</span>') + '</td><td class="num">' + (v > 0.5 && r.dCh > 0 ? U.fmt(r.dCh * 100 / v, 2) : '–') + '</td></tr>';
+        }).join('');
+      };
+      // one simulated season a slice at a time (a candidate in one go froze a phone-speed CPU for over a second)
+      var alive = function () { return document.body.contains(out); };
+      var step = function () {
+        if (!alive()) return;
+        if (!site) {
+          if (E._bsim && E._bsim.v === E.version) site = byT(E._bsim.res);
+          else return E.simSeason({ n: 1500, alive: alive, then: function (b) { if (!E._bsim || E._bsim.v !== E.version) E._bsim = { v: E.version, n: 1500, res: b }; site = byT(b); setTimeout(step, 20); } });
+        }
+        if (!base) return DP.pathBase(n, function (b) { base = b; var pr = U.qs('#pt-prog', out); if (pr) pr.innerHTML = baseTxt() + 'Checking players: 0 of ' + C.length + '…'; return setTimeout(step, 20); }, alive);
+        if (i < C.length) {
+          return DP.pathEval(t, C[i], base, n, function (r) {
+            rows.push(r); i++;
+            var pr2 = U.qs('#pt-prog', out); if (pr2) pr2.innerHTML = baseTxt() + (i < C.length ? 'Checking players: ' + i + ' of ' + C.length + '…' : 'Done: ' + C.length + ' players, ' + n + ' seasons each.');
+            draw(); setTimeout(step, 20);
+          }, alive);
+        }
+        go.disabled = false;
+        out.insertAdjacentHTML('beforeend', '<p class="small muted">Title odds and playoffs: the change in ' + esc(U.poss(U.teamName(t))) + ' odds with him added (percentage points), measured on this page\'s own ' + n + ' simulated seasons with and without him on the same simulated luck (so small differences are noise), and added to the baseline above. Salary is this season\'s (a free agent signs for the ' + U.m(E.RULES.minSalary) + ' minimum); cap fit is against ' + esc(U.poss(U.teamName(t))) + ' ' + U.m(space) + ' of space, and "over" is salary that would have to go back the other way. His old team: the change in their title odds without him. Title pts per value: title-odds points per point of his dynasty value, a rough "bang for the buck" for a win-now move. The Trade Machine runs its own 1,500 seasons on different random numbers, so the same player can read a point or two apart there; trust the difference between rows here, and the full deal there.</p>');
+      };
+      setTimeout(step, 30);
+    });
   };
 })();

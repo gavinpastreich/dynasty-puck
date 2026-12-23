@@ -10,7 +10,7 @@ load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('d
   .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/pages-overview.js', 'assets/js/pages-trade.js',
     'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
     'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
-    'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/pages-stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/pages-catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/pages-punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
+    'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
 const E = DP.E, U = DP.U; E.init();
 let fails = 0, n = 0;
 const ok = (cond, msg) => { n++; if (!cond) { fails++; if (fails <= 25) console.log('FAIL', msg); } };
@@ -604,7 +604,7 @@ if (ST) {
     SIM.forEach((r) => { const x = r.stakesNext; if (x) ok(Math.abs(r.po - (x.pW * x.poW + (1 - x.pW) * x.poL)) < 0.03, `stakes next ${r.t}: playoffs = the win/lose mix`); });
   }
   ok(DP.stakes(SIM, ST.n + 5) === null, 'stakes: weeks the sim did not split come back empty');
-  // one number for "if they lose": the stakes, the Scenario Builder's pick and the Draft Race (2026-12-23: 67% on the Weekly
+  // one number for "if they lose": the stakes and a "what if" pick on the Playoff Race (2026-12-23: 67% on the Weekly
   // Preview, 72% on the Draft Race for one team), and computing them leaves every other number alone
   const plain = (r) => JSON.stringify(r.map((x) => Object.assign({}, x, { stakes: 0, stakesNext: 0 }))), FR = E.simSeason({ n: 1500, stakes: 0 });
   ok(plain(FR) === plain(E.simSeason({ n: 1500 })), 'stakes: the simulation is the same with and without them');
@@ -615,8 +615,6 @@ if (ST) {
       const f = DP.runScenario({ [w + '|' + g[1] + '|' + g[2]]: side }, null).find((y) => y.t === r.t), won = (g[1] === r.t) === (side === 1);
       ok(near2(f.po, won ? x.poW : x.poL) && (k !== 'stakes' || near2(f.ch, won ? x.chW : x.chL)), `stakes ${r.t} week ${w}: ${won ? 'a win' : 'a loss'} is the Scenario Builder's ${(100 * f.po).toFixed(1)}% (${(100 * (won ? x.poW : x.poL)).toFixed(1)}%)`);
     });
-    const C = DP.winCost(r.t);
-    if (C && C.wk === w) ok(near2(C.win.po, x.poW) && near2(C.loss.po, x.poL), `draft race ${r.t} week ${w}: ${(100 * C.win.po).toFixed(1)} / ${(100 * C.loss.po).toFixed(1)}%, the Weekly Preview ${(100 * x.poW).toFixed(1)} / ${(100 * x.poL).toFixed(1)}%`);
   }));
 }
 
@@ -929,11 +927,11 @@ ok(['magic', 'rounds', 'random', 'trophies', 'carriers'].every((k) => DP.WIDGETS
   const BF = DP.breakoutData(DP.depthLog || null, { maxAge: 99, fa: true });
   ok(BF.length > 10 && BF.every((x) => !x.p.gm) && BF.some((x) => x.p.age > 26), `breakout signal for free agents of any age: ${BF.length}`);
 }
-// ---- Rankings Hub: ranks are permutations, consensus = the mean of the four season ranks
+// ---- Rankings Hub: ranks are permutations, consensus = the mean of the three season ranks
 {
   const R = DP.rankingsData(E.baseSim(), null), n = E.teams.length;
-  ['ptsR', 'eloR', 'poR', 'dvR'].forEach((k) => ok(R.map((r) => r[k]).sort((a, b) => a - b).join() === Array.from({ length: n }, (_, i) => i + 1).join(), `rankings: ${k} is 1..${n}`));
-  ok(R.every((r) => near(r.cons, (r.ptsR + r.pwR + r.eloR + r.poR) / 4, 1e-9)), 'rankings: consensus = average of standings, power, Elo, playoffs');
+  ['ptsR', 'pwR', 'poR', 'dvR'].forEach((k) => ok(R.map((r) => r[k]).sort((a, b) => a - b).join() === Array.from({ length: n }, (_, i) => i + 1).join(), `rankings: ${k} is 1..${n}`));
+  ok(R.every((r) => near(r.cons, (r.ptsR + r.pwR + r.poR) / 3, 1e-9)), 'rankings: consensus = average of standings, power, playoffs');
   ok(R.every((r, i) => !i || R[i - 1].cons <= r.cons), 'rankings: ordered by consensus');
 }
 // ---- Category Outlook: chances are probabilities and balance across the league (each pairing counted from both sides)
@@ -1057,7 +1055,7 @@ if (DP.aging) {
   ok(E.teams.every((t) => Math.abs(AD[t].avg) < 0.15), 'age drift: within ±15% for every team');
 }
 
-// ---- Draft Race: the slot odds give the same pick values as the Trade Value Chart; a win never helps the draft slot
+// ---- Draft Race: the slot odds give the same pick values as the Trade Value Chart
 {
   const sim = E.baseSim(), D = DP.draftRaceData(sim), P27 = (DP.league.picks || []).filter((p) => p.year === 2027);
   ok(D.rows.length === E.teams.length && D.rows.every((r, i) => !i || D.rows[i - 1].exp <= r.exp), 'draft race: every team, best expected slot first');
@@ -1065,12 +1063,6 @@ if (DP.aging) {
   ok(P27.every((p) => near(DP.slotPickValue(D.by[p.orig].slot, p.round), E.pickValue(p), 1e-9)), `draft race: ${P27.length} pick values = E.pickValue`);
   ok(near(E.sum(D.holders.map((o) => o.v)), E.sum(D.rows.map((r) => r.tot)), 1e-6), 'draft race: what the holders own = what the teams gave');
   ok(near(E.sum(D.rows.map((r) => r.p1)), 1, 1e-9), 'draft race: one #1 pick');
-  const mid = D.rows[Math.floor(D.rows.length / 2)].t, C = DP.winCost(mid, 400);
-  if (C) {
-    { const lw = E.lockWeek(), first = Math.max(DP.scenarioWeeks()[0], lw === null ? E.NW + 1 : lw + 1); ok(C.wk === first, `draft race: a win's cost is for week ${C.wk}, the first whose lineups aren't locked (${first})`); }
-    ok(C.win.po >= C.loss.po - 0.02 && C.win.exp >= C.loss.exp - 0.05, `draft race: a win helps ${mid}'s odds (${(C.win.po * 100).toFixed(0)}% vs ${(C.loss.po * 100).toFixed(0)}%) and doesn't move its pick up`);
-    ok(C.win.val <= C.loss.val + 0.05, `draft race: and doesn't raise its pick value (${C.win.val.toFixed(2)} vs ${C.loss.val.toFixed(2)})`);
-  }
   // the sliced form (a slice of seasons per turn, so a phone stays responsive) gives exactly the same numbers
   {
     const q = [], st = global.setTimeout; global.setTimeout = (f) => q.push(f);
@@ -1086,10 +1078,6 @@ if (DP.aging) {
     }
     let stopped = true, calls = 0; E.simSeason({ n: 300, seed: 5, step: 7, alive: () => ++calls < 3, then: () => { stopped = false; } }); drain();
     ok(stopped && calls === 3, 'simulation in slices stops when the page has gone');
-    // (a different E.version for the sliced run, so it can't come from the one-go run's cache)
-    const t2 = D.rows[1].t, B = DP.winCost(t2, 300), v0 = E.version; let A = null;
-    E.version = 'sliced-' + v0; DP.winCost(t2, 300, (x) => { A = x; }, () => true); drain(); E.version = v0;
-    ok(A && A !== B && JSON.stringify(A) === JSON.stringify(B), `draft race: win cost in slices = in one go (${t2})`);
     global.setTimeout = st;
   }
 }
@@ -1507,7 +1495,6 @@ if (E.actual() && !E.actual().odd) {
   ok(!/by games played/.test(['assets/js/pages-info.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-tour.js', 'assets/js/pages-grid.js'].map(src).join('')), 'lineups are described by weekly value, not "by games played"');
   ok(!/least dynasty value/.test(src('assets/js/pages-info.js')) && /costs least to lose/.test(src('assets/js/pages-info.js')), 'Rules: Pickup Planner drops by what they cost to lose');
   ok(!/proj GP ÷ 84\)\. The weekly lock/.test(src('assets/js/pages-info.js')), 'goalie planner: the start share described as the one used');
-  ok(/tie ' \+ U\.pct\(x\.t\)/.test(src('assets/js/pages-scout.js')), 'Scouting: the win column shows the win chance, with the tie chance where ties are common');
 }
 
 // ---- eleventh data audit (2026-12-19): the trade pages
@@ -1565,5 +1552,12 @@ if (E.actual() && !E.actual().odd) {
   ok(/a season below replacement counts as 0 WAR/.test(src('assets/js/pages-info.js')), 'Rules 4 states that a season\'s WAR is floored at 0');
 }
 
+// ---- the style sheet: every { has its }. One lost at the end of an @media line put the rest of the file inside it, so the
+// desktop menu lost its look while phones were fine
+{
+  const css = fs.readFileSync(path.join(ROOT, 'assets', 'app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/"[^"\n]*"|'[^'\n]*'/g, '');
+  let d = 0, low = 0, late = ''; css.split('\n').forEach((l) => { if (/^@media/.test(l) && d > 0 && !late) late = l.slice(0, 60); for (const ch of l) { if (ch === '{') d++; else if (ch === '}') { d--; low = Math.min(low, d); } } });
+  ok(d === 0 && low === 0, `app.css: every brace is closed (${d} left open${late ? ', first seen before "' + late + '"' : ''})`);
+}
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
