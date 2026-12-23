@@ -80,7 +80,7 @@
             return '<li>' + ui.pcell(r.p, { pos: 1, more: (r.p.gm && r.p.gm !== me ? U.teamChip(r.p.gm) + '<br>' : '') + esc(why(r)) + (act ? '<span class="pm-act">' + act(r) + '</span>' : '') }) + '</li>';
           }).join('') + '</ul>' : '<p class="small muted">' + empty + '</p>') + '</div>';
         };
-        h += '<div class="grid g3">' +
+        h += '<div class="grid g2 tallr">' +
           card('Sell high on your roster', mineSell, function (r) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'give', p: r.p.id }) + '">Find deals</a>'; }, 'Nobody on your roster is running far above his normal rate.') +
           card('Buy-low targets', tgt, function (r) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: r.p.id }) + '" title="What would it take to get this player?">Find deals</a>'; }, 'No rostered player elsewhere is running far below his normal rate.') +
           card('Cold free agents', fa, null, 'No free agent with a positive projection is running far below his normal rate.') + '</div>';
