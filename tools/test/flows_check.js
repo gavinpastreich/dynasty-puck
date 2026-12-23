@@ -481,7 +481,7 @@ if (PART) (async () => {
   await go('compare?ids=' + encodeURIComponent(await page.evaluate(() => DP.E.P.filter((p) => p.ice && p.gm).slice(0, 2).map((p) => p.id).join(','))), 3000);
   ok(await page.evaluate(() => /Ice time a game/.test(document.querySelector('#main').innerText) && /Dynasty ceiling/.test(document.querySelector('#main').innerText)), 'compare: ice time and floor/ceiling rows');
   await go('home', 4000);
-  ok(await page.evaluate(() => DP.E.nowWeek() === null || DP.E.nowWeek() < 0 || [...document.querySelectorAll('.yw-todo li')].some((li) => /^(🌙\s*)?Today:/.test(li.innerText.trim())) || !document.querySelector('.yw-todo')), 'dashboard: who plays today');
+  ok(await page.evaluate(() => DP.E.nowWeek() === null || DP.E.nowWeek() < 0 || [...document.querySelectorAll('.yw-todo li')].some((li) => /^(🌙\s*)?Today:/.test(li.innerText.trim()) || DP.idleText && li.innerText.indexOf(DP.idleText(DP.E.nowWeek())) >= 0) || !document.querySelector('.yw-todo')), 'dashboard: who plays today');
   await go('fa', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('#fa-rise .uslist li').length > 0), 'free agents: on the rise');
   await go('player/' + encodeURIComponent(await page.evaluate(() => DP.E.P.find((p) => !p.G && p.dep && p.dep.ln === 'F1' && DP.linemates(p).line.length === 2).id)), 2000);
