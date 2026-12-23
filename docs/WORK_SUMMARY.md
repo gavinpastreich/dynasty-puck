@@ -1,13 +1,13 @@
 # Work summary: what Claude has done on Dynasty Puck
 
 **Period:** Sep 26 – Dec 23, 2026, in one long working session, with breaks.
-**Last updated:** Dec 23, 2026, 06:20 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 391 on `main` (the live site) and 469 more that are only on the staging branch
+**Last updated:** Dec 23, 2026, 07:59 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 397 on `main` (the live site) and 515 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## Morning report: Wednesday, December 23
 
-*Last updated at 12:30 AM Central on the 23rd. The run is still going, and this page is updated as work finishes.*
+*Last updated at 2:05 AM Central on the 23rd. The run is still going, and this page is updated as work finishes.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
 prospects did the day before, every morning from December 27 to January 6. It's finished and on staging, and I'd say yes. Everything else can wait.
@@ -38,13 +38,18 @@ the new look goes live.
 
 **4. New on staging, worth a look** ([open staging](https://gavinpastreich.github.io/dynasty-puck/staging/)):
 
-- **Make it yours:** a Settings page (team, colors, text size, roomy or tight rows, start page), your own tags and notes on players, and your setup
-  moved to a new phone with a code. All of it stays on your device.
-- **For the group chat:** a "Copy for the chat" button turns a matchup, a lineup, a trade or a player into a few lines of text.
-- **Faster to use:** "What needs me today" on the home page, a small panel when you tap a player's name, arrows to the next week, team or player,
-  and one search box for everything.
-- **Why a value moved:** "up 4.0 in 8 days: +3.8 from his return from injury", on every player whose value changed.
-- A Playoff Race page, and one look for the whole site.
+- **The season so far, in pictures:** the first tab of the [Record Book](https://gavinpastreich.github.io/dynasty-puck/staging/#/records?view=review). The year
+  month by month, the matchups to remember, the moves and players of the year, and a card for each team. Every card saves as a picture for the chat.
+- **Tables your way:** pick the columns and their order, and save a view under a name or send it as a link. Names and headings stay in sight while you scroll.
+- **Back works:** it returns you to the page as you left it, with your filters and your place in the list.
+- **What does that mean?** Type WAR, Cor or "dead cap" in the search box. Every page also lists its own short names at the bottom.
+- **Your categories:** say once which ones you're giving up on. Pickups, trade ideas and your lineup then go by the others.
+- **Draft day:** a page for the rookie draft, with your ranked list, who is still there, and a big-screen view.
+- **Make it yours:** a Settings page (team, colors, text size, start page), tags and notes on players, and your setup moved to a new phone with a code.
+- **For the group chat:** a "Copy for the chat" button on a matchup, a lineup, a trade or a player. The pages people print come out clean on paper.
+- **For you as commissioner:** one list of what needs doing this week: lineups, caps, IR slots, players about to graduate.
+- **Every morning:** "What needs me today" on the home page, and a number on the phone's My team button when something can't wait.
+- A Playoff Race page, why a player's value moved, and a quick look at any player or prospect without leaving the page.
 
 **5. Fixed on the live site last night.** I rebuilt about 385,000 numbers from the raw files with separate code. The stats, contracts, caps, standings and
 schedules were right. Ten smaller things weren't, and are fixed: injury dates that showed the day of the last news (Bowen Byram "listed Dec 18", on the list since October),
@@ -55,7 +60,8 @@ been empty since November, and on iPhones a page that could close itself when op
 **6. The failed-run emails are over.** The nightly has passed since December 22, and the staging checks no longer send emails at all: a failure is a red mark on
 GitHub instead. You'd still get one if the nightly itself fails or holds back bad data, because then the live site is out of date.
 
-**Being built now:** tables where you choose the columns, "Your categories" (the ones you're giving up on), and a draft-day page for the rookie draft.
+**Being built now:** a rehearsal of the day staging goes live (in a copy, with the way back), a test of whether people who know the old site find
+their way, an auction evening played by 14 different characters, and pictures and a contract sheet for the morning after the auction.
 
 **One question that can wait:** Jet Greaves's entry-level deal ends in 2028 and the contract sheet marks him RFA, but he'll be 27 by then, which makes him a free agent under
 the league's rule. Which one counts?
@@ -1222,7 +1228,7 @@ Staging only, 34:
 
 ### Wed Dec 23, 2026
 
-Live site (`main`), 55:
+Live site (`main`), 61:
 
 - Fantrax: the pause after an HTTP 429 holds for player ids and ADP too
 - Nightly: Fantrax rosters for another week than the one asked for aren't used
@@ -1279,8 +1285,14 @@ Live site (`main`), 55:
 - Tables: the CSV says what the page says, and teams are searched and sorted by name
 - Tables: one press on CSV gives one file
 - Trade machine on a phone: the "sends cap space" button wraps
+- Trade History: a card that had been empty since November is gone
+- Opening a page right after closing a player card works in Safari
+- A page opened as a card closes stays open in Safari, in either order of events
+- Work summary and overnight plan, December 23
+- Player page: "Games" finds the game log after Splits
+- Trade links: a player who has since been dropped no longer breaks the page
 
-Staging only, 261:
+Staging only, 307:
 
 - Auction room: move a team straight to a place in the nomination order, reverse it or shuffle it; a full team counts 0 nominations
 - Auction room: "Bring in HQ's changes" shows every budget and open spot it moves, before and after; Resign/Drop tick boxes read
@@ -1534,12 +1546,58 @@ Staging only, 261:
 - Say why each player's dynasty value moved: week, month, season
 - Large text, touch and contrast: what the new look left out
 - Two new checks: can everyone use every page, and has a page become slow
+- Tables: choose and move columns, save views, a heading row that stays, one Filters button on a phone
+- Tables on a phone: the column a page is about stands next to the name
+- Back: a page is as you left it, on every page
 - Your own tags and notes on players, and the trade tools follow them
 - Check runner: a check that was killed no longer counts as passed
 - Auction plan: the cards under your plan stay put while it is worked out
+- The two new checks say so in Safari's and Firefox's engine, where they don't run
 - Overnight plan: what's done by 06:00 UTC, what's next
 - Copy for the group chat: a matchup, a lineup, a trade or a player as text
 - Previous and next: weeks, teams, and the players of the list you came from
+- Draft Center: a Draft day view to follow the league's prospect draft pick by pick
 - Auction: a short sales list with a search, and the number that matters first
+- Draft day: results for the group chat and a board for a TV
+- A check stopped after ten minutes counts as failed; interact_check finishes in five
+- Quick view check: the third fastest tap of nine counts, so a busy machine doesn't fail it
 - Large text: Settings and the auction tab stay inside a phone; Safari's other order of events
 - Morning report brought up to date
+- Draft day: this summer's draft even after the site moves to the new season; docs and news
+- Design for a draft board shared between devices (nothing built)
+- Overnight plan: what's done by 06:45 UTC, what's next
+- Settings fits a phone at 200% text; Data & Updates no longer jumps while it loads
+- Draft day: build note on tags and notes
+- Draft day: pick numbers readable on the highlighted rows in dark mode
+- Back: a page still working is judged by its own work; leaving a page stops its scrolling
+- Tables your way: notes, a line in What is new, and both checks in the page group
+- Auction board: one or two players up fill the screen; practice room and turns tidied
+- Checks: name what really sticks out, wait for the history line, and say "not run here" when GitHub's machine holds the port
+- Safari: the week list no longer sticks out at large text, and the phone search list stays on screen
+- Every table column has a name, and the last small things from the axe rules
+- Auction: the board shows the sign-in page as a QR code until the auction opens; the Commissioner page has the link and the code
+- Say once which categories you're giving up, and pickups and trade ideas go by the rest
+- Two more pages ask for the window's width without a layout
+- Check the categories you're giving up on every page that uses them
+- Accessibility check: draft day too
+- Commissioner Checks opens with one list for the week, with a message for each manager
+- Back: only the files a page asked for itself keep it from being put back whole
+- Heading that stays: never the one of a table in a closed card; filter chips wrap at large text
+- Share pictures: big lines, number tiles, bars and a place-by-week line
+- The season so far: the league's year as a story in cards, each one a picture
+- review_check: the season in review against the raw files, on three days of the season
+- Season so far: the upset comes from odds recorded before the lock, tidier team card
+- Every page prints on white: no menus or buttons, a dated line on top; old trade links open
+- A page opened as a panel closes can't be undone any more; live odds' old mode runs again
+- Season so far: week links sit in a sentence, so they are easy to tap
+- Season so far: says how the closest matchup is chosen
+- Prospects open in the quick view; the week picker no longer widens the page in Safari; team names in the live odds
+- Your categories: each button says how often you win it in the weeks left, and what giving it up is worth
+- mycats_check: the win shares are checked for the test's own team
+- No chance says 100% or 0% while it can still go the other way; Firefox and Safari read the right test steps
+- 34 leftover variables out of the code; plan: the rehearsal of the switch and the next round of comfort
+- Staging: what the short names mean, a count on My team, five test steps
+- Staging: "Worth to you" follows your categories, reasons in My Page's movers
+- Staging: a plain line for the table headings that had none
+- Checks: a browser download that hangs is stopped and tried again
+- Morning report and progress log, December 23, 2 AM Central
