@@ -3984,3 +3984,12 @@ Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the s
   0% and 7% worse). `past_weeks.py --fetch` first.
 - `tools/research/goalie_shots.py`: GAA = (1 - SV%) x shots faced (his and his team's), better in five past seasons, not in our lineups. Re-run in
   February; `asof_weeks.py --cfg '{"gsa":[20,1,1]}'` then `pairs_check.py` for our own weeks. Everything tried and left alone: model-changes.md, 8.
+
+## Shutouts are counts (2026-12-23)
+- `E.catVec(...).sho` = `{w, p}`: the team's chance of a shutout per start and the chances of 0, 1, 2 ... shutouts in the week (binomial, mixed over
+  the goalie-games distribution). `E.matchupProbs` compares two of those exactly; every simulation draws from the same counts with
+  `E.shoDraw(sho, starts, z)`: `simWeek`, `simSeason`, `liveOdds`, the sandbox's play-out (fx-season.js). A new simulation must do the same, or
+  its tie share won't match the other pages. `E.W8.SHO` and the scouting weights use `E.shoGain` (half of P(level) + half of P(one behind)),
+  not φ(0)/σ. `mu`/`va` for shutouts are still there for the expected number. Checks: `check_weekly.js`. Why only shutouts: model-changes.md, 9.
+- `node tools/test/check_radar.js` compares the stored Radar history with the live engine: after an engine change that moves values it fails until the
+  nightly (or `node tools/prospect_radar.js --backfill`) has scored the history again.

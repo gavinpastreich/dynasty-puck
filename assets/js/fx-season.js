@@ -26,7 +26,7 @@
     v[11] = Math.max(0, Math.round(mu[11] * sc + sd[11] * Math.sqrt(sc) * nrm()));
     v[12] = Math.max(0, mu[12] * (1 - eps * 0.5) + sd[12] * nrm());
     v[13] = Math.min(1, mu[13] + eps * 0.004 + sd[13] * nrm());
-    v[14] = Math.max(0, Math.round(mu[14] * sc + sd[14] * Math.sqrt(sc) * nrm()));
+    v[14] = DP.E.shoDraw(cv.sho, g, nrm());
     return v;
   }
   // category result of a matchup: r[c] = 1 (A), -1 (B), 0 (tie or both forfeited); goalie minimum as in the standings
