@@ -49,7 +49,8 @@ AGAIN = 7      # days between two emails about the same thing
 # hours a problem may last before anyone is told. The refresh runs two to four times a day, so 40 hours is two nights and
 # several tries. What only an extra page shows (shot quality, game logs ...) can wait longer
 WAIT = {"site": 40, "fantrax": 60, "checks": 72, "held": 96}
-SUMMER = {"fantrax": 14 * 24}   # nothing moves in the summer (and Fantrax renews leagues then)
+# after the season nothing moves (Fantrax renews leagues, lines and injury lists empty): two weeks, and told once, not weekly
+SUMMER = {"fantrax": 14 * 24, "held": 14 * 24}
 SECRETS = ("FANTRAX_API_KEY", "DP_LEAGUE_KEY", "GH_TOKEN", "GITHUB_TOKEN")
 SOURCE_DOWN = re.compile(r"IncompleteReport|HTTP Error (429|5\d\d)|timed out|URLError|Connection|Temporary failure")
 
@@ -225,7 +226,7 @@ def due(health, now, summer=False):
         wait = (SUMMER if summer else {}).get(family(k), WAIT[family(k)])
         if t and (now - t).total_seconds() < wait * 3600 or int(p.get("runs") or 0) < 2:
             continue
-        if told and (family(k) == "checks" or (now - told).total_seconds() < (AGAIN * 24 - 6) * 3600):
+        if told and (family(k) == "checks" or summer and family(k) in SUMMER or (now - told).total_seconds() < (AGAIN * 24 - 6) * 3600):
             continue
         out.append(k)
     return out

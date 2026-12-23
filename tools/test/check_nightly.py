@@ -91,6 +91,8 @@ out, h = nights([{"fx": 12 * i + 12} for i in range(20)], end="2026-12-01")
 ok(red(out) == [], "... in the summer: ten days without Fantrax tell nobody")
 out, h = nights([{"fx": 12 * i + 12} for i in range(34)], end="2026-12-01")
 ok(len(red(out)) == 1, "... but two weeks do")
+out, h = nights([{"fx": 12 * i + 12, "p": {"held:Daily Faceoff lines": "Daily Faceoff lines not used"}} for i in range(150)], end="2026-12-01")
+ok(len(red(out)) <= 2, f"... and once is enough: no weekly emails from April to September ({red(out)})")
 
 out, h = nights([{"p": down, "ran": [], "built": 12 * i + 12, "event": "workflow_dispatch", "actor": "github-actions[bot]"} for i in range(6)])
 ok(red(out) == [] and "told" not in h["problems"]["site"], "a run the live scoreboard started: never counted as told, GitHub emails nobody about it")
@@ -239,6 +241,26 @@ if yaml:
     ok(j["refresh"]["continue-on-error"] is True and j["verdict"]["needs"] == "refresh" and j["verdict"]["if"] == "always()" and "continue-on-error" not in j["verdict"], "the refresh never fails its run; the verdict can")
     ok(j["refresh"]["steps"][0]["with"]["ref"] == "main", "the refresh builds on main as it is now, not on the commit it was queued with")
     ok(j["refresh"]["steps"][-1]["if"] == "always()", "the notes are handed over whatever happened")
+    # the build step itself, with stand-ins for every program it starts: what tools/build_data.py says on its first and second try
+    step = next(x["run"] for x in j["refresh"]["steps"] if x.get("id") == "build")
+    for what, says, want, tries, noted in (
+            ("a good night", ["ok 0"], 0, 1, ""), ("the NHL half there, then whole", ["x.IncompleteReport: 3 of 9 1", "ok 0"], 0, 2, ""),
+            ("the NHL down", ["x.IncompleteReport: 3 of 9 1", "x.IncompleteReport: 4 of 9 1"], 1, 2, "IncompleteReport: 4 of 9"),
+            ("a bug", ["KeyError: 'teams' 1"], 1, 1, "KeyError: 'teams'")):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "bin"))
+            for prog, body in {"timeout": 'while [ "${1#-}" != "$1" ]; do shift 2; done; shift; exec "$@"', "sleep": "exit 0", "node": 'echo "node $*" >> log', "git": "exit 0",
+                               "python": 'echo "$*" >> log; case "$*" in *build_data*) n=$(grep -c build_data log); l=$(sed -n "${n}p" says); echo "${l% *}"; exit "${l##* }";; *nightly_health*) echo "$4" > noted;; *research/*) exit 1;; esac'}.items():
+                with open(os.path.join(tmp, "bin", prog), "w") as f:
+                    f.write("#!/bin/bash\n" + body + "\n")
+                os.chmod(f.name, 0o755)
+            with open(os.path.join(tmp, "says"), "w") as f:
+                f.write("\n".join(says) + "\n")
+            r = subprocess.run(["bash", "-e", "-c", step], cwd=tmp, env=dict(os.environ, PATH=os.path.join(tmp, "bin") + ":" + os.environ["PATH"]), capture_output=True, text=True)
+            log = open(os.path.join(tmp, "log")).read()
+            got = open(os.path.join(tmp, "noted")).read() if os.path.exists(os.path.join(tmp, "noted")) else ""
+            ok(r.returncode == want and log.count("build_data") == tries and noted in got and bool(noted) == bool(got) and ("nhl_moves" in log) == (want == 0),
+               f"the build step, {what}: exit {r.returncode}, {log.count('build_data')} tries, noted {got.strip()!r}; every other script failed and stopped nothing ({r.stderr[-200:]})")
     for w, job in (("alerts.yml", "alerts"), ("live-score.yml", "score")):
         ok(W[w]["jobs"][job].get("continue-on-error"), f"{w}: a failed run is made up for by the next one, no email")
         ok(any(re.search(rf"run_watch\.py {re.escape(w)} {job}\b", json.dumps(x)) for x in W.values()), f"... and somebody watches {w}")
