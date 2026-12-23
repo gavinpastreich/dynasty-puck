@@ -124,15 +124,7 @@ FX.API_KEY = "k 1"
 ok(FX.url("getLeagueInfo?leagueId=x").endswith("?leagueId=x&apiKey=k+1") and FX.url("getPlayerIds").endswith("getPlayerIds?apiKey=k+1"),
    "url: the key is added (and escaped) after any other parameters")
 FX.API_KEY = _key
-_get, _path = FX.API.get, FX.API._path
 with tempfile.TemporaryDirectory() as tmp:
-    FX.API._path = lambda k: os.path.join(tmp, k + ".json")
-    open(FX.API._path("fx_x"), "w").write(json.dumps(KEYMSG))
-    FX.API.get = lambda u, k, max_age_days=None: KEYMSG
-    ok(FX.cached("getAdp?sport=NHL", "fx_x") is None and not os.path.exists(FX.API._path("fx_x")), "cached: a refusal is not returned or kept")
-    FX.API.get = lambda u, k, max_age_days=None: [{"id": "a1", "ADP": 3}]
-    ok(FX.cached("getAdp?sport=NHL", "fx_y") == [{"id": "a1", "ADP": 3}], "cached: a real answer comes back")
-    FX.API.get, FX.API._path = _get, _path
     # sync() against a refusing or empty feed: the committed snapshot and moves stay as they were
     paths = (FX.SNAP, FX.MOVES, FX.WEEKS, FX.MATCHUPS, FX.MATCHUPS_UNREAD)
     FX.SNAP, FX.MOVES, FX.WEEKS, FX.MATCHUPS, FX.MATCHUPS_UNREAD = (os.path.join(tmp, f) for f in ("snap.json", "moves.json", "weeks.json", "mw.json", "mu.json"))
@@ -359,6 +351,44 @@ try:
         _now[0] = 1_000_000.0
 finally:
     FX.time.time, _ur.urlopen, FX._pause["until"] = _time, _open, 0.0
+
+# cached() (player ids, ADP) asks through the same door: the pause holds for it too, and it never keeps a refusal
+_cache, _off, _sleep = FX.API.CACHE, FX.API.OFFLINE, FX.time.sleep
+_naps = []
+with tempfile.TemporaryDirectory() as tmp:
+    import contextlib as _cl  # noqa: E402
+    ask = lambda **k: FX.cached("getAdp?sport=NHL", "fx_t", **k)
+    path = os.path.join(tmp, "fx_t.json")
+    send = lambda body: (lambda req, timeout=0: _calls.append(1) or _io2.BytesIO(json.dumps(body).encode()))
+    try:
+        FX.API.CACHE, FX.API.OFFLINE, FX.time.sleep, FX._pause["until"] = tmp, False, _naps.append, 0.0
+        with _cl.redirect_stdout(_io2.StringIO()) as said:
+            _calls.clear(); _ur.urlopen = send(KEYMSG)
+            ok(ask() is None and len(_calls) == 1 and not os.path.exists(path), "cached: a refusal is not returned, kept or asked again")
+            _calls.clear(); _ur.urlopen = _busy("900")
+            ok(ask() is None and len(_calls) == 1 and not _naps and FX._pause["until"] > FX.time.time() + 800, f"cached: an HTTP 429 starts the pause, with no retry ({len(_calls)} sent)")
+            _ur.urlopen = send([{"id": "a1", "ADP": 3}])
+            ok(ask() is None and len(_calls) == 1, "cached: no request while the pause lasts")
+            ok("429" in _try(), "... and the pause is the one every other Fantrax request keeps to")
+            FX._pause["until"] = 0.0
+            ok(ask() == [{"id": "a1", "ADP": 3}] and json.load(open(path)) == [{"id": "a1", "ADP": 3}] and len(_calls) == 2, "cached: a real answer comes back and is kept")
+            ok(ask() == [{"id": "a1", "ADP": 3}] and len(_calls) == 2, "cached: asked once a day")
+            _t = FX.time.time() - 3 * 86400
+            os.utime(path, (_t, _t))
+            FX._pause["until"] = FX.time.time() + 600
+            ok(ask() == [{"id": "a1", "ADP": 3}] and len(_calls) == 2, "cached: an old answer goes on through a pause")
+            FX._pause["until"] = 0.0
+            _ur.urlopen = send(KEYMSG)
+            ok(ask() == [{"id": "a1", "ADP": 3}] and json.load(open(path)) == [{"id": "a1", "ADP": 3}], "cached: a refusal doesn't replace the last good answer")
+            _calls.clear()
+            _ur.urlopen = lambda req, timeout=0: _calls.append(1) or (_ for _ in ()).throw(OSError("down"))
+            ok(ask() == [{"id": "a1", "ADP": 3}] and len(_calls) == 3 and len(_naps) == 2, f"cached: a network error is tried three times, then the last good answer ({len(_calls)})")
+            open(path, "w").write(json.dumps(KEYMSG))
+            FX.API.OFFLINE = True
+            ok(ask() is None and len(_calls) == 3, "cached: offline sends nothing, and a refusal on file is no answer")
+        ok("429" in said.getvalue() and "getAdp failed" in said.getvalue(), "cached: a failure is in the log")
+    finally:
+        FX.API.CACHE, FX.API.OFFLINE, FX.time.sleep, _ur.urlopen, FX._pause["until"] = _cache, _off, _sleep, _open, 0.0
 
 # a roster answer that leaves a team out is a failed sync, not a team full of drops
 _tm = {f"t{i}": {"name": f"T{i}"} for i in range(14)}

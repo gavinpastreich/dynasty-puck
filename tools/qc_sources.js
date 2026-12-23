@@ -24,12 +24,15 @@ global.window = global;
 (0, eval)(fs.readFileSync(path.join(ROOT, 'data', 'league.js'), 'utf8'));
 const DP = global.DP, L = DP.league, F = L.fantrax || {}, codeOf = F.teamIds || {};
 
+let fxBusy = false;   // Fantrax answered HTTP 429: no more requests to it from this run
 async function getJSON(url, tries) {
+  if (fxBusy && url.startsWith(FX)) return null;
   for (let i = 0; i < (tries || 3); i++) {
     try {
       const r = await fetch(withKey(url), { headers: Object.assign({ 'User-Agent': UA, Accept: 'application/json' }, FXK && url.startsWith(FX) ? { [FXK_H]: FXK } : {}), signal: AbortSignal.timeout(30000) });
       if (r.ok) return await r.json();
       if (r.status === 404) return null;
+      if (r.status === 429 && url.startsWith(FX)) { fxBusy = true; return null; }   // too many requests: leave Fantrax alone
     } catch (e) { /* retry */ }
     await new Promise((res) => setTimeout(res, 1500 * (i + 1)));
   }

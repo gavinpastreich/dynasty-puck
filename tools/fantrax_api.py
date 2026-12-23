@@ -87,18 +87,6 @@ def refused(data):
     return ""
 
 
-def cached(ep, key, max_age_days=1):
-    """API.get for a Fantrax request, without ever keeping (or returning) a refusal."""
-    data = API.get(url(ep), key, max_age_days=max_age_days)
-    if refused(data):
-        try:
-            os.remove(API._path(key))
-        except OSError:
-            pass
-        return None
-    return data
-
-
 PAUSE_MIN, PAUSE_MAX = 5 * 60, 60 * 60   # seconds without a request after an HTTP 429 (Retry-After, kept within these)
 _pause = {"until": 0.0}
 
@@ -134,6 +122,36 @@ def _fetch(ep):
     if why:
         raise FantraxRefused(scrub(why))
     return data
+
+
+def cached(ep, key, max_age_days=1, tries=3):
+    """A Fantrax answer kept in tools/cache/<key>.json for max_age_days. It asks through _fetch, so the pause after an
+    HTTP 429 holds here too (no request, no retry); a network error is tried again. When Fantrax can't be read, the
+    last good answer on file, however old, or None. A refusal is never kept or returned."""
+    path = API._path(key)
+    try:
+        old = _load(path, None)
+    except ValueError:
+        old = None
+    if refused(old):
+        old = None
+    fresh = old is not None and time.time() - os.path.getmtime(path) < max_age_days * 86400
+    if API.OFFLINE or (fresh and not any(key.startswith(r) for r in API.REFRESH)):
+        return old
+    for i in range(tries):
+        try:
+            data = _fetch(ep)
+        except Exception as e:
+            if isinstance(e, FantraxRefused) or _pause["until"] > time.time() or i == tries - 1:
+                print(f"  ! Fantrax {ep.split('?')[0]} failed: {e}")
+                break
+            time.sleep(1.5 * (i + 1))
+            continue
+        os.makedirs(API.CACHE, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, separators=(",", ":"))
+        return data
+    return old
 
 
 ADP_MAX = 280  # Fantrax ADP from here up bunches at the end of drafts (rarely or never picked): not a draft position
