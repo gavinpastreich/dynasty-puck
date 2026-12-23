@@ -23,8 +23,8 @@ To run a job right now: GitHub → **Actions** → pick the workflow → **Run w
 | What | You hear about it | What to do |
 |---|---|---|
 | The site's data stopped updating | after about two nights, then weekly | Open the run: the red line at the top says why |
-| Fantrax doesn't answer (an expired key, most likely) | after two and a half days, then weekly; in the summer after two weeks | A new key in the secret `FANTRAX_API_KEY` ("Fantrax API key" below) |
-| One source keeps sending nonsense, so its last good data stays | after four days, then weekly | See "Held-back data" |
+| Fantrax doesn't answer (an expired key, most likely) | after two and a half days, then weekly; in the summer once, after two weeks | A new key in the secret `FANTRAX_API_KEY` ("Fantrax API key" below) |
+| One source keeps sending nonsense, so its last good data stays | after four days, then weekly; in the summer once, after two weeks | See "Held-back data" |
 | A check of the site's own numbers keeps failing (the site is up to date) | once, after three days | Pass it on to Claude |
 | Every run of the live scoreboard or of the alerts failed for a day | then, and weekly | Open the run it names |
 | You changed the settings or pressed **Run workflow** and nothing was published | right away | The red line at the top says why; undo the change if it was yours |
