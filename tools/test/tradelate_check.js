@@ -51,6 +51,12 @@ const ok = (c, what, got) => { n++; if (!c) { bad++; console.log('  ✗ ' + what
     if (name === 'the summer') {
       const B = await page.evaluate(() => { const E = DP.E, r = [...document.querySelectorAll('#dl-teams tbody tr')].map((x) => x.textContent); return { head: document.querySelector('#dl-teams thead').textContent.includes('Cap space ' + DP.sy(1)), bad: E.teams.filter((t) => !r.some((x) => x.includes(DP.U.teamName(t)) && x.includes(DP.U.m(E.teamCap(t)[1].space)))) }; });
       ok(B.head && !B.bad.length, 'the Trade Deadline page has next season\'s cap space', B);
+      // the dead-cap calculator: the season that is over is not one of the years left
+      const dc = await page.evaluate(() => { const E = DP.E, P = E.P.filter((p) => p.gm && p.sal26 > 0 && E.deadCapCounts(p)); return [P.filter((p) => +p.cy[1] > 0)[0], P.filter((p) => !(+p.cy[1] > 0))[0]].map((p) => p && { id: p.id, sum: DP.U.m(E.sum(E.deadCap(p).slice(1))), save: DP.U.m((+p.cy[1] || 0) * (1 - E.RULES.deadCapPct)) }); });
+      await go('cap?view=tools'); for (const x of dc.filter(Boolean)) {
+        await page.evaluate((id) => { const s = document.querySelector('#dc-p'); s.value = id; s.dispatchEvent(new Event('change', { bubbles: true })); }, x.id); const o1 = await text('#dc-out'), h1 = await text('#dc-out thead');
+        ok(!/this season/.test(o1) && !h1.includes(D.sy[0].slice(2)) && h1.includes(D.sy[1].slice(2)) && (x === dc[0] ? o1.includes(x.sum) && o1.includes('dropping frees ' + x.save + ' that season') : /nothing left on it to drop/.test(o1)), 'the dead-cap calculator starts with ' + D.sy[1] + (x === dc[0] ? '' : '; a deal that has ended has nothing to drop'), [x, o1]);
+      }
       await go('commish'); const c = await text('#cm-week');
       ok(!/graduates in|has to stay up|get under it|off IR|in an IR slot/.test(c), 'Commissioner Checks asks nobody to act on a season that is over', c.slice(0, 400));
       await go('prospects'); const p = await text('#pr-body .stat');
