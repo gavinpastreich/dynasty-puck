@@ -100,7 +100,13 @@
   DP.STAGING = typeof location !== 'undefined' && /\/staging\//.test(location.pathname || '');
   var PFX = DP.STAGING ? 'dps_' : 'dp_';
   U.store = {
-    get: function (k, def) { try { var v = localStorage.getItem(PFX + k); if (v === null && DP.STAGING) v = localStorage.getItem('dp_' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
+    // (def a list or a set of names, and something else is kept there, by an older version say: def. It stopped the whole site, or a page, for good)
+    get: function (k, def) {
+      try {
+        var v = localStorage.getItem(PFX + k); if (v === null && DP.STAGING) v = localStorage.getItem('dp_' + k); v = v === null ? def : JSON.parse(v);
+        return def && typeof def === 'object' && (!v || typeof v !== 'object' || Array.isArray(v) !== Array.isArray(def)) ? def : v;
+      } catch (e) { return def; }
+    },
     // true when saved; false when the browser refused it (storage full, private mode, blocked site data)
     set: function (k, v) { try { var s = JSON.stringify(v); if (U.onStore && localStorage.getItem(PFX + k) !== s) U.onStore(k); localStorage.setItem(PFX + k, s); return true; } catch (e) { return false; } },
     del: function (k) { try { if (U.onStore && localStorage.getItem(PFX + k) !== null) U.onStore(k); localStorage.removeItem(PFX + k); } catch (e) { /* ignore */ } },
@@ -337,8 +343,8 @@
   U.parseHash = function (s) {   // the address bar's, or a link's ("#/feed?view=moves")
     var h = (s || location.hash || '#/').slice(1), qi = h.indexOf('?'), path = qi >= 0 ? h.slice(0, qi) : h, q = {};
     if (qi >= 0) h.slice(qi + 1).split('&').forEach(function (kv) { if (!kv) return; var p = kv.split('='), v = dec((p[1] || '').replace(/\+/g, ' ')); if (!(v in {})) q[dec(p[0])] = v; });
-    var parts = path.split('/').filter(Boolean);
-    return { route: parts[0] || 'home', arg: parts[1] ? dec(parts[1]) : null, q: q };
+    var parts = path.split('/').filter(Boolean), arg = parts[1] ? dec(parts[1]) : null;
+    return { route: parts[0] || 'home', arg: arg in {} ? null : arg, q: q };
   };
   U.hash = function (route, arg, q) {
     var s = '#/' + route + (arg ? '/' + encodeURIComponent(arg) : '');
