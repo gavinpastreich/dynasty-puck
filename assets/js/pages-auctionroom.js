@@ -73,6 +73,18 @@
     var c = U.store.get(CK, null), was = AU.conn;
     if (c && c.mode === 'server' && c.token && (!was || was.token !== c.token)) { AU.conn = c; AU.err = ''; AU.v = null; AU.start(); }
   });
+  // the practice room beside a sign-in: the sign-in is set aside (was) and comes back with a tap, no password
+  function toPractice(t) {
+    var c = AU.conn, was = !c ? null : c.mode === 'practice' ? c.was : c.token ? c : null;
+    AU.conn = { mode: 'practice', me: { t: t, c: true } }; if (was) AU.conn.was = was;
+    saveConn(); AU.v = null; AU.start();
+  }
+  function offPractice() {
+    var c = AU.conn; if (!c || !c.was) return false;
+    if (saveT) flushPractice();
+    AU.conn = c.was; saveConn(); AU.v = null; AU.start(); return true;
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-auback]') && offPractice()) location.hash = '#/auction-room'; });
   function cleanUrl(u) {
     u = String(u || '').trim().replace(/\/+$/, '').replace(/\/api$/, '');
     if (!u) return '';
@@ -608,9 +620,8 @@
       if (all.length) A.apply(P, { at: Date.now(), by: { t: null, c: 1 }, a: { type: 'cm.calls', picks: all } });
       A.apply(P, { at: Date.now(), by: { t: null, c: 1 }, a: { type: 'cm.start', force: 1 } });
     }
-    AU.P = P; U.store.set(PK, P);
-    AU.conn = { mode: 'practice', me: { t: myTeam || s.teams[0].t, c: true } }; saveConn();
-    AU.v = null; AU.start();
+    P.you = t0;   // whom you play, for "Go back to the practice auction"
+    AU.P = P; U.store.set(PK, P); toPractice(t0);
   };
 
   // ------------------------------------------------------------------ an auction set up from HQ's data
@@ -1090,7 +1101,7 @@
     var here = DOOR[(/^#\/auction-(\w+)/.exec(location.hash) || [])[1]] || DOOR.room;
     return '<section class="card aur-door">' + ui.icon('gavel') + '<h2>' + (prac ? 'No practice auction yet' : here[0]) + '</h2>' +
       (AU.err && !prac ? '<p class="warn"><b>' + esc(AU.err.replace(/\.$/, '')) + '.</b>' + (/sign in again/i.test(AU.err) ? '' : ' Sign in again to go on.') + '</p>' : '<p>' + here[1] + '</p>') + (nx && !prac ? '<p class="aur-next">' + nx + '</p>' : '') +
-      '<div class="aur-doorb">' + (prac ? '' : '<a class="btn primary" href="#/auction-setup">Sign in</a>') + '<a class="btn' + (prac ? ' primary' : ' ghost') + '" href="#/auction-setup?practice=1">' + (prac ? 'Start one' : 'Try the practice room') + '</a></div>' +
+      '<div class="aur-doorb">' + (prac && c.was ? '<button type="button" class="btn" data-auback="1">Back to the auction</button>' : prac ? '' : '<a class="btn primary" href="#/auction-setup">Sign in</a>') + '<a class="btn' + (prac ? ' primary' : ' ghost') + '" href="#/auction-setup?practice=1">' + (prac ? 'Start one' : 'Try the practice room') + '</a></div>' +
       '<p class="small muted">The practice room runs on this device only: the computer bids against you and nothing counts.</p></section>';
   }
 
@@ -1132,6 +1143,7 @@
       h += '</span>' + (AU.testBar ? AU.testBar(v) : '');
     }
     h += '</span>';
+    if (c.was) h += '<button type="button" class="btn sm aur-noprint" data-auback="1">Back to the auction</button>';
     if (v && !AU.watching()) h += '<button type="button" class="btn sm ghost aur-noprint" data-alerts="1" title="Alerts">' + ui.icon('bell') + '<span class="aur-wide">Alerts</span><span class="sr-only aur-nar">Alerts</span></button>';
     if (v && c.mode === 'server' && !AU.watching()) h += '<button type="button" class="btn sm ghost aur-noprint" data-report="1"><span>Report<span class="aur-wide"> a problem</span></span></button>';
     h += '</div>';
@@ -2671,7 +2683,7 @@
   function bkAt(f) { var m = /(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z/.exec(f || ''); return m ? Date.parse(m[1] + 'T' + m[2] + ':' + m[3] + ':' + m[4] + '.' + m[5] + 'Z') : 0; }
   function serverTool(k, b) {
     var box = U.qs('#aur-srv');
-    if (k === 'preset') { sure('Throw away this practice auction?', 'Throw it away', function () { U.store.del(PK); AU.P = null; AU.v = null; AU.start(); location.hash = '#/auction-setup'; }); return; }
+    if (k === 'preset') { sure('Throw away this practice auction?', 'Throw it away', function () { U.store.del(PK); AU.P = null; if (offPractice()) { location.hash = '#/auction-room'; return; } AU.v = null; AU.start(); location.hash = '#/auction-setup'; }); return; }
     if (k === 'backup') { api('POST', '/api/backup-now', {}).then(function (j) { U.toast(j.ok ? 'Backed up: ' + j.file : j.err, 5000); }); return; }
     if (k === 'export') {
       api('GET', '/api/export').then(function (j) { if (j.http !== 200) { U.toast(j.err || 'That didn\'t work'); return; } delete j.http; U.download('auction-export-' + new Date().toISOString().slice(0, 16).replace(/:/g, '') + '.json', JSON.stringify(j, null, 1), 'application/json'); });
@@ -2768,6 +2780,7 @@
       if (hsh.q.key) { AU.skey = hsh.q.key; history.replaceState(history.state, '', location.href.replace(/([?&])key=[^&]*&?/, '$1').replace(/[?&]$/, '')); }
       var url0 = cleanUrl(hsh.q.server || (AU.conn && AU.conn.url) || U.store.get('aur_url', '') || ''), cmLink = hsh.q.setup || hsh.q.test || hsh.q.key;
       // the group chat's link, opened again on a phone that's signed in already: to the room (it looked signed out)
+      if (hsh.q.server && !cmLink && !hsh.q.watch && AU.conn && AU.conn.was && AU.conn.was.me && (AU.conn.was.me.t || AU.conn.was.me.c) && AU.conn.was.url === url0) offPractice();
       if (hsh.q.server && !cmLink && !hsh.q.watch && AU.conn && AU.conn.mode === 'server' && AU.conn.token && !AU.watching() && AU.conn.url === url0) { location.replace('#/auction-room'); return; }
       el.innerHTML = pageHead(cmLink ? '🔑 Sign in & set up' : '🔑 Auction sign-in') +
         // the commissioner's own link (from the server's window) opens on the setup form; everyone else signs in first
@@ -2784,6 +2797,11 @@
           if (c.me && c.me.t) h += '<details><summary>Change my password</summary><form id="aur-pwf" class="aur-form"><label>Current password <input type="password" id="aur-p0" autocomplete="current-password"></label><label>New password (6+ characters) <input type="password" id="aur-p1" autocomplete="new-password"></label><label><input type="checkbox" id="aur-p2" checked> Sign out my other devices</label><p><button class="btn">Change</button></p></form></details>';
           if (c.me && c.me.c && !c.me.t) h += '<p class="small muted">Managing a team too? Sign out and sign in as your team, then unlock the commissioner tools with your commissioner password on the <a href="#/auction-admin">Commissioner</a> page: one sign-in does both.</p>';
           h += '<p class="small muted">' + esc(c.url) + '</p>';
+          paint(box, h); return;
+        }
+        if (c && c.was && !(hsh.q.server && c.was.url !== url0)) {
+          var wm = c.was.me || {};
+          h += '<p>You\'re in the practice room, and still signed in to the auction' + (wm.t ? ' as ' + chip(wm.t, true) : wm.c ? ' as the commissioner' : ', view only') + '.</p><p class="controls"><button type="button" class="btn primary" data-auback="1">Back to the auction</button></p>';
           paint(box, h); return;
         }
         if (AU.err && AU.live === 'out') h += '<p class="warn">' + esc(AU.err) + '.</p>';
@@ -2975,7 +2993,10 @@
         if (k === 'out' || k === 'outall') {
           var out = function () { api('POST', '/api/logout', { all: k === 'outall' }).then(function (j) { var u = AU.conn && AU.conn.url; stop(); pwForget(); AU.conn = null; saveConn(); AU.v = null; AU.live = 'off'; AU.err = ''; if (u) { url0 = u; } emit(); U.toast(j && j.mailOff ? 'Signed out everywhere. Email alerts were turned off too: turn them on again under Alerts when you sign back in' : 'Signed out', j && j.mailOff ? 8000 : 3000); }); };
           if (k === 'outall') sure('Sign this team out on every device?', 'Sign out everywhere', out); else out();
-        } else if (k === 'resume') { AU.conn = { mode: 'practice', me: { t: (AU.P || U.store.get(PK, {})).teams ? U.qs('#aur-pt', el).value : DP.state.team, c: true } }; var P0 = U.store.get(PK, null); if (P0 && !P0.teams.some(function (x) { return x.t === AU.conn.me.t; })) AU.conn.me.t = P0.teams[0].t; saveConn(); AU.v = null; AU.start(); location.hash = '#/auction-room'; }
+        } else if (k === 'resume') {
+          var P0 = AU.P || U.store.get(PK, null) || { teams: [] }, as = [P0.you, U.qs('#aur-pt', el).value, (P0.teams[0] || {}).t].filter(function (t) { return P0.teams.some(function (x) { return x.t === t; }); })[0];
+          toPractice(as || DP.state.team); location.hash = '#/auction-room';
+        }
         else if (k === 'formnew') { U.store.del('aur_form'); U.store.del('aur_form_t'); var nb = U.qs('#aur-new', el); delete nb.dataset.drawn; delete nb.dataset.touched; drawNew(); U.qs('details', nb).open = true; U.toast('Back to HQ\'s numbers'); }
         else if (k === 'formtry') {
           var ts = setupFromForm(); if (!ts) return;
