@@ -710,6 +710,17 @@ function mkCalls(o) {
   ok(JSON.stringify(S) === s0, 'sync: a refused one changes nothing');
   must(go(S, T0 + 6, null, { type: 'cm.start', force: 1 }, 1), 'sync: start');
   no(go(S, T0 + 7, null, Object.assign({ type: 'cm.sync' }, hq()), 1), 'sync: not once it\'s open', /before the auction opens/);
+  // let go here and sold by hand, then HQ has him on another team: his sale would be left without a player (random auction 214383)
+  const L = mkCalls(), e = L.calls.find((c) => c.id === 'e1') || L.calls[0];
+  must(go(L, T0 + 1, null, { type: 'cm.call', pid: e.id, y: 0 }, 1), 'sync, sold: let go');
+  must(go(L, T0 + 2, null, { type: 'cm.assign', pid: e.id, team: 'C', amt: 140 }, 1), 'sync, sold: and entered as sold');
+  must(go(L, T0 + 3, null, Object.assign({ type: 'cm.sync' }, hq()), 1), 'sync, sold: HQ still has the call with the same team: fine');
+  const m = hq(); m.calls.find((c) => c.id === e.id).t = e.t === 'B' ? 'A' : 'B'; m.pool = m.pool.filter((p) => p.id !== e.id);
+  const s1 = JSON.stringify(L);
+  no(go(L, T0 + 4, null, Object.assign({ type: 'cm.sync' }, m), 1), 'sync, sold: HQ moved him: the sale first', /already sold here.*give the sale back first/);
+  ok(JSON.stringify(L) === s1, 'sync, sold: and nothing changed');
+  must(go(L, T0 + 5, null, { type: 'cm.unsell', lot: L.done[L.done.length - 1].id }, 1), 'sync, sold: given back');
+  must(go(L, T0 + 6, null, Object.assign({ type: 'cm.sync' }, m), 1), 'sync, sold: then it goes through');
 })();
 
 // ------------------------------------------------------------------ a new high bid adds time

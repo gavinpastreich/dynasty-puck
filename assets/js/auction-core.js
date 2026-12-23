@@ -1414,6 +1414,10 @@
       if (!n || n.t !== c.t || (c.pick > 0 && !own && A.callPrice(n, c.pick) !== c.a)) { lost.push(c.n); return; }
       setCall(N, n, c.pick, c.a); n.by = c.by; n.at = c.at; kept++;
     });
+    // the same when his call was let go here and HQ has since moved him to another team: that call is to be made again, and he
+    // isn't in the pool until it is (his sale, put back up later, was a lot without a player: random auction 214383, Dec 23)
+    var none = sold0.filter(function (d) { return !N.pool[d.pid]; })[0], nc = none && callOf(N, none.pid);
+    if (none) return (nc ? nc.n : 'A player') + ' is already sold here, and HQ now has ' + (nc && teamOf(N, nc.t) ? teamOf(N, nc.t).name + '\'s contract call on him' : 'him elsewhere') + ': give the sale back first';
     out.lost = lost;
     S.teams.forEach(function (x) { Object.keys(S.maxes[x.t]).forEach(function (pid) { if (N.pool[pid] && !N.pool[pid].out) N.maxes[x.t][pid] = S.maxes[x.t][pid]; }); });
     // each team it moved and by how much: its cap space is what it bids with, and only the commissioner sees the preview
