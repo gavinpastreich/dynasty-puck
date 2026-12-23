@@ -19,6 +19,8 @@ const COUNT = num('--count', +process.env.REFEREE_COUNT || 24), SEED = num('--se
 
 // the auctions: random ones, and mocks by next summer's setup (the defaults, turns, a live night, tiers, every kind of correction)
 node('check_auction_random.js', '--dump', T, '--count', COUNT, '--from', SEED);
+// ... the ones the two didn't agree on at first, each settled since (the room's fault or the referee's: docs/AUCTION_ROOM.md, "The fine print")
+[541, 553, 603, 646, 1001, 1128, 1202, 650067, 650076, 1300041].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s));
 [1, 14, 27].forEach((i) => node('check_auction_mocks.js', '--only', i, '--seed', SEED, '--dump', T));
 const files = fs.readdirSync(T).map((f) => path.join(T, f));
 let r = referee(...files); ok(r.ok, 'the room and the referee don\'t agree:\n' + r.out.split('\n').filter((l) => !l.startsWith('✅')).join('\n').slice(0, 6000));
@@ -52,9 +54,12 @@ planted('a nomination too many', (s) => { s.tok[s.teams[2].t]++; });
 planted('a contract a year longer', (s) => { s.done[1].term++; });
 planted('the discount left out of the results export', (s, end) => { end.results = end.results.replace(/,yes,[\d.]+,/, ',,9.99,'); });
 const missed = (y, what) => ok(!y.ok && !/Traceback/.test(y.out), 'planted, not noticed: ' + what + '\n' + y.out.slice(0, 500));
-const sale = (S) => S.log.filter((e) => e.k === 'sold')[5];
+// (lines picked by what they are, not by their number. sale: one the clock made, of a player whose bids the commissioner never touched)
+const autos = (S, passing) => { const L = S.log.filter((e) => /^(open|bid|cm|auto|undo|reopen)$/.test(e.k)), on = (e) => L.some((x) => x.s > e.s && x.l === e.l && x.at === e.at), A = L.filter((e) => e.k === 'auto' && on(e) === passing); return A[A.length >> 1]; };
+const sale = (S) => S.log.filter((e) => e.k === 'sold' && !e.cm && !S.log.some((x) => x.l === e.l && (x.cm || !/^(open|bid|auto|sold)$/.test(x.k))))[5];
 missed(referee(folder(mock, (S) => { S.recs.splice(S.recs.findIndex((x, i) => i > 100 && !x.tick && x.a.type === 'bid'), 1); })), 'a bid missing from the records');
-missed(referee(folder(mock, (S) => { S.state.log.filter((e) => e.k === 'auto')[20].a += 10; })), 'a price changed in the history');
+missed(referee(folder(mock, (S) => { autos(S.state, false).a += 10; })), 'a price changed in the history');
+missed(referee(folder(mock, (S) => { autos(S.state, true).a += 10; })), 'a price on the way changed in the history (a max that was beaten)');
 missed(referee(download(mock, (S) => { sale(S).at += 3600e3; })), 'sold an hour late');
 missed(referee(download(mock, (S) => { const e = sale(S); e.t = S.teams.find((x) => x.t !== e.t).t; S.done.find((d) => d.id === e.l).by = e.t; })), 'sold to somebody else');
 

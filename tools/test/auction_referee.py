@@ -107,6 +107,7 @@ class Referee:
         self.closing = None     # "Last players": {'end': does the auction end with the last one sold, 'on': the team that was on the clock}
         self.g = 0              # counts the moves: an undo takes back one move on a player, with every bid it set off there
         self.set_in = {}        # (team, player) -> the max it replaced, in this move
+        self.way = {}           # player up -> the bids on the way to where he stands: (price, team), each max as far as it could go
         self.load(b)
 
     def load(self, b):
@@ -274,11 +275,15 @@ class Referee:
         u = self.set['unit']
         return min(m[0] // u * u, self.most(t, l.pid, l if l.by == t else None))
 
+    def passed(self, l, *bids):
+        self.way.setdefault(l.id, set()).update(bids)
+
     def fight(self, l, now):
         """the maxes bid against each other: only as high as it takes to lead (one step over the next best), up to the max; of two
         equal maxes the one set first leads. Everyone whose max goes over the price they start from is in it: with maxes of $1.7M and $1.1M
         waiting for a player put up at $1.0M, the first leads at $1.2M, the same as when the second had bid his $1.1M by hand"""
         moved, start = False, l.bid
+        self.passed(l, (l.bid, l.by), *((self.reach(t, l), t) for t in self.teams if (t, l.pid) in self.maxes))
         while True:
             mine = max(l.bid, self.reach(l.by, l))
             m = self.maxes.get((l.by, l.pid))
@@ -319,6 +324,7 @@ class Referee:
                 snap = (l.bid, l.by, l.since)
                 if self.fight(l, now):
                     any_ = True
+                    self.passed(l, (l.bid, l.by))
                     self.changed(l, now, snap)
             if not any_:
                 return
@@ -379,6 +385,7 @@ class Referee:
         l = Lot('L%d' % self.n, pid, t, t, amt, self.nights.add(now, self.set['openSecs'] * 1000))
         l.since = now
         self.lots.append(l)
+        self.passed(l, (amt, t))
         if mx:
             self.set_max(t, pid, mx, now)        # (none sent: the one he set before still counts)
             self.set_in = {}                     # it goes with the opening bid, which an undo leaves alone
@@ -966,7 +973,7 @@ class Referee:
             self.tok[t] = tok
         elif had == (self.budget(t), x['spots'], x.get('cap') and [[at(x['cap'][k], i) for i in range(12)] for k in ('com', 'adj')]):
             raise No('nothing changed')
-        if not a.get('force') and (((self.money(t) < 0 or self.worse(t, rooms)) and (a.get('cap') or a.get('budget') is not None)) or (a.get('spots') is not None and self.left(t) < 0)):
+        if not a.get('force') and (((self.money(t) < 0 or self.worse(t, rooms)) and (a.get('cap') or a.get('budget') is not None)) or (self.left(t) < 0 and x['spots'] < had[1])):
             self.teams[t] = keep
             raise No('it has won and leads more than that')
 
@@ -1297,12 +1304,15 @@ class Say:
 
 
 def told(log):
-    """the bids as the room's history has them: (player up, moment) -> (price, who leads) after everything that happened to him then"""
-    out = {}
+    """the bids as the room's history has them: (player up, moment) -> (price, who leads) after everything that happened to him then; and the ones before
+    the last of each moment"""
+    out, way = {}, []
     for e in log:
         if e['k'] in ('open', 'bid', 'cm', 'auto', 'undo', 'reopen'):
-            out[(e['l'], e['at'])] = (e['a'], e.get('t'))
-    return out
+            k = (e['l'], e['at'])
+            way += [(k, out[k])] if k in out else []
+            out[k] = (e['a'], e.get('t'))
+    return out, way
 
 
 def referee_folder(d):
@@ -1314,6 +1324,7 @@ def referee_folder(d):
     refused = sorted(L('refused.jsonl'), key=lambda r: r['at'])
     moments = {r['at'] for r in recs if not r.get('tick')}       # (one in the same millisecond as a move that counted: which came first isn't written down)
     refused = [r for r in refused if recs and r['at'] > recs[0]['at'] and r['at'] not in moments and r['a'].get('type') in ('bid', 'max', 'nominate') and 'start' not in r['a']]
+    way = {}
     turned, turns = 0, {e['at']: e['t'] for e in S['log'] if e['k'] == 'turn'}
 
     def look(at):
@@ -1340,7 +1351,10 @@ def referee_folder(d):
         if r['at'] in turns:
             R.agree_turn(turns[r['at']], r['at'])
         look(r['at'])
-    room = told([e for e in S['log'] if recs and e['at'] >= recs[0]['at']])
+        for i_, bids in R.way.items():
+            way.setdefault((i_, r['at']), set()).update(bids)
+        R.way = {}
+    room, passed = told([e for e in S['log'] if recs and e['at'] >= recs[0]['at']])
     lots = {e['l']: e['p'] for e in S['log'] if e.get('l') and e.get('p')}
     for k in sorted(set(room) | set(mine), key=lambda k: (k[1], k[0])):
         a, b = mine.get(k), room.get(k)
@@ -1348,6 +1362,8 @@ def referee_folder(d):
             continue            # (said again with nothing changed: an undo and the same max bidding again)
         if a != b:
             out.append('%s, %s: referee %s, the room\'s history %s' % (say.when(k[1]), say.who(lots.get(k[0])), a and '%s by %s' % (say.m(a[0]), say.team.get(a[1], a[1])), b and '%s by %s' % (say.m(b[0]), say.team.get(b[1], b[1]))))
+    out += ['%s, %s: the room\'s history has %s by %s on the way; no bid or max of that team went to that' % (say.when(k[1]), say.who(lots.get(k[0])), say.m(x[0]), say.team.get(x[1], x[1]))
+            for k, x in passed if x not in way.get(k, ())]
     out += the_end(R, S, say)
     n = sum(1 for r in recs if not r.get('tick'))
     return out, '%d moves, %d refused ones, %d sales, every price, leader, clock, contract and budget' % (n, turned, sum(1 for s in R.sales if not s['off']))
@@ -1425,7 +1441,7 @@ def referee_file(path):
             if k == 'auto' and e['a'] < l.bid:
                 bad(e, 'a max bid %s, under the price %s' % (say.m(e['a']), say.m(l.bid)))
             if l.moved != at_ or k != 'auto':       # (one move adds time once, however many maxes answer it)
-                if at_ > l.ends and l.sure is not False:
+                if at_ > l.ends and l.sure is not False and not (k == 'auto' and R.set['sleep']['on'] and not R.set['sleepBids']):     # (a max that answers in the morning can be late)
                     bad(e, 'a bid after his clock had run out (%s)' % say.when(l.ends))
                 R.extend(l, at_)
             l.bid, l.by, l.moved = e['a'], e['t'], at_

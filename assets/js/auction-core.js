@@ -738,7 +738,7 @@
   function runQueues(S, at) {
     if (!S.nq || S.status !== 'live' || S.paused) return false;
     var any = false, guard;
-    if (S.settings.nomMode === 'turns') { for (guard = 0; guard < S.order.length && S.turn && fromQueue(S, at, S.order[S.turn.i], false); guard++) any = true; return any; }
+    if (S.settings.nomMode === 'turns') { for (guard = 0; guard < 999 && S.turn && fromQueue(S, at, S.order[S.turn.i], false); guard++) any = true; return any; }
     // tokens: a round at a time in the nomination order, so with a full board nobody's queue takes every place
     for (guard = 0; guard < 60; guard++) { var did = false; S.order.forEach(function (t) { if (fromQueue(S, at, t, false)) did = true; }); if (!did) break; any = true; }
     return any;

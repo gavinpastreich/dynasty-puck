@@ -222,8 +222,8 @@ Commissioner page; they aren't part of the auction's public history.
 - **"I bid in time"**: under **Problems reported**, **Show refused bids** lists the bids and nominations the server got but turned
   down: the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
   neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
-- Change a team's budget, spots or nominations. A change that leaves the team over its money or spots needs "anyway", also when
-  it was further over before (a later season's cap, where that is refused: only when it goes further over). With the cap on, a new budget is kept as an adjustment to that team's
+- Change a team's budget, spots or nominations. A change that leaves the team over its money or spots needs "anyway": its
+  money also when it was further over before; its spots, and a later season's cap where that is refused, only when it gets worse. With the cap on, a new budget is kept as an adjustment to that team's
   first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
 - Change the nomination order (a place at a time, a team straight to a place, or the whole order reversed or shuffled: each is one
   line in the history) or whose turn it is (a team with no open spots or cap space can't be handed the turn: it says why).
