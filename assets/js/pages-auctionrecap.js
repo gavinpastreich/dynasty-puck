@@ -6,7 +6,9 @@
       and spots (A.room), and the price estimates that stood in the pool. Bids undone, sales given back and sales corrected
       by the commissioner count as they stand now. Max bids, plans, queues and "the most this team can bid" are never read
       here (tools/test/auction_recap_check.js looks for them).
-      example(): an auction between the computer's teams, played through in a second or two, to see the page before there is one. */
+      example(): an auction between the computer's teams, played through in a second or two, to see the page before there is one.
+   2. Next season's contract sheet (AU.nextSheet), one button on the Results page for the commissioner: the .xlsx the site's
+      build reads (load_contracts in tools/build_data.py). docs/AUCTION_ROOM.md "Results". */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, A = window.DPA, AU = DP.AU;
@@ -311,4 +313,204 @@
   };
   AU.recap = { facts: facts, card: CARD, team: team, picture: picture, plain: plain, brief: brief };   // for tools/test/auction_recap_check.js
 
+  // ================================================================== next season's contract sheet
+  // The whole new sheet, as the site's build reads it: the players won, the contracts kept in a contract call, everybody
+  // else whose deal runs on, prospects at $0 in the minors, and the deals of dropped players their old team still pays for.
+  // The first two come from the auction. The rest comes from HQ: who is on which roster now (Fantrax), and each deal's years
+  // (last season's sheet). Deals that ended, and players let go and not won back, aren't on it.
+  function deal(x) { return typeof x === 'number'; }
+  function nk(n) { return String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim(); }
+  // {stop: why it can't be made} or {season, head, rows, calls: rows of the second tab, notes: [[level, text]], teams}
+  // level: 'warn' (look at this first) or 'ok'
+  AU.nextSheet = function (S) {
+    var E = DP.E, y0 = parseInt(S.settings.firstSeason, 10), sy = function (k) { return A.thru(S, k + 1); }, N = [], out = { season: S.settings.firstSeason };
+    if (!E || !E.byId || !E.P || !E.P.length) return { stop: 'HQ\'s own data isn\'t loaded. Reload the page.' };
+    if (S.status === 'setup') return { stop: 'The auction hasn\'t opened yet.' };
+    if (E.Y0 !== y0 - 1) return { stop: E.Y0 >= y0 ? 'HQ has moved on to ' + DP.sy(0) + ' already, so it no longer has the season this sheet is made from. The file has to be made before that step.' : 'HQ is on ' + DP.sy(0) + ', and this auction is for ' + out.season + ': it\'s too early to make its sheet.' };
+    if (!E.P.some(function (p) { return p.gm; })) return { stop: 'HQ has no rosters to read right now.' };
+    var after = h.sheetOpts(S).after, warn = function (t) { N.push(['warn', t]); }, note = function (t) { N.push(['ok', t]); }, rows = [], done = {}, team = {}, T = {};
+    S.teams.forEach(function (x) { T[x.t] = 1; });
+    // a player added to the pool by hand has an id of his own: he is looked for by name
+    var names = {}; E.P.forEach(function (p) { var k = nk(p.n) + A.sheetPos(p.pos); (names[k] = names[k] || []).push(p); });
+    var hq = function (pid, n, pos) { var p = E.byId[pid], L; if (p) return p; L = names[nk(n) + A.sheetPos(pos)] || []; return L.length === 1 ? L[0] : null; };
+    var age = function (p, a) {   // on September 16, as the sheet has it
+      if (p && p.dob) { var d = p.dob.split('-').map(Number); return y0 - d[0] - (d[1] > 9 || (d[1] === 9 && d[2] > 16) ? 1 : 0); }
+      return p && p.age ? Math.floor(p.age) + 1 : a != null ? a : '';
+    };
+    // yrs: 8 seasons from the one that just ended. x marks an RFA decision due next summer
+    var put = function (kind, p, n, pos, t, sal, ct, signed, term, yrs) {
+      rows.push({ kind: kind, p: p, t: t, c: [p ? p.n : n, p ? p.nt || p.t || '' : '', A.sheetPos(p ? p.pos : pos), t, age(p), Math.round(sal * 1e6), ct, signed || '', term || '', yrs[2] === 'RFA' && deal(yrs[1]) && kind !== 'dead' ? 'x' : ''].concat(yrs) });
+      if (p && kind !== 'dead') done[p.id] = kind;
+    };
+    var span = function (last, sal, term, end) { var o = [deal(last) ? last : ''], k; for (k = 0; k < 7; k++) o.push(k < term ? sal : k === term ? end || '' : ''); return o; };
+    var lost = [], byName = [], moved = [];
+    A.results(S).forEach(function (r) {
+      var p = hq(r.pid, r.n, r.pos); if (!p) lost.push(r.n + ' (' + r.team + ')'); else if (p.id !== r.pid) byName.push(r.n);
+      put('won', p, r.n, r.pos, r.t, r.pay / 100, 'BID', y0, r.term, span(p && p.c && p.c.y[0], r.pay / 100, r.term, after(r)));
+      if (!p) { var c = rows[rows.length - 1].c; c[1] = r.nhl; c[4] = r.age != null ? r.age : ''; }
+    });
+    (S.calls || []).forEach(function (c) {
+      var p = E.byId[c.id];
+      if (c.pick > 0) {
+        var ct = A.callCt(c);
+        put('kept', p, c.n, c.pos, c.t, c.a / 100, ct, y0, c.pick, span(c.sal / 100, c.a / 100, c.pick, after({ pid: c.id, term: c.pick, kind: c.kind, ct: ct })));
+        if (p && p.gm && p.gm !== c.t) moved.push(c.n + ' (kept by ' + A.name(S, c.t) + ', now with ' + U.teamName(p.gm) + ')');
+      } else if (c.pick < 0 && p && !done[p.id]) put('minors', p, c.n, c.pos, p.gm || c.t, 0, 'MNR', '', 1, [0, 0, '', '', '', '', '', '']);
+      else if (!c.pick && !done[c.id]) done[c.id] = 'gone';   // let go, or nobody has decided yet
+      if (!p && c.pick) lost.push(c.n + ' (' + A.name(S, c.t) + ')');
+    });
+    // everybody else on a roster
+    var guess = [], pooled = [], odd = [];
+    E.P.forEach(function (p) {
+      if (!p.gm || !T[p.gm] || done[p.id] || !p.c) return;
+      var y = p.c.y;
+      if (p.ct !== 'MNR' && !p.sal && p.c.sct === 'MNR') odd.push(p.n + ' (' + p.ct + ' at $0 on Fantrax)');
+      if (p.ct === 'MNR' || (!p.sal && p.c.sct === 'MNR')) { put('minors', p, p.n, p.pos, p.gm, 0, 'MNR', '', 1, [0, 0, '', '', '', '', '', '']); return; }
+      if (!deal(y[1]) || !(y[1] > 0)) return;   // his deal ended
+      put('runs', p, p.n, p.pos, p.gm, y[1], p.ct, p.c.signed, p.c.term, y.map(function (v) { return v == null ? '' : v; }).concat(''));
+      if (p.c.src === 'fantrax') guess.push(p.n);
+      if (S.pool[p.id] && !S.pool[p.id].out) pooled.push(p.n);
+    });
+    // dropped with years left: the old row stays under the old team, and the build works the dead cap out from it
+    var pct = E.RULES.deadCapPct || 0.5, dead = [];
+    ((DP.league && DP.league.penalties) || []).forEach(function (d) {
+      if (!(d.amt[1] > 0) || !T[d.gm]) return;
+      var yrs = d.amt.map(function (a) { return a > 0 ? Math.round(a / pct * 1000) / 1000 : ''; }), last = 0; while (last < 6 && yrs[last + 1] !== '') last++;
+      var L = E.P.filter(function (p) { return nk(p.n) === nk(d.n); }), was = function (p) { return p.c && p.c.y[1] === yrs[1]; }, p = L.filter(was)[0] || L.sort(function (a, b) { return (b.cgp || 0) - (a.cgp || 0); })[0], ct = (/^(BID|RFA1|ELC1)\b/.exec(d.note || '') || [0, 'BID'])[1];
+      put('dead', p, d.n, '', d.gm, yrs[1], ct, p && was(p) ? p.c.signed : '', p && was(p) ? p.c.term : last + 1, yrs.concat(''));
+      dead.push(d.n + ' (' + A.name(S, d.gm) + ', through ' + DP.sy(last) + ')');
+    });
+    // the teams, against the room: what each has under its cap and how many spots, from the rows above
+    var capsOn = A.capsOn(S), max = E.rosterLimit(), who1 = function (L) { return L.map(function (x) { return x.n + (x.c ? ' ' + fm(x.c) : ''); }).join(', '); };
+    out.teams = S.teams.map(function (x) {
+      var mine = rows.filter(function (r) { return r.t === x.t; }), rm = A.room(S, x.t), o = { t: x.t, name: x.name, room: rm.money + rm.lead, roomSpots: rm.spotsLeft + rm.leads, over: [] }, k, c;
+      for (k = 0; k < 7; k++) {
+        c = sum(mine, function (r) { var v = r.c[11 + k]; return deal(v) ? Math.round(v * (r.kind === 'dead' ? pct : 1) * 100) : 0; });
+        var left = Math.round(E.capOf(x.t, Math.min(6, 1 + k)) * 100) - c;
+        if (!k) o.sheet = left; if (left < 0 && k < 6) o.over.push(sy(k) + ' by ' + fm(-left));
+      }
+      o.spots = max - mine.filter(function (r) { return r.kind !== 'dead' && r.kind !== 'minors'; }).length;
+      // where they differ: contracts one has and the other hasn't
+      var there = {}, here = {}; ((x.cap || {}).sheet || []).forEach(function (r) { if (r.c[0] > 0 && !A.call(S, r.id)) there[r.id] = { n: r.n, c: r.c[0] }; });
+      mine.forEach(function (r) { if (r.kind === 'runs') here[r.p.id] = { n: r.p.n, c: Math.round(r.c[11] * 100) }; });
+      o.extra = Object.keys(here).filter(function (i) { return !there[i] || there[i].c !== here[i].c; }).map(function (i) { return here[i]; }); o.gone = Object.keys(there).filter(function (i) { return !here[i] || there[i].c !== here[i].c; }).map(function (i) { return there[i]; });
+      return o;
+    });
+    if (S.status !== 'done') warn('The auction is still open' + (S.lots.length ? ', with ' + plural(S.lots.length, 'player') + ' up for bids' : '') + ': make the file again once it\'s over.');
+    var open = A.callsOpen(S); if (open.length) warn(plural(open.length, 'contract call') + ' still open, so not on the sheet: ' + open.map(function (c) { return c.n; }).join(', ') + '.');
+    var dflt = (S.calls || []).filter(function (c) { return c.by === 'd'; }); if (dflt.length) note(plural(dflt.length, 'contract call') + ' nobody made went ' + (S.settings.callsDef === 'pool' ? 'to the pool' : 'by HQ\'s projection') + '. The sheet has what the auction ran on.');
+    if (lost.length) warn('HQ can\'t find ' + lost.join(', ') + '. The row is on the sheet with the name typed in the auction room: check it\'s spelled as Fantrax has it, or HQ won\'t know the contract.');
+    if (byName.length) warn('Found by name, not by id: ' + byName.join(', ') + '. Check it\'s the right player.');
+    out.teams.forEach(function (o) {
+      if (capsOn && o.over.length) warn(o.name + ' is over the cap: ' + o.over.join(', ') + '.');
+      if (o.spots < 0) warn(o.name + ' has ' + plural(-o.spots, 'player') + ' too many.');
+    });
+    if (capsOn) {
+      var df = out.teams.filter(function (o) { return o.sheet !== o.room || o.spots !== o.roomSpots; });
+      df.forEach(function (o) {
+        warn(o.name + ': the sheet leaves ' + mon(o.sheet) + ' and ' + plural(o.spots, 'spot') + ', the auction room ' + mon(o.room) + ' and ' + o.roomSpots + '.' + (o.extra.length ? ' On the roster HQ read, not on the room\'s cap sheet: ' + who1(o.extra) + '.' : '') + (o.gone.length ? ' The other way round: ' + who1(o.gone) + '.' : '') + (o.extra.length || o.gone.length ? '' : ' The commissioner changed this team\'s cap or spots in the room, or cap space was traded since.'));
+      });
+      if (!df.length) note('Every team\'s ' + out.season + ' cap space and open spots come out as the auction left them.');
+    }
+    if (moved.length) warn('Traded since the calls were made: ' + moved.join(', ') + '. The sheet has the team that kept each one: change the GM column.');
+    if (pooled.length) warn('In the auction\'s pool, but still on a roster with years left: ' + pooled.join(', ') + '. Each one is on the sheet with the old deal.');
+    if (odd.length) warn('In the minors on last season\'s sheet, something else on Fantrax: ' + odd.join(', ') + '. On the new sheet still in the minors, at $0.');
+    if (guess.length) warn('Years worked out from the price, since last season\'s sheet doesn\'t have the deal: ' + guess.join(', ') + '.');
+    var twin = {}, same = []; rows.forEach(function (r) { if (r.kind === 'dead') return; var k = nk(r.c[0]) + r.c[2]; if (twin[k]) same.push(r.c[0]); twin[k] = 1; });
+    if (same.length) warn('Two players with the same name and position: ' + same.join(', ') + '. HQ tells them apart by salary and contract, so check both after the update.');
+    if (dead.length) note('Dropped with years left, so the old team still pays ' + Math.round(pct * 100) + '%: ' + dead.join(', ') + '.');
+    note('Rosters: Fantrax' + (U.fxDate() ? ', ' + U.fxText() : '') + '. Trades and drops since then aren\'t on the sheet.');
+    var ORD = { won: 0, kept: 0, runs: 0, minors: 1, dead: 2 };
+    rows.sort(function (a, b) { return ORD[a.kind] - ORD[b.kind] || b.c[5] - a.c[5] || (a.c[0] < b.c[0] ? -1 : 1); });
+    out.count = {}; rows.forEach(function (r) { out.count[r.kind] = (out.count[r.kind] || 0) + 1; });
+    var act = (y0 + 1) % 100 + ' Offseason Action Required', ageH = 'Age (9/16/' + y0 % 100 + ')';
+    out.head = ['Player', 'Team', 'Position', 'GM', ageH, 'Salary', 'Contract', 'Contract Signed', 'Term Length', act]; for (var k = -1; k < 7; k++) out.head.push(sy(k));
+    out.rows = rows.map(function (r) { return r.c; }); out.kinds = rows.map(function (r) { return r.kind; });
+    // this summer's calls, laid out like last summer's tab: what each player could be kept for, and what his team did
+    out.calls = [['', '', '', '', '', '', '', '', '', '', '', 'Prices in $M'], ['Player', 'Team', 'Position', 'GM', ageH, 'Current Salary', 'Current Contract', 'Action Required', sy(-1), sy(0), 'Decision', '1-Yr Extension Cap', '2-Yr', '3-Yr', '4-Yr', '5-Yr', '6-Yr']].concat((S.calls || []).filter(function (c) { return c.pick != null; }).map(function (c) {
+      var p = E.byId[c.id], g = c.kind === 'grad';
+      return [c.n, c.nhl, A.sheetPos(c.pos), c.t, age(p, c.age), c.sal * 1e4, g ? 'MNR' : p && p.ct && p.ct !== 'MNR' ? p.ct : c.kind === 'elc' ? 'ELC1' : 'BID', 'x', c.sal / 100, g ? 'ELC1 | Drop' : c.kind === 'elc' ? 'RFA1 | ELC1' : 'RFA1', c.pick > 0 ? 'Resign' : c.pick ? 'Not graduated' : 'Drop'].concat([1, 2, 3, 4, 5, 6].map(function (y) { var a = c.pick === y ? c.a : A.callPrice(c, y); return a == null ? 'NA' : a / 100; }));
+    }));
+    out.notes = N.sort(function (a, b) { return (a[0] === 'ok') - (b[0] === 'ok'); });
+    return out;
+  };
+
+  // a workbook, without a library: an .xlsx is a zip of a few small XML files (stored, not compressed). sheets: [{name,
+  // rows, head: which row is the heading, widths}]; a cell is a number or text ('' = empty)
+  var CRC = null;
+  function crc(b) {
+    var i, k, c;
+    if (!CRC) { CRC = []; for (i = 0; i < 256; i++) { c = i; for (k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; CRC[i] = c >>> 0; } }
+    for (c = 0xffffffff, i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  function zip(files, at) {
+    var te = new TextEncoder(), parts = [], dir = [], pos = 0, n2 = function (v) { return [v & 255, v >>> 8 & 255]; }, n4 = function (v) { return n2(v & 65535).concat(n2(v >>> 16)); };
+    var d = new Date(at), tm = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, dy = d.getFullYear() - 1980 << 9 | d.getMonth() + 1 << 5 | d.getDate();
+    var add = function (x) { x = x instanceof Uint8Array ? x : new Uint8Array(x); parts.push(x); pos += x.length; };
+    files.forEach(function (f) {
+      var nm = te.encode(f[0]), b = te.encode(f[1]), c = crc(b), meta = [20, 0, 0, 8, 0, 0].concat(n2(tm), n2(dy), n4(c), n4(b.length), n4(b.length), n2(nm.length), [0, 0]);
+      dir.push([80, 75, 1, 2, 20, 0].concat(meta, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], n4(pos), Array.from(nm)));
+      add([80, 75, 3, 4].concat(meta)); add(nm); add(b);
+    });
+    var from = pos; dir.forEach(add);
+    add([80, 75, 5, 6, 0, 0, 0, 0].concat(n2(files.length), n2(files.length), n4(pos - from), n4(from), [0, 0]));
+    var o = new Uint8Array(pos), i = 0; parts.forEach(function (x) { o.set(x, i); i += x.length; });
+    return o;
+  }
+  function xml(s) { return String(s).replace(/[^\t\n\r\u0020-\ud7ff\ue000-\ufffd]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function col(i) { return i > 25 ? col(Math.floor(i / 26) - 1) + col(i % 26) : String.fromCharCode(65 + i); }
+  AU.xlsx = function (sheets) {
+    var X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = 'http://schemas.openxmlformats.org/', M = 'xmlns="' + NS + 'spreadsheetml/2006/main"', RT = NS + 'officeDocument/2006/relationships';
+    var ws = sheets.map(function (s) {
+      return X + '<worksheet ' + M + '><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="' + (s.head + 1) + '" topLeftCell="B' + (s.head + 2) + '" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>' +
+        s.widths.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>' +
+        s.rows.map(function (r, y) {
+          return '<row r="' + (y + 1) + '">' + r.map(function (v, x) {
+            var at = ' r="' + col(x) + (y + 1) + '"', st = y === s.head ? ' s="1"' : s.money && s.money[x] ? ' s="' + s.money[x] + '"' : '';
+            return v === '' || v == null ? '' : typeof v === 'number' ? '<c' + at + st + '><v>' + v + '</v></c>' : '<c' + at + (y === s.head ? st : '') + ' t="inlineStr"><is><t xml:space="preserve">' + xml(v) + '</t></is></c>';
+          }).join('') + '</row>';
+        }).join('') + '</sheetData></worksheet>';
+    });
+    return zip([
+      ['[Content_Types].xml', X + '<Types xmlns="' + NS + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        ws.map(function (_, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>'],
+      ['_rels/.rels', X + '<Relationships xmlns="' + NS + 'package/2006/relationships"><Relationship Id="rId1" Type="' + RT + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', X + '<workbook ' + M + ' xmlns:r="' + RT + '"><sheets>' + sheets.map(function (s, i) { return '<sheet name="' + xml(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', X + '<Relationships xmlns="' + NS + 'package/2006/relationships">' + ws.map(function (_, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + RT + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId' + (ws.length + 1) + '" Type="' + RT + '/styles" Target="styles.xml"/></Relationships>'],
+      // cell looks: 1 the heading, 2 dollars, 3 $M with cents
+      ['xl/styles.xml', X + '<styleSheet ' + M + '><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0"/><numFmt numFmtId="165" formatCode="0.00"/></numFmts><fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EAED"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']
+    ].concat(ws.map(function (w, i) { return ['xl/worksheets/sheet' + (i + 1) + '.xml', w]; })), AU.now());
+  };
+  AU.nextSheetFile = function (S, r) {
+    var money = { 5: 2 }, k, m2 = { 5: 2, 8: 3, 11: 3, 12: 3, 13: 3, 14: 3, 15: 3, 16: 3 }; for (k = 10; k < 18; k++) money[k] = 3;
+    var L = [{ name: 'Contract Sheet', head: 0, rows: [r.head].concat(r.rows), widths: [24, 7, 9, 12, 12, 13, 10, 15, 12, 27, 11, 11, 11, 11, 11, 11, 11, 11], money: money }];
+    if (r.calls.length > 2) L.push({ name: parseInt(r.season, 10) + ' Offseason Action', head: 1, rows: r.calls, widths: [24, 7, 9, 12, 12, 14, 16, 15, 11, 14, 14, 18, 8, 8, 8, 8, 8], money: m2 });
+    return AU.xlsx(L);
+  };
+  function pretend() { return AU.conn && AU.conn.mode === 'practice' ? 'practice' : AU.v && AU.v.settings.test ? 'test' : ''; }
+  // the Results page's card (pages-auctionroom.js draws it): the commissioner's, once there is something to make a sheet of
+  AU.nextSheetCard = function (v) {
+    if (!AU.isCm() || v.status === 'setup') return '';
+    return '<div class="card"><h2>' + esc(v.settings.firstSeason) + ' contract sheet</h2><p class="small muted">The whole new sheet in one file, for the site\'s move to ' + esc(v.settings.firstSeason) + ': everybody won or kept here, every deal that runs on, prospects in the minors, and the dead cap of dropped players. You see a check first.</p>' +
+      '<div class="controls"><button type="button" class="btn sm' + (v.status === 'done' && !pretend() ? ' primary' : '') + '" data-nsheet="check">' + ui.icon('download') + ' Make the ' + esc(v.settings.firstSeason) + ' sheet</button></div></div>';
+  };
+  var NS = null;
+  function checkModal() {
+    var S = AU.state(); if (!S) return;
+    var r = NS = AU.nextSheet(S), pre = pretend();
+    if (r.stop) { ui.modal('<h2>No sheet yet</h2><p>' + esc(r.stop) + '</p><div class="controls"><button type="button" class="btn" onclick="DP.ui.closeModal()">Close</button></div>'); return; }
+    var bad = r.notes.filter(function (x) { return x[0] === 'warn'; }), c = r.count, li = function (x) { return '<li class="' + (x[0] === 'warn' ? 'warn' : '') + '">' + ui.icon(x[0] === 'warn' ? 'alert' : 'check') + '<span>' + esc(x[1]) + '</span></li>'; };
+    ui.modal('<h2>' + esc(r.season) + ' contract sheet</h2>' + (pre ? '<p class="callout warn"><b>This is a ' + (pre === 'practice' ? 'practice' : 'test') + ' auction.</b> The file is made up: don\'t put it on the site.</p>' : '') +
+      '<p>' + plural(r.rows.length, 'row') + ': ' + (c.won || 0) + ' won here, ' + (c.kept || 0) + ' kept in a contract call, ' + (c.runs || 0) + ' whose deals run on, ' + (c.minors || 0) + ' in the minors at $0' + (c.dead ? ', ' + c.dead + ' dropped with years left' : '') + '.</p>' +
+      '<h3>' + (bad.length ? plural(bad.length, 'thing') + ' to look at first' : 'Nothing to fix') + '</h3><ul class="aur-nsl" id="aur-nsl">' + r.notes.map(li).join('') + '</ul>' +
+      '<div class="controls"><button type="button" class="btn primary" data-nsheet="get">' + ui.icon('download') + (bad.length ? 'Download it anyway' : 'Download') + '</button><button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Close</button></div>' +
+      '<p class="small muted">It goes in the new season\'s folder as <b>' + esc('Contract Sheet ' + r.season + '.xlsx') + '</b> (the "New season checklist" in docs/COMMISSIONER.md). It opens in Google Sheets and Excel too, if something needs a change first.</p>');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-nsheet]'); if (!b) return;
+    if (b.dataset.nsheet === 'check') { checkModal(); return; }
+    var S = AU.state(), pre = pretend(); if (!S || !NS || NS.stop) return;
+    U.download('Contract Sheet ' + NS.season + (pre ? ' (' + pre + ')' : '') + '.xlsx', AU.nextSheetFile(S, NS), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  });
 })();

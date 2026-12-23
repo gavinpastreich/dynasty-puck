@@ -265,7 +265,13 @@ moved on, it can't set up that summer's auction or bring in roster changes for i
    `hometownDiscount.tradeDeadline`, and `playoffs.weeks` if the playoff weeks move. (`nhlGames` can be added if the
    NHL's season is ever not 84 games.)
 3. Create the new raw folder with:
-   - the new contract sheet: a copy of last season's, with the oldest season column deleted and a new last one added (the
+   - the new contract sheet. If the auction ran in the auction room, Results has it ready: **Make the 2027-28 sheet**
+     (commissioner only) checks it and downloads the whole file, `Contract Sheet 2027-28.xlsx`: everybody won or kept, deals that
+     run on, the minors, and the rows dead cap comes from. Read the check first: it names teams over the cap or their spots,
+     players HQ can't find, calls still open, and any team whose cap space doesn't come out as the auction left it. **Make it before step
+     2**: afterwards HQ no longer has the old season's contracts, and the button says so. Trades and drops after the download
+     aren't in the file: make it again, or change the rows by hand.
+     *By hand instead:* a copy of last season's, with the oldest season column deleted and a new last one added (the
      2027-28 sheet starts at `2026-27` and ends at `2033-34`). Paste the auction's two copies (Results: **Copy the kept
      contracts** and **Copy for Google Sheets**) under the last row. A player's old row can stay: HQ uses the deal that pays
      this season. Don't delete the row of a player who was dropped with years left, his old team's dead cap comes from it.

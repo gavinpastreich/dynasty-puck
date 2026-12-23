@@ -3,6 +3,8 @@
 // page pasted into next season's contract sheet, the site moved to the new season (tools/build_data.py run on a scratch
 // copy), and HQ then has every player won or kept on the right team with the right salary, years and ending. Also: every
 // team's cap space is what the auction left it with, and the "Enter on Fantrax" list checks itself.
+// And the short way: the whole sheet downloaded from the Results page (pages-auctionrecap.js) and used just as it is gives
+// every player on a roster, the minors and deals that just run on too, the same contract, and the same dead cap.
 // The build reads no NHL site here: its cache is filled from data/league.js (last season's lines = this season so far;
 // shot attempts are stand-ins; nothing of it is published).
 const onAsk = require('./ask_kit');
@@ -124,6 +126,15 @@ function build(dir) {
   const tsv = (await clip('[data-cpk]')) + (await clip('[data-cp=sheet]'));
   const want = await cm.evaluate(() => { const S = DP.AU.state(); return { entries: DPA.entries(S), won: DPA.results(S).map((r) => ({ pid: r.pid, bid: r.bid, htd: r.htd })), teams: S.teams.map((t) => ({ t: t.t, room: S.settings.caps.map((_, k) => DPA.seasonRoom(S, t.t, k)), spots: DPA.room(S, t.t).spotsLeft })), calls: S.calls.map((c) => ({ id: c.id, t: c.t, n: c.n, pick: c.pick })), gone: Object.keys(DP.AU.pool) }; });
   ok(tsv.split('\n').filter(Boolean).length === want.entries.length, `the copies hold every contract: ${want.entries.length} (${want.won.length} won, ${want.entries.length - want.won.length} kept)`);
+  // the whole sheet in one file: the check before it, then the download
+  await cm.click('[data-nsheet=check]'); await cm.waitForSelector('#aur-nsl');
+  const chk = await cm.evaluate(() => ({ warn: [...document.querySelectorAll('#aur-nsl li.warn')].map((x) => x.innerText), all: document.querySelector('#modal-body').innerText }));
+  // (what it may say here: a team these made-up calls and sales put over the cap, and a prospect Fantrax has as something else)
+  const broke = want.teams.filter((w) => w.room[0] < 0).map((w) => CFG.teams.find((t) => t.code === w.t).name), oddOnes = HQ.players.filter((p) => p.gm && !p.sal && p.ct !== 'MNR' && p.c && p.c.sct === 'MNR').map((p) => p.n), says = (x, n) => chk.warn.some((w) => w.includes(n) && x.test(w));
+  const extra = chk.warn.filter((w) => !broke.some((n) => w.includes(n) && /is over the cap/.test(w)) && !oddOnes.some((n) => w.includes(n)));
+  ok(!extra.length && broke.every((n) => says(/is over the cap/, n)) && oddOnes.every((n) => says(/minors/, n)) && /cap space and open spots come out as the auction left them/.test(chk.all), `the check before the new sheet: every team's cap space and spots agree with the room, and it names the ${broke.length} team over its cap` + (extra.length ? ', but also: ' + extra.join(' | ') : ''));
+  const FILE = path.join(SP, 'downloaded.xlsx'), [dl] = await Promise.all([cm.waitForEvent('download'), cm.click('[data-nsheet=get]')]); await dl.saveAs(FILE); await cm.evaluate(() => DP.ui.closeModal(true));
+  ok(dl.suggestedFilename() === `Contract Sheet ${sy(Y1)}.xlsx`, 'it downloads as ' + dl.suggestedFilename());
   const rfaOn = await cm.evaluate(() => { const S = DP.AU.state(), n = (t) => t.split('\n').filter((l) => /\tBID\t/.test(l) && /\tRFA/.test(l)).length, off = n(DP.AU.sheetCopy(S)); S.settings.wonRfa = true; return [off, n(DP.AU.sheetCopy(S)), S.done.filter((d) => !d.ret && !d.void && DP.E.ageJune30(DP.E.byId[d.pid], d.term + 1) < 27).length]; });
   ok(rfaOn[0] === 0 && rfaOn[1] === rfaOn[2] && rfaOn[1] > 0, `a player won goes back to the auction when his deal ends; with the league setting on, the ${rfaOn[1]} still under 27 are RFAs`);
   // ------------------------------------------------------------------ Fantrax's new league once the list is typed in, and the new sheet
@@ -136,25 +147,26 @@ function build(dir) {
   const capY1 = CFG.capByYear[sy(Y1)]; Object.keys(snap.caps).forEach((t) => { snap.caps[t] = Math.round(capY1 * 1e6); });
   fs.writeFileSync(path.join(SP, 'rows.tsv'), tsv);
   const sites = [];
-  for (const tidy of [0, 1]) {
+  for (const tidy of [0, 1, 2]) {   // 2: the downloaded file, just as it is
     const dir = path.join(SP, 'next' + tidy), x = scratch(dir);
     fs.writeFileSync(path.join(x.R1, 'fantrax/snapshot.json'), JSON.stringify(snap)); fs.writeFileSync(path.join(x.R1, 'fantrax/moves.json'), '[]');
-    const r = spawnSync('python3', [path.join(__dirname, 'roundtrip_sheet.py'), path.join(REPO, CFG.rawFolder, CFG.contractSheet), path.join(x.R1, `Contract Sheet ${sy(Y1)}.xlsx`), path.join(SP, 'rows.tsv'), String(Y1), String(tidy)], { encoding: 'utf8' });
+    if (tidy === 2) fs.copyFileSync(FILE, path.join(x.R1, `Contract Sheet ${sy(Y1)}.xlsx`));
+    const r = tidy === 2 ? {} : spawnSync('python3', [path.join(__dirname, 'roundtrip_sheet.py'), path.join(REPO, CFG.rawFolder, CFG.contractSheet), path.join(x.R1, `Contract Sheet ${sy(Y1)}.xlsx`), path.join(SP, 'rows.tsv'), String(Y1), String(tidy)], { encoding: 'utf8' });
     if (r.status) ok(false, 'the new sheet: ' + r.stderr);
-    const b = build(dir); ok(b.ok, `the data build runs on the ${sy(Y1)} sheet (${tidy ? 'old rows of ended deals deleted' : 'old rows all left in'})` + (b.ok ? '' : ': ' + b.log.slice(-1200)));
+    const b = build(dir); ok(b.ok, `the data build runs on the ${sy(Y1)} sheet (${['old rows all left in', 'old rows of ended deals deleted', 'the downloaded file'][tidy]})` + (b.ok ? '' : ': ' + b.log.slice(-1200)));
     fs.writeFileSync(path.join(dir, 'build.log'), b.log); sites.push(dir);
   }
   // the rows pasted one column off (a sheet that starts with another season): the build stops and says so
   { const dir = path.join(SP, 'off'), x = scratch(dir); fs.writeFileSync(path.join(x.R1, 'fantrax/snapshot.json'), JSON.stringify(snap)); fs.writeFileSync(path.join(SP, 'off.tsv'), tsv.replace(/^((?:[^\t]*\t){10})/gm, '$1\t'));
     spawnSync('python3', [path.join(__dirname, 'roundtrip_sheet.py'), path.join(REPO, CFG.rawFolder, CFG.contractSheet), path.join(x.R1, `Contract Sheet ${sy(Y1)}.xlsx`), path.join(SP, 'off.tsv'), String(Y1), '0']);
     const b = build(dir); ok(!b.ok && /salaries in the wrong season columns/.test(b.log) && !fs.existsSync(path.join(dir, 'data/league.js')), 'pasted a season off, the build stops and says so, and the site keeps its old data'); }
-  lap('three builds');
+  lap('four builds');
   // ------------------------------------------------------------------ HQ on the new season
   const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' }; let SITE = sites[0];
   const web = http.createServer((q, r) => { const p = decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'), f = p.startsWith('/data/') ? path.join(SITE, p) : path.join(REPO, p); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(b); }); });
   await new Promise((r) => web.listen(PORT + 1, r));
-  for (let i = 0; i < 2; i++) {
-    SITE = sites[i]; const tag = i ? 'tidy sheet: ' : 'old rows left in: ', hq = await mk('new ' + i, URL1);
+  for (let i = 0; i < 3; i++) {
+    SITE = sites[i]; const tag = ['old rows left in: ', 'tidy sheet: ', 'downloaded file: '][i], hq = await mk('new ' + i, URL1);
     await hq.goto(URL1 + '/#/auction-setup'); await hq.waitForFunction(() => window.DP && DP.E && DP.E.P && DP.E.P.length && document.querySelector('#aur-lt, #aur-lf, form'));
     const got = await hq.evaluate((ids) => { const o = {}; ids.forEach((id) => { const p = DP.E.byId[id]; o[id] = p && { n: p.n, gm: p.gm, sal: p.sal, ct: p.ct, cy: p.cy, signed: p.c && p.c.signed, term: p.c && p.c.term }; }); return { season: DP.meta.season, p: o, teams: DP.E.teams.map((t) => { const y = DP.E.teamCap(t); return { t, space: y.map((x) => Math.round(x.space * 100)), n: DP.E.rosters[t].filter((p) => p.ct !== 'MNR').length }; }) }; }, want.entries.map((e) => e.pid));
     ok(got.season === sy(Y1), tag + 'HQ is on ' + got.season);
@@ -171,6 +183,17 @@ function build(dir) {
     ok(!capBad.length, tag + `every team's ${sy(Y1)} cap space is what the auction left it with, to the cent` + (capBad.length ? ': ' + capBad.join('; ') : ''));
     const max = ((HQ.league.fantrax || {}).roster || {}).maxTotalPlayers || 23, spBad = want.teams.filter((w) => max - got.teams.find((x) => x.t === w.t).n !== w.spots).map((w) => w.t);
     ok(!spBad.length, tag + 'every team\'s open roster spots too' + (spBad.length ? ': ' + spBad.join(', ') : ''));
+    // the downloaded file against the sheet made by hand: every player on a roster (those whose deals just run on and the
+    // minors too) with the same contract, the same dead cap, and nobody the build had to guess years for
+    if (i === 2) {
+      const read = (d) => { const c = { window: {} }; c.window.window = c.window; vm.createContext(c.window); vm.runInContext(fs.readFileSync(path.join(d, 'data/league.js'), 'utf8'), c.window); return c.window.DP; }, H = read(sites[0]), D = read(sites[2]), own = (X) => X.players.filter((p) => p.gm);
+      const line = (p) => (!p ? 'missing' : p.ct === 'MNR' ? p.gm + ' MNR' : JSON.stringify([p.gm, p.ct, p.sal, p.c && [p.c.y, p.c.signed, p.c.term, p.c.src]])), dif = own(H).filter((p) => line(p) !== line(D.players.find((q) => q.id === p.id))).map((p) => `${p.n}: by hand ${line(p)}, file ${line(D.players.find((q) => q.id === p.id))}`);
+      ok(own(D).length === own(H).length && !dif.length, tag + `all ${own(H).length} players on a roster read the same as from the sheet made by hand, ${own(D).filter((p) => p.ct === 'MNR' && p.c && p.c.src === 'sheet' && p.c.y[0] === 0).length} of them in the minors at $0` + (dif.length ? ` except ${dif.length}:\n      ` + dif.slice(0, 8).join('\n      ') : ''));
+      const pen = (X) => X.league.penalties.map((x) => x.gm + ' ' + x.n + ' ' + x.amt.join('/')).sort().join('; ');
+      ok(pen(D) === pen(H) && dead.every((d) => D.league.penalties.some((x) => x.gm === d.gm && x.n === d.p.n && x.amt[0] === d.amt[1])), tag + `the dead cap too (${dead.length} players dropped with years left)` + (pen(D) === pen(H) ? '' : ':\n      ' + pen(H) + '\n      ' + pen(D)));
+      const L = fs.readFileSync(path.join(sites[2], 'build.log'), 'utf8').split('\n').filter((l) => /not on contract sheet|salary differs|contract type differs|not a year|on contract sheet .* but not on/.test(l) && ![...oddOnes, ...dead.map((d) => d.p.n)].some((n) => l.includes(n)));
+      ok(!L.length, tag + 'the build has nothing to say about it' + (L.length ? ': ' + L.slice(0, 6).join(' | ') : ''));
+    }
     if (i) continue;
     // the "Enter on Fantrax" list on the new season's site, signed in to the same auction: it checks itself against the rosters
     await hq.fill('#aur-url', URL0); await hq.click('#aur-cf button'); await hq.waitForSelector('#aur-lt');

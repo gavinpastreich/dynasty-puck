@@ -17,7 +17,7 @@ The room is three parts:
 | --- | --- | --- |
 | Rules engine | `assets/js/auction-core.js` (`window.DPA`, also a Node module) | One auction is one state object; every move is a record given to `DPA.apply`, every clock move is `DPA.tick`. Deterministic: the same records at the same times give the same auction, so the server can replay its own record file to check its saved state. Money is whole hundredths of $1M ($1.0M = 100). |
 | Server | `tools/auction-server/server.js` | Plain Node 22, no packages. Holds the one true copy, the team passwords, runs the clocks, writes every change to disk before answering, and pushes each change to every open page within a second (server-sent events). |
-| Pages | `assets/js/pages-auctionroom.js` and `pages-auctionplan.js` (staging menu: **Auction room**), `pages-auctiongame.js`, `pages-auctionnight.js`, `pages-auctiontest.js` | Room, My plan, Contract calls, Market, Board, Bid history, Results, Teams & cap, Rules, Commissioner, Sign in & setup. Also a **practice room**: the same engine in the browser against 13 bots, nothing sent anywhere. |
+| Pages | `assets/js/pages-auctionroom.js` and `pages-auctionplan.js` (staging menu: **Auction room**), `pages-auctiongame.js`, `pages-auctionnight.js`, `pages-auctionrecap.js`, `pages-auctiontest.js` | Room, My plan, Contract calls, Market, Board, Bid history, Results (with How it went), Teams & cap, Rules, Commissioner, Sign in & setup. Also a **practice room**: the same engine in the browser against 13 bots, nothing sent anywhere. |
 
 ## For the managers
 
@@ -363,6 +363,29 @@ discount, contract and years.
 - Once HQ reads the new season's Fantrax league, the list checks itself: ✓ when the team, salary and contract match, else
   what Fantrax has instead. It also names players still on a roster without a contract from here (a deal that ended, or a
   player let go), to take off. Fantrax's rosters don't give the years, so check those by eye.
+
+**2027-28 contract sheet** (commissioner only, `assets/js/pages-auctionrecap.js`): **Make the 2027-28 sheet** downloads next season's
+whole contract sheet as an Excel file, in the columns `tools/build_data.py` reads.
+
+- On it: everybody won here; everybody kept in a contract call; every other player on a roster whose deal runs on (from HQ);
+  prospects in the minors at $0; and the old rows of players dropped with years left, which the build works the dead cap out from. A
+  second tab has the summer's contract calls. Deals that ended, and players let go and not won back, are left off.
+- Before the download it lists what to look at: the auction or a call still open, a team over its cap (any season) or its
+  spots, a player HQ can't find by id, a kept player traded since, years HQ had to work out from a price, two
+  players with the same name and position. It also adds each team up from the file and compares with the room: cap space to the cent, and open spots.
+- It needs HQ on the season before the auction's first, and says so otherwise. A practice or test auction's file has that in its name.
+
+**How it went** (Results' second tab, everybody, during a pause too): the auction in cards. In numbers, the biggest fight with its
+bidding, bids against HQ's estimates (said to be a model's guess), where the money went, who did the bidding, hometown discounts, one
+team's auction, team by team. **Share** makes a card a picture or text for the group chat; **Copy the short version** is a few lines.
+
+- Everything is counted from the public bid history and sales as they stand now: undone bids are out, a corrected sale has
+  its new price and team, a sale given back is gone. Max bids, queues and plans are never used, not even your own.
+- "Under ten seconds left" is worked out by replaying each clock. A player whose clock was changed by hand or by an undo is
+  left out, and the card says how many. With clocks over an hour it counts the last ten minutes instead.
+- Before there is anything to show (or signed out), **Show me an example** plays an auction between the computer's teams in the
+  browser. The 2026 auction can't be shown: only its contracts are on file, not the bids, times or who bid, and HQ's
+  estimates were fitted on its prices.
 
 **Bid history → ⬇ Full history CSV** gives every bid and change. The whole auction is also a JSON download
 (Commissioner → Server → Download everything). Max bids and nomination queues are never in it, even after the end: they're private, and
@@ -865,6 +888,10 @@ Run these before any change to the room goes out:
   and a computer (37 checks; the page's notes, buzzes and screen locks are counted): everything off at first, each moment heard
   once and told apart, one sound after a gap, none for old news, one from two tabs, the line after a reload, the last ten
   seconds (nothing moves, a pause, overnight, reduced motion, another page), the screen kept on, UTC times said in the reader's.
+- `node tools/test/auction_recap_check.js` (Playwright, under a minute): "How it went" (27 checks). A short auction with an undone bid, corrected,
+  returned and entered sales, a discount and a pause; every number counted again from the server's record with separate code; nothing
+  private on any card, picture or text; every picture's size and words; the last-ten-seconds count against the rules engine on a made-up
+  clock (nights, pauses, both kinds of extension); the example; and what the new contract sheet's check says when something is wrong.
 - `node tools/test/auction_guard_browser_check.js`: what stops a costly mistake or says what really happened (29 checks): a
   team its calls put over the cap, calls nobody made, a bid far past the next one, times like 1:30, decisions in people's
   own words, a sale corrected in one step, undone bids said as that, clocks changed while a manager was away, the view-only
@@ -923,12 +950,12 @@ Run these before any change to the room goes out:
   - no console errors in any browser.
 
   Needs Docker, Playwright and the caddy image. Screenshots go to a temp folder it prints.
-- `node tools/test/check_auction_roundtrip.js` (17 checks, under a minute; needs Playwright, and Python with openpyxl): the way back
+- `node tools/test/check_auction_roundtrip.js` (27 checks, under a minute; needs Playwright, and Python with openpyxl): the way back
   into HQ. An auction with every kind of contract call and sales in every price band; the Results page's two copies pasted
-  under last season's contract sheet; the site moved to the new season on a scratch copy and its data built. Every player
+  under last season's contract sheet, and the whole sheet downloaded; the site moved to the new season on a scratch copy and its data built. Every player
   won or kept must then have the right team, salary, contract type, years and what comes after, every team the cap space and
-  open spots the auction left it with, and the "Enter on Fantrax" list must tick itself. Rows pasted a season off must
-  stop the build.
+  open spots the auction left it with, and the "Enter on Fantrax" list must tick itself. The downloaded sheet must give every player on a roster the same contract as the pasted one, and
+  the same dead cap, without a remark from the build. Rows pasted a season off must stop the build.
 - `node tools/test/auction_soak.js`: a whole auction at full size, start to finish (21 checks, about 4 minutes):
   - the commissioner sets it up in a browser from HQ's data: every unowned player (about 780), each team's real cap
     space and open spots (about 110);
