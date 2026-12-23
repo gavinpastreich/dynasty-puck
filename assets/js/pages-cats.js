@@ -21,11 +21,14 @@
     return 'color-mix(in srgb, ' + (z > 0 ? 'var(--s1)' : 'var(--s2)') + ' ' + pct + '%, var(--card2))';
   }
   DP.catCellBg = cellBg;
+  DP.catModeNote = modeNote;   // (tools/test/check_season.js)
   function modeNote(S) {
     var H = S.hist;
     if (S.mode === 'act') return H.nReg ? 'What each team\'s locked lineups actually put up over ' + H.nReg + ' week' + (H.nReg > 1 ? 's' : '') + ' (per-week average).' : 'No finished weeks yet, so this shows the projection.';
-    if (S.mode === 'proj') return 'Rest of season on today\'s rosters: best weekly lineups, projections already blended with this season\'s play.';
-    return H.nReg ? 'Blend: ' + Math.round(S.wA * 100) + '% what has happened (' + H.nReg + ' weeks) + ' + Math.round((1 - S.wA) * 100) + '% rest-of-season projection. The actual side counts more every week.' : 'No finished weeks yet, so this is the projection.';
+    // in the playoffs no regular-season week is left to project: the projected side is then an average week (E.teamCats)
+    var po = DP.E.openFrom() >= DP.E.REG_WEEKS;
+    if (S.mode === 'proj') return (po ? 'An average week' : 'Rest of season') + ' on today\'s rosters: best weekly lineups, projections already blended with this season\'s play.';
+    return H.nReg ? 'Blend: ' + Math.round(S.wA * 100) + '% what has happened (' + H.nReg + ' weeks) + ' + Math.round((1 - S.wA) * 100) + '% ' + (po ? 'projection for an average week on today\'s rosters.' : 'rest-of-season projection. The actual side counts more every week.') : 'No finished weeks yet, so this is the projection.';
   }
 
   // league players' weekly category contributions (rest of season), standardised per category so they can be mixed
@@ -70,6 +73,7 @@
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = q.team || DP.state.team, mode = MODES.some(function (m) { return m[0] === q.v; }) ? q.v : 'blend', lw = E.lockWeek();
       if (mode === 'next' && lw === null) mode = 'blend';
+      var ended = lw === null && E.history().nReg > 0; if (ended) mode = 'act';   // the last lineups are locked: nothing left to project
       var show = q.show === 'val' || q.show === 'rec' ? q.show : 'rank';
       var S = E.catStrength(mode === 'next' ? 'blend' : mode), H = S.hist, P = S.proj, nT = E.teams.length;
       if (mode === 'act' && !H.nReg) show = show === 'rec' ? 'rank' : show;
@@ -78,7 +82,7 @@
       var state = function (o) { return Object.assign({ v: mode, show: show, cat: q.cat, team: q.team, ccpos: q.ccpos, view: V.cur }, o || {}); };
       var h = '<div class="page-head"><h1>' + ui.icon('cats') + 'Category Insights</h1><p class="sub">Where every team is strong and weak across the 15 categories, and who lines up as a trade partner. ' +
         (H.nReg ? 'Actual numbers are rebuilt from each week\'s locked Fantrax lineup and NHL stats (' + H.nReg + ' week' + (H.nReg > 1 ? 's' : '') + ' played).' : 'Actual results appear after Week 1.') + '</p></div>';
-      var modes = '<div class="seg" role="group" aria-label="Basis">' + MODES.filter(function (m) { return m[0] !== 'next' || lw !== null; }).map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (m[0] === mode ? 'on' : '') + '">' + esc(m[1]) + '</button>'; }).join('') + '</div>';
+      var modes = ended ? '' : '<div class="seg" role="group" aria-label="Basis">' + MODES.filter(function (m) { return m[0] !== 'next' || lw !== null; }).map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (m[0] === mode ? 'on' : '') + '">' + esc(m[1]) + '</button>'; }).join('') + '</div>';
       var wireModes = function () { U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('cats', null, state({ v: b.dataset.mode })); }); }); };
       // next week: one table (every team against the average team that week), with a week to pick
       if (mode === 'next') {

@@ -128,7 +128,7 @@
 
   // ---------------------------------------------------------------- labels
   // what each contract type means (league rules), as hover text on the pill and the team roster's legend
-  ui.CT_DESC = { BID: 'won at the auction; the winning bid set the term', RFA1: 're-signed as a restricted free agent', ELC1: 'entry-level contract, $1.5M a season',
+  ui.CT_DESC = { BID: 'won at the auction; the winning bid set the term', RFA1: 're-signed as a restricted free agent', get ELC1() { return 'entry-level contract, ' + U.rule('elc') + ' a season'; },
     MNR: 'minor-league, $0; can be started; once past the career-games graduation line he signs an ELC (or is dropped) in the offseason', FA: 'in-season free-agent pickup; dropping it leaves no dead cap' };
   ui.pill = function (ct) { return ct ? '<span class="pill ' + esc(ct) + '"' + (ui.CT_DESC[ct] ? ' title="' + esc(ct + ': ' + ui.CT_DESC[ct]) + '"' : '') + '>' + esc(ct) + '</span>' : ''; };
   ui.pos = function (p) { return '<span class="pos">' + esc(p.fd ? 'F/D' : p.pos) + '</span>'; };

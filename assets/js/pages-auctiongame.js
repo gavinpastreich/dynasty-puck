@@ -435,7 +435,7 @@
         return o;
       }
       function addHtml(c, P) {
-        var S = c.S, has = {}, f = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }, x = f(q.trim()), L; P.L.forEach(function (r) { has[r.id] = 1; });
+        var S = c.S, has = {}, x = q.trim().toLowerCase(), L; P.L.forEach(function (r) { has[r.id] = 1; });
         if (S.status === 'done') return '';
         var want = c.live && c.mine ? Object.keys(AU.want()).filter(function (id) { return !has[id] && S.pool[id] && !A.sale(S, id); }) : [], o = want.length ? '<p class="u-mts"><button type="button" class="btn sm" data-gp="star">★ Add ' + (want.length === 1 ? esc(h.pn(want[0])) + ' from my list' : 'the ' + want.length + ' on my list') + '</button></p>' : '';
         if (!P.L.length) browse = true;   // an empty plan starts with the pool's best, and they stay for the rest of this visit

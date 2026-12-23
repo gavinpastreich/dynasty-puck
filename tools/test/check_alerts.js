@@ -56,6 +56,7 @@ const one = (/POST 200 (\S+)/.exec(send({}, ['--force', 'lock']).out) || [])[1] 
 ok(one && all14.code === 0 && all14.sent > 10, 'reminders with ntfy answering', [all14.code, all14.sent]);
 let r1 = send({ post: [one, 429, 1] }, ['--force', 'lock']); ok(r1.code === 0 && r1.sent === all14.sent, 'ntfy busy once: asked again, everybody told', [r1.code, r1.sent]);
 r1 = send({ post: [one, 500, 99] }, ['--force', 'lock']); ok(r1.code === 1 && r1.sent === all14.sent - 1 && /not sent to/.test(r1.out), 'ntfy refusing one message: the other teams get theirs, and the run says it failed (it used to say "sent")', [r1.code, r1.sent, all14.sent]);
+r1 = send({ post: ['', 503, 99] }, ['--force', 'lock']); { const asked = (r1.out.match(/^POST 503/gm) || []).length; ok(r1.code === 1 && r1.sent === 0 && asked === all14.sent + 6 && 3 * 78 + (asked - 9) * 20 < 540, 'ntfy down: three tries for the first three teams, one for the rest, done within the job\'s ten minutes', [r1.code, r1.sent, asked]); }
 const wk = E.weeks.find((w) => !w.po && Date.parse(w.start) > Date.parse(DP.meta.built)), soon = wk && new Date(E.lockTime(E.weeks.indexOf(wk)) - 2 * 36e5).toISOString();
 if (soon) { r1 = send({ poll: 1 }, ['--now', soon]); ok(r1.code === 1 && r1.sent >= all14.sent - 2, 'ntfy can\'t say what was sent: the lock reminder goes out all the same', [r1.code, r1.sent]); }
 // the live scoreboard starts most runs of the alerts job: its run at 11:15 told, GitHub's own at 16:56 came after two more refreshes
@@ -63,7 +64,9 @@ const yd = new Date(Date.now() - 864e5).toISOString().slice(0, 10), bot = { type
 const R0 = [{ id: 1, created_at: yd + 'T09:15:00Z', event: 'workflow_dispatch', actor: bot, head_sha: 'early00', step: 'success' }, { id: 2, created_at: yd + 'T11:05:00Z', event: 'workflow_dispatch', actor: man, head_sha: 'byhand0', step: 'success' },
   { id: 3, created_at: yd + 'T11:10:00Z', event: 'workflow_dispatch', actor: bot, head_sha: 'failed0', step: 'failure' }, { id: 4, created_at: yd + 'T11:15:00Z', event: 'workflow_dispatch', actor: bot, head_sha: 'botrun0', step: 'success' }, { id: 5, created_at: yd + 'T16:56:00Z', event: 'schedule', actor: man, head_sha: 'timer00', step: 'success' }];
 const from = (runs) => (/built from (\S+)/.exec(send({ runs }, ['--force', 'daily']).out) || [])[1];
-ok(from(R0) === 'botrun0', 'the last morning message: the first run that sent it, whoever started it', from(R0)); ok(from(R0.slice(4)) === 'timer00', '... GitHub\'s own when that was the only one', from(R0.slice(4)));
+ok(from(R0) === 'failed0', 'the last morning message: the first run that sent it, whoever started it, also when it missed a team (the others got no second one that day, so what was new in between was told to nobody)', from(R0)); ok(from(R0.slice(3)) === 'botrun0', '... a live run before GitHub\'s own', from(R0.slice(3)));
+ok(from(R0.slice(2, 3)) === undefined && from([Object.assign({}, R0[2], { step: 'skipped' })].concat(R0.slice(3))) === 'botrun0', '... not a day on which every run failed, nor a run that never got to it');
+ok(from(R0.slice(4)) === 'timer00', '... GitHub\'s own when that was the only one', from(R0.slice(4)));
 fs.unlinkSync(stub);
 ok(msgs > 30, 'only ' + msgs + ' messages written');
 console.log((n - bad) + '/' + n + ' checks of ' + msgs + ' alerts passed'); process.exit(bad ? 1 : 0);

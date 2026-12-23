@@ -125,7 +125,7 @@ if (sc && sc.teams && sc.week) {
     { // goalie totals in the live draw: per-start spread only (the starts are drawn separately), goals against with the shots
       const sc0 = Object.assign({}, sc, { final: false, to: null, live: null }), o4 = E.liveOdds(g[1], g[2], sc0, 200), R = o4.restA, gs = R.gs;
       ok(gs && E.LIVE_GS === true, 'live odds: the rest of the week keeps the goalie per-start spread (agg.gs) and uses it');
-      ok(!gs || (gs.GA <= R.v.GA + 1e-9 && gs.SA <= R.v.SA + 1e-9 && gs.W <= R.v.W + 1e-9 && gs.SHO <= R.v.SHO + 1e-9), 'live odds: per-start goalie spread is at most the total spread (no games-count term)');
+      ok(!gs || (gs.GA <= R.v.GA + 1e-9 && gs.SA <= R.v.SA + 1e-9 && gs.W <= R.v.W + 1e-9), 'live odds: per-start goalie spread is at most the total spread (no games-count term)');
       ok(!gs || !(gs.SA > 0) || (gs.GASA > 0 && gs.GASA * gs.GASA <= gs.GA * gs.SA + 1e-9), 'live odds: goals and shots against covary, within what their spreads allow');
     }
   }

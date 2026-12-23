@@ -34,6 +34,7 @@
     { k: 'c-pause', t: 'Pause, then resume', w: 'Every clock stops for everyone and picks up where it was.', done: function () { return AU.log.some(function (e) { return e.k === 'resume'; }); } },
     { k: 'c-clock', t: 'Change the clocks while players are up', w: 'Every device shows the new clocks at once.', done: function () { return AU.log.some(function (e) { return e.k === 'set' && /clock|high bid/.test(e.x || ''); }); } },
     { k: 'c-undo', t: 'Undo a bid', w: 'The price and leader go back to what they were, and the history says so.', done: function () { return AU.log.some(function (e) { return e.k === 'undo'; }); } },
+    { k: 'c-last', t: 'At the end, press "Last players"', w: 'Nobody new goes up, and the auction ends by itself once the ones who are up are sold.', done: function () { return AU.log.some(function (e) { return e.k === 'last' && !e.off; }); } },
     { k: 'c-pw', t: 'Give a team a new password', w: 'Its old sign-in ends and the new one works.', srv: 1, done: function () { return AU.log.some(function (e) { return e.k === 'note' && /a new password/.test(e.x || ''); }); } },
     { k: 'c-res', t: 'Open Results and copy the rows for the contract sheet', w: 'Every sale, with salary and years.' }
   ];
@@ -93,7 +94,7 @@
       b.disabled = true;
       AU.api('POST', '/api/report', { text: t, page: page, live: was.live, err: was.err || '', size: window.innerWidth + 'x' + window.innerHeight }).then(function (j) {
         b.disabled = false; if (!j.ok) { U.toast(j.err || 'It didn\'t send: try again', 6000); return; }
-        ui.closeModal(); U.toast('Sent to the commissioner. Thank you');
+        h.shut(f); U.toast('Sent to the commissioner. Thank you');
       });
     });
   }

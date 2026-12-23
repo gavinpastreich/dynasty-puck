@@ -91,7 +91,8 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   disagreed" at the end), 2-3 minutes. `links_check.js`: every link and button on every page, about 4 minutes.
   `monkey_check.js`: a minute of seeded random use of the HQ pages, each finding with a line that replays it. All three
   share `page_kit.js`; `DP_ROOT=path` tests another copy. `tables_check.js` (30 seconds): every table's CSV, search box and
-  owner column say what the page says.
+  owner column say what the page says. `look_check.js` (a minute; `all` = every page): text that runs into the next column, a
+  name broken mid-word, a heading beside its colored cells (`th.hc` over `td.hc`), your own row without its green and red.
 - Pages attach click handlers to their container; app.js gives each render a fresh `<main>` so they never stack
   (stacked handlers made one Mock Draft click take two picks and crash at the end of the draft).
 
@@ -3911,6 +3912,8 @@ Test for all of it: `tools/test/tradepages_check.js` (phone), with the sums in `
 - **One cap rule for trade ideas**, `DP.tradeCap(team, gets, sends)` in pages-trade.js: a deal can't put a team over the cap on the day (`space`), nor leave
   it over once its injured players are back (`low`), unless it is over then without the deal too and the deal doesn't make that worse (`still`). Those stay
   in and say so. "Search every team" and the badges of the other two lists use it; a red badge = over on the day, a yellow one = over with IR back.
+  Once a deal can only be for next season (`E.nextOnly()`: trades closed, or the season over) it is next season's cap with the contracts signed for it
+  (`y` in the result says which), as the Trade Machine's "In short" has it. Test: `tools/test/tradelate_check.js`.
 - **"Search every team" works out every fair deal once** (`pool()` in pages-dealkit.js, `S.all`: 73 to 370 a team, half a second at most on a computer) and each choice picks from
   those. Before, each team's best 14 were taken before the caps were looked at, so "Anything" could say "no deal" where "Draft picks" had two.
 - **"Balance it"** (`balancer()`) offers a piece only when the deal with it is Fair by the badge above it (`Fair` = the two sides within 10% of their
@@ -4031,6 +4034,29 @@ finished weeks (`calib_days.js`) have no games in progress.
   0% and 7% worse). `past_weeks.py --fetch` first.
 - `tools/research/goalie_shots.py`: GAA = (1 - SV%) x shots faced (his and his team's), better in five past seasons, not in our lineups. Re-run in
   February; `asof_weeks.py --cfg '{"gsa":[20,1,1]}'` then `pairs_check.py` for our own weeks. Everything tried and left alone: model-changes.md, 8.
+
+## The auction's second rule book (2026-12-23)
+- `tools/test/auction_referee.py` has the auction's rules once more. A new move or rule in `auction-core.js` has to go in there too (`do_...` is one
+  method a move), written from `docs/AUCTION_ROOM.md` and not copied from the room's code, or `check_auction_referee.js` fails on the first auction that uses it.
+- When the two differ, read the page first: the room is wrong, the referee is wrong, or the page doesn't say ("The fine print" there).
+  `check_auction_random.js --dump <folder> --from N --count 1` writes one auction down; `auction_referee.py -v <file>` shows every difference.
+- What is compared after each move is `answers()` in `auction_trace.js` and in the referee: add a new public answer to both.
+
+## Shutouts are counts, and an MNR graduate can be released (2026-12-23)
+- `E.catVec(...).sho` = `{w, p}`: the team's chance of a shutout per start and the chances of 0, 1, 2 ... shutouts in the week (binomial, mixed over
+  the goalie-games distribution). `E.matchupProbs` compares two of those exactly; every simulation draws from the same counts with
+  `E.shoDraw(sho, starts, z)`: `simWeek`, `simSeason`, `liveOdds`, the sandbox's play-out (fx-season.js). A new simulation must do the same, or
+  its tie share won't match the other pages. `E.W8.SHO` and the scouting weights use `E.shoGain` (half of P(level) + half of P(one behind)),
+  not φ(0)/σ. `mu`/`va` for shutouts are still there for the expected number. Checks: `check_weekly.js`. Why only shutouts: model-changes.md, 9.
+- An MNR player's seasons after graduating never add up to less than 0 (`valueYears`), because his team may release him. `E.costPath`
+  still signs him for two years, as teams did with 16 of 17 graduates in 2026, so cap space and the planner count the ELC. Checks: `check_trade.js`.
+- **The saved histories on the preview branch.** `check_season.js` (movers, odds history, presim) and `check_radar.js` compare data/values.js, data/radar.js
+  and data/sim.js with the branch's own engine. On main the nightly scores them again by itself. On the preview, while its engine.js differs from
+  main's, run `bash tools/rescore_staging.sh` after every merge of main's nightly data (or in the middle of it: it settles the conflicts in data/ and
+  raw/ with main's side), then commit the five files it names. The matchup calls "as made" (`asCalled`) stay the live site's.
+- The published preview still reads main's data files, scored with main's engine, so Market Movers and the value line on a player's page can end off
+  the value beside them. `DP.valuesOff()` (pages-movers.js) says so in one line there, only on the preview and only while it is so. Its words name the
+  shutouts: change them when another formula is what differs.
 
 ## Small leftovers (2026-12-23)
 - **Auction, My plan's fit** (`AU.fillSpots`, pages-auctiongame.js): the starting spots a team has nobody for are filled with real players at

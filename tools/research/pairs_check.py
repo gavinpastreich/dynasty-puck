@@ -8,7 +8,7 @@ teams and weeks, so the ranges resample whole teams and whole weeks (90%).
     node tools/research/calib_weeks.js now.json --inj --asof asof.json              (the engine's means and spreads of each lineup)
     python tools/research/pairs_check.py now.json [new.json ...] [--opt] [--cats]   each other file against the first
 
---opt: the lineups the site suggests against what the locked lineup did (default: the locked lineups). --cats: by category.
+--curve: shutouts as a rounded bell curve, as they were until 2026-12-23. --opt: the lineups the site suggests against what the locked lineup did (default: the locked lineups). --cats: by category.
 The draw is E.simWeek's (assets/js/engine.js): the loadings, rounding and goalie rules are read from there.
 """
 import json
@@ -24,6 +24,7 @@ LOAD = np.array(json.loads(re.search(r"E\.CAT_LOAD = (\[[^\]]*\])", src).group(1
 N = 4000
 GMIN = [12, 13]                    # GAA and SV% (goalieMinCats)
 LOW = 12
+COUNT = "--curve" not in sys.argv
 
 
 def read(f, side="act"):
@@ -47,8 +48,11 @@ def draw(T, rng):
         v[:, :10] = np.maximum(0, v[:, :10]); v[:, 3] = 2 * v[:, 1] + v[:, 2]
         g = np.minimum((rng.random((N, 1)) > np.cumsum(pm)).sum(1), len(pm) - 1); sc = g / ggp if ggp > 0 else g * 0.0
         o = out[i]; o[:, :11] = v; gg[i] = g
-        for c in (11, 14):
-            o[:, c] = np.where(g > 0, np.maximum(0, np.round(mu[c] * sc + np.sqrt(va[c] * sc) * e[:, c])), 0)
+        o[:, 11] = np.where(g > 0, np.maximum(0, np.round(mu[11] * sc + np.sqrt(va[11] * sc) * e[:, 11])), 0)
+        if COUNT:    # shutouts are counted (E.shoDraw): binomial in the starts drawn
+            o[:, 14] = rng.binomial(g, min(0.95, mu[14] / ggp) if ggp > 0 else 0)
+        else:
+            o[:, 14] = np.where(g > 0, np.maximum(0, np.round(mu[14] * sc + np.sqrt(va[14] * sc) * e[:, 14])), 0)
         if ggp > 0:
             o[:, 12] = np.maximum(0, mu[12] + np.sqrt(va[12]) * e[:, 12]); o[:, 13] = np.minimum(1, mu[13] + np.sqrt(va[13]) * e[:, 13])
     return out, gg

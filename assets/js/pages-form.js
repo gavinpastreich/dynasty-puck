@@ -110,7 +110,7 @@
         var f = r.f, p = r.p;
         if (k === 'G') return '<span class="small muted">' + f.gp + ' GP · ' + U.rate(f.sv) + ' SV% (' + (f.lgAvg ? 'league ' : 'proj ') + U.rate(f.svP) + ') · ' + (f.gaa || 0).toFixed(2) + ' GAA · ' + f.w + ' W</span>';
         var L = p.l14;
-        return '<span class="small muted">' + f.gp + ' GP · ' + L[2] + 'G ' + L[3] + 'A · ' + L[5] + ' SOG · ' + L[7] + ' Hit · ' + L[8] + ' Blk</span>';
+        return '<span class="small muted">' + f.gp + '\u00a0GP · ' + L[2] + 'G\u00a0' + L[3] + 'A · ' + L[5] + '\u00a0SOG · ' + L[7] + '\u00a0Hit · ' + L[8] + '\u00a0Blk</span>';
       };
       var score = function (r) { return k === 'G' ? r.f.gsax : r.f.extra; };
       var right = function (r) { return k === 'G' ? '<b class="' + (r.f.gsax > 0 ? 'good' : 'bad') + '">' + U.sgn(r.f.gsax, 1) + '</b><br><span class="small muted">goals saved</span>' : (r.f.pct === null ? '<b>new</b><br><span class="small muted">no projection</span>' : '<b class="' + (r.f.pct > 0 ? 'good' : 'bad') + '">' + U.sgn(r.f.pct * 100, 0) + '%</b><br><span class="small muted">vs projection</span>'); };
