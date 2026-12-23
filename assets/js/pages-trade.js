@@ -682,7 +682,7 @@
       var h = '<div class="page-head"><h1>' + ui.icon('picks') + 'Draft Picks</h1><p class="sub">Who picks where, who owns every pick through ' + years[years.length - 1] + ', and what they are worth. Three rounds, worst team first, the champion last. Owners come from Fantrax every night.</p></div>';
       if (me && DP.picksSummary) h += '<div class="u-mb callout"><b>' + esc(U.teamName(me)) + '</b>' + DP.picksSummary(me).replace(' <a href="#/picks">All picks →</a>', '') + '</div>';
       if (DP.pickRaceHtml) h += '<div class="u-mb card" id="p-race"><h2>Who gets the top picks in ' + DP.yr(1) + '?</h2><div class="hint">Every team\'s chance at each first-round pick, from the season simulation. Every loss moves a team up.</div><div class="p-race" style="min-height:' + (E.teams.length * 38 + 60) + 'px"><p class="muted small">Simulating the season…</p></div></div>';
-      h += '<div class="grid g2"><div class="card span2" id="p-own"><h2>Who owns each team\'s pick</h2><div class="hint">Rows = original team. A highlighted cell = traded; it shows the current owner. Hover or tap a cell for its value.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Original team</th>' + years.map(function (y) { return [1, 2, 3].map(function (r) { return '<th class="num">' + y + ' R' + r + '</th>'; }).join(''); }).join('') + '</tr></thead><tbody>';
+      h += '<div class="grid g2"><div class="card span2" id="p-own" data-fold="All 14 teams, every round; traded picks marked"><h2>Who owns each team\'s pick</h2><div class="hint">Rows = original team. A highlighted cell = traded; it shows the current owner. Hover or tap a cell for its value.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Original team</th>' + years.map(function (y) { return [1, 2, 3].map(function (r) { return '<th class="num">' + y + ' R' + r + '</th>'; }).join(''); }).join('') + '</tr></thead><tbody>';
       E.teams.forEach(function (t) {
         h += '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { b: 1 }) + '</td>';
         years.forEach(function (y) {
@@ -695,9 +695,9 @@
         h += '</tr>';
       });
       h += '</tbody></table></div></div>';
-      h += '<div class="card span2"><h2>Pick inventory & value</h2><div class="hint">Value = expected dynasty value of the prospect taken at the projected slot (the ' + DP.yr(0) + ' class on league rosters sets the curve), discounted per year out. ' + DP.yr(1) + ' slots come from the season simulation.</div><div id="p-inv"></div></div>';
+      h += '<div class="card span2" data-fold="How many picks each team has and what they add up to"><h2>Pick inventory & value</h2><div class="hint">Value = expected dynasty value of the prospect taken at the projected slot (the ' + DP.yr(0) + ' class on league rosters sets the curve), discounted per year out. ' + DP.yr(1) + ' slots come from the season simulation.</div><div id="p-inv"></div></div>';
       var curve = E.pickCurve();
-      h += '<div class="card span2"><h2>Pick value curve</h2><div class="hint">Model value by overall pick (1–42), ' + DP.yr(1) + ' draft. The first ~8 picks carry most of the value in this format.</div>' +
+      h += '<div class="card span2" data-fold="What each spot from 1 to 42 is worth"><h2>Pick value curve</h2><div class="hint">Model value by overall pick (1–42), ' + DP.yr(1) + ' draft. The first ~8 picks carry most of the value in this format.</div>' +
         C.lines(curve.map(function (_, i) { return String(i + 1); }), [{ name: 'Value', values: curve.map(function (v) { return +v.toFixed(2); }), area: true }], { width: 1100, height: 200, maxLabels: 14, title: 'Pick value curve' }) + '</div></div>';
       el.innerHTML = h;
       var rc = U.qs('.p-race', el);
@@ -710,7 +710,7 @@
         rows: inv, sort: 'v', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [{ k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { b: 1 }); } }, { k: 'n', l: 'Picks', cls: 'num' }, { k: 'r1', l: '1sts', cls: 'num' },
           { k: 'v', l: 'Total value', cls: 'num', v: function (r) { return r.v; }, f: function (r) { return U.fmt(r.v, 1); } },
-          { k: 'list', l: 'Picks owned', cls: 'cw-l', v: null, f: function (r) { return '<span class="small">' + r.list.map(function (p) { return esc(E.pickLabel(p)); }).join(', ') + '</span>'; } }]
+          { k: 'list', l: 'Picks owned', cls: 'cw-l nw-ph', v: null, f: function (r) { return '<span class="small">' + r.list.map(function (p) { return esc(E.pickLabel(p)); }).join(', ') + '</span>'; } }]
       });
     }
   };

@@ -104,9 +104,9 @@
         if (!document.body.contains(box)) return;
         var G = DP.gridData(true), rows = G.rows.slice(), wait = rows.some(function (r) { return r.cells.some(function (c) { return c.wait; }); });
         rows.sort(sort === 'sos' ? function (a, b) { return (b.sos === null ? -1 : b.sos) - (a.sos === null ? -1 : a.sos); } : sort === 'name' ? function (a, b) { return U.teamName(a.t).localeCompare(U.teamName(b.t)); } : function (a, b) { return (b.rec.W - b.rec.L) - (a.rec.W - a.rec.L) || b.rec.W - a.rec.W; });
-        var hh = '<div class="card flush"><div class="tbl-wrap"><table class="t small sgrid"><thead><tr><th>Team</th><th class="num" title="Matchups won, lost and tied (the standings count categories)">Matchups W-L-T</th><th class="num" title="Average projected chance to win the matchups left">Left</th>' + Array.apply(null, { length: G.weeks }).map(function (_, i) { return '<th class="num">' + (i + 1) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        var hh = '<div class="card flush"><div class="tbl-wrap"><table class="t small sgrid"><thead><tr><th>Team</th><th class="num fxc-ph" title="Matchups won, lost and tied (the standings count categories)">Matchups W-L-T</th><th class="num fxc-ph" title="Average projected chance to win the matchups left">Left</th>' + Array.apply(null, { length: G.weeks }).map(function (_, i) { return '<th class="num">' + (i + 1) + '</th>'; }).join('') + '</tr></thead><tbody>' +
           rows.map(function (r) {
-            return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="nw">' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num nw">' + r.rec.W + '-' + r.rec.L + '-' + r.rec.T + '</td><td class="num">' + (wait ? '…' : r.sos === null ? '–' : U.pct(r.sos)) + '</td>' +
+            return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="sgn">' + U.teamChip(r.t, { link: 1 }) + '<span class="ph-only muted">' + r.rec.W + '-' + r.rec.L + '-' + r.rec.T + (wait || r.sos === null ? '' : ' · ' + U.pct(r.sos) + ' ahead') + '</span></td><td class="num nw fxc-ph">' + r.rec.W + '-' + r.rec.L + '-' + r.rec.T + '</td><td class="num fxc-ph">' + (wait ? '…' : r.sos === null ? '–' : U.pct(r.sos)) + '</td>' +
               Array.apply(null, { length: G.weeks }).map(function (_, i) {   // by week number: a week without a matchup leaves its own cell empty
                 var c = r.cells.filter(function (x) { return x.n === i + 1; })[0]; if (!c) return '<td class="sg"></td>';
                 var ab = esc(U.teamAbbr(c.o)), tip = esc('Week ' + c.n + ' vs ' + U.teamName(c.o) + (c.res ? ': ' + (c.res === 'W' ? 'won ' : c.res === 'L' ? 'lost ' : 'tied ') + c.s.W + '-' + c.s.L + '-' + c.s.T : c.p !== undefined ? ': ' + U.pct(c.p) + ' to win (projected)' : ''));
@@ -119,6 +119,9 @@
         hh += '<p class="small muted">Point at or tap a cell for the details; click a played week for its recap. "Left" is the average projected chance to win the matchups still to play: higher = an easier road from here. The chances are The Weekly\'s: both teams\' best lineups, 3,000 simulated weeks a matchup.</p>';
         var sw = U.qs('.tbl-wrap', box), x = sw ? sw.scrollLeft : 0;
         box.innerHTML = hh;
+        // a phone shows six weeks at a time: start at last week's results and the week being played, not at week 1
+        var now = !sw && window.innerWidth <= 600 && U.qs('td.LV, td.P', box) || !sw && window.innerWidth <= 600 && U.qs('td.sg:not(.W):not(.L):not(.T):not(:empty)', box);
+        if (now) x = now.offsetLeft - now.parentNode.firstElementChild.offsetWidth - now.offsetWidth;
         if (x) U.qs('.tbl-wrap', box).scrollLeft = x;
       };
       draw();

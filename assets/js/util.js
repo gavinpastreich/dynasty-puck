@@ -133,7 +133,7 @@
     opts = opts || {};
     var h = opts.blank ? '<option value="">' + esc(opts.blank) + '</option>' : '';
     DP.meta.gms.forEach(function (g) {
-      h += '<option value="' + esc(g.code) + '"' + (g.code === sel ? ' selected' : '') + '>' + esc(g.name + (g.name !== g.code ? ' (' + g.code + ')' : '')) + '</option>';
+      h += '<option value="' + esc(g.code) + '"' + (g.code === sel ? ' selected' : '') + '>' + esc(g.name) + '</option>'; // no Fantrax code after it: team names, not codes
     });
     return h;
   };
