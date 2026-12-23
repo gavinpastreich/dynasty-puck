@@ -113,6 +113,7 @@
   // the menu, the tabs and the tour until then; its address, the search and a favorite open it all year. The dates come from
   // the data: the league's weeks, the trade deadline and the tournament's days
   DP.inSeason = function (r) {
+    if (r === 'styleguide') return false;   // for whoever builds the site: by its address or the search, never in a manager's menu
     var E = DP.E; if (!E || !E.weeks || !E.weeks.length) return true;
     var now = E.now(), at = function (d) { return d ? new Date(d) : null; }, day = 864e5, W = (DP.research || {}).wjc || {};
     var dl = at(E.RULES.tradeDeadline), end = E.seasonEnd(), st = at(W.start && W.start + 'T12:00:00Z'), en = at(W.end && W.end + 'T12:00:00Z');
