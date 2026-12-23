@@ -94,7 +94,7 @@
   reg('countdown', { name: 'Countdowns', ic: '⏳', cat: 'week', desc: 'The next lineup lock, the trade deadline, the playoffs and the end of the regular season.',
     render: function (box) {
       var E = E0(), wi = E.lockWeek(), po = E.weeks.filter(function (w) { return w.po; })[0], last = E.weeks.filter(function (w) { return !w.po; }).slice(-1)[0];
-      var days = function (d) { var x = Math.ceil((Date.parse(d + 'T12:00:00Z') - E.now().getTime()) / 864e5); return x > 0 ? x + ' day' + (x === 1 ? '' : 's') : x === 0 ? 'today' : 'done'; };
+      var today = Date.parse(E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })), days = function (d) { var x = Math.round((Date.parse(d) - today) / 864e5); return x > 0 ? x + ' day' + (x === 1 ? '' : 's') : x === 0 ? 'today' : 'done'; };
       box.innerHTML = list([
         li('Next lineup lock', wi === null ? 'none left' : esc(DP.lockText(wi).replace(/^locks /, ''))),
         li('Trade deadline', esc(E.deadlineText ? E.deadlineText() : '')),
@@ -253,7 +253,7 @@
   reg('moves', { name: 'Latest adds & drops', ic: '🧾', cat: 'trades', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'The newest adds and drops, for one team or everyone.', link: function () { return '#/feed?view=moves'; },
     render: function (box, o, t) {
       var E = E0(), M = (DP.league.moves || []).filter(function (m) { return (m.type === 'add' || m.type === 'drop') && (o.team === '*' || m.to === t || m.from === t); }).slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; });
-      box.innerHTML = list(M.slice(0, o.n || 6).map(function (m) { var p = E.byId[m.id]; return li((m.type === 'add' ? '<span class="good" title="Added">＋</span> ' : '<span class="bad" title="Dropped">−</span> ') + (p ? ui.plink(p) : esc(m.n)), (o.team === '*' ? esc(m.to || m.from) + ' · ' : '') + esc(U.moveDate(m))); }), 'No moves.');
+      box.innerHTML = list(M.slice(0, o.n || 6).map(function (m) { var p = E.byId[m.id]; return li((m.type === 'add' ? '<span class="good" title="Added">＋</span> ' : '<span class="bad" title="Dropped">−</span> ') + (p ? ui.plink(p) : esc(m.n)), (o.team === '*' ? esc(U.teamName(m.to || m.from)) + ' · ' : '') + esc(U.moveDate(m))); }), 'No moves.');
     } });
   reg('partners', { name: 'Trade partners', ic: '🔎', cat: 'trades', team: 1, ns: [3, 5, 8], n: 4, desc: 'The teams whose category strengths fit your needs best.', link: function () { return '#/finder'; },
     render: function (box, o, t) {

@@ -386,6 +386,8 @@ if (PART) (async () => {
     await page.click('#mp-grid .mw[data-i="' + si + '"] [data-done]'); await page.waitForTimeout(1500);
     ok(await page.evaluate((i) => document.querySelectorAll('#mp-grid .mw[data-i="' + i + '"] .mwlist li').length === 5, si), 'my page: widget settings (show 5)');
   }
+  { const days = await page.evaluate(() => { const po = DP.E.weeks.find((w) => w.po).start, was = DP.nowOverride, o = [[-1, 20], [0, 9], [1, 9]].map(([d, h]) => { DP.nowOverride = Date.parse(po + 'T00:00:00Z') + (d * 24 + h) * 36e5; const x = document.createElement('div'); DP.WIDGETS.countdown.render(x, {}); return x.lastElementChild.lastElementChild.textContent.replace(/.*· /, ''); }); DP.nowOverride = was; return o; });
+    ok(days.join() === '1 day,today,done', 'my page: the countdowns go by the day in the league, not by noon in Greenwich (' + days + ')'); }
   const all = await page.evaluate(() => DP.encodeLayout({ w: Object.keys(DP.WIDGETS).map((k) => ({ k, s: DP.WIDGETS[k].size, o: {} })) }));
   await page.evaluate((l) => { location.hash = '#/mypage?l=' + l.slice(0, 41); }, all); await page.waitForTimeout(1500);
   ok(await page.evaluate(() => /This link's layout couldn't be read/.test(document.querySelector('#main').innerText)), 'my page: a share link that was cut off says so');
