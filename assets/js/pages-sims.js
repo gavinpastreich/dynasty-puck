@@ -47,9 +47,9 @@
       var excl = {}; (q.x || '').split(',').filter(Boolean).forEach(function (id) { excl[id] = 1; });
       var autoInj = q.inj !== '0', useSet = q.set === '1';
       var h = '<div class="page-head"><h1>' + ui.icon('matchup') + 'Weekly Matchup</h1><p class="sub">Who wins the week, in which categories, and the lineup that gives you the best chance. Projected from each side\'s lineup and the NHL games its players have that week.</p></div>';
-      h += '<div class="controls"><label>Week <select id="m-w">' + weekOptions(w) + '</select></label><label>Team A <select id="m-a">' + U.teamOptions(a) + '</select></label><span class="muted">vs</span><label>Team B <select id="m-b">' + U.teamOptions(b) + '</select></label>' +
-        '<button class="btn sm" id="m-sched">Use scheduled opponent</button><label title="Bench players listed OUT / on IR / holding out on Daily Faceoff for the weeks their status implies"><input type="checkbox" id="m-inj"' + (autoInj ? ' checked' : '') + '> Auto-bench injured (DFO list)</label>' +
-        '<label title="Use the lineups each team has set in Fantrax (Active slots) instead of the optimal lineup"><input type="checkbox" id="m-set"' + (useSet ? ' checked' : '') + '> Lineups as set in Fantrax</label></div>';
+      h += '<div class="controls"><label>Week <select id="m-w">' + weekOptions(w) + '</select></label><label>Team A <select id="m-a">' + U.teamOptions(a) + '</select></label><label>Team B <select id="m-b">' + U.teamOptions(b) + '</select></label>' +
+        '<button class="btn sm" id="m-sched">Use scheduled opponent</button><span class="togs"><label class="tog" title="Bench players listed OUT / on IR / holding out on Daily Faceoff for the weeks their status implies"><input type="checkbox" id="m-inj"' + (autoInj ? ' checked' : '') + '> Bench the injured</label>' +
+        '<label class="tog" title="Use the lineups each team has set in Fantrax (Active slots) instead of the optimal lineup"><input type="checkbox" id="m-set"' + (useSet ? ' checked' : '') + '> Lineups as set in Fantrax</label></span></div>';
       var oA = { exclude: excl, injuries: autoInj, only: useSet ? E.setLineupIds(a) : null }, oB = { exclude: excl, injuries: autoInj, only: useSet ? E.setLineupIds(b) : null };
       var A = E.teamWeek(E.rosters[a], wi, oA), B = E.teamWeek(E.rosters[b], wi, oB);
       if (useSet && (!oA.only || !oB.only)) h += '<div class="callout warn small">' + [a, b].filter(function (t) { return !E.setLineupIds(t); }).map(esc).join(' and ') + ' has no Fantrax lineup set; using the optimal lineup.</div>';

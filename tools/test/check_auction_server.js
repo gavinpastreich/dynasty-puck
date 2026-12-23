@@ -158,6 +158,28 @@ function setupDoc() {
   ok(m1.ok && m2.ok && L2b.bid === L2.bid + 10 && L2b.by === by2 && st2.view.v === m1.v, 'a bid sent twice with the same id counts once (' + [m1.ok, m2.ok, L2b.bid, m1.v, st2.view.v] + ')');
   const m3 = await call('POST', '/api/act', tok[by2], { a: once.a, mid: 'move-request-0002' });
   ok(!m3.ok && /lead|at least/i.test(m3.err), 'the same bid with a new id is a new move (refused: ' + m3.err + ')');
+  {
+    // "did that move count?", asked by a page that got no answer; one the server never had is crossed out for good
+    const mv = (t, mid) => call('POST', '/api/moved', tok[t], { mid });
+    const q1 = await mv(by2, 'move-request-0001'), q2 = await mv(by2, 'move-request-0002'), q3 = await mv(by2, 'move-request-0003');
+    ok(q1.known && q1.done && q2.known && !q2.done && /lead|at least/i.test(q2.err) && q3.ok && !q3.known && !q3.done, 'asked about a move: counted, refused (and why), never got here');
+    const late = await call('POST', '/api/act', tok[by2], { a: { type: 'chat', text: 'from an hour ago' }, mid: 'move-request-0003' });
+    ok(!late.ok && /too late/.test(late.err) && !(await mv(by2, 'move-request-0003')).known, 'one the page was told never got here doesn\'t count when it turns up after all');
+    const other = TEAMS.find((t) => t !== by2 && t !== L2.by); ok(!(await mv(other, 'move-request-0001')).known, 'another device learns nothing about it');
+    // "anything new since?": what a room without a live stream asks every few seconds
+    const s0 = await call('GET', '/api/state', tok[by2]), since = (t, tag, seq) => call('POST', '/api/since', tok[t], { tag, seq });
+    const n1 = await since(by2, s0.view.tag, s0.view.seq); ok(n1.ok && n1.same === 1 && !n1.view && n1.now > 0, 'nothing new: a one-line answer');
+    const tO = (await call('GET', '/api/state', tok[other])).view; await act(tok[by2], { type: 'max', pid: 'p90', amt: 300 });
+    const n2 = await since(by2, s0.view.tag, s0.view.seq), n3 = await since(other, tO.tag, tO.seq);
+    ok(n2.view && n2.view.my.maxes.p90 === 300 && n3.same === 1, 'a private max bid is news to that team\'s other devices and to nobody else'); await act(tok[by2], { type: 'max', pid: 'p90', amt: 0 });
+    await act(tok[other], { type: 'chat', text: 'anything new?' }); const n4 = await since(by2, n2.view.tag, n2.view.seq);
+    ok(n4.view && n4.log.length === 1 && n4.log[0].k === 'chat' && !n4.more && n4.view.tag !== n2.view.tag, 'something new: the auction as it stands and only the history lines after the last one seen');
+    ok((await since(by2, 'junk', 1e9)).view && (await since(by2, null, -5)).log.length > 0 && (await call('POST', '/api/since', null, {})).status === 401, 'odd questions answered, none without a sign-in');
+    const dv = (await call('GET', '/api/devices', CM)).devices, n0 = (await call('GET', '/api/status')); const lone = (await call('POST', '/api/login', null, { team: by2, password: su.passwords[by2] })).token;
+    await call('POST', '/api/since', lone, {}); const dv2 = (await call('GET', '/api/devices', CM)).devices, n9 = await call('GET', '/api/status');
+    ok(dv2.filter((d) => d.live).length === dv.filter((d) => d.live).length + 1 && n9.rooms === n0.rooms + 1 && n9.streams === n0.streams, 'a room without a live stream counts as open too (' + n9.rooms + ' rooms, ' + n9.streams + ' streams)');
+    ok(n2.view.net === A.NET, 'the server says which version of the page it goes with');
+  }
   await sleep(600);
   const lastV = (await call('GET', '/api/state', CM)).view.v;
   ok(S14.every((s) => s.last && s.last.v === lastV), 'every room is at the latest version within a moment');
@@ -377,9 +399,9 @@ function setupDoc() {
   }
   // odd but valid JSON: answered, never a server error
   const raw = async (p, tk, b) => (await fetch(URL0 + p, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: b })).status, odd = [];
-  for (const p of ['login', 'elevate', 'watch', 'logout', 'password', 'act', 'alerts', 'setup', 'watch-link', 'team-password', 'commish-password', 'restore']) for (const b of ['null', '5', '[]', '"x"', '{"team":{"toString":1},"password":{"toString":1},"old":{"toString":1},"file":{"toString":1},"key":{"toString":1},"mid":{},"a":{"type":"bid","lot":{"toString":1}}}']) {
+  for (const p of ['login', 'elevate', 'watch', 'logout', 'password', 'act', 'alerts', 'setup', 'watch-link', 'team-password', 'commish-password', 'restore', 'since', 'moved']) for (const b of ['null', '5', '[]', '"x"', '{"team":{"toString":1},"password":{"toString":1},"old":{"toString":1},"file":{"toString":1},"key":{"toString":1},"mid":{},"a":{"type":"bid","lot":{"toString":1}}}']) {
     if (p === 'logout' || (p === 'watch-link' && b)) continue;
-    const s = await raw('/api/' + p, /^(team-p|commish|restore)/.test(p) ? CM : tok.ROO, b); if (s >= 500 || s === 200) odd.push(p + ' ' + b.slice(0, 20) + ': ' + s);
+    const s = await raw('/api/' + p, /^(team-p|commish|restore)/.test(p) ? CM : tok.ROO, b); if (s >= 500 || (s === 200 && p !== 'since')) odd.push(p + ' ' + b.slice(0, 20) + ': ' + s);
   }
   ok(!odd.length, 'odd JSON answered with a refusal: ' + odd.join('; '));
   ok((await call('POST', '/api/login', null, { team: 'constructor', password: 'x' })).status === 400, '"constructor" isn\'t a team');

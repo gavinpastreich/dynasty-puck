@@ -109,4 +109,5 @@ async function shoot() {
   }
   await browser.close();
 }
-(opt.sheets ? sheets(opt.sheets) : shoot()).catch((e) => { console.error(e); process.exit(1); });
+module.exports = { auditPage, HEAD };
+if (require.main === module) (opt.sheets ? sheets(opt.sheets) : shoot()).catch((e) => { console.error(e); process.exit(1); });
