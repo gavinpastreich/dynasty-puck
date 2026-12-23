@@ -806,6 +806,24 @@ HW.forEach((w) => {
   ok(RG.every((r, i) => !i || RG[i - 1].flip > r.flip || (RG[i - 1].flip === r.flip && RG[i - 1].gain >= r.gain)), `regrets week ${w.n}: flips first, then by gain`);
 });
 ok(nReg > 0, `lineup regrets found (${nReg})`);
+// a goal against that wasn't a shot on goal goes with its goalie when he is swapped out (it stayed in the team's save %): every starter gets five
+// of them for a moment, and each goalie swap has to do what the week added up again from its goalies' lines says
+{
+  const pts = (r) => r.reduce((a, v) => a + (v === 1 ? 1 : v === -1 || v === -2 ? -1 : 0), 0), off = [], gs = (T) => (T.active || []).filter((id) => (E.byId[id] || {}).G && (T.pl || {})[id]);
+  let nG = 0;
+  E.history().weeks.forEach((w) => {
+    const W0 = DP.weekDetail[w.n]; if (!W0 || !w.games || !w.games.length) return; const was = [w.tot, w.vec], W = DP.weekDetail[w.n] = JSON.parse(JSON.stringify(W0));
+    w.tot = JSON.parse(JSON.stringify(w.tot)); w.vec = Object.assign({}, w.vec);
+    E.teams.forEach((t) => { const T = W.teams[t]; if (!T) return; gs(T).forEach((id) => { const l = T.pl[id]; w.tot[t].SVx = (w.tot[t].SVx || 0) + 5 - (l[6] || 0); l[6] = 5; }); w.vec[t] = E.weekVec(w.tot[t]); });
+    (DP.lineupRegrets(w.n) || []).filter((r) => r.inP.G).forEach((r) => {
+      const T = W.teams[r.t], ls = gs(T).filter((id) => id !== r.outP.id).map((id) => T.pl[id]).concat([r.inL]), sum = (i) => ls.reduce((a, l) => a + (l[i] || 0), 0);
+      const x = Object.assign({}, w.tot[r.t], { GGP: sum(0), W: sum(1), GA: sum(2), SA: sum(3), SHO: sum(4), GTOI: sum(5), SVx: sum(6) }); nG++;
+      if (pts(E.catResults(E.weekVec(x), w.vec[r.o])) - pts(E.catResults(w.vec[r.t], w.vec[r.o])) !== r.gain) off.push([w.n, r.t, r.inP.n, r.gain]);
+    });
+    DP.weekDetail[w.n] = W0; w.tot = was[0]; w.vec = was[1];
+  });
+  ok(nG > 10 && !off.length, `lineup regrets: a goalie swapped out takes all of his line with him (${nG} swaps): ` + JSON.stringify(off.slice(0, 4)));
+}
 
 // ---- GM report cards: each grade from the documented numbers
 if (DP.values) {
