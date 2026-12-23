@@ -58,6 +58,7 @@ const G = {
     'step_check',
     'links_check',
     'agree_check',
+    ['check_facts.py', ['--pages']],
     'tables_check',
     'tableset_check',
     'stars_check',
