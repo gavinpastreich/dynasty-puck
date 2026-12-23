@@ -6,7 +6,7 @@ clock ends, who won, years and pay, every team's money, spots and highest bid, w
 changes) and compares that with what our room said.
 
     python3 tools/test/auction_referee.py <the server's data folder>      after the real auction (base.json, records.jsonl, state.json)
-    python3 tools/test/auction_referee.py <backup or download .json>      with one file only: what its history can prove
+    python3 tools/test/auction_referee.py <backup or download .json>      with one file only (raw/auctions/ has such a one): what its history can prove
     python3 tools/test/auction_referee.py <trace.jsonl> [...]             auctions written down by tools/test/auction_trace.js
         -v  every difference, not only the first of each auction
 
@@ -1349,6 +1349,10 @@ def referee_file(path):
     bid a legal step over the last, every player sold to the last bidder standing, for its price, at the end of his clock, for the
     years and pay the rules say. What a line can't prove (a clock the commissioner set by hand) is left out and counted."""
     S = json.load(open(path, encoding='utf-8'))
+    if isinstance(S, dict) and 'view' in S:         # "Keep this auction": the record in raw/auctions/
+        S = dict(S['view'], pool=S['pool'], log=S['log'])
+    if not isinstance(S, dict) or not all(k in S for k in ('settings', 'teams', 'log', 'done', 'pool')):
+        sys.exit('%s isn\'t a backup, a download or a record of an auction' % path)
     say, log, out = Say(S), sorted(S['log'], key=lambda e: e['s']), []
     rules = dict(S['settings'])
     for e in reversed(log):                 # the rules as they were at the start; each change comes back at its own moment
@@ -1371,7 +1375,7 @@ def referee_file(path):
             paused = at_
             for x in lots.values():
                 x.left = R.nights.between(at_, x.ends)
-                x.sure = x.sure and at_ <= x.ends and 'was off' not in e.get('x', '')
+                x.sure = x.sure and at_ <= x.ends and e.get('cm')     # (one by the server itself, after an outage, is written down later than it counts from)
         elif k == 'resume':
             paused = None
             for x in lots.values():
@@ -1443,7 +1447,11 @@ def referee_file(path):
 
 def referee(path):
     """(what doesn't agree, what was compared)"""
+    if not os.path.exists(path):
+        sys.exit('there is no ' + path)
     if os.path.isdir(path):
+        if not all(os.path.exists(os.path.join(path, f)) for f in ('base.json', 'records.jsonl', 'state.json')):
+            sys.exit('%s isn\'t the auction server\'s data folder (it has base.json, records.jsonl and state.json)' % path)
         return referee_folder(path)
     if path.endswith('.json'):
         return referee_file(path)

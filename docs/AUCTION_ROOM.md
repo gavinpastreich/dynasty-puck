@@ -649,7 +649,7 @@ One folder, one server: a second one started on the same folder stops itself wit
     [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
     **If anybody doubts a price or a winner**: `python3 tools/test/auction_referee.py <data folder>` (on a copy of the server's
     folder) plays every move again by rules written separately, and says ✅ or what it sees differently, player by player. With only
-    the full JSON or a backup, give it that file. Nothing is changed or sent.
+    the full JSON, a backup or the record from **Keep this auction**, give it that file. Nothing is changed or sent.
 
 ## Sign-in
 
