@@ -102,6 +102,14 @@ async function open(o) {
     await P.reload(); await P.waitForSelector('#pl-t tbody tr'); await P.waitForTimeout(400); if (await P.evaluate(() => sessionStorage.getItem('mark'))) re = await at();
   }
   ok(re && re[0] === 'G' && Math.abs(re[2] - 700) < 5, 'a reload: filter and place kept', re);
+  // two tables whose last columns come a moment after the rest
+  for (const [r, id, k] of [['luck', 'lk-t', 'GP'], ['race', 'rc-line', 'To the line']]) {
+    let up = null; for (let i = 0; i < 6 && !up; i++) {
+      await K.go(P, r); await P.evaluate(([id, k]) => { [...document.querySelectorAll('#' + id + ' th[aria-sort]')].find((t) => t.textContent.startsWith(k)).click(); sessionStorage.setItem('mark', '1'); }, [id, k]);
+      await P.reload(); await P.waitForSelector('#main .foot', { state: 'attached' }); await K.settle(P); await P.waitForTimeout(400); if (await P.evaluate(() => sessionStorage.getItem('mark'))) up = await P.evaluate((id) => document.querySelector('#' + id + ' th[aria-sort$="ending"]').textContent, id);
+    }
+    ok(up && up.startsWith(k), 'a reload of ' + r + ', where a column comes late: still sorted by ' + k, up);
+  }
   await K.go(P, 'rules'); await K.go(P, 'players'); ok((await at())[0] === '', 'and a new visit starts plain');
 
   // ---- a page with two tables, opened by a link to a view of the second one: its other views still open, and an undo is seen

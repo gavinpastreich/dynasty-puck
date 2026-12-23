@@ -338,7 +338,9 @@
     var tkey = location.hash + '|' + (el.id || n0), sig = all.map(function (c) { return c.k; }).sort().join(','), old = ((ui.restore || ui._again && !ui._again[tkey]) && ui._tstate[tkey]) || o.state;   // o.state: a state from api.state() to start from (a page redrawn with a new setting)
     // drawn again into the same place with the same columns and order (a new week, data that came late): what was typed and picked stays
     var pv = el._table; if (!old && pv && pv.o0 === sig + '|' + o.sort + '|' + o.desc) old = pv.state();
-    if (ui._again) ui._again[tkey] = 1;
+    // (as it was left, but a column still has to come: the state waits for the drawing that has it)
+    var wait = ui._again && ui._again[tkey]; if (wait && wait.sig === sig) old = wait;
+    if (ui._again) ui._again[tkey] = old && old.sig !== sig ? old : wait && wait.sig !== sig ? wait : 1;
     if (old && old.sig !== sig) old = null;
     var sv = T ? TS.start(T, old) : null;   // a saved view just picked, or one that came in the address
     if (T && T.view) o.cols = TS.cols(all, stick + 1, T.c);
