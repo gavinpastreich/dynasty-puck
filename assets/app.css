@@ -1235,6 +1235,8 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
 @media (min-width: 901px) {   /* folded matchups two to a row; your matchup, opened ones and notes take the full width */
   .lv-fold { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-items: start; }
   .lv-fold > :not(.lv-card), .lv-fold > .lv-card.mine-card, .lv-fold > .lv-card.lv-open { grid-column: 1 / -1; }
+  /* a folded one: its button beside the odds, not on a row of its own under them */
+  .lv-fold > .lv-card:not(.mine-card, .lv-open) { position: relative; } .lv-fold > .lv-card:not(.mine-card, .lv-open) > .lv-h { margin-bottom: 0; } .lv-fold > .lv-card:not(.mine-card, .lv-open) .lv-tag { min-height: 32px; margin-right: 7.25rem; } .lv-fold > .lv-card:not(.mine-card, .lv-open) > .lv-tg { position: absolute; right: 16px; bottom: 10px; margin: 0; }
 }
 @media (max-width: 700px) {
   .lv-card:not(.mine-card) .lv-tg { display: inline-flex; margin: -2px 0 2px; }
