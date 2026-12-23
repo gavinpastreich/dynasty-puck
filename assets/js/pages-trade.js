@@ -348,7 +348,7 @@
       });
     });
     if (moves.some(function (m) { return m.asset.kind === 'player'; })) h += '<div class="u-mt card"><h2>Who wins when?</h2><div class="hint">Net player value gained per season (model, before discounting; picks and cap space excluded). Above zero = that team comes out ahead that season.</div>' +
-      C.lines(E.YEARS.slice(y1).map(function (y) { return y.slice(2); }), teams.map(function (t, i) { return { name: U.teamName(t), values: yearsVal[i], color: U.teamColor(t) }; }), { height: 230, width: 900, zero: true, title: 'Net value by season' }) + '</div>';
+      C.lines(E.YEARS.slice(y1).map(function (y) { return y.slice(2); }), teams.map(function (t, i) { return { name: U.teamName(t), values: yearsVal[i], color: U.teamColor(t) }; }), { height: 230, width: C.full(), zero: true, title: 'Net value by season' }) + '</div>';
     box.innerHTML = h;
     U.qs('#tr-share', box).addEventListener('click', function () {
       U.copy(location.href, 'Link copied. Paste it in the league chat.');
@@ -701,7 +701,7 @@
       h += '<div class="card span2" data-fold="How many picks each team has and what they add up to"><h2>Pick inventory & value</h2><div class="hint">Value = expected dynasty value of the prospect taken at the projected slot (the ' + DP.yr(0) + ' class on league rosters sets the curve), discounted per year out. ' + DP.yr(1) + ' slots come from the season simulation.</div><div id="p-inv"></div></div>';
       var curve = E.pickCurve();
       h += '<div class="card span2" data-fold="What each spot from 1 to 42 is worth"><h2>Pick value curve</h2><div class="hint">Model value by overall pick (1–42), ' + DP.yr(1) + ' draft. The first ~8 picks carry most of the value in this format.</div>' +
-        C.lines(curve.map(function (_, i) { return String(i + 1); }), [{ name: 'Value', values: curve.map(function (v) { return +v.toFixed(2); }), area: true }], { width: 1100, height: 200, maxLabels: 14, title: 'Pick value curve' }) + '</div></div>';
+        C.lines(curve.map(function (_, i) { return String(i + 1); }), [{ name: 'Value', values: curve.map(function (v) { return +v.toFixed(2); }), area: true }], { width: C.full(), height: 200, maxLabels: 14, title: 'Pick value curve' }) + '</div></div>';
       el.innerHTML = h;
       var rc = U.qs('.p-race', el);
       if (rc) DP.getSim(function (sim) { if (!document.body.contains(rc)) return; rc.innerHTML = DP.pickRaceHtml(sim); rc.style.minHeight = ''; });

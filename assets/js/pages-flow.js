@@ -145,7 +145,7 @@
     box.innerHTML = '<p class="small muted">Rebuilding the week day by day…</p>';
     var go = function () {
       DP.loadDays(n, function (D) {
-        if (!D) { box.innerHTML = '<p class="small muted">Day-by-day numbers for this week aren\'t published yet (they come with the nightly build).</p>'; return; }
+        if (!D) { box.innerHTML = '<p class="small muted">Day-by-day numbers for this week aren\'t published yet (they come with the nightly update).</p>'; return; }
         DP.matchFlow(n, a, b, null, function (F) {
           if (!document.body.contains(box)) return;
           if (!F || F.pts.length < 2) { box.innerHTML = '<p class="small muted">No finished days to show yet.</p>'; return; }

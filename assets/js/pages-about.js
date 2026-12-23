@@ -144,16 +144,16 @@
   DP.qcHtml = function (Q) {
     var when = new Date(Q.at + ':00Z'), all = Q.checks.every(function (c) { return c.n && c.ok === c.n && !c.skip; });
     var what = { standings: 'teams', rosters: 'rosters', nhl: 'owned players' };
-    var h = '<h2>Source check ' + (all ? '<span class="badge good">all match</span>' : '<span class="badge warn">needs a look</span>') + '</h2><div class="hint">After every nightly build the numbers are fetched again from where they came from and compared' +
+    var h = '<h2>Do the numbers match? ' + (all ? '<span class="badge good">all match</span>' : '<span class="badge warn">needs a look</span>') + '</h2><div class="hint">Every night, after the update, the site\'s numbers are compared with Fantrax and the NHL once more' +
       (isNaN(when) ? '' : ' (last check ' + esc(U.leagueTime(when, { month: 'short', day: 'numeric' }))) +
-      (Q.built !== DP.meta.built ? ', on an earlier build' : '') + ').</div><ul class="list-plain small">';
+      (Q.built !== DP.meta.built ? ', before the latest update' : '') + ').</div><ul class="list-plain small">';
     h += Q.checks.map(function (c) {
       var good = c.n && c.ok === c.n;
       return '<li><span class="' + (good ? 'good' : 'bad') + '">' + (good ? '✓' : '✗') + '</span> <span><b>' + esc(c.label) + '</b>: ' + c.ok + ' of ' + c.n + ' ' + (what[c.k] || '') + ' match the ' + esc(c.src) +
-        (c.skip ? ' <span class="muted">(' + c.skip + ' couldn\'t be checked: source not reachable)</span>' : '') +
+        (c.skip ? ' <span class="muted">(' + c.skip + ' couldn\'t be checked: no answer from the source)</span>' : '') +
         (c.bad.length ? '<br>' + c.bad.slice(0, 8).map(function (b) { return esc(b.who) + ': site ' + esc(b.site || '–') + ', source ' + esc(b.src || '–'); }).join('<br>') : '') + '</span></li>';
     }).join('') + '</ul>';
-    return h + '<p class="small muted">NHL totals are checked against each player\'s NHL game log (a different NHL feed from the one the build reads). Fantrax standings and rosters are fetched again from Fantrax\'s league API, which needs the league\'s key (GitHub secret <code>FANTRAX_API_KEY</code>): without it they can\'t be checked.</p>';
+    return h + '<p class="small muted">A player\'s season totals are added up again from his NHL game log, which is another list than the one the totals come from.</p>';
   };
 
   // The league's rules by subject, each a card with the numbers in small tables, read from the settings (config/league.json):
@@ -372,7 +372,7 @@
     render: function (el) {
       var ov = DP.overrideInfo;
       var h = '<div class="page-head"><h1>' + ui.icon('data') + 'Data & Updates</h1><p class="sub">What changed on the site, how fresh the numbers are and the nightly checks. Trying out your own Fantrax files, or downloading everything, is on <a href="' + U.hash('commish', null, { at: 'cm-tools' }) + '">Commissioner Checks</a>.</p></div>';
-      var fxp = '<div class="u-mb card" id="fx-panel"><div id="fx-live">' + (DP.live ? DP.live.panel() : '') + '</div><p class="small muted">Rosters, contracts, salaries, lineup slots, standings and future picks come straight from Fantrax: every night into the published data (a GitHub Action), and on game days through the live scoreboard job (every 15 minutes while games are on, every half hour before), which each visit picks up (the dot next to search says which you\'re seeing; the page itself never calls Fantrax). The CSV upload on <a href="#/commish">Commissioner Checks</a> is only needed for projections and stats.</p></div>';
+      var fxp = '<div class="u-mb card" id="fx-panel"><div id="fx-live">' + (DP.live ? DP.live.panel() : '') + '</div><p class="small muted">Contracts, salaries and future picks come from Fantrax too. The dot next to the search box shows on every page how fresh the rosters are.</p></div>';
       if (U.fxStale()) h += fxp;   // Fantrax data days old: what it means comes first (fourth HQ usability test)
       var older = DP.NEWS.length - 6;
       h += '<div class="u-mb card" id="newsall"><h2>What\'s new</h2>' + DP.newsFold(6) +

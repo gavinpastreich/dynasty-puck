@@ -309,7 +309,7 @@
     var series = [['Signed deals', 'signed'], ['New ELCs', 'elc'], ['Re-signs (planned)', 're'], ['Auction (planned)', 'auc'], ['Dead cap', 'dead']].map(function (s, k) {
       return { name: s[0], values: P.yrs.map(function (o) { return +o[s[1]].toFixed(2); }), color: C.SERIES[k] };
     }).filter(function (s) { return s.values.some(function (v) { return v > 0; }); });
-    U.qs('#pl-chart', box).innerHTML = C.stacked(Y.map(function (y) { return y.slice(2); }), series, { refLine: P.yrs.map(function (o) { return o.cap; }), refLabel: 'cap', fmt: function (v) { return U.m(v); }, tickFmt: function (v) { return '$' + v + 'M'; }, title: 'Committed money by season', width: 900, height: 260 });
+    U.qs('#pl-chart', box).innerHTML = C.stacked(Y.map(function (y) { return y.slice(2); }), series, { refLine: P.yrs.map(function (o) { return o.cap; }), refLabel: 'cap', fmt: function (v) { return U.m(v); }, tickFmt: function (v) { return '$' + v + 'M'; }, title: 'Committed money by season', width: C.full(), height: 260 });
     U.qsa('select[data-plan]', box).forEach(function (s) {
       s.addEventListener('change', function () {
         var id = s.dataset.plan, v = s.value;

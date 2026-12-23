@@ -45,7 +45,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   // the chip says "Nightly", or the day of the Fantrax copy ("Fantrax Dec 15") once that copy is over 30 hours old
   const nightlyChip = (r) => r.stale ? /^Fantrax [A-Z][a-z]{2} \d{1,2}$/.test(r.chip) : r.chip === 'Nightly';
   ok(r.state === 'nightly' && r.why === 'nokey' && nightlyChip(r) && fxAsks === 0, `no key: no fx.json request, stays on the nightly data (${JSON.stringify(r)}, ${fxAsks} requests)`);
-  ok(/Live reads start once the league's Fantrax key is in place/.test(p0), 'no key: the panel says live reads start with the key (' + (p0.match(/Showing[^\n]*/) || [''])[0].slice(0, 160) + ')');
+  ok(/Newer ones during the day come once the commissioner has put the league's Fantrax key in place/.test(p0), 'no key: the panel says live reads start with the key (' + (p0.match(/Rosters, lineups[^\n]*/) || [''])[0].slice(0, 160) + ')');
   await shut();
 
   // 1. read with the key, nothing published yet
@@ -87,7 +87,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   const who = await page.evaluate((id) => { const p = DP.players.find((x) => x.id === '*' + id + '*'); return p && p.gm; }, mover.id);
   ok(r.state === 'ok' && r.chip === 'Live' && r.changes === 1 && who === base.teamIds[tids[1]], `fresh fx.json: the trade is applied (${JSON.stringify(r)}, now with ${who})`);
   const panel = await page.evaluate(() => { document.querySelector('#livebtn').click(); return (document.querySelector('.modal') || document.body).innerText; });
-  ok(/As Fantrax had them at/.test(panel) && /1 change since the nightly build/.test(panel), 'the panel says when Fantrax had them and lists the change');
+  ok(/as Fantrax had them at/.test(panel) && /1 change since the nightly update/.test(panel), 'the panel says when Fantrax had them and lists the change');
 
   // 4b. standings the job carried over from an earlier read (standingsAt): used only when newer than the nightly build's
   await shut();
@@ -108,7 +108,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   r = await load();
   const oldPanel = await page.evaluate(() => { document.querySelector('#livebtn').click(); return (document.querySelector('.modal') || document.body).innerText; });
   ok(r.state === 'nightly' && r.why === 'stale' && r.changes === 1 && r.stale && nightlyChip(r), `a two-day-old fx.json: applied, the chip shows its date (${JSON.stringify(r)})`);
-  ok(/live job's last read/.test(oldPanel) && /Nothing newer has come in since then/.test(oldPanel), `... and the panel says so (${(oldPanel.match(/Showing[^\n]*/) || [''])[0].slice(0, 200)})`);
+  ok(/as Fantrax had them at/.test(oldPanel) && /Nothing newer has come in since then/.test(oldPanel), `... and the panel says so (${(oldPanel.match(/Rosters, lineups[^\n]*/) || [''])[0].slice(0, 200)})`);
   await ctx.unroute('**/data/league.js*', oldBuild);
 
   // 6. one team missing from the file: nothing is dropped, the panel says why
@@ -118,13 +118,13 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   const err = await page.evaluate(() => DP.live.err);
   ok(r.state === 'fail' && r.changes === 0 && /no roster for/.test(err || ''), `a file missing a team changes nothing (${JSON.stringify(r)}, ${err})`);
 
-  // the Data page's copy of the panel follows the sync instead of staying on "Syncing…" (the file answers after the
+  // the Data page's copy of the panel follows the sync instead of staying on "Checking…" (the file answers after the
   // page has drawn; with nothing published the page isn't redrawn, so only the panel's own update shows it)
   delay = 2500; fx = null;
   await page.goto(BASE + '?v=' + (++visit) + '#/data');
   await page.waitForFunction(() => window.DP && DP.live && DP.live.state === 'nightly', null, { timeout: 15000 }); await page.waitForTimeout(300);
   const dp = await page.evaluate(() => (document.querySelector('#fx-live') || {}).innerText || '');
-  ok(/from the nightly build/.test(dp) && !/Syncing/.test(dp), `the Data page panel follows the sync (${dp.slice(0, 80)})`);
+  ok(/as Fantrax had them at/.test(dp) && !/Checking/.test(dp), `the Data page panel follows the sync (${dp.slice(0, 80)})`);
 
   ok(!fantrax.length, `the page never called Fantrax (${fantrax.slice(0, 3).join(', ')})`);
   ok(!errs.length, `no page errors (${errs.join(' | ')})`);

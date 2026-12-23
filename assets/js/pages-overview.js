@@ -637,10 +637,11 @@
         if (why && DP.titleWhy) setTimeout(function () { if (!document.body.contains(why)) return; var wt = DP.titleWhy(t, sim); if (wt) { U.qs('span', why).innerHTML = wt + ' <a href="#/playoffs">Playoff Picture →</a>'; why.hidden = false; } }, 0);
         // mid-week: the same odds with this week's live score (the sim plays the week out from the nightly whole-week projection);
         // after the first draw, since it simulates the rest of the matchup
-        if (b && DP.poLive) setTimeout(function () {
+        // (el._live: a new score came in while the page is open; the line is worked out again and nothing else moves)
+        if (b && DP.poLive) setTimeout(el._live = function () {
           if (!document.body.contains(b)) return;
-          var Lv = DP.poLive(t, sim);
-          if (Lv && Math.abs(Lv.live - Lv.po) >= 0.005) b.insertAdjacentHTML('afterbegin', '<span title="The odds above play week ' + Lv.wk + ' out from the nightly whole-week projection, not the score so far. This weights the odds if you win, tie or lose it by the Live Scoreboard\'s chances (' + U.odds(Lv.pw) + ' to win).">' + DP.poPct(Lv.live) + ' with week ' + Lv.wk + '\'s live score</span><br>');
+          var Lv = DP.poLive(t, sim), was = U.qs('.t-live', b); if (was) { was.nextSibling.remove(); was.remove(); }
+          if (Lv && Math.abs(Lv.live - Lv.po) >= 0.005) b.insertAdjacentHTML('afterbegin', '<span class="t-live" title="The odds above play week ' + Lv.wk + ' out from the nightly whole-week projection, not the score so far. This weights the odds if you win, tie or lose it by the Live Scoreboard\'s chances (' + U.odds(Lv.pw) + ' to win).">' + DP.poPct(Lv.live) + ' with week ' + Lv.wk + '\'s live score</span><br>');
         }, 0);
         // 30 days ago, from the nightly odds history (Playoff Picture chart)
         if (b && DP.loadValues) DP.loadValues(function (V) {
@@ -692,7 +693,7 @@
     var li = function (x, side) {
       var p = x.p, who = side === 'buy' ? p.gm : x.to;
       var link = side === 'buy' ? U.hash('finder', null, { mode: 'get', p: p.id }) : U.hash('finder', null, { mode: 'give', p: p.id });
-      return '<li>' + ui.pcell(p, { pos: 1, more: (side === 'buy' ? 'on ' : 'best fit: ') + esc(U.teamName(who)) + ' ' + DP.tierBadge(who) + (x.over > 0.0005 ? ' <span class="bad">(no buyer has the cap room: ' + U.m(x.over) + ' has to come back)</span>' : '') + ' · ' + U.m(p.sal26) + ' ' + esc(p.ct) + ' · dynasty value ' + U.fmt(p.DV, 1) +
+      return '<li>' + ui.pcell(p, { pos: 1, more: (side === 'buy' ? 'on ' : 'best fit: ') + esc(U.teamName(who)) + ' ' + DP.tierBadge(who) + (x.over > 0.0005 ? ' <span class="bad">· ' + U.m(x.over) + ' has to come back for the cap</span>' : '') + ' · ' + U.m(p.sal26) + ' ' + esc(p.ct) + ' · dynasty value ' + U.fmt(p.DV, 1) +
         (typeof x.now === 'number' ? ' · gap ' + (ky ? '' : U.sgn(x.now, 1) + ' this season, ') + U.sgn(x.gap - x.now, 1) + ' later' + drive(x, side) : '') }) + '<span class="u-right num" title="How much more he is worth in the new team\'s roster and window than in the old one (use value)">' + ui.delta(x.gap, 1) + '</span><a class="btn sm" href="' + link + '">Deals</a></li>';
     };
     // the later season that drives most of the gap, with both teams' win-now weights for it (seventh HQ usability test: a
@@ -702,8 +703,17 @@
       var later = x.gap - x.now, iy = 0;
       for (var y = 1; y < x.by.length; y++) if (!iy || x.by[y] > x.by[iy]) iy = y;
       if (!iy || later <= 0.5 || x.by[iy] < 0.5 * later) return '';
-      var gain = side === 'buy' ? me : x.to, lose = side === 'buy' ? x.p.gm : me;
-      return ' (mostly ' + esc(E.YEARS[iy]) + ': weighted ×' + U.fmt(C[gain].k[iy], 2) + ' for ' + esc(U.teamName(gain)) + ', ×' + U.fmt(C[lose].k[iy], 2) + ' for ' + esc(U.teamName(lose)) + ')';
+      (wts[side][iy] = wts[side][iy] || {})[side === 'buy' ? x.p.gm : x.to] = 1;
+      return ' (mostly ' + esc(E.YEARS[iy]) + ')';
+    };
+    // the weights themselves once, under the list: "2027-28 counts x2.36 for Cake Eaters, x0.88 for you" (they stood on every line)
+    var wts = { buy: {}, sell: {} };
+    var wline = function (side) {
+      var ys = Object.keys(wts[side]); if (!ys.length) return '';
+      return '<p class="small muted">' + ys.map(function (iy) {
+        var L = Object.keys(wts[side][iy]).sort(function (a, b) { return C[b].k[iy] - C[a].k[iy]; });
+        return esc(E.YEARS[iy]) + ' counts ×' + U.fmt(C[me].k[iy], 2) + ' for ' + (own ? 'you' : esc(U.teamName(me))) + ', ' + L.map(function (u) { return '×' + U.fmt(C[u].k[iy], 2) + ' for ' + esc(U.teamName(u)); }).join(', ');
+      }).join('; ') + ' (win-now weight: more for a team closer to a title that season).</p>';
     };
     var byY = function (a, m) { return a.byYear.map(function (v, i) { return v + (m.byYear[i] || 0); }); };
     var alive = function () { return document.body.contains(box); }, own = me === DP.state.team, punt = DP.mycats.on(me);   // own: your tags and the categories you give up count on your own page only
@@ -733,8 +743,8 @@
     };
     var b = null, sl = null, cols = [];
     var finish = function () {
-      if (b) { cols.push('<div><h3>Buy targets</h3><p class="small muted">Worth more on your roster and in your window than to their current team.</p>' + (b.length ? '<ul class="list-plain">' + b.map(function (x) { return li(x, 'buy'); }).join('') + '</ul>' : '<p class="small muted">No clear value gaps right now.</p>') + '</div>'); }
-      if (sl) { cols.push('<div><h3>Sell candidates</h3><p class="small muted">Worth more to a team ahead of you in the race than to you, ' + (ky ? 'from ' + esc(E.YEARS[1]) + ' on' : 'over every season he is signed or projected (each line splits the gap into this season and later)') + '. Best fit = the team ahead of you that gains most and has the cap room for him once its IR players are back.' + (ky ? '' : ' Rentals: <a href="#/deadline">Deadline hub</a>.') + '</p>' + (sl.length ? '<ul class="list-plain">' + sl.map(function (x) { return li(x, 'sell'); }).join('') + '</ul>' : '<p class="small muted">Nothing on this roster is worth much more elsewhere.</p>') + '</div>'); }
+      if (b) { cols.push('<div><h3>Buy targets</h3><p class="small muted">Worth more on your roster and in your window than to their current team.</p>' + (b.length ? '<ul class="list-plain">' + b.map(function (x) { return li(x, 'buy'); }).join('') + '</ul>' + wline('buy') : '<p class="small muted">No clear value gaps right now.</p>') + '</div>'); }
+      if (sl) { cols.push('<div><h3>Sell candidates</h3><p class="small muted">Worth more to a team ahead of you in the race than to you, ' + (ky ? 'from ' + esc(E.YEARS[1]) + ' on' : 'over every season he is signed or projected') + '. Best fit = the team ahead of you that gains most and has the cap room for him once its IR players are back (if none has: the salary that has to come back).' + (ky ? '' : ' Rentals: <a href="#/deadline">Deadline hub</a>.') + '</p>' + (sl.length ? '<ul class="list-plain">' + sl.map(function (x) { return li(x, 'sell'); }).join('') + '</ul>' + wline('sell') : '<p class="small muted">Nothing on this roster is worth much more elsewhere.</p>') + '</div>'); }
       h += '<div class="grid g2">' + cols.join('') + '</div>';
       var others = E.teams.filter(function (u) { return u !== me; });
       var contenders = others.filter(function (u) { return sy[u].tier === 'contender'; }), sellers = others.filter(function (u) { return sy[u].tier === 'out'; });

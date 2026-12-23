@@ -118,7 +118,7 @@
         var o = CV[pos], ages = o.ages, labs = ages.map(String), C = DP.C, model = modelCurve(pos, ages), KEYS = G ? A.gkeys : A.keys;
         var ser = function (k, color, dash) { return { name: LAB[k], values: ages.map(function (a) { return o.cur[k][a] === undefined ? null : +(o.cur[k][a] * 100).toFixed(1); }), color: color, dash: dash, dots: false }; };
         var mser = { name: 'Dynasty value model', values: model.map(function (x) { return +(x * 100).toFixed(1); }), color: 'var(--muted)', dash: true, dots: false };
-        var opt = function (t) { return { height: 220, title: t, min: 20, max: 105, zero: false, fmt: function (v) { return Math.round(v) + '% of peak'; }, tickFmt: function (t) { return t + '%'; } }; };
+        var opt = function (t) { return { height: 220, width: C.half(), title: t, min: 20, max: 105, zero: false, fmt: function (v) { return Math.round(v) + '% of peak'; }, tickFmt: function (t) { return t + '%'; } }; };
         // findings, read off the curves
         var at = function (k, a) { return o.cur[k][a] === undefined ? null : Math.round(o.cur[k][a] * 100); };
         var late = G ? [] : ['hit', 'blk', 'pim'].sort(function (x, y) { return (at(y, 32) || 0) - (at(x, 32) || 0); });

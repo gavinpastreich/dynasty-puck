@@ -90,13 +90,13 @@
       var sc = E.P.filter(function (p) { return p.gm && p.ct !== 'MNR' && p.r && p.sal26 > 0; });
       U.qs('#cap-scatter', el).innerHTML = C.scatter(sc.map(function (p) {
         return { x: p.sal26, y: p.WAR, hl: p.gm === me, pid: p.id, label: p.n, tip: '<div class="tv">' + esc(p.n) + '</div><div class="tl">' + esc(U.teamName(p.gm)) + ' · ' + U.m(p.sal26) + ' · WAR ' + U.fmt(p.WAR, 1) + ' · surplus ' + U.sm(p.surplus) + '</div>' };
-      }), { width: 980, height: 380, xFmt: function (v) { return '$' + v + 'M'; }, yFmt: function (v) { return U.fmt(v); }, xLabel: DP.sy(0) + ' salary', yLabel: 'Projected WAR', line: { a: -E.RULES.minSalary / E.dollarPerWAR, b: 1 / E.dollarPerWAR, label: 'market rate' }, title: 'Salary vs WAR',
+      }), { width: C.full(), height: 380, xFmt: function (v) { return '$' + v + 'M'; }, yFmt: function (v) { return U.fmt(v); }, xLabel: DP.sy(0) + ' salary', yLabel: 'Projected WAR', line: { a: -E.RULES.minSalary / E.dollarPerWAR, b: 1 / E.dollarPerWAR, label: 'market rate' }, title: 'Salary vs WAR',
         legend: me ? '<span><span class="k" style="background:var(--accent);border-radius:50%"></span>' + esc(U.teamName(me)) + '</span><span><span class="k" style="background:var(--s1);border-radius:50%"></span>other teams</span>' : '' });
       // team chart
       function chart(tm) {
         var cap = E.teamCap(tm), types = ['BID', 'RFA1', 'ELC1', 'FA', 'MNR', 'Dead'];
         var series = types.map(function (ty, k) { return { name: ty, values: cap.map(function (y) { return y.byType[ty] || 0; }), color: C.SERIES[k] }; }).filter(function (s) { return s.values.some(function (v) { return v > 0; }); });
-        U.qs('#cap-chart', el).innerHTML = C.stacked(E.YEARS.map(function (y) { return y.slice(2); }), series, { refLine: cap.map(function (y) { return y.cap; }), refLabel: 'cap', width: 980, height: 280, barW: 64, fmt: function (v) { return U.m(v); }, tickFmt: function (v) { return '$' + v + 'M'; }, title: 'Committed cap' }) +
+        U.qs('#cap-chart', el).innerHTML = C.stacked(E.YEARS.map(function (y) { return y.slice(2); }), series, { refLine: cap.map(function (y) { return y.cap; }), refLabel: 'cap', width: C.full(), height: 280, barW: 64, fmt: function (v) { return U.m(v); }, tickFmt: function (v) { return '$' + v + 'M'; }, title: 'Committed cap' }) +
           '<p class="small muted">' + esc(U.teamName(tm)) + ': ' + U.m(cap[0].total) + ' committed in ' + DP.sy(0) + (cap[0].adj ? ' against its ' + DP.capTradeNote(tm) : '') + (cap[0].ir ? ' (plus ' + U.m(cap[0].ir) + ' on IR, off the cap)' : '') + ', ' + U.m(cap[1].total) + ' of $' + cap[1].cap + 'M in ' + DP.sy(1) + ' before re-signings and ELC graduations.</p>';
       }
       chart(t);

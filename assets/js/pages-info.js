@@ -24,11 +24,11 @@
       var body = U.qs('#sc-body', el), W = E.weeks, teams = Object.keys(E.wg).sort();
       var wkLab = function (w, i) { return w.po ? 'P' + w.po : String(w.n); };
       if (tab === 'heat') {
-        var nw = E.nowWeek(), hh = '<p class="small muted">Games per NHL team per fantasy week (P1–P3 = playoff weeks; week 19 spans two weeks around the February break). More intense shading = more games. Point at or tap a cell for dates and back-to-backs.</p><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + W.map(function (w, i) { return '<th class="num' + (i === nw ? ' wk-now' : '') + '" title="' + esc((i === nw ? 'This week: ' : '') + w.start + ' to ' + w.end) + '">' + wkLab(w, i) + '</th>'; }).join('') + '<th class="num">Tot</th><th class="num" title="Games in the three playoff weeks">PO</th></tr></thead><tbody>';
+        var nw = E.nowWeek(), hh = '<p class="small muted">Games per NHL team per fantasy week (P1–P3 = playoff weeks; week 19 spans two weeks around the February break). The stronger the blue, the more games. Point at or tap a cell for dates and back-to-backs.</p><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + W.map(function (w, i) { return '<th class="num' + (i === nw ? ' wk-now' : '') + '" title="' + esc((i === nw ? 'This week: ' : '') + w.start + ' to ' + w.end) + '">' + wkLab(w, i) + '</th>'; }).join('') + '<th class="num">Tot</th><th class="num" title="Games in the three playoff weeks">PO</th></tr></thead><tbody>';
         teams.forEach(function (t) {
           var g = E.wg[t];
           hh += '<tr><td><b>' + esc(t) + '</b></td>' + g.map(function (x, i) {
-            var avg = E.avgWeekGames[i], tt = U.clamp((x - avg + 1.5) / 3, 0, 1);
+            var avg = E.avgWeekGames[i], tt = [0, 0, 0.2, 0.4, 0.8][x] === undefined ? 1 : [0, 0, 0.2, 0.4, 0.8][x];   // one shade for one number, in every week (by the week's average, a 3 was dark here and light there); the usual 3 stays quiet, a 4 stands out
             return '<td class="hc" style="background:' + C.heat(tt) + ';color:' + C.heatInk(tt) + '" data-tip="' + esc('<div class="tv">' + x + ' games</div><div class="tl">' + t + ' · ' + (W[i].po ? 'Playoffs R' + W[i].po : 'Week ' + W[i].n) + ' · league avg ' + avg.toFixed(1) + (E.b2b[t][i] ? ' · ' + E.b2b[t][i] + ' back-to-back' : '') + '</div>') + '">' + x + '</td>';
           }).join('') + '<td class="num">' + E.sum(g) + '</td><td class="num"><b>' + E.sum(g.slice(E.REG_WEEKS)) + '</b></td></tr>';
         });

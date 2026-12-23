@@ -39,16 +39,16 @@
     // usability test: a bare dot said nothing)
     var old = st !== 'ok' && st !== 'loading' && U.fxStale() && U.fxDate();
     b.className = 'livebtn ' + st + (old ? ' stale' : '');
-    var lab = st === 'ok' ? 'Live' : st === 'loading' ? 'Syncing' : old ? 'Fantrax ' + U.fxDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Nightly';
+    var lab = st === 'ok' ? 'Live' : st === 'loading' ? 'Checking' : old ? 'Fantrax ' + U.fxDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Nightly';
     // "Fantrax " hides on a phone, where the full label squeezed the search box to 18px (fifth HQ usability test)
     b.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="lt">' + (old ? '<span class="lt-pre">Fantrax </span>' + esc(lab.replace(/^Fantrax /, '')) : esc(lab)) + '</span>';
-    b.setAttribute('aria-label', old ? 'Fantrax data from ' + U.fxText() + ' (details)' : 'Fantrax sync: ' + lab);
+    b.setAttribute('aria-label', old ? 'Fantrax data from ' + U.fxText() + ' (details)' : 'Rosters: ' + lab + ' (details)');
     b.title = st === 'ok' ? 'Rosters, contracts, lineups and standings as Fantrax had them at ' + t + '. ' +
-      (n ? n + ' change' + (n > 1 ? 's' : '') + ' since the nightly build (click for details).' : 'No changes since the nightly build.')
-      : st === 'loading' ? 'Syncing with Fantrax…'
-      : st === 'fail' ? 'Could not load the latest Fantrax rosters' + (live.err ? ' (' + live.err + ')' : '') + '; showing Fantrax data from ' + (U.fxText() || U.builtText()) + '. Click to retry.'
-      : st === 'nightly' ? 'Showing Fantrax data from the nightly build (' + (U.fxText() || U.builtText()) + '): nothing newer has been published. Click for details.'
-      : 'Live sync is off; showing the nightly build. Click to turn it on.';
+      (n ? n + ' change' + (n > 1 ? 's' : '') + ' since the nightly update (click for details).' : 'No changes since the nightly update.')
+      : st === 'loading' ? 'Looking for newer rosters…'
+      : st === 'fail' ? 'Today\'s newest rosters didn\'t load; you see Fantrax as of ' + (U.fxText() || U.builtText()) + '. Click for details.'
+      : st === 'nightly' ? 'Rosters, contracts, lineups and standings as Fantrax had them at ' + (U.fxText() || U.builtText()) + ' (read every night, more often on game days). Click for details.'
+      : 'The rosters of the nightly update: this device doesn\'t look for newer ones. Click to change that.';
   }
 
   function teamCode(tid, name) {
@@ -158,7 +158,7 @@
         if (/^auction-/.test(route)) { if (DP.AU && DP.AU.fresh) DP.AU.fresh(); }
         else if (!document.querySelector('.modal-bg.open') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) DP.render();
       }
-      if (r.changes.length) U.toast('Fantrax: ' + r.changes.length + ' change' + (r.changes.length > 1 ? 's' : '') + ' since last night applied');
+      if (r.changes.length) U.toast('Fantrax: ' + r.changes.length + ' change' + (r.changes.length > 1 ? 's' : '') + ' since the nightly update');
     }).catch(function (e) {
       live.state = 'fail'; live.err = e && e.message; chip();
       if (window.console) console.info('Latest Fantrax rosters unavailable:', e && e.message);
@@ -190,23 +190,23 @@
       '<li>NHL stats, games, injuries, line changes and the projections are current.</li></ul>';
   };
   live.panel = function () {
-    var h = '<h2>Fantrax live sync</h2>';
-    if (!FX) return h + '<p class="small">' + ((((DP.league || {}).fantrax) || {}).source === 'league-server' ? 'The league lives on the league server, so there is nothing to sync from Fantrax.' : 'No Fantrax league is set up.') + '</p>';
+    var h = '<h2>How fresh are the rosters?</h2>';
+    if (!FX) return h + '<p class="small">' + ((((DP.league || {}).fantrax) || {}).source === 'league-server' ? 'The league lives on the league server, so nothing comes from Fantrax.' : 'No Fantrax league is set up.') + '</p>';
     if (live.state === 'ok') {
-      h += '<p class="small">As Fantrax had them at ' + esc(U.leagueTime(live.at, { month: 'short', day: 'numeric' })) + ' (lineups for Fantrax period ' + live.period + '; read by the live scoreboard job on game days: every 15 minutes while games are on, every half hour before). ' +
-        (live.changes.length ? live.changes.length + ' change' + (live.changes.length > 1 ? 's' : '') + ' since the nightly build:' : 'Nothing changed since the nightly build.') + '</p>';
+      h += '<p class="small">Rosters, lineups and standings as Fantrax had them at <b>' + esc(U.leagueTime(live.at, { month: 'short', day: 'numeric' })) + '</b> (lineups for week ' + live.period + '). On game days they are read again every half hour, and every 15 minutes while games are on. ' +
+        (live.changes.length ? live.changes.length + ' change' + (live.changes.length > 1 ? 's' : '') + ' since the nightly update:' : 'Nothing changed since the nightly update.') + '</p>';
       if (live.changes.length) h += '<ul class="small">' + live.changes.map(function (c) { return '<li>' + live.describe(c) + '</li>'; }).join('') + '</ul>';
-      if (live.unknown.length) h += '<p class="small muted">' + live.unknown.length + ' rostered player' + (live.unknown.length > 1 ? 's are' : ' is') + ' new to Fantrax since the nightly build; they appear after the next build.</p>';
+      if (live.unknown.length) h += '<p class="small muted">' + live.unknown.length + ' rostered player' + (live.unknown.length > 1 ? 's are' : ' is') + ' new to Fantrax since the nightly update; they appear here after the next one.</p>';
     } else if (live.state === 'fail' || live.state === 'nightly') {
-      h += live.state === 'fail' ? '<p class="small bad">The latest Fantrax rosters could not be loaded' + (live.err ? ' (' + esc(live.err) + ')' : '') + '. Showing the rosters and standings from the nightly build' + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '.</p>'
-        : '<p class="small">Showing the rosters and standings from ' + (live.why === 'stale' ? 'the live job\'s last read' : 'the nightly build') + (U.fxText() ? ' (Fantrax, ' + esc(U.fxText()) + ')' : '') + '. ' +
-          (live.why === 'nokey' ? 'Live reads start once the league\'s Fantrax key is in place (below).' : live.why === 'stale' ? 'Nothing newer has come in since then.' : live.why === 'older' ? 'The live job\'s last Fantrax read (' + esc(live.fxAt.toLocaleString()) + ') isn\'t newer.' : live.why === 'period' ? 'The live job\'s last Fantrax read is from before the last lineup lock; the next one (within half an hour on a game day) brings the new lineups.' : 'Nothing newer has been published.') + '</p>';
+      h += live.state === 'fail' ? '<p class="small"' + (live.err ? ' title="' + esc(live.err) + '"' : '') + '><span class="bad">Today\'s newest rosters didn\'t load (no signal?).</span> You see the ones from ' + (U.fxText() ? '<b>' + esc(U.fxText()) + '</b>' : 'the nightly update') + '. "Check again" tries once more.</p>'
+        : '<p class="small">Rosters, lineups and standings as Fantrax had them at <b>' + (U.fxText() ? esc(U.fxText()) : 'the nightly update') + '</b>. ' +
+          (live.why === 'nokey' ? 'Newer ones during the day come once the commissioner has put the league\'s Fantrax key in place (below).' : live.why === 'stale' ? 'Nothing newer has come in since then.' : live.why === 'older' ? 'Fantrax is read every night, and on game days again every half hour (every 15 minutes while games are on).' : live.why === 'period' ? 'The new week\'s lineups come with the next read, within half an hour on a game day.' : 'They are read every night, and more often on game days.') + '</p>';
       if (U.fxStale()) h += live.meaning();
-      h += '<p class="small muted"><b>For the commissioner:</b> the site never calls Fantrax itself: its API needs a key (since Dec 16, 2026), and a key in a public page would be anyone\'s. With the key saved as the GitHub secret <code>FANTRAX_API_KEY</code>, the nightly build and the live scoreboard job (on game days) read Fantrax and publish what this page shows.' + (U.fxLag() > 30 ? ' The last Fantrax read is ' + esc(live.ago()) + ' old, so the key is probably missing or refused (steps in <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/COMMISSIONER.md" target="_blank" rel="noopener">docs/COMMISSIONER.md</a>).' : '') + '</p>';
+      h += '<details class="fine"' + (U.fxLag() > 30 ? ' open' : '') + '><summary>For the commissioner</summary><div class="small">Your visit never asks Fantrax anything: that needs the league\'s key, and a key on a public page would be everybody\'s. The key is saved on GitHub (the secret <code>FANTRAX_API_KEY</code>); the nightly update and the live scoreboard\'s job read Fantrax with it and publish what the site shows.' + (U.fxLag() > 30 ? ' The last Fantrax read is ' + esc(live.ago()) + ' old, so the key is probably missing or refused (steps in <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/COMMISSIONER.md" target="_blank" rel="noopener">docs/COMMISSIONER.md</a>).' : '') + '</div></details>';
     }
-    else if (live.state === 'off') h += '<p class="small">Live sync is off on this device.</p>';
-    else h += '<p class="small muted">Syncing…</p>';
-    h += '<p><button class="btn sm" data-live="sync">↻ Sync now</button> <button class="btn sm ghost" data-live="toggle">' + (U.store.get('liveOff', false) ? 'Turn live sync on' : 'Turn live sync off') + '</button> <a class="btn sm ghost" href="' + esc(FX.url) + '" target="_blank" rel="noopener">Open Fantrax ↗</a></p>';
+    else if (live.state === 'off') h += '<p class="small">This device shows the rosters of the nightly update and doesn\'t look for newer ones during the day.</p>';
+    else h += '<p class="small muted">Checking…</p>';
+    h += '<p><button class="btn sm" data-live="sync">Check again</button> <button class="btn sm ghost" data-live="toggle">' + (U.store.get('liveOff', false) ? 'Look for newer rosters during the day' : 'Only use the nightly update') + '</button> <a class="btn sm ghost" href="' + esc(FX.url) + '" target="_blank" rel="noopener">Open Fantrax ↗</a></p>';
     return h;
   };
 
