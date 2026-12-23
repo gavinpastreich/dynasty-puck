@@ -45,7 +45,7 @@ const T = {
   windows: [['Win-now weight', 'team', { Team: ['title window', /(Contender|Bubble|Not contending)$/, 'text'], 'Title odds': 'title odds' }]],
   picks: [['Picks value, R1–3', 'team', { 'Exp.': 'draft slot', '#1 pick': 'odds of the first pick', Record: ['record', null, 'text'], Playoffs: 'playoff odds' }]],
   deadline: [["Sellers' chips", 'team', { 'Title window': ['title window', null, 'text'], Title: 'title odds', Playoffs: 'playoff odds', 'Cap space': 'cap space' }],
-    ['Contenders with room', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }], ['Hometown discount', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }]],
+    ['Buyers with room', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }], ['Hometown discount', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }]],
   weekly: [['This week', 'team', { '#': 'place', 'W-L-T': ['record', null, 'text'], 'Win %': 'win %' }]],
   movers: [['What changed', 'player', { Value: 'dynasty value' }]],
   cap: [['Players', 'team', { '2026-27': [['cap hit'], ['cap space', /(-?\$\S+M) left/], ['cap space', /(\$\S+M) over/, 'over']], '2027-28': [['committed next season'], ['space next season', /(-?\$\S+M) left/]], Players: 'roster size' }],
