@@ -8,6 +8,7 @@ The first run started December 23, 01:22 UTC.
 2. **Cleaning up staging before a possible big update** (section 8): what to drop, what to change, which model changes are worth
    making. It ends in a short list the owner decides on. Nothing goes live from it by itself.
 3. Everything else in this plan, in order.
+4. Whatever usage is left after that: the look of the site, letting each person set it up their way, and everyday comfort (section 9).
 
 **To start a night, paste this:**
 
@@ -165,6 +166,24 @@ twenty players who move most.
 | 8.3 | Model changes worth trying, each tested on past seasons | L | Only what beats today's model, with a before-and-after list of players |
 | 8.4 | Code nobody uses any more: list it, take it out where a test proves it's unused | M | A smaller download, all checks pass |
 | 8.5 | One page for the owner: what I'd drop, change and keep, with links | S | Ready to say yes or no to, line by line |
+
+## 9. Making it your own, and everyday comfort (staging)
+
+Added December 23 at the owner's word: when the list is done and there is usage left, use it, on the look of the site, on letting each
+person set it up their way, and on small everyday improvements. Taken up alongside the other sections as helpers come free.
+
+| # | Idea | Why | Size |
+|---|---|---|---|
+| 9.1 | **Settings, on one page:** team, start page, dark / light / same as the phone, an accent in your team's color, text size, compact or roomy rows, the tabs at the bottom of a phone, times in your own time zone, what a tap on a name does | The choices exist in eight different places, or not at all | M |
+| 9.2 | **Take it with you:** one code or link that moves your whole setup (settings, favorites, My Page, watch list, notes, plans) to another device; reset to normal | Everything is kept on the device, so a new phone starts empty | M |
+| 9.3 | **Tables your way** (3.5): choose and order the columns, rows compact or roomy, kept for each table; save a set of filters under a name | The most used thing on the site | M |
+| 9.4 | **Your own notes and tags on players:** "untouchable", "shopping", "target", a private line of text; shown next to the name, a filter in every player table, and respected by the Trade Finder | Every manager keeps this list somewhere else today | M |
+| 9.5 | **Your categories:** say which ones you're giving up, and pickups and trade ideas weigh the rest | Punting is the league's most common strategy, and the site treats all 15 alike | M |
+| 9.6 | **Copy for the group chat:** the matchup, a trade, a lineup or a player as a few clean lines of text, next to the picture | The league lives in a group chat | S |
+| 9.7 | **Undo** after anything that removes or resets something, instead of "are you sure?" | Fewer questions, no lost lists | S |
+| 9.8 | **Back to where you were:** filters, open cards and the place on the page kept when you come back from a player | The most common annoyance on a phone | S |
+| 9.9 | **What's new:** the last changes to the site in plain words, once, with links; a page with all of them | Managers find new things by accident | S |
+| 9.10 | **Swipe or arrow keys** between weeks, teams and the players of a list | Fewer taps for the most common step | S |
 
 ## Ready for New Year's?
 
