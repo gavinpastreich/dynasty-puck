@@ -2851,35 +2851,49 @@
         cnt(U.qs('#aur-sall', box).checked ? null : s.pool); U.qs('#aur-sall', box).addEventListener('change', function () { cnt(); });   // the pool just worked out, first
         // a new first-season cap moves every budget by the same amount (what's typed stays an adjustment)
         var capIn = U.qs('[name="cap0"]', box), capOn = U.qs('[name="capsOn"]', box);
-        capIn.dataset.was = capIn.value;
+        capIn.dataset.was = capIn.value; var shift = 0;   // how far the budgets have moved with the cap
+        var bud = function (x) { var neg = /^\s*-/.test(x), m = parseM(String(x).replace(/^\s*-/, '')); return neg ? -m : m; };
         var moveBudgets = function () {
           var was = parseM(capIn.dataset.was), now = parseM(capIn.value);
-          if (capOn.checked && was >= 0 && now > 0 && now !== was) U.qsa('[data-sb]', box).forEach(function (i) { var neg = /^\s*-/.test(i.value), m = parseM(i.value.replace(/^\s*-/, '')); if (!isNaN(m)) i.value = inM((neg ? -m : m) + now - was); });
+          if (capOn.checked && was >= 0 && now > 0 && now !== was) { U.qsa('[data-sb]', box).forEach(function (i) { var m = bud(i.value); if (!isNaN(m)) i.value = inM(m + now - was); }); shift += now - was; }
           if (now > 0) capIn.dataset.was = capIn.value;
         };
         capIn.addEventListener('change', moveBudgets);
         var sf = U.qs('#aur-sf', box); sf._sp = { teams: s.teams, pool: s.pool.length }; sf.addEventListener('invalid', openFor, true); sf.addEventListener('click', function (e) { var b = e.target.closest('[data-rows]'); if (b) rulesRows(b); }); extFields(sf); sf.addEventListener('change', function (e) { if (e.target.name === 'why') setWhy(e.target.value === 'test'); else extFields(sf, e); }); sf.addEventListener('input', function (e) { extFields(sf, e); });
-        // a test: quick clocks and its own name filled in (all of it can still be changed), and straight to bidding
-        var realName = sf.elements.name.value;
+        // a test: quick clocks and its own name filled in (all of it can still be changed), and straight to bidding. What was
+        // typed for one kind is there again after a look at the other
+        var realName = sf.elements.name.value, SIDE = /^(name|aur-scalls|(openH|extH|extMax|nomT)U?|extMode|sleepOn|nomMode|maxLots|nomPerTeam)$/, side = {}, on = 'real';
         function setWhy(tst) {
+          var to = tst ? 'test' : 'real', v = formState(sf).v; if (to === on) return;
+          side[on] = { v: {} }; Object.keys(v).forEach(function (k) { if (SIDE.test(k)) side[on].v[k] = v[k]; }); on = to;
           U.qs('.aur-sbots', sf).hidden = !tst; sf.elements.name.value = tst ? 'Test auction' : realName; U.qs('#aur-scalls', sf).checked = !tst;
           var pb = U.qs('[data-rows="' + (tst ? 'test' : 'slow') + '"]', sf); pb.dataset.quiet = 1; rulesRows(pb); delete pb.dataset.quiet;
+          if (side[to]) { formPut(sf, side[to]); extFields(sf); }
         }
         if (hsh.q.test) { sf.elements.why.value = 'test'; setWhy(true); }
         // what you change is kept on this device until the auction is made (a tester set the bid time to 6 hours, looked at
         // another page and came back to 12): only what differs from HQ's numbers, never the password or the setup key
         var FK = hsh.q.test ? 'aur_form_t' : 'aur_form', base = formState(sf), said = U.qs('.aur-kept', sf);
-        var show = function (n) { said.hidden = !n; if (n) said.innerHTML = '<b>Your changes from before are still here</b> (' + plural(n, 'field') + '), kept on this device until you create the auction. <button type="button" class="btn sm ghost" data-si="formnew">Start again from HQ\'s numbers</button>'; };
+        var show = function (n, more) { said.hidden = !n; if (n) said.innerHTML = '<b>Your changes from before are still here</b> (' + plural(n, 'field') + '), kept on this device until you create the auction. ' + (more || '') + '<button type="button" class="btn sm ghost" data-si="formnew">Start again from HQ\'s numbers</button>'; };
         var kept = U.store.get(FK, null);
         if (kept && kept.v) {
-          formPut(sf, kept, kept.at === (s.asof || ''));
-          if (kept.at === (s.asof || '')) capIn.dataset.was = capIn.value; else moveBudgets();   // newer rosters: the budgets are HQ's new ones, moved by your cap
-          U.qs('.aur-sbots', sf).hidden = sf.elements.why.value !== 'test'; extFields(sf); show(Object.keys(kept.v).length + Object.keys(kept.r || {}).length);
+          var same = kept.at === (s.asof || ''), n0 = Object.keys(kept.v).length + Object.keys(kept.r || {}).length, more = '';
+          formPut(sf, kept, same); on = sf.elements.why.value; side = kept.side || {};
+          if (same) { shift = kept.shift || 0; if (kept.was) capIn.dataset.was = kept.was; }
+          moveBudgets();   // (a cap typed just before leaving hadn't moved them yet)
+          // newer rosters: the budgets are HQ's new ones, moved by your cap, and what you typed is the same difference from them
+          if (!same) U.qsa('[data-sb], [data-ss]', sf).forEach(function (i) {
+            var sb = i.dataset.sb, k = sb ? 'sb:' + sb : 'ss:' + i.dataset.ss; if (!(k in kept.v)) return;
+            var old = (kept.b || {})[k], d = old === undefined ? 0 : sb ? bud(kept.v[k]) - bud(old) - (kept.shift || 0) : kept.v[k] - old;
+            if (!d) { n0--; return; }   // (moved with the cap, not typed)
+            i.value = sb ? inM(bud(i.value) + d) : +i.value + d; more = 'HQ\'s rosters are newer now: budgets and open spots you typed are kept as the same difference from its new numbers. ';
+          });
+          U.qs('.aur-sbots', sf).hidden = on !== 'test'; extFields(sf); show(n0, more);
           if (kept.v['aur-sall'] !== undefined) cnt();
         }
         var keep = function () {
-          var now = formState(sf), d = { at: s.asof || '', v: {}, r: {} }, n = 0;
-          ['v', 'r'].forEach(function (g) { Object.keys(now[g]).forEach(function (k) { if (JSON.stringify(now[g][k]) !== JSON.stringify(base[g][k])) { d[g][k] = now[g][k]; n++; } }); });
+          var now = formState(sf), d = { at: s.asof || '', v: {}, r: {}, b: {}, side: side, shift: shift, was: capIn.dataset.was }, n = 0;   // (b: what HQ had for a budget or the spots)
+          ['v', 'r'].forEach(function (g) { Object.keys(now[g]).forEach(function (k) { if (JSON.stringify(now[g][k]) !== JSON.stringify(base[g][k])) { d[g][k] = now[g][k]; if (/^s[bs]:/.test(k)) d.b[k] = base[g][k]; n++; } }); });
           if (n) U.store.set(FK, d); else U.store.del(FK);
         };
         ['input', 'change', 'click'].forEach(function (e) { sf.addEventListener(e, function (ev) { if (e !== 'click' || ev.target.closest('[data-rows]')) setTimeout(keep, 0); }); });
