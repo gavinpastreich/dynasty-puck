@@ -14,6 +14,8 @@
      records.jsonl   one line per change: who, when, what (and the clock's own moves)
      access.json     password hashes, signed-in devices (hashes of their keys), the setup key's hash
      refused.jsonl   moves the rules refused (the last 5,000), for questions afterwards
+     setup.json      a test auction's setup, for starting it over
+     reports.jsonl   problems managers reported from the room (the last 2,000)
      backups/        a copy of the auction every 10 minutes it changed (the last 300) and before any restore
      alive           the time the server last ran: after a gap of more than --down-pause-secs (default 60) at a
                      start, the auction is paused at that time, so nobody loses a lot while the server was down
@@ -32,6 +34,7 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
+require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-bots.js'));   // A.botStep: the computer's teams in a test auction
 const VERSION = '2026-12-18';
 
 const argv = process.argv.slice(2);
@@ -57,7 +60,7 @@ const SESSION_DAYS = 120, SESSIONS_PER_TEAM = 30;
 fs.mkdirSync(path.join(DIR, 'backups'), { recursive: true, mode: 0o700 });
 const F = (n) => path.join(DIR, n);
 let lastBackupV = 0, lastBackupAt = 0;   // the last timed backup (set before anything can call backup())
-const F_STATE = F('state.json'), F_BASE = F('base.json'), F_REC = F('records.jsonl'), F_ACC = F('access.json'), F_REF = F('refused.jsonl'), F_ALIVE = F('alive');
+const F_STATE = F('state.json'), F_BASE = F('base.json'), F_REC = F('records.jsonl'), F_ACC = F('access.json'), F_REF = F('refused.jsonl'), F_ALIVE = F('alive'), F_SETUP = F('setup.json'), F_REP = F('reports.jsonl');
 
 // ------------------------------------------------------------------ small helpers
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
@@ -222,7 +225,7 @@ setInterval(() => { const now = nowMs(); hits.forEach((a, k) => { const b = a.fi
 // ------------------------------------------------------------------ live: the event stream
 const streams = new Set();   // {res, t, c, sid}
 const tickets = new Map();   // ticket -> {sid, exp}
-function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; return v; }
+function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) v.reports = reports; return v; }
 // the heartbeat on every live stream (below). Each change on a stream says so (hb), so a room knows from the first message
 // that a quiet stream is a dead one
 const HB_MS = 10000;
@@ -308,6 +311,20 @@ function act(sess, a, ip) {
   }
   return res;
 }
+// ------------------------------------------------------------------ a test auction's computer players
+// the teams the computer plays: in a test auction with that setting on, every team no device is signed in to
+function botTeams() {
+  if (!S || !S.settings.test || !S.settings.bots) return [];
+  const on = {}; Object.keys(acc.sessions).forEach((k) => { if (acc.sessions[k].t) on[acc.sessions[k].t] = 1; });
+  return S.teams.map((x) => x.t).filter((t) => !on[t]);
+}
+const botMem = {};
+setInterval(() => {
+  if (!S || !S.settings.test || !S.settings.bots || S.status !== 'live' || S.paused || disk) return;
+  try { A.botStep(S, nowMs(), botTeams(), botMem, (t, a) => act({ t, c: 0 }, a, 'computer').ok); } catch (e) { console.error('computer players:', e.stack || e); }
+}, 500).unref();
+// problems managers report from the room: kept outside the auction's own record, for the commissioner
+let reports = 0; try { reports = fs.readFileSync(F_REP, 'utf8').split('\n').filter(Boolean).length; } catch (e) { /* none yet */ }
 // keep refused.jsonl to its last 5,000 lines
 setInterval(() => { try { const l = fs.readFileSync(F_REF, 'utf8').split('\n').filter(Boolean); if (l.length > 6000) fs.writeFileSync(F_REF, l.slice(-5000).join('\n') + '\n'); } catch (e) { /* none yet */ } }, 36e5).unref();
 
@@ -418,6 +435,7 @@ const routes = {
     if (fs.existsSync(F_REC)) fs.renameSync(F_REC, F('records-' + stamp() + '.jsonl'));
     fs.writeFileSync(F_REC, '');
     writeAtomic(F_BASE, JSON.stringify(strip(N)));
+    if (N.settings.test) writeAtomic(F_SETUP, JSON.stringify(b.setup)); else fs.rmSync(F_SETUP, { force: true });   // (a test can be started over)
     S = N; saveAcc(); saveState(); backup('setup'); AL.newAuction();   // a new auction starts with no alerts set: every team turns its own on
     streams.forEach((c) => { try { c.res.end(); } catch (e) { /* gone */ } }); streams.clear();
     const token = newSession(null, true, req), resp = { ok: true, passwords: pws, commishPassword: cpw, token, me: { t: null, c: true } };
@@ -433,7 +451,10 @@ const routes = {
     if (peek(kT, 8, 9e5) || peek(kIp, 40, 9e5)) return send(res, 429, { ok: false, err: 'Too many wrong passwords from here: wait 15 minutes, or ask the commissioner for a new one' });
     const good = isC ? pwOk(acc.commish, b.password) : pwOk(acc.teams[team], b.password);
     if (!good) { limited(kT, 8, 9e5); limited(kIp, 40, 9e5); return send(res, 403, { ok: false, err: 'Wrong password for ' + (isC ? 'the commissioner' : A.name(S, team)) }); }
+    const wasBot = !isC && botTeams().indexOf(team) >= 0;
     const token = newSession(isC ? null : team, isC, req);
+    // a test: the computer played this team until now. Its private maxes go; the players it leads or won stay
+    if (wasBot) { Object.keys(S.maxes[team] || {}).forEach((pid) => { act({ t: team, c: 0 }, { type: 'max', pid, amt: 0 }, ip); }); broadcast(); }
     send(res, 200, { ok: true, token, me: { t: isC ? null : team, c: isC } });
   },
   'POST /api/elevate': async (req, res, sess, ip) => {
@@ -514,6 +535,22 @@ const routes = {
     }
     send(res, r.ok ? 200 : r.disk ? 503 : 409, { ok: r.ok, err: r.err, v: S.v, view: viewFor(sess.t, sess.c) });
   },
+  // "Report a problem" in the room: what the manager wrote, with the page, the time and what the room was showing
+  'POST /api/report': async (req, res, sess) => {
+    if (!sess) return send(res, 401, { ok: false, err: 'Your sign-in ended: sign in again' });
+    if (sess.w) return send(res, 403, { ok: false, err: 'This is a view-only link: sign in as your team to send a report' });
+    if (limited('rep:' + sess.sid, 10, 6e5)) return send(res, 429, { ok: false, err: 'That\'s a lot of reports: wait ten minutes' });
+    const b = await body(req, 16384), cut = (x, n) => (typeof x === 'string' ? x.trim().slice(0, n) : '');
+    const text = cut(b.text, 2000); if (!text) return send(res, 400, { ok: false, err: 'Write what went wrong first' });
+    const r = { at: nowMs(), t: sess.t || null, c: sess.c ? 1 : 0, text, page: cut(b.page, 80), live: cut(b.live, 20), err: cut(b.err, 200), size: cut(b.size, 20), ua: String(req.headers['user-agent'] || '').slice(0, 160), v: S.v };
+    try {
+      let l = []; try { l = fs.readFileSync(F_REP, 'utf8').split('\n').filter(Boolean); } catch (e) { /* the first */ }
+      l.push(JSON.stringify(r)); if (l.length > 2000) l = l.slice(-2000);
+      writeAtomic(F_REP, l.join('\n') + '\n'); reports = l.length;
+    } catch (e) { return send(res, 503, { ok: false, err: 'The server couldn\'t save that: tell the commissioner another way' }); }
+    streams.forEach((c) => { if (c.c) try { push(c); } catch (e) { /* the next change tells it */ } });
+    send(res, 200, { ok: true });
+  },
   // alerts with the room closed: this team's devices, email and choices (alerts.js)
   'GET /api/alerts': (req, res, sess) => {
     if (!sess || !sess.t) return send(res, sess ? 403 : 401, { ok: false, err: 'Sign in as your team to set up alerts' });
@@ -585,6 +622,28 @@ const routes = {
     acc.commish = setPw(nw);
     const n = dropSessions((s, k2) => s.c && k2 !== sess.sid, 'the commissioner password was changed');   // other commissioner sign-ins end
     saveAcc(); send(res, 200, { ok: true, signedOut: n });
+  },
+  // a test auction started over: the setup as it was, with the settings as they are now; the teams keep their passwords and sign-ins
+  'POST /api/test-reset': async (req, res, sess) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    if (!S.settings.test) return send(res, 409, { ok: false, err: 'This is the real auction, not a test: it can\'t be started over with one tap' });
+    const setup = readJson(F_SETUP, null);
+    if (!setup) return send(res, 409, { ok: false, err: 'The setup of this test wasn\'t kept: set it up again from the setup page' });
+    const at = nowMs(), set = JSON.parse(JSON.stringify(S.settings));
+    if (set.startAt && set.startAt <= at) set.startAt = 0;
+    if (set.callsBy && set.callsBy <= at) set.callsBy = 0;
+    let N; try { N = A.create(Object.assign({}, setup, { settings: set }), at); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
+    backup('before-test-reset');
+    N.created = Math.max(at, S.created + 1); N.v = Math.max(N.v, S.v) + 1; N._rn = 0;
+    fs.renameSync(F_REC, F('records-' + stamp() + '.jsonl')); fs.writeFileSync(F_REC, '');
+    writeAtomic(F_BASE, JSON.stringify(strip(N)));
+    S = N; saveState(); AL.reset(); moved.clear(); broadcast();
+    send(res, 200, { ok: true, v: S.v });
+  },
+  'GET /api/reports': (req, res, sess) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    let l = []; try { l = fs.readFileSync(F_REP, 'utf8').split('\n').filter(Boolean).slice(-500).map((x) => JSON.parse(x)).reverse(); } catch (e) { /* none yet */ }
+    send(res, 200, { ok: true, reports: l });
   },
   'GET /api/backups': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });

@@ -8,6 +8,9 @@ one-page auction-day card for the commissioner as its third page (leave that pag
 secret). Rebuild it with `python3 tools/guide/build_auction_guide.py` after the room's pages or rules change: it takes its own
 screenshots from a test auction, and the numbers in it come from `config/league.json` and the room's defaults.
 
+**To try it with people, free:** [`AUCTION_TEST_NIGHT.md`](AUCTION_TEST_NIGHT.md): a test auction from your own computer or a GitHub
+Codespace, with the computer playing the teams nobody has signed in to.
+
 The room is three parts:
 
 | Part | File | What it does |
@@ -200,6 +203,22 @@ up at once; the roster-spot reserve; the hometown discount percent and floor; th
 start time.
 
 Every settings change is in the public history.
+
+### A test auction
+
+"What is it for?" on the setup form: the real auction, or a **test**. A test is the same room with quick clocks filled in (8 players up
+at once, 3 minutes each, at least 45 seconds after a bid), and:
+
+- every page says it's a test; which one it is can't be changed after it's set up;
+- the computer plays every team no device is signed in to, by the same rules and with HQ's price estimates give or take a quarter
+  (`assets/js/auction-bots.js`, the same players as the practice room). Signing in to a team takes it over: its players and money stay,
+  the computer's private maxes go. Commissioner → "This test" stops or starts them. In a real auction they never play, whatever the setting;
+- the Room page has a list of **things to try** that ticks itself;
+- **Start the test over** puts every player and budget back, with the settings as they are now. Passwords and sign-ins stay, and a
+  backup is kept.
+
+**Report a problem** is on every auction page, in tests and in the real auction. The commissioner reads the reports on the
+Commissioner page; they aren't part of the auction's public history.
 
 ### Fixing things
 
@@ -512,6 +531,8 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list and choices (see Alerts) |
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore |
 | `alive` | when the server last ran |
+| `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
+| `reports.jsonl` | problems managers reported from the room (the last 2,000) |
 
 ## Auction-day runbook
 
@@ -565,6 +586,10 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
+- `node tools/test/check_auction_testnight.js`: a test auction on the server (42 checks, 20 seconds): the computer's teams, a team handed over at
+  sign-in, reports, starting over, none of it in a real auction, and `test-night.js` with a stand-in for `cloudflared`.
+- `node tools/test/auction_testnight_browser_check.js` (Playwright, 40 seconds): the evening itself, from the printed link to a report read by the
+  commissioner and a second round.
 - `node tools/test/check_auction_core.js`: the rules. 464 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
