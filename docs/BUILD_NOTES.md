@@ -3911,6 +3911,8 @@ Test for all of it: `tools/test/tradepages_check.js` (phone), with the sums in `
 - **One cap rule for trade ideas**, `DP.tradeCap(team, gets, sends)` in pages-trade.js: a deal can't put a team over the cap on the day (`space`), nor leave
   it over once its injured players are back (`low`), unless it is over then without the deal too and the deal doesn't make that worse (`still`). Those stay
   in and say so. "Search every team" and the badges of the other two lists use it; a red badge = over on the day, a yellow one = over with IR back.
+  Once a deal can only be for next season (`E.nextOnly()`: trades closed, or the season over) it is next season's cap with the contracts signed for it
+  (`y` in the result says which), as the Trade Machine's "In short" has it. Test: `tools/test/tradelate_check.js`.
 - **"Search every team" works out every fair deal once** (`pool()` in pages-dealkit.js, `S.all`: 73 to 370 a team, half a second at most on a computer) and each choice picks from
   those. Before, each team's best 14 were taken before the caps were looked at, so "Anything" could say "no deal" where "Draft picks" had two.
 - **"Balance it"** (`balancer()`) offers a piece only when the deal with it is Fair by the badge above it (`Fair` = the two sides within 10% of their

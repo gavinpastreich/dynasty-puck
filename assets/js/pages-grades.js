@@ -60,6 +60,7 @@
   function grade(rows, k, lowGood) {
     var has = rows.filter(function (r) { return r[k] !== null && r[k] !== undefined; });
     var sorted = has.slice().sort(function (a, b) { return lowGood ? a[k] - b[k] : b[k] - a[k]; }), n = sorted.length;
+    if (n > 1 && Math.abs(sorted[0][k] - sorted[n - 1][k]) < 1e-9) return;   // everybody level tells nobody apart: a new season gave all 14 an A for the waiver wire on no adds
     sorted.forEach(function (r) {
       var rank = 1 + sorted.filter(function (o) { return lowGood ? o[k] < r[k] - 1e-9 : o[k] > r[k] + 1e-9; }).length, p = n > 1 ? (rank - 1) / (n - 1) : 0;
       var L = LET.filter(function (x) { return p < x[0]; })[0];
