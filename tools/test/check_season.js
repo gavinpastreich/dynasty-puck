@@ -913,11 +913,11 @@ ok(['magic', 'rounds', 'random', 'trophies', 'carriers'].every((k) => DP.WIDGETS
   const BF = DP.breakoutData(DP.depthLog || null, { maxAge: 99, fa: true });
   ok(BF.length > 10 && BF.every((x) => !x.p.gm) && BF.some((x) => x.p.age > 26), `breakout signal for free agents of any age: ${BF.length}`);
 }
-// ---- Rankings Hub: ranks are permutations, consensus = the mean of the four season ranks
+// ---- Rankings Hub: ranks are permutations, consensus = the mean of the three season ranks
 {
   const R = DP.rankingsData(E.baseSim(), null), n = E.teams.length;
-  ['ptsR', 'eloR', 'poR', 'dvR'].forEach((k) => ok(R.map((r) => r[k]).sort((a, b) => a - b).join() === Array.from({ length: n }, (_, i) => i + 1).join(), `rankings: ${k} is 1..${n}`));
-  ok(R.every((r) => near(r.cons, (r.ptsR + r.pwR + r.eloR + r.poR) / 4, 1e-9)), 'rankings: consensus = average of standings, power, Elo, playoffs');
+  ['ptsR', 'pwR', 'poR', 'dvR'].forEach((k) => ok(R.map((r) => r[k]).sort((a, b) => a - b).join() === Array.from({ length: n }, (_, i) => i + 1).join(), `rankings: ${k} is 1..${n}`));
+  ok(R.every((r) => near(r.cons, (r.ptsR + r.pwR + r.poR) / 3, 1e-9)), 'rankings: consensus = average of standings, power, playoffs');
   ok(R.every((r, i) => !i || R[i - 1].cons <= r.cons), 'rankings: ordered by consensus');
 }
 // ---- Category Outlook: chances are probabilities and balance across the league (each pairing counted from both sides)

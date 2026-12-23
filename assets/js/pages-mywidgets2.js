@@ -40,7 +40,7 @@
       });
     } });
 
-  reg('elo', { name: 'Elo ratings', ic: '📐', cat: 'league', ns: [5, 8, 14], n: 8, desc: 'Every team rated from its weekly results alone (everyone started at 1,500).', link: function () { return '#/elo'; },
+  reg('elo', { name: 'Elo ratings', ic: '📐', cat: 'league', ns: [5, 8, 14], n: 8, desc: 'Every team rated from its weekly results alone (everyone started at 1,500).', link: function () { return '#/power'; },
     render: function (box, o) {
       var D = DP.eloData ? DP.eloData() : null;
       if (!D || !D.weeks.length) { box.innerHTML = H.list([], 'After the first week.'); return; }

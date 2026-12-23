@@ -379,8 +379,8 @@ if (PART) (async () => {
   ok(await page.evaluate(() => /Carried by/.test(document.querySelector('#t-carry').innerText) && document.querySelectorAll('#t-carry tbody tr').length === 14), 'team hub: category carriers');
   ok(await page.evaluate(() => !DP.values || !!document.querySelector('#t-troph .tro') || document.querySelector('#t-troph').hidden), 'team hub: trophy case line');
   ok(await page.evaluate(() => !DP.simPreFor || !DP.simPreFor(DP.simPre) || DP.E.version > 1 || !!(DP.E._bsim && DP.E._bsim.pre)), 'boot: the precomputed season simulation is used when it matches');
-  await go('elo', 4000);
-  ok(await page.evaluate(() => document.querySelectorAll('.pwlist li').length === DP.E.teams.length && !!document.querySelector('#elo-chart svg') && document.querySelectorAll('.luckbars').length === DP.E.teams.length), 'elo & luck: ratings, chart and luck table');
+  await go('power', 7000);
+  ok(await page.evaluate(() => { const n = DP.E.teams.length; return document.querySelectorAll('.pwlist li').length === n && document.querySelectorAll('#pw-luck .luckbars').length === n && document.querySelectorAll('#pw-all .rkhub tbody tr').length === n && document.querySelectorAll('.rkhub .rk-n.top').length >= 9; }), 'power rankings: the list, every ranking side by side, schedule luck');
   await page.evaluate(() => { location.hash = '#/player/' + encodeURIComponent(DP.E.P.filter((p) => p.gm && p.ct === 'MNR').sort((a, b) => b.DV - a.DV)[0].id); }); await page.waitForTimeout(3000);
   ok(await page.evaluate(() => !!document.querySelector('.dvr .dvr-r') && /Floor/.test(document.querySelector('.dvr').innerText) && /Ceiling/.test(document.querySelector('.dvr').innerText)), 'player page: dynasty floor and ceiling');
   await page.evaluate(() => { location.hash = '#/player/' + encodeURIComponent(DP.E.P.filter((p) => p.gm && !p.G && p.age < 22 && DP.devCurve(p)).sort((a, b) => b.DV - a.DV)[0].id); }); await page.waitForTimeout(3000);
@@ -398,8 +398,6 @@ if (PART) (async () => {
   ok(await page.evaluate(() => [...document.querySelectorAll('#v-t th')].some((t) => /Floor – ceiling/.test(t.innerText))), 'trade value chart: floor and ceiling column');
   await go('outlook', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('.olk tbody tr').length === DP.E.teams.length && document.querySelectorAll('.olk tbody td.olc').length === DP.E.teams.length * 15), 'category outlook: the heatmap');
-  await go('rankings', 6000);
-  ok(await page.evaluate(() => document.querySelectorAll('.rkhub tbody tr').length === DP.E.teams.length && document.querySelectorAll('.rkhub .rk-n.top').length >= 9), 'rankings hub: every team, every ranking');
   await go('breakout', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('#bo-t tbody tr').length > 10), 'breakout watch: the table');
   ok(await page.evaluate(() => [...document.querySelectorAll('#bo-t th')].some((t) => /Ice vs LY/.test(t.innerText))), 'breakout watch: the ice time column');

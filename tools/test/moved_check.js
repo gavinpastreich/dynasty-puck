@@ -16,6 +16,7 @@ const CASES = [
   ['stacks', 'schedule'], ['stacks?all=1', 'schedule'], ['leaders', 'players'], ['leaders?view=teams', 'players'],
   ['nhlteams', 'schedule?tab=opp'], ['nhlteams?v=stats', 'schedule?tab=opp'], ['adp', 'values'],
   ['scout', 'matchup', '#m-beat', 'Lineup to beat'], ['scout?team=CGN&w=15', 'matchup?a=CGN&w=15', '#main .stats', 'Colganites'],
+  ['rankings', 'power', '#pw-all', 'Every ranking side by side'], ['elo', 'power', '#pw-luck', 'Schedule luck'],
   ['season', 'playoffs'], ['season?n=500&po=6&noise=2', 'playoffs?n=500&po=6&noise=2', '#po-again #s-table tbody', '%'],
   ['scenarios', 'race', '#rc-whatif', 'What if these teams win?'], ['path?team=CGN&n=500', 'deadline?team=CGN&n=500', '#dl-path', 'Which one player would help most?'],
   ['punt', 'cats?view=mine'], ['punt?p=Hit,PIM&team=CGN', 'cats?view=mine&team=CGN'],

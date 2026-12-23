@@ -1924,3 +1924,5 @@ tr.cutline td { border-bottom: 2px solid var(--accent); }
 .mu-alt { margin: 0 0 var(--s-3); } .mu-alt li { display: block; border-bottom: 0; padding: 2px 0; } .mu-alt li b { display: inline-block; min-width: 34px; }
 .mu-tags { display: flex; flex-wrap: wrap; gap: 4px 14px; } .mu-tags > span { min-width: 0; }
 .mu-side { display: grid; gap: var(--s-4); align-content: start; min-width: 0; } .mu-side #m-them:empty { display: none; } .mu-side #m-them > .card { margin-top: 0; }
+/* Power Rankings: the table that fills in late keeps its place */
+.pw-all:not(:has(table)) { min-height: calc(var(--n, 14) * 38px + 40px); } .pw-all > p { padding: 0 var(--s-4) var(--s-3); }

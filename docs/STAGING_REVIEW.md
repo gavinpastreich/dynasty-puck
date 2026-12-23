@@ -38,6 +38,8 @@ A page that was merged comes back by undoing the commit named here.
 | Scenario Builder | The card "What if these teams win?" on the Playoff Race | the same commit |
 | Title Path | The card "Which one player would help most?" on Trade Deadline | the same commit |
 | Opponent Scouting | On Weekly Matchup: "Lineup to beat ..." and their season so far, next to the categories. One headline chance, with both best lineups; the chance against the lineup they have set in Fantrax is a line under it | undo "Opponent Scouting joins the Weekly Matchup" |
+| Rankings Hub | The card "Every ranking side by side" on Power Rankings, under the list (the list answers the question; the table fills in a moment later). The consensus is the average of three ranks now: standings, power, playoff odds | undo "Rankings Hub and Elo & Luck join the Power Rankings" |
+| Elo & Luck | "Schedule luck" is a card on Power Rankings. The Elo ratings stay as a My Page block | the same commit |
 <!-- built-end -->
 
 ## Every page
@@ -97,9 +99,9 @@ Merges and drops are in bold. The page names are links.
 | [Standings](https://gavinpastreich.github.io/dynasty-puck/staging/#/standings) | Where does everybody stand? | Keep, trim | The two division tables show the same teams a second time. |
 | [Playoff Race](https://gavinpastreich.github.io/dynasty-puck/staging/#/race) | Whose results help me this week? | Keep, takes in Scenario Builder | "Who to cheer for" is something no other page or app gives you. |
 | [Playoff Picture](https://gavinpastreich.github.io/dynasty-puck/staging/#/playoffs) | Who gets in, and who plays whom? | Keep, takes in Season Sim | The bracket plus every team's chances round by round. |
-| [Rankings Hub](https://gavinpastreich.github.io/dynasty-puck/staging/#/rankings) | Who is really the best team? | **Merge into Power Rankings** | One table made from the other rankings. It belongs on top of them. |
+| [Rankings Hub](https://gavinpastreich.github.io/dynasty-puck/staging/#/rankings) | Who is really the best team? | **Merge into Power Rankings** (done on staging) | One table made from the other rankings. It belongs on top of them. |
 | [Power Rankings](https://gavinpastreich.github.io/dynasty-puck/staging/#/power) | Who is the best team right now, and why? | Keep, takes in two pages | The version with a sentence about each team, ready for the chat. |
-| [Elo & Luck](https://gavinpastreich.github.io/dynasty-puck/staging/#/elo) | Who is the best team by results only? | **Merge into Power Rankings** | A third ranking in nearly the same order. It called 50 of 70 matchups (71%), about the same as the site's own odds (56 of 77, 73%). The schedule luck table moves over. |
+| [Elo & Luck](https://gavinpastreich.github.io/dynasty-puck/staging/#/elo) | Who is the best team by results only? | **Merge into Power Rankings** (done on staging) | A third ranking in nearly the same order. It called 50 of 70 matchups (71%), about the same as the site's own odds (56 of 77, 73%). The schedule luck table moves over. |
 | [Rivalries](https://gavinpastreich.github.io/dynasty-puck/staging/#/rivals) | Which teams do I always beat, or never beat? | Keep, takes in Tale of the Tape | Fun, and quick to read. |
 | [Tale of the Tape](https://gavinpastreich.github.io/dynasty-puck/staging/#/tape) | How do two teams compare? | **Merge into Rivalries** | Both list the real meetings between two teams. |
 | [Record Book](https://gavinpastreich.github.io/dynasty-puck/staging/#/records) | What are the season's records? | Keep, takes in two pages | Home for everything that is just for bragging. |

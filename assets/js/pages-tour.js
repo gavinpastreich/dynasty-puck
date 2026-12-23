@@ -53,8 +53,7 @@
     ]],
     ['For fun', 'Bragging rights, with receipts.', [
       ['weekly', '🗞️', 'The Weekly', 'An auto-written recap of every finished week, shareable as an image.'],
-      ['elo', '📐', 'Elo & Luck', 'Ratings from results alone, and how much the schedule has helped or hurt each team.'],
-      ['power', '⚡', 'Power Rankings', 'Every team ranked each week from the results, with movement and a line on each.'],
+      ['power', '⚡', 'Power Rankings', 'Every team ranked each week, with movement and a line on each, every other ranking next to it, and who has had a lucky schedule.'],
       ['rivals', '⚔️', 'Rivalries', 'The standings race and who has whose number in all-play.'],
       ['records', '📚', 'Record Book', 'Best weeks, biggest wins, streaks and individual highs.'],
       ['grades', '📝', 'GM Report Cards', 'Every GM graded on results, lineup calls, pickups, trades and roster value.'],
