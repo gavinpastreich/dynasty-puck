@@ -151,7 +151,10 @@
     var b = p && p.dob ? Date.parse(p.dob + 'T12:00:00Z') : NaN;
     return isNaN(b) ? (p ? p.age : null) : ((DP.E ? DP.E.now() : new Date()).getTime() - b) / (365.2425 * 864e5);
   };
-  U.teamName = function (code) { return (DP.E && DP.E.teamName[code]) || code || 'Free agent'; };
+  // names, colors and letters as they were in an earlier season ({code: {n, c, a}}), while fn runs (the Record Book's past seasons)
+  var back = null;
+  U.asTeams = function (T, fn) { var was = back; back = T || null; try { return fn(); } finally { back = was; } };
+  U.teamName = function (code) { return (back && back[code] && back[code].n) || (DP.E && DP.E.teamName[code]) || code || 'Free agent'; };
   // a Fantrax move label with a team code in brackets ("2027 R1 (mertin)") gets the team's name ("2027 R1 (Ulysses' Dynasty)")
   U.fxLabel = function (s) {
     return String(s == null ? '' : s).replace(/\(([^()]+)\)\s*$/, function (all, c) { return DP.E && DP.E.teamName[c] ? '(' + DP.E.teamName[c] + ')' : all; });
@@ -169,6 +172,7 @@
   // team colors and badge letters come from config/league.json (teams[].color / .abbr); a team without one gets a neutral grey
   var tstyle = null, tfor = null;
   function ts(code) {
+    if (back && back[code]) return { color: back[code].c, abbr: back[code].a, name: back[code].n };
     if (!tstyle || tfor !== DP.meta) { tstyle = {}; tfor = DP.meta; ((DP.meta && DP.meta.gms) || []).forEach(function (g) { tstyle[g.code] = g; }); }
     return tstyle[code] || {};
   }

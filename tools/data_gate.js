@@ -138,6 +138,7 @@ const extras = {   // DP key -> its rows
     ['players valued tonight', Object.values(x.p || {}).filter((p) => Number.isFinite((p.v || [])[(p.v || []).length - 1])).length, 0.6]],
   simPre: (x) => [['teams', len(x.res), 0.9, true], ['odds', (x.res || []).filter((r) => [r.W, r.po, r.champ].every(Number.isFinite)).length, 0.9, true]],
   streaks: (x) => [['skaters', len(x.sk), 0.8], ['goalies', len(x.gk), 0.7]],
+  seasons: (x) => [['past seasons', len(x), 0.9]],
   wjcLog: (x) => [['players with games', len(x.now.s) + len(x.now.g), 0.8], ['game days', len(x.days), 0.9]],
   gl: (x) => [['game lines', sum(Object.values(x).map((t) => sum(Object.values(t.p || {}).map(len)))), 0.95]],
 };
@@ -163,10 +164,11 @@ const groups = (R) => [
   ['aging curves', ['data/aging.js', 'raw/nhl-history']],
   ['comps', ['data/comps.js']],
   ['World Juniors nights', ['data/wjclog.js', R + '/wjc']],
+  ['past seasons', ['data/seasons.js', 'data/seasons', 'raw/seasons']],
 ];
 const CORE = 'players, rosters and stats';
 /** Every path the nightly commits (refresh-data.yml "Commit if data changed"). */
-const published = (R) => ['data', 'raw/nhl-history', 'tools/research/injuries.json', 'tools/research/depth.json', 'tools/build_report.txt']
+const published = (R) => ['data', 'raw/nhl-history', 'raw/seasons', 'tools/research/injuries.json', 'tools/research/depth.json', 'tools/build_report.txt']
   .concat(['fantrax', 'weekly', 'prospects', 'draft', 'values', 'depth', 'avail', 'rosters', 'gamelog', 'cor', 'startgoalies', 'wjc', 'moneypuck'].map((d) => R + '/' + d));
 
 /** Compares two sides (each {list, read}) -> [{group, file, msg, hard}]; hard = never let through. */

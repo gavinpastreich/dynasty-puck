@@ -25,12 +25,14 @@
   function line(p, l) {   // [GP, G, A, PIM, SOG, STP, Hit, Blk, Tk, Cor]; goalies [GP, W, GA, SA, SHO, TOI, SVx?]
     return p.G ? n1(l[1], 'win') + ' in ' + n1(l[0], 'game') + (l[3] ? ', ' + U.rate(U.gSv(l)) + ' save percentage' : '') + (l[4] ? ', ' + n1(l[4], 'shutout') : '') : n1(l[1], 'goal') + ' and ' + n1(l[2], 'assist') + ' in ' + n1(l[0], 'game');
   }
-  var plain = function (x) { return typeof x === 'string' ? x : (x || []).map(function (y) { return typeof y === 'string' ? y : y.p ? y.p.n : y.t ? tn(y.t) : y.s; }).join(''); };
+  var plain = function (x) { return typeof x === 'string' ? x : (x || []).map(function (y) { return typeof y === 'string' ? y : y.p ? y.n || y.p.n : y.t ? y.n || tn(y.t) : y.s; }).join(''); };
   var linked = function (x) {
     return typeof x === 'string' ? esc(x) : (x || []).map(function (y) {
-      return typeof y === 'string' ? esc(y) : y.p ? ui.plink(y.p) : y.t ? '<a href="' + U.hash('team', y.t) + '">' + esc(tn(y.t)) + '</a>' : '<a href="' + U.hash('weekly', null, { w: y.w }) + '">' + esc(y.s) + '</a>';
+      return typeof y === 'string' ? esc(y) : y.n ? old(y) : y.p ? ui.plink(y.p) : y.t ? '<a href="' + U.hash('team', y.t) + '">' + esc(tn(y.t)) + '</a>' : '<a href="' + U.hash('weekly', null, { w: y.w }) + '">' + esc(y.s) + '</a>';
     }).join('');
   };
+  // a name in a season that is over (data/seasons): a link while the league still knows the player or the team, under the name of then
+  function old(y) { var E = DP.E, p = y.p && E.byId[y.p]; return p ? '<a href="' + U.hash('player', y.p) + '">' + esc(y.n) + '</a>' : y.t && E.rosters[y.t] ? '<a href="' + U.hash('team', y.t) + '">' + esc(y.n) + '</a>' : esc(y.n); }
   function wk(n, low) { return { w: n, s: (low ? 'week ' : 'Week ') + n }; }
 
   // ------------------------------------------------------------ what the cards read
@@ -292,7 +294,7 @@
   function cardHtml(c, me) { return '<section class="card yr-card" id="yr-' + c.id + '"><h2>' + esc(c.title) + shareBtn(c) + '</h2><p class="small muted yr-sub">' + esc(c.sub) + '</p>' + inner(c, me) + '</section>'; }
   // the same card for DP.shareCard: words instead of parts
   function picture(c) {
-    var o = { title: c.title, sub: c.sub, accent: c.accent, link: '#/records?view=review' + (c.t ? '&team=' + encodeURIComponent(c.t) : '') };
+    var o = { title: c.title, sub: c.sub, accent: c.accent, link: '#/records?view=' + (c.season ? 'past&season=' + c.season : 'review') + (c.t ? '&team=' + encodeURIComponent(c.t) : '') };
     o.rows = c.rows.map(function (r) { var x = Object.assign({}, r); ['text', 'sub'].forEach(function (k) { if (r[k] !== undefined) x[k] = plain(r[k]); }); return x; });
     if (o.rows.some(function (r) { return /Dynasty value|in dynasty value/.test(r.sub || ''); })) o.rows.push({ kind: 'text', flat: 1, muted: 1, text: 'Dynasty values are this site\'s estimates.' });
     return o;
@@ -329,6 +331,112 @@
           C[k] = CARD[k](y); if (C[k]) grid.insertAdjacentHTML('beforeend', cardHtml(C[k], me));
         }, function () { wait.outerHTML = '<p class="small muted" id="yr-end">From the weekly results, the locked lineups, the Fantrax log and the nightly values on this site. Updated every night' + (y.champ ? '' : '; the final table, the playoffs and the champion join it when they are settled') + '.</p>'; }, alive);
       });
+    });
+  };
+
+  // ------------------------------------------------------------ a season that is over (data/seasons/<season>.js, tools/season_book.js)
+  DP.loadBook = function (season, done) {
+    var has = function () { return (DP.seasonBook || {})[season] || null; };
+    if (has()) return done(has());
+    U.dataFile('data/seasons/' + season + '.js', function () { done(has()); });
+  };
+  // its cards, as they were when it ended, in box; t: the team whose year is shown; pick: told when another team is chosen
+  DP.bookView = function (box, season, t, pick) {
+    box.innerHTML = '<p class="muted small">Loading ' + esc(season) + '…</p>';
+    DP.loadBook(season, function (B) {
+      if (!document.body.contains(box)) return;
+      if (!B) { box.innerHTML = '<div class="callout">The story of ' + esc(season) + ' couldn\'t be loaded. Try again when you are online.</div>'; return; }
+      var ts = Object.keys(B.team).sort(function (a, b) { return B.teams[a].n < B.teams[b].n ? -1 : 1; }), me = DP.state.team, C = {}, champ = (B.cards.year.rows[0] || {}).t;
+      if (!B.team[t]) t = B.team[me] ? me : B.team[champ] ? champ : ts[0];
+      var teamCard = function () { return Object.assign({ season: season, accent: B.teams[t].c, note: B.teamNote }, B.team[t]); };
+      var teamIn = function () { C.team = teamCard(); return '<p class="small muted yr-sub">' + esc(C.team.sub) + '</p>' + inner(C.team, null); };
+      U.asTeams(B.teams, function () {
+        var h = '<div class="yr">';
+        ['year', 'team'].concat(ORDER).forEach(function (k) {
+          if (k === 'team') h += '<section class="card yr-card yr-wide" id="yr-team"><h2>One team\'s year' + shareBtn({ id: 'team' }, 'the year of the team picked') + '</h2><div class="controls"><label>Team <select id="yr-sel">' +
+            ts.map(function (x) { return '<option value="' + esc(x) + '"' + (x === t ? ' selected' : '') + '>' + esc(B.teams[x].n) + '</option>'; }).join('') + '</select></label></div><div id="yr-tb">' + teamIn() + '</div></section>';
+          else if (B.cards[k]) { C[k] = Object.assign({ season: season }, B.cards[k]); h += cardHtml(C[k], me); }
+        });
+        box.innerHTML = h + '</div>';
+      });
+      if (DP.steppers) DP.steppers();
+      U.qs('#yr-sel', box).addEventListener('change', function (e) { t = e.target.value; U.asTeams(B.teams, function () { U.qs('#yr-tb', box).innerHTML = teamIn(); }); if (pick) pick(t); });
+      box.onclick = function (e) {
+        var b = e.target.closest && e.target.closest('[data-yr]'), c = b && C[b.dataset.yr]; if (!c) return;
+        U.asTeams(B.teams, function () { var o = picture(c); o.chat = DP.chat.card(o); DP.shareCard(o, ['dynasty-puck', season, c.t ? tn(c.t).replace(/[^A-Za-z0-9]+/g, '-').toLowerCase() : c.id].join('-') + '.png'); });
+      };
+    });
+  };
+
+  // ------------------------------------------------------------ all of them together (data/seasons.js: a few lines per season)
+  DP.pastSeasons = function () { return DP.meta && DP.meta.past && DP.meta.past.length ? DP.meta.past : null; };
+  DP.loadSeasons = function (done) { if (DP.seasons) return done(DP.seasons); U.dataFile('data/seasons.js', function () { done(DP.seasons || null); }); };
+  // [the seasons that are over, newest first] with the one going on in front once it has a week: the same shape as in the file
+  function allSeasons(list) {
+    var E = DP.E, L = list.filter(function (b) { return b.season !== DP.sy(0); }).slice().sort(function (a, b) { return a.season < b.season ? 1 : -1; }), y = base(); if (!y.n) return L;
+    var T = {}, fin = y.champ && E.poPairs(E.NW - 1)[0], sc = fin && E.poScore(fin[0], fin[1], E.NW - 1), up = fin && fin[0] !== y.champ;
+    E.teams.forEach(function (t) { T[t] = { n: tn(t), c: U.teamColor(t), a: U.teamAbbr(t) }; });
+    return [{ season: DP.sy(0), now: 1, weeks: y.n, done: y.champ ? 2 : y.seeds ? 1 : 0, teams: T, champion: y.champ || null, runnerUp: fin ? fin[up ? 0 : 1] : null, final: sc ? (up ? [sc[1], sc[0]] : sc) : null, seeds: y.seeds ? y.seeds.slice(0, (DP.meta.playoffs || {}).teams || 8) : null,
+      table: y.table.map(function (r) { return [r.t, r.W, r.L, r.T]; }), records: DP.recordData().cats.filter(function (x) { return x.best; }).map(function (x) { return [E.CATS[x.c].k, x.best.v, [x.best.t, x.best.n], x.best.tied.map(function (o) { return [o.t, o.n]; })]; }) }].concat(L);
+  }
+  DP.allTime = function (list) {
+    var S = allSeasons(list), by = {}, rec = {};
+    S.forEach(function (b) {
+      (b.table || []).forEach(function (r, i) {
+        var o = by[r[0]] || (by[r[0]] = { t: r[0], n: b.teams[r[0]].n, st: b, yrs: 0, W: 0, L: 0, T: 0, best: 99, titles: 0, finals: 0, po: 0 });   // the newest name comes first
+        o.yrs++; o.W += r[1]; o.L += r[2]; o.T += r[3]; if (b.done && i + 1 < o.best) o.best = i + 1;
+      });
+      [[b.champion, 'titles'], [b.champion, 'finals'], [b.runnerUp, 'finals']].concat((b.seeds || []).map(function (t) { return [t, 'po']; })).forEach(function (x) {
+        if (!x[0]) return; var o = by[x[0]] || (by[x[0]] = { t: x[0], n: b.teams[x[0]].n, st: b, yrs: 0, W: 0, L: 0, T: 0, best: 99, titles: 0, finals: 0, po: 0 }); o[x[1]]++;
+      });
+      (b.records || []).forEach(function (r) {
+        var low = DP.E.CATS.some(function (c) { return c.k === r[0] && c.low; }), o = rec[r[0]], at = [[b, r[2]]].concat((r[3] || []).map(function (x) { return [b, x]; }));
+        if (!o || (low ? r[1] < o.v - 1e-9 : r[1] > o.v + 1e-9)) rec[r[0]] = { k: r[0], v: r[1], at: at }; else if (Math.abs(r[1] - o.v) < 1e-9) o.at = at.concat(o.at);   // the first to do it stays in front
+      });
+    });
+    return { seasons: S, teams: Object.keys(by).map(function (k) { return by[k]; }), rec: rec };
+  };
+  DP.pastView = function (box, q) {
+    q = q || {}; var past = DP.pastSeasons() || [], E = DP.E, me = DP.state.team;
+    if (q.season && past.indexOf(q.season) >= 0) {
+      box.innerHTML = '<p class="u-m0"><a class="btn sm" href="#/records?view=past">← Every season</a></p><h2 class="u-mt u-mb0">' + esc(q.season) + ', as it ended</h2><p class="small muted">Names, places and values are the ones of that season.</p><div id="rb-book"></div>';
+      DP.bookView(U.qs('#rb-book', box), q.season, q.team, function (t) { U.setQuery({ view: 'past', season: q.season, team: t }); });
+      return;
+    }
+    box.innerHTML = '<p class="small muted">Loading the past seasons…</p>';
+    DP.loadSeasons(function (list) {
+      if (!document.body.contains(box)) return;
+      if (!list) { box.innerHTML = '<div class="callout">The past seasons couldn\'t be loaded. Try again when you are online.</div>'; return; }
+      var A = DP.allTime(list), over = A.seasons.filter(function (b) { return b.champion || !b.now; }), h = '<div class="grid g2"><div class="card"><h2>Champions</h2><ul class="list-plain yr-list">';
+      over.forEach(function (b) {
+        U.asTeams(b.teams, function () {
+          var c = b.champion, first = b.first || (b.table[0] || [])[0], bits = [];
+          if (b.runnerUp) bits.push((b.final ? b.final[0] + '-' + b.final[1] + ' over ' : 'Beat ') + esc(tn(b.runnerUp)) + ' in the final.');
+          if (first) bits.push(first === c ? 'First in the regular season too.' : 'First in the regular season: ' + esc(tn(first)) + '.');
+          if (b.note) bits.push(esc(b.note));
+          h += '<li' + (c && c === me ? ' class="mine-li"' : '') + '>' + (c ? U.teamBadge(c) : '') + '<div><div class="lab">' + esc(b.season) + '</div><b>' + (c ? esc(tn(c)) : 'Champion not on file') + '</b>' + (bits.length ? '<div class="small muted">' + bits.join(' ') + '</div>' : '') +
+            (b.now ? '<div class="small"><a href="#/records?view=review">This season\'s review</a></div>' : b.read ? '<div class="small"><a href="' + U.hash('records', null, { view: 'past', season: b.season }) + '">Read the season<span class="sr-only"> ' + esc(b.season) + '</span></a></div>' : '') + '</div></li>';
+        });
+      });
+      h += '</ul></div><div class="card"><h2>Best weeks of all time</h2><div class="hint">The best single team week in each category, over every season on file' + (A.seasons[0] && A.seasons[0].now ? ', this one included' : '') + '.</div>';
+      var cats = E.CATS.filter(function (c) { return A.rec[c.k]; });
+      h += cats.length ? '<ul class="list-plain">' + cats.map(function (c) {
+        var r = A.rec[c.k], x = r.at[0], v = c.k === 'GAA' ? r.v.toFixed(2) : c.k === 'SV' ? U.rate(r.v) : U.fmt(r.v, 0);
+        return '<li' + (x[1][0] === me ? ' class="mine-li"' : '') + '><span class="rk nw">' + esc(c.l) + '</span><b class="num">' + v + '</b> <span class="u-right small muted">' + esc(x[0].teams[x[1][0]].n) + ', ' + (x[0].now ? 'this season' : esc(x[0].season)) + ' week ' + x[1][1] + (r.at.length > 1 ? ' and ' + (r.at.length - 1) + ' more' : '') + '</span></li>';
+      }).join('') + '</ul>' : '<p class="small muted">No weekly records on file.</p>';
+      h += '</div></div><div class="card" id="rb-ever"><h2>Every team, all seasons</h2><div class="hint">Regular seasons added up' + (A.seasons[0] && A.seasons[0].now && !A.seasons[0].done ? ', this one so far included; best place counts finished seasons only' : '') + '.</div><div id="rb-evert"></div></div>';
+      box.innerHTML = h;
+      var pc = function (o) { var n = o.W + o.L + o.T; return n ? (o.W + o.T / 2) / n : 0; };
+      ui.table(U.qs('#rb-evert', box), { rows: A.teams, sort: 'titles', cols: [
+        { k: 'n', l: 'Team', v: function (o) { return E.rosters[o.t] ? tn(o.t) : o.n; }, asc: true, f: function (o) { return E.rosters[o.t] ? U.teamChip(o.t, { link: 1 }) : U.asTeams(o.st.teams, function () { return U.teamChip(o.t); }); } },
+        { k: 'titles', cls: 'num', l: 'Titles', v: function (o) { return o.titles + o.finals / 100 + pc(o) / 1e4; }, f: function (o) { return o.titles || '<span class="faint">0</span>'; }, csv: function (o) { return o.titles; }, title: 'Championships' },
+        { k: 'finals', cls: 'num', l: 'Finals', v: function (o) { return o.finals; }, title: 'Times in the final' },
+        { k: 'po', cls: 'num', l: 'Playoffs', v: function (o) { return o.po; }, title: 'Seasons in the playoffs (seasons with their table on file)' },
+        { k: 'best', cls: 'num', l: 'Best place', v: function (o) { return -o.best; }, f: function (o) { return o.best < 99 ? U.ord(o.best) : '–'; }, csv: function (o) { return o.best < 99 ? o.best : ''; }, title: 'Best regular season' },
+        { k: 'yrs', cls: 'num', l: 'Seasons', v: function (o) { return o.yrs; } },
+        { k: 'rec', cls: 'num', l: 'W-L-T', v: function (o) { return o.W; }, f: function (o) { return o.yrs ? wlt(o) : '–'; }, csv: function (o) { return wlt(o); }, title: 'Category wins, losses and ties' },
+        { k: 'pct', cls: 'num', l: 'Share won', v: pc, f: function (o) { return o.yrs ? U.pct(pc(o)) : '–'; }, title: 'Of all categories; a tie counts half' }
+      ], rowCls: function (o) { return o.t === me ? 'mine' : ''; } });
     });
   };
 })();

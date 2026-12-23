@@ -3301,6 +3301,9 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, leagu
         "weeks": weeks, "h2h": h2h,
         "playoffs": dict(CFG.get("playoffs", {}), source="config/league.json (Fantrax schedule pasted by the commissioner 2026-09-25)"),
         "rules": rules_from_config(),
+        # the seasons before this one that are on file (tools/season_book.js): the Record Book's "Past seasons"
+        "past": sorted(f[:-5] for f in (os.listdir(os.path.join(ROOT, "raw", "seasons")) if os.path.isdir(os.path.join(ROOT, "raw", "seasons")) else [])
+                       if re.fullmatch(r"\d{4}-\d\d\.json", f) and f[:-5] < SEASON_LABEL),
         "corModel": [round(b, 4) for b in beta_cor],
         "sources": [
             {"name": f"Fantrax exports ({sy(-1)} official, {SEASON_LABEL} projected)", "file": f"{RAW_NAME}/*.csv"},

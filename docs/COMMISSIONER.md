@@ -249,6 +249,26 @@ Nothing to set up. Each team has its own ntfy topic (`<ntfyPrefix>-<team code le
 (`data/cal/<team>.ics`). GMs subscribe from the Alerts page. If spam ever shows up on a topic, change `alerts.ntfyPrefix` and
 everyone re-subscribes.
 
+## Past seasons
+
+When the season changes, the tables, records and the season in review start over. The one that ended is kept: the nightly refresh files it
+as `raw/seasons/2026-27.json` from the last regular week on, and closes the file a week after the final. The Record Book then has a
+view "Past seasons": the champions, the best weeks of all time, every team over all seasons, and each season's whole review with
+the names of then. There is nothing to do for it.
+
+**A season from before this site** (2025-26) can be typed in. Make `raw/seasons/2025-26.json` on GitHub (Add file > Create new file):
+
+```
+{ "season": "2025-26",
+  "champion": "Team name", "runnerUp": "Team name", "first": "First in the regular season",
+  "table": [["Team name", 200, 120, 40], ["Next team", 190, 130, 40]],
+  "note": "One line about it, if you like" }
+```
+
+Only `season` is needed; leave out what you don't know. `table` is wins, losses and ties in categories, first place first. Old team names
+are fine if they are in `oldTeamNames` in the config. The next refresh shows it; a mistake in it is named in that run, and the
+season is left out until it is right.
+
 ## New season checklist (each summer)
 
 **Do this after the free-agent auction, not before.** The auction is set up from the season that just ended; once HQ has
@@ -259,8 +279,8 @@ moved on, it can't set up that summer's auction or bring in roster changes for i
    (`fantrax.com/fantasy/league/<ID>/home`) into `fantraxLeagueId`. This one line can (and should) change as soon as Fantrax has the new league, even before the
    auction: HQ then reads rosters, trades, traded cap space and picks from the new league and keeps last season's calendar
    and standings until step 2.
-   (Before step 2: the season in review, Record Book > Season in review, starts over with the new season. Share or save the
-   pictures you want to keep first.)
+   (Before step 2: check that `raw/seasons/` has a file for the season that ended. The nightly refresh puts it there by itself
+   once the playoffs are over. The Record Book keeps that season from it, under "Past seasons"; see below.)
 2. Set `season` (e.g. `"2027-28"`), `rawFolder` (e.g. `"raw/2027-28"`), `contractSheet`, the new `capByYear` values,
    `capNote` (its text is shown under Contracts & Cap),
    `hometownDiscount.tradeDeadline`, and `playoffs.weeks` if the playoff weeks move. (`nhlGames` can be added if the

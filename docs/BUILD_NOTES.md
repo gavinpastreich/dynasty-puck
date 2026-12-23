@@ -3745,6 +3745,20 @@ browser's storage), after that on the tab last used.
 - The review reads the season that is loaded. When config/league.json moves to the next season it starts over
   (docs/COMMISSIONER.md, new season checklist).
 
+## Past seasons (2026-12-23)
+- `tools/season_book.js` (nightly, after the value history) files a season in `raw/seasons/<season>.json` once its regular season is
+  over (`E.poSeeds()`), again every night until a week after the final (stat corrections), then the book is closed: trades and
+  pickups made in the summer belong to the next season. `--again` files it once more, `--check` only builds it. A file that knows more
+  weeks, or the champion, is never replaced by one that doesn't.
+- What is in it: the review's own cards as rows (`pack()`: players as id + name, teams as code + name, week links as words, "4.3 now"
+  as "4.3 at the end"), all 14 team years, names / colors / letters as they were, table, playoff teams, champion, final, and each
+  category's best week. 43 KB for a whole season, built in half a second without a browser.
+- `data/seasons.js` = a few lines per season (loaded by the Record Book's "Past seasons" view); `data/seasons/<season>.js` = the
+  cards (loaded when a season is opened, `DP.bookView`). `DP.meta.past` (build_data.py, from the file names) says whether there is a
+  season to show, so nothing is asked for that isn't there. The data gate has them as their own group.
+- `U.asTeams(teams, fn)`: team names, colors and letters as of then while `fn` draws. Picture and chat text are made inside it.
+- Before week 1 the Record Book shows the past seasons in place of its empty tables. `node tools/test/pastseasons_check.js`.
+
 ## Try a lineup (2026-12-23; staging)
 `matchup?view=try` (assets/js/pages-trylineup.js), a view of the Weekly Matchup page, not a page or menu entry of its own.
 Ways in: a button on your own matchup while its week is open, one under the Team Hub's lineup check, one at the end of the

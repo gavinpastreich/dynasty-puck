@@ -42,7 +42,7 @@ const G = {
     'settings_check',
     'moved_check',
     'newlook_check',
-    'review_check',
+    'review_check', 'pastseasons_check',
     'switch_check',
     'parts_check', 'moredata_check', 'offline_check',
     'wjcday_check',
