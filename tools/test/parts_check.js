@@ -6,6 +6,7 @@
 // 2. tapping one, a link straight to one, the Offseason Planner: its code comes, once, and the page is the one a checkout
 //    shows; the keyboard is on the new page; Back brings the old one back
 // 3. a slow connection says so and doesn't pull somebody back who has gone on; no connection says so, and Try again works
+//    asked for twice, the code runs once
 // 4. a page opened before a release: the new code opens the new site once, never in circles
 // 5. a device that has been in the auction room has the code before it is asked for
 'use strict';
@@ -88,6 +89,9 @@ const server = http.createServer((q, r) => {
   // an answer that takes longer than the page waits: it says so, and opens the page when the code comes after all
   S.log = []; S.slow = 2500; p = await device(); await p.goto(AT); await up(p); await p.evaluate(() => { DP.partWait = 600; location.hash = '#/auction-room'; }); await p.waitForSelector('#part-again');
   ok(!/Auction room/.test(await h1(p).catch(() => '')) && parts() === 1, 'no answer for too long: it says so'); ok(await p.waitForFunction(() => !document.querySelector('#part-again') && /Auction room/.test((document.querySelector('#main h1') || {}).textContent || ''), null, { timeout: 8000 }).then(() => 1, () => 0) && parts() === 1, 'and the page opens when the code comes late'); await p.context().close(); S.slow = 0;
+
+  S.log = []; S.slow = 1800; p = await device(); await p.goto(AT); await up(p); await p.evaluate(() => { let v = DP.pages['auction-room']; window.ran = 0; Object.defineProperty(DP.pages, 'auction-room', { get: () => v, set: (x) => { window.ran++; v = x; } }); DP.partWait = 500; location.hash = '#/auction-room'; });
+  await p.click('#part-again'); await p.waitForFunction(() => /Auction room/.test((document.querySelector('#main h1') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => 0); await p.waitForTimeout(1500); ok(parts() === 2 && await p.evaluate(() => window.ran === 1 && /Auction room/.test(document.querySelector('#main h1').textContent)), 'asked for twice, both answers come: the code runs once', [parts(), await p.evaluate(() => window.ran)]); await p.context().close(); S.slow = 0;
 
   // a release in between: this page is the older app
   S.log = []; p = await device(); await p.goto(AT); await up(p); S.part = next(PART); S.page = next(PAGE).replace('app.min.js?v=ffffffffff', 'app.min.js?v=' + APP);
