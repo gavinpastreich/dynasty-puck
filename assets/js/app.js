@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var vw = U.vw || function () { return window.innerWidth || 1200; };   // (a slow connection can get an older util.js from the saved copy)
   DP.state = { team: U.store.get('team', null) };
   if (DP.state.team && DP.meta && !DP.meta.gms.some(function (g) { return g.code === DP.state.team; })) DP.state.team = null;
 
@@ -298,11 +299,11 @@
   }
   // phones: a long page intro shows its first two lines; "More" opens the rest (the page's content comes first)
   function clampIntro(main) {
-    if (window.innerWidth > 700) return;
+    if (vw() > 700) return;
     var sub = U.qs('.page-head .sub', main); if (!sub || sub.classList.contains('clamp')) return;
     // more than two lines at this width, by character count: measuring the text forced a layout of the whole new page
     // before its first paint (~130 ms on a slow phone)
-    if ((sub.textContent || '').length < window.innerWidth * 0.31) return;
+    if ((sub.textContent || '').length < vw() * 0.31) return;
     sub.classList.add('clamp');
     var b = document.createElement('button'); b.type = 'button'; b.className = 'sub-more'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More about this page');
     b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less' : 'More'; b.setAttribute('aria-expanded', open); });
@@ -316,9 +317,9 @@
   // the same for a card's explanation: three lines on a phone, then "More" (some ran to twelve and pushed the table off the
   // screen). Runs from the page observer below, before the new text is painted, so nothing jumps
   function clampHints() {
-    if (window.innerWidth > 700) return;
+    if (vw() > 700) return;
     U.qsa('#main .hint:not([data-h])').forEach(function (p) {
-      p.setAttribute('data-h', '1'); if ((p.textContent || '').length < window.innerWidth * 0.46 || U.qs('button, select, input', p)) return;
+      p.setAttribute('data-h', '1'); if ((p.textContent || '').length < vw() * 0.46 || U.qs('button, select, input', p)) return;
       var b = document.createElement('button'); b.type = 'button'; b.className = 'hm'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More of this explanation');
       b.addEventListener('click', function (e) { e.stopPropagation(); var open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); b.textContent = open ? 'Less' : 'More'; });
       p.appendChild(b);

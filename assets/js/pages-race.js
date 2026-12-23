@@ -98,7 +98,8 @@
   var CH = null;
   function getCheer(alive, cb) {
     var E = DP.E; if (CH && CH.v === E.version) return cb(CH.c);
-    E.simSeason({ n: N, cheer: 1, alive: alive, then: function (res) { CH = { v: E.version, c: res.cheer || [] }; cb(CH.c); } });
+    // after the page's first draw: the first slice of seasons used to hold it up
+    setTimeout(function () { E.simSeason({ n: N, cheer: 1, alive: alive, then: function (res) { CH = { v: E.version, c: res.cheer || [] }; cb(CH.c); } }); }, 60);
   }
 
   // this week's stakes, a row per team grouped by matchup (moved here from the Playoff Picture)
@@ -135,7 +136,7 @@
     render: function (el, hsh) {
       var E = DP.E, me = (hsh && hsh.q && E.rosters[hsh.q.team] ? hsh.q.team : null) || DP.state.team, L = DP.raceLine(), act = E.actual(), wk = act && !act.odd ? act.done + 1 : null;
       var h = '<div class="page-head"><h1>' + ui.icon('race') + 'Playoff Race</h1><p class="sub">This week in the race: where the line is, which other results help you, and who can be settled. The bracket and the odds round by round are on the <a href="#/playoffs">Playoff Picture</a>.</p></div>';
-      var wif = DP.whatIfCard && DP.scenarioWeeks().length ? '<div class="u-mt card" id="rc-whatif"' + (hsh && hsh.q && hsh.q.f ? '' : ' data-fold="Pick winners and see every team\'s playoff and title odds"') + '></div>' : '';
+      var wif = DP.whatIfCard && DP.scenarioWeeks().length ? '<div class="u-mt card" id="rc-whatif"' + (hsh && hsh.q && hsh.q.f ? '' : ' data-fold="Pick winners and see every team\'s playoff and title odds"') + '>' + DP.whatIfHead() + '</div>' : '';
       var whatIf = function () { var c = U.qs('#rc-whatif', el); if (c) DP.whatIfCard(c, hsh && hsh.q && hsh.q.f); };
       if (!L || wk > E.REG_WEEKS) { el.innerHTML = h + '<div class="card"><p>' + (L ? 'The regular season is over: the <a href="#/playoffs">Playoff Picture</a> has the bracket.' : 'The race starts with the first week\'s results.') + '</p></div>' + (L ? '' : wif); if (!L) whatIf(); return; }
       h += '<div class="card" id="rc-cheer-card"><h2>Who to cheer for in week ' + wk + '</h2><div class="controls"><label>Team ' + ui.teamSelect('rc-team', me, 'Choose a team…') + '</label></div><div id="rc-cheer">' + (me ? '<p class="muted small rc-wait">Re-deciding this week\'s matchups in ' + N.toLocaleString('en-US') + ' simulated seasons…</p>' : '<p class="small muted">Choose a team to see which of this week\'s other results help it.</p>') + '</div></div>';
@@ -143,7 +144,7 @@
       h += '<div class="card"><h2>Can be settled this week</h2><div id="rc-set"><p class="muted small">Working through the results…</p></div><p class="small muted">Exact, from the schedule and the standings: no simulation in this one.</p></div>';
       h += '<div class="card" data-fold="Every team\'s playoff odds with a win and with a loss this week"><h2>What is riding on each matchup</h2><div class="hint">Both teams\' playoff odds if they win the week and if they lose it, and the title odds for teams that have any. The matchup with the most riding on it comes first.</div><div id="po-stakes"><p class="muted small">Simulating the season…</p></div></div>' + wif;
       el.innerHTML = h;
-      whatIf();
+      setTimeout(whatIf, 60);   // the last card, with every matchup's odds to work out: after the page's first draw
       var alive = function () { return document.body.contains(U.qs('#rc-cheer', el)) && U.qs('#rc-cheer', el) !== null; };
       U.qs('#rc-team', el).addEventListener('change', function (e) { DP.go('race', null, { team: e.target.value !== DP.state.team ? e.target.value : undefined, f: U.parseHash().q.f }); });
       setTimeout(function () { var b = U.qs('#rc-set', el); if (b && alive()) b.innerHTML = settled(me); }, 30);

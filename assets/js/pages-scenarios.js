@@ -39,11 +39,13 @@
   };
 
   // the last card of the Playoff Race. A pick redraws this card only, not the page, and is kept in the address (f=)
+  DP.whatIfHead = function () { return '<h2>' + ui.icon('scenarios') + 'What if these teams win?</h2>'; };
   DP.whatIfCard = function (card, f) {
     var E = DP.E, me = DP.state.team, P = DP.decodePicks(f), weeks = DP.scenarioWeeks(), sc = DP.league.score, cur = null;   // cur: the run in progress; pressing Simulate again starts over
+    card.insertAdjacentHTML('beforeend', '<div></div>');   // the card's heading (DP.whatIfHead) stays through a redraw: on a phone it holds the button that closes the card
     var draw = function () {
       var np = Object.keys(P).length;
-      var h = '<h2>' + ui.icon('scenarios') + 'What if these teams win?</h2><div class="hint">Pick winners in the next matchups and see every team\'s playoff and title odds with those results. The link keeps your picks, so you can send them to the chat.</div>';
+      var h = '<div class="hint">Pick winners in the next matchups and see every team\'s playoff and title odds with those results. The link keeps your picks, so you can send them to the chat.</div>';
       h += weeks.map(function (n) {
         var G = DP.meta.h2h.filter(function (g) { return g[0] === n; }), live = sc && sc.week === n && sc.teams && DP.liveOdds;
         return '<h3>Week ' + n + (live ? ' <span class="badge warn">being played</span>' : '') + '</h3><div class="scn">' + G.map(function (g) {
@@ -54,7 +56,7 @@
         }).join('') + '</div>';
       }).join('');
       h += '<div class="controls u-mt">' + (np ? '<button class="btn sm ghost" id="sc-clear">Clear picks</button><button class="btn sm" id="sc-copy">' + ui.icon('link') + 'Copy link</button>' : '<span class="small muted">Pick a winner above to start.</span>') + '</div><div id="sc-out"></div>';
-      card.innerHTML = h;
+      card.lastElementChild.innerHTML = h;
       if (np) run(np);
     };
     var set = function (P2, k, v) {
