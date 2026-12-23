@@ -267,14 +267,14 @@ Added December 23, midday (UTC). The first five are done.
 
 | # | What | Why | Size |
 |---|---|---|---|
-| 15.1 | Team Hub: the live-score tile follows the live score like every other page, without moving the week you picked in the lineup card | It shows the morning's number when you open the Team Hub directly during games | S |
-| 15.2 | Compare and the trade page's "Who wins when": charts as wide as their card on a big screen | They stop at 900 px and leave a gap beside them | S |
-| 15.3 | Schedule Tools: one shade of blue for one number of games, in every week | The same number can look better or worse from one column to the next | S |
-| 15.4 | A longer random-auction run on GitHub with every push (five minutes, new auctions each day) | The two rare cases found today needed 3,200 auctions; the usual 40 seconds reach about 170 | S |
-| 15.5 | The widest tables at a laptop's width (Offseason "Roster by season", Season Grid, Prospect rankings): fit without scrolling sideways, or start with the columns that matter | Three of them still scroll on a 1360 px screen | M |
-| 15.6 | Team Hub, Strategy: say each piece of advice once | The same long sentence can stand under two players | S |
-| 15.7 | Data & Updates in plain words: what is up to date, what isn't, and what to do about it | It's the page the owner opens when something looks off | S |
-| 15.8 | The first minute of somebody who has never seen the site, on a phone, from the link in the group chat | Fourteen managers will do this in the same week if staging goes live | M |
+| 15.1 | **Done.** Team Hub: the live-score tile follows the live score like every other page, without moving the week you picked in the lineup card | It shows the morning's number when you open the Team Hub directly during games | S |
+| 15.2 | **Done.** Compare and the trade page's "Who wins when": charts as wide as their card on a big screen | They stop at 900 px and leave a gap beside them | S |
+| 15.3 | **Done.** Schedule Tools: one shade of blue for one number of games, in every week | The same number can look better or worse from one column to the next | S |
+| 15.4 | **Done.** A longer random-auction run on GitHub with every push (five minutes, new auctions each day) | The two rare cases found today needed 3,200 auctions; the usual 40 seconds reach about 170 | S |
+| 15.5 | **Done** for the Offseason Planner (all seven seasons fit; the Season Grid has 27 weeks and stays wide). The widest tables at a laptop's width (Offseason "Roster by season", Season Grid, Prospect rankings): fit without scrolling sideways, or start with the columns that matter | Three of them still scroll on a 1360 px screen | M |
+| 15.6 | **Done.** Team Hub, Strategy: say each piece of advice once | The same long sentence can stand under two players | S |
+| 15.7 | **Done.** Data & Updates in plain words: what is up to date, what isn't, and what to do about it | It's the page the owner opens when something looks off | S |
+| 15.8 | **Done.** The first minute of somebody who has never seen the site, on a phone, from the link in the group chat | Fourteen managers will do this in the same week if staging goes live | M |
 
 ## Ready for New Year's?
 
@@ -327,7 +327,14 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
-- **Dec 23, 12:00**
+- **Dec 23, 12:05**
+  - *Staging, HQ:* section 15 is through. The Team Hub's odds move with the live score; charts are as wide as their card; one shade per number of games in Schedule Tools; the
+    Offseason Planner's seven seasons fit a laptop; Data & Updates says in plain words how fresh the rosters are and whether the numbers match their sources.
+  - *Somebody new, on a phone:* all fourteen teams fit on one screen to pick from (six did), the two-minute tour comes first instead of three screens down, and no "New on the
+    site" for somebody to whom everything is new.
+  - *Checks:* the auction's 23 checks pass on this version. GitHub now plays five minutes of new random auctions with every push. The auction room passes in the engines of
+    Safari and Firefox too; the one failure there was a test step only Chrome can do.
+- **Dec 23, 11:45**
   - *Auction:* a long run of random auctions (14.6) found one more rare fault after 3,200 of them: undoing a bid could put a team that was already over its cap further over. Fixed;
     the run goes on with the corrected rules. Contract calls pasted from the league's real 2027 sheet all read correctly (14.10), and the room says so when a sheet's prices
     follow another formula.

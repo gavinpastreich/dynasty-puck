@@ -671,7 +671,8 @@ if (PART) (async () => {
   {
     const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await nc.route('https://www.fantrax.com/**', (r) => r.abort()); await nc.route('https://api.github.com/**', (r) => r.abort()); await nc.route('https://raw.githubusercontent.com/**', (r) => r.abort());
-    await nc.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) {} });
+    // (somebody who has been here before: a first visit has no "New on the site", newlook_check.js)
+    await nc.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); if (!localStorage.getItem('dp_newsTop')) localStorage.setItem('dp_newsTop', JSON.stringify('Traded cap space')); } catch (e) {} });
     const np = await nc.newPage(); const nerr = []; np.on('pageerror', (e) => nerr.push(e.message));
     const S = () => np.evaluate(() => ({ hash: location.hash, card: document.querySelector('#modal-bg').classList.contains('open'), y: Math.round(scrollY), h1: (document.querySelector('#main h1') || {}).textContent }));
     await np.goto(URL + 'home'); await np.waitForTimeout(2000);

@@ -253,6 +253,7 @@
     var top = U.store.get('newsTop', null);
     if (top === '*') return '';
     if (top === null && U.store.get('newsSeen', '')) top = 'Traded cap space'; // dismissed back when a date was stored
+    if (top === null && DP.newHere && DP.newHere()) { U.store.set('newsTop', DP.NEWS[0][1]); return ''; }   // somebody new: what comes after today is news, what is here isn't
     var i = top === null ? -1 : DP.NEWS.findIndex(function (x) { return x[1] === top; });
     var items = DP.newsHtml(i < 0 ? DP.NEWS.length : i, 3);
     if (!items) return '';

@@ -19,7 +19,7 @@ const foot = (P) => P.evaluate(() => document.querySelector('.dz-foot').textCont
 (async () => {
   const B = await K.chromium.launch();
   let S = await K.open({ browser: B }), P = S.page; const errs = [S.errs]; P.setDefaultTimeout(8000);
-  const visit = Date.now() - 6 * DAY; await put(P, { team: 'ROO', tourSeen: true, visitSince: visit, visitAt: Date.now(), newlook: { fresh: 1 } }); await K.go(P, 'home'); await again(P);
+  const visit = Date.now() - 6 * DAY; await put(P, { team: 'ROO', tourSeen: true, visitSince: visit, visitAt: Date.now(), newlook: { at: visit, ok: 1 } }); await K.go(P, 'home'); await again(P);
 
   // ---- as it comes
   let c = await cards(P); const all = c.slice(); ok(eq(c, NORMAL.filter((k) => c.includes(k))) && ['needs', 'week', 'tiles', 'board', 'activity'].every((k) => c.includes(k)), 'the Dashboard as it comes', c); ok(await foot(P) === 'Arrange this page' && !(await kept(P)), 'one small link at its foot, nothing kept');

@@ -211,8 +211,8 @@
     U.qs('#picker-teams').innerHTML = DP.meta.gms.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (g) {
       // inside the fantasy app the figures follow its own league (moves made there); elsewhere the real Fantrax rosters
       var FX = DP.FX, app = FX && FX.cap && document.body.classList.contains('fxapp');
-      var ros = app ? FX.roster(g.code) : E.rosters[g.code] || [], pay = app ? FX.cap(g.code).used : E.teamCap(g.code)[0].total;
-      return '<button data-team="' + esc(g.code) + '" style="--tc:' + U.teamColor(g.code) + '">' + U.teamBadge(g.code, 'lg') + '<span class="pt"><b>' + esc(g.name) + '</b><span>' + esc(g.code) + ' · ' + ros.length + ' players · cap hit ' + U.m(pay) + '</span></span></button>';
+      // (in HQ just the name: with a second line only 6 of the 14 teams fit a phone's screen)
+      return '<button data-team="' + esc(g.code) + '" style="--tc:' + U.teamColor(g.code) + '">' + U.teamBadge(g.code, app ? 'lg' : '') + '<span class="pt"><b>' + esc(g.name) + '</b>' + (app ? '<span>' + esc(g.code) + ' · ' + FX.roster(g.code).length + ' players · cap hit ' + U.m(FX.cap(g.code).used) + '</span>' : '') + '</span></button>';
     }).join('');
     // a page the league server served to a device that hasn't joined it: picking a team here only changes what HQ
     // shows; acting for the team (bids, trades, messages) needs the team's code, so that comes first (twelfth usability test)

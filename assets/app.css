@@ -427,6 +427,7 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .picker { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 22px; width: min(680px, 100%); max-height: 92vh; overflow-y: auto; box-shadow: var(--shadow); }
 .picker .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 12px; }
 .picker .teams button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+@media (max-width: 600px) { .picker { padding: 18px 14px; } body:not(.fxapp) .picker .teams { grid-template-columns: 1fr 1fr; } body:not(.fxapp) .picker .teams button { padding: 9px 8px; gap: 8px; min-height: 46px; } body:not(.fxapp) .picker .teams button b { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; font-size: var(--fs-md); } }
 .picker .teams button:hover { border-color: var(--tc, var(--accent)); box-shadow: 0 0 0 1px var(--tc, var(--accent)); }
 .picker .teams button .pt { min-width: 0; }
 .picker .teams button b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -594,7 +595,7 @@ details.card > summary { cursor: pointer; }
   .tabbar a { position: relative; } .tab-n { position: absolute; top: 3px; left: calc(50% + 5px); } .tab-n > :first-child { display: block; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--badge, #c4320a); color: #fff; font-weight: 700; font-size: 11px; line-height: 17px; text-align: center; }
   .tabbar a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* the largest text: a word grows as far as its fifth of the screen has room for ("My team", and "Nominate" in the auction) */
-  .tabbar a, .tabbar button { font-size: min(var(--fs-micro), 4.5vw); } .tabbar.aur-tabs :is(a, button) { font-size: min(var(--fs-micro), 4.1vw); }
+  .tabbar a, .tabbar button { font-size: min(var(--fs-micro), 4.5vw); } .tabbar.aur-tabs :is(a, button) { font-size: min(var(--fs-micro), 3.9vw); }
   .tabbar .tb-n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .tabbar a.on { color: var(--accent); }
   main { padding-bottom: 96px; }
@@ -1850,7 +1851,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-alnote > span { flex: 1 1 190px; } #aur-since:has(.aur-since) ~ #aur-alhint { display: none; }   /* one note at a time: what you missed first */
 .aur-nums { list-style: none; margin: 0; padding: 0; }
 .aur-nums li { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line2); } .aur-nums li:first-child { border-top: 0; }
-.aur-tn { position: absolute; top: 3px; left: calc(50% + 9px); min-width: 17px; padding: 0 4px; border-radius: var(--r-full); background: var(--card2); border: 1px solid var(--line); color: var(--ink); font-size: var(--fs-micro); font-weight: 600; line-height: 1.35; text-align: center; }
+.aur-tn { position: absolute; top: 3px; left: calc(50% + 9px); min-width: 17px; padding: 0 4px; border-radius: var(--r-full); background: var(--card2); border: 1px solid var(--line); color: var(--ink); font-size: min(var(--fs-micro), 3.2vw); font-weight: 600; line-height: 1.35; text-align: center; }
 .aur-tabs a { position: relative; }
 .aur-since ul { margin: var(--s-1) 0 var(--s-2); padding-left: 18px; } .aur-since li { margin: 3px 0; } .aur-since .controls { margin: 0; }
 .aur-off { position: sticky; top: calc(var(--top-h) + 1px); z-index: 31; margin: 0 0 var(--s-2); padding: 8px 12px; border-radius: var(--r-lg); background: var(--card); border: 2px solid var(--bad); box-shadow: 0 4px 14px rgba(0, 0, 0, .25); font-size: var(--fs-md); }

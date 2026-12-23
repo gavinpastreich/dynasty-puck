@@ -78,6 +78,7 @@
   };
   // read, or shown long enough. The updates it stands for don't come up one by one afterwards
   function seen() { U.store.set(KEY, { at: look().at || Date.now(), ok: 1 }); if (U.store.get('newsTop', null) !== '*' && DP.NEWS && DP.NEWS[0]) U.store.set('newsTop', DP.NEWS[0][1]); }
+  DP.newHere = function () { return !!look().fresh; };   // the first visit on this device was to this version
   DP.newLookDue = function () { var v = look(); return !!(v.at && !v.ok); };
   DP.knewOld = function (days) { var at = look().at; return !!at && (!days || Date.now() - at < days * 864e5); };
   // the five things such a manager notices: in the note, and on Start Here to read again (home: this is the Dashboard itself)
@@ -130,7 +131,7 @@
         'Search any player, team or page with the box at the top (or press /).' + (DP.knewOld() ? ' <b>Know the site already?</b> <a href="#/tour?at=tour-went">What\'s different</a>, and <a href="#/tour?at=went-list">where each page went</a>.' : '') + '<details class="fine"><summary>Where the numbers come from</summary><p>Fantrax league data and NHL stats refresh every night (the scoreboard is live during games). Projections, values and odds are model estimates, explained on <a href="#/rules">Rules & Methods</a>.</p></details>' +
         (DP.HUBS ? '<details class="fine"><summary>Getting around</summary><p>The menu (More at the bottom of a phone) has ' + DP.HUBS.length + ' sections (' + DP.HUBS.map(function (x) { return esc(x[2]); }).join(', ') + '); inside a section, the tabs across the top of the page switch between its pages.</p></details>' : '') + '</div>';
       // on a phone each step shows its first three pages (all of step 1), "Show all" opens the rest
-      h += STEPS.map(function (s) { return [s[0], s[1], s[2].filter(function (x) { return !DP.inSeason || DP.inSeason(x[0]); })]; }).map(function (s, i) {
+      h += STEPS.map(function (s) { return [s[0], s[1], s[2].filter(function (x) { return (x[0] !== 'pick' || !me) && (!DP.inSeason || DP.inSeason(x[0])); })]; }).map(function (s, i) {
         var n = i === 0 ? 99 : 3;
         return '<div class="card tour-step"><h2><span class="tour-n">' + (i + 1) + '</span>' + esc(s[0]) + '</h2><div class="hint">' + esc(s[1]) + '</div><div class="tour-grid">' + s[2].map(function (x, j) {
           var href = x[0] === 'pick' || x[0] === 'install' ? null : '#/' + x[0];
