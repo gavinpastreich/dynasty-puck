@@ -2859,63 +2859,65 @@
     else if (sc.live && sc.live.date) { today = { d: E.dayIndex(sc.live.date), left: sc.live.left || {}, sg: sc.live.sg || null, gl: sc.live.gl || null, games: sc.live.games || null }; d0 = today.d + 1; }
     var L = liveCur(a, b, sc), TA = L.TA, TB = L.TB, ca = L.ca, cb = L.cb;
     var ra = E.restWeek(a, wi, d0, TA.active, today, sc.hist), rb = E.restWeek(b, wi, d0, TB.active, today, sc.hist);
-    var rand = E.rng(sc.week * 1009 + 17), nrm = E.normalSampler(rand), minGP = E.RULES.goalieMinGP;
+    drawSetup();
+    var R = stream(sc.week * 1009 + 17), minGP = E.RULES.goalieMinGP, NC = E.NC, two = new Float64Array(2);
     n = n || 4000;
-    var cdf = function (pm) { var acc = 0; return pm.map(function (x) { acc += x; return acc; }); };
-    var cda = cdf(ra.gpmf), cdb = cdf(rb.gpmf);
-    // the skater categories' spreads, worked out once per team (this loop runs thousands of times per matchup); the same
-    // numbers in the same order as before, so the same odds
-    var SK7 = ['PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'];
-    var sdOf = function (v) { return { G: Math.sqrt(v.G), A: Math.sqrt(v.A), PtD: Math.sqrt(v.PtD), k: SK7.map(function (k) { return Math.sqrt(v[k]); }) }; };
-    var sdA = sdOf(ra.v), sdB = sdOf(rb.v);
-    var draw = function (cur, rest, cd, sd) {
-      var m = rest.m, v = rest.v, out = [], u = rand(), g = 0;
-      while (g < cd.length - 1 && u > cd[g]) g++;
-      var z = E.catZ(nrm);   // the rest of the week's skater categories move together (E.CAT_LOAD)
-      var G = cur.G + Math.max(0, Math.round(m.G + sd.G * z[1])), A = cur.A + Math.max(0, Math.round(m.A + sd.A * z[2]));
-      out[1] = G; out[2] = A; out[3] = cur.GA2 - 2 * cur.G - cur.A + 2 * G + A;
-      out[0] = cur.PtD + Math.max(0, Math.round(m.PtD + sd.PtD * z[0]));
-      for (var i = 0; i < 7; i++) {
-        var k = SK7[i], x = m[k] + sd.k[i] * z[4 + i]; out[4 + i] = cur[k] + (i === 6 ? x : Math.max(0, Math.round(x)));   // 6 = Cor
-      }
-      var sc2 = m.GGP > 0 ? g / m.GGP : 0, ggp = cur.GGP + g, gv = E.LIVE_GS && rest.gs ? rest.gs : null;
-      // g starts drawn above, so the goalie totals use the per-start spread (gs) and goals against follow the shots
+    // what doesn't change from draw to draw, worked out once per team (the loop below runs thousands of times per matchup)
+    var KEY = ['PtD', 'G', 'A', null, 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'];
+    var ready = function (cur, rest) {
+      var m = rest.m, v = rest.v, acc = 0, cdf = Float64Array.from(rest.gpmf, function (x) { acc += x; return acc; }), k = cdf.length, of = function (f) { return Float64Array.from(KEY, function (q) { return q ? f(q) : 0; }); };
+      // g starts drawn below, so the goalie totals use the per-start spread (gs) and goals against follow the shots
       // against drawn with them (the weekly model's covariance); E.LIVE_GS = false: the old independent draws
-      if (gv) {
-        out[11] = cur.W + (g ? Math.max(0, Math.round(m.W * sc2 + Math.sqrt(gv.W * sc2) * nrm())) : 0);
-        var dSA = g ? Math.sqrt(gv.SA * sc2) * nrm() : 0, bGA = gv.SA > 0 ? gv.GASA / gv.SA : 0;
-        var sa = cur.SA + (g ? Math.max(1, m.SA * sc2 + dSA) : 0);
-        var ga = cur.GA + (g ? Math.max(0, m.GA * sc2 + bGA * dSA + Math.sqrt(Math.max(0, gv.GA - bGA * gv.GASA) * sc2) * nrm()) : 0);
-      } else {
-        out[11] = cur.W + (g ? Math.max(0, Math.round(m.W * sc2 + Math.sqrt(v.W * sc2) * nrm())) : 0);
-        var ga = cur.GA + (g ? Math.max(0, m.GA * sc2 + Math.sqrt(v.GA * sc2) * nrm()) : 0), sa = cur.SA + (g ? Math.max(1, m.SA * sc2 + Math.sqrt(v.SA * sc2) * nrm()) : 0);
+      var gv = E.LIVE_GS && rest.gs ? rest.gs : null, b = gv && gv.SA > 0 ? gv.GASA / gv.SA : 0, q = gv || v, per = function (f) { var o = new Float64Array(k); for (var g = 0; g < k; g++) o[g] = f(m.GGP > 0 ? g / m.GGP : 0); return o; };
+      return { cur: of(function (q) { return cur[q]; }), m: of(function (q) { return m[q]; }), sd: of(function (q) { return Math.sqrt(v[q]); }), ga2: cur.GA2 - 2 * cur.G - cur.A, cdf: cdf, sho: shoOf(rest),
+        gs: !!gv, b: b, W: cur.W, SA: cur.SA, GA: cur.GA, SHO: cur.SHO, GGP: cur.GGP, mins: cur.GTOI / 60, SVx: cur.SVx || 0,
+        wm: per(function (x) { return m.W * x; }), ws: per(function (x) { return Math.sqrt(q.W * x); }), sm: per(function (x) { return m.SA * x; }), ss: per(function (x) { return Math.sqrt(q.SA * x); }),
+        gm: per(function (x) { return m.GA * x; }), gs2: per(function (x) { return Math.sqrt((gv ? Math.max(0, gv.GA - b * gv.GASA) : v.GA) * x); }),
+        on: rest.on.map(function (o) { return { p: o.p, w: o.w, sho: o.sho, ga: o.ga, cv: o.cv, sa: o.sa, lf: o.lf, cur: o.cur, s: Math.sqrt(o.vSA), g: Math.sqrt(Math.max(0, o.vGA - o.cv * o.cv * o.vSA)) }; }) };
+    };
+    var draw = function (P, out) {   // the finished week into out: 15 categories (no goalie time or shots: GAA, SV% = NaN) and out[15], its goalie games
+      var m = P.m, sd = P.sd, cur = P.cur, u = unif(R), g = 0, top = P.cdf.length - 1, c;
+      while (g < top && u > P.cdf[g]) g++;
+      normals(R, ZS, 12);   // the rest of the week's skater categories move together (E.CAT_LOAD)
+      var f = ZS[0];
+      for (c = 0; c < 10; c++) if (c !== 3) out[c] = cur[c] + Math.max(0, Math.round(m[c] + sd[c] * (LOAD[c] * f + REST[c] * ZS[c + 1])));
+      out[3] = P.ga2 + 2 * out[1] + out[2];
+      out[10] = cur[10] + (m[10] + sd[10] * (LOAD[10] * f + REST[10] * ZS[11]));
+      var W = P.W, sa = P.SA, ga = P.GA, sho = P.SHO, ggp = P.GGP + g, mins = P.mins + g;
+      if (g) {
+        normals(R, ZG, 4);
+        W += Math.max(0, Math.round(P.wm[g] + P.ws[g] * ZG[0]));
+        if (P.gs) { var dSA = P.ss[g] * ZG[1]; sa += Math.max(1, P.sm[g] + dSA); ga += Math.max(0, P.gm[g] + P.b * dSA + P.gs2[g] * ZG[2]); }
+        else { ga += Math.max(0, P.gm[g] + P.gs2[g] * ZG[1]); sa += Math.max(1, P.sm[g] + P.ss[g] * ZG[2]); }
+        sho += E.shoDraw(P.sho, g, ZG[3]);
       }
-      var mins = cur.GTOI / 60 + g, sho = cur.SHO + (g ? E.shoDraw(shoOf(rest), g, nrm()) : 0);
-      rest.on.forEach(function (o) {   // the game he is playing now (goalieOn): the same draws whether he is in net or not
-        var net = rand() < o.p, won = rand() < o.w, shut = rand() < o.sho, dS = Math.sqrt(o.vSA) * nrm(), gx = Math.max(0, o.ga + o.cv * dS + Math.sqrt(Math.max(0, o.vGA - o.cv * o.cv * o.vSA)) * nrm());
-        if (!net) return;
-        if (won) out[11]++;
+      for (var i = 0; i < P.on.length; i++) {   // the game he is playing now (goalieOn): the same draws whether he is in net or not
+        var o = P.on[i], net = unif(R) < o.p, win = unif(R) < o.w, shut = unif(R) < o.sho; normals(R, two, 2);
+        if (!net) continue;
+        var dS = o.s * two[0], gx = Math.max(0, o.ga + o.cv * dS + o.g * two[1]);
+        if (win) W++;
         if (shut) sho++; else ga += gx;
         sa += Math.max(0, o.sa + dS); mins += o.lf; if (!o.cur) ggp++;
-      });
-      out[12] = mins > 0 ? ga / mins : null; out[13] = sa > 0 ? 1 - (ga - (cur.SVx || 0)) / sa : null;   // SVx: E.weekVec
-      out[14] = sho;
-      out.ggp = ggp;
-      return out;
+      }
+      out[11] = W; out[12] = mins > 0 ? ga / mins : NaN; out[13] = sa > 0 ? 1 - (ga - P.SVx) / sa : NaN;   // SVx: E.weekVec
+      out[14] = sho; out[15] = ggp;
     };
-    var catW = new Array(E.NC).fill(0), catT = new Array(E.NC).fill(0), sumA = new Array(E.NC).fill(0), sumB = new Array(E.NC).fill(0), cntA = new Array(E.NC).fill(0), cntB = new Array(E.NC).fill(0);
-    var win = 0, loss = 0, tie = 0, catL = new Array(E.NC).fill(0), samp = [];
+    var catW = new Array(NC).fill(0), catT = new Array(NC).fill(0), sumA = new Float64Array(NC), sumB = new Float64Array(NC), cntA = new Int32Array(NC), cntB = new Int32Array(NC);
+    var win = 0, loss = 0, tie = 0, catL = new Array(NC).fill(0), samp = [], pa = ready(ca, ra), pb = ready(cb, rb), x = new Float64Array(16), y = new Float64Array(16);
     for (var s = 0; s < n; s++) {
-      var x = draw(ca, ra, cda, sdA), y = draw(cb, rb, cdb, sdB), wa = 0, wb = 0, fa = x.ggp < minGP, fb = y.ggp < minGP, rv = [];
-      for (var c = 0; c < E.NC; c++) {
-        if (x[c] !== null) { sumA[c] += x[c]; cntA[c]++; }
-        if (y[c] !== null) { sumB[c] += y[c]; cntB[c]++; }
-        if (E.GMIN[c] && (fa || fb)) { if (!(fa && fb)) { if (fa) { wb++; catL[c]++; rv[c] = -1; } else { wa++; catW[c]++; rv[c] = 1; } } else rv[c] = -2; continue; }
-        if (x[c] === y[c] || x[c] === null || y[c] === null) { catT[c]++; rv[c] = 0; continue; }
-        if (E.CATS[c].low ? x[c] < y[c] : x[c] > y[c]) { wa++; catW[c]++; rv[c] = 1; } else { wb++; catL[c]++; rv[c] = -1; }
+      draw(pa, x); draw(pb, y);
+      var wa = 0, wb = 0, fa = x[15] < minGP, fb = y[15] < minGP, short = fa || fb, rv = s < 400 ? [] : null, r;
+      for (var c = 0; c < NC; c++) {
+        var X = x[c], Y = y[c];
+        if (X === X) { sumA[c] += X; cntA[c]++; }
+        if (Y === Y) { sumB[c] += Y; cntB[c]++; }
+        if (short && GOF[c]) r = fa && fb ? -2 : fa ? -1 : 1;
+        else r = X === Y || X !== X || Y !== Y ? 0 : (LOWF[c] ? X < Y : X > Y) ? 1 : -1;
+        if (r === 1) { wa++; catW[c]++; } else if (r === -1) { wb++; catL[c]++; } else if (r === 0) catT[c]++;
+        if (rv) rv.push(r);
       }
       if (wa > wb) win++; else if (wb > wa) loss++; else tie++;
-      if (samp.length < 400) samp.push(rv);
+      if (rv) samp.push(rv);
     }
     var rA = E.curRatios(ca), rB = E.curRatios(cb), now = nowCat;
     return {
