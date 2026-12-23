@@ -582,6 +582,9 @@
   function hqSetup(o) {
     o = o || {};
     var E = DP.E, rosterMax = ((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23;
+    // o.paths: {player: {cost, status}} by season in place of HQ's projection, for My plan before there is an auction (a
+    // manager's own calls from the Offseason Planner: DP.planPaths). The real setup never gets any
+    var path = function (p) { return (o.paths && o.paths[p.id]) || { cost: p.yCost, status: p.yStatus }; }, cst = function (p) { return path(p).cost; }, sta = function (p) { return path(p).status; };
     var set = A.defaults();
     set.firstSeason = E.YEARS[1];
     if (E.RULES.minSalary) set.minBid = set.minSalary = Math.round(E.RULES.minSalary * 100);
@@ -591,7 +594,7 @@
     var NS = Math.min(6, E.YEARS.length - 1), c100 = function (x) { return Math.round(+((x || 0) * 100).toFixed(4)); };   // ($9.075M is $9.08M, as the sheet rounds: 9.075 * 100 is a hair under 907.5)
     set.caps = []; for (var k = 0; k < NS; k++) set.caps.push(c100(E.capY(1 + k)));
     var teams = DP.meta.gms.map(function (g) {
-      var t = g.code, ros = E.rosters[t] || [], n = ros.filter(function (p) { return p.yCost && typeof p.yCost[1] === 'number' && p.yStatus[1] !== 'MNR'; }).length;
+      var t = g.code, ros = E.rosters[t] || [], n = ros.filter(function (p) { return cst(p) && typeof cst(p)[1] === 'number' && sta(p)[1] !== 'MNR'; }).length;
       // the cap sheet going in: every contract for each season (signed, or HQ's projection of an ELC/RFA call not made
       // yet), dead cap, and cap moved by trades, as on the Offseason Planner
       var dead = [], com = [], adj = [], sheet = [];
@@ -599,16 +602,16 @@
         var y = 1 + k, dd = 0;
         E.penaltiesOf(t).forEach(function (d) { dd += d.amt[y] || 0; });
         dead.push(c100(dd)); adj.push(c100(E.capOf(t, y) - E.capY(y)));
-        com.push(c100(dd) + ros.reduce(function (a, p) { return a + (p.yCost && typeof p.yCost[y] === 'number' ? c100(p.yCost[y]) : 0); }, 0));
+        com.push(c100(dd) + ros.reduce(function (a, p) { var x = cst(p); return a + (x && typeof x[y] === 'number' ? c100(x[y]) : 0); }, 0));
       }
       // every player who costs something in a season the sheet covers, so the rows add up to the totals: a prospect at $0
       // in the minors next season still shows, with HQ's projected ELC in the seasons after (marked as a projection)
       ros.forEach(function (p) {
-        if (!p.yCost) return;
+        var pc = cst(p), ps = sta(p); if (!pc) return;
         var c = [], est = false;
-        for (var k = 0; k < NS; k++) { var y = 1 + k, x = p.yCost[y]; c.push(typeof x === 'number' ? c100(x) : null); if (typeof x === 'number' && x > 0 && p.yStatus[y] !== 'contract' && p.yStatus[y] !== 'MNR') est = true; }
+        for (var k = 0; k < NS; k++) { var y = 1 + k, x = pc[y]; c.push(typeof x === 'number' ? c100(x) : null); if (typeof x === 'number' && x > 0 && ps[y] !== 'contract' && ps[y] !== 'MNR') est = true; }
         if (!c.some(function (x) { return x > 0; })) return;
-        var row = { id: String(p.id), n: String(p.n).slice(0, 60), pos: String(p.pos || '').slice(0, 12), ct: String(p.yStatus[1] === 'contract' ? p.ct || '' : p.yStatus[1] || '').slice(0, 20), c: c };
+        var row = { id: String(p.id), n: String(p.n).slice(0, 60), pos: String(p.pos || '').slice(0, 12), ct: String(ps[1] === 'contract' ? p.ct || '' : ps[1] || '').slice(0, 20), c: c };
         if (est) row.est = 1;
         sheet.push(row);
       });
@@ -625,7 +628,7 @@
     // most of a second on a phone-speed CPU)
     var htdM = {}, htdTeam = function (p) { return p.id in htdM ? htdM[p.id] : (htdM[p.id] = E.htdTeam(p)); };
     var pool = E.P.filter(function (p) {
-      if (p.gm) return p.yStatus && p.yStatus[1] === 'UFA';
+      if (p.gm) return sta(p) && sta(p)[1] === 'UFA';
       return p.r && (o.all || E.auctionValue(p, 1) > 1 || !!htdTeam(p));
     }).map(function (p) {
       var ap = E.auctionPrice(p, 1), x = { id: String(p.id), n: String(p.n).slice(0, 60), pos: String(p.pos || '').slice(0, 12), nhl: String(p.nt || p.t || '').slice(0, 12) };
@@ -645,14 +648,14 @@
         if (d && d.y === 1 && d.opts && d.opts.length) c = { kind: d.kind === 'elcUp' ? 'elc' : 'rfa', opts: d.opts.map(function (x) { return [x.L, c100(x.price)]; }), proj: d.model ? d.model.L : 0 };
         else if (p.ct === 'MNR' && E.gradYear(p) === 0) c = { kind: 'grad', opts: [[1, c100(E.RULES.elcSalary || 1.5)], [2, c100(E.RULES.elcSalary || 1.5)]], proj: p.yStatus && p.yStatus[1] === 'UFA' ? 0 : E.RULES.elcYears || 2 };
         if (!c) return;
-        var ap = E.auctionPrice(p, 1), h = htdTeam(p), bc = [];
-        for (var k = 0; k < NS; k++) bc.push(p.yCost && typeof p.yCost[1 + k] === 'number' ? c100(p.yCost[1 + k]) : 0);
+        var ap = E.auctionPrice(p, 1), h = htdTeam(p), bc = [], pc = cst(p);
+        for (var k = 0; k < NS; k++) bc.push(pc && typeof pc[1 + k] === 'number' ? c100(pc[1 + k]) : 0);
         c.id = String(p.id); c.t = g.code; c.n = String(p.n).slice(0, 60); c.pos = String(p.pos || '').slice(0, 12); c.nhl = String(p.nt || p.t || '').slice(0, 12);
         if (typeof p.age === 'number') c.age = Math.floor(U.ageNow(p));
         if (ap) c.v = Math.round(ap.mid * 100);
         if (h) c.htd = h;
         c.sal = p.ct === 'MNR' ? 0 : c100(p.cy && typeof p.cy[0] === 'number' ? p.cy[0] : p.sal26 || 0);
-        c.base = { c: bc, sp: p.yCost && typeof p.yCost[1] === 'number' && p.yStatus[1] !== 'MNR' ? 1 : 0 };
+        c.base = { c: bc, sp: pc && typeof pc[1] === 'number' && sta(p)[1] !== 'MNR' ? 1 : 0 };
         calls.push(c);
       });
     });

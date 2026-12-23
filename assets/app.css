@@ -2090,3 +2090,10 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .wjd-c > .tbl-wrap { margin-top: var(--s-3); }
 .wjd-tb td:last-child, .wjd-tb th:last-child { padding-left: 16px; }
 /* ===== World Juniors, day by day: end ===== */
+/* the Offseason Planner: the next step, the calls and the auction targets */
+.pl-step { display: flex; gap: 8px 14px; align-items: center; justify-content: space-between; } .pl-step > .btn { flex: none; }
+#pl-calls select.plsel { width: 100%; max-width: none; min-height: 38px; margin-top: 8px; font-size: var(--fs-md); }
+.aur-opts .btn.idea { border: 1px dashed var(--accent); }
+#ap-pool [data-gpadd] { padding: 4px 7px; }
+.pl-tg { counter-reset: t; } .pl-tg li { counter-increment: t; } .pl-tg li::before { content: counter(t) "."; color: var(--muted); min-width: 1.4em; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .pl-step { flex-wrap: wrap; } #pl-calls select.plsel { font-size: 16px; min-height: 42px; } .pl-money { grid-template-columns: 1fr 1fr; } }

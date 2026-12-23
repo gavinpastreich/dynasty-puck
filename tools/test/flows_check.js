@@ -87,12 +87,12 @@ if (PART) (async () => {
   {
     const T = await page.evaluate(() => DP.E.teams.find((t) => { const r = DP.planFor(t, {}).rows, has = (k) => r.some((x) => x.ch && x.ch.kind === k && x.ch.y === 1); return has('elc') && has('dec') && has('rebuy'); }));
     ok(!!T, 'planner: a team with an ELC to sign, a re-sign call and a UFA next summer (' + T + ')');
-    await page.evaluate((t) => DP.U.store.del('plan_' + t), T);
+    await page.evaluate((t) => { DP.U.store.del('plan_' + t); DP.U.store.del('aur_plan_dp-' + DP.E.YEARS[1] + '_' + t); }, T);
     await go('offseason?team=' + encodeURIComponent(T), 1500);
-    const PL = () => page.evaluate((t) => { const y = DP.planFor(t, DP.U.store.get('plan_' + t, {})).yrs; return { space: y[1].space, n: y[1].n, space2: y[2].space, tile: document.querySelector('#os-body .stat .v').textContent, chg: document.querySelectorAll('select.plsel.chg').length, reset: !!document.querySelector('#pl-reset') }; }, T);
+    const PL = () => page.evaluate((t) => { const y = DP.planFor(t, DP.planOf(t), DP.myPlan.won(t)).yrs; return { space: y[1].space, n: y[1].n, space2: y[2].space, tile: document.querySelector('#os-body .stat .v').textContent, chg: document.querySelectorAll('select.plsel.chg').length, reset: !!document.querySelector('#pl-reset') }; }, T);
     // set the first select of a kind (summer 2027) to a value, or to the first value that isn't the model's call
-    const setPlan = async (kind, val) => { const r = await page.evaluate(([kind, val]) => { const s = document.querySelector('select[data-plan][data-kind="' + kind + '"][data-y="1"]'); const v = val !== null ? val : [...s.options].map((o) => o.value).find((x) => x !== s.dataset.model); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); return { id: s.dataset.plan, v: v, model: s.dataset.model }; }, [kind, val]); await page.waitForTimeout(700); return r; };
-    const cells = (id) => page.evaluate((id) => { const s = document.querySelector('select[data-plan="' + id + '"]'); return [...s.closest('tr').querySelectorAll('td.yc')].map((c) => c.innerText.replace(/\s+/g, ' ').trim()); }, id);
+    const setPlan = async (kind, val) => { const r = await page.evaluate(([kind, val]) => { const s = document.querySelector('select[data-plan][data-kind="' + kind + '"][data-y="1"]'); const v = val !== null ? val : [...s.options].map((o) => o.value).find((x) => x && x !== s.dataset.model); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); return { id: s.dataset.plan, v: v, model: s.dataset.model }; }, [kind, val]); await page.waitForTimeout(700); return r; };
+    const cells = (id) => page.evaluate((id) => { const s = document.querySelector('table.plan [data-tocall="' + id + '"], table.plan [data-gpadd="' + id + '"]'); return [...s.closest('tr').querySelectorAll('td.yc')].map((c) => c.innerText.replace(/\s+/g, ' ').trim()); }, id);
     ok(await page.evaluate(() => { const c = [...document.querySelectorAll('table.plan td.yc')], rows = [...document.querySelectorAll('table.plan tbody tr')]; return c.length > 20 && c.every((x) => getComputedStyle(x).display === 'table-cell') && Math.max(...rows.map((r) => r.offsetHeight)) < 90; }), 'planner: each season is its own column (rows stay one line tall)');
     const p0 = await PL();
     ok(p0.chg === 0 && !p0.reset && await q('table.plan tbody tr') > 20, 'planner: starts on the model\'s calls, a row per player');
@@ -101,11 +101,13 @@ if (PART) (async () => {
     ok(c1.filter((x) => /ELC$/.test(x)).length === 1 && Math.abs(p1.space - p0.space) < 1e-6 && p1.chg === 1 && p1.reset, 'planner: a 1-year ELC shows one ELC season, same cap next season, and is marked as a change (' + c1.join(' | ') + ')');
     await setPlan('elc', '0'); const c2 = await cells(e1.id), p2 = await PL();
     ok(c2.indexOf('released') >= 0 && Math.abs(p2.space - (p0.space + 1.5)) < 1e-6 && p2.n === p0.n - 1, 'planner: releasing him frees $1.5M and a roster spot next season');
-    ok(p2.tile.replace(/[^0-9.\-]/g, '') === String(p2.space >= 10 ? p2.space.toFixed(1) : p2.space.toFixed(2)), 'planner: the cap-space tile shows the plan (' + p2.tile + ')');
+    ok(p2.tile === await page.evaluate((x) => (x < 0 ? '-' : '') + DPA.fmtM(Math.round(Math.abs(x) * 100)), p2.space), 'planner: the cap-space tile shows the plan (' + p2.tile + ')');
     const d1 = await setPlan('dec', null), p3 = await PL();
     ok(d1.v !== d1.model && Math.abs(p3.space - p2.space) > 0.01 && p3.chg === 2, 'planner: changing a re-sign call moves next season\'s cap (' + d1.model + ' -> ' + d1.v + ')');
-    const b1 = await setPlan('rebuy', '1'), c4 = await cells(b1.id), p4 = await PL();
-    ok(c4.some((x) => /auction$/.test(x)) && p4.n === p3.n + 1 && p4.space < p3.space, 'planner: winning a UFA back adds a roster spot at his projected auction price');
+    const b1 = await page.evaluate(() => { const b = [...document.querySelectorAll('table.plan [data-gpadd]')].find((x) => x.getAttribute('aria-pressed') === 'false'); b.click(); return b.dataset.gpadd; }); await page.waitForTimeout(700);
+    const c4 = await cells(b1), p4 = await PL();
+    ok(c4.some((x) => /auction$/.test(x)) && p4.n === p3.n + 1 && p4.space < p3.space && p4.tile === p3.tile, 'planner: a UFA put on the plan to win back adds a roster spot at his target price, and the money going into the auction stays what it is');
+    await page.evaluate((id) => document.querySelector('table.plan [data-gpadd="' + id + '"]').click(), b1); await page.waitForTimeout(700);
     await page.click('#pl-reset'); await page.waitForTimeout(700);
     const p5 = await PL();
     ok(p5.chg === 0 && !p5.reset && Math.abs(p5.space - p0.space) < 1e-6 && p5.n === p0.n && Math.abs(p5.space2 - p0.space2) < 1e-6, 'planner: reset returns to the model\'s calls');
@@ -523,7 +525,7 @@ if (PART) (async () => {
   // ---- Auction plan (a tab of the Offseason Planner). Back to it keeps the pool's sort and search (its fits are worked out over a few turns the first time).
   // Another team's page, not the same address again: a page.goto to the address already open replaces its history entry
   await go('offseason?tab=auction&team=M.M', 1500); await page.waitForSelector('#ap-pool table', { timeout: 20000 });
-  ok(await page.evaluate(() => document.querySelectorAll('#au-bud tbody tr').length === DP.E.teams.length && document.querySelectorAll('#ap-pool tbody tr').length > 20 && !document.querySelector('[data-sell]') && document.querySelectorAll('#au-plan .stat').length === 2), 'auction plan: a budget for every team, the pool, and the plan for the team');
+  ok(await page.evaluate(() => document.querySelectorAll('#au-bud tbody tr').length === DP.E.teams.length && document.querySelectorAll('#ap-pool tbody tr').length > 20 && !document.querySelector('[data-sell]') && document.querySelectorAll('#os-body .pl-money .stat').length === 4 && document.querySelectorAll('#au-plan [data-gpadd]').length > 3), 'auction plan: a budget for every team, the pool, and the plan for the team');
   ok(await page.evaluate(() => DP.E.teams.every((t) => { const P = DP.planFor(t, {}).yrs[1]; return Math.abs(P.space - DP.E.leagueSpace(1).byTeam[t]) < 0.005; })), 'auction plan: every budget is the roster planner\'s cap space');
   await go('offseason?tab=auction&team=ROO', 1500);
   await page.waitForSelector('#ap-pool table', { timeout: 20000 });
