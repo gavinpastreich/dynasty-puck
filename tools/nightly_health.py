@@ -6,7 +6,8 @@ those (35 of them from December 12 to 22, 2026) only teaches people to ignore th
 never fails its run. It writes down what went wrong (`note`), and the run's second job decides (`verdict`):
 
   - a problem that is gone the next night is a yellow note on that night's run, nothing else
-  - a problem that is still there after its time in WAIT fails the run (GitHub emails), and again every AGAIN days
+  - a problem that is still there after its time in WAIT fails the run (GitHub emails), and again every AGAIN days. A check
+    of the app's own numbers that fails is told once: the site is up to date, and nobody can do more than have it looked at
   - a run a person started (a push to config/ or raw/, "Run workflow") fails at once when nothing could be built from what
     they changed: they are waiting for it. Not when the NHL's servers were down: that passes
   - only a run that emails somebody counts: GitHub writes to whoever started it, and nobody gets mail about runs the live
@@ -40,11 +41,14 @@ CHECKS = ("check_scoreboard.js", "check_trade.js", "check_radar.js", "check_draf
           "check_fantrax.py", "check_depthlog.py", "check_nhlmoves.py", "check_gamelog.py", "check_nhlteams.py", "check_wjclog.py",
           "check_wjcresults.py", "check_live.py", "check_pbpcor.py", "check_avail.py", "check_dfo.py", "check_gate.js",
           "check_nightly.py")
+# these look at a season that is being played (odds, weights, the next lock): after the last regular week's lock their
+# questions have no answer (all of them stop or fail on the data moved to the playoffs, April or July)
+IN_SEASON = ("check_scoreboard.js", "check_trade.js", "check_weekly.js", "check_season.js")
 CHECK_SECS = 240
 AGAIN = 7      # days between two emails about the same thing
 # hours a problem may last before anyone is told. The refresh runs two to four times a day, so 40 hours is two nights and
 # several tries. What only an extra page shows (shot quality, game logs ...) can wait longer
-WAIT = {"site": 40, "fantrax": 60, "checks": 48, "held": 96}
+WAIT = {"site": 40, "fantrax": 60, "checks": 72, "held": 96}
 SUMMER = {"fantrax": 14 * 24}   # nothing moves in the summer (and Fantrax renews leagues then)
 SECRETS = ("FANTRAX_API_KEY", "DP_LEAGUE_KEY", "GH_TOKEN", "GITHUB_TOKEN")
 SOURCE_DOWN = re.compile(r"IncompleteReport|HTTP Error (429|5\d\d)|timed out|URLError|Connection|Temporary failure")
@@ -105,9 +109,18 @@ def gate_notes():
     ran("held")
 
 
-def run_checks(names=CHECKS, secs=CHECK_SECS):
+def run_checks(names=CHECKS, secs=CHECK_SECS, now=None):
     """Runs the checks and notes the failures by name. Never stops the job: the site has its data by now."""
+    try:
+        with open(os.path.join(ROOT, "data", "league.js"), encoding="utf-8") as f:
+            last = published(f.read())["last_lock"]
+    except OSError:
+        last = None
+    over = last and (now or dt.datetime.now(dt.timezone.utc)) >= last
     for name in names:
+        if over and name in IN_SEASON:
+            print(f"{name}: not run, the regular season's last week has locked")
+            continue
         path = os.path.join(ROOT, "tools", "test", name)
         exe = sys.executable if name.endswith(".py") else (shutil.which("node") or "node")
         try:
@@ -135,11 +148,13 @@ def moment(s):
 
 
 def published(text):
-    """{built, fetched (Fantrax's last answer), keyed, end (the fantasy season's last day)} from a data/league.js."""
+    """{built, fetched (Fantrax's last answer), end (the fantasy season's last day), last_lock (of the regular season's last
+    week)} from a data/league.js."""
     built = re.search(r'"built":"([^"]+)"', text)
     fx = re.search(r'"fantrax":\{.*?"fetched":"([^"]+)"', text, re.S)
     ends = re.findall(r'"end":"(\d{4}-\d\d-\d\d)"', text.split("DP.nhl=")[0])
-    return {"built": moment(built.group(1)) if built else None, "fetched": moment(fx.group(1)) if fx else None,
+    locks = [moment(x) for x in re.findall(r'\{"n":\d+,"po":0,[^{}]*"lock":"([^"]+)"', text)]
+    return {"last_lock": max([x for x in locks if x], default=None), "built": moment(built.group(1)) if built else None, "fetched": moment(fx.group(1)) if fx else None,
             "end": max(ends) if ends else None}
 
 
@@ -210,7 +225,7 @@ def due(health, now, summer=False):
         wait = (SUMMER if summer else {}).get(family(k), WAIT[family(k)])
         if t and (now - t).total_seconds() < wait * 3600 or int(p.get("runs") or 0) < 2:
             continue
-        if told and (now - told).total_seconds() < (AGAIN * 24 - 6) * 3600:
+        if told and (family(k) == "checks" or (now - told).total_seconds() < (AGAIN * 24 - 6) * 3600):
             continue
         out.append(k)
     return out

@@ -143,7 +143,8 @@ if (sc && sc.teams && sc.week) {
   ok(s2[0] === nS + rA + nM && s2[1] === rB, `final week, B short: A takes them (${s2})`);
   const s3 = E.liveScore(mk(true, 0, 1));
   ok(s3[0] === nS + rA && s3[1] === rB && s3[2] === 0, `final week, both short: ${E.gMinLabel()} count for neither (${s3})`);
-  if (sc && sc.teams) { const g = DP.meta.h2h.find((m) => m[0] === sc.week), o = E.liveOdds(g[1], g[2], Object.assign({}, sc, { final: true }), 50); ok(o.final === true, 'liveOdds says when the week is final'); }
+  const g = sc && sc.teams && DP.meta.h2h.find((m) => m[0] === sc.week);   // (none in the playoffs: those matchups aren't in the schedule)
+  if (g) { const o = E.liveOdds(g[1], g[2], Object.assign({}, sc, { final: true }), 50); ok(o.final === true, 'liveOdds says when the week is final'); }
 }
 // ---- the score drawn before the odds (E.liveNow, the home page): the same score as the full simulation's, every matchup,
 // in a live week, a final one and either order of the two teams
