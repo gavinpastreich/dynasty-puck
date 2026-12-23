@@ -269,7 +269,11 @@
     var gone = DP.mycats.on(t), given = function (c) { return gone.indexOf(E.CATS[c].k) >= 0; };   // the ones you give up aren't a weakness
     var weak = DP.weakCats(s, gone.length ? E.NC : 4).filter(function (c) { return !given(c); }).slice(0, 4), strong = DP.strongCats(s, 4);
     var cl = function (c) { return E.CATS[c].l + ' (' + U.ord(s.rank[c]) + ')'; };
-    h += '<p><b>Strengths:</b> ' + (strong.map(cl).join(', ') || 'none in the top half') + '<br><b>Weaknesses:</b> ' + (weak.map(cl).join(', ') || 'none in the bottom half') + (gone.length ? '<br><b>Giving up:</b> ' + E.CATS.map(function (_, c) { return c; }).filter(given).map(cl).join(', ') : '') + ' <span class="faint small">(projected, rank of 14)</span></p>';
+    h += '<p class="u-mb0"><b>Projected strengths:</b> ' + (strong.map(cl).join(', ') || 'none in the top half') + '<br><b>Projected weaknesses:</b> ' + (weak.map(cl).join(', ') || 'none in the bottom half') + (gone.length ? '<br><b>Giving up:</b> ' + E.CATS.map(function (_, c) { return c; }).filter(given).map(cl).join(', ') : '') + '<br><span class="faint small">The average week of the best lineup from today\'s roster, rank of ' + E.teams.length + '.</span></p>';
+    // the season so far is another list: Category Insights' All-play, where a tester found GAA last (10%) and this card's first
+    // weakness, G, at 26%. Both stand here, each with what it measures
+    var H = E.history(), low = !H.nReg ? [] : E.CATS.map(function (_, c) { return c; }).filter(function (c) { return !given(c) && H.ap[t][c] < 0.5; }).sort(function (a, b) { return H.ap[t][a] - H.ap[t][b]; }).slice(0, 4);
+    if (H.nReg) h += '<p id="t-sofar"><b>Weakest so far:</b> ' + (low.map(function (c) { return esc(E.CATS[c].l) + ' (' + U.pct(H.ap[t][c]) + ')'; }).join(', ') || 'none under half') + '<br><span class="faint small">The share of the other teams this one beat, week by week, in ' + H.nReg + ' week' + (H.nReg === 1 ? '' : 's') + ': All-play on <a href="' + U.hash('cats', null, { view: 'mine', team: t === DP.state.team ? undefined : t }) + '">Category Insights</a>.</span></p>';
     // cap / contract flags
     var flags = [];
     var ros = E.rosters[t];

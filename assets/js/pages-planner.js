@@ -146,14 +146,29 @@
     return { cap: cap, space: space, open: o.open, per: o.open > 0 ? Math.max(0, Math.round(space / o.open)) : 0, most: o.open > 0 ? Math.max(0, space - (o.open - 1) * c100(E.RULES.minSalary)) : 0, n: o.n, pos: o.pos };
   };
   // the four figures, the same on the planner and its auction plan (and, in the room's own drawing, on My plan)
-  var fm = function (c) { return c < 0 ? '-' + fm(-c) : window.DPA ? DPA.fmtM(c) : U.m(c / 100); };
+  var fm = DP.fmM = function (c) { return c < 0 ? '-' + fm(-c) : window.DPA ? DPA.fmtM(c) : U.m(c / 100); };
+  // what next season's cap space counts, for wherever that number stands: the contract calls due next summer and whose they are
+  // (until one is made on this device HQ's call counts). { list: the calls, best player first, left: still to decide, kept: "2 ELCs
+  // signed ($3.00M), 2 let go", signed: the space ($0.01M) under only the contracts signed today }
+  DP.callsIn = function (t) {
+    var E = DP.E, plan = DP.planOf(t), L = callsOf(DP.planFor(t, plan)).sort(function (a, b) { return b.p.DV - a.p.DV; }), c100 = function (r) { return typeof r.cost[1] === 'number' ? Math.round(r.cost[1] * 100) : 0; };
+    var on = L.filter(c100), elc = on.filter(function (r) { return r.ch.kind === 'elc'; }), re = on.filter(function (r) { return r.ch.kind !== 'elc'; }), sum = function (a) { return ' (' + fm(E.sum(a.map(c100))) + ')'; };
+    return { list: L, left: L.filter(function (r) { return !r.ch.made; }).length, signed: DP.auctionMoney(t, plan).space + E.sum(L.map(c100)),
+      kept: [elc.length ? count(elc.length, 'ELC') + ' signed' + sum(elc) : '', re.length ? re.length + ' re-signed' + sum(re) : '', L.length > on.length ? (L.length - on.length) + ' let go' : ''].filter(Boolean).join(', ') };
+  };
+  DP.callsNote = function (t) {
+    var X = DP.callsIn(t), n = X.list.length, me = DP.state.team, who = me && t !== me ? 'their' : 'your', did = n - X.left; if (!n) return '';
+    return 'The cap space counts ' + (!did ? 'HQ\'s call (★) on ' + who + ' ' + count(n, 'contract call') + ' until ' + (who === 'your' ? 'you decide' : 'they are made') : !X.left ? who + ' ' + count(n, 'contract call') : who + ' ' + count(did, 'contract call') + ' and HQ\'s (★) on the ' + X.left + ' still to decide') +
+      ': ' + X.kept + '. With only the contracts signed today it is <b>' + fm(X.signed) + '</b>.';
+  };
   DP.auctionTiles = function (t, M) {
-    var E = DP.E, base = DP.auctionMoney(t, {}), room = E.rosterLimit();
+    var E = DP.E, base = DP.auctionMoney(t, {}), room = E.rosterLimit(), note = DP.callsNote(t);
     return '<div class="stats pl-money">' +
       DP.statTile('Cap space ' + E.YEARS[1], '<span class="' + (M.space < 0 ? 'bad' : '') + '">' + fm(M.space) + '</span>', fm(M.cap - M.space) + ' of ' + fm(M.cap) + (base.space !== M.space ? ' · ' + fm(base.space) + ' on HQ\'s calls' : '')) +
       DP.statTile('Open spots', M.open < 0 ? '<span class="bad">' + (-M.open) + ' too many</span>' : String(M.open), M.n + ' of ' + room + ' filled · F ' + M.pos.F + ' · D ' + M.pos.D + ' · G ' + M.pos.G) +
       DP.statTile('Per open spot', M.open > 0 ? fm(M.per) : '–', M.open > 0 ? 'if you fill every one' : 'no spot to fill') +
-      DP.statTile('Most on one player', fm(M.most), M.open > 0 ? 'keeps $' + E.RULES.minSalary + 'M for each other spot' : 'no spot to fill') + '</div>';
+      DP.statTile('Most on one player', fm(M.most), M.open > 0 ? 'keeps $' + E.RULES.minSalary + 'M for each other spot' : 'no spot to fill') + '</div>' +
+      (note ? '<p class="small muted pl-short pl-counts">' + note + '</p>' : '');
   };
 
   // once the season is over, the cap tile of the Dashboard and the Team Hub: next season's room, as the planner has it
@@ -250,7 +265,7 @@
   var UP = { rfaInit: 'RFA deal up', rfa: 'RFA deal up', elcUp: 'Entry-level deal up' };
   function callsCard(t, B, M) {
     var E = DP.E, L = callsOf(B).sort(function (a, b) { return b.p.DV - a.p.DV; }), left = L.filter(function (r) { return !r.ch.made; }).length, mine = t === DP.state.team || !DP.state.team;
-    var gone = B.rows.filter(function (r) { return r.ch && r.ch.kind === 'rebuy' && r.status[0] !== 'UFA'; }).sort(function (a, b) { return b.p.DV - a.p.DV; });
+    var gone = B.rows.filter(function (r) { return r.ch && r.ch.kind === 'rebuy' && r.status[0] !== 'UFA'; }).sort(function (a, b) { return (b.cost[0] || 0) - (a.cost[0] || 0) || b.p.DV - a.p.DV; });
     var h = '<div class="card" id="pl-calls"><h2>' + (mine ? 'Your' : 'Contract') + ' calls, summer ' + yr(1) + (L.length ? ' <span class="badge ' + (left ? 'warn' : 'good') + '">' + (left ? (L.length - left) + ' of ' + L.length + ' decided' : 'all decided') + '</span>' : '') + '</h2>';
     if (!L.length) h += '<p class="muted">No player here has a deal up or is due to graduate, so there is nothing to decide.</p>';
     else h += '<div class="hint">Every player whose entry-level or RFA deal ends and every graduated prospect, with the ' + E.YEARS[1] + ' cap space each choice leaves. ★ is HQ\'s call (the best projected surplus), and it counts until you pick. Your picks stay on this device; the auction room suggests them when the real calls are made. “For ' + (mine ? 'you' : 'this team') + '” is with the hometown discount' + U.htdIf(1) + '.</div>' +
@@ -264,7 +279,7 @@
           (r.pl && r.pl.r ? '<p class="small u-m0">Made in the auction room: <b>' + esc(ch.opts.filter(function (o) { return o[0] === ch.cur; }).map(say)[0] || 'done') + '</b></p>' :
             '<select class="plsel' + (ch.cur !== ch.model ? ' chg' : '') + '" data-plan="' + esc(p.id) + '" data-kind="' + ch.kind + '" data-y="1" data-model="' + esc(ch.model) + '" aria-label="Your call on ' + esc(p.n) + '"><option value=""' + (ch.made ? '' : ' selected') + '>' + (ch.made ? 'Not decided' : 'To decide') + (hq ? ' (★ ' + esc(say(hq)) + ')' : '') + '</option>' + ch.opts.map(function (o) { return '<option value="' + o[0] + '"' + (ch.made && o[0] === ch.cur ? ' selected' : '') + '>' + esc(say(o)) + ' · leaves ' + fm(M.space + Math.round((now - cost(o)) * 100)) + (o[0] === ch.model ? ' ★' : '') + '</option>'; }).join('') + '</select>') + '</div>';
       }).join('') + '</div>';
-    if (gone.length) h += '<p class="small u-mt"><b>' + (L.length ? 'Also leaving' : 'Leaving') + ':</b> ' + gone.slice(0, 5).map(function (r) { return ui.plink(r.p); }).join(', ') + (gone.length > 5 ? ' and ' + (gone.length - 5) + ' more' : '') + ' (' + U.m(E.sum(gone.map(function (r) { return r.cost[0] || 0; })), 1) + ' of salary). Their rights end, so there\'s no call to make. <a href="' + here(t, 'auction') + '">Win someone back</a></p>';
+    if (gone.length) h += '<p class="small u-mt"><b>' + (L.length ? 'Also leaving' : 'Leaving') + ':</b> ' + gone.map(function (r, i) { return (i === 5 && gone.length > 6 ? '<span> <button type="button" class="linkbtn" id="pl-gone">and ' + (gone.length - 5) + ' more</button></span><span hidden>' : '') + (i ? ', ' : '') + ui.plink(r.p) + ' <span class="faint">' + U.m(r.cost[0] || 0) + '</span>'; }).join('') + (gone.length > 6 ? '</span>' : '') + ' (' + U.m(E.sum(gone.map(function (r) { return r.cost[0] || 0; })), 1) + ' of salary in all). Their rights end, so there\'s no call to make. <a href="' + here(t, 'auction') + '">Win someone back</a></p>';
     if (L.some(function (r) { return r.ch.made && !r.pl.r; })) h += '<p class="u-m0"><button type="button" class="btn sm ghost" id="pl-reset">Back to HQ\'s calls</button></p>';
     return h + '</div>';
   }
@@ -336,7 +351,16 @@
         DP.render();
       });
     });
-    var toCall = function (id) { var c = U.qsa('#pl-calls select', box).filter(function (x) { return id ? x.dataset.plan === id : x.value === ''; })[0], b = (c && c.closest('.aur-call')) || U.qs('#pl-calls', box); b.scrollIntoView({ block: id || !c || c !== U.qs('#pl-calls select', box) ? 'center' : 'nearest' }); if (c) c.focus({ preventScroll: true }); };
+    var toCall = function (id) { var c = U.qsa('#pl-calls select', box).filter(function (x) { return id ? x.dataset.plan === id : x.value === ''; })[0], b = (c && c.closest('.aur-call')) || U.qs('#pl-calls', box); 
+      // the whole box of that player between the header and a phone's bottom bar: near the top unless it is all in view ("Start" only
+      // put a ring around a select under the bar, and looked dead)
+      // (the first one with the card's heading above it)
+      var r = (c && c === U.qs('#pl-calls select', box) && !id ? U.qs('#pl-calls', box) : b).getBoundingClientRect(), end = b.getBoundingClientRect().bottom, up = ui.headH(b) + 10, bar = U.qs('#tabbar'), low = window.innerHeight - (bar && bar.offsetHeight ? bar.offsetHeight : 0) - 10;
+      if (r.top < up || end > low) window.scrollTo({ top: window.scrollY + r.top - up - (id ? 40 : 0), behavior: U.glide() });
+      if (c) c.focus({ preventScroll: true });
+      b.classList.remove('pl-here'); void b.offsetWidth; b.classList.add('pl-here');
+    };
+    var mg = U.qs('#pl-gone', box); if (mg) mg.addEventListener('click', function () { var s = mg.parentNode.nextElementSibling, a = U.qs('a', s); s.hidden = false; mg.parentNode.remove(); if (a) a.focus({ preventScroll: true }); });
     U.qsa('[data-tocall]', box).forEach(function (b) { b.addEventListener('click', function () { toCall(b.dataset.tocall); }); });
     U.qs('#os-step', box.parentNode).onclick = function (e) { if (e.target.closest('[data-step]')) toCall(''); };
     if (MP) MP.watch(function () { if (!document.body.contains(box)) return false; DP.render(); });

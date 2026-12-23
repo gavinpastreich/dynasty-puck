@@ -3917,3 +3917,9 @@ Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the s
   `injuries`: a place nobody healthy is left for goes to an injured player who is in it already (his chance of being back beats an empty place);
   one on the bench or IR is never put in. Bethesda's "without calling anyone up" had two empty places and read 3.4 beside 3.5 as set.
 - Expected categories that are compared (as set, best, the difference) have two decimals everywhere: 3.5 and 3.7 beside "+0.1" and "0.15" was one number.
+- **Next season's cap space says what it counts.** `DP.callsIn(t)` (pages-planner.js) is the one count of a team's contract calls next summer (its RFAs,
+  ELCs that are up, ELCs to sign: the planner's own cards) and `DP.callsNote(t)` the sentence with it, under the planner's figures: how many calls are
+  still HQ's (★), what they add, and the space with only the contracts signed today (`E.teamCap(t)[1].space`). Strategy on the Team Hub has the
+  same space, the same count and a link; it had $41.0M and "2 players on the action list" beside the planner's $37.95M and four calls.
+- "Also leaving" in the planner is in order of salary, with the amounts; the ones past three open with a tap (`#pl-gone`). "Start" (`toCall()`)
+  brings the first open player's choices between the header and the bottom bar and marks them for a moment (`.pl-here`).
