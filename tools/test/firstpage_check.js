@@ -25,6 +25,9 @@ const settle = async (p) => { let a = '', k = 0; for (let i = 0; i < 40 && k < 3
 (async () => {
   const t0 = Date.now(), browser = await K.chromium.launch(); let same = 0; const waits = [];
   ok(b.status === 0 && fs.existsSync(D + '/assets/rest.min.js') && !/rest\.min\.js"><\/script>/.test(fs.readFileSync(D + '/index.html', 'utf8')), 'the later code is a file of its own that the page doesn\'t load itself', b.stdout + b.stderr);
+  // every opening of the page gives the later code an address nobody has fetched yet: K.open's own first visit already has the
+  // file, and Safari's engine answers the next one out of its memory, past the route below (nothing held, nothing counted)
+  let nth = 0; const serve = (files) => K.serve(Object.assign({}, files, { 'index.html': (x) => x.split('rest.min.js?v=').join('rest.min.js?n=' + (++nth) + '&v=') }));
   const page = async (S, at, o) => {   // hold: the later code never answers until let go
     const P = await K.open({ url: S.url, at: new Date(at).toISOString(), team: o.team, phone: o.phone, browser, first: 'nothing', wait: 1 }), p = P.page, held = [], asked = []; P.errs.length = 0;
     await P.ctx.addInitScript((k) => { Object.keys(k).forEach((x) => localStorage.setItem(x, k[x])); }, Object.assign({ dp_newlook: '{"done":1}' }, o.kept));
@@ -39,7 +42,7 @@ const settle = async (p) => { let a = '', k = 0; for (let i = 0; i < 40 && k < 3
   const files = {}; list.forEach((d) => { files[d] = (d === 'newseason' ? K.newSeason : K.movedFiles)(new Date(DAYS[d]).toISOString()).files; });
   await Promise.all([0, 1, 2].map(async () => {
     while (jobs.length) {
-      const [d, o] = jobs.shift(), S = await K.serve(files[d]), who = d + (o.team ? ', ' + o.team : ', no team') + (o.phone ? ', phone' : ', wide');
+      const [d, o] = jobs.shift(), S = await serve(files[d]), who = d + (o.team ? ', ' + o.team : ', no team') + (o.phone ? ', phone' : ', wide');
       const A = await page(S, DAYS[d], Object.assign({ hold: 1, short: late.includes(d) }, o)), B = await page(S, DAYS[d], Object.assign({}, o));
       if (late.includes(d)) { const t = await text(A.p); if (A.up) ok(false, who + ': the Dashboard waits for the code it needs', t.slice(0, 200)); A.let(); A.up = await A.p.waitForSelector('#main .foot', { state: 'attached', timeout: 20000 }).then(() => true, () => false); waits.push(who); }
       let [x, y] = await Promise.all([settle(A.p), settle(B.p)]); let i = 0; while (i < x.length && x[i] === y[i]) i++;
@@ -49,7 +52,7 @@ const settle = async (p) => { let a = '', k = 0; for (let i = 0; i < 40 && k < 3
   }));
   ok(same > 0, same + ' Dashboards are the whole site\'s, word for word' + (waits.length ? '; ' + waits.length + ' of them, with the season over, waited for the later code' : ''));
   if (!ONLY.length || ONLY.includes('now')) {
-    const S = await K.serve({}), at = built + H;
+    const S = await serve({}), at = built + H;
     let A = await page(S, at, { hold: 1, team: 'ROO', phone: true }); await A.p.waitForTimeout(700); ok(A.up && A.asked.length === 1, 'it is asked for right after the Dashboard', A.asked.length);
     const tapOn = (p) => p.evaluate(() => { const a = [...document.querySelectorAll('#main [data-pid]')].find((x) => x.offsetWidth); a.click(); return a.textContent.trim(); }), card = async (p) => { await p.waitForSelector('#modal-bg.open', { timeout: 8000 }).catch(() => 0); await p.waitForTimeout(1500); return p.evaluate(() => document.querySelector('#modal-body').innerText.replace(/\s+/g, ' ').trim()); };
     const tap = await tapOn(A.p); await A.p.waitForTimeout(500); const before = await A.p.evaluate(() => document.querySelector('#modal-bg').classList.contains('open')); A.let();
