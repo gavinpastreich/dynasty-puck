@@ -748,6 +748,8 @@ Run these before any change to the room goes out:
 
 ## Timeline to summer 2027
 
+The commissioner's own calendar, step by step, is `docs/AUCTION_SUMMER.md`.
+
 | When | What |
 | --- | --- |
 | Winter 2026-27 | On staging. Managers try the practice room; collect what feels wrong or missing. |

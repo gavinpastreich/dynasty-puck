@@ -233,17 +233,25 @@ everyone re-subscribes.
 
 ## New season checklist (each summer)
 
+**Do this after the free-agent auction, not before.** The auction is set up from the season that just ended; once HQ has
+moved on, it can't set up that summer's auction or bring in roster changes for it. The whole summer in order, with dates:
+`docs/AUCTION_SUMMER.md`.
+
 1. Fantrax usually creates a new league ID when a league is renewed. Copy it from the league URL
-   (`fantrax.com/fantasy/league/<ID>/home`) into `fantraxLeagueId`.
+   (`fantrax.com/fantasy/league/<ID>/home`) into `fantraxLeagueId`. This one line can (and should) change as soon as Fantrax has the new league, even before the
+   auction: HQ then reads rosters, trades, traded cap space and picks from the new league and keeps last season's calendar
+   and standings until step 2.
 2. Set `season` (e.g. `"2027-28"`), `rawFolder` (e.g. `"raw/2027-28"`), `contractSheet`, the new `capByYear` values,
    `capNote` (its text is shown under Contracts & Cap),
    `hometownDiscount.tradeDeadline`, and `playoffs.weeks` if the playoff weeks move. (`nhlGames` can be added if the
    NHL's season is ever not 84 games.)
 3. Create the new raw folder with:
-   - the new contract sheet. It needs a column per season (`2027-28`, `2028-29`, ...) and the two tabs
-     `2028 Offseason Action` and `2027 Offseason Action`; the first tab needs the columns `Age (9/16/27)` and `2028-29`,
-     the second `2027-28`. A missing tab, or a missing column on those two, stops the build with its name; a missing
-     season column on the main tab is read as empty, so check the headings there.
+   - the new contract sheet: a copy of last season's, with the oldest season column deleted and a new last one added (the
+     2027-28 sheet starts at `2026-27` and ends at `2033-34`). Paste the auction's two copies (Results: **Copy the kept
+     contracts** and **Copy for Google Sheets**) under the last row. A player's old row can stay: HQ uses the deal that pays
+     this season. Don't delete the row of a player who was dropped with years left, his old team's dead cap comes from it.
+     The two `Offseason Action` tabs are optional. If the new rows land under the wrong seasons, the build stops and says so.
+     A missing season column is read as empty, so check the headings.
    - the Fantrax CSV exports (skaters and goalies: last season's official stats + the new projections). Either number them
      for their season (`...Skaters_Official2627.csv`, `...Skaters_Projected2728.csv`) or keep the old names.
    - the H2H schedule text (`h2h_schedule_fantrax.txt`).

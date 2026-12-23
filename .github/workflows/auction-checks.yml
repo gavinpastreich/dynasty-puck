@@ -53,6 +53,11 @@ jobs:
       - run: node tools/test/auction_guard_browser_check.js
       - run: node tools/test/auction_entry_browser_check.js
       - run: node tools/test/auction_turns_browser_check.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Results pasted into the next contract sheet, HQ built on the new season
+        run: pip install openpyxl && node tools/test/check_auction_roundtrip.js
       - name: A whole auction at full size (14 bot managers, 4 browsers, a server restart)
         run: node tools/test/auction_soak.js
 

@@ -1,0 +1,50 @@
+# Summer 2027, step by step (for the commissioner)
+
+Every step, in order, from the test night to rosters on Fantrax. (Before it, by March: choose where the
+room will run.) Pages are in the site's **Auction room** menu unless it says
+otherwise. Dates marked *suggested* are yours to move. ⚖️ = a league decision; the number is its row in
+[AUCTION_DECISIONS.md](AUCTION_DECISIONS.md).
+
+**The one rule about order: hold the auction first, move HQ to 2027-28 after it.** Once HQ is on the new season it can't set up
+this auction or bring in roster changes for it.
+
+| When | Who | What | Where |
+| --- | --- | --- | --- |
+| **April** (*suggested*: after the season ends April 10) | You | Settle the league decisions. Every one has a default, so an unanswered one stops nothing. ⚖️ all | AUCTION_DECISIONS.md |
+| | You | Put the auction on a server if it isn't yet (about 20 minutes, once). | [AUCTION_ROOM.md](AUCTION_ROOM.md), "Hosting" |
+| | Everyone | **Test night**: a pretend auction with short clocks. Each manager signs in on their own phone, turns on alerts, makes a contract call, nominates and bids. Write down what confused people. | Sign in & setup; Room |
+| **May** | You | Get what the test night found fixed. Before the real setup in June, one more short practice on the real server with the final settings. | Sign in & setup |
+| **Mid June** (*suggested*) | You | Set up the real auction: check the pool, each team's cap space and open spots, and the 🏠 hometown team of the big names. Send each team its password. | Sign in & setup; Commissioner; Teams & cap |
+| | You | Set when contract calls close (*suggested*: 3 days before the auction). ⚖️ 11, 12 | Commissioner |
+| **Until the calls close** | Each team | Keep or let go every player whose entry-level or RFA deal is up and every graduated prospect, and pick the years. The price of each length is shown. | Contract calls |
+| | You | Decisions kept in a Google Sheet? Paste them in. Remind the teams still missing. A team that never decides gets HQ's projection. ⚖️ 12 | Contract calls |
+| **When Fantrax renews the league** (last summer: before July 24) | You | Give HQ the new league's ID, or it won't see trades made there. Change that one line only. | COMMISSIONER.md, "New season checklist", step 1 |
+| **The day before the auction** | You | **Bring in HQ's changes** (trades, drops, picks up to last night). It shows what changes before you agree. If the cap number changed, tick "Use HQ's caps too". | Commissioner |
+| | You | Go down the "Before you start" list. | Commissioner |
+| **July or August: the auction** (you set the date) | You | Start it. From here on, fix a team or a player by hand: HQ's changes no longer come in. | Commissioner |
+| | Everyone | Nominate and bid until rosters are full or nobody nominates. With 24-hour clocks, 60 players take at least 4½ days: plan for a week or more. ⚖️ 1 to 10 | Room; Market |
+| **The day it ends** | You | End it, then save all the downloads. | Commissioner; Results |
+| | You | New contract sheet: copy last season's, delete the oldest season column, add a new last one. Paste **Copy the kept contracts**, then **Copy for Google Sheets**, under the last row. ⚖️ 13, 14 | Results, "Downloads" |
+| **August** | You | Type the contracts into Fantrax, team by team, ticking each one. | Results, "Enter on Fantrax" |
+| **Early September** | You or Claude | Move HQ to 2027-28. You need the new contract sheet, the Fantrax player exports and the schedule. | COMMISSIONER.md, "New season checklist" |
+| | You | Open the same list again. It now checks every player's team, salary and contract against Fantrax and marks what's wrong. | Results, "Enter on Fantrax" |
+| | Each team | Look over its own roster and cap. | My Team |
+
+## Easy to get wrong
+
+- **The first season column.** The copies start at 2026-27, like a 2027-28 sheet does. If your sheet starts elsewhere, change
+  "Contract sheet's first season column" on Results before copying. Rows pasted a season off stop the site's update, and it
+  says so; the old numbers stay up until you paste again.
+- **Dropped players with years left.** Leave their old rows on the sheet: that's where the dead cap comes from. Rows of deals
+  that have ended can stay or go.
+- **A trade during the auction.** Fix both teams' cap sheets by hand (Commissioner page).
+- **A player missing from the pool.** HQ leaves out unowned players of little value. Add him by hand (Commissioner page).
+- **Dropped in June, bought back in July.** The team that dropped him still gets the hometown discount. ⚖️ 15
+- **Fantrax's own fixes.** A roster change that isn't in Fantrax's transaction list may not reach HQ: check the 🏠 teams.
+
+## What was rehearsed
+
+On December 23, 2026, on a copy with the clock moved to June and July 2027: setup, calls made by teams, pasted from a sheet and
+never made, the closing time, a trade, a drop and a new cap number brought in, a short auction, every step after it, and HQ on
+2027-28 from the pasted sheet. **Not tried for real**: Fantrax's own renewed league (only a made-up copy of one) and typing
+contracts into Fantrax.
