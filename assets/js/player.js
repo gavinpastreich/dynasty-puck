@@ -107,12 +107,20 @@
       });
     });
   }
-  // where a player's 2026-27 ends up, category i of p26: what he has so far plus his projected games left at the
-  // rest-of-season rates (GAA, SV% and GP: p26 as is). Player cards and the dashboard's leaders both use it
+  // where a player's season ends up, category i of p26: what he has so far plus his projected games left at the
+  // rest-of-season rates. The one projected season total every page shows: p.p26 is a whole season at those rates (its GP =
+  // games so far + games left), so on its own it is neither his season total nor what is left (tools/test/check_proj.js).
+  // GAA and SV%: the goals against, minutes and shots he has (p.sa = the NHL's shot count), plus the games left at his rates
   DP.finProj = function (p, i) {
     var t = p.p26 ? p.p26[i] : null, Y = p.ytd;
-    if (t === null || t === undefined || !Y || i === 0 || (p.G && (i === 2 || i === 3)) || !(p.p26[0] > 0)) return t;
-    return (Y[i] || 0) + t / p.p26[0] * Math.max(0, p.p26[0] - (Y[0] || 0));
+    if (t === null || t === undefined || !Y || i === 0 || !(p.p26[0] > 0)) return t;
+    var left = Math.max(0, p.p26[0] - (Y[0] || 0));
+    if (p.G && (i === 2 || i === 3)) {
+      var sa = p.sa > 0 ? p.sa : Y[3] > 0 && Y[3] < 1 ? Y[2] * Y[0] / (1 - Y[3]) : 0, ga = Math.round(sa * (1 - Y[3]));
+      var hrs = ga > 0 && Y[2] > 0 ? ga / Y[2] : Y[0] || 0;   // 60-minute games so far
+      return i === 2 ? (ga + left * p.r.gaa) / Math.max(1e-9, hrs + left) : 1 - (ga + left * p.r.gaa) / Math.max(1e-9, sa + left * p.r.sa);
+    }
+    return (Y[i] || 0) + t / p.p26[0] * left;
   };
   // ---- shared with the quick view (quick.js), so its numbers are the player page's own
   // one category total as the player page shows it
@@ -185,11 +193,11 @@
     // categories: 2025-26 actual vs 2026-27 projection
     var labels = p.G ? GKL : SKL;
     var Y = p.ytd, PRE = p.pre;
-    h += '<div class="u-mts grid g2 pgrid"><div class="card"><h3>' + (Y ? DP.sy(0) + ' so far vs projection' : DP.sy(-1) + ' actual vs ' + DP.sy(0) + ' projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor counted from the NHL play-by-play)') + '. <b>Final proj</b> = so far + his projected games left at the rest-of-season rates (GAA and SV%: the rest-of-season rate). The rest-of-season rates blend the preseason projection with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official ' + DP.sy(-1) + ' and Fantrax ' + DP.sy(0) + ' projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = his projected per-game rate (rest of the season) vs ' + p.slot + ' with 30+ projected GP, not what he has done so far.</div>';
-    h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num" title="' + DP.sy(-1) + ' season">' + DP.sy(-1).slice(2) + '</th>' + (Y ? '<th class="num" title="' + DP.sy(0) + ' so far">So far</th><th class="num">Preseason</th><th class="num" title="Where his ' + DP.sy(0) + ' season ends up: so far plus his projected games left at the rest-of-season rates (GAA and SV%: the rest-of-season rate)">Final proj</th>' : '<th class="num">' + DP.sy(0) + ' proj</th>') + '<th class="num">WAR</th><th style="min-width:90px">Percentile</th></tr></thead><tbody>';
+    h += '<div class="u-mts grid g2 pgrid"><div class="card"><h3>' + (Y ? DP.sy(0) + ' so far vs projection' : DP.sy(-1) + ' actual vs ' + DP.sy(0) + ' projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor counted from the NHL play-by-play)') + '. <b>Final proj</b> = so far + his projected games left at the rest-of-season rates' + (p.G && p.r ? ' (from here: ' + p.r.gaa.toFixed(2) + ' GAA, ' + U.rate(p.r.sv) + ' SV%)' : '') + '. The rest-of-season rates blend the preseason projection with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official ' + DP.sy(-1) + ' and Fantrax ' + DP.sy(0) + ' projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = his projected per-game rate (rest of the season) vs ' + p.slot + ' with 30+ projected GP, not what he has done so far.</div>';
+    h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num" title="' + DP.sy(-1) + ' season">' + DP.sy(-1).slice(2) + '</th>' + (Y ? '<th class="num" title="' + DP.sy(0) + ' so far">So far</th><th class="num">Preseason</th><th class="num" title="Where his ' + DP.sy(0) + ' season ends up: so far plus his projected games left at the rest-of-season rates">Final proj</th>' : '<th class="num">' + DP.sy(0) + ' proj</th>') + '<th class="num">WAR</th><th style="min-width:90px">Percentile</th></tr></thead><tbody>';
     // in season the final projection is what he has plus the rest of the season: p26 is a full season at the
     // rest-of-season rates (GP = games so far + games left), so it could sit below what he already has (24 PIM so
-    // far, "season proj" 19. HQ usability test). GAA and SV% stay the rest-of-season rate.
+    // far, "season proj" 19. HQ usability test).
     var fin = function (i) { return DP.finProj(p, i); };
     labels.forEach(function (l, i) {
       var a = p.s25[i], b = Y ? fin(i) : p.p26[i], war = '', pc = null;
