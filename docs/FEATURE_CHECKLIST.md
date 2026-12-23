@@ -117,6 +117,8 @@ features below are now part of another page, and a few are put away. `docs/STAGI
 - [x] Draft Center and Mock Draft, live (2026-11-14): the 2027 class tracked nightly on Tankathon's board (Central
       Scouting when it publishes), risers and fallers, this season's stats, headlines, a report per player, a draft
       news wire; mock draft with a personal queue, odds of a player lasting to your next pick, grades, copy results.
+- [x] Draft day (2026-12-23, staging): the Draft Center's tab for the league's own draft: picks entered by hand, best available with
+      queue, tags and odds, skipped, forfeited and traded picks, undo, results for the group chat, a board for a TV.
 - [x] Buy Low / Sell High (2026-11-14): shooting % and save % regression watch with sell-high candidates on your
       roster, buy-low targets elsewhere, cold free agents, and whether the projection already expects regression.
 - [x] The Weekly (2026-11-14): auto-written recap of every finished week (results, luck, standings movers, players of

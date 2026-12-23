@@ -22,7 +22,8 @@ The room is three parts:
 ## For the managers
 
 1. The commissioner sends each manager their team's password and one sign-in link. Open the link, pick your team, type
-   the password. Each phone or computer stays signed in (120 days); sign in once per device.
+   the password. Each phone or computer stays signed in (120 days); sign in once per device. In one room, the **Board** on a TV shows the
+   sign-in page as a QR code until the auction opens (also under Commissioner, Server, **Sign-in page**).
 2. **Room**: every player up for bids, the high bid, who leads and the clock, ending soonest first. Bid the next step (that button is orange on a player you've
    been outbid on, or who is on your plan or list; plain on the rest), type any bid, or set a
    **max bid**: it bids for you only as far as it must (one step over the next best), like eBay. Nobody else sees your

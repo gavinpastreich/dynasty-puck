@@ -50,22 +50,22 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await cm.locator('#aur-co [data-turn]').count() === 0 && /starting with the first/.test(await cm.locator('#aur-co').innerText()), 'before the start the order can be changed, and there is no turn to set yet');
   // the order changed in one go: a team straight to a place, all of it reversed, all of it shuffled (each one line in the history)
   const ordN = () => cm.evaluate(() => ({ o: DP.AU.v.order, n: DP.AU.log.filter((e) => e.k === 'order').length }));
-  const ordIs = (o) => until(cm, (x) => DP.AU.v.order.join() === x, o.join()), last = O[O.length - 1];
+  const ordIs = (o) => until(cm, (x) => DP.AU.v.order.join() === x, o.join()), nIs = (n) => until(cm, (x) => DP.AU.log.filter((e) => e.k === 'order').length === x, n), last = O[O.length - 1];
   await cm.setViewportSize({ width: 390, height: 844 }); let n1 = (await ordN()).n;
   const fit = await cm.evaluate(() => { const o = [...document.querySelectorAll('.aur-ordt select, .aur-ordt button')].map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.height)]; }); return { w: innerWidth, page: document.documentElement.scrollWidth, o }; });
   if (process.env.SHOT) await cm.locator('#aur-co').screenshot({ path: process.env.SHOT });
   ok(fit.page <= fit.w + 1 && fit.o.length === 5 && fit.o.every((r) => r[0] >= 0 && r[1] <= fit.w && r[2] >= 24), 'on a phone the order\'s tools fit the screen ' + JSON.stringify(fit));
   await cm.getByLabel('Team to move').selectOption(last); await cm.getByLabel('Place in the nomination order').selectOption('1');
   await cm.getByLabel('Place in the nomination order').focus(); await cm.keyboard.press('Tab'); await cm.keyboard.press('Enter');
-  ok(await ordIs([last].concat(O.slice(0, -1))) && (await ordN()).n === n1 + 1 && await says(cm, '#toast, .toast', 'is now number 1'), 'the last team goes straight to first with the keyboard, as one change');
+  ok(await ordIs([last].concat(O.slice(0, -1))) && await nIs(n1 + 1) && await says(cm, '#toast, .toast', 'is now number 1'), 'the last team goes straight to first with the keyboard, as one change');
   ok(await until(cm, () => document.activeElement && document.activeElement.dataset.ord === 'move'), '... and the keyboard stays on the Move button');
   await cm.locator(`[data-mv="1"][data-t="${O[0]}"]`).focus(); await cm.keyboard.press('Enter');
   ok(await until(cm, (t) => DP.AU.v.order[2] === t && document.activeElement.dataset.mv === '1' && document.activeElement.dataset.t === t, O[0]), '... and on a team\'s arrow after it moves one place'); n1++;
   await cm.click(`[data-mv="-1"][data-t="${O[0]}"]`); await ordIs([last].concat(O.slice(0, -1))); n1++;
   await cm.click('[data-ord=move]'); ok(await says(cm, '#toast, .toast', 'is already number 1') && (await ordN()).n === n1 + 1, 'a move to the place it has writes nothing');
-  await cm.click('[data-ord=reverse]'); ok(await ordIs(O.slice(0, -1).reverse().concat([last])) && (await ordN()).n === n1 + 2, 'the whole order is reversed in one change');
+  await cm.click('[data-ord=reverse]'); ok(await ordIs(O.slice(0, -1).reverse().concat([last])) && await nIs(n1 + 2), 'the whole order is reversed in one change');
   const was = (await ordN()).o.join(); dialogs.length = 0; await cm.click('[data-ord=shuffle]');
-  ok(await until(cm, (x) => DP.AU.v.order.join() !== x, was) && (await ordN()).o.slice().sort().join() === O.slice().sort().join() && (await ordN()).n === n1 + 3 && /Shuffle the whole/.test(dialogs[0]), 'shuffled in one change, after asking, with every team still in it once');
+  ok(await until(cm, (x) => DP.AU.v.order.join() !== x, was) && (await ordN()).o.slice().sort().join() === O.slice().sort().join() && await nIs(n1 + 3) && /Shuffle the whole/.test(dialogs[0]), 'shuffled in one change, after asking, with every team still in it once');
   await act(cm, { type: 'cm.order', order: O }); await ordIs(O); await cm.setViewportSize({ width: 1280, height: 900 });
   // the history opens on bids and sales: it says the commissioner's changes are elsewhere and leads there, and ?show=cm opens on them
   await go(b, 'auction-log', '#aur-lt [data-kind=cm]'); ok(!/Nomination order/i.test(await b.locator('#aur-lt ol').innerText()), 'Bid history says commissioner changes aren\'t in its first view');

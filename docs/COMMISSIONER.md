@@ -268,7 +268,8 @@ moved on, it can't set up that summer's auction or bring in roster changes for i
    - the H2H schedule text (`h2h_schedule_fantrax.txt`).
    - a copy of last season's `league/` folder (trade history, league drafts, cap penalties; the penalties are read by
      season column, so old years drop out by themselves). Add the summer's rookie draft as `league/draft_2027_rookie.xlsx`, tabs
-     `Rookies 2027` and `2027 Rookie Draft`, laid out like 2026's. Until then the pick values use the newest draft on file (2026).
+     `Rookies 2027` and `2027 Rookie Draft`, laid out like 2026's (the Draft Center's Draft day tab, Results, CSV has every
+     pick if somebody kept the board). Until then the pick values use the newest draft on file (2026).
 4. After the league draft, add the new year to `leagueDraft.pickYears` (Fantrax's pick list is used automatically).
 5. Add the next draft board, `tools/research/board_2030.json` (same layout as `board_2029.json`), and replace
    `tools/research/wjc.json` with the new World Juniors.
