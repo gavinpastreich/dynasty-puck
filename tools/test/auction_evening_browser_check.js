@@ -37,7 +37,7 @@ const doc = { id: 'evening', settings: { name: 'Test auction', openSecs: 600, ex
 
   const cm = await login('*commish*'), a = await login(TEAMS[0], phone); await go(cm, 'auction-admin', '[data-cm=end]');
   // ---- the computer keeps the board full; End can't end it, and says what to do instead
-  let v = null; for (let i = 0; i < 200; i++) { v = await view(); if (v.lots.length >= 2) break; await sleep(300); } ok(v.lots.length >= 2, 'players are up');
+  for (const [i, t] of [TEAMS[1], TEAMS[3]].entries()) await act({ type: 'cm.nominate', team: t, pid: 'p' + (2 + i * 2), amt: 100 }); let v = await view(); ok(v.lots.length >= 2, 'players are up');
   await a.evaluate(() => DP.AU.queueSet([{ pid: 'p40' }], '', null)); await said(a); await cm.waitForSelector('[data-cm=last]'); await cm.click('[data-cm=end]'); await cm.waitForSelector('#aur-lpf');
   const dlg = await cm.innerText('#modal-body'); ok(/players are still up, so it can't end yet\. Call the last players, and it ends once they're sold/.test(dlg) && /by the computer/.test(dlg) && /Pause/.test(dlg), 'End, with players up, offers the way to end it'); await shot(cm, 'evening-dialog');
   await cm.click('#aur-lpok'); ok(await heard(cm, /Last players called: every team is told/) && await until(cm, () => document.querySelector('#aur-clast')), 'called, and the Commissioner page shows it');
@@ -65,6 +65,11 @@ const doc = { id: 'evening', settings: { name: 'Test auction', openSecs: 600, ex
   const p2 = doc.pool.map((p) => p.id).find((x) => x !== L.pid && !v.done.some((d) => d.pid === x)); await act({ type: 'cm.nominate', team: TEAMS.find((t) => t !== T1 && t !== L.by), pid: p2, amt: 100 }); v = await view(); const L2 = v.lots.find((l) => l.pid === p2).id;
   await until(b, (id) => DP.AU.v.lots.some((l) => l.id === id), L2); const mine0 = await b.innerText('[data-filter=mine]'); await b.evaluate((x) => DP.AU.act(x), { type: 'bid', lot: L2, pid: p2, amt: 110 }); await until(b, () => /My bids/.test(document.querySelector('[data-filter=mine]').textContent)); await act({ type: 'cm.undo', lot: L2, why: 'a slip' }); await until(b, (id) => DP.AU.v.lots.find((l) => l.id === id).bid === 100, L2); await b.waitForTimeout(400);
   ok(await b.innerText('[data-filter=mine]') === mine0, '"My bids" is as it was before the undone bid: ' + JSON.stringify([mine0, await b.innerText('[data-filter=mine]')]));
+  // ---- a slow auction's card: "closes tomorrow 10:40 AM" goes to a second line, not over the player's team and age
+  const tmr = new Date(); tmr.setDate(tmr.getDate() + 1); tmr.setHours(10, 40, 0, 0);
+  await act({ type: 'cm.clock', lot: L2, secs: Math.round((tmr - Date.now()) / 1000) }); await until(b, (id) => /closes tomorrow/.test((document.querySelector('.aur-lot[data-l="' + id + '"] .aur-clkw') || {}).textContent), L2);
+  const over = await b.evaluate((id) => { const c = document.querySelector('.aur-lot[data-l="' + id + '"]'), r = document.createRange(); r.selectNodeContents(c.querySelector('.aur-pline')); const x = r.getBoundingClientRect(), y = c.querySelector('.aur-clkw').getBoundingClientRect(); return { gap: Math.round(y.left - x.right), out: Math.round(y.right - c.getBoundingClientRect().right), txt: c.querySelector('.aur-clkw').innerText }; }, L2);
+  ok(/tomorrow/.test(over.txt) && over.gap >= 4 && over.out <= 0, 'a clock that runs into tomorrow keeps off the player\'s line: ' + JSON.stringify(over)); await shot(b, 'evening-slowcard');
   // ---- two devices, one team
   await said(b); await said(b2); await b.evaluate((x) => DP.AU.act(x), { type: 'max', pid: 'p30', amt: 250 });
   ok(await heard(b2, new RegExp('Your team\'s max on ' + nm('p30') + ' is now \\$2\\.5M, set on another device')), 'a max set on one device is told on the team\'s other one'); await said(b2); await b2.evaluate((x) => DP.AU.act(x), { type: 'max', pid: 'p30', amt: 0 }); ok(await heard(b, new RegExp('max on ' + nm('p30') + ' was cleared on another device')), '... and when it\'s cleared, the other way round');
