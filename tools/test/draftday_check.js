@@ -1,4 +1,4 @@
-// Draft day (assets/js/pages-draftday.js: the Draft Center's tab that follows the league's prospect draft), about 40 seconds:
+// Draft day (assets/js/pages-draftday.js: the Draft Center's tab that follows the league's prospect draft), about 20 seconds:
 //   node tools/test/draftday_check.js        needs Playwright
 // 1. the order is a projection and says so, every pick with its owner; a whole draft entered on a phone: from the list, by name,
 //    a name the site doesn't know, nobody twice, a skipped, a forfeited and a traded pick, an earlier one corrected, undo

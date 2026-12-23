@@ -3450,7 +3450,8 @@ runs on Fantrax; this is each manager's own copy to follow it, entered by hand. 
   hasn't started, it stays on this summer's; last season's finish is gone by then, so the order has to be set by hand. A board started
   before the season ended says so in the summer and offers to start over.
 - **The players**: the Mock Draft's pool (this class plus unowned prospects), then any free agent by name, then any name as typed. Stars are
-  the Mock Draft's queue (`mockq_<team>`); tags and notes from notes.js; watched players carry an eye.
+  the Mock Draft's queue (`mockq_<team>`); watched players carry an eye. Tags and notes come from notes.js, so only
+  for players Fantrax has: most of a class isn't in there before the NHL draft.
 - **The TV view** redraws on the browser's `storage` event, so a second window of the same browser follows; other devices don't
   (`docs/wip/DRAFT_ROOM.md` is the design for that).
 - `node tools/test/draftday_check.js` (about 20 s) runs a whole draft on a phone.
