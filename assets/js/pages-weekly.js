@@ -134,7 +134,7 @@
         return { a: g[1], b: g[2], ea: ex(E.matchupProbs(x, y)), eb: ex(E.matchupProbs(y, x)) };
       });
       var st = standingsAfter(E.history(), n).by;
-      out.next = { n: n + 1, start: wk.start, live: E.nowWeek() === wi, marquee: gs.slice().sort(function (x, y) { return (st[x.a].rank + st[x.b].rank) - (st[y.a].rank + st[y.b].rank); })[0], closest: gs.slice().sort(function (x, y) { return Math.abs(x.ea - x.eb) - Math.abs(y.ea - y.eb); })[0] };
+      out.next = { n: n + 1, start: wk.start, live: E.nowWeek() === wi, over: !!(DP.weekPast && DP.weekPast(n + 1)), marquee: gs.slice().sort(function (x, y) { return (st[x.a].rank + st[x.b].rank) - (st[y.a].rank + st[y.b].rank); })[0], closest: gs.slice().sort(function (x, y) { return Math.abs(x.ea - x.eb) - Math.abs(y.ea - y.eb); })[0] };
     }
     return out;
   }
@@ -313,7 +313,7 @@
       if (X.draft) W2.push('<b>' + DP.yr(1) + ' draft riser:</b> <a href="' + U.hash('draft', null, { p: X.draft.k }) + '">' + esc(X.draft.n) + '</a>, #' + X.draft.m.up.then + ' → #' + X.draft.rk + ' on Tankathon\'s board.');
       if (X.next && X.next.marquee) {
         var mq = X.next.marquee, cl = X.next.closest;
-        W2.push('<b>Week ' + X.next.n + (X.next.live ? ' (under way)' : '') + ' marquee:</b> ' + esc(tn(mq.a)) + ' vs ' + esc(tn(mq.b)) + ' (projected ' + U.fmt(mq.ea, 1) + ' – ' + U.fmt(mq.eb, 1) + ' categories).' + (cl && cl !== mq ? ' Closest on paper: ' + esc(tn(cl.a)) + ' vs ' + esc(tn(cl.b)) + ' (' + U.fmt(cl.ea, 1) + ' – ' + U.fmt(cl.eb, 1) + ').' : '') +
+        W2.push('<b>Week ' + X.next.n + (X.next.over ? ' (just ended)' : X.next.live ? ' (under way)' : '') + ' marquee:</b> ' + esc(tn(mq.a)) + ' vs ' + esc(tn(mq.b)) + ' (projected ' + U.fmt(mq.ea, 1) + ' – ' + U.fmt(mq.eb, 1) + ' categories).' + (cl && cl !== mq ? ' Closest on paper: ' + esc(tn(cl.a)) + ' vs ' + esc(tn(cl.b)) + ' (' + U.fmt(cl.ea, 1) + ' – ' + U.fmt(cl.eb, 1) + ').' : '') +
           (X.next.live ? ' <a href="#/live">Live scoreboard →</a>' : ' <a href="' + U.hash('weekly', null, { w: X.next.n }) + '">Preview →</a>'));
       }
       if (W2.length) h += '<div class="u-mt card"><h2>What to watch</h2><ul class="u-ul small">' + W2.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '</ul><p class="small muted">From the Prospect Radar, the draft tracker, the regression watch and next week\'s projections, as of today.</p></div>';
@@ -413,7 +413,7 @@
     if (X.hot) out.push('Sell-high alert: ' + X.hot.p.n + ' (' + tn(X.hot.p.gm) + '), ' + DP.luckWhy(X.hot));
     if (X.prospect) out.push('Prospect of the week: ' + X.prospect.p.n + (X.prospect.x.owned ? ' (' + tn(X.prospect.p.gm) + ')' : ' (unowned)'));
     if (X.draft) out.push(DP.yr(1) + ' draft riser: ' + X.draft.n + ', #' + X.draft.m.up.then + ' to #' + X.draft.rk + ' on Tankathon');
-    if (X.next && X.next.marquee) out.push('Week ' + X.next.n + (X.next.live ? ' (under way)' : '') + ' marquee: ' + tn(X.next.marquee.a) + ' vs ' + tn(X.next.marquee.b));
+    if (X.next && X.next.marquee) out.push('Week ' + X.next.n + (X.next.over ? ' (just ended)' : X.next.live ? ' (under way)' : '') + ' marquee: ' + tn(X.next.marquee.a) + ' vs ' + tn(X.next.marquee.b));
     out.push('', 'Full recap: ' + ((DP.meta.alerts && DP.meta.alerts.siteUrl) || '') + '#/weekly?w=' + D.n);
     return out.join('\n');
   }

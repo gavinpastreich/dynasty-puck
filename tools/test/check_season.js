@@ -386,6 +386,9 @@ const RB = DP.recordData();
   ok(at(noon(W12.end, 0)) === 11 && at(noon(W12.end, 1)) === 12 && at(noon(last.end, 0)) === E.NW - 1 && at(noon(last.end, 1)) === E.NW, 'weekAhead: the last day of a week is still that week, the day after is the next one');
   ok(/No weeks left/.test(DP.starterGames(null)) && !/Infinity|NaN/.test(DP.starterGames(null)), 'starter games: nothing left after the season');
   at(noon(W12.end, 1)); ok(!new RegExp('<th class="num[^"]*">' + 12 + '</th>').test(DP.starterGames(null)) && /<th class="num[^"]*">13<\/th>/.test(DP.starterGames(null)), 'starter games on the Monday between weeks: from the next week on');
+  const lastDone = Math.max(...E.history().weeks.filter((w) => w.games && w.games.length).map((w) => w.n)), nx = E.weeks[lastDone];
+  if (nx && !nx.po) { at(noon(nx.end, 0)); const A = DP._weekly.nowBits(lastDone).next; at(noon(nx.end, 1)); const B = DP._weekly.nowBits(lastDone).next; ok(A.live && !A.over && B.over, 'the weekly: a week whose last day was yesterday is over, not under way, while its results are on their way'); }
+  at(noon(W12.end, 1));
   const t0 = E.teams[0], st0 = DP.state; DP.state = Object.assign({}, st0, { team: t0 }); ok(DP.tapePair({})[1] === E.opponent(t0, 12), 'tale of the tape between weeks: the next opponent'); DP.state = st0; E.now = now0;
 }
 const gi = E.CATS.findIndex((c) => c.k === 'G');
