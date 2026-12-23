@@ -99,6 +99,8 @@ GUIDES.forEach((f) => {
   names.forEach((h) => { const a = slug(h), k = seenAt[a] = (seenAt[a] || 0) + 1; ids.add(k > 1 ? a + '-' + (k - 1) : a); });
   for (const m of t.matchAll(/\]\(#([^)\s]+)\)/g)) ok(ids.has(m[1]), 'docs/BUILD_NOTES.md: no heading #' + m[1]);
   ok(names.includes('New notes, not sorted yet'), 'docs/BUILD_NOTES.md has a place for new notes');
+  // (a merge with a branch from before the notes were sorted kept both orders: 7,000 lines instead of 4,500. "Smaller things" and the like may repeat)
+  const twice = t.split('\n').filter((l) => l.length > 90 && !/^\|/.test(l)).filter((l, i, L) => L.indexOf(l) !== i); ok(twice.length < 5, 'docs/BUILD_NOTES.md has ' + twice.length + ' lines twice, e.g. "' + (twice[0] || '').slice(0, 80) + '"');
   const has = (q) => names.some((h) => h.startsWith(q));
   // "Replaced on <date>: see "<title>"" under an older note's heading: all the titles in that paragraph
   t.split(/\n\n+/).filter((x) => /^\*\*[^*]*\bsee "/.test(x)).forEach((x) => { for (const m of x.replace(/\n/g, ' ').matchAll(/"([^"]+)"/g)) ok(has(m[1]), 'docs/BUILD_NOTES.md: "' + m[1] + '" is no heading (' + x.slice(0, 60) + '...)'); });
