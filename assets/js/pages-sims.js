@@ -139,7 +139,7 @@
         U.qs('#s-status', el).textContent = 'Running ' + n + ' seasons…';
         // a fresh run is simulated a slice at a time (a phone-speed CPU froze for seconds); the time shown is the wall time
         var draw = function () {
-          var t0 = Date.now(), so = { n: n, playoffTeams: po, noise: noise / 100, seed: (Date.now() % 100000) }, box = U.qs('#s-table', el);
+          var t0 = Date.now(), so = { n: n, playoffTeams: po, noise: noise / 100, stakes: 0, seed: (Date.now() % 100000) }, box = U.qs('#s-table', el);
           if (base) return show(E.baseSim());
           so.alive = function () { return runId === myRun && document.body.contains(box); }; so.then = show;
           E.simSeason(so);
