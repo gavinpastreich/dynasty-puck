@@ -10,24 +10,30 @@
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, view = q.view || 'value';
       var h = '<div class="page-head"><h1>' + ui.icon('players') + 'Players</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Click a name for the full card. Values are model estimates (see Rules & Methods).</p></div>';
-      h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div></div><div id="pl-t"></div>';
+      h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div></div>' +
+        (view === 'proj' ? '<p class="small muted">Season totals: what each player has so far plus his projected games left at his rest-of-season rates (the Final proj on his page).</p>' : view === 'rates' ? '<p class="small muted">Projected per game for the rest of the season: the preseason projection blended with what he has done so far.</p>' : '') + '<div id="pl-t"></div>';
       el.innerHTML = h;
       U.qsa('[data-view]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('players', null, { view: b.dataset.view }); }); });
       var ownerF = { l: 'Owner', opts: [['', 'All'], ['__owned', 'Owned'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), fn: function (p, v) { return v === '__owned' ? !!p.gm : v === '__fa' ? !p.gm : p.gm === v; } };
       if (view === 'value') { DP.rosterTable(U.qs('#pl-t', el), E.P, { csv: 'dynasty-puck-players.csv', extraFilters: [ownerF] }); return; }
+      // one player's number in category i: last season's total, his projected season total (DP.finProj, as on his page), or
+      // his projected rate a game from here (GAA and SV% are rates already)
+      var num = view === 'last' ? function (p, i) { return p.s25[i]; } : view === 'rates' ? function (p, i) { return i === 0 || (p.G && (i === 2 || i === 3)) ? p.p26[i] : p.p26[0] ? p.p26[i] / p.p26[0] : null; } : DP.finProj;
       var skCols = function (arr, per) {
-        var f = function (i, d) { return function (p) { var v = p[arr][i]; if (per) v = p[arr][0] ? v / p[arr][0] : null; return v; }; };
-        var fmt = function (d) { return function (x) { return x === null || x === undefined ? '–' : U.fmt(x, d); }; };
+        var na = '<span class="faint">–</span>', fmt = function (x, d) { return x === null || x === undefined ? '–' : U.fmt(x, d); };
         var labs = ['GP', 'Pt-D', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'];
+        var col = function (k, l, goalie, v, f, o) {
+          return Object.assign({ k: arr + k, l: l, cls: 'num', v: function (p) { return p.G === goalie ? v(p) : null; }, f: function (p) { return p.G === goalie ? f(v(p)) : goalie ? '' : na; } }, o);
+        };
         return labs.map(function (l, i) {
-          if (per && i === 0) return { k: arr + i, l: l, cls: 'num', v: function (p) { return p[arr][0]; } };
-          var g = f(i), d = per ? (i === 10 ? 1 : 2) : 0;
-          return { k: arr + i, l: l, cls: 'num', v: function (p) { return p.G ? null : g(p); }, f: function (p) { return p.G ? '<span class="faint">–</span>' : fmt(d)(g(p)); } };
-        }).concat([{ k: arr + 'ga', l: '2G+A', cls: 'num', v: function (p) { if (p.G) return null; var v = 2 * p[arr][2] + p[arr][3]; return per ? (p[arr][0] ? v / p[arr][0] : null) : v; }, f: function (p) { if (p.G) return '<span class="faint">–</span>'; var v = 2 * p[arr][2] + p[arr][3]; return per ? (p[arr][0] ? U.fmt(v / p[arr][0], 2) : '–') : U.fmt(v); } },
-          { k: arr + 'w', l: 'W', cls: 'num', v: function (p) { return p.G ? p[arr][1] : null; }, f: function (p) { return p.G ? U.fmt(p[arr][1]) : ''; } },
-          { k: arr + 'gaa', l: 'GAA', cls: 'num', asc: true, v: function (p) { return p.G && p[arr][0] ? p[arr][2] : null; }, f: function (p) { return p.G && p[arr][0] ? p[arr][2].toFixed(2) : ''; } },
-          { k: arr + 'sv', l: 'SV%', cls: 'num', v: function (p) { return p.G && p[arr][0] ? p[arr][3] : null; }, f: function (p) { return p.G && p[arr][0] ? U.rate(p[arr][3]) : ''; } },
-          { k: arr + 'sho', l: 'SHO', cls: 'num', v: function (p) { return p.G ? p[arr][4] : null; }, f: function (p) { return p.G ? U.fmt(p[arr][4]) : ''; } }]);
+          if (i === 0) return { k: arr + i, l: l, cls: 'num', title: view === 'last' ? '' : 'Projected games this season: played so far plus the games left', v: function (p) { return num(p, 0); }, f: function (p) { return U.fmt(num(p, 0)); } };
+          return col(i, l, false, function (p) { return num(p, i); }, function (x) { return fmt(x, per ? (i === 10 ? 1 : 2) : 0); });
+        }).concat([
+          col('ga', '2G+A', false, function (p) { var g = num(p, 2); return g === null ? null : 2 * g + num(p, 3); }, function (x) { return fmt(x, per ? 2 : 0); }),
+          col('w', 'W', true, function (p) { return num(p, 1); }, function (x) { return fmt(x, per ? 2 : 0); }),
+          col('gaa', 'GAA', true, function (p) { return p[arr][0] ? num(p, 2) : null; }, function (x) { return x === null ? '' : x.toFixed(2); }, { asc: true }),
+          col('sv', 'SV%', true, function (p) { return p[arr][0] ? num(p, 3) : null; }, function (x) { return x === null ? '' : U.rate(x); }),
+          col('sho', 'SHO', true, function (p) { return num(p, 4); }, function (x) { return fmt(x, per ? 2 : 0); })]);
       };
       var arr = view === 'last' ? 's25' : 'p26';
       ui.table(U.qs('#pl-t', el), {
@@ -133,7 +139,7 @@
       var row = function (label, f, best) {
         var vals = ps.map(f), nums = vals.map(function (v) { return typeof v === 'number' ? v : null; });
         var valid = nums.filter(function (v) { return v !== null; }), top = best === 'min' ? Math.min.apply(null, valid) : Math.max.apply(null, valid);
-        var dec = /\$M/.test(label) ? 2 : /^(Dynasty|WAR|Age)/.test(label) ? 1 : null;   // values keep their decimals at 10 and up (66.5, not 67)
+        var dec = /\$M|^GAA/.test(label) ? 2 : /^(Dynasty|WAR|Age)/.test(label) ? 1 : null;   // values keep their decimals at 10 and up (66.5, not 67)
         return '<tr><td>' + esc(label) + '</td>' + vals.map(function (v, i) {
           var isBest = best && valid.length > 1 && nums[i] === top;
           return '<td class="num' + (isBest ? ' hot' : '') + '">' + (typeof v === 'number' ? U.fmt(v, dec !== null ? dec : Math.abs(v) < 10 && v % 1 ? (label.indexOf('SV') >= 0 ? 3 : 1) : 0) : (v || '–')) + '</td>';
@@ -155,7 +161,7 @@
         h += row('2G+A (proj)', function (p) { return p.G ? null : Math.round(2 * DP.finProj(p, 2) + DP.finProj(p, 3)); }, 'max');
       }
       if (goalies) {
-        h += row('W (proj)', function (p) { return p.G ? DP.finProj(p, 1) : null; }, 'max') + row('GAA (proj)', function (p) { return p.G ? p.p26[2] : null; }, 'min') + row('SV% (proj)', function (p) { return p.G ? p.p26[3] : null; }, 'max') + row('SHO (proj)', function (p) { return p.G ? DP.finProj(p, 4) : null; }, 'max');
+        h += row('W (proj)', function (p) { return p.G ? DP.finProj(p, 1) : null; }, 'max') + row('GAA (proj)', function (p) { return p.G ? DP.finProj(p, 2) : null; }, 'min') + row('SV% (proj)', function (p) { return p.G ? DP.finProj(p, 3) : null; }, 'max') + row('SHO (proj)', function (p) { return p.G ? DP.finProj(p, 4) : null; }, 'max');
       }
       h += '</tbody></table></div><p class="small muted">Green = best in the row.</p></div>';
       h += '<div class="u-mt card"><h2>Dynasty curves</h2><div class="hint">Projected WAR per season.</div>' + C.lines(E.YEARS.map(function (y) { return y.slice(2); }), ps.map(function (p, i) { return { name: p.n, values: p.yWar.map(function (x) { return +x.toFixed(2); }), color: C.SERIES[i] }; }), { height: 240, width: 900, title: 'Projected WAR by season' }) + '</div>';
@@ -193,7 +199,7 @@
       var top = function (title, hint, rows, f) { return '<div class="card" data-tv="players"><h2>' + title + '</h2><div class="hint">' + hint + '</div><ol class="list-plain">' + rows.map(function (p, i) { return '<li><span class="rank">' + (i + 1) + '</span>' + f(p) + '</li>'; }).join('') + '</ol></div>'; };
       var pl = function (right) { return function (p) { return ui.pcell(p, { pos: 1, more: U.teamLabel(p.gm) + ' · ' + ui.pill(p.ct) + ' ' + U.m(p.sal26) }) + '<span class="u-right num">' + right(p) + '</span>'; }; };
       h += top('Best contracts (surplus)', 'Market value minus ' + DP.sy(0) + ' salary. MNR at $0 excluded.', owned.filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.surplus; }, true)).slice(0, 10), pl(function (p) { return '<b class="good">' + U.sm(p.surplus) + '</b>'; }));
-      h += top('Toughest contracts', 'Salary furthest above market value in 2026-27. Dropping a BID, RFA1 or ELC deal keeps 50% of each remaining year on the cap.', owned.filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.surplus; })).slice(0, 10), pl(function (p) { return '<b class="bad">' + U.sm(p.surplus) + '</b>'; }));
+      h += top('Toughest contracts', 'Salary furthest above market value in ' + DP.sy(0) + '. Dropping a BID, RFA1 or ELC deal keeps 50% of each remaining year on the cap.', owned.filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.surplus; })).slice(0, 10), pl(function (p) { return '<b class="bad">' + U.sm(p.surplus) + '</b>'; }));
       h += top('Most valuable MNR contracts', 'MNR players produce at $0 until they graduate; ranked by this-season WAR.', owned.filter(function (p) { return p.ct === 'MNR' && p.r; }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 10), pl(function (p) { return '<b>' + U.fmt(p.WAR, 1) + '</b> WAR'; }));
       h += top('Dynasty value', 'Discounted category wins over 7 seasons net of cap cost.', E.P.slice().sort(U.by(function (p) { return p.DV; }, true)).slice(0, 10), pl(function (p) { return '<b>' + U.fmt(p.DV, 1) + '</b>'; }));
       h += top('Cap efficiency', 'WAR per $1M of salary (min $3M salary).', owned.filter(function (p) { return p.sal26 >= 3 && p.r; }).sort(U.by(function (p) { return p.WAR / p.sal26; }, true)).slice(0, 10), pl(function (p) { return '<b>' + U.fmt(p.WAR / p.sal26, 2) + '</b> /$M'; }));
@@ -211,13 +217,14 @@
       h += tt('Team dynasty value', 'Sum of every owned player\'s dynasty value.', 'dv', function (v) { return U.fmt(v, 0); });
       h += tt('Youngest rosters', 'Average age of all owned players (ascending).', 'rosterAge', function (v) { return U.fmt(v, 1); }, true);
       h += tt('Cap efficiency', 'Starter WAR per $1M of payroll.', 'effic', function (v) { return U.fmt(v, 2); });
-      h += '<div class="card span2" data-tv="cats"><h2>Projected category leaders (2026-27)</h2><div class="hint">Top 5 projected totals in each category (goalies: 30+ GP for GAA/SV%). ★ = owned by your team.</div><div id="leaders" class="grid g4"></div></div>';
+      h += '<div class="card span2" data-tv="cats"><h2>Projected category leaders (' + DP.sy(0) + ')</h2><div class="hint">Top 5 in each category by where the season ends up: so far plus the projected games left, as on the player pages (GAA and SV%: goalies projected for 30+ games). ★ = owned by your team.</div><div id="leaders" class="grid g4"></div></div>';
       h += '</div>';
       el.innerHTML = h;
       V.wire(el);
       // leaders
-      var cats = [['Pt-D', function (p) { return p.D ? p.p26[1] : null; }], ['G', function (p) { return p.p26[2]; }], ['A', function (p) { return p.p26[3]; }], ['2G+A', function (p) { return 2 * p.p26[2] + p.p26[3]; }], ['PIM', function (p) { return p.p26[4]; }], ['SOG', function (p) { return p.p26[5]; }], ['STP', function (p) { return p.p26[6]; }], ['Hit', function (p) { return p.p26[7]; }], ['Blk', function (p) { return p.p26[8]; }], ['Tk', function (p) { return p.p26[9]; }], ['Cor', function (p) { return p.p26[10]; }]];
-      var gcats = [['W', function (p) { return p.p26[1]; }], ['GAA', function (p) { return p.p26[0] >= 30 ? -p.p26[2] : null; }, function (v) { return (-v).toFixed(2); }], ['SV%', function (p) { return p.p26[0] >= 30 ? p.p26[3] : null; }, function (v) { return U.rate(v); }], ['SHO', function (p) { return p.p26[4]; }]];
+      var fin = function (i) { return function (p) { return DP.finProj(p, i); }; };   // season-end totals, as on the player pages
+      var cats = [['Pt-D', function (p) { return p.D ? DP.finProj(p, 1) : null; }], ['G', fin(2)], ['A', fin(3)], ['2G+A', function (p) { return 2 * DP.finProj(p, 2) + DP.finProj(p, 3); }], ['PIM', fin(4)], ['SOG', fin(5)], ['STP', fin(6)], ['Hit', fin(7)], ['Blk', fin(8)], ['Tk', fin(9)], ['Cor', fin(10)]];
+      var gcats = [['W', fin(1)], ['GAA', function (p) { return p.p26[0] >= 30 ? -DP.finProj(p, 2) : null; }, function (v) { return (-v).toFixed(2); }], ['SV%', function (p) { return p.p26[0] >= 30 ? DP.finProj(p, 3) : null; }, function (v) { return U.rate(v); }], ['SHO', fin(4)]];
       var lh = '';
       cats.concat(gcats).forEach(function (c, ci) {
         var pool = E.P.filter(function (p) { return ci < cats.length ? !p.G : p.G; });

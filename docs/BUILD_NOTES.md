@@ -3100,3 +3100,23 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
   belongs in `groups()` (and `extras` for its counts), else it counts as core.
 - `node tools/test/check_gate.js`: each kind of nonsense, the summer, a renewed league, a new season, and the whole run in a
   scratch repository (what goes back, what stays, exit codes).
+
+### Season totals, odds after a result, projected records (2026-12-23)
+
+- **What the projection fields are.** `p.p26` is a whole season at the rest-of-season rates, with GP = games so far + games
+  left. It is neither a player's season total nor what he has left, and pages that printed it as one were off (3+ goals for 68
+  skaters). `p.r` = those rates per game from here; `DP.finProj(p, i)` = the season total (so far + games left x p.r; a goalie's
+  GAA and SV% from his goals, minutes and shots so far plus the games left). WAR stays p.r over all his games on purpose.
+- **Check**: `node tools/test/check_proj.js` (a few seconds, no browser) draws Players and its CSV, every player page, Compare,
+  Leaderboards, Free Agents, Buy Low / Sell High, Hot & Cold and the Season Sim, and compares the numbers. It fails when a page
+  that isn't on its list starts reading `p26`.
+- **Odds after a win or a loss** (`stakes`, `stakesNext` in `E.simSeason`): each matchup of the next two weeks is set both ways
+  inside every simulated season, with the random numbers a Scenario Builder pick uses (one stream per season, matchup and side;
+  the playoffs replayed from the same point of the main stream), so `force`, the stakes and `DP.winCost` agree to the last digit.
+  Counting the seasons a team happened to lose in reads low, because a loss also says the season's strength draw was a weak one.
+  15,000 seasons, week 14 loss, counted / set: Book Hockey HC 66.9 / 71.1%, Wags8210 26.6 / 28.5%, Kalamazoo 86.6 / 88.0%.
+  Played for real (100 drawn week 13s with a loss put in the standings, 300 seasons from each): 76.3, 23.7 and 86.7%, ±0.5; set 76.3,
+  24.3 and 87.1%; counted 75.4, 22.0 and 85.8%. Redraws that can't change who is in (or this week, the seeds) are skipped; the
+  simulation takes about twice as long as without them (0.6 s against 0.3 s here), and what-ifs (`force`, `weeks`) leave them out.
+- **Projected record**: the expected result of every matchup left (`E.expStandings`), on the Season Sim's first view too. The average
+  of the simulated seasons can sit a category off it.

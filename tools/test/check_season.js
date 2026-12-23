@@ -565,7 +565,7 @@ if (SCW && SCW.week && SCW.teams && !SCW.final) {
     ok(C.length === E.teams.length / 2, 'race: every matchup of the week');
     let best = null; C.forEach((g) => E.teams.forEach((x) => { const d = Math.abs(g.poA[x] - g.poB[x]); if (!best || d > best.d) best = { g, x, d }; }));
     const k = (best.g.wk + 1) + '|' + best.g.a + '|' + best.g.b, fa = po(E.simSeason({ n: 4000, seed: 11, force: { [k]: 1 } })), fb = po(E.simSeason({ n: 4000, seed: 11, force: { [k]: -1 } }));
-    ok(E.teams.every((x) => Math.abs((best.g.poA[x] - best.g.poB[x]) - (fa[x] - fb[x])) < 0.035), 'race: the same effect as forcing the result (' + k + ')');
+    ok(E.teams.every((x) => near(best.g.poA[x], fa[x], 1e-9) && near(best.g.poB[x], fb[x], 1e-9)), 'race: the same odds as forcing the result (' + k + ')');
     C.forEach((g) => ok(Math.abs(E.sum(E.teams.map((x) => g.poA[x])) - (DP.meta.playoffs.teams || 8)) < 1e-6, 'race: the places add up'));
     // late-season standings made up by playing on from today: no "can clinch" or "can be eliminated" that a playout breaks
     const rnd = E.rng(5), real = (DP.league.standings || []).map((r) => Object.assign({}, r)), v0 = E.version, divs = (DP.league.fantrax || {}).divisions || {}, d0 = E.actual().done;
@@ -585,14 +585,15 @@ if (SCW && SCW.week && SCW.teams && !SCW.final) {
     ok(wrong === 0, 'race: ' + claims + ' "can clinch" / "can be eliminated" lines, none broken by a playout (' + wrong + ')');
   }
 }
-// ---- this week's stakes (conditional odds counted in the season sim)
+// ---- this week's stakes (the result set either way in every season of the season sim)
 const SIM = E.baseSim(), ST = DP.stakes(SIM);
 if (ST) {
   ok(ST.games.length === DP.meta.h2h.filter((m) => m[0] === ST.n).length, `stakes: every matchup of week ${ST.n}`);
   ST.games.forEach((g) => [g.a, g.b].forEach((x) => {
     ok(x.poW >= 0 && x.poW <= 1 && x.poL >= 0 && x.poL <= 1 && near(x.sw, x.poW - x.poL), `stakes ${x.t}: probabilities`);
     const r = SIM.find((y) => y.t === x.t), s0 = r.stakes;
-    // the overall odds are the mix of the two conditional ones (ties are rare and sit outside both)
+    // the overall odds are close to the mix of the two (ties sit outside both, and a loss also says it was one of the team's
+    // weaker seasons, which the odds after a set result don't count)
     ok(Math.abs(r.po - (s0.pW * s0.poW + (1 - s0.pW) * s0.poL)) < 0.03, `stakes ${x.t}: playoffs = P(win) x if-win + P(lose) x if-lose`);
   }));
   ok(ST.games.every((g, i) => !i || ST.games[i - 1].sw >= g.sw), 'stakes: sorted by what is riding on it');
@@ -602,6 +603,20 @@ if (ST) {
     SIM.forEach((r) => { const x = r.stakesNext; if (x) ok(Math.abs(r.po - (x.pW * x.poW + (1 - x.pW) * x.poL)) < 0.03, `stakes next ${r.t}: playoffs = the win/lose mix`); });
   }
   ok(DP.stakes(SIM, ST.n + 5) === null, 'stakes: weeks the sim did not split come back empty');
+  // one number for "if they lose": the stakes, the Scenario Builder's pick and the Draft Race (2026-12-23: 67% on the Weekly
+  // Preview, 72% on the Draft Race for one team), and computing them leaves every other number alone
+  const plain = (r) => JSON.stringify(r.map((x) => Object.assign({}, x, { stakes: 0, stakesNext: 0 }))), FR = E.simSeason({ n: 1500, stakes: 0 });
+  ok(plain(FR) === plain(E.simSeason({ n: 1500 })), 'stakes: the simulation is the same with and without them');
+  const near2 = (a, b) => Math.abs(a - b) < 1e-9, F1 = E.simSeason({ n: 1500 }), bub = F1.slice().sort((x, y) => Math.abs(x.po - 0.6) - Math.abs(y.po - 0.6)).slice(0, 3);
+  bub.forEach((r) => [['stakes', ST.n], ['stakesNext', ST.n + 1]].forEach(([k, w]) => {
+    const g = DP.meta.h2h.find((m) => m[0] === w && (m[1] === r.t || m[2] === r.t)), x = r[k]; if (!g || !x) return;
+    [1, -1].forEach((side) => {
+      const f = DP.runScenario({ [w + '|' + g[1] + '|' + g[2]]: side }, null).find((y) => y.t === r.t), won = (g[1] === r.t) === (side === 1);
+      ok(near2(f.po, won ? x.poW : x.poL) && (k !== 'stakes' || near2(f.ch, won ? x.chW : x.chL)), `stakes ${r.t} week ${w}: ${won ? 'a win' : 'a loss'} is the Scenario Builder's ${(100 * f.po).toFixed(1)}% (${(100 * (won ? x.poW : x.poL)).toFixed(1)}%)`);
+    });
+    const C = DP.winCost(r.t);
+    if (C && C.wk === w) ok(near2(C.win.po, x.poW) && near2(C.loss.po, x.poL), `draft race ${r.t} week ${w}: ${(100 * C.win.po).toFixed(1)} / ${(100 * C.loss.po).toFixed(1)}%, the Weekly Preview ${(100 * x.poW).toFixed(1)} / ${(100 * x.poL).toFixed(1)}%`);
+  }));
 }
 
 // ---- playoff odds through the season (nightly season sim in the value history)
