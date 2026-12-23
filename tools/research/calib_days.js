@@ -3,7 +3,7 @@
    data/league.js), the lineups each team locked (raw/<season>/weekly/week_NN.json) and the real day-by-day totals
    (data/weeks/dNN.js). At the start and after each day of the week, E.liveOdds (the Live page's odds: totals so far plus
    a simulation of the rest of the week from the locked lineup) is scored against the final result.
-     node tools/research/calib_days.js [--n 2000] [--json out.json]     needs a full clone (git fetch --unshallow)
+     node tools/research/calib_days.js [--n 2000] [--json out.json]     needs the season's history of data/league.js (a full clone)
    Environment (what-ifs; the engine itself is unchanged): REST_SD=1.2 scales the rest-of-week standard deviations;
    REST_V='{"Blk":0.5,"GA":0.4}' scales the variance of single rest-of-week totals (keys of E.restWeek().v). */
 'use strict';
@@ -29,18 +29,17 @@ function load(leagueSrc, prospectsSrc, pin) {
   }
   return ctx;
 }
-if (git('rev-parse --is-shallow-repository').trim() === 'true') { console.error('shallow clone: run git fetch --unshallow first'); process.exit(1); }
 const now = load(fs.readFileSync(path.join(ROOT, 'data', 'league.js'), 'utf8'), fs.readFileSync(path.join(ROOT, 'data', 'prospects.js'), 'utf8'), false);
 const H = now.DP.E.history();
 const nights = [];
 git('log --format=%H_%cI -- data/league.js').trim().split('\n').forEach((l) => { const [h, d] = l.split('_'); nights.push({ h, t: Date.parse(d) }); });
 nights.sort((a, b) => a.t - b.t);
+if (!nights.length || nights[0].t > now.DP.E.lockTime(0).getTime()) { console.error('the history of data/league.js starts after week 1: run git fetch --unshallow first'); process.exit(1); }
 const rows = [];
 H.weeks.forEach((w) => {
   const f = path.join(WEEKLY, 'week_' + String(w.n).padStart(2, '0') + '.json'), df = path.join(ROOT, 'data', 'weeks', 'd' + String(w.n).padStart(2, '0') + '.js');
   if (!fs.existsSync(f) || !fs.existsSync(df)) return;
   const wk = JSON.parse(fs.readFileSync(f, 'utf8'));
-  if (!wk.final) return;
   const dctx = vm.createContext({}); dctx.window = dctx; vm.runInContext(fs.readFileSync(df, 'utf8'), dctx);
   const D = dctx.DP.weekDays[w.n], byD = {}; D.days.forEach((x) => { byD[x.d] = x.teams; });
   const lock = now.DP.E.lockTime(w.n - 1).getTime();

@@ -28,7 +28,7 @@
       var i = p.yStatus.indexOf('UFA');
       if (i < 0) return h;
       var ap1 = i === 1 ? E.auctionPrice(p, 1) : null;
-      return h + '<div class="callout small">Contract ends after ' + E.YEARS[i - 1] + ': goes back to the UFA auction in ' + yr(i) + '.' + (ap1 ? ' Projected auction price ~<b>' + U.m(ap1.mid) + '</b> (' + U.m(ap1.lo) + '–' + U.m(ap1.hi) + ', a ' + ap1.term + '-year band)' + (E.htdTeam(p) ? '; ' + esc(U.teamName(E.htdTeam(p))) + ' would pay ' + U.m(E.htdPrice(ap1.mid)) + ' with the hometown discount' + U.htdIf() + U.htdQ(p) : '') + '.' : '') + '</div>';
+      return h + '<div class="callout small">Contract ends after ' + E.YEARS[i - 1] + ': goes back to the UFA auction in ' + yr(i) + '.' + (ap1 ? ' Projected auction price ~<b>' + U.m(ap1.mid) + '</b> (' + 'half the time ' + U.m(ap1.lo) + '–' + U.m(ap1.hi) + '; a ' + ap1.term + '-year band)' + (E.htdTeam(p) ? '; ' + esc(U.teamName(E.htdTeam(p))) + ' would pay ' + U.m(E.htdPrice(ap1.mid)) + ' with the hometown discount' + U.htdIf() + U.htdQ(p) : '') + '.' : '') + '</div>';
     }
     h += '<div class="u-mt card"><h3>Next contract decision · ' + esc(yr(d.y)) + '</h3>';
     if (d.why === 'age') {
@@ -221,7 +221,7 @@
     return '<div class="u-mt0 u-mbs stats">' + DP.statTile(DP.yr(0) + ' auction', U.m(A.spent, 0), A.n + ' players · ' + U.m(A.space26, 0) + ' of space') +
       DP.statTile(DP.yr(1) + ' space (proj.)', U.m(A.space27, 0), 'cap $' + E.capY(1) + 'M × 14 − commitments − modeled ELC/RFA deals') +
       DP.statTile('Price level vs ' + DP.yr(0), '×' + U.fmt(A.scale27, 2), A.n27 + ' rostered players projected to hit the market') + '</div>' +
-      '<p class="small muted">Price = $1M + ' + U.fmt(A.k, 3) + ' × (value over the next 3 seasons, in WAR, discounted) × price level. Fit on the ' + A.n + ' BID contracts signed in the ' + DP.yr(0) + ' auction: owners paid about 3–4× more per projected win for players under 27 than for 31+ veterans, which the 3-season value captures. Price level = (league cap space ÷ ' + DP.yr(0) + ' space) ÷ (value on the market ÷ ' + DP.yr(0) + ' market). Range = middle half of ' + DP.yr(0) + ' prices relative to the model. The 2026 auction had no true stars, so projected star prices are likely low (the 2025 initial auction, when every team had full cap room, paid $17.4M for McDavid).</p>';
+      '<p class="small muted">Price = $1M + ' + U.fmt(A.k, 3) + ' × (value over the next 3 seasons, in WAR, discounted) × price level. Fit on the ' + A.n + ' BID contracts signed in the ' + DP.yr(0) + ' auction: owners paid about 3–4× more per projected win for players under 27 than for 31+ veterans, which the 3-season value captures. Price level = (league cap space ÷ ' + DP.yr(0) + ' space) ÷ (value on the market ÷ ' + DP.yr(0) + ' market). Range = middle half of ' + DP.yr(0) + ' prices relative to the model. ' + E.auctionOff() + ' Checked on the 2025 auction, which the model hadn\'t seen: half its contracts landed inside the range too, but fewer among players estimated under $5M and more among the stars. The 2026 auction had no true stars, so projected star prices are likely low (the 2025 initial auction, when every team had full cap room, paid $17.4M for McDavid).</p>';
   };
 
   // ------------------------------------------------------------ 2027 Offseason planner

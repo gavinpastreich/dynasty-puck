@@ -30,11 +30,11 @@
   // the last step of the rest-of-season projection (Rules, section 1 "Spread"): each rate pulled toward its category's average
   function shrinkTxt(p) {
     var r = DP.league.ros || {}, sh = p.G ? r.shrinkG : r.shrink; if (!sh) return '';
-    var v = Object.keys(sh).map(function (k) { return sh[k]; }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
+    var v = Object.keys(sh).map(function (k) { return !p.G && r.ice && r.ice[k] ? r.ice[k] : sh[k]; }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
     var pc = function (x) { return Math.round(x * 100) + '%'; };
     var rng = Math.round(lo * 100) + '–' + pc(hi);
     return p.G ? ' Then his SV% and shutout rate are pulled toward the goalie average (he keeps ' + pc(sh.SV) + ' and ' + pc(sh.SHO) + ' of his gap from it), since goalies projected far from average fell back toward it this season.'
-      : ' Then each category is pulled toward its average (he keeps ' + rng + ' of his gap from it, depending on the category), since the highest projections fell back this season and the lowest did better (Rules, section 1).';
+      : ' Then each category is pulled toward its average' + (r.ice ? ', in ' + Object.keys(r.ice).length + ' of them the average of players at his position with his ice time' : '') + ' (he keeps ' + rng + ' of his gap from it, depending on the category), since the highest projections fell back this season and the lowest did better (Rules, section 1).';
   }
   function rosK(p) {
     var r = DP.league && DP.league.ros, k = r && (p.G ? r.kG : r.k);

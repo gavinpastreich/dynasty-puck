@@ -57,7 +57,7 @@
         DP.statTile('Price level vs ' + DP.yr(0), '×' + U.fmt(A.scale27 * live, 2), 'space ÷ supply, calibrated on the ' + DP.yr(0) + ' auction') + '</div>';
       h += '<div class="grid g2"><div class="card"><h2>Budgets</h2><div class="hint">Max bid = cap space minus $' + E.RULES.minSalary + 'M for every other open spot (' + rosterMax + ' active + bench).</div><div id="au-bud"></div></div>';
       h += '<div class="card"><h2>' + (me ? 'Plan for ' + esc(U.teamName(me)) : 'Your plan') + '</h2><div id="au-plan"></div></div></div>';
-      h += '<div class="u-mt card"><h2>Player pool</h2><div class="hint">Projected price (middle half of outcomes) · band term · value over the next 3 seasons · surplus at the projected price. <b>Mark sold</b> during the auction to track budgets; prices re-adjust to money and talent left.</div><div id="au-pool"></div></div>';
+      h += '<div class="u-mt card"><h2>Player pool</h2><div class="hint">Projected price (middle half of outcomes) · band term · value over the next 3 seasons · surplus at the projected price. <b>Mark sold</b> during the auction to track budgets; prices re-adjust to money and talent left. ' + esc(E.auctionOff()) + '</div><div id="au-pool"></div></div>';
       el.innerHTML = h;
       U.qs('#au-team', el).addEventListener('change', function (e) { DP.go('auction', null, { team: e.target.value }); });
       var rs = U.qs('#au-reset', el); if (rs) rs.addEventListener('click', function () { if (confirm('Clear all logged sales?')) { U.store.del(AKEY); DP.render(); } });
