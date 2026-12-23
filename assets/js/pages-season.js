@@ -51,8 +51,8 @@
     var p = r.p;
     if (r.st === 'healthy') return '<span class="badge warn">not on the injury report</span> <span class="small muted">' + (asOf ? 'Daily Faceoff, ' + esc(U.date(new Date(asOf + 'T12:00:00Z'))) : '') + ': may be healthy</span>';
     if (r.st === 'none') return '<span class="small muted">the injury list didn\'t load</span>';
-    var ret = p.inj[2] ? ' · ' + esc(p.inj[2]) : '';
-    return '<span class="badge ' + (r.st === 'soon' ? 'warn' : 'bad') + '">' + esc(p.inj[0]) + '</span> <span class="small muted">' + esc(p.inj[1] || '') + ret + ' · listed ' + esc(U.date(new Date(p.inj[3] + 'T12:00:00Z'))) + '</span>';
+    var ret = p.inj[2] ? ' · ' + esc(p.inj[2]) : '';   // inj[3] is the day of the news, often weeks after he was first listed
+    return '<span class="badge ' + (r.st === 'soon' ? 'warn' : 'bad') + '">' + esc(p.inj[0]) + '</span> <span class="small muted">' + esc(p.inj[1] || '') + ret + ' · Daily Faceoff, ' + esc(U.date(new Date(p.inj[3] + 'T12:00:00Z'))) + '</span>';
   }
   function toIRLine(o) { return '<li>' + ui.plink(o.p) + ' is injured (' + esc(o.p.inj[0]) + ') but on the active roster: moving them to IR frees a spot and ' + U.m(o.free) + ' of cap.</li>'; }
   DP.irCard = function (team) {
