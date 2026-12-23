@@ -335,8 +335,8 @@
       far.sort(function (a, b) { return (known(a.p.grad) ? a.p.grad : 9) - (known(b.p.grad) ? b.p.grad : 9) || b.p.DV - a.p.DV; }).map(function (r) { return '<li>' + ui.plink(r.p) + ' <span class="faint">' + esc(r.p.slot) + ' · ' + Math.floor(r.p.age || 0) + 'y · ' + (known(r.p.grad) && r.p.grad + 1 <= 6 ? 'ELC from ' + Y[r.p.grad + 1] + ' (projected)' : 'not projected to graduate by ' + Y[6]) + '</span></li>'; }).join('') + '</ul></details>';
     h += '<div class="u-mt card" data-fold="Signed deals, new ELCs, re-signs and dead cap against the cap"><h2>Committed money by season</h2><div class="hint">Dashed line = ' + esc(U.poss(U.teamName(t))) + ' cap each season.</div><div id="pl-chart"></div></div>';
     box.innerHTML = h;
-    var series = [['Signed deals', 'signed'], ['New ELCs', 'elc'], ['Re-signs (planned)', 're'], ['Auction (planned)', 'auc'], ['Dead cap', 'dead']].map(function (s, k) {
-      return { name: s[0], values: P.yrs.map(function (o) { return +o[s[1]].toFixed(2); }), color: C.SERIES[k] };
+    var series = [['Signed deals', 'signed'], ['New ELCs', 'elc'], ['Re-signs (planned)', 're'], ['Auction (planned)', 'auc'], ['Dead cap', 'dead']].map(function (s) {
+      return { name: s[0], values: P.yrs.map(function (o) { return +o[s[1]].toFixed(2); }), color: C.CT[s[1]] };
     }).filter(function (s) { return s.values.some(function (v) { return v > 0; }); });
     U.qs('#pl-chart', box).innerHTML = C.stacked(Y.map(function (y) { return y.slice(2); }), series, { refLine: P.yrs.map(function (o) { return o.cap; }), refLabel: 'cap', fmt: function (v) { return U.m(v); }, tickFmt: function (v) { return '$' + v + 'M'; }, title: 'Committed money by season', width: C.full(), height: 260 });
     U.qsa('select[data-plan]', box).forEach(function (s) {

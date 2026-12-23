@@ -96,7 +96,7 @@
       // team chart
       function chart(tm) {
         var cap = E.teamCap(tm), types = ['BID', 'RFA1', 'ELC1', 'FA', 'MNR', 'Dead'];
-        var series = types.map(function (ty, k) { return { name: ty, values: cap.map(function (y) { return y.byType[ty] || 0; }), color: C.SERIES[k] }; }).filter(function (s) { return s.values.some(function (v) { return v > 0; }); });
+        var series = types.map(function (ty) { return { name: ty === 'Dead' ? 'Dead cap' : ty, values: cap.map(function (y) { return y.byType[ty] || 0; }), color: C.CT[ty] }; }).filter(function (s) { return s.values.some(function (v) { return v > 0; }); });
         U.qs('#cap-chart', el).innerHTML = C.stacked(E.YEARS.map(function (y) { return y.slice(2); }), series, { refLine: cap.map(function (y) { return y.cap; }), refLabel: 'cap', width: C.full(), height: 280, barW: 64, fmt: function (v) { return U.m(v); }, tickFmt: function (v) { return '$' + v + 'M'; }, title: 'Committed cap' }) +
           '<p class="small muted">' + esc(U.teamName(tm)) + ': ' + U.m(cap[0].total) + ' committed in ' + DP.sy(0) + (cap[0].adj ? ' against its ' + DP.capTradeNote(tm) : '') + (cap[0].ir ? ' (plus ' + U.m(cap[0].ir) + ' on IR, off the cap)' : '') + ', ' + U.m(cap[1].total) + ' of $' + cap[1].cap + 'M in ' + DP.sy(1) + ' before re-signings and ELC graduations.</p>';
       }
