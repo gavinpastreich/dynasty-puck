@@ -81,6 +81,11 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   const fm0 = await fits('auction-market', 'table.aur-best'); ok(fm0 <= 1, 'Market: the players left fit a phone, buttons and all (' + fm0 + ' px over)');
   await cm.evaluate(async () => { const S = DP.AU.state(), p = Object.keys(S.pool).filter((x) => DPA.available(S, x)).sort((a, b) => S.pool[b].n.length - S.pool[a].n.length)[0]; return DP.AU.act({ type: 'cm.assign', pid: p, team: DP.AU.v.teams[2].t, amt: 1250, why: 'test' }); });
   const fr0 = await fits('auction-results', 'table.aur-res'); ok(fr0 <= 1, 'Results: the sales fit a phone (' + fr0 + ' px over)');
+  ok(await m.evaluate(() => { const v = DP.AU.v, r = document.querySelector('table.aur-res tbody tr'), d = v.done.filter((x) => !x.ret && !x.void)[0]; return r.innerText.includes(v.teams.find((x) => x.t === d.by).name); }), '... and name the team in full');
+  await m.evaluate(() => { location.hash = '#/auction-calls'; }); await m.waitForSelector('#aur-cxs .card'); ok(/^Nothing to do here in this auction/.test(await m.innerText('#aur-cxs .card')), 'Contract calls in a test without them says there is nothing to do');
+  // elsewhere on the site while it runs: a way back that says what's up
+  await m.evaluate(() => { location.hash = '#/players'; }); await m.waitForSelector('#aur-back', { timeout: 8000 }).catch(() => {}); ok(/Back to the auction/.test(await m.innerText('#aur-back').catch(() => '')) && await m.evaluate(() => { const r = document.querySelector('#aur-back').getBoundingClientRect(), t = document.querySelector('#tabbar').getBoundingClientRect(); return r.bottom <= t.top && r.left >= 0 && r.right <= innerWidth; }), 'on another page of the site: a button back to the auction, above the phone\'s bar'); await snap(m, 'tn-back-phone');
+  await m.click('#aur-back'); await m.waitForSelector('.aur-lot'); ok(!(await m.$('#aur-back')), '... gone in the room');
   await m.evaluate(() => { location.hash = '#/auction-room'; }); await m.waitForSelector('.aur-lot');
   const act = (a) => m.evaluate((x) => DP.AU.act(x), a);
   const pid = await m.evaluate(() => { const S = DP.AU.state(); return Object.keys(S.pool).filter((x) => DPA.available(S, x)).sort((a, b) => (S.pool[b].v || 0) - (S.pool[a].v || 0))[0]; });

@@ -62,7 +62,7 @@
         }
         var all = v.calls || [], left = all.filter(function (c) { return c.pick == null; }), nobody = all.filter(function (c) { return c.by === 'd'; }), no = shut(v);
         if (!all.length) {
-          h.paint(box.s, '<div class="card"><p class="muted" style="margin:0">This auction was set up without contract calls: each player whose deal is up counts at HQ\'s projected call, as on <a href="#/auction-teams">Teams & cap</a>.</p></div>');
+          h.paint(box.s, '<div class="card"><p style="margin:0"><b>Nothing to do here in this auction.</b> <span class="muted">Contract calls are for the summer: before the real auction opens, each team keeps or lets go its players whose deal is up. ' + (v.settings.test ? 'This test skips them' : 'This one was set up without them') + ' and counts each at HQ\'s projected call, as on <a href="#/auction-teams">Teams & cap</a>.</span></p></div>');
           [box.m, box.c, box.l].forEach(function (b) { h.paint(b, ''); }); return;
         }
         h.paint(box.s, '<div class="card"><p style="margin:0"><b>' + (all.length - left.length - nobody.length) + ' of ' + all.length + (me ? ' made around the league.' : ' made.') + '</b> ' + (nobody.length ? '<b class="warn">' + plural(nobody.length, 'call') + ' nobody made:</b> ' + (v.settings.callsDef === 'pool' ? 'the player was let go' : 'HQ\'s projection was used') + ' (tagged "not called" below). ' : '') +

@@ -42,6 +42,12 @@
     add('Cap space', 'The cap minus the salaries on the active roster and any dead cap. This season, players in IR and Minors slots don\'t count.', 'cap room', rules, /\bcap space\b/i);
     add('IR', 'Injured reserve: a Fantrax slot for a hurt player. He takes no active spot and doesn\'t count against this season\'s cap.', 'injured reserve', rules);
     add('Active + Bench', 'The ' + (L.F + L.D + L.G) + ' starters and ' + L.bench + ' bench players: ' + E.rosterLimit() + ' at most.', 'roster limit', rules, /Active ?(?:\+|and) ?Bench/);
+    // the auction room
+    add('Nominate', 'To put a player up for bids at the auction. The team that does it leads at its opening bid.', 'nomination, nominated, put a player up', 'auction-rules', /\bnominat\w+/i);
+    add('Max bid', 'The most you\'d pay for a player, known only to you. The auction room bids for you, one step at a time and only as high as it takes to lead, up to your max.', 'maximum bid, private max, proxy bid', 'auction-rules', /\bmax bids?\b|\b(?:set|your|my|a) max\b|\bmax or other/i);
+    add('Can bid up to', 'The most you can bid on one player right now: the money you have left, minus the minimum bid for each of your other open spots. Players you lead count as bought.', 'most you can bid', 'auction-rules', /\bcan bid up to\b/i);
+    add('Nomination queue', 'Players you line up in your own order. The auction room puts them up for you when you can nominate. Only you see it.', 'queue', 'auction-rules', /\bnomination queue\b|＋ Queue/i);
+    add('HQ estimate', 'What this site (Dynasty Puck HQ) expects a player to go for at the auction. A model\'s guess, not a limit.', 'hq, estimated price', 'auction-plan', /\bHQ estimates?\b|\bHQ \$/);
     // values
     add('WAR', 'Wins above replacement: how many category wins he adds over a season, compared with the best player you could pick up for free. The site\'s main measure of a player.', 'wins above replacement', nums);
     add('Dynasty value', 'What a player is worth over the next seven seasons on his contract: his projected WAR year by year, with age counted, minus what he costs against the cap. Later years count less.', 'long term value', nums, /\bdynasty value\b/i);
