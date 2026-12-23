@@ -2463,6 +2463,18 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .cm-l > li { align-items: flex-start; } .cm-l .badge { flex: none; min-width: 44px; justify-content: center; text-align: center; margin-top: 2px; } .cm-t { flex: 1 1 220px; min-width: 0; line-height: 1.5; } .cm-t .teamchip { vertical-align: top; } .cm-l .btn { flex: none; margin-left: auto; }
 @media (max-width: 600px) { .cm-l > li { flex-wrap: wrap; } .cm-l .cm-t { flex-basis: calc(100% - 60px); } }
 
+/* Phones without :has() (an iPhone on iOS 15.0 to 15.3, Chrome 95 to 104): what they can't do without. The other rules with
+   :has() only make things nicer, and are skipped there. Older phones in general: tools/old_css.py */
+@supports not selector(:has(a)) {
+  .tog input { position: static; opacity: 1; pointer-events: auto; width: 18px; height: 18px; margin: 0; }   /* shows its tick itself */
+  .hero-tx { position: relative; } .hero-tx h1 { padding-right: 24px; }
+  .aur-tabs { z-index: 41; }   /* the room's own bar lies over the site's */
+  .hint > .hm { display: none; }   /* "More": the text isn't cut short there */
+  .aur-form label > input[type=checkbox], .aur-form label > input[type=radio] { align-self: flex-start; }
+  .aurapp #main > div > [id^=aur-] ~ .card { margin-top: var(--gap); }
+  @media (max-width: 700px) { .seg:not(.tviews) { overflow: auto hidden; } }
+}
+
 /* On paper (assets/js/print.js turns the light look on and adds the line on top): the numbers, without what only a screen needs */
 .prt-h, .prt-v { display: none; }
 @media print {
