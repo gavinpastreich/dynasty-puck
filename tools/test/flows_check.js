@@ -120,7 +120,8 @@ if (PART) (async () => {
     await go('offseason?tab=dec', 1500);
     ok(await page.evaluate(() => /Decisions for summer 2027/.test(document.querySelector('#os-body').innerText) && document.querySelectorAll('#main .page-head').length === 1), 'planner: the summer-2027 tables live under their own tab');
     ok(await page.evaluate(() => { const S = DP.sheetCalls(); return !S.sheetOnly.length && !S.planOnly.length; }), 'planner: the decisions are the players on the contract sheet\'s own list');
-    ok(await page.evaluate(() => { const r = [...document.querySelectorAll('#os-dec tbody tr')]; return !r.length || r.some((x) => /\dy \$/.test(x.innerText)); }), 'planner: decisions show the price of each contract length');
+    await go('offseason?tab=dec&team=', 1500);
+    ok(await page.evaluate(() => { const n = DP.E.P.filter((p) => { const d = DP.E.nextDecision(p); return p.gm && d && d.y === 1; }).length, r = [...document.querySelectorAll('#os-dec tbody tr')]; return !n || (r.length === n && r.some((x) => /\dy \$/.test(x.innerText))); }), 'planner: every team\'s decisions, with the price of each contract length');
   }
 
   // ---- Trade Finder: both modes produce ranked results with an Open link into the machine
@@ -277,6 +278,10 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('#pk-t tbody tr').length > 10 && /Making room|No free agent/.test(document.querySelector('#main').innerText)), 'pickup planner: free agents for next week and the roster spot');
   await go('form', 2500);
   ok(await page.evaluate(() => !DP.league.form || (document.querySelectorAll('.fmlist li').length >= 10 && document.querySelectorAll('#fm-t tbody tr').length > 10)), 'hot & cold: hottest, coldest and the full table');
+  // a second visit: the streaks file is here already, so its rows are ready before the table is (the page failed to draw)
+  await page.evaluate(() => { location.hash = '#/rater'; }); await page.waitForTimeout(900);
+  await page.evaluate(() => { location.hash = '#/form'; }); await page.waitForTimeout(1500);
+  ok(await page.evaluate(() => !DP.league.form || !DP.streaks || (document.querySelectorAll('#fm-t tbody tr').length > 10 && /with a point|without/.test(document.querySelector('#fm-t tbody').innerText))), 'hot & cold: opens a second time, with its streaks');
   await go('rivals', 2500);
   await page.click('[data-tview="all"]'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => DP.raceData().weeks.length < 2 || (document.querySelectorAll('.h2hmx tbody tr').length === DP.E.teams.length && document.querySelector('.h2hmx').getClientRects().length > 0 && !document.querySelector('#rv-two').getClientRects().length)), 'rivalries: the all-play matrix in its own view');

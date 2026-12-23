@@ -37,7 +37,6 @@
     if (f.kind === 'S') return f.gp >= 4 && f.pct >= 0.4 ? '<span class="badge warn" title="Last 14 days ' + U.pct(f.pct) + ' above his projection in our categories">' + ui.icon('flame') + ' hot</span>' : f.gp >= 4 && f.pct <= -0.4 && f.vP > 0 ? '<span class="badge info" title="Last 14 days ' + U.pct(-f.pct) + ' below his projection in our categories">' + ui.icon('snow') + ' cold</span>' : '';
     return f.gp >= 3 && f.gsax >= 4 ? '<span class="badge warn">' + ui.icon('flame') + ' hot</span>' : f.gp >= 3 && f.gsax <= -4 ? '<span class="badge info">' + ui.icon('snow') + ' cold</span>' : '';
   };
-  var LBL = ['Pt-D', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'];
   DP.formLine = function (p) {
     var L = p.l14, F = DP.league.form; if (!L || !F) return '';
     var span = U.date(new Date(F.from + 'T12:00:00Z')) + ' – ' + U.date(new Date(F.to + 'T12:00:00Z')), f = DP.formOf(p);
@@ -135,7 +134,7 @@
       el.innerHTML = h;
       U.qsa('[data-k]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('form', null, { k: b.dataset.k === 'G' ? 'G' : undefined }); }); });
       var ST = null, tbl, run = function (r) { var v = ST && ST.sk[r.p.id]; return !v ? null : v[1] >= 2 ? v[1] : v[6] >= 2 ? -v[6] : 0; };   // games in a row with a point (+) or without one (-)
-      if (DP.loadStreaks) DP.loadStreaks(function (S) { var box = U.qs('#fm-st', el); if (!S || !box || !document.body.contains(box)) return; ST = S; streaks(box, S, k, me); if (k === 'S') tbl.update(); });
+      if (DP.loadStreaks) DP.loadStreaks(function (S) { var box = U.qs('#fm-st', el); if (!S || !box || !document.body.contains(box)) return; ST = S; streaks(box, S, k, me); if (tbl && k === 'S') tbl.update(); });   // no table yet = the file was here already: the first draw has the streaks
       var pg = function (r, i, d) { return U.fmt(r.f.r14[i], d === undefined ? 2 : d) + ' <span class="faint small">' + U.fmt(r.f.rP[i], d === undefined ? 2 : d) + '</span>'; };
       var colsS = [
         { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p, { pos: 1 }); } },
