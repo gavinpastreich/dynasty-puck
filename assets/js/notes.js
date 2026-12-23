@@ -4,19 +4,21 @@
    isn't a target any more; the note stays.
      store  dp_notes = { site id: { g: tag, t: note, d: day of the last change, n: name } }
      DP.notes.tag(p) / text(p)      what counts now
-     DP.notes.off(p)                leave this player out of trade ideas: an untouchable of yours, or not interested
+     DP.notes.off(p)                leave this player out of trade ideas and pickups: an untouchable of yours, or not interested
+     DP.notes.last(moves, team)     ways to free a spot (E.roomMoves): dropping an untouchable of yours comes after everybody else
      DP.notes.mark(p)               the small sign beside a name (ui.pcell)
      DP.notes.box(p)                the buttons and the note, for the quick view and the player page
      DP.notes.watch(fn)             runs after every change; false stops it
-   Used by the Trade Finder, "Search every team", the Team Hub's buy and sell lists. Test: tools/test/notes_check.js */
+   Used by the Trade Finder, "Search every team", the Team Hub's buy and sell lists, and wherever the site names somebody to
+   drop or to pick up (Pickup Planner, Dashboard, lineup check, IR card, Trade Machine, Try a lineup). Test: tools/test/notes_check.js */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, MAX = 400;
   var TAGS = {
-    keep: { own: true, l: 'Untouchable', ic: 'lock', say: 'left out of what trade ideas offer' },
+    keep: { own: true, l: 'Untouchable', ic: 'lock', say: 'left out of what trade ideas offer, and the last one named to drop' },
     shop: { own: true, l: 'Would trade', ic: 'swap', say: 'first in the Trade Finder\'s list' },
     want: { own: false, l: 'Target', ic: 'target', say: 'first in the Trade Finder\'s list' },
-    no: { own: false, l: 'Not interested', ic: 'ban', say: 'left out of what trade ideas bring back' }
+    no: { own: false, l: 'Not interested', ic: 'ban', say: 'left out of trade ideas and best pickups' }
   };
   var MEM = null, watching = [];
   // read once, keeping only what looks like a tag or a note (a broken or hand-made store never stops a page)
@@ -55,6 +57,11 @@
     text: function (p) { var r = rec(p); return (r && r.t) || ''; },
     off: function (p) { var g = N.tag(p); return g === 'keep' || g === 'no'; },
     first: function (p) { var g = N.tag(p); return g === 'shop' || g === 'want'; },
+    last: function (L, team) {
+      if (team !== DP.state.team || !N.any()) return L;
+      var keep = function (x) { return x.how === 'drop' && N.tag(x.p) === 'keep'; };
+      return L.filter(function (x) { return !keep(x); }).concat(L.filter(keep));
+    },
     any: function () { return Object.keys(all()).length > 0; },
     set: function (id, g) { change(id, function (r) { r.g = g; }); },
     note: function (id, t) { change(id, function (r) { r.t = String(t || '').slice(0, MAX).trim(); }); },

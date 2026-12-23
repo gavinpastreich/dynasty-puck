@@ -42,7 +42,7 @@
   // the Radar's Watchlist tab
   DP.watchTab = function (body, page) {
     if (page) {   // on the Radar: your tags and notes under the stars
-      body.innerHTML = '<div id="wl-body"></div><div class="u-mt card" id="my-notes"><h2>Your tags and notes</h2><div class="hint">Marked in a player\'s quick view or on the player\'s page. Trade ideas leave out your untouchables and the players you\'re not interested in. Kept on this device only.</div><div id="wl-notes"></div></div>';
+      body.innerHTML = '<div id="wl-body"></div><div class="u-mt card" id="my-notes"><h2>Your tags and notes</h2><div class="hint">Marked in a player\'s quick view or on the player\'s page. Trade ideas and best pickups leave out the players you\'re not interested in; your untouchables aren\'t offered in a trade and are the last ones named to drop. Kept on this device only.</div><div id="wl-notes"></div></div>';
       DP.watchTab(U.qs('#wl-body', body)); DP.notesList(U.qs('#wl-notes', body)); return;
     }
     var W = DP.watch.all(), V = DP.radarView(), keys = Object.keys(W);
@@ -125,7 +125,7 @@
         var W = DP.watch.all();
         var moved = V.rows.filter(function (r) { return r.h && ((me && r.x.owned && r.p.gm === me) || W[r.key]) && r.h.r[i0] && r.h.r[last]; }).map(function (r) { return { r: r, dr: r.h.r[i0] - r.h.r[last] }; })
           .filter(function (x) { return Math.abs(x.dr) >= 5; }).sort(function (a, b) { return Math.abs(b.dr) - Math.abs(a.dr); }).slice(0, 4);
-        if (moved.length) out.items.push({ ic: '📡', html: 'Prospect stock: ' + moved.map(function (x) { return '<a href="' + U.hash('radar', null, { p: x.r.key }) + '">' + esc(x.r.p.n) + '</a> <span class="' + (x.dr > 0 ? 'good' : 'bad') + '">' + (x.dr > 0 ? '▲' : '▼') + Math.abs(x.dr) + '</span>'; }).join(', '), href: '#/radar' });
+        if (moved.length) out.items.push({ ic: '📡', html: 'Prospect stock: ' + moved.map(function (x) { return '<a href="' + U.hash('radar', null, { p: x.r.key }) + '">' + esc(x.r.p.n) + '</a> <span class="' + (x.dr > 0 ? 'good' : 'bad') + '">' + (x.dr > 0 ? '▲' : '▼') + Math.abs(x.dr) + '</span>'; }).join(', '), href: me ? '#/radar?scope=mine' : '#/radar?tab=watch' });
         var news = V.rows.filter(function (r) { return (me && r.x.owned && r.p.gm === me) || W[r.key]; }).reduce(function (n, r) { return n + r.news.filter(function (it) { return it.d >= d0; }).length; }, 0);
         if (news) out.items.push({ ic: '📰', html: news + ' new headline' + (news > 1 ? 's' : '') + ' about your prospects', href: '#/radar?tab=news&scope=mine' });
       }

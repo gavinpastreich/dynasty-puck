@@ -38,13 +38,6 @@
     E.simSeason(o1);
   };
 
-  // a table's sort and search are kept under the page's address (ui.table), for Back and a reload. A card that changes the
-  // address after the page's tables are drawn copies them to the new one; `was` = the address they were drawn under
-  DP.tablesTo = function (was) {
-    var T = ui._tstate, now = location.hash; if (!T || was === now) return;
-    Object.keys(T).forEach(function (k) { if (k.indexOf(was + '|') === 0) T[now + k.slice(was.length)] = T[k]; });
-  };
-
   // the last card of the Playoff Race. A pick redraws this card only, not the page, and is kept in the address (f=)
   DP.whatIfHead = function () { return '<h2>' + ui.icon('scenarios') + 'What if these teams win?</h2>'; };
   DP.whatIfCard = function (card, f) {
@@ -67,7 +60,7 @@
       if (np) run(np);
     };
     var set = function (P2, k, v) {
-      var was = location.hash; P = P2; U.setQuery({ f: Object.keys(P).length ? DP.encodePicks(P) : '' }); DP.tablesTo(was);
+      P = P2; U.setQuery({ f: Object.keys(P).length ? DP.encodePicks(P) : '' });
       draw();
       var b = k && U.qsa('.scn-b', card).filter(function (x) { return x.dataset.k === k && x.dataset.v === v; })[0]; if (b) b.focus({ preventScroll: true });   // the button pressed is a new one now
     };

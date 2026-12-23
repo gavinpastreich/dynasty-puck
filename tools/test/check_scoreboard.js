@@ -174,6 +174,7 @@ if (sc && sc.teams && sc.week) {
     ok(near(mate.m, base.m - a, 1e-9) && mate.pmf.length === base.Ni, 'starting goalies: a teammate confirmed = no start tonight');
     ok(near(likely.m, base.m, 1e-9) && likely.pmf === undefined, 'starting goalies: a "Likely" listing leaves the model share');
     ok(near(older.m, him.m, 1e-9), 'starting goalies: the latest listing counts');
+    ok([him, mate].every((x) => near(x.v, (base.N - 1) * a * (1 - a), 1e-9)), 'starting goalies: only the other games are left to chance');
     ok(near(him.pmf.reduce((x, y) => x + y, 0), 1, 1e-9) && near(him.pmf.reduce((x, y, k) => x + k * y, 0), base.Ni - 1 ? (base.Ni - 1) * a + 1 : 1, 1e-9), 'starting goalies: the start distribution adds up');
     const mid = E.gamesFrom(g, gw, d + 1, day({ [T]: [['2026-12-12T16:00Z', g.n, 'C', g.nhl]] }, { [T]: 0.5 }));
     ok(near(mid.m, (base.N - 1 + 0.5 - 0.5) * a + 0.5, 1e-9) && mid.Ni === base.Ni - 1, 'starting goalies: a game in progress counts its share left for the confirmed starter');

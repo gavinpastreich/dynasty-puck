@@ -609,7 +609,7 @@
     // the fantasy app's pages get phone-sized tap targets and their own menu (app.css body.fxapp)
     document.body.classList.toggle('fxapp', /^app(-|$)/.test(route));
     document.body.classList.toggle('aurapp', /^auction-/.test(route));
-    tabbar(route); ui._tn = 0;
+    tabbar(route); ui._tn = 0; ui._tk = [];
     // a fresh <main> each render: pages attach click handlers to it, and a reused node would stack them
     // (one click firing several times, e.g. a Mock Draft pick taken twice) and leak them onto other pages
     var old = U.qs('#main'), main = k ? k.node : old.cloneNode(false);

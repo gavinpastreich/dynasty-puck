@@ -145,7 +145,8 @@ the unit is easy to miss):
   in with twice what a new player gets (48 hours for 24). You can change it, or empty it for no limit: then the form,
   the Commissioner page and the checklist before the start warn that a bidding war can keep a player up for days (with 12
   hours a bid, ten bids in a row add five days). An auction already running without a limit is never changed; it only gets
-  the warning.
+  the warning. The time goes on what the clock has left; on one that has just run out (a max that answers late, after the server was
+  away for a moment) it counts from the answer.
 
 Lengths are typed as 24, 1.5 or 1:30 (an hour and a half; with the unit on minutes, a minute and a half).
 
@@ -206,7 +207,7 @@ Commissioner page; they aren't part of the auction's public history.
   back to what they were before it. When that clock is nearly out, he keeps what a new high bid leaves (an hour at most, and
   never more than he had before the undo), so nobody wins him before the others can answer.
 - Take a player down (back to the pool, no sale). The bids on him are over, and so is the max bid his nomination set; the
-  maxes other teams set stay, and bid when he's put up again.
+  maxes other teams set stay, and bid when he's put up again (one the team has bid over by hand since is used up).
 - Set a player's clock. Undoing a bid made before that takes the old clock back with it.
 - **Correct the sale**: the wrong team or price, put right in one step. The years, a hometown discount and both teams' cap
   space follow, the history keeps the old entry, and nobody can put the player up in between.
@@ -221,8 +222,8 @@ Commissioner page; they aren't part of the auction's public history.
 - **"I bid in time"**: under **Problems reported**, **Show refused bids** lists the bids and nominations the server got but turned
   down: the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
   neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
-- Change a team's budget, spots or nominations. A change that leaves the team over its money or spots needs "anyway", also when
-  it was further over before (a later season's cap, where that is refused: only when it goes further over). With the cap on, a new budget is kept as an adjustment to that team's
+- Change a team's budget, spots or nominations. A change that leaves the team over its money or spots needs "anyway": its
+  money also when it was further over before; its spots, and a later season's cap where that is refused, only when it gets worse. With the cap on, a new budget is kept as an adjustment to that team's
   first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
 - Change the nomination order (a place at a time, a team straight to a place, or the whole order reversed or shuffled: each is one
   line in the history) or whose turn it is (a team with no open spots or cap space can't be handed the turn: it says why).
@@ -262,7 +263,7 @@ What the room does where the rules above don't say. The league can want any of t
 - **During a pause** nobody can change or remove a max on a player who is up. Maxes on the others can be changed.
 - **Turns**: with the board full the time to nominate stands still, and starts when a place is free. When a player is taken down, or the
   commissioner puts one up for another team, the team on the clock gets its whole time again. Passes are counted in a row, from the last
-  sale, nomination or resume, or from a turn the commissioner set. A team that can't put anybody up is passed over: that isn't a pass. When the
+  sale, nomination, resume or reopening, or from a turn the commissioner set. A team that can't put anybody up is passed over: that isn't a pass. When the
   last one lets its turn go by the auction pauses at once, before anybody's queue acts.
 - **The last $0.9M**: a team with a little less than the lowest bid left can still put up (and win) its own 🏠 player when the discount brings him within it.
 - **An empty board** (nominations that go to the winner): the wait before every team without one gets a nomination starts again after a
@@ -404,6 +405,10 @@ The links in alert emails go to the preview site. Once the site is live, set `AU
 
 Running the script again updates the code and restarts the server. That takes seconds, and the auction and every
 sign-in are kept, but **don't update during the auction**.
+If a fault forces one, pause first and download a backup (Commissioner page), run the script, look the sales over, then
+resume. The auction loads as it was saved, and only the moves after it follow the new code. `--verify` replays the whole
+record with the new code, so from then on it can say the record doesn't rebuild the auction; the saved state is the one
+that counts.
 
 | Task | Command (in `/opt/dynasty-puck/tools/auction-server/deploy`) |
 | --- | --- |

@@ -9,7 +9,7 @@ let n = 0, fails = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } else console.log('ok  ', m); };
 (async () => {
   const asked = [], S = await K.open({ phone: true, team: 'BHHC', ask: (d) => { asked.push(d.message()); d.accept(); } }), { page, errs, browser, ctx } = S, sent = [];
-  page.on('request', (r) => { if (/^https?:/.test(r.url()) && !(r.method() === 'GET' && /^http:\/\/127\.0\.0\.1:\d+\/[^?]*$/.test(r.url())) && (r.postData() || !/live-data/.test(r.url()))) sent.push(r.url()); });   // (the live job's files are only read)
+  page.on('request', (r) => { if (/^https?:/.test(r.url()) && !(r.method() === 'GET' && /^http:\/\/127\.0\.0\.1:\d+\/[^?]*(\?v=\d{4}-\d\d-\d\d[T0-9%A:]*)?$/.test(r.url())) && (r.postData() || !/live-data/.test(r.url()))) sent.push(r.url()); });   // (the live job's files are only read)
   const go = (v) => K.go(page, 'draft?tab=day' + (v ? '&v=' + v : ''), 20000), wide = () => page.evaluate(() => document.documentElement.scrollWidth > 391);
   const st = () => page.evaluate(() => { const s = DP.draftDay.board(); return { o: s.o, live: !!s.live, fin: s.fin, at: DP.draftDay.clockAt(s.o), u: s.u.length }; });
   const kept = () => page.evaluate(() => localStorage.getItem('dp_' + DP.draftDay.key())), text = (sel) => page.innerText(sel).then((t) => t.replace(/\s+/g, ' '));

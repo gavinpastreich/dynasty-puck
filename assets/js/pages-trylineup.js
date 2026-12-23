@@ -357,7 +357,7 @@
     // the free agents, best for this matchup first: for one starter's place (out), an empty spot, or wherever each is worth most
     function freeSheet(out, spot) {
       if (shut()) return;
-      var list = S.list(), k0 = key(list) + S.vs + out + spot, t0 = Date.now(), slot = '', typed = '', L = S.top && S.top.k === k0 ? S.top.L : null, more = 12, pool = L ? [] : DP.faPool(wi, S.punt, 80), found = [];
+      var list = S.list(), k0 = key(list) + S.vs + out + spot, t0 = Date.now(), slot = '', typed = '', L = S.top && S.top.k === k0 ? S.top.L : null, more = 12, pool = L ? [] : DP.faPool(wi, S.punt, 80).filter(function (p) { return me !== DP.state.team || !DP.notes.off(p); }), found = [];
       var one = function (p) { var o = best(p, list, [out]); return o && (!spot || T.spots(T.after(list, '', p.id))[spot].length > T.spots(list)[spot].length) && (!spot || !o.o) ? o : null; };
       var m = DP.sidePanel('<div class="qv-grab" aria-hidden="true"></div><div class="tl-sheet"><h2>' + (out ? 'A free agent for ' + esc(U.poss(P(out).n)) + ' spot' : spot ? 'A free agent for the empty ' + SPOT[spot] + ' spot' : 'Try a free agent') + '</h2>' +
         '<p class="small muted">Best for this week first: what each does to the categories you can expect to win against ' + opp + (S.punt.length ? ', without ' + DP.mycats.names(S.punt) : '') + '.</p>' +

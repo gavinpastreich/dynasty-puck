@@ -60,8 +60,12 @@
     var slots = function (t) { return (E.rosters[t] || []).map(function (p) { return p.id + p.fs; }).join(); };
     var key = [E.version, team, wi, slots(team), opp ? slots(opp) : ''].join('|');
     if (chkMemo.k !== key) chkMemo = { k: key, v: E.lineupCheck(team, wi) };
-    return chkMemo.v;
+    var v = chkMemo.v, R = v && v.room, keep = {}, mv;
+    if (R) { v.opt.lu.F.concat(v.opt.lu.D, v.opt.lu.G).forEach(function (x) { keep[x.p.id] = 1; }); mv = DP.roomMoves(team, wi, keep); R.moves = mv.slice(0, R.over); R.alt = mv.slice(R.over, R.over + 3); }   // (your tags may have changed since)
+    return v;
   };
+  // the ways to free a roster spot (E.roomMoves), a player you tagged Untouchable last (notes.js)
+  DP.roomMoves = function (team, wi, keep) { var L = DP.E.roomMoves(team, wi, keep); return DP.notes ? DP.notes.last(L, team) : L; };
   // the word for the "good" color, as Settings has it: green, or blue
   U.hue = function (w) { return document.documentElement.dataset.gb === 'b' ? w.replace('green', 'blue').replace('Green', 'Blue') : w; };
   U.pct = function (x, d) { return x === null || x === undefined || isNaN(x) ? '–' : (x * 100).toFixed(d === undefined ? 0 : d) + '%'; };
@@ -460,8 +464,21 @@
     a.s.src = src; a.s.onload = a.s.onerror = function () { delete asked[src]; a.w.forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); };
     document.head.appendChild(a.s);
   };
+  // whose line change it is (data/depthlog.js, Daily Faceoff's depth charts): by name, or by the last name, the first letter and the
+  // NHL team: Daily Faceoff's Ben Kindel and Matthew Kessel are Fantrax's Benjamin and Matt. The Lines page and the morning alerts
+  var lnorm = function (s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
+  var near = function (n, team) { var w = String(n).trim().split(/\s+/); return lnorm(w[w.length - 1]) + '|' + lnorm(w[0]).charAt(0) + '|' + team; };
+  var idx = null, idn = null;
+  DP.lineWho = function (name, team, e) {
+    if (!idx) { idx = {}; idn = {}; DP.E.P.forEach(function (p) { var k = lnorm(p.n), q = near(p.n, p.nt || p.t); (idx[k] = idx[k] || []).push(p); (idn[q] = idn[q] || []).push(p); }); }
+    var c = idx[lnorm(name)] || [], at = String((e && (e.to || e.from)) || '').charAt(0);
+    // no player of that name: the one on that NHL team it can be, by position where the move says it (nobody when two fit)
+    if (!c.length) { c = (idn[near(name, team)] || []).filter(function (p) { return e && e.k === 'g' ? p.G : !p.G && (at === 'D' ? p.pos === 'D' : at === 'F' ? p.pos !== 'D' : true); }); return c.length === 1 ? c[0] : null; }
+    return c.filter(function (p) { return (p.nt || p.t) === team; })[0] || c[0] || null;
+  };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
-    var cur = U.parseHash(), nq = Object.assign({}, cur.q, q);
+    var cur = U.parseHash(), nq = Object.assign({}, cur.q, q), was = location.hash;
     history.replaceState(history.state, '', U.hash(cur.route, cur.arg, nq)); // keep the entry's state (app.js numbers the entries)
+    if (DP.ui && DP.ui.tablesTo) DP.ui.tablesTo(was);
   };
 })();

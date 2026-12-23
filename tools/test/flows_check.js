@@ -511,7 +511,7 @@ if (PART) (async () => {
   await go('rater', 3000);
   ok(await page.evaluate(() => [...document.querySelectorAll('#rt-t th')].some((t) => /vs preseason/.test(t.innerText))), 'player rater: vs preseason column');
   await go('scenarios', 3000);   // the old address: a card of the Playoff Race now
-  await page.click('.scn-b[data-v="1"]'); await page.waitForTimeout(6000);
+  await page.click('.scn-b[data-v="1"]'); await page.waitForFunction(() => document.querySelectorAll('#sc-out tbody tr').length > 0, null, { timeout: 40000 }).catch(() => 0);   // (the simulation takes as long as the machine is busy)
   ok(await page.evaluate(() => /^#\/race\?f=/.test(location.hash) && document.querySelectorAll('#sc-out tbody tr').length === DP.E.teams.length && document.querySelectorAll('.scn-b.on[data-v="1"]').length === 1), 'playoff race, what if: a pick re-simulates the season and stays in the link');
   { // the pick changed the address under the table: sorted by hand before or after it, a reload shows it the same way
     const head = () => page.evaluate(() => { const t = document.querySelector('#rc-line th.sorted'); return t ? t.textContent.trim() : ''; }), tap = (k) => page.evaluate((x) => [...document.querySelectorAll('#rc-line th.sortable')].find((t) => t.textContent.trim().startsWith(x)).click(), k);
@@ -520,6 +520,10 @@ if (PART) (async () => {
     // (the page draws it once without the column that needs the value history: the sort comes with the second drawing)
     await page.waitForFunction(() => { const t = document.querySelector('#rc-line th.sorted'); return t && /^Points/.test(t.textContent.trim()); }, null, { timeout: 15000 }).catch(() => 0); const b = await head();
     ok(/^Points/.test(a) && a === b, `playoff race: the table stays sorted through a pick and a reload (${a} -> ${b})`);
+    // ... and sorted again after the pick
+    await page.evaluate(() => { const x = document.querySelector('.scn-b.on[data-v="1"], .scn-b[data-v="1"]'); x.click(); }); await page.waitForTimeout(300); await tap('Team'); const c = await head(); await page.reload();
+    await page.waitForFunction(() => { const t = document.querySelector('#rc-line th.sorted'); return t && /^Team/.test(t.textContent.trim()); }, null, { timeout: 15000 }).catch(() => 0); const d = await head();
+    ok(/^Team/.test(c) && c === d, `playoff race: sorted after the pick, the same (${c} -> ${d})`);
   }
   await go('calendar', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('.cal th.cal-d').length >= 6 && document.querySelectorAll('.cal td.cal-g').length > 20), 'weekly calendar: players by night');
@@ -573,6 +577,31 @@ if (PART) (async () => {
   ok(/a=ROO&b=SPG/.test(await page.evaluate(() => location.hash)), 'tale of the tape: picking the same team on both sides swaps instead');
   await go('tour', 1500);
   ok(await page.evaluate(() => document.querySelectorAll('.tour-step').length === 7 && [...document.querySelectorAll('a.tour-item')].every((a) => DP.pages[a.getAttribute('href').slice(2)])), 'start here: every step and link works');
+
+  // ---- the jobs a manager does over and over on a phone: what was picked is remembered, and the way on is on the screen
+  // (docs/BUILD_NOTES.md "How many taps a job takes")
+  const jc = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await jc.addInitScript(() => { try { if (!localStorage.getItem('dp_team')) { localStorage.setItem('dp_team', JSON.stringify('ROO')); localStorage.setItem('dp_tourSeen', 'true'); localStorage.setItem('dp_visitSince', String(Date.now() - 8 * 864e5)); localStorage.setItem('dp_visitAt', String(Date.now())); } } catch (e) {} });
+  await jc.route(/^https?:/, (r) => r.abort()); const J = await jc.newPage(); J.on('pageerror', (e) => errs.push(e.message));
+  const jgo = async (r) => { await J.goto(URL + r); await J.waitForTimeout(1500); }, top = (sel) => J.evaluate((x) => { const e = [...document.querySelectorAll(x)].filter((y) => y.offsetHeight)[0]; return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }, sel);
+  await jgo('home'); ok(await top('.since') < await top('.stats6') && await J.evaluate(() => { const a = document.querySelector('.hero.yw .hero-tx a[href="#/matchup"]'); return !!a && a.innerText.includes(DP.U.teamName(DP.E.opponent('ROO', DP.E.lockWeek()))); }), 'phone, Dashboard: what changed since the last visit comes before the numbers, next week\'s opponent is a link');
+  await jgo('team/ROO'); ok(await top('.tviews') < await top('.needs') && await top('.tviews') < 700, 'phone, Team Hub: the four views are on the first screen'); await J.tap('[data-tview=roster]'); await J.waitForTimeout(500);
+  ok(await J.evaluate(() => { const r = document.querySelector('#tj-roster').getBoundingClientRect(); return r.top > 60 && r.top < 422; }), '... and a tap on Roster shows the roster');
+  await jgo('team/ROO?view=week'); ok(await J.evaluate(() => { const a = [...document.querySelectorAll('#tj-lineup a')].filter((x) => /Set it in Fantrax/.test(x.innerText))[0]; return !!a && a.href === DP.league.fantrax.url; }), '... the lineup check links to Fantrax, where it is set');
+  await jgo('live'); ok(await J.evaluate(() => { const c = document.querySelector('.lv-card'), s = c.querySelector('.lv-swing'); return !s || s.compareDocumentPosition(c.querySelector('.lv-cats')) === 4; }), 'phone, Live: the categories up for grabs stand above the table');
+  await jgo('form'); ok(await J.evaluate(() => /Your roster/.test(document.querySelector('#main .fmlist').parentNode.querySelector('h2').innerText)), 'phone, Hot & Cold: your own roster first');
+  await jgo('injuries'); ok(await J.evaluate(() => { const t = [...document.querySelectorAll('#inj th')].filter((x) => /Expected return/.test(x.innerText))[0]; return !t || t.getBoundingClientRect().right <= innerWidth; }), 'phone, Injuries: the expected return is on the screen without scrolling sideways');
+  await jgo('fa'); await J.evaluate(() => document.querySelector('#fa-t tbody a.plink').click()); await J.waitForSelector('#modal-bg.open [data-cmp]'); await J.tap('#modal-bg.open [data-cmp]'); await J.tap('#toast a'); await J.waitForTimeout(900);
+  ok(await J.evaluate(() => location.hash === '#/compare' && !document.querySelector('#modal-bg.open') && document.querySelectorAll('.cmp-h').length === 1), 'phone, + Compare: the message leads to the comparison');
+  const C1 = await J.evaluate(() => [[...document.querySelectorAll('.cmp-add [data-addc]')].map((b) => b.dataset.addc), DP.E.roomMoves('ROO', DP.E.lockWeek()).filter((x) => x.how === 'drop').slice(0, 4).map((x) => x.p.id)]); await J.tap('.cmp-add [data-addc]'); await J.waitForTimeout(700);
+  ok(C1[0].length > 0 && C1[0].join() === C1[1].join() && await J.evaluate(() => document.querySelectorAll('.cmp-h').length === 2 && /^Like/.test(document.querySelector('.cmp-add').innerText)), '... beside a free agent it offers the ones you could drop for him, one tap each');
+  const K1 = await J.evaluate(() => DP.E.rosters.ROO.filter((p) => p.ct === 'BID' && p.r).sort((a, b) => b.sal26 - a.sal26)[0].id); await jgo('team/ROO?view=roster'); await J.evaluate((k) => document.querySelector('#t-roster a.plink[data-pid="' + k + '"]').click(), K1); await J.waitForSelector('#modal-bg.open .qv-c a[href*="at=pc-cy"]'); await J.tap('#modal-bg.open .qv-c a[href*="at=pc-cy"]'); await J.waitForTimeout(1500);
+  ok(await J.evaluate((k) => { const r = document.querySelector('#main #pc-cy').getBoundingClientRect(); return DP.U.parseHash().arg === k && r.top > 50 && r.top < 500; }, K1), 'phone, a player\'s quick view: his salary leads to what he costs each season');
+  await jgo('trade'); const T1 = await J.$eval('[data-team="1"]', (e) => e.value); await J.selectOption('[data-team="1"]', 'SPG'); await J.waitForTimeout(700); await jgo('home'); await jgo('trade');
+  ok(T1 !== 'SPG' && await J.$eval('[data-team="1"]', (e) => e.value) === 'SPG', 'phone, Trade Machine: it opens with the team of the last deal'); await jgo('trade?t=ROO,CGN'); ok(await J.$eval('[data-team="1"]', (e) => e.value) === 'CGN', '... a link says otherwise');
+  await jgo('trade'); await J.tap('#tr-clear'); await J.waitForTimeout(500); await jgo('home'); await jgo('trade'); ok(await J.$eval('[data-team="1"]', (e) => e.value) === T1, '... and Clear forgets it');
+  await jgo('radar'); await J.selectOption('#rd-scope', 'mine'); await J.waitForTimeout(700); await jgo('home'); await jgo('radar'); ok(await J.$eval('#rd-scope', (e) => e.value) === 'mine', 'phone, Radar: it opens on the prospects looked at the last time');
+  await jgo('radar?scope=fa'); ok(await J.$eval('#rd-scope', (e) => e.value) === 'fa', '... a link says otherwise'); await J.selectOption('#rd-scope', ''); await J.waitForTimeout(500); await jgo('home'); await jgo('radar'); ok(await J.$eval('#rd-scope', (e) => e.value) === '', '... and All prospects is kept too');
+  await jc.close();
   }
   if (PART === 6) {
   // ---- Watchlist: star a prospect from the rankings, it shows on the Watchlist tab

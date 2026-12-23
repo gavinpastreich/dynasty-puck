@@ -77,7 +77,7 @@
         filters: [{ l: 'Show', opts: [['', 'All'], ['owned', 'Owned in league'], ['mine', 'My team']], fn: function (x, v) { return v === 'owned' ? x.p && x.p.gm : x.p && x.p.gm === me; } }],
         rowCls: function (x) { return x.p && x.p.gm === me && me ? 'mine' : ''; },
         cols: [{ k: 'name', l: 'Player', v: function (x) { return x.name; }, f: function (x) { return x.p ? ui.plink(x.p) : esc(x.name); } }, { k: 'team', l: 'NHL', v: function (x) { return x.team; } },
-          { k: 'own', ph: 1, l: 'League', v: function (x) { return x.p && x.p.gm ? (me && x.p.gm === me ? ' ' : '') + x.p.gm : 'zz'; }, f: function (x) { return x.p ? ui.owner(x.p) : '<span class="faint">–</span>'; }, asc: true },
+          { k: 'own', ph: 1, l: 'League', v: function (x) { return x.p && x.p.gm ? (me && x.p.gm === me ? ' ' : '') + x.p.gm : 'zz'; }, f: function (x) { return !x.p ? '<span class="faint">–</span>' : x.p.gm && C.phone() ? '<span title="' + esc(U.teamName(x.p.gm)) + '">' + U.teamBadge(x.p.gm) + '<span class="sr-only">' + esc(U.teamName(x.p.gm)) + '</span></span>' : ui.owner(x.p); }, asc: true },   // (a phone: the badge alone, so the expected return is on the screen too)
           { k: 'status', ph: 1, l: 'Status', v: function (x) { return x.status; }, f: function (x) { return '<span class="badge ' + (/out|ir|lt/i.test(x.status) ? 'bad' : 'warn') + '">' + esc(x.status) + '</span>'; } },
           { k: 'injury', l: 'Injury', v: function (x) { return x.injury; } }, { k: 'ret', ph: 1, l: 'Expected return', v: function (x) { return x.ret || ''; } },
           { k: 'war', l: 'WAR', cls: 'num', title: 'Projected wins above replacement this season: how much the absence costs a fantasy team', v: function (x) { return x.p ? x.p.WAR : null; }, f: function (x) { return x.p && x.p.r ? U.fmt(x.p.WAR, 1) : '–'; } },
@@ -223,6 +223,8 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates. The older ones: pages-about.js
   DP.NEWS = [
+    ['2026-12-23', 'Your tags count for pickups too', 'A free agent you tagged "Not interested" is no longer named as your best pickup, and somebody you tagged "Untouchable" is the last one named to drop. The tables still list everybody. The Trade Machine and the Prospect Radar also open as you left them.', 'radar?tab=watch'],
+    ['2026-12-23', 'Your week, day by day, in one tap', 'The small line on the Dashboard opens the whole chart: your chance to win after each day, and how the categories stood.', 'live?flow=1'],
     ['2026-12-23', 'Help in one category', 'Category Insights lists what your team needs. Each need now has a link to the trades that would help with it, already filtered to that category.', 'cats?view=mine'],
     ['2026-12-23', 'A page left open keeps up', 'Leave the site open on your phone or a second screen and it says when newer numbers are out. One tap loads them.', 'data'],
     ['2026-12-23', 'Auction: ending the evening', 'The commissioner\'s "Last players" button: nobody new goes up, the players on the board run on, and the auction ends when the last one is sold. Everyone is told.', 'auction-room'],

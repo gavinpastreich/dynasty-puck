@@ -102,11 +102,12 @@ class Referee:
         self.lots, self.sales, self.n = [], [], b.get('nl', 0)
         self.maxes = {}         # (team, player) -> [amount, when it was set]
         self.tok, self.owe = dict(b['tok']), dict(b.get('owe') or {})
-        self.queues, self.turn, self.quiet, self.empty, self.last = {}, None, 0, 0, self.order[-1]
+        self.queues, self.turn, self.quiet, self.empty, self.last = {}, None, 0, 0, None
         self.paused, self.wait = None, False
         self.closing = None     # "Last players": {'end': does the auction end with the last one sold, 'on': the team that was on the clock}
         self.g = 0              # counts the moves: an undo takes back one move on a player, with every bid it set off there
         self.set_in = {}        # (team, player) -> the max it replaced, in this move
+        self.way = {}           # player up -> the bids on the way to where he stands: (price, team), each max as far as it could go
         self.load(b)
 
     def load(self, b):
@@ -130,7 +131,7 @@ class Referee:
         if b['status'] == 'setup':
             return
         self.queues = json.loads(json.dumps(b.get('nq') or {}))
-        self.last = b.get('lastT') or self.order[-1]        # the last team that had a turn
+        self.last = b.get('lastT')        # the last team that had a turn
         if b.get('last'):
             self.closing = {'end': b['last']['end'], 'on': self.last if b['last'].get('t') else None}
         if b.get('turn'):
@@ -207,10 +208,10 @@ class Referee:
         later = range(1, len(s['caps'])) if s['futureCap'] == 'block' and self.caps_on(t) else []
         return left, self.money(t, skip) - (s['minBid'] * (left - 1) if s['reserve'] else 0), [self.room(t, k, skip) for k in later]
 
-    def fits(self, t, pid, bid, skip=None, books=None):
-        """may t bid this much on him? (skip: the player himself, when t leads him already)"""
+    def fits(self, t, pid, bid, skip=None, books=None, rules=True):
+        """may t bid this much on him? (skip: the player himself, when t leads him already; rules off: it only has to be able to pay)"""
         s, (left, top, later) = self.set, books or self.books(t, skip)
-        if left < 1 or bid % s['unit'] or (s['maxBid'] and bid > s['maxBid']):
+        if left < 1 or (rules and (bid % s['unit'] or (s['maxBid'] and bid > s['maxBid']))):
             return False
         p = self.pay(t, pid, bid) if pid else bid
         return p <= top and all(p <= x for x in later[:self.years(bid) - 1])
@@ -274,11 +275,15 @@ class Referee:
         u = self.set['unit']
         return min(m[0] // u * u, self.most(t, l.pid, l if l.by == t else None))
 
+    def passed(self, l, *bids):
+        self.way.setdefault(l.id, set()).update(bids)
+
     def fight(self, l, now):
         """the maxes bid against each other: only as high as it takes to lead (one step over the next best), up to the max; of two
         equal maxes the one set first leads. Everyone whose max goes over the price they start from is in it: with maxes of $1.7M and $1.1M
         waiting for a player put up at $1.0M, the first leads at $1.2M, the same as when the second had bid his $1.1M by hand"""
         moved, start = False, l.bid
+        self.passed(l, (l.bid, l.by), *((self.reach(t, l), t) for t in self.teams if (t, l.pid) in self.maxes))
         while True:
             mine = max(l.bid, self.reach(l.by, l))
             m = self.maxes.get((l.by, l.pid))
@@ -319,6 +324,7 @@ class Referee:
                 snap = (l.bid, l.by, l.since)
                 if self.fight(l, now):
                     any_ = True
+                    self.passed(l, (l.bid, l.by))
                     self.changed(l, now, snap)
             if not any_:
                 return
@@ -379,6 +385,7 @@ class Referee:
         l = Lot('L%d' % self.n, pid, t, t, amt, self.nights.add(now, self.set['openSecs'] * 1000))
         l.since = now
         self.lots.append(l)
+        self.passed(l, (amt, t))
         if mx:
             self.set_max(t, pid, mx, now)        # (none sent: the one he set before still counts)
             self.set_in = {}                     # it goes with the opening bid, which an undo leaves alone
@@ -590,9 +597,8 @@ class Referee:
         y = c.get('pick')
         gone = c['proj'] == 0 if y is None else y == 0
         if gone:
-            self.pool.setdefault(c['id'], {'id': c['id'], 'n': c.get('n')}).pop('out', None)
-            if not self.pool[c['id']].get('hand') and not c['base'].get('pool'):      # (one HQ lists as free already comes as HQ has him)
-                self.pool[c['id']]['htd'] = c.get('htd') or None
+            if c['id'] not in self.pool or self.pool[c['id']].get('out'):       # (one HQ lists as free already comes as HQ has him)
+                self.pool[c['id']] = {'id': c['id'], 'n': c.get('n'), 'htd': c.get('htd') or None}
         else:
             self.pool.pop(c['id'], None)
 
@@ -663,6 +669,8 @@ class Referee:
         l.bid, l.by, l.since = amt, t, now
         if mx:
             self.set_max(t, l.pid, mx, now)
+        elif amt > self.maxes.get((t, l.pid), [amt])[0]:        # a bid over its own max: that max is used up
+            self.set_in.setdefault((t, l.pid), self.maxes.pop((t, l.pid)))
         self.changed(l, now, was)
         self.settle(now)
 
@@ -760,6 +768,8 @@ class Referee:
     def do_cm_pause(self, a, by, now):
         if self.status == 'done':
             raise No('over')
+        if self.paused and not a.get('auto'):
+            raise No('paused already')
         if not self.paused:
             self.pause(now)         # (after an outage the pause is written down for the moment the server went away)
 
@@ -783,7 +793,7 @@ class Referee:
         self.over_now()
 
     def over_now(self):
-        self.status, self.turn, self.paused = 'done', None, None
+        self.status, self.turn, self.paused, self.quiet = 'done', None, None, 0
 
     def do_cm_last(self, a, by, now):
         """"Last players": no team, queue or turn puts anybody up any more; the ones up run on, and with the last one sold the auction is over
@@ -819,7 +829,7 @@ class Referee:
             raise No('nothing to undo')
         was, b = l.back[-1], (l.bid, l.by)
         l.bid, l.by = was['bid'], was['by']
-        if l.by != b[1] and l.bid > self.most(l.by, l.pid, l) + self.set['unit'] - 1:
+        if l.by != b[1] and not self.fits(l.by, l.pid, l.bid, l, rules=False):
             l.bid, l.by = b
             raise No('the team before has used the money since')
         l.back.pop()
@@ -963,7 +973,7 @@ class Referee:
             self.tok[t] = tok
         elif had == (self.budget(t), x['spots'], x.get('cap') and [[at(x['cap'][k], i) for i in range(12)] for k in ('com', 'adj')]):
             raise No('nothing changed')
-        if not a.get('force') and (((self.money(t) < 0 or self.worse(t, rooms)) and (a.get('cap') or a.get('budget') is not None)) or (a.get('spots') is not None and self.left(t) < 0)):
+        if not a.get('force') and (((self.money(t) < 0 or self.worse(t, rooms)) and (a.get('cap') or a.get('budget') is not None)) or (self.left(t) < 0 and x['spots'] < had[1])):
             self.teams[t] = keep
             raise No('it has won and leads more than that')
 
@@ -986,6 +996,8 @@ class Referee:
             if p.get('htd') == a['htd']:
                 raise No('nothing changed')
             p['htd'], p['hand'] = a['htd'], 1
+            if pid in self.calls:
+                self.calls[pid]['htd'] = a['htd']
         elif a.get('remove'):
             if p.get('out'):
                 raise No('out already')
@@ -1006,9 +1018,11 @@ class Referee:
         olds = [(b, self.nights.between(now, b['ends'])) for l in self.lots for b in l.back]
         lefts['turn'] = self.nights.between(now, self.turn['ends']) if self.turn and self.turn['ends'] else 0
         lefts['empty'] = max(0, self.nights.between(now, self.empty)) if self.empty else 0
+        # (a team over this season's cap by its own contracts alone hasn't won or doesn't lead anybody yet: nothing to ask about)
+        idle = {t for t in self.teams if not any(l.by == t for l in self.lots) and not any(not x['off'] and x['by'] == t for x in self.sales)}
         was = {t: self.over(t) for t in self.teams}
         self.set = new
-        if not a.get('force') and any(self.over(t) - was[t] for t in self.teams):
+        if not a.get('force') and any(self.over(t) - was[t] - ({0} if t in idle else set()) for t in self.teams):
             self.set = old
             raise No('over the cap')
         if 'sleep' in p:
@@ -1050,54 +1064,41 @@ class Referee:
         c = self.calls.get(a['pid'])
         if not c or c['t'] != by['t'] or self.set['callsWho'] == 'cm' or (self.set['callsBy'] and now >= self.set['callsBy']):
             raise No('not its call')
-        self.one_call(c, a['y'], None, a)
+        self.do_cm_calls({'picks': [{'pid': a['pid'], 'y': a['y']}]}, by, now)
 
-    def one_call(self, c, y, own, a):
+    def one_call(self, c, y, own):
+        """(did it change anything?)"""
         if y and y > 0 and own is None and y not in dict(map(tuple, c['opts'])):
             raise No('no price for that')
         if y == -1 and c['kind'] != 'grad':
             raise No('not a prospect')
-        own = own if y and y > 0 else None          # (a salary only goes with years)
-        if y == c.get('pick') and own == c.get('own'):
-            raise No('nothing changed')
         if self.sale_of(c['id']) or self.lot_of(c['id']):
             raise No('sold, or up for bids')
-        t = c['t']
-        won = self.status != 'setup' or any(not s['off'] and s['by'] == t for s in self.sales)
-        was, left, him = (c.get('pick'), c.get('own')), self.left(t), c['id'] in self.pool and dict(self.pool[c['id']])
-        rooms = self.rooms(t)
+        own = own if y and y > 0 else None          # (a salary only goes with years)
+        if y == c.get('pick') and own == c.get('own'):
+            return False
         self.set_call(c, y, own)
-        if won and not a.get('force') and (self.worse(t, rooms) or self.left(t) < min(0, left)):
-            self.set_call(c, *was)
-            if him:
-                self.pool[c['id']] = him
-            else:
-                self.pool.pop(c['id'], None)
-            raise No('over its cap or roster')
+        return True
 
     def do_cm_call(self, a, by, now):
-        c = self.calls.get(a['pid'])
-        if not c:
-            raise No('no such call')
-        self.one_call(c, a['y'], a.get('a'), a)
+        self.do_cm_calls({'picks': [a], 'force': a.get('force')}, by, now)
 
     def do_cm_calls(self, a, by, now):
-        if not a['picks']:
-            raise No('none')
-        n, was = 0, json.dumps([self.teams, self.pool, self.calls])
+        """all of them or none, and what counts is where they leave each team together"""
+        if any(p['pid'] not in self.calls for p in a['picks']):
+            raise No('no such call')
+        was = json.dumps([self.teams, self.pool, self.calls])
+        had = {t: (self.rooms(t), self.left(t)) for t in self.teams}
         try:
-            for p in a['picks']:            # all of them or none
-                c = self.calls[p['pid']]
-                if self.sale_of(c['id']):
-                    raise No('sold')
-                if p['y'] != c.get('pick'):
-                    self.one_call(c, p['y'], p.get('a'), a)
-                    n += 1
+            if not sum([self.one_call(self.calls[p['pid']], p['y'], p.get('a')) for p in a['picks']]):
+                raise No('nothing changed')
+            for t in {self.calls[p['pid']]['t'] for p in a['picks']}:
+                won = self.status != 'setup' or any(not x['off'] and x['by'] == t for x in self.sales)
+                if won and not a.get('force') and (self.worse(t, had[t][0]) or self.left(t) < min(0, had[t][1])):
+                    raise No('over its cap or roster')
         except No:
             self.teams, self.pool, self.calls = json.loads(was)
             raise
-        if not n:
-            raise No('nothing changed')
 
     def do_cm_sync(self, a, by, now):
         """HQ's numbers as they are now; what the commissioner changed by hand stays on top of them, and so do the calls made"""
@@ -1303,12 +1304,15 @@ class Say:
 
 
 def told(log):
-    """the bids as the room's history has them: (player up, moment) -> (price, who leads) after everything that happened to him then"""
-    out = {}
+    """the bids as the room's history has them: (player up, moment) -> (price, who leads) after everything that happened to him then; and the ones before
+    the last of each moment"""
+    out, way = {}, []
     for e in log:
         if e['k'] in ('open', 'bid', 'cm', 'auto', 'undo', 'reopen'):
-            out[(e['l'], e['at'])] = (e['a'], e.get('t'))
-    return out
+            k = (e['l'], e['at'])
+            way += [(k, out[k])] if k in out else []
+            out[k] = (e['a'], e.get('t'))
+    return out, way
 
 
 def referee_folder(d):
@@ -1320,6 +1324,7 @@ def referee_folder(d):
     refused = sorted(L('refused.jsonl'), key=lambda r: r['at'])
     moments = {r['at'] for r in recs if not r.get('tick')}       # (one in the same millisecond as a move that counted: which came first isn't written down)
     refused = [r for r in refused if recs and r['at'] > recs[0]['at'] and r['at'] not in moments and r['a'].get('type') in ('bid', 'max', 'nominate') and 'start' not in r['a']]
+    way = {}
     turned, turns = 0, {e['at']: e['t'] for e in S['log'] if e['k'] == 'turn'}
 
     def look(at):
@@ -1346,7 +1351,10 @@ def referee_folder(d):
         if r['at'] in turns:
             R.agree_turn(turns[r['at']], r['at'])
         look(r['at'])
-    room = told([e for e in S['log'] if recs and e['at'] >= recs[0]['at']])
+        for i_, bids in R.way.items():
+            way.setdefault((i_, r['at']), set()).update(bids)
+        R.way = {}
+    room, passed = told([e for e in S['log'] if recs and e['at'] >= recs[0]['at']])
     lots = {e['l']: e['p'] for e in S['log'] if e.get('l') and e.get('p')}
     for k in sorted(set(room) | set(mine), key=lambda k: (k[1], k[0])):
         a, b = mine.get(k), room.get(k)
@@ -1354,6 +1362,8 @@ def referee_folder(d):
             continue            # (said again with nothing changed: an undo and the same max bidding again)
         if a != b:
             out.append('%s, %s: referee %s, the room\'s history %s' % (say.when(k[1]), say.who(lots.get(k[0])), a and '%s by %s' % (say.m(a[0]), say.team.get(a[1], a[1])), b and '%s by %s' % (say.m(b[0]), say.team.get(b[1], b[1]))))
+    out += ['%s, %s: the room\'s history has %s by %s on the way; no bid or max of that team went to that' % (say.when(k[1]), say.who(lots.get(k[0])), say.m(x[0]), say.team.get(x[1], x[1]))
+            for k, x in passed if x not in way.get(k, ())]
     out += the_end(R, S, say)
     n = sum(1 for r in recs if not r.get('tick'))
     return out, '%d moves, %d refused ones, %d sales, every price, leader, clock, contract and budget' % (n, turned, sum(1 for s in R.sales if not s['off']))
@@ -1431,7 +1441,7 @@ def referee_file(path):
             if k == 'auto' and e['a'] < l.bid:
                 bad(e, 'a max bid %s, under the price %s' % (say.m(e['a']), say.m(l.bid)))
             if l.moved != at_ or k != 'auto':       # (one move adds time once, however many maxes answer it)
-                if at_ > l.ends and l.sure is not False:
+                if at_ > l.ends and l.sure is not False and not (k == 'auto' and R.set['sleep']['on'] and not R.set['sleepBids']):     # (a max that answers in the morning can be late)
                     bad(e, 'a bid after his clock had run out (%s)' % say.when(l.ends))
                 R.extend(l, at_)
             l.bid, l.by, l.moved = e['a'], e['t'], at_

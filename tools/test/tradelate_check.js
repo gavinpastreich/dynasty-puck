@@ -29,6 +29,14 @@ const ok = (c, what, got) => { n++; if (!c) { bad++; console.log('  ✗ ' + what
     if (D.fits) { await go(D.fits); const t = await text('#main'); ok(!/Not legal as built|Legal today, but/.test(t), 'a deal that only this season\'s cap is short for reads as legal', /(Not legal|Legal today)[^.]*\./.exec(t)); } else ok(true, 'no deal here that only this season\'s cap is short for');
     await go(D.over); const T = await text('#main .callout.bad');
     ok(D.sum > 0 && T.includes('over its ' + D.sy[1] + ' cap') && T.includes(D.by) && !T.includes('over its ' + D.sy[0]) && !/send cap space/.test(T), 'one that puts a team over next season says so: ' + (/Not legal[^.]*\.\d+M[^.]*\./.exec(T) || [T])[0], [D.by, T]);
+    // a team that is over it already (contracts signed at an auction): only a deal that makes that worse is called not legal
+    const Q = await page.evaluate(() => {
+      const E = DP.E, me = 'ROO', u = 'M.M', sp = (t, a, b) => E.teamCap(t, E.rosters[t].filter((p) => p !== a).concat([b]))[1].space, was = [me, u].map((t) => E.teamCap(t)[1].space); let R = null;
+      E.rosters[me].forEach((x) => E.rosters[u].forEach((y) => { if (!R && sp(me, x, y) >= was[0] && sp(u, y, x) >= was[1]) R = 'trade?t=' + me + ',' + u + '&a=' + encodeURIComponent('p:' + x.id + '>' + u + '|p:' + y.id + '>' + me); }));
+      const p = E.rosters[me].find((q) => q.cy[1] > 0 && !R.includes(encodeURIComponent('p:' + q.id + '>'))), cy = p.cy; p.cy = cy.slice(); p.cy[1] += was[0] + 1; window.putBack = () => { p.cy = cy; }; return { h: R, space: E.teamCap(me)[1].space };
+    });
+    await go(Q.h); const O = await text('#main'); ok(Math.abs(Q.space + 1) < 0.01 && /In short/.test(O) && !/Not legal as built/.test(O), 'a team over next season\'s cap already: an even swap isn\'t called not legal', [Q, (/Not legal[^.]*\./.exec(O) || [])[0]]);
+    await go(D.over); ok(/Not legal as built/.test(await text('#main')), 'one that adds to it is'); await page.evaluate(() => window.putBack()); await go('rules'); await go(D.over);
     ok(/This season: weighted ×[\d.]*[1-9]/.test(await text('#tr-league')), 'how the league values things: the weight its trades fit, not the 0 of a closed season', (/This season:[^.]*\./.exec(await text('#tr-league')) || [])[0]);
     await go('trade?t=ROO,M.M&lens=custom&lam=0.5&disc=0.85&pick=1&now=2');
     await page.evaluate(() => { const s = document.querySelector('[data-add="ROO"]'); if (s) { s.selectedIndex = 3; s.dispatchEvent(new Event('change', { bubbles: true })); } }); await page.waitForTimeout(700);

@@ -91,6 +91,8 @@
     var n = was + inP.filter(on).length - outP.filter(on).length;
     return { n: n, was: was, lim: lim, over: n > was ? Math.max(0, n - lim) : 0 };
   };
+  // over the cap after a deal; of next season's (y = 1) only a deal that makes it worse, as in the Trade Finder (DP.tradeCap)
+  function overBy(t, space, y) { return space < -0.0005 && !(y && space >= DP.E.teamCap(t)[y].space - 0.0005); }
   function contextCard(teams, moves, L, marketBal, out) {
     var E = DP.E, UV = E.tradeUse(moves, L);
     var rows = teams.map(function (t) { return { t: t, u: UV[t] || { now: 0, later: 0, picks: 0, total: 0, k: E.contention()[t].k }, c: E.contention()[t] }; });
@@ -123,7 +125,7 @@
     var y0 = late && E.YEARS[1] ? 1 : 0, ros = E.applyMoves(moves.filter(function (m) { return m.asset.kind === 'player'; }).map(function (m) { return { id: m.asset.p.id, to: m.to }; }));
     var capIn = capNet(moves);
     var after = teams.map(function (t) { return { t: t, c: E.teamCap(t, ros[t], null, capIn[t] || 0)[y0] }; });
-    var over = after.filter(function (x) { return x.c.space < -0.0005; });
+    var over = after.filter(function (x) { return overBy(x.t, x.c.space, y0); });
     if (over.length) {
       // a one-click fix when another team in the deal has the room to send the missing cap space along, once its injured players
       // are back too, and isn't sending cap space to a third team already (a team sends one amount). Traded cap space is this
@@ -250,12 +252,14 @@
       }
       if (!teams.length) teams = me ? [me] : [];
       moves.forEach(function (m) { if (teams.indexOf(m.from) < 0) teams.push(m.from); if (teams.indexOf(m.to) < 0) teams.push(m.to); });
+      // nobody named to trade with: the team you built the last deal with here (Clear forgets it), else the first one
+      if (teams.length === 1 && teams[0] === me) { var last = U.store.get('tradeWith', ''); if (last !== me && E.rosters[last]) teams.push(last); }
       while (teams.length < 2) teams.push(E.teams.find(function (t) { return teams.indexOf(t) < 0; }));
       // four at most, unless a link's deal has more in it: a fifth team counted in every sum here and had no column of its own
       if (teams.length > 4) { var inIt = teams.filter(function (t) { return moves.some(function (m) { return m.from === t || m.to === t; }); }); teams = inIt.concat(teams.filter(function (t) { return inIt.indexOf(t) < 0; })).slice(0, Math.max(4, inIt.length)); }
       var LS = DP.lenses(q, true), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
       var state = function (o) { return Object.assign({ t: teams.join(','), a: encode(moves), lens: lensKey }, lensKey === 'custom' ? { lam: L.lam, disc: L.disc, pick: L.pick, now: L.now || +q.now || 1 } : {}, o || {}); };   // (once trades are closed L.now is 0: the link keeps the weight that was chosen)
-      var go = function (o) { own = Date.now(); DP.go('trade', null, state(o)); };
+      var go = function (o) { own = Date.now(); if (teams.length === 2 && teams[0] === me) U.store.set('tradeWith', teams[1]); DP.go('trade', null, state(o)); };
       // "Trade for" a player: the address spells the deal out from here on. Shared as it was (#/trade?p=…) it opened as another deal: the
       // reader's own team trading for him
       if (q.p && moves.length) { try { history.replaceState(history.state, '', U.hash('trade', null, state())); } catch (e) { /* the page still works */ } }
@@ -310,7 +314,7 @@
       });
       var addT = U.qs('#tr-addteam', el); if (addT) addT.addEventListener('click', function () { teams.push(E.teams.find(function (x) { return teams.indexOf(x) < 0; })); go(); });
       var rmT = U.qs('#tr-rmteam', el); if (rmT) rmT.addEventListener('click', function () { var t = teams.pop(); moves = moves.filter(function (m) { return m.from !== t && m.to !== t; }); go(); });
-      U.qs('#tr-clear', el).addEventListener('click', function () { moves = []; go(); });
+      U.qs('#tr-clear', el).addEventListener('click', function () { moves = []; go(); U.store.set('tradeWith', ''); });
       U.qs('#tr-lens', el).addEventListener('change', function (e) { lensKey = e.target.value; L = LS[lensKey]; go(); });
       U.qsa('input[data-lens]', el).forEach(function (inp) {
         inp.addEventListener('input', function () { U.qs('#lv-' + inp.dataset.lens, el).textContent = inp.dataset.fmt === 'pct' ? Math.round(inp.value * 100) + '%' : '×' + inp.value; });
@@ -392,11 +396,11 @@
     var crowd = function (x) {
       if (!x.sp || !x.sp.over) return '';
       var you = x.t === DP.state.team, keep = {}; x.out.forEach(function (p) { keep[p.id] = 1; });
-      var mv = E.roomMoves(x.t, E.lockWeek(), keep).slice(0, x.sp.over);
+      var mv = DP.roomMoves(x.t, E.lockWeek(), keep).slice(0, x.sp.over);
       return '<li>' + ui.icon('users') + ' <span><b>' + (x.sp.over > 1 ? x.sp.over + ' players have' : 'One player has') + ' to go</b>: ' + (you ? 'you' : esc(U.teamName(x.t))) + ' would have ' + x.sp.n + ' on Active + Bench, and ' + x.sp.lim + ' is the most.' + (mv.length ? ' Cheapest: ' + mv.map(function (m) { return DP.roomMoveText(m, true); }).join(', ') + '.' : '') + '</span></li>';
     };
     h = h.replace('\u0001SHORT\u0001', function () {
-      return (teams.length === 2 ? '<div class="grid g2">' : '') + '<div class="card tr-short"><h2>In short</h2><ul class="list-plain">' + teams.slice().sort(function (a, b) { return (b === DP.state.team) - (a === DP.state.team); }).map(function (t) { return inShort(t, USE[t], CT[t].k[0] * ((L && L.now) || 1), late); }).join('') + (function (o) { return o.length ? '<li class="bad">' + ui.icon('money') + ' <span><b>Not legal as built</b>: ' + o.map(function (x) { return x.t === DP.state.team ? 'you' : esc(U.teamName(x.t)); }).join(' and ') + ' would be over the cap.</span></li>' : ''; })(SUM.filter(function (x) { return x.space < -0.0005; })) + SUM.map(crowd).join('') + '</ul>' +
+      return (teams.length === 2 ? '<div class="grid g2">' : '') + '<div class="card tr-short"><h2>In short</h2><ul class="list-plain">' + teams.slice().sort(function (a, b) { return (b === DP.state.team) - (a === DP.state.team); }).map(function (t) { return inShort(t, USE[t], CT[t].k[0] * ((L && L.now) || 1), late); }).join('') + (function (o) { return o.length ? '<li class="bad">' + ui.icon('money') + ' <span><b>Not legal as built</b>: ' + o.map(function (x) { return x.t === DP.state.team ? 'you' : esc(U.teamName(x.t)); }).join(' and ') + ' would be over the cap.</span></li>' : ''; })(SUM.filter(function (x) { return overBy(x.t, x.space, y0); })) + SUM.map(crowd).join('') + '</ul>' +
         '<div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + teams.map(function (t) { return '<th class="num" title="' + esc(U.teamName(t)) + '">' + (DP.C.phone() ? esc(U.teamAbbr(t)) : esc(U.teamName(t))) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         line('Worth to the team', function (x) { return '<b>' + ui.delta(USE[x.t].total, 1) + '</b>'; }, 'What the deal is worth to this team with its roster and window (Team context below)') +
         line('Market value', function (x) { return ui.delta(x.net, 1); }, 'What it gets minus what it gives, the same for every team (the lens chosen above)') +

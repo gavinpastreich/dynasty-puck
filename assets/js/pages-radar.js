@@ -113,6 +113,8 @@
   // (unowned is two things: a free agent anybody can add, and this summer's draft picks Fantrax hasn't got yet. In the errand test the
   // whole list of the best unowned was the second kind)
   function scopes(me) { return [['', 'All prospects'], me ? ['mine', 'My team'] : null, ['owned', 'Rostered (MNR)'], ['fa', 'Free agents (can be added)'], ['un', 'All unowned']].filter(Boolean); }
+  function showOk(v) { return typeof v === 'string' && (scopes(1).some(function (s) { return s[0] === v; }) || !!DP.E.rosters[v]); }
+  DP.radarShowOk = showOk;
   function inScope(row, scope, me) { return !scope || (scope === 'mine' ? row.p.gm === me && row.x.owned : scope === 'fa' ? !row.x.owned && row.x.inPool : scope === 'un' ? !row.x.owned : scope === 'owned' ? row.x.owned : row.p.gm === scope && row.x.owned); }
   function scopeSelect(scope, me) {
     return '<label>Show <select id="rd-scope" aria-label="Which prospects">' + scopes(me).map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === scope ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') +
@@ -138,7 +140,9 @@
     render: function (el, hsh) {
       var q = hsh.q, V = DP.radarView(), R = V.R, me = DP.state.team;
       if (q.p) { report(el, V, q.p); return; }
-      var tab = q.tab || 'stock', scope = q.scope !== undefined ? q.scope : (q.team || ''), w = REF[q.w] ? q.w : '7';
+      // whose prospects: the address says, else (stock watch, news) what was picked under Show the last time
+      var tab = q.tab || 'stock', keep = tab === 'stock' || tab === 'news' ? U.store.get('radarShow', '') : '', w = REF[q.w] ? q.w : '7';
+      var scope = q.scope !== undefined ? q.scope : q.team || (showOk(keep) && (keep !== 'mine' || me) ? keep : '');
       var rows = V.rows, n7 = wire(rows).filter(function (g) { return R && g.it.d >= R.dates[R.ref[1]]; }).length;
       var okSrc = R ? R.sources.filter(function (s) { return s.ok; }).length : 0;
       var h = '<div class="page-head"><h1>' + ui.icon('radar') + 'Prospect Radar</h1><p class="sub">' + rows.length + ' prospects on one scale: rostered MNR players, unowned players 22 or under, and ' + DP.yr(0) + ' NHL draft picks Fantrax hasn\'t added yet. ' +
@@ -200,7 +204,7 @@
     h += '<div class="card span2"><h2>Latest headlines</h2>' + (latest.length ? '<ul class="list-plain">' + latest.map(function (g, i) { return newsLi(g.it, g.rows).replace('<li class="newsitem', '<li class="newsitem' + ui.xm(i, 4)); }).join('') + '</ul>' + ui.xmore(latest.length, 4) + '<p class="small"><a href="' + U.hash('radar', null, { tab: 'news', scope: scope }) + '">News wire →</a></p>' : '<p class="muted small">No headlines for this group in the last 45 days.</p>') + '</div></div>';
     body.innerHTML = h;
     U.qsa('[data-w]', body).forEach(function (b) { b.addEventListener('click', function () { set({ w: b.dataset.w }); }); });
-    U.qs('#rd-scope', body).addEventListener('change', function (e) { set({ scope: e.target.value }); });
+    U.qs('#rd-scope', body).addEventListener('change', function (e) { U.store.set('radarShow', e.target.value); set({ scope: e.target.value }); });
   }
 
   function rankings(body, V, scope, me) {
@@ -258,7 +262,7 @@
     if (R) h += '<details class="u-mt card"><summary><b>Sources</b> <span class="small muted">' + R.sources.filter(function (s) { return s.ok; }).length + ' of ' + R.sources.length + ' read on the last run</span></summary><p class="small muted">NHL.com stories are found by player id (league and team sites). Feed headlines are attached when the full name is in the headline, or in the summary under a headline about prospects, roster moves or injuries. Only the headline, source, date and link are kept; tags come from words in the headline. Nothing here feeds the ranking: the model reads games, not news.</p><ul class="small" style="columns:2;column-gap:24px;margin:0;padding-left:18px">' +
       R.sources.map(function (s) { return '<li>' + (s.ok ? '' : '<span class="bad">✕</span> ') + '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a>' + (s.ok ? '' : ' <span class="faint">(not reachable)</span>') + '</li>'; }).join('') + '</ul></details>';
     body.innerHTML = h;
-    U.qs('#rd-scope', body).addEventListener('change', function (e) { set({ scope: e.target.value }); });
+    U.qs('#rd-scope', body).addEventListener('change', function (e) { U.store.set('radarShow', e.target.value); set({ scope: e.target.value }); });
     U.qs('#rd-tag', body).addEventListener('change', function (e) { set({ tag: e.target.value }); });
   }
 

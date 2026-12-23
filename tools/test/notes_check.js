@@ -1,15 +1,16 @@
-// Your own tags and notes on players (assets/js/notes.js), about 40 seconds:
+// Your own tags and notes on players (assets/js/notes.js), about a minute:
 //   node tools/test/notes_check.js        needs Playwright
 // 1. marked in the quick view: the sign beside the name, the note saved by itself, all there after a reload, on a phone
 // 2. the trade tools follow it: an untouchable is never in what the Finder, "Search every team" or the Team Hub's sell
-//    list offers, a "not interested" player never in what comes back; without tags every list is what it was
+//    list offers, a "not interested" player never in what comes back; without tags every list is what it was. The same for
+//    who to pick up (Pickup Planner, Dashboard) and who to drop for him
 // 3. a tag only counts while the player is (or isn't) yours; the list, removing, a table's filter; nothing is sent
 const K = require('./page_kit.js');
 let n = 0, fails = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } else console.log('ok  ', m); };
 (async () => {
   const S = await K.open({ phone: true, team: 'BHHC', first: 'team', ask: (d) => d.accept() }), { page, errs, browser } = S, sent = [];
-  page.on('request', (r) => { if (/^https?:/.test(r.url()) && !(r.method() === 'GET' && /^http:\/\/127\.0\.0\.1:\d+\/[^?]*$/.test(r.url()))) sent.push(r.url() + ' ' + (r.postData() || '')); });
+  page.on('request', (r) => { if (/^https?:/.test(r.url()) && !(r.method() === 'GET' && /^http:\/\/127\.0\.0\.1:\d+\/[^?]*(\?v=\d{4}-\d\d-\d\d[T0-9%A:]*)?$/.test(r.url()))) sent.push(r.url() + ' ' + (r.postData() || '')); });
   const go = (r) => K.go(page, r, 30000), wide = () => page.evaluate(() => document.documentElement.scrollWidth > 391), store = () => page.evaluate(() => JSON.parse(localStorage.getItem('dp_notes') || '{}'));
   const T = (id, g) => page.evaluate(([i, x]) => DP.notes.set(i, x), [id, g]);
 
@@ -57,6 +58,16 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   const kids = await page.evaluate(() => { const h = [...document.querySelectorAll('#main h3')].find((x) => /Sell candidates/.test(x.textContent)); return h ? [...h.parentNode.querySelectorAll('li a.plink')].filter((x) => DP.U.ageNow(DP.E.byId[x.dataset.pid]) < 23).length : 0; });
   ok(kids === 0, 'players under 23 stand apart from the sell list');
   ok(hub.length > 0 && !hub.includes(K1) && !hub.includes(K2) && !hub.includes(N1), 'the Team Hub\'s buy and sell lists leave them out');
+
+  // ---- who to pick up and who to drop: the best pickup tagged "not interested", the first drop made an untouchable
+  const pk = () => page.evaluate(() => { const E = DP.E, wi = E.lockWeek(), X = DP.pickupData('BHHC', wi), r = X.good[0], C = DP.lineupChk('BHHC', wi), f = (L) => L.filter((x) => x.how === 'drop').map((x) => x.p.id);
+    return { best: r && r.gain > 0.01 ? r.p.id : '', drops: f(r ? r.R.moves : []), n: X.rows.length, room: C && C.room ? f(C.room.moves.concat(C.room.alt)) : [], low: DP.irCheck('BHHC').low.map((o) => o.p.id) }; });
+  const p0 = await pk(), D1 = p0.drops[0]; await T(p0.best, 'no'); await T(D1, 'keep'); const p1 = await pk();
+  ok(p0.best && p1.best && p1.best !== p0.best && p1.n === p0.n, 'the best pickup is somebody else once he is "not interested"; the table keeps him', [p0.best, p1.best]);
+  ok(D1 && p1.drops[p1.drops.length - 1] === D1 && p1.drops.length > 1 && !p1.low.includes(D1) && (!p1.room.length || p1.room[0] !== D1), 'an untouchable is the last one named to drop (Pickup Planner, lineup check, IR card)', [D1, p1]);
+  await go('pickup'); await page.waitForSelector('#pk-best li, #pk-room'); const pp = await page.evaluate(() => [[...document.querySelectorAll('#pk-best a.plink[data-pid]')].map((a) => a.dataset.pid), [...document.querySelectorAll('#pk-room li a.plink[data-pid]')].map((a) => a.dataset.pid), document.querySelector('#pk-best').parentNode.innerText]);
+  ok(pp[0].length && !pp[0].includes(p0.best) && !pp[1].includes(D1) && /1 "not interested" player left out, by your own tags/.test(pp[2]), 'the Pickup Planner names neither, and says so', pp);
+  await T(p0.best, ''); await T(D1, ''); ok(JSON.stringify(await pk()) === JSON.stringify(p0), 'without the tags it is as it was');
 
   // ---- yours or not; the list; the filter
   const m = await page.evaluate(([a, b]) => { const E = DP.E, p = E.byId[a], q = E.byId[b], g = [p.gm, q.gm], N = DP.notes; p.gm = 'SPG'; q.gm = 'BHHC'; const o = [N.tag(p), N.text(p) !== '', N.tag(q), N.off(p), N.off(q)]; p.gm = g[0]; q.gm = g[1]; return o.concat(N.tag(p), N.tag(q)); }, [K1, N1]);

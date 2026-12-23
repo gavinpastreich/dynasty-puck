@@ -8,7 +8,7 @@ Fantrax league; NHL stats, schedules, lines, injuries, prospects and values refr
 explained under **Rules & Methods** in the app, and the **league guide PDF** (`assets/Dynasty-Puck-HQ-Guide.pdf`)
 walks through the main pages with screenshots. Main areas:
 
-- **Your team**: Dashboard, My Page (build your own from ~50 boxes), Team Hub (lineup check against Fantrax, needs,
+- **Your team**: Dashboard, My Page (build your own from more than 60 boxes), Team Hub (lineup check against Fantrax, needs,
   prospects, trade strategy), Weekly Calendar, alerts (phone, calendar, email; opt-in).
 - **This week**: Live Scoreboard (category score during games, projected finals, win odds by day), Weekly Matchup (your
   chances in every category, the lineup that beats this opponent), Pickup Planner, Season Grid and Schedule Tools (games per
