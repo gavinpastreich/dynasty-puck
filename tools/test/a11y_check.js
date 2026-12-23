@@ -111,7 +111,12 @@ function look(o) {
   }
   if (o.zoom) {
     const d = document.documentElement, W = d.clientWidth;
-    if (d.scrollWidth > W + 1) { let who = ''; let w = W + 1; document.querySelectorAll('body *').forEach((e) => { const q = e.getBoundingClientRect(); if (q.width && q.right > w && !e.closest('.tbl-wrap') && getComputedStyle(e).position !== 'fixed') { w = q.right; who = name(e); } }); out.push('text at 200%: ' + (d.scrollWidth - W > 30 ? 'more than 30' : 'a few') + ' px off the side, ' + who); }
+    // who widens the page: go down to the smallest part without which it fits (what reaches furthest is often a row that scrolls on its own)
+    if (d.scrollWidth > W + 1) {
+      const over = d.scrollWidth - W; let at = document.body;
+      for (let g = 0; g < 25; g++) { let hit = null; for (const k of at.children) { if (!k.style || !k.getClientRects().length) continue; const was = k.style.display; k.style.display = 'none'; const w = d.scrollWidth; k.style.display = was; if (w <= W + 1) { hit = k; break; } } if (!hit) break; at = hit; }
+      out.push('text at 200%: ' + (over > 30 ? 'more than 30' : 'a few') + ' px off the side, ' + name(at) + (at.parentElement ? ' in ' + String(at.parentElement.className || at.parentElement.tagName).slice(0, 40) : ''));
+    }
     // words cut off by a box of a fixed height
     root.querySelectorAll('button, a.btn, .tab, h1, h2, h3, .badge, .pill, .stat, .callout, label').forEach((e) => { if (!shown(e)) return; const s = getComputedStyle(e); if (/hidden|clip/.test(s.overflowY) && e.clientHeight > 2 && e.scrollHeight > e.clientHeight + 4 && s.webkitLineClamp === 'none') push('text at 200%: cut off', e); });
   }

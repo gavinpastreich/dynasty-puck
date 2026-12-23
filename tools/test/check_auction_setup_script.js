@@ -44,11 +44,19 @@ const compose = (...a) => execFileSync(realDocker, ['compose', ...a], { cwd: D, 
 // who listens on a port, as `ss` tells it ('' when it's free)
 const holder = (port) => { const r = spawnSync('ss', ['-Hltnp', 'sport = :' + port], { encoding: 'utf8' }); return (r.stdout || '').trim(); };
 const nap = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-let blocker = null;
+let blocker = null, notHere = '';
+const theirs = () => { const h = holder(80) + holder(443); return !!h && !!process.env.GITHUB_ACTIONS && !/docker|caddy|node/.test(h); };
 
 try {
   // a test machine can still be letting go of a port: give it up to 90 s, and name the holder if it doesn't
-  for (let i = 0; i < 90 && (holder(80) || holder(443)); i++) { if (!i) console.log('waiting for ports 80 and 443: ' + (holder(80) || holder(443))); nap(1000); }
+  for (let i = 0; i < (theirs() ? 5 : 90) && (holder(80) || holder(443)); i++) { if (!i) console.log('waiting for ports 80 and 443: ' + (holder(80) || holder(443))); nap(1000); }
+  // GitHub's machines sometimes run a program of their own there. Not ours to stop, and the script is right to refuse: check that
+  // it does, and say that the rest wasn't run here (77: tools/test/all.js counts it as not run, never as passed)
+  if (theirs()) {
+    const who = holder(443) || holder(80), rg = run(), og = (rg.stdout || '') + (rg.stderr || '');
+    ok(rg.status !== 0 && /STOPPED: port (80|443) is already in use on this machine/.test(og) && !compose('ps', '-aq').trim(), 'the script refuses the port that is taken, and starts nothing');
+    if (!fails) { notHere = 'not run: this machine has its own program on the port (' + (/\("([^"]+)"/.exec(who) || [who, who])[1] + ')'; throw new Error(notHere); }
+  }
   ok(!holder(80) && !holder(443), 'ports 80 and 443 are free to test with' + (holder(80) || holder(443) ? ': held by ' + (holder(80) || holder(443)) : ''));
   // another web server on the machine: the script stops before starting anything, and names it
   blocker = spawn(process.execPath, ['-e', "require('net').createServer().listen(443, '0.0.0.0')"], { stdio: 'ignore' });
@@ -84,11 +92,12 @@ try {
   const bad = spawnSync('bash', [path.join(ROOT, 'tools', 'auction-server', 'deploy', 'setup-vps.sh'), 'not a domain!', '--dir', OPT], { env, encoding: 'utf8' });
   ok(bad.status !== 0 && /isn't a host name|run it as root/.test(bad.stderr), 'a bad domain stops it: ' + (bad.stderr || '').trim().split('\n').pop());
 } catch (e) {
-  fails++; console.log('FAIL', e.stack || e.message);
+  if (!notHere) { fails++; console.log('FAIL', e.stack || e.message); }
 } finally {
   if (blocker) blocker.kill();
   try { compose('down', '-v'); } catch (e) { console.log('cleanup:', e.message); }
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) { /* container-owned files */ }
 }
+if (notHere) { console.log(notHere); process.exit(77); }
 console.log(`${n - fails}/${n} setup-script checks passed`);
 process.exit(fails ? 1 : 0);
