@@ -5358,7 +5358,9 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   tag only while it fits who owns him (untouchable / would trade: yours; target / not interested: anyone else's), so a trade never leaves
   an old tag at work. `DP.notes.off(p)` is what every trade idea asks before it offers or suggests a player: the Trade Finder both ways,
   "Search every team" (`DP.dealSearchUi`, whose "players I won't offer" are these tags now), the Team Hub's buy and sell lists (your own
-  page only). New trade tools should ask it too, and say how many were left out (`DP.notes.leftOut`). `DP.notes.mark(p)` is the sign in
+  page only). New trade tools should ask it too, and say how many were left out (`DP.notes.leftOut`). The same tags count where the site names
+  somebody to pick up (`DP.pickupData().good` is the list without them; `rows` has everybody) or to drop: call `DP.roomMoves(team, wi, keep)`
+  on a page, not `E.roomMoves`, and your own untouchables come after everybody else. `DP.notes.mark(p)` is the sign in
   `ui.pcell`, `DP.notes.box(p)` the buttons in the quick view and on the player page, `DP.notesList` the table. Test: `notes_check.js`.
 - **assets/js/mycats.js**: the categories a team gives up on purpose (plan 9.5), `dp_mycats` = { team: [category keys] }, five at most (the
   four goalie ones and one more). `DP.mycats.on(team)` is what counts: the list for your own team, [] for any other, so no league-wide
@@ -7003,3 +7005,40 @@ what the team records x what its opponents record against it x the arena).
 ## New notes, not sorted yet
 
 (Add a note here: `## What it is about (date)`, then what the next maintainer has to know.)
+
+## How many taps a job takes (2026-12-23, staging)
+Sixteen jobs of a normal week, done by a script on a 390 px phone with the published version, from the Dashboard with a team picked: seven for a
+contender (C), six for a rebuilding team (R), three for somebody who looks in once a week (W). A screen is what fits between the header and the
+bottom bar. Jobs not marked "same" are the ones that were changed.
+
+| Job | Taps, before → after | Screens scrolled, before → after | |
+|---|---|---|---|
+| C: my score, and what is still open this week | 1 → 1 | 1.4 → 0.5 | |
+| C: next week's lineup from the suggestion, on to Fantrax | 1 → 1 | 0.9 → 0.6 | |
+| C: two free agents beside the player I'd drop | 17 → 10 | 1.2 → 0.2 | |
+| C: best pickup for next week, and who makes room | 1 → 1 | 1.6 → 1.6 | same |
+| C: is this offer from the chat good for me? | 2 → 2 (23 letters typed) | 0 → 0 | same |
+| C: a trade with the team I dealt with last time | 7 → 5 | 0 → 0 | |
+| C: next week's opponent, category by category | 1 → 1 | 1.2 → 0.5 | |
+| R: how my prospects did last week | 4 → 2 | 0 → 0 | |
+| R: what a player costs over the next seasons | 3 → 3 (5 letters typed) | 2.6 → 0 | |
+| R: who would trade for my veteran | 4 → 4 | 1.2 → 0.7 | |
+| R: who on my team is hot or cold | 3 → 3 | 1.9 → 0.2 | |
+| R: follow a player, and look at the list | 4 → 4 (5 letters typed) | 0 → 0 | same |
+| R: my watchlist, a week later | 3 → 3 | 0 → 0 | same |
+| W: what changed since I last looked | 0 → 0 | 2.0 → 1.2 | |
+| W: last week, my result | 1 → 1 | 0.9 → 0.9 | same |
+| W: who is hurt on my team, and until when | 3 → 3 | 0 → 0; sideways twice → once | |
+
+- The two versions were not walked by the identical script: where a new way was made (the message after "+ Compare", the salary in the quick view,
+  "vs <team>" on the Dashboard), the "after" run takes it. Somebody who goes the old way still needs what they needed before.
+- "Two free agents beside the player I'd drop" is 10 taps when the player is one of the four suggested; anybody else has to be typed or starred first.
+- Waiting was measured too, and says nothing: the same job on the same version took from 1.1 to 1.5 s or from 1.7 to 4.9 s, depending on what else
+  the machine was doing. No page was made faster here.
+- **Kept, and how to get back.** `tradeWith` (the team of the last deal in the Trade Machine; Clear forgets it) and `radarShow` (whose prospects on the
+  Radar's Stock watch and News; "All prospects" is a choice like the others). An address that names a team or a group wins over both. They are in
+  `DP.SETUP`, so they travel with a setup and go with "Back to normal". On staging "forget" stores the normal value: a deleted key would fall back to
+  the live site's.
+- **On a phone, a table's box is narrower than the window.** The first try at the injury table made the owner a badge and was checked against the window's
+  width: it passed while "Return" was cut off, as one long status ("Game-time decision") on the first page widens the column. Now the status is the
+  short word there (`ui.injWord`), and part 5 of `flows_check.js` puts the long one on the page and measures against the box.
