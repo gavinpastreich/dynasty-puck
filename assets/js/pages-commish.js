@@ -59,7 +59,9 @@
     X.gradBad.forEach(function (x) {
       var g = x.g; add(2, x.t, team(x.t) + ': ' + ui.plink(x.p) + ' <b>is in the minors, but has to stay up</b>. He graduated ' + (g[0] ? U.date(new Date(g[0] + 'T12:00:00Z')).replace(/,.*/, '') : 'before the season') + ' and has been on the active roster since.', x.p.n + ' has graduated and has been on your active roster since, so he can\'t go back to the minors. Please move him up or release him.');
     });
-    X.lineups.forEach(function (r) {
+    // (from two weeks before the lock on: in July every team was told that its goalies would miss the minimum in week 1)
+    var lk = X.wi !== null && E.lockTime(X.wi), near = !lk || lk - now < 14 * 864e5;
+    if (near) X.lineups.forEach(function (r) {
       var c = r.c, lock = wk && E.lockTime(X.wi) ? U.leagueTime(E.lockTime(X.wi), { weekday: 'short', month: 'short', day: 'numeric' }) : '', w = [], m = [];
       if (!c) { w.push('no lineup set'); m.push('no lineup is set'); } else {
         if (c.hurt.length) { w.push('starting ' + links(c.hurt) + ', injured'); m.push(names(c.hurt) + (c.hurt.length > 1 ? ' are' : ' is') + ' injured'); }
