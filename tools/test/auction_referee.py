@@ -169,7 +169,12 @@ class Referee:
 
     def pay(self, t, pid, bid):
         """the hometown team pays 10% less than its bid, never under the lowest salary after the discount"""
-        if self.set['htdPct'] and self.pool[pid].get('htd') == t:
+        if self.pool[pid].get('htd') == t:
+            return self.less(bid)
+        return bid
+
+    def less(self, bid):
+        if self.set['htdPct']:
             less = (bid * (100 - self.set['htdPct']) * 2 + 100) // 200          # to the nearest $0.01M
             return min(bid, max(less, self.set['minSalary']))
         return bid
@@ -1480,7 +1485,8 @@ def referee_file(path):
     paused = closing = closes = None
     for c in S.get('calls') or []:          # (let go, sold, given back and then kept after all: not in the pool any more)
         R.pool.setdefault(c['id'], {'id': c['id'], 'n': c.get('n'), 'htd': c.get('htd')})
-    byhand = {e.get('p') for e in log if e['k'] == 'pool'}      # (his hometown team was set by hand at some point: the file has the last one only)
+    byhand = {e.get('p') for e in log if e['k'] == 'pool' or e.get('p') not in R.pool}      # (his hometown team was set by hand at some point, or HQ's
+    # newer rosters took him out: the file has the last pool only)
     bad = lambda e, why: out.append('%s, %s: %s' % (say.when(e['at']), say.who(e.get('p')), why))
     for i, e in enumerate(log):
         k, at_, l = e['k'], e['at'], lots.get(e.get('l'))
@@ -1550,11 +1556,10 @@ def referee_file(path):
             sold[e['l']] = e
             n['sales'] += 1
             who, price = e['t'], e['a']
-            pay = [price] if not R.set['htdPct'] else sorted({price, R.pay(who, e['p'], price)}) if e['p'] in R.pool else [price]
+            pay = sorted({price, R.less(price)}) if e['p'] in byhand else [R.pay(who, e['p'], price)]
             if R.years(price) != e['term']:
                 bad(e, 'sold for %s: %d years by the rules, the room says %d' % (say.m(price), R.years(price), e['term']))
-            htd = (R.pool.get(e['p']) or {}).get('htd') == who and e['p'] not in byhand
-            if (e['pay'] not in pay and e['p'] not in byhand) or (htd and e['pay'] != pay[0]):
+            if e['pay'] not in pay:
                 bad(e, '%s pays %s for a bid of %s: by the rules %s' % (say.team.get(who), say.m(e['pay']), say.m(price), say.m(pay[0])))
             if l and not e.get('cm'):
                 if (l.bid, l.by) != (price, who):
