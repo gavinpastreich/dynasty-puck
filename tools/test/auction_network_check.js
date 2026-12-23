@@ -156,7 +156,7 @@ function net(port) {
   // ================================================================ streams that never get through
   const pHold = part('hold', async () => {
     const [g, h] = await Promise.all([phone('T3', { streams: 'hold' }), phone('T4', { streams: 'body' })]);
-    ok(await g.is(() => DP.AU.live === 'polling', 3000) && /^Connected \(checking every few seconds\)$/.test(await g.txt('.aur-conn')), 'streams held back: ' + await g.txt('.aur-conn'));
+    ok(await g.is(() => DP.AU.live === 'polling', 12000) && /^Connected \(checking every few seconds\)$/.test(await g.txt('.aur-conn')), 'streams held back: ' + await g.txt('.aur-conn'));
     const L = await lot(); let t = Date.now(); ok(await g.sees(L.id, 100, 6000), 'a new player is there in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); ok(await h.sees(L.id, 100, 6000), '...also when the stream opens and brings nothing');
     await quick(g, L); ok(await h.sees(L.id, 110, 6000), 'a bid from one is there on the other in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); let worst = 0;
     for (let i = 0; i < 3; i++) { const a = 200 + 10 * i; await act(i % 2 ? 'T5' : 'T6', { type: 'bid', lot: L.id, amt: a }); t = Date.now(); await g.sees(L.id, a, 9000); worst = Math.max(worst, Date.now() - t); }

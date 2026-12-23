@@ -31,7 +31,7 @@ const lotFor = (S, pid) => A.openLot(S, pid);
 (function () {
   const d = A.defaults();
   ok(A.cleanSettings({ minBid: 50 }, d).set.minBid === 50, 'settings: minBid applied');
-  no({ ok: false, err: A.cleanSettings({ openSecs: 0 }, d).err }, 'settings: a clock out of range, in words', /^Clock for a new lot can be from 10 seconds to 30 days$/);
+  no({ ok: false, err: A.cleanSettings({ openSecs: 0 }, d).err }, 'settings: a clock out of range, in words', /^Clock for a new player can be from 10 seconds to 30 days$/);
   no({ ok: false, err: A.cleanSettings({ minBid: 0.5 }, d).err }, 'settings: fractional minBid refused', /^Minimum bid can be from \$0\.01M to \$1000\.0M$/);
   ok(!!A.cleanSettings({ sleep: { on: true, from: 0, to: 480, tz: 'Mars/Olympus' } }, d).err, 'settings: unknown time zone refused');
   ok(!!A.cleanSettings({ bands: [[100, 290, 1], [200, null, 2]] }, d).err, 'settings: bands out of order refused');
