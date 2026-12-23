@@ -251,8 +251,8 @@
         U.qs('#wk-n', el).addEventListener('change', function (e) { DP.go('weekly', null, { w: e.target.value }); });
         U.qsa('[data-wk]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('weekly', null, { w: b.dataset.wk }); }); });
       };
-      h += '<h2 style="margin:6px 0 10px">' + (wn.po ? 'Playoffs round ' + wn.po : 'Week ' + n) + (recap ? ' recap · ' + esc(day(w.from)) + '–' + esc(day(w.to)) + (w.final ? '' : ' <span class="badge warn" title="Stat corrections can still move a number for a day or two">provisional</span>')
-        : ' preview · ' + esc(U.date(new Date(wn.start + 'T12:00:00Z'))) + '–' + esc(U.date(new Date(wn.end + 'T12:00:00Z')))) + '</h2>';
+      h += '<h2 style="margin:6px 0 10px">' + (wn.po ? 'Playoffs round ' + wn.po : 'Week ' + n) + (recap ? ' recap · ' + esc(day(w.from)) + '–' + esc(day(w.to)) + (w.final ? '' : ' <span class="badge warn">provisional</span>')
+        : ' preview · ' + esc(U.date(new Date(wn.start + 'T12:00:00Z'))) + '–' + esc(U.date(new Date(wn.end + 'T12:00:00Z')))) + '</h2>' + (recap && !w.final ? '<p class="small muted">Provisional: stat corrections can still move a number for a day or two.</p>' : '');
       if (!recap && !hasGames(n)) {
         el.innerHTML = h + '<p class="muted">Who meets whom here is settled by ' + (wn.po > 1 ? 'playoffs round ' + (wn.po - 1) : 'the final standings') + '. The <a href="#/playoffs">Playoff Picture</a> has the bracket as it looks now.</p>';
         U.qs('#pv-copy', el).disabled = true; wire(); return;

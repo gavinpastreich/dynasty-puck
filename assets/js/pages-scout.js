@@ -52,7 +52,7 @@
     var H = E.history();
     // their lineup as set can leave good players out (benched, back from injury): the odds if they put their best one
     // in, and who that starts. With only "as set", this page read 74% while the sim said 60% (third HQ usability test)
-    var oChk = oppSet && E.lineupCheck ? E.lineupCheck(opp, wi) : null, oFix = oChk && oChk.start && oChk.start.length ? oChk.start.map(function (x) { return x.p; }) : [];
+    var oChk = oppSet ? DP.lineupChk(opp, wi) : null, oFix = oChk && oChk.start && oChk.start.length ? oChk.start.map(function (x) { return x.p; }) : [];
     var X = { me: me, opp: opp, wi: wi, B: B, oppSet: !!oppSet, oFix: oFix, T: T, P: P, a: a, b: b, start: start, sit: sit, set: A, punt: punt, eSet: A ? kept(E.matchupProbs(A, B), punt) : null,
       gMe: games(T.tuned), gOpp: games(B), hist: H, rows: DP.seasonRows ? DP.seasonRows(opp) : [] };
     // the win chances are 3,000 simulated weeks each: worked out when asked for, so the page can show the lineup first

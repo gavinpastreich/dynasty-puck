@@ -48,6 +48,13 @@ if (PART) (async () => {
   await pickOpt('[data-add="SPG"]', 3); await page.waitForTimeout(900);
   ok(await q('#tr-cols .pl') === 2, 'trade: two assets added (one per side)');
   ok(await page.evaluate(() => /Team context/.test(document.querySelector('#tr-res').innerText)), 'trade: team-context card shown');
+  // "In short", on top: one line per team that says the same as the numbers under it, and those the same as the cards below
+  const short = await page.evaluate(() => { const c = document.querySelector('.tr-short'), n = (x) => parseFloat(x.replace('−', '-').replace('+', '')), rows = [...c.querySelectorAll('tbody tr')].map((r) => [...r.cells].map((d) => d.innerText.trim())), row = (k) => rows.find((r) => r[0].startsWith(k));
+    const ctx = [...document.querySelectorAll('#tr-res .card')].find((x) => /^Team context/.test(x.querySelector('h2').innerText)), tot = [...ctx.querySelectorAll('tbody tr')].map((r) => r.cells[r.cells.length - 1].innerText.trim());
+    const imp = [...document.querySelectorAll('#tr-res .card')].find((x) => /^Impact by team/.test(x.querySelector('h2').innerText)), it = [...imp.querySelectorAll('tbody tr')].map((r) => [...r.cells].map((d) => d.innerText.trim()));
+    return { li: [...c.querySelectorAll('li b')].map((x) => x.innerText), worth: row('Worth').slice(1), tot, mkt: row('Market').slice(1), wins: row('Category').slice(1), net: it.map((r) => r[1]), dc: it.map((r) => r[2]), bad: rows.length < 4, say: row('Worth').slice(1).map((x) => n(x) > 0.55 ? 'Helps' : n(x) < -0.55 ? 'Costs' : Math.abs(n(x)) < 0.45 ? 'About' : null) }; });
+  ok(!short.bad && short.worth.join() === short.tot.join() && short.mkt.join() === short.net.join() && short.wins.join() === short.dc.join(), 'trade: "In short" has the numbers of the cards below ' + JSON.stringify(short));
+  ok(short.say.every((w, i) => !w || short.li[i].startsWith(w)), 'trade: "In short" says what its numbers say: ' + short.li.join(' | '));
   await page.click('#tr-cols [data-rm]'); await page.waitForTimeout(900);
   ok(await q('#tr-cols .pl') === 1, 'trade: one click removes exactly one asset');
   await page.click('#tr-addteam'); await page.waitForTimeout(900);
@@ -69,7 +76,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => ![...document.querySelector('[data-add="ROO"]').options].some((o) => o.value.indexOf('c:') === 0)), 'trade: one cap entry per sending team');
   await page.evaluate(() => { const i = document.querySelector('#tr-cols input.capamt'); i.value = '2.5'; i.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(900);
   ok(/c:2\.5:ROO>SPG/.test(decodeURIComponent(await page.evaluate(() => location.hash))), 'trade: amount edit kept in the link');
-  const capCells = await page.evaluate(() => { const t = [...document.querySelectorAll('#tr-res table')].find((x) => /Cap space after/.test(x.innerText)); const i = [...t.querySelectorAll('th')].findIndex((h) => /Cap space after/.test(h.textContent)); return [...t.querySelectorAll('tbody tr')].map((r) => r.children[i].innerText); });
+  const capCells = await page.evaluate(() => { const t = [...document.querySelectorAll('#tr-res .card:not(.tr-short) table')].find((x) => /Cap space after/.test(x.innerText)); const i = [...t.querySelectorAll('th')].findIndex((h) => /Cap space after/.test(h.textContent)); return [...t.querySelectorAll('tbody tr')].map((r) => r.children[i].innerText); });
   const usd = (x) => +x.replace(/[^0-9.\-]/g, '');
   const shown = (want) => (Math.abs(want) >= 10 ? 0.051 : 0.0051) + 1e-9; // U.m shows 1 decimal from $10M up, 2 below
   ok(Math.abs(usd(capCells[0].split('(')[0]) - (sp0.ROO - 2.5)) <= shown(sp0.ROO - 2.5) && Math.abs(usd(capCells[1].split('(')[0]) - (sp0.SPG + 2.5)) <= shown(sp0.SPG + 2.5), 'trade: cap space after = before -/+ the cap sent (' + capCells.join(' | ') + ')');

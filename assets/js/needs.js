@@ -30,7 +30,9 @@
     var chk = wi !== null ? DP.lineupChk(team, wi) : null, wk = wi !== null ? DP.weekName(wi) : '', X = DP.irCheck(team), cap = E.teamCap(team)[0];
     var L = E.RULES.lineup, spots = L.F + L.D + L.G;
 
-    // ---- the lineup for the next lock
+    // ---- the lineup for the next lock. More than four days before it, a better lineup is worth knowing but nothing to hurry for:
+    // no color, and it isn't counted on the menu (right after Monday's lock every team had an orange line about next week)
+    var early = wi !== null && E.lockTime(wi) - now > 4 * DAY, soon = function (lvl) { return early ? '' : lvl; };
     if (wi !== null) {
       if (!chk) add(20, 'nolineup', 'bad', 'lock', 'No starters are set in Fantrax for ' + wk + ' yet.', hub('week'), 'tj-slots');
       else {
@@ -42,18 +44,18 @@
         var toIR = chk.room && !chk.room.short && chk.room.moves.every(function (x) { return x.how === 'IR' && x.p.inj && /OUT|IR|Injured/i.test(x.p.inj[0]); });
         var fit = chk.irCap && chk.irCap.space < 0 ? '; clear ' + U.m(-chk.irCap.space) + ' of cap first' : toIR ? '; put ' + names(chk.room.moves.map(function (x) { return x.p; }), 2) + ' on IR first' : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
         var swap = worth ? 'start ' + names(up, 3) + ' (' + U.sgn(gap, 1) + ' expected categories' + fit + ')' : '';
-        if (empty) add(21, 'empty', 'bad', 'users', '<b>' + pl(empty, 'starting spot') + '</b> ' + (empty === 1 ? 'is' : 'are') + ' empty for ' + wk + (swap && !waste ? ': ' + swap : '') + '.', hub('week'), 'tj-lineup');
+        if (empty) add(21, 'empty', soon('bad'), 'users', '<b>' + pl(empty, 'starting spot') + '</b> ' + (empty === 1 ? 'is' : 'are') + ' empty for ' + wk + (swap && !waste ? ': ' + swap : '') + '.', hub('week'), 'tj-lineup');
         if (waste) {
           var who = names(chk.hurt.concat(idle), 3, function (p) { return chk.hurt.indexOf(p) >= 0 ? inj(p) : '<b>' + esc(p.n) + '</b> (' + (E.games(p, wi).N ? 'no NHL projection' : 'no games') + ')'; });
-          add(22, 'waste', 'bad', 'cross', who + (waste === 1 ? ' is' : ' are') + ' in your ' + wk + ' lineup and not expected to play' + (swap ? ': ' + swap : '. Nobody on your roster does better, so look for a pickup') + '.', swap ? hub('week') : '#/pickup', swap ? 'tj-lineup' : null);
-        } else if (worth && !empty) add(30, 'swap', gap > 0.3 ? 'warn' : '', 'swap', '<b>' + pl(up.length, 'lineup change') + '</b> for ' + wk + ': ' + swap + '.', hub('week'), 'tj-lineup');
+          add(22, 'waste', soon('bad'), 'cross', who + (waste === 1 ? ' is' : ' are') + ' in your ' + wk + ' lineup and not expected to play' + (swap ? ': ' + swap : '. Nobody on your roster does better, so look for a pickup') + '.', swap ? hub('week') : '#/pickup', swap ? 'tj-lineup' : null);
+        } else if (worth && !empty) add(30, 'swap', soon(gap > 0.3 ? 'warn' : ''), 'swap', '<b>' + pl(up.length, 'lineup change') + '</b> for ' + wk + ': ' + swap + '.', hub('week'), 'tj-lineup');
         // fewer than the minimum goalie games loses the goalie categories: the fix is another goalie on the roster, or a pickup
         if (chk.gFailSet > GMIN_RISK) {
           var better = chk.gFailSet - chk.gFailOpt >= 0.05, g = better ? up.filter(function (p) { return p.G; }) : [];
-          var risk = '<b>' + U.pct(chk.gFailSet) + '</b> chance your ' + wk + ' goalies play fewer than ' + (E.RULES.goalieMinGP || 2) + ' games, which loses ' + esc(E.gMinLabel()), lvl = chk.gFailSet > 0.3 ? 'bad' : 'warn';
+          var risk = '<b>' + U.pct(chk.gFailSet) + '</b> chance your ' + wk + ' goalies play fewer than ' + (E.RULES.goalieMinGP || 2) + ' games, which loses ' + esc(E.gMinLabel()), lvl = soon(chk.gFailSet > 0.3 ? 'bad' : 'warn');
           // the goalie who cuts it is one of the changes just listed: one thing to do, so one line
           var same = g.length ? items.filter(function (x) { return x.sec === 'tj-lineup' && swap && x.html.indexOf(swap) >= 0; })[0] : null;
-          if (same) { same.html += ' As set there is a ' + risk + ' (' + U.pct(chk.gFailOpt) + ' with ' + names(g, 2) + ').'; if (same.lvl !== 'bad') same.lvl = lvl; }
+          if (same) { same.html += ' As set there is a ' + risk + ' (' + U.pct(chk.gFailOpt) + ' with ' + names(g, 2) + ').'; if (same.lvl !== 'bad' && lvl) same.lvl = lvl; }
           else add(25, 'gmin', lvl, 'net', risk + ': ' + (g.length ? 'start ' + names(g, 2) + ' (' + U.pct(chk.gFailOpt) + ')' : 'a goalie pickup is the way to cut it') + '.', g.length ? hub('week') : '#/pickup', g.length ? 'tj-lineup' : null);
         }
         tonight(team, wi, now, ros).forEach(function (h) { add(5, 'goalie', 'warn', 'net', h, hub('week'), 'tj-lineup'); });

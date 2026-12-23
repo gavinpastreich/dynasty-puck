@@ -220,6 +220,8 @@
         out.push({ t: x[0], gp: x[1], need: need, left: left, risk: left < need + 0.5 ? (left < need ? 'high' : 'some') : 'low' });
       });
     });
+    // before a goalie has played, every team is under the minimum: only those the schedule leaves short are worth a line
+    if (out.every(function (x) { return !x.gp; })) out = out.filter(function (x) { return x.risk !== 'low'; });
     return out.sort(function (a, b) { return (a.left - a.need) - (b.left - b.need); });
   };
   DP.goalieWatchHtml = function (W) {
