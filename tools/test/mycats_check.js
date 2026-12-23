@@ -26,8 +26,13 @@ const ME = 'BHHC', L = ['PIM', 'Hit'], near = (a, b, d) => Math.abs(a - b) <= (d
   // tells that apart from a choice the site lost, and only then is the reload done again
   const again = async (set) => { for (let i = 0; i < 4; i++) { await page.evaluate(() => localStorage.setItem('check_control', '1')); await set(); await page.waitForTimeout(200); await page.reload(); await K.settle(page, 30000); if (await page.evaluate(() => localStorage.getItem('check_control'))) return; } throw new Error('the browser kept losing its storage on a reload'); };
 
+  // the Value Chart: every column but "Worth to you" as text, and that column's first 60 numbers against the engine's own (with, and without the list)
+  const chart = async () => { await go('values'); await page.waitForFunction(() => !/…/.test([...document.querySelectorAll('#v-t tbody td')].map((x) => x.textContent).join('')), null, { timeout: 60000 }); return page.evaluate(() => {
+    const E = DP.E, T = document.querySelector('#v-t table'), at = [...T.querySelectorAll('thead th')].findIndex((x) => /Worth to you/.test(x.textContent)), L = DP.lenses({}, true).league, me = DP.state.team, P = DP.mycats.on(me), top = Math.max(...E.P.filter((p) => p.gm || (p.r && p.projGP >= 20)).map((p) => E.dvWith(p, L)));
+    const v = (p, q) => Math.round((p.gm === me ? -E.useValue(me, [], [p], L, q).total : E.useValue(me, [p], [], L, q).total) / top * 1000) / 10, rows = [...T.querySelectorAll('tbody tr')];
+    return { rest: rows.map((r) => [...r.cells].filter((c, i) => i !== at).map((c) => c.innerText.replace(/^([A-Z]{2,3})\n/, '').replace(/\s+/g, ' ')).join('|')).join('\n'), you: rows.slice(0, 60).map((r) => { const a = r.querySelector('a.plink'), p = a && E.byId[a.dataset.pid]; return p ? [+r.cells[at].textContent.replace('−', '-'), v(p, P), v(p, [])] : null; }).filter(Boolean), head: T.querySelectorAll('thead th')[at].title }; }); };
   // ---- with nothing given up: what the pages say
-  const before = {}; for (const r of ['cats?view=mine', 'cats?view=league', 'values', 'pickup', 'matchup']) { await go(r); before[r] = await text(); } await fit(); before.fa = await text();
+  const before = {}; for (const r of ['cats?view=mine', 'cats?view=league', 'pickup', 'matchup']) { await go(r); before[r] = await text(); } before.values = await chart(); await fit(); before.fa = await text();
   const lg0 = await league(); ok(/all 15 count/.test(await line()), 'nothing given up: all 15 count');
 
   // ---- 1. said once
@@ -74,7 +79,9 @@ const ME = 'BHHC', L = ['PIM', 'Hit'], near = (a, b, d) => Math.abs(a - b) <= (d
   ok(hub.weak.length === 2 && !/PIM|Hit/.test(hub.weak[0]) && /PIM.*Hit/.test(hub.weak[1]) && hub.rows.every((r) => near(+r[0], r[1])), 'Team Hub: not a weakness, and the buy list weighs the rest', hub);
 
   // ---- 3. the league's numbers
-  ok(await league() === lg0, 'values, ranks and odds of all 14 teams are what they were'); for (const r of ['cats?view=league', 'values']) { await go(r); await same(before[r], r + ': word for word the same'); }
+  ok(await league() === lg0, 'values, ranks and odds of all 14 teams are what they were'); for (const r of ['cats?view=league']) { await go(r); await same(before[r], r + ': word for word the same'); }
+  const V1 = await chart(); ok(before.values.rest.length > 1200 && V1.rest === before.values.rest, 'Value Chart: every column of the market is word for word the same', [before.values.rest.length, V1.rest.length, V1.rest.split('\n').filter((x, i) => x !== before.values.rest.split('\n')[i]).slice(0, 2), before.values.rest.split('\n').slice(0, 2)]);
+  ok(before.values.you.length > 15 && before.values.you.every((r) => near(r[0], r[2])) && V1.you.every((r) => near(r[0], r[1])) && V1.you.some((r) => !near(r[1], r[2])) && /PIM, Hit/.test(V1.head), '... and "Worth to you" leaves the two out', [before.values.you.length, before.values.you.filter((r) => !near(r[0], r[2])).slice(0, 4), V1.you.filter((r) => !near(r[0], r[1])).slice(0, 4), V1.head]);
   await go('pickup?team=CGN'); ok((await line()) === '', 'another team\'s page has none of it');
 
   // ---- 4. off, undo, settings

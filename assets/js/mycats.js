@@ -9,7 +9,7 @@
      DP.mycats.names(L)        "PIM, Hit"
      DP.mycats.line(team, o)   the line that says so, with Change and an off switch. Nothing while all 15 count, unless
                                o.always; o.say = what it does here; o.bare = without its name; o.link = a link's own list
-   Used by the Trade Finder both ways, "Search every team", Free Agents, the Pickup Planner (and the home page's best pickup),
+   Used by the Trade Finder both ways, "Search every team", the Value Chart's "Worth to you", Free Agents, the Pickup Planner (and the home page's best pickup),
    the Team Hub's strategy and weaknesses, Category Insights (My team, trade partners) and the lineup to beat an opponent.
    Test: tools/test/mycats_check.js */
 (function () {

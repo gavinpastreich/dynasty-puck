@@ -912,7 +912,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .mwlist li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line2); }
 .mwlist li:last-child { border-bottom: 0; }
 .mwlist li.mine { background: var(--mine); }
-.mw-l { min-width: 0; overflow-wrap: anywhere; }
+.mw-l { min-width: 0; overflow-wrap: anywhere; } .mw-why { display: block; line-height: 1.35; }
 .mw-r { margin-left: auto; text-align: right; color: var(--muted); }
 .mw-r .gr { margin-left: 2px; font-size: var(--fs-sm); padding: 0 4px; min-width: 1.8em; }
 .mw-rk { display: inline-block; min-width: 1.6em; margin-right: 8px; } .mw-body > :last-child { margin-bottom: 0; }

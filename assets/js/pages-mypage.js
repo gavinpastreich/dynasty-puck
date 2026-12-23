@@ -172,7 +172,7 @@
         if (!alive(box)) return;
         if (!V) { box.innerHTML = '<p class="small muted">No value history.</p>'; return; }
         var rows = Object.keys(V.p).map(function (id) { return DP.moverRow(id, 2); }).filter(function (r) { return r && r.p && Math.abs(r.d) >= 0.05 && (o.team === '*' || r.p.gm === t); }).sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); });
-        box.innerHTML = list(rows.slice(0, o.n || 6).map(function (r) { return li(ui.plink(r.p) + (o.team === '*' ? ' <span class="faint small">' + esc(r.p.gm ? U.teamName(r.p.gm) : 'FA') + '</span>' : ''), ui.delta(r.d, 1) + ' <span class="faint">→ ' + U.fmt(r.v1, 1) + '</span>'); }), 'No moves of note this week.');
+        box.innerHTML = list(rows.slice(0, o.n || 6).map(function (r) { var y = (DP.whyParts(r.p.id, 2, 3) || []).filter(function (q) { return q.v * r.d > 0; })[0]; return li(ui.plink(r.p) + (o.team === '*' ? ' <span class="faint small">' + esc(r.p.gm ? U.teamName(r.p.gm) : 'FA') + '</span>' : '') + (y ? '<span class="mw-why small muted">' + esc(DP.whyText([y], 0)) + '</span>' : ''), '<span class="nw">' + ui.delta(r.d, 1) + ' <span class="faint">→ ' + U.fmt(r.v1, 1) + '</span></span>'); }), 'No moves of note this week.');
       });
     } });
   reg('lines', { name: 'Line & PP moves', ic: '🔀', cat: 'players', team: 1, ns: [4, 6, 10], n: 6, desc: 'Your players\' line and power-play moves in the last 7 days, and free agents promoted.', link: function () { return '#/lines?view=moves'; },

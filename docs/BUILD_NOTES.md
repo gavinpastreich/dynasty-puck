@@ -3475,6 +3475,16 @@ teams and players, "what is ..." looks wider), and a finger held for half a seco
 until now only a mouse could read. The tap that would follow is swallowed, so a held heading doesn't sort its table. A new short
 name on the site needs a line here; a new table heading needs its `title`. Test: `tools/test/words_check.js`.
 
+## Small things around "your own" (2026-12-23, staging)
+
+- **The number on My team** (phones): the red and orange lines of "What needs you today" (`DP.needs`, `DP.needBadge` in needs.js). It
+  is kept from the last time the list was made for your team; when no page has made it, it's worked out once the phone is idle, and again
+  when the rosters or the day change. Grey lines (nice to do) don't count. Test: `quick_check.js needs`.
+- **"Worth to you"** on the Trade Value Chart leaves out the categories you're giving up (`E.useValue`'s last argument), like the Trade
+  Finder's own side. The market columns don't move. Test: `mycats_check.js`.
+- **My Page's Market movers** name the biggest reason for each move (`DP.whyParts`), the first one that goes the same way as the move.
+  Reasons come with the nightly's value history, so they show once staging's nightly tools are live.
+
 ## Tables your way (2026-12-23)
 
 Every sortable table is drawn by `ui.table` (ui.js); `assets/js/tables.js` (`DP.tset`) holds what a manager can change about one.

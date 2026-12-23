@@ -200,7 +200,7 @@ of section 9.
 | 10.6 | **After the auction:** pictures for the group chat (best value, biggest win, money by position, a card per team), and one click from the results to next season's contract sheet | The evening ends with something to share, and nothing typed twice | M |
 | 10.7 | **What does that mean?** Tap a short name (WAR, Cor, RFA1, surplus) anywhere for a line in plain words. **Done:** the search box, "Words on this page" at the foot, a finger held on a heading | New managers, and everybody in October | M |
 | 10.8 | Weekly win odds of all teams worked out at night | Power Rankings, home and live open faster on a phone | M |
-| 10.9 | A count of what needs you on the phone's My team tab (**done**); the reason in My Page's Market Movers; "Worth to you" follows your categories | Small things from "Added along the way" | S |
+| 10.9 | **Done.** A count of what needs you on the phone's My team tab; the reason in My Page's Market Movers; "Worth to you" follows your categories | Small things from "Added along the way" | S |
 | 10.10 | The league guide and the pictures in it, redone for the new menu | It still names the old pages | M |
 
 ## Ready for New Year's?
