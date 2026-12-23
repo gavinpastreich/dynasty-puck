@@ -2178,6 +2178,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 /* your own tags and notes on players (notes.js) */
 .nmk { display: inline-flex; gap: 2px; margin-left: 2px; color: var(--muted); vertical-align: -.1em; } .nmk .gi { width: 1.05em; height: 1.05em; }
 .n-keep, .n-want { color: var(--accent); } .n-shop { color: var(--good); } .n-no { color: var(--faint); }
+.mc-w { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .nbox { margin: var(--s-3) 0; } .nb-r { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .nb-r .chip { cursor: pointer; font: inherit; font-size: var(--fs-sm); color: var(--ink2); padding: 4px 11px; min-height: 32px; } .nb-r .chip:hover { border-color: var(--accent); color: var(--ink); }
 .nb-r .chip.on { border-color: var(--accent); background: var(--accent-bg, var(--card)); color: var(--ink); font-weight: 600; }

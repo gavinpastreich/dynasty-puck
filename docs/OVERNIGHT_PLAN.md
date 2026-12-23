@@ -230,7 +230,6 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - When staging goes live: run `python tools/research/slot_history.py` once on `main` (the graduation check's history, 4.9).
 - An arrow key on the closed "Add asset" list adds the next player on the live site; staging opens the list instead.
 - The build could read Draft day's own CSV, so nobody has to make next year's draft file by hand; and after the NHL draft, show which NHL team took each player.
-- What giving a category up costs or gains in expected category wins, next to the picker.
 - The Trade Value Chart's "Worth to you" could follow your categories.
 - Run the random mock auctions for ten minutes each night on GitHub (`check_auction_random.js --secs 600`).
 
@@ -247,12 +246,12 @@ Newest first: date and time (UTC), what was finished, what is in progress, what 
   - *Live site:* a trade link with a player who has since been dropped broke the Trade Machine; it now opens without that player and says so. The Games button on a player page finds the
     game log again.
   - *Staging, HQ:* Commissioner Checks opens with one list for the week, with a message to copy for each manager, and watches the graduation rule night by night (4.9);
-    every page prints dark on white without menus and buttons (3.11); a tap on a prospect opens the quick view, like any player; your categories (9.5) and draft day (4.7) are in; a page opened as a panel closes can't be undone any more, in any browser.
+    every page prints dark on white without menus and buttons (3.11); a tap on a prospect opens the quick view, like any player; your categories (9.5), with how often you win each one in the weeks left, and draft day (4.7) are in; a page opened as a panel closes can't be undone any more, in any browser.
   - *Staging, auction:* the sign-in page as a QR code, on the TV board while people arrive and on the commissioner's page.
   - *Dead code (7.4, 8.4):* looked for with a proper tool: next to nothing was left (36 variables, one helper), and it found one mistake in an old comparison mode. Loading the auction's code
     only when it's opened was measured and left alone: a tenth of a second on a phone's first visit, against one more thing that can fail on auction night.
   - *Accessibility and speed (5.9, 5.10):* closed. No findings on 88 page views at three sizes; 76 pages inside their speed budget.
-  - *In progress:* tables (3.5, 9.3, 9.8) and the season in review (4.8). *Next:* what giving up a category costs, the full run of all checks on
+  - *In progress:* tables (3.5, 9.3, 9.8) and the season in review (4.8). *Next:* chances that never say 100% while games are left, the full run of all checks on
     the merged version, then the World Juniors rosters this evening.
 
 - **Dec 23, 06:45**
