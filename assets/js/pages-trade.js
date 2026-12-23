@@ -706,21 +706,19 @@
           if (x.a.kind === 'usedpick') { if (x.a.dp) return E.assetValue({ kind: 'player', p: x.a.dp }, L); var c = E.pickCurve(), n = E.teams.length; return c[Math.round((x.a.round - 1) * n + n / 2)] * L.pick; }   // the player taken with it, else a mid-round slot
           return E.assetValue(x.a, L);
         };
-        var sides = {};
-        assets.forEach(function (x) { var s = sides[x.m.to] = sides[x.m.to] || { items: [], m: 0, l: 0 }; s.items.push(x); s.m += v(x, LS.model); s.l += v(x, LS.league); });
-        Object.keys(sides).forEach(function (t) {
-          if (!score[t]) return;
-          score[t].n++;
-          var others = Object.keys(sides).filter(function (u) { return u !== t; });
-          score[t].m += sides[t].m - E.sum(others.map(function (u) { return sides[u].m; })) / Math.max(1, others.length);
-          score[t].l += sides[t].l - E.sum(others.map(function (u) { return sides[u].l; })) / Math.max(1, others.length);
-        });
+        // a side: what it got (items, worth m and l) and what it gave (gave, worth gm and gl), under the model's and the league's lens
+        var sides = {}, side = function (t) { return sides[t] = sides[t] || { items: [], m: 0, l: 0, gave: [], gm: 0, gl: 0 }; };
+        assets.forEach(function (x) { var s = side(x.m.to); s.items.push(x); s.m += v(x, LS.model); s.l += v(x, LS.league); });
+        assets.forEach(function (x) { if (!x.m.from) return; var s = side(x.m.from); s.gave.push(x); s.gm += v(x, LS.model); s.gl += v(x, LS.league); });
+        // (what it gave itself, as the GM report cards count it: with three teams it was the average of what the other two got)
+        Object.keys(sides).forEach(function (t) { if (score[t]) { score[t].n++; score[t].m += sides[t].m - sides[t].gm; score[t].l += sides[t].l - sides[t].gl; } });
         return { tr: tr, sides: sides, v: v };
       });
       // on a phone the newest trade comes first: the scoreboard is one line that opens
       var fold = DP.C.phone(), lead = Object.keys(score).map(function (t) { return score[t]; }).sort(function (a, b) { return b.m - a.m; })[0];
-      h += (fold ? '<details class="card fold th-sb"><summary><h2>Trade scoreboard' + (lead ? ' <span class="small muted">' + 'led by ' + esc(U.teamName(lead.t)) + ' (' + U.sgn(lead.m, 1) + ')</span>' : '') + '</h2></summary>' : '<div class="card"><h2>Trade scoreboard</h2>') + '<div class="hint">Net value gained across all trades (value received minus value sent, averaged per counterpart), using today\'s projections. A ' + DP.yr(0) + ' pick is valued as the player drafted with it (an average pick in that round if nobody was).</div><div id="h-score"></div>' + (fold ? '</details>' : '</div>');
-      h += '<div class="u-mt controls"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label></div><div id="h-list"></div>';
+      h += (fold ? '<details class="card fold th-sb"><summary><h2>Trade scoreboard' + (lead ? ' <span class="small muted">' + 'led by ' + esc(U.teamName(lead.t)) + ' (' + U.sgn(lead.m, 1) + ')</span>' : '') + '</h2></summary>' : '<div class="card"><h2>Trade scoreboard</h2>') + '<div class="hint">Net value gained across all trades (value received minus value given), using today\'s projections. A ' + DP.yr(0) + ' pick is valued as the player drafted with it (an average pick in that round if nobody was).</div><div id="h-score"></div>' + (fold ? '</details>' : '</div>');
+      h += '<div class="u-mt controls"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label></div>' +
+        '<p class="small muted">The letter is what a side got minus what it gave, at today\'s values, as a share of the deal\'s size: A = 40% or more ahead, B = 15% or more, C = about even, D = 15% or more behind, F = 40% or more. A deal worth less than 2 a side counts as 2.</p><div id="h-list"></div>';
       el.innerHTML = h;
       ui.table(U.qs('#h-score', el), {
         rows: Object.keys(score).map(function (t) { return score[t]; }), sort: 'm',
@@ -731,11 +729,8 @@
       // a letter per side: net value today (received minus given, model lens) as a share of the deal's size (the average
       // value a side gave up); +40% or more A, +15% B, within 15% C, -15% D, -40% or worse F
       DP.tradeGrades = function (c) {
-        var ts = Object.keys(c.sides), give = {}, out = {};
-        ts.forEach(function (t) { give[t] = 0; });
-        ts.forEach(function (t) { c.sides[t].items.forEach(function (x) { if (x.m.from && give[x.m.from] !== undefined) give[x.m.from] += c.v(x, DP.E.LENS_MODEL); }); });
-        var size = Math.max(2, DP.E.sum(ts.map(function (t) { return give[t]; })) / ts.length);
-        ts.forEach(function (t) { var net = c.sides[t].m - give[t], r = net / size; out[t] = { net: net, r: r, l: r >= 0.4 ? 'A' : r >= 0.15 ? 'B' : r > -0.15 ? 'C' : r > -0.4 ? 'D' : 'F' }; });
+        var ts = Object.keys(c.sides), out = {}, size = Math.max(2, DP.E.sum(ts.map(function (t) { return c.sides[t].gm; })) / ts.length);
+        ts.forEach(function (t) { var net = c.sides[t].m - c.sides[t].gm, r = net / size; out[t] = { net: net, r: r, l: r >= 0.4 ? 'A' : r >= 0.15 ? 'B' : r > -0.15 ? 'C' : r > -0.4 ? 'D' : 'F' }; });
         return out;
       };
       var list = cards.filter(function (c) { return !ft || c.tr.teams.indexOf(ft) >= 0; });
@@ -744,14 +739,18 @@
         var best = ts.slice().sort(function (a, b) { return c.sides[b].m - c.sides[a].m; })[0], grade = DP.tradeGrades ? DP.tradeGrades(c) : {};
         return '<div class="u-mb card"><h3>' + esc(U.moveDate(tr)) + ', ' + esc(U.moveDay(tr).slice(0, 4)) + ' <span class="faint small">' + esc(tr.season) + (tr.obj ? ' · ' + tr.obj + ' objection' + (tr.obj > 1 ? 's' : '') : '') + '</span></h3><div class="grid" style="grid-template-columns:repeat(' + ts.length + ',minmax(0,1fr))">' +
           ts.map(function (t) {
-            var s = c.sides[t];
-            return '<div class="tradecol"><h3 class="small">' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' received ' + (grade[t] ? '<span title="Net ' + U.sgn(grade[t].net, 1) + ' in dynasty value today (model lens), ' + U.sgn(grade[t].r * 100, 0) + '% of the deal\'s size">' + DP.gradeChip(grade[t].l) + '</span> ' : '') + (t === best && ts.length === 2 ? '<span class="badge good">wins today</span>' : '') + '</h3>' + s.items.map(function (x) {
+            var s = c.sides[t], net = +U.fmt(s.m, 1) - +U.fmt(s.gm, 1);   // (of the two numbers as shown: 2.6 - 21.1 read -18.4)
+            return '<div class="tradecol"><h3 class="small">' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' received ' + (grade[t] ? '<span title="Net ' + U.sgn(net, 1) + ' in dynasty value today (model lens), ' + U.sgn(grade[t].r * 100, 0) + '% of the deal\'s size">' + DP.gradeChip(grade[t].l) + '</span> ' : '') + (t === best && ts.length === 2 && grade[t].l !== 'C' ? '<span class="badge good">wins today</span>' : '') + '</h3>' +
+              '<div class="small th-net">Got <b>' + U.fmt(s.m, 1) + '</b>, gave <b>' + U.fmt(s.gm, 1) + '</b>: ' + ui.delta(net, 1) + '</div>' + s.items.map(function (x) {
               var a = x.a, val = c.v(x, DP.E.LENS_MODEL), frm = ts.length > 2 && x.m.from ? 'from ' + U.teamName(x.m.from) : '';
               var now = a.kind === 'player' ? (a.p.gm === t ? '' : a.p.gm ? 'now ' + U.teamName(a.p.gm) : 'now a free agent') : '';
               var sub = function (bits) { bits = bits.filter(Boolean); return bits.length ? ' <span class="faint small">' + esc(bits.join(' · ')) + '</span>' : ''; };
               var name = a.kind === 'player' ? ui.plink(a.p) + sub([frm, now]) : a.kind === 'pick' ? esc(U.fxLabel(x.m.label)) + sub([frm]) : a.kind === 'usedpick' ? esc(U.fxLabel(x.m.label)) + (a.dp ? ' → ' + ui.plink(a.dp) + sub([frm, a.dp.gm === t ? '' : a.dp.gm ? 'now ' + U.teamName(a.dp.gm) : 'now a free agent']) : sub([frm, 'used'])) : a.kind === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(a.amt) + sub(['from ' + U.teamName(x.m.from), tr.season === DP.meta.season ? DP.sy(0) + ' cap' : 'that season\'s cap']) : esc(U.fxLabel(x.m.label)) + sub([frm, 'no longer in data']);
               return '<div class="pl"><span>' + name + '</span><span class="u-right num">' + U.fmt(val, 1) + '</span></div>';
-            }).join('') + '<div class="u-mts small muted">Total: model <b>' + U.fmt(s.m, 1) + '</b> · league lens <b>' + U.fmt(s.l, 1) + '</b></div></div>';
+            }).join('') +
+              // with three teams nobody's list is what another one gave
+              (ts.length > 2 && s.gave.length ? '<div class="u-mts small"><span class="muted">Gave</span> ' + s.gave.map(function (x) { return thing(x.m) + ' <span class="faint">' + U.fmt(c.v(x, DP.E.LENS_MODEL), 1) + '</span>'; }).join(', ') + '</div>' : '') +
+              '<div class="u-mts small muted">League lens: got <b>' + U.fmt(s.l, 1) + '</b>, gave <b>' + U.fmt(s.gl, 1) + '</b></div></div>';
           }).join('') + '</div><div class="small h-since" data-since="' + T.indexOf(tr) + '"></div>' + became(tr) + '</div>';
       };
       var top = one && cards.filter(function (c) { return DP.tradeKey(c.tr) === one; })[0];

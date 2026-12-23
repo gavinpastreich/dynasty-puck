@@ -2,7 +2,7 @@
 //   node tools/test/tradepages_check.js        needs Playwright
 // Search every team for a team whose injured players put it over the cap, the same in the Trade Finder's lists; what the Trade
 // Machine offers to even out a deal; the trade buttons on a player, and
-// where the page is when one of them is tapped halfway down
+// where the page is when one of them is tapped halfway down; what each side of an old trade got and gave
 const K = require('./page_kit.js');
 let n = 0, fails = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } else console.log('ok  ', m); };
@@ -73,6 +73,24 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(Y[0] > 400, 'a piece from "Balance it" is added where the reader is', Y); await down();
   await page.selectOption('[data-add="CGN"]', { index: 3 }); await K.settle(page, 8000); ok((await y())[0] > 400, 'and so is one from the list');
   await down(); await page.evaluate(() => history.back()); await page.waitForTimeout(1200); ok((await y())[0] > 400, 'Back goes to the deal before it, at its place', await y());
+
+  // ---- 5. Trade History: each side says what it got and gave, and the letter follows from the two
+  await go('history'); await page.evaluate(() => { const b = document.querySelector('#h-more'); if (b) b.click(); const d = document.querySelector('.th-sb'); if (d) d.open = true; });
+  const H = await page.evaluate(() => {
+    const num = (x) => +x.replace('−', '-').replace('+', ''), ab = {}; DP.E.teams.forEach((t) => { ab[DP.U.teamName(t)] = t; });
+    return { cards: [...document.querySelectorAll('#h-list > .card')].map((c) => [...c.querySelectorAll('.tradecol')].map((x) => {
+      const m = /Got (-?[\d.]+), gave (-?[\d.]+): ([-+−]?[\d.]+)/.exec(x.innerText); const it = [...x.querySelectorAll('.pl .num')].map((y) => num(y.innerText));
+      return { t: ab[/^(?:\S+\s+)?(.*) received/.exec(x.querySelector('h3').innerText.replace(/\s+/g, ' '))[1]], got: m && +m[1], gave: m && +m[2], net: m && num(m[3]), sum: it.reduce((a, b) => a + b, 0), n: it.length, gr: x.querySelector('.gr').textContent, three: /\nGave /.test(x.innerText) }; })),
+    score: [...document.querySelectorAll('#h-score tbody tr')].map((x) => { const d = x.querySelectorAll('td'); return [ab[d[0].innerText.trim().split('\n').pop().trim()], +d[1].innerText, num(d[2].innerText)]; }) };
+  });
+  const S0 = H.cards.flat(), badS = S0.filter((x) => !x.t || x.got === null || Math.abs(x.sum - x.got) > 0.05 * x.n + 0.051 || Math.abs(x.got - x.gave - x.net) > 0.001);
+  ok(S0.length >= 2 * H.cards.length && !badS.length, H.cards.length + ' trades: what each side got is the sum of its list, and got minus gave is the number after it', badS.slice(0, 3));
+  const lim = { A: [0.4, 1e9], B: [0.15, 0.4], C: [-0.15, 0.15], D: [-0.4, -0.15], F: [-1e9, -0.4] }, off = [];
+  H.cards.forEach((c) => { const size = Math.max(2, c.reduce((a, x) => a + x.gave, 0) / c.length), e = 0.11 / size; c.forEach((x) => { const v = x.net / size, l = lim[x.gr]; if (v < l[0] - e || v > l[1] + e) off.push([x, size]); }); });
+  ok(!off.length, 'and the letter is the one the line above the list gives for them', off[0]);
+  ok(H.cards.every((c) => Math.abs(c.reduce((a, x) => a + x.net, 0)) < 0.11 * c.length && (c.length < 3 ? c.every((x) => !x.three) : c.every((x) => x.three))), 'what one side gets another gives; with three teams each says what it gave', H.cards.filter((c) => c.length > 2)[0]);
+  ok(H.score.length === 14 && H.score.every((r) => { const L = S0.filter((x) => x.t === r[0]); return L.length === r[1] && Math.abs(L.reduce((a, x) => a + x.net, 0) - r[2]) < 0.1 * L.length + 0.06; }), 'the scoreboard adds up the same numbers', H.score.filter((r) => Math.abs(S0.filter((x) => x.t === r[0]).reduce((a, x) => a + x.net, 0) - r[2]) > 1));
+  ok(!(await wide()), 'nothing runs off the side');
 
   ok(!errs.length, 'no errors', errs); await browser.close();
   console.log((fails ? '✗ ' : '✅ ') + (n - fails) + '/' + n + ' checks: the trade pages'); process.exit(fails ? 1 : 0);

@@ -3912,6 +3912,9 @@ Test for all of it: `tools/test/tradepages_check.js` (phone), with the sums in `
   of yours are left out.
 - **Another deal opened while the Trade Machine is scrolled** ("Trade for" in a quick view, the search box, a deal you keep) shows from the top; a change made on
   the page itself (a piece added, a "Balance it" link) leaves the page where it is: `own` in pages-trade.js. app.js only goes to the top for another page.
+- **Trade History**: every side says what it got and what it gave (`sides[t].m` and `.gm`; `.l` and `.gl` by the league's lens), the letter comes from those two and the line
+  above the list says how. The trade scoreboard adds up the same numbers: in the one three-team trade it used to take off the average of what the
+  other two got (Bethesda -10.4 for a deal it came out of at +0.3), which the GM report cards never did.
 
 ## The morning message: what is new (2026-12-23)
 GitHub starts the hourly alerts job only every few hours, so the daily message goes out anywhere from 11:00 to 22:00 UTC. Injuries, line changes
