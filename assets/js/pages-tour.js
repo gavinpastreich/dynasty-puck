@@ -9,7 +9,7 @@
     ['Set up once', 'Thirty seconds and the whole site is about your team.', [
       ['pick', '🧢', 'Pick your team', 'Top right. Every page then highlights your players, your matchup and your cap. Stored on this device only.'],
       ['home', '🏠', 'Dashboard', 'Your week at a glance: this matchup, the to-do list (lineup, IR, pickups), news and what changed since your last visit.'],
-      ['mypage', '🛠️', 'My Page', 'Build your own page from nearly 50 widgets; keep it on your phone, share the layout with a link.'],
+      ['mypage', '🛠️', 'My Page', 'Build your own page from more than 60 widgets; keep it on your phone, share the layout with a link.'],
       ['install', '📱', 'Add it to your home screen', 'On a phone: Share → Add to Home Screen (iPhone) or ⋮ → Install app (Android). It opens like an app and keeps working offline with the last data it loaded.']
     ]],
     ['Before the Monday lock', 'Lineups lock for the whole week, so this is the one moment that counts.', [
@@ -43,7 +43,7 @@
       ['windows', '🪟', 'Contention Windows', 'Which teams are built for this season and which for later.']
     ]],
     ['Prospects', 'Find the next star before he graduates.', [
-      ['radar', '📡', 'Prospect Radar', 'Every prospect ranked by the model, with this season\'s stats, news and a ⭐ watchlist.'],
+      ['radar', '📡', 'Prospect Radar', 'Every prospect ranked by the model, with this season\'s stats, news and a watchlist of the ones you star.'],
       ['prospects', '🌱', 'Prospects & MNR', 'Minor-league contracts and how close each player is to graduating (84 GP skaters / 42 goalies).'],
       ['draft', '🎯', 'Draft Center', 'The ' + DP.yr(1) + ' class: live public rankings, risers and fallers, reports, and every team\'s picks.'],
       ['mock', '🧪', 'Mock Draft', 'Run your own mock with availability odds for your picks.']

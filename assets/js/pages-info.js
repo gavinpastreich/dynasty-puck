@@ -25,7 +25,7 @@
       var wkLab = function (w, i) { return w.po ? 'P' + w.po : String(w.n); };
       if (tab === 'heat') {
         var nw = E.nowWeek() < 0 ? -1 : DP.weekAhead(), noon = function (d) { return new Date(d + 'T12:00:00Z'); }, two = W.filter(function (w) { return noon(w.end) - noon(w.start) > 10 * 864e5; }).map(function (w) { return '; ' + (w.po ? 'P' + w.po : 'week ' + w.n) + ' is two weeks long, ' + U.date(noon(w.start)) + '–' + U.date(noon(w.end)); }).join('');
-        var hh = '<p class="small muted">Games per NHL team per fantasy week (P1–P3 = playoff weeks' + two + '). The stronger the blue, the more games. Point at or tap a cell for dates and back-to-backs.</p><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + W.map(function (w, i) { return '<th class="num' + (i === nw ? ' wk-now' : '') + '" title="' + esc((i === nw ? 'This week: ' : '') + w.start + ' to ' + w.end) + '">' + wkLab(w, i) + '</th>'; }).join('') + '<th class="num">Tot</th><th class="num" title="Games in the three playoff weeks">PO</th></tr></thead><tbody>';
+        var hh = '<p class="small muted">Games per NHL team per fantasy week (P1–P3 = playoff weeks' + two + '). The stronger the blue, the more games. Point at or tap a cell for dates and back-to-backs.</p><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + W.map(function (w, i) { return '<th class="num hc' + (i === nw ? ' wk-now' : '') + '" title="' + esc((i === nw ? 'This week: ' : '') + w.start + ' to ' + w.end) + '">' + wkLab(w, i) + '</th>'; }).join('') + '<th class="num">Tot</th><th class="num" title="Games in the three playoff weeks">PO</th></tr></thead><tbody>';
         teams.forEach(function (t) {
           var g = E.wg[t];
           hh += '<tr><td><b>' + esc(t) + '</b></td>' + g.map(function (x, i) {
@@ -81,7 +81,7 @@
           { k: 'status', ph: 1, l: 'Status', v: function (x) { return x.status; }, f: function (x) { return '<span class="badge ' + (/out|ir|lt/i.test(x.status) ? 'bad' : 'warn') + '">' + esc(x.status) + '</span>'; } },
           { k: 'injury', l: 'Injury', v: function (x) { return x.injury; } }, { k: 'ret', ph: 1, l: 'Expected return', v: function (x) { return x.ret || ''; } },
           { k: 'war', l: 'WAR', cls: 'num', title: 'Projected wins above replacement this season: how much the absence costs a fantasy team', v: function (x) { return x.p ? x.p.WAR : null; }, f: function (x) { return x.p && x.p.r ? U.fmt(x.p.WAR, 1) : '–'; } },
-          { k: 'src', l: 'Source', cls: 'cw-m', v: null, f: function (x) { return '<span class="small">' + (x.url ? '<a target="_blank" rel="noopener" href="' + esc(x.url) + '" aria-label="' + esc((x.source || 'link') + ' on ' + ((x.p && x.p.n) || x.n || x.name || '')) + '">' + esc(x.source || 'link') + '</a>' : esc(x.source || '')) + (x.date ? ' · ' + dayT(x.date) + ((E.now() - new Date(x.date + 'T12:00:00Z')) / 864e5 > 60 ? ' <span class="badge warn" title="The latest news on this player is over two months old and Daily Faceoff still lists the player: check before relying on the return date">old news</span>' : '') : '') + '</span>'; } }]
+          { k: 'src', l: 'Source', cls: 'cw-m', v: null, f: function (x) { return '<span class="small">' + (x.url ? '<a target="_blank" rel="noopener" href="' + esc(x.url) + '" aria-label="' + esc((x.source || 'link') + ' on ' + ((x.p && x.p.n) || x.n || x.name || '')) + '">' + esc(x.source || 'link') + '</a>' : esc(x.source || '')) + (x.date ? ' <span class="nw">· ' + dayT(x.date) + '</span>' + ((E.now() - new Date(x.date + 'T12:00:00Z')) / 864e5 > 60 ? ' <span class="badge warn" title="The latest news on this player is over two months old and Daily Faceoff still lists the player: check before relying on the return date">old news</span>' : '') : '') + '</span>'; } }]
       });
       if (dep && dep.teams) {
         // one compact table (it was 32 cards): the NHL teams your players are on, or every team
@@ -130,7 +130,7 @@
   DP.oppPct = function (x, lowGood) {
     if (x === null || x === undefined) return '<span class="faint">–</span>';
     var d = (x - 1) * 100, r = Math.round(d), cls = Math.abs(d) < 2 ? 'muted' : ((d > 0) !== !!lowGood ? 'good' : 'bad');
-    return '<span class="' + cls + '">' + (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + '%</span>';
+    return '<span class="' + cls + '">' + (r > 0 ? '+' : r < 0 ? '-' : '±') + Math.abs(r) + '%</span>';
   };
   // his share of his team's games when it is low (p.av from the build): "· 44%" after the games count
   // goalies: most play about half their team's games, so only a backup-level share (under 40%) is flagged
@@ -151,7 +151,7 @@
     var k = g && g.k; if (!k || !g.N) return '';
     var sc = p.G ? DP.gOpp(k) : (k.SOG + k.Hit + k.Blk + 2 * k.G) / 5, d = sc - 1;
     if (Math.abs(d) < 0.03) return '';
-    var f = function (x) { var r = Math.round((x - 1) * 100); return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + '%'; };
+    var f = function (x) { var r = Math.round((x - 1) * 100); return (r > 0 ? '+' : r < 0 ? '-' : '±') + Math.abs(r) + '%'; };
     var tip = (d > 0 ? 'Soft' : 'Tough') + ' opponents this week vs his usual schedule: ' + (p.G
       ? 'they score ' + f(k.GF) + ' and shoot ' + f(k.SF) + (DP.oppHasW() ? '; goalies facing them win ' + f(k.W || 1) : '')
       : 'they allow shots ' + f(k.SOG) + ', goals ' + f(k.G) + ', hits ' + f(k.Hit) + ', blocks ' + f(k.Blk));
@@ -223,6 +223,13 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates. The older ones: pages-about.js
   DP.NEWS = [
+    ['2026-12-23', 'Help in one category', 'Category Insights lists what your team needs. Each need now has a link to the trades that would help with it, already filtered to that category.', 'cats?view=mine'],
+    ['2026-12-23', 'A page left open keeps up', 'Leave the site open on your phone or a second screen and it says when newer numbers are out. One tap loads them.', 'data'],
+    ['2026-12-23', 'Auction: ending the evening', 'The commissioner\'s "Last players" button: nobody new goes up, the players on the board run on, and the auction ends when the last one is sold. Everyone is told.', 'auction-room'],
+    ['2026-12-23', 'Contract by season on every player', 'His page shows what he costs each season: the years he has signed, then what the site expects his next deal to be (in italics, with a ~). A negative dynasty value now says why: the wins he should bring, less his salary.', 'players'],
+    ['2026-12-23', 'Compare the rest of the season', 'Compare players over the full season, only the games still to come, or what they have done so far. The switch is above the numbers.', 'compare'],
+    ['2026-12-23', 'Watch a player from his page', 'The ☆ Watch button is on every player\'s page now, and the message after it takes you to your list.', 'radar?tab=watch'],
+    ['2026-12-23', 'Lineup locks in your own time', 'Not on Eastern time? Every lock time also says what your clock will show. Settings can switch the whole site to your time zone.', 'settings'],
     ['2026-12-23', 'Type a trade', 'Write a deal in the search box the way you would in the chat: "Makar for Quinn Hughes", "Leonard and a 2027 1st for Makar", "$2M cap for ...". Enter opens it in the Trade Machine with both sides filled in. "Makar vs Hutson" compares two players, "Gators vs Bullies" two teams.', 'trade'],
     ['2026-12-23', 'What became of it', 'Every trade in Trade History now says where its pieces went next: traded on when, to whom and for what, or dropped. Follow the links to walk through a chain of deals.', 'history'],
     ['2026-12-23', 'Ask the search box', 'Type a question and it answers on the spot: "when do lineups lock", "who do I play next week", "cap space Gators", "who has Makar", "is Hughes hurt", "my playoff odds". Enter opens the page behind the answer. With nothing typed it shows a few examples.', 'home'],

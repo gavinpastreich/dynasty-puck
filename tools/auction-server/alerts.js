@@ -84,7 +84,7 @@ function make(o) {
   // ---------------------------------------------------------------- what changed: compared with the last look
   let prev = null;
   function snap(X) {
-    return { id: X.id, v: X.v, status: X.status, mode: X.settings.nomMode, paused: !!X.paused, turn: X.turn && X.order ? X.order[X.turn.i] || null : null,
+    return { id: X.id, v: X.v, status: X.status, mode: X.settings.nomMode, paused: !!X.paused, last: X.last ? 1 + X.last.end : 0, turn: X.turn && X.order ? X.order[X.turn.i] || null : null,
       lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), seq: X.seq, done: new Map(X.done.map((d) => [d.id + ':' + d.soldAt, { by: d.ret || d.void ? null : d.by, pid: d.pid }])), tok: Object.assign({}, X.tok) };
   }
   function reset() { prev = S() ? snap(S()) : null; pauseNews(); }
@@ -161,7 +161,8 @@ function make(o) {
     if (cur.turn && !cur.paused && (cur.turn !== P.turn || P.paused) && cur.status === 'live' && inLeague(cur.turn)) ev.push([cur.turn, 'turn', { k: 'turn', ic: '🎯', t: 'Your turn to nominate' + (X.turn.ends ? ', by ' + when(X.turn.ends) : '') }]);
     // a slow auction (nominations): a team that had none left gets one back (a lot closed, or the commissioner gave one),
     // so it can put a player up again; the auction moves on as fast as teams hear about it
-    if (X.settings.nomMode === 'tokens' && cur.status === 'live' && P.status === 'live') {
+    // (not after the last players were called: nobody can use one)
+    if (X.settings.nomMode === 'tokens' && !cur.last && cur.status === 'live' && P.status === 'live') {
       X.teams.forEach((x) => {
         const a = (P.tok || {})[x.t] || 0, b = cur.tok[x.t] || 0;
         if (a === 0 && b > 0) ev.push([x.t, 'turn', { k: 'tok', form: 'tok', ic: '🎯', t: 'You can put a player up again (' + b + ' nomination' + (b === 1 ? '' : 's') + ')' }]);
@@ -177,6 +178,8 @@ function make(o) {
     if (cur.status === 'done' && P.status !== 'done') all({ k: 'room', ic: '🏁', t: 'The auction is over' });
     else if (cur.paused && !P.paused) { D.paused = pauseKey(X); save(); all(pauseItem(X)); }
     else if (!cur.paused && P.paused && cur.status === 'live') all({ k: 'room', ic: '▶️', t: 'The auction is running again: the clocks have restarted' });
+    if (cur.status === 'live' && cur.last && !P.last) all({ k: 'last', ic: '🏁', t: 'Last players: nobody new goes up' + (cur.last > 1 ? ', and the auction ends when the ' + (cur.lots.size === 1 ? 'one who\'s up is' : cur.lots.size + ' who are up are') + ' sold' : ' for now') });
+    else if (cur.status === 'live' && !cur.last && P.last) all({ k: 'last', ic: '🔨', t: 'Teams can put players up again' });
     ev.forEach((e) => deliver(e[0], e[1], e[2]));
   }
   // contract calls a team hasn't made, told once in the last day before they close (again if the deadline moves later)
@@ -238,7 +241,7 @@ function make(o) {
       return Object.assign({}, it, { ic: '🔨', t: pn(d.pid) + ' went to ' + nm(d.by) + ' for ' + fm(d.bid) });
     }
     if (it.kind === 'calls') return X.status === 'setup' && toMake(X, t) ? it : null;
-    if (it.form === 'tok') return X.status === 'live' && (X.tok[t] || 0) > 0 ? it : null;   // used already: nothing to say
+    if (it.form === 'tok') return X.status === 'live' && !X.last && (X.tok[t] || 0) > 0 ? it : null;   // used already: nothing to say
     if (it.form === 'late') { const q = o.A.queue(X, t); return X.settings.nomMode === 'tokens' && q && q.on === 'late' && q.items.length ? it : null; }   // chosen again already
     if (it.kind === 'turn') return X.turn && X.order[X.turn.i] === t && X.status === 'live' ? it : null;
     return it;

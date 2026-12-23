@@ -7,7 +7,7 @@
    - the disk full part way through a write, a read-only folder, both also at the start;
    - state.json empty, cut in half or gone; records.jsonl cut short; base.json gone; access.json damaged; `alive` empty;
    - the data folder copied to another machine while it runs; only the backups folder left of the old machine;
-   - the machine's clock jumping an hour ahead or back, the whole machine frozen for a while;
+   - the machine's clock jumping an hour or seconds ahead or back, the whole machine frozen for a while or for seconds;
    - two servers on one data folder.
    Usage: node tools/test/check_auction_crash.js   (ten ports from PORT, 8941 by default; ONLY=disk runs one part) */
 'use strict';
@@ -273,6 +273,17 @@ const parts = {
     await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 10 }); s.p.kill('SIGSTOP'); await sleep(6500); s.p.kill('SIGCONT'); await sleep(400); v = await s.view(s.cm);
     ok(v.paused && v.paused.back && v.done.length === 0, 'frozen for 6.5 s with a 5 s limit: paused at the moment it froze (' + (v.paused && v.paused.why) + ')');
     await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said);
+    // seconds, not minutes, with a live evening's clocks (a rented machine moved by its host, its clock set right): nobody could
+    // bid meanwhile, so nobody is sold in it. As after a restart: the clocks go straight on, at least 15 s on each
+    await s.start({ pause: 60 }); await s.act('cm', { type: 'cm.resume' });
+    for (const [what, go, says] of [['frozen for 6 s', async () => { s.p.kill('SIGSTOP'); await sleep(6000); s.p.kill('SIGCONT'); }, /was away for \d+ seconds: the clocks stood still meanwhile$/],
+      ['the clock 20 s ahead at once', () => s.msg({ skew: 20e3 }), /'s clock jumped ahead \d+ seconds: the clocks stood still meanwhile$/]]) {
+      const n0 = (await s.view(s.cm)).done.length; await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 5 }); await go(); await sleep(400); v = await s.view(s.cm);
+      const L = v.lots.find((l) => l.id === 'L2'), lg = (await s.call('GET', '/api/log?after=0', s.cm)).log, e = lg.filter((x) => x.k === 'pause').pop(), back = lg.filter((x) => x.k === 'resume').pop();
+      ok(L && L.ends - back.at > 14900 && v.done.length === n0 && !v.paused && says.test(e.x), what + ' with 5 s on a player: he isn\'t sold, and the clocks go on (' + (L ? Math.round((L.ends - back.at) / 1000) + ' s left when they did' : 'sold') + '; ' + e.x + ')');
+      await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 1800 });
+    }
+    await s.msg({ skew: 0 }); await sleep(300); await s.kill(); ok(s.verify(), 'the records rebuild it after those: ' + s.said);
     // the clock was changed while the server was down
     await s.start({ pause: 5 }); await s.act('cm', { type: 'cm.resume' }); await s.kill(); await s.start({ pause: 5, fault: { skew: -3600e3 } }); v = await s.view(s.cm);
     ok(v.paused && /clock/.test(v.paused.why) && left(v) > 1700, 'started with the clock an hour behind: paused, nothing gains or loses an hour (' + left(v) + ' s)'); await s.kill();

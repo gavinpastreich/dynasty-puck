@@ -188,7 +188,7 @@
         // the auction room runs on its own server: drawing the page again would only empty a sign-in or setup form being
         // filled in (the CI's manager check met the sign-in form gone for a moment, Dec 23, 2026)
         if (/^auction-/.test(route)) { if (DP.AU && DP.AU.fresh) DP.AU.fresh(); }
-        else if (!document.querySelector('.modal-bg.open') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) DP.render();
+        else DP.renderSoon();   // (not under a dialog or while something is typed: right after)
       }
       var told = r.changes.length && live.lines().length;   // (a trade is one change, not one for every player in it)
       if (told) U.toast('Fantrax: ' + told + ' change' + (told > 1 ? 's' : '') + ' since the nightly update');

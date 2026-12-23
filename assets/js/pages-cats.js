@@ -102,7 +102,7 @@
       var order = E.teams.slice().sort(function (a, b) { return E.sum(S.rank[a]) - E.sum(S.rank[b]); });
       var valOf = function (t, c) { return mode === 'act' && H.nReg ? H.avg[t][c] : P.avg[t][c]; };
       h += '<div class="card flush" data-tv="league"><h2>League by category</h2><div class="hint">Blue = stronger than the league, orange = weaker. Teams are sorted by average rank. Hover or tap a cell for the details; tap a category name to drill in.</div>' +
-        '<div class="u-pad u-padb tbl-wrap"><table class="t heat catmx"><thead><tr><th>Team</th>' + E.CATS.map(function (cat, c) { return '<th class="num"><a href="' + U.hash('cats', null, state({ cat: c, view: 'drill' })) + '" title="' + esc(cat.name) + '">' + esc(cat.l) + '</a></th>'; }).join('') + '<th class="num" title="Average rank across the 15 categories">Avg</th></tr></thead><tbody>' +
+        '<div class="u-pad u-padb tbl-wrap"><table class="t heat catmx"><thead><tr><th>Team</th>' + E.CATS.map(function (cat, c) { return '<th class="num hc"><a href="' + U.hash('cats', null, state({ cat: c, view: 'drill' })) + '" title="' + esc(cat.name) + '">' + esc(cat.l) + '</a></th>'; }).join('') + '<th class="num" title="Average rank across the 15 categories">Avg</th></tr></thead><tbody>' +
         order.map(function (t) {
           var avgR = E.sum(S.rank[t]) / E.NC;
           return '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { link: 1, b: 1 }) + '</td>' + E.CATS.map(function (cat, c) {
@@ -155,7 +155,7 @@
         var others = E.teams.filter(function (t) { return t !== me; });
         var call = up && x.r > strongN ? '' : x.r >= weakN ? others.slice().sort(function (a, b) { return S.rank[a][c] - S.rank[b][c]; }).slice(0, 3).map(function (t) { return U.teamLabel(t) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(' &nbsp;')
           : x.r <= strongN ? others.slice().sort(function (a, b) { return S.rank[b][c] - S.rank[a][c]; }).slice(0, 3).map(function (t) { return U.teamLabel(t) + ' <span class="faint">' + U.ord(S.rank[t][c]) + '</span>'; }).join(' &nbsp;') : '';
-        return '<tr><td class="cw-s"><a class="catlnk" href="' + U.hash('cats', null, { v: S.mode, cat: c, team: me, view: 'drill' }) + '"><b>' + esc(x.cat.l) + '</b></a> <span class="faint small">' + esc(x.cat.name) + '</span></td><td><span class="badge ' + v[0] + '">' + v[1] + ' · ' + U.ord(x.r) + '</span></td>' +
+        return '<tr><td class="cw-s"><a class="catlnk" href="' + U.hash('cats', null, { v: S.mode, cat: c, team: me, view: 'drill' }) + '"><b>' + esc(x.cat.l) + '</b></a> <span class="faint small">' + esc(x.cat.name) + '</span></td><td><span class="badge ' + v[0] + '">' + v[1] + ' · ' + U.ord(x.r) + '</span>' + (v[1] === 'Need' && me === DP.state.team && !E.nextOnly() ? (DP.C.phone() ? '<br>' : ' ') + '<a class="small nw" href="' + U.hash('finder', null, { mode: 'all', want: 'cat:' + x.cat.k }) + '" aria-label="Find trades that help in ' + esc(x.cat.name) + '">Find trades →</a>' : '') + '</td>' +
           (H.nReg ? '<td class="num">' + fmt(c, H.avg[me][c]) + '</td><td class="num">' + U.ord(H.rankT[me][c]) + '</td><td class="num">' + recTxt(H.rec[me][c]) + '</td><td class="num">' + U.pct(H.ap[me][c]) + '</td>' : '') +
           '<td class="num">' + fmt(c, P.avg[me][c]) + '</td><td class="num">' + U.ord(P.rank[me][c]) + '</td><td class="small nw">' + (call ? (x.r >= weakN ? 'has it: ' : 'needs it: ') + call : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';

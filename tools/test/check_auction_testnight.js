@@ -8,7 +8,7 @@ const path = require('path'), fs = require('fs'), cp = require('child_process'),
 const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
 require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-bots.js'));
 const SRV = path.join(__dirname, '..', 'auction-server'), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-testnight-'));
-const PORT = 9000 + Math.floor(Math.random() * 200) * 3;
+const PORT = +process.env.PORT || 9000 + Math.floor(Math.random() * 200) * 3;
 let pass = 0, fail = 0; const kids = [];
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -30,8 +30,9 @@ async function testAuction() {
   const cm = su.token; ok(!!cm, 'the commissioner is signed in');
   const act = (tok, a) => call('POST', '/api/act', tok, { a }), view = async (tok) => (await call('GET', '/api/state', tok)).view;
   let v = await view(cm); ok(v.settings.test && v.settings.bots && v.bots.length === 6 && v.reports === 0, 'nobody signed in: the computer has all 6 teams');
-  let aa = (await call('POST', '/api/login', null, { team: 'AA', password: su.passwords.AA })).token;
+  const in1 = await call('POST', '/api/login', null, { team: 'AA', password: su.passwords.AA }), in2 = await call('POST', '/api/login', null, { team: 'AA', password: su.passwords.AA }); let aa = in1.token;
   v = await view(aa); ok(v.bots.length === 5 && !v.bots.includes('AA'), 'AA signed in: the computer has the other 5');
+  ok(in1.bot && in1.bot.since === 0 && in1.bot.to > 0 && !in2.bot, 'the first sign-in says until when the computer played for AA, a second device\'s doesn\'t');
   ok(v.reports === undefined, 'managers don\'t get the count of reports');
   const no = await act(cm, { type: 'cm.settings', patch: { test: false } }); ok(!no.ok && /test/i.test(no.err), 'a test can\'t be turned into the real auction: ' + no.err);
   ok((await act(cm, { type: 'cm.start' })).ok, 'started');

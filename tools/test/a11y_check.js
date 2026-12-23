@@ -97,6 +97,8 @@ function look(o) {
     // what a tap can hit: the element's box and any larger area it answers to
     const all = [...root.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], th.sortable')].filter((e) => shown(e) && !e.disabled), box2 = (e) => (e.closest('label') || e).getBoundingClientRect();
     const mid = all.map((e) => { const r = box2(e); return [r.left + r.width / 2, r.top + r.height / 2, r]; });
+    // what stays on the screen (the tab bar) lies over whatever line of the page is there just now: not a neighbour of it
+    const bar = all.map((e) => { for (let x = e; x && x !== document.body; x = x.parentElement) if (getComputedStyle(x).position === 'fixed') return true; return false; });
     // where a tap really lands: some small controls answer to more than they show (::after)
     const reach = (e, d) => { e.scrollIntoView({ block: 'center' }); const z = box2(e), x = z.left + z.width / 2, c = z.top + z.height / 2, hit = (y) => { const q = document.elementFromPoint(x, y); return !!q && (q === e || e.contains(q)); }; return hit(c - d) && hit(c + d); };
     all.forEach((e, i) => {
@@ -105,7 +107,7 @@ function look(o) {
       if (r.width >= 23.5 && r.height >= 23.5) return;
       if (e.tagName === 'A' && getComputedStyle(e).display === 'inline' && e.parentElement && e.parentElement.textContent.trim().length > e.textContent.trim().length + 3) return;   // a link inside a sentence
       // small is fine with room around it: a 24 px circle on it touches no other target
-      const [cx, cy] = mid[i]; const near = mid.some((q, j) => { if (j === i || all[j].contains(e) || e.contains(all[j])) return false; const dx = Math.max(q[2].left - cx, 0, cx - q[2].right), dy = Math.max(q[2].top - cy, 0, cy - q[2].bottom); return dx * dx + dy * dy < 143; });
+      const [cx, cy] = mid[i]; const near = mid.some((q, j) => { if (j === i || bar[i] !== bar[j] || all[j].contains(e) || e.contains(all[j])) return false; const dx = Math.max(q[2].left - cx, 0, cx - q[2].right), dy = Math.max(q[2].top - cy, 0, cy - q[2].bottom); return dx * dx + dy * dy < 143; });
       if (near && !(r.width >= 23.5 && reach(e, 11))) { const c = String(e.className).trim().split(/\s+/)[0]; out.push('too small to tap: ' + e.tagName.toLowerCase() + (c ? '.' + c : '') + ', ' + Math.round(r.height) + ' px high, in ' + (() => { const q = e.closest('[class]:not(' + (c ? '.' + CSS.escape(c) : 'a') + ')'); return q ? q.tagName.toLowerCase() + '.' + String(q.className).split(' ')[0] : '-'; })()); }
     });
   }

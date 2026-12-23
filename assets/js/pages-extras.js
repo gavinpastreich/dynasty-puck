@@ -93,7 +93,7 @@
       // heat map off a 412px screen. HQ usability test 10)
       var narrow = window.matchMedia && window.matchMedia('(max-width: 600px)').matches;
       var lead = function (a, b) { return narrow ? b + a : a + b; };
-      h += '<div class="card"><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + lead('<th class="num">' + (y0 ? 'Title share ' + DP.sy(y0) : 'Title odds') + '</th><th class="num" title="What one ' + DP.sy(y0) + ' category win is worth to this team vs the league average">Win-now weight</th>', E.YEARS.map(function (y) { return '<th class="num" title="' + y + '">' + y.slice(2) + '</th>'; }).join('')) + '<th>Window</th><th>Strategy</th></tr></thead><tbody>';
+      h += '<div class="card"><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + lead('<th class="num">' + (y0 ? 'Title share ' + DP.sy(y0) : 'Title odds') + '</th><th class="num" title="What one ' + DP.sy(y0) + ' category win is worth to this team vs the league average">Win-now weight</th>', E.YEARS.map(function (y) { return '<th class="num hc" title="' + y + '">' + y.slice(2) + '</th>'; }).join('')) + '<th>Window</th><th>Strategy</th></tr></thead><tbody>';
       rows.sort(function (a, b) { return b.c.k[y0] - a.c.k[y0] || b.avg3 - a.avg3; }).forEach(function (r) {
         // window: the seasons whose projected title share beats an average team's (1 in 14), shown as ranges
         var c = r.c, label = DP.windowLabel(c.share);
@@ -113,6 +113,18 @@
   };
 
   // ------------------------------------------------------------ Weekly preview (copy-ready for the league chat)
+  // a team with a much better chance than one above it: why, once, under the Standings and the Playoff Race (a tester: "9th
+  // has under 1%, 10th has 35%?"). '' when no two teams are 15 points apart that way, or the regular season is over
+  DP.oddsWhy = function (sim) {
+    var E = DP.E, act = E.actual(), got = null, by = {}, xs = {}; if (!act || act.odd || E.poSeeds()) return '';
+    sim.forEach(function (r) { by[r.t] = r; }); (E.expStandings || []).forEach(function (r) { xs[r.t] = r; });
+    var rows = act.list.map(function (r) { var t = r.t, a = act.rec[t]; return { t: t, a: a, x: xs[t], sim: by[t], pct: (a.W + a.T / 2) / Math.max(1, a.W + a.L + a.T) }; }).sort(U.by(function (r) { return r.pct; }, true));
+    rows.forEach(function (lo, i) { rows.slice(0, i).forEach(function (hi, j) { var d = lo.sim && hi.sim ? lo.sim.po - hi.sim.po : 0; if (d >= 0.15 && (!got || d > got.d)) got = { d: d, lo: lo, hi: hi, i: i + 1, j: j + 1 }; }); });
+    if (!got || !got.lo.x || !got.hi.x) return '';
+    var left = function (r) { return '<span class="nw">' + U.wlt({ W: r.x.W - r.a.W, L: r.x.L - r.a.L, T: r.x.T - r.a.T }) + '</span>'; }, nm = function (r) { return esc(U.teamName(r.t)); };
+    return '<b>Why does ' + nm(got.lo) + ' (' + U.ord(got.i) + ') have ' + esc(DP.poPct(got.lo.sim.po)) + ' and ' + nm(got.hi) + ' (' + U.ord(got.j) + ') ' + esc(DP.poPct(got.hi.sim.po)) + '?</b> The odds go by the weeks still to play: with today\'s rosters and their schedules, ' + nm(got.lo) + ' projects to go ' + left(got.lo) + ' from here and ' + nm(got.hi) + ' ' + left(got.hi) + '.';
+  };
+
   // ------------------------------------------------------------ Standings (Fantrax, live) + projected finish
   DP.pages.standings = {
     title: 'Standings',
@@ -167,14 +179,8 @@
         var by = {}; sim.forEach(function (r) { by[r.t] = r; });
         rows.forEach(function (r) { r.sim = by[r.t]; });
         tbl.update();
-        // a team with a much better chance than one above it: why, once (a tester: "9th has under 1%, 10th has 35%?")
-        var box = U.qs('#st-why', el), sorted = act && !act.odd && !over ? rows.slice().sort(U.by(function (r) { return r.pct; }, true)) : [], got = null;
-        sorted.forEach(function (lo, i) { sorted.slice(0, i).forEach(function (hi) { var d = lo.sim && hi.sim ? lo.sim.po - hi.sim.po : 0; if (d >= 0.15 && (!got || d > got.d)) got = { d: d, lo: lo, hi: hi, i: i + 1, j: sorted.indexOf(hi) + 1 }; }); });
-        if (box && got && got.lo.x && got.hi.x) {
-          var left = function (r) { return U.wlt({ W: r.x.W - r.a.W, L: r.x.L - r.a.L, T: r.x.T - r.a.T }); };
-          box.innerHTML = '<b>Why does ' + esc(U.teamName(got.lo.t)) + ' (' + U.ord(got.i) + ') have ' + esc(DP.poPct(got.lo.sim.po)) + ' and ' + esc(U.teamName(got.hi.t)) + ' (' + U.ord(got.j) + ') ' + esc(DP.poPct(got.hi.sim.po)) + '?</b> The odds go by the weeks still to play: with today\'s rosters and their schedules, ' + esc(U.teamName(got.lo.t)) + ' projects to go <span class="nw">' + left(got.lo) + '</span> from here and ' + esc(U.teamName(got.hi.t)) + ' <span class="nw">' + left(got.hi) + '</span>.';
-          box.hidden = false;
-        }
+        var box = U.qs('#st-why', el), why = DP.oddsWhy(sim);
+        if (box && why) { box.innerHTML = why; box.hidden = false; }
       }, 1500);
     }
   };

@@ -399,9 +399,10 @@
         return v < 0 && /^[\d.,]+$/.test(t) ? -v : v;   // (sorted the other way round: a seed)
       };
     }
-    function words(r) { var s = o.search(r); return (s + ' ' + s.split(' ').map(function (w) { return TN[w] || ''; }).join(' ')).toLowerCase(); }
+    var plain = DP.jumpNorm || function (s) { return s.toLowerCase(); };   // ("ostlund" finds Östlund, as in the search box at the top)
+    function words(r) { var s = o.search(r); return plain(s + ' ' + s.split(' ').map(function (w) { return TN[w] || ''; }).join(' ')); }
     function filtered() {
-      var rows = o.rows.slice(), q = st.q.toLowerCase();
+      var rows = o.rows.slice(), q = plain(st.q);
       if (q && o.search) rows = rows.filter(function (r) { return words(r).indexOf(q) >= 0; });
       (o.filters || []).forEach(function (f, i) { if (st.f[i] !== '') rows = rows.filter(function (r) { return f.fn(r, st.f[i]); }); });
       if (st.sort) {
@@ -474,17 +475,18 @@
     });
     el.addEventListener('click', function (e) {
       if (el._table !== api) return;
-      if (e.target.dataset && e.target.dataset.r === 'clear') {
+      var on = e.target.closest('[data-r], [data-fx]') || el, r = on.dataset.r;   // (a tap on the icon in a button is a tap on the button)
+      if (r === 'clear') {
         st.q = ''; (o.filters || []).forEach(function (f, i) { st.f[i] = f.def || ''; }); st.shown = PS;
         controls(); body(); var q2 = U.qs('[data-r=q]', el) || U.qs('[data-r=f0]', el); if (q2) q2.focus();
         return;
       }
-      if (e.target.dataset && e.target.dataset.r === 'csv') {
-        csv(o.cols); if (o.cols.length < all.length && T.c) U.toast('Downloaded the columns shown. For all ' + all.length + ': Columns → CSV with all columns', 5000);
-      } else if (e.target.closest('[data-r=flt]')) {
-        var tb = e.target.closest('[data-r=flt]'); tb.setAttribute('aria-expanded', U.qs('.tbl-tools', el).classList.toggle('open'));
-      } else if (e.target.dataset && e.target.dataset.fx) {
-        var fi = +e.target.dataset.fx; st.f[fi] = off(o.filters[fi]); st.shown = PS; controls(); body(); U.qs('[data-r=flt]', el).focus({ preventScroll: true });
+      if (r === 'csv') {
+        csv(o.cols); if (o.cols.length < all.length && T && T.c) U.toast('Downloaded the columns shown. For all ' + all.length + ': Columns → CSV with all columns', 5000);
+      } else if (r === 'flt') {
+        on.setAttribute('aria-expanded', U.qs('.tbl-tools', el).classList.toggle('open'));
+      } else if (on.dataset.fx) {
+        var fi = +on.dataset.fx; st.f[fi] = off(o.filters[fi]); st.shown = PS; controls(); body(); U.qs('[data-r=flt]', el).focus({ preventScroll: true });
       } else if (T) TS.click(T, e);
     });
     function csv(cols) {
@@ -532,7 +534,7 @@
   // Keyboard and screen readers: the dialog is named by its first heading, the page behind it is inert (Tab stays in
   // the dialog, and the page leaves the accessibility tree) and, once closed, focus goes back to what opened it (or,
   // when the page drew itself again, the same control in the new page)
-  var KEEP = { 'modal-bg': 1, 'picker-bg': 1, toast: 1, fxtoast: 1, tip: 1 };
+  var KEEP = { 'modal-bg': 1, 'picker-bg': 1, toast: 1, say: 1, fxtoast: 1, tip: 1 };
   var opener = null, openMark = null;
   function setInert(on) {
     Array.prototype.forEach.call(document.body.children, function (c) {

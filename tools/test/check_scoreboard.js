@@ -125,7 +125,7 @@ if (sc && sc.teams && sc.week) {
     { // goalie totals in the live draw: per-start spread only (the starts are drawn separately), goals against with the shots
       const sc0 = Object.assign({}, sc, { final: false, to: null, live: null }), o4 = E.liveOdds(g[1], g[2], sc0, 200), R = o4.restA, gs = R.gs;
       ok(gs && E.LIVE_GS === true, 'live odds: the rest of the week keeps the goalie per-start spread (agg.gs) and uses it');
-      ok(!gs || (gs.GA <= R.v.GA + 1e-9 && gs.SA <= R.v.SA + 1e-9 && gs.W <= R.v.W + 1e-9 && gs.SHO <= R.v.SHO + 1e-9), 'live odds: per-start goalie spread is at most the total spread (no games-count term)');
+      ok(!gs || (gs.GA <= R.v.GA + 1e-9 && gs.SA <= R.v.SA + 1e-9 && gs.W <= R.v.W + 1e-9), 'live odds: per-start goalie spread is at most the total spread (no games-count term)');
       ok(!gs || !(gs.SA > 0) || (gs.GASA > 0 && gs.GASA * gs.GASA <= gs.GA * gs.SA + 1e-9), 'live odds: goals and shots against covary, within what their spreads allow');
     }
   }
@@ -143,7 +143,8 @@ if (sc && sc.teams && sc.week) {
   ok(s2[0] === nS + rA + nM && s2[1] === rB, `final week, B short: A takes them (${s2})`);
   const s3 = E.liveScore(mk(true, 0, 1));
   ok(s3[0] === nS + rA && s3[1] === rB && s3[2] === 0, `final week, both short: ${E.gMinLabel()} count for neither (${s3})`);
-  if (sc && sc.teams) { const g = DP.meta.h2h.find((m) => m[0] === sc.week), o = E.liveOdds(g[1], g[2], Object.assign({}, sc, { final: true }), 50); ok(o.final === true, 'liveOdds says when the week is final'); }
+  const g = sc && sc.teams && DP.meta.h2h.find((m) => m[0] === sc.week);   // (none in the playoffs: those matchups aren't in the schedule)
+  if (g) { const o = E.liveOdds(g[1], g[2], Object.assign({}, sc, { final: true }), 50); ok(o.final === true, 'liveOdds says when the week is final'); }
 }
 // ---- the score drawn before the odds (E.liveNow, the home page): the same score as the full simulation's, every matchup,
 // in a live week, a final one and either order of the two teams

@@ -25,7 +25,11 @@ GCATS = ["W", "GAA", "SV", "SHO"]
 # today's settings (tools/build_data.py)
 CFG = {"k": dict(B.ROS_K), "kG": dict(B.ROS_K_G), "gmix": B.ROS_G_MIX, "sh": B.SH_PRIOR, "s": dict(B.ROS_SHRINK),
        "sG": dict(B.ROS_SHRINK_G), "level": list(B.PROJ_LEVEL), "level_k": B.PROJ_LEVEL_K, "tk_k": B.TK_ENV_K,
-       "glevel_k": tuple(B.G_LEVEL_K), "ice": dict(getattr(B, "ROS_ICE", {}))}
+       "glevel_k": tuple(B.G_LEVEL_K), "ice": dict(getattr(B, "ROS_ICE", {})),
+       "new": getattr(B, "ROS_K_NEW", None),   # [least share of k, NHL games in three seasons for all of it]
+       # tested 2026-12-23, not used by the site (goalie_shots.py): GAA from (1 - SV%) x shots faced [games the preseason
+       # shots rate counts, his team's weight, share of the change]; share of shutouts that comes from his GAA
+       "gsa": None, "sho": 0}
 
 
 def js(name):
@@ -61,6 +65,8 @@ class Data:
         cm = meta["corModel"]
         # season totals of every NHL skater a day, for the takeaway level
         self.lgday = np.zeros((n, 2))
+        # NHL team x day: games, wins, goals against, shots against, minutes (all its goalies)
+        tn = {}; self.tm = np.zeros((40, n, 5))
         for ds in days:
             d = (dt.date.fromisoformat(ds) - self.day0).days
             x = json.load(open(os.path.join(gl, ds + ".json"), encoding="utf-8"))
@@ -78,12 +84,16 @@ class Data:
                 c = cor[pid] if pid in cor else cm[0] * r[11] + cm[1] * r[12] + cm[2] * r[13] + cm[3]
                 self.sk[i, d] = [1, r[3] + r[4] if self.isD[i] else 0, r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], c, r[14], r[12]]
                 self.team[("s", i, d)] = r[0]
+            for t in {r[0] for r in x["g"].values()}:
+                self.tm[tn.setdefault(t, len(tn)), d, 0] = 1
             for pid, r in x["g"].items():
+                self.tm[tn[r[0]], d, 1:] += [r[4], r[5], r[6], r[8]]
                 i = gi.get(pid)
                 if i is None or not r[8]:
                     continue
                 self.gk[i, d] = [1, r[4], r[5], r[6], r[7], r[8], r[3]]
                 self.team[("g", i, d)] = r[0]
+        self.tn = tn
         # preseason per-game rates (0 = none) and games
         self.preGP = np.array([(p.get("pre") or p["p26"])[0] or 0 for p in self.S], float)
         pre = np.array([[x or 0 for x in (p.get("pre") or p["p26"])[1:11]] for p in self.S], float)
@@ -106,11 +116,11 @@ class Data:
         # normal shooting %: goals and shots over the last three seasons, last season's rate by position
         last = B.SEASON_ID - 10001
         lg = {True: [0, 0], False: [0, 0]}
-        self.shG, self.shS = np.zeros(len(self.S)), np.zeros(len(self.S))
+        self.shG, self.shS, self.gp3 = np.zeros(len(self.S)), np.zeros(len(self.S)), np.zeros(len(self.S))
         for i, p in enumerate(self.S):
             for h in p.get("h") or []:
                 if h[0] >= B.SEASON_ID - 30003:
-                    self.shG[i] += h[2]; self.shS[i] += h[5]
+                    self.shG[i] += h[2]; self.shS[i] += h[5]; self.gp3[i] += h[1]
                 if h[0] == last:
                     lg[self.isD[i]][0] += h[2]; lg[self.isD[i]][1] += h[5]
         self.lgsh = np.where(self.isD, lg[True][0] / lg[True][1], lg[False][0] / lg[False][1])
@@ -144,6 +154,8 @@ class Data:
         e = h[:, 1:11].copy()
         e[:, 1] = cfg["gmix"] * h[:, 2] + (1 - cfg["gmix"]) * h[:, 5] * self.norm_sh(cfg["sh"])
         k = np.array([cfg["k"][c] for c in CATS], float)
+        if cfg.get("new"):      # little NHL history: the preseason number counts for less (ROS_K_NEW)
+            k = k * np.clip(cfg["new"][0] + (1 - cfg["new"][0]) * self.gp3 / cfg["new"][1], 0, 1)[:, None]
         r = (k * base + e) / (k + gp[:, None])
         for j, c in enumerate(CATS):
             pool = (gp > 0) & (self.isD if c == "PtD" else True)
@@ -191,7 +203,24 @@ class Data:
         for j, c in enumerate(GCATS):
             mu = (r[pool, j] * gp[pool]).sum() / gp[pool].sum()
             r[:, j] = mu + cfg["sG"].get(c, 1.0) * (r[:, j] - mu)
+        t = self.goalie_team(cut)
+        tt = self.tm[:, :cut].sum(1); lg = tt.sum(0)
+        if cfg.get("gsa") and lg[0]:   # GAA from his save % and the shots he and his team face
+            Kp, wt, sh = cfg["gsa"]
+            sa0 = b[:, 1] / (1 - b[:, 2])
+            r[:, 1] += sh * ((1 - r[:, 2]) * (Kp * sa0 + sa + wt * tt[t, 3]) / (Kp + mn / 60 + wt * tt[t, 4] / 60) - r[:, 1])
+        if cfg.get("sho") and sho.sum():   # shutouts: part from his GAA (a Poisson zero, at the league's level)
+            z = np.exp(-r[:, 1]); z *= sho.sum() / (z * gp).sum()
+            r[:, 3] += cfg["sho"] * (z - r[:, 3])
         return r
+
+    def goalie_team(self, cut):
+        """row in tm of the team he last played for before day cut (nobody yet: tonight's)"""
+        out = np.zeros(len(self.G), int)
+        for i, p in enumerate(self.G):
+            d = np.where(self.gk[i, :cut, 0] > 0)[0]
+            out[i] = self.tn.get(self.team[("g", i, d[-1])] if len(d) else p.get("nt") or p.get("t"), len(self.tn))
+        return out
 
 
 def main():

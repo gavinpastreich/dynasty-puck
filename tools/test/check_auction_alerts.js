@@ -12,7 +12,7 @@ const path = require('path'), fs = require('fs'), cp = require('child_process'),
 const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
 const SERVER = path.join(__dirname, '..', 'auction-server', 'server.js');
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-alerts-'));
-const PORT = 8740 + Math.floor(Math.random() * 50), URL0 = 'http://127.0.0.1:' + PORT;
+const PORT = +process.env.PORT || 8740 + Math.floor(Math.random() * 50), URL0 = 'http://127.0.0.1:' + PORT;
 const FP = PORT + 60, MP = PORT + 61;
 let pass = 0, fail = 0, proc = null, out = '';
 const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL', m); } };

@@ -1,0 +1,33 @@
+name: Wake the live scoreboard
+# Starts live-score.yml when none is up (tools/live_wake.py). GitHub's timer is hours apart in this repository, whatever is
+# asked for here; the alerts and the data refresh ask as well. The timer used to be on live-score.yml itself: every start
+# while one was up waited behind it and ended "cancelled".
+# Its second step is the only thing that emails about the live scoreboard: after a day in which every run of it failed, and
+# once a week while that lasts (tools/run_watch.py).
+# To pause the live scoreboard in the offseason: disable this workflow AND "Live scoreboard" (Actions tab -> ... -> Disable).
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true   # (GitHub not handing out the code isn't worth an email: the next start does it)
+        with:
+          sparse-checkout: |
+            tools/live_wake.py
+            tools/run_watch.py
+          sparse-checkout-cone-mode: false
+      - if: steps.code.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/live_wake.py
+          python3 tools/run_watch.py live-score.yml score --own live-wake.yml

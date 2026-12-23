@@ -19,4 +19,4 @@ git config user.email "dynasty-puck-bot@users.noreply.github.com"
 printf 'Live data for the Dynasty Puck site: score.json (the live scoreboard) and fx.json (Fantrax rosters and standings).\nRewritten every few minutes by .github/workflows/live-score.yml on main. Do not edit.\n' > README.md
 git add -A
 git commit -q -m "Live scoreboard $(date -u +%Y-%m-%dT%H:%MZ)"
-git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live-data
+timeout 120 git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live-data

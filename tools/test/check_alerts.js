@@ -43,5 +43,30 @@ if (mv) { const g = morning((c) => { c.moves = c.moves.filter((x) => !(x.id === 
 if (nm) { const g = morning((c) => { c.ev = c.ev.filter((x) => x[1] !== nm[1] || x[0] !== nm[0]); }); ok(g.length >= 1 && g.every((l) => l.indexOf(nm[2]) >= 0), 'a new NHL roster move: told', g); }
 fs.rmSync(tmp, { recursive: true });
 const src = fs.readFileSync(path.join(ROOT, 'tools/alerts.js'), 'utf8'), to = [...new Set([...src.matchAll(/#\/([a-z-]+)/g)].map((m) => m[1]))]; ok(to.length >= 4 && to.every(isPage) && !isPage('nosuchpage'), 'a link to a page there isn\'t', to.filter((r) => !isPage(r)));
+// ---- really sending, with a stand-in for ntfy, GitHub and Fantrax (nothing leaves this machine): SCENE says what goes wrong
+const stub = path.join(require('os').tmpdir(), 'dp-stub-' + process.pid + '.js');
+fs.writeFileSync(stub, `const fs = require('fs'), S = JSON.parse(process.env.SCENE), n = {};
+global.fetch = async (u, o) => { u = String(u); const R = (status, x) => ({ ok: status < 300, status, text: async () => (typeof x === 'string' ? x : JSON.stringify(x || '')), json: async () => x });
+  if (/ntfy\\.sh\\/$/.test(u)) { const b = JSON.parse(o.body), k = b.topic; n[k] = (n[k] || 0) + 1; const st = S.post && b.topic.endsWith(S.post[0]) && n[k] <= S.post[2] ? S.post[1] : 200; console.log('POST ' + st + ' ' + k); return R(st, {}); }
+  if (/ntfy\\.sh/.test(u)) { if (S.poll) throw new Error('ntfy down'); return R(200, ''); }
+  if (/alerts\\.yml\\/runs/.test(u)) return R(200, { workflow_runs: S.runs }); if (/runs\\/(\\d+)\\/jobs/.test(u)) return R(200, { jobs: [{ steps: [{ name: 'Push alerts (ntfy)', conclusion: S.runs.find((x) => u.includes('/' + x.id + '/')).step }] }] });
+  if (/raw\\.githubusercontent/.test(u)) return R(200, fs.readFileSync(${JSON.stringify(ROOT)} + '/data/' + u.split('/').pop(), 'utf8')); throw new Error('no stand-in for ' + u); };`);
+const send = (scene, args) => { const r = cp.spawnSync(process.execPath, ['-r', stub, path.join(ROOT, 'tools/alerts.js')].concat(args), { encoding: 'utf8', env: Object.assign({}, process.env, { FANTRAX_API_KEY: '', GITHUB_REPOSITORY: 'x/y', GH_TOKEN: '', DP_ALERT_WAIT: '1', SCENE: JSON.stringify(scene) }) }); return { code: r.status, out: r.stdout + r.stderr, sent: (r.stdout.match(/^sent /gm) || []).length }; };
+const one = (/POST 200 (\S+)/.exec(send({}, ['--force', 'lock']).out) || [])[1] || '', all14 = send({}, ['--force', 'lock']);
+ok(one && all14.code === 0 && all14.sent > 10, 'reminders with ntfy answering', [all14.code, all14.sent]);
+let r1 = send({ post: [one, 429, 1] }, ['--force', 'lock']); ok(r1.code === 0 && r1.sent === all14.sent, 'ntfy busy once: asked again, everybody told', [r1.code, r1.sent]);
+r1 = send({ post: [one, 500, 99] }, ['--force', 'lock']); ok(r1.code === 1 && r1.sent === all14.sent - 1 && /not sent to/.test(r1.out), 'ntfy refusing one message: the other teams get theirs, and the run says it failed (it used to say "sent")', [r1.code, r1.sent, all14.sent]);
+r1 = send({ post: ['', 503, 99] }, ['--force', 'lock']); { const asked = (r1.out.match(/^POST 503/gm) || []).length; ok(r1.code === 1 && r1.sent === 0 && asked === all14.sent + 6 && 3 * 78 + (asked - 9) * 20 < 540, 'ntfy down: three tries for the first three teams, one for the rest, done within the job\'s ten minutes', [r1.code, r1.sent, asked]); }
+const wk = E.weeks.find((w) => !w.po && Date.parse(w.start) > Date.parse(DP.meta.built)), soon = wk && new Date(E.lockTime(E.weeks.indexOf(wk)) - 2 * 36e5).toISOString();
+if (soon) { r1 = send({ poll: 1 }, ['--now', soon]); ok(r1.code === 1 && r1.sent >= all14.sent - 2, 'ntfy can\'t say what was sent: the lock reminder goes out all the same', [r1.code, r1.sent]); }
+// the live scoreboard starts most runs of the alerts job: its run at 11:15 told, GitHub's own at 16:56 came after two more refreshes
+const yd = new Date(Date.now() - 864e5).toISOString().slice(0, 10), bot = { type: 'Bot' }, man = { type: 'User' };
+const R0 = [{ id: 1, created_at: yd + 'T09:15:00Z', event: 'workflow_dispatch', actor: bot, head_sha: 'early00', step: 'success' }, { id: 2, created_at: yd + 'T11:05:00Z', event: 'workflow_dispatch', actor: man, head_sha: 'byhand0', step: 'success' },
+  { id: 3, created_at: yd + 'T11:10:00Z', event: 'workflow_dispatch', actor: bot, head_sha: 'failed0', step: 'failure' }, { id: 4, created_at: yd + 'T11:15:00Z', event: 'workflow_dispatch', actor: bot, head_sha: 'botrun0', step: 'success' }, { id: 5, created_at: yd + 'T16:56:00Z', event: 'schedule', actor: man, head_sha: 'timer00', step: 'success' }];
+const from = (runs) => (/built from (\S+)/.exec(send({ runs }, ['--force', 'daily']).out) || [])[1];
+ok(from(R0) === 'failed0', 'the last morning message: the first run that sent it, whoever started it, also when it missed a team (the others got no second one that day, so what was new in between was told to nobody)', from(R0)); ok(from(R0.slice(3)) === 'botrun0', '... a live run before GitHub\'s own', from(R0.slice(3)));
+ok(from(R0.slice(2, 3)) === undefined && from([Object.assign({}, R0[2], { step: 'skipped' })].concat(R0.slice(3))) === 'botrun0', '... not a day on which every run failed, nor a run that never got to it');
+ok(from(R0.slice(4)) === 'timer00', '... GitHub\'s own when that was the only one', from(R0.slice(4)));
+fs.unlinkSync(stub);
 ok(msgs > 30, 'only ' + msgs + ' messages written');
 console.log((n - bad) + '/' + n + ' checks of ' + msgs + ' alerts passed'); process.exit(bad ? 1 : 0);

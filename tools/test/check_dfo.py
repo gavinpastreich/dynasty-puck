@@ -146,5 +146,37 @@ ok(listed("New Tonight", "2026-12-17", "", "", B.NO_INJ_NEWS)[3] == "2026-12-18"
 src = open(os.path.join(ROOT, "tools", "research", "scrape_dfo.py"), encoding="utf-8").read()
 ok(B.NO_INJ_NEWS in src, "the reader still writes the words date_injuries() looks for")
 
+# ---------------------------------------------------------------- one team's page doesn't come: that team stays as last read
+_page, _here = D.page, D.HERE
+with tempfile.TemporaryDirectory() as tmp:
+    clubs = [{"slug": "edmonton-oilers", "name": "E", "ab": "EDM"}] + [{"slug": f"club-{i}", "name": f"C{i}", "ab": f"C{i:02d}"} for i in range(31)]
+
+    def fake(slug, down=(), healed=()):
+        if slug in down:
+            raise TimeoutError("timed out")
+        ab = next(c["ab"] for c in clubs if c["slug"] == slug)
+        men = [{"name": f"{ab} One", "groupIdentifier": "f1"}, {"name": f"{ab} Hurt", "groupIdentifier": "ir", "injuryStatus": None if slug in healed else "ir"}]
+        if slug in healed:
+            men[1]["groupIdentifier"] = "f2"
+        return {"nhlTeams": clubs, "combinations": {"teamAbbreviation": ab, "teamName": ab, "updatedAt": "2026-12-20", "players": [] if slug == "club-9" and down else men}}
+    D.HERE = tmp
+    try:
+        import contextlib
+        import io
+        read = lambda f: json.load(open(os.path.join(tmp, f), encoding="utf-8"))   # noqa: E731
+        with contextlib.redirect_stdout(io.StringIO()):
+            D.page = fake
+            D.main()
+            a = read("depth.json")["teams"], read("injuries.json")["items"]
+            D.page = lambda slug: fake(slug, ("club-3",), ("club-5",))
+            D.main()
+            b = read("depth.json")["teams"], read("injuries.json")["items"]
+        ok(len(a[0]) == 32 and len(a[1]) == 32, f"every page read: 32 teams, one injury each ({len(a[0])}, {len(a[1])})")
+        ok(b[0].get("C03") == a[0]["C03"] and b[0].get("C09") == a[0]["C09"], "a page that timed out, one with nobody on it: those teams' lines stay as last read")
+        got = {x["team"] for x in b[1]}
+        ok({"C03", "C09"} <= got and "C05" not in got and len(got) == 31, f"... and so do their injured players; a player who is back is back ({sorted(set(x['team'] for x in a[1]) - got)} gone)")
+    finally:
+        D.page, D.HERE = _page, _here
+
 print(f"check_dfo: {n - fails}/{n} passed")
 sys.exit(1 if fails else 0)
