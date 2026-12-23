@@ -25,8 +25,8 @@ const next = (s) => s.split(APP).join('ffffffffff');   // the same site, a relea
 const S = { slow: 0, late: 0, down: false, part: PART, page: PAGE, log: [] }, TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const server = http.createServer((q, r) => {
   const f = decodeURIComponent(new URL(q.url, AT).pathname).slice(1) || 'index.html', p = path.join(/^data\//.test(f) ? ROOT : D, f), part = f === 'assets/auction.min.js';
-  S.log.push(f); if (part && S.down) return q.socket.destroy();
-  if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
+  if (q.method !== 'HEAD') S.log.push(f); if (part && S.down) return q.socket.destroy();
+  if (part && S.gone || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
   setTimeout(() => { r.writeHead(200, { 'content-type': TYPE[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(part ? S.part : f === 'index.html' ? S.page : S.page !== PAGE && f === 'assets/rest.min.js' ? next(fs.readFileSync(p, 'utf8')) : fs.readFileSync(p)); }, part ? S.slow : f === 'assets/rest.min.js' ? S.late : 0);
 });
 (async () => {
@@ -93,6 +93,11 @@ const server = http.createServer((q, r) => {
   S.log = []; S.slow = 1800; p = await device(); await p.goto(AT); await up(p); await p.evaluate(() => { let v = DP.pages['auction-room']; window.ran = 0; Object.defineProperty(DP.pages, 'auction-room', { get: () => v, set: (x) => { window.ran++; v = x; } }); DP.partWait = 500; location.hash = '#/auction-room'; });
   await p.click('#part-again'); await p.waitForFunction(() => /Auction room/.test((document.querySelector('#main h1') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => 0); await p.waitForTimeout(1500); ok(parts() === 2 && await p.evaluate(() => window.ran === 1 && /Auction room/.test(document.querySelector('#main h1').textContent)), 'asked for twice, both answers come: the code runs once', [parts(), await p.evaluate(() => window.ran)]); await p.context().close(); S.slow = 0;
   S.late = 5000; p = await device(); await p.goto(AT + '#/data?at=' + AT_RULE, { waitUntil: 'commit' }); await p.waitForFunction(() => /^Loading the page/.test(document.querySelector('#main').innerText), null, { timeout: 4000 }).catch(() => 0); await p.evaluate(() => DP.render()); await up(p); await p.waitForTimeout(900); { const y = await p.evaluate((i) => { const e = document.getElementById(i); return e ? Math.round(e.getBoundingClientRect().top) : null; }, AT_RULE); ok(y !== null && y > 0 && y < 300, 'a link to one card opens there when a part of its page takes 5 seconds, also when newer rosters come meanwhile', y); } await p.context().close(); S.late = 0;
+
+  // the site went to a version without that file (tools/go_live.sh back): an open page opens that one, once, where it was
+  const html = () => S.log.filter((f) => f === 'index.html').length, gone = async (t) => { S.log = []; S.gone = 1; S.page = PAGE; p = await device(); await p.goto(AT); await up(p); S.page = t; await p.evaluate(() => { window.__old = 1; location.hash = '#/auction-room'; }); await p.waitForFunction(() => !window.__old, null, { timeout: 6000 }).catch(() => 0); };
+  await gone(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')); ok(await up(p) && await p.evaluate(() => !window.__old && !window.dpParts) && /Auction room/.test(await h1(p)) && html() === 2, 'the code is gone from the site: the version that is there now opens, on the page asked for', html()); await p.context().close();
+  await gone(PAGE); await p.waitForSelector('#part-again'); await p.waitForTimeout(700); ok(html() === 2 && /couldn.t be loaded/.test(await text(p)), 'and when that one lacks it too, it says so instead of opening again and again', html()); await p.context().close(); S.gone = 0;
 
   // a release in between: this page is the older app
   S.log = []; p = await device(); await p.goto(AT); await up(p); S.part = next(PART); S.page = next(PAGE).replace('app.min.js?v=ffffffffff', 'app.min.js?v=' + APP);

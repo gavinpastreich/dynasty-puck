@@ -113,7 +113,7 @@
       if (best.length) {
         h += '<div class="grid g2"><div class="card"><h2>Best adds for ' + U.wk(w, 'in') + '</h2><div class="hint">Win chance with each one added (' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks against their lineup).</div><ul class="list-plain" id="pk-best">' +
           best.map(function (r, k) {
-            return '<li>' + ui.pcell(r.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + r.g + ' games · <b class="good">' + U.sgn(r.gain, 2) + ' cats</b><br>win <span data-pk-o0>…</span> → <b data-pk-o="' + k + '">…</b>' + (tryIt(r) ? '<br>' + tryIt(r) : '') + '</span></li>';
+            return '<li>' + ui.pcell(r.p, { pos: 1 }) + '<span class="small muted pk-say">' + r.g + ' games · <b class="good">' + U.sgn(r.gain, 2) + ' cats</b><br>win <span data-pk-o0>…</span> → <b data-pk-o="' + k + '">…</b></span>' + tryIt(r) + '</li>';
           }).join('') + '</ul></div>';
         // the room the first of them needs, with the players his lineup calls up (DP.lineupRoom)
         var top = best[0], R = top.R, nmT = esc(top.p.n), and = function (a) { return a.join(', ').replace(/, ([^,]*)$/, ' and $1'); }, ups = and(R.up.map(function (p) { return esc(p.n); }));
