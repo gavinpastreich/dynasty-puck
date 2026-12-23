@@ -285,7 +285,7 @@ async function doWeekly() {
   if (watch.length) {
     H('<h3>Lineup watch</h3><p style="color:#59636e;margin:0">Lineups as set in Fantrax right now vs the best possible lineup.</p><ul style="padding-left:18px">'); T('LINEUP WATCH');
     watch.sort((a, b) => (b.c.eOpt - b.c.eSet) - (a.c.eOpt - a.c.eSet)).forEach((x) => {
-      const line = `${E.teamName[x.t]}: ${(x.c.eOpt - x.c.eSet).toFixed(2)} cats on the table. Start ${x.c.start.slice(0, 3).map((y) => y.p.n).join(', ')}`;
+      const line = `${E.teamName[x.t]}: ${DP.lineupGain(x.c).toFixed(2)} cats on the table. Start ${x.c.start.slice(0, 3).map((y) => y.p.n).join(', ')}`;
       H(`<li>${esc(line)}</li>`); T('- ' + line);
     });
     H('</ul>'); T('');
