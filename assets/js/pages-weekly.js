@@ -174,14 +174,17 @@
   DP.seasonStrip = function (t) {
     var R = DP.seasonRows(t), nT = DP.E.teams.length;
     if (!R.length) return '<p class="muted small">This fills in after the first week is played.</p>';
-    var W = DP.C.w(760), H = 170, padL = 30, padR = 16, padT = 14, padB = 24, n = R.length, every = Math.max(1, Math.ceil(n * 28 / (W - padL - padR)));
+    var W = DP.C.full(), H = 170, padL = 30, padR = 16, padT = 14, padB = 24, n = R.length, every = Math.max(1, Math.ceil(n * 28 / (W - padL - padR)));
     var px = function (i) { return padL + (n === 1 ? (W - padL - padR) / 2 : i / (n - 1) * (W - padL - padR)); };
     var py = function (r) { return padT + (r - 1) / (nT - 1) * (H - padT - padB); };
     var col = U.teamColor(t), resCol = { W: 'var(--good)', L: 'var(--bad)', T: 'var(--faint)' };
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="max-width:' + W + 'px" role="img" aria-label="Place in the standings after each week">';
     [1, 4, 8, 11, 14].forEach(function (r) { if (r > nT) return; s += '<line class="gridl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + py(r) + '" y2="' + py(r) + '"' + (r === 8 ? ' stroke-dasharray="5 4"' : '') + '/><text class="axis" x="' + (padL - 6) + '" y="' + (py(r) + 4) + '" text-anchor="end">' + U.ord(r) + '</text>'; });
     var po = (DP.meta.playoffs || {}).teams || 8;
-    s += '<text class="axis" x="' + (W - padR) + '" y="' + (py(po) - 5) + '" text-anchor="end">playoff line</text>';
+    // its name goes to the end (or the middle) where the team's own line is furthest from it
+    var gap = function (a, b) { return Math.min.apply(null, R.slice(Math.max(0, a), b).map(function (r) { return Math.abs(r.place - po + 0.6); })); }, m = Math.floor(n / 2);
+    var at = [[W - padR, 'end', gap(n - 3, n)], [padL + 4, 'start', gap(0, 3)], [px(m), 'middle', gap(m - 1, m + 2)]].sort(function (a, b) { return b[2] - a[2]; })[0];
+    s += '<text class="axis" x="' + at[0] + '" y="' + (py(po) - 5) + '" text-anchor="' + at[1] + '">playoff line</text>';
     s += '<path d="' + R.map(function (r, i) { return (i ? 'L' : 'M') + px(i).toFixed(1) + ',' + py(r.place).toFixed(1); }).join('') + '" fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
     R.forEach(function (r, i) {
       var tip = '<div class="tv">Week ' + r.n + ': ' + (r.res === 'W' ? 'beat ' : r.res === 'L' ? 'lost to ' : 'tied ') + esc(U.teamName(r.opp)) + ' ' + r.W + '-' + r.L + '-' + r.T + '</div><div class="tl">' + U.ord(r.place) + ' after the week (' + r.rec.W + '-' + r.rec.L + '-' + r.rec.T + ')' + (r.ap !== null ? ' · numbers beat ' + U.pct(r.ap) + ' of the league' : '') + '</div>';

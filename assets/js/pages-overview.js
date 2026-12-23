@@ -162,7 +162,7 @@
     var why = function (p) { return E.injuredOut(p, wi) ? ' <span class="bad small">' + esc(p.inj[0]) + '</span>' : !E.games(p, wi).N ? ' <span class="bad small">no games</span>' : !p.r ? ' <span class="bad small">no projection</span>' : ''; };
     if (compact) {
       if (fine) return '<div class="callout good">✓ Your Fantrax lineup for ' + head + ' matches the optimal lineup (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.start.length ? '; ' + chk.start.length + ' swap' + (chk.start.length > 1 ? 's' : '') + ' would be a wash' : '') + ').</div>';
-      return '<div class="callout ' + (gap > 0.3 ? 'bad' : 'warn') + '"><b>Lineup check</b>, ' + head + ': as set in Fantrax' + esc(U.fxAsOf()) + ' you project <b>' + U.fmt(chk.eSet, 2) + '</b> cats, optimal <b>' + U.fmt(chk.eOpt, 2) + '</b> (' + U.sgn(-gap, 2) + ').' +
+      return '<div class="callout ' + (gap > 0.3 ? 'bad' : 'warn') + '"><b>Lineup check</b>, ' + head + ': as set in Fantrax' + esc(U.fxAsOf()) + ' you project <b>' + U.fmt(chk.eSet, 2) + '</b> cats, the best lineup <b>' + U.fmt(chk.eOpt, 2) + '</b>.' +
         (chk.start.length ? ' Start ' + chk.start.slice(0, 3).map(nm).join(', ') + (chk.start.length > 3 ? ' +' + (chk.start.length - 3) + ' more' : '') + (chk.sit.length ? ' over ' + chk.sit.slice(0, 3).map(function (x) { return ui.plink(x.p) + why(x.p); }).join(', ') + (chk.sit.length > 3 ? ' +' + (chk.sit.length - 3) + ' more' : '') : '') + '.' : '') +
         (chk.irCap && chk.irCap.space < 0 ? ' <span class="bad">Activating from IR or the minors puts you ' + U.m(-chk.irCap.space) + ' over the cap.</span>' : '') +
         (chk.room ? ' ' + DP.roomText(chk, true) : '') +
@@ -493,7 +493,7 @@
           if (DP.loadValues && U.qs('#t-champ', el)) DP.loadValues(function (V) {
             var o = V && V.odds && V.odds[t]; if (!o || !here(sc) || V.dates.length <= 2) return;
             sc.insertAdjacentHTML('beforeend', '<h3 class="u-mt small">Playoff odds through the season</h3>' +
-              C.lines(V.dates.map(function (d) { return U.date(new Date(d + 'T12:00:00Z')).replace(/,.*/, ''); }), [{ name: 'Playoff odds', values: o.po.map(function (p) { return p === null ? null : Math.round(p * 1000) / 10; }), color: U.teamColor(t), area: true, dots: false }], { height: 150, width: 760, min: 0, max: 100, maxLabels: 8, tickFmt: function (v) { return v + '%'; }, title: 'Playoff odds through the season' }) +
+              C.lines(V.dates.map(function (d) { return U.date(new Date(d + 'T12:00:00Z')).replace(/,.*/, ''); }), [{ name: 'Playoff odds', values: o.po.map(function (p) { return p === null ? null : Math.round(p * 1000) / 10; }), color: U.teamColor(t), area: true, dots: false }], { height: 150, width: DP.C.full(), min: 0, max: 100, maxLabels: 8, tickFmt: function (v) { return v + '%'; }, title: 'Playoff odds through the season' }) +
               '<p class="small muted">The season simulation re-run on each night\'s standings, rosters and projections. <a href="#/playoffs">Every team</a></p>');
           });
         },
@@ -576,7 +576,7 @@
         DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons') +
         DP.statTile('Prospect pool', s.prosGrade, '#' + s.prosRank + ' of 14 · ' + s.nMnr + ' MNR') + '</div>';
       h += '<details class="small muted" style="margin:-4px 0 10px"><summary>What WAR and dynasty value mean</summary><b>WAR</b> = projected ' + DP.sy(0) + ' category wins above replacement level (the players just outside the league\'s 14 starting lineups, about what the waiver wire offers): a 3.0 WAR player adds about three category wins over the season compared with one of them. <b>Dynasty value</b> = WAR in every season from now to ' + DP.sy(6) + ', less what his contract costs, with later seasons counting less (Rules &amp; Methods, section 4). A team\'s dynasty value adds up its players\'.</details>' +
-        '<p class="small muted" id="t-why" hidden style="margin:-4px 0 12px"></p></div>';
+        '<details class="small muted" id="t-why" hidden style="margin:-4px 0 12px"><summary>Why the title odds are where they are</summary><span></span></details></div>';
       h += '<div id="hub-v"></div>';
       el.innerHTML = h;
       U.qs('#tsel', el).addEventListener('change', function (e) { DP.go('team', e.target.value); });
@@ -612,7 +612,7 @@
         if (a) a.textContent = DP.poPct(r.po); if (b) b.textContent = 'title odds ' + DP.poPct(r.champ, 1) + (a ? ' · avg seed ' + U.fmt(r.avgSeed, 1) : '');
         // why the title odds sit where they do: ~30 ms (a playoff-week all-play and one simulated final), after this draw
         var why = U.qs('#t-why', el);
-        if (why && DP.titleWhy) setTimeout(function () { if (!document.body.contains(why)) return; var wt = DP.titleWhy(t, sim); if (wt) { why.innerHTML = wt + ' <a href="#/playoffs">Playoff Picture →</a>'; why.hidden = false; } }, 0);
+        if (why && DP.titleWhy) setTimeout(function () { if (!document.body.contains(why)) return; var wt = DP.titleWhy(t, sim); if (wt) { U.qs('span', why).innerHTML = wt + ' <a href="#/playoffs">Playoff Picture →</a>'; why.hidden = false; } }, 0);
         // mid-week: the same odds with this week's live score (the sim plays the week out from the nightly whole-week projection);
         // after the first draw, since it simulates the rest of the matchup
         if (b && DP.poLive) setTimeout(function () {

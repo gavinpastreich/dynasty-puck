@@ -189,7 +189,7 @@
     T.forEach(function (t) { series[t].forEach(function (v) { if (v !== null && v !== undefined) all.push(v); }); });
     var step = opts.step || (Math.max.apply(null, all) - Math.min.apply(null, all) > 160 ? 50 : 25);
     var lo = opts.lo !== undefined ? opts.lo : Math.floor(Math.min.apply(null, all) / step) * step, hi = opts.hi !== undefined ? opts.hi : Math.ceil(Math.max.apply(null, all) / step) * step;
-    var W = DP.C.w(900), ph = W < 400, H = ph ? 300 : 400, padL = ph ? 34 : 42, padR = ph ? 72 : 184, padT = 12, padB = 26;
+    var W = opts.w ? Math.max(270, Math.round(opts.w)) : DP.C.full(), ph = W < 400, H = ph ? 300 : 400, padL = ph ? 34 : 42, padR = ph ? 72 : 184, padT = 12, padB = 26;
     var t0 = Date.parse(dates[0] + 'T12:00:00Z'), t1 = Date.parse(dates[n - 1] + 'T12:00:00Z');
     var px = function (i) { return padL + (Date.parse(dates[i] + 'T12:00:00Z') - t0) / Math.max(1, t1 - t0) * (W - padL - padR); };
     var py = function (v) { return padT + (1 - (v - lo) / Math.max(1e-9, hi - lo)) * (H - padT - padB); };
@@ -232,10 +232,10 @@
     return out;
   };
   // every team's playoff odds on each night on file (season sim with that night's standings and rosters)
-  DP.oddsChart = function (me, key) {
+  DP.oddsChart = function (me, key, w) {   // w = the room it has
     var V = DP.values; if (!V || !V.odds || V.dates.length < 2) return '';
     var ser = {}; Object.keys(V.odds).forEach(function (t) { ser[t] = V.odds[t][key || 'po'].map(function (x) { return x === null ? null : x * 100; }); });
-    return DP.teamLinesChart(V.dates, ser, { me: me, lo: 0, hi: 100, step: 25, title: 'Playoff odds of every team, night by night', fmt: function (v) { return Math.round(v) + '%'; },
+    return DP.teamLinesChart(V.dates, ser, { me: me, w: w, lo: 0, hi: 100, step: 25, title: 'Playoff odds of every team, night by night', fmt: function (v) { return Math.round(v) + '%'; },
       tip: function (t, v) { var n = v.length - 1, j = V.ref[3]; return Math.round(v[n]) + '% now' + (v[j] !== null ? ' · ' + Math.round(v[j]) + '% ' + DP.valueWin(3) + ' ago' : '') + (v[0] !== null ? ' · ' + Math.round(v[0]) + '% on ' + day(V.dates[0]) : ''); } });
   };
   // fills the Team Hub's dynasty value tile with the change since the night nearest 30 days back
