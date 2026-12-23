@@ -579,7 +579,6 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('.tour-step').length === 7 && [...document.querySelectorAll('a.tour-item')].every((a) => DP.pages[a.getAttribute('href').slice(2)])), 'start here: every step and link works');
 
   // ---- the jobs a manager does over and over on a phone: what was picked is remembered, and the way on is on the screen
-  // (docs/BUILD_NOTES.md "How many taps a job takes")
   const jc = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await jc.addInitScript(() => { try { if (!localStorage.getItem('dp_team')) { localStorage.setItem('dp_team', JSON.stringify('ROO')); localStorage.setItem('dp_tourSeen', 'true'); localStorage.setItem('dp_visitSince', String(Date.now() - 8 * 864e5)); localStorage.setItem('dp_visitAt', String(Date.now())); } } catch (e) {} });
   await jc.route(/^https?:/, (r) => r.abort()); const J = await jc.newPage(); J.on('pageerror', (e) => errs.push(e.message));
   const jgo = async (r) => { await J.goto(URL + r); await J.waitForTimeout(1500); }, top = (sel) => J.evaluate((x) => { const e = [...document.querySelectorAll(x)].filter((y) => y.offsetHeight)[0]; return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }, sel);
