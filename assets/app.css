@@ -2084,7 +2084,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 @media (pointer: coarse) { .search .results button { min-height: 44px; } .search #gsearch { font-size: 16px; } }   /* 16px: an iPhone zooms the page into a smaller field */
 /* ===== needs / quick view / jump: end ===== */
 /* Weekly Matchup: the week with other lineups, and which categories are safe, close or gone */
-.mu-alt { margin: 0 0 var(--s-3); } .mu-alt li { display: block; border-bottom: 0; padding: 2px 0; } .mu-alt li b { display: inline-block; min-width: 34px; }
+.mu-alt { margin: 0 0 var(--s-3); } .mu-alt li { display: block; border-bottom: 0; padding: 2px 0; } .mu-alt li:not(:only-child) > b:first-child { display: inline-block; min-width: 34px; }
 .mu-tags { display: flex; flex-wrap: wrap; gap: 4px 14px; } .mu-tags > span { min-width: 0; }
 .mu-side { display: grid; gap: var(--s-4); align-content: start; min-width: 0; } .mu-side #m-them:empty { display: none; } .mu-side #m-them > .card { margin-top: 0; }
 .path-h { display: flex; align-items: center; gap: 8px; }
