@@ -82,7 +82,7 @@ jobs:
           # this season's raw folder comes from config/league.json (a new season's folder may not have every part yet)
           raw=$(python -c "import json; print(json.load(open('config/league.json', encoding='utf-8'))['rawFolder'])")
           git add data raw/nhl-history tools/research/injuries.json tools/research/depth.json tools/build_report.txt
-          for d in fantrax weekly prospects draft values depth avail rosters gamelog cor startgoalies; do
+          for d in fantrax weekly prospects draft values depth avail rosters gamelog cor startgoalies moneypuck; do
             if [ -d "$raw/$d" ]; then git add "$raw/$d"; fi
           done
           if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else
