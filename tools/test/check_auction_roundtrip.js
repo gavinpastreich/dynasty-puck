@@ -180,6 +180,7 @@ function build(dir) {
     ok(again === tsv, 'the copies for the sheet read the same from the new season\'s site');
   }
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
-  await browser.close(); web.close(); proc.kill();
+  await browser.close(); web.close(); await new Promise((r) => { proc.once('exit', r); proc.kill(); });
+  if (fail) console.log('  files kept in ' + SP); else fs.rmSync(SP, { recursive: true, force: true, maxRetries: 5 });
   lap(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); if (proc) proc.kill(); process.exit(1); });
