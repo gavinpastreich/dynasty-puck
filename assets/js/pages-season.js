@@ -621,7 +621,13 @@
     var dlDay = dl && !isNaN(dl) ? dl.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) : '';
     // ... and on or before the season's last day: offseason trades are allowed again
     var endDay = E.seasonEnd() ? E.weeks[E.weeks.length - 1].end : '9999';
-    var late = dlDay ? (DP.league.trades || []).filter(function (tr) { return tr.date > dlDay && tr.date <= endDay; }) : [];
+    var late = dlDay ? (DP.league.trades || []).filter(function (tr) {
+      // one from the nightly log carries the day it was seen, by UTC's calendar: every trade made on the deadline's evening
+      // would read as the day after. Its window counts instead, as in E.htdInfo: late when Fantrax didn't show it yet
+      // after the deadline had passed
+      var prev = tr.seen ? Date.parse(tr.prev) : NaN;
+      return (isNaN(prev) ? tr.date > dlDay : prev >= +dl) && U.moveDay(tr) <= endDay;
+    }) : [];
     var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.map(function (t) { return { t: t, c: E.lineupCheck(t, wi) }; });
     return { teams: teams, lim: lim, gmiss: gmiss, irHealthy: irHealthy, grads: grads, late: late, lineups: lineups, wi: wi, asOf: asOf, minGP: minGP };
   };
@@ -666,7 +672,7 @@
       }).join('; ') + '. The site follows Fantrax, so his contract years, RFA/UFA status and cap numbers come from the Fantrax type: fix whichever is wrong.</div>';
       var sc = DP.sheetCalls ? DP.sheetCalls() : null, nm = function (a) { return a.map(function (p) { return ui.plink(p) + ' (' + esc(U.teamName(p.gm)) + ')'; }).join(', '); };
       if (sc && (sc.sheetOnly.length || sc.planOnly.length)) h += '<div class="u-mt callout warn"><b>Next summer\'s decisions:</b> ' + (sc.sheetOnly.length ? 'on the contract sheet\'s list, but not among the Offseason Planner\'s decisions: ' + nm(sc.sheetOnly) + '. ' : '') + (sc.planOnly.length ? 'in the planner, but not on the sheet\'s list: ' + nm(sc.planOnly) + '. ' : '') + 'Check the contract: type, last season, age.</div>';
-      if (X.late.length) h += '<div class="u-mt callout bad"><b>Trades dated after the deadline:</b> ' + X.late.map(function (tr) { return esc(tr.date) + ' ' + tr.teams.map(esc).join(' / '); }).join('; ') + '.</div>';
+      if (X.late.length) h += '<div class="u-mt callout bad"><b>Trades dated after the deadline:</b> ' + X.late.map(function (tr) { return esc(U.moveDay(tr)) + ' ' + tr.teams.map(esc).join(' / '); }).join('; ') + '.</div>';
       if (DP.dataTools) h += '<details class="u-mt card fold" id="cm-tools"><summary><h2>Files, export and rebuild</h2></summary><div class="hint">Changes you make here stay in <b>this browser only</b>. For everyone else the nightly build does it.</div>' + DP.dataTools.html() + '</details>';
       el.innerHTML = h;
       if (DP.dataTools) DP.dataTools.wire(el);
