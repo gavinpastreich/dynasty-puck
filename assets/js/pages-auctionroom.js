@@ -845,7 +845,7 @@
     });
   }
   // the rules say "this team" (the commissioner bids for teams too); to the team itself that's "you"
-  function toYou(t) { return myTime(t).replace('Time is up on this lot', 'Too late: his time ran out before your bid got there').replace('the most this team can bid', 'the most you can bid').replace('what this team can bid', 'what you can bid').replace('counting the lots it leads', 'counting the players you lead').replace(/\bits (money left|\d+ other)/g, 'your $1'); }
+  function toYou(t) { return myTime(t).replace('Time is up on this player', 'Too late: his time ran out before your bid got there').replace('the most this team can bid', 'the most you can bid').replace('what this team can bid', 'what you can bid').replace('counting the players it leads', 'counting the players you lead').replace(/\bits (money left|\d+ other)/g, 'your $1'); }
   // why a team can't put up or bid on anyone going in: over the cap, or over the roster limit ('' if it can)
   function stuck(x) {
     var set = AU.v.settings;
@@ -1971,7 +1971,7 @@
   // the clocks on their own, from the Auction card: what changes most while it runs
   function clocksModal() {
     var s = AU.v.settings;
-    ui.modal('<h2>Clocks</h2><p class="small muted">Everyone\'s room follows at once. Lots already up keep the time they have left; the next bid on each uses the new rule.' + (s.lockRules && AU.v.status !== 'setup' ? ' The rules were locked at the start, so the history will say this changed after it.' : '') + '</p><form id="aur-ckf" class="aur-form">' + clockFields(s) +
+    ui.modal('<h2>Clocks</h2><p class="small muted">Everyone\'s room follows at once. Players already up keep the time they have left; the next bid on each uses the new rule.' + (s.lockRules && AU.v.status !== 'setup' ? ' The rules were locked at the start, so the history will say this changed after it.' : '') + '</p><form id="aur-ckf" class="aur-form">' + clockFields(s) +
       (s.nomMode === 'turns' ? durIn('nomT', s.nomSecs, 'Time for each turn to put a player up (0 = no limit)') : '') +
       '<p><button class="btn primary" id="aur-ckok">Save the clocks</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     var f = U.qs('#aur-ckf'); extFields(f);
