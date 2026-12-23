@@ -608,6 +608,8 @@ HW.filter((w) => w.games && w.games.length).forEach((w) => {
   ok(CC.every((x, i) => (!i || CC[i - 1].z <= x.z) && x.z >= 0), `close calls week ${w.n}: sorted by margin`);
   ok(CC.every((x) => { const low = E.CATS[x.c].low; return low ? x.vw < x.vl : x.vw > x.vl; }), `close calls week ${w.n}: the winner has the better number`);
   ok(CC.every((x) => w.games.some((g) => (g.a === x.win && g.b === x.lose) || (g.b === x.win && g.a === x.lose))), `close calls week ${w.n}: real matchups`);
+  ok(CC.every((x) => !w.games.some((g) => g.off && (g.a === x.win || g.b === x.win))), `close calls week ${w.n}: none from a matchup Fantrax scored differently`);
+  ok(CC.every((x) => { const m = / ([-\d.,]+) vs ([-\d.,]+) \(/.exec(DP.closeTxt(x)); return m && m[1] !== m[2]; }), `close calls week ${w.n}: the two numbers don't read as a tie`);
 });
 ['G', 'S'].forEach((kind) => {
   const pl = E.P.filter((p) => p.gm && (kind === 'G') === !!p.G).sort((a, b) => b.DV - a.DV).slice(0, 5);
