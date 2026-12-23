@@ -2,6 +2,7 @@
 //   PW_PATH=... node tools/test/quick_check.js            all three parts (about a minute)
 //   PW_PATH=... node tools/test/quick_check.js needs      one part alone (needs, view or jump)
 // needs: the card's lines against the pages they link to, for every team; made-up rosters for the lines no team has today
+// jump:  what the search finds for things people type, the keys, recents, actions, on a desk and a phone
 // view:  the panel's numbers against the player page for 40 random players, how fast it opens on a slow phone, how it closes
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
@@ -208,6 +209,64 @@ PARTS.view = async (open) => {
   const ms = (await page.evaluate(() => _t)).sort((a, b) => a - b), load = require('os').loadavg()[0] / require('os').cpus().length;
   // a busy machine slows the page more than the throttling does: the limit then grows with the load
   ok(ms.length === 9 && ms[4] < 100 * Math.max(1, load), 'view: from tap to picture, 4x slower: ' + ms[4] + ' ms in the middle of nine (' + ms.join(', ') + '; load ' + load.toFixed(1) + ' per core)');
+};
+
+PARTS.jump = async (open) => {
+  let page = await open(DESK, null);
+  await page.goto(URL + 'standings'); await page.waitForSelector('.page-head'); await page.evaluate(() => DP.closePicker());
+  // [typed, the first result, or any result when it starts with ~]
+  const T = [['cap', 'Contracts & Cap'], ['salary', 'Contracts & Cap'], ['waivers', '~Free Agents'], ['score', 'Live Scoreboard'], ['trade machine', 'Trade Machine'], ['go to the trade machine', 'Trade Machine'], ['who is hot', '~Hot & Cold'],
+    ['what needs me today', 'Dashboard'], ['watchlist', '~Prospect Radar'], ['standings', 'Standings'], ['standigns', 'Standings'], ['compre', 'Compare'], ['world juniors', 'World Juniors'], ['punt', 'Punt Planner'], ['kalam', 'Kalamazoo Kangaroo'], ['kangaro', 'Kalamazoo Kangaroo'],
+    ['switch team', '~Pick your team'], ['switch to colganites', 'Switch to Colganites'], ['dark mode', 'Light mode'], ['theme', 'Light mode'], ['settings', '~Customize the site'], ['favorite', '~Add this page to favorites']];
+  const got = await page.evaluate((T) => T.map((t) => DP.jumpFind(t[0]).map((x) => (x.p ? x.p.n : x.label))), T);
+  const miss = T.map((t, i) => (t[1][0] === '~' ? got[i].indexOf(t[1].slice(1)) >= 0 : got[i][0] === t[1]) ? null : t[0] + ' → ' + got[i].slice(0, 3).join(', ')).filter(Boolean);
+  ok(!miss.length, 'jump: ' + T.length + ' things people type find the page, team or action', miss);
+  // players: 60 of them without their accents, with a slip in the last name, by last name + club
+  const pl = await page.evaluate(() => {
+    const E = DP.E, bad = [], plain = DP.jumpNorm, L = E.P.filter((p) => p.gm), has = (q, p, n) => DP.jumpFind(q).filter((x) => x.p).slice(0, n).some((x) => x.p === p);
+    const accents = E.P.filter((p) => /[^\x00-\x7f]/.test(p.n)); accents.slice(0, 40).forEach((p) => { if (!has(plain(p.n), p, 3)) bad.push(plain(p.n)); });
+    for (let i = 0; i < 40; i++) {
+      const p = L[Math.floor(Math.random() * L.length)], w = plain(p.n).split(' '), a = w.pop();
+      if (!has(p.n, p, 3)) bad.push(p.n);
+      if (a.length > 5) { const k = 2 + Math.floor(Math.random() * (a.length - 3)), swap = a.slice(0, k) + a[k + 1] + a[k] + a.slice(k + 2), drop = a.slice(0, k) + a.slice(k + 1); [swap, drop].forEach((s) => { if (!has(w[0] + ' ' + s, p, 5)) bad.push(w[0] + ' ' + s + ' (' + p.n + ')'); }); }
+    }
+    const slaf = ['Slafkovsky', 'Slafkovský', 'slafkovski', 'SLAFKOVSKY'].map((q) => (DP.jumpFind(q)[0] || {}).p).map((p) => (p ? plain(p.n) : ''));
+    return { bad, n: accents.length, slaf: slaf.every((s) => s === 'juraj slafkovsky') };
+  });
+  ok(!pl.bad.length && pl.slaf, 'jump: players found without accents and with a letter wrong, missing or swapped', pl.bad);
+  // keys
+  const st = () => page.evaluate(() => ({ open: document.querySelector('#gresults').classList.contains('open'), foc: document.activeElement.id, sel: (document.querySelector('#gresults [aria-selected="true"]') || {}).innerText || '', act: document.querySelector('#gsearch').getAttribute('aria-activedescendant'), exp: document.querySelector('#gsearch').getAttribute('aria-expanded'), hash: location.hash, heads: [...document.querySelectorAll('#gresults .shead')].map((x) => x.textContent), txt: document.querySelector('#gresults').innerText, modal: document.querySelector('#modal-bg').classList.contains('open'), y: scrollY }));
+  await page.keyboard.press('/'); await page.waitForTimeout(100); let s = await st(); ok(s.open && s.foc === 'gsearch' && s.exp === 'true' && /Pick your team/.test(s.txt), 'jump: "/" opens it, with a few actions when nothing was opened yet', s);
+  await page.keyboard.press('Escape'); s = await st(); ok(!s.open && s.foc !== 'gsearch', 'jump: Escape closes it');
+  await page.keyboard.press('Control+k'); await page.keyboard.type('hughes'); await page.waitForTimeout(150); s = await st(); const first = s.sel;
+  await page.keyboard.press('ArrowDown'); const s2 = await st(); await page.keyboard.press('ArrowUp'); const s3 = await st(); await page.keyboard.press('ArrowUp'); const s4 = await st();
+  ok(/Hughes/.test(first) && s.act === 'gopt0' && s2.act === 'gopt1' && s2.sel !== first && s3.sel === first && s4.act !== 'gopt0', 'jump: Ctrl+K, and the arrow keys move through the results', [s.act, s2.act, s3.act, s4.act]);
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForTimeout(250); s = await st(); ok(s.modal && !s.open && s.hash === '#/standings', 'jump: Enter on a player opens the quick view', s);
+  await page.keyboard.press('Control+k'); await page.waitForTimeout(200); s = await st(); ok(!s.modal && s.open && s.foc === 'gsearch' && s.heads[0] === 'Recently opened' && /Hughes/.test(s.txt), 'jump: Ctrl+K closes the panel first; the player is under "Recently opened"', s);
+  await page.keyboard.type('punt'); await page.keyboard.press('Enter'); await page.waitForTimeout(500); s = await st(); ok(s.hash === '#/punt', 'jump: Enter opens a page', s.hash);
+  await page.reload(); await page.waitForSelector('.page-head'); await page.keyboard.press('/'); await page.waitForTimeout(150); s = await st(); ok(/^\s*Recently opened\s+🎯?[^]*Punt Planner[^]*Hughes/i.test(s.txt), 'jump: recents are kept, newest first', s.txt.slice(0, 120));
+  // the field itself: "/" typed in it (or in any other field) is a letter
+  await page.keyboard.type('a/b'); ok(await page.evaluate(() => document.querySelector('#gsearch').value === 'a/b'), 'jump: "/" typed in a field stays a letter');
+  // actions
+  const act = async (q) => { await page.evaluate(() => { const i = document.querySelector('#gsearch'); i.blur(); i.value = ''; }); await page.keyboard.press('Control+k'); await page.keyboard.type(q); await page.waitForTimeout(120); await page.keyboard.press('Enter'); await page.waitForTimeout(600); return st(); };
+  await act('light mode'); ok(await page.evaluate(() => document.documentElement.dataset.theme === 'light'), 'jump: light mode'); await act('dark mode'); ok(await page.evaluate(() => document.documentElement.dataset.theme === 'dark'), 'jump: dark mode');
+  await act('switch to colganites'); ok(await page.evaluate(() => DP.state.team === 'CGN'), 'jump: switch to a team');
+  await act('switch team'); ok(await page.evaluate(() => document.querySelector('#picker-bg').classList.contains('open')), 'jump: switch team opens the team picker'); await page.keyboard.press('Escape');
+  s = await act('compare makar and quinn hughes'); ok(/^#\/compare\?ids=/.test(s.hash) && await page.evaluate(() => /Makar/.test(document.querySelector('#main').innerText) && /Hughes/.test(document.querySelector('#main').innerText)), 'jump: "compare makar and quinn hughes"', s.hash);
+  s = await act('trade for mcdavid'); ok(/^#\/(trade|finder)\?/.test(s.hash), 'jump: "trade for mcdavid"', s.hash);
+  await act('watch makar'); ok(await page.evaluate(() => DP.watch.has(DP.watchKey(DP.E.P.find((p) => p.n === 'Cale Makar')))), 'jump: "watch makar"');
+  await act('customize the site'); ok(await page.evaluate(() => { const d = document.querySelector('.mp-cust'); return !!d && d.open; }), 'jump: customize opens the settings on My Page');
+  await act('turn the player quick view off'); ok(await page.evaluate(() => DP.quickMode() === 'card'), 'jump: turn the quick view off');
+
+  // phone: the box says what it is, a tap opens the overlay, a tap on a result
+  page = await open(PHONE, 'ROO');
+  await page.goto(URL + 'standings'); await page.waitForSelector('.page-head');
+  ok(await page.evaluate(() => { const i = document.querySelector('#gsearch'), r = i.getBoundingClientRect(); return /Jump/.test(i.placeholder) && r.width > 90 && r.height >= 32 && getComputedStyle(i, '::placeholder').color !== 'rgba(0, 0, 0, 0)' && parseFloat(getComputedStyle(i).fontSize) >= 16; }), 'jump: on a phone the box is labelled and big enough (no zoom on focus)');
+  await page.tap('#gsearch'); await page.keyboard.type('makar'); await page.waitForTimeout(250);
+  const g = await page.evaluate(() => { const r = document.querySelector('#gresults').getBoundingClientRect(), b = document.querySelector('#gresults button').getBoundingClientRect(); return { l: r.left, r: innerWidth - r.right, h: b.height, sw: document.documentElement.scrollWidth - innerWidth }; });
+  ok(g.l >= 0 && g.r >= 0 && g.h >= 44 && g.sw <= 0, 'jump: results fit a phone, rows big enough to tap', g);
+  await page.tap('#gresults button'); await page.waitForTimeout(300); s = await st(); ok(s.modal && !s.open, 'jump: a tap on a player opens the quick view');
+  await page.goBack(); await page.waitForTimeout(300); s = await st(); ok(!s.modal && s.hash === '#/standings', 'jump: Back closes it');
 };
 
 (async () => {

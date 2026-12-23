@@ -3023,3 +3023,22 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   roster, healthy first; and the last finished week put back to the night it ended (flow, player lines, regrets; also an
   estimated score, games still on, and a second missing day). check_avail.py: a game whose stats aren't in is nobody's
   missed game, one that is in still counts, and a week that can't be read says nothing (it used to count as missed).
+
+## What needs me today, player quick view, jump anywhere (2026-12-23)
+- **assets/js/needs.js**: `DP.needs(team)` → { items, notes, next }, `DP.needsCard(team)` (your own team only; first card on the home
+  page and, under the header, on your Team Hub; also a My Page widget). Reads `E.lineupCheck` (kept by `DP.lineupChk` while no
+  slot changes), `DP.irCheck`, `E.teamCap`, `E.graduation`, `DP.wjcTodo` and score.json's `live.sg`. `items` are decisions, most
+  urgent first (rank); `notes` are facts nobody can act on now (past the graduation limit, World Juniors). A line with `sec` opens
+  the Team Hub on that card, whatever view was used last. The week in progress is locked, so it is never on the list. The home
+  page's hero keeps games today, the best pickup and the deadline (the old to-do list is still there if the card can't be made).
+- **assets/js/quick.js**: `DP.quickOpen(id, event)` is what a tap on a `[data-pid]` name calls (app.js); `DP.quickView` draws the
+  panel, a class (`qv`) on the site's own dialog, so Escape, Back, the focus trap and `inert` are `ui.modal`'s. Its numbers come
+  from functions shared with the player page in player.js: `DP.seasonLine`, `DP.catFmt`, `DP.injLine`, `DP.dvRankText` (place in
+  dynasty value among all players and at the position, new on the player page too), plus `DP.formLine` and `DP.nextGames`.
+  Settings: `dp_quick` panel | card | page, `dp_quickEnter`. `DP.watchKey(p)`: the Radar's key for a prospect, the site id for
+  anyone else (the Watchlist tab has its own table for NHL players, with the dynasty value on the day they were starred).
+- **assets/js/jump.js**: the header search, moved out of app.js. `DP.jumpFind(text)` returns what the box lists; page names come
+  from the menu, their other words from `PAGE_WORDS` (app.js) and `MORE` (jump.js: add what people type here). A match in the name
+  beats one in the other words; letter slips (`DP.jumpSlips`: 1 for 4 to 6 letters, 2 for 7 or more) only count when fewer than
+  two things match as typed. Orders: "compare a and b", "trade for a", "watch a", "switch to a team".
+- Test: `node tools/test/quick_check.js` (parts `needs`, `view`, `jump`; about a minute).

@@ -1755,4 +1755,10 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
   .qv-grab { display: block; width: 42px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .modal-bg.qv.qv-in .modal { animation: none; } }
+/* jump anywhere: the search box says what it is on a phone too */
+.search #gsearch { padding-left: 30px; }   /* clear of the magnifier: a later rule for all fields had taken this away */
+.search #gsearch::placeholder { color: var(--muted); opacity: 1; }
+.search .results { max-height: 70vh; max-height: 70dvh; }
+.search .results button > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+@media (pointer: coarse) { .search .results button { min-height: 44px; } .search #gsearch { min-height: 38px; font-size: 16px; } }   /* 16px: an iPhone zooms the page into a smaller field */
 /* ===== needs / quick view / jump: end ===== */

@@ -72,7 +72,7 @@
   var enterAt = 0;
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.closest && e.target.closest('[data-pid]')) enterAt = Date.now(); }, true);
   DP.quickOpen = function (id, ev) {
-    var m = DP.quickMode(), key = !!ev && ev.detail === 0 && Date.now() - enterAt < 800;
+    var m = DP.quickMode(), key = !!ev && (ev.key === 'Enter' || ev.detail === 0 && Date.now() - enterAt < 800);   // {key: 'Enter'}: picked in the search box
     if (m === 'page' || (key && U.store.get('quickEnter', false))) DP.go('player', id);
     else if (m === 'card') DP.openPlayer(id);
     else DP.quickView(id);
