@@ -2097,7 +2097,7 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
 .aur-calls { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 10px; }
 .aur-call { border: 1px solid var(--line2); border-left: 4px solid var(--good); border-radius: var(--r-lg); padding: 10px 12px; min-width: 0; }
 .aur-call.todo { border-left-color: var(--warn); }
-@keyframes plHere { from { background: color-mix(in srgb, var(--accent) 28%, transparent); } } .pl-here { animation: plHere 1.6s ease-out; }
+@keyframes plHere { from { background: color-mix(in srgb, var(--accent) 28%, transparent); } } .pl-here { animation: plHere 1.6s ease-out; } #pl-gone { min-height: 28px; vertical-align: middle; }
 .aur-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 6px; }
 .aur-opts .btn { min-height: 36px; font-variant-numeric: tabular-nums; }
 .aur-opts .btn.on, .aur-pb .btn.on { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
