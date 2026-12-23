@@ -328,6 +328,7 @@ table.t th.sortable:hover { color: var(--ink); }
 table.t th.sorted { color: var(--accent); }
 table.t th.num { text-align: right; }
 table.t td { padding: var(--row-y) 8px; border-bottom: 1px solid var(--line2); vertical-align: middle; }
+@media (max-width: 700px) { :where(body:not(.fxapp)) table.t :is(th, td) { padding-left: 6px; padding-right: 6px; } }   /* the room goes to the names (.pct below) */
 table.t tbody tr:hover td { background: color-mix(in srgb, var(--card2) 70%, transparent); }
 table.t tr.mine td { background: var(--mine); }
 /* a table that fits its card (app.js edgeFade) lets its header stay in view under the top bar while you scroll the page */
@@ -680,7 +681,7 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 /* phones: two tidy lines, the name, then position, NHL team and age (the position tag in front took a fifth of the column) */
 @media (max-width: 700px) {
   .pc > .pos { display: none; } .ph-pos { display: inline; }
-  .pc > .pct > .plink { line-height: 1.25; } td .pc > .pct { min-width: 8.2em; }
+  .pc > .pct > .plink { line-height: 1.25; } td .pc > .pct { min-width: 9.2em; } #tj-ir td .pc > .pct, .fxapp td .pc > .pct { min-width: 8.2em; }
   .pc > .pct > .psub { display: block; font-size: var(--fs-xs); line-height: 1.35; }
 }
 
