@@ -50,16 +50,20 @@
     var E = DP.E, out = [], now = E.now(), wk = X.wi !== null ? E.weeks[X.wi] : null, L = DP.league, week = U.wk(wk);
     var add = function (lv, to, t, say) { out.push({ lv: lv, to: to, t: t, say: say || '' }); }, team = function (t) { return U.teamChip(t, { link: 1 }); };
     var names = function (a) { return andList(a.map(function (p) { return p.n; })); }, links = function (a) { return andList(a.map(function (p) { return ui.plink(p); })); };
+    // once the season is over, this season's cap, IR slots and staying up or down are behind everybody: nothing to write to a manager about
+    var over = E.seasonOver();
     X.teams.forEach(function (r) {
-      if (r.space < 0) add(2, r.t, team(r.t) + ' is <b>' + U.m(-r.space) + ' over the cap</b>.', 'Your team is ' + U.m(-r.space) + ' over the ' + DP.sy(0) + ' cap. Please get under it.');
+      if (r.space < 0 && !over) add(2, r.t, team(r.t) + ' is <b>' + U.m(-r.space) + ' over the cap</b>.', 'Your team is ' + U.m(-r.space) + ' over the ' + DP.sy(0) + ' cap. Please get under it.');
       if (r.ar > X.lim) add(2, r.t, team(r.t) + ' has <b>' + r.ar + ' players</b> on Active + Bench; the limit is ' + X.lim + '.', 'You have ' + r.ar + ' players on your active roster and bench; the limit is ' + X.lim + '.');
     });
     X.late.forEach(function (tr) { add(2, null, '<b>A trade after the deadline:</b> ' + tr.teams.map(function (t) { return team(t); }).join(' and ') + ', ' + esc(U.moveDate(tr)) + '.'); });
     // the graduation rule: on the active roster at graduation or promoted since = he stays up (gradNote; L.grads from the build)
-    X.gradBad.forEach(function (x) {
+    if (!over) X.gradBad.forEach(function (x) {
       var g = x.g; add(2, x.t, team(x.t) + ': ' + ui.plink(x.p) + ' <b>is in the minors, but has to stay up</b>. He graduated ' + (g[0] ? U.date(new Date(g[0] + 'T12:00:00Z')).replace(/,.*/, '') : 'before the season') + ' and has been on the active roster since.', x.p.n + ' has graduated and has been on your active roster since, so he can\'t go back to the minors. Please move him up or release him.');
     });
-    X.lineups.forEach(function (r) {
+    // (from two weeks before the lock on: in July every team was told that its goalies would miss the minimum in week 1)
+    var lk = X.wi !== null && E.lockTime(X.wi), near = !lk || lk - now < 14 * 864e5;
+    if (near) X.lineups.forEach(function (r) {
       var c = r.c, lock = wk && E.lockTime(X.wi) ? U.leagueTime(E.lockTime(X.wi), { weekday: 'short', month: 'short', day: 'numeric' }) : '', w = [], m = [];
       if (!c) { w.push('no lineup set'); m.push('no lineup is set'); } else {
         if (c.hurt.length) { w.push('starting ' + links(c.hurt) + ', injured'); m.push(names(c.hurt) + (c.hurt.length > 1 ? ' are' : ' is') + ' injured'); }
@@ -69,14 +73,14 @@
       if (w.length) add(!c || c.gFailSet > 0.3 ? 1.5 : 1, r.t, team(r.t) + ': ' + w.join('; ') + '.', week + ' locks ' + lock + '. In the lineup you have now, ' + m.join('; ') + '.');
     });
     // prospects a few games short of graduating: the last days to choose where he spends the rest of the season
-    X.soon.forEach(function (x) {
+    if (!over) X.soon.forEach(function (x) {
       var g = x.left + ' NHL game' + (x.left > 1 ? 's' : ''), up = x.p.fs === 'A' || x.p.fs === 'R';
       add(1, x.t, team(x.t) + ': ' + ui.plink(x.p) + ' graduates in ' + g + (up ? ', on the active roster: after that he can\'t go down.' : ', in the minors: he can stay there, but once promoted he stays up.'),
         x.p.n + ' graduates in ' + g + '. ' + (up ? 'He\'s on your active roster: once he graduates he can\'t go back to the minors this season.' : 'He can stay in the minors after that, but once you promote him he can\'t go back down this season.'));
     });
     // in an IR slot, but on no injury list: one line and one message for each team (they stood in one line without a message, and
     // the text for the chat left them out)
-    if (X.asOf) E.teams.forEach(function (t) {
+    if (X.asOf && !over) E.teams.forEach(function (t) {
       var a = X.irHealthy.filter(function (x) { return x.t === t; }).map(function (x) { return x.p; }), s = a.length > 1; if (!s && !a.length) return;
       add(1, t, team(t) + ': ' + links(a) + (s ? ' are' : ' is') + ' in an IR slot, but not on the injury list.', names(a) + (s ? ' are in IR slots' : ' is in an IR slot') + ', but not on the injury list (Daily Faceoff, ' + U.date(new Date(X.asOf + 'T12:00:00Z')) + '). If ' + (s ? 'they\'re' : 'he\'s') + ' healthy, please take ' + (s ? 'them' : 'him') + ' off IR.');
     });
@@ -93,7 +97,7 @@
     var lastW = (L.hist || []).slice(-1)[0];
     X.gmiss.filter(function (x) { return lastW && x.n === lastW.n; }).forEach(function (x) { add(0, x.t, team(x.t) + ' had ' + x.g + ' goalie game' + (x.g === 1 ? '' : 's') + ' in week ' + x.n + ' and lost ' + esc(E.gMinLabel()) + ': <a href="' + U.hash('live', null, { w: x.n }) + '" aria-label="box score of week ' + x.n + '">box score</a>.'); });
     // under the cap only as long as somebody is on IR: nothing to rule on, something to know (the Trade Deadline's "with IR back")
-    if (!E.seasonOver()) X.teams.forEach(function (r) {
+    if (!over) X.teams.forEach(function (r) {
       var c = r.space < 0 ? null : E.capWithIR(r.t); if (!c || c.low > -0.0005) return;
       add(0, r.t, team(r.t) + ' has ' + U.m(r.space) + ' of cap space now, but would be <b>' + U.m(-c.low) + ' over</b> once ' + links(c.back.map(function (x) { return x.p; })) + (c.back.length > 1 ? ' are' : ' is') + ' back from IR. Not against a rule today.');
     });
@@ -121,7 +125,7 @@
         DP.statTile('Roster over ' + X.lim, String(X.teams.filter(function (r) { return r.ar > X.lim; }).length), 'Active + Bench') +
         DP.statTile('Goalie minimum misses', String(X.gmiss.length), 'this season (' + X.minGP + ' GP a week)') +
         DP.statTile('IR, not on injury list', X.asOf ? String(X.irHealthy.length) : '–', X.asOf ? 'Daily Faceoff ' + U.date(new Date(X.asOf + 'T12:00:00Z')) : 'injury list') +
-        DP.statTile('Graduated MNR', String(X.grads.length), 'stay at $0 this season') +
+        DP.statTile('Graduated MNR', String(X.grads.length), E.seasonOver() ? 'an ELC to sign this summer, or dropped' : 'stay at $0 this season') +
         DP.statTile('Trades after deadline', String(X.late.length), E.deadlineText() || 'no deadline set') + '</div>';
       if (stale) h += '<div class="callout warn"><b>To do: the Fantrax API key.</b> The cap and roster checks here use Fantrax\'s rosters from ' + esc(U.fxText()) + ', the last time Fantrax answered: ' + (flags ? '' : 'no team was over the cap or the roster limit then, but ') + 'moves since then aren\'t checked. Fantrax\'s league API has needed a key since Dec 16: save it as the GitHub secret <code>FANTRAX_API_KEY</code> (steps in <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/COMMISSIONER.md" target="_blank" rel="noopener">docs/COMMISSIONER.md</a>) and the next refresh brings everything up to date.</div>';
       else if (!flags) {
@@ -136,7 +140,7 @@
         (X.gmiss.length ? '<ul class="list-plain">' + X.gmiss.map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right small muted">week ' + x.n + ' · ' + x.g + ' goalie GP · <a href="' + U.hash('live', null, { w: x.n }) + '" aria-label="box score of week ' + x.n + '">box score</a></span></li>'; }).join('') + '</ul>' : '<p class="small muted">None this season.</p>') + '</div>';
       h += '<div class="card"' + fold(!X.asOf ? 'The injury list didn\'t load' : !X.irHealthy.length ? 'Nobody' : X.irHealthy.slice(0, 3).map(function (x) { return x.p.n; }).join(', ') + (X.irHealthy.length > 3 ? ' and ' + (X.irHealthy.length - 3) + ' more' : '')) + '><h2>In an IR slot, not on the injury list</h2><div class="hint">IR slots take a player\'s salary off this season\'s cap. These players aren\'t on Daily Faceoff\'s injury lists' + (X.asOf ? ' (' + esc(U.date(new Date(X.asOf + 'T12:00:00Z'))) + ')' : '') + ': healthy, or the list hasn\'t caught up.</div>' +
         (!X.asOf ? '<p class="small muted">The injury list didn\'t load, so this can\'t be checked.</p>' : X.irHealthy.length ? '<ul class="list-plain">' + X.irHealthy.map(function (x) { return '<li>' + ui.pcell(x.p, { pos: 1 }) + '<span class="u-right small muted">' + U.teamLabel(x.t) + ' · ' + U.m(x.p.sal26) + ' off the cap</span></li>'; }).join('') + '</ul>' : '<p class="small muted">Every IR slot holds a player on the injury list.</p>') + '</div>';
-      h += '<div class="card"' + fold(!X.grads.length ? 'None yet' : X.grads.length + ', at $0 for the rest of this season' + (X.gradBad.length ? '; ' + X.gradBad.length + ' went back down' : '')) + '><h2>MNR players past the graduation line</h2><div class="hint">' + esc(E.RULES.gradNote || '') + (X.gradLog && X.grads.length && !X.gradBad.length ? ' <b>Checked against each night\'s rosters: nobody has gone back down.</b>' : '') + '</div>' +
+      h += '<div class="card"' + fold(!X.grads.length ? 'None yet' : X.grads.length + (E.seasonOver() ? ', an ELC to sign this summer' : ', at $0 for the rest of this season') + (X.gradBad.length ? '; ' + X.gradBad.length + ' went back down' : '')) + '><h2>MNR players past the graduation line</h2><div class="hint">' + esc(E.RULES.gradNote || '') + (X.gradLog && X.grads.length && !X.gradBad.length ? ' <b>Checked against each night\'s rosters: nobody has gone back down.</b>' : '') + '</div>' +
         (X.grads.length ? '<ul class="list-plain">' + X.grads.map(function (x) { return '<li>' + ui.pcell(x.p, { pos: 1 }) + '<span class="u-right small muted">' + U.teamLabel(x.t) + ' · ' + x.p.cgp + '/' + x.p.gradThr + ' GP · ' + esc((DP.SLOT_NAME || {})[x.p.fs] || x.p.fs || '') + '</span></li>'; }).join('') + '</ul>' : '<p class="small muted">None yet.</p>') + '</div>';
       var bad = X.lineups.filter(function (r) { return !r.c || r.c.gFailSet > 0.12 || r.c.hurt.length || r.c.dead.length; });
       h += '<div class="card"' + fold(X.wi === null ? 'No locks left' : bad.length ? bad.length + (bad.length === 1 ? ' team' : ' teams') + ' to look at' : 'Every team is ready') + '><h2>Next lock: lineups</h2><div class="hint">' + (X.wi !== null ? esc(DP.lockText(X.wi).replace(/^l/, 'L')) + '. Teams with no Fantrax lineup, injured or idle starters, or a real risk of missing the goalie minimum.' : 'No locks left.') + '</div>' +

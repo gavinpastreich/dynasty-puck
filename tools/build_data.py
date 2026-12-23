@@ -168,6 +168,17 @@ def landing_age(pid, days, today=None, window=None):
     return 0.9 if dob >= W["born"] else days
 
 
+def career_games(landing, season=SEASON_ID):
+    """(NHL games before this season, NHL games this season) from the season lines of a player's NHL page. The page also has
+    a career total, but the NHL updates it hours after the season lines (2026-12-20: a game behind for 37 players, so a
+    player could graduate a night late)."""
+    n = [0, 0]
+    for s in landing.get("seasonTotals") or []:
+        if s.get("gameTypeId") == 2 and s.get("leagueAbbrev") == "NHL":
+            n[s.get("season") == season] += s.get("gamesPlayed") or 0
+    return n[0], n[1]
+
+
 NICK = {
     "matt": "matthew", "mitch": "mitchell", "alex": "alexander", "zach": "zachary", "nick": "nicholas",
     "mike": "michael", "jake": "jacob", "josh": "joshua", "max": "maxim", "sam": "samuel", "tom": "thomas",
@@ -185,6 +196,51 @@ NICK = {
     "pytor": "petr", "mathew": "matthew", "tommy": "thomas", "mikey": "michael", "jeff": "jeffrey",
     "timmy": "timothy", "charlie": "charles", "billy": "william", "bill": "william", "teddy": "theodore", "zachery": "zachary", "joshua": "joshua", "jacob": "jacob",
 }
+
+
+def read_published(name, keys):
+    """{key: value} of the "DP.<key>=<JSON>;" lines in a published data file (data/<name>.js), {} when it can't be read."""
+    out = {}
+    try:
+        with open(os.path.join(OUT, name + ".js"), encoding="utf-8") as f:
+            for line in f:
+                m = re.match(r"(?:window\.DP=window\.DP\|\|\{\};)?DP\.(\w+)=(.*);$", line.rstrip("\n"))
+                if m and m.group(1) in keys:
+                    out[m.group(1)] = json.loads(m.group(2))
+    except (OSError, ValueError) as e:
+        print(f"  ! data/{name}.js from the last build not read: {e}")
+        return {}
+    return out
+
+
+@functools.lru_cache(maxsize=1)
+def last_build():
+    """What the last build published, before this one writes over it: {"players": {app id: player}, "car": {app id: older
+    career lines}, "nhl": the NHL part (this season's only), "picks": {overall pick: this summer's draftee}}. One player page or
+    one team's schedule that doesn't come (a time-out, "too many requests") would otherwise be published as a player with 0
+    career games or a team without games, and nothing else notices: the data gate only sees big drops."""
+    L = read_published("league", ("meta", "nhl", "players"))
+    same = (L.get("meta") or {}).get("seasonId") == SEASON_ID
+    P = read_published("prospects", ("prospects",)).get("prospects") or {}
+    return {"players": {p["id"]: p for p in L.get("players") or []}, "car": read_published("career", ("careerOld",)).get("careerOld") or {},
+            "nhl": (L.get("nhl") or {}) if same else {}, "same": same, "picks": {r["ov"]: r for r in P.get(f"draft{_y0}") or []}}
+
+
+def page_from_last(p, last):
+    """The fields of a player's NHL page as the last build had them (tonight's didn't come). His career games before
+    this season (`cgp_pre`) are the last build's too, so main() adds the ones he has played by tonight. False when the last
+    build had no page either."""
+    o = last["players"].get(p["id"])
+    if not o or o.get("cgps") or not o.get("dob") or o.get("nhl") != p.get("nhl"):
+        return False
+    for k in ("cgp", "dob", "sh", "ht", "wt", "nat", "nt", "slug"):
+        p[k] = o.get(k)
+    p["hs"] = o.get("hs") or 0
+    if o.get("dr"):
+        p["dr"] = o["dr"]
+    p["car"] = (last["car"].get(p["id"]) or []) + (o.get("car") or [])
+    p["cgp_pre"] = int(p["cgp"] - (o.get("ytd") or [0])[0]) if last["same"] else int(p["cgp"])
+    return True
 
 
 def fix_text(s):
@@ -636,9 +692,11 @@ def name_index(bios):
                       "team26": team if src != "bios" else None}
         idx[norm_name(name)].append(pid)
 
+    known["_gone"] = 0   # lists that didn't come
     for t in API.NHL_TEAMS:
         for src, fn in (("roster", API.roster), ("prospects", API.prospects)):
             d = fn(t) or {}
+            known["_gone"] += src == "roster" and not d.get("forwards")
             for grp in ("forwards", "defensemen", "goalies"):
                 for r in d.get(grp, []):
                     add(r["id"], r["firstName"]["default"] + " " + r["lastName"]["default"], r.get("positionCode"),
@@ -844,6 +902,12 @@ ROS_SEASON = int(os.environ.get("DP_ROS_SEASON", SEASON_ID))   # override only t
 # docs/BUILD_NOTES.md "Rest-of-season blend backtest"): 1-4% lower error than the old hand-set values
 ROS_K = {"PtD": 25, "G": 10, "A": 40, "PIM": 150, "SOG": 15, "STP": 30, "Hit": 20, "Blk": 45, "Tk": 20, "Cor": 50}
 ROS_K_G = {"W": 20, "GAA": 20, "SV": 20, "SHO": 20}
+# ... and fewer for a skater with little NHL history, whose preseason number is closer to a guess: k x (0.25 + 0.75 x his
+# NHL games over the last three seasons / 120), all of k from 120 games on. Tested 2026-12-23 (tools/research/
+# young_k.py), error against the same k for everyone: chosen on the locks of weeks 2-7, scored on weeks 9-12's locks and
+# every game after them 0.993 (0.988-0.997); skaters under 120 games 0.977 (0.965-0.989); the same rule on 2024-25 and
+# 2025-26 (a stand-in preseason projection) 0.986 and 0.985. Halving k for everyone is worse: veterans' numbers are good.
+ROS_K_NEW = (0.25, 120)
 # goals evidence = 0.3 x goals so far + 0.7 x shots so far x his normal shooting % (goals / shots over the last three NHL
 # seasons, pulled toward last season's rate for his position with SH_PRIOR shots: the Buy Low / Sell High norm). Shots
 # carry most of the signal and goals are mostly shooting luck early on. Fitted 2026-12-12 (tools/research/
@@ -1297,6 +1361,10 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
         rows = [r for s_, r in (sk_hist.get(nid) or {}).items() if ROS_SEASON - 30003 <= s_ < ROS_SEASON]
         return (sum(r["g"] for r in rows) + lg_sh[is_d] * SH_PRIOR) / (sum(r["sog"] for r in rows) + SH_PRIOR)
 
+    def k_share(nid):   # ROS_K_NEW: the share of k his preseason number gets
+        gp3 = sum(r["gp"] for s_, r in (sk_hist.get(nid) or {}).items() if ROS_SEASON - 30003 <= s_ < ROS_SEASON)
+        return min(1.0, ROS_K_NEW[0] + (1 - ROS_K_NEW[0]) * gp3 / ROS_K_NEW[1])
+
     # PROJ_LEVEL: what projected skaters have done so far against their preseason rates over the same games
     lvl_c = {c: cats.index(c) for c in PROJ_LEVEL}
     lvl_num, lvl_den, lvl_gp = {c: 0.0 for c in PROJ_LEVEL}, {c: 0.0 for c in PROJ_LEVEL}, 0
@@ -1402,7 +1470,8 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             new = [round(tot_gp, 1)]
             ev = ytd[1:]
             ev[1] = ROS_G_MIX * h["g"] + (1 - ROS_G_MIX) * h["sog"] * norm_sh(nid, p["pos"] == "D")
-            rr = [(ROS_K[cat] * base[c] + ev[c]) / (ROS_K[cat] + h["gp"]) for c, cat in enumerate(cats)]
+            kf = k_share(nid)
+            rr = [(ROS_K[cat] * kf * base[c] + ev[c]) / (ROS_K[cat] * kf + h["gp"]) for c, cat in enumerate(cats)]
             new += [round(r * tot_gp, 2) for r in rr]
             rates.append((p, rr, tot_gp, h["gp"]))
             ICE_GP[p["id"]] = (h["toi"] / h["gp"], h["pp"] / h["gp"])
@@ -1475,7 +1544,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             v = mu + sh * (r[c] - mu)
             p["p26"][c + 1] = round(v * tgp, nd) if total else round(v, nd)
     lvl_txt = ", ".join("%s x%.3f" % (c, v) for c, v in proj_lvl.items())   # (no nested quotes in f-strings: CI runs Python 3.11)
-    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {lvl_txt}, goalies goals/shot x{g_sv:.3f} GAA x{g_gaa:.3f}; rates pulled toward the category averages by {ROS_SHRINK}, toward players with the same ice time by {ROS_ICE}, goalies {ROS_SHRINK_G})")
+    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, less with little NHL history {ROS_K_NEW}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {lvl_txt}, goalies goals/shot x{g_sv:.3f} GAA x{g_gaa:.3f}; rates pulled toward the category averages by {ROS_SHRINK}, toward players with the same ice time by {ROS_ICE}, goalies {ROS_SHRINK_G})")
     log(f"  rest-of-season games: {n_mis[0]} injured players expected to miss {n_mis[1]:.0f} more games in all ("
         f"{'curves from ' + os.path.relpath(INJ_CURVES, ROOT) if curves else 'no injury curves'})")
     return n
@@ -2335,9 +2404,16 @@ def main():
     sk, gk, bios = nhl_history()
     idx, known = name_index(bios)
     used, how = set(), Counter()
+    last, gone = last_build(), known.pop("_gone")
+    if gone:
+        log(f"  ! {gone} NHL team rosters didn't come: players keep the NHL id of the last build")
     # rostered first so they get first claim on ambiguous names
     for p in sorted(players.values(), key=lambda p: (p["gm"] is None, -p["p26"][0])):
-        pid, src = match_player(p, idx, known, used)
+        was = (last["players"].get(p["id"]) or {}).get("nhl")
+        # (with a team's roster missing, a namesake could be the only one left to match)
+        pid, src = (was, "last build") if gone and was else match_player(p, idx, known, used)
+        if not pid and was and was not in used:
+            pid, src = was, "last build"
         if pid:
             p["nhl"] = pid
             used.add(pid)
@@ -2366,12 +2442,15 @@ def main():
             log(f"  ! this season's games for landing pages: {e}")
     need = [p for p in players.values() if p.get("nhl") and (p["gm"] or p["wv"] or p["s25"][0] > 0 or p["p26"][0] > 0 or p["nhl"] in cur_gp)]
     lands = API.get_many([(f"{API.WEB}/player/{p['nhl']}/landing", f"landing_{p['nhl']}", landing_age(p["nhl"], 7)) for p in need], workers=10)
-    leagues = Counter()
+    leagues, kept = Counter(), 0
     for p, d in zip(need, lands):
+        if (not d or not d.get("birthDate")) and page_from_last(p, last):   # (a page without its fields is no page either)
+            kept += 1
+            continue
         if not d:
             continue
-        ct = (d.get("careerTotals") or {}).get("regularSeason") or {}
-        p["cgp"] = int(ct.get("gamesPlayed") or 0)
+        p["cgp_pre"], now = career_games(d)
+        p["cgp"] = p["cgp_pre"] + now
         p["dob"] = d.get("birthDate")
         p["sh"] = d.get("shootsCatches")
         p["ht"] = d.get("heightInInches")
@@ -2401,7 +2480,7 @@ def main():
                 car.append([s["season"], lg, team, s.get("gamesPlayed", 0), s.get("goals") or 0, s.get("assists") or 0,
                             s.get("points") or 0, s.get("pim") or 0])
         p["car"] = car
-    log(f"Landing pages: {sum(1 for d in lands if d)}/{len(need)}")
+    log(f"Landing pages: {sum(1 for d in lands if d)}/{len(need)}" + (f"; {kept} of the missing ones as the last build had them" if kept else ""))
     missing_cgp = [p for p in need if "cgp" not in p]
     for p in missing_cgp:
         if p["gm"]:
@@ -2409,7 +2488,7 @@ def main():
     # players that never reached a landing page: career GP = 0 unless they played in 2025-26
     for p in players.values():
         if "cgp" not in p:
-            p["cgp"] = int(p["s25"][0])
+            p["cgp"] = p["cgp_pre"] = int(p["s25"][0])
             p["cgps"] = "est"
 
     # ---- NHL bulk history per player
@@ -2571,6 +2650,10 @@ def main():
             home = g["homeTeam"]["abbrev"] == t
             opp = g["awayTeam"]["abbrev"] if home else g["homeTeam"]["abbrev"]
             rows.append([day, opp, 1 if home else 0])
+        old = (last["nhl"].get("sched") or {}).get(t) or []
+        if len(rows) < 0.9 * len(old):
+            log(f"  ! {t}: {len(rows)} games on the schedule the NHL sent, {len(old)} in the last build: the last one kept")
+            rows = old
         sched[t] = rows
     log(f"NHL schedule: games per team {Counter(team_games.values())}")
     outside = sum(1 for t, rows in sched.items() for r in rows
@@ -2594,24 +2677,27 @@ def main():
             tstr["UTA"] = tstr["ARI"]
     except Exception as e:
         log(f"  ! team strength fetch failed: {e}")
+    if len(tstr) < len(last["nhl"].get("str") or {}):   # last season's numbers: the same as last night's
+        tstr = last["nhl"]["str"]
 
-    opp = opponent_factors()
+    opp = opponent_factors() or last["nhl"].get("opp")
     attach_depth(players)
     today = league_today()
     avail, avail_long, avail_inj = availability(players, sched, season_start, weeks, today) if ROS_SEASON == SEASON_ID else ({}, {}, {})
     NROS["date"] = nhl_roster_flags(players, today) if ROS_SEASON == SEASON_ID else None
     ros_n = season_to_date(players, sk, cor_est, sched, season_start, avail, avail_long, avail_inj)
-    # an estimated career (no landing page) counts at least this season's games
+    # career games run through the same night as his season line (a player page read during tonight's games, or a copy a few
+    # days old, doesn't); an estimated career (no landing page) counts at least this season's games
     for p in players.values():
-        if p.get("cgps") == "est" and p.get("ytd") and p["ytd"][0] > 0:
-            p["cgp"] = int(p["s25"][0] + p["ytd"][0])
+        if ROS_SEASON == SEASON_ID and p.get("ytd"):
+            p["cgp"] = int(p["cgp_pre"] + p["ytd"][0])
     form = recent_form(players, cor_est)
     score, hist = weekly_results(players, weeks, fx_snap, beta_cor)
     league = load_trades(players)
     league["score"] = score
     league["hist"] = hist
     league["fxWeeks"] = fx_week_scores(h2h)
-    league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR,
+    league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR, "kNew": ROS_K_NEW,
                      "tk": {str(k): v for k, v in TK_LEVEL.items()}, "shrink": ROS_SHRINK, "shrinkG": ROS_SHRINK_G, "ice": ROS_ICE, "shrinkMu": SHRINK_MU}
     if avail:
         league["ros"]["av"], league["ros"]["avG"] = AV_SK, AV_G
@@ -2647,7 +2733,8 @@ def build_prospects(players, act27, hist26, bios, leagues):
         with open(notes_csv, encoding="utf-8") as f:
             for r in csv.DictReader(f):
                 notes[norm_name(r["Player"])] = r
-    d = API.draft_picks(_y0) or {"picks": []}
+    d, was = API.draft_picks(_y0) or {}, last_build()["picks"]
+    d.setdefault("picks", [])
     by_name = {norm_name(p["n"]): p for p in players.values()}
     picks = []
     jobs = []
@@ -2676,6 +2763,10 @@ def build_prospects(players, act27, hist26, bios, leagues):
     for rec in picks:
         if "nhl" in rec:
             continue
+        o = was.get(rec["ov"]) or {}
+        if o.get("n") == rec["n"] and o.get("nhl"):   # found on an earlier night
+            rec["nhl"] = o["nhl"]
+            continue
         res = API.search_player(strip_accents(rec["n"])) or API.search_player(norm_name(rec["n"]).split()[-1]) or []
         for r in res:
             if norm_name(r["name"]) == norm_name(rec["n"]):
@@ -2688,7 +2779,10 @@ def build_prospects(players, act27, hist26, bios, leagues):
         if not rec.get("nhl"):
             continue
         dd = next(it)
-        if not dd:
+        if not dd:   # his page didn't come: as the last build had it
+            o = was.get(rec["ov"]) or {}
+            if o.get("nhl") == rec["nhl"]:
+                rec.update({k: o[k] for k in ("dob", "sh", "car") if o.get(k)})
             continue
         # a name search can land on an older player with the same name: the page must be a draftee of this class
         # (drafted this summer, or no draft record and born 23 years before it or later: 2003 for the 2026 draft)
@@ -2715,6 +2809,11 @@ def build_prospects(players, act27, hist26, bios, leagues):
                             s.get("gamesPlayed", 0), s.get("goals") or 0, s.get("assists") or 0, s.get("points") or 0,
                             s.get("pim") or 0])
         rec["car"] = car
+    if not picks and was:   # the NHL's list didn't come: last night's class, with tonight's owners
+        log(f"  ! {_y0} draft: no picks from the NHL; the last build's kept")
+        for o in was.values():
+            fp = next((by_name[k] for k in name_keys(o["n"]) if k in by_name), None)
+            picks.append(dict(o, gm=fp["gm"], fid=fp["id"]) if fp else {k: v for k, v in o.items() if k not in ("gm", "fid")})
     log(f"{_y0} draft: {len(picks)} picks, {sum(1 for r in picks if r.get('pre'))} with scouting notes, "
         f"{sum(1 for r in picks if r.get('gm'))} on league rosters, {sum(1 for r in picks if r.get('car'))} with histories")
     for w in wrong:

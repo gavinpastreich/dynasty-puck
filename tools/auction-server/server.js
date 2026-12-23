@@ -21,7 +21,8 @@
                      access-copy.json, the same hashes as access.json, and alerts-copy.json, alerts.json again
      alive           the time the server last ran: after a gap of more than --down-pause-secs (default 60) at a
                      start, the auction is paused at that time, so nobody loses a lot while the server was down
-                     (the same when the machine stood still, or its clock jumped, while it ran)
+                     (the same when the machine stood still, or its clock jumped, while it ran; for seconds, with a
+                     player due within a minute, the clocks stop for that time and go on by themselves)
 
    The start makes the auction again from whatever is left of these (load, settle; tools/test/check_auction_crash.js).
 
@@ -307,14 +308,14 @@ let halt = null;   // { from, jump: 0 | 1 (ahead) | -1 (back) }, until the pause
 // clock a player was sold in it (dress rehearsal, Dec 23, 2026). The clocks stop for that time and go straight on, with
 // at least BACK_SECS on each for the rooms to come back; with a day on a clock nothing needs doing
 const BACK_SECS = 15, SHORT_STOP = 3000;
-let blink = null;   // { from, disk }
+let blink = null;   // { from, disk, jump }
 const dues = () => S.lots.map((l) => l.ends).concat(S.turn && S.turn.ends ? [S.turn.ends] : []);
 function clocksBack() {
   const from = blink.from, at = nowMs();
   if (S.status !== 'live' || S.paused || !(at > from)) return;
   if (!dues().some((t) => t > from && t - at < 60000)) return;
   if (A.tick(S, from)) record({ at: from, tick: 1 });
-  const p = { at: from, by: { c: 1 }, a: { type: 'cm.pause', why: 'The auction server ' + (blink.disk ? 'couldn\'t save' : 'was away') + ' for ' + howLong(at - from) + ': the clocks stood still meanwhile', auto: 1, back: at } };
+  const p = { at: from, by: { c: 1 }, a: { type: 'cm.pause', why: 'The auction server' + (blink.jump ? '\'s clock jumped ahead ' : blink.disk ? ' couldn\'t save for ' : ' was away for ') + howLong(at - from) + ': the clocks stood still meanwhile', auto: 1, back: at } };
   if (!A.apply(S, p).ok) return;
   record(p);
   const r = { at, by: { c: 1 }, a: { type: 'cm.resume', minSecs: BACK_SECS } };
@@ -336,7 +337,10 @@ function pauseAt() {
 let seenAt = 0, seenUp = 0;   // the last look at the clock: what it said, and how long the machine had been up
 function lookAtClock() {
   const at = nowMs(), up = os.uptime() * 1000, gap = seenAt ? at - seenAt : 0;
-  if (Math.abs(gap) > DOWN_PAUSE && !halt) halt = { from: seenAt, jump: gap < 0 ? -1 : up - seenUp > gap / 2 ? 0 : 1 };
+  const still = up - seenUp > gap / 2;   // the time did go by (else only the clock moved)
+  if (Math.abs(gap) > DOWN_PAUSE && !halt) halt = { from: seenAt, jump: gap < 0 ? -1 : still ? 0 : 1 };
+  // seconds, not minutes (a rented machine moved or frozen by its host, its clock set right): as after a short restart
+  else if (gap - TICK_MS > SHORT_STOP && !halt && !blink) blink = { from: seenAt, jump: still ? 0 : 1 };
   seenAt = at; seenUp = up;
 }
 // ------------------------------------------------------------------ alerts with the room closed (alerts.js)
@@ -688,6 +692,7 @@ const routes = {
     if (!good) { limited(kT, 8, 9e5); limited(kIp, 40, 9e5); return send(res, 403, { ok: false, err: 'Wrong password for ' + (isC ? 'the commissioner' : A.name(S, team)) }); }
     const wasBot = !isC && botTeams().indexOf(team) >= 0;
     const token = newSession(isC ? null : team, isC, req);
+    let bot;   // for the page: which bids of this team are the computer's (after `since`, up to `to`)
     // a test: the computer played this team until now. Its private maxes go (not the ones the manager set before signing out);
     // the players it leads or won stay
     if (wasBot) {
@@ -697,9 +702,10 @@ const routes = {
       // (one they used themselves before signing out stays used)
       const spent = !left || S.lots.concat(S.done).some((x) => x.nomBy === team && x.at > left);
       if (spent && S.status === 'live' && S.settings.nomMode === 'tokens' && S.settings.nomPerTeam > 0 && !S.tok[team]) act({ t: null, c: 1 }, { type: 'cm.team', team, tok: 1 }, 'computer');
+      bot = { since: left, to: nowMs() };
       broadcast();
     }
-    send(res, 200, { ok: true, token, me: { t: isC ? null : team, c: isC } });
+    send(res, 200, { ok: true, token, me: { t: isC ? null : team, c: isC }, bot });
   },
   'POST /api/elevate': async (req, res, sess, ip) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Sign in first' });

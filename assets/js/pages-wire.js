@@ -93,7 +93,7 @@
             (m.from || m.to ? '<span class="pmore small">' + (m.from && m.to ? t(m.from) + ' → ' + t(m.to) : t(m.to || m.from)) + '</span>' : '');
         };
         ui.table(U.qs('#mv-log', el), {
-          rows: X.all.slice().reverse(), sort: 'd', csv: 'transactions.csv', search: function (m) { return m.n + ' ' + (m.from || '') + ' ' + (m.to || ''); },
+          rows: X.all.slice().reverse(), sort: 'd', csv: 'transactions.csv', empty: 'No moves yet this season.', search: function (m) { return m.n + ' ' + (m.from || '') + ' ' + (m.to || ''); },
           rowCls: function (m) { return me && (m.to === me || m.from === me) ? 'mine' : ''; },
           filters: [{ l: 'Type', opts: [['', 'All'], ['add', 'Adds'], ['drop', 'Drops'], ['move', 'Trades'], ['pick', 'Picks'], ['cap', 'Cap space']], fn: function (m, v) { return m.type === v; } },
             { l: 'Team', opts: [['', 'Everyone']].concat(E.teams.map(function (t) { return [t, U.teamName(t)]; })), fn: function (m, v) { return m.to === v || m.from === v; }, def: team || '' }],

@@ -1,0 +1,95 @@
+#!/usr/bin/env node
+/* What people at a test night couldn't make out from the screen (errands walked through on Dec 23, 2026), in the browser
+   (Playwright): somebody who signs in late is told what the computer did for their team; the pool search knows "goalie" and
+   "defense"; a bid that came after the clock ran out says so by name, and the commissioner sees both times to the second;
+   a sale put back up tells every team; an undo names the bid; the chat shows on the Commissioner page; a pause stands out.
+   Usage: node tools/test/auction_people_browser_check.js [folder for pictures]   (PORT=, else 9780-9819) */
+'use strict';
+const onAsk = require('./ask_kit');
+const { chromium } = require('playwright'), cp = require('child_process'), fs = require('fs'), path = require('path'), os = require('os');
+const REPO = path.resolve(__dirname, '../..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-people-')), SHOT = process.argv[2] || DIR, PORT = +process.env.PORT || 9780 + Math.floor(Math.random() * 40), URL0 = 'http://localhost:' + PORT;
+let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? pass++ : fail++; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const TEAMS = JSON.parse(fs.readFileSync(path.join(REPO, 'config/league.json'), 'utf8')).teams.slice(0, 5).map((x) => x.code);
+const POS = ['C', 'D', 'G', 'LW'], NAMES = { C: 'Gordon', D: 'Adler', G: 'Dodd', LW: 'Agard' };   // "g" and "d" are in the names of other positions
+const doc = { id: 'people', settings: { name: 'Test auction', openSecs: 600, extSecs: 60, nomPerTeam: 1, test: true, bots: true, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } },
+  teams: TEAMS.map((t, i) => ({ t, name: 'Club ' + (i + 1), budget: 3000, spots: 5 })), pool: Array.from({ length: 48 }, (_, i) => ({ id: 'p' + i, n: NAMES[POS[i % 4]] + ' ' + 'ABCDEFGHIJKL'[i >> 2] + 'x', pos: POS[i % 4], nhl: 'TOR', age: 27, v: 900 - i * 10 })) };
+(async () => {
+  const srv = cp.spawn(process.execPath, [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', DIR, '--site', '--tick-ms', '200'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = ''; srv.stdout.on('data', (d) => { out += d; }); srv.stderr.on('data', (d) => { out += d; }); process.on('exit', () => { try { srv.kill('SIGTERM'); } catch (e) { /* gone */ } });
+  for (let i = 0; i < 150 && !/SETUP KEY: (\S+)/.test(out); i++) await sleep(100);
+  const call = async (m, p, tok, b) => (await fetch(URL0 + p, { method: m, headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: b ? JSON.stringify(b) : undefined })).json();
+  const su = await call('POST', '/api/setup', null, { key: (/SETUP KEY: (\S+)/.exec(out) || [])[1], setup: doc, commishPassword: 'commish-pass-1' }); ok(su.ok, 'a test auction is set up' + (su.ok ? '' : ': ' + su.err));
+  const act = (a) => call('POST', '/api/act', su.token, { a }), view = async () => (await call('GET', '/api/state', su.token)).view, nm = (pid) => doc.pool.find((x) => x.id === pid).n, club = (t) => 'Club ' + (TEAMS.indexOf(t) + 1);
+  await act({ type: 'cm.start' });
+  // the computer's teams put players up and bid
+  let v = null, late = null; for (let i = 0; i < 200 && !late; i++) { await sleep(300); v = await view(); const L = v.lots.find((l) => l.n > 1 && l.ends - v.now > 60000) || (i > 100 && v.lots[0]); late = L && L.by; }
+  ok(!!late, 'the computer leads somebody');
+  const browser = await chromium.launch(), errs = [];
+  const mk = async (name, o) => {
+    const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(15000); pg._asked = [];
+    pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message)); pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 4\d\d/.test(m.text())) errs.push(name + ': ' + m.text()); });
+    onAsk(pg, (d) => { pg._asked.push(d.message()); d.accept(d.defaultValue()); });
+    await pg.addInitScript(() => { window.__t = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { const e = n.nodeType === 1 ? n : n.parentElement; if (e && e.closest && e.closest('#toast, .toast, .toasts')) window.__t.push(e.textContent); }))).observe(document, { childList: true, subtree: true }); });
+    return pg;
+  };
+  const until = (pg, fn, arg, ms) => pg.waitForFunction(fn, arg, { timeout: ms || 12000 }).then(() => true, () => false);
+  const heard = (pg, re, ms) => until(pg, (x) => window.__t.some((y) => new RegExp(x).test(y)), re.source, ms), said = (pg) => pg.evaluate(() => window.__t.splice(0));
+  const phone = { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true };
+  const login = async (t, o) => { const pg = await mk(t, o); await pg.goto(URL0 + '/#/auction-setup?server=' + encodeURIComponent(URL0)); await pg.waitForSelector('#aur-lt'); await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', t === '*commish*' ? 'commish-pass-1' : su.passwords[t]); await pg.click('#aur-lf2 button.primary'); await pg.waitForFunction(() => DP.AU.live === 'live' && DP.AU.v); return pg; };
+
+  // ---- late to the evening: the computer played this team until now
+  const a = await login(late, phone); await a.waitForSelector('#aur-since .aur-since').catch(() => {});
+  v = await view(); const led = v.lots.concat(v.done).filter((l) => l.by === late).map((l) => nm(l.pid)), note = await a.innerText('#aur-since');
+  ok(/The computer played your team until you signed in/.test(note) && led.length && led.every((n) => note.includes(n)), 'somebody who signs in late reads what the computer did for the team: ' + JSON.stringify(note.replace(/\s+/g, ' ')));
+  ok(!(await a.evaluate(() => { const c = document.querySelector('[data-try=nom]'); return c && c.checked; })) && !(await a.evaluate(() => (JSON.parse(localStorage.getItem('dp_aur_tried') || '{}').win))), 'and nothing on the list to try is ticked for what the computer did');
+  await a.screenshot({ path: path.join(SHOT, 'people-late.png') });
+  await a.click('[data-act=botseen]'); await a.waitForTimeout(300); await a.reload(); await a.waitForFunction(() => DP.AU && DP.AU.live === 'live' && DP.AU.v); await a.waitForTimeout(500);
+  ok(!/The computer played/.test(await a.innerText('#aur-since')), '"Got it" keeps it away, also after a reload');
+
+  // ---- from here on nobody but the people here: the computer's teams stop, and its players come down
+  await act({ type: 'cm.settings', patch: { bots: false } }); v = await view(); for (const l of v.lots) await act({ type: 'cm.void', lot: l.id });
+  const T = TEAMS.filter((t) => t !== late), cm = await login('*commish*'), b = await login(T[0]);
+  // ---- the pool by position, in words
+  const find = async (q) => { await b.fill('#aur-q', q); await b.waitForTimeout(400); return b.evaluate(() => { return { t: document.querySelector('#aur-nom').innerText }; }); };
+  const g = await find('goalie'), d = await find('d'); ok(/Dodd/.test(g.t) && !/Gordon|Adler|Agard/.test(g.t), '"goalie" finds the goalies'); ok(/Adler/.test(d.t) && !/Gordon|Dodd|Agard/.test(d.t), '"d" finds the defensemen, not every name with a d in it'); await b.fill('#aur-q', '');
+
+  // ---- a bid that comes too late
+  v = await view(); const taken = v.done.map((x) => x.pid), free = doc.pool.map((x) => x.id).filter((x) => !taken.includes(x)), p1 = free[0], p2 = free[1];
+  await act({ type: 'cm.nominate', team: T[1], pid: p1, amt: 100 }); v = await view(); const L1 = v.lots.find((l) => l.pid === p1).id;
+  await b.waitForSelector('[data-quick="' + L1 + '"]'); await said(b); await b.route('**/api/act', async (r) => { await sleep(4500); r.continue().catch(() => {}); });
+  await act({ type: 'cm.clock', lot: L1, secs: 10 }); await until(b, (id) => { const l = DP.AU.v.lots.find((x) => x.id === id); return l && l.ends - DP.AU.now() < 2500; }, L1); await b.click('[data-quick="' + L1 + '"]');
+  ok(await heard(b, /Too late: your \$1\.1M bid on .+ got there after his clock ran out, so it doesn't count\. Club \d has him for \$1\.0M/), 'a bid that got there too late says whose, how much and who has him: ' + JSON.stringify(await said(b)));
+  await b.unroute('**/api/act');
+  // ---- the commissioner settles it: the chat beside the buttons, the refused bid with both times
+  await b.evaluate((x) => DP.AU.act({ type: 'chat', text: x }), 'I bid on him in time');
+  await cm.evaluate(() => { location.hash = '#/auction-admin'; }); await cm.waitForSelector('[data-refused], #aur-crep button'); ok(await until(cm, () => /I bid on him in time/.test((document.querySelector('#aur-csaid') || {}).textContent)), 'what a manager wrote in the chat is on the Commissioner page');
+  await cm.evaluate(() => { const x = [...document.querySelectorAll('#aur-crep button, #aur-ctest button')].find((y) => /refused/i.test(y.textContent)); if (x) x.click(); }); await until(cm, () => /His clock ran out at/.test(document.body.innerText), null, 6000);
+  const ref = await cm.evaluate(() => { const r = [...document.querySelectorAll('tr')].find((x) => /His clock ran out at/.test(x.textContent)); return r ? r.innerText.replace(/\s+/g, ' ') : ''; }); ok(/His clock ran out at \d+:\d\d:\d\d [AP]M, (\d+ seconds?|less than a second) before/.test(ref), 'the refused bid shows when it came and when his clock ran out: ' + JSON.stringify(ref));
+  await cm.screenshot({ path: path.join(SHOT, 'people-refused.png'), fullPage: true });
+  await b.evaluate(() => { location.hash = '#/auction-log'; }); await b.waitForSelector('.aur-feed-l li'); ok(await b.evaluate(() => [...document.querySelectorAll('.aur-feed-l li')].slice(0, 5).every((x) => /\d:\d\d:\d\d [AP]M/.test(x.textContent))), 'the bid history shows seconds');
+  // ---- put back up: everyone hears it, with the price and the time left
+  await b.evaluate(() => { location.hash = '#/auction-room'; }); await b.waitForSelector('#aur-lots'); await said(b); await said(a); await said(cm); cm._asked.length = 0;
+  await cm.click('[data-unsell="' + L1 + '"][data-how=reopen]');
+  ok(await heard(b, /The commissioner put .+ back up for bids: \$1\.0M, Club \d leads, (1m 00s|\d+s) left/) && await heard(a, /back up for bids/), 'a sale put back up is told to every team: ' + JSON.stringify(await said(b)));
+  ok(/starts at his winning bid, \$1\.0M, with Club \d in the lead and 1 min on his clock/.test(cm._asked[0] || ''), 'and the commissioner reads what it does first: ' + JSON.stringify(cm._asked[0])); ok(await heard(cm, /is back up for bids: every team is told/), 'not just "Done"');
+  await act({ type: 'cm.clock', lot: L1, secs: 600 });
+  // ---- an undo names the bid
+  await act({ type: 'cm.nominate', team: T[1], pid: p2, amt: 100 }); v = await view(); const L2 = v.lots.find((l) => l.pid === p2).id; await b.waitForSelector('[data-quick="' + L2 + '"]'); await b.waitForTimeout(1800); /* (a card that has just appeared holds a tap back) */ await b.click('[data-quick="' + L2 + '"]');
+  cm._asked.length = 0; await cm.waitForSelector('[data-undo="' + L2 + '"]:not([disabled])'); await cm.click('[data-undo="' + L2 + '"]'); await until(cm, (id) => DP.AU.v.lots.find((l) => l.id === id).bid === 100, L2);
+  ok(new RegExp('^Undo ' + club(T[0]) + '\'s \\$1\\.1M bid on ' + nm(p2) + '\\?').test(cm._asked[0] || ''), 'the undo question names the team and the price: ' + JSON.stringify(cm._asked[0]));
+  // ---- his history on a phone: every column on the screen, and how a wrong bid is taken back
+  await a.waitForSelector('[data-hist="' + L2 + '"]'); await a.evaluate((id) => { document.querySelector('[data-hist="' + id + '"]').click(); }, L2); await a.waitForSelector('#modal-body table');
+  const hist = await a.evaluate(() => { const t = document.querySelector('#modal-body table').getBoundingClientRect(); return { fits: t.right <= innerWidth + 1, text: document.querySelector('#modal-body').innerText }; });
+  ok(hist.fits && /put him up/.test(hist.text) && /only be taken back by the commissioner/.test(hist.text), 'one player\'s history fits a phone and says who can take a bid back' + (hist.fits ? '' : ' (wider than the screen)')); await a.screenshot({ path: path.join(SHOT, 'people-history.png') });
+  // ---- away for a while: what it cost comes first, then what the commissioner changed
+  const p3 = free[2]; await act({ type: 'cm.nominate', team: late, pid: p3, amt: 100 }); await a.evaluate(() => DP.ui.closeModal()); await until(a, (p) => DP.AU.v.lots.some((l) => l.pid === p), p3); await a.waitForTimeout(500); await a.goto('about:blank');
+  await act({ type: 'cm.settings', patch: { extSecs: 45 } }); v = await view(); const L3 = v.lots.find((l) => l.pid === p3).id; await b.waitForSelector('[data-quick="' + L3 + '"]'); await b.waitForTimeout(1800); await b.click('[data-quick="' + L3 + '"]'); await until(b, (id) => DP.AU.v.lots.find((l) => l.id === id).bid === 110, L3);
+  await a.goto(URL0 + '/#/auction-room'); await a.waitForSelector('#aur-since .aur-since li').catch(() => {}); const back = await a.$$eval('#aur-since li', (x) => x.map((y) => y.textContent));
+  ok(back[0] && back[0].startsWith('Outbid on ' + nm(p3)) && back.findIndex((x) => /changed the clocks/.test(x)) > 0, '"Since you were last here" starts with what it cost, the new clocks come after: ' + JSON.stringify(back)); await a.screenshot({ path: path.join(SHOT, 'people-back.png') }); await act({ type: 'cm.void', lot: L3 });
+  // ---- paused: each clock's time on the Commissioner page, and the word stands out on the board
+  await act({ type: 'cm.pause', why: 'Pizza is here' }); ok(await until(cm, () => /paused, .+ to go/.test(document.querySelector('#aur-cl').textContent)), 'while it\'s paused the Commissioner page says how long each player has left');
+  await b.evaluate(() => { location.hash = '#/auction-board'; }); ok(await until(b, () => { const x = document.querySelector('.bd-st.warn'); return x && /Paused: Pizza is here/.test(x.textContent); }), 'and the board shows the pause in amber'); ok(await b.evaluate(() => { const o = [...document.querySelectorAll('.bd-how ol')]; return o.length === 2 && o.every((x) => x.children.length === 1); }), 'its bids are bids: not the sale, the sale put back up or the undo as well'); await b.screenshot({ path: path.join(SHOT, 'people-board.png') });
+  ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : ''));
+  await browser.close(); console.log((fail ? '❌' : '✅') + ' what people see at a test night: ' + pass + ' passed, ' + fail + ' failed'); srv.kill(); process.exit(fail ? 1 : 0);
+})().catch((e) => { console.log('  ✗ stopped: ' + (e.stack || e.message)); process.exit(1); });

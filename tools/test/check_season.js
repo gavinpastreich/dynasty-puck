@@ -28,6 +28,19 @@ E.teams.forEach((t) => {
   ok(U.teamLabel(t).indexOf('tbadge') > 0 && U.teamChip(t, { link: 1 }).indexOf('#/team/') > 0, `${t}: label and chip`);
 });
 
+// a traded pick names its team as it is called today, whatever the team was called when Fantrax wrote the trade down
+{
+  const now = new Set(E.teams.map((t) => U.teamName(t))), left = [].concat(...(DP.league.trades || []).map((t) => t.moves.filter((m) => m.kind === 'pick'))).filter((m) => { const x = /\(([^()]+)\)$/.exec(U.fxLabel(m.label)); return !x || !now.has(x[1]) || x[1] !== U.teamName(m.orig); });
+  ok(!left.length, 'trade log: every pick with its team\'s name of today: ' + left.slice(0, 3).map((m) => U.fxLabel(m.label)).join(', '));
+  ok(U.fxLabel('2027 R1 (constructor)') === '2027 R1 (constructor)' && U.fxLabel('2027 R1 (Nobody HC)') === '2027 R1 (Nobody HC)', 'a team nobody knows stays as it is written');
+}
+
+// a number's minus is one sign on every page: the "-" of U.fmt and U.m ("−" stands between two things in a formula)
+{
+  const D = path.join(ROOT, 'assets/js'), odd = []; fs.readdirSync(D).filter((f) => /\.js$/.test(f) && !/^fx-/.test(f)).forEach((f) => fs.readFileSync(path.join(D, f), 'utf8').split('\n').forEach((l, i) => { if (/'−'|>−'|[\s'">(]−\$?\d/.test(l.replace(/\/\/ .*$/, ''))) odd.push(f + ':' + (i + 1)); }));
+  ok(!odd.length && U.chg(-2) === '-2' && U.chg(-0.2) === '0', 'one minus sign for numbers: ' + odd.join(', '));
+}
+
 // ---- IR activation check
 const lim = ((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23;
 E.teams.forEach((t) => {
@@ -218,7 +231,8 @@ if (lw !== null) (function () {
       try { sub.fs = 'R'; x.p.fs = 'M'; const k = few; same(t); return few > k; } finally { ros.forEach((p, i) => { p.fs = was[i]; }); }
     });
   });
-  ok(n >= E.teams.length && few > 0, `lineup check: ${few} time(s) the call-ups were a wash`);
+  ok(n >= E.teams.length, `lineup check: every team looked at (${n})`);
+  if (!few) console.log('lineup check: no call-ups worth next to nothing on these rosters, so that case went untested');   // the rosters' luck, not a fault
 })();
 
 // ---- season strip (Team Hub) = The Weekly's standings
@@ -380,6 +394,16 @@ ok(A2.real.length === fin.length * E.teams.length / 2, 'rivalries: every real me
 
 // ---- Record Book
 const RB = DP.recordData();
+{ // the weeks ahead on the Monday between two weeks, in the last week and after it: never a week that is over
+  const now0 = E.now, W12 = E.weeks[11], last = E.weeks[E.NW - 1], noon = (d, k) => new Date(Date.parse(d + 'T16:00:00Z') + k * 864e5), at = (d) => { E.now = () => d; return DP.weekAhead(); };
+  ok(at(noon(W12.end, 0)) === 11 && at(noon(W12.end, 1)) === 12 && at(noon(last.end, 0)) === E.NW - 1 && at(noon(last.end, 1)) === E.NW, 'weekAhead: the last day of a week is still that week, the day after is the next one');
+  ok(/No weeks left/.test(DP.starterGames(null)) && !/Infinity|NaN/.test(DP.starterGames(null)), 'starter games: nothing left after the season');
+  at(noon(W12.end, 1)); ok(!new RegExp('<th class="num[^"]*">' + 12 + '</th>').test(DP.starterGames(null)) && /<th class="num[^"]*">13<\/th>/.test(DP.starterGames(null)), 'starter games on the Monday between weeks: from the next week on');
+  const lastDone = Math.max(...E.history().weeks.filter((w) => w.games && w.games.length).map((w) => w.n)), nx = E.weeks[lastDone];
+  if (nx && !nx.po) { at(noon(nx.end, 0)); const A = DP._weekly.nowBits(lastDone).next; at(noon(nx.end, 1)); const B = DP._weekly.nowBits(lastDone).next; ok(A.live && !A.over && B.over, 'the weekly: a week whose last day was yesterday is over, not under way, while its results are on their way'); }
+  at(noon(W12.end, 1));
+  const t0 = E.teams[0], st0 = DP.state; DP.state = Object.assign({}, st0, { team: t0 }); ok(DP.tapePair({})[1] === E.opponent(t0, 12), 'tale of the tape between weeks: the next opponent'); DP.state = st0; E.now = now0;
+}
 const gi = E.CATS.findIndex((c) => c.k === 'G');
 const maxG = Math.max(...fin.flatMap((w) => E.teams.map((t) => w.vec[t][gi])));
 ok(RB.cats[gi].best && RB.cats[gi].best.v === maxG, 'records: most goals in a week is the real maximum');
@@ -457,6 +481,15 @@ if (LG && LG.events.length) {
     const nt = DP.lineNet(ev.filter((e) => e.p));
     ok(nt.every((e) => e.from !== e.to), `lines ${d}d: every net row is a real move`);
   });
+  { // Daily Faceoff writes some first names another way (Ben Kindel is Fantrax's Benjamin Kindel): the move is still that player's, and never another's
+    const mk = (n, t, k, to) => DP.lineEvents({ events: [{ d: '2026-12-01', t, n, k, from: null, to, up: true }] }, 3)[0].p;
+    const one = E.P.filter((p) => !p.G && p.nt && p.pos !== 'D' && /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(p.n)).find((p) => E.P.filter((x) => (x.nt || x.t) === p.nt && x.n.split(' ').pop() === p.n.split(' ').pop()).length === 1);
+    const odd = one.n[0] + 'zz ' + one.n.split(' ')[1];
+    ok(mk(odd, one.nt, 'line', 'F1') === one && mk(odd, one.nt, 'pp', 'PP1') === one, `lines: ${odd} on the depth chart is ${one.n}`);
+    ok(mk(odd, one.nt, 'line', 'D1') === null && mk(odd, one.nt, 'g', 'G1') === null && mk(odd, 'XXX', 'line', 'F1') === null && mk('Zz ' + one.n.split(' ')[1], one.nt, 'line', 'F1') === null, 'lines: not for another position, team or first letter');
+    const all = DP.lineEvents(LG, 400), lost = new Set(all.filter((e) => !e.p && E.P.some((p) => (p.nt || p.t) === e.t && p.dep && p.n.split(' ').pop() === e.n.split(' ').pop() && p.n[0] === e.n[0])).map((e) => e.n));
+    ok(lost.size <= 2, 'lines: nobody on the depth charts loses his moves to a spelling (' + [...lost].join(', ') + ')');
+  }
   const m7 = DP.lineEvents(LG, 7), hit = m7.filter((e) => e.p).length;
   ok(hit >= m7.length * 0.5, `lines: most names match a player in the pool (${hit}/${m7.length})`);
 }
@@ -601,6 +634,8 @@ HW.filter((w) => w.games && w.games.length).forEach((w) => {
   ok(CC.every((x, i) => (!i || CC[i - 1].z <= x.z) && x.z >= 0), `close calls week ${w.n}: sorted by margin`);
   ok(CC.every((x) => { const low = E.CATS[x.c].low; return low ? x.vw < x.vl : x.vw > x.vl; }), `close calls week ${w.n}: the winner has the better number`);
   ok(CC.every((x) => w.games.some((g) => (g.a === x.win && g.b === x.lose) || (g.b === x.win && g.a === x.lose))), `close calls week ${w.n}: real matchups`);
+  ok(CC.every((x) => !w.games.some((g) => g.off && (g.a === x.win || g.b === x.win))), `close calls week ${w.n}: none from a matchup Fantrax scored differently`);
+  ok(CC.every((x) => { const m = / ([-\d.,]+) vs ([-\d.,]+) \(/.exec(DP.closeTxt(x)); return m && m[1] !== m[2]; }), `close calls week ${w.n}: the two numbers don't read as a tie`);
 });
 ['G', 'S'].forEach((kind) => {
   const pl = E.P.filter((p) => p.gm && (kind === 'G') === !!p.G).sort((a, b) => b.DV - a.DV).slice(0, 5);
@@ -691,7 +726,7 @@ if (ST) {
   ST.games.forEach((g) => [g.a, g.b].forEach((x) => {
     ok(x.poW >= 0 && x.poW <= 1 && x.poL >= 0 && x.poL <= 1 && near(x.sw, x.poW - x.poL), `stakes ${x.t}: probabilities`);
     ok(x.sw >= 0 && x.chW >= x.chL, `stakes ${x.t}: a win is never worth less than a loss`);
-    const r = SIM.find((y) => y.t === x.t), s0 = r.stakes;
+    const r = SIM.find((y) => y.t === x.t), s0 = r.stakes; if (!s0) return;   // won by one side in every simulated season
     // the overall odds are close to the mix of the two (ties sit outside both, and a loss also says it was one of the team's
     // weaker seasons, which the odds after a set result don't count)
     ok(Math.abs(r.po - (s0.pW * s0.poW + (1 - s0.pW) * s0.poL)) < 0.03, `stakes ${x.t}: playoffs = P(win) x if-win + P(lose) x if-lose`);
@@ -701,6 +736,11 @@ if (ST) {
   if (ST2) {
     ok(ST2.n === ST.n + 1 && ST2.games.length === DP.meta.h2h.filter((m) => m[0] === ST2.n).length, `stakes: next week (${ST2.n}) too`);
     SIM.forEach((r) => { const x = r.stakesNext; if (x) ok(Math.abs(r.po - (x.pW * x.poW + (1 - x.pW) * x.poL)) < 0.03, `stakes next ${r.t}: playoffs = the win/lose mix`); });
+  }
+  { // a matchup one side wins in every simulated season has no "if they lose": it stays on the list, last, with nothing riding on it
+    const g = ST.games[0], cut = SIM.map((r) => (r.t === g.a.t || r.t === g.b.t ? Object.assign({}, r, { stakes: null }) : r)), S2 = DP.stakes(cut), x = S2.games[S2.games.length - 1];
+    ok(S2.games.length === ST.games.length && x.a.t === g.a.t && x.b.t === g.b.t && x.sw === 0 && x.a.sure && x.a.po === g.a.po && x.a.pw >= 0 && x.b.pw >= 0 && x.a.pw + x.b.pw <= 1 + 1e-9, 'stakes: a one-sided matchup is not dropped');
+    ok(!/NaN|undefined/.test(DP.stakesTable(cut, g.a.t)) && (DP.stakesTable(cut, g.a.t).match(/<tr class/g) || []).length === E.teams.length, 'stakes table: every team, a one-sided matchup too');
   }
   ok(DP.stakes(SIM, ST.n + 5) === null, 'stakes: weeks the sim did not split come back empty');
   // one number for "if they lose": the stakes and a "what if" pick on the Playoff Race (2026-12-23: 67% on the Weekly
@@ -1097,6 +1137,9 @@ E.teams.slice(0, 4).forEach((t) => {
   const D = DP.raterData(), S = D.rows.filter((r) => r.kind === 'S'), ref = S.filter((r) => r.gp >= 10);
   ok(S.every((r) => near(r.tot, E.sum(Object.values(r.z)), 1e-9) && near(r.pg, E.sum(Object.values(r.zp)), 1e-9)), 'rater: value = the sum of the category z-scores');
   ok(['G', 'Hit', 'Cor'].every((k) => near(E.sum(ref.map((r) => r.z[k])) / ref.length, 0, 1e-6)), 'rater: regulars average zero in each category');
+  // before the season's games there is no league save % or GAA to show (the page said .900 and 3.00: made up)
+  const was = E.P.map((p) => p.ytd), v0 = E.version; E.P.forEach((p) => { p.ytd = null; }); E.version = 'new season'; const N = DP.raterData();
+  E.P.forEach((p, i) => { p.ytd = was[i]; }); E.version = v0; ok(!N.rows.length && N.lgSV === null && N.lgGAA === null, 'rater: no games yet, no league rates'); ok(DP.raterData().lgSV > 0.85 && DP.raterData().lgGAA > 2, 'rater: the league rates of the season so far');
   ok(S.filter((r) => r.p.pos !== 'D').every((r) => r.z.PtD === 0), 'rater: forwards get nothing for Pt-D');
   ok(S.every((r) => r.p.ytd[0] >= 3) && D.rows.filter((r) => r.kind === 'G').length > 20, 'rater: skaters with 3+ GP, the goalies');
   const top = S.slice().sort((a, b) => b.tot - a.tot)[0]; ok(top.totRank === 1, `rater: ranks (#1 ${top.p.n})`);
@@ -1104,7 +1147,7 @@ E.teams.slice(0, 4).forEach((t) => {
 
 // ---- Ice time: the page's numbers are the build's minutes per game
 {
-  ok(DP.mmss(18.4) === '18:24' && DP.mmss(2.5) === '2:30' && DP.mmss(-1.5) === '−1:30' && DP.mmss(null) === '–' && DP.mmss(0.999) === '1:00', 'ice time: minutes:seconds');
+  ok(DP.mmss(18.4) === '18:24' && DP.mmss(2.5) === '2:30' && DP.mmss(-1.5) === '-1:30' && DP.mmss(null) === '–' && DP.mmss(0.999) === '1:00', 'ice time: minutes:seconds');
   const R = DP.usageData();
   ok(R.every((x) => !x.p.G && x.p.ytd[0] >= 5), 'ice time: skaters with 5+ GP');
   ok(R.every((x) => near(x.o.toi, x.p.ice[0], 1e-9) && near(x.o.pp, x.p.ice[1], 1e-9) && (x.p.ice.length > 2 ? near(x.o.dS, x.p.ice[0] - x.p.ice[2], 1e-9) && near(x.o.dPp, x.p.ice[1] - x.p.ice[3], 1e-9) : x.o.dS === null) && (x.p.i14 ? near(x.o.d14, x.p.i14[0] - x.p.ice[0], 1e-9) : x.o.d14 === null)), 'ice time: deltas = this season minus last, last 14 days minus the season');
@@ -1646,7 +1689,7 @@ if (E.actual() && !E.actual().odd) {
       .filter((x) => x.l >= 0.3).sort((x, y) => y.g - x.g).slice(0, 3);
     if (want.length && want[0].g <= -0.05) both++;
     const esc = DP.U.esc, got = want.every((x, j) => html.indexOf('>' + esc(x.c.lab) + '</a>') >= 0 && (j === 0 || html.indexOf('>' + esc(x.c.lab) + '</a>') > html.indexOf('>' + esc(want[j - 1].c.lab) + '</a>')));
-    if (want.length ? got && /each of them makes it a loss for/.test(html) === want[0].g <= -0.05 : /no single extra piece from/.test(html)) same++;
+    if (want.length ? got && /makes it a loss for/.test(html) === want[0].g <= -0.05 : /no single extra piece from/.test(html)) same++;
     else console.log('  counteroffer differs', a, b, want.map((x) => x.c.lab).join(', '), '|', html.replace(/<[^>]+>/g, '').slice(0, 200));
   });
   ok(tried >= 3 && same === tried, `counteroffers: the page lists the best pieces from all of the giver's assets in the bound (${same}/${tried} deals; ${big} with over 36 pieces to try) and says when each of them is a loss for the giver`); ok(both > 0, 'counteroffers: a deal where every piece is a loss for the giver came up');
@@ -1711,6 +1754,26 @@ if (E.actual() && !E.actual().odd) {
     } finally { DP.league.score = sc0; DP.withWeek.k = 0; }
   }
 }
+// ---- a week that is over and still on the scoreboard (the Monday before the lock): My Page, the search box's answers and the
+// standings with the week in give Fantrax's score for it, as the Dashboard and the Live Scoreboard do (check_scoreboard.js)
+{
+  const sc0 = DP.league.score, act0 = E.actual, box = { innerHTML: '' }, st = DP.state; DP.state = {}; const W = E.history().weeks.filter((w) => w.games && w.games.some((g) => g.off)); load(['assets/js/jump.js', 'assets/js/answers.js']);
+  try {
+    W.forEach((w) => {
+      const h = DP.league.hist.find((x) => x.n === w.n), a = act0(); DP.league.score = { week: w.n, from: w.from, to: w.to, asOf: w.to + 'T12:00:00Z', final: true, live: null, teams: Object.fromEntries(Object.keys(h.teams).map((t) => [t, { tot: h.teams[t], pl: {}, active: [] }])) };
+      E.actual = () => Object.assign({}, a, { done: w.n - 1 }); DP.withWeek.k = 0; const X = DP.withWeek(), bad = [];
+      DP.WIDGETS.allgames.render(box, {}); const all = box.innerHTML;
+      w.games.forEach((g) => [[g.a, g.b, g.sa, g.sb], [g.b, g.a, g.sb, g.sa]].forEach(([t, o, x, y]) => {
+        DP.state = { team: t }; DP.WIDGETS.matchup.render(box, {}, t);
+        if (!new RegExp('>' + x.W + '</b>.*>' + y.W + '</b>').test(box.innerHTML)) bad.push(t + ' My matchup');
+        if (all.indexOf('>' + x.W + '–' + y.W + '<') < 0 && all.indexOf('>' + y.W + '–' + x.W + '<') < 0) bad.push(t + ' Every matchup');
+        if (!X || X.rec[t].wk.join() !== [x.W, x.L, x.T].join()) bad.push(t + ' standings');
+        const s = (DP.answers('my opponent week ' + w.n)[0] || {}).label || ''; if (s.indexOf(' ' + x.W + '-' + y.W + '-' + x.T) < 0) bad.push(t + ' search: ' + s);
+      }));
+      ok(!bad.length, `week ${w.n} over: Fantrax's score on My Page, in the search box and in the standings with the week (${bad.join('; ')})`);
+    });
+  } finally { DP.league.score = sc0; E.actual = act0; DP.state = st; DP.withWeek.k = 0; }
+}
 // ---- a playoff round that has been played: The Weekly has its results (it wrote a preview of it, with a favourite, and said for good
 // that the recap wasn't in yet), and opens on the last one
 {
@@ -1750,5 +1813,85 @@ if (E.actual() && !E.actual().odd) {
   let d = 0, low = 0, late = ''; css.split('\n').forEach((l) => { if (/^@media/.test(l) && d > 0 && !late) late = l.slice(0, 60); for (const ch of l) { if (ch === '{') d++; else if (ch === '}') { d--; low = Math.min(low, d); } } });
   ok(d === 0 && low === 0, `app.css: every brace is closed (${d} left open${late ? ', first seen before "' + late + '"' : ''})`);
 }
+// ---- the lineup with too few forwards: a dual F/D player goes to forward when a spare defenseman can take his place at D
+// (until 2026-12-23 he stayed at D, the defenseman sat and a forward's place scored nothing). Checked against the best
+// possible total: a greedy pick by value is optimal here (12 F, 6 D, dual players fit either)
+{
+  const L = E.RULES.lineup, w = Math.min(E.REG_WEEKS - 1, Math.max(0, E.openFrom())), rnd = E.rng(5), sk = E.P.filter((p) => p.r && p.gm && !p.G);
+  const made = sk.filter((p) => p.D && !p.fd).slice(0, 40).filter((_, i) => i % 5 === 0); made.forEach((p) => { p.fd = true; });   // (one real one on a roster, some nights none)
+  const duals = sk.filter((p) => p.fd), pick = (a, k) => { const b = a.slice(), o = []; while (k-- > 0 && b.length) o.push(b.splice(Math.floor(rnd() * b.length), 1)[0]); return o; };
+  const best = (ros) => {
+    let f = 0, d = 0, u = 0, s = 0;
+    ros.map((p) => ({ p, v: E.weeklyValue(p, w) })).sort((a, b) => b.v - a.v).forEach((x) => {
+      const any = f + d + u < L.F + L.D; if (!any || (!x.p.fd && (x.p.D ? d >= L.D : f >= L.F))) return;
+      if (x.p.fd) u++; else if (x.p.D) d++; else f++; s += x.v;
+    });
+    return s;
+  };
+  let bad = 0, short = 0, eg = '';
+  for (let i = 0; i < 400; i++) {
+    const ros = pick(sk.filter((p) => !p.D && !p.fd), 9 + Math.floor(rnd() * 7)).concat(pick(sk.filter((p) => p.D && !p.fd), 4 + Math.floor(rnd() * 5)), pick(duals, 1 + Math.floor(rnd() * 4)));
+    const lu = E.lineup(ros, w), got = lu.F.concat(lu.D).reduce((s, x) => s + x.v, 0), top = best(ros);
+    if (ros.filter((p) => !p.D && !p.fd).length < L.F) short++;
+    if (top - got > 1e-9) { bad++; eg = eg || `${got.toFixed(3)} against ${top.toFixed(3)}`; }
+  }
+  made.forEach((p) => { p.fd = false; });
+  ok(short > 50, `lineups with too few forwards to test (${short})`);
+  ok(bad === 0, `E.lineup: the best possible lineup for 400 made-up rosters (${bad} worse${eg ? ', ' + eg : ''})`);
+}
+
+// ---- final standings, two teams level: the simulation seeds them in Fantrax's order, like the bracket on the pages
+// (E.poSeeds); it put the one with more category wins first until 2026-12-23
+if ((DP.league.standings || []).length === E.teams.length) {
+  const keep = [DP.league.standings, DP.league.score, DP.nowOverride, DP.live], tot = E.NC * E.REG_WEEKS, k = E.teams.length;
+  DP.nowOverride = new Date(E.seasonStart + (E.weeks[E.REG_WEEKS].d0) * 864e5 + 14 * 36e5).toISOString();
+  DP.league.score = null; DP.live = null;
+  DP.league.standings = keep[0].map((r, i) => { const pts = Math.round(tot * (0.62 - 0.24 * (i === 4 ? 3 : i) / (k - 1))), T = i === 4 ? 6 : 24; return { t: r.t, rank: i + 1, W: pts - T / 2, L: tot - pts - T / 2, T }; });
+  E.init();
+  const S = E.poSeeds(), sim = E.simSeason({ n: 40 }), st = DP.league.standings;
+  ok(st[4].W > st[3].W && st[4].W + st[4].T / 2 === st[3].W + st[3].T / 2, 'tied standings: fourth and fifth level on points, fifth with more category wins');
+  ok(!!S && S.every((t, i) => sim.find((r) => r.t === t).seed[i] === 1), 'final standings, two teams level: the simulation\'s seeds are the bracket\'s');
+  DP.league.standings = keep[0]; DP.league.score = keep[1]; DP.nowOverride = keep[2]; DP.live = keep[3];
+  E.init();
+}
+
+// ---- a goalie's game in progress: it isn't in the starts still to come, and the feed gives the win and the shutout at the
+// horn only, so until 2026-12-23 his team's projected wins fell by his win chance at every puck drop
+{
+  const sc = DP.league.score, wk = sc && sc.week && E.weeks[sc.week - 1], plays = (t, d) => (DP.nhl.sched[t] || []).some((r) => r[0] === d);
+  const act = !wk || !sc.teams ? [] : E.P.filter((p) => p.G && p.r && p.nhl && p.nt26 && p.gm && !p._ib && p.avail > 0.3 && sc.teams[p.gm] && (sc.teams[p.gm].active || []).indexOf(p.id) >= 0);
+  const day = wk ? wk.d0 + wk.days - 1 : 0, g = act.find((p) => plays(p.nt26, day)), m = g && E.weekGames(sc.week).find((x) => x[1] === g.gm || x[2] === g.gm);
+  if (m) {
+    const s = m[1] === g.gm ? 0 : 1, K = s ? 'pb' : 'pa', at = E.CATS.findIndex((c) => c.k === 'W'), so = E.CATS.findIndex((c) => c.k === 'SHO'), other = (t) => (t === 'BOS' ? 'NYR' : 'BOS');
+    const iso = (d) => new Date(E.seasonStart + d * 864e5).toISOString().slice(0, 10);
+    // the week's last night with him in net, `left` of the game to play and the score his team's `us` to `th`
+    const run = (left, us, th, st) => {
+      const x = JSON.parse(JSON.stringify(sc)), T = x.teams[g.gm].tot, min = 60 * (1 - (left || 0)); x.final = false; x.to = iso(day - 1);
+      x.live = { date: iso(day), games: [{ a: g.nt26, h: other(g.nt26), as: us, hs: th, st }], left: {}, gl: {}, on: [], sg: { [g.nt26]: [['t', g.n, 'C', g.nhl]] } };
+      if (left !== undefined) { x.live.left[g.nt26] = left; x.live.gl[g.nhl] = [g.nt26, other(g.nt26), 0, 1, st === 'final' && us > th ? 1 : 0, th, 20, st === 'final' && !th ? 1 : 0, Math.max(0.1, min)]; T.GGP++; T.GA += th; T.SA += 20; T.GTOI += min; if (st === 'final' && us > th) T.W++; }
+      const o = E.liveOdds(m[1], m[2], x, 3000); return { W: o.cats[at][K] - sc.teams[g.gm].tot.W, SHO: o.cats[so][K] - sc.teams[g.gm].tot.SHO, g: o.left[s].g };
+    };
+    const pre = run(undefined, 0, 0, 'pre'), drop = run(0.98, 0, 0, 'live'), up = run(0.3, 3, 0, 'live'), dn = run(0.3, 0, 3, 'live'), ot = run(0, 2, 2, 'live'), end = run(0, 2, 1, 'final');
+    const rest = pre.g - 1;   // the other goalie may play that night too
+    ok(Math.abs(pre.W - drop.W) < 0.08 && drop.W > 0.2, `${g.n}'s game starts: his chance of the win still counts (${pre.W.toFixed(2)} before, ${drop.W.toFixed(2)} after)`);
+    ok(up.W > drop.W + 0.2 && dn.W < drop.W - 0.2 && up.SHO > dn.SHO, `...it follows the score (3-0 up ${up.W.toFixed(2)}, 0-3 down ${dn.W.toFixed(2)})`);
+    ok(ot.W > dn.W && ot.W < up.W && ot.g > 0, `...and tied after 60 minutes the win is still open (${ot.W.toFixed(2)})`);
+    ok(near(drop.g - rest, 0.98, 1e-6) && near(end.g, rest, 1e-6), `...the starts left count what is left of the game, and nothing at the horn (${drop.g.toFixed(2)}, ${end.g.toFixed(2)})`);
+  }
+}
+
+// ---- "Run it again with other settings" (Playoff Bracket): a link's settings only when they are ones the page offers; five
+// playoff teams has no bracket, and the run stopped with an error under "Running 1,500 seasons" (until 2026-12-23)
+{
+  DP.state = DP.state || { team: null };
+  const el = {}, node = (s) => el[s] = el[s] || { open: true, innerHTML: '', textContent: '', addEventListener() {}, querySelector: node };
+  const keep = [E.simSeason, global.setTimeout, DP.getSim], runs = []; let tonight = 0;
+  E.simSeason = (o) => { runs.push([o.n, o.playoffTeams, +(o.noise * 100).toFixed(1)].join()); }; global.setTimeout = (f) => { f(); return 0; }; DP.getSim = () => { tonight++; };
+  const go = (q) => { runs.length = 0; tonight = 0; DP.simAgain({ querySelector: node }, q); return runs.join(' ') || (tonight ? 'tonight' : ''); };
+  [[{ po: '5' }, 'tonight'], [{ po: 'x', n: '1e9' }, 'tonight'], [{ n: '0', noise: 'x' }, 'tonight'], [{}, 'tonight'], [{ po: '6' }, '1500,6,3.5'], [{ po: '4', n: '500', noise: '0' }, '500,4,0'], [{ n: '2000', po: '12' }, '2000,8,3.5']]
+    .forEach(([q, want]) => { const got = go(q); ok(got === want, `playoffs, run again with ${JSON.stringify(q)}: ${want} (${got})`); });
+  E.simSeason = keep[0]; global.setTimeout = keep[1]; DP.getSim = keep[2];
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

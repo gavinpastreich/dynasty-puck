@@ -24,8 +24,8 @@
       var body = U.qs('#sc-body', el), W = E.weeks, teams = Object.keys(E.wg).sort();
       var wkLab = function (w, i) { return w.po ? 'P' + w.po : String(w.n); };
       if (tab === 'heat') {
-        var nw = E.nowWeek(), noon = function (d) { return new Date(d + 'T12:00:00Z'); }, two = W.filter(function (w) { return noon(w.end) - noon(w.start) > 10 * 864e5; }).map(function (w) { return '; ' + (w.po ? 'P' + w.po : 'week ' + w.n) + ' is two weeks long, ' + U.date(noon(w.start)) + '–' + U.date(noon(w.end)); }).join('');
-        var hh = '<p class="small muted">Games per NHL team per fantasy week (P1–P3 = playoff weeks' + two + '). The stronger the blue, the more games. Point at or tap a cell for dates and back-to-backs.</p><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + W.map(function (w, i) { return '<th class="num' + (i === nw ? ' wk-now' : '') + '" title="' + esc((i === nw ? 'This week: ' : '') + w.start + ' to ' + w.end) + '">' + wkLab(w, i) + '</th>'; }).join('') + '<th class="num">Tot</th><th class="num" title="Games in the three playoff weeks">PO</th></tr></thead><tbody>';
+        var nw = E.nowWeek() < 0 ? -1 : DP.weekAhead(), noon = function (d) { return new Date(d + 'T12:00:00Z'); }, two = W.filter(function (w) { return noon(w.end) - noon(w.start) > 10 * 864e5; }).map(function (w) { return '; ' + (w.po ? 'P' + w.po : 'week ' + w.n) + ' is two weeks long, ' + U.date(noon(w.start)) + '–' + U.date(noon(w.end)); }).join('');
+        var hh = '<p class="small muted">Games per NHL team per fantasy week (P1–P3 = playoff weeks' + two + '). The stronger the blue, the more games. Point at or tap a cell for dates and back-to-backs.</p><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + W.map(function (w, i) { return '<th class="num hc' + (i === nw ? ' wk-now' : '') + '" title="' + esc((i === nw ? 'This week: ' : '') + w.start + ' to ' + w.end) + '">' + wkLab(w, i) + '</th>'; }).join('') + '<th class="num">Tot</th><th class="num" title="Games in the three playoff weeks">PO</th></tr></thead><tbody>';
         teams.forEach(function (t) {
           var g = E.wg[t];
           hh += '<tr><td><b>' + esc(t) + '</b></td>' + g.map(function (x, i) {
@@ -130,7 +130,7 @@
   DP.oppPct = function (x, lowGood) {
     if (x === null || x === undefined) return '<span class="faint">–</span>';
     var d = (x - 1) * 100, r = Math.round(d), cls = Math.abs(d) < 2 ? 'muted' : ((d > 0) !== !!lowGood ? 'good' : 'bad');
-    return '<span class="' + cls + '">' + (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + '%</span>';
+    return '<span class="' + cls + '">' + (r > 0 ? '+' : r < 0 ? '-' : '±') + Math.abs(r) + '%</span>';
   };
   // his share of his team's games when it is low (p.av from the build): "· 44%" after the games count
   // goalies: most play about half their team's games, so only a backup-level share (under 40%) is flagged
@@ -151,7 +151,7 @@
     var k = g && g.k; if (!k || !g.N) return '';
     var sc = p.G ? DP.gOpp(k) : (k.SOG + k.Hit + k.Blk + 2 * k.G) / 5, d = sc - 1;
     if (Math.abs(d) < 0.03) return '';
-    var f = function (x) { var r = Math.round((x - 1) * 100); return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + '%'; };
+    var f = function (x) { var r = Math.round((x - 1) * 100); return (r > 0 ? '+' : r < 0 ? '-' : '±') + Math.abs(r) + '%'; };
     var tip = (d > 0 ? 'Soft' : 'Tough') + ' opponents this week vs his usual schedule: ' + (p.G
       ? 'they score ' + f(k.GF) + ' and shoot ' + f(k.SF) + (DP.oppHasW() ? '; goalies facing them win ' + f(k.W || 1) : '')
       : 'they allow shots ' + f(k.SOG) + ', goals ' + f(k.G) + ', hits ' + f(k.Hit) + ', blocks ' + f(k.Blk));

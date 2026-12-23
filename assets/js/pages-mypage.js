@@ -42,7 +42,7 @@
     render: function (box, o, t) {
       var E = E0(), g = liveGame(t);
       if (g) {
-        var od = DP.liveOdds ? DP.liveOdds(t, g.opp) : null, ls = od ? E.liveScore(od) : [0, 0, E.NC], fin = !!g.sc.final;
+        var od = DP.liveOdds ? DP.liveOdds(t, g.opp) : null, ls = od ? DP.scoreNow(t, g.opp, od) : [0, 0, E.NC], fin = !!g.sc.final;
         box.innerHTML = '<div class="mw-score">' + U.teamBadge(t) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(g.opp) + '<span class="small muted">Week ' + g.n + (fin ? ' final' : ' so far') + ' vs ' + esc(U.teamName(g.opp)) + (ls[2] ? ' · ' + ls[2] + ' tied' : '') + '</span></div>' +
           (od && !fin ? '<div class="yw-bar"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><p class="small muted" style="margin:4px 0">' + DP.oddsText(t, g.opp, od, true) + (DP.liveOver(od) ? '' : ' · ' + U.pct(od.tie) + ' tie') + '</p>' : '') + (od ? catChips(od) : '');
         return;
@@ -71,9 +71,9 @@
     }, ns: [4, 6, 8, 15], n: 6 });
   reg('allgames', { name: 'Every matchup', ic: '📺', cat: 'week', size: 2, desc: 'All seven matchups this week with the live score and win chances.', link: function () { return '#/live'; },
     render: function (box) {
-      var E = E0(), sc = DP.league.score; if (!sc || !sc.week || !sc.teams) { box.innerHTML = '<p class="small muted">No week in progress.</p>'; return; }
+      var sc = DP.league.score; if (!sc || !sc.week || !sc.teams) { box.innerHTML = '<p class="small muted">No week in progress.</p>'; return; }
       box.innerHTML = (sc.est ? '<p class="small">' + U.scEst(sc) + '</p>' : '') + list(DP.E.weekGames(sc.week).map(function (m) {
-        var od = DP.liveOdds ? DP.liveOdds(m[1], m[2]) : null, ls = od ? E.liveScore(od) : [0, 0, 0];
+        var od = DP.liveOdds ? DP.liveOdds(m[1], m[2]) : null, ls = od ? DP.scoreNow(m[1], m[2], od) : [0, 0, 0];
         return li(U.teamChip(m[1], { link: 1 }) + ' <b class="num">' + ls[0] + '–' + ls[1] + '</b> ' + U.teamChip(m[2], { link: 1 }), od && !sc.final ? (DP.liveOver(od) ? 'over' : esc(U.teamAbbr(od.win >= od.loss ? m[1] : m[2])) + ' ' + U.odds(Math.max(od.win, od.loss))) : sc.final ? 'final' : '', (m[1] === DP.state.team || m[2] === DP.state.team) ? 'mine' : '');
       }));
     } });
@@ -430,7 +430,7 @@
           U.qsa('[data-o]', sb).forEach(function (f) { f.addEventListener('change', function () { var k = f.dataset.o, v = f.value; if (k === 'n') v = +v; if (v === '' || v === 0) delete x.o[k]; else x.o[k] = v; save(L); }); });
           var ta = U.qs('textarea[data-o]', sb); if (ta) ta.addEventListener('input', function () { x.o.text = ta.value; save(L); });
           U.qsa('[data-pg]', sb).forEach(function (c) { c.addEventListener('change', function () { x.o.pages = U.qsa('[data-pg]', sb).filter(function (z) { return z.checked; }).map(function (z) { return z.dataset.pg; }); save(L); }); });
-          var addP = function () { var inp = U.qs('[data-pfind]', sb), q = (inp.value || '').trim().toLowerCase(); if (!q) return; var p = DP.E.P.filter(function (z) { return z.n.toLowerCase() === q; }).sort(function (a, b) { return (b.DV || 0) - (a.DV || 0); })[0] || DP.E.P.filter(function (z) { return z.n.toLowerCase().indexOf(q) >= 0; }).sort(function (a, b) { return (b.DV || 0) - (a.DV || 0); })[0]; if (!p) { U.toast('No player called "' + inp.value + '"'); return; } x.o.ids = (x.o.ids || []).filter(function (id) { return id !== p.id; }).concat([p.id]); save(L); commit(true); };
+          var addP = function () { var inp = U.qs('[data-pfind]', sb), q = DP.jumpNorm(inp.value || ''); if (!q) return; var p = DP.E.P.filter(function (z) { return DP.jumpNorm(z.n) === q; }).sort(function (a, b) { return (b.DV || 0) - (a.DV || 0); })[0] || DP.E.P.filter(function (z) { return DP.jumpNorm(z.n).indexOf(q) >= 0; }).sort(function (a, b) { return (b.DV || 0) - (a.DV || 0); })[0]; if (!p) { U.toast('No player called "' + inp.value + '"'); return; } x.o.ids = (x.o.ids || []).filter(function (id) { return id !== p.id; }).concat([p.id]); save(L); commit(true); };
           var pa = U.qs('[data-padd]', sb); if (pa) { pa.addEventListener('click', addP); U.qs('[data-pfind]', sb).addEventListener('keydown', function (e) { if (e.key === 'Enter') addP(); }); }
           U.qsa('[data-pdel]', sb).forEach(function (b) { b.addEventListener('click', function () { x.o.ids = (x.o.ids || []).filter(function (id) { return id !== b.dataset.pdel; }); save(L); commit(true); }); });
           U.qs('[data-done]', sb).addEventListener('click', function () { commit(true); });

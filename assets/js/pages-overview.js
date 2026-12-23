@@ -11,6 +11,11 @@
   DP.currentWeek = currentWeek;
   // the week the next lineup lock applies to (1-based; the last week after the final lock)
   DP.lockWeekNo = function () { var lw = DP.E.lockWeek(); return lw === null ? DP.E.NW : lw + 1; };
+  // the last day of week n (1-based) has gone by in the league's time zone: it can still be E.nowWeek() until the next lock
+  // the first week (0-based) with a day left in it: on the Monday before a lock that is the next one, not the one just finished (E.nowWeek);
+  // the number of weeks when the season has none left
+  DP.weekAhead = function () { var E = DP.E, w = Math.max(0, E.nowWeek() || 0); while (w < E.NW && DP.weekPast(w + 1)) w++; return w; };
+  DP.weekPast = function (n) { var w = DP.E.weeks[n - 1]; return !!w && DP.E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) > w.end; };
   // the week to plan for: the week in progress, but on its last day (Sunday, Eastern) the next one, whose lock is hours away
   DP.planWeek = function () {
     var E = DP.E, nw = E.nowWeek(), wk = nw >= 0 ? E.weeks[nw] : null;
@@ -135,7 +140,7 @@
     var k = [sc.asOf, sc.week, sc.final, act.done, E.version].join('|'), c = DP.withWeek; if (c.k === k) return c.v;
     var rec = {}, played = false, G = E.weekGames(sc.week);
     G.forEach(function (g) {
-      var o = DP.liveNow(g[2], g[1]), ls = o ? E.liveScore(o) : null; if (!ls) return; if (ls[0] + ls[1]) played = true;
+      var o = DP.liveNow(g[2], g[1]), ls = DP.scoreNow(g[2], g[1], o); if (!ls) return; if (ls[0] + ls[1]) played = true;
       [[g[2], ls[0]], [g[1], ls[1]]].forEach(function (x) { var a = act.rec[x[0]], s = [x[1], E.NC - x[1] - ls[2], ls[2]]; if (a) rec[x[0]] = { W: a.W + s[0], L: a.L + s[1], T: a.T + s[2], wk: s, was: DP.standPlace(x[0]) }; });
     });
     var L = act.list.map(function (r) { return r.t; }).filter(function (t) { return rec[t]; });
@@ -258,8 +263,8 @@
     var mv = E.capMoves(team), sum = E.sum(mv.map(function (m) { return m.amt; }));
     // the log's own entry carries the snapshot times U.moveDate reads (E.capMoves keeps the day only)
     var logged = function (m) { return (DP.league.moves || []).filter(function (x) { return x.type === 'cap' && x.d === m.d && (x.to === team || x.from === team); })[0] || m; };
-    var parts = mv.map(function (m) { return (m.amt > 0 ? '+' : '−') + U.m(Math.abs(m.amt), 1) + (m.other ? (m.amt > 0 ? ' from ' : ' to ') + esc(U.teamName(m.other)) : '') + ' (' + esc(U.moveDate(logged(m))) + ')'; });
-    if (Math.abs(sum - adj) > 0.001) parts = [(adj > 0 ? '+' : '−') + U.m(Math.abs(adj), 1) + ' of traded cap space']; // the log doesn't add up to Fantrax's figure: state the figure
+    var parts = mv.map(function (m) { return (m.amt > 0 ? '+' : '-') + U.m(Math.abs(m.amt), 1) + (m.other ? (m.amt > 0 ? ' from ' : ' to ') + esc(U.teamName(m.other)) : '') + ' (' + esc(U.moveDate(logged(m))) + ')'; });
+    if (Math.abs(sum - adj) > 0.001) parts = [(adj > 0 ? '+' : '-') + U.m(Math.abs(adj), 1) + ' of traded cap space']; // the log doesn't add up to Fantrax's figure: state the figure
     return 'own cap ' + U.m(E.capOf(team, 0), 1) + ': league $' + E.capY(0) + 'M ' + parts.join(' ');
   };
 
@@ -335,7 +340,7 @@
         var up = sc.final && E.weeks[sc.week - 1].po ? DP.poThrough(g[1], g[2], sc.week) : null;
         return [x[2] ? x[2] + ' tied' : '', odds, up ? '<b>' + esc(U.teamName(up)) + '</b> ' + (E.champion() ? 'won the title' : 'goes through') + (x[0] === x[1] ? ' as the higher seed' : '') : ''].filter(Boolean).join(' · ') + '&nbsp;';
       };
-      var liveOf = function (a, b) { var nw = DP.liveNow ? DP.liveNow(a, b) : null; return nw ? { od: nw.win === undefined ? null : nw, ls: E.liveScore(nw) } : null; };
+      var liveOf = function (a, b) { var nw = DP.liveNow ? DP.liveNow(a, b) : null; return nw ? { od: nw.win === undefined ? null : nw, ls: DP.scoreNow(a, b, nw) } : null; };
 
       if (me && (on('week') || on('tiles'))) {
         var TS = DP.teamSummary(), s = TS[me], wiL = E.lockWeek();
@@ -399,7 +404,7 @@
             '<p class="sub">' + (arec ? '<b class="num">' + arec.W + '-' + arec.L + '-' + arec.T + '</b> · ' + U.ord(aRank) + ' of 14 · ' + (DP.withWeekText(me) ? DP.withWeekText(me) + ' · ' : '') : '') + 'dynasty power #' + s.prank + ' <span class="faint">(now + dynasty + prospects; the weekly Power Rankings go by this season\'s results)</span></p>' +
             '<p class="sub">' + (PS && (PS.out || PS.champ) ? esc(PS.text.charAt(0).toUpperCase() + PS.text.slice(1)) : wiL !== null ? ui.icon('lock') + ' ' + U.wk(E.weeks[wiL], 'sh') + ' ' + esc(DP.lockText(wiL)) + (opp ? ' · vs ' + esc(U.teamName(opp)) + (pr !== null ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
             live + (todo.length ? '<ul class="yw-todo">' : '<ul class="yw-todo" hidden>') + todo.map(function (x) { return '<li class="' + x[0] + '"><a href="' + x[3] + '"><span class="ic" aria-hidden="true">' + ui.em(x[1]) + '</span><span>' + x[2] + '</span></a></li>'; }).join('') + '</ul>' +
-            '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a>' + (done ? '<a href="#/playoffs">Playoff bracket</a><a href="#/records?view=review">The season in review</a><a href="#/offseason">Offseason Planner</a>' : '<a href="#/matchup">' + (E.weekGames(DP.lockWeekNo()).length ? 'Next week\'s matchup' : 'Your matchup') + '</a>') + (PS && !done ? '<a href="#/playoffs">Playoff bracket</a>' : '') + '<a href="#/weekly">Last week\'s recap</a><a href="#/fa">Best FA fits</a>' + (E.tradesClosed() ? '' : '<a href="#/finder">Trade ideas</a><a href="#/luck">Buy low / sell high</a>') + '<a href="#/alerts">Alerts</a></p></div>';
+            '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a>' + (done ? '<a href="#/playoffs">Playoff bracket</a><a href="#/records?view=review">The season in review</a><a href="#/offseason">Offseason Planner</a>' : '<a href="#/matchup">' + (!E.weekGames(DP.lockWeekNo()).length ? 'Your matchup' : DP.lockWeekNo() === 1 ? 'Week 1\'s matchup' : 'Next week\'s matchup') + '</a>') + (PS && !done ? '<a href="#/playoffs">Playoff bracket</a>' : '') + (E.history().n ? '<a href="#/weekly">Last week\'s recap</a>' : '') + '<a href="#/fa">Best FA fits</a>' + (E.tradesClosed() ? '' : '<a href="#/finder">Trade ideas</a><a href="#/luck">Buy low / sell high</a>') + '<a href="#/alerts">Alerts</a></p></div>';
         }
         if (on('tiles')) C.tiles = '<div class="stats stats6">' +
           DP.statTile('Dynasty power', '#' + s.prank, 'now + dynasty + prospects') +
@@ -439,7 +444,7 @@
       oddsLater.sort(function (x, y) { return mineFirst(x) - mineFirst(y); });
       var next = function () {
         var pr = oddsLater.shift(); if (!pr || !document.body.contains(el)) return;
-        var od = DP.liveOdds(pr.a, pr.b), lv = od ? { od: od, ls: E.liveScore(od) } : null;
+        var od = DP.liveOdds(pr.a, pr.b), lv = od ? { od: od, ls: DP.scoreNow(pr.a, pr.b, od) } : null;
         if (pr.hero) { var yo = U.qs('[data-yodds]', el); if (yo) yo.innerHTML = yOdds(od); }
         else U.qsa('[data-mg]', el).forEach(function (a) { if (a.dataset.mg === pr.a + '|' + pr.b) U.qs('.mp', a).innerHTML = mpText([0, pr.a, pr.b], lv); });
         if (oddsLater.length) setTimeout(next, 0); else stakesLine();

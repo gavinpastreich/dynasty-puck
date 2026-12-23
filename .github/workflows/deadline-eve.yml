@@ -1,11 +1,15 @@
 name: Trade deadline snapshot
 # On the trade deadline's night only: start the data refresh about 40 minutes before the deadline, so the nightly
 # Fantrax record has a snapshot just before it and the hometown discount can tell a deadline-day move from one made
-# after the deadline (tools/deadline_eve.py). Every other night the check says no and nothing else runs. A separate
-# workflow on purpose: in refresh-data.yml's queue, a run that did nothing could bump a queued game-night refresh.
+# after the deadline (tools/deadline_eve.py). Every other day the check says no and the run ends within seconds.
+# GitHub starts these hours late, so there are several over the afternoon and evening, and the one that starts within
+# six hours of the deadline waits for its moment. A separate workflow on purpose: in refresh-data.yml's queue, a waiting
+# run would hold up every deployment.
 on:
   schedule:
-    - cron: "17 3,4 * * *"   # 11:17 PM / 12:17 AM ET in winter; the check picks the run 42 minutes before 11:59 PM ET
+    - cron: "17 18,20 * * *"
+    - cron: "47 22 * * *"
+    - cron: "17 1 * * *"
   workflow_dispatch:
 permissions:
   actions: write
@@ -13,19 +17,17 @@ permissions:
 jobs:
   eve:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true   # (GitHub not handing out the code isn't worth an email: another start follows)
         with:
           sparse-checkout: |
             config
             tools/deadline_eve.py
           sparse-checkout-cone-mode: false
-      - id: check
-        run: python3 tools/deadline_eve.py
-      - if: steps.check.outputs.go == '1'
+      - if: steps.code.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          curl -sS --fail-with-body -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/refresh-data.yml/dispatches" -d '{"ref":"main"}'
-          echo "Started the data refresh before the trade deadline"
+        run: python3 tools/deadline_eve.py

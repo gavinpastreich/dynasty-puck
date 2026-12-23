@@ -107,7 +107,7 @@
         var pairs = br.map(function (m) { return [seeds[m[0] - 1], seeds[m[1] - 1]]; });
         var adv = function (list, key) { return list.map(function (pr) { return by[pr[0]][key] >= by[pr[1]][key] ? pr[0] : pr[1]; }); };
         var r2 = adv(pairs, 'r2'), r2p = [[r2[0], r2[1]], [r2[2], r2[3]]], fin = adv(r2p, 'fin'), champ = by[fin[0]].champ >= by[fin[1]].champ ? fin[0] : fin[1];
-        var cell = function (t, key, lab) { return '<div class="bt' + (t === me ? ' mine' : '') + '">' + U.teamChip(t, { link: 1 }) + '<span class="num small muted" title="' + esc(lab) + '">' + U.pct(by[t][key]) + '</span></div>'; };
+        var cell = function (t, key, lab) { return '<div class="bt' + (t === me ? ' mine' : '') + '">' + U.teamChip(t, { link: 1 }) + '<span class="num small muted" title="' + esc(lab) + '">' + DP.poPct(by[t][key]) + '</span></div>'; };
         b += '<div class="bcol"><div class="bh">Round 2 · week ' + (wks[1] + 1) + '</div>' + r2p.map(function (pr) { return '<div class="bm">' + cell(pr[0], 'r2', 'chance to reach round 2') + cell(pr[1], 'r2', 'chance to reach round 2') + '</div>'; }).join('') + '</div>';
         b += '<div class="bcol"><div class="bh">Final · week ' + (wks[2] + 1) + '</div><div class="bm">' + cell(fin[0], 'fin', 'chance to reach the final') + cell(fin[1], 'fin', 'chance to reach the final') + '</div></div>';
         // the likeliest champions wherever they sit (eighth HQ usability test: the bracket moved on the likelier team of each
@@ -149,7 +149,7 @@
             { k: 'r2', l: 'Round 2', cls: 'num', v: function (r) { return r.s.r2; }, f: function (r) { return odd(r, r.s.r2); } },
             { k: 'fin', l: 'Final', cls: 'num', v: function (r) { return r.s.fin; }, f: function (r) { return odd(r, r.s.fin, 1); } },
             { k: 'champ', ph: 1, l: 'Title', cls: 'num', v: function (r) { return r.s.champ; }, f: function (r) { return odd(r, r.s.champ, 1); } },
-            { k: 'first', l: '1st place', cls: 'num', v: function (r) { return r.s.first; }, f: function (r) { return U.pct(r.s.first, 1); }, title: 'Chance to win the regular season' },
+            { k: 'first', l: '1st place', cls: 'num', v: function (r) { return r.s.first; }, f: function (r) { return DP.poPct(r.s.first, 1); }, title: 'Chance to win the regular season' },
             { k: 'last', l: 'Last', cls: 'num', v: function (r) { return r.s.last; }, f: function (r) { return DP.poPct(r.s.last, 1); }, title: 'Chance to finish last' },
             { k: 'slot', l: DP.yr(1) + ' pick', cls: 'num', asc: true, v: function (r) { return expPick(r.s); }, f: function (r) { return '#' + U.fmt(expPick(r.s), 1); }, title: 'Expected spot in the ' + DP.yr(1) + ' league draft (the worst team picks first; playoff teams by the round they go out)' },
             { k: 'st', cls: 'nw', l: 'Settled', v: function (r) { return r.m ? (r.m.st === 'in' ? 2 : r.m.st === 'out' ? 0 : 1) : null; }, f: function (r) { return !r.m ? '–' : r.m.st === 'in' ? '<span class="badge good">' + 'clinched' + '</span>' + (r.m.div ? ' <span class="badge good">division</span>' : '') : r.m.st === 'out' ? '<span class="badge bad">' + 'eliminated' + '</span>' : '<span class="faint small">not yet</span>'; } },

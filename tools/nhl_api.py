@@ -165,7 +165,12 @@ def stats_report(kind, report, season, game_type=2):
     """Bulk season report, e.g. kind='skater', report='realtime', season=20252026 (every row, paged)."""
     url = f"{STATS}/{kind}/{report}?isAggregate=false&isGame=false&cayenneExp={season_exp(season, game_type)}"
     d = get_paged(url, f"stats_{kind}_{report}_{season}_{game_type}", max_age_days=None if season < SEASON else 1)
-    return (d or {}).get("data", [])
+    rows = (d or {}).get("data", [])
+    if not rows and season < SEASON and not OFFLINE:   # an answer with nothing in it: a finished season always has players
+        if os.path.exists(_path(f"stats_{kind}_{report}_{season}_{game_type}")):   # (or the next try reads it from the file)
+            os.remove(_path(f"stats_{kind}_{report}_{season}_{game_type}"))
+        raise IncompleteReport(f"stats_{kind}_{report}_{season}: the NHL sent an empty report")
+    return rows
 
 
 def range_report(kind, report, start, end, game_type=2, max_age_days=0.02):

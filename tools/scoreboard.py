@@ -23,6 +23,7 @@ import json
 import os
 import re
 import sys
+import time
 from collections import defaultdict
 
 import nhl_api as API
@@ -814,20 +815,23 @@ def redispatch(log=print, wf=None):
     req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/{wf}/dispatches",
                                  data=json.dumps({"ref": os.environ.get("DP_LIVE_REF", "main")}).encode(), method="POST",
                                  headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "User-Agent": API.UA})
-    try:
-        urllib.request.urlopen(req, timeout=30).read()
-        log(f"Started a run of {wf}.")
-        return True
-    except Exception as e:
-        log(f"  ! could not start the next run: {e}")
-        return False
+    for i in range(3):   # the live job's successor depends on it: without one the next start is hours away
+        try:
+            urllib.request.urlopen(req, timeout=30).read()
+            log(f"Started a run of {wf}.")
+            return True
+        except Exception as e:
+            log(f"  ! could not start a run of {wf}: {e}")
+            if i < 2:
+                time.sleep(5 * (i + 1))
+    return False
 
 
 def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, log=print):
     """Stay up for the game night: score, publish when something changed, sleep, repeat. GitHub's scheduler fires
     this repository's jobs hours apart, so one run has to cover the evening instead of counting on the next one."""
     import subprocess
-    import time
+    import deadline_eve as DE
     meta, by_fid, snap = _published()
     t0, cache, passes, pushes, beat = time.time(), {}, 0, 0, time.time()
     try:   # the day's starting-goalie listings seen by the last run carry over (the live file holds them), and so do
@@ -854,6 +858,12 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
         log(f"{why}: starting the site's data refresh.")
         redispatch(log, refresh_wf)
 
+    # the trade deadline's night: a refresh about 40 minutes before it, for the hometown discount (tools/deadline_eve.py;
+    # its own workflow does this too, when GitHub starts it in time)
+    with open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8") as f:
+        deadline = json.load(f)
+    eve = bool(refresh_wf)
+
     while True:
         now = now_utc()
         if time.time() - beat > 55 * 60:   # while this run is up, it is the clock GitHub's scheduler isn't: nudge the
@@ -876,7 +886,7 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
             games = ((sc.get("live") or {}).get("games")) or []
             log(f"{now:%H:%M:%S}Z week {sc['week']}: {sum(1 for g in games if g['st'] == 'live')} live, {sum(1 for g in games if g['st'] == 'final')} final, {sum(1 for g in games if g['st'] == 'pre')} to start -> changed")
         if publish and (sc_new or fx_new):
-            r = subprocess.run(publish, shell=True)
+            r = subprocess.run(publish, shell=True)   # (tools/live_publish.sh stops a push that hangs)
             pushes += r.returncode == 0
             if r.returncode != 0:
                 log("  ! publish failed (will retry on the next change)")
@@ -890,6 +900,11 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
                         pass
                 if fx_new:
                     fx_last = -FX_EVERY
+        left_dl = DE.minutes_left(deadline, now) if eve else None
+        if left_dl is not None and 0 < left_dl <= DE.BEFORE:
+            eve = False
+            log(f"{left_dl:.0f} minutes to the trade deadline: starting the site's data refresh.")
+            redispatch(log, refresh_wf)
         lv = (sc or {}).get("live") or {}
         games = lv.get("games") or []
         if any(g["st"] == "live" for g in games):
@@ -920,6 +935,8 @@ def session(out, publish=None, every=180, budget=5.3 * 3600, horizon=9 * 3600, l
         nap = every if what == "poll" else min(wait, 1800)   # long waits in half-hour steps, re-checking the schedule
         if over_at is not None and not refreshed:
             nap = min(nap, max(5, settle - (time.time() - over_at)))
+        if left_dl is not None and left_dl > DE.BEFORE:   # be awake for the refresh before the trade deadline
+            nap = min(nap, (left_dl - DE.BEFORE) * 60 + 5)
         if what == "wait" and (passes == 1 or wait < 1900):
             log(f"{now:%H:%M}Z next puck drop in {wait / 60 + 4:.0f} min: waiting.")
         time.sleep(max(5, min(nap, left - 30)))

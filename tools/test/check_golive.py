@@ -1,0 +1,105 @@
+"""The way live and back (tools/go_live.sh), rehearsed whole in small repositories made here: nothing leaves this computer.
+
+    python tools/test/check_golive.py
+
+What must hold: the script never pushes; the printed push is all or nothing (branch and tag, or both branches); when the
+nightly job got to the live branch first, the push is refused, the live site is untouched and the documented steps (prepare,
+push, switch, push: docs/GO_LIVE.md) work from there; back keeps the nights since; and the new version can go live again.
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+n = fails = 0
+
+
+def ok(cond, msg):
+    global n, fails
+    n += 1
+    if not cond:
+        fails += 1
+        print("FAIL", msg)
+
+
+ENV = dict(os.environ, LIVE_BRANCH="live", PREVIEW_BRANCH="preview", GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1", GIT_EDITOR="true",
+           GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com", TAG="mark")
+
+
+def sh(cmd, cwd, **k):
+    r = subprocess.run(["bash", "-c", cmd], cwd=cwd, env=dict(ENV, **k), capture_output=True, text=True)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    me, job, hub = (os.path.join(tmp, x) for x in ("me", "job", "hub.git"))
+    sh("git init -q --bare -b live hub.git && git clone -q hub.git job && git clone -q hub.git me", tmp)
+    put = lambda where, f, text: (os.makedirs(os.path.dirname(os.path.join(where, f)), exist_ok=True), open(os.path.join(where, f), "w").write(text))   # noqa: E731
+    for f, text in {"data/league.js": "night 1", "raw/2026-27/values/v.json": "[1]", "raw/2026-27/prospects/p.json": "[1]", "raw/2026-27/fantrax/snap.json": "1",
+                    "tools/build_report.txt": "1", "tools/research/injuries.json": "1", "tools/research/depth.json": "1", "tools/research/wjc.json": "1",
+                    "assets/app.js": "old code", "docs/x.md": "old", "tools/assemble_site.sh": 'echo "${BUNDLE:-all}"', "tools/research/slot_history.py": "print('slots')",
+                    "tools/model_breaks.js": "module.exports = [\n  { date: '2026-11-19', note: 'a' },\n];\n"}.items():
+        put(job, f, text)
+    with open(os.path.join(ROOT, "tools", "go_live.sh"), encoding="utf-8") as f:
+        put(job, "tools/go_live.sh", f.read())
+    sh("git checkout -q -b live; git add -A; git commit -qm start; git push -q origin live; git checkout -q -b preview", job)
+    put(job, "assets/app.js", "new code"); put(job, "assets/new.js", "only in the new one"); put(job, "data/league.js", "preview night"); put(job, "tools/research/injuries.json", "p")   # noqa: E702
+    sh("git add -A; git commit -qm new; git push -q origin preview; git checkout -q live", job)
+
+    def night(k):
+        """The nightly job saves its data on the live branch."""
+        sh("git pull -q origin live", job)
+        for f in ("data/league.js", "raw/2026-27/values/v.json", "raw/2026-27/fantrax/snap.json", "tools/research/injuries.json"):
+            put(job, f, f"night {k}")
+        return sh("git add -A; git commit -qm night; git push -q origin live", job)[0]
+    go = lambda what, **k: sh(f"bash tools/go_live.sh {what}", me, **k)   # noqa: E731
+    hub_has = lambda b, f: sh(f"git show {b}:{f}", hub)[1]   # noqa: E731
+    refs = lambda: sh("git for-each-ref", hub)[1]   # noqa: E731
+    printed = lambda out: sh(re.findall(r"^  (git push .*)$", out, re.M)[-1], me)   # noqa: E731  (what the script says to type)
+    night(2)
+    sh("git fetch -q; git checkout -q live", me)
+
+    r0 = refs()
+    c, out = go("check")
+    ok(c == 1 and "NOT   the preview branch has everything" in out, "check: says that prepare is still to do")
+    c, out = go("prepare")
+    ok(c == 0 and refs() == r0, f"prepare: works, and pushes nothing ({out[-300:]})")
+    ok(printed(out)[0] == 0 and hub_has("preview", "data/league.js") == "night 2" and hub_has("preview", "assets/app.js") == "new code", "... the preview has its own code and the live site's data")
+    c, out = go("check")
+    ok(c == 0, f"check: ready ({out[-300:]})")
+    r0 = refs()
+    c, sw = go("switch")
+    ok(c == 0 and refs() == r0 and "--atomic" in sw, f"switch: works, pushes nothing ({sw[-300:]})")
+    night(3)   # the nightly job was faster
+    r0 = refs()
+    c, out = printed(sw)
+    ok(c != 0 and refs() == r0 and hub_has("live", "assets/app.js") == "old code", "the nightly job got there first: the push is refused, tag and all, and the live site is untouched")
+    c, out = go("prepare")
+    ok(c == 0 and printed(out)[0] == 0, f"... then prepare again ({out[-300:]})")
+    c, sw = go("switch")
+    ok(c == 0, f"... and switch again ({sw[-300:]})")
+    if c == 0:
+        c, out = printed(sw)
+        ok(c == 0 and hub_has("live", "assets/app.js") == "new code" and hub_has("live", "data/league.js") == "night 3" and hub_has("mark", "assets/app.js") == "old code", f"the new site is live with the newest data, and the mark is the old one ({out[-300:]})")
+        night(4)
+        c, out = go("back")
+        ok(c == 0 and "--atomic" in out, f"back: works ({out[-300:]})")
+        c, bk = 0, out
+        night(5)
+        ok(printed(bk)[0] != 0 and hub_has("live", "assets/app.js") == "new code" and hub_has("preview", "assets/new.js") == "only in the new one", "back, with the nightly job faster: refused whole")
+        c, bk = go("back")
+        ok(c == 0, f"... and back again ({bk[-300:]})")
+        if c == 0:
+            c, out = printed(bk)
+            ok(c == 0 and hub_has("live", "assets/app.js") == "old code" and hub_has("live", "data/league.js") == "night 5" and "only in" not in hub_has("live", "assets/new.js"), f"the old site is back, tonight's data stays ({out[-300:]})")
+            ok(hub_has("preview", "assets/app.js") == "new code", "... and the preview keeps the new version")
+            night(6)
+            c, out = go("prepare")
+            printed(out)
+            c, sw = go("switch", TAG="mark2")
+            ok(c == 0 and printed(sw)[0] == 0 and hub_has("live", "assets/new.js") == "only in the new one" and hub_has("live", "data/league.js") == "night 6", f"live a second time, with a new mark ({sw[-300:]})")
+
+print(f"check_golive: {n - fails}/{n} ok")
+sys.exit(1 if fails else 0)

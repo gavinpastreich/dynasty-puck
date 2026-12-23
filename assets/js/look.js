@@ -29,6 +29,6 @@
     if (window.dpLook) window.dpLook();
   };
   // the device changes between day and night, or another tab changed the look
-  if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () { if (S.get('theme', null) === 'auto') { window.dpLook(); DP.render(); } }); } catch (e) { /* old browser: at the next visit */ } }
+  if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () { if (S.get('theme', null) === 'auto') { window.dpLook(); DP.renderSoon(); } }); } catch (e) { /* old browser: at the next visit */ } }
   window.addEventListener('storage', function (e) { if (/^dps?_(theme|look|tint)$/.test(e.key || '') && window.dpLook) window.dpLook(); });
 })();

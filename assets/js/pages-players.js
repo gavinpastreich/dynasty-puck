@@ -88,7 +88,7 @@
         var B = DP.breakoutData(L, { maxAge: 99, fa: true }).filter(function (x) { return x.score > 1; }).slice(0, 8);
         if (!B.length) { box.innerHTML = ''; return; }
         box.innerHTML = rise + '<ul class="list-plain uslist two">' +
-          B.map(function (x, i) { var d = x.p.dep || {}, io = x.io; return '<li class="' + ui.xm(i, 4) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small muted">' + esc([d.ln, d.pp ? 'PP' + d.pp : ''].filter(Boolean).join(' · ') || '–') + (io && io.dS !== null ? ' · ice ' + (io.dS >= 0 ? '+' : '−') + DP.mmss(Math.abs(io.dS)) : '') + '</span><span class="us-v num">signal <b>' + U.fmt(x.score, 1) + '</b></span></li>'; }).join('') + '</ul>' + ui.xmore(B.length, 4) + '<p class="small"><a href="' + U.hash('breakout', null, { owner: 'fa' }) + '">Breakout Watch (25 and under) →</a></p></div>';
+          B.map(function (x, i) { var d = x.p.dep || {}, io = x.io; return '<li class="' + ui.xm(i, 4) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small muted">' + esc([d.ln, d.pp ? 'PP' + d.pp : ''].filter(Boolean).join(' · ') || '–') + (io && io.dS !== null ? ' · ice ' + (io.dS >= 0 ? '+' : '-') + DP.mmss(Math.abs(io.dS)) : '') + '</span><span class="us-v num">signal <b>' + U.fmt(x.score, 1) + '</b></span></li>'; }).join('') + '</ul>' + ui.xmore(B.length, 4) + '<p class="small"><a href="' + U.hash('breakout', null, { owner: 'fa' }) + '">Breakout Watch (25 and under) →</a></p></div>';
       });
       if (me) DP.getSim(function (sim) {
         var box = U.qs('#fa-ctx', el), c = E.contention()[me], ch = sim.filter(function (r) { return r.t === me; })[0].champ, S = DP.poStatus ? DP.poStatus(me) : null; if (!box || !c) return;
@@ -181,13 +181,13 @@
         row('Surplus $M', function (p) { return +p.surplus.toFixed(2); }, 'max') + row('Dynasty value', function (p) { return +p.DV.toFixed(1); }, 'max') + row('Dynasty (league lens)', function (p) { return +E.dvWith(p, E.fitLeagueLens()).toFixed(1); }, 'max') +
         row('Career NHL GP', function (p) { return p.cgp || 0; }) + row('Proj GP', function (p) { return p.projGP; }, 'max') +
         row('Dynasty floor', function (p) { return +DP.E.dvRange(p).lo.toFixed(1); }, 'max') + row('Dynasty ceiling', function (p) { return +DP.E.dvRange(p).hi.toFixed(1); }, 'max') +
-        (DP.iceOf && ps.some(function (p) { return DP.iceOf(p); }) ? row('Ice time a game', function (p) { var o = DP.iceOf(p); return o ? DP.mmss(o.toi) : null; }) + row('Power play a game', function (p) { var o = DP.iceOf(p); return o ? DP.mmss(o.pp) : null; }) + row('Ice time vs last season', function (p) { var o = DP.iceOf(p); return o && o.dS !== null ? (o.dS >= 0 ? '+' : '−') + DP.mmss(Math.abs(o.dS)) : null; }) : '');
+        (DP.iceOf && ps.some(function (p) { return DP.iceOf(p); }) ? row('Ice time a game', function (p) { var o = DP.iceOf(p); return o ? DP.mmss(o.toi) : null; }) + row('Power play a game', function (p) { var o = DP.iceOf(p); return o ? DP.mmss(o.pp) : null; }) + row('Ice time vs last season', function (p) { var o = DP.iceOf(p); return o && o.dS !== null ? (o.dS >= 0 ? '+' : '-') + DP.mmss(Math.abs(o.dS)) : null; }) : '');
       var skaters = ps.filter(function (p) { return !p.G; }).length, goalies = ps.length - skaters;
       // the categories over the full season (season-end totals, as on the player cards), what is left of it, or what he has
-      var SP = E.seasonOver() || !ps.some(function (p) { return p.ytd; }) ? [] : [['', 'Full season', 'proj'], ['rest', 'Rest of season', 'left'], ['far', 'So far', 'so far']];
-      var span = hsh.q.s !== undefined ? hsh.q.s : U.store.get('cmpSpan', ''), S1 = SP.filter(function (x) { return x[0] === span; })[0] || ['', '', 'proj'], tag = ' (' + S1[2] + ')';
+      var SP = E.seasonOver() || !ps.some(function (p) { return p.ytd; }) ? [] : [['full', 'Full season', 'proj'], ['rest', 'Rest of season', 'left'], ['far', 'So far', 'so far']];
+      var span = hsh.q.s !== undefined ? hsh.q.s : U.store.get('cmpSpan', ''), S1 = SP.filter(function (x) { return x[0] === span; })[0] || SP[0] || ['full', '', 'proj'], tag = ' (' + S1[2] + ')';
       var cat = function (p, i) {
-        var Y = p.ytd, all = DP.finProj(p, i); if (!S1[0]) return all;
+        var Y = p.ytd, all = DP.finProj(p, i); if (S1[0] === 'full') return all;
         if (S1[0] === 'far') return Y ? Y[i] : null;
         if (p.G && (i === 2 || i === 3)) return p.r ? (i === 2 ? p.r.gaa : p.r.sv) : null;   // his rates from here on
         return typeof all === 'number' ? all - (Y ? Y[i] || 0 : 0) : null;
@@ -233,7 +233,7 @@
         function add(id) { if (ids.indexOf(id) >= 0) { inp.value = ''; return U.toast(E.byId[id].n + ' is already here'); } put(ids.concat(id)); }
         U.qs('#c-clear', el).addEventListener('click', DP.clearCmp);
         var sh = U.qs('#c-share', el);
-        if (sh) sh.addEventListener('click', function () { var url = location.href.split('#')[0] + U.hash('compare', null, { ids: ids.join(','), s: S1[0] || undefined }); U.copy(url, 'Link copied'); });
+        if (sh) sh.addEventListener('click', function () { var url = location.href.split('#')[0] + U.hash('compare', null, { ids: ids.join(','), s: SP.length ? S1[0] : undefined }); U.copy(url, 'Link copied'); });   // with the span, "Full season" too: without one, whoever opens it sees their own last choice
         U.qsa('[data-rmc]', el).forEach(function (b) { b.addEventListener('click', function () { put(ids.filter(function (x) { return x !== b.dataset.rmc; })); }); });
         U.qsa('[data-addc]', el).forEach(function (b) { b.addEventListener('click', function () { add(b.dataset.addc); }); });
       }

@@ -3911,6 +3911,8 @@ Test for all of it: `tools/test/tradepages_check.js` (phone), with the sums in `
 - **One cap rule for trade ideas**, `DP.tradeCap(team, gets, sends)` in pages-trade.js: a deal can't put a team over the cap on the day (`space`), nor leave
   it over once its injured players are back (`low`), unless it is over then without the deal too and the deal doesn't make that worse (`still`). Those stay
   in and say so. "Search every team" and the badges of the other two lists use it; a red badge = over on the day, a yellow one = over with IR back.
+  Once a deal can only be for next season (`E.nextOnly()`: trades closed, or the season over) it is next season's cap with the contracts signed for it
+  (`y` in the result says which), as the Trade Machine's "In short" has it. Test: `tools/test/tradelate_check.js`.
 - **"Search every team" works out every fair deal once** (`pool()` in pages-dealkit.js, `S.all`: 73 to 370 a team, half a second at most on a computer) and each choice picks from
   those. Before, each team's best 14 were taken before the caps were looked at, so "Anything" could say "no deal" where "Draft picks" had two.
 - **"Balance it"** (`balancer()`) offers a piece only when the deal with it is Fair by the badge above it (`Fair` = the two sides within 10% of their
@@ -3968,3 +3970,66 @@ Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the s
   `E.capWithIR(t).low`, the Trade Deadline's "with IR back". A contract type that Fantrax and the contract sheet have differently
   (`DP.typeClash()` in pages-cap.js, from the build's `p.c.sct`) is in the list too, and Data & Updates counts it as a fourth check beside the
   nightly three (`DP.qcHtml`), so it no longer says "all match" while Commissioner Checks names one.
+
+## Live odds: goalies in a game being played (2026-12-23)
+
+The rest of a week (`E.restWeek`) keeps two things apart for goalies: the starts still to come (`agg.m`, `agg.gpmf`) and the games they are playing
+right now (`agg.on`, from `goalieOn()`): who is in net (the live lines, else the listed starter, else his share of starts), the share of the game
+left, his chance of the win from the score, and of the shutout. The live feed gives a goalie's win and shutout at the final horn only, and the draw had
+whole starts only, so from puck drop to the horn that night's goalies counted for nothing: on the week's last night a level W category read as a sure tie.
+`E.liveOdds` needs `sc.live.games` and `sc.live.gl` for this; without them (old files) it goes by `left` and his usual win share. Not backtested: the
+finished weeks (`calib_days.js`) have no games in progress.
+
+## The instructions (2026-12-23)
+- `node tools/test/check_docs.js` (under a second) holds the owner's documents and the two guides to the code: links, files, routes, config keys, server
+  options, workflow names, and every bold label after "press", "tap", "open" or "→". Rename a button and it names the line of the text to change. A
+  label that belongs to GitHub, Fantrax or a phone goes in its `ELSEWHERE` list, a file that will only exist later in `LATER`.
+- `setup-vps.sh` ends with a link that opens the setup form with the server and key filled in; it is built from `AUCTION_SITE_URL` in `.env`, so change
+  that after going live.
+- `raw/auctions/README.md` is there so the folder exists on GitHub; the build only reads `.json` files in it.
+
+## The nightly on its own from January to the summer (2026-12-23)
+- **Who gets an email.** `refresh-data.yml` has two jobs: `refresh` never fails the run (`continue-on-error`; it writes down what went wrong with
+  `tools/nightly_health.py note`), `verdict` does, for what lasted (hours per kind in `WAIT`, repeated every `AGAIN` days, `data/health.json` keeps the
+  dates). GitHub writes to whoever started a run, and to nobody for one a job started, so only timer and human runs count as "told". From December 12
+  to 22 it had sent 35, nearly all for one night's sanity check. `live-score.yml` and `alerts.yml` never fail either; `tools/run_watch.py` looks at
+  their last day, from a job that can.
+- **The checks after the deploy** (`CHECKS` in nightly_health.py): the ones in `IN_SEASON` stop with the last regular week's lock. Tried on data moved
+  to February, March, April and July (`tools/test/day_kit.js`), they failed or stopped: title odds, "worth more this season", the next lock.
+- **`actions/checkout` in the refresh takes `ref: main`**: a run that waited behind another one used to check out the commit it was queued with, build on
+  the older data and then couldn't push. `tools/push_main.sh` rebases only when no file changed on both sides.
+- **GitHub's timer is three to seven hours late** in this repository. Nothing may count on the minute: the deadline's refresh waits inside its job, the
+  live scoreboard is started by `live-wake.yml` (a timer on live-score.yml itself queued behind the running one and was cancelled).
+- **Holes in the NHL's data.** `last_build()` in build_data.py: a player page, a team's schedule, the rosters or the draft list that doesn't come is
+  taken from the published files (career games plus the games since). scrape_dfo.py does the same for one team's page.
+- Growth: a night adds 1.1 to 1.7 MB to the repository (about 200 MB on December 23), so a whole season is far from GitHub's limits; `live-data` is one
+  commit, force-pushed.
+
+## A page left open, and what comes late (2026-12-23)
+- **A tab or a home-screen app open since yesterday** asks, when somebody comes back to it or opens another page, whether the published page names
+  another `data/start.js?v=` than its own (`lookNewer()` in app.js, once an hour at most: `DP.lookEvery`). Then every page says "There are newer
+  numbers" with a "Show them" button (a reload, which keeps the place). It asks with `cache: 'no-store'`, and sw.js leaves such requests alone: a
+  newer index.html in the saved copy without its files would break the site offline. Use the same for any request that must not be kept.
+- **`DP.renderSoon()`** draws the page on screen again once no dialog is open and nothing is being typed (newer rosters, the device's day and night,
+  code that came late). Use it instead of `DP.render()` for anything the reader didn't do. A page left before that isn't kept for Back.
+- **`U.store.get(name, [])` and `(name, {})`** give the default when something of another kind is kept under the name. One wrong value under
+  "recently opened" stopped the whole published site, since the app is one file.
+- **"Copy link" on a table** writes your own team by name (the Team Hub's address, a filter that lists the teams). Where a filter only has "My team",
+  the message says that it means the team of whoever opens the link. A view that asks for a filter or a column the table doesn't have says so.
+- Test: `tools/test/shell_check.js`.
+
+## Rest-of-season blend: less preseason weight with little NHL history (2026-12-23)
+- `ROS_K_NEW` (tools/build_data.py): a skater's preseason number counts as k x (0.25 + 0.75 x his NHL games over the last three seasons / 120)
+  games, all of k from 120 on; goalies unchanged. Published as `league.ros.kNew`, said on the Rules page and in the "preseason counts as ..." line
+  of a player page (`kShare()` in player-page.js), checked on hits in `check_weekly.js` (the one category with no level and no pull). Test:
+  `tools/research/young_k.py [--past]`; numbers in docs/wip/model-changes.md, 7. `asof.py` has the same rule and rebuilds the build's rates.
+- A local build without the network needs these in tools/cache first (through tools/nhl_api.py), or it says "no games yet" and stops: the date
+  ranges `<Sep 1>_<yesterday>`, the last 14 days, this week so far, and `team_games()` of this season and the last.
+
+## Backtests with more than our 84 matchups (2026-12-23)
+- `tools/research/pairs_check.py`: any model change scored on every pairing of the locked lineups (91 a week), ranges over teams and weeks. Use
+  it before `calib_weeks.py`'s 84 matchups, which are too few for anything small.
+- `tools/research/practice_leagues.py`: made-up leagues of real players' past weeks for `E.simSeason`'s `noise`. 0.035 stays (5% as good,
+  0% and 7% worse). `past_weeks.py --fetch` first.
+- `tools/research/goalie_shots.py`: GAA = (1 - SV%) x shots faced (his and his team's), better in five past seasons, not in our lineups. Re-run in
+  February; `asof_weeks.py --cfg '{"gsa":[20,1,1]}'` then `pairs_check.py` for our own weeks. Everything tried and left alone: model-changes.md, 8.

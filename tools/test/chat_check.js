@@ -79,6 +79,12 @@ const JUNK = /undefined|NaN|\[object|<|>|&[a-z]+;|null/;
   };
   await link('Trade Machine', 'trade?p=' + encodeURIComponent(tr.b), '#tr-share', () => [...document.querySelectorAll('#main a.plink')].slice(0, 4).map((a) => a.textContent).concat(document.querySelector('h1').textContent));
   await link('Compare', 'compare?ids=' + tr.a + ',' + tr.b, '#c-share', () => [...document.querySelectorAll('[data-rmc]')].map((b) => b.dataset.rmc));
+  { // made on "Full season", it opens on that, whatever the person who opens it looked at last
+    const on = () => page.evaluate(() => (document.querySelector('[data-span].on') || {}).textContent);
+    await go('compare?ids=' + tr.a + ',' + tr.b + '&s=rest'); await page.evaluate(() => { document.querySelector('[data-span]').click(); document.querySelector('#c-share').click(); }); const u = await last(), here = await page.evaluate(() => location.hash);
+    for (const h of [/#\/(\S+)/.exec(u)[1], here.slice(2)]) { await page.evaluate(() => DP.U.store.set('cmpSpan', 'far')); await go('rules'); await go(h); await page.waitForSelector('#c-share', { state: 'attached' }); ok(await on() === 'Full season', 'Compare: a link made on "Full season" opens on it', [await on(), h]); }
+    await page.evaluate(() => DP.U.store.set('cmpSpan', ''));
+  }
   await go('player/' + tr.a); await page.evaluate(() => DP.jumpFind('copy a link to this page').find((x) => x.key === 'act:link').run()); t = await last(); ok(/#\/player\/%2A\w+%2A$/.test(t), 'search box, "Copy a link to this page": no star in it', t);
   ok(await page.evaluate(() => { DP.U.copy('*Bold* and https://x.y/#/player/*01*?a=*2*, *more*'); return window.__t.pop(); }) === '*Bold* and https://x.y/#/player/%2A01%2A?a=%2A2%2A, *more*', 'only addresses are changed'); await page.evaluate(() => { DP.U.copy = window.__stub; });
 
