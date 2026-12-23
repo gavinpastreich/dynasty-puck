@@ -421,8 +421,8 @@
   // what the winning team pays: the bid, less the hometown discount for the team holding it (never under the minimum)
   A.payFor = function (S, t, pid, bid) {
     if (!t || A.htdTeam(S, pid) !== t || !S.settings.htdPct) return bid;
-    var v = Math.round(bid * (100 - S.settings.htdPct) / 100);
-    return bid >= S.settings.minSalary ? Math.max(S.settings.minSalary, v) : v;
+    // the discount never takes a salary under the lowest one; a bid under that already is paid as it is
+    return Math.min(bid, Math.max(S.settings.minSalary, Math.round(bid * (100 - S.settings.htdPct) / 100)));
   };
   A.thru = function (S, term) { var y = +String(S.settings.firstSeason).slice(0, 4) + term - 1; return y + '-' + String(y + 1).slice(2); };
   A.season = function (S, k) { return A.thru(S, k + 1); };
