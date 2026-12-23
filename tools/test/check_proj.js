@@ -48,7 +48,8 @@ function season(p, l) {
 
 const P = E.P.filter((p) => p.r && p.projGP > 0);
 const proj = draw('players', { view: 'proj' }).t[0], rates = draw('players', { view: 'rates' }).t[0], last = draw('players', { view: 'last' }).t[0];
-ok(proj.rows.length === P.length && rates.rows.length === P.length && P.length > 300, `players: every player with a projection is listed (${proj.rows.length})`);
+ok(proj.rows.length === P.length && P.length > 300, `players: every player with a projection is listed (${proj.rows.length})`);
+ok(rates.rows.length === P.filter((p) => p.p26[0] >= 5).length, `players: per-game rates list everyone projected for 5+ games (${rates.rows.length})`);
 
 let pageCells = 0, cmpCells = 0, maxGap = 0, gapWho = '';
 P.forEach((p) => {

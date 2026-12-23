@@ -8,10 +8,10 @@
   DP.pages.players = {
     title: 'Players',
     render: function (el, hsh) {
-      var E = DP.E, q = hsh.q, view = q.view || 'value';
+      var E = DP.E, q = hsh.q, view = q.view || 'value', RATE_GP = 5;   // (a call-up projected for a fifth of a game, off a goal in his only one, led the goals per game)
       var h = '<div class="page-head"><h1>📋 Players</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Click a name for the full card. Values are model estimates (see Rules & Methods).</p></div>';
       h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div></div>' +
-        (view === 'proj' ? '<p class="small muted">Season totals: what each player has so far plus his projected games left at his rest-of-season rates (the Final proj on his page).</p>' : view === 'rates' ? '<p class="small muted">Projected per game for the rest of the season: the preseason projection blended with what he has done so far.</p>' : '') + '<div id="pl-t"></div>';
+        (view === 'proj' ? '<p class="small muted">Season totals: what each player has so far plus his projected games left at his rest-of-season rates (the Final proj on his page).</p>' : view === 'rates' ? '<p class="small muted">Projected per game for the rest of the season: the preseason projection blended with what he has done so far. Players projected for fewer than ' + RATE_GP + ' games in all are left out: a rate from one game says nothing.</p>' : '') + '<div id="pl-t"></div>';
       el.innerHTML = h;
       U.qsa('[data-view]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('players', null, { view: b.dataset.view }); }); });
       var ownerF = { l: 'Owner', opts: [['', 'All'], ['__owned', 'Owned'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), fn: function (p, v) { return v === '__owned' ? !!p.gm : v === '__fa' ? !p.gm : p.gm === v; } };
@@ -37,7 +37,7 @@
       };
       var arr = view === 'last' ? 's25' : 'p26';
       ui.table(U.qs('#pl-t', el), {
-        rows: E.P.filter(function (p) { return p[arr][0] > 0; }), sort: arr + '1' === arr + '1' ? (view === 'rates' ? 'p262' : arr + '2') : null, csv: 'dynasty-puck-' + view + '.csv',
+        rows: E.P.filter(function (p) { return p[arr][0] >= (view === 'rates' ? RATE_GP : 0.05); }), sort: arr + '1' === arr + '1' ? (view === 'rates' ? 'p262' : arr + '2') : null, csv: 'dynasty-puck-' + view + '.csv',
         search: function (p) { return p.n + ' ' + p.t + ' ' + (p.gm || ''); },
         filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v; } }, ownerF],
         rowCls: function (p) { return DP.state.team && p.gm === DP.state.team ? 'mine' : ''; },
