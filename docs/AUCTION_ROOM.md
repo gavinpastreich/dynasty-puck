@@ -725,7 +725,8 @@ One folder, one server: a second one started on the same folder stops itself wit
      Announce, then resume.
    - After a shorter stop (3 seconds or more) with a player due within a minute, the time nobody could bid in is given back by
      itself: the clocks go on from where they stood, with at least 15 seconds on each, and every page and the
-     history say so. The same goes for a disk that couldn't save for a few seconds.
+     history say so. The same goes for a disk that couldn't save for a few seconds, a machine that stood still for
+     seconds, and its clock jumping seconds ahead.
 5. **If the server can't save (a full or failing disk)**
    - Every page shows "The auction server can't save right now". A move is answered "didn't count" (and isn't shown
      to anyone), and no player is sold, until it can: nothing is ever shown that a restart would lose.
@@ -844,7 +845,8 @@ Run these before any change to the room goes out:
   - `state.json`, `base.json`, `records.jsonl`, `access.json` or `alive` empty, cut off or gone;
   - the data folder copied while it runs; only the backups left; one backup file on a new machine; a lost commissioner
     password; a restore or a second server beside a running one;
-  - the clock jumping an hour ahead and back, a frozen machine, an automatic start the clock jumped over.
+  - the clock jumping an hour ahead and back, a frozen machine, an automatic start the clock jumped over;
+  - the machine frozen for 6 seconds, and its clock 20 seconds ahead, with 5 seconds left on a player: he isn't sold.
 - `node tools/test/check_auction_alerts.js`: alerts with the room closed (105 checks), against a stand-in push service
   that checks every notification the way the real ones do (the signature, the contact address, the encryption only
   that device can undo) and a stand-in mail server (both in `tools/test/auction_test_fakes.js`):
