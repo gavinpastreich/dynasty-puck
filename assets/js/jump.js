@@ -168,7 +168,7 @@
       if (x.kind === 'team') return h + '<span class="pos" aria-hidden="true">' + ui.icon('jersey') + '</span><span>' + esc(x.label) + ' <span class="faint small">' + esc(x.sub) + '</span></span>' + end('Team Hub');
       return h + '<span class="pos" aria-hidden="true">' + x.icon + '</span><span>' + esc(x.label) + '</span>' + end(esc(x.sub));
     }
-    function shut() { box.classList.remove('open'); inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
+    function shut() { box.classList.remove('open'); box.parentNode.classList.remove('on'); inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
     function mark() {
       U.qsa('button[data-i]', box).forEach(function (b, i) { var on = i === hl; b.classList.toggle('hl', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest' }); });
       if (hl >= 0) inp.setAttribute('aria-activedescendant', 'gopt' + hl); else inp.removeAttribute('aria-activedescendant');
@@ -180,7 +180,7 @@
       hl = typed && list.length ? 0 : -1;   // the first result is what Enter opens
       list.forEach(function (x, i) { var g = x.grp || HEAD[x.kind]; if (g !== last) { h += '<div class="shead" role="presentation">' + g + '</div>'; last = g; } h += row(x, i); });
       box.innerHTML = h || '<div class="u-pad u-padt u-padb small muted" role="status">Nothing found. Try a player, a team or a page name.</div>';
-      box.scrollTop = 0; box.classList.add('open'); inp.setAttribute('aria-expanded', 'true'); mark();
+      box.scrollTop = 0; box.classList.add('open'); box.parentNode.classList.add('on'); inp.setAttribute('aria-expanded', 'true'); mark();
     }
     function pick(x, ev) {
       shut(); inp.value = ''; inp.blur();
