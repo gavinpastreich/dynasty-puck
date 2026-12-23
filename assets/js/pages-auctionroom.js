@@ -260,12 +260,12 @@
   // over the page, wherever it's scrolled to, while it isn't up to date
   function drawOff() {
     var el = U.qs('#aur-off'); if (!el) return;
-    var c = AU.conn, off = !!(c && c.mode === 'server' && c.token && AU.v && AU.live !== 'live' && AU.live !== 'polling' && ago(AU.heard) > 6000);
+    var c = AU.conn, off = !!(c && c.mode === 'server' && c.token && AU.v && AU.live !== 'live' && AU.live !== 'polling' && AU.live !== 'connecting' && ago(AU.heard) > 6000);
     if (off) {
       if (!el.firstChild) el.innerHTML = '<b>Not up to date.</b> <span class="aur-off1"></span> <span class="aur-off2" aria-hidden="true"></span>';
-      var t = 'Nothing from the auction server since ' + fmt('ts', { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date(AU.heard.w)) + ': newer bids aren\'t shown. Trying again by itself.', x = U.qs('.aur-off1', el);
+      var t = (AU.heard ? 'Nothing from the auction server since ' + fmt('ts', { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date(AU.heard.w)) : 'No answer from the auction server yet') + ': newer bids aren\'t shown. Trying again by itself.', x = U.qs('.aur-off1', el);
       if (x.textContent !== t) x.textContent = t;
-      U.qs('.aur-off2', el).textContent = '(' + left(ago(AU.heard)) + ' ago)';
+      U.qs('.aur-off2', el).textContent = AU.heard ? '(' + left(ago(AU.heard)) + ' ago)' : '';
     }
     if (el.hidden === off) el.hidden = !off;
   }

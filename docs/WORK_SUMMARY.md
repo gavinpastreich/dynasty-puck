@@ -1,49 +1,52 @@
 # Work summary: what Claude has done on Dynasty Puck
 
 **Period:** Sep 26 – Dec 23, 2026, in one long working session, with breaks.
-**Last updated:** Dec 23, 2026, 02:47 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 342 on `main` (the live site) and 289 more that are only on the staging branch
+**Last updated:** Dec 23, 2026, 03:24 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 371 on `main` (the live site) and 351 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## Morning report: Wednesday, December 23
 
-*Written at 9 PM Central on the 22nd, about 90 minutes into the run, and updated as work finishes. The run is still going.*
+*Last updated at 9:30 PM Central on the 22nd, two hours into the run. The run is still going, and this page is updated as work finishes.*
 
-**1. The auction room is ready for you to try with people, and it's free.** Follow
-[this guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md): about 10 minutes,
-in your browser, nothing to rent. The computer plays every team nobody has signed in to, so two or three people are enough. Everyone gets a list of things to try
-and a "Report a problem" button, and the reports come to you. **Try it alone first:** I tested everything except the free public
-address itself, which I can't open from here.
+**One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
+prospects did the day before, every morning from December 27 to January 6. It's finished and on staging, and I'd say yes. Everything else can wait.
 
-- *Tested last night:* 36 whole auctions with different rules, about 900 more to look for odd cases, a three-day auction on the real
-  server, the server killed at every step of saving a bid, a full disk, and a second security check. Each problem found is fixed and has a test.
-- *How long yours would take* (simulated managers): with today's settings about a week. With a 12-hour clock 3 to 4 days. A live night, one
-  player at a time, about 2 hours.
-- *For you to decide:* 15 settings, each with a suggestion, on
-  [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md).
+**1. The auction room is ready for you to try with people, and it's free.** Follow [this guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md): about 10 minutes, in your
+browser, nothing to rent. The computer plays every team nobody has signed in to, so two or three people are enough. Everyone gets a list of
+things to try and a "Report a problem" button, and the reports come to you. **Try it alone first:** I tested everything except the free public address
+itself, which I can't open from here.
 
-**2. The staging clean-up has a list.** [Every page, with keep, join or drop](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md):
-72 menu pages could become 50, with every old link still working. I'm building it on staging now. Nothing goes live, and any page can come
-back if you want to keep it.
+- *Bidding on a phone was redone* after a first-timer's test: two big buttons per player, "outbid" and "you lead" you can't miss, and your
+  money always in view.
+- *Setting it up as commissioner* was tested with only the guide in hand. Every place that made the tester stop or guess is fixed.
+- *Tested:* 36 whole auctions with different rules, about 900 more to look for odd cases, a three-day auction on the real server, bad phone
+  connections, the server killed at every step of saving a bid, a full disk, and a second security check. Each problem found is fixed and has a test.
+- *How long yours would take* (simulated managers): with today's settings about a week. With a 12-hour clock 3 to 4 days. A live night, one player at
+  a time, about 2 hours.
+- *For you to decide, no rush:* 15 settings, each with a suggestion, on [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md).
 
-**3. New on staging, worth a look:** one look for the whole site, "What needs me today" on the home page, a small panel when you tap a
-player's name, one search box for pages, teams and players, and a Playoff Race page.
+**2. The staging clean-up has a list.** [Every page, with keep, join or drop](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md): 72 menu pages could become 50, with every
+old link still working. I'm building it on staging now. Nothing goes live, and any page can come back if you want to keep it.
 
-**4. The failed-run emails.** The nightly refresh was fixed on December 22, and its last three runs passed. The auction checks failed for two
-reasons:
+**3. The models were tested on this season's 84 matchups and three past seasons.** [The results in plain words](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/wip/model-changes.md):
 
-- A half-filled sign-in form could vanish when new rosters arrived. That was a real bug in the room, and it's fixed.
-- One test looked at the 15 browsers in the second when they were all reconnecting. The room was fine; the test now waits. This one sent you
-  one more email last night, after I thought they were done (December 22, about 8:45 PM Central).
+- The odds were honest: when HQ said 75%, the favorite won about 75% of the time.
+- One change is worth making: players are now compared with players who get the same ice time. It was 1 to 2% closer this season and 3 to 10%
+  closer in past ones. Matthew Schaefer and Jamie Drysdale gain the most. It waits for your yes, and you'll see the new numbers only once it's live.
+- Penalty minutes and takeaways are close to coin flips from week to week, whatever a page says.
 
-One "run failed" email can still come on purpose: the nightly now keeps yesterday's data when a source sends nonsense, and that email says
-what it held back and why.
+**4. New on staging, worth a look:** one look for the whole site, "What needs me today" on the home page, a small panel when you tap a player's
+name, one search box for pages, teams and players, and a Playoff Race page.
 
-**5. Wrong numbers found on the live site, being fixed now:** the shooting % on Buy Low / Sell High (Luke Hughes shows 1.4%, it should be about
-8.4%), and the season projections in the Players table (Draisaitl shows 50 goals, his own page has 58).
+**5. Fixed on the live site last night:** the shooting % on Buy Low / Sell High (Luke Hughes showed 1.4%, it's 8.4%), and season projections that were a
+few goals off in the Players table. World Juniors games will be saved every night, for the tournament lines and the card above.
 
-**Still running:** two "first time" tests of the auction (a commissioner with only the guide, a manager with only the invite message),
-the clean-up, those number fixes, and tests of the models on past results.
+**6. The failed-run emails should be over.** The nightly refresh was fixed on December 22 and has passed since. The auction checks failed for two reasons,
+both fixed, and have now passed twice in a row. If you get one more, it's most likely the nightly keeping yesterday's data because a source sent
+nonsense: that email says what it held back and why.
+
+**Still running:** the page clean-up, the last of the manager's phone test, and tests of every kind of day (deadline night, the playoffs, a source that's down).
 
 ## In one minute
 
@@ -1196,16 +1199,45 @@ Staging only, 34:
 
 ### Wed Dec 23, 2026
 
-Live site (`main`), 6:
+Live site (`main`), 35:
 
 - Fantrax: the pause after an HTTP 429 holds for player ids and ADP too
 - Nightly: Fantrax rosters for another week than the one asked for aren't used
 - Build notes: what the live job and the nightly do when Fantrax answers wrong, late or not at all
 - Nightly: a data gate before the commit keeps the last good files when a source sends nonsense
 - Overnight plan: the owner's order of work, the auction test night, a staging clean-up section, and the first night's log
+- One matchup has one win chance on every page
+- Show the same dynasty value on the movers and transactions pages as everywhere else
+- One place in the standings per team, on every page
+- Show what a lineup fix is worth to two decimals, as the Team Hub does
+- Show cap space to the same cent everywhere
+- Name teams, not Fantrax codes, in the Buy Low owner list and the Trade Finder
+- Game log: Cor as a whole number
+- Open a link with a broken % in it instead of staying blank
+- Ignore a team in a link that isn't in the league
+- Fix a news link to "Player not found"
+- Close the search list when the page changes
+- Phone search: keep the list on screen when the keyboard is put away
+- Fit the header on phones held sideways and small tablets
+- Fit the Matchup page's lineups on small laptops and tablets
 - Work summary: the morning report for December 23; overnight plan: progress and what is ready for New Year's
+- Nightly: each night's World Juniors lines are kept, and what changed since the night before
+- flows_check.js: don't read today's live feed into the test's own data
+- Buy Low / Sell High: the shooting % the projection assumes from here
+- Players and Compare: season totals match the player pages
+- Hot & Cold goalies: projected save % at this season's scoring level
+- Playoff odds after a win or a loss: one answer on every page
+- Season Sim: the projected final record is the Standings' one
+- Season value (WAR): say what it covers
+- What's new and build notes: season totals and odds after a result
+- Work summary and plan: the last failed auction check, and what it was
+- Merge the fixes the page checks led to
+- Merge the number fixes: Buy Low, Players, Hot & Cold goalies, Season Sim, playoff odds after a result
+- Saved season simulation rebuilt (odds after this week's result come from their own runs)
+- Playoff odds after a win or a loss: the new method waits on staging
+- Merge the World Juniors nightly log: every night of the tournament is kept from December 26
 
-Staging only, 81:
+Staging only, 143:
 
 - Auction room: move a team straight to a place in the nomination order, reverse it or shuffle it; a full team counts 0 nominations
 - Auction room: "Bring in HQ's changes" shows every budget and open spot it moves, before and after; Resign/Drop tick boxes read
@@ -1276,15 +1308,77 @@ Staging only, 81:
 - Search: words for the Playoff Race and Style guide pages
 - Auction pages on a phone: team numbers in a grid, filters on one line, forms inside their cards, 40 px controls
 - Staging review: what to keep, join or drop, and notes for building it
+- Check every link and button (tools/test/links_check.js); fix a news link to "Player not found"
+- agree_check.js: say when a page was rebuilt and a reader no longer sees its numbers
 - Auction room: changing "tokens per team" while the auction runs gives every team the difference right away
 - Keep the auction picture script in the repository
 - Auction docs: how long each kind of auction takes, from 380 mock auctions, and the two new tests
 - Flow checks: read the new look's icons and badges, not the old emoji
+- Phone search: keep the list on screen when the keyboard is put away
+- Fit the header on phones held sideways and small tablets
 - Work summary source: the morning report for December 23
+- Buy Low / Sell High: the shooting % the projection assumes from here
 - Playoff Race, dashboard, Team Hub, matchup, player page, trade finder: line icons, odds on screen on a phone, steadier tables
 - Injury line says OUT once; update list: needs me today, one look, the auction test night
+- Fit the Matchup page's lineups on small laptops and tablets
+- Players, Leaderboards and Compare: season totals match the player pages
 - Auction server: answers "anything new?" and "did my move count?" for rooms that live streams don't reach
 - Auction room: right on bad networks, and quick where live streams don't get through
+- Hot & Cold goalies: projected save % at this season's scoring level
+- Auction passwords can be shown again, and nobody closes them unsaved by accident
 - Work summary source: the one failed-run email that can still come
+- Auction rules form: plain words, boxes that don't apply are put away
+- Auction: an announcement reaches everyone, and the prompts start with sensible minutes
+- Commissioner page: Start, Pause and the players up come first, the rules are folded
+- Auction test pages: page names in the problem reports, a clean Commissioner title
+- Auction setup: the form comes first and fits a screen, and a commissioner with a team is signed in as both
+- flows_check.js: don't read today's live feed into the test's own data
+- Auction: an announcement by a commissioner who also has a team shows too; empty tables and touching cards tidied
+- Playoff odds after a win or a loss: one answer on every page
+- Season Sim: the projected final record is the Standings' one
+- Season value (WAR): say what it covers
+- What's new and build notes: season totals and odds after a result
+- check_proj.js: also reads the category leaders off the Dashboard
+- Auction checks: what a commissioner can get wrong on a test night, and the new page order
 - Rehearsal: wait for the server's own count of live streams; Playoff Race: no table of "nothing" for a settled team
 - Work summary source: what the last failed-run email was
+- Messages use a phone's full width, and the header shows your team right after signing in
+- Auction sign-in: your team and its password first; a signed-in phone goes straight to the room
+- Auction room on a phone: players on the first screen, two buttons a card, one bar at the bottom
+- Auction pages: the site's icons for emoji, team names for codes, a queue without players already sold
+- Teams & cap: your own cap first, then every team
+- Fantasy playoffs: the real bracket, opponents and results on every page
+- After the trade deadline: trade tools stop counting this season
+- Trade deadline reminder: name the date instead of "tomorrow"
+- No more "−0%": a change that rounds to zero shows plain 0
+- Auction rules line: "up per team"
+- Playoff bracket: the round being played shows the live chance, as Live does
+- Auction guides: the steps as they are on screen now, how to fix things during a test, and how to end the evening
+- Check the matchup, category and playoff odds against 12 finished weeks
+- Auction setup: open the form by itself on a server with no auction yet
+- Auction room: a plain link opens the players, "your turn" leads to Nominate on a phone, "player" for "lot"
+- Auction checks: the phone's one-part-at-a-time room, bid box, signed-out card and first screen
+- Test kit: the site on another day, or with a broken data file
+- Auction quick guide: rebuilt with the Commissioner page's new words
+- Big auction runs: wait for the money line, not a part a phone keeps closed
+- Pull six rates toward players with the same ice time, not the league average
+- Refresh the injury return curves; check goalies' starts and save % again
+- File MoneyPuck's shot-quality totals once a week
+- A data file that is missing or cut off: every page says so
+- Auction sign-in: no server address in a manager's way; a paused player shows the time he has left; network check gives a missed timing one more try
+- World Juniors: what our prospects did yesterday, on the page and in "What needs me today"
+- Name teams, not Fantrax codes, in Compare, Trade History, the cap calculators and My Page
+- Random use of every page as a check (tools/test/monkey_check.js); the three page checks written down
+- Say how rough an auction estimate is, in words, where one is shown
+- Write up the December 23 model checks
+- Auction: fewer nominations mid-auction count right, no test backup into the real auction, and a warning when settings don't go together
+- Auction security check: looks for the max bid itself in the download, not its digits inside a time
+- Auction room on a phone: the older phone rules for the money line and filters are gone; checks read the new words
+- Data gate: hold back the weekly MoneyPuck file with the shot-quality data
+- Auction alerts: a copy with the backups, so a lost machine's alerts come back too; guides and pause notes up to date
+- Bad data days: an empty roster, no standings, no scores, half a live file
+- Live, Playoff Picture, Radar, Draft, World Juniors, records, movers, picks and Weekly: names, order and rows that fit
+- Three-day auction test: passes over the alerts copy in the backups folder
+- Player page: "his team's lineup", not "tonight's", on days without a game; notes on the new day and data checks
+- World Juniors card, quick view and Jump: the shared look
+- Overnight plan: progress and ideas; morning report brought up to date

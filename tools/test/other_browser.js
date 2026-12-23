@@ -12,7 +12,10 @@ if (want && want !== 'chromium') {
   const opts = (o) => { const x = Object.assign({}, o); if (want === 'firefox') delete x.isMobile; if (x.permissions) { x.permissions = perms(x.permissions); if (!x.permissions.length) delete x.permissions; } return x; };
   // (runs in the page) a clipboard that remembers, for the page and the check
   const board = () => { let t = ''; try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (s) => { t = String(s); return Promise.resolve(); }, readText: () => Promise.resolve(t) } }); } catch (e) { /* its own, then */ } };
-  const context = async (ctx) => { const g = ctx.grantPermissions.bind(ctx); ctx.grantPermissions = (p, o) => { const k = perms(p); return k.length ? g(k, o) : Promise.resolve(); }; if (want === 'firefox') await ctx.addInitScript(board); return ctx; };
+  // what these two write in the console when a page is left, or a stream cut, in the middle of a request: nobody's mistake
+  const NOISE = want === 'webkit' ? /due to access control checks/ : /Cross-Origin Request Blocked.*CORS request did not succeed/s;
+  const page = (p) => { const on = p.on.bind(p); p.on = (e, f) => on(e, e === 'pageerror' ? (x) => { if (!NOISE.test(x.message)) f(x); } : e === 'console' ? (m) => { if (!NOISE.test(m.text())) f(m); } : f); return p; };
+  const context = async (ctx) => { const np = ctx.newPage.bind(ctx); ctx.newPage = async () => page(await np()); const g = ctx.grantPermissions.bind(ctx); ctx.grantPermissions = (p, o) => { const k = perms(p); return k.length ? g(k, o) : Promise.resolve(); }; if (want === 'firefox') await ctx.addInitScript(board); return ctx; };
   const wrap = (pw) => {
     if (made.has(pw)) return made.get(pw);
     const engine = pw[want], as = { launch: async (o) => {

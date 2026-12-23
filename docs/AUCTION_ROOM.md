@@ -235,7 +235,7 @@ at once, 3 minutes each, at least 45 seconds after a bid), and:
 - every page says it's a test; which one it is can't be changed after it's set up;
 - the computer plays every team no device is signed in to, by the same rules and with HQ's price estimates give or take a quarter
   (`assets/js/auction-bots.js`, the same players as the practice room). Signing in to a team takes it over: its players and money stay,
-  the computer's private maxes go. Commissioner → "This test" stops or starts them. In a real auction they never play, whatever the setting;
+  the computer's private maxes go, and if the computer had spent the team's nominations, the manager gets one to use. Commissioner → "This test" stops or starts them. In a real auction they never play, whatever the setting;
 - the Room page has a list of **things to try** that ticks itself;
 - **Start the test over** puts every player and budget back, with the settings as they are now. Passwords and sign-ins stay, and a
   backup is kept.

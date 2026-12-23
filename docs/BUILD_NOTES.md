@@ -76,7 +76,8 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
 - `node tools/test/agree_check.js`: do the pages agree? The same fact read off every page that shows it (see "Pages that
   disagreed" at the end), 2-3 minutes. `links_check.js`: every link and button on every page, about 4 minutes.
   `monkey_check.js`: a minute of seeded random use of the HQ pages, each finding with a line that replays it. All three
-  share `page_kit.js`; `DP_ROOT=path` tests another copy.
+  share `page_kit.js`; `DP_ROOT=path` tests another copy. `tables_check.js` (30 seconds): every table's CSV, search box and
+  owner column say what the page says.
 - Pages attach click handlers to their container; app.js gives each render a fresh `<main>` so they never stack
   (stacked handlers made one Mock Draft click take two picks and crash at the end of the draft).
 
@@ -3297,8 +3298,12 @@ What they found, fixed at the cause:
 - **Two teams in 7th.** Home and the Team Hub gave exact ties the same place; `DP.standPlace()` keeps Fantrax's order.
 - **Values rounded twice** (4.345 kept as 4.35, shown as 4.4): `DP.valueNow()`.
 - **Cap space** rounded up to $8.8M where the team has $8.75M; a lineup fix worth "+0.1 (7.7 → 7.7)"; Cor as "11.0".
+- **CSV files with numbers nobody has**: a column sorts by a number or word of its own, and for a missing value that is a
+  stand-in (-99 ice time change, 199.5 wins to clinch, "zz" for a free agent). `ui.table`'s CSV now has what the page shows
+  there: its words, or nothing for a dash. Teams are sorted, searched and exported by name; "Kalamazoo" in the search box
+  used to find nobody, because the rows carry the Fantrax account.
 - **Links**: a "%" that isn't a code left the site on "Loading"; a team not in the league broke the Signing Simulator; a
-  news note led to "Player not found".
+  news note led to "Player not found"; a week the season doesn't have (w=0) broke four pages.
 - **Sideways scroll**: the header between 521 and 720 px, the phone's search list once the keyboard was put away, and the
   Matchup page's lineups between 861 and 1280 px. Measure it on a phone as `scrollWidth` against the width that was set:
   with Playwright's `isMobile`, `innerWidth` grows with the page and hides it.

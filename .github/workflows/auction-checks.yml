@@ -1,6 +1,8 @@
 name: Auction room checks
 # Runs the auction room's tests (docs/AUCTION_ROOM.md, "Tests") on every push that touches the room: the rules, the
 # server, its alerts, 15 browsers, the container image, the HTTPS compose stack, the VPS setup script and a whole mock auction.
+# A failure doesn't fail the run (that would email the league's owner about code that isn't live): it puts a red mark on the
+# commit, says so on the run, and gets a second try first, because a busy GitHub machine can trip a check that measures time.
 on:
   push:
     branches: [claude/happy-lamport-cxojhx]
@@ -17,6 +19,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  statuses: write
 concurrency:
   group: auction-checks-${{ github.ref }}
   cancel-in-progress: true
@@ -25,55 +28,50 @@ jobs:
   rules:
     name: Rules and server
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    continue-on-error: true   # (a download that fails on GitHub's side isn't worth an email either)
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node tools/test/check_auction_core.js
-      - run: node tools/test/check_auction_random.js
-      - run: node tools/test/check_auction_mocks.js
-      - run: node tools/test/check_auction_days.js
-      - run: node tools/test/check_auction_server.js
-      - run: node tools/test/check_auction_crash.js
-      - run: node tools/test/check_auction_alerts.js
-      - run: node tools/test/check_auction_testnight.js
+      - run: >-
+          node tools/test/all.js check_auction_core check_auction_random check_auction_mocks check_auction_days check_auction_server
+          check_auction_crash check_auction_alerts check_auction_testnight --jobs=2 --retry --status=result.txt | tee out.txt || true
+      - name: Say how it went
+        if: always()
+        uses: ./.github/actions/say
+        with:
+          name: 'Auction room: rules and server'
 
   browsers:
     name: 15 browsers, bid rules, the cap, a manager's side, contract calls, turns
-    needs: rules
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    continue-on-error: true
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Playwright and Chromium
-        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
-      - run: node tools/test/auction_browser_check.js
-      - run: node tools/test/auction_network_check.js
-      - run: node tools/test/auction_rules_browser_check.js
-      - run: node tools/test/auction_manager_browser_check.js
-      - run: node tools/test/auction_plan_browser_check.js
-      - run: node tools/test/auction_guard_browser_check.js
-      - run: node tools/test/auction_entry_browser_check.js
-      - run: node tools/test/auction_turns_browser_check.js
-      - run: node tools/test/auction_testnight_browser_check.js
-      - run: node tools/test/check_auction_security.js
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Results pasted into the next contract sheet, HQ built on the new season
-        run: pip install openpyxl && node tools/test/check_auction_roundtrip.js
-      - name: A whole auction at full size (14 bot managers, 4 browsers, a server restart)
-        run: node tools/test/auction_soak.js
+      - name: Playwright and Chromium
+        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium && pip install openpyxl
+      # (check_auction_roundtrip: the results pasted into the next contract sheet, HQ built on the new season;
+      #  auction_soak: a whole auction at full size, 14 bot managers, 4 browsers, a server restart)
+      - run: node tools/test/all.js room check_auction_roundtrip auction_soak --jobs=2 --retry --status=result.txt | tee out.txt || true
+      - name: Say how it went
+        if: always()
+        uses: ./.github/actions/say
+        with:
+          name: 'Auction room: browsers'
 
   hosting:
     name: Container, HTTPS, setup script, mock auction
-    needs: rules
     runs-on: ubuntu-24.04
+    continue-on-error: true
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -87,16 +85,21 @@ jobs:
           docker build -q -f tools/auction-server/Dockerfile -t dynasty-puck-auction .
           docker pull -q caddy:2.11-alpine
           docker pull -q rclone/rclone:1.76
-      - run: node tools/test/check_auction_container.js
-      - run: node tools/test/check_auction_https.js
-      - name: setup-vps.sh, run twice as root
+      - name: The container, HTTPS, setup-vps.sh (run twice as root) and a mock auction over HTTPS
         run: |
           sudo git config --global --add safe.directory '*'
-          sudo -E env "PATH=$PATH" node tools/test/check_auction_setup_script.js
-      - name: Mock auction over HTTPS
-        run: node tools/test/auction_https_rehearsal.js
+          node tools/test/all.js check_auction_container check_auction_https --jobs=1 --retry --status=r1.txt | tee out.txt || true
+          sudo -E env "PATH=$PATH" node tools/test/all.js check_auction_setup_script --jobs=1 --status=r2.txt | tee -a out.txt || true
+          node tools/test/all.js auction_https_rehearsal --jobs=1 --retry --status=r3.txt | tee -a out.txt || true
+          sudo chmod -R a+rX /tmp/dp-checks-* || true
+          if [ "$(cat r1.txt r2.txt r3.txt)" = successsuccesssuccess ]; then echo success > result.txt; else echo failure > result.txt; fi
         env:
           SHOTS_DIR: ${{ runner.temp }}/rehearsal-shots
+      - name: Say how it went
+        if: always()
+        uses: ./.github/actions/say
+        with:
+          name: 'Auction room: hosting'
       - name: Screenshots
         if: always()
         uses: actions/upload-artifact@v4

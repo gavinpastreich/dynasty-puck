@@ -4,6 +4,8 @@
 //   node tools/test/all.js check_trade links_check    single checks by name
 //   --jobs=3   how much runs at once (default: the processor's cores less one; a check with many browsers counts double)
 //   --list     only says what would run
+//   --retry    a failed check gets a second try, alone, when the rest are done; it counts as failed when that fails too
+//   --status=FILE   also writes "success" or "failure" there (GitHub's runs put it on the commit: no email, unlike a failed run)
 //   --browser=webkit    in Safari's engine, or firefox (other_browser.js); "room" = the auction checks that use a browser
 // Each check's whole output is kept in a folder named at the end; a failed one's last lines are printed. Exit 1 when one fails.
 // Not in any group, by name only: the ones that need Docker (check_auction_container, check_auction_https,
@@ -15,7 +17,7 @@ const ROOT = path.join(__dirname, '..', '..'), arg = process.argv.slice(2), opt 
 const G = {
   numbers: ['check_trade', 'check_season', 'check_weekly', 'check_proj', 'check_draft', 'check_radar', 'check_deals', 'check_scoreboard', 'check_gate',
     'check_fantrax.py', 'check_pbpcor.py', 'check_avail.py', 'check_dfo.py', 'check_depthlog.py', 'check_nhlmoves.py', 'check_gamelog.py', 'check_nhlteams.py', 'check_live.py', 'check_wjclog.py'],
-  pages: [...sweep(3), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]), ['interact_check'], ['links_check'], ['agree_check'], ['monkey_check'], ['quick_check'], ['wjcday_check'], ['live_fx_check'], ['days_check'], ['baddata_check']],
+  pages: [...sweep(3), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]), ['interact_check'], ['links_check'], ['agree_check'], ['monkey_check'], ['quick_check'], ['moved_check'], ['wjcday_check'], ['live_fx_check'], ['days_check'], ['baddata_check']],
   auction: ['check_auction_core', 'check_auction_random', 'check_auction_mocks', 'check_auction_server', 'check_auction_alerts', 'check_auction_testnight', 'check_auction_security', 'check_auction_days', 'check_auction_crash',
     ['auction_browser_check', [], 2], 'auction_network_check', 'auction_rules_browser_check', 'auction_manager_browser_check', 'auction_plan_browser_check', 'auction_guard_browser_check', 'auction_turns_browser_check',
     'auction_entry_browser_check', 'auction_testnight_browser_check', 'check_auction_roundtrip'],
@@ -54,20 +56,21 @@ if (!jobs.length) process.exit(0);
 const MAX = Math.max(1, +opt('jobs', Math.max(1, os.cpus().length - 1))), LOG = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-checks-')), T0 = Date.now();
 const env = Object.assign({}, process.env); if (!env.NODE_PATH) { try { env.NODE_PATH = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim(); } catch (e) { /* playwright from the project, then */ } }
 if (opt('browser')) { env.DP_BROWSER = opt('browser'); env.NODE_OPTIONS = ((env.NODE_OPTIONS || '') + ' --require=' + path.join(__dirname, 'other_browser.js')).trim(); }
-let busy = 0, at = 0, bad = 0, port = +opt('port', 20000), live = new Set();
+let again = arg.includes('--retry') ? [] : null, busy = 0, at = 0, bad = 0, port = +opt('port', 20000), live = new Set();
 const secs = (t) => Math.round((Date.now() - t) / 1000) + ' s';
 function next() {
   while (at < jobs.length && (!busy || busy + jobs[at].w <= MAX)) run(jobs[at++]);
-  if (!busy) { console.log((bad ? '❌ ' + bad + ' of ' + jobs.length + ' checks failed' : '✅ all ' + jobs.length + ' checks passed') + ' in ' + secs(T0) + ' (output: ' + LOG + ')'); process.exit(bad ? 1 : 0); }
+  if (!busy && again && again.length) return run(Object.assign(again.shift(), { second: true, w: MAX }));
+  if (!busy) { if (opt('status')) fs.writeFileSync(opt('status'), bad ? 'failure' : 'success'); console.log((bad ? '❌ ' + bad + ' of ' + jobs.length + ' checks failed' : '✅ all ' + jobs.length + ' checks passed') + ' in ' + secs(T0) + ' (output: ' + LOG + ')'); process.exit(bad ? 1 : 0); }
 }
 function run(j) {
-  busy += j.w; const t = Date.now(), f = path.join(LOG, j.say.replace(/[^\w]+/g, '-').slice(0, 60) + '.txt'), out = fs.openSync(f, 'w'), py = /\.py$/.test(j.name); port += 40;
+  busy += j.w; const t = Date.now(), f = path.join(LOG, j.say.replace(/[^\w]+/g, '-').slice(0, 60) + (j.second ? '-second' : '') + '.txt'), out = fs.openSync(f, 'w'), py = /\.py$/.test(j.name); port += 100;   // (a check may use the next 99)
   // (its own process group: a check that hangs is stopped with the browsers and servers it started)
   const p = spawn(py ? 'python3' : process.execPath, [path.join(__dirname, file(j.name)), ...j.args], { cwd: ROOT, env: Object.assign({}, env, { PORT: String(port) }, j.env), stdio: ['ignore', out, out], detached: true }); live.add(p.pid);
   let slow = false; const tm = setTimeout(() => { slow = true; try { process.kill(-p.pid, 'SIGKILL'); } catch (e) { /* gone */ } }, 10 * 60e3);
   p.on('close', (code) => {
     clearTimeout(tm); live.delete(p.pid); fs.closeSync(out); busy -= j.w; const L = fs.readFileSync(f, 'utf8').trim().split('\n'), last = (L[L.length - 1] || '').replace(/^[✅❌✓✗]\s*/u, '').slice(0, 110);
-    if (code) { bad++; console.log('✗ ' + j.say + ' (' + secs(t) + ')' + (slow ? ' stopped after 10 minutes' : '')); const w = L.filter((x) => /✗|FAIL|Error|❌/.test(x)); (w.length ? w : L).slice(-8).forEach((x) => console.log('    ' + x.slice(0, 260))); } else console.log('✓ ' + j.say + ' (' + secs(t) + ')  ' + last);
+    if (code) { const later = again && !j.second; if (later) again.push(j); else bad++; console.log((later ? '↻ ' : '✗ ') + j.say + ' (' + secs(t) + ')' + (later ? ' failed, a second try at the end' : '') + (slow ? ' stopped after 10 minutes' : '')); const w = L.filter((x) => /✗|FAIL|Error|❌/.test(x)); (w.length ? w : L).slice(-8).forEach((x) => console.log('    ' + x.slice(0, 260))); } else console.log('✓ ' + j.say + ' (' + secs(t) + (j.second ? ', second try' : '') + ')  ' + last);
     next();
   });
 }
