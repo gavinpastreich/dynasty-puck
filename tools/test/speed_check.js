@@ -14,7 +14,7 @@ const fs = require('fs'), path = require('path');
 const K = require('./page_kit.js');
 const ARG = process.argv.slice(2), ONLY = (ARG.find((a) => !a.startsWith('--')) || '').split(',').filter(Boolean), WRITE = ARG.includes('--write'), ALL = ARG.includes('--all') || WRITE;
 const FILE = path.join(__dirname, 'speed_budget.json'), B = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, TEAM = 'ROO', t0 = Date.now();
-const EXTRA = ['team/' + TEAM + '?view=season', 'team/' + TEAM + '?view=strat', 'team/' + TEAM + '?view=roster', 'player/*05w9c*', 'player/*0457k*', 'matchup?view=try'], FIRST = ((ARG.find((a) => a.startsWith('--first=')) || '').slice(8) || 'home,team/' + TEAM).split(',');
+const EXTRA = ['team/' + TEAM + '?view=season', 'team/' + TEAM + '?view=strat', 'team/' + TEAM + '?view=roster', 'player/*05w9c*', 'player/*0457k*', 'matchup?view=try', 'draft?tab=day'], FIRST = ((ARG.find((a) => a.startsWith('--first=')) || '').slice(8) || 'home,team/' + TEAM).split(',');
 const NAME = { n: 'elements', w: 'units of work', max: 'units in one piece', first: 'units before anything shows', lay: 'layouts', kb: 'KB', cls: 'jump' };
 // what a page may take: its budget with room for a week's new games and trades; a page without one yet gets the last line
 const room = (b) => ({ n: b.n * 1.35 + 150, w: b.w * 1.5 + 1.5, max: b.max * 1.5 + 0.8, first: (b.first || 0) * 1.3 + 0.5, lay: b.lay * 1.5 + 12, kb: b.kb ? b.kb * 1.15 : 1e9, cls: Math.max(0.05, b.cls + 0.03) }), NEW = { n: 4000, w: 9, max: 5, first: 99, lay: 30, kb: 1e9, cls: 0.05 };

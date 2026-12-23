@@ -75,5 +75,7 @@
     "player/*05w9c*": {"n":2269,"w":3.4,"max":1.13,"lay":5,"kb":0,"cls":0},
     "player/*0457k*": {"n":1611,"w":2.04,"max":0.56,"lay":5,"kb":0,"cls":0},
     "first load: home": {"n":534,"w":11.3,"max":4.74,"lay":0,"kb":5200,"cls":0,"first":6.65},
-    "first load: team/ROO": {"n":1352,"w":11.08,"max":6.13,"lay":0,"kb":5797,"cls":0,"first":8.18}
+    "first load: team/ROO": {"n":1352,"w":11.08,"max":6.13,"lay":0,"kb":5797,"cls":0,"first":8.18},
+    "matchup?view=try": {"n":700,"w":1.66,"max":1.08,"lay":2,"kb":0,"cls":0},
+    "draft?tab=day": {"n":970,"w":1.86,"max":0.83,"lay":3,"kb":0,"cls":0}
   } }
