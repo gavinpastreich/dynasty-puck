@@ -8,7 +8,8 @@
    - state.json empty, cut in half or gone; records.jsonl cut short; base.json gone; access.json damaged; `alive` empty;
    - the data folder copied to another machine while it runs; only the backups folder left of the old machine;
    - the machine's clock jumping an hour or seconds ahead or back, the whole machine frozen for a while or for seconds;
-   - two servers on one data folder.
+   - two servers on one data folder;
+   - a move sent again after a restore and a restart: counted once if the auction has it, not at all if it was taken back.
    Usage: node tools/test/check_auction_crash.js   (ten ports from PORT, 8941 by default; ONLY=disk runs one part) */
 'use strict';
 const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os');
@@ -25,7 +26,7 @@ const copyDir = (a, b) => { fs.cpSync(a, b, { recursive: true }); return b; };
 
 // one server on one folder: started, killed, sent faults (auction_fault.js)
 function server(dir, o) {
-  const port = (o && o.port) || PORT + ['points', 'random', 'disk', 'files', 'move', 'clock'].indexOf(path.relative(ROOT, dir).split(path.sep)[0]), s = { dir, out: '', port, url: 'http://127.0.0.1:' + port };
+  const at = path.relative(ROOT, dir).split(path.sep)[0], port = (o && o.port) || PORT + ['points', 'random', 'disk', 'files', 'move', 'clock'].indexOf(at === 'again' ? 'random' : at), s = { dir, out: '', port, url: 'http://127.0.0.1:' + port };
   s.start = async (x) => {
     x = x || {}; s.out = '';
     s.p = cp.spawn(process.execPath, ['-r', FAULT, SERVER, '--port', String(s.port), '--dir', dir, '--tick-ms', '100', '--down-pause-secs', String(x.pause || 60), '--backup-every-ms', String(x.bk || 600000), '--no-alerts'],
@@ -110,7 +111,7 @@ const parts = {
     ok((await s.call('GET', '/api/log?after=0', s.cm)).log.filter((e) => e.k === 'sold' && e.p === 'p2').length === 1, 'killed as a lot closes: sold once, after the restart');
     // a restore from the page and a setup from the start, killed at each step: the auction is the one before it or the one
     // after it, never half of each, and somebody can sign in
-    const bk = (await s.call('POST', '/api/backup-now', s.cm)).file; await s.act('T1', { type: 'chat', text: 'after the backup' });
+    const bk = (await s.call('POST', '/api/backup-now', s.cm)).file, last = [{ type: 'chat', text: 'after the backup' }, mid()]; await sleep(3); await s.act('T1', ...last);
     await s.kill(); const keep = path.join(ROOT, 'points', 'keep'); copyDir(s.dir, keep);
     const over = { key: s.key, setup: Object.assign(doc(), { id: 'second' }), confirm: 'START OVER', commishPassword: CPW }, jobs = [];
     for (const [what, p, b] of [['a restore', '/api/restore', { file: bk }], ['a setup', '/api/setup', over], ['a test started over', '/api/test-reset', {}]]) {
@@ -129,6 +130,8 @@ const parts = {
       const right = v && (old ? v.lots.length === 5 && v.done.length === 1 && !v.paused && t1.ok : j.what === 'a restore' ? v.id === 'crash' && !!v.paused && v.lots.length === 5 && v.done.length === 1 : v.id === (j.what === 'a setup' ? 'second' : 'crash') && v.status === 'setup' && !v.lots.length);
       cnt[j.what + (old ? ' old' : ' new')] = 1;
       ok(right, j.what + ' killed at "' + j.at + '": ' + (old ? 'the auction as it was' : v ? 'done' : 'nobody can sign in: ' + r.out.slice(-300)));
+      // the last move before it, sent again: there once in the auction as it was, and not in the one after it
+      if (v && j.what !== 'a setup') { const z = await r.call('POST', '/api/act', s.tok.T1, { a: last[0], mid: last[1] }), n = (await r.call('GET', '/api/log?after=0', li.token)).log.filter((e) => e.x === 'after the backup').length; ok(old ? z.ok && n === 1 : !z.ok && /put the auction back/.test(z.err) && !n, '...a move from before it sent again ' + (old ? 'is there once' : 'doesn\'t count') + ' (' + j.what + ', ' + j.at + '): ' + JSON.stringify([z.ok, z.err, n])); }
       if (up && old && j.what === 'a test started over') ok((await r.call('POST', j.p, li.token, {})).ok, '...and it can be started over again (' + j.at + ')');
       const c = v && await r.call('POST', '/api/act', li.token, { a: { type: 'chat', text: 'going on' } }); await r.kill();
       ok(c && c.ok && r.same(), '...and it goes on from there, its records whole (' + j.what + ', ' + j.at + '): ' + r.said);
@@ -157,6 +160,51 @@ const parts = {
     ok(acked.length > 20 && acked.every((x) => cnt[x] === 1), N + ' kills with four teams busy: all ' + acked.length + ' answered messages are there exactly once (missing ' + acked.filter((x) => !cnt[x]).length + ', twice ' + Object.keys(cnt).filter((x) => cnt[x] > 1).length + ')');
     ok(!(await s.view(s.cm)).paused, 'quick restarts never paused the auction');
     await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said);
+  },
+  // ---------------------------------------------------------------- a phone sends a move again (its answer was lost) after the
+  // auction was put back to a backup and the server started again: a bid the restore took back came back by itself
+  async again() {
+    const s = await auction('again'), sent = {}, L1 = async () => (await s.view(s.cm)).lots.find((x) => x.id === 'L1');
+    const send = async (n, t, a) => { sent[n] = [t, a || sent[n][1], sent[n] ? sent[n][2] : mid()]; await sleep(3); const r = await s.act(...sent[n]); await sleep(3); return r; };
+    const bk = async () => { const f = (await s.call('POST', '/api/backup-now', s.cm)).file; await sleep(3); return f; }, chats = async (x) => (await s.call('GET', '/api/log?after=0', s.cm)).log.filter((e) => e.x === x).length;
+    // every move sent again: the ones in `has` counted (once), the others didn't and don't
+    const check = async (what, has, bid, by) => {
+      await s.act('cm', { type: 'cm.resume' }); const bad = [];
+      for (const n of Object.keys(sent)) {
+        const [t, a, m] = sent[n], yes = has.indexOf(n) >= 0, r = await s.act(t, a, m), q = await s.call('POST', '/api/moved', s.tok[t], { mid: m });
+        if (r.ok !== yes || q.done !== yes || !q.known || (!yes && !/put the auction back/.test(r.err))) bad.push(n + ': ' + JSON.stringify([r.ok, r.err, q.known, q.done]));
+        if (a.type === 'chat' && (await chats(a.text)) !== (yes ? 1 : 0)) bad.push(n + ' is there ' + (await chats(a.text)) + ' times');
+      }
+      const L = await L1(); if (L.bid !== bid || L.by !== by) bad.push('L1 at ' + L.bid + ' by ' + L.by);
+      ok(!bad.length, 'sent again ' + what + ': ' + (bad.join('; ') || 'counted: ' + has.join(', ')));
+    };
+    const back = async (f) => { const r = await s.call('POST', '/api/restore', s.cm, { file: f }); await s.kill(); await s.start(); return r.ok; };
+    await send('A bids 120', 'T1', { type: 'bid', lot: 'L1', amt: 120 }); await send('A writes', 'T1', { type: 'chat', text: 'before the backup' });
+    const X = await bk();
+    await send('B bids 130', 'T2', { type: 'bid', lot: 'L1', amt: 130 }); await send('B writes', 'T2', { type: 'chat', text: 'after the backup' }); await send('B sets a max', 'T2', { type: 'max', pid: 'p20', amt: 300 });
+    await s.kill(); await s.start(); await check('after a restart', Object.keys(sent), 130, 'T2');
+    ok(await back(X), 'put back to the first backup, and the server started again');
+    ok((await s.view(s.tok.T2)).my.maxes.p20 === undefined, 'the max bid made since is gone');
+    await check('after the restore and a restart', ['A bids 120', 'A writes'], 120, 'T1'); ok((await s.view(s.tok.T2)).my.maxes.p20 === undefined, '...and the max bid stays gone');
+    const Y = fs.readdirSync(path.join(s.dir, 'backups')).filter((x) => /-before-restore\.json$/.test(x)).pop();
+    await send('C bids 140', 'T3', { type: 'bid', lot: 'L1', amt: 140 }); const Z = await bk(); await send('C writes', 'T3', { type: 'chat', text: 'after the second backup' });
+    // a second restore: to the auction as it was before the first one. What the first took back is there again; what came since isn't
+    ok(await back(Y), 'put back again, to the copy made as the first restore was done');
+    await check('after a second restore', ['A bids 120', 'A writes', 'B bids 130', 'B writes', 'B sets a max'], 130, 'T2');
+    // a third, to a backup made after the first restore: by the clock B's moves are older than it, but they aren't in it
+    ok(await back(Z), 'and a third time, to a backup from after the first restore');
+    await check('after a third restore', ['A bids 120', 'A writes', 'C bids 140'], 140, 'T3');
+    // records put aside at the start (base.json gone), twice started again; then --restore with the server stopped
+    await s.kill(); fs.unlinkSync(path.join(s.dir, 'base.json')); await s.start(); await s.kill(); await s.start(); await check('after the records had to start again', ['A bids 120', 'A writes', 'C bids 140'], 140, 'T3');
+    const mine = path.join(ROOT, 'again', 'mine.json'); fs.copyFileSync(path.join(s.dir, 'backups', X), mine);   // (a copy with a name and a time of its own)
+    await s.kill(); ok(s.run('--restore', mine) === 0, '--restore: ' + s.said); await s.start(); await check('after --restore', ['A bids 120', 'A writes'], 120, 'T1');
+    // state.json and base.json both damaged: the last backup, which is the one --restore made of what it replaced
+    await s.kill(); fs.writeFileSync(path.join(s.dir, 'state.json'), '{'); fs.writeFileSync(path.join(s.dir, 'base.json'), '{'); await s.start(); await check('after the last backup had to do', ['A bids 120', 'A writes', 'C bids 140'], 140, 'T3');
+    await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said);
+    // a folder from before the server kept this file: it starts, and the moves in its records count once
+    fs.rmSync(path.join(s.dir, 'moves.json'), { force: true }); await s.start(); const n = mid(); await s.act('T4', { type: 'chat', text: 'an older folder' }, n); await s.kill(); fs.rmSync(path.join(s.dir, 'moves.json'), { force: true });
+    await s.start(); ok((await s.act('T4', { type: 'chat', text: 'an older folder' }, n)).ok && (await chats('an older folder')) === 1, 'a folder without moves.json starts, and a move in its records counts once'); await s.kill();
+    fs.writeFileSync(path.join(s.dir, 'moves.json'), '{"moves":'); ok((await s.start()) && (await s.act('T4', { type: 'chat', text: 'an older folder' }, n)).ok && (await chats('an older folder')) === 1, '...and so does one with a damaged moves.json'); await s.kill();
   },
   // ---------------------------------------------------------------- the disk
   async disk() {
@@ -307,7 +355,7 @@ async function wayIn(r, name) {
     const t0 = Date.now(), f0 = fail; try { await parts[k](); } catch (e) { ok(false, k + ' stopped: ' + (e.stack || e)); }
     console.log('  ' + k + ': done (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)' + (fail === f0 ? '' : ', with failures above'));
   };
-  await Promise.all([one('points'), one('clock'), one('move').then(() => one('disk')), one('files').then(() => one('random'))]);   // (most of it is waiting)
+  await Promise.all([one('points'), one('clock'), one('move').then(() => one('disk')), one('files').then(() => one('random')).then(() => one('again'))]);   // (most of it is waiting)
   fs.rmSync(ROOT, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction server, bad days: ' + pass + ' checks passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
