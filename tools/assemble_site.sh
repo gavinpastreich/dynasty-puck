@@ -16,7 +16,10 @@ bundle_js() { python3 "$(dirname "${BASH_SOURCE[0]}")/bundle_site.py" "$1" || ec
 rm -rf _site && mkdir -p _site
 cp -r index.html manifest.json sw.js shinylive-sw.js assets data fa prospects _site/
 touch _site/.nojekyll
-if git fetch --quiet --depth 1 origin "$PREVIEW_BRANCH" 2>/dev/null; then
+# (one commit is enough where the checkout is one commit deep, as on GitHub; in a full clone --depth would cut its history off)
+DEPTH=""; if [ "$(git rev-parse --is-shallow-repository)" = true ]; then DEPTH="--depth 1"; fi
+# shellcheck disable=SC2086
+if git fetch --quiet $DEPTH origin "$PREVIEW_BRANCH" 2>/dev/null; then
   mkdir -p _site/staging
   git archive FETCH_HEAD index.html manifest.json assets | tar -x -C _site/staging
   cp -r data _site/staging/
