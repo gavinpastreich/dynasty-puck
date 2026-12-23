@@ -98,6 +98,16 @@
     }
   };
 
+  // Who tried the preview (/staging/) before it became the live site: what they chose or wrote there and never on the live site
+  // (tags and notes, saved views, the look) comes along, once. Nothing the live site already keeps is touched
+  if (!DP.STAGING) try {
+    if (localStorage.getItem('dp_previewIn') === null) {
+      var pv = []; for (var pi = 0; pi < localStorage.length; pi++) if (localStorage.key(pi).slice(0, 4) === 'dps_') pv.push(localStorage.key(pi).slice(4));
+      pv.forEach(function (k) { if (localStorage.getItem('dp_' + k) === null) localStorage.setItem('dp_' + k, localStorage.getItem('dps_' + k)); });
+      localStorage.setItem('dp_previewIn', '1'); if (pv.length && window.dpLook) window.dpLook();
+    }
+  } catch (e) { /* storage off or full */ }
+
   // An older index.html with this newer code (its offline copy, on a slow connection, right after a release that changed the
   // page): fetch the page until it is the one this code was made for (window.dpShell, set in it), then open it again. app.js
   // doesn't start meanwhile
