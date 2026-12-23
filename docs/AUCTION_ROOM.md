@@ -225,7 +225,8 @@ contract calls and hometown teams come out each time.
 ### The clocks
 
 **Change the clocks** on the Commissioner page (a phone is fine) sets how long a new player is up and what a new high bid
-does, in hours, minutes or seconds, at any time:
+does, in hours, minutes or seconds, at any time (a long clock with a new high bid that leaves only seconds is pointed out:
+the unit is easy to miss):
 
 - **leaves him up at least this long** (the default: a bid with an hour left on a 12-hour rule puts 12 hours back), or
 - **adds this much time**, every time, with a limit on what the clock can ever hold. Picking "adds" fills the limit
@@ -291,7 +292,11 @@ Commissioner page; they aren't part of the auction's public history.
   when it closes again). If the team has already spent that token, it keeps the player it spent it on, and the reopened
   one gives none back.
 - Enter a sale made outside the room. A price far over HQ's estimate asks first, like a bid.
-- Nominate or bid for a team (a manager with no signal).
+- Nominate or bid for a team (a manager with no signal). While that window is open the price, who leads and the clock run on, and
+  the amount stays the next bid until you type your own. Not while the auction is paused.
+- **"I bid in time"**: under **Problems reported**, **Show refused bids** lists the bids and nominations the server got but turned
+  down: the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
+  neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
 - Change a team's budget, spots or nominations. With the cap on, a new budget is kept as an adjustment to that team's
   first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
 - Change the nomination order (a place at a time, a team straight to a place, or the whole order reversed or shuffled: each is one

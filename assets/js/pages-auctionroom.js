@@ -826,6 +826,10 @@
   function lotOf(id) { return AU.v ? AU.v.lots.filter(function (l) { return l.id === id; })[0] : null; }
   // phones and small tablets: the room shows one part at a time (the bar at the bottom), and a card has one row of buttons
   var MQ = window.matchMedia ? window.matchMedia('(max-width: 860px)') : { matches: false };
+  // the players up, in the order every page shows them: ending soonest first. With live clocks (a bid leaves a minute or
+  // less) every bid would shuffle them under the thumbs, and half an eager manager's taps were held back for it (dress
+  // rehearsal, Dec 23, 2026): there each stays where he went up, and a new one goes to the end
+  AU.order = function (v) { var s = v.settings, still = s.openSecs <= 1800 && s.extSecs <= 60; return still ? v.lots.slice() : v.lots.slice().sort(function (a, b) { return a.ends - b.ends || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); }); };
   function narrow() { return MQ.matches; }
   // keep a page drawn while the auction changes; stops when the page is left
   // a page that follows the auction: redrawn after each change, but no more often than this device keeps up with. A change
@@ -1927,10 +1931,13 @@
           var pid = U.qs('[name=pid]', f).value, tm = U.qs('[name=team]', f).value, amt = parseM(U.qs('[name=amt]', f).value);
           if (!pid || !tm || !(amt > 0)) { U.toast('Pick a player and a team, and type the price'); return; }
           var mode = U.qs('[name=mode]', f).value;
-          sureBid(pid, amt, mode === 'sell' ? 'Enter a sale at' : 'Open the bidding at', function () {
+          var enter = function () {
             if (mode === 'sell') act({ type: 'cm.assign', pid: pid, team: tm, amt: amt, force: U.qs('[name=force]', f).checked, why: U.qs('[name=why]', f).value }, 'Sale entered', U.qs('button', f));
             else act({ type: 'cm.nominate', team: tm, pid: pid, amt: amt }, 'Nominated for ' + tname(tm), U.qs('button', f));
-          });
+          };
+          // (more than the team can bid is turned down anyway: said at once, not after "are you sure?")
+          if (mode === 'sell' && !U.qs('[name=force]', f).checked && AU.state() && amt > A.capFor(AU.state(), tm, pid)) enter();
+          else sureBid(pid, amt, mode === 'sell' ? 'Enter a sale at' : 'Open the bidding at', enter);
         }   // aur-pool: Enter in its search box does nothing (its rows have their own buttons)
       });
       el.addEventListener('click', function (e) {
@@ -2032,10 +2039,10 @@
   }
   function lotsAdminHtml() {
     var v = AU.v; if (!v.lots.length) return '<p class="muted small">Nobody is up right now' + (v.status === 'setup' ? ': the auction isn\'t open yet' : '') + '.</p>';
-    return '<ul class="aur-adm">' + v.lots.slice().sort(function (a, b) { return a.ends - b.ends; }).map(function (L) {
-      return '<li><div><b>' + esc(pn(L.pid)) + '</b> ' + fm(L.bid) + ' ' + badge(L.by) + ' ' + esc(tname(L.by)) + ' · ' + clk(L.ends, v.paused) + '</div><div class="controls">' +
+    return '<ul class="aur-adm">' + AU.order(v).map(function (L) {
+      return '<li><div><b>' + esc(pn(L.pid)) + '</b> ' + fm(L.bid) + ' ' + badge(L.by) + ' ' + esc(tname(L.by)) + ' · ' + clk(L.ends, v.paused, A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + '</div><div class="controls">' +
         '<button class="btn sm" data-undo="' + esc(L.id) + '" data-ap="' + esc(L.pid) + '"' + (L.undo ? '' : ' disabled title="No bid to undo"') + '>Undo last bid</button>' +
-        '<button class="btn sm" data-bidfor="' + esc(L.id) + '">Bid for a team</button><button class="btn sm" data-clockl="' + esc(L.id) + '" data-ap="' + esc(L.pid) + '">Clock</button>' +
+        '<button class="btn sm" data-bidfor="' + esc(L.id) + '"' + (v.paused ? ' disabled title="No bids while it\'s paused: resume first"' : '') + '>Bid for a team</button><button class="btn sm" data-clockl="' + esc(L.id) + '" data-ap="' + esc(L.pid) + '">Clock</button>' +
         '<button class="btn sm ghost" data-void="' + esc(L.id) + '" data-ap="' + esc(L.pid) + '">Take down</button></div></li>';
     }).join('') + '</ul>';
   }
@@ -2100,7 +2107,7 @@
     if (tk && +tk.value !== (AU.v.tok[t] || 0)) a.tok = +tk.value;
     if (Object.keys(a).length === 2) { U.toast('Nothing changed for ' + x.name); return; }
     act(a, 'Saved', b).then(function (r) {
-      if (!r.ok && /anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err, 'Do it anyway', function () { a.force = true; act(a, 'Saved', b); }, { careful: true });
+      if (!r.ok && /anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/, or do it anyway$|: tick "anyway" to do it$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Saved', b); }, { careful: true });
       else if (r.ok) U.qsa('input', row).forEach(function (i) { i.defaultValue = i.value; });
     });
   }
@@ -2125,7 +2132,7 @@
       var a = { type: 'cm.team', team: t, cap: { com: com, adj: adj } }, btn = U.qs('#aur-capok');
       act(a, 'Cap sheet saved', btn).then(function (r) {
         if (r.ok) { ui.closeModal(); return; }
-        if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err, 'Do it anyway', function () { a.force = true; act(a, 'Cap sheet saved', btn).then(function (r2) { if (r2.ok) ui.closeModal(); }); }, { careful: true });
+        if (/anyway/.test(r.err || '')) sure('Do it anyway? ' + r.err.replace(/, or do it anyway$|: tick "anyway" to do it$/, '.'), 'Do it anyway', function () { a.force = true; act(a, 'Cap sheet saved', btn).then(function (r2) { if (r2.ok) ui.closeModal(); }); }, { careful: true });
       });
     });
   }
@@ -2160,8 +2167,16 @@
   }
   function bidForModal(lid) {
     var v = AU.v, L = v.lots.filter(function (x) { return x.id === lid; })[0]; if (!L) return;
-    ui.modal('<h2>Bid for a team: ' + esc(pn(L.pid)) + '</h2><p class="small muted">For a manager who couldn\'t get in. It goes in the history as entered by the commissioner. Now ' + fm(L.bid) + ', ' + esc(tname(L.by)) + '.</p><form id="aur-bff" class="aur-form"><select id="aur-bft" aria-label="Team">' + v.teams.filter(function (x) { return x.t !== L.by; }).map(function (x) { return '<option value="' + esc(x.t) + '">' + esc(x.name) + '</option>'; }).join('') + '</select><label>Bid ($M) <input type="text" id="aur-bfa" inputmode="decimal" value="' + inM(L.bid + v.settings.step) + '"></label><p><button class="btn primary" id="aur-bfok">Bid</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
-    U.qs('#aur-bff').addEventListener('submit', function (e) {
+    ui.modal('<h2>Bid for a team: ' + esc(pn(L.pid)) + '</h2><p class="small muted">For a manager who couldn\'t get in. It goes in the history as entered by the commissioner.</p><p id="aur-bfn"></p><form id="aur-bff" class="aur-form"><select id="aur-bft" aria-label="Team">' + v.teams.filter(function (x) { return x.t !== L.by; }).map(function (x) { return '<option value="' + esc(x.t) + '">' + esc(x.name) + '</option>'; }).join('') + '</select><label>Bid ($M) <input type="text" id="aur-bfa" inputmode="decimal" value="' + inM(A.nextBid(AU.state(), L)) + '"></label><p><button class="btn primary" id="aur-bfok">Bid</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
+    var bf = U.qs('#aur-bff'), ba = U.qs('#aur-bfa'), own = false;
+    var nowTxt = function () {
+      var S = AU.state(), x = lotOf(lid); if (!S || !AU.v) return;
+      paint(U.qs('#aur-bfn'), x ? 'Now <b>' + fm(x.bid) + '</b>, ' + chip(x.by) + ' · ' + clk(x.ends, AU.v.paused, A.asleep(AU.v.settings, AU.now()) && A.wakeAt(AU.v.settings, AU.now())) : '<b>He isn\'t up any more.</b>'); U.qs('#aur-bfok').disabled = !x;
+      if (x && !own) ba.value = inM(A.nextBid(S, x));
+    };
+    ba.addEventListener('input', function () { own = true; }); nowTxt();
+    AU.on(function () { if (!document.body.contains(bf) || !U.qs('#modal-bg').classList.contains('open')) return false; nowTxt(); });
+    bf.addEventListener('submit', function (e) {
       e.preventDefault();
       var a = parseM(U.qs('#aur-bfa').value); if (!(a > 0)) { U.toast('Type a bid in $M'); return; }
       sureBid(L.pid, a, 'Bid', function () { act({ type: 'cm.bid', team: U.qs('#aur-bft').value, lot: lid, amt: a }, 'Bid entered', U.qs('#aur-bfok')).then(function (r) { if (r.ok) ui.closeModal(); }); });
