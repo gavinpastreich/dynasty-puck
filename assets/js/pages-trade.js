@@ -590,12 +590,13 @@
   // projection brings back return (the Team Hub's sell list and the Trade Machine count it that way). ok: a deal can't put a team over on
   // the day, nor leave it over once they are back, unless it is over then without the deal too and the deal doesn't make that
   // worse (still): a team with a star on IR had no deals at all, a swap of two $0 prospects included (testers, Colganites)
-  // (Once trades are closed or the season is over: next season's cap, with the contracts signed for it, as on the Trade Machine; c.y = which)
+  // (Once trades are closed or the season is over: next season's cap, with the contracts signed for it, as on the Trade Machine; c.y = which.
+  // Nobody has to be under that one today, so a team already over it is held to the same: not worse)
   DP.tradeCap = function (t, inn, out) {
     var E = DP.E, x = {}, y = E.nextOnly() && E.YEARS[1] ? 1 : 0; out.forEach(function (p) { x[p.id] = 1; });
     var cap = function (r) { if (!y) return E.capWithIR(t, r); var s = E.teamCap(t, r)[y].space; return { space: s, back: [], low: s }; };
     var was = cap(E.rosters[t]).low, c = cap(E.rosters[t].filter(function (p) { return !x[p.id]; }).concat(inn)), over = c.low < -0.0005;
-    c.y = y; c.was = was; c.still = over && c.space >= -0.0005 && c.low >= was - 0.0005; c.ok = c.space >= -0.0005 && (!over || c.still);
+    c.y = y; c.was = was; c.still = over && (y || c.space >= -0.0005) && c.low >= was - 0.0005; c.ok = c.still || !over && c.space >= -0.0005;
     return c;
   };
   function capFit(me, them, inP, outP) { return { mine: DP.tradeCap(me, inP, outP), theirs: DP.tradeCap(them, outP, inP) }; }

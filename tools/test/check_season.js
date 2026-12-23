@@ -1805,6 +1805,14 @@ if (E.actual() && !E.actual().odd) {
   ok(/as the site assumes/.test(t) && lv.indexOf(U.teamName(T[4])) > 0 && /higher seed/.test(lv) && /assumption/.test(lv) && DP.levelNote(null) === '', 'a level playoff matchup says that the higher seed going through is the site\'s assumption');
   Object.keys(keep).forEach((k) => { E[k] = keep[k]; }); DP.state = st; DP.lockWeekNo = lwn;
 }
+// ---- Contention Windows during a playoff round: the title odds that start from its live score, as on the Standings
+{
+  const lr = DP.liveRound, gs = DP.getSim, st = DP.state, got = {}, el = { innerHTML: '', querySelector: (s) => (got[s] = got[s] || {}), querySelectorAll: () => [] }, x = E.teams[3]; DP.state = {}; load(['assets/js/pages-extras.js']);
+  DP.liveRound = () => ({}); DP.getSim = (cb) => cb(E.teams.map((t) => ({ t, champ: t === x ? 0.547 : 0.02 })));
+  DP.pages.windows.render(el); ok((got['[data-odds="' + x + '"]'] || {}).textContent === DP.poPct(0.547, 1) && /^\d+% of the title odds/.test((got['.stat .d'] || {}).textContent || '') && (el.innerHTML.match(/data-odds="[^"]*">…</g) || []).length === E.teams.length, 'contention windows in a playoff round: title odds from the round\'s score, none from before it');
+  DP.liveRound = () => null; DP.pages.windows.render(el); ok((el.innerHTML.match(/data-odds="[^"]*">[<>~]?\d/g) || []).length === E.teams.length, '... and straight away the rest of the season');
+  DP.liveRound = lr; DP.getSim = gs; DP.state = st;
+}
 // ---- two teams with the same record: the Playoff Race has them in Fantrax's order, like the standings
 {
   const L = DP.raceLine(), act = E.actual();
