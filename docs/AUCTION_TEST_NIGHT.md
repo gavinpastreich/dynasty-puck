@@ -55,6 +55,8 @@ The same code is under Commissioner, Server, **Sign-in page**.
   - **Change the clocks** works while players are up. Everyone has the new times at once.
   - **Announce** puts a line at the top of everyone's page until they press "Got it".
   - A bid that shouldn't count: **Undo last bid**, next to the player. The wrong team won, or at the wrong price: **Correct the sale**, under Sales.
+  - "I bid before the clock ran out": press **Show refused bids** under Problems reported. It says when the bid got there and when his clock
+    ran out, to the second. To give everyone another go, press **Back up for bids** under Sales: every team is told.
   - Someone lost their password: **New password**, next to the team under Teams. Copy the message and send it to them. Their old password
     stops working. The computer leaves their team alone for 15 minutes, so nothing is bid with their money meanwhile.
 - **Report a problem** (just **Report** on a phone) is at the top of every auction page. The reports come to your **Commissioner** page ("Problems reported"), with the
