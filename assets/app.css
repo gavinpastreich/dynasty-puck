@@ -2240,7 +2240,8 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .qv .pc-opp { display: none; }
 .qv-b { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); margin: var(--s-4) 0 var(--s-3); } .qv-b .btn { min-height: 42px; }
 .qv-why { margin: 0 0 var(--s-3); color: var(--ink2); } .qv-why.wait { min-height: 3em; }
-.qset { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); } .qset select { max-width: 100%; }
+.qset { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); } .qset select { max-width: 100%; } .qset label:has(> [type=checkbox]) { display: flex; gap: var(--s-2); align-items: flex-start; } .qset [type=checkbox] { flex: none; margin: calc((1lh - 13px) / 2) 0 0; }
+@media (max-width: 860px) { .qset label:has(> [type=checkbox]) { min-height: 40px; padding: 9px 0; } .qset [type=checkbox] { width: 20px; height: 20px; margin-top: calc((1lh - 20px) / 2); } }   /* the size of the other checkboxes on a phone, with its first line of text */
 @media (max-width: 700px) {
   .modal-bg.qv { justify-content: center; align-items: flex-end; }
   .modal-bg.qv .modal { width: 100%; max-height: 88vh; max-height: 88dvh; border-width: 1px 0 0; border-radius: var(--r-xl) var(--r-xl) 0 0; }
