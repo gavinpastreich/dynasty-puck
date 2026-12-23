@@ -1639,7 +1639,7 @@
     var start = Object.keys(io).filter(function (id) { return !is[id]; }).map(function (id) { return io[id]; });
     var sit = Object.keys(is).filter(function (id) { return !io[id]; }).map(function (id) { return is[id]; });
     var hurt = ros.filter(function (p) { return act[p.id] && p.r && E.injuredOut(p, wi); });
-    var dead = ros.filter(function (p) { return act[p.id] && (!p.r || !E.games(p, wi).N); });
+    var dead = ros.filter(function (p) { return act[p.id] && hurt.indexOf(p) < 0 && (!p.r || !E.games(p, wi).N); });   // (an injured starter is counted once, as hurt)
     var byV = function (a, b) { return b.v - a.v; };
     // activating someone from IR or the minors puts his salary back on this season's cap
     var irUp = start.filter(function (x) { return E.offCap(x.p) && typeof x.p.cy[0] === 'number' && x.p.cy[0] > 0; }), irCap = null;
@@ -2161,12 +2161,12 @@
     return [a, b];
   };
   E.poWinner = function (hi, lo, wi) { var s = E.poScore(hi, lo, wi); return !s ? null : s[1] > s[0] ? lo : hi; };
-  // the playoff seeds, once every regular-season week is in the standings (null before that): category win %, ties by more
-  // category wins, then Fantrax's own order, with each division's winner on top when the league says so
+  // the playoff seeds, once every regular-season week is in the standings (null before that): category win %, ties in
+  // Fantrax's own order (DP.standPlace does the same), with each division's winner on top when the league says so
   E.poSeeds = function () {
     var a = E.actual(); if (!a || a.odd || a.done < E.REG_WEEKS) return null;
-    var P = DP.meta.playoffs || {}, div = (DP.league.fantrax || {}).divisions || {}, row = {}; a.list.forEach(function (r, i) { row[r.t] = { p: (r.W + r.T / 2) / Math.max(1, r.W + r.L + r.T), W: r.W, k: r.rank || i + 1 }; });
-    var o = E.teams.filter(function (t) { return row[t]; }).sort(function (x, y) { var A = row[x], B = row[y]; return Math.abs(B.p - A.p) > 1e-9 ? B.p - A.p : B.W - A.W || A.k - B.k; });
+    var P = DP.meta.playoffs || {}, div = (DP.league.fantrax || {}).divisions || {}, row = {}; a.list.forEach(function (r, i) { row[r.t] = { p: (r.W + r.T / 2) / Math.max(1, r.W + r.L + r.T), k: r.rank || i + 1 }; });
+    var o = E.teams.filter(function (t) { return row[t]; }).sort(function (x, y) { var A = row[x], B = row[y]; return Math.abs(B.p - A.p) > 1e-9 ? B.p - A.p : A.k - B.k; });
     if (P.divisionWinnersTopSeeds) { var seen = {}, top = o.filter(function (t) { var d = div[t]; if (!d || seen[d]) return false; seen[d] = 1; return true; }); o = top.concat(o.filter(function (t) { return top.indexOf(t) < 0; })); }
     return o;
   };

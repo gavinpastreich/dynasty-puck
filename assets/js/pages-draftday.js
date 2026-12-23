@@ -25,7 +25,7 @@
   function moved() { return year() === DP.E.Y0; }
   function over() { return moved() || DP.E.seasonOver(); }
   function key() { return 'draftday_' + year(); }
-  function today() { return DP.E.now().toISOString().slice(0, 10); }
+  function today() { return DP.E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); }   // the league's day: an evening's draft isn't tomorrow's
   function dayText(d) { return U.date(new Date(d + 'T12:00:00Z')); }
   function many(n, a, b) { return n + ' ' + (n === 1 ? a : b || a + 's'); }
   function team(c) { return typeof c === 'string' && DP.E.teams.indexOf(c) >= 0; }
