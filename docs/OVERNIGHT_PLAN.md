@@ -325,7 +325,7 @@ Added December 23, 14:20 UTC. Small things a manager would use every week.
 | 19.2 | **Done.** **A tablet held upright:** the search hint fits, five tiles stand three over two. 22 pages looked at, the rest was fine | Nobody had looked at that size since the menus changed | S |
 | 19.3 | **There already** (Alerts page: a calendar to subscribe to, per team). Lineup locks in your own calendar | | |
 | 19.4 | **A player's page in your order:** which part comes first (this season, outlook, market), and which ones stay folded | It is the longest page on a phone (about 6,000 px) | M |
-| 19.5 | **What the auction room looks like on a tablet and on a TV**, by eye, with 14 teams in it | Test night will have all of them | S |
+| 19.5 | **Done** (one fix: turned on its side, the list of things to try covered the players). **What the auction room looks like on a tablet and on a TV**, by eye, with 14 teams in it | Test night will have all of them | S |
 | 19.6 | The auction's history: a new commissioner password and view-only links stand in it. **Done** | Everybody should see who was let in | S |
 
 ## Ready for New Year's?
