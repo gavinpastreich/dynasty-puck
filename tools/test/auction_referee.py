@@ -1111,7 +1111,8 @@ class Referee:
         if self.sale_of(c['id']) or self.lot_of(c['id']):
             raise No('sold, or up for bids')
         own = own if y and y > 0 else None          # (a salary only goes with years)
-        if y == c.get('pick') and own == c.get('own'):
+        price = lambda n, x: (x if x is not None else dict(map(tuple, c['opts'])).get(n)) if n and n > 0 else None
+        if y == c.get('pick') and price(y, own) == price(c.get('pick'), c.get('own')):      # (the rules' own price typed by hand is the same call)
             return False
         self.set_call(c, y, own)
         return True

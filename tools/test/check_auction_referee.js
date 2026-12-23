@@ -20,7 +20,7 @@ const COUNT = num('--count', +process.env.REFEREE_COUNT || 24), SEED = num('--se
 // the auctions: random ones, and mocks by next summer's setup (the defaults, turns, a live night, tiers, every kind of correction)
 node('check_auction_random.js', '--dump', T, '--count', COUNT, '--from', SEED);
 // ... the ones the two didn't agree on at first, each settled since (the room's fault or the referee's: docs/AUCTION_ROOM.md, "The fine print")
-[541, 553, 603, 646, 1001, 1128, 1202, 650067, 650076, 1300041].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s, '--plain'));
+[541, 553, 603, 646, 1001, 1128, 1202, 650067, 650076, 1300041, 210].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s, '--plain'));
 [1, 14, 27].forEach((i) => node('check_auction_mocks.js', '--only', i, '--seed', SEED, '--dump', T));
 const files = fs.readdirSync(T).map((f) => path.join(T, f));
 let r = referee(...files); ok(r.ok, 'the room and the referee don\'t agree:\n' + r.out.split('\n').filter((l) => !l.startsWith('✅')).join('\n').slice(0, 6000));
@@ -62,6 +62,14 @@ missed(referee(folder(mock, (S) => { autos(S.state, false).a += 10; })), 'a pric
 missed(referee(folder(mock, (S) => { autos(S.state, true).a += 10; })), 'a price on the way changed in the history (a max that was beaten)');
 missed(referee(download(mock, (S) => { sale(S).at += 3600e3; })), 'sold an hour late');
 missed(referee(download(mock, (S) => { const e = sale(S); e.t = S.teams.find((x) => x.t !== e.t).t; S.done.find((d) => d.id === e.l).by = e.t; })), 'sold to somebody else');
+
+// the last players at a set time: the room called them at another moment than the commissioner set
+const timed = files.find((f) => { const X = lines(f), L = X[X.length - 1].end.log, i = L.findIndex((e) => e.k === 'last' && e.auto); return i > 0 && L.slice(0, i).some((e) => e.k === 'lastat' && e.cm && !e.off); });
+if (timed) {
+  const late = (e) => { e.to += 90 * 86400e3; };
+  missed(referee(download(timed, (S) => { S.log.filter((e) => e.k === 'lastat' && e.cm && !e.off).forEach(late); })), 'the last players called before the time in the history');
+  missed(referee(folder(timed, (S) => { S.recs.filter((r) => r.a && r.a.type === 'cm.lastat' && r.a.to).forEach((r) => { r.a.to = r.at + 80 * 86400e3; }); })), 'the last players called before the time the commissioner sent');
+} else console.log('  (none of these auctions had its last players called at a set time)');
 
 if (argv.includes('--keep')) console.log('kept in ' + DIR); else fs.rmSync(DIR, { recursive: true, force: true });
 console.log((fail ? '❌' : '✅') + ' the referee: ' + files.length + ' auctions, ' + moves + ' moves, every one played again in Python from the documents; ' + pass + ' checks passed, ' + fail + ' failed (' + Math.round((Date.now() - began) / 1000) + ' s)');
