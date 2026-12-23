@@ -220,6 +220,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .callout.good > .gi:first-child, .callout.good > b:first-child, .callout.good > .gi:first-child + b { color: var(--good); }
 th.wk-now { box-shadow: inset 0 -2px var(--accent); color: var(--ink); } .wk-pl { list-style: none; margin: 4px 0 0; padding: 0; } .wk-pl li { padding: 2px 0; }
 /* the small print behind a page: closed until asked for */
+.u-dw { display: inline-block; min-width: 2.2em; }   /* a number beside a small chart: the charts line up */
 details.fine { margin: 6px 0 12px; } details.fine > summary { min-height: 24px; } .callout details.fine { margin: 4px 0 0; }
 .list-plain li > .u-right a { white-space: nowrap; }
 /* a player, his number and a button: at large text the button goes under them instead of past the edge */
@@ -750,7 +751,7 @@ table.t th { font-size: var(--fs-xs); }
 
 /* playoff bracket */
 .bracket { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: center; }
-.bcol { display: flex; flex-direction: column; justify-content: space-around; gap: 10px; min-width: 0; height: 100%; }
+.bcol { display: flex; flex-direction: column; gap: 10px; min-width: 0; height: 100%; } .bcol > .bm { margin-block: auto; }   /* each round's heading on top, its matchups spread below */
 .bm { border: 1px solid var(--line2); border-radius: var(--r-md); background: var(--card2); overflow: hidden; }
 .bm.champ { border-color: color-mix(in srgb, var(--warn) 60%, transparent); }
 .bt { display: flex; align-items: center; gap: 7px; padding: 6px 9px; min-width: 0; }
@@ -789,6 +790,7 @@ table.t th { font-size: var(--fs-xs); }
 
 /* record book */
 .recgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 50% - 4px), 1fr)); gap: 8px; }
+@media (min-width: 1000px) { .recgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }   /* 15 categories: three full rows */
 .rec { border: 1px solid var(--line2); border-radius: var(--r-md); padding: 9px 11px; background: var(--card2); min-width: 0; }
 .rec.mine { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .rec .rv { font-size: var(--fs-2xl); font-weight: 800; line-height: 1.15; }
@@ -822,7 +824,7 @@ table.t th { font-size: var(--fs-xs); }
 .tp-vs { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-3xl); }
 .tp-rows { display: grid; gap: 2px; }
 .tp-g { margin: 10px 0 4px; text-align: center; }
-.tp-row { display: grid; grid-template-columns: 1fr minmax(120px, auto) 1fr; align-items: center; gap: 10px; padding: 5px 6px; border-radius: var(--r-sm); }
+.tp-row { display: grid; grid-template-columns: minmax(0, 1fr) 172px minmax(0, 1fr); align-items: center; gap: 10px; padding: 5px 6px; border-radius: var(--r-sm); }
 .tp-row:nth-child(even) { background: var(--card2); }
 .tp-row.cat { grid-template-columns: minmax(70px, 1fr) 1.2fr 52px 1.2fr minmax(70px, 1fr); }
 .tp-l { text-align: center; color: var(--muted); font-size: var(--fs-md); }
@@ -899,6 +901,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .gr-D { background: var(--bad-bg); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
 .gr-none { color: var(--faint); }
 .grtab td { vertical-align: middle; }
+[data-xbox]:not(.xall) > .grid > .grcard.mine { grid-column: 1 / -1; }   /* alone until the others are opened */
 .grcard { border-left: 4px solid var(--tc); }
 .grcard.mine { background: color-mix(in srgb, var(--accent) 6%, var(--card, transparent)); }
 .grcard h2 { display: flex; align-items: center; gap: 8px; }
@@ -911,7 +914,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .pmoves li { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line2); }
 .pmoves li:last-child { border-bottom: 0; }
 /* Model Scorecard calibration chart */
-.calib { width: 100%; max-width: 420px; display: block; margin: 6px auto 10px; }
+.calib { width: 100%; max-width: 350px; overflow: visible; display: block; margin: 6px auto 10px; }
 .calib .gl { stroke: var(--grid, var(--line)); stroke-width: 1; }
 .calib .ax { fill: var(--muted); font-size: 11px; }
 .calib .diag { stroke: var(--faint); stroke-dasharray: 5 4; stroke-width: 1.5; }
@@ -1024,7 +1027,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .cal td.cal-g.b2b { background: color-mix(in srgb, var(--warn) 22%, transparent); }
 .cal td.cal-x { background: transparent; }
 .cal tr.cal-bench td:first-child { color: var(--muted); font-style: italic; }
-.cal tr.cal-sum td { border-bottom: 2px solid var(--line); }
+.cal tr.cal-sum td { border-bottom: 2px solid var(--line); } .cal tr.cal-sum td:nth-child(n+3) { text-align: center; } .cal td:first-child > .pos { margin-right: 6px; }
 /* menu favorites (☆ on every menu item; a Favorites group at the top) */
 nav.side .navi { position: relative; } .navi .nt { min-width: 0; overflow-wrap: anywhere; }
 nav.side .navi a { padding-right: 30px; }
@@ -1090,7 +1093,7 @@ nav.side .navi .fav.on { color: var(--accent); }
 .ccmap td.ccm { text-align: center; font-variant-numeric: tabular-nums; min-width: 38px; background: color-mix(in srgb, var(--c) calc(var(--a) * 52%), transparent); }
 .ccmap tbody th { text-align: left; white-space: nowrap; }
 
-td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transparent); white-space: nowrap; }
+table.t td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transparent); white-space: nowrap; }
 
 /* links inside running text: underlined, so they don't rely on color alone */
 #main a:not([class]), #modal-body a:not([class]), .foot a:not([class]) { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; }

@@ -26,6 +26,7 @@
     var s = f.format(Number(x));
     return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s;   // a value that rounds to zero shows 0.0, not -0.0
   };
+  U.fmt1 = function (x) { return U.fmt(x, Math.abs(x % 1) > 0.049 ? 1 : 0); };   // a decimal only where there is one (Cor counts whole shot attempts)
   U.m = function (x, d) { // $M
     if (x === null || x === undefined || isNaN(x)) return '–';
     d = d === undefined ? (Math.abs(x) >= 10 ? 1 : 2) : d;

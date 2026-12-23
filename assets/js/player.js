@@ -678,7 +678,7 @@
       var tot = null, cell = function (l) {
         if (!l) return heads.map(function () { return '<td class="num muted">0</td>'; }).join('');
         if (G) return [l[0], l[1], l[2], l[3], l[3] ? U.rate(U.gSv(l)) : '–', l[4]].map(function (v) { return '<td class="num">' + v + '</td>'; }).join('');
-        return l.map(function (v, i) { return '<td class="num">' + U.fmt(v, i === 9 ? 1 : 0) + '</td>'; }).join('');
+        return l.map(function (v, i) { return '<td class="num">' + (i === 9 ? U.fmt1(v) : U.fmt(v, 0)) + '</td>'; }).join('');
       };
       R.forEach(function (r) { if (!r.l || r.live) return; if (!tot) tot = []; r.l.forEach(function (v, i) { tot[i] = (tot[i] || 0) + v; }); });   // a goalie line may carry a 7th field (SVx)
       card.innerHTML = '<h2>This season in Dynasty Puck</h2><div class="hint">Every week he was in a locked Fantrax lineup, with what he did in NHL games that week (the lines that counted). ' + R.filter(function (r) { return !r.live; }).length + ' of ' + ns.length + ' weeks played.</div>' +

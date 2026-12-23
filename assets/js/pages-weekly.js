@@ -49,7 +49,7 @@
     return out.sort(function (x, y) { return x.z - y.z; });
   };
   DP.closeTxt = function (x) {
-    var c = x.c, f = function (v) { return c === 12 ? v.toFixed(2) : c === 13 ? U.rate(v) : U.fmt(v, c === 10 ? 1 : 0); };
+    var c = x.c, f = function (v) { return c === 12 ? v.toFixed(2) : c === 13 ? U.rate(v) : (c === 10 ? U.fmt1(v) : U.fmt(v, 0)); };
     return esc(DP.E.CATS[c].l) + ' ' + f(x.vw) + ' vs ' + f(x.vl) + ' (' + esc(U.teamName(x.win)) + ' over ' + esc(U.teamName(x.lose)) + ')';
   };
 
