@@ -117,6 +117,13 @@ cmp.forEach((four) => {
   });
 }
 
+// ---- Hot & Cold: a goalie's projected save % is the Player Rater's (the preseason one at this season's scoring level), so
+// goalies as a group aren't all "cold" (2026-12-23: 41 goals below their projections between them, over two weeks)
+{
+  const G = E.P.filter((p) => p.G && p.pre).map((p) => ({ p, f: DP.formOf(p), r: DP.raterPre.G(p) })).filter((x) => x.f && !x.f.lgAvg && x.r);
+  G.forEach((x) => ok(near(x.f.svP, x.r[3], 1e-9) && near(x.f.gaaP, x.r[2], 1e-9), `hot & cold: ${x.p.n} projected ${x.f.svP.toFixed(4)}, ${x.f.gaaP.toFixed(2)}, the Player Rater says ${x.r[3].toFixed(4)}, ${x.r[2].toFixed(2)}`));
+}
+
 // ---- nothing else shows p.p26: a new page that reads it is asked to use DP.finProj (a season total) or p.r (from here)
 {
   const FINE = { 'engine.js': 'turns it into p.r and p.projGP', 'player.js': 'DP.finProj', 'pages-players.js': 'the per-game view, and the 30-game floor for GAA and SV%',
