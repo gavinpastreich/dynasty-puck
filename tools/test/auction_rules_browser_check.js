@@ -95,6 +95,15 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.waitForTimeout(1200);
   const bud1 = await cm.evaluate((t) => DP.AU.v.teams.find((x) => x.t === t).budget, T0);
   ok(bud1 === bud0 + 100, `cap sheet: $1M less on the books gives $1M more budget (${bud0} -> ${bud1})`);
+  // the Teams table takes a team over its cap ("-2.5") and refuses an emptied box, which was read as none
+  const TN = st.b[5][0], row = `tr:has([data-tb="${TN}"]) `, tm = () => cm.evaluate((t) => { const x = DP.AU.v.teams.find((y) => y.t === t); return [x.budget, x.spots]; }, TN), sp0 = (await tm())[1];
+  await cm.evaluate((t) => DP.AU.act({ type: 'cm.team', team: t, budget: -250, force: true }), TN); await cm.waitForFunction((t) => document.querySelector(`[data-tb="${t}"]`).value === '-2.5', TN);
+  await cm.fill(row + '[data-ts]', String(sp0 + 1)); await cm.click(row + '[data-tsave]'); await cm.waitForTimeout(700);
+  ok((await tm()).join() === [-250, sp0 + 1].join(), `Teams table: a team over its cap: its open spots saved, the budget as it was (${await tm()})`);
+  await cm.fill(row + '[data-tb]', '-1.5'); await cm.click(row + '[data-tsave]'); await cm.waitForTimeout(700); const tm2 = await tm();
+  await cm.fill(row + '[data-ts]', ''); await cm.click(row + '[data-tsave]'); await cm.waitForTimeout(700);
+  ok(tm2[0] === -150 && (await tm()).join() === [-150, sp0 + 1].join(), `Teams table: a budget under zero typed, and an emptied box isn't "no open spots" (${tm2}; ${await tm()})`);
+  await cm.evaluate(([t, b, s]) => DP.AU.act({ type: 'cm.team', team: t, budget: b, spots: s, force: true }), [TN, st.b[5][1], sp0]);
   // a manager: hints while typing, and the rules show
   const teams = await cm.evaluate(() => DP.AU.v.teams.map((x) => [x.t, x.name]));
   const pwOf = (name) => pws.filter((x) => x[0] === name)[0][1];

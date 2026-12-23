@@ -2209,9 +2209,10 @@
     }).join('') + '</ol>';
   }
   function saveTeam(t, b) {
-    var row = b.closest('tr'), bud = parseM(U.qs('[data-tb]', row).value), sp = +U.qs('[data-ts]', row).value, tk = U.qs('[data-tk]', row);
-    var x = T(t), a = { type: 'cm.team', team: t };
+    var row = b.closest('tr'), bv = U.qs('[data-tb]', row).value, bud = parseM(bv.replace(/^\s*-/, '')), sv = U.qs('[data-ts]', row).value, sp = +sv, tk = U.qs('[data-tk]', row);
+    var x = T(t), a = { type: 'cm.team', team: t }; if (/^\s*-/.test(bv)) bud = -bud;   // (a team over its cap)
     if (!(Math.abs(bud) >= 0)) { U.toast('Type the budget in $M'); return; }
+    if (!sv.trim() || (tk && !tk.value.trim())) { U.toast('Type the number of ' + (sv.trim() ? 'nominations' : 'open spots')); return; }   // (an emptied box was read as none)
     if (bud !== x.budget) a.budget = bud;
     if (sp !== x.spots) a.spots = sp;
     if (tk && +tk.value !== (AU.v.tok[t] || 0)) a.tok = +tk.value;
