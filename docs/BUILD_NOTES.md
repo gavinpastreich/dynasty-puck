@@ -91,7 +91,7 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   disagreed" at the end), 2-3 minutes. `links_check.js`: every link and button on every page, about 4 minutes.
   `monkey_check.js`: a minute of seeded random use of the HQ pages, each finding with a line that replays it. All three
   share `page_kit.js`; `DP_ROOT=path` tests another copy. `tables_check.js` (30 seconds): every table's CSV, search box and
-  owner column say what the page says. `look_check.js` (a minute; `all` = every page): text that runs into the next column, a
+  owner column say what the page says. `look_check.js` (a minute; `all` = every page; the tablet in light too, and the auction's pages with a practice auction): cards that touch, text on a card's edge, text that runs into the next column, a
   name broken mid-word, a heading beside its colored cells (`th.hc` over `td.hc`), your own row without its green and red.
 - Pages attach click handlers to their container; app.js gives each render a fresh `<main>` so they never stack
   (stacked handlers made one Mock Draft click take two picks and crash at the end of the draft).
