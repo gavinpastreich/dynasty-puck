@@ -1,5 +1,5 @@
 // Every sortable table on every page: does its CSV say what the page says, does its search box find a team by the name
-// shown, and does the owner column sort by that name? About a minute.
+// shown, and does the owner column sort by that name? And no zero in green or red. About a minute.
 //   node tools/test/tables_check.js              every page; exit 1 on a finding
 //   node tools/test/tables_check.js form,usage   these pages only
 // A column sorts by a number or word of its own, sometimes one that only holds a row's place (-99 for "no ice time last
@@ -53,6 +53,8 @@ const only = process.argv[2] ? process.argv[2].split(',') : null, TEAM = 'ROO', 
           if (own.some((v, i) => i && own[i - 1].localeCompare(v) > 0)) say(name + ': sorted by ' + o.cols[oi].l + ', the team names aren\'t in order');
         }
       });
+      // what reads "0.0" is no change: green or red on it looks like one (a plain 0 is a count)
+      document.querySelectorAll('#main .good, #main .bad').forEach((e) => { const x = e.textContent.trim(); if (/^[+−-]?0\.0+[%M]?$/.test(x)) say('"' + x + '" in ' + (e.classList.contains('good') ? 'green' : 'red') + ': ' + (e.closest('tr, li, .stat, p') || e).textContent.trim().slice(0, 50)); });
       return out;
     });
     nT += R.t; nC += R.c; nS += R.s;

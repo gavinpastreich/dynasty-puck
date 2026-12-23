@@ -185,15 +185,15 @@
     }
     if (at !== null) {
       var t = 'Projected for ' + U.fmt(p.projGP, p.projGP < 10 ? 1 : 0) + ' NHL games this season. Season WAR is a total, measured against a replacement-level player\'s ' + U.fmt(rep.gp, 0) + ' games, so the missing games cost him about ' + U.fmt(at - x, 1) + '. Over ' + U.fmt(rep.gp, 0) + ' games at his projected rates: ' + U.sgn(at, 1) + '.';
-      return '<span class="' + (at < 0 ? 'bad' : 'faint') + '" title="' + esc(t) + '" aria-label="' + esc(U.fmt(x, 1) + '. ' + t) + '">' + U.fmt(x, 1) + '<sup>†</sup></span>';
+      return '<span class="' + (at < -0.05 ? 'bad' : 'faint') + '" title="' + esc(t) + '" aria-label="' + esc(U.fmt(x, 1) + '. ' + t) + '">' + U.fmt(x, 1) + '<sup>†</sup></span>';
     }
-    var cls = x >= 8 ? 'good' : x >= 2 ? '' : x < 0 ? 'bad' : 'muted';
+    var cls = x >= 8 ? 'good' : x >= 2 ? '' : x < -0.05 ? 'bad' : 'muted';
     return '<span class="' + cls + '">' + U.fmt(x, 1) + '</span>';
   };
   ui.delta = function (x, d, good) { // colored signed number; good = +1 if up is good
     if (x === null || x === undefined || isNaN(x)) return '–';
-    var g = (good || 1) * x;
-    return '<span class="' + (g > 0.0001 ? 'good' : g < -0.0001 ? 'bad' : 'muted') + '">' + U.sgn(x, d) + '</span>';
+    var g = (good || 1) * x, t = U.sgn(x, d);   // what reads "0.0" is no change: a red zero looked like a loss
+    return '<span class="' + (!/[1-9]/.test(t) ? 'muted' : g > 0 ? 'good' : 'bad') + '">' + t + '</span>';
   };
   ui.meter = function (frac, cls, title) {
     return '<div class="meter ' + (cls || '') + '"' + (title ? ' title="' + esc(title) + '"' : '') + '><span style="width:' + (U.clamp(frac, 0, 1) * 100).toFixed(1) + '%"></span></div>';
