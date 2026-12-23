@@ -58,6 +58,7 @@
       reserve: true,               // a team's max bid keeps the minimum bid for each of its other open spots
       htdPct: 10,                  // hometown discount, percent off the winning bid
       minSalary: 100,              // the discount never takes a salary under this
+      wonRfa: false,               // a player won here who's still under 27 when the deal ends: false = back to the auction (as the league's sheet has every 2026 auction deal), true = an RFA
       bands: [[100, 290, 1], [300, 440, 2], [450, 740, 3], [750, 990, 4], [1000, 1390, 5], [1400, null, 6]],
       startAt: 0,                  // when nominations open on their own (0 = when the commissioner starts it)
       stepTiers: [],               // bigger steps from a price up: [[from, step], ...] (e.g. [[500, 25]]: $0.25M from $5.0M)
@@ -96,7 +97,7 @@
       if (own(ints, k)) { if (!intIn(v, ints[k][0], ints[k][1])) return { err: badSetting(k, ints[k][0], ints[k][1]) }; s[k] = v; }
       else if (k === 'name') { if (!str(v, 80) || !v.trim()) return { err: 'The auction needs a name (up to 80 characters)' }; s.name = v.trim(); }
       else if (k === 'firstSeason') { if (!str(v, 7) || !/^\d{4}-\d{2}$/.test(v)) return { err: 'First season looks like 2027-28' }; s.firstSeason = v; }
-      else if (k === 'sleepBids' || k === 'reserve' || k === 'lockRules') s[k] = !!v;
+      else if (k === 'sleepBids' || k === 'reserve' || k === 'lockRules' || k === 'wonRfa') s[k] = !!v;
       else if (k === 'unit') { if (!intIn(v, 1, 10000)) return { err: 'Bids in units of $0.01M to $100M' }; s.unit = v; }
       else if (k === 'maxBid') { if (!intIn(v, 0, 1e6)) return { err: 'The most anyone can bid is $0 (no limit) to $10,000M' }; s.maxBid = v; }
       else if (k === 'futureCap') { if (v !== 'off' && v !== 'warn' && v !== 'block') return { err: 'Later seasons over the cap: off, warn or block' }; s.futureCap = v; }
@@ -724,7 +725,7 @@
   var SET_NAME = { name: 'name', firstSeason: 'first contract season', minBid: 'minimum bid', step: 'bid step', openSecs: 'clock for a new lot',
     extSecs: 'time after a new high bid', extMode: 'a new high bid', extMax: 'the most a clock can be pushed up to', sleep: 'overnight pause', sleepBids: 'bids overnight', nomMode: 'nominations', nomPerTeam: 'nominations per team',
     tokenTo: 'a closed lot\'s nomination goes to', maxLots: 'most players up at once', nomSecs: 'time to nominate', reserve: 'keep the minimum for open spots',
-    htdPct: 'hometown discount', minSalary: 'lowest salary after the discount', bands: 'contract years by bid', startAt: 'opening time', stepTiers: 'bigger steps',
+    htdPct: 'hometown discount', minSalary: 'lowest salary after the discount', wonRfa: 'RFA rights when an auction deal ends under 27', bands: 'contract years by bid', startAt: 'opening time', stepTiers: 'bigger steps',
     unit: 'bid unit', maxBid: 'top bid', lockRules: 'locked rules', caps: 'caps', futureCap: 'a later season over the cap',
     callsWho: 'contract calls made by', callsBy: 'contract calls close', callsDef: 'a contract call not made' };
   function secsTxt(x) { return !x ? 'none' : x % 60 && x < 600 ? x + ' sec' : x % 3600 ? Math.round(x / 60) + ' min' : x / 3600 + ' h'; }

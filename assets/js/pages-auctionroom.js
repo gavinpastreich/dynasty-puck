@@ -500,7 +500,7 @@
     if (E.RULES.htdPct != null) set.htdPct = Math.round(E.RULES.htdPct * 100);
     try { var bd = E.bandsFor(+String(E.YEARS[1]).slice(0, 4)); if (bd && bd.length) set.bands = bd.map(function (b) { return [Math.round(b[0] * 100), b[1] == null ? null : Math.round(b[1] * 100), b[2]]; }); } catch (e) { /* defaults */ }
     // the cap for each season from the auction's first (config capByYear: the NHL's cap, projected for later years)
-    var NS = Math.min(6, E.YEARS.length - 1), c100 = function (x) { return Math.round((x || 0) * 100); };
+    var NS = Math.min(6, E.YEARS.length - 1), c100 = function (x) { return Math.round(+((x || 0) * 100).toFixed(4)); };   // ($9.075M is $9.08M, as the sheet rounds: 9.075 * 100 is a hair under 907.5)
     set.caps = []; for (var k = 0; k < NS; k++) set.caps.push(c100(E.capY(1 + k)));
     var teams = DP.meta.gms.map(function (g) {
       var t = g.code, ros = E.rosters[t] || [], n = ros.filter(function (p) { return p.yCost && typeof p.yCost[1] === 'number' && p.yStatus[1] !== 'MNR'; }).length;
@@ -1364,21 +1364,28 @@
       });
     }
   };
-  // what the league's sheet writes the season after an auction deal: RFA if he's under the RFA age (27) on June 30 when
-  // it ends, else 'UFA | BID' (HQ's birth date; blank for a player HQ doesn't have)
+  // what the league's sheet writes the season after a deal. A player won here goes back to the auction, whatever his age,
+  // as the sheet has all 15 under-27 players won in 2026 (settings.wonRfa: an RFA instead). One kept on an RFA deal is an
+  // RFA again if he's under the RFA age (27) on June 30 as it ends, else 'UFA | BID' (HQ's birth date; blank for a player
+  // HQ doesn't have)
   function afterDeal(S, r) {
-    var E = DP.E, hp = E && E.byId && E.byId[r.pid]; if (!hp || !E.ageJune30) return '';
+    var E = DP.E, hp = E && E.byId && E.byId[r.pid];
     var endY = +String(S.settings.firstSeason).slice(0, 4) + r.term;
     if (r.kind === 'grad') return 'RFA';                                   // his ELC ends: a decision again
     if (r.kind === 'elc' && r.ct === 'ELC1') return 'UFA | BID';           // the 1-year ELC extension ends in free agency
-    return E.ageJune30(hp, endY - 2026) < ((E.RULES && E.RULES.rfaAge) || 27) ? 'RFA' : 'UFA | BID';
+    if (!r.kind && !S.settings.wonRfa) return 'UFA | BID';
+    if (!hp || !E.ageJune30) return '';
+    return E.ageJune30(hp, endY - E.Y0) < ((E.RULES && E.RULES.rfaAge) || 27) ? 'RFA' : 'UFA | BID';
   }
-  // the sheet's season columns: 8 of them, from the one picked on the Results page (the 2026-27 sheet starts at 2025-26)
+  // the sheet's season columns: 8 of them, from the one picked on the Results page. A season's sheet starts with the season
+  // before (the 2026-27 one with 2025-26), so the new one, for the auction's first season, does too
   function sheetOpts(S) {
-    var y0 = +String(S.settings.firstSeason).slice(0, 4), f0 = +(U.store.get('aur_sheet0', '') || y0 - 2);
-    if (!(f0 <= y0 && f0 >= y0 - 4)) f0 = y0 - 2;
+    var y0 = +String(S.settings.firstSeason).slice(0, 4), f0 = +(U.store.get('aur_sheet0', '') || y0 - 1);
+    if (!(f0 <= y0 && f0 >= y0 - 4)) f0 = y0 - 1;
     return { from: f0 + '-' + String(f0 + 1).slice(2), to: (f0 + 7) + '-' + String(f0 + 8).slice(2), after: function (r) { return afterDeal(S, r); } };
   }
+  // both copies, one under the other: the contracts kept, then the players won
+  AU.sheetCopy = function (S) { var o = sheetOpts(S); return A.toTsv(A.callRows(S, o).slice(1)) + A.toTsv(A.contractRows(S, o).slice(1)); };
   function download(kind) {
     var S = AU.state(); if (!S) return;
     var nm = String(S.settings.name || 'auction').replace(/[^\w-]+/g, '-').toLowerCase();
@@ -1393,7 +1400,7 @@
       el.innerHTML = pageHead('🏆 Results', 'Who won each player, the winning bid, what he pays after a hometown discount, and his contract years. Download it, or copy the rows straight into the league\'s contract sheet.') +
         '<div class="card aur-noprint"><div class="controls" id="aur-rf"></div><p class="small muted" style="margin:6px 0 0"><button class="btn sm ghost" data-act="toexp">⬇ Downloads and the sheet copy</button> are under the sales.<span id="aur-r2e"></span></p></div>' +
         '<div id="aur-rs"></div><div id="aur-ent" class="aur-noprint"></div>' +
-        '<div class="card aur-noprint" id="aur-exp"><h2>Downloads</h2><div class="controls" id="aur-r0w"></div><div class="controls" style="margin-top:8px"><button class="btn sm" data-dl="results">⬇ Results CSV</button><button class="btn sm" data-dl="sheet">⬇ Contract sheet rows (CSV)</button><button class="btn sm" data-cp="sheet">📋 Copy for Google Sheets</button>' + '<span id="aur-kdl"></span>' + '<button class="btn sm ghost" data-pr="1">🖨 Print</button></div><p class="small muted" style="margin:6px 0 0">The contract-sheet rows use the league sheet\'s own columns (Player, Team, Position, GM, Age, Salary, Contract, Contract Signed, Term Length, Offseason Action Required, then eight seasons in $M, with RFA or UFA | BID the season after the deal: RFA when he\'s under 27 on June 30 as it ends). The copy leaves out the header so it pastes under the sheet\'s last row.</p></div>';
+        '<div class="card aur-noprint" id="aur-exp"><h2>Downloads</h2><div class="controls" id="aur-r0w"></div><div class="controls" style="margin-top:8px"><button class="btn sm" data-dl="results">⬇ Results CSV</button><button class="btn sm" data-dl="sheet">⬇ Contract sheet rows (CSV)</button><button class="btn sm" data-cp="sheet">📋 Copy for Google Sheets</button>' + '<span id="aur-kdl"></span>' + '<button class="btn sm ghost" data-pr="1">🖨 Print</button></div><p class="small muted" style="margin:6px 0 0">The contract-sheet rows use the league sheet\'s own columns (Player, Team, Position, GM, Age, Salary, Contract, Contract Signed, Term Length, Offseason Action Required, then eight seasons in $M, with what he is the season after the deal: UFA | BID for a player won here' + (AU.v && AU.v.settings.wonRfa ? ' (RFA when he\'s under 27 on June 30 as it ends)' : '') + ').<b> The first season column has to be the same as your sheet\'s,</b> or every salary lands a year off. The copy leaves out the header so it pastes under the sheet\'s last row.</p></div>';
       function draw() {
         paint(U.qs('#aur-bar', el), barHtml());
         var v = AU.v, S = AU.state(), box = U.qs('#aur-rs', el);
@@ -1401,7 +1408,7 @@
         if (!U.qs('#aur-rf', el).innerHTML) {
           U.qs('#aur-rf', el).innerHTML = '<label>Team <select id="aur-rt"><option value="">Every team</option>' + v.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === f.team ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>' +
             '<label>Order <select id="aur-ro"><option value="sale">Order sold</option><option value="pay">Highest salary first</option><option value="team">By team</option></select></label>';
-          U.qs('#aur-r0w', el).innerHTML = (function () { var y0 = +String(v.settings.firstSeason).slice(0, 4), cur = sheetOpts(S).from, o = ''; for (var y = y0 - 4; y <= y0; y++) { var k = y + '-' + String(y + 1).slice(2); o += '<option value="' + y + '"' + (k === cur ? ' selected' : '') + '>' + k + (y === y0 - 2 ? ' (as the 2026-27 sheet)' : '') + '</option>'; } return '<label>Contract sheet\'s first season column <select id="aur-r0">' + o + '</select></label>'; })();
+          U.qs('#aur-r0w', el).innerHTML = (function () { var y0 = +String(v.settings.firstSeason).slice(0, 4), cur = sheetOpts(S).from, o = ''; for (var y = y0 - 4; y <= y0; y++) { var k = y + '-' + String(y + 1).slice(2); o += '<option value="' + y + '"' + (k === cur ? ' selected' : '') + '>' + k + (y === y0 - 1 ? ' (the new ' + (y0 + '-' + String(y0 + 1).slice(2)) + ' sheet)' : y === y0 - 2 ? ' (the ' + (y0 - 1) + '-' + String(y0).slice(2) + ' sheet)' : '') + '</option>'; } return '<label>Contract sheet\'s first season column <select id="aur-r0">' + o + '</select></label>'; })();
         }
         paint(U.qs('#aur-kdl', el), (v.calls || []).some(function (c) { return c.pick > 0; }) ? '<button class="btn sm" data-cpk="1" title="Players kept in a contract call: these rows replace the ones the sheet has for them now">📋 Copy the kept contracts</button>' : '');
         var all = A.results(S), rows = all.filter(function (r) { return !f.team || r.t === f.team; });
@@ -1589,7 +1596,7 @@
             '<li>' + (set.callsWho === 'cm' ? 'The commissioner enters every team\'s calls.' : 'Each team makes its own on <a href="#/auction-calls">Contract calls</a>, and can change them until ' + (set.callsBy ? '<b>' + esc(when(set.callsBy)) + '</b>' : 'the auction opens') + '. Everyone sees them as they\'re made.') + '</li>' +
             '<li>A call nobody made by the start: ' + (set.callsDef === 'pool' ? 'he is <b>let go</b>.' : 'HQ\'s <b>projected call</b> stands (marked as such).') + '</li></ul></div>' : '') + '<div class="card"><h2>Contract length</h2><p class="small muted">The winning bid sets the years:</p><table class="t"><thead><tr><th>Winning bid</th><th class="num">Years</th><th>Through</th></tr></thead><tbody>' +
           set.bands.map(function (b, i) { var nx = set.bands[i + 1]; return '<tr><td>' + fm(b[0]) + (nx ? ' to under ' + fm(nx[0]) : ' and up') + '</td><td class="num">' + b[2] + '</td><td>' + (S ? esc(A.thru(S, b[2])) : '') + '</td></tr>'; }).join('') +
-          '</tbody></table></div><div class="card"><h2>The commissioner</h2><ul class="aur-rules">' + (set.lockRules ? '<li><b>The rules are locked</b> once the auction starts: a change after that is marked in the history as made after the start.</li>' : '') + '<li>Can pause and resume (clocks keep their time), change ' + (set.lockRules ? 'a setting (see above)' : 'any setting') + ', edit budgets, cap sheets and spots, undo a bid, take a lot down, give a sale back, enter a sale by hand, bid or nominate for a team, and set a clock.</li><li>Every change is in the public history with the reason given.</li><li>The server saves every move as it happens and keeps backups; if it goes down, the auction pauses itself and nothing closes while it was out.</li></ul></div>' +
+          '</tbody></table><p class="small muted">When it ends he ' + (set.wonRfa ? 'is an RFA if he\'s under 27 on June 30, else a free agent again.' : 'goes back to the auction, whatever his age.') + '</p></div><div class="card"><h2>The commissioner</h2><ul class="aur-rules">' + (set.lockRules ? '<li><b>The rules are locked</b> once the auction starts: a change after that is marked in the history as made after the start.</li>' : '') + '<li>Can pause and resume (clocks keep their time), change ' + (set.lockRules ? 'a setting (see above)' : 'any setting') + ', edit budgets, cap sheets and spots, undo a bid, take a lot down, give a sale back, enter a sale by hand, bid or nominate for a team, and set a clock.</li><li>Every change is in the public history with the reason given.</li><li>The server saves every move as it happens and keeps backups; if it goes down, the auction pauses itself and nothing closes while it was out.</li></ul></div>' +
           '<div class="card"><h2>Why not CouchManagers</h2><ul class="aur-rules"><li>Budgets, open spots, the hometown discount and contract years are the league\'s own, worked out for you.</li><li>Max bids, overnight pause, nomination tokens or turns, the commissioner\'s fixes: all there.</li><li>Results download straight into the contract sheet format.</li><li>It\'s ours: no ads, and the history stays with the league.</li></ul></div></div>';
         paint(U.qs('#aur-rl', el), h);
       }
@@ -1936,7 +1943,8 @@
       '<label>A call nobody made by the start ' + sel('callsDef', s.callsDef, [['proj', 'follows HQ\'s projection'], ['pool', 'lets him go, into the pool']]) + '</label></div>' +
       '<h3 class="aur-h3">Contracts</h3><div class="aur-setg">' +
       '<label>Hometown discount (%) <input type="number" name="htdPct" min="0" max="100" value="' + s.htdPct + '"></label>' +
-      '<label>Lowest salary after the discount ($M) <input type="text" name="minSalary" inputmode="decimal" value="' + inM(s.minSalary) + '"></label></div>' +
+      '<label>Lowest salary after the discount ($M) <input type="text" name="minSalary" inputmode="decimal" value="' + inM(s.minSalary) + '"></label>' +
+      '<label><input type="checkbox" name="wonRfa"' + (s.wonRfa ? ' checked' : '') + '> A player won here who\'s still under 27 when the deal ends is an RFA (off: he goes back to the auction, as every 2026 auction deal on the league\'s sheet does)</label></div>' +
       '<p class="small muted">Contract years by winning bid:</p><table class="t aur-rows" data-rowsof="bands"><thead><tr><th>From $M</th><th>To $M</th><th>Years</th><th></th></tr></thead><tbody>' + s.bands.map(bandRow).join('') + '</tbody></table>' +
       '<p class="controls"><button type="button" class="btn sm ghost" data-rows="bands">+ Band</button></p>' +
       '<label class="aur-lock"><input type="checkbox" name="lockRules"' + (s.lockRules ? ' checked' : '') + '> 🔒 Lock these rules when the auction starts (a change after that needs "change anyway", and the history says so)</label>';
@@ -1971,7 +1979,7 @@
     p.extMode = g('extMode').value; p.extMax = g('extMax').value.trim() ? dur('extMax') : 0;
     p.callsWho = g('callsWho').value; p.callsDef = g('callsDef').value; p.callsBy = g('callsBy').value ? new Date(g('callsBy').value).getTime() : 0;
     p.sleep = { on: g('sleepOn').checked, from: tmin('sleepFrom'), to: tmin('sleepTo'), tz: g('tz').value.trim() || 'America/New_York' };
-    p.sleepBids = g('sleepBids').checked; p.reserve = g('reserve').checked; p.lockRules = g('lockRules').checked;
+    p.sleepBids = g('sleepBids').checked; p.reserve = g('reserve').checked; p.lockRules = g('lockRules').checked; p.wonRfa = g('wonRfa').checked;
     p.nomMode = g('nomMode').value; p.tokenTo = g('tokenTo').value; p.futureCap = g('futureCap').value;
     p.nomPerTeam = +g('nomPerTeam').value; p.maxLots = +g('maxLots').value; p.htdPct = +g('htdPct').value;
     var st = g('startAt').value; p.startAt = st ? new Date(st).getTime() : 0;
