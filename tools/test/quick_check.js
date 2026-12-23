@@ -216,7 +216,7 @@ PARTS.jump = async (open) => {
   await page.goto(URL + 'standings'); await page.waitForSelector('.page-head'); await page.evaluate(() => DP.closePicker());
   // [typed, the first result, or any result when it starts with ~]
   const T = [['cap', 'Contracts & Cap'], ['salary', 'Contracts & Cap'], ['waivers', '~Free Agents'], ['score', 'Live Scoreboard'], ['trade machine', 'Trade Machine'], ['go to the trade machine', 'Trade Machine'], ['who is hot', '~Hot & Cold'],
-    ['what needs me today', 'Dashboard'], ['watchlist', '~Prospect Radar'], ['standings', 'Standings'], ['standigns', 'Standings'], ['compre', 'Compare'], ['world juniors', 'World Juniors'], ['punt', 'Punt Planner'], ['kalam', 'Kalamazoo Kangaroo'], ['kangaro', 'Kalamazoo Kangaroo'],
+    ['what needs me today', 'Dashboard'], ['watchlist', '~Prospect Radar'], ['standings', 'Standings'], ['standigns', 'Standings'], ['compre', 'Compare'], ['world juniors', 'World Juniors'], ['punt', 'Punt Planner'], ['who to cheer for', 'Playoff Race'], ['clinch', '~Playoff Race'], ['kalam', 'Kalamazoo Kangaroo'], ['kangaro', 'Kalamazoo Kangaroo'],
     ['switch team', '~Pick your team'], ['switch to colganites', 'Switch to Colganites'], ['dark mode', 'Light mode'], ['theme', 'Light mode'], ['settings', '~Customize the site'], ['favorite', '~Add this page to favorites']];
   const got = await page.evaluate((T) => T.map((t) => DP.jumpFind(t[0]).map((x) => (x.p ? x.p.n : x.label))), T);
   const miss = T.map((t, i) => (t[1][0] === '~' ? got[i].indexOf(t[1].slice(1)) >= 0 : got[i][0] === t[1]) ? null : t[0] + ' → ' + got[i].slice(0, 3).join(', ')).filter(Boolean);
