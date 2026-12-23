@@ -931,7 +931,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .yr-big { font-size: min(var(--fs-3xl), 10.5vw); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; } .yr-big a, .yr-list b a { color: inherit; font-weight: inherit; } .yr-big a:not(:hover) { text-decoration: none; }
 .yr-list li { align-items: flex-start; padding: 9px 0; gap: 12px; } .yr-list li > .tbadge { margin-top: 2px; } .yr-list li.mine-li { background: var(--mine); box-shadow: -8px 0 0 var(--mine), 8px 0 0 var(--mine); }
 .yr-links { display: flex; flex-wrap: wrap; gap: 6px 18px; } .yr-path { margin-bottom: 10px; }
-@media (min-width: 1000px) { .yr { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } #yr-year, #yr-team { grid-column: 1 / -1; } #yr-tb .yr-list { columns: 2; column-gap: 32px; } #yr-tb .yr-list li { break-inside: avoid; } }
+@media (min-width: 1000px) { .yr { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } #yr-year, #yr-team { grid-column: 1 / -1; } #yr-team .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } #yr-tb .yr-list { columns: 2; column-gap: 32px; } #yr-tb .yr-list li { break-inside: avoid; } }
 .troph { display: flex; flex-wrap: wrap; gap: 6px; }
 .tro { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 6px; border-radius: var(--r-full); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--mine); font-size: var(--fs-sm); cursor: help; }
 .tro-ic { font-size: var(--fs-md); line-height: 1; color: var(--accent); }

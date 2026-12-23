@@ -427,7 +427,7 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     above `<main>` (index.html wraps main in `.mainwrap`). Weekly Preview left the menu (tab row + search via PAGE_EXTRA).
   - Offline: `sw.js` (network first, saved copy after 4 s or offline; same-origin GET only), registered only on https;
     deploy.yml and refresh-data.yml copy it into the site.
-  - Share as image: `assets/js/share.js` `DP.drawCard(spec)` (1080px canvas: head / game / team / text rows) and
+  - Share as image: `assets/js/share.js` `DP.drawCard(spec)` (1080px canvas: head / game / team / text rows, and the season review's lead / nums / item / bars / path) and
     `DP.shareCard(spec, file)` (preview, Download, Share on phones). Buttons on The Weekly, Live Scoreboard, Trade Machine.
   - pages-season.js: `DP.irCheck` / `DP.irCard` / `DP.irTodo` / `DP.irLeagueHtml` (Injuries page), `DP.lineupUsage`,
     Trade Deadline (`deadline`, `DP.htdValue` = 10% × model 2027 price × term, `DP.pendingUFA`), Playoff Picture
@@ -3221,7 +3221,7 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
 - **A part that moved** (a tab or view of a page that still exists): `DP.MOVED_PART`, the same functions by route; null means it
   stayed. `DP.linkNow('moves?team=SPG')` gives the new address of an old link (the update list's "Open" links use it).
 - **One time of the year**: `DP.inSeason(route)` hides Trade Deadline, World Juniors and Mock Draft from the menu, tabs and tour
-  outside their weeks; their addresses and the search always work. The season review and the playoff weeks open up the same way.
+  outside their weeks; their addresses and the search always work. The playoff weeks open up the same way (so did the season review until it became the Record Book's first tab).
 - **Offseason**: compared player by player before the merge (December 23, 2026). The contract sheet's list of next summer's
   decisions (`DP.offseason.act27`) and the planner's own (`E.nextDecision`) named the same 20 players, and the cap outlook, the
   War Room's budgets and the planner's cap space were equal for all 14 teams, so one of each is left. `DP.sheetCalls()`
@@ -3481,7 +3481,7 @@ browser's storage), after that on the tab last used.
   added one at a time from the top, so nothing on screen moves.
 - **Where the numbers come from:** results, all-play and schedule luck `E.history()`; the table after each week
   `standingsAfter()` (The Weekly); the closest matchup = won by the fewest categories, then the smallest `DP.closeCalls` z;
-  the upset = the recorded odds of the last night before the lock (`DP.modelCalls`); players of the year = the MVP race
+  the upset = the last odds recorded before the lock (`DP.modelCalls`, never the re-scored ones); players of the year = the MVP race
   (`DP.mvpRace`), for a team over its own lineups; best pickup = value gained + 0.6 per week started (as in the League Feed);
   the trade that moved most = the widest gap between the sides' change in dynasty value of what they received, players and
   the players taken with used picks, from the first night on file on or after the deal (the history starts in late September,

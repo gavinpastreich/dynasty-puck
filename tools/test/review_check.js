@@ -70,14 +70,17 @@ function fromFiles() {
   ok(cl && +cl[2] - cl[3] === close && F.games.some((g) => g.w === +cl[5] && g.m === close && nm(g.win) === cl[1]), 'the closest matchup was won by the fewest categories', [cl && cl[0], close]);
   const runOf = (c) => { let r = 0, b = 0; F.games.filter((g) => g.a === c || g.b === c).sort((a, b2) => a.w - b2.w).forEach((g) => { r = g.win === c ? r + 1 : 0; b = Math.max(b, r); }); return b; }, best = Math.max(...Object.keys(F.name).map(runOf));
   ok(t.indexOf(', ' + best + ' in a row') > 0 && Object.keys(F.name).filter((c) => runOf(c) === best).every((c) => t.indexOf(nm(c)) > 0), 'the longest winning run', best);
-  const up = /Against the odds (.+?) \d+-.+? over (.+?) Week (\d+)\. .* chance of (\d+)%/i.exec(t); ok(!/against the odds/i.test(t) || (up && +up[4] < 50 && F.games.some((g) => g.w === +up[3] && nm(g.win) === up[1])), 'the upset was won by the side with the smaller chance', up && up[0]);
+  const vbox = { DP: {} }; vbox.window = vbox; vm.runInNewContext(raw('data/values.js'), vbox); const V = vbox.DP.values, low = [];
+  Object.values(V.asCalled || {}).forEach((c) => c.g.forEach((q) => { const g = F.games.find((z) => z.w === c.n && ((z.a === q[0] && z.b === q[1]) || (z.a === q[1] && z.b === q[0]))); if (g && g.win) low.push([g.win === q[0] ? q[2] : 1 - q[2] - q[3], g]); })); low.sort((a, b) => a[0] - b[0]);
+  const up = /Against the odds (.+?) \d+-.+? over (.+?) Week (\d+)\. .* chance of (\d+)%/i.exec(t); ok(!/against the odds/i.test(t) || (up && low[0][0] < 0.5 && +up[4] === Math.round(low[0][0] * 100) && low[0][1].w === +up[3] && nm(low[0][1].win) === up[1]), 'the upset: the smallest chance of any winner in the odds recorded before the locks', [up && up[0], low[0]]);
   t = await text(page, 'players');
   const gpMax = Math.max(...Object.keys(F.pl).filter((id) => !F.goalie(id)).map((id) => F.pl[id][0])); ok(t.indexOf(gpMax + ' games') > 0, 'the iron men: the most games in locked lineups', gpMax);
   const sk = /skater of the year so far (.+?) \S.*?, (\d+) weeks in the lineup: (\d+) goals? and (\d+) assists? in (\d+) games/i.exec(t), sp = sk && Object.values(byName).filter((p) => t.indexOf(p.n) > 0 && F.pl[p.id] && F.pl[p.id][1] === +sk[3] && F.pl[p.id][2] === +sk[4] && F.pl[p.id][0] === +sk[5] && F.wk[p.id] === +sk[2])[0]; ok(!!sp, 'the skater of the year: his line is his starts added up', sk && sk[0]);
   t = await text(page, 'moves'); const cnt = {}; adds.forEach((m) => { cnt[m.to] = (cnt[m.to] || 0) + 1; }); const mx = Math.max(...Object.values(cnt)); ok(Object.keys(cnt).filter((c) => cnt[c] === mx).every((c) => t.indexOf(nm(c)) > 0) && t.indexOf(', ' + mx + ' ') > 0, 'the most pickups', mx);
-  // a trade's value change, from the value history file
-  const vbox = { DP: {} }; vbox.window = vbox; vm.runInNewContext(raw('data/values.js'), vbox); const V = vbox.DP.values;
-  ok(/dynasty value since/i.test(t) && /[+-]\d+\.\d \(/.test(t) && V.dates[0] < F.DP.meta.built, 'the trade that moved most says what each side\'s players gained', t);
+  // values, from the history file: each side of the trade is its players' change since the date named, the riser the league's biggest
+  const since = /dynasty value since (\w{3}) (\d+): (.*?)\. /i.exec(t + ' '), i0 = since ? V.dates.findIndex((q) => new Date(q + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) === since[1] + ' ' + since[2]) : -1, ch = (id, i) => { const o = V.p[id]; return o && typeof o.v[i] === 'number' && typeof o.v[V.dates.length - 1] === 'number' ? o.v[V.dates.length - 1] - o.v[i] : null; };
+  const sides = since ? since[3].split('; ').map((q) => /^(.*) ([+-]?\d+\.\d) \((.*)\)$/.exec(q)) : []; ok(i0 >= 0 && sides.length > 1 && sides.every((q) => q && (/ more$/.test(q[3]) || Math.abs(q[3].split(', ').reduce((a, x) => a + ch(byName[x].id, i0), 0) - q[2]) < 0.06)), 'the trade that moved most: each side\'s change, from the value history', since && since[3]);
+  const rise = F.DP.players.filter((p) => p.gm && ch(p.id, 0) !== null).sort((a, b) => ch(b.id, 0) - ch(a.id, 0))[0]; t = await text(page, 'players'); ok(t.indexOf(`${rise.n} ${nm(rise.gm)}. Dynasty value ${V.p[rise.id].v[0].toFixed(1)} on`) > 0, 'the riser of the year, from the value history', [rise.n, t.slice(-200)]);
 
   // every team's card
   const bad = [];

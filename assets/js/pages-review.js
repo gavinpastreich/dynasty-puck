@@ -134,8 +134,9 @@
     var dec = games.filter(function (x) { return x.m > 0 && !x.g.off; }), lo = dec.length ? Math.min.apply(null, dec.map(function (x) { return x.m; })) : 0, hair = null;
     dec.filter(function (x) { return x.m === lo; }).forEach(function (x) { DP.closeCalls(x.w).forEach(function (c) { if (c.win === x.win && c.lose === x.lose && (!hair || c.z < hair.c.z)) hair = { x: x, c: c }; }); });
     if (hair) rows.push({ kind: 'item', t: hair.x.win, top: 'The closest', text: [{ t: hair.x.win }, ' ' + score(hair.x.s) + ' over ', { t: hair.x.lose }], sub: [wk(hair.x.w.n), '. The narrowest category the winners took: ' + catWord(hair.c.c) + ', ' + catVal(hair.c.c, hair.c.vw, hair.c.vl) + ' to ' + catVal(hair.c.c, hair.c.vl, hair.c.vw) + '.'] });
-    var up = (DP.modelCalls ? DP.modelCalls() || [] : []).filter(function (m) { return m.res === 0; }).sort(function (a, b) { return a.pd - b.pd; })[0];
-    if (up) rows.push({ kind: 'item', t: up.dog, top: 'Against the odds', text: [{ t: up.dog }, ' ' + score(up.sd) + ' over ', { t: up.fav }], sub: [wk(up.n), '. The site gave the winners a chance of ' + U.pct(up.pd) + ' the night before the lock.'] });
+    // only odds that were on the site then (m.re: a week whose call was worked out afterwards)
+    var up = (DP.modelCalls ? DP.modelCalls() || [] : []).filter(function (m) { return m.res === 0 && !m.re; }).sort(function (a, b) { return a.pd - b.pd; })[0];
+    if (up) rows.push({ kind: 'item', t: up.dog, top: 'Against the odds', text: [{ t: up.dog }, ' ' + score(up.sd) + ' over ', { t: up.fav }], sub: [wk(up.n), '. The site\'s last odds before the lineups locked gave the winners a chance of ' + U.pct(up.pd) + '.'] });
     var big = games.slice().sort(function (a, b) { return b.m - a.m || b.s.W - a.s.W; })[0];
     if (big && big.m > 1) rows.push({ kind: 'item', t: big.win, top: 'The biggest win', text: [{ t: big.win }, ' ' + score(big.s) + ' over ', { t: big.lose }], sub: [wk(big.w.n), '.'] });
     var ap = E.teams.map(function (t) { return Object.assign({ t: t }, bestWeek(y, t)); }).sort(function (a, b) { return b.v - a.v || a.w.n - b.w.n; })[0];
@@ -242,7 +243,7 @@
     var rows = [{ kind: 'lead', t: t, top: DP.sy(0), text: hl[0], sub: hl[1] },
       { kind: 'nums', per: 3, list: [[wlt(rec), 'Category record'], [U.ord(y.place[t]), 'In the league'], [wlt(mu), 'Matchups'], [U.pct(E.sum(y.H.ap[t]) / E.NC), 'Of the league beaten in an average week'], [adds, adds === 1 ? 'Pickup' : 'Pickups'], [tr, (tr === 1 ? 'Trade' : 'Trades') + ' since July']] }];
     if (path.length > 1) rows.push({ kind: 'path', t: t, list: path, of: E.teams.length, line: (DP.meta.playoffs || {}).teams || 8, title: 'Place in the league after each week' });
-    if (st) rows.push({ kind: 'item', top: 'The playoffs', text: cap(st.short), sub: cap(st.text) + '.' });
+    if (st && hl[1] !== cap(st.text) + '.') rows.push({ kind: 'item', top: 'The playoffs', text: cap(st.short), sub: cap(st.text) + '.' });
     rows.push({ kind: 'item', top: 'Best week', text: [wk(best.w.n), ': its numbers beat ' + U.pct(best.v) + ' of the league'], sub: [(best.r === 'W' ? 'Won ' : best.r === 'L' ? 'Lost ' : 'Level ') + wlt(best.g.me) + ' against ', { t: best.g.opp }, '.'] });
     if (big.w !== best.w && big.g.me.W - big.g.me.L > 1) rows.push({ kind: 'item', top: 'Biggest win', text: [wlt(big.g.me) + ' over ', { t: big.g.opp }], sub: [wk(big.w.n), '.'] });
     var cs = E.CATS.map(function (c, i) { return i; }).sort(function (a, b) { return y.H.rankT[t][a] - y.H.rankT[t][b]; }).slice(0, 3);
