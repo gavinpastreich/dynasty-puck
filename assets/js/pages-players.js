@@ -85,7 +85,7 @@
       // free agents on the rise: the Breakout Watch signal for every age (role, promotions, ice time, form, production)
       if (DP.breakoutData && DP.loadDepthLog) DP.loadDepthLog(function (L) {
         var box = U.qs('#fa-rise', el); if (!box) return;
-        var B = DP.breakoutData(L, { maxAge: 99, fa: true }).filter(function (x) { return x.score > 1; }).slice(0, 8);
+        var B = DP.breakoutData(L, { maxAge: 99, fa: true }).filter(function (x) { return x.score > 1 && !(me === DP.state.team && DP.notes.off(x.p)); }).slice(0, 8);
         if (!B.length) { box.innerHTML = ''; return; }
         box.innerHTML = rise + '<ul class="list-plain uslist two">' +
           B.map(function (x, i) { var d = x.p.dep || {}, io = x.io; return '<li class="' + ui.xm(i, 4) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small muted">' + esc([d.ln, d.pp ? 'PP' + d.pp : ''].filter(Boolean).join(' · ') || '–') + (io && io.dS !== null ? ' · ice ' + (io.dS >= 0 ? '+' : '-') + DP.mmss(Math.abs(io.dS)) : '') + '</span><span class="us-v num">signal <b>' + U.fmt(x.score, 1) + '</b></span></li>'; }).join('') + '</ul>' + ui.xmore(B.length, 4) + '<p class="small"><a href="' + U.hash('breakout', null, { owner: 'fa' }) + '">Breakout Watch (25 and under) →</a></p></div>';

@@ -60,8 +60,12 @@
     var slots = function (t) { return (E.rosters[t] || []).map(function (p) { return p.id + p.fs; }).join(); };
     var key = [E.version, team, wi, slots(team), opp ? slots(opp) : ''].join('|');
     if (chkMemo.k !== key) chkMemo = { k: key, v: E.lineupCheck(team, wi) };
-    return chkMemo.v;
+    var v = chkMemo.v, R = v && v.room, keep = {}, mv;
+    if (R) { v.opt.lu.F.concat(v.opt.lu.D, v.opt.lu.G).forEach(function (x) { keep[x.p.id] = 1; }); mv = DP.roomMoves(team, wi, keep); R.moves = mv.slice(0, R.over); R.alt = mv.slice(R.over, R.over + 3); }   // (your tags may have changed since)
+    return v;
   };
+  // the ways to free a roster spot (E.roomMoves), a player you tagged Untouchable last (notes.js)
+  DP.roomMoves = function (team, wi, keep) { var L = DP.E.roomMoves(team, wi, keep); return DP.notes ? DP.notes.last(L, team) : L; };
   // the word for the "good" color, as Settings has it: green, or blue
   U.hue = function (w) { return document.documentElement.dataset.gb === 'b' ? w.replace('green', 'blue').replace('Green', 'Blue') : w; };
   U.pct = function (x, d) { return x === null || x === undefined || isNaN(x) ? '–' : (x * 100).toFixed(d === undefined ? 0 : d) + '%'; };
