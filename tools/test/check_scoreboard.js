@@ -205,5 +205,14 @@ if (sc && sc.teams && sc.week) {
   ok(![{ est }, { est, live: on }, { est, to: '2026-12-22' }, { est, to: '2026-12-22', live: on }].some((o) => F.better(nw(o), cur)), 'live feed: an estimated file never replaces locked lineups, even with more games');
   ok(F.better(nw({ live: on }), cur) && F.better(nw({}), Object.assign({ est }, cur)) && F.better(nw({ est }), Object.assign({ est }, cur)) && F.better(nw({ est, week: 14 }), cur), 'live feed: locked lineups replace either kind; an estimate only an estimate or an earlier week');
 }
+// ---- a favourite that is behind says why: how many more games it has left
+{
+  const c = (a, b) => ({ a: a, b: b, pa: a, pb: b, pw: 0.5, pt: 0, pl: 0.5 }), NC = E.NC, od = (up, win, sk, more) => Object.assign({ cats: Array.from({ length: NC }, (_, i) => i < up ? c(2, 1) : c(1, 2)), win: win, loss: 1 - win, tie: 0, ggpA: 2, ggpB: 2, left: [{ sk: sk[0], g: 1 }, { sk: sk[1], g: 1 }] }, more), [A, B] = DP.meta.gms.map((g) => g.code), nm = DP.U.teamName;
+  const t = (o, me) => DP.oddsText(A, B, o, me);
+  ok(t(od(9, 0.45, [19, 25])) === nm(B) + ' ' + DP.U.odds(0.55) + ' to win, 6 more games left', 'odds in words: the team behind is the favourite, with its extra games (' + t(od(9, 0.45, [19, 25])) + ')');
+  ok(t(od(9, 0.45, [19, 25]), true) === DP.U.odds(0.45) + ' to win the week: they have 6 more games left' && t(od(4, 0.55, [25, 19]), true) === DP.U.odds(0.55) + ' to win the week, with 6 more games left', 'odds in words: said to either team');
+  ok([od(9, 0.55, [25, 19]), od(9, 0.45, [23, 25]), od(9, 0.45, [25, 19]), od(4, 0.45, [19, 25])].every((o) => !/more games/.test(t(o) + t(o, true))), 'odds in words: nothing added when the favourite leads, or when games are not the reason');
+  ok(!/more games/.test(t(od(9, 0.45, [19, 25], { final: true }))) && DP.oddsMore(null) === 0 && DP.oddsMore({ left: [] }) === 0, 'odds in words: nor once the week is over');
+}
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

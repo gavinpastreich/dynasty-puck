@@ -9,7 +9,7 @@
   // a matchup's heading: one line on a wide screen; on a phone a row per team with its score at the right, then the tag
   function title(a, b, wa, wb, tied, tag) {
     return '<h2 class="lv-h"><span class="lv-ta">' + U.teamBadge(a) + ' ' + esc(U.teamName(a)) + '</span> <span class="num lv-sa">' + wa + '</span><span class="muted lv-da">–</span><span class="num lv-sb">' + wb + '</span> <span class="lv-tb">' + esc(U.teamName(b)) + ' ' + U.teamBadge(b) + '</span>' +
-      (tied || tag ? '<span class="lv-tag">' + (tied ? '<span class="small muted">(' + tied + ' tied)</span> ' : '') + (tag || '') + '</span>' : '') + '</h2>';
+      (tied || tag ? '<span class="lv-tag">' + (tied ? '<span class="small muted nw">(' + tied + ' tied)</span> ' : '') + (tag || '') + '</span>' : '') + '</h2>';
   }
   DP.pages = DP.pages || {};
 
@@ -39,8 +39,16 @@
   DP.oddsText = function (a, b, o, me) {
     var over = DP.liveOver(o), t = o.win >= o.loss ? a : b;
     if (over && o.tie > 0.5) return me ? 'The week ended level' : 'ended level';
-    if (me) return over ? (o.win > o.loss ? 'You won the week' : 'You lost the week') : U.odds(o.win) + ' to win the week';
-    return over ? U.teamName(t) + ' won' : U.teamName(t) + ' ' + U.odds(Math.max(o.win, o.loss)) + ' to win';
+    var more = over ? 0 : DP.oddsMore(o);
+    if (me) return over ? (o.win > o.loss ? 'You won the week' : 'You lost the week') : U.odds(o.win) + ' to win the week' + (!more ? '' : t === a ? ', with ' + more + ' more games left' : ': they have ' + more + ' more games left');
+    return over ? U.teamName(t) + ' won' : U.teamName(t) + ' ' + U.odds(Math.max(o.win, o.loss)) + ' to win' + (more ? ', ' + more + ' more games left' : '');
+  };
+  // "nebsnave 51% to win" under a score of 4-9 looks like a mistake until you know that they have 25 player games left against 19:
+  // how many more games the favourite has when it's behind (0: it isn't behind, or games aren't the reason)
+  DP.oddsMore = function (o) {
+    if (!o || !o.left || o.win === undefined) return 0;
+    var f = o.win >= o.loss ? 0 : 1, ls = DP.E.liveScore(o), d = Math.round(o.left[f].sk) - Math.round(o.left[1 - f].sk);
+    return ls[f] < ls[1 - f] && d >= 3 ? d : 0;
   };
   DP.liveOdds = function (a, b) {
     var sc = DP.league.score, E = DP.E, k = oddsKey(a, b, sc);
