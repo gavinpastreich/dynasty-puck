@@ -9,8 +9,8 @@
   var day = function (s) { return U.date(new Date(s + 'T12:00:00Z')).replace(/,.*/, ''); };
   function week(wi) { var w = DP.E.weeks[wi]; return (w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n) + (w.end ? ' (' + day(w.start) + ' – ' + day(w.end) + ')' : ''); }
   // a link that works for whoever gets it: this site's own address, or the league site when opened from a file
-  // (a chat reads *…* as bold, so the stars around a player's id are written %2A)
-  function link(hash) { return (/^https?:/.test(location.protocol) ? location.href.split('#')[0] : (DP.meta.alerts || {}).siteUrl || '') + String(hash).replace(/\*/g, '%2A'); }
+  // (a chat reads *…* as bold: U.noStars)
+  function link(hash) { return (/^https?:/.test(location.protocol) ? location.href.split('#')[0] : (DP.meta.alerts || {}).siteUrl || '') + U.noStars(hash); }
   function pos(p) { return p.fd ? 'F/D' : p.pos; }
   function nhl(p) { return p.nt || p.t || ''; }
   // the last season of the current deal, from the same cap hits as the player page
@@ -62,7 +62,7 @@
           : U.m(a.amt, 1) + ' of ' + DP.sy(0) + ' cap space') + (teams.length > 2 ? ' (from ' + U.teamName(m.from) + ')' : ''));
       });
     });
-    out.push('', (url || link(location.hash)).replace(/\*/g, '%2A'));
+    out.push('', U.noStars(url || link(location.hash)));
     return out.join('\n');
   };
 

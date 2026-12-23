@@ -464,12 +464,13 @@
             var T = DP.trophies(details, t)[t] || []; if (!T.length) return;
             tbx.hidden = false; tbx.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px"><span>' + ui.icon('medal') + ' Trophy case:</span>' + DP.trophyHtml(T) + '<a href="#/records?view=badges">All teams →</a></div>';
           }, 0); });
-          if (gbx && DP.gmReport && DP.loadValues && rns.length) DP.loadValues(function () { setTimeout(function () {
+          // (the report card weighs every team's lineups: a week at a time first, then the card itself)
+          if (gbx && DP.gmReport && DP.loadValues && rns.length) DP.loadValues(function () { U.inTurns(rns, function (n) { if (DP.lineupRegrets) DP.lineupRegrets(n); }, function () { setTimeout(function () {
             if (!here(gbx)) return;
             var G = DP.gmReport(details), r = G.by[t]; if (!r || r.gpa === null) return;
             gbx.hidden = false;
             gbx.innerHTML = 'GM report card: ' + DP.gradeChip(r.overall) + ' <span class="muted">(' + U.ord(r.rank) + ' of ' + G.rows.length + ')</span> · ' + DP.GRADE_KEYS.map(function (k) { return esc(k[1]) + ' ' + (r.g[k[0]] ? DP.gradeChip(r.g[k[0]].l) : '–'); }).join(' · ') + ' <a href="#/grades">All report cards →</a>';
-          }, 0); });
+          }, 0); }, function () { return here(gbx); }); });
           if (!rbox) return;
           var nChk = details.filter(function (W) { return !W.noBench; }).length;   // weeks with bench lines to check
           var RR = DP.teamRegrets(t, rns).sort(function (a, b) { return b.n - a.n; });
@@ -587,15 +588,28 @@
         c.dataset.hc = k; grids[v].insertBefore(c, U.qsa('[data-hc]', grids[v]).filter(function (x) { return O.indexOf(x.dataset.hc) > O.indexOf(k); })[0] || null); return c;
       };
       var fill = function (k) { if (FILL[k]) FILL[k](); };
-      var build = function (v) {
-        if (grids[v]) return;
-        var w = document.createElement('div'), L = HUB.keys(v); w.dataset.tv = v; w.classList.toggle('tv-off', v !== TV.cur);
-        w.innerHTML = '<div class="grid g2"></div>' + HUB.foot(v, DP.state.team); grids[v] = w.firstElementChild;
-        L = L.filter(function (k) { return add(v, k); }); DP.dash.pair(grids[v]); U.qs('#hub-v', el).appendChild(w); L.forEach(fill);
+      // a view in steps: each card, all of them onto the page, then what fills each one. steps[v] = what is left of it;
+      // build(v) does the rest at once
+      var hub = U.qs('#hub-v', el), steps = {}, start = function (v) {
+        var w = document.createElement('div'), L = []; w.dataset.tv = v; w.innerHTML = '<div class="grid g2"></div>' + HUB.foot(v, DP.state.team); grids[v] = w.firstElementChild;
+        steps[v] = HUB.keys(v).map(function (k) { return function () { if (add(v, k)) L.push(k); }; }).concat(function () {
+          DP.dash.pair(grids[v]); w.classList.toggle('tv-off', v !== TV.cur); hub.appendChild(w); steps[v] = L.map(function (k) { return function () { fill(k); }; });
+        });
+      };
+      var build = function (v) { if (!grids[v]) start(v); while (steps[v].length) steps[v].shift()(); };
+      // Season is the one view with work to wait for (every week's lines, the report card: 0.4 s after the tap on a phone). It is
+      // made ready behind the one being read, a step at a time and only while the phone has nothing else to do; not when it
+      // asks to save data or is on a very slow line, nor once the page is out of sight or gone
+      var ahead = function () {
+        var net = navigator.connection || {}, idle = window.requestIdleCallback || function (f) { setTimeout(f, 60); };
+        if (net.saveData || /2g/.test(net.effectiveType || '')) return;
+        setTimeout(function next() {
+          idle(function () { if (document.hidden || !here(hub)) return; if (!grids.season) start('season'); if (steps.season.length) steps.season.shift()(); if (steps.season.length) next(); });
+        }, 1200);
       };
       // on a phone the tiles belong to the first view: they were 700 px between the buttons and what the button had changed
       TV.wire(el, function (v) { U.qs('#hub-now', el).classList.toggle('no-ph', v !== HUB.views[0][0]); build(v); });
-      HUB.wire(el, DP.state.team, function () { return TV.cur; });
+      HUB.wire(el, DP.state.team, function () { return TV.cur; }); if (HUB.keys('season').length) ahead();
       // a link names a card (ui.bring): its view is built now, and a card that was put away is there for this visit
       el._bring = function (id) {
         var k = (/^tj-([a-z]+)$/.exec(id) || [])[1], V = HUB.views.filter(function (x) { return HUB.has(k, x[0]); }).map(function (x) { return x[0]; }), v = V.indexOf(TV.cur) >= 0 ? TV.cur : V[0]; if (!v) return null;

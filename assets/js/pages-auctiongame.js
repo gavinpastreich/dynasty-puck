@@ -224,7 +224,7 @@
   AU.planBtn = function (pid, t) {
     var m = t ? planAt(t) : mineNow(); if (!m || m.c.S.status === 'done') return '';
     var i = -1; m.P.L.forEach(function (r, k) { if (r.id === pid) i = k; });
-    return '<button type="button" class="btn sm' + (i >= 0 ? ' on' : '') + '" data-gpadd="' + esc(pid) + '"' + (t ? ' data-gpt="' + esc(t) + '" aria-label="' + (i >= 0 ? 'Take ' : 'Add ') + esc(nameOf(m.c, pid)) + (i >= 0 ? ' off your plan' : ' to your plan') + '"' : '') + ' aria-pressed="' + (i >= 0) + '" title="' + (i >= 0 ? 'In your plan (tap to take off)' : 'Add to My plan: a target price and a stop, only for you') + '">' + (i >= 0 ? '✓ Plan ' + (i + 1) : '＋ Plan') + '</button>';
+    return '<button type="button" class="btn sm' + (i >= 0 ? ' on' : '') + '" data-gpadd="' + esc(pid) + '"' + (t ? ' data-gpt="' + esc(t) + '" aria-label="' + (i >= 0 ? 'Take ' : 'Add ') + esc(nameOf(m.c, pid)) + (i >= 0 ? ' off your plan' : ' to your plan') + '"' : '') + ' aria-pressed="' + (i >= 0) + '" title="' + (i >= 0 ? 'In your plan (tap to take off)' : 'Add to My plan: a target price and a stop, only for you') + '">' + AU.h.togText(i >= 0, 'Plan', i + 1) + '</button>';
   };
   function nameOf(c, pid) { return (c.S.pool[pid] || A.call(c.S, pid) || DP.E.byId[pid] || {}).n || pid; }
   AU.planToggle = function (pid, t) {
@@ -294,7 +294,7 @@
       var real = !!hsh.q.real, team = hsh.q.team || '', q = '', more = 6, undo = null, msg = '', dirty = false, S0 = null, busy = 0, browse = false;
       el.innerHTML = h.pageHead(ui.icon('plan') + 'My plan', 'Private: it stays on this device and is never sent to the auction server or another team. Who you\'re after, what each is likely to cost, where you stop, and what that leaves you.') +
         '<div id="aur-gpn"></div><div class="aur-gpg"><div id="aur-gps"></div><div id="aur-gpt" class="card" hidden><h2 id="aur-gph">Players you\'re after</h2><div id="aur-gpl"></div><div id="aur-gpu" role="status"></div>' +
-        '<h3 class="aur-h3">Add a player</h3><input type="search" id="aur-gpq" class="u-full" placeholder="Name, NHL team or position" aria-label="Find a player to add to your plan" autocomplete="off"><div id="aur-gpa"></div></div>' +
+        '<h3 class="aur-h3">Add a player</h3><input type="search" id="aur-gpq" class="u-full" placeholder="Name, team or position" aria-label="Find a player to add to your plan" autocomplete="off"><div id="aur-gpa"></div></div>' +
         '<div id="aur-gpb"></div><div id="aur-gpx"></div></div>';
       var $ = function (id) { return U.qs('#aur-gp' + id, el); };
 

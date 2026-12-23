@@ -265,8 +265,12 @@
     document.addEventListener('pointerout', hold(false)); document.addEventListener('focusout', hold(false));
   }
 
-  // copy text: async clipboard API, then the legacy execCommand path, and if both are blocked show the text to copy by hand
+  // an address to send: every player's id has a star on each side (*04vtj*), and a chat turns what stands between two stars
+  // bold and breaks the link, so they are written %2A. (Read back by U.parseHash like any other)
+  U.noStars = function (url) { return String(url).replace(/\*/g, '%2A'); };
+  // copy text (the addresses in it as U.noStars has them, so no button has to think of it): async clipboard API, then the legacy execCommand path, and if both are blocked show the text to copy by hand
   U.copy = function (text, okMsg) {
+    text = String(text).replace(/\b(https?|file):\/\/\S+/g, U.noStars);
     var legacy = function () {
       var ta = document.createElement('textarea'), ok = false;
       ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';

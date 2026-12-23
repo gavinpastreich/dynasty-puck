@@ -3152,7 +3152,8 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
 - **assets/js/chat.js**: the same thing as text for the group chat (plan 9.6). `DP.chat.player/lineup/matchup/trade` build the lines from the
   objects the page already has, `DP.chat.card(spec)` turns any `DP.shareCard` picture's rows into text (give the picture its own with `spec.chat`),
   `DP.chat.btn(kind, arg)` is the button and `DP.chat.make[kind]` the page's own text for it. Team names, never codes; a player's link has `%2A` for `*`,
-  because chats read `*...*` as bold. Test: `tools/test/chat_check.js`.
+  because chats read `*...*` as bold. `U.copy` does that to every address in what it copies (`U.noStars`), so all "Copy link"
+  buttons have it. Test: `tools/test/chat_check.js`.
 - **assets/js/step.js**: one step at a time (plan 9.10). `DP.steppers()` (called by the page observer in app.js) puts a ‹ and a › beside the
   selects in `LISTS`; the neighbour is by number, because some week lists run newest first. A tap on a player's name remembers the list it was
   in (its column in a table, else its list or card; only rows on the screen) in sessionStorage `dp_trail`, and `DP.trailBar(p)` draws
@@ -3641,6 +3642,11 @@ one's own page and as somebody else's, no difference.
   so. A check that reads all four views opens the tabs first (agree_check.js).
 - The category profile is in two views and is built for each, with an id of its own in Season (`tj-cats-season`).
 - On paper only the open view prints, as before.
+- **Season is made ready ahead of the tap** (`ahead` in pages-overview.js): 1.2 s after the page is up, one card or one fill per
+  `requestIdleCallback`, out of sight. A tap in the middle does the rest at once (`steps`). Not when the browser says to save data
+  or is on a 2G line, not once the tab is hidden or the person has gone on. On a phone (CPU at a quarter), from the tap until the
+  view is complete: 0.59, 0.47 and 0.48 s before, 0.09, 0.12 and 0.08 s after (medians of three series); the longest piece of work
+  while idle 0.07 s. Strategy and Roster are not prepared: their taps have less to wait for.
 - `U.dataFile(src, done)` (util.js): a data file several cards ask for at the same time is fetched and run once. The Season view asked for each
   week's file twice and for data/values.js up to three times. Use it for new files.
 - Speed, script and layout time until every card is filled in (middle of five runs, old and new code on the same machine): opened on This
@@ -3754,6 +3760,12 @@ sent, and the search box.
   and isn't on another team. For your own player there is no `from=`: he goes in where he's worth most, on top of the swaps already
   made; one who starts already reads "Try without him" and opens with who could go in for him. Swaps already made there are put aside, with a
   button to bring them back.
+- **With or without the call-ups** (`DP.pickupWeek`, 2026-12-23): when the best lineup with the free agent in it calls up the
+  team's own Minors or IR players, the best one from Active + Bench plus him is scored too (`exclude`, as `E.lineupCheck` does with
+  its `stay`). It is the one suggested, everywhere (gain, spots, cap, win chance, "Try in my lineup"), when it is at most 0.005
+  expected categories behind: over five weeks that was 202 of about 1,500 such pickups. Otherwise "Making room" says in one sentence what it would get, its
+  spots and its cap; and when the call-up alone beats the free agent alone, it says to do that one first. The week without
+  anybody new is chosen the same way, so a free agent never gets credit for a call-up left alone.
 - **A link** ("Copy link"): `team`, `w`, `from`, `vs`, `lu` (the starters), `add`, `drop`; ids without their stars, about 240
   letters. It carries the lineup, not the numbers: they are worked out on opening, the same as the sender's while the data is the
   same. A lineup from a link lives in the address, changes too, and never touches `dp_trylu`; "Use my own" goes back, "Keep this
