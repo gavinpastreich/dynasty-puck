@@ -1,0 +1,109 @@
+// node tools/test/check_newseason.js [--keep]   (needs Python with openpyxl; no browser, no network)
+// The change to the next season, by the checklist (docs/COMMISSIONER.md "New season checklist"), in a scratch copy:
+//   1. half done, or done wrong: the build stops before it writes anything, and its last line (the one GitHub mails) says what is
+//      missing in words the commissioner can act on;
+//   2. done: the site is the new season's (labels, caps, weeks, picks), nothing of last season's numbers is taken for this
+//      season's, and what has to stay is there: every trade of the seasons before, the drafts, a renamed team's old name.
+// check_auction_roundtrip.js follows the contracts through the same move; days_check.js newseason opens the pages.
+const { spawn, spawnSync } = require('child_process');
+const fs = require('fs'), path = require('path'), os = require('os');
+const { REPO, CFG, HQ, Y1, sy, sid, read, scratch, build } = require('./newseason_kit');
+const SP = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-newseason-')), dir = path.join(SP, 'site'), T0 = Date.now(), RN = 'raw/' + sy(Y1), OLD = CFG.rawFolder, SHEET = `Contract Sheet ${sy(Y1)}.xlsx`;
+let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL ' + m); } };
+const get = (f) => fs.readFileSync(f, 'utf8'), put = (f, s) => fs.writeFileSync(f, s), edit = (f, a, b) => { const s = get(f), r = s.replace(a, b); if (r === s) throw new Error('nothing to change in ' + f + ': ' + a); put(f, r); };
+
+// ------------------------------------------------------------------ the move, complete
+const { R1 } = scratch(dir, { last: true }), cfgFile = 'config/league.json', TWO = String(Y1 % 100).padStart(2, '0') + String((Y1 + 1) % 100).padStart(2, '0'), was = String((Y1 - 1) % 100).padStart(2, '0') + String(Y1 % 100).padStart(2, '0');
+put(path.join(SP, 'none.tsv'), '');
+const made = spawnSync('python3', [path.join(__dirname, 'roundtrip_sheet.py'), path.join(REPO, OLD, CFG.contractSheet), path.join(R1, SHEET), path.join(SP, 'none.tsv'), String(Y1), '1'], { encoding: 'utf8' });
+if (made.status) { console.log('the new sheet: ' + made.stderr); process.exit(1); }
+// only the new season's files: the older trades and drafts stay where they are. This summer's draft as the Draft day tab's CSV
+fs.rmSync(path.join(R1, 'league'), { recursive: true }); fs.mkdirSync(path.join(R1, 'league'));
+const N = CFG.teams.map((t) => t.name), young = HQ.players.filter((p) => p.gm && p.ct === 'MNR').slice(0, 42);
+put(path.join(R1, `league/dynasty-puck-draft-${Y1}.csv`), '\ufeffPick,Overall,Round,Team,From,Player,Position,Club,Status\n' + young.map((p, i) => [`${Math.floor(i / 14) + 1}.${i % 14 + 1}`, i + 1, Math.floor(i / 14) + 1, N[(i + (i % 5 ? 0 : 3)) % 14], i % 5 ? '' : N[i % 14], i === 7 ? '' : p.n, p.pos === 'G' ? 'G' : p.pos, '', i === 7 ? 'skipped' : 'picked'].join(',')).join('\n') + '\n');
+
+// ------------------------------------------------------------------ 1. half done
+const HALF = [   // [what the commissioner has done, how the copy gets there, what the last line has to say]
+  ['only the season is changed', (d, c) => { c.rawFolder = OLD; c.contractSheet = CFG.contractSheet; c.hometownDiscount.tradeDeadline = CFG.hometownDiscount.tradeDeadline; }, [/tradeDeadline/, /another season's schedule/]],
+  ['only the folder is changed', (d, c) => { c.season = CFG.season; }, [/another season's schedule/]],
+  ['the folder is not there', (d) => fs.rmSync(path.join(d, RN), { recursive: true }), [new RegExp('no folder ' + RN)]],
+  ['an empty folder', (d) => { fs.rmSync(path.join(d, RN), { recursive: true }); fs.mkdirSync(path.join(d, RN)); }, [/Contract Sheet/, /Skaters_Official/, /Goalies_Projected/, /h2h_schedule_fantrax\.txt/]],
+  ['the sheet has another name', (d) => fs.renameSync(path.join(d, RN, SHEET), path.join(d, RN, 'Sheet (1).xlsx')), [/not in raw/, /Sheet \(1\)\.xlsx is there/]],
+  ['the sheet is not an Excel file', (d) => put(path.join(d, RN, SHEET), '<html>sign in</html>'), [/can't be opened as an Excel file/]],
+  ['last season\'s projections again', (d) => ['Skaters', 'Goalies'].forEach((k) => { const f = `Fantrax-Players-Dynasty Puck_${k}_Projected`; fs.rmSync(path.join(d, RN, f + TWO + '.csv')); fs.copyFileSync(path.join(d, OLD, f + was + '.csv'), path.join(d, RN, f + was + '.csv')); }), [/last season's file/]],
+  ['last season\'s schedule again', (d) => fs.copyFileSync(path.join(d, OLD, 'h2h_schedule_fantrax.txt'), path.join(d, RN, 'h2h_schedule_fantrax.txt')), [/another season's schedule/]],
+  ['a matchup lost in the schedule', (d) => edit(path.join(d, RN, 'h2h_schedule_fantrax.txt'), /^.* vs .*\n/m, ''), [new RegExp('week 1 has ' + (Math.floor(CFG.teams.length / 2) - 1) + ' matchups')]],
+  ['no playoffs in the schedule', (d) => edit(path.join(d, RN, 'h2h_schedule_fantrax.txt'), /Playoffs - Round[^]*$/, ''), [new RegExp('playoffs are weeks ' + CFG.playoffs.weeks.join(', ') + '.*missing')]],
+  ['the whole folder of last season copied', (d) => { fs.mkdirSync(path.join(d, RN, 'gamelog')); put(path.join(d, RN, `gamelog/${Y1 - 1}-10-07.json`), '{}'); }, [/last season's nightly files/]],
+  ['the old trade deadline', (d, c) => { c.hometownDiscount.tradeDeadline = CFG.hometownDiscount.tradeDeadline; }, [/tradeDeadline/]],
+  ['no cap for the new season', (d, c) => { delete c.capByYear[sy(Y1)]; }, [/capByYear/]],
+  ['a season written another way', (d, c) => { c.season = Y1 + '/' + String(Y1 + 1).slice(2); }, [/is written like/]],
+  ['a comma too few in the settings', (d) => edit(path.join(d, cfgFile), '",', '"'), [/config\/league\.json can't be read/, /line \d+/]],
+];
+const ends = ' (docs/COMMISSIONER.md, "New season checklist")';
+function half(x) {
+  const [name, how, says] = x, d = path.join(SP, name.replace(/\W+/g, '_')); fs.mkdirSync(path.join(d, 'config'), { recursive: true });
+  fs.symlinkSync(path.join(dir, 'tools'), path.join(d, 'tools')); fs.cpSync(path.join(dir, 'raw'), path.join(d, 'raw'), { recursive: true });
+  const c = JSON.parse(get(path.join(dir, cfgFile))); if (how.length > 1) how(d, c); put(path.join(d, cfgFile), JSON.stringify(c, null, 1)); if (how.length < 2) how(d);
+  return new Promise((done) => {
+    const p = spawn('python3', ['-W', 'ignore', '-c', 'import sys; sys.path.insert(0, "tools"); import build_data as B; B.check_setup(); print("nothing to say")'], { cwd: d, env: Object.assign({}, process.env, { DP_OFFLINE: '1', PYTHONDONTWRITEBYTECODE: '1' }) }); let o = ''; p.stdout.on('data', (b) => { o += b; }); p.stderr.on('data', (b) => { o += b; });
+    p.on('close', (code) => {
+      const last = o.trim().split('\n').pop();
+      ok(code && says.every((r) => r.test(last)), `${name}: the build stops and says so. It said: ${last}`);
+      ok(/the site stays as it was/.test(last) && !/Traceback|Error:/.test(last) && last.length < 700 && (/can't be read/.test(last) || last.endsWith(ends)), `${name}: in plain words, and where to read on: ${last}`);
+      done();
+    });
+  });
+}
+
+(async () => {
+  const todo = HALF.slice(); await Promise.all([0, 1, 2].map(async () => { while (todo.length) await half(todo.shift()); }));
+  // Fantrax's side: nothing to fall back on in a new folder, and the old league's id
+  const py = spawnSync('python3', ['-W', 'ignore', '-c', `import sys; sys.path.insert(0, "tools")
+import build_data as B
+def said(s):
+    try: B.check_league(s)
+    except SystemExit as e: return str(e)
+    return "went on"
+print(said(None)); print(said({"league": {"season": ${Y1 - 1}}, "newer": {"year": ${Y1}, "leagueId": "abc123"}})); print(said({"league": {"season": ${Y1 - 1}}})); print(said({"league": {"season": ${Y1}}}))
+B.check_setup(); print("complete")`], { cwd: dir, encoding: 'utf8', env: Object.assign({}, process.env, { DP_OFFLINE: '' }) }), L = py.stdout.trim().split('\n');
+  ok(/Fantrax didn't give the league's rosters.*the site stays as it was/.test(L[0]), 'the first night without an answer from Fantrax: the build stops: ' + (L[0] || py.stderr));
+  ok(/"fantraxLeagueId" is still.*put abc123 there/.test(L[1]) && /doesn't list a .* league yet/.test(L[2]) && L[3] === 'went on', 'the old league\'s id: the build stops and gives the new one: ' + L.slice(1, 4).join(' | '));
+  ok(L[4] === 'complete', 'with every step done the build has nothing to say: ' + (L[4] || py.stderr.trim().split('\n').pop()));
+
+  // ------------------------------------------------------------------ 2. done
+  // Fantrax's new league: the teams, this season's rosters less the deals that are over, the picks of the new season's drafts; one team has a new name
+  const snap = JSON.parse(get(path.join(REPO, OLD, 'fantrax/snapshot.json'))), by = {}, up = (d) => (d ? new Date(Date.parse(d.slice(0, 10) + 'T12:00:00Z') + 364 * 864e5).toISOString().slice(0, 10) + d.slice(10) : d); HQ.players.forEach((p) => { by[p.id.replace(/\*/g, '')] = p; });
+  Object.keys(snap.rosters).forEach((k) => { const r = snap.rosters[k], y = by[k] && by[k].c && by[k].c.y[1]; if (r.ct !== 'MNR') { if (typeof y === 'number') r.sal = Math.round(y * 1e6); else delete snap.rosters[k]; } });
+  const cap = CFG.capByYear[sy(Y1)] * 1e6; Object.keys(snap.caps).forEach((t) => { snap.caps[t] = cap; });
+  Object.assign(snap, { fetched: Y1 + '-08-10T12:00:00+00:00', standings: snap.standings.map((s) => Object.assign({}, s, { W: 0, L: 0, T: 0, gb: 0, pct: 0 })), period: 1, current: {}, periods: snap.periods.map((p) => Object.assign({}, p, { start: up(p.start), end: up(p.end) })), picks: snap.picks.filter((p) => p.year > Y1) });
+  delete snap.newer; delete snap.ahead; Object.assign(snap.league, { id: 'nextyear', season: Y1, start: up(snap.league.start), end: up(snap.league.end) });
+  fs.mkdirSync(path.join(R1, 'fantrax'), { recursive: true }); put(path.join(R1, 'fantrax/snapshot.json'), JSON.stringify(snap)); put(path.join(R1, 'fantrax/moves.json'), '[]');
+  const T = CFG.teams[3], NEW = 'A Whole New Name'; [path.join(R1, 'h2h_schedule_fantrax.txt'), path.join(R1, `league/dynasty-puck-draft-${Y1}.csv`)].forEach((f) => put(f, get(f).split(T.name).join(NEW)));
+  const c = JSON.parse(get(path.join(dir, cfgFile))); c.teams[3].name = NEW; c.fantraxLeagueId = 'nextyear'; put(path.join(dir, cfgFile), JSON.stringify(c, null, 1));
+  fs.cpSync(path.join(REPO, 'data'), path.join(dir, 'data'), { recursive: true });   // the last data of the old season is there, as on GitHub
+  const b = build(dir), said = b.log.trim().split('\n').pop(); ok(b.ok, 'the build runs: ' + said);
+  if (b.ok) {
+    const D = read(path.join(dir, 'data/league.js')), M = D.meta, G = D.league, H = HQ.league, own = D.players.filter((p) => p.gm), key = (t) => t.date + '|' + t.teams.join() + '|' + t.moves.map((m) => m.from + m.to + (m.id || [m.year, m.round, m.orig, m.amt].join())).sort().join();
+    ok(M.season === sy(Y1) && M.seasonId === sid(Y1) && M.years[0] === sy(Y1) && M.years.length === 7 && M.cap === cap, `the season, its years and its cap: ${M.season}, ${M.seasonId}, ${M.cap}`);
+    ok(M.weeks.length === HQ.meta.weeks.length && M.weeks.every((w) => w.start >= Y1 + '-09' && w.start < (Y1 + 1) + '-05'), 'every week is the new season\'s: ' + M.weeks[0].start);
+    ok(own.length > 300 && own.every((p) => !p.ytd && !p.l14 && !p.ice), `no player has games this season yet (${own.filter((p) => p.ytd || p.l14 || p.ice).length} of ${own.length} had)`);
+    if (HQ.players.filter((p) => p.ytd && p.ytd[0]).length > 300) ok(own.filter((p) => p.h && p.h.length && p.h[p.h.length - 1][0] === sid(Y1 - 1)).length > 150, 'last season\'s NHL lines are the newest in the histories');
+    ok(!(G.hist || []).length && !(G.moves || []).length && !Object.keys(G.fxWeeks || {}).length && G.standings.every((s) => !s.W && !s.L), 'no results, moves or standings of last season');
+    // the trades: every one the site had, under its own season
+    const a = H.trades.map(key).sort(), z = G.trades.map(key).sort(), lost = H.trades.filter((t) => z.indexOf(key(t)) < 0);
+    ok(a.length === z.length && !lost.length, `every trade so far is still in the history (${z.length} of ${a.length}; lost: ${lost.map((t) => t.date + ' ' + t.teams.join('/')).join(', ')})`);
+    const right = (d) => { const y = +d.slice(0, 4), m = d.slice(5); return m >= '07-01' && m < '10-01' ? y + ' offseason' : sy(m < '07-01' ? y - 1 : y); }, odd = G.trades.filter((t) => t.season !== right(t.date));
+    ok(!odd.length && G.trades.some((t) => t.season === CFG.season) && G.trades.every((t) => t.season !== sy(Y1)), 'each under the season it was made in: ' + odd.slice(0, 3).map((t) => t.date + ' says ' + t.season).join(', '));
+    ok(!/trade row with unknown team/.test(b.log) && G.trades.some((t) => t.teams.includes(T.code)), 'a team with a new name keeps its old trades');
+    // the picks of this summer's draft, used by now: who had each of them last
+    const last = {}; H.picks.filter((p) => p.year === Y1).forEach((p) => { last[p.round + p.orig] = p.owner; });
+    const wrong = G.picks.filter((p) => p.year === Y1 && last[p.round + p.orig] && last[p.round + p.orig] !== p.owner); ok(!wrong.length && G.picks.some((p) => p.year === Y1), 'the ' + Y1 + ' picks are with the team that had them: ' + wrong.map((p) => `${p.round} ${p.orig}: ${p.owner}`).join(', '));
+    const dr = G.drafts || {}, d1 = (dr[Y1] || {}).picks || []; ok(Object.keys(H.drafts || {}).every((y) => dr[y] && dr[y].picks.length === H.drafts[y].picks.length), 'the older drafts are there: ' + Object.keys(dr).join(', '));
+    ok(d1.length === 41 && d1.every((p) => p.id && p.owner && p.orig) && d1.filter((p) => p.owner !== p.orig).length === 9 && !d1.some((p) => p.ov === 8), `the Draft day tab's CSV as this summer's draft: ${d1.length} picks, a skipped one left out`);
+    ok(Object.keys(D.nhl.sched).length === 32 && Object.values(D.nhl.sched).every((g) => g.length > 70), 'the NHL\'s new schedule');
+  }
+  console.log(`check_newseason: ${pass}/${pass + fail} ok (${Math.round((Date.now() - T0) / 1000)} s)${fail || process.argv.includes('--keep') ? '; files in ' + SP : ''}`);
+  if (!fail && !process.argv.includes('--keep')) fs.rmSync(SP, { recursive: true, force: true });
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
