@@ -276,6 +276,7 @@ function restoreTo(B, name) {
   // under a newer version than any room has open, or they'd take it for an old copy. On a new machine nobody knows how far
   // the lost one had got: far past it
   R.v = S ? Math.max(R.v, S.v) + 1 : R.v + 1e6;
+  R.rid = now;   // which restore this is: an open room starts its history over (its own may have moves that were taken back)
   switchTo(R, 'before-restore-');
 }
 
@@ -348,10 +349,16 @@ setInterval(() => { const now = nowMs(); hits.forEach((a, k) => { const b = a.fi
 // ------------------------------------------------------------------ live: the event stream
 const streams = new Set();   // {res, t, c, sid}
 const tickets = new Map();   // ticket -> {sid, exp}
-function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) v.reports = reports; return v; }
+// rooms no stream gets through to ask for news instead (POST /api/since), every 20 s at the least: open, too
+const asked = new Map();   // sid -> when
+const openRoom = (sid) => nowMs() - (asked.get(sid) || 0) < 45000 || Array.from(streams).some((c) => c.sid === sid);
+const roomsOpen = () => { let n = streams.size; asked.forEach((at, sid) => { if (nowMs() - at >= 45000) asked.delete(sid); else if (!Array.from(streams).some((c) => c.sid === sid)) n++; }); return n; };
+function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) v.reports = reports; v.net = A.NET; if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
+// what a room has: it sends this back to ask for news (POST /api/since), and the same again means nothing changed
+const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t]) || 0, disk ? 1 : 0, c ? reports : 0, S.settings.test ? botTeams().join('.') : ''].join();
 // the heartbeat on every live stream (below). Each change on a stream says so (hb), so a room knows from the first message
 // that a quiet stream is a dead one
-const HB_MS = 10000;
+const HB_MS = 5000;
 function push(c) {
   if (!c.res.writable || c.res.writableLength > 4e6) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); return; }
   const log = A.logAfter(S, c.seq, 500);
@@ -361,8 +368,8 @@ function push(c) {
 // a stream that can't be written to is ended as well as forgotten: one only forgotten stayed open in the browser, "live"
 // with nothing coming
 function broadcast(own) { streams.forEach((c) => { if (own && c.t !== own) return; try { push(c); } catch (e) { try { c.res.end(); } catch (e2) { /* gone */ } streams.delete(c); } }); }
-// a heartbeat every 10 s, as an event the page can see (a ": comment" never reaches the page's code): a room that hears
-// nothing for 25 s opens a new stream. A stream can die without either end being told (a proxy or a phone network that
+// a heartbeat every 5 s, as an event the page can see (a ": comment" never reaches the page's code): a room that misses
+// two asks for the news itself and opens a new stream. A stream can die without either end being told (a proxy or a phone network that
 // drops it, a server stopped while its last packets are lost): the room showed "live" and got no bids. Signed-out
 // sessions' streams end here too
 setInterval(() => { streams.forEach((c) => { try { if (!acc.sessions[c.sid]) { c.res.end(); streams.delete(c); return; } c.res.write('event: hb\ndata: ' + nowMs() + '\n\n'); } catch (e) { try { c.res.end(); } catch (e2) { /* gone */ } streams.delete(c); } }); }, HB_MS).unref();
@@ -543,12 +550,14 @@ function goneWhy(req) {
   return g && nowMs() - g.at < 7 * 864e5 && !acc.sessions[sha(m[1])] ? g.why : null;
 }
 function dropSessions(pred, why) { let n = 0; Object.keys(acc.sessions).forEach((k) => { if (pred(acc.sessions[k], k)) { delete acc.sessions[k]; n++; if (why) ended(k, why); } }); streams.forEach((c) => { if (!acc.sessions[c.sid]) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); } }); return n; }
+const moveKey = (sess, mid) => sha(sess.sid + ':' + mid.slice(0, 64)).slice(0, 24);
+function remember(k, r) { moved.set(k, r); if (moved.size > MOVED) moved.delete(moved.keys().next().value); }
 let lastSetup = null;   // the last setup's answer, for a resend of the same request (POST /api/setup)
 const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr: x.abbr, color: x.color })) : []);
 
 const routes = {
   'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
-  'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip: ipOf(req), status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
+  'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip: ipOf(req), status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, rooms: roomsOpen(), lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
   'POST /api/setup': async (req, res, sess, ip) => {
     if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });
     const b = await body(req, 4e6);
@@ -649,6 +658,14 @@ const routes = {
     try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) throw e; }   // (the view says when the disk is failing)
     send(res, 200, { ok: true, view: viewFor(sess.t, sess.c) });
   },
+  // a room without a live stream asks every few seconds: anything new since version v? One line when nothing is
+  'POST /api/since': async (req, res, sess) => {
+    if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
+    asked.set(sess.sid, nowMs()); const b = await body(req, 2048);
+    if (b.tag === tagFor(sess.t, sess.c)) return send(res, 200, { ok: true, same: 1, now: nowMs() });
+    const seq = Math.max(0, Math.min(S.seq, +b.seq || 0)), log = A.logAfter(S, seq, 500);
+    send(res, 200, { ok: true, view: viewFor(sess.t, sess.c), log, more: (log.length ? log[log.length - 1].s : seq) < S.seq });
+  },
   'GET /api/pool': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, { ok: true, pv: S.pv, pool: S.pool }); },
   'GET /api/log': (req, res, sess, ip, q) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
@@ -664,12 +681,12 @@ const routes = {
     delete a.auto; delete a.back;   // "the server paused it" is the server's to say
     if (a.type === 'chat' && limited('chat:' + (sess.t || 'cm'), 15, 60000)) return send(res, 429, { ok: false, err: 'That\'s a lot of messages: wait a minute' });
     // a move sent again with the same id (the answer was lost, so the browser tried again): the first answer, not a second move
-    const mid = typeof b.mid === 'string' && b.mid.length >= 8 ? sha(sess.sid + ':' + b.mid.slice(0, 64)).slice(0, 24) : null;
+    const mid = typeof b.mid === 'string' && b.mid.length >= 8 ? moveKey(sess, b.mid) : null;
     let r = mid && moved.get(mid);
     if (!r) {
       const x = act(sess, a, ip, mid); r = { ok: x.ok, err: x.err, disk: x.disk };
       // (a move the disk refused didn't count: the same move sent again later is tried again)
-      if (mid && !x.disk) { moved.set(mid, r); if (moved.size > MOVED) moved.delete(moved.keys().next().value); }
+      if (mid && !x.disk) remember(mid, r);
     }
     send(res, r.ok ? 200 : r.disk ? 503 : 409, { ok: r.ok, err: r.err, v: S.v, view: viewFor(sess.t, sess.c) });
   },
@@ -688,6 +705,15 @@ const routes = {
     } catch (e) { return send(res, 503, { ok: false, err: 'The server couldn\'t save that: tell the commissioner another way' }); }
     streams.forEach((c) => { if (c.c) try { push(c); } catch (e) { /* the next change tells it */ } });
     send(res, 200, { ok: true });
+  },
+  // a move that got no answer: did it count? One that never came is crossed out, so it can't arrive late and count after all
+  'POST /api/moved': async (req, res, sess) => {
+    if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
+    if (limited('moved:' + sess.sid, 60, 60000)) return send(res, 429, { ok: false, err: 'Too many questions: wait a minute' });   // (each unknown one is remembered)
+    const b = await body(req, 1024); if (typeof b.mid !== 'string' || b.mid.length < 8) return send(res, 400, { ok: false, err: 'No move' });
+    const k = moveKey(sess, b.mid), r = moved.get(k);
+    if (!r) remember(k, { ok: false, late: 1, err: 'That move came too late: your page had already told you it didn\'t count' });
+    send(res, 200, { ok: true, known: !!r && !r.late, done: !!r && r.ok, err: r ? r.err : undefined });
   },
   // alerts with the room closed: this team's devices, email and choices (alerts.js)
   'GET /api/alerts': (req, res, sess) => {
@@ -727,7 +753,7 @@ const routes = {
   // ---------------------------------------------------------------- the commissioner
   'GET /api/devices': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
-    const out = Object.keys(acc.sessions).map((k) => { const s = acc.sessions[k]; return { t: s.t, c: s.c, w: s.w ? 1 : undefined, at: s.at, used: s.used, ua: s.ua, live: Array.from(streams).some((x) => x.sid === k), me: k === sess.sid }; });
+    const out = Object.keys(acc.sessions).map((k) => { const s = acc.sessions[k]; return { t: s.t, c: s.c, w: s.w ? 1 : undefined, at: s.at, used: s.used, ua: s.ua, live: openRoom(k), me: k === sess.sid }; });
     send(res, 200, { ok: true, alerts: AL.status(), watch: acc.watch ? acc.watch.at : 0, devices: out, pwChanged: Object.keys(acc.teams).reduce((o, t) => { o[t] = acc.teams[t].at; return o; }, {}) });
   },
   'POST /api/team-password': async (req, res, sess) => {
@@ -840,7 +866,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
     const h = routes[req.method + ' ' + u.pathname];
     if (!h) return send(res, 404, { ok: false, err: 'No such call' });
-    if (limited('req:' + ip, 3000, 60000)) return send(res, 429, { ok: false, err: 'Too many requests from here: wait a minute' });   // a whole league on one Wi-Fi fits well under this
+    // (the "anything new?" questions have a count of their own, so however many rooms ask, a bid is never the one refused)
+    if (limited((u.pathname === '/api/since' ? 'since:' : 'req:') + ip, 3000, 60000)) return send(res, 429, { ok: false, err: 'Too many requests from here: wait a minute' });   // a whole league on one Wi-Fi fits well under this
     const needsAuction = !/^(GET \/api\/(hello|status)|POST \/api\/(setup|login))$/.test(req.method + ' ' + u.pathname);
     if (needsAuction && !S) return send(res, 409, { ok: false, err: 'No auction is set up on this server yet' });
     const sess = sessionOf(req);
