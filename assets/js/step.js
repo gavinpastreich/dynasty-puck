@@ -52,21 +52,24 @@
   var T = null;
   function load() { try { return JSON.parse(sessionStorage.getItem('dp_trail') || 'null'); } catch (e) { return null; } }
   function save() { try { sessionStorage.setItem('dp_trail', JSON.stringify(T)); } catch (e) { /* private window: this page only */ } }
+  // a player's id, or for a prospect's report 'radar:<key>' / 'draft:<key>' (quick.js)
+  function idOf(a) { return a.dataset.pid || (DP.prosId && DP.prosId(a)); }
+  function who(id) { return id.indexOf(':') > 0 ? DP.quickPros(id, true) : DP.E && DP.E.byId[id]; }
   // the names shown with this one: its column in a table, else its list or its card
   function around(a) {
     var td = a.closest('td, th'), box = a.closest('tbody'), L;
-    if (td && box) { var c = td.cellIndex; L = U.qsa('tr', box).filter(function (r) { return r.offsetParent !== null; }).map(function (r) { return r.cells[c] && U.qs('a.plink[data-pid]', r.cells[c]); }); }
-    else { box = a.closest('.lineup, ul, ol, .card'); L = box ? U.qsa('a.plink[data-pid]', box).filter(function (x) { return x.offsetParent !== null; }) : []; }
-    var ids = []; L.forEach(function (x) { if (x && ids.indexOf(x.dataset.pid) < 0) ids.push(x.dataset.pid); });
-    return ids.length > 1 && ids.indexOf(a.dataset.pid) >= 0 ? ids : null;
+    if (td && box) { var c = td.cellIndex; L = U.qsa('tr', box).filter(function (r) { return r.offsetParent !== null; }).map(function (r) { return r.cells[c] && U.qsa('a.plink', r.cells[c]).filter(idOf)[0]; }); }
+    else { box = a.closest('.lineup, ul, ol, .card'); L = box ? U.qsa('a.plink', box).filter(function (x) { return idOf(x) && x.offsetParent !== null; }) : []; }
+    var ids = []; L.forEach(function (x) { if (x && ids.indexOf(idOf(x)) < 0) ids.push(idOf(x)); });
+    return ids.length > 1 && ids.indexOf(idOf(a)) >= 0 ? ids : null;
   }
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a.plink[data-pid]'); if (!a) return;
+    var a = e.target.closest && e.target.closest('a.plink'); if (!a || !idOf(a)) return;
     if (a.closest('#modal-bg')) return;   // a name inside a card: the list stays what it was, and has it or not
     var ids = around(a); T = ids ? { ids: ids } : null; save();
   }, true);
   function at(id) { if (!T) T = load(); return T && T.ids ? T.ids.indexOf(id) : -1; }
-  function near(id, d) { var i = at(id), P = DP.E && DP.E.byId, j; if (i < 0) return null; for (j = i + d; j >= 0 && j < T.ids.length; j += d) if (P[T.ids[j]]) return P[T.ids[j]]; return null; }
+  function near(id, d) { var i = at(id), j, q; if (i < 0) return null; for (j = i + d; j >= 0 && j < T.ids.length; j += d) if ((q = who(T.ids[j]))) return q; return null; }
   DP.trailBar = function (p) {
     var i = at(p.id); if (i < 0 || T.ids.length < 2) return '';
     var b = function (d) { var q = near(p.id, d), w = d < 0 ? 'Previous' : 'Next'; return '<button type="button" class="btn" data-trail="' + d + '"' + (q ? ' aria-label="' + w + ' player: ' + esc(q.n) + '"' : ' disabled aria-label="' + w + ' player"') + '>' + (d < 0 ? '‹ ' : '') + '<span class="tr-n">' + (q ? esc(q.n) : '') + '</span>' + (d > 0 ? ' ›' : '') + '</button>'; };
@@ -77,7 +80,7 @@
     if (bar.closest('#modal-bg')) {
       DP.quickView(q.id);
       if (!byKey) { var n = U.qs('#modal-bg .trail [data-trail="' + d + '"]:not(:disabled)') || U.qs('#modal-bg .trail button:not(:disabled)'); if (n) n.focus({ preventScroll: true }); }
-    } else location.replace('#/player/' + encodeURIComponent(q.id));   // Back still goes to the list, not through everyone seen
+    } else location.replace(q.href || '#/player/' + encodeURIComponent(q.id));   // Back still goes to the list, not through everyone seen
     return true;
   }
 

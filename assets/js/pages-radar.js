@@ -256,6 +256,28 @@
   }
 
   // ---------------------------------------------------------------- one prospect's report
+  function dtile(row, w, lab) { var d = row.d[w]; return DP.statTile(lab, d ? '<span class="' + (d.dv > 0.05 ? 'good' : d.dv < -0.05 ? 'bad' : '') + '">' + U.sgn(d.dv, 1) + '</span>' : '–', d ? (d.dr > 0 ? 'up ' + d.dr : d.dr < 0 ? 'down ' + (-d.dr) : 'same rank') + ' (was #' + d.r0 + ')' : 'not tracked then'); }
+
+  // the quick view of a prospect's name (quick.js): the first facts of his report, from the same functions
+  DP.quickFor = DP.quickFor || {};
+  DP.quickFor.radar = function (key, nameOnly) {
+    var V = DP.radarView(), row = V.by[key]; if (!row) return null;
+    var p = row.p, pr = row.pros, G = p.slot === 'G', dr = p.dr, me = DP.state.team, x = { id: 'radar:' + row.key, n: p.n, href: U.hash('radar', null, { p: row.key }) };
+    if (nameOnly) return x;
+    var w = row.d['7'] && row.d['7'].g > 0 ? '7' : '30', W = why(row, w), L = row.lines.length ? row.lines : [], old = !L.length && row.last.length;
+    x.html = '<div class="phead">' + DP.headshot(p, 56) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + [esc(p.t || 'No NHL team'), p.age ? U.fmt(U.ageNow(p), 1) + ' years' : '', dr && dr[2] ? 'drafted ' + dr[0] + ' #' + dr[2] : 'undrafted'].filter(Boolean).join(' · ') + '</div></div></div>' +
+      '<div class="qv-c">' + (row.x.owned ? U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill('MNR') : row.x.inPool ? '<span class="badge info">Free agent</span>' : '<span class="badge warn">Not in Fantrax yet</span>') +
+      (row.where ? ' <span class="small">playing in <b>' + esc(row.where.lg) + '</b>' + (row.where.team && row.where.lg !== 'NHL' ? ' (' + esc(row.where.team) + ')' : '') + '</span>' : '') + '</div>' + (row.x.inPool ? DP.injLine(p) : '') +
+      '<div class="stats">' + DP.statTile('Radar rank', '#' + row.rank, 'of ' + V.rows.length + ' · stock ' + U.fmt(row.stock, 1)) + dtile(row, '30', 'Last 30 days') +
+      (row.x.pros ? DP.statTile('Chance of an NHL career', U.pct(pr.p), 'arrives: ' + etaTxt(pr)) : DP.statTile('Season value (WAR)', p.r ? U.fmt(p.WAR, 1) : '–', '25 or older')) + DP.statTile('Career NHL games', (p.cgp || 0) + ' / ' + p.gradThr, 'graduation limit') + '</div>' +
+      '<h3 class="lab">' + DP.sy(old ? -1 : 0) + (old ? '' : ' so far') + '</h3>' + ((old ? row.last : L).slice(0, 3).map(function (l) { return '<p class="small u-mts"><b>' + esc(l[0]) + '</b> ' + esc(l[1]) + '</p>' + DP.quickCells(G ? [['GP', l[2]], ['W', l[3]], ['GAA', U.fmt(l[4], 2)], ['SV%', U.rate(l[5])], ['SO', l[6]]] : [['GP', l[2]], ['G', l[3]], ['A', l[4]], ['P', l[5]], ['PIM', l[6]]]); }).join('') || '<p class="small muted">No league games yet.</p>') +
+      (row.d[w] && W.length ? '<p class="small"><b>Last ' + w + ' days:</b> ' + W.join(' · ') + '</p>' : '') +
+      (row.news.length ? '<ul class="list-plain small">' + newsLi(row.news[0]) + '</ul>' : '') +
+      '<div class="qv-b"><a class="btn primary" href="' + x.href + '">Full report</a>' + (row.x.inPool ? '<a class="btn" href="#/player/' + encodeURIComponent(p.id) + '">Player page</a>' : '') + (DP.watch ? DP.watch.btn(row.key).replace('btn sm star', 'btn star') : '') +
+      (!row.x.owned ? '' : p.gm === me ? '<a class="btn" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">' + ui.icon('swap') + 'Trade away</a>' : '<a class="btn" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a>') + '</div>' + (row.x.inPool && DP.notes ? DP.notes.box(p) : '');
+    return x;
+  };
+
   function report(el, V, key) {
     var E = DP.E, R = V.R, row = V.by[key];
     if (!row) { el.innerHTML = '<p><a href="#/radar">← Prospect Radar</a></p><div class="callout warn">That player isn\'t in the prospect pool (he may have graduated or been signed to a full contract).</div>'; return; }
@@ -266,13 +288,12 @@
     if (p.ht) bio.push(Math.floor(p.ht / 12) + '\'' + (p.ht % 12) + '"' + (p.wt ? ', ' + p.wt + ' lb' : ''));
     if (p.nat) bio.push(p.nat);
     bio.push(dr && dr[2] ? 'Drafted ' + dr[0] + ' #' + dr[2] + ' (R' + dr[1] + ')' : 'Undrafted');
-    var h = '<p><a href="#/radar">← Prospect Radar</a></p><div class="phead">' + DP.headshot(p) + '<div style="flex:1;min-width:220px"><h1>' + esc(p.n) + ' ' + ui.pos(p) + '</h1><div class="muted">' + esc(p.t || '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
+    var h = '<p><a href="#/radar">← Prospect Radar</a></p>' + (DP.trailBar ? DP.trailBar({ id: 'radar:' + row.key }) : '') + '<div class="phead">' + DP.headshot(p) + '<div style="flex:1;min-width:220px"><h1>' + esc(p.n) + ' ' + ui.pos(p) + '</h1><div class="muted">' + esc(p.t || '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
       '<div class="u-mts">' + (row.x.owned ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill('MNR') : row.x.inPool ? '<span class="badge info">Unowned</span> in the Fantrax pool' : '<span class="badge warn">Not in Fantrax yet</span> ' + DP.yr(0) + ' NHL draft pick; can\'t be rostered until Fantrax adds him') +
       (row.where ? ' · playing in <b>' + esc(row.where.lg) + '</b>' + (row.where.team && row.where.lg !== 'NHL' ? ' (' + esc(row.where.team) + ')' : '') : '') + '</div></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (DP.watch ? DP.watch.btn(key) : '') + (row.x.inPool ? '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full player page</a>' : '') + (p.nhl ? '<a class="btn sm" target="_blank" rel="noopener" href="https://www.nhl.com/player/' + p.nhl + '">NHL.com</a>' : '') + '</div></div>';
-    var dtile = function (w, lab) { var d = row.d[w]; return DP.statTile(lab, d ? '<span class="' + (d.dv > 0.05 ? 'good' : d.dv < -0.05 ? 'bad' : '') + '">' + U.sgn(d.dv, 1) + '</span>' : '–', d ? (d.dr > 0 ? 'up ' + d.dr : d.dr < 0 ? 'down ' + (-d.dr) : 'same rank') + ' (was #' + d.r0 + ')' : 'not tracked then'); };
     h += '<div class="u-mt stats">' + DP.statTile('Radar rank', '#' + row.rank, 'of ' + V.rows.length + ' prospects') + DP.statTile('Stock', U.fmt(row.stock, 1), 'value as an MNR asset', 'Dynasty value with a full ' + DP.sy(0) + ' counted, as if held on an MNR deal.') +
-      dtile('7', 'Last 7 days') + dtile('30', 'Last 30 days') + dtile('s', 'Since ' + (R ? day(R.dates[0]) : 'the start')) + '</div><div class="grid g2">';
+      dtile(row, '7', 'Last 7 days') + dtile(row, '30', 'Last 30 days') + dtile(row, 's', 'Since ' + (R ? day(R.dates[0]) : 'the start')) + '</div><div class="grid g2">';
     // value history
     h += '<div class="card"><h2>Stock over time</h2><div class="hint">Model value each night, every night scored with today\'s model.' + (R && R.dates.length > 2 ? ' Points are weekly before ' + esc(day(firstDaily(R.dates))) + ', nightly after.' : '') + '</div>' +
       (row.h ? C.lines(R.dates.map(day), [{ name: 'Stock', values: row.h.v, area: true }], { height: 210, maxLabels: 6, title: p.n + ' stock over time' }) : '<p class="muted small">No history yet.</p>') + '</div>';

@@ -217,7 +217,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - Season simulation: let teams differ more from their projection. Retest when the regular season ends (it looked a bit better on one season).
 - The trade lens with more settings to choose from. Retest after the January 29 deadline.
 - Shot quality in the goals projection: test in early February, with eight weeks filed.
-- Quick view for prospects, on the Radar, Draft Center and World Juniors pages.
+- Chances written as "100%" or "0%" while games are left: say ">99%" and "<1%" until it's settled, on every page.
 - A count of open "needs me" items on the phone's My team tab.
 - Record which contracts came off an entry-level deal: from 2029 a second re-signing needs it for the right price.
 - One click from the auction's results to next season's contract sheet, ready to load.
@@ -226,11 +226,8 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - A level playoff matchup goes to the higher seed on the site. That is an assumption: ask the commissioner before week 25.
 - The first nightly after staging goes live re-scores the whole value history (about 4 minutes longer, once) and then adds the reasons for each player's value (4.5). Look at it by hand.
 - The weekly win odds of all 14 teams worked out at night, like the season simulation: Power Rankings, the home page and the live page stop working them out on the phone.
-- Auction sign-in links as a QR code on the commissioner's page, for a room full of people.
-- Team names instead of short codes in the live page's win badge.
 - The top reason a value moved in My Page's Market Movers card.
 - When staging goes live: run `python tools/research/slot_history.py` once on `main` (the graduation check's history, 4.9).
-- Load the auction room's code only on the auction pages (167 of 1,463 KB on every first visit).
 - An arrow key on the closed "Add asset" list adds the next player on the live site; staging opens the list instead.
 - The build could read Draft day's own CSV, so nobody has to make next year's draft file by hand; and after the NHL draft, show which NHL team took each player.
 - What giving a category up costs or gains in expected category wins, next to the picker.
@@ -245,6 +242,18 @@ any source that refuses automated reading.
 ## Progress log
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
+
+- **Dec 23, 07:15**
+  - *Live site:* a trade link with a player who has since been dropped broke the Trade Machine; it now opens without that player and says so. The Games button on a player page finds the
+    game log again.
+  - *Staging, HQ:* Commissioner Checks opens with one list for the week, with a message to copy for each manager, and watches the graduation rule night by night (4.9);
+    every page prints dark on white without menus and buttons (3.11); a tap on a prospect opens the quick view, like any player; your categories (9.5) and draft day (4.7) are in; a page opened as a panel closes can't be undone any more, in any browser.
+  - *Staging, auction:* the sign-in page as a QR code, on the TV board while people arrive and on the commissioner's page.
+  - *Dead code (7.4, 8.4):* looked for with a proper tool: next to nothing was left (36 variables, one helper), and it found one mistake in an old comparison mode. Loading the auction's code
+    only when it's opened was measured and left alone: a tenth of a second on a phone's first visit, against one more thing that can fail on auction night.
+  - *Accessibility and speed (5.9, 5.10):* closed. No findings on 88 page views at three sizes; 76 pages inside their speed budget.
+  - *In progress:* tables (3.5, 9.3, 9.8) and the season in review (4.8). *Next:* what giving up a category costs, the full run of all checks on
+    the merged version, then the World Juniors rosters this evening.
 
 - **Dec 23, 06:45**
   - *Live site:* a Trade History card that had been empty since November is gone; a page opened right after a player card closes stays open in Safari, whichever way

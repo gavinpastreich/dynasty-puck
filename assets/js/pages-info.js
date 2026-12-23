@@ -377,6 +377,7 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates.
   DP.NEWS = [
+    ['2026-12-23', 'A quick look at prospects too', 'Tap a prospect on the Radar, in the Draft Center, the Mock Draft or on the World Juniors page and his numbers open in the small panel: rank and how it moved, chance of an NHL career, this season\'s line, the latest headline. Go through the whole list from there, or open the full report.', 'radar'],
     ['2026-12-23', 'One step at a time', 'A ‹ and a › beside the week or the team take you to the next one. Open a player from any list and you can go through the whole list from there: tap the names at the bottom of the quick view, swipe it sideways, or use the arrow keys. Back always goes to the list.', 'players'],
     ['2026-12-23', 'Copy for the group chat', 'A matchup, a lineup, a trade or a player as a few clean lines of text, ready to paste: look for Copy on the Weekly Matchup, the Trade Machine, your Team Hub and any player. Every picture the site makes can be copied as text too, and the Weekly Matchup has a picture now.', 'matchup'],
     ['2026-12-23', 'Pages that print properly', 'Print any page (Ctrl+P, or "Print this page" in Jump to) and it comes out dark on white, without the menus and buttons, with the date of the numbers on top. A matchup with both lineups fits on two sheets.'],

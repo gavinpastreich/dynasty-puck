@@ -2213,7 +2213,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .qv .trail { position: sticky; bottom: 0; margin: var(--s-3) calc(-1 * var(--s-4)) calc(-1 * var(--s-5)); padding: 8px var(--s-4); background: var(--card); border-top: 1px solid var(--line2); }
 @media (max-width: 700px) { .qv .trail { margin-bottom: calc(-1 * (var(--s-4) + env(safe-area-inset-bottom, 0px))); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); } }
 @media (max-width: 600px) {
-  .controls > label:has(> .stepper) { flex: 1 1 100%; flex-flow: column nowrap; align-items: stretch; gap: 3px; font-size: var(--fs-xs); min-width: 0; max-width: 100%; } .stepper { display: flex; } .controls .stepper select { flex: 1 1 0; width: 0; max-width: none; } .stepb { min-width: 44px; min-height: 40px; }
+  .controls > label:has(> .stepper) { flex: 1 1 100%; flex-flow: column nowrap; align-items: stretch; gap: 3px; font-size: var(--fs-xs); min-width: 0; max-width: 100%; } /* clip: Safari counts a dropdown's longest choice as part of the page's width (as for .controls label above); the 3px are for the focus ring */ .stepper { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; overflow-x: clip; max-width: none; padding: 0 3px; margin: 0 -3px; } .controls .stepper select { width: 100%; min-width: 0; max-width: 100%; } .stepb { min-width: 44px; min-height: 40px; }
 }
 /* Commissioner Checks: the week's list */
 .cm-l > li { align-items: flex-start; } .cm-l .badge { flex: none; min-width: 44px; justify-content: center; text-align: center; margin-top: 2px; } .cm-t { flex: 1 1 220px; min-width: 0; line-height: 1.5; } .cm-t .teamchip { vertical-align: top; } .cm-l .btn { flex: none; margin-left: auto; }
