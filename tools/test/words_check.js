@@ -30,7 +30,14 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
   const dead = await p.evaluate(() => DP.WORDS().filter((x) => x.r && !(DP.pages[x.r.split('?')[0]] || DP.pages[DP.routeNow(x.r.split('?')[0])])).map((x) => x.w)); ok(!dead.length, 'every "More" leads to a page ' + dead.join(', '));
   await shut();
   // a held finger: the heading's meaning, and the table stays as it was sorted
-  const hold = async (sel, ms) => { const r = await p.evaluate((q) => { const e = [...document.querySelectorAll(q)].find((x) => { const b = x.getBoundingClientRect(); return b.width && b.x > 60 && b.x < 330; }); e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, e.getAttribute('title')]; }, sel); const cdp = await c.newCDPSession(p); await p.waitForTimeout(150); const pt = [{ x: r[0], y: r[1] }]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt }); await p.waitForTimeout(ms); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(250); return r[2]; };
+  const hold = async (sel, ms) => {
+    const r = await p.evaluate((q) => { const e = [...document.querySelectorAll(q)].find((x) => { const b = x.getBoundingClientRect(); return b.width && b.x > 60 && b.x < 330; }); e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, e.getAttribute('title')]; }, sel); await p.waitForTimeout(150);
+    if (b.browserType().name() === 'chromium') { const cdp = await c.newCDPSession(p); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r[0], y: r[1] }] }); await p.waitForTimeout(ms); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+    else { // a real finger only Chromium's driver has: the same events, sent by hand
+      const ev = (list) => p.evaluate(([x, y, l]) => { const e = document.elementFromPoint(x, y); l.forEach((t) => e.dispatchEvent(new (t === 'click' ? MouseEvent : PointerEvent)(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerType: 'touch', isPrimary: true }))); }, [r[0], r[1], list]);
+      await ev(['pointerover', 'pointerdown']); await p.waitForTimeout(ms); await ev(['pointerup', 'click']);
+    }
+    await p.waitForTimeout(250); return r[2]; };
   const order = () => p.evaluate(() => [...document.querySelectorAll('#main table.t tbody tr')].slice(0, 5).map((r) => r.innerText).join('|')), tip = () => p.evaluate(() => { const t = document.querySelector('#tip'); return t && t.style.display === 'block' ? t.innerText.replace(/\s+/g, ' ') : ''; });
   const was = await order(); const want = await hold('#main table.t th[title]', 700); const got = await tip(); await shot('held');
   ok(want && got.includes(want.slice(0, 40)), 'a finger held on a heading shows its meaning: ' + got.slice(0, 80)); ok(await order() === was, '...and the table keeps its order');

@@ -2,679 +2,235 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Dynasty Puck HQ: League Guide 2026-27</title>
+<title>Dynasty Puck HQ: league guide {{season}}</title>
 <style>
 @font-face { font-family: "Inter"; src: url("Inter-latin.woff2") format("woff2"); font-weight: 100 900; }
-@page { size: Letter; margin: 0; }
-:root { --navy: #0d1117; --navy2: #161b22; --ink: #1f2328; --ink2: #3b4250; --muted: #59636e; --line: #e3e7ec;
-  --orange: #f0883e; --orange2: #bc4c00; --purple: #8250df; --blue: #0969da; --green: #1a7f37; --soft: #f6f8fa; }
+/* A tall, narrow page: on a phone it fills the screen's width with text that reads without zooming; it still prints on Letter. */
+@page { size: 6in 13.3in; margin: 0; }
+:root { --navy: #0d1117; --ink: #1f2328; --ink2: #3b4250; --muted: #59636e; --line: #e3e7ec; --orange: #f0883e; --orange2: #bc4c00; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { font-family: "Inter", "Liberation Sans", "DejaVu Sans", sans-serif; color: var(--ink); font-size: 10.2pt; line-height: 1.45;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.page { width: 8.5in; height: 11in; padding: 0.55in 0.6in 0.5in; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+body { font-family: "Inter", "Liberation Sans", "DejaVu Sans", sans-serif; color: var(--ink); font-size: 10.9pt; line-height: 1.34; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 6in; height: 13.3in; padding: 0 0.32in 0.42in; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
 .page:last-child { page-break-after: auto; }
-.foot { position: absolute; left: 0.6in; right: 0.6in; bottom: 0.28in; display: flex; justify-content: space-between; font-size: 7.5pt; color: #8c959f; }
-h1 { font-size: 30pt; line-height: 1.05; margin: 0 0 6px; letter-spacing: -0.02em; font-weight: 800; }
-h2 { font-size: 19pt; margin: 0 0 2px; letter-spacing: -0.015em; font-weight: 800; }
-h3 { font-size: 11.5pt; margin: 14px 0 4px; font-weight: 700; }
-.kicker { text-transform: uppercase; letter-spacing: .14em; font-size: 7.5pt; font-weight: 700; color: var(--orange2); margin-bottom: 4px; }
-.lede { color: var(--ink2); font-size: 10.5pt; margin: 4px 0 12px; }
-p { margin: 0 0 7px; }
-ul { margin: 4px 0 8px; padding-left: 16px; } li { margin: 2px 0; }
-.shot { display: block; width: 100%; border-radius: 9px; border: 1px solid #d0d7de; box-shadow: 0 6px 18px rgba(13,17,23,.18); background: #0d1117; }
-.cap { font-size: 7.8pt; color: var(--muted); margin: 5px 2px 10px; }
-.row { display: flex; gap: 16px; align-items: flex-start; } .row > * { flex: 1; min-width: 0; }
-.col2 { columns: 2; column-gap: 20px; }
-.tip { background: #fff8f1; border: 1px solid #ffd8b5; border-left: 4px solid var(--orange); border-radius: 8px; padding: 8px 11px; font-size: 9pt; margin: 8px 0; }
-.note { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; font-size: 8.8pt; color: var(--ink2); }
-.pill { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 7.6pt; font-weight: 700; background: #eef1f5; color: var(--ink2); margin-right: 3px; }
-.pill.o { background: #fff1e5; color: var(--orange2); } .pill.g { background: #e7f5ec; color: var(--green); } .pill.b { background: #e8f1fd; color: var(--blue); } .pill.p { background: #f1ebfd; color: var(--purple); }
-b.o { color: var(--orange2); }
-.feat { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px 16px; }
-.feat div { font-size: 8.9pt; } .feat b { display: block; font-size: 9.6pt; }
-.grp { font-size: 7.3pt; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 700; margin: 10px 0 4px; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
-table.rules { width: 100%; border-collapse: collapse; font-size: 8.6pt; }
-table.rules td { padding: 5px 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.rules td:first-child { width: 27%; font-weight: 700; color: var(--ink); }
-table.rules tr:nth-child(odd) td { background: #fafbfc; }
-.steps { counter-reset: s; list-style: none; padding: 0; }
-.steps li { counter-increment: s; position: relative; padding: 0 0 7px 30px; }
-.steps li::before { content: counter(s); position: absolute; left: 0; top: -1px; width: 21px; height: 21px; border-radius: 50%; background: var(--orange); color: #fff; font-weight: 800; font-size: 9pt; display: flex; align-items: center; justify-content: center; }
-/* cover */
-.cover { background: radial-gradient(1200px 600px at 110% -10%, rgba(240,136,62,.35), transparent 60%), radial-gradient(900px 500px at -20% 110%, rgba(163,113,247,.28), transparent 60%), var(--navy); color: #e6edf3; }
-.cover .kicker { color: #ffb77a; }
-.cover h1 { font-size: 44pt; color: #fff; margin-top: 10px; }
-.cover .sub { font-size: 13pt; color: #b1bac4; max-width: 6.2in; margin: 6px 0 16px; }
-.cover .url { display: inline-block; font-size: 13pt; font-weight: 800; color: #fff; background: linear-gradient(90deg, #f0883e, #d9632a); padding: 9px 16px; border-radius: 10px; }
-.cover .chips { margin: 16px 0 18px; } .cover .chip { display: inline-block; border: 1px solid #30363d; background: rgba(255,255,255,.04); border-radius: 99px; padding: 4px 11px; font-size: 8.8pt; margin: 0 5px 6px 0; color: #e6edf3; }
-.cover .shot { border-color: #30363d; box-shadow: 0 20px 60px rgba(0,0,0,.55); }
-.cover .foot { color: #6e7681; }
-.logo { font-size: 30pt; }
-.qr { width: 1.45in; height: 1.45in; background: #fff; border-radius: 10px; padding: 7px; }
-.phones { display: flex; gap: 22px; justify-content: center; } .phones img { width: 2.45in; border-radius: 22px; border: 6px solid #1f2328; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
-.back { background: var(--navy); color: #e6edf3; }
-.back h2 { color: #fff; } .back .note { background: #161b22; border-color: #30363d; color: #b1bac4; }
-.back a, .cover a { color: #fff; text-decoration: none; }
-.small { font-size: 8.3pt; color: var(--muted); }
-.shot.crop { object-fit: cover; object-position: top; }
+.top { margin: 0 -0.32in 11px; padding: 0.24in 0.32in 0.18in; color: #e6edf3; background: radial-gradient(520px 260px at 108% -10%, rgba(240,136,62,.42), transparent 62%), var(--navy); }
+.top h1 { font-size: 22pt; line-height: 1.08; margin: 2px 0 4px; letter-spacing: -0.02em; font-weight: 800; color: #fff; }
+.top p { margin: 0; color: #b1bac4; font-size: 11pt; }
+.kicker { text-transform: uppercase; letter-spacing: .12em; font-size: 8pt; font-weight: 700; color: #ffb77a; }
+h2 { font-size: 14pt; line-height: 1.15; margin: 0 0 4px; letter-spacing: -0.012em; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+h2 i { font-style: normal; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--orange); color: #fff; font-size: 10.5pt; display: flex; align-items: center; justify-content: center; }
+p { margin: 0 0 5px; }
+ul { margin: 0 0 4px; padding-left: 15px; } li { margin: 0 0 3px; }
+section > .b { border-top: 1px solid var(--line); padding: 9px 0 8px; } section > .top + .b { border-top: 0; padding-top: 0; }
+.row { display: flex; gap: 13px; align-items: flex-start; } .row > * { flex: 1; min-width: 0; }
+.row .w { flex: 1.18; } .row .n { flex: .82; }
+.shot { display: block; width: 100%; border-radius: 8px; border: 1px solid #d0d7de; box-shadow: 0 4px 12px rgba(13,17,23,.18); background: #161b22; }
+.cap { font-size: 9pt; color: var(--muted); margin: 4px 1px 0; }
+.tip { background: #fff8f1; border: 1px solid #ffd8b5; border-left: 4px solid var(--orange); border-radius: 7px; padding: 6px 9px; font-size: 10.6pt; margin: 6px 0 0; }
+table { width: 100%; border-collapse: collapse; font-size: 10.6pt; } th { text-align: left; font-size: 9pt; color: var(--muted); font-weight: 600; padding: 1px 6px 3px; }
+td { padding: 3px 6px; border-top: 1px solid var(--line); } td:last-child, th:last-child { text-align: right; } td:last-child { font-weight: 700; }
+.foot { position: absolute; left: 0.32in; right: 0.32in; bottom: 0.17in; display: flex; justify-content: space-between; font-size: 8pt; color: #8c959f; }
+.ck { list-style: none; padding: 0; } .ck li { position: relative; padding-left: 21px; } .ck li::before { content: ""; position: absolute; left: 0; top: 2.5px; width: 11px; height: 11px; border: 1.5px solid var(--orange2); border-radius: 3px; }
+/* the league guide's own */
+.top .url { display: inline-block; margin-top: 9px; font-size: 12pt; font-weight: 800; color: #fff; background: linear-gradient(90deg, #d9732f, #c2551f); padding: 6px 12px; border-radius: 8px; text-decoration: none; }
+.top .hd { display: flex; gap: 14px; align-items: flex-end; } .top .hd > div { flex: 1; } .qr { width: 0.95in; height: 0.95in; background: #fff; border-radius: 8px; padding: 5px; flex: none; }
+b.p { color: var(--orange2); } a.n { color: var(--orange2); font-weight: 700; text-decoration: none; }
+table.m td { vertical-align: top; padding: 4px 6px; } table.m td:last-child { text-align: left; font-weight: 400; } table.m td:first-child { font-weight: 700; white-space: nowrap; }
+table.r td { vertical-align: top; padding: 4.5px 6px; font-size: 10.1pt; line-height: 1.3; } table.r td:first-child { font-weight: 700; width: 27%; } table.r td:last-child { text-align: left; font-weight: 400; }
+table.g td { padding: 1.5px 0; font-size: 8.8pt; line-height: 1.25; border-top: 0; white-space: nowrap; } table.g td:first-child { color: var(--muted); padding-right: 8px; } table.g td:last-child { text-align: left; font-weight: 400; }
+.nb { white-space: nowrap; }
+.two { display: grid; align-items: start; grid-template-columns: 1fr 1fr; gap: 0 18px; }
 </style>
 </head>
 <body>
 
-<!-- ============================ COVER -->
-<section class="page cover">
-  <div class="kicker">Dynasty Puck · 2026-27 league guide</div>
-  <div class="logo">🏒</div>
-  <h1>Dynasty Puck HQ</h1>
-  <div class="sub">One website for our league: live Fantrax rosters, weekly lineup checks, matchup odds, trade and contract tools, prospects, drafts and a lot more. Free, no login, works on your phone.</div>
-  <a class="url" href="{{site}}">gavinpastreich.github.io/dynasty-puck</a>
-  <div class="chips"><span class="chip">🔒 Lineup check before every lock</span><span class="chip">📺 Live scoreboard</span><span class="chip">🧩 Category insights</span><span class="chip">🔁 Trade machine</span><span class="chip">💰 Cap & contract planner</span><span class="chip">🔨 Auction war room</span><span class="chip">📡 Prospect Radar & mock draft</span><span class="chip">🔔 Opt-in alerts</span></div>
-  <img class="shot" src="{{img:dashboard}}">
-  <div class="foot"><span>Built for the Dynasty Puck league · {{date}}</span><span>Projections are model estimates; Fantrax is the official record.</span></div>
-</section>
-
-<!-- ============================ START + CONTENTS -->
+<!-- ============================ 1: start -->
 <section class="page">
-  <div class="kicker">Start here</div>
-  <h2>Get set up in 60 seconds</h2>
-  <div class="row" style="margin-top:10px">
-    <div>
-      <ol class="steps">
-        <li><b>Open the link</b> on your phone or computer: <b class="o">gavinpastreich.github.io/dynasty-puck</b></li>
-        <li><b>Pick your team</b> (🧢 button, top right). The dashboard, Team Hub, matchups, trade ideas and cap tools tailor themselves to you. Press <b>/</b> to search any player, team or page.</li>
-        <li><b>Add it to your home screen</b> (Share → Add to Home Screen on iPhone, ⋮ → Add to Home screen on Android) so it opens like an app.</li>
-        <li><b>Turn on alerts</b> (🔔 Alerts) if you want a lineup reminder before every lock, a calendar of locks, or the Monday email. Totally optional.</li>
-      </ol>
-    </div>
-    <div>
-      <h3 style="margin-top:0">Always up to date</h3>
-      <p><span class="pill g">Live</span> Every visit pulls rosters, contracts, lineups and standings straight from our Fantrax league (the green <b>Live</b> dot).</p>
-      <p><span class="pill b">Nightly</span> NHL stats, schedules, injuries, lines, projections, values, prospect rankings and headlines. During NHL games the scoreboard updates every few minutes.</p>
-      <p><span class="pill o">Rules</span> Our cap, contract, playoff and draft rules are built in, so every number follows league rules.</p>
-    </div>
-  </div>
-  <div class="grp" style="margin-top:14px">Everything in the app</div>
-  <div class="feat">
-    <div><b>🏠 Dashboard</b>Your week at a glance: matchup, to-do list, playoff odds, cap space, this week's opponent and lineup check.</div>
-    <div><b>🧢 Team Hub</b>Lineup check, trade strategy (buy or sell), category needs, cap by season, prospects.</div>
-    <div><b>📺 Live Scoreboard</b>This week's category score for every matchup, updated during games; projected finals and win odds.</div>
-    <div><b>🔔 Alerts</b>Opt-in lineup reminders on your phone, calendar or email.</div>
-    <div><b>📋 Players · 🛒 Free Agents</b>Every player with projections, value, contract; best FA fits for your team.</div>
-    <div><b>⚖️ Compare · 🏆 Leaderboards</b>Up to four players side by side; league-wide leader boards.</div>
-    <div><b>🥊 Weekly Matchup · 🎲 Season Sim</b>Category-by-category odds; full-season Monte Carlo with playoffs.</div>
-    <div><b>🔁 Trade Machine · 🔎 Trade Finder</b>2-4 team trades with picks and cap space; "what would it take to get X?"</div>
-    <div><b>📊 Standings · 🧩 Category Insights</b>Real standings and odds; every team's strength in all 15 categories; trade-partner fit.</div>
-    <div><b>💎 Trade Value Chart · 🪟 Contention Windows</b>Every player and pick on one scale; who's really contending and who's built for later.</div>
-    <div><b>📰 Weekly Preview · 📜 Trade History · 🎟️ Draft Picks</b>Matchup write-ups for the chat; every trade graded; who owns which pick.</div>
-    <div><b>💰 Contracts & Cap · 📅 Offseason Planner · ✍️ Signing Sim</b>Cap by season, penalties; plan next season's roster, ELCs and re-signs; signings and drops.</div>
-    <div><b>🔨 Auction War Room</b>Next summer's budgets, prices, targets and a live sale tracker.</div>
-    <div><b>📡 Prospect Radar · 🌱 Prospects & MNR</b>Every prospect re-ranked nightly with risers, fallers and headlines; MNR graduation tracker.</div>
-    <div><b>🎯 Draft Center · 🧪 Mock Draft · 🎁 Awards & Wrapped</b>Draft boards to 2029; mock the 2027 league draft; award races and a team recap.</div>
-    <div><b>🗓️ Schedule Tools · 🩹 Injuries & Depth</b>Games per week, streaming and goalie planners; injuries and lines.</div>
-    <div style="grid-column:1/-1"><b>🆕 New this season (pages 5-22)</b>Pickups, scouting, Hot &amp; Cold, line changes, Market Movers, Power Rankings, The Weekly, Record Book, 🛠️ My Page, report cards, Elo, scenarios, Title Path, Season Grid, floor and ceiling, 🕒 Ice Time, 📉 Aging Curves, 🏁 Draft Race, 🏷️ Market Check, 🎯 punt swaps, 📜 historical comps, 📋 game logs and splits, 🔥 streak tests, 🏒 NHL Standings, 🩹 injury-aware projections, the Trade Finder punt lens and every model checked against real results.</div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>2</span></div>
+  <div class="top"><div class="hd"><div><div class="kicker">Dynasty Puck · league guide {{season}}</div><h1>Dynasty Puck HQ</h1>
+    <p>Our league's own website. It knows your roster, our rules and tonight's games. Free, with no login.</p>
+    <a class="url" href="{{site}}">gavinpastreich.github.io/dynasty-puck</a></div><img class="qr" src="{{qr}}"></div></div>
+
+  <div class="b"><h2><i>1</i>Set up in a minute</h2>
+    <ul class="ck">
+      <li><b>Open the link</b> on your phone or computer.</li>
+      <li><b>Pick your team</b> at the top right. Every page is then about your players, your matchup and your cap.</li>
+      <li><b>Put it on your home screen.</b> iPhone: Share, then Add to Home Screen. Android: ⋮, then Install app. It opens like an app, and still works without a signal, with the last data it loaded.</li>
+      <li><b>Want reminders?</b> The [[alerts|Alerts]] page sets up a push before every lineup lock, a calendar, or a Monday email.</li>
+    </ul></div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>2</i>Start here each day</h2>
+    <p><b>What needs me today</b> is at the top of the home page. Red can't wait, like an injured starter. Yellow is worth a look.</p>
+    <p>The number on your phone's <b>My team</b> button counts the red and yellow ones.</p>
+  </div><div class="w"><img class="shot" src="{{img:today}}"></div></div></div>
+
+  <div class="b"><h2><i>3</i>Where things are</h2>
+    <table class="m">
+      <tr><td>Home</td><td>Your day, a page you build yourself, and the league's news on one timeline</td></tr>
+      <tr><td>My Team</td><td>Lineup check, roster, calendar, contracts and cap, the summer</td></tr>
+      <tr><td>This Week</td><td>Live scores, your matchup, pickups, the schedule, The Weekly</td></tr>
+      <tr><td>Players</td><td>Everyone, free agents, rankings, who is hot, lines and injuries</td></tr>
+      <tr><td>Trades</td><td>Build one, find one, what everybody is worth, the deadline</td></tr>
+      <tr><td>League</td><td>Standings, playoff race, power rankings, rivalries, records</td></tr>
+      <tr><td>Prospects</td><td>Radar, graduations, the draft, World Juniors</td></tr>
+      <tr><td>About</td><td>Settings, the rules, where the numbers come from</td></tr>
+    </table>
+    <div class="tip"><b>Or just type.</b> The search box at the top finds players, teams, pages and actions. On a computer, press <b>/</b>.</div></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>1</span></div>
 </section>
 
-<!-- ============================ YOUR TEAM -->
+<!-- ============================ 2: the week -->
 <section class="page">
-  <div class="kicker">Every week</div>
-  <h2>Your team, and your lineup, at a glance</h2>
-  <p class="lede">Lineups lock weekly, so one bad lineup costs a whole week. The app checks the lineup you've actually set in Fantrax against the best possible one, before the lock.</p>
-  <img class="shot" src="{{img:lineupcheck}}">
-  <div class="cap">🔒 Fantrax lineup check (Team Hub; also on the dashboard): expected categories as set vs optimal, who to start or sit, injured or idle starters, and goalie-minimum risk, with a countdown to the lock.</div>
-  <div class="row">
-    <div><img class="shot" src="{{img:teamhub}}"><div class="cap">Team Hub: category profile vs the league, what your team should do (FA targets, complementary trade partners, cap notes), lineup by week.</div></div>
-    <div>
-      <h3 style="margin-top:0">What you can do</h3>
-      <ul>
-        <li>See where you rank in each of the <b>15 categories</b> and which ones to fix.</li>
-        <li>Get <b>free-agent targets</b> ranked by how many category wins they add to <i>your</i> lineup.</li>
-        <li>Know whether to <b>buy or sell</b>: contender, bubble or not contending, with buy targets or sell candidates and who'd pay most.</li>
-        <li>Find <b>trade partners</b> whose strengths match your needs (and vice versa).</li>
-        <li><b>Punt check</b>: would ignoring a category win you more overall?</li>
-        <li>Plan around <b>graduations</b>: MNR players close to 84 career GP (42 for goalies). The lineup check warns before you promote one who's about to graduate.</li>
-        <li>See your <b>cap by season</b> with the rising cap line ($104M → $113.5M → $127.5M projected).</li>
-      </ul>
-    </div>
-  </div>
-  <div class="tip" style="margin-top:12px"><b>A 2-minute weekly routine:</b> (1) open the <b>Dashboard</b> and fix anything the lineup check flags before the lock; (2) glance at <b>Free Agents</b> for adds that fit your categories; (3) check the <b>Weekly Preview</b> for your matchup's swing categories; (4) during the week, follow it on the <b>Live Scoreboard</b>.</div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>3</span></div>
+  <div class="top"><div class="kicker">Every week</div><h1>Before the lock, and after it</h1><p>Lineups lock for the whole week, usually on Monday. Five minutes the day before is worth the most.</p></div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>1</i>Check your lineup</h2>
+    <p>[[team?view=week|Team Hub]] compares the lineup you set in Fantrax with the best one for that week: games played, injuries, and the 15 categories.</p>
+    <p>You still set it in Fantrax. HQ only reads.</p>
+  </div><div class="w"><img class="shot" src="{{img:lineup}}"></div></div></div>
+
+  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:matchup}}"></div><div class="n">
+    <h2><i>2</i>Size up the matchup</h2>
+    <p>[[matchup|Matchup]] simulates the week against your opponent and shows each category's odds: which are up for grabs, and which are gone.</p>
+    <p>Further down, a <b>lineup to beat them</b> starts the players who help most in the close ones.</p>
+  </div></div></div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>3</i>Find a pickup</h2>
+    <p>[[pickup|Pickups]] tries every free agent on your roster and ranks them by how much they raise your chance to win that week. It also says who to move to make room.</p>
+  </div><div class="w"><img class="shot" src="{{img:pickup}}"></div></div></div>
+
+  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:live}}"></div><div class="n">
+    <h2><i>4</i>Follow it live</h2>
+    <p>[[live|Live]] scores every matchup during NHL games, a few minutes behind the ice. The arrow is where each category is heading.</p>
+    <p>[[weekly|The Weekly]] writes the preview before the lock and the recap after the last game. Both copy straight into the chat.</p>
+  </div></div></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>2</span></div>
 </section>
 
-<!-- ============================ GAME WEEK -->
+<!-- ============================ 3: trades and players -->
 <section class="page">
-  <div class="kicker">Game week</div>
-  <h2>Live scoreboard, matchups and standings</h2>
-  <div class="row" style="margin-top:8px">
-    <div style="flex:1.25"><img class="shot" src="{{img:live}}"><div class="cap">📺 Live Scoreboard: where every category stands right now, the projected final and each side's chance to win it, with the rest of the week simulated from the NHL games still to play. It updates every few minutes while games are on.</div></div>
-    <div>
-      <h3 style="margin-top:0">During the week</h3>
-      <ul>
-        <li><b>Live Scoreboard</b>: current score (who leads each category), projected finals, win odds, each player's line for the week, tonight's NHL games, and a week picker for every finished week.</li>
-        <li><b>Weekly Matchup</b>: any two teams, any week. Use the <b>"lineups as set in Fantrax"</b> switch, or take players out to test injury what-ifs.</li>
-        <li><b>Weekly Preview</b>: an auto-written preview of every matchup plus a <b>lineup watch</b> for all 14 teams. One tap copies it for the group chat.</li>
-        <li><b>Standings</b>: the real Fantrax W-L-T with East/West divisions, projected final record, playoff and title odds, and #1-pick odds.</li>
-      </ul>
-      <div class="note">The season sim starts from the real standings and only simulates the weeks left. Division winners are seeds 1-2.</div>
-      <img class="shot" src="{{img:lineupwatch}}" style="margin-top:10px"><div class="cap">📰 Lineup watch (Weekly Preview): every team's Fantrax lineup vs its best lineup.</div>
-    </div>
-  </div>
-  <div class="row">
-    <div><img class="shot" src="{{img:matchup}}"><div class="cap">🥊 Weekly Matchup: category win probabilities, locked lineups and games per player.</div></div>
-    <div><img class="shot" src="{{img:standings}}"><div class="cap">📊 Standings with divisions, projected finish and odds.</div></div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>4</span></div>
+  <div class="top"><div class="kicker">Building the team</div><h1>Trades and players</h1><p>One scale of value for players, prospects and picks, made for our 15 categories and our contracts.</p></div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>1</i>Build a trade</h2>
+    <p>[[trade|Trade Machine]] takes 2 to 4 teams, players, picks and cap space. It shows who gains, for this season and for later, what it does to your categories, and whether it fits under both caps.</p>
+    <p>Then <b>send the link</b>. The other manager opens the same trade.</p>
+  </div><div class="w"><img class="shot" src="{{img:trade}}"></div></div>
+    <p style="margin-top:7px">[[finder|Trade Finder]] goes the other way: name a player you want, or one you'd move, and it looks for deals that help both teams. [[deadline|Trade Deadline]] lists buyers, sellers and players whose contracts are up.</p></div>
+
+  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:movers}}"></div><div class="n">
+    <h2><i>2</i>Know what he's worth</h2>
+    <p>[[values|Trade Value Chart]] ranks every player and pick, with the top one at 100.</p>
+    <p>[[movers|Market Movers]] follows each value night by night, with the reason it moved.</p>
+  </div></div></div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>3</i>Look at a player</h2>
+    <p>Tap any name for a quick look: contract, value, the season, his next games. <b>Full page</b> has the game log, whether his numbers should last, and players who were like him.</p>
+    <p>Add a <b>tag or a note</b>. Only you see them.</p>
+  </div><div class="w"><img class="shot" src="{{img:quick}}"></div></div></div>
+
+  <div class="b"><h2><i>4</i>Work a list</h2>
+    <p>The tables on [[players|Players]] and [[fa|Free Agents]] sort by any heading. <b>Columns</b> picks what you see and in which order, <b>Filters</b> narrows it, and you can save the result under a name or send it as a link. <b>Back</b> returns you to the list where you left it.</p></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>3</span></div>
 </section>
 
-<!-- ============================ YOUR WEEK (2026-11) -->
+<!-- ============================ 4: league, prospects -->
 <section class="page">
-  <div class="kicker">Game week</div>
-  <h2>Your week, day by day</h2>
-  <p class="lede">Before the lock: who to add and how to beat this week's opponent. During the week: how the matchup is swinging, day by day.</p>
-  <div class="row">
-    <div style="flex:1.1"><img class="shot" src="{{img:pickup}}"><div class="cap">📥 Pickup Planner: every free agent with games next week, added to your roster one at a time and scored against your actual opponent, with who to move to make room. "Focus on" sorts by any one category (hits, saves...).</div></div>
-    <div><img class="shot" src="{{img:scout}}"><div class="cap">🔭 Opponent Scouting: their likely lineup, the swing categories, and the lineup tweaks that move your odds most.</div></div>
-  </div>
-  <div class="row">
-    <div style="flex:1.1"><img class="shot" src="{{img:flow}}"><div class="cap">📈 Day by day (Live Scoreboard, every matchup): the chance to win after each day of the week and the categories each side led. Your own matchup's line is on the Dashboard, and every week on your Team Hub.</div></div>
-    <div>
-      <h3 style="margin-top:0">How to use it</h3>
-      <ul>
-        <li><b>Sunday night</b>: Pickup Planner for adds, Opponent Scouting for the swing categories, then set your lineup.</li>
-        <li><b>During the week</b>: the Live Scoreboard updates while games are on; "Day by day" shows how you got there.</li>
-        <li><b>The Weekly</b> names the comeback (or upset) of the week, from the same day-by-day odds.</li>
-      </ul>
-      <div class="note">The day-by-day numbers come from each day's NHL stats for your locked lineup; added up they match the week's final totals exactly.</div>
-    </div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>5</span></div>
+  <div class="top"><div class="kicker">The league and the future</div><h1>The race, the records, the prospects</h1><p>Who is in, who is out, and who is coming.</p></div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>1</i>The playoff race</h2>
+    <p>[[race|Playoff Race]] gives your odds with a win and with a loss, and which other results help you.</p>
+    <p>Pick winners yourself to see what would happen. [[playoffs|Playoff Picture]] has the bracket.</p>
+  </div><div class="w"><img class="shot" src="{{img:race}}"></div></div></div>
+
+  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:season}}"></div><div class="n">
+    <h2><i>2</i>Bragging rights</h2>
+    <p>The [[records?view=review|Record Book]] keeps the records and tells the season so far in pictures, with a card for every team. <b>Share</b> saves a card for the chat.</p>
+    <p>[[power|Power Rankings]] come out every week, [[rivals|Rivalries]] compares any two teams, and there are [[grades|GM Report Cards]].</p>
+  </div></div></div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>3</i>Prospects</h2>
+    <p>[[radar|Prospect Radar]] ranks every prospect each night from his numbers, his league, his age and where he was picked.</p>
+    <p>[[prospects|Prospects & MNR]] shows who is close to graduating. [[wjc|World Juniors]] has every prospect in the tournament and who owns him.</p>
+  </div><div class="w"><img class="shot" src="{{img:radar}}"></div></div></div>
+
+  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:draftday}}"></div><div class="n">
+    <h2><i>4</i>Draft day</h2>
+    <p>On [[draft?tab=day|Draft]], rank your own list beforehand. On the day, tap each pick as it's made: you see who is on the clock, who is still there and when you pick.</p>
+    <p>There's a big-screen view, and a [[mock|Mock Draft]] for practice.</p>
+  </div></div></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>4</span></div>
 </section>
 
-<!-- ============================ PLAYERS MOVING (2026-11) -->
+<!-- ============================ 5: cap and summer -->
 <section class="page">
-  <div class="kicker">Players</div>
-  <h2>Who's hot, who moved up, whose value is rising</h2>
-  <p class="lede">Three ways to spot the next move before the rest of the league does.</p>
-  <div class="row">
-    <div><img class="shot" src="{{img:form}}"><div class="cap">🔥 Hot &amp; Cold: the last 14 days of real NHL games against each player's projection, valued in our categories. Goalies by goals saved vs their projected save %.</div></div>
-    <div><img class="shot" src="{{img:lines}}"><div class="cap">🔀 Line &amp; PP Changes: night-to-night moves in Daily Faceoff's depth charts: promoted to PP1 or the top six, scratched, the new starter in net. Free agents moving up are listed first.</div></div>
-  </div>
-  <div class="row">
-    <div style="flex:1.7"><img class="shot" src="{{img:movers}}"><div class="cap">📈 Market Movers: every player's dynasty value night by night (re-scored with today's model so the nights compare), risers and fallers with what changed, and every team's total value through the season.</div></div>
-    <div><div class="tip"><b>Also on every player page:</b> his value trend, recent line moves, "Plays like" (the closest per-game profiles, with value and contract: find a cheaper version of a target) and "This season in Dynasty Puck" (every week he was in a locked lineup and what he did).</div></div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>6</span></div>
+  <div class="top"><div class="kicker">Money</div><h1>The cap and the summer</h1><p>Contracts, dead cap and every decision that waits for you in {{summer}}.</p></div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>1</i>Your cap, by season</h2>
+    <p>[[cap|Contracts & Cap]] counts every deal, dead cap, traded cap space and IR relief, this season and later.</p>
+    <p>It also works out what dropping somebody would cost you.</p>
+  </div><div class="w"><img class="shot" src="{{img:cap}}"></div></div></div>
+
+  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:calls}}"></div><div class="n">
+    <h2><i>2</i>Plan the summer</h2>
+    <p>The [[offseason|Offseason Planner]] lists the calls you'll have to make: graduates who need an entry-level deal, players who can be re-signed, and at what price.</p>
+    <p>The star is what HQ would do. Choose differently and your cap follows.</p>
+  </div></div></div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>3</i>Plan the auction</h2>
+    <p>The same page has a private plan: who you want, about what he'll cost, and the price at which you stop.</p>
+    <p>In the summer your plan opens in the <b>auction room</b>, next to each player while you bid. The room has its own three-page guide.</p>
+  </div><div class="w"><img class="shot" src="{{img:aplan}}"></div></div></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>5</span></div>
 </section>
 
-<!-- ============================ LEAGUE (2026-11) -->
+<!-- ============================ 6: your own -->
 <section class="page">
-  <div class="kicker">The league</div>
-  <h2>Power Rankings, The Weekly and the Record Book</h2>
-  <p class="lede">Bragging rights with receipts: every number comes from the real weekly results.</p>
-  <img class="shot" src="{{img:power}}"><div class="cap">⚡ Power Rankings after every week: 45% season all-play strength, 25% the last three weeks, 30% rest-of-season projection; movement and a line on every team. Copy them into the chat or share as an image.</div>
-  <div class="row">
-    <div><img class="shot crop" style="height:3.3in" src="{{img:weekly}}"><div class="cap">🗞️ The Weekly: an auto-written recap of every finished week: results, luck, the comeback of the week, closest calls, players of the week, moves.</div></div>
-    <div><img class="shot crop" style="height:3.3in" src="{{img:mvp}}"><div class="cap">📚 Record Book: best weeks and days in every category, biggest wins, streaks, closest calls and the MVP race of locked starters. ⚔️ Rivalries: the standings race and who has whose number.</div></div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>7</span></div>
+  <div class="top"><div class="kicker">Your way</div><h1>Make it your own</h1><p>None of this is needed. All of it stays on your device.</p></div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>1</i>Settings</h2>
+    <p>[[settings|Settings]] has dark or light, your team's color, bigger text, the page the site opens on, and the buttons at the bottom of your phone.</p>
+    <p><b>Take it with you</b> moves your setup to another phone with a code.</p>
+  </div><div class="w"><img class="shot" src="{{img:settings}}"></div></div></div>
+
+  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:mypage}}"></div><div class="n">
+    <h2><i>2</i>My Page</h2>
+    <p>[[mypage|My Page]] is one you put together from about 50 small cards: your matchup, your watchlist, a rival, the standings.</p>
+  </div></div></div>
+
+  <div class="b"><h2><i>3</i>Your categories</h2>
+    <p>Giving up on PIM or hits this season? Say so once, under [[cats?view=mine|Categories]]. Pickups, trade ideas and your best lineup then go by the others.</p></div>
+
+  <div class="b"><div class="row"><div class="n">
+    <h2><i>4</i>What does that mean?</h2>
+    <p>Type a short name into the search box, or tap <b>Words on this page</b> at the foot of it. On a phone, hold a finger on a table's heading.</p>
+  </div><div class="w"><img class="shot" src="{{img:words}}"></div></div></div>
+
+  <div class="b"><h2><i>5</i>For the chat, and on paper</h2>
+    <p><b>Copy for the chat</b> writes out a matchup, a lineup, a trade or a player as text. <b>Print</b> gives a clean page, and every table saves as a file for a spreadsheet.</p></div>
+
+  <div class="b"><h2><i>6</i>Can't find a page?</h2>
+    <p>Old links still open the right place. If you knew the site before the new menu:</p>
+    <div class="two">{{moved}}</div></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>6</span></div>
 </section>
 
-<!-- ============================ TRADES & MOVES (2026-11) -->
+<!-- ============================ 7: rules -->
 <section class="page">
-  <div class="kicker">Trades &amp; moves</div>
-  <h2>Deadline, Tale of the Tape and every transaction</h2>
-  <div class="row" style="margin-top:8px">
-    <div style="flex:1.15"><img class="shot" src="{{img:tape}}"><div class="cap">📏 Tale of the Tape: any two teams side by side: record, odds, dynasty value, core strength by season, prospects, picks, cap, all 15 categories, head to head and trade fit.</div></div>
-    <div>
-      <img class="shot" src="{{img:moves}}"><div class="cap">🧾 Transactions: every add, drop and trade this season; the best pickups (value then vs now, and what they did in the adding team's lineup); the drops that got away; GM activity.</div>
-    </div>
-  </div>
-  <div class="note">⏳ <b>Trade Deadline</b>: countdown, buyers and sellers, rentals and what the hometown discount is worth. 📜 <b>Trade History</b> now also shows, for deals made this season, how each side's players have moved in value since the trade.</div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>8</span></div>
-</section>
-
-<section class="page">
-  <div class="kicker">Categories</div>
-  <h2>Who is strong where, and who to trade with</h2>
-  <p class="lede">Fifteen categories decide every week. Category Insights shows how all 14 teams stack up in each one, so you can see what you are really short of and who has it to spare.</p>
-  <img class="shot" src="{{img:cats}}">
-  <div class="cap">🧩 Category Insights: every team's rank in every category. Blue is stronger than the league, orange weaker. Switch between what has actually happened, the projection for the rest of the season, or a blend of the two.</div>
-  <div class="row">
-    <div style="flex:1.35"><img class="shot" src="{{img:partners}}"><div class="cap">Trade partners: all 13 teams ranked by fit, with the categories each side has to offer and the players who move them.</div></div>
-    <div>
-      <h3 style="margin-top:0">How to use it</h3>
-      <ul>
-        <li><b>Three views</b>: actual results, rest-of-season projection, or a blend that leans on results more as weeks pile up. Early in the season the blend keeps a couple of odd weeks from deciding everything.</li>
-        <li><b>Your team, category by category</b>: where you are winning, where you are losing, and who to call for each need.</li>
-        <li><b>Trade partners</b>: a real fit runs both ways. A team ranks high only if it is strong where you are weak <i>and</i> wants what you have extra of.</li>
-        <li><b>Drill into one category</b>: the players who move it most, on rosters and among free agents.</li>
-      </ul>
-      <div class="note">"Build trade" opens the Trade Machine with players from both sides already loaded. Also: 🎯 <b>what wins each category</b> and 🧬 <b>which categories come together</b>.</div>
-    </div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>9</span></div>
-</section>
-
-<!-- ============================ MY PAGE (2026-11-21) -->
-<section class="page">
-  <div class="kicker">Make it yours</div>
-  <h2>🛠️ My Page: build your own dashboard</h2>
-  <p class="lede">Pick the boxes you care about, size them, put them in your order. It saves on your device; share the layout with a link.</p>
-  <img class="shot crop" style="height:3.7in" src="{{img:mypage}}">
-  <div class="cap">My Page with the "Dynasty GM" starting layout: report card, cap, dynasty value, market movers, picks, MNR players, trade partners and playoff odds through the season.</div>
-  <div class="row">
-    <div>
-      <h3 style="margin-top:4px">How it works</h3>
-      <ul>
-        <li><b>Start from a layout</b>: Starter, Game day, Dynasty GM, Waiver hawk, Prospect hound or League junkie.</li>
-        <li><b>✏️ Edit</b> to move, resize (half or full width), set options (which team, how many rows) or remove a box. <b>＋ Add</b> opens the gallery of 50+ widgets: matchups, odds, cap, prospects, lines, records, notes and quick links.</li>
-        <li><b>🔗 Share</b> copies a link that holds your whole layout. Anyone who opens it can try it, then keep it.</li>
-        <li><b>Open the site on My Page</b> if you want it to be your home screen.</li>
-      </ul>
-    </div>
-    <div>
-      <img class="shot crop" style="height:2.6in" src="{{img:feed}}"><div class="cap">📣 League Feed: every trade, add and drop, line and power-play move, big value swing and result in one timeline. Filter by team, kind and days.</div>
-      <div class="tip"><b>★ Favorites</b>: tap the star next to any page in the menu to pin it to the top. On a phone, pick the five pages in the bottom tab bar (My Page → Customize).</div>
-    </div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>10</span></div>
-</section>
-
-<!-- ============================ GRADES (2026-11-21) -->
-<section class="page">
-  <div class="kicker">Bragging rights</div>
-  <h2>Report cards, trophies and every ranking</h2>
-  <p class="lede">Every grade and badge comes from something that really happened: the weekly results, the Fantrax logs and the nightly values.</p>
-  <img class="shot crop" style="height:2.75in" src="{{img:grades}}"><div class="cap">📝 GM Report Cards: each GM graded against the other 13 on results (all-play), lineup calls (points left on the bench), the waiver wire, trades and roster value. Luck is shown, not graded.</div>
-  <div class="row">
-    <div><img class="shot crop" style="height:2.4in" src="{{img:trophies}}"><div class="cap">🏅 Trophy Case: perfect weeks, blowouts, team of the week, streaks, category records, photo finishes, the waiver steal, the heist of the year and more. Each badge says what earned it.</div></div>
-    <div><img class="shot crop" style="height:2.4in" src="{{img:elo}}"><div class="cap">📐 Elo &amp; Luck: an Elo rating built only from the results, and schedule luck (points got vs what the same numbers would have earned against the average team).</div></div>
-  </div>
-  <img class="shot crop" style="height:2.15in" src="{{img:rankings}}"><div class="cap">🧭 Rankings Hub: standings, power, Elo, playoff and title odds, report card, dynasty value, luck and the schedule left, side by side, with a consensus.</div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>11</span></div>
-</section>
-
-<!-- ============================ WHAT-IFS (2026-11-21) -->
-<section class="page">
-  <div class="kicker">What if?</div>
-  <h2>Models you can play with</h2>
-  <p class="lede">Change one thing and the season is simulated again with the same random numbers, so the difference is the change.</p>
-  <div class="row">
-    <div><img class="shot" src="{{img:scenarios}}"><div class="cap">🔮 Scenario Builder: pick winners for the next two weeks and see every team's playoff and title odds move. The picks are in the link, so you can send a scenario to the chat.</div></div>
-    <div><img class="shot" src="{{img:path}}"><div class="cap">🗺️ Title Path: which one player would raise your title odds the most: the best free agents and players on other teams, each added to your lineup for the rest of the season.</div></div>
-  </div>
-  <div class="row">
-    <div style="flex:1.35"><img class="shot" src="{{img:outlook}}"><div class="cap">🌡️ Category Outlook: next week, every team's chance to win each of the 15 categories against the average opponent. Your thinnest categories link straight to the Pickup Planner.</div></div>
-    <div><img class="shot crop" style="height:2.9in" src="{{img:scorecard}}"><div class="cap">🧮 Model Scorecard: the odds the site gave before each lock against what happened, with a calibration chart. When the model has been too confident, it says so.</div></div>
-  </div>
-  <div class="note">🎯 <b>Punt Planner</b>: give up one to three categories on purpose and see every player re-valued without them, who climbs for your build, which of your players to sell, and what it costs your weekly odds. All of these are model estimates; Rules &amp; Methods spells out each one.</div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>12</span></div>
-</section>
-
-<!-- ============================ SCHEDULE (2026-11-21) -->
-<section class="page">
-  <div class="kicker">The schedule</div>
-  <h2>The whole season, the week and the night</h2>
-  <p class="lede">Three zoom levels on the calendar, all from the real NHL schedule and our league's matchups.</p>
-  <img class="shot" src="{{img:fixtures}}"><div class="cap">📅 Season Grid: every team's 24 weeks on one screen. Played weeks show the result and the category score; weeks ahead show the projected chance to win. The last column is how hard the schedule left is.</div>
-  <div class="row">
-    <div style="flex:1.3"><img class="shot" src="{{img:calendar}}"><div class="cap">📆 Weekly Calendar: your players night by night (vs = home, @ = away), back-to-backs marked, games per player and how many of your starters play each night.</div></div>
-    <div><img class="shot" src="{{img:stacks}}"><div class="cap">🧱 NHL Team Stacks: which fantasy teams lean on which NHL clubs, and each club's games this week and next.</div>
-      <div class="tip">The Live Scoreboard now also has a <b>goalie watch</b> (who still needs a start to reach the 2-game minimum) and an <b>up for grabs</b> line on every close matchup.</div></div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>13</span></div>
-</section>
-
-<!-- ============================ DYNASTY VALUE (2026-11-21) -->
-<section class="page">
-  <div class="kicker">Dynasty value</div>
-  <h2>Floor, ceiling and who's next</h2>
-  <p class="lede">A dynasty value is a range, not one number. These show how wide it is and which young players are moving up.</p>
-  <div class="row" style="align-items:center"><div><img class="shot" src="{{img:dvr}}"></div><div class="cap" style="font-size:8.6pt">Floor and ceiling (every player page; here the league's top MNR prospect): the 10th to 90th percentile of the model's outcomes, on the league's scale. Prospects get a wide bar and their chance of an NHL career; established players a narrow one. The 💎 Trade Value Chart has the same floor and ceiling as a column.</div></div>
-  <div class="row">
-    <div><img class="shot crop" style="height:4.9in" src="{{img:devcurve}}"><div class="cap">🌱 Development curve (players 25 and under): each season's scoring translated to the NHL, and the age-adjusted estimate the prospect model reads. Climbing season over season = ahead of the curve.</div></div>
-    <div><img class="shot" src="{{img:breakout}}"><div class="cap">🚀 Breakout Watch: young skaters producing above their projection, with a bigger role, recent promotions, more ice time and a hot two weeks; plus everyone ahead of the development curve, prospects included.</div>
-      <img class="shot" src="{{img:rater}}"><div class="cap">⭐ Player Rater: who has produced most in our categories this season, and how far ahead of or behind his preseason projection each player is.</div></div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>14</span></div>
-</section>
-
-<!-- ============================ ICE TIME + AGING (2026-11-21) -->
-<section class="page">
-  <div class="kicker">Usage and age</div>
-  <h2>Who plays more, and when players peak</h2>
-  <p class="lede">Two more early signs for a dynasty GM: minutes, and the age curve for each of our categories.</p>
-  <img class="shot crop" style="height:3.5in" src="{{img:usage}}"><div class="cap">🕒 Ice Time: time on ice and power-play time per game this season, over the last 14 days and against last season, with the biggest risers and the free agents getting power-play time. Ice time also feeds Breakout Watch and shows on every player page and on Hot &amp; Cold.</div>
-  <img class="shot crop" style="height:3.6in" src="{{img:aging}}"><div class="cap">📉 Aging Curves (ten NHL seasons, goalies included): when players peak in each category, from four NHL seasons. Goals peak earliest; hits, PIM and blocks hold up into the 30s. Compared with the curve the dynasty values use, plus what a typical player your veterans' age does next season.</div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>15</span></div>
-</section>
-
-<!-- ============================ DRAFT RACE (2026-11-21) -->
-<section class="page">
-  <div class="kicker">Rebuilding?</div>
-  <h2>🏁 Draft Race: the race for the top pick</h2>
-  <p class="lede">Our draft runs in reverse order of finish, so every loss moves a team up. The season simulation says where each team is likely to pick, and who owns that pick.</p>
-  <img class="shot" src="{{img:draftrace}}"><div class="cap">Every team's chance at each of the 14 first-round slots (darker = likelier), the chance at #1 and the top three, who owns each team's 2027 1st, and the model value of each team's own picks.</div>
-  <div class="row">
-    <div><img class="shot crop" style="height:3.3in" src="{{img:winc}}"><div class="cap">⚖️ What a win costs: a team's next matchup simulated as a win and as a loss: playoff odds against the value of its own 2027 picks.</div></div>
-    <div><img class="shot crop" style="height:3.3in" src="{{img:tickets}}"><div class="cap">🎟️ Who holds the tickets: every 2027 pick by its current owner, valued with the original team's odds.</div></div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>16</span></div>
-</section>
-
-<!-- ============================ MARKET CHECK + PUNT SWAPS (2026-11-21) -->
-<section class="page">
-  <div class="kicker">Finding an edge</div>
-  <h2>🏷️ Market Check, punt swaps and underused scorers</h2>
-  <p class="lede">Most fantasy managers think in points-league terms. Our league counts hits, blocks, PIM and takeaways too, so some players are worth more here than their reputation, and some less.</p>
-  <img class="shot crop" style="height:3.5in" src="{{img:market}}"><div class="cap">🏷️ Market Check: Fantrax ADP (the average draft position across every Fantrax NHL draft) next to our categories' rank. Green = our categories like him more than the typical drafter; red = drafters like him more. The categories behind each gap are listed. Every player page shows his ADP too.</div>
-  <div class="row">
-    <div><img class="shot" src="{{img:puntswap}}"><div class="cap">🔁 Punt swaps (Punt Planner): give a player whose value comes from the categories you punt, get one of about the same market value who helps the ones you keep. Each opens in the Trade Machine.</div></div>
-    <div><img class="shot crop" style="height:2.4in" src="{{img:underused}}"><div class="cap">⚡ Underused scorers (Ice Time): top-quarter points per 60 minutes on below-median ice time. If the minutes go up, the points usually follow.</div></div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>17</span></div>
-</section>
-
-<!-- ============================ HISTORICAL COMPS (2026-11-21) -->
-<section class="page">
-  <div class="kicker">History lesson</div>
-  <h2>📜 Seasons like his, and what happened next</h2>
-  <p class="lede">Ten NHL seasons of history (2016-17 on) behind two new tools: comparable seasons for every player, and age curves that now include goalies.</p>
-  <img class="shot crop" style="height:3.4in" src="{{img:comps}}"><div class="cap">📜 On every player page: the eight NHL seasons most like his last one, by players of his position and age (one season per player), and what they did over the next two seasons. The summary counts who broke out and who fell off. Goalies get the same, by save % against the league. A record, not a projection.</div>
-  <img class="shot" src="{{img:agingG}}"><div class="cap">📉 Aging Curves for goalies: save % peaks in the mid-20s and slips slowly (about nine saves per 1,000 shots by 33), adjusted for regression to the mean. Wins a game fall faster, since they also depend on the team.</div>
-  <div class="note">The comps also feed a <b>History</b> column on 🚀 Breakout Watch (how many of a young player's comps broke out), <b>Comps fell</b> for your veterans on 📉 Aging Curves, and the <b>History says</b> box on 🛠️ My Page.</div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>18</span></div>
-</section>
-
-<!-- ============================ GAME LOGS (2026-12-12) -->
-<section class="page">
-  <div class="kicker">Every game</div>
-  <h2>📋 Game logs and splits on every player page</h2>
-  <p class="lede">Every NHL game this season, newest first, in our own categories: the box score a fantasy manager actually needs.</p>
-  <img class="shot crop" style="height:3.55in" src="{{img:gamelog}}"><div class="cap">📋 Game log: goals, assists, PIM, shots, special-teams points, hits, blocks, takeaways, Cor and ice time in every game, with the fantasy week of each (a line marks a new week). The last 10 show first, with totals. Above the table: his current streak and his NHL club's record and power play. Goalies get starts, wins, goals and shots against, save % and shutouts, and each start is marked QS (quality start) or RBS (really bad start).</div>
-  <img class="shot crop" style="height:3.3in" src="{{img:splits}}"><div class="cap">↔️ Splits: per game at home and on the road, on the second night of a back-to-back and rested, the last 10, and month by month (goalies: GAA, save %, shutouts and quality-start rate). A split of a few games is mostly noise, and the page says so. From the NHL stats API, every night.</div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>19</span></div>
-</section>
-
-<!-- ============================ STREAKS + NHL STANDINGS (2026-12-12) -->
-<section class="page">
-  <div class="kicker">Hot hands and the real standings</div>
-  <h2>🔥 Streaks, tested · 🏒 NHL Standings</h2>
-  <p class="lede">Hot &amp; Cold now finds every point streak and goal drought from the game logs, and checks every night whether streaks actually carry on.</p>
-  <img class="shot" src="{{img:streakcarry}}"><div class="cap">📏 Do streaks carry on? Every skater game this season grouped by the streak he brought into it. Players on a 5+ game point streak got a point next time about as often as their preseason projection said, far less than their streak-inflated season rate. Scorers in a long drought weren't "due" either. Recomputed nightly, so the numbers move.</div>
-  <div class="row" style="margin-bottom:12px">
-    <div style="flex:0 0 2.55in"><img class="shot crop" style="height:2.62in" src="{{img:pointstreaks}}"></div>
-    <div><div class="cap" style="margin-top:0">🔥 Point streaks (Hot &amp; Cold): the longest active runs and who owns each player, plus free agents on a roll and the longest goal droughts.</div>
-    <div class="tip">Reading it: a streak is a reason to look, not a reason to pay. The projections already blend this season's games with the preseason view, so a hot run is partly priced in already.</div></div>
-  </div>
-  <img class="shot crop" style="height:2.8in" src="{{img:nhlteams}}"><div class="cap">🏒 NHL Standings (Schedule menu): by division, wild card or league, with points %, regulation wins, last 10, streak, home and road. The Team stats tab adds power-play and penalty-kill %, shots, hits, blocks and takeaways per game, each club's games this fantasy week, next week and in our playoff weeks, and how many of its players our league owns.</div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>20</span></div>
-</section>
-
-<!-- ============================ INJURIES, PUNT LENS, CHECKS (2026-12-12) -->
-<section class="page">
-  <div class="kicker">Sharper tools</div>
-  <h2>🩹 Injuries, the punt lens and past prospects</h2>
-  <p class="lede">Projections now know who is hurt and for about how long, the Trade Finder can shop for a punt build, and every prospect page shows what happened to prospects like him.</p>
-  <img class="shot" src="{{img:injproj}}"><div class="cap">📅 On every player page: how many of his team's games he should play the rest of the way. A player on the injury list first loses the games his listing usually cost players this season (about 4-6 day-to-day, 10 week-to-week, 13-14 OUT or IR, 17 months), then plays his normal share of the rest. The week ahead uses the chance he is back by each game.</div>
-  <img class="shot crop" style="height:3.05in" src="{{img:finderpunt}}"><div class="cap">🎯 Trade Finder punt lens: pick the categories you are giving up (here hits and PIM). Your side of every deal is scored as if they count for nothing; the other team is still valued with every category, so a hitter you don't need can bring back more than his full value suggests.</div>
-  <div class="row">
-    <div><img class="shot" src="{{img:pcomps}}"><div class="cap">📜 Past prospects like him (prospect pages and the Prospect Radar): the 2005-2016 draft picks most like him at the same point, and what they became. Goalies get their own version.</div></div>
-    <div><img class="shot" src="{{img:qc}}"><div class="cap">✅ Source check (Data &amp; Updates): after every nightly build the standings, rosters and every owned player's NHL totals are fetched again and compared.</div></div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>21</span></div>
-</section>
-
-<!-- ============================ MODEL CHECKS (2026-12-12) -->
-<section class="page">
-  <div class="kicker">Under the hood · December 2026</div>
-  <h2>🧪 Every model, checked against what really happened</h2>
-  <p class="lede">In December each piece of the app's math was tested on real results: this season's games and matchups, ten to twenty past NHL seasons, and twelve real drafts. Where the test said so, the model changed; where it didn't, the idea was left out. Values moved, and this is why.</p>
-  <div class="grp">This season</div>
-  <div class="feat">
-    <div><b>📅 Who is actually playing</b>A player's share of his team's games comes from his recent weeks and tonight's lineup, so players in the minors stop getting credit for games they won't play. 20-40% less error in games played.</div>
-    <div><b>🩹 Injuries</b>Games left start with what each injury listing usually costs; for players on the list the error over the rest of the season fell by more than half. Managers know more than the list, so a day-to-day player counts as healthy before the lock.</div>
-    <div><b>🥊 The opponent</b>A week against teams that give up lots of shots, hits or goals projects higher. Goalie wins scale with how often teams beat each opponent (better on five NHL seasons, every one).</div>
-    <div><b>🎲 Matchup odds</b>The odds were too sure of the favorite (favorites expected to win 54.5 of the first 70 matchups won 48). They are now fitted to those real results, and categories that move together are simulated together.</div>
-    <div><b>🎯 Goals lean on shots</b>A player shooting far above his usual percentage is projected to cool off; one shooting a lot without scoring, to heat up.</div>
-    <div><b>📊 Projections recalibrated</b>The highest projections fell back this season and the fringe did better, so each category is pulled toward its average by how much it regressed. Takeaways were put on today's scale.</div>
-  </div>
-  <div class="grp">Dynasty values</div>
-  <div class="feat">
-    <div><b>📉 Aging</b>Checked on ten NHL seasons: young players now climb out of replacement level, and 30+ players are no longer over-projected. Veteran goalies decline about twice as fast as the old curve said (twenty seasons).</div>
-    <div><b>📏 Floor and ceiling</b>Meant to hold 80% of outcomes; on ten seasons the old range held 47%. The new one holds 79%, so mid-level players' ranges are much wider.</div>
-    <div><b>🌱 Prospects</b>Draft-slot odds measured on all 2,551 picks of the 2005-2016 drafts. Scoring above the slot raises the odds, every year past 21 without a career lowers them, and goalies get their own odds from 261 real picks.</div>
-    <div><b>🩹 Long injuries</b>A long absence goes to IR in our league and the manager adds someone, so future seasons count those games at a replacement player's totals instead of an empty spot.</div>
-  </div>
-  <div class="grp">Tried and left out</div>
-  <p class="small">Home ice and the arena, back-to-backs, goalie starts against the opponent, and NHL EDGE skating and shot speed as predictors: each was measured (most are real effects), but none made the odds better on this season's matchups, so none changes a number. The B2B badge in the Schedule Tools goalie planner shows the measured effect.</p>
-  <div class="note">Projections and odds are still estimates. <b>Rules &amp; Methods</b> in the app shows every formula, and <b>Model Scorecard</b> tracks how the matchup odds are doing week by week.</div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>22</span></div>
-</section>
-
-<!-- ============================ ALERTS -->
-<section class="page">
-  <div class="kicker">Optional</div>
-  <h2>Alerts: only if you want them</h2>
-  <p class="lede">Nothing gets posted in the league chat. Each person opts in for their own team, picks how, and can stop any time.</p>
-  <img class="shot" src="{{img:alerts}}" style="width:84%;margin:0 auto">
-  <div class="cap" style="text-align:center">🔔 Alerts page: pick your team, then tap to subscribe.</div>
-  <div class="row">
-    <div><h3>📱 Phone push</h3><p>Free <b>ntfy</b> app, no account. Tap <b>Subscribe</b>, then <b>Send a test</b>. Get your lineup check before every lock, plus notes when your roster changes, a player gets hurt, a prospect nears graduation, or the trade deadline is a day away.</p></div>
-    <div><h3>🗓️ Calendar</h3><p><b>Add to Google Calendar</b> or subscribe on Apple/Outlook: every lineup lock of the season with your opponent and a reminder. It keeps itself up to date.</p></div>
-    <div><h3>✉️ Weekly email</h3><p>A Monday-morning digest: matchups and odds, lineup watch, standings, graduations and moves. Tap <b>Sign me up</b> and send the ready-made email; reply "unsubscribe" to stop.</p></div>
-  </div>
-  <div class="row" style="margin-top:8px">
-    <div>
-      <div class="kicker">Example lineup reminder</div>
-      <div style="background:#0d1117;color:#e6edf3;border-radius:14px;padding:11px 14px;font-size:8.8pt;box-shadow:0 6px 18px rgba(13,17,23,.25)">
-        <div style="display:flex;justify-content:space-between;color:#8b949e;font-size:7.6pt;margin-bottom:3px"><span>🏒 ntfy · dynastypuck</span><span>2:00 PM</span></div>
-        <b style="font-size:9.6pt">Week 1 locks Tue 5:00 PM ET</b><br>
-        vs TommyG1095 · your Fantrax lineup projects 8.4 of 15 cats (optimal 8.8).<br>
-        Start: Artyom Levshunov (Bench), Easton Cowan (Minors), John Gibson (Bench).<br>
-        Sit: Yaroslav Askarov, Dylan Cozens, Simon Edvinsson.
-      </div>
-      <div class="cap">Built from the lineup actually set in Fantrax a few hours before the lock (this example: Milwaukee Musketeers, week 1).</div>
-    </div>
-    <div>
-      <div class="note" style="margin-top:18px"><b>Privacy:</b> phone topics only carry lineup and roster notes that are already on the site. Email addresses stay private in the league inbox and are never published; reply "unsubscribe" to stop. Calendar feeds hold only lock times and opponents.</div>
-    </div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>23</span></div>
-</section>
-
-<!-- ============================ PLAYERS -->
-<section class="page">
-  <div class="kicker">Players</div>
-  <h2>Every player, valued for our categories</h2>
-  <p class="lede">Values are built for our 15 categories and weekly lock, not generic points. <b>WAR</b> = category wins above a replacement player; <b>Dynasty value</b> = wins over 7 seasons net of cap cost, with our contract rules applied.</p>
-  <img class="shot" src="{{img:player}}">
-  <div class="cap">Player card: 2025-26 vs 2026-27 projection by category (with percentiles), dynasty outlook by season with the contract path, career by league, NHL history, injuries and line/PP role. Once games start it shows this season's stats and a rest-of-season projection.</div>
-  <div class="row">
-    <div><img class="shot" src="{{img:fa}}"><div class="cap">🛒 Free Agents: every unowned player ranked by fit for your team.</div></div>
-    <div>
-      <ul>
-        <li><b>Players</b>: search, sort and filter all ~1,250 players; export CSV.</li>
-        <li><b>Free Agents</b>: best adds for <i>your</i> categories, waivers flagged.</li>
-        <li><b>Compare</b>: up to four players side by side (＋ Compare on any card).</li>
-        <li><b>Leaderboards</b>: best contracts, dynasty value, prospect pools, roster ages.</li>
-        <li>Tk and Cor (Fantrax projects them as 0) are projected by the app from NHL data.</li>
-      </ul>
-    </div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>24</span></div>
-</section>
-
-<!-- ============================ TRADES -->
-<section class="page">
-  <div class="kicker">Trades</div>
-  <h2>Build, balance and grade trades</h2>
-  <div class="row" style="margin-top:8px">
-    <div style="flex:1.3"><img class="shot" src="{{img:trade}}"><div class="cap">🔁 Trade Machine: 2-4 teams; players, draft picks and cap space. Shows value under different "lenses" (the model, the league's own trading tendencies, or your own weights for cap, patience, picks and win-now), the category impact this season, playoff odds before and after, cap after the trade, and a "balance it" suggestion. Share a link to any trade.</div></div>
-    <div>
-      <ul>
-        <li><b>Team context</b>: a contender and a rebuilding team value the same player differently. Every trade shows what it's worth to <i>each</i> team: roster fit (depth, positions, categories) × how much this season matters to them.</li>
-        <li><b>Trade Finder</b>: "who could I get for X?" and "what would it take to get Y?", ranked by deals that help both sides.</li>
-        <li><b>League lens</b>: fitted to our 17 real trades, so you can see how <i>this league</i> tends to value picks, youth and cap.</li>
-        <li><b>Trade History</b> grades every league trade; the <b>Trade Value Chart</b> puts every player and pick on one scale; <b>Draft Picks</b> shows who owns every 2027-2029 pick.</li>
-      </ul>
-      <img class="shot" src="{{img:tradectx}}" style="margin-top:6px"><div class="cap">Team context: the same deal for a contender (×3.2 win-now weight) and a rebuilding team.</div>
-    </div>
-  </div>
-  <div class="row">
-    <div><img class="shot" src="{{img:strategy}}"><div class="cap">🧭 Trade strategy (Team Hub): contender, bubble or not contending, plus buy targets or sell candidates with the best buyer.</div></div>
-    <div><img class="shot" src="{{img:personas}}"><div class="cap">🧠 GM trade personas (Trade History): who buys now, who stockpiles picks.</div></div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>25</span></div>
-</section>
-
-<!-- ============================ CAP -->
-<section class="page">
-  <div class="kicker">Contracts & cap</div>
-  <h2>Cap, penalties and every contract decision</h2>
-  <img class="shot" src="{{img:cap}}">
-  <div class="cap">💰 Contracts & Cap: committed salary by season against each season's cap, bargains vs overpays, expiring deals with what happens next (ELC up, RFA, or UFA), a contract option calculator and a dead-cap calculator.</div>
-  <div class="row">
-    <div><img class="shot" src="{{img:decision}}"><div class="cap">Next contract decision (on every player card): every league option priced, with the model's pick, and the projected auction price if he's let go.</div></div>
-    <div>
-      <img class="shot" src="{{img:penalties}}"><div class="cap">Cap hit penalties, included in everyone's cap space.</div>
-      <h3>📅 Offseason Planner</h3>
-      <p>Your roster season by season: who is signed, which MNR players need an ELC (1 or 2 years, your choice), every re-sign as a what-if, and the cap space and roster spots it leaves. Plus the league's contracts by season, and next summer's decisions with a priced preview of the UFA auction.</p>
-    </div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>26</span></div>
-</section>
-
-<!-- ============================ AUCTION -->
-<section class="page">
-  <div class="kicker">Next summer</div>
-  <h2>🔨 Auction War Room</h2>
-  <p class="lede">Get ready for the 2027 UFA auction: every team's budget, the whole player pool with projected prices, and a plan for your team.</p>
-  <img class="shot" src="{{img:auction}}">
-  <div class="cap">Budgets and max bids for all 14 teams, targets that fit your team and your budget, "nominate early" ideas to drain rivals' cap, your hometown-discount players, and the pool with prices and the contract length each price implies.</div>
-  <div class="row">
-    <div><h3>How prices are projected</h3><p>Calibrated on this summer's auction (62 signings, $147.9M spent). Owners paid about 3-4× more per projected win for players under 27, so prices follow each player's next three seasons. They also scale with how much cap space the league will have next summer. Treat them as a guide; the 2026 auction had no true stars.</p></div>
-    <div><h3>During the auction</h3><p>Tap <b>Mark sold</b> as players go: budgets update and the remaining prices re-adjust to the money and talent left. The <b>hometown discount</b> (10% off for the team that held a player from the trade deadline to season's end) is shown for every player.</p></div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>27</span></div>
-</section>
-
-<section class="page">
-  <div class="kicker">Prospects & drafts</div>
-  <h2>Prospect Radar: who is rising, who is falling, and why</h2>
-  <p class="lede">Every prospect is re-scored each night from his games in every league, NHL to junior to Europe, and news about him is collected from around the web. The Radar shows what changed and the reason.</p>
-  <img class="shot" src="{{img:radar}}">
-  <div class="cap">📡 Stock watch: the biggest risers and fallers over 7, 14 or 30 days or the whole season. Under each name is what changed: games and points in that stretch, a new NHL projection, a call-up, an injury.</div>
-  <div class="row">
-    <div style="flex:1.3"><img class="shot" src="{{img:radarreport}}"><div class="cap">A report for every prospect: value over time, every input behind the number, this season's lines, recent form and headlines.</div></div>
-    <div>
-      <h3 style="margin-top:0">What's in it</h3>
-      <ul>
-        <li><b>One scale for everyone</b>: your MNR players, unowned prospects, and 2026 NHL draft picks Fantrax hasn't added yet (names for the next rookie draft).</li>
-        <li><b>Rankings</b>: this season's line in every league, NHL-equivalent scoring this year vs last, the last 14 days, and a trend line.</li>
-        <li><b>Hot hands</b>: the best scoring pace over the stretch, translated to NHL terms so leagues compare.</li>
-        <li><b>News wire</b>: headlines from NHL.com and about 47 public feeds, filed under each player and tagged call-up, sent down or injury. Filter to your own team.</li>
-      </ul>
-      <div class="note">The ranking is a model estimate from games played; headlines never change a number. Your own prospects' week is also on the Team Hub.</div>
-    </div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>28</span></div>
-</section>
-
-<!-- ============================ PROSPECTS -->
-<section class="page">
-  <div class="kicker">Prospects & drafts</div>
-  <h2>Graduations, boards and a mock draft</h2>
-  <div class="row" style="margin-top:8px">
-    <div><img class="shot" src="{{img:prospects}}"><div class="cap">🌱 Prospects & MNR: every MNR player's career GP, projected graduation week and date, and team pipelines.</div></div>
-    <div><img class="shot" src="{{img:board2027}}"><div class="cap">🎯 Draft Center: the 2027 class on Tankathon's live board, re-checked nightly (risers, fallers, this season's stats, headlines, a report per player); the 2026 class this season; our league drafts; 2028-29 watch lists.</div></div>
-  </div>
-  <img class="shot" src="{{img:mock}}">
-  <div class="cap">🧪 Mock Draft: the 2027 league draft in projected order (traded picks go to their owners). Star players into your queue, check the odds each one is still there at your next pick, then draft; grades at the end and results to paste in the chat.</div>
-  <div class="note"><b>Graduation rule refresher:</b> an MNR player graduates at 84 career NHL games (42 for goalies). He stays at $0 for the rest of that season and signs a $1.5M ELC (or is released) in the offseason. Graduating on your active roster locks him there; graduating in the minors he can stay down, but once promoted he can't go back.</div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>29</span></div>
-</section>
-
-<!-- ============================ FUN -->
-<section class="page">
-  <div class="kicker">Just for fun</div>
-  <h2>Awards race, Team Wrapped and contention windows</h2>
-  <p class="lede">Bragging rights, backed by numbers. Everything here fills in with real results as the season goes.</p>
-  <img class="shot" src="{{img:awards}}">
-  <div class="cap">🎁 Awards race: MVP, contract of the year, rookie of the year, trade of the year, pickup of the year and a luck meter (category wins vs what was expected), plus 🎁 Team Wrapped, a season recap card for any team.</div>
-  <div class="row">
-    <div><img class="shot" src="{{img:windows}}"><div class="cap">🪟 Contention windows: who is really contending (title odds and win-now weight), each roster's projected strength season by season, and a strategy for every team.</div></div>
-    <div><img class="shot" src="{{img:wrapped}}"><div class="cap">🎁 Team Wrapped for one team: record, MVP, best bargain, top prospect, trades, moves, cap and luck.</div>
-      <div class="tip">Share a team's Wrapped card or any trade idea with a link: the address bar always holds the exact view.</div></div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>30</span></div>
-</section>
-
-<!-- ============================ RULES -->
-<section class="page">
-  <div class="kicker">Cheat sheet</div>
-  <h2>League rules, as the app uses them</h2>
-  <p class="lede">Every number in the app follows these. The commissioner keeps them in one settings file, so they stay current.</p>
-  <table class="rules">
-    <tr><td>Scoring</td><td>15 weekly head-to-head categories. Skaters: Pt-D (points by defensemen), G, A, 2G+A, PIM, SOG, STP, Hit, Blk, Tk, Cor. Goalies: W, GAA (lower wins), SV%, SHO. Standings = total category W-L-T.</td></tr>
-    <tr><td>Lineups</td><td>Lock weekly when the Fantrax scoring period starts. 12 F / 6 D / 2 G starters + 3 bench. MNR players can be started.</td></tr>
-    <tr><td>Goalie minimum</td><td>Fewer than 2 goalie games in a week loses GAA and SV% (how Fantrax scores it; wins and shutouts count as played).</td></tr>
-    <tr><td>Playoffs</td><td>8 teams, no byes, weeks 25-27 (Mar 22 - Apr 10, 2027). Division winners are seeds 1-2, then by record. 1v8, 4v5, 3v6, 2v7.</td></tr>
-    <tr><td>Salary cap</td><td>$104M (2026-27), $113.5M (2027-28), $127.5M projected for 2028-29 (NHL's estimate). Contracts: BID, RFA1, ELC1 ($1.5M), MNR ($0), FA.</td></tr>
-    <tr><td>MNR graduation</td><td>84 career NHL GP (skaters) / 42 (goalies). Stays $0 the rest of that season; ELC ($1.5M, 1 or 2 years) or release in the offseason. Active-roster graduates can't be sent down.</td></tr>
-    <tr><td>When an ELC is up</td><td>Release, or re-sign: 2 yrs $2.5M · 3 yrs $4.0M · 4 yrs $5.5M · 5 yrs $7.0M · 6 yrs $9.0M · or one more ELC year at $1.75M (then UFA).</td></tr>
-    <tr><td>Post-ELC RFA</td><td>Under 27 on June 30: re-sign 2-6 years at 1.5× (2-4 yrs) or 1.75× (5-6 yrs) of the base; the base can't go down. Offer sheets allowed (offers or trade packages for his rights). 27+: UFA auction.</td></tr>
-    <tr><td>RFA on an auction contract</td><td>BID and RFA1 players use the league formula (S = salary): 1 yr S+1 · 2 yrs 1.5S+1 · 3 yrs 1.5S+2 · 4 yrs 1.5S+3 · 5 yrs 1.75S+4 · 6 yrs 1.75S+5 ($M; 2027 numbers not final).</td></tr>
-    <tr><td>UFA auction</td><td>The winning bid sets the term: $1-2.9M 1 yr · $3-4.4M 2 · $4.5-7.4M 3 · $7.5-9.9M 4 · $10-13.9M 5 · $14M+ 6.</td></tr>
-    <tr><td>Trade deadline</td><td>Friday, Jan 29, 2027 at 11:59 PM ET.</td></tr>
-    <tr><td>Hometown discount</td><td>The team that had the player on its roster without a break from the trade deadline until he became a free agent pays 10% less than its winning bid (the bid still sets the term).</td></tr>
-    <tr><td>Injured reserve</td><td>A player in an IR slot in Fantrax doesn't count against this season's cap. Activating him puts his salary back on it.</td></tr>
-    <tr><td>Minors</td><td>Only the active roster (Active and Bench slots) counts against this season's cap: a salaried player in a Minors slot doesn't until he is promoted (commissioner, Nov 13). Future seasons count every contract.</td></tr>
-    <tr><td>Dead cap</td><td>Dropping a BID, RFA1 or ELC contract keeps 50% of the salary for every remaining year. Dropping an FA contract is free.</td></tr>
-    <tr><td>League draft</td><td>3 rounds. Reverse standings: worst record picks 1st, champion 14th. Picks exist through 2029; a year is added after each draft.</td></tr>
-  </table>
-  <div class="grp" style="margin-top:14px">Key dates</div>
-  <div class="row" style="font-size:9pt">
-    <div><b>Tue Sep 29, 5:00 PM ET</b><br>Week 1 lineups lock</div>
-    <div><b>Weeks 1-24</b><br>Regular season (week 19 is two weeks, Feb 1-14)</div>
-    <div><b>Jan 29, 2027, 11:59 PM ET</b><br>Trade deadline</div>
-    <div><b>Mar 22 - Apr 10, 2027</b><br>Playoffs (3 rounds)</div>
-    <div><b>Summer 2027</b><br>ELC/RFA decisions, UFA auction, league draft</div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide</span><span>31</span></div>
-</section>
-
-<!-- ============================ BACK -->
-<section class="page back">
-  <div class="kicker" style="color:#ffb77a">How it works</div>
-  <h2>Where the numbers come from</h2>
-  <div class="row" style="margin-top:10px">
-    <div>
-      <p><b>Fantrax</b> (live): rosters, contracts, salaries, lineup slots, standings, divisions, draft picks. Fantrax is always the official record.</p>
-      <p><b>NHL public data</b>: stats, career games and schedules every night (84 games, real games per fantasy week); every game log, the NHL standings and team stats, and the 32 rosters (call-ups and send-downs); live box scores, play-by-play and shift charts during games for the scoreboard; every prospect's season line in every league. Past seasons and drafts (2005 on) for the model checks.</p>
-      <p><b>Projections</b>: Fantrax's 2026-27 projections, with Takeaways and Corsi projected by the app, blended with real stats once games start.</p>
-      <p><b>Research</b>: injuries and line combinations from Daily Faceoff; draft boards from public rankings; prospect headlines from NHL.com and about 47 public news feeds; the league's contract sheet and trade history.</p>
-    </div>
-    <div>
-      <p><b>Values</b>: WAR = expected category wins above a replacement player. Dynasty value adds up to 7 seasons with age curves, our contract rules and cap cost.</p>
-      <p><b>Simulations</b>: every weekly matchup is simulated category by category (goalie minimum included) on the real schedule, thousands of times.</p>
-      <div class="note">Projections and odds are estimates, not facts. The <b>Rules & Methods</b> page in the app explains every formula, and <b>Data & Updates</b> shows the sync status and lets you export anything to CSV.</div>
-    </div>
-  </div>
-  <div class="row" style="margin-top:22px; align-items:center">
-    <div class="phones" style="flex:0 0 auto; justify-content:flex-start"><img src="{{img:phone_home}}" style="width:1.75in;border-color:#30363d"><img src="{{img:phone_team}}" style="width:1.75in;border-color:#30363d"></div>
-    <div>
-      <div class="kicker" style="color:#ffb77a">Made for your phone</div>
-      <p style="color:#b1bac4">Every page works on a phone. Add it to your home screen and it opens like an app.</p>
-      <img class="qr" src="{{qr}}" style="margin:8px 0 10px">
-      <div class="kicker" style="color:#ffb77a">Scan or tap</div>
-      <a class="url" style="display:inline-block;white-space:nowrap;font-size:12pt;font-weight:800;background:linear-gradient(90deg,#f0883e,#d9632a);padding:9px 16px;border-radius:10px" href="{{site}}">gavinpastreich.github.io/dynasty-puck</a>
-      <p style="margin-top:12px;color:#b1bac4">Free, no login, no ads. Your team pick and settings stay on your device. Questions or ideas? Ask the commissioner.</p>
-    </div>
-  </div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>32</span></div>
+  <div class="top"><div class="kicker">For the arguments</div><h1>Our rules, as HQ counts them</h1><p>The commissioner keeps them in one file, so every page follows a change. The full text is on the site, under Rules &amp; Methods.</p></div>
+  <div class="b"><table class="r">{{rules}}</table></div>
+  <div class="b"><h2>Dates</h2><table class="r">{{dates}}</table></div>
+  <div class="b"><h2>Where the numbers come from</h2>
+    <p><b>Fantrax</b> for rosters, contracts and standings, and it's always the official record. The <b>NHL</b> for stats and schedules. Daily Faceoff for lines and injuries, MoneyPuck.com for shot quality, public rankings for the draft. Everything is rebuilt each night, and scores and rosters during games.</p>
+    <p>Projections and odds are estimates. The [[scorecard|Model Scorecard]] shows how they've done so far. Something looks wrong? Tell the commissioner.</p></div>
+  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>7</span></div>
 </section>
 </body>
 </html>

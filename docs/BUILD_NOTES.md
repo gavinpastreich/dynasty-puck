@@ -150,15 +150,16 @@ Contract rules from the commissioner (2026-09-26, with screenshots of the consti
   post-ELC players. Numbers for 2027 not final; commissioner: base them on this past summer's (+$1M) formula.
 
 ## League guide PDF (assets/Dynasty-Puck-HQ-Guide.pdf)
-Regenerate after big changes: `node tools/guide/shoot.js <work>/shots [names...]` (outside the season the 'live' shot
-needs a temporary `DP_SCORE_TEST=2026-03-02:2026-03-05:7` build, restored afterwards), then
-`python3 tools/guide/build_guide.py <work> --font Inter-latin.woff2`. Text lives in tools/guide/guide.html (32 pages;
-footers are numbered by hand). Shot options: `card` (heading text), `sel` (any element), `para` (one paragraph, found by
-its text), `w`/`h` (window), `clickFirst`, `routeFn` (a JS expression run in the page that returns the route, for shots
-that need a particular player). Images are downsized to 1400 px (phones 800) at JPEG quality 74, about 11.6 MB in all.
-Last rebuilt 2026-12-12: "New this season" is now pages 5-22 (game logs and splits, streaks and whether they carry on,
-NHL Standings, injury absences, the Trade Finder punt lens, past-prospect comps, the source check, and a page on every
-model test and what changed). Linked from the site menu.
+Rewritten 2026-12-23 for the new menu: seven tall pages (6 x 13.3 in, like the auction guide) that read on a phone, in place of
+32 Letter pages. Rebuild it after a change to the menu, the rules or the look: `python3 tools/guide/build_guide.py` (about a
+minute; `--work DIR --no-shots` for the text only).
+- Text: `tools/guide/guide.html`. `[[race|Playoff Race]]` is a link to that page. The build stops if the site has no page of
+  that name there, and `moved_check.js` checks the same on every push.
+- Pictures: `tools/guide/shoot.js`, one card of the site each, at a phone's width, cut to `h` pixels from `y` down. After a change
+  of a card's layout look at the bottom edges once and move `h` to the end of a row. `node tools/guide/shoot.js <dir> race cap`
+  takes only those.
+- Rules, dates and the list of moved pages come from the site (`facts.json`), so a change in config/league.json reaches the guide
+  with the next build.
 
 Scoreboard + weekly history (2026-11-09):
 - Bug: the Live Scoreboard was empty all season. `week_scoreboard` looked for weeks whose lock time had passed, but
