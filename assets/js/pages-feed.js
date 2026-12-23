@@ -44,7 +44,7 @@
     var L = opt.lines;
     if (L && L.events) {
       var lm = {};
-      DP.lineEvents(L, opt.lineDays || 200).forEach(function (e) {
+      DP.lineEvents(L, opt.lineDays || 400).forEach(function (e) {
         if (!e.p) return;
         var t = e.p.gm || (PROMO(e) ? 'FA' : null); if (!t) return;
         var k = e.d + '|' + t; (lm[k] = lm[k] || { d: e.d, t: t, ev: [] }).ev.push(e);

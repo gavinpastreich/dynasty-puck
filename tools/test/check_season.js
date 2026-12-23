@@ -485,15 +485,18 @@ ok(net('B').length === 1 && net('B')[0].from === '' && net('B')[0].to === 'PP1' 
 ok(!net('C').length, 'line net: F2 -> F1 over the window is a shuffle inside the top six');
 ok(net('D').length === 1 && !net('D')[0].up, 'line net: G1 -> G2 is a demotion');
 if (LG && LG.events.length) {
+  const lastD = LG.events[LG.events.length - 1].d, on = (n, fn) => { DP.nowOverride = new Date(Date.parse(lastD + 'T17:00:00Z') + n * 864e5).toISOString(); try { return fn(); } finally { delete DP.nowOverride; } };
   [3, 7, 30].forEach((d) => {
-    const ev = DP.lineEvents(LG, d), last = LG.events[LG.events.length - 1].d;
-    ok(ev.every((e) => (Date.parse(last) - Date.parse(e.d)) / 864e5 < d), `lines: the ${d}-day window`);
+    const ev = on(0, () => DP.lineEvents(LG, d)), gone = (e) => (Date.parse(lastD) - Date.parse(e.d)) / 864e5;
+    ok(ev.length && ev.every((e) => gone(e) < d) && ev.length === LG.events.filter((e) => gone(e) < d).length, `lines: the ${d}-day window`);
+    // two quiet days later (no games over Christmas) the window has moved on by two, and in the end it is empty
+    ok(on(2, () => DP.lineEvents(LG, d)).length === LG.events.filter((e) => gone(e) < d - 2).length && !on(d, () => DP.lineEvents(LG, d)).length, `lines: the last ${d} days count back from today, not from the last change`);
     ok(ev.filter((e) => e.p).every((e) => U.esc(e.p.n).length && (e.p.nt || e.p.t || e.t)), `lines ${d}d: matched players`);
     const nt = DP.lineNet(ev.filter((e) => e.p));
     ok(nt.every((e) => e.from !== e.to), `lines ${d}d: every net row is a real move`);
   });
   { // Daily Faceoff writes some first names another way (Ben Kindel is Fantrax's Benjamin Kindel): the move is still that player's, and never another's
-    const mk = (n, t, k, to) => DP.lineEvents({ events: [{ d: '2026-12-01', t, n, k, from: null, to, up: true }] }, 3)[0].p;
+    const mk = (n, t, k, to) => DP.lineEvents({ events: [{ d: '2026-12-01', t, n, k, from: null, to, up: true }] }, 400)[0].p;
     const one = E.P.filter((p) => !p.G && p.nt && p.pos !== 'D' && /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(p.n)).find((p) => E.P.filter((x) => (x.nt || x.t) === p.nt && x.n.split(' ').pop() === p.n.split(' ').pop()).length === 1);
     const odd = one.n[0] + 'zz ' + one.n.split(' ')[1];
     ok(mk(odd, one.nt, 'line', 'F1') === one && mk(odd, one.nt, 'pp', 'PP1') === one, `lines: ${odd} on the depth chart is ${one.n}`);
@@ -501,7 +504,7 @@ if (LG && LG.events.length) {
     const all = DP.lineEvents(LG, 400), lost = new Set(all.filter((e) => !e.p && E.P.some((p) => (p.nt || p.t) === e.t && p.dep && p.n.split(' ').pop() === e.n.split(' ').pop() && p.n[0] === e.n[0])).map((e) => e.n));
     ok(lost.size <= 2, 'lines: nobody on the depth charts loses his moves to a spelling (' + [...lost].join(', ') + ')');
   }
-  const m7 = DP.lineEvents(LG, 7), hit = m7.filter((e) => e.p).length;
+  const m7 = on(0, () => DP.lineEvents(LG, 7)), hit = m7.filter((e) => e.p).length;
   ok(hit >= m7.length * 0.5, `lines: most names match a player in the pool (${hit}/${m7.length})`);
 }
 
