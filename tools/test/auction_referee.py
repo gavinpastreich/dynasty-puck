@@ -347,15 +347,16 @@ class Referee:
 
     def set_max(self, t, pid, amt, now):
         self.set_in.setdefault((t, pid), self.maxes.get((t, pid)))
-        self.maxes[(t, pid)] = [amt, now]
+        if self.maxes.get((t, pid), [None])[0] != amt:          # (the same max sent again was still made when it was made)
+            self.maxes[(t, pid)] = [amt, now]
 
     def extend(self, l, now):
         """a new high bid leaves at least so long on the clock, or adds so long to it (up to the most a clock can hold)"""
         s, N = self.set, self.nights
         ext = s['extSecs'] * 1000
-        if not ext:
-            return
         if s['extMode'] == 'add':
+            if not ext:
+                return
             has = max(0, N.between(now, l.ends))
             new = has + ext
             if s['extMax']:
@@ -401,10 +402,10 @@ class Referee:
         else:
             l.tok = None
             self.quiet = 0
-            if self.turn and self.turn['t'] != t:
-                self.turn['ends'] = self.turn_ends(now)     # the commissioner put him up for another team: the turn stays, with its whole time (OPEN)
-            else:
+            if self.turn and self.turn['t'] == t:
                 self.next_turn(t, now)
+            elif self.turn:
+                self.turn['ends'] = self.turn_ends(now)     # the commissioner put him up for another team: the turn stays, with its whole time (OPEN)
         return l
 
     def next_turn(self, after, now):
@@ -422,7 +423,6 @@ class Referee:
                     self.paused['turn'] = 0
                 return
         self.turn = None
-        self.last = after
 
     def turn_ends(self, now):
         return self.nights.add(now, self.set['nomSecs'] * 1000) if self.set['nomSecs'] and not self.full() and not self.paused else 0
@@ -473,8 +473,9 @@ class Referee:
             self.maxes.pop((t, l.pid), None)
         if self.set['nomMode'] == 'tokens' and l.tok is not None:
             to = l.by if self.set['tokenTo'] == 'winner' else l.tok
+            self.sales[-1]['owed'] = to if self.owe.get(to) else None       # (it goes to settle a nomination the team owes: with the sale reopened it owes it again)
+            self.sales[-1]['tok'] = None if self.owe.get(to) else to
             self.give_tok(to)
-            self.sales[-1]['tok'] = to
 
     def turns(self, now):
         if self.set['nomMode'] != 'turns' or self.paused:
@@ -611,6 +612,12 @@ class Referee:
                 self.pool[c['id']] = {'id': c['id'], 'n': c.get('n'), 'htd': c.get('htd') or None}
         else:
             self.pool.pop(c['id'], None)
+            self.forget(c['id'])
+
+    def forget(self, pid):
+        """nobody can bid on him any more: the maxes on him go"""
+        for t in self.teams:
+            self.maxes.pop((t, pid), None)
 
     # ---- the moves
     def apply(self, r):
@@ -679,14 +686,17 @@ class Referee:
         l.bid, l.by, l.since = amt, t, now
         if mx and mx > amt:
             self.set_max(t, l.pid, mx, now)
-        elif (t, l.pid) in self.maxes and (mx or amt > self.maxes[(t, l.pid)][0]):      # a bid over its own max: that max is used up (and one no higher than the bid it comes with is just the bid)
+        elif (t, l.pid) in self.maxes and (amt > self.maxes[(t, l.pid)][0] or (mx and mx < self.maxes[(t, l.pid)][0])):      # a bid over its own max: that max is used up (and one no higher than the bid it comes with is just the bid)
             self.set_in.setdefault((t, l.pid), self.maxes.pop((t, l.pid)))
         self.changed(l, now, was)
         self.settle(now)
 
     def do_bid(self, a, by, now):
         self.open_now(now)
-        self.bid(by['t'], self.lot(a['lot']), a['amt'], now, a.get('max'))
+        l = self.lot(a['lot'])
+        if a.get('pid') not in (None, l.pid):
+            raise No('meant for somebody else')
+        self.bid(by['t'], l, a['amt'], now, a.get('max') or None)
 
     def do_cm_bid(self, a, by, now):
         self.open_now(now)
@@ -699,7 +709,7 @@ class Referee:
         if self.sale_of(pid):
             raise No('sold')
         l = self.lot_of(pid)
-        if l:
+        if l and not (a.get('auto') and not amt):       # (the server takes a computer's maxes off when its team's manager signs in, also in a pause)
             self.open_now(now)
             self.awake(now)
             if l.ends <= now:
@@ -718,7 +728,7 @@ class Referee:
         self.set_max(t, pid, amt, now)
 
     def do_nominate(self, a, by, now, cm=False):
-        t, pid, amt, mx = a['team'] if cm else by['t'], a['pid'], a['amt'], a.get('max')
+        t, pid, amt, mx = a['team'] if cm else by['t'], a['pid'], a['amt'], a.get('max') or None
         self.open_now(now)
         if not cm:
             self.awake(now)
@@ -758,13 +768,17 @@ class Referee:
     def do_queue(self, a, by, now):
         items = {}          # each player once; one who is sold already isn't kept
         for it in a.get('items') or []:
-            if it['pid'] in items or self.sale_of(it['pid']) or (it['pid'] not in self.pool and it['pid'] in {c['pid'] for c in self.calls.values()}):
+            if it['pid'] not in self.pool:
+                if it['pid'] in self.calls:
+                    continue
+                raise No('nobody by that name')
+            if it['pid'] in items or self.sale_of(it['pid']):
                 continue
-            if it.get('amt'):
+            if it.get('amt') is not None:
                 self.money_ok(it['amt'])
                 if it['amt'] < self.set['minBid']:
                     raise No('under the minimum')
-            items[it['pid']] = dict(it)
+            items[it['pid']] = {'pid': it['pid'], 'amt': it['amt'] if it.get('amt') != self.set['minBid'] else None} if it.get('amt') else {'pid': it['pid']}
         self.queues[by['t']] = {'on': a.get('on') or '', 'items': list(items.values())}
 
     # ---- the commissioner
@@ -778,10 +792,9 @@ class Referee:
     def do_cm_pause(self, a, by, now):
         if self.status == 'done':
             raise No('over')
-        if self.paused and not a.get('auto'):
+        if self.paused:
             raise No('paused already')
-        if not self.paused:
-            self.pause(now)         # (after an outage the pause is written down for the moment the server went away)
+        self.pause(now)             # (after an outage the pause is written down for the moment the server went away)
 
     def do_cm_resume(self, a, by, now):
         if not self.paused:
@@ -935,7 +948,10 @@ class Referee:
             self.fresh_clock(l, now)
             self.empty = 0
             who = s['tok']
-            if not who and self.set['nomMode'] == 'tokens' and s.get('nom') and not l.spent:        # (a sale from before a change to tokens counts as one up too)
+            if s.get('owed'):
+                self.owe[s['owed']] = self.owe.get(s['owed'], 0) + 1
+                l.tok = l.nom
+            elif not who and self.set['nomMode'] == 'tokens' and s.get('nom') and not l.spent:        # (a sale from before a change to tokens counts as one up too)
                 who = s['by'] if self.set['tokenTo'] == 'winner' else s['nom']
             if who:
                 if self.tok[who] > 0:
@@ -948,11 +964,11 @@ class Referee:
 
     def do_cm_fixsale(self, a, by, now):
         s = self.sale(a['lot'])
-        t, amt = a.get('team') or s['by'], a.get('amt') or s['bid']
+        t, amt = a.get('team') or s['by'], s['bid'] if a.get('amt') is None else a['amt']
         if t == s['by'] and amt == s['bid']:
             raise No('nothing changed')
         s['off'] = True
-        if not a.get('force') and amt > self.most(t, s['pid']):
+        if not a.get('force') and (self.left(t) < 1 or amt > self.most(t, s['pid'])):
             s['off'] = False
             raise No('over what it can bid')
         self.n += 1
@@ -964,9 +980,9 @@ class Referee:
 
     def do_cm_assign(self, a, by, now):
         t, pid, amt = a['team'], a['pid'], a['amt']
-        if self.sale_of(pid) or self.lot_of(pid):
+        if pid not in self.pool or self.sale_of(pid) or self.lot_of(pid):
             raise No('not free')
-        if not a.get('force') and amt > self.most(t, pid):
+        if not a.get('force') and (self.left(t) < 1 or amt > self.most(t, pid)):
             raise No('over what it can bid')
         self.n += 1
         self.sales.append({'id': 'L%d' % self.n, 'pid': pid, 'by': t, 'bid': amt, 'pay': self.pay(t, pid, amt), 'term': self.years(amt), 'at': now,
@@ -987,36 +1003,44 @@ class Referee:
         self.order = list(a['order'])
 
     def do_cm_team(self, a, by, now):
-        t = a['team']
-        x = self.teams[t]
-        keep = json.loads(json.dumps(x))
-        rooms = self.rooms(t)
-        had = self.budget(t), self.teams[t]['spots'], x.get('cap') and [[at(x['cap'][k], i) for i in range(12)] for k in ('com', 'adj')]
-        if 'budget' in a and a['budget'] is not None:
+        """each part has to fit what the team has won and leads (its money always, its spots and a later season only when it gets worse)"""
+        t, ask = a['team'], not a.get('force')
+        x, was, changed = self.teams[t], json.dumps(self.teams[t]), False
+        sheet = lambda: [[at(x['cap'].get(k) or [], i) for i in range(12)] for k in ('com', 'adj')] if x.get('cap') else None
+        def no(why):
+            self.teams[t] = json.loads(was)
+            raise No(why)
+        if a.get('spots') is not None and a['spots'] != x['spots']:
+            old, x['spots'], changed = x['spots'], a['spots'], True
+            if ask and self.left(t) < 0 and x['spots'] < old:
+                no('it has won and leads more players than that')
+        if a.get('cap'):
+            rooms, old = self.rooms(t), sheet()
+            x['cap'] = dict(x.get('cap') or {'com': [], 'adj': []}, **{k: list(a['cap'][k]) for k in ('com', 'adj') if a['cap'].get(k) is not None})
+            if sheet() != old:
+                changed = True
+                if ask and (self.money(t) < 0 or self.worse(t, rooms + [0] * 12)):
+                    no('it has won and leads more than that')
+        if a.get('budget') is not None:
+            changed = changed or a['budget'] != self.budget(t)
             if self.caps_on(t):
-                c = x['cap']['adj']
-                put(c, 0, a['budget'] - self.budget(t))
+                put(x['cap']['adj'], 0, a['budget'] - self.budget(t))
             else:
                 x['budget'] = a['budget']
-        if a.get('spots') is not None:
-            x['spots'] = a['spots']
-        if a.get('cap'):
-            for k in ('com', 'adj'):
-                if a['cap'].get(k) is not None:
-                    x['cap'][k] = list(a['cap'][k])
-        tok = a.get('tok')
-        if tok is not None and tok != self.tok[t]:
-            self.tok[t] = tok
-        elif had == (self.budget(t), x['spots'], x.get('cap') and [[at(x['cap'][k], i) for i in range(12)] for k in ('com', 'adj')]):
+            if ask and self.money(t) < 0:
+                no('it has won and leads more than that')
+        if a.get('tok') is not None and a['tok'] != self.tok[t]:
+            self.tok[t], changed = a['tok'], True
+            self.owe.pop(t, None)
+        if a.get('name') and a['name'].strip() != x.get('name'):
+            x['name'], changed = a['name'].strip(), True
+        if not changed:
             raise No('nothing changed')
-        if not a.get('force') and (((self.money(t) < 0 or self.worse(t, rooms)) and (a.get('cap') or a.get('budget') is not None)) or (self.left(t) < 0 and x['spots'] < had[1])):
-            self.teams[t] = keep
-            raise No('it has won and leads more than that')
 
     def do_cm_pool(self, a, by, now):
         if a.get('add'):
             p = dict(a['add'])
-            if p['id'] in self.pool:
+            if self.free(p['id']) or self.lot_of(p['id']) or self.sale_of(p['id']) or p['id'] in self.calls:
                 raise No('there already')
             self.pool[p['id']] = dict(p, added=1)
             return
@@ -1029,15 +1053,16 @@ class Referee:
             raise No('up for bids')
         p = self.pool[pid]
         if 'htd' in a:
-            if p.get('htd') == a['htd']:
+            if (p.get('htd') or None) == (a['htd'] or None):
                 raise No('nothing changed')
-            p['htd'], p['hand'] = a['htd'], 1
+            p['htd'], p['hand'] = a['htd'] or None, 1
             if pid in self.calls:
-                self.calls[pid]['htd'] = a['htd']
+                self.calls[pid]['htd'] = a['htd'] or None
         elif a.get('remove'):
             if p.get('out'):
                 raise No('out already')
             p['out'] = 1
+            self.forget(pid)
         elif a.get('restore'):
             if not p.get('out'):
                 raise No('in already')
@@ -1048,7 +1073,7 @@ class Referee:
         new = dict(old, **p)
         if new == old:
             raise No('nothing changed')
-        if old['lockRules'] and self.status != 'setup' and not a.get('force'):
+        if old['lockRules'] and self.status != 'setup' and not a.get('force') and any(new[k] != old.get(k) for k in p if k != 'name'):
             raise No('locked')
         lefts = {l.id: self.nights.between(now, l.ends) for l in self.lots}
         olds = [(b, self.nights.between(now, b['ends'])) for l in self.lots for b in l.back]
@@ -1077,14 +1102,15 @@ class Referee:
                 n = self.tok[t] - self.owe.get(t, 0) + new['nomPerTeam'] - old['nomPerTeam']
                 self.tok[t], self.owe[t] = max(0, n), max(0, -n)
         if self.status == 'live' and new['nomMode'] != old['nomMode']:
+            self.quiet, self.owe = 0, {}
             if new['nomMode'] == 'turns':
                 self.next_turn(self.order[-1], now)
             else:
                 self.turn = None
                 for t in self.teams:        # "how many each team can have up": the ones up already count
-                    self.tok[t] = max(0, new['nomPerTeam'] - sum(1 for l in self.lots if l.nom == t))
+                    self.tok[t] = max(0, new['nomPerTeam'] - sum(1 for l in self.lots if l.nom == t and not l.spent))
                 for l in self.lots:
-                    l.tok = l.nom
+                    l.tok = None if l.spent else l.nom
         if self.status == 'live' and new['nomMode'] == 'turns' and new['nomSecs'] != old['nomSecs'] and self.turn:
             self.turn['ends'] = self.turn_ends(now)
             if self.paused:
@@ -1100,6 +1126,8 @@ class Referee:
         c = self.calls.get(a['pid'])
         if not c or c['t'] != by['t'] or self.set['callsWho'] == 'cm' or (self.set['callsBy'] and now >= self.set['callsBy']):
             raise No('not its call')
+        if a['y'] == -1:
+            raise No('whether a prospect graduated is for the commissioner to say')
         self.do_cm_calls({'picks': [{'pid': a['pid'], 'y': a['y']}]}, by, now)
 
     def one_call(self, c, y, own):
@@ -1366,7 +1394,7 @@ def referee_folder(d):
     turned, turns = 0, {e['at']: e['t'] for e in S['log'] if e['k'] == 'turn'}
 
     def look(at):
-        for l in R.lots:
+        for l in R.lots + [x['lot'] for x in R.sales if x.get('lot') and not x['off']]:       # (one can get a bid and be sold in the same moment)
             if last.get(l.id) != (l.bid, l.by):
                 last[l.id] = mine[(l.id, at)] = (l.bid, l.by)
     last = {l.id: (l.bid, l.by) for l in R.lots}

@@ -243,7 +243,7 @@ Commissioner page; they aren't part of the auction's public history.
   long as a new high bid leaves on a clock (an hour at most), each team with an open spot and none left gets one.
 - Go back to a backup (**Server** → **Backups…**): each shows when it was made. Every open page follows, paused, and says which
   moment the auction was put back to; bids, maxes, nominations and sales after it don't count.
-- Edit the player pool: take a player out, put one back, add one who's missing, change the hometown discount.
+- Edit the player pool: take a player out (the maxes on him go), put one back, add one who's missing, change the hometown discount.
 - Post an announcement: every device says it at once, and it stays at the top of every auction page until that person presses
   "Got it" (on the Board, for ten minutes: nobody is at a TV to press it).
 

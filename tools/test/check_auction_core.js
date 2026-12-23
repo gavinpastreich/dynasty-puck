@@ -1007,6 +1007,8 @@ function mkCalls(o) {
     must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100, max: 870 }), w + 'A puts p1 up'); must(go(S, T0 + 1e3, 'B', Object.assign({ lot: 'L1', pid: 'p1' }, move)), w + 'B'); eq([S.lots[0].by, S.lots[0].bid], ['A', 300], w + 'A was first');
     const ends = S.lots[0].ends; must(go(S, T0 + 2e3, 'A', { type: 'max', pid: 'p1', amt: to }), w + 'A changes it'); eq([S.lots[0].by, S.lots[0].bid, S.lots[0].ends], ['A', 300, ends], w + 'A still leads');
   }));
+  // a sale entered at $0 still takes a spot
+  S = mk(); cm(T0, { type: 'cm.team', team: 'A', spots: 0 }); cm(T0, { type: 'cm.start' }); no(go(S, T0, null, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 0 }, 1), 'a full team: a $0 sale asks first', /no open roster spot left/); cm(T0, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 0, force: 1 });
   // open spots: a number under what the team has won asks first, unless it's better than what it had (HQ's rosters two over the limit, one dropped)
   S = mk(); cm(T0, { type: 'cm.team', team: 'A', spots: -2, force: 1 }); cm(T0, { type: 'cm.start' }); must(go(S, T0, null, { type: 'cm.team', team: 'A', spots: -1 }, 1), 'open spots: from two over to one over');
   no(go(S, T0, null, { type: 'cm.team', team: 'A', spots: -3 }, 1), 'open spots: further over asks first', /more than -3 open spots/);

@@ -17,13 +17,13 @@
    A failure is cut down to the few moves that cause it and printed with its seed.
    Usage: node tools/test/check_auction_random.js [--secs 40] [--seed N (that auction only)] [--from N] [--steps 220] [-v]
      --dump <folder> [--count 20]    only writes that many auctions down for the referee (auction_trace.js, auction_referee.py)
-     --plain                         without the moves added since (the last players at a set time): an auction kept by its number
+     --plain                         without the moves added since (the seldom ones, rare below; the last players at a set time): an auction kept by its number
    (GitHub runs it for five minutes with each push and starts from other auctions every time: RANDOM_SECS and RANDOM_FROM) */
 'use strict';
 const path = require('path');
 const A = require(process.env.DPA_CORE || path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? +process.argv[i + 1] : d; };
-const SECS = arg('--secs', +process.env.RANDOM_SECS || 40), ONE = arg('--seed', 0), FROM = arg('--from', +process.env.RANDOM_FROM || 1), STEPS = arg('--steps', 220), V = process.argv.indexOf('-v') > 0, PLAIN = process.argv.indexOf('--plain') > 0;
+const SECS = arg('--secs', +process.env.RANDOM_SECS || 40), ONE = arg('--seed', 0), FROM = arg('--from', +process.env.RANDOM_FROM || 1), STEPS = arg('--steps', 220), PLAIN = process.argv.includes('--plain'), V = process.argv.indexOf('-v') > 0;
 const M = 60e3, H = 3600e3, DAY = 24 * H, T0 = Date.UTC(2027, 6, 13, 16, 0);
 const J = JSON.stringify, cp = (x) => JSON.parse(J(x));
 function rng(seed) { let s = (seed * 2654435761) >>> 0; const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -111,6 +111,31 @@ function move(R, S, C) {
   return cm({ type: 'cm.settings', patch: P });
 }
 
+// now and then a move people seldom make: the same max sent twice, a max no higher than its bid, an edit form sent whole with one thing
+// changed (or nothing), fewer nominations than are out, two rules changed at once... (--plain leaves them out: the referee's settled auctions)
+function rare(R, S) {
+  const T = S.teams.map((x) => x.t), t = R.pick(T), x = A.team(S, t), L = S.lots.length ? R.pick(S.lots) : null, sold = S.done.filter((d) => !d.ret && !d.void), u = S.settings.unit || 1, st = S.settings, c = S.calls && R.pick(S.calls);
+  const pid = () => R.pick(Object.keys(S.pool)) || 'p1', m = (k) => { const a = 100 + 10 * R.n(k); return a - (a % u); }, mgr = (a, w) => ({ by: { t: w || t }, a }), cm = (a) => ({ by: { t: null, c: 1 }, a: R.p(0.2) ? Object.assign({ force: 1 }, a) : a });
+  const has = T.flatMap((w) => Object.keys(S.maxes[w]).map((p) => [w, p, S.maxes[w][p].a])), h = has.length ? R.pick(has) : null, edit = (o) => Object.assign({ type: 'cm.team', team: t, spots: x.spots, budget: x.cap && R.p(0.5) ? undefined : x.budget, cap: x.cap ? { com: x.cap.com.slice(), adj: x.cap.adj.slice() } : undefined, tok: S.tok[t], name: x.name }, o);
+  const all = [
+    () => h && mgr({ type: 'max', pid: h[1], amt: h[2] }, h[0]),
+    () => { const y = h && S.lots.find((l) => l.pid === h[1] && l.by !== h[0]); return y && mgr({ type: 'bid', lot: y.id, pid: y.pid, amt: Math.min(h[2], A.capFor(S, h[0], h[1])) }, h[0]); },
+    () => { const a = L && A.nextBid(S, L); return L && mgr({ type: 'bid', lot: L.id, pid: R.p(0.9) ? L.pid : pid(), amt: a, max: R.pick([a, 0, a + u]) }); },
+    () => { const a = m(8); return mgr({ type: 'nominate', pid: pid(), amt: a, max: R.pick([a, 0]) }); },
+    () => h && mgr({ type: 'max', pid: h[1], amt: 0, auto: 1 }, h[0]),
+    () => { const p = pid(); return mgr({ type: 'queue', on: 'now', items: [{ pid: p, amt: st.minBid }, { pid: p }, { pid: c ? c.id : pid() }, { pid: pid(), amt: R.pick([st.minBid, 0, st.minBid + 20 * u]) }].slice(R.n(3)) }); },
+    () => cm(edit({ spots: x.spots + R.n(3) - 1 })), () => cm(edit({ budget: x.budget + 50 * (R.n(5) - 2) })), () => cm(edit({ tok: R.n(4) })), () => cm(edit({ name: R.pick([x.name, 'Team ' + t + t]) })),
+    () => x.cap && cm(edit({ cap: { com: x.cap.com.map((v) => Math.max(0, v + 50 * (R.n(7) - 3))), adj: x.cap.adj } })),
+    () => cm({ type: 'cm.pool', add: { id: R.pick([pid(), 'x' + R.n(4)]), n: 'Added', pos: 'D', htd: R.p(0.5) ? t : undefined } }), () => cm({ type: 'cm.pool', pid: h ? h[1] : pid(), remove: true }), () => { const o = Object.keys(S.pool).filter((p) => S.pool[p].out); return o.length && cm({ type: 'cm.pool', pid: R.pick(o), restore: true }); },
+    () => sold.length && cm({ type: 'cm.fixsale', lot: R.pick(sold).id, amt: R.pick([0, 90, 100, 133]) }), () => cm({ type: 'cm.assign', pid: c ? c.id : pid(), team: t, amt: R.pick([0, 90, 233]) }),
+    () => c && mgr({ type: 'call', pid: c.id, y: -1 }, c.t), () => S.status !== 'setup' && c && cm({ type: 'cm.call', pid: c.id, y: R.pick([0, 0, 1, 2]), a: R.p(0.4) ? 100 : undefined }),
+    () => cm({ type: 'cm.settings', patch: { nomPerTeam: 1 + R.n(4) } }), () => cm({ type: 'cm.settings', patch: { nomPerTeam: 1 + R.n(3), nomMode: R.pick(['tokens', 'turns']), tokenTo: R.pick(['nominator', 'winner']) } }),
+    () => cm({ type: 'cm.settings', patch: { minSalary: R.pick([90, 100, 50]), htdPct: R.pick([10, 25]) } }), () => cm({ type: 'cm.settings', patch: { name: 'Auction ' + R.n(9) } }), () => cm({ type: 'cm.settings', patch: { lockRules: !st.lockRules } }),
+    () => cm({ type: 'cm.settings', patch: { sleep: { on: true, from: 60 * R.n(24), to: 60 * R.n(24), tz: 'America/New_York' }, sleepBids: R.p(0.5), extSecs: R.pick([0, 600]) } }),
+    () => S.status === 'live' && cm({ type: 'cm.turn', team: t }), () => cm({ type: 'cm.pause', why: 'x', auto: 1 }), () => cm({ type: 'cm.nominate', pid: h ? h[1] : pid(), team: h ? h[0] : t, amt: st.minBid })];
+  return R.pick(all)();
+}
+
 // ------------------------------------------------------------------ a move applied, and everything that must hold after it
 // what may not go under zero: money, spots and, where a later season's cap binds, the room in each
 function rooms(S) { const o = {}, block = S.settings.futureCap === 'block'; S.teams.forEach((x) => { const r = A.room(S, x.t), v = [r.money, r.spotsLeft]; for (let k = 1; k < S.settings.caps.length; k++) v.push(block ? A.seasonRoom(S, x.t, k) || 0 : 0); o[x.t] = v; }); return o; }
@@ -170,7 +195,7 @@ function after(C, rec, pre, room0, bad) {
     C.n.refill = (C.n.refill || 0) + 1;
     if (S.teams.some((x) => !S.tok[x.t] && A.canTurn(S, x.t))) bad('an empty board gave some teams a nomination and left another without');
     if (awake(S, C.empty, at) < C.need - 1) bad('an empty board gave nominations out after ' + awake(S, C.empty, at) / 1000 + ' s, not ' + C.need / 1000);
-  } else if (S.status === 'live' && pre.status === 'live' && st.nomMode === 'tokens' && pre.settings.nomMode === 'tokens' && !(a.type === 'cm.team' && a.tok != null) && more) bad('nominations held and out went from ' + tokens(pre) + ' to ' + tokens(S));
+  } else if (S.status === 'live' && pre.status === 'live' && st.nomMode === 'tokens' && pre.settings.nomMode === 'tokens' && !(a.type === 'cm.team' && a.tok != null) && more !== S.teams.length * (st.nomPerTeam - pre.settings.nomPerTeam)) bad('nominations held and out went from ' + tokens(pre) + ' to ' + tokens(S));
   // since when nobody has been up with the auction running, and how long that has to last before nominations are given out
   const gap = Math.min(st.extSecs || st.openSecs, 3600) * 1000;
   if (S.lots.length || pre.lots.length || S.paused || pre.paused || S.last || pre.last || S.status !== 'live' || pre.status !== 'live') { C.empty = at; C.need = gap; } else C.need = (a.patch || {}).sleep ? 0 : Math.min(C.need, gap);
@@ -276,7 +301,7 @@ function shrink(setup, recs, rule) {
   return L;
 }
 function run(seed) {
-  const R = rng(seed), setup = makeSetup(R), C = start(setup), recs = []; let now = T0;
+  const R = rng(seed), Q2 = rng(seed + 5e8), setup = makeSetup(R), C = start(setup), recs = []; let now = T0;
   // "Last players" at a set time comes from its own dice, so an auction asked for by its number stays the one it was (--plain: without)
   const Q = rng(seed + 7e8), often = PLAIN ? 0 : Q.pick([0, 0.01, 0.03]);
   const timed = (S) => (S.lastAt && Q.p(0.3) ? { type: 'cm.lastat', off: 1 } : { type: 'cm.lastat', to: Q.p(0.06) ? now - Q.n(3) : Q.p(0.15) && S.lots.length ? Q.pick(S.lots).ends : Q.p(0.15) && S.turn && S.turn.ends ? S.turn.ends : now + Q.pick([1000, 5000, 60e3, 16 * M, 40 * M, 3 * H, 9 * H, 2 * DAY]) + Q.n(900), end: Q.p(0.5) ? 0 : undefined });
@@ -289,7 +314,7 @@ function run(seed) {
       if (L && L.at - 10 * M > was && L.at - 10 * M < now) go({ at: L.at - 10 * M, tick: 1 });   // (and in the minutes before, when it's said again)
       if (L && L.at > was && L.at < now && Q.p(0.5)) { if (Q.p(0.5)) go({ at: L.at, tick: 1 }); go({ at: L.at, by: { t: C.S.turn ? C.S.order[C.S.turn.i] : Q.pick(C.S.teams).t }, a: { type: 'nominate', pid: Q.pick(Object.keys(C.S.pool)) || 'p1', amt: 200 } }); }
       go({ at: now, tick: 1 }); if (Q.p(often)) go({ at: now, by: { t: null, c: 1 }, a: timed(C.S) });
-      const m = move(R, C.S, C); if (m) go(Object.assign({ at: now }, m));
+      const m = (!PLAIN && Q2.p(0.12) && rare(Q2, C.S)) || move(R, C.S, C); if (m) go(Object.assign({ at: now }, m));
     }
     // to the end: queues off, running, every clock down
     if (C.S.status === 'setup') go({ at: now, by: { c: 1 }, a: { type: 'cm.start', force: 1 } });
