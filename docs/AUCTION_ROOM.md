@@ -281,7 +281,8 @@ at once, 3 minutes each, at least 45 seconds after a bid), and:
 - every page says it's a test; which one it is can't be changed after it's set up;
 - the computer plays every team no device is signed in to, by the same rules and with HQ's price estimates give or take a quarter
   (`assets/js/auction-bots.js`, the same players as the practice room). Signing in to a team takes it over: its players and money stay,
-  the computer's private maxes go, and if the computer had spent the team's nominations, the manager gets one to use. Commissioner → "This test" stops or starts them. In a real auction they never play, whatever the setting;
+  the computer's private maxes go, and if the computer had spent the team's nominations, the manager gets one to use. The Room page then names the players it leads or won for them (the sign-in's answer says from when to when it played: `bot`), and
+  only what they did themselves ticks the list below. Commissioner → "This test" stops or starts them. In a real auction they never play, whatever the setting;
 - the Room page has a list of **things to try** that ticks itself;
 - **Start the test over** puts every player and budget back, with the settings as they are now. Passwords and sign-ins stay, and a
   backup is kept.
@@ -930,7 +931,7 @@ Run these before any change to the room goes out:
   own words, a sale corrected in one step, undone bids said as that, clocks changed while a manager was away, the view-only
   link (what a guest sees, one link replaced by another), the Nominate list on a computer. Needs Playwright.
 - `node tools/test/auction_people_browser_check.js` (Playwright, under a minute): what people at a test night couldn't make out
-  from the screen (19 checks): what the computer did for a team before its manager signed in, "goalie" and "defense" in the
+  from the screen (20 checks): what the computer did for a team before its manager signed in, "goalie" and "defense" in the
   pool search, a bid that came after the clock ran out (who, how much, both times to the second for the commissioner), a sale
   put back up told to every team, an undo that names the bid, the chat on the Commissioner page, a pause that stands out.
 - `node tools/test/auction_big_browser_check.js` (Playwright, half a minute): the big-button view on a phone (the tap guard, a
