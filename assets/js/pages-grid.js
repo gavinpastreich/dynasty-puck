@@ -72,13 +72,30 @@
     return d;
   };
 
+  // expected skater games of each team's best lineup (games x how often he plays) in every week from the one being
+  // played on, the playoff weeks included: more games = more counting stats
+  DP.starterGames = function (me) {
+    var E = DP.E, C = DP.C, w0 = Math.max(0, E.nowWeek() || 0), wks = [], i;
+    for (i = w0; i < E.NW; i++) wks.push(i);
+    var rows = E.teams.map(function (t) {
+      var g = wks.map(function (wi) { var lu = E.baseline[t][wi].lu; return E.sum(lu.F.concat(lu.D).map(function (x) { return E.games(x.p, wi).m; })); });
+      return { t: t, g: g, all: E.sum(g) };
+    }).sort(function (a, b) { return b.all - a.all; });
+    var all = [].concat.apply([], rows.map(function (r) { return r.g; })), lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+    return '<div class="hint">How many games the skaters in each team\'s best lineup should play each week (NHL games × how often each player is in the lineup). P1-P3 are our playoff weeks. More games means more goals, shots and hits.</div><div class="tbl-wrap" tabindex="0" role="region" aria-label="Starter games by week"><table class="t heat"><thead><tr><th>Team</th><th class="num">Left</th>' +
+      wks.map(function (wi) { var w = E.weeks[wi]; return '<th class="num">' + (w.po ? 'P' + w.po : w.n) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) {
+        return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td class="num"><b>' + Math.round(r.all) + '</b></td>' + r.g.map(function (x) { var k = (x - lo) / (hi - lo || 1); return '<td class="hc" style="background:' + C.heat(k) + ';color:' + C.heatInk(k) + '">' + Math.round(x) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  };
   DP.pages.fixtures = {
     title: 'Season Grid',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, sort = hsh.q.sort || 'rec';
       var h = '<div class="page-head"><h1>' + DP.ui.icon('fixtures') + 'Season Grid</h1><p class="sub">Every team\'s whole regular season on one screen: results for the weeks played (green won, red lost, grey tied, with the category score), the week being played with its live score (●) and the projected chance to win each week still ahead (darker = better odds). Projections use today\'s rosters with optimal lineups.</p></div>';
       h += '<div class="controls"><div class="seg">' + [['rec', 'By record'], ['sos', 'Easiest schedule left'], ['name', 'By name']].map(function (s) { return '<button data-sort="' + s[0] + '" class="' + (s[0] === sort ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
-      el.innerHTML = h + '<div class="lz"><p class="muted small">Projecting the weeks ahead…</p></div>';
+      el.innerHTML = h + '<div class="lz"><p class="muted small">Projecting the weeks ahead…</p></div><details class="u-mt card fold" id="fx-starts"><summary><h2>Starter games in the weeks ahead</h2></summary><div></div></details>';
+      var fold = U.qs('#fx-starts', el), startsIn = function () { if (fold.open && !fold.dataset.in) { fold.dataset.in = 1; fold.lastElementChild.innerHTML = DP.starterGames(me); } };
+      fold.addEventListener('toggle', startsIn);
       U.qsa('[data-sort]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('fixtures', null, { sort: b.dataset.sort === 'rec' ? undefined : b.dataset.sort }); }); });
       var box = U.qs('.lz', el);
       // drawn at once with the weeks played, then the weeks ahead fill in as they are simulated (three times the weeks a

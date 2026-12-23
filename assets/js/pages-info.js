@@ -15,7 +15,7 @@
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, tab = q.tab || 'heat', me = DP.state.team;
       var h = '<div class="page-head"><h1>' + ui.icon('schedule') + 'Schedule Tools</h1><p class="sub">Real ' + DP.sy(0) + ' NHL schedule (' + E.GP_SEASON + ' games per team, ' + U.date(E.dateOfDay(0)) + ' – ' + U.date(E.dateOfDay(Object.keys(DP.nhl.sched).reduce(function (m, t) { return DP.nhl.sched[t].reduce(function (x, g) { return Math.max(x, g[0]); }, m); }, 0))) + ') mapped onto the league\'s fantasy weeks. With a weekly lineup lock, games per week drive everything.</p></div>';
-      h += '<div class="tabs">' + [['heat', 'NHL games per week'], ['sos', 'Fantasy schedule strength'], ['goalie', 'Goalie planner'], ['opp', 'Opponents'], ['stream', 'Best pickups by week']].map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="sc-body"></div>';
+      h += '<div class="tabs">' + [['heat', 'NHL games per week'], ['goalie', 'Goalie planner'], ['opp', 'Opponents']].map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="sc-body"></div>';
       el.innerHTML = h;
       U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('schedule', null, { tab: b.dataset.tab }); }); });
       var body = U.qs('#sc-body', el), W = E.weeks, teams = Object.keys(E.wg).sort();
@@ -32,31 +32,6 @@
         // weeks with days off for the whole NHL (fourth HQ usability test: the holiday break wasn't labeled anywhere)
         var idleW = DP.idleText ? W.map(function (w, i) { var t = DP.idleText(i); return t ? '<li><b>' + (w.po ? 'Playoffs ' + w.po : 'Week ' + w.n) + '</b>: ' + esc(t.replace(/^No NHL games /, '')) + '</li>' : ''; }).filter(Boolean) : [];
         body.innerHTML = hh + '</tbody></table></div>' + (idleW.length ? '<p class="small" style="margin:10px 0 2px"><b>Days with no NHL games at all</b> (from the schedule):</p><ul class="small" style="margin-top:0">' + idleW.join('') + '</ul>' : '');
-      } else if (tab === 'sos') {
-        var rows = E.teams.map(function (t) {
-          var games = [], exp = [];
-          for (var wi = 0; wi < E.NW; wi++) {
-            var agg = E.baseline[t][wi];
-            games.push(E.sum(agg.lu.F.concat(agg.lu.D).map(function (x) { return E.games(x.p, wi).m; })));
-          }
-          var opp = DP.meta.h2h.filter(function (m) { return m[1] === t || m[2] === t; }).map(function (m) { return m[1] === t ? m[2] : m[1]; });
-          var st = {}; E.expStandings.forEach(function (r) { st[r.t] = r.pct; });
-          return { t: t, g: games, reg: E.sum(games.slice(0, E.REG_WEEKS)), po: E.sum(games.slice(E.REG_WEEKS)), opp: E.sum(opp.map(function (o) { return st[o]; })) / opp.length };
-        });
-        var avgReg = E.sum(rows.map(function (r) { return r.reg; })) / rows.length;
-        body.innerHTML = '<p class="small muted">Expected skater-games from each team\'s optimal lineup (games × availability) by week, and the average projected win% of its 24 scheduled opponents. More games = more counting stats; tougher opponents = fewer category wins.</p><div id="sos-t"></div><div class="u-mt card"><h3>Starter games by week</h3><div id="sos-heat"></div></div>';
-        ui.table(U.qs('#sos-t', body), {
-          rows: rows, sort: 'reg', csv: 'schedule-strength.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
-          cols: [{ k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { b: 1 }); } },
-            { k: 'reg', l: 'Starter games (reg. season)', cls: 'num', v: function (r) { return r.reg; }, f: function (r) { return U.fmt(r.reg, 0) + ' ' + ui.delta(r.reg - avgReg, 0); } },
-            { k: 'po', l: 'Playoff weeks', cls: 'num', v: function (r) { return r.po; }, f: function (r) { return U.fmt(r.po, 0); } },
-            { k: 'opp', l: 'Opponent avg win%', cls: 'num', v: function (r) { return r.opp; }, f: function (r) { return U.rate(r.opp); } }]
-        });
-        var hh2 = '<div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + W.map(function (w, i) { return '<th class="num">' + wkLab(w, i) + '</th>'; }).join('') + '</tr></thead><tbody>';
-        var all = []; rows.forEach(function (r) { all = all.concat(r.g); });
-        var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
-        rows.forEach(function (r) { hh2 += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + esc(r.t) + '</td>' + r.g.map(function (x, i) { var tt = (x - lo) / (hi - lo || 1); return '<td class="hc" style="background:' + C.heat(tt) + ';color:' + C.heatInk(tt) + '" data-tip="' + esc('<div class="tv">' + x.toFixed(1) + '</div><div class="tl">' + U.teamName(r.t) + ', week ' + (i + 1) + '</div>') + '">' + Math.round(x) + '</td>'; }).join('') + '</tr>'; });
-        U.qs('#sos-heat', body).innerHTML = hh2 + '</tbody></table></div>';
       } else if (tab === 'goalie') {
         var t = q.team || me;
         var gh = '<div class="controls"><label>Team ' + ui.teamSelect('gp-team', t, 'Choose a team…') + '</label></div>';
@@ -72,24 +47,7 @@
         });
         body.innerHTML = gh + '</tbody></table></div><p class="small muted">Green = the two goalies the optimizer starts that week.</p>';
         U.qs('#gp-team', body).addEventListener('change', function (e) { DP.go('schedule', null, { tab: 'goalie', team: e.target.value }); });
-      } else if (tab === 'opp') {
-        DP.oppTab(body, q);
-      } else {
-        var wsel = +(q.w || DP.lockWeekNo()), wi2 = wsel - 1;   // a pickup plays from the next lock (as the Pickup Planner)
-        var fas = E.P.filter(function (p) { return !p.gm && p.r && p.nt26; }).map(function (p) { return { p: p, g: E.games(p, wi2), v: E.weeklyValue(p, wi2) }; }).filter(function (x) { return x.g.N > 0; });
-        var sh = '<div class="controls"><label>Week <select id="st-w">' + W.map(function (w, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === wsel ? ' selected' : '') + '>' + (w.po ? 'Playoffs R' + w.po : 'Week ' + w.n) + ' · ' + U.date(new Date(w.start + 'T12:00:00Z')) + '</option>'; }).join('') + '</select></label></div>';
-        var big = teams.filter(function (t) { return E.wg[t][wi2] >= Math.max(4, Math.ceil(E.avgWeekGames[wi2] + 0.5)); });
-        sh += '<p>Teams with a heavy week: ' + (big.map(function (t) { return '<b>' + esc(t) + '</b> (' + E.wg[t][wi2] + ')'; }).join(', ') || '<span class="muted">none above average</span>') + '. League average ' + E.avgWeekGames[wi2].toFixed(1) + ' games.</p><div id="st-t"></div>';
-        body.innerHTML = sh;
-        U.qs('#st-w', body).addEventListener('change', function (e) { DP.go('schedule', null, { tab: 'stream', w: e.target.value }); });
-        ui.table(U.qs('#st-t', body), {
-          rows: fas, sort: 'v', csv: 'pickups-week-' + wsel + '.csv', search: function (x) { return x.p.n + ' ' + x.p.t; },
-          filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (x, v) { return x.p.slot === v; } }],
-          cols: [{ k: 'n', l: 'Free agent', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p); } }, { k: 'pos', l: 'Pos', v: function (x) { return x.p.slot; }, f: function (x) { return ui.pos(x.p); } },
-            { k: 'N', l: 'NHL games', cls: 'num', v: function (x) { return x.g.N; } }, { k: 'v', l: 'Week value', cls: 'num', title: 'Expected category-win value this week (lineup units)', v: function (x) { return x.v; }, f: function (x) { return U.fmt(x.v, 2); } },
-            { k: 'WAR', l: 'Season WAR', cls: 'num', v: function (x) { return x.p.WAR; }, f: function (x) { return U.fmt(x.p.WAR, 1); } }]
-        });
-      }
+      } else DP.oppTab(body, q);
     }
   };
 
@@ -537,13 +495,13 @@
   // the Data page's list: a line per update, the newest open, the rest a tap away (six full entries were four phone screens)
   DP.newsFold = function (since, from) {
     return DP.NEWS.slice(from || 0, since || DP.NEWS.length).map(function (x, i) {
-      return '<details class="newsi"' + (i || from ? '' : ' open') + '><summary><span class="faint small nw">' + esc(U.date(new Date(x[0] + 'T12:00:00Z'))) + '</span><b>' + esc(x[1]) + '</b></summary><p>' + esc(x[2]) + (x[3] ? ' <a href="#/' + x[3] + '">Open →</a>' : '') + '</p></details>';
+      return '<details class="newsi"' + (i || from ? '' : ' open') + '><summary><span class="faint small nw">' + esc(U.date(new Date(x[0] + 'T12:00:00Z'))) + '</span><b>' + esc(x[1]) + '</b></summary><p>' + esc(x[2]) + (x[3] ? ' <a href="' + DP.linkNow(x[3]) + '">Open →</a>' : '') + '</p></details>';
     }).join('');
   };
   DP.newsHtml = function (since, max, from) { // the newest `since` entries (all when not a number), at most `max` of them, skipping the first `from`
     var day = function (d) { return U.date(new Date(d + 'T12:00:00Z')); };
     return DP.NEWS.slice(0, typeof since === 'number' ? since : DP.NEWS.length).slice(from || 0).slice(0, max || 99).map(function (x) {
-      return '<li><span class="faint small">' + esc(day(x[0])) + '</span> <b>' + esc(x[1]) + (/[.?!]$/.test(x[1]) ? '' : '.') + '</b> <span class="newsd">' + esc(x[2]) + '</span>' + (x[3] ? ' <a href="#/' + x[3] + '">Open →</a>' : '') + '</li>';
+      return '<li><span class="faint small">' + esc(day(x[0])) + '</span> <b>' + esc(x[1]) + (/[.?!]$/.test(x[1]) ? '' : '.') + '</b> <span class="newsd">' + esc(x[2]) + '</span>' + (x[3] ? ' <a href="' + DP.linkNow(x[3]) + '">Open →</a>' : '') + '</li>';
     }).join('');
   };
   DP.newsCard = function () { // Dashboard: what's new since this visitor last dismissed it
@@ -584,30 +542,21 @@
     }).join('') + '</ul>';
     return h + '<p class="small muted">NHL totals are checked against each player\'s NHL game log (a different NHL feed from the one the build reads). Fantrax standings and rosters are fetched again from Fantrax\'s league API, which needs the league\'s key (GitHub secret <code>FANTRAX_API_KEY</code>): without it they can\'t be checked.</p>';
   };
-  DP.pages.data = {
-    title: 'Data & Updates',
-    render: function (el) {
-      var E = DP.E, ov = DP.overrideInfo;
-      var h = '<div class="page-head"><h1>' + ui.icon('data') + 'Data & Updates</h1><p class="sub">Refresh the app during the season without waiting for a rebuild: drop new Fantrax CSV exports here. Changes stay in <b>this browser only</b> (for everyone, the commissioner runs the build; see below).</p></div>';
-      var fxp = '<div class="u-mb card" id="fx-panel"><div id="fx-live">' + (DP.live ? DP.live.panel() : '') + '</div><p class="small muted">Rosters, contracts, salaries, lineup slots, standings and future picks come straight from Fantrax: every night into the published data (a GitHub Action), and on game days through the live scoreboard job (every 15 minutes while games are on, every half hour before), which each visit picks up (the dot next to search says which you\'re seeing; the page itself never calls Fantrax). The CSV upload below is only needed for projections and stats.</p></div>';
-      if (U.fxStale()) h += fxp;   // Fantrax data days old: what it means comes first (fourth HQ usability test)
-      var older = DP.NEWS.length - 6;
-      h += '<div class="u-mb card" id="newsall"><h2>What\'s new</h2>' + DP.newsFold(6) +
-        (older > 0 ? '<details class="fold-in"><summary class="small">' + older + ' earlier updates</summary>' + DP.newsFold(0, 6) + '</details>' : '') + '</div>';
-      h += '<div class="u-mb card" id="qc-card" hidden></div>';
-      var nw = (DP.league.fantrax || {}).newer; // Fantrax renewed the league for a new season: it has a new league id
-      if (nw) h += '<div class="callout warn">Fantrax lists a newer season of this league: <b>' + esc(nw.year) + '</b>, league id <code>' + esc(nw.leagueId) + '</code>. The site still reads <code>' + esc(DP.league.fantrax.id) + '</code>. When the new season should take over, the commissioner sets <code>fantraxLeagueId</code> in <code>config/league.json</code> (docs/COMMISSIONER.md, "Fantrax API key").</div>';
-      if (ov) h += '<div class="callout warn">Using your uploaded data from ' + esc(ov.when) + ' (' + esc(ov.what.join(', ')) + '). <button class="btn sm" id="ov-reset">Reset to published data</button></div>';
-      if (!U.fxStale()) h += fxp;
-      h += '<div class="grid g2"><div class="card"><h2>1 · Drop Fantrax CSVs</h2><div class="hint">Fantrax → Players → (Skaters or Goalies) → export CSV. Choose what the file contains, then drop it. Rosters, contracts and salaries update from the Status/Contract/Salary columns.</div>' +
+  // Tools for the commissioner (on Commissioner Checks): try new Fantrax files or a schedule in this browser, download the
+  // whole model, and what a full rebuild takes
+  DP.dataTools = {
+    html: function () {
+      var E = DP.E;
+      var h = '<div class="grid g2"><div class="card"><h2>Drop Fantrax CSVs</h2><div class="hint">Fantrax → Players → (Skaters or Goalies) → export CSV. Choose what the file contains, then drop it. Rosters, contracts and salaries update from the Status/Contract/Salary columns.</div>' +
         '<div class="controls"><label>This file is <select id="up-kind"><option value="p26">' + DP.sy(0) + ' projections</option><option value="s25">' + DP.sy(-1) + ' season stats</option><option value="roster">Rosters & salaries only</option></select></label></div>' +
         '<div class="drop" id="drop" tabindex="0" role="button" aria-label="Drop CSV files or click to choose">Drop Fantrax CSV files here or <u>click to choose</u><input type="file" id="up-file" accept=".csv" multiple hidden></div><div id="up-log" class="u-mts small"></div></div>';
-      h += '<div class="card"><h2>2 · Paste the H2H schedule</h2><div class="hint">Copy the Fantrax schedule page (League → Schedule) and paste it here, in the same format the commissioner used. Team names are matched to GMs.</div><textarea id="sch-text" placeholder="Scoring Period 1&#10;(Tue Sep 29, 2026 - Sun Oct 4, 2026)&#10;nebsnave&#10;vs&#10;Worcester Gators&#10;…"></textarea><div class="u-mts controls"><button class="btn" id="sch-apply">Apply schedule</button><span id="sch-log" class="small"></span></div></div>';
-      h += '<div class="card"><h2>3 · Export</h2><p>Download the current model (projections, values, contracts) as CSV for spreadsheets.</p><button class="btn" id="exp-all">' + ui.icon('download') + 'All players (values)</button> <button class="btn" id="exp-json">' + ui.icon('download') + 'Raw data (JSON)</button></div>';
-      h += '<div class="card"><h2>For the commissioner: full rebuild</h2><ol class="small"><li>Put new exports in <code>raw/' + DP.sy(0) + '/</code> (same file names), the contract sheet as <code>Contract Sheet ' + DP.sy(0) + '.xlsx</code>, trades in <code>raw/' + DP.sy(0) + '/league/</code>.</li><li>Run <code>UPDATE_DATA.bat</code> (Windows) or <code>python tools/build_data.py</code>. It fetches NHL data (cached in tools/cache), rebuilds <code>data/*.js</code> and writes <code>tools/build_report.txt</code> with the sanity checks.</li><li>Commit and push to <code>main</code>; GitHub Pages redeploys in about a minute.</li></ol><p class="small muted">Build: ' + esc(DP.meta.built) + ' · ' + E.P.length + ' players · engine init ' + E.initMs + ' ms.</p></div></div>';
-      el.innerHTML = h;
-      DP.loadQC(function (Q) { var box = U.qs('#qc-card', el); if (box && Q) { box.innerHTML = DP.qcHtml(Q); box.hidden = false; } });
-      var rs = U.qs('#ov-reset', el); if (rs) rs.addEventListener('click', function () { U.store.del(OV_KEY); location.reload(); });
+      h += '<div class="card"><h2>Paste the H2H schedule</h2><div class="hint">Copy the Fantrax schedule page (League → Schedule) and paste it here, in the same format the commissioner used. Team names are matched to GMs.</div><textarea id="sch-text" placeholder="Scoring Period 1&#10;(Tue Sep 29, 2026 - Sun Oct 4, 2026)&#10;nebsnave&#10;vs&#10;Worcester Gators&#10;…"></textarea><div class="u-mts controls"><button class="btn" id="sch-apply">Apply schedule</button><span id="sch-log" class="small"></span></div></div>';
+      h += '<div class="card"><h2>Export</h2><p>Download the current model (projections, values, contracts) as CSV for spreadsheets.</p><button class="btn" id="exp-all">' + ui.icon('download') + 'All players (values)</button> <button class="btn" id="exp-json">' + ui.icon('download') + 'Raw data (JSON)</button></div>';
+      h += '<div class="card"><h2>Full rebuild</h2><ol class="small"><li>Put new exports in <code>raw/' + DP.sy(0) + '/</code> (same file names), the contract sheet as <code>Contract Sheet ' + DP.sy(0) + '.xlsx</code>, trades in <code>raw/' + DP.sy(0) + '/league/</code>.</li><li>Run <code>UPDATE_DATA.bat</code> (Windows) or <code>python tools/build_data.py</code>. It fetches NHL data (cached in tools/cache), rebuilds <code>data/*.js</code> and writes <code>tools/build_report.txt</code> with the sanity checks.</li><li>Commit and push to <code>main</code>; GitHub Pages redeploys in about a minute.</li></ol><p class="small muted">Build: ' + esc(DP.meta.built) + ' · ' + E.P.length + ' players · engine init ' + E.initMs + ' ms.</p></div></div>';
+      return h;
+    },
+    wire: function (el) {
+      var E = DP.E;
       var drop = U.qs('#drop', el), file = U.qs('#up-file', el), logEl = U.qs('#up-log', el);
       drop.addEventListener('click', function () { file.click(); });
       drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') file.click(); });
@@ -679,6 +628,26 @@
         U.download('dynasty-puck-model.csv', U.csv(E.P, cols));
       });
       U.qs('#exp-json', el).addEventListener('click', function () { (DP.withCareer || function (f) { f(); })(function () { U.download('dynasty-puck-data.json', JSON.stringify({ meta: DP.meta, players: DP.players, league: DP.league }), 'application/json'); }); });   // whole careers (data/career.js)
+    }
+  };
+  DP.pages.data = {
+    title: 'Data & Updates',
+    render: function (el) {
+      var E = DP.E, ov = DP.overrideInfo;
+      var h = '<div class="page-head"><h1>' + ui.icon('data') + 'Data & Updates</h1><p class="sub">What changed on the site, how fresh the numbers are and the nightly checks. Trying out your own Fantrax files, or downloading everything, is on <a href="' + U.hash('commish', null, { at: 'cm-tools' }) + '">Commissioner Checks</a>.</p></div>';
+      var fxp = '<div class="u-mb card" id="fx-panel"><div id="fx-live">' + (DP.live ? DP.live.panel() : '') + '</div><p class="small muted">Rosters, contracts, salaries, lineup slots, standings and future picks come straight from Fantrax: every night into the published data (a GitHub Action), and on game days through the live scoreboard job (every 15 minutes while games are on, every half hour before), which each visit picks up (the dot next to search says which you\'re seeing; the page itself never calls Fantrax). The CSV upload below is only needed for projections and stats.</p></div>';
+      if (U.fxStale()) h += fxp;   // Fantrax data days old: what it means comes first (fourth HQ usability test)
+      var older = DP.NEWS.length - 6;
+      h += '<div class="u-mb card" id="newsall"><h2>What\'s new</h2>' + DP.newsFold(6) +
+        (older > 0 ? '<details class="fold-in"><summary class="small">' + older + ' earlier updates</summary>' + DP.newsFold(0, 6) + '</details>' : '') + '</div>';
+      h += '<div class="u-mb card" id="qc-card" hidden></div>';
+      var nw = (DP.league.fantrax || {}).newer; // Fantrax renewed the league for a new season: it has a new league id
+      if (nw) h += '<div class="callout warn">Fantrax lists a newer season of this league: <b>' + esc(nw.year) + '</b>, league id <code>' + esc(nw.leagueId) + '</code>. The site still reads <code>' + esc(DP.league.fantrax.id) + '</code>. When the new season should take over, the commissioner sets <code>fantraxLeagueId</code> in <code>config/league.json</code> (docs/COMMISSIONER.md, "Fantrax API key").</div>';
+      if (ov) h += '<div class="callout warn">Using your uploaded data from ' + esc(ov.when) + ' (' + esc(ov.what.join(', ')) + '). <button class="btn sm" id="ov-reset">Reset to published data</button></div>';
+      if (!U.fxStale()) h += fxp;
+      el.innerHTML = h;
+      DP.loadQC(function (Q) { var box = U.qs('#qc-card', el); if (box && Q) { box.innerHTML = DP.qcHtml(Q); box.hidden = false; } });
+      var rs = U.qs('#ov-reset', el); if (rs) rs.addEventListener('click', function () { U.store.del(OV_KEY); location.reload(); });
     }
   };
 })();

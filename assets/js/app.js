@@ -65,6 +65,10 @@
     scenarios: function (q) { return ['race', { f: q.f, at: 'rc-whatif' }]; },
     path: function (q) { return ['deadline', { team: q.team, n: q.n, at: 'dl-path' }]; }
   };
+  // parts of a page that went to another page, by the page's own address: gives the new place, or null when the rest stays
+  DP.MOVED_PART = {
+    schedule: function (q) { return q.tab === 'stream' ? ['pickup', { w: q.w }] : q.tab === 'sos' ? ['fixtures', { at: 'fx-starts' }] : null; }
+  };
   // Pages put away whole: their code is in assets/js/parked/, not loaded. index.html lists the files: with a page's
   // script line back in there, the page is in the menu again and its line in DP.MOVED is no longer used.
   // [route, icon, name, hub, tab]
@@ -83,7 +87,9 @@
   };
   // a page put away: its old name still finds the page that took its place
   DP.OLD_NAMES = {}; PARKED.forEach(function (x) { DP.OLD_NAMES[x[0]] = x[2]; });
-  function movedTo(r, q, arg) { var f = DP.MOVED[r]; return f && !(DP.pages || {})[r] ? f(q || {}, arg) : null; }
+  function movedTo(r, q, arg) { var f = DP.MOVED[r], g = DP.MOVED_PART[r]; return f && !(DP.pages || {})[r] ? f(q || {}, arg) : g ? g(q || {}, arg) : null; }
+  // where an old link inside the site (an earlier update in the list, say) goes now: 'moves?team=SPG' -> '#/feed?view=moves&team=SPG'
+  DP.linkNow = function (l) { var h = U.parseHash('#/' + l), m = movedTo(h.route, h.q, h.arg); return m ? U.hash(m[0], m[2] || null, m[1]) : '#/' + l; };
   DP.routeNow = function (r) { var m = movedTo(r); return m ? m[0] : r; };   // where a page saved under its old name is now
   // a saved list of pages: old names become the pages they are now, each once
   function nowList(a) { var o = []; (a || []).forEach(function (r) { r = DP.routeNow(r); if (o.indexOf(r) < 0) o.push(r); }); return o; }

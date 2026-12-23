@@ -144,39 +144,43 @@ last few cards could start closed: "Plays like" and the two "History" cards.
 
 ## Cards I'd remove
 
-These are on pages that stay, or that would move into one that stays.
+These are on pages that stay, or that would move into one that stays. They are gone on staging where the row says so (all in
+the commit "The cards that repeat another page are gone", which can be undone; "Which categories come together" also comes back
+with its line in `index.html`). Four things stayed in a smaller form: the starter games by week are a closed block on the Season
+Grid (weeks still to come only), the point streaks are a column in the Hot & Cold table, the division tables are a filter on the
+Standings, and the commissioner's tools are a closed block on Commissioner Checks.
 
 | Page | Card | Why |
 |---|---|---|
-| Dashboard | Dynasty power & projected standings | Standings and Power Rankings show both. |
-| Dashboard | Top free agents | It does not look at your team. The Pickup Planner does. |
-| Dashboard | More around the league | A list of links the menu already has. |
+| Dashboard | Dynasty power & projected standings | Standings and Power Rankings show both. (Done on staging.) |
+| Dashboard | Top free agents | It does not look at your team. The Pickup Planner does. (Done on staging.) |
+| Dashboard | More around the league | A list of links the menu already has. (Done on staging.) |
 | Team Hub | Category strategy (punt check) | For all 14 teams the answer is "don't". (Done on staging.) |
-| Team Hub | Luck check | The same players as "Sell high on your roster" on Buy Low / Sell High. |
-| Team Hub | Complementary trade partners | The same teams as "Best trade partners" on Category Insights. |
-| Team Hub | Free-agent targets | One more list of free agents. |
-| Team Hub | Cap by season | The same chart is on Contracts & Cap and in the Offseason Planner. |
+| Team Hub | Luck check | The same players as "Sell high on your roster" on Buy Low / Sell High. (Done on staging.) |
+| Team Hub | Complementary trade partners | The same teams as "Best trade partners" on Category Insights. (Done on staging.) |
+| Team Hub | Free-agent targets | One more list of free agents. (Done on staging.) |
+| Team Hub | Cap by season | The same chart is on Contracts & Cap and in the Offseason Planner. (Done on staging.) |
 | Contracts & Cap | The whole "Next summer" view | The Offseason Planner has the decisions, the ending contracts and the auction prices. The bid-to-years table would move there. |
 | Offseason Planner | 2027-28 cap outlook, 2027 UFA auction preview | The War Room's budgets and player list are fuller versions of both. |
 | Auction War Room | "Mark sold" | The new auction room keeps track of sales. |
 | Weekly Matchup | All matchups this week | The Weekly Preview and the Season Grid list them too. (Done on staging.) |
-| Weekly Preview | Waiver watch | One more list of free agents. |
-| Schedule Tools | Best pickups by week | The Pickup Planner does this with your own roster. |
-| Schedule Tools | Fantasy schedule strength | It counts the whole season, so also the weeks that are over. |
-| Hot & Cold | Hot free agents, Free agents on a roll, Point streaks, Goal droughts, Your skaters | "Hottest", "Coldest", "Your roster" and the full table are enough. |
-| Market Movers | Team value (the list) | The chart right above it shows the same teams. |
-| Trade History | Fantrax roster log | The same moves as in the League Feed. |
-| Trade History | What the history says | The Trade Machine says it, next to the trade you are making. |
-| Trade History | Who trades with whom | Nice to look at, nothing to do with it. |
-| Standings | East and West division tables | The same teams as in the table above. A division column is enough. |
+| Weekly Preview | Waiver watch | One more list of free agents. (Done on staging.) |
+| Schedule Tools | Best pickups by week | The Pickup Planner does this with your own roster. (Done on staging.) |
+| Schedule Tools | Fantasy schedule strength | It counts the whole season, so also the weeks that are over. (Done on staging.) |
+| Hot & Cold | Hot free agents, Free agents on a roll, Point streaks, Goal droughts, Your skaters | "Hottest", "Coldest", "Your roster" and the full table are enough. (Done on staging.) |
+| Market Movers | Team value (the list) | The chart right above it shows the same teams. (Done on staging.) |
+| Trade History | Fantrax roster log | The same moves as in the League Feed. (Done on staging.) |
+| Trade History | What the history says | The Trade Machine says it, next to the trade you are making. (Done on staging.) |
+| Trade History | Who trades with whom | Nice to look at, nothing to do with it. (Done on staging.) |
+| Standings | East and West division tables | The same teams as in the table above. A division column is enough. (Done on staging.) |
 | Rivalries | The standings race | The same chart is on Standings. (Done on staging.) |
 | Awards | MVP race, Contract, Trade and Pickup of the year, Luck meter | The Record Book, Players, Trade History, Transactions and GM Report Cards cover them. The site now names two different MVP lists. (Done on staging.) |
-| Category Insights | Which categories come together | Interesting, but it does not help you pick a player. |
-| Contention Windows | Dynasty range | Two phone screens that don't change the buy-or-sell answer. |
-| Model Scorecard | The two cards with this week's and next week's calls | The Live Scoreboard and the Weekly Preview show those chances. |
-| Draft Center | "Fallers" who only dropped off a list | They did not really fall. |
+| Category Insights | Which categories come together | Interesting, but it does not help you pick a player. (Done on staging.) |
+| Contention Windows | Dynasty range | Two phone screens that don't change the buy-or-sell answer. (Done on staging.) |
+| Model Scorecard | The two cards with this week's and next week's calls | The Live Scoreboard and the Weekly Preview show those chances. (Done on staging.) |
+| Draft Center | "Fallers" who only dropped off a list | They did not really fall. (Done on staging.) |
 | Draft Race | What a win costs | It is about losing on purpose. I'd rather not point managers there. (Done on staging.) |
-| Data & Updates | Drop Fantrax files, Paste the schedule, Export, Full rebuild | Tools for the commissioner. They fit on Commissioner Checks. |
+| Data & Updates | Drop Fantrax files, Paste the schedule, Export, Full rebuild | Tools for the commissioner. They fit on Commissioner Checks. (Done on staging.) |
 
 ## Show only in season
 

@@ -13,6 +13,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
 
 // [old address, new address, what must be on screen (a selector) or null, words on it]
 const CASES = [
+  ['schedule?tab=stream&w=16', 'pickup?w=16', '.page-head', 'Pickup'], ['schedule?tab=sos', 'fixtures', '#fx-starts', 'Starter games'],
   ['stacks', 'schedule'], ['stacks?all=1', 'schedule'], ['leaders', 'players'], ['leaders?view=teams', 'players'],
   ['nhlteams', 'schedule?tab=opp'], ['nhlteams?v=stats', 'schedule?tab=opp'], ['adp', 'values'],
   ['scout', 'matchup', '#m-beat', 'Lineup to beat'], ['scout?team=CGN&w=15', 'matchup?a=CGN&w=15', '#main .stats', 'Colganites'],

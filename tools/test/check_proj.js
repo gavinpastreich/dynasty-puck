@@ -137,7 +137,7 @@ cmp.forEach((four) => {
 // ---- nothing else shows p.p26: a new page that reads it is asked to use DP.finProj (a season total) or p.r (from here)
 {
   const FINE = { 'engine.js': 'turns it into p.r and p.projGP', 'player.js': 'DP.finProj', 'pages-players.js': 'the per-game view, and the 30-game floor for GAA and SV%',
-    'pages-agedrift.js': 'next season against this one, both at his current rates', 'pages-catmap.js': 'per-game rates, labelled so', 'pages-form.js': 'preseason, with no games yet', 'pages-rater.js': 'preseason, with no games yet',
+    'pages-agedrift.js': 'next season against this one, both at his current rates', 'pages-form.js': 'preseason, with no games yet', 'pages-rater.js': 'preseason, with no games yet',
     'pages-info.js': 'reading in an uploaded projection', 'pages-overview.js': 'only when an older offline copy has no DP.finProj' };
   const dir = path.join(ROOT, 'assets', 'js');
   fs.readdirSync(dir).filter((f) => f.endsWith('.js') && !FINE[f]).forEach((f) => ok(!/\bp26\b/.test(fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '')), `${f} reads p.p26, a whole season at the rest-of-season rates: show DP.finProj(p, i) for a season total or p.r for a rate from here (or list it in check_proj.js with the reason)`));

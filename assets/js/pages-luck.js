@@ -63,18 +63,6 @@
   }
   DP.luckWhy = why;
 
-  // Team Hub card: one team's sell-high and buy-low players, and buy-low targets elsewhere
-  DP.luckTeamCard = function (t) {
-    var L = DP.luck(), mine = L.rows.filter(function (r) { return r.p.gm === t && r.sig; }), me = DP.state.team;
-    var sell = mine.filter(function (r) { return r.sig === 'sell'; }).sort(function (a, b) { return b.z - a.z; }).slice(0, 4);
-    var buy = mine.filter(function (r) { return r.sig === 'buy'; }).sort(function (a, b) { return a.z - b.z; }).slice(0, 4);
-    if (!sell.length && !buy.length) return '';
-    var li = function (r) { return '<li>' + ui.plink(r.p) + ' <span class="small muted">' + esc(why(r)) + '</span></li>'; };
-    return '<div class="card"><h2>Luck check</h2><div class="hint">Players on this roster scoring (or saving) well away from their own normal rate this season. <a href="' + U.hash('luck', null, { owner: t === me ? 'mine' : t }) + '">Buy Low / Sell High →</a></div>' +
-      (sell.length ? '<h3 class="small">Running hot (sell-high candidates)</h3><ul class="small" style="padding-left:18px;margin:0 0 8px">' + sell.map(li).join('') + '</ul>' : '') +
-      (buy.length ? '<h3 class="small">Running cold (likely to pick up)</h3><ul class="u-ul small">' + buy.map(li).join('') + '</ul>' : '') + '</div>';
-  };
-
   DP.pages.luck = {
     title: 'Buy Low / Sell High',
     render: function (el, hsh) {

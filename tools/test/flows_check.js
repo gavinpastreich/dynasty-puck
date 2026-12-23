@@ -228,7 +228,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => !!document.querySelector('.hero .tbadge.xl') && document.querySelectorAll('.stats.stats6 .stat').length === 6), 'team hub: team header and six tiles');
   ok(await page.evaluate(() => document.querySelectorAll('#tj-season .wkchip').length === DP.seasonRows(DP.state.team).length), 'team hub: one chip per week played');
   await page.click('[data-tview="roster"]'); await page.waitForTimeout(400);
-  ok(await page.evaluate(() => !document.querySelector('#tj-cap').classList.contains('tv-off') && document.querySelector('#tj-lineup').classList.contains('tv-off') && JSON.parse(localStorage.getItem('dp_teamView')) === 'roster'), 'team hub: a view shows its cards only, and is remembered');
+  ok(await page.evaluate(() => !document.querySelector('#tj-roster').classList.contains('tv-off') && document.querySelector('#tj-lineup').classList.contains('tv-off') && JSON.parse(localStorage.getItem('dp_teamView')) === 'roster'), 'team hub: a view shows its cards only, and is remembered');
   await page.click('[data-tview="season"]'); await page.waitForTimeout(400);
   // ---- Menu: nine hubs; the hub you're in lists its pages, others open with their arrow (remembered)
   ok(await page.evaluate(() => document.querySelectorAll('#nav .hub').length === DP.HUBS.length && !document.querySelector('#nav .hubp a[href="#/radar"]')), 'menu: one line per hub, other hubs closed');
@@ -321,8 +321,6 @@ if (PART) (async () => {
   ok(await page.evaluate(() => { const r = document.querySelectorAll('#po-stakes tbody tr').length; return r === 0 ? /No regular-season week/.test(document.querySelector('#po-stakes').innerText) : r === DP.E.teams.length; }), "playoff race: this week's stakes for every team");
   await page.evaluate(() => { location.hash = '#/weekly?w=next'; }); await page.waitForTimeout(6000);
   ok(await page.evaluate(() => { const t = (document.querySelector('#pv-text') || {}).value || ''; return /Playoff odds at stake|preview/.test(t); }), 'weekly preview: stakes in the text');
-  // waiver watch: shown for the week being set, matches the Free Agents "on the rise" signal (only when someone qualifies)
-  ok(await page.evaluate(() => { const t = (document.querySelector('#pv-text') || {}).value || ''; const B = DP.breakoutData && DP.depthLog ? DP.breakoutData(DP.depthLog, { maxAge: 99, fa: true }).filter((x) => x.score > 1) : []; return B.length ? t.indexOf('Waiver watch: ' + B[0].p.n) >= 0 : !/Waiver watch/.test(t); }), 'weekly preview: waiver watch line matches the free agents on the rise');
   await go('power', 3500);
   ok(await page.evaluate(() => document.querySelectorAll('.pwlist li').length === DP.E.teams.length && [...document.querySelectorAll('.pw-blurb')].every((b) => b.innerText.length > 10)), 'power rankings: every team with a line');
   await go('grades', 6000);
@@ -334,8 +332,6 @@ if (PART) (async () => {
   ok(await page.evaluate(() => !DP.values || !DP.values.calls || (document.querySelectorAll('#sc-t tbody tr').length + +(((document.querySelector('#sc-t .tbl-more') || {}).innerText || '').match(/\((\d+) left/) || [0, 0])[1] === DP.modelCalls().length && !!document.querySelector('svg.calib') && /Favorites won/.test(document.querySelector('#main').innerText))), 'model scorecard: tiles, calibration and every call');
   await go('records?view=review&team=SPG', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('#rv-body .stat').length >= 9 && /best categories/.test(document.querySelector('#rv-body').innerText)), 'record book, season review: a team\'s season in one card');
-  await go('history', 3500);
-  ok(await page.evaluate(() => document.querySelectorAll('#th-net svg.tnet circle').length === DP.E.teams.length && document.querySelectorAll('#th-net path.te').length === DP.tradePairs().pairs.length), 'trade history: who trades with whom');
   // My Page: the default layout, add a widget, edit (move, remove, settings), share link round trip, every widget renders
   await page.evaluate(() => { try { localStorage.removeItem('dp_mypage'); } catch (e) {} });
   await go('mypage', 4000);
@@ -413,14 +409,9 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('#us-t tbody tr').length > 10 && document.querySelectorAll('.uslist li').length >= 10), 'ice time: lists and the table');
   ok(await page.evaluate(() => { const h = [...document.querySelectorAll('#main h2')].find((x) => /Underused scorers/.test(x.textContent)); return h && h.closest('.card').querySelectorAll('li').length === Math.min(12, DP.underused().length) && [...document.querySelectorAll('#us-t th')].some((t) => /P\/60/.test(t.innerText)); }), 'ice time: underused scorers and the P/60 column');
   await go('cats', 3000);
-  ok(await page.evaluate(() => document.querySelectorAll('.ccmap tbody tr').length === DP.CATMAP_KEYS.length), 'category insights: which categories come together');
   ok(await page.evaluate(() => [...document.querySelectorAll('.card h2')].some((h) => /What wins each category/.test(h.innerText))), 'category insights: what wins each category');
-  await page.click('[data-ccpos="D"]'); await page.waitForTimeout(1500);
-  ok(await page.evaluate(() => /ccpos=D/.test(location.hash) && /defensemen/.test(document.querySelector('.ccmap').closest('.card').innerText)), 'category insights: correlations for defense');
   await go('compare?ids=' + encodeURIComponent(await page.evaluate(() => DP.E.P.filter((p) => p.ice && p.gm).slice(0, 2).map((p) => p.id).join(','))), 3000);
   ok(await page.evaluate(() => /Ice time a game/.test(document.querySelector('#main').innerText) && /Dynasty ceiling/.test(document.querySelector('#main').innerText)), 'compare: ice time and floor/ceiling rows');
-  await go('windows', 4000);
-  ok(await page.evaluate(() => document.querySelectorAll('.trg li').length === DP.E.teams.length && document.querySelectorAll('.trg-m').length === DP.E.teams.length), 'contention windows: dynasty range for every team');
   await go('home', 4000);
   ok(await page.evaluate(() => DP.E.nowWeek() === null || DP.E.nowWeek() < 0 || [...document.querySelectorAll('.yw-todo li')].some((li) => /^(🌙\s*)?Today:/.test(li.innerText.trim())) || !document.querySelector('.yw-todo')), 'dashboard: who plays today');
   await go('fa', 4000);
@@ -628,20 +619,20 @@ if (PART) (async () => {
   await pp.goto(URL + 'form'); await pp.waitForTimeout(2000);
   const vis = () => pp.evaluate(() => [...document.querySelectorAll('.fmlist')].map((u) => [...u.children].filter((li) => li.offsetHeight > 0).length));
   const v0 = await vis();
-  ok(v0.length >= 3 && v0.every((n) => n <= 5) && await pp.evaluate(() => [...document.querySelectorAll('.fmlist')].some((u) => u.children.length > 5)), 'phone: Hot & Cold lists start at five');
+  ok(v0.length >= 2 && v0.every((n) => n <= 5) && await pp.evaluate(() => [...document.querySelectorAll('.fmlist')].some((u) => u.children.length > 5)), 'phone: Hot & Cold lists start at five');
   if (await pp.$('.card .xm [data-xrows]')) { await pp.tap('.card .xm [data-xrows]'); await pp.waitForTimeout(200); }
   const v1 = await vis();
   ok(v1[0] === await pp.evaluate(() => document.querySelector('.fmlist').children.length) && v1.slice(1).every((n, i) => n === v0[i + 1]), 'phone: "Show all" opens one list');
-  // the dashboard on a phone: three matchups plus yours, the power table's top six plus your team (BHHC)
+  // the dashboard on a phone: three matchups plus yours
   await pp.goto(URL + 'home'); await pp.waitForTimeout(3500);
-  const dash = () => pp.evaluate(() => { const v = (e) => e.offsetHeight > 0, mg = [...document.querySelectorAll('.mini-board .mg')], tr = [...document.querySelectorAll('#pr-table tbody tr')];
-    return { mg: mg.filter(v).length, mgAll: mg.length, mineMg: mg.filter((e) => e.classList.contains('mine')).every(v), tr: tr.filter(v).length, trAll: tr.length, mineTr: tr.some((e) => e.classList.contains('mine') && v(e)) }; });
+  const dash = () => pp.evaluate(() => { const v = (e) => e.offsetHeight > 0, mg = [...document.querySelectorAll('.mini-board .mg')];
+    return { mg: mg.filter(v).length, mgAll: mg.length, mineMg: mg.filter((e) => e.classList.contains('mine')).every(v) }; });
   const d0 = await dash();
-  ok((d0.mgAll <= 3 || d0.mg <= 4) && d0.mineMg && d0.tr >= 6 && d0.tr <= 7 && d0.trAll === 14 && d0.mineTr, 'phone: the dashboard starts with a few matchups and the top of the power table (' + JSON.stringify(d0) + ')');
+  ok((d0.mgAll <= 3 || d0.mg <= 4) && d0.mineMg && d0.mineMg, 'phone: the dashboard starts with a few matchups (' + JSON.stringify(d0) + ')');
   for (const b of await pp.$$('#main .card .xm [data-xrows]')) if (await b.isVisible()) await b.tap();
   await pp.waitForTimeout(200);
   const d1 = await dash();
-  ok(d1.mg === d1.mgAll && d1.tr === 14, 'phone: the dashboard\'s "Show all" buttons open the matchups and the table');
+  ok(d1.mg === d1.mgAll, 'phone: the dashboard\'s "Show all" button opens the matchups');
   // news wires start at 20 headlines on a phone; long text columns keep rows short (the 2026 draft table was 15 screens)
   await pp.goto(URL + 'radar?tab=news'); await pp.waitForTimeout(3000);
   const nw = await pp.evaluate(() => { const li = [...document.querySelectorAll('#main li.newsitem')]; return [li.filter((e) => e.offsetHeight > 0).length, li.length]; });

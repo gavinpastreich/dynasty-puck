@@ -38,7 +38,7 @@ What changed and when is listed under **What's new** on the Data & Updates page;
    The run writes `data/*.js` and a sanity report in `tools/build_report.txt`.
 3. Commit and push to `main`. GitHub Pages redeploys automatically.
 
-During the season anyone can also drop Fantrax CSVs on the app's **Data & Updates** page to refresh their own view.
+During the season anyone can also drop Fantrax CSVs on the app's **Commissioner Checks** page (Files, export and rebuild) to refresh their own view.
 
 ## Layout
 

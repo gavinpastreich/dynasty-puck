@@ -603,12 +603,9 @@
         });
         return { tr: tr, sides: sides, v: v };
       });
-      h += '<div class="grid g2"><div class="card"><h2>Trade scoreboard</h2><div class="hint">Net value gained across all trades (value received minus value sent, averaged per counterpart), using today\'s projections. A ' + DP.yr(0) + ' pick is valued as the player drafted with it (an average pick in that round if nobody was).</div><div id="h-score"></div></div>';
-      h += '<div class="card"><h2>What the history says</h2>' + (function () { var f = LS.league; return '<p>Best-fitting league lens: cap cost counted <b>' + Math.round(f.lam * 100) + '%</b>, future discounted <b>' + Math.round((1 - f.disc) * 100) + '%/yr</b>, picks valued <b>×' + f.pick + '</b>, current season <b>×' + f.now + '</b>.</p><p class="small muted">Most active: ' + (function () { var a = Object.keys(score).map(function (t) { return score[t]; }).filter(function (s) { return s.n > 0; }).sort(function (a, b) { return b.n - a.n || String(a.t).localeCompare(String(b.t)); }), cut = a.length > 4 ? a[3].n : 0; return a.filter(function (s) { return s.n >= cut; }); })().map(function (s) { return esc(U.teamName(s.t)) + ' (' + s.n + ')'; }).join(', ') + '. Pick-heavy deals dominate the 2026 offseason.</p><p><a href="#/trade?lens=league">Try the league lens in the Trade Machine →</a></p>'; })() + '</div></div>';
+      h += '<div class="card"><h2>Trade scoreboard</h2><div class="hint">Net value gained across all trades (value received minus value sent, averaged per counterpart), using today\'s projections. A ' + DP.yr(0) + ' pick is valued as the player drafted with it (an average pick in that round if nobody was).</div><div id="h-score"></div></div>';
       h += '<div class="u-mt controls"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label></div><div id="h-list"></div>';
-      h += DP.tradeNetworkCard ? DP.tradeNetworkCard(DP.state.team) : '';
       h += '<div class="u-mt card"><h2>GM trade personas</h2><div class="hint">How each GM has traded so far: picks, age, cap and win-now value moving in and out.</div>' + (DP.personasHtml ? DP.personasHtml() : '') + '</div>';
-      h += '<div class="u-mt card"><h2>Fantrax roster log <a class="u-right btn sm" href="#/feed?view=moves">Every move →</a></h2><div class="hint">The latest adds, drops, trades and contract changes from the nightly Fantrax sync. Transactions has all of them, with what each pickup has produced since.</div>' + DP.activityHtml(15) + '</div>';
       el.innerHTML = h;
       ui.table(U.qs('#h-score', el), {
         rows: Object.keys(score).map(function (t) { return score[t]; }), sort: 'm',

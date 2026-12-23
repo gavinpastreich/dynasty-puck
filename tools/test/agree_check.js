@@ -33,7 +33,7 @@ function add(page, key, s, kind) {
 // tables: page -> [[a header that marks the table, 'team' | 'player' (whose row it is), { header: spec }]]
 // spec: 'fact' | ['fact', regex (first group) , kind] | an array of those
 const T = {
-  home: [['Actual W-L-T', 'team', { 'Actual W-L-T': ['record', null, 'text'], 'Proj cat W-L-T': ['projected record', null, 'text'], 'Proj Win%': 'projected win %', Playoffs: 'playoff odds', Title: 'title odds', 'Title window': ['title window', null, 'text'], Dynasty: 'team dynasty value', '#': 'dynasty power place' }]],
+  home: [],
   standings: [['GB', 'team', { 'W-L-T': ['record', null, 'text'], 'Win%': 'win %', 'Proj final': ['projected record', null, 'text'], 'Avg seed': 'average seed', Playoffs: 'playoff odds', Title: 'title odds', '#1 pick': 'odds of the first pick', Div: ['division', null, 'text'] }],
     ['Proj final', 'team', { 'W-L-T': ['record', null, 'text'], 'Proj final': ['projected record', null, 'text'], Playoffs: 'playoff odds' }]],
   playoffs: [['Clinch on its own', 'team', { Div: ['division', null, 'text'], 'W-L-T': ['record', null, 'text'], 'Avg seed': 'average seed', Playoffs: 'playoff odds', 'Round 2': 'odds of round 2', Final: 'odds of the final', Title: 'title odds', Last: 'odds of the first pick' }],

@@ -107,7 +107,6 @@
         h += '<div class="u-mt grid g2"><div class="card"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ': ' + esc(DP.strategy(me).short) + '</h2><p>' + esc(DP.strategy(me).text) + '</p><p class="small"><a href="#/team/' + encodeURIComponent(me) + '">Buy and sell targets on your Team Hub →</a></p></div>' +
           '<div class="card"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ' vs the league</h2>' + C.lines(E.YEARS.map(function (y) { return y.slice(2); }), [{ name: U.teamName(me), values: mine.s.map(function (v) { return +v.toFixed(1); }), color: U.teamColor(me) }, { name: 'League average', values: avg.map(function (v) { return +v.toFixed(1); }), color: 'var(--s1)', dash: true }], { height: 220, width: 900, title: 'Window vs league average' }) + '</div></div>';
       }
-      if (DP.teamRangeCard) h += DP.teamRangeCard(me);
       el.innerHTML = h;
     }
   };
@@ -122,16 +121,18 @@
       if (!act) h += '<div class="callout">No matchups completed yet. ' + esc(DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Until then this page shows projections only.</div>';
       else if (act.odd) h += '<div class="callout warn">The Fantrax standings don\'t add up to 15 categories per week, so the sim is projecting from scratch.</div>';
       else h += '<div class="callout">' + act.done + ' of ' + E.REG_WEEKS + ' regular-season weeks played.</div>';
-      h += '<div class="card flush"><div id="st-table" style="padding:12px"></div></div><div class="u-mt grid g2" id="st-divs"></div>';
+      h += '<div class="card flush"><div id="st-table" style="padding:12px"></div></div>' + (Object.keys(div).length ? '<p class="small muted">Divisions come from Fantrax. Playoffs: 8 teams, no byes; the two division winners are seeds 1-2, everyone else by category win%.</p>' : '');
       if (DP.bumpChart && act && !act.odd && act.done >= 2) h += '<div class="u-mt card"><h2>The race so far <a class="u-right btn sm" href="#/rivals">Rivalries →</a></h2><div class="hint">Every team\'s place after each week (from the weekly results: Fantrax\'s official scores). Dashed line = the playoff cut.</div>' + DP.bumpChart(me) + '</div>';
       el.innerHTML = h;
       // projected final record: the expected one the dashboard and Team Hub show (E.expStandings), not the sim's average, which
       // differed by a category from Monte Carlo noise (174-153-33 here, 175-153-32 there: fourth HQ usability test)
       var expBy = {}; (E.expStandings || []).forEach(function (r) { expBy[r.t] = r; });
       var rows = E.teams.map(function (t) { var a = act && !act.odd ? act.rec[t] : null; return { t: t, a: a, x: expBy[t], div: div[t] || '', pct: a ? (a.W + a.T / 2) / Math.max(1, a.W + a.L + a.T) : null }; });
+      var divs = U.uniq(rows.map(function (r) { return r.div; }).filter(Boolean)).sort();
       var recX = function (r) { return r.x ? U.wlt(r.x) : '–'; };
       var tbl = ui.table(U.qs('#st-table', el), {
-        rows: rows, sort: act && !act.odd ? 'pct' : 'proj', csv: 'dynasty-puck-standings.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
+        rows: rows, sort: act && !act.odd ? 'pct' : 'proj', csv: 'dynasty-puck-standings.csv',
+        filters: divs.length > 1 ? [{ l: 'Division', opts: [['', 'Both']].concat(divs.map(function (d) { return [d, d]; })), fn: function (r, v) { return r.div === v; } }] : [], rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [
           { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
           { k: 'div', l: 'Div', v: function (r) { return r.div; } },
@@ -156,17 +157,6 @@
         var by = {}; sim.forEach(function (r) { by[r.t] = r; });
         rows.forEach(function (r) { r.sim = by[r.t]; });
         tbl.update();
-        var box = U.qs('#st-divs', el); if (!box) return;
-        // exact ties keep Fantrax's order (its standings rank), not the projection's (ninth data audit)
-        var fxRank = {}; (DP.league.standings || []).forEach(function (r, i) { fxRank[r.t] = r.rank || i + 1; });
-        var divs = U.uniq(rows.map(function (r) { return r.div; }).filter(Boolean)).sort();
-        box.innerHTML = divs.map(function (d) {
-          var rs = rows.filter(function (r) { return r.div === d; }).sort(function (a, b) { return (b.pct || 0) - (a.pct || 0) || (fxRank[a.t] || 99) - (fxRank[b.t] || 99) || b.sim.pct - a.sim.pct; });
-          return '<div class="card"><h2>' + esc(d) + ' division</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">W-L-T</th><th class="num">Playoffs</th><th class="num">Proj final</th></tr></thead><tbody>' + rs.map(function (r) {
-            // Playoffs before Proj final: on a phone the last column was the one cut off (seventh HQ usability test)
-            return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td class="num">' + (r.a ? r.a.W + '-' + r.a.L + '-' + r.a.T : '0-0-0') + '</td><td class="num"><b>' + U.pct(r.sim.po) + '</b></td><td class="num">' + recX(r) + '</td></tr>';
-          }).join('') + '</tbody></table></div></div>';
-        }).join('') + (divs.length ? '<p class="small muted span2">Divisions come from Fantrax. Playoffs: 8 teams, no byes; the two division winners are seeds 1-2, everyone else by category win%.</p>' : '');
       }, 1500);
     }
   };
@@ -175,7 +165,7 @@
   DP.weekPreview = function (el, w) {
     var E = DP.E, wi = w - 1, wk = E.weeks[wi];
     U.qs('#pv-out', el).innerHTML = '<p class="muted">Writing previews…</p>';
-    setTimeout(function () { (DP.loadDepthLog || function (cb) { cb(null); })(function (L) {
+    setTimeout(function () {
       if (!U.qs('#pv-out', el)) return;
       var games = DP.meta.h2h.filter(function (g) { return g[0] === w; }), cards = [], text = ['Dynasty Puck: Week ' + w + ' preview (' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ')', ''];
       var gradsThisWeek = E.P.filter(function (p) { return p.gm && p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; }).filter(function (x) { return x[1].week === wi; });
@@ -219,12 +209,6 @@
           var gl = 'Graduation watch: ' + gradsThisWeek.map(function (x) { return x[0].n + ' (' + U.teamName(x[0].gm) + ', ' + x[1].cgp + '/' + x[1].thr + ')'; }).join(', ') + ' projected to cross the career-GP line this week.';
           text.push('', gl); cards.push('<div class="callout warn">' + esc(gl) + '</div>');
         }
-        // waiver watch: the three free agents with the strongest Breakout Watch signal (any age), for the week being previewed
-        var nw = E.nowWeek() === null ? -1 : E.nowWeek(), ww = DP.breakoutData && wi >= nw && wi <= nw + 1 ? DP.breakoutData(L, { maxAge: 99, fa: true }).filter(function (x) { return x.score > 1; }).slice(0, 3) : [];
-        if (ww.length) {
-          var wl = 'Waiver watch: ' + ww.map(function (x) { var d = x.p.dep || {}, bits = [x.p.nt, d.ln, d.pp ? 'PP' + d.pp : '']; if (x.io && x.io.dS !== null && x.io.dS >= 1) bits.push('+' + DP.mmss(x.io.dS) + ' a game'); return x.p.n + ' (' + bits.filter(Boolean).join(', ') + ')'; }).join('; ') + '. The free agents on the rise right now (Breakout Watch signal, any age).';
-          text.push('', wl); cards.push('<div class="callout">' + ui.icon('up') + ' ' + esc(wl) + ' <a href="#/fa">Free Agents →</a></div>');
-        }
         text.push('', 'Generated by Dynasty Puck HQ: https://gavinpastreich.github.io/dynasty-puck/');
         var out = U.qs('#pv-out', el);
         if (!out) return;
@@ -245,6 +229,6 @@
         out.innerHTML = watch + cards.join('') + '<details><summary>Text version</summary><textarea id="pv-text" rows="18">' + esc(text.join('\n')) + '</textarea></details>';
         U.qs('#pv-copy', el).onclick = function () { U.copy(text.join('\n'), 'Preview copied. Paste it in the league chat.'); };
       }, function () { return document.body.contains(el); });
-    }); }, 30);
+    }, 30);
   };
 })();
