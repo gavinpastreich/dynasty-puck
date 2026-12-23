@@ -613,8 +613,10 @@
       return { t: t, space: c.space, cap: c.cap, total: c.total, ir: c.ir || 0, mn: c.mn || 0, dead: c.byType.Dead || 0,
         ar: ros.filter(function (p) { return p.fs === 'A' || p.fs === 'R'; }).length, n: ros.length };
     });
+    // in the playoffs only the teams with a matchup: one that is out needs no lineup and no goalies
+    var played = function (n, t) { return n <= E.REG_WEEKS || (E.poPairs(n - 1) || []).some(function (m) { return m[0] === t || m[1] === t; }); }, isOut = function (t) { var S = DP.poStatus(t); return !!(S && S.out); };
     var gmiss = [];
-    (DP.league.hist || []).forEach(function (w) { E.teams.forEach(function (t) { var x = w.teams[t]; if (x && (x.GGP || 0) < minGP) gmiss.push({ n: w.n, t: t, g: x.GGP || 0 }); }); });
+    (DP.league.hist || []).forEach(function (w) { E.teams.forEach(function (t) { var x = w.teams[t]; if (x && played(w.n, t) && (x.GGP || 0) < minGP) gmiss.push({ n: w.n, t: t, g: x.GGP || 0 }); }); });
     var irHealthy = [], grads = [], soon = [], gradBad = [], G = DP.league.grads || null;
     E.teams.forEach(function (t) {
       DP.irCheck(t).rows.forEach(function (r) { if (r.st === 'healthy') irHealthy.push({ t: t, p: r.p }); });
@@ -636,7 +638,7 @@
       var prev = tr.seen ? Date.parse(tr.prev) : NaN;
       return (isNaN(prev) ? tr.date > dlDay : prev >= +dl) && U.moveDay(tr) <= endDay;
     }) : [];
-    var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.map(function (t) { return { t: t, c: DP.lineupChk(t, wi) }; });
+    var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.filter(function (t) { return !isOut(t); }).map(function (t) { return { t: t, c: DP.lineupChk(t, wi) }; });
     return { teams: teams, lim: lim, gmiss: gmiss, irHealthy: irHealthy, grads: grads, soon: soon, gradBad: gradBad, gradLog: !!G, late: late, lineups: lineups, wi: wi, asOf: asOf, minGP: minGP };
   };
   // what the commissioner has to act on this week, worst first: { lv: 2 against a rule, 1 to look at, 0 to know, t: html,

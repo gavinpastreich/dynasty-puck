@@ -263,6 +263,14 @@ ok(CK.teams.length === E.teams.length && CK.teams.every((r) => near(r.space, E.t
 ok(CK.gmiss.every((x) => { const w = DP.league.hist.find((h) => h.n === x.n); return w && (w.teams[x.t].GGP || 0) < CK.minGP; }), 'checks: goalie-minimum misses come from the weekly results');
 ok(CK.irHealthy.every((x) => x.p.fs === 'IR' && !x.p.inj), 'checks: IR players not on the injury list');
 ok(CK.grads.every((x) => x.p.ct === 'MNR' && x.p.cgp >= x.p.gradThr), 'checks: graduated MNR players');
+{ // the playoffs: a team that is out isn't told to fix its lineup or its goalies
+  const T = E.teams, pp = E.poPairs, ps = DP.poStatus, H0 = DP.league.hist, n = E.REG_WEEKS + 1, low = {}; T.forEach((t) => { low[t] = { GGP: 0 }; });
+  E.poPairs = () => [[T[0], T[1]], [T[2], T[3]]]; DP.poStatus = (t) => ({ out: T.indexOf(t) > 3 }); DP.league.hist = H0.concat([{ n, teams: low }]);
+  const X = DP.commishChecks(); E.poPairs = pp; DP.poStatus = ps; DP.league.hist = H0;
+  ok(E.lockWeek() === null || X.lineups.map((r) => r.t).join() === T.slice(0, 4).join(), 'checks in the playoffs: the lineups of the teams still in');
+  ok(X.gmiss.filter((x) => x.n === n).map((x) => x.t).join() === T.slice(0, 4).join(), 'checks in the playoffs: a goalie minimum only counts in a matchup');
+  ok(E.lockWeek() === null || CK.lineups.length === T.length || DP.poStatus(T[0]), 'checks: every lineup during the season');
+}
 
 // ---- Pickup Planner, for every team. What a pickup needs (spots, who goes, the cap) is DP.lineupRoom, the count Try a lineup
 // makes too, for the best lineup with him in it. Recounted here from the slots and the salaries
