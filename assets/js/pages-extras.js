@@ -93,7 +93,7 @@
       // heat map off a 412px screen. HQ usability test 10)
       var narrow = window.matchMedia && window.matchMedia('(max-width: 600px)').matches;
       var lead = function (a, b) { return narrow ? b + a : a + b; };
-      h += '<div class="card"><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + lead('<th class="num">' + (y0 ? 'Title share ' + DP.sy(y0) : 'Title odds') + '</th><th class="num" title="What one ' + DP.sy(y0) + ' category win is worth to this team vs the league average">Win-now weight</th>', E.YEARS.map(function (y) { return '<th class="num" title="' + y + '">' + y.slice(2) + '</th>'; }).join('')) + '<th>Window</th><th>Strategy</th></tr></thead><tbody>';
+      h += '<div class="card"><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + lead('<th class="num">' + (y0 ? 'Title share ' + DP.sy(y0) : 'Title odds') + '</th><th class="num" title="What one ' + DP.sy(y0) + ' category win is worth to this team vs the league average">Win-now weight</th>', E.YEARS.map(function (y) { return '<th class="num hc" title="' + y + '">' + y.slice(2) + '</th>'; }).join('')) + '<th>Window</th><th>Strategy</th></tr></thead><tbody>';
       rows.sort(function (a, b) { return b.c.k[y0] - a.c.k[y0] || b.avg3 - a.avg3; }).forEach(function (r) {
         // window: the seasons whose projected title share beats an average team's (1 in 14), shown as ranges
         var c = r.c, label = DP.windowLabel(c.share);

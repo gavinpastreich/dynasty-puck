@@ -158,7 +158,7 @@
       });
     };
     var seeds = function (res) {
-      var sh = '<div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + E.teams.map(function (_, k) { return '<th class="num">' + (k + 1) + '</th>'; }).join('') + '</tr></thead><tbody>';
+      var sh = '<div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + E.teams.map(function (_, k) { return '<th class="num hc">' + (k + 1) + '</th>'; }).join('') + '</tr></thead><tbody>';
       res.slice().sort(function (a, b) { return b.pct - a.pct; }).forEach(function (r) {
         sh += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="nowrap">' + U.teamChip(r.t) + '</td>' + r.seed.map(function (x, k) {
           var t = Math.min(1, x / 0.45);
