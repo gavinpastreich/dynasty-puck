@@ -3,7 +3,7 @@
 // free agents), and reports every fact two pages show differently beyond rounding: records, places, playoff and title
 // odds, cap and space (this season and next), win chances and expected categories of a matchup, category lines, dynasty
 // value, WAR, age, position, contract, owner, injury tag, games this week, pick owners and values, and dates.
-//   node tools/test/agree_check.js              (about a minute; exit 1 when two pages disagree)
+//   node tools/test/agree_check.js              (about two minutes; exit 1 when two pages disagree)
 //   node tools/test/agree_check.js --rounding   also lists the same number shown at two roundings
 //   node tools/test/agree_check.js --all        prints every fact read, with its pages
 // A number agrees with another when both can be the same value rounded ($8.75M and $8.8M do, 38% and 40% don't).
@@ -335,7 +335,9 @@ function install() {
     if (pages.length < 2 && F.length < 2) { alone[k.replace(/^[^|]*\| /, '')] = (alone[k.replace(/^[^|]*\| /, '')] || 0) + 1; return; }
     shared++;
     if (F[0].lo === undefined) { if (new Set(F.map((f) => f.s)).size > 1) bad.push([k, F]); return; }
-    if (Math.max(...F.map((f) => f.lo)) > Math.min(...F.map((f) => f.hi))) { bad.push([k, F]); return; }
+    // the same number of decimals and another number is a disagreement too, even when both round one value (18.5 and 18.6)
+    const byD = {}; F.forEach((f) => { (byD[f.d] = byD[f.d] || new Set()).add(f.v); });
+    if (Math.max(...F.map((f) => f.lo)) > Math.min(...F.map((f) => f.hi)) || Object.values(byD).some((x) => x.size > 1)) { bad.push([k, F]); return; }
     if (new Set(F.map((f) => f.d)).size > 1) soft.push([k, F]);
   });
   const show = (F) => { const by = {}; F.forEach((f) => { (by[f.s] = by[f.s] || new Set()).add(f.page); }); return Object.keys(by).map((s) => s + ' (' + [...by[s]].join(', ') + ')').join('  vs  '); };
