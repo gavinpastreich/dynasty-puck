@@ -323,8 +323,10 @@
   var MOVING = /^(auction-|app(-|$)|live$)/, BUSY = /\b(Loading|Simulating|Projecting|Crunching|Counting|Reading|Running|Working|Checking|Writing|Searching|Scoring|Rebuilding|Sizing)\b[^.…]{0,60}…/;
   function stampOf() { var L = DP.league || {}; return [nav.rev, DP.E && DP.E.version, vw(), document.documentElement.dataset.theme, (L.score || {}).asOf, DP.live && DP.live.state, DP.state.team].join('|'); }
   function keepPage() {
-    var h = nav.here, m = U.qs('#main'); nav.here = null; if (!h || h.hash === location.hash || !m || MOVING.test(current)) return;
-    if (U.working(m) || performance.now() - nav.moved < 300 || U.qsa('head script[src*="data/"]').some(function (x) { return !x._done; }) || BUSY.test(m.textContent)) return;
+    var h = nav.here, m = U.qs('#main'), wait = false; nav.here = null;
+    U.qsa('head script[src*="data/"]').forEach(function (x) { if (!x._pg) x._pg = m; if (!x._done && x._pg === m) wait = true; });   // a file this page asked for is still on its way
+    if (!h || h.hash === location.hash || !m || MOVING.test(current)) return;
+    if (U.working(m) || performance.now() - nav.moved < 300 || wait || BUSY.test(m.textContent)) return;
     var a = document.activeElement; a = a && a !== m && m.contains(a) ? a : nav.from && m.contains(nav.from) ? nav.from : null;
     nav.kept = nav.kept.filter(function (x) { return x.i !== h.i; }).slice(-4).concat({ i: h.i, hash: h.hash, node: m, y: nav.y, inner: nav.inner, focus: a, title: document.title, v: stampOf(), at: Date.now() });
   }

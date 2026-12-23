@@ -41,7 +41,7 @@ async function open(o) {
   ok(eq(csv1, h), 'the CSV has the columns shown, in that order', [csv1, h]);
   await P.click('#pl-t [data-r=cols]'); await P.click('[data-tc=csv]'); ok(eq((await P.evaluate(() => __csv.split('\n')[0].split(','))).sort(), H0.slice().sort()), 'and all of them from the panel');
   await P.keyboard.press('Escape');
-  await P.reload(); await P.waitForSelector('#pl-t tbody tr'); ok(eq(await heads(P, 'pl-t'), h), 'kept after a reload');
+  await P.waitForTimeout(250); await P.reload(); await P.waitForSelector('#pl-t tbody tr'); ok(eq(await heads(P, 'pl-t'), h), 'kept after a reload');
   await K.go(P, 'players?view=proj'); ok((await heads(P, 'pl-t')).length === 20, 'another view of the page has its own columns');
   await K.go(P, 'players'); await P.click('#pl-t [data-r=cols]'); await P.click('[data-tc=reset]'); ok(eq(await heads(P, 'pl-t'), H0) && eq(await rows(P, 'pl-t'), R0) && (await kept(P))[0] === '{}', 'Back to normal: the table of before', await kept(P)); await P.keyboard.press('Escape');
 
@@ -94,7 +94,7 @@ async function open(o) {
   ok(await away(() => {}) && eq(await at(), was), 'Back: the page as it was left', [was, await at()]);
   ok(await away(() => DP.U.store.set('recent', [DP.E.P[5].id])) && eq(await at(), was), 'Back: what was looked at meanwhile changes nothing');
   ok(!(await away(() => DP.U.store.set('fmt', 'x' + Date.now()))) && (await at())[0] === 'G', 'Back: after a setting changed the page is drawn again, its table as it was left', await at());
-  await P.waitForTimeout(750); await P.evaluate(() => scrollTo(0, 700)); await P.waitForTimeout(200); await P.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await P.waitForTimeout(150);   // (early: from a file:// address the browser can open the page again before it has filed what was stored on the way out)
+  await P.waitForTimeout(750); await P.evaluate(() => scrollTo(0, 700)); await P.waitForTimeout(200); await P.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await P.waitForTimeout(150);   // (early: from a file:// address the browser can open the page again before it has filed what was just stored)
   await P.reload(); await P.waitForSelector('#pl-t tbody tr'); await P.waitForTimeout(400); const re = await at(); ok(re[0] === 'G' && Math.abs(re[2] - 700) < 5, 'a reload: filter and place kept', re);
   await K.go(P, 'rules'); await K.go(P, 'players'); ok((await at())[0] === '', 'and a new visit starts plain');
   S.errs.forEach((e) => ok(false, e)); await S.browser.close();
