@@ -30,7 +30,7 @@ The room is three parts:
    been outbid on, or who is on your plan or list; plain on the rest), type any bid, or set a
    **max bid**: it bids for you only as far as it must (one step over the next best), like eBay. Nobody else sees your
    max, not even the commissioner; the history shows a max only when it bids. You can set one before a player is put
-   up (Set max in Nominate): it bids the moment he's nominated. A max only bids what you can afford at that moment, so
+   up (Set max in Nominate): it bids the moment he's nominated. Put him up yourself and that max is in the box; what you leave there counts. A max only bids what you can afford at that moment, so
    **My team** adds up the ones waiting and says, in amber, when they come to more than your money or open spots (the
    first ones put up would take the money).
 3. **Nominate** when you have a nomination (tokens) or it's your turn (turns), with an opening bid of at least the minimum.

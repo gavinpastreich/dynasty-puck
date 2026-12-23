@@ -110,8 +110,11 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
     return pg;
   };
   const a = await mgr(0), b = await mgr(1, { width: 390, height: 844 });
+  // a max set before he's up is in the box: a lower one typed there replaces it (B leads at $5.6M below, not under $7.0M)
+  ok(await a.evaluate(() => DP.AU.act({ type: 'max', pid: document.querySelector('#aur-nom [data-nom]').dataset.nom, amt: 700 }).then((x) => x.ok)), 'A sets a max of $7.0M on a player nobody has put up');
   await a.click('#aur-nom [data-nom]');
   await a.waitForSelector('#aur-nomf');
+  ok(await a.inputValue('#aur-nm') === '7.0', 'the nomination box shows the max already set: ' + await a.inputValue('#aur-nm'));
   await a.fill('#aur-nm', '5.05');
   await a.waitForTimeout(200);
   const hint1 = await a.evaluate(() => (document.querySelector('#aur-nt') || {}).textContent || '');

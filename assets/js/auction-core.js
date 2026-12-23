@@ -874,10 +874,12 @@
     if (r.spotsLeft < 1) return ' (no open roster spots left, counting the players it leads)';
     return S.settings.reserve && r.spotsLeft > 1 ? ' (its money left, ' + A.fmtM(r.money) + ', keeps ' + A.fmtM(S.settings.minBid) + ' for each of its ' + (r.spotsLeft - 1) + ' other open spot' + (r.spotsLeft === 2 ? '' : 's') + ')' : ' (its money left is ' + A.fmtM(r.money) + ')';
   }
+  // a max typed with a bid or a nomination is the team's max from then on, a lower one than it had included (it used to keep
+  // bidding up to the old one); with none typed, the one it had stays
+  function newMax(S, t, pid, amt, mx) { return Math.max(amt, isInt(mx) && mx > 0 ? mx : A.myMax(S, t, pid)); }
   function doBid(S, at, t, L, amt, mx, g, cm) {
     touch(S, L, g);
-    var m = Math.max(amt, isInt(mx) ? mx : 0, A.myMax(S, t, L.pid));
-    setMax(S, t, L.pid, m, at);
+    setMax(S, t, L.pid, newMax(S, t, L.pid, amt, mx), at);
     bidLog(S, L, at, t, amt, cm ? 'cm' : 'bid', g, cm);
     L.by = t; L.bid = amt; L.leadAt = at; bump(S, L, at, g);
     resolveAll(S, at, g);
@@ -905,7 +907,7 @@
     S.lots.push(L); delete S.idle;
     var e = { k: 'open', t: t, p: pid, l: L.id, a: amt, g: g }; if (cm) e.cm = 1;
     L.n = 1; logE(S, at, e);
-    setMax(S, t, pid, Math.max(amt, isInt(mx) ? mx : 0, A.myMax(S, t, pid)), at);
+    setMax(S, t, pid, newMax(S, t, pid, amt, mx), at);
     if (S.settings.nomMode === 'tokens') S.tok[t] = Math.max(0, (S.tok[t] || 0) - 1);
     else if (S.turn && S.order[S.turn.i] === t) nextTurn(S, at, S.turn.i);
     else if (S.turn) armTurn(S, at);

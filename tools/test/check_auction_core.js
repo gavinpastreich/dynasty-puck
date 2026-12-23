@@ -1289,5 +1289,16 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   must(cm(T0, { type: 'cm.team', team: 'A', cap: { com: [1000, 1850, 0] } }), 'further over: one that leaves it less over is fine'); must(cm(T0, { type: 'cm.team', team: 'A', cap: { com: [1000, 1950, 0] }, force: 1 }), 'further over: anyway');
 })();
 
+// a max typed with a nomination or a bid replaces one set before, a lower one too (it kept bidding up to the old one)
+(function () {
+  const S = mk(); must(go(S, T0, 'A', { type: 'max', pid: 'p1', amt: 1000 }), 'typed max: $10.0M set before he is up'); must(go(S, T0, 'A', { type: 'max', pid: 'p2', amt: 1000 }), 'typed max: and on another');
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'typed max: start'); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100, max: 500 }), 'typed max: A puts him up with a max of $5.0M');
+  must(go(S, T0 + 1, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 600 }), 'typed max: B bids $6.0M'); eq([S.maxes.A.p1.a, lotFor(S, 'p1').by, lotFor(S, 'p1').bid], [500, 'B', 600], 'typed max: A stops at the $5.0M it typed, not the $10.0M before');
+  must(go(S, T0 + 2, 'A', { type: 'max', pid: 'p1', amt: 900 }), 'typed max: A up to $9.0M'); must(go(S, T0 + 3, 'B', { type: 'max', pid: 'p1', amt: 1200 }), 'typed max: B past it');
+  must(go(S, T0 + 4, 'B', { type: 'nominate', pid: 'p3', amt: 100 }), 'typed max: B puts p3 up'); must(go(S, T0 + 5, 'A', { type: 'max', pid: 'p3', amt: 400 }), 'typed max: A leads p3'); must(go(S, T0 + 6, 'C', { type: 'max', pid: 'p3', amt: 700 }), 'typed max: C takes it');
+  must(go(S, T0 + 7, 'A', { type: 'bid', lot: lotFor(S, 'p3').id, amt: 500, max: 600 }), 'typed max: a bid with a max'); eq([S.maxes.A.p3.a, lotFor(S, 'p3').by, lotFor(S, 'p3').bid], [600, 'C', 610], 'typed max: with a bid too');
+  must(go(S, T0 + 8, 'D', { type: 'max', pid: 'p2', amt: 300 }), 'typed max: D waits for p2'); must(go(S, T0 + 9, null, { type: 'cm.nominate', team: 'A', pid: 'p2', amt: 100 }, 1), 'typed max: put up with none typed'); eq([S.maxes.A.p2.a, lotFor(S, 'p2').by, lotFor(S, 'p2').bid], [1000, 'A', 310], 'typed max: with none typed, the one set before stays');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
