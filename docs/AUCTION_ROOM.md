@@ -197,6 +197,9 @@ Commissioner page; they aren't part of the auction's public history.
   never more than he had before the undo), so nobody wins him before the others can answer.
 - Take a player down (back to the pool, no sale). The bids on him are over, and so is the max bid his nomination set; the
   maxes other teams set stay, and bid when he's put up again.
+- **Last players**: from now on nobody new goes up (no team, no queue, no turn, no computer team). The players who are up run on, and with
+  the last one sold the auction is over by itself; or pick that the room stays open. It can be taken back: with turns, the team that was on
+  the clock is on it again. The commissioner can still put a player up for a team.
 - Set a player's clock. Undoing a bid made before that takes the old clock back with it.
 - **Correct the sale**: the wrong team or price, put right in one step. The years, a hometown discount and both teams' cap
   space follow, the history keeps the old entry, and nobody can put the player up in between.
@@ -251,7 +254,6 @@ What the room does where the rules above don't say. The league can want any of t
 - **Turns**: with the board full the time to nominate stands still, and starts when a place is free. When a player is taken down, or the
   commissioner puts one up for another team, the team on the clock gets its whole time again. Passes are counted in a row, from the last
   sale or nomination.
-- **A queued player who's gone** (up, sold or taken out) is off the queue for good, also if his sale is given back later.
 - **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up; the maxes answer in the morning.
 - **The hometown discount** is rounded to the nearest $0.01M (half a cent up), and a bid already under the lowest salary is paid as it is.
 
