@@ -258,10 +258,16 @@
     var a = m.prev && m.seen ? new Date(m.prev) : null, b = a ? new Date(m.seen) : null;
     return a && !isNaN(a) && !isNaN(b) && b - a > 1.5 * 864e5 ? [a, b] : null;
   };
+  // the day a move was seen, on the league's (Eastern) calendar: the log's own day is UTC's, so a pickup seen at 9 PM on
+  // Dec 22 read "Dec 23", a day that hadn't started yet
+  U.moveDay = function (m) {
+    var b = m.seen ? new Date(m.seen) : null;
+    return b && !isNaN(b) ? b.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) : m.d || m.date;
+  };
   // its date as text: 'Dec 14', or 'Dec 15–22' when it was made some time in a gap (17 moves from the week without a
   // Fantrax key all read "Dec 22" on every page but the trade log's note)
   U.moveDate = function (m) {
-    var s = U.moveSpan(m); if (!s) return U.date(new Date((m.d || m.date) + 'T12:00:00Z'));
+    var s = U.moveSpan(m); if (!s) return U.date(new Date(U.moveDay(m) + 'T12:00:00Z'));
     var a = U.date(s[0]), b = U.date(s[1]);
     return a + '–' + (a.split(' ')[0] === b.split(' ')[0] ? b.split(' ')[1] : b);
   };
