@@ -31,7 +31,7 @@
       R.streaks.forEach(function (x) { if (x.bestW >= 3) add(x.t, { k: 'streak', ic: '🔥', name: 'On fire', why: 'Won ' + x.bestW + ' matchups in a row.' }); });
       R.cats.forEach(function (c) {
         if (!c.best) return;
-        var all = [{ t: c.best.t, n: c.best.n }].concat(c.best.tied || []), v = E.CATS[c.c].k === 'GAA' ? U.fmt(c.best.v, 2) : E.CATS[c.c].k === 'SV' ? U.rate(c.best.v) : U.fmt(c.best.v, E.CATS[c.c].k === 'Cor' ? 1 : 0);
+        var all = [{ t: c.best.t, n: c.best.n }].concat(c.best.tied || []), v = E.CATS[c.c].k === 'GAA' ? U.fmt(c.best.v, 2) : E.CATS[c.c].k === 'SV' ? U.rate(c.best.v) : (E.CATS[c.c].k === 'Cor' ? U.fmt1(c.best.v) : U.fmt(c.best.v, 0));
         all.forEach(function (o) { add(o.t, { k: 'catrec', ic: '🏆', name: E.CATS[c.c].l + ' record', why: 'The season\'s best week in ' + E.CATS[c.c].name + ': ' + v + ' in week ' + o.n + (all.length > 1 ? ' (shared: ' + all.length + ' weeks tie it)' : '') + '.', n: o.n }); });
       });
     }

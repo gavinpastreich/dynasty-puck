@@ -60,7 +60,7 @@ const T = {
   luck: [['Normal', 'player', { GP: 'GP so far', G: 'goals so far', SOG: 'shots so far', Value: 'dynasty value' }]],
   usage: [['P/60', 'player', { GP: 'GP so far', Dynasty: 'dynasty value' }]],
   form: [['Form', 'player', { 'vs proj': ['last 14 days', /([+-]?\d+%)/] }]],
-  prospects: [['P(grad 26-27)', 'player', { Pos: ['position', null, 'text'], 'Career GP': ['career GP', /^(\d+)/], 'Proj GP 26-27': 'projected GP', WAR: 'WAR', Dynasty: 'dynasty value' }]],
+  prospects: [['Chance to graduate', 'player', { Pos: ['position', null, 'text'], 'Career GP': ['career GP', /^(\d+)/], 'Proj GP 26-27': 'projected GP', WAR: 'WAR', Dynasty: 'dynasty value' }]],
   injuries: [['Team space if activated', 'player', { Salary: 'salary' }], ['Expected return', 'player', { WAR: 'WAR' }]],
   lines: [['Moves', 'player', { WAR: 'WAR' }]],
   moves: [['Value then → now', 'player', { 'Value then → now': ['dynasty value', /→ (\S+)/] }]],

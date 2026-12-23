@@ -161,7 +161,7 @@
       h += '<div class="card" data-tv="teams"><h2>Best single week, by category</h2><div class="hint">The best team week in each category (goalie categories only from weeks that met the ' + (E.RULES.goalieMinGP || 2) + '-GP minimum), next to the average team week.</div><div class="recgrid">' +
         R.cats.map(function (x) {
           var b = x.best; if (!b) return '';
-          return '<div class="rec' + (b.t === me ? ' mine' : '') + '"><div class="rl">' + esc(E.CATS[x.c].l) + '</div><div class="rv num">' + fmtV(x.c, b.v) + '</div><div class="rt">' + U.teamChip(b.t, { link: 1 }) + '</div><div class="small muted">' + wk(b.n) + (b.tied.length ? '; tied by ' + b.tied.map(function (o) { return esc(U.teamName(o.t)) + ' (' + wk(o.n) + ')'; }).join(', ') : '') + ' · avg ' + fmtV(x.c, x.avg) + '</div></div>';
+          return '<div class="rec' + (b.t === me ? ' mine' : '') + '"><div class="rl">' + esc(E.CATS[x.c].l) + '</div><div class="rv num">' + fmtV(x.c, b.v) + '</div><div class="rt">' + U.teamChip(b.t, { link: 1 }) + '</div><div class="small muted">' + wk(b.n) + ' · avg ' + fmtV(x.c, x.avg) + (b.tied.length ? '<br>Tied: ' + b.tied.map(function (o) { return esc(U.teamName(o.t)) + ' (' + wk(o.n) + ')'; }).join(', ') : '') + '</div></div>';
         }).join('') + '</div></div>';
       var gl = function (x, label) { var g = x.g; return '<li>' + U.teamChip(g.sa.W >= g.sb.W ? g.a : g.b, { link: 1, b: 1 }) + ' <span class="num">' + Math.max(g.sa.W, g.sb.W) + '-' + Math.min(g.sa.W, g.sb.W) + '</span> <span class="muted small">vs</span> ' + U.teamChip(g.sa.W >= g.sb.W ? g.b : g.a, { link: 1 }) + '<span class="u-right small muted">' + label + ' · ' + wk(x.n) + '</span></li>'; };
       var blow = R.games.slice().sort(function (a, b) { return b.margin - a.margin || b.top - a.top; }).slice(0, 5);
@@ -172,9 +172,9 @@
       h += '<div class="card" data-fold="The share of the league each team week would have beaten"><h2>Best and worst weeks (all-play)</h2><div class="hint">A team week\'s 15 categories against every other team\'s that week: the share it would have beaten.</div><ul class="list-plain">' + R.ap.slice(0, 5).map(apl).join('') + '</ul><h3 class="u-mt small">Toughest weeks</h3><ul class="list-plain">' + R.ap.slice(-3).reverse().map(apl).join('') + '</ul></div></div>';
       var st = R.streaks.slice().sort(function (a, b) { return b.bestW - a.bestW; });
       var cur = R.streaks.filter(function (x) { return x.cur >= 2 && x.curK !== 'T'; }).sort(function (a, b) { return b.cur - a.cur; });
-      h += '<div class="card" data-tv="runs"><h2>Streaks</h2><div class="hint">Matchup results in a row (won or lost the week).</div><ul class="list-plain">' +
-        st.slice(0, 4).map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right small muted">longest winning streak <b class="num">' + x.bestW + '</b></span></li>'; }).join('') + '</ul>' +
-        '<h3 class="u-mt small">On a run right now</h3>' + (cur.length ? '<ul class="list-plain">' + cur.map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right small ' + (x.curK === 'W' ? 'good' : 'bad') + '">' + (x.curK === 'W' ? 'won ' : 'lost ') + x.cur + ' straight</span></li>'; }).join('') + '</ul>' : '<p class="small muted">Nobody has two in a row right now.</p>') + '</div>';
+      h += '<div class="card" data-tv="runs"><h2>Streaks</h2><div class="hint">Matchup results in a row (won or lost the week).</div><div class="grid g2"><div><h3 class="small">Longest winning streaks</h3><ul class="list-plain">' +
+        st.slice(0, Math.max(4, Math.min(8, cur.length))).map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right small muted"><b class="num">' + x.bestW + '</b> week' + (x.bestW === 1 ? '' : 's') + '</span></li>'; }).join('') + '</ul></div>' +
+        '<div><h3 class="small">On a run right now</h3>' + (cur.length ? '<ul class="list-plain">' + cur.map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right small ' + (x.curK === 'W' ? 'good' : 'bad') + '">' + (x.curK === 'W' ? 'won ' : 'lost ') + x.cur + ' straight</span></li>'; }).join('') + '</ul>' : '<p class="small muted">Nobody has two in a row right now.</p>') + '</div></div></div>';
       h += '<div class="card" data-tv="players"><h2>Individual weekly highs</h2><div class="hint">The best single weeks by players in a locked starting lineup (the lines that counted).</div><div id="rb-ind"><p class="small muted">Loading the weekly lines…</p></div></div>';
       var cc = []; R.weeks.forEach(function (w) { cc = cc.concat(DP.closeCalls ? DP.closeCalls(w) : []); });
       cc.sort(function (a, b) { return a.z - b.z; });
@@ -202,7 +202,7 @@
       DP.loadWeeks(R.weeks.map(function (w) { return w.n; }), function (details) {
         var box = U.qs('#rb-ind', el); if (!box) return;
         var P = DP.playerRecords(details);
-        var one = function (r, fmt) { return r.top.length ? '<li><span class="rk">' + esc(r.l) + '</span><span class="who">' + r.top.map(function (x, i) { return (i ? '<span class="faint small">' : '<b>') + '<span class="num">' + (fmt ? fmt(x.v) : x.v) + '</span> ' + ui.plink(x.p) + ' <span class="small muted">' + esc(U.teamName(x.t)) + ', wk ' + x.n + '</span>' + (i ? '</span>' : '</b>'); }).join('<br>') + (r.more ? '<br><span class="faint small">+' + r.more + ' more tied at ' + (fmt ? fmt(r.top[2].v) : r.top[2].v) + '</span>' : '') + '</span></li>' : ''; };
+        var one = function (r, fmt) { return r.top.length ? '<li><span class="rk">' + esc(r.l) + '</span><span class="who">' + r.top.map(function (x, i) { return (i ? '<span class="faint small">' : '<b>') + '<span class="num">' + (fmt ? fmt(x.v) : x.v) + '</span> ' + ui.plink(x.p) + (i ? '' : '</b>') + ' <span class="small muted">' + esc(U.teamName(x.t)) + ', wk ' + x.n + '</span>' + (i ? '</span>' : ''); }).join('<br>') + (r.more ? '<br><span class="faint small">+' + r.more + ' more tied at ' + (fmt ? fmt(r.top[2].v) : r.top[2].v) + '</span>' : '') + '</span></li>' : ''; };
         box.innerHTML = '<ul class="list-plain recind">' + P.sk.map(function (r) { return one(r); }).join('') + P.gk.map(function (r, i) { return one(r, i === 3 ? U.rate : null); }).join('') + '</ul>';
         var rgb = U.qs('#rb-regret', el);
         if (rgb && DP.lineupRegrets) {
@@ -227,7 +227,7 @@
           if (!got.length) { db.innerHTML = '<p class="small muted">Day-by-day numbers aren\'t published yet.</p>'; return; }
           db.innerHTML = '<div class="recgrid">' + DP.dayRecords(got).map(function (r) {
             var b = r.best; if (!b) return '';
-            return '<div class="rec' + (b.t === me ? ' mine' : '') + '"><div class="rl">' + esc(r.l) + '</div><div class="rv num">' + U.fmt(b.v, r.k === 'Cor' ? 1 : 0) + '</div><div class="rt">' + U.teamChip(b.t, { link: 1 }) + '</div><div class="small muted">' + esc(U.date(new Date(b.d + 'T12:00:00Z'))) + (r.ties > 1 ? ' (first of ' + r.ties + ')' : '') + ' · avg ' + U.fmt(r.avg, 1) + '</div></div>';
+            return '<div class="rec' + (b.t === me ? ' mine' : '') + '"><div class="rl">' + esc(r.l) + '</div><div class="rv num">' + (r.k === 'Cor' ? U.fmt1(b.v) : U.fmt(b.v, 0)) + '</div><div class="rt">' + U.teamChip(b.t, { link: 1 }) + '</div><div class="small muted">' + esc(U.date(new Date(b.d + 'T12:00:00Z'))) + (r.ties > 1 ? ' (first of ' + r.ties + ')' : '') + ' · avg ' + U.fmt(r.avg, 1) + '</div></div>';
           }).join('') + '</div>';
         })();
       });

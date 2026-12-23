@@ -75,10 +75,10 @@
         var best = pk.slice().sort(function (a, b) { return score(b) - score(a); }).slice(0, 10);
         var li = function (a) {
           return '<li><div class="fml">' + ui.pcell(a.p, { pos: 1 }) + '<div class="fmd small muted">' + esc(U.moveDate(a.m)) + ' · ' + U.teamLabel(a.m.to) + (a.kept ? '' : ' · <span class="faint">since moved on</span>') + (a.st.wk ? ' · ' + a.st.wk + ' week' + (a.st.wk > 1 ? 's' : '') + ' started: ' + esc(lineTxt(a.p, a.st)) : ' · not started yet') + '</div></div>' +
-            '<span class="fmr small">' + (a.v0 === null ? '–' : U.fmt(a.v0, 1)) + ' → <b>' + (a.v1 === null ? '–' : U.fmt(a.v1, 1)) + '</b><br>' + ui.delta(a.d, 1) + '</span></li>';
+            '<span class="fmr small">' + (a.v0 === null && a.v1 === null ? '–' : (a.v0 === null ? '–' : U.fmt(a.v0, 1)) + ' → <b>' + (a.v1 === null ? '–' : U.fmt(a.v1, 1)) + '</b><br>' + ui.delta(a.d, 1)) + '</span></li>';
         };
         var gone = X.drops.filter(function (d) { return d.p && d.d !== null && d.d > 0.3; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 8);
-        hh += '<div class="grid g2"><div class="card"><h2>Best pickups of the season</h2><div class="hint">Value gained since the add plus weeks in the adding team\'s locked lineup. Value then → now (model estimate).</div>' + (best.length ? '<ul class="list-plain fmlist">' + best.map(li).join('') + '</ul>' : '<p class="small muted">No pickups yet.</p>') + '</div>';
+        hh += '<div class="' + (gone.length > 3 ? 'grid g2' : 'grid') + '"><div class="card"><h2>Best pickups of the season</h2><div class="hint">Value gained since the add plus weeks in the adding team\'s locked lineup. Value then → now (model estimate).</div>' + (best.length ? '<ul class="list-plain fmlist' + (gone.length > 3 ? '' : ' two') + '">' + best.map(li).join('') + '</ul>' : '<p class="small muted">No pickups yet.</p>') + '</div>';
         hh += '<div class="card"><h2>The ones that got away</h2><div class="hint">Dropped players whose value has gone up most since.</div>' + (gone.length ? '<ul class="list-plain fmlist">' + gone.map(function (d) {
           return '<li><div class="fml">' + ui.pcell(d.p, { pos: 1 }) + '<div class="fmd small muted">dropped ' + esc(U.moveDate(d.m)) + ' by ' + U.teamLabel(d.m.from) + ' · now ' + (d.gm ? 'with ' + U.teamLabel(d.gm) : 'a free agent') + '</div></div><span class="fmr small">' + U.fmt(d.v0, 1) + ' → <b>' + U.fmt(d.v1, 1) + '</b><br>' + ui.delta(d.d, 1) + '</span></li>';
         }).join('') + '</ul>' : '<p class="small muted">No dropped player has gained much value since.</p>') + '</div></div>';
@@ -97,7 +97,7 @@
             { k: 'from', l: 'From', v: function (m) { return m.from || ''; }, f: function (m) { return m.from ? U.teamLabel(m.from) : '<span class="muted">FA</span>'; } },
             { k: 'to', l: 'To', v: function (m) { return m.to || ''; }, f: function (m) { return m.to ? U.teamLabel(m.to) : '<span class="muted">FA</span>'; } },
             { k: 'ct', l: 'Contract', v: function (m) { return m.sal || 0; }, f: function (m) { return m.type === 'cap' ? U.m(m.amt / 1e6, 2) : m.ct ? esc(m.ct) + (m.sal ? ' ' + U.m(m.sal / 1e6, 2) : '') : ''; } },
-            { k: 'val', l: 'Value then → now', cls: 'num', v: function (m) { return DP.valueNow(m.id); }, f: function (m) { var v0 = DP.valueAt(m.id, m.d), o = DP.values && DP.values.p[m.id]; if (!o) return ''; var v1 = DP.valueNow(m.id); return (v0 === null ? '–' : U.fmt(v0, 1)) + ' → ' + U.fmt(v1, 1); } },
+            { k: 'val', l: 'Value then → now', cls: 'num', v: function (m) { return DP.valueNow(m.id); }, f: function (m) { var v0 = DP.valueAt(m.id, m.d), o = DP.values && DP.values.p[m.id]; if (!o) return ''; var v1 = DP.valueNow(m.id); if (v0 === null && v1 === null) return '<span class="faint">–</span>'; return (v0 === null ? '–' : U.fmt(v0, 1)) + ' → ' + U.fmt(v1, 1); } },
             { k: 'st', l: 'Since', v: function (m) { var a = byAdd[m.d + m.id]; return a ? a.st.wk : -1; }, f: function (m) { var a = byAdd[m.d + m.id]; return a && a.st.wk ? '<span class="small">' + a.st.wk + ' wk: ' + esc(lineTxt(a.p, a.st)) + '</span>' : ''; } }
           ]
         });

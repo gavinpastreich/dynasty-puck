@@ -49,7 +49,7 @@
     return out.sort(function (x, y) { return x.z - y.z; });
   };
   DP.closeTxt = function (x) {
-    var c = x.c, f = function (v) { return c === 12 ? v.toFixed(2) : c === 13 ? U.rate(v) : U.fmt(v, c === 10 ? 1 : 0); };
+    var c = x.c, f = function (v) { return c === 12 ? v.toFixed(2) : c === 13 ? U.rate(v) : (c === 10 ? U.fmt1(v) : U.fmt(v, 0)); };
     return esc(DP.E.CATS[c].l) + ' ' + f(x.vw) + ' vs ' + f(x.vl) + ' (' + esc(U.teamName(x.win)) + ' over ' + esc(U.teamName(x.lose)) + ')';
   };
 
@@ -174,14 +174,17 @@
   DP.seasonStrip = function (t) {
     var R = DP.seasonRows(t), nT = DP.E.teams.length;
     if (!R.length) return '<p class="muted small">This fills in after the first week is played.</p>';
-    var W = DP.C.w(760), H = 170, padL = 30, padR = 16, padT = 14, padB = 24, n = R.length, every = Math.max(1, Math.ceil(n * 28 / (W - padL - padR)));
+    var W = DP.C.full(), H = 170, padL = 30, padR = 16, padT = 14, padB = 24, n = R.length, every = Math.max(1, Math.ceil(n * 28 / (W - padL - padR)));
     var px = function (i) { return padL + (n === 1 ? (W - padL - padR) / 2 : i / (n - 1) * (W - padL - padR)); };
     var py = function (r) { return padT + (r - 1) / (nT - 1) * (H - padT - padB); };
     var col = U.teamColor(t), resCol = { W: 'var(--good)', L: 'var(--bad)', T: 'var(--faint)' };
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="max-width:' + W + 'px" role="img" aria-label="Place in the standings after each week">';
     [1, 4, 8, 11, 14].forEach(function (r) { if (r > nT) return; s += '<line class="gridl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + py(r) + '" y2="' + py(r) + '"' + (r === 8 ? ' stroke-dasharray="5 4"' : '') + '/><text class="axis" x="' + (padL - 6) + '" y="' + (py(r) + 4) + '" text-anchor="end">' + U.ord(r) + '</text>'; });
     var po = (DP.meta.playoffs || {}).teams || 8;
-    s += '<text class="axis" x="' + (W - padR) + '" y="' + (py(po) - 5) + '" text-anchor="end">playoff line</text>';
+    // its name goes to the end (or the middle) where the team's own line is furthest from it
+    var gap = function (a, b) { return Math.min.apply(null, R.slice(Math.max(0, a), b).map(function (r) { return Math.abs(r.place - po + 0.6); })); }, m = Math.floor(n / 2);
+    var at = [[W - padR, 'end', gap(n - 3, n)], [padL + 4, 'start', gap(0, 3)], [px(m), 'middle', gap(m - 1, m + 2)]].sort(function (a, b) { return b[2] - a[2]; })[0];
+    s += '<text class="axis" x="' + at[0] + '" y="' + (py(po) - 5) + '" text-anchor="' + at[1] + '">playoff line</text>';
     s += '<path d="' + R.map(function (r, i) { return (i ? 'L' : 'M') + px(i).toFixed(1) + ',' + py(r.place).toFixed(1); }).join('') + '" fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
     R.forEach(function (r, i) {
       var tip = '<div class="tv">Week ' + r.n + ': ' + (r.res === 'W' ? 'beat ' : r.res === 'L' ? 'lost to ' : 'tied ') + esc(U.teamName(r.opp)) + ' ' + r.W + '-' + r.L + '-' + r.T + '</div><div class="tl">' + U.ord(r.place) + ' after the week (' + r.rec.W + '-' + r.rec.L + '-' + r.rec.T + ')' + (r.ap !== null ? ' · numbers beat ' + U.pct(r.ap) + ' of the league' : '') + '</div>';
@@ -259,7 +262,7 @@
         wire(); DP.weekPreview(el, n); return;
       }
       // results
-      h += '<div class="grid g2"><div class="card"><h2>Results</h2><ul class="list-plain mvlist">' + D.sorted.map(function (x) {
+      h += '<div class="grid g2 tallr"><div class="card"><h2>Results</h2><ul class="list-plain mvlist">' + D.sorted.map(function (x) {
         var g = x.g, mine = g.a === me || g.b === me;
         return '<li' + (mine ? ' class="mine-li"' : '') + '>' + U.teamChip(x.win || g.a, { b: 1 }) + ' ' + (x.win ? 'beat' : 'tied') + ' ' + U.teamChip(x.win ? x.lose : g.b, { b: 1 }) + ' <span class="num">' + (x.win === g.b ? score(g, 'b') : score(g, 'a')) + '</span>' +
           (x === D.blow && x.margin >= 5 ? ' <span class="badge info">blowout</span>' : '') + (x === D.close && x.margin <= 1 ? ' <span class="badge warn">nail-biter</span>' : '') + '</li>';
@@ -273,12 +276,13 @@
       S.push('<b>Standings:</b> ' + esc(tn(lead.t)) + ' lead' + (lead.t.slice(-1) === 's' ? '' : 's') + ' at ' + lead.W + '-' + lead.L + '-' + lead.T + '.' + (D.up ? ' Biggest climb: ' + esc(tn(D.up.t)) + ' (' + U.ord(D.up.from) + ' → ' + U.ord(D.up.to) + ').' : '') + (D.down ? ' Biggest drop: ' + esc(tn(D.down.t)) + ' (' + U.ord(D.down.from) + ' → ' + U.ord(D.down.to) + ').' : ''));
       var ck = D.cats.filter(function (x) { return /^(G|Hit|SOG|SV|GAA)$/.test(x.cat.k) && x.top; }).map(function (x) { var v = x.top.v; return esc(x.cat.l) + ' ' + (x.ts.length > 3 ? x.ts.length + ' teams' : x.ts.map(function (t) { return esc(tn(t)); }).join(', ').replace(/, ([^,]*)$/, ' and $1')) + ' (' + (x.cat.k === 'SV' ? U.rate(v) : x.cat.k === 'GAA' ? U.fmt(v, 2) : U.fmt(v, 0)) + ')'; });
       if (ck.length) S.push('<b>League highs:</b> ' + ck.join(' · ') + '.');
-      h += '<div class="card"><h2>The story</h2><ul class="u-ul small">' + S.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '<li id="wk-stars" class="u-mbs muted">Loading the players of the week…</li><li id="wk-swing" class="u-mbs" hidden></li><li id="wk-odds" class="u-mbs" hidden></li><li id="wk-regret" class="u-mbs" hidden></li>' + (function () { var cc = DP.closeCalls(D.w).slice(0, 3); return cc.length ? '<li class="u-mbs"><b>Closest calls:</b> ' + cc.map(DP.closeTxt).join('; ') + '.</li>' : ''; })() + '</ul></div></div><div id="wk-flow"></div>';
+      h += '<div class="card"><h2>The story</h2><ul class="u-ul small">' + S.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '<li id="wk-stars" class="u-mbs muted">Loading the players of the week…</li><li id="wk-swing" class="u-mbs" hidden></li><li id="wk-odds" class="u-mbs" hidden></li><li id="wk-regret" class="u-mbs" hidden></li>' + (function () { var cc = DP.closeCalls(D.w).slice(0, 3); return cc.length ? '<li class="u-mbs"><b>Closest calls:</b> ' + cc.map(DP.closeTxt).join('; ') + '.</li>' : ''; })() + '</ul></div>';
       // moves
       var M = [];
       D.trades.forEach(function (tr) { var tk = tradeTake(tr); M.push('<b>Trade:</b> ' + tr.teams.map(function (t) { return esc(tn(t)); }).join(' / ') + ' (' + tr.moves.filter(function (m) { return m.kind === 'player'; }).map(function (m) { return esc(m.label); }).join(', ') + (tr.moves.some(function (m) { return m.kind === 'pick'; }) ? ' and picks' : '') + (tr.moves.some(function (m) { return m.kind === 'cap'; }) ? ' and cap space' : '') + '). By today\'s model ' + esc(tn(tk.best)) + ' came out ahead. <a href="#/history">Trade History →</a>'); });
       D.adds.slice(0, 3).forEach(function (x) { M.push('<b>Pickup:</b> ' + esc(U.teamName(x.m.to)) + ' added ' + ui.plink(x.p) + ' (' + U.fmt(x.p.WAR, 1) + ' WAR projected' + (U.moveSpan(x.m) ? '; some time ' + esc(U.moveDate(x.m)) : '') + ').'); });
-      if (M.length) h += '<div class="u-mt card"><h2>Moves</h2><ul class="u-ul small">' + M.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '</ul></div>';
+      if (M.length) h += '<div class="card"><h2>Moves</h2><ul class="u-ul small">' + M.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '</ul></div>';
+      h += '</div><div id="wk-flow"></div>';
       var X = D.isLatest ? nowBits(n) : {};
       var W2 = [];
       if (X.hot) W2.push('<b>Sell-high alert:</b> ' + ui.plink(X.hot.p) + ' (' + esc(U.teamName(X.hot.p.gm)) + '): ' + esc(DP.luckWhy(X.hot)) + '. <a href="#/luck">Buy Low / Sell High →</a>');

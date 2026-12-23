@@ -78,7 +78,7 @@
       }));
     } });
   reg('lineup', { name: 'Lineup check', ic: '🔒', cat: 'week', team: 1, desc: 'Is the lineup set in Fantrax for the next lock the best one? What to change.', link: function (t) { return '#/team/' + encodeURIComponent(t); },
-    render: function (box, o, t) { box.innerHTML = DP.lineupCheckHtml ? DP.lineupCheckHtml(t, true) : ''; } });
+    render: function (box, o, t) { box.innerHTML = DP.lineupCheckHtml ? DP.lineupCheckHtml(t, true).replace('<b>Lineup check</b>, ', '') : ''; } });
   reg('stakes', { name: 'What this week is worth', ic: '🎯', cat: 'week', ns: [3, 5, 7], n: 5, desc: 'Playoff odds if each team wins or loses this week, the matchups with the most riding on them first.', link: function () { return '#/race'; },
     render: function (box, o) {
       box.innerHTML = '<p class="small muted">Simulating the season…</p>';
@@ -96,10 +96,10 @@
       var E = E0(), wi = E.lockWeek(), po = E.weeks.filter(function (w) { return w.po; })[0], last = E.weeks.filter(function (w) { return !w.po; }).slice(-1)[0];
       var days = function (d) { var x = Math.ceil((Date.parse(d + 'T12:00:00Z') - E.now().getTime()) / 864e5); return x > 0 ? x + ' day' + (x === 1 ? '' : 's') : x === 0 ? 'today' : 'done'; };
       box.innerHTML = list([
-        li('Next lineup lock', wi === null ? 'none left' : esc(DP.lockText(wi))),
+        li('Next lineup lock', wi === null ? 'none left' : esc(DP.lockText(wi).replace(/^locks /, ''))),
         li('Trade deadline', esc(E.deadlineText ? E.deadlineText() : '')),
-        po ? li('Playoffs start', esc(dt(po.start)) + ' · ' + days(po.start)) : '',
-        last ? li('Regular season ends', esc(dt(last.end)) + ' · ' + days(last.end)) : ''
+        last ? li('Regular season ends', esc(dt(last.end)) + ' · ' + days(last.end)) : '',
+        po ? li('Playoffs start', esc(dt(po.start)) + ' · ' + days(po.start)) : ''
       ].filter(Boolean));
     } });
 
@@ -125,9 +125,9 @@
       });
     } });
   reg('oddschart', { name: 'Playoff odds through the season', ic: '📉', cat: 'league', team: 1, size: 2, desc: 'Every team\'s playoff odds night by night, your team highlighted.', link: function () { return '#/playoffs'; },
-    render: function (box, o, t) { box.innerHTML = '<p class="small muted">Loading…</p>'; DP.loadValues(function () { if (alive(box)) box.innerHTML = DP.oddsChart(t, 'po') || '<p class="small muted">No history yet.</p>'; }); } });
+    render: function (box, o, t) { box.innerHTML = '<p class="small muted">Loading…</p>'; DP.loadValues(function () { if (alive(box)) box.innerHTML = DP.oddsChart(t, 'po', box.clientWidth || 0) || '<p class="small muted">No history yet.</p>'; }); } });
   reg('race', { name: 'Standings race', ic: '🏁', cat: 'league', team: 1, size: 2, desc: 'Every team\'s place after each week (bump chart).', link: function () { return '#/rivals'; },
-    render: function (box, o, t) { box.innerHTML = DP.bumpChart ? DP.bumpChart(t) : ''; } });
+    render: function (box, o, t) { box.innerHTML = DP.bumpChart ? DP.bumpChart(t, box.clientWidth || 0) : ''; } });
   reg('results', { name: 'Last week\'s results', ic: '🗞️', cat: 'league', desc: 'Every matchup of the last finished week.', link: function () { var lw = lastWeek(); return '#/weekly' + (lw ? '?w=' + lw.n : ''); },
     render: function (box) {
       var lw = lastWeek(); if (!lw) { box.innerHTML = '<p class="small muted">After week 1.</p>'; return; }
@@ -172,7 +172,7 @@
         if (!alive(box)) return;
         if (!V) { box.innerHTML = '<p class="small muted">No value history.</p>'; return; }
         var rows = Object.keys(V.p).map(function (id) { return DP.moverRow(id, 2); }).filter(function (r) { return r && r.p && Math.abs(r.d) >= 0.05 && (o.team === '*' || r.p.gm === t); }).sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); });
-        box.innerHTML = list(rows.slice(0, o.n || 6).map(function (r) { var y = (DP.whyParts(r.p.id, 2, 3) || []).filter(function (q) { return q.v * r.d > 0; })[0]; return li(ui.plink(r.p) + (o.team === '*' ? ' <span class="faint small">' + esc(r.p.gm ? U.teamName(r.p.gm) : 'FA') + '</span>' : '') + (y ? '<span class="mw-why small muted">' + esc(DP.whyText([y], 0)) + '</span>' : ''), '<span class="nw">' + ui.delta(r.d, 1) + ' <span class="faint">→ ' + U.fmt(r.v1, 1) + '</span></span>'); }), 'No moves of note this week.');
+        box.innerHTML = list(rows.slice(0, o.n || 6).map(function (r) { var y = (DP.whyParts(r.p.id, 2, 3) || []).filter(function (q) { return q.v * r.d > 0; })[0]; return li(ui.plink(r.p) + (o.team === '*' ? ' <span class="faint small">' + esc(r.p.gm ? U.teamName(r.p.gm) : 'FA') + '</span>' : '') + (y ? '<span class="mw-why small muted">' + esc(DP.whyText([y], 0)) + '</span>' : ''), '<span class="nw">' + ui.delta(r.d, 1) + ' <span class="faint">now ' + U.fmt(r.v1, 1) + '</span></span>'); }), 'No moves of note this week.');
       });
     } });
   reg('lines', { name: 'Line & PP moves', ic: '🔀', cat: 'players', team: 1, ns: [4, 6, 10], n: 6, desc: 'Your players\' line and power-play moves in the last 7 days, and free agents promoted.', link: function () { return '#/lines?view=moves'; },

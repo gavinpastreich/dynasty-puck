@@ -54,7 +54,9 @@
       });
       Object.keys(lm).forEach(function (k) {
         var x = lm[k];
-        out.push({ d: x.d, k: 'line', teams: x.t === 'FA' ? [] : [x.t], fa: x.t === 'FA', w: 2, html: (x.t === 'FA' ? '<b>Free agents moving up</b>: ' : U.teamChip(x.t, { link: 1 }) + ' line moves: ') + x.ev.slice(0, 6).map(function (e) { return ui.plink(e.p) + ' ' + chip(e); }).join(', ') + (x.ev.length > 6 ? ' +' + (x.ev.length - 6) + ' more' : '') });
+        // a player who moved on the lines and on the power play the same day is named once, with both
+        var ev = [], at = {}; x.ev.forEach(function (e) { var i = at[e.p.id]; if (i === undefined) { at[e.p.id] = ev.length; ev.push({ p: e.p, c: chip(e) }); } else ev[i].c += ' ' + chip(e); });
+        out.push({ d: x.d, k: 'line', teams: x.t === 'FA' ? [] : [x.t], fa: x.t === 'FA', w: 2, html: (x.t === 'FA' ? '<b>Free agents moving up</b>: ' : U.teamChip(x.t, { link: 1 }) + ' line moves: ') + ev.slice(0, 6).map(function (e) { return ui.plink(e.p) + ' ' + e.c; }).join(', ') + (ev.length > 6 ? ' +' + (ev.length - 6) + ' more' : '') });
       });
     }
     // value swings between consecutive nights on file

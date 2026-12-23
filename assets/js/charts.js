@@ -8,6 +8,8 @@
   // a chart is drawn at the width it will be shown at: on a phone its own card's width, so the 11 px labels stay 11 px
   // (a 560-wide drawing squeezed into 324 px had 6 px labels)
   C.w = function (w) { var v = vw(); return v <= 700 ? Math.min(w, Math.max(270, v - 66)) : w; };
+  // the room in a card as wide as the page (side menu 242 px, page and card margins): a chart that fills it, drawn 1:1
+  C.full = function () { var v = vw(); return v <= 700 ? C.w(760) : Math.max(600, v - (v >= 1280 ? 242 : v > 860 ? 214 : 0) - 80); };
   C.phone = function () { return vw() <= 700; };
   C.SERIES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)'];
 

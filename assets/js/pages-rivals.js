@@ -16,10 +16,10 @@
     X.W.forEach(function (w) { var S = DP._weekly.standingsAfter(X.H, w.n); E.teams.forEach(function (t) { place[t].push(S.by[t].rank); }); });
     return { weeks: X.W.map(function (w) { return w.n; }), place: place };
   };
-  DP.bumpChart = function (me) {
+  DP.bumpChart = function (me, w) {   // w = the room it has (default: a card as wide as the page)
     var R = DP.raceData(), E = DP.E, n = R.weeks.length, nT = E.teams.length;
     if (n < 2) return '<p class="muted small">The race chart starts after week 2.</p>';
-    var W = DP.C.w(900), ph = W < 400, H = ph ? 340 : 420, padL = ph ? 24 : 34, padR = ph ? 62 : 146, padT = 14, padB = 26, every = ph ? Math.ceil(n * 26 / (W - padL - padR)) : 1;
+    var W = w ? Math.max(270, Math.round(w)) : DP.C.full(), ph = W < 400, H = ph ? 340 : 420, padL = ph ? 24 : 34, padR = ph ? 62 : 176, padT = 14, padB = 26, every = ph ? Math.ceil(n * 26 / (W - padL - padR)) : 1;
     var px = function (i) { return padL + i / (n - 1) * (W - padL - padR); }, py = function (r) { return padT + (r - 1) / (nT - 1) * (H - padT - padB); };
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="bump" role="img" aria-label="Standings place by week, every team">';
     for (var r = 1; r <= nT; r++) s += '<text class="axis" x="' + (padL - 8) + '" y="' + (py(r) + 4) + '" text-anchor="end">' + r + '</text>';
@@ -32,7 +32,7 @@
       var tip = '<div class="tv">' + esc(U.teamName(t)) + '</div><div class="tl">' + pl.map(function (rk, i) { return 'W' + R.weeks[i] + ' ' + U.ord(rk); }).join(' · ') + '</div>';
       s += '<g class="bl' + (t === me ? ' me' : '') + '" data-tip="' + esc(tip) + '"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (t === me ? 3.5 : 2) + '" stroke-linejoin="round" stroke-linecap="round"/>' +
         pl.map(function (rk, i) { return '<circle cx="' + px(i).toFixed(1) + '" cy="' + py(rk).toFixed(1) + '" r="' + (t === me ? 4.5 : 3) + '" fill="' + col + '"/>'; }).join('') +
-        '<text x="' + (W - padR + 10) + '" y="' + (py(pl[n - 1]) + 4) + '" class="bl-l">' + esc(U.ord(pl[n - 1]) + ' ' + (ph ? U.teamAbbr(t) : trunc(U.teamName(t), 16))) + '</text></g>';
+        '<text x="' + (W - padR + 10) + '" y="' + (py(pl[n - 1]) + 4) + '" class="bl-l">' + esc(U.ord(pl[n - 1]) + ' ' + (ph ? U.teamAbbr(t) : trunc(U.teamName(t), 22))) + '</text></g>';
     });
     return '<div class="chart">' + s + '</svg></div>';
   };

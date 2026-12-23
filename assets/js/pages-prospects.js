@@ -65,8 +65,8 @@
             { k: 'wk', ph: 1, l: 'Proj. graduation', cls: 'num', v: function (x) { return x.g.status === 'graduated' ? 98 : x.g.week !== null ? x.g.week : x.g.status === 'stays MNR' ? 99 : 100; }, f: function (x) { return x.g.week === null ? '<span class="faint">' + esc(x.g.status) + '</span>' : '<b class="nw">Wk ' + (x.g.week + 1) + '</b> <span class="small muted nw">' + U.date(x.g.date) + '</span>' + (x.p.inj ? '<br><span class="badge warn" title="Currently injured or holding out: graduation likely delayed">delay?</span>' : ''); } },
             { k: 'cgp', ph: 1, l: 'Career GP', v: function (x) { return x.g.cgp / x.g.thr; }, f: function (x) { var fr = x.g.cgp / x.g.thr; return '<div class="pbar sh" title="' + x.g.cgp + ' of ' + x.g.thr + '">' + ui.meter(fr, fr >= 0.9 ? 'bad' : fr >= 0.6 ? 'warn' : '') + '<span class="num small" style="width:52px">' + x.g.cgp + '/' + x.g.thr + '</span></div>'; } },
             { k: 'need', l: 'Needs', cls: 'num', v: function (x) { return Math.max(0, x.g.need); }, f: function (x) { return x.g.need > 0 ? String(x.g.need) : '<span class="faint">–</span>'; } },
-            { k: 'proj', l: 'Proj GP ' + DP.sy(0).slice(2), cls: 'num', v: function (x) { return x.p.projGP; } },
-            { k: 'prob', l: 'P(grad ' + DP.sy(0).slice(2) + ')', cls: 'num', title: 'The chance that he passes the graduation line this season', v: function (x) { return x.g.prob; }, f: function (x) { return U.pct(x.g.prob); } },
+            { k: 'proj', l: 'Proj GP ' + DP.sy(0).slice(2), cls: 'num', v: function (x) { return x.p.projGP; }, f: function (x) { return U.fmt(x.p.projGP, 0); } },
+            { k: 'prob', l: 'Chance to graduate', cls: 'num', title: 'The chance that he passes the graduation line this season', v: function (x) { return x.g.prob; }, f: function (x) { return U.pct(x.g.prob); } },
             { k: 'war', l: 'WAR', cls: 'num', v: function (x) { return x.p.r ? x.p.WAR : null; }, f: function (x) { return x.p.r ? ui.warCell(x.p.WAR, x.p) : '–'; } },
             { k: 'dv', l: 'Dynasty', cls: 'num', v: function (x) { return x.p.DV; }, f: function (x) { return U.fmt(x.p.DV, 1); } }]
         });

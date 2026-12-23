@@ -20,6 +20,8 @@
   var TAGCLS = { 'call-up': 'good', hot: 'good', honor: 'info', contract: 'info', trade: 'info', 'sent down': 'warn', injury: 'bad' };
   var WIN = [['pre', 'Since September'], ['30', 'Last 30 days'], ['up', 'Last board update']];
   var CHL = { OHL: 1, WHL: 1, QMJHL: 1 };
+  // "Tri-City (WHL)" already says its league: there are two Tri-Citys
+  function inLg(x) { var t = x.team || ''; return t + (x.lg && t.indexOf('(' + x.lg + ')') < 0 ? ' (' + x.lg + ')' : ''); }
   function day(d) { return U.date(new Date(d + 'T12:00:00Z')); }
   function addDays(d, n) { var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
   function tagHtml(k) { return '<span class="badge ' + (TAGCLS[k] || 'info') + '">' + esc(k) + '</span>'; }
@@ -137,7 +139,7 @@
       (w === 'pre' ? 'vs Tankathon\'s board on ' + day(D.seeded) : w === '30' ? 'vs Tankathon\'s board on ' + day(V.refs['30']) : 'vs Tankathon\'s board before its ' + day(V.last) + ' update (' + day(V.refs.up) + ')') + '</span></div>';
     var card = function (title, list, up) {
       return '<div class="card"><h2>' + title + '</h2>' + (list.length ? '<ul class="list-plain mvlist">' + list.map(function (x, i) {
-        return '<li class="' + ui.xm(i, 4) + '"><b>' + (up ? '<span class="good">▲' + mv(x) + '</span>' : '<span class="bad">▼' + (-mv(x)) + '</span>') + '</b> ' + (x.rk ? '#' + x.rk + ' ' : '') + nameHtml(x) + ' <span class="faint small">' + esc((x.pos || '') + ' · ' + (x.team || '') + (x.lg ? ' (' + x.lg + ')' : '')) + '</span><br><span class="small muted">' + why(x, w) + '</span></li>';
+        return '<li class="' + ui.xm(i, 4) + '"><b>' + (up ? '<span class="good">▲' + mv(x) + '</span>' : '<span class="bad">▼' + (-mv(x)) + '</span>') + '</b> ' + (x.rk ? '#' + x.rk + ' ' : '') + nameHtml(x) + ' <span class="faint small">' + esc((x.pos || '') + ' · ' + inLg(x)) + '</span><br><span class="small muted">' + why(x, w) + '</span></li>';
       }).join('') + '</ul>' + ui.xmore(list.length, 4) : '<p class="small muted">No moves in this window yet. The board history starts ' + esc(day(D.seeded)) + ' and grows every time Tankathon re-ranks.</p>') + '</div>';
     };
     h += '<div class="grid g2">' + card('Risers', risers, true) + card('Fallers', fallers, false) + '</div>';
@@ -203,7 +205,7 @@
     var me = DP.state.team, ready = DP.mockProjectionReady(), b = x.b, L = b && b.last_season && b.last_season.gp ? b.last_season : null, s = x.s, star = 'c:' + k, on = me && queueOf(me).indexOf(star) >= 0;
     var cells = function (s) { return DP.quickCells([['GP', s.gp], ['G', s.g], ['A', s.a], ['P', s.pts], ['P/GP', s.gp ? U.fmt(s.pts / s.gp, 2) : '–']]); };
     o.html = '<div class="phead"><div><h2>' + esc(x.n) + '</h2><div class="muted small">' + esc(DP.yr(1) + ' NHL draft class · ' + bioTxt(x)) + '</div></div></div><div class="qv-c">' +
-      (x.gm ? U.teamChip(x.gm, { b: 1 }) : '<span class="badge info">' + (x.p ? 'In Fantrax, unowned' : 'Not in Fantrax yet') + '</span>') + (x.team || x.lg ? ' <span class="small">' + esc((x.team || '') + (x.lg ? ' (' + x.lg + ')' : '')) + '</span>' : '') + '</div>' +
+      (x.gm ? U.teamChip(x.gm, { b: 1 }) : '<span class="badge info">' + (x.p ? 'In Fantrax, unowned' : 'Not in Fantrax yet') + '</span>') + (x.team || x.lg ? ' <span class="small">' + esc(inLg(x)) + '</span>' : '') + '</div>' +
       tilesHtml(V, x, x.m.pre, ready ? DP.mockProjection().by[star] : null, true) +
       (s && s.gp ? '<h3 class="lab">' + DP.sy(0) + ' so far' + (s.nhle !== undefined ? ' · NHLe ' + U.fmt(s.nhle, 1) : '') + '</h3>' + cells(s) : '') + (L ? '<h3 class="lab">' + esc(L.season) + ', ' + esc(L.league || L.team || '') + '</h3>' + cells(L) : '') +
       (b && b.style ? '<p class="small"><b>' + esc(b.style) + '</b>' + (b.cats && b.cats.length ? ' · helps ' + b.cats.map(esc).join(', ') : '') + ' <span class="badge">opinion</span></p>' : '') +
@@ -224,7 +226,7 @@
     var name = x ? x.n : b.name, news = x ? x.news : ((D && D.news && D.news['d' + (y % 100) + ':' + k]) || []);
     document.title = name + ' · Draft Center · Dynasty Puck HQ';
     var h = '<p><a href="' + U.hash('draft', null, { tab: y === DP.E.Y0 + 1 ? undefined : 'b' + y }) + '">← ' + (y === DP.E.Y0 + 1 ? DP.yr(1) + ' class' : y + ' watch list') + '</a></p>' + (x && DP.trailBar ? DP.trailBar({ id: 'draft:' + k }) : '') + '<div class="page-head"><h1>' + esc(name) + '</h1><p class="sub">' + esc(y + ' NHL draft class') +
-      (x ? ' · ' + esc(bioTxt(x)) + ' · ' + esc((x.team || '') + (x.lg ? ' (' + x.lg + ')' : '')) : ' · ' + esc([b.pos, b.team, b.league].filter(Boolean).join(' · '))) +
+      (x ? ' · ' + esc(bioTxt(x)) + ' · ' + esc(inLg(x)) : ' · ' + esc([b.pos, b.team, b.league].filter(Boolean).join(' · '))) +
       (x && x.gm ? ' · <span class="badge info">on ' + esc(U.teamName(x.gm)) + '</span>' : x && x.p ? ' · already in Fantrax\'s player pool' : '') + '</p></div>';
     if (x) {
       var p = DP.mockProjection().by['c:' + k], m = x.m.pre, sn = x.since(addDays(V.last, -14));
@@ -232,7 +234,7 @@
       h += '<div class="grid g2"><div class="card"><h2>Rank on Tankathon\'s board</h2>' + (rankChart(x.r, D) || '<p class="small muted">One board so far' + (x.rk ? ' (#' + x.rk + ')' : '') + '. The line fills in each time Tankathon re-ranks.</p>') +
         '<p class="small muted">' + x.r.map(function (e) { return esc(day(e[0])) + ': ' + (e[1] === null ? 'off' : '#' + e[1]); }).join(' · ') + '</p></div>';
       h += '<div class="card"><h2>Production</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Team</th><th class="num">GP</th><th class="num">G</th><th class="num">A</th><th class="num">P</th><th class="num">P/GP</th></tr></thead><tbody>' +
-        (x.s ? '<tr><td>' + DP.sy(0) + '</td><td>' + esc((x.team || '') + (x.lg ? ' (' + x.lg + ')' : '')) + '</td><td class="num">' + x.s.gp + '</td><td class="num">' + x.s.g + '</td><td class="num">' + x.s.a + '</td><td class="num"><b>' + x.s.pts + '</b></td><td class="num">' + U.fmt(x.p1, 2) + '</td></tr>' : '') +
+        (x.s ? '<tr><td>' + DP.sy(0) + '</td><td>' + esc(inLg(x)) + '</td><td class="num">' + x.s.gp + '</td><td class="num">' + x.s.g + '</td><td class="num">' + x.s.a + '</td><td class="num"><b>' + x.s.pts + '</b></td><td class="num">' + U.fmt(x.p1, 2) + '</td></tr>' : '') +
         (!(x.b && x.b.last_season && x.b.last_season.gp) && x.ls ? '<tr><td>' + esc(x.ls.season) + '</td><td class="faint">(Tankathon)</td><td class="num">' + x.ls.gp + '</td><td class="num">' + x.ls.g + '</td><td class="num">' + x.ls.a + '</td><td class="num">' + x.ls.pts + '</td><td class="num">' + U.fmt(x.ls.pts / x.ls.gp, 2) + '</td></tr>' : '') +
         (x.b && x.b.last_season && x.b.last_season.gp ? (function (s) { return '<tr><td>' + esc(s.season) + '</td><td>' + esc((s.team || '') + ' (' + (s.league || '') + ')') + '</td><td class="num">' + s.gp + '</td><td class="num">' + s.g + '</td><td class="num">' + s.a + '</td><td class="num">' + s.pts + '</td><td class="num">' + U.fmt(s.pts / s.gp, 2) + '</td></tr>'; })(x.b.last_season) : '') +
         '</tbody></table></div><p class="small muted">' + (sn ? 'Since ' + esc(day(sn.from)) + ': ' + sn.gp + ' GP, ' + sn.g + '-' + sn.a + '-' + sn.pts + '. ' : '') + 'This season from Tankathon (one league per season); last season from the September board' + (x.slug ? ' · <a href="https://www.tankathon.com/nhl/players/' + esc(x.slug) + '" target="_blank" rel="noopener">Tankathon page ↗</a>' : '') + '.</p></div></div>';
@@ -371,7 +373,7 @@
       if (x.gm) return;
       var rank = x.rk || (x.pre ? x.pre + 15 : 99);   // fell off Tankathon's board: behind where September had him
       seen[x.k] = 1;
-      out.push({ key: 'c:' + x.k, name: x.n, pos: x.g, team: (x.team || '') + (x.lg ? ' (' + x.lg + ')' : ''), src: x.rk ? 'Tankathon #' + x.rk : 'off Tankathon\'s board (Sep consensus #' + x.pre + ')', rank: rank, v: curve(rank), x: x, href: reportHref(x.k) });
+      out.push({ key: 'c:' + x.k, name: x.n, pos: x.g, team: inLg(x), src: x.rk ? 'Tankathon #' + x.rk : 'off Tankathon\'s board (Sep consensus #' + x.pre + ')', rank: rank, v: curve(rank), x: x, href: reportHref(x.k) });
     });
     E.prospectPool().filter(function (y) { return !y.owned && y.stock > 0.15 && !seen[DP.draftKey(y.p.n)]; }).forEach(function (y) {
       out.push({ key: y.key, name: y.p.n, pos: y.p.slot, team: y.p.t, src: y.inPool ? 'unowned prospect (Radar #' + y.rank + ')' : DP.yr(0) + ' NHL draft #' + y.p.dr[2] + ', not in Fantrax yet', v: y.stock, p: y.inPool ? y.p : null, href: U.hash('radar', null, { p: y.key }) });
