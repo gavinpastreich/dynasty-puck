@@ -41,7 +41,7 @@ It waits for your yes too. HQ's odds held up: when it said 75%, the favorite won
 - **[The league rules](https://gavinpastreich.github.io/dynasty-puck/staging/#/rules)** as twelve short cards. Type "hometown discount" or "WAR" in the search box to find what it means.
 - **The first visit on a phone:** all 14 teams on one screen to pick from, then a two-minute tour before anything else.
 - **Faster:** on a slow phone the first visit takes about 6 seconds. The live site takes almost 9.
-- **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the foot of every page writes the message to you, with the page and device in it.
+- **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the foot of every page writes a message for the group chat, with the page and device in it.
 - **It knows the time of year:** at the deadline, in the playoffs and in the summer, pages say what's next instead of going quiet.
 - **Next season won't erase this one.** Until now the records, the playoffs and the season's story would have been gone once 2027-28 was set. The site now files a
   finished season by itself, and the Record Book will show the champions and the best weeks of all time. If you know how 2025-26 ended, it can be typed in.
