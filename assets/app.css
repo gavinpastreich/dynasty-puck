@@ -1952,7 +1952,7 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 .aur-turn { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 #aur-si code { overflow-wrap: anywhere; }
 /* signed out: one card with the way in, in place of controls that would do nothing */
-main:has(.aur-door) #aur-bar ~ *, main:has(.aur-door) .page-head .sub { display: none; }
+main:has(.aur-door) #aur-bar ~ *, main:has(.aur-door) .page-head :is(.sub, .sub-more) { display: none; }
 /* "How it went" (pages-auctionrecap.js): the season review's cards; the numbers and the whole league across both columns */
 main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520px; margin: 0 auto; }
 .arc :is(.yr-list li, h2) { flex-wrap: wrap; } .arc .stat .l { overflow-wrap: anywhere; } .arc .yr-list + .stats { margin-top: var(--s-3); } #arc-team .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } #arc-sum .stats, #arc-est .stats, #arc-pos .stats { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
@@ -1962,7 +1962,7 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
 @media print { .yr.arc { display: block; } .yr.arc .yr-card { break-inside: auto; margin-bottom: 14px; } .yr.arc li { break-inside: avoid; } }
 .aur-door { max-width: 520px; margin: var(--s-4) auto; padding: var(--s-5); text-align: center; }
 .aur-door > .gi { width: 40px; height: 40px; color: var(--accent); }
-.aur-door h2 { margin: var(--s-2) 0; font-size: var(--fs-xl); text-wrap: balance; }
+.aur-door h2 { justify-content: center; margin: var(--s-2) 0; font-size: var(--fs-xl); text-wrap: balance; }
 .aur-doorb { display: grid; gap: var(--s-2); max-width: 300px; margin: var(--s-4) auto; }
 .aur-doorb .btn.primary { min-height: 46px; font-size: var(--fs-lg); }
 #aur-lf2 .btn.primary { width: 100%; min-height: 44px; }

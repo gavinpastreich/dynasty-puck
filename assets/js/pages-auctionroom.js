@@ -964,6 +964,19 @@
   // signed out: what this is, the way in, and when the next auction opens, if the server this device knows says so. The
   // page's own controls stay hidden behind it (app.css: main:has(.aur-door)), they'd do nothing
   var door = { url: '', at: 0, j: null };
+  // what each page holds, and from when: a link to the Market said the same as a link to the Board
+  var DOOR = {
+    room: ['Bid on free agents against the rest of the league', 'Live, from any phone or computer. Everyone sees every bid the moment it\'s made.'],
+    calls: ['Keep your player or let him go', 'Your players whose entry-level or RFA deal is up, and your graduated prospects. You decide here, before the auction opens. A player you let go is in it.'],
+    market: ['Who\'s left, and what players go for', 'The best players in the auction with an estimated price, as soon as you sign in. Once it\'s running: real prices against the estimates, and who can still pay.'],
+    board: ['The auction on a TV', 'Every player up, with his price and clock in big type, for a room full of people. It starts when the auction opens.'],
+    log: ['Every bid, as it was made', 'Who bid what and when, every sale, and every fix by the commissioner. It fills up from the first bid on.'],
+    results: ['Who won each player, and for how much', 'Every sale with its salary and years, from the first one on. When the auction is over, the whole list is here to download.'],
+    recap: ['The story of the auction', 'The biggest fight, the best value and a card for every team. It starts with the first sale and is complete when the auction is over.'],
+    teams: ['Every team\'s money and open spots', 'Your cap season by season, then what every other team can still spend. It\'s here as soon as you sign in, and moves with every bid.'],
+    rules: ['The rules of this auction', 'The clocks, the bid steps, how many years a price means and the hometown discount. They\'re here as soon as you sign in.'],
+    admin: ['For the commissioner', 'Start and pause the auction, fix a bid or a sale, make a team a new password. It takes the commissioner\'s password.']
+  };
   function doorHtml() {
     var c = AU.conn, url = (c && c.url) || U.store.get('aur_url', '') || '', j = door.url === url ? door.j : null, prac = !!c && c.mode === 'practice';
     if (url && !prac && (door.url !== url || Date.now() - door.at > 60000)) {
@@ -972,8 +985,9 @@
     }
     var nx = !j || !j.setup ? '' : j.status === 'live' ? '<b>' + esc(j.name) + '</b> is open now.' : j.status === 'done' ? esc(j.name) + ' is over.' :
       j.startAt ? '<b>' + esc(j.name) + '</b> opens ' + esc(when(j.startAt)) + ', your time.' : '<b>' + esc(j.name) + '</b> isn\'t open yet: you can sign in now and look around.';
-    return '<section class="card aur-door">' + ui.icon('gavel') + '<h2>' + (prac ? 'No practice auction yet' : 'Bid on free agents against the rest of the league') + '</h2>' +
-      (AU.err && !prac ? '<p class="warn"><b>' + esc(AU.err.replace(/\.$/, '')) + '.</b> Sign in again to go on.</p>' : '<p>Live, from any phone or computer. Everyone sees every bid the moment it\'s made.</p>') + (nx && !prac ? '<p class="aur-next">' + nx + '</p>' : '') +
+    var here = DOOR[(/^#\/auction-(\w+)/.exec(location.hash) || [])[1]] || DOOR.room;
+    return '<section class="card aur-door">' + ui.icon('gavel') + '<h2>' + (prac ? 'No practice auction yet' : here[0]) + '</h2>' +
+      (AU.err && !prac ? '<p class="warn"><b>' + esc(AU.err.replace(/\.$/, '')) + '.</b>' + (/sign in again/i.test(AU.err) ? '' : ' Sign in again to go on.') + '</p>' : '<p>' + here[1] + '</p>') + (nx && !prac ? '<p class="aur-next">' + nx + '</p>' : '') +
       '<div class="aur-doorb">' + (prac ? '' : '<a class="btn primary" href="#/auction-setup">Sign in</a>') + '<a class="btn' + (prac ? ' primary' : ' ghost') + '" href="#/auction-setup?practice=1">' + (prac ? 'Start one' : 'Try the practice room') + '</a></div>' +
       '<p class="small muted">The practice room runs on this device only: the computer bids against you and nothing counts.</p></section>';
   }
