@@ -16,6 +16,25 @@
     if (v.settings.callsBy && AU.now() >= v.settings.callsBy) return 'Closed ' + h.clock(v.settings.callsBy);
     return '';
   }
+  // ------------------------------------------------------------------ the Offseason Planner and this auction
+  // the auction next summer's planner is about, when this device is signed in to it as team t: not a practice room or a test
+  function real(t) { var v = AU.v; return v && AU.conn && AU.conn.mode === 'server' && !v.settings.test && v.settings.firstSeason === DP.E.YEARS[1] && AU.me().t === t ? v : null; }
+  // the calls it has already made there: {player: years, 0 = let go}
+  DP.roomCalls = function (t) { var v = real(t), o = {}; ((v && v.calls) || []).forEach(function (c) { if (c.t === t && c.pick != null && c.pick >= 0) o[c.id] = c.pick; }); return o; };
+  // where it stands for that team: { status, left: calls to make, open: whether it can still make them, by, at: when it opens }
+  DP.roomNow = function (t) {
+    var v = real(t); if (!v) return null;
+    return { status: v.status, left: (v.calls || []).filter(function (c) { return c.t === t && c.pick == null; }).length, open: !shut(v), by: v.settings.callsBy ? h.when(v.settings.callsBy) : '', at: v.settings.startAt ? h.when(v.settings.startAt) : '' };
+  };
+  // the calls picked in the Offseason Planner on this device that aren't made here yet: [{c, y}]. A suggestion only: nothing
+  // is sent until the manager taps
+  function ideas(v, me) {
+    if (!DP.planOf || v.settings.firstSeason !== DP.E.YEARS[1] || !DP.E.rosters[me]) return [];
+    var P = DP.planOf(me);
+    return v.calls.filter(function (c) { return c.t === me && c.pick == null && P[c.id]; }).map(function (c) { var e = P[c.id]; return { c: c, y: e.elc !== undefined ? e.elc : e.dec ? e.dec[1] : undefined }; })
+      .filter(function (x) { return x.y === 0 || (x.y > 0 && A.callPrice(x.c, x.y) !== undefined); });
+  }
+
   function meta(c) { return [c.pos, c.nhl, c.age ? 'age ' + c.age : ''].filter(Boolean).map(esc).join(' · '); }
   function what(c, y) { return y === 0 ? 'Let go' : y === -1 ? 'Didn\'t graduate' : y + ' yr' + (y === 1 ? '' : 's') + ' ' + fm(A.callPrice(c, y)); }
   function badgeOf(c) {
@@ -67,6 +86,7 @@
         if (d.cx === 'more') { f.n = 999; draw(); return; }
         if (d.centry) { entryModal(d.centry); return; }
         if (d.cx === 'rest') restOf(v, AU.me().t, b);
+        else if (d.cx === 'ideas') { var I = ideas(v, AU.me().t); if (I.length) ui.ask('Make ' + (I.length === 1 ? 'this call' : 'these ' + I.length + ' calls') + ' from your Offseason Planner?\n\n' + I.map(function (x) { return x.c.n + ': ' + what(x.c, x.y); }).join('\n') + '\n\nYou can still change each one until the calls close.', I.length === 1 ? 'Make it' : 'Make them').then(function (y) { if (y) makeAll(I, b); }); }
         else if (d.cx === 'restall') { var L = v.calls.filter(function (c) { return c.pick == null; }); ui.ask('Enter HQ\'s projected call for the ' + L.length + ' not made yet? Each can still be changed until the auction opens.', 'Enter them').then(function (y) { if (y) send({ type: 'cm.calls', picks: L.map(function (c) { return { pid: c.id, y: c.proj }; }) }, plural(L.length, 'call') + ' entered', b); }); }
         else if (d.cx === 'copy') { var rows = A.callSheet(AU.state()); U.copy(A.toTsv(rows), (rows.length - 1) + ' calls copied: paste them into cell A1 of an empty sheet tab'); }
         else if (d.cx === 'csv') U.download('contract-calls.csv', A.toCsv(A.callSheet(AU.state())), 'text/csv');
@@ -82,11 +102,12 @@
   // HQ's projected call for each one the team hasn't made, one after another
   function restOf(v, me, b) {
     var L = v.calls.filter(function (c) { return c.t === me && c.pick == null; });
-    if (L.length) ui.ask('Use HQ\'s projected call for these?\n\n' + L.map(function (c) { return c.n + ': ' + projTxt(c); }).join('\n') + '\n\nYou can still change each one.', 'Use them').then(function (y) { if (y) useProj(L, b); });
+    if (L.length) ui.ask('Use HQ\'s projected call for these?\n\n' + L.map(function (c) { return c.n + ': ' + projTxt(c); }).join('\n') + '\n\nYou can still change each one.', 'Use them').then(function (y) { if (y) makeAll(L.map(function (c) { return { c: c, y: c.proj }; }), b); });
   }
-  function useProj(L, b) {
+  // one after another ([{c, y}])
+  function makeAll(L, b) {
     b.disabled = true;
-    L.reduce(function (p, c) { return p.then(function (ok) { return ok ? AU.act({ type: 'call', pid: c.id, y: c.proj }).then(function (r) { if (!r.ok) U.toast(r.err, 6000); return r.ok; }) : false; }); }, Promise.resolve(true)).then(function (ok) { b.disabled = false; if (ok) U.toast(plural(L.length, 'call') + ' made'); });
+    L.reduce(function (p, x) { return p.then(function (ok) { return ok ? AU.act({ type: 'call', pid: x.c.id, y: x.y }).then(function (r) { if (!r.ok) U.toast(r.err, 6000); return r.ok; }) : false; }); }, Promise.resolve(true)).then(function (ok) { b.disabled = false; if (ok) U.toast(plural(L.length, 'call') + ' made'); });
   }
   function mineHtml(S, v, me, no) {
     var L = v.calls.filter(function (c) { return c.t === me; }), x = h.T(me), todo = L.filter(function (c) { return c.pick == null; });
@@ -99,11 +120,13 @@
     var sw = v.status === 'done' ? '' : h.stuck(x);
     if (sw && (v.status === 'setup' || x.money < 0 || x.spotsLeft < 0)) o += '<p class="callout bad"><b>With these calls you can\'t bid on or nominate anyone:</b> ' + esc(sw) + '. ' + (no ? 'Ask the commissioner for a change' : 'Let someone go or pick a cheaper term') + ', or clear room with a trade or drop.</p>';
     if (no && v.status === 'setup') o += '<p class="callout small">' + esc(no) + (v.settings.callsWho === 'cm' ? ': tell them yours.' : '. Ask the commissioner for a change.') + '</p>';
+    var I = no ? [] : ideas(v, me), idea = {}; I.forEach(function (x) { idea[x.c.id] = x.y; });
+    if (I.length) o += '<div class="callout pl-step"><span><b>From your Offseason Planner on this device:</b> ' + I.map(function (x) { return esc(x.c.n) + ', ' + what(x.c, x.y).replace(/^L/, 'l'); }).join('; ') + '. Nothing is sent until you tap.</span><button type="button" class="btn sm primary" data-cx="ideas">' + (I.length === 1 ? 'Make this call' : 'Make these ' + I.length + ' calls') + '</button></div>';
     o += '<div class="aur-calls">' + L.map(function (c) {
       var ys = [0].concat(c.opts.map(function (z) { return z[0]; }));
       return '<div class="aur-call' + (c.pick == null ? ' todo' : '') + '"><div class="aur-lh"><div class="aur-pn">' + h.pl(c.id, c.n) + ' <span class="faint small">' + meta(c) + '</span><br><span class="small muted">' + KINDS[c.kind] + (c.sal ? ' (makes ' + fm(c.sal) + ' now)' : '') + ' · HQ\'s auction estimate ' + (c.v ? fm(c.v) : '–') + '</span></div><div>' + badgeOf(c) + '</div></div>' +
-        '<div class="aur-opts" role="group" aria-label="Your call on ' + esc(c.n) + '">' + ys.map(function (y) { return '<button type="button" class="btn sm' + (c.pick === y ? ' on' : '') + '" data-call="' + esc(c.id) + '" data-y="' + y + '" aria-pressed="' + (c.pick === y) + '"' + (no ? ' disabled' : '') + '>' + what(c, y) + '</button>'; }).join('') + '</div>' +
-        '<div class="small muted">HQ projects: ' + projTxt(c) + '.' + (c.kind === 'elc' ? ' One year, then he\'s a UFA.' : '') + (c.htd === me && v.settings.htdPct ? ' ' + ui.icon('home') + ' Let him go and you still have his hometown discount (' + v.settings.htdPct + '% off if you win him back).' : '') +
+        '<div class="aur-opts" role="group" aria-label="Your call on ' + esc(c.n) + '">' + ys.map(function (y) { return '<button type="button" class="btn sm' + (c.pick === y ? ' on' : idea[c.id] === y ? ' idea' : '') + '" data-call="' + esc(c.id) + '" data-y="' + y + '" aria-pressed="' + (c.pick === y) + '"' + (no ? ' disabled' : '') + '>' + what(c, y) + '</button>'; }).join('') + '</div>' +
+        '<div class="small muted">' + (c.id in idea ? 'Your planner: <b>' + what(c, idea[c.id]) + '</b>. ' : '') + 'HQ projects: ' + projTxt(c) + '.' + (c.kind === 'elc' ? ' One year, then he\'s a UFA.' : '') + (c.htd === me && v.settings.htdPct ? ' ' + ui.icon('home') + ' Let him go and you still have his hometown discount (' + v.settings.htdPct + '% off if you win him back).' : '') +
         (c.pick != null && !no ? ' <button type="button" class="linkbtn" data-call="' + esc(c.id) + '" data-y="">Take the call back</button>' : '') + '</div></div>';
     }).join('') + '</div>';
     if (todo.length > 1 && !no) o += '<p class="controls"><button type="button" class="btn sm" data-cx="rest">Use HQ\'s projection for the ' + todo.length + ' left</button></p>';

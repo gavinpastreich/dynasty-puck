@@ -78,5 +78,5 @@ An hour is plenty: 10 minutes to sign in and look around, 30 to bid, 10 for a se
 
 What was checked here: the whole evening in a browser against the computer's teams
 (`tools/test/auction_testnight_browser_check.js`), the server's side and the starter with a stand-in for `cloudflared`
-(`tools/test/check_auction_testnight.js`). **Not yet tried:** the real `cloudflared` address and a real Codespace. Try it alone once before you
-invite people.
+(`tools/test/check_auction_testnight.js`), and the Codespace's setup command and starter in the same system image a Codespace uses.
+**Not yet tried:** a real `trycloudflare.com` address. Try it alone once before you invite people.

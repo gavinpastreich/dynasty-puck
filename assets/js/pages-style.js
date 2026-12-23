@@ -51,6 +51,16 @@
         return '<div class="callout">Lineups lock on Monday.</div><div class="callout warn">' + ui.icon('alert') + ' <b>Two starters</b> have no games this week.</div><div class="callout bad">' + ui.icon('alert') + ' <b>Over the cap</b> once your injured players are back.</div><div class="callout good">' + ui.icon('check') + ' <b>All set.</b> Your best lineup is in.</div>' +
           '<details class="fine"><summary>Small print folds away</summary><p>How a number is worked out goes here, one tap from the number.</p></details><p class="muted">Nothing to show yet: say why, and what will fill it.</p>';
       }],
+      ['Questions', 'The site asks its own questions (ui.ask), never the browser\'s pop-up. The first sentence is the question, the button says what it does. On a phone it comes up from the bottom.', function () {
+        return '<div class="ask"><h2>Clear this plan?</h2><p>Every player, price and budget in it goes.</p><div class="controls"><button type="button" class="btn primary">Clear it</button><button type="button" class="btn ghost">Cancel</button></div></div>';
+      }],
+      ['Suggested and typed numbers', 'Gray in a box is the site\'s suggestion. What you type over it is yours, in full color.', function (th) {
+        var bx = function (l, v, g) { return '<label>' + l + ' <input type="text" inputmode="decimal" id="sg-' + l.slice(0, 2) + '-' + th + '" value="' + v + '" placeholder="' + g + '"></label>'; };
+        return '<div class="aur-gpp">' + bx('Target', '', '4.8') + bx('Stop at', '6.0', '6.1') + '</div>';
+      }],
+      ['Cards that open', 'On a phone the cards after a page\'s first ones start as a heading and a line on what is inside (data-fold). On a computer they are open.', function (th) {
+        return '<div class="card" id="sg-fold-' + th + '" data-fold="What is inside, in a few words"><h2>A card further down</h2><p>What the card says, once it is open.</p></div>';
+      }],
       ['Charts', 'Thin lines, quiet grid, values when you point or tap. Your team is the orange one.', function () {
         var cv = E.pickCurve().slice(0, 28);
         return C.lines(cv.map(function (_, i) { return String(i + 1); }), [{ name: 'Value', values: cv.map(function (v) { return +v.toFixed(2); }), area: true }], { height: 160, maxLabels: 8, title: 'Value of a draft pick by overall number' }) +
