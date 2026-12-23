@@ -61,6 +61,7 @@ const DAY = 864e5;
   const MENU = { scout: 'Opponent Scouting', outlook: 'Category Outlook', season: 'Season Sim', scenarios: 'Scenario Builder', path: 'Title Path', punt: 'Punt Planner', signing: 'Signing Sim', rankings: 'Rankings Hub', elo: 'Elo & Luck', tape: 'Tale of the Tape', trophies: 'Trophy Case', awards: 'Awards & Wrapped', auction: 'Auction War Room', draftrace: 'Draft Race', stacks: 'NHL Team Stacks', nhlteams: 'NHL Standings', leaders: 'Leaderboards', adp: 'Market Check', moves: 'Transactions', usage: 'Ice Time', preview: 'Weekly Preview', weekly: 'The Weekly', home: 'Dashboard', fa: 'Free Agents', values: 'Trade Value Chart', cap: 'Contracts & Cap', prospects: 'Prospects & MNR' };
   const bad = await p.evaluate((M) => Object.keys(M).map((r) => { const f = DP.jumpFind(M[r])[0]; return f && f.kind === 'page' && DP.routeNow(f.route) === DP.routeNow(r) ? null : [M[r], f ? f.label || f.p.n : 'nothing']; }).filter(Boolean), MENU);
   ok(!bad.length, 'every old name finds its page first', bad);
+  ok((await p.evaluate(() => (DP.jumpFind('elo').filter((x) => x.kind !== 'word')[0] || {}).route)) === 'elo', 'the first word of an old name finds the page before players whose name starts that way');
   ok((await p.evaluate(() => (DP.jumpFind('perault')[0] || { p: {} }).p.n)) === 'Gabe Perreault', 'a name with two letters missing is found');
   await browser.close();
   console.log(fails ? fails + ' FAILED' : 'all newlook checks passed'); process.exit(fails ? 1 : 0);

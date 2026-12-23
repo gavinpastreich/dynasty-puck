@@ -53,6 +53,7 @@
     if (it.needName && !hit) return null;   // a player is found by name; club and position only narrow it down
     t = t / ws.length + 0.02 * Math.min(9, Math.max(0, it.nw.length - ws.length)); var q = ws.join(' ');   // of equal matches, the shorter name
     if (ws.full && (it.nt === ws.full || (it.was || []).some(function (o) { return o[0] === ws.full; }))) return -3;   // the whole name, or the name it had before
+    if (ws.full && t > 0.5 && (it.was || []).some(function (o) { return o[0].split(' ')[0] === ws.full; })) t = 0.5;   // "elo" for what was "Elo & Luck": before the players whose name starts that way
     return it.nt === q ? -2 : it.nt.indexOf(q) === 0 ? t - 1 : t;
   }
   var item = function (x, name, more) { x.nt = norm(name); x.nw = x.nt.split(' '); x.mw = norm(more || '').split(' ').filter(Boolean); return x; };
@@ -62,7 +63,7 @@
   var MORE = {
     home: 'home main front what needs me today to do list todo tasks', mypage: 'favorites widgets', settings: 'preferences options customize the site setup tab bar bottom tabs favorites start page player names accent team color text size font bigger letters rows compact roomy motion time zone undo reset backup', team: 'lineup check ir slots bench squad my players what needs me today',
     live: 'scores winning goalies tonight odds starting goalies starter who plays today games box scores', players: 'player list database stats table everyone', fa: 'free agent waiver wire unowned available players', pickup: 'streamer goalie pickup add',
-    compare: 'compare players two players vs', leaders: 'top scorers most goals leaders', injuries: 'injured hurt out injury report injured reserve depth chart', trade: 'trade calculator', finder: 'who should i trade trade ideas', values: 'calculator worth tiers pick picks round',
+    compare: 'compare players two players vs', leaders: 'top scorers most goals leaders', injuries: 'injured hurt out injury report injured reserve depth chart', trade: 'trade calculator', finder: 'who should i trade trade ideas trade block trading block', values: 'calculator worth tiers pick picks round',
     history: 'past trades trade log', matchup: 'opponent this week simulator', season: 'playoff chances title odds monte carlo', signing: 'free agent signing simulator extension', cap: 'cap space salary cap payrolls contract buyout penalty release cut calculator', offseason: 'qualifying offer keep contract calls', picks: 'pick value worth first second third 1st 2nd 3rd round rounder order who owns future', commish: 'illegal lineup lineups message managers export download csv file files upload', weekly: 'group chat message copy paste league news box scores', scout: 'scout your opponent',
     auction: 'free agency summer money', radar: 'prospect rankings watchlist watch list watched starred players stars', prospects: 'minor leaguers farm graduating graduate', draft: 'entry draft draft class prospects rankings', alerts: 'notification phone email reminder calendar',
     rules: 'faq help league rules scoring cap rules war dynasty value meaning explain glossary definitions', data: 'changelog whats new news latest', awards: 'season review so far year in review my year recap wrapped story pictures champion mvp awards trophies', trophies: 'trophies', windows: 'contending rebuilding window', standings: 'table points place',
@@ -164,6 +165,8 @@
     // whole points only between groups, so pages stay above players with an equal match (as the search always had it)
     Object.keys(G).filter(function (k) { return G[k].length; }).map(function (k) { return [Math.floor(Math.max(-1, k === 'act' && cmds.length ? -9 : G[k][0].s)) + (k === 'act' && cmds.length ? -9 : 0), ORDER[k], k]; })
       .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).forEach(function (o) { out = out.concat(G[o[2]]); });
+    // "sell mackinnon" when he isn't yours to sell: nothing to do, but he is who was meant
+    if (!out.length && (what = /^\s*(?:compare|trade|get|acquire|sell|shop|watch|unwatch|star|find|drop|add|sign)\s+(?:for\s+|away\s+)?(\S.*)$/i.exec(q))) return DP.jumpFind(what[1]);
     return out;
   };
   // nothing typed: what was opened last, then a few actions
