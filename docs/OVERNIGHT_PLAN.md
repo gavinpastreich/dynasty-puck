@@ -329,6 +329,20 @@ Added December 23, 14:20 UTC. Small things a manager would use every week.
 | 19.7 | **Done.** **Commissioner Checks on a phone:** 2,900 px instead of 5,300; what needs somebody is in "This week" at the top, the rest starts as a line | The commissioner opens it on a phone before each lock | S |
 | 19.6 | The auction's history: a new commissioner password and view-only links stand in it. **Done** | Everybody should see who was let in | S |
 
+## 20. Paper, honesty and a real trade
+
+Added December 23, 14:15 UTC.
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 20.1 | **Done.** **My plan on paper:** one page with your targets, your stops, room to write who got them, the budget and the best 15 left at each position. (Printed before, it had none of the prices) | An auction night when a phone dies or the wifi does | S |
+| 20.2 | **Done.** Settings say so when the browser can't keep a choice (full, or a private window); they said "done" | Nothing is said to be so when it isn't | S |
+| 20.3 | **Done.** **Test night in a Codespace:** one that was forgotten goes quiet after four hours without anybody in the room, so it stops by itself; the guide says GitHub stops every one after 12 hours | It would have run on and used up the free hours | S |
+| 20.4 | **A real trade arriving from Fantrax,** rehearsed through the nightly build and the live rosters: players, a pick, cap space, an IR slot, a drop with dead cap, two halves seen on different nights | The deadline is January 29, and only made-up links have been tried | M |
+| 20.5 | A fresh read of everything written on the morning of the 23rd | Whoever wrote it reads past their own mistakes | M |
+| 20.6 | The heavy checks on the newest version: the full-size auction, the server group, speed limits for the three newest pages | They last ran before the merges | S |
+| 20.7 | The switch to live and back rehearsed once more in a copy, on the version that would go live | It was rehearsed on an older one | S |
+
 ## Ready for New Year's?
 
 The owner decides; this is only a proposal. To leave two quiet days for problems, a yes by **Tuesday, December 29** means
