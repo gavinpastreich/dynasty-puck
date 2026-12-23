@@ -123,7 +123,7 @@
     };
     return { mine: line(me, d.mine, d.r, d.g), theirs: line(d.t, d.theirs, d.g, d.r) };
   };
-  var side = function (l) { return l.map(function (a) { return a.kind === 'player' ? '<div>' + ui.pcell(a.p, { pos: 1 }) + ' <span class="small faint nowrap">' + (a.p.ct === 'MNR' ? 'minors contract, $0' : U.m(a.p.sal26)) + '</span></div>' : '<div><span class="pos">PK</span> ' + esc(DP.E.pickLabel(a.pk)) + ' <span class="small faint">about #' + DP.E.pickOverall(a.pk) + '</span></div>'; }).join(''); };
+  var side = function (l) { return l.map(function (a) { return a.kind === 'player' ? '<div>' + ui.pcell(a.p, { pos: 1, more: '<span class="faint nowrap">' + (a.p.ct === 'MNR' ? 'minors contract, $0' : U.m(a.p.sal26)) + '</span>' }) + '</div>' : '<div><span class="pos">PK</span> ' + esc(DP.E.pickLabel(a.pk)) + ' <span class="small faint">about #' + DP.E.pickOverall(a.pk) + '</span></div>'; }).join(''); };
 
   // the search box: controls, then a card per deal
   DP.dealSearchUi = function (box, me) {
@@ -141,7 +141,7 @@
       out.innerHTML = '<div class="deals">' + D.map(function (d, i) {
         var w = DP.dealWhy(d, me), link = U.hash('trade', null, { t: me + ',' + d.t, a: d.g.map(function (a) { return a.k + '>' + d.t; }).concat(d.r.map(function (a) { return a.k + '>' + me; })).join('|') });
         var ex = d.r.length - d.g.length;
-        return '<div class="card deal"><div class="deal-h"><span class="faint">' + (i + 1) + '</span> ' + U.teamChip(d.t, { link: 1, b: 1 }) + ' ' + DP.tierBadge(d.t) + '<a class="btn sm" style="margin-left:auto" href="' + link + '" aria-label="Open this deal with ' + esc(U.teamName(d.t)) + ' in the Trade Machine">Open</a></div>' +
+        return '<div class="card deal"><div class="deal-h"><span class="faint">' + (i + 1) + '</span> ' + U.teamChip(d.t, { link: 1, b: 1 }) + ' ' + DP.tierBadge(d.t) + '<a class="u-right btn sm" href="' + link + '" aria-label="Open this deal with ' + esc(U.teamName(d.t)) + ' in the Trade Machine">Open</a></div>' +
           '<div class="deal-s"><div><div class="small muted">You get</div>' + side(d.r) + '</div><div><div class="small muted">You give</div>' + side(d.g) + '</div></div>' +
           '<p class="small"><b>You:</b> ' + w.mine + '.<br><b>They:</b> ' + w.theirs + '.</p>' +
           '<div class="deal-n small"><span>For you <b>' + ui.delta(d.mine.total, 1) + '</b></span><span>For them <b>' + ui.delta(d.theirs.total, 1) + '</b></span><span title="Cap space left this season after the deal, once injured players the projection brings back return">Your cap after <b>' + U.m(d.capMe.low, 1) + '</b></span><span data-od="' + i + '" class="muted">odds…</span></div>' +

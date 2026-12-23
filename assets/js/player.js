@@ -251,17 +251,17 @@
     h += '<div class="u-mt grid g2">';
     if (p.h && p.h.length && !p.G) {
       h += '<div class="card"><h3>NHL category history</h3><div class="hint">NHL stats API. Cor for seasons before 2025-26 is the Fantrax-equivalent estimate (see methods).</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">G</th><th class="num">A</th><th class="num">PIM</th><th class="num">SOG</th><th class="num">STP</th><th class="num">Hit</th><th class="num">Blk</th><th class="num">Tk</th><th class="num">Cor</th></tr></thead><tbody>' +
-        p.h.map(function (r) { return '<tr><td>' + U.season(r[0]) + '</td><td>' + esc(r[13]) + '</td>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 14].map(function (i) { return '<td class="num">' + U.fmt(r[i]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+        p.h.map(function (r) { return '<tr><td class="nw">' + U.season(r[0]) + '</td><td>' + esc(r[13]) + '</td>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 14].map(function (i) { return '<td class="num">' + U.fmt(r[i]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
       var ser = p.h.map(function (r) { return r[1] ? (r[2] + r[3]) / r[1] * 82 : null; });
       h += C.lines(p.h.map(function (r) { return U.season(r[0]); }), [{ name: 'Points per 82', values: ser }, { name: 'SOG per 82 ÷ 5', values: p.h.map(function (r) { return r[1] ? r[5] / r[1] * 82 / 5 : null; }), color: 'var(--s3)' }], { height: 150, title: 'NHL scoring pace' }) + '</div>';
     } else if (p.h && p.h.length && p.G) {
       h += '<div class="card"><h3>NHL goalie history</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">W</th><th class="num">GAA</th><th class="num">SV%</th><th class="num">SHO</th></tr></thead><tbody>' +
-        p.h.map(function (r) { return '<tr><td>' + U.season(r[0]) + '</td><td>' + esc(r[7]) + '</td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3].toFixed(2) + '</td><td class="num">' + U.rate(r[4]) + '</td><td class="num">' + r[5] + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+        p.h.map(function (r) { return '<tr><td class="nw">' + U.season(r[0]) + '</td><td>' + esc(r[7]) + '</td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3].toFixed(2) + '</td><td class="num">' + U.rate(r[4]) + '</td><td class="num">' + r[5] + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
     }
     // the development curve and career-by-league cards: filled again once the older career lines arrive (DP.withCareer)
     h += '<div class="p-career" data-id="' + esc(p.id) + '" style="display:contents">' + careerCards(p) + '</div>';
     h += '</div>';
-    h += '<div class="u-mt">' + links(p) + '</div>';
+    h += '<div class="u-mt plinks">' + links(p) + '</div>';
     return h;
   };
 
@@ -274,9 +274,9 @@
       h += '<div class="card"><h3>Career by league</h3><div class="hint">NHL API player landing (regular season). NHLe = points pace translated to 82 NHL games with league factors.</div><div class="tbl-wrap" style="max-height:340px;overflow:auto"><table class="t"><thead><tr><th>Season</th><th>League</th><th>Team</th><th class="num">GP</th>' +
         (p.G ? '<th class="num">W</th><th class="num">GAA</th><th class="num">SV%</th><th class="num">SO</th>' : '<th class="num">G</th><th class="num">A</th><th class="num">P</th><th class="num">PIM</th><th class="num" title="NHL-equivalent points per 82 games">NHLe</th>') + '</tr></thead><tbody>' +
         rows.map(function (s) {
-          if (p.G) return '<tr><td>' + U.season(s[0]) + '</td><td>' + esc(s[1]) + '</td><td class="small">' + esc(s[2]) + '</td><td class="num">' + s[3] + '</td><td class="num">' + s[4] + '</td><td class="num">' + (s[5] ? s[5].toFixed(2) : '–') + '</td><td class="num">' + (s[6] ? U.rate(s[6]) : '–') + '</td><td class="num">' + s[7] + '</td></tr>';
+          if (p.G) return '<tr><td class="nw">' + U.season(s[0]) + '</td><td>' + esc(s[1]) + '</td><td class="small cw-s">' + esc(s[2]) + '</td><td class="num">' + s[3] + '</td><td class="num">' + s[4] + '</td><td class="num">' + (s[5] ? s[5].toFixed(2) : '–') + '</td><td class="num">' + (s[6] ? U.rate(s[6]) : '–') + '</td><td class="num">' + s[7] + '</td></tr>';
           var f = E.nhleFactor(s[1]), nh = f && s[3] ? s[6] / s[3] * f * 82 : null;
-          return '<tr><td>' + U.season(s[0]) + '</td><td>' + esc(s[1]) + '</td><td class="small">' + esc(s[2]) + '</td><td class="num">' + s[3] + '</td><td class="num">' + s[4] + '</td><td class="num">' + s[5] + '</td><td class="num"><b>' + s[6] + '</b></td><td class="num">' + s[7] + '</td><td class="num">' + (nh === null ? '<span class="faint">–</span>' : U.fmt(nh, 0)) + '</td></tr>';
+          return '<tr><td class="nw">' + U.season(s[0]) + '</td><td>' + esc(s[1]) + '</td><td class="small cw-s">' + esc(s[2]) + '</td><td class="num">' + s[3] + '</td><td class="num">' + s[4] + '</td><td class="num">' + s[5] + '</td><td class="num"><b>' + s[6] + '</b></td><td class="num">' + s[7] + '</td><td class="num">' + (nh === null ? '<span class="faint">–</span>' : U.fmt(nh, 0)) + '</td></tr>';
         }).join('') + '</tbody></table></div></div>';
     }
     return h;
@@ -469,7 +469,7 @@
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Owner</th><th>Per game</th><th>Match</th><th class="num">Value</th><th>Contract</th></tr></thead><tbody>' +
       L.map(function (x, i) {
         var q = x.p, cheaper = (p.sal26 || 0) - (q.sal26 || 0);
-        return '<tr class="' + (q.gm && q.gm === me ? 'mine' : '') + ui.xm(i, 4) + '"><td>' + ui.pcell(q, { pos: 1 }) + '</td><td>' + ui.owner(q) + '</td><td class="small">' + esc(prof(q, 1)) + '</td><td class="small nw">' + (x.d < 1.2 ? '<b class="good">very close</b>' : x.d < 2 ? 'close' : x.d < 3 ? 'similar' : '<span class="muted">loosely</span>') + '</td><td class="num">' + U.fmt(q.DV, 1) + '</td><td class="small">' + cost(q) + (cheaper >= 1 ? ' <span class="good">' + U.m(cheaper, 1) + ' less</span>' : '') + '</td></tr>';
+        return '<tr class="' + (q.gm && q.gm === me ? 'mine' : '') + ui.xm(i, 4) + '"><td>' + ui.pcell(q, { pos: 1 }) + '</td><td>' + ui.owner(q) + '</td><td class="small cw-s">' + esc(prof(q, 1)) + '</td><td class="small nw">' + (x.d < 1.2 ? '<b class="good">very close</b>' : x.d < 2 ? 'close' : x.d < 3 ? 'similar' : '<span class="muted">loosely</span>') + '</td><td class="num">' + U.fmt(q.DV, 1) + '</td><td class="small">' + cost(q) + (cheaper >= 1 ? ' <span class="good">' + U.m(cheaper, 1) + ' less</span>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' + ui.xmore(L.length, 4);
     el.appendChild(card);
   }

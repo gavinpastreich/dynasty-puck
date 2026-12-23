@@ -18,6 +18,7 @@
     calendar: 'M4 5.5h16V20H4zM4 10h16M8 3.5V7M16 3.5V7',
     plan: 'M4 5.5h16V20H4zM4 10h16M8 3.5V7M16 3.5V7M9 15l2.2 2 3.8-4',
     days: 'M4 5.5h16V20H4zM4 10h16M8 3.5V7M16 3.5V7M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 16.8h.01M12 16.8h.01',
+    finish: 'M5 21V4h14.5v9H5M5 8.5h14.5M9.8 4v9M14.6 4v9',
     grid: 'M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16',
     money: C0 + 'M14.8 9.3c-.4-1-1.5-1.6-2.8-1.6-1.6 0-2.8.8-2.8 2.1 0 3 5.7 1.4 5.7 4.5 0 1.3-1.3 2.1-2.9 2.1s-2.7-.7-3-1.8M12 6.2v1.5M12 16.4v1.5',
     gavel: 'm13.5 3.5 7 7-3.2 3.2-7-7zM13.8 10.2 4.5 19.5M11.5 20.5h9',
@@ -108,7 +109,7 @@
     movers: 'updown', luck: 'percent', shots: 'target', leaders: 'podium', injuries: 'cross', lines: 'shuffle', usage: 'clock', deadline: 'hourglass', trade: 'swap', trades: 'swap', finder: 'search', values: 'gem', adp: 'tag', moves: 'list',
     picks: 'ticket', scout: 'eye', matchup: 'sticks', outlook: 'bars', season: 'dice', models: 'dice', scenarios: 'branch', path: 'route', punt: 'minus', scorecard: 'gauge', aging: 'down', signing: 'pen', rankings: 'ranks', power: 'bolt', elo: 'pulse',
     rivals: 'shield', tape: 'ruler', records: 'book', grades: 'check', trophies: 'trophy', cats: 'sliders', windows: 'timeline', awards: 'medal', cap: 'money', offseason: 'plan', auction: 'gavel', prospects: 'sprout', wjc: 'globe', draft: 'board', mock: 'flask',
-    draftrace: 'flag', fixtures: 'grid', schedule: 'days', stacks: 'layers', nhlteams: 'puck', tour: 'signpost', alerts: 'bell', commish: 'guard', rules: 'book', data: 'database', preview: 'next', styleguide: 'palette', week: 'live', league: 'table', about: 'info',
+    draftrace: 'flag', race: 'finish', fixtures: 'grid', schedule: 'days', stacks: 'layers', nhlteams: 'puck', tour: 'signpost', alerts: 'bell', commish: 'guard', rules: 'book', data: 'database', preview: 'next', styleguide: 'palette', week: 'live', league: 'table', about: 'info',
     auctionroom: 'gavel', 'auction-room': 'gavel', 'auction-calls': 'pen', 'auction-market': 'updown', 'auction-board': 'screen', 'auction-log': 'history', 'auction-results': 'trophy', 'auction-teams': 'users', 'auction-rules': 'book', 'auction-admin': 'guard', 'auction-setup': 'key' };
   ui.icon = function (name, cls) {
     var d = G[ROUTE_IC[name] || name];
