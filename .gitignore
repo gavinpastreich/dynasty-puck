@@ -11,3 +11,4 @@ league-data/
 
 # the auction server host settings (tools/auction-server/deploy/env.example)
 tools/auction-server/deploy/.env
+/auction-test/

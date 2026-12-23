@@ -79,7 +79,7 @@
     } });
   reg('lineup', { name: 'Lineup check', ic: '🔒', cat: 'week', team: 1, desc: 'Is the lineup set in Fantrax for the next lock the best one? What to change.', link: function (t) { return '#/team/' + encodeURIComponent(t); },
     render: function (box, o, t) { box.innerHTML = DP.lineupCheckHtml ? DP.lineupCheckHtml(t, true) : ''; } });
-  reg('stakes', { name: 'What this week is worth', ic: '🎯', cat: 'week', ns: [3, 5, 7], n: 5, desc: 'Playoff odds if each team wins or loses this week, the matchups with the most riding on them first.', link: function () { return '#/playoffs'; },
+  reg('stakes', { name: 'What this week is worth', ic: '🎯', cat: 'week', ns: [3, 5, 7], n: 5, desc: 'Playoff odds if each team wins or loses this week, the matchups with the most riding on them first.', link: function () { return '#/race'; },
     render: function (box, o) {
       box.innerHTML = '<p class="small muted">Simulating the season…</p>';
       DP.getSim(function (res) {

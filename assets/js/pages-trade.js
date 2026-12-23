@@ -229,7 +229,7 @@
         h += '<select data-add="' + esc(t) + '" style="width:100%;margin-top:8px" aria-label="Add asset from ' + esc(t) + '"><option value="">＋ Add player, pick or cap space…</option><optgroup label="Players (by value)">' +
           roster.map(function (p) { return '<option value="p:' + esc(p.id) + '">' + esc(p.n + ' · ' + p.slot + ' · ' + p.ct + ' ' + U.m(p.sal26) + ' · value ' + U.fmt(E.dvWith(p, L), 1)) + '</option>'; }).join('') +
           '</optgroup><optgroup label="Draft picks">' + picks.map(function (pk) { return '<option value="k:' + esc(E.pickKey(pk)) + '">' + esc(E.pickLabel(pk) + ' · ~#' + E.pickOverall(pk) + ' · value ' + U.fmt(E.pickValue(pk, L), 1)) + '</option>'; }).join('') + '</optgroup>' +
-          (out.some(function (m) { return m.asset.kind === 'cap'; }) ? '' : '<optgroup label="Cap space (' + DP.sy(0) + ')"><option value="c:1:' + esc(t) + '">Cap space: starts at $1.0M, then set the amount (' + U.m(Math.max(0, E.teamCap(t)[0].space), 1) + ' free now)</option></optgroup>') + '</select></div>';
+          (out.some(function (m) { return m.asset.kind === 'cap'; }) ? '' : '<optgroup label="Cap space (' + DP.sy(0) + ')"><option value="c:1:' + esc(t) + '">Cap space: starts at $1.0M, then set the amount (' + U.m(Math.max(0, E.teamCap(t)[0].space)) + ' free now)</option></optgroup>') + '</select></div>';
       });
       h += '</div><div id="tr-res" class="u-mt"></div>';
       h += '<div class="u-mt card"><h2>How this league values things</h2><div id="tr-league"></div></div>';
@@ -439,13 +439,18 @@
       var h = '<div class="page-head"><h1>' + ui.icon('finder') + 'Trade Finder</h1><p class="sub">"Who could I get for X?" and "What would it take to get Y?": deals that are roughly even in market value, ranked by how much they help <b>both</b> teams for their own situation (roster needs, category fit, and whether they are contending this season or building for later).</p></div>'; h += DP.deadlineNote();
       if (!me) { el.innerHTML = h; ui.needTeam(el.appendChild(document.createElement('div')), 'trade ideas'); return; }
       var target = q.p && E.byId[q.p] ? E.byId[q.p] : null;
-      var mode = q.mode || (target && target.gm !== me ? 'get' : 'give');
+      var mode = q.mode || (target ? target.gm !== me ? 'get' : 'give' : DP.dealSearchUi ? 'all' : 'give');
+      if (mode === 'all') {   // no player picked: the best deals across the league (pages-dealkit.js)
+        el.innerHTML = h + '<div class="controls"><div class="seg" role="group"><button data-mode="all" class="on">Search every team</button><button data-mode="give">Trade away one of mine</button><button data-mode="get">Acquire a target</button></div></div><div id="f-all"></div>';
+        U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('finder', null, { mode: b.dataset.mode }); }); });
+        DP.dealSearchUi(U.qs('#f-all', el), me); return;
+      }
       var LS = DP.lenses(q), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
       // punt lens (my side only): the categories I'm giving up count for nothing in my roster fit
       var punt = (q.punt ? q.punt.split(',') : []).filter(function (k) { return E.CATS.some(function (c) { return c.k === k; }); }).slice(0, 3);
       var nav = function (o) { o = o || {}; DP.go('finder', null, { mode: o.mode || mode, p: o.p === undefined ? q.p : o.p || undefined, lens: o.lens || lensKey, punt: (o.punt || punt).join(',') || undefined }); };
       var mine = E.rosters[me].slice().sort(U.by(function (p) { return E.dvWith(p, L); }, true));
-      h += '<div class="controls"><div class="seg" role="group"><button data-mode="give" class="' + (mode === 'give' ? 'on' : '') + '">Trade away one of mine</button><button data-mode="get" class="' + (mode === 'get' ? 'on' : '') + '">Acquire a target</button></div>' +
+      h += '<div class="controls"><div class="seg" role="group"><button data-mode="all">Search every team</button><button data-mode="give" class="' + (mode === 'give' ? 'on' : '') + '">Trade away one of mine</button><button data-mode="get" class="' + (mode === 'get' ? 'on' : '') + '">Acquire a target</button></div>' +
         '<label>Lens <select id="f-lens">' + ['model', 'league'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label></div>' +
         '<details class="f-punt"' + (punt.length ? ' open' : '') + '><summary class="small">' + ui.icon('target') + ' Punt lens' + (punt.length ? ': ' + punt.map(function (k) { return esc(E.CATS.filter(function (c) { return c.k === k; })[0].l); }).join(', ') : ' (score deals as if you give up a category or two)') + '</summary><div class="controls punt-pick" role="group" aria-label="Categories I am punting"><span class="small muted" title="Up to 3 categories your team is giving up on purpose: they count for nothing in your side of the fit (this season\'s category wins and later seasons\' WAR). The other team is valued as usual.">I\'m punting:</span> ' + E.CATS.map(function (c) { var on = punt.indexOf(c.k) >= 0; return '<button class="btn sm' + (on ? ' on' : '') + '" data-fpk="' + esc(c.k) + '" aria-pressed="' + on + '" title="' + esc(c.name) + '">' + esc(c.l) + '</button>'; }).join('') + (punt.length ? ' <button class="btn sm ghost" data-fpk="">No punt</button>' : '') + (DP.pages.punt ? ' <a class="small" href="' + U.hash('punt', null, { p: punt.join(',') || undefined }) + '">Punt Planner →</a>' : '') + '</div></details>';
       // no player in the link: the one picked last time on this device, else a sensible first choice
@@ -460,7 +465,7 @@
         // first look: the best player a package of two of my assets could match (the league's very best never is)
         var reach = (E.sum(mine.slice(0, 2).map(function (p) { return Math.max(0, E.dvWith(p, L)); })) || 1) * 1.2;
         var y = target && target.gm !== me ? target : last && last.gm && last.gm !== me ? last : others.find(function (p) { return E.dvWith(p, L) <= reach; }) || others[0];
-        h += '<div class="controls"><label>Target <select id="f-p">' + others.slice(0, 400).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p === y ? ' selected' : '') + '>' + esc(p.n + ' (' + p.gm + ') · value ' + U.fmt(E.dvWith(p, L), 1)) + '</option>'; }).join('') + '</select></label></div><div id="f-out"><p class="muted">Building packages…</p></div>';
+        h += '<div class="controls"><label>Target <select id="f-p">' + others.slice(0, 400).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p === y ? ' selected' : '') + '>' + esc(p.n + ' (' + U.teamName(p.gm) + ') · value ' + U.fmt(E.dvWith(p, L), 1)) + '</option>'; }).join('') + '</select></label></div><div id="f-out"><p class="muted">Building packages…</p></div>';
         el.innerHTML = h;
         setTimeout(function () { get(U.qs('#f-out', el), y, me, L, punt); }, 30);
       }
@@ -655,7 +660,7 @@
             c.sides[t].items.forEach(function (x) {
               if (x.a.kind !== 'player') return;
               var o = V.p[x.a.p.id], a = DP.valueAt(x.a.p.id, c.tr.date); if (!o || a === null || o.v[n] === null) return;
-              v0 += a; v1 += o.v[n]; k++;
+              v0 += a; v1 += DP.valueNow(x.a.p.id); k++;
             });
             return k ? { t: t, v0: v0, v1: v1 } : null;
           }).filter(Boolean);

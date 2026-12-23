@@ -1,0 +1,184 @@
+/* Dynasty Puck HQ - Playoff Race: this week, for the teams near the cut line. Who is in and out as the standings are now and
+   how far apart, which of this week's other matchups help the chosen team and by how much, what is riding on each matchup, and
+   who can clinch or be eliminated this week.
+   Cheer for: E.simSeason({cheer: 1}) re-decides each of the week's matchups both ways inside every simulated season with
+   everything else held. Settled this week: DP.raceWeek, on the exact tests behind the Playoff Picture's "clinched" and
+   "eliminated" (DP.poExact), so nothing here is a guess. */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  DP.pages = DP.pages || {};
+  var N = 1500;
+
+  // ---------------------------------------------------------------- the line: today's order, as the league seeds it
+  // rows best first: {t, pts, seed, in, gap (points clear of the first team out, or behind the last one in)}
+  DP.raceLine = function () {
+    var E = DP.E, act = E.actual(); if (!act || act.odd || !act.done) return null;
+    var PO = DP.meta.playoffs || {}, nPO = PO.teams || 8, divs = (DP.league.fantrax || {}).divisions || {};
+    var pts = {}; E.teams.forEach(function (t) { var r = act.rec[t] || { W: 0, T: 0 }; pts[t] = r.W + r.T / 2; });
+    var W = function (t) { return (act.rec[t] || {}).W || 0; };
+    var order = E.teams.slice().sort(function (a, b) { return pts[b] - pts[a] || W(b) - W(a); });
+    if (PO.divisionWinnersTopSeeds) {
+      var seen = {}, win = order.filter(function (t) { var d = divs[t]; if (!d || seen[d]) return false; seen[d] = 1; return true; });
+      order = win.concat(order.filter(function (t) { return win.indexOf(t) < 0; }));
+    }
+    var lastIn = order[nPO - 1], firstOut = order[nPO];
+    return { done: act.done, nPO: nPO, lastIn: lastIn, firstOut: firstOut, rows: order.map(function (t, i) {
+      return { t: t, pts: pts[t], seed: i + 1, in: i < nPO, gap: i < nPO ? (firstOut ? pts[t] - pts[firstOut] : null) : pts[t] - pts[lastIn], rec: act.rec[t] };
+    }) };
+  };
+
+  // ---------------------------------------------------------------- settled this week (exact)
+  // For the first unplayed week: which teams can clinch a playoff place or be eliminated in it.
+  //   inAt: category points (W + T/2) in its own matchup that clinch a place whatever the other results are
+  //   outAt: with this many or fewer it is out whatever the other results are
+  //   inHelp / outHelp: possible this week, but only with other results going one way (example = those results)
+  // first: the earliest week anyone could clinch / be out at all (an upper bound: 15-0 wins with every rival held to 0).
+  DP.raceWeek = function () {
+    var E = DP.E, act = E.actual(); if (!act || act.odd) return null;
+    var wk = act.done + 1; if (wk > E.REG_WEEKS) return null;
+    var PO = DP.meta.playoffs || {}, nPO = PO.teams || 8, divs = (DP.league.fantrax || {}).divisions || {}, T = E.teams, ix = {};
+    T.forEach(function (t, i) { ix[t] = i; });
+    var full = 2 * E.NC;   // half-points in a matchup
+    var p2 = T.map(function (t) { var r = act.rec[t] || { W: 0, T: 0 }; return Math.round(2 * r.W + r.T); });
+    var all = DP.meta.h2h.filter(function (g) { return g[0] >= wk && g[0] <= E.REG_WEEKS && ix[g[1]] !== undefined && ix[g[2]] !== undefined; }).map(function (g) { return [g[0], ix[g[1]], ix[g[2]]]; });
+    var pairs = function (f) { return all.filter(f).map(function (g) { return [g[1], g[2]]; }); };
+    var later = pairs(function (g) { return g[0] > wk; }), now = pairs(function (g) { return g[0] === wk; });
+    var test = function (x, pts, games) { return DP.poExact(T[x], pts, games, divs, nPO, DP.missAbove(T[x], divs, nPO)); };
+    var out = { wk: wk, teams: {}, firstIn: null, firstOut: null };
+    var before = DP.playoffMath();
+    T.forEach(function (t, x) {
+      if (before[t].st !== 'alive') { out.teams[t] = { st: before[t].st }; return; }
+      var mine = now.filter(function (g) { return g[0] === x || g[1] === x; })[0], o = { st: 'alive', inAt: null, outAt: null, inHelp: null, outHelp: null };
+      out.teams[t] = o; if (!mine) return;
+      var y = mine[0] === x ? mine[1] : mine[0], rest = now.filter(function (g) { return g !== mine; }), open = rest.concat(later);
+      var after = function (h) { var p = p2.slice(); p[x] += h; p[y] += full - h; return p; };
+      // its own matchup alone: more points never hurt, so halve the interval
+      if (test(x, after(full), open) === 'in') { var lo = 0, hi = full; while (lo < hi) { var m = (lo + hi) >> 1; if (test(x, after(m), open) === 'in') hi = m; else lo = m + 1; } o.inAt = lo / 2; }
+      if (test(x, after(0), open) === 'out') { lo = 0; hi = full; while (lo < hi) { m = (lo + hi + 1) >> 1; if (test(x, after(m), open) === 'out') lo = m; else hi = m - 1; } o.outAt = lo / 2; }
+      // with help: first a bound (every other team held to nothing / given everything), then real results: each of the
+      // other matchups swept by one side, the other, or split
+      var help = function (h, want, others) {
+        var b = after(h); rest.forEach(function (g) { b[g[0]] += others; b[g[1]] += others; });
+        if (test(x, b, later) !== want) return null;
+        var opts = [[full, 0], [0, full], [full / 2, full / 2]], n = rest.length, tot = Math.pow(3, n);
+        for (var c = 0; c < tot; c++) {
+          var p = after(h), k = c, ex = [];
+          for (var i = 0; i < n; i++) { var r = opts[k % 3]; k = (k - k % 3) / 3; p[rest[i][0]] += r[0]; p[rest[i][1]] += r[1]; ex.push([T[rest[i][0]], T[rest[i][1]], r[0] / 2, r[1] / 2]); }
+          if (test(x, p, later) === want) return ex;
+        }
+        return null;
+      };
+      if (o.inAt === null) o.inHelp = help(full, 'in', 0);
+      if (o.outAt === null) o.outHelp = help(0, 'out', full);
+    });
+    // the earliest week it could happen to anybody
+    for (var w = wk; w <= E.REG_WEEKS && (out.firstIn === null || out.firstOut === null); w++) {
+      var span = w - wk + 1, tail = pairs(function (g) { return g[0] > w; });
+      T.forEach(function (t, x) {
+        if (before[t].st !== 'alive') return;
+        var a = p2.slice(), b = p2.map(function (v) { return v + full * span; }); a[x] += full * span; b[x] -= full * span;
+        if (out.firstIn === null && test(x, a, tail) === 'in') out.firstIn = w;
+        if (out.firstOut === null && test(x, b, tail) === 'out') out.firstOut = w;
+      });
+    }
+    return out;
+  };
+
+  // ---------------------------------------------------------------- cheer for
+  // each of the week's matchups the team isn't in: {a, b, want (the side whose win helps), d (points of playoff odds between the
+  // two results), pw (chance that side wins)}, biggest first
+  DP.cheerFor = function (cheer, t) {
+    return cheer.filter(function (g) { return g.a !== t && g.b !== t; }).map(function (g) {
+      var d = g.poA[t] - g.poB[t], live = DP.liveOdds && DP.league.score && DP.league.score.week === g.wk + 1 && !DP.league.score.final && DP.league.score.teams ? DP.liveOdds(g.a, g.b) : null;
+      var pa = live ? live.win : g.pA, pb = live ? live.loss : g.pB;
+      return { a: g.a, b: g.b, want: d >= 0 ? g.a : g.b, over: d >= 0 ? g.b : g.a, d: Math.abs(d), pw: d >= 0 ? pa : pb, live: !!live, hi: d >= 0 ? g.poA[t] : g.poB[t], lo: d >= 0 ? g.poB[t] : g.poA[t] };
+    }).sort(function (x, y) { return y.d - x.d; });
+  };
+  var CH = null;
+  function getCheer(alive, cb) {
+    var E = DP.E; if (CH && CH.v === E.version) return cb(CH.c);
+    E.simSeason({ n: N, cheer: 1, alive: alive, then: function (res) { CH = { v: E.version, c: res.cheer || [] }; cb(CH.c); } });
+  }
+
+  // this week's stakes, a row per team grouped by matchup (moved here from the Playoff Picture)
+  DP.stakesTable = function (sim, me) {
+    var ST = DP.stakes(sim), E = DP.E;
+    if (!ST || !ST.games.length) return '<p class="small muted">No regular-season week left to decide.</p>';
+    return '<p class="small">Week ' + ST.n + (ST.live ? ' (in progress: chances to win are the live odds)' : '') + '.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Matchup</th><th>Team</th><th class="num">Chance to win</th><th class="num">Playoffs now</th><th class="num" title="Playoff odds if they win the week / if they lose it">If win / lose</th><th class="num">Swing</th><th class="num">Title win / lose</th></tr></thead><tbody>' +
+      ST.games.map(function (g, i) {
+        return [g.a, g.b].map(function (x, k) {
+          return '<tr class="' + (x.t === me ? 'mine' : '') + '">' + (k ? '' : '<td rowspan="2" class="small">' + (i === 0 ? '<span class="badge warn">Matchup of the week</span>' : '#' + (i + 1)) + (g.tie >= 0.005 ? '<div class="faint">tie ' + U.pct(g.tie) + '</div>' : '') + '</td>') + '<td>' + U.teamChip(x.t, { link: 1 }) + '</td><td class="num">' + U.pct(x.pw) + '</td><td class="num">' + U.pct(x.po) + (typeof x.poLive === 'number' ? '<br><span class="small" title="With the week\'s live score: the odds if they win, tie or lose it, weighted by the live chances">' + U.pct(x.poLive) + ' live</span>' : '') + '</td><td class="num nowrap"><span class="good">' + U.pct(x.poW) + '</span> / <span class="bad">' + U.pct(x.poL) + '</span></td><td class="num"><b>' + (x.sw >= 0.005 ? '±' + U.fmt(x.sw * 100, 0) : '0') + '</b></td><td class="num small">' + (x.chW + x.chL > 0.002 ? U.pct(x.chW, 1) + ' / ' + U.pct(x.chL, 1) : '–') + '</td></tr>';
+        }).join('');
+      }).join('') + '</tbody></table></div><p class="small muted">Swing = playoff odds if they win minus if they lose, in points. From ' + (E._bsim ? E._bsim.n : 1500) + ' simulated seasons, so small differences are noise.' + (ST.live ? ' Playoffs now plays week ' + ST.n + ' out from the nightly whole-week projection (not the score so far), as the playoff odds everywhere on the site do; "live" under it weights the odds if they win, tie or lose by the live chances, so it counts how the matchup stands (the other matchups as projected).' : '') + '</p>';
+  };
+
+  function settled(me) {
+    var X = DP.raceWeek(); if (!X) return '<p class="small muted">The regular season is over.</p>';
+    var E = DP.E, li = [], pt = function (v) { return U.fmt(v, v % 1 ? 1 : 0); }, nm = function (t) { return U.teamChip(t, { link: 1 }); };
+    var games = function (ex) { return ex.map(function (g) { return g[2] === g[3] ? esc(U.teamName(g[0])) + ' and ' + esc(U.teamName(g[1])) + ' split' : esc(U.teamName(g[2] > g[3] ? g[0] : g[1])) + ' sweep ' + esc(U.teamName(g[2] > g[3] ? g[1] : g[0])); }).join('; '); };
+    var done = E.teams.filter(function (t) { return X.teams[t].st !== 'alive'; });
+    E.teams.slice().sort(function (a, b) { return (b === me) - (a === me); }).forEach(function (t) {
+      var o = X.teams[t]; if (o.st !== 'alive') return;
+      if (o.inAt !== null) li.push('<li>' + nm(t) + ' <span class="badge good">can clinch</span> <span>with at least <b>' + pt(o.inAt) + ' of ' + E.NC + '</b> category points this week, whatever else happens.</span></li>');
+      else if (o.inHelp) li.push('<li>' + nm(t) + ' <span class="badge good">can clinch with help</span> <span class="small">It needs a big win and other results too, for example: ' + games(o.inHelp) + '.</span></li>');
+      if (o.outAt !== null) li.push('<li>' + nm(t) + ' <span class="badge bad">can be eliminated</span> <span>with <b>' + pt(o.outAt) + ' or fewer</b> category points this week, whatever else happens.</span></li>');
+      else if (o.outHelp) li.push('<li>' + nm(t) + ' <span class="badge bad">could be eliminated</span> <span class="small">Only with a heavy loss and other results too, for example: ' + games(o.outHelp) + '.</span></li>');
+    });
+    var wkTxt = function (w) { return w === null ? 'not before the season\'s last week' : 'week ' + w + ' at the earliest'; };
+    return (done.length ? '<p class="small">Already settled: ' + done.map(function (t) { return nm(t) + ' ' + (X.teams[t].st === 'in' ? 'in' : 'out'); }).join(', ') + '.</p>' : '') +
+      (li.length ? '<ul class="list-plain racelist">' + li.join('') + '</ul>' : '<p>Nobody can clinch a place or be eliminated in week ' + X.wk + '. A first clinch: ' + wkTxt(X.firstIn) + '; a first elimination: ' + wkTxt(X.firstOut) + '.</p>');
+  }
+
+  DP.pages.race = {
+    title: 'Playoff Race',
+    render: function (el, hsh) {
+      var E = DP.E, me = (hsh && hsh.q && E.rosters[hsh.q.team] ? hsh.q.team : null) || DP.state.team, L = DP.raceLine(), act = E.actual(), wk = act && !act.odd ? act.done + 1 : null;
+      var h = '<div class="page-head"><h1>🏁 Playoff Race</h1><p class="sub">This week in the race: where the line is, which other results help you, and who can be settled. The bracket and the odds round by round are on the <a href="#/playoffs">Playoff Picture</a>.</p></div>';
+      if (!L || wk > E.REG_WEEKS) { el.innerHTML = h + '<div class="card"><p>' + (L ? 'The regular season is over: the <a href="#/playoffs">Playoff Picture</a> has the bracket.' : 'The race starts with the first week\'s results.') + '</p></div>'; return; }
+      h += '<div class="card" id="rc-cheer-card"><h2>📣 Who to cheer for in week ' + wk + '</h2><div class="controls"><label>Team ' + ui.teamSelect('rc-team', me, 'Choose a team…') + '</label></div><div id="rc-cheer">' + (me ? '<p class="muted small">Re-deciding this week\'s matchups in ' + N.toLocaleString('en-US') + ' simulated seasons…</p>' : '<p class="small muted">Choose a team to see which of this week\'s other results help it.</p>') + '</div></div>';
+      h += '<div class="card flush" style="margin-top:14px"><h2>✂️ Around the line</h2><div class="hint">The standings after ' + L.done + ' weeks, seeded as the playoffs would be (' + ((DP.meta.playoffs || {}).divisionWinnersTopSeeds ? 'division leaders first, ' : '') + L.nPO + ' teams). Points = category wins plus half the ties. ' + (DP.midWeekNote() ? 'Week ' + wk + ' is in progress and isn\'t in the points yet; the odds play it from last night\'s projection.' : '') + '</div><div id="rc-line" style="padding:0 12px 12px"></div></div>';
+      h += '<div class="card" style="margin-top:14px"><h2>🔐 Can be settled this week</h2><div id="rc-set"><p class="muted small">Working through the results…</p></div><p class="small muted">Exact, from the schedule and the standings: no simulation in this one.</p></div>';
+      h += '<div class="card" style="margin-top:14px"><h2>🎯 What is riding on each matchup</h2><div class="hint">Both teams\' playoff odds if they win the week and if they lose it, and the title odds for teams that have any. The matchup with the most riding on it comes first.</div><div id="po-stakes"><p class="muted small">Simulating the season…</p></div></div>';
+      el.innerHTML = h;
+      var alive = function () { return document.body.contains(U.qs('#rc-cheer', el)) && U.qs('#rc-cheer', el) !== null; };
+      U.qs('#rc-team', el).addEventListener('change', function (e) { DP.go('race', null, e.target.value && e.target.value !== DP.state.team ? { team: e.target.value } : undefined); });
+      setTimeout(function () { var b = U.qs('#rc-set', el); if (b && alive()) b.innerHTML = settled(me); }, 30);
+      DP.getSim(function (sim) {
+        if (!alive()) return;
+        var by = {}; sim.forEach(function (r) { by[r.t] = r; });
+        U.qs('#po-stakes', el).innerHTML = DP.stakesTable(sim, me);
+        var opp = {}; DP.meta.h2h.filter(function (g) { return g[0] === wk; }).forEach(function (g) { opp[g[1]] = g[2]; opp[g[2]] = g[1]; });
+        var ST = DP.stakes(sim), st = {}; if (ST) ST.games.forEach(function (g) { st[g.a.t] = g.a; st[g.b.t] = g.b; });
+        var line = function () {
+          if (!alive()) return;
+          var V = DP.values, od = V && V.odds, tr = function (t) { var v = od && od[t] && od[t].po, j = V && V.ref ? V.ref[2] : null; return v && j !== null && v[j] !== null && v[j] !== undefined ? v[v.length - 1] - v[j] : null; };
+          ui.table(U.qs('#rc-line', el), {
+            rows: L.rows, sort: 'seed', desc: false, csv: 'playoff-race.csv', rowCls: function (r) { return (r.t === me ? 'mine' : '') + (r.seed === L.nPO ? ' cutline' : ''); },
+            cols: [
+              { k: 'seed', l: 'Seed', cls: 'num', v: function (r) { return r.seed; }, f: function (r) { return r.in ? String(r.seed) : '<span class="faint">' + r.seed + '</span>'; } },
+              { k: 't', ph: 1, l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
+              { k: 'pts', l: 'Points', cls: 'num', v: function (r) { return r.pts; }, f: function (r) { return U.fmt(r.pts, 1); } },
+              { k: 'gap', ph: 1, l: 'To the line', cls: 'num', v: function (r) { return r.gap; }, f: function (r) { return r.gap === null ? '–' : r.in ? '<span class="good">' + U.fmt(Math.max(0, r.gap), 1) + ' clear</span>' : r.gap === 0 ? 'level' : '<span class="bad">' + U.fmt(-r.gap, 1) + ' back</span>'; }, title: 'Points clear of the best team outside, or behind the last team inside' },
+              { k: 'po', ph: 1, l: 'Playoffs', cls: 'num', v: function (r) { return by[r.t].po; }, f: function (r) { return '<b>' + U.pct(by[r.t].po) + '</b>'; } }
+            ].concat(od ? [{ k: 'tr', l: DP.valueWin ? 'Odds, ' + DP.valueWin(2) : 'Trend', cls: 'num', v: function (r) { return tr(r.t); }, f: function (r) { var d = tr(r.t); return d === null ? '–' : Math.abs(d) < 0.005 ? '<span class="faint">steady</span>' : ui.delta(d * 100, 0); }, title: 'Change in playoff odds, in points' }] : [], [
+              { k: 'opp', l: 'Week ' + wk, v: function (r) { return opp[r.t] ? U.teamName(opp[r.t]) : ''; }, f: function (r) { return opp[r.t] ? U.teamChip(opp[r.t], { link: 1 }) + (st[r.t] ? ' <span class="small muted">' + U.pct(st[r.t].pw) + ' to win</span>' : '') : '–'; } },
+              { k: 'sw', l: 'If win / lose', cls: 'num', v: function (r) { return st[r.t] ? st[r.t].sw : null; }, f: function (r) { var x = st[r.t]; return x ? U.pct(x.poW) + ' / ' + U.pct(x.poL) : '–'; }, title: 'Playoff odds if it wins this week\'s matchup / if it loses it' }
+            ])
+          });
+        };
+        line(); if (DP.loadValues && !DP.values) DP.loadValues(function () { line(); });
+        if (me) getCheer(alive, function (C) {
+          var box = U.qs('#rc-cheer', el); if (!box) return;
+          var rows = DP.cheerFor(C, me), big = rows.filter(function (r) { return r.d >= 0.01; }), x = st[me], who = me === DP.state.team ? 'You' : esc(U.teamName(me));
+          var head = by[me].po > 0.995 ? '<p>' + who + (who === 'You' ? ' are' : ' is') + ' all but in (' + U.pct(by[me].po, 1) + '): other results hardly matter for a place.</p>' : by[me].po < 0.005 ? '<p>' + who + (who === 'You' ? ' are' : ' is') + ' all but out (' + U.pct(by[me].po, 1) + '): other results hardly matter for a place.</p>' :
+            '<p>Playoff odds <b>' + U.pct(by[me].po) + '</b>' + (x ? ': <b>' + U.pct(x.poW) + '</b> with a win over ' + esc(U.teamName(opp[me])) + ', <b>' + U.pct(x.poL) + '</b> with a loss. That matters most.' : '.') + (big.length ? ' Then, in order:' : ' None of the other results moves them by a full point.') + '</p>';
+          box.innerHTML = head + (rows.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Cheer for</th><th class="num" title="Your playoff odds if they win minus if they lose, in points">Worth</th><th>Against</th><th class="num">Your odds: win / lose</th><th class="num">Chance they win</th></tr></thead><tbody>' + rows.map(function (r) {
+            var none = r.d < 0.005;
+            return '<tr' + (r.d < 0.01 ? ' class="faint"' : '') + '><td>' + U.teamChip(r.want, { link: 1, b: 1 }) + '</td><td class="num nowrap">' + (none ? 'nothing' : '<b>+' + U.fmt(r.d * 100, 1) + '</b>') + '</td><td>' + U.teamChip(r.over, { link: 1 }) + '</td><td class="num">' + U.pct(r.hi) + ' / ' + U.pct(r.lo) + '</td><td class="num">' + U.pct(r.pw) + (r.live ? ' <span class="faint">live</span>' : '') + '</td></tr>';
+          }).join('') + '</tbody></table></div><p class="small muted">Each matchup is re-decided both ways in ' + N.toLocaleString('en-US') + ' simulated seasons with everything else the same. Differences under about half a point are noise.' + (rows[0] && rows[0].live ? ' "Live" is the chance with this week\'s score so far; the odds play the week from the nightly projection.' : '') + '</p>' : '');
+        });
+      });
+    }
+  };
+})();

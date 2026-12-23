@@ -8,6 +8,9 @@ one-page auction-day card for the commissioner as its third page (leave that pag
 secret). Rebuild it with `python3 tools/guide/build_auction_guide.py` after the room's pages or rules change: it takes its own
 screenshots from a test auction, and the numbers in it come from `config/league.json` and the room's defaults.
 
+**To try it with people, free:** [`AUCTION_TEST_NIGHT.md`](AUCTION_TEST_NIGHT.md): a test auction from your own computer or a GitHub
+Codespace, with the computer playing the teams nobody has signed in to.
+
 The room is three parts:
 
 | Part | File | What it does |
@@ -36,7 +39,9 @@ The room is three parts:
    another team puts one up.
    **Nomination queue**: tap **+ Queue** by a player to line him up, put the list in your order, set an opening bid or a
    max for each, and choose what happens: just keep the list, put them up **as soon as you can nominate**, or (with turns
-   and a time limit) only **if your turn runs out**. The server does it, so it works with your phone off. A player who's
+   and a time limit) only **if your turn runs out**. The server does it, so it works with your phone off. If the league goes
+   from turns to tokens there is no turn left to run out: a queue set that way puts nobody up, says so in amber, and its team
+   is told (🔔 Alerts too) to choose again. It never spends a nomination on a choice you didn't make. A player who's
    gone by then is skipped. Only you see your queue: not the other teams, not the commissioner, and it isn't in the
    commissioner's download.
 4. The **most you can bid** (in the bar at the top) is your cap space left, keeping the minimum bid for each of your other open spots (and the
@@ -142,10 +147,14 @@ On by default in the setup form. The **Contract calls** page is where they're ma
 - **From a shared Google Sheet**: **📥 Paste from a sheet** reads the league sheet's "Offseason Action" rows, headings
   included (Player and Decision: Resign or Drop), or the copy this page makes. It shows what it read before entering
   anything, with the sheet's own words beside each decision. It knows the usual ways to say it ("Not keeping", "do not
-  resign", "keep 3 years"); words it can't place are listed for you to choose. The league's sheet only highlights the years kept, which a paste can't carry, so it asks for them. A salary that
+  resign", "keep 3 years"); words it can't place are listed for you to choose. A sheet with a **Resign** and a **Drop** box
+  to tick (TRUE/FALSE, x, a check mark) is read too: both ticked, or a length with neither, is asked about. The league's sheet only highlights the years kept, which a paste can't carry, so it asks for them. A salary that
   isn't the league's price is pointed out. **📋 Copy for Google Sheets** goes the other way: a row for every call.
   Cells with line breaks, blank rows and columns, `Last, First`, missing accents, a team code after the name and a short first
   name (Matt for Matthew, when only one call fits) are read; a row whose GM isn't the team with the call says so.
+- **After a sale made before the start** (one you entered on the Commissioner page), that team's calls are checked against
+  it: one that would put it over its cap or roster with the players it already has is refused, taking a call back included.
+  You can do it anyway. A team with nobody bought works its calls out freely.
 - **Enter / Change** by any player: any team, any length, your own salary, or "didn't graduate after all" (stays at $0).
 - **HQ's projection for the rest** fills in every call left. At the start, calls not made follow HQ's projection, or are let
   go (a setting).
@@ -157,8 +166,16 @@ The kept contracts are on **Results**, with a copy for the contract sheet.
 The Commissioner page lists what's left before the start: calls not made, teams over the cap or the roster limit (they
 can't bid on anyone, and Start names them before it asks you to go on), the size of the pool against the open spots, and the date of the rosters behind it all. If the auction was set up weeks earlier,
 **Bring in HQ's changes** shows what has changed since (trades, drops, salaries, new contract calls, players in and out of the
-pool, caps) and brings it in. Calls already made, your own budget and cap-sheet changes, players you added or took out, and
-everyone's max bids stay; a call on a player who has since changed teams has to be made again.
+pool, caps), with every budget and open-spots number that moves, before and after, and brings it in. Calls already made, your
+own budget and cap-sheet changes, players you added or took out, and everyone's max bids stay; a call on a player who has since
+changed teams has to be made again (the page names them).
+
+- **A budget you set by hand is a difference from HQ's number.** Set $18.5M where HQ said $20.0M and a player on $2.0M is
+  then traded away: the team has $20.5M ($22.0M less your $1.5M). The page shows it before you bring anything in and the
+  history says it after. To hold an exact amount, set the budget again.
+- **A new cap number**: tick **Use HQ's caps too** and every budget moves with the first season's cap. Left unticked, the
+  auction keeps the caps it has.
+- With no cap set (budgets typed in directly), each budget moves by what HQ's salaries, dead cap and traded cap did.
 
 HQ reads the rosters from Fantrax every night (the API key was added December 22, 2026). If Fantrax can't be read, the
 page says what day its rosters are from.
@@ -175,7 +192,11 @@ contract calls and hometown teams come out each time.
 does, in hours, minutes or seconds, at any time:
 
 - **leaves at least this much on the clock** (the default: a bid with an hour left on a 12-hour rule puts 12 hours back), or
-- **adds this much to the clock**, every time, with an optional most the clock can ever hold.
+- **adds this much to the clock**, every time, with a limit on what the clock can ever hold. Picking "adds" fills the limit
+  in with twice a new lot's clock (48 hours for a 24-hour lot). You can change it, or empty it for no limit: then the form,
+  the Commissioner page and the checklist before the start warn that a bidding war can keep a player up for days (with 12
+  hours a bid, ten bids in a row add five days). An auction already running without a limit is never changed; it only gets
+  the warning.
 
 Lengths are typed as 24, 1.5 or 1:30 (an hour and a half; with the unit on minutes, a minute and a half).
 
@@ -192,6 +213,22 @@ start time.
 
 Every settings change is in the public history.
 
+### A test auction
+
+"What is it for?" on the setup form: the real auction, or a **test**. A test is the same room with quick clocks filled in (8 players up
+at once, 3 minutes each, at least 45 seconds after a bid), and:
+
+- every page says it's a test; which one it is can't be changed after it's set up;
+- the computer plays every team no device is signed in to, by the same rules and with HQ's price estimates give or take a quarter
+  (`assets/js/auction-bots.js`, the same players as the practice room). Signing in to a team takes it over: its players and money stay,
+  the computer's private maxes go. Commissioner → "This test" stops or starts them. In a real auction they never play, whatever the setting;
+- the Room page has a list of **things to try** that ticks itself;
+- **Start the test over** puts every player and budget back, with the settings as they are now. Passwords and sign-ins stay, and a
+  backup is kept.
+
+**Report a problem** is on every auction page, in tests and in the real auction. The commissioner reads the reports on the
+Commissioner page; they aren't part of the auction's public history.
+
 ### Fixing things
 
 - Pause or resume (with a reason everyone sees).
@@ -202,15 +239,21 @@ Every settings change is in the public history.
   space follow, the history keeps the old entry, and nobody can put the player up in between.
 - Give a sale back: to the pool (where a team, or its queue, can put him up again right away), or reopen the bidding at the winning bid. With nominations by tokens, reopening takes
   back the token the sale gave out (a sale the commissioner entered gave none, so none is taken, and none comes back
-  when it closes again).
+  when it closes again). If the team has already spent that token, it keeps the player it spent it on, and the reopened
+  one gives none back.
 - Enter a sale made outside the room. A price far over HQ's estimate asks first, like a bid.
 - Nominate or bid for a team (a manager with no signal).
 - Change a team's budget, spots or nominations. With the cap on, a new budget is kept as an adjustment to that team's
   first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
-- Change the nomination order or whose turn it is (a team with no open spots or cap space can't be handed the turn: it says why).
+- Change the nomination order (a place at a time, a team straight to a place, or the whole order reversed or shuffled: each is one
+  line in the history) or whose turn it is (a team with no open spots or cap space can't be handed the turn: it says why).
   With turns, every page says who is on the clock, who's next and how many turns until yours, and **Rules** lists the order.
   When no team can nominate nobody is on the clock; turns go on by themselves, after the last team that had one, as soon as
   a team has room again.
+  When every team that could nominate passes or runs out of time, one after the other, and no player is up, the auction pauses
+  by itself: end it, or resume it for another round.
+- With nominations that go to the **winner**, they can all end up with teams that are full or done. If the board stays empty for as
+  long as a new high bid leaves on a clock (an hour at most), each team with an open spot and none left gets one.
 - Go back to a backup (**Server → Backups**): each shows when it was made. Every open page follows, paused, and says which
   moment the auction was put back to; bids, maxes, nominations and sales after it don't count.
 - Edit the player pool: take a player out, put one back, add one who's missing, change the hometown discount.
@@ -243,7 +286,8 @@ Everything is editable before and during the auction (unless the rules are locke
 ### Results
 
 The **Results** page lists every sale: player, team, winning bid, what he pays after a hometown discount 🏠, years,
-the seasons, what he is after the deal (RFA if he's under 27 on June 30 as it ends, from HQ's birth dates, else UFA),
+the seasons, what he is after the deal (a free agent again, as the league's sheet has every 2026 auction deal; a setting makes an
+under-27 an RFA instead. Kept players follow the RFA rule: under 27 on June 30 as it ends),
 who nominated him and how many bids. A team filter, three orders, and a by-team table (players, salary won, biggest
 deal, cap space left, next season's room, open spots). The downloads are under the sales (a button at the top goes
 straight to them), so a phone shows the sales first. Exports:
@@ -253,7 +297,8 @@ straight to them), so a phone shows the sales first. Exports:
 - **⬇ Contract sheet rows (CSV)** and **📋 Copy for Google Sheets**: the league contract sheet's own columns (Player,
   Team, Position, GM, Age, Salary in dollars, Contract = BID, Contract Signed, Term Length, Offseason Action Required,
   then eight season columns in $M: blank before the deal, the salary for its years, then RFA or UFA | BID), as the
-  2026-27 sheet has them. The first season column is a choice on the page (2025-26 by default, like the 2026-27 sheet).
+  2026-27 sheet has them. The first season column is a choice on the page (2026-27 by default: a season's sheet starts with
+  the season before). It has to be the same as your sheet's; if the rows land a season off, the data build stops and says so.
   The copy has no header, so it pastes under the sheet's last row.
 - **🖨 Print**.
 
@@ -277,25 +322,45 @@ the bids they made are in the history.
 - **Team passwords**: the server makes each team a password like `K7QM-3WTX` at setup. It's shown once, so the
   commissioner sends it privately. It can be typed in any case, with or without the dash.
 - **Changing passwords**: a manager can change their own password (6+ characters) and sign their other devices out.
+  The sign-in page says how many devices are signed in as the team.
   The commissioner can make a team a new password, which signs its devices out and clears that team's wrong-password
   lockout. A device that was signed out this way (or by a new commissioner password, or a fresh setup) is told why
   the next time it asks.
-- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device.
+- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device. If it's
+  lost, a device still signed in with it keeps working; the server can also make a new one (`--new-commish-password`,
+  with the server stopped; see Everyday commands).
 - **View-only link** (Commissioner → Server → **👀 View-only link**): for a TV, a co-owner or a friend. Whoever opens it
   sees what every team sees (the players up, bids, prices, cap space, the chat) and can't bid, nominate, chat or see
   anyone's max bids or queue; the server refuses it, not just the page. It opens on the Board. The link is shown once;
   making a new one, or turning it off, signs out everyone who used the old one. A device already signed in as a team
   stays that team. At most 150 watching devices, 100 at once.
-- **Setup key**: the server prints it at its first start. It's needed once, to set the auction up, and again for a
-  restore.
+- **Links to other servers**: a link names the server it opens, so anybody can write one. A view-only link to another
+  server asks before it ends a team's sign-in on the device; a sign-in link to a server the device hasn't used says so
+  beside the password box; and nothing a server sends can run as page code.
+- **Setup key**: the server prints it at its first start. It's needed once, to set the auction up, and again to start
+  over (signed in as the commissioner).
 - **How passwords are stored**: hashed with scrypt and a salt per team. Signed-in devices hold a random key; the
   server keeps only its hash.
+- **What stays private**: a max bid, a queue, the ★ list and alert choices. When one changes, only that team's own devices
+  hear of it. No other room gets a message (not even an empty one), and no number anyone else can read moves: the version,
+  the status page, the bid history's numbering. A timed backup made only for such a change is marked `-own`; the
+  commissioner's backups list leaves it out, because its time would say somebody had just done something. A max shows when it
+  bids, never before. The commissioner's Devices list does say when each device last talked to the server.
 - **Rate limits**:
   - 8 wrong passwords per team per 15 minutes;
-  - 40 wrong passwords per address per 15 minutes;
-  - 60 moves per device per 10 seconds;
+  - 40 wrong passwords per address per 15 minutes (all of a home's or a phone's IPv6 addresses count as one);
+  - 60 sign-ins per address per minute;
+  - 60 moves per device per 10 seconds, 150 per team, and at most 20 KB each (the commissioner's HQ update can be bigger);
   - 15 chat messages per team per minute.
-- **What it doesn't stop**: a manager who shares their password. Every move is logged with the team that made it.
+- **What it doesn't stop**:
+  - a manager who shares their password. Every move is logged with the team that made it;
+  - the commissioner signing in as a team that still uses its first password (they sent it), or whoever runs the server
+    reading its files or backups: max bids and queues are in them. No page or download shows either to the commissioner.
+    A team that wants to be sure changes its password;
+  - working out a max bid from the prices, as on any auction with max bids: a bid that loses at once says the leader's max
+    is at least that high, and of two equal maxes the first one set leads.
+- **Public as soon as it's done**: contract calls (the Contract calls page shows every team's), bids, nominations, the
+  chat, and every move of the commissioner's, in the history.
 
 ## Hosting (needed before the real auction)
 
@@ -347,6 +412,7 @@ sign-in are kept, but **don't update during the auction**.
 | Stop / start | `docker compose stop` / `docker compose up -d` |
 | Restore the latest backup | `docker compose stop auction && docker compose run --rm auction --restore latest && docker compose up -d` |
 | Replay check | `docker compose run --rm auction --verify` |
+| A new commissioner password (lost) | `docker compose stop auction && docker compose run --rm auction --new-commish-password && docker compose up -d` |
 
 **Off-machine copies.** Fill in the `RCLONE_` lines in `.env` for any storage rclone knows (Backblaze B2, S3, Google
 Drive, Dropbox, SFTP to another machine), then:
@@ -488,6 +554,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `--no-alerts` | `AUCTION_ALERTS=0` | no alerts with the room closed |
 | `--push-hosts` | `AUCTION_PUSH_HOSTS` | tests only: a local stand-in for the push services |
 | `--new-setup-key` | | print a new setup key |
+| `--new-commish-password` | | the commissioner's was lost: print a new one, then stop (with the server stopped) |
 | `--verify` | | replay the record file, compare it with the saved state, then stop |
 | `--restore <file\|latest>` | | go back to a backup, paused, then stop |
 
@@ -500,8 +567,10 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `access.json` | password hashes, device key hashes, the setup key |
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
 | `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list and choices (see Alerts) |
-| `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore |
+| `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them) |
 | `alive` | when the server last ran |
+| `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
+| `reports.jsonl` | problems managers reported from the room (the last 2,000) |
 
 ## Auction-day runbook
 
@@ -555,7 +624,11 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
-- `node tools/test/check_auction_core.js`: the rules. 464 checks, including:
+- `node tools/test/check_auction_testnight.js`: a test auction on the server (42 checks, 20 seconds): the computer's teams, a team handed over at
+  sign-in, reports, starting over, none of it in a real auction, and `test-night.js` with a stand-in for `cloudflared`.
+- `node tools/test/auction_testnight_browser_check.js` (Playwright, 40 seconds): the evening itself, from the printed link to a report read by the
+  commissioner and a second round.
+- `node tools/test/check_auction_core.js`: the rules. About 830 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
   - budgets and the reserve;
@@ -565,17 +638,31 @@ Run these before any change to the room goes out:
   - results and the contract-sheet rows;
   - every commissioner tool (a take-down clears only the nominator's max; reopening a sale takes its token back);
   - replay determinism, and two random soaks (the second with every bid rule and a cap per season on).
-- `node tools/test/check_auction_server.js`: the server (140 checks):
+- `node tools/test/check_auction_random.js`: random auctions, for 40 seconds. Small leagues with tight budgets and few spots
+  make every kind of move in odd orders, allowed or not: pauses, undos, sales corrected or given back, rules and clocks
+  changed while it runs, contract calls, HQ's changes, tokens and turns, queues, private maxes, a save and reload. After
+  every move it checks what must always hold:
+  - a refused move changes nothing;
+  - no team goes over its cap or spots unless the commissioner said "anyway";
+  - the money and the nominations add up, and a sale's price, pay and years follow the rules of that moment;
+  - bids only go up, no waiting max is left behind, and the clocks move only as the rules say;
+  - no team's view holds anything of another's, and a private move shows nowhere;
+  - the moves replayed give the same auction to the letter.
+
+  A failure is cut down to the few moves that cause it and printed with its seed. `--seed N` runs that auction again,
+  `--secs N` runs for longer, `--from N` starts at another seed.
+- `node tools/test/check_auction_server.js`: the server (153 checks):
   - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
-  - private max bids;
+  - private max bids; a max, a queue, the ★ list or an alert choice changed: no other connection gets a message, and nothing
+    anyone else can read changes by a letter (the status, the history, the backups list, the version);
   - the view-only link: sees the room, can't do anything in it, ends when it's replaced or turned off;
   - the record file and `--verify`;
   - backups and `--restore`;
   - the outage pause (marked as the server's, not the commissioner's), CORS and file serving;
   - a disk that can't be written: the move doesn't count and isn't shown, no lot closes, the pause when it can write
     again, an exact replay after; and a record cut off part way, dropped at the start.
-- `node tools/test/check_auction_alerts.js`: alerts with the room closed (87 checks), against a stand-in push service
+- `node tools/test/check_auction_alerts.js`: alerts with the room closed (96 checks), against a stand-in push service
   that checks every notification the way the real ones do (the signature, the contact address, the encryption only
   that device can undo) and a stand-in mail server (both in `tools/test/auction_test_fakes.js`):
   - turning notifications on (an unknown push host or a bad key refused), two devices of one team, one browser
@@ -583,7 +670,8 @@ Run these before any change to the room goes out:
   - outbid (who, the price, the end in league time), a player you set a max on put up (leading or not), a
     hometown-discount player put up (with the league's discount), a player on the ★ list put up (not to the team that
     put him up; one alert, not two, when there's also a max), a win with its years, the auction opening, pausing with
-    its reason, running again; a nomination back after having none (and not when a team already had some);
+    its reason, running again; a player your queue put up (by email too), a queue that nominations by tokens stopped;
+    a nomination back after having none (and not when a team already had some);
   - a kind turned off stays off; a device signed out, a team given a new password, or a sign-in that ran out gets
     nothing more; a device the push service says is gone is forgotten;
   - email: the six-digit code (wrong codes counted, the code never kept), two outbids in one email, an outbid fixed
@@ -623,14 +711,15 @@ Run these before any change to the room goes out:
 
   Needs Playwright.
 - `node tools/test/auction_plan_browser_check.js`: before and around the auction, with a commissioner on a computer and a
-  phone and two managers (41 checks): contract calls made, taken back, pasted from a sheet, entered for a team, closed and
+  phone and two managers (53 checks): contract calls made, taken back, pasted from a sheet, entered for a team, closed and
   reopened, seen on every device; the clocks changed on one device and followed on the others, a half-filled settings form
-  included; HQ's changes; the nomination queue, private, with its manager's page closed; a bid adding time; the market page;
+  included; the limit filled in when bids add time, and the warnings without one; HQ's changes; the nomination queue, private, with its manager's page closed; a bid adding time; the market page;
   the kept contracts' copy; a player's card with a bid on it; the board through a view-only link on a TV and a phone; the
   records replayed. Needs Playwright.
 - `node tools/test/auction_turns_browser_check.js`: nominations by turns on phones (whose turn on every page, a turn that runs
-  out, the queue for it, handing the turn over, nobody with room), a backup restored from the page, the end of the auction and
-  a reopening (21 checks).
+  out, the queue for it, handing the turn over, the order moved, reversed and shuffled, nobody with room, a queue that
+  waits for a turn when nominations go by tokens), a backup restored from the page, the end of the auction and
+  a reopening (36 checks).
 - `node tools/test/auction_guard_browser_check.js`: what stops a costly mistake or says what really happened (28 checks): a
   team its calls put over the cap, calls nobody made, a bid far past the next one, times like 1:30, decisions in people's
   own words, a sale corrected in one step, undone bids said as that, clocks changed while a manager was away, the view-only
@@ -689,6 +778,12 @@ Run these before any change to the room goes out:
   - no console errors in any browser.
 
   Needs Docker, Playwright and the caddy image. Screenshots go to a temp folder it prints.
+- `node tools/test/check_auction_roundtrip.js` (16 checks, under a minute; needs Playwright, and Python with openpyxl): the way back
+  into HQ. An auction with every kind of contract call and sales in every price band; the Results page's two copies pasted
+  under last season's contract sheet; the site moved to the new season on a scratch copy and its data built. Every player
+  won or kept must then have the right team, salary, contract type, years and what comes after, every team the cap space and
+  open spots the auction left it with, and the "Enter on Fantrax" list must tick itself. Rows pasted a season off must
+  stop the build.
 - `node tools/test/auction_soak.js`: a whole auction at full size, start to finish (21 checks, about 4 minutes):
   - the commissioner sets it up in a browser from HQ's data: every unowned player (about 780), each team's real cap
     space and open spots (about 110);
@@ -753,7 +848,7 @@ Run these before any change to the room goes out:
   - whether the pool should be only UFAs off league contracts;
   - the bid rules: bigger steps, bid units, a top bid (none of these are set by default);
   - whether a bid over a later season's cap is warned (the default) or refused;
-  - the contract sheet's season columns for 2027-28 (the export copies the 2026-27 sheet's layout).
+  - whether a player won under 27 is an RFA when the deal ends (default: no, as on the 2026-27 sheet).
 
   Each is a setting, labeled with the default it ships with.
 - **Hometown discount on Fantrax**: HQ reads it from the nightly roster moves. A move Fantrax doesn't show in its

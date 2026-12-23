@@ -63,7 +63,7 @@
         '<div class="hero-rec"><div class="big num">' + U.fmt(X.e0, 1) + '</div><div class="small">expected cats now · <span data-pk-o0>…</span> to win the week</div><div class="small">vs <b>' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + '</b></div>' + (X.oppSet && DP.bestOdds ? '<div class="u-mts small" title="' + esc(DP.bestOddsNote) + '">Both teams\' best lineups, as on the Weekly Preview: <b data-pk-best>…</b></div>' : '') + '</div>' +
         '<div class="hero-sel small"><a href="' + U.hash('scout', null, { w: wi + 1 }) + '">' + ui.icon('eye') + ' Scouting report →</a></div></div>';
       if (best.length) {
-        h += '<div class="grid g2"><div class="card"><h2>Best adds this week</h2><div class="hint">Win chance with each one added (2,500 simulated weeks against their lineup).</div><ul class="list-plain" id="pk-best">' +
+        h += '<div class="grid g2"><div class="card"><h2>Best adds this week</h2><div class="hint">Win chance with each one added (' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks against their lineup).</div><ul class="list-plain" id="pk-best">' +
           best.map(function (r, k) {
             return '<li>' + ui.pcell(r.p, { pos: 1 }) + '<span class="small muted" style="margin-left:auto;text-align:right">' + r.g + ' games · <b class="good">' + U.sgn(r.gain, 2) + ' cats</b><br>win <span data-pk-o0>…</span> → <b data-pk-o="' + k + '">…</b></span></li>';
           }).join('') + '</ul></div>';
@@ -93,12 +93,12 @@
           { k: 'war', l: 'Season WAR', cls: 'num', v: function (r) { return r.p.WAR; }, f: function (r) { return ui.warCell(r.p.WAR, r.p); } }
         ])
       });
-      // the win chances (2,500 simulated weeks each, seeded by the week, so the same numbers in any order) are filled in
+      // the win chances (DP.weekSim: the same seeded weeks for each, so the same numbers in any order) are filled in
       // after the page is drawn, a few per turn: six of them in the first draw froze a phone-speed CPU for 0.25-0.3 s
       var box = U.qs('#pk-t', el), sims = [X.A0].concat(best.map(function (r) { return r.A1; })).concat(U.qs('[data-pk-best]', el) ? ['best'] : []);
       U.inTurns(sims, function (A, k) {
         if (A === 'best') { var bo = DP.bestOdds(wi, me); U.qsa('[data-pk-best]', el).forEach(function (x) { x.textContent = bo ? U.pct(bo.win) : '–'; }); return; }
-        var o = E.simWeek(A, X.B, 2500, 21 + wi);
+        var o = DP.weekSim(me, X.opp, A, X.B, wi + 1);
         U.qsa(k ? '[data-pk-o="' + (k - 1) + '"]' : '[data-pk-o0]', el).forEach(function (x) { x.textContent = U.pct(o.win); });
       }, null, function () { return document.body.contains(box); });
       U.qs('#pk-cat', el).addEventListener('change', function (e) { DP.go('pickup', null, { team: q.team, w: q.w, cat: e.target.value || undefined }); });

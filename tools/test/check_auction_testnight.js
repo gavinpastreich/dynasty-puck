@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+/* Checks a test auction (settings.test) on the server and its starter: the computer plays only the teams nobody has signed in
+   to, by the same rules, and hands a team over when someone signs in; a team's private maxes stay private; problem reports;
+   starting over keeps the passwords and sign-ins; none of it works in a real auction; and tools/auction-server/test-night.js
+   with a stand-in for cloudflared (the real one isn't run here). Usage: node tools/test/check_auction_testnight.js */
+'use strict';
+const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os');
+const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
+require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-bots.js'));
+const SRV = path.join(__dirname, '..', 'auction-server'), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-testnight-'));
+const PORT = 9000 + Math.floor(Math.random() * 200) * 3;
+let pass = 0, fail = 0; const kids = [];
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms;) { const x = await f(); if (x) return x; await sleep(150); } return null; };
+process.on('exit', () => kids.forEach((k) => { try { k.kill('SIGTERM'); } catch (e) { /* gone */ } }));   // (test-night.js then stops its own server)
+const TEAMS = ['AA', 'BB', 'CC', 'DD', 'EE', 'FF'];
+const doc = (test) => ({ id: 'tn', settings: { name: 'Test auction', openSecs: 180, extSecs: 45, nomPerTeam: 1, test, bots: test, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } },
+  teams: TEAMS.map((t, i) => ({ t, name: 'Team ' + t, budget: 3000 + i * 100, spots: 5 })), pool: Array.from({ length: 60 }, (_, i) => ({ id: 'p' + i, n: 'Player ' + i, pos: 'C', nhl: 'TOR', age: 27, v: 100 + (i * 53) % 900 })) });
+function run(port, dir) {
+  const p = cp.spawn(process.execPath, [path.join(SRV, 'server.js'), '--port', String(port), '--dir', dir, '--tick-ms', '200'], { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(p);
+  p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); return p;
+}
+const caller = (port) => async (m, p, tok, b) => { const r = await fetch('http://127.0.0.1:' + port + p, { method: m, headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: b ? JSON.stringify(b) : undefined }); const j = await r.json(); if (j.status !== undefined) j.astatus = j.status; j.http = r.status; return j; };
+
+async function testAuction() {
+  const dir = path.join(TMP, 'a'), p = run(PORT, dir), call = caller(PORT);
+  const key = await until(() => (/SETUP KEY: (\S+)/.exec(p.out) || [])[1], 10000);
+  const su = await call('POST', '/api/setup', null, { key, setup: doc(true) }); ok(su.ok, 'a test auction is set up: ' + su.err);
+  const cm = su.token; ok(!!cm, 'the commissioner is signed in');
+  const act = (tok, a) => call('POST', '/api/act', tok, { a }), view = async (tok) => (await call('GET', '/api/state', tok)).view;
+  let v = await view(cm); ok(v.settings.test && v.settings.bots && v.bots.length === 6 && v.reports === 0, 'nobody signed in: the computer has all 6 teams');
+  const aa = (await call('POST', '/api/login', null, { team: 'AA', password: su.passwords.AA })).token;
+  v = await view(aa); ok(v.bots.length === 5 && !v.bots.includes('AA'), 'AA signed in: the computer has the other 5');
+  ok(v.reports === undefined, 'managers don\'t get the count of reports');
+  const no = await act(cm, { type: 'cm.settings', patch: { test: false } }); ok(!no.ok && /test/i.test(no.err), 'a test can\'t be turned into the real auction: ' + no.err);
+  ok((await act(cm, { type: 'cm.start' })).ok, 'started');
+  v = await until(async () => { const w = await view(aa); return w.lots.length >= 2 && w.lots.some((l) => l.bids > 1 || l.n > 1 || l.bid > 100) ? w : null; }, 45000);
+  ok(!!v, 'the computer\'s teams put players up and bid on them'); v = v || await view(aa);
+  ok(!v.lots.some((l) => l.by === 'AA') && !Object.keys(v.my.maxes).length, 'and never for AA');
+  const st = () => JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')), S = st().S || st();
+  const withMax = Object.keys(S.maxes || {}).find((t) => t !== 'AA' && Object.keys(S.maxes[t]).length);
+  ok(!!withMax, 'the computer uses private maxes');
+  if (withMax) {
+    const tk = (await call('POST', '/api/login', null, { team: withMax, password: su.passwords[withMax] })).token, w = await view(tk);
+    ok(!Object.keys(w.my.maxes).length, 'someone taking over ' + withMax + ' doesn\'t inherit the computer\'s maxes');
+    ok(!w.bots.includes(withMax) && w.bots.length === 4, 'and the computer stops playing it');
+  }
+  // reports
+  ok((await call('POST', '/api/report', null, { text: 'x' })).http === 401, 'a report needs a sign-in');
+  ok((await call('POST', '/api/report', aa, { text: '  ' })).http === 400, 'an empty report is refused');
+  ok((await call('POST', '/api/report', aa, { text: 'The <b>clock</b> jumped', page: '#/auction-room', live: 'live', size: '390x844' })).ok, 'a manager reports a problem');
+  ok((await call('GET', '/api/reports', aa)).http === 403, 'managers can\'t read the reports');
+  const rp = await call('GET', '/api/reports', cm); ok(rp.reports.length === 1 && rp.reports[0].t === 'AA' && rp.reports[0].text === 'The <b>clock</b> jumped' && rp.reports[0].page === '#/auction-room', 'the commissioner reads it as written');
+  ok((await view(cm)).reports === 1, 'and sees the count');
+  for (let i = 0; i < 9; i++) await call('POST', '/api/report', aa, { text: 'again ' + i });
+  ok((await call('POST', '/api/report', aa, { text: 'one more' })).http === 429, 'the 11th report in ten minutes waits');
+  // start over
+  ok((await act(cm, { type: 'cm.settings', patch: { extSecs: 30 } })).ok, 'a setting changed during the test');
+  ok((await call('POST', '/api/test-reset', aa, {})).http === 403, 'a manager can\'t start it over');
+  const before = await view(cm), rs = await call('POST', '/api/test-reset', cm, {}); ok(rs.ok, 'the commissioner starts it over: ' + rs.err);
+  v = await view(aa); ok(v && v.status === 'setup' && !v.lots.length && !v.done.length && v.settings.extSecs === 30 && v.settings.test, 'nothing up, nothing sold, the changed setting kept, AA still signed in');
+  ok(v.created > before.created && v.v > before.v, 'every open room sees it as a new auction');
+  ok(fs.readdirSync(path.join(dir, 'backups')).some((f) => /before-test-reset/.test(f)), 'a backup from before is kept');
+  ok((await act(cm, { type: 'cm.start' })).ok, 'and it starts again');
+  await sleep(1500);
+  // off
+  ok((await act(cm, { type: 'cm.settings', patch: { bots: false } })).ok, 'the computer\'s teams turned off'); await sleep(700);
+  const n1 = (await view(cm)).v; await sleep(4000); const w2 = await view(cm); ok(!w2.bots.length && w2.v - n1 <= 1, 'nothing moves by itself after that (' + (w2.v - n1) + ')');
+  // a restart in the middle keeps it all
+  p.kill('SIGKILL'); await new Promise((r) => p.once('exit', r)); run(PORT, dir); await until(() => call('GET', '/api/hello').catch(() => null), 10000);
+  const w3 = await view(aa); ok(w3 && w3.settings.test && w3.created === v.created, 'a crash and restart after starting over: the same test goes on');
+}
+async function realAuction() {
+  const dir = path.join(TMP, 'b'), port = PORT + 1, p = run(port, dir), call = caller(port);
+  const key = await until(() => (/SETUP KEY: (\S+)/.exec(p.out) || [])[1], 10000);
+  const su = await call('POST', '/api/setup', null, { key, setup: doc(false) }), cm = su.token;
+  await call('POST', '/api/act', cm, { a: { type: 'cm.start' } });
+  const r = await call('POST', '/api/act', cm, { a: { type: 'cm.settings', patch: { test: true } } }), b = await call('POST', '/api/act', cm, { a: { type: 'cm.settings', patch: { bots: true } } });
+  ok(!r.ok, 'a real auction can\'t become a test'); await sleep(6000);
+  const v = (await call('GET', '/api/state', cm)).view; ok(v.bots === undefined && !v.lots.length, 'the computer never plays in a real auction, even with the setting forced on (' + (b.ok ? 'taken' : b.err) + ')');
+  ok((await call('POST', '/api/test-reset', cm, {})).http === 409, 'and it can\'t be started over');
+  ok(!fs.existsSync(path.join(dir, 'setup.json')), 'no test setup is kept for it');
+}
+async function starter() {
+  // a stand-in cloudflared: prints an address like the real one's; this process's fetch to it goes to the local server
+  const port = PORT + 2, cf = path.join(TMP, 'cloudflared'), hook = path.join(TMP, 'hook.js');
+  fs.writeFileSync(cf, '#!/usr/bin/env node\nif (process.argv[2] === "--version") { console.log("cloudflared version test"); process.exit(0); }\nconsole.error("INF Requesting new quick Tunnel on trycloudflare.com... https://api.trycloudflare.com/tunnel");\nsetTimeout(() => console.error("INF |  https://some-plain-words-here.trycloudflare.com  |"), 400);\nsetInterval(() => {}, 1000);\n', { mode: 0o755 });
+  fs.writeFileSync(hook, 'const f = globalThis.fetch; globalThis.fetch = (u, o) => f(String(u).replace("https://some-plain-words-here.trycloudflare.com", "http://localhost:' + port + '"), o);');
+  const go = (extra) => { const p = cp.spawn(process.execPath, ['--require', hook, path.join(SRV, 'test-night.js'), '--port', String(port), '--dir', path.join(TMP, 'c')].concat(extra), { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(p); p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); return p; };
+  const no = go(['--cloudflared', '/nowhere/cloudflared']); await new Promise((r) => no.once('exit', r)); ok(/winget install --id Cloudflare\.cloudflared/.test(no.out) && no.exitCode === 1, 'without cloudflared it says how to get it');
+  const p = go(['--cloudflared', cf, '--every-ms', '1500']);
+  const link = await until(() => (/(https:\/\/\S+#\/auction-setup\?server=\S+)/.exec(p.out) || [])[1], 25000); ok(!!link, 'it prints the setup link: ' + p.out.slice(-300)); if (!link) return;
+  const q = new URLSearchParams(link.split('?')[1]); ok(q.get('server') === 'https://some-plain-words-here.trycloudflare.com' && q.get('test') === '1' && link.startsWith('https://gavinpastreich.github.io/dynasty-puck/staging/#'), 'with the public address, for a test, on the staging site');
+  const call = caller(port), su = await call('POST', '/api/setup', null, { key: q.get('key'), setup: doc(true) }); ok(su.ok, 'the key in it sets the auction up');
+  const cors = async (o) => (await fetch('http://127.0.0.1:' + port + '/api/hello', { headers: { Origin: o } })).headers.get('access-control-allow-origin');
+  ok(await cors('https://gavinpastreich.github.io') === 'https://gavinpastreich.github.io' && await cors('https://evil.example') === 'https://gavinpastreich.github.io', 'only the league\'s site may use the server from a browser');
+  ok(!!await until(() => /running, \d+ up, \d+ sold/.test(p.out), 8000), 'a line now and then says it\'s alive');
+  const two = go(['--cloudflared', cf]); await new Promise((r) => two.once('exit', r)); ok(/already running on port/.test(two.out), 'a second one on the same port says so');
+  p.kill('SIGINT'); await new Promise((r) => p.once('exit', r)); ok(/The test is kept/.test(p.out) && !await fetch('http://127.0.0.1:' + port + '/api/hello').then(() => 1, () => 0), 'Ctrl+C stops the server too');
+  const again = go(['--cloudflared', cf]); const l2 = await until(() => /is still here/.test(again.out) && again.out, 25000); ok(!!l2 && !/key=/.test(l2), 'started again: the same test, a new link, no setup key'); again.kill('SIGINT'); await new Promise((r) => again.once('exit', r));
+}
+Promise.all([testAuction(), realAuction(), starter()]).catch((e) => { fail++; console.log('FAIL', e.stack); }).then(() => { console.log((fail ? '❌' : '✅') + ' auction test night: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); });

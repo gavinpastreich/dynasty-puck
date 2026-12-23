@@ -1746,6 +1746,8 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-adm li:first-child { border-top: 0; }
 .aur-adm .controls { margin: 6px 0 0; }
 .aur-order { margin: 0; padding-left: 22px; }
+.aur-ordt { margin-bottom: 8px; }
+.aur-ordt select { max-width: 100%; }
 .aur-order li { padding: 3px 0; }
 .aur-order li > * { vertical-align: middle; }
 .aur-order li.on { font-weight: 700; }
@@ -1796,6 +1798,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-qon { display: grid; gap: 3px; color: var(--muted); }
 .aur-stack { flex-direction: column; align-items: stretch; }
 .aur-dur { display: flex; gap: 6px; }
+.aur-exn { margin: 0; grid-column: 1 / -1; }
 .aur-form .aur-dur input[type=text] { flex: 1; width: 0; min-width: 60px; }
 .aur-form .aur-dur select { width: auto; flex: none; }
 .aur-pre { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
@@ -1844,6 +1847,33 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .rm-toc ol { columns: 3 220px; column-gap: 20px; margin: 6px 0 0; padding-left: 28px; } .rm-toc li { break-inside: avoid; padding: 2px 0; }
 .linklike { background: none; border: 0; padding: 2px 0; color: var(--link); cursor: pointer; font: inherit; text-align: left; } .linklike:hover { text-decoration: underline; }
 #rm-how h3[id] { scroll-margin-top: 104px; } #rm-rules, #rm-src, #rm-how { scroll-margin-top: 104px; }
+
+/* the playoff line in the Playoff Race table */
+tr.cutline td { border-bottom: 2px solid var(--accent); }
+
+/* deal search (Trade Finder, "Search every team") */
+.deals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; margin-top: 10px; }
+.deal { margin: 0; }
+.deal-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.deal-s { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 6px; }
+.deal-s > div { min-width: 0; }
+.deal-n { display: flex; flex-wrap: wrap; gap: 4px 14px; border-top: 1px solid var(--line); padding-top: 8px; }
+.ds-keep .chip { cursor: pointer; font: inherit; font-size: .8rem; color: var(--ink2); padding: 5px 11px; min-height: 32px; }
+.ds-keep .chip.on { border-color: var(--accent); color: var(--ink); text-decoration: line-through; }
+
+/* trying the auction room: the test bar, the checklist, reports */
+.aur-test { margin: 0 0 8px; }
+.aur-try { margin: 0; }
+.aur-try summary { cursor: pointer; min-height: 28px; }
+.aur-try ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.aur-try label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; min-height: 28px; }
+.aur-try input { margin-top: 3px; }
+.aur-why { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; gap: 6px; margin: 0 0 10px; }
+.aur-why legend { padding: 0 6px; font-weight: 600; }
+.aur-form .aur-why label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }
+.aur-form .aur-why input { width: auto; margin: 3px 0 0; }
+.aur-rept { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
+.aur-reps { max-height: 420px; overflow: auto; }
 /* ---------- the Style guide page (assets/js/pages-style.js): the only styles that are its own */
 .sg { margin-bottom: var(--s-5); } .sg > h2 { margin-bottom: 2px; } .sg > .hint { color: var(--muted); font-size: var(--fs-sm); margin: 0 0 var(--s-2); }
 .sg-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); } .sg-pane { color: var(--ink); min-width: 0; margin: 0; }

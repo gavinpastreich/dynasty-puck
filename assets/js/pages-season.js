@@ -120,6 +120,7 @@
       if (cd) h += '<div class="countdown">' + (cd.d ? cdBox(cd.d, cd.d === 1 ? 'day' : 'days') + cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') : cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') + cdBox(cd.m, cd.m === 1 ? 'minute' : 'minutes')) + '<div class="cd-t">until the deadline: <b>' + esc(E.deadlineText()) + '</b>. ' +
         'Trades made after it wait for the offseason, and a player traded after it loses his new team\'s hometown discount at the ' + DP.yr(1) + ' auction.</div></div>';
       else h += DP.deadlineNote ? DP.deadlineNote() : '<div class="callout warn">The trade deadline has passed.</div>';
+      if (me && DP.dealSearchUi) h += '<div class="card" style="margin-bottom:14px"><h2>Deals worth a call</h2><p>The Trade Finder can search all ' + (E.teams.length - 1) + ' other teams for deals that are fair, fit both caps and help both sides, with your playoff odds after each. <a class="btn sm" href="#/finder?mode=all">Search every team</a></p></div>';
       h += '<div class="card flush"><h2>Buyers and sellers</h2><div class="hint">Every team\'s status from its title odds (contender / bubble / not contending), cap space right now (and, under it, what is left once the IR players the projection has back this season are activated) and its three weakest categories in the projections for the rest of the season (rank of 14). Sellers\' chips = their best players on deals that end within two seasons; contenders are buying, and a bubble team has to pick a lane.</div><div id="dl-teams" class="u-pad u-padb"></div></div>';
       h += '<div class="u-mt card flush"><h2>Rentals: pending free agents on teams not contending</h2><div class="hint">Contracts that end after this season with no re-sign rights (he goes to the ' + DP.yr(1) + ' auction) on non-contenders, by projected ' + DP.sy(0) + ' WAR. RFAs and ELCs that end this season aren\'t here: their team can re-sign them, so a buyer gets those rights, not a rental. "Hometown discount" = what his team at season\'s end saves at the auction (10% of the model\'s price, every year of the term the price sets), if it holds him from the deadline on.</div><div id="dl-rent" class="u-pad u-padb"></div></div>';
       if (me) h += '<div class="u-mt card flush"><h2>Your pending free agents</h2><div class="hint">' + (cd ? 'Keep them past the deadline and you pay 10% less than your winning bid at the ' + DP.yr(1) + ' auction. Trade one away and his new team gets that discount instead, if the deal is done before the deadline.' : 'The deadline has passed: a player you have held since then, and still hold when he becomes a free agent, costs you 10% less than your winning bid at the ' + DP.yr(1) + ' auction (the bid still sets the term). One picked up after the deadline doesn\'t qualify, and one traded away in the offseason gets no team the discount.') + '</div><div id="dl-mine" class="u-pad u-padb"></div></div>';
@@ -204,7 +205,7 @@
     var tr = 1 + sim.filter(function (x) { return x.champ > r.champ; }).length, sr = 1 + sim.filter(function (x) { return x.avgSeed < r.avgSeed; }).length;
     var fav = sim.slice().sort(function (a, b) { return b.champ - a.champ; })[0].t;
     var top = E.teams.slice().sort(function (a, b) { return S.ap[b] - S.ap[a]; }).slice(0, 3);
-    var wF = S.wks[S.wks.length - 1], h2h = fav !== t && E.baseline[fav][wF] ? E.simWeek(E.baseline[t][wF], E.baseline[fav][wF], 3000, 4127) : null;
+    var wF = S.wks[S.wks.length - 1], h2h = fav !== t && E.baseline[fav][wF] ? DP.weekSim(t, fav, E.baseline[t][wF], E.baseline[fav][wF], wF + 1) : null;
     var nw = ['', 'one', 'two', 'three', 'four'][S.wks.length] || S.wks.length;
     return 'Title odds ' + U.ord(tr) + ' (' + U.pct(r.champ, 1) + ') with the ' + (sr === 1 ? 'best' : U.ord(sr) + '-best') + ' average seed (' + U.fmt(r.avgSeed, 1) + '): the standings only set the seeds, and the title is ' + nw + ' one-week matchup' + (S.wks.length === 1 ? '' : 's') + '. ' +
       'In the playoff weeks ' + (t === (DP.state || {}).team ? 'your' : esc(U.teamName(t)) + '\'s') + ' roster as it stands projects <b>' + U.ord(S.rank[t]) + ' of ' + E.teams.length + '</b> (' + U.fmt(S.ap[t], 1) + ' of ' + E.NC + ' categories a week against the average team; strongest: ' +
@@ -368,13 +369,18 @@
   // week and the game's place in it), shared so Opponent Scouting and Pickups can show it beside their own (their
   // lineup as set in Fantrax), instead of five pages giving five numbers with the reason in the fine print (seventh HQ
   // usability test: 76, 77, 75, 83 and 82% for one matchup)
-  DP.bestWeekSim = function (A, B, w, gi) { return DP.E.simWeek(A, B, 3000, w * 97 + gi); };
-  // teams a and b (lineups A and B) simulated for week w, always drawn in the schedule's order, so both managers read the
-  // same odds: the Matchup page drew Team A first, and one week-14 matchup was 37-55 from one side and 40-53 from the other
-  DP.weekSim = function (a, b, A, B, w, n) {
-    var gs = ((DP.meta || {}).h2h || []).filter(function (g) { return g[0] === w; }), at = function (x, y) { return gs.some(function (g) { return g[1] === x && g[2] === y; }); };
-    if (at(a, b) || (!at(b, a) && a < b)) return DP.E.simWeek(A, B, n, w * 31 + 7);
-    var mc = DP.E.simWeek(B, A, n, w * 31 + 7), dist = {};
+  DP.bestWeekSim = function (A, B, w, gi) { return DP.E.simWeek(A, B, DP.WEEK_SIMS, w * 97 + gi); };
+  // teams a and b (lineups A and B) simulated for week w with the same 3,000 seeded weeks as DP.bestOdds, in the schedule's
+  // order: every page that simulates a matchup goes through here, so the same two lineups read the same chance everywhere,
+  // from either side (one week-14 matchup was 38% on the Preview, 40% on the Matchup page, and another 32% and 29% in one
+  // box on Opponent Scouting: each page drew its own weeks), and changing one player moves it by his effect, not the draw
+  DP.WEEK_SIMS = 3000;
+  DP.weekSim = function (a, b, A, B, w) {
+    var gs = ((DP.meta || {}).h2h || []).filter(function (g) { return g[0] === w; }), gi = -1, flip = false;
+    gs.forEach(function (g, i) { if ((g[1] === a && g[2] === b) || (g[1] === b && g[2] === a)) { gi = i; flip = g[1] === b; } });
+    if (gi < 0) flip = b < a;   // not on the schedule (a what-if, a playoff week): by team code
+    if (!flip) return DP.bestWeekSim(A, B, w, gi);
+    var mc = DP.bestWeekSim(B, A, w, gi), dist = {};
     Object.keys(mc.dist).forEach(function (k) { dist[k.split('-').reverse().join('-')] = mc.dist[k]; });
     return { win: mc.loss, loss: mc.win, tie: mc.tie, dist: dist };
   };
@@ -389,11 +395,11 @@
     var mc = BO[ck] || (BO[ck] = DP.bestWeekSim(lu(g[1]), lu(g[2]), w, gi));
     return g[1] === team ? { win: mc.win, loss: mc.loss, tie: mc.tie } : { win: mc.loss, loss: mc.win, tie: mc.tie };
   };
-  DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Preview. Opponent Scouting and Pickups pit your lineup against the one they have set in Fantrax; the Matchup sim starts both best lineups but simulates its own 6,000 weeks, so a point or two apart is the draw.';
+  DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Preview. Opponent Scouting and Pickups pit your lineup against the one they have set in Fantrax.';
   DP.midWeekNote = function () {
     var E = DP.E, sc = DP.league.score, act = E.actual();
     if (!sc || sc.final || !sc.teams || !act || sc.week !== act.done + 1) return '';
-    return 'Week ' + sc.week + ' is in progress: these odds play the whole week from last night\'s projection, not the score so far. This week\'s stakes on the Playoff Picture also shows each team\'s odds with the live score.';
+    return 'Week ' + sc.week + ' is in progress: these odds play the whole week from last night\'s projection, not the score so far. The Playoff Race page also shows each team\'s odds with the live score.';
   };
   // one team's playoff odds with its live matchup: {po, live, pw, wk} or null (no week in progress / no live odds yet)
   DP.poLive = function (t, sim) {
@@ -412,7 +418,7 @@
       var PO = DP.meta.playoffs || {}, wks = (PO.weeks || [25, 26, 27]).map(function (n) { return n - 1; });
       var h = '<div class="page-head"><h1>' + ui.icon('playoffs') + 'Playoff Picture</h1><p class="sub">The projected bracket, each team\'s odds round by round (from simulated seasons that start from the real standings), what is already settled for sure, and who has the most NHL games in the playoff weeks. ' + esc(PO.note || '') + '</p></div>';
       h += '<div class="card"><h2>Projected bracket</h2><div class="hint">Seeds = projected standings (category win %: the real record plus the simulated weeks left), with each division\'s projected leader in seeds 1-2. Percentages: chance to make the playoffs, then to reach each round and win it all.</div><div id="po-br"><p class="muted small">Simulating the season…</p></div></div>';
-      h += '<div class="u-mt card"><h2>This week\'s stakes</h2><div class="hint">Each matchup of the week being decided: both teams\' playoff odds if they win it and if they lose it (from the same simulated seasons), and the title odds for teams that have any. Sorted by how much is riding on it and how open it still is.</div><div id="po-stakes"><p class="small muted">Simulating…</p></div></div>';
+      h += '<div class="u-mt callout"><b><a href="#/race">Playoff Race</a></b>: this week\'s stakes, which other results to cheer for, and who can clinch or be eliminated.</div>';
       h += '<div class="u-mt card"><h2>Playoff odds through the season</h2><div class="hint">Every team\'s playoff odds on each night on file: the same season simulation run with that night\'s standings, rosters and projections (re-run with today\'s model, so the nights compare). Point at or tap a line to pick a team out' + (me ? '; yours is the thick one' : '') + '.</div><div id="po-hist"><p class="small muted">Loading…</p></div></div>';
       h += '<div class="u-mt card flush"><h2>Odds by round</h2><div class="hint">' + (act && !act.odd ? act.done + ' of ' + E.REG_WEEKS + ' weeks played, ' + (M ? M[E.teams[0]].left : 0) + ' category decisions left for every team. ' : '') + (DP.midWeekNote() ? esc(DP.midWeekNote()) + ' ' : '') + '"Settled" only when the math rules it in or out no matter what happens. "Clinch on its own" = category points (W + ½T) that would guarantee a top-' + (PO.teams || 8) + ' finish whatever the other teams do.</div><div id="po-tbl" class="u-pad u-padb"><p class="muted small">…</p></div></div>';
       h += '<div class="u-mt card flush"><h2>Playoff-week schedule</h2><div class="hint">NHL games for each team\'s current optimal lineup (12F / 6D / 2G) in the playoff weeks, from the real NHL schedule: the goalies\' team games count too, so these run above the Calendar\'s, which counts skaters only. More games = more counting stats in a one-week matchup. Rosters as they are today.</div><div id="po-sch" class="u-pad u-padb"></div></div>';
@@ -491,14 +497,6 @@
             }).join('') + '</ul><p class="faint" style="margin:2px 0 0">Opponent shares are of the seasons in which you reach that round.</p>' : '') + '</div>';
         }
         U.qs('#po-br', el).innerHTML = b;
-        var ST = DP.stakes(sim), sb = U.qs('#po-stakes', el);
-        if (sb) sb.innerHTML = !ST || !ST.games.length ? '<p class="small muted">No regular-season week left to decide.</p>' :
-          '<p class="small">Week ' + ST.n + (ST.live ? ' (in progress: chances to win are the live odds)' : '') + '.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Matchup</th><th>Team</th><th class="num">Chance to win</th><th class="num">Playoffs now</th><th class="num" title="Playoff odds if they win the week / if they lose it">If win / lose</th><th class="num">Swing</th><th class="num">Title win / lose</th></tr></thead><tbody>' +
-          ST.games.map(function (g, i) {
-            return [g.a, g.b].map(function (x, k) {
-              return '<tr class="' + (x.t === me ? 'mine' : '') + '">' + (k ? '' : '<td rowspan="2" class="small">' + (i === 0 ? '<span class="badge warn">Matchup of the week</span>' : '#' + (i + 1)) + (g.tie >= 0.005 ? '<div class="faint">tie ' + U.pct(g.tie) + '</div>' : '') + '</td>') + '<td>' + U.teamChip(x.t, { link: 1 }) + '</td><td class="num">' + U.pct(x.pw) + '</td><td class="num">' + U.pct(x.po) + (typeof x.poLive === 'number' ? '<br><span class="small" title="With the week\'s live score: the odds if they win, tie or lose it, weighted by the live chances">' + U.pct(x.poLive) + ' live</span>' : '') + '</td><td class="num nowrap"><span class="good">' + U.pct(x.poW) + '</span> / <span class="bad">' + U.pct(x.poL) + '</span></td><td class="num"><b>' + (x.sw >= 0.005 ? '±' + U.fmt(x.sw * 100, 0) : '0') + '</b></td><td class="num small">' + (x.chW + x.chL > 0.002 ? U.pct(x.chW, 1) + ' / ' + U.pct(x.chL, 1) : '–') + '</td></tr>';
-            }).join('');
-          }).join('') + '</tbody></table></div><p class="small muted">Swing = playoff odds if they win minus if they lose, in points. From ' + (E._bsim ? E._bsim.n : 1500) + ' simulated seasons, so small differences are noise.' + (ST.live ? ' Playoffs now plays week ' + ST.n + ' out from the nightly whole-week projection (not the score so far), as the playoff odds everywhere on the site do; "live" under it weights the odds if they win, tie or lose by the live chances, so it counts how the matchup stands (the other matchups as projected).' : '') + '</p>';
         var rows = E.teams.map(function (t) { return { t: t, s: by[t], m: M ? M[t] : null, a: act && !act.odd ? act.rec[t] : null }; });
         ui.table(U.qs('#po-tbl', el), {
           rows: rows, sort: 'po', csv: 'playoff-odds.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },

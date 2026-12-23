@@ -8,7 +8,7 @@
   // every page as [route, icon, name] (the old menu groups, kept as the page registry: search, favorites, My Page
   // and the phone bar read it through DP.NAV / DP.pageInfo)
   var PAGES = [
-    ['Overview', [['home', '🏠', 'Dashboard'], ['mypage', '🛠️', 'My Page'], ['team', '🧢', 'Team Hub'], ['live', '📺', 'Live Scoreboard'], ['weekly', '🗞️', 'The Weekly'], ['standings', '📊', 'Standings'], ['playoffs', '🏆', 'Playoff Picture']]],
+    ['Overview', [['home', '🏠', 'Dashboard'], ['mypage', '🛠️', 'My Page'], ['team', '🧢', 'Team Hub'], ['live', '📺', 'Live Scoreboard'], ['weekly', '🗞️', 'The Weekly'], ['standings', '📊', 'Standings'], ['race', '🏁', 'Playoff Race'], ['playoffs', '🏆', 'Playoff Picture']]],
     ['Players', [['players', '📋', 'Players'], ['rater', '⭐', 'Player Rater'], ['breakout', '🚀', 'Breakout Watch'], ['fa', '🛒', 'Free Agents'], ['pickup', '📥', 'Pickup Planner'], ['form', '🔥', 'Hot & Cold'], ['movers', '📈', 'Market Movers'], ['luck', '🎰', 'Buy Low / Sell High'], ['shots', '🎯', 'Shot Quality'], ['compare', '⚖️', 'Compare'], ['leaders', '🥇', 'Leaderboards'], ['injuries', '🩹', 'Injuries & Depth'], ['lines', '🔀', 'Line & PP Changes'], ['usage', '🕒', 'Ice Time']]],
     ['Trades', [['deadline', '⏳', 'Trade Deadline'], ['trade', '🔁', 'Trade Machine'], ['finder', '🔎', 'Trade Finder'], ['values', '💎', 'Trade Value Chart'], ['adp', '🏷️', 'Market Check'], ['history', '📜', 'Trade History'], ['moves', '🧾', 'Transactions'], ['picks', '🎟️', 'Draft Picks']]],
     ['Models & Sims', [['scout', '🔭', 'Opponent Scouting'], ['matchup', '🥊', 'Weekly Matchup'], ['outlook', '🌡️', 'Category Outlook'], ['season', '🎲', 'Season Sim'], ['scenarios', '🔮', 'Scenario Builder'], ['path', '🗺️', 'Title Path'], ['punt', '🎯', 'Punt Planner'], ['scorecard', '🧮', 'Model Scorecard'], ['aging', '📉', 'Aging Curves'], ['signing', '✍️', 'Signing Sim']]],
@@ -31,7 +31,7 @@
     ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup', 'scout', 'outlook']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule', 'nhlteams']], ['Next week', ['preview']], ['Last week', ['weekly']]]],
     ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater', 'leaders']], ['Form', ['form', 'usage']], ['Signals', ['breakout', 'luck', 'shots']], ['Lineups', ['injuries', 'lines', 'stacks']]]],
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers', 'adp']], ['History', ['history', 'moves']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
-    ['league', '📊', 'League', [['Standings', ['standings', 'playoffs']], ['Rankings', ['rankings', 'power', 'elo']], ['Rivalries', ['rivals', 'tape']], ['Honors', ['records', 'trophies', 'awards', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
+    ['league', '📊', 'League', [['Standings', ['standings', 'race', 'playoffs']], ['Rankings', ['rankings', 'power', 'elo']], ['Rivalries', ['rivals', 'tape']], ['Honors', ['records', 'trophies', 'awards', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
     ['models', '🎲', 'Models', [['Season Sim', ['season', 'scenarios', 'path']], ['Punt Planner', ['punt']], ['Aging Curves', ['aging']], ['Scorecard', ['scorecard']]]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock', 'draftrace']], ['World Juniors', ['wjc']]]],
     ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
@@ -96,7 +96,7 @@
 
   // phones: the five places people go most, one thumb away (the full menu is the last button)
   var TABS = [['home', '🏠', 'Home'], ['team', '🧢', 'My team'], ['live', '📺', 'Live'], ['trade', '🔁', 'Trade'], ['', '☰', 'More']];
-  var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Radar', prospects: 'Prospects', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries' };
+  var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', race: 'Race', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Radar', prospects: 'Prospects', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries' };
   DP.TAB_DEFAULT = TABS.slice(0, 4).map(function (t) { return t[0]; });
   // phones: the four pages in the bottom bar can be chosen (My Page → Customize); the menu is always the last button
   DP.tabRoutes = function () { var a = U.store.get('tabs', null); return Array.isArray(a) && a.length === 4 && a.every(function (r) { return pageInfo(r) || r === 'team'; }) ? a : DP.TAB_DEFAULT; };
@@ -275,6 +275,9 @@
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
     // inside the fantasy app (app-…) its own home
     var fallback = missing && /^app(-|$)/.test(missing) && DP.pages.app ? 'app' : 'home';
+    // a team that isn't in the league in the address (an old or mistyped link): as if none was named (the Signing Simulator
+    // and others stopped with "Something went wrong")
+    if (h.q.team && !/^(all|none)$/.test(h.q.team) && !/^(app|auction)-|^app$/.test(h.route) && DP.E && DP.E.rosters && !DP.E.rosters[h.q.team]) delete h.q.team;
     var page = DP.pages[h.route] || DP.pages[fallback];
     var route = DP.pages[h.route] ? h.route : fallback;
     var fm = current === route ? focusMark(U.qs('#main')) : null;
@@ -470,6 +473,10 @@
       pick(list[+b.dataset.i]);
     });
     document.addEventListener('click', function (e) { if (!e.target.closest('.search')) box.classList.remove('open'); });
+    // the list closes when the page changes under it (the phone's back swipe) and when Tab leaves the box: left open on a
+    // phone it hung off the right edge and the whole page scrolled sideways
+    window.addEventListener('hashchange', function () { box.classList.remove('open'); });
+    box.parentNode.addEventListener('focusout', function (e) { if (e.relatedTarget && !e.relatedTarget.closest('.search')) box.classList.remove('open'); });
   }
 
   // the precomputed season simulation's result for right now, or null (also used by tools/test/flows_check.js)
