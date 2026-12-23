@@ -72,7 +72,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await a.fill('#aur-lp', pwOf(teams[0][1]));
   await a.click('#aur-lf2 button');
   await a.waitForTimeout(300);
-  ok(/Pick your team first/.test(await toasts(a)) && !(await a.evaluate(() => DP.AU.conn && DP.AU.conn.token)), 'signing in without a team says "Pick your team first" and sends nothing');
+  ok(/Pick your team first/.test(await a.locator('#aur-lerr').innerText()) && !(await a.evaluate(() => DP.AU.conn && DP.AU.conn.token)), 'signing in without a team says "Pick your team first" and sends nothing');
   // the per-team link from the commissioner (…&team=XXX) picks the team
   const bCtx = await newCtx('B', { width: 390, height: 844 }), b = await bCtx.newPage();
   await b.goto(URL0 + '/#/auction-setup?server=' + encodeURIComponent(URL0) + '&team=' + teams[1][0]);

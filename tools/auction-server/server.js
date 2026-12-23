@@ -14,6 +14,7 @@
      records.jsonl   one line per change: who, when, what (and the clock's own moves)
      access.json     password hashes, signed-in devices (hashes of their keys), the setup key's hash
      refused.jsonl   moves the rules refused (the last 5,000), for questions afterwards
+     late.jsonl      moves that never arrived and were crossed out, so one can't come in late after a restart
      setup.json      a test auction's setup, for starting it over
      reports.jsonl   problems managers reported from the room (the last 2,000)
      backups/        a copy of the auction every 10 minutes it changed (the last 300) and before any restore, and
@@ -129,6 +130,7 @@ function saveAcc() {
     return true;
   } catch (e) { accDirty = true; console.error('access.json not saved (' + (e.code || e.message) + '): trying again'); return false; }
 }
+const LATE = 'That move came too late: your page had already told you it didn\'t count';
 const MOVED = 5000, moved = new Map();   // a move's id -> the answer to it, for resends (POST /api/act)
 let S = null, mend = '';   // mend: why the records have to start again from the auction as it is (settle)
 const setupOk = (k) => typeof k === 'string' && (acc.setupKey ? same(String(k || ''), acc.setupKey) : !!acc.setupHash && same(sha(String(k || '')), acc.setupHash));
@@ -295,6 +297,24 @@ const RAN = lastRan();
 // that never went by: the server was down (or its machine stood still), or the machine's clock jumped ahead or back. All of
 // it past --down-pause-secs, the lots that were due before then close first
 let halt = null;   // { from, jump: 0 | 1 (ahead) | -1 (back) }, until the pause is on the disk
+// A shorter stop (a restart takes seconds) with short clocks running: nobody could bid in it, and with 12 seconds on a
+// clock a player was sold in it (dress rehearsal, Dec 23, 2026). The clocks stop for that time and go straight on, with
+// at least BACK_SECS on each for the rooms to come back; with a day on a clock nothing needs doing
+const BACK_SECS = 15, SHORT_STOP = 3000;
+let blink = null;   // { from, disk }
+function clocksBack() {
+  const from = blink.from, at = nowMs();
+  if (S.status !== 'live' || S.paused || !(at > from)) return;
+  const due = S.lots.map((l) => l.ends).concat(S.turn && S.turn.ends ? [S.turn.ends] : []);
+  if (!due.some((t) => t > from && t - at < 60000)) return;
+  if (A.tick(S, from)) record({ at: from, tick: 1 });
+  const p = { at: from, by: { c: 1 }, a: { type: 'cm.pause', why: 'The auction server ' + (blink.disk ? 'couldn\'t save' : 'was away') + ' for ' + howLong(at - from) + ': the clocks stood still meanwhile', auto: 1, back: at } };
+  if (!A.apply(S, p).ok) return;
+  record(p);
+  const r = { at, by: { c: 1 }, a: { type: 'cm.resume', minSecs: BACK_SECS } };
+  if (A.apply(S, r).ok) record(r);
+  console.log(p.a.why);
+}
 function pauseAt() {
   const h = halt, at = nowMs(), utc = (t) => new Date(t).toISOString().slice(0, 16).replace('T', ' '), how = howLong(Math.abs(at - h.from));
   const why = h.jump ? 'The auction server\'s clock ' + (h.jump > 0 ? 'jumped ahead' : 'went back') + ' ' + how + ' (' + utc(h.from) + ' to ' + utc(at).slice(11) + ' UTC). Clocks stopped when it did. Check the machine\'s time, then resume the auction.'
@@ -391,13 +411,14 @@ function tickNow() {
   const at = nowMs(), d = disk;
   let ch = false;
   if (halt) { const v = S.v; pauseAt(); ch = S.v !== v; }
+  else if (blink && !d) { const v = S.v; clocksBack(); ch = S.v !== v; }   // (while the disk fails, the lines below do it, once)
   if (d && S.status === 'live' && !S.paused && at - d.since > DOWN_PAUSE) {
     if (A.tick(S, d.since)) record({ at: d.since, tick: 1 });
     const why = 'The auction server couldn\'t save to its disk for ' + howLong(at - d.since) + ' (' + new Date(d.since).toISOString().slice(0, 16).replace('T', ' ') + ' to ' + new Date(at).toISOString().slice(11, 16) + ' UTC). Clocks stopped when it began; the commissioner resumes the auction';
     const r = { at: d.since, by: { c: 1 }, a: { type: 'cm.pause', why, auto: 1, back: at } };
     if (A.apply(S, r).ok) record(r);
     ch = true;
-  }
+  } else if (d && !halt && at - d.since > SHORT_STOP) { const v = S.v; blink = { from: d.since, disk: 1 }; clocksBack(); ch = ch || S.v !== v; }
   if (A.tick(S, at)) { record({ at, tick: 1 }); ch = true; }
   return ch;
 }
@@ -405,7 +426,7 @@ function tickNow() {
 function durably(fn) {
   if (!S) return fn();
   const snap = JSON.stringify(S); let size = -1;
-  try { if (mend) startRecords(); size = recSize(); const x = fn(); halt = null; return x; }
+  try { if (mend) startRecords(); size = recSize(); const x = fn(); halt = blink = null; return x; }
   catch (e) {
     try { if (size >= 0 && recSize() !== size) fs.truncateSync(F_REC, size); }
     catch (e2) { console.error('Can\'t put records.jsonl back as it was (' + (e2.code || e2.message) + '): stopping, so the restart rebuilds the auction from the records'); process.exit(70); }
@@ -557,6 +578,8 @@ function goneWhy(req) {
 }
 function dropSessions(pred, why) { let n = 0; Object.keys(acc.sessions).forEach((k) => { if (pred(acc.sessions[k], k)) { delete acc.sessions[k]; n++; if (why) ended(k, why); } }); streams.forEach((c) => { if (!acc.sessions[c.sid]) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); } }); return n; }
 const moveKey = (sess, mid) => sha(sess.sid + ':' + mid.slice(0, 64)).slice(0, 24);
+const F_LATE = F('late.jsonl');   // the moves crossed out (POST /api/moved): still refused after a restart
+try { fs.readFileSync(F_LATE, 'utf8').split('\n').filter(Boolean).slice(-500).forEach((l) => { try { const x = JSON.parse(l); if (!moved.has(x.k)) moved.set(x.k, { ok: false, late: 1, err: LATE }); } catch (e) { /* cut off part way */ } }); } catch (e) { /* none yet */ }
 function remember(k, r) { moved.set(k, r); if (moved.size > MOVED) moved.delete(moved.keys().next().value); }
 let lastSetup = null;   // the last setup's answer, for a resend of the same request (POST /api/setup)
 const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr: x.abbr, color: x.color })) : []);
@@ -724,7 +747,7 @@ const routes = {
     if (limited('moved:' + sess.sid, 60, 60000)) return send(res, 429, { ok: false, err: 'Too many questions: wait a minute' });   // (each unknown one is remembered)
     const b = await body(req, 1024); if (typeof b.mid !== 'string' || b.mid.length < 8) return send(res, 400, { ok: false, err: 'No move' });
     const k = moveKey(sess, b.mid), r = moved.get(k);
-    if (!r) remember(k, { ok: false, late: 1, err: 'That move came too late: your page had already told you it didn\'t count' });
+    if (!r) { remember(k, { ok: false, late: 1, err: LATE }); try { fs.appendFileSync(F_LATE, JSON.stringify({ k, at: nowMs() }) + '\n', { mode: 0o600 }); } catch (e) { /* remembered until the next restart */ } }
     send(res, 200, { ok: true, known: !!r && !r.late, done: !!r && r.ok, err: r ? r.err : undefined });
   },
   // alerts with the room closed: this team's devices, email and choices (alerts.js)
@@ -819,6 +842,20 @@ const routes = {
     let l = []; try { l = fs.readFileSync(F_REP, 'utf8').split('\n').filter(Boolean).slice(-500).map((x) => JSON.parse(x)).reverse(); } catch (e) { /* none yet */ }
     send(res, 200, { ok: true, reports: l });
   },
+  // the moves the rules refused, newest first, for "I bid in time": who, when by the server's clock, what, and the answer
+  // (bids and nominations only: that a team tried to set a max is its own business)
+  'GET /api/refused': (req, res, sess) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    let l = []; try { l = fs.readFileSync(F_REF, 'utf8').split('\n').filter(Boolean); } catch (e) { /* none yet */ }
+    const out = [];
+    for (let i = l.length - 1; i >= 0 && out.length < 200; i--) {
+      let x; try { x = JSON.parse(l[i]); } catch (e) { continue; }
+      const a = x.a || {}, t = x.by && x.by.t; if (!t || !/^(bid|nominate)$/.test(a.type) || !S || x.at < S.created) continue;
+      const lot = a.lot && (S.lots.concat(S.done).find((y) => y.id === a.lot) || null);
+      out.push({ at: x.at, t, type: a.type, pid: String(a.pid || (lot && lot.pid) || '').slice(0, 40), amt: typeof a.amt === 'number' ? a.amt : undefined, err: String(x.err || '').slice(0, 300) });
+    }
+    send(res, 200, { ok: true, refused: out });
+  },
   'GET /api/backups': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
     // (not the ones made for a team's own max bids or queue, nor the count of every move saved, nor a file's size: each would say somebody acted. records: the history's lines)
@@ -869,7 +906,8 @@ function serveSite(req, res, pathname) {
 
 // the pause after an outage (or a clock changed while the server was down), and anything due since
 if (S && RAN && Math.abs(nowMs() - RAN) > DOWN_PAUSE) halt = { from: RAN, jump: nowMs() < RAN ? -1 : 0 };
-try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) throw e; if (halt) disk.since = Math.min(disk.since, halt.from); }
+else if (S && RAN && nowMs() - RAN > SHORT_STOP) blink = { from: RAN };
+try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) throw e; if (halt || blink) disk.since = Math.min(disk.since, (halt || blink).from); }
 const server = http.createServer(async (req, res) => {
   let u;
   try { u = new URL(req.url, 'http://x'); } catch (e) { return send(res, 400, { ok: false, err: 'Bad address' }); }

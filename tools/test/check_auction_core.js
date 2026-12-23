@@ -320,7 +320,7 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   const R = lotFor(S, 'p3');
   eq([R.by, R.bid, R.ends], ['D', 120, T0 + 4 * H + 600e3], 'reopened at the same bid with the extension on the clock');
   // assign: over the limit needs force
-  no(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 9999 }, true), 'assign over the max refused', /over the limit/);
+  no(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 9999 }, true), 'assign over the max refused', /over A.*max bid|to do it anyway/);
   must(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 250, why: 'phoned in' }, true), 'assign p4 to A at $2.5M');
   eq([A.sale(S, 'p4').by, A.sale(S, 'p4').term], ['A', 1], 'p4 is A\'s on a 1-year band');
   {
@@ -796,6 +796,7 @@ function mkCalls(o) {
   ok(/no time limit/.test(c({ nomMode: 'turns', nomSecs: 0, openSecs: 60, extSecs: 15, maxLots: 1 }).join()), 'cautions: turns with no time limit');
   ok(/60 players would take at least 90 days/.test(c({ nomMode: 'turns', nomSecs: 60, maxLots: 1 }).join()), 'cautions: one at a time on a day-long clock: ' + c({ nomMode: 'turns', nomSecs: 60, maxLots: 1 }).join());
   ok(/28/.test(c({ openSecs: 180, extSecs: 45 }).join()), 'cautions: 28 players at once on a clock of minutes');
+  ok(/up for 45 min.*leaves only 12 sec.*right unit/.test(c({ openSecs: 2700, extSecs: 12, maxLots: 4, sleep: { on: true, from: 0, to: 480, tz: 'America/New_York' } }).join()), 'cautions: minutes typed for seconds: ' + c({ openSecs: 2700, extSecs: 12, maxLots: 4 }).join());
   ok(/middle of the night/.test(c({ sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } }).join()), 'cautions: a day-long clock with no overnight pause');
 })();
 

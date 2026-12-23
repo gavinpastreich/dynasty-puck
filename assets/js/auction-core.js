@@ -587,7 +587,7 @@
     if (openLotOfPid(S, pid)) return p.n + ' is up for bids: take him down first';
     if (soldOf(S, pid)) return p.n + ' is already sold';
     if (!isInt(amt) || amt < 0) return 'Type a price in $M';
-    if (!a.force && amt > A.capFor(S, T.t, pid)) return 'That is over ' + T.name + '\'s max bid (' + A.fmtM(A.capFor(S, T.t, pid)) + '). Tick "over the limit" to do it anyway';
+    if (!a.force && amt > A.capFor(S, T.t, pid)) return 'That is over ' + T.name + '\'s max bid (' + A.fmtM(A.capFor(S, T.t, pid)) + '). Tick "even if it\'s more than the team can bid" to do it anyway';
     return '';
   }
   function assign(S, at, a, note) {
@@ -805,6 +805,7 @@
       o.push('One player at a time with a clock of ' + secsTxt(set.openSecs) + ': ' + players + ' players would take at least ' + (d < 2 ? Math.ceil(d * 24) + ' hours' : Math.ceil(d) + ' days') + '. Let more players be up at once, or use a shorter clock.');
     }
     if (set.openSecs <= 900 && (most > 10 || (turns && !most && set.nomSecs && set.nomSecs * 6 < set.openSecs))) o.push('Many players can be up at once' + (most ? ' (' + most + ')' : '') + ' on a clock of ' + secsTxt(set.openSecs) + ': hard to follow. For a live evening, let only a few be up at once.');
+    if (set.openSecs >= 1200 && set.extSecs && set.extSecs < 60) o.push('A new player is up for ' + secsTxt(set.openSecs) + ', but a new high bid leaves only ' + secsTxt(set.extSecs) + ': check that both are in the right unit (seconds, minutes or hours).');
     if (set.openSecs >= 6 * 3600 && !(set.sleep && set.sleep.on)) o.push('There is no overnight pause, so players can be sold in the middle of the night.');
     return o;
   };
@@ -1216,13 +1217,13 @@
         // every part is checked before any is changed: a refused edit leaves the team as it was
         if (a.spots != null) {
           if (!intIn(a.spots, -50, 99)) return 'Open spots: up to 99 (under 0 = over the roster limit)';
-          if (a.spots < has && a.spots < T.spots && !a.force) return T.name + ' has won or leads ' + has + ' player' + (has === 1 ? '' : 's') + ': fewer open spots than that needs "anyway" ticked (or take back a sale or a bid first)';
+          if (a.spots < has && a.spots < T.spots && !a.force) return T.name + ' has won or leads ' + has + ' player' + (has === 1 ? '' : 's') + ', more than ' + a.spots + ' open spot' + (a.spots === 1 ? '' : 's') + '. Set ' + has + ' or more, take back a sale or a bid first, or do it anyway';
         }
         if (a.tok != null && !intIn(a.tok, 0, 99)) return 'Nominations: 0 to 99';
         if (a.name != null && (!str(a.name, 60) || !a.name.trim())) return 'A team name is 1-60 characters';
         if (a.budget != null) {
           if (!intIn(a.budget, -1e6, 1e6)) return 'Budget must be in $M';
-          if (a.budget < used && !a.force) return T.name + ' has ' + A.fmtM(used) + ' in players won and players it leads: a budget under that needs "anyway" ticked (or take back a sale or a bid first)';
+          if (a.budget < used && !a.force) return T.name + ' has ' + A.fmtM(used) + ' in players won and players it leads, more than that budget. Take back a sale or a bid first, or do it anyway';
         }
         if (a.cap != null) {
           var cc = cleanCap(Object.assign({}, T.cap || {}, a.cap)); if (cc.err) return cc.err;
@@ -1230,7 +1231,7 @@
           var before = T.cap ? JSON.stringify([T.cap.com, T.cap.adj]) : '', nb = S.settings.caps.length ? S.settings.caps[0] + (cc.cap.adj[0] || 0) - (cc.cap.com[0] || 0) : T.budget;
           if (before !== JSON.stringify([cc.cap.com, cc.cap.adj])) {
             var ru = A.room(S, T.t);
-            if (nb < ru.paid + ru.lead && !a.force) return T.name + ' has ' + A.fmtM(ru.paid + ru.lead) + ' in players won and players it leads: a cap sheet that leaves less needs "anyway" ticked';
+            if (nb < ru.paid + ru.lead && !a.force) return T.name + ' has ' + A.fmtM(ru.paid + ru.lead) + ' in players won and players it leads, more than that cap sheet leaves. Take back a sale or a bid first, or do it anyway';
             if (set.futureCap === 'block' && !a.force) {
               // over a later season, or further over it than now
               var oc = T.cap, rk = function (k) { var q = A.seasonRoom(S, T.t, k); return q == null ? 0 : q; }, was = set.caps.map(function (c, k) { return rk(k); }); T.cap = cc.cap;

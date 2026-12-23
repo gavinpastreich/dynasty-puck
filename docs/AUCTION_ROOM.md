@@ -24,7 +24,8 @@ The room is three parts:
 1. The commissioner sends each manager their team's password and one sign-in link. Open the link, pick your team, type
    the password. Each phone or computer stays signed in (120 days); sign in once per device. In one room, the **Board** on a TV shows the
    sign-in page as a QR code until the auction opens (also under Commissioner, Server, **Sign-in page**).
-2. **Room**: every player up for bids, the high bid, who leads and the clock, ending soonest first. Bid the next step (that button is orange on a player you've
+2. **Room**: every player up for bids, the high bid, who leads and the clock, ending soonest first (on a live evening, with 30 minutes or less for a
+   new player and a minute or less after a bid, in the order they were put up, so nothing moves under your thumb). Bid the next step (that button is orange on a player you've
    been outbid on, or who is on your plan or list; plain on the rest), type any bid, or set a
    **max bid**: it bids for you only as far as it must (one step over the next best), like eBay. Nobody else sees your
    max, not even the commissioner; the history shows a max only when it bids. You can set one before a player is put
@@ -60,8 +61,13 @@ The room is three parts:
    at once: … still leads at …") instead of "Bid in", and the card of a player you set a max on says when that max has been topped.
    A max you can't afford yet (no open spots, or not enough cap space) is kept and says so ("It can't bid yet: …");
    it bids for you as soon as you have room, while he's up. Only a max shows as "Your max" on a card, not a plain bid.
-   A quick **Bid** tap on a card that moved or changed price in the last moment and a half (a rival's bid re-sorted
-   the players under your thumb) is held back with "That card just changed": look, and tap again if you still want it.
+   A quick **Bid** tap is held back for a moment, with what changed, when the price moved in the last second or another player
+   took that place in the last second and a half: look, and tap again if you still want it. The button is faded meanwhile.
+   **Big buttons** (a phone, while the auction runs): one player on the screen, his price, who leads, the clock, your money
+   and spots, and one big **Bid** button at your thumb, with +0.5 and +1 (each says what it bids) and **Max or other** under
+   it. The other players up are a row of chips along the top. It opens on a player you've been outbid on, then one on
+   your plan or list, then the next to close, and goes on to the next when he's sold. One tap in, one tap out (**Full
+   room**); the phone remembers. Every limit and question is the room's own.
    While the auction is paused, or overnight when the league takes no bids overnight, the Bid buttons are off and the
    top of the page says why and when they come back; the clocks read "🌙 stopped" and start counting again in the morning.
    Back in the room after a while away, a box at the top says what happened since you were last on that device: what
@@ -104,7 +110,7 @@ The room is three parts:
    With short clocks the room also **keeps the screen on** while an auction page is open and bidding is under way (a switch
    there; not overnight, and not after 10 minutes of a pause).
    In the **last ten seconds** the card of a player you lead, have bid on, are bidding on or have on your list or plan gets a
-   ring, his clock in a solid box and a line that says how you stand. If his card isn't on the screen, one line at the bottom says
+   ring, his clock in a solid box and a line that says how you stand (in place of his position and closing time). If his card isn't on the screen, one line at the bottom says
    it, and a tap goes to him.
 
 9. **Contract calls** (before the auction opens): every player whose entry-level or RFA deal is up, and every graduated
@@ -225,7 +231,8 @@ contract calls and hometown teams come out each time.
 ### The clocks
 
 **Change the clocks** on the Commissioner page (a phone is fine) sets how long a new player is up and what a new high bid
-does, in hours, minutes or seconds, at any time:
+does, in hours, minutes or seconds, at any time (a long clock with a new high bid that leaves only seconds is pointed out:
+the unit is easy to miss):
 
 - **leaves him up at least this long** (the default: a bid with an hour left on a 12-hour rule puts 12 hours back), or
 - **adds this much time**, every time, with a limit on what the clock can ever hold. Picking "adds" fills the limit
@@ -291,7 +298,11 @@ Commissioner page; they aren't part of the auction's public history.
   when it closes again). If the team has already spent that token, it keeps the player it spent it on, and the reopened
   one gives none back.
 - Enter a sale made outside the room. A price far over HQ's estimate asks first, like a bid.
-- Nominate or bid for a team (a manager with no signal).
+- Nominate or bid for a team (a manager with no signal). While that window is open the price, who leads and the clock run on, and
+  the amount stays the next bid until you type your own. Not while the auction is paused.
+- **"I bid in time"**: under **Problems reported**, **Show refused bids** lists the bids and nominations the server got but turned
+  down: the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
+  neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
 - Change a team's budget, spots or nominations. With the cap on, a new budget is kept as an adjustment to that team's
   first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
 - Change the nomination order (a place at a time, a team straight to a place, or the whole order reversed or shuffled: each is one
@@ -308,7 +319,7 @@ Commissioner page; they aren't part of the auction's public history.
   moment the auction was put back to; bids, maxes, nominations and sales after it don't count.
 - Edit the player pool: take a player out, put one back, add one who's missing, change the hometown discount.
 - Post an announcement: every device says it at once, and it stays at the top of every auction page until that person presses
-  "Got it".
+  "Got it" (on the Board, for ten minutes: nobody is at a TV to press it).
 
 The teams affected are told what you did in those words ("The commissioner undid the last bid on …"), in the room and in
 their 🔔 Alerts, never as "Outbid".
@@ -396,6 +407,7 @@ the bids they made are in the history.
 - **Team passwords**: the server makes each team a password like `K7QM-3WTX` at setup. The
   commissioner sends it privately (**Copy** makes the whole message). The passwords can be shown again until the page they
   were made on is closed or reloaded, never after that: the server doesn't keep them. It can be typed in any case, with or without the dash.
+  **Show it** shows what was typed; a wrong one is answered under the box, with who makes a new one.
 - **Changing passwords**: a manager can change their own password (6+ characters) and sign their other devices out.
   The sign-in page says how many devices are signed in as the team.
   The commissioner can make a team a new password, which signs its devices out and clears that team's wrong-password
@@ -642,6 +654,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `base.json` + `records.jsonl` | the start and every change since (`--verify` replays them). Each record is on the disk before the move is answered |
 | `access.json` | password hashes, device key hashes, the setup key |
 | `refused.jsonl` | the last 5,000 refused moves, for questions afterwards |
+| `late.jsonl` | the moves a page was told "never reached the server", so none counts later, after a restart either |
 | `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list and choices (see Alerts) |
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them). `access-copy.json` in it holds the same hashes as `access.json` (no password or key) and `alerts-copy.json` is `alerts.json` again, so this folder alone brings the whole room back |
 | `alive` | when the server last ran |
@@ -679,8 +692,9 @@ One folder, one server: a second one started on the same folder stops itself wit
        seconds instead and tries a stream again now and then. Everything works, bids show up to four seconds later. If every
        manager sees it on the real host, something in front of the server holds streams back: worth fixing, not urgent.
      - A red strip, **Not up to date**, with the time of the last news: no contact for 6 seconds or more. It goes by itself.
-   - The server sends a heartbeat on each live stream every 5 seconds. A room that misses two (12 seconds) asks for the news
-     itself and opens a new stream.
+   - The server sends a heartbeat on each live stream every 5 seconds. A room that misses one (7 seconds) asks for the news
+     itself, and stops saying Live when that isn't answered within a second and a half; after two (12 seconds) it opens a
+     new stream.
    - A move that gets no answer (a phone switching from Wi-Fi to cell) is sent again by itself, up to three times. If there's
      still none, the page says it isn't sure, and once it's back it says which it was: ✅ it counted, ⛔ it was refused (and why),
      or ⚠️ it never reached the server. That one can't count later, so making it again is safe. Each move carries
@@ -690,7 +704,10 @@ One folder, one server: a second one started on the same folder stops itself wit
    - Restart it (Docker does it by itself, in seconds). Nothing is lost: every change was on the disk before it was
      answered. A bid sent as it went down is sent again by the page and counts once.
    - After more than a minute down, the auction starts **paused** at the moment it stopped, so nobody lost a player.
-   - Announce, then resume.
+     Announce, then resume.
+   - After a shorter stop (3 seconds or more) with a player due within a minute, the time nobody could bid in is given back by
+     itself: the clocks go on from where they stood, with at least 15 seconds on each, and every page and the
+     history say so. The same goes for a disk that couldn't save for a few seconds.
 5. **If the server can't save (a full or failing disk)**
    - Every page shows "The auction server can't save right now". A move is answered "didn't count" (and isn't shown
      to anyone), and no player is sold, until it can: nothing is ever shown that a restart would lose.
@@ -781,7 +798,7 @@ Run these before any change to the room goes out:
   file refuses a folder that holds a real auction). 14 simulated managers over HTTP; after every look the server must show what the
   rules alone say. Every "outbid" and "you won" reaches the right phone once; emails are on time and still true; nothing closes
   overnight; a crash, a 25-minute outage, backups within 11 minutes of every change and one put back; the end.
-- `node tools/test/check_auction_server.js`: the server (162 checks):
+- `node tools/test/check_auction_server.js`: the server (169 checks):
   - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
   - private max bids; a max, a queue, the ★ list or an alert choice changed: no other connection gets a message, and nothing
@@ -896,6 +913,10 @@ Run these before any change to the room goes out:
   team its calls put over the cap, calls nobody made, a bid far past the next one, times like 1:30, decisions in people's
   own words, a sale corrected in one step, undone bids said as that, clocks changed while a manager was away, the view-only
   link (what a guest sees, one link replaced by another), the Nominate list on a computer. Needs Playwright.
+- `node tools/test/auction_big_browser_check.js` (Playwright, half a minute): the big-button view on a phone (the tap guard, a
+  jump, more than the team has, a max, a pause, kept after a reload), players that stay in place on live clocks, the sign-in's
+  answer under the box, small words tall enough to tap, one orange button on My plan, "Bid for a team" keeping up with the
+  price, the refused bids, an announcement on the Board (26 checks).
 - `node tools/test/auction_manager_browser_check.js`: a manager's side of a slow auction, on a phone and a computer
   (52 checks):
   - signing in: the team list starts at "Pick your team", a per-team link picks the team, the toast names it;

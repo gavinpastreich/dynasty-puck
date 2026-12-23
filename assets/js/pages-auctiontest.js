@@ -120,8 +120,24 @@
     if (REP.key !== key) { REP.key = key; if (n) AU.api('GET', '/api/reports').then(function (j) { if (j.ok) { REP.l = j.reports; redraw(); } }); else REP.l = []; }
     return '<div class="card"><h2>Problems reported' + (n ? ' <span class="faint">(' + n + ')</span>' : '') + '</h2>' + (!n ? '<p class="small muted">None yet. Managers send them with <b>Report</b>, at the top of every auction page.</p>'
       : '<ul class="aur-adm aur-reps">' + REP.l.slice(0, 30).map(function (r) { return '<li><div><b>' + esc(r.t ? h.tname(r.t) : 'Commissioner') + '</b> <span class="faint small">' + esc(h.when(r.at)) + ' · ' + esc(pageName(r.page)) + ' · ' + esc(phone(r.ua || '')) + (r.live && r.live !== 'live' ? ' · connection: ' + esc(r.live) : '') + '</span><div class="aur-rept">' + esc(r.text) + '</div></div></li>'; }).join('') + '</ul>' +
-        '<div class="controls"><button type="button" class="btn sm" data-reps="copy">Copy all</button></div>') + '</div>';
+        '<div class="controls"><button type="button" class="btn sm" data-reps="copy">Copy all</button></div>') + refused(redraw) + '</div>';
   };
+  // "I bid in time": the bids and nominations the server got and turned down, with its own clock to the second and what it
+  // answered. Nothing here means the bid never reached the server
+  var REF = { l: null, err: '' }, refDraw = null;
+  function refused(redraw) {
+    refDraw = redraw;
+    var t = function (x) { return new Date(x).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); };
+    return '<h3 class="aur-h3">"I bid in time"</h3><p class="small muted">Look up the bids and nominations the server got but turned down: when, to the second, and why. One that isn\'t here or in the bid history never reached it. (Turned-down maxes aren\'t listed: a max is private.)</p>' +
+      (REF.err ? '<p class="small bad">' + esc(REF.err) + '</p>' : !REF.l ? '' : !REF.l.length ? '<p class="small">None so far.</p>' : '<div class="tbl-wrap aur-refw" tabindex="0" role="region" aria-label="Refused bids"><table class="t" id="aur-ref"><thead><tr><th>Time</th><th>Team</th><th>Player</th><th class="num">Bid</th><th>What it was told</th></tr></thead><tbody>' + REF.l.map(function (r) {
+        return '<tr><td class="nw" title="' + esc(h.when(r.at)) + '">' + esc(t(r.at)) + '</td><td>' + h.chip(r.t) + '</td><td>' + esc(r.pid && AU.pool[r.pid] ? h.pn(r.pid) : '–') + (r.type === 'nominate' ? ' <span class="faint small">(nomination)</span>' : '') + '</td><td class="num">' + (r.amt ? A.fmtM(r.amt) : '–') + '</td><td class="small">' + esc(r.err) + '</td></tr>';
+      }).join('') + '</tbody></table></div>') +
+      '<div class="controls" style="margin-top:8px"><button type="button" class="btn sm" data-refused="1">' + (REF.l ? 'Look again' : 'Show refused bids') + '</button></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-refused]'); if (!b) return; b.disabled = true;
+    AU.api('GET', '/api/refused').then(function (j) { REF.err = j.ok ? '' : j.err || 'That didn\'t work'; if (j.ok) REF.l = j.refused; b.disabled = false; if (refDraw) refDraw(); });
+  });
   document.addEventListener('click', function (e) {
     if (!(e.target.closest && e.target.closest('[data-reps]'))) return;
     U.copy(REP.l.map(function (r) { return new Date(r.at).toISOString() + ' | ' + (r.t ? h.tname(r.t) : 'Commissioner') + ' | ' + r.page + ' | ' + r.live + (r.err ? ' (' + r.err + ')' : '') + ' | ' + r.size + ' | ' + r.ua + '\n' + r.text; }).join('\n\n'), 'Copied ' + REP.l.length + ' report' + (REP.l.length === 1 ? '' : 's'));

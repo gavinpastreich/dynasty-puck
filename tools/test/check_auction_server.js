@@ -17,7 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function start(extra) {
   out = '';
-  proc = cp.spawn(process.execPath, [SERVER, '--port', String(PORT), '--dir', DIR, '--tick-ms', '200', '--down-pause-secs', '5', '--backup-every-ms', '1500', '--site'].concat(extra || []), { stdio: ['ignore', 'pipe', 'pipe'] });
+  proc = cp.spawn(process.execPath, [SERVER].concat(extra || [], ['--port', String(PORT), '--dir', DIR, '--tick-ms', '200', '--down-pause-secs', '5', '--backup-every-ms', '1500', '--site']), { stdio: ['ignore', 'pipe', 'pipe'] });
   proc.stdout.on('data', (d) => { out += d; }); proc.stderr.on('data', (d) => { out += d; });
   return waitUp();
 }
@@ -232,6 +232,25 @@ function setupDoc() {
   ok(after.v >= vBefore && after.status === 'live' && !after.paused, 'after a crash and a quick restart: same auction (v' + after.v + '), still running');
   ok((await call('GET', '/api/me', tok.SPG)).ok, 'sign-ins survive the restart');
 
+  // a move crossed out before the crash stays crossed out, and the commissioner can look up what was refused
+  {
+    const l1 = await call('POST', '/api/act', tok[by2], { a: { type: 'chat', text: 'from before the crash' }, mid: 'move-request-0003' });
+    ok(!l1.ok && /too late/.test(l1.err), 'a move the page was told never got here is still refused after a restart');
+    const L = after.lots[0], T0 = TEAMS.find((t) => t !== L.by && t !== 'ROO');   // (ROO has the commissioner's tools here)
+    await act(tok[T0], { type: 'bid', lot: L.id, amt: L.bid }); await act(tok[T0], { type: 'max', pid: L.pid, amt: 5 });
+    const rf = await call('GET', '/api/refused', CM), r0 = rf.refused && rf.refused[0];
+    ok(rf.ok && r0.t === T0 && r0.pid === L.pid && r0.amt === L.bid && /at least|lead/i.test(r0.err) && Math.abs(r0.at - Date.now()) < 5000 && rf.refused.every((x) => x.type !== 'max'), 'the commissioner sees a refused bid: who, when, how much and why (' + (r0 && r0.err) + '), and no maxes');
+    const n1 = await call('GET', '/api/refused', tok[T0]), n2 = await call('GET', '/api/refused'); ok(!n1.ok && !n1.refused && !n2.ok && !n2.refused, 'nobody else does (' + n1.status + ', ' + n2.status + ')');
+    // a stop of a few seconds with short clocks running: the time nobody could bid in is given back, nobody is sold in it
+    await act(CM, { type: 'cm.clock', lot: L.id, secs: 3 }); const t0 = Date.now(); await act(CM, { type: 'chat', text: 'here we go' });
+    await kill('SIGKILL'); await sleep(3400); await start(['--down-pause-secs', '30']);
+    const st = await call('GET', '/api/state', CM), l2 = st.view.lots.find((x) => x.id === L.id);
+    ok(!!l2 && !st.view.paused && l2.ends - Date.now() > 12000 && l2.ends - Date.now() < 20000, 'away ' + Math.round((Date.now() - t0) / 1000) + ' s with 3 s on a clock: not sold, still running, ' + (l2 && Math.round((l2.ends - Date.now()) / 1000)) + ' s to bid');
+    ok((await call('GET', '/api/log?after=' + (st.view.seq - 20), CM)).log.some((e) => e.k === 'pause' && /was away for \d+ seconds: the clocks stood still/.test(e.x || '')), 'and the history says so');
+    ok(cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--verify']).status === 0, 'replay matches after it');
+    if (l2) await act(CM, { type: 'cm.clock', lot: L.id, secs: 600 }); after.lots = (await call('GET', '/api/state', CM)).view.lots;
+  }
+
   // downtime: a stop longer than --down-pause-secs pauses the auction at the moment it went down
   const lotsBefore = after.lots.map((l) => [l.id, l.ends]);
   await kill('SIGKILL');
@@ -283,6 +302,12 @@ function setupDoc() {
     ok((await act(CM, { type: 'cm.resume', minSecs: 60 })).ok, 'the commissioner resumes');
     const again = await act(tok[bidT], { type: 'bid', lot: lot.id, amt: 200 });
     ok(again.ok, 'the same bid counts now');
+    // a shorter one: the clocks stood still meanwhile, once, and go on by themselves
+    await act(CM, { type: 'cm.clock', lot: lot.id, secs: 3 }); const seq0 = (await call('GET', '/api/state', CM)).view.seq;
+    fs.renameSync(REC, REC + '.real'); fs.mkdirSync(REC); await act(tok[bidT], { type: 'chat', text: 'anyone?' }); await sleep(3500); fs.rmdirSync(REC); fs.renameSync(REC + '.real', REC); await sleep(700);
+    const vs = (await call('GET', '/api/state', CM)).view, ls = vs.lots.find((l) => l.id === lot.id), left = ls && (ls.ends - Date.now()) / 1000, log2 = (await call('GET', '/api/log?after=' + seq0, CM)).log;
+    ok(!vs.paused && !vs.disk && left > 11 && left < 16 && log2.filter((e) => e.k === 'pause').length === 1 && /couldn't save for \d+ seconds: the clocks stood still/.test(log2.find((e) => e.k === 'pause').x), 'the disk fails for 4 s with 3 s on a clock: not sold, still running, ' + (left && left.toFixed(1)) + ' s left');
+    await act(CM, { type: 'cm.clock', lot: lot.id, secs: 600 });
     // a record cut off part way by a crash mid-write: dropped at the start, and cut off the file so the next one isn't glued to it
     await kill('SIGKILL');
     fs.appendFileSync(REC, '{"at":' + Date.now() + ',"by":{"t":');

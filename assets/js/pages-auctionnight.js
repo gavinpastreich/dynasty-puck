@@ -177,6 +177,7 @@
   }
   function onScreen(c) {
     if (!c || !c.getClientRects().length) return false;
+    if (c.classList.contains('aur-big1')) return true;   // (the big buttons: he is the page)
     var r = c.getBoundingClientRect(), me = U.qs('.aur-me'), tabs = U.qs('#aur-tabs'), top = me ? me.getBoundingClientRect().bottom : 60, tb = tabs && tabs.getClientRects().length ? tabs.getBoundingClientRect().top : innerHeight;
     return r.top >= top - 60 && r.bottom <= tb + 40;
   }
@@ -196,14 +197,14 @@
       if (!show) { if (g) g.remove(); return; }
       U.qsa('.aur-clk[data-ends]', c).forEach(function (el) { el.textContent = h.left(x.ms); });
       if (bd) return;
-      if (!g) { g = document.createElement('div'); g.className = 'aur-go'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<i></i><span></span>'; (U.qs('.aur-bmw', c) || c).appendChild(g); }   // (in the bid form it lies over the note on what a max is)
-      line(g, x);
+      if (!g) { g = document.createElement('div'); g.className = 'aur-go'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<i></i><span></span>'; (U.qs('.aur-bmw', c) || U.qs('.aur-lh', c) || c).appendChild(g); }   // over a line that says nothing now: his position and closing time, or in the bid form the note on what a max is
+      line(g, x, c.classList.contains('aur-big1'));
     });
     away(off);
     if (near && !fastT) fastT = setInterval(function () { going(); mark(); }, 200); else if (!near && fastT) { clearInterval(fastT); fastT = null; }
   }
-  function line(g, x) {
-    var t = sign(x.s) + ' <b>' + secs(x.ms) + '</b>: ' + SAY[x.s][1];
+  function line(g, x, big) {
+    var t = sign(x.s) + (big ? ' <b>' + SAY[x.s][1].charAt(0).toUpperCase() + SAY[x.s][1].slice(1) + '</b>' : ' <b>' + secs(x.ms) + '</b>: ' + SAY[x.s][1]);   // (the big buttons' clock is large enough)
     if (g._t !== t) { g._t = t; g.lastChild.innerHTML = t; }
     g.firstChild.style.transform = 'scaleX(' + (Math.max(0, x.ms) / LAST).toFixed(3) + ')';
   }
@@ -220,6 +221,7 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.aur-goa'); if (!b) return;
     var sel = '.aur-lot[data-l="' + b.dataset.l + '"]', c = U.qs(sel), n = 0, go = function () { var x = U.qs(sel); if (x && x.getClientRects().length) { x.scrollIntoView({ block: 'center' }); mark(); } else if (++n < 30) setTimeout(go, 60); };
+    if (AU.bigShow && AU.bigShow(b.dataset.l)) { if (location.hash.indexOf('#/auction-room') !== 0) location.hash = '#/auction-room'; return; }
     if (!c) { AU.filter = 'all'; AU.redraw(); }
     if (!(c && c.getClientRects().length) && location.hash !== '#/auction-room') location.hash = '#/auction-room';
     go();
