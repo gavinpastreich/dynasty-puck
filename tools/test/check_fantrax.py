@@ -319,6 +319,25 @@ ok(FX.newer_season(lambda ep: {"seasons": [{"year": 2026, "leagueId": FX.LEAGUE_
 ok(FX.newer_season(lambda ep: {"seasons": [{"year": 2027, "leagueId": "a"}, {"year": 2026, "leagueId": "b"}]}) is None, "newer_season: this league not in the list -> None")
 ok(FX.newer_season(lambda ep: KEYMSG) is None and FX.newer_season(lambda ep: (_ for _ in ()).throw(OSError("down"))) is None, "newer_season: refused or down -> None")
 
+# summer: the league id already points at the renewed league, HQ is still on the season that ended
+def _lg(year, **caps_):
+    ts = {t: {"code": t} for t in ("A", "B", "C")}
+    return {"league": {"id": f"l{year}", "season": year}, "teams": ts, "rosters": {"p": {"gm": "A"}}, "picks": [], "periods": [year], "period": 1,
+            "current": None, "standings": [{"t": "A", "W": year}], "caps": {t: 104 + caps_.get(t, 0) if year == 2026 else 113 + caps_.get(t, 0) for t in ts}, "fetched": "x"}
+h0, h1 = _lg(2026, A=2, B=-2), _lg(2027, B=3, C=-3)
+h1["rosters"]["p"]["gm"] = "B"
+hs = FX.hold_season(h0, h1, 2026)
+ok(hs["rosters"]["p"]["gm"] == "B" and hs["periods"] == [2026] and hs["standings"][0]["W"] == 2026 and hs["league"]["season"] == 2026, "renewed league, HQ not moved yet: its rosters, last season's calendar and standings")
+ok(hs["caps"] == h0["caps"] and hs["ahead"]["caps"] == {"A": 113, "B": 116, "C": 110} and FX.cap_moves(h0["caps"], hs["caps"], "x") == [], "... no made-up cap trades; its caps are kept for next season")
+again = FX.hold_season(hs, _lg(2027), 2026)
+ok(again["periods"] == [2026] and again["ahead"]["year"] == 2027, "... and the same the night after")
+ok("ahead" not in FX.hold_season(h0, _lg(2027), 2027) and "ahead" not in FX.hold_season(h0, _lg(2026), 2026), "HQ on the league's own season: nothing held")
+bad = _lg(2027); bad["teams"]["A"]["code"] = None
+try:
+    FX.hold_season(h0, bad, 2026); ok(False, "a renewed league without short names is refused")
+except FX.FantraxRefused:
+    ok(True, "a renewed league without short names is refused: the last good rosters stay")
+
 # the deadline's night: the extra refresh starts only from the run that lands less than 75 minutes before the deadline
 import datetime as dt  # noqa: E402
 import deadline_eve as DE  # noqa: E402
