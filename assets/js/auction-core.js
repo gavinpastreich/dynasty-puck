@@ -967,10 +967,16 @@
         if (locked && !a.force) return 'The rules were locked when the auction started: tick "change anyway" to change the ' + keys.map(A.setName).join(', ');
         // a new cap (or bands, discount, future rule) can put a team over with what it has already won and leads
         // (a cap so low a team's budget goes under zero counts too, once it has won or leads anyone)
-        var under = function () { return overTeams(S).concat(S.teams.filter(function (x) { var r = A.room(S, x.t); return x.budget < 0 && r.won + r.leads > 0; }).map(function (x) { return x.t; })); };
+        // season by season: a team the commissioner already let over one of them is asked about for the others
+        var under = function () {
+          var o = []; S.teams.forEach(function (x) {
+            var r = A.room(S, x.t); if (r.money < 0 && (x.budget >= 0 || r.won + r.leads > 0)) o.push('0:' + x.t);
+            if (S.settings.futureCap === 'block') A.futureOver(S, x.t).forEach(function (k) { o.push(k + ':' + x.t); });
+          }); return o;
+        };
         var pre = under(), bud = S.teams.map(function (x) { return x.budget; });
         S.settings = nw; recap(S);
-        var newly = under().filter(function (q, i, all) { return pre.indexOf(q) < 0 && all.indexOf(q) === i; });
+        var newly = under().filter(function (q) { return pre.indexOf(q) < 0; }).map(function (q) { return q.slice(q.indexOf(':') + 1); }).filter(function (q, i, all) { return all.indexOf(q) === i; });
         if (newly.length && !a.force) {
           S.settings = old; S.teams.forEach(function (x, i) { x.budget = bud[i]; });
           return 'That puts ' + newly.map(function (q) { return nameOf(S, q); }).join(', ') + ' over the cap with what ' + (newly.length === 1 ? 'it has' : 'they have') + ' already won and lead: tick "change anyway" to do it';
@@ -1113,7 +1119,8 @@
           // closing it gave a nomination back; it closes again later and gives one back then, so take this one back now
           // (a sale the commissioner entered gave none; one saved before sales noted it: whoever the rule says)
           var tt = d.tok != null ? d.tok : d.cm || d.noTok || set.nomMode !== 'tokens' ? '' : set.tokenTo === 'winner' ? d.by : d.nomBy;
-          if (teamOf(S, tt)) S.tok[tt] = Math.max(0, (S.tok[tt] || 0) - 1);
+          // (already spent on someone else: this lot then gives none when it closes, or the team would come out one ahead)
+          if (teamOf(S, tt)) { if (S.tok[tt] > 0) S.tok[tt]--; else if (set.nomMode === 'tokens') R.noTok = 1; }
           logE(S, at, { k: 'reopen', cm: 1, l: R.id, p: R.pid, t: R.by, a: R.bid });
         } else {
           d.ret = 1;
@@ -1159,8 +1166,9 @@
             var ru = A.room(S, T.t);
             if (nb < ru.paid + ru.lead && !a.force) return T.name + ' has ' + A.fmtM(ru.paid + ru.lead) + ' in players won and lots it leads: a cap sheet that leaves less needs "anyway" ticked';
             if (set.futureCap === 'block' && !a.force) {
-              var oc = T.cap, was = A.futureOver(S, T.t); T.cap = cc.cap;
-              var now = A.futureOver(S, T.t).filter(function (k) { return was.indexOf(k) < 0; }); T.cap = oc;
+              // over a later season, or further over it than now
+              var oc = T.cap, rk = function (k) { var q = A.seasonRoom(S, T.t, k); return q == null ? 0 : q; }, was = set.caps.map(function (c, k) { return rk(k); }); T.cap = cc.cap;
+              var now = A.futureOver(S, T.t).filter(function (k) { return rk(k) < Math.min(0, was[k]); }); T.cap = oc;
               if (now.length) return 'That cap sheet puts ' + T.name + ' over the ' + A.season(S, now[0]) + ' cap with the players it has won and leads: tick "anyway" to do it';
             }
             var fm = function (arr) { return arr.slice(0, 6).map(function (x) { return A.fmtM(x || 0); }).join(' / '); };

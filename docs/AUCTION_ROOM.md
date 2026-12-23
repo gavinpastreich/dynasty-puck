@@ -220,7 +220,8 @@ Every settings change is in the public history.
   space follow, the history keeps the old entry, and nobody can put the player up in between.
 - Give a sale back: to the pool (where a team, or its queue, can put him up again right away), or reopen the bidding at the winning bid. With nominations by tokens, reopening takes
   back the token the sale gave out (a sale the commissioner entered gave none, so none is taken, and none comes back
-  when it closes again).
+  when it closes again). If the team has already spent that token, it keeps the player it spent it on, and the reopened
+  one gives none back.
 - Enter a sale made outside the room. A price far over HQ's estimate asks first, like a bid.
 - Nominate or bid for a team (a manager with no signal).
 - Change a team's budget, spots or nominations. With the cap on, a new budget is kept as an adjustment to that team's
@@ -579,7 +580,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
-- `node tools/test/check_auction_core.js`: the rules. 464 checks, including:
+- `node tools/test/check_auction_core.js`: the rules. About 830 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
   - budgets and the reserve;
@@ -589,17 +590,31 @@ Run these before any change to the room goes out:
   - results and the contract-sheet rows;
   - every commissioner tool (a take-down clears only the nominator's max; reopening a sale takes its token back);
   - replay determinism, and two random soaks (the second with every bid rule and a cap per season on).
-- `node tools/test/check_auction_server.js`: the server (140 checks):
+- `node tools/test/check_auction_random.js`: random auctions, for 40 seconds. Small leagues with tight budgets and few spots
+  make every kind of move in odd orders, allowed or not: pauses, undos, sales corrected or given back, rules and clocks
+  changed while it runs, contract calls, HQ's changes, tokens and turns, queues, private maxes, a save and reload. After
+  every move it checks what must always hold:
+  - a refused move changes nothing;
+  - no team goes over its cap or spots unless the commissioner said "anyway";
+  - the money and the nominations add up, and a sale's price, pay and years follow the rules of that moment;
+  - bids only go up, no waiting max is left behind, and the clocks move only as the rules say;
+  - no team's view holds anything of another's, and a private move shows nowhere;
+  - the moves replayed give the same auction to the letter.
+
+  A failure is cut down to the few moves that cause it and printed with its seed. `--seed N` runs that auction again,
+  `--secs N` runs for longer, `--from N` starts at another seed.
+- `node tools/test/check_auction_server.js`: the server (153 checks):
   - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
-  - private max bids;
+  - private max bids; a max, a queue, the ★ list or an alert choice changed: no other connection gets a message, and nothing
+    anyone else can read changes by a letter (the status, the history, the backups list, the version);
   - the view-only link: sees the room, can't do anything in it, ends when it's replaced or turned off;
   - the record file and `--verify`;
   - backups and `--restore`;
   - the outage pause (marked as the server's, not the commissioner's), CORS and file serving;
   - a disk that can't be written: the move doesn't count and isn't shown, no lot closes, the pause when it can write
     again, an exact replay after; and a record cut off part way, dropped at the start.
-- `node tools/test/check_auction_alerts.js`: alerts with the room closed (87 checks), against a stand-in push service
+- `node tools/test/check_auction_alerts.js`: alerts with the room closed (96 checks), against a stand-in push service
   that checks every notification the way the real ones do (the signature, the contact address, the encryption only
   that device can undo) and a stand-in mail server (both in `tools/test/auction_test_fakes.js`):
   - turning notifications on (an unknown push host or a bad key refused), two devices of one team, one browser
@@ -607,7 +622,8 @@ Run these before any change to the room goes out:
   - outbid (who, the price, the end in league time), a player you set a max on put up (leading or not), a
     hometown-discount player put up (with the league's discount), a player on the ★ list put up (not to the team that
     put him up; one alert, not two, when there's also a max), a win with its years, the auction opening, pausing with
-    its reason, running again; a nomination back after having none (and not when a team already had some);
+    its reason, running again; a player your queue put up (by email too), a queue that nominations by tokens stopped;
+    a nomination back after having none (and not when a team already had some);
   - a kind turned off stays off; a device signed out, a team given a new password, or a sign-in that ran out gets
     nothing more; a device the push service says is gone is forgotten;
   - email: the six-digit code (wrong codes counted, the code never kept), two outbids in one email, an outbid fixed
@@ -647,14 +663,15 @@ Run these before any change to the room goes out:
 
   Needs Playwright.
 - `node tools/test/auction_plan_browser_check.js`: before and around the auction, with a commissioner on a computer and a
-  phone and two managers (41 checks): contract calls made, taken back, pasted from a sheet, entered for a team, closed and
+  phone and two managers (53 checks): contract calls made, taken back, pasted from a sheet, entered for a team, closed and
   reopened, seen on every device; the clocks changed on one device and followed on the others, a half-filled settings form
-  included; HQ's changes; the nomination queue, private, with its manager's page closed; a bid adding time; the market page;
+  included; the limit filled in when bids add time, and the warnings without one; HQ's changes; the nomination queue, private, with its manager's page closed; a bid adding time; the market page;
   the kept contracts' copy; a player's card with a bid on it; the board through a view-only link on a TV and a phone; the
   records replayed. Needs Playwright.
 - `node tools/test/auction_turns_browser_check.js`: nominations by turns on phones (whose turn on every page, a turn that runs
-  out, the queue for it, handing the turn over, nobody with room), a backup restored from the page, the end of the auction and
-  a reopening (21 checks).
+  out, the queue for it, handing the turn over, the order moved, reversed and shuffled, nobody with room, a queue that
+  waits for a turn when nominations go by tokens), a backup restored from the page, the end of the auction and
+  a reopening (36 checks).
 - `node tools/test/auction_guard_browser_check.js`: what stops a costly mistake or says what really happened (28 checks): a
   team its calls put over the cap, calls nobody made, a bid far past the next one, times like 1:30, decisions in people's
   own words, a sale corrected in one step, undone bids said as that, clocks changed while a manager was away, the view-only

@@ -1156,5 +1156,31 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   ok(/don't match/.test(A.syncPreview(S, { teams: n.teams.slice(1), pool: [], calls: [] }, T0).err), 'preview: says why it can\'t');
 })();
 
+// a sale reopened after its nomination was spent on somebody else: no nomination comes out of nowhere
+(function () {
+  ['nominator', 'winner'].forEach((to) => {
+    const S = mk({ settings: { openSecs: 600, extSecs: 60, nomPerTeam: 1, tokenTo: to } }), cm = (at, a) => go(S, at, null, a, 1), held = () => S.teams.reduce((n, x) => n + S.tok[x.t], 0) + S.lots.filter((l) => !l.noTok).length;
+    must(cm(T0, { type: 'cm.start' }), 'spent: started'); const all = held();
+    must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'spent: A on p1'); A.tick(S, T0 + 11 * M);
+    must(go(S, T0 + 12 * M, 'A', { type: 'nominate', pid: 'p2', amt: 100 }), 'spent: sold, and A spends the nomination it got back on p2');
+    must(cm(T0 + 13 * M, { type: 'cm.unsell', lot: 'L1', how: 'reopen' }), 'spent: p1 reopened'); eq([S.tok.A, held()], [0, all], 'spent (' + to + '): still as many nominations as before');
+    A.tick(S, T0 + 40 * M); eq([S.tok.A, held(), S.done.length], [1, all, 2], 'spent (' + to + '): both sold, A has its one nomination, not two');
+    must(cm(T0 + 41 * M, { type: 'cm.unsell', lot: 'L2', how: 'reopen' }), 'spent: p2 reopened, his nomination not spent'); eq([S.tok.A, held()], [0, all], 'spent (' + to + '): taken back');
+    must(cm(T0 + 42 * M, { type: 'cm.void', lot: 'L2' }), 'spent: and taken down'); eq([S.tok.A, held()], [1, all], 'spent (' + to + '): given back once');
+  });
+})();
+
+// a cap sheet that puts a team further over a later season than it is needs "anyway", like one that puts it over
+(function () {
+  const S = mk({ settings: { caps: [2000, 2000, 2000], futureCap: 'block' } }), cm = (at, a) => go(S, at, null, a, 1);
+  S.teams.forEach((x) => { x.cap = { com: [1000, 1900, 0], adj: [0, 0, 0] }; x.budget = 1000; });
+  must(cm(T0, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 400, force: 1 }), 'further over: A over its second season, anyway'); eq(A.seasonRoom(S, 'A', 1), -300, 'further over: by $3.0M');
+  const was = JSON.stringify(S); no(cm(T0, { type: 'cm.team', team: 'A', cap: { com: [1000, 1950, 0] } }), 'further over: a cap sheet that takes $0.5M more there', /over the .* cap .*anyway/); ok(JSON.stringify(S) === was, 'further over: refused, nothing changed');
+  must(cm(T0, { type: 'cm.assign', pid: 'p2', team: 'B', amt: 1100, force: 1 }), 'further over: B over its first season, anyway'); S.teams[1].cap.com = [1000, 800, 0]; S.teams[2].cap.com = S.teams[3].cap.com = [1000, 0, 0]; eq([A.room(S, 'B').money, A.futureOver(S, 'B')], [-100, []], 'further over: and over no later one');
+  no(cm(T0, { type: 'cm.settings', patch: { caps: [2000, 1850, 2000] } }), 'further over: a new cap that puts it over the second too asks', /That puts Team B over the cap/);
+  must(cm(T0, { type: 'cm.settings', patch: { caps: [1990, 2000, 2000] } }), 'further over: one that doesn\'t goes through'); must(cm(T0, { type: 'cm.settings', patch: { caps: [2000, 2000, 2000] } }), 'further over: and back');
+  must(cm(T0, { type: 'cm.team', team: 'A', cap: { com: [1000, 1850, 0] } }), 'further over: one that leaves it less over is fine'); must(cm(T0, { type: 'cm.team', team: 'A', cap: { com: [1000, 1950, 0] }, force: 1 }), 'further over: anyway');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
