@@ -87,6 +87,18 @@ function setupDoc() {
   h = await call('GET', '/api/hello');
   ok(h.setup && h.teams.length === 14 && h.astatus === 'setup', 'hello lists the teams for the sign-in page');
 
+  // the calendar file: only once a date is set, and by the rules of the format (lines of at most 75 bytes, commas escaped)
+  {
+    const ics = async () => { const r = await fetch(URL0 + '/api/dates.ics'); return { code: r.status, type: r.headers.get('content-type') || '', x: await r.text() }; }, at = Date.now() + 5 * 864e5;
+    const none = await ics(); await call('POST', '/api/act', CM, { a: { type: 'cm.settings', patch: { startAt: at, name: 'Été à l’enchère, partie 2; the Dynasty Puck summer auction' } } });
+    const one = await ics(), L = one.x.split('\r\n'), whole = one.x.replace(/\r\n /g, '');
+    ok(none.code === 404 && one.code === 200 && /^text\/calendar/.test(one.type), 'the auction\'s dates as a calendar file, once one is set');
+    ok(L.every((l) => Buffer.byteLength(l) <= 75) && L[0] === 'BEGIN:VCALENDAR' && L[L.length - 2] === 'END:VCALENDAR' && whole.indexOf('SUMMARY:Été à l’enchère\\, partie 2\\; the Dynasty Puck summer auction opens\r\n') > 0 &&
+      whole.indexOf('DTSTART:' + new Date(at).toISOString().replace(/[-:]|\.\d+/g, '')) > 0 && whole.split('BEGIN:VEVENT').length === 2, '... written the way calendars read it');
+    await call('POST', '/api/act', CM, { a: { type: 'cm.settings', patch: { startAt: 0, name: 'Test auction' } } });
+    ok((await ics()).code === 404, '... and gone with the date');
+  }
+
   // sign-ins
   const tok = {};
   for (const t of TEAMS) {

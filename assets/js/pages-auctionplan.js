@@ -66,7 +66,7 @@
           [box.m, box.c, box.l].forEach(function (b) { h.paint(b, ''); }); return;
         }
         h.paint(box.s, '<div class="card"><p style="margin:0"><b>' + (all.length - left.length - nobody.length) + ' of ' + all.length + (me ? ' made around the league.' : ' made.') + '</b> ' + (nobody.length ? '<b class="warn">' + plural(nobody.length, 'call') + ' nobody made:</b> ' + (v.settings.callsDef === 'pool' ? 'the player was let go' : 'HQ\'s projection was used') + ' (tagged "not called" below). ' : '') +
-          (v.status !== 'setup' ? 'Calls closed when the auction opened.' : v.settings.callsWho === 'cm' ? 'The commissioner enters them.' : no ? esc(no) + '.' : 'Teams can make and change them until ' + (v.settings.callsBy ? '<b>' + esc(h.when(v.settings.callsBy)) + '</b>' : 'the auction opens') + '.') +
+          (v.status !== 'setup' ? 'Calls closed when the auction opened.' : v.settings.callsWho === 'cm' ? 'The commissioner enters them.' : no ? esc(no) + '.' : 'Teams can make and change them until ' + (v.settings.callsBy ? '<b>' + esc(h.when(v.settings.callsBy)) + '</b>' : 'the auction opens') + '.' + h.calBtn(v.settings.callsBy)) +
           (v.status === 'setup' && left.length ? ' One nobody makes ' + (v.settings.callsDef === 'pool' ? 'lets him go' : 'follows HQ\'s projection') + '.' : '') + (v.asof ? ' <span class="faint">Rosters as of ' + esc(day(v.asof)) + '.</span>' : '') + '</p></div>');
         h.paint(box.m, me ? mineHtml(S, v, me, no) : '');
         h.paint(box.c, AU.isCm() ? cmHtml(v, left) : '');

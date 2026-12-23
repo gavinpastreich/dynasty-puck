@@ -592,10 +592,36 @@ const F_LATE = F('late.jsonl');   // the moves crossed out (POST /api/moved): st
 try { fs.readFileSync(F_LATE, 'utf8').split('\n').filter(Boolean).slice(-500).forEach((l) => { try { const x = JSON.parse(l); if (!moved.has(x.k)) moved.set(x.k, { ok: false, late: 1, err: LATE }); } catch (e) { /* cut off part way */ } }); } catch (e) { /* none yet */ }
 function remember(k, r) { moved.set(k, r); if (moved.size > MOVED) moved.delete(moved.keys().next().value); }
 let lastSetup = null;   // the last setup's answer, for a resend of the same request (POST /api/setup)
+// the auction's dates still ahead as a calendar file: when it opens, and when the teams' contract calls close. (The site links to
+// it: a phone offers "Add to calendar" for a file that comes from an address, not for one a page made itself)
+function datesIcs() {
+  const s = S && S.status === 'setup' ? S.settings : null, now = nowMs(), L = [];
+  if (!s) return '';
+  const t = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, ''), e = (x) => String(x).replace(/[\\;,]/g, '\\$&').replace(/\s*\n\s*/g, ' ');
+  const room = SITE_URL ? SITE_URL + '#/auction-' : '';
+  const ev = (k, at, mins, what, more, page, alarms) => {
+    if (!(at > now)) return;
+    L.push('BEGIN:VEVENT', 'UID:dp-auction-' + String(S.id || 'a').replace(/[^\w-]/g, '') + '-' + k + '@dynastypuck', 'DTSTAMP:' + t(now), 'SEQUENCE:' + S.v, 'DTSTART:' + t(at), 'DTEND:' + t(at + mins * 6e4),
+      'SUMMARY:' + e(what), 'DESCRIPTION:' + e(more + (room ? ' ' + room + page : '')));
+    if (room) L.push('URL:' + room + page);
+    alarms.forEach((a) => L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + e(what), 'TRIGGER:-' + a, 'END:VALARM'));
+    L.push('END:VEVENT');
+  };
+  if (s.callsWho !== 'cm' && (S.calls || []).length) ev('calls', s.callsBy, 15, s.name + ': contract calls close', 'Last chance to keep a player or let him go.', 'calls', ['P1D', 'PT1H']);
+  ev('open', s.startAt, 60, s.name + ' opens', 'Sign in with your team\'s password.', 'room', ['P1D', 'PT1H']);
+  if (!L.length) return '';
+  // lines longer than 75 bytes go on on the next one, after a space (RFC 5545), never in the middle of a character
+  const fold = (x) => { let o = '', n = 0; for (const c of x) { const b = Buffer.byteLength(c); if (n + b > 74) { o += '\r\n '; n = 1; } o += c; n += b; } return o; };
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dynasty Puck HQ//Auction room//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'].concat(L, 'END:VCALENDAR').map(fold).join('\r\n') + '\r\n';
+}
 const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr: x.abbr, color: x.color })) : []);
 
 const routes = {
   'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', startAt: S && S.status === 'setup' ? S.settings.startAt || 0 : 0, teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
+  'GET /api/dates.ics': (req, res) => {
+    const x = datesIcs(); if (!x) return send(res, 404, { ok: false, err: 'No date is set' });
+    res.setHeader('Content-Disposition', 'inline; filename="auction.ics"'); send(res, 200, x, 'text/calendar; charset=utf-8');
+  },
   'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip: ipOf(req), status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, rooms: roomsOpen(), lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
   'POST /api/setup': async (req, res, sess, ip) => {
     if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });

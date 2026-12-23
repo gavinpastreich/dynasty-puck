@@ -84,7 +84,20 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(chg && /Let go/i.test(await d.locator('.aur-call', { hasText: p4[0].n }).first().innerText()) && s5[0] === s5[2] && s5[1] === s5[3] && s5[0] !== s4[0], 'a call the commissioner changes is changed on the planner too (' + s5.join(' ') + ')');
   await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { callsBy: Date.now() + 3 * 864e5 } })); await until(d, () => DP.AU.v.settings.callsBy > 0);
   sp = await planner(); ok(/in the auction room by \w{3}/.test(sp), '... and the day they close is on it: "' + sp + '"');
-  await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { callsBy: 0 } }));
+  // both dates in a manager's own calendar: from the calls page, the bar on top, and the page of a phone that hasn't signed in
+  const open9 = Math.floor(Date.now() / 6e4) * 6e4 + 9 * 864e5, stampT = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, '');
+  await cm.evaluate((x) => DP.AU.act({ type: 'cm.settings', patch: { startAt: x } }), open9); await until(d, () => DP.AU.v.settings.startAt > 0);
+  await go(d, 'auction-calls', '#main .card [data-cal]'); await d.click('#main .card [data-cal]'); await d.waitForSelector('#modal-body a[href*="dates.ics"]');
+  const goog = await d.$$eval('#modal-body a[href*="calendar.google.com"]', (L) => L.map((x) => decodeURIComponent(x.href))), file = await d.evaluate(() => fetch(document.querySelector('#modal-body a[href*="dates.ics"]').href).then((r) => r.text().then((t) => [r.headers.get('content-type'), t])));
+  ok(goog.length === 2 && /contract calls close/.test(goog[0]) && goog[1].indexOf('dates=' + stampT(open9) + '/' + stampT(open9 + 36e5)) > 0 && /#\/auction-room/.test(goog[1]), 'add to calendar: the close of the calls and the opening, for Google Calendar');
+  ok(/^text\/calendar/.test(file[0]) && file[1].split('BEGIN:VEVENT').length === 3 && file[1].indexOf('DTSTART:' + stampT(open9)) > 0 && await fits(d), '... and one file with both for the other calendars');
+  await d.keyboard.press('Escape'); ok(await d.locator('.aur-bar [data-cal]').count() === 1, '... also in the bar on top of every auction page');
+  const nobody = await mk('nobody', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await nobody.goto(URL0 + '/#/auction-setup'); await nobody.waitForSelector('#aur-lt');
+  await nobody.click('#aur-si [data-cal]');
+  ok(await until(nobody, () => document.querySelectorAll('#modal-body a[href*="calendar.google.com"]').length === 1) && await fits(nobody), '... and on the sign-in page, before anyone signs in: the opening');
+  await nobody.context().close();
+  await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { callsBy: 0, startAt: 0 } }));
+  ok(await until(d, () => !document.querySelector('[data-cal]')), 'with no date set there is nothing to add');
   const price = (c, y) => (c.opts.find((o) => o[0] === y) || [0, 0])[1], c1 = cnt(T1).find((c) => c.opts.some((o) => o[1] !== price(c, c.proj))), y1 = c1.opts.filter((o) => o[1] !== price(c1, c1.proj)).pop(), c2 = cnt(T2)[0];
   const m0 = await a.evaluate((t) => DP.AU.v.teams.find((x) => x.t === t).money, T1);
   await a.click(`.aur-call [data-call="${c1.id}"][data-y="${y1[0]}"]`);

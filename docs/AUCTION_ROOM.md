@@ -24,7 +24,9 @@ The room is three parts:
 
 1. The commissioner sends each manager their team's password and one sign-in link. Open the link, pick your team, type
    the password. Each phone or computer stays signed in (120 days); sign in once per device. In one room, the **Board** on a TV shows the
-   sign-in page as a QR code until the auction opens (also under Commissioner, Server, **Sign-in page**).
+   sign-in page as a QR code until the auction opens (also under Commissioner, Server, **Sign-in page**). When the commissioner has set
+   an opening time, **Add to calendar** (on the sign-in page, in the bar on top and on Contract calls) puts it in a phone's calendar, with the
+   day the contract calls close: Google Calendar, or a file for the others (`GET /api/dates.ics`). A time moved later has to be added again.
 2. **Room**: every player up for bids, the high bid, who leads and the clock, ending soonest first (on a live evening, with 30 minutes or less for a
    new player and a minute or less after a bid, in the order they were put up, so nothing moves under your thumb). Bid the next step (that button is orange on a player you've
    been outbid on, or who is on your plan or list; plain on the rest), type any bid, or set a

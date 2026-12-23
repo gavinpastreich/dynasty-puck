@@ -1001,6 +1001,22 @@
     rules: ['The rules of this auction', 'The clocks, the bid steps, how many years a price means and the hometown discount. They\'re here as soon as you sign in.'],
     admin: ['For the commissioner', 'Start and pause the auction, fix a bid or a sale, make a team a new password. It takes the commissioner\'s password.']
   };
+  // the dates still ahead, for the manager's own calendar: when the auction opens, and when contract calls close
+  // (from: the server's own first answer, { url, name }, where nobody is signed in yet)
+  function calBtn(at, from) { var c = AU.conn; return !from && c && c.mode === 'practice' || !(at > AU.now()) ? '' : ' <button type="button" class="btn sm ghost aur-cal" data-cal="' + (from ? esc(JSON.stringify({ url: from.url, s: { name: from.name, startAt: at } })) : '') + '">' + ui.icon('calendar') + 'Add to calendar</button>'; }
+  function calModal(from) {
+    var v = from ? null : AU.v, url = from ? from.url : AU.conn && AU.conn.url, s = from ? from.s : v && v.settings, now = AU.now(); if (!s || !url) return;
+    var t = function (ms) { return new Date(ms).toISOString().replace(/[-:]|\.\d+/g, ''); }, page = location.href.split('#')[0] + '#/auction-';
+    var row = function (at, mins, what, more, pg) {
+      return at > now ? '<p><b>' + esc(what) + '</b><br>' + esc(when(at)) + ', your time<br><a class="btn sm" target="_blank" rel="noopener" href="' + esc('https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(s.name + ': ' + what.toLowerCase()) +
+        '&dates=' + t(at) + '/' + t(at + mins * 6e4) + '&details=' + encodeURIComponent(more + ' ' + page + pg)) + '">Google Calendar</a></p>' : '';
+    };
+    var both = (s.callsWho !== 'cm' && v && (v.calls || []).length ? row(s.callsBy, 15, 'Contract calls close', 'Last chance to keep a player or let him go.', 'calls') : '') + row(s.startAt, 60, 'The auction opens', 'Sign in with your team\'s password.', 'room');
+    if (!both) return;
+    ui.modal('<h2>Put it in your calendar</h2>' + both + '<p><a class="btn sm" target="_blank" rel="noopener" href="' + esc(url + '/api/dates.ics') + '">Apple, Outlook and others (a calendar file)</a></p>' +
+      '<p class="small muted">The file reminds you a day and an hour before. If the commissioner moves a time, add it again: your calendar doesn\'t change by itself.</p>');
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cal]'); if (b) calModal(b.dataset.cal ? JSON.parse(b.dataset.cal) : null); });
   function doorHtml() {
     var c = AU.conn, url = (c && c.url) || U.store.get('aur_url', '') || '', j = door.url === url ? door.j : null, prac = !!c && c.mode === 'practice';
     if (url && !prac && (door.url !== url || Date.now() - door.at > 60000)) {
@@ -1008,7 +1024,7 @@
       api('GET', '/api/hello', undefined, url, null).then(function (r) { if (r.ok && r.server === 'dynasty-puck-auction' && door.url === url) { door.j = r; emit(); } });
     }
     var nx = !j || !j.setup ? '' : j.status === 'live' ? '<b>' + esc(j.name) + '</b> is open now.' : j.status === 'done' ? esc(j.name) + ' is over.' :
-      j.startAt ? '<b>' + esc(j.name) + '</b> opens ' + esc(when(j.startAt)) + ', your time.' : '<b>' + esc(j.name) + '</b> isn\'t open yet: you can sign in now and look around.';
+      j.startAt ? '<b>' + esc(j.name) + '</b> opens ' + esc(when(j.startAt)) + ', your time.' + calBtn(j.startAt, { url: url, name: j.name }) : '<b>' + esc(j.name) + '</b> isn\'t open yet: you can sign in now and look around.';
     var here = DOOR[(/^#\/auction-(\w+)/.exec(location.hash) || [])[1]] || DOOR.room;
     return '<section class="card aur-door">' + ui.icon('gavel') + '<h2>' + (prac ? 'No practice auction yet' : here[0]) + '</h2>' +
       (AU.err && !prac ? '<p class="warn"><b>' + esc(AU.err.replace(/\.$/, '')) + '.</b>' + (/sign in again/i.test(AU.err) ? '' : ' Sign in again to go on.') + '</p>' : '<p>' + here[1] + '</p>') + (nx && !prac ? '<p class="aur-next">' + nx + '</p>' : '') +
@@ -1047,7 +1063,7 @@
     h += '<div class="aur-bar"><span class="aur-dot ' + dot[0] + '" aria-hidden="true"></span><span class="aur-bt"><span class="aur-conn">' + esc(dot[1]) + '</span> ';
     if (v) {
       h += '<span class="aur-st"><b>' + esc(v.settings.name) + '</b> ';
-      if (v.status === 'setup') h += '<b>Not open yet</b>' + (v.settings.startAt ? ': opens ' + esc(when(v.settings.startAt)) : '');
+      if (v.status === 'setup') h += '<b>Not open yet</b>' + (v.settings.startAt ? ': opens ' + esc(when(v.settings.startAt)) + calBtn(v.settings.startAt) : '');
       else if (v.status === 'done') h += '<b>Over</b>';
       else if (v.paused) h += '<b class="bad">Paused</b>';
       else h += '<span class="good aur-wide">Open</span>';
@@ -2684,7 +2700,7 @@
         var ok = hello && hello.ok;
         if (ok && !hello.setup) h += '<p class="callout">This server has no auction set up yet. The commissioner sets it up below.</p>';
         else if (ok) h += (hsh.q.server && lastIn && lastIn !== url0 ? '<p class="callout warn">This link is for a different server than the one this device used before (' + esc(lastIn) + '). Type your password only if the commissioner said the auction moved.' + (moved ? ' You\'re still signed in there: <a href="#/auction-room">go back to that auction</a>.' : '') + '</p>' : '') +
-          '<p>' + esc(hello.name) + ' <span class="badge' + (hello.status === 'live' ? ' good' : '') + '">' + esc({ setup: 'not open yet', live: 'open now', done: 'over' }[hello.status] || hello.status) + '</span>' + (hello.status === 'setup' && hello.startAt ? ' <span class="small muted">opens ' + esc(when(hello.startAt)) + ', your time</span>' : '') + '</p>' +
+          '<p>' + esc(hello.name) + ' <span class="badge' + (hello.status === 'live' ? ' good' : '') + '">' + esc({ setup: 'not open yet', live: 'open now', done: 'over' }[hello.status] || hello.status) + '</span>' + (hello.status === 'setup' && hello.startAt ? ' <span class="small muted">opens ' + esc(when(hello.startAt)) + ', your time</span>' + calBtn(hello.startAt, { url: url0, name: hello.name }) : '') + '</p>' +
           '<form id="aur-lf2" class="aur-form"><label>Your team <select id="aur-lt"><option value="">Pick your team</option>' + hello.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === (hsh.q.team || DP.state.team) ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '<option value="*commish*">Commissioner (no team)</option></select></label><label>Its password, from the commissioner <input type="password" id="aur-lp" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-describedby="aur-lerr"></label><label class="aur-alk"><input type="checkbox" id="aur-lshow"> Show it</label><p class="bad" id="aur-lerr" role="alert" hidden></p><p><button class="btn primary">Sign in</button></p></form><p class="small muted">Once on each phone or computer: it stays signed in. New to the room? ' + guideLink('The quick guide (PDF)') + ' has two pages with pictures.</p>';
         else if (hello) h += '<p class="callout bad">' + esc(hello.err || 'That isn\'t an auction server') + '</p>';
         else if (url0) h += '<p class="muted">Looking for the auction…</p>';
@@ -2856,7 +2872,7 @@
     }
   };
   // the helpers the other auction pages draw with (pages-auctionplan.js: contract calls, bringing HQ's changes in, the market)
-  AU.h = { pl: pl, T: T, tname: tname, badge: badge, chip: chip, pn: pn, pline: pline, parseM: parseM, inM: inM, left: left, when: when, clock: clock, years: years, clk: clk, live: live, paint: paint, act: act, stuck: stuck,
+  AU.h = { calBtn: calBtn, pl: pl, T: T, tname: tname, badge: badge, chip: chip, pn: pn, pline: pline, parseM: parseM, inM: inM, left: left, when: when, clock: clock, years: years, clk: clk, live: live, paint: paint, act: act, stuck: stuck,
     signLink: signLink, qrOf: qrOf, pageHead: pageHead, barHtml: barHtml, ensureStarted: ensureStarted, sheetOpts: sheetOpts, star: star, htdTag: htdTag, myTop: myTop, myMax: myMax, queueBtn: queueBtn, queueClick: queueClick, nominateModal: nominateModal, maxModal: maxModal, poolByValue: poolByValue, lotHistory: lotHistory, rulesLine: rulesLine };
   // a commissioner who has a team too: signed in as that team with the commissioner's tools, straight from the setup (it took
   // a sign-out, a sign-in as the team and the commissioner's password on another page). Anything in the way: as before
