@@ -66,6 +66,7 @@ const server = http.createServer((q, r) => {
     return o;
   }, KEPT);
   ok(!got.changed.length, 'nothing kept is written over by the first visit', got.changed);
+  ok(await p.evaluate(() => localStorage.getItem('dp_previewIn') === null), 'nobody who never tried the preview gets its mark');
   ok(!got.lost.length, 'every value is still a valid one, whole', got.lost);
   ok(got.team === 'SPG' && got.theme === 'light' && got.on === 'mypage' && got.live === 'off', 'team, theme, start page and live sync', got);
   ok(got.favs && got.tabs && !got.widgets.length, 'favorites, the phone bar and every My Page widget', got);

@@ -104,7 +104,7 @@
     if (localStorage.getItem('dp_previewIn') === null) {
       var pv = []; for (var pi = 0; pi < localStorage.length; pi++) if (localStorage.key(pi).slice(0, 4) === 'dps_') pv.push(localStorage.key(pi).slice(4));
       pv.forEach(function (k) { if (localStorage.getItem('dp_' + k) === null) localStorage.setItem('dp_' + k, localStorage.getItem('dps_' + k)); });
-      localStorage.setItem('dp_previewIn', '1'); if (pv.length && window.dpLook) window.dpLook();
+      if (pv.length) { localStorage.setItem('dp_previewIn', '1'); if (window.dpLook) window.dpLook(); }
     }
   } catch (e) { /* storage off or full */ }
 
