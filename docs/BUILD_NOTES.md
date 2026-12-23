@@ -3851,3 +3851,14 @@ Rehearsed with made-up Fantrax answers (a 2-for-1 with a pick, cap space and an 
   nightly update leaves its dead cap at once on the site too (`owe()` in assets/js/live.js).
 - **Alerts**: one line per trade, and a move is in one morning's message and one Monday email (by when it was seen, not its day).
 - Tests: `tools/test/check_tradeday.js` (pages and messages), `check_fantrax.py` (joining, dead cap), `live_fx_check.js` (a drop between two builds).
+
+## The morning message: what is new (2026-12-23)
+GitHub starts the hourly alerts job only every few hours, so the daily message goes out anywhere from 11:00 to 22:00 UTC. Injuries, line changes
+and NHL roster moves carry a day but no time: by day alone most were in two messages running. `lastDaily()` in `tools/alerts.js` asks GitHub for the
+run that sent the last one, reads the data files of that run's commit, and tells only what wasn't in them (a day without a run is made up). When
+GitHub doesn't answer it goes by day, as before. `DP_HAD=<folder named like a date>` stands in for that commit in `tools/test/check_alerts.js`.
+
+## Traded picks in fx.json (2026-12-23)
+`fx_picks()` in `tools/scoreboard.py` adds Fantrax's future picks to fx.json: the rounds that came whole (one pick for each team) and the picks in them
+that another team owns, in Fantrax team ids. When only that call fails, the last ones go on with the time they were read (`picksAt`), like the standings.
+Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the same evening); the live site ignores them until the switch.

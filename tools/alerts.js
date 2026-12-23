@@ -44,6 +44,39 @@ const lines = (moves) => {
 };
 // moves the site first had after `from` (a time): by the time they were seen, older entries without one by their day
 const movesSince = (from) => (DP.league.moves || []).filter((x) => { const s = Date.parse(x.seen); return isNaN(s) ? x.d >= new Date(from).toISOString().slice(0, 10) : s > from; });
+// What the last morning message was built from: the data files as they stood in the commit its run used. Everything that
+// was in them has been told. (Injuries, lines and NHL roster moves carry a day but no time: by day alone each was in two
+// messages running, and what a late chart dated two days back was in none.) A day without a run is made up by the next one.
+// null = not known (a run by hand, GitHub not answering): then by day, as before.
+async function lastDaily(d) {
+  const read = (get) => {
+    const o = {}; o.window = o; vm.createContext(o);
+    ['league', 'depthlog', 'nhlmoves'].forEach((f) => { try { vm.runInContext(get(f), o, { filename: f + '.js' }); } catch (e) { if (f === 'league') throw e; } });
+    return o.DP;
+  };
+  try {
+    let old, day;
+    if (process.env.DP_HAD) { day = path.basename(process.env.DP_HAD); old = read((f) => fs.readFileSync(path.join(process.env.DP_HAD, f + '.js'), 'utf8')); }   // for the checks
+    else {
+      const repo = process.env.GITHUB_REPOSITORY, tok = process.env.GH_TOKEN; if (!repo || NOW) return null;
+      const ago = (n) => new Date(d - n * 864e5).toISOString().slice(0, 10);
+      const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/alerts.yml/runs?event=schedule&status=success&per_page=100&created=${ago(3)}..${ago(0)}`,
+        { headers: Object.assign({ Accept: 'application/vnd.github+json', 'User-Agent': 'DynastyPuckHQ' }, tok ? { Authorization: 'Bearer ' + tok } : {}) });
+      if (!r.ok) throw new Error('GitHub: ' + r.status);
+      // the first run of a day from 11:00 UTC on sent that day's message (one a little earlier may have started late: better told twice than not at all)
+      const runs = ((await r.json()).workflow_runs || []).map((x) => ({ at: x.created_at, sha: x.head_sha }))
+        .filter((x) => x.at.slice(0, 10) < ago(0) && x.at.slice(11, 16) >= '10:50' && x.at.slice(11, 13) < '22').sort((a, b) => (a.at < b.at ? -1 : 1));
+      if (!runs.length) return null;
+      day = runs[runs.length - 1].at.slice(0, 10); const run = runs.find((x) => x.at.slice(0, 10) === day), txt = {};
+      for (const f of ['league', 'depthlog', 'nhlmoves']) { const q = await fetch(`https://raw.githubusercontent.com/${repo}/${run.sha}/data/${f}.js`); if (q.ok) txt[f] = await q.text(); }
+      old = read((f) => txt[f]); console.log(`last morning message: ${run.at}, built from ${run.sha.slice(0, 7)}`);
+    }
+    const S = (l, k) => new Set((l || []).map(k)), key = { move: (x) => [x.type, x.id || x.n, x.from, x.to, x.d].join('|'), inj: (p) => [p.id].concat(p.inj.slice(0, 3)).join('|'), line: (e) => [e.d, e.t, e.n, e.k, e.from, e.to].join('|'), nhl: (e) => e.slice(0, 6).join('|') };
+    const had = { move: S(old.league.moves, key.move), inj: S(old.players.filter((p) => p.inj), key.inj), line: S(old.depthLog && old.depthLog.events, key.line), nhl: S(old.nhlmoves && old.nhlmoves.ev, key.nhl) };
+    const from = new Date(Date.parse(day + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
+    return { isNew: (kind, x, on) => on >= from && !had[kind].has(key[kind](x)) };
+  } catch (e) { console.log('last morning message not known (' + e.message + '): by day'); return null; }
+}
 const shortDay = (iso) => new Date(iso + 'T12:00:00Z').toLocaleString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
 const m = (x) => '$' + (Math.round(x * 100) / 100).toFixed(2) + 'M';
 
@@ -124,20 +157,21 @@ async function doDaily() {
   const today = d.toISOString().slice(0, 10), yday = new Date(d - 864e5).toISOString().slice(0, 10);
   // what yesterday's message couldn't have: it goes out from 11:00 UTC on, after the 10:17 UTC refresh (by day alone, every
   // move was in two messages running)
-  const moves = movesSince(Date.parse(yday + 'T10:45:00Z'));
+  const had = await lastDaily(d), fresh = (kind, x, on) => (had ? had.isNew(kind, x, on) : on >= yday) && on <= today;
+  const moves = had ? (DP.league.moves || []).filter((x) => had.isNew('move', x, x.d)) : movesSince(Date.parse(yday + 'T10:45:00Z'));
   const title = 'Dynasty Puck update ' + et(d, { month: 'short', day: 'numeric' });
   for (const t of E.teams) {
     const list = lines(moves.filter((x) => x.from === t || x.to === t)).map((y) => y[1] + (U.moveSpan(y[0]) ? ` (some time ${U.moveDate(y[0])})` : ''));
-    E.rosters[t].filter((p) => p.inj && p.inj[3] >= yday && p.r).forEach((p) => list.push(`Injury: ${p.n} ${p.inj[0]}${p.inj[1] ? ' (' + p.inj[1] + ')' : ''}${p.inj[2] ? ', ' + p.inj[2] : ''}`));
+    E.rosters[t].filter((p) => p.inj && p.r && fresh('inj', p, p.inj[3])).forEach((p) => list.push(`Injury: ${p.n} ${p.inj[0]}${p.inj[1] ? ' (' + p.inj[1] + ')' : ''}${p.inj[2] && !(p.inj[0] === 'DTD' && p.inj[2] === 'Day-to-day') ? ', ' + p.inj[2] : ''}`));
     // line and power-play moves for this roster since yesterday (Daily Faceoff depth charts, data/depthlog.js)
     const kind = { line: 'line', pp: 'power play', g: 'net' };
     // (one line per player and kind: where he was and where he is now, not every step in between)
     const net = {}, rank = (x) => (/\d/.test(x || '') ? +x.replace(/\D/g, '') : 99);
-    ((DP.depthLog && DP.depthLog.events) || []).filter((ev) => ev.d >= yday && ev.d <= today && E.rosters[t].some((p) => p.n === ev.n && (p.nt || p.t) === ev.t))
+    ((DP.depthLog && DP.depthLog.events) || []).filter((ev) => fresh('line', ev, ev.d) && E.rosters[t].some((p) => p.n === ev.n && (p.nt || p.t) === ev.t))
       .forEach((ev) => { const k = ev.n + '|' + ev.k; if (net[k]) net[k].to = ev.to; else net[k] = Object.assign({}, ev); });
     Object.values(net).filter((ev) => (ev.from || '') !== (ev.to || '')).forEach((ev) => list.push(`${rank(ev.to) < rank(ev.from) ? 'Up' : 'Down'}: ${ev.n} ${kind[ev.k] || ev.k} ${ev.from || 'out'} → ${ev.to || 'out'}`));
     // NHL roster moves for this roster since yesterday (data/nhlmoves.js): called up, sent down, traded or claimed
-    ((DP.nhlmoves && DP.nhlmoves.ev) || []).filter((mv) => mv[0] >= yday && mv[0] <= today && E.rosters[t].some((p) => p.id === mv[6]))
+    ((DP.nhlmoves && DP.nhlmoves.ev) || []).filter((mv) => fresh('nhl', mv, mv[0]) && E.rosters[t].some((p) => p.id === mv[6]))
       .forEach((mv) => list.push(mv[4] && mv[5] ? `NHL: ${mv[2]} ${mv[4]} → ${mv[5]} (traded or claimed)` : mv[5] ? `NHL: ${mv[2]} added to ${mv[5]}'s roster (called up, claimed or signed)` : `NHL: ${mv[2]} off ${mv[4]}'s roster (sent down, waived or released)`));
     E.rosters[t].filter((p) => p.ct === 'MNR').forEach((p) => {
       const g = E.graduation(p);
