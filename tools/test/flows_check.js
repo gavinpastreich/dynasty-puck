@@ -236,10 +236,10 @@ if (PART) (async () => {
   // ---- Team Hub: header, season strip, section buttons
   await go('team', 3500);
   ok(await page.evaluate(() => !!document.querySelector('.hero .tbadge.xl') && document.querySelectorAll('.stats.stats6 .stat').length === 6), 'team hub: team header and six tiles');
-  ok(await page.evaluate(() => document.querySelectorAll('#tj-season .wkchip').length === DP.seasonRows(DP.state.team).length), 'team hub: one chip per week played');
   await page.click('[data-tview="roster"]'); await page.waitForTimeout(400);
-  ok(await page.evaluate(() => !document.querySelector('#tj-roster').classList.contains('tv-off') && document.querySelector('#tj-lineup').classList.contains('tv-off') && JSON.parse(localStorage.getItem('dp_teamView')) === 'roster'), 'team hub: a view shows its cards only, and is remembered');
+  ok(await page.evaluate(() => document.querySelector('#tj-roster').offsetHeight > 0 && document.querySelector('#tj-lineup').offsetHeight === 0 && JSON.parse(localStorage.getItem('dp_teamView')) === 'roster'), 'team hub: a view shows its cards only, and is remembered');
   await page.click('[data-tview="season"]'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => document.querySelectorAll('#tj-season .wkchip').length === DP.seasonRows(DP.state.team).length), 'team hub: one chip per week played');
   // ---- Menu: nine hubs; the hub you're in lists its pages, others open with their arrow (remembered)
   ok(await page.evaluate(() => document.querySelectorAll('#nav .hub').length === DP.HUBS.length && !document.querySelector('#nav .hubp a[href="#/radar"]')), 'menu: one line per hub, other hubs closed');
   await page.click('#nav [data-hub="prospects"]'); await page.waitForTimeout(300);
@@ -395,7 +395,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('#rb-badges .grid .card').length === DP.E.teams.length && document.querySelectorAll('#rb-badges .tro').length > 10), 'record book, badges: a card per team with badges');
   await go('history', 3500);
   ok(await page.evaluate(() => [...document.querySelectorAll('#h-list .tradecol h3')].every((h) => !!h.querySelector('.gr'))), 'trade history: a grade for every side');
-  await go('team/ROO', 7000);
+  await go('team/ROO?view=season', 7000);
   ok(await page.evaluate(() => /Carried by/.test(document.querySelector('#t-carry').innerText) && document.querySelectorAll('#t-carry tbody tr').length === 14), 'team hub: category carriers');
   ok(await page.evaluate(() => !DP.values || !!document.querySelector('#t-troph .tro') || document.querySelector('#t-troph').hidden), 'team hub: trophy case line');
   ok(await page.evaluate(() => !DP.simPreFor || !DP.simPreFor(DP.simPre) || DP.E.version > 1 || !!(DP.E._bsim && DP.E._bsim.pre)), 'boot: the precomputed season simulation is used when it matches');
@@ -494,7 +494,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => !DP.weekDays || document.querySelectorAll('#rb-days .rec').length === 13), 'record book: best single days');
   ok(await page.evaluate(() => document.querySelectorAll('#rb-mvp li').length >= 12), 'record book: MVP race');
   ok(await page.evaluate(() => /instead of|aren't published/.test(document.querySelector('#rb-regret').innerText)), 'record book: biggest lineup regrets');
-  await go('team/ROO', 7000);
+  await go('team/ROO?view=season', 7000);
   ok(await page.evaluate(() => document.querySelectorAll('.wkchip .wkflow svg').length >= Math.min(3, DP.E.history().weeks.length)), 'team hub: day-by-day line in each week');
   ok(await page.evaluate(() => { const g = document.querySelector('#t-grade'); return !!g && !g.hidden && /GM report card/.test(g.innerText) && g.querySelectorAll('.gr').length === 6; }), 'team hub: GM report card line');
   ok(await page.evaluate(() => { const b = document.querySelector('#t-regret'); return !!b && /weeks had|clean sheet|After the first week/.test(b.innerText) && document.querySelectorAll('#t-regret li').length === DP.teamRegrets('ROO', DP.E.history().weeks.map((w) => w.n)).length; }), 'team hub: lineup regrets');

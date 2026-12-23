@@ -213,7 +213,7 @@ function install() {
     await tiles('home');
     readDates('home', s);
 
-    await go('team/' + encodeURIComponent(t));
+    await go('team/' + encodeURIComponent(t)); await page.evaluate(() => document.querySelectorAll('#main [data-tview]').forEach((b) => b.click())); await K.settle(page, 15000);   // (its views are built when their tab is opened)
     s = await text(); await tiles('team'); await readTables('team'); await readLines('team'); readDates('team', s);
     if ((m = s.match(/(\w+) division · (\d+) players \((\d+) MNR\) · dynasty power #(\d+)/))) { add('team', T0 + 'division', m[1], 'text'); add('team', T0 + 'roster size', m[2]); add('team', T0 + 'MNR players', m[3]); add('team', T0 + 'dynasty power place', m[4]); }
     if ((m = s.match(/(\d+-\d+-\d+) (\d+)\w\w of 14 · \d+ weeks/))) { add('team', T0 + 'record', m[1], 'text'); add('team', T0 + 'place', m[2]); }

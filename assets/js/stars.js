@@ -9,7 +9,7 @@
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, MAX = 40, LEN = 40;
   var page = function (r) { return DP.pageInfo(r); }, isV = function (x) { return typeof x === 'object'; };
   // not part of a star: what only leads to a spot (at), a week or a day (it would be last week's next week), one evening's what-ifs
-  var DROP = { home: ['arrange'], mypage: ['edit', 'l'], settings: ['c'], race: ['f'], matchup: ['w', 'x', 'inj', 'set'] };
+  var DROP = { home: ['arrange'], team: ['arrange'], mypage: ['edit', 'l'], settings: ['c'], race: ['f'], matchup: ['w', 'x', 'inj', 'set'] };
   ['calendar', 'pickup', 'live', 'weekly', 'power', 'cats', 'schedule'].forEach(function (r) { DROP[r] = ['w']; });
   var FRONT = { records: 'teams' };   // the tab a page opens on, where that isn't its first one
   var drops = function (r, k) { return k === 'at' || (DROP[r] || []).indexOf(k) >= 0; };
@@ -50,10 +50,11 @@
     L.splice(i, 1); if (show(L)) U.undo('Removed from favorites' + (isV(was[i]) ? ': ' + was[i].n : ''), function () { show(was); });
   };
   function add(x, msg) { var L = raws(); if (L.length >= MAX) { U.toast('That\'s ' + MAX + ' favorites: remove one first'); return; } if (show(L.concat([x]))) U.toast(msg, 4000); }
-  // the same star in the menu and in the bar
+  // the same star in the menu, in the bar and as the page the site opens on
   function change(h, fn) {
     var T = DP.tabList(), f = function (x) { return isV(x) && x.h === h ? fn(x) : x; };
     if (T.some(function (x) { return key(x) === h; })) DP.setTabs(T.map(f));
+    if (key(DP.startStar()) === h) U.store.set('startPage', f(DP.startStar()));
     return show(raws().map(f));
   }
   var rename = function (h, n) { n = named(n); return !!n && change(h, function (x) { return { h: x.h, n: n }; }); };
@@ -177,6 +178,7 @@
     var a = DP.tabList(), j = a.map(key).indexOf(v), s = find(v); if (j === i) return;
     var x = j >= 0 ? a[j] : s ? s.raw : v; if (j >= 0) a[j] = a[i]; a[i] = x; DP.setTabs(a);
   };
+  DP.startPut = function (v) { var s = find(v); U.store.set('startPage', v === 'home' ? '' : s ? s.raw : v); };   // the site opens on it
   DP.starRows = function () {
     var S = DP.stars(); if (!S.length) return '';
     return '<ul class="tc-l st-l">' + S.map(function (x) {

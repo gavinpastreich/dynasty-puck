@@ -180,7 +180,9 @@
   var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', race: 'Race', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Radar', prospects: 'Prospects', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries', deadline: 'Deadline', picks: 'Picks', luck: 'Buy / sell', breakout: 'Breakout', rater: 'Rater', cats: 'Categories', rivals: 'Rivalries', wjc: 'Juniors', mock: 'Mock', windows: 'Windows', calendar: 'Calendar', fixtures: 'Season', scorecard: 'Scorecard', aging: 'Aging', commish: 'Checks', data: 'Updates', rules: 'Rules', tour: 'Start' };
   DP.TAB_DEFAULT = TABS.slice(0, 4).map(function (t) { return t[0]; });
   // phones: the four places in the bottom bar can be chosen (Settings, My Page): DP.tabList in stars.js; the menu is always the last button
-  DP.startPage = function () { var r = DP.routeNow(String(U.store.get('startPage', '') || 'home')); return pageInfo(r) ? r : 'home'; };
+  // the page the site opens on (Settings, My Page), or a starred view of one, as a star (stars.js); DP.startPage: just its page
+  DP.startStar = function () { return DP.starClean(U.store.get('startPage', '') || 'home') || 'home'; };
+  DP.startPage = function () { return DP.starItem(DP.startStar()).r; };
   DP.setTabs = function (a) { U.store.set('tabs', a); tabbar(DP._route || 'home'); DP.starMark(); };
   function tabbar(route) {
     var el = U.qs('#tabbar'); if (!el) return;
@@ -245,11 +247,11 @@
   // it is fetched with the first page that needs it. With the separate scripts (a checkout, the tests) all of it is there.
   // A page of a part is listed like any other, in the menu and the search, before its code has come.
   // 'more' is data, not code: what few pages read (career and season lines, the Radar's history and headlines, the draft
-  // class). It is fetched right after the first page; the pages listed here wait for it
+  // class). It is fetched right after the first page; the pages listed here wait for it, and a page being arranged (every card at once)
   var CODE = window.dpParts || {}, USES = { offseason: ['auction'] };   // (pages of the app itself that also use a part)
   'player radar draft mock luck weekly wjc mypage rules data'.split(' ').forEach(function (r) { USES[r] = (USES[r] || []).concat('more'); });
   Object.keys(CODE).forEach(function (k) { CODE[k].pages.forEach(function (r) { if (!DP.pages[r]) DP.pages[r] = { part: k }; }); });
-  function partOf(route) { return [(DP.pages[route] || {}).part].concat(USES[route] || []).filter(function (k) { return k && CODE[k] && !CODE[k].here; })[0] || null; }
+  function partOf(route, all) { return [(DP.pages[route] || {}).part].concat(USES[route] || [], all ? 'more' : []).filter(function (k) { return k && CODE[k] && !CODE[k].here; })[0] || null; }
   DP.partDue = function (k) { return !!(CODE[k] && !CODE[k].here && !CODE[k].lost); };   // still to come (lost: asked for, and it couldn't be fetched)
   // done(true) once it's there, done(false) when it can't be fetched. Asked for again while it's on its way: one request,
   // unless nothing has been heard for DP.partWait (a dead connection can hang for minutes): then another. Each has an address
@@ -476,10 +478,10 @@
   // brings a card into view after a link that names it (at=<id>): cards above it may still be filling in, so it looks
   // again for a few seconds, until the reader scrolls, taps or types
   function goAt(id) {
-    var token = ++nav.token, now = document.getElementById(id); if (now) DP.unfold(now);   // open from the first look, not a moment later
+    var token = ++nav.token, now = ui.bring(id); if (now) DP.unfold(now);   // open from the first look, not a moment later
     [0, 80, 300, 800, 1600, 2800, 4500].forEach(function (ms) {
       setTimeout(function () {
-        var t = token === nav.token && document.getElementById(id); if (!t) return;
+        var t = token === nav.token && ui.bring(id); if (!t) return;
         for (var d = t.closest('details'); d; d = d.parentNode.closest('details')) d.open = true;
         if (ms < 800) DP.unfold(t);   // once: closing it again right away is up to the reader
         var gap = ui.headH(t) + 10, r = t.getBoundingClientRect();
@@ -494,7 +496,7 @@
     if (mv) h = { route: mv[0], q: mv[1] || {}, arg: mv[2] || null };
     if (h.q.at) { at = h.q.at; delete h.q.at; }
     if (mv || at) { try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the page still opens */ } h = U.parseHash(); }
-    var part = partOf(h.route); if (part) { fetchPart(part, h.route, k, at); return; }
+    var part = partOf(h.route, h.q.arrange); if (part) { fetchPart(part, h.route, k, at); return; }
     var missing = DP.pages[h.route] ? null : h.route;
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
     // inside the fantasy app (app-…) its own home
@@ -635,7 +637,8 @@
     } catch (e) { /* nothing more to do */ }
   }
   DP.stuckError = stuckError;
-  window.addEventListener('error', function (ev) { stuckError(ev && ev.message); });
+  // (not an error in a data file that arrived cut off: the page that asked for it goes on, and says itself what is missing)
+  window.addEventListener('error', function (ev) { if (!/\/data\/[^?]*\.js/.test((ev && ev.filename) || '')) stuckError(ev && ev.message); });
   window.addEventListener('unhandledrejection', function (ev) { stuckError(ev && ev.reason && ev.reason.message); });
   DP.go = function (route, arg, q) { location.hash = U.hash(route, arg, q); };
 
@@ -790,7 +793,7 @@
     });
     navInit();
     window.addEventListener('hashchange', onHash);
-    var first = DP.startPage();   // the page the site opens on (Settings, or the tick on My Page)
+    var first = DP.starItem(DP.startStar()).h;
     if ((!location.hash || location.hash === '#' || location.hash === '#/') && first !== 'home') { try { history.replaceState(null, '', '#/' + first); } catch (e) { location.hash = '#/' + first; } }
     if (DP.noteOld) DP.noteOld();     // before noteVisit: has this device been here before the new menu?
     if (DP.noteVisit) DP.noteVisit(); // before the first render: "since your last visit" needs the previous visit's time

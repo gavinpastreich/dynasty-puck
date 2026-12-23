@@ -2,7 +2,7 @@
   "pages": {
     "player": {"n":328,"w":0.36,"max":0.17,"lay":2,"kb":0,"cls":0},
     "home": {"n":539,"w":5.66,"max":1.53,"lay":6,"kb":0,"cls":0},
-    "team": {"n":2877,"w":12.7,"max":0.98,"lay":20,"kb":0,"cls":0},
+    "team": {"n":790,"w":2.33,"max":0.88,"lay":6,"kb":0,"cls":0},
     "players": {"n":1148,"w":1.81,"max":0.57,"lay":6,"kb":0,"cls":0},
     "fa": {"n":1227,"w":15.3,"max":1.1,"lay":18,"kb":0,"cls":0},
     "compare": {"n":1278,"w":0.61,"max":0.39,"lay":2,"kb":0,"cls":0},
@@ -69,11 +69,11 @@
     "power?at=pw-luck": {"n":1425,"w":2.86,"max":0.63,"lay":4,"kb":0,"cls":0},
     "race?at=rc-whatif": {"n":1222,"w":1.77,"max":0.62,"lay":4,"kb":0,"cls":0.015},
     "deadline?at=dl-path": {"n":1146,"w":1.57,"max":0.56,"lay":5,"kb":0,"cls":0},
-    "team/ROO?view=season": {"n":2885,"w":5.4,"max":1.14,"lay":8,"kb":0,"cls":0},
-    "team/ROO?view=strat": {"n":2874,"w":6,"max":0.99,"lay":11,"kb":0,"cls":0},
-    "team/ROO?view=roster": {"n":2856,"w":6.48,"max":0.85,"lay":10,"kb":0,"cls":0},
+    "team/ROO?view=season": {"n":1384,"w":5.4,"max":1.14,"lay":8,"kb":0,"cls":0},
+    "team/ROO?view=strat": {"n":762,"w":3.35,"max":0.63,"lay":7,"kb":0,"cls":0},
+    "team/ROO?view=roster": {"n":1378,"w":2.32,"max":0.8,"lay":7,"kb":0,"cls":0},
     "player/*05w9c*": {"n":2269,"w":3.4,"max":1.13,"lay":5,"kb":0,"cls":0},
     "player/*0457k*": {"n":1611,"w":2.04,"max":0.56,"lay":5,"kb":0,"cls":0},
     "first load: home": {"n":534,"w":11.3,"max":4.74,"lay":0,"kb":5200,"cls":0,"first":6.65},
-    "first load: team/ROO": {"n":2847,"w":23.99,"max":6.13,"lay":10,"kb":5812,"cls":0,"first":8.18}
+    "first load: team/ROO": {"n":1352,"w":11.08,"max":6.13,"lay":0,"kb":5797,"cls":0,"first":8.18}
   } }

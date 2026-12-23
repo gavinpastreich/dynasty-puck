@@ -3605,21 +3605,47 @@ their addresses are.
 - **A sortable list** (`DP.tset.sorter(ul, moved)`): arrows, dragging and focus, for the Columns panel and Settings → Favorites.
 - Pressing a star in the menu or bar whose address is already open brings its view back as it was starred (a tab or a table
   can have changed since without a new address); a page that draws its own heading again gets its star back (`DP.starMark`).
+- "The site opens on" (`dp_startPage`) can be a starred view too: `DP.startStar()` gives it as a star, `DP.startPage()` just its page. An older
+  copy of the site opens the Dashboard then.
 - **Check**: `stars_check.js`.
 
-## The Dashboard your way (2026-12-23)
+## A page your way: the Dashboard and the Team Hub (2026-12-23)
 
-`assets/js/dash.js` (`DP.dash`), kept in `dp_dash`: `{ o: the cards' order, h: the cards put away }`, nothing while it is as it
-comes. `pages-overview.js` fills `C[key]` with each card's HTML and `D.html()` puts them in order; `#/home?arrange=1` shows
-the cards cut to their top with arrows, a handle and Hide.
-- **Ask `DP.dash.on(key)` before working anything out for a card**, also in what runs after the draw. Your week's card reads
+`assets/js/dash.js`. A page declares its cards once, `DP.dash.page(route, { key, name, cards })`, or `views: [[view, name, cards], …]` for a
+page in `ui.views`, and gets the whole thing: arrows, dragging, Hide, Done, undo, Back to normal, its line in Settings and its place in a
+setup taken along (`DP.SETUP`, one key a page). Kept as `{ o: the cards' order, h: the cards put away }`, nothing while it is as it comes:
+`dp_dash` for the Dashboard, `dp_dash_team` for the Team Hub with one of those per view, `{ season: { o, h } }`, the same for all 14 teams.
+`?arrange=1` shows the cards cut to their top with arrows, a handle and Hide; with views it is the open one's (`&view=`).
+- **Ask `P.on(key, view)` before working anything out for a card**, also in what runs after the draw. The Dashboard's your-week card reads
   every matchup's odds for its goalie line and the stakes, so without the league board they still come a matchup per turn.
-- **A new card**: a line in `ALL` at its normal place, `if (on('key')) C.key = …`. Somebody who arranged the page before gets
-  it after the card it follows normally (`DP.tset.order`, the columns' rule).
-- Not cards: "What needs me today" (always first), the note about the new look, the tour's invitation (`pin`: under your week,
-  or first when that is hidden).
-- Settings has the link, the names of what is hidden and a reset; `dash` is in `DP.SETUP`.
-- **Check**: `dash_check.js`.
+- **A new card**: a line at its normal place in the page's declaration (`HOME`, `HUB` in pages-overview.js), then `if (on('key')) C.key = …` on
+  the Dashboard, or `CARD.key` (its HTML, `''` when there is nothing in it) and, for what goes in afterwards, `FILL.key` on the Team Hub.
+  Somebody who arranged the page before gets it after the card it follows normally (`DP.tset.order`, the columns' rule).
+- **A new page**: declare it, put `P.edit(…)` in place of its cards when `q.arrange` is set, `P.html(…)` or `P.keys()` + `P.foot()` otherwise,
+  then `P.wire(…)`; add `arrange` to `DROP` in stars.js.
+- Not cards: "What needs me today" (always first), the note about the new look, the tour's invitation (`pin`: under your week, or first when
+  that is hidden); on the Team Hub also the header, the tabs and the six numbers, which belong to all four views.
+- `DP.dash.pair(grid)`: a half-width card left without a neighbor takes the whole row (`.dz-w`).
+- **Checks**: `dash_check.js`, `hub_check.js`.
+
+## The Team Hub builds only the open view (2026-12-23)
+
+Its four views used to be built in one go and hidden with CSS. Now `build(view)` in `DP.pages.team` makes a view's cards when its tab is first
+opened, and they stay for the rest of the visit. The text and the HTML of every card were compared before and after: 14 teams, four views, as
+one's own page and as somebody else's, no difference.
+- **A card is only in the document once its view has been opened.** A link to one goes through `ui.bring(id)` (at=, "What needs me today"): it
+  asks the page (`main._bring(id)`), which builds the view, and opens its tab. A card its reader has put away is there for that visit and says
+  so. A check that reads all four views opens the tabs first (agree_check.js).
+- The category profile is in two views and is built for each, with an id of its own in Season (`tj-cats-season`).
+- On paper only the open view prints, as before.
+- `U.dataFile(src, done)` (util.js): a data file several cards ask for at the same time is fetched and run once. The Season view asked for each
+  week's file twice and for data/values.js up to three times. Use it for new files.
+- Speed, script and layout time until every card is filled in (middle of five runs, old and new code on the same machine): opened on This
+  week 664 → 182 ms, on Season 753 → 641 ms, another team's Season 364 → 276 ms. **The first tap on Season after This week costs more
+  than before, 211 → 436 ms**: its work is done then and no longer up front (the two together 875 → 618 ms). Elements on the page 2,900 →
+  760 to 1,380; This week no longer fetches the finished weeks' files. `speed_check.js` can stop before the last Season card is
+  filled in, so its number for that view swings (2 to 12 units); measure it to the last card before saying it got faster or slower. Its work
+  budget is still the old one (5.4, up to 9.6; 6.8 in a full run).
 
 ## Draft day (staging, December 23, 2026)
 
