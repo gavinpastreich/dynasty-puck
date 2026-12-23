@@ -35,6 +35,12 @@ E.teams.forEach((t) => {
   ok(U.fxLabel('2027 R1 (constructor)') === '2027 R1 (constructor)' && U.fxLabel('2027 R1 (Nobody HC)') === '2027 R1 (Nobody HC)', 'a team nobody knows stays as it is written');
 }
 
+// a number's minus is one sign on every page: the "-" of U.fmt and U.m ("−" stands between two things in a formula)
+{
+  const D = path.join(ROOT, 'assets/js'), odd = []; fs.readdirSync(D).filter((f) => /\.js$/.test(f) && !/^fx-/.test(f)).forEach((f) => fs.readFileSync(path.join(D, f), 'utf8').split('\n').forEach((l, i) => { if (/'−'|>−'|[\s'">(]−\$?\d/.test(l.replace(/\/\/ .*$/, ''))) odd.push(f + ':' + (i + 1)); }));
+  ok(!odd.length && U.chg(-2) === '-2' && U.chg(-0.2) === '0', 'one minus sign for numbers: ' + odd.join(', '));
+}
+
 // ---- IR activation check
 const lim = ((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23;
 E.teams.forEach((t) => {
@@ -1138,7 +1144,7 @@ E.teams.slice(0, 4).forEach((t) => {
 
 // ---- Ice time: the page's numbers are the build's minutes per game
 {
-  ok(DP.mmss(18.4) === '18:24' && DP.mmss(2.5) === '2:30' && DP.mmss(-1.5) === '−1:30' && DP.mmss(null) === '–' && DP.mmss(0.999) === '1:00', 'ice time: minutes:seconds');
+  ok(DP.mmss(18.4) === '18:24' && DP.mmss(2.5) === '2:30' && DP.mmss(-1.5) === '-1:30' && DP.mmss(null) === '–' && DP.mmss(0.999) === '1:00', 'ice time: minutes:seconds');
   const R = DP.usageData();
   ok(R.every((x) => !x.p.G && x.p.ytd[0] >= 5), 'ice time: skaters with 5+ GP');
   ok(R.every((x) => near(x.o.toi, x.p.ice[0], 1e-9) && near(x.o.pp, x.p.ice[1], 1e-9) && (x.p.ice.length > 2 ? near(x.o.dS, x.p.ice[0] - x.p.ice[2], 1e-9) && near(x.o.dPp, x.p.ice[1] - x.p.ice[3], 1e-9) : x.o.dS === null) && (x.p.i14 ? near(x.o.d14, x.p.i14[0] - x.p.ice[0], 1e-9) : x.o.d14 === null)), 'ice time: deltas = this season minus last, last 14 days minus the season');

@@ -2015,10 +2015,10 @@
       var leadBy = function (k) { return leads.reduce(function (a, l) { return a + (A.term(S, l.bid) > k ? A.payFor(S, t, l.pid, l.bid) : 0); }, 0); };
       h += '<h3 class="aur-h3">Cap by season</h3><div class="tbl-wrap"><table class="t aur-capt"><thead><tr><th><span class="sr-only">Season</span></th>' + seasons.map(function (k) { return '<th class="num">' + esc(A.season(S, k)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         '<tr><td>Cap</td>' + seasons.map(function (k) { return '<td class="num">' + fm(set.caps[k]) + '</td>'; }).join('') + '</tr>' +
-        (x.cap.adj.some(function (a) { return a; }) ? '<tr><td>Traded cap &amp; adjustments</td>' + seasons.map(function (k) { var a = x.cap.adj[k] || 0; return '<td class="num">' + (a ? (a > 0 ? '+' : '−') + fm(Math.abs(a)) : '–') + '</td>'; }).join('') + '</tr>' : '') +
-        '<tr><td>Contracts' + (x.cap.dead && x.cap.dead.some(function (a) { return a; }) ? ' and dead cap' : '') + '</td>' + seasons.map(function (k) { return '<td class="num">−' + fm(x.cap.com[k] || 0) + '</td>'; }).join('') + '</tr>' +
-        '<tr><td>Won here</td>' + seasons.map(function (k) { var w = sumBy(won, k); return '<td class="num">' + (w ? '−' + fm(w) : '–') + '</td>'; }).join('') + '</tr>' +
-        '<tr><td>Leading now</td>' + seasons.map(function (k) { var l = leadBy(k); return '<td class="num">' + (l ? '−' + fm(l) : '–') + '</td>'; }).join('') + '</tr>' +
+        (x.cap.adj.some(function (a) { return a; }) ? '<tr><td>Traded cap &amp; adjustments</td>' + seasons.map(function (k) { var a = x.cap.adj[k] || 0; return '<td class="num">' + (a ? (a > 0 ? '+' : '-') + fm(Math.abs(a)) : '–') + '</td>'; }).join('') + '</tr>' : '') +
+        '<tr><td>Contracts' + (x.cap.dead && x.cap.dead.some(function (a) { return a; }) ? ' and dead cap' : '') + '</td>' + seasons.map(function (k) { return '<td class="num">-' + fm(x.cap.com[k] || 0) + '</td>'; }).join('') + '</tr>' +
+        '<tr><td>Won here</td>' + seasons.map(function (k) { var w = sumBy(won, k); return '<td class="num">' + (w ? '-' + fm(w) : '–') + '</td>'; }).join('') + '</tr>' +
+        '<tr><td>Leading now</td>' + seasons.map(function (k) { var l = leadBy(k); return '<td class="num">' + (l ? '-' + fm(l) : '–') + '</td>'; }).join('') + '</tr>' +
         '<tr class="aur-room"><td><b>Room left</b></td>' + seasons.map(function (k) { var r = A.seasonRoom(S, t, k); return '<td class="num"><b class="' + (r < 0 ? 'bad' : '') + '">' + fm(r) + '</b></td>'; }).join('') + '</tr>' +
         '</tbody></table></div><p class="small muted">The caps are the auction\'s settings (set up from the league\'s: the NHL cap, projected past next season). ' +
         (set.futureCap === 'block' ? 'A bid that would put the team over a later season\'s cap is refused.' : set.futureCap === 'warn' ? 'A bid that would put the team over a later season\'s cap is allowed, with a warning.' : '') + '</p>';

@@ -130,7 +130,7 @@
   DP.oppPct = function (x, lowGood) {
     if (x === null || x === undefined) return '<span class="faint">–</span>';
     var d = (x - 1) * 100, r = Math.round(d), cls = Math.abs(d) < 2 ? 'muted' : ((d > 0) !== !!lowGood ? 'good' : 'bad');
-    return '<span class="' + cls + '">' + (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + '%</span>';
+    return '<span class="' + cls + '">' + (r > 0 ? '+' : r < 0 ? '-' : '±') + Math.abs(r) + '%</span>';
   };
   // his share of his team's games when it is low (p.av from the build): "· 44%" after the games count
   // goalies: most play about half their team's games, so only a backup-level share (under 40%) is flagged
@@ -151,7 +151,7 @@
     var k = g && g.k; if (!k || !g.N) return '';
     var sc = p.G ? DP.gOpp(k) : (k.SOG + k.Hit + k.Blk + 2 * k.G) / 5, d = sc - 1;
     if (Math.abs(d) < 0.03) return '';
-    var f = function (x) { var r = Math.round((x - 1) * 100); return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + '%'; };
+    var f = function (x) { var r = Math.round((x - 1) * 100); return (r > 0 ? '+' : r < 0 ? '-' : '±') + Math.abs(r) + '%'; };
     var tip = (d > 0 ? 'Soft' : 'Tough') + ' opponents this week vs his usual schedule: ' + (p.G
       ? 'they score ' + f(k.GF) + ' and shoot ' + f(k.SF) + (DP.oppHasW() ? '; goalies facing them win ' + f(k.W || 1) : '')
       : 'they allow shots ' + f(k.SOG) + ', goals ' + f(k.G) + ', hits ' + f(k.Hit) + ', blocks ' + f(k.Blk));
