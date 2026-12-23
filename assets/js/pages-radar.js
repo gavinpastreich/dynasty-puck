@@ -146,7 +146,7 @@
       var rows = V.rows, n7 = wire(rows).filter(function (g) { return R && g.it.d >= R.dates[R.ref[1]]; }).length;
       var okSrc = R ? R.sources.filter(function (s) { return s.ok; }).length : 0;
       var h = '<div class="page-head"><h1>' + ui.icon('radar') + 'Prospect Radar</h1><p class="sub">' + rows.length + ' prospects on one scale: rostered MNR players, unowned players 22 or under, and ' + DP.yr(0) + ' NHL draft picks Fantrax hasn\'t added yet. ' +
-        'Re-scored every night from this season\'s games in every league; headlines from NHL.com and ' + (R ? R.sources.length - 1 + ' ' : '') + 'public feeds.' +
+        'Scored again every night from this season\'s games in every league.' +
         (R ? ' History since ' + esc(day(R.dates[0])) + ', scored with today\'s model.' : '') + '</p></div>';
       if (!R) h += '<div class="callout warn">The nightly history and headlines (data/radar.js) didn\'t load, so trends and news are empty. Rankings below come straight from the model.</div>';
       else if (R.stale) h += '<div class="callout warn">The prospect model changed since the history was built, so older ranks are not fully comparable until it is rebuilt.</div>';
@@ -197,7 +197,7 @@
     var un = V.rows.filter(function (r) { return inScope(r, 'fa'); }).slice(0, 8), ny = V.rows.filter(function (r) { return !r.x.owned && !r.x.inPool; }).slice(0, 5);
     h += '<div class="card"><h2>Best unowned prospects</h2><div class="hint">Free agents in Fantrax\'s player pool, valued as if a team held them on an MNR deal.</div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th class="num">#</th><th>Player</th><th class="no-ph">Pos</th><th class="num" title="Dynasty value as a prospect on a $0 minors contract, with a whole season counted: one scale for every prospect, owned or not">Stock</th><th>' + DP.sy(0) + '</th></tr></thead><tbody>' +
-      un.map(function (r, i) { return '<tr class="' + ui.xm(i, 5) + '"><td class="num">' + r.rank + '</td><td class="cw-n">' + nameHtml(r) + (r.p.dr ? ' <span class="faint small">#' + r.p.dr[2] + ' in ' + r.p.dr[0] + '</span>' : '') + '</td><td class="no-ph">' + ui.pos(r.p) + '</td><td class="num"><b>' + U.fmt(r.stock, 1) + '</b></td><td class="small cw-s">' + (r.lines[0] ? esc(lineTxt(r.p, r.lines[0])) : '–') + '</td></tr>'; }).join('') +
+      un.map(function (r, i) { return '<tr class="' + ui.xm(i, 5) + '"><td class="num">' + r.rank + '</td><td class="cw-n">' + nameHtml(r) + (r.p.dr ? ' <span class="faint small">#' + r.p.dr[2] + ' in ' + r.p.dr[0] + '</span>' : '') + '</td><td class="no-ph">' + ui.pos(r.p) + '</td><td class="num"><b>' + U.fmt(r.stock, 1) + '</b></td><td class="small cw-s">' + (r.lines[0] ? esc(lineTxt(r.p, r.lines[0])).replace(/\S+$/, '<span class="nw">$&</span>') : '–') + '</td></tr>'; }).join('') +
       '</tbody></table></div>' + ui.xmore(un.length, 5) + '<p class="small"><a href="' + U.hash('radar', null, { tab: 'rank', scope: 'fa' }) + '">All free-agent prospects →</a></p>' +
       (ny.length ? '<p class="small u-mb0" id="rd-ny"><b>Not in Fantrax yet</b>, so nobody can add them (' + DP.yr(0) + ' NHL draft picks, names for the next rookie draft): ' + ny.map(function (r) { return nameHtml(r, 1) + ' <span class="faint">#' + r.rank + '</span>'; }).join(', ') + '. <a href="' + U.hash('radar', null, { tab: 'rank', scope: 'un' }) + '">All unowned →</a></p>' : '') + '</div>';
     var latest = wire(rows).slice(0, 8);
