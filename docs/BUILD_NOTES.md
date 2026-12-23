@@ -4098,3 +4098,15 @@ finished weeks (`calib_days.js`) have no games in progress.
   tokens and the money kept for open spots are as always.
 - With `end: 1` the auction ends at the tick that finds nobody up: log `{k: 'end', x: 'the last players are sold'}` (the commissioner's own `cm.end` logs `cm: 1`); not while paused.
   A player taken down counts as gone. `cm.reopenAuction` keeps it on with `end: 0`. Taken back in turns mode, the team that was on the clock is on it again.
+
+## What the checks would not notice (2026-12-23)
+- `node tools/test/mutate.js engine|auction` plants one small bug at a time in a copy of `engine.js` or `auction-core.js` (a `<` for a `<=`, a dropped
+  term, the next season's index, a missing roster test), runs the quick node checks and lists the bugs every one of them let through. By hand, not in
+  `all.js`: 1 to 30 seconds a bug. After a bigger change in either file: `--fn='^E\.theFunction$' --n=0` tries every bug it can think of there.
+- A survivor is a hole only if somebody could see the difference. For a hole, work the answer out a second way (by hand, or by trying every
+  possibility) on made-up data, not from the engine's own functions: checks of the kind "the sum equals the engine's parts" let most of them through.
+- That is what the "by hand" blocks at the end of `check_trade.js` and `check_auction_core.js` are. They swap settings, rosters or the schedule for made-up
+  ones and put them back in a `finally`. They have to pass on any date: run them with a made-up one after changing them (after the deadline, in the
+  playoffs, in summer).
+- Fantrax's order of teams level in category win %: in 53 different standings we saved, the team with more category wins was first every time; with the same
+  wins too, the order changed from night to night.
