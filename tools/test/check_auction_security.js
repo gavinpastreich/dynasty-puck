@@ -125,6 +125,14 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok((await call('GET', '/api/log?after=0', tok.T3)).text.indexOf('sent after the sign-out') < 0, '... and it isn\'t in the history');
   }
 
+  // ---- the exports: a name or reason that starts like a formula is text in Google Sheets and Excel, not a formula
+  {
+    const rows = [['=HYPERLINK("https://evil.example","x")', '+1+1', '-2+3', '@SUM(A1)', '\t=1+1', '-1.50', '+3', 'Player 5', '=1', -2.5]];
+    const csv = A.toCsv(rows), tsv = A.toTsv(rows), starts = tsv.trim().split('\t').map((x) => x.charAt(0));
+    ok(/^"'=HYPERLINK/.test(csv) && csv.indexOf(",'+1+1,'-2+3,'@SUM(A1),") > 0, 'CSV: ' + csv.trim());
+    ok(starts.every((c, i) => /[=@]/.test(c) === false && (!/[+-]/.test(c) || i === 5 || i === 6 || i === 9)) && /\t-1\.50\t\+3\tPlayer 5\t/.test(tsv), 'copied for Google Sheets: numbers as they were, formulas as text: ' + tsv.trim());
+  }
+
   await kill();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction security: ' + pass + ' checks passed, ' + fail + ' failed');

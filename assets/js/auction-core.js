@@ -1378,10 +1378,12 @@
         pay: d.pay, term: d.term, first: S.settings.firstSeason, last: A.thru(S, d.term), soldAt: d.soldAt, nomBy: d.nomBy ? nameOf(S, d.nomBy) : 'commissioner', bids: d.n || 0, cm: !!d.cm };
     });
   };
-  var cell = function (x) { x = x == null ? '' : String(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  // a name or reason that starts like a formula goes out as text (a leading '), numbers as they are
+  var text = function (x) { x = x == null ? '' : String(x); return /^[=+@\t\r-]./.test(x) && !/^[+-]?[\d.,]+%?$/.test(x) ? "'" + x : x; };
+  var cell = function (x) { x = text(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
   A.toCsv = function (rows) { return rows.map(function (r) { return r.map(cell).join(','); }).join('\n') + '\n'; };
   // tab-separated, for pasting into Google Sheets or Excel (tabs and line breaks inside a cell become spaces)
-  A.toTsv = function (rows) { return rows.map(function (r) { return r.map(function (x) { return String(x == null ? '' : x).replace(/[\t\r\n]+/g, ' '); }).join('\t'); }).join('\n') + '\n'; };
+  A.toTsv = function (rows) { return rows.map(function (r) { return r.map(function (x) { return text(x).replace(/[\t\r\n]+/g, ' '); }).join('\t'); }).join('\n') + '\n'; };
   A.resultsRows = function (S) {
     var rows = [['Sale', 'Player', 'Pos', 'NHL team', 'Fantasy team', 'Winning bid ($M)', 'Hometown discount', 'Pays ($M)', 'Years', 'Contract', 'First season', 'Last season', 'Sold at (UTC)', 'Nominated by', 'Bids']];
     A.results(S).forEach(function (r) {
