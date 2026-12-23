@@ -8,6 +8,7 @@
 // 4. the site itself is out of order (an error page from GitHub): the saved copy too; a browser that can't open its saved
 //    files at all: straight from the internet
 // 5. the connection is back: tonight's numbers right away
+// 6. a part of the site that came with the second try is kept under the name the next visit asks for
 'use strict';
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), kit = require('./ask_kit');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
@@ -59,6 +60,8 @@ const server = http.createServer((q, r) => {
   cut('sick'); await p.goto(AT + '?sick#/rules').catch(() => 0); await p.goto(AT + '#/standings').catch(() => 0); ok(await up(15000) && /Standings/.test(await h1()), 'the site answers with an error: the saved copy opens', await p.evaluate(() => document.body.innerText.slice(0, 60)));
   { const on = {}, w = { self: { addEventListener: (k, f) => { on[k] = f; }, location: { origin: 'https://x.y' } }, caches: { open: () => Promise.reject(new Error('UnknownError')) }, fetch: () => Promise.resolve('from the internet'), URL, setTimeout, clearTimeout, Promise }; require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), w);
     const a = await new Promise((f) => on.fetch({ request: { method: 'GET', url: 'https://x.y/a.js' }, respondWith: (x) => x.then(f, (e) => f(e.message)) })); ok(a === 'from the internet', 'a browser that can\'t open its saved files still gets the site', a); }
+  { const on = {}, had = new Map([['https://x.y/assets/rest.min.js?v=old', 1]]), nm = (r) => r.url || r, w = { self: { addEventListener: (k, f) => { on[k] = f; }, location: { origin: 'https://x.y' } }, caches: { open: () => Promise.resolve({ put: async (r, x) => { had.set(nm(r), x); }, match: async (r) => had.get(nm(r)), keys: async () => [...had.keys()].map((url) => ({ url })), delete: async (r) => had.delete(nm(r)) }) }, fetch: () => Promise.resolve({ ok: true, status: 200, type: 'basic', clone: () => 'code' }), URL, setTimeout, clearTimeout, Promise }; require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), w);
+    await new Promise((f) => on.fetch({ request: { method: 'GET', url: 'https://x.y/assets/rest.min.js?v=new&try=1' }, respondWith: (x) => x.then(f, f) })); await new Promise((f) => setTimeout(f, 50)); ok([...had.keys()].join() === 'https://x.y/assets/rest.min.js?v=new', 'a part that came with the second try is kept under its own name, for the next visit', [...had.keys()]); }
   S.built = '2031-01-02T03:04:05Z'; cut('up'); await p.reload(); await up(); ok(await p.evaluate(() => DP.meta.built) === S.built, 'the connection is back: tonight\'s numbers right away', await p.evaluate(() => DP.meta.built));
   await browser.close(); server.closeAllConnections(); server.close(); fs.rmSync(D, { recursive: true, force: true, maxRetries: 4 });
   console.log((n - bad) + '/' + n + ' offline checks passed in ' + Math.round((Date.now() - t0) / 1000) + ' s'); process.exit(bad ? 1 : 0);
