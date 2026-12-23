@@ -128,6 +128,21 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(/Nothing differs/.test(says), 'right after setup, HQ and the auction match: ' + says.split('\n').filter(Boolean)[1].slice(0, 60));
   await cm.click('#aur-syk'); await cm.waitForSelector('#aur-syk', { state: 'hidden' });
   ok(await cm.evaluate((id) => DP.AU.v.calls.find((c) => c.id === id).pick === 0, c2.id), 'bringing them in anyway keeps the calls already made');
+  // a budget set by hand, then HQ's own number for that team moves (a salary traded away) and its cap number with it: every
+  // budget before and after is shown first, and comes out as shown
+  const hb = await cm.evaluate(async () => { const v = DP.AU.v, t = v.teams[3], u = v.teams[4], b = t.budget - 300; await DP.AU.act({ type: 'cm.team', team: t.t, budget: b });
+    const real = DP.AU.hqSetup; DP.AU.hqSetup = (o) => { const x = real(o); x.teams.find((y) => y.t === t.t).cap.com[0] -= 250; x.teams.find((y) => y.t === u.t).spots -= 1; x.settings.caps[0] += 150; return x; }; return { t: t.t, u: u.t, b, ub: u.budget, us: u.spots, n: v.teams.length }; });
+  await cm.click('[data-cm=sync]'); await cm.waitForSelector('#aur-syt');
+  const syt = () => cm.evaluate(() => [...document.querySelectorAll('#aur-syt tbody tr')].map((r) => [r.dataset.t].concat([...r.cells].slice(1).map((c) => c.textContent.trim()))));
+  const M = (x) => '$' + (x / 100).toFixed(x % 10 ? 2 : 1) + 'M', s1 = await syt();
+  ok(JSON.stringify(s1) === JSON.stringify([[hb.t, M(hb.b), M(hb.b + 250), s1[0][3]], [hb.u, M(hb.ub), 'same', hb.us + ' → ' + (hb.us - 1)]]) && /Set by hand, and it moves/.test(await cm.locator('#aur-syt').innerText()), 'bringing in HQ\'s changes shows every budget and open spot it moves, a hand-set one named ' + JSON.stringify(s1));
+  await cm.check('#aur-syc'); const s2 = await syt();
+  ok(s2.length === hb.n && s2.find((r) => r[0] === hb.t)[2] === M(hb.b + 400), '... and with HQ\'s new cap ticked, every team\'s');
+  await cm.setViewportSize({ width: 390, height: 844 }); const syw = await cm.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); await cm.setViewportSize({ width: 1280, height: 900 }); ok(syw[0] <= syw[1] + 1, '... and it fits a phone ' + syw);
+  await cm.click('#aur-syk'); await cm.waitForSelector('#aur-syk', { state: 'hidden' });
+  const s3 = await cm.evaluate((x) => { const g = (t) => DP.AU.v.teams.find((y) => y.t === t); return [g(x.t).budget, g(x.u).budget, g(x.u).spots]; }, hb);
+  ok(s3.join() === [hb.b + 400, hb.ub + 150, hb.us - 1].join(), '... and they come out as shown ' + s3);
+  await cm.evaluate(async (x) => { const v = DP.AU.v; await DP.AU.act({ type: 'cm.settings', patch: { caps: v.settings.caps.map((c, i) => (i ? c : c - 150)) } }); await DP.AU.act({ type: 'cm.team', team: x.t, budget: x.b + 300 }); await DP.AU.act({ type: 'cm.team', team: x.u, spots: x.us }); }, hb);
 
   // ---- the queue: private, and it works with the page closed
   await a.waitForSelector('#aur-nom [data-q]');
