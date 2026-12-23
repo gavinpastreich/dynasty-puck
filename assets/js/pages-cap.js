@@ -31,7 +31,7 @@
     }
     h += '<div class="u-mt card"><h3>Next contract decision · ' + esc(yr(d.y)) + '</h3>';
     if (d.why === 'age') {
-      h += '<p class="small">Turns 27 before June 30, ' + (E.Y0 + d.y) + ', so there are no RFA rights: he goes to the UFA auction.</p>';
+      h += '<p class="small">He is 27 or older on June 30, ' + (E.Y0 + d.y) + ', so there are no RFA rights: he goes to the UFA auction.</p>';
     } else {
       h += '<div class="hint">' + (d.kind === 'elcUp' ? 'ELC expires. League options: 2y $2.5M, 3y $4.0M, 4y $5.5M, 5y $7.0M, 6y $9.0M, one more ELC year at $1.75M (then UFA), or release.'
         : d.kind === 'rfa' ? 'RFA contract is up and he is under 27 on June 30: re-sign 2-6 years at 1.5x (2-4 yrs) or 1.75x (5-6 yrs) of the base; the base can\'t drop. Other teams can make offer sheets (offers or trade packages for his rights; no set compensation).'
@@ -65,7 +65,7 @@
       var V = ui.views([['cap', 'Cap space'], ['tools', 'Calculators & dead cap']], hsh.q.view, 'capView', 'Contracts & Cap views');
       h += V.html;
       h += '<div class="card flush" data-tv="cap"><h2>League cap table</h2><div class="hint">Committed salary, and what is left under the cap in the column\'s heading. Red = over it. IR and Minors slots don\'t count this season (the amount is under it). ⇄ = a team that traded cap space, so its own cap differs. Click a team for its chart.</div><div id="cap-league" class="u-pad"></div>' +
-        '<details class="fine u-pad u-padb"><summary>Where the caps and salaries come from</summary><p>' + esc(DP.meta.capNote || '') + ' ' + DP.sy(0) + ' salaries from Fantrax, later seasons from the contract sheet. Contract types: BID, RFA1, ELC1 ($1.5M), MNR ($0), FA. A dropped contract leaves 50% dead cap for each remaining year.</p></details></div>';
+        '<details class="fine u-pad u-padb"><summary>Where the caps and salaries come from</summary><p>' + esc(DP.meta.capNote || '') + ' ' + DP.sy(0) + ' salaries from Fantrax, later seasons from the contract sheet. Contract types: BID, RFA1, ELC1 ($1.5M), MNR ($0), FA. A dropped BID, RFA1 or ELC contract leaves ' + Math.round(E.RULES.deadCapPct * 100) + '% dead cap for each remaining year; dropping an FA contract is free.</p></details></div>';
       h += '<div class="u-mt grid g2"><div class="card span2" data-tv="cap"><h2>Team cap by season</h2><div class="controls"><label>Team ' + ui.teamSelect('cap-team', t) + '</label></div><div id="cap-chart"></div></div>';
       h += '<div class="card" data-tv="tools"><h2>Contract option calculator</h2><div class="hint">Pick a player to see every option at his next decision (ELC up, RFA re-sign, or auction) with the model\'s pick. Or price an auction-contract RFA by salary with the league formula (1yr S+1, 2yr 1.5S+1, 3yr 1.5S+2, 4yr 1.5S+3, 5yr 1.75S+4, 6yr 1.75S+5).</div>' +
         '<div class="controls"><label>Salary $M <input type="number" id="ext-s" step="0.1" min="0" value="3.0"></label><label>Formula <select id="ext-scale"><option value="ext2026">League formula (+$1M, summer 2026)</option><option value="ext2027">Sheet 2027 tab (+$1.5M)</option></select></label></div>' +
