@@ -138,6 +138,9 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   r = await at(Y1 + '-07-15T15:00:00Z', { status: 'live', left: 0 }); ok(r[1] === '#/auction-room', 'while it runs: ' + r[0], r);
   r = await at(Y1 + '-07-25T15:00:00Z', { status: 'done', left: 0 }); ok(/auction-plan/.test(r[1]), 'after it: ' + r[0], r);
   await go('fa'); const rise = await page.locator('#fa-rise').textContent().catch(() => ''); ok(/Free agents who finished \d{4}-\d\d on the rise/.test(rise) && /when the season ended/.test(rise) && !/recent promotions/.test(rise), 'Free Agents in the summer: the list says it is how the season ended', rise.slice(0, 200));
+  await go('player/' + await page.evaluate(() => encodeURIComponent(DP.E.P.filter((p) => p.pre && p.nt26 && typeof p.av === 'number' && !DP.offNhl(p)).sort((a, b) => b.DV - a.DV)[0].id)));
+  const pt = (await page.locator('#main').innerText()).replace(/\s+/g, ' ');
+  ok(/Next 7 days no games/.test(pt) && !/games left \(|Playoff final \(\d/.test(pt), 'a player in the summer: no games left to share out, none counted for the finished final', (/.{0,80}(games left|Playoff final \().{0,60}/.exec(pt) || [pt.slice(0, 200)])[0]);
   await at(null);
   const out = sent.filter((u) => !/^https:\/\/assets\.nhle\.com\/mugs\/\S+ $|\/api\/hello $/.test(u));   // (nor does asking whether there is an auction server: nothing goes with it)
   ok(!out.length, 'nothing about any of it was sent anywhere', out.slice(0, 3));
