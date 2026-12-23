@@ -69,7 +69,7 @@
     var p = DP.E.byId[id]; if (!p) return;
     var b = bg(), m = b.querySelector('.modal'), was = b.classList.contains('qv') && b.classList.contains('open');
     unpanel(); b.classList.add('qv'); b.classList.toggle('qv-in', !was);
-    swipe(m); base(DP.quickHtml(p)); m.scrollTop = 0;
+    swipe(m); base(DP.quickHtml(p) + (DP.trailBar ? DP.trailBar(p) : '')); m.scrollTop = 0;
     if (DP.fillWhy) DP.fillWhy(m);
     if (DP.noteRecent) DP.noteRecent(p.id);
   };

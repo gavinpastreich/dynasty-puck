@@ -24,6 +24,7 @@ const G = {
     'speed_check',
     ...parts('interact_check', 4, 'buttons'),
     'chat_check',
+    'step_check',
     'links_check',
     'agree_check',
     'tables_check',
@@ -71,6 +72,8 @@ names.forEach((n) => (G[n] || [n]).forEach((j) => {
   if (!fs.existsSync(path.join(__dirname, file(a[0])))) { if (G[n]) return; console.error('No check called ' + a[0]); process.exit(2); }   // (a group's check that this branch doesn't have)
   jobs.push({ name: a[0], args: a[1] || [], w: a[2] || 1, say: a[3] || a[0].replace(/\.py$/, '') + (a[1] && a[1].length ? ' ' + a[1].join(' ') : ''), env: a[4] || {} });
 }));
+// (its slowed-down phone is a setting only Chromium has)
+if (opt('browser') && opt('browser') !== 'chromium') for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].name === 'speed_check') { jobs.splice(i, 1); console.log('– speed_check left out: Chromium only'); }
 if (opt('part')) { const [i, n] = opt('part').split('/').map(Number); jobs.splice(0, jobs.length, ...jobs.filter((_, k) => k % n === i - 1)); }
 if (arg.includes('--list')) { jobs.forEach((j) => console.log(j.say)); process.exit(0); }
 if (!jobs.length) process.exit(0);

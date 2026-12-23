@@ -531,7 +531,7 @@
   function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); }, 500); }
   DP.focusScrollers = focusScrollers;
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
-    new MutationObserver(function (ms) { clampHints(); foldCards(); headIcon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
+    new MutationObserver(function (ms) { clampHints(); foldCards(); headIcon(); if (DP.steppers) DP.steppers(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
       .observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', focusScrollersSoon);
   }

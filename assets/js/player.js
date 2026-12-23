@@ -419,7 +419,7 @@
       if (!p) { el.innerHTML = '<div class="page-head"><h1>Player</h1></div><div class="callout bad">Player not found. <a href="#/players">Browse all players →</a></div>'; return; }
       document.title = p.n + ' · Dynasty Puck HQ';
       if (DP.noteRecent) DP.noteRecent(p.id);
-      el.innerHTML = '<p><a href="#/players">← Players</a></p>' + DP.playerHtml(p, true) + (DP.radarBrief ? DP.radarBrief(p) : '') + (p.gm ? '<div class="u-mt card"><h2>Trade market</h2><div id="p-market"><p class="muted small">Pricing him for every team…</p></div></div>' : '');
+      el.innerHTML = '<p><a href="#/players">← Players</a></p>' + (DP.trailBar ? DP.trailBar(p) : '') + DP.playerHtml(p, true) + (DP.radarBrief ? DP.radarBrief(p) : '') + (p.gm ? '<div class="u-mt card"><h2>Trade market</h2><div id="p-market"><p class="muted small">Pricing him for every team…</p></div></div>' : '');
       if (p.gm) setTimeout(function () { market(p, U.qs('#p-market', el)); }, 30);
       similarCard(p, el);
       if (DP.compsCard) DP.compsCard(p, el);

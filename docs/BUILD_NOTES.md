@@ -3105,6 +3105,11 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   objects the page already has, `DP.chat.card(spec)` turns any `DP.shareCard` picture's rows into text (give the picture its own with `spec.chat`),
   `DP.chat.btn(kind, arg)` is the button and `DP.chat.make[kind]` the page's own text for it. Team names, never codes; a player's link has `%2A` for `*`,
   because chats read `*...*` as bold. Test: `tools/test/chat_check.js`.
+- **assets/js/step.js**: one step at a time (plan 9.10). `DP.steppers()` (called by the page observer in app.js) puts a ‹ and a › beside the
+  selects in `LISTS`; the neighbour is by number, because some week lists run newest first. A tap on a player's name remembers the list it was
+  in (its column in a table, else its list or card; only rows on the screen) in sessionStorage `dp_trail`, and `DP.trailBar(p)` draws
+  "‹ name, 3 of 48, name ›" in the quick view and on the player page. The full page steps with `location.replace`, so Back goes to the list.
+  Arrow keys only when nothing else uses them; a sideways swipe on the quick view, never from the screen's edge. Test: `step_check.js`.
 - **assets/js/notes.js**: your own tags and notes on players (plan 9.4), in `dp_notes` on this device only. `DP.notes.tag(p)` gives a
   tag only while it fits who owns him (untouchable / would trade: yours; target / not interested: anyone else's), so a trade never leaves
   an old tag at work. `DP.notes.off(p)` is what every trade idea asks before it offers or suggests a player: the Trade Finder both ways,

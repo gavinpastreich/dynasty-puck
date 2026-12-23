@@ -2170,3 +2170,13 @@ input[aria-invalid=true] { border-color: var(--bad); }
 #set-in { align-items: flex-end; } #set-in label { flex: 1 1 220px; } #set-code { min-width: 0; width: 100%; } #set-qr { max-width: 420px; margin: 0 0 var(--s-3); } .qr { display: block; width: 100%; height: auto; border-radius: var(--r-md); margin-bottom: 6px; }
 @media (max-width: 860px) { .set-g { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .set-l { grid-template-columns: minmax(0, 1fr); } .set-x { grid-column: 1; } .set-c > .seg { display: flex; } .set-c > .seg button { flex: 1 1 auto; min-height: 40px; } .set-c > select { width: 100%; } }
+/* ---------- one step at a time (step.js): ‹ list › for weeks and teams, ‹ 3 of 48 › for the players of a list */
+.stepper { display: inline-flex; align-items: stretch; gap: 4px; max-width: 100%; min-width: 0; } .stepper select { flex: 1 1 auto; min-width: 0; }
+.stepb { flex: none; min-width: 32px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card2, var(--card)); color: var(--ink); font-size: 1.25rem; line-height: 1; cursor: pointer; } .stepb:disabled { opacity: .35; cursor: default; } @media (hover: hover) { .stepb:hover:not(:disabled) { border-color: var(--accent); } }
+.trail { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 var(--s-3); } .trail .btn { flex: 1 1 0; min-width: 0; min-height: 42px; justify-content: flex-start; } .trail .btn[data-trail="1"] { justify-content: flex-end; }
+.tr-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 500; }
+.qv .trail { position: sticky; bottom: 0; margin: var(--s-3) calc(-1 * var(--s-4)) calc(-1 * var(--s-5)); padding: 8px var(--s-4); background: var(--card); border-top: 1px solid var(--line2); }
+@media (max-width: 700px) { .qv .trail { margin-bottom: calc(-1 * (var(--s-4) + env(safe-area-inset-bottom, 0px))); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 600px) {
+  .controls > label:has(> .stepper) { flex: 1 1 100%; flex-flow: column nowrap; align-items: stretch; gap: 3px; font-size: var(--fs-xs); } .stepper { display: flex; } .stepb { min-width: 44px; min-height: 40px; }
+}
