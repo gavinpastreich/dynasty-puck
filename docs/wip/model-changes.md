@@ -162,5 +162,5 @@ estimate, and 1 in 5 for less than half or about double. A $5M estimate means a 
 1. Merge, then let the nightly build run: it redoes the projections, the season simulation, Market Movers and the Prospect
    Radar by itself. By hand: `tools/build_data.py`, `tools/presim.js`, `tools/value_history.js` (about 3 minutes, it re-scores
    every night), `tools/prospect_radar.js`.
-2. In `tools/model_breaks.js`, turn the prepared line on and give it the date of that first build. Without it Market Movers would
-   show the change as if the players had moved.
+2. Nothing by hand for Market Movers: `tools/model_breaks.js` sees the first build with the change, keeps its date in
+   `raw/<season>/values/model_breaks.json` and books the step to the projections, not to the players. All steps: `docs/GO_LIVE.md`.

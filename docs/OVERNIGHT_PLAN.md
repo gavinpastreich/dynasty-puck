@@ -240,7 +240,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - If staging isn't live by mid-January, bring its fixes for deadline night and the playoffs to the live site by hand before January 29 (0e87e22, 015e122, 22eadb7).
 - A level playoff matchup goes to the higher seed on the site. That is an assumption: ask the commissioner before week 25.
 - The first nightly after staging goes live re-scores the whole value history (about 4 minutes longer, once) and then adds the reasons for each player's value (4.5). Look at it by hand.
-- When staging goes live: run `python tools/research/slot_history.py` once on `main` (the graduation check's history, 4.9).
+- Going live, step by step, and the way back: `docs/GO_LIVE.md` (`tools/go_live.sh` runs the graduation check's history, 4.9, too).
 - An arrow key on the closed "Add asset" list adds the next player on the live site; staging opens the list instead.
 - The build could read Draft day's own CSV, so nobody has to make next year's draft file by hand; and after the NHL draft, show which NHL team took each player.
 - Run the random mock auctions for ten minutes each night on GitHub (`check_auction_random.js --secs 600`).

@@ -64,7 +64,8 @@ Bigger changes are built on the branch `claude/happy-lamport-cxojhx` and publish
 Every deploy of the live site (a push to `main`, or the nightly refresh) also rebuilds the preview
 (`tools/assemble_site.sh`); to refresh it on its own, run the "Deploy to GitHub Pages" workflow from the Actions tab.
 The preview has a purple banner, starts from your live settings (team, theme) but saves its own, and is never cached
-for offline use. When a preview is approved, merge the branch into `main` and the live site updates.
+for offline use. How an approved preview becomes the live site, and how to go back: [`GO_LIVE.md`](GO_LIVE.md). While the preview
+branch has nothing the live site doesn't have, `/staging/` simply opens the live site.
 
 ## Changing league settings
 
