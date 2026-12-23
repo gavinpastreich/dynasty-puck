@@ -362,9 +362,13 @@
 
   // ------------------------------------------------------------------ alerts: outbid, won, your turn
   AU.notify = function () { try { return U.store.get('aur_notify', false) && window.Notification && Notification.permission === 'granted'; } catch (e) { return false; } };
+  // what the commissioner announced (the server writes notes of its own in the same place: a new password, a restore)
+  function announced(log) { return log.filter(function (e) { return e.k === 'note' && e.cm && !e.u && !/^(The commissioner gave .+ a new password|Restored from a backup|The auction server|The server|Scheduled to open)/.test(e.x || ''); }); }
   function alerts(pv, v, log) {
-    var me = v.me && v.me.t; if (!me || pv.id !== v.id) return;
-    var msgs = [], lead = {}, up1 = {}, did = {};
+    var me = v.me && v.me.t; if (pv.id !== v.id) return;
+    var said = v.me && v.me.c ? [] : announced(log.filter(function (e) { return e.s > pv.seq; })).map(function (e) { return '📣 Commissioner: ' + e.x; });
+    if (!me) { if (said.length) U.toast(said[said.length - 1], 9000); return; }
+    var msgs = said, lead = {}, up1 = {}, did = {};
     // what the commissioner did since the last look, by lot: an undone bid or a sale taken back isn't "Outbid"
     log.forEach(function (e) { if (e.s > pv.seq && e.l && /^(undo|void|unsold|reopen)$/.test(e.k)) did[e.l] = e; });
     pv.lots.forEach(function (l) { if (l.by === me) lead[l.id] = 1; });
@@ -393,7 +397,7 @@
     if (pv.settings.nomMode === 'turns' && v.settings.nomMode === 'tokens' && v.my && v.my.nq && v.my.nq.on === 'late' && v.my.nq.items.length) msgs.push('📋 There are no more turns, so your queue puts nobody up: choose again under Nomination queue');
     var ck = ['openSecs', 'extSecs', 'extMode', 'extMax'].filter(function (k) { return pv.settings[k] !== v.settings[k]; });
     if (ck.length) msgs.push('⏱ The commissioner changed the clocks: ' + clocksTxt(v.settings));
-    if (v.paused && !pv.paused) msgs.push('Auction paused' + (v.paused.why ? ': ' + v.paused.why : ''));
+    if (v.paused && !pv.paused) msgs.push('Auction paused' + (pauseWhy(v) ? ': ' + pauseWhy(v) : ''));
     if (!v.paused && pv.paused) msgs.push('The auction is running again');
     if (v.status === 'live' && pv.status === 'setup') msgs.push('The auction is open');
     if (v.status === 'done' && pv.status === 'live') msgs.push('The auction is over: every sale is on Results');
@@ -762,6 +766,8 @@
   }
   // the end of the auction: players sold, none up, and no team can open a bid any more
   function noRoom(v, S) { return v.status === 'live' && !v.lots.length && v.done.length > 0 && !v.teams.some(function (x) { return A.canTurn(S, x.t); }); }
+  // why it's paused, unless it's only "Paused by the commissioner", which the pages say anyway
+  function pauseWhy(v) { var w = (v.paused && v.paused.why || '').trim(); return /^paused by the commissioner\.?$/i.test(w) ? '' : w; }
   function barHtml() {
     var c = AU.conn, v = AU.v, S = AU.state(), now = AU.now(), me = AU.me(), h = '';
     if (!c || (c.mode === 'server' && !c.token)) {
@@ -782,6 +788,7 @@
     h += '</div>';
     if (v && AU.testBar) h += AU.testBar(v);
     if (v) h += pwNote();
+    if (v) h += annHtml(v);
     if (!v) return h + (AU.live === 'practice' ? '<div class="callout">No practice auction yet. <a href="#/auction-setup">Start one</a>.</div>' : '');
     // the server can't write its records (a full or failing disk): nothing counts until it can, and it says so
     if (v.disk) h += '<div class="callout bad"><b>The auction server can\'t save right now</b> (since ' + esc(clock(v.disk.since)) + '). Bids and other moves don\'t count until it can, and no lot closes; this goes away when it\'s back. ' + (me.c ? 'Check the server\'s disk space and its log (the Auction-day runbook says how).' : 'Tell the commissioner.') + '</div>';
@@ -789,10 +796,10 @@
       // an outage (or a spell the disk took nothing): the times in the viewer's own time zone (the server's note, kept
       // in the history, says UTC)
       var dk = /disk/.test(v.paused.why || '');
-      var pw = v.paused.back ? (dk ? 'The auction server couldn\'t save to its disk for ' : 'The auction server was down for ') + left(v.paused.back - v.paused.at) + ' (' + when(v.paused.at) + ' to ' + clock(v.paused.back) + ', your time). Clocks stopped when it ' + (dk ? 'began' : 'went down') + '; the commissioner resumes the auction.' : v.paused.why || '';
+      var pw = v.paused.back ? (dk ? 'The auction server couldn\'t save to its disk for ' : 'The auction server was down for ') + left(v.paused.back - v.paused.at) + ' (' + when(v.paused.at) + ' to ' + clock(v.paused.back) + ', your time). Clocks stopped when it ' + (dk ? 'began' : 'went down') + '; the commissioner resumes the auction.' : pauseWhy(v);
       var rb = /^Restored from a backup/.test(pw) && bkAt(pw);   // not the file's name: what it means for the reader
       if (rb) h += '<div class="callout warn"><b>The auction was put back to how it stood ' + esc(when(rb)) + '.</b> Bids, max bids, nominations and sales after that don\'t count: check your lots and maxes. Clocks are stopped; nothing closes until the commissioner resumes it.</div>';
-      else h += '<div class="callout warn"><b>' + (v.paused.auto ? 'Paused automatically.' : 'Paused by the commissioner.') + '</b> ' + esc(pw) + (/clock/i.test(pw) ? '' : ' Clocks are stopped; nothing closes until it resumes.') + '</div>';
+      else h += '<div class="callout warn"><b>' + (v.paused.auto ? 'Paused automatically.' : 'Paused by the commissioner.') + '</b> ' + esc(pw + (!pw || /[.!?]$/.test(pw) ? '' : '.')) + (/clock/i.test(pw) ? '' : ' Clocks are stopped; nothing closes until it resumes.') + '</div>';
     }
     var set = v.settings;
     if (v.status === 'live' && A.asleep(set, now)) h += '<div class="callout"><b>🌙 Overnight pause.</b> Clocks are stopped until ' + esc(A.hhmm(set.sleep.to)) + ' ' + esc(tzName(set.sleep.tz)) + ' time (' + esc(clock(A.wakeAt(set, now))) + ' your time). ' + (set.sleepBids ? 'Bids still count; nothing closes overnight.' : 'Bidding is closed until then.') + '</div>';
@@ -827,6 +834,14 @@
   }
   function shutCalls(v, now) { var set = v.settings; return set.callsWho === 'cm' || !!(set.callsBy && now >= set.callsBy); }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-nocall]'); if (b) { U.store.set('aur_nocall_' + b.dataset.nocall, true); b.closest('.callout').remove(); } });
+  // an announcement stays at the top of every auction page until it's been read (it was one line in the chat, far down on a phone)
+  function annKey(v) { return 'aur_ann_' + v.id; }
+  function annHtml(v) {
+    if (v.me && v.me.c) return '';
+    var seen = U.store.get(annKey(v), 0), L = announced(AU.log).filter(function (e) { return e.at > seen; }).slice(-3);
+    return L.length ? '<div class="callout info aur-ann"><b>📣 From the commissioner:</b> ' + L.map(function (e) { return esc(e.x) + ' <span class="faint small">' + esc(clock(e.at)) + '</span>'; }).join('<br>') + ' <button type="button" class="btn sm" data-annok="' + L[L.length - 1].at + '">Got it</button></div>' : '';
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-annok]'); if (b && AU.v) { U.store.set(annKey(AU.v), +b.dataset.annok); b.closest('.callout').remove(); emit(); } });
   function pageHead(title, sub) { return '<div class="page-head"><h1>' + title + '</h1>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div><div id="aur-bar" aria-live="polite"></div>'; }
 
   // ================================================================== Room: the lots, bidding, nominating, chat
@@ -1618,7 +1633,7 @@
             AU.conn.me = j.me; saveConn(); AU.start();
           });
         } else if (id === 'aur-set') saveSettings(f);
-        else if (id === 'aur-note') { var ni = U.qs('input', f); if (ni.value.trim()) act({ type: 'chat', text: ni.value.trim(), note: true }, 'Announced', U.qs('button', f)).then(function (r) { if (r.ok) ni.value = ''; }); }
+        else if (id === 'aur-note') { var ni = U.qs('input', f); if (ni.value.trim()) act({ type: 'chat', text: ni.value.trim(), note: true }, 'Announced: it\'s at the top of everyone\'s page', U.qs('button', f)).then(function (r) { if (r.ok) ni.value = ''; }); }
         else if (id === 'aur-assign') {
           var pid = U.qs('[name=pid]', f).value, tm = U.qs('[name=team]', f).value, amt = parseM(U.qs('[name=amt]', f).value);
           if (!pid || !tm || !(amt > 0)) { U.toast('Pick a player and a team, and type the price'); return; }
@@ -1635,12 +1650,12 @@
         else if (d.cm === 'clocks') clocksModal();
         else if (d.cm === 'sync') AU.syncModal();
         else if (d.cm === 'pause') { var why = prompt('Why pause? (Everyone sees this.)', 'Short break'); if (why !== null) act({ type: 'cm.pause', why: why || 'Paused by the commissioner' }, 'Paused: clocks stopped', b); }
-        else if (d.cm === 'resume') { var mins = prompt('Resume. Give every lot at least this many minutes on its clock (0 = keep each clock where it was):', '60'); if (mins !== null) act({ type: 'cm.resume', minSecs: Math.max(0, Math.round((parseFloat(mins) || 0) * 60)) }, 'Running again', b); }
+        else if (d.cm === 'resume') { var mins = prompt('Resume.\n\nEvery player who\'s up gets at least this many minutes, so nobody loses one while they come back (0 = each clock goes on where it stopped):', minsFor(v.settings.extSecs || v.settings.openSecs)); if (mins !== null) act({ type: 'cm.resume', minSecs: Math.max(0, Math.round((parseFloat(mins) || 0) * 60)) }, 'Running again', b); }
         else if (d.cm === 'end') { if (confirm('End the auction? Nothing more can be nominated. (You can reopen it.)')) act({ type: 'cm.end' }, 'The auction is over', b); }
         else if (d.cm === 'reopen') { if (confirm('Reopen the auction? Every team is told, and can nominate and bid again.')) act({ type: 'cm.reopenAuction' }, 'Reopened', b); }
-        else if (d.undo) { var wu = prompt('Undo the last bid on ' + pn(d.ap) + '? The lot goes back to how it was before it. Reason, for the history:', ''); if (wu !== null) act({ type: 'cm.undo', lot: d.undo, why: wu }, 'Bid undone', b); }
+        else if (d.undo) { var wu = prompt('Undo the last bid on ' + pn(d.ap) + '? The price and leader go back to what they were before it. Reason, for the history:', ''); if (wu !== null) act({ type: 'cm.undo', lot: d.undo, why: wu }, 'Bid undone', b); }
         else if (d.void) { var w = prompt('Take ' + pn(d.ap) + ' down (back to the pool, no sale)? Reason, for the history:', ''); if (w !== null) act({ type: 'cm.void', lot: d.void, why: w }, 'Taken down', b); }
-        else if (d.clockl) { var m2 = prompt('Minutes left on ' + pn(d.ap) + '\'s clock (counting only awake time):', '60'); if (m2 !== null && parseFloat(m2) >= 0) act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, Math.round(parseFloat(m2) * 60)) }, 'Clock set', b); }
+        else if (d.clockl) { var m2 = prompt('Minutes left for ' + pn(d.ap) + (v.settings.sleep.on ? ' (the overnight pause doesn\'t count)' : '') + ':', minsFor(v.settings.openSecs)); if (m2 !== null && parseFloat(m2) >= 0) act({ type: 'cm.clock', lot: d.clockl, secs: Math.max(10, Math.round(parseFloat(m2) * 60)) }, 'Clock set', b); }
         else if (d.bidfor) bidForModal(d.bidfor);
         else if (d.fixs) fixSaleModal(d.fixs);
         else if (d.unsell) { var how = d.how, w2 = prompt((how === 'reopen' ? 'Put ' + pn(d.ap) + ' back up for bids at his winning bid' : 'Give back the sale of ' + pn(d.ap) + ': he goes back to the pool' + (v.status === 'live' && !v.paused ? ', and a team (or its queue) can put him up again right away. For a wrong team or price, cancel and use "Correct the sale" instead' : '')) + '. Reason, for the history:', ''); if (w2 !== null) act({ type: 'cm.unsell', lot: d.unsell, how: how, why: w2 }, 'Done', b); }
@@ -1657,6 +1672,9 @@
       el.addEventListener('input', function (e) { if (e.target.id === 'aur-pq' || e.target.id === 'aur-aq') poolSearch(e.target); });
     }
   };
+  // the minutes a prompt starts with: what this auction's own clocks give, an hour at most (it was always 60, which turned a
+  // quick test's 3-minute clocks into an hour each)
+  function minsFor(secs) { return String(Math.max(1, Math.min(60, Math.ceil(secs / 60)))); }
   // the start, with contract calls still to make said first (they follow the league's default)
   function startNow(b) {
     var v = AU.v, n = ((v && v.calls) || []).filter(function (c) { return c.pick == null; }).length;
@@ -1690,7 +1708,7 @@
   function adminHtml() {
     var c = AU.conn, v = AU.v, setCard = '<div class="card" id="aur-setc"><h2>' + (v.status === 'setup' ? 'Bid rules and settings' : 'Settings') + '</h2>' +
       (v.status === 'setup' ? '<p class="callout" id="aur-prn">Set the bid rules before you start: minimum bid, steps, the most anyone can bid, the cap for each season and how later seasons are checked. Tick 🔒 at the bottom to lock them once the auction opens.</p>' : '') + '<form id="aur-set" class="aur-form aur-setf"></form></div>';
-    return (v.status === 'setup' ? setCard : '') + '<div class="grid g2"><div class="card"><h2>Auction</h2><div id="aur-cs"></div><div id="aur-cpre"></div><form id="aur-note" class="aur-chat"><input type="text" maxlength="500" placeholder="Announcement to every team" aria-label="Announcement"><button class="btn sm">Announce</button></form></div>' +
+    return (v.status === 'setup' ? setCard : '') + '<div class="grid g2"><div class="card"><h2>Auction</h2><div id="aur-cs"></div><div id="aur-cpre"></div><form id="aur-note" class="aur-chat"><input type="text" maxlength="500" placeholder="Tell every team something" aria-label="Announcement to every team"><button class="btn sm">Announce</button></form></div>' +
       '<div class="card"><h2>Players up</h2><div id="aur-cl"></div></div></div>' +
       '<div class="grid g2"><div id="aur-ctest"></div><div id="aur-crep"></div></div>' +
       '<div class="card"><h2>Teams</h2><p class="small muted">Change a budget or open spots (for a trade, a penalty, a mistake). A budget under what a team has already won and leads needs "anyway".' + (A.capsOn(AU.state()) ? ' Budgets are cap space: a new budget is kept as an adjustment to that team\'s first-season cap. <b>Cap sheet</b> changes what a team has on the books for each season.' : '') + (c.mode === 'server' ? ' <b>New password</b> makes a new one for that team and signs its devices out.' : '') + '</p><div id="aur-ct"></div></div>' +
@@ -1707,7 +1725,7 @@
   }
   function controlsHtml() {
     var v = AU.v, S = AU.state(), sold = v.done.filter(function (d) { return !d.ret && !d.void; }).length, h = '<p>';
-    h += v.status === 'setup' ? '<b>Not open yet.</b> ' + (v.settings.startAt ? 'Opens on its own ' + esc(when(v.settings.startAt)) + '.' : 'Opens when you start it.') : v.status === 'done' ? '<b>Over.</b>' : v.paused ? '<b class="bad">Paused</b> since ' + esc(when(v.paused.at)) + ': ' + esc(v.paused.why || '') : '<b class="good">Open.</b>';
+    h += v.status === 'setup' ? '<b>Not open yet.</b> ' + (v.settings.startAt ? 'Opens on its own ' + esc(when(v.settings.startAt)) + '.' : 'Opens when you start it.') : v.status === 'done' ? '<b>Over.</b>' : v.paused ? '<b class="bad">Paused</b> since ' + esc(when(v.paused.at)) + (pauseWhy(v) ? ': ' + esc(pauseWhy(v).replace(/\.$/, '')) : '') + '.' : '<b class="good">Open.</b>';
     h += ' ' + v.lots.length + ' up · ' + sold + ' sold · ' + Object.keys(AU.pool).filter(function (pid) { return A.available(S, pid); }).length + ' available</p><div class="controls">';
     if (v.status === 'setup') h += '<button class="btn primary" data-cm="start">Start the auction now</button>';
     if (v.status === 'live' && !v.paused) h += '<button class="btn" data-cm="pause">⏸ Pause</button>';
