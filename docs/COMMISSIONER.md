@@ -105,6 +105,10 @@ January) and keeps the history in `raw/2026-27/draft/tracker.json`. If Tankathon
 the job prints "draft tracker fetch failed" and the site keeps the last good board. To refresh the hand-written
 profiles (style, ceiling, notes), edit `tools/research/boards_src.py` and run `python tools/research/make_boards.py`.
 
+**A team changed its name?** Change its `name`, nothing else. The league schedule and old trades on file keep the old name, and the nightly
+refresh works out whose it was. If two teams change theirs in the same week, it can happen that it can't tell them apart: that refresh
+then stops with a message naming both, the site stays as it was, and adding the old names to `oldTeamNames` (`"Old name": "CODE"`) settles it.
+
 Traded cap space: nothing to do. When cap is part of a trade, Fantrax changes the two teams' salary caps, and the
 nightly refresh reads each team's cap from Fantrax (the site also re-reads it on every visit). The site then shows that
 team's own cap everywhere, adds the cap to the trade in Trade History, and lists it in the roster log. It applies to the

@@ -33,6 +33,8 @@ import openpyxl
 
 warnings.filterwarnings("ignore")   # openpyxl on the sheet's data validation
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from team_names import old_names  # noqa: E402
 
 
 def load(path):
@@ -202,7 +204,7 @@ for p in P:
             ck("contracts", f"{p['n']} {M['years'][k]}", a, b, .0005)
 
 # ------------------------------------------------------------------ dead cap
-old_name = {**CFG["oldTeamNames"], **{t["name"]: t["code"] for t in CFG["teams"]}, **{t: t for t in TEAMS}}
+old_name = {**old_names(CFG, RAW), **{t["name"]: t["code"] for t in CFG["teams"]}, **{t: t for t in TEAMS}}
 dead = {}
 have = collections.defaultdict(set)   # what each name is on now: team, contract type, salary
 for i, r in SNAP["rosters"].items():
