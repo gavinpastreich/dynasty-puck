@@ -1169,6 +1169,7 @@ class Referee:
         """HQ's numbers as they are now; what the commissioner changed by hand stays on top of them, and so do the calls made"""
         if self.status != 'setup':
             raise No('the auction has started')
+        was_all = self.keep()
         def books(t):       # what the calls made add to HQ's own numbers
             com, sp = [0] * 12, 0
             for c in self.calls.values():
@@ -1213,6 +1214,9 @@ class Referee:
                 self.pool[i] = p
         for c in self.calls.values():
             self.in_pool(c)
+        if any(self.sale_of(i) and i not in old for i in self.calls) or any(not x['off'] and x['pid'] not in self.pool for x in self.sales):
+            self.back_to(was_all)
+            raise No('sold here, and HQ now has a contract call on him: the sale is given back first')
 
     # ---- what the room shows
     def keep(self):

@@ -120,7 +120,8 @@ can't bid on anyone, and Start names them before it asks you to go on), the size
 **Bring in HQ's changes** shows what has changed since (trades, drops, salaries, new contract calls, players in and out of the
 pool, caps), with every budget and open-spots number that moves, before and after, and brings it in. Calls already made, your
 own budget and cap-sheet changes, players you added or took out, and everyone's max bids stay; a call on a player who has since
-changed teams has to be made again (the page names them).
+changed teams has to be made again (the page names them). If you've entered a sale and HQ
+now has a contract call on that player, it brings nothing in until you give the sale back.
 
 - **A budget you set by hand is a difference from HQ's number.** Set $18.5M where HQ said $20.0M and a player on $2.0M is
   then traded away: the team has $20.5M ($22.0M less your $1.5M). The page shows it before you bring anything in and the
