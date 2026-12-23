@@ -59,6 +59,8 @@
     var p = row.p, sub = [esc(p.t || ''), p.age ? Math.floor(U.ageNow(p)) + 'y' : ''].filter(Boolean).join(' · ');
     return '<a class="plink" href="' + U.hash('radar', null, { p: row.key }) + '">' + esc(p.n) + '</a>' + (row.x.inPool ? ui.injBadge(p) : '') + (plain ? '' : ' <span class="faint small">' + sub + '</span>');
   }
+  // the line under a name in the lists: position, NHL team, age
+  function metaHtml(row) { var p = row.p; return '<span class="muted">' + [esc(p.fd ? 'F/D' : p.pos), esc(p.t || ''), p.age ? Math.floor(U.ageNow(p)) + 'y' : ''].filter(Boolean).join(' · ') + '</span>'; }
   function lineTxt(p, l) {
     return p.slot === 'G' ? l[0] + ' ' + l[2] + ' GP, ' + l[3] + ' W, ' + U.rate(l[5]) : l[0] + ' ' + l[2] + ' GP, ' + l[3] + '-' + l[4] + '-' + l[5];
   }
@@ -167,7 +169,7 @@
     var moved = rows.filter(function (r) { return r.d[w]; });
     var mv = function (r, i) {
       var d = r.d[w];
-      return '<li class="mv' + ui.xm(i, 5) + '"><span class="rk">#' + r.rank + '</span><div class="who">' + nameHtml(r) + ' ' + ui.pos(r.p) + ' ' + ownerHtml(r) + '<div class="small muted">' + why(r, w).join(' · ') + '</div></div>' +
+      return '<li class="mv' + ui.xm(i, 5) + '"><span class="rk">#' + r.rank + '</span><div class="who">' + nameHtml(r, 1) + '<div class="small rmeta">' + metaHtml(r) + ' ' + ownerHtml(r) + '</div><div class="small muted">' + why(r, w).join(' · ') + '</div></div>' +
         '<div class="chg"><b class="' + (d.dv > 0 ? 'good' : 'bad') + '">' + U.sgn(d.dv, 1) + '</b><div class="small">' + rankMove(d) + ' <span class="faint">from #' + d.r0 + '</span></div></div></li>';
     };
     var up = moved.filter(function (r) { return r.d[w].dv >= 0.15; }).sort(function (a, b) { return b.d[w].dv - a.d[w].dv; }).slice(0, 10);
@@ -317,7 +319,7 @@
     var mv = rows.filter(function (r) { return r.d['7'] && Math.abs(r.d['7'].dv) >= 0.1; }).sort(function (a, b) { return Math.abs(b.d['7'].dv) - Math.abs(a.d['7'].dv); }).slice(0, 6);
     var li = function (r) {
       var d = r.d['7'];
-      return '<li class="mv"><span class="rk">#' + r.rank + '</span><div class="who">' + nameHtml(r) + ' ' + ui.pos(r.p) + '<div class="small muted">' + why(r, '7').join(' · ') + '</div></div><div class="chg"><b class="' + (d.dv > 0 ? 'good' : 'bad') + '">' + U.sgn(d.dv, 1) + '</b><div class="small">' + rankMove(d) + '</div></div></li>';
+      return '<li class="mv"><span class="rk">#' + r.rank + '</span><div class="who">' + nameHtml(r, 1) + '<div class="small rmeta">' + metaHtml(r) + '</div><div class="small muted">' + why(r, '7').join(' · ') + '</div></div><div class="chg"><b class="' + (d.dv > 0 ? 'good' : 'bad') + '">' + U.sgn(d.dv, 1) + '</b><div class="small">' + rankMove(d) + '</div></div></li>';
     };
     var news = wire(rows).slice(0, 4);
     return '<div class="card"><h2>Prospect Radar: this week</h2><div class="hint">' + rows.length + ' prospects, re-scored nightly. Biggest moves in model value over the last 7 days, and the latest headlines.</div>' +

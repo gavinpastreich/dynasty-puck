@@ -34,6 +34,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const ls = hq.roo, t0 = hq.teams.find((x) => x[0] === 'ROO') || hq.teams[0];
   if (ls && ls[t0[0]] != null) ok(Math.abs(t0[1] / 100 - (ls[t0[0]])) < 0.02, t0[0] + ' budget ' + t0[1] / 100 + ' matches HQ next-season space ' + JSON.stringify(ls[t0[0]]).slice(0, 80));
   // the bid rules, set in the setup form before the auction exists
+  await cm.click('#aur-srules > summary');
   await cm.fill('#aur-sf [name=unit]', '0.1');
   await cm.fill('#aur-sf [name=maxBid]', '30');
   await cm.click('#aur-sf [data-rows=tiers]');
@@ -58,10 +59,11 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(st.set.unit === 10 && st.set.maxBid === 3000 && JSON.stringify(st.set.stepTiers) === '[[500,50]]', 'the server has the bid rules: units of $0.1M, top bid $30M, $0.5M steps from $5M');
   ok(st.set.caps[0] === hq.caps[0] + 650 && st.set.futureCap === 'block' && st.set.lockRules === true, 'the server has the cap, the future-season rule and the lock');
   ok(st.b[0][1] === hq.teams[0][1] + 650, `first team's budget on the server follows the new cap (${st.b[0][1]})`);
-  // the commissioner page before the start: the rules card first
+  // the commissioner page before the start: Start first, the rules folded with a line that says them
   await cm.goto(URL0 + '/#/auction-admin');
   await cm.waitForSelector('[data-cm="start"]');
-  ok(await cm.evaluate(() => document.querySelector('#aur-cm .card').id === 'aur-setc'), 'before the start, Bid rules and settings is the first card');
+  ok(await cm.evaluate(() => !!document.querySelector('#aur-cm .card').querySelector('[data-cm=start]') && !document.querySelector('#aur-setd').open && /steps of \$0\.1M.*locked at the start/.test(document.querySelector('#aur-setl').textContent)), 'before the start, the first card has the Start button, and the folded rules say what they are');
+  await cm.click('.aur-pre [data-cm=rules]'); ok(await cm.isVisible('#aur-set [name=minBid]'), '... "Change them" opens the rules');
   await cm.screenshot({ path: path.join(SP, 'aur-admin-setup.png'), fullPage: true });
   let r = await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' }, openSecs: 3600, extSecs: 60, nomPerTeam: 2 } }));
   ok(r && r.ok, 'settings change before the start (not locked yet)');
@@ -69,7 +71,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.waitForSelector('[data-cm="pause"]');
   // locked now: a change asks, then goes through with "anyway" and the history says so
   await cm.goto(URL0 + '/#/auction-teams'); await cm.goto(URL0 + '/#/auction-admin');
-  await cm.waitForSelector('#aur-set [name=force]');
+  await cm.waitForSelector('#aur-setd'); await cm.click('#aur-setd > summary'); await cm.waitForSelector('#aur-set [name=force]');
   ok(true, 'after the start the settings form says the rules are locked');
   await cm.fill('#aur-set [name=minBid]', '1.1');
   dialogs.length = 0;

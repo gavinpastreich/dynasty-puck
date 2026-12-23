@@ -107,12 +107,20 @@
       });
     });
   }
-  // where a player's 2026-27 ends up, category i of p26: what he has so far plus his projected games left at the
-  // rest-of-season rates (GAA, SV% and GP: p26 as is). Player cards and the dashboard's leaders both use it
+  // where a player's season ends up, category i of p26: what he has so far plus his projected games left at the
+  // rest-of-season rates. The one projected season total every page shows: p.p26 is a whole season at those rates (its GP =
+  // games so far + games left), so on its own it is neither his season total nor what is left (tools/test/check_proj.js).
+  // GAA and SV%: the goals against, minutes and shots he has (p.sa = the NHL's shot count), plus the games left at his rates
   DP.finProj = function (p, i) {
     var t = p.p26 ? p.p26[i] : null, Y = p.ytd;
-    if (t === null || t === undefined || !Y || i === 0 || (p.G && (i === 2 || i === 3)) || !(p.p26[0] > 0)) return t;
-    return (Y[i] || 0) + t / p.p26[0] * Math.max(0, p.p26[0] - (Y[0] || 0));
+    if (t === null || t === undefined || !Y || i === 0 || !(p.p26[0] > 0)) return t;
+    var left = Math.max(0, p.p26[0] - (Y[0] || 0));
+    if (p.G && (i === 2 || i === 3)) {
+      var sa = p.sa > 0 ? p.sa : Y[3] > 0 && Y[3] < 1 ? Y[2] * Y[0] / (1 - Y[3]) : 0, ga = Math.round(sa * (1 - Y[3]));
+      var hrs = ga > 0 && Y[2] > 0 ? ga / Y[2] : Y[0] || 0;   // 60-minute games so far
+      return i === 2 ? (ga + left * p.r.gaa) / Math.max(1e-9, hrs + left) : 1 - (ga + left * p.r.gaa) / Math.max(1e-9, sa + left * p.r.sa);
+    }
+    return (Y[i] || 0) + t / p.p26[0] * left;
   };
   // ---- shared with the quick view (quick.js), so its numbers are the player page's own
   // one category total as the player page shows it
@@ -129,7 +137,9 @@
   };
   // the injury report's line for a player ('' when not on it)
   DP.injLine = function (p) {
-    return p.inj ? '<div class="u-mts small pinj">' + ui.injBadge(p) + ' ' + esc((p.inj[4] ? 'Contract holdout' : p.inj[0]) + (p.inj[1] ? ' (' + p.inj[1] + ')' : '') + (p.inj[2] ? ' · ' + p.inj[2] : '')) + ' <span class="faint">Daily Faceoff, ' + esc(p.inj[3]) + '</span></div>' : '';
+    if (!p.inj) return '';
+    var st = p.inj[4] ? 'Contract holdout' : /^(OUT|DTD|day.to.day)$/i.test(p.inj[0]) ? '' : p.inj[0];   // the badge says OUT or DTD already
+    return '<div class="u-mts small pinj">' + ui.injBadge(p) + ' ' + esc([st && p.inj[1] ? st + ' (' + p.inj[1] + ')' : st || p.inj[1], p.inj[2]].filter(Boolean).join(' · ')) + ' <span class="faint">Daily Faceoff, ' + esc(p.inj[3]) + '</span></div>';
   };
   // place in dynasty value among every player on the site, free agents included, and among the same position (as p.slot).
   // null for a value that shows as 0.0 or less: hundreds of players share it
@@ -185,11 +195,11 @@
     // categories: 2025-26 actual vs 2026-27 projection
     var labels = p.G ? GKL : SKL;
     var Y = p.ytd, PRE = p.pre;
-    h += '<div class="u-mts grid g2 pgrid"><div class="card"><h3>' + (Y ? DP.sy(0) + ' so far vs projection' : DP.sy(-1) + ' actual vs ' + DP.sy(0) + ' projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor counted from the NHL play-by-play)') + '. <b>Final proj</b> = so far + his projected games left at the rest-of-season rates (GAA and SV%: the rest-of-season rate). The rest-of-season rates blend the preseason projection with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official ' + DP.sy(-1) + ' and Fantrax ' + DP.sy(0) + ' projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = his projected per-game rate (rest of the season) vs ' + p.slot + ' with 30+ projected GP, not what he has done so far.</div>';
-    h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num" title="' + DP.sy(-1) + ' season">' + DP.sy(-1).slice(2) + '</th>' + (Y ? '<th class="num" title="' + DP.sy(0) + ' so far">So far</th><th class="num">Preseason</th><th class="num" title="Where his ' + DP.sy(0) + ' season ends up: so far plus his projected games left at the rest-of-season rates (GAA and SV%: the rest-of-season rate)">Final proj</th>' : '<th class="num">' + DP.sy(0) + ' proj</th>') + '<th class="num">WAR</th><th style="min-width:90px">Percentile</th></tr></thead><tbody>';
+    h += '<div class="u-mts grid g2 pgrid"><div class="card"><h3>' + (Y ? DP.sy(0) + ' so far vs projection' : DP.sy(-1) + ' actual vs ' + DP.sy(0) + ' projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor counted from the NHL play-by-play)') + '. <b>Final proj</b> = so far + his projected games left at the rest-of-season rates' + (p.G && p.r ? ' (from here: ' + p.r.gaa.toFixed(2) + ' GAA, ' + U.rate(p.r.sv) + ' SV%)' : '') + '. The rest-of-season rates blend the preseason projection with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official ' + DP.sy(-1) + ' and Fantrax ' + DP.sy(0) + ' projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = his projected per-game rate (rest of the season) vs ' + p.slot + ' with 30+ projected GP, not what he has done so far.</div>';
+    h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num" title="' + DP.sy(-1) + ' season">' + DP.sy(-1).slice(2) + '</th>' + (Y ? '<th class="num" title="' + DP.sy(0) + ' so far">So far</th><th class="num">Preseason</th><th class="num" title="Where his ' + DP.sy(0) + ' season ends up: so far plus his projected games left at the rest-of-season rates">Final proj</th>' : '<th class="num">' + DP.sy(0) + ' proj</th>') + '<th class="num">WAR</th><th style="min-width:90px">Percentile</th></tr></thead><tbody>';
     // in season the final projection is what he has plus the rest of the season: p26 is a full season at the
     // rest-of-season rates (GP = games so far + games left), so it could sit below what he already has (24 PIM so
-    // far, "season proj" 19. HQ usability test). GAA and SV% stay the rest-of-season rate.
+    // far, "season proj" 19. HQ usability test).
     var fin = function (i) { return DP.finProj(p, i); };
     labels.forEach(function (l, i) {
       var a = p.s25[i], b = Y ? fin(i) : p.p26[i], war = '', pc = null;
@@ -251,17 +261,17 @@
     h += '<div class="u-mt grid g2">';
     if (p.h && p.h.length && !p.G) {
       h += '<div class="card"><h3>NHL category history</h3><div class="hint">NHL stats API. Cor for seasons before 2025-26 is the Fantrax-equivalent estimate (see methods).</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">G</th><th class="num">A</th><th class="num">PIM</th><th class="num">SOG</th><th class="num">STP</th><th class="num">Hit</th><th class="num">Blk</th><th class="num">Tk</th><th class="num">Cor</th></tr></thead><tbody>' +
-        p.h.map(function (r) { return '<tr><td>' + U.season(r[0]) + '</td><td>' + esc(r[13]) + '</td>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 14].map(function (i) { return '<td class="num">' + U.fmt(r[i]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+        p.h.map(function (r) { return '<tr><td class="nw">' + U.season(r[0]) + '</td><td>' + esc(r[13]) + '</td>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 14].map(function (i) { return '<td class="num">' + U.fmt(r[i]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
       var ser = p.h.map(function (r) { return r[1] ? (r[2] + r[3]) / r[1] * 82 : null; });
       h += C.lines(p.h.map(function (r) { return U.season(r[0]); }), [{ name: 'Points per 82', values: ser }, { name: 'SOG per 82 ÷ 5', values: p.h.map(function (r) { return r[1] ? r[5] / r[1] * 82 / 5 : null; }), color: 'var(--s3)' }], { height: 150, title: 'NHL scoring pace' }) + '</div>';
     } else if (p.h && p.h.length && p.G) {
       h += '<div class="card"><h3>NHL goalie history</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Tm</th><th class="num">GP</th><th class="num">W</th><th class="num">GAA</th><th class="num">SV%</th><th class="num">SHO</th></tr></thead><tbody>' +
-        p.h.map(function (r) { return '<tr><td>' + U.season(r[0]) + '</td><td>' + esc(r[7]) + '</td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3].toFixed(2) + '</td><td class="num">' + U.rate(r[4]) + '</td><td class="num">' + r[5] + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+        p.h.map(function (r) { return '<tr><td class="nw">' + U.season(r[0]) + '</td><td>' + esc(r[7]) + '</td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3].toFixed(2) + '</td><td class="num">' + U.rate(r[4]) + '</td><td class="num">' + r[5] + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
     }
     // the development curve and career-by-league cards: filled again once the older career lines arrive (DP.withCareer)
     h += '<div class="p-career" data-id="' + esc(p.id) + '" style="display:contents">' + careerCards(p) + '</div>';
     h += '</div>';
-    h += '<div class="u-mt">' + links(p) + '</div>';
+    h += '<div class="u-mt plinks">' + links(p) + '</div>';
     return h;
   };
 
@@ -274,9 +284,9 @@
       h += '<div class="card"><h3>Career by league</h3><div class="hint">NHL API player landing (regular season). NHLe = points pace translated to 82 NHL games with league factors.</div><div class="tbl-wrap" style="max-height:340px;overflow:auto"><table class="t"><thead><tr><th>Season</th><th>League</th><th>Team</th><th class="num">GP</th>' +
         (p.G ? '<th class="num">W</th><th class="num">GAA</th><th class="num">SV%</th><th class="num">SO</th>' : '<th class="num">G</th><th class="num">A</th><th class="num">P</th><th class="num">PIM</th><th class="num" title="NHL-equivalent points per 82 games">NHLe</th>') + '</tr></thead><tbody>' +
         rows.map(function (s) {
-          if (p.G) return '<tr><td>' + U.season(s[0]) + '</td><td>' + esc(s[1]) + '</td><td class="small">' + esc(s[2]) + '</td><td class="num">' + s[3] + '</td><td class="num">' + s[4] + '</td><td class="num">' + (s[5] ? s[5].toFixed(2) : '–') + '</td><td class="num">' + (s[6] ? U.rate(s[6]) : '–') + '</td><td class="num">' + s[7] + '</td></tr>';
+          if (p.G) return '<tr><td class="nw">' + U.season(s[0]) + '</td><td>' + esc(s[1]) + '</td><td class="small cw-s">' + esc(s[2]) + '</td><td class="num">' + s[3] + '</td><td class="num">' + s[4] + '</td><td class="num">' + (s[5] ? s[5].toFixed(2) : '–') + '</td><td class="num">' + (s[6] ? U.rate(s[6]) : '–') + '</td><td class="num">' + s[7] + '</td></tr>';
           var f = E.nhleFactor(s[1]), nh = f && s[3] ? s[6] / s[3] * f * 82 : null;
-          return '<tr><td>' + U.season(s[0]) + '</td><td>' + esc(s[1]) + '</td><td class="small">' + esc(s[2]) + '</td><td class="num">' + s[3] + '</td><td class="num">' + s[4] + '</td><td class="num">' + s[5] + '</td><td class="num"><b>' + s[6] + '</b></td><td class="num">' + s[7] + '</td><td class="num">' + (nh === null ? '<span class="faint">–</span>' : U.fmt(nh, 0)) + '</td></tr>';
+          return '<tr><td class="nw">' + U.season(s[0]) + '</td><td>' + esc(s[1]) + '</td><td class="small cw-s">' + esc(s[2]) + '</td><td class="num">' + s[3] + '</td><td class="num">' + s[4] + '</td><td class="num">' + s[5] + '</td><td class="num"><b>' + s[6] + '</b></td><td class="num">' + s[7] + '</td><td class="num">' + (nh === null ? '<span class="faint">–</span>' : U.fmt(nh, 0)) + '</td></tr>';
         }).join('') + '</tbody></table></div></div>';
     }
     return h;
@@ -402,7 +412,7 @@
     title: 'Player',
     render: function (el, h) {
       var p = DP.E.byId[h.arg];
-      if (!p) { el.innerHTML = '<div class="callout bad">Player not found.</div>'; return; }
+      if (!p) { el.innerHTML = '<div class="callout bad">Player not found. <a href="#/players">Browse all players →</a></div>'; return; }
       document.title = p.n + ' · Dynasty Puck HQ';
       if (DP.noteRecent) DP.noteRecent(p.id);
       el.innerHTML = '<p><a href="#/players">← Players</a></p>' + DP.playerHtml(p, true) + (DP.radarBrief ? DP.radarBrief(p) : '') + (p.gm ? '<div class="u-mt card"><h2>Trade market</h2><div id="p-market"><p class="muted small">Pricing him for every team…</p></div></div>' : '');
@@ -469,7 +479,7 @@
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Owner</th><th>Per game</th><th>Match</th><th class="num">Value</th><th>Contract</th></tr></thead><tbody>' +
       L.map(function (x, i) {
         var q = x.p, cheaper = (p.sal26 || 0) - (q.sal26 || 0);
-        return '<tr class="' + (q.gm && q.gm === me ? 'mine' : '') + ui.xm(i, 4) + '"><td>' + ui.pcell(q, { pos: 1 }) + '</td><td>' + ui.owner(q) + '</td><td class="small">' + esc(prof(q, 1)) + '</td><td class="small nw">' + (x.d < 1.2 ? '<b class="good">very close</b>' : x.d < 2 ? 'close' : x.d < 3 ? 'similar' : '<span class="muted">loosely</span>') + '</td><td class="num">' + U.fmt(q.DV, 1) + '</td><td class="small">' + cost(q) + (cheaper >= 1 ? ' <span class="good">' + U.m(cheaper, 1) + ' less</span>' : '') + '</td></tr>';
+        return '<tr class="' + (q.gm && q.gm === me ? 'mine' : '') + ui.xm(i, 4) + '"><td>' + ui.pcell(q, { pos: 1 }) + '</td><td>' + ui.owner(q) + '</td><td class="small cw-s">' + esc(prof(q, 1)) + '</td><td class="small nw">' + (x.d < 1.2 ? '<b class="good">very close</b>' : x.d < 2 ? 'close' : x.d < 3 ? 'similar' : '<span class="muted">loosely</span>') + '</td><td class="num">' + U.fmt(q.DV, 1) + '</td><td class="small">' + cost(q) + (cheaper >= 1 ? ' <span class="good">' + U.m(cheaper, 1) + ' less</span>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' + ui.xmore(L.length, 4);
     el.appendChild(card);
   }

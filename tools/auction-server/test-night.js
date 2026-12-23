@@ -60,7 +60,7 @@ const keyOf = () => { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'ac
   }
   const base = TUNNEL ? SITE : local + '/', q = '#/auction-setup?server=' + encodeURIComponent(url), line = '─'.repeat(72);
   say('\n' + line);
-  if (!hello.setup) say('1. Open this link (only you: it holds the setup key), check the settings, press "Create the auction":\n\n   ' + base + q + '&key=' + encodeURIComponent(keyOf()) + '&test=1\n\n2. Press "Copy a message for the group chat" and send it.\n3. When people are in: Commissioner, "Start the auction now".');
+  if (!hello.setup) say('1. Open this link (only you: it holds the setup key), check the settings, press "Create the auction":\n\n   ' + base + q + '&key=' + encodeURIComponent(keyOf()) + '&test=1\n\n2. Press "Copy a message for the group chat" and send it. Then "Save them all to a file": it has your own password too.\n3. When people are in: Commissioner, "Start the auction now".');
   else say('Your test "' + hello.name + '" is still here (' + ({ setup: 'not started', live: 'running', done: 'over' }[hello.status] || hello.status) + '). The address is new, so send everyone this link; the passwords are the same:\n\n   ' + base + q);
   say('\nKeep this window open and the computer awake: closing it ends the test for everyone. Ctrl+C stops it.\n' + line);
   // a line every five minutes: someone watching sees it's alive (and a GitHub Codespace, which stops when its terminal goes quiet, stays on)
@@ -68,6 +68,6 @@ const keyOf = () => { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'ac
   setInterval(async () => {
     const j = await status(url), s = await fetch(local + '/api/status').then((r) => r.json()).catch(() => null);
     bad = j ? 0 : bad + 1;
-    say(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '  ' + (j ? 'running' : 'the public address isn\'t answering' + (bad > 1 ? ' (' + bad + ' checks in a row: stop this and start it again for a new one)' : '')) + (s ? ', ' + s.lots + ' up, ' + s.sold + ' sold, ' + s.streams + ' rooms open' : ''));
+    say(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '  ' + (j ? 'running' : 'the public address isn\'t answering' + (bad > 1 ? ' (' + bad + ' checks in a row: stop this and start it again for a new one)' : '')) + (s ? ', ' + s.lots + ' up, ' + s.sold + ' sold, ' + s.rooms + ' rooms open' : ''));
   }, +arg('--every-ms', 300000)).unref();
 })();

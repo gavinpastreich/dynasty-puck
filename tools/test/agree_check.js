@@ -5,6 +5,7 @@
 // value, WAR, age, position, contract, owner, injury tag, games this week, pick owners and values, and dates.
 //   node tools/test/agree_check.js              (about two minutes; exit 1 when two pages disagree)
 //   node tools/test/agree_check.js --rounding   also lists the same number shown at two roundings
+//   node tools/test/agree_check.js --where      which pages each kind of fact was read on (after a redesign: is a reader blind?)
 //   node tools/test/agree_check.js --all        prints every fact read, with its pages
 // A number agrees with another when both can be the same value rounded ($8.75M and $8.8M do, 38% and 40% don't).
 const K = require('./page_kit.js');
@@ -38,7 +39,7 @@ const T = {
   playoffs: [['Clinch on its own', 'team', { Div: ['division', null, 'text'], 'W-L-T': ['record', null, 'text'], 'Avg seed': 'average seed', Playoffs: 'playoff odds', 'Round 2': 'odds of round 2', Final: 'odds of the final', Title: 'title odds' }],
     ['If win / lose', 'team', { 'Chance to win': 'live win chance', 'Playoffs now': [['playoff odds'], ['playoff odds with the live score', /(\S+) live/]], 'If win / lose': [['playoff odds with a win this week', /^(\S+)/], ['playoff odds with a loss this week', /\/ (\S+)/]] }],
     ['Round 1 (wk 25)', 'team', { 'Round 1 (wk 25)': 'skater games week 25', 'Round 2 (wk 26)': 'skater games week 26', 'Final (wk 27)': 'skater games week 27' }]],
-  season: [['Avg W-L-T', 'team', { 'Avg seed': 'average seed', Playoffs: 'playoff odds', 'Round 2': 'odds of round 2', Final: 'odds of the final', Champion: 'title odds', Last: 'odds of the first pick' }]],
+  season: [['Proj final', 'team', { 'Proj final': ['projected record', null, 'text'], 'Win%': 'projected win %', 'Avg seed': 'average seed', Playoffs: 'playoff odds', 'Round 2': 'odds of round 2', Final: 'odds of the final', Champion: 'title odds', Last: 'odds of the first pick' }]],
   rankings: [['Consensus', 'team', { Standings: [['place', /^(\d+)/], ['record', /(\d+-\d+-\d+)/, 'text']], Power: 'weekly power place', Elo: [['Elo place', /^(\d+)/], ['Elo', /^\d+ (\d+)/]], Playoffs: ['playoff odds', /(\S+%)/], Title: ['title odds', /(\S+%)/], 'Report card': ['report card', /([A-D][+-]?)$/, 'text'], Luck: ['schedule luck', /^\d+ (\S+)/], 'Easiest left': ['schedule left', /(\d+%)/] }]],
   power: [],
   elo: [['Got', 'team', { Luck: 'schedule luck' }]],
@@ -224,7 +225,7 @@ function install() {
 
     await go('team/' + encodeURIComponent(t));
     s = await text(); await tiles('team'); await readTables('team'); await readLines('team'); readDates('team', s);
-    if ((m = s.match(/· (\w+) division · (\d+) players \((\d+) MNR\) · dynasty power #(\d+)/))) { add('team', T0 + 'division', m[1], 'text'); add('team', T0 + 'roster size', m[2]); add('team', T0 + 'MNR players', m[3]); add('team', T0 + 'dynasty power place', m[4]); }
+    if ((m = s.match(/(\w+) division · (\d+) players \((\d+) MNR\) · dynasty power #(\d+)/))) { add('team', T0 + 'division', m[1], 'text'); add('team', T0 + 'roster size', m[2]); add('team', T0 + 'MNR players', m[3]); add('team', T0 + 'dynasty power place', m[4]); }
     if ((m = s.match(/(\d+-\d+-\d+) (\d+)\w\w of 14 · \d+ weeks/))) { add('team', T0 + 'record', m[1], 'text'); add('team', T0 + 'place', m[2]); }
     if ((m = s.match(/As set in Fantrax ([\d.]+) expected cats of 15 Optimal ([\d.]+) .*?Left on the table ([\d.]+)/))) { add('team', T0 + 'lineup as set, expected cats', m[1]); add('team', T0 + 'best lineup, expected cats', m[2]); add('team', T0 + 'expected cats the lineup fix adds', m[3]); }
     if ((m = s.match(re('Week (\\d+) locks [^·]*· vs TEAM')))) add('team', wk(t, m[1], 'opponent'), NAME[m[2]], 'text');
@@ -342,13 +343,18 @@ function install() {
     if (Math.max(...F.map((f) => f.lo)) > Math.min(...F.map((f) => f.hi)) || Object.values(byD).some((x) => x.size > 1)) { bad.push([k, F]); return; }
     if (new Set(F.map((f) => f.d)).size > 1) (SAME.test(k) ? bad : soft).push([k, F]);
   });
+  // on how many pages each of these is read: fewer means a page dropped it or was rebuilt so that its reader here is blind
+  // (update the reader, or the number when a page no longer shows it). In season only: some facts need weeks to play
+  const MUST = { record: 8, place: 5, 'playoff odds': 9, 'title odds': 9, 'cap space': 8, 'cap hit': 4, 'space next season': 3, 'team dynasty value': 4, 'win chance, both best lineups': 7, 'expected cats, both best lineups': 5, 'best lineup, expected cats': 5, opponent: 6, 'dynasty value': 12, WAR: 12, contract: 9, salary: 11, owner: 16, position: 23, age: 25, 'NHL team': 24, 'injury tag': 24, 'career GP': 6, 'projected GP': 6, value: 3, slot: 2, 'G record': 2, 'G rank so far': 3, 'report card': 3 };
+  if (L.lock) { const on = {}; Object.keys(FACTS).forEach((k) => { const f = k.replace(/^.*\| /, ''); if (MUST[f]) FACTS[k].forEach((x) => { (on[f] = on[f] || new Set()).add(x.page); }); }); Object.keys(MUST).forEach((f) => { const n = on[f] ? on[f].size : 0; if (n < MUST[f]) stuck.push('"' + f + '" was read on ' + n + ' pages, not ' + MUST[f] + ': ' + [...(on[f] || [])].join(', ')); }); }
   const show = (F) => { const by = {}; F.forEach((f) => { (by[f.s] = by[f.s] || new Set()).add(f.page); }); return Object.keys(by).map((s) => s + ' (' + [...by[s]].join(', ') + ')').join('  vs  '); };
   const group = (list, max) => { const by = {}; list.forEach(([k, F]) => { const f = k.replace(/^.*\| /, ''); (by[f] = by[f] || []).push([k, F]); }); Object.keys(by).forEach((f) => { console.log('  ' + f + ': ' + by[f].length); by[f].slice(0, max).forEach(([k, F]) => console.log('     ' + nice(k) + ': ' + show(F))); }); };
   if (has('--all')) Object.keys(FACTS).sort().forEach((k) => console.log(nice(k) + ': ' + show(FACTS[k])));
+  if (has('--where')) { const w = {}; Object.keys(FACTS).forEach((k) => { const f = k.replace(/^.*\| /, ''); FACTS[k].forEach((x) => { (w[f] = w[f] || {})[x.page] = (w[f][x.page] || 0) + 1; }); }); Object.keys(w).sort().forEach((f) => console.log(f + ': ' + Object.keys(w[f]).map((p) => p + ' ' + w[f][p]).join(', '))); }
   if (has('--alone')) console.log('Read on one page only:', alone);
   if (has('--rounding')) { console.log('The same number at two roundings:'); group(soft, 2); }
   stuck.forEach((x) => console.log('✗ ' + x));
   if (bad.length) { console.log('✗ Pages that disagree:'); group(bad, 8); }
-  console.log(`${bad.length || stuck.length ? '✗' : '✓'} ${nRead} values read, ${shared} facts on two or more pages, ${bad.length} disagree, ${stuck.length} page errors (${Math.round((Date.now() - t0) / 1000)} s)`);
+  console.log(`${bad.length || stuck.length ? '✗' : '✓'} ${nRead} values read, ${shared} facts on two or more pages, ${bad.length} disagree, ${stuck.length} page errors or blind readers (${Math.round((Date.now() - t0) / 1000)} s)`);
   process.exit(bad.length || stuck.length ? 1 : 0);
 })();

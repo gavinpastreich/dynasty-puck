@@ -60,7 +60,7 @@
       'Cap space now <b>' + U.m(X.space) + '</b>. Status from Daily Faceoff\'s injury lists' + (X.asOf ? ' (' + esc(U.date(new Date(X.asOf + 'T12:00:00Z'))) + ')' : '') + '.</div>';
     if (X.rows.length) h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Status</th><th class="num">Salary</th><th class="num">Space if activated</th>' + (X.wi !== null ? '<th class="num">Games wk ' + DP.E.weeks[X.wi].n + '</th>' : '') + '</tr></thead><tbody>' +
       X.rows.map(function (r) {
-        return '<tr><td>' + ui.pcell(r.p, { pos: 1, team: true }) + '</td><td>' + statusText(r, X.asOf) + '</td><td class="num">' + U.m(r.p.sal26) + '</td><td class="num ' + (r.after < 0 ? 'bad' : '') + '"><b>' + U.m(r.after) + '</b>' + (r.after < 0 ? ' over' : '') + '</td>' + (X.wi !== null ? '<td class="num">' + r.g + '</td>' : '') + '</tr>';
+        return '<tr><td>' + ui.pcell(r.p, { pos: 1, team: true }) + '</td><td class="ir-st">' + statusText(r, X.asOf) + '</td><td class="num">' + U.m(r.p.sal26) + '</td><td class="num ' + (r.after < 0 ? 'bad' : '') + '"><b>' + U.m(r.after) + '</b>' + (r.after < 0 ? ' over' : '') + '</td>' + (X.wi !== null ? '<td class="num">' + r.g + '</td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>';
     if (X.rows.length > 1) h += '<p class="small">Activating all ' + X.rows.length + ' leaves <b class="' + (X.all < 0 ? 'bad' : '') + '">' + U.m(X.all) + '</b> of space.</p>';
     // injured players in an Active or Bench spot (with nobody on IR there was no card at all, so nothing said they could go there)
@@ -123,7 +123,7 @@
       if (cd) h += '<div class="countdown">' + (cd.d ? cdBox(cd.d, cd.d === 1 ? 'day' : 'days') + cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') : cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') + cdBox(cd.m, cd.m === 1 ? 'minute' : 'minutes')) + '<div class="cd-t">until the deadline: <b>' + esc(E.deadlineText()) + '</b>. ' +
         'Trades made after it wait for the offseason, and a player traded after it loses his new team\'s hometown discount at the ' + DP.yr(1) + ' auction.</div></div>';
       else h += DP.deadlineNote ? DP.deadlineNote() : '<div class="callout warn">The trade deadline has passed.</div>';
-      if (me && DP.dealSearchUi) h += '<div class="card" style="margin-bottom:14px"><h2>Deals worth a call</h2><p>The Trade Finder can search all ' + (E.teams.length - 1) + ' other teams for deals that are fair, fit both caps and help both sides, with your playoff odds after each. <a class="btn sm" href="#/finder?mode=all">Search every team</a></p></div>';
+      if (me && DP.dealSearchUi) h += '<div class="u-mb card"><h2>Deals worth a call</h2><p>The Trade Finder can search all ' + (E.teams.length - 1) + ' other teams for deals that are fair, fit both caps and help both sides, with your playoff odds after each.</p><p><a class="btn" href="#/finder?mode=all">Search every team</a></p></div>';
       h += '<div class="card flush"><h2>Buyers and sellers</h2><div class="hint">Every team\'s status from its title odds (contender / bubble / not contending), cap space right now (and, under it, what is left once the IR players the projection has back this season are activated) and its three weakest categories in the projections for the rest of the season (rank of 14). Sellers\' chips = their best players on deals that end within two seasons; contenders are buying, and a bubble team has to pick a lane.</div><div id="dl-teams" class="u-pad u-padb"></div></div>';
       h += '<div class="u-mt card flush"><h2>Rentals: pending free agents on teams not contending</h2><div class="hint">Contracts that end after this season with no re-sign rights (he goes to the ' + DP.yr(1) + ' auction) on non-contenders, by projected ' + DP.sy(0) + ' WAR. RFAs and ELCs that end this season aren\'t here: their team can re-sign them, so a buyer gets those rights, not a rental. "Hometown discount" = what his team at season\'s end saves at the auction (10% of the model\'s price, every year of the term the price sets), if it holds him from the deadline on.</div><div id="dl-rent" class="u-pad u-padb"></div></div>';
       if (me) h += '<div class="u-mt card flush"><h2>Your pending free agents</h2><div class="hint">' + (cd ? 'Keep them past the deadline and you pay 10% less than your winning bid at the ' + DP.yr(1) + ' auction. Trade one away and his new team gets that discount instead, if the deal is done before the deadline.' : 'The deadline has passed: a player you have held since then, and still hold when he becomes a free agent, costs you 10% less than your winning bid at the ' + DP.yr(1) + ' auction (the bid still sets the term). One picked up after the deadline doesn\'t qualify, and one traded away in the offseason gets no team the discount.') + '</div><div id="dl-mine" class="u-pad u-padb"></div></div>';
@@ -333,7 +333,7 @@
     return out;
   };
   // this week's stakes: each matchup of the first unplayed week, with both teams' playoff and title odds if they win or
-  // lose it (counted inside the season simulation) and the chance to win it (live odds while the week is being played)
+  // lose it (the result set either way in every simulated season, as the Scenario Builder and the Draft Race do) and the chance to win it (live odds while the week is being played)
   DP.stakes = function (sim, week) {
     var E = DP.E, by = {}; sim.forEach(function (r) { by[r.t] = r; });
     var any = sim.filter(function (r) { return r.stakes; })[0]; if (!any) return null;
@@ -359,13 +359,16 @@
   };
   // Playoff odds with the week in progress read from its live score. The season sim plays that week out from its
   // whole-week projection (the nightly one, not the score so far), so mid-week its odds miss how the matchup stands (seventh HQ usability test: the Hub said 36%
-  // while the stakes table's 12% to win x 49% + 84% to lose x 30% made 33%). This re-weights the sim's own split (odds
-  // if they win / tie / lose the week) by the Live Scoreboard's chances; the other matchups stay as projected.
+  // while the stakes table's 12% to win x 49% + 84% to lose x 30% made 33%). This weights the sim's odds if they win, tie
+  // (halfway) or lose the week by the Live Scoreboard's chances; the other matchups stay as projected. At the sim's own
+  // chances it gives back the sim's playoff odds exactly: the small rest (losing also says it was a season where the team is
+  // weaker, which the odds after a set result don't count) fades out as the week is decided.
   // x = a team's stakes row with its playoff odds (po); null when the sim has no tie count (data/sim.js before 2026-12-19).
   DP.liveMix = function (x, po, pw, pl, pt) {
     if (!x || typeof x.pL !== 'number') return null;
-    var pT = Math.max(0, 1 - x.pW - x.pL), poT = pT > 0.01 ? (po - x.pW * x.poW - x.pL * x.poL) / pT : (x.poW + x.poL) / 2;
-    return Math.max(0, Math.min(1, pw * x.poW + pl * x.poL + pt * Math.max(0, Math.min(1, poT))));
+    var mix = function (w, l, t) { return w * x.poW + l * x.poL + t * (x.poW + x.poL) / 2; };
+    var open = Math.min(1, x.pW > 0 ? pw / x.pW : 1, x.pL > 0 ? pl / x.pL : 1);
+    return Math.max(0, Math.min(1, mix(pw, pl, pt) + open * (po - mix(x.pW, x.pL, Math.max(0, 1 - x.pW - x.pL)))));
   };
   // said wherever the season odds are shown while a week is being played (they play it out from the nightly whole-week projection)
   // a week's win chance with both teams' best lineups: the Weekly Preview's number (3,000 simulated weeks, seeded by the

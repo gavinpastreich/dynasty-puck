@@ -34,6 +34,7 @@ jobs:
       - run: node tools/test/check_auction_core.js
       - run: node tools/test/check_auction_random.js
       - run: node tools/test/check_auction_mocks.js
+      - run: node tools/test/check_auction_days.js
       - run: node tools/test/check_auction_server.js
       - run: node tools/test/check_auction_crash.js
       - run: node tools/test/check_auction_alerts.js
@@ -52,6 +53,7 @@ jobs:
       - name: Playwright and Chromium
         run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
       - run: node tools/test/auction_browser_check.js
+      - run: node tools/test/auction_network_check.js
       - run: node tools/test/auction_rules_browser_check.js
       - run: node tools/test/auction_manager_browser_check.js
       - run: node tools/test/auction_plan_browser_check.js

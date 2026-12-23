@@ -35,9 +35,10 @@
         var S = y[5], G = y[2]; if (!(S >= LUCK.minSOG)) return;
         var G0 = E.sum(hist.map(function (r) { return r[2]; })), S0 = E.sum(hist.map(function (r) { return r[5]; }));
         var base = (G0 + lg[p.D ? 'D' : 'F'] * LUCK.shPrior) / (S0 + LUCK.shPrior), xg = S * base, d = G - xg, z = d / Math.sqrt(S * base * (1 - base));
-        var p26 = p.p26, rosG = p26 ? p26[2] - G : null, rosS = p26 ? p26[5] - S : null;
-        // the rest-of-season shooting % the projection implies (none when its full-season total is already behind him)
-        rows.push({ p: p, kind: 'S', gp: y[0], G: G, S: S, sh: G / S, base: base, S0: S0, xg: xg, d: d, z: z, ros: rosS > 5 && rosG >= 0 ? rosG / rosS : null,
+        // the shooting % the projection assumes from here: its rest-of-season goals a game over its shots a game (none with
+        // no games left). Not p.p26 less what he has: p26 is a whole season at those rates (until 2026-12-23 Luke Hughes, 14
+        // goals on 93 shots, showed 1.4% where the projection has him at 8.4%)
+        rows.push({ p: p, kind: 'S', gp: y[0], G: G, S: S, sh: G / S, base: base, S0: S0, xg: xg, d: d, z: z, ros: p.r && p.r.SOG > 0 && E.remGP(p) > 0 ? p.r.G / p.r.SOG : null,
           sig: d >= LUCK.sk.goals && z >= LUCK.sk.z ? 'sell' : d <= -LUCK.sk.goals && z <= -LUCK.sk.z ? 'buy' : null });
       } else {
         var gp = y[0], gaa = y[2], sv = y[3]; if (!(gp >= LUCK.minGP) || !(sv > 0 && sv < 1)) return;
@@ -86,13 +87,13 @@
         var tgt = L.rows.filter(function (r) { return r.p.gm && r.p.gm !== me && r.sig === 'buy'; }).sort(function (a, b) { return b.p.DV - a.p.DV; }).slice(0, 5);
         var fa = L.rows.filter(function (r) { return !r.p.gm && r.sig === 'buy' && r.p.WAR > 0; }).sort(function (a, b) { return b.p.WAR - a.p.WAR; }).slice(0, 5);
         var card = function (title, list, act, empty) {
-          return '<div class="card"><h2>' + title + '</h2>' + (list.length ? '<ul class="list-plain mvlist">' + list.map(function (r) {
-            return '<li>' + ui.plink(r.p) + ' <span class="faint small">' + esc(r.p.t || '') + (r.p.gm && r.p.gm !== me ? ' · ' + r.p.gm : '') + '</span> ' + sigBadge(r) + (act ? ' ' + act(r) : '') + '<br><span class="small muted">' + esc(why(r)) + '</span></li>';
+          return '<div class="card"><h2>' + title + '</h2>' + (list.length ? '<ul class="list-plain">' + list.map(function (r) {
+            return '<li>' + ui.pcell(r.p, { pos: 1, more: (r.p.gm && r.p.gm !== me ? U.teamChip(r.p.gm) + '<br>' : '') + esc(why(r)) }) + (act ? '<span class="u-right">' + act(r) + '</span>' : '') + '</li>';
           }).join('') + '</ul>' : '<p class="small muted">' + empty + '</p>') + '</div>';
         };
         h += '<div class="grid g3">' +
           card('Sell high on your roster', mineSell, function (r) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'give', p: r.p.id }) + '">Find deals</a>'; }, 'Nobody on your roster is running far above his normal rate.') +
-          card('Buy-low targets', tgt, function (r) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: r.p.id }) + '">What would it take?</a>'; }, 'No rostered player elsewhere is running far below his normal rate.') +
+          card('Buy-low targets', tgt, function (r) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: r.p.id }) + '" title="What would it take to get this player?">Find deals</a>'; }, 'No rostered player elsewhere is running far below his normal rate.') +
           card('Cold free agents', fa, null, 'No free agent with a positive projection is running far below his normal rate.') + '</div>';
       }
       h += '<div class="u-mt controls"><div class="seg"><button data-k="S" class="' + (kind === 'S' ? 'on' : '') + '">Skaters: shooting</button><button data-k="G" class="' + (kind === 'G' ? 'on' : '') + '">Goalies: save %</button></div>' +

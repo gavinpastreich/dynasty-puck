@@ -118,13 +118,15 @@ bid off HQ's values. Use it to learn the buttons before the real one. Tick **Mak
 
 ### Bid rules (set before the start, on the setup form or the Commissioner page)
 
-The setup form has the whole rules form, so the auction can be created with its rules already set. Until the
-commissioner presses Start, the Commissioner page shows **Bid rules and settings** first.
+The setup form has the whole rules form, folded under **Bid rules and settings** with a line that says what's in it, so the
+auction can be created with its rules already set. The Commissioner page has the same form, folded the same way: **Change
+them** under "Before you start" opens it. Three buttons at its top fill in the clocks and nominations for a slow auction over
+days, a live night or a quick test. Boxes the other choices switch off aren't shown.
 
 - **Minimum bid** and **bid step**.
 - **Bigger steps for bigger bids** (optional rows): from a bid of $X, the next bid must be at least $Y higher (e.g.
   $0.25M from $5M, $0.5M from $10M).
-- **Every bid a multiple of** ($0.01M = any amount; e.g. $0.1M or $0.05M). Every amount the rules make (minimum, steps,
+- **Bids only in units of** ($0.01M = any amount; e.g. $0.1M or $0.05M). Every amount the rules make (minimum, steps,
   top bid) has to be a whole number of these.
 - **Most anyone can bid on one player** (empty = no limit). Bids and max bids over it are refused.
 - **The cap**: tick "Budgets are cap space" and set the cap for each season (it starts at HQ's: the NHL cap, then the
@@ -191,9 +193,9 @@ contract calls and hometown teams come out each time.
 **Change the clocks** on the Commissioner page (a phone is fine) sets how long a new player is up and what a new high bid
 does, in hours, minutes or seconds, at any time:
 
-- **leaves at least this much on the clock** (the default: a bid with an hour left on a 12-hour rule puts 12 hours back), or
-- **adds this much to the clock**, every time, with a limit on what the clock can ever hold. Picking "adds" fills the limit
-  in with twice a new lot's clock (48 hours for a 24-hour lot). You can change it, or empty it for no limit: then the form,
+- **leaves him up at least this long** (the default: a bid with an hour left on a 12-hour rule puts 12 hours back), or
+- **adds this much time**, every time, with a limit on what the clock can ever hold. Picking "adds" fills the limit
+  in with twice what a new player gets (48 hours for 24). You can change it, or empty it for no limit: then the form,
   the Commissioner page and the checklist before the start warn that a bidding war can keep a player up for days (with 12
   hours a bid, ten bids in a row add five days). An auction already running without a limit is never changed; it only gets
   the warning.
@@ -206,7 +208,7 @@ Players already up keep the time they have left; the next bid on each uses the n
 ### Other settings (changeable at any time, from the Commissioner page, unless the rules are locked)
 
 Auction name; first contract season; overnight pause (default 12:00–8:00 AM Eastern, bids still taken, clocks wait for
-morning; on or off, any hours, any time zone); nominations by **tokens** (each team holds N, one comes back when a lot
+morning; on or off, any hours, any time zone); nominations by **tokens** (the form says "when they like, a few each": each team holds N, one comes back when a lot
 closes, to its nominator or its winner; when they go to the winner and the board has stood empty as long as a new high bid
 leaves, an hour at most, every team with an open spot and none left gets one, so the auction can't run dry) or **turns** (an order, with an optional time limit per turn); the most players
 up at once; the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
@@ -232,7 +234,8 @@ Commissioner page; they aren't part of the auction's public history.
 
 ### Fixing things
 
-- Pause or resume (with a reason everyone sees).
+- Pause or resume (with a reason everyone sees). Resume asks for the least time every player gets: it starts at what a new
+  high bid leaves, an hour at most.
 - Undo a lot's last bid (the room asks for a reason; the history shows it).
 - Take a lot down (back to the pool, no sale). The max bid its nomination set goes with it; other teams' maxes stay.
 - Set a lot's clock.
@@ -253,12 +256,14 @@ Commissioner page; they aren't part of the auction's public history.
   a team has room again.
   When every team that could nominate passes or runs out of time, one after the other, and no player is up, the auction pauses
   by itself: end it, or resume it for another round.
+- **Tokens per team** can be changed while it runs (Settings): every team gets the difference right away.
 - With nominations that go to the **winner**, they can all end up with teams that are full or done. If the board stays empty for as
   long as a new high bid leaves on a clock (an hour at most), each team with an open spot and none left gets one.
 - Go back to a backup (**Server → Backups**): each shows when it was made. Every open page follows, paused, and says which
   moment the auction was put back to; bids, maxes, nominations and sales after it don't count.
 - Edit the player pool: take a player out, put one back, add one who's missing, change the hometown discount.
-- Post announcements.
+- Post an announcement: every device says it at once, and it stays at the top of every auction page until that person presses
+  "Got it".
 
 The teams affected are told what you did in those words ("The commissioner undid the last bid on …"), in the room and in
 their 🔔 Alerts, never as "Outbid".
@@ -320,8 +325,9 @@ the bids they made are in the history.
 
 ## Sign-in (what "small and simple" means here)
 
-- **Team passwords**: the server makes each team a password like `K7QM-3WTX` at setup. It's shown once, so the
-  commissioner sends it privately. It can be typed in any case, with or without the dash.
+- **Team passwords**: the server makes each team a password like `K7QM-3WTX` at setup. The
+  commissioner sends it privately (**Copy** makes the whole message). The passwords can be shown again until the page they
+  were made on is closed or reloaded, never after that: the server doesn't keep them. It can be typed in any case, with or without the dash.
 - **Changing passwords**: a manager can change their own password (6+ characters) and sign their other devices out.
   The sign-in page says how many devices are signed in as the team.
   The commissioner can make a team a new password, which signs its devices out and clears that team's wrong-password
@@ -491,7 +497,7 @@ Managers turn them on in the room (🔔 Alerts, see "For the managers"). On the 
   `https://gavinpastreich.github.io/dynasty-puck/staging/` while the room is on the preview site.
 - **Check**: the server's log says at the start what is on ("Alerts with the room closed: notifications on (sender
   …), email on (from …), room at …"), and `/api/status` has `alerts: {web, mail}`. On the Commissioner page,
-  **Signed-in devices** shows which teams have alerts on and how (📱 notifications, ✉️ email; never the address),
+  **Who's signed in** shows which teams have alerts on and how (📱 notifications, ✉️ email; never the address),
   the teams with none yet, and the last problem sending, if there was one (what the push or mail server said, with
   any address taken out). It shows no running count of what was sent: one that went up each time a player was put up
   would tell the commissioner who had a hidden max on him.
@@ -583,13 +589,13 @@ One folder, one server: a second one started on the same folder stops itself wit
 1. **Two weeks before**
    - Start the server on the real host.
    - In Sign in & setup, set up the auction:
-     1. enter the server address and the setup key;
-     2. choose a commissioner password;
-     3. review the pool and budgets.
+     1. open the server's address, then enter it with the setup key;
+     2. choose a commissioner password, and your own team if you have one (you're then signed in as both);
+     3. review the rules, the pool and the budgets.
    - Send the passwords and the sign-in link.
    - Set the deadline for contract calls (or paste them in from the sheet).
-   - Have every manager sign in and confirm, and turn on 🔔 Alerts (and send themselves a test). **Signed-in
-     devices** on the Commissioner page shows who hasn't.
+   - Have every manager sign in and confirm, and turn on 🔔 Alerts (and send themselves a test). **Who's
+     signed in** on the Commissioner page (under Server) names the teams that haven't.
 2. **The day before**
    - Commissioner page, **Before you start**: every line ✅. **Bring in HQ's changes** if the rosters are older than HQ's.
    - Check settings and the Rules page.
@@ -597,11 +603,19 @@ One folder, one server: a second one started on the same folder stops itself wit
    - Back up now, and check the off-machine copy arrived.
 3. **During**
    - Leave it alone. If something breaks, **pause first**, then fix (undo, take down, give back).
-   - Managers can keep the Room open; it reconnects on its own after a phone sleeps or the server restarts. The server
-     sends a heartbeat on each room's live stream every 10 seconds; a room that hears nothing for 25 seconds opens a new
-     stream, so a connection dropped without a word (a proxy, a phone network) costs at most about half a minute. Where no
-     live stream gets through at all, the room checks every 3 seconds and says so at the top.
-   - A bid sent just as a phone switches networks (Wi-Fi to cell) is sent again by itself, up to twice. Each move carries
+   - Managers can keep the Room open: after a phone sleeps, a network drops or the server restarts it's right again by itself
+     within seconds. What the top of the page says is true:
+     - **Live**: every bid shows at once.
+     - **Connected (checking every few seconds)**: live streams don't get through where this manager is (some offices and
+       phone networks) or on this host (Cloudflare's quick tunnels, so a test night). The room asks for news every 3.5
+       seconds instead and tries a stream again now and then. Everything works, bids show up to four seconds later. If every
+       manager sees it on the real host, something in front of the server holds streams back: worth fixing, not urgent.
+     - A red strip, **Not up to date**, with the time of the last news: no contact for 6 seconds or more. It goes by itself.
+   - The server sends a heartbeat on each live stream every 5 seconds. A room that misses two (12 seconds) asks for the news
+     itself and opens a new stream.
+   - A move that gets no answer (a phone switching from Wi-Fi to cell) is sent again by itself, up to three times. If there's
+     still none, the page says it isn't sure, and once it's back it says which it was: ✅ it counted, ⛔ it was refused (and why),
+     or ⚠️ it never reached the server. That one can't count later, so making it again is safe. Each move carries
      a one-off id, so a resend of a move the server already has gets the first answer back instead of counting twice. Setup
      works the same way: if the commissioner's answer is lost, the resend gets the same passwords back.
 4. **If the server goes down**
@@ -662,7 +676,7 @@ Run these before any change to the room goes out:
   sign-in, reports, starting over, none of it in a real auction, and `test-night.js` with a stand-in for `cloudflared`.
 - `node tools/test/auction_testnight_browser_check.js` (Playwright, 40 seconds): the evening itself, from the printed link to a report read by the
   commissioner and a second round.
-- `node tools/test/check_auction_core.js`: the rules. About 880 checks, including:
+- `node tools/test/check_auction_core.js`: the rules. About 890 checks, including:
   - proxy bidding, ties, clocks and the overnight pause;
   - tokens and turns;
   - budgets and the reserve;
@@ -685,9 +699,19 @@ Run these before any change to the room goes out:
 
   A failure is cut down to the few moves that cause it and printed with its seed. `--seed N` runs that auction again,
   `--secs N` runs for longer, `--from N` starts at another seed.
-- `node tools/test/check_auction_mocks.js`: 36 whole mock auctions on next summer's real pool and budgets, with simulated
-  managers and a different set of rules each time. A referee with its own sums watches every change (about 10 seconds).
-- `node tools/test/check_auction_server.js`: the server (153 checks):
+- `node tools/test/check_auction_mocks.js`: 36 whole mock auctions, each with other rules, in under a minute (`--only 7 --seed 3`
+  plays one again exactly). Next summer's pool, budgets and open spots as the setup page builds them; simulated managers
+  (`tools/test/auction_bots.js`) who pay about what the league paid in 2026 (`--real 20` prints the comparison), some slow, away
+  or never there, some sending moves the rules must refuse; a commissioner correcting things in the middle. A referee with its own
+  sums checks every change: money, open spots, the $1M kept for each, raises, clocks, turns, and each sale's price, years and hometown
+  discount against the bids. After each one the records replayed give the same auction, the exports match, and it has run down
+  by itself. `--table 20 --seed 101` makes the table in `docs/AUCTION_DECISIONS.md`.
+- `node tools/test/check_auction_days.js`: a slow auction of about three days on the real server, in about a minute. The test
+  moves the server's clock (`tools/test/auction_fast_clock.js`, loaded in front of it; the server has no such setting, and the
+  file refuses a folder that holds a real auction). 14 simulated managers over HTTP; after every look the server must show what the
+  rules alone say. Every "outbid" and "you won" reaches the right phone once; emails are on time and still true; nothing closes
+  overnight; a crash, a 25-minute outage, backups within 11 minutes of every change and one put back; the end.
+- `node tools/test/check_auction_server.js`: the server (162 checks):
   - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
   - private max bids; a max, a queue, the ★ list or an alert choice changed: no other connection gets a message, and nothing
@@ -748,6 +772,17 @@ Run these before any change to the room goes out:
   - no console errors.
 
   Needs Playwright.
+- `node tools/test/auction_network_check.js`: the room on bad networks (68 checks, about 70 seconds; Playwright; `ONLY=bid`
+  runs one part, `V=1` prints every check). Each phone reaches the server through a small proxy of its own that breaks things:
+  - `bid`: the answer lost, cut off or replaced by an error page; no answer for a while; a bid that turns up after the
+    phone was told it didn't count;
+  - `net`: every connection dropped, a stream that goes silent, 502 pages, a Wi-Fi sign-in page;
+  - `hold`, `late`: streams never delivered, opened but empty, or seven seconds behind;
+  - `sleep`, `clock`: 20 minutes asleep; phones an hour fast and slow, in other time zones, and set back while open;
+  - `tabs`, `storage`, `old`, `slow`: two tabs and two phones of one team tapping the same bid; a browser that keeps nothing;
+    the offline copy, a page older or newer than the server; a slow phone network;
+  - `server`: killed and started, taken back to a backup, an older copy of its folder put back, all with rooms open;
+  - `cost`: 14 rooms asking from one address (measured: under 1% of one processor core).
 - `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (39 checks):
   - the rules set on the setup form reach the server, and a new cap moves the budgets;
   - setup budgets equal HQ's next-season cap space;
