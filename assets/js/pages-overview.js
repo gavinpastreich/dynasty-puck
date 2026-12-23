@@ -226,7 +226,7 @@
     var gap = chk.eOpt - chk.eSet, fine = gap < 0.05 && !chk.hurt.length && !chk.dead.length;
     // a listed injury (DTD too) shows on the suggestion, with the games the model expects him to play: the expected cats
     // already count it, but a manager deciding needs to see it (third HQ usability test: a DTD player suggested bare)
-    var nm = function (x) { var p = x.p || x, g = E.games(p, wi), N = g.N || 0, m = g.m; return ui.plink(p) + DP.fsTag(p) + (p.inj ? ' ' + ui.injBadge(p) : '') + ' <span class="faint small">' + N + 'G' + (p.inj && m !== undefined && m !== null && m < N - 0.2 ? ', about ' + U.fmt(m, 1) + ' expected' : '') + '</span>'; };
+    var nm = function (x) { var p = x.p || x, g = E.games(p, wi), N = g.N || 0, m = g.m; return ui.plink(p) + DP.fsTag(p) + (p.inj ? ' ' + ui.injBadge(p) : '') + ' <span class="faint small">' + N + (N === 1 ? ' game' : ' games') + (p.inj && m !== undefined && m !== null && m < N - 0.2 ? ', about ' + U.fmt(m, 1) + ' expected' : '') + '</span>'; };
     var why = function (p) { return E.injuredOut(p, wi) ? ' <span class="bad small">' + esc(p.inj[0]) + '</span>' : !E.games(p, wi).N ? ' <span class="bad small">no games</span>' : !p.r ? ' <span class="bad small">no projection</span>' : ''; };
     if (compact) {
       if (fine) return '<div class="callout good">✓ Your Fantrax lineup for ' + head + ' matches the optimal lineup (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.start.length ? '; ' + chk.start.length + ' swap' + (chk.start.length > 1 ? 's' : '') + ' would be a wash' : '') + ').</div>';
@@ -338,7 +338,7 @@
       var mpText = function (g, lv) {   // the mini-board line under a matchup: categories tied, the favourite's odds; a finished playoff matchup: who goes on
         var x = lv ? lv.ls : [0, 0, E.NC], odds = lv && lv.od && !sc.final ? esc(DP.oddsText(g[1], g[2], lv.od)) : '';
         var up = sc.final && E.weeks[sc.week - 1].po ? DP.poThrough(g[1], g[2], sc.week) : null;
-        return [x[2] ? x[2] + ' tied' : '', odds, up ? '<b>' + esc(U.teamName(up)) + '</b> ' + (E.champion() ? 'won the title' : 'goes through') + (x[0] === x[1] ? ' as the higher seed' : '') : ''].filter(Boolean).join(' · ') + '&nbsp;';
+        return [x[2] ? x[2] + ' tied' : '', odds, up ? '<b>' + esc(U.teamName(up)) + '</b> ' + (E.champion() ? 'won the title' : 'goes through') + (x[0] === x[1] ? ' as the higher seed (the site\'s assumption)' : '') : ''].filter(Boolean).join(' · ') + '&nbsp;';
       };
       var liveOf = function (a, b) { var nw = DP.liveNow ? DP.liveNow(a, b) : null; return nw ? { od: nw.win === undefined ? null : nw, ls: DP.scoreNow(a, b, nw) } : null; };
 
@@ -390,7 +390,8 @@
             var tnt = sc && sc.live && sc.live.date === tdt ? sc.live.games : [], tdone = tnt.length > 0 && tnt.every(function (g) { return g.st === 'final'; });   // the night's games are over: nobody has one still to come
             var cal = DP.calendarData(me, E.nowWeek()), di = cal ? cal.days.indexOf(tday) : -1, st = di >= 0 ? cal.perDay[di] : 0;   // skaters, as the calendar counts them
             var stw = cal && cal.set ? 'starting skaters' : 'projected starting skaters';
-            if (di >= 0 && !tdone) todo.push(['', '🌙', 'Today: ' + (st ? st + ' of your ' + stw + (st === 1 ? ' has' : ' have') + ' a game' : 'none of your ' + stw + ' has a game'), U.hash('calendar', null, { w: E.nowWeek() + 1 })]);   // this week (the calendar alone opens on the week being planned)
+            var off = !tnt.length && DP.idleDays && DP.idleDays(E.nowWeek()).indexOf(tday) >= 0 ? DP.idleText(E.nowWeek()) : '';   // the holiday break: "none of your skaters has a game" read as bad news
+            if (di >= 0 && !tdone) todo.push(['', '🌙', off ? off : 'Today: ' + (st ? st + ' of your ' + stw + (st === 1 ? ' has' : ' have') + ' a game' : 'none of your ' + stw + ' has a game'), U.hash('calendar', null, { w: E.nowWeek() + 1 })]);   // this week (the calendar alone opens on the week being planned)
           }
           if (DP.pickupData && wiL !== null && E.opponent(me, wiL)) { // the best free-agent add for the next lock, when it really helps
             var pk = DP.pickupData(me, wiL, 40), top = pk && pk.rows[0];

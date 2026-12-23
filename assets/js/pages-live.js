@@ -283,13 +283,15 @@
   DP.weekResults = function (w) { return w ? (w.games && w.games.length ? w.games : w.po || []) : []; };
   // who goes through from a playoff matchup in whichever order the two teams are asked for (level: the higher seed)
   DP.poThrough = function (a, b, n) { var g = DP.E.weekGames(n).filter(function (m) { return (m[1] === a && m[2] === b) || (m[1] === b && m[2] === a); })[0]; return g ? DP.E.poWinner(g[1], g[2], n - 1) : null; };
-  function poTie(n) { return n > DP.E.REG_WEEKS ? ' title="Level on categories: the site sends the higher seed through (its assumption; Fantrax decides)"' : ''; }
+  // under a playoff matchup that ended level: why one of the two is through here (on the page, not only a title: phones show none)
+  DP.levelNote = function (up) { return up ? '<p class="u-m0 small muted lv-level">Level on categories, so ' + esc(U.teamName(up)) + ' goes through as the higher seed. That is the site\'s assumption: Fantrax decides.</p>' : ''; };
   function card(a, b, sc, me) {
     var E = DP.E, o = DP.liveOdds(a, b), sNow = E.liveScore(o), key = a + '|' + b, id = 'l' + key.replace(/[^A-Za-z0-9]/g, '_');
     var onA = playing(a, sc), onB = playing(b, sc), fin = !!sc.final;
-    var badge = fin ? (sNow[0] === sNow[1] ? '<span class="u-right badge warn"' + poTie(sc.week) + '>Final: tied' + (sc.week > E.REG_WEEKS ? ', ' + esc(U.teamName(DP.poThrough(a, b, sc.week) || a)) + ' through' : '') + '</span>' : '<span class="u-right badge good">Final: ' + esc(U.teamName(sNow[0] > sNow[1] ? a : b)) + ' won</span>')
+    var po = sc.week > E.REG_WEEKS, up = fin && po && sNow[0] === sNow[1] ? DP.poThrough(a, b, sc.week) || a : null;
+    var badge = fin ? (sNow[0] === sNow[1] ? '<span class="u-right badge warn">Final: tied' + (up ? ', ' + esc(U.teamName(up)) + ' through' : '') + '</span>' : '<span class="u-right badge good">Final: ' + esc(U.teamName(sNow[0] > sNow[1] ? a : b)) + ' won</span>')
       : '<span class="badge ' + (Math.abs(o.win - o.loss) < 0.2 ? 'warn' : 'good') + '" style="margin-left:auto">' + esc(DP.oddsText(a, b, o)) + '</span>';
-    var h = '<div class="u-mb card lv-card' + (a === me || b === me ? ' mine-card' : '') + '">' + title(a, b, sNow[0], sNow[1], sNow[2], badge);
+    var h = '<div class="u-mb card lv-card' + (a === me || b === me ? ' mine-card' : '') + '">' + title(a, b, sNow[0], sNow[1], sNow[2], badge) + DP.levelNote(up);
     // "now" only while the feed is fresh (eighth HQ usability test: "On the ice now" under "Not live · 7 h ago")
     if (onA || onB) h += '<p class="u-mt0 u-mbs small"><span class="' + (feed.fresh() ? 'bad' : 'faint') + '">●</span> ' + (feed.fresh() ? 'On the ice now' : 'On the ice at the last update' + (sc.asOf ? ', ' + esc(ago(sc.asOf)) : '')) + ': ' + esc(U.teamName(a)) + ' ' + onA + ', ' + esc(U.teamName(b)) + ' ' + onB + ' players.</p>';
     // on a phone the other matchups start as their score line; the categories open with this button
@@ -316,7 +318,7 @@
     }).join(', ') + '.</p>';
     if (!fin && o.left) h += '<p class="u-mts u-mb0 small"><b>Games left this week</b>: ' + esc(U.teamName(a)) + ' ' + U.fmt(o.left[0].sk, 0) + ' skater games · ' + U.fmt(o.left[0].g, 1) + ' goalie starts; ' + esc(U.teamName(b)) + ' ' + U.fmt(o.left[1].sk, 0) + ' · ' + U.fmt(o.left[1].g, 1) + (Math.abs(o.left[0].sk - o.left[1].sk) >= 3 ? ' <span class="badge ' + (o.left[0].sk > o.left[1].sk ? 'good' : 'warn') + '">' + esc(U.teamAbbr(o.left[0].sk > o.left[1].sk ? a : b)) + ' +' + U.fmt(Math.abs(o.left[0].sk - o.left[1].sk), 0) + ' games</span>' : '') + '</p>';
     h += inNet(a, b, sc);
-    h += '<p class="small muted">Goalie GP' + (fin ? '' : ' so far') + ': ' + esc(U.teamName(a)) + ' ' + o.ggpA + ', ' + esc(U.teamName(b)) + ' ' + o.ggpB + ' (minimum ' + gm + ').' + (fin ? '' : ' Tie odds ' + U.pct(o.tie) + '.') + '</p><p class="lv-btns"><button class="btn sm ghost" data-lines="' + id + '" data-key="' + esc(key) + '">Player lines</button> <button class="btn sm ghost" data-flowbtn="f' + id + '">' + ui.icon('up') + 'Day by day</button> <a class="btn sm ghost" title="The Weekly Matchup page: the projection made before the week started, category by category (the odds above are live)" href="' + U.hash('matchup', null, { w: sc.week, a: a, b: b, set: '1' }) + '">Pre-week projection</a></p>';
+    h += '<p class="small muted">Goalie GP' + (fin ? '' : ' so far') + ': ' + esc(U.teamName(a)) + ' ' + o.ggpA + ', ' + esc(U.teamName(b)) + ' ' + o.ggpB + ' (minimum ' + gm + ').' + (fin ? '' : ' Tie odds ' + U.pct(o.tie) + (po ? ' (level at the end, the site sends the higher seed through; Fantrax decides)' : '') + '.') + '</p><p class="lv-btns"><button class="btn sm ghost" data-lines="' + id + '" data-key="' + esc(key) + '">Player lines</button> <button class="btn sm ghost" data-flowbtn="f' + id + '">' + ui.icon('up') + 'Day by day</button> <a class="btn sm ghost" title="The Weekly Matchup page: the projection made before the week started, category by category (the odds above are live)" href="' + U.hash('matchup', null, { w: sc.week, a: a, b: b, set: '1' }) + '">Pre-week projection</a></p>';
     h += '<div id="' + id + '"' + (open[key] ? '' : ' hidden') + '>' + lines(a, sc.teams[a], sc) + lines(b, sc.teams[b], sc) + '</div>';
     h += '<div id="f' + id + '" data-week="' + sc.week + '" data-a="' + esc(a) + '" data-b="' + esc(b) + '" hidden></div>';
     return h + '</div></div>';
@@ -378,8 +380,8 @@
     if (!games.length) return h + '<p class="muted">' + (w.po ? 'The playoff pairings for this week aren\'t settled here yet.' : 'No head-to-head schedule stored for this week.') + '</p>';
     games.forEach(function (g) {
       var va = W.vec[g.a], vb = W.vec[g.b], key = W.n + ':' + g.a + '|' + g.b, id = 'p' + key.replace(/[^A-Za-z0-9]/g, '_');
-      var res = g.sa.W === g.sb.W ? '<span class="u-right badge warn"' + (g.win ? poTie(W.n) : '') + '>Tied' + (g.win ? ', ' + esc(U.teamName(g.win)) + ' through' : '') + '</span>' : '<span class="u-right badge good">' + esc(U.teamName(g.sa.W > g.sb.W ? g.a : g.b)) + ' won</span>';
-      h += '<div class="u-mb card lv-card' + (g.a === me || g.b === me ? ' mine-card' : '') + '">' + title(g.a, g.b, g.sa.W, g.sb.W, g.sa.T, res) +
+      var res = g.sa.W === g.sb.W ? '<span class="u-right badge warn">Tied' + (g.win ? ', ' + esc(U.teamName(g.win)) + ' through' : '') + '</span>' : '<span class="u-right badge good">' + esc(U.teamName(g.sa.W > g.sb.W ? g.a : g.b)) + ' won</span>';
+      h += '<div class="u-mb card lv-card' + (g.a === me || g.b === me ? ' mine-card' : '') + '">' + title(g.a, g.b, g.sa.W, g.sb.W, g.sa.T, res) + DP.levelNote(g.win && g.sa.W === g.sb.W ? g.win : null) +
         '<button type="button" class="btn sm ghost lv-tg" data-lvtg aria-expanded="false" aria-label="Categories: ' + esc(U.teamName(g.a) + ' and ' + U.teamName(g.b)) + '">Categories ▾</button><div class="lv-body">' +
         '<div class="tbl-wrap"><table class="t"><thead><tr><th>Cat</th><th class="num">' + esc(U.teamAbbr(g.a)) + '</th><th class="num">' + esc(U.teamAbbr(g.b)) + '</th><th class="num" title="Share of the other 13 teams this number would have beaten that week">' + esc(U.teamAbbr(g.a)) + ' vs league</th><th class="num">' + esc(U.teamAbbr(g.b)) + ' vs league</th></tr></thead><tbody>' +
         E.CATS.map(function (cat, c) {

@@ -1797,6 +1797,10 @@ if (E.actual() && !E.actual().odd) {
   const H = E.history(), rnd = { n: R + 1, games: [], po: [{ a: T[0], b: T[1], sa: { W: 9, L: 5, T: 1 }, sb: { W: 5, L: 9, T: 1 }, win: T[0] }] }; put('history', () => Object.assign({}, H, { weeks: H.weeks.concat(rnd) }));
   const last = (x) => { DP.state = { team: x }; return (DP.answers('did i win last week')[0] || {}).label || ''; }; DP.state = { team: T[0] }; DP.WIDGETS.results.render(el, {});
   ok(/^Playoffs round 1: .* beat .*, 9-5-1$/.test(last(T[0])) && /^Playoffs round 1: .* lost to .*, 5-9-1$/.test(last(T[1])) && !/^Playoffs/.test(last(T[6])) && /Playoffs round 1.*9-5-1/.test(el.innerHTML), 'last week in the playoffs is the round just played (' + last(T[0]) + ')');
+
+  // a level matchup is decided by an assumption: said in the text, which a phone shows, not only on hover
+  const said = (h) => h.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), lv = said(DP.levelNote(T[4]));
+  ok(/as the site assumes/.test(t) && lv.indexOf(U.teamName(T[4])) > 0 && /higher seed/.test(lv) && /assumption/.test(lv) && DP.levelNote(null) === '', 'a level playoff matchup says that the higher seed going through is the site\'s assumption');
   Object.keys(keep).forEach((k) => { E[k] = keep[k]; }); DP.state = st; DP.lockWeekNo = lwn;
 }
 // ---- two teams with the same record: the Playoff Race has them in Fantrax's order, like the standings

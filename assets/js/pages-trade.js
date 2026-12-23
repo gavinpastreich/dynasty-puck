@@ -251,7 +251,8 @@
       if (!teams.length) teams = me ? [me] : [];
       moves.forEach(function (m) { if (teams.indexOf(m.from) < 0) teams.push(m.from); if (teams.indexOf(m.to) < 0) teams.push(m.to); });
       while (teams.length < 2) teams.push(E.teams.find(function (t) { return teams.indexOf(t) < 0; }));
-      teams = teams.slice(0, 4);
+      // four at most, unless a link's deal has more in it: a fifth team counted in every sum here and had no column of its own
+      if (teams.length > 4) { var inIt = teams.filter(function (t) { return moves.some(function (m) { return m.from === t || m.to === t; }); }); teams = inIt.concat(teams.filter(function (t) { return inIt.indexOf(t) < 0; })).slice(0, Math.max(4, inIt.length)); }
       var LS = DP.lenses(q, true), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
       var state = function (o) { return Object.assign({ t: teams.join(','), a: encode(moves), lens: lensKey }, lensKey === 'custom' ? { lam: L.lam, disc: L.disc, pick: L.pick, now: L.now || +q.now || 1 } : {}, o || {}); };   // (once trades are closed L.now is 0: the link keeps the weight that was chosen)
       var go = function (o) { own = Date.now(); DP.go('trade', null, state(o)); };
@@ -279,7 +280,7 @@
           slider('pick', 'Pick weight', L.pick, 0.25, 10, 0.25, function (v) { return '×' + v; }) + (E.nextOnly() ? '' : slider('now', 'Win-now weight', L.now, 0.25, 3, 0.25, function (v) { return '×' + v; })) + '</div>';
       }
       if (!C.phone()) h += lensH;
-      h += '<h2 class="sr-only">Who sends what</h2><div class="grid" style="grid-template-columns:repeat(' + teams.length + ',minmax(0,1fr))" id="tr-cols">';
+      h += '<h2 class="sr-only">Who sends what</h2><div class="grid" style="grid-template-columns:repeat(' + (teams.length > 4 ? 3 : teams.length) + ',minmax(0,1fr))" id="tr-cols">';
       teams.forEach(function (t) {
         var out = moves.filter(function (m) { return m.from === t; });
         var roster = E.rosters[t].slice().sort(U.by(function (p) { return E.dvWith(p, L); }, true));
@@ -598,11 +599,12 @@
     return c;
   };
   function capFit(me, them, inP, outP) { return { mine: DP.tradeCap(me, inP, outP), theirs: DP.tradeCap(them, outP, inP) }; }
-  function capBadge(f, them) {
+  // named: false on a phone, where the badge stands under the other team's own name
+  function capBadge(f, them, named) {
     return [['You', f.mine], [U.teamName(them), f.theirs]].map(function (x) {
       var c = x[1], you = x[0] === 'You', today = c.space < -0.0005, by = today ? -c.space : -c.low; if (!today && c.low >= -0.0005) return '';
       return ' <span class="badge ' + (today ? 'bad' : 'warn') + '" title="' + esc(x[0] + ' would be ' + U.m(by) + ' over the ' + DP.sy(c.y) + ' cap after this deal' + (today ? '' : ' once ' + (you ? 'your' : 'their') + ' injured players come back from IR (it fits today, with ' + U.m(c.space) + ' to spare)') +
-        (c.still ? '. Without the deal it is ' + (c.low - c.was < 0.005 ? 'the same' : U.m(-c.was)) + '.' : c.y ? '.' : '. Cap space can be part of a trade: open it in the Trade Machine to add some.')) + '">' + esc(you ? 'you' : x[0]) + (c.still ? ' still' : '') + ' ' + U.m(by, by < 0.095 ? 2 : 1) + ' over' + (today ? ' cap' : ' with IR back') + '</span>';
+        (c.still ? '. Without the deal it is ' + (c.low - c.was < 0.005 ? 'the same' : U.m(-c.was)) + '.' : c.y ? '.' : '. Cap space can be part of a trade: open it in the Trade Machine to add some.')) + '">' + (esc(you ? 'you' : named === false ? '' : x[0]) + (c.still ? ' still' : '') + ' ').replace(/^ +/, '') + U.m(by, by < 0.095 ? 2 : 1) + ' over' + (today ? ' cap' : ' with IR back') + '</span>';
     }).join('');
   }
   function give(box, x, me, L, punt) {
@@ -632,15 +634,15 @@
     cands.forEach(function (c) { c.score = mutual(c.mine, c.theirs); c.fit = capFit(me, c.t, c.kind === 'player' ? [c.p] : [], [x]); });
     cands.sort(function (a, b) { return b.score - a.score; });
     var none = !cands.length || cands[0].score <= 0;
-    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' has a trade value of <b>' + U.fmt(vx, 1) + '</b> (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (players, or one or two draft picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future. Your team: ' + DP.tierBadge(me, 1) + '.</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative market value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (DP.dealTier(me).tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + (nOff ? '<p>' + DP.notes.leftOut(nOff, '"not interested" player') + '</p>' : '') + '<div id="f-t"></div>';
+    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' has a trade value of <b>' + U.fmt(vx, 1) + '</b> (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (players, or one or two draft picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future' + (C.phone() ? ' (the Fit column)' : '') + '. Your team: ' + DP.tierBadge(me, 1) + '.</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative market value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (DP.dealTier(me).tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + (nOff ? '<p>' + DP.notes.leftOut(nOff, '"not interested" player') + '</p>' : '') + '<div id="f-t"></div>';
     ui.table(U.qs('#f-t', box), {
       rows: cands.slice(0, 50), sort: 'score', page: 25,
       cols: [
         { k: 'n', l: 'You get', v: function (c) { return c.kind === 'player' ? c.p.n : E.pickLabel(c.picks[0]); }, f: function (c) { return c.kind === 'player' ? ui.pcell(c.p) : '<span class="pos">PK</span> ' + c.picks.map(function (pk) { return esc(E.pickLabel(pk)) + ' <span class="faint small">~#' + E.pickOverall(pk) + '</span>'; }).join(' + '); } },
-        { k: 't', ph: 1, l: 'From', v: function (c) { return c.t; }, f: function (c) { return U.teamLabel(c.t) + (C.phone() ? '<br>' : ' ') + DP.tierBadge(c.t, 1); } },   // (stacked on a phone, so Open is on the screen)
+        { k: 't', ph: 1, l: 'From', v: function (c) { return c.t; }, f: function (c) { return C.phone() ? U.teamLabel(c.t) + '<br>' + (DP.tierBadge(c.t, 1) + capBadge(c.fit, c.t, false)).replace(/class="badge /g, 'style="white-space:normal;min-width:0" class="badge ') : U.teamLabel(c.t) + ' ' + DP.tierBadge(c.t, 1); } },   // (stacked on a phone, and in two lines, so Open is on the screen; who would be over the cap with it: the Salary column is off it)
         { k: 'v', l: 'Market value', cls: 'num', v: function (c) { return c.v; }, f: function (c) { return U.fmt(c.v, 1); } },
         { k: 'war', l: 'WAR', cls: 'num', v: function (c) { return c.kind === 'player' ? c.p.WAR : null; }, f: function (c) { return c.kind !== 'player' ? '' : c.p.WAR < 0 ? ui.warCell(c.p.WAR, c.p) : U.fmt(c.p.WAR, 1); } },
-        { k: 'sal', l: 'Salary', cls: 'num', v: function (c) { return c.kind === 'player' ? c.p.sal26 : 0; }, f: function (c) { return (c.kind === 'player' ? U.m(c.p.sal26) + ' ' + ui.pill(c.p.ct) : '') + capBadge(c.fit, c.t); } },
+        { k: 'sal', l: 'Salary', cls: 'num', v: function (c) { return c.kind === 'player' ? c.p.sal26 : 0; }, f: function (c) { return (c.kind === 'player' ? U.m(c.p.sal26) + ' ' + ui.pill(c.p.ct) : '') + (C.phone() ? '' : capBadge(c.fit, c.t)); } },
         { k: 'mine', l: 'For you', cls: 'num', title: 'Your use value: roster fit x your win-now weight, all seasons', v: function (c) { return c.mine; }, f: function (c) { return ui.delta(c.mine, 1); } },
         { k: 'theirs', l: 'For them', cls: 'num', title: 'Their use value: roster fit x their win-now weight, all seasons', v: function (c) { return c.theirs; }, f: function (c) { return ui.delta(c.theirs, 1); } },
         { k: 'score', ph: 1, l: C.phone() ? 'Fit' : 'Mutual fit', cls: 'num', title: 'What the deal gives both teams for their own situation', v: function (c) { return c.score; }, f: function (c) { return '<b>' + U.fmt(c.score, 1) + '</b>'; } },
