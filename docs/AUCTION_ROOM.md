@@ -93,6 +93,18 @@ The room is three parts:
    Untick what you don't want under **What to send** (for the whole team: every device and the email). **Send a
    test** checks each way.
 
+   At the top of the same window, for **this device with the room open**: a sound of its own (and a buzz, on phones that
+   can) when you're outbid, when it's your turn or you get a nomination back, when a player on your ★ list or plan goes up,
+   with 10 seconds left on a player you lead or have bid on, and when you win. All off until you switch them on; **Try it**
+   plays each. The room suggests them when clocks are short (30 minutes or less for a new player). After a reload a browser
+   stays silent until you touch the page: **Tap to turn sound on** says so. An iPhone can't buzz from a web page, and on
+   silent it plays nothing. Old news (over 20 seconds) makes no sound, and what a sleeping phone missed makes one, not ten.
+   With short clocks the room also **keeps the screen on** while an auction page is open and bidding is under way (a switch
+   there; not overnight, and not after 10 minutes of a pause).
+   In the **last ten seconds** the card of a player you lead, have bid on, are bidding on or have on your list or plan gets a
+   ring, his clock in a solid box and a line that says how you stand. Elsewhere in the room, one line under the top bar says
+   it, and a tap goes to him.
+
 9. **Contract calls** (before the auction opens): every player whose entry-level or RFA deal is up, and every graduated
    prospect, is a card with the league's price for each length. Tap **Let go** or the years; change or take it back until
    they close. Your cap space, open spots and most-you-can-bid follow each call, and a player let go is in the pool on
@@ -842,6 +854,10 @@ Run these before any change to the room goes out:
   out, the queue for it, handing the turn over, the order moved, reversed and shuffled, nobody with room, a queue that
   waits for a turn when nominations go by tokens), a backup restored from the page, the end of the auction and
   a reopening (36 checks).
+- `node tools/test/auction_night_browser_check.js` (Playwright, under a minute): auction night with the room open, on phones
+  and a computer (37 checks; the page's notes, buzzes and screen locks are counted): everything off at first, each moment heard
+  once and told apart, one sound after a gap, none for old news, one from two tabs, the line after a reload, the last ten
+  seconds (nothing moves, a pause, overnight, reduced motion, another page), the screen kept on, UTC times said in the reader's.
 - `node tools/test/auction_guard_browser_check.js`: what stops a costly mistake or says what really happened (29 checks): a
   team its calls put over the cap, calls nobody made, a bid far past the next one, times like 1:30, decisions in people's
   own words, a sale corrected in one step, undone bids said as that, clocks changed while a manager was away, the view-only

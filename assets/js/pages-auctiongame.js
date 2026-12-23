@@ -214,6 +214,7 @@
     if (asked) return send();
     return ui.ask((a.type === 'bid' ? 'Bid ' + fm(amt) + ' on ' : a.type === 'max' || a.max ? 'Set a max of ' + fm(amt) + ' on ' : 'Open the bidding at ' + fm(amt) + ' on ') + h.pn(pid) + '?\n\nThat\'s ' + w + '. If you go on, you won\'t be asked about him again.', 'Yes, ' + fm(amt), { careful: true }).then(function (y) { return y ? send() : { ok: false, err: 'Not sent: that was past your plan\'s stop' }; });
   };
+  AU.planHas = function (pid) { var m = mineNow(); return !!m && m.P.L.some(function (r) { return r.id === pid; }); };
   // add or take off, from the Market and the player's card (worded like the ＋ Queue button it sits beside)
   AU.planBtn = function (pid) {
     var m = mineNow(); if (!m || m.c.v.status === 'done') return '';

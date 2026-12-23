@@ -22,6 +22,7 @@
     { k: 'queue', t: 'Line up two players in your nomination queue', w: 'They go up by themselves when you can nominate.', done: function (v) { return !!(v.my && v.my.nq && (v.my.nq.items || []).length > 1); } },
     { k: 'star', t: 'Put a ★ on a player you want', w: 'He\'s on "★ My list", and you\'re told when he goes up.', done: function () { return Object.keys(AU.want() || {}).length > 0; } },
     { k: 'alert', t: 'Turn on Alerts (the bell) and send yourself a test', w: 'It arrives with the room closed.', srv: 1, done: function () { var a = AU.al; return !!(a && ((a.web && a.web.on) || (a.mail && a.mail.ok))); } },
+    { k: 'sound', t: 'Turn on the sounds (the bell), then lead a player into his last 10 seconds', w: 'You hear it, and his card counts down.', done: function () { return !!(AU.soundsOn && AU.soundsOn()); } },
     { k: 'sleep', t: 'Lock your phone for two minutes, then come back', w: 'The room catches up by itself and says what you missed.' },
     { k: 'net', t: 'Switch from Wi-Fi to mobile data and bid', w: 'The bid counts once.', srv: 1 },
     { k: 'win', t: 'Win a player, then look at your cap', w: 'Teams & cap shows his salary, his years and what you have left.', done: function (v, me) { return v.done.some(function (d) { return d.by === me && !d.ret && !d.void; }); } },

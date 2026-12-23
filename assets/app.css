@@ -1748,6 +1748,25 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-lot { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line2); border-left: 5px solid var(--line); border-radius: var(--r-lg); padding: 10px 12px; min-width: 0; }
 /* the edge says how you stand, nothing else: green, you lead; red, you were outbid */
 .aur-lot.lead { border-left-color: var(--good); } .aur-lot.out { border-left-color: var(--bad); }
+/* the last ten seconds on a player you have a stake in (pages-auctionnight.js): a ring round his card, his clock in a solid
+   box and a line over the card's last one. All of it lies on top of what is there, so nothing moves under a thumb */
+.aur-lot, .aur-bmw { position: relative; }
+.going { --go: var(--warn); } .going.g-lead, .aur-goa.g-lead { --go: var(--good); } .going.g-out, .aur-goa.g-out { --go: var(--bad); }
+.aur-lot.going, .bd-lot.going { outline: 3px solid var(--go); outline-offset: 1px; animation: aur-go 1s ease-in-out infinite alternate; }
+.aur-lot.going .aur-clk, .aur-bidm.going .aur-clk, .bd-lot.going .aur-clk { background: var(--go); color: var(--card); box-shadow: 0 0 0 4px var(--go); border-radius: 2px; }
+.aur-go { position: absolute; left: 0; right: 0; bottom: 0; height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 12px; overflow: hidden; background: var(--card); color: var(--ink); border-top: 1px solid var(--go); border-radius: 0 0 var(--r-lg) 0; font-size: var(--fs-md); pointer-events: none; }
+.aur-bmw .aur-go { top: 0; height: auto; border: 1px solid var(--go); border-radius: var(--r-md); }
+.aur-go > i { position: absolute; inset: 0; background: color-mix(in srgb, var(--go) 26%, transparent); transform-origin: left; transition: transform .2s linear; }
+.aur-go > span { position: relative; white-space: nowrap; } .aur-go .gi, .aur-goa .gi, .aur-gok { color: var(--go); }
+#aur-goaway { position: sticky; top: calc(var(--top-h) + 50px); z-index: 29; height: 0; }
+.aur-goa { --go: var(--warn); position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 6px 12px; border: 2px solid var(--go); border-radius: var(--r-lg); background: var(--card); color: var(--ink); font: inherit; font-size: var(--fs-md); text-align: left; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); cursor: pointer; }
+.aur-goa span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+@keyframes aur-go { to { outline-color: color-mix(in srgb, var(--go) 35%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .aur-lot.going, .bd-lot.going { animation: none; } .aur-go > i { transition: none; } }
+#aur-snd { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 60; min-height: 40px; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); border-color: var(--warn); background: var(--card); }
+.aur-snl { list-style: none; margin: 0; padding: 0; } .aur-snl li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line2); min-height: 42px; } .aur-snl li:first-child { border-top: 0; }
+.aur-snl .aur-alk { flex: 1; min-height: 40px; align-items: center; margin: 0; } .aur-snl .aur-alk input { margin-top: 0; } .aur-snl .btn { flex: none; }
+@media (max-width: 860px) { #aur-snd { bottom: calc(76px + env(safe-area-inset-bottom)); } }
 .aur-lh .aur-pn { flex: 1; } .aur-pline { display: block; } .aur-pos, .aur-htd { display: inline-block; } .aur-pos { white-space: nowrap; }
 /* his position line starts under his name, whatever the star takes */
 .aur-lh .aur-pn:has(.aur-star) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; } .aur-lh .aur-star { grid-row: 1 / 3; align-self: start; } .aur-lh .aur-star ~ * { grid-column: 2; } .aur-lh .aur-star + .aur-pl1 { max-width: none; }

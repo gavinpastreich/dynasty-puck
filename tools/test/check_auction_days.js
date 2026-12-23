@@ -141,7 +141,7 @@ async function call(method, p, tok, b) {
       const r = recs().slice(n), p = r[r.length - 1]; ok(p && p.a && p.a.type === 'cm.pause' && p.a.auto && /down for 2[56] minutes/.test(p.a.why) && p.at >= was && p.at <= was + TICK, 'off for 25 minutes: paused from the moment it stopped: ' + JSON.stringify(p));
       step(now, () => { r.forEach((x) => { if (x.tick) A.tick(M, x.at); else A.apply(M, J(x)); }); });
       ok(M.paused && same((await call('GET', '/api/state', cm)).view, null), '... with everything as it was'); mirrorTick();
-      await tell({ settle: 1 }); ok(push0.every((t) => PS.bodies(t).filter((b) => /^⏸ The auction is paused: The auction server was down for 2[56] minutes .*Clocks stopped when it went down; the commissioner resumes the auction$/.test(b)).length === 1), 'every phone hears, once, that it is paused and why');
+      await tell({ settle: 1 }); ok(push0.every((t) => PS.bodies(t).filter((b) => /^⏸ The auction is paused: The auction server was down for 2[56] minutes \(from \w{3} \d+:\d\d\s[AP]M (?!UTC)[A-Z]{2,5}\)\. Clocks stopped when it went down; the commissioner resumes the auction$/.test(b)).length === 1), 'every phone hears, once, that it is paused, why and since when, in the league\'s own time: ' + (PS.bodies(push0[0]).filter((b) => /server was down/.test(b))[0] || ''));
       const nb = teams.find((t) => M.lots.some((l) => l.by !== t && A.capFor(M, t, l.pid) >= A.nextBid(M, l))), l = M.lots.find((q) => q.by !== nb); if (nb && l) ok(!(await both(nb, { type: 'bid', lot: l.id, amt: A.nextBid(M, l) })).ok, 'no bids while it is paused');
       const left = M.lots.map((q) => M.paused.rem[q.id]); resume = now + 40 * MIN; M._left = JSON.stringify(left);
     } else if (resume && now >= resume) {
