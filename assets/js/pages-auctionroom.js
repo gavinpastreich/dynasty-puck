@@ -2269,6 +2269,7 @@
         var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
         var d = b.dataset, v = AU.v;
         if (d.cm === 'start') startNow(b);
+        else if (d.cm === 'startat') startAtModal();
         else if (d.cm === 'clocks') clocksModal();
         else if (d.cm === 'sync') AU.syncModal();
         else if (d.cm === 'pause') sure('Pause the auction? Every clock stops until you press Resume.', 'Pause', function (why) { act({ type: 'cm.pause', why: why.trim() || 'Paused by the commissioner' }, 'Paused: clocks stopped', b); }, { input: 'Short break', label: 'Why (everyone sees this)' });
@@ -2388,11 +2389,19 @@
       (c.mode === 'server' ? '<div class="card"><h2>Server</h2><p class="small muted">Backups are taken on their own every few minutes while anything changes, and before any restore. Restoring puts the auction back to that moment and pauses it.</p><div class="controls"><button class="btn sm" data-srv="signin">Sign-in page</button><button class="btn sm" data-srv="devices">Who\'s signed in</button><button class="btn sm" data-srv="backups">Backups…</button><button class="btn sm" data-srv="backup">Back up now</button><button class="btn sm" data-srv="export">' + ui.icon('download') + ' Download everything (a file for safekeeping)</button><button class="btn sm" data-srv="watch">' + ui.icon('eye') + ' View-only link</button><button class="btn sm" data-srv="cmpw">Change commissioner password</button></div><div id="aur-srv"></div></div>'
         : '<div class="card"><h2>Practice room</h2><p class="small muted">Everything here is on this device only.</p><button class="btn sm danger" data-srv="preset">Throw away this practice auction</button></div>');
   }
+  // when it opens by itself, next to the Start button (it was only in the rules form, folded away further down)
+  function startAtModal() {
+    var cur = AU.v.settings.startAt;
+    ui.modal('<h2>When the auction opens</h2><p class="small muted">Your own time zone. Each manager sees it in theirs. It opens by itself then' + (AU.conn.mode === 'server' ? ', with this page closed too' : '') + '.</p><form id="aur-sa" class="aur-form"><label>Open at <input type="datetime-local" id="aur-sat" value="' + dtl(cur) + '"></label><p class="controls"><button class="btn primary" id="aur-sak">Save</button>' + (cur ? '<button type="button" class="btn ghost" id="aur-sax">No set time: I press Start</button>' : '') + '<button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
+    var b = U.qs('#aur-sak'), go = function (t) { act({ type: 'cm.settings', patch: { startAt: t } }, t ? 'It opens ' + when(t) : 'It opens when you press Start', b).then(function (r) { if (r.ok) shut(b); }); };
+    if (cur) U.qs('#aur-sax').addEventListener('click', function () { go(0); });
+    U.qs('#aur-sa').addEventListener('submit', function (e) { e.preventDefault(); var t = new Date(U.qs('#aur-sat').value).getTime(); if (!(t > AU.now())) { U.toast('Pick a time that hasn\'t passed'); return; } go(t); });
+  }
   function controlsHtml() {
     var v = AU.v, S = AU.state(), sold = v.done.filter(function (d) { return !d.ret && !d.void; }).length, h = '<p>';
     h += v.status === 'setup' ? '<b>Not open yet.</b> ' + (v.settings.startAt ? 'Opens on its own ' + esc(when(v.settings.startAt)) + '.' : 'Opens when you start it.') : v.status === 'done' ? '<b>Over.</b>' : v.paused ? '<b class="bad">Paused</b> since ' + esc(when(v.paused.at)) + (pauseWhy(v) ? ': ' + esc(pauseWhy(v).replace(/\.$/, '')) : '') + '.' : '<b class="good">Open.</b>';
     h += ' ' + v.lots.length + ' up · ' + sold + ' sold · ' + Object.keys(AU.pool).filter(function (pid) { return A.available(S, pid); }).length + ' available</p><div class="controls">';
-    if (v.status === 'setup') h += '<button class="btn primary" data-cm="start">Start the auction now</button>';
+    if (v.status === 'setup') h += '<button class="btn primary" data-cm="start">Start the auction now</button><button class="btn" data-cm="startat">' + (v.settings.startAt ? 'Change the time' : 'Set a start time') + '</button>';
     if (v.status === 'live' && !v.paused) h += '<button class="btn" data-cm="pause">Pause</button>';
     if (v.paused) h += '<button class="btn primary" data-cm="resume">▶ Resume</button>';
     if (v.status !== 'done' && !v.last) h += '<button class="btn" data-cm="last">Last players' + (v.status === 'live' && v.lots.length ? '' : '…') + '</button>';
