@@ -218,12 +218,18 @@
     return h;
   };
 
+  // the panel closes by a step back in the browser's history, and Safari drops a reload asked for while that is under way: first
+  // the step, then the reload (with no step to wait for, a moment later)
+  function reload() {
+    var t, go = function () { window.removeEventListener('popstate', go); clearTimeout(t); setTimeout(function () { location.reload(); }, 0); };
+    window.addEventListener('popstate', go); t = setTimeout(go, 500);
+  }
   if (typeof document !== 'undefined') document.addEventListener('click', function (e) {
     var b = e.target.closest('#livebtn');
     if (b) { DP.ui.modal(live.panel()); return; }
     var a = e.target.closest('[data-live]'); if (!a) return;
     if (a.dataset.live === 'sync') { DP.ui.closeModal(); live.start(true); }
-    if (a.dataset.live === 'toggle') { var off = !U.store.get('liveOff', false); U.store.set('liveOff', off); DP.ui.closeModal(); if (!off) live.start(true); else { live.run = (live.run || 0) + 1; live.state = 'off'; chip(); if ((live.changes || []).length) location.reload(); } }   // (off: back to the nightly's rosters)
+    if (a.dataset.live === 'toggle') { var off = !U.store.get('liveOff', false); U.store.set('liveOff', off); DP.ui.closeModal(); if (!off) live.start(true); else { live.run = (live.run || 0) + 1; live.state = 'off'; chip(); if ((live.changes || []).length) reload(); } }   // (off: back to the nightly's rosters)
   });
   live.chip = chip;
 })();

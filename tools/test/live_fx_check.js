@@ -17,9 +17,10 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   const fantrax = [], errs = [];
   await ctx.route('https://www.fantrax.com/**', (r) => { fantrax.push(r.request().url()); r.abort(); });
   await ctx.route('https://api.github.com/**', (r) => r.abort());
-  let fx = null, delay = 0, fail = false; // what the fx.json address answers (null = 404), and after how long
+  let fx = null, delay = 0, fail = false, held = null; // what the fx.json address answers (null = 404), and after how long (held: once this promise is kept)
   await ctx.route('https://raw.githubusercontent.com/**', async (r) => {
     const u = r.request().url();
+    if (held && /\/fx\.json(\?|$)/.test(u)) await held;
     if (delay && /\/fx\.json(\?|$)/.test(u)) await new Promise((res) => setTimeout(res, delay));
     if (fail && /\/fx\.json(\?|$)/.test(u)) return r.abort();
     if (/\/fx\.json(\?|$)/.test(u)) return fx ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(fx) }) : r.fulfill({ status: 404, body: '404: Not Found' });
@@ -140,9 +141,10 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   ok(/as Fantrax had them at/.test(dp) && !/Checking/.test(dp), `the Data page panel follows the sync (${dp.slice(0, 80)})`);
 
   // "Only use the nightly update" while the file is on its way: it isn't used when it comes
-  delay = 1200; fx = { at: new Date().toISOString(), period: base.period, rosters: moved, standings: null };
+  let letGo; held = new Promise((res) => { letGo = res; }); delay = 0;   // (with a set time, a slow machine had its answer before anybody could look)
+  fx = { at: new Date().toISOString(), period: base.period, rosters: moved, standings: null };
   await page.goto(BASE + '?v=' + (++visit) + '#/home'); await page.waitForFunction(() => window.DP && DP.live && DP.live.state === 'loading', null, { timeout: 15000 });
-  await page.evaluate(() => { document.querySelector('#livebtn').click(); document.querySelector('[data-live="toggle"]').click(); }); await page.waitForTimeout(2200);
+  await page.evaluate(() => { document.querySelector('#livebtn').click(); document.querySelector('[data-live="toggle"]').click(); }); letGo(); held = null; await page.waitForTimeout(1200);
   const off = await page.evaluate(() => { DP.U.store.set('liveOff', false); return DP.live.state + ' ' + DP.live.changes.length; }); ok(off === 'off 0', 'switched off while it was loading: stays off (' + off + ')');
   // the same once the newer rosters are on the page: it goes back to the nightly's
   delay = 0; fx.at = new Date().toISOString(); await page.goto(BASE + '?v=' + (++visit) + '#/home'); await page.waitForFunction(() => window.DP && DP.live && DP.live.state === 'ok', null, { timeout: 15000 });
