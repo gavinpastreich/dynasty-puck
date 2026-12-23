@@ -223,7 +223,8 @@
     if (str(x.from, 20) && x.from) p.from = x.from;                     // his last fantasy team, for reference
     return { p: p };
   }
-  // setup = {id, settings, teams: [{t, name, abbr, color, budget, spots, cap?}], pool: [player], calls?: [call], order?, asof?}
+  // setup = {id, settings, teams: [{t, name, abbr, color, budget, spots, cap?}], pool: [player], calls?: [call], order?, asof?,
+  //          lastAt?: {at, end} (the last players at a set time: as cm.lastat {to, end})}
   A.create = function (setup, at) {
     if (!setup || typeof setup !== 'object') throw new Error('No auction to set up');
     var cs = A.cleanSettings(setup.settings || {}, A.defaults()); if (cs.err) throw new Error(cs.err);
@@ -257,6 +258,11 @@
     recap(S);
     logE(S, at, { k: 'setup', x: teams.length + ' teams, ' + setup.pool.length + ' players in the pool' });
     if (S.settings.startAt) logE(S, at, { k: 'note', x: 'Scheduled to open ' + new Date(S.settings.startAt).toISOString() });
+    if (setup.lastAt != null) {
+      var la = setup.lastAt, no = !la || typeof la !== 'object' ? 'not a day and a time' : A.lastAtErr(S, la.at, at);
+      if (no) throw new Error('Last players at a set time: ' + no);
+      setLastAt(S, { to: la.at, end: la.end }, at);
+    }
     return S;
   };
 
@@ -674,6 +680,21 @@
     pause(S, at, 'Every team passed or ran out of time to nominate, one after the other, and no player is up. The commissioner ends the auction, or resumes it for another round', 1);
   }
   // the last players: called by the commissioner (cm), or because the time they set has come
+  // why a time can't be the one for the last players, or '' (the setup, the live move and both forms ask here)
+  A.lastAtErr = function (S, to, at) {
+    if (!isInt(to)) return 'Pick a day and a time for the last players';
+    if (to <= at) return 'That time has passed: pick a later one' + (S.status === 'live' ? ', or call the last players now' : '');
+    var open = S.status === 'setup' ? S.settings.startAt : 0;   // (an auction can be set up months before it opens)
+    if (to > Math.max(at, open) + 90 * 864e5) return 'That is more than 90 days ' + (open > at ? 'after it opens' : 'away') + ': pick an earlier time';
+    if (open && to <= open) return 'The auction isn\'t open by then: pick a time after it opens';
+    return '';
+  };
+  function setLastAt(S, a, at) {
+    var LA = S.lastAt, end = a.end === 0 || a.end === false ? 0 : 1, was = LA ? LA.at : 0;
+    if (LA && was === a.to && LA.end === end) return 'Nothing changed';
+    S.lastAt = { at: a.to, end: end, told: was === a.to ? LA.told : a.to - at < SOON + 3e5 ? 1 : 0 };
+    logE(S, at, { k: 'lastat', cm: 1, to: a.to, end: end, was: was || undefined, x: 'the last players at ' + utc(a.to) + (was && was !== a.to ? ' (it was ' + utc(was) + ')' : '') }); return '';
+  }
   function callLast(S, at, end, cm) {
     S.last = { at: at, end: end, t: S.turn ? 1 : 0 };
     S.turn = null; delete S.idle; delete S.dry; delete S.lastAt;
@@ -1206,14 +1227,7 @@
           if (!LA) return 'No time is set for the last players';
           delete S.lastAt; logE(S, at, { k: 'lastat', cm: 1, off: 1, to: LA.at, x: 'the last players at ' + utc(LA.at) + ': taken back' }); return '';
         }
-        if (!isInt(a.to)) return 'Pick a day and a time for the last players';
-        if (a.to <= at) return 'That time has passed: pick a later one' + (S.status === 'live' ? ', or call the last players now' : '');
-        if (a.to > at + 90 * 864e5) return 'That is more than 90 days away: pick an earlier time';
-        if (S.status === 'setup' && set.startAt && a.to <= set.startAt) return 'The auction isn\'t open by then: pick a time after it opens';
-        var lend = a.end === 0 || a.end === false ? 0 : 1, was = LA ? LA.at : 0;
-        if (LA && was === a.to && LA.end === lend) return 'Nothing changed';
-        S.lastAt = { at: a.to, end: lend, told: was === a.to ? LA.told : a.to - at < SOON + 3e5 ? 1 : 0 };
-        logE(S, at, { k: 'lastat', cm: 1, to: a.to, end: lend, was: was || undefined, x: 'the last players at ' + utc(a.to) + (was && was !== a.to ? ' (it was ' + utc(was) + ')' : '') }); return '';
+        return A.lastAtErr(S, a.to, at) || setLastAt(S, a, at);
       }
       case 'cm.reopenAuction':
         if (S.status !== 'done') return 'The auction isn\'t over';
