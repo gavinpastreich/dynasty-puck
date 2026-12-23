@@ -145,6 +145,8 @@ jobs:
           python tools/test/check_avail.py || rc=1
           python tools/test/check_dfo.py || rc=1
           node tools/test/check_gate.js || rc=1
+          # every published number against its source; a note only, because the NHL corrects a stat by one now and then between two downloads
+          python tools/test/check_sources.py || echo "::warning title=A number differs from its source::see the lines above; the next refresh usually puts it right"
           exit $rc
       - name: Was anything held back by the data gate? (a failure here emails the repository owner, with what and why)
         if: always()
