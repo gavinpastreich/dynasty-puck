@@ -6,7 +6,7 @@
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), ROOT = path.join(__dirname, '..', '..');
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return { getContext() { return null; } }; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
 global.addEventListener = () => {};
-require('./load.js')(['data/league.js', 'data/prospects.js', 'assets/js/util.js', 'assets/js/engine.js', 'assets/js/charts.js', 'assets/js/ui.js', 'assets/js/dash.js', 'assets/js/pages-overview.js', 'assets/js/player.js', 'assets/js/pages-me.js', 'assets/js/pages-movers.js', 'assets/js/pages-wire.js'].filter((f) => fs.existsSync(path.join(ROOT, f))));
+require('./load.js')(['data/league.js', 'data/prospects.js', 'assets/js/util.js', 'assets/js/engine.js', 'assets/js/charts.js', 'assets/js/ui.js', 'assets/js/dash.js', 'assets/js/pages-overview.js', 'assets/js/player.js', 'assets/js/player-page.js', 'assets/js/pages-me.js', 'assets/js/pages-movers.js', 'assets/js/pages-wire.js'].filter((f) => fs.existsSync(path.join(ROOT, f))));
 const E = DP.E, U = DP.U, L = DP.league; E.init(); DP.state = DP.state || {};
 let n = 0, bad = 0; const ok = (c, m, more) => { n++; if (!c) { bad++; console.log('  ✗ ' + m + (more === undefined ? '' : ': ' + JSON.stringify(more).slice(0, 500))); } };
 

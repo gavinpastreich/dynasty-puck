@@ -54,6 +54,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
+      - name: ESLint, for the check that every name the code uses exists
+        if: matrix.what == 'numbers'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: npm install --no-save --no-package-lock eslint@10.1.0
       # (the download has hung for 20 minutes and more: stopped after six, and tried once again)
       - name: The browser, once more
         if: matrix.what != 'numbers' && steps.browser.outcome != 'success'

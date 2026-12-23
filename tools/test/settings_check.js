@@ -170,7 +170,7 @@ const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: 
     // the keyboard: the control that was pressed is gone, so the focus is on Undo; Enter puts it back and the focus returns
     await K.go(page, 'mypage?edit=1'); await page.focus('[data-i="1"] [data-rm]'); await page.keyboard.press('Enter'); await page.waitForTimeout(250); ok(await page.evaluate(() => !!document.activeElement.closest('#undo, [data-rm]')), 'from the keyboard the focus isn\'t lost');
     await page.focus('#undo'); await page.keyboard.press('Enter'); await page.waitForTimeout(200); ok(await page.evaluate(() => document.querySelectorAll('#mp-grid .mw').length === 2 && document.activeElement !== document.body), 'Enter on Undo puts it back, and the focus is on the page again');
-    await page.evaluate(() => { U = DP.U; window.__b = 0; U.undo('One', () => { window.__b++; }); U.toast('Two'); }); await page.keyboard.press('Control+z'); ok(await page.evaluate(() => window.__b) === 0, 'a newer message ends the older way back');
+    await page.evaluate(() => { const U = DP.U; window.__b = 0; U.undo('One', () => { window.__b++; }); U.toast('Two'); }); await page.keyboard.press('Control+z'); ok(await page.evaluate(() => window.__b) === 0, 'a newer message ends the older way back');
     ok(!S.errs.length, 'no errors: ' + S.errs.splice(0).slice(0, 2));
   }
   await S.ctx.close();

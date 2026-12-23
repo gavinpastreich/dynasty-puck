@@ -21,7 +21,7 @@ global.document = { addEventListener() {}, querySelector() { return null; }, que
 global.window = global; global.self = global;
 const run = (f) => (0, eval)(fs.readFileSync(at(f), 'utf8') + '\n//# sourceURL=' + f), opt = (f) => { if (fs.existsSync(at(f))) run(f); };
 run('data/league.js'); run('data/prospects.js'); opt('data/career.js'); opt('data/values.js');
-['util', 'engine', 'ui', 'charts', 'dash', 'pages-overview', 'pages-trade', 'pages-weekly', 'pages-season', 'pages-race', 'pages-records', 'pages-movers', 'pages-flow', 'pages-wire', 'pages-power', 'player', 'pages-regret', 'pages-grades', 'pages-scorecard', 'pages-feed', 'pages-trophies', 'pages-review'].forEach((f) => run('assets/js/' + f + '.js'));
+['util', 'engine', 'ui', 'charts', 'dash', 'pages-overview', 'pages-trade', 'pages-weekly', 'pages-season', 'pages-race', 'pages-records', 'pages-movers', 'pages-flow', 'pages-wire', 'pages-power', 'player', 'player-page', 'pages-regret', 'pages-grades', 'pages-scorecard', 'pages-feed', 'pages-trophies', 'pages-review'].forEach((f) => run('assets/js/' + f + '.js'));
 const DP = global.DP, E = DP.E, U = DP.U; DP.state = DP.state || {}; if (process.env.DP_NOW) DP.nowOverride = process.env.DP_NOW;   // (DP_NOW: another day, for the test)
 E.init();
 

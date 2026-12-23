@@ -248,11 +248,28 @@
   // A page of a part is listed like any other, in the menu and the search, before its code has come.
   // 'more' is data, not code: what few pages read (career and season lines, the Radar's history and headlines, the draft
   // class). It is fetched right after the first page; the pages listed here wait for it, and a page being arranged (every card at once)
+  // 'rest' is the code of every page but the Dashboard, which opens without it: it comes right after the Dashboard, or first
+  // with a link to another page
   var CODE = window.dpParts || {}, USES = { offseason: ['auction'] };   // (pages of the app itself that also use a part)
   'player radar draft mock luck weekly wjc mypage rules data'.split(' ').forEach(function (r) { USES[r] = (USES[r] || []).concat('more'); });
   Object.keys(CODE).forEach(function (k) { CODE[k].pages.forEach(function (r) { if (!DP.pages[r]) DP.pages[r] = { part: k }; }); });
-  function partOf(route, all) { return [(DP.pages[route] || {}).part].concat(USES[route] || [], all ? 'more' : []).filter(function (k) { return k && CODE[k] && !CODE[k].here; })[0] || null; }
+  // when the Dashboard does need it: a deal you keep, the Power Rankings of a week that ended since your last visit, and the
+  // cap room of next season once this one is over
+  function homeRest() {
+    var since = U.store.get('visitSince', null), W = DP.E.weeks || [], b = String(DP.meta.built).slice(0, 10), d = since && !isNaN(new Date(since)) ? new Date(since).toISOString().slice(0, 10) : null;
+    return DP.E.seasonOver() || !!(DP.deals && DP.deals.list().length) || !!d && W.some(function (w) { return w.end >= d && w.end <= b; });
+  }
+  function partsOf(route, all) {
+    return [(DP.pages[route] || {}).part, (DP.pages[route] ? route : 'home') !== 'home' || all || CODE.rest && !CODE.rest.here && homeRest() ? 'rest' : null].concat(USES[route] || [], all ? 'more' : [])
+      .filter(function (k, i, L) { return k && CODE[k] && !CODE[k].here && L.indexOf(k) === i; });
+  }
   DP.partDue = function (k) { return !!(CODE[k] && !CODE[k].here && !CODE[k].lost); };   // still to come (lost: asked for, and it couldn't be fetched)
+  // what a click asks for before its parts have come (a second after the first page, at most): false when they're here
+  // (or can't be had: it goes on without), otherwise fn is called again once they are
+  DP.waitParts = function (list, fn) {
+    var due = list.filter(DP.partDue), n = due.length; due.forEach(function (k) { DP.loadPart(k, function () { if (--n === 0) fn(); }); });
+    return due.length > 0;
+  };
   // done(true) once it's there, done(false) when it can't be fetched. Asked for again while it's on its way: one request,
   // unless nothing has been heard for DP.partWait (a dead connection can hang for minutes): then another. Each has an address
   // of its own: Safari never answered a second request for one that had failed
@@ -516,7 +533,7 @@
     if (mv) h = { route: mv[0], q: mv[1] || {}, arg: mv[2] || null };
     if (h.q.at) { at = h.q.at; delete h.q.at; }
     if (mv || at) { try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the page still opens */ } h = U.parseHash(); }
-    var part = partOf(h.route, h.q.arrange); if (part) { fetchPart(part, h.route, k, at, mv ? was0 : null); return; }
+    var parts = partsOf(h.route, h.q.arrange); if (parts.length) { parts.slice(1).forEach(function (x) { DP.loadPart(x); }); fetchPart(parts[0], h.route, k, at, mv ? was0 : null); return; }
     var missing = DP.pages[h.route] ? null : h.route;
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
     // inside the fantasy app (app-…) its own home
@@ -734,7 +751,7 @@
     return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function () { return new Promise(function (go) { setTimeout(go, wait || 0); }); })
       .then(function () { return caches.open('dp-v1'); }).then(function (c) {   // (the name in sw.js)
         var L = first ? [location.href.split('#')[0]].concat(performance.getEntriesByType('resource').map(function (e) { return e.name; })) : [];
-        if (!(navigator.connection || {}).saveData) L = L.concat(part('more'), part('about'), part('auction'));
+        if (!(navigator.connection || {}).saveData) L = L.concat(part('rest'), part('more'), part('about'), part('auction'));
         return Promise.all(L.filter(function (u, i) { return u.indexOf(location.origin + '/') === 0 && !/\/api\//.test(u) && L.indexOf(u) === i; }).map(function (u) {
           return c.match(u).then(function (r) { return r || fetch(u, { cache: 'force-cache' }).then(function (x) { return x.ok ? c.put(u, x) : 0; }); }).catch(function () { /* next time */ });
         }));
@@ -839,7 +856,7 @@
     if (was && was.y > 0) goTo(was.y);
     if (!DP.state.team && U.parseHash().route === 'home') DP.openPicker();
     if (DP.live) DP.live.start();
-    var rest = function () { setTimeout(function () { DP.loadPart('more'); }, 100); };   // the rest of the data, once this page is there
+    var rest = function () { setTimeout(function () { DP.loadPart('rest', function () { DP.loadPart('more'); }); }, 100); };   // the rest of the code and the data, once this page is there
     if (document.readyState === 'complete') rest(); else window.addEventListener('load', rest);
     // a device that has been in the auction room gets its code once this page is done, before the first tap there
     if (U.store.get('aur_in', null) || U.store.get('aur_conn', null)) setTimeout(function () { DP.loadPart('auction'); }, 4000);

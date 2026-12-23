@@ -20,12 +20,13 @@ fs.copyFileSync(path.join(ROOT, 'index.html'), path.join(D, 'index.html')); fs.c
 const b = cp.spawnSync('python3', [path.join(__dirname, '..', 'bundle_site.py'), D].concat(process.argv.includes('--min') ? [] : ['--plain']), { encoding: 'utf8' });
 console.log(b.stdout.trim() + b.stderr);
 const PAGE = fs.readFileSync(path.join(D, 'index.html'), 'utf8'), PART = fs.existsSync(path.join(D, 'assets/auction.min.js')) ? fs.readFileSync(path.join(D, 'assets/auction.min.js'), 'utf8') : '', APP = (/app\.min\.js\?v=(\w+)/.exec(PAGE) || [])[1];
+const next = (s) => s.split(APP).join('ffffffffff');   // the same site, a release later
 const S = { slow: 0, down: false, part: PART, page: PAGE, log: [] }, TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const server = http.createServer((q, r) => {
   const f = decodeURIComponent(new URL(q.url, AT).pathname).slice(1) || 'index.html', p = path.join(/^data\//.test(f) ? ROOT : D, f), part = f === 'assets/auction.min.js';
   S.log.push(f); if (part && S.down) return q.socket.destroy();
   if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
-  setTimeout(() => { r.writeHead(200, { 'content-type': TYPE[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(part ? S.part : f === 'index.html' ? S.page : fs.readFileSync(p)); }, part ? S.slow : 0);
+  setTimeout(() => { r.writeHead(200, { 'content-type': TYPE[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(part ? S.part : f === 'index.html' ? S.page : S.page !== PAGE && f === 'assets/rest.min.js' ? next(fs.readFileSync(p, 'utf8')) : fs.readFileSync(p)); }, part ? S.slow : 0);
 });
 (async () => {
   const t0 = Date.now(); await new Promise((f) => server.listen(PORT, f)); const browser = await chromium.launch(), errs = [];
@@ -41,7 +42,7 @@ const server = http.createServer((q, r) => {
   const h1 = (p) => p.evaluate(() => (document.querySelector('#main h1') || { innerText: '' }).innerText.trim()), text = (p) => p.evaluate(() => document.querySelector('#main').innerText);
 
   ok(b.status === 0 && APP && PART && !/src="assets\/js\//.test(PAGE) && !/<!-- \/?part:/.test(PAGE), 'the site is one file for the app and one for the auction');
-  const all = JSON.parse(/window\.dpParts = (\{.*?\});<\/script>/.exec(PAGE)[1]), list = all.auction.pages; ok(list.length >= 11 && list.includes('auction-room') && list.includes('auction-recap'), 'the auction has ' + list.length + ' pages', list); ok(all.about.pages.join() === 'rules,data', 'and the long texts are Rules & Methods and Data & Updates', all.about.pages);
+  const all = JSON.parse(/window\.dpParts = (\{.*?\});/.exec(PAGE)[1]), list = all.auction.pages; ok(list.length >= 11 && list.includes('auction-room') && list.includes('auction-recap'), 'the auction has ' + list.length + ' pages', list); ok(all.about.pages.join() === 'rules,data', 'and the long texts are Rules & Methods and Data & Updates', all.about.pages);
   const about = () => S.log.filter((f) => f === 'assets/about.min.js').length;
 
   let p = await device(); await p.goto(AT); ok(await up(p) && !parts() && !about() && await p.evaluate(() => !window.DPA && !DP.AU), 'a first visit opens without the auction\'s code or the long texts');
@@ -89,7 +90,7 @@ const server = http.createServer((q, r) => {
   ok(!/Auction room/.test(await h1(p).catch(() => '')) && parts() === 1, 'no answer for too long: it says so'); ok(await p.waitForFunction(() => !document.querySelector('#part-again') && /Auction room/.test((document.querySelector('#main h1') || {}).textContent || ''), null, { timeout: 8000 }).then(() => 1, () => 0) && parts() === 1, 'and the page opens when the code comes late'); await p.context().close(); S.slow = 0;
 
   // a release in between: this page is the older app
-  const next = (s) => s.split(APP).join('ffffffffff'); S.log = []; p = await device(); await p.goto(AT); await up(p); S.part = next(PART); S.page = next(PAGE).replace('app.min.js?v=ffffffffff', 'app.min.js?v=' + APP);
+  S.log = []; p = await device(); await p.goto(AT); await up(p); S.part = next(PART); S.page = next(PAGE).replace('app.min.js?v=ffffffffff', 'app.min.js?v=' + APP);
   await p.evaluate(() => { window.__old = 1; location.hash = '#/auction-room'; }); await p.waitForFunction(() => !window.__old, null, { timeout: 8000 }).catch(() => 0);
   ok(await up(p) && await p.evaluate(() => !window.__old && window.dpApp === 'ffffffffff') && /Auction room/.test(await h1(p)) && S.log.filter((f) => f === 'index.html').length === 2, 'a page from before a release opens the new site once, on the page asked for', S.log.filter((f) => /index|auction/.test(f))); await p.context().close();
   S.page = PAGE; S.log = []; p = await device(); await p.goto(AT); await up(p); await p.evaluate(() => { location.hash = '#/auction-room'; }); await p.waitForTimeout(2500);

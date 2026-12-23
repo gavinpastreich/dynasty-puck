@@ -322,7 +322,7 @@ function main() {
   const P = {};
   // tonight's players, plus anyone a team owned on one of the comparison nights: a player dropped since and now worth
   // under 0.5 isn't scored tonight, but his old team's total that night counted him (V.teams, the chart), so the team
-  // table's "then" (DP.teamValueMoves) needs him too
+  // value then needs him too
   const ids = new Set(Object.keys(today.rows));
   Object.keys(hist.p).forEach((id) => { const o = hist.p[id]; if (ref.some((i) => o.o[i] && o.v[i] !== null)) ids.add(id); });
   ids.forEach((id) => {

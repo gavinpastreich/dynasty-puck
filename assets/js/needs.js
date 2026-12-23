@@ -188,6 +188,6 @@
     if (ui.bring(sec)) { e.preventDefault(); show(sec, 0); } else setTimeout(function () { show(sec, 20); }, 80);
   });
 
-  if (DP.regWidget) DP.regWidget('needs', { name: 'What needs me today', ic: '📝', cat: 'week', size: 2, desc: 'What your team needs from you now: lineup, IR, cap, goalies and graduations, most urgent first.', link: function (t) { return '#/team/' + encodeURIComponent(t || DP.state.team || ''); },
+  (DP.regWidget || function (k, w) { (DP._wq = DP._wq || []).push([k, w]); })('needs', { name: 'What needs me today', ic: '📝', cat: 'week', size: 2, desc: 'What your team needs from you now: lineup, IR, cap, goalies and graduations, most urgent first.', link: function (t) { return '#/team/' + encodeURIComponent(t || DP.state.team || ''); },
     render: function (box) { if (DP.state.team) wjc(DP.state.team); box.innerHTML = DP.state.team ? '<div class="needs">' + DP.needsHtml(DP.state.team) + '</div>' : '<p class="small muted">Pick your team first.</p>'; } });
 })();

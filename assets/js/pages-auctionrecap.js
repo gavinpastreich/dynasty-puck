@@ -355,7 +355,7 @@
     if (S.status === 'setup') return { stop: 'The auction hasn\'t opened yet.' };
     if (E.Y0 !== y0 - 1) return { stop: E.Y0 >= y0 ? 'HQ has moved on to ' + DP.sy(0) + ' already, so it no longer has the season this sheet is made from. The file has to be made before that step.' : 'HQ is on ' + DP.sy(0) + ', and this auction is for ' + out.season + ': it\'s too early to make its sheet.' };
     if (!E.P.some(function (p) { return p.gm; })) return { stop: 'HQ has no rosters to read right now.' };
-    var after = h.sheetOpts(S).after, warn = function (t) { N.push(['warn', t]); }, note = function (t) { N.push(['ok', t]); }, rows = [], done = {}, team = {}, T = {};
+    var after = h.sheetOpts(S).after, warn = function (t) { N.push(['warn', t]); }, note = function (t) { N.push(['ok', t]); }, rows = [], done = {}, T = {};
     S.teams.forEach(function (x) { T[x.t] = 1; });
     // a player added to the pool by hand has an id of his own: he is looked for by name
     var names = {}; E.P.forEach(function (p) { var k = nk(p.n) + A.sheetPos(p.pos); (names[k] = names[k] || []).push(p); });

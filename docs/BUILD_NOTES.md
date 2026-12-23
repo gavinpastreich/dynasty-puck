@@ -462,8 +462,7 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     The history records the engine.js hash; when it differs, the script unshallows the checkout and re-scores every
     night from the git history of data/league.js + data/prospects.js (`--backfill` does the same by hand), so old and
     new nights always use the same valuation. Page: pages-movers.js (`movers`, `DP.loadValues` lazy-loads the file,
-    `DP.moverRow` with the reason: owner change, contract change, projection ±WAR, injury; `DP.teamValueMoves` splits a
-    team's change into held players vs moves; `DP.valueSpark`).
+    `DP.moverRow` with the reason: owner change, contract change, projection ±WAR, injury; `DP.valueSpark`).
   - Line & PP changes: `tools/research/depth_log.py` (nightly, right after scrape_dfo.py) diffs tonight's Daily Faceoff
     depth.json against the last chart the log took in (log.json "last"; was the committed one, HEAD, until 2026-12-18):
     line (F1-F4, D1-D3), PP unit and goalie order. Ignored as noise: F <-> D listing quirks, shuffles inside the top
@@ -511,11 +510,11 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     rest-of-season projection rank percentile (E.teamCats z over the weeks left), `DP.powerBlurb`). The older blended
     rank from `DP.teamSummary` (55% expected win % / 35% DV / 10% prospects) is now labelled "dynasty power".
   - Dashboard: your matchup's win chance day by day (`[data-ywf]`, DP.matchFlow on the week in progress).
-  - Player page: `DP.playerSeasonLog(p, details)` + `seasonLog()` in player.js (weeks in a locked lineup, from the week
+  - Player page: `DP.playerSeasonLog(p, details)` + `seasonLog()` in player-page.js (weeks in a locked lineup, from the week
     files, plus the week in progress from `DP.league.score`).
   - `DP.closeCalls(w)` / `DP.closeTxt` in pages-weekly.js: decided categories ranked by margin / that week's league SD
     (ties and goalie-minimum forfeits excluded). Used by The Weekly (top 3) and the Record Book (top 8, two per cat).
-  - Player page "Plays like": `DP.similarPlayers(p, n)` in player.js (z-scored per-game rest-of-season rates within F / D /
+  - Player page "Plays like": `DP.similarPlayers(p, n)` in player-page.js (z-scored per-game rest-of-season rates within F / D /
     G regulars with 20+ projected GP, Euclidean distance; cached per engine version).
   - Record Book MVP race: `DP.mvpRace(weeks, details)` (category units = a starter's weekly number / that week's SD of
     the 14 team totals; goalies W, SHO and 2 x goals saved above the week's league SV%). Team Hub week chips carry a
@@ -550,7 +549,7 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   - GM Report Cards (pages-grades.js): `DP.gmReport(details)` (needs data/values.js + week files) builds Results
     (all-play), Lineup calls (`DP.lineupRegrets`), Waiver wire (`DP.transactions`), Trades (`DP.tradeNets`, exposed from
     pages-warroom.js with `DP.luckMeter`) and Roster value (`DP.values.teams`); letters by rank (`grade()`), overall =
-    mean points. Team Hub `#t-grade` line. Player page: `DP.playerMoves(p)` + `movesCard()` in player.js.
+    mean points. Team Hub `#t-grade` line. Player page: `DP.playerMoves(p)` + `movesCard()` in player-page.js.
   - `DP.catStreaks()` (pages-records.js): per team and category, the run of W or L still going and the best W run, from
     `E.catResults` week by week. Record Book `#rb-cstreak`, Team Hub category card. Prospects & MNR: "In the NHL now"
     tile, Slot and Last 14 days columns, NHL filter (`?nhl=now`), from `p.l14`.
@@ -587,7 +586,7 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     league.js (2.0 MB -> 1.5 MB; 530 -> 410 KB gzipped on every first load; career.js is ~108 KB gzipped). The value
     model reads only 2023-24 on (`E.nhle`) and the last two seasons (`E.nhleBlend`, `E.goalieForm`), so every engine
     output is byte-identical (checked by dumping DV/WAR/prospect model for all players before and after). Whole careers
-    are needed by the player page and popup (`careerCards()` in player.js: the Development curve and Career by league
+    are needed by the player page and popup (`careerCards()` in player-page.js: the Development curve and Career by league
     cards sit in a `.p-career` box, empty until the lines arrive), Breakout's ahead-of-the-curve table and the JSON
     export: each calls `DP.withCareer(done)` (pages-devcurve.js; loads `data/career.js?v=<built>` once, then
     `DP.mergeCareer()` puts the lines back in front of `p.car`; a line goes in only if it is older than the player's
@@ -607,7 +606,7 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     and the shared `valueYears` loop (dynastyOf uses the same loop; values unchanged). Player page `.dvr`, Trade Value
     Chart "Floor – ceiling" column, My Page widget `upside`.
   - Development curve (pages-devcurve.js): `DP.devCurve(p)` / `DP.devCurveCard(p)` on player pages (skaters <= 25).
-  - Trade network (pages-network.js): `DP.tradePairs()`, `DP.tradePartners(t)`, `DP.tradeNetworkSvg(me)`,
+  - Trade network (pages-network.js): `DP.tradePairs()`, `DP.tradeNetworkSvg(me)`,
     `DP.tradeNetworkCard(me)` on Trade History. Live Scoreboard "Up for grabs" line (`.lv-swing`) in card().
   - Ice time (pages-usage.js): the build writes `p.ice` = [TOI/gp, PP/gp, last season TOI/gp, PP/gp, GP] (minutes;
     last season only with 10+ GP) in `season_to_date()` and `p.i14` = [TOI/gp, PP/gp] in `recent_form()`, from the
@@ -723,6 +722,18 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   A new page that uses `DP.radar`, `DP.draft`, `p.h`, `p.car`, `p.tkc`, `p.slug`, `p.ht` or `p.wt`: add its route there. Test:
   `node tools/test/moredata_check.js` names every read that comes too early, and compares pages and values with the whole data.
   A first visit on a slow phone (1.6 Mbit/s, a quarter of this machine's speed): live site 8.7 s, with the code in parts 7.7 s, with this 6.2 s.
+
+- **The Dashboard first (2026-12-23).** `<!-- part:rest -->` in index.html holds the page files the Dashboard doesn't use (63 of 98, 298 KB on
+  the wire; the app itself is 215 KB). The app fetches it 100 ms after the first page, then `more`. Every route but `home` needs `rest`
+  (`partsOf` in app.js); opened on a link to another page, a few lines in the page's head (`early` in bundle_site.py) ask for it along with the app.
+  The Dashboard itself waits for it when the season is over, with deals kept, or when a week has ended since the last visit (`homeRest`).
+  What is needed outside pages (a player's card, the quick view) waits with `DP.waitParts(['rest'], fn)`. A new page's file goes between
+  those two comments; what the Dashboard, the top bar or the search needs goes above them. So the big files were cut in two: pages-overview.js
+  (Dashboard) and pages-team.js (Team Hub), player.js (a player in short) and player-page.js, pages-season.js (the math) and pages-deadline.js,
+  pages-playoffs.js, pages-commish.js. Test: `node tools/test/firstpage_check.js` compares 21 Dashboards on nine days with the whole site's,
+  word for word. A first visit on a slow phone went from 6.6 s to 5.0 s (the same machine, minutes apart).
+- **Names (2026-12-23).** `node tools/test/check_names.js` (ESLint, no browser) finds a variable, or a `DP.`, `U.`, `E.` or `ui.` helper, that is used and
+  defined nowhere, in every script of the site and of tools/. Run it after moving code between files.
 
 ### Releases and devices that already know the site (2026-12-23)
 - **Going live and back**: `docs/GO_LIVE.md`, `tools/go_live.sh check | prepare | switch | back` (works in this checkout, prints the push,
@@ -3651,7 +3662,7 @@ setup taken along (`DP.SETUP`, one key a page). Kept as `{ o: the cards' order, 
 `?arrange=1` shows the cards cut to their top with arrows, a handle and Hide; with views it is the open one's (`&view=`).
 - **Ask `P.on(key, view)` before working anything out for a card**, also in what runs after the draw. The Dashboard's your-week card reads
   every matchup's odds for its goalie line and the stakes, so without the league board they still come a matchup per turn.
-- **A new card**: a line at its normal place in the page's declaration (`HOME`, `HUB` in pages-overview.js), then `if (on('key')) C.key = …` on
+- **A new card**: a line at its normal place in the page's declaration (`HOME` in pages-overview.js, `HUB` in pages-team.js), then `if (on('key')) C.key = …` on
   the Dashboard, or `CARD.key` (its HTML, `''` when there is nothing in it) and, for what goes in afterwards, `FILL.key` on the Team Hub.
   Somebody who arranged the page before gets it after the card it follows normally (`DP.tset.order`, the columns' rule).
 - **A new page**: declare it, put `P.edit(…)` in place of its cards when `q.arrange` is set, `P.html(…)` or `P.keys()` + `P.foot()` otherwise,
@@ -3671,7 +3682,7 @@ one's own page and as somebody else's, no difference.
   so. A check that reads all four views opens the tabs first (agree_check.js).
 - The category profile is in two views and is built for each, with an id of its own in Season (`tj-cats-season`).
 - On paper only the open view prints, as before.
-- **Season is made ready ahead of the tap** (`ahead` in pages-overview.js): 1.2 s after the page is up, one card or one fill per
+- **Season is made ready ahead of the tap** (`ahead` in pages-team.js): 1.2 s after the page is up, one card or one fill per
   `requestIdleCallback`, out of sight. A tap in the middle does the rest at once (`steps`). Not when the browser says to save data
   or is on a 2G line, not once the tab is hidden or the person has gone on. On a phone (CPU at a quarter), from the tap until the
   view is complete: 0.59, 0.47 and 0.48 s before, 0.09, 0.12 and 0.08 s after (medians of three series); the longest piece of work
@@ -3715,7 +3726,7 @@ runs on Fantrax; this is each manager's own copy to follow it, entered by hand. 
 
 ## The commissioner's list and the graduation rule (Dec 23, 2026; staging)
 
-`DP.commishWeek(DP.commishChecks())` (pages-season.js) is the list on top of Commissioner Checks; `tools/test/commish_check.js` makes every
+`DP.commishWeek(DP.commishChecks())` (pages-commish.js) is the list on top of Commissioner Checks; `tools/test/commish_check.js` makes every
 kind of line happen. The graduation rule ("on the active roster when he graduates, or promoted since: he can't go back down") needs to know
 where a prospect was on a given day: the nightly sync keeps `raw/<season>/fantrax/minors_slots.json` (`note_slots()` in tools/fantrax_api.py: a
 new entry when an MNR player's team or slot changes), and `graduates()` in the build puts `DP.league.grads` = {id: [day he graduated, slot then,
