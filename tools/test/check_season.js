@@ -1702,6 +1702,13 @@ if (E.actual() && !E.actual().odd) {
   DP.state = st0;
 }
 
+// ---- an older util.js, engine.js or pages-sims.js from the offline copy beside newer pages: index.html fills in what they lack
+{
+  const m = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/<script>\/\* the same for an older util\.js[^]*?\*\/([^]*?)<\/script>/), D = { U, E: { nowWeek: () => 3 } };
+  new Function('window', m ? m[1] : '')({ DP: D });
+  ok(m && D.poPct(0.5) === '50%' && D.E.tradeL(D) === D && D.weekAhead() === 3 && D.weekPast(1) === false, 'older files beside newer pages: the pages still open');
+}
+
 // ---- an old trade link; what an older version left on the device; an odd address
 {
   const [a, b, c] = E.teams, pa = E.rosters[a][0], pb = E.rosters[b][0], lost = [], done = [];

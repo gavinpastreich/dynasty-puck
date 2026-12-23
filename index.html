@@ -80,6 +80,9 @@
   <script src="assets/js/engine.js"></script>
   <script>/* an older engine.js from the offline copy (sw.js, slow connection) has no season helpers: the pages must still open */
   (function (D) { if (D && D.E && !D.yr) { var y = parseInt((D.meta || {}).season, 10) || 2026; D.E.Y0 = y; D.yr = function (k) { return String(y + (k || 0)); }; D.sy = function (k) { var a = y + (k || 0); return a + '-' + String(a + 1).slice(2); }; } })(window.DP);</script>
+  <script>/* the same for an older util.js, engine.js or pages-sims.js beside newer pages (the files themselves replace these) */
+  (function (D) { if (!D || !D.U || !D.E) return; var E = D.E; D.poPct = D.poPct || function (x, d) { return D.U.pct(x, d); }; E.tradeL = E.tradeL || function (L) { return L; };
+    D.weekPast = function () { return false; }; D.weekAhead = function () { return Math.max(0, E.nowWeek() || 0); }; })(window.DP);</script>
   <script src="assets/js/ui.js"></script>
   <script src="assets/js/charts.js"></script>
   <script src="assets/js/share.js"></script>
