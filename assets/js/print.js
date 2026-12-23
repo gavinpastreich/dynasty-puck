@@ -1,0 +1,18 @@
+/* Dynasty Puck HQ - printing. Any page prints on white with dark text whatever look is on, without menus, buttons and boxes to
+   type in, and with a line on top that says what it is and how old the numbers are (assets/app.css, "On paper").
+     DP.printPage()   the browser's print window; from "Jump to" ("Print this page") and Ctrl+P / Cmd+P */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, esc = U.esc, root = document.documentElement, was = null, opened = [];
+  DP.printPage = function () { setTimeout(function () { window.print(); }, 60); };   // after the search list has closed
+  function before() {
+    if (was !== null) return; was = root.dataset.theme || 'dark'; root.dataset.theme = 'light';
+    var m = U.qs('#main'), h = m && m.querySelector('h1'), d = document.createElement('div'); if (!m) return;
+    d.className = 'prt-h'; d.innerHTML = '<b>Dynasty Puck HQ</b><span>' + esc([h ? h.textContent.trim() : '', DP.state.team ? U.teamName(DP.state.team) : ''].filter(Boolean).join(' · ')) + '</span><span>Printed ' + esc(U.date(new Date())) + (DP.meta && DP.meta.built ? ' · data of ' + esc(U.builtText()) : '') + '</span>';
+    m.insertBefore(d, m.firstChild);
+    // a chosen value reads as text: a dropdown on paper is only its value
+    opened = [].slice.call(m.querySelectorAll('select')).filter(function (s) { return s.offsetParent && s.selectedIndex >= 0; }).map(function (s) { var t = document.createElement('span'); t.className = 'prt-v'; t.textContent = s.options[s.selectedIndex].text; s.parentNode.insertBefore(t, s); return t; }).concat([d]);
+  }
+  function after() { if (was === null) return; root.dataset.theme = was; was = null; opened.forEach(function (e) { e.remove(); }); opened = []; if (window.dpLook) window.dpLook(); }
+  window.addEventListener('beforeprint', before); window.addEventListener('afterprint', after);
+})();

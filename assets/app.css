@@ -1103,7 +1103,7 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
 .xrow:not(.xall *) { display: none !important; }
 /* the same on phones only (.xrowm rows, .xm button): desktop shows the whole list */
 .xm { display: none; }
-@media (max-width: 700px) {
+@media screen and (max-width: 700px) {
   .xrowm:not(.xall *) { display: none !important; }
   .xm:not(.xall *) { display: block; }
 }
@@ -2218,3 +2218,24 @@ input[aria-invalid=true] { border-color: var(--bad); }
 /* Commissioner Checks: the week's list */
 .cm-l > li { align-items: flex-start; } .cm-l .badge { flex: none; min-width: 44px; justify-content: center; text-align: center; margin-top: 2px; } .cm-t { flex: 1 1 220px; min-width: 0; line-height: 1.5; } .cm-t .teamchip { vertical-align: top; } .cm-l .btn { flex: none; margin-left: auto; }
 @media (max-width: 600px) { .cm-l > li { flex-wrap: wrap; } .cm-l .cm-t { flex-basis: calc(100% - 60px); } }
+
+/* On paper (assets/js/print.js turns the light look on and adds the line on top): the numbers, without what only a screen needs */
+.prt-h, .prt-v { display: none; }
+@media print {
+  @page { margin: 12mm 11mm; }
+  html, body { background: #fff !important; } body { font-size: 12px; }
+  main, .wrap, .layout { padding: 0 !important; margin: 0 !important; max-width: none !important; display: block !important; }
+  .top, nav.side, .tabbar, .famtabs, .tabs, .seg, .tog, .foot, .mcrumb, .fold-b, .search, .toast, .tip, .modal-bg, .picker-bg, .psheet, .jumpbar, #newscard, .noprint, .tbl-more, .tbl-tools, .chips.filt, .pcmp, .crumbs { display: none !important; }
+  main button, main .btn, main input:not([type=checkbox]):not([type=radio]), main select, main textarea { display: none !important; }
+  .prt-h { display: flex; gap: 4px 14px; align-items: baseline; border-bottom: 2px solid var(--accent); padding-bottom: 6px; margin-bottom: 12px; font-size: 11px; color: var(--muted); } .prt-h b { color: var(--accent); font-size: 13px; } .prt-h span:last-child { margin-left: auto; }
+  .prt-v { display: inline; font-weight: 600; }
+  * { box-shadow: none !important; animation: none !important; transition: none !important; } th, td, .sticky, .aur-me { position: static !important; }
+  main * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } main { zoom: .88; }
+  .catgrid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .pgrid, .grid.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; } .grid.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .grid.g2:not(.pgrid) > :has(table) { grid-column: 1 / -1; } .grid:has(> .tradecol) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .card { break-inside: auto; background: #fff; border-color: #d0d7de; padding: 10px 12px; } .card > h2, .card > h3, h1, h2, h3 { break-after: avoid; }
+  .card.stat, .stats > *, li, tr, .pcard, .slot, svg { break-inside: avoid; }
+  thead { display: table-header-group; } table { width: 100%; } .t th, .t td { padding: 3px 6px; font-size: 10.5px; }
+  .scroll, .tbl, .tw { overflow: visible !important; max-height: none !important; mask: none !important; -webkit-mask: none !important; }
+  a { color: inherit !important; text-decoration: none !important; }
+}

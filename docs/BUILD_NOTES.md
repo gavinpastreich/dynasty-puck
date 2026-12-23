@@ -3495,3 +3495,9 @@ new entry when an MNR player's team or slot changes), and `graduates()` in the b
 1 if he has been up since, day he was first seen back in the minors]} next to it. `python tools/research/slot_history.py` rebuilds the file
 from the snapshots in git's history (full clone, about a minute): **run it once on `main` when this goes live**, so the days in between
 aren't missing. On December 23 all 19 graduates were fine.
+
+## On paper (Dec 23, 2026; staging)
+
+`assets/js/print.js` listens for the browser's beforeprint and afterprint: it switches to the light look, puts one line on top (page, team, day printed, date
+of the data) and writes each dropdown's chosen value as text; the "On paper" block at the end of `assets/app.css` hides what only a screen
+needs. Something that shouldn't print gets the class `noprint`. `tools/test/print_check.js` prints seven pages and reads them back.
