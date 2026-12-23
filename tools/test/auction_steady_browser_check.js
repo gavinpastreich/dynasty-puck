@@ -170,6 +170,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await go(ph, 'auction-setup', '#aur-pf'); const rs = await ph.locator('[data-si=resume]').count(); if (rs) await ph.click('[data-si=resume]'); await ph.waitForFunction(() => DP.AU.conn.mode === 'practice');
   ok(await ph.evaluate((t) => DP.AU.me().t === t, T3), 'and "Go back to the practice auction" is as the team they played (' + await ph.evaluate(() => DP.AU.me().t) + ')');
 
+  // the pool empty: it says so, and doesn't ask anybody to put a player up
+  await go(ph, 'auction-room', '#aur-nom'); await ph.evaluate(async () => { for (const p of Object.keys(DP.AU.pool)) if (DPA.available(DP.AU.state(), p)) await DP.AU.act({ type: 'cm.pool', remove: 1, pid: p }); }); await wait(400);
+  const po = await ph.evaluate(() => [document.querySelector('#aur-nom').textContent, document.querySelector('#aur-lots, #main').innerText.includes('Put one up'), !!document.querySelector('#aur-q')]);
+  ok(/Nobody is left to put up/.test(po[0]) && !/You can put a player up now/.test(po[0]) && !po[1] && !po[2], 'with nobody left in the pool, Nominate says so: ' + JSON.stringify(po)); await shot(ph, 'pool-empty');
+
   // how a typed amount is read
   const pm = await cm.evaluate(() => ['2,5', '2.5m', '.9', '$3', '0,900', '0,75', '5,500', '1,000', '12,500', '5500000', '0.900', ',9', '5..5', '2.5.'].map((x) => [x, DP.AU.h.parseM(x)]));
   ok(JSON.stringify(pm.map((x) => x[1])) === JSON.stringify([250, 250, 90, 300, 90, 75, 550, 100, 1250, 550, 90, 90, null, null]), 'amounts as people type them: ' + JSON.stringify(pm));
