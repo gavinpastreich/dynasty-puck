@@ -194,14 +194,28 @@ of section 9.
 |---|---|---|---|
 | 10.1 | **Rehearse the switch in a copy:** merge staging into the live branch, run the nightly's steps on it, open the result, and go back again | December 30 should be a button, not an adventure | L |
 | 10.2 | **Devices that already know the site:** a phone with the live site's saved settings, stars, plans and offline copy gets the new version | Nobody may lose his lists or be stuck on the old pages | M |
-| 10.3 | **"Where did it go?"** Somebody who uses the live site every day does his ten usual things on staging, on a phone | 22 pages moved; old habits are the test | M |
+| 10.3 | **Done. "Where did it go?"** Somebody who uses the live site every day does his ten usual things on staging, on a phone | 22 pages moved; old habits are the test | M |
 | 10.4 | **One evening, fourteen people:** an auction night played by personalities (eager, slow, lost, on a bad phone, commissioner under pressure), start to Fantrax entry | The room was changed a lot since its last test with fresh eyes | L |
 | 10.5 | Auction leftovers: a big-button bid view, two orange Bid buttons in My plan, small links, the strip that covers a line | Known, small, visible on the night | M |
-| 10.6 | **After the auction:** pictures for the group chat (best value, biggest win, money by position, a card per team), and one click from the results to next season's contract sheet | The evening ends with something to share, and nothing typed twice | M |
+| 10.6 | **Done. After the auction:** pictures for the group chat (best value, biggest win, money by position, a card per team), and one click from the results to next season's contract sheet | The evening ends with something to share, and nothing typed twice | M |
 | 10.7 | **What does that mean?** Tap a short name (WAR, Cor, RFA1, surplus) anywhere for a line in plain words. **Done:** the search box, "Words on this page" at the foot, a finger held on a heading | New managers, and everybody in October | M |
 | 10.8 | ~~Weekly win odds of all teams worked out at night~~ **Measured, not built:** on a slow phone the whole home page takes about 0.7 s of work and Power Rankings about 2 s, in pieces of a sixth of a second at most, filled in while you read. A nightly file would add a download and a second place for the odds to disagree | Power Rankings, home and live open faster on a phone | – |
 | 10.9 | **Done.** A count of what needs you on the phone's My team tab; the reason in My Page's Market Movers; "Worth to you" follows your categories | Small things from "Added along the way" | S |
 | 10.10 | **Done.** The league guide, rewritten for the new menu: 7 pages that read on a phone in place of 32, with links and fresh pictures | It still named the old pages | M |
+
+## 11. Every week, a little easier
+
+Added December 23, 08:30 UTC. Things a manager does every week or every day, made shorter.
+
+| # | Job | Why | Size |
+|---|---|---|---|
+| 11.1 | **Try a lineup:** put players in and out of next week's lineup and see your chance to win and each category move at once; start from Fantrax's lineup or the best one, copy the result for Fantrax or the chat | The site says what is best, but not what your own idea is worth | L |
+| 11.2 | **A star keeps the view:** star a page with its filters and tab (Transactions, my watchlist, defensemen under 24), and put it on the phone's bar | A star opens the page's front door today, not where you were | M |
+| 11.3 | **Your Dashboard:** hide a card you never read, move one up, back to normal in one tap | My Page is for builders; most people only want one card gone | M |
+| 11.4 | **On the phone's home screen:** the number of things that need you on the app's icon, and a long press that offers Lineup, Live and Trade | One look, without opening it | S |
+| 11.5 | **A smaller first download:** the auction's code only comes with the auction's pages | It is about a fifth of what a phone loads on the first visit | M |
+| 11.6 | The short version of the auction goes to the room's chat when it ends, and its record is kept for the 2028 page | Ends the evening by itself | S |
+| 11.7 | Everything timed and tested again after tonight's merges: slow phone, all browsers, dates through July, the hosting setups | Many hands were in the same files | M |
 
 ## Ready for New Year's?
 
