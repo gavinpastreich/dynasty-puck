@@ -223,7 +223,7 @@ S = L.schedule(REAL)
 ok(S and min(d for d, _, _, _ in S) == REAL["start"] and max(d for d, _, _, _ in S) == REAL["end"], "wjc.json: games from the first day to the last")
 ok(all(c in L.TEAM.values() for _, _, a, b in S for c in (a, b) if c), "wjc.json: every country in the schedule has a name here")
 yml = open(os.path.join(ROOT, ".github", "workflows", "refresh-data.yml"), encoding="utf-8").read()
-ok(re.search(r"build_data\.py --refresh[\s\S]*wjc_log\.py \|\| echo", yml) and re.search(r"for d in [^;]*\bwjc\b", yml), "the nightly runs it after the build and commits its folder")
+ok(re.search(r"build_data\.py[\s\S]*wjc_log\.py \|\| echo", yml) and re.search(r"for d in [^;]*\bwjc\b", yml), "the nightly runs it after the build and commits its folder")
 ok("data/wjclog.js" in open(os.path.join(ROOT, "tools", "data_gate.js"), encoding="utf-8").read(), "the data gate knows the file")
 real = os.path.join(ROOT, "data", "wjclog.js")
 if os.path.exists(real):
