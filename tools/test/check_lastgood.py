@@ -1,6 +1,6 @@
 """Checks for the nights on which a part of the NHL's data doesn't come: a player page, a team's schedule or an empty
-report must not turn into a player with no career games or a team without games (last_build(), page_from_last(),
-games_since() in tools/build_data.py, stats_report() in tools/nhl_api.py). No network.
+report must not turn into a player with no career games or a team without games (last_build(), page_from_last()
+in tools/build_data.py, stats_report() in tools/nhl_api.py). No network.
 
     python tools/test/check_lastgood.py
 
@@ -52,8 +52,7 @@ for o in vets:
     if not got or p["cgp"] != o["cgp"]:
         bad.append(o["n"])
         continue
-    B.games_since(p)
-    if p["cgp"] != o["cgp"] + 2 or "_cg0" in p or p["dob"] != o["dob"] or len(p["car"]) < len(o.get("car") or []) or p["nt"] != o.get("nt"):
+    if p["cgp_pre"] + p["ytd"][0] != o["cgp"] + 2 or p["dob"] != o["dob"] or len(p["car"]) < len(o.get("car") or []) or p["nt"] != o.get("nt"):
         bad.append(o["n"])
 ok(len(vets) == 50 and not bad, f"a page that didn't come: the last build's, plus the two games since ({bad[:3]})")
 o = vets[0]
@@ -70,8 +69,7 @@ with tempfile.TemporaryDirectory() as tmp:
     ok(same["nhl"]["sched"] == {"TOR": [1]} and new["nhl"] == {}, "last season's schedules are never this season's")
     p = {"id": "a", "nhl": 5, "ytd": [3]}
     B.page_from_last(p, new)
-    B.games_since(p)
-    ok(p["cgp"] == 103, f"... and the first games of a new season count on top ({p['cgp']})")
+    ok(p["cgp_pre"] + p["ytd"][0] == 103, f"... and the first games of a new season count on top ({p['cgp_pre']})")
     put("league.js", "window.DP=window.DP||{};\nDP.players=[{\"id\":\"a\"")
     ok(last(tmp)["players"] == {}, "a file cut short: nothing taken from it")
 

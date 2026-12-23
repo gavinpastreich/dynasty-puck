@@ -168,6 +168,17 @@ def landing_age(pid, days, today=None, window=None):
     return 0.9 if dob >= W["born"] else days
 
 
+def career_games(landing, season=SEASON_ID):
+    """(NHL games before this season, NHL games this season) from the season lines of a player's NHL page. The page also has
+    a career total, but the NHL updates it hours after the season lines (2026-12-20: a game behind for 37 players, so a
+    player could graduate a night late)."""
+    n = [0, 0]
+    for s in landing.get("seasonTotals") or []:
+        if s.get("gameTypeId") == 2 and s.get("leagueAbbrev") == "NHL":
+            n[s.get("season") == season] += s.get("gamesPlayed") or 0
+    return n[0], n[1]
+
+
 NICK = {
     "matt": "matthew", "mitch": "mitchell", "alex": "alexander", "zach": "zachary", "nick": "nicholas",
     "mike": "michael", "jake": "jacob", "josh": "joshua", "max": "maxim", "sam": "samuel", "tom": "thomas",
@@ -216,8 +227,9 @@ def last_build():
 
 
 def page_from_last(p, last):
-    """The fields of a player's NHL page as the last build had them (tonight's didn't come). His career games go up by the
-    games he has played since once those are counted (`_cg0`, main()). False when the last build had no page either."""
+    """The fields of a player's NHL page as the last build had them (tonight's didn't come). His career games before
+    this season (`cgp_pre`) are the last build's too, so main() adds the ones he has played by tonight. False when the last
+    build had no page either."""
     o = last["players"].get(p["id"])
     if not o or o.get("cgps") or not o.get("dob") or o.get("nhl") != p.get("nhl"):
         return False
@@ -227,14 +239,8 @@ def page_from_last(p, last):
     if o.get("dr"):
         p["dr"] = o["dr"]
     p["car"] = (last["car"].get(p["id"]) or []) + (o.get("car") or [])
-    p["_cg0"] = (o.get("ytd") or [0])[0] if last["same"] else 0
+    p["cgp_pre"] = int(p["cgp"] - (o.get("ytd") or [0])[0]) if last["same"] else int(p["cgp"])
     return True
-
-
-def games_since(p):
-    """A player whose page is the last build's: his career games plus the ones he has played since."""
-    if "_cg0" in p:
-        p["cgp"] += max(0, int((p.get("ytd") or [0])[0]) - int(p.pop("_cg0")))
 
 
 def fix_text(s):
@@ -2288,8 +2294,8 @@ def main():
             continue
         if not d:
             continue
-        ct = (d.get("careerTotals") or {}).get("regularSeason") or {}
-        p["cgp"] = int(ct.get("gamesPlayed") or 0)
+        p["cgp_pre"], now = career_games(d)
+        p["cgp"] = p["cgp_pre"] + now
         p["dob"] = d.get("birthDate")
         p["sh"] = d.get("shootsCatches")
         p["ht"] = d.get("heightInInches")
@@ -2327,7 +2333,7 @@ def main():
     # players that never reached a landing page: career GP = 0 unless they played in 2025-26
     for p in players.values():
         if "cgp" not in p:
-            p["cgp"] = int(p["s25"][0])
+            p["cgp"] = p["cgp_pre"] = int(p["s25"][0])
             p["cgps"] = "est"
 
     # ---- NHL bulk history per player
@@ -2517,11 +2523,11 @@ def main():
     avail, avail_long, avail_inj = availability(players, sched, season_start, weeks, today) if ROS_SEASON == SEASON_ID else ({}, {}, {})
     NROS["date"] = nhl_roster_flags(players, today) if ROS_SEASON == SEASON_ID else None
     ros_n = season_to_date(players, sk, cor_est, sched, season_start, avail, avail_long, avail_inj)
-    # an estimated career (no landing page) counts at least this season's games
+    # career games run through the same night as his season line (a player page read during tonight's games, or a copy a few
+    # days old, doesn't); an estimated career (no landing page) counts at least this season's games
     for p in players.values():
-        if p.get("cgps") == "est" and p.get("ytd") and p["ytd"][0] > 0:
-            p["cgp"] = int(p["s25"][0] + p["ytd"][0])
-        games_since(p)
+        if ROS_SEASON == SEASON_ID and p.get("ytd"):
+            p["cgp"] = int(p["cgp_pre"] + p["ytd"][0])
     form = recent_form(players, cor_est)
     score, hist = weekly_results(players, weeks, fx_snap, beta_cor)
     league = load_trades(players)

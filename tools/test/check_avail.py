@@ -159,5 +159,12 @@ json.dump({"2026-10-06": [["Twin Name", "AAA", "IR"]]}, open(os.path.join(B.AV_D
 out, _, _ = run(D(2026, 10, 22))
 ok(out[4] == base[4] and out[5] == base[5], "a listing that can't say which Twin Name counts for neither")
 
+# career NHL games (graduation) come from the season lines, not from the page's own total, which the NHL updates hours later
+line = lambda season, gp, league="NHL", kind=2: {"season": season, "gamesPlayed": gp, "leagueAbbrev": league, "gameTypeId": kind}  # noqa: E731
+page = {"careerTotals": {"regularSeason": {"gamesPlayed": 83}},
+        "seasonTotals": [line(B.SEASON_ID - 10001, 50), line(B.SEASON_ID - 10001, 12, "AHL"), line(B.SEASON_ID - 10001, 7, kind=3), line(B.SEASON_ID, 20), line(B.SEASON_ID, 14)]}
+ok(B.career_games(page) == (50, 34), "career games before and in this season, two teams in one season, no AHL or playoffs: %s" % (B.career_games(page),))
+ok(B.career_games({}) == (0, 0), "a page with no season lines")
+
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)
