@@ -351,7 +351,7 @@
       }
       function where(c, x) {
         var S = c.S, v = c.v, L = x.L, can = c.live && c.mine && v.status !== 'done', b = '', t = '', now = AU.now(), mx = v && v.my && v.my.maxes[x.id];
-        if (L && mx) AU.log.forEach(function (e) { if (e.l === L.id && e.t === c.me && !e.u && (e.k === 'bid' || e.k === 'open') && mx <= e.a) mx = 0; });   // a plain bid, not a max (as on the card)
+        if (L && mx) mx = h.myMax(v, L, c.me);   // a plain bid, not a max (as on the card)
         if (L) {
           t = (x.lead ? '<b class="good">You lead at ' + fm(L.bid) + '</b>' : '<b>Up now at ' + fm(L.bid) + '</b>, ' + esc(h.tname(L.by)) + ' leads') + ' · ' + h.clk(L.ends, v.paused || v.status !== 'live', A.asleep(v.settings, now) && A.wakeAt(v.settings, now)) +
             (x.past ? '<br><span class="bad">' + (x.lead ? 'That' : 'The next bid, ' + fm(x.now) + ',') + ' is past your stop.</span>' : x.now > x.t ? '<br><span class="warn">' + (x.lead ? 'That' : 'The next bid, ' + fm(x.now) + ',') + ' is past your target.</span>' : '');
