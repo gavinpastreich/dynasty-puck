@@ -56,7 +56,7 @@
         var c = DP.lineupChk(t, wi), w = DP.E.weeks[wi];
         var lines = [U.wk(w) + ' ' + DP.lockText(wi)];
         if (c) {
-          lines.push((c.opp ? 'vs ' + U.teamName(c.opp) + ' · ' : '') + 'your Fantrax lineup projects ' + c.eSet.toFixed(1) + ' of 15 cats' + (c.eOpt - c.eSet >= 0.05 ? ' (optimal ' + c.eOpt.toFixed(1) + ').' : ', which is optimal. ✓'));
+          lines.push((c.opp ? 'vs ' + U.teamName(c.opp) + ' · ' : '') + 'your Fantrax lineup projects ' + c.eSet.toFixed(1) + ' of 15 cats' + (c.eOpt - c.eSet >= 0.05 ? ' (optimal ' + c.eOpt.toFixed(1) + ').' : ', and no change is worth making. ✓'));
           if (c.start.length) lines.push('Start: ' + c.start.map(function (x) { return x.p.n + (x.p.fs && x.p.fs !== 'A' ? ' (' + DP.SLOT_NAME[x.p.fs] + ')' : ''); }).join(', ') + '.');
           if (c.sit.length) lines.push('Sit: ' + c.sit.map(function (x) { return x.p.n; }).join(', ') + '.');
         } else lines.push('No lineup set in Fantrax yet.');

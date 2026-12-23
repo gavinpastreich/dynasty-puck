@@ -75,8 +75,8 @@ PARTS.needs = async (open) => {
       });
       // and the other way round: what those cards flag is on the list
       const L = tx(hub.querySelector('#tj-lineup')), has = (k) => N.items.some((x) => x.k === k), all = tx(ct);
-      if (/lineup is optimal/.test(L) && (has('swap') || has('waste') || has('empty'))) out.bad.push('the lineup check says optimal');
-      if (!/lineup is optimal/.test(L) && /As set in Fantrax/.test(L) && !(has('swap') || has('waste') || has('empty'))) out.bad.push('the lineup check has changes, the card none');
+      if (/No change to this lineup|swaps below would be a wash/.test(L) && (has('swap') || has('waste') || has('empty'))) out.bad.push('the lineup check says optimal');
+      if (!/No change to this lineup|swaps below would be a wash/.test(L) && /As set in Fantrax/.test(L) && !(has('swap') || has('waste') || has('empty'))) out.bad.push('the lineup check has changes, the card none');
       if (/Goalie minimum: your set lineup/.test(L) !== /goalies play fewer/.test(all)) out.bad.push('goalie minimum on one only');
       const starts = N.items.filter((x) => /start <b>/.test(x.html)); if (starts.length > 1) out.bad.push('the lineup changes are on ' + starts.length + ' lines');
       // ... with everybody who comes in and everybody who goes out, and the gain the lineup check has, to the same decimal

@@ -6,35 +6,12 @@
 
   function expCats(P) { return DP.E.sum(P.map(function (x) { return x.w + x.t / 2; })); }
   function kept(P, punt) { return punt.length ? DP.mycats.kept(P.map(function (x) { return x.w + x.t / 2; }), punt) : expCats(P); }
-  // The usual lineup optimizer values a stat by what it's worth in an even matchup. Against one known opponent a
-  // category you'll win or lose by a mile is worth little, and a close one is worth a lot: weight each category by how
-  // likely one more unit is to flip it (the normal density at the projected margin), then re-optimize. Two passes.
-  // opts.punt: categories the team gives up (mycats.js): no weight in choosing, and not counted in eBase and eTuned.
-  // Call-ups have to be worth more than a wash, and more when they cost a drop, as in the lineup check (E.upFloor)
+  // The lineup to beat one opponent: E.toSet, the lineup check's own. opts.punt: categories the team gives up (mycats.js): no
+  // weight in choosing, and not counted in eBase (the best lineup against the league) and eTuned
   DP.tunedLineup = function (team, wi, B, opts) {
-    var E = DP.E, ros = E.rosters[team], punt = (opts && opts.punt) || [], T = tune(ros, wi, B, punt), S;
-    var on = Object.keys(ids(T.tuned.lu));
-    if (E.spots(team, on).up.length) S = tune(ros.filter(function (p) { return p.fs === 'A' || p.fs === 'R'; }), wi, B, punt);
-    return S && S.eTuned > T.eTuned - E.upFloor(team, wi, on, Object.keys(ids(S.tuned.lu))) ? S : T;
+    var E = DP.E, punt = (opts && opts.punt) || [];
+    return E.toSet(team, wi, B, function (A) { return kept(E.matchupProbs(A, B), punt); }, punt);
   };
-  function tune(ros, wi, B, punt) {
-    var expCats = function (P) { return kept(P, punt); };
-    var E = DP.E, base = E.teamWeek(ros, wi, { injuries: true }), best = base, bestE = expCats(E.matchupProbs(base, B)), cur = base;
-    for (var it = 0; it < 2; it++) {
-      var a = E.catVec(cur), b = E.catVec(B), mult = {};
-      E.CATS.forEach(function (cat, c) {
-        if (punt.indexOf(cat.k) >= 0) { mult[cat.k] = 0; return; }
-        if (a.mu[c] === null || b.mu[c] === null) { mult[cat.k] = 1; return; }
-        if (cat.k === 'SHO') { mult.SHO = Math.max(0.1, E.shoGain(a.sho.p, b.sho.p) / E.W8.SHO); return; }
-        var sd = Math.sqrt(Math.max(1e-9, a.va[c] + b.va[c])), z = (a.mu[c] - b.mu[c]) / sd;
-        mult[cat.k] = Math.max(0.1, Math.exp(-0.5 * z * z));
-      });
-      cur = E.withWeights(mult, function () { return E.teamWeek(ros, wi, { injuries: true }); });
-      var e = expCats(E.matchupProbs(cur, B));
-      if (e > bestE + 1e-6) { best = cur; bestE = e; }
-    }
-    return { base: base, tuned: best, eBase: expCats(E.matchupProbs(base, B)), eTuned: bestE };
-  }
   function ids(lu) { var o = {}; lu.F.concat(lu.D, lu.G).forEach(function (x) { o[x.p.id] = x.p; }); return o; }
   function later(o, k, f) { Object.defineProperty(o, k, { configurable: true, enumerable: true, get: function () { var v = f(); Object.defineProperty(o, k, { value: v, enumerable: true }); return v; } }); }
   DP.scoutData = function (me, wi) {
@@ -88,8 +65,8 @@
     h += '<p class="small">Against ' + esc(X.oppSet ? U.oppSetText() : 'their best lineup') + ' it is worth ' + n1(X.T.eTuned) + ' of ' + (X.punt.length ? 'the ' + (E.NC - X.punt.length) + ' categories you keep' : E.NC + ' categories') + (gain > 0.005 ? ', ' + n1(X.T.eBase) + ' with the best lineup against the whole league' : '') + (X.eSet === null ? '' : U.fmt(X.eSet, 1) === U.fmt(X.T.eTuned, 1) ? ', about the same as the one set in Fantrax now' : ' and ' + n1(X.eSet) + ' with the one set in Fantrax now') + '.</p>';
     // changes that add up to a wash are no reason to touch the lineup, as in the lineup check (unless a starter can't play)
     if (X.start.length && X.eSet !== null && X.T.eTuned - X.eSet < E.WASH && !X.sit.some(function (p) { return E.injuredOut(p, wi) || !E.games(p, wi).N; })) h += '<div class="callout good">✓ The lineup set in Fantrax is as good: the changes below would be a wash (under ' + E.WASH + ' expected categories).</div>';
-    if (X.start.length) h += '<p class="u-mbs small muted">' + (X.set ? 'Changes from the lineup set in Fantrax.' : 'No lineup set in Fantrax yet: changes from the best lineup against the league.') + (mine ? ' The Team Hub\'s lineup check aims at the whole league' + (X.punt.length ? ' and all ' + E.NC + ' categories, so it can prefer other players.' : ', so on a near-tie it can prefer the other player.') : '') + '</p><div class="grid g2"><div><h3 class="small">Start</h3><ul class="list-plain">' + X.start.map(nm).join('') + '</ul></div><div><h3 class="small">Sit</h3><ul class="list-plain">' + X.sit.map(nm).join('') + '</ul></div></div>';
-    else h += '<div class="callout good">' + '✓ ' + (X.set ? 'The lineup set in Fantrax is already the one to beat this team.' : 'The best lineup against the league is also the best against this team.') + '</div>';
+    if (X.start.length) h += '<p class="u-mbs small muted">' + (X.set ? 'Changes from the lineup set in Fantrax.' : 'No lineup set in Fantrax yet: changes from the best lineup against the league.') + (mine && X.punt.length ? ' The Team Hub\'s lineup check counts all ' + E.NC + ' categories, so it can prefer other players.' : '') + '</p><div class="grid g2"><div><h3 class="small">Start</h3><ul class="list-plain">' + X.start.map(nm).join('') + '</ul></div><div><h3 class="small">Sit</h3><ul class="list-plain">' + X.sit.map(nm).join('') + '</ul></div></div>';
+    else h += '<div class="callout good">' + '✓ ' + (X.set ? 'No change to the lineup set in Fantrax gets more than a wash (' + E.WASH + ' expected categories) against this team.' : 'The best lineup against the league is also the best against this team.') + '</div>';
     if (mine && DP.tryLu) h += '<p class="u-mts"><a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: wi + 1, from: gain > 0.005 || Object.keys(ids(X.T.tuned.lu)).sort().join() !== Object.keys(ids(E.baseline[X.me][wi].lu)).sort().join() ? 'beat' : 'best', vs: X.oppSet ? 'set' : 'best' }) + '">' + ui.icon('swap') + 'Try your own changes to it</a></p>';
     if (DP.minorsNote && DP.minorsNote(X.start)) h += '<p class="small warn">' + DP.minorsNote(X.start) + '</p>';
     var R = DP.lineupRoom(X.me, wi, Object.keys(ids(X.T.tuned.lu)), []);

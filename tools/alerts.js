@@ -157,7 +157,7 @@ function lockMessage(team, wi, stale) {
   const c = DP.lineupChk(team, wi), lines = [];
   if (!c) return { title: `${weekLabel(wi)} locks ${lockLabel(wi)}`, message: 'No lineup set in Fantrax yet. Set your 12 F / 6 D / 2 G before puck drop.' };
   const gap = c.eOpt - c.eSet;
-  lines.push((c.opp ? `vs ${E.teamName[c.opp]} · ` : '') + `your Fantrax lineup projects ${c.eSet.toFixed(1)} of 15 cats` + (gap >= 0.05 ? ` (optimal ${c.eOpt.toFixed(1)}).` : ', which is optimal. ✓'));
+  lines.push((c.opp ? `vs ${E.teamName[c.opp]} · ` : '') + `your Fantrax lineup projects ${c.eSet.toFixed(1)} of 15 cats` + (gap >= 0.05 ? ` (optimal ${c.eOpt.toFixed(1)}).` : ', and no change is worth making. ✓'));
   const slot = (p) => (p.fs && p.fs !== 'A' ? ` (${DP.SLOT_NAME[p.fs]})` : '');
   if (c.start.length) lines.push('Start: ' + c.start.map((x) => x.p.n + slot(x.p)).join(', ') + '.');
   if (c.sit.length) lines.push('Sit: ' + c.sit.map((x) => x.p.n).join(', ') + '.');
