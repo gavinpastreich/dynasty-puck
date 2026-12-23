@@ -147,7 +147,7 @@ function readMoves(B) {   // B: the backup, when there is no auction to say whic
   if (cameFrom) return;
   const M = readJson(F_MOVES, null) || {}; cameFrom = M.from || {};
   Object.keys(M.moves || {}).forEach((l) => M.moves[l].forEach((x) => moved.set(x[0], { ok: true, at: x[1], l })));
-  const now = S ? stretch(S) : Object.keys(cameFrom).pop() || stretch(B);
+  const now = S ? stretch(S) : Object.keys(cameFrom).filter((l) => l.startsWith(B.created + '.')).pop() || stretch(B);
   recLines().forEach((x) => { try { const r = JSON.parse(x); if (r.m) moved.set(r.m, { ok: true, at: r.at, l: now }); } catch (e) { /* settle sees to it */ } });
   for (const k of moved.keys()) { if (moved.size <= MOVED) break; moved.delete(k); }
 }
