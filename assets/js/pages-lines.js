@@ -101,7 +101,7 @@
         return '<li><div class="fml">' + (x.p ? ui.pcell(x.p, { pos: 1 }) : '<span>' + esc(x.m[2]) + ' <span class="faint small">' + esc(x.m[3]) + '</span></span>') +
           '<div class="fmd small muted">' + DP.moveText(x.m) + ' · seen ' + esc(U.date(new Date(x.m[0] + 'T12:00:00Z'))) + (x.p ? ' · ' + ui.owner(x.p) : '') + '</div></div></li>';
       };
-      var h = '<div class="u-mt card" data-fold="Call-ups, send-downs and trades in the last ' + days + ' days' + (owned.length ? ': ' + owned.length + ' of our league\'s players' : '') + '"><h2>NHL roster moves</h2><div class="hint">Night-to-night changes in the 32 NHL rosters (NHL web API), last ' + days + ' days. The roster lists don\'t say why a player moved, so the wording covers the usual reasons. Each move carries the date of the refresh that first saw it; most run after midnight Eastern, so a move made in the afternoon or evening usually shows under the next day. ' +
+      var h = '<div class="u-mt card" data-fold="Call-ups, send-downs and trades in the last ' + days + ' days' + (owned.length ? ': ' + owned.length + ' of our league\'s players' : '') + '"><h2>NHL roster moves</h2><div class="hint">Changes in the 32 NHL rosters, last ' + days + ' days. The NHL\'s lists don\'t say why a player moved, and an afternoon or evening move usually shows under the next day. ' +
         (M.since ? 'Tracked since ' + esc(U.date(new Date(M.since + 'T12:00:00Z'))) + '.' : '') + '</div>';
       if (!ev.length) h += '<p class="small muted">' + (M.since && M.since >= cut ? 'No moves logged yet: the first comparison comes with the next nightly refresh.' : 'No roster moves in this window.') + '</p>';
       else {
