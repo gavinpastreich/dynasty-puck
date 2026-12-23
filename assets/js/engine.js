@@ -77,26 +77,24 @@
   }
   E.Phi = function (z) { return 0.5 * (1 + erf(z / Math.SQRT2)); };
   E.phi = function (z) { return E.PHI0 * Math.exp(-0.5 * z * z); };
-  E.rng = function (seed) { // mulberry32; rand.at() / rand.at(x) reads or sets where the stream is
-    var a = (seed >>> 0) || 1, rand = function () {
+  E.rng = function (seed) { // mulberry32
+    var a = (seed >>> 0) || 1;
+    return function () {
       a |= 0; a = a + 0x6D2B79F5 | 0;
       var t = Math.imul(a ^ a >>> 15, 1 | a);
       t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
-    rand.at = function (x) { if (x !== undefined) a = x; return a; };
-    return rand;
   };
   E.normalSampler = function (rand) {
-    var spare = null, nrm = function () {
+    var spare = null;
+    return function () {
       if (spare !== null) { var s = spare; spare = null; return s; }
       var u, v, q;
       do { u = rand() * 2 - 1; v = rand() * 2 - 1; q = u * u + v * v; } while (q >= 1 || q === 0);
       var m = Math.sqrt(-2 * Math.log(q) / q);
       spare = v * m; return u * m;
     };
-    nrm.at = function (x) { if (x !== undefined) spare = x; return spare; };
-    return nrm;
   };
   function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
   E.sum = sum;
@@ -2221,11 +2219,10 @@
     var N = opts.n || 2000, weeksBy = opts.weeks || E.baseline, rand = E.rng(opts.seed || 20262027), nrm = E.normalSampler(rand);
     // opts.force = { 'week|teamA|teamB': 1 (A wins) or -1 (B wins) }: that matchup is re-drawn until the picked side wins
     // (Scenario Builder). Without it the random stream is exactly the same as before. The first draw comes from the main
-    // stream and the re-draws from streams of their own (one per season, matchup and side), so every other game and season
-    // uses the same random numbers as the run without the pick and the difference is the pick's effect, not a new draw
-    // (ninth data audit: the re-draws shifted the main stream, so teams outside the picked matchup moved by about 1 point of
-    // title odds on noise alone).
-    var force = opts.force && Object.keys(opts.force).length ? opts.force : null, SEED0 = opts.seed || 20262027, sn = 0;
+    // stream and the re-draws from a stream of their own, so every other game and season uses the same random numbers as
+    // the run without the pick and the difference is the pick's effect, not a new draw (ninth data audit: the re-draws
+    // shifted the main stream, so teams outside the picked matchup moved by about 1 point of title odds on noise alone).
+    var force = opts.force || null, auxR = E.rng(((opts.seed || 20262027) ^ 0x5bd1e995) >>> 0), AUX = { rand: auxR, nrm: E.normalSampler(auxR) };
     var nPO = opts.playoffTeams || DP.meta.playoffs.teams, noise = opts.noise === undefined ? 0.035 : opts.noise;
     var teams = E.teams, nt = teams.length, idx = {};
     teams.forEach(function (t, i) { idx[t] = i; });
@@ -2244,20 +2241,11 @@
     var T0 = teams.map(function (t) { return act && act.rec[t] ? act.rec[t].T : 0; });
     var res = teams.map(function () {
       return { W: 0, L: 0, T: 0, seed: new Array(nt).fill(0), po: 0, r2: 0, fin: 0, champ: 0, first: 0, last: 0, slot: new Array(nt).fill(0),
-        opp: [] };
+        lvW: 0, lvWpo: 0, lvWch: 0, lvL: 0, lvLpo: 0, lvLch: 0, lv2W: 0, lv2Wpo: 0, lv2L: 0, lv2Lpo: 0, opp: [] };
     });
-    // stakes: every team's playoff odds (and the two sides' title odds) if a matchup of the first unplayed week goes one way or
-    // the other, and playoff odds for the week after it (the Weekly Preview). In each season the matchup is re-decided both ways
-    // (the played result stands for the side that won it, the other side's win is re-drawn from a stream of its own) with
-    // everything else in the season held: exactly what picking the result does (opts.force), so the Weekly Preview, the Draft
-    // Race and the Scenario Builder say the same. Until 2026-12-23 it counted the seasons the team happened to lose in: few of
-    // them, and mostly its weaker ones (losing says it was the kind of season where it's weak), so the odds after a loss came out
-    // too low: 67% for a team that lands on 71% when the week is simply lost. The main stream, and so every other number, is the
-    // same with it on. Off for what-ifs (a picked result, changed lineups), which don't show it.
-    var lev = done < E.REG_WEEKS ? done : -1, lev2 = done + 1 < E.REG_WEEKS ? done + 1 : -1, played = {};
-    var both = (opts.stakes === undefined ? !force && !opts.weeks : opts.stakes) ? games.map(function (g, i) { return i; }).filter(function (i) { return games[i][0] === lev || games[i][0] === lev2; }).map(function (i) {
-      return { g: i, w: 0, l: 0, a: new Array(nt).fill(0), b: new Array(nt).fill(0), ca: new Array(nt).fill(0), cb: new Array(nt).fill(0) };
-    }) : [];
+    // stakes: playoff and title odds conditional on winning or losing the first unplayed week's matchup (and playoff odds
+    // for the week after it, for the Weekly Preview)
+    var lev = done < E.REG_WEEKS ? done : -1, levRes = new Array(nt).fill(0), lev2 = done + 1 < E.REG_WEEKS ? done + 1 : -1, levRes2 = new Array(nt).fill(0);
     var minGP = E.RULES.goalieMinGP;
     var sample = function (pp, t, eps, R) { // one team-week draw -> 15 values (null ratio when no goalie games); R = another stream
       var rand_ = R ? R.rand : rand, nrm_ = R ? R.nrm : nrm;
@@ -2313,95 +2301,37 @@
     };
     E.seedTeams = function (codes) { return seedTeams(codes.map(function (c) { return idx[c]; })).map(function (i) { return teams[i]; }); };
     var eps = new Array(nt);
-    // matchup gi of this season with `side` (1 = the first team, -1 = the second) winning it: as played if it did, else re-drawn
-    // until it does (never in 80 tries: the closest it came)
-    var decide = function (gi, side, r0) {
-      if (side * (r0[0] - r0[1]) > 0) return r0;
-      var g = games[gi], h = Math.imul(sn + 1, 0x9E3779B1) ^ Math.imul(gi + 1, 0x85EBCA6B) ^ (side > 0 ? 0x5bd1e995 : 0xC2B2AE35) ^ SEED0;
-      h = Math.imul(h ^ h >>> 15, 0x2C1B3C6D);
-      var ra = E.rng((h ^ h >>> 13) >>> 0), R = { rand: ra, nrm: E.normalSampler(ra) }, best = null, r;
-      for (var n = 0; n < 80; n++) {
-        r = compare(sample(P[g[1]][g[0]], g[1], eps, R), sample(P[g[2]][g[0]], g[2], eps, R));
-        if (side * (r[0] - r[1]) > 0) return r;
-        if (!best || side * (r[0] - r[1]) > side * (best[0] - best[1])) best = r;
-      }
-      return best;
-    };
-    // can matchup g change who's in the playoffs (title: or their seeds) if `side` wins it? Most can't (half the teams are far
-    // from the line), and then nothing needs re-drawing: the same numbers in half the time. Each side's possible category points
-    // give the range its win % moves in (from where it is now); only teams inside a range can change places. pts = [first team's, second's] as played
-    var nDiv = divSeed ? divOf.filter(function (d, i) { return d && divOf.indexOf(d) === i; }).length : 0;
-    var nGMin = E.CATS.filter(function (c, i) { return E.GMIN[i]; }).length, ptsMin = Math.max(0, (E.NC - nGMin) / 2);
-    var matters = function (g, side, pts, W, L, T, order, pct, seedOrder, title) {
-      var R = [0, 1].map(function (k) {
-        var i = g[k + 1], den = Math.max(1, W[i] + L[i] + T[i]), won = (k === 0) === (side === 1), p0 = (W[i] + 0.5 * T[i] - pts[k]) / den;
-        return { i: i, lo: Math.min(pct[i], p0 + (won ? ptsMin : 0) / den) - 1e-4, hi: Math.max(pct[i], p0 + (won ? E.NC : E.NC / 2) / den) + 1e-4, first: nt, last: -1, n: 0, div: false };
-      });
-      if (R[0].lo <= R[1].hi && R[1].lo <= R[0].hi) { R[0].lo = Math.min(R[0].lo, R[1].lo); R[0].hi = Math.max(R[0].hi, R[1].hi); R[0].j = R[1].i; R.pop(); }   // they can meet: one range
-      return R.some(function (x) {
-        order.forEach(function (ti, k) {
-          if (ti !== x.i && ti !== x.j && !(pct[ti] >= x.lo && pct[ti] <= x.hi)) return;
-          x.n++; x.first = Math.min(x.first, k); x.last = Math.max(x.last, k);
-          if (nDiv && seedOrder.indexOf(ti) < nDiv) x.div = true;
-        });
-        if (x.n === 1) return false;                          // nobody to change places with
-        if (x.first >= nPO && !x.div) return false;           // all of them out either way
-        return title || x.last >= nPO - nDiv;                 // all of them in either way (their seeds can change)
-      });
-    };
     var season = function () { // one simulated season (a function so the async form below can run it in slices)
       for (var t = 0; t < nt; t++) eps[t] = noise * nrm();
       var W = W0.slice(), L = L0.slice(), T = T0.slice();
+      levRes.fill(0); levRes2.fill(0);
       for (var gi = 0; gi < games.length; gi++) {
-        var g = games[gi], fk = force ? force[(g[0] + 1) + '|' + teams[g[1]] + '|' + teams[g[2]]] : 0;
-        var a = sample(P[g[1]][g[0]], g[1], eps), b = sample(P[g[2]][g[0]], g[2], eps), r = compare(a, b);
-        if (fk) r = decide(gi, fk, r);
-        if (both.length && (g[0] === lev || g[0] === lev2)) played[gi] = r;
+        var g = games[gi], fk = force ? force[(g[0] + 1) + '|' + teams[g[1]] + '|' + teams[g[2]]] : 0, a, b, r, tries = 0;
+        a = sample(P[g[1]][g[0]], g[1], eps); b = sample(P[g[2]][g[0]], g[2], eps); r = compare(a, b); tries = 1;
+        while (fk && tries < 80 && (fk === 1 ? !(r[0] > r[1]) : !(r[0] < r[1]))) { a = sample(P[g[1]][g[0]], g[1], eps, AUX); b = sample(P[g[2]][g[0]], g[2], eps, AUX); r = compare(a, b); tries++; }
+        var lost = E.NC - r[0] - r[1] - r[2];
+        if (g[0] === lev) { levRes[g[1]] = r[0] > r[1] ? 1 : r[0] < r[1] ? -1 : 0; levRes[g[2]] = -levRes[g[1]]; }
+        else if (g[0] === lev2) { levRes2[g[1]] = r[0] > r[1] ? 1 : r[0] < r[1] ? -1 : 0; levRes2[g[2]] = -levRes2[g[1]]; }
         W[g[1]] += r[0]; W[g[2]] += r[1]; T[g[1]] += r[2]; T[g[2]] += r[2];
         L[g[1]] += E.NC - r[0] - r[2]; L[g[2]] += E.NC - r[1] - r[2];
+        void lost;
       }
       var order = [];
       for (t = 0; t < nt; t++) order.push(t);
       // ties in category win %: more category wins first (as the standings pages sort), then a coin flip. The W term
       // (at most ~4e-5) stays below the smallest real gap in win % (half a category over a full season, ~1e-3)
-      var flip = order.map(function () { return rand() * 1e-9; }), pctOf = function (i) { return (W[i] + 0.5 * T[i]) / Math.max(1, W[i] + L[i] + T[i]) + W[i] * 1e-7 + flip[i]; };
-      var pct = order.map(pctOf);
+      var pct = order.map(function (i) { return (W[i] + 0.5 * T[i]) / Math.max(1, W[i] + L[i] + T[i]) + W[i] * 1e-7 + rand() * 1e-9; });
       order.sort(function (x, y) { return pct[y] - pct[x]; });
-      var seedOrder = seedTeams(order), ra0 = rand.at(), na0 = nrm.at();   // where the playoffs' random numbers start
+      var seedOrder = seedTeams(order);
       seedOrder.forEach(function (ti, rk) { res[ti].seed[rk]++; });
       order.forEach(function (ti) { res[ti].W += W[ti]; res[ti].L += L[ti]; res[ti].T += T[ti]; });
       res[order[0]].first++; res[order[nt - 1]].last++;
-      if (nPO >= 2) seedOrder.slice(0, nPO).forEach(function (ti) { res[ti].po++; });
-      var champ = playoffs(seedOrder, order, true);
-      if (!both.length) return;
-      var ra1 = rand.at(), na1 = nrm.at();
-      both.forEach(function (c) {
-        var g = games[c.g], x = g[1], y = g[2], r0 = played[c.g];
-        if (r0[0] > r0[1]) c.w++; else if (r0[0] < r0[1]) c.l++;
-        [1, -1].forEach(function (side) {
-          var top = seedOrder, ch = champ, r = side * (r0[0] - r0[1]) > 0 || !matters(g, side, [r0[0] + 0.5 * r0[2], r0[1] + 0.5 * r0[2]], W, L, T, order, pct, seedOrder, g[0] === lev) ? r0 : decide(c.g, side, r0);
-          if (r !== r0) {
-            var keep = [W[x], L[x], T[x], W[y], L[y], T[y]];
-            W[x] += r[0] - r0[0]; T[x] += r[2] - r0[2]; L[x] += (E.NC - r[0] - r[2]) - (E.NC - r0[0] - r0[2]);
-            W[y] += r[1] - r0[1]; T[y] += r[2] - r0[2]; L[y] += (E.NC - r[1] - r[2]) - (E.NC - r0[1] - r0[2]);
-            var p2 = pct.slice(); p2[x] = pctOf(x); p2[y] = pctOf(y);
-            top = seedTeams(order.slice().sort(function (i, j) { return p2[j] - p2[i]; }));
-            W[x] = keep[0]; L[x] = keep[1]; T[x] = keep[2]; W[y] = keep[3]; L[y] = keep[4]; T[y] = keep[5];
-            // title odds (this week's matchups): the playoffs again with the same random numbers when the seeds changed
-            if (g[0] === lev && nPO >= 2 && top.slice(0, nPO).some(function (ti, k) { return ti !== seedOrder[k]; })) { rand.at(ra0); nrm.at(na0); ch = playoffs(top, null, false); }
-          }
-          var po = side === 1 ? c.a : c.b, cc = side === 1 ? c.ca : c.cb;
-          for (var k = 0; k < nPO && k < nt; k++) po[top[k]]++;
-          if (ch >= 0) cc[ch]++;
-        });
-      });
-      rand.at(ra1); nrm.at(na1);
-    };
-    // the playoffs from the seeds: config/league.json's bracket (1v8, 4v5, 3v6, 2v7) in week 25; winners meet in week 26; final
-    // week 27. Returns the champion; `count` adds the season to the totals (the stakes above only want the champion)
-    var playoffs = function (seedOrder, order, count) {
+      // playoffs: config/league.json's bracket (1v8, 4v5, 3v6, 2v7) in week 25; winners meet in week 26; final week 27
       if (nPO >= 2) {
         var seeds = seedOrder.slice(0, nPO);
+        seeds.forEach(function (ti) { res[ti].po++; });
+        if (lev >= 0) for (t = 0; t < nt; t++) { var inPO = seeds.indexOf(t) >= 0; if (levRes[t] === 1) { res[t].lvW++; if (inPO) res[t].lvWpo++; } else if (levRes[t] === -1) { res[t].lvL++; if (inPO) res[t].lvLpo++; } }
+        if (lev2 >= 0) for (t = 0; t < nt; t++) { var inPO2 = seeds.indexOf(t) >= 0; if (levRes2[t] === 1) { res[t].lv2W++; if (inPO2) res[t].lv2Wpo++; } else if (levRes2[t] === -1) { res[t].lv2L++; if (inPO2) res[t].lv2Lpo++; } }
         var play = function (x, y, wi) { // x = higher seed
           var a2 = sample(P[x][wi], x, eps), b2 = sample(P[y][wi], y, eps), r2 = compare(a2, b2);
           return r2[1] > r2[0] ? y : x;
@@ -2411,32 +2341,36 @@
         var br = nPO === 8 ? (cfgBr && cfgBr.length === 4 ? cfgBr.map(function (m) { return [m[0] - 1, m[1] - 1]; }) : [[0, 7], [3, 4], [2, 5], [1, 6]]) : nPO === 4 ? [[0, 3], [1, 2]] : null;
         // league draft order: non-playoff teams 1..(n-nPO) worst first, then playoff teams by round of elimination
         // (earlier exit picks earlier; ties by worse regular-season record first), champion picks last
-        var slotNext = nt - seeds.length;
-        if (count) order.filter(function (ti) { return seeds.indexOf(ti) < 0; }).reverse().forEach(function (ti, k) { res[ti].slot[k]++; });
-        var out = function (losers) { if (count) losers.sort(function (x, y) { return order.indexOf(y) - order.indexOf(x); }).forEach(function (ti) { res[ti].slot[slotNext++]++; }); };
+        var nonPO = order.filter(function (ti) { return seeds.indexOf(ti) < 0; }).reverse();
+        nonPO.forEach(function (ti, k) { res[ti].slot[k]++; });
+        var slotNext = nonPO.length;
+        var byWorse = function (x, y) { return order.indexOf(y) - order.indexOf(x); };
         if (nPO === 6) { // byes for seeds 1-2 (not this league's format; kept for what-ifs). Draft slots as in the league
           // format (ninth data audit: this branch returned before them, so the what-if showed pick #0.0 for everyone)
           var q1 = play(seeds[2], seeds[5], w0), q2 = play(seeds[3], seeds[4], w0);
-          out([q1 === seeds[2] ? seeds[5] : seeds[2], q2 === seeds[3] ? seeds[4] : seeds[3]]);
+          [q1 === seeds[2] ? seeds[5] : seeds[2], q2 === seeds[3] ? seeds[4] : seeds[3]].sort(byWorse).forEach(function (ti) { res[ti].slot[slotNext++]++; });
           br = [[seeds[0], q2], [seeds[1], q1]];
-          if (count) br.forEach(function (m) { res[m[0]].r2++; res[m[1]].r2++; });
+          br.forEach(function (m) { res[m[0]].r2++; res[m[1]].r2++; });
           var f1 = play(br[0][0], br[0][1], w0 + 1), f2 = play(br[1][0], br[1][1], w0 + 1);
-          out([f1 === br[0][0] ? br[0][1] : br[0][0], f2 === br[1][0] ? br[1][1] : br[1][0]]);
+          [f1 === br[0][0] ? br[0][1] : br[0][0], f2 === br[1][0] ? br[1][1] : br[1][0]].sort(byWorse).forEach(function (ti) { res[ti].slot[slotNext++]++; });
+          res[f1].fin++; res[f2].fin++;
           var ch6 = seeds.indexOf(f1) < seeds.indexOf(f2) ? play(f1, f2, w0 + 2) : play(f2, f1, w0 + 2);
-          if (count) { res[f1].fin++; res[f2].fin++; res[ch6 === f1 ? f2 : f1].slot[slotNext++]++; res[ch6].slot[slotNext++]++; res[ch6].champ++; }
-          return ch6;
+          res[ch6 === f1 ? f2 : f1].slot[slotNext++]++; res[ch6].slot[slotNext++]++;
+          res[ch6].champ++;
+          return;
         }
         var round = br.map(function (m) { return [seeds[m[0]], seeds[m[1]]]; }), wk = w0;
         var rn = 0;
         while (round.length >= 1) {
           // who each team meets in each round (Playoff Picture's likeliest opponents; no random draw, so the numbers stay the same)
-          if (count) round.forEach(function (m) { [0, 1].forEach(function (j) { var o = res[m[j]].opp; (o[rn] = o[rn] || new Array(nt).fill(0))[m[1 - j]]++; }); });
+          round.forEach(function (m) { [0, 1].forEach(function (j) { var o = res[m[j]].opp; (o[rn] = o[rn] || new Array(nt).fill(0))[m[1 - j]]++; }); });
           rn++;
           var winners = round.map(function (m) { return play(m[0], m[1], Math.min(wk, E.NW - 1)); });
-          out(round.map(function (m, k) { return m[0] === winners[k] ? m[1] : m[0]; }));
-          if (count && round.length === 2) winners.forEach(function (x) { res[x].fin++; });
-          if (count && rn === 1) winners.forEach(function (x) { res[x].r2++; });   // reached round 2 (a 4-team what-if: the final)
-          if (winners.length === 1) { if (count) { res[winners[0]].champ++; res[winners[0]].slot[slotNext++]++; } return winners[0]; }
+          var losers = round.map(function (m, k) { return m[0] === winners[k] ? m[1] : m[0]; }).sort(byWorse);
+          losers.forEach(function (ti) { res[ti].slot[slotNext++]++; });
+          if (round.length === 2) winners.forEach(function (x) { res[x].fin++; });
+          if (rn === 1) winners.forEach(function (x) { res[x].r2++; });   // reached round 2 (a 4-team what-if: the final)
+          if (winners.length === 1) { res[winners[0]].champ++; res[winners[0]].slot[slotNext++]++; if (levRes[winners[0]] === 1) res[winners[0]].lvWch++; else if (levRes[winners[0]] === -1) res[winners[0]].lvLch++; break; }
           var nxt = [];
           for (var k = 0; k < winners.length; k += 2) {
             var p1 = winners[k], p2 = winners[k + 1];
@@ -2445,16 +2379,8 @@
           round = nxt; wk++;
         }
       }
-      return -1;
     };
     var finish = function () {
-      // team i's stakes in week wk's matchup: {pW, pL} how often it wins and loses it, odds with the week won and lost in every season
-      var stakesOf = function (i, wk, title) {
-        var c = both.filter(function (x) { var g = games[x.g]; return g[0] === wk && (g[1] === i || g[2] === i); })[0]; if (!c || !c.w || !c.l) return null;
-        var f = games[c.g][1] === i;
-        return { wk: wk, pW: (f ? c.w : c.l) / N, pL: (f ? c.l : c.w) / N, poW: (f ? c.a : c.b)[i] / N, poL: (f ? c.b : c.a)[i] / N,
-          chW: title ? (f ? c.ca : c.cb)[i] / N : 0, chL: title ? (f ? c.cb : c.ca)[i] / N : 0 };
-      };
       var out = teams.map(function (t, i) {
         var r = res[i];
         return { t: t, W: r.W / N, L: r.L / N, T: r.T / N, pct: (r.W + 0.5 * r.T) / Math.max(1, r.W + r.L + r.T),
@@ -2463,7 +2389,8 @@
           // opp[round] = { team: chance of meeting it in that round } (round 0 = the first playoff week), 0.5% and up
           opp: r.opp.map(function (o) { var m = {}; o.forEach(function (x, j) { if (x / N >= 0.005) m[teams[j]] = Math.round(x / N * 1e4) / 1e4; }); return m; }),
           avgSeed: r.seed.reduce(function (a, x, k) { return a + x * (k + 1); }, 0) / N,
-          stakes: lev >= 0 ? stakesOf(i, lev, true) : null, stakesNext: lev2 >= 0 ? stakesOf(i, lev2, false) : null };
+          stakes: lev >= 0 && r.lvW && r.lvL ? { wk: lev, pW: r.lvW / N, pL: r.lvL / N, poW: r.lvWpo / r.lvW, poL: r.lvLpo / r.lvL, chW: r.lvWch / r.lvW, chL: r.lvLch / r.lvL } : null,
+          stakesNext: lev2 >= 0 && r.lv2W && r.lv2L ? { wk: lev2, pW: r.lv2W / N, poW: r.lv2Wpo / r.lv2W, poL: r.lv2Lpo / r.lv2L, chW: 0, chL: 0 } : null };
       }).sort(function (a, b) { return b.pct - a.pct; });
       out.done = done;
       return out;
@@ -2476,13 +2403,13 @@
       var s0 = 0, step = opts.step || 0;
       (function slice() {
         if (opts.alive && !opts.alive()) return;   // the page that asked has gone: stop
-        if (step) for (var e = Math.min(N, s0 + step); s0 < e; s0++) { sn = s0; season(); }
-        else for (var t0 = Date.now(); s0 < N;) { sn = s0; season(); s0++; if (Date.now() - t0 > 40) break; }
+        if (step) for (var e = Math.min(N, s0 + step); s0 < e; s0++) season();
+        else for (var t0 = Date.now(); s0 < N;) { season(); s0++; if (Date.now() - t0 > 40) break; }
         if (s0 < N) setTimeout(slice, 0); else opts.then(finish());
       })();
       return null;
     }
-    for (; sn < N; sn++) season();
+    for (var s = 0; s < N; s++) season();
     return finish();
   };
 

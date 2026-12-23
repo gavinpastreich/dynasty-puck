@@ -2,7 +2,7 @@
    re-simulated. The season simulation (E.simSeason) takes the picks as `force`: a picked matchup is re-drawn until the
    picked team wins it (so the categories it wins come from the same model, only conditioned on the result). Compared
    with the Season Sim itself (E.baseSim: 1,500 seasons, its seed), the picks run with the same size and seed, and the
-   re-draws of a picked matchup use random streams of their own, so the other games are drawn exactly as without the pick
+   re-draws of a picked matchup use a random stream of their own, so the other games are drawn exactly as without the pick
    (ninth data audit: this page ran its own 2,000 seasons with another seed, so with no picks it disagreed with the Season
    Sim by up to 2 points, and its "changes" carried about 1 point of noise). Picks live in the link, so a scenario can be
    shared. */
