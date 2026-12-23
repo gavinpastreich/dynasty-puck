@@ -155,7 +155,8 @@ The room is three parts:
    until you change something in them; then they keep a copy of their own, and the real one stays as it was.
 
 The **practice room** (Sign in & setup → Practice room → **Start a practice auction**) runs a short auction on your device against bots that
-bid off HQ's values. Use it to learn the buttons before the real one. Tick **Make my contract calls first** to try those too.
+bid off HQ's values. Use it to learn the buttons before the real one. It doesn't sign you out of the real auction: **Back to
+the auction** in the bar takes you there. Tick **Make my contract calls first** to try those too.
 
 ## For the commissioner
 
@@ -933,6 +934,11 @@ Run these before any change to the room goes out:
   jump, more than the team has, a max, a pause, kept after a reload), players that stay in place on live clocks, the sign-in's
   answer under the box, small words tall enough to tap, one orange button on My plan, "Bid for a team" keeping up with the
   price, the refused bids, an announcement on the Board (26 checks).
+- `node tools/test/auction_steady_browser_check.js` (Playwright, about a minute): nothing jumps, closes or gets lost when the
+  room redraws: what's typed on the setup form (a real auction and a test, the cap, newer rosters), the page and the lists
+  staying where they were scrolled to when a rival bids, the chat and search boxes, a late answer to one window with another
+  one open, a bid from a player's card, money and minutes as people type them, names as phones type them, the practice room
+  giving the sign-in back, and a full-screen Board that lost the server.
 - `node tools/test/auction_manager_browser_check.js`: a manager's side of a slow auction, on a phone and a computer
   (52 checks):
   - signing in: the team list starts at "Pick your team", a per-team link picks the team, the toast names it;
