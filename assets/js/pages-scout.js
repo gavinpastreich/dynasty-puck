@@ -25,6 +25,7 @@
       E.CATS.forEach(function (cat, c) {
         if (punt.indexOf(cat.k) >= 0) { mult[cat.k] = 0; return; }
         if (a.mu[c] === null || b.mu[c] === null) { mult[cat.k] = 1; return; }
+        if (cat.k === 'SHO') { mult.SHO = Math.max(0.1, E.shoGain(a.sho.p, b.sho.p) / E.W8.SHO); return; }
         var sd = Math.sqrt(Math.max(1e-9, a.va[c] + b.va[c])), z = (a.mu[c] - b.mu[c]) / sd;
         mult[cat.k] = Math.max(0.1, Math.exp(-0.5 * z * z));
       });

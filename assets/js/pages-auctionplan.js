@@ -220,7 +220,7 @@
 
   // ================================================================== the market: prices so far, money left, who's left
   var POS = ['F', 'D', 'G'], PNAME = { F: 'Forwards', D: 'Defense', G: 'Goalies' }, START = { F: 12, D: 6, G: 2 };
-  function pct(r) { var x = Math.round((r - 1) * 100); return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x) + '%'; }
+  function pct(r) { var x = Math.round((r - 1) * 100); return (x > 0 ? '+' : x < 0 ? '-' : '') + Math.abs(x) + '%'; }
   // everything on the page, from the view and the pool (no state of its own)
   function market(S, v) {
     var P = AU.pool, min = v.settings.minBid, m = { sold: [], pos: {}, teams: {} };
@@ -346,11 +346,11 @@
         h.paint(U.qs('#aur-bar', el), h.barHtml());
         var v = AU.v, S = AU.state(); if (!v || !S) { h.paint(bd, ''); return; }
         var now = AU.now(), night = v.status === 'live' && A.asleep(v.settings, now), lots = AU.order(v), cur = v.settings.nomMode === 'turns' && v.status === 'live' && v.turn ? v.order[v.turn.i] : null;
-        var st = v.status === 'setup' ? 'Not open yet' + (v.settings.startAt ? ': opens ' + h.when(v.settings.startAt) : '') : v.status === 'done' ? 'Over' : v.paused ? 'Paused' + (!v.paused.auto && h.pauseWhy(v) ? ': ' + h.pauseWhy(v) : '') : night ? 'Overnight: clocks stopped until ' + h.clock(A.wakeAt(v.settings, now)) : 'Open';
-        var o = '<div class="bd-top"><b>' + esc(v.settings.name) + '</b><span class="bd-st">' + esc(st) + '</span>' + (cur ? '<span>On the clock: ' + h.chip(cur, true) + (v.turn.ends ? ' ' + h.clk(v.turn.ends, v.paused) : '') + '</span>' : '') + '<span class="bd-n">' + v.lots.length + ' up · ' + A.results(S).length + ' sold</span></div><div class="bd-main"><div class="bd-lots" data-n="' + Math.min(lots.length, 13) + '">';
+        var st = v.status === 'setup' ? 'Not open yet' + (v.settings.startAt ? ': opens ' + h.when(v.settings.startAt) : '') : v.status === 'done' ? 'Over' : v.paused ? 'Paused' + (!v.paused.auto && h.pauseWhy(v) ? ': ' + h.pauseWhy(v) : '') : night ? 'Overnight: clocks stopped until ' + h.clock(A.wakeAt(v.settings, now)) : v.last ? 'Last players: nobody new goes up' + (v.last.end ? '' : ' for now') : 'Open';
+        var o = '<div class="bd-top"><b>' + esc(v.settings.name) + '</b><span class="bd-st' + (v.status === 'live' && (v.paused || v.last) ? ' warn' : '') + '">' + esc(st) + '</span>' + (cur ? '<span>On the clock: ' + h.chip(cur, true) + (v.turn.ends ? ' ' + h.clk(v.turn.ends, v.paused) : '') + '</span>' : '') + '<span class="bd-n">' + v.lots.length + ' up · ' + A.results(S).length + ' sold</span></div><div class="bd-main"><div class="bd-lots" data-n="' + Math.min(lots.length, 13) + '">';
         // one or two up, as on a live night: his picture, HQ's estimate and how the bidding went, as large as the screen allows
         var big = function (L, p) {
-          var who = DP.E && DP.E.byId && DP.E.byId[L.pid], b = AU.log.filter(function (e) { return e.l === L.id && !e.u && e.a != null && e.t; }), n = lots.length === 1 ? 7 : 4;
+          var who = DP.E && DP.E.byId && DP.E.byId[L.pid], b = AU.log.filter(function (e) { return e.l === L.id && !e.u && e.a != null && e.t && /^(open|bid|auto|cm)$/.test(e.k); }), n = lots.length === 1 ? 7 : 4;
           return '<div class="bd-x">' + (who ? '<div class="bd-face">' + DP.headshot(who, lots.length === 1 ? 220 : 130) + '</div>' : '') + '<div class="bd-how">' + (p.v ? '<p>HQ estimate <b>' + fm(p.v) + '</b>' + (p.htd && v.settings.htdPct ? ' · ' + h.chip(p.htd) + ' would pay ' + v.settings.htdPct + '% less' : '') + '</p>' : '') +
             '<ol>' + b.slice(-n).reverse().map(function (e, i) { return '<li' + (i ? '' : ' class="on"') + '>' + h.chip(e.t) + '<b>' + fm(e.a) + '</b></li>'; }).join('') + '</ol>' + (b.length > n ? '<p class="faint">' + (b.length - n) + ' more before these</p>' : '') + '</div></div>';
         };
@@ -441,7 +441,7 @@
   function syncTeams(v, a) {
     var r = A.syncPreview(AU.state(), a, AU.now()); if (r.err) return { n: 0, html: '<p class="callout bad">' + esc(r.err) + '</p>' };
     var ch = r.teams.filter(function (x) { return x.b0 !== x.b1 || x.s0 !== x.s1; }), held = r.teams.filter(function (x) { return x.own && x.b0 === x.b1; }), moved = ch.some(function (x) { return x.own && x.b0 !== x.b1; });
-    var sg = function (n) { return (n > 0 ? '+' : '−') + fm(Math.abs(n)); };
+    var sg = function (n) { return (n > 0 ? '+' : '-') + fm(Math.abs(n)); };
     var html = ch.length ? '<div class="tbl-wrap"><table class="t" id="aur-syt"><thead><tr><th>Team</th><th>Budget now</th><th>After</th><th>Open spots</th></tr></thead><tbody>' + ch.map(function (x) {
       return '<tr data-t="' + esc(x.t) + '"><td>' + esc(h.tname(x.t)) + (x.own && x.b0 !== x.b1 ? '<br><span class="small warn">Set by hand, and it moves: HQ\'s ' + fm(x.b1 - x.own) + ' with your ' + sg(x.own) + '</span>' : '') + '</td><td>' + fm(x.b0) + '</td><td>' + (x.b0 === x.b1 ? 'same' : '<b>' + fm(x.b1) + '</b>') + '</td><td>' + (x.s0 === x.s1 ? x.s0 : x.s0 + ' → <b>' + x.s1 + '</b>') + '</td></tr>';
     }).join('') + '</tbody></table></div>' : '<p>No team\'s budget or open spots change.</p>';

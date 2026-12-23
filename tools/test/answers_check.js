@@ -57,6 +57,9 @@ const ok = (c, what, got) => { n++; if (!c) { bad++; console.log('  ✗ ' + what
       });
       const mine = one(me), n = last(one('SPG')); return { R, none: ['word for word', 'best free agent for goalie', 'rfa or ufa', 'look for ' + n, 'news for ' + n, 'nobodyatall for ' + n, last(mine) + ' for ' + last(mine), n + ' for a 9th'].map((q) => [q, F(q).filter((x) => / for | and |Compare/.test(x) && !/^(What|Switch|Trade for)/.test(x))]).filter((x) => x[1].length), shop: F(last(mine) + ' for a first'), tf: F('trade for ' + n) }; });
     D.R.forEach((r) => ok(!r.bad.length, 'deals with ' + r.t, r.bad)); ok(!D.none.length, 'what is no deal stays without one', D.none); ok(D.shop.length === 1 && /^Who would trade for /.test(D.shop[0]), 'a player of yours for a pick, nobody named', D.shop); ok(/^Trade for /.test(D.tf[0]), '"trade for" one player', D.tf); }
+  // the playoffs aren't "round 1 of 27", and once the season is over nobody "has no matchup in Playoff final"
+  s = await page.evaluate(() => { const E = DP.E, was = [E.nowWeek, E.seasonOver], q = (x) => DP.answers(x).map((y) => y.label).join(), r = []; E.seasonOver = () => false; [0, E.REG_WEEKS, E.NW - 1].forEach((i) => { E.nowWeek = () => i; r.push(q('what week is it').split(':')[0]); }); E.seasonOver = () => true; r.push(q('who do i play'), q('who do i play next week')); E.nowWeek = was[0]; E.seasonOver = was[1]; return { r, reg: E.REG_WEEKS, over: 'The ' + DP.sy(0) + ' season is over' }; });
+  ok(s.r.join('|') === ['Week 1 of ' + s.reg, 'Playoffs round 1', 'Playoff final', s.over, s.over].join('|'), 'the week in the playoffs, and no opponent once the season is over', s);
   // nothing typed: a few examples, and picking one asks it
   await page.keyboard.press('/'); await page.waitForTimeout(150); s = await page.evaluate(() => ({ heads: [...document.querySelectorAll('#gresults .shead')].map((x) => x.textContent), rows: [...document.querySelectorAll('#gresults button')].map((b) => b.innerText.trim()) }));
   ok(s.heads.slice(-1)[0] === 'Ask it something' && s.rows.length >= 4, 'box: examples of questions when nothing is typed', s);
@@ -67,7 +70,13 @@ const ok = (c, what, got) => { n++; if (!c) { bad++; console.log('  ✗ ' + what
   ok(!(await say('cap space', pp)).length && !(await say('my record', pp)).length && (await say('gators record', pp)).length === 1, 'no team chosen: nothing about "my" team, other teams still');
   await pp.evaluate(() => DP.setTeam('ROO')); await pp.waitForTimeout(300); await pp.tap('#gsearch'); await pp.keyboard.type('who do i play next week'); await pp.waitForTimeout(200);
   s = await pp.evaluate(() => { const b = document.querySelector('#gresults button'), t = b.querySelector('b').getBoundingClientRect(), r = b.getBoundingClientRect(); return { over: document.documentElement.scrollWidth - innerWidth, cut: b.scrollWidth - b.clientWidth, inside: t.right <= r.right && t.bottom <= r.bottom + 1, h: r.height }; });
-  ok(s.over <= 0 && s.cut <= 0 && s.inside && s.h >= 44, 'phone: the whole line shows', s); ok(!ph.errs.length, 'phone: no errors', ph.errs);
+  ok(s.over <= 0 && s.cut <= 0 && s.inside && s.h >= 44, 'phone: the whole line shows', s);
+  // the smallest phones: the box in the header is only its icon there; a tap on it is a box as wide as the screen, and what it finds can be tapped
+  await pp.evaluate(() => { document.activeElement.blur(); document.querySelector('#gsearch').value = ''; }); await pp.setViewportSize({ width: 320, height: 568 }); await pp.waitForTimeout(200);
+  const sm = () => pp.evaluate(() => { const i = document.querySelector('#gsearch'), b = i.getBoundingClientRect(), l = document.querySelector('#gresults').getBoundingClientRect(); return { on: document.activeElement === i, x: b.x, w: b.width, h: b.height, l: l.x, r: l.right, sel: getComputedStyle(i).color !== 'rgba(0, 0, 0, 0)' }; }), s0 = await sm();
+  await pp.tap('#gsearch'); await pp.keyboard.type('standings'); await pp.waitForTimeout(250); const s1 = await sm(); await pp.tap('#gresults button'); await pp.waitForFunction(() => /^#\/standings/.test(location.hash), null, { timeout: 5000 }).catch(() => {});
+  ok(s0.w >= 40 && s0.h >= 34 && s1.on && s1.w >= 280 && s1.x >= 0 && s1.x + s1.w <= 320 && s1.l >= 0 && s1.r <= 321 && await pp.evaluate(() => /^#\/standings/.test(location.hash)), 'at 320 px: the search icon opens a box across the screen, and a tap on a result goes there', [s0, s1]);
+  ok(!ph.errs.length, 'phone: no errors', ph.errs);
   await ph.browser.close();
   console.log((bad ? '✗ ' : '✅ ') + (n - bad) + '/' + n + ' checks: the search box answers (' + Math.round((Date.now() - t0) / 1000) + ' s)'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + (e && e.stack || e)); process.exit(1); });

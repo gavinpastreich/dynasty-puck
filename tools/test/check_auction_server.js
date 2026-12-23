@@ -10,7 +10,7 @@ const path = require('path'), fs = require('fs'), cp = require('child_process'),
 const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
 const SERVER = path.join(__dirname, '..', 'auction-server', 'server.js');
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-'));
-const PORT = 8840 + Math.floor(Math.random() * 100), URL0 = 'http://127.0.0.1:' + PORT;
+const PORT = +process.env.PORT || 8840 + Math.floor(Math.random() * 100), URL0 = 'http://127.0.0.1:' + PORT;
 let pass = 0, fail = 0, proc = null, out = '';
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -444,7 +444,7 @@ function setupDoc() {
   }
   // odd but valid JSON: answered, never a server error
   const raw = async (p, tk, b) => (await fetch(URL0 + p, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: b })).status, odd = [];
-  for (const p of ['login', 'elevate', 'watch', 'logout', 'password', 'act', 'alerts', 'setup', 'watch-link', 'team-password', 'commish-password', 'restore', 'since', 'moved']) for (const b of ['null', '5', '[]', '"x"', '{"team":{"toString":1},"password":{"toString":1},"old":{"toString":1},"file":{"toString":1},"key":{"toString":1},"mid":{},"a":{"type":"bid","lot":{"toString":1}}}']) {
+  for (const p of ['login', 'elevate', 'watch', 'logout', 'password', 'act', 'alerts', 'setup', 'watch-link', 'team-password', 'commish-password', 'restore', 'since', 'moved']) for (const b of ['null', '5', '[]', '"x"', '{"team":{"toString":1},"password":{"toString":1},"old":{"toString":1},"file":{"toString":1},"key":{"toString":1},"seq":{"toString":1},"mid":{},"a":{"type":"bid","lot":{"toString":1}}}']) {
     if (p === 'logout' || (p === 'watch-link' && b)) continue;
     const s = await raw('/api/' + p, /^(team-p|commish|restore)/.test(p) ? CM : tok.ROO, b); if (s >= 500 || (s === 200 && p !== 'since')) odd.push(p + ' ' + b.slice(0, 20) + ': ' + s);
   }

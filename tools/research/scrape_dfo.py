@@ -79,16 +79,24 @@ def main():
     # last night's charts: a player who drops out of the lines onto injured reserve keeps the F / D he had there
     try:
         old = json.load(open(os.path.join(HERE, "depth.json"), encoding="utf-8")).get("teams") or {}
+        hurt = json.load(open(os.path.join(HERE, "injuries.json"), encoding="utf-8")).get("items") or []
     except (OSError, ValueError):
-        old = {}
+        old, hurt = {}, []
     for t in teams:
         slug = t["slug"]
         try:
             pp = first if slug == "edmonton-oilers" else page(slug)
+            c = pp["combinations"]
+            if not c["players"]:
+                raise ValueError("nobody on the page")
         except Exception as e:
-            print("  ! failed", slug, e)
+            # the team as it was last night: without it every injured player of that team would be healthy until tomorrow
+            was = [a for a, x in old.items() if x.get("url") == BASE.format(slug)]
+            print("  ! failed", slug, repr(e)[:120], "- kept as last read" if was else "")
+            for a in was:
+                depth[a] = old[a]
+                injuries.extend(x for x in hurt if x.get("team") == a)
             continue
-        c = pp["combinations"]
         abbr = ABBR_FIX.get(c.get("teamAbbreviation"), c.get("teamAbbreviation"))
         url = BASE.format(slug)
         groups = {}

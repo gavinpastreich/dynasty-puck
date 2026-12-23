@@ -374,6 +374,59 @@ Added December 23, 15:50 UTC.
 | 22.6 | **Done** (the full-size auction 21 of 21; the switch, a night after it and the way back in a copy). The heavy checks once more on the version that would go live, and the switch rehearsed with it (20.6, 20.7) | A yes can come any day until December 29 | M |
 | 22.7 | **Done.** Type a trade as you would in the chat: "Makar for Quinn Hughes", "Leonard and a 1st for Makar", "Makar vs Hutson", "Gators vs Bullies" | Filling in both sides of a trade by hand takes several taps and searches | S |
 
+## 23. Thirty-one errands (December 23)
+
+Two testers used staging like managers: they saw only the screen, one on a phone and one on a laptop, and had 31 things to do ("find the
+cheapest goalie who helps this week", "what does he cost in 2028?", "why is my rival ahead of me with fewer wins?"). They came back with 38 stumbles.
+
+| # | What they stumbled over | What it is now |
+|---|---|---|
+| 23.1 | A player's cost in later years took three pages | **Done.** "Contract by season" on every player's page, signed years and expected ones |
+| 23.2 | A negative dynasty value looked like a mistake | **Done.** It says why: the wins he should bring, less his salary |
+| 23.3 | Compare only knew the full season | **Done.** Full season, rest of the season, so far |
+| 23.4 | No way to watch a player from his own page; the watchlist was hard to find again | **Done.** A button, and a link to the list |
+| 23.5 | A lower team with better playoff odds, without a word | **Done.** The Standings say why |
+| 23.6 | Lock times only in Eastern time | **Done.** The reader's own time stands behind it |
+| 23.7 | The auction's setup form lost everything on a reload | **Done.** Kept on the device, and "Try it as a manager" opens a practice room with those rules |
+| 23.8 | "Search every team" wanted a position first; "Balance it" offered things that made a deal worse | **Done** |
+| 23.9 | Two pages with different cap space next summer, two answers to "weakest category", three words for one injury | **Done.** One count, both measures named, one word |
+| 23.10 | "Playoff Race" and "Playoff Picture" sound the same | Left for the owner: both pages point to each other; a new name is a matter of taste |
+
+## 24. Ready for 14 people: thirteen helpers at once (from December 23, 11 AM Central)
+
+The owner asked to use as much of the usage as possible before Christmas. So everything that could embarrass us in front of the league gets a hard look at the
+same time, each part by its own helper, and each fault comes with a test that would have caught it.
+
+| # | What | Why | State |
+|---|---|---|---|
+| 24.1 | The auction's server and rules, read line by line as an attacker and as a lawyer | It has to work without a fault in summer 2027 | Under way |
+| 24.2 | The auction room's pages, the same way | Fourteen people on phones, for a week | Under way |
+| 24.3 | A test night played by seven kinds of people: a commissioner who doesn't code, a latecomer, a sleeper, a disputed sale | The first real evening should have no surprises | Under way |
+| 24.4 | The engine (values, cap, odds) against the rules, and against a second, simple version written from scratch | Every page shows its numbers | Done: 7 faults, fixed on both sites where they were live |
+| 24.5 | An outside audit: records, payrolls, dead cap, contracts, graduations worked out again from the raw files, without the site's code | "Never invent stats" only holds if somebody checks | Under way |
+| 24.6 | The frame every page stands on: menu, tables, search, settings, the offline copy | One fault there is a fault on 50 pages | Under way |
+| 24.7 | Trade, cap and prospect pages; and all season, live and player pages, at every time of the year | Most of the season is still ahead | Under way |
+| 24.8 | The nightly, the live scoreboard and the emails: what happens when a source breaks, a night is skipped, the season ends | Nobody watches it from January to the summer | Done and live: the first refresh with the new rules ran green on December 23 |
+| 24.9 | Better models, only where they win on games they haven't seen | Better numbers, no guesses | Under way |
+| 24.10 | Faults planted on purpose, to see which ones the checks miss | A check that can't fail is no check | Under way |
+| 24.11 | Every instruction for the owner and the managers, followed word by word | A document that is wrong is worse than none | Under way |
+| 24.12 | Every page looked at on four screen sizes, light and dark | The look decides whether people come back | Under way |
+| 24.13 | The auction played by a second rule book, written from the league's documents alone in another language, move by move against the room's | Two rule books that agree on thousands of auctions are hard to argue with | Two finds, both fixed; it also settles an argument afterwards (`auction_referee.py` on a copy of the server's folder). Going on with more auctions |
+| 24.14 | The list of small leftovers from the last days (large text, old team names, tiny phones) | Small things add up on the first evening | Under way |
+| 24.15 | Shutouts and wins counted as whole numbers in the odds | A shutout tie was too rare in the odds (61% of this season's possible matchups; really 71%) | Done, staging: shutouts are counted (72%), better in all five past seasons; wins come out the same either way and stay as they were |
+
+## 25. After the helpers: one piece again (from December 23, evening)
+
+| # | What | Why | State |
+|---|---|---|---|
+| 25.1 | "Last players": the commissioner ends an auction evening without leaving anybody half sold | At a test night the board is always full, so "End" could never be pressed | Done, staging |
+| 25.2 | A second errand test: 32 errands, four people who have never seen the site | The first one found 38 stumbles | Under way |
+| 25.3 | The whole of today's work read once more by somebody who wrote none of it | Many hands, one site | Under way: five finds so far, fixed |
+| 25.4 | Going live rehearsed again with the final version, and the way back | The last rehearsal was 200 changes ago | To do when the helpers are through |
+| 25.5 | How fast each page opens, measured again | Every fix adds a little | To do, after 25.4 |
+| 25.6 | `docs/BUILD_NOTES.md` sorted by topic instead of by date | The next maintainer looks for a part, not for a day | To do, last |
+| 25.7 | The pictures for the league chat, the before-and-after PDF and the guides with today's screens | They show buttons that have moved | To do, last |
+
 ## Ready for New Year's?
 
 The owner decides; this is only a proposal. To leave two quiet days for problems, a yes by **Tuesday, December 29** means
@@ -392,6 +445,9 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
 | Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 21 questions | Practice room only, or wait for spring |
 | Model change: compare with players who get the same ice time (6.2) | Tested, better on this season and three past ones; players' values move, see `docs/wip/model-changes.md` | The owner's yes | Yes, with the rest, never on a lock day |
+| Model change: a rookie's preseason projection counts for less (second round, 7) | Tested, better this season and in the two before; Porter Martone's value 28.5 to 20.1, Cole Hutson's 71.6 to 78.1 | The owner's yes; staging shows it only after it is live, because staging uses the live site's data | Yes, with the rest |
+| Model change: shutouts are counted (9 in `docs/wip/model-changes.md`) | Tested, better on five past seasons; goalies are worth a little less (Oettinger 19.9 to 16.9), nobody's chance to win moves | The owner's yes | Yes, with the rest |
+| Model change: a prospect who isn't worth his entry-level deal counts as 0, not less (10) | 44 fringe players go from a little below 0 to 0 | The owner's yes | Yes, with the rest |
 
 ## Only the owner can do these
 
@@ -425,6 +481,16 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 17:50** (11:50 AM Central) **Failed-run emails, the real end of it** (live): one bad night no longer emails anybody. The nightly notes what went wrong, the next one mostly
+  puts it right, and an email comes only for what has lasted two to four days; `docs/COMMISSIONER.md` has the table. The deadline night's extra refresh would have started hours late (GitHub's timer
+  runs 3 to 7 hours behind here): fixed. A page the NHL doesn't send can't turn a player's career into last season's games any more, and career games are counted the same night. Also live:
+  the odds during a goalie's game, 11 players' values with an overpriced signed RFA deal, a finished week shows Fantrax's official score, the USA's World Juniors roster (left: Finland,
+  Latvia). **Staging** has the first two rounds of the thirteen helpers' work: 91 commits of fixes, checks and shorter documents. The auction ones that mattered: a bid on a player who was taken down came back by itself
+  the next time he was up; the hometown discount took a bid below the lowest salary. Next: the rest of section 24, then a second errand test with other teams.
+- **Dec 23, 17:10** (11:10 AM Central) The errand test is through (section 23): 31 errands, 38 stumbles, all fixed but one name that is the owner's choice. The version before it
+  passed all nine site checks on GitHub, in the engines of Chrome, Safari and Firefox. The owner asked for more at once before Christmas: thirteen helpers now go over the auction room, the
+  numbers, the nightly, the documents and the look at the same time (section 24). No news on the World Juniors rosters of the USA (due December 24), Finland (after its game
+  today) and Latvia. Next: this batch to staging, then each helper's fixes as they come in.
 - **Dec 23, 16:15** (10:15 AM Central) The switch to live is rehearsed again with today's version: check, prepare, switch, a night after it, and back. Every old address opened, and going
   back restored the old site exactly with that night's data kept. The full-size auction (14 teams, 108 sales) passed 21 of 21. The fresh read of the loading code (22.4) found four
   faults, fixed. The search box reads trades (22.7). No news on the World Juniors rosters of the USA, Finland and Latvia yet; next look tonight. Next: speed limits for the newest pages,

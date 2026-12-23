@@ -2,6 +2,8 @@ name: Alerts
 # Opt-in alerts for GMs (see the Alerts page on the site and docs/COMMISSIONER.md). Runs on GitHub's servers every hour;
 # each run only sends something when it's time: lineup-lock reminders a few hours before each lock, a daily team update
 # after the nightly refresh, and the Monday email digest. Uses no Claude usage.
+# A run in which something failed (ntfy or Gmail not answering) emails nobody: the next one, an hour or a few later, sends what
+# is still missing. The second job fails the run after a day in which every one of them failed (tools/run_watch.py).
 on:
   schedule:
     - cron: "23 * * * *"
@@ -20,6 +22,8 @@ concurrency:
 jobs:
   alerts:
     runs-on: ubuntu-latest
+    # (a run with a mode was started by a person, who should see it fail)
+    continue-on-error: ${{ !inputs.mode }}
     env:
       # Fantrax's league API needs a key since Dec 16, 2026 (empty until the secret is added; the jobs then keep the last good rosters)
       FANTRAX_API_KEY: ${{ secrets.FANTRAX_API_KEY }}
@@ -73,3 +77,20 @@ jobs:
           curl -sS -o /dev/null -w "missed morning refresh: dispatch HTTP %{http_code}\n" -X POST \
             -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/refresh-data.yml/dispatches" -d '{"ref":"main"}' || true
+  watch:
+    name: Have the alerts been failing for a day?
+    needs: alerts
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true
+        with:
+          sparse-checkout: tools/run_watch.py
+          sparse-checkout-cone-mode: false
+      - if: steps.code.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/run_watch.py alerts.yml alerts

@@ -171,7 +171,7 @@
     return '<svg class="spark" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + (win === pts ? '' : '<path d="' + line(pts) + '" fill="none" stroke="var(--faint)" stroke-width="1.2"/>') + '<path d="' + line(win) + '" fill="none" stroke="var(--' + (up ? 'good' : 'bad') + ')" stroke-width="1.6"/></svg>';
   }
   // one line per team over the nights on file (team colors; hover a line to pick it out). series = {team: [values]},
-  // opts: { me, fmt(v) for labels and tips, step (gridline step), lo, hi, label(t, v) }
+  // opts: { me, fmt(v) for labels and tips, end(v) for the labels at the end of the lines when not fmt, step (gridline step), lo, hi, label(t, v) }
   DP.teamLinesChart = function (dates, series, opts) {
     opts = opts || {};
     var E = DP.E, me = opts.me, T = E.teams.filter(function (t) { return series[t]; }), n = dates.length; if (n < 2 || !T.length) return '';
@@ -199,7 +199,7 @@
       v.forEach(function (x, i) { if (x === null || x === undefined) { pen = false; return; } d += (pen ? 'L' : 'M') + px(i).toFixed(1) + ',' + py(x).toFixed(1); pen = true; });
       var tip = '<div class="tv">' + esc(U.teamName(t)) + '</div><div class="tl">' + esc(opts.tip ? opts.tip(t, v) : fmt(lastOf(t)) + ' now') + '</div>';
       s += '<g class="bl' + (t === me ? ' me' : '') + '" data-tip="' + esc(tip) + '"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (t === me ? 3.5 : 2) + '" stroke-linejoin="round" stroke-linecap="round"/>' +
-        '<rect x="' + (W - padR + 6) + '" y="' + (labY[t] - 5).toFixed(1) + '" width="3" height="10" rx="1" fill="' + col + '"/><text class="bl-l" x="' + (W - padR + 13) + '" y="' + (labY[t] + 4).toFixed(1) + '">' + esc(fmt(lastOf(t))) + ' ' + esc(ph ? U.teamAbbr(t) : U.teamName(t).length > 22 ? U.teamName(t).slice(0, 21) + '…' : U.teamName(t)) + '</text></g>';
+        '<rect x="' + (W - padR + 6) + '" y="' + (labY[t] - 5).toFixed(1) + '" width="3" height="10" rx="1" fill="' + col + '"/><text class="bl-l" x="' + (W - padR + 13) + '" y="' + (labY[t] + 4).toFixed(1) + '">' + esc((opts.end || fmt)(lastOf(t))) + ' ' + esc(ph ? U.teamAbbr(t) : U.teamName(t).length > 22 ? U.teamName(t).slice(0, 21) + '…' : U.teamName(t)) + '</text></g>';
     });
     return '<div class="chart">' + s + '</svg></div>';
   };
@@ -224,9 +224,10 @@
   // every team's playoff odds on each night on file (season sim with that night's standings and rosters)
   DP.oddsChart = function (me, key, w) {   // w = the room it has
     var V = DP.values; if (!V || !V.odds || V.dates.length < 2) return '';
+    var pc = function (v) { return DP.poPct(v / 100); };   // ">99%" while it isn't settled, as in the tables above it
     var ser = {}; Object.keys(V.odds).forEach(function (t) { ser[t] = V.odds[t][key || 'po'].map(function (x) { return x === null ? null : x * 100; }); });
-    return DP.teamLinesChart(V.dates, ser, { me: me, w: w, lo: 0, hi: 100, step: 25, title: 'Playoff odds of every team, night by night', fmt: function (v) { return Math.round(v) + '%'; },
-      tip: function (t, v) { var n = v.length - 1, j = V.ref[3]; return Math.round(v[n]) + '% now' + (v[j] !== null ? ' · ' + Math.round(v[j]) + '% ' + DP.valueWin(3) + ' ago' : '') + (v[0] !== null ? ' · ' + Math.round(v[0]) + '% on ' + day(V.dates[0]) : ''); } });
+    return DP.teamLinesChart(V.dates, ser, { me: me, w: w, lo: 0, hi: 100, step: 25, title: 'Playoff odds of every team, night by night', fmt: function (v) { return Math.round(v) + '%'; }, end: pc,
+      tip: function (t, v) { var n = v.length - 1, j = V.ref[3]; return pc(v[n]) + ' now' + (v[j] !== null ? ' · ' + pc(v[j]) + ' ' + DP.valueWin(3) + ' ago' : '') + (v[0] !== null ? ' · ' + pc(v[0]) + ' on ' + day(V.dates[0]) : ''); } });
   };
   // fills the Team Hub's dynasty value tile with the change since the night nearest 30 days back
   DP.teamValueTrend = function (t, box) {

@@ -69,7 +69,7 @@
       rows.push({ p: p, gp: gp, z: z, zp: zp, tot: E.sum(Object.keys(z).map(function (k) { return z[k]; })), pg: pgG, projPg: projPg, hasProj: !!pr, vs: pgG - projPg, kind: 'G' });
     });
     ['tot', 'pg'].forEach(function (k) { ['S', 'G'].forEach(function (kind) { rows.filter(function (r) { return r.kind === kind; }).sort(function (a, b) { return b[k] - a[k]; }).forEach(function (r, i) { r[k + 'Rank'] = i + 1; }); }); });
-    cache = { v: E.version, d: { rows: rows, lgSV: lgSV, lgGAA: lgGAA } };
+    cache = { v: E.version, d: { rows: rows, lgSV: lgSA ? lgSV : null, lgGAA: lgGP ? lgGAA : null } };   // (null: no goalie with 5 games yet, so no league rate to show)
     return cache.d;
   };
   function best(r, per) {
@@ -82,12 +82,12 @@
     render: function (el, hsh) {
       var q = hsh.q, me = DP.state.team, per = q.per === '1', D = DP.raterData();
       var h = '<div class="page-head"><h1>' + ui.icon('rater') + 'Player Rater</h1><p class="sub">Who has actually produced the most in our categories this season: real ' + DP.sy(0) + ' NHL stats, each category scored against the league\'s regulars (a z-score) and added up. ' + (per ? 'Per game, so part-timers and injured players are judged on their games.' : 'Season totals, so games played count.') + ' A record of what happened, not a projection: the dynasty values look ahead. <b>vs preseason</b> = value per game minus what the preseason projection implied per game (at this season\'s scoring level), on the same scale: sort by it for the season\'s over- and under-achievers; * = no preseason projection, measured against the average regular.</p></div>';
-      h += '<div class="controls"><div class="seg"><button data-per="0" class="' + (per ? '' : 'on') + '">Season totals</button><button data-per="1" class="' + (per ? 'on' : '') + '">Per game</button></div><span class="small muted">Players with ' + MIN_SHOW + '+ GP; z-scores against skaters with ' + MIN_REF + '+ GP and goalies with 5+ GP. League save % ' + U.rate(D.lgSV) + ', GAA ' + U.fmt(D.lgGAA, 2) + '.</span></div><div id="rt-t"></div>';
+      h += '<div class="controls"><div class="seg"><button data-per="0" class="' + (per ? '' : 'on') + '">Season totals</button><button data-per="1" class="' + (per ? 'on' : '') + '">Per game</button></div><span class="small muted">Players with ' + MIN_SHOW + '+ GP; z-scores against skaters with ' + MIN_REF + '+ GP and goalies with 5+ GP.' + (D.lgSV === null || D.lgGAA === null ? '' : ' League save % ' + U.rate(D.lgSV) + ', GAA ' + U.fmt(D.lgGAA, 2) + '.') + '</span></div><div id="rt-t"></div>';
       el.innerHTML = h;
       U.qsa('[data-per]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('rater', null, { per: b.dataset.per === '1' ? '1' : undefined }); }); });
       var k = per ? 'pg' : 'tot';
       ui.table(U.qs('#rt-t', el), {
-        rows: D.rows, sort: k, csv: 'player-rater.csv', search: function (r) { return r.p.n + ' ' + (r.p.nt || '') + ' ' + (r.p.gm || ''); },
+        rows: D.rows, sort: k, csv: 'player-rater.csv', empty: 'Nobody has played ' + MIN_SHOW + ' NHL games this season yet.', search: function (r) { return r.p.n + ' ' + (r.p.nt || '') + ' ' + (r.p.gm || ''); },
         rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; },
         filters: [{ l: 'Players', opts: [['S', 'Skaters'], ['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies']], def: q.pos || 'S', fn: function (r, v) { return v === 'G' ? r.kind === 'G' : r.kind === 'S' && (v === 'S' || (v === 'D' ? r.p.pos === 'D' : r.p.pos !== 'D')); } },
           { l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], def: q.owner || '', fn: function (r, v) { return v === 'mine' ? r.p.gm === me : v === 'owned' ? !!r.p.gm : !r.p.gm; } }],

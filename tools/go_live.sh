@@ -13,10 +13,15 @@ die() { echo "STOP: $*" >&2; exit 1; }
 NIGHTLY=(tools/build_report.txt tools/research/injuries.json tools/research/depth.json tools/research/wjc.json)
 clean() { [ -z "$(git status --porcelain --untracked-files=no)" ] || die "this checkout has changes that aren't committed (git status)"; }
 sync() { git fetch --quiet origin "+refs/heads/$LIVE:refs/remotes/origin/$LIVE" "+refs/heads/$PREVIEW:refs/remotes/origin/$PREVIEW"; }
-# be on a branch exactly as it is on GitHub; commits of it that only exist here are never thrown away
+# be on a branch exactly as it is on GitHub; commits of it that only exist here are never thrown away, except this script's own
+# from a push GitHub refused (the nightly job was faster): mine() notes them, and the step makes them again on top of the news
+mine() { git update-ref "refs/go-live/$1" "$1"; }
 on() {
+  if [ "$(git rev-parse -q --verify "refs/go-live/$1")" = "$(git rev-parse -q --verify "refs/heads/$1" || echo none)" ]; then
+    git switch --quiet "$1"; git merge-base --is-ancestor "$1" "origin/$1" || git reset --quiet --hard "origin/$1"
+  fi
   if git show-ref --quiet "refs/heads/$1"; then
-    git merge-base --is-ancestor "$1" "origin/$1" || die "the branch $1 here has commits that aren't on GitHub: push them or put them aside first"
+    git merge-base --is-ancestor "$1" "origin/$1" || die "the branch $1 here has commits that aren't on GitHub (left from a push GitHub refused? docs/GO_LIVE.md, \"GitHub refuses the push?\")"
     git switch --quiet "$1"; git merge --quiet --ff-only "origin/$1"
   else git switch --quiet -c "$1" "origin/$1"; fi
 }
@@ -29,7 +34,8 @@ check)
   last=$(git log -1 --format=%ct "origin/$LIVE" -- data/league.js); age=$(( ($(date +%s) - last) / 3600 )); [ $age -lt 26 ] && r=0 || r=1; say $r "the live site's data is fresh ($age hours old)"
   git show "origin/$PREVIEW:tools/assemble_site.sh" | grep -q 'BUNDLE:-all' && r=0 || r=1; say $r "the live site will load one bundle"
   git ls-remote --exit-code --tags origin "$TAG" >/dev/null 2>&1 && r=1 || r=0; say $r "the tag $TAG isn't used yet"
-  echo "By eye: GitHub > Actions: \"Site checks\" is green on the preview branch's last commit ($(git rev-parse --short "origin/$PREVIEW")), and no \"Nightly data refresh\" is running."
+  # (the "Site checks" run is green whatever it found: what failed is a mark on the commit)
+  echo "By eye: the preview branch's last commit ($(git rev-parse --short "origin/$PREVIEW")) has a green tick, https://github.com/gavinpastreich/dynasty-puck/commits/$PREVIEW, and no \"Nightly data refresh\" is running."
   [ $bad = 0 ] && echo "Ready." || exit 1 ;;
 prepare)
   clean; sync; on "$PREVIEW"
@@ -52,6 +58,7 @@ switch)
   on "$LIVE"; git tag -f "$TAG" "origin/$LIVE" >/dev/null
   git merge --quiet --no-ff -m "The new site goes live" "origin/$PREVIEW"
   git diff --quiet HEAD "origin/$PREVIEW" || die "the result isn't the preview's code"
+  mine "$LIVE"
   echo "Ready here, nothing is live yet: $(git log --oneline -1). To go live:"; echo "  git push --atomic origin $LIVE $TAG" ;;
 back)
   clean; sync; git fetch --quiet origin "+refs/tags/$TAG:refs/tags/$TAG" || die "no tag $TAG on GitHub"
@@ -70,7 +77,7 @@ back)
   # going live a second time would find nothing to do
   back=$(git rev-parse HEAD); on "$PREVIEW"; git merge --quiet --no-commit --no-ff -s ours "$back" >/dev/null 2>&1
   git checkout --quiet "$back" -- data raw "${NIGHTLY[@]}"; git rm --quiet --ignore-unmatch -- 'raw/*/values/model_breaks.json'
-  git commit --quiet -m "The live site went back; the new version stays here"; git switch --quiet "$LIVE"
+  git commit --quiet -m "The live site went back; the new version stays here"; mine "$PREVIEW"; git switch --quiet "$LIVE"; mine "$LIVE"
   echo "Ready here, nothing is changed on the site yet: $now. To go back:"; echo "  git push --atomic origin $LIVE $PREVIEW" ;;
 *) sed -n 2,7p "$0"; exit 1 ;;
 esac

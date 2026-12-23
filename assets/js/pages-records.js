@@ -157,7 +157,9 @@
         return;
       }
       var fmtV = function (c, v) { return c === 12 ? v.toFixed(2) : c === 13 ? U.rate(v) : c === 10 ? U.fmt(v, 0) : U.fmt(v, 0); };
-      var wk = function (n) { return '<a href="' + U.hash('weekly', null, { w: n }) + '">week ' + n + '</a>'; };
+      var fmtA = function (c, v) { return c === 12 || c === 13 ? fmtV(c, v) : U.fmt(v, v < 10 ? 1 : 0); };   // "avg 0" shutouts said nothing
+      // a matchup two weeks long holds about twice the games: said beside its records
+      var wk = function (n) { var d = (E.weeks[n - 1] || {}).days || 7; return '<a href="' + U.hash('weekly', null, { w: n }) + '">week ' + n + '</a>' + (d > 10 ? ' (' + Math.round(d / 7) + ' weeks long)' : ''); };
       // the season in review comes first in the row; the page opens on it by itself once, when the regular season is over
       var over = !!E.poSeeds(), seen0 = U.store.get('recYear', null) === DP.sy(0), want = hsh && hsh.q.view || (over && !seen0 ? 'review' : U.store.get('recView', null) ? undefined : 'teams');
       if (over && !seen0) U.store.set('recYear', DP.sy(0));
@@ -166,9 +168,9 @@
       h += '<div class="card" data-tv="teams"><h2>Best single week, by category</h2><div class="hint">The best team week in each category (goalie categories only from weeks that met the ' + (E.RULES.goalieMinGP || 2) + '-GP minimum), next to the average team week.</div><div class="recgrid">' +
         R.cats.map(function (x) {
           var b = x.best; if (!b) return '';
-          return '<div class="rec' + (b.t === me ? ' mine' : '') + '"><div class="rl">' + esc(E.CATS[x.c].l) + '</div><div class="rv num">' + fmtV(x.c, b.v) + '</div><div class="rt">' + U.teamChip(b.t, { link: 1 }) + '</div><div class="small muted">' + wk(b.n) + ' · avg ' + fmtV(x.c, x.avg) + (b.tied.length ? '<br>Tied: ' + b.tied.map(function (o) { return esc(U.teamName(o.t)) + ' (' + wk(o.n) + ')'; }).join(', ') : '') + '</div></div>';
+          return '<div class="rec' + (b.t === me ? ' mine' : '') + '"><div class="rl">' + esc(E.CATS[x.c].l) + '</div><div class="rv num">' + fmtV(x.c, b.v) + '</div><div class="rt">' + U.teamChip(b.t, { link: 1 }) + '</div><div class="small muted">' + wk(b.n) + ' · avg ' + fmtA(x.c, x.avg) + (b.tied.length ? '<br>Tied: ' + b.tied.map(function (o) { return esc(U.teamName(o.t)) + ' (' + wk(o.n) + ')'; }).join(', ') : '') + '</div></div>';
         }).join('') + '</div></div>';
-      var gl = function (x, label) { var g = x.g; return '<li>' + U.teamChip(g.sa.W >= g.sb.W ? g.a : g.b, { link: 1, b: 1 }) + ' <span class="num">' + Math.max(g.sa.W, g.sb.W) + '-' + Math.min(g.sa.W, g.sb.W) + '</span> <span class="muted small">vs</span> ' + U.teamChip(g.sa.W >= g.sb.W ? g.b : g.a, { link: 1 }) + '<span class="u-right small muted">' + label + ' · ' + wk(x.n) + '</span></li>'; };
+      var gl = function (x, label) { var g = x.g; return '<li>' + U.teamChip(g.sa.W >= g.sb.W ? g.a : g.b, { link: 1, b: 1 }) + ' <span class="num">' + Math.max(g.sa.W, g.sb.W) + '-' + Math.min(g.sa.W, g.sb.W) + '</span> <span class="muted small">vs</span> ' + U.teamChip(g.sa.W >= g.sb.W ? g.b : g.a, { link: 1 }) + '<span class="u-right nw small muted">' + label + ' · ' + wk(x.n) + '</span></li>'; };
       var blow = R.games.slice().sort(function (a, b) { return b.margin - a.margin || b.top - a.top; }).slice(0, 5);
       var ties = R.games.slice().sort(function (a, b) { return b.ties - a.ties; }).slice(0, 3);
       h += '<div class="u-mt grid g2" data-tv="teams"><div class="card"><h2>Biggest wins</h2><div class="hint">Widest category margins in a matchup.</div><ul class="list-plain">' + blow.map(function (x) { return gl(x, 'by ' + x.margin); }).join('') + '</ul>' +
