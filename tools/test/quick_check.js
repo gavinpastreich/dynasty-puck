@@ -186,7 +186,7 @@ PARTS.view = async (open) => {
       const by = (root, re) => tx([...root.querySelectorAll('p, .pc-next')].find((x) => re.test(tx(x))));
       eq('last 14 days', by(v, /^Last 14 days/), by(f, /^Last 14 days/)); eq('next 7 days', tx(v.querySelector('.pc-next')), tx(f.querySelector('.pc-next'))); eq('injury', tx(v.querySelector('.pinj')), tx(f.querySelector('.pinj')));
       const th = /through (\d{4}-\d\d)/.exec(tx(v.querySelector('.qv-c'))), rows = [...f.querySelectorAll('table.pout tr')], st = rows.find((r) => /^Status/.test(tx(r))), cap = rows.find((r) => /^Cap hit/.test(tx(r)));
-      if (th) { let last = -1; [...st.cells].forEach((c, i) => { if (i && (!tx(c) || tx(c) === p.ct || p.ct.indexOf(tx(c)) === 0) && /\$/.test(tx(cap.cells[i]))) last = i - 1; }); eq('contract end', th[1], DP.sy(last)); }
+      if (th) { let last = -1; [...st.cells].forEach((c, i) => { if (i && (!tx(c) || tx(c) === 'signed' || tx(c) === p.ct || p.ct.indexOf(tx(c)) === 0) && /\$/.test(tx(cap.cells[i]))) last = i - 1; }); eq('contract end', th[1], DP.sy(last)); }
       const r = DP.dvRank(p); if (r && order[r.all - 1].DV !== p.DV) bad.push(p.n + ': rank ' + r.all);
       if (/NaN|undefined|null/.test(tx(v))) bad.push(p.n + ': junk text');
     });

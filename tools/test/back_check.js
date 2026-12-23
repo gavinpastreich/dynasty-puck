@@ -8,6 +8,8 @@ const K = require('./page_kit.js');
 const MOST = ['home', 'mypage', 'players', 'fa', 'prospects', 'radar?tab=rank', 'pickup', 'values', 'injuries', 'team/ROO?view=roster', 'movers', 'breakout', 'form', 'finder', 'cap?view=calls', 'draft'];
 const arg = process.argv[2], only = arg && !/^(all|phone|laptop)$/.test(arg) ? arg.split(',') : null, t0 = Date.now(), size = process.argv.slice(2).filter((a) => /^(phone|laptop)$/.test(a))[0];
 
+// two long states: from a little before the place where they part
+const differ = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; const f = (t) => (i > 30 ? '…' : '') + t.slice(Math.max(0, i - 30), i + 80); return f(a) + ' -> ' + f(b); };
 // the state of what a manager can set on a page, as text
 const STATE = () => {
   const m0 = document.getElementById('main'), vis = (e) => e.getClientRects().length > 0, out = {}, near = (e) => { const c = e.closest('.card, details'), h = c && c.querySelector('h2, h3, summary'); return h ? h.textContent.trim().slice(0, 30) : ''; };
@@ -68,7 +70,7 @@ const SET = async () => {
       await P.waitForTimeout(150); const soon = await P.evaluate(PLACE); await K.settle(P, 8000); await P.waitForTimeout(phone ? 350 : 250);
       const now = await P.evaluate(STATE), diff = Object.keys(was).filter((k) => k === 'place' ? r !== 'live' && Math.abs(was[k] - now[k]) > NEAR : was[k] !== now[k]);
       n++; did += a.length;
-      diff.forEach((k) => bad.push((phone ? 'phone' : 'laptop') + ' ' + r + ': ' + k + ': ' + String(was[k]).slice(0, 90) + ' -> ' + String(now[k]).slice(0, 90)));
+      diff.forEach((k) => bad.push((phone ? 'phone' : 'laptop') + ' ' + r + ': ' + k + ': ' + differ(String(was[k]), String(now[k]))));
       if (!diff.length && Math.abs(soon - was.place) > NEAR) bad.push((phone ? 'phone' : 'laptop') + ' ' + r + ': the place comes back late (' + soon + ', then ' + was.place + ')');
       S.errs.splice(0).forEach((e) => bad.push(r + ': ' + e));
       if (process.env.VERBOSE) diff.forEach((k) => console.log('    ' + k + ': ' + String(was[k]).slice(0, 260) + ' -> ' + String(now[k]).slice(0, 260)));
