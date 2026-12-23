@@ -541,7 +541,7 @@
       if (mode === 'all') {   // no player picked: the best deals across the league (pages-dealkit.js)
         el.innerHTML = h + '<div class="controls"><div class="seg" role="group"><button data-mode="all" class="on">Search every team</button><button data-mode="give">Trade away one of mine</button><button data-mode="get">Acquire a target</button></div></div>' + cats + '<div id="f-all"></div>';
         U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('finder', null, { mode: b.dataset.mode, punt: link ? q.punt : undefined }); }); });
-        DP.dealSearchUi(U.qs('#f-all', el), me, punt); return;
+        DP.dealSearchUi(U.qs('#f-all', el), me, punt, q.want); return;   // (want: a link from a category you need, #/finder?want=cat:Hit)
       }
       var LS = DP.lenses(q, true), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
       var nav = function (o) { o = o || {}; DP.go('finder', null, { mode: o.mode || mode, p: o.p === undefined ? q.p : o.p || undefined, lens: o.lens || lensKey, punt: link ? q.punt : undefined }); };
