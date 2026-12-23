@@ -25,7 +25,8 @@
       ['lines', '🔀', 'Line & PP Changes', 'Night-to-night moves in NHL depth charts: who got promoted to PP1 or the top six, who got scratched, which goalie took the net.'],
       ['fixtures', '📅', 'Season Grid', 'Every team\'s ' + DP.meta.weeks.filter(function (w) { return !w.po; }).length + ' weeks on one screen: results so far and projected odds ahead.'],
       ['injuries', '🩹', 'Injuries & Depth', 'The injury report and each NHL team\'s current lines.'],
-      ['playoffs', '🏆', 'Playoff Picture', 'The projected bracket, odds by round and through the season, and what this week\'s matchups are worth.']
+      ['race', '🏁', 'Playoff Race', 'What this week\'s matchups are worth, which other results help you, and who can clinch or be eliminated.'],
+      ['playoffs', '🏆', 'Playoff Picture', 'The projected bracket, and odds by round and through the season.']
     ]],
     ['Trading', 'From "who should I call?" to a link you can send.', [
       ['finder', '🔎', 'Trade Finder', 'Pick a player to get or give: it searches every team for deals that work for both sides.'],

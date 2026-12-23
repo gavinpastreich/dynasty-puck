@@ -8,7 +8,7 @@ global.document = { addEventListener() {}, querySelector() { return null; }, que
 const opt = (f) => (fs.existsSync(path.join(ROOT, f)) ? [f] : []);
 load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('data/draft.js'), opt('data/research.js'), opt('data/career.js'))
   .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/pages-overview.js', 'assets/js/pages-trade.js',
-    'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-scout.js',
+    'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
     'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
     'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/pages-stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/pages-catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/pages-punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
 const E = DP.E, U = DP.U; E.init();
@@ -555,6 +555,35 @@ if (SCW && SCW.week && SCW.teams && !SCW.final) {
   });
 }
 
+// ---- Playoff Race: the what-if doesn't touch the simulation's own numbers, and agrees with forcing the result
+{
+  const S0 = E.simSeason({ n: 600, seed: 11 }), S1 = E.simSeason({ n: 600, seed: 11, cheer: 1 });
+  ok(JSON.stringify(S0) === JSON.stringify(S1), 'race: the season simulation is the same with the what-if on');
+  if (DP.raceLine() && E.actual().done < E.REG_WEEKS) {
+    const C = E.simSeason({ n: 4000, seed: 11, cheer: 1 }).cheer, po = (r) => Object.fromEntries(r.map((x) => [x.t, x.po]));
+    ok(C.length === E.teams.length / 2, 'race: every matchup of the week');
+    let best = null; C.forEach((g) => E.teams.forEach((x) => { const d = Math.abs(g.poA[x] - g.poB[x]); if (!best || d > best.d) best = { g, x, d }; }));
+    const k = (best.g.wk + 1) + '|' + best.g.a + '|' + best.g.b, fa = po(E.simSeason({ n: 4000, seed: 11, force: { [k]: 1 } })), fb = po(E.simSeason({ n: 4000, seed: 11, force: { [k]: -1 } }));
+    ok(E.teams.every((x) => Math.abs((best.g.poA[x] - best.g.poB[x]) - (fa[x] - fb[x])) < 0.035), 'race: the same effect as forcing the result (' + k + ')');
+    C.forEach((g) => ok(Math.abs(E.sum(E.teams.map((x) => g.poA[x])) - (DP.meta.playoffs.teams || 8)) < 1e-6, 'race: the places add up'));
+    // late-season standings made up by playing on from today: no "can clinch" or "can be eliminated" that a playout breaks
+    const rnd = E.rng(5), real = (DP.league.standings || []).map((r) => Object.assign({}, r)), v0 = E.version, divs = (DP.league.fantrax || {}).divisions || {}, d0 = E.actual().done;
+    let claims = 0, wrong = 0;
+    const inFor = (x, p, tie) => { const b = (u, v) => p[u] > p[v] || (p[u] === p[v] && (v === x ? !tie : u === x ? tie : u < v)), ord = E.teams.slice().sort((a, c) => b(a, c) ? -1 : 1), seen = {}; const win = DP.meta.playoffs.divisionWinnersTopSeeds ? ord.filter((t) => { const d = divs[t]; if (!d || seen[d]) return false; seen[d] = 1; return true; }) : []; return win.concat(ord.filter((t) => win.indexOf(t) < 0)).indexOf(x) < (DP.meta.playoffs.teams || 8); };
+    [E.REG_WEEKS - 3, E.REG_WEEKS - 2, E.REG_WEEKS - 1].filter((u) => u > d0).forEach((upto) => { for (let trial = 0; trial < 3; trial++) {
+      const P = {}, q = {}; real.forEach((r) => { P[r.t] = { W: r.W, L: r.L, T: r.T }; q[r.t] = 0.35 + 0.3 * rnd(); });
+      DP.meta.h2h.filter((g) => g[0] > d0 && g[0] <= upto).forEach((g) => { let a = 0; for (let i = 0; i < E.NC; i++) a += rnd() < q[g[1]] / (q[g[1]] + q[g[2]]) ? 1 : 0; P[g[1]].W += a; P[g[1]].L += E.NC - a; P[g[2]].W += E.NC - a; P[g[2]].L += a; });
+      DP.league.standings = real.map((r) => Object.assign({}, r, P[r.t])); const keep = DP.live; DP.live = null; E.version++;
+      const X = DP.raceWeek(); DP.live = keep;
+      E.teams.forEach((x) => { const o = X.teams[x]; if (o.st !== 'alive') return; [['inAt', o.inAt, false], ['outAt', o.outAt, true]].forEach((c) => { if (c[1] === null) return; claims++; for (let m = 0; m < 60; m++) {
+        const p = {}; E.teams.forEach((t) => { p[t] = P[t].W + P[t].T / 2; });
+        DP.meta.h2h.filter((g) => g[0] >= X.wk && g[0] <= E.REG_WEEKS).forEach((g) => { const mine = g[1] === x ? 1 : g[2] === x ? 2 : 0, v = mine ? (g[0] === X.wk ? c[1] : c[2] ? E.NC : 0) : m % 2 ? Math.floor(rnd() * (2 * E.NC + 1)) / 2 : rnd() < 0.5 ? 0 : E.NC; const a = mine === 2 ? E.NC - v : v; p[g[1]] += a; p[g[2]] += E.NC - a; });
+        if (inFor(x, p, c[2]) === c[2]) { wrong++; break; } } }); });
+    } });
+    DP.league.standings = real; E.version = v0;
+    ok(wrong === 0, 'race: ' + claims + ' "can clinch" / "can be eliminated" lines, none broken by a playout (' + wrong + ')');
+  }
+}
 // ---- this week's stakes (conditional odds counted in the season sim)
 const SIM = E.baseSim(), ST = DP.stakes(SIM);
 if (ST) {
