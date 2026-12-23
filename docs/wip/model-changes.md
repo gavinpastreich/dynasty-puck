@@ -1,0 +1,166 @@
+# Model check, December 23
+
+Six questions about the numbers behind HQ, each tested on games, trades or prices the model hadn't seen. One change to the
+projections, one refresh, better wording on auction prices, and the rest stays as it is. All of it is on staging only.
+Ranges in brackets are 90% ranges: if one crosses "no difference", the result could be luck.
+
+| Question | Answer | Changed? |
+|---|---|---|
+| Were the odds right? | Yes for weekly matchups and categories. Playoff odds look a bit too sure | No |
+| Do this season's stats beat the preseason numbers at the right speed? | Yes, but players should be compared with players who get the same ice time | **Yes** |
+| Injury returns, goalie starts, save % | Injury estimates were right on new lists; goalie settings were already the best | Injury numbers refreshed |
+| Does shot quality help project goals? | Can't be tested yet: we only have 11 days of it | We now save it weekly |
+| The league's own trade values | They describe trades they hadn't seen better than the model's values, probably | No |
+| Auction prices | The range we show is honest: half of real prices land in it | Now said in words |
+
+## 1. Were the odds right? (84 matchups, weeks 1-12)
+
+**In plain words.** When HQ said 75%, the favorite won about 75% of the time. The odds HQ showed in the fall, before
+December's fixes, were too sure of themselves; today's model, run on what was known at each lineup lock, is not.
+
+| Favorite's chance | As shown at the time | Today's model at each lock |
+|---|---|---|
+| 50-60% | said 55, won 58 (13) | said 54, won 60 (15) |
+| 60-70% | said 66, won 56 (17) | said 65, won 69 (26) |
+| 70-80% | said 75, won 61 (18) | said 75, won 75 (16) |
+| 80-90% | said 86, won 80 (22) | said 85, won 82 (14) |
+| 90%+ | said 97, won 100 (14) | said 93, won 100 (13) |
+
+- Error score (0 is perfect, 0.229 is what calling every game 50/50 gets): picking the team with the better record 0.204, HQ
+  as shown 0.168, today's model 0.151. Against the better record, today's model is better by 0.053 (0.022 to 0.090).
+- Weeks 11 and 12 came after December's settings were chosen, and they hold there too (0.160; every game 50/50: 0.250).
+- Categories (1,260 calls): right on the whole. Hits, shots, assists and defense points are the ones HQ can call.
+  **Penalty minutes and takeaways are close to coin flips**, whatever the page says.
+- During the week (497 checks): favorites were given 80% on average and won 79%.
+- Projected team totals: a fixed correction by category would not have helped. Assists, defense points and special-teams
+  points ran 4-9% over the projection in weeks 1-10 and 4-10% under it in weeks 11-12.
+- **Playoff odds: tested, not changed.** The season simulation seems too sure of how good each team is. Letting teams differ
+  more from their projection (the setting "Projection uncertainty" from 3.5% to 6%) lowered the error of the playoff odds
+  from 0.118 to 0.112, but it helped only 5 of 14 teams and the range is -0.015 to +0.001. With one season and one playoff
+  race that isn't enough. Worth checking again when the regular season ends. Until then, read a 95% in December as "very
+  likely", not "done".
+
+## 2. This season's stats against the preseason projection: one change
+
+**In plain words.** HQ mixes the preseason projection with what a player has done, then pulls everyone a little toward the
+average, because hot starts cool off. Until now "the average" was the whole NHL, so a first-liner was pulled toward third-liners.
+Now he is pulled toward players at his position **with his ice time** (total and power play). Big-minute defensemen gain
+most; low-minute forwards lose a little.
+
+Used for defense points, goals, assists, shots, special-teams points and takeaways. How fast this season replaces the
+preseason numbers was tested again and stays as it was. Penalty minutes, hits, blocks and Cor stay as they were too.
+
+| Error against today's model (100 = same) | Games after the week 11 and 12 locks | Week by week from week 7 | Rest of the season, three past seasons |
+|---|---|---|---|
+| Defense points | 97.6 (94.9-100.6) | 98.8 (98.1-99.5) | 90-91 |
+| Goals | 98.2 (97.3-99.2) | 99.2 (98.9-99.6) | 96 |
+| Assists | 98.7 (97.5-100.0) | 98.5 (98.1-98.9) | 92 |
+| Shots | 97.6 (96.1-99.0) | 99.0 (98.4-99.5) | 92 |
+| Special-teams points | 98.7 (97.4-100.1) | 98.9 (98.4-99.4) | 92-93 |
+| Takeaways | 99.0 (98.2-99.9) | 99.4 (99.1-99.7) | 96-97 |
+
+Settings picked only from the weeks before did about as well in the first column (96.6-98.7), so this isn't the result of picking
+the winner afterwards.
+
+The weekly matchup odds got better with it as well, over the 84 matchups (log loss 0.519 to 0.511, better by 0.003 to 0.013).
+
+**The 20 players whose dynasty value moves most** (rest of the numbers are full-season projections; injury refresh included):
+
+| Player | Team | Dynasty value | Wins added | Goals + assists | Shots | Minutes a game |
+|---|---|---|---|---|---|---|
+| Matthew Schaefer | TommyG1095 | 98.9 → 106.1 | 15.7 → 17.0 | 64 → 67 | 249 → 255 | 27.3 |
+| Jamie Drysdale | South Philly Gravy | 0.7 → 6.6 | 2.4 → 4.3 | 39 → 44 | 110 → 118 | 22.5 |
+| Beckett Sennecke | Worcester Gators | 41.6 → 45.8 | 7.0 → 7.8 | 68 → 74 | 194 → 206 | 20.3 |
+| Artyom Levshunov | Milwaukee Musketeers | 1.6 → 5.8 | -0.3 → 0.1 | 22 → 22 | 98 → 95 | 19.5 |
+| Zach Benson | Colganites | 18.3 → 22.0 | 4.8 → 6.0 | 63 → 69 | 167 → 180 | 20.7 |
+| Lane Hutson | TommyG1095 | 35.7 → 39.1 | 13.6 → 14.8 | 70 → 72 | 149 → 159 | 25.3 |
+| Benjamin Kindel | Beginner's Luck | 14.1 → 17.3 | 0.7 → 1.2 | 45 → 48 | 160 → 165 | 17.7 |
+| Sam Rinzel | Colganites | 19.4 → 22.4 | 4.2 → 5.0 | 36 → 37 | 134 → 135 | 19.9 |
+| Moritz Seider | Book Hockey HC | 25.6 → 28.7 | 14.3 → 15.8 | 53 → 56 | 175 → 181 | 25.6 |
+| Owen Power | Colganites | 1.8 → 4.8 | 3.2 → 4.1 | 41 → 43 | 115 → 119 | 24.6 |
+| Simon Nemec | TommyG1095 | 1.9 → 4.9 | 1.7 → 2.5 | 33 → 34 | 125 → 125 | 21.0 |
+| Jake Sanderson | Cake Eaters | 12.1 → 15.0 | 7.2 → 8.6 | 48 → 51 | 141 → 148 | 23.5 |
+| Emmitt Finnie | Milwaukee Musketeers | 8.3 → 11.0 | 1.6 → 2.2 | 39 → 43 | 145 → 152 | 18.3 |
+| Ryan Leonard | Kalamazoo Kangaroo | 27.6 → 24.9 | 6.1 → 5.6 | 57 → 56 | 195 → 195 | 14.6 |
+| Connor McDavid | Upper Darby Rats | 19.3 → 16.6 | 17.9 → 17.6 | 131 → 130 | 229 → 245 | 23.8 |
+| Charlie McAvoy | Upper Darby Rats | 16.3 → 18.9 | 10.6 → 12.0 | 53 → 56 | 117 → 126 | 24.5 |
+| Adam Fantilli | Bethesda Bullies | 17.9 → 20.5 | 5.7 → 6.5 | 48 → 53 | 197 → 204 | 19.7 |
+| Leon Draisaitl | Kalamazoo Kangaroo | 14.0 → 11.4 | 15.2 → 14.9 | 117 → 116 | 251 → 264 | 22.4 |
+| Luke Hughes | Beginner's Luck | 23.0 → 25.5 | 8.4 → 10.1 | 48 → 53 | 182 → 189 | 24.6 |
+| Brandt Clarke | Cake Eaters | 16.7 → 19.2 | 7.9 → 8.9 | 41 → 44 | 148 → 150 | 20.5 |
+
+**The 14 teams** (6,000 simulated seasons before and after; a point either way is simulation noise):
+
+| Team | Category wins, full season | Playoffs | Title |
+|---|---|---|---|
+| mcianfrani | 207 → 209 | 100% → 100% | 15.9% → 18.1% |
+| South Philly Gravy | 200 → 201 | 100% → 100% | 18.6% → 18.6% |
+| nebsnave | 189 → 188 | 99% → 99% | 11.3% → 9.6% |
+| TommyG1095 | 187 → 188 | 99% → 99% | 10.7% → 10.9% |
+| Upper Darby Rats | 185 → 185 | 99% → 99% | 15.2% → 14.9% |
+| Cake Eaters | 183 → 184 | 97% → 98% | 11.9% → 12.8% |
+| Kalamazoo Kangaroo | 177 → 175 | 90% → 87% | 3.7% → 2.6% |
+| Book Hockey HC | 171 → 171 | 79% → 79% | 7.5% → 6.9% |
+| Wags8210 | 163 → 164 | 35% → 38% | 5.3% → 5.5% |
+| Beginner's Luck | 143 → 144 | 1% → 1% | 0% |
+| Worcester Gators | 140 → 139 | 0% | 0% |
+| Milwaukee Musketeers | 136 → 135 | 0% | 0% |
+| Colganites | 119 → 120 | 0% | 0% |
+| Bethesda Bullies | 88 → 88 | 0% | 0% |
+
+## 3. Games played, injuries and goalies
+
+**In plain words.** The injury estimates were right on lists they had never seen, and the goalie settings can't be beaten.
+
+- **Injuries.** On the 681 entries on the nightly lists since December 11 (114 players), HQ expected 2.49 missed games each
+  over the days played since; they missed 2.44. Only the "day-to-day, no date given" group came back sooner than expected
+  (1.3 missed, 1.9 expected). The numbers were refreshed with 11 more days, as we do every few weeks. The one that moves:
+  players listed as out for "months" now lose about 21 of the next 54 games instead of 17, because we have followed them longer.
+  Newer numbers aren't clearly better than older ones on the new lists (from 4% better to 2% worse, depending on the age).
+- **Goalie starts.** 34 other settings tested, and none beat today's over all locks. Goalies expected to play 40-55% of their team's
+  games played 48%; those over 70% played a little less than expected (70% against 74%).
+- **Goalie save %, wins, GAA and shutouts.** Refitted settings were no better on later weeks or on three past seasons
+  (every range includes "no difference"). Save % is mostly luck: giving every goalie the average is only 1% worse this season (2-7% in the three before).
+
+## 4. Goals and shot quality: not testable yet
+
+HQ has kept MoneyPuck's shot-quality numbers only since December 12, and the site they come from shows only today's totals. A
+fair test needs numbers from November and goals scored after. So HQ now saves one copy a week
+(`raw/2026-27/moneypuck/`, three weeks in it already). **Earliest useful test: early February**, with eight weeks saved and
+games after them. Data: MoneyPuck.com.
+
+## 5. The league's own trade values: kept
+
+**In plain words.** One set of values in the Trade Machine is fitted to this league's own trades: cap space counts for nothing,
+picks count four times the model's value, this season counts double. No trade has been made since it was last fitted on all 28, so
+there is nothing to refit. What was missing was a test on trades it hadn't seen.
+
+- Leaving one trade out at a time, the league's values made the left-out trade look more even than the model's values did
+  (0.105 against 0.135; difference -0.030, range -0.074 to +0.014; closer on 18 of 28). Probably real, not proven.
+- Fitted only on trades before this season, it was closer on all four trades made since.
+- The pick number is loose: anywhere from 2 to 8 times fits nearly as well. Cap space counting for nothing is fairly firm.
+- **Tested, not used:** letting this season count up to four times, and later years without a discount, was a little better
+  still (0.095 against 0.105, range of the difference -0.020 to -0.001). The best setting just runs to the edge of whatever is
+  allowed, on 28 trades, and it makes the trade pages slower on a phone. Look again after the trade deadline.
+
+## 6. Auction prices: the range is honest, and now it's explained
+
+**In plain words.** An auction estimate is a rough guide. At the 2026 auction half the players went for 0.6 to 1.2 times their
+estimate, and 1 in 5 for less than half or about double. A $5M estimate means a 50-50 chance of $3M to $6M.
+
+- The model misses by $1.04M on average on the 2026 auction (62 players); guessing the average price misses by $1.29M.
+- **The 2025 auction is a real test**, because the range was never fitted to it: 148 contracts, priced with only the stats known
+  then. Half of them (52%) landed inside the range, as they should.
+- By price it isn't perfect. Under $5M the 2025 prices landed inside 29% of the time (too narrow), over $10M 84% (wider than
+  it needs to be). A range that grows more slowly with the price fixed that inside one auction but came out too narrow
+  when carried from the 2026 auction to the 2025 one, so the range stays.
+- Now said in words on the Auction War Room, the auction room's Market page, the Cap page and Rules. The auction room's Nominate
+  box shows the range for the player you're about to put up.
+
+## When this goes live
+
+1. Merge, then let the nightly build run: it redoes the projections, the season simulation, Market Movers and the Prospect
+   Radar by itself. By hand: `tools/build_data.py`, `tools/presim.js`, `tools/value_history.js` (about 3 minutes, it re-scores
+   every night), `tools/prospect_radar.js`.
+2. In `tools/model_breaks.js`, turn the prepared line on and give it the date of that first build. Without it Market Movers would
+   show the change as if the players had moved.

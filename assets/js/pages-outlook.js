@@ -22,7 +22,7 @@
   DP.outlookHtml = function (wi) {
     var E = DP.E, me = DP.state.team;
     var D = DP.outlookData(wi), opp = null;
-    if (me) { var g = DP.meta.h2h.filter(function (m) { return m[0] === wi + 1 && (m[1] === me || m[2] === me); })[0]; if (g) opp = g[1] === me ? g[2] : g[1]; }
+    if (me) { var g = E.weekGames(wi + 1).filter(function (m) { return m[1] === me || m[2] === me; })[0]; if (g) opp = g[1] === me ? g[2] : g[1]; }
     var hh = '';
     if (me && D.by[me]) {
       var M = D.by[me], weak = M.p.map(function (x, c) { return { c: c, x: x }; }).sort(function (a, b) { return a.x - b.x; }).slice(0, 4), strong = M.p.map(function (x, c) { return { c: c, x: x }; }).sort(function (a, b) { return b.x - a.x; }).slice(0, 3);

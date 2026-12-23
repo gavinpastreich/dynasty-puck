@@ -84,7 +84,9 @@
           B.map(function (x, i) { var d = x.p.dep || {}, io = x.io; return '<li class="' + ui.xm(i, 4) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small muted">' + esc([d.ln, d.pp ? 'PP' + d.pp : ''].filter(Boolean).join(' · ') || '–') + (io && io.dS !== null ? ' · ice ' + (io.dS >= 0 ? '+' : '−') + DP.mmss(Math.abs(io.dS)) : '') + '</span><span class="us-v num">signal <b>' + U.fmt(x.score, 1) + '</b></span></li>'; }).join('') + '</ul>' + ui.xmore(B.length, 4) + '<p class="small"><a href="' + U.hash('breakout', null, { owner: 'fa' }) + '">Breakout Watch (25 and under) →</a></p></div>';
       });
       if (me) DP.getSim(function () {
-        var box = U.qs('#fa-ctx', el), c = E.contention()[me]; if (!box || !c) return;
+        var box = U.qs('#fa-ctx', el), c = E.contention()[me], S = DP.poStatus ? DP.poStatus(me) : null; if (!box || !c) return;
+        if (E.seasonOver()) { box.innerHTML = ''; return; }
+        if (S && S.out) { box.innerHTML = '<div class="callout">' + esc(U.teamName(me)) + ' ' + esc(S.text) + ': a pickup now is only worth what he brings in later seasons.</div>'; return; }
         box.innerHTML = c.tier === 'contender' ? '<div class="callout good">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + U.pct(c.champ, 1) + ' title odds: every ' + DP.sy(0) + ' category win here is worth ×' + U.fmt(c.k[0], 2) + ' the league average, so stream aggressively.</div>'
           : '<div class="callout">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + U.pct(c.champ, 1) + ' title odds, so a ' + DP.sy(0) + ' category win is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you. Use roster spots on players with a future (try the <b>Age ≤ 23</b> filter) unless the pickup is cheap to cut. <a href="#/windows">Why →</a></div>';
       }, 1500);
@@ -155,7 +157,7 @@
           return '<td class="num' + (isBest ? ' hot' : '') + '">' + (typeof v === 'number' ? U.fmt(v, dec !== null ? dec : Math.abs(v) < 10 && v % 1 ? (label.indexOf('SV') >= 0 ? 3 : 1) : 0) : (v || '–')) + '</td>';
         }).join('') + '</tr>';
       };
-      h += '<div class="card"><div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + ps.map(function (p) { return '<th class="num" style="min-width:150px">' + DP.headshot(p, 46) + '<br>' + ui.plink(p) + '<br><span class="faint small">' + esc(p.slot + ' · ' + (p.gm || 'FA')) + '</span> <button class="btn sm ghost" data-rmc="' + esc(p.id) + '" aria-label="Remove">✕</button></th>'; }).join('') + '</tr></thead><tbody>';
+      h += '<div class="card"><div class="tbl-wrap"><table class="t"><thead><tr><th></th>' + ps.map(function (p) { return '<th class="num" style="min-width:150px">' + DP.headshot(p, 46) + '<br>' + ui.plink(p) + '<br><span class="faint small">' + esc(p.slot + ' · ' + (p.gm ? U.teamName(p.gm) : 'FA')) + '</span> <button class="btn sm ghost" data-rmc="' + esc(p.id) + '" aria-label="Remove">✕</button></th>'; }).join('') + '</tr></thead><tbody>';
       h += row('Age', function (p) { return p.age ? +U.ageNow(p).toFixed(1) : null; }) + row('Contract', function (p) { return p.ct + (p.gm ? ' ' + U.m(p.sal26) : ''); }) +
         row('WAR (' + DP.sy(0) + ')', function (p) { return p.r ? +p.WAR.toFixed(1) : null; }, 'max') + row('Market value $M', function (p) { return +p.mkt.toFixed(2); }, 'max') +
         row('Surplus $M', function (p) { return +p.surplus.toFixed(2); }, 'max') + row('Dynasty value', function (p) { return +p.DV.toFixed(1); }, 'max') + row('Dynasty (league lens)', function (p) { return +E.dvWith(p, E.fitLeagueLens()).toFixed(1); }, 'max') +

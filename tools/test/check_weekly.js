@@ -164,6 +164,7 @@ if (O && O.t) {
     // every rest-of-season rate pulled toward its category's average (BUILD_NOTES "Projection spread")
     const SH = R.shrink || {}, MU = R.shrinkMu || {}, IX = { PtD: 1, G: 2, A: 3, PIM: 4, SOG: 5, STP: 6, Hit: 7, Blk: 8, Tk: 9, Cor: 10 };
     ok(Object.keys(IX).every((k) => SH[k] > 0.5 && SH[k] <= 1) && Object.keys(SH).every((k) => SH[k] === 1 || typeof MU[k] === 'number'), 'shrink factors and their averages published for every skater category');
+    if (R.ice) ok(Object.keys(R.ice).length > 3 && Object.keys(R.ice).every((k) => IX[k] && R.ice[k] > 0.4 && R.ice[k] <= 1), `the pull toward players with his ice time published (${Object.keys(R.ice).join(', ')})`);
     ok(zero.filter((p) => !p.G && p.pre[0] > 0).every((p) => Object.keys(IX).every((k) => {
       const c = IX[k], base = p.pre[c] / p.pre[0] * (c === 5 ? lv.SOG : c === 8 ? lv.Blk : c === 9 ? tk.env : 1);
       if (k === 'PtD' && p.pos !== 'D') return p.p26[c] === 0;

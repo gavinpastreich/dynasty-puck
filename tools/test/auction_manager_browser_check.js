@@ -40,6 +40,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     });
     return ctx;
   };
+  // a phone shows one part of the room at a time: the bar at the bottom changes it (bids, nom, team, chat)
+  const sec = async (pg, k) => { await pg.tap('#aur-tabs [data-sec=' + k + ']'); await pg.waitForSelector('.aur[data-sec=' + k + ']'); };
   // ---------------------------------------------------------------- the commissioner sets it up (not started yet)
   const cmCtx = await newCtx('cm'), cm = await cmCtx.newPage();
   await cm.goto(URL0 + '/#/auction-setup?setup=1');
@@ -77,16 +79,18 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(await b.$eval('#aur-lt', (s) => s.value) === teams[1][0], 'a link with &team= picks that team');
   await b.fill('#aur-lp', pwOf(teams[1][1]));
   await b.click('#aur-lf2 button');
-  await b.waitForSelector('#aur-nom');
+  await b.waitForSelector('.aur-me');
+  ok((await b.getAttribute('#teambtn', 'aria-label')).indexOf(teams[1][1]) >= 0, 'the site\'s own team button follows the sign-in');
   ok(new RegExp('Signed in as ' + teams[1][1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(await toasts(b)), 'the sign-in toast names the team: ' + (await toasts(b)).slice(0, 60));
   await a.selectOption('#aur-lt', teams[0][0]);
   await a.click('#aur-lf2 button');
   await a.waitForSelector('#aur-nom');
   await Promise.all([a, b].map((pg) => pg.waitForFunction(() => DP.AU.live === 'live')));
   // ---------------------------------------------------------------- before the start
-  const pre = await b.evaluate(() => [document.querySelector('#aur-nom').innerText, document.querySelector('#aur-bar').innerText]);
+  await sec(b, 'nom');
+  const pre = [await b.$eval('#aur-nom', (x) => x.innerText)]; await sec(b, 'team'); pre.push(await b.$eval('#aur-mine', (x) => x.innerText)); await sec(b, 'nom');
   ok(/Nominations open when the commissioner starts the auction/.test(pre[0]), 'before the start, Nominate says when it opens: ' + (pre[0].match(/Nominations open[^\n]*/) || [''])[0]);
-  ok(/Nominations\s*3\s*at the start/.test(pre[1]), 'before the start, the bar shows the nominations each team will have: ' + (pre[1].match(/Nominations[^\n]*/) || [''])[0]);
+  ok(/Nominations\s*3\s*at the start/.test(pre[1]), 'before the start, My team shows the nominations you will have: ' + (pre[1].match(/Nominations[^\n]*/) || [''])[0]);
   // a phone's fields are 16 px, so an iPhone doesn't zoom the page on every tap
   const fsz = await b.evaluate(() => { const q = document.querySelector('#aur-q'); return q ? getComputedStyle(q).fontSize : 'none'; });
   ok(fsz === '16px', 'phone: the search box is 16 px (no iPhone zoom): ' + fsz);
@@ -106,7 +110,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b.waitForTimeout(300);
   const qv = await b.$eval('#aur-q', (i) => [i.value, i.selectionStart, document.activeElement === i]);
   ok(qv[0] === typed && qv[1] === typed.length && qv[2], `typing "${typed}" while the room repaints keeps the letters in order, the caret at the end and the focus (${qv})`);
-  await b.fill('#aur-q', '');
+  await b.fill('#aur-q', ''); await sec(b, 'bids');
   // ---------------------------------------------------------------- a tap on a card that just changed is held back
   const L1 = await b.evaluate(() => DP.AU.v.lots[0].id);
   await b.waitForFunction(() => Object.values(DP.AU.lotMoved || {}).every((t) => Date.now() - t > 1600), null, { timeout: 10000 });
@@ -120,7 +124,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b.click(`[data-quick="${L1}"]`);
   await b.waitForTimeout(400);
   const held = await b.evaluate((l) => DP.AU.v.lots.find((x) => x.id === l).by, L1);
-  ok(r.ok && held === teams[2][0] && /just changed/.test(await toasts(b)), 'a quick bid a moment after the price changed is held back ("That lot just changed")');
+  ok(r.ok && held === teams[2][0] && /just changed/.test(await toasts(b)), 'a quick bid a moment after the price changed is held back ("That card just changed")');
   await b.waitForTimeout(1700);
   await b.click(`[data-quick="${L1}"]`);
   await b.waitForFunction((l) => DP.AU.v.lots.find((x) => x.id === l).by === DP.AU.me().t, L1, { timeout: 5000 }).catch(() => {});
@@ -143,9 +147,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await c.click('.aur-lot form[data-form=max] button');
   await c.waitForTimeout(800);
   const cT = await toasts(c);
-  ok(/can't bid yet/.test(cT) && /open spots|spots/.test(cT), 'C\'s max with no open spots: "It can\'t bid yet … no open spots": ' + cT.slice(0, 160));
+  ok(/can't bid yet/.test(cT) && /roster is full/.test(cT), 'C\'s max with no open spots: "It can\'t bid yet. Your roster is full": ' + cT.slice(0, 160));
   const cMeta = await c.$eval('.aur-lot', (x) => x.innerText);
-  ok(/no open spots/.test(cMeta), 'C\'s card says why it can\'t bid (no open spots)');
+  ok(/roster is full/.test(cMeta), 'C\'s card says why it can\'t bid (the roster is full)');
   // C takes the max back first: once C has room again it would bid at once (as it should) and outbid B before B leaves
   r = await c.evaluate((l) => DP.AU.act({ type: 'max', pid: DP.AU.v.lots.find((x) => x.id === l).pid, amt: 0 }), L1);
   ok(r && r.ok, 'C clears the max');
@@ -166,6 +170,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   console.log('    since:', since.replace(/\n+/g, ' / '));
   ok(/Since you were last here/.test(since), 'back in the room, B gets "Since you were last here"');
   ok(/You won/.test(since) && /Outbid on/.test(since) && /1 player put up/.test(since) && /message/.test(since), 'it lists the win, the outbid lot, the player put up and the chat');
+  // the outbid player is told by his card too: a red edge and "Outbid" beside the price, found with one tap from the note
+  await b2.tap('.aur-since [data-filter=mine]'); await b2.waitForTimeout(500);
+  const mineCards = await b2.$$eval('.aur-lot', (xs) => xs.map((x) => [x.className, /Outbid/.test(x.innerText)]));
+  ok(mineCards.length === 1 && /\bout\b/.test(mineCards[0][0]) && mineCards[0][1], '"Show my bids" leaves the one B bid on, marked "Outbid": ' + JSON.stringify(mineCards));
+  await b2.tap('[data-filter=all]');
   await b2.click('.aur-since [data-act=seen]');
   await b2.waitForTimeout(300);
   ok(!(await b2.$('.aur-since')), '"Got it" clears it');
@@ -187,8 +196,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.reload(); await b2.waitForSelector('.aur-lot');
   await b2.waitForSelector('.aur-alnote', { timeout: 5000 }).catch(() => {});
   const note = await b2.evaluate(() => (document.querySelector('.aur-alnote') || {}).innerText || '');
-  ok(/Get told when you're outbid/.test(note) && /notifications on this (phone|device) or email/.test(note), 'the room suggests alerts with the room closed: ' + note.replace(/\n+/g, ' / '));
-  await b2.click('.aur-alnote [data-act=notify]');
+  ok(/Get told when you're outbid/.test(note) && /room closed/.test(note), 'the room suggests alerts with the room closed: ' + note.replace(/\n+/g, ' / '));
+  await b2.click('.aur-alnote [data-alerts]');
   await b2.waitForSelector('#aur-al [data-al=won]', { timeout: 8000 }).catch(async () => console.log('    alerts window:', await b2.evaluate(() => [(document.querySelector('#aur-al') || {}).innerText, window.isSecureContext, typeof window.PushManager, 'serviceWorker' in navigator, window.Notification && Notification.permission])));
   await b2.screenshot({ path: path.join(SP, 'aur-mgr-alerts.png') });
   await b2.click('#aur-al [data-al=won]');
@@ -240,6 +249,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const alTxt = await cm.$eval('#aur-srv', (x) => x.innerText).catch(() => '');
   ok(/Alerts with the room closed \(notifications and email\): 1 of 14 teams/.test(alTxt) && /None yet:/.test(alTxt) && !/manager\.b@/.test(alTxt), 'the commissioner\'s Devices view says which teams have alerts on: ' + alTxt.split('\n')[0].slice(0, 120));
   // ---------------------------------------------------------------- ★ my list: saved on the server, said when he's put up
+  await sec(b2, 'nom');
   const wp = await b2.$eval('#aur-nom [data-want]', (x) => x.dataset.want);
   await b2.click('#aur-nom [data-want="' + wp + '"]');
   await b2.waitForFunction((p) => { const x = document.querySelector('#aur-nom [data-want="' + p + '"]'); return x && x.getAttribute('aria-pressed') === 'true'; }, wp, { timeout: 5000 }).catch(() => {});
@@ -248,7 +258,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(Array.isArray(srvWant) && srvWant.indexOf(wp) >= 0, 'tap ☆ in Nominate: the player is on the team\'s list, on the server (' + srvWant + ')');
   // the list follows the team: this phone's own copy wiped, a reload brings it back from the server
   await b2.evaluate(() => Object.keys(localStorage).filter((k) => /aur_want_/.test(k)).forEach((k) => localStorage.removeItem(k)));
-  await b2.reload(); await b2.waitForSelector('.aur-lot');
+  await b2.reload(); await b2.waitForSelector('.aur-lot', { state: 'attached' });
   await b2.waitForFunction((p) => { const x = document.querySelector('#aur-nom [data-want="' + p + '"]'); return x && x.getAttribute('aria-pressed') === 'true'; }, wp, { timeout: 5000 }).catch(() => {});
   ok(await b2.evaluate((p) => { const x = document.querySelector('#aur-nom [data-want="' + p + '"]'); return !!x && x.getAttribute('aria-pressed') === 'true'; }, wp), '... and after a reload with this device\'s copy gone, the star is still on (the list is the team\'s, on the server)');
   // another team puts him up with B's room closed: B's phone is told
@@ -261,6 +271,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const wLot = await b2.evaluate((p) => { const L = DP.AU.v.lots.find((x) => x.pid === p); const card = L && document.querySelector('.aur-lot [data-want="' + p + '"]'); return [!!L, !!card && card.getAttribute('aria-pressed')]; }, wp);
   ok(wLot[0] && wLot[1] === 'true', 'back in the room, his card has the ★ on');
   // redraws that arrive together are merged (at most one every 100 ms or so), so the line can land a moment after the lot
+  await sec(b2, 'team');
   const wc = await b2.waitForSelector('#aur-wcost', { timeout: 3000 }).then((x) => x.innerText()).catch(() => '');
   ok(/^To win the one not yours yet at (HQ estimates|your max bids): about \$[\d.]+M of the \$[\d.]+M you have left, for 1 of your \d+ open spots?\.$/.test(wc), 'under My team, what the list would cost against the money and spots left: ' + wc);
   // max bids waiting for a nomination that add up to more than the team has: said, in amber
@@ -268,13 +279,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.waitForTimeout(400);
   const mc = await b2.$eval('#aur-mcost', (x) => [x.className, x.innerText]).catch(() => ['', '']);
   ok(wm.ok && /warn/.test(mc[0]) && /^All \d+ at their max: \$[\d.]+M of the \$[\d.]+M you have left \(\$[\d.]+M over\)\. A max only bids what you can afford/.test(mc[1]), 'waiting max bids that add up to more than the money left: said, in amber: ' + mc[1]);
+  await sec(b2, 'bids');
   for (const p of wm.ps) await b2.evaluate((pid) => DP.AU.act({ type: 'max', pid: pid, amt: 0 }), p);
   // ---------------------------------------------------------------- a pause: the reason in the toast, the buttons off
   r = await cm.evaluate(() => DP.AU.act({ type: 'cm.pause', why: 'checking a contract' }));
   await b2.waitForFunction(() => DP.AU.v.paused);
   await b2.waitForTimeout(300);
   ok(r.ok && /Auction paused: checking a contract/.test(await toasts(b2)), 'a pause tells managers why: ' + (await toasts(b2)).slice(0, 80));
-  const pb = await b2.$$eval('.aur-lot .aur-quick, .aur-lot form[data-form=bid] button', (bs) => bs.map((x) => x.disabled));
+  const pb = await b2.$$eval('.aur-lot .aur-quick, .aur-lot [data-bidm]', (bs) => bs.map((x) => x.disabled));
   ok(pb.length > 0 && pb.every(Boolean), `while paused the Bid buttons are off (${pb})`);
   await cm.evaluate(() => DP.AU.act({ type: 'cm.resume' }));
   await b2.waitForFunction(() => !DP.AU.v.paused);
@@ -283,9 +295,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   r = await cm.evaluate(([f, t]) => DP.AU.act({ type: 'cm.settings', force: true, patch: { sleep: { on: true, from: f, to: t, tz: 'UTC' }, sleepBids: false } }), [(nowMin + 1440 - 30) % 1440, (nowMin + 60) % 1440]);
   ok(r && r.ok, 'commissioner: an overnight stop that covers now, bids closed overnight' + (r && r.err ? ' (' + r.err + ')' : ''));
   await b2.waitForFunction(() => document.querySelector('.aur-clk[data-wake]'), null, { timeout: 5000 }).catch(() => {});
-  const night = await b2.evaluate(() => [Array.from(document.querySelectorAll('.aur-lot .aur-clk')).map((x) => x.textContent), Array.from(document.querySelectorAll('.aur-lot .aur-quick, .aur-lot form[data-form=bid] button')).map((x) => x.disabled), (document.querySelector('.aur-lot .aur-meta') || {}).innerText || '']);
+  const night = await b2.evaluate(() => [Array.from(document.querySelectorAll('.aur-lot .aur-clk')).map((x) => x.textContent), Array.from(document.querySelectorAll('.aur-lot .aur-quick, .aur-lot [data-bidm]')).map((x) => x.disabled), document.querySelector('#aur-bar').innerText]);
   ok(night[0].length && night[0].every((x) => /stopped/.test(x)), `overnight, the lot clocks say "stopped" (${night[0]})`);
-  ok(night[1].length && night[1].every(Boolean) && /Overnight/.test(night[2]), 'overnight, the Bid buttons are off and the card says when bidding opens: ' + (night[2].match(/Overnight[^\n]*/) || [''])[0]);
+  ok(night[1].length && night[1].every(Boolean) && /Overnight/.test(night[2]), 'overnight, the Bid buttons are off and the top of the room says when bidding opens: ' + (night[2].match(/Overnight[^\n]*/) || [''])[0]);
   await b2.screenshot({ path: path.join(SP, 'aur-mgr-night.png'), fullPage: true });
   r = await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', force: true, patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' }, sleepBids: true } }));
   await b2.waitForFunction(() => !document.querySelector('.aur-clk[data-wake]') && document.querySelector('.aur-lot .aur-clk[data-ends]'), null, { timeout: 5000 }).catch(() => {});

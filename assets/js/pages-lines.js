@@ -131,7 +131,8 @@
       V.wire(el, function (v) { if (v === 'ice' && !ice++) DP.iceView(U.qs('#ln-ice', el), q); });
       DP.loadDepthLog(function (L) {
         var box = U.qs('.lz', el); if (!box) return;
-        if (!L || !L.events.length) { box.innerHTML = '<div class="callout">No depth-chart changes logged yet. They come with the nightly refresh.</div>'; return; }
+        if (!L) { box.innerHTML = '<div class="callout">The history of line changes didn\'t load.</div>'; return; }
+        if (!L.events.length) { box.innerHTML = '<div class="callout">No depth-chart changes logged yet. They come with the nightly refresh.</div>'; return; }
         var all = DP.lineEvents(L, days), raw = all.filter(function (e) { return e.p; }), inLeague = DP.lineNet(raw), every = q.all === '1';
         var hh = '<div class="controls"><div class="seg" role="group">' + [3, 7, 14, 30].map(function (d) { return '<button data-days="' + d + '" class="' + (d === days ? 'on' : '') + '">' + d + ' days</button>'; }).join('') + '</div><span class="small muted">' + inLeague.length + ' changes for ' + Object.keys(inLeague.reduce(function (o, e) { o[e.p.id] = 1; return o; }, {})).length + ' players (' + raw.length + ' night-to-night moves) in the league\'s player pool · Daily Faceoff, compared night to night</span></div>';
         var li = function (e) { return '<li><div class="fml">' + ui.pcell(e.p, { pos: 1 }) + '<div class="fmd small muted">' + esc(KIND[e.k]) + ' · ' + esc(U.date(new Date(e.d + 'T12:00:00Z'))) + (e.n0 > 1 ? ' (' + e.n0 + ' moves)' : '') + ' · ' + ui.owner(e.p) + '</div></div><span class="fmr">' + chip(e) + '</span></li>'; };

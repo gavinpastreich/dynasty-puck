@@ -38,8 +38,8 @@
       var E = DP.E, q = hsh.q, me = DP.state.team;
       // the next lock: a week already locked is simulated from its start with best lineups, which isn't the live picture
       // (fourth HQ usability test: Week 12 opened here at 86% while Live and the dashboard said 100%)
-      var w = +(q.w || DP.lockWeekNo()), wi = w - 1;
-      var games = DP.meta.h2h.filter(function (g) { return g[0] === w; });
+      var lk = DP.lockWeekNo(), w = +(q.w || (E.weekGames(lk).length || E.nowWeek() < 0 ? lk : DP.currentWeek())), wi = w - 1;   // a playoff round nobody is paired for yet: the one being played
+      var games = DP.E.weekGames(w);
       var a = q.a || me, b = q.b;
       if (a && !b) { var g0 = games.find(function (g) { return g[1] === a || g[2] === a; }); if (g0) b = g0[1] === a ? g0[2] : g0[1]; }
       if (!a || !b) { a = a || (games[0] ? games[0][1] : E.teams[0]); b = b || (games[0] ? games[0][2] : E.teams[1]); }
@@ -61,7 +61,7 @@
       var wk = E.weeks[wi];
       var side1 = function (t, win, ex) { return DP.statTile(U.teamName(t) + ' wins the week', U.pct(win), U.fmt(ex, 1) + ' of ' + E.NC + ' categories expected'); };
       h += '<div class="stats">' + side1(a, mc.win, expA) + side1(b, mc.loss, expB) + DP.statTile('Tie', U.pct(mc.tie), wk.po ? 'goes to the higher seed in the playoffs (the site\'s assumption, Rules)' : 'the week ends level') + '</div>' +
-        '<p class="small muted u-mts">' + (useSet ? 'Both lineups as set in Fantrax' : 'Both teams\' best lineups') + ', ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks. ' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ', ' + wk.days + ' days.' + (wk.po ? ' Playoff pairings depend on the final seeds: see the <a href="#/playoffs">Playoff Picture</a>.' : '') + '</p><div id="m-alt"></div>';
+        '<p class="small muted u-mts">' + (useSet ? 'Both lineups as set in Fantrax' : 'Both teams\' best lineups') + ', ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks. ' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ', ' + wk.days + ' days.' + (wk.po && !E.opponent(a, wi) && a === me ? ' ' + DP.noOppText(a, wi) : wk.po && E.opponent(a, wi) !== b ? ' Playoff pairings depend on the final seeds: see the <a href="#/playoffs">Playoff Picture</a>.' : '') + '</p><div id="m-alt"></div>';
       var lw0 = E.lockWeek(), wlab0 = wk.po ? 'Playoffs round ' + wk.po : 'Week ' + w;
       if (lw0 === null || wi < lw0) h += '<div class="callout small">' + esc(wlab0) + (wi === E.nowWeek() ? ' is under way' : ' has been played') + ': this simulates it from the start with ' +
         (useSet ? 'the lineups as set in Fantrax' : 'each team\'s best lineup') + ', not the lineups that locked or the games so far. <a href="' + U.hash('live', null, { w: w }) + '">Live</a> has the score' + (wi === E.nowWeek() ? ' and the odds from here' : '') + '.</div>';

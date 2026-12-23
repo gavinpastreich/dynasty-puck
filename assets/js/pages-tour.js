@@ -22,7 +22,7 @@
       ['live', '📺', 'Live Scoreboard', 'Every matchup with live NHL stats, updating during games, and the odds with the rest of the week simulated.'],
       ['form', '🔥', 'Hot & Cold', 'The last 14 days against each player\'s projection: who is running hot, who is cold, and whether it lasts.'],
       ['lines', '🔀', 'Lines & Ice Time', 'Who moved up or down in the lineup, on the power play and in net, and who is getting more minutes.'],
-      ['fixtures', '📅', 'Season Grid', 'Every team\'s ' + DP.meta.weeks.filter(function (w) { return !w.po; }).length + ' weeks on one screen: results so far and projected odds ahead.'],
+      ['fixtures', '📅', 'Season Grid', 'Every team\'s ' + ((DP.meta || {}).weeks || []).filter(function (w) { return !w.po; }).length + ' weeks on one screen: results so far and projected odds ahead.'],
       ['injuries', '🩹', 'Injuries & Depth', 'The injury report and each NHL team\'s current lines.'],
       ['race', '🏁', 'Playoff Race', 'What this week\'s matchups are worth, which other results help you, who can clinch or be eliminated, and what happens if the teams you pick win.'],
       ['playoffs', '🏆', 'Playoff Picture', 'The projected bracket, and odds by round and through the season.']

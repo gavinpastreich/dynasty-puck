@@ -178,10 +178,10 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | "What needs me today", quick view, jump anywhere (3.2-3.4) | On staging, tested | A look from the owner | Yes |
 | Fewer pages: 72 in the menu to 50 (section 8) | Being built on staging | The owner's yes or no per page (`docs/STAGING_REVIEW.md`, staging branch) | With the new menu |
 | Playoff race (4.2) | On staging | A look from the owner | Yes |
-| World Juniors recap (4.6) | In progress | Built and tested | Yes if ready: it's timely |
+| World Juniors recap (4.6) | On staging, tested | **A yes before December 26**: it covers December 26 to January 5 | Yes, ahead of the rest |
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
 | Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 15 settings | Practice room only, or wait for spring |
-| Model changes (section 6) | In progress | A backtest win and the before-and-after list | One at a time, never on a lock day |
+| Model change: compare with players who get the same ice time (6.2) | Tested, better on this season and three past ones; players' values move, see `docs/wip/model-changes.md` | The owner's yes | Yes, with the rest, never on a lock day |
 
 ## Only the owner can do these
 
@@ -190,6 +190,17 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - Send the practice room and `docs/AUCTION_QUICK_GUIDE.pdf` (staging branch) to two or three managers. Real people will find
   things scripts don't.
 - Optional: past seasons' standings and champions (for a record book), and who should get The Weekly by email.
+
+## Added along the way
+
+- Season simulation: let teams differ more from their projection. Retest when the regular season ends (it looked a bit better on one season).
+- The trade lens with more settings to choose from. Retest after the January 29 deadline.
+- Shot quality in the goals projection: test in early February, with eight weeks filed.
+- Quick view for prospects, on the Radar, Draft Center and World Juniors pages.
+- A count of open "needs me" items on the phone's My team tab.
+- Record which contracts came off an entry-level deal: from 2029 a second re-signing needs it for the right price.
+- One click from the auction's results to next season's contract sheet, ready to load.
+- An evening through the free public address with an iPhone and an Android phone, each locked for 20 minutes.
 
 ## Not on the list, on purpose
 
@@ -200,6 +211,18 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 03:30**
+  - *Failed-run emails (1.2):* done. The auction checks passed twice in a row on GitHub, the nightly has passed since December 22.
+  - *Live site:* season totals, Buy Low shooting %, Hot & Cold goalies and link fixes; a nightly log of World Juniors games (first needed December 27).
+  - *Staging, auction:* both first-time tests are in (2.12): the commissioner's, and most of the manager's on a phone (bidding redone for a thumb). Bad networks
+    (2.5, 2.11) finished. Also: settings that don't go together are said as you pick them; fewer nominations mid-auction count right; a test's backup can't
+    be put into the real auction; alerts come back with the backups if the machine is lost.
+  - *Models (section 6, 8.3):* all tested, written up in `docs/wip/model-changes.md` (staging branch). One change adopted: rates are pulled toward players with the
+    same ice time. Injury returns refreshed. Shot quality is filed weekly now, so 6.3 can be tested in February.
+  - *Staging, HQ:* every kind of day and bad data (5.6, 5.7) merged, links, agreement and random use (5.2, 5.4, 5.8) merged, ten more restyled pages, a World Juniors
+    recap (4.6).
+  - *In progress:* the page merges (8.2), the last restyled pages (3.1), the end of the manager's phone test. *Next:* 2.13 and 2.14 once that is in, then 4.3, 4.4,
+    7.1, 7.2, 3.5 and 5.1.
 - **Dec 23, 02:40**
   - *Failed-run emails (1.2):* the nightly passed three times in a row. The auction checks passed twice, then failed once more at 02:40: the
     rehearsal looked at its 15 browsers just as Docker added a network card, which makes Chromium drop every connection. Shown with an

@@ -35,26 +35,32 @@ const mask = (em) => { const [u, d] = String(em).split('@'); return u.slice(0, 1
 
 function make(o) {
   const F = path.join(o.dir, 'alerts.json');
+  // a copy in backups/, so that folder alone brings a lost machine's alerts back too (server.js keeps the sign-ins' copy there)
+  const F2 = path.join(o.dir, 'backups', 'alerts-copy.json');
   // a file that can't be read is kept aside, never written over: it holds the push signing keys every device was made with
-  let D = {}, noSave = false;
+  let D = {}, noSave = false, lost = false;
   try { D = JSON.parse(fs.readFileSync(F, 'utf8')); } catch (e) {
-    if (e.code === 'ENOENT') D = {};
+    if (e.code === 'ENOENT') lost = true;
     else if (e instanceof SyntaxError) {
       const bad = F + '.bad-' + new Date().toISOString().replace(/[:.]/g, '-');
-      try { fs.renameSync(F, bad); console.error('alerts.json could not be read (' + e.message + '): kept as ' + path.basename(bad) + ', starting over (managers turn alerts on again)'); } catch (e2) { noSave = true; }
+      try { fs.renameSync(F, bad); console.error('alerts.json could not be read (' + e.message + '): kept as ' + path.basename(bad)); lost = true; } catch (e2) { noSave = true; }
     } else { noSave = true; console.error('alerts.json could not be read (' + (e.code || e.message) + '): alerts run without saving until the server restarts'); }
+  }
+  if (lost) {
+    try { D = JSON.parse(fs.readFileSync(F2, 'utf8')); console.log('alerts.json: devices, addresses and lists taken from backups/alerts-copy.json'); }
+    catch (e) { D = {}; if (fs.existsSync(F2) || fs.readdirSync(o.dir).some((x) => /^alerts\.json\.bad-/.test(x))) console.error('No copy of the alerts either: starting over (managers turn alerts on again)'); }
   }
   if (!D || typeof D !== 'object') D = {};
   D.teams = D.teams || {};
   // never throws: a full or read-only disk must not take the auction down with it (the auction itself has its own care)
+  const put = (f) => { const t = f + '.tmp', fd = fs.openSync(t, 'w', 0o600); try { fs.writeFileSync(fd, JSON.stringify(D)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } fs.renameSync(t, f); };
   const save = () => {
     if (noSave) return false;
-    const t = F + '.tmp';
-    try { const fd = fs.openSync(t, 'w', 0o600); try { fs.writeFileSync(fd, JSON.stringify(D)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } fs.renameSync(t, F); return true; }
+    try { put(F); try { put(F2); } catch (e) { /* the copy only: the next save writes it again */ } return true; }
     catch (e) { console.error('alerts.json not saved (' + (e.code || e.message) + ')'); return false; }
   };
   // a server secret for the email codes' hashes (a 6-digit code hashed plainly is undone in a second)
-  if (!D.secret) { D.secret = crypto.randomBytes(32).toString('hex'); save(); }
+  if (!D.secret) { D.secret = crypto.randomBytes(32).toString('hex'); save(); } else if (lost) save();
   const hm = (x) => crypto.createHmac('sha256', D.secret).update(String(x)).digest('hex');
   // what a mail or push server said, without an address in it (the commissioner sees it)
   const scrub = (x) => String(x || '').replace(/[^\s<>@"',;:]+@[^\s<>"',;:]+/g, '(address)').slice(0, 160);

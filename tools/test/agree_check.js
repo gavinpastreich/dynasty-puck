@@ -149,7 +149,8 @@ function install() {
     const k = 'player ' + id + ' | '; let m;
     if (pg !== 'movers' && (m = s.match(/(?:^|[^+\d.] )(-?\d+\.\d)(?: ?†)? WAR/))) add(pg, k + 'WAR', m[1]);   // the movers' WAR is a change
     if ((m = s.match(/(?:dynasty value|\bDV) (-?\d+\.\d)/))) add(pg, k + 'dynasty value', m[1]);
-    if ((m = s.match(/(\$\d+\.\d+M) (BID|RFA1|ELC1|MNR|FA)\b/) || (m = s.match(/\b(BID|RFA1|ELC1|MNR|FA) (\$\d+\.\d+M)/)))) { const c = /^\$/.test(m[1]) ? [m[2], m[1]] : [m[1], m[2]]; add(pg, k + 'contract', c[0], 'text'); add(pg, k + 'salary', c[1]); }
+    if (pg !== 'history' && ((m = s.match(/(\$\d+\.\d+M) (BID|RFA1|ELC1|MNR|FA)\b/)) || (m = s.match(/\b(BID|RFA1|ELC1|MNR|FA) (\$\d+\.\d+M)/)))) {   // (the history's moves carry the contract of that day)
+      const c = /^\$/.test(m[1]) ? [m[2], m[1]] : [m[1], m[2]]; add(pg, k + 'contract', c[0], 'text'); add(pg, k + 'salary', c[1]); }
     if ((m = s.match(/(\d+)\/(?:84|42) GP/))) add(pg, k + 'career GP', m[1]);
   }); };
   // dates and the like that several pages mention in their text

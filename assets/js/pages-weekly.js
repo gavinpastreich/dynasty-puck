@@ -123,7 +123,7 @@
     }
     var wi = n, wk = E.weeks[wi];
     if (wk && !wk.po) {
-      var gs = DP.meta.h2h.filter(function (g) { return g[0] === n + 1; }).map(function (g) {
+      var gs = DP.E.weekGames(n + 1).map(function (g) {
         var x = E.baseline[g[1]][wi], y = E.baseline[g[2]][wi], ex = function (P) { return E.sum(P.map(function (z) { return z.w + z.t / 2; })); };
         // each side's own (both missing the goalie minimum both lose GAA and SV%, so they needn't add up to 15)
         return { a: g[1], b: g[2], ea: ex(E.matchupProbs(x, y)), eb: ex(E.matchupProbs(y, x)) };
@@ -234,13 +234,13 @@
       // a finished week is a recap, any other a preview; one week picker for both. w = a week number, or "next" (the week
       // the next lock applies to: what the old Weekly Preview page opened on)
       var E = DP.E, H = E.history(), done = H.weeks.filter(function (x) { return x.games && x.games.length; }), me = DP.state.team;
-      var isDone = function (n) { return done.some(function (x) { return x.n === n; }); }, last = done.length ? done[done.length - 1].n : 0, next = DP.lockWeekNo(), planned = E.weeks[next - 1] && !E.weeks[next - 1].po && !isDone(next);
-      var n = hsh.q.w === 'next' ? (planned ? next : last || next) : +hsh.q.w;
-      if (!isDone(n) && !(E.weeks[n - 1] && !E.weeks[n - 1].po)) n = last || next;
+      var isDone = function (n) { return done.some(function (x) { return x.n === n; }); }, last = done.length ? done[done.length - 1].n : 0, next = DP.lockWeekNo(), hasGames = function (k) { return E.weekGames(k).length > 0; }, planned = E.weeks[next - 1] && !isDone(next) && hasGames(next);
+      var n = hsh.q.w === 'next' ? next : +hsh.q.w;
+      if (!isDone(n) && !E.weeks[n - 1]) n = last || next;
       var recap = isDone(n), wn = E.weeks[n - 1], D = recap ? DP.weeklyData(n) : null, w = recap ? D.w : null;
       var h = '<div class="page-head"><h1>' + ui.icon('weekly') + 'The Weekly</h1><p class="sub">The league\'s week, written up from the site\'s own numbers: a preview of every matchup before it is played, the recap after. Copy either into the league chat.</p></div>';
-      var opt = function (x, k) { return '<option value="' + x.n + '"' + (x.n === n ? ' selected' : '') + '>Week ' + x.n + ' · ' + esc(k === 'r' ? day(x.from) + '–' + day(x.to) : U.date(new Date(x.start + 'T12:00:00Z')) + '–' + U.date(new Date(x.end + 'T12:00:00Z'))) + '</option>'; };
-      var ahead = E.weeks.filter(function (x) { return !x.po && !isDone(x.n) && x.n > last; });
+      var opt = function (x, k) { return '<option value="' + x.n + '"' + (x.n === n ? ' selected' : '') + '>' + (E.weeks[x.n - 1].po ? 'Playoffs round ' + E.weeks[x.n - 1].po : 'Week ' + x.n) + ' · ' + esc(k === 'r' ? day(x.from) + '–' + day(x.to) : U.date(new Date(x.start + 'T12:00:00Z')) + '–' + U.date(new Date(x.end + 'T12:00:00Z'))) + '</option>'; };
+      var ahead = E.weeks.filter(function (x) { return !isDone(x.n) && x.n > last && (hasGames(x.n) || x.n === n); });   // a playoff round is listed once its pairs are known
       var quick = [last ? [last, 'Last week'] : null, planned ? [next, 'Next week'] : null].filter(Boolean);
       h += '<div class="controls">' + (quick.length > 1 ? '<div class="seg" role="group" aria-label="Week">' + quick.map(function (x) { return '<button type="button" data-wk="' + x[0] + '" class="' + (x[0] === n ? 'on' : '') + '" aria-pressed="' + (x[0] === n) + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') +
         '<label>Week <select id="wk-n">' + (ahead.length ? '<optgroup label="Previews">' + ahead.map(function (x) { return opt(x); }).join('') + '</optgroup>' : '') + (done.length ? '<optgroup label="Recaps">' + done.slice().reverse().map(function (x) { return opt(x, 'r'); }).join('') + '</optgroup>' : '') + '</select></label>' +
@@ -249,8 +249,12 @@
         U.qs('#wk-n', el).addEventListener('change', function (e) { DP.go('weekly', null, { w: e.target.value }); });
         U.qsa('[data-wk]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('weekly', null, { w: b.dataset.wk }); }); });
       };
-      h += '<h2 style="margin:6px 0 10px">Week ' + n + (recap ? ' recap · ' + esc(day(w.from)) + '–' + esc(day(w.to)) + (w.final ? '' : ' <span class="badge warn" title="Stat corrections can still move a number for a day or two">provisional</span>')
+      h += '<h2 style="margin:6px 0 10px">' + (wn.po ? 'Playoffs round ' + wn.po : 'Week ' + n) + (recap ? ' recap · ' + esc(day(w.from)) + '–' + esc(day(w.to)) + (w.final ? '' : ' <span class="badge warn" title="Stat corrections can still move a number for a day or two">provisional</span>')
         : ' preview · ' + esc(U.date(new Date(wn.start + 'T12:00:00Z'))) + '–' + esc(U.date(new Date(wn.end + 'T12:00:00Z')))) + '</h2>';
+      if (!recap && !hasGames(n)) {
+        el.innerHTML = h + '<p class="muted">Who meets whom here is settled by ' + (wn.po > 1 ? 'playoffs round ' + (wn.po - 1) : 'the final standings') + '. The <a href="#/playoffs">Playoff Picture</a> has the bracket as it looks now.</p>';
+        U.qs('#pv-copy', el).disabled = true; wire(); return;
+      }
       if (!recap) {
         el.innerHTML = h + '<p class="small muted">Win chances pit both teams\' best lineups, 3,000 simulated weeks each.' + (last ? '' : ' The first recap appears the morning after week 1 ends.') + '</p><div id="pv-out"></div>';
         wire(); DP.weekPreview(el, n); return;
@@ -270,7 +274,7 @@
       S.push('<b>Standings:</b> ' + esc(tn(lead.t)) + ' lead' + (lead.t.slice(-1) === 's' ? '' : 's') + ' at ' + lead.W + '-' + lead.L + '-' + lead.T + '.' + (D.up ? ' Biggest climb: ' + esc(tn(D.up.t)) + ' (' + U.ord(D.up.from) + ' → ' + U.ord(D.up.to) + ').' : '') + (D.down ? ' Biggest drop: ' + esc(tn(D.down.t)) + ' (' + U.ord(D.down.from) + ' → ' + U.ord(D.down.to) + ').' : ''));
       var ck = D.cats.filter(function (x) { return /^(G|Hit|SOG|SV|GAA)$/.test(x.cat.k) && x.top; }).map(function (x) { var v = x.top.v; return esc(x.cat.l) + ' ' + esc(tn(x.top.t)) + ' (' + (x.cat.k === 'SV' ? U.rate(v) : x.cat.k === 'GAA' ? U.fmt(v, 2) : U.fmt(v, 0)) + ')'; });
       if (ck.length) S.push('<b>League highs:</b> ' + ck.join(' · ') + '.');
-      h += '<div class="card"><h2>The story</h2><ul class="u-ul small">' + S.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '<li id="wk-stars" class="muted">Loading the players of the week…</li><li id="wk-swing" hidden></li><li id="wk-odds" hidden></li><li id="wk-regret" hidden></li>' + (function () { var cc = DP.closeCalls(D.w).slice(0, 3); return cc.length ? '<li class="u-mbs"><b>Closest calls:</b> ' + cc.map(DP.closeTxt).join('; ') + '.</li>' : ''; })() + '</ul></div></div><div id="wk-flow"></div>';
+      h += '<div class="card"><h2>The story</h2><ul class="u-ul small">' + S.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '<li id="wk-stars" class="u-mbs muted">Loading the players of the week…</li><li id="wk-swing" class="u-mbs" hidden></li><li id="wk-odds" class="u-mbs" hidden></li><li id="wk-regret" class="u-mbs" hidden></li>' + (function () { var cc = DP.closeCalls(D.w).slice(0, 3); return cc.length ? '<li class="u-mbs"><b>Closest calls:</b> ' + cc.map(DP.closeTxt).join('; ') + '.</li>' : ''; })() + '</ul></div></div><div id="wk-flow"></div>';
       // moves
       var M = [];
       D.trades.forEach(function (tr) { var tk = tradeTake(tr); M.push('<b>Trade:</b> ' + tr.teams.map(function (t) { return esc(tn(t)); }).join(' / ') + ' (' + tr.moves.filter(function (m) { return m.kind === 'player'; }).map(function (m) { return esc(m.label); }).join(', ') + (tr.moves.some(function (m) { return m.kind === 'pick'; }) ? ' and picks' : '') + (tr.moves.some(function (m) { return m.kind === 'cap'; }) ? ' and cap space' : '') + '). By today\'s model ' + esc(tn(tk.best)) + ' came out ahead. <a href="#/history">Trade History →</a>'); });
@@ -305,7 +309,7 @@
         if (st.sniper && st.sniper !== st.skater && st.sniper.l[1] >= 3) parts.push(['Sniper', st.sniper]);
         if (st.grinder && st.grinder.l[6] + st.grinder.l[7] >= 12) parts.push(['Grinder', st.grinder]);
         if (st.goalie) parts.push(['Goalie of the week', st.goalie]);
-        li.className = '';
+        li.className = 'u-mbs';
         li.innerHTML = '<b>Players of the week</b> (locked starters): ' + parts.map(function (x) { return x[0] + ': ' + ui.plink(x[1].p) + ' (' + esc(U.teamName(x[1].t)) + '), ' + esc(lineTxt(x[1])); }).join('; ') + '.';
         starsTxt = parts.map(function (x) { return x[0] + ': ' + x[1].p.n + ' (' + U.teamName(x[1].t) + '), ' + lineTxt(x[1]); });
         // lineup regret of the week: the one swap that would have changed a result most

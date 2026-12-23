@@ -17,7 +17,7 @@
      setup.json      a test auction's setup, for starting it over
      reports.jsonl   problems managers reported from the room (the last 2,000)
      backups/        a copy of the auction every 10 minutes it changed (the last 300) and before any restore, and
-                     access-copy.json, the same hashes as access.json
+                     access-copy.json, the same hashes as access.json, and alerts-copy.json, alerts.json again
      alive           the time the server last ran: after a gap of more than --down-pause-secs (default 60) at a
                      start, the auction is paused at that time, so nobody loses a lot while the server was down
                      (the same when the machine stood still, or its clock jumped, while it ran)
@@ -165,11 +165,16 @@ if (RESTORE || flag('--new-commish-password')) {
 }
 if (flag('--new-commish-password')) { newCommish(); process.exit(0); }
 if (RESTORE) {
-  let f = RESTORE;
-  if (f === 'latest') { const all = backupsByTime(); f = all.length ? path.join(DIR, 'backups', all[all.length - 1]) : ''; }
+  let f = RESTORE; const real = S && !S.settings.test;
+  // (the folder may also hold the backups of a test held here earlier: never those for the real auction)
+  if (f === 'latest') {
+    const all = backupsByTime(); while (real && all.length && (readJson(path.join(DIR, 'backups', all[all.length - 1]), { settings: {} }).settings || {}).test) all.pop();
+    f = all.length ? path.join(DIR, 'backups', all[all.length - 1]) : '';
+  }
   else if (!path.isAbsolute(f)) f = fs.existsSync(path.join(DIR, 'backups', f)) ? path.join(DIR, 'backups', f) : path.resolve(f);
   const B = readJson(f, null);
   if (!good(B)) { console.error('Not an auction backup: ' + (f || 'there are none in ' + path.join(DIR, 'backups'))); process.exit(1); }
+  if (real && B.settings.test) { console.error(path.basename(f) + ' is from a test auction, and the one in ' + DIR + ' is the real one: pick another backup'); process.exit(1); }
   restoreTo(B, path.basename(f));
   console.log('✅ Restored ' + path.basename(f) + ' (version ' + B.v + '). The auction is paused: the commissioner resumes it.');
   process.exit(0);
@@ -236,7 +241,7 @@ function record(r) {
   S._rn = (S._rn || 0) + 1;
   if (disk) { console.log('Writing the records works again (it failed from ' + new Date(disk.since).toISOString() + ')'); disk = null; }
 }
-function backupsByTime() { try { return fs.readdirSync(path.join(DIR, 'backups')).filter((x) => /\.json$/.test(x) && x !== 'access-copy.json').sort(); } catch (e) { return []; } }
+function backupsByTime() { try { return fs.readdirSync(path.join(DIR, 'backups')).filter((x) => /\.json$/.test(x) && !/-copy\.json$/.test(x)).sort(); } catch (e) { return []; } }
 function backup(tag) {
   if (!S) return '';
   const name = 'auction-' + stamp() + '-v' + S.v + (tag ? '-' + tag : '') + '.json', f = path.join(DIR, 'backups', name);
@@ -557,7 +562,7 @@ let lastSetup = null;   // the last setup's answer, for a resend of the same req
 const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr: x.abbr, color: x.color })) : []);
 
 const routes = {
-  'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
+  'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', startAt: S && S.status === 'setup' ? S.settings.startAt || 0 : 0, teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
   'GET /api/status': (req, res) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip: ipOf(req), status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, rooms: roomsOpen(), lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
   'POST /api/setup': async (req, res, sess, ip) => {
     if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });

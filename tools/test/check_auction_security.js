@@ -55,7 +55,8 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     let ev = ''; while (!/"log":\[.*\n\n/.test(ev)) ev += new TextDecoder().decode((await rd.read()).value); ctl.abort();
     // (g numbered every change, private ones too: a gap between two bids said how many max bids were set in between)
     ok(/"k":"open"/.test(lg) && !/"g":/.test(lg), 'the history has no move numbers in it'); ok(/"k":"open"/.test(ev) && !/"g":/.test(ev), '... nor the live stream'); ok(!/"(g|nq)":|"ng":[1-9]/.test(ex), '... nor the commissioner\'s download');
-    ok(ex.indexOf('720') < 0, '... which has no max bid in it');
+    const mx = ex.match(/.{0,40}(?<!\d)720(?!\d).{0,20}/);   // (the number itself: a time in milliseconds can have the digits in it)
+    ok(!mx, '... which has no max bid in it' + (mx ? ': ' + mx[0] : ''));
   }
 
   // ---- password guessing: an IPv6 visitor has a whole /64 of addresses to pick from, so they count as one

@@ -46,6 +46,13 @@
       odds: DP.weekSim(me, opp, T.tuned, B, wi + 1), best: DP.bestOdds ? DP.bestOdds(wi, me) : null, gMe: games(T.tuned), gOpp: games(B), hist: H, rows: DP.seasonRows ? DP.seasonRows(opp) : [] };
   };
 
+  // why a team has no opponent in a week: only the playoffs do that (Weekly Matchup, Pickup Planner)
+  DP.noOppText = function (t, wi) {
+    var E = DP.E, w = E.weeks[wi], S = DP.poStatus ? DP.poStatus(t) : null;
+    if (S && S.out) return esc(U.teamName(t)) + ' ' + esc(S.text) + ', so no matchup is left.';
+    if (w && w.po && !E.poPairs(wi)) return 'The opponent for playoffs round ' + w.po + ' is settled by ' + (w.po > 1 ? 'round ' + (w.po - 1) : 'the final standings') + '. The <a href="#/playoffs">Playoff Picture</a> has the bracket as it looks now.';
+    return 'No opponent that week.';
+  };
   // the parts of the Weekly Matchup page that need a real matchup still to lock: X = DP.scoutData(us, wi)
   // the same week with other lineups, one line each, under the page's own number (both best lineups)
   DP.scoutOdds = function (X) {

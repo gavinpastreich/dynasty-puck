@@ -15,7 +15,7 @@
   reg('ranges', { name: 'Next week\'s ranges', ic: '📏', cat: 'week', team: 1, size: 2, desc: 'What your lineup should put up next week in each category (the middle 80% of outcomes), next to your opponent\'s.', link: function () { return '#/matchup'; },
     render: function (box, o, t) {
       var E = DP.E, wi = E.lockWeek(); if (wi === null) { box.innerHTML = '<p class="small muted">No lineup locks left.</p>'; return; }
-      var g = DP.meta.h2h.filter(function (m) { return m[0] === wi + 1 && (m[1] === t || m[2] === t); })[0], opp = g ? (g[1] === t ? g[2] : g[1]) : null;
+      var g = DP.E.weekGames(wi + 1).filter(function (m) { return (m[1] === t || m[2] === t); })[0], opp = g ? (g[1] === t ? g[2] : g[1]) : null;
       var A = E.catVec(E.baseline[t][wi]), B = opp ? E.catVec(E.baseline[opp][wi]) : null, z = 1.2816;
       var f = function (c, v) { return c === 12 ? U.fmt(v, 2) : c === 13 ? U.rate(Math.min(1, v)) : U.fmt(Math.max(0, v), 0); };
       var rng = function (cv, c) { var m = cv.mu[c], s = Math.sqrt(Math.max(0, cv.va[c])); return f(c, m - z * s) + '–' + f(c, m + z * s); };
@@ -95,6 +95,6 @@
   reg('upside', { name: 'Biggest upside', ic: '🎯', cat: 'players', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Players whose good-case dynasty value (ceiling) is furthest above their expected value, on your roster or anywhere.', link: function () { return '#/values'; },
     render: function (box, o, t) {
       var E = DP.E, R = E.P.filter(function (p) { return (o.team === '*' ? (p.gm || p.DV > 1) : p.gm === t); }).map(function (p) { var r = E.dvRange(p); return { p: p, r: r, up: r.hi - p.DV }; }).sort(function (a, b) { return b.up - a.up; });
-      box.innerHTML = H.list(R.slice(0, o.n || 6).map(function (x) { return H.li(ui.plink(x.p) + ' <span class="faint small">' + Math.floor(x.p.age || 0) + 'y' + (o.team === '*' ? ' · ' + esc(x.p.gm || 'FA') : '') + '</span>', U.fmt(x.r.lo, 0) + ' / <b>' + U.fmt(x.p.DV, 1) + '</b> / ' + U.fmt(x.r.hi, 0)); }));
+      box.innerHTML = H.list(R.slice(0, o.n || 6).map(function (x) { return H.li(ui.plink(x.p) + ' <span class="faint small">' + Math.floor(x.p.age || 0) + 'y' + (o.team === '*' ? ' · ' + esc(x.p.gm ? U.teamName(x.p.gm) : 'FA') : '') + '</span>', U.fmt(x.r.lo, 0) + ' / <b>' + U.fmt(x.p.DV, 1) + '</b> / ' + U.fmt(x.r.hi, 0)); }));
     } });
 })();

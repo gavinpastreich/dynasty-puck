@@ -247,6 +247,10 @@ const parts = {
     const twin = server(s.dir, { port: PORT + 9 }); await twin.start(); const gone = await Promise.race([twin.p.gone, sleep(30000)]);
     ok(gone && /another/i.test(twin.out), 'a second server on the same folder stops itself: ' + twin.out.slice(-160)); await twin.kill();
     ok((await s.act('T1', { type: 'chat', text: 'still me' })).ok, '...the first one carries on'); await s.kill();
+    // the folder may hold the backups of a test held there earlier, a newer one even: never into the real auction
+    const bk = path.join(s.dir, 'backups'), T = JSON.parse(fs.readFileSync(path.join(bk, f1), 'utf8')); T.settings.test = true; fs.writeFileSync(path.join(bk, 'auction-2099-01-01T00-00-00-v9.json'), JSON.stringify(T));
+    ok(s.run('--restore', 'auction-2099-01-01T00-00-00-v9.json') !== 0 && /test auction/.test(s.said), 'a test auction\'s backup is refused in the real one: ' + s.said.slice(0, 140));
+    ok(s.run('--restore', 'latest') === 0 && !/2099/.test(s.said), '...and "latest" takes the latest real one: ' + s.said.slice(0, 140));
   },
   // ---------------------------------------------------------------- the machine's clock, a frozen machine
   async clock() {

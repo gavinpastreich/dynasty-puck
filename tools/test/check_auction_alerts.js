@@ -383,14 +383,23 @@ function setupDoc() {
   ok(!bodies('calls', k0).some((b) => /Your turn/.test(b)), 'handed the turn while it is paused: nothing yet');
   await act(su3.token, { type: 'cm.resume' }); await until(() => bodies('calls', k0).some((b) => /Your turn/.test(b)));
   ok(bodies('calls', k0).filter((b) => /^🎯 Your turn to nominate, by /.test(b)).length === 1 && !bodies('allmade', k0).some((b) => /Your turn/.test(b)), 'the auction runs again: ROO, on the clock, hears it is its turn: ' + bodies('calls', k0).join(' | '));
-  // ---- an alerts.json that can't be read: kept aside, never written over
+  // ---- an alerts.json that can't be read: kept aside, never written over; the copy in backups/ takes its place
   await kill();
-  fs.writeFileSync(path.join(DIR, 'alerts.json'), '{"teams": {"ROO": {"web": [');
+  const AF = path.join(DIR, 'alerts.json'), CP = path.join(DIR, 'backups', 'alerts-copy.json'), teams0 = JSON.stringify(JSON.parse(fs.readFileSync(AF, 'utf8')).teams);
+  ok(fs.readFileSync(CP, 'utf8') === fs.readFileSync(AF, 'utf8') && (fs.statSync(CP).mode & 0o077) === 0, 'the backups folder has a copy of alerts.json, private to the server');
+  fs.writeFileSync(AF, '{"teams": {"ROO": {"web": [');
   await start();
-  const bad = fs.readdirSync(DIR).filter((f) => /^alerts\.json\.bad-/.test(f));
+  const bads = () => fs.readdirSync(DIR).filter((f) => /^alerts\.json\.bad-/.test(f)), bad = bads();
   ok(bad.length === 1 && fs.readFileSync(path.join(DIR, bad[0]), 'utf8').startsWith('{"teams"') && /alerts\.json could not be read/.test(out), 'an alerts.json that can\'t be read is kept as ' + bad[0] + ' and the server starts');
   v = await al(roo4);
-  ok(v.status === 200 && v.web.avail && v.web.key !== keyOld, '... with alerts working (a new key: devices turn alerts on again)');
+  ok(v.web.key === keyOld && JSON.stringify(JSON.parse(fs.readFileSync(CP, 'utf8')).teams) === teams0, '... from the copy: the same key, devices and lists');
+  // the machine is lost and only the backups folder is left
+  await kill(); fs.unlinkSync(AF); await start(); v = await al(roo4);
+  ok(v.web.key === keyOld && /taken from backups/.test(out), 'only the backups left: the alerts are back too');
+  ok(!(await call('GET', '/api/backups', su3.token)).backups.some((b) => /copy/.test(b.file)), '... and the copy isn\'t offered as an auction to go back to');
+  // neither can be read: a new start
+  await kill(); fs.writeFileSync(AF, '{'); fs.writeFileSync(CP, '{'); await start(); v = await al(roo4);
+  ok(v.status === 200 && v.web.avail && v.web.key !== keyOld && bads().length === 2 && /No copy of the alerts either/.test(out), 'the copy can\'t be read either: alerts work, with a new key (devices turn alerts on again)');
   ok(!got.some((x) => x.why.length), 'every push the server sent passed the push service\'s checks' + (got.filter((x) => x.why.length).map((x) => ' ' + x.name + ': ' + x.why.join(',')).join('')));
   await kill(); PS.close(); MS.close();
   console.log((fail ? '❌' : '✅') + ' auction alerts: ' + pass + ' checks passed, ' + fail + ' failed');
