@@ -225,6 +225,10 @@ under that country, marked out. As of 2026-12-22 all ten countries are in: Canad
 Slovakia final, the rest camp lists. Replace each camp list with the final one when it's named (Germany was due Dec 21,
 not published by Dec 22; Switzerland Dec 23, USA and Finland by Dec 24, Latvia Dec 25). The nightly build copies the file into `data/research.js`.
 
+During the tournament there is one thing to add by hand: when the playoff pairings are set, give each game under
+`"playoffs"` its two countries, e.g. `"a": "CAN", "b": "FIN"`. The page then lists who plays in it, and a missed night
+can still be split by day. The day-by-day lines (`tools/research/wjc_log.py`) come from the nightly by themselves.
+
 ## Commissioner Checks page
 
 **Commissioner Checks** (in the About group) puts the rule watch in one place: teams over the cap or the 23-player Active +
