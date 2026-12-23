@@ -1086,7 +1086,7 @@ nav.side .hub.fxhub { margin-top: 10px; border-top: 1px solid var(--line2); padd
 nav.side .hub.fxhub .hubl { line-height: 1.25; min-width: 0; }
 nav.side .hub.fxhub .fxlab { display: block; min-width: 0; }
 nav.side .hub.fxhub .fxnew { display: table; margin: 3px 0 0; }
-.fxnew { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 4px; font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--on-bg); color: var(--accent); box-shadow: inset 0 0 0 1px var(--on-line); vertical-align: 1px; }
+.fxnew { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 4px; font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--on-bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--on-line); vertical-align: 1px; }
 .fxbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 14px; margin: 0 0 14px; border-radius: var(--radius);
   background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 16%, var(--card)), color-mix(in srgb, var(--accent2) 14%, var(--card))); border: 1px solid var(--line2); }
 .fxbrand { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -1666,24 +1666,25 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 
 /* Auction room (pages-auctionroom.js): the league's own live auction */
 .linkbtn { background: none; border: 0; padding: 0; color: var(--link); cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
-.aur { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+.aur { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--gap); align-items: start; }
 .aur-side { display: grid; gap: 12px; position: sticky; top: 60px; max-height: calc(100vh - 76px); overflow: auto; overscroll-behavior: contain; }
 .aur-side .card { margin: 0; }
 .aur-side h2 { margin-top: 0; }
-.aur-h { font-size: 1.05rem; margin: 6px 0 8px; }
-.aur-h3 { font-size: .9rem; margin: 12px 0 6px; color: var(--ink2); }
-.aur-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; font-size: .9rem; }
+.page-head h1:focus-visible { outline: none; } /* it takes the focus so a screen reader says the page's name; it isn't a control */
+.aur-h { font-size: var(--fs-lg); margin: 6px 0 8px; }
+.aur-h3 { font-size: var(--fs-md); margin: 12px 0 6px; color: var(--ink2); }
+.aur-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; font-size: var(--fs-md); }
 .aur-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); flex: none; }
 .aur-dot.good { background: var(--good); box-shadow: 0 0 0 3px var(--good-bg); }
 .aur-dot.bad { background: var(--bad); } .aur-dot.info { background: var(--link); }
-.aur-conn { color: var(--muted); }
+.aur-conn { color: var(--muted); max-width: calc(100% - 26px); }
 .aur-st { margin-left: auto; }
-.aur-me { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 12px; margin: 0 0 12px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line2); font-size: .9rem; }
+.aur-me { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 12px; margin: 0 0 var(--gap); border-radius: var(--radius); background: var(--card); border: 1px solid var(--line2); font-size: var(--fs-md); }
 .aur-me > a.btn { margin-left: auto; }
-.aur-filter .btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.aur-filter .btn.on { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
 .aur-filter .grow { flex: 1; }
 .aur-lots { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; margin-bottom: 14px; }
-.aur-lot { background: var(--card); border: 1px solid var(--line2); border-left: 5px solid var(--tc); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.aur-lot { background: var(--card); border: 1px solid var(--line2); border-left: 5px solid var(--tc); border-radius: var(--r-lg); padding: 10px 12px; min-width: 0; }
 .aur-lot.lead { box-shadow: 0 0 0 1px var(--good) inset; }
 .aur-lot.watch { box-shadow: 0 0 0 1px var(--warn) inset; }
 .aur-lh { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; }
@@ -1692,7 +1693,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-clk { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .aur-clk.soon { color: var(--warn); } .aur-clk.now { color: var(--bad); } .aur-clk.paused { color: var(--muted); font-weight: 600; }
 .aur-lb { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0; align-items: flex-end; }
-.aur-bid { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.aur-bid { font-size: var(--fs-2xl); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .aur-terms { text-align: right; }
 .aur-act { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .aur-quick { min-height: 40px; }
@@ -1706,14 +1707,14 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-ent { border-top: 1px solid var(--line2); padding: 6px 0; }
 .aur-ent summary { cursor: pointer; min-height: 32px; }
 .aur-tk { display: inline-flex; min-width: 40px; min-height: 32px; align-items: center; justify-content: center; }
-.aur-est { display: block; font-size: 1.1rem; margin-bottom: 4px; }
+.aur-est { display: block; font-size: var(--fs-xl); margin-bottom: 4px; }
 .aur-pb { display: flex; gap: 4px; flex: none; }
 #aur-nom input[type=search] { width: 100%; }
-.aur-feed { list-style: none; margin: 8px 0; padding: 0; font-size: .85rem; max-height: 420px; overflow: auto; }
+.aur-feed { list-style: none; margin: 8px 0; padding: 0; font-size: var(--fs-sm); max-height: 420px; overflow: auto; }
 .aur-feed-l { max-height: none; }
 .aur-feed li { padding: 4px 0; border-top: 1px solid var(--line2); overflow-wrap: anywhere; }
 .aur-feed li.k-chat .aur-msg { color: var(--ink); }
-.aur-feed li.k-note { background: var(--info-bg); padding: 4px 6px; border-radius: 6px; }
+.aur-feed li.k-note { background: var(--info-bg); padding: 4px 6px; border-radius: var(--r-sm); }
 .aur-feed li.k-sold { font-weight: 600; }
 .aur-feed li.undone, tr.aur-undone td { text-decoration: line-through; opacity: .6; }
 .aur-feed .tbadge { vertical-align: -3px; margin-right: 4px; }
@@ -1722,17 +1723,17 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-sold li:first-child, .aur-pl li:first-child { border-top: 0; }
 .aur-chat { display: flex; gap: 6px; margin: 8px 0; }
 .aur-chat input { flex: 1; min-width: 0; }
-.aur-form { display: grid; gap: 8px; }
-.aur-form label { display: grid; gap: 3px; font-size: .85rem; color: var(--muted); }
+.aur-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .aur-form > *, .aur-setg > * { min-width: 0; }
+.aur-form label { display: grid; gap: 3px; font-size: var(--fs-sm); color: var(--muted); }
 .aur-form label:has(> input[type=checkbox]) { display: flex; align-items: center; gap: 6px; color: var(--ink2); }
 .aur-form input[type=text], .aur-form input[type=url], .aur-form input[type=password], .aur-form input[type=search], .aur-form select { width: 100%; }
 .aur-form p { margin: 4px 0 0; }
 .aur-setg { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; align-items: end; }
-#aur-bands input, .aur-rows input { width: 80px; }
+.aur-rows input { width: 80px; }
 .aur-form .aur-rows input[type=text], .aur-form .aur-rows input[type=number], .aur-form .aur-tedit input[type=text] { width: 84px; }
 .aur-form .aur-tedit input[type=text] { text-align: right; }
 .aur-rows { width: auto; }
-.aur-sec { min-width: 0; border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; }
+.aur-sec { min-width: 0; border: 1px solid var(--line2); border-radius: var(--r-md); padding: 8px 10px; }
 .aur-sec > summary { cursor: pointer; padding: 2px 0; }
 .aur-sec[open] > summary { margin-bottom: 8px; }
 .aur-form label[hidden] { display: none; }
@@ -1754,7 +1755,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-ob { display: inline-flex; gap: 2px; margin-left: 8px; }
 .aur-tedit input { width: 76px; text-align: right; }
 .aur-tbtn { white-space: nowrap; }
-.aur-pw { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.05rem; letter-spacing: .04em; user-select: all; }
+.aur-pw { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-lg); letter-spacing: .04em; user-select: all; }
 .aur-rules { margin: 0; padding-left: 18px; }
 .aur-rules li { margin: 4px 0; }
 .aur-turn { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
@@ -1765,7 +1766,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
   .aur-side { position: static; max-height: none; overflow: visible; }
 }
 @media (max-width: 600px) {
-  .aur-me { gap: 4px 12px; font-size: .85rem; }
+  .aur-me { gap: 4px 12px; font-size: var(--fs-sm); }
   .aur-me > a.btn { margin-left: 0; }
   .aur-lots { grid-template-columns: minmax(0, 1fr); }
   .aur-st { margin-left: 0; }
@@ -1773,23 +1774,23 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
   .aur-f input { min-height: 40px; }
 }
 /* the 🔔 Alerts window */
-.aur-alh { font-size: 1rem; margin: 16px 0 4px; }
-.aur-alk { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-size: .9rem; color: var(--ink); }
+.aur-alh { font-size: var(--fs-lg); margin: 16px 0 4px; }
+.aur-alk { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-size: var(--fs-md); color: var(--ink); }
 .aur-alk input { margin-top: 3px; flex: none; }
 /* iPhones zoom the page into any field under 16 px when it's tapped, and an auction room that zooms on every bid is unusable */
 @media (max-width: 600px) { body.aurapp input:not([type=checkbox]):not([type=radio]), body.aurapp select, body.aurapp textarea { font-size: 16px; } }
 /* ★ my list in the auction room: a star by each player (on a lot, in Nominate, under My team); a 36 px target */
-.aur-star { background: none; border: 0; padding: 0 4px 0 0; margin: -2px 2px -2px -2px; min-width: 32px; min-height: 28px; font-size: 1.15rem; line-height: 1; color: var(--muted); cursor: pointer; vertical-align: middle; }
+.aur-star { background: none; border: 0; padding: 0 4px 0 0; margin: -2px 2px -2px -2px; min-width: 32px; min-height: 28px; font-size: var(--fs-xl); line-height: 1; color: var(--muted); cursor: pointer; vertical-align: middle; }
 .aur-star[aria-pressed=true] { color: var(--warn); }
 .aur-star:hover { color: var(--warn); }
 .aur-want li { align-items: center; }
 /* contract calls, the nomination queue, times with a unit */
 .aur-calls { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 10px; }
-.aur-call { border: 1px solid var(--line2); border-left: 4px solid var(--good); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.aur-call { border: 1px solid var(--line2); border-left: 4px solid var(--good); border-radius: var(--r-lg); padding: 10px 12px; min-width: 0; }
 .aur-call.todo { border-left-color: var(--warn); }
 .aur-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 6px; }
 .aur-opts .btn { min-height: 36px; font-variant-numeric: tabular-nums; }
-.aur-opts .btn.on, .aur-pb .btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.aur-opts .btn.on, .aur-pb .btn.on { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
 .aur-ql { counter-reset: q; }
 .aur-ql li { counter-increment: q; }
 .aur-ql .aur-pn::before { content: counter(q) ". "; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -1805,8 +1806,8 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-ckl { margin: 8px 0; }
 #aur-mk > * + *, #aur-cm > * + *, #aur-cxm > .card, #aur-cxc > .card, #aur-cxl > .card { margin-top: 14px; }
 .aur-mb { white-space: nowrap; }
-.aur-mb .btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-#aur-pxt { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
+.aur-mb .btn.on { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
+#aur-pxt { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-sm); }
 .aur-pl1 .plink { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 3px; }
 .aur-pl1 .plink:hover { color: var(--link); }
 .aur-star + .aur-pl1 { display: inline-block; max-width: calc(100% - 40px); vertical-align: middle; } /* a long name wraps beside its star, not under it */
@@ -1831,7 +1832,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .bd-side li { display: flex; gap: 6px; align-items: baseline; } .bd-side li b { min-width: 0; overflow-wrap: anywhere; } .bd-side li span:last-child { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink2); }
 .bd-side table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } .bd-side th, .bd-side td { text-align: right; padding: 3px 4px; border-bottom: 1px solid var(--line2); } .bd-side th { color: var(--muted); font-weight: 600; } .bd-side th:first-child, .bd-side td:first-child { text-align: left; } .bd-side tr.on td { background: var(--warn-bg); }
 @container (max-width: 760px) { .bd-main { grid-template-columns: minmax(0, 1fr); } .bd-lots, .bd-lots[data-n="2"], .bd-lots[data-n="3"], .bd-lots[data-n="4"] { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); } }
-@media (max-width: 600px) { .aur-mb { white-space: normal; width: 92px; } .aur-mb .btn { width: 84px; margin: 2px 0; } .aur-calls { grid-template-columns: minmax(0, 1fr); } .aur-opts .btn { min-height: 40px; } #aur-nom .aur-pl li { flex-wrap: wrap; } #aur-nom .aur-pl .aur-pn { flex: 1 1 100%; } }
+@media (max-width: 600px) { .aur-mb { white-space: normal; width: 72px; } .aur-mb .btn { width: 72px; padding-left: 4px; padding-right: 4px; margin: 2px 0; } .aurapp .t td, .aurapp .t th { padding-left: 6px; padding-right: 6px; } .aurapp .t .aur-mb { padding-left: 0; padding-right: 0; } .aurapp .t.aur-rows th, .aurapp .t.aur-rows td { padding-left: 2px; padding-right: 2px; } .aur-form .aur-rows input[type=text], .aur-form .aur-rows input[type=number] { width: 72px; } .aur-calls { grid-template-columns: minmax(0, 1fr); } .aur-opts .btn { min-height: 40px; } #aur-nom .aur-pl li { flex-wrap: wrap; } #aur-nom .aur-pl .aur-pn { flex: 1 1 100%; } }
 /* touch screens: the dashboard's quick links under the team card (19px) and the "New on the site" Open links (16px)
    are at least 32px tall to tap (sixth HQ usability test) */
 @media (pointer: coarse) {
@@ -1862,18 +1863,39 @@ tr.cutline td { border-bottom: 2px solid var(--accent); }
 .ds-keep .chip.on { border-color: var(--accent); color: var(--ink); text-decoration: line-through; }
 
 /* trying the auction room: the test bar, the checklist, reports */
-.aur-test { margin: 0 0 8px; }
+.aur-test { margin: 0 0 10px; padding: 8px 14px; font-size: var(--fs-sm); }
 .aur-try { margin: 0; }
-.aur-try summary { cursor: pointer; min-height: 28px; }
-.aur-try ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
-.aur-try label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; min-height: 28px; }
+.aur-try > summary { cursor: pointer; min-height: var(--ctl); display: flex; align-items: center; gap: 8px; list-style: none; } .aur-try > summary::-webkit-details-marker { display: none; }
+.aur-try > summary::after { content: '▸'; margin-left: auto; color: var(--muted); } .aur-try[open] > summary::after { content: '▾'; } .aur-try > summary .gi, .aur-test > .gi { color: var(--accent); }
+.aur-try ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 2px; }
+.aur-try label { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; min-height: var(--ctl); padding: 4px 0; }
 .aur-try input { margin-top: 3px; }
-.aur-why { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; gap: 6px; margin: 0 0 10px; }
+.aur-why { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 8px 12px; display: grid; gap: 6px; margin: 0 0 10px; }
 .aur-why legend { padding: 0 6px; font-weight: 600; }
 .aur-form .aur-why label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }
 .aur-form .aur-why input { width: auto; margin: 3px 0 0; }
 .aur-rept { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
 .aur-reps { max-height: 420px; overflow: auto; }
+/* the auction's pages on a phone: your team's numbers as a small grid with its buttons beside the name, the filters on one line
+   that swipes (Alerts stays in reach), and every control tall enough to tap */
+#aur-bar > .small.muted { margin: 0 0 var(--gap); } .linkbtn { text-align: left; } .aur-adm .tbadge:not(.teamchip > .tbadge) { margin-right: 4px; }
+.aurapp :where(#main) :where(div:not(.grid, .aur, .aur-side, .aur-calls, .aur-lots)) > .card + .card, .aurapp :where(#main, #main > div) > [id^=aur-]:has(> .card) ~ .card, .aurapp :where(#main, #main > div) > :has(> .card) + [id^=aur-] > .card:first-child, .aurapp :where(#main, #main > div) > .card + [id^=aur-] > .card:first-child { margin-top: var(--gap); }
+.aur-sec > summary, .aur-ent > summary { min-height: 28px; }
+@media (pointer: coarse) {
+  .aur-form label:has(> input[type=checkbox]), .aur-form label:has(> input[type=radio]) { min-height: 40px; }
+  .aur-star { position: relative; } .aur-star::after { content: ''; position: absolute; left: -4px; top: 50%; width: 40px; height: 40px; transform: translateY(-50%); }
+  .aurapp .linkbtn { position: relative; } .aurapp td .linkbtn::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
+  .aur-sec > summary, .aur-ent > summary { min-height: 40px; padding: 9px 0; } button.chip { min-height: 36px; padding: 1px 12px; position: relative; } button.chip::after { content: ''; position: absolute; inset: -2px 0; height: 40px; }
+  .livebtn { min-width: 34px; justify-content: center; }
+}
+@media (max-width: 600px) {
+  .aur-me { gap: 8px 12px; padding: 10px 12px 12px; } .aur-me > :first-child { flex: 1 1 120px; min-width: 0; } .aur-me > a.btn { order: 1; } .aur-me::after { content: ''; order: 2; flex: 0 0 100%; margin-top: -8px; }
+  .aur-me > span:not(:first-child) { order: 3; flex: 1 1 26%; min-width: 0; font-size: var(--fs-sm); align-self: flex-end; } .aur-me > span:not(:first-child) > .faint:first-child { display: block; font-size: var(--fs-xs); } .aur-me > span:not(:first-child) > b { font-size: var(--fs-md); }
+  .aur-filter { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 0 0 0 16px; } .aur-filter > .btn { flex: none; } .aur-filter > .small.muted, .aur-filter > .grow { display: none; }
+  .aur-filter > [data-act] { position: sticky; right: 16px; margin-right: 16px; background: var(--bg); box-shadow: -10px 0 10px var(--bg), 16px 0 0 var(--bg); }
+  .aur-adm .controls > .btn { flex: 1 1 40%; } .aur-calls + .controls { margin-top: var(--gap); }
+  .aurapp .t th { white-space: normal; } .aurapp .t td:first-child { min-width: 118px; }
+}
 /* ---------- the Style guide page (assets/js/pages-style.js): the only styles that are its own */
 .sg { margin-bottom: var(--s-5); } .sg > h2 { margin-bottom: 2px; } .sg > .hint { color: var(--muted); font-size: var(--fs-sm); margin: 0 0 var(--s-2); }
 .sg-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); } .sg-pane { color: var(--ink); min-width: 0; margin: 0; }

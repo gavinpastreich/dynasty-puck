@@ -49,7 +49,7 @@
     if (v.status !== 'setup') all.forEach(function (x) { if (d[x.k] === undefined && x.done && x.done(v, me)) { mark(x.k, true); d[x.k] = 1; } });
     var n = all.filter(function (x) { return d[x.k]; }).length, left = n < all.length;
     var row = function (x) { return '<li><label><input type="checkbox" data-try="' + x.k + '"' + (d[x.k] ? ' checked' : '') + '> <span' + (d[x.k] ? ' class="muted"' : '') + '><b>' + esc(x.t) + '.</b> <span class="small muted">' + esc(x.w) + '</span></span></label></li>'; };
-    return '<details class="card aur-try"' + (U.store.get('aur_tryopen', left) ? ' open' : '') + '><summary><b>🧪 Things to try</b> <span class="muted small">' + (left ? n + ' of ' + all.length + ' done' : 'all done, thank you') + '</span></summary><ul>' + L.me.map(row).join('') + '</ul>' +
+    return '<details class="card aur-try"' + (U.store.get('aur_tryopen', left) ? ' open' : '') + '><summary>' + ui.icon('flask') + '<b>Things to try</b> <span class="muted small">' + (left ? n + ' of ' + all.length + ' done' : 'all done, thank you') + '</span></summary><ul>' + L.me.map(row).join('') + '</ul>' +
       (L.cm.length ? '<p class="small muted">For the commissioner:</p><ul>' + L.cm.map(row).join('') + '</ul>' : '') +
       '<p class="small muted">Most tick themselves when it happens.' + (srv ? ' Anything odd or annoying: <button type="button" class="btn sm" data-report="1">Report a problem</button>' : '') + '</p></details>';
   };
@@ -71,7 +71,7 @@
   AU.testBar = function (v) {
     if (!v.settings.test) return '';
     var b = v.bots || [], n = v.teams.length - b.length;
-    return '<div class="callout info aur-test"><b>🧪 Test auction.</b> Nothing here counts.' +
+    return '<div class="callout info aur-test">' + ui.icon('flask') + ' <b>Test auction.</b> Nothing here counts.' +
       (v.settings.bots ? ' ' + (n ? n + ' of ' + v.teams.length + ' teams signed in' : 'Nobody has signed in as a team yet') + (b.length ? '; <span title="' + esc(listNames(b)) + '">the computer plays the other' + (b.length === 1 ? '' : ' ' + b.length) + '</span>' : '') + '.' : '') + '</div>';
   };
 
@@ -96,7 +96,7 @@
   AU.testCard = function (v) {
     if (!v.settings.test || AU.conn.mode !== 'server') return '';
     var b = v.bots || [];
-    return '<div class="card"><h2>🧪 This test</h2><p class="small">' + (v.settings.bots ? (b.length ? 'The computer plays <b>' + esc(listNames(b)) + '</b> until someone signs in.' : 'Every team is signed in: the computer plays none.') : 'Only people play: a team nobody signs in to does nothing.') + '</p>' +
+    return '<div class="card"><h2>This test</h2><p class="small">' + (v.settings.bots ? (b.length ? 'The computer plays <b>' + esc(listNames(b)) + '</b> until someone signs in.' : 'Every team is signed in: the computer plays none.') : 'Only people play: a team nobody signs in to does nothing.') + '</p>' +
       '<div class="controls"><button type="button" class="btn sm" data-test="bots">' + (v.settings.bots ? 'Stop the computer\'s teams' : 'Let the computer play the empty teams') + '</button><button type="button" class="btn sm" data-test="reset">↺ Start the test over</button></div>' +
       '<p class="small muted">Starting over puts every player and every budget back and keeps the settings, the passwords and everyone\'s sign-in.</p></div>';
   };
