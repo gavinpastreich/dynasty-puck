@@ -142,7 +142,9 @@
     document.head.appendChild(s);
   };
   DP.qcHtml = function (Q) {
-    var when = new Date(Q.at + ':00Z'), all = Q.checks.every(function (c) { return c.n && c.ok === c.n && !c.skip; });
+    // the contract sheet is the third source: a contract type it has otherwise than Fantrax is no match either
+    var cl = DP.typeClash ? DP.typeClash() : [], nSheet = DP.E.P.filter(function (p) { return p.gm && p.c && p.c.src === 'sheet'; }).length;
+    var when = new Date(Q.at + ':00Z'), all = !cl.length && Q.checks.every(function (c) { return c.n && c.ok === c.n && !c.skip; });
     var what = { standings: 'teams', rosters: 'rosters', nhl: 'owned players' };
     var h = '<h2>Do the numbers match? ' + (all ? '<span class="badge good">all match</span>' : '<span class="badge warn">needs a look</span>') + '</h2><div class="hint">Every night, after the update, the site\'s numbers are compared with Fantrax and the NHL once more' +
       (isNaN(when) ? '' : ' (last check ' + esc(U.leagueTime(when, { month: 'short', day: 'numeric' }))) +
@@ -152,7 +154,8 @@
       return '<li><span class="' + (good ? 'good' : 'bad') + '">' + (good ? '✓' : '✗') + '</span> <span><b>' + esc(c.label) + '</b>: ' + c.ok + ' of ' + c.n + ' ' + (what[c.k] || '') + ' match the ' + esc(c.src) +
         (c.skip ? ' <span class="muted">(' + c.skip + ' couldn\'t be checked: no answer from the source)</span>' : '') +
         (c.bad.length ? '<br>' + c.bad.slice(0, 8).map(function (b) { return esc(b.who) + ': site ' + esc(b.site || '–') + ', source ' + esc(b.src || '–'); }).join('<br>') : '') + '</span></li>';
-    }).join('') + '</ul>';
+    }).join('') + (nSheet ? '<li><span class="' + (cl.length ? 'bad' : 'good') + '">' + (cl.length ? '✗' : '✓') + '</span> <span><b>Contract types</b>: ' + (nSheet - cl.length) + ' of ' + nSheet + ' contracts have the same type on Fantrax and on the contract sheet' +
+      cl.map(function (x) { return '<br>' + ui.plink(x.p) + ' (' + esc(U.teamName(x.p.gm)) + '): ' + esc(x.t); }).join('') + (cl.length ? '<br><span class="muted">The site follows Fantrax. The commissioner has this on <a href="#/commish">Commissioner Checks</a>.</span>' : '') + '</span></li>' : '') + '</ul>';
     return h + '<p class="small muted">A player\'s season totals are added up again from his NHL game log, which is another list than the one the totals come from.</p>';
   };
 

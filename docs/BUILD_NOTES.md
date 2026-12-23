@@ -3938,3 +3938,8 @@ Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the s
 - **The Weekly's preview names everybody a side misses.** `DP.missing(t, wi)` (pages-extras.js): players `E.injuredOut` counts out who would be in the
   team's best lineup that week if healthy, best first, starters and IR alike. It went by season WAR over 2, which named 3 of the 16 for week 14. The
   pointer to Commissioner Checks (the goalie risk of the goalies actually set) is once under the cards, not in the text for the chat.
+- **Commissioner Checks, "This week".** Healthy players in an IR slot are a line and a message for each team (they were one line without a message, left
+  out of "Copy for the chat"). A team that is under the cap only while somebody is on IR gets a note, not a violation: the amount is
+  `E.capWithIR(t).low`, the Trade Deadline's "with IR back". A contract type that Fantrax and the contract sheet have differently
+  (`DP.typeClash()` in pages-cap.js, from the build's `p.c.sct`) is in the list too, and Data & Updates counts it as a fourth check beside the
+  nightly three (`DP.qcHtml`), so it no longer says "all match" while Commissioner Checks names one.
