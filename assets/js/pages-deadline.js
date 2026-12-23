@@ -75,7 +75,7 @@
       // rental fit the tightest buyer. HQ usability test); otherwise one line under the table
       var fitN = function (p) { return contenders.filter(function (t) { return E.teamCap(t)[0].space >= p.sal26; }).length; };
       var fitAll = !past && rent.length && rent.every(function (p) { return fitN(p) === contenders.length; });
-      var fitCol = fitAll || past ? [] : [{ k: 'fit', l: 'Contenders with room', cls: 'num', v: fitN, title: 'Contending or bubble teams with at least his salary in cap space right now' }];
+      var fitCol = fitAll || past ? [] : [{ k: 'fit', l: 'Buyers with room', cls: 'num', v: fitN, title: 'Contending or bubble teams with at least his salary in cap space right now' }];
       ui.table(U.qs('#dl-rent', el), {
         rows: rent, page: 20, phPage: 8, sort: past ? 'price' : 'war', csv: 'deadline-rentals.csv', empty: past ? 'No pending free agents on the other teams.' : 'No pending free agents on non-contending teams.',
         cols: htdCols(fitCol.concat(past ? [] : [
