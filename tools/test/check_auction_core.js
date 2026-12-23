@@ -1009,6 +1009,10 @@ function mkCalls(o) {
   }));
   // a sale entered at $0 still takes a spot
   S = mk(); cm(T0, { type: 'cm.team', team: 'A', spots: 0 }); cm(T0, { type: 'cm.start' }); no(go(S, T0, null, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 0 }, 1), 'a full team: a $0 sale asks first', /no open roster spot left/); cm(T0, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 0, force: 1 });
+  // ... and reopened at $0 its team leads: one that has no money for him can't take the lead for nothing (random auction 1620000), one that has leads one step up
+  S = mk(); cm(T0, { type: 'cm.team', team: 'B', budget: 50, spots: 3 }); cm(T0, { type: 'cm.start' }); cm(T0, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 0 }); cm(T0 + 1e3, { type: 'cm.unsell', lot: S.done[0].id, how: 'reopen' });
+  must(go(S, T0 + 2e3, 'B', { type: 'max', pid: 'p1', amt: 300 }), 'reopened at $0: a max from a team without the money'); eq([S.lots[0].by, S.lots[0].bid], ['A', 0], 'reopened at $0: A still leads');
+  must(go(S, T0 + 3e3, 'C', { type: 'max', pid: 'p1', amt: 300 }), 'reopened at $0: a max from a team with the money'); eq([S.lots[0].by, S.lots[0].bid], ['C', 10], 'reopened at $0: C leads, one step up');
   // open spots: a number under what the team has won asks first, unless it's better than what it had (HQ's rosters two over the limit, one dropped)
   S = mk(); cm(T0, { type: 'cm.team', team: 'A', spots: -2, force: 1 }); cm(T0, { type: 'cm.start' }); must(go(S, T0, null, { type: 'cm.team', team: 'A', spots: -1 }, 1), 'open spots: from two over to one over');
   no(go(S, T0, null, { type: 'cm.team', team: 'A', spots: -3 }, 1), 'open spots: further over asks first', /more than -3 open spots/);

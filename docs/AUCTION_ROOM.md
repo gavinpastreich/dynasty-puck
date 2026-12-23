@@ -288,6 +288,7 @@ What the room does where the rules above don't say. The league can want any of t
   - An auction that opens after the time set for it opens as usual, and the time is off (the history says so).
 - **New bid rules and the queues**: an opening bid on somebody's queue that the new rules don't take becomes the nearest lower one they do.
 - **Reopening a sale after the discount or the years were changed** is refused when he'd cost his team more than it has now.
+- **A sale entered under the minimum bid, then reopened** (a $0 one, say) goes on from that price: his team leads, and the next bid is one step more.
 - **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up; the maxes answer in the morning. Nobody can
   pass a turn either.
 - **The hometown discount** is rounded to the nearest $0.01M (half a cent up), and a bid already under the lowest salary is paid as it is.
