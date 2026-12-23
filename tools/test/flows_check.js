@@ -524,6 +524,11 @@ if (PART) (async () => {
     await page.evaluate(() => { const x = document.querySelector('.scn-b.on[data-v="1"], .scn-b[data-v="1"]'); x.click(); }); await page.waitForTimeout(300); await tap('Team'); const c = await head(); await page.reload();
     await page.waitForFunction(() => { const t = document.querySelector('#rc-line th.sorted'); return t && /^Team/.test(t.textContent.trim()); }, null, { timeout: 15000 }).catch(() => 0); const d = await head();
     ok(/^Team/.test(c) && c === d, `playoff race: sorted after the pick, the same (${c} -> ${d})`);
+    // ... and on the page Back puts back as it was, which draws no table: its tables follow the address all the same, and no table is followed twice
+    await go('values', 1500); await page.goBack(); await page.waitForFunction(() => /^#\/race/.test(location.hash) && document.querySelector('#rc-line th.sorted') && document.querySelector('.scn-b')); await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector('.scn-b[data-v="-1"]').click()); await page.waitForTimeout(300); await tap('Points'); const e = await head(), tk = await page.evaluate(() => DP.ui._tk.filter((x) => !x.el.isConnected).length); await page.reload();
+    await page.waitForFunction(() => { const t = document.querySelector('#rc-line th.sorted'); return t && /^Points/.test(t.textContent.trim()); }, null, { timeout: 15000 }).catch(() => 0); const f = await head();
+    ok(/^Points/.test(e) && e === f && !tk, `playoff race: sorted on the page Back put back, the same (${e} -> ${f}, ${tk} tables gone and still followed)`);
   }
   await go('calendar', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('.cal th.cal-d').length >= 6 && document.querySelectorAll('.cal td.cal-g').length > 20), 'weekly calendar: players by night');

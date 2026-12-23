@@ -441,7 +441,7 @@
     if (!h || h.hash === location.hash || !m || m._old || MOVING.test(current)) return;
     if (U.working(m) || performance.now() - nav.moved < 300 || wait || BUSY.test(m.textContent)) return;
     var a = document.activeElement; a = a && a !== m && m.contains(a) ? a : nav.from && m.contains(nav.from) ? nav.from : null;
-    nav.kept = nav.kept.filter(function (x) { return x.i !== h.i; }).slice(-4).concat({ i: h.i, hash: h.hash, node: m, y: nav.y, inner: nav.inner, focus: a, title: document.title, v: stampOf(), at: Date.now() });
+    nav.kept = nav.kept.filter(function (x) { return x.i !== h.i; }).slice(-4).concat({ i: h.i, hash: h.hash, node: m, y: nav.y, inner: nav.inner, focus: a, title: document.title, v: stampOf(), at: Date.now(), tk: ui._tk });
   }
   function keptPage() {
     var L = nav.kept.filter(function (x) { return x.hash === location.hash && Math.abs(x.i - nav.i) < 2; }).sort(function (a, b) { return Math.abs(a.i - nav.i) - Math.abs(b.i - nav.i); }), k = L[0];
@@ -609,7 +609,7 @@
     // the fantasy app's pages get phone-sized tap targets and their own menu (app.css body.fxapp)
     document.body.classList.toggle('fxapp', /^app(-|$)/.test(route));
     document.body.classList.toggle('aurapp', /^auction-/.test(route));
-    tabbar(route); ui._tn = 0; ui._tk = [];
+    tabbar(route); ui._tn = 0; ui._tk = k ? k.tk : [];
     // a fresh <main> each render: pages attach click handlers to it, and a reused node would stack them
     // (one click firing several times, e.g. a Mock Draft pick taken twice) and leak them onto other pages
     var old = U.qs('#main'), main = k ? k.node : old.cloneNode(false);

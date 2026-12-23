@@ -313,7 +313,7 @@
   ui.tablesTo = function (was) {
     var T = ui._tstate, now = location.hash; if (was === now) return;
     Object.keys(T).forEach(function (k) { if (k.indexOf(was + '|') === 0) T[now + k.slice(was.length)] = T[k]; });
-    ui._tk.forEach(function (f) { f(was, now); });
+    ui._tk.forEach(function (x) { x.to(was, now); });
   };
   // cols: [{k, l, v(row)->sort value, f(row)->html, cls, title, csv(row), ph: next to the name on a phone, off: starts hidden,
   // lead: the name column when it isn't the first one}]. k is how a manager's own choice of columns finds the column again
@@ -344,7 +344,9 @@
     // the page address plus the table's id (or its place on the page); app.js sets ui.restore only while re-rendering for Back/Forward.
     var DEF = { sort: st.sort, desc: st.desc, f: Object.assign({}, st.f) }, n0 = ui._tn = (ui._tn || 0) + 1;
     var tkey = location.hash + '|' + (el.id || n0), sig = all.map(function (c) { return c.k; }).sort().join(','), old = ((ui.restore || ui._again && !ui._again[tkey]) && ui._tstate[tkey]) || o.state;   // o.state: a state from api.state() to start from (a page redrawn with a new setting)
-    ui._tk.push(function (was, now) { if (tkey.indexOf(was + '|') === 0) tkey = now + tkey.slice(was.length); });
+    // (one entry a table: drawn again into its place, or gone from the page, the one before goes, with the rows it held)
+    ui._tk = ui._tk.filter(function (x) { x.on = x.on || x.el.isConnected; return x.el !== el && (x.el.isConnected || !x.on); });
+    ui._tk.push({ el: el, to: function (was, now) { if (tkey.indexOf(was + '|') === 0) tkey = now + tkey.slice(was.length); } });
     // drawn again into the same place with the same columns and order (a new week, data that came late): what was typed and picked stays
     var pv = el._table; if (!old && pv && pv.o0 === sig + '|' + o.sort + '|' + o.desc) old = pv.state();
     // (as it was left, but a column still has to come: the state waits for the drawing that has it)
