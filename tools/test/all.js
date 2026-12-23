@@ -39,6 +39,7 @@ const G = {
     'notes_check', 'deals_check', 'folds_check',
     'mycats_check', 'words_check', 'answers_check', 'tradenext_check',
     'tradepages_check',
+    'tradelate_check',
     'trylineup_check',
     'settings_check',
     'moved_check',
