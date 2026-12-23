@@ -234,7 +234,7 @@ Added December 23, 09:30 UTC, from the helpers' own lists of what they'd do next
 
 ## 13. The next round
 
-Added December 23, 11:00 UTC: what the last helpers and the pass over every page by eye left behind.
+Added December 23, 10:40 UTC: what the last helpers and the pass over every page by eye left behind.
 
 | # | Job | Why | Size |
 |---|---|---|---|
@@ -297,7 +297,7 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
-- **Dec 23, 11:00**
+- **Dec 23, 10:40**
   - *Auction:* three made-up strangers with only the invitation played an evening on phones, and what they stumbled over is fixed: news stopped after a test was
     started over, a lost password handed the team to the computer, a pause read "closing". The quick guide is on the site. "Things to try" starts above the players on a
     phone. A $1.0M win with a hometown discount costs $0.9M, as last summer and as on HQ's other pages (the room said $1.0M). Two more league questions: 19 and 20.
