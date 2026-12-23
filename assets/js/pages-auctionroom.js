@@ -1804,10 +1804,10 @@
             '<input type="search" id="aur-fq" placeholder="Player" aria-label="Filter by player">';
           var fk = U.qs('#aur-fk', el); fk.value = f.kind; if (!fk.value) fk.value = f.kind = 'bids';
         }
-        var BIDS = { open: 1, bid: 1, auto: 1, cm: 1, sold: 1, unsold: 1, reopen: 1, undo: 1, void: 1 }, ql = f.q.toLowerCase();
+        var BIDS = { open: 1, bid: 1, auto: 1, cm: 1, sold: 1, unsold: 1, reopen: 1, undo: 1, void: 1 }, ql = DP.jumpNorm(f.q);
         var rows = AU.log.filter(function (e) {
           if (f.team && e.t !== f.team) return false;
-          if (ql && !(e.p && (e.n || pn(e.p)).toLowerCase().indexOf(ql) >= 0)) return false;
+          if (ql && !(e.p && nameKey(e.n || pn(e.p)).indexOf(ql) >= 0)) return false;
           if (f.kind === 'bids') return BIDS[e.k];
           if (f.kind === 'sales') return e.k === 'sold' || e.k === 'unsold';
           if (f.kind === 'calls') return e.k === 'call';
@@ -2619,8 +2619,8 @@
   }
   // ---------------- pool search (the pool editor and the assign form)
   function poolSearch(inp) {
-    var q = inp.value.trim().toLowerCase(), S = AU.state(); if (!S) return;
-    var hits = Object.keys(AU.pool).map(function (pid) { return AU.pool[pid]; }).filter(function (p) { return q && p.n.toLowerCase().indexOf(q) >= 0; }).sort(function (a, b) { return (b.v || 0) - (a.v || 0); }).slice(0, 12);
+    var q = DP.jumpNorm(inp.value), S = AU.state(); if (!S) return;
+    var hits = Object.keys(AU.pool).map(function (pid) { return AU.pool[pid]; }).filter(function (p) { return q && nameKey(p.n).indexOf(q) >= 0; }).sort(function (a, b) { return (b.v || 0) - (a.v || 0); }).slice(0, 12);
     if (inp.id === 'aur-aq') {
       var sel = U.qs('#aur-assign [name=pid]');
       sel.innerHTML = hits.length ? hits.map(function (p) { var st = A.available(S, p.id) ? '' : A.sale(S, p.id) ? ' (sold)' : A.openLot(S, p.id) ? ' (up now)' : ' (out of the pool)'; return '<option value="' + esc(p.id) + '">' + esc(p.n + ' · ' + (p.pos || '') + ' ' + (p.nhl || '') + st) + '</option>'; }).join('') : '<option value="">No match</option>';
@@ -2628,7 +2628,7 @@
     }
     var box = U.qs('#aur-pr'), E = DP.E, inPool = {};
     hits.forEach(function (p) { inPool[p.id] = 1; });
-    var extra = q.length > 2 && E ? E.P.filter(function (p) { return !AU.pool[String(p.id)] && p.n.toLowerCase().indexOf(q) >= 0; }).slice(0, 6) : [];
+    var extra = q.length > 2 && E ? E.P.filter(function (p) { return !AU.pool[String(p.id)] && nameKey(p.n).indexOf(q) >= 0; }).slice(0, 6) : [];
     box.innerHTML = '<ul class="aur-adm">' + hits.map(function (p) {
       var st = A.sale(S, p.id) ? 'sold' : A.openLot(S, p.id) ? 'up now' : p.out ? 'out of the pool' : 'available';
       return '<li><div><b>' + esc(p.n) + '</b> <span class="faint small">' + pline(p.id) + ' · ' + st + (p.htd ? ' · hometown discount: ' + esc(tname(p.htd)) : '') + '</span></div><div class="controls">' +
