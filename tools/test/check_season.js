@@ -455,6 +455,15 @@ if (V) {
     if (same && p && o.v[nD] !== null) { tot++; if (Math.abs(o.v[nD] - p.DV) < 0.011 && (o.m[0][1] || '') === (p.gm || '')) close++; }
   });
   ok(!same || close >= tot * 0.98, `movers: tonight's value and owner match the app's own (${close}/${tot})`);
+  { // the preview says so when the saved values were scored with other formulas than its own (the live site's data); never else
+    const now0 = DP.nowOverride, built = DP.meta.built + ':00Z', ids = Object.keys(V.p).filter((id) => E.byId[id] && typeof E.byId[id].DV === 'number'), lock = E.weeks.map((_, i) => E.lockTime(i).getTime()).find((t) => t > Date.parse(built));
+    const copy = (n, by) => Object.assign({}, V, { dates: V.dates.slice(0, -1).concat(built.slice(0, 10)), p: Object.fromEntries(ids.map((id, i) => [id, { v: V.p[id].v.slice(0, -1).concat(Math.round((E.byId[id].DV + (i < n ? by : 0)) * 100) / 100) }])) });
+    const say = (v, prev, id, now) => { DP.values = v; DP.STAGING = prev; DP.nowOverride = now || new Date(Date.parse(built) + 6e4).toISOString(); return DP.valuesOff(id) ? 1 : 0; }, n10 = Math.ceil(ids.length / 10), S0 = DP.STAGING;
+    try {
+      const x = [say(copy(n10, 0.2), true), say(copy(n10, 0.2), true, ids[0]), say(copy(n10, 0.2), true, ids[ids.length - 1]), say(copy(n10, 0.2), false), say(copy(0, 0), true), say(copy(5, 3), true), say(copy(n10, 0.02), true), lock ? say(copy(n10, 0.2), true, undefined, new Date(lock + 6e4).toISOString()) : 0, say(Object.assign(copy(n10, 0.2), { dates: ['2026-09-30'] }), true)];
+      ok(x.join('') === '110000000', `movers: "saved with the live site's formulas" only on the preview, only when 1 in 20 is off, and only for the ones who are (${x.join('')})`);
+    } finally { DP.values = V; DP.STAGING = S0; DP.nowOverride = now0; }
+  }
   [1, 2, 3, 4].forEach((j) => {
     const R = Object.keys(V.p).map((id) => DP.moverRow(id, j)).filter(Boolean);
     ok(R.every((r) => near(r.d, r.v1 - r.v0, 1e-9) && (r.pct === null || near(r.pct, r.v1 / r.v0 - 1, 1e-9))), `movers window ${j}: change = now - then`);
