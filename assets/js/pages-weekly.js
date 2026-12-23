@@ -29,7 +29,8 @@
   function strength(w, t) { var a = w.ap && w.ap[t]; return a ? DP.E.sum(a) / a.length : null; }
 
   // categories decided by a hair: the margin relative to how spread out the 14 teams were in that category that week
-  // (standard deviation), ties and goalie-minimum forfeits left out
+  // (standard deviation), ties and goalie-minimum forfeits left out. So are the matchups Fantrax scored differently: a
+  // category the rebuild gives one side by a hair may be the very one Fantrax gave the other (2026-12-23)
   DP.closeCalls = function (w) {
     var E = DP.E, minG = E.RULES.goalieMinGP || 2, out = [];
     var sd = E.CATS.map(function (cat, c) {
@@ -37,6 +38,7 @@
       var m = E.sum(v) / Math.max(1, v.length); return Math.sqrt(E.sum(v.map(function (x) { return (x - m) * (x - m); })) / Math.max(1, v.length)) || 1;
     });
     (w.games || []).forEach(function (g) {
+      if (g.off) return;
       var under = (w.tot[g.a].GGP || 0) < minG || (w.tot[g.b].GGP || 0) < minG;
       E.CATS.forEach(function (cat, c) {
         var r = g.r[c], a = w.vec[g.a][c], b = w.vec[g.b][c];
@@ -49,7 +51,9 @@
     return out.sort(function (x, y) { return x.z - y.z; });
   };
   DP.closeTxt = function (x) {
-    var c = x.c, f = function (v) { return c === 12 ? v.toFixed(2) : c === 13 ? U.rate(v) : U.fmt(v, c === 10 ? 1 : 0); };
+    // GAA and SV%: as many decimals as it takes to tell the two apart (it said "SV% .892 vs .892")
+    var c = x.c, d = c === 12 ? 2 : 3, f = function (v) { return c === 12 ? v.toFixed(d) : c === 13 ? v.toFixed(d).replace(/^0/, '') : U.fmt(v, c === 10 ? 1 : 0); };
+    if (c === 12 || c === 13) while (d < 6 && f(x.vw) === f(x.vl)) d++;
     return esc(DP.E.CATS[c].l) + ' ' + f(x.vw) + ' vs ' + f(x.vl) + ' (' + esc(U.teamName(x.win)) + ' over ' + esc(U.teamName(x.lose)) + ')';
   };
 
