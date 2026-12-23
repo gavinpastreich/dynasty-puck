@@ -204,7 +204,7 @@ with tempfile.TemporaryDirectory() as tmp:
     asked, said = [], []
     def fetch(ep):
         asked.append(ep)
-        return MS
+        return dict(MS, period=int(ep.split("period=")[1]))
     have = FX.fill_weeks(snap14, wk14, log=said.append, fetch=fetch)
     ok([a.split("period=")[1] for a in asked] == ["12", "13", "14"] and all(a.startswith("getMatchupScores?leagueId=" + FX.LEAGUE_ID + "&") for a in asked),
        f"fill_weeks: one matchup-scores request per missing week ({asked})")
@@ -222,6 +222,8 @@ with tempfile.TemporaryDirectory() as tmp:
     FX.fill_weeks(snap14, wk14, log=said.append, fetch=fetch, now=FX._ts(u["at"]) + dt.timedelta(hours=21))
     ok(len(asked) == 3, "... then tried again")
     os.remove(FX.MATCHUPS); os.remove(FX.MATCHUPS_UNREAD); asked.clear()
+    have = FX.fill_weeks(snap14, wk14, log=said.append, fetch=lambda ep: dict(fetch(ep), period=11))
+    ok(have == {} and not os.path.exists(FX.MATCHUPS), "fill_weeks: another week's scores are not filed as this week's")
     have = FX.fill_weeks(snap14, wk14, log=said.append, fetch=lambda ep: (_ for _ in ()).throw(FX.FantraxRefused("This API requires an API key")))
     ok(have == {} and not os.path.exists(FX.MATCHUPS), "fill_weeks: a refusal files nothing")
     FX.MATCHUPS, FX.MATCHUPS_UNREAD = paths
@@ -438,7 +440,8 @@ ok([FX.other_period(a, k) for a, k in (({"period": 14}, 14), ({"period": "14"}, 
 def _league(starts, says=lambda asked: asked):
     """A made-up Fantrax whose periods start `starts` days from now; says(asked) = the period its roster answers name."""
     now = dt.datetime.now(dt.timezone.utc)
-    per = [{"number": k + 1, "startDate": (now + dt.timedelta(days=d)).strftime("%Y-%m-%dT%H:%M:%S.0+0000"), "endDate": ""} for k, d in enumerate(starts)]
+    per = [{"number": k + 1, "startDate": (now + dt.timedelta(days=d)).strftime("%Y-%m-%dT%H:%M:%S.0+0000"),
+            "endDate": (now + dt.timedelta(days=d + 7)).strftime("%Y-%m-%dT%H:%M:%S.0+0000")} for k, d in enumerate(starts)]
     asked = []
 
     def f(ep):
@@ -479,7 +482,9 @@ try:
     r, asked, _ = _snap((3, 10))
     ok(asked == [1] and r["period"] == 1 and r["current"] is None, "before the season: period 1's rosters, no week being played")
     r, asked, _ = _snap((-20, -10))
-    ok(asked == [2] and r["period"] == 2 and r["current"] is None, "the last week and after the season: its own rosters, asked once")
+    ok(asked == [2] and r["period"] == 2 and r["current"] is None, "after the season: the last week's rosters, asked once, and no week being played")
+    r, asked, _ = _snap((-10, -3))
+    ok(asked == [2] and r["period"] == 2 and r["current"]["period"] == 2 and len(r["current"]["active"]) == 14, f"the season's last week: its rosters are asked for once and are the lineups being played ({asked})")
     r, asked, _ = _snap((), lambda k: 1)
     ok(asked == [None] and r["period"] == 1, "a league with no periods yet (just renewed): whatever period Fantrax sends")
     r, asked, _ = _snap(SEASON, lambda k: 2)
