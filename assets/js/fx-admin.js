@@ -346,7 +346,7 @@
       };
       var inp = U.qs('#rb-q', el);
       if (inp) { inp.addEventListener('input', function () { filter(inp.value); }); if (q) filter(q); }
-      U.qsa('[data-jump]', el).forEach(function (a) { a.addEventListener('click', function (e) { var x = U.qs('#rb-' + a.dataset.jump, el); if (x) { e.preventDefault(); x.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }); });
+      U.qsa('[data-jump]', el).forEach(function (a) { a.addEventListener('click', function (e) { var x = U.qs('#rb-' + a.dataset.jump, el); if (x) { e.preventDefault(); x.scrollIntoView({ behavior: U.glide(), block: 'start' }); } }); });
     }
   };
 })();

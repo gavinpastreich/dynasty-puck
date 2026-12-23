@@ -168,6 +168,8 @@
     });
   };
 
+  // how to scroll to a card: gliding, or at once for someone who asked their device for less motion
+  U.glide = function () { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; };
   U.toast = function (msg, ms) {
     var t = U.qs('#toast');
     if (!t) return;
