@@ -148,7 +148,7 @@ def fx_period(snap, now):
 
 
 def fx_overlay(period, fetch, known=None):
-    """{period, rosters, standings} for fx.json, or None when Fantrax doesn't send a whole league (`known` = the
+    """{period, rosters, standings, picks} for fx.json, or None when Fantrax doesn't send a whole league (`known` = the
     snapshot's teams: one of them missing from the answer would lose all its players on the site) or sends another period."""
     import fantrax_api as FX
     ros = fetch(f"getTeamRosters?leagueId={FX.LEAGUE_ID}" + (f"&period={period}" if period else ""))
@@ -166,7 +166,26 @@ def fx_overlay(period, fetch, known=None):
             if isinstance(st, list) and st else None
     except Exception:
         st = None
-    return {"period": (ros or {}).get("period") or period, "rosters": teams, "standings": st}
+    return dict({"period": (ros or {}).get("period") or period, "rosters": teams, "standings": st}, **fx_picks(fetch, teams))
+
+
+def fx_picks(fetch, teams):
+    """{"picks": {"rounds": ["2027-1", ...], "moved": [[2027, 1, original owner, owner], ...]}} (Fantrax team ids): the
+    rounds that came whole, and the picks in them another team owns. Every other pick of those rounds is with its first
+    owner. {} when the call fails: the site then keeps the nightly build's picks."""
+    import fantrax_api as FX
+    try:
+        d = fetch(f"getDraftPicks?leagueId={FX.LEAGUE_ID}")
+        got = {}
+        for p in d["futureDraftPicks"]:
+            got.setdefault((int(p["year"]), int(p["round"])), {})[p["originalOwnerTeamId"]] = p["currentOwnerTeamId"]
+        whole = {k: v for k, v in got.items() if set(v) == set(teams) and set(v.values()) <= set(teams)}
+        if not whole:
+            return {}
+        return {"picks": {"rounds": [f"{y}-{r}" for y, r in sorted(whole)],
+                          "moved": [[y, r, o, w] for (y, r), v in sorted(whole.items()) for o, w in sorted(v.items()) if o != w]}}
+    except Exception:
+        return {}
 
 
 def fx_refresh(path, snap, now, fetch=None, log=print):
@@ -195,10 +214,13 @@ def fx_refresh(path, snap, now, fetch=None, log=print):
         last = (prev["standings"], prev.get("standingsAt") or prev.get("at")) if (prev or {}).get("standings") else FX_STAND.get(path)
         if last:
             fx = dict(fx, standings=last[0], standingsAt=last[1])
+    if "picks" not in fx and (prev or {}).get("picks"):   # the same for the picks
+        fx = dict(fx, picks=prev["picks"], picksAt=prev.get("picksAt") or prev.get("at"))
     fx = dict(fx, at=now.astimezone(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"))
     if fx["standings"]:
         FX_STAND[path] = (fx["standings"], fx.get("standingsAt") or fx["at"])
-    if prev and {k: v for k, v in prev.items() if k not in ("at", "standingsAt")} == {k: v for k, v in fx.items() if k not in ("at", "standingsAt")}:
+    when = ("at", "standingsAt", "picksAt")
+    if prev and {k: v for k, v in prev.items() if k not in when} == {k: v for k, v in fx.items() if k not in when}:
         return False
     with open(path, "w", encoding="utf-8") as f:
         json.dump(fx, f, separators=(",", ":"))

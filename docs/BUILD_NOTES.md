@@ -2970,3 +2970,8 @@ GitHub starts the hourly alerts job only every few hours, so the daily message g
 and NHL roster moves carry a day but no time: by day alone most were in two messages running. `lastDaily()` in `tools/alerts.js` asks GitHub for the
 run that sent the last one, reads the data files of that run's commit, and tells only what wasn't in them (a day without a run is made up). When
 GitHub doesn't answer it goes by day, as before. `DP_HAD=<folder named like a date>` stands in for that commit in `tools/test/check_alerts.js`.
+
+## Traded picks in fx.json (2026-12-23)
+`fx_picks()` in `tools/scoreboard.py` adds Fantrax's future picks to fx.json: the rounds that came whole (one pick for each team) and the picks in them
+that another team owns, in Fantrax team ids. When only that call fails, the last ones go on with the time they were read (`picksAt`), like the standings.
+Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the same evening); the live site ignores them until the switch.

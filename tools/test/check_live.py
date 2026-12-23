@@ -330,6 +330,9 @@ def league(n_per=50, extra=None):
 
 STAND = [{"teamId": f"t{i}", "teamName": f"Team {i}", "rank": i + 1, "points": "100-80-5", "gamesBack": 0, "winPercentage": 0.55, "extra": 1} for i in range(14)]
 asked = []
+# 2027 round 1 whole with one traded pick, round 2 with a pick missing
+PICKS = {"futureDraftPicks": [{"year": 2027, "round": r, "originalOwnerTeamId": f"t{i}", "currentOwnerTeamId": "t5" if (r, i) == (1, 3) else f"t{i}"}
+                              for r in (1, 2) for i in range(14) if (r, i) != (2, 9)]}
 
 
 def fake(ep, lg=None):
@@ -338,6 +341,8 @@ def fake(ep, lg=None):
         return lg or league()
     if ep.startswith("getStandings"):
         return STAND
+    if ep.startswith("getDraftPicks"):
+        return PICKS
     raise AssertionError(ep)
 
 
@@ -351,6 +356,10 @@ ok(any("period=13" in e for e in asked), f"fx overlay: rosters asked for the nex
 ok(SB.fx_overlay(13, lambda ep: league(n_per=5) if ep.startswith("getTeamRosters") else STAND) is None, "fx overlay: less than a whole league -> nothing")
 ok(SB.fx_overlay(13, lambda ep: league() if ep.startswith("getTeamRosters") else (_ for _ in ()).throw(OSError("x")))["standings"] is None,
    "fx overlay: standings failing still gives the rosters")
+
+ok(o["picks"] == {"rounds": ["2027-1"], "moved": [[2027, 1, "t3", "t5"]]}, f"fx overlay: the traded pick, and only rounds that came whole ({o['picks']})")
+ok("picks" not in SB.fx_overlay(13, lambda ep: league() if ep.startswith("getTeamRosters") else STAND) and
+   "picks" not in SB.fx_overlay(13, lambda ep: {"futureDraftPicks": []} if ep.startswith("getDraftPicks") else fake(ep)), "fx overlay: no picks, or an odd answer: none, and the rosters are still there")
 
 # a team missing from the answer (9 of 14 teams is still 450 players): not a whole league either
 TEAMS = {f"t{i}": {"code": f"C{i}"} for i in range(14)}
