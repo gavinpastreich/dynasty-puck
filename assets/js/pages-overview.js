@@ -444,7 +444,7 @@
       oddsLater.sort(function (x, y) { return mineFirst(x) - mineFirst(y); });
       var next = function () {
         var pr = oddsLater.shift(); if (!pr || !document.body.contains(el)) return;
-        var od = DP.liveOdds(pr.a, pr.b), lv = od ? { od: od, ls: E.liveScore(od) } : null;
+        var od = DP.liveOdds(pr.a, pr.b), lv = od ? { od: od, ls: DP.scoreNow(pr.a, pr.b, od) } : null;
         if (pr.hero) { var yo = U.qs('[data-yodds]', el); if (yo) yo.innerHTML = yOdds(od); }
         else U.qsa('[data-mg]', el).forEach(function (a) { if (a.dataset.mg === pr.a + '|' + pr.b) U.qs('.mp', a).innerHTML = mpText([0, pr.a, pr.b], lv); });
         if (oddsLater.length) setTimeout(next, 0); else stakesLine();
