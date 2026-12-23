@@ -146,6 +146,11 @@ jobs:
         if: steps.commit.outputs.changed == 'true' && steps.deployment_retry.outcome == 'failure'
         uses: actions/deploy-pages@v4
         continue-on-error: true
+      # saved but not on the site (three deployments refused, or a step before them stopped): without this note the next job
+      # said "the site's data is current", also to the person who had just changed a setting and was waiting for it
+      - name: Not on the site? Note it for the next job
+        if: always() && (steps.commit.outcome == 'failure' || steps.commit.outputs.changed == 'true' && steps.deployment.outcome != 'success' && steps.deployment_retry.outcome != 'success' && steps.deployment_last.outcome != 'success')
+        run: python3 tools/nightly_health.py note publish "Tonight's data was built but didn't get onto the site (GitHub refused to save or deploy it); the next refresh tries again"
       - name: Wake the live scoreboard (GitHub's scheduler is unreliable, so every job that does run gives it a nudge)
         if: always()
         env:
