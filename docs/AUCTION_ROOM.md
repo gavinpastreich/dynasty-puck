@@ -36,6 +36,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **Big buttons** (on a phone, while the auction runs): one player on the screen with one big **Bid** button. **Full room** goes back.
    - Back after a while away, a box at the top says what happened since. **Got it** clears it.
 3. **Nominate** when you have a nomination, or when it's your turn, with an opening bid of at least the minimum.
+   - Above the list: **F**, **D** or **G**, **Cheapest** first, and a highest price (HQ's estimate). A cheap defenseman is two taps away.
    - **My list**: tap ☆ by a player to follow him. It's private, and follows you to your other devices.
    - **Nomination queue**: tap **+ Queue** by a player and put them in your order. The room can just keep the list, put them up **as soon as you can nominate**, or
      (with turns) **only if my turn runs out**, with your phone off too. It never spends a nomination on a choice you didn't make. Private, like a max.
@@ -189,6 +190,14 @@ at once, 3 minutes each, at least 45 seconds after a bid), and:
 **Report a problem** (**Report** on a phone) is on every auction page, in tests and in the real auction. The commissioner reads the reports on the
 Commissioner page; they aren't part of the auction's public history.
 
+### Ending an evening
+
+- **Last players**: from now on nobody new goes up (no team, no queue, no turn, no computer team). The players who are up run on, and with
+  the last one sold the auction is over by itself; or pick that the room stays open. Every team is told. It can be taken back (**Let teams nominate
+  again**): with turns, the team that was on the clock is on it again. The commissioner can still put a player up for a team.
+- After **Reopen**, to put a sale right, teams still can't put anybody up until you let them.
+- Only a break, or going on tomorrow with the same players up: **Pause**.
+
 ### Fixing things
 
 - Pause or resume (with a reason everyone sees). Resume asks for the least time every player gets: it starts at what a new
@@ -198,9 +207,6 @@ Commissioner page; they aren't part of the auction's public history.
   never more than he had before the undo), so nobody wins him before the others can answer.
 - Take a player down (back to the pool, no sale). The bids on him are over, and so is the max bid his nomination set; the
   maxes other teams set stay, and bid when he's put up again.
-- **Last players**: from now on nobody new goes up (no team, no queue, no turn, no computer team). The players who are up run on, and with
-  the last one sold the auction is over by itself; or pick that the room stays open. It can be taken back: with turns, the team that was on
-  the clock is on it again. The commissioner can still put a player up for a team.
 - Set a player's clock. Undoing a bid made before that takes the old clock back with it.
 - **Correct the sale**: the wrong team or price, put right in one step. The years, a hometown discount and both teams' cap
   space follow, the history keeps the old entry, and nobody can put the player up in between.
@@ -656,7 +662,7 @@ One folder, one server: a second one started on the same folder stops itself wit
    - Alerts come back with the backups folder too (`alerts-copy.json`). With only one backup file, managers turn 🔔 Alerts
      on again.
    - The backups folder holds the managers' alert email addresses: keep the off-machine copy private.
-10. **After**: End the auction, then Results: the downloads, **Make the 2027-28 sheet**, **Keep this auction**. Only then switch the server off. The rest, in order:
+10. **After**: **Last players** ends it once they're sold (or End the auction, with nobody up), then Results: the downloads, **Make the 2027-28 sheet**, **Keep this auction**. Only then switch the server off. The rest, in order:
     [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
     **If anybody doubts a price or a winner**: `python3 tools/test/auction_referee.py <data folder>` (on a copy of the server's
     folder) plays every move again by rules written separately, and says ✅ or what it sees differently, player by player. With only
@@ -729,6 +735,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_network_check.js` | bad networks: lost answers, dead streams, sleeping phones | Playwright |
 | `auction_rules_browser_check.js`, `auction_guard_browser_check.js`, `auction_big_browser_check.js` | bid rules and the cap, costly mistakes, the big buttons | Playwright |
 | `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
+| `auction_evening_browser_check.js` | the last players and the end, a cheap player to nominate, two devices on one team | Playwright |
 | `auction_steady_browser_check.js` | nothing jumps, closes or gets lost when the room redraws: the setup form, scrolled pages and lists, boxes being typed in, late answers, the player card's bid, the practice room giving the sign-in back, a full-screen Board that lost the server | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
 | `auction_plan_browser_check.js`, `auction_game_browser_check.js`, `summer_check.js` | contract calls and live clock changes, My plan, the Offseason Planner and the room as one path | Playwright |

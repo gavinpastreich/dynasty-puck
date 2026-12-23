@@ -239,10 +239,14 @@ function setupDoc() {
 
   // a hard crash and restart: nothing lost
   S14.forEach((s) => s.ctl.abort()); SC.ctl.abort();
+  ok((await act(CM, { type: 'cm.last', end: 0 })).ok && !(await act(tok.SPG, { type: 'cm.last' })).ok, 'the commissioner calls the last players; a manager can\'t');
   const vBefore = JSON.parse(fs.readFileSync(path.join(DIR, 'state.json'), 'utf8')).v;
   await kill('SIGKILL');
   await start();
   const after = (await call('GET', '/api/state', CM)).view;
+  { const up = new Set(after.lots.concat(after.done).map((l) => l.pid)), free = Array.from({ length: 60 }, (_, i) => 'p' + (i + 1)).find((x) => !up.has(x)), no = await act(tok.SPG, { type: 'nominate', pid: free, amt: 100 });
+    ok(after.last && after.last.end === 0 && /called the last ones/.test(no.err), 'still so after the crash: nobody can put a player up (' + no.err + ')');
+    ok((await act(CM, { type: 'cm.last', off: 1 })).ok && !(await call('GET', '/api/state', CM)).view.last, '... until it\'s taken back'); }
   ok(after.v >= vBefore && after.status === 'live' && !after.paused, 'after a crash and a quick restart: same auction (v' + after.v + '), still running');
   ok((await call('GET', '/api/me', tok.SPG)).ok, 'sign-ins survive the restart');
 

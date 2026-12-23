@@ -4090,3 +4090,11 @@ finished weeks (`calib_days.js`) have no games in progress.
 - Career NHL games (`p.cgp`) were the player page's career total, which the NHL updates hours after the season lines: on
   Dec 20, 37 players were a game short and Michael Misa graduated on the site a night late. Now `career_games()`: the season
   lines before this season plus the games in his season line here.
+
+## Auction: the commissioner's "Last players" (2026-12-23)
+- Move `cm.last {end: 1|0}` (1 when left out), taken back with `{off: 1}`; only while the auction runs, paused or not. State `S.last = {at, end, t}` (t: a team was on
+  the clock to nominate), in the view `last: {at, end}`; log `{k: 'last', cm: 1, end, n: players up}` or `{k: 'last', cm: 1, off: 1}`. The same one twice is refused ("Nothing changed").
+- While it's on: no `nominate`, no queue, no turn (`S.turn` is null; `cm.turn` is refused), no hand-out of nominations on an empty board. `cm.nominate` still works. Clocks, maxes,
+  tokens and the money kept for open spots are as always.
+- With `end: 1` the auction ends at the tick that finds nobody up: log `{k: 'end', x: 'the last players are sold'}` (the commissioner's own `cm.end` logs `cm: 1`); not while paused.
+  A player taken down counts as gone. `cm.reopenAuction` keeps it on with `end: 0`. Taken back in turns mode, the team that was on the clock is on it again.
