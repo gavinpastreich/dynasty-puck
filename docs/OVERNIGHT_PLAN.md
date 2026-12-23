@@ -260,7 +260,7 @@ Added December 23, midday (UTC). The first five are done.
 | 14.6 | **Done.** **Another ten thousand random auctions** on the rules after the review (new seeds, every setting). 13,321 auctions, 1.66 million moves: one fault, fixed (HQ's rosters brought in over a sale whose player HQ had moved to another team) | The random ones found the last rare case; the review changed 13 things | S |
 | 14.7 | **Done.** **A week on the new site, day by day:** Monday's lock, a midweek injury, a pickup, a trade offer, Sunday night; one person, one phone, no plan | Every page is tested; the way through a real week is not, since the merges | M |
 | 14.8 | **Done.** What a manager who never opens HQ gets, read as a stranger: the links still work; the messages now use team names, readable dates and one line per player, and a new check reads all of them (`check_alerts.js`) | Half the league may only ever see those | S |
-| 14.9 | The guide's pictures against the merged pages; the auction quick guide again if the room's look changed | Two passes by eye have moved things since | S |
+| 14.9 | **Done** (League guide, Dec 23, with a guard against a page running into its foot). The guide's pictures against the merged pages; the auction quick guide again if the room's look changed | Two passes by eye have moved things since | S |
 | 14.10 | **Done.** Contract calls through a Google Sheet, with the league's real 2027 tab: every player and every way of saying it is read. Found on the way: **that tab's prices follow a dearer formula than the site's** (question 21 in `docs/AUCTION_DECISIONS.md`); the room now says so when it's pasted | The owner may choose the sheet; it had only been tried with made-up rows | S |
 
 ## 15. Small things found by looking (December 23, midday)
