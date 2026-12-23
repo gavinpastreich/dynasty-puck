@@ -172,7 +172,7 @@
   DP.tabOpts = function (cur) {
     var c = key(cur), L = raws().filter(isV), o = function (v, n) { return '<option value="' + esc(v) + '"' + (v === c ? ' selected' : '') + '>' + esc(n) + '</option>'; };
     if (isV(cur) && !L.some(function (x) { return x.h === c; })) L.push(cur);
-    return (L.length ? '<optgroup label="Your stars">' + L.map(function (x) { return o(x.h, x.n); }).join('') + '</optgroup>' : '') + DP.NAV.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (p) { return o(p[0], p[2]); }).join('') + '</optgroup>'; }).join('');
+    return (L.length ? '<optgroup label="Your stars">' + L.map(function (x) { return o(x.h, x.n); }).join('') + '</optgroup>' : '') + DP.NAV_PICK.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (p) { return o(p[0], p[2]); }).join('') + '</optgroup>'; }).join('');
   };
   DP.tabPut = function (i, v) {   // one that is in the bar already changes places
     var a = DP.tabList(), j = a.map(key).indexOf(v), s = find(v); if (j === i) return;

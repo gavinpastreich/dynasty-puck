@@ -146,6 +146,7 @@
     });
   }
   DP.NAV = NAV;
+  DP.NAV_PICK = NAV.map(function (g) { return [g[0], g[1].filter(function (p) { return p[0] !== 'styleguide'; })]; });   // the pages to choose from (Settings, My Page, stars): not the one for whoever builds the site
 
   // a page's [route, icon, name] from the menu
   function pageInfo(r) { for (var i = 0; i < NAV.length; i++) for (var j = 0; j < NAV[i][1].length; j++) if (NAV[i][1][j][0] === r) return NAV[i][1][j]; return null; }
