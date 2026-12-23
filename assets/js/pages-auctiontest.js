@@ -91,7 +91,7 @@
       b.disabled = true;
       AU.api('POST', '/api/report', { text: t, page: page, live: was.live, err: was.err || '', size: window.innerWidth + 'x' + window.innerHeight }).then(function (j) {
         b.disabled = false; if (!j.ok) { U.toast(j.err || 'It didn\'t send: try again', 6000); return; }
-        ui.closeModal(); U.toast('Sent to the commissioner. Thank you');
+        h.shut(f); U.toast('Sent to the commissioner. Thank you');
       });
     });
   }

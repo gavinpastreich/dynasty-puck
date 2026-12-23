@@ -179,13 +179,13 @@
       e.preventDefault();
       var a = { type: 'cm.call', pid: pid, y: sy.value === '' ? null : +sy.value };
       if (a.y > 0) { var s = h.parseM(ia.value); if (!(s >= 0)) { U.toast('Type the salary in $M'); return; } a.a = s; }
-      send(a, 'Saved', U.qs('#aur-ceok')).then(function (r) { if (r.ok) ui.closeModal(); });
+      var b = U.qs('#aur-ceok'); send(a, 'Saved', b).then(function (r) { if (r.ok) h.shut(b); });
     });
   }
   function deadlineModal() {
     var cur = AU.v.settings.callsBy || (AU.v.settings.startAt ? AU.v.settings.startAt - 864e5 : 0);
     ui.modal('<h2>When teams\' contract calls close</h2><p class="small muted">Your own time zone. Each manager sees it in theirs. Teams with calls left and alerts on are reminded a day before.</p><form id="aur-cd0" class="aur-form"><label>Close at <input type="datetime-local" id="aur-cdt" value="' + AU.dtl(cur) + '"></label><p class="controls"><button class="btn primary" id="aur-cdk">Save</button>' + (AU.v.settings.callsBy ? '<button type="button" class="btn ghost" id="aur-cdx">No deadline (until the auction opens)</button>' : '') + '<button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
-    var go = function (ms) { h.act({ type: 'cm.settings', patch: { callsBy: ms } }, 'Saved', U.qs('#aur-cdk')).then(function (r) { if (r.ok) ui.closeModal(); }); };
+    var b = U.qs('#aur-cdk'), go = function (ms) { h.act({ type: 'cm.settings', patch: { callsBy: ms } }, 'Saved', b).then(function (r) { if (r.ok) h.shut(b); }); };
     if (U.qs('#aur-cdx')) U.qs('#aur-cdx').addEventListener('click', function () { go(0); });
     U.qs('#aur-cd0').addEventListener('submit', function (e) { e.preventDefault(); var t = new Date(U.qs('#aur-cdt').value).getTime(); if (!(t > AU.now())) { U.toast('Pick a time that hasn\'t passed'); return; } go(t); });
   }
@@ -207,7 +207,7 @@
         var picks = diff.map(function (p) { var x = { pid: p.pid, y: p.y }; if (p.a != null) x.a = p.a; return x; }), wait = 0;
         U.qsa('[data-need]', out).forEach(function (s) { if (s.value) picks.push({ pid: s.dataset.need, y: +s.value }); else wait++; });
         if (!picks.length) { U.toast('Pick the years first'); return; }
-        var enter = function () { send({ type: 'cm.calls', picks: picks }, plural(picks.length, 'call') + ' entered', U.qs('#aur-pxok')).then(function (x) { if (x.ok) ui.closeModal(); }); };
+        var b = U.qs('#aur-pxok'), enter = function () { send({ type: 'cm.calls', picks: picks }, plural(picks.length, 'call') + ' entered', b).then(function (x) { if (x.ok) h.shut(b); }); };
         if (wait) ui.ask('Enter the other ' + picks.length + '? ' + plural(wait, 'player') + ' still ' + (wait === 1 ? 'needs' : 'need') + ' years and will be left as they are.', 'Enter them').then(function (y) { if (y) enter(); }); else enter();
       });
     });
@@ -472,7 +472,7 @@
         '<p class="controls"><button type="button" class="btn primary" id="aur-syk">Bring them in</button><button type="button" class="btn ghost" onclick="DP.ui.closeModal()">' + (d.length || tm.n ? 'Cancel' : 'Close') + '</button></p>';
       if (U.qs('#aur-syc')) U.qs('#aur-syc').addEventListener('change', function () { U.qs('#aur-sytm').innerHTML = syncTeams(v, act()).html; });
       U.qs('#aur-syk').addEventListener('click', function () {
-        h.act(act(), 'HQ\'s rosters are in: see the last line of the history for what changed', U.qs('#aur-syk')).then(function (r) { if (r.ok) ui.closeModal(); });
+        var b = this; h.act(act(), 'HQ\'s rosters are in: see the last line of the history for what changed', b).then(function (r) { if (r.ok) h.shut(b); });
       });
     }, 30);
   };
