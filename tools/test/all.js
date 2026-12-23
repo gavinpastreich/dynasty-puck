@@ -1,0 +1,71 @@
+// Every check with one command, several at once, one line each:
+//   node tools/test/all.js                 what the changes since the last push call for (see "for" below)
+//   node tools/test/all.js numbers pages auction      whole groups;  "all" = these three
+//   node tools/test/all.js check_trade links_check    single checks by name
+//   --jobs=3   how much runs at once (default: the processor's cores less one; a check with many browsers counts double)
+//   --list     only says what would run
+// Each check's whole output is kept in a folder named at the end; a failed one's last lines are printed. Exit 1 when one fails.
+// Not in any group, by name only: the ones that need Docker (check_auction_container, check_auction_https,
+// auction_https_rehearsal, check_auction_setup_script), the full-size auction (auction_soak), and the hidden fantasy app's (group "app").
+'use strict';
+const { spawn, execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
+const ROOT = path.join(__dirname, '..', '..'), arg = process.argv.slice(2), opt = (n, d) => { const a = arg.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
+// [name, arguments, how much of the machine it takes]
+const G = {
+  numbers: ['check_trade', 'check_season', 'check_weekly', 'check_proj', 'check_draft', 'check_radar', 'check_deals', 'check_scoreboard', 'check_gate',
+    'check_fantrax.py', 'check_pbpcor.py', 'check_avail.py', 'check_dfo.py', 'check_depthlog.py', 'check_nhlmoves.py', 'check_gamelog.py', 'check_nhlteams.py', 'check_live.py', 'check_wjclog.py'],
+  pages: [...sweep(3), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]), ['interact_check'], ['links_check'], ['agree_check'], ['monkey_check'], ['quick_check'], ['wjcday_check'], ['live_fx_check'], ['days_check'], ['baddata_check']],
+  auction: ['check_auction_core', 'check_auction_random', 'check_auction_mocks', 'check_auction_server', 'check_auction_alerts', 'check_auction_testnight', 'check_auction_security', 'check_auction_days', 'check_auction_crash',
+    ['auction_browser_check', [], 2], 'auction_network_check', 'auction_rules_browser_check', 'auction_manager_browser_check', 'auction_plan_browser_check', 'auction_guard_browser_check', 'auction_turns_browser_check',
+    'auction_entry_browser_check', 'auction_testnight_browser_check', 'check_auction_roundtrip'],
+  app: ['check_app', 'check_appscore', 'check_server', 'check_shared', 'check_guard', 'check_hardening', 'check_restore', 'check_dm', 'check_watch', 'check_webpush', 'check_maillink', 'check_passkey']
+};
+// every page at two sizes, in n parts (browser_check.js knows the pages)
+function sweep(n) {
+  const m = /: (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(__dirname, 'browser_check.js'), 'utf8')), r = m ? eval(m[1]) : [], out = [];   // eslint-disable-line no-eval
+  for (let i = 0; i < n; i++) out.push(['browser_check', r.filter((_, j) => j % n === i), 1, 'pages, part ' + (i + 1) + ' of ' + n, { SHOTS: path.join(os.tmpdir(), 'dp-shots-' + i) }]);
+  return out;
+}
+const file = (n) => /\.py$/.test(n) ? n : n + '.js';
+// what a changed file calls for
+const FOR = [[/auction|webpush|push-sw|app-server\/mail/, ['auction']], [/^(tools\/(build_data|scoreboard|nhl_api|fantrax_api|pbp_cor|data_gate)|tools\/research\/.*\.py|config\/)/, ['numbers']], [/^assets\/js\/(engine|season|live)/, ['numbers', 'pages']],
+  [/^(assets\/|index\.html|sw\.js|data\/)/, ['pages', 'numbers']]];
+function changed() {
+  const g = (...a) => { try { return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); } catch (e) { return []; } };
+  const f = [...new Set([...g('diff', '--name-only', '@{upstream}...HEAD'), ...g('diff', '--name-only', 'HEAD'), ...g('ls-files', '-o', '--exclude-standard')])], want = new Set();
+  f.forEach((x) => { const t = /^tools\/test\/([\w.]+)$/.exec(x), hit = FOR.find((y) => y[0].test(x)); if (t && fs.existsSync(path.join(ROOT, x)) && /check|_check|soak|rehearsal/.test(t[1])) want.add(t[1].replace(/\.js$/, '')); else if (hit) hit[1].forEach((y) => want.add(y)); });
+  // (the auction's pages are pages too: opened once with the rest)
+  if (f.some((x) => /^assets\//.test(x))) want.add('pages');
+  const o = ['numbers', 'auction', 'pages'], list = o.filter((x) => want.has(x)).concat([...want].filter((x) => !o.includes(x)));   // the quick ones first
+  console.log(f.length + ' file' + (f.length === 1 ? '' : 's') + ' changed since the last push: ' + (list.join(', ') || 'nothing to check')); return list;
+}
+let names = arg.filter((a) => !a.startsWith('--')); if (!names.length) names = changed(); if (names.includes('all')) names = names.filter((x) => x !== 'all').concat('numbers', 'pages', 'auction');
+const jobs = [], seen = new Set();
+names.forEach((n) => (G[n] || [n]).forEach((j) => {
+  const a = Array.isArray(j) ? j : [j], key = a[0] + ' ' + (a[1] || []).join(' '); if (seen.has(key)) return; seen.add(key);
+  if (!fs.existsSync(path.join(__dirname, file(a[0])))) { if (G[n]) return; console.error('No check called ' + a[0]); process.exit(2); }   // (a group's check that this branch doesn't have)
+  jobs.push({ name: a[0], args: a[1] || [], w: a[2] || 1, say: a[3] || a[0].replace(/\.py$/, '') + (a[1] && a[1].length ? ' ' + a[1].join(' ') : ''), env: a[4] || {} });
+}));
+if (arg.includes('--list')) { jobs.forEach((j) => console.log(j.say)); process.exit(0); }
+if (!jobs.length) process.exit(0);
+const MAX = Math.max(1, +opt('jobs', Math.max(1, os.cpus().length - 1))), LOG = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-checks-')), T0 = Date.now();
+const env = Object.assign({}, process.env); if (!env.NODE_PATH) { try { env.NODE_PATH = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim(); } catch (e) { /* playwright from the project, then */ } }
+let busy = 0, at = 0, bad = 0, port = +opt('port', 20000), live = new Set();
+const secs = (t) => Math.round((Date.now() - t) / 1000) + ' s';
+function next() {
+  while (at < jobs.length && (!busy || busy + jobs[at].w <= MAX)) run(jobs[at++]);
+  if (!busy) { console.log((bad ? '❌ ' + bad + ' of ' + jobs.length + ' checks failed' : '✅ all ' + jobs.length + ' checks passed') + ' in ' + secs(T0) + ' (output: ' + LOG + ')'); process.exit(bad ? 1 : 0); }
+}
+function run(j) {
+  busy += j.w; const t = Date.now(), f = path.join(LOG, j.say.replace(/[^\w]+/g, '-').slice(0, 60) + '.txt'), out = fs.openSync(f, 'w'), py = /\.py$/.test(j.name); port += 40;
+  // (its own process group: a check that hangs is stopped with the browsers and servers it started)
+  const p = spawn(py ? 'python3' : process.execPath, [path.join(__dirname, file(j.name)), ...j.args], { cwd: ROOT, env: Object.assign({}, env, { PORT: String(port) }, j.env), stdio: ['ignore', out, out], detached: true }); live.add(p.pid);
+  let slow = false; const tm = setTimeout(() => { slow = true; try { process.kill(-p.pid, 'SIGKILL'); } catch (e) { /* gone */ } }, 10 * 60e3);
+  p.on('close', (code) => {
+    clearTimeout(tm); live.delete(p.pid); fs.closeSync(out); busy -= j.w; const L = fs.readFileSync(f, 'utf8').trim().split('\n'), last = (L[L.length - 1] || '').replace(/^[✅❌✓✗]\s*/u, '').slice(0, 110);
+    if (code) { bad++; console.log('✗ ' + j.say + ' (' + secs(t) + ')' + (slow ? ' stopped after 10 minutes' : '')); const w = L.filter((x) => /✗|FAIL|Error|❌/.test(x)); (w.length ? w : L).slice(-8).forEach((x) => console.log('    ' + x.slice(0, 260))); } else console.log('✓ ' + j.say + ' (' + secs(t) + ')  ' + last);
+    next();
+  });
+}
+['SIGINT', 'SIGTERM'].forEach((s) => process.on(s, () => { live.forEach((x) => { try { process.kill(-x, 'SIGKILL'); } catch (e) { /* gone */ } }); process.exit(130); }));
+next();
