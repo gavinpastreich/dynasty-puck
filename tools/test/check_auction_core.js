@@ -1330,5 +1330,15 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   eq([run(15, 1e3), run(15, 40e3), run(600, 1e3), run(0, 1e3)], [15e3, 40e3, 60e3, 1e3], 'turn back: 15 seconds at least; one with more keeps it; never more than a whole turn; none asked for, what was left');
 })();
 
+// the record that goes on the public site has no words anybody typed: the reasons for a pause or a correction were for the league
+(function () {
+  const S = mk({ settings: { nomPerTeam: 9 } }), why = 'zqx', cm = (a) => must(go(S, T0 + 5, null, a, 1), 'record: ' + a.type), up = (p) => must(go(S, T0 + 5, 'A', { type: 'nominate', pid: p, amt: 100 }), 'record: ' + p);
+  cm({ type: 'cm.start' }); up('p1'); up('p2'); must(go(S, T0 + 5, 'B', { type: 'bid', lot: lotFor(S, 'p1').id, amt: 200 }), 'record: a bid'); cm({ type: 'cm.undo', lot: lotFor(S, 'p1').id, why }); cm({ type: 'cm.void', lot: lotFor(S, 'p2').id, why }); cm({ type: 'cm.void', lot: lotFor(S, 'p1').id, why });
+  cm({ type: 'cm.pause', why }); cm({ type: 'cm.resume' }); ['p3', 'p4', 'p5'].forEach((p) => cm({ type: 'cm.assign', pid: p, team: 'B', amt: 100, why })); const id = (p) => S.done.find((d) => d.pid === p && !d.ret).id;
+  cm({ type: 'cm.fixsale', lot: id('p3'), team: 'C', why }); cm({ type: 'cm.unsell', lot: id('p4'), how: 'pool', why }); must(go(S, T0 + 5, null, { type: 'chat', note: 1, text: why }, 1), 'record: an announcement'); cm({ type: 'cm.end' });
+  const R = A.record(A.view(S, 'A'), S.pool, S.log), txt = JSON.stringify(R), F = A.fromRecord(txt); ok(S.log.filter((e) => (e.x || '').includes(why)).length >= 9, 'record: the room has the reasons'); ok(!txt.includes(why), 'record: the file for the site has none of them: ' + R.log.filter((e) => (e.x || '').includes(why)).map((e) => e.k));
+  eq([R.log.filter((e) => e.k === 'bid').length, A.resultsCsv(F.S)], [1, A.resultsCsv(S)], 'record: the bids and the sales are all there');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

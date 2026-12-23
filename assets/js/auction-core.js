@@ -1530,7 +1530,8 @@
   // people wrote: no chat, no announcements, no max bids, no queues, no sign-ins.
   var KEPT = { open: 1, bid: 1, auto: 1, cm: 1, sold: 1, unsold: 1, undo: 1, void: 1, clock: 1, reopen: 1, set: 1, pause: 1, resume: 1, start: 1, end: 1 };
   A.record = function (v, pool, log) {
-    var L = log.filter(function (e) { return KEPT[e.k]; }), P = {}, use = function (pid) { if (pid && pool[pid]) P[pid] = pool[pid]; }, o = {};
+    // (a line's words go too: they carry the reasons the commissioner typed for a pause or a correction. The settings' are the room's own)
+    var L = log.filter(function (e) { return KEPT[e.k]; }).map(function (e) { var c = {}; for (var k in e) if (k !== 'x' || e.k === 'set') c[k] = e[k]; return c; }), P = {}, use = function (pid) { if (pid && pool[pid]) P[pid] = pool[pid]; }, o = {};
     v.done.concat(L).forEach(function (x) { use(x.pid); use(x.p); }); (v.calls || []).forEach(function (c) { use(c.id); use(c.pid); });
     ['fmt', 'id', 'seq', 'pv', 'status', 'settings', 'order', 'created', 'teams', 'lots', 'done', 'calls', 'asof'].forEach(function (k) { if (v[k] !== undefined) o[k] = v[k]; });
     return { kind: 'dynasty-puck-auction', v: 1, year: A.year(v), view: o, pool: P, log: L };
