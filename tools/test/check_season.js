@@ -1501,9 +1501,9 @@ if (E.actual() && !E.actual().odd) {
   // the weekly calls keep each side's expected cats (older calls: 15 minus the first team's)
   ok(DP.callExB(['a', 'b', 0.5, 0.1, 8]) === E.NC - 8 && DP.callExB(['a', 'b', 0.5, 0.1, 8, 6.5]) === 6.5, 'weekly calls: the second team\'s expected cats');
   // wording
-  ok(!/by games played/.test(['assets/js/pages-info.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-tour.js', 'assets/js/pages-grid.js'].map(src).join('')), 'lineups are described by weekly value, not "by games played"');
-  ok(!/least dynasty value/.test(src('assets/js/pages-info.js')) && /costs least to lose/.test(src('assets/js/pages-info.js')), 'Rules: Pickup Planner drops by what they cost to lose');
-  ok(!/proj GP ÷ 84\)\. The weekly lock/.test(src('assets/js/pages-info.js')), 'goalie planner: the start share described as the one used');
+  ok(!/by games played/.test(['assets/js/pages-info.js', 'assets/js/pages-about.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-tour.js', 'assets/js/pages-grid.js'].map(src).join('')), 'lineups are described by weekly value, not "by games played"');
+  ok(!/least dynasty value/.test(src('assets/js/pages-about.js')) && /costs least to lose/.test(src('assets/js/pages-about.js')), 'Rules: Pickup Planner drops by what they cost to lose');
+  ok(!/proj GP ÷ 84\)\. The weekly lock/.test(src('assets/js/pages-about.js')), 'goalie planner: the start share described as the one used');
 }
 
 // ---- eleventh data audit (2026-12-19): the trade pages
@@ -1538,7 +1538,7 @@ if (E.actual() && !E.actual().odd) {
     else console.log('  counteroffer differs', a, b, want.map((x) => x.c.lab).join(', '), '|', html.replace(/<[^>]+>/g, '').slice(0, 200));
   });
   ok(tried >= 3 && same === tried, `counteroffers: the page lists the best pieces from all of the giver's assets in the bound (${same}/${tried} deals; ${big} with over 36 pieces to try)`);
-  ok(/three times what the deal is short for the losing side \(in use value\) plus 2/.test(src('assets/js/pages-info.js')), 'Rules 18 states the bound the code uses (3 x the use-value shortfall + 2)');
+  ok(/three times what the deal is short for the losing side \(in use value\) plus 2/.test(src('assets/js/pages-about.js')), 'Rules 18 states the bound the code uses (3 x the use-value shortfall + 2)');
   // the Value Chart's floor and ceiling are valued on its lens: the model lens gives E.dvRange exactly, any lens keeps the
   // value inside its range, and on the league lens it differs from the old "model range moved by the difference"
   const nhl = E.P.filter((p) => p.gm && p.yWar);
@@ -1558,7 +1558,7 @@ if (E.actual() && !E.actual().odd) {
   ok(/A ' \+ DP\.yr\(0\) \+ ' pick is valued as the player drafted with it/.test(src('assets/js/pages-trade.js')), 'Trade History scoreboard hint: a used 2026 pick = the player drafted with it');
   ok(/U\.m\(by, by < 0\.095 \? 2 : 1\)/.test(src('assets/js/pages-trade.js')), 'Trade Finder cap badge: small amounts keep two decimals (not "$0.0M over")');
   ok(/row\('Age', function \(p\) \{ return p\.age \? \+U\.ageNow\(p\)\.toFixed\(1\)/.test(src('assets/js/pages-players.js')), 'Compare: age today with one decimal');
-  ok(/a season below replacement counts as 0 WAR/.test(src('assets/js/pages-info.js')), 'Rules 4 states that a season\'s WAR is floored at 0');
+  ok(/a season below replacement counts as 0 WAR/.test(src('assets/js/pages-about.js')), 'Rules 4 states that a season\'s WAR is floored at 0');
 }
 
 // ---- a chance of something not decided is never 0% or 100% (U.odds, DP.poPct in util.js)

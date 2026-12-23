@@ -300,13 +300,13 @@ saves, and the page text ("2026-27 projection", "2027 auction"). In code: `E.Y0`
 **Still by hand** (text to re-read, not logic, unless it says so; line numbers as of 2026-12-22):
 - `assets/js/pages-cap.js`: 67, 189 and 230 (the "2027 tab" formula, read from `initialAuctionRfa.sheet2027Tab` in the
   config), 219 (notes on the 2026 auction the price model is fitted on), 287 (which deals end in the UFA auction).
-- `assets/js/pages-info.js`, Rules & Methods: 150 (auction bands and the offseasons they cover), 153 (RFA formulas), 164-165
-  (data sources), 169, 172-173, 184 and 197 (seasons the checks were run on), 262 (known limits: caps after 2028-29, one
-  auction); 458 (the example schedule). Line 173 also reads three takeaway levels by season
-  id (`20232024` to `20252026`) and shows fixed text once the build stops loading 2023-24 (2028-29).
+- `assets/js/pages-about.js`, Rules & Methods: 179 (auction bands and the offseasons they cover), 182 (RFA formulas),
+  193-194 (data sources), 198, 201-202, 213 and 226 (seasons the checks were run on), 290 (known limits: caps after 2028-29,
+  one auction). Line 202 also reads three takeaway levels by season id (`20232024` to `20252026`) and shows fixed text once
+  the build stops loading 2023-24 (2028-29).
 - `assets/js/pages-trade.js`: 602 ("Pick-heavy deals dominate the 2026 offseason").
 - `tools/build_data.py`: 3058 (says when the playoff settings were confirmed).
-- "since 2025-26" (pages-info 230, pages-mypage 264, pages-mywidgets 85, player 345) is the league's first season in the
+- "since 2025-26" (pages-about 260, pages-mypage 264, pages-mywidgets 85, player 345) is the league's first season in the
   trade log: leave it as long as the old trade files are copied across.
 - Comments that mention 2026-27 can stay.
 

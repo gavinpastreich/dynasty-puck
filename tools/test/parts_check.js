@@ -1,0 +1,99 @@
+// The published site in parts (tools/bundle_site.py): the auction room's code comes with its first page, not with the site,
+// and the long texts (Rules & Methods, all the news) with theirs.
+//   node tools/test/parts_check.js            the bundles put together, not minified (about 20 s)
+//   node tools/test/parts_check.js --min      minified as on the real site (needs terser from the network)
+// 1. a first visit fetches the app and not the auction; the menu and the search still list the auction's pages
+// 2. tapping one, a link straight to one, the Offseason Planner: its code comes, once, and the page is the one a checkout
+//    shows; the keyboard is on the new page; Back brings the old one back
+// 3. a slow connection says so and doesn't pull somebody back who has gone on; no connection says so, and Try again works
+// 4. a page opened before a release: the new code opens the new site once, never in circles
+// 5. a device that has been in the auction room has the code before it is asked for
+'use strict';
+const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), kit = require('./ask_kit');
+const { chromium } = require(process.env.PW_PATH || 'playwright');
+const ROOT = path.resolve(process.env.DP_ROOT || path.join(__dirname, '..', '..')), PORT = +(process.env.PORT || (process.argv.find((a) => /^--port=/.test(a)) || '=8361').split('=')[1]), AT = 'http://localhost:' + PORT + '/';
+const D = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-parts-'));
+let n = 0, bad = 0;
+const AT_RULE = 'fx-panel';
+const ok = (c, m, more) => { n++; if (!c) bad++; console.log((c ? '  ✓ ' : '  ✗ ') + m + (c || more === undefined ? '' : ': ' + JSON.stringify(more).slice(0, 600))); };
+fs.copyFileSync(path.join(ROOT, 'index.html'), path.join(D, 'index.html')); fs.cpSync(path.join(ROOT, 'assets'), path.join(D, 'assets'), { recursive: true });
+const b = cp.spawnSync('python3', [path.join(__dirname, '..', 'bundle_site.py'), D].concat(process.argv.includes('--min') ? [] : ['--plain']), { encoding: 'utf8' });
+console.log(b.stdout.trim() + b.stderr);
+const PAGE = fs.readFileSync(path.join(D, 'index.html'), 'utf8'), PART = fs.existsSync(path.join(D, 'assets/auction.min.js')) ? fs.readFileSync(path.join(D, 'assets/auction.min.js'), 'utf8') : '', APP = (/app\.min\.js\?v=(\w+)/.exec(PAGE) || [])[1];
+const S = { slow: 0, down: false, part: PART, page: PAGE, log: [] }, TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const server = http.createServer((q, r) => {
+  const f = decodeURIComponent(new URL(q.url, AT).pathname).slice(1) || 'index.html', p = path.join(/^data\//.test(f) ? ROOT : D, f), part = f === 'assets/auction.min.js';
+  S.log.push(f); if (part && S.down) return q.socket.destroy();
+  if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
+  setTimeout(() => { r.writeHead(200, { 'content-type': TYPE[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(part ? S.part : f === 'index.html' ? S.page : fs.readFileSync(p)); }, part ? S.slow : 0);
+});
+(async () => {
+  const t0 = Date.now(); await new Promise((f) => server.listen(PORT, f)); const browser = await chromium.launch(), errs = [];
+  const parts = () => S.log.filter((f) => f === 'assets/auction.min.js').length;
+  const device = async (kept, opts) => {
+    const c = await browser.newContext(Object.assign({ viewport: { width: 1200, height: 900 }, serviceWorkers: 'block' }, opts)); await c.route((u) => /^http/.test(u.protocol) && u.hostname !== 'localhost', (r) => r.abort());
+    await c.addInitScript((o) => { if (!localStorage.getItem('dp_team')) Object.keys(o).forEach((k) => localStorage.setItem(k, o[k])); }, Object.assign({ dp_team: '"SPG"', dp_newlook: '{"done":1}' }, kept));
+    const p = await c.newPage(); kit(p, (d) => d.accept()); p.on('pageerror', (e) => errs.push(e.message.split('\n')[0])); return p;
+  };
+  const up = (p, sel) => p.waitForSelector('#main .foot', { state: 'attached', timeout: 20000 }).then(() => (sel ? p.waitForSelector(sel, { timeout: 8000 }) : 0)).then(() => true, () => false);
+  // go to a page (or do what leads there) and wait until it is drawn
+  const go = async (p, x, how) => { await p.evaluate(() => { const f = document.querySelector('#main .foot'); if (f) f.className = 'was'; }); await (how || (() => p.evaluate((h) => { location.hash = '#/' + h; }, x)))(); return up(p); };
+  const h1 = (p) => p.evaluate(() => (document.querySelector('#main h1') || { innerText: '' }).innerText.trim()), text = (p) => p.evaluate(() => document.querySelector('#main').innerText);
+
+  ok(b.status === 0 && APP && PART && !/src="assets\/js\//.test(PAGE) && !/<!-- \/?part:/.test(PAGE), 'the site is one file for the app and one for the auction');
+  const all = JSON.parse(/window\.dpParts = (\{.*?\});<\/script>/.exec(PAGE)[1]), list = all.auction.pages; ok(list.length >= 11 && list.includes('auction-room') && list.includes('auction-recap'), 'the auction has ' + list.length + ' pages', list); ok(all.about.pages.join() === 'rules,data', 'and the long texts are Rules & Methods and Data & Updates', all.about.pages);
+  const about = () => S.log.filter((f) => f === 'assets/about.min.js').length;
+
+  let p = await device(); await p.goto(AT); ok(await up(p) && !parts() && !about() && await p.evaluate(() => !window.DPA && !DP.AU), 'a first visit opens without the auction\'s code or the long texts');
+  const menu = await p.evaluate((l) => { const m = JSON.stringify(DP.HUBS); return l.filter((r) => !m.includes('"' + r + '"') && r !== 'auction-teams'); }, list); ok(!menu.length, 'the menu has its pages', menu);
+  await p.keyboard.press('/'); await p.keyboard.type('contract calls'); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => /Contract calls/.test(document.body.innerText)), 'and the search finds one'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  ok(!parts(), 'still without the code');
+  // a tap
+  await go(p, 'players'); await p.waitForTimeout(900); await p.evaluate(() => window.scrollTo(0, 600)); await p.waitForTimeout(400);
+  ok(await go(p, 0, () => p.evaluate(() => { const a = document.createElement('a'); a.href = '#/auction-room'; a.textContent = 'x'; a.style.cssText = 'position:fixed;top:0'; document.querySelector('#main').append(a); a.focus(); a.click(); })) && parts() === 1 && /Auction room/.test(await h1(p)), 'a tap on the auction room: the code comes and the page is there', await h1(p));
+  ok(await p.evaluate(() => scrollY === 0 && document.activeElement.tagName === 'H1' && document.querySelector('#nav a.on, #nav [aria-current]').getAttribute('href').includes('auction')), 'at its top, with the keyboard on its heading and the menu on it', await p.evaluate(() => [scrollY, document.activeElement.tagName]));
+  await p.goBack(); await up(p, '#main table'); await p.waitForTimeout(800); ok(/Players/.test(await h1(p)) && await p.evaluate(() => scrollY > 300), 'Back: the page before, where it was', [await h1(p), await p.evaluate(() => scrollY)]);
+  for (const r of ['auction-market', 'auction-plan', 'offseason']) await go(p, r); ok(parts() === 1, 'the other pages need nothing more');
+  await p.context().close();
+
+  // every page of it and the planner, straight from a link, next to the same page of a checkout (separate scripts)
+  const whole = await device(); await whole.goto('file://' + path.join(ROOT, 'index.html')); await up(whole);
+  { S.log = []; p = await device({ dp_newsTop: '"Traded cap space"' }); await p.goto(AT + '#/home'); await up(p); const nw = await p.evaluate(() => [document.querySelectorAll('#newscard li').length, DP.NEWS.length]); ok(nw[0] === 3 && nw[1] >= 10 && nw[1] < 40 && !about(), 'the Dashboard shows the newest news without the rest of it', nw);
+    await go(p, 'data?at=' + AT_RULE); await p.waitForTimeout(1200); const y = await p.evaluate((i) => { const e = document.getElementById(i); return e ? Math.round(e.getBoundingClientRect().top) : null; }, AT_RULE); ok(y !== null && y > 0 && y < 700 && about() === 1, 'a link to one card of a page in it opens there', y);
+    await go(p, 'data'); await go(whole, 'data'); const c = await Promise.all([p, whole].map((x) => x.evaluate(() => DP.NEWS.map((n) => n[1]).join('|')))); ok(c[0] === c[1] && c[0].length > 2000 && about() === 1, 'Data & Updates has all of it'); await p.context().close(); }
+  const diff = []; let k = 0;
+  for (const r of list.filter((x) => x !== 'auction-recap').concat('offseason?tab=auction', 'offseason', 'rules', 'data')) {
+    k++; S.log = []; p = await device(); await p.goto(AT + '#/' + r); const a = await up(p); await p.waitForTimeout(500); await go(whole, r); await whole.waitForTimeout(700);
+    const x = (await text(p)).replace(/\s+/g, ' '), y = (await text(whole)).replace(/\s+/g, ' '); if (!a || parts() + about() !== 1 || x !== y) diff.push([r, a, parts(), x.length, y.length, x.slice(0, 60)]); await p.context().close();
+  }
+  ok(!diff.length, k + ' pages opened from a link are the same as without parts', diff); await whole.context().close();
+
+  // slow, and gone on meanwhile
+  S.log = []; S.slow = 1500; p = await device(null, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await p.goto(AT); await up(p);
+  await p.evaluate(() => { document.querySelector('#nav').classList.add('open'); location.hash = '#/auction-room'; }); await p.waitForTimeout(500);
+  ok(/^Loading the page…$/.test((await text(p)).trim()) && await p.evaluate(() => !document.querySelector('#nav').classList.contains('open')), 'on a slow connection it says so, and the menu is closed', await text(p));
+  await go(p, 'rules'); await p.waitForTimeout(1800); ok(/Rules|How/.test(await h1(p)) && parts() === 1, 'somebody who has gone on stays where they went', await h1(p));
+  await p.evaluate(() => { location.hash = '#/auction-room'; }); await p.waitForTimeout(250); ok(/Auction room/.test(await h1(p)) && parts() === 1, 'and the code that came meanwhile is used'); await p.context().close(); S.slow = 0;
+
+  // no connection
+  S.log = []; S.down = true; p = await device(); await p.goto(AT); await up(p); await p.evaluate(() => { location.hash = '#/auction-room'; }); await p.waitForSelector('#part-again');
+  ok(/couldn.t be loaded/.test(await text(p)), 'no connection: it says so', await text(p));
+  await p.click('#part-again'); await p.waitForTimeout(600); ok(await p.locator('#part-again').count() === 1, 'trying again without one says so again');
+  ok(await go(p, 'players') && await up(p, '#main table'), 'the rest of the site goes on');
+  await p.evaluate(() => { location.hash = '#/auction-room'; }); await p.waitForSelector('#part-again'); S.down = false; await p.click('#part-again'); ok(await up(p) && /Auction room/.test(await h1(p)), 'with a connection, Try again opens it'); await p.context().close();
+
+  // a release in between: this page is the older app
+  const next = (s) => s.split(APP).join('ffffffffff'); S.log = []; p = await device(); await p.goto(AT); await up(p); S.part = next(PART); S.page = next(PAGE).replace('app.min.js?v=ffffffffff', 'app.min.js?v=' + APP);
+  await p.evaluate(() => { window.__old = 1; location.hash = '#/auction-room'; }); await p.waitForFunction(() => !window.__old, null, { timeout: 8000 }).catch(() => 0);
+  ok(await up(p) && await p.evaluate(() => !window.__old && window.dpApp === 'ffffffffff') && /Auction room/.test(await h1(p)) && S.log.filter((f) => f === 'index.html').length === 2, 'a page from before a release opens the new site once, on the page asked for', S.log.filter((f) => /index|auction/.test(f))); await p.context().close();
+  S.page = PAGE; S.log = []; p = await device(); await p.goto(AT); await up(p); await p.evaluate(() => { location.hash = '#/auction-room'; }); await p.waitForTimeout(2500);
+  ok(/Auction room/.test(await h1(p)) && S.log.filter((f) => f === 'index.html').length === 2, 'while the old page is all there is to get, it isn\'t opened again and again', [await h1(p), S.log.filter((f) => /index|auction/.test(f))]); await p.context().close(); S.part = PART;
+
+  S.log = []; p = await device({ dp_aur_in: '"http://localhost:1"' }); await p.goto(AT); await up(p); const early = parts(); await p.waitForTimeout(4600);
+  ok(!early && parts() === 1 && await p.evaluate(() => !!DP.AU && !!document.querySelector('#main .foot')), 'a device that has been in the auction room has its code a few seconds after the first page'); await p.context().close();
+
+  const real = errs.filter((e) => !/earlier version of the site/.test(e)); ok(!real.length, 'no page errors', real);
+  await browser.close(); server.close(); fs.rmSync(D, { recursive: true, force: true });
+  console.log((bad ? '❌ ' : '✅ ') + (n - bad) + '/' + n + ' checks of the site in parts passed (' + Math.round((Date.now() - t0) / 1000) + ' s)'); process.exit(bad ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -41,6 +41,7 @@ const G = {
     'newlook_check',
     'review_check',
     'switch_check',
+    'parts_check',
     'wjcday_check',
     'draftday_check', 'commish_check', 'print_check',
     'live_fx_check',

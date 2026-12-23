@@ -14,7 +14,7 @@ runs:
         NAME: ${{ inputs.name }}
       run: |
         state=$(cat result.txt 2>/dev/null || true); [ "$state" = success ] || state=failure
-        said=$(tail -1 out.txt 2>/dev/null | sed 's/ (output: .*//' | cut -c1-130); [ -n "$said" ] || said='The checks did not finish'
+        said=$(tail -1 out.txt 2>/dev/null | sed 's/ (output: .*//' | cut -c1-130) || true; [ -n "$said" ] || said='The checks did not finish'
         [ "$state" = success ] || echo "::warning title=$NAME::$said. $(grep '^✗' out.txt 2>/dev/null | cut -c1-80 | paste -sd';' || true)"
         { echo "### $NAME"; echo '```'; cat out.txt 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
         gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$state" -f context="$NAME" -f description="$said" \

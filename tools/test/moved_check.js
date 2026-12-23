@@ -71,7 +71,7 @@ if (require.main === module) (async () => {
     }, olds);
     ok(sv.favOk, 'favorites saved under an old name', sv.favs); ok(sv.tabOk, 'the phone bar with an old page in it keeps its other pages', sv.tabs); ok(sv.linkOk, 'My Page quick links to old pages', sv.links);
     // links inside the site point at the new places (the redirect is for old links from outside)
-    const src = fs.readdirSync(path.join(K.ROOT, 'assets/js')).filter((f) => /^(pages-|player|quick|needs|jump|live|ui)/.test(f) && f !== 'pages-info.js').map((f) => [f, fs.readFileSync(path.join(K.ROOT, 'assets/js', f), 'utf8')]);
+    const src = fs.readdirSync(path.join(K.ROOT, 'assets/js')).filter((f) => /^(pages-|player|quick|needs|jump|live|ui)/.test(f) && f !== 'pages-info.js' && f !== 'pages-about.js').map((f) => [f, fs.readFileSync(path.join(K.ROOT, 'assets/js', f), 'utf8')]);
     const re = new RegExp("#/(" + listed.join('|') + ")\\b(?!-)|(?:DP\\.go|U\\.hash)\\('(" + listed.join('|') + ")'");
     const stale = []; src.forEach(([f, s]) => s.split('\n').forEach((l, i) => { const m = re.exec(l); if (m) stale.push(f + ':' + (i + 1) + ' ' + m[0]); }));
     ok(!stale.length, 'no page links to an old address', stale);

@@ -251,6 +251,36 @@
 
   // ------------------------------------------------------------ router
   DP.pages = DP.pages || {};
+  // The published site keeps the auction room's code in a file of its own (window.dpParts, written by tools/bundle_site.py):
+  // it is fetched with the first page that needs it. With the separate scripts (a checkout, the tests) all of it is there.
+  // A page of a part is listed like any other, in the menu and the search, before its code has come
+  var CODE = window.dpParts || {}, USES = { offseason: 'auction' };   // (a page of the app itself that also uses a part)
+  Object.keys(CODE).forEach(function (k) { CODE[k].pages.forEach(function (r) { if (!DP.pages[r]) DP.pages[r] = { part: k }; }); });
+  function partOf(route) { var k = (DP.pages[route] || {}).part || USES[route]; return k && CODE[k] && !CODE[k].here ? k : null; }
+  // done(true) once it's there, done(false) when it can't be fetched. Asked for again while it's on its way: one request
+  DP.loadPart = function (k, done) {
+    var P = CODE[k]; if (!P || P.here) { if (done) done(true); return; }
+    P.wait = (P.wait || []).concat(done || []); if (P.wait.length > 1 || P.busy) return;
+    var s = document.createElement('script'), end = function (ok) { var w = P.wait; P.wait = []; P.busy = 0; P.here = ok; s.remove(); if (!window.dpAgain) w.forEach(function (f) { f(ok); }); };
+    P.busy = 1; s.src = P.src;
+    s.onload = function () { end(P.pages.every(function (r) { return DP.pages[r] && !DP.pages[r].part; })); }; s.onerror = function () { end(false); };
+    document.head.appendChild(s);
+  };
+  // the page while its code is on the way: the menu and the tabs are already there, the keyboard waits in the empty page
+  function fetchPart(part, route, k, at) {
+    var old = U.qs('#main'), box = old.cloneNode(false), here = location.hash, still = function () { return location.hash === here && document.contains(box); }, t, f = document.activeElement;
+    old.parentNode.replaceChild(box, old); U.page = box; window.scrollTo(0, 0);
+    if (current !== null && f && f !== document.body) box.focus({ preventScroll: true });
+    if (current !== null) current = '';
+    U.qs('#nav').innerHTML = navHtml(route); U.qs('#nav').classList.remove('open'); DP._navCur = route; famTabs(route); tabbar(route);
+    t = setTimeout(function () { if (still()) box.innerHTML = '<p class="muted" role="status">Loading the page…</p>'; }, 250);
+    DP.loadPart(part, function (ok) {
+      clearTimeout(t); if (!still()) return;
+      if (ok) { render(k); if (at) goAt(at); return; }
+      box.innerHTML = '<div class="callout warn" role="alert"><b>This page couldn\'t be loaded.</b> ' + (navigator.onLine === false ? 'You\'re offline: it needs the internet the first time.' : 'Check your connection.') + ' <button type="button" class="btn sm" id="part-again">Try again</button></div>';
+      U.qs('#part-again', box).addEventListener('click', function () { render(k); });
+    });
+  }
   var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?
   // History entries are numbered (history.state.i) so the app can tell Back / Forward from a new page:
   //   - Back with a player card open closes the card and stays on the page
@@ -460,6 +490,7 @@
     if (mv) h = { route: mv[0], q: mv[1] || {}, arg: mv[2] || null };
     if (h.q.at) { at = h.q.at; delete h.q.at; }
     if (mv || at) { try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the page still opens */ } h = U.parseHash(); }
+    var part = partOf(h.route); if (part) { fetchPart(part, h.route, k, at); return; }
     var missing = DP.pages[h.route] ? null : h.route;
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
     // inside the fantasy app (app-…) its own home
@@ -765,6 +796,10 @@
     if (was && was.y > 0) goTo(was.y);
     if (!DP.state.team && U.parseHash().route === 'home') DP.openPicker();
     if (DP.live) DP.live.start();
+    // a device that has been in the auction room gets its code once this page is done, before the first tap there
+    if (U.store.get('aur_in', null) || U.store.get('aur_conn', null)) setTimeout(function () { DP.loadPart('auction'); }, 4000);
+    // the site on a home screen keeps working offline (sw.js), Rules & Methods included: fetched once, well after everything else
+    if (!DP.STAGING && window.matchMedia && matchMedia('(display-mode: standalone)').matches) setTimeout(function () { DP.loadPart('about'); }, 15000);
     // offline copy (sw.js): only on the real site, never on file:// or a local server
     try { if (!DP.STAGING && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) { /* ignore */ }
     // the preview copy says what it is, with a way back to the live site

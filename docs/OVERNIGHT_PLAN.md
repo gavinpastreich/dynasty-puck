@@ -212,8 +212,8 @@ Added December 23, 08:30 UTC. Things a manager does every week or every day, mad
 | 11.1 | **Done.** **Try a lineup:** put players in and out of next week's lineup and see your chance to win and each category move at once; start from Fantrax's lineup or the best one, copy the result for Fantrax or the chat | The site says what is best, but not what your own idea is worth | L |
 | 11.2 | **A star keeps the view:** star a page with its filters and tab (Transactions, my watchlist, defensemen under 24), and put it on the phone's bar | A star opens the page's front door today, not where you were | M |
 | 11.3 | **Your Dashboard:** hide a card you never read, move one up, back to normal in one tap | My Page is for builders; most people only want one card gone | M |
-| 11.4 | **On the phone's home screen:** the number of things that need you on the app's icon, and a long press that offers Lineup, Live and Trade | One look, without opening it | S |
-| 11.5 | **A smaller first download:** the auction's code only comes with the auction's pages | It is about a fifth of what a phone loads on the first visit | M |
+| 11.4 | **Done.** **On the phone's home screen:** the number of things that need you on the app's icon, and a long press that offers Lineup, Live and Trade | One look, without opening it | S |
+| 11.5 | **Done.** **A smaller first download:** the auction's code only comes with the auction's pages, the long texts (Rules & Methods, old news) with theirs | They were about a third of the code a phone loads on the first visit (677 KB, now 470) | M |
 | 11.6 | The short version of the auction goes to the room's chat when it ends, and its record is kept for the 2028 page | Ends the evening by itself | S |
 | 11.7 | Everything timed and tested again after tonight's merges: slow phone, all browsers, dates through July, the hosting setups | Many hands were in the same files | M |
 

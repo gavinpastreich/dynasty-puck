@@ -703,6 +703,13 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   terser-minified `assets/app.min.js?v=<hash>`, and app.css carries its hash too (`stamp_css`). sw.js caches network-first at
   runtime; its `prune()` keeps only the newest copy of a `?v=` file so the offline copy
   doesn't grow with every release. The browser suites take `DP_ROOT=<built site>` to test the bundle.
+- **Parts (2026-12-23).** `tools/bundle_site.py` (called by assemble_site.sh) puts the scripts between `<!-- part:name -->` and
+  `<!-- /part:name -->` in index.html into `assets/name.min.js`, fetched with the first page that needs it (`partOf`, `DP.loadPart` in
+  app.js). `auction` = the auction room (151 KB on the wire), `about` = Rules & Methods, Data & Updates and the older news
+  (pages-about.js, 60 KB). In a checkout everything still loads as separate scripts. Rules: nothing outside a part may need
+  what is in it, except behind a check (`if (DP.AU)`); a page of the app that needs a part is named in `USES` in app.js (the
+  Offseason Planner). A part fits only the app it was built with: after a release it reloads an older page, once. Test:
+  `node tools/test/parts_check.js`. New news goes on top of `DP.NEWS` in pages-info.js; move the last ones to pages-about.js now and then.
 
 ### Releases and devices that already know the site (2026-12-23)
 - **Going live and back**: `docs/GO_LIVE.md`, `tools/go_live.sh check | prepare | switch | back` (works in this checkout, prints the push,
@@ -816,7 +823,7 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   summary and game logs can disagree (Vladar, Dec 2026: summary 344 saves, log 391 SA - 48 GA = 343).
 - Writes data/qc.js (`DP.qc = {at, built, checks: [{k, label, src, n, ok, skip, bad: [{who, site, src}]}]}`); never
   fails the job. First run (Dec 11 build): standings 14/14, rosters 14/14, NHL 424/424. Shown on Data & Updates
-  (`DP.loadQC`, `DP.qcHtml` in pages-info.js). Locally behind a proxy: `NODE_USE_ENV_PROXY=1 node tools/qc_sources.js`.
+  (`DP.loadQC`, `DP.qcHtml` in pages-about.js). Locally behind a proxy: `NODE_USE_ENV_PROXY=1 node tools/qc_sources.js`.
 
 ## Accessibility sweep (2026-12-11)
 - axe-core (WCAG 2 A + AA rules) over all 125 routes in browser_check's list, dark and light, 1360 and 390 px wide.
