@@ -1,7 +1,7 @@
 /* Dynasty Puck HQ - Prospects & MNR (graduation tracker, team pipelines). The Draft Center and Mock Draft are in pages-draft.js. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, C = DP.C;
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
 
   function tabs(cur, list, route, q) {

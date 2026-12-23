@@ -1675,12 +1675,10 @@
       var wi = g[0] - 1, a = g[1], b = g[2];
       if (wi < done) return; // already played: the Fantrax record is in the starting totals
       var pr = E.matchupProbs(weeksByTeam[a][wi], weeksByTeam[b][wi]);
-      var ea = 0, eb = 0;
       pr.forEach(function (x, c) {
         rec[a].W += x.w; rec[a].L += x.l; rec[a].T += x.t; rec[a].cats[c] += x.w + 0.5 * x.t;
         var bl = x.bl || 0;   // both under the goalie minimum: a loss for each
         rec[b].W += x.l - bl; rec[b].L += x.w + bl; rec[b].T += x.t; rec[b].cats[c] += x.l - bl + 0.5 * x.t;
-        ea += x.w + x.t / 2; eb += x.l - bl + x.t / 2;
       });
     });
     var list = E.teams.map(function (t) {

@@ -51,12 +51,7 @@
   function streaks(box, S, k, me) {
     var E = DP.E, d0 = Date.parse(S.day0 + 'T12:00:00Z');
     var date = function (d) { return new Date(d0 + d * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
-    var active = function (p, last) { var idle = DP.streakIdle(p, S, last); return idle !== null && idle <= 7; };
     var gone = function (p, last) { var idle = DP.streakIdle(p, S, last); return idle !== null && idle > 7; };
-    var who = function (p) { return p.gm && p.gm !== me ? ' · ' + U.teamLabel(p.gm) : !p.gm ? ' · <span class="faint">free agent</span>' : ''; };
-    // phones show 5 a list where the site has the "show all" helpers (ui.xm / ui.xmore)
-    var li = function (p, sub, big, unit, i) { return '<li class="' + (ui.xm ? ui.xm(i || 0, 5) : '') + '"><div class="fml">' + ui.pcell(p, { pos: 1 }) + '<div class="fmd"><span class="small muted">' + sub + '</span>' + who(p) + '</div></div><span class="num fmr"><b>' + big + '</b><br><span class="small muted">' + unit + '</span></span></li>'; };
-    var list = function (title, hint, L) { return '<div class="card"><h2>' + title + '</h2><div class="hint">' + hint + '</div>' + (L.length ? '<ul class="list-plain fmlist">' + L.join('') + '</ul>' + (ui.xmore ? ui.xmore(L.length, 5) : '') : '<p class="small muted">Nobody right now.</p>') + '</div>'; };
     var h = '<h2 style="margin:18px 0 4px">Streaks</h2><p class="u-mt0 u-mbs small muted">From every NHL game this season (the game logs on player pages), through ' + esc(date(Math.max.apply(null, Object.keys(S.teamLast).map(function (t) { return S.teamLast[t]; })))) + '. A streak says what happened, not what comes next: most end at random. ' + (k === 'G' ? 'Goalies who haven\'t played in 7+ days stay in the season table, marked with their last game.' : 'Players out 7+ days are left out.') + '</p>';
     if (k === 'G') {
       var rows = E.P.filter(function (p) { var v = p.G && S.gk[p.id]; return v && v[0] >= 3; }).map(function (p) { var v = S.gk[p.id]; return { p: p, v: v, pct: v[1] / v[0] }; });

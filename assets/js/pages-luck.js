@@ -66,7 +66,7 @@
   DP.pages.luck = {
     title: 'Buy Low / Sell High',
     render: function (el, hsh) {
-      var E = DP.E, q = hsh.q, me = DP.state.team, L = DP.luck(), kind = q.k === 'G' ? 'G' : 'S';
+      var q = hsh.q, me = DP.state.team, L = DP.luck(), kind = q.k === 'G' ? 'G' : 'S';
       var owner = q.owner || '', sig = q.sig !== undefined ? q.sig : 'flag';
       var go = function (o) { DP.go('luck', null, Object.assign({ k: kind === 'G' ? 'G' : undefined, owner: owner || undefined, sig: sig === 'flag' ? undefined : sig || 'all' }, o)); };
       var h = '<div class="page-head"><h1>' + ui.icon('luck') + 'Buy Low / Sell High</h1><p class="sub">Who is scoring or stopping pucks well above or below his own normal rate this season. Shooting and save percentages swing a lot over a few hundred shots and tend to drift back, so a hot shooter is a sell-high candidate and a cold one a buy-low target, especially when his shots are still coming. ' +

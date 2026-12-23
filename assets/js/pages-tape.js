@@ -79,7 +79,7 @@
   };
   // the "Two teams" view of the Rivalries page: draws the cards into el (it was the Tale of the Tape page)
   DP.tapeView = function (el, a, b) {
-    var E = DP.E, T = E.teams, me = DP.state.team;
+    var E = DP.E, T = E.teams;
     var D = DP.tapeData(a, b), M = DP.tapeMeetings(a, b), A = D.A, B = D.B;
     var h = '<div class="controls"><label>Team ' + ui.teamSelect('tp-a', a) + '</label><button class="btn sm" id="tp-swap" title="Swap sides" aria-label="Swap sides">⇄</button><label>vs ' + ui.teamSelect('tp-b', b) + '</label><button class="btn sm" id="tp-share">' + ui.icon('image') + 'Share as image</button></div>';
     var head = function (X, side) {

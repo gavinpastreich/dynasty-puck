@@ -11,7 +11,7 @@
    pct, share of starts at .900+, pct, SV%, pct] */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var DP = window.DP, U = DP.U, ui = DP.ui;
   DP.pages = DP.pages || {};
   var MIN_GP = 10;
   var CREDIT = '<span class="mp-credit small">Data: <a href="https://moneypuck.com" target="_blank" rel="noopener">MoneyPuck.com</a></span>';

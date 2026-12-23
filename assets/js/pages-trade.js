@@ -430,7 +430,7 @@
   }
 
   function leaguePanel(box, LS) {
-    var E = DP.E, f = LS.league, ds = ((DP.league && DP.league.trades) || []).map(function (t) { return t.date; }).sort();
+    var f = LS.league, ds = ((DP.league && DP.league.trades) || []).map(function (t) { return t.date; }).sort();
     var mon = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
     var h = '<p>Fitted to the league\'s <b>' + f.n + ' actual trades</b> (' + (ds.length ? mon(ds[0]) + ' – ' + mon(ds[ds.length - 1]) : 'none yet') + ') by finding the valuation that makes those deals look most even using today\'s projections. It\'s a read on revealed preferences, not a rule:</p><ul>' +
       '<li><b>Cap cost:</b> trades are best explained when cap hit counts <b>' + Math.round(f.lam * 100) + '%</b> (model default 50%). ' + (f.lam <= 0.25 ? 'The league mostly trades on talent and doesn\'t discount expensive players much.' : f.lam >= 0.75 ? 'GMs are very cap-conscious.' : '') + '</li>' +

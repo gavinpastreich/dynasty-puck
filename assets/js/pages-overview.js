@@ -599,7 +599,7 @@
   // rest of the league (exact roster-fit use value for the shortlist)
   function strategyCard(t, s, box) {
     if (!box) return;
-    var E = DP.E, C = E.contention(), c = C[t], st = DP.strategy(t), me = t, tb = box.closest('.card') && box.closest('.card').querySelector('#t-tier');
+    var E = DP.E, C = E.contention(), st = DP.strategy(t), me = t, tb = box.closest('.card') && box.closest('.card').querySelector('#t-tier');
     if (tb) tb.innerHTML = DP.tierBadge(t);
     // the season a deal can still help: this one, or the next once trades are closed or it is over
     var ky = E.nextOnly() && E.YEARS.length > 1 ? 1 : 0, sy = E.teams.reduce(function (o, u) { o[u] = C[u].at(ky); return o; }, {});

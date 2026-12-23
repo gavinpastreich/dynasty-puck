@@ -5,7 +5,7 @@
    (model lens). It was a page of its own, the Draft Race; the table is the first card of Draft Picks now. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var DP = window.DP, U = DP.U, esc = U.esc;
   var YEAR = DP.E.Y0 + 1;
 
   // value of a YEAR pick of `round` whose original team has draft-slot odds d (same as E.pickValue, model lens)

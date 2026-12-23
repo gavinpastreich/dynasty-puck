@@ -3,7 +3,7 @@
    made up: each badge says what earned it and when. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var DP = window.DP, U = DP.U, esc = U.esc;
   DP.pages = DP.pages || {};
   // { team: [ { k, ic, name, why, n (week, when there is one) } ] }; needs data/values.js and the week files for all of them
   // only: just that team's badges are needed (the others' clean-sheet checks are skipped)

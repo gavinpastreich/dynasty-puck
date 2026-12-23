@@ -3,7 +3,7 @@
    listed them all is put away: parked/nhlteams.js. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var DP = window.DP;
   DP.pages = DP.pages || {};
 
   var wait = null;

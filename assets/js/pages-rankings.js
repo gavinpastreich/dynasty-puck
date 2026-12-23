@@ -4,7 +4,7 @@
    this season" ranks: standings, power and playoff odds. The headings link to the pages behind them. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var DP = window.DP, U = DP.U, esc = U.esc;
   var rankBy = function (rows, k, asc) { rows.slice().sort(function (a, b) { var x = a[k], y = b[k]; if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1; return asc ? x - y : y - x; }).forEach(function (r, i) { r[k + 'R'] = r[k] === null || r[k] === undefined ? null : i + 1; }); };
 
   DP.rankingsData = function (sim, report, ready) {   // ready: see DP.gridData

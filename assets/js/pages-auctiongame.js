@@ -14,7 +14,6 @@
   function mon(a) { return (a < 0 ? '−' : '') + fm(Math.abs(a)); }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
   function names(L, most) { var x = L.slice(0, most || 4).map(function (y) { return esc(y.n); }), more = L.length - x.length; return more ? x.join(', ') + ' and ' + more + ' more' : x.length > 1 ? x.slice(0, -1).join(', ') + ' and ' + x[x.length - 1] : x.join(''); }
-  function own(n) { return n + (/s$/.test(n) ? '\'' : '\'s'); }
 
   // ------------------------------------------------------------------ which auction, which team
   // before there is one (or signed out of it): the auction HQ would set up today, with this team's calls as picked in the

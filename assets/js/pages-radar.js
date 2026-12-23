@@ -133,7 +133,7 @@
   DP.pages.radar = {
     title: 'Prospect Radar',
     render: function (el, hsh) {
-      var E = DP.E, q = hsh.q, V = DP.radarView(), R = V.R, me = DP.state.team;
+      var q = hsh.q, V = DP.radarView(), R = V.R, me = DP.state.team;
       if (q.p) { report(el, V, q.p); return; }
       var tab = q.tab || 'stock', scope = q.scope !== undefined ? q.scope : (q.team || ''), w = REF[q.w] ? q.w : '7';
       var rows = V.rows, n7 = wire(rows).filter(function (g) { return R && g.it.d >= R.dates[R.ref[1]]; }).length;
@@ -198,7 +198,7 @@
   }
 
   function rankings(body, V, scope, me) {
-    var E = DP.E, R = V.R;
+    var R = V.R;
     body.innerHTML = '<details class="u-mt0 u-mbs small"><summary>How the stock number works</summary><p class="muted"><b>Stock</b> = dynasty value as an MNR asset with a full ' + DP.sy(0) + ' counted (so it doesn\'t drift down as weeks lock): age-adjusted scoring in every league this season and last, shrunk toward a draft-slot prior, times the chance of an NHL career (draft slot, rising with each NHL game), through the league\'s contract rules. Goalies are read on save percentage against their league\'s usual level. It is a model estimate, and headlines never feed it. Click a name for the full report.</p></details><div id="rk"></div>';
     var d7 = function (r) { return r.d['7']; }, d14 = function (r) { return r.d['14']; };
     ui.table(U.qs('#rk', body), {

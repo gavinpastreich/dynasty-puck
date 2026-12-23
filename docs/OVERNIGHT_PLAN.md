@@ -185,6 +185,24 @@ person set it up their way, and on small everyday improvements. Taken up alongsi
 | 9.9 | **What's new:** the last changes to the site in plain words, once, with links; a page with all of them | Managers find new things by accident | S |
 | 9.10 | **Swipe or arrow keys** between weeks, teams and the players of a list | Fewer taps for the most common step | S |
 
+## 10. Ready to switch over (staging to live), and the next round of comfort
+
+Added December 23, 07:45 UTC, with sections 1 to 9 built. First what could go wrong on the day staging becomes the live site, then more
+of section 9.
+
+| # | Job | Why | Size |
+|---|---|---|---|
+| 10.1 | **Rehearse the switch in a copy:** merge staging into the live branch, run the nightly's steps on it, open the result, and go back again | December 30 should be a button, not an adventure | L |
+| 10.2 | **Devices that already know the site:** a phone with the live site's saved settings, stars, plans and offline copy gets the new version | Nobody may lose his lists or be stuck on the old pages | M |
+| 10.3 | **"Where did it go?"** Somebody who uses the live site every day does his ten usual things on staging, on a phone | 22 pages moved; old habits are the test | M |
+| 10.4 | **One evening, fourteen people:** an auction night played by personalities (eager, slow, lost, on a bad phone, commissioner under pressure), start to Fantrax entry | The room was changed a lot since its last test with fresh eyes | L |
+| 10.5 | Auction leftovers: a big-button bid view, two orange Bid buttons in My plan, small links, the strip that covers a line | Known, small, visible on the night | M |
+| 10.6 | **After the auction:** pictures for the group chat (best value, biggest win, money by position, a card per team), and one click from the results to next season's contract sheet | The evening ends with something to share, and nothing typed twice | M |
+| 10.7 | **What does that mean?** Tap a short name (WAR, Cor, RFA1, surplus) anywhere for a line in plain words | New managers, and everybody in October | M |
+| 10.8 | Weekly win odds of all teams worked out at night | Power Rankings, home and live open faster on a phone | M |
+| 10.9 | A count of what needs you on the phone's My team tab; the reason in My Page's Market Movers; "Worth to you" follows your categories | Small things from "Added along the way" | S |
+| 10.10 | The league guide and the pictures in it, redone for the new menu | It still names the old pages | M |
+
 ## Ready for New Year's?
 
 The owner decides; this is only a proposal. To leave two quiet days for problems, a yes by **Tuesday, December 29** means
@@ -217,20 +235,14 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - Season simulation: let teams differ more from their projection. Retest when the regular season ends (it looked a bit better on one season).
 - The trade lens with more settings to choose from. Retest after the January 29 deadline.
 - Shot quality in the goals projection: test in early February, with eight weeks filed.
-- Chances written as "100%" or "0%" while games are left: say ">99%" and "<1%" until it's settled, on every page.
-- A count of open "needs me" items on the phone's My team tab.
 - Record which contracts came off an entry-level deal: from 2029 a second re-signing needs it for the right price.
-- One click from the auction's results to next season's contract sheet, ready to load.
 - An evening through the free public address with an iPhone and an Android phone, each locked for 20 minutes.
 - If staging isn't live by mid-January, bring its fixes for deadline night and the playoffs to the live site by hand before January 29 (0e87e22, 015e122, 22eadb7).
 - A level playoff matchup goes to the higher seed on the site. That is an assumption: ask the commissioner before week 25.
 - The first nightly after staging goes live re-scores the whole value history (about 4 minutes longer, once) and then adds the reasons for each player's value (4.5). Look at it by hand.
-- The weekly win odds of all 14 teams worked out at night, like the season simulation: Power Rankings, the home page and the live page stop working them out on the phone.
-- The top reason a value moved in My Page's Market Movers card.
 - When staging goes live: run `python tools/research/slot_history.py` once on `main` (the graduation check's history, 4.9).
 - An arrow key on the closed "Add asset" list adds the next player on the live site; staging opens the list instead.
 - The build could read Draft day's own CSV, so nobody has to make next year's draft file by hand; and after the NHL draft, show which NHL team took each player.
-- The Trade Value Chart's "Worth to you" could follow your categories.
 - Run the random mock auctions for ten minutes each night on GitHub (`check_auction_random.js --secs 600`).
 
 ## Not on the list, on purpose
@@ -241,6 +253,14 @@ any source that refuses automated reading.
 ## Progress log
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
+
+- **Dec 23, 07:45**
+  - *Staging, HQ:* the season in review (4.8), "The season so far" until week 24, first tab of the Record Book, each card a picture. Tables your way (3.5, 9.3): choose and order
+    columns, save a view under a name or send it as a link, the name column and headings stay in sight, filters behind one button on a phone. Back puts a page as you left it
+    (9.8). No chance says 100% or 0% while it can still go the other way. 34 leftover variables are out of the code.
+  - *Safari:* the sideways scroll on a phone is gone, confirmed on GitHub. Three test steps that were out of date are fixed.
+  - *Sections 1 to 9 are built* except what needs people, a real phone, a host or a date. *New:* section 10, the rehearsal of the switch and the next round of comfort.
+  - *In progress:* 10.1 to 10.6. *Next:* 10.7 to 10.10, the World Juniors rosters this evening.
 
 - **Dec 23, 07:15**
   - *Live site:* a trade link with a player who has since been dropped broke the Trade Machine; it now opens without that player and says so. The Games button on a player page finds the

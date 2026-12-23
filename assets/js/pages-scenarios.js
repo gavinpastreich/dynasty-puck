@@ -41,7 +41,7 @@
   // the last card of the Playoff Race. A pick redraws this card only, not the page, and is kept in the address (f=)
   DP.whatIfHead = function () { return '<h2>' + ui.icon('scenarios') + 'What if these teams win?</h2>'; };
   DP.whatIfCard = function (card, f) {
-    var E = DP.E, me = DP.state.team, P = DP.decodePicks(f), weeks = DP.scenarioWeeks(), sc = DP.league.score, cur = null;   // cur: the run in progress; pressing Simulate again starts over
+    var me = DP.state.team, P = DP.decodePicks(f), weeks = DP.scenarioWeeks(), sc = DP.league.score, cur = null;   // cur: the run in progress; pressing Simulate again starts over
     card.insertAdjacentHTML('beforeend', '<div></div>');   // the card's heading (DP.whatIfHead) stays through a redraw: on a phone it holds the button that closes the card
     var draw = function () {
       var np = Object.keys(P).length;

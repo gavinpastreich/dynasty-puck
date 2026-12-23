@@ -647,7 +647,7 @@
   DP.pages.data = {
     title: 'Data & Updates',
     render: function (el) {
-      var E = DP.E, ov = DP.overrideInfo;
+      var ov = DP.overrideInfo;
       var h = '<div class="page-head"><h1>' + ui.icon('data') + 'Data & Updates</h1><p class="sub">What changed on the site, how fresh the numbers are and the nightly checks. Trying out your own Fantrax files, or downloading everything, is on <a href="' + U.hash('commish', null, { at: 'cm-tools' }) + '">Commissioner Checks</a>.</p></div>';
       var fxp = '<div class="u-mb card" id="fx-panel"><div id="fx-live">' + (DP.live ? DP.live.panel() : '') + '</div><p class="small muted">Rosters, contracts, salaries, lineup slots, standings and future picks come straight from Fantrax: every night into the published data (a GitHub Action), and on game days through the live scoreboard job (every 15 minutes while games are on, every half hour before), which each visit picks up (the dot next to search says which you\'re seeing; the page itself never calls Fantrax). The CSV upload below is only needed for projections and stats.</p></div>';
       if (U.fxStale()) h += fxp;   // Fantrax data days old: what it means comes first (fourth HQ usability test)

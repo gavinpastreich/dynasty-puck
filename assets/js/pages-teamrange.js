@@ -6,7 +6,7 @@
    and one built on established players a narrow one. Shown on Contention Windows. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, esc = U.esc;
+  var DP = window.DP;
   var Z = 1.2816;
 
   DP.teamRange = function (t) {

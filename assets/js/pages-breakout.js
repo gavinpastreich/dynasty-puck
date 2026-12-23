@@ -21,7 +21,7 @@
   // into the "25 and under" list, eighth data audit) and o.fa (free agents only): the Free Agents page uses the same signal for every age
   DP.breakoutData = function (L, o) {
     o = o || {}; var maxAge = o.maxAge || MAX_AGE;
-    var E = DP.E, R = DP.raterData ? DP.raterData() : null; if (!R) return [];
+    var R = DP.raterData ? DP.raterData() : null; if (!R) return [];
     var net = {};
     if (L && L.events && DP.lineEvents && DP.lineNet) DP.lineNet(DP.lineEvents(L, 30).filter(function (e) { return e.p; }), L.events).forEach(function (e) {
       var up = e.up ? 1 : -1, top = (e.k === 'pp' && (e.to === 'PP1' || e.from === 'PP1')) || (e.k === 'line' && (['F1', 'F2', 'D1'].indexOf(e.to) >= 0 || ['F1', 'F2', 'D1'].indexOf(e.from) >= 0));

@@ -7,7 +7,7 @@
    average against the other 13 teams that week (all-play). Positive = a kind schedule, negative = a cruel one. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var DP = window.DP, U = DP.U, ui = DP.ui;
   var K = 32, START = 1500;
 
   DP.eloData = function () {

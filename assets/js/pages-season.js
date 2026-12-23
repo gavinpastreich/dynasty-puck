@@ -347,7 +347,7 @@
   // this week's stakes: each matchup of the first unplayed week, with both teams' playoff and title odds if they win or
   // lose it (the result set either way in every simulated season, as the Scenario Builder and the Draft Race do) and the chance to win it (live odds while the week is being played)
   DP.stakes = function (sim, week) {
-    var E = DP.E, by = {}; sim.forEach(function (r) { by[r.t] = r; });
+    var by = {}; sim.forEach(function (r) { by[r.t] = r; });
     var any = sim.filter(function (r) { return r.stakes; })[0]; if (!any) return null;
     var key = week && any.stakesNext && week === any.stakesNext.wk + 1 ? 'stakesNext' : 'stakes';
     if (week && week !== any[key].wk + 1) return null;
@@ -872,7 +872,7 @@
   DP.pages.wjc = {
     title: 'World Juniors',
     render: function (el, hsh) {
-      var E = DP.E, me = DP.state.team, D = DP.wjcRows(), q = hsh.q;
+      var E = DP.E, me = DP.state.team, D = DP.wjcRows();
       var h = '<div class="page-head"><h1>' + ui.icon('wjc') + 'World Juniors</h1><p class="sub">League prospects who are young enough for the tournament, by country, with where they are playing now. A big tournament moves a prospect\'s stock; this page is the watch list. Facts from the sources listed below; national rosters are added when they are named.</p></div>';
       h += '<div id="wj-day"></div>';   // from the first game on: how the prospects did yesterday (pages-wjcday.js)
       if (!D) { el.innerHTML = h + '<div class="callout">Tournament details aren\'t loaded yet (tools/research/wjc.json).</div>'; return; }

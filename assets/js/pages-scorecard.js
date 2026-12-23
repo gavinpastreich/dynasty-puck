@@ -7,7 +7,7 @@
    (eighth data audit). */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var DP = window.DP, U = DP.U, ui = DP.ui;
   DP.pages = DP.pages || {};
   var BINS = [[0.5, 0.6], [0.6, 0.7], [0.7, 0.8], [0.8, 0.9], [0.9, 1.0001]];
 
@@ -64,7 +64,7 @@
   DP.pages.scorecard = {
     title: 'Model Scorecard',
     render: function (el, hsh) {
-      var E = DP.E, src = hsh && hsh.q && hsh.q.m === 'now' ? 'now' : 'called';
+      var src = hsh && hsh.q && hsh.q.m === 'now' ? 'now' : 'called';
       var h = '<div class="page-head"><h1>' + ui.icon('scorecard') + 'Model Scorecard</h1><p class="sub">How good are the site\'s matchup odds? On the last night before every lineup lock the nightly job records each matchup\'s win chance the way the Weekly Matchup page shows it. Here those calls meet the real results. Honest numbers, good or bad.</p></div>' +
         '<div class="controls"><div class="seg" role="group" aria-label="Which calls"><button data-m="called" class="' + (src === 'called' ? 'on' : '') + '">As called at the time</button><button data-m="now" class="' + (src === 'now' ? 'on' : '') + '">Today\'s model</button></div><span class="small muted">' + (src === 'called' ? 'The odds the site showed before each lock, with the model it ran then.' : 'The same nights re-scored with today\'s model (it has been tuned since, partly on these weeks, so this flatters it).') + '</span></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the calls…</p></div>';

@@ -45,7 +45,7 @@
       body.innerHTML = '<div id="wl-body"></div><div class="u-mt card" id="my-notes"><h2>Your tags and notes</h2><div class="hint">Marked in a player\'s quick view or on the player\'s page. Trade ideas leave out your untouchables and the players you\'re not interested in. Kept on this device only.</div><div id="wl-notes"></div></div>';
       DP.watchTab(U.qs('#wl-body', body)); DP.notesList(U.qs('#wl-notes', body)); return;
     }
-    var W = DP.watch.all(), V = DP.radarView(), R = V.R, keys = Object.keys(W);
+    var W = DP.watch.all(), V = DP.radarView(), keys = Object.keys(W);
     if (!keys.length) { body.innerHTML = '<div class="callout">No one on your watchlist yet. Tap any player\'s name and press <b>☆ Watch</b>, or use the ☆ in the Rankings table. The list is kept on this device.</div>'; return; }
     var nhl = keys.map(function (k) { var p = V.by[k] ? null : watchedNhl(k); return p ? { k: k, w: W[k], p: p } : null; }).filter(Boolean), isNhl = {}; nhl.forEach(function (r) { isNhl[r.k] = 1; });
     var rows = keys.filter(function (k) { return !isNhl[k]; }).map(function (k) { var row = V.by[k]; return { k: k, w: W[k], row: row }; });

@@ -4,7 +4,7 @@
    row also lists the categories to shore up before the lock, and the actual opponent's row sits next to it. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var DP = window.DP, U = DP.U, esc = U.esc;
 
   DP.outlookData = function (wi) {
     var E = DP.E, T = E.teams, W = {};

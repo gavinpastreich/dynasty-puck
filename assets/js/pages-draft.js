@@ -533,7 +533,7 @@
   };
   // your picks: projected slot range, and (after "Odds at my picks") who is likely still there at each
   function picksCard(st, me, odds) {
-    var E = DP.E, mine = [], n = E.teams.length, mnr = E.rosters[me] ? E.rosters[me].filter(function (p) { return p.ct === 'MNR'; }) : [];
+    var E = DP.E, mine = [], mnr = E.rosters[me] ? E.rosters[me].filter(function (p) { return p.ct === 'MNR'; }) : [];
     st.order.forEach(function (o, i) { if (o.owner === me) mine.push(i); });
     var cnt = { F: 0, D: 0, G: 0 }; mnr.forEach(function (p) { cnt[p.slot] = (cnt[p.slot] || 0) + 1; });
     var range = function (orig) {

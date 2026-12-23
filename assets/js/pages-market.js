@@ -8,7 +8,7 @@
    our rank uses the current projection, so part of a gap is the season so far. A market signal, not a model input. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var DP = window.DP, U = DP.U, ui = DP.ui;
   DP.pages = DP.pages || {};
   var BIG = 30;
 
