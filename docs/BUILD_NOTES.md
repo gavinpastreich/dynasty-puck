@@ -648,7 +648,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     by bisection) from `DP.outlookData(lockWeek)`. Route `#/punt?p=Hit,PIM`. `DP.puntSwaps(team, keys, n)`: swap
     ideas (give one of your six biggest punted-category producers, get a player within the Trade Finder's p.DV band;
     g = your WAR gain without the punts, h = their full-WAR gain, score = min(g, h) + 0.25(g + h), two per player).
-  - Trade Finder punt lens (2026-12-12, `#/finder?punt=Hit,PIM`, my side only): `E.useValue(team, add, remove, L, punt)`
+  - Trade Finder punt lens (2026-12-12, `#/finder?punt=Hit,PIM`, my side only; since 2026-12-23 it starts from the categories
+    stored by assets/js/mycats.js, and a link's list still wins): `E.useValue(team, add, remove, L, punt)`
     sums this season's `E.gain(...).byCat` over the kept categories (the lineup optimizer still uses every category:
     a second-order effect), and later seasons use `E.windowStrength(team, roster, punt)`, where each player's positive
     yWar is scaled by `E.puntShare(p, punt)` = 1 - (his punted-category WAR this season / the sum of the sizes of his
@@ -3107,6 +3108,23 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   "Search every team" (`DP.dealSearchUi`, whose "players I won't offer" are these tags now), the Team Hub's buy and sell lists (your own
   page only). New trade tools should ask it too, and say how many were left out (`DP.notes.leftOut`). `DP.notes.mark(p)` is the sign in
   `ui.pcell`, `DP.notes.box(p)` the buttons in the quick view and on the player page, `DP.notesList` the table. Test: `notes_check.js`.
+- **assets/js/mycats.js**: the categories a team gives up on purpose (plan 9.5), `dp_mycats` = { team: [category keys] }, five at most (the
+  four goalie ones and one more). `DP.mycats.on(team)` is what counts: the list for your own team, [] for any other, so no league-wide
+  number can pick it up. `DP.mycats.line(team, o)` is the line every page shows where it takes effect, with the picker and the off switch in it.
+  The sums are the ones the punt lens had (below, "Trade Finder punt lens"), not new ones:
+  - Trades (Trade Finder both ways, "Search every team", the Team Hub's buy and sell lists): `E.useValue(me, ..., punt)` on my side only.
+    A link's own `punt=` wins over the stored list. `E.tradeUse` and the Trade Machine count all 15.
+  - Free Agents: the kept categories of `E.gain` (`DP.mycats.kept`), as `E.useValue` counts this season.
+  - Pickup Planner (and the home page's best pickup): the same, with both lineups chosen by `E.withWeights` at 0 for the given-up ones.
+    Without that, a scorer who only starts once hits don't count showed no gain. The expected categories now and the win chances
+    stay on all 15, so they agree with the other pages.
+  - The lineup to beat an opponent (`DP.tunedLineup`, `opts.punt`): weight 0, and the best lineup by the kept categories. Its odds count all 15,
+    so they can be lower than the page's own number: that is what giving the category up costs.
+  - Category Insights: not a "Need", and your rank in it counts as average at worst for trade partners (`mySide`).
+  - Left on all 15: the Fantrax lineup check (Team Hub, What needs me today, alerts), because the alerts are sent from the server, which
+    doesn't know a choice kept on a phone, and both have to name the same players; it says so on the Team Hub. Also the Trade Value Chart.
+  - No "matters most" level: no tested method says how much extra a category should count, and the league counts them all the same.
+  Test: `mycats_check.js`.
 - **assets/js/quick.js**: `DP.quickOpen(id, event)` is what a tap on a `[data-pid]` name calls (app.js); `DP.quickView` draws the
   panel, a class (`qv`) on the site's own dialog, so Escape, Back, the focus trap and `inert` are `ui.modal`'s. Its numbers come
   from functions shared with the player page in player.js: `DP.seasonLine`, `DP.catFmt`, `DP.injLine`, `DP.dvRankText` (place in

@@ -15,7 +15,7 @@ const FULL = (P) => ({ team: 'CGN', startPage: 'live', favs: ['radar', 'cap'], t
   quick: 'page', quickEnter: true, liveOff: true, zone: 'own', mypage: { v: 1, w: [{ k: 'matchup', s: 2, o: {} }, { k: 'note', s: 1, o: { text: 'Ask about Büchel & <b>his</b> "deal"\nžluťoučký 🏒' } }] },
   watch: { [P.nhl]: { d: '2026-12-01', n: 'Someone O\'Neil', dv: 12.3 }, n8480000: { s: 55.5, r: 12, d: '2026-11-20', n: 'A Prospect' } }, cmp: [P.nhl, P.fa],
   notes: { [P.nhl]: { g: 'keep', t: 'Not for less than two firsts', d: '2026-12-01', n: 'Someone O\'Neil' }, [P.fa]: { g: 'want', d: '2026-12-02', n: 'A Free Agent' } },
-  sign_CGN: { adds: [{ id: P.fa, sal: 2.5, kind: 'fa' }], drops: [P.nhl] }, plan_CGN: { _s: '2027-28', [P.nhl]: { dec: { 1: 3 } }, [P.fa]: { elc: 2 } }, mockq_CGN: ['c:landondupont', 'n8480000'], 'dealkeep:CGN': ['p:' + P.nhl, 'k:2027-1-CGN'], finder_give: P.nhl, finder_get: P.fa });
+  mycats: { CGN: ['PIM', 'Hit'] }, sign_CGN: { adds: [{ id: P.fa, sal: 2.5, kind: 'fa' }], drops: [P.nhl] }, plan_CGN: { _s: '2027-28', [P.nhl]: { dec: { 1: 3 } }, [P.fa]: { elc: 2 } }, mockq_CGN: ['c:landondupont', 'n8480000'], 'dealkeep:CGN': ['p:' + P.nhl, 'k:2027-1-CGN'], finder_give: P.nhl, finder_get: P.fa });
 const SECRET = { aur_conn: { url: 'https://x', token: 'SECRET-1' }, aur_plan_1: { max: 'SECRET-2' }, fxnet: { token: 'SECRET-3' }, overrides: { players: 'SECRET-4' }, jump: ['player:SECRET-5'], alertTeam: 'SECRET-6', setup_prev: { was: { team: 'SECRET-7' } } };
 
 (async () => {
