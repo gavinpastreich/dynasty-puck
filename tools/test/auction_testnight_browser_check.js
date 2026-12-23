@@ -27,8 +27,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   const at = await low('#aur-sf button.btn.primary'); ok(at <= 900, '"Create the auction" is on the first screen (' + at + ' px down)');
   const sees = (sel) => cm.locator(sel).isVisible();
   await cm.click('#aur-sf [name=why][value=real]'); const r1 = [await sees('.aur-sbots'), await cm.isChecked('#aur-scalls')]; await cm.click('#aur-srules > summary'); const r2 = [await sees('#aur-sf [name=tz]'), await sees('#aur-sf [name=nomPerTeam]'), await sees('#aur-sf [name=nomTU]')];
-  await cm.click('#aur-sf [name=why][value=test]'); const r3 = [await sees('.aur-sbots'), await sees('#aur-sf [name=tz]')]; await cm.selectOption('#aur-sf [name=nomMode]', 'turns'); r3.push(await sees('#aur-sf [name=nomPerTeam]'), await sees('#aur-sf [name=nomTU]')); await cm.selectOption('#aur-sf [name=nomMode]', 'tokens'); await cm.click('#aur-srules > summary');
-  ok(r1.join() === 'false,true' && r2.join() === 'true,true,false' && r3.join() === 'true,false,false,true', 'the form shows only the boxes that apply: no computer players in the real auction, no overnight times without the pause, no turn clock without turns');
+  await cm.click('#aur-sf [name=why][value=test]'); const r3 = [await sees('.aur-sbots'), await sees('#aur-sf [name=tz]')]; await cm.selectOption('#aur-sf [name=nomMode]', 'turns'); r3.push(await sees('#aur-sf [name=nomPerTeam]'), await sees('#aur-sf [name=nomTU]'), await sees('#aur-sf [name=sleepBids]')); await cm.selectOption('#aur-sf [name=nomMode]', 'tokens'); await cm.click('#aur-srules > summary');
+  ok(r1.join() === 'false,true' && r2.join() === 'true,true,false' && r3.join() === 'true,false,false,true,false', 'the form shows only the boxes that apply: no computer players in the real auction, no overnight times without the pause, no turn clock without turns');
   const mine = await cm.$eval('#aur-smine', (e) => e.options[8].value); await cm.selectOption('#aur-smine', mine);
   await cm.click('#aur-sf button.btn.primary'); await cm.waitForSelector('#aur-pwgc');
   await snap(cm, 'tn-passwords');
