@@ -12,7 +12,7 @@
       // ready-made orders (they were the Leaderboards): [key, name, column, highest first, contracts only, what it says]
       var FIRST = [['', 'Highest dynasty value', 'DV', true], ['war', 'Best this season (WAR)', 'WAR', true],
         ['best', 'Best contracts', 'sur', true, true, 'Surplus = what his ' + DP.sy(0) + ' WAR is worth minus his salary. MNR players ($0) are left out.'],
-        ['worst', 'Toughest contracts', 'sur', false, true, 'Salary furthest above what his ' + DP.sy(0) + ' WAR is worth. Dropping a BID, RFA1 or ELC deal keeps 50% of each remaining year on the cap.'],
+        ['worst', 'Toughest contracts', 'sur', false, true, 'Salary furthest above what his ' + DP.sy(0) + ' WAR is worth. Dropping a ' + U.rule('drop') + ' deal keeps ' + U.rule('dead') + ' of each remaining year on the cap.'],
         ['mnr', 'Best MNR players', 'WAR', true, false, 'MNR players cost $0 until they graduate.']];
       var first = FIRST.filter(function (x) { return x[0] === (q.first || ''); })[0] || FIRST[0];
       var h = '<div class="page-head"><h1>' + ui.icon('players') + 'Players</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Click a name for the full card. Values are model estimates (see Rules & Methods).</p></div>';

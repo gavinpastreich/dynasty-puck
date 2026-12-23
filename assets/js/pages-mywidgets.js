@@ -10,7 +10,7 @@
       box.innerHTML = '<p class="small muted">Loading…</p>';
       DP.loadFeed(function (items) { if (!H.alive(box)) return; box.innerHTML = DP.feedHtml(DP.feedFilter(items, { team: o.team === '*' ? '' : t }), o.n || 8); });
     } });
-  reg('catprofile', { name: 'Category profile', ic: '🧩', cat: 'team', team: 1, desc: 'Your average weekly starter totals in each category against the league (rank of 14).', link: function () { return '#/cats'; },
+  reg('catprofile', { name: 'Category profile', ic: '🧩', cat: 'team', team: 1, desc: 'Your average weekly starter totals in each category against the league, with your rank.', link: function () { return '#/cats'; },
     render: function (box, o, t) { var s = DP.teamSummary()[t]; box.innerHTML = s && DP.C ? DP.C.catProfile(s.z, s.rank) : ''; } });
   reg('ranges', { name: 'Next week\'s ranges', ic: '📏', cat: 'week', team: 1, size: 2, desc: 'What your lineup should put up next week in each category (the middle 80% of outcomes), next to your opponent\'s.', link: function () { return '#/matchup'; },
     render: function (box, o, t) {
@@ -87,7 +87,7 @@
       var f = facts[Math.floor(Math.random() * facts.length)];
       box.innerHTML = '<p class="u-m0">' + esc(f) + '</p><p class="u-mts u-mb0 small muted">' + facts.length + ' facts in the hat. Reload for another.</p>';
     } });
-  reg('gmin', { name: 'Goalie minimum watch', ic: '🥅', cat: 'week', desc: 'Teams below the 2-start goalie minimum this week and the starts they have left.', link: function () { return '#/live'; },
+  reg('gmin', { name: 'Goalie minimum watch', ic: '🥅', cat: 'week', desc: 'Teams below the goalie minimum this week and the starts they have left.', link: function () { return '#/live'; },
     render: function (box) {
       var W = DP.goalieWatch ? DP.goalieWatch(DP.league.score) : [];
       box.innerHTML = W.length ? H.list(W.map(function (x) { return H.li(U.teamChip(x.t, { link: 1 }) + (x.risk === 'high' ? ' <span class="badge bad">at risk</span>' : x.risk === 'some' ? ' <span class="badge warn">tight</span>' : ''), x.gp + ' GP · needs ' + x.need + ' · ~' + U.fmt(x.left, 1) + ' left', x.t === DP.state.team ? 'mine' : ''); })) : '<p class="small muted">Every team in a live matchup has met the minimum (or no week is being played).</p>';

@@ -7,10 +7,16 @@
   function lastYear(p) { var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); return i; }
   var KIND = { elcUp: 'ELC up', rfaInit: 'RFA (auction formula)', rfa: 'RFA (post-ELC)' };
   DP.KIND = KIND;
+  // the league's price lists in a sentence: "2y $2.5M, 3y $4M", "1.5x (2-4 yrs) or 1.75x (5-6 yrs)"
+  function menuText(sep) { var M = DP.E.RULES.elcMenu; return Object.keys(M).map(function (n) { return n + 'y ' + U.usd(M[n]); }).join(sep); }
+  function premText() {
+    var g = [], P = DP.E.RULES.rfaPrem; [2, 3, 4, 5, 6].forEach(function (n) { var l = g[g.length - 1]; if (l && l.x === P[n - 1]) l.b = n; else g.push({ x: P[n - 1], a: n, b: n }); });
+    return g.map(function (l) { return l.x + 'x (' + (l.a === l.b ? l.a : l.a + '-' + l.b) + ' yrs)'; }).join(', ').replace(/, ([^,]*)$/, ' or $1');
+  }
   // what happens when a player's current deal ends, per league rules + the model's choice
   DP.nextLabel = function (p) {
     var d = DP.E.nextDecision(p);
-    if (d && d.why === 'age') return { t: 'UFA (27+)', cls: 'bad', d: d };
+    if (d && d.why === 'age') return { t: 'UFA (' + U.rule('age') + '+)', cls: 'bad', d: d };
     if (d) return { t: KIND[d.kind] || 'RFA', cls: 'warn', d: d };
     var i = lastYear(p);
     return i >= 0 && i < 6 && p.yStatus && p.yStatus[i + 1] === 'UFA' ? { t: 'UFA', cls: 'bad' } : { t: '', cls: '' };
@@ -21,7 +27,7 @@
     // an MNR player's ELC signing comes first (it isn't an option menu, so it isn't in p.yDec)
     var gi = p.ct === 'MNR' && p.yStatus ? p.yStatus.indexOf('ELC') : -1;
     var gst = gi > 0 ? E.graduation(p) : null;
-    var grad = gi > 0 && (!d || gi < d.y) ? '<div class="callout small">First, ' + esc(yr(gi)) + ': ' + (gst && gst.status === 'graduated' ? 'already past ' + gst.thr + ' career NHL games (the MNR graduation line; he has ' + gst.cgp + '),' : 'projected to have passed ' + (p.G ? E.RULES.gradGoalie : E.RULES.gradSkater) + ' career NHL games (the MNR graduation line) by then,') + ' so the $1.5M ELC (1 or 2 years) gets signed, or the player is dropped. <a href="#/offseason">Offseason Planner →</a></div>' : '';
+    var grad = gi > 0 && (!d || gi < d.y) ? '<div class="callout small">First, ' + esc(yr(gi)) + ': ' + (gst && gst.status === 'graduated' ? 'already past ' + gst.thr + ' career NHL games (the MNR graduation line; he has ' + gst.cgp + '),' : 'projected to have passed ' + (p.G ? E.RULES.gradGoalie : E.RULES.gradSkater) + ' career NHL games (the MNR graduation line) by then,') + ' so the ' + U.rule('elc') + ' ELC (1 or 2 years) gets signed, or the player is dropped. <a href="#/offseason">Offseason Planner →</a></div>' : '';
     h += grad;
     if (!d) {
       var i = p.yStatus.indexOf('UFA');
@@ -31,11 +37,11 @@
     }
     h += '<div class="u-mt card"><h3>Next contract decision · ' + esc(yr(d.y)) + '</h3>';
     if (d.why === 'age') {
-      h += '<p class="small">He is 27 or older on June 30, ' + (E.Y0 + d.y) + ', so there are no RFA rights: he goes to the UFA auction.</p>';
+      h += '<p class="small">He is ' + U.rule('age') + ' or older on June 30, ' + (E.Y0 + d.y) + ', so there are no RFA rights: he goes to the UFA auction.</p>';
     } else {
-      h += '<div class="hint">' + (d.kind === 'elcUp' ? 'ELC expires. League options: 2y $2.5M, 3y $4.0M, 4y $5.5M, 5y $7.0M, 6y $9.0M, one more ELC year at $1.75M (then UFA), or release.'
-        : d.kind === 'rfa' ? 'RFA contract is up and he is under 27 on June 30: re-sign 2-6 years at 1.5x (2-4 yrs) or 1.75x (5-6 yrs) of the base; the base can\'t drop. Other teams can make offer sheets (offers or trade packages for his rights; no set compensation).'
-          : 'RFA from an auction contract (BID or an RFA1 signed off one), priced with the league sheet formula: premium × current salary + add-on by length (this past summer\'s +$1M version).') + ' Surplus = projected market value − AAV over the term, discounted.</div>';
+      h += '<div class="hint">' + (d.kind === 'elcUp' ? 'ELC expires. League options: ' + menuText(', ') + ', one more ELC year at ' + U.usd(E.RULES.elcExt) + ' (then UFA), or release.'
+        : d.kind === 'rfa' ? 'RFA contract is up and he is under ' + U.rule('age') + ' on June 30: re-sign 2-6 years at ' + premText() + ' of the base; the base can\'t drop. Other teams can make offer sheets (offers or trade packages for his rights; no set compensation).'
+          : 'RFA from an auction contract (BID or an RFA1 signed off one), priced with the league sheet formula: premium × current salary + add-on by length (the +' + U.usd(E.initFormula().base[0]) + ' version).') + ' Surplus = projected market value − AAV over the term, discounted.</div>';
       // phones: the model's pick and the next-best options by surplus, the rest behind "Show all"
       var top = d.opts.slice().sort(function (a, b) { return b.v - a.v; }).slice(0, 3);
       h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Option</th><th class="num">AAV</th><th class="num">Total</th><th class="num">Surplus</th></tr></thead><tbody>' + d.opts.map(function (o) {
@@ -65,14 +71,14 @@
       var V = ui.views([['cap', 'Cap space'], ['tools', 'Calculators & dead cap']], hsh.q.view, 'capView', 'Contracts & Cap views');
       h += V.html;
       h += '<div class="card flush" data-tv="cap"><h2>League cap table</h2><div class="hint">Committed salary, and what is left under the cap in the column\'s heading. Red = over it. IR and Minors slots don\'t count this season (the amount is under it). ⇄ = a team that traded cap space, so its own cap differs. Click a team for its chart.</div><div id="cap-league" class="u-pad"></div>' +
-        '<details class="fine u-pad u-padb"><summary>Where the caps and salaries come from</summary><p>' + esc(DP.meta.capNote || '') + ' ' + DP.sy(0) + ' salaries from Fantrax, later seasons from the contract sheet. Contract types: BID, RFA1, ELC1 ($1.5M), MNR ($0), FA. A dropped BID, RFA1 or ELC contract leaves ' + Math.round(E.RULES.deadCapPct * 100) + '% dead cap for each remaining year; dropping an FA contract is free.</p></details></div>';
+        '<details class="fine u-pad u-padb"><summary>Where the caps and salaries come from</summary><p>' + esc(DP.meta.capNote || '') + ' ' + DP.sy(0) + ' salaries from Fantrax, later seasons from the contract sheet. Contract types: BID, RFA1, ELC1 (' + U.rule('elc') + '), MNR ($0), FA. A dropped ' + U.rule('drop') + ' contract leaves ' + U.rule('dead') + ' dead cap for each remaining year; dropping an FA contract is free.</p></details></div>';
       h += '<div class="u-mt grid g2"><div class="card span2" data-tv="cap"><h2>Team cap by season</h2><div class="controls"><label>Team ' + ui.teamSelect('cap-team', t) + '</label></div><div id="cap-chart"></div></div>';
-      h += '<div class="card" data-tv="tools"><h2>Contract option calculator</h2><div class="hint">Pick a player to see every option at his next decision (ELC up, RFA re-sign, or auction) with the model\'s pick. Or price an auction-contract RFA by salary with the league formula (1yr S+1, 2yr 1.5S+1, 3yr 1.5S+2, 4yr 1.5S+3, 5yr 1.75S+4, 6yr 1.75S+5).</div>' +
-        '<div class="controls"><label>Salary $M <input type="number" id="ext-s" step="0.1" min="0" value="3.0"></label><label>Formula <select id="ext-scale"><option value="ext2026">League formula (+$1M, summer 2026)</option><option value="ext2027">Sheet 2027 tab (+$1.5M)</option></select></label></div>' +
+      h += '<div class="card" data-tv="tools"><h2>Contract option calculator</h2><div class="hint">Pick a player to see every option at his next decision (ELC up, RFA re-sign, or auction) with the model\'s pick. Or price an auction-contract RFA by salary with the league formula (' + E.initFormula().base.map(function (b, i) { var x = E.initFormula().mult[i]; return (i + 1) + 'yr ' + (x === 1 ? '' : x) + 'S+' + b; }).join(', ') + ').</div>' +
+        '<div class="controls"><label>Salary $M <input type="number" id="ext-s" step="0.1" min="0" value="3.0"></label><label>Formula <select id="ext-scale"><option value="ext2026">League formula (+' + U.usd(E.RULES.ext2026.base[0]) + ')</option><option value="ext2027">Sheet 2027 tab (+' + U.usd(E.RULES.ext2027.base[0]) + ')</option></select></label></div>' +
         '<div class="controls"><label>or player <select id="ext-p"><option value="">–</option>' + E.P.filter(function (p) { return p.gm && E.nextDecision(p); }).sort(U.by(function (p) { return p.n; })).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.n + ' (' + U.teamName(p.gm) + ', ' + U.m(p.sal26) + ')') + '</option>'; }).join('') + '</select></label></div><div id="ext-out"></div></div>';
-      h += '<div class="card" data-tv="tools"><h2>Dead-cap calculator</h2><div class="controls"><label>Player <select id="dc-p"><option value="">Choose a contract…</option>' + E.P.filter(function (p) { return p.gm && p.sal26 > 0; }).sort(U.by(function (p) { return p.sal26; }, true)).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.n + ' (' + U.teamName(p.gm) + ') ' + U.m(p.sal26)) + '</option>'; }).join('') + '</select></label></div><div id="dc-out" class="small muted">Dropping a BID, RFA1 or ELC contract keeps 50% of each remaining season\'s salary on your cap; dropping an FA contract costs nothing.</div></div>';
-      h += '<div class="card span2" data-tv="cap"><h2>Salary vs value</h2><div class="hint">Every owned non-MNR contract: ' + DP.sy(0) + ' salary vs projected WAR. The dashed line is what the league pays per win (' + U.m(E.dollarPerWAR, 2) + '/WAR above the $1M minimum). Above the line = bargain, below = overpay. Your team has a color of its own. Click a dot for the player.</div><div id="cap-scatter"></div></div>';
-      h += '<div class="card span2" data-tv="tools"><h2>Cap hit penalties</h2><div class="hint">Dead cap already on the books: dropped BID, RFA1 and ELC contracts keep ' + Math.round(E.RULES.deadCapPct * 100) + '% of each remaining season (dropping an FA contract is free). From the contract sheet (deals no longer on that roster), drops seen in Fantrax, and the commissioner\'s <code>cap_penalties.csv</code> (edit it to match Fantrax\'s "Cap hit penalties"). Included in every cap-space number.</div><div id="cap-pen"></div></div>';
+      h += '<div class="card" data-tv="tools"><h2>Dead-cap calculator</h2><div class="controls"><label>Player <select id="dc-p"><option value="">Choose a contract…</option>' + E.P.filter(function (p) { return p.gm && p.sal26 > 0; }).sort(U.by(function (p) { return p.sal26; }, true)).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.n + ' (' + U.teamName(p.gm) + ') ' + U.m(p.sal26)) + '</option>'; }).join('') + '</select></label></div><div id="dc-out" class="small muted">Dropping a ' + U.rule('drop') + ' contract keeps ' + U.rule('dead') + ' of each remaining season\'s salary on your cap; dropping an FA contract costs nothing.</div></div>';
+      h += '<div class="card span2" data-tv="cap"><h2>Salary vs value</h2><div class="hint">Every owned non-MNR contract: ' + DP.sy(0) + ' salary vs projected WAR. The dashed line is what the league pays per win (' + U.m(E.dollarPerWAR, 2) + '/WAR above the ' + U.rule('min') + ' minimum). Above the line = bargain, below = overpay. Your team has a color of its own. Click a dot for the player.</div><div id="cap-scatter"></div></div>';
+      h += '<div class="card span2" data-tv="tools"><h2>Cap hit penalties</h2><div class="hint">Dead cap already on the books: dropped ' + U.rule('drop').replace(' or ', ' and ') + ' contracts keep ' + U.rule('dead') + ' of each remaining season (dropping an FA contract is free). From the contract sheet (deals no longer on that roster), drops seen in Fantrax, and the commissioner\'s <code>cap_penalties.csv</code> (edit it to match Fantrax\'s "Cap hit penalties"). Included in every cap-space number.</div><div id="cap-pen"></div></div>';
       h += '</div>';
       el.innerHTML = h;
       V.wire(el);
@@ -124,7 +130,7 @@
           hh += '<tr><td>' + yrs + ' yr' + (yrs > 1 ? 's' : '') + '</td><td class="num"><b>' + U.m(pr) + '</b></td><td class="num">' + U.m(pr * yrs, 1) + '</td>' + cells + '</tr>';
         });
         hh += '</tbody></table></div>';
-        if (p && best) hh += '<p class="small">' + (best.s > 0 ? 'Best value: <b>' + (best.i + 1) + '-year</b> extension (projected surplus ' + U.sm(best.s) + ', discounted).' : '<b class="bad">Every length projects negative surplus. Consider letting him go.</b>') + ' Market = $1M + projected WAR × ' + U.m(E.dollarPerWAR, 2) + '.</p>';
+        if (p && best) hh += '<p class="small">' + (best.s > 0 ? 'Best value: <b>' + (best.i + 1) + '-year</b> extension (projected surplus ' + U.sm(best.s) + ', discounted).' : '<b class="bad">Every length projects negative surplus. Consider letting him go.</b>') + ' Market = ' + U.rule('min') + ' + projected WAR × ' + U.m(E.dollarPerWAR, 2) + '.</p>';
         U.qs('#ext-out', el).innerHTML = hh;
       }
       ['#ext-s', '#ext-scale', '#ext-p'].forEach(function (s) { U.qs(s, el).addEventListener('input', ext); U.qs(s, el).addEventListener('change', ext); });
@@ -175,7 +181,7 @@
   DP.resignCall = function (p, a) {
     var d0 = DP.E.nextDecision(p);
     if (d0 && d0.y === 1) {
-      if (d0.why === 'age') return { label: 'UFA (27+)', cls: 'bad', s: 0 };
+      if (d0.why === 'age') return { label: 'UFA (' + U.rule('age') + '+)', cls: 'bad', s: 0 };
       if (!d0.pick) return { label: 'Drop / let walk', cls: 'bad', s: 0 };
       return { label: (d0.pick.label.indexOf('ELC extension') >= 0 ? '1-yr ELC ext' : 'Re-sign ' + d0.pick.L + 'yr') + ' @ ' + U.m(d0.pick.price), cls: d0.pick.v > 3 ? 'good' : 'warn', s: d0.pick.v, yrs: d0.pick.L, price: d0.pick.price };
     }
@@ -192,15 +198,15 @@
   // how the auction prices are worked out (Offseason Planner, Auction plan)
   DP.priceNote = function () {
     var E = DP.E, A = E.auction; if (!A) return '';
-    return '<p class="small muted">Price = $1M + ' + U.fmt(A.k, 3) + ' × (value over the next 3 seasons, in WAR, discounted) × price level. Fit on the ' + A.n + ' BID contracts signed in the ' + DP.yr(0) + ' auction (' + U.m(A.spent, 0) + ' spent out of ' + U.m(A.space26, 0) + ' of space): owners paid about 3–4× more per projected win for players under 27 than for 31+ veterans, which the 3-season value captures. Price level = (league cap space ÷ ' + DP.yr(0) + ' space) ÷ (value on the market ÷ ' + DP.yr(0) + ' market). Range = middle half of ' + DP.yr(0) + ' prices relative to the model. ' + E.auctionOff() + ' Checked on the 2025 auction, which the model hadn\'t seen: half its contracts landed inside the range too, but fewer among players estimated under $5M and more among the stars. The 2026 auction had no true stars, so projected star prices are likely low (the 2025 initial auction, when every team had full cap room, paid $17.4M for McDavid).</p>';
+    return '<p class="small muted">Price = ' + U.rule('min') + ' + ' + U.fmt(A.k, 3) + ' × (value over the next 3 seasons, in WAR, discounted) × price level. Fit on the ' + A.n + ' BID contracts signed in the ' + DP.yr(0) + ' auction (' + U.m(A.spent, 0) + ' spent out of ' + U.m(A.space26, 0) + ' of space): owners paid about 3–4× more per projected win for players under 27 than for 31+ veterans, which the 3-season value captures. Price level = (league cap space ÷ ' + DP.yr(0) + ' space) ÷ (value on the market ÷ ' + DP.yr(0) + ' market). Range = middle half of ' + DP.yr(0) + ' prices relative to the model. ' + E.auctionOff() + ' Checked on the 2025 auction, which the model hadn\'t seen: half its contracts landed inside the range too, but fewer among players estimated under $5M and more among the stars. The 2026 auction had no true stars, so projected star prices are likely low (the 2025 initial auction, when every team had full cap room, paid $17.4M for McDavid).</p>';
   };
 
   // ------------------------------------------------------------ next summer's decisions
   // the "Decisions" tab of the Offseason Planner (pages-planner.js): every call a team makes next summer, and who signs an ELC
   DP.decisionTables = function (el, t) {
     var E = DP.E;
-    var h = '<div class="card"><h2>Decisions for summer ' + DP.yr(1) + '</h2><div class="hint">Players whose current deal ends after ' + DP.sy(0) + '. Model call = the option with the best projected surplus (market value − AAV, discounted); click a player for the full option table.<details class="fold-in"><summary class="small">How each option is priced</summary><div class="u-mts"><b>ELC up</b>: 2y $2.5M · 3y $4.0M · 4y $5.5M · 5y $7.0M · 6y $9.0M · 1 more ELC year at $1.75M (then UFA) · release. <b>RFA (auction formula)</b>: players on BID or RFA1 deals, priced with the league sheet formula (this past summer\'s +$1M version; the sheet\'s 2027 tab used +$1.5M). <b>RFA (post-ELC)</b>: 2-6 yrs at 1.5x/1.75x of a base that can\'t drop. Hometown discount: the team that has him continuously from the trade deadline until he becomes a free agent pays 10% less than its winning bid at the auction' + (U.htdIf() ? ' (until the deadline, ' + esc(E.deadlineText()) + ', the hometown prices here assume his current team keeps him)' : '') + '. <b>UFA (27+)</b>: 27 or older on June 30, ' + DP.yr(1) + ', so no RFA rights.</div></details></div><div id="os-dec"></div></div>';
-    h += '<div class="u-mt card"><h2>MNR graduations & ELCs</h2><div class="hint">Players who have reached, or are projected to reach, ' + E.RULES.gradSkater + ' career NHL GP (' + E.RULES.gradGoalie + ' for goalies) this season. They stay at $0 for the rest of ' + DP.sy(0) + ' and sign a $1.5M ELC this coming offseason (or are dropped). ' + ui.icon('lock') + ' = in an Active slot in Fantrax now: if he graduates there he can\'t be sent back to the minors (graduating in the minors he can stay down, but once promoted he can\'t return).</div><div id="os-elc"></div></div>';
+    var h = '<div class="card"><h2>Decisions for summer ' + DP.yr(1) + '</h2><div class="hint">Players whose current deal ends after ' + DP.sy(0) + '. Model call = the option with the best projected surplus (market value − AAV, discounted); click a player for the full option table.<details class="fold-in"><summary class="small">How each option is priced</summary><div class="u-mts"><b>ELC up</b>: ' + menuText(' · ') + ' · 1 more ELC year at ' + U.usd(E.RULES.elcExt) + ' (then UFA) · release. <b>RFA (auction formula)</b>: players on BID or RFA1 deals, priced with the league sheet formula (the +' + U.usd(E.initFormula().base[0]) + ' version; the sheet\'s 2027 tab used +' + U.usd(E.RULES.ext2027.base[0]) + '). <b>RFA (post-ELC)</b>: 2-6 yrs at ' + premText() + ' of a base that can\'t drop. Hometown discount: the team that has him continuously from the trade deadline until he becomes a free agent pays ' + U.rule('htd') + ' less than its winning bid at the auction' + (U.htdIf() ? ' (until the deadline, ' + esc(E.deadlineText()) + ', the hometown prices here assume his current team keeps him)' : '') + '. <b>UFA (' + U.rule('age') + '+)</b>: ' + U.rule('age') + ' or older on June 30, ' + DP.yr(1) + ', so no RFA rights.</div></details></div><div id="os-dec"></div></div>';
+    h += '<div class="u-mt card"><h2>MNR graduations & ELCs</h2><div class="hint">Players who have reached, or are projected to reach, ' + E.RULES.gradSkater + ' career NHL GP (' + E.RULES.gradGoalie + ' for goalies) this season. They stay at $0 for the rest of ' + DP.sy(0) + ' and sign a ' + U.rule('elc') + ' ELC this coming offseason (or are dropped). ' + ui.icon('lock') + ' = in an Active slot in Fantrax now: if he graduates there he can\'t be sent back to the minors (graduating in the minors he can stay down, but once promoted he can\'t return).</div><div id="os-elc"></div></div>';
     el.innerHTML = h;
     var mine = function (p) { return p.gm && (!t || p.gm === t); };
 
@@ -210,13 +216,13 @@
       rows: dec, sort: 'war', csv: DP.yr(1) + '-decisions.csv', empty: 'No contract decisions next summer' + (t ? ' for this team' : '') + '.', search: function (p) { return p.n + ' ' + p.gm; },
       cols: [{ k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'gm', l: 'GM', v: function (p) { return p.gm; }, f: function (p) { return U.teamLabel(p.gm); } },
         { k: 'now', l: 'Now', v: function (p) { return p.sal26; }, f: function (p) { return ui.pill(p.ct) + ' ' + U.m(p.sal26); } },
-        { k: 'age', l: 'Age 6/30/' + DP.yr(1).slice(2), cls: 'num', v: function (p) { return E.ageJune30(p, 1); }, f: function (p) { var a = E.ageJune30(p, 1); return '<span class="' + (a >= 27 ? 'bad' : '') + '">' + U.fmt(a, 1) + '</span>'; } },
+        { k: 'age', l: 'Age 6/30/' + DP.yr(1).slice(2), cls: 'num', v: function (p) { return E.ageJune30(p, 1); }, f: function (p) { var a = E.ageJune30(p, 1); return '<span class="' + (a >= U.rule('age') ? 'bad' : '') + '">' + U.fmt(a, 1) + '</span>'; } },
         { k: 'kind', l: 'Situation', v: function (p) { return DP.nextLabel(p).t; }, f: function (p) { var x = DP.nextLabel(p); return '<span class="badge ' + x.cls + '">' + esc(x.t) + '</span>'; } },
         { k: 'war', l: 'WAR ' + DP.sy(1).slice(2), cls: 'num', v: function (p) { return p.yWar[1]; }, f: function (p) { return U.fmt(p.yWar[1], 1); } },
         { k: 'call', ph: 1, l: 'Model call', v: function (p) { var d = E.nextDecision(p); return d.pick ? d.pick.v : -1; }, f: function (p) { var c = DP.resignCall(p); return '<span class="badge ' + c.cls + '">' + esc(c.label) + '</span>'; } },
         { k: 'sur', l: 'Surplus', cls: 'num', v: function (p) { var d = E.nextDecision(p); return d.pick ? d.pick.v : 0; }, f: function (p) { var d = E.nextDecision(p); return d.pick ? ui.delta(d.pick.v, 1) : '–'; } },
         { k: 'opt', l: 'Price by length', cls: 'cw-m', title: 'What each contract length costs a season under the league\'s rules', v: null, f: function (p) { var d = E.nextDecision(p); return d.why === 'age' || !(d.opts || []).length ? '<span class="faint">–</span>' : '<span class="yopts">' + d.opts.map(function (o) { return '<span><b>' + o.L + 'y</b> ' + U.m(o.price) + '</span>'; }).join(' ') + '</span>'; } },
-        { k: 'auc', ph: 1, l: 'If auctioned', cls: 'num', title: 'Projected ' + DP.yr(1) + ' auction price if he is let go (and what his team would pay with the 10% hometown discount)', v: function (p) { var a = E.auctionPrice(p, 1); return a ? a.mid : 0; }, f: function (p) { var a = E.auctionPrice(p, 1); return a ? U.m(a.mid) + ' <span class="faint small">' + a.term + 'y</span>' + (E.htdTeam(p) ? '<br><span class="small good" title="Hometown discount">HTD ' + U.m(E.htdPrice(a.mid)) + '</span>' + U.htdQ(p) : '') : '–'; } }]
+        { k: 'auc', ph: 1, l: 'If auctioned', cls: 'num', title: 'Projected ' + DP.yr(1) + ' auction price if he is let go (and what his team would pay with the ' + U.rule('htd') + ' hometown discount)', v: function (p) { var a = E.auctionPrice(p, 1); return a ? a.mid : 0; }, f: function (p) { var a = E.auctionPrice(p, 1); return a ? U.m(a.mid) + ' <span class="faint small">' + a.term + 'y</span>' + (E.htdTeam(p) ? '<br><span class="small good" title="Hometown discount">HTD ' + U.m(E.htdPrice(a.mid)) + '</span>' + U.htdQ(p) : '') : '–'; } }]
     });
 
     // graduations
