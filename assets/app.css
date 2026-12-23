@@ -1712,6 +1712,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visib
 /* while a player is being moved, the sticky "Moving…" banner covers the top of the screen: focus scrolls rows clear of it */
 html:has(.fxselbar) { scroll-padding-top: calc(64px + var(--fxsel-h, 90px)); }
 /* phones: the app strip in one row (the top bar already shows your team; "locks in" shortens to a dot) */
+/* Buy Low: the button beside the text where there is room for it */
+@media (min-width: 1000px) { .lk-cards li:has(.pm-act) { position: relative; padding-right: 100px; } .lk-cards .pm-act { position: absolute; right: 0; top: 50%; transform: translateY(-50%); margin: 0; } }
 .fxlk-n { display: none; }
 @media (max-width: 700px) {
   .fxbar .fxbrand b, .fxbar .fxlogo { display: none; }
