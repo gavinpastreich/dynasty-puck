@@ -32,6 +32,8 @@ jobs:
         with:
           node-version: "20"
       - name: Push alerts (ntfy) and weekly digest
+        env:
+          GH_TOKEN: ${{ github.token }}   # reads which commit the last morning message was built from
         run: node tools/alerts.js ${{ inputs.mode == 'emailtest' && '--force weekly' || inputs.mode && format('--force {0}', inputs.mode) || '' }}
       - name: Email (league Gmail)
         if: always()
