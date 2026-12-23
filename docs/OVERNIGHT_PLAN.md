@@ -335,16 +335,30 @@ Added December 23, 14:15 UTC.
 
 | # | What | Why | Size |
 |---|---|---|---|
-| 20.1 | **Done.** **My plan on paper:** one page with your targets, your stops, room to write who got them, the budget and the best 15 left at each position. (Printed before, it had none of the prices) | An auction night when a phone dies or the wifi does | S |
+| 20.1 | **Done.** **My plan on paper:** one or two pages with your targets, your stops, room to write who got them, the budget and the best 15 left at each position. (Printed before, it had none of the prices) | An auction night when a phone dies or the wifi does | S |
 | 20.2 | **Done.** Settings say so when the browser can't keep a choice (full, or a private window); they said "done" | Nothing is said to be so when it isn't | S |
 | 20.3 | **Done.** **Test night in a Codespace:** one that was forgotten goes quiet after four hours without anybody in the room, so it stops by itself; the guide says GitHub stops every one after 12 hours | It would have run on and used up the free hours | S |
-| 20.4 | **A real trade arriving from Fantrax,** rehearsed through the nightly build and the live rosters: players, a pick, cap space, an IR slot, a drop with dead cap, two halves seen on different nights | The deadline is January 29, and only made-up links have been tried | M |
-| 20.5 | A fresh read of everything written on the morning of the 23rd | Whoever wrote it reads past their own mistakes | M |
+| 20.4 | **Done** (what it found is fixed, on the live site too: a trade whose halves come on two nights is one trade everywhere, dead cap is paid once and by the team that drops the player, a move is in one morning's message instead of two, a contract dropped today leaves its dead cap at once). **A real trade arriving from Fantrax,** rehearsed through the nightly build and the live rosters: players, a pick, cap space, an IR slot, a drop with dead cap, two halves seen on different nights | The deadline is January 29, and only made-up links have been tried | M |
+| 20.5 | **Done** (14 faults, fixed: a kept deal could be removed by a second tap or by another tab, cards on a phone closed by themselves when their heading changed, the printed plan promised one page and took two, Start Here ran off a 320 px phone). A fresh read of everything written on the morning of the 23rd | Whoever wrote it reads past their own mistakes | M |
 | 20.6 | The heavy checks on the newest version: the full-size auction, the server group, speed limits for the three newest pages | They last ran before the merges | S |
 | 20.7 | The switch to live and back rehearsed once more in a copy, on the version that would go live | It was rehearsed on an older one | S |
 | 20.8 | **Done.** **Past seasons:** the nightly files a finished season whole (43 KB) and closes the book a week after the final. The Record Book gets "Past seasons": champions, best weeks of all time, every team over all seasons, each season's review with the names of then. 2025-26 can be typed in (docs/COMMISSIONER.md). It shows by itself next summer; 34 checks | A new season would have wiped the old one's records, playoffs and review | M |
 | 20.9 | **Done.** "Only use the nightly update" with newer rosters on the page did nothing in Safari's engine: the reload now waits for the panel to close | Found by the Safari run on GitHub | S |
 | 20.10 | **Done.** **World Juniors without upkeep:** the nightly reads the scores and who plays whom in the playoffs from NHL.com (live site; nobody types pairings in any more). On staging the page shows them: scores, group standings, how each country finished, and the day's results above the prospects' lines | It was the one thing the commissioner had to add by hand, in the week this run ends | S |
+
+## 21. Less code, the first second, and small honest things
+
+Added December 23, 15:00 UTC.
+
+| # | What | Why | Size |
+|---|---|---|---|
+| 21.1 | **Code nobody runs:** open every page and press everything with Chrome counting which lines run; what never does is read by hand and, if it has no use, taken out | The site has had many hands in it. Less code is less to load and less to break | M |
+| 21.2 | **The first second on a slow phone:** what is on the screen after one, two and four seconds of a first visit, and what holds it up | 6 seconds to the first full page is better than the live site's 9, still long for a link from the group chat | M |
+| 21.3 | A traded draft pick with its new owner the same evening, like the players | Picks wait for the nightly today; it matters in the last week of January | S |
+| 21.4 | The morning message says an injury or a line change once, not again the next day | Those have a date but no time, so both mornings count them | S |
+| 21.5 | One minus sign for every negative number; the trade page's note about "how the league trades" in plain words | Small, and seen on many pages | S |
+| 21.6 | The printed auction plan: fewer "best of the rest" when your own list is long | With 15 players or more on it, it takes two pages | S |
+| 21.7 | The check of the data's sources (Data & Updates) on the evening of a trade: does it cry wolf? | A false alarm on deadline night would be read by fourteen people | S |
 
 ## Ready for New Year's?
 
@@ -397,6 +411,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 15:00** (9:00 AM Central) Three things finished since the last entry. **World Juniors without upkeep** (20.10): the nightly reads scores and
+  playoff pairings by itself (live site), and staging shows them. **A real trade rehearsed** (20.4): what it found is fixed on both sites; the worst charged
+  both teams dead cap when the new one dropped the traded player. **A fresh read** (20.5): 14 faults, fixed. Germany's final World Juniors
+  roster is in. Every number check passes on the merged version, the page checks are running; next: publish it on staging, the heavy checks (20.6), the switch
+  rehearsed again (20.7), then section 21.
 - **Dec 23, 14:30** (8:30 AM Central) Section 20 under way. The auction plan prints on one page (20.1); Settings say so when a browser can't keep a choice; a
   forgotten test night stops by itself after four quiet hours. **Past seasons** (20.8): the nightly files a finished season whole, and the Record Book keeps the
   champions and all-time bests. League guide rebuilt with today's screens. Every page check passed here on 12949f3a (53 of 53), and on GitHub 5d18a6f6 passed 11 of 12; the
