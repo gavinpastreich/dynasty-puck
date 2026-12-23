@@ -41,13 +41,11 @@ It waits for your yes too. HQ's odds held up: when it said 75%, the favorite won
 - **[The league rules](https://gavinpastreich.github.io/dynasty-puck/staging/#/rules)** as twelve short cards. Type "hometown discount" or "WAR" in the search box to find what it means.
 - **The first visit on a phone:** all 14 teams on one screen to pick from, then a two-minute tour before anything else.
 - **Faster:** on a slow phone the first visit takes about 6 seconds. The live site takes almost 9.
-- **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the bottom of every page writes a message for the group chat with the page, the date and the device in it.
-- **It knows the time of year.** I set the clock to the trade deadline, the playoffs and the summer and used the site as a manager would. Pages that went quiet or said last month's things now say what's next.
-- **Shorter on a phone:** a player's page is a third shorter and Commissioner Checks almost half. The cards further down start as one line with the answer in it, and what you open stays open.
-- **Every trade has its own link:** tap one in the feed or on a player's page to see what it's worth today.
+- **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the foot of every page writes the message to you, with the page and device in it.
+- **It knows the time of year:** at the deadline, in the playoffs and in the summer, pages say what's next instead of going quiet.
 - **Next season won't erase this one.** Until now the records, the playoffs and the season's story would have been gone once 2027-28 was set. The site now files a
   finished season by itself, and the Record Book will show the champions and the best weeks of all time. If you know how 2025-26 ended, it can be typed in.
-- **Color-blind friendly:** Settings has blue and red in place of green and red. The rest is under "What's new" on the Dashboard.
+- **Smaller things:** shorter pages on a phone, a link for every trade, blue and red in place of green and red if you need it. The rest is under "What's new" on the Dashboard.
 
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right. Ten smaller
 things weren't and are fixed: wrong dates on injuries and pickups, cap space rounded up, and a Trade History card that had been empty since November, among others. This morning one more: the **Pickup Planner** counted too few roster spots for 8 of the 14 teams, so its "Cap
