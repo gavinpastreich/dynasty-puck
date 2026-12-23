@@ -1669,6 +1669,13 @@ if (E.actual() && !E.actual().odd) {
       ok(fine, 'standings with week ' + wk + ': official record + the matchup, 15 categories each, places 1 to ' + E.teams.length + ' by win %; in the page headers only once the week is over (' + both + ' matchups with a category both lose)');
       const none = (o, m) => { DP.league.score = mk(o); ok(DP.withWeek() === null, 'standings with this week: none ' + m); };
       none({ week: act.done }, 'when the standings already have it'); none({ week: wk + 1 }, 'with a week missing in between');
+      // every page that says what the week is worth: its result once it is over, not the chances from before (2026-12-23: the Playoff Race gave 25% to a side that had won 8-3)
+      const S0 = E.baseSim(); DP.league.score = mk({ final: true }); const SF = DP.stakes(S0), res = (a, b) => { const l = E.liveScore(DP.liveNow(a, b)); return l[0] > l[1] ? 'won' : l[0] < l[1] ? 'lost' : 'level'; };
+      ok(SF.n === wk && SF.final && SF.games.every((g) => g.a.over === res(g.a.t, g.b.t) && g.b.over === res(g.b.t, g.a.t)), 'stakes of a week that is over: who won it, not a chance to win');
+      ok(E.teams.every((t) => { const x = DP.poLive(t, S0), r = S0.find((q) => q.t === t).stakes, g = SF.games.find((q) => q.a.t === t || q.b.t === t), o = (g.a.t === t ? g.a : g.b).over; return x && near(x.live, o === 'won' ? r.poW : o === 'lost' ? r.poL : (r.poW + r.poL) / 2, 1e-6); }), 'playoff odds with a week that is over: the odds with its result');
+      ok(/is over but not in the standings/.test(DP.midWeekNote()), 'the note under the season odds says the week is over');
+      const g0 = E.weekGames(wk)[0], TM = DP.tapeMeetings(g0[1], g0[2]); ok(TM.next.indexOf(wk) < 0 && TM.real.some((g) => g.n === wk), 'two teams side by side: a week that is over is a result, not the next meeting');
+      DP.league.score = mk({}); ok(DP.stakes(S0).final === false && /in progress/.test(DP.midWeekNote()), 'and a week being played is in progress');
       const z = mk({}); Object.values(z.teams).forEach((t) => { t.tot = {}; }); DP.league.score = z; ok(DP.withWeek() === null, 'standings with this week: none before a game has been played');
     } finally { DP.league.score = sc0; DP.withWeek.k = 0; }
   }

@@ -390,7 +390,7 @@
       stakesLine = function () { if (stb && DP.stakes) DP.getSim(function (sim) {
         if (!document.body.contains(stb)) return;
         var ST = DP.stakes(sim), g = ST && ST.games.filter(function (x) { return x.a.t === me || x.b.t === me; })[0], x = g && (g.a.t === me ? g.a : g.b);
-        if (x && ST.n === sc.week && x.sw >= 0.03) stb.innerHTML = 'Stakes: win → <b class="good">' + DP.poPct(x.poW) + '</b> playoff odds, lose → <b class="bad">' + DP.poPct(x.poL) + '</b>';
+        if (x && ST.n === sc.week && x.sw >= 0.03 && x.over !== 'level') stb.innerHTML = x.over ? 'The ' + (x.over === 'won' ? 'win' : 'loss') + ' leaves you with <b class="' + (x.over === 'won' ? 'good' : 'bad') + '">' + DP.poPct(x.over === 'won' ? x.poW : x.poL) + '</b> playoff odds (a ' + (x.over === 'won' ? 'loss' : 'win') + ': ' + DP.poPct(x.over === 'won' ? x.poL : x.poW) + ')' : 'Stakes: win → <b class="good">' + DP.poPct(x.poW) + '</b> playoff odds, lose → <b class="bad">' + DP.poPct(x.poL) + '</b>';
         // the playoff tile plays this week out from the nightly whole-week projection; under it, the odds with the live score
         var pt = x && typeof x.poLive === 'number' && ST.n === sc.week ? U.qs('[data-sim=po][data-t="' + me + '"]', el) : null, ptd = pt && pt.parentNode && U.qs('.d', pt.parentNode);
         if (ptd) { ptd.textContent = DP.poPct(x.poLive) + ' with week ' + ST.n + '\'s live score'; ptd.title = 'The odds above play week ' + ST.n + ' out from the nightly whole-week projection, not the score so far. This one weights your odds if you win, tie or lose it by the live chances (Playoff Picture, This week\'s stakes).'; }

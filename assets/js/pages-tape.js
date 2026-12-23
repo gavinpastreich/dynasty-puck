@@ -55,7 +55,8 @@
   DP.tapeMeetings = function (a, b) {
     var E = DP.E, act = E.actual(), done = act ? act.done : 0, H = DP.allPlayH2H ? DP.allPlayH2H() : null;
     var real = H ? H.real.filter(function (g) { return (g.a === a && g.b === b) || (g.a === b && g.b === a); }).map(function (g) { return { n: g.n, s: g.a === a ? g.sa : g.sb }; }) : [];
-    var next = DP.meta.h2h.filter(function (m) { return m[0] > done && ((m[1] === a && m[2] === b) || (m[1] === b && m[2] === a)); }).map(function (m) { return m[0]; });
+    // a week that is over and not in the standings yet is among the real ones, not the next meeting
+    var next = DP.meta.h2h.filter(function (m) { return m[0] > done && !real.some(function (g) { return g.n === m[0]; }) && ((m[1] === a && m[2] === b) || (m[1] === b && m[2] === a)); }).map(function (m) { return m[0]; });
     var sim = null, sc = DP.league.score;
     if (next.length && sc && sc.teams && sc.week === next[0] && !sc.final && DP.liveOdds) {
       // the week being played: odds from the score so far (as on the Live page), not the pre-week projection (seventh data audit)

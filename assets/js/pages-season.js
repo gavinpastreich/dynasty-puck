@@ -352,7 +352,7 @@
     var any = sim.filter(function (r) { return r.stakes; })[0]; if (!any) return null;
     var key = week && any.stakesNext && week === any.stakesNext.wk + 1 ? 'stakesNext' : 'stakes';
     if (week && week !== any[key].wk + 1) return null;
-    var n = any[key].wk + 1, sc = DP.league.score, live = sc && sc.week === n && !sc.final && sc.teams && DP.liveOdds;
+    var n = any[key].wk + 1, sc = DP.league.score, live = sc && sc.week === n && sc.teams && DP.liveOdds;   // a week that is over counts too, until the standings have it: its odds are its result
     var side = function (t, o, k) {
       var x = by[t][key]; if (!x) return null;
       // the plain chance to win, as Live and the Dashboard show it (a tie is neither; fourth HQ usability test)
@@ -367,8 +367,8 @@
       return { a: A, b: B, tie: tie, stake: Math.abs(A.sw) + Math.abs(B.sw) + 3 * (Math.abs(A.chW - A.chL) + Math.abs(B.chW - B.chL)), open: 4 * ah * (1 - ah) };
     }).filter(Boolean);
     games.forEach(function (g) { g.sw = g.stake * Math.max(0, Math.min(1, g.open)); });
-    games.sort(function (x, y) { return y.sw - x.sw; });
-    return { n: n, live: !!live, games: games };
+    games.sort(function (x, y) { return y.sw - x.sw || y.stake - x.stake; });
+    return { n: n, live: !!live, final: !!(live && sc.final), games: games };
   };
   // Playoff odds with the week in progress read from its live score. The season sim plays that week out from its
   // whole-week projection (the nightly one, not the score so far), so mid-week its odds miss how the matchup stands (seventh HQ usability test: the Hub said 36%
@@ -416,15 +416,19 @@
   };
   DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Matchup page. The Pickup Planner pits your lineup against the one they have set in Fantrax.';
   DP.midWeekNote = function () {
-    var E = DP.E, sc = DP.league.score, act = E.actual();
-    if (!sc || sc.final || !sc.teams || !act || sc.week !== act.done + 1) return '';
-    return 'Week ' + sc.week + ' is in progress: these odds play the whole week from last night\'s projection, not the score so far. The Playoff Race page also shows each team\'s odds with the live score.';
+    var E = DP.E, sc = DP.league.score, act = E.actual(), w = sc && E.weeks[sc.week - 1];
+    if (!w || !sc.teams || !act) return '';
+    var play = 'these odds play the whole week from last night\'s projection, not the score so far.';
+    if (w.po) return sc.final ? '' : 'Playoffs round ' + w.po + ' is in progress: ' + play;   // over: its results are in the odds
+    if (sc.week !== act.done + 1) return '';
+    return sc.final ? 'Week ' + sc.week + ' is over but not in the standings yet: these odds still play it from last night\'s projection. The Playoff Race page also shows each team\'s odds with its result.'
+      : 'Week ' + sc.week + ' is in progress: ' + play + ' The Playoff Race page also shows each team\'s odds with the live score.';
   };
   // one team's playoff odds with its live matchup: {po, live, pw, wk} or null (no week in progress / no live odds yet)
   DP.poLive = function (t, sim) {
     var E = DP.E, sc = DP.league.score; sim = sim || (E._bsim && E._bsim.v === E.version ? E._bsim.res : null);
     var r = sim && sim.filter(function (x) { return x.t === t; })[0], x = r && r.stakes;
-    if (!x || !sc || sc.week !== x.wk + 1 || sc.final || !sc.teams || !DP.liveOdds) return null;
+    if (!x || !sc || sc.week !== x.wk + 1 || !sc.teams || !DP.liveOdds) return null;
     var m = DP.E.weekGames(sc.week).filter(function (g) { return (g[1] === t || g[2] === t); })[0], o = m && DP.liveOdds(m[1], m[2]);
     if (!o) return null;
     var a = m[1] === t, pw = a ? o.win : o.loss, pl = a ? o.loss : o.win, live = DP.liveMix(x, r.po, pw, pl, o.tie);
