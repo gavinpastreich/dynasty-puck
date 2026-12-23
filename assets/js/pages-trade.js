@@ -217,6 +217,8 @@
     return moves.map(function (m) { return key(m, true) + '>' + m.to; }).join('|');
   }
 
+  DP.tradeCode = { decode: decode, encode: encode, key: key };   // for the deals somebody keeps (deals.js)
+
   // ------------------------------------------------------------ Trade Machine
   DP.pages.trade = {
     title: 'Trade Machine',
@@ -269,7 +271,7 @@
       });
       // on a phone the lens comes after the answer: with it on top, somebody opening a deal from the chat saw no result on the first screen
       h += '</div><div id="tr-res" class="u-mt"></div>' + (C.phone() ? '<div class="u-mt">' + lensH + '</div>' : '');
-      h += '<div class="u-mt card"><h2>How this league values things</h2><div id="tr-league"></div></div>';
+      h += '<div id="tr-deals"></div><div class="u-mt card"><h2>How this league values things</h2><div id="tr-league"></div></div>';
       el.innerHTML = h;
       if (DP.fillValueTrends) DP.fillValueTrends(el);
 
@@ -309,6 +311,7 @@
       });
 
       results(U.qs('#tr-res', el), teams, moves, L, LS);
+      DP.deals.fill(U.qs('#tr-deals', el), moves.length);
       leaguePanel(U.qs('#tr-league', el), LS);
     }
   };
@@ -376,7 +379,7 @@
         line(y0 ? 'Cap space ' + E.YEARS[1] : 'Cap space after', function (x) { return '<b>' + money(x.space) + '</b>'; }, y0 ? 'After the deal, with the contracts already signed for ' + E.YEARS[1] : '') +
         (SUM.some(function (x) { return x.ir.back.length; }) ? line('… once IR is back', function (x) { return money(x.ir.back.length ? x.ir.low : x.space); }, 'The space left once the IR players the projection has playing again this season are activated') : '') +
         (SUM.some(function (x) { return x.sp && x.sp.n !== x.sp.was; }) ? line('Active + Bench', function (x) { return x.sp ? '<span class="' + (x.sp.over ? 'bad' : '') + '">' + x.sp.n + '</span> <span class="faint small">of ' + x.sp.lim + '</span>' : '–'; }, 'Players on Active + Bench after the deal, with everybody in the slot they have now, and the most a team may have') : '') +
-        '</tbody></table></div><div class="controls u-mts">' + (late ? '' : '<button class="btn sm" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn sm" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn sm" id="tr-img">' + ui.icon('image') + 'Image</button><button class="btn sm" id="tr-text">' + ui.icon('copy') + 'Copy as text</button></div><div id="tr-odds-out" class="small" aria-live="polite"></div></div>';
+        '</tbody></table></div><div class="controls u-mts">' + (late ? '' : '<button class="btn sm" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn sm" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn sm" id="tr-img">' + ui.icon('image') + 'Image</button><button class="btn sm" id="tr-text">' + ui.icon('copy') + 'Copy as text</button>' + DP.deals.button(moves) + '</div><div id="tr-odds-out" class="small" aria-live="polite"></div></div>';
     });
     // multi-year cap
     h += '<div class="u-mt card"><h2>Multi-year cap impact</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -399,7 +402,7 @@
     });
     if (moves.some(function (m) { return m.asset.kind === 'player'; })) h += '<div class="u-mt card"><h2>Who wins when?</h2><div class="hint">Net player value gained per season (model, before discounting; picks and cap space excluded). Above zero = that team comes out ahead that season.</div>' +
       C.lines(E.YEARS.slice(y1).map(function (y) { return y.slice(2); }), teams.map(function (t, i) { return { name: U.teamName(t), values: yearsVal[i], color: U.teamColor(t) }; }), { height: 230, width: C.full(), zero: true, title: 'Net value by season' }) + '</div>';
-    box.innerHTML = h;
+    box.innerHTML = h; DP.deals.wire(box, teams, moves);
     U.qs('#tr-share', box).addEventListener('click', function () {
       U.copy(location.href, 'Link copied. Paste it in the league chat.');
     });

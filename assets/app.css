@@ -2454,3 +2454,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .scroll, .tbl, .tw { overflow: visible !important; max-height: none !important; mask: none !important; -webkit-mask: none !important; }
   a { color: inherit !important; text-decoration: none !important; }
 }
+
+/* deals you're working on (deals.js): one under the other, the buttons on the right */
+.deals > li { display: block; padding: 10px 0; }
+.dl-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 2px; }

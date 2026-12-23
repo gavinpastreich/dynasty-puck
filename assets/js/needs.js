@@ -106,6 +106,7 @@
     }
     var wj = DP.wjcTodo ? DP.wjcTodo(team) : null, mine = wj ? DP.wjcRows().rows.filter(function (r) { return r.p.gm === team && r.named; }).length : 0;
     if (wj && mine) notes.push({ k: 'wjc', ic: wj[1], html: wj[2], href: wj[3] });
+    if (team === DP.state.team && DP.deals) DP.deals.news(team).slice(0, 3).forEach(function (x) { notes.push({ k: 'deal', ic: 'trade', html: x.html, href: x.href }); });
     if (wi !== null) dates.push([+E.lockTime(wi), wk + ' lineups ' + esc(DP.lockText(wi).replace(/^locks /, 'lock '))]);
     dates.sort(function (a, b) { return a[0] - b[0]; });
     items.sort(function (a, b) { return a.rank - b.rank; });
