@@ -20,6 +20,13 @@ To run a job right now: GitHub → **Actions** → pick the workflow → **Run w
 site keeps the last good version. The nightly refresh ends with sanity checks; if one fails (for example the scoreboard
 came out empty during the season) the run is marked failed and you get that email, but the site is still updated.
 
+**Held-back data.** Before it publishes, the nightly refresh compares the new files with the ones on the site. If a source
+sent nonsense (empty rosters, a team with no players, half the stats gone, a broken file), the last good data stays and the
+run fails on purpose. Open the run from GitHub's email: the error at the top starts with "Data gate" and says what was held
+back and why. Usually there is nothing to do, because the next refresh tries again. If the drop is real (say a team really
+did clear out half its roster), run it by hand with the box ticked: **Actions** → **Nightly data refresh** → **Run
+workflow** → **Publish anyway**. Empty rosters and broken files are never published, box or not.
+
 **Timing.** GitHub's scheduler is "best effort", and on this repository it starts timed jobs hours apart: the hourly
 alerts job has really been running every 3 to 7 hours, and the data refresh often 6 to 17 hours late. The
 jobs are built for that: every job that does run nudges the live scoreboard, the live scoreboard nudges the alerts job

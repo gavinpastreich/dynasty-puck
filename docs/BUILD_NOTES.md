@@ -3042,3 +3042,61 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   beats one in the other words; letter slips (`DP.jumpSlips`: 1 for 4 to 6 letters, 2 for 7 or more) only count when fewer than
   two things match as typed. Orders: "compare a and b", "trade for a", "watch a", "switch to a team".
 - Test: `node tools/test/quick_check.js` (parts `needs`, `view`, `jump`; about a minute).
+
+### Fantrax answers that can't be used (2026-12-22 and 23)
+
+The API key went in on December 22, so the live job and the nightly read Fantrax again. What each does when Fantrax answers
+wrong, late or not at all (tools/fantrax_api.py, tools/scoreboard.py, assets/js/live.js):
+- **A team missing from the answer** (`missing_teams()`): not used at all, by the nightly, the week's locked lineups or
+  fx.json. All 14 have to be there; a team left out would have been logged as about 45 drops.
+- **Another week than the one asked for** (`other_period()`): Fantrax names the period it answered for. Another one isn't
+  used by the locked lineups, the lineup regrets, fx.json and (since December 23) the nightly's `fetch_snapshot()` and the
+  source check. The nightly asks twice: next week's rosters for another week keep the whole last good snapshot; if only the
+  week being played is wrong, everything else is used and the last lineups on file stay under their own week. An answer that
+  names no period is used as before. Of the 259 snapshots in the repository that name a period, 258 have the one that was
+  asked for and the other is from before the code recorded it, so it refuses nothing on a normal night. Which week is next and which is on
+  is read once, so a lock passing between two requests can't skip a week. Never seen to happen; not testable against
+  Fantrax itself from here (check_fantrax.py uses made-up answers).
+- **HTTP 429, too many requests** (`_pause`, `pause_for()`): no Fantrax request until its Retry-After has passed, never
+  under 5 minutes or over an hour. Nothing sleeps: the live job goes on with the NHL part. Since December 23 `cached()`
+  (player ids, ADP, the league list) goes through `_fetch()` too, so the pause holds there and a 429 isn't tried again;
+  tools/qc_sources.js stops asking Fantrax after one. When Fantrax can't be read, `cached()` gives the last good answer on
+  file.
+- **The week's lineups can't be read** and an earlier run did read them: `kept_lineups()` takes them from the last
+  published score.json (lineups are locked for the week). An estimate is never kept that way, and never replaces real
+  lineups.
+- **Only the standings call fails**: fx.json keeps the last standings with the time they were read (`standingsAt`); the site
+  uses them only when they are newer than its nightly build.
+- **An error that quotes the request** is logged with the key blanked (`scrub()`).
+- **The status dot** shows the date of the last Fantrax read, not "Live", once that read is over 30 hours old.
+
+### The data gate (2026-12-23)
+
+`tools/data_gate.js`, the nightly's step before the commit. A source that sends nonsense (no rosters, half the players, all
+zeros) builds without an error, and twice that reached the site: November 19 (a report cut off at 100 rows) and
+December 16 (no rosters for two days, five builds). The gate compares tonight's files with the published ones (HEAD):
+- **Any file the nightly commits**: it has to parse and hold no NaN or Infinity, and no file of `data/` itself may be gone.
+- **data/league.js**: at least 100 players on teams, every team with players, real salaries, weeks, and NHL schedules in the
+  season. Then counts against the last build: players, each team's players, salaries, season totals in every category,
+  standings, schedule, moves, trades, finished weeks. In the season a team can lose half its players and the league 20%
+  before it trips; in the summer (contracts run out) 95% and 60%.
+- **The other files**: how many players, teams or games each holds, and whether a file is suddenly under 40% of its size.
+- **What goes back**: a broken extra (shot quality, EDGE, NHL moves, game logs, NHL standings, line changes, starting goalies,
+  draft tracker, Prospect Radar, Market Movers, simulation, source check, aging curves, comps) goes back to its last good
+  version alone, with its history in `raw/`, and the rest is published. Anything wrong with the core puts everything back, so
+  nothing is committed or deployed and the site stays on its last good day.
+- `--inputs` checks the Daily Faceoff injury and line lists before the build (scrape_dfo.py skips a team it can't read), so a
+  build goes on with the last good list. `--report` is the job's last step: if anything was held back the run fails and
+  GitHub emails, with what and why in the message. alerts.yml counts a failed refresh as one that ran, so it isn't retried.
+- **Publish anyway**: a real drop needs the box in Run workflow (`DP_ALLOW_SHRINK=1`, which also skips the older check in
+  `write_league()`). It lets smaller numbers through, never a file that doesn't parse, a NaN or empty rosters.
+- **Seasons**: counts are compared within one season and one Fantrax league id, so a new season's first build only has to meet
+  the minimums. They aren't compared with a published build that fails the minimums itself, so a repair always passes.
+- **Replay** (`--replay 400 --limits`, all 305 data commits on `main` after the first, 274 of them nightlies): 6
+  held, and all six are the real ones above (November 19 and the five blank builds of December 16). The repair of December 18
+  passes. On the nights that passed, season totals never fell under 98.7% of the last build's (limit 85%, or 60% in the
+  first weeks), players on teams 99.5% (80%), availability 94.5% (60%) and injury listings 92.4% (30%).
+- It takes about 2 seconds. A new data file is covered by the parse, NaN and size checks by itself; one that can fail alone
+  belongs in `groups()` (and `extras` for its counts), else it counts as core.
+- `node tools/test/check_gate.js`: each kind of nonsense, the summer, a renewed league, a new season, and the whole run in a
+  scratch repository (what goes back, what stays, exit codes).

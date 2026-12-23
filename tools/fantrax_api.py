@@ -95,18 +95,6 @@ def refused(data):
     return ""
 
 
-def cached(ep, key, max_age_days=1):
-    """API.get for a Fantrax request, without ever keeping (or returning) a refusal."""
-    data = API.get(url(ep), key, max_age_days=max_age_days)
-    if refused(data):
-        try:
-            os.remove(API._path(key))
-        except OSError:
-            pass
-        return None
-    return data
-
-
 PAUSE_MIN, PAUSE_MAX = 5 * 60, 60 * 60   # seconds without a request after an HTTP 429 (Retry-After, kept within these)
 _pause = {"until": 0.0}
 
@@ -142,6 +130,36 @@ def _fetch(ep):
     if why:
         raise FantraxRefused(scrub(why))
     return data
+
+
+def cached(ep, key, max_age_days=1, tries=3):
+    """A Fantrax answer kept in tools/cache/<key>.json for max_age_days. It asks through _fetch, so the pause after an
+    HTTP 429 holds here too (no request, no retry); a network error is tried again. When Fantrax can't be read, the
+    last good answer on file, however old, or None. A refusal is never kept or returned."""
+    path = API._path(key)
+    try:
+        old = _load(path, None)
+    except ValueError:
+        old = None
+    if refused(old):
+        old = None
+    fresh = old is not None and time.time() - os.path.getmtime(path) < max_age_days * 86400
+    if API.OFFLINE or (fresh and not any(key.startswith(r) for r in API.REFRESH)):
+        return old
+    for i in range(tries):
+        try:
+            data = _fetch(ep)
+        except Exception as e:
+            if isinstance(e, FantraxRefused) or _pause["until"] > time.time() or i == tries - 1:
+                print(f"  ! Fantrax {ep.split('?')[0]} failed: {e}")
+                break
+            time.sleep(1.5 * (i + 1))
+            continue
+        os.makedirs(API.CACHE, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, separators=(",", ":"))
+        return data
+    return old
 
 
 ADP_MAX = 280  # Fantrax ADP from here up bunches at the end of drafts (rarely or never picked): not a draft position
@@ -180,6 +198,14 @@ def missing_teams(rosters, teams):
     return sorted(str((t or {}).get("code") or tid) for tid, t in (teams or {}).items() if tid not in got)
 
 
+def other_period(answer, asked):
+    """The period a getTeamRosters answer names when it isn't the one asked for, else None (none asked, none named).
+    Fantrax names the period asked for: the next lock's in all 258 snapshots on file from September 26 to
+    December 22, 2026 that hold one, before and after a lock, and the locked week's in the live job's read of December 23."""
+    got = (answer or {}).get("period")
+    return got if asked and got is not None and str(got) != str(asked) else None
+
+
 def next_lock_period(periods, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     for p in periods:
@@ -200,11 +226,12 @@ def current_period(periods, now=None):
 def fetch_snapshot():
     """Pull the live league state from Fantrax and reduce it to what the build needs."""
     info = _fetch(f"getLeagueInfo?leagueId={LEAGUE_ID}")
-    period = next_lock_period(info.get("rosterPeriods", []))
+    now = dt.datetime.now(dt.timezone.utc)   # one time for both periods: a lock passing between the two reads would skip a week
+    period = next_lock_period(info.get("rosterPeriods", []), now)
     # the roster for the next lineup lock = the lineups teams have set and can still change
     rosters = _fetch(f"getTeamRosters?leagueId={LEAGUE_ID}" + (f"&period={period}" if period else ""))
     # the period being played right now (weekly lock): whoever is Active there is scoring this week
-    cur = current_period(info.get("rosterPeriods", []))
+    cur = current_period(info.get("rosterPeriods", []), now)
     cur_rosters = _fetch(f"getTeamRosters?leagueId={LEAGUE_ID}&period={cur}") if cur and cur != period else None
     picks = _fetch(f"getDraftPicks?leagueId={LEAGUE_ID}")
     standings = _fetch(f"getStandings?leagueId={LEAGUE_ID}")
@@ -212,6 +239,9 @@ def fetch_snapshot():
         gone = missing_teams(r.get("rosters"), info.get("teamInfo")) if r is not None else []
         if gone:
             raise FantraxRefused(f"the {what} week's rosters came without {len(gone)} of {len(info.get('teamInfo') or {})} teams")
+    # another week's rosters would undo or repeat every add, drop and trade made in between
+    if other_period(rosters, period):
+        raise FantraxRefused(f"asked for period {period}'s rosters, Fantrax sent period {rosters.get('period')}'s")
     ids = cached("getPlayerIds?sport=NHL", "fantrax_player_ids")
     short = {}  # Fantrax team id -> shortName (= the GM code used everywhere in the app)
     for per in info.get("matchups", []):
@@ -246,7 +276,12 @@ def fetch_snapshot():
     fut = [{"year": p["year"], "round": p["round"], "orig": code(p["originalOwnerTeamId"]), "owner": code(p["currentOwnerTeamId"])}
            for p in picks.get("futureDraftPicks", [])]
     current = None
-    if cur_rosters:
+    if cur_rosters and other_period(cur_rosters, cur):
+        # only the locked lineups of the week being played are missing: the rosters, picks and standings are good, so the
+        # sync goes on with the last lineups on file (they carry their own period; the live scoreboard asks again itself)
+        print(f"  ! asked Fantrax for period {cur}'s lineups, it sent period {cur_rosters.get('period')}'s: keeping the last ones on file")
+        current = (_load(SNAP, None) or {}).get("current")
+    elif cur_rosters:
         current = {"period": cur, "active": {}}
         for tid, t in (cur_rosters.get("rosters") or {}).items():
             current["active"][code(tid)] = sorted(it["id"] for it in t.get("rosterItems", []) if it.get("status") == "ACTIVE")
