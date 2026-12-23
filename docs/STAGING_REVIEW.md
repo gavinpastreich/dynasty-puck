@@ -1,0 +1,170 @@
+# Staging review: what to keep, join or drop
+
+Checked December 22-23, 2026. I opened every page on a phone-sized screen as a manager with a team picked. These are
+suggestions: **nothing on the site has changed.**
+
+- **Now:** 72 pages in the menu, plus the 10 auction room pages, which I left alone.
+- **After:** 50 pages. 5 would go, and 17 would become part of another page. Three of the 50 would only show in season, so
+  most of the year the menu has 47.
+- **Old links would still open the right page.**
+
+**The five biggest changes**
+
+1. **One home for the playoff chances.** All 14 teams' chances are in a table on six pages: Dashboard, Standings, Playoff
+   Race, Playoff Picture, Season Sim and Rankings Hub. Season Sim, Scenario Builder and Title Path would move into the pages
+   where the question comes up.
+2. **One page for your next matchup.** Weekly Matchup and Opponent Scouting both give your chances in all 15 categories. For
+   the same week they opened on 76% and 81%, because they start different lineups.
+3. **One power ranking instead of three.** Rankings Hub, Power Rankings and Elo & Luck put the teams in nearly the same order.
+4. **One place for next summer.** The Offseason Planner, the Auction War Room, the Signing Sim and half of Contracts & Cap ask
+   the same questions about who to keep and what is left to spend.
+5. **Fewer lists of free agents.** At least twelve pages have one. On the same day, the Dashboard, the Pickup Planner and the Team Hub
+   each put a different player first. The Free Agents page and the Pickup Planner would do that job.
+
+## Every page
+
+Merges and drops are in bold. The page names are links.
+
+| Page | The question it answers | Suggestion | Why |
+|---|---|---|---|
+| **Home** | | | |
+| [Dashboard](https://gavinpastreich.github.io/dynasty-puck/staging/#/home) | What do I need to do today? | Keep, trim | The to-do list, your matchup and the league scores are the best start on the site. The three lists under them are on other pages. |
+| [My Page](https://gavinpastreich.github.io/dynasty-puck/staging/#/mypage) | Can I build my own page? | Keep (your call) | Every block on it is a copy from another page, but a manager may already have built one, and it is only saved on their own phone. |
+| [League Feed](https://gavinpastreich.github.io/dynasty-puck/staging/#/feed) | What happened in the league? | Keep, takes in Transactions | Trades, adds, drops, line moves and results on one timeline. |
+| **My Team** | | | |
+| [Team Hub](https://gavinpastreich.github.io/dynasty-puck/staging/#/team) | How is my team set up, this week and this season? | Keep, trim | The main page for a manager. Five of its cards could go (see the next list). |
+| [Weekly Calendar](https://gavinpastreich.github.io/dynasty-puck/staging/#/calendar) | Which of my players play on which day? | Keep | Every player against every day of the week, so you see the empty days. |
+| [Contracts & Cap](https://gavinpastreich.github.io/dynasty-puck/staging/#/cap) | Who earns what, and how much space does each team have? | Keep, trim | Its "Next summer" view asks the same questions as the Offseason Planner. |
+| [Offseason Planner](https://gavinpastreich.github.io/dynasty-puck/staging/#/offseason) | Who do I keep next summer, and what does that cost? | Keep, takes in two pages | The one place for next summer. |
+| [Auction War Room](https://gavinpastreich.github.io/dynasty-puck/staging/#/auction) | What will players cost, and what can I bid? | **Merge into Offseason Planner** | Its budgets and player list repeat two cards there, and the new auction room does its "mark sold" job. |
+| [Signing Sim](https://gavinpastreich.github.io/dynasty-puck/staging/#/signing) | What do a signing and a drop do to my cap and categories? | **Merge into Offseason Planner** | You asked for this one, so it stays as a view there. The before-and-after category ranks are the part nothing else has. |
+| [Alerts](https://gavinpastreich.github.io/dynasty-puck/staging/#/alerts) | How do I get reminders on my phone or by email? | Keep | Set it up once, then leave it. |
+| **This Week** | | | |
+| [Live Scoreboard](https://gavinpastreich.github.io/dynasty-puck/staging/#/live) | What is the score right now? | Keep | Scores and chances for every matchup while games are on. |
+| [Weekly Matchup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup) | Will I win this week, and in which categories? | Keep, takes in Opponent Scouting | One page for one matchup. |
+| [Opponent Scouting](https://gavinpastreich.github.io/dynasty-puck/staging/#/scout) | How do I beat this opponent? | **Merge into Weekly Matchup** | Both pages list your chances in all 15 categories and both lineups. For week 14 they opened on 76% and 81%, because they start different lineups. |
+| [Category Outlook](https://gavinpastreich.github.io/dynasty-puck/staging/#/outlook) | Where is each team strong next week? | **Merge into Category Insights** | The same team-by-category grid, for one week. |
+| [Pickup Planner](https://gavinpastreich.github.io/dynasty-puck/staging/#/pickup) | Which free agent helps me most this week? | Keep | It tries each free agent on your roster against your next opponent. No other list does. |
+| [Season Grid](https://gavinpastreich.github.io/dynasty-puck/staging/#/fixtures) | Who plays whom, all season? | Keep | The whole season on one screen and a half. |
+| [Schedule Tools](https://gavinpastreich.github.io/dynasty-puck/staging/#/schedule) | How many games do NHL teams have each week? | Keep, trim | NHL games, the goalie planner and what opponents give up are useful. The other two of its five tabs are not (see the next list). |
+| [NHL Standings](https://gavinpastreich.github.io/dynasty-puck/staging/#/nhlteams) | How are the real NHL teams doing? | **Drop** | Any hockey app shows this. The one fantasy part, what each team gives up, is already in Schedule Tools. |
+| [Weekly Preview](https://gavinpastreich.github.io/dynasty-puck/staging/#/preview) | What should I know about next week's matchups? | **Merge with The Weekly** | One page: past weeks show the recap, coming weeks show the preview. |
+| [The Weekly](https://gavinpastreich.github.io/dynasty-puck/staging/#/weekly) | What happened last week? | Keep, takes in Weekly Preview | A readable recap that can be shared in the chat. |
+| **Players** | | | |
+| [Players](https://gavinpastreich.github.io/dynasty-puck/staging/#/players) | Where do I find any player? | Keep | The main list. Sorting it already gives most of the Leaderboards. |
+| [Compare](https://gavinpastreich.github.io/dynasty-puck/staging/#/compare) | Which of these players is better? | Keep | Short, and does one job. |
+| [Free Agents](https://gavinpastreich.github.io/dynasty-puck/staging/#/fa) | Who is available? | Keep | The full list with filters. |
+| [Player Rater](https://gavinpastreich.github.io/dynasty-puck/staging/#/rater) | Who has been best so far this season? | Keep | The only ranking by what players have really done. |
+| [Leaderboards](https://gavinpastreich.github.io/dynasty-puck/staging/#/leaders) | Who tops each list? | **Drop** | Each list is the Players table sorted another way. The top five best contracts are the same five as on Awards. |
+| [Hot & Cold](https://gavinpastreich.github.io/dynasty-puck/staging/#/form) | Who is playing above or below normal lately? | Keep, trim hard | More than nine phone screens in ten cards. The page says itself that the last two weeks predict the next one no better than the season projection. |
+| [Ice Time](https://gavinpastreich.github.io/dynasty-puck/staging/#/usage) | Who is getting more minutes? | **Merge into Line & PP Changes** | Both answer "whose role is growing?". |
+| [Breakout Watch](https://gavinpastreich.github.io/dynasty-puck/staging/#/breakout) | Which young players are about to take off? | Keep | A list you can trade from. Its score has not been tested against real results, and it would be fair to say so on the page. |
+| [Buy Low / Sell High](https://gavinpastreich.github.io/dynasty-puck/staging/#/luck) | Who has been lucky or unlucky? | Keep, takes in Shot Quality | Short lists you can act on. |
+| [Shot Quality](https://gavinpastreich.github.io/dynasty-puck/staging/#/shots) | Who gets good scoring chances? | **Merge into Buy Low / Sell High** | Its main lists, "Scoring above their chances" and "Due for goals", ask the same question. The page says itself that the Buy Low method predicted the next season better. |
+| [Injuries & Depth](https://gavinpastreich.github.io/dynasty-puck/staging/#/injuries) | Who is hurt? | Keep | Needed before every lineup lock. |
+| [Line & PP Changes](https://gavinpastreich.github.io/dynasty-puck/staging/#/lines) | Who moved up or down a line last night? | Keep, takes in Ice Time | The earliest sign that a role is changing. |
+| [NHL Team Stacks](https://gavinpastreich.github.io/dynasty-puck/staging/#/stacks) | Which NHL clubs does each fantasy team lean on? | **Drop** | Interesting once. I could not find a decision it changes. |
+| **Trades** | | | |
+| [Trade Machine](https://gavinpastreich.github.io/dynasty-puck/staging/#/trade) | Is this trade fair, and what does it do to my team? | Keep | One of the main reasons to open the site. |
+| [Trade Finder](https://gavinpastreich.github.io/dynasty-puck/staging/#/finder) | Who should I call? | Keep | It starts where the Trade Machine cannot: with no trade in mind. |
+| [Trade Value Chart](https://gavinpastreich.github.io/dynasty-puck/staging/#/values) | What is everybody worth? | Keep | One scale for players and picks. |
+| [Market Movers](https://gavinpastreich.github.io/dynasty-puck/staging/#/movers) | Whose value went up or down? | Keep, trim | The risers and fallers are useful. The team list repeats the chart above it. |
+| [Market Check](https://gavinpastreich.github.io/dynasty-puck/staging/#/adp) | Do other leagues rate him differently? | **Drop** | It compares with other leagues' draft positions from before the season. The page itself says part of the gap is just the season so far. The line on the player page stays. |
+| [Trade History](https://gavinpastreich.github.io/dynasty-puck/staging/#/history) | Who won past trades? | Keep, trim | The scoreboard and the trades are the good part. Three cards repeat other pages or lead nowhere. |
+| [Transactions](https://gavinpastreich.github.io/dynasty-puck/staging/#/moves) | Who added and dropped whom? | **Merge into League Feed** | The feed already lists the same moves. "Best pickups" and "The ones that got away" would move over. |
+| [Draft Picks](https://gavinpastreich.github.io/dynasty-puck/staging/#/picks) | Who owns which pick, and what is it worth? | Keep, takes in Draft Race | The full pick table for three years. |
+| [Trade Deadline](https://gavinpastreich.github.io/dynasty-puck/staging/#/deadline) | Who is buying and selling before the deadline? | Keep, in season only | Trades made after January 29 wait for the offseason, so the page has nothing to do then. |
+| **League** | | | |
+| [Standings](https://gavinpastreich.github.io/dynasty-puck/staging/#/standings) | Where does everybody stand? | Keep, trim | The two division tables show the same teams a second time. |
+| [Playoff Race](https://gavinpastreich.github.io/dynasty-puck/staging/#/race) | Whose results help me this week? | Keep, takes in Scenario Builder | "Who to cheer for" is something no other page or app gives you. |
+| [Playoff Picture](https://gavinpastreich.github.io/dynasty-puck/staging/#/playoffs) | Who gets in, and who plays whom? | Keep, takes in Season Sim | The bracket plus every team's chances round by round. |
+| [Rankings Hub](https://gavinpastreich.github.io/dynasty-puck/staging/#/rankings) | Who is really the best team? | **Merge into Power Rankings** | One table made from the other rankings. It belongs on top of them. |
+| [Power Rankings](https://gavinpastreich.github.io/dynasty-puck/staging/#/power) | Who is the best team right now, and why? | Keep, takes in two pages | The version with a sentence about each team, ready for the chat. |
+| [Elo & Luck](https://gavinpastreich.github.io/dynasty-puck/staging/#/elo) | Who is the best team by results only? | **Merge into Power Rankings** | A third ranking in nearly the same order. It called 50 of 70 matchups (71%), about the same as the site's own odds (56 of 77, 73%). The schedule luck table moves over. |
+| [Rivalries](https://gavinpastreich.github.io/dynasty-puck/staging/#/rivals) | Which teams do I always beat, or never beat? | Keep, takes in Tale of the Tape | Fun, and quick to read. |
+| [Tale of the Tape](https://gavinpastreich.github.io/dynasty-puck/staging/#/tape) | How do two teams compare? | **Merge into Rivalries** | Both list the real meetings between two teams. |
+| [Record Book](https://gavinpastreich.github.io/dynasty-puck/staging/#/records) | What are the season's records? | Keep, takes in two pages | Home for everything that is just for bragging. |
+| [Trophy Case](https://gavinpastreich.github.io/dynasty-puck/staging/#/trophies) | Which badges has my team earned? | **Merge into Record Book** | Several badges are the same records as in the Record Book, and your own badges are already on the Team Hub. |
+| [Awards & Wrapped](https://gavinpastreich.github.io/dynasty-puck/staging/#/awards) | Who wins the season awards? | **Merge into Record Book** | Four of its cards are on other pages with the same or a competing answer. The season review only means something at the end. |
+| [GM Report Cards](https://gavinpastreich.github.io/dynasty-puck/staging/#/grades) | How good a manager am I? | Keep | Short, and people will argue about it. |
+| [Category Insights](https://gavinpastreich.github.io/dynasty-puck/staging/#/cats) | Where am I weak, and who can help? | Keep, takes in Category Outlook | The best page for finding a trade partner. |
+| [Contention Windows](https://gavinpastreich.github.io/dynasty-puck/staging/#/windows) | Should I buy or sell? | Keep, trim | The table answers it. The long list under it does not change the answer. |
+| **Models** | | | |
+| [Season Sim](https://gavinpastreich.github.io/dynasty-puck/staging/#/season) | What are the playoff chances? | **Merge into Playoff Picture** | The same chances as on Standings and Playoff Picture. The "run it again with other settings" part would move over. |
+| [Scenario Builder](https://gavinpastreich.github.io/dynasty-puck/staging/#/scenarios) | What if these teams win? | **Merge into Playoff Race** | It fits right under "Who to cheer for". |
+| [Title Path](https://gavinpastreich.github.io/dynasty-puck/staging/#/path) | Which one player would help me most? | **Merge into Trade Deadline** | A deadline question. It took about 20 seconds to run when I tried it. |
+| [Punt Planner](https://gavinpastreich.github.io/dynasty-puck/staging/#/punt) | Should I give up on a category? | **Drop** | In our standings every category counts the same. I checked all 14 teams: ignoring one category gains at most about 0.1 category wins in a whole season. |
+| [Aging Curves](https://gavinpastreich.github.io/dynasty-puck/staging/#/aging) | When do players decline? | Keep, trim, move to About | Good background for long deals, not something to open every week. |
+| [Model Scorecard](https://gavinpastreich.github.io/dynasty-puck/staging/#/scorecard) | How often is the site right? | Keep, trim, move to About | This is what earns the numbers their trust. |
+| **Prospects** | | | |
+| [Prospect Radar](https://gavinpastreich.github.io/dynasty-puck/staging/#/radar) | Which prospects are rising? | Keep | The place for news and stats on prospects. |
+| [Prospects & MNR](https://gavinpastreich.github.io/dynasty-puck/staging/#/prospects) | Who is close to graduating? | Keep | It decides real contract money. |
+| [Draft Center](https://gavinpastreich.github.io/dynasty-puck/staging/#/draft) | Who is in the next draft class? | Keep, trim | You asked for the boards through 2029, so they stay. "Fallers" includes players who only dropped off a list. |
+| [Mock Draft](https://gavinpastreich.github.io/dynasty-puck/staging/#/mock) | What would I get with my picks? | Keep, in season only | Good fun in the spring, nothing to do in December. |
+| [Draft Race](https://gavinpastreich.github.io/dynasty-puck/staging/#/draftrace) | Who gets the top picks? | **Merge into Draft Picks** | Both show the expected spot, the owner and the value of the same picks. |
+| [World Juniors](https://gavinpastreich.github.io/dynasty-puck/staging/#/wjc) | Which of our prospects are playing, and when? | Keep, in season only | Great for a few weeks a year, but the longest page in the menu (more than nine phone screens). |
+| **About** | | | |
+| [Start Here](https://gavinpastreich.github.io/dynasty-puck/staging/#/tour) | What is all this? | Keep | It gets shorter by itself when pages go. |
+| [Rules & Methods](https://gavinpastreich.github.io/dynasty-puck/staging/#/rules) | What are the rules, and where do the numbers come from? | Keep | Needed when somebody asks "why?". |
+| [Data & Updates](https://gavinpastreich.github.io/dynasty-puck/staging/#/data) | How fresh is this, and what is new? | Keep, trim | Four cards on it are tools for the commissioner. |
+| [Commissioner Checks](https://gavinpastreich.github.io/dynasty-puck/staging/#/commish) | Is anything in the league wrong? | Keep | Takes the commissioner's tools from Data & Updates. |
+
+A player's own page (you reach it by tapping a name) stays. It is the longest page of all, more than 11 phone screens, so the
+last few cards could start closed: "Plays like" and the two "History" cards.
+
+## Cards I'd remove
+
+These are on pages that stay, or that would move into one that stays.
+
+| Page | Card | Why |
+|---|---|---|
+| Dashboard | Dynasty power & projected standings | Standings and Power Rankings show both. |
+| Dashboard | Top free agents | It does not look at your team. The Pickup Planner does. |
+| Dashboard | More around the league | A list of links the menu already has. |
+| Team Hub | Category strategy (punt check) | For all 14 teams the answer is "don't". |
+| Team Hub | Luck check | The same players as "Sell high on your roster" on Buy Low / Sell High. |
+| Team Hub | Complementary trade partners | The same teams as "Best trade partners" on Category Insights. |
+| Team Hub | Free-agent targets | One more list of free agents. |
+| Team Hub | Cap by season | The same chart is on Contracts & Cap and in the Offseason Planner. |
+| Contracts & Cap | The whole "Next summer" view | The Offseason Planner has the decisions, the ending contracts and the auction prices. The bid-to-years table would move there. |
+| Offseason Planner | 2027-28 cap outlook, 2027 UFA auction preview | The War Room's budgets and player list are fuller versions of both. |
+| Auction War Room | "Mark sold" | The new auction room keeps track of sales. |
+| Weekly Matchup | All matchups this week | The Weekly Preview and the Season Grid list them too. |
+| Weekly Preview | Waiver watch | One more list of free agents. |
+| Schedule Tools | Best pickups by week | The Pickup Planner does this with your own roster. |
+| Schedule Tools | Fantasy schedule strength | It counts the whole season, so also the weeks that are over. |
+| Hot & Cold | Hot free agents, Free agents on a roll, Point streaks, Goal droughts, Your skaters | "Hottest", "Coldest", "Your roster" and the full table are enough. |
+| Market Movers | Team value (the list) | The chart right above it shows the same teams. |
+| Trade History | Fantrax roster log | The same moves as in the League Feed. |
+| Trade History | What the history says | The Trade Machine says it, next to the trade you are making. |
+| Trade History | Who trades with whom | Nice to look at, nothing to do with it. |
+| Standings | East and West division tables | The same teams as in the table above. A division column is enough. |
+| Rivalries | The standings race | The same chart is on Standings. |
+| Awards | MVP race, Contract, Trade and Pickup of the year, Luck meter | The Record Book, Players, Trade History, Transactions and GM Report Cards cover them. The site now names two different MVP lists. |
+| Category Insights | Which categories come together | Interesting, but it does not help you pick a player. |
+| Contention Windows | Dynasty range | Two phone screens that don't change the buy-or-sell answer. |
+| Model Scorecard | The two cards with this week's and next week's calls | The Live Scoreboard and the Weekly Preview show those chances. |
+| Draft Center | "Fallers" who only dropped off a list | They did not really fall. |
+| Draft Race | What a win costs | It is about losing on purpose. I'd rather not point managers there. |
+| Data & Updates | Drop Fantrax files, Paste the schedule, Export, Full rebuild | Tools for the commissioner. They fit on Commissioner Checks. |
+
+## Show only in season
+
+The pages stay on the site and their links keep working. They would just leave the menu when there is nothing to do.
+
+| What | Show it |
+|---|---|
+| Trade Deadline (with Title Path) | From the start of the season until the deadline, January 29, 2027 |
+| World Juniors | From two weeks before the tournament until a few days after it (December 26 to January 5) |
+| Mock Draft | From the end of our playoffs until the league draft |
+| Auction plan (now the War Room) inside the Offseason Planner | From the end of our playoffs until the auction is over |
+| Playoff-week schedule, and your players in those weeks (Playoff Picture) | From about February. They take almost four phone screens now, three months early. |
+| Team Wrapped and the season awards | From March |
+
+## Your call
+
+- **My Page.** I'd keep it for now. If nobody in the league has built one, it can go: it only repeats other pages.
+- **Signing Sim.** You asked for it by name, so I'd move it, not drop it.
+- **Trophy Case and Awards.** Pure fun. If the league likes them, they can stay as they are.
+- **Punt Planner.** My check looked at lineups only. If someone really plans trades that way, the Trade Finder keeps a small
+  version of it.
