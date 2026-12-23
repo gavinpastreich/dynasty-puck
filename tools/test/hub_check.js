@@ -2,6 +2,7 @@
 // view (needs, at=) or a card that was put away builds what it needs; each view arranged on its own, once for all teams, with
 // the Dashboard's controls; what a hidden card would have worked out isn't; junk in what is kept; Settings, the setup link and
 // "The site opens on" a starred view; a phone. The Dashboard's own side: dash_check.js. About 40 seconds.
+// Season is made ready ahead of the tap while the page is idle, but not when the phone saves data or the person has left.
 //   node tools/test/hub_check.js
 const K = require('./page_kit.js');
 let bad = 0, n = 0; const t0 = Date.now();
@@ -25,11 +26,21 @@ const text = (P) => P.evaluate(() => document.querySelector('#toast').textConten
   // a team with something in every card (the IR and radar cards aren't there for everybody)
   const T = await P.evaluate(() => DP.E.teams.filter((t) => t !== 'ROO' && DP.irCard(t) && DP.radarTeamCard(t))[0]);
 
-  // ---- one view at a time
+  // ---- one view at a time (a phone that saves data: nothing is made ready ahead of a tap)
+  const saver = (P, on) => P.evaluate((on) => Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: on } }), on); await saver(P, true);
   await P.evaluate(() => { window.__n = {}; ['loadWeeks', 'gmReport', 'trophies', 'carriers', 'teamRegrets', 'strategy', 'radarTeamCard', 'rosterTable', 'lineupCheckHtml', 'irCard', 'seasonStrip', 'catStreaks', 'getSim'].forEach((k) => { const f = DP[k]; DP[k] = function () { __n[k] = (__n[k] || 0) + 1; return f.apply(this, arguments); }; }); });
   const did = async (h) => { await P.evaluate(() => { __n = {}; }); await go(P, h); return P.evaluate(() => Object.keys(__n)); };
   r = await did('team/' + T); ok(eq(await built(P), { week: NORMAL.week }) && await open(P) === 'week', 'the page opens on This week, with nothing of the other views', await built(P));
   ok(r.includes('lineupCheckHtml') && r.includes('getSim') && !r.some((k) => ['loadWeeks', 'gmReport', 'trophies', 'carriers', 'radarTeamCard', 'rosterTable', 'seasonStrip', 'catStreaks', 'strategy'].includes(k)), '... and nothing worked out for them', r);
+  await P.waitForTimeout(2600); r = await P.evaluate(() => Object.keys(__n)); ok(eq(Object.keys(await built(P)), ['week']) && !r.includes('loadWeeks'), 'saving data: still so after a while', r);
+  // otherwise Season is made ready behind the open view, a card at a time while the page is idle, and a tap only shows it
+  await saver(P, false); const put0 = (h) => P.evaluate((h) => { __n = {}; location.hash = h; }, '#/' + h), full = () => P.waitForFunction(() => { const x = (q) => document.querySelector('#hub-v ' + q); return x('#t-grade') && !x('#t-grade').hidden && !/Loading/.test(x('#t-carry').textContent + x('#t-regret').textContent) && x('#t-usage').textContent; }, null, { timeout: 15000 });
+  await did('team/' + T); r = await open(P); await full(); c = await built(P); ok(r === 'week' && await open(P) === 'week' && eq(c, { week: NORMAL.week, season: NORMAL.season }) && await P.evaluate(() => !document.querySelector('#tj-carry').offsetHeight), 'Season is made ready out of sight, all of it', c);
+  r = await P.evaluate(() => { __n = {}; document.querySelector('#tj-season').dataset.mine = '1'; document.querySelector('[data-tview=season]').click(); return [Object.keys(__n), document.querySelector('#tj-season').dataset.mine, document.querySelector('#tj-carry').offsetHeight > 0]; }); ok(!r[0].length && r[1] === '1' && r[2] && await open(P) === 'season' && eq((await built(P)).season, NORMAL.season), 'and the tap only shows it: nothing is worked out again', r);
+  await put(P, { teamView: 'week' }); await go(P, 'rules'); await put0('team/' + T); await P.waitForFunction(() => __n.seasonStrip, null, { polling: 5 }); r = await P.evaluate(() => { const n = document.querySelectorAll('#hub-v > [data-tv=season]').length; document.querySelector('[data-tview=season]').click(); return n; }); c = await built(P); await full(); await P.waitForTimeout(300);
+  ok(r === 0 && eq(c.season, NORMAL.season) && eq(await built(P), c) && await P.evaluate(() => __n.seasonStrip === 1 && document.querySelectorAll('[data-tv=season]').length === 1), 'tapped when it was half ready: the rest at once, each card once', [r, c, await P.evaluate(() => __n)]);
+  await put(P, { teamView: 'week' }); await go(P, 'rules'); await put0('team/' + T); await P.waitForFunction(() => document.querySelector('#hub-v .card')); await P.evaluate(() => { location.hash = '#/rules'; }); await P.waitForTimeout(1800); r = await P.evaluate(() => Object.keys(__n)); ok(!r.includes('loadWeeks') && !r.includes('seasonStrip'), 'not for somebody who has left the page', r);
+  await saver(P, true); await go(P, 'team/' + T);
   await P.click('[data-tview=season]'); await K.settle(P, 15000); c = await built(P); ok(eq(c, { week: NORMAL.week, season: NORMAL.season }) && await open(P) === 'season' && await P.evaluate(() => /Carried by/.test(document.querySelector('#t-carry').innerText) && !!document.querySelector('#t-regret li, #t-regret p') && !document.querySelector('#t-grade').hidden), 'a tab builds its view, and it fills in', c);
   const t1 = await P.evaluate(() => { document.querySelector('#tj-season').dataset.mine = '1'; return document.querySelector('#hub-v > [data-tv=season]').innerText; }); await P.click('[data-tview=roster]'); await P.click('[data-tview=season]'); await P.waitForTimeout(150);
   ok(await P.evaluate((t) => document.querySelector('#tj-season').dataset.mine === '1' && document.querySelector('#hub-v > [data-tv=season]').innerText === t, t1), 'coming back to a tab: the same cards, not drawn again');
@@ -55,7 +66,7 @@ const text = (P) => P.evaluate(() => document.querySelector('#toast').textConten
   ok(eq(r, ['#/team/' + T, 'H1', 100]) && await open(P) === 'roster' && eq(await cards(P), ['roster', 'pipe']) && /1 card hidden/.test(await foot(P)), 'Done: the same tab, in that order; a half card left alone takes the whole row', [r, await cards(P), await foot(P)]);
   ok(await P.evaluate(() => history.length) <= hist + 1, 'arranging is no extra step for Back');
   await go(P, 'team?view=season'); ok(eq(await cards(P), ['usage', 'season', 'carry', 'cats']), 'the same on another team\'s page: the reader\'s own', await cards(P));
-  await P.reload(); await P.waitForFunction(() => window.DP && DP.E && document.querySelector('#main .foot')); await K.settle(P); ok(eq(await cards(P), ['usage', 'season', 'carry', 'cats']) && await P.evaluate(() => !document.querySelector('.needs') || document.querySelector('.needs').compareDocumentPosition(document.querySelector('#hub-v')) === 4), 'and after a reload; what needs me is still on top');
+  await P.reload(); await P.waitForFunction(() => window.DP && DP.E && document.querySelector('#main .foot')); await K.settle(P); ok(eq(await cards(P), ['usage', 'season', 'carry', 'cats']) && await P.evaluate(() => !document.querySelector('.needs') || document.querySelector('.needs').compareDocumentPosition(document.querySelector('#hub-v')) === 4), 'and after a reload; what needs me is still on top', [await cards(P), await kept(P)]);
 
   // ---- a card that was put away: no work, and there again for a link to it
   await P.evaluate(() => { window.__n = {}; ['loadWeeks', 'gmReport', 'trophies', 'carriers', 'teamRegrets', 'radarTeamCard', 'rosterTable', 'lineupCheckHtml', 'seasonStrip', 'catStreaks'].forEach((k) => { const f = DP[k]; DP[k] = function () { __n[k] = (__n[k] || 0) + 1; return f.apply(this, arguments); }; }); });
