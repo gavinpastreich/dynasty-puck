@@ -120,6 +120,15 @@ put(Z); ok(ids.every((id) => DP.whyParts(id, 3) === null), 'a window without rea
   ok(!wrong.length, 'missing fields: ' + wrong.slice(0, 4).join('; '));
 }
 
+// ---- a model change that goes live with a new version dates itself: the first build whose data has it (tools/model_breaks.js)
+{
+  const MB = require('../model_breaks.js'), at = (day, ice) => ({ meta: { built: day + 'T10:20' }, league: { ros: ice ? { ice: { G: 0.7 } } : {} } }), dates = (L) => L.map((b) => b.date).join(), first = dates(MB.dated({}, null)), known = {};
+  ok(dates(MB.dated(known, at('2030-01-02', false))) === first && !Object.keys(known).length, 'before the new version: no date for its model change');
+  ok(dates(MB.dated(known, at('2030-01-03', true))) === first + ',2030-01-03' && known.ice === '2030-01-03', 'the first night with it is its date');
+  ok(dates(MB.dated(known, at('2030-01-09', true))) === first + ',2030-01-03' && dates(MB.dated({ ice: '2030-01-03' }, null)) === first + ',2030-01-03', 'and stays its date');
+  ok(MB.dated(known, null).every((b) => /^\d{4}-\d\d-\d\d$/.test(b.date) && b.note.length > 40), 'every one has a date and words for the page');
+}
+
 // ---- the file the pages read tonight, if it has reasons (live builds from the night this went in)
 {
   const w = {}; new Function('window', 'DP', fs.readFileSync(path.join(ROOT, 'data', 'values.js'), 'utf8').replace('window.DP=window.DP||{};', ''))(w, w); const V = w.values;
