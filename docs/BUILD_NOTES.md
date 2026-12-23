@@ -3709,7 +3709,7 @@ The projections keep 1 - GA/SA: over this season's 1,112 goalie games (game logs
 minus goals in 6 games, 6 saves on 28,598 shots, so league save % is .89118 by saves vs .89097 by 1 - GA/SA (0.0002).
 
 ## Older phones (2026-12-23, staging)
-The site is meant to be read and used, the auction room included, from iOS 15.0 and Chrome 95 on (an iPhone 6s, 7 or SE stays on iOS 15,
+The site is meant to be read and used, the auction room included, from iOS 15.0 and Chrome 95 on (an iPhone 6s, 7 or first SE stays on iOS 15,
 an 8 or X on 16). The scripts are no problem: they are written in the JavaScript of 2009, and whatever newer they ask of the browser they
 ask for first. The style sheet was. Which browser knows what comes from MDN's browser-compat-data (8.1.14, read December 23, 2026).
 - `assets/app.css` is written for today's browsers. `tools/bundle_site.py` runs it through `tools/old_css.py`, which adds what older ones need
@@ -3723,7 +3723,8 @@ ask for first. The style sheet was. Which browser knows what comes from MDN's br
   toggle's state, the room's bar at the bottom) has its plain form in the block "Phones without :has()" in `app.css`.
 - Notifications on an iPhone need iOS 16.4: the room's Alerts window says so instead of sending people to the home screen.
 - Before iOS 14.5 or Chrome 87 `index.html` shows one sentence (update, or use another device) and reads nothing more; "Open it anyway" tries.
-- Test: `tools/test/oldphone_check.js` (pictures: `--shots=<folder>`). `tools/test/old_phone.js` makes Chromium such a phone: names it shouldn't know are
+- Test: `tools/test/oldphone_check.js` (pictures: `--shots=<folder>`). `pages --all` goes through every page and lists two
+  differences that are fine: the week's score in the Season Grid is a lighter orange, the words next to the auction's checkboxes a lighter gray. `tools/test/old_phone.js` makes Chromium such a phone: names it shouldn't know are
   misspelled in the style sheet, newer objects are deleted. It is no real iPhone: WebKit's own faults don't show there.
 
 ## Fourth usability pass on the HQ (2026-12-18)
