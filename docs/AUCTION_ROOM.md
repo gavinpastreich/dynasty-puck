@@ -189,7 +189,11 @@ contract calls and hometown teams come out each time.
 does, in hours, minutes or seconds, at any time:
 
 - **leaves at least this much on the clock** (the default: a bid with an hour left on a 12-hour rule puts 12 hours back), or
-- **adds this much to the clock**, every time, with an optional most the clock can ever hold.
+- **adds this much to the clock**, every time, with a limit on what the clock can ever hold. Picking "adds" fills the limit
+  in with twice a new lot's clock (48 hours for a 24-hour lot). You can change it, or empty it for no limit: then the form,
+  the Commissioner page and the checklist before the start warn that a bidding war can keep a player up for days (with 12
+  hours a bid, ten bids in a row add five days). An auction already running without a limit is never changed; it only gets
+  the warning.
 
 Lengths are typed as 24, 1.5 or 1:30 (an hour and a half; with the unit on minutes, a minute and a half).
 

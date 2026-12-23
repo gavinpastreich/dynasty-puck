@@ -113,7 +113,13 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.fill('#aur-set [name=minBid]', '1.2');   // typed, not saved, on the computer
   await cm2.click('[data-cm=clocks]'); await cm2.waitForSelector('#aur-ckf');
   await cm2.fill('#aur-ckf [name=openH]', '6'); await cm2.selectOption('#aur-ckf [name=openHU]', 'h');
-  await cm2.selectOption('#aur-ckf [name=extMode]', 'add'); await cm2.fill('#aur-ckf [name=extH]', '20'); await cm2.selectOption('#aur-ckf [name=extHU]', 'm'); await cm2.click('#aur-ckok');
+  await cm2.selectOption('#aur-ckf [name=extMode]', 'add'); await cm2.fill('#aur-ckf [name=extH]', '20'); await cm2.selectOption('#aur-ckf [name=extHU]', 'm');
+  const lim = () => cm2.evaluate(() => { const e = document.querySelector('#aur-ckf').elements; return [e.extMax.value + e.extMaxU.value, document.querySelector('#aur-ckf .aur-exn').textContent, document.querySelector('#aur-ckf .aur-exn').className.split(' ').pop()]; });
+  const l1 = await lim(); ok(l1[0] === '12h' && /never holds more than 12 h/.test(l1[1]) && l1[2] === 'muted', 'bids that add time come with a limit, twice a new lot\'s clock: ' + l1.join(' | '));
+  await cm2.fill('#aur-ckf [name=extMax]', ''); const l2 = await lim(); ok(/With no limit, a bidding war .* ten new high bids in a row add 3 h 20 min/.test(l2[1]) && l2[2] === 'warn', '... emptied on purpose, the form says what that means');
+  await cm2.fill('#aur-ckf [name=extH]', '30'); ok((await lim())[0] === 'h' && /add 5 h/.test((await lim())[1]), '... and it isn\'t filled in again'); await cm2.fill('#aur-ckf [name=extH]', '20');
+  ok(await cm2.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '... on a phone\'s width');
+  await cm2.click('#aur-ckok');
   ok(await until(a, () => { const s = DP.AU.v.settings; return s.openSecs === 21600 && s.extSecs === 1200 && s.extMode === 'add'; }), 'the commissioner\'s phone sets 6 hours a player and 20 minutes added per bid: a manager\'s room has it');
   ok(await until(b, () => /adds 20 min/.test(document.querySelector('#main').textContent)), '... the rules page on another phone says so');
   const f = await cm.evaluate(() => { const e = document.querySelector('#aur-set').elements; return [e.openH.value, e.openHU.value, e.extMode.value, e.extH.value, e.extHU.value, e.minBid.value]; });
@@ -121,6 +127,12 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   dialogs.length = 0; await cm.click('#aur-set button.btn.primary');
   ok(await until(a, () => DP.AU.v.settings.minBid === 120 && DP.AU.v.settings.openSecs === 21600), 'saving that form changes only what was typed in it');
   await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { minBid: 100, nomPerTeam: 1, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } } }));
+
+  // no limit: the warning is on the Commissioner page and in the checklist before the start, and only a warning
+  ok(await until(cm, () => /With no limit/.test(document.querySelector('.aur-ckl').innerText) && /with no limit/.test(document.querySelector('.aur-pre').innerText)) && await cm.evaluate(() => DP.AU.v.settings.extMax) === 0, 'saved with no limit: the Commissioner page and the checklist warn about it');
+  await cm.click('.aur-pre [data-cm=clocks]'); await cm.fill('#aur-ckf [name=extMax]', '12'); await cm.click('#aur-ckok');
+  ok(await until(cm, () => DP.AU.v.settings.extMax === 43200 && !/no limit/.test(document.querySelector('.aur-pre').innerText)), '... until a limit is set');
+  await cm.evaluate(() => { const s = document.querySelector('#aur-set'); s.elements.extMode.value = 'least'; s.elements.extMode.dispatchEvent(new Event('change', { bubbles: true })); }); await cm.click('[data-reload]');
 
   // ---- HQ's changes: a budget the commissioner set by hand stays
   await cm.click('[data-cm=sync]'); await cm.waitForSelector('#aur-syk');

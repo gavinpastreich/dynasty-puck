@@ -1131,7 +1131,7 @@
   // the clocks in one line: "24h 00m for a new lot, and a new high bid adds 2h 00m (up to 24h 00m)"
   function clocksTxt(set) {
     var t = A.secsTxt;
-    return t(set.openSecs) + ' for a new lot' + (!set.extSecs ? ', and a new high bid adds nothing' : set.extMode === 'add' ? ', and a new high bid adds ' + t(set.extSecs) + (set.extMax ? ' (never more than ' + t(set.extMax) + ' left)' : '') : ', and a new high bid leaves at least ' + t(set.extSecs));
+    return t(set.openSecs) + ' for a new lot' + (!set.extSecs ? ', and a new high bid adds nothing' : set.extMode === 'add' ? ', and a new high bid adds ' + t(set.extSecs) + (set.extMax ? ' (never more than ' + t(set.extMax) + ' left)' : ', with no limit') : ', and a new high bid leaves at least ' + t(set.extSecs));
   }
   function lotHistory(lid) {
     var v = AU.v, L = v && (v.lots.filter(function (x) { return x.id === lid; })[0] || v.done.filter(function (x) { return x.id === lid; }).slice(-1)[0]);
@@ -1575,7 +1575,7 @@
           ((set.unit || 1) > 1 ? '<li>Bids are in whole steps of <b>' + fm(set.unit) + '</b> (e.g. ' + fm(set.minBid + set.unit) + ', not ' + fm(set.minBid + set.unit + 1) + ').</li>' : '') +
           (set.maxBid ? '<li>Nobody can bid more than <b>' + fm(set.maxBid) + '</b> on one player.</li>' : '') +
           '<li><b>Max bids</b> are private. Set one and the room bids for you, one step at a time, only as high as it takes to lead, up to your max. If two maxes are equal, the one set first wins. A max set before a player is nominated goes in the moment he is.</li>' +
-          '<li>A player is sold when his clock runs out. The clock starts at <b>' + A.secsTxt(set.openSecs) + '</b>' + (!set.extSecs ? '' : set.extMode === 'add' ? '; every new high bid adds <b>' + A.secsTxt(set.extSecs) + '</b> to it' + (set.extMax ? ' (never more than ' + A.secsTxt(set.extMax) + ' left)' : '') : '; any new high bid leaves at least <b>' + A.secsTxt(set.extSecs) + '</b> on it') + '. The commissioner can change both while it runs: everyone\'s room follows at once, and lots already up keep the time they have.</li>' +
+          '<li>A player is sold when his clock runs out. The clock starts at <b>' + A.secsTxt(set.openSecs) + '</b>' + (!set.extSecs ? '' : set.extMode === 'add' ? '; every new high bid adds <b>' + A.secsTxt(set.extSecs) + '</b> to it' + (set.extMax ? ' (never more than ' + A.secsTxt(set.extMax) + ' left)' : ', with no limit') : '; any new high bid leaves at least <b>' + A.secsTxt(set.extSecs) + '</b> on it') + '. The commissioner can change both while it runs: everyone\'s room follows at once, and lots already up keep the time they have.</li>' +
           (sl.on ? '<li><b>Overnight pause:</b> clocks stop from ' + esc(A.hhmm(sl.from)) + ' to ' + esc(A.hhmm(sl.to)) + ' ' + esc(tzName(sl.tz)) + ' time. ' + (set.sleepBids ? 'Bids still count overnight; nothing closes until morning.' : 'No bids overnight.') + '</li>' : '') +
           '</ul></div><div class="card"><h2>Budgets and spots</h2><ul class="aur-rules">' +
           (A.capsOn(S || { settings: set }) ? '<li>Each team\'s budget is its <b>cap space for ' + esc(set.firstSeason) + '</b>: the ' + fm(set.caps[0]) + ' cap, plus or minus traded cap, minus the contracts already on its books and dead cap. Players won and lots you lead both count against it. <a href="#/auction-teams">Every team\'s cap sheet</a>.</li>' +
@@ -1688,7 +1688,7 @@
       (s.nomMode === 'turns' ? durIn('nomT', s.nomSecs, 'Time to nominate on a turn (0 = no limit)') : '') +
       '<p><button class="btn primary" id="aur-ckok">Save the clocks</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     var f = U.qs('#aur-ckf'); extFields(f);
-    f.addEventListener('change', function () { extFields(f); });
+    f.addEventListener('change', function (e) { extFields(f, e); }); f.addEventListener('input', function (e) { extFields(f, e); });
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var p = {}, bad = '', now = AU.v.settings, was = {}, rd = function (n, k) { var x = durOf(f, n); if (x == null) bad = bad || 'Check the times: a number like 24, 1.5 or 1:30, and its unit'; p[k] = x; };
@@ -1729,7 +1729,7 @@
     if (v.paused) h += '<button class="btn primary" data-cm="resume">▶ Resume</button>';
     if (v.status === 'live') h += '<button class="btn ghost" data-cm="end"' + (v.lots.length ? ' disabled title="Close or take down every lot first"' : '') + '>End the auction</button>';
     if (v.status === 'done') h += '<button class="btn" data-cm="reopen">Reopen</button>';
-    return h + '</div>' + (noRoom(v, AU.state()) ? '<p class="callout good">Every team is out of open spots or cap space and no player is up: when nothing is left to fix, <b>End the auction</b>.</p>' : '') + (v.status === 'done' ? '' : '<p class="small aur-ckl">⏱ <b>Clocks:</b> ' + esc(clocksTxt(v.settings)) + (v.settings.nomMode === 'turns' && v.settings.nomSecs ? '; ' + esc(A.secsTxt(v.settings.nomSecs)) + ' to nominate' : '') + '. <button type="button" class="btn sm" data-cm="clocks">Change the clocks</button></p>');
+    return h + '</div>' + (noRoom(v, AU.state()) ? '<p class="callout good">Every team is out of open spots or cap space and no player is up: when nothing is left to fix, <b>End the auction</b>.</p>' : '') + (v.status === 'done' ? '' : '<p class="small aur-ckl">⏱ <b>Clocks:</b> ' + esc(clocksTxt(v.settings)) + (v.settings.nomMode === 'turns' && v.settings.nomSecs ? '; ' + esc(A.secsTxt(v.settings.nomSecs)) + ' to nominate' : '') + '.' + (AU.noMax(v.settings) ? ' <span class="warn">⚠️ ' + esc(noMaxTxt(v.settings)) + '</span>' : '') + ' <button type="button" class="btn sm" data-cm="clocks">Change the clocks</button></p>');
   }
   function lotsAdminHtml() {
     var v = AU.v; if (!v.lots.length) return '<p class="muted small">No lots open.</p>';
@@ -1890,10 +1890,30 @@
   function clockFields(s) {
     return durIn('openH', s.openSecs, 'A new lot\'s clock starts at') +
       '<label>A new high bid <select name="extMode"><option value="least"' + (s.extMode !== 'add' ? ' selected' : '') + '>leaves at least this much on it</option><option value="add"' + (s.extMode === 'add' ? ' selected' : '') + '>adds this much to it</option></select></label>' +
-      durIn('extH', s.extSecs, 'Time for a new high bid') + durIn('extMax', s.extMax || 0, 'Bids never push it past (empty = no limit)', true);
+      durIn('extH', s.extSecs, 'Time for a new high bid') + durIn('extMax', s.extMax || 0, 'Bids never push it past (empty = no limit)', true) + '<p class="small aur-exn" role="status"></p>';
   }
-  // the most a clock can hold only means something when bids add time
-  function extFields(f) { var e = f.elements.extMax; if (e) e.closest('label').hidden = f.elements.extMode.value !== 'add'; }
+  // the most a clock can hold only means something when bids add time. Without one, a run of bids can keep a player up for
+  // days, so choosing "adds" fills in twice the new-lot clock (ev: what was just changed): to change, or to empty on purpose
+  function extFields(f, ev) {
+    var E0 = f.elements, e = E0.extMax, n = U.qs('.aur-exn', f), by = ev && ev.target && ev.target.name || '', add = E0.extMode.value === 'add'; if (!e) return;
+    e.closest('label').hidden = !add;
+    var o = durOf(f, 'openH') || 0, x = durOf(f, 'extH') || 0;
+    if (/^extMax/.test(by)) delete e.dataset.auto;
+    if (!add && e.dataset.auto) { e.value = ''; delete e.dataset.auto; }   // "leaves at least" again: the limit filled in goes with it
+    if (add && (o || x) && ((by === 'extMode' && !e.value.trim()) || (/^(openH|extH)U?$/.test(by) && e.dataset.auto))) {
+      var m = Math.min(60 * 86400, 2 * Math.max(o, x)), u = durUnit(m); e.value = +(m / DUR[u]).toFixed(4); E0.extMaxU.value = u; e.dataset.auto = 1;
+    }
+    if (!n) return;
+    var mx = e.value.trim() ? durOf(f, 'extMax') : 0;
+    n.hidden = !add || !x; n.className = 'small aur-exn' + (mx ? ' muted' : ' warn');
+    var t = !add || !x ? '' : mx ? 'However many bids come in a row, a clock never holds more than ' + spanTxt(mx) + '.' : mx === null ? 'Check the most a clock can hold: a number like 24, 1.5 or 1:30.' : '⚠️ ' + noMaxTxt({ extSecs: x }) + ' Type a limit above (twice a new lot\'s clock is a good one).';
+    if (n.textContent !== t) n.textContent = t;
+  }
+  // every bid adds time and nothing says when to stop: the commissioner's warning (an auction that runs this way isn't changed)
+  AU.noMax = function (set) { return set.extMode === 'add' && !!set.extSecs && !set.extMax; };
+  function spanTxt(x) { var h = Math.floor(x / 3600), m = Math.round((x - h * 3600) / 60); return x >= 172800 ? +(x / 86400).toFixed(1) + ' days' : h && m ? h + ' h ' + m + ' min' : A.secsTxt(x); }
+  function noMaxTxt(set) { return 'With no limit, a bidding war can keep a player up for days: ten new high bids in a row add ' + spanTxt(10 * set.extSecs) + ' to his clock.'; }
+  AU.noMaxTxt = noMaxTxt;
   // o: {locked: the rules were locked and the auction has started}
   function rulesHtml(s, o) {
     o = o || {};
@@ -1999,7 +2019,7 @@
     var f = U.qs('#aur-set'), v = AU.v;
     f.innerHTML = rulesHtml(v.settings, { locked: setLocked() }) +
       '<p class="controls"><button class="btn primary">Save settings</button><button type="button" class="btn ghost" data-reload="1">Reset form</button><span class="small muted">Clocks keep the time they have left when the timing changes.</span></p><div id="aur-setn" role="status"></div>';
-    extFields(f); f.onchange = function () { extFields(f); };
+    extFields(f); f.onchange = f.oninput = function (e) { extFields(f, e); };
     setBase(f, f);
   }
   // each field's value as the settings have it (rows of bands and steps as one), to tell what was typed here since
@@ -2237,7 +2257,7 @@
         };
         capIn.addEventListener('change', moveBudgets);
         box.addEventListener('click', function (e) { var b = e.target.closest('[data-rows]'); if (b && box.contains(b)) rulesRows(b); });
-        var sf = U.qs('#aur-sf', box); extFields(sf); sf.addEventListener('change', function (e) { if (e.target.name === 'extMode') extFields(sf); });
+        var sf = U.qs('#aur-sf', box); extFields(sf); sf.addEventListener('change', function (e) { extFields(sf, e); }); sf.addEventListener('input', function (e) { extFields(sf, e); });
       }
       function setupFromForm() {
         var box = U.qs('#aur-new', el), f = U.qs('#aur-sf', box), s = hqSetup({ all: U.qs('#aur-sall', box).checked }), bad = '';
