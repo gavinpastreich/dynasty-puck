@@ -52,4 +52,12 @@ async function go(page, route, max) {
   await page.evaluate((r) => { if (DP.closePicker) DP.closePicker(); if (DP.ui && DP.ui.closeModal && document.querySelector('#modal-bg.open')) DP.ui.closeModal(true); location.hash = '#/' + r; }, route);
   return settle(page, max);
 }
-module.exports = { ROOT, URL0, PHONE, DESK, JUNK, LOADING, open, settle, go, chromium };
+// every page of the site (not the hidden app's or the auction room's), and each page that lives on as a part of another
+// one at its new place ("usage" is lines?view=ice now, from DP.MOVED)
+async function routes(page) {
+  return page.evaluate(() => {
+    const own = Object.keys(DP.pages).filter((r) => !/^app(-|$)|^auction-/.test(r)), at = Object.keys(DP.MOVED || {}).map((r) => DP.linkNow(r).replace(/^#\//, ''));
+    return own.concat(at.filter((h, i) => at.indexOf(h) === i && own.indexOf(h) < 0));
+  });
+}
+module.exports = { ROOT, URL0, PHONE, DESK, JUNK, LOADING, open, settle, go, routes, chromium };

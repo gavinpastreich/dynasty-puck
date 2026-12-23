@@ -13,7 +13,7 @@ const only = process.argv[2] ? process.argv[2].split(',') : null, TEAM = 'ROO', 
     const t = DP.ui.table; DP.ui.table = function (el, o) { const r = t.apply(this, arguments); __T.push({ el: el, o: o }); return r; };
     DP.U.download = function (name, text) { window.__csv = text; window.__n++; };
   });
-  const pages = only || (await P.evaluate(() => Object.keys(DP.pages))).filter((r) => !/^app(-|$)|^auction-/.test(r)).concat(['usage?tab=goalies', 'shots?tab=quality', 'shots?tab=goalies', 'prospects?tab=grad', 'team/' + TEAM + '?view=roster', 'cap?view=calls']);
+  const pages = only || (await K.routes(P)).concat(['luck?k=G', 'prospects?tab=grad', 'team/' + TEAM + '?view=roster', 'cap?view=calls']);
   for (const h of pages) {
     await P.evaluate(() => { __T.length = 0; });
     const stuck = await K.go(P, h); if (stuck) (bad['still "' + stuck + '"'] = bad['still "' + stuck + '"'] || []).push(h);

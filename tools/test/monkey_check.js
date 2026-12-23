@@ -50,7 +50,7 @@ const ADDR = (r, u, v) => { const T = ['?team=nobody', '?w=99', '?w=-3', '?w=abc
       window.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a && !/^#/.test(a.getAttribute('href'))) e.preventDefault(); }, true);
       window.open = () => null; window.print = () => {}; window.confirm = () => true; window.prompt = () => '5'; window.alert = () => {};
     }); } return S[scr]; };
-  const routes = async () => (await get('desktop')).page.evaluate(() => Object.keys(DP.pages).filter((r) => !/^app(-|$)/.test(r) && !/^auction-/.test(r)));
+  const routes = async () => K.routes((await get('desktop')).page);
   const ALL = REPLAY[1] ? [REPLAY[1]] : ONLY.length ? ONLY : (await routes()).concat(['team/ROO?view=season', 'team/ROO?view=strat', 'team/ROO?view=roster', 'player/*05w9c*', 'player/*0457k*', 'cats?view=mine']);
 
   async function run(r, scr, sd) {
@@ -104,7 +104,7 @@ const ADDR = (r, u, v) => { const T = ['?team=nobody', '?w=99', '?w=-3', '?w=abc
   }
   await browser.close();
   const F = Object.values(found);
-  F.forEach((f) => console.log('✗ ' + f.o.slice(0, 300) + (f.n > 1 ? '  (x' + f.n + ')' : '') + '\n    at ' + f.h + ', team ' + f.team + '\n    steps: ' + f.log.join(' → ') + '\n    replay: node tools/test/monkey_check.js --replay=' + f.id + ' --steps=' + STEPS + (f.log.length < 2 && f.prev ? '   (or left behind by the page before: ' + f.prev + ')' : '')));
+  F.forEach((f) => console.log('✗ ' + f.o.slice(0, 300) + (f.n > 1 ? '  (x' + f.n + ')' : '') + '\n    at ' + f.h + ', team ' + f.team + '\n    steps: ' + f.log.join(' → ') + '\n    replay: node tools/test/monkey_check.js \'--replay=' + f.id + '\'' + ' --steps=' + STEPS + (f.log.length < 2 && f.prev ? '   (or left behind by the page before: ' + f.prev + ')' : '')));
   console.log(`${F.length ? '✗' : '✓'} ${nRuns} page runs, ${nSteps} random steps, seeds ${SEED}${lastSeed !== SEED ? '-' + lastSeed : ''}, ${F.length} findings (${Math.round((Date.now() - t0) / 1000)} s)`);
   process.exit(F.length ? 1 : 0);
 })();
