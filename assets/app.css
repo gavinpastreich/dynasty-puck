@@ -625,6 +625,12 @@ table.plan tr.grp td { background: var(--card2); font-weight: 600; padding-top: 
 table.plan tfoot td { border-top: 1px solid var(--line); background: var(--card); }
 table.plan tfoot tr.sum td { border-top: 2px solid var(--line); }
 @media (min-width: 861px) { table.plan tbody td:first-child { white-space: nowrap; } }
+/* an ordinary laptop: all seven seasons fit (this season's salary stands in its own column anyway) */
+@media (min-width: 861px) and (max-width: 1500px) {
+  .u-pad:has(> table.plan) { padding-left: 8px !important; padding-right: 8px !important; }
+  table.plan .pl-now { display: none; } table.plan :is(td, th) { padding-left: 6px; padding-right: 6px; } table.plan :is(td.yc, tfoot td.num, thead th.num) { padding-left: 3px; padding-right: 5px; font-size: var(--fs-xs); }
+  table.plan .plsel { padding-left: 6px; padding-right: 2px; font-size: var(--fs-xs); min-width: 0; } table.plan .btn.sm { padding-left: 6px; padding-right: 7px; }
+}
 select.plsel { max-width: 210px; padding: 2px 4px; font-size: var(--fs-sm); }
 select.plsel.chg { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 
