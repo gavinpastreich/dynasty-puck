@@ -153,7 +153,10 @@
       chip();
       var route = U.parseHash().route;
       if (r.changes.length || stChanged || (r.slots && /^(home|team|matchup|preview|standings)$/.test(route || 'home'))) {
-        if (!document.querySelector('.modal-bg.open') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) DP.render();
+        // the auction room runs on its own server: drawing the page again would only empty a sign-in or setup form being
+        // filled in (the CI's manager check met the sign-in form gone for a moment, Dec 23, 2026)
+        if (/^auction-/.test(route)) { if (DP.AU && DP.AU.fresh) DP.AU.fresh(); }
+        else if (!document.querySelector('.modal-bg.open') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) DP.render();
       }
       if (r.changes.length) U.toast('Fantrax: ' + r.changes.length + ' change' + (r.changes.length > 1 ? 's' : '') + ' since last night applied');
     }).catch(function (e) {

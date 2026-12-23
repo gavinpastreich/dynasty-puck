@@ -63,6 +63,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await a.waitForSelector('#aur-lt');
   const sel0 = await a.$eval('#aur-lt', (s) => [s.value, s.options[0].textContent]);
   ok(sel0[0] === '' && sel0[1] === 'Pick your team', `the team list starts at "Pick your team" (${sel0})`);
+  // fresh Fantrax rosters landing now (live.js) leave the form alone: the page drew itself again and it was gone for a moment
+  const kept = await a.evaluate(() => { const f = document.querySelector('#aur-lf2'), n = document.querySelector('#aur-new'); DP.AU.fresh(); return document.querySelector('#aur-lf2') === f && !!n.querySelector('#aur-sf'); });
+  ok(kept && /auction-/.test(fs.readFileSync(path.join(REPO, 'assets/js/live.js'), 'utf8')), 'fresh rosters from Fantrax don\'t redraw the sign-in form');
   await a.fill('#aur-lp', pwOf(teams[0][1]));
   await a.click('#aur-lf2 button');
   await a.waitForTimeout(300);

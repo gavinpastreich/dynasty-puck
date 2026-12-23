@@ -1,5 +1,6 @@
 tools/cache/
-tools/test/shots/
+tools/test/shots/*
+!tools/test/shots/all_pages.js
 node_modules/
 __pycache__/
 *.pyc
@@ -10,3 +11,4 @@ league-data/
 
 # the auction server host settings (tools/auction-server/deploy/env.example)
 tools/auction-server/deploy/.env
+/auction-test/

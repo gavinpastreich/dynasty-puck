@@ -18,7 +18,7 @@ https://gavinpastreich.github.io/dynasty-puck/ (deployed by GitHub Pages from `m
   check the console for errors, and test at phone width.
 
 ## Current mission
-**Paused 2026-12-22: read `docs/NEXT_TIME.md` first** (what to check, half-done work, what's next). Delete this line and that file once picked up.
+**Overnight runs until Christmas 2026: work through `docs/OVERNIGHT_PLAN.md`** (its progress log says where things stand; new things stay on staging). `docs/NEXT_TIME.md` has the state at the December 22 pause. Delete this line and both files once done.
 
 
 Build **Dynasty Puck HQ**: one fast static HTML/JS app that merges and replaces the old R/shinylive FA

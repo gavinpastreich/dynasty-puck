@@ -1,0 +1,41 @@
+// The Trade Finder's "Search every team" (assets/js/pages-dealkit.js): every deal it lists is fair, legal and good for both
+// sides by the same functions the Trade Machine uses, and the filters do what they say. About 20 s for all 14 teams.
+//   node tools/test/check_deals.js [TEAM ...]
+const load = require('./load.js');
+global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return { getContext() { return null; } }; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
+load(['data/league.js', 'data/prospects.js', 'assets/js/engine.js', 'assets/js/util.js', 'assets/js/charts.js', 'assets/js/ui.js', 'assets/js/pages-overview.js', 'assets/js/pages-season.js', 'assets/js/pages-trade.js', 'assets/js/pages-dealkit.js']);
+const E = DP.E; E.init(); DP.state = DP.state || {};
+let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
+const L = E.LENS_MODEL, LL = E.fitLeagueLens(), gap = (a, b) => Math.abs(a - b) / Math.max(a, b, 1e-9);
+const teams = process.argv.slice(2).length ? process.argv.slice(2) : E.teams;
+const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.map((a) => a.k).join('+');
+(async () => {
+  let deals = 0;
+  for (const me of teams) {
+    const S = await new Promise((r) => DP.dealSearch(me, { then: r })), D = DP.dealPick(S, { n: 8 });
+    deals += D.length;
+    const nT = {}, nR = {};
+    D.forEach((d) => {
+      const vg = E.sum(d.g.map((a) => E.assetValue(a.asset, L))), vr = E.sum(d.r.map((a) => E.assetValue(a.asset, L)));
+      ok(gap(vg, vr) <= 0.1501, `${me} ${txt(d)}: fair by market value (${vg.toFixed(1)} for ${vr.toFixed(1)})`);
+      ok(gap(E.sum(d.g.map((a) => E.assetValue(a.asset, LL))), E.sum(d.r.map((a) => E.assetValue(a.asset, LL)))) <= 0.2501, `${me} ${txt(d)}: fair on the league's lens`);
+      const u = E.tradeUse(d.moves, L);
+      ok(Math.abs(u[me].total - d.mine.total) < 1e-9 && u[me].total > 0.2 && u[d.t].total > 0.1, `${me} ${txt(d)}: helps both, by the Trade Machine's own numbers`);
+      ok(d.g.every((a) => a.kind === 'pick' ? a.pk.owner === me : a.p.gm === me) && d.r.every((a) => a.kind === 'pick' ? a.pk.owner === d.t : a.p.gm === d.t), `${me} ${txt(d)}: each side owns what it sends`);
+      const ros = E.applyMoves(d.moves.filter((m) => m.asset.kind === 'player').map((m) => ({ id: m.asset.p.id, to: m.to })));
+      [me, d.t].forEach((t) => ok(E.teamCap(t, ros[t])[0].space >= -0.0005 || E.teamCap(t)[0].space < 0, `${me} ${txt(d)}: ${t} under the cap`));
+      nT[d.t] = (nT[d.t] || 0) + 1; const top = d.r.slice().sort((a, b) => b.v - a.v)[0].k; ok(!nR[top], `${me}: ${top} is the target once`); nR[top] = 1;
+      const w = DP.dealWhy(d, me); ok(!/undefined|NaN|\+-|better now \([-−]/.test(w.mine + w.theirs), `${me} ${txt(d)}: readable reasons (${w.mine} / ${w.theirs})`);
+    });
+    ok(Object.keys(nT).every((t) => nT[t] <= 2), `${me}: at most two deals with one team`);
+    if (D.length) {
+      const k = D[0].g[0].k; ok(DP.dealPick(S, { n: 8, keep: { [k]: 1 } }).every((d) => d.g.every((a) => a.k !== k)), `${me}: a player not on offer stays out`);
+    }
+    ok(DP.dealPick(S, { n: 5, want: 'D' }).every((d) => d.r.some((a) => a.kind === 'player' && (a.p.slot === 'D' || a.p.fd))), `${me}: looking for a defenseman finds one in every deal`);
+    ok(DP.dealPick(S, { n: 5, want: 'pick' }).every((d) => d.r.some((a) => a.kind === 'pick')), `${me}: looking for picks`);
+    ok(DP.dealPick(S, { n: 5, aim: 'now' }).every((d) => d.mine.g0 >= 0.5), `${me}: "win more this season" gains category wins this season`);
+    ok(DP.dealPick(S, { n: 5, aim: 'later' }).every((d) => d.mine.later >= 0.3), `${me}: "build for later" gains later`);
+  }
+  ok(deals > 0 || teams.length < 3, 'deals exist somewhere in the league');
+  console.log(`${n - fails}/${n} checks passed (${deals} deals)`); process.exit(fails ? 1 : 0);
+})();

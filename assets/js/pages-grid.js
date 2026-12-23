@@ -76,7 +76,7 @@
     title: 'Season Grid',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, sort = hsh.q.sort || 'rec';
-      var h = '<div class="page-head"><h1>🗓️ Season Grid</h1><p class="sub">Every team\'s whole regular season on one screen: results for the weeks played (green won, red lost, grey tied, with the category score), the week being played with its live score (●) and the projected chance to win each week still ahead (darker = better odds). Projections use today\'s rosters with optimal lineups.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.ui.icon('fixtures') + 'Season Grid</h1><p class="sub">Every team\'s whole regular season on one screen: results for the weeks played (green won, red lost, grey tied, with the category score), the week being played with its live score (●) and the projected chance to win each week still ahead (darker = better odds). Projections use today\'s rosters with optimal lineups.</p></div>';
       h += '<div class="controls"><div class="seg">' + [['rec', 'By record'], ['sos', 'Easiest schedule left'], ['name', 'By name']].map(function (s) { return '<button data-sort="' + s[0] + '" class="' + (s[0] === sort ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Projecting the weeks ahead…</p></div>';
       U.qsa('[data-sort]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('fixtures', null, { sort: b.dataset.sort === 'rec' ? undefined : b.dataset.sort }); }); });
@@ -98,7 +98,7 @@
                 return '<td class="sg" title="' + tip + '"><b>' + ab + '</b>' + (c.wait ? '<span>…</span>' : '') + '</td>';
               }).join('') + '</tr>';
           }).join('') + '</tbody></table></div></div>';
-        hh += '<p class="small muted">Hover a cell for the details; click a played week for its recap. "Left" is the average projected chance to win the matchups still to play: higher = an easier road from here. The chances are the Weekly Preview\'s: both teams\' best lineups, 3,000 simulated weeks a matchup.</p>';
+        hh += '<p class="small muted">Point at or tap a cell for the details; click a played week for its recap. "Left" is the average projected chance to win the matchups still to play: higher = an easier road from here. The chances are the Weekly Preview\'s: both teams\' best lineups, 3,000 simulated weeks a matchup.</p>';
         var sw = U.qs('.tbl-wrap', box), x = sw ? sw.scrollLeft : 0;
         box.innerHTML = hh;
         if (x) U.qs('.tbl-wrap', box).scrollLeft = x;

@@ -831,6 +831,50 @@ function mkCalls(o) {
   must(cm(T0 + 14 * M, { type: 'cm.void', lot: S.lots[0].id }), 'token count: taken down'); eq(S.tok.A, 2, 'token count: still 2, not 3');
 })();
 
+// turns: when every team that could nominate passes or runs out of time in a row with nobody up, the auction pauses instead of
+// going round for ever (it told each team "your turn" again and again, all night)
+(function () {
+  const S = mk({ settings: { nomMode: 'turns', nomSecs: 60, openSecs: 600, extSecs: 30 } }), at = (s) => T0 + s * 1000; must(go(S, T0, null, { type: 'cm.start' }, 1), 'idle round: started');
+  must(go(S, at(10), 'A', { type: 'pass' }), 'idle round: A passes'); A.tick(S, at(70)); A.tick(S, at(130)); eq([S.order[S.turn.i], !!S.paused], ['D', false], 'idle round: B and C run out, D is up');
+  must(go(S, at(140), 'D', { type: 'nominate', pid: 'p1', amt: 100 }), 'idle round: D puts p1 up, so it starts over');
+  for (let k = 200; k < 740; k += 60) A.tick(S, at(k)); ok(!S.paused && S.lots.length === 1, 'idle round: never while a player is up');
+  const n0 = S.log.filter((e) => e.k === 'miss').length; A.tick(S, at(740)); eq(S.lots.length, 0, 'idle round: p1 is sold');
+  for (let k = 741; k < 1300; k++) A.tick(S, at(k));
+  eq([S.log.filter((e) => e.k === 'miss').length - n0, !!S.paused, S.paused && S.paused.auto], [4, true, 1], 'idle round: one more turn each, then it pauses by itself');
+  ok(/^Every team passed or ran out of time/.test(A.view(S, 'A').paused.why) && !S.log[S.log.length - 1].cm, 'idle round: the page says why, and not as the commissioner\'s pause');
+  must(go(S, at(1400), null, { type: 'cm.resume' }, 1), 'idle round: resumed'); const w = S.order[S.turn.i]; ok(S.turn.ends > at(1400), 'idle round: with a clock');
+  must(go(S, at(1410), w, { type: 'nominate', pid: 'p2', amt: 100 }), 'idle round: it goes on'); ok(!S.paused, 'idle round: running');
+  // one team left with room: it passes once and that's a round
+  const Q = mk({ teams: ['A', 'B'], spots: 1, settings: { nomMode: 'turns', nomSecs: 0, openSecs: 60, extSecs: 0 } }); go(Q, T0, null, { type: 'cm.start' }, 1); go(Q, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }); A.tick(Q, T0 + M);
+  must(go(Q, T0 + 2 * M, 'B', { type: 'pass' }), 'idle round: B, the only one left, passes'); ok(Q.paused && Q.paused.auto, 'idle round: the auction pauses'); must(go(Q, T0 + 3 * M, null, { type: 'cm.end' }, 1), 'idle round: and the commissioner can end it');
+})();
+
+// nominations to the winner can all end up with a team that's full: with nobody up the auction would stop for good
+(function () {
+  const S = mk({ teams: ['A', 'B', 'C'], budget: 2000, spots: 2, settings: { nomPerTeam: 1, tokenTo: 'winner', openSecs: 3600, extSecs: 1800 } }), at = (m) => T0 + m * M; must(go(S, T0, null, { type: 'cm.start' }, 1), 'dry board: started');
+  must(go(S, at(1), 'B', { type: 'nominate', pid: 'p1', amt: 100 }), 'dry board: B puts p1 up'); must(go(S, at(2), 'C', { type: 'nominate', pid: 'p2', amt: 100 }), 'dry board: C puts p2 up');
+  must(go(S, at(3), 'A', { type: 'bid', lot: 'L1', amt: 110 }), 'dry board: A takes p1'); must(go(S, at(4), 'A', { type: 'bid', lot: 'L2', amt: 110 }), 'dry board: A takes p2');
+  A.tick(S, at(70)); eq([S.lots.length, S.tok], [0, { A: 3, B: 0, C: 0 }], 'dry board: A is full and holds every nomination');
+  no(go(S, at(71), 'B', { type: 'nominate', pid: 'p3', amt: 100 }), 'dry board: B can\'t put anyone up', /No nominations left/);
+  eq(A.nextDue(S), at(100), 'dry board: something happens half an hour later (what a new high bid leaves)');
+  A.tick(S, at(99)); eq(S.tok.B, 0, 'dry board: not yet'); A.tick(S, at(100)); eq(S.tok, { A: 3, B: 1, C: 1 }, 'dry board: B and C get one each, not A');
+  ok(/^No player was up.*: Team B, Team C$/.test(S.log[S.log.length - 1].x), 'dry board: the history says so: ' + S.log[S.log.length - 1].x);
+  must(go(S, at(101), 'B', { type: 'nominate', pid: 'p3', amt: 100 }), 'dry board: B goes on'); A.tick(S, at(102)); ok(!S.dry && A.nextDue(S) === S.lots[0].ends, 'dry board: nothing more to hand out');
+  const Q = mk({ settings: { nomPerTeam: 0, tokenTo: 'winner' } }); go(Q, T0, null, { type: 'cm.start' }, 1); go(Q, T0, null, { type: 'cm.nominate', team: 'A', pid: 'p1', amt: 100 }, 1); A.tick(Q, T0 + 90 * H); A.tick(Q, T0 + 99 * H);
+  eq([Q.lots.length, Q.tok.A, Q.tok.B], [0, 0, 0], 'dry board: with 0 nominations a team the commissioner puts players up: none handed out');
+})();
+
+// an undo can't leave the team it puts back in the lead short of the $1M it has to keep for each open spot
+(function () {
+  const S = mk({ budget: 1000, spots: 4, settings: { nomPerTeam: 3 } }), lot = (p) => lotFor(S, p).id; must(go(S, T0, null, { type: 'cm.start' }, 1), 'undo and the reserve: started');
+  must(go(S, T0 + 1e3, 'A', { type: 'nominate', pid: 'p1', amt: 400 }), 'undo and the reserve: A leads p1 at $4.0M'); must(go(S, T0 + 2e3, 'B', { type: 'bid', lot: lot('p1'), amt: 500 }), 'undo and the reserve: B\'s slip');
+  must(go(S, T0 + 3e3, 'A', { type: 'nominate', pid: 'p2', amt: 500 }), 'undo and the reserve: A spends $5.0M of its $10.0M on p2'); const was = JSON.stringify(S);
+  no(go(S, T0 + 4e3, null, { type: 'cm.undo', lot: lot('p1') }, 1), 'undo and the reserve: $1.0M left for 2 open spots', /with \$1\.0M left for its 2 other open spots \(\$1\.0M is kept for each\)/);
+  ok(JSON.stringify(S) === was, 'undo and the reserve: refused, nothing changed');
+  must(go(S, T0 + 5e3, null, { type: 'cm.settings', patch: { reserve: false } }, 1), 'undo and the reserve: the rule off'); must(go(S, T0 + 6e3, null, { type: 'cm.undo', lot: lot('p1') }, 1), 'undo and the reserve: without the rule it goes through');
+  eq([lotFor(S, 'p1').by, lotFor(S, 'p1').bid], ['A', 400], 'undo and the reserve: A leads p1 again');
+})();
+
 // a refused undo leaves the state exactly as it was, down to the order of the max bids (--verify compares the text)
 (function () {
   const S = mk({ budget: 1000, spots: 1, settings: { nomPerTeam: 3 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'refused undo: started');
@@ -1017,6 +1061,189 @@ soak('soak', { seed: 7 });
 soak('soak (bid rules + cap)', { seed: 11, caps: true, settings: { unit: 10, stepTiers: [[500, 20], [1000, 50]], maxBid: 1800, futureCap: 'block', caps: [10000, 10500, 11000, 11000] } });
 soak('soak (contract calls, time added per bid)', { seed: 23, caps: true, calls: true, settings: { extMode: 'add', extSecs: 1800, extMax: 8 * 3600, caps: [10000, 10500, 11000, 11000] } });
 soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 1200 } });
+
+// ------------------------------------------------------------------ contract calls against players sold before the start
+// the commissioner sells players directly before it opens (a sale agreed outside the room); the calls made after count them
+(function () {
+  // A: $20.0M cap, $10.4M on the books with r1 at HQ's projected two years ($5.4M), 5 open spots
+  let S = mkCalls({ settings: { reserve: false } }); const cm = (at, a) => go(S, at, null, a, 1);
+  must(cm(T0 + 1, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 900 }), 'calls after a sale: p1 to A at $9.0M');
+  eq(A.room(S, 'A').money, 60, 'calls after a sale: $0.6M left with r1 at two years');
+  let was = JSON.stringify(S);
+  no(go(S, T0 + 2, 'A', { type: 'call', pid: 'r1', y: 3 }), 'calls after a sale: three years at $7.4M is over', /Keeping Rae RFA for 3 years would put you over your cap or roster/);
+  no(go(S, T0 + 2, 'A', { type: 'call', pid: 'e1', y: 1 }), 'calls after a sale: nor can it keep its ELC too', /over your cap or roster/);
+  no(cm(T0 + 2, { type: 'cm.call', pid: 'r1', y: 3 }), 'calls after a sale: the commissioner is told as well', /over its cap or roster with the players it has won: tick "anyway"/);
+  no(cm(T0 + 2, { type: 'cm.calls', picks: [{ pid: 'g1', y: 2 }, { pid: 'r1', y: 6 }] }), 'calls after a sale: a whole sheet too', /That puts Team A over/);
+  ok(JSON.stringify(S) === was, 'calls after a sale: a refused call changes nothing');
+  must(go(S, T0 + 3, 'A', { type: 'call', pid: 'r1', y: 1 }), 'calls after a sale: one year at $4.6M fits');
+  must(go(S, T0 + 3, 'A', { type: 'call', pid: 'r1', y: 0 }), 'calls after a sale: or let him go');
+  must(go(S, T0 + 3, 'A', { type: 'call', pid: 'e1', y: 3 }), 'calls after a sale: which makes room for the ELC');
+  no(go(S, T0 + 4, 'A', { type: 'call', pid: 'r1', y: null }), 'calls after a sale: taking a call back is checked the same way', /Taking that back would put you over/);
+  must(cm(T0 + 5, { type: 'cm.call', pid: 'r1', y: 3, force: 1 }), 'calls after a sale: the commissioner can, with "anyway"');
+  must(go(S, T0 + 6, 'A', { type: 'call', pid: 'r1', y: 2 }), 'calls after a sale: a team that is over can still make a cheaper call, even if it stays over');
+  ok(A.room(S, 'A').money < 0, 'calls after a sale: (it is)');
+  no(go(S, T0 + 6, 'A', { type: 'call', pid: 'r1', y: 3 }), 'calls after a sale: not a dearer one', /over your cap or roster/);
+  // spots: four players sold to a team with five, then one kept player fills it
+  S = mkCalls({ setup: { pool: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map((id) => ({ id, n: id })) } });
+  ['p1', 'p2', 'p3', 'p4', 'p5'].forEach((pid) => must(cm(T0 + 1, { type: 'cm.assign', pid, team: 'B', amt: 100 }), 'calls after a sale: ' + pid + ' to B'));
+  no(go(S, T0 + 2, 'B', { type: 'call', pid: 'g1', y: 2 }), 'calls after a sale: no spot left for the graduate', /over your cap or roster/);
+  must(go(S, T0 + 2, 'B', { type: 'call', pid: 'g1', y: 0 }), 'calls after a sale: he can go');
+  must(cm(T0 + 3, { type: 'cm.start', force: 1 }), 'calls after a sale: started'); eq(A.audit(S), [], 'calls after a sale: sums fine');
+  // a team with nobody bought works its calls out freely, over the cap for a while or not
+  S = mkCalls(); must(cm(T0 + 1, { type: 'cm.team', team: 'A', budget: 100 }), 'calls, nobody bought: a small budget');
+  must(go(S, T0 + 2, 'A', { type: 'call', pid: 'r1', y: 6 }), 'calls, nobody bought: nothing is refused'); ok(A.room(S, 'A').money < 0, 'calls, nobody bought: (over for now)');
+  // later seasons, where the league refuses going over them
+  S = mkCalls({ settings: { futureCap: 'block', caps: [3000, 1500, 1500] } });
+  must(cm(T0 + 1, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 500 }), 'calls after a sale, later seasons: p1 to A for 3 years');
+  no(go(S, T0 + 2, 'A', { type: 'call', pid: 'r1', y: 3 }), 'calls after a sale, later seasons: three years runs over the second season\'s cap', /over your cap or roster/);
+  must(go(S, T0 + 2, 'A', { type: 'call', pid: 'r1', y: 1 }), 'calls after a sale, later seasons: one year doesn\'t');
+})();
+
+// ------------------------------------------------------------------ turns: moved during a pause; a team filled by the lot that just went up
+(function () {
+  const S = mk({ settings: { nomMode: 'turns', nomSecs: 600 } }), cm = (at, a) => go(S, at, null, a, 1);
+  must(cm(T0, { type: 'cm.start' }), 'turn in a pause: start, A on the clock');
+  must(cm(T0 + 9 * M, { type: 'cm.pause' }), 'turn in a pause: paused with a minute left');
+  must(cm(T0 + H, { type: 'cm.turn', team: 'C' }), 'turn in a pause: handed to C'); must(cm(T0 + 2 * H, { type: 'cm.resume' }), 'turn in a pause: resumed');
+  eq([S.order[S.turn.i], S.turn.ends - (T0 + 2 * H)], ['C', 600e3], 'turn in a pause: C has the full ten minutes, not A\'s last one');
+  must(cm(T0 + 2 * H + 4 * M, { type: 'cm.pause' }), 'turn in a pause: paused again'); must(cm(T0 + 3 * H, { type: 'cm.resume' }), 'turn in a pause: resumed, same team');
+  eq([S.order[S.turn.i], S.turn.ends - (T0 + 3 * H)], ['C', 360e3], 'turn in a pause: the same team keeps the six minutes it had');
+  // B, next up with one spot, has a max on the player A puts up: he takes B's last spot, so the turn goes on to C at once
+  const F = mk({ settings: { nomMode: 'turns', nomSecs: 600 } });
+  must(go(F, T0, null, { type: 'cm.team', team: 'B', spots: 1 }, 1), 'turn, full: B has one spot'); must(go(F, T0, 'B', { type: 'max', pid: 'p1', amt: 500 }), 'turn, full: and a max on p1');
+  must(go(F, T0, 'A', { type: 'queue', on: 'now', items: [{ pid: 'p1' }] }), 'turn, full: A has p1 queued'); must(go(F, T0, null, { type: 'cm.start' }, 1), 'turn, full: start');
+  ok(A.tick(F, T0 + 1e3), 'turn, full: the queue puts p1 up'); eq([lotFor(F, 'p1').by, F.order[F.turn.i]], ['B', 'C'], 'turn, full: B leads him and is skipped in the same move');
+})();
+
+// ------------------------------------------------------------------ a queue for "only if my turn runs out", with no turns
+(function () {
+  const S = mk({ settings: { nomMode: 'turns', nomSecs: 60 } }), cm = (at, a) => go(S, at, null, a, 1);
+  must(go(S, T0, 'A', { type: 'queue', on: 'late', items: [{ pid: 'p1' }] }), 'late queue: set'); must(cm(T0, { type: 'cm.start' }), 'late queue: start');
+  must(cm(T0 + 1e3, { type: 'cm.settings', patch: { nomMode: 'tokens' } }), 'late queue: the league goes to tokens');
+  ok(/only if my turn runs out/.test(S.log[S.log.length - 1].x), 'late queue: the history says what that does to such a queue');
+  A.tick(S, T0 + H); eq([S.lots.length, S.tok.A, A.queue(S, 'A').items.length], [0, 2, 1], 'late queue: nobody is put up, no nomination is spent, and the list is kept');
+  must(cm(T0 + H, { type: 'cm.settings', patch: { nomMode: 'turns' } }), 'late queue: back to turns'); A.tick(S, T0 + H + 61e3);
+  eq(S.lots.map((l) => l.nomBy + ':' + l.pid), ['A:p1'], 'late queue: works again as it was set');
+  must(go(S, T0 + 2 * H, 'B', { type: 'queue', on: 'late', items: [{ pid: 'p2' }] }), 'late queue: B too'); must(cm(T0 + 2 * H, { type: 'cm.settings', patch: { nomMode: 'tokens' } }), 'late queue: tokens');
+  must(go(S, T0 + 2 * H, 'B', { type: 'queue', on: 'now', items: [{ pid: 'p2' }] }), 'late queue: B chooses again'); A.tick(S, T0 + 2 * H + 1e3); ok(!!lotFor(S, 'p2'), 'late queue: and he goes up');
+})();
+
+// ------------------------------------------------------------------ private moves: nothing anyone else can see changes
+(function () {
+  const S = mk({ settings: { nomPerTeam: 3 } }), others = () => JSON.stringify(['B', 'C', 'D', null].map((t) => A.view(S, t)).concat([S.log, S.pv, S.ng])), n = () => A.view(S, 'A').my.n;
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'private: start');
+  must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'private: A puts p1 up'); must(go(S, T0, 'B', { type: 'bid', lot: 'L1', amt: 110 }), 'private: B leads'); must(go(S, T0, 'A', { type: 'bid', lot: 'L1', amt: 150 }), 'private: A leads again');
+  const was = others(), quiet = (a, m) => { const k = n(); must(go(S, T0 + 5e3, 'A', a), 'private: ' + m); ok(others() === was, 'private: ' + m + ': no other team can tell'); eq(n(), k + 1, 'private: ' + m + ': A\'s own number moves'); };
+  quiet({ type: 'max', pid: 'p1', amt: 900 }, 'a max on a player it leads');
+  for (let i = 0; i < 14; i++) quiet({ type: 'max', pid: 'p1', amt: 910 + 10 * i }, 'raised, time ' + (i + 1));
+  quiet({ type: 'max', pid: 'p1', amt: 0 }, 'cleared');
+  quiet({ type: 'max', pid: 'p9', amt: 300 }, 'a max on a player not up yet');
+  quiet({ type: 'queue', on: '', items: [{ pid: 'p9' }] }, 'a queue'); quiet({ type: 'queue', on: 'late', items: [{ pid: 'p9' }, { pid: 'p8', amt: 150 }] }, 'a queue changed');
+  ok(!A.tick(S, T0 + 6e3) && others() === was, 'private: the next clock tick says nothing either');
+  must(go(S, T0 + 7e3, null, { type: 'cm.undo', lot: 'L1' }, 1), 'private: the last bid can still be undone after all those'); eq([S.lots[0].by, S.lots[0].bid], ['B', 110], 'private: back to B');
+  must(go(S, T0 + 8e3, null, { type: 'cm.undo', lot: 'L1' }, 1), 'private: and the one before'); eq([S.lots[0].by, S.lots[0].bid], ['A', 100], 'private: back to the opening bid');
+  // a max too small to afford is private; one that bids is public
+  const v0 = S.v; must(go(S, T0 + 9e3, null, { type: 'cm.team', team: 'C', spots: 0 }, 1), 'private: C full'); const v1 = S.v, b = JSON.stringify([A.view(S, 'A'), A.view(S, 'B')]);
+  must(go(S, T0 + 9e3, 'C', { type: 'max', pid: 'p1', amt: 400 }), 'private: C\'s max can\'t bid yet'); ok(v1 === v0 + 1 && S.v === v1 && JSON.stringify([A.view(S, 'A'), A.view(S, 'B')]) === b, 'private: so nobody sees it');
+  must(go(S, T0 + 9e3, 'B', { type: 'max', pid: 'p1', amt: 400 }), 'private: B\'s bids'); ok(S.v === v1 + 1 && S.lots[0].by === 'B', 'private: and everyone sees that');
+})();
+
+// ------------------------------------------------------------------ calls from a sheet with Resign and Drop tick boxes
+(function () {
+  const S = mkCalls(), rd = (t) => { const r = A.readCalls(S, t); return [r.picks.map((p) => [p.pid, p.y]), r.need.map((n) => n.pid + ': ' + n.why), r.miss, r.blank]; };
+  eq(rd('Player\tGM\tResign\tDrop\tYears\nRae RFA\tA\tTRUE\tFALSE\t3\nEmile Elan\tA\tFALSE\tTRUE\t\nGus Grad\tB\tFALSE\tFALSE\t'), [[['r1', 3], ['e1', 0]], [], [], 1], 'ticks: Google\'s TRUE/FALSE: one ticked is the decision, none is no decision yet');
+  ['x', 'X', '✓', '✔️', '☑', '✅', 'yes', 'Yes', 'TRUE', 'true'].forEach((t) => eq(rd('Player,Resign,Drop,Years\nRae RFA,,' + t + ',\nEmile Elan,' + t + ',,2')[0], [['r1', 0], ['e1', 2]], 'ticks: "' + t + '" is a tick'));
+  eq(rd('Player\tRe-sign?\tDrop?\nRae RFA\tTRUE\tTRUE\nEmile Elan\tTRUE\tFALSE\nGus Grad\t✗\t\nSomeone Else\tTRUE\tFALSE'),
+    [[], ['r1: both Resign and Drop are ticked: enter it by hand', 'e1: kept, but for how many years?', 'g1: can\'t tell what "✗" under Resign means: enter it by hand'], ['Someone Else'], 0], 'ticks: both, a cross and a Resign without its years are asked about, never guessed');
+  eq(rd('Player\tResign\tDrop\tTerm Length\tTerm\nRae RFA\tTRUE\tFALSE\t2\t2'), [[], ['r1: kept, but for how many years?'], [], 0], 'ticks: "Term Length" and "Term" may be the old deal, so the years are asked');
+  eq(rd('Player\tResign\tDrop\tYears\nRae RFA\tFALSE\tFALSE\t3'), [[], ['r1: a length, but neither Resign nor Drop is ticked'], [], 0], 'ticks: a length with no box ticked is asked about');
+  eq(rd('Player\tResign\tDrop\tNew Salary\nRae RFA\tx\t\t7.4\nEmile Elan\t2 yrs\t\t'), [[['r1', 3], ['e1', 2]], [], [], 0], 'ticks: the years from the salary, or typed in the Resign box');
+  eq(rd('Player\tDecision\t\n\tResign\tDrop\nRae RFA\tFALSE\tTRUE'), [[['r1', 0]], [], [], 0], 'ticks: Resign and Drop on a second heading row under "Decision"');
+  eq(rd('Player\tDecision\tResign\tDrop\tYears\nRae RFA\tDrop\tTRUE\tFALSE\t3\nEmile Elan\tResign\tTRUE\tFALSE\t2')[0], [['e1', 2]], 'ticks: a Decision that says otherwise is asked about');
+  eq(rd('Rae RFA\tTRUE\tFALSE'), [[], ['r1: can\'t tell which box is ticked: copy the heading row (Player, Resign, Drop) too'], [], 0], 'ticks: without headings it can\'t tell which box');
+  eq(rd('Player\tResign\nRae RFA\tno\nEmile Elan\t2 years\nGus Grad\tFALSE'), [[['r1', 0], ['e1', 2]], [], [], 1], 'ticks: a Resign column alone, in words; an empty box is no decision');
+})();
+
+// ------------------------------------------------------------------ the preview of HQ's changes: every budget before and after
+(function () {
+  const hqOf = () => { const f = mkCalls(); return { teams: f.teams.map((x) => ({ t: x.t, spots: x.hq.spots, cap: { com: x.hq.com, adj: x.hq.adj, dead: [0, 0, 0], sheet: x.cap.sheet } })), pool: Object.keys(f.pool).map((k) => f.pool[k]), calls: f.calls.map((c) => Object.assign({}, c, { pick: undefined })) }; };
+  const S = mkCalls();
+  const same = (label, a) => {   // the page (a view) and the engine say the same, and it's what the real thing does
+    const v = A.view(S, null), P = JSON.parse(JSON.stringify(S.pool)), page = A.syncPreview(A.fromView(JSON.parse(JSON.stringify(v)), P), a, T0 + 50), s0 = JSON.stringify(S), eng = A.syncPreview(S, a, T0 + 50);
+    ok(JSON.stringify(S) === s0, label + ': a preview changes nothing'); eq(page, eng, label + ': the page works out what the engine does');
+    const C = JSON.parse(s0); must(go(C, T0 + 50, null, Object.assign({ type: 'cm.sync' }, a), 1), label + ': brought in');
+    eq(eng.teams.map((x) => [x.t, x.b1, x.s1]), C.teams.map((x) => [x.t, x.budget, x.spots]), label + ': every budget and open spot as it then is');
+    return { r: eng, C };
+  };
+  must(go(S, T0 + 1, 'A', { type: 'call', pid: 'r1', y: 1 }), 'preview: a call made');
+  must(go(S, T0 + 1, 'B', { type: 'call', pid: 'g1', y: 2 }), 'preview: and another');
+  const a0 = S.teams[0].budget;
+  must(go(S, T0 + 2, null, { type: 'cm.team', team: 'A', budget: a0 - 300, spots: S.teams[0].spots + 1 }, 1), 'preview: A\'s budget typed by hand');
+  must(go(S, T0 + 2, null, { type: 'cm.team', team: 'C', cap: { com: [600, 500, 500] } }, 1), 'preview: C\'s cap sheet corrected by hand');
+  let x = same('preview, nothing new', hqOf());
+  ok(x.r.teams.every((t) => t.b0 === t.b1 && t.s0 === t.s1 && !t.over && !t.full) && !x.r.again.length, 'preview: the same data moves no budget');
+  eq(x.r.teams.map((t) => t.own), [-300, 0, 500 - 600], 'preview: what the commissioner set by hand, team by team');
+  const n = hqOf(); n.teams[0].cap.com = n.teams[0].cap.com.map((c, i) => c - (i ? 0 : 195)); n.teams[1].cap.adj = [50 + 25];
+  x = same('preview, a trade', n);
+  eq([x.r.teams[0].b0, x.r.teams[0].b1, x.r.teams[0].own], [a0 - 300, a0 - 300 + 195, -300], 'preview: a hand-set budget moves with HQ\'s number, and the preview says by how much');
+  ok(new RegExp('budget, set by hand, .* → .*less \\$3\\.0M').test(x.C.log[x.C.log.length - 1].x), 'preview: the history says so too: ' + x.C.log[x.C.log.length - 1].x);
+  n.calls[0].t = 'B'; x = same('preview, a call\'s player traded and a new cap', Object.assign({ caps: [2050, 2100, 2200] }, n));
+  eq(x.r.again, ['Rae RFA'], 'preview: names the calls that have to be made again');
+  n.teams[2].cap.com = [2300, 500, 500]; n.teams[2].spots = -1; x = same('preview, a team over', n);
+  eq([x.r.teams[2].over, x.r.teams[2].full], [2300 + 100 - 2000, 1], 'preview: says a team would be over its cap (its own $1.0M correction included) and its roster');
+  // budgets typed in directly (no cap set) follow HQ's salaries and traded cap by the same amount
+  const F = mkCalls({ settings: { caps: [] } }), h1 = hqOf(); F.teams.forEach((t, i) => { t.budget = 900 + i; }); h1.teams[0].cap.com[0] += 120; h1.teams[1].cap.adj = [250, 0, 0];
+  must(go(F, T0 + 1, 'A', { type: 'call', pid: 'r1', y: 1 }), 'preview: typed budgets: a call made'); const f0 = F.teams.map((t) => t.budget);
+  must(go(F, T0 + 2, null, Object.assign({ type: 'cm.sync' }, h1), 1), 'preview: typed budgets: brought in');
+  eq(F.teams.map((t, i) => t.budget - f0[i]), [-120, 200, 0], 'preview: a typed budget follows a salary taken on and cap space traded for');
+  const vA = A.view(S, 'B'); ok(vA.teams[0].hq === undefined && vA.calls[0].base === undefined && vA.teams[1].own === undefined, 'preview: a view still has no HQ baseline, only a hand-set difference where there is one');
+  ok(/don't match/.test(A.syncPreview(S, { teams: n.teams.slice(1), pool: [], calls: [] }, T0).err), 'preview: says why it can\'t');
+})();
+
+// ---------------------------------------------------------------- the overnight pause over a daylight-saving change, against
+// a walk through every minute (a pause that starts or ends inside the missing or the repeated hour came out 30 to 60 minutes off)
+(() => {
+  const bad = []; let n = 0;
+  for (const [tz, d0] of [['America/New_York', '2027-03-13T12:00:00Z'], ['America/New_York', '2027-11-06T12:00:00Z'], ['Europe/Stockholm', '2027-03-27T12:00:00Z'], ['Europe/Stockholm', '2027-10-30T12:00:00Z']]) {
+    for (const [from, to] of [[0, 480], [1380, 420], [60, 180], [90, 150], [30, 90], [120, 480]]) {
+      const set = { sleep: { on: true, from, to, tz } }, t0 = Date.parse(d0), aw = [];
+      for (let i = 0; i < 2880; i++) aw.push(!A.asleep(set, t0 + i * 6e4));
+      for (const s0 of [0, 600, 845, 960, 1075, 1100, 1139]) for (const mins of [1, 45, 300, 900]) {
+        let left = mins, i = s0, c = 0; while (i < 2880 && left > 0) { if (aw[i]) { left--; c++; } i++; }
+        if (left) continue;
+        const at = t0 + s0 * 6e4, end = t0 + i * 6e4, got = A.addAwake(set, at, mins * 6e4), btw = A.awakeBetween(set, at, end); n++;
+        if (got !== end || btw !== c * 6e4) bad.push([tz, d0.slice(0, 10), from + '-' + to, '+' + s0, mins + ' min:', (got - end) / 6e4, btw / 6e4 - c].join(' '));
+      }
+    }
+  }
+  ok(n > 600 && !bad.length, n + ' clocks over the daylight-saving changes come out to the minute: ' + bad.slice(0, 5).join('; '));
+})();
+
+// a sale reopened after its nomination was spent on somebody else: no nomination comes out of nowhere
+(function () {
+  ['nominator', 'winner'].forEach((to) => {
+    const S = mk({ settings: { openSecs: 600, extSecs: 60, nomPerTeam: 1, tokenTo: to } }), cm = (at, a) => go(S, at, null, a, 1), held = () => S.teams.reduce((n, x) => n + S.tok[x.t], 0) + S.lots.filter((l) => !l.noTok).length;
+    must(cm(T0, { type: 'cm.start' }), 'spent: started'); const all = held();
+    must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'spent: A on p1'); A.tick(S, T0 + 11 * M);
+    must(go(S, T0 + 12 * M, 'A', { type: 'nominate', pid: 'p2', amt: 100 }), 'spent: sold, and A spends the nomination it got back on p2');
+    must(cm(T0 + 13 * M, { type: 'cm.unsell', lot: 'L1', how: 'reopen' }), 'spent: p1 reopened'); eq([S.tok.A, held()], [0, all], 'spent (' + to + '): still as many nominations as before');
+    A.tick(S, T0 + 40 * M); eq([S.tok.A, held(), S.done.length], [1, all, 2], 'spent (' + to + '): both sold, A has its one nomination, not two');
+    must(cm(T0 + 41 * M, { type: 'cm.unsell', lot: 'L2', how: 'reopen' }), 'spent: p2 reopened, his nomination not spent'); eq([S.tok.A, held()], [0, all], 'spent (' + to + '): taken back');
+    must(cm(T0 + 42 * M, { type: 'cm.void', lot: 'L2' }), 'spent: and taken down'); eq([S.tok.A, held()], [1, all], 'spent (' + to + '): given back once');
+  });
+})();
+
+// a cap sheet that puts a team further over a later season than it is needs "anyway", like one that puts it over
+(function () {
+  const S = mk({ settings: { caps: [2000, 2000, 2000], futureCap: 'block' } }), cm = (at, a) => go(S, at, null, a, 1);
+  S.teams.forEach((x) => { x.cap = { com: [1000, 1900, 0], adj: [0, 0, 0] }; x.budget = 1000; });
+  must(cm(T0, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 400, force: 1 }), 'further over: A over its second season, anyway'); eq(A.seasonRoom(S, 'A', 1), -300, 'further over: by $3.0M');
+  const was = JSON.stringify(S); no(cm(T0, { type: 'cm.team', team: 'A', cap: { com: [1000, 1950, 0] } }), 'further over: a cap sheet that takes $0.5M more there', /over the .* cap .*anyway/); ok(JSON.stringify(S) === was, 'further over: refused, nothing changed');
+  must(cm(T0, { type: 'cm.assign', pid: 'p2', team: 'B', amt: 1100, force: 1 }), 'further over: B over its first season, anyway'); S.teams[1].cap.com = [1000, 800, 0]; S.teams[2].cap.com = S.teams[3].cap.com = [1000, 0, 0]; eq([A.room(S, 'B').money, A.futureOver(S, 'B')], [-100, []], 'further over: and over no later one');
+  no(cm(T0, { type: 'cm.settings', patch: { caps: [2000, 1850, 2000] } }), 'further over: a new cap that puts it over the second too asks', /That puts Team B over the cap/);
+  must(cm(T0, { type: 'cm.settings', patch: { caps: [1990, 2000, 2000] } }), 'further over: one that doesn\'t goes through'); must(cm(T0, { type: 'cm.settings', patch: { caps: [2000, 2000, 2000] } }), 'further over: and back');
+  must(cm(T0, { type: 'cm.team', team: 'A', cap: { com: [1000, 1850, 0] } }), 'further over: one that leaves it less over is fine'); must(cm(T0, { type: 'cm.team', team: 'A', cap: { com: [1000, 1950, 0] }, force: 1 }), 'further over: anyway');
+})();
 
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

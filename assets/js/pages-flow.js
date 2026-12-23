@@ -120,7 +120,7 @@
   };
   function dayLab(d) { return d === null ? 'Start' : d === 'now' ? 'Now' : DOW[new Date(d + 'T12:00:00Z').getUTCDay()]; }
   DP.flowChart = function (F) {
-    var W = 640, H = 190, padL = 46, padR = 46, padT = 12, padB = 40, n = F.days + 1 + (F.pts.length && F.pts[F.pts.length - 1].d === 'now' ? 1 : 0);
+    var W = DP.C.w(640), H = 190, padL = W < 400 ? 36 : 46, padR = W < 400 ? 22 : 46, padT = 12, padB = 40, n = F.days + 1 + (F.pts.length && F.pts[F.pts.length - 1].d === 'now' ? 1 : 0);
     var px = function (i) { return padL + i / Math.max(1, n - 1) * (W - padL - padR); }, py = function (v) { return padT + (1 - v) * (H - padT - padB); };
     var ca = U.teamColor(F.a), cb = U.teamColor(F.b), id = 'fl' + F.n + F.a.replace(/\W/g, '') + F.b.replace(/\W/g, '');
     var pt = F.pts.map(function (p, i) { return [px(i), py(p.win + p.tie / 2)]; });
@@ -128,7 +128,7 @@
     var area = line + 'L' + pt[pt.length - 1][0].toFixed(1) + ',' + py(0.5) + 'L' + pt[0][0].toFixed(1) + ',' + py(0.5) + 'Z';
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="flow" role="img" aria-label="' + esc(U.teamName(F.a) + ' win chance after each day') + '">' +
       '<defs><clipPath id="' + id + 'u"><rect x="0" y="0" width="' + W + '" height="' + py(0.5) + '"/></clipPath><clipPath id="' + id + 'd"><rect x="0" y="' + py(0.5) + '" width="' + W + '" height="' + H + '"/></clipPath></defs>' +
-      '<line class="gridl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + py(0.5) + '" y2="' + py(0.5) + '" stroke-dasharray="4 4"/>' +
+      '<line class="gridl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + py(0.5) + '" y2="' + py(0.5) + '" stroke-dasharray="5 4"/>' +
       '<text class="axis" x="' + (padL - 6) + '" y="' + (py(1) + 8) + '" text-anchor="end" style="fill:' + ca + ';font-weight:700">' + esc(U.teamAbbr(F.a)) + '</text>' +
       '<text class="axis" x="' + (padL - 6) + '" y="' + (py(0.5) + 4) + '" text-anchor="end">50%</text>' +
       '<text class="axis" x="' + (padL - 6) + '" y="' + py(0) + '" text-anchor="end" style="fill:' + cb + ';font-weight:700">' + esc(U.teamAbbr(F.b)) + '</text>' +

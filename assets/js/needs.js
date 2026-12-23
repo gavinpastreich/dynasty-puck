@@ -5,7 +5,7 @@
    graduation line) are left out or listed apart under "Nothing to do now". Test: tools/test/quick_check.js. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, esc = U.esc;
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   var DAY = 864e5, GMIN_RISK = 0.12, SWAP_MIN = 0.05;   // the Team Hub's own cut-offs (DP.lineupCheckHtml)
 
   // E.lineupCheck kept while nothing it reads has changed (the home page asks for it twice, and it isn't cheap on a phone)
@@ -41,7 +41,7 @@
 
     // ---- the lineup for the next lock
     if (wi !== null) {
-      if (!chk) add(20, 'nolineup', 'bad', '🔒', 'No starters are set in Fantrax for ' + wk + ' yet.', hub('week'), 'tj-slots');
+      if (!chk) add(20, 'nolineup', 'bad', 'lock', 'No starters are set in Fantrax for ' + wk + ' yet.', hub('week'), 'tj-slots');
       else {
         // starting, but not expected to play that week: on the injury list, no NHL games, or no NHL projection
         var idle = chk.dead.filter(function (p) { return chk.hurt.indexOf(p) < 0; }), waste = chk.hurt.length + idle.length, empty = Math.max(0, spots - chk.nAct);
@@ -49,36 +49,36 @@
         // call-ups that don't fit as things stand are said so: the Team Hub lists the moves
         var fit = chk.irCap && chk.irCap.space < 0 ? '; clear ' + U.m(-chk.irCap.space) + ' of cap first' : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
         var swap = worth ? 'start ' + names(up, 3) + ' (' + U.sgn(gap, 1) + ' expected categories' + fit + ')' : '';
-        if (empty) add(21, 'empty', 'bad', '🪑', '<b>' + pl(empty, 'starting spot') + '</b> ' + (empty === 1 ? 'is' : 'are') + ' empty for ' + wk + (swap && !waste ? ': ' + swap : '') + '.', hub('week'), 'tj-lineup');
+        if (empty) add(21, 'empty', 'bad', 'users', '<b>' + pl(empty, 'starting spot') + '</b> ' + (empty === 1 ? 'is' : 'are') + ' empty for ' + wk + (swap && !waste ? ': ' + swap : '') + '.', hub('week'), 'tj-lineup');
         if (waste) {
           var who = names(chk.hurt.concat(idle), 3, function (p) { return chk.hurt.indexOf(p) >= 0 ? inj(p) : '<b>' + esc(p.n) + '</b> (' + (E.games(p, wi).N ? 'no NHL projection' : 'no games') + ')'; });
-          add(22, 'waste', 'bad', '🚑', who + (waste === 1 ? ' is' : ' are') + ' in your ' + wk + ' lineup and not expected to play' + (swap ? ': ' + swap : '. Nobody on your roster does better, so look for a pickup') + '.', swap ? hub('week') : '#/pickup', swap ? 'tj-lineup' : null);
-        } else if (worth && !empty) add(30, 'swap', gap > 0.3 ? 'warn' : '', '🔁', '<b>' + pl(up.length, 'lineup change') + '</b> for ' + wk + ': ' + swap + '.', hub('week'), 'tj-lineup');
+          add(22, 'waste', 'bad', 'cross', who + (waste === 1 ? ' is' : ' are') + ' in your ' + wk + ' lineup and not expected to play' + (swap ? ': ' + swap : '. Nobody on your roster does better, so look for a pickup') + '.', swap ? hub('week') : '#/pickup', swap ? 'tj-lineup' : null);
+        } else if (worth && !empty) add(30, 'swap', gap > 0.3 ? 'warn' : '', 'swap', '<b>' + pl(up.length, 'lineup change') + '</b> for ' + wk + ': ' + swap + '.', hub('week'), 'tj-lineup');
         // fewer than the minimum goalie games loses the goalie categories: the fix is another goalie on the roster, or a pickup
         if (chk.gFailSet > GMIN_RISK) {
           var better = chk.gFailSet - chk.gFailOpt >= 0.05, g = better ? up.filter(function (p) { return p.G; }) : [];
-          add(25, 'gmin', chk.gFailSet > 0.3 ? 'bad' : 'warn', '🥅', '<b>' + U.pct(chk.gFailSet) + '</b> chance your ' + wk + ' goalies play fewer than ' + (E.RULES.goalieMinGP || 2) + ' games, which loses ' + esc(E.gMinLabel()) + ': ' + (g.length ? 'start ' + names(g, 2) + ' (' + U.pct(chk.gFailOpt) + ')' : 'a goalie pickup is the way to cut it') + '.', g.length ? hub('week') : '#/pickup', g.length ? 'tj-lineup' : null);
+          add(25, 'gmin', chk.gFailSet > 0.3 ? 'bad' : 'warn', 'net', '<b>' + U.pct(chk.gFailSet) + '</b> chance your ' + wk + ' goalies play fewer than ' + (E.RULES.goalieMinGP || 2) + ' games, which loses ' + esc(E.gMinLabel()) + ': ' + (g.length ? 'start ' + names(g, 2) + ' (' + U.pct(chk.gFailOpt) + ')' : 'a goalie pickup is the way to cut it') + '.', g.length ? hub('week') : '#/pickup', g.length ? 'tj-lineup' : null);
         }
-        tonight(team, wi, now, ros).forEach(function (h) { add(5, 'goalie', 'warn', '🥅', h, hub('week'), 'tj-lineup'); });
+        tonight(team, wi, now, ros).forEach(function (h) { add(5, 'goalie', 'warn', 'net', h, hub('week'), 'tj-lineup'); });
       }
     }
 
     // ---- limits: the cap and Active + Bench
-    if (cap.space < -0.0005) add(10, 'cap', 'bad', '💰', 'You are <b>' + U.m(-cap.space) + ' over</b> the ' + DP.sy(0) + ' cap: clear room.', hub('roster'), 'tj-cap');
-    if (X.n > X.lim) add(11, 'roster', 'bad', '📋', 'Your Active + Bench holds <b>' + X.n + ' players</b>, ' + (X.n - X.lim) + ' over the limit of ' + X.lim + '.', hub('week'), 'tj-lineup');
+    if (cap.space < -0.0005) add(10, 'cap', 'bad', 'money', 'You are <b>' + U.m(-cap.space) + ' over</b> the ' + DP.sy(0) + ' cap: clear room.', hub('roster'), 'tj-cap');
+    if (X.n > X.lim) add(11, 'roster', 'bad', 'list', 'Your Active + Bench holds <b>' + X.n + ' players</b>, ' + (X.n - X.lim) + ' over the limit of ' + X.lim + '.', hub('week'), 'tj-lineup');
 
     // ---- IR slots: injured players outside one, healthy players still in one
     if (X.toIR.length) {
       var free = E.sum(X.toIR.map(function (o) { return o.free; }));
-      add(41, 'toir', 'warn', '🩹', names(X.toIR.map(function (o) { return o.p; }), 3, inj) + ' could go to an IR slot: that frees ' + pl(X.toIR.length, 'roster spot') + (free > 0.0005 ? ' and ' + U.m(free) + ' of cap' : '') + '.', hub('week'), 'tj-ir');
+      add(41, 'toir', 'warn', 'cross', names(X.toIR.map(function (o) { return o.p; }), 3, inj) + ' could go to an IR slot: that frees ' + pl(X.toIR.length, 'roster spot') + (free > 0.0005 ? ' and ' + U.m(free) + ' of cap' : '') + '.', hub('week'), 'tj-ir');
     }
     X.rows.forEach(function (r) {
       if (r.st === 'out') return;
       // a day-to-day player the lineup line already says to start needs no second line
       if (r.st === 'soon' && chk && chk.eOpt - chk.eSet >= SWAP_MIN && chk.start.some(function (x) { return x.p === r.p; })) return;
       var cost = r.after < -0.0005 ? 'activating needs ' + U.m(-r.after) + ' more cap room' + (X.full ? ' and a roster spot' : '') : 'activating uses ' + U.m(r.add) + ' of cap (' + U.m(r.after) + ' left)' + (X.full ? ' and needs a roster spot' : '');
-      if (r.st === 'healthy') add(40, 'irhealthy', 'warn', '🩹', '<b>' + esc(r.p.n) + '</b> is in an IR slot but not on the injury report: ' + cost + '.', hub('week'), 'tj-ir');
-      else add(60, 'irsoon', '', '🩹', '<b>' + esc(r.p.n) + '</b> is day-to-day and in an IR slot: ' + cost + '.', hub('week'), 'tj-ir');
+      if (r.st === 'healthy') add(40, 'irhealthy', 'warn', 'cross', '<b>' + esc(r.p.n) + '</b> is in an IR slot but not on the injury report: ' + cost + '.', hub('week'), 'tj-ir');
+      else add(60, 'irsoon', '', 'cross', '<b>' + esc(r.p.n) + '</b> is day-to-day and in an IR slot: ' + cost + '.', hub('week'), 'tj-ir');
     });
 
     // ---- minor leaguers near or past the graduation limit
@@ -88,16 +88,16 @@
       if (g.status === 'graduated') { past.push(p); return; }
       if (g.week === null || !g.date || g.date - now > 28 * DAY) return;
       var who = '<b>' + esc(p.n) + '</b> (' + g.cgp + '/' + g.thr + ' career games)', when = 'around ' + U.date(g.date);
-      if (on) add(45, 'grad', 'warn', '🎓', who + ' graduates ' + when + ' and can\'t go back to the minors after that: move down before then to keep the choice.', U.hash('prospects', null, { team: team }));
-      else add(65, 'grad', '', '🎓', who + ' graduates ' + when + ': until then you can call up and send back, after that a call-up is for good.', U.hash('prospects', null, { team: team }));
+      if (on) add(45, 'grad', 'warn', 'check', who + ' graduates ' + when + ' and can\'t go back to the minors after that: move down before then to keep the choice.', U.hash('prospects', null, { team: team }));
+      else add(65, 'grad', '', 'check', who + ' graduates ' + when + ': until then you can call up and send back, after that a call-up is for good.', U.hash('prospects', null, { team: team }));
     });
-    if (past.length) notes.push({ k: 'past', ic: '🎓', html: names(past, 3, function (p) { return esc(p.n); }) + (past.length === 1 ? ' is' : ' are') + ' past the graduation limit: $0 for the rest of the season, then an ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') or a drop in the summer.', href: '#/offseason' });
+    if (past.length) notes.push({ k: 'past', ic: 'check', html: names(past, 3, function (p) { return esc(p.n); }) + (past.length === 1 ? ' is' : ' are') + ' past the graduation limit: $0 for the rest of the season, then an ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') or a drop in the summer.', href: '#/offseason' });
 
     // ---- dates
     var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, dates = [];
     if (dl && !isNaN(dl) && dl > now) {
       var dd = Math.round((Date.parse(etDay(dl)) - Date.parse(etDay(now))) / DAY);
-      if (dd <= 14) add(dd <= 3 ? 12 : 50, 'deadline', 'warn', '⏳', 'The trade deadline is ' + (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ' (' + esc(E.deadlineText()) + ').', '#/deadline');
+      if (dd <= 14) add(dd <= 3 ? 12 : 50, 'deadline', 'warn', 'hourglass', 'The trade deadline is ' + (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ' (' + esc(E.deadlineText()) + ').', '#/deadline');
       dates.push([+dl, 'the trade deadline, ' + esc(E.deadlineText())]);
     }
     var wj = DP.wjcTodo ? DP.wjcTodo(team) : null, mine = wj ? DP.wjcRows().rows.filter(function (r) { return r.p.gm === team && r.named; }).length : 0;
@@ -122,13 +122,14 @@
     }).filter(Boolean);
   }
 
-  var row = function (x) { return '<li class="' + (x.lvl || '') + '"><a href="' + x.href + '" data-need="' + x.k + '"' + (x.sec ? ' data-needsec="' + x.sec + '"' : '') + '><span class="ic" aria-hidden="true">' + x.ic + '</span><span>' + x.html + '</span><span class="go" aria-hidden="true">›</span></a></li>'; };
+  // x.ic: an icon's name (ui.icon) or, from DP.wjcTodo, the emoji it stands for (ui.em)
+  var row = function (x) { return '<li class="' + (x.lvl || '') + '"><a href="' + x.href + '" data-need="' + x.k + '"' + (x.sec ? ' data-needsec="' + x.sec + '"' : '') + '><span class="ic" aria-hidden="true">' + (ui.icon(x.ic) || ui.em(x.ic)) + '</span><span>' + x.html + '</span></a></li>'; };
   DP.needsHtml = function (team) {
     var N = DP.needs(team), n = N.items.length, stale = U.fxStale(), url = (DP.league.fantrax || {}).url;
-    var h = n ? '<ul class="needs-l">' + N.items.map(row).join('') + '</ul>'
-      : '<p class="needs-ok"><span class="good" aria-hidden="true">✓</span> Nothing needs you today. Next: ' + N.next + '.</p>';
-    if (N.notes.length) h += '<h3 class="needs-h">Nothing to do now, good to know</h3><ul class="needs-l needs-n">' + N.notes.map(row).join('') + '</ul>';
-    h += '<p class="small muted needs-f">' + (n && N.wi !== null ? U.esc(DP.weekName(N.wi)).replace(/^p/, 'P') + ' ' + esc(DP.lockText(N.wi)) + '. ' : '') +
+    var h = n ? '<ul class="yw-todo needs-l">' + N.items.map(row).join('') + '</ul>'
+      : '<p class="u-m0 needs-ok"><span class="good">' + ui.icon('check') + '</span> Nothing needs you today. Next: ' + N.next + '.</p>';
+    if (N.notes.length) h += '<h3 class="small">Nothing to do now, good to know</h3><ul class="yw-todo needs-l needs-n">' + N.notes.map(row).join('') + '</ul>';
+    h += '<p class="u-mts u-mb0 small muted">' + (n && N.wi !== null ? U.esc(DP.weekName(N.wi)).replace(/^p/, 'P') + ' ' + esc(DP.lockText(N.wi)) + '. ' : '') +
       (stale ? '<b class="warn">Your roster here is from ' + esc(U.fxText()) + ', the last time Fantrax answered: check it there first.</b> ' : '') +
       (n && url ? 'Lineup, IR and roster moves are made in <a href="' + esc(url) + '" target="_blank" rel="noopener">Fantrax ↗</a>.' : '') + '</p>';
     return h;
@@ -157,6 +158,6 @@
     if (document.getElementById(sec)) { e.preventDefault(); show(sec, 0); } else setTimeout(function () { show(sec, 20); }, 80);
   });
 
-  if (DP.regWidget) DP.regWidget('needs', { name: 'What needs me today', ic: '✅', cat: 'week', size: 2, desc: 'What your team needs from you now: lineup, IR, cap, goalies and graduations, most urgent first.', link: function (t) { return '#/team/' + encodeURIComponent(t || DP.state.team || ''); },
+  if (DP.regWidget) DP.regWidget('needs', { name: 'What needs me today', ic: '📝', cat: 'week', size: 2, desc: 'What your team needs from you now: lineup, IR, cap, goalies and graduations, most urgent first.', link: function (t) { return '#/team/' + encodeURIComponent(t || DP.state.team || ''); },
     render: function (box) { box.innerHTML = DP.state.team ? '<div class="needs">' + DP.needsHtml(DP.state.team) + '</div>' : '<p class="small muted">Pick your team first.</p>'; } });
 })();

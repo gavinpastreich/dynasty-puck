@@ -42,12 +42,12 @@
     title: 'Scenario Builder',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, P = DP.decodePicks(hsh.q.f), weeks = DP.scenarioWeeks();
-      var h = '<div class="page-head"><h1>🔮 Scenario Builder</h1><p class="sub">Pick the winners of the next matchups and see what it does to every team\'s playoff and title odds. Each picked matchup is simulated so the picked team wins it (its categories still come from the model), and the rest of the season is played out ' + N.toLocaleString() + ' times. The link keeps your picks, so you can send a scenario to the chat.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('scenarios') + 'Scenario Builder</h1><p class="sub">Pick the winners of the next matchups and see what it does to every team\'s playoff and title odds. Each picked matchup is simulated so the picked team wins it (its categories still come from the model), and the rest of the season is played out ' + N.toLocaleString() + ' times. The link keeps your picks, so you can send a scenario to the chat.</p></div>';
       if (!weeks.length) { el.innerHTML = h + '<div class="callout">No regular-season weeks left to pick.</div>'; return; }
       var sc = DP.league.score;
       h += weeks.map(function (n) {
         var G = DP.meta.h2h.filter(function (g) { return g[0] === n; }), live = sc && sc.week === n && sc.teams && DP.liveOdds;
-        return '<div class="card" style="margin-bottom:12px"><h2>Week ' + n + (live ? ' <span class="badge warn">being played</span>' : '') + '</h2>' + (live ? '<div class="hint">The percentages are the Live Scoreboard\'s chances with the week so far. The season simulation plays this week out from the projections, so pick the result you expect.</div>' : '') + '<div class="scn">' + G.map(function (g) {
+        return '<div class="u-mb card"><h2>Week ' + n + (live ? ' <span class="badge warn">being played</span>' : '') + '</h2>' + (live ? '<div class="hint">The percentages are the Live Scoreboard\'s chances with the week so far. The season simulation plays this week out from the projections, so pick the result you expect.</div>' : '') + '<div class="scn">' + G.map(function (g) {
           var k = n + '|' + g[1] + '|' + g[2], v = P[k] || 0, od = live ? DP.liveOdds(g[1], g[2]) : null;
           var mc = od ? { win: od.win, loss: od.loss } : DP.bestOdds(n - 1, g[1]);   // the Weekly Preview's number
           var btn = function (val, t, pct) { return '<button class="scn-b' + (v === val ? ' on' : '') + '" data-k="' + esc(k) + '" data-v="' + val + '"' + (t ? ' title="' + esc(U.teamName(t)) + ' wins"' : ' title="No pick: simulated"') + '>' + (t ? U.teamBadge(t) + ' <span class="scn-nm">' + esc(U.teamName(t)) + '</span> <span class="faint small">' + U.pct(pct) + '</span>' : '<span class="small">no pick</span>') + '</button>'; };
@@ -55,7 +55,7 @@
         }).join('') + '</div></div>';
       }).join('');
       var np = Object.keys(P).length;
-      h += '<div class="controls"><button class="btn" id="sc-go">▶ Simulate ' + (np ? 'with ' + np + ' pick' + (np === 1 ? '' : 's') : 'the season') + '</button>' + (np ? '<button class="btn sm ghost" id="sc-clear">Clear picks</button><button class="btn sm" id="sc-copy">🔗 Copy link</button>' : '') + '<span class="small muted">' + N.toLocaleString() + ' seasons with and without the picks, about ' + Math.max(2, Math.round(N / 700)) + ' seconds.</span></div><div id="sc-out"></div>';
+      h += '<div class="controls"><button class="btn" id="sc-go">▶ Simulate ' + (np ? 'with ' + np + ' pick' + (np === 1 ? '' : 's') : 'the season') + '</button>' + (np ? '<button class="btn sm ghost" id="sc-clear">Clear picks</button><button class="btn sm" id="sc-copy">' + ui.icon('link') + 'Copy link</button>' : '') + '<span class="small muted">' + N.toLocaleString() + ' seasons with and without the picks, about ' + Math.max(2, Math.round(N / 700)) + ' seconds.</span></div><div id="sc-out"></div>';
       el.innerHTML = h;
       var set = function (P2) { DP.go('scenarios', null, { f: Object.keys(P2).length ? DP.encodePicks(P2) : undefined }); };
       U.qsa('.scn-b', el).forEach(function (b) { b.addEventListener('click', function () { var P2 = Object.assign({}, P); if (+b.dataset.v) P2[b.dataset.k] = +b.dataset.v; else delete P2[b.dataset.k]; set(P2); }); });
@@ -65,7 +65,7 @@
       var run = function () {
         var out = U.qs('#sc-out', el), me2 = cur = {}; out.innerHTML = '<p class="small muted">Simulating…</p>';
         DP.runScenario(P, null, function (R) {
-          out.innerHTML = '<div class="card flush" style="margin-top:12px"><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Playoffs</th><th class="num">change</th><th class="num">Title</th><th class="num">change</th><th class="num">Avg seed</th></tr></thead><tbody>' + R.map(function (r) {
+          out.innerHTML = '<div class="u-mt card flush"><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Playoffs</th><th class="num">change</th><th class="num">Title</th><th class="num">change</th><th class="num">Avg seed</th></tr></thead><tbody>' + R.map(function (r) {
             return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num"><b>' + U.pct(r.po) + '</b></td><td class="num">' + (np ? ui.delta(Math.round(r.dPo * 100) || 0, 0) : '') + '</td><td class="num">' + U.pct(r.ch, 1) + '</td><td class="num">' + (np ? ui.delta(Math.round(r.dCh * 1000) / 10 || 0, 1) : '') + '</td><td class="num">' + U.fmt(r.seed, 1) + '</td></tr>';
           }).join('') + '</tbody></table></div></div><p class="small muted">Changes = with your picks minus without them, the same ' + N.toLocaleString() + ' simulated seasons as the Season Sim with only the picked matchups re-drawn; changes under about 1 point (2 for the teams in a picked matchup) are noise. The percentages on each pick are that team\'s projected chance to win the matchup: the Live Scoreboard\'s for the week being played, the Weekly Preview\'s (both best lineups) for the next one.</p>';
         }, function () { return cur === me2 && document.body.contains(out); });

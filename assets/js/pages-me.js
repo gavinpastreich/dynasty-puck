@@ -97,7 +97,7 @@
       wk.forEach(function (w) {
         var g = w.games.filter(function (x) { return x.a === me || x.b === me; })[0]; if (!g) return;
         var s = g.a === me ? g.sa : g.sb, o = g.a === me ? g.b : g.a;
-        out.items.push({ ic: s.W > s.L ? '✅' : s.W < s.L ? '❌' : '➖', html: 'Week ' + w.n + ': ' + (s.W > s.L ? 'beat ' : s.W < s.L ? 'lost to ' : 'tied ') + esc(U.teamName(o)) + ' ' + s.W + '-' + s.L + '-' + s.T, href: U.hash('weekly', null, { w: w.n }) });
+        out.items.push({ ic: s.W > s.L ? '✓' : s.W < s.L ? '✕' : '–', html: 'Week ' + w.n + ': ' + (s.W > s.L ? 'beat ' : s.W < s.L ? 'lost to ' : 'tied ') + esc(U.teamName(o)) + ' ' + s.W + '-' + s.L + '-' + s.T, href: U.hash('weekly', null, { w: w.n }) });
       });
       // the newest Power Rankings, if a week finished since the last visit
       var lastW = wk.length ? wk[wk.length - 1].n : null;
@@ -125,7 +125,7 @@
     var since = U.store.get('visitSince', null); if (!since) return '';
     var X = DP.sinceData(me, since); if (!X.items.length) return '';
     var when = new Date(since).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    return '<div class="card since" style="margin-bottom:14px"><h2>🕒 Since your last visit <span class="small muted">' + esc(when) + '</span></h2><ul class="list-plain">' +
-      X.items.map(function (it) { return '<li><span class="ic" aria-hidden="true">' + it.ic + '</span><span>' + it.html + '</span>' + (it.href ? '<a class="small" style="margin-left:auto" href="' + it.href + '">→</a>' : '') + '</li>'; }).join('') + '<li data-since-lines="' + esc(new Date(since).toISOString().slice(0, 10)) + '" hidden></li></ul></div>';
+    return '<div class="u-mb card since"><h2>Since your last visit <span class="small muted">' + esc(when) + '</span></h2><ul class="list-plain">' +
+      X.items.map(function (it) { return '<li><span class="ic" aria-hidden="true">' + ui.em(it.ic) + '</span><span>' + it.html + '</span>' + (it.href ? '<a class="u-right small" href="' + it.href + '">→</a>' : '') + '</li>'; }).join('') + '<li data-since-lines="' + esc(new Date(since).toISOString().slice(0, 10)) + '" hidden></li></ul></div>';
   };
 })();

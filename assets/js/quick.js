@@ -26,27 +26,28 @@
 
   // the last season under the current contract, from the same cap hits as the player page's contract path
   function thru(p) { if (!p.gm || !p.cy || p.ct === 'MNR') return ''; var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); return i >= 0 ? ' through ' + DP.sy(i) : ''; }
-  function tile(l, v, d) { return '<div class="qv-t"><div class="l">' + esc(l) + '</div><div class="v">' + v + '</div><div class="d">' + esc(d || '') + '</div></div>'; }
+
+  function cells(L) { return '<dl class="qv-s">' + L.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl>'; }
 
   DP.quickHtml = function (p) {
     var E = DP.E, me = DP.state.team, page = '#/player/' + encodeURIComponent(p.id), S = DP.seasonLine(p), key = DP.watchKey(p), g = p.ct === 'MNR' ? E.graduation(p) : null;
-    var h = '<div class="qv-grab" aria-hidden="true"></div><div class="qv-h">' + DP.headshot(p, 56) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + esc(p.t || 'No NHL team') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.age ? ' · Age ' + U.fmt(U.ageNow(p), 1) : '') + '</div></div></div>';
+    var h = '<div class="qv-grab" aria-hidden="true"></div><div class="phead">' + DP.headshot(p, 56) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + esc(p.t || 'No NHL team') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.age ? ' · Age ' + U.fmt(U.ageNow(p), 1) : '') + '</div></div></div>';
     h += '<div class="qv-c">' + (p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' : p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ') + ui.pill(p.ct) + (p.gm ? ' <b>' + U.m(p.sal26) + '</b><span class="muted">' + thru(p) + '</span>' : '') + (DP.fsTag && p.gm ? ' ' + DP.fsTag(p) : '') + '</div>';
     h += DP.injLine(p);
-    h += '<div class="qv-ts">' + tile('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p) || 'over 7 seasons') +
-      (p.r ? tile('Season value (WAR)', U.fmt(p.WAR, 1), U.ord(p.posRank) + ' among ' + p.slot + (p.slot === 'F' ? 's' : '')) : g ? tile('Career NHL games', (p.cgp || 0) + ' / ' + g.thr, g.status === 'graduated' ? 'already graduated' : 'graduation limit') : tile('Season value (WAR)', '–', 'no ' + DP.sy(0) + ' NHL projection')) + '</div>';
-    if (S) h += '<div class="qv-s"><div class="pct-k">' + DP.sy(0) + ' so far</div><dl>' + S.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl></div>';
+    h += '<div class="stats">' + DP.statTile('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p) || 'over 7 seasons') +
+      (p.r ? DP.statTile('Season value (WAR)', U.fmt(p.WAR, 1), U.ord(p.posRank) + ' among ' + DP.slotText(p)) : g ? DP.statTile('Career NHL games', (p.cgp || 0) + ' / ' + g.thr, g.status === 'graduated' ? 'already graduated' : 'graduation limit') : DP.statTile('Season value (WAR)', '–', 'no ' + DP.sy(0) + ' NHL projection')) + '</div>';
+    if (S) h += '<h3 class="lab">' + DP.sy(0) + ' so far</h3>' + cells(S);
     else {
       // no NHL games this season: the line from the club played for, as on the player page's Career by league
       var c = DP.clubNow ? DP.clubNow(p) : null;
-      if (c) h += '<div class="qv-s"><div class="pct-k">' + DP.sy(0) + ' so far, ' + esc(c[2]) + ' (' + esc(c[1]) + ')</div><dl>' + (p.G ? [['GP', c[3]], ['W', c[4]], ['GAA', c[5] ? c[5].toFixed(2) : '–'], ['SV%', c[6] ? U.rate(c[6]) : '–'], ['SO', c[7]]] : [['GP', c[3]], ['G', c[4]], ['A', c[5]], ['P', c[6]], ['PIM', c[7]]]).map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl></div>';
+      if (c) h += '<h3 class="lab">' + DP.sy(0) + ' so far, ' + esc(c[2]) + ' (' + esc(c[1]) + ')</h3>' + cells(p.G ? [['GP', c[3]], ['W', c[4]], ['GAA', c[5] ? c[5].toFixed(2) : '–'], ['SV%', c[6] ? U.rate(c[6]) : '–'], ['SO', c[7]]] : [['GP', c[3]], ['G', c[4]], ['A', c[5]], ['P', c[6]], ['PIM', c[7]]]);
       else h += '<p class="small muted">No NHL games in ' + DP.sy(0) + ' yet.</p>';
     }
     if (DP.formLine) h += DP.formLine(p);
     if (DP.nextGames) h += DP.nextGames(p);
     h += '<div class="qv-b"><a class="btn primary" href="' + page + '">Full page</a><button type="button" class="btn" data-cmp="' + esc(p.id) + '">＋ Compare</button>' + (DP.watch ? DP.watch.btn(key).replace('btn sm star', 'btn star') : '') +
-      (!p.gm ? '' : p.gm === me ? '<a class="btn" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">🔁 Trade away</a>' : '<a class="btn" href="' + U.hash('trade', null, { p: p.id }) + '">🔁 Trade for</a>') + '</div>';
-    h += '<details class="qv-set"><summary class="small muted">⚙ What tapping a name does</summary>' + DP.quickSettingsHtml() + '</details>';
+      (!p.gm ? '' : p.gm === me ? '<a class="btn" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">' + ui.icon('swap') + 'Trade away</a>' : '<a class="btn" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a>') + '</div>';
+    h += '<details class="fine qv-set"><summary>What tapping a name does</summary>' + DP.quickSettingsHtml() + '</details>';
     return h;
   };
 

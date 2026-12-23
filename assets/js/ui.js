@@ -5,6 +5,122 @@
   var U = DP.U, esc = U.esc;
   var ui = DP.ui = {};
 
+  // ---------------------------------------------------------------- icons
+  // One set of line icons, drawn for this site on a 24 x 24 grid, in the text's own color and size. ui.icon(name) takes an
+  // icon's name or a page's route ('trade', 'live'); ui.em(emoji) gives the icon for an emoji a page keeps in its data
+  // (My Page widgets, the feed, to-do lines), or the emoji itself when there is none. Every icon is on the Style guide page.
+  var C0 = 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z';   // the circle several icons sit in
+  var G = ui.ICONS = {
+    home: 'M3 11.5 12 4l9 7.5M5.5 9.7V20h13V9.7M10 20v-5.5h4V20',
+    layout: 'M4 4h7v9H4zM13.5 4H20v5h-6.5zM13.5 11.5H20V20h-6.5zM4 15.5h7V20H4z',
+    feed: 'M4.5 6h.01M8.5 6H20M4.5 12h.01M8.5 12H20M4.5 18h.01M8.5 18h7',
+    jersey: 'M8.5 4 3.5 6.5 5 11.5l2-.7V20h10v-9.2l2 .7 1.5-5L15.5 4a3.6 3.6 0 0 1-7 0z',
+    calendar: 'M4 5.5h16V20H4zM4 10h16M8 3.5V7M16 3.5V7',
+    plan: 'M4 5.5h16V20H4zM4 10h16M8 3.5V7M16 3.5V7M9 15l2.2 2 3.8-4',
+    days: 'M4 5.5h16V20H4zM4 10h16M8 3.5V7M16 3.5V7M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 16.8h.01M12 16.8h.01',
+    grid: 'M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16',
+    money: C0 + 'M14.8 9.3c-.4-1-1.5-1.6-2.8-1.6-1.6 0-2.8.8-2.8 2.1 0 3 5.7 1.4 5.7 4.5 0 1.3-1.3 2.1-2.9 2.1s-2.7-.7-3-1.8M12 6.2v1.5M12 16.4v1.5',
+    gavel: 'm13.5 3.5 7 7-3.2 3.2-7-7zM13.8 10.2 4.5 19.5M11.5 20.5h9',
+    pen: 'm4 20 1-4L16.3 4.7a2.1 2.1 0 0 1 3 3L8 19zM14 7l3 3',
+    bell: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0',
+    live: 'M12 10.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM8 16a5.7 5.7 0 0 1 0-8M16 8a5.7 5.7 0 0 1 0 8M5.2 18.8a9.6 9.6 0 0 1 0-13.6M18.8 5.2a9.6 9.6 0 0 1 0 13.6',
+    sticks: 'M5 3.5 14.7 18H20M19 3.5 9.3 18H4M10 21h4',
+    puck: 'M4 9.5C4 7.8 7.6 6.5 12 6.5s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 9.5v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5',
+    eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z',
+    bars: 'M5 20v-8M12 20V4M19 20v-6',
+    sliders: 'M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9M15.2 5.2v4.6M8.8 14.2v4.6',
+    useradd: 'M9.5 11.5a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM3 20c0-3.5 2.8-5.6 6.5-5.6S16 16.5 16 20M18.5 7.5v6M15.5 10.5h6',
+    inbox: 'M12 3.5v10M8 10l4 4 4-4M4 14.5V20h16v-5.5',
+    next: 'm5 5.5 6.5 6.5L5 18.5M12.5 5.5 19 12l-6.5 6.5',
+    news: 'M4 5h13v14.5H6a2 2 0 0 1-2-2zM17 9.5h3v8a2 2 0 0 1-2 2h-1M7.5 9h6M7.5 12.5h6M7.5 16H11',
+    users: 'M9 11.5a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM2.5 20c0-3.5 2.8-5.6 6.5-5.6s6.5 2.1 6.5 5.6M15.5 4.5a3.7 3.7 0 0 1 0 6.7M18 14.9c2.1.8 3.5 2.6 3.5 5.1',
+    compare: 'M12 3.5v17M4 6.5h5v11H4zM15 6.5h5v11h-5z',
+    star: 'm12 3.8 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z',
+    podium: 'M3.5 20v-6.5H9V20M9 20V6h6v14M15 20v-9.5h5.5V20M2.5 20h19',
+    flame: 'M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-4 3.6-5.8 4.3-11.3 3 1.6 4.7 4.2 4.7 6.9.8-.5 1.3-1.3 1.5-2.3 1.7 1.7 2.5 4.2 2.5 6.7 0 3.6-2.6 6.2-6.5 6.2z',
+    clock: C0 + 'M12 7.5V12l3 2',
+    up: 'm3.5 17 6-6 4 4 7-8M15.5 7h5v5',
+    down: 'm3.5 7 6 6 4-4 7 8M15.5 17h5v-5',
+    updown: 'M8 20V4.5M4.5 8 8 4.5 11.5 8M16 4v15.5M12.5 16l3.5 3.5 3.5-3.5',
+    percent: 'M18.5 5.5l-13 13M7.7 10a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6zM16.3 18.6a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z',
+    target: C0 + 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h.01',
+    cross: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
+    shuffle: 'M3.5 7H7c5 0 5 10 10 10h3M3.5 17H7c1.7 0 2.8-1.2 3.7-2.7M13.4 9.6C14.3 8.2 15.4 7 17 7h3M17.5 4.3 20.3 7l-2.8 2.7M17.5 14.3l2.8 2.7-2.8 2.7',
+    layers: 'M12 3.5 20.5 8 12 12.5 3.5 8zM3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5',
+    swap: 'M4 8.5h15.5M16 5l3.5 3.5L16 12M20 15.5H4.5M8 12l-3.5 3.5L8 19',
+    search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3l5.2 5.2',
+    gem: 'M7 4.5h10l4 5L12 20 3 9.5zM3 9.5h18M9 9.5 12 20l3-10.5-3-5z',
+    tag: 'M4 4h8l8.5 8.5-8 8L4 12zM8.3 8.3h.01',
+    history: 'M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5M12 8v4.2l3 1.8',
+    crown: 'M4 18.5h16M4.5 15.5 3.5 7.5l4.7 3.5L12 5.5l3.8 5.5 4.7-3.5-1 8z',
+    list: 'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2.2M4 12l1 1 2-2.2M4 18l1 1 2-2.2',
+    ticket: 'M3.5 6.5h17V10a2 2 0 0 0 0 4v3.5h-17V14a2 2 0 0 0 0-4zM14 6.5v2M14 11v2M14 15.5v2',
+    hourglass: 'M6.5 3.5h11M6.5 20.5h11M8 3.5v3.8l4 4.7 4-4.7V3.5M8 20.5v-3.8l4-4.7 4 4.7v3.8',
+    table: 'M4 5h16v14H4zM4 9.7h16M4 14.3h16M10 9.7V19',
+    bracket: 'M4 4.5h5v6H4M4 13.5h5v6H4M9 7.5h5.5v9H9M14.5 12H20',
+    ranks: 'M11 6h9M11 12h9M11 18h9M4.5 4.5 6 4v5M4.3 15.2c.3-1 2.7-1.2 2.7.3 0 1-2.7 2-2.7 4H7.2',
+    bolt: 'M13 3 5 13.5h6L10.5 21 19 10.5h-6z',
+    pulse: 'M3 12h4l3-8 4.5 16 3-8H21',
+    shield: 'M12 3.5 5 6v5.5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6zM12 3.5v17',
+    ruler: 'M3.5 15.5 15.5 3.5l5 5-12 12zM7 12l2.2 2.2M10 9l2.2 2.2M13 6l2.2 2.2',
+    book: 'M4 5.5c3-1.3 5.8-1 8 .8 2.2-1.8 5-2.1 8-.8V19c-3-1.2-5.8-.9-8 .8-2.2-1.7-5-2-8-.8zM12 6.3v13.5',
+    trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H4.5c0 3 1.5 4.5 3.8 4.7M16 5.5h3.5c0 3-1.5 4.5-3.8 4.7M12 13v3.5M8.5 20h7c0-2-1.3-3.5-3.5-3.5S8.5 18 8.5 20z',
+    medal: 'M12 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM8.7 11.5 5.5 3.5H10l2 4.5M15.3 11.5l3.2-8H14l-2 4.5',
+    check: 'M8 5H5.5v15.5h13V5H16M8.5 3.5h7V7h-7zM9 13.8l2.2 2.2 4-4.2',
+    timeline: 'M4 5.5h8M8 10.2h9M6 14.9h6M12 19.6h8',
+    dice: 'M6.5 4.5h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',
+    branch: 'M6 4a2.3 2.3 0 1 0 0 4.6A2.3 2.3 0 0 0 6 4zM6 15.4A2.3 2.3 0 1 0 6 20a2.3 2.3 0 0 0 0-4.6zM18 6.5a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6zM6 8.6v6.8M18 11.1c0 4.4-6.5 2.4-9.8 5.2',
+    route: 'M6 15.5a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6zM18 3.9a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6zM8.3 17.8h6.5a2.9 2.9 0 0 0 0-5.8H9.2a2.9 2.9 0 0 1 0-5.8h6.5',
+    minus: C0 + 'M8 12h8',
+    gauge: 'M5 18.5a9 9 0 1 1 14 0M12 14l4-5M12 14h.01',
+    radar: 'M12 3.5a8.5 8.5 0 1 0 8.5 8.5M12 7.7a4.3 4.3 0 1 0 4.3 4.3M12 12l6.5-6.5',
+    sprout: 'M12 20.5V12M12 13.5c0-4-2.5-6-7.5-6 0 4.5 2.5 6.5 7.5 6zM12 11.5c0-4 2.5-6 7.5-6 0 4.5-2.5 6.5-7.5 6z',
+    board: 'M4 6h16M4 11h10M4 16h6M13.5 17.2l2.2 2.2 4.8-4.9',
+    flask: 'M9.5 3.5h5M10.5 3.5V9L5 18.4a1.4 1.4 0 0 0 1.2 2.1h11.6a1.4 1.4 0 0 0 1.2-2.1L13.5 9V3.5M7.8 14.5h8.4',
+    flag: 'M5.5 21V4H18l-2.5 4.5L18 13H5.5',
+    globe: C0 + 'M3.5 12h17M12 3.5c2.4 2.5 3.5 5.3 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.3-3.5-8.5s1.1-6 3.5-8.5z',
+    signpost: 'M12 3v2.5M12 11v2.5M12 18.5V21M5 5.5h11.5L19 8.2 16.5 11H5zM19 13.5H7.5L5 16l2.5 2.5H19z',
+    guard: 'M12 3.5 5 6v5.5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6zM9 12l2.2 2.2 4-4.4',
+    database: 'M4.5 6c0-1.4 3.4-2.5 7.5-2.5S19.5 4.6 19.5 6 16.1 8.5 12 8.5 4.5 7.4 4.5 6zM4.5 6v12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5V6M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5',
+    key: 'M15 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM11 13l-7 7h3.5v-2.5H10V15M16 8h.01',
+    screen: 'M3.5 5h17v11h-17zM8.5 20h7M12 16v4',
+    info: C0 + 'M12 11v5M12 8h.01',
+    palette: 'M12 3.5a8.5 8.5 0 1 0 0 17c1.5 0 2-1 1.5-2.1-.6-1.2.3-2.4 1.7-2.4h2a3.3 3.3 0 0 0 3.3-3.3c0-5.2-3.8-9.2-8.5-9.2zM8 11.5h.01M11 7.8h.01M15.5 8.7h.01',
+    menu: 'M4 6.5h16M4 12h16M4 17.5h16',
+    moon: 'M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z',
+    sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4',
+    lock: 'M6 10.5h12v10H6zM8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3',
+    download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15',
+    copy: 'M8.5 8.5h11v11h-11zM15.5 8.5v-4h-11v11h4',
+    image: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9h.01',
+    link: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7L12 17',
+    refresh: 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3l2.2 2.2M19.5 4.5v4.4H15',
+    phone: 'M7 3h10v18H7zM11 18h2',
+    mail: 'M3.5 5.5h17v13h-17zM3.5 7l8.5 6.5L20.5 7',
+    note: 'M5 4h14v11l-4.5 5H5zM19 15h-4.5v5M8.5 8.5h7M8.5 12h4',
+    snow: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5',
+    alert: 'M12 4 2.8 19.5h18.4zM12 10v4.5M12 17h.01',
+    speaker: 'M4 9.5v5h3.5L15 19V5L7.5 9.5zM18 9.5a4 4 0 0 1 0 5',
+    net: 'M4 19.5V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12.5M4 10h16M4 15h16M9 5v14.5M15 5v14.5'
+  };
+  // a page's icon, by route
+  var ROUTE_IC = ui.ROUTE_ICONS = { mypage: 'layout', team: 'jersey', myteam: 'jersey', weekly: 'news', standings: 'table', playoffs: 'bracket', players: 'users', rater: 'star', breakout: 'up', fa: 'useradd', pickup: 'inbox', form: 'flame',
+    movers: 'updown', luck: 'percent', shots: 'target', leaders: 'podium', injuries: 'cross', lines: 'shuffle', usage: 'clock', deadline: 'hourglass', trade: 'swap', trades: 'swap', finder: 'search', values: 'gem', adp: 'tag', moves: 'list',
+    picks: 'ticket', scout: 'eye', matchup: 'sticks', outlook: 'bars', season: 'dice', models: 'dice', scenarios: 'branch', path: 'route', punt: 'minus', scorecard: 'gauge', aging: 'down', signing: 'pen', rankings: 'ranks', power: 'bolt', elo: 'pulse',
+    rivals: 'shield', tape: 'ruler', records: 'book', grades: 'check', trophies: 'trophy', cats: 'sliders', windows: 'timeline', awards: 'medal', cap: 'money', offseason: 'plan', auction: 'gavel', prospects: 'sprout', wjc: 'globe', draft: 'board', mock: 'flask',
+    draftrace: 'flag', fixtures: 'grid', schedule: 'days', stacks: 'layers', nhlteams: 'puck', tour: 'signpost', alerts: 'bell', commish: 'guard', rules: 'book', data: 'database', preview: 'next', styleguide: 'palette', week: 'live', league: 'table', about: 'info',
+    auctionroom: 'gavel', 'auction-room': 'gavel', 'auction-calls': 'pen', 'auction-market': 'updown', 'auction-board': 'screen', 'auction-log': 'history', 'auction-results': 'trophy', 'auction-teams': 'users', 'auction-rules': 'book', 'auction-admin': 'guard', 'auction-setup': 'key' };
+  ui.icon = function (name, cls) {
+    var d = G[ROUTE_IC[name] || name];
+    return d ? '<svg class="gi' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>' : '';
+  };
+  var EM = { '🏠': 'home', '🛠': 'layout', '🧢': 'jersey', '📺': 'live', '🗞': 'news', '📰': 'news', '📊': 'table', '🏆': 'trophy', '📋': 'list', '⭐': 'star', '★': 'star', '🚀': 'up', '🛒': 'useradd', '📥': 'inbox', '🔥': 'flame', '📈': 'up', '📉': 'down', '🎰': 'percent', '🎯': 'target',
+    '⚖': 'compare', '🥇': 'podium', '🩹': 'cross', '🔀': 'shuffle', '🕒': 'clock', '⏳': 'hourglass', '⏰': 'clock', '🔁': 'swap', '🤝': 'swap', '🔎': 'search', '💎': 'gem', '🏷': 'tag', '📜': 'history', '🧾': 'list', '🎟': 'ticket', '🔭': 'eye', '🥊': 'sticks', '⚔': 'sticks', '🌡': 'bars', '🎲': 'dice',
+    '🔮': 'branch', '🗺': 'route', '🧮': 'gauge', '✍': 'pen', '✏': 'pen', '🧭': 'ranks', '📣': 'speaker', '⚡': 'bolt', '📐': 'pulse', '📏': 'ruler', '📚': 'book', '📖': 'book', '📘': 'book', '📝': 'check', '🏅': 'medal', '🧩': 'sliders', '🪟': 'timeline', '🎁': 'medal', '💰': 'money', '💸': 'money', '💵': 'money',
+    '📅': 'plan', '📆': 'calendar', '🗓': 'days', '🔨': 'gavel', '📡': 'radar', '🌱': 'sprout', '🌍': 'globe', '🧪': 'flask', '🏁': 'flag', '🧱': 'layers', '🏒': 'puck', '👋': 'signpost', '🔔': 'bell', '🗂': 'database', '🔒': 'lock', '🌙': 'moon', '🧊': 'snow', '🥅': 'net', '📱': 'phone', '✉': 'mail', '🔗': 'link',
+    '🖼': 'image', '⬇': 'download', '⚙': 'sliders', '⚠': 'alert', '🗒': 'note', '🧬': 'users', '📤': 'swap', '🔑': 'key', '🎓': 'check', '🪑': 'users', '🏟': 'home', '👀': 'eye', '🤏': 'compare', '🕸': 'branch', '🏋': 'podium', '🔢': 'ranks', '💡': 'info', '⬆': 'up', '💯': 'check', '💥': 'bolt', '👑': 'crown', '📸': 'flag', '🧼': 'net', '🦹': 'key' };
+  ui.em = function (e, cls) { var k = String(e || '').replace(/\uFE0F/g, ''); return EM[k] ? ui.icon(EM[k], cls) : e || ''; };
+
   // ---------------------------------------------------------------- labels
   // what each contract type means (league rules), as hover text on the pill and the team roster's legend
   ui.CT_DESC = { BID: 'won at the auction; the winning bid set the term', RFA1: 're-signed as a restricted free agent', ELC1: 'entry-level contract, $1.5M a season',
@@ -23,8 +139,9 @@
     if (p.wv) sub.push('<span class="pill W" title="On waivers in Fantrax">waivers</span>');
     // a small headshot in front of the name (opts.av === false or DP.state.noAv leaves it out)
     var av = opts.av !== false && !(DP.state && DP.state.noAv) && DP.headshot ? DP.headshot(p, 24) : '';
-    var txt = ui.plink(p) + ui.injBadge(p) + ' <span class="faint small">' + sub.join(' · ') + '</span>';
     var pos = opts.pos ? ui.pos(p) : '';
+    // phones: the position moves from the tag in front to the line under the name (app.css .ph-pos)
+    var txt = ui.plink(p) + ui.injBadge(p) + ' <span class="faint small psub">' + (pos ? '<span class="ph-pos">' + esc(p.fd ? 'F/D' : p.pos) + (sub.length ? ' · ' : '') + '</span>' : '') + sub.join(' · ') + '</span>' + (opts.more ? '<span class="pmore small muted">' + opts.more + '</span>' : '');   // more: a second line under the name, for lists
     return av || pos ? '<span class="pc">' + pos + av + '<span class="pct">' + txt + '</span></span>' : txt;
   };
   // the badge's word alone, for plain-text places (the share image)
@@ -121,7 +238,7 @@
     tipEl.innerHTML = html; tipEl.style.display = 'block';
     var x = e.clientX + 14, y = e.clientY + 14, w = tipEl.offsetWidth, h = tipEl.offsetHeight;
     if (x + w > window.innerWidth - 8) x = e.clientX - w - 14;
-    if (y + h > window.innerHeight - 8) y = e.clientY - h - 14;
+    if (y + h > window.innerHeight - 8 || e.pointerType === 'touch') y = Math.max(8, e.clientY - h - 22);   // over the finger, not under it
     tipEl.style.left = Math.max(4, x) + 'px'; tipEl.style.top = Math.max(4, y) + 'px';
   }
   ui.tipShow = tipShow;
@@ -136,8 +253,11 @@
   });
   document.addEventListener('pointerout', function (e) {
     var t = e.target.closest && e.target.closest('[data-tip]');
+    if (e.pointerType === 'touch') return;   // a tap's values stay up until the next tap or a scroll (they went with the finger)
     if (t && !(e.relatedTarget && t.contains(e.relatedTarget))) ui.tipHide();
   });
+  document.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch' && !(e.target.closest && e.target.closest('[data-tip]'))) ui.tipHide(); });
+  document.addEventListener('scroll', function () { if (tipEl && tipEl.style.display === 'block') ui.tipHide(); }, { passive: true, capture: true });
   document.addEventListener('focusin', function (e) {
     var t = e.target.closest && e.target.closest('[data-tip]');
     if (t) { var r = t.getBoundingClientRect(); tipShow({ clientX: r.right, clientY: r.top }, t.getAttribute('data-tip')); }
@@ -180,7 +300,7 @@
           f.opts.map(function (op) { return '<option value="' + esc(op[0]) + '"' + (op[0] === st.f[i] ? ' selected' : '') + '>' + esc(op[1]) + '</option>'; }).join('') + '</select></label>';
       });
       tools += '<span class="grow"></span>' + (o.extra || '') + '<span class="small muted" data-r="count"></span>';
-      if (o.csv) tools += '<button class="btn sm" data-r="csv" title="Download as CSV">⬇ CSV</button>';
+      if (o.csv) tools += '<button class="btn sm" data-r="csv" title="Download as CSV">' + ui.icon('download') + 'CSV</button>';
       tools += '</div>';
     }
     el.innerHTML = tools + '<div class="tbl-wrap"' + (o.maxH ? ' style="max-height:' + o.maxH + 'px;overflow:auto"' : '') + '><table class="t hasstick' + (o.cls ? ' ' + o.cls : '') + '" id="' + id + '"><thead><tr></tr></thead><tbody></tbody></table></div><div class="tbl-more"></div>';
@@ -232,7 +352,7 @@
       tbody.innerHTML = h;
       more.innerHTML = rows.length > st.shown ? '<button class="btn sm" data-more="page">Show more (' + (rows.length - st.shown) + ' left)</button>' + (rows.length - st.shown > PS && rows.length <= 1500 ? ' <button class="btn sm ghost" data-more="all">Show all ' + rows.length + '</button>' : '') : '';
       // the footnote for greyed WAR cells (ui.warCell): phones can't hover for the reason
-      if (h.indexOf('<sup>†</sup>') >= 0) more.insertAdjacentHTML('beforeend', '<p class="small faint" style="margin:6px 0 0">† Projected for fewer NHL games than a replacement-level regular plays. Season WAR is a total, so the missing games pull it below zero (hover for his WAR over a full share of games at his rates). His dynasty value counts the seasons ahead.</p>');
+      if (h.indexOf('<sup>†</sup>') >= 0) more.insertAdjacentHTML('beforeend', '<p class="u-mts u-mb0 small faint">† Projected for fewer NHL games than a replacement-level regular plays. Season WAR is a total, so the missing games pull it below zero (hover for his WAR over a full share of games at his rates). His dynasty value counts the seasons ahead.</p>');
       var cnt = U.qs('[data-r=count]', el);
       if (cnt) cnt.textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
       ui._tstate[tkey] = { sig: sig, sort: st.sort, desc: st.desc, q: st.q, f: Object.assign({}, st.f), shown: st.shown };

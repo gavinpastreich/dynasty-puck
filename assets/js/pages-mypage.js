@@ -57,7 +57,7 @@
       var opp = g[1] === t ? g[2] : g[1], A = E.baseline[t][wi], B = E.baseline[opp][wi], pr = E.matchupProbs(A, B), ex = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), mc = DP.bestOdds(wi, t);   // the Weekly Preview's number
       var sw = pr.map(function (x, c) { return { c: c, w: x.w }; }).sort(function (a, b) { return Math.abs(a.w - 0.5) - Math.abs(b.w - 0.5); }).slice(0, 4);
       box.innerHTML = '<div class="mw-score">' + U.teamBadge(t) + '<span class="small">vs</span>' + U.teamBadge(opp) + '<span class="small"><b>' + esc(U.teamName(opp)) + '</b> · week ' + (wi + 1) + ' · ' + esc(DP.lockText(wi)) + '</span></div>' +
-        '<p class="small" style="margin:6px 0"><b>' + U.pct(mc.win) + '</b> to win (projected, optimal lineups) · ' + U.fmt(ex, 1) + ' of 15 categories expected</p><p class="small muted" style="margin:0">Swing categories: ' + sw.map(function (s) { return esc(E.CATS[s.c].l) + ' ' + U.pct(s.w); }).join(', ') + '</p>';
+        '<p class="small" style="margin:6px 0"><b>' + U.pct(mc.win) + '</b> to win (projected, optimal lineups) · ' + U.fmt(ex, 1) + ' of 15 categories expected</p><p class="u-m0 small muted">Swing categories: ' + sw.map(function (s) { return esc(E.CATS[s.c].l) + ' ' + U.pct(s.w); }).join(', ') + '</p>';
     } });
   reg('swing', { name: 'Up for grabs', ic: '⚖️', cat: 'week', team: 1, desc: 'The categories in your live matchup that are closest to a coin flip, with the current gap.', link: function () { return '#/live'; },
     render: function (box, o, t) {
@@ -79,7 +79,7 @@
     } });
   reg('lineup', { name: 'Lineup check', ic: '🔒', cat: 'week', team: 1, desc: 'Is the lineup set in Fantrax for the next lock the best one? What to change.', link: function (t) { return '#/team/' + encodeURIComponent(t); },
     render: function (box, o, t) { box.innerHTML = DP.lineupCheckHtml ? DP.lineupCheckHtml(t, true) : ''; } });
-  reg('stakes', { name: 'What this week is worth', ic: '🎯', cat: 'week', ns: [3, 5, 7], n: 5, desc: 'Playoff odds if each team wins or loses this week, the matchups with the most riding on them first.', link: function () { return '#/playoffs'; },
+  reg('stakes', { name: 'What this week is worth', ic: '🎯', cat: 'week', ns: [3, 5, 7], n: 5, desc: 'Playoff odds if each team wins or loses this week, the matchups with the most riding on them first.', link: function () { return '#/race'; },
     render: function (box, o) {
       box.innerHTML = '<p class="small muted">Simulating the season…</p>';
       DP.getSim(function (res) {
@@ -91,15 +91,15 @@
         }));
       });
     } });
-  reg('countdown', { name: 'Countdowns', ic: '⏱️', cat: 'week', desc: 'The next lineup lock, the trade deadline, the playoffs and the end of the regular season.',
+  reg('countdown', { name: 'Countdowns', ic: '⏳', cat: 'week', desc: 'The next lineup lock, the trade deadline, the playoffs and the end of the regular season.',
     render: function (box) {
       var E = E0(), wi = E.lockWeek(), po = E.weeks.filter(function (w) { return w.po; })[0], last = E.weeks.filter(function (w) { return !w.po; }).slice(-1)[0];
       var days = function (d) { var x = Math.ceil((Date.parse(d + 'T12:00:00Z') - E.now().getTime()) / 864e5); return x > 0 ? x + ' day' + (x === 1 ? '' : 's') : x === 0 ? 'today' : 'done'; };
       box.innerHTML = list([
-        li('🔒 Next lineup lock', wi === null ? 'none left' : esc(DP.lockText(wi))),
-        li('⏳ Trade deadline', esc(E.deadlineText ? E.deadlineText() : '')),
-        po ? li('🏆 Playoffs start', esc(dt(po.start)) + ' · ' + days(po.start)) : '',
-        last ? li('🏁 Regular season ends', esc(dt(last.end)) + ' · ' + days(last.end)) : ''
+        li('Next lineup lock', wi === null ? 'none left' : esc(DP.lockText(wi))),
+        li('Trade deadline', esc(E.deadlineText ? E.deadlineText() : '')),
+        po ? li('Playoffs start', esc(dt(po.start)) + ' · ' + days(po.start)) : '',
+        last ? li('Regular season ends', esc(dt(last.end)) + ' · ' + days(last.end)) : ''
       ].filter(Boolean));
     } });
 
@@ -131,7 +131,7 @@
   reg('results', { name: 'Last week\'s results', ic: '🗞️', cat: 'league', desc: 'Every matchup of the last finished week.', link: function () { var lw = lastWeek(); return '#/weekly' + (lw ? '?w=' + lw.n : ''); },
     render: function (box) {
       var lw = lastWeek(); if (!lw) { box.innerHTML = '<p class="small muted">After week 1.</p>'; return; }
-      box.innerHTML = '<p class="small muted" style="margin:0 0 4px">Week ' + lw.n + '</p>' + list(lw.games.map(function (g) {
+      box.innerHTML = '<p class="u-mt0 u-mbs small muted">Week ' + lw.n + '</p>' + list(lw.games.map(function (g) {
         var aw = g.sa.W > g.sa.L, bw = g.sb.W > g.sb.L;
         return li((aw ? '<b>' : '') + U.teamChip(g.a, { link: 1 }) + (aw ? '</b>' : '') + ' <span class="num">' + g.sa.W + '-' + g.sa.L + (g.sa.T ? '-' + g.sa.T : '') + '</span> ' + (bw ? '<b>' : '') + U.teamChip(g.b, { link: 1 }) + (bw ? '</b>' : ''), undefined, (g.a === DP.state.team || g.b === DP.state.team) ? 'mine' : '');
       }));
@@ -192,10 +192,10 @@
       var R = DP.luck ? DP.luck().rows.filter(function (r) { return r.sig && (o.team === '*' || r.p.gm === t); }).sort(function (a, b) { return Math.abs(b.z) - Math.abs(a.z); }) : [];
       box.innerHTML = list(R.slice(0, o.n || 6).map(function (r) { return li(ui.plink(r.p) + ' ' + (r.sig === 'sell' ? '<span class="badge warn">sell high</span>' : '<span class="badge good">buy low</span>'), (r.kind === 'S' ? r.G + ' G on ' + r.S + ' SOG' : U.rate(r.sv) + ' SV%') + ' · ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1)); }), 'No strong signals.');
     } });
-  reg('tracker', { name: 'Players I follow', ic: '👀', cat: 'players', size: 2, desc: 'Any players you pick: value, last 14 days, owner and games this week. Add them under ⚙️.', link: function () { return '#/players'; }, ids: 1,
+  reg('tracker', { name: 'Players I follow', ic: '👀', cat: 'players', size: 2, desc: 'Any players you pick: value, last 14 days, owner and games this week. Add them in its settings.', link: function () { return '#/players'; }, ids: 1,
     render: function (box, o) {
       var E = E0(), ids = (o.ids || []).filter(function (id) { return E.byId[id]; }), wi = Math.max(0, E.nowWeek());
-      if (!ids.length) { box.innerHTML = '<p class="small muted">No players yet. Press ✏️ Edit, then ⚙️ on this widget, and add players by name.</p>'; return; }
+      if (!ids.length) { box.innerHTML = '<p class="small muted">No players yet. Press Edit layout, then Settings on this widget, and add players by name.</p>'; return; }
       box.innerHTML = list(ids.map(function (id) {
         var p = E.byId[id], l = p.l14, g = E.games(p, wi);
         return li(ui.plink(p) + ' <span class="faint small">' + esc(p.nt || '') + ' · ' + esc(p.gm || 'FA') + '</span> ' + (DP.formBadge ? DP.formBadge(p) : '') + (p.inj ? ' ' + ui.injBadge(p) : ''),
@@ -227,7 +227,7 @@
   reg('games', { name: 'Games this week', ic: '🗓️', cat: 'team', team: 1, ns: [6, 10, 23], n: 10, desc: 'NHL games for each player on your active roster in the week being played (fewest first).', link: function () { return '#/schedule'; },
     render: function (box, o, t) {
       var E = E0(), wi = Math.max(0, E.nowWeek()), R = roster(t).filter(function (p) { return p.fs === 'A' || p.fs === 'R'; }).map(function (p) { return { p: p, g: E.games(p, wi).N }; }).sort(function (a, b) { return a.g - b.g || (b.p.WAR || 0) - (a.p.WAR || 0); });
-      box.innerHTML = '<p class="small muted" style="margin:0 0 4px">Week ' + (wi + 1) + ' · ' + E.sum(R.map(function (x) { return x.g; })) + ' games on the active roster (Active + Bench)</p>' + list(R.slice(0, o.n || 10).map(function (x) { return li(ui.pos(x.p) + ui.plink(x.p), '<b class="num">' + x.g + '</b> games'); }));
+      box.innerHTML = '<p class="u-mt0 u-mbs small muted">Week ' + (wi + 1) + ' · ' + E.sum(R.map(function (x) { return x.g; })) + ' games on the active roster (Active + Bench)</p>' + list(R.slice(0, o.n || 10).map(function (x) { return li(ui.pos(x.p) + ui.plink(x.p), '<b class="num">' + x.g + '</b> games'); }));
     } });
   reg('regrets', { name: 'My lineup regrets', ic: '🪑', cat: 'team', team: 1, desc: 'Each week, the bench swap that would have helped most.', link: function (t) { return '#/team/' + encodeURIComponent(t); },
     render: function (box, o, t) {
@@ -254,7 +254,7 @@
   reg('moves', { name: 'Latest adds & drops', ic: '🧾', cat: 'trades', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'The newest adds and drops, for one team or everyone.', link: function () { return '#/moves'; },
     render: function (box, o, t) {
       var E = E0(), M = (DP.league.moves || []).filter(function (m) { return (m.type === 'add' || m.type === 'drop') && (o.team === '*' || m.to === t || m.from === t); }).slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; });
-      box.innerHTML = list(M.slice(0, o.n || 6).map(function (m) { var p = E.byId[m.id]; return li((m.type === 'add' ? '🛒 ' : '🗑️ ') + (p ? ui.plink(p) : esc(m.n)), (o.team === '*' ? esc(m.to || m.from) + ' · ' : '') + esc(U.moveDate(m))); }), 'No moves.');
+      box.innerHTML = list(M.slice(0, o.n || 6).map(function (m) { var p = E.byId[m.id]; return li((m.type === 'add' ? '<span class="good" title="Added">＋</span> ' : '<span class="bad" title="Dropped">−</span> ') + (p ? ui.plink(p) : esc(m.n)), (o.team === '*' ? esc(m.to || m.from) + ' · ' : '') + esc(U.moveDate(m))); }), 'No moves.');
     } });
   reg('partners', { name: 'Trade partners', ic: '🔎', cat: 'trades', team: 1, ns: [3, 5, 8], n: 4, desc: 'The teams whose category strengths fit your needs best.', link: function () { return '#/finder'; },
     render: function (box, o, t) {
@@ -296,9 +296,9 @@
     render: function (box, o) { box.innerHTML = DP.newsHtml ? '<ul class="list-plain small mwnews">' + DP.newsHtml(null, o.n || 3) + '</ul>' : ''; } });
 
   // ------------------------------------------------------------ your own
-  reg('note', { name: 'Notes', ic: '🗒️', cat: 'custom', desc: 'Your own notes: trade ideas, targets, reminders. Edit the text under ⚙️.', text: 1,
-    render: function (box, o) { box.innerHTML = o.text ? '<div class="mw-note">' + esc(o.text).replace(/\n/g, '<br>') + '</div>' : '<p class="small muted">Empty. Press ✏️ Edit, then ⚙️, and write anything.</p>'; } });
-  reg('links', { name: 'Quick links', ic: '🔗', cat: 'custom', desc: 'Buttons for the pages you use most. Pick them under ⚙️.', pages: 1,
+  reg('note', { name: 'Notes', ic: '🗒️', cat: 'custom', desc: 'Your own notes: trade ideas, targets, reminders. Edit the text in its settings.', text: 1,
+    render: function (box, o) { box.innerHTML = o.text ? '<div class="mw-note">' + esc(o.text).replace(/\n/g, '<br>') + '</div>' : '<p class="small muted">Empty. Press Edit layout, then Settings on this widget, and write anything.</p>'; } });
+  reg('links', { name: 'Quick links', ic: '🔗', cat: 'custom', desc: 'Buttons for the pages you use most. Pick them in its settings.', pages: 1,
     render: function (box, o) {
       var all = {}; (DP.NAV || []).forEach(function (g) { g[1].forEach(function (x) { all[x[0]] = x; }); });
       var ks = (o.pages && o.pages.length ? o.pages : ['live', 'team', 'trade', 'pickup']).filter(function (k) { return all[k]; });
@@ -343,22 +343,22 @@
   function teamOf(spec, o) { return o.team && o.team !== '*' ? o.team : DP.state.team || null; }
   function renderWidget(cell, x, i, edit) {
     var spec = W[x.k], o = x.o || {}, t = teamOf(spec, o), body = U.qs('.mw-body', cell);
-    var head = '<span class="mw-ic">' + spec.ic + '</span><span class="mw-name">' + esc(spec.name) + '</span>' + (spec.team && o.team === '*' ? ' <span class="faint small">everyone</span>' : spec.team && o.team && o.team !== DP.state.team ? ' ' + U.teamBadge(o.team) : '');
-    U.qs('.mw-head', cell).innerHTML = head + (edit ? '<span class="mw-ctl"><button class="btn sm ghost" data-mv="-1" title="Move earlier" aria-label="Move earlier">◀</button><button class="btn sm ghost" data-mv="1" title="Move later" aria-label="Move later">▶</button><button class="btn sm ghost" data-sz title="Half or full width" aria-label="Change width">' + (x.s === 2 ? '◧' : '⬌') + '</button><button class="btn sm ghost" data-set title="Settings" aria-label="Settings">⚙️</button><button class="btn sm ghost" data-rm title="Remove" aria-label="Remove">✕</button></span>'
+    var head = '<span class="mw-ic">' + ui.em(spec.ic) + '</span><span class="mw-name">' + esc(spec.name) + '</span>' + (spec.team && o.team === '*' ? ' <span class="faint small">everyone</span>' : spec.team && o.team && o.team !== DP.state.team ? ' ' + U.teamBadge(o.team) : '');
+    U.qs('.mw-head', cell).innerHTML = head + (edit ? '<span class="mw-ctl"><button class="btn sm ghost" data-mv="-1" title="Move earlier" aria-label="Move earlier">◀</button><button class="btn sm ghost" data-mv="1" title="Move later" aria-label="Move later">▶</button><button class="btn sm ghost" data-sz title="Half or full width" aria-label="Change width">' + (x.s === 2 ? '◧' : '⬌') + '</button><button class="btn sm ghost" data-set title="Settings" aria-label="Settings">' + ui.icon('sliders') + '</button><button class="btn sm ghost" data-rm title="Remove" aria-label="Remove">✕</button></span>'
       : (spec.link ? '<a class="small mw-go" href="' + spec.link(t || '') + '">open →</a>' : ''));
-    if (spec.team && !t && !spec.anyTeam) { body.innerHTML = '<p class="small muted">Pick your team (top right), or set a team for this widget under ✏️ Edit → ⚙️.</p>'; return; }
-    if (spec.team && !t && spec.anyTeam && o.team !== '*') { body.innerHTML = '<p class="small muted">Pick your team (top right), or choose "Everyone" for this widget under ✏️ Edit → ⚙️.</p>'; return; }
+    if (spec.team && !t && !spec.anyTeam) { body.innerHTML = '<p class="small muted">Pick your team (top right), or set a team for this widget under Edit layout, then Settings.</p>'; return; }
+    if (spec.team && !t && spec.anyTeam && o.team !== '*') { body.innerHTML = '<p class="small muted">Pick your team (top right), or choose "Everyone" for this widget under Edit layout, then Settings.</p>'; return; }
     try { spec.render(body, o, t); } catch (e) { body.innerHTML = '<p class="small bad">This widget could not load (' + esc(String(e.message).slice(0, 80)) + ').</p>'; if (window.console) console.error(e); }
   }
   function settingsHtml(x) {
     var spec = W[x.k], o = x.o || {}, h = '<div class="mw-set">';
     if (spec.team) h += '<label>Team <select data-o="team"><option value="">My team</option>' + (spec.anyTeam ? '<option value="*"' + (o.team === '*' ? ' selected' : '') + '>Everyone</option>' : '') + U.teamOptions(o.team && o.team !== '*' ? o.team : '') + '</select></label>';
     if (spec.ns) h += '<label>Show <select data-o="n">' + spec.ns.map(function (n) { return '<option value="' + n + '"' + ((o.n || spec.n) === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>';
-    if (spec.text) h += '<label style="flex-basis:100%">Text <textarea data-o="text" rows="4" maxlength="2000" style="width:100%">' + esc(o.text || '') + '</textarea></label>';
-    if (spec.ids) h += '<div style="flex-basis:100%"><label>Add a player <input data-pfind list="mw-plist" placeholder="Type a name…" autocomplete="off"></label> <button class="btn sm" data-padd>Add</button><datalist id="mw-plist">' + DP.E.P.filter(function (p) { return p.r || p.gm; }).map(function (p) { return '<option value="' + esc(p.n) + '">'; }).join('') + '</datalist><div class="small" style="margin-top:6px">' + (o.ids || []).map(function (id) { var p = DP.E.byId[id]; return p ? '<span class="mw-pill">' + esc(p.n) + ' <button class="btn sm ghost" data-pdel="' + esc(id) + '" aria-label="Remove ' + esc(p.n) + '">✕</button></span>' : ''; }).join('') + '</div></div>';
+    if (spec.text) h += '<label class="u-full">Text <textarea data-o="text" rows="4" maxlength="2000" class="u-full">' + esc(o.text || '') + '</textarea></label>';
+    if (spec.ids) h += '<div class="u-full"><label>Add a player <input data-pfind list="mw-plist" placeholder="Type a name…" autocomplete="off"></label> <button class="btn sm" data-padd>Add</button><datalist id="mw-plist">' + DP.E.P.filter(function (p) { return p.r || p.gm; }).map(function (p) { return '<option value="' + esc(p.n) + '">'; }).join('') + '</datalist><div class="u-mts small">' + (o.ids || []).map(function (id) { var p = DP.E.byId[id]; return p ? '<span class="mw-pill">' + esc(p.n) + ' <button class="btn sm ghost" data-pdel="' + esc(id) + '" aria-label="Remove ' + esc(p.n) + '">✕</button></span>' : ''; }).join('') + '</div></div>';
     if (spec.pages) {
       var sel = o.pages || [];
-      h += '<div class="mw-pages" style="flex-basis:100%">' + (DP.NAV || []).map(function (g) { return g[1].map(function (p) { return '<label class="small"><input type="checkbox" data-pg="' + esc(p[0]) + '"' + (sel.indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + p[1] + ' ' + esc(p[2]) + '</label>'; }).join(''); }).join('') + '</div>';
+      h += '<div class="u-full mw-pages">' + (DP.NAV || []).map(function (g) { return g[1].map(function (p) { return '<label class="small"><input type="checkbox" data-pg="' + esc(p[0]) + '"' + (sel.indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + p[1] + ' ' + esc(p[2]) + '</label>'; }).join(''); }).join('') + '</div>';
     }
     if (!spec.team && !spec.ns && !spec.text && !spec.ids && !spec.pages) h += '<span class="small muted">Nothing to set for this widget.</span>';
     return h + '<button class="btn sm" data-done>Done</button></div>';
@@ -368,17 +368,17 @@
     title: 'My Page',
     render: function (el, hsh) {
       var shared = hsh.q.l ? DP.decodeLayout(hsh.q.l) : null, edit = hsh.q.edit === '1' && !shared, L = shared || DP.myLayout(), hasOwn = !!U.store.get(KEY, null);
-      var h = '<div class="page-head"><h1>🛠️ My Page</h1><p class="sub">Build your own page: pick the widgets you want, in the order you want, at the size you want. It\'s kept on this device; the share link copies it to another phone or to a leaguemate.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('mypage') + 'My Page</h1><p class="sub">Build your own page: pick the widgets you want, in the order you want, at the size you want. It\'s kept on this device; the share link copies it to another phone or to a leaguemate.</p></div>';
       if (shared) h += '<div class="callout info"><b>A shared layout</b> with ' + shared.w.length + ' widget' + (shared.w.length === 1 ? '' : 's') + ' (shown below). <button class="btn sm" id="mp-use">Use it as my page</button> <a class="btn sm ghost" href="#/mypage">' + (hasOwn ? 'Back to mine' : 'No thanks') + '</a>' + (hasOwn ? ' <span class="small muted">Using it replaces your current layout.</span>' : '') + '</div>';
-      else h += '<div class="controls mp-bar"><button class="btn sm' + (edit ? ' on' : '') + '" id="mp-edit">' + (edit ? '✓ Done editing' : '✏️ Edit layout') + '</button><button class="btn sm" id="mp-add">＋ Add widgets</button><button class="btn sm" id="mp-share">🔗 Copy share link</button><label class="small">Start from <select id="mp-preset"><option value="">a preset…</option>' + Object.keys(PRESETS).map(function (k) { return '<option value="' + k + '">' + esc(PRESETS[k].name) + '</option>'; }).join('') + '</select></label><label class="small" title="When you open the site without a page in the link, it opens on My Page instead of the Dashboard (this device)"><input type="checkbox" id="mp-start"' + (U.store.get('startPage', '') === 'mypage' ? ' checked' : '') + '> Open the site on My Page</label></div>';
+      else h += '<div class="controls mp-bar"><button class="btn sm' + (edit ? ' on' : '') + '" id="mp-edit">' + (edit ? '✓ Done editing' : ui.icon('pen') + 'Edit layout') + '</button><button class="btn sm" id="mp-add">＋ Add widgets</button><button class="btn sm" id="mp-share">' + ui.icon('link') + 'Copy share link</button><label class="small">Start from <select id="mp-preset"><option value="">a preset…</option>' + Object.keys(PRESETS).map(function (k) { return '<option value="' + k + '">' + esc(PRESETS[k].name) + '</option>'; }).join('') + '</select></label><label class="small" title="When you open the site without a page in the link, it opens on My Page instead of the Dashboard (this device)"><input type="checkbox" id="mp-start"' + (U.store.get('startPage', '') === 'mypage' ? ' checked' : '') + '> Open the site on My Page</label></div>';
       h += '<div id="mp-gal" hidden></div><div class="mp-grid' + (edit ? ' editing' : '') + '" id="mp-grid">' + L.w.map(function (x, i) { return '<div class="card mw' + (x.s === 2 ? ' wide' : '') + '" data-i="' + i + '"><div class="mw-head"></div><div class="mw-setbox" hidden></div><div class="mw-body"></div></div>'; }).join('') + '</div>';
       if (!L.w.length) h += '<div class="callout">Your page is empty. Press <b>＋ Add widgets</b> or pick a preset.</div>';
       if (!shared && DP.favs && DP.tabRoutes) {
         var fv = DP.favs(), tr = DP.tabRoutes(), opts = function (sel) { return (DP.NAV || []).map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (p) { return '<option value="' + esc(p[0]) + '"' + (p[0] === sel ? ' selected' : '') + '>' + p[1] + ' ' + esc(p[2]) + '</option>'; }).join('') + '</optgroup>'; }).join(''); };
-        h += '<details class="card mp-cust" style="margin-top:14px"><summary><b>⚙️ Customize the site</b> <span class="small muted">favorites in the menu, the phone tab bar, what tapping a player does</span></summary>' +
-          '<h3 class="small" style="margin-top:10px">★ Favorites</h3><p class="small muted">Pinned at the top of the menu. You can also tap the ☆ next to any page in the menu.</p><div class="mw-pages">' + (DP.NAV || []).map(function (g) { return g[1].map(function (p) { return '<label class="small"><input type="checkbox" data-favpick="' + esc(p[0]) + '"' + (fv.indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + p[1] + ' ' + esc(p[2]) + '</label>'; }).join(''); }).join('') + '</div>' +
-          '<h3 class="small" style="margin-top:12px">📱 Phone tab bar</h3><p class="small muted">The four pages in the bar at the bottom of the screen on a phone (the last button always opens the menu).</p><div class="mp-tabs">' + tr.map(function (r, i) { return '<label class="small">' + (i + 1) + ' <select data-tab="' + i + '">' + opts(r) + '</select></label>'; }).join('') + '<button class="btn sm ghost" id="mp-tabreset">Reset</button></div>' +
-          (DP.quickSettingsHtml ? '<h3 class="small" style="margin-top:12px">👤 Player names</h3>' + DP.quickSettingsHtml() : '') + '</details>';
+        h += '<details class="u-mt card mp-cust"><summary><b>' + ui.icon('sliders') + ' Customize the site</b> <span class="small muted">favorites in the menu, the phone tab bar, what tapping a player does</span></summary>' +
+          '<h3 class="u-mts small">Favorites</h3><p class="small muted">Pinned at the top of the menu. You can also tap the ☆ next to any page in the menu.</p><div class="mw-pages">' + (DP.NAV || []).map(function (g) { return g[1].map(function (p) { return '<label class="small"><input type="checkbox" data-favpick="' + esc(p[0]) + '"' + (fv.indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + p[1] + ' ' + esc(p[2]) + '</label>'; }).join(''); }).join('') + '</div>' +
+          '<h3 class="u-mt small">Phone tab bar</h3><p class="small muted">The four pages in the bar at the bottom of the screen on a phone (the last button always opens the menu).</p><div class="mp-tabs">' + tr.map(function (r, i) { return '<label class="small">' + (i + 1) + ' <select data-tab="' + i + '">' + opts(r) + '</select></label>'; }).join('') + '<button class="btn sm ghost" id="mp-tabreset">Reset</button></div>' +
+          (DP.quickSettingsHtml ? '<h3 class="u-mt small">Player names</h3>' + DP.quickSettingsHtml() : '') + '</details>';
       }
       el.innerHTML = h;
       var grid = U.qs('#mp-grid', el);
@@ -399,9 +399,9 @@
       U.qs('#mp-add', el).addEventListener('click', function () {
         var gal = U.qs('#mp-gal', el); if (!gal.hidden) { gal.hidden = true; return; }
         gal.hidden = false;
-        gal.innerHTML = '<div class="card"><h2>＋ Add widgets <button class="btn sm ghost" style="margin-left:auto" id="mp-galx">Close</button></h2><div class="hint">Each one is a small view of something the site already works out. Add as many as you like; you can move, resize and set them up after.</div>' + CATS.map(function (c) {
+        gal.innerHTML = '<div class="card"><h2>＋ Add widgets <button class="u-right btn sm ghost" id="mp-galx">Close</button></h2><div class="hint">Each one is a small view of something the site already works out. Add as many as you like; you can move, resize and set them up after.</div>' + CATS.map(function (c) {
           var ks = ORDER.filter(function (k) { return W[k].cat === c[0]; }); if (!ks.length) return '';
-          return '<h3 class="small">' + esc(c[1]) + '</h3><div class="mp-gal">' + ks.map(function (k) { var n = L.w.filter(function (x) { return x.k === k; }).length; return '<button class="mp-wg" data-add="' + k + '"><span class="mw-ic">' + W[k].ic + '</span><span><b>' + esc(W[k].name) + '</b>' + (n ? ' <span class="badge good">on your page</span>' : '') + '<span class="small muted">' + esc(W[k].desc) + '</span></span></button>'; }).join('') + '</div>';
+          return '<h3 class="small">' + esc(c[1]) + '</h3><div class="mp-gal">' + ks.map(function (k) { var n = L.w.filter(function (x) { return x.k === k; }).length; return '<button class="mp-wg" data-add="' + k + '"><span class="mw-ic">' + ui.em(W[k].ic) + '</span><span><b>' + esc(W[k].name) + '</b>' + (n ? ' <span class="badge good">on your page</span>' : '') + '<span class="small muted">' + esc(W[k].desc) + '</span></span></button>'; }).join('') + '</div>';
         }).join('') + '</div>';
         U.qs('#mp-galx', gal).addEventListener('click', function () { gal.hidden = true; });
         U.qsa('[data-add]', gal).forEach(function (b) { b.addEventListener('click', function () { L.w.push({ k: b.dataset.add, s: W[b.dataset.add].size, o: {} }); save(L); U.toast(W[b.dataset.add].name + ' added at the bottom'); reload(edit ? { edit: '1' } : {}); }); });

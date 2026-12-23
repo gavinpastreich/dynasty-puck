@@ -121,7 +121,9 @@ if (PART) (async () => {
   }
 
   // ---- Trade Finder: both modes produce ranked results with an Open link into the machine
-  await go('finder', 2500);
+  await go('finder', 6000);
+  ok(await page.evaluate(() => document.querySelectorAll('.deal').length >= 1 || /No deal of this size/.test((document.querySelector('#ds-out') || {}).innerText || '')), 'finder: the best deals across the league');
+  await go('finder?mode=give', 2500);
   ok(await q('#f-t tbody tr') >= 1, 'finder give: results'); // how many deals exist depends on the player and that night's values
   const href = await page.evaluate(() => (document.querySelector('#f-t a.btn') || {}).getAttribute && document.querySelector('#f-t a.btn').getAttribute('href'));
   await page.goto(URL + href.replace(/^#\//, '')); await page.waitForTimeout(1500);
@@ -309,7 +311,9 @@ if (PART) (async () => {
   ok(await page.evaluate(() => !DP.values || !DP.values.odds || [...document.querySelectorAll('#st-table th')].some((t) => /Odds, 30 days/.test(t.innerText)) && document.querySelectorAll('#st-table tbody svg.spark').length === DP.E.teams.length), 'standings: 30-day odds trend for every team');
   await go('playoffs', 4500);
   ok(await page.evaluate(() => !DP.values || !DP.values.odds || document.querySelectorAll('#po-hist svg g.bl').length === DP.E.teams.length), 'playoff picture: odds through the season');
-  ok(await page.evaluate(() => { const r = document.querySelectorAll('#po-stakes tbody tr').length; return r === 0 ? /No regular-season week/.test(document.querySelector('#po-stakes').innerText) : r === DP.E.teams.length; }), "playoff picture: this week's stakes for every team");
+  await go('race', 5000);
+  ok(await page.evaluate(() => document.querySelectorAll('#rc-line tbody tr').length === DP.E.teams.length || /regular season is over|starts with the first/.test(document.querySelector('#main').innerText)), 'playoff race: every team around the line');
+  ok(await page.evaluate(() => { const r = document.querySelectorAll('#po-stakes tbody tr').length; return r === 0 ? /No regular-season week/.test(document.querySelector('#po-stakes').innerText) : r === DP.E.teams.length; }), "playoff race: this week's stakes for every team");
   await page.evaluate(() => { location.hash = '#/preview?w=' + (DP.E.lockWeek() + 1); }); await page.waitForTimeout(6000);
   ok(await page.evaluate(() => { const t = (document.querySelector('#pv-text') || {}).value || ''; return /Playoff odds at stake|preview/.test(t); }), 'weekly preview: stakes in the text');
   // waiver watch: shown for the week being set, matches the Free Agents "on the rise" signal (only when someone qualifies)

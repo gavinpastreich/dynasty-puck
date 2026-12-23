@@ -45,16 +45,17 @@ function score(leagueSrc, prospectsSrc, pinNow, simN, engineSrc) {
   // the season simulation as of that night (today's engine): playoff and title odds per team
   const odds = {};
   if (simN !== 0) try { (simN ? E.simSeason({ n: simN }) : E.baseSim()).forEach((r) => { odds[r.t] = [Math.round(r.po * 1000) / 1000, Math.round(r.champ * 1000) / 1000]; }); } catch (e) { /* a night the sim can't run: no odds */ }
-  // the model's call for the next lineup lock (Model Scorecard): every matchup of that week as the Weekly Matchup page
-  // would show it that night (optimal lineups, injured players benched): win and tie chance, expected categories
+  // the model's call for the next lineup lock (Model Scorecard): every matchup of that week as the site showed it that
+  // night (optimal lineups, injured players benched, the pages' own draw: DP.bestWeekSim in pages-season.js, 3,000 weeks
+  // seeded by the week and the game's place in it): win and tie chance, expected categories
   let call = null;
   try {
     const lw = E.lockWeek(), n = lw === null ? 0 : lw + 1, games = ctx.DP.meta.h2h.filter((g) => g[0] === n);
     if (games.length) {
       const r3 = (x) => Math.round(x * 1000) / 1000;
-      call = { n, d: built.slice(0, 10), t: built, g: games.map((g) => {
+      call = { n, d: built.slice(0, 10), t: built, g: games.map((g, gi) => {
         const A = E.teamWeek(E.rosters[g[1]], lw, { injuries: true }), B = E.teamWeek(E.rosters[g[2]], lw, { injuries: true });
-        const pr = E.matchupProbs(A, B), mc = E.simWeek(A, B, 6000, lw * 31 + 7), ex = E.sum(pr.map((x) => x.w + x.t / 2));
+        const pr = E.matchupProbs(A, B), mc = E.simWeek(A, B, 3000, n * 97 + gi), ex = E.sum(pr.map((x) => x.w + x.t / 2));
         // [a, b, a wins, tie, a's expected cats, b's]: b's is not 15 - a's when both can miss the goalie minimum
         const exB = E.flipProbs ? E.sum(E.flipProbs(pr).map((x) => x.w + x.t / 2)) : E.NC - ex;
         return [g[1], g[2], r3(mc.win), r3(mc.tie), r2(ex), r2(exB)];

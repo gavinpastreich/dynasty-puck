@@ -19,7 +19,7 @@
       var A = E.catVec(E.baseline[t][wi]), B = opp ? E.catVec(E.baseline[opp][wi]) : null, z = 1.2816;
       var f = function (c, v) { return c === 12 ? U.fmt(v, 2) : c === 13 ? U.rate(Math.min(1, v)) : U.fmt(Math.max(0, v), 0); };
       var rng = function (cv, c) { var m = cv.mu[c], s = Math.sqrt(Math.max(0, cv.va[c])); return f(c, m - z * s) + '–' + f(c, m + z * s); };
-      box.innerHTML = '<p class="small muted" style="margin:0 0 6px">Week ' + (wi + 1) + (opp ? ' vs ' + esc(U.teamName(opp)) : '') + ' · projected, optimal lineups · goalie categories assume the goalie minimum is met</p><div class="tbl-wrap"><table class="t small"><thead><tr><th>Cat</th><th class="num">' + esc(U.teamAbbr(t)) + ' expected</th><th class="num">range</th>' + (B ? '<th class="num">' + esc(U.teamAbbr(opp)) + ' expected</th><th class="num">range</th>' : '') + '</tr></thead><tbody>' +
+      box.innerHTML = '<p class="u-mt0 u-mbs small muted">Week ' + (wi + 1) + (opp ? ' vs ' + esc(U.teamName(opp)) : '') + ' · projected, optimal lineups · goalie categories assume the goalie minimum is met</p><div class="tbl-wrap"><table class="t small"><thead><tr><th>Cat</th><th class="num">' + esc(U.teamAbbr(t)) + ' expected</th><th class="num">range</th>' + (B ? '<th class="num">' + esc(U.teamAbbr(opp)) + ' expected</th><th class="num">range</th>' : '') + '</tr></thead><tbody>' +
         E.CATS.map(function (cat, c) { return '<tr><td><b>' + esc(cat.l) + '</b></td><td class="num">' + f(c, A.mu[c]) + '</td><td class="num muted">' + rng(A, c) + '</td>' + (B ? '<td class="num">' + f(c, B.mu[c]) + '</td><td class="num muted">' + rng(B, c) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>';
     } });
   reg('upcoming', { name: 'Next four opponents', ic: '📆', cat: 'week', team: 1, desc: 'Your next four matchups with the projected chance to win each.', link: function () { return '#/matchup'; },
@@ -54,7 +54,7 @@
   reg('topassets', { name: 'My most valuable assets', ic: '💎', cat: 'team', team: 1, ns: [5, 8, 12], n: 6, desc: 'Your players and picks by dynasty value, with the 30-day trend.', link: function () { return '#/values'; },
     render: function (box, o, t) {
       var E = DP.E, P = H.roster(t).map(function (p) { return { p: p, v: p.DV || 0 }; }).concat(E.picksOf(t).map(function (pk) { return { pk: pk, v: E.pickValue(pk) }; })).sort(function (a, b) { return b.v - a.v; }).slice(0, o.n || 6);
-      box.innerHTML = H.list(P.map(function (x) { return H.li(x.p ? ui.plink(x.p) + ' <span data-vt="' + esc(x.p.id) + '"></span>' : '🎟️ ' + esc(E.pickLabel(x.pk)) + ' pick', '<b class="num">' + U.fmt(x.v, 1) + '</b>'); }));
+      box.innerHTML = H.list(P.map(function (x) { return H.li(x.p ? ui.plink(x.p) + ' <span data-vt="' + esc(x.p.id) + '"></span>' : esc(E.pickLabel(x.pk)) + ' pick', '<b class="num">' + U.fmt(x.v, 1) + '</b>'); }));
       if (DP.fillValueTrends) DP.fillValueTrends(box);
     } });
   reg('trophies', { name: 'Trophy case', ic: '🏅', cat: 'team', team: 1, desc: 'The badges your team has earned this season (perfect weeks, streaks, records, heists...).', link: function () { return '#/trophies'; },
@@ -85,7 +85,7 @@
       if (DP.tradePairs) { var N = DP.tradePairs(); if (N.pairs[0]) facts.push(U.teamName(N.pairs[0].a) + ' and ' + U.teamName(N.pairs[0].b) + ' have traded ' + N.pairs[0].n + ' times since 2025-26, more than any other pair.'); }
       if (!facts.length) { box.innerHTML = '<p class="small muted">After week 1.</p>'; return; }
       var f = facts[Math.floor(Math.random() * facts.length)];
-      box.innerHTML = '<p style="margin:0">' + esc(f) + '</p><p class="small muted" style="margin:6px 0 0">' + facts.length + ' facts in the hat. Reload for another.</p>';
+      box.innerHTML = '<p class="u-m0">' + esc(f) + '</p><p class="u-mts u-mb0 small muted">' + facts.length + ' facts in the hat. Reload for another.</p>';
     } });
   reg('gmin', { name: 'Goalie minimum watch', ic: '🥅', cat: 'week', desc: 'Teams below the 2-start goalie minimum this week and the starts they have left.', link: function () { return '#/live'; },
     render: function (box) {

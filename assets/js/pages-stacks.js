@@ -32,18 +32,18 @@
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, all = hsh.q.all === '1', S = DP.stacksData(all), mx = 0;
       S.clubs.forEach(function (C) { Object.keys(C.by).forEach(function (t) { mx = Math.max(mx, C.by[t].war); }); });
-      var h = '<div class="page-head"><h1>🧱 NHL Team Stacks</h1><p class="sub">Which fantasy teams depend on which NHL clubs: players on each team\'s ' + (all ? 'whole roster' : 'active roster (Active + Bench)') + ' by NHL club, shaded by their projected ' + DP.sy(0) + ' WAR, with each club\'s games this week and next. A light schedule week, a slump or a goalie change at one club hits these rosters together.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('stacks') + 'NHL Team Stacks</h1><p class="sub">Which fantasy teams depend on which NHL clubs: players on each team\'s ' + (all ? 'whole roster' : 'active roster (Active + Bench)') + ' by NHL club, shaded by their projected ' + DP.sy(0) + ' WAR, with each club\'s games this week and next. A light schedule week, a slump or a goalie change at one club hits these rosters together.</p></div>';
       h += '<div class="controls"><div class="seg"><button data-all="0" class="' + (all ? '' : 'on') + '">Active roster</button><button data-all="1" class="' + (all ? 'on' : '') + '">Whole roster (incl. minors, IR)</button></div></div>';
       // every team's exposure
       h += '<div class="card"><h2>Biggest exposures</h2><div class="hint">Each team\'s club with the largest share of its projected WAR, and how many clubs its roster spans.</div><div class="tbl-wrap"><table class="t small"><thead><tr><th>Team</th><th>Top club</th><th class="num">Players</th><th class="num">Share of WAR</th><th>Next two</th><th class="num">Clubs</th></tr></thead><tbody>' +
         E.teams.slice().sort(function (a, b) { return ((S.team[b].top[0] || {}).share || 0) - ((S.team[a].top[0] || {}).share || 0); }).map(function (t) {
           var T = S.team[t], a = T.top[0];
-          return '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { link: 1 }) + '</td><td><b>' + (a ? esc(a.c) : '–') + '</b></td><td class="num">' + (a ? a.n : '') + '</td><td class="num">' + (a ? U.pct(a.share) : '') + '</td><td class="small muted">' + T.top.slice(1, 3).map(function (x) { return esc(x.c) + ' ' + U.pct(x.share); }).join(', ') + '</td><td class="num">' + T.clubs + '</td></tr>';
+          return '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { link: 1 }) + '</td><td><b>' + (a ? esc(a.c) : '–') + '</b></td><td class="num">' + (a ? a.n : '') + '</td><td class="num">' + (a ? U.pct(a.share) : '') + '</td><td class="nw small muted">' + T.top.slice(1, 3).map(function (x) { return esc(x.c) + ' ' + U.pct(x.share); }).join(', ') + '</td><td class="num">' + T.clubs + '</td></tr>';
         }).join('') + '</tbody></table></div></div>';
       // the grid
       var teams = E.teams.slice();
       if (me) teams = [me].concat(teams.filter(function (t) { return t !== me; }));
-      h += '<div class="card flush" style="margin-top:14px"><h2 style="padding:12px 12px 0">Club by team</h2><div class="hint" style="padding:0 12px">Number = players; darker = more projected WAR. GP = the club\'s games in week ' + (S.wi + 1) + (S.wn !== null ? ' and week ' + (S.wn + 1) : '') + '. Hover a cell for the names.</div><div class="tbl-wrap"><table class="t small stk"><thead><tr><th>Club</th><th class="num" title="Games this week">GP</th>' + (S.wn !== null && S.wn !== S.wi ? '<th class="num" title="Games next week">next</th>' : '') + '<th class="num">Owned</th>' +
+      h += '<div class="u-mt card flush"><h2 class="u-pad u-padt">Club by team</h2><div class="u-pad hint">Number = players; darker = more projected WAR. GP = the club\'s games in week ' + (S.wi + 1) + (S.wn !== null ? ' and week ' + (S.wn + 1) : '') + '. Point at or tap a cell for the names.</div><div class="tbl-wrap"><table class="t small stk"><thead><tr><th>Club</th><th class="num" title="Games this week">GP</th>' + (S.wn !== null && S.wn !== S.wi ? '<th class="num" title="Games next week">next</th>' : '') + '<th class="num">Owned</th>' +
         teams.map(function (t) { return '<th class="stk-t' + (t === me ? ' mine' : '') + '" title="' + esc(U.teamName(t)) + '">' + U.teamBadge(t) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         S.clubs.map(function (C) {
           return '<tr><td><b>' + esc(C.c) + '</b></td><td class="num">' + (C.g0 === null ? '–' : C.g0) + '</td>' + (S.wn !== null && S.wn !== S.wi ? '<td class="num' + (C.g1 >= 4 ? ' good' : C.g1 !== null && C.g1 <= 2 ? ' bad' : '') + '">' + (C.g1 === null ? '–' : C.g1) + '</td>' : '') + '<td class="num">' + C.n + '</td>' +
@@ -55,7 +55,7 @@
         }).join('') + '</tbody></table></div></div>';
       if (me) {
         var T = S.team[me];
-        h += '<div class="card" style="margin-top:14px"><h2>' + U.teamBadge(me) + ' Your clubs</h2><div class="hint">Every NHL club on your ' + (all ? 'roster' : 'active roster') + ', by share of your projected WAR, with its games this week and next.</div><ul class="list-plain mwlist">' + T.top.map(function (x) {
+        h += '<div class="u-mt card"><h2>' + U.teamBadge(me) + ' Your clubs</h2><div class="hint">Every NHL club on your ' + (all ? 'roster' : 'active roster') + ', by share of your projected WAR, with its games this week and next.</div><ul class="list-plain mwlist">' + T.top.map(function (x) {
           var C = S.clubs.filter(function (c) { return c.c === x.c; })[0];
           return '<li><span class="mw-l"><b>' + esc(x.c) + '</b> <span class="small muted">' + esc(C.by[me].ps.map(function (p) { return p.n; }).join(', ')) + '</span></span><span class="mw-r small">' + U.pct(x.share) + ' of WAR · ' + (C.g0 === null ? '–' : C.g0) + ' GP' + (C.g1 !== null && S.wn !== S.wi ? ' / ' + C.g1 + ' next' : '') + '</span></li>';
         }).join('') + '</ul></div>';

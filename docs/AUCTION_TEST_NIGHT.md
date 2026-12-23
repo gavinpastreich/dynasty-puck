@@ -1,0 +1,61 @@
+# Trying the auction room with people (free, about 10 minutes to set up)
+
+A **test auction** is the real room with quick clocks. It says "Test auction. Nothing here counts." on every page, the
+computer plays every team nobody has signed in to (so two or three people are enough), and you can start it over with one tap.
+You don't need to rent anything for it.
+
+## Pick one way to run it
+
+**A. In your browser, nothing to install (GitHub Codespaces).** Works from any computer. It uses the free hours in your GitHub
+account (120 core hours a month on the free plan, which is 60 hours on the smallest machine, the one it offers first).
+
+1. Open <https://codespaces.new/gavinpastreich/dynasty-puck/tree/claude/happy-lamport-cxojhx> and press **Create codespace**.
+2. Wait 2 or 3 minutes. At the bottom, a window called Terminal prints a link. That's the setup link.
+3. When you're finished: <https://github.com/codespaces>, the "…" next to it, **Delete** (a forgotten one stops by itself, but it
+   keeps using storage).
+
+**B. On your own computer.** You need [Node 22 or newer](https://nodejs.org) and Cloudflare's free `cloudflared` program (no account):
+
+- Windows: `winget install --id Cloudflare.cloudflared`
+- Mac: `brew install cloudflared`
+
+Then, in this project's folder: `node tools/auction-server/test-night.js`. It prints the setup link. The computer has to stay on and
+awake, with that window open. On a laptop, turn off sleep for the evening.
+
+## Then
+
+1. **Open the setup link** (it's only for you: it holds the setup key). Everything is filled in: 8 players up at once, 3 minutes each,
+   at least 45 seconds left after a bid. Press **Create the auction**.
+2. Press **Copy a message for the group chat** and send it. It has the link and every team's password. (For the real auction each manager
+   gets their own password, privately.) Keep the commissioner's password for yourself: **Copy all** or **Download** has it.
+3. When people are in, **Commissioner → Start the auction now**.
+4. To bid yourself: open the link on your phone and sign in as your team, or unlock the commissioner tools with your commissioner password
+   once you're signed in as your team.
+
+## During the test
+
+- Everyone has a **🧪 Things to try** list on the Room page. It ticks itself as things happen: put a player up, set a private max, get
+  outbid, bid too much, lock the phone and come back, and so on. Yours has a few extra: pause, change the clocks, undo a bid.
+- **Report a problem** is at the top of every auction page. The reports come to your **Commissioner** page ("Problems reported"), with the
+  page, the time and the kind of phone. **Copy all**, and paste them to Claude.
+- **Start the test over** (Commissioner, "This test") puts every player and budget back and keeps the passwords. Good for trying other
+  settings: turns instead of tokens, one player at a time, other clocks.
+- Someone who signs in to a team the computer was playing takes it over as it stands: its players and money. The computer's private maxes are gone.
+
+An hour is plenty: 10 minutes to sign in and look around, 30 to bid, 10 for a second round with other settings.
+
+## Good to know
+
+- **The address changes each time you start it.** The test itself is kept (the folder `auction-test`), so send the new link it prints;
+  the passwords stay the same.
+- These free addresses come with no promise that they stay up, and a computer that sleeps stops the auction for everybody. That's fine for an
+  evening, and why the real auction needs an always-on server ([AUCTION_ROOM.md](AUCTION_ROOM.md), "Hosting").
+- Alerts with the room closed work in a test too (🔔 Alerts, "Send a test"). On an iPhone the site has to be on the Home Screen first; the room
+  says how.
+- A test and the real auction are separate from the start: a test can't be turned into the real one, and the computer never plays
+  in the real one.
+
+What was checked here: the whole evening in a browser against the computer's teams
+(`tools/test/auction_testnight_browser_check.js`), the server's side and the starter with a stand-in for `cloudflared`
+(`tools/test/check_auction_testnight.js`). **Not yet tried:** the real `cloudflared` address and a real Codespace. Try it alone once before you
+invite people.

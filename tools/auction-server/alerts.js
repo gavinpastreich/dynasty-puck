@@ -78,7 +78,7 @@ function make(o) {
   // ---------------------------------------------------------------- what changed: compared with the last look
   let prev = null;
   function snap(X) {
-    return { id: X.id, v: X.v, status: X.status, paused: !!X.paused, turn: X.turn && X.order ? X.order[X.turn.i] || null : null,
+    return { id: X.id, v: X.v, status: X.status, mode: X.settings.nomMode, paused: !!X.paused, turn: X.turn && X.order ? X.order[X.turn.i] || null : null,
       lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), seq: X.seq, done: new Map(X.done.map((d) => [d.id + ':' + d.soldAt, { by: d.ret || d.void ? null : d.by, pid: d.pid }])), tok: Object.assign({}, X.tok) };
   }
   function reset() { prev = S() ? snap(S()) : null; }
@@ -87,6 +87,7 @@ function make(o) {
     const lead = L.by === t, at = fm(L.bid) + ', ends ' + when(L.ends);
     if (form === 'max') return lead ? { ic: '🤖', t: pn(L.pid) + ' is up: your max bid leads at ' + at } : { ic: '⚠️', t: pn(L.pid) + ' is up and your max bid doesn\'t lead: ' + nm(L.by) + ' is at ' + at };
     if (form === 'want') return { ic: '★', t: pn(L.pid) + ' (on your list) is up for bids: ' + (lead ? 'you lead at ' : nm(L.by) + ' leads at ') + at };
+    if (form === 'q') return { ic: '📋', t: pn(L.pid) + ', next in your queue, is up for bids: ' + (lead ? 'you lead at ' : nm(L.by) + ' leads at ') + at };
     return { ic: '⚠️', t: 'Outbid on ' + pn(L.pid) + ': ' + nm(L.by) + ' leads at ' + at };
   }
   function scan() {
@@ -102,7 +103,7 @@ function make(o) {
     cur.lots.forEach((c, id) => {
       const p = P.lots.get(id), L = X.lots.find((x) => x.id === id);
       if (!p) {
-        if (L.q && inLeague(L.nomBy)) ev.push([L.nomBy, 'turn', { k: 'q:' + id, ic: '📋', t: pn(c.pid) + ', next in your queue, is up for bids: ' + (c.by === L.nomBy ? 'you lead at ' : nm(c.by) + ' leads at ') + fm(c.bid) + ', ends ' + when(L.ends) }]);
+        if (L.q && inLeague(L.nomBy)) ev.push([L.nomBy, 'turn', Object.assign({ k: 'q:' + id, lot: id, form: 'q' }, lotText('q', L.nomBy, L))]);
         // put up: the hometown team, and every team that had set a max on him before
         const ht = o.A.htdTeam(X, c.pid);
         if (inLeague(ht) && ht !== L.nomBy) ev.push([ht, 'home', { k: 'home:' + id, ic: '🏠', t: pn(c.pid) + ' is up for bids, and you have his hometown discount (you pay ' + (X.settings.htdPct || 10) + '% less than your bid). ' + (c.by === ht ? 'You lead at ' : nm(c.by) + ' leads at ') + fm(c.bid) + ', ends ' + when(L.ends) }]);
@@ -144,6 +145,11 @@ function make(o) {
         if (a === 0 && b > 0) ev.push([x.t, 'turn', { k: 'tok', form: 'tok', ic: '🎯', t: 'You can put a player up again (' + b + ' nomination' + (b === 1 ? '' : 's') + ')' }]);
       });
     }
+    // turns gone: a queue that waited for its team's turn to run out puts nobody up any more, and the team may be counting on it
+    if (P.mode === 'turns' && cur.mode === 'tokens' && cur.status !== 'done') X.teams.forEach((x) => {
+      const q = o.A.queue(X, x.t);
+      if (q && q.on === 'late' && q.items.length) ev.push([x.t, 'turn', { k: 'late', form: 'late', ic: '📋', t: 'Nominations aren\'t by turns any more, so your queue (set for "only if my turn runs out") puts nobody up. Open the room and choose again under Nomination queue' }]);
+    });
     const all = (it) => X.teams.forEach((x) => ev.push([x.t, 'room', Object.assign({}, it)]));
     if (cur.status === 'live' && P.status === 'setup') all({ k: 'room', ic: '🔨', t: 'The auction is open: players can be put up and bid on' });
     if (cur.status === 'done' && P.status !== 'done') all({ k: 'room', ic: '🏁', t: 'The auction is over' });
@@ -203,7 +209,7 @@ function make(o) {
     const X = S(); if (!X) return null;
     if (it.lot) {
       const L = X.lots.find((l) => l.id === it.lot);
-      // an outbid fixed since is left out; a max or list alert is said as it stands
+      // an outbid fixed since is left out; a max, list or queue alert is said as it stands
       if (L) return (it.form || 'out') === 'out' && L.by === t ? null : Object.assign({}, it, lotText(it.form || 'out', t, L));
       const d = X.done.filter((y) => y.id === it.lot && !y.ret && !y.void).pop();
       if (!d || d.by === t) return null;
@@ -211,6 +217,7 @@ function make(o) {
     }
     if (it.kind === 'calls') return X.status === 'setup' && toMake(X, t) ? it : null;
     if (it.form === 'tok') return X.status === 'live' && (X.tok[t] || 0) > 0 ? it : null;   // used already: nothing to say
+    if (it.form === 'late') { const q = o.A.queue(X, t); return X.settings.nomMode === 'tokens' && q && q.on === 'late' && q.items.length ? it : null; }   // chosen again already
     if (it.kind === 'turn') return X.turn && X.order[X.turn.i] === t && X.status === 'live' ? it : null;
     return it;
   }

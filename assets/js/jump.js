@@ -69,7 +69,7 @@
   };
   function pages() {
     var out = [], W = DP.PAGE_WORDS || {};
-    (DP.NAV || []).forEach(function (g) { g[1].forEach(function (it) { out.push(item({ kind: 'page', key: 'page:' + it[0], route: it[0], icon: it[1], label: it[2], sub: g[0] }, it[2], g[0] + ' ' + (W[it[0]] || '') + ' ' + (MORE[it[0]] || ''))); }); });
+    (DP.NAV || []).forEach(function (g) { g[1].forEach(function (it) { out.push(item({ kind: 'page', key: 'page:' + it[0], route: it[0], icon: ui.icon(it[0]) || it[1], label: it[2], sub: g[0] }, it[2], g[0] + ' ' + (W[it[0]] || '') + ' ' + (MORE[it[0]] || ''))); }); });
     return out;
   }
   function teams() { return DP.meta.gms.map(function (g) { return item({ kind: 'team', key: 'team:' + g.code, code: g.code, label: g.name, sub: g.code }, g.name + ' ' + g.code + ' ' + (U.teamAbbr ? U.teamAbbr(g.code) : ''), 'team hub roster'); }); }
@@ -84,17 +84,17 @@
   var light = function () { return document.documentElement.dataset.theme === 'light'; };
   function actions() {
     var r = DP._navCur, pi = DP.pageInfo && DP.pageInfo(r), fav = pi && DP.favs().indexOf(r) >= 0, mode = DP.quickMode ? DP.quickMode() : null, url = (DP.league.fantrax || {}).url, A = [];
-    var add = function (id, ic, label, more, run, sub) { A.push(item({ kind: 'act', key: 'act:' + id, icon: ic, label: label, run: run, sub: sub || '' }, label, more)); };
-    add('team', '🧢', DP.state.team ? 'Switch team' : 'Pick your team', 'switch change my team pick choose select other', function () { DP.openPicker(); }, DP.state.team ? 'now ' + U.teamName(DP.state.team) : '');
-    add('theme', '◐', light() ? 'Dark mode' : 'Light mode', 'dark light mode theme night day colors black white', function () { U.qs('#themebtn').click(); });
-    if (DP.cmp && DP.cmp.length) add('cmpclear', '⚖️', 'Clear the compare list', 'empty reset compare', function () { DP.cmp = []; U.store.set('cmp', DP.cmp); U.toast('Compare list cleared'); if (r === 'compare') DP.render(); }, DP.cmp.length + ' in it');
-    if (pi) add('fav', '★', (fav ? 'Remove this page from favorites' : 'Add this page to favorites'), 'pin star bookmark favorite unpin', function () { var f = DP.favs(), i = f.indexOf(r); if (i >= 0) f.splice(i, 1); else f.push(r); DP.setFavs(f); U.toast(i >= 0 ? 'Removed from favorites' : 'Pinned to Favorites at the top of the menu'); }, pi[2]);
-    add('link', '🔗', 'Copy a link to this page', 'share url address send', function () { U.copy(location.href, 'Link copied'); });
-    if (DP.live && DP.live.start) add('sync', '↻', 'Sync rosters with Fantrax now', 'refresh update reload live', function () { DP.live.start(true); });
-    if (mode) add('quick', '👤', mode === 'panel' ? 'Turn the player quick view off' : 'Turn the player quick view on', 'panel popup player names tap card setting', function () { U.store.set('quick', mode === 'panel' ? 'card' : 'panel'); U.toast(mode === 'panel' ? 'Names open the full card again' : 'Names open the quick view'); });
-    add('custom', '⚙️', 'Customize the site', 'settings preferences options tab bar favorites start page player names', function () { DP.go('mypage'); var n = 0, t = setInterval(function () { var d = U.qs('.mp-cust'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } if (d || ++n > 40) clearInterval(t); }, 60); });
-    if (url) add('fantrax', '↗', 'Open the league on Fantrax', 'fantrax website set lineup', function () { window.open(url, '_blank', 'noopener'); });
-    add('guide', '📘', 'Open the league guide (PDF)', 'manual handbook help print', function () { window.open('assets/Dynasty-Puck-HQ-Guide.pdf', '_blank', 'noopener'); });
+    var add = function (id, ic, label, more, run, sub) { A.push(item({ kind: 'act', key: 'act:' + id, icon: ui.icon(ic), label: label, run: run, sub: sub || '' }, label, more)); };
+    add('team', 'jersey', DP.state.team ? 'Switch team' : 'Pick your team', 'switch change my team pick choose select other', function () { DP.openPicker(); }, DP.state.team ? 'now ' + U.teamName(DP.state.team) : '');
+    add('theme', light() ? 'moon' : 'sun', light() ? 'Dark mode' : 'Light mode', 'dark light mode theme night day colors black white', function () { U.qs('#themebtn').click(); });
+    if (DP.cmp && DP.cmp.length) add('cmpclear', 'compare', 'Clear the compare list', 'empty reset compare', function () { DP.cmp = []; U.store.set('cmp', DP.cmp); U.toast('Compare list cleared'); if (r === 'compare') DP.render(); }, DP.cmp.length + ' in it');
+    if (pi) add('fav', 'star', (fav ? 'Remove this page from favorites' : 'Add this page to favorites'), 'pin star bookmark favorite unpin', function () { var f = DP.favs(), i = f.indexOf(r); if (i >= 0) f.splice(i, 1); else f.push(r); DP.setFavs(f); U.toast(i >= 0 ? 'Removed from favorites' : 'Pinned to Favorites at the top of the menu'); }, pi[2]);
+    add('link', 'link', 'Copy a link to this page', 'share url address send', function () { U.copy(location.href, 'Link copied'); });
+    if (DP.live && DP.live.start) add('sync', 'refresh', 'Sync rosters with Fantrax now', 'refresh update reload live', function () { DP.live.start(true); });
+    if (mode) add('quick', 'users', mode === 'panel' ? 'Turn the player quick view off' : 'Turn the player quick view on', 'panel popup player names tap card setting', function () { U.store.set('quick', mode === 'panel' ? 'card' : 'panel'); U.toast(mode === 'panel' ? 'Names open the full card again' : 'Names open the quick view'); });
+    add('custom', 'sliders', 'Customize the site', 'settings preferences options tab bar favorites start page player names', function () { DP.go('mypage'); var n = 0, t = setInterval(function () { var d = U.qs('.mp-cust'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } if (d || ++n > 40) clearInterval(t); }, 60); });
+    if (url) add('fantrax', 'screen', 'Open the league on Fantrax', 'fantrax website set lineup', function () { window.open(url, '_blank', 'noopener'); });
+    add('guide', 'book', 'Open the league guide (PDF)', 'manual handbook help print', function () { window.open('assets/Dynasty-Puck-HQ-Guide.pdf', '_blank', 'noopener'); });
     return A;
   }
   var top = function (ws, L, n, fuzzy) { return L.map(function (x) { return [rate(ws, x, fuzzy), x]; }).filter(function (r) { return r[0] !== null; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n); };
@@ -102,19 +102,19 @@
   // "compare makar and hughes", "trade for makar", "watch celebrini", "switch to colganites"
   function orders(q) {
     var out = [], m = /^\s*(compare|trade(?:\s+for|\s+away)?|get|acquire|sell|shop|watch|unwatch|star|switch(?:\s+team)?(?:\s+to)?|change(?:\s+team)?(?:\s+to)?)\s+(\S.*)$/i.exec(q); if (!m) return out;
-    var v = m[1].toLowerCase().split(/\s+/)[0], rest = m[2], put = function (id, ic, label, sub, run) { out.push({ kind: 'act', key: null, icon: ic, label: label, sub: sub, run: run, s: -1.5 + out.length * 0.01 }); };
-    if (v === 'switch' || v === 'change') { if (!norm(rest).replace(/\b(my|the|to|team|teams|a|different|another)\b/g, '').trim()) return out; top(ask(rest), teams(), 3).forEach(function (r) { var c = r[1].code; if (c !== DP.state.team) put('to', '🧢', 'Switch to ' + r[1].label, 'your team', function () { DP.setTeam(c); U.toast('Your team is now ' + U.teamName(c)); }); }); return out; }
+    var v = m[1].toLowerCase().split(/\s+/)[0], rest = m[2], put = function (id, ic, label, sub, run) { out.push({ kind: 'act', key: null, icon: ui.icon(ic), label: label, sub: sub, run: run, s: -1.5 + out.length * 0.01 }); };
+    if (v === 'switch' || v === 'change') { if (!norm(rest).replace(/\b(my|the|to|team|teams|a|different|another)\b/g, '').trim()) return out; top(ask(rest), teams(), 3).forEach(function (r) { var c = r[1].code; if (c !== DP.state.team) put('to', 'jersey', 'Switch to ' + r[1].label, 'your team', function () { DP.setTeam(c); U.toast('Your team is now ' + U.teamName(c)); }); }); return out; }
     if (v === 'compare') {
       var ps = rest.split(/\s+(?:vs\.?|versus|and|with|to)\s+|\s*[,&+\/]\s*/i).filter(Boolean).slice(0, 4).map(function (t) { return person(t); });
-      if (ps.length > 1) { if (ps.every(function (a) { return a.length; })) { var L = ps.map(function (a) { return a[0]; }); put('cmp', '⚖️', 'Compare ' + L.map(function (p) { return p.n; }).join(' and '), 'side by side', function () { DP.go('compare', null, { ids: L.map(function (p) { return p.id; }).join(',') }); }); } return out; }
-      (ps[0] || []).forEach(function (p) { put('cmp', '⚖️', 'Add ' + p.n + ' to Compare', p.t || '', function () { if (DP.cmp.indexOf(p.id) < 0) DP.cmp.push(p.id); if (DP.cmp.length > 4) DP.cmp.shift(); U.store.set('cmp', DP.cmp); if (DP._navCur === 'compare' && !U.parseHash().q.ids) DP.render(); else DP.go('compare'); }); });
+      if (ps.length > 1) { if (ps.every(function (a) { return a.length; })) { var L = ps.map(function (a) { return a[0]; }); put('cmp', 'compare', 'Compare ' + L.map(function (p) { return p.n; }).join(' and '), 'side by side', function () { DP.go('compare', null, { ids: L.map(function (p) { return p.id; }).join(',') }); }); } return out; }
+      (ps[0] || []).forEach(function (p) { put('cmp', 'compare', 'Add ' + p.n + ' to Compare', p.t || '', function () { if (DP.cmp.indexOf(p.id) < 0) DP.cmp.push(p.id); if (DP.cmp.length > 4) DP.cmp.shift(); U.store.set('cmp', DP.cmp); if (DP._navCur === 'compare' && !U.parseHash().q.ids) DP.render(); else DP.go('compare'); }); });
       return out;
     }
     person(rest).forEach(function (p) {
-      if (/watch|star/.test(v)) { if (DP.watch && DP.watchKey) { var on = DP.watch.has(DP.watchKey(p)); if (v === 'unwatch' && !on) return; put('watch', on ? '★' : '☆', (on ? 'Stop watching ' : 'Watch ') + p.n, p.t || '', function () { DP.watch.toggle(DP.watchKey(p)); U.toast(on ? 'Removed from your watchlist' : 'Added to your watchlist (Prospect Radar → Watchlist)'); if (DP._navCur === 'radar') DP.render(); }); } return; }
+      if (/watch|star/.test(v)) { if (DP.watch && DP.watchKey) { var on = DP.watch.has(DP.watchKey(p)); if (v === 'unwatch' && !on) return; put('watch', 'star', (on ? 'Stop watching ' : 'Watch ') + p.n, p.t || '', function () { DP.watch.toggle(DP.watchKey(p)); U.toast(on ? 'Removed from your watchlist' : 'Added to your watchlist (Prospect Radar → Watchlist)'); if (DP._navCur === 'radar') DP.render(); }); } return; }
       if (!p.gm) return;
-      if (p.gm === DP.state.team) put('trade', '🔁', 'Trade away ' + p.n, 'Trade Finder', function () { DP.go('finder', null, { mode: 'give', p: p.id }); });
-      else if (!/sell|shop/.test(v)) put('trade', '🔁', 'Trade for ' + p.n, U.teamName(p.gm), function () { DP.go('trade', null, { p: p.id }); });
+      if (p.gm === DP.state.team) put('trade', 'swap', 'Trade away ' + p.n, 'Trade Finder', function () { DP.go('finder', null, { mode: 'give', p: p.id }); });
+      else if (!/sell|shop/.test(v)) put('trade', 'swap', 'Trade for ' + p.n, U.teamName(p.gm), function () { DP.go('trade', null, { p: p.id }); });
     });
     return out;
   }
@@ -160,9 +160,9 @@
     inp.setAttribute('aria-label', 'Search or jump to a page, player, team or action'); inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-expanded', 'false'); inp.setAttribute('aria-controls', 'gresults'); inp.setAttribute('aria-autocomplete', 'list');
     ['autocorrect', 'autocapitalize'].forEach(function (a) { inp.setAttribute(a, 'off'); }); inp.setAttribute('spellcheck', 'false'); box.setAttribute('aria-label', 'Results');
     function row(x, i) {
-      var h = '<button type="button" role="option" tabindex="-1" id="gopt' + i + '" data-i="' + i + '" aria-selected="' + (i === hl) + '" class="' + (i === hl ? 'hl' : '') + '">', end = function (s) { return '<span style="margin-left:auto" class="small muted">' + s + '</span></button>'; };
-      if (x.kind === 'player') return h + ui.pos(x.p) + '<span>' + esc(x.p.n) + ' <span class="faint small">' + esc(x.p.t || '') + '</span></span><span style="margin-left:auto" class="small">' + (x.p.gm ? U.teamLabel(x.p.gm) : '<span class="muted">FA</span>') + '</span></button>';
-      if (x.kind === 'team') return h + '<span class="pos" aria-hidden="true">🧢</span><span>' + esc(x.label) + ' <span class="faint small">' + esc(x.sub) + '</span></span>' + end('Team Hub');
+      var h = '<button type="button" role="option" tabindex="-1" id="gopt' + i + '" data-i="' + i + '" aria-selected="' + (i === hl) + '" class="' + (i === hl ? 'hl' : '') + '">', end = function (s) { return '<span class="u-right small muted">' + s + '</span></button>'; };
+      if (x.kind === 'player') return h + ui.pos(x.p) + '<span>' + esc(x.p.n) + ' <span class="faint small">' + esc(x.p.t || '') + '</span></span><span class="u-right small">' + (x.p.gm ? U.teamLabel(x.p.gm) : '<span class="muted">FA</span>') + '</span></button>';
+      if (x.kind === 'team') return h + '<span class="pos" aria-hidden="true">' + ui.icon('jersey') + '</span><span>' + esc(x.label) + ' <span class="faint small">' + esc(x.sub) + '</span></span>' + end('Team Hub');
       return h + '<span class="pos" aria-hidden="true">' + x.icon + '</span><span>' + esc(x.label) + '</span>' + end(esc(x.sub));
     }
     function shut() { box.classList.remove('open'); inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
@@ -176,7 +176,7 @@
       if (!typed && !list.length) { shut(); return; }
       hl = typed && list.length ? 0 : -1;   // the first result is what Enter opens
       list.forEach(function (x, i) { var g = x.grp || HEAD[x.kind]; if (g !== last) { h += '<div class="shead" role="presentation">' + g + '</div>'; last = g; } h += row(x, i); });
-      box.innerHTML = h || '<div class="small muted" role="status" style="padding:10px">Nothing found. Try a player, a team or a page name.</div>';
+      box.innerHTML = h || '<div class="u-pad u-padt u-padb small muted" role="status">Nothing found. Try a player, a team or a page name.</div>';
       box.scrollTop = 0; box.classList.add('open'); inp.setAttribute('aria-expanded', 'true'); mark();
     }
     function pick(x, ev) {
@@ -205,6 +205,10 @@
     box.addEventListener('mousedown', function (e) { e.preventDefault(); });   // the field keeps the focus (on a phone the results sit in its overlay)
     box.addEventListener('click', function (e) { var b = e.target.closest('button[data-i]'); if (b) pick(list[+b.dataset.i]); });
     document.addEventListener('click', function (e) { if (!e.target.closest('.search')) shut(); });
+    // the list closes when the page changes under it (the phone's back swipe) and when Tab leaves the box: left open on a
+    // phone it hung off the right edge and the whole page scrolled sideways
+    window.addEventListener('hashchange', shut);
+    box.parentNode.addEventListener('focusout', function (e) { if (e.relatedTarget && !e.relatedTarget.closest('.search')) shut(); });
     document.addEventListener('keydown', function (e) {
       var a = document.activeElement, field = a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); open(); }

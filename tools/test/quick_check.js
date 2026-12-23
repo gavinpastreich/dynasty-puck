@@ -132,11 +132,11 @@ PARTS.view = async (open) => {
       const v = document.createElement('div'), f = document.createElement('div'); v.innerHTML = DP.quickHtml(p); f.innerHTML = DP.playerHtml(p, true);
       const eq = (w, a, b) => { if (a !== b) bad.push(p.n + ' ' + w + ': "' + a + '" / page "' + b + '"'); };
       const head = tx(f.querySelector('.phead')), T = {}; f.querySelectorAll('.stats .stat').forEach((s) => { T[tx(s.querySelector('.l'))] = [tx(s.querySelector('.v')), tx(s.querySelector('.d'))]; });
-      const sub = tx(v.querySelector('.qv-h .muted')); sub.split(' · ').forEach((x) => { if (head.indexOf(x) < 0 && x !== 'No NHL team') bad.push(p.n + ' header: ' + x); });
+      const sub = tx(v.querySelector('.phead .muted')); sub.split(' · ').forEach((x) => { if (head.indexOf(x) < 0 && x !== 'No NHL team') bad.push(p.n + ' header: ' + x); });
       if (p.gm && (head.indexOf(U.teamName(p.gm)) < 0 || head.indexOf(tx(v.querySelector('.qv-c b:not(.tn)')) || '$') < 0)) bad.push(p.n + ': owner or salary');
-      v.querySelectorAll('.qv-t').forEach((t) => { const l = tx(t.querySelector('.l')), val = tx(t.querySelector('.v')), d = tx(t.querySelector('.d')), P = T[l === 'Career NHL games' ? 'Career NHL GP' : l]; if (!P) { bad.push(p.n + ': no tile ' + l); return; } eq(l, val, P[0]); if (/overall|among/.test(d) && P[1].indexOf(d) < 0) bad.push(p.n + ' ' + l + ': "' + d + '" / page "' + P[1] + '"'); });
+      v.querySelectorAll('.stats .stat').forEach((t) => { const l = tx(t.querySelector('.l')), val = tx(t.querySelector('.v')), d = tx(t.querySelector('.d')), P = T[l === 'Career NHL games' ? 'Career NHL GP' : l]; if (!P) { bad.push(p.n + ': no tile ' + l); return; } eq(l, val, P[0]); if (/overall|among/.test(d) && P[1].indexOf(d) < 0) bad.push(p.n + ' ' + l + ': "' + d + '" / page "' + P[1] + '"'); });
       const S = {}; if (p.ytd) f.querySelectorAll('table.pstat tbody tr').forEach((r) => { S[tx(r.cells[0])] = tx(r.cells[2]); });
-      const cells = [...v.querySelectorAll('.qv-s dl > div')].map((c) => [tx(c.querySelector('dt')), tx(c.querySelector('dd'))]);
+      const cells = [...v.querySelectorAll('.qv-s > div')].map((c) => [tx(c.querySelector('dt')), tx(c.querySelector('dd'))]);
       if (p.ytd) { cells.forEach((c) => eq(c[0], c[1], S[c[0]])); if (cells.length < (p.G ? 5 : 11)) bad.push(p.n + ': short season line'); }
       else if (cells.length) { const row = [...f.querySelectorAll('.p-career table tr')].map((r) => [...r.cells].map(tx)).find((r) => r[0] === DP.sy(0) && cells[0][1] === r[3]); if (!row) bad.push(p.n + ': club line not on the page'); }
       const by = (root, re) => tx([...root.querySelectorAll('p, .pc-next')].find((x) => re.test(tx(x))));
@@ -244,7 +244,7 @@ PARTS.jump = async (open) => {
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForTimeout(250); s = await st(); ok(s.modal && !s.open && s.hash === '#/standings', 'jump: Enter on a player opens the quick view', s);
   await page.keyboard.press('Control+k'); await page.waitForTimeout(200); s = await st(); ok(!s.modal && s.open && s.foc === 'gsearch' && s.heads[0] === 'Recently opened' && /Hughes/.test(s.txt), 'jump: Ctrl+K closes the panel first; the player is under "Recently opened"', s);
   await page.keyboard.type('punt'); await page.keyboard.press('Enter'); await page.waitForTimeout(500); s = await st(); ok(s.hash === '#/punt', 'jump: Enter opens a page', s.hash);
-  await page.reload(); await page.waitForSelector('.page-head'); await page.keyboard.press('/'); await page.waitForTimeout(150); s = await st(); ok(/^\s*Recently opened\s+🎯?[^]*Punt Planner[^]*Hughes/i.test(s.txt), 'jump: recents are kept, newest first', s.txt.slice(0, 120));
+  await page.reload(); await page.waitForSelector('.page-head'); await page.keyboard.press('/'); await page.waitForTimeout(150); s = await st(); ok(/^\s*Recently opened\s+Punt Planner[^]*Hughes/i.test(s.txt), 'jump: recents are kept, newest first', s.txt.slice(0, 120));
   // the field itself: "/" typed in it (or in any other field) is a letter
   await page.keyboard.type('a/b'); ok(await page.evaluate(() => document.querySelector('#gsearch').value === 'a/b'), 'jump: "/" typed in a field stays a letter');
   // actions
@@ -258,6 +258,11 @@ PARTS.jump = async (open) => {
   await act('customize the site'); ok(await page.evaluate(() => { const d = document.querySelector('.mp-cust'); return !!d && d.open; }), 'jump: customize opens the settings on My Page');
   await act('turn the player quick view off'); ok(await page.evaluate(() => DP.quickMode() === 'card'), 'jump: turn the quick view off');
 
+  // left open, the list hung off the edge of a phone: it closes when Tab leaves the box and when the page changes under it
+  await page.keyboard.press('Escape'); await page.focus('#gsearch'); await page.keyboard.type('makar'); await page.waitForTimeout(150); const open1 = (await st()).open;
+  await page.keyboard.press('Tab'); await page.waitForTimeout(100); const tab = (await st()).open;
+  await page.focus('#gsearch'); await page.waitForTimeout(150); const open2 = (await st()).open;
+  await page.evaluate(() => { location.hash = '#/moves'; }); await page.waitForTimeout(400); s = await st(); ok(open1 && !tab && open2 && !s.open, 'jump: the list closes when Tab leaves the box and when the page changes', [open1, tab, open2, s.open]);
   // phone: the box says what it is, a tap opens the overlay, a tap on a result
   page = await open(PHONE, 'ROO');
   await page.goto(URL + 'standings'); await page.waitForSelector('.page-head');

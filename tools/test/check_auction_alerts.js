@@ -356,10 +356,19 @@ function setupDoc() {
   ok(bodies('calls', k0).length === 1 && /2 contract calls to make by/.test(bodies('calls', k0)[0]) && to('calls', k0)[0].msg.url === '#/auction-calls', 'inside the last day, a team with calls left is told, once: ' + bodies('calls', k0).join(' / '));
   ok(!to('allmade', k0).length, '... and a team that made its calls isn\'t');
   ok((await act(roo4, { type: 'queue', on: 'now', items: [{ pid: 'p5' }] })).ok, 'a player queued before the start');
+  m0 = mails.length; await al(roo4, { email: 'roo.manager@example.com' }); await until(() => mails.length > m0);
+  await al(roo4, { code: (/: (\d{6})/.exec(textOf(mails[m0])) || [])[1] }); await sleep(400); m0 = mails.length;
   k0 = got.length;
   await act(su3.token, { type: 'cm.start', force: 1 });
   await until(() => bodies('calls', k0).some((x) => /next in your queue/.test(x)));
   ok(bodies('calls', k0).some((x) => /Player 5, next in your queue, is up for bids: you lead at \$1\.0M/.test(x)) && !bodies('allmade', k0).some((x) => /queue/.test(x)), 'its queue puts him up with the room closed, and only that team hears it was a queue');
+  await until(() => mails.slice(m0).some((m) => /queue/.test(textOf(m))), 8000);
+  ok(mails.slice(m0).some((m) => /Player 5, next in your queue, is up for bids: you lead at \$1\.0M/.test(textOf(m))), '... and by email too');
+  // the league goes from turns to nominations: a queue that waited for its team's turn to run out puts nobody up, and that team hears it
+  await act(su3.token, { type: 'cm.settings', patch: { nomMode: 'turns' } }); await act(roo4, { type: 'queue', on: 'late', items: [{ pid: 'p9' }] }); await act(tg4, { type: 'queue', on: 'now', items: [] }); await sleep(300);
+  k0 = got.length; await act(su3.token, { type: 'cm.settings', patch: { nomMode: 'tokens' } });
+  await until(() => bodies('calls', k0).some((x) => /aren't by turns any more/.test(x))); await sleep(300);
+  ok(bodies('calls', k0).some((x) => /your queue \(set for "only if my turn runs out"\) puts nobody up/.test(x)) && !bodies('allmade', k0).some((x) => /by turns/.test(x)), 'a queue that waited for its turn to run out: its team is told when there are no more turns');
   // ---- an alerts.json that can't be read: kept aside, never written over
   await kill();
   fs.writeFileSync(path.join(DIR, 'alerts.json'), '{"teams": {"ROO": {"web": [');
