@@ -1,13 +1,13 @@
 # Work summary: what Claude has done on Dynasty Puck
 
 **Period:** Sep 26 – Dec 23, 2026, in one long working session, with breaks.
-**Last updated:** Dec 23, 2026, 12:11 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 404 on `main` (the live site) and 645 more that are only on the staging branch
+**Last updated:** Dec 23, 2026, 14:21 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 407 on `main` (the live site) and 732 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## Morning report: Wednesday, December 23
 
-*Last updated at 6:11 AM Central on the 23rd. The run is still going, and this page is updated as work finishes.*
+*Last updated at 8:21 AM Central on the 23rd. The run is still going, and this page is updated as work finishes.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
 prospects did the day before, every morning from December 27 to January 6. It's finished and on staging, and I'd say yes. Everything else can wait.
@@ -19,7 +19,8 @@ yet, and I can't test the free public address from here.
 - *Two evenings were played here* with made-up managers: a full auction with 14 of them, then one with people who had only your invitation. They stumbled over 38 things, all fixed. In the
   full one, every dollar, roster spot and contract year matched a separate count.
 - *How long yours would take* (simulated): about a week with today's settings, 3 to 4 days with a 12-hour clock, 2 hours as a live night.
-- *A fresh reviewer read all of its code* and found 13 rare faults, such as a corrected sale that could take a team further over its cap. All are fixed.
+- *A fresh reviewer read all of its code* and found 13 rare faults, such as a corrected sale that could take a team further over its cap. Then 16,000 random auctions found two more. All are fixed.
+- *New:* your auction plan prints on one page, with your prices, the best players left at each position, and room to write who went where.
 - *One rule I changed:* a $1.0M win with a hometown discount costs $0.9M, because that's what Doughty and Podkolzin cost last summer. The other settings are on
   [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.
 
@@ -33,12 +34,18 @@ It waits for your yes too. HQ's odds held up: when it said 75%, the favorite won
 
 - **[Try a lineup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup?view=try):** move players in and out, free agents too, and watch your chance to win change.
 - **[The season so far, in pictures](https://gavinpastreich.github.io/dynasty-puck/staging/#/records?view=review):** every card saves as a picture for the group chat.
+- **[A trade in short](https://gavinpastreich.github.io/dynasty-puck/staging/#/trade):** one line per team saying whether the deal helps and why. **Keep a deal** you're
+  still talking about, and it says later what the deal is worth now and whether it can still be made.
+- **[Standings with this week's score](https://gavinpastreich.github.io/dynasty-puck/staging/#/standings)** added, so Sunday night shows where you are before Fantrax files the week.
 - **Your order:** "Arrange this page" at the foot of the Dashboard and the Team Hub moves or hides cards. A star keeps any tab or filtered table.
 - **[The league rules](https://gavinpastreich.github.io/dynasty-puck/staging/#/rules)** as twelve short cards. Type "hometown discount" or "WAR" in the search box to find what it means.
 - **The first visit on a phone:** all 14 teams on one screen to pick from, then a two-minute tour before anything else.
 - **Faster:** on a slow phone the first visit takes about 6 seconds. The live site takes almost 9.
-- **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the bottom of every page writes a message for the group chat with the page, the date and the device in it.
-- The rest is under "What's new" on the Dashboard.
+- **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the foot of every page writes a message for the group chat, with the page and device in it.
+- **It knows the time of year:** at the deadline, in the playoffs and in the summer, pages say what's next instead of going quiet.
+- **Next season won't erase this one.** Until now the records, the playoffs and the season's story would have been gone once 2027-28 was set. The site now files a
+  finished season by itself, and the Record Book will show the champions and the best weeks of all time. If you know how 2025-26 ended, it can be typed in.
+- **Smaller things:** shorter pages on a phone, a link for every trade, blue and red in place of green and red if you need it. The rest is under "What's new" on the Dashboard.
 
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right. Ten smaller
 things weren't and are fixed: wrong dates on injuries and pickups, cap space rounded up, and a Trade History card that had been empty since November, among others. This morning one more: the **Pickup Planner** counted too few roster spots for 8 of the 14 teams, so its "Cap
@@ -47,8 +54,10 @@ after" was up to $3.9M too high. The weekly email and phone alerts now say team 
 **6. The failed-run emails are over.** The nightly has passed since December 22, and the staging checks no longer send emails. You'd still get one if the nightly itself
 fails or holds back bad data, because then the live site is out of date.
 
-**Being done now:** a week on the new site, day by day, as one manager on one phone; the slow tests once more on everything together; the last World Juniors rosters
-as they come out.
+**To announce it,** there are two pictures for the group chat: [the new site](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/NEW_SITE_FOR_THE_CHAT.png) and
+[the auction test night](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/TEST_NIGHT_FOR_THE_CHAT.png).
+
+**Still to come:** the last four World Juniors rosters (USA, Finland, Germany and Latvia), as they're announced.
 
 **Two questions that can wait:**
 
@@ -1220,7 +1229,7 @@ Staging only, 34:
 
 ### Wed Dec 23, 2026
 
-Live site (`main`), 68:
+Live site (`main`), 71:
 
 - Fantrax: the pause after an HTTP 429 holds for player ids and ADP too
 - Nightly: Fantrax rosters for another week than the one asked for aren't used
@@ -1290,8 +1299,11 @@ Live site (`main`), 68:
 - Pickup Planner: count every roster spot a pickup needs, and the cap after it
 - Morning report and overnight plan brought up to date
 - World Juniors: Switzerland's final 25, everything else rechecked December 23
+- Alerts and the weekly email: team names instead of codes, dates as words, each player once
+- Work summary: the morning report of December 23
+- Work summary: morning report for December 23, 8:30 AM Central
 
-Staging only, 437:
+Staging only, 524:
 
 - Auction room: move a team straight to a place in the nomination order, reverse it or shuffle it; a full team counts 0 nominations
 - Auction room: "Bring in HQ's changes" shows every budget and open spot it moves, before and after; Resign/Drop tick boxes read
@@ -1719,14 +1731,101 @@ Staging only, 437:
 - Offline check: Safari's engine reports a file that isn't saved as a page error; the page itself is checked
 - Contract calls from a sheet: say so when the sheet's prices aren't this auction's
 - Morning report: the review of the auction's code, the RFA prices question, alerts
+- Lineup check: no call-up to a full roster for a wash
+- What needs me today: an IR move and a goalie change said as one thing to do
 - Back finds the Team Hub as it was again; undoing a bid can't take a team further over its cap
 - Plan: section 15, and where the night stands at noon
+- Playoff Race on a phone: "over Kalamazoo Kangaroo" no longer runs into the next column
+- A week whose games are all played says who won, not "100% to win"
+- Injury line and badge: the date in words ("Dec 21"), not 2026-12-21
+- Live player lines: an injured starter without a game has his injury badge, not the "playing right now" dot
+- World Juniors line: "1 of your prospects was", "1 point"
+- Home: "6 of your starting skaters have a game" goes once the night's games are over
+- Trade Machine: a counteroffer that costs the giver the deal says so
+- Weekly Matchup: opened during a week, it says who this week is against and where its score is
+- Header search: on a narrow phone or with large text the box says "Find", not half of "Jump to…"
+- Home at 200% text: long team names on the scoreboard cards wrap instead of being cut
+- Weekly Matchup with the largest text on a small phone: category bars get the row, the totals go under them
 - Auction checks: five minutes of new random auctions with each push, and wait for the server on a busy machine
 - Team Hub live odds move by themselves, charts fill their card, plain words on Data & Updates
+- Report cards, power rankings and My Page: the lineup weighing a week at a time, not 0.13 s in one go
 - Offseason Planner: all seven seasons fit on an ordinary laptop
+- Rules, Pickup Planner: the call-up rule as it now is
 - Checks: the 200% text test only where the browser lets a test change its text size
 - Somebody new, on a phone: all 14 teams on one screen, the tour first, nothing "new" to them
 - Weekly Matchup: category labels stay whole in any phone's font at 200% text; checked in a wide font everywhere
 - Checks: "back to where you were" measures the place as it stands on the screen; DP_WIDE=1 runs any page check in a wide font
 - Checks: Safari's wording for a file it couldn't fetch, with the date in its address
 - Morning report: the first visit on a phone
+- Cap page: the space left with the same decimals as every other page ($8.75M, not $8.8M)
+- On a phone, the column you decide on is on the screen; the trade fit needs both sides
+- A trade in short: one line and five numbers per team, on top
+- Standings with the week that isn't in them yet
+- Plan: section 16
+- Auction: HQ's rosters can't come in over a sale whose player HQ has moved to another team
+- What's new: a trade in short, standings with this week's score
+- The call-up rule and the roster count live in the engine, one of each
+- Player card and Trade Machine: the value trend ends at the value the page shows
+- Playoff Race, Dashboard and Rivalries: a week that is over shows its results until the standings have it
+- Good and bad in blue and red, a choice under Settings; "2G+A" whole at the largest text
+- Commissioner Checks: in the playoffs only the teams still in are checked
+- A trade in short: salary is not "less long-term value"
+- Trade Machine: odds, link, image and text sit under the answer
+- A trade counts the roster spots: who has to go when one more player comes in
+- A deal opened from the chat on a phone shows its answer on the first screen
+- The Weekly: a playoff round that has been played shows its results
+- A week scored from estimated lineups stays out of the records everywhere
+- Trade Deadline: your own side first, and the list of names one tap away
+- Reload and old links on pages that load the rest of the data first
+- Plan: progress at 12:50; two search box tests no longer depend on one font
+- Team Hub: a contender sees who helps this season, for a small price
+- Team Hub: "negative-value contracts" are salaries above this season's market value
+- Morning report: a trade in short, standings with this week, blue and red
+- Playoff Race: teams with the same record in Fantrax's order, like the standings
+- Signing Sim: your own MNR and ELC players sign for next season
+- Live rosters: "Check again" keeps what it found before
+- Player card: an injured prospect near graduation is flagged all season, by the league's rule
+- Schedule Tools: the two-week week comes from the schedule
+- Home: a trade is one line in League activity
+- Trade Machine: an old link says that the deal went through, or that a player has moved on
+- Trade Finder on a phone: Open is on the screen
+- Pickup Planner: an old link opens on the next week to lock
+- The playoffs, day by day: title odds from the live score, tables and advice that fit the weeks after the regular season
+- The day on a note, a star and a printed page is the reader's own
+- Hiding a card or starring a player says when the browser didn't keep it
+- My Page: broken share links, two tabs, and a browser that keeps nothing
+- Summer: the contract calls to make come first, next season's cap room, no lineup view on the Team Hub
+- Saved views and columns: three undo and link mistakes
+- A star stays with a prospect who signs his ELC
+- My Page: the countdowns by the league's day, team names on the moves
+- Settings: player pictures as photos, initials or names only; plan section 17
+- A picture for the group chat on the day the new version goes live (tools/guide/build_news_card.py)
+- Offline copy: also when the site answers with an error
+- Two pictures for the group chat: the new version of the site, and the auction's test night
+- Trade Machine: wording of the Active + Bench note
+- No zero in green or red
+- A reload keeps the sorting where a column comes late
+- An odd team or week in an address opens the page on the opponents tab too
+- The review's leftovers: playoff ties in Fantrax's order, a draft dated on the league's day, a finished week reads "over", an injured starter counted once
+- My Page: loads in the season check again
+- A deal after the deadline shows next season's cap; Trade History opens with the newest trade on a phone; goalie chances never read 0% or 100%; lists named by their own word
+- Buttons that were all called "Open", "Deals", "Draft" or "Copy" say what they are for; plan section 18
+- Team Hub: players under 23 apart from the sell list; every trade has its own address; the auction room read out loud
+- A win is never shown as worth less than a loss; three lines for What's new; Lines without the owner on every row
+- Auction: a new commissioner password and view-only links stand in the history
+- On a tablet: the search hint fits its box, five tiles stand three over two; morning report brought up to date
+- Odd addresses, a list of the wrong kind and rosters switched off no longer trip a page; the mock draft's date is the reader's own
+- Weekly Matchup at the largest text: a little more room for the category's name
+- Deals you're working on: keep a trade on the Trade Machine, see what it's worth now and what has happened since
+- Auction test night: the list of things to try never covers the players, also on a tablet turned on its side
+- A player's page is a third shorter on a phone: later cards start closed with their answer in a line, and what somebody opens stays open
+- Commissioner Checks: on a phone the cards under "This week" start as one line each; three checks follow today's changes
+- Hot & Cold on a phone: the streak test starts as one line with its answer
+- Morning report: kept deals, shorter pages on a phone
+- My plan on paper: prices, room to write, budget and the best of the rest on one page
+- Settings say so when the browser can't keep a choice; a kept page doesn't hold its height
+- Test night: a forgotten one goes quiet, so a Codespace stops by itself; the guide has the 12-hour limit
+- Plan: section 20
+- League guide with today's screens; its list of moved pages fits its page again, and the builder says when one doesn't
+- Past seasons: a finished season is kept whole, and the Record Book shows champions, all-time bests and every team over all seasons
+- Live rosters switched off: the reload waits for the panel to close (Safari dropped it); the check no longer races the clock
