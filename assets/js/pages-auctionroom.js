@@ -2574,7 +2574,7 @@
         if (ok && !hello.setup) h += '<p class="callout">This server has no auction set up yet. The commissioner sets it up below.</p>';
         else if (ok) h += (hsh.q.server && lastIn && lastIn !== url0 ? '<p class="callout warn">This link is for a different server than the one this device used before (' + esc(lastIn) + '). Type your password only if the commissioner said the auction moved.' + (moved ? ' You\'re still signed in there: <a href="#/auction-room">go back to that auction</a>.' : '') + '</p>' : '') +
           '<p>' + esc(hello.name) + ' <span class="badge' + (hello.status === 'live' ? ' good' : '') + '">' + esc({ setup: 'not open yet', live: 'open now', done: 'over' }[hello.status] || hello.status) + '</span>' + (hello.status === 'setup' && hello.startAt ? ' <span class="small muted">opens ' + esc(when(hello.startAt)) + ', your time</span>' : '') + '</p>' +
-          '<form id="aur-lf2" class="aur-form"><label>Your team <select id="aur-lt"><option value="">Pick your team</option>' + hello.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === (hsh.q.team || DP.state.team) ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '<option value="*commish*">Commissioner (no team)</option></select></label><label>Its password, from the commissioner <input type="password" id="aur-lp" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></label><p><button class="btn primary">Sign in</button></p></form><p class="small muted">Once on each phone or computer: it stays signed in.</p>';
+          '<form id="aur-lf2" class="aur-form"><label>Your team <select id="aur-lt"><option value="">Pick your team</option>' + hello.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === (hsh.q.team || DP.state.team) ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '<option value="*commish*">Commissioner (no team)</option></select></label><label>Its password, from the commissioner <input type="password" id="aur-lp" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-describedby="aur-lerr"></label><label class="aur-alk"><input type="checkbox" id="aur-lshow"> Show it</label><p class="bad" id="aur-lerr" role="alert" hidden></p><p><button class="btn primary">Sign in</button></p></form><p class="small muted">Once on each phone or computer: it stays signed in.</p>';
         else if (hello) h += '<p class="callout bad">' + esc(hello.err || 'That isn\'t an auction server') + '</p>';
         else if (url0) h += '<p class="muted">Looking for the auction…</p>';
         var addr = '<form id="aur-cf" class="aur-form"><label>Auction server address <input type="url" id="aur-url" value="' + esc(url0) + '" placeholder="https://auction.example.com" autocomplete="url"></label><p><button class="btn">Check</button></p></form>';
@@ -2684,11 +2684,13 @@
         if (f.id === 'aur-cf') check(U.qs('#aur-url', f).value);
         else if (f.id === 'aur-lf2') {
           var ts = U.qs('#aur-lt', f), t = ts.value, pw = U.qs('#aur-lp', f).value, btn = U.qs('button', f), tn = ts.options[ts.selectedIndex] ? ts.options[ts.selectedIndex].textContent : t;
-          if (!t) { U.toast('Pick your team first'); ts.focus(); return; }
-          btn.disabled = true;
+          // (said in the form as well: on a phone the message at the foot of the screen is under the keyboard)
+          var er = U.qs('#aur-lerr', f), bad = function (m) { er.textContent = m; er.hidden = !m; if (m) er.scrollIntoView({ block: 'nearest' }); };
+          if (!t) { bad('Pick your team first'); ts.focus(); return; }
+          bad(''); btn.disabled = true;
           resend('POST', '/api/login', { team: t, password: pw }, url0, null).then(function (j) {
             btn.disabled = false;
-            if (!j.ok) { U.toast(j.err || 'That didn\'t work', 6000); return; }
+            if (!j.ok) { bad((j.err || 'That didn\'t work') + (/^Wrong password/.test(j.err || '') && t !== '*commish*' ? '. Check it against the message it came in. Lost it? The commissioner makes you a new one in a few seconds.' : '')); return; }
             AU.conn = { mode: 'server', url: url0, token: j.token, me: j.me }; keepConn(); AU.err = '';
             U.toast('Signed in' + (j.me.t ? ' as ' + tn : ' as the commissioner'));
             if (j.me.t && !DP.state.team) { DP.state.team = j.me.t; U.store.set('team', j.me.t); if (DP.teamBtn) DP.teamBtn(); }   // (the header said "Pick your team" until a reload)
@@ -2745,6 +2747,7 @@
   AU.h = { pl: pl, T: T, tname: tname, badge: badge, chip: chip, pn: pn, pline: pline, parseM: parseM, inM: inM, left: left, when: when, clock: clock, years: years, clk: clk, live: live, paint: paint, act: act, stuck: stuck,
     signLink: signLink, qrOf: qrOf, pageHead: pageHead, barHtml: barHtml, ensureStarted: ensureStarted, sheetOpts: sheetOpts, star: star, htdTag: htdTag, myTop: myTop, myMax: myMax, queueBtn: queueBtn, queueClick: queueClick, nominateModal: nominateModal, maxModal: maxModal, poolByValue: poolByValue, lotHistory: lotHistory, rulesLine: rulesLine };
   // a commissioner who has a team too: signed in as that team with the commissioner's tools, straight from the setup (it took
+      el.addEventListener('change', function (e) { if (e.target.id === 'aur-lshow') U.qs('#aur-lp', el).type = e.target.checked ? 'text' : 'password'; });
   // a sign-out, a sign-in as the team and the commissioner's password on another page). Anything in the way: as before
   function asMine(j, u, t, then) {
     if (!t || !j.passwords[t]) { then(j.token, j.me); return; }

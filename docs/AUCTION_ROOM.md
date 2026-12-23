@@ -384,6 +384,7 @@ the bids they made are in the history.
   lockout. A device that was signed out this way (or by a new commissioner password, or a fresh setup) is told why
   the next time it asks.
 - **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device. If it's
+  **Show it** shows what was typed; a wrong one is answered under the box, with who makes a new one.
   lost, a device still signed in with it keeps working; the server can also make a new one (`--new-commish-password`,
   with the server stopped; see Everyday commands).
 - **View-only link** (Commissioner → Server → **👀 View-only link**): for a TV, a co-owner or a friend. Whoever opens it

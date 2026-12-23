@@ -196,10 +196,17 @@
 
   // how to scroll to a card: gliding, or at once for someone who asked their device for less motion
   U.glide = function () { return document.documentElement.dataset.calm || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; };
+  // a phone's keyboard lies over the foot of the page, where the message is: it goes above the keyboard while one is up
+  function aboveKeys() {
+    var t = U.qs('#toast'), vv = window.visualViewport; if (!t) return;
+    var under = vv && vv.scale < 1.05 ? Math.round(window.innerHeight - vv.height - vv.offsetTop) : 0;
+    t.style.bottom = under > 100 ? under + 10 + 'px' : ''; t.style.top = under > 100 ? 'auto' : '';
+  }
+  if (window.visualViewport) visualViewport.addEventListener('resize', aboveKeys);
   U.toast = function (msg, ms) {
     var t = U.qs('#toast');
     if (!t) return;
-    t.textContent = msg; t.style.display = 'block';
+    t.textContent = msg; t.style.display = 'block'; aboveKeys();
     undoing = null;
     clearTimeout(U._tt); U._tt = setTimeout(function () { t.style.display = 'none'; undoing = null; }, ms || 2600);
   };
