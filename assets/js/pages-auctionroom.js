@@ -675,7 +675,8 @@
   }
   // his name, opening HQ's player card (AU.card) where HQ knows him
   function pl(pid, n) { n = n || pn(pid); return DP.E && DP.E.byId[pid] ? '<b class="aur-pl1">' + ui.plink(DP.E.byId[pid], n) + '</b>' : '<b>' + esc(n) + '</b>'; }
-  function pline(pid) { var p = AU.pool[pid] || {}; return [p.pos, p.nhl, p.age ? 'age ' + p.age : ''].filter(Boolean).map(esc).join(' · '); }
+  // one piece: it goes on a line of its own when it doesn't fit beside the name, never half on each
+  function pline(pid) { var p = AU.pool[pid] || {}; return '<span class="aur-pos">' + [p.pos, p.nhl, p.age ? 'age ' + p.age : ''].filter(Boolean).map(esc).join(' · ') + '</span>'; }
   // the middle half of what players with this estimate go for (E.auction.lo/hi), next to the estimate where a bid is planned
   function estRange(v) { var X = DP.E && DP.E.auction; return X && X.lo ? ' (half go for ' + fm(Math.max(100, Math.round(v * X.lo / 10) * 10)) + ' to ' + fm(Math.max(100, Math.round(v * X.hi / 10) * 10)) + ')' : ''; }
   function parseM(s) {
@@ -1284,7 +1285,12 @@
     }
   };
   // who pays less for him: '' for nobody
-  function htdTag(p, me) { var pc = AU.v.settings.htdPct; return p.htd && pc ? ' <span class="aur-htd' + (p.htd === me ? ' good' : '') + '">' + ui.icon('home') + ' ' + (p.htd === me ? 'Hometown discount: you\'d pay ' : esc(tname(p.htd)) + ' would pay ') + pc + '% less</span>' : ''; }
+  function htdTag(p, me, short) {
+    var pc = AU.v.settings.htdPct, mine = p.htd === me; if (!p.htd || !pc) return '';
+    // short: in a table, where a phone has four words' room
+    var x = short ? (mine ? pc + '% off for you' : esc(tname(p.htd)) + ': ' + pc + '% off') : (mine ? 'Hometown discount: you\'d pay ' : esc(tname(p.htd)) + ' would pay ') + pc + '% less';
+    return ' <span class="aur-htd' + (mine ? ' good' : '') + '"' + (short ? ' title="Hometown discount"' : '') + '>' + ui.icon('home') + ' ' + x + '</span>';
+  }
   function lotCard(S, v, L, me, now) {
     var set = v.settings, p = AU.pool[L.pid] || { n: L.pid }, lead = L.by === me, term = A.term(S, L.bid), mx = me ? myMax(v, L, me) : 0;
     var htd = p.htd, pay = A.payFor(S, L.by, L.pid, L.bid), next = A.nextBid(S, L), cap = me ? A.capFor(S, me, L.pid) : 0, closed = L.ends <= now;
