@@ -247,8 +247,8 @@ stats, the draft class and boards. In code: `E.Y0`, `DP.sy(k)`, `DP.yr(k)` (`ass
 
 Texts to read again each summer, because they describe one summer or one check (search for the words):
 
-- `assets/js/pages-cap.js`: "2027 tab" (the sheet's draft formula, from `initialAuctionRfa.sheet2027Tab`), and "Checked on the 2025 auction" (the notes on the auctions the price model is fitted to).
-- `assets/js/pages-about.js`, Rules & Methods: "2027 tab", "Checked against Fantrax's 2025-26", "Checked on ten NHL seasons", "in a test on 2018-2025", "calibrated on one auction".
+- `assets/js/pages-cap.js`: "2027 tab" (the sheet's draft formula, from `initialAuctionRfa.sheet2027Tab`), and "Fitted to the 2026 auction and checked on the 2025 one" (`DP.priceNote`; `tools/research/auction_range.js` measures it).
+- `assets/js/pages-about.js`, Rules & Methods: "2027 tab", "Checked against Fantrax's 2025-26", "Checked on ten NHL seasons", "in a test on 2018-2025".
 - "since 2025-26" (Rules & Methods, My Page, the player page) is the league's first season in the trade log: right as long as `raw/2026-27/league/` stays.
 
 `node tools/test/check_newseason.js` moves a copy to the next season, half done in fifteen ways and complete, and checks what the build says and makes of it (20 seconds).
