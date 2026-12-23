@@ -44,6 +44,8 @@ if (require.main === module) (async () => {
     errs.length = 0;
     await K.go(page, 'rules');
     await K.go(page, from, 25000);
+    // a part worked out in the background (the season sim) is drawn late on a busy machine
+    if (sel) await page.waitForFunction((q) => [...document.querySelectorAll('#main ' + q)].some((x) => { const b = x.getBoundingClientRect(); return b.height && b.top < innerHeight - 40 && b.bottom > 60; }), sel.replace(/,\s*/g, ', #main '), { timeout: 8000 }).catch(() => {});
     const r = await page.evaluate(({ sel, words }) => {
       const m = document.querySelector('#main'), e = sel ? [...m.querySelectorAll(sel)].filter((x) => x.getClientRects().length)[0] : null, b = e && e.getBoundingClientRect();
       return { h: location.hash.slice(2), note: /There is no page called/.test(m.innerText), broke: /Something went wrong/.test(m.innerText), h1: (m.querySelector('h1') || {}).innerText, sel: !sel || !!e,

@@ -42,7 +42,7 @@ const T = {
   power: [['Consensus', 'team', { Standings: [['place', /^(\d+)/], ['record', /(\d+-\d+-\d+)/, 'text']], Power: 'weekly power place', Playoffs: ['playoff odds', /(\S+%)/], Title: ['title odds', /(\S+%)/], 'Report card': ['report card', /([A-D][+-]?)$/, 'text'], Luck: ['schedule luck', /^\d+ (\S+)/], 'Easiest left': ['schedule left', /(\d+%)/] }],
     ['Got', 'team', { Luck: 'schedule luck' }]],
   grades: [['GM', 'team', { Overall: ['report card', /^([A-D][+-]?)/, 'text'], '🏒 Results': ['record', /(\d+-\d+-\d+)/, 'text'], '🤝 Trades': [] }]],
-  windows: [['Win-now weight', 'team', { Status: ['title window', null, 'text'], 'Title odds': 'title odds' }]],
+  windows: [['Win-now weight', 'team', { Team: ['title window', /(Contender|Bubble|Not contending)$/, 'text'], 'Title odds': 'title odds' }]],
   picks: [['Picks value, R1–3', 'team', { 'Exp.': 'draft slot', '#1 pick': 'odds of the first pick', Record: ['record', null, 'text'], Playoffs: 'playoff odds' }]],
   deadline: [["Sellers' chips", 'team', { 'Title window': ['title window', null, 'text'], Title: 'title odds', Playoffs: 'playoff odds', 'Cap space': 'cap space' }],
     ['Contenders with room', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }], ['Hometown discount', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }]],

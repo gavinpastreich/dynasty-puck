@@ -605,6 +605,7 @@ if (PART) (async () => {
   ok(await pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 2), 'phone: no sideways scroll on Windows'); // clientWidth: an emulated phone's innerWidth grows with the page
   // tables that scroll sideways can be reached from the keyboard (tabindex, role=region, named after their card)
   await pp.goto(URL + 'aging'); await pp.waitForTimeout(2500);
+  await pp.evaluate(() => document.querySelectorAll('#main .card[data-fold]:not(.fo) .fold-b').forEach((b) => b.click())); await pp.waitForTimeout(600);   // a card closed on a phone has nothing to scroll yet
   ok(await pp.evaluate(() => { const w = [...document.querySelectorAll('#main .tbl-wrap')].filter((x) => x.scrollWidth > x.clientWidth + 1 && !x.querySelector('a[href], button, input, select, textarea, summary, [tabindex]'));
     return w.length > 0 && w.every((x) => x.getAttribute('tabindex') === '0' && x.getAttribute('role') === 'region' && / \(scrolls\)$/.test(x.getAttribute('aria-label') || '')); }), 'phone: sideways-scrolling tables are keyboard-focusable regions');
   // phone-only "show all": Hot & Cold lists show 5, the button opens the rest of that card only
