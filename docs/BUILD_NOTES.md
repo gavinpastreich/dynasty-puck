@@ -4070,4 +4070,4 @@ finished weeks (`calib_days.js`) have no games in progress.
 - **Two opposite waiver claims** between the same two teams within two days read as one trade (`join_halves`), on purpose: Fantrax's rosters say who
   has a player, not how he got there, and a claim keeps the contract like a trade does. Trades whose halves reach Fantrax on two nights are real.
 - **Back after a player's panel** (app.js, `pageFiles`): a page isn't kept while a file it asked for is on its way, but one asked for with a panel open
-  is the panel's. `back_check.js` holds those files back 0.7 s and asks that the page left is among `DP.keptPages()`.
+  is the panel's. `back_check.js` holds the files back 0.7 s and asks that the page left is among `DP.keptPages()`.
