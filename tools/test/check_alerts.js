@@ -60,6 +60,7 @@ const one = (/POST 200 (\S+)/.exec(send({}, ['--force', 'lock']).out) || [])[1] 
 ok(one && all14.code === 0 && all14.sent > 10, 'reminders with ntfy answering', [all14.code, all14.sent]);
 let r1 = send({ post: [one, 429, 1] }, ['--force', 'lock']); ok(r1.code === 0 && r1.sent === all14.sent, 'ntfy busy once: asked again, everybody told', [r1.code, r1.sent]);
 r1 = send({ post: [one, 500, 99] }, ['--force', 'lock']); ok(r1.code === 1 && r1.sent === all14.sent - 1 && /not sent to/.test(r1.out), 'ntfy refusing one message: the other teams get theirs, and the run says it failed (it used to say "sent")', [r1.code, r1.sent, all14.sent]);
+r1 = send({ post: ['', 503, 99] }, ['--force', 'lock']); { const asked = (r1.out.match(/^POST 503/gm) || []).length; ok(r1.code === 1 && r1.sent === 0 && asked === all14.sent + 6 && 3 * 78 + (asked - 9) * 20 < 540, 'ntfy down: three tries for the first three teams, one for the rest, done within the job\'s ten minutes', [r1.code, r1.sent, asked]); }
 const wk = E.weeks.find((w) => !w.po && Date.parse(w.start) > Date.parse(DP.meta.built)), soon = wk && new Date(E.lockTime(E.weeks.indexOf(wk)) - 2 * 36e5).toISOString();
 if (soon) { r1 = send({ poll: 1 }, ['--now', soon]); ok(r1.code === 1 && r1.sent >= all14.sent - 2, 'ntfy can\'t say what was sent: the lock reminder goes out all the same', [r1.code, r1.sent]); }
 // the live scoreboard starts most runs of the alerts job: its run at 11:15 told, GitHub's own at 16:56 came after two more refreshes

@@ -101,10 +101,12 @@ const shortDay = (iso) => new Date(iso + 'T12:00:00Z').toLocaleString('en-US', {
 const m = (x) => '$' + (Math.round(x * 100) / 100).toFixed(2) + 'M';
 
 let missed = 0;   // messages ntfy didn't take: the run counts as failed, and the next one sends them
-/** A request to ntfy, tried three times (it answers 429 when a machine asks too much, and GitHub's machines are shared). */
+/** A request to ntfy, tried three times (it answers 429 when a machine asks too much, and GitHub's machines are shared). Once
+ * three have failed each of the rest gets one try: with ntfy hanging, 78 seconds a team took the job past its ten minutes, and a
+ * run stopped for that counts as cancelled, which tools/run_watch.py doesn't count as failed. */
 async function ask(url, opt) {
   let why = '';
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0, tries = missed > 2 ? 1 : 3; i < tries; i++) {
     if (i) await new Promise((f) => setTimeout(f, (process.env.DP_ALERT_WAIT ? +process.env.DP_ALERT_WAIT : 6000) * i));
     try {
       const r = await fetch(url, Object.assign({ signal: AbortSignal.timeout(20000) }, opt));
