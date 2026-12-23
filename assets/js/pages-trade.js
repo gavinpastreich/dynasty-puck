@@ -617,7 +617,7 @@
       rows: cands.slice(0, 50), sort: 'score', page: 25,
       cols: [
         { k: 'n', l: 'You get', v: function (c) { return c.kind === 'player' ? c.p.n : E.pickLabel(c.picks[0]); }, f: function (c) { return c.kind === 'player' ? ui.pcell(c.p) : '<span class="pos">PK</span> ' + c.picks.map(function (pk) { return esc(E.pickLabel(pk)) + ' <span class="faint small">~#' + E.pickOverall(pk) + '</span>'; }).join(' + '); } },
-        { k: 't', ph: 1, l: 'From', v: function (c) { return c.t; }, f: function (c) { return U.teamLabel(c.t) + (C.phone() ? '<br>' : ' ') + DP.tierBadge(c.t); } },   // (stacked on a phone, so Open is on the screen)
+        { k: 't', ph: 1, l: 'From', v: function (c) { return c.t; }, f: function (c) { return C.phone() ? U.teamLabel(c.t) + '<br>' + DP.tierBadge(c.t).replace('class="badge ', 'style="white-space:normal;min-width:0" class="badge ') : U.teamLabel(c.t) + ' ' + DP.tierBadge(c.t); } },   // (stacked on a phone, and in two lines, so Open is on the screen)
         { k: 'v', l: 'Market value', cls: 'num', v: function (c) { return c.v; }, f: function (c) { return U.fmt(c.v, 1); } },
         { k: 'war', l: 'WAR', cls: 'num', v: function (c) { return c.kind === 'player' ? c.p.WAR : null; }, f: function (c) { return c.kind !== 'player' ? '' : c.p.WAR < 0 ? ui.warCell(c.p.WAR, c.p) : U.fmt(c.p.WAR, 1); } },
         { k: 'sal', l: 'Salary', cls: 'num', v: function (c) { return c.kind === 'player' ? c.p.sal26 : 0; }, f: function (c) { return (c.kind === 'player' ? U.m(c.p.sal26) + ' ' + ui.pill(c.p.ct) : '') + capBadge(c.fit, c.t); } },
