@@ -199,6 +199,8 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 details.fine { margin: 6px 0 12px; } .callout details.fine { margin: 4px 0 0; }
 .list-plain li > .u-right a { white-space: nowrap; }
 .list-plain li:has(> .pc .pmore), .pc:has(> .pct > .pmore) { align-items: flex-start; }
+.mw-pages label { display: flex; align-items: center; gap: 7px; } .mw-pages .gi { color: var(--muted); }
+@media (pointer: coarse) { .mw-pages label { min-height: 40px; } }
 .pm-act { display: block; margin: 6px 0 2px; }
 @media (max-width: 600px) {
   /* a result: winner and score on the first line, the other team and the week under it */
@@ -866,7 +868,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .mw-note { white-space: normal; line-height: 1.45; }
 .mw-links { display: flex; flex-wrap: wrap; gap: 6px; }
 .mw-set { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px; margin-bottom: 8px; border: 1px solid var(--line2); border-radius: var(--r-md); background: var(--card2, transparent); }
-.mw-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 2px 10px; max-height: 220px; overflow: auto; }
+.mw-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 47%), 1fr)); gap: 2px 10px; max-height: 260px; overflow: auto; }
 .mw-pill { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 8px; margin: 2px 4px 2px 0; border: 1px solid var(--line); border-radius: var(--r-full); }
 .mwnews li { margin-bottom: 6px; }
 .mp-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-bottom: 10px; }
