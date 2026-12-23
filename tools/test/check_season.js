@@ -7,10 +7,10 @@ const ROOT = path.join(__dirname, '..', '..');
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return { getContext() { return null; } }; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
 const opt = (f) => (fs.existsSync(path.join(ROOT, f)) ? [f] : []);
 load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('data/draft.js'), opt('data/research.js'), opt('data/career.js'))
-  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/dash.js', 'assets/js/pages-overview.js', 'assets/js/pages-trade.js',
-    'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
+  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/dash.js', 'assets/js/pages-overview.js', 'assets/js/pages-team.js', 'assets/js/pages-trade.js',
+    'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-deadline.js', 'assets/js/pages-playoffs.js', 'assets/js/pages-commish.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
     'assets/js/pages-trylineup.js', 'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
-    'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js', 'assets/js/pages-sims.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
+    'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/player-page.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js', 'assets/js/pages-sims.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
 const E = DP.E, U = DP.U; E.init();
 let fails = 0, n = 0;
 const ok = (cond, msg) => { n++; if (!cond) { fails++; if (fails <= 25) console.log('FAIL', msg); } };
@@ -432,9 +432,6 @@ if (V) {
     const R = Object.keys(V.p).map((id) => DP.moverRow(id, j)).filter(Boolean);
     ok(R.every((r) => near(r.d, r.v1 - r.v0, 1e-9) && (r.pct === null || near(r.pct, r.v1 / r.v0 - 1, 1e-9))), `movers window ${j}: change = now - then`);
     ok(R.every((r) => !r.own0 || !r.own1 || r.own0 === r.own1 || r.why.some((w) => /moved|picked up|dropped/.test(w))), `movers window ${j}: an owner change is named`);
-    const TV = DP.teamValueMoves(j);
-    ok(TV.every((x) => near(x.d, x.held + x.moves, 1e-6)), `movers window ${j}: team change = held players + moves`);
-    ok(TV.every((x) => near(x.now, E.sum(Object.keys(V.p).filter((id) => V.p[id].m[0] && V.p[id].m[0][1] === x.t && V.p[id].v[nD] !== null).map((id) => V.p[id].v[nD])), 1e-6)), `movers window ${j}: team value now = its players tonight`);
   });
 }
 
@@ -844,7 +841,6 @@ if (DP.values && DP.values.calls) {
   ok(N.trades === T.length && E.teams.every((t) => N.per[t] === T.filter((tr) => tr.teams.includes(t)).length), 'trade network: trades per team');
   ok(N.pairs.every((p) => p.n === T.filter((tr) => tr.teams.includes(p.a) && tr.teams.includes(p.b)).length && p.a < p.b), 'trade network: trades per pair');
   ok(E.sum(N.pairs.map((p) => p.n)) === E.sum(T.map((tr) => tr.teams.length * (tr.teams.length - 1) / 2)), 'trade network: every pair of every trade counted once');
-  E.teams.forEach((t) => { const P = DP.tradePartners(t); ok(P.with.length + P.never.length === E.teams.length - 1 && P.total === N.per[t], `trade network ${t}: partners + never = everyone else`); });
   ok(/<svg/.test(DP.tradeNetworkSvg('ROO')) && (DP.tradeNetworkSvg('ROO').match(/<circle/g) || []).length === E.teams.length, 'trade network: one node per team');
 }
 

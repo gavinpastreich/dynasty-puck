@@ -3,7 +3,7 @@
  * page may need it. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, C = DP.C, wkDates = DP.wkDates, OV_KEY = 'overrides_v1';
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, wkDates = DP.wkDates, OV_KEY = 'overrides_v1';
 
   // the news from before the newest ones in pages-info.js (move the last of those here now and then: 12 or so stay there)
   DP.NEWS = DP.NEWS.concat([

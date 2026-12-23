@@ -5,34 +5,13 @@
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, C = DP.C;
   DP.pages = DP.pages || {};
 
+  var catFmt = DP.muFmt;   // (pages-overview.js)
   function weekOptions(sel) {
     return DP.E.weeks.map(function (w, i) {
       var lab = U.wk(w, 'sh');
       return '<option value="' + (i + 1) + '"' + (i + 1 === sel ? ' selected' : '') + '>' + lab + ' · ' + U.date(new Date(w.start + 'T12:00:00Z')) + '–' + U.date(new Date(w.end + 'T12:00:00Z')) + '</option>';
     }).join('');
   }
-  function currentWeek() { // the week in progress, or week 1 before the season
-    var nw = DP.E.nowWeek(); return nw < 0 ? 1 : nw + 1;
-  }
-  DP.currentWeek = currentWeek;
-  // the week the next lineup lock applies to (1-based; the last week after the final lock)
-  DP.lockWeekNo = function () { var lw = DP.E.lockWeek(); return lw === null ? DP.E.NW : lw + 1; };
-  // the week to plan for: the week in progress, but on its last day (Sunday, Eastern) the next one, whose lock is hours away
-  DP.planWeek = function () {
-    var E = DP.E, nw = E.nowWeek(), wk = nw >= 0 ? E.weeks[nw] : null;
-    if (!wk) return currentWeek();
-    var today = E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-    return wk.end && today >= wk.end ? DP.lockWeekNo() : nw + 1;
-  };
-  function catFmt(c, v) {
-    if (v === null || v === undefined) return '–';
-    if (c === 12) return v.toFixed(2);
-    if (c === 13) return U.rate(v);
-    return U.fmt(v, v < 10 ? 1 : 0);
-  }
-
-  DP.muFmt = catFmt;
-
   // ------------------------------------------------------------ Weekly matchup
   DP.pages.matchup = {
     title: 'Weekly Matchup',

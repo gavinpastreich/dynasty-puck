@@ -1,4 +1,4 @@
-// The Team Hub (pages-overview.js, dash.js), in a browser: only the open view is built, and a tab, a link to a card in another
+// The Team Hub (pages-team.js, dash.js), in a browser: only the open view is built, and a tab, a link to a card in another
 // view (needs, at=) or a card that was put away builds what it needs; each view arranged on its own, once for all teams, with
 // the Dashboard's controls; what a hidden card would have worked out isn't; junk in what is kept; Settings, the setup link and
 // "The site opens on" a starred view; a phone. The Dashboard's own side: dash_check.js. About 40 seconds.

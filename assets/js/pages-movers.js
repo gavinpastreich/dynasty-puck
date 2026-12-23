@@ -158,16 +158,6 @@
     }
     return { id: id, p: p, v0: v0, v1: v1, d: v1 - v0, pct: v0 > 0.5 ? v1 / v0 - 1 : null, why: why, parts: parts, own0: m0 && m0[1], own1: m1 && m1[1] };
   };
-  DP.teamValueMoves = function (j) {
-    var V = DP.values, E = DP.E, i0 = V.ref[j], n = V.dates.length - 1, out = {};
-    E.teams.forEach(function (t) { out[t] = { t: t, now: 0, then: 0, held: 0 }; });
-    Object.keys(V.p).forEach(function (id) {
-      var o = V.p[id], m0 = o.m[j], m1 = o.m[0];
-      if (m1 && m1[1] && out[m1[1]] && o.v[n] !== null) { out[m1[1]].now += o.v[n]; if (m0 && m0[1] === m1[1] && o.v[i0] !== null) out[m1[1]].held += o.v[n] - o.v[i0]; }
-      if (m0 && m0[1] && out[m0[1]] && o.v[i0] !== null) out[m0[1]].then += o.v[i0];
-    });
-    return E.teams.map(function (t) { var x = out[t]; x.d = x.now - x.then; x.moves = x.d - x.held; return x; });
-  };
   // from (a night's index): the nights before it are drawn grey and only the window since then in color (a riser of the
   // week had a red line, because its color said how the whole season went)
   function spark(v, w, h, fixLo, fixHi, from) {

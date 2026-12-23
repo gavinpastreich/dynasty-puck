@@ -1,0 +1,65 @@
+// The published Dashboard opens before the code of the other pages has come (assets/rest.min.js, tools/bundle_site.py).
+// Does it miss anything of it, at any time of the year?
+//   node tools/test/firstpage_check.js            (about 50 s)      now lock ...  only these days
+// 1. on every kind of day of the season, with and without a team, on a phone and a wide screen: the Dashboard with the later
+//    code held back reads word for word like the whole site's; when it needs that code (the season over) it waits for it
+// 2. what a tap asks for before it has come: a player's name waits and opens with everything; the menu opens a page
+// 3. a link to another page fetches that page's code along with the app
+'use strict';
+const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
+const SRC = path.resolve(process.env.DP_ROOT || path.join(__dirname, '..', '..')), D = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-first-'));
+// the site as it is published; its data stays in the nightly's own files, which day_kit.js can move to another day
+for (const x of ['assets', 'data', 'config']) if (fs.existsSync(path.join(SRC, x))) fs.cpSync(path.join(SRC, x), path.join(D, x), { recursive: true });
+fs.writeFileSync(D + '/index.html', fs.readFileSync(SRC + '/index.html', 'utf8').replace(/<!-- data:/, '<!-- data '));
+const b = cp.spawnSync('python3', [path.join(__dirname, '..', 'bundle_site.py'), D, '--plain'], { encoding: 'utf8' }); console.log((b.stdout + b.stderr).trim());
+process.env.DP_ROOT = D; if (process.env.PORT) process.env.DAY_PORT = process.env.PORT;
+const K = require('./day_kit.js'), H = 36e5, noon = (d) => Date.parse(d + 'T17:00:00Z'), M = K.loadData().DP.meta, W = M.weeks, Y1 = +M.season.slice(0, 4) + 1, built = Date.parse(M.built + ':00Z'), L = (w) => Date.parse(w.lock);
+const reg = W.filter((w) => !w.po), po = W.filter((w) => w.po), next = W.find((w) => L(w) > built), dl = Date.parse(M.rules.tradeDeadline), end = noon(K.addDays(W[W.length - 1].end, 1));
+const DAYS = { now: built + H, lock: next && L(next) - H, deadline: dl - 5 * H, between: L(po[0]) - 5 * H, playoffs: noon(K.addDays(po[0].start, 3)), final: noon(K.addDays(po[po.length - 1].start, 2)), after: end, summer: noon(Y1 + '-07-20'), newseason: noon(Y1 + '-09-10') };
+let n = 0, bad = 0; const ok = (c, m, more) => { n++; if (!c) bad++; console.log((c ? '  ✓ ' : '  ✗ ') + m + (c || more === undefined ? '' : ': ' + (typeof more === 'string' ? more : JSON.stringify(more)).slice(0, 1500))); };
+const ONLY = process.argv.slice(2).filter((a) => !/^-/.test(a)), REST = /\/assets\/rest\.min\.js/;
+const text = (p) => p.evaluate(() => document.querySelector('#main').innerText.replace(/\s+/g, ' ').replace(/\b\d+ (sec|min)\w* ago/g, 'ago').trim());
+const settle = async (p) => { let a = '', k = 0; for (let i = 0; i < 40 && k < 3; i++) { await p.waitForTimeout(350); const t = await text(p); k = t === a ? k + 1 : 0; a = t; } return a; };
+(async () => {
+  const t0 = Date.now(), browser = await K.chromium.launch(); let same = 0; const waits = [];
+  ok(b.status === 0 && fs.existsSync(D + '/assets/rest.min.js') && !/rest\.min\.js"><\/script>/.test(fs.readFileSync(D + '/index.html', 'utf8')), 'the later code is a file of its own that the page doesn\'t load itself', b.stdout + b.stderr);
+  const page = async (S, at, o) => {   // hold: the later code never answers until let go
+    const P = await K.open({ url: S.url, at: new Date(at).toISOString(), team: o.team, phone: o.phone, browser, first: 'nothing', wait: 1 }), p = P.page, held = [], asked = []; P.errs.length = 0;
+    await P.ctx.addInitScript((k) => { Object.keys(k).forEach((x) => localStorage.setItem(x, k[x])); }, Object.assign({ dp_newlook: '{"done":1}' }, o.kept));
+    await p.route(REST, (r) => { asked.push(1); if (o.hold) held.push(() => r.continue()); else r.continue(); });
+    await p.goto(S.url + '?2#/' + (o.at || 'home'), { waitUntil: 'commit' });
+    const up = await p.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot'), null, { timeout: o.hold && o.short ? 4000 : 20000 }).then(() => true, () => false);
+    return { p, up, asked, errs: P.errs, let: () => { o.hold = 0; held.splice(0).forEach((f) => f()); }, close: () => P.ctx.close() };
+  };
+  const late = ['after', 'summer'];
+  const list = Object.keys(DAYS).filter((d) => DAYS[d] && DAYS[d] > built && (!ONLY.length || ONLY.includes(d))), jobs = [];
+  for (const d of list) for (const o of [{ team: 'ROO', phone: true }, { team: 'BHHC', phone: false }].concat(d === 'now' || d === 'playoffs' || d === 'newseason' ? [{ team: null, phone: true }] : [])) jobs.push([d, o]);
+  const files = {}; list.forEach((d) => { files[d] = (d === 'newseason' ? K.newSeason : K.movedFiles)(new Date(DAYS[d]).toISOString()).files; });
+  await Promise.all([0, 1, 2].map(async () => {
+    while (jobs.length) {
+      const [d, o] = jobs.shift(), S = await K.serve(files[d]), who = d + (o.team ? ', ' + o.team : ', no team') + (o.phone ? ', phone' : ', wide');
+      const A = await page(S, DAYS[d], Object.assign({ hold: 1, short: late.includes(d) }, o)), B = await page(S, DAYS[d], Object.assign({}, o));
+      if (late.includes(d)) { const t = await text(A.p); if (A.up) ok(false, who + ': the Dashboard waits for the code it needs', t.slice(0, 200)); A.let(); A.up = await A.p.waitForSelector('#main .foot', { state: 'attached', timeout: 20000 }).then(() => true, () => false); waits.push(who); }
+      let [x, y] = await Promise.all([settle(A.p), settle(B.p)]); let i = 0; while (i < x.length && x[i] === y[i]) i++;
+      if (A.up && B.up && x === y && x.length > 300 && !A.errs.length && !B.errs.length) same++; else ok(false, who + ': the Dashboard without the later code', [A.up, B.up, x.length, y.length, x.slice(Math.max(0, i - 60), i + 90), y.slice(Math.max(0, i - 60), i + 90), A.errs, B.errs]);
+      await A.close(); await B.close(); await S.close();
+    }
+  }));
+  ok(same > 0, same + ' Dashboards are the whole site\'s, word for word' + (waits.length ? '; ' + waits.length + ' of them, with the season over, waited for the later code' : ''));
+  if (!ONLY.length || ONLY.includes('now')) {
+    const S = await K.serve({}), at = built + H;
+    let A = await page(S, at, { hold: 1, team: 'ROO', phone: true }); await A.p.waitForTimeout(700); ok(A.up && A.asked.length === 1, 'it is asked for right after the Dashboard', A.asked.length);
+    const tapOn = (p) => p.evaluate(() => { const a = [...document.querySelectorAll('#main [data-pid]')].find((x) => x.offsetWidth); a.click(); return a.textContent.trim(); }), card = async (p) => { await p.waitForSelector('#modal-bg.open', { timeout: 8000 }).catch(() => 0); await p.waitForTimeout(1500); return p.evaluate(() => document.querySelector('#modal-body').innerText.replace(/\s+/g, ' ').trim()); };
+    const tap = await tapOn(A.p); await A.p.waitForTimeout(500); const before = await A.p.evaluate(() => document.querySelector('#modal-bg').classList.contains('open')); A.let();
+    const B = await page(S, at, { team: 'ROO', phone: true }); await B.p.waitForTimeout(1500); await tapOn(B.p); const [m, m2] = await Promise.all([card(A.p), card(B.p)]); await B.close();
+    ok(!before && m === m2 && m.includes(tap.split(' ').pop()) && m.length > 300, 'a tap on a player before it has come: his quick view opens once it is there, complete', [before, tap, m.slice(0, 300), m2.slice(0, 300)]); ok(!A.errs.length, 'no errors', A.errs); await A.close();
+    A = await page(S, at, { hold: 1, team: 'ROO', phone: true }); await A.p.evaluate(() => { location.hash = '#/players'; }); await A.p.waitForTimeout(700); const w = await text(A.p); A.let();
+    ok(/^Loading the page/.test(w) && await A.p.waitForFunction(() => /Players/.test((document.querySelector('#main h1') || {}).textContent || '') && document.querySelector('#main table'), null, { timeout: 8000 }).then(() => true, () => false), 'another page says that it is loading, and opens', w.slice(0, 80)); await A.close();
+    A = await page(S, at, { team: 'ROO', phone: true, at: 'standings' }); ok(A.up && A.asked.length === 1 && await A.p.evaluate(() => !!document.querySelector('link[rel=preload][as=script][href*="rest.min.js"]')), 'a link to another page: its code comes along with the app, once', A.asked.length); await A.close();
+    // somebody who keeps a deal, or was last here before the week ended: those lines need the later code, so the Dashboard waits for it
+    for (const [k, v, m] of [['dp_visitAt', String(at - 9 * 864e5), 'a visit after a week has ended']]) { const kept = { [k]: v }; A = await page(S, at, { hold: 1, short: 1, team: 'ROO', phone: true, kept }); const early = A.up; A.let(); await A.p.waitForSelector('#main .foot', { state: 'attached', timeout: 20000 }).catch(() => 0); const B = await page(S, at, { team: 'ROO', phone: true, kept }), [x, y] = await Promise.all([settle(A.p), settle(B.p)]); ok(!early && x === y && /Since your last visit/i.test(x) && /Power Rankings after week/.test(x), m + ': "Since your last visit" is complete', [early, x.length, y.length, x.slice(0, 200)]); await A.close(); await B.close(); }
+    await S.close();
+  }
+  await browser.close(); fs.rmSync(D, { recursive: true, force: true });
+  console.log((bad ? '❌ ' : '✅ ') + (n - bad) + '/' + n + ' checks of the Dashboard ahead of the other pages passed (' + Math.round((Date.now() - t0) / 1000) + ' s)'); process.exit(bad ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

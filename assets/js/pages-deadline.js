@@ -1,0 +1,91 @@
+/* Dynasty Puck HQ - the Trade Deadline page (#/deadline). Playoff odds and matchup win chances come from pages-season.js. */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  DP.pages = DP.pages || {};
+
+  // ------------------------------------------------------------ Trade deadline hub
+  // what a player's 10% hometown discount would be worth at the 2027 auction, on the model's price (bid sets the term)
+  DP.htdValue = function (p) {
+    var E = DP.E, A = E.auctionPrice(p, 1); if (!A) return null;
+    var pctOff = E.RULES.htdPct || 0, yrs = A.term || 1;
+    return { price: A.mid, lo: A.lo, hi: A.hi, term: yrs, perYr: A.mid * pctOff, total: A.mid * pctOff * yrs };
+  };
+  // a contract that ends this season with no rights left: an RFA or ELC whose team can re-sign him (his first decision is
+  // next summer and not the 27+ age rule) isn't a rental, even when the model's call is to let him walk (fifth HQ usability test)
+  DP.pendingUFA = function (p) {
+    if (!(p.yStatus && p.yStatus[1] === 'UFA' && p.ct !== 'MNR')) return false;
+    var d = DP.E.nextDecision(p); return !(d && d.y === 1 && d.why !== 'age');
+  };
+  DP.pages.deadline = {
+    title: 'Trade Deadline',
+    render: function (el, hsh) {
+      var E = DP.E, me = DP.state.team, TS = DP.teamSummary(), C = E.contention();
+      var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, cd = dl && !isNaN(dl) ? DP.countdown(dl) : null;
+      // shut: past the deadline with the season still on (no deal can be made); past: the deadline is behind us either way
+      var shut = E.tradesClosed(), past = E.nextOnly(), P = function (r) { return past ? r.c.at(1) : { tier: r.c.tier, odds: r.c.champ, k: r.c.k[0] }; };
+      var h = '<div class="page-head"><h1>' + ui.icon('deadline') + 'Trade Deadline</h1><p class="sub">' + (past ? 'What the deadline settled: who carries a hometown discount to the ' + DP.yr(1) + ' auction, and where every team stands for ' + DP.sy(1) + '.' : 'Who is buying, who is selling, the rentals on the market and what the hometown discount is worth.') + ' Status and odds come from the season sim; auction prices are the Offseason Planner\'s estimates.</p></div>';
+      // on the last day: hours and minutes ("0 days 0 hours" at 11:30 PM said nothing)
+      var cdBox = function (n, l) { return '<div><div class="cd-n num">' + n + '</div><div class="cd-l">' + l + '</div></div>'; };
+      if (cd) h += '<div class="countdown">' + (cd.d ? cdBox(cd.d, cd.d === 1 ? 'day' : 'days') + cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') : cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') + cdBox(cd.m, cd.m === 1 ? 'minute' : 'minutes')) + '<div class="cd-t">until the deadline: <b>' + esc(E.deadlineText()) + '</b>. ' +
+        'Trades made after it wait for the offseason, and a player traded after it brings his new team no hometown discount at the ' + DP.yr(1) + ' auction.</div></div>';
+      else h += DP.deadlineNote ? DP.deadlineNote() : '<div class="callout warn">The trade deadline has passed.</div>';
+      var mt = me && C[me] && !past ? C[me].tier : '';   // your own side of the market before everybody's
+      if (me && DP.dealSearchUi && !shut) h += '<div class="u-mb card"><h2>Deals worth a call</h2>' + (mt ? '<p>' + U.teamChip(me, { b: 1 }) + ' ' + DP.tierBadge(me) + ' ' + DP.poPct(C[me].champ, 1) + ' title odds: <b>' + esc(DP.strategy(me).short) + '</b>. <a href="' + U.hash('team', me, { view: 'strat', at: 'tj-strat' }) + '">' + (mt === 'contender' ? 'Who to buy, and from whom' : mt === 'out' ? 'Who to sell, and to whom' : 'Who to buy or sell') + ' →</a></p>' : '') + '<p>The Trade Finder can search all ' + (E.teams.length - 1) + ' other teams for deals that are fair, fit both caps and help both sides' + (past ? '' : ', with your playoff odds after each') + '.</p><p><a class="btn" href="#/finder?mode=all">Search every team</a></p></div>';
+      var mineCard = me ? '<div class="u-mt card flush"' + (past ? '' : ' data-fold="What each would cost you at the ' + DP.yr(1) + ' auction, and what the discount saves"') + '><h2>Your pending free agents</h2><div class="hint">' + (cd ? 'Keep them past the deadline and you pay 10% less than your winning bid at the ' + DP.yr(1) + ' auction. Trade one away and his new team gets that discount instead, if the deal is done before the deadline.' : 'The deadline has passed: a player you have held since then, and still hold when he becomes a free agent, costs you 10% less than your winning bid at the ' + DP.yr(1) + ' auction (the bid still sets the term). One picked up after the deadline doesn\'t qualify, and one traded away in the offseason gets no team the discount.') + '</div><div id="dl-mine" class="u-pad u-padb"></div></div>' : '';
+      if (past) h += mineCard + '<div class="u-mt card flush"><h2>Where every team stands for ' + DP.sy(1) + '</h2><div class="hint">Title share = how the players already under contract for ' + DP.sy(1) + ' compare with the other teams\' (an even share is ' + U.pct(1 / E.teams.length, 1) + '; the auction and the draft still change it). Cap space is this season\'s; the <a href="#/offseason">Offseason Planner</a> has next season\'s.</div><div id="dl-teams" class="u-pad u-padb"></div></div>';
+      else h += '<div class="card flush"><h2>Buyers and sellers</h2><div class="hint">Every team\'s status from its title odds (contender / bubble / not contending), cap space right now (and, under it, what is left once the IR players the projection has back this season are activated) and its three weakest categories in the projections for the rest of the season (rank of 14). Sellers\' chips = their best players on deals that end within two seasons; contenders are buying, and a bubble team has to pick a lane.</div><div id="dl-teams" class="u-pad u-padb"></div></div>';
+      if (past) h += '<div class="u-mt card flush"><h2>The other teams\' pending free agents</h2><div class="hint">Contracts that end after this season with no re-sign rights: they go to the ' + DP.yr(1) + ' auction. "Hometown discount" = what his team saves there (10% of the model\'s price, every year of the term the price sets) if it has held him since the deadline and still does when he becomes a free agent; everyone else pays the full bid. RFAs and ELCs aren\'t here: their team can re-sign them.</div><div id="dl-rent" class="u-pad u-padb"></div></div>';
+      else h += '<div class="u-mt card flush"><h2>Rentals: pending free agents on teams not contending</h2><div class="hint">Contracts that end after this season with no re-sign rights (he goes to the ' + DP.yr(1) + ' auction) on non-contenders, by projected ' + DP.sy(0) + ' WAR. RFAs and ELCs that end this season aren\'t here: their team can re-sign them, so a buyer gets those rights, not a rental. "Hometown discount" = what his team at season\'s end saves at the auction (10% of the model\'s price, every year of the term the price sets), if it holds him from the deadline on.</div><div id="dl-rent" class="u-pad u-padb"></div></div>';
+      if (!past) h += mineCard;
+      if (DP.pathCard && (!past || shut)) h += '<div class="u-mt card" id="dl-path" data-fold="Try every realistic addition against your title odds"></div>';
+      el.innerHTML = h;
+      if (U.qs('#dl-path', el)) DP.pathCard(U.qs('#dl-path', el), (hsh && hsh.q) || {});
+      var weak = function (t) { return DP.weakCats(TS[t], 3).map(function (c) { return E.CATS[c].l; }); };
+      var chips = function (t) {
+        return E.rosters[t].filter(function (p) { return p.ct !== 'MNR' && p.r && p.yStatus && (p.yStatus[1] === 'UFA' || p.yStatus[2] === 'UFA'); }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 2);
+      };
+      var rows = E.teams.map(function (t) { return { t: t, c: C[t], s: TS[t], sp: E.teamCap(t)[0].space, ir: E.capWithIR(t) }; });
+      ui.table(U.qs('#dl-teams', el), {
+        rows: rows, sort: 'champ', csv: 'deadline-buyers-sellers.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
+        cols: [
+          { k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { link: 1, b: 1 }); } },
+          { k: 'tier', l: past ? 'Window ' + DP.sy(1) : 'Title window', title: 'Contender / bubble / not contending, from ' + (past ? 'the projected title share' : 'the title odds') + ' (see Windows)', v: function (r) { return P(r).k; }, f: function (r) { var x = P(r).tier; return past ? '<span class="badge ' + (x === 'contender' ? 'good' : x === 'bubble' ? 'warn' : 'info') + '">' + esc(E.TIER[x]) + '</span>' : DP.tierBadge(r.t); } },
+          { k: 'champ', ph: 1, l: past ? 'Title share' : 'Title', cls: 'num', v: function (r) { return P(r).odds; }, f: function (r) { return DP.poPct(P(r).odds, 1); } },
+          past ? null : { k: 'po', l: 'Playoffs', cls: 'num', v: function (r) { return r.c.po; }, f: function (r) { return DP.poPct(r.c.po); } },
+          { k: 'sp', ph: 1, l: 'Cap space', cls: 'num', v: function (r) { return r.sp; }, f: function (r) { return '<span class="' + (r.sp < 1 ? 'bad' : '') + '">' + U.m(r.sp) + '</span>' + DP.irBackNote(r.ir); } },
+          past ? null : { k: 'weak', l: 'Weakest cats', v: null, f: function (r) { return '<span class="small">' + weak(r.t).map(esc).join(', ') + '</span>'; } },
+          past ? null : { k: 'chips', l: 'Sellers\' chips', cls: 'cw-l', title: 'A non-contender\'s two best players whose deals end within two seasons (then UFA), with projected ' + DP.sy(0) + ' WAR', v: null, f: function (r) { return r.c.tier === 'out' ? '<span class="small">' + chips(r.t).map(function (p) { return ui.plink(p) + ui.injBadge(p) + ' <span class="faint">' + U.fmt(p.WAR, 1) + ' WAR</span>'; }).join(', ') + '</span>' : '<span class="faint small">' + (r.c.tier === 'contender' ? 'buying' : 'pick a lane') + '</span>'; } },
+          { k: 'go', l: '', v: null, f: function (r) { return r.t === me ? '' : '<a class="btn sm" href="' + U.hash('trade', null, { t: me ? me + ',' + r.t : r.t }) + '" aria-label="' + (E.tradesClosed() ? 'Plan an offseason trade with ' : 'Build a trade with ') + esc(U.teamName(r.t)) + '">' + (E.tradesClosed() ? 'Plan an offseason trade' : 'Build a trade') + '</a>'; }, csv: false }
+        ].filter(Boolean)
+      });
+      var rent = E.P.filter(function (p) { return p.gm && p.r && DP.pendingUFA(p) && C[p.gm] && (past ? p.gm !== me : C[p.gm].tier === 'out'); }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 40);
+      var contenders = E.teams.filter(function (t) { return C[t].tier !== 'out'; });
+      var htdCols = function (extra) {
+        return [
+          { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p, { pos: 1 }); } },
+          { k: 'gm', ph: 1, l: 'Owner', v: function (p) { return p.gm; }, f: function (p) { return U.teamLabel(p.gm); } },
+          { k: 'sal', l: 'Salary', cls: 'num', v: function (p) { return p.sal26; }, f: function (p) { return U.m(p.sal26); } },
+          { k: 'war', ph: 1, l: 'WAR ' + DP.sy(0).slice(2), cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR, p); }, title: 'Projected ' + DP.sy(0) + ' WAR (model)' },
+          { k: 'price', ph: 1, l: DP.yr(1) + ' price', cls: 'num', v: function (p) { var x = DP.htdValue(p); return x ? x.price : null; }, f: function (p) { var x = DP.htdValue(p); return x ? U.m(x.price, 1) + ' <span class="faint small">' + x.term + 'y</span>' : '–'; }, title: 'Model estimate of his ' + DP.yr(1) + ' auction price (middle) and the term that price sets' },
+          { k: 'htd', ph: 1, l: 'Hometown discount', cls: 'num', v: function (p) { var x = DP.htdValue(p); return x ? x.total : null; }, f: function (p) { var x = DP.htdValue(p); return x ? '<b>' + U.m(x.total, 2) + '</b>' + (x.term > 1 ? ' <span class="faint small">' + U.m(x.perYr, 2) + '/yr × ' + x.term + '</span>' : '') : '–'; } }
+        ].concat(extra || []);
+      };
+      // buyers with the cap room for him: a column only when it differs between rentals (it read 9 on all 40, since every
+      // rental fit the tightest buyer. HQ usability test); otherwise one line under the table
+      var fitN = function (p) { return contenders.filter(function (t) { return E.teamCap(t)[0].space >= p.sal26; }).length; };
+      var fitAll = !past && rent.length && rent.every(function (p) { return fitN(p) === contenders.length; });
+      var fitCol = fitAll || past ? [] : [{ k: 'fit', l: 'Contenders with room', cls: 'num', v: fitN, title: 'Contending or bubble teams with at least his salary in cap space right now' }];
+      ui.table(U.qs('#dl-rent', el), {
+        rows: rent, page: 20, phPage: 8, sort: past ? 'price' : 'war', csv: 'deadline-rentals.csv', empty: past ? 'No pending free agents on the other teams.' : 'No pending free agents on non-contending teams.',
+        cols: htdCols(fitCol.concat(past ? [] : [
+          { k: 'go', l: '', v: null, csv: false, f: function (p) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: p.id }) + '">What would it take?</a>'; } }]))
+      });
+      if (fitAll) U.qs('#dl-rent', el).insertAdjacentHTML('afterend', '<p class="u-pad u-padb small muted">Every rental here fits under the cap of all ' + contenders.length + ' contending or bubble teams right now.</p>');
+      if (me) {
+        var mine = E.rosters[me].filter(function (p) { return p.r && DP.pendingUFA(p); }).sort(U.by(function (p) { return p.WAR; }, true));
+        ui.table(U.qs('#dl-mine', el), { rows: mine, sort: 'htd', empty: 'None of your players\' contracts end after this season.', cols: htdCols().filter(function (c) { return c.k !== 'gm'; }) });
+      }
+    }
+  };
+})();

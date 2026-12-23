@@ -81,6 +81,7 @@
   DP.quickView = function (id) {
     if (id.indexOf(':') > 0) return prosView(id);
     var p = DP.E.byId[id]; if (!p) return;
+    if (DP.waitParts && DP.waitParts(['rest'], function () { DP.quickView(id); })) return;   // why his value moved, his form and ice time: a second after the Dashboard, at most
     var m = show(DP.quickHtml(p) + (DP.trailBar ? DP.trailBar(p) : ''));
     if (DP.fillWhy) DP.fillWhy(m);
     if (DP.noteRecent) DP.noteRecent(p.id);
@@ -93,7 +94,7 @@
   };
   DP.quickPros = function (id, nameOnly) { var i = id.indexOf(':'), f = i > 0 && DP.quickFor && DP.quickFor[id.slice(0, i)]; return f ? f(id.slice(i + 1), nameOnly) : null; };
   function prosView(id) {
-    if (DP.partDue && DP.partDue('more')) { DP.loadPart('more', function () { if (!prosView(id)) location.hash = '#/' + id.replace(':', '?p='); }); return true; }   // the Radar's and the draft's data is a second away
+    if (DP.waitParts && DP.waitParts(['rest', 'more'], function () { if (!prosView(id)) location.hash = '#/' + id.replace(':', '?p='); })) return true;   // the Radar's and the draft's data is a second away
     var x = DP.quickPros(id); if (!x) return false;
     show('<div class="qv-grab" aria-hidden="true"></div>' + x.html + '<details class="fine qv-set"><summary>What tapping a name does</summary>' + DP.quickSettingsHtml() + '</details>' + (DP.trailBar ? DP.trailBar(x) : ''));
     return true;
@@ -150,6 +151,6 @@
   }
 
   // the first panel is made ahead of time, unseen: the ranking is worked out and the code is warm before the first tap
-  var warm = function () { try { var P = DP.E && DP.E.P, p = P && P.filter(function (q) { return q.gm && q.ytd; })[0]; if (p) document.createElement('div').innerHTML = DP.quickHtml(p).replace(/<img[^>]*>/g, ''); } catch (e) { /* the first tap does it then */ } };
+  var warm = function () { if (DP.waitParts && DP.waitParts(['rest'], warm)) return; try { var P = DP.E && DP.E.P, p = P && P.filter(function (q) { return q.gm && q.ytd; })[0]; if (p) document.createElement('div').innerHTML = DP.quickHtml(p).replace(/<img[^>]*>/g, ''); } catch (e) { /* the first tap does it then */ } };
   window.addEventListener('load', function () { setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 4000 }); else warm(); }, 1500); });
 })();

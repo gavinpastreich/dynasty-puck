@@ -18,14 +18,6 @@
     });
     return { pairs: Object.keys(pair).map(function (k) { return pair[k]; }).sort(function (x, y) { return y.n - x.n || (y.last > x.last ? 1 : -1); }), per: per, trades: T.length, from: T.length ? T.map(function (t) { return t.date; }).sort()[0] : null };
   };
-  // one team's partners: [{t, n, last}] (most first) and the teams it has never traded with
-  DP.tradePartners = function (t) {
-    var N = DP.tradePairs(), out = [];
-    N.pairs.forEach(function (p) { if (p.a === t || p.b === t) out.push({ t: p.a === t ? p.b : p.a, n: p.n, last: p.last }); });
-    var met = {}; out.forEach(function (x) { met[x.t] = 1; });
-    return { with: out, never: DP.E.teams.filter(function (x) { return x !== t && !met[x]; }), total: N.per[t] || 0 };
-  };
-
   DP.tradeNetworkSvg = function (me) {
     var E = DP.E, N = DP.tradePairs(), teams = E.teams.slice().sort(function (a, b) { return (N.per[b] || 0) - (N.per[a] || 0); });
     // order around the circle: busiest first, alternating sides, so the busy teams spread out

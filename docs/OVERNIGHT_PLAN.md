@@ -352,8 +352,8 @@ Added December 23, 15:00 UTC.
 
 | # | What | Why | Size |
 |---|---|---|---|
-| 21.1 | **Code nobody runs:** open every page and press everything with Chrome counting which lines run; what never does is read by hand and, if it has no use, taken out | The site has had many hands in it. Less code is less to load and less to break | M |
-| 21.2 | **The first second on a slow phone:** what is on the screen after one, two and four seconds of a first visit, and what holds it up | 6 seconds to the first full page is better than the live site's 9, still long for a link from the group chat | M |
+| 21.1 | **Done** (almost nothing to take out: two helpers and a dozen style rules; in exchange a check that every name the code uses exists, which found a fault within the hour). Code nobody runs: open every page and press everything with Chrome counting which lines run; what never does is read by hand and, if it has no use, taken out | The site has had many hands in it. Less code is less to load and less to break | M |
+| 21.2 | **Done** (5.0 seconds instead of 6.6: the Dashboard no longer waits for the other pages' code). The first second on a slow phone: what is on the screen after one, two and four seconds of a first visit, and what holds it up | 6 seconds to the first full page is better than the live site's 9, still long for a link from the group chat | M |
 | 21.3 | **Done** (the live job sends them, staging shows them; first use on the next game day, December 26). A traded draft pick with its new owner the same evening, like the players | Picks wait for the nightly today; it matters in the last week of January | S |
 | 21.4 | **Done, live** (it now compares with exactly what the last message was built from; about 20 of 130 lines were repeats, and two had been missed). The morning message says an injury or a line change once, not again the next day | Those have a date but no time, so both mornings count them | S |
 | 21.5 | **Done** (every page uses one sign; two mixed them). One minus sign for every negative number; the trade page's note about "how the league trades" in plain words | Small, and seen on many pages | S |
