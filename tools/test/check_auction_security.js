@@ -113,6 +113,18 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     if (proc.exitCode === null) await kill(); await start();
   }
 
+  // ---- signing a device out ends it at once: a move it had half sent doesn't go through after
+  {
+    const late = (await call('POST', '/api/login', null, { team: 'SPG', password: su.passwords.SPG })).j.token, b = JSON.stringify({ a: { type: 'chat', text: 'sent after the sign-out' } });
+    const code = new Promise((res, rej) => {
+      const r = http.request({ port: PORT, path: '/api/act', method: 'POST', headers: { Authorization: 'Bearer ' + late, 'Content-Length': b.length } }, (m) => { m.resume(); res(m.statusCode); });
+      r.on('error', rej); r.write(b.slice(0, 5));
+      setTimeout(async () => { await call('POST', '/api/logout', late, {}); r.end(b.slice(5)); }, 300);
+    });
+    ok((await code) === 401, 'a move finished after its device was signed out: 401 (' + (await code) + ')');
+    ok((await call('GET', '/api/log?after=0', tok.T3)).text.indexOf('sent after the sign-out') < 0, '... and it isn\'t in the history');
+  }
+
   await kill();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction security: ' + pass + ' checks passed, ' + fail + ' failed');

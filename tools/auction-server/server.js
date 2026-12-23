@@ -354,7 +354,7 @@ function body(req, max) {
       n += d.length; if (n > max) { over = true; parts.length = 0; reject(Object.assign(new Error('Too big'), { code: 413 })); return; }
       parts.push(d);
     });
-    req.on('end', () => { if (over) return; try { const v = n ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}; resolve(v && typeof v === 'object' ? v : {}); } catch (e) { reject(Object.assign(new Error('Not JSON'), { code: 400 })); } });
+    req.on('end', () => { if (over) return; if (req.sid && !acc.sessions[req.sid]) { reject(Object.assign(new Error('Your sign-in ended: sign in again'), { code: 401 })); return; } try { const v = n ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}; resolve(v && typeof v === 'object' ? v : {}); } catch (e) { reject(Object.assign(new Error('Not JSON'), { code: 400 })); } });
     req.on('error', reject);
   });
 }
@@ -655,9 +655,10 @@ const server = http.createServer(async (req, res) => {
     const needsAuction = !/^(GET \/api\/(hello|status)|POST \/api\/(setup|login))$/.test(req.method + ' ' + u.pathname);
     if (needsAuction && !S) return send(res, 409, { ok: false, err: 'No auction is set up on this server yet' });
     const sess = sessionOf(req);
-    if (!sess) res.goneWhy = goneWhy(req);
+    if (sess) req.sid = sess.sid;   // (checked again once the body is in: the device may have been signed out meanwhile)
+    else res.goneWhy = goneWhy(req);
     try { await h(req, res, sess, ip, u.searchParams); }
-    catch (e) { if (!res.headersSent) send(res, e.code === 413 ? 413 : e.code === 400 ? 400 : 500, { ok: false, err: e.code ? e.message : 'Server error' }); if (!e.code) console.error(e.stack || e); }
+    catch (e) { const mine = typeof e.code === 'number'; if (!res.headersSent) send(res, mine ? e.code : 500, { ok: false, err: mine ? e.message : 'Server error' }); if (!mine && e.code !== 'ECONNRESET') console.error(e.stack || e); }   // (a file error's own words name the server's folders: they go in the log)
     return;
   }
   if (SITE && (req.method === 'GET' || req.method === 'HEAD')) return serveSite(req, res, u.pathname);
