@@ -99,6 +99,8 @@
   // and a live run started before the key existed put week 12's back
   feed.better = function (sc, cur) {
     if (!sc || !sc.week || !sc.teams || !Object.keys(sc.teams).length || sc.test) return false;
+    // last season's final, on the live branch until the new season's first lock: week 27 would count as later than week 1
+    if (String(sc.asOf).slice(0, 10) < DP.E.weeks[0].start) return false;
     // half a file: a team left out would read as a team with nothing in any category (and its odds with it)
     if (DP.E.weekGames(sc.week).some(function (g) { return !sc.teams[g[1]] || !sc.teams[g[2]]; })) return false;
     if (!cur || sc.week !== cur.week) return !cur || sc.week > cur.week;
