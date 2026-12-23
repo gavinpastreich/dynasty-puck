@@ -100,6 +100,8 @@ GUIDES.forEach((f) => {
   for (const m of t.matchAll(/\]\(#([^)\s]+)\)/g)) ok(ids.has(m[1]), 'docs/BUILD_NOTES.md: no heading #' + m[1]);
   ok(names.includes('New notes, not sorted yet'), 'docs/BUILD_NOTES.md has a place for new notes');
   const has = (q) => names.some((h) => h.startsWith(q));
+  // "Replaced on <date>: see "<title>"" under an older note's heading: all the titles in that paragraph
+  t.split(/\n\n+/).filter((x) => /^\*\*[^*]*\bsee "/.test(x)).forEach((x) => { for (const m of x.replace(/\n/g, ' ').matchAll(/"([^"]+)"/g)) ok(has(m[1]), 'docs/BUILD_NOTES.md: "' + m[1] + '" is no heading (' + x.slice(0, 60) + '...)'); });
   walk('assets/js', /\.js$/).concat(walk('tools', /\.(js|py|sh)$/), walk('docs', /\.md$/), 'CLAUDE.md', 'README.md').forEach((f) => {
     const s = read(f).replace(/\n[ \t]*(\/\/|\*|#)?[ \t]*/g, ' ');   // (a title can run over two lines of a comment)
     if (f !== 'tools/test/check_docs.js') for (const m of s.matchAll(/BUILD_NOTES(?:\.md)?`? "([^"]{4,120})"/g)) ok(has(m[1]), f + ' points to a note that isn\'t in docs/BUILD_NOTES.md: "' + m[1] + '"');

@@ -3,11 +3,12 @@
 ## How to use this file
 
 - One heading for each part of the site, its notes in the order they were written. Look for the part in the contents, or search for a file or function name.
-- **The newest statement wins.** When a note and the code differ, the code is right: put the note right too.
+- **The newest statement wins.** A note that was overturned says so in its first line, in bold. When a note and the code differ, the code is right: put the note right too.
 - "Above", "below" and "the same day" go by the order in which the notes were written, not by this one: search for the title in quotes.
-- Before you try an idea on a model, look under "Tried and left out".
+- Before you try an idea on a model, look at the table under "Tried and left out": what was tested, the result, and where it is written up.
 - **A new note** goes at the bottom, under "New notes, not sorted yet": what it's about and the date as its heading, then what the next maintainer has to know.
-  Code comments point here by title, so a title keeps its words (`node tools/test/check_docs.js` checks that, and the links below).
+  When it overturns an older one, put `**Replaced on <date>: see "<title>".**` under the older one's heading. Code comments point here by title, so a title
+  keeps its words (`node tools/test/check_docs.js` checks that, and the links below).
 
 ## Contents
 
@@ -271,6 +272,9 @@ back-to-back (he also played the day before) / rested, and each month; skaters p
 from their own minutes and the quality-start rate. Labeled as noisy for small slices.
 
 ## NHL standings and team stats (2026-12-12)
+
+**Partly replaced on 2026-12-23: see "Fewer pages".** The NHL Standings page is put away (`assets/js/parked/nhlteams.js`); the data is still made every night.
+
 `tools/research/nhl_teams.py` (nightly, after the game logs) joins three NHL sources into `data/nhlteams.js`: the web
 API standings (record, points, regulation wins, last 10, streak, home / road, division and wild-card places), and the
 stats API team summary (PP%, PK%, shots and goals per game, faceoffs) and realtime reports (hits, blocks, takeaways,
@@ -295,6 +299,10 @@ places 1-8 per division and 1-10 per wild-card race, GP fits the NHL schedule).
   check_gamelog.py's per-day sums matched the new totals exactly (5497/5497).
 
 ## Career games for this season's call-ups (2026-12-12)
+
+**Partly replaced on 2026-12-23: see "2026-12-23: the facts checked from outside, and career games a night late".** Career games are added up from the season lines
+(`career_games()`), because the NHL's own total comes hours late.
+
 - The build fetched NHL landing pages (career games, birth date, draft) only for players rostered, on waivers, with
   2025-26 games or a Fantrax projection. Anyone else who has played this season fell back to "career GP = 2025-26
   games" = 0. A local build on 2026-12-12 found 46 such players: rookies (Anton Johansson 31 games, Owen Michaels 34)
@@ -328,6 +336,9 @@ and the team label every page prints (`p.t`) follows it; the export's team is ke
 "(was XXX)". `check_weekly.js` asserts every player with a current NHL team uses it, also after a second `E.init()`.
 
 ## Starting goalies (2026-12-12)
+
+**Added to on 2026-12-23: see "Live odds: goalies in a game being played".** Who is in net during a game, and what his lead is worth, is worked out there.
+
 `tools/research/starting_goalies.py` reads Daily Faceoff's public starting-goalies page (`/starting-goalies/<date>`,
 its `__NEXT_DATA__` JSON; robots.txt allows it): one goalie per team with a news strength, Confirmed, Likely or none.
 The live job (`tools/scoreboard.py`, `starting_goalies()`) reads it at most every 30 minutes while one of the day's
@@ -656,6 +667,8 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
 
 ## Scoreboard and weekly history (2026-11-09)
 
+**Partly replaced on 2026-12-12: see "Official weekly scores from the Fantrax standings".** The result of a finished matchup is Fantrax's; the rebuilt one only fills in.
+
 Scoreboard + weekly history (2026-11-09):
 - Bug: the Live Scoreboard was empty all season. `week_scoreboard` looked for weeks whose lock time had passed, but
   lock times were attached to the weeks a few lines later (in `apply_fantrax_league`), so it always returned None.
@@ -690,6 +703,9 @@ Scoreboard + weekly history (2026-11-09):
 
 ## Scheduler reality and the live session (2026-11-10)
 
+**Partly replaced on 2026-12-23: see "The nightly on its own from January to the summer".** The timer that starts the live job is `live-wake.yml` now. When the nightly
+starts: "End-of-night data refresh".
+
 Scheduler reality + live session (2026-11-10):
 - GitHub's cron barely fires here: zero scheduled live-score runs in the first 5 hours, Alerts ("hourly") at 19:46,
   23:47, 06:49, 17:38, 01:37. So `python tools/scoreboard.py --session` covers a night in one run: poll every
@@ -704,6 +720,8 @@ Scheduler reality + live session (2026-11-10):
   it only sends in the exact hour, as before).
 
 ## Live runs and fresh scores (2026-11-10 and 11)
+
+**Partly replaced on 2026-12-11: see "live.waitHours 14 -> 20".**
 
 - live.waitHours 9 -> 14 (2026-11-10): on Nov 10 every run that GitHub started between 06:00 and 14:50 UTC found the
   first puck drop (00:00Z) more than 9 hours away and left, so the evening depended on a later run happening to start.
@@ -782,6 +800,10 @@ finished weeks (`calib_days.js`) have no games in progress.
 # 4. Projections and their backtests
 
 ## Rest-of-season blend backtest (2026-12-12)
+
+**Partly replaced: see "Goals in the rest-of-season blend" (2026-12-12: goals lean on shots, k 10) and "Rest-of-season blend: less preseason weight with little NHL
+history" (2026-12-23: a smaller k for skaters under 120 NHL games).** The other k's are today's (`ROS_K`, `ROS_K_G`).
+
 - The in-season projection (`season_to_date()`): per category, rate = (k x preseason rate + stat so far) / (k + GP so
   far), so the preseason projection counts as k games of evidence. The old k's were set by hand. Backtest: this
   season's NHL stats split three ways (games to Oct 26 / Nov 9 / Nov 25 as evidence, the per-game rate from then to
@@ -853,6 +875,10 @@ locked lineups): weekly mean error down 1-2% for G, A, 2G+A, GAA, flat to -1% el
 0.5586 -> 0.5552.
 
 ## Availability backtest (2026-12-12)
+
+**Partly replaced on 2026-12-12: see "Rest-of-season games: the injury list, then the long-run share" (games left in the season) and "Injuries week by week" (an injured
+player's weeks).** The weekly share of a healthy player (`p.av`) still works as below.
+
 Availability = the share of his team's remaining games a player plays; weekly projections are rate x team games x
 availability, and rest-of-season games are games so far + availability x team games left. The old rule took the
 preseason projected share (GP / 84) as 20 games of evidence plus every game so far, and a player with no NHL games yet
@@ -943,6 +969,10 @@ used. The remaining small over-projection at the early cutoffs comes from the le
 down through the fall (0.908 of 2025-26 by Oct 26, 0.870 by Nov 25).
 
 ## Cor regresses (2026-12-12)
+
+**Replaced on 2026-12-12: see "Projection spread: every category pulled toward its average".** `ROS_COR_SHRINK` is the `Cor` entry of `ROS_SHRINK` now, still 0.8. This
+season's Cor is counted, no longer translated: "Cor from play-by-play".
+
 Weekly Cor projections for locked lineups ran high too (actual / model 0.825 over weeks 1-10). Not the translation:
 Fantrax Cor equals 1.045 x SAT + 0.103 x PP minutes - 0.070 x SH minutes - 0.027 x GP to rounding (correlation
 0.999998 over 2,463 player-weeks, every week's total within 1). The projection is too spread out: at the three
@@ -1006,6 +1036,10 @@ half weight gave about half. `G_LEVEL_K` = 500 shots / 1,000 minutes at the proj
 `league.ros.tk.proj.GoalsPerShot` and `.GAA`. W (actual / blend 0.96-0.99) and SHO (too few) left alone.
 
 ## Projection spread: every category pulled toward its average (2026-12-12)
+
+**Partly replaced on 2026-12-23: see "Toward players with his ice time".** Pt-D, G, A, SOG, STP and Tk are pulled toward players with his ice time (`ROS_ICE`), no longer
+toward everybody. PIM, Blk, Cor and the goalies are as below.
+
 The Cor finding generalizes. Regressing each skater's per-game rate after a cutoff on his blended rate (same three
 splits, 580-680 skaters with 3+ games after each cutoff) gives slopes under 1 almost everywhere: Tk 0.72-0.76, G 0.75-0.77
 for goals alone (0.89-0.93 with the build's shots mix), PIM 0.75-0.82, A 0.79-0.92, SOG 0.84-0.87, Blk 0.84-0.90, Pt-D
@@ -1043,6 +1077,9 @@ variant scored better on the pulled projections (locked lineups, multipliers + s
 0.5752; optimizer lineups 0.5516 -> 0.5483), so the engine's settings are kept.
 
 ## Rest-of-season games: the injury list, then the long-run share (2026-12-12)
+
+**Newer numbers on 2026-12-23: see "Injuries and goalies again".** Same method; the return curves have games to December 21.
+
 - The build's season projection was games so far + `av` x his team's games left (`season_to_date`). `av` is a
   next-few-weeks number (recent weeks weigh most, games missed while day-to-day count, injured weeks left out), and the
   injury itself was only handled week to week (`E.injuredOut`). So a player out for months kept nearly every game left
@@ -1157,6 +1194,9 @@ What each means for a manager is in `docs/wip/model-changes.md`. Ranges are 90%,
 teams or trades. One rule: a change has to beat today's model on data it wasn't fitted on.
 
 ### Were the odds right?
+
+**Settled on 2026-12-23: see "Backtests with more than our 84 matchups".** On 120 practice leagues the season simulation's `noise` of 0.035 holds (0.05 did as well, 0.07 worse).
+
 `tools/research/asof.py` rebuilds the season-to-date projection as of any past day from the game logs, the counted Cor and
 `p.pre` (its self-check rebuilds tonight's to 0.1% of the rate); `asof_weeks.py` writes rates, availability and opponent factors
 at each lock; `calib_weeks.js --score --season --inj --asof` runs today's engine on them; `odds_check.py` scores the result.
@@ -1223,6 +1263,9 @@ weeks, and score the goals after the later ones as `ros_refit.py` does.
 
 ## Stakes, odds history, scorecard and the precomputed season sim (2026-11-20)
 
+**Partly replaced on 2026-12-23: see "Season totals, odds after a result, projected records".** The stakes set each matchup both ways in every simulated season; they no longer
+count the seasons in which it went one way.
+
   - Stakes: `E.simSeason` counts, for the first unplayed week, each team's playoff / title outcomes split by winning or
     losing that matchup (`r.stakes` = {wk, pW, poW, poL, chW, chL}); `DP.stakes(sim)` in pages-season.js orders the
     matchups by (playoff swings + 3 x title swings) x 4p(1-p), with live odds while the week is played. Shown on the
@@ -1261,6 +1304,10 @@ weeks, and score the goals after the later ones as `ros_refit.py` does.
     data/sim.js is current, and the same odds as every other page); "Run again" or any other setting draws a fresh sim.
 
 ## Weekly matchup calibration (2026-12-12)
+
+**Partly replaced on 2026-12-23: see "Shutouts are counts, and an MNR graduate can be released".** Shutouts aren't drawn from a curve any more. How good the odds are today:
+"Were the odds right?".
+
 The Model Scorecard showed the weekly matchup calls were too sure of the favorite: weeks 1-10, favorites expected to
 take 54.5 of 70 matchups took 48; those given 80-90% won 69%.
 - Data: `node tools/research/calib_weeks.js out.json [--score]` (needs a full clone: `git fetch --unshallow`). For every
@@ -1284,6 +1331,9 @@ take 54.5 of 70 matchups took 48; those given 80-90% won 69%.
   sim were re-scored with the new engine so their histories show no fake movement.
 
 ## Mid-week odds (2026-12-12)
+
+**Newer numbers on 2026-12-23: see "Were the odds right?".** On 12 weeks Blk and 2G+A are still a bit unsure. Goalies in a game being played: "Live odds: goalies in a game
+being played".
 
 The Live page's odds during a week (`E.liveOdds`: the totals so far plus a simulation of the rest of the week from
 each team's locked lineup) had never been checked against results. `node tools/research/calib_days.js` (full clone)
@@ -1352,6 +1402,9 @@ after each day against the final result (70 matchups, 413 mid-week points).
 
 ## Prospect model (2026-11-10)
 
+**Replaced on 2026-12-12: see "Prospect scoring evidence, backtested on real drafts" (skaters: K 96, steeper for teenagers) and "Goalie prospects: odds measured on real
+drafts" (goalies: the form moves the odds, not the value).**
+
 Prospect model (2026-11-10): E.prospect used the single most recent season with >= 8 GP but ignored it below 15 GP,
 so from game 8 to 14 of a new season a prospect was valued on draft slot alone, then jumped to a small-sample pace.
 Now E.nhleBlend: every line this season and last in a league with an NHLe factor, weighted by games x recency
@@ -1360,6 +1413,9 @@ min(2, 1 + 0.12 per year under 25) for NHL lines; shrunk to the draft-slot prior
 Goalies: SV% vs approximate league averages (E.G_BASE), +45% / -30% at most, full weight at ~40 weighted games.
 
 ## Prospect Radar (2026-11-10)
+
+**Partly replaced on 2026-12-12: see "Prospect career odds: age counts" and "Goalie prospects: age, and past goalies like him".** The chance of a career no longer climbs to
+85% at 40 NHL games.
 
 Prospect Radar (2026-11-10):
 - Pool = E.prospectPool(): rostered MNR + unowned <= 22 with < 82 NHL GP + unowned 2026 NHL draft picks Fantrax hasn't
@@ -1419,6 +1475,8 @@ Prospect Radar (2026-11-10):
 
 ## Development curves and Draft Race (2026-11-21)
 
+**Partly replaced on 2026-12-23: see "Fewer pages".** Draft Race is a card on Draft Picks now.
+
   - Development curve (pages-devcurve.js): `DP.devCurve(p)` / `DP.devCurveCard(p)` on player pages (skaters <= 25).
   - Ahead of the curve: `DP.devLeaders()` (pages-devcurve.js), second table on Breakout Watch (`#bo-dev`).
   - Draft Race (pages-draftrace.js): `DP.draftRaceData(sim)` (rows by expected slot from the base sim's `r.slot`,
@@ -1427,6 +1485,9 @@ Prospect Radar (2026-11-10):
     My Page widget `draftrace`.
 
 ## Prospect career odds: age counts (2026-12-12)
+
+**Goalies replaced on 2026-12-12: see "Goalie prospects: age, and past goalies like him".** With all 261 there was an age effect for them too.
+
 Past-prospect comps (below) showed the model's odds well above what similar past prospects did for players past 21 with
 a few NHL games. `tools/research/career_age.js` measured it: every 2005-2016 skater pick (nhle_backtest.json.gz) as
 the model saw him after each of his first six seasons after the draft, while still under 200 NHL games (13,146 looks at
@@ -1506,6 +1567,9 @@ looks are season totals; the goalie card does the same.
   careers are cut off). Too weak on ~50 goalies to move the value.
 
 ## Goalie prospects: odds measured on real drafts (2026-12-12)
+
+**Added to on 2026-12-12: see "Goalie prospects: age, and past goalies like him".** The odds fall with age past 20.
+
 - The 261 goalies of the 2005-2016 drafts (landing pages as for skaters; scratch script, same method as
   nhle_backtest.js): share with 100+ NHL GP by slot 1-32 53% (n 17), 33-64 51% (39), 65-96 35% (46), 97-128 18% (40),
   129+ 11% (119). The skater table gave 48-97% / 36% / 22% / 17% / 10%. E.pNHLG: <=64 0.52, <=96 0.35, <=128 0.18,
@@ -1564,6 +1628,10 @@ looks are season totals; the goalie card does the same.
   Stenberg 27.4 -> 19.9, Buium 8.4 -> 2.7, Snuggerud 19.9 -> 12.6). E.PROSPECT_MODEL 8.
 
 ## Prospect draft-slot prior, measured on real drafts (2026-12-12)
+
+**Partly replaced on 2026-12-12: see "Prospect career odds: age counts" (`E.careerOdds` after his first NHL games) and "Goalie prospects: odds measured on real drafts"
+(goalies by draft slot).** The slot table and the points by slot for skaters are today's.
+
 - `tools/research/draft_slot.py`: every pick of the 2005-2016 drafts (records.nhl.com draft list, which carries NHL
   ids; 2,551 picks) against NHL stats API season summaries 2005-06 to 2025-26 (`stats_report`, paged). Peak = points
   per 82 at peak ages (F 24-28, D 25-29, hockey age on Sep 15), each season x (today's league points per skater game,
@@ -1616,6 +1684,9 @@ of the 2026 draft); the adaptive window is best overall. Curve now: 20.3, 14.8, 
 The late-pick option-value floor (0.3 × 0.97^k) still applies.
 
 ## World Juniors tournament lines (2026-12-18)
+
+**Added to on 2026-12-23: see "World Juniors: scores on the page".** The games have scores and the groups a table now.
+
 - The NHL's player pages (api-web landing, `seasonTotals`) list international tournaments as season lines of their own:
   `leagueAbbrev` "WJC-20" (top division; "WJC-20 D1A" etc. for the lower ones), `gameTypeId` 2, the season of the
   tournament's December. The 2027 Division I A lines were in the pages by Dec 13, the week it was played.
@@ -1731,6 +1802,8 @@ runs on Fantrax; this is each manager's own copy to follow it, entered by hand. 
 
 ## Market Movers and value trends (2026-11-20)
 
+**Partly replaced on 2026-12-23: see "Why a value moved".** The reason for a move is worked out at night, part by part.
+
   - Market Movers: `tools/value_history.js` (nightly, after the Prospect Radar) scores tonight's players with the app's
     own engine (vm context, same as the browser) into raw/<season>/values/history.json (per player id: v = DV, w = WAR,
     o = owner, c = contract + 2026-27 salary; every night for 21 days, Mondays before that) and writes data/values.js
@@ -1745,6 +1818,9 @@ runs on Fantrax; this is each manager's own copy to follow it, entered by hand. 
     on demand).
 
 ## Aging curves, comps, floors and Market Check (2026-11-21)
+
+**Partly replaced: see "Dynasty floor and ceiling, calibrated" (2026-12-12, the width of the band), "Goalie aging, backtested" (2026-12-12) and "Fewer pages" (2026-12-23,
+Market Check is put away).**
 
   - Dynasty floor/ceiling: `E.dvRange(p)` in engine.js ({lo, hi, pNhl}, cached per engine version) via `scenarioWar`
     and the shared `valueYears` loop (dynastyOf uses the same loop; values unchanged). Player page `.dvr`, Trade Value
@@ -1784,6 +1860,9 @@ runs on Fantrax; this is each manager's own copy to follow it, entered by hand. 
     left out of the two lists (their projection is cut for missed games). `DP.adpLine(p)` on the player page.
 
 ## Future seasons: this season's missed games carry over only in part (2026-12-12)
+
+**Added to on 2026-12-12: see "Future seasons: the age curve scales part of the production".** What the last lines leave open is done there.
+
 - `E.projectYears` and `scenarioWar` (dynasty values, the low/high range, next season's WAR for the Offseason Planner,
   the 2027 auction prices) scaled this season's WAR by the age curve for every later season. This season's WAR is built
   on this season's projected games, games already missed included, so an injury this year cut every future season by
@@ -2041,6 +2120,9 @@ Test for all of it: `tools/test/tradepages_check.js` (phone), with the sums in `
 
 ## Contract rules from the commissioner (2026-09-26)
 
+**Partly replaced on 2026-09-26: see "2026-09-26: commissioner answers round 4".** RFA prices use the 2026 add-ons (1, 1, 2, 3, 4, 5) in 2027 too; the open
+questions at the end are answered there and in round 3.
+
 Contract rules from the commissioner (2026-09-26, with screenshots of the constitution):
 - Cap: $104M 2026-27, $113.5M 2027-28 (NHL/NHLPA agreement), $127.5M 2028-29 (NHL projection to the Board of
   Governors, reported by Elliotte Friedman; commissioner had heard ~$129M). Held flat after that (assumption).
@@ -2060,6 +2142,10 @@ Contract rules from the commissioner (2026-09-26, with screenshots of the consti
 1.10, 27-31 0.39, 31+ 0.26, so price is modeled on 3-season value. 2027 price level = space ratio / supply ratio.
 
 ## 2026-09-26 (later): commissioner answers round 3 + upkeep
+
+**Partly replaced on 2026-09-26: see "2026-09-26: commissioner answers round 4".** RFAs on auction contracts keep the sheet formula every time, not only for the
+first deal, and RFA1 drops do count as dead cap.
+
 - ELCs: most are 2 yrs at $1.5M (a 1-yr ELC has been used). Initial-auction players: first RFA deal = sheet formula,
   the next one = constitution premium rule. Auction bands stay at the $104M set (no scaling) until changed.
 - Hometown discount exists (a bid can keep a player below band, e.g. Evangelista's 1-yr-band salary on 2 yrs); the app
@@ -2096,6 +2182,8 @@ Contract rules from the commissioner (2026-09-26, with screenshots of the consti
   post-ELC players. Numbers for 2027 not final; commissioner: base them on this past summer's (+$1M) formula.
 
 ## Traded cap space (2026-11-13)
+
+**Answered on 2026-11-13: see "Commissioner answers (2026-11-13)".** The October cap move is confirmed, and a player in a Minors slot is off this season's cap too.
 
 - Traded cap space (2026-11-13). The league trades cap space, and the three-team trade of 2026-11-12 (M.M, nbracken,
   BULLIES) included $4.0M of it; the site treated every team as having the league cap. Fantrax's public
@@ -2230,6 +2318,8 @@ the league's 40 most valuable players.
 
 ## Offseason Planner (2026-11-13)
 
+**Partly replaced on 2026-12-23: see "Fewer pages".** Five views now: Decisions, Auction plan and Signing Sim came in from pages of their own.
+
 - Offseason Planner (2026-11-13, assets/js/pages-planner.js; route `offseason`, three tabs):
   - E.costPath(p, war, plan) takes an optional plan: `elc` (years of the ELC an MNR signs: 2 by default, 1, or 0 =
     released) and `dec[y]` (years to re-sign at the decision in season y, 0 = let go). Without a plan it returns
@@ -2270,6 +2360,8 @@ the league's 40 most valuable players.
 
 ## Buy Low / Sell High and The Weekly (2026-11-14)
 
+**Partly replaced on 2026-12-12: see "Normal shooting %: a heavier pull".** The norm carries 300 shots of the league's rate, not 120.
+
 - Buy Low / Sell High and The Weekly (2026-11-14; assets/js/pages-luck.js, assets/js/pages-weekly.js):
   - DP.luck(): per skater with 15+ shots this season, expected goals from his normal Sh% (last three completed
     seasons' goals / shots from p.h, shrunk toward last season's league rate for F or D with 120 shots); per goalie
@@ -2288,6 +2380,9 @@ the league's 40 most valuable players.
     margins, standings and players of the week against the raw lines); in the nightly sanity step.
 
 ## November pages, batch by batch (2026-11-19 to 2026-12-12)
+
+**Partly replaced on 2026-12-23: see "Fewer pages".** Many of these pages are part of another page now or put away: `DP.MOVED` in assets/js/app.js says where each went.
+Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and in which order: "A page your way: the Dashboard and the Team Hub".
 
 - Design pass and in-season tools (2026-11-19):
   - Dashboard: `.hero.yw` (your week: record, next lock, live score from `DP.liveOdds`/`E.liveScore`, to-do list from
@@ -2408,6 +2503,9 @@ the league's 40 most valuable players.
   - pages-mywidgets2.js: widgets breakout, elo, rater, tonight, agedrift, wins, range, underused, market.
 
 ## Navigation and declutter (2026-12-11, reviewed on the preview site first)
+
+**Partly replaced on 2026-12-23: see "Fewer pages" and "A page your way: the Dashboard and the Team Hub".** The hubs, tabs and views work as below; some of the pages named are gone.
+
 - Menu = eight hubs (nine until December 2026; Models went into About), `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,
   Players, Trades, League, Prospects, About). `PAGES` is the page registry (route, icon, title) and `PG` maps a
   route to it; `DP.NAV` is derived from the hubs so search, favorites, My Page and the phone bar keep working.
@@ -3153,6 +3251,8 @@ minute; `--work DIR --no-shots` for the text only).
 
 ## Guide PDF, the first version (2026-11-10)
 
+**Replaced on 2026-12-23: see "League guide PDF".**
+
 - Guide PDF (tools/guide): 15 pages, new Category Insights and Prospect Radar pages, the Live Scoreboard shot is the
   real week in progress (the demo hack in shoot.js is gone). Needs Pillow built for the running Python
   (python3 -m pip install --force-reinstall pillow), segno, and an Inter woff2 (npm pack @fontsource-variable/inter).
@@ -3513,6 +3613,9 @@ What they found, fixed at the cause:
   wins too, the order changed from night to night.
 
 # 14. Audits and usability passes over the whole site
+
+What people and checks found on one day, and how it was fixed: read these for the reason behind a line of code, not for how a page looks today. Pages that
+are gone or renamed since: `DP.MOVED` in assets/js/app.js.
 
 ## In-season sweep (2026-11-10)
 
@@ -4193,6 +4296,49 @@ matched. Fixed:
   and the wording.
 
 # 15. Tried and left out
+
+Tested and dropped. Don't do it again without new data; "again" says when it could be worth it. Below 1 or a minus = less error than today's model. The longer list
+for managers is in [wip/model-changes.md](wip/model-changes.md), section 8.
+
+| What was tried | Result | Written up in |
+|---|---|---|
+| **Goalies** | | |
+| Fewer starts for a No. 1 in back-to-backs | goalie games per week: error 0.7435 -> 0.7421 | [Back-to-back goalie starts](#back-to-back-goalie-starts-2026-12-12-tried-and-left-out-again) |
+| Daily Faceoff's goalie order in his availability | error +0.3% to +4% | [Daily Faceoff's goalie order](#daily-faceoffs-goalie-order-in-a-goalies-availability-2026-12-12-tried-and-left-out) |
+| No. 1s saved for strong opponents | log loss x 0.998 to 1.002 | [Goalie starts against the opponent](#goalie-starts-against-the-opponent-tried-left-out-2026-12-12) |
+| GAA from save % and shots faced (again: February 2027) | 0.979 in past seasons, 1.004 on our lineups | wip/model-changes.md, 8 |
+| Goals saved above expected (MoneyPuck) for next season's save % | r 0.15; his own save % 0.24 | [Goals in the rest-of-season blend](#goals-in-the-rest-of-season-blend-2026-12-12) |
+| A goalie prospect's form in his value, not only in his odds | r -0.11 to 0.15 with NHL save % | [Goalie prospects: age](#goalie-prospects-age-and-past-goalies-like-him-2026-12-12) |
+| **Skaters: rates and games** | | |
+| The last 14 days counted extra | 0.1-0.2% less error at best | [Recent form](#recent-form-and-recent-ice-time-as-predictors-2026-12-12-tried-and-left-out) |
+| Rates scaled by recent ice time | within 0.1% | [Recent form](#recent-form-and-recent-ice-time-as-predictors-2026-12-12-tried-and-left-out) |
+| Power-play unit and minutes (again: a full season) | later weeks: A -0.8 to -1.2%, STP +2.0% | [Power-play role](#power-play-role-in-the-scoring-rates-2026-12-12-tried-and-left-out) |
+| Tracking data (NHL EDGE) for next season | 1-3%, only testable across seasons | [NHL EDGE as a predictor](#nhl-edge-as-a-predictor-tried-small-2026-12-12) |
+| Shot locations in the normal shooting % | 0.2-0.7% less error | [NHL EDGE as a predictor](#nhl-edge-as-a-predictor-tried-small-2026-12-12) |
+| MoneyPuck's expected goals alone (again: February 2027, as a third ingredient) | 0.00630 against 0.00565 for shots x normal SH% | [Goals in the rest-of-season blend](#goals-in-the-rest-of-season-blend-2026-12-12) |
+| Other season weights for takeaways | 0.7% less error, worse in 4 of 6 seasons | [Takeaway and Corsi projections](#takeaway-and-corsi-projections-season-weights-backtested-2026-12-12) |
+| This season's league level for PIM and STP | 2-10% more error | [Takeaways](#takeaways-the-nhl-tracking-change-2026-12-12) |
+| The ice-time pull for blocks | one season 0.89, two 1.01-1.05 | [Toward players with his ice time](#toward-players-with-his-ice-time) |
+| Two speeds of availability | under 1% | [Availability backtest](#availability-backtest-2026-12-12) |
+| Day-to-day as healthy in a locked lineup | games: error 2.04 -> 3.32 | [Injuries week by week](#injuries-week-by-week-2026-12-12) |
+| **Weeks and matchups** | | |
+| Back-to-backs for whole teams | matchup log loss 0.5504 -> 0.5528 | [Back-to-backs](#back-to-backs-tried-left-out-2026-12-12) |
+| Home ice | matchup log loss 0.5501 -> 0.5524 | [Home ice and arena counting](#home-ice-and-arena-counting-tried-and-left-out-2026-12-12) |
+| The arena's own way of counting hits and takeaways | 0-3% worse since 2024-25 | [Home ice and arena counting](#home-ice-and-arena-counting-tried-and-left-out-2026-12-12) |
+| Opponent factors on power-play goals and PIM | 0.3-0.5%; 1.5% in one split of three | [Opponent factors on power-play goals and PIM](#opponent-factors-on-power-play-goals-and-pim-and-the-first-back-to-back-test-2026-12-12-tried-and-left-out) |
+| A harder pull toward the average | matchup log loss 0.5529 -> 0.5509, but past each player's best | [Projection spread](#projection-spread-every-category-pulled-toward-its-average-2026-12-12) |
+| Wider or narrower rest-of-week odds | 0.4171 -> 0.4192 to 0.4259 | [Mid-week odds](#mid-week-odds-2026-12-12) |
+| A steady correction per category | Pt-D, A, STP: 4-9% over to week 10, 4-10% under after | [Were the odds right?](#were-the-odds-right) |
+| Counting wins, Pt-D and the rest one by one, like shutouts | 1.0048 -> 1.0044 | wip/model-changes.md, 9 |
+| Other `noise` in the season simulation | error 0.317 now, 0.318 at 5%, 0.326 at 7% | [Backtests with more than our 84 matchups](#backtests-with-more-than-our-84-matchups-2026-12-23) |
+| **Values and prices** | | |
+| An aging curve for each category | error 5.886 -> 6.045 | [Aging by category](#aging-by-category-tried-and-left-out-2026-12-12) |
+| A correction for values that chase a hot week | none needed: r +0.11, moves aren't given back | [Do the dynasty values overreact?](#do-the-dynasty-values-overreact-2026-12-13) |
+| A curve instead of a line for auction prices (again: after the 2027 auction) | typical miss $1.06M against $1.03M | [Auction prices, backtested](#auction-prices-backtested-2026-12-12-kept-as-they-are) |
+| A wider grid for the league's trade lens (again: after the deadline) | 0.001 to 0.020 better, at the grid's edge | [The trade lens](#the-trade-lens-on-trades-it-hasnt-seen) |
+| Other smoothing of the pick curve | error 4.76-11.86 against 2.37 | [Draft pick curve](#draft-pick-curve-2026-12-12) |
+| **The site** | | |
+| `content-visibility: auto` on cards | faster, but Back lands in the wrong place | [Number and date formatting, and the first load](#number-and-date-formatting-and-the-first-load-2026-12-18) |
 
 ## Opponent factors on power-play goals and PIM, and the first back-to-back test (2026-12-12): tried and left out
 
