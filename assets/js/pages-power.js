@@ -70,6 +70,7 @@
       var n = +hsh.q.w || done[done.length - 1].n; if (!done.some(function (w) { return w.n === n; })) n = done[done.length - 1].n;
       var proj = projPct(), P = DP.powerAfter(n, proj), prev = n > 1 ? DP.powerAfter(n - 1, proj) : null;
       h += '<div class="controls"><label>After <select id="pw-w">' + done.slice().reverse().map(function (w) { return '<option value="' + w.n + '"' + (w.n === n ? ' selected' : '') + '>Week ' + w.n + '</option>'; }).join('') + '</select></label><button class="btn sm" id="pw-img">' + ui.icon('image') + 'Share as image</button><button class="btn sm" id="pw-copy">' + ui.icon('copy') + 'Copy for the chat</button></div>';
+      if (E.poSeeds()) h += '<p class="callout">The regular season is over: Week ' + done.filter(function (w) { return w.n <= E.REG_WEEKS; }).slice(-1)[0].n + '\'s rankings are the last ones. ' + (E.seasonOver() ? 'How it ended is in the <a href="#/records?view=review">season in review</a>.' : 'What counts now is the <a href="#/playoffs">bracket</a>.') + '</p>';
       h += '<div class="card flush"><ol class="list-plain pwlist">' + P.rows.map(function (r) {
         var d = prev && prev.by[r.t] ? prev.by[r.t].rank - r.rank : 0;
         var mv = !prev ? '' : d > 0 ? '<span class="good">▲' + d + '</span>' : d < 0 ? '<span class="bad">▼' + (-d) + '</span>' : '<span class="faint">–</span>';
