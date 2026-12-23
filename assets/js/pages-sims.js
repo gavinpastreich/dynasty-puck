@@ -138,7 +138,9 @@
   };
   DP.simAgain = function (root, q) {
     var E = DP.E, me = DP.state.team, dt = U.qs('#po-again', root), el = U.qs('#s-body', root); if (!dt || !el) return;
-    var S = { n: +(q.n || 1500), po: +(q.po || 8), noise: q.noise !== undefined ? +q.noise : 3.5 }, asked = q.n || q.po || q.noise !== undefined, drawn = false, runId = 0;   // "Run" while a run is going starts over
+    // the choices, and the link's setting when it is one of them (another number of playoff teams stopped the run with an error)
+    var OPT = { n: [500, 1000, 1500, 2000, 5000], po: [8, 6, 4], noise: [0, 2, 3.5, 6] }, had = function (k) { return !!q[k] && OPT[k].indexOf(+q[k]) >= 0; };
+    var S = { n: had('n') ? +q.n : 1500, po: had('po') ? +q.po : 8, noise: had('noise') ? +q.noise : 3.5 }, asked = had('n') || had('po') || had('noise'), drawn = false, runId = 0;   // "Run" while a run is going starts over
     var opt = function (list, v) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + x[1] + '</option>'; }).join(''); };
     var table = function (res) {
       ui.table(U.qs('#s-table', el), {
@@ -177,7 +179,7 @@
     };
     var draw = function () {
       if (drawn) return; drawn = true;
-      el.innerHTML = '<div class="controls"><label>Seasons <select id="s-n">' + opt([500, 1000, 1500, 2000, 5000].map(function (x) { return [x, x.toLocaleString('en-US')]; }), S.n) + '</select></label>' +
+      el.innerHTML = '<div class="controls"><label>Seasons <select id="s-n">' + opt(OPT.n.map(function (x) { return [x, x.toLocaleString('en-US')]; }), S.n) + '</select></label>' +
         '<label>Playoff teams <select id="s-po">' + opt([[8, '8 (our league)'], [6, '6 (top 2 get a bye)'], [4, '4']], S.po) + '</select></label>' +
         '<label title="The spread of a season-long push up or down for each team">Unsure projections <select id="s-noise">' + opt([[0, 'not at all'], [2, 'a little'], [3.5, 'medium'], [6, 'a lot']], S.noise) + '</select></label>' +
         '<button class="btn primary" id="s-run">Run</button> <span class="small muted" id="s-status"></span></div><div id="s-table"></div><div id="s-seeds" class="u-mt"></div>';
