@@ -32,7 +32,7 @@
   DP.ageDriftCard = function (CV, me) {
     var E = DP.E, D = DP.ageDrift(CV), lab = {}; E.CATS.forEach(function (c) { lab[c.k] = c.l; });
     var rows = E.teams.slice().sort(function (a, b) { return D[b].avg - D[a].avg; });
-    var cell = function (x) { var p = x * 100, a = Math.min(1, Math.abs(p) / 6); return '<td class="num adr" style="--a:' + a.toFixed(2) + ';--c:' + (p >= 0 ? 'var(--good)' : 'var(--bad)') + '">' + U.chg(p, 1) + '%</td>'; };
+    var cell = function (x) { var p = x * 100, a = Math.min(1, Math.abs(p) / 6); return '<td class="num adr" style="--a:' + a.toFixed(2) + (p >= 0 ? ';--c:var(--good);--c-n:var(--good-n)' : ';--c:var(--bad);--c-n:var(--bad-n)') + '">' + U.chg(p, 1) + '%</td>'; };
     var mine = me && D[me] ? MAP.map(function (m) { return { k: m[0], d: D[me][m[0]] }; }).sort(function (a, b) { return a.d - b.d; }) : null;
     return '<div class="u-mt card flush"><h3 class="u-pad u-padt">Age drift: next season from age alone</h3><div class="u-pad hint">Each roster\'s projected category totals with every skater one year older (the curves above), same roster and roles. Young cores drift up, veteran rosters down.' +
       (mine ? ' <b>' + esc(U.teamName(me)) + '</b>: ' + U.sgn(D[me].avg * 100, 1) + '% on average; most at risk ' + mine.slice(0, 2).map(function (x) { return esc(lab[x.k]) + ' ' + U.sgn(x.d * 100, 1) + '%'; }).join(', ') + '.' : '') + '</div>' +

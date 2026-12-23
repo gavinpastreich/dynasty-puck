@@ -18,7 +18,7 @@
   function cellBg(z) {
     var a = Math.min(1, Math.abs(z) / 1.8), pct = Math.round(8 + a * 50);
     if (Math.abs(z) < 0.2) return 'var(--card2)';
-    return 'color-mix(in srgb, ' + (z > 0 ? 'var(--s1)' : 'var(--s2)') + ' ' + pct + '%, var(--card2))';
+    return U.tint(z > 0 ? 's1' : 's2', pct, 'card2');
   }
   DP.catCellBg = cellBg;
   DP.catModeNote = modeNote;   // (tools/test/check_season.js)

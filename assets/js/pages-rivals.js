@@ -81,7 +81,7 @@
         order.map(function (a) {
           return '<tr class="' + (a === me ? 'mine' : '') + '"><td>' + U.teamChip(a, { link: 1 }) + '</td>' + order.map(function (b) {
             if (a === b) return '<td class="hc self"></td>';
-            var c = A.M[a][b], x = c.pct, col = x >= 0.5 ? 'color-mix(in srgb, var(--good) ' + Math.round(Math.min(1, (x - 0.5) * 2.6) * 55) + '%, transparent)' : 'color-mix(in srgb, var(--bad) ' + Math.round(Math.min(1, (0.5 - x) * 2.6) * 55) + '%, transparent)';
+            var c = A.M[a][b], x = c.pct, col = U.tint(x >= 0.5 ? 'good' : 'bad', Math.round(Math.min(1, Math.abs(x - 0.5) * 2.6) * 55));
             return '<td class="hc" style="background:' + col + '" data-tip="' + esc('<div class="tv">' + U.teamName(a) + ' vs ' + U.teamName(b) + '</div><div class="tl">' + c.W + '-' + c.L + '-' + c.T + ' in categories · weeks ' + c.wk[0] + '-' + c.wk[1] + '-' + c.wk[2] + '</div>') + '">' + Math.round(x * 100) + '</td>';
           }).join('') + '</tr>';
         }).join('') + '</tbody></table></div><p class="small muted">Cell = category win % (ties count half). Built from each week\'s locked-lineup totals; ties and goalie-minimum rules as in the real scoring.</p></div>';
