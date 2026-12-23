@@ -90,6 +90,7 @@
     menu: 'M4 6.5h16M4 12h16M4 17.5h16',
     moon: 'M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z',
     sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4',
+    ban: C0 + 'M6.2 6.2l11.6 11.6',
     lock: 'M6 10.5h12v10H6zM8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3',
     download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15',
     copy: 'M8.5 8.5h11v11h-11zM15.5 8.5v-4h-11v11h4',
@@ -142,7 +143,7 @@
     var av = opts.av !== false && !(DP.state && DP.state.noAv) && DP.headshot ? DP.headshot(p, 24) : '';
     var pos = opts.pos ? ui.pos(p) : '';
     // phones: the position moves from the tag in front to the line under the name (app.css .ph-pos)
-    var txt = ui.plink(p) + ui.injBadge(p) + ' <span class="faint small psub">' + (pos ? '<span class="ph-pos">' + esc(p.fd ? 'F/D' : p.pos) + (sub.length ? ' · ' : '') + '</span>' : '') + sub.join(' · ') + '</span>' + (opts.more ? '<span class="pmore small muted">' + opts.more + '</span>' : '');   // more: a second line under the name, for lists
+    var txt = ui.plink(p) + (DP.notes ? DP.notes.mark(p) : '') + ui.injBadge(p) + ' <span class="faint small psub">' + (pos ? '<span class="ph-pos">' + esc(p.fd ? 'F/D' : p.pos) + (sub.length ? ' · ' : '') + '</span>' : '') + sub.join(' · ') + '</span>' + (opts.more ? '<span class="pmore small muted">' + opts.more + '</span>' : '');   // more: a second line under the name, for lists
     return av || pos ? '<span class="pc">' + pos + av + '<span class="pct">' + txt + '</span></span>' : txt;
   };
   // the badge's word alone, for plain-text places (the share image)

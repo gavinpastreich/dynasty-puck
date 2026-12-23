@@ -3095,6 +3095,12 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   urgent first (rank); `notes` are facts nobody can act on now (past the graduation limit, World Juniors). A line with `sec` opens
   the Team Hub on that card, whatever view was used last. The week in progress is locked, so it is never on the list. The home
   page's hero keeps games today, the best pickup and the deadline (the old to-do list is still there if the card can't be made).
+- **assets/js/notes.js**: your own tags and notes on players (plan 9.4), in `dp_notes` on this device only. `DP.notes.tag(p)` gives a
+  tag only while it fits who owns him (untouchable / would trade: yours; target / not interested: anyone else's), so a trade never leaves
+  an old tag at work. `DP.notes.off(p)` is what every trade idea asks before it offers or suggests a player: the Trade Finder both ways,
+  "Search every team" (`DP.dealSearchUi`, whose "players I won't offer" are these tags now), the Team Hub's buy and sell lists (your own
+  page only). New trade tools should ask it too, and say how many were left out (`DP.notes.leftOut`). `DP.notes.mark(p)` is the sign in
+  `ui.pcell`, `DP.notes.box(p)` the buttons in the quick view and on the player page, `DP.notesList` the table. Test: `notes_check.js`.
 - **assets/js/quick.js**: `DP.quickOpen(id, event)` is what a tap on a `[data-pid]` name calls (app.js); `DP.quickView` draws the
   panel, a class (`qv`) on the site's own dialog, so Escape, Back, the focus trap and `inert` are `ui.modal`'s. Its numbers come
   from functions shared with the player page in player.js: `DP.seasonLine`, `DP.catFmt`, `DP.injLine`, `DP.dvRankText` (place in

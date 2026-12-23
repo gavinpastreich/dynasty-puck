@@ -617,9 +617,9 @@
       return ' (mostly ' + esc(E.YEARS[iy]) + ': weighted ×' + U.fmt(C[gain].k[iy], 2) + ' for ' + esc(U.teamName(gain)) + ', ×' + U.fmt(C[lose].k[iy], 2) + ' for ' + esc(U.teamName(lose)) + ')';
     };
     var byY = function (a, m) { return a.byYear.map(function (v, i) { return v + (m.byYear[i] || 0); }); };
-    var alive = function () { return document.body.contains(box); };
+    var alive = function () { return document.body.contains(box); }, own = me === DP.state.team;   // own: your tags count on your own page only
     var buy = function (done) {
-      var shortlist = E.P.filter(function (p) { return p.gm && p.gm !== me && p.yVal && p.yVal[ky] > 0.5 && sy[p.gm].k < sy[me].k; })
+      var shortlist = E.P.filter(function (p) { return p.gm && p.gm !== me && p.yVal && p.yVal[ky] > 0.5 && sy[p.gm].k < sy[me].k && !(own && DP.notes.off(p)); })
         .map(function (p) { return { p: p, q: E.valueGap(p, me) }; }).sort(function (a, b) { return b.q - a.q; }).slice(0, 24);
       U.inTurns(shortlist, function (x) { var a = E.useValue(me, [x.p], []), m = E.useValue(x.p.gm, [], [x.p]); x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m); }, function () {
         done(shortlist.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6));
@@ -632,7 +632,7 @@
       // when none can, the best buyer, with the salary that has to come back
       var room = {}; buyers.forEach(function (u) { room[u] = E.capWithIR(u).low; });
       var salOf = function (p) { var v = p.cy && p.cy[0]; return typeof v === 'number' ? v : (p.sal26 || 0); };
-      var shortlist = E.rosters[me].filter(function (p) { return p.yVal && p.yVal[ky] > 0.5; }).map(function (p) {
+      var shortlist = E.rosters[me].filter(function (p) { return p.yVal && p.yVal[ky] > 0.5 && !(own && DP.notes.off(p)); }).map(function (p) {
         var best = null, bestFit = null, s = salOf(p);
         buyers.forEach(function (u) { var g = E.valueGap(p, u); if (!best || g > best.q) best = { u: u, q: g }; if (room[u] >= s - 0.0005 && (!bestFit || g > bestFit.q)) bestFit = { u: u, q: g }; });
         var b = bestFit || best;
@@ -665,7 +665,7 @@
       filters: o.filters || [
         { l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v || (v === 'D' && p.fd); } },
         { l: 'Contract', opts: [['', 'All'], ['BID', 'BID'], ['RFA1', 'RFA1'], ['ELC1', 'ELC1'], ['MNR', 'MNR'], ['FA', 'FA']], fn: function (p, v) { return p.ct === v; } }
-      ].concat(o.extraFilters || []),
+      ].concat(o.extraFilters || [], DP.notes ? DP.notes.filter() : []),
       rowCls: function (p) { return DP.state.team && p.gm === DP.state.team && o.mark !== false ? 'mine' : ''; },
       cols: [
         { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); }, asc: true },

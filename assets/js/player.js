@@ -176,7 +176,7 @@
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
       '<button class="btn sm" data-cmp="' + esc(p.id) + '">＋ Compare</button>' +
       (p.gm ? '<a class="btn sm" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a><a class="btn sm" href="' + U.hash('finder', null, { p: p.id }) + '">' + ui.icon('search') + 'Trade finder</a>' : '') +
-      (full ? '' : '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full page</a>') + '</div></div>';
+      (full ? '' : '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full page</a>') + '</div></div>' + (DP.notes ? DP.notes.box(p) : '');
 
     // key numbers
     var grad = p.ct === 'MNR' ? E.graduation(p) : null;

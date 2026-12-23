@@ -60,7 +60,7 @@
   }
   function pls(list) { return list.filter(function (a) { return a.kind === 'player'; }).map(function (a) { return a.p; }); }
 
-  /* DP.dealPick(S, {keep: {key: 1} pieces of mine not on offer, want: 'F' | 'D' | 'G' | 'young' | 'pick' | '', aim: 'now' (gains
+  /* DP.dealPick(S, {keep: {key: 1} pieces to leave out, mine or theirs, want: 'F' | 'D' | 'G' | 'young' | 'pick' | '', aim: 'now' (gains
      category wins this season) | 'later' (gains in the seasons after) | '', n}): the best deals, exact */
   DP.dealPick = function (S, f) {
     var E = DP.E, me = S.me, keep = f.keep || {}, want = f.want || '', aim = f.aim || '', all = [];
@@ -80,7 +80,7 @@
         if (aim === 'now' && sum(g, 'outG') + sum(r, 'inG') < 0.5 || aim === 'later' && sum(g, 'outL') + sum(r, 'inL') < 0.3) return;
         found.push({ t: t, g: g, r: r, s: score(m, h) });
       };
-      var th = B.th, i, j, k;
+      var th = B.th.filter(function (a) { return !keep[a.k]; }), i, j, k;
       for (i = 0; i < mine.length; i++) for (j = 0; j < th.length; j++) {
         tryIt([mine[i]], [th[j]]);
         for (k = i + 1; k < mine.length; k++) tryIt([mine[i], mine[k]], [th[j]]);
@@ -128,17 +128,19 @@
   // the search box: controls, then a card per deal
   DP.dealSearchUi = function (box, me) {
     var E = DP.E, kKey = 'dealkeep:' + me, keep = {}, want = '', aim = '', S = null, run = 0;
-    (U.store.get(kKey, []) || []).forEach(function (k) { keep[k] = 1; });
+    (U.store.get(kKey, []) || []).forEach(function (k) { keep[k] = 1; });   // picks; a player not on offer is one tagged Untouchable (notes.js)
+    var no = function (a) { return !!keep[a.k] || (a.kind === 'player' && DP.notes.off(a.p)); };
     var alive = function () { return document.body.contains(box); };
     box.innerHTML = '<p class="small muted">Searches every one-for-one, two-for-one and one-for-two deal with the other ' + (E.teams.length - 1) + ' teams for the ones that are fair by market value, fit both caps and help <b>both</b> teams for their own situation. You are ' + DP.tierBadge(me) + '.</p>' +
       '<div class="controls"><label>Looking for <select id="ds-want">' + [['', 'Anything that helps'], ['F', 'A forward'], ['D', 'A defenseman'], ['G', 'A goalie'], ['young', 'A player 23 or younger'], ['pick', 'Draft picks']].map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</select></label>' + (E.nextOnly() ? '' : '<label>Aim <select id="ds-aim"><option value="">Whatever suits my situation</option><option value="now">Win more this season</option><option value="later">Build for later</option></select></label>') + '</div>' +
       '<details class="ds-keep"><summary class="small">' + ui.icon('lock') + ' Players I won\'t offer <span id="ds-kn"></span></summary><div class="controls" id="ds-k" role="group" aria-label="Players I won\'t offer"></div></details><div id="ds-out" aria-live="polite"><p class="muted small">Working out what every player is worth to every team…</p></div>';
-    var out = U.qs('#ds-out', box), kn = function () { var n = Object.keys(keep).length; U.qs('#ds-kn', box).textContent = n ? '(' + n + ')' : ''; };
+    var out = U.qs('#ds-out', box), kn = function () { var n = S.mine.filter(no).length; U.qs('#ds-kn', box).textContent = n ? '(' + n + ')' : ''; };
     var draw = function () {
       if (!S || !alive()) return;
-      var id = ++run, D = DP.dealPick(S, { keep: keep, want: want, aim: aim, n: 8 }), sim = {};
-      if (!D.length) { out.innerHTML = '<div class="callout">No deal of this size is fair, fits both caps and helps both teams' + (want || aim || Object.keys(keep).length ? ' with these choices. Widen them, or' : '. You can still') + ' build a bigger one in the <a href="#/trade">Trade Machine</a>.</div>'; return; }
-      out.innerHTML = '<div class="deals">' + D.map(function (d, i) {
+      var skip = {}, nNo = 0; S.mine.forEach(function (a) { if (no(a)) skip[a.k] = 1; }); Object.keys(S.by).forEach(function (t) { S.by[t].th.forEach(function (a) { if (no(a)) { skip[a.k] = 1; nNo++; } }); });
+      var id = ++run, D = DP.dealPick(S, { keep: skip, want: want, aim: aim, n: 8 }), sim = {}, left = nNo ? '<p>' + DP.notes.leftOut(nNo, '"not interested" player') + '</p>' : '';
+      if (!D.length) { out.innerHTML = '<div class="callout">No deal of this size is fair, fits both caps and helps both teams' + (want || aim || Object.keys(skip).length ? ' with these choices. Widen them, or' : '. You can still') + ' build a bigger one in the <a href="#/trade">Trade Machine</a>.</div>' + left; return; }
+      out.innerHTML = left + '<div class="deals">' + D.map(function (d, i) {
         var w = DP.dealWhy(d, me), link = U.hash('trade', null, { t: me + ',' + d.t, a: d.g.map(function (a) { return a.k + '>' + d.t; }).concat(d.r.map(function (a) { return a.k + '>' + me; })).join('|') });
         var ex = d.r.length - d.g.length;
         return '<div class="card deal"><div class="deal-h"><span class="faint">' + (i + 1) + '</span> ' + U.teamChip(d.t, { link: 1, b: 1 }) + ' ' + DP.tierBadge(d.t) + '<a class="u-right btn sm" href="' + link + '" aria-label="Open this deal with ' + esc(U.teamName(d.t)) + ' in the Trade Machine">Open</a></div>' +
@@ -168,9 +170,22 @@
     U.qs('#ds-want', box).addEventListener('change', function (e) { want = e.target.value; draw(); });
     if (U.qs('#ds-aim', box)) U.qs('#ds-aim', box).addEventListener('change', function (e) { aim = e.target.value; draw(); });
     DP.dealSearch(me, { alive: alive, step: function (i, n) { out.innerHTML = '<p class="muted small">Working out what every player is worth to every team: ' + Math.round(100 * i / n) + '%</p>'; }, then: function (s) {
-      S = s; kn();
-      U.qs('#ds-k', box).innerHTML = S.mine.map(function (a) { return '<button type="button" class="chip' + (keep[a.k] ? ' on' : '') + '" data-k="' + esc(a.k) + '" aria-pressed="' + !!keep[a.k] + '">' + (a.kind === 'player' ? esc(a.p.n) : esc(E.pickLabel(a.pk))) + '</button>'; }).join('');
-      U.qsa('[data-k]', box).forEach(function (b) { b.addEventListener('click', function () { var k = b.dataset.k; if (keep[k]) delete keep[k]; else keep[k] = 1; b.classList.toggle('on', !!keep[k]); b.setAttribute('aria-pressed', String(!!keep[k])); U.store.set(kKey, Object.keys(keep)); kn(); draw(); }); });
+      S = s;
+      var chips = function () {
+        U.qs('#ds-k', box).innerHTML = S.mine.map(function (a) { return '<button type="button" class="chip' + (no(a) ? ' on' : '') + '" data-k="' + esc(a.k) + '" aria-pressed="' + no(a) + '">' + (a.kind === 'player' ? esc(a.p.n) : esc(E.pickLabel(a.pk))) + '</button>'; }).join(''); kn();
+      };
+      // tags from before there were any (this page kept its own list of players)
+      S.mine.forEach(function (a) { if (a.kind === 'player' && keep[a.k]) { delete keep[a.k]; DP.notes.set(a.p.id, 'keep'); } });
+      chips();
+      U.qs('#ds-k', box).addEventListener('click', function (e) {
+        var b = e.target.closest('[data-k]'); if (!b) return;
+        var a = S.mine.filter(function (x) { return x.k === b.dataset.k; })[0], on = no(a);
+        if (a.kind === 'player') DP.notes.set(a.p.id, on ? '' : 'keep');   // redrawn by the watch below
+        else { if (on) delete keep[a.k]; else keep[a.k] = 1; U.store.set(kKey, Object.keys(keep)); redo(); }
+        var c = U.qsa('#ds-k [data-k]', box).filter(function (x) { return x.dataset.k === a.k; })[0]; if (c) c.focus();
+      });
+      var redo = function () { chips(); draw(); };
+      DP.notes.watch(function () { if (!alive()) return false; redo(); });
       draw();
     } });
   };

@@ -326,7 +326,9 @@
     var id = rid(), what = moveWords(a), my = gen, slow = setTimeout(function () { U.toast('Still sending your ' + what + ': the connection is weak. No need to tap again', 12000); }, 4000);
     return resend('POST', '/api/act', { a: a, mid: id }, undefined, undefined, [1000, 2000, 4000], 10000).then(function (j) {
       clearTimeout(slow);
-      if (j.view && my === gen) { if (setView(j.view) === 'reset') refresh(my); else if (AU.seq < j.view.seq && !streamOk()) catchUp(my).then(emit); emit(); }
+      // your own move's answer can be the first to say that someone outbid you elsewhere (a manager's move only: a
+      // commissioner's own changes aren't news to them)
+      if (j.view && my === gen) { if (setView(j.view, null, !/^cm\./.test(a.type)) === 'reset') refresh(my); else if (AU.seq < j.view.seq && !streamOk()) catchUp(my).then(emit); emit(); }
       // no answer at all: this page can't know if it counted. The server is asked once it's back (settleMoves)
       if (j.http === 0) { unsure.push({ id: id, what: what, tok: c.token }); askedAt = null; j.err = 'No answer from the auction server yet, so it isn\'t sure your ' + what + ' got through. This page says so here as soon as it knows'; }
       return { ok: !!j.ok, err: j.err };
@@ -486,12 +488,12 @@
     var msgs = said, lead = {}, up1 = {}, did = {};
     // what the commissioner did since the last look, by lot: an undone bid or a sale taken back isn't "Outbid"
     log.forEach(function (e) { if (e.s > pv.seq && e.l && /^(undo|void|unsold|reopen)$/.test(e.k)) did[e.l] = e; });
-    pv.lots.forEach(function (l) { if (l.by === me) lead[l.id] = 1; });
+    pv.lots.forEach(function (l) { if (l.by === me) lead[l.id] = l.bid; });
     v.lots.forEach(function (l) {
       up1[l.id] = 1;
       var by = fm(l.bid) + ', ' + (l.by === me ? 'you lead' : tname(l.by) + ' leads');
       if (did[l.id] && did[l.id].k === 'undo' && (lead[l.id] || l.by === me)) msgs.push('The commissioner undid the last bid on ' + pn(l.pid) + ': now ' + by);
-      else if (lead[l.id] && l.by !== me) msgs.push('Outbid on ' + pn(l.pid) + ': ' + fm(l.bid) + ', ' + tname(l.by));
+      else if (lead[l.id] && l.by !== me && l.bid > lead[l.id]) msgs.push('Outbid on ' + pn(l.pid) + ': ' + fm(l.bid) + ', ' + tname(l.by));
     });
     pv.lots.forEach(function (l) { if (lead[l.id] && !up1[l.id] && did[l.id] && did[l.id].k === 'void') msgs.push('The commissioner took ' + pn(l.pid) + ' down: your bid is gone'); });
     pv.done.forEach(function (d) {

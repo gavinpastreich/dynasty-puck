@@ -282,6 +282,8 @@
     } });
   reg('watch', { name: 'Prospect watchlist', ic: '⭐', cat: 'prospects', size: 2, desc: 'The prospects you starred on the Prospect Radar (this device).', link: function () { return '#/radar?tab=watch'; },
     render: function (box) { if (DP.watchTab) DP.watchTab(box); } });
+  reg('notes', { name: 'My tags and notes', ic: '🏷', cat: 'players', size: 2, desc: 'The players you tagged or wrote a note on (this device).', link: function () { return '#/radar?tab=watch&at=my-notes'; },
+    render: function (box) { if (DP.notesList) DP.notesList(box, { page: 8 }); } });
 
   // ------------------------------------------------------------ model & site
   reg('scorecard', { name: 'Model scorecard', ic: '🧮', cat: 'model', desc: 'How the site\'s matchup odds have done against the real results.', link: function () { return '#/scorecard'; },

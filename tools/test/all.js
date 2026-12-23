@@ -27,6 +27,7 @@ const G = {
     'summer_check',
     'monkey_check',
     'quick_check',
+    'notes_check',
     'moved_check',
     'wjcday_check',
     'live_fx_check',
