@@ -98,7 +98,7 @@
                 return '<td class="sg" title="' + tip + '"><b>' + ab + '</b>' + (c.wait ? '<span>…</span>' : '') + '</td>';
               }).join('') + '</tr>';
           }).join('') + '</tbody></table></div></div>';
-        hh += '<p class="small muted">Hover a cell for the details; click a played week for its recap. "Left" is the average projected chance to win the matchups still to play: higher = an easier road from here. The chances are the Weekly Preview\'s: both teams\' best lineups, 3,000 simulated weeks a matchup.</p>';
+        hh += '<p class="small muted">Point at or tap a cell for the details; click a played week for its recap. "Left" is the average projected chance to win the matchups still to play: higher = an easier road from here. The chances are the Weekly Preview\'s: both teams\' best lineups, 3,000 simulated weeks a matchup.</p>';
         var sw = U.qs('.tbl-wrap', box), x = sw ? sw.scrollLeft : 0;
         box.innerHTML = hh;
         if (x) U.qs('.tbl-wrap', box).scrollLeft = x;

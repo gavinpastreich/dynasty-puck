@@ -16,7 +16,7 @@
     ['Cap & Contracts', [['cap', '💰', 'Contracts & Cap'], ['offseason', '📅', 'Offseason Planner'], ['auction', '🔨', 'Auction War Room']]],
     ['Prospects', [['radar', '📡', 'Prospect Radar'], ['prospects', '🌱', 'Prospects & MNR'], ['wjc', '🌍', 'World Juniors'], ['draft', '🎯', 'Draft Center'], ['mock', '🧪', 'Mock Draft'], ['draftrace', '🏁', 'Draft Race']]],
     ['Schedule', [['calendar', '📆', 'Weekly Calendar'], ['fixtures', '📅', 'Season Grid'], ['schedule', '🗓️', 'Schedule Tools'], ['stacks', '🧱', 'NHL Team Stacks'], ['nhlteams', '🏒', 'NHL Standings']]],
-    ['About', [['tour', '👋', 'Start Here'], ['alerts', '🔔', 'Alerts'], ['commish', '🧑‍⚖️', 'Commissioner Checks'], ['rules', '📖', 'Rules & Methods'], ['data', '🗂️', 'Data & Updates']]]
+    ['About', [['tour', '👋', 'Start Here'], ['alerts', '🔔', 'Alerts'], ['commish', '🧑‍⚖️', 'Commissioner Checks'], ['rules', '📖', 'Rules & Methods'], ['data', '🗂️', 'Data & Updates'], ['styleguide', '🎨', 'Style guide']]]
   ];
   PAGES.push(['More', [['preview', '📰', 'Weekly Preview']]]);
   // the prospective fantasy app: only when its scripts are loaded (hidden since 2026-12-22: tools/app-server/apppage.js)
@@ -34,7 +34,7 @@
     ['league', '📊', 'League', [['Standings', ['standings', 'playoffs']], ['Rankings', ['rankings', 'power', 'elo']], ['Rivalries', ['rivals', 'tape']], ['Honors', ['records', 'trophies', 'awards', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
     ['models', '🎲', 'Models', [['Season Sim', ['season', 'scenarios', 'path']], ['Punt Planner', ['punt']], ['Aging Curves', ['aging']], ['Scorecard', ['scorecard']]]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock', 'draftrace']], ['World Juniors', ['wjc']]]],
-    ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Commissioner', ['commish']]]],
+    ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
     // a prototype of a fantasy app for the league (fx-*.js): separate from HQ, sandboxed on this device
     ['fxapp', '🏟️', 'Potential fantasy app replacement', [['Home', ['app']], ['My team', ['app-team']], ['Matchup', ['app-match']], ['News', ['app-news']], ['Players', ['app-players']], ['Trades', ['app-trades']], ['Standings', ['app-league']], ['Season & playoffs', ['app-season']], ['Activity', ['app-moves']], ['Messages', ['app-msgs']], ['Offseason', ['app-off', 'app-auction', 'app-draft']], ['Commissioner', ['app-commish', 'app-cmtools', 'app-lab', 'app-sched']], ['Rulebook', ['app-rules']], ['Shared league', ['app-net']], ['Fantrax vs ours', ['app-plan']]], 'prototype'],
     // the league's own live auction (pages-auctionroom.js + auction-core.js, served by tools/auction-server): replaces CouchManagers
@@ -210,6 +210,11 @@
     b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less' : 'More'; b.setAttribute('aria-expanded', open); });
     sub.parentNode.insertBefore(b, sub.nextSibling);
   }
+  // a page title that still starts with an emoji (the auction room's pages write their own) gets the page's line icon
+  function headIcon() {
+    var h = U.qs('#main .page-head h1'), t = h && h.firstChild, m = t && t.nodeType === 3 && /^\s*\p{Extended_Pictographic}\uFE0F?\s*/u.exec(t.data);
+    if (m && ui.icon(current)) { t.data = t.data.slice(m[0].length); h.insertAdjacentHTML('afterbegin', ui.icon(current)); }
+  }
   // the same for a card's explanation: three lines on a phone, then "More" (some ran to twelve and pushed the table off the
   // screen). Runs from the page observer below, before the new text is painted, so nothing jumps
   function clampHints() {
@@ -307,12 +312,12 @@
     // a link to a page that doesn't exist (an old bookmark, a typo) says so instead of quietly showing the dashboard
     // (fresh-eyes test)
     current = route;
-    clampIntro(main);
+    clampIntro(main); headIcon();
     // Fantrax data older than the rest of the build (no API key, or Fantrax down): say so on every page, since rosters,
     // lineups, contracts and standings then miss every move since that date. Not in the auction room, which runs on its own
     // copy taken at setup (the setup page, where the budgets come from HQ's cap sheets, keeps it), and not in the fantasy app
     // (app, app-*), which keeps its own league: its rosters, lineups and standings are the app's, whatever Fantrax's age
-    if (U.fxStale() && !/^(auction-(?!setup)|app($|-))/.test(route)) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small fxstale" role="status">⚠️ <b>Rosters, lineups, contracts and standings are from ' + esc(U.fxText()) + '</b>' + (route === 'home' || route === 'data' ? ', the last time Fantrax answered: Fantrax\'s league API has needed a key since Dec 16, and moves made after that aren\'t in here yet. NHL stats, games and projections are current (' + esc(U.builtText()) + ').' + (DP.E.RULES.tradeDeadline && DP.E.now() < new Date(DP.E.RULES.tradeDeadline) ? ' The key is needed before the trade deadline (' + esc(DP.E.deadlineText()) + '): the hometown discount is worked out from the nightly roster record.' : '') : ' (Fantrax now needs an API key). NHL stats are current.') + (route === 'data' ? '' : ' <a href="#/data">What this means for you</a>') + '</div>');
+    if (U.fxStale() && !/^(auction-(?!setup)|app($|-))/.test(route)) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small fxstale" role="status">' + ui.icon('alert') + ' <b>Rosters, lineups, contracts and standings are from ' + esc(U.fxText()) + '</b>' + (route === 'home' || route === 'data' ? ', the last time Fantrax answered: Fantrax\'s league API has needed a key since Dec 16, and moves made after that aren\'t in here yet. NHL stats, games and projections are current (' + esc(U.builtText()) + ').' + (DP.E.RULES.tradeDeadline && DP.E.now() < new Date(DP.E.RULES.tradeDeadline) ? ' The key is needed before the trade deadline (' + esc(DP.E.deadlineText()) + '): the hometown discount is worked out from the nightly roster record.' : '') : ' (Fantrax now needs an API key). NHL stats are current.') + (route === 'data' ? '' : ' <a href="#/data">What this means for you</a>') + '</div>');
     if (missing && /^app(-|$)/.test(missing) && !DP.FX) main.insertAdjacentHTML('afterbegin', '<div class="callout info small" role="status">The prospective fantasy app is put away for now: the league is staying with Fantrax. The <a href="#/auction-room">Auction room</a> is still here.</div>');
     else if (missing && missing !== 'home') main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There is no page called “' + esc(missing) + '”, so here is the ' + (fallback === 'app' ? 'app\'s home page' : 'home page') + ' instead. The menu lists every page.</div>');
     if (fm) focusBack(fm, main);
@@ -370,7 +375,7 @@
   function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); }, 500); }
   DP.focusScrollers = focusScrollers;
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
-    new MutationObserver(function (ms) { clampHints(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
+    new MutationObserver(function (ms) { clampHints(); headIcon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) focusScrollersSoon(); })
       .observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', focusScrollersSoon);
   }

@@ -239,7 +239,7 @@
       var D = DP.weeklyData(n), w = D.w;
       h += '<div class="controls"><label>Week <select id="wk-n">' + done.slice().reverse().map(function (x) { return '<option value="' + x.n + '"' + (x.n === n ? ' selected' : '') + '>Week ' + x.n + ' · ' + esc(day(x.from)) + '–' + esc(day(x.to)) + '</option>'; }).join('') + '</select></label>' +
         '<button class="btn" id="wk-copy">' + ui.icon('copy') + 'Copy for the chat</button><button class="btn" id="wk-img">' + ui.icon('image') + 'Share as image</button><a class="btn ghost" href="' + U.hash('live', null, { w: n }) + '">Full box scores →</a><a class="btn ghost" href="' + U.hash('preview', null, { w: n + 1 }) + '">Week ' + (n + 1) + ' preview →</a></div>';
-      h += '<h2 style="margin:6px 0 2px">Week ' + n + ' · ' + esc(day(w.from)) + '–' + esc(day(w.to)) + (w.final ? '' : ' <span class="badge warn" title="Stat corrections can still move a number for a day or two">provisional</span>') + '</h2>';
+      h += '<h2 style="margin:6px 0 10px">Week ' + n + ' · ' + esc(day(w.from)) + '–' + esc(day(w.to)) + (w.final ? '' : ' <span class="badge warn" title="Stat corrections can still move a number for a day or two">provisional</span>') + '</h2>';
       // results
       h += '<div class="grid g2"><div class="card"><h2>Results</h2><ul class="list-plain mvlist">' + D.sorted.map(function (x) {
         var g = x.g, mine = g.a === me || g.b === me;

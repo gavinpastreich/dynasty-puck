@@ -65,7 +65,7 @@
       var E = DP.E, me = DP.state.team, A = DP.allPlayH2H(), T = E.teams;
       var h = '<div class="page-head"><h1>' + ui.icon('rivals') + 'Rivalries</h1><p class="sub">The standings race week by week, and every pair of teams compared as if they had played each other every week: each team\'s real weekly category totals against the other\'s, all ' + A.weeks + ' weeks played. Who has whose number, from the real results.</p></div>';
       if (!A.weeks) { el.innerHTML = h + '<div class="callout">This starts after week 1.</div>'; return; }
-      h += '<div class="card"><h2>The standings race</h2><div class="hint">Place after each week (category win %, from the weekly results: Fantrax\'s official scores). Dashed line = the playoff cut. Hover a line for a team\'s path' + (me ? '; yours is the thick one' : '') + '.</div>' + DP.bumpChart(me) + '</div>';
+      h += '<div class="card"><h2>The standings race</h2><div class="hint">Place after each week (category win %, from the weekly results: Fantrax\'s official scores). Dashed line = the playoff cut. Point at or tap a line for a team\'s path' + (me ? '; yours is the thick one' : '') + '.</div>' + DP.bumpChart(me) + '</div>';
       if (me) {
         var opp = T.filter(function (t) { return t !== me; }).map(function (t) { return { t: t, c: A.M[me][t] }; }).sort(function (a, b) { return a.c.pct - b.c.pct; });
         var meet = A.real.filter(function (g) { return g.a === me || g.b === me; });

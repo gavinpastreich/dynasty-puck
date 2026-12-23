@@ -1,7 +1,7 @@
 // Pictures of every page, for looking at the whole site at once (design reviews).
 //   node tools/test/shots/all_pages.js --out <folder> [--sizes phone,desk] [--themes dark,light] [--team ROO] [--part 1/4] [routes...]
 // One picture per page, size and theme: <folder>/<size>-<theme>/<route>.png, the top of the page (phones 2 screens,
-// desktop 1.7). Also prints, per page: sideways overflow, how much the page moved while it filled in, console errors.
+// desktop 1.7; --full 1 for the whole page). Also prints, per page: sideways overflow, how much the page moved while it filled in, console errors.
 //   node tools/test/shots/all_pages.js --audit 1 [...]       no pictures: text under WCAG AA contrast (4.5:1, 3:1 for large
 //                                                            text) and, on the phone, controls smaller than 40 px
 //   node tools/test/shots/all_pages.js --sheets <folder>     contact sheets of what is in <folder> (several pages per image)
@@ -99,7 +99,7 @@ async function shoot() {
         errs.forEach((e) => console.log(size, theme, r, 'ERR', e.slice(0, 200)));
         continue;
       }
-      await page.setViewportSize({ width: S.w, height: Math.min(S.tall, Math.max(S.h, m.h)) });
+      await page.setViewportSize({ width: S.w, height: Math.min(opt.full ? 12000 : S.tall, Math.max(S.h, m.h)) });
       await page.waitForTimeout(120);
       await page.screenshot({ path: path.join(dir, file(r)) });
       await page.setViewportSize({ width: S.w, height: S.h });
