@@ -2,6 +2,7 @@
 //   PW_PATH=... node tools/test/quick_check.js            all three parts (about a minute)
 //   PW_PATH=... node tools/test/quick_check.js needs      one part alone (needs, view or jump)
 // needs: the card's lines against the pages they link to, for every team; made-up rosters for the lines no team has today
+// view:  the panel's numbers against the player page for 40 random players, how fast it opens on a slow phone, how it closes
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
 const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..'); // DP_ROOT: test a built site (e.g. _site/staging)
@@ -115,6 +116,98 @@ PARTS.needs = async (open) => {
     ok(await page.evaluate(() => /^#\/(home)?$|^$/.test(location.hash) && !!document.querySelector('.needs')), 'needs: Back returns to the home page');
   }
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'needs: no sideways scroll on a phone');
+};
+
+PARTS.view = async (open) => {
+  let page = await open(DESK, 'ROO');
+  await page.goto(URL + 'players'); await page.waitForSelector('#main a[data-pid]'); await page.waitForTimeout(800);
+  // 40 random players (half of them owned, a few on the injury report, a few prospects): panel against player page
+  await page.evaluate(() => new Promise((r) => (DP.withCareer ? DP.withCareer(r) : r())));
+  const cmp = await page.evaluate(() => {
+    const E = DP.E, U = DP.U, tx = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : ''), bad = [], pick = (L, n) => { const a = L.slice(), o = []; while (o.length < n && a.length) o.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); return o; };
+    const Q = [...new Set([].concat(pick(E.P.filter((p) => p.gm && p.ytd), 16), pick(E.P.filter((p) => !p.gm), 9), pick(E.P.filter((p) => p.inj), 6), pick(E.P.filter((p) => p.ct === 'MNR'), 9), pick(E.P.filter((p) => p.G && p.ytd), 3)))];
+    const order = E.P.slice().sort((a, b) => b.DV - a.DV);
+    Q.forEach((p) => {
+      const v = document.createElement('div'), f = document.createElement('div'); v.innerHTML = DP.quickHtml(p); f.innerHTML = DP.playerHtml(p, true);
+      const eq = (w, a, b) => { if (a !== b) bad.push(p.n + ' ' + w + ': "' + a + '" / page "' + b + '"'); };
+      const head = tx(f.querySelector('.phead')), T = {}; f.querySelectorAll('.stats .stat').forEach((s) => { T[tx(s.querySelector('.l'))] = [tx(s.querySelector('.v')), tx(s.querySelector('.d'))]; });
+      const sub = tx(v.querySelector('.qv-h .muted')); sub.split(' · ').forEach((x) => { if (head.indexOf(x) < 0 && x !== 'No NHL team') bad.push(p.n + ' header: ' + x); });
+      if (p.gm && (head.indexOf(U.teamName(p.gm)) < 0 || head.indexOf(tx(v.querySelector('.qv-c b:not(.tn)')) || '$') < 0)) bad.push(p.n + ': owner or salary');
+      v.querySelectorAll('.qv-t').forEach((t) => { const l = tx(t.querySelector('.l')), val = tx(t.querySelector('.v')), d = tx(t.querySelector('.d')), P = T[l === 'Career NHL games' ? 'Career NHL GP' : l]; if (!P) { bad.push(p.n + ': no tile ' + l); return; } eq(l, val, P[0]); if (/overall|among/.test(d) && P[1].indexOf(d) < 0) bad.push(p.n + ' ' + l + ': "' + d + '" / page "' + P[1] + '"'); });
+      const S = {}; if (p.ytd) f.querySelectorAll('table.pstat tbody tr').forEach((r) => { S[tx(r.cells[0])] = tx(r.cells[2]); });
+      const cells = [...v.querySelectorAll('.qv-s dl > div')].map((c) => [tx(c.querySelector('dt')), tx(c.querySelector('dd'))]);
+      if (p.ytd) { cells.forEach((c) => eq(c[0], c[1], S[c[0]])); if (cells.length < (p.G ? 5 : 11)) bad.push(p.n + ': short season line'); }
+      else if (cells.length) { const row = [...f.querySelectorAll('.p-career table tr')].map((r) => [...r.cells].map(tx)).find((r) => r[0] === DP.sy(0) && cells[0][1] === r[3]); if (!row) bad.push(p.n + ': club line not on the page'); }
+      const by = (root, re) => tx([...root.querySelectorAll('p, .pc-next')].find((x) => re.test(tx(x))));
+      eq('last 14 days', by(v, /^Last 14 days/), by(f, /^Last 14 days/)); eq('next 7 days', tx(v.querySelector('.pc-next')), tx(f.querySelector('.pc-next'))); eq('injury', tx(v.querySelector('.pinj')), tx(f.querySelector('.pinj')));
+      const th = /through (\d{4}-\d\d)/.exec(tx(v.querySelector('.qv-c'))), rows = [...f.querySelectorAll('table.pout tr')], st = rows.find((r) => /^Status/.test(tx(r))), cap = rows.find((r) => /^Cap hit/.test(tx(r)));
+      if (th) { let last = -1; [...st.cells].forEach((c, i) => { if (i && (!tx(c) || tx(c) === p.ct || p.ct.indexOf(tx(c)) === 0) && /\$/.test(tx(cap.cells[i]))) last = i - 1; }); eq('contract end', th[1], DP.sy(last)); }
+      const r = DP.dvRank(p); if (r && order[r.all - 1].DV !== p.DV) bad.push(p.n + ': rank ' + r.all);
+      if (/NaN|undefined|null/.test(tx(v))) bad.push(p.n + ': junk text');
+    });
+    const pool = E.prospectPool(), keys = E.P.filter((p) => { const x = pool.by[p.id]; return (x && x.inPool ? x.key : null) !== DP.radarKey(p); });
+    return { n: Q.length, bad, keys: keys.length };
+  }).catch((e) => ({ n: 0, bad: [e.message] }));
+  ok(cmp.n >= 38 && !cmp.bad.length, 'view: ' + cmp.n + ' random players, every number the same as on the player page', cmp.bad.slice(0, 8));
+  ok(cmp.keys === 0, 'view: watchlist keys match the Prospect Radar\'s', cmp.keys);
+
+  const st = () => page.evaluate(() => { const b = document.getElementById('modal-bg'), m = b.querySelector('.modal'), r = m.getBoundingClientRect(); return { open: b.classList.contains('open'), qv: b.classList.contains('qv'), name: b.querySelector('h2') ? b.querySelector('h2').textContent : '', l: Math.round(r.left), t: Math.round(r.top), r: Math.round(innerWidth - r.right), bt: Math.round(innerHeight - r.bottom), full: !!b.querySelector('table.pstat'), hash: location.hash, y: Math.round(scrollY), sw: document.documentElement.scrollWidth - innerWidth, inside: b.contains(document.activeElement), foc: document.activeElement.dataset ? document.activeElement.dataset.pid || '' : '' }; });
+  const links = await page.evaluate(() => [...document.querySelectorAll('#main table a[data-pid]')].slice(0, 12).map((a) => [a.dataset.pid, a.textContent]));
+  const L = (i) => '#main table a[data-pid="' + links[i][0] + '"]';
+  await page.evaluate(() => window.scrollTo(0, 200)); await page.click(L(5)); await page.waitForTimeout(150);
+  let s = await st();
+  ok(s.open && s.qv && s.name.indexOf(links[5][1]) === 0 && s.r === 0 && s.l > 700 && s.t === 0 && /^#\/players/.test(s.hash), 'view: a click on a name opens the side panel', s);
+  ok(await page.evaluate(() => { const b = document.getElementById('modal-bg'); return b.getAttribute('role') === 'dialog' && b.getAttribute('aria-modal') === 'true' && document.getElementById(b.getAttribute('aria-labelledby')) === b.querySelector('h2') && !!document.querySelector('#main').closest('[inert]') && !!document.getElementById('modal-close').getAttribute('aria-label'); }), 'view: a labelled dialog for screen readers, the page behind it out of reach');
+  let out = false; for (let i = 0; i < 16; i++) { await page.keyboard.press(i % 5 === 4 ? 'Shift+Tab' : 'Tab'); if (!(await st()).inside) out = true; }
+  ok(!out, 'view: Tab stays inside the panel');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200); s = await st();
+  ok(!s.open && s.foc === links[5][0] && s.y === 200, 'view: Escape closes it and the focus goes back to the name', s);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(150); s = await st(); ok(s.open && s.qv, 'view: Enter on a name opens it');
+  const box = await page.locator(L(6)).boundingBox(); await page.mouse.click(box.x + 8, box.y + box.height / 2); await page.waitForTimeout(150); s = await st();
+  ok(s.open && s.name.indexOf(links[6][1]) === 0, 'view: a click on another name beside the panel shows that player', s);
+  await page.goBack(); await page.waitForTimeout(250); s = await st(); ok(!s.open && /^#\/players/.test(s.hash) && s.y === 200, 'view: Back closes it and stays on the page', s);
+  // ctrl click and middle click: the full page in a new tab, no panel here
+  for (const [w, o] of [['ctrl click', { modifiers: ['Control'] }], ['middle click', { button: 'middle' }]]) {
+    const [tab] = await Promise.all([page.context().waitForEvent('page', { timeout: 5000 }).catch(() => null), page.click(L(4), o)]);
+    ok(tab && /#\/player\//.test(tab.url()) && !(await st()).open, 'view: ' + w + ' opens the full page in a new tab', tab && tab.url()); if (tab) await tab.close();
+  }
+  // buttons
+  const other = await page.evaluate(() => { const t = DP.state.team, p = DP.E.P.find((x) => x.gm && x.gm !== t && x.ytd && x.ct !== 'MNR'); DP.quickOpen(p.id); return { id: p.id, n: p.n }; });
+  await page.click('.qv [data-cmp]'); await page.click('.qv [data-watch]'); await page.waitForTimeout(150);
+  ok(await page.evaluate((o) => DP.cmp.indexOf(o.id) >= 0 && DP.watch.has(o.id) && document.querySelector('.qv [data-watch]').getAttribute('aria-pressed') === 'true', other), 'view: Compare and Watch');
+  await page.click('.qv-b a:has-text("Trade for")'); await page.waitForTimeout(900);
+  ok(await page.evaluate((o) => /^#\/trade\?p=/.test(location.hash) && document.querySelector('#main').innerText.indexOf(o.n) >= 0 && !document.querySelector('#modal-bg.open'), other), 'view: Trade for opens the trade page with that player');
+  await page.goto(URL + 'radar?tab=watch'); await page.waitForTimeout(1500);
+  ok(await page.evaluate((o) => { const t = document.querySelector('#wl-n'); return !!t && t.innerText.indexOf(o.n) >= 0 && !/no longer in the pool/.test(document.querySelector('#main').innerText); }, other), 'view: a watched NHL player is on the Watchlist');
+  // settings: Enter to the full page, the panel off (the full card), straight to the page
+  await page.goto(URL + 'players'); await page.waitForTimeout(700);
+  await page.click(L(1)); await page.click('.qv-set summary'); await page.check('.qv [data-qset="enter"]'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  await page.focus(L(1)); await page.keyboard.press('Enter'); await page.waitForTimeout(700); s = await st();
+  ok(!s.open && /^#\/player\//.test(s.hash), 'view: setting "Enter opens the full page"', s);
+  await page.goBack(); await page.waitForTimeout(700); await page.click(L(1)); await page.click('.qv-set summary'); await page.selectOption('.qv [data-qset="mode"]', 'card'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  await page.click(L(1)); await page.waitForTimeout(300); s = await st(); ok(s.open && !s.qv && s.full, 'view: turned off, a name opens the full card as before', s);
+  await page.keyboard.press('Escape'); await page.goto(URL + 'mypage'); await page.waitForTimeout(700); await page.click('.mp-cust summary'); await page.selectOption('.mp-cust [data-qset="mode"]', 'page');
+  await page.goto(URL + 'players'); await page.waitForTimeout(700); await page.click(L(1)); await page.waitForTimeout(500); s = await st();
+  ok(!s.open && /^#\/player\//.test(s.hash), 'view: set on My Page to open the full page', s);
+
+  // phone: a sheet from the bottom, swipe down, Back; how long it takes at a quarter of this machine's speed
+  page = await open(PHONE, null, { quick: 'panel' });
+  await page.goto(URL + 'players'); await page.waitForSelector('#main a[data-pid]'); await page.waitForTimeout(2500);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = async (y0, y1, steps, wait) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 180, y: y0 }] }); for (let i = 1; i <= steps; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 180, y: y0 + (y1 - y0) * i / steps }] }); await page.waitForTimeout(wait); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(400); };
+  const P = (i) => page.locator('#main a[data-pid]').nth(i);
+  await P(2).tap(); await page.waitForTimeout(350); s = await st();
+  ok(s.open && s.qv && s.bt === 0 && s.l === 0 && s.r === 0 && s.t > 60 && s.sw <= 0, 'view: on a phone a sheet at the bottom', s);
+  await touch(s.t + 40, s.t + 80, 4, 60); ok((await st()).open, 'view: a short pull springs back');
+  await touch(s.t + 40, s.t + 300, 8, 16); s = await st(); ok(!s.open && /^#\/players/.test(s.hash), 'view: a swipe down closes it', s);
+  await P(3).tap(); await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(300); s = await st(); ok(!s.open && /^#\/players/.test(s.hash), 'view: the Back button closes it', s);
+  await page.evaluate(() => { window._t = []; addEventListener('click', (e) => { if (!e.target.closest('[data-pid]')) return; const t = e.timeStamp; requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => _t.push(Math.round(performance.now() - t)); c.port2.postMessage(0); }); }, true); });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  for (let i = 0; i < 9; i++) { await P(i + 2).tap(); await page.waitForTimeout(350); await page.evaluate(() => DP.ui.closeModal()); await page.waitForTimeout(300); }
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  const ms = (await page.evaluate(() => _t)).sort((a, b) => a - b), load = require('os').loadavg()[0] / require('os').cpus().length;
+  // a busy machine slows the page more than the throttling does: the limit then grows with the load
+  ok(ms.length === 9 && ms[4] < 100 * Math.max(1, load), 'view: from tap to picture, 4x slower: ' + ms[4] + ' ms in the middle of nine (' + ms.join(', ') + '; load ' + load.toFixed(1) + ' per core)');
 };
 
 (async () => {

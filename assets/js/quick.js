@@ -1,0 +1,117 @@
+/* Dynasty Puck HQ - player quick view: tapping a player's name opens a small panel (a bottom sheet on phones, a side
+   panel on wider screens) with the main facts and buttons. Every number comes from the functions the player page uses
+   (DP.seasonLine, DP.dvRankText, DP.formLine, DP.nextGames, DP.injLine in player.js and pages-form.js).
+   Names stay ordinary links: ctrl/cmd/middle click and "open in new tab" go to the full page. It is a class on the
+   site's own dialog (ui.modal), so Escape, Back, the focus trap and screen-reader handling are the dialog's.
+   Settings, kept on this device: dp_quick = 'panel' (default) | 'card' (the full card in a window, as before) | 'page',
+   dp_quickEnter = true: the Enter key on a name opens the full page. Test: tools/test/quick_check.js. */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var bg = function () { return document.getElementById('modal-bg'); };
+  var MODES = [['panel', 'Quick view (a small panel)'], ['card', 'Full card in a window'], ['page', 'The full player page']];
+  DP.quickMode = function () { var m = U.store.get('quick', 'panel'); return MODES.some(function (x) { return x[0] === m; }) ? m : 'panel'; };
+
+  // every other dialog goes through ui.modal: it drops the panel look first
+  var base = ui.modal;
+  ui.modal = function (html) { unpanel(); return base(html); };
+  function unpanel() { var b = bg(); if (b) b.classList.remove('qv'); var m = b && b.querySelector('.modal'); if (m) { m.style.transform = ''; m.style.transition = ''; } }
+
+  // the watchlist key: a prospect on the Radar by the Radar's key (E.prospectPool's rule), anyone else by the site's id
+  DP.radarKey = function (p) {
+    if (!(p.gm && p.ct === 'MNR') && !(!p.gm && (p.age || 30) <= 22 && (p.cgp || 0) < 82)) return null;
+    return p.nhl ? 'n' + p.nhl : p.id;
+  };
+  DP.watchKey = function (p) { return DP.radarKey(p) || p.id; };
+
+  // the last season under the current contract, from the same cap hits as the player page's contract path
+  function thru(p) { if (!p.gm || !p.cy || p.ct === 'MNR') return ''; var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); return i >= 0 ? ' through ' + DP.sy(i) : ''; }
+  function tile(l, v, d) { return '<div class="qv-t"><div class="l">' + esc(l) + '</div><div class="v">' + v + '</div><div class="d">' + esc(d || '') + '</div></div>'; }
+
+  DP.quickHtml = function (p) {
+    var E = DP.E, me = DP.state.team, page = '#/player/' + encodeURIComponent(p.id), S = DP.seasonLine(p), key = DP.watchKey(p), g = p.ct === 'MNR' ? E.graduation(p) : null;
+    var h = '<div class="qv-grab" aria-hidden="true"></div><div class="qv-h">' + DP.headshot(p, 56) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + esc(p.t || 'No NHL team') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.age ? ' · Age ' + U.fmt(U.ageNow(p), 1) : '') + '</div></div></div>';
+    h += '<div class="qv-c">' + (p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' : p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ') + ui.pill(p.ct) + (p.gm ? ' <b>' + U.m(p.sal26) + '</b><span class="muted">' + thru(p) + '</span>' : '') + (DP.fsTag && p.gm ? ' ' + DP.fsTag(p) : '') + '</div>';
+    h += DP.injLine(p);
+    h += '<div class="qv-ts">' + tile('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p) || 'over 7 seasons') +
+      (p.r ? tile('Season value (WAR)', U.fmt(p.WAR, 1), U.ord(p.posRank) + ' among ' + p.slot + (p.slot === 'F' ? 's' : '')) : g ? tile('Career NHL games', (p.cgp || 0) + ' / ' + g.thr, g.status === 'graduated' ? 'already graduated' : 'graduation limit') : tile('Season value (WAR)', '–', 'no ' + DP.sy(0) + ' NHL projection')) + '</div>';
+    if (S) h += '<div class="qv-s"><div class="pct-k">' + DP.sy(0) + ' so far</div><dl>' + S.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl></div>';
+    else {
+      // no NHL games this season: the line from the club played for, as on the player page's Career by league
+      var c = DP.clubNow ? DP.clubNow(p) : null;
+      if (c) h += '<div class="qv-s"><div class="pct-k">' + DP.sy(0) + ' so far, ' + esc(c[2]) + ' (' + esc(c[1]) + ')</div><dl>' + (p.G ? [['GP', c[3]], ['W', c[4]], ['GAA', c[5] ? c[5].toFixed(2) : '–'], ['SV%', c[6] ? U.rate(c[6]) : '–'], ['SO', c[7]]] : [['GP', c[3]], ['G', c[4]], ['A', c[5]], ['P', c[6]], ['PIM', c[7]]]).map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl></div>';
+      else h += '<p class="small muted">No NHL games in ' + DP.sy(0) + ' yet.</p>';
+    }
+    if (DP.formLine) h += DP.formLine(p);
+    if (DP.nextGames) h += DP.nextGames(p);
+    h += '<div class="qv-b"><a class="btn primary" href="' + page + '">Full page</a><button type="button" class="btn" data-cmp="' + esc(p.id) + '">＋ Compare</button>' + (DP.watch ? DP.watch.btn(key).replace('btn sm star', 'btn star') : '') +
+      (!p.gm ? '' : p.gm === me ? '<a class="btn" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">🔁 Trade away</a>' : '<a class="btn" href="' + U.hash('trade', null, { p: p.id }) + '">🔁 Trade for</a>') + '</div>';
+    h += '<details class="qv-set"><summary class="small muted">⚙ What tapping a name does</summary>' + DP.quickSettingsHtml() + '</details>';
+    return h;
+  };
+
+  DP.quickSettingsHtml = function () {
+    var m = DP.quickMode();
+    return '<div class="qset small"><label>Tapping a player\'s name opens <select data-qset="mode">' + MODES.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === m ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label><input type="checkbox" data-qset="enter"' + (U.store.get('quickEnter', false) ? ' checked' : '') + '> The Enter key on a name always opens the full page</label></div>';
+  };
+  document.addEventListener('change', function (e) {
+    var c = e.target.closest && e.target.closest('[data-qset]'); if (!c) return;
+    if (c.dataset.qset === 'mode') { U.store.set('quick', c.value); U.toast({ panel: 'Names open the quick view', card: 'Names open the full card', page: 'Names open the full player page' }[c.value] + ' on this device. Change it any time on My Page → Customize the site.'); }
+    else { U.store.set('quickEnter', c.checked); U.toast(c.checked ? 'Enter on a name opens the full page' : 'Enter on a name does the same as a tap'); }
+  });
+
+  DP.quickView = function (id) {
+    var p = DP.E.byId[id]; if (!p) return;
+    var b = bg(), m = b.querySelector('.modal'), was = b.classList.contains('qv') && b.classList.contains('open');
+    unpanel(); b.classList.add('qv'); b.classList.toggle('qv-in', !was);
+    swipe(m); base(DP.quickHtml(p)); m.scrollTop = 0;
+    if (DP.noteRecent) DP.noteRecent(p.id);
+  };
+  // what a tap (or the Enter key) on a player's name opens; ev = the click, when there is one
+  var enterAt = 0;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.closest && e.target.closest('[data-pid]')) enterAt = Date.now(); }, true);
+  DP.quickOpen = function (id, ev) {
+    var m = DP.quickMode(), key = !!ev && ev.detail === 0 && Date.now() - enterAt < 800;
+    if (m === 'page' || (key && U.store.get('quickEnter', false))) DP.go('player', id);
+    else if (m === 'card') DP.openPlayer(id);
+    else DP.quickView(id);
+  };
+
+  // on a wide screen a click on another name beside the panel shows that player, without closing it first
+  document.addEventListener('click', function (e) {
+    var b = bg(); if (e.target !== b || !b.classList.contains('qv') || window.innerWidth <= 700) return;
+    var off = U.qsa('[data-m-inert]'); off.forEach(function (x) { x.removeAttribute('inert'); }); b.style.pointerEvents = 'none';
+    var at = document.elementFromPoint(e.clientX, e.clientY), a = at && at.closest('[data-pid]');
+    b.style.pointerEvents = ''; off.forEach(function (x) { x.setAttribute('inert', ''); });
+    if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.stopPropagation(); DP.quickView(a.dataset.pid); }
+  }, true);
+
+  // swipe the sheet down to close it (phones): from anywhere while it's scrolled to its top. On the dialog only: a
+  // touchmove listener that can cancel would slow every page's scrolling if it sat on the document
+  var sw = null;
+  function swipe(m) {
+    if (m.dataset.swipe) return; m.dataset.swipe = '1';
+    m.addEventListener('touchstart', function (e) {
+      sw = bg().classList.contains('qv') && window.innerWidth <= 700 && m.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('select, input') ? { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0, t: Date.now() } : null;
+    }, { passive: true });
+    m.addEventListener('touchmove', function (e) {
+      if (!sw) return;
+      var dy = e.touches[0].clientY - sw.y, dx = Math.abs(e.touches[0].clientX - sw.x);
+      if (!sw.on) { if (dy < 8 || dx > dy) { if (dy < -8 || dx > 12) sw = null; return; } if (m.scrollTop > 0) { sw = null; return; } sw.on = 1; m.style.transition = 'none'; }
+      sw.d = Math.max(0, dy); m.style.transform = 'translateY(' + sw.d + 'px)';
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    var end = function (e) {
+      if (!sw || !sw.on) { sw = null; return; }
+      var s = sw, fast = s.d > 40 && s.d / Math.max(1, Date.now() - s.t) > 0.5; sw = null;
+      if (e.type === 'touchend' && (s.d > 110 || fast)) { ui.closeModal(); m.style.transform = ''; m.style.transition = ''; }
+      else { m.style.transition = 'transform .15s'; m.style.transform = ''; setTimeout(function () { m.style.transition = ''; }, 170); }
+    };
+    m.addEventListener('touchend', end, { passive: true }); m.addEventListener('touchcancel', end, { passive: true });
+  }
+
+  // the first panel is made ahead of time, unseen: the ranking is worked out and the code is warm before the first tap
+  var warm = function () { try { var P = DP.E && DP.E.P, p = P && P.filter(function (q) { return q.gm && q.ytd; })[0]; if (p) document.createElement('div').innerHTML = DP.quickHtml(p).replace(/<img[^>]*>/g, ''); } catch (e) { /* the first tap does it then */ } };
+  window.addEventListener('load', function () { setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 4000 }); else warm(); }, 1500); });
+})();

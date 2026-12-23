@@ -434,7 +434,7 @@
     }
     function pick(x) {
       box.classList.remove('open'); inp.value = ''; inp.blur();
-      if (x.kind === 'player') { if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(x.p.id); else DP.openPlayer(x.p.id); }   // in the app: the app's own player card (add, drop, trade)
+      if (x.kind === 'player') { if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(x.p.id); else (DP.quickOpen || DP.openPlayer)(x.p.id); }   // in the app: the app's own player card (add, drop, trade)
       else if (x.kind === 'team') DP.go('team', x.code);
       else DP.go(x.route);
     }
@@ -514,7 +514,7 @@
       // out to the address bar and the page behind), and Shift+Tab from the first goes to the last
       var mbg = U.qs('#modal-bg'); if (!mbg.classList.contains('open')) mbg = U.qs('#picker-bg');   // the player card, else the team picker
       if (e.key === 'Tab' && mbg.classList.contains('open')) {
-        var fo = U.qsa('a[href], button, input, select, textarea, summary, [tabindex]', mbg).filter(function (x) { return x.tabIndex >= 0 && !x.disabled && x.getClientRects().length && !x.closest('[inert]'); });
+        var fo = U.qsa('a[href], button, input, select, textarea, summary, [tabindex]', mbg).filter(function (x) { return x.tabIndex >= 0 && !x.disabled && x.getClientRects().length && !x.closest('[inert]') && !x.closest('details:not([open]) > :not(summary)'); });   // a closed <details>'s controls have boxes but can't be tabbed to
         if (fo.length) {
           var first = fo[0], last = fo[fo.length - 1], ae = document.activeElement;
           if (!mbg.contains(ae) || ae === mbg) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
@@ -531,10 +531,10 @@
       }
       if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); U.qs('#gsearch').focus(); }
     });
-    // player links open the modal (ctrl/cmd-click opens the full page in a new tab)
+    // player links open the quick view (quick.js; ctrl/cmd-click opens the full page in a new tab)
     document.addEventListener('click', function (e) {
       var a = e.target.closest('[data-pid]');
-      if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(a.dataset.pid); else if (DP.AU && DP.AU.card && /^auction-/.test(DP._navCur || '')) DP.AU.card(a.dataset.pid); else DP.openPlayer(a.dataset.pid); return; }
+      if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); if (DP.FX && DP.FX.card && /^app(-|$)/.test(DP._navCur || '')) DP.FX.card(a.dataset.pid); else if (DP.AU && DP.AU.card && /^auction-/.test(DP._navCur || '')) DP.AU.card(a.dataset.pid); else (DP.quickOpen || DP.openPlayer)(a.dataset.pid, e); return; }
       var act = e.target.closest('[data-act]');
       if (act && act.dataset.act === 'pick-team') DP.openPicker();
       if (act && act.dataset.act === 'menu') { U.qs('#nav').classList.toggle('open'); return; }

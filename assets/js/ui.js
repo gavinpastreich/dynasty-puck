@@ -316,12 +316,13 @@
   ui.modal = function (html) {
     var bg = U.qs('#modal-bg'), body = U.qs('#modal-body'), was = bg.classList.contains('open');
     if (!was) { var a = document.activeElement; opener = a && a !== document.body && !bg.contains(a) ? a : null; openMark = opener && DP.focusMark ? DP.focusMark(document.body) : null; }
-    body.innerHTML = html; bg.classList.add('open'); bg.scrollTop = 0;
+    body.innerHTML = html; bg.classList.add('open');
     var hd = U.qs('h1, h2, h3', body);
     if (hd) { if (!hd.id) hd.id = 'modal-title'; bg.setAttribute('aria-labelledby', hd.id); bg.removeAttribute('aria-label'); }
     else { bg.removeAttribute('aria-labelledby'); bg.setAttribute('aria-label', 'Details'); }
     document.body.style.overflow = 'hidden';
     setInert(true);
+    bg.scrollTop = 0;   // last: it makes the browser lay the page out, once for all of the above
     if (!was && ui.onModal) ui.onModal();
     setTimeout(function () { var b = U.qs('#modal-close'); if (b && bg.classList.contains('open') && !bg.contains(document.activeElement)) b.focus(); }, 30);
     return body;

@@ -1724,4 +1724,35 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .needs-n a { background: none; color: var(--ink2); border-left-width: 1px; padding: 7px 12px; min-height: 36px; font-size: .88rem; }
 .needs-ok { margin: 0; }
 .needs-f { margin: 9px 0 0; }
+/* player quick view: the site's dialog as a side panel, on phones a bottom sheet */
+.modal-bg.qv { justify-content: flex-end; align-items: stretch; padding: 0; overflow: hidden; background: color-mix(in srgb, var(--bg) 45%, transparent); }
+.modal-bg.qv .modal { width: min(430px, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; border-width: 0 0 0 1px; border-radius: 0; background: var(--card); }
+.modal-bg.qv .mclose { position: sticky; float: right; top: 10px; margin: 10px 10px 0 0; right: auto; }
+.modal-bg.qv .mbody { padding: 14px 18px 24px; }
+.modal-bg.qv.qv-in .modal { animation: qv-side .13s ease-out; }
+@keyframes qv-side { from { transform: translateX(24px); } }
+@keyframes qv-up { from { transform: translateY(40px); } }
+.qv-grab { display: none; }
+.qv-h { display: flex; gap: 12px; align-items: center; } .qv-h img, .qv-h .noimg { flex: none; border-radius: 50%; background: var(--card2); object-fit: cover; border: 2px solid var(--line); }
+.qv-h .noimg { display: grid; place-items: center; font-size: 1.1rem; color: var(--faint); }
+.qv-h h2 { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+.qv-c { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px 7px; align-items: center; }
+.qv-ts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.qv-t { background: var(--card2); border: 1px solid var(--line2); border-radius: 9px; padding: 8px 11px; }
+.qv-t .l, .qv-t .d { color: var(--muted); font-size: .78rem; } .qv-t .v { font-size: 1.25rem; font-weight: 700; }
+.qv-s { margin-top: 12px; } .qv-s dl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 4px; margin: 5px 0 0; }
+.qv-s dl > div { text-align: center; } .qv-s dt { color: var(--muted); font-size: .74rem; } .qv-s dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.qv .pc-next .pct-k { flex-basis: 100%; }
+.qv .pc-opp { display: none; }
+.qv-b { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; } .qv-b .btn { justify-content: center; min-height: 42px; } .qv-b a.btn:not(.primary) { color: var(--ink); }
+.qv-set { margin-top: 14px; } .qv-set summary { cursor: pointer; padding: 6px 0; }
+.qset { display: grid; gap: 8px; } .qset select { max-width: 100%; }
+@media (max-width: 700px) {
+  .modal-bg.qv { justify-content: center; align-items: flex-end; }
+  .modal-bg.qv .modal { width: 100%; max-height: 88vh; max-height: 88dvh; border-width: 1px 0 0; border-radius: 16px 16px 0 0; }
+  .modal-bg.qv .mbody { padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .modal-bg.qv.qv-in .modal { animation-name: qv-up; }
+  .qv-grab { display: block; width: 42px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .modal-bg.qv.qv-in .modal { animation: none; } }
 /* ===== needs / quick view / jump: end ===== */

@@ -5,12 +5,20 @@
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
 
   // ------------------------------------------------------------ watchlist: { radar key: { s: stock, r: rank, d: date starred } }
+  // and since 2026-12-23, from the player quick view, players who aren't on the Radar: { site id: { dv: dynasty value, d, n } }
+  // the player a key stands for when the Radar doesn't cover that player (a prospect starred earlier may have moved on
+  // to a full NHL contract: found by NHL id), else null
+  function watchedNhl(k) {
+    var E = DP.E, p = E.byId[k] || (/^n\d+$/.test(k) ? E.P.filter(function (q) { return 'n' + q.nhl === k; })[0] : null);
+    return p && !(DP.radarKey && DP.radarKey(p)) ? p : null;
+  }
   DP.watch = {
     all: function () { return U.store.get('watch', {}) || {}; },
     has: function (k) { return !!DP.watch.all()[k]; },
     toggle: function (k) {
-      var W = DP.watch.all(), V = DP.radarView ? DP.radarView() : null, row = V && V.by[k];
+      var W = DP.watch.all(), q = W[k] ? null : watchedNhl(k), V = !W[k] && !q && DP.radarView ? DP.radarView() : null, row = V && V.by[k];
       if (W[k]) delete W[k];
+      else if (q) W[k] = { d: new Date().toISOString().slice(0, 10), n: q.n, dv: +(q.DV || 0).toFixed(1) };   // an NHL player: his dynasty value that day
       else W[k] = { s: row ? +row.stock.toFixed(2) : null, r: row ? row.rank : null, d: new Date().toISOString().slice(0, 10), n: row ? row.p.n : k };
       U.store.set('watch', W);
       return !!W[k];
@@ -27,9 +35,24 @@
   // the Radar's Watchlist tab
   DP.watchTab = function (body) {
     var W = DP.watch.all(), V = DP.radarView(), R = V.R, keys = Object.keys(W);
-    if (!keys.length) { body.innerHTML = '<div class="callout">No one on your watchlist yet. Open any prospect\'s report and press <b>☆ Watch</b>, or use the ☆ in the Rankings table. The list is kept on this device.</div>'; return; }
-    var rows = keys.map(function (k) { var row = V.by[k]; return { k: k, w: W[k], row: row }; });
-    body.innerHTML = '<div id="wl-t"></div><p class="small muted">Stock and rank when you starred him, and now (Prospect Radar model). Kept on this device only.</p>';
+    if (!keys.length) { body.innerHTML = '<div class="callout">No one on your watchlist yet. Tap any player\'s name and press <b>☆ Watch</b>, or use the ☆ in the Rankings table. The list is kept on this device.</div>'; return; }
+    var nhl = keys.map(function (k) { var p = V.by[k] ? null : watchedNhl(k); return p ? { k: k, w: W[k], p: p } : null; }).filter(Boolean), isNhl = {}; nhl.forEach(function (r) { isNhl[r.k] = 1; });
+    var rows = keys.filter(function (k) { return !isNhl[k]; }).map(function (k) { var row = V.by[k]; return { k: k, w: W[k], row: row }; });
+    body.innerHTML = (nhl.length ? '<h3>NHL players</h3><div id="wl-n"></div><p class="small muted">Dynasty value when you starred them, and now. Kept on this device only.</p>' + (rows.length ? '<h3>Prospects</h3>' : '') : '') +
+      (rows.length ? '<div id="wl-t"></div><p class="small muted">Stock and rank when you starred him, and now (Prospect Radar model). Kept on this device only.</p>' : '');
+    if (nhl.length) ui.table(U.qs('#wl-n', body), {
+      rows: nhl, sort: 'dv', csv: 'my-player-watchlist.csv',
+      cols: [
+        { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p, { pos: 1 }); } },
+        { k: 'own', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return r.p.gm ? U.teamLabel(r.p.gm) : '<span class="muted">free agent</span>'; } },
+        { k: 'since', l: 'Starred', v: function (r) { return r.w.d; }, f: function (r) { return '<span class="small">' + esc(U.date(new Date(r.w.d + 'T12:00:00Z'))) + '</span>'; } },
+        { k: 'dv', l: 'Dynasty', cls: 'num', v: function (r) { return r.p.DV; }, f: function (r) { return U.fmt(r.p.DV, 1); } },
+        { k: 'chg', l: 'Since starred', cls: 'num', v: function (r) { return typeof r.w.dv === 'number' ? +(r.p.DV - r.w.dv).toFixed(1) : null; }, f: function (r) { return typeof r.w.dv === 'number' ? ui.delta(+(r.p.DV - r.w.dv).toFixed(1) || 0, 1) : '–'; } },
+        { k: 'war', l: 'WAR', cls: 'num', v: function (r) { return r.p.r ? r.p.WAR : null; }, f: function (r) { return r.p.r ? U.fmt(r.p.WAR, 1) : '–'; } },
+        { k: 'x', l: '', v: null, csv: false, f: function (r) { return '<button type="button" class="btn sm star on mini" data-watch="' + esc(r.k) + '" aria-pressed="true" title="Remove">★</button>'; } }
+      ]
+    });
+    if (!rows.length) return;
     ui.table(U.qs('#wl-t', body), {
       rows: rows, sort: 'chg', csv: 'my-prospect-watchlist.csv',
       cols: [

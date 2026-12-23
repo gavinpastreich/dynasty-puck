@@ -107,6 +107,40 @@
     if (t === null || t === undefined || !Y || i === 0 || (p.G && (i === 2 || i === 3)) || !(p.p26[0] > 0)) return t;
     return (Y[i] || 0) + t / p.p26[0] * Math.max(0, p.p26[0] - (Y[0] || 0));
   };
+  // ---- shared with the quick view (quick.js), so its numbers are the player page's own
+  // one category total as the player page shows it
+  DP.catFmt = function (l, v) { return l === 'GAA' ? (v ? v.toFixed(2) : '–') : l === 'SV%' ? (v ? U.rate(v > 1 ? v / 1000 : v) : '–') : U.fmt(v, 0); };
+  // this season so far, category by category: [[label, text], ...], null with no NHL games yet
+  DP.seasonLine = function (p) {
+    var Y = p.ytd, out = []; if (!Y) return null;
+    (p.G ? GKL : SKL).forEach(function (l, i) {
+      if (l === 'Pt-D' && !p.D && !p.fd) return;
+      out.push([l, DP.catFmt(l, Y[i])]);
+      if (l === 'A' && !p.G) out.push(['2G+A', U.fmt(2 * Y[2] + Y[3])]);
+    });
+    return out;
+  };
+  // the injury report's line for a player ('' when not on it)
+  DP.injLine = function (p) {
+    return p.inj ? '<div class="small pinj" style="margin-top:6px">' + ui.injBadge(p) + ' ' + esc((p.inj[4] ? 'Contract holdout' : p.inj[0]) + (p.inj[1] ? ' (' + p.inj[1] + ')' : '') + (p.inj[2] ? ' · ' + p.inj[2] : '')) + ' <span class="faint">Daily Faceoff, ' + esc(p.inj[3]) + '</span></div>' : '';
+  };
+  // place in dynasty value among every player on the site, free agents included, and among the same position (as p.slot).
+  // null for a value that shows as 0.0 or less: hundreds of players share it
+  var dvr = null;
+  DP.dvRank = function (p) {
+    var E = DP.E;
+    if (!dvr || dvr.v !== E.version) {
+      dvr = { v: E.version, by: {} }; var n = {}, last = {}, all = 0, prev = null, at = 0;
+      E.P.slice().sort(function (a, b) { return (b.DV || 0) - (a.DV || 0); }).forEach(function (q) {
+        var d = q.DV || 0, L = last[q.slot] || (last[q.slot] = {}); all++; n[q.slot] = (n[q.slot] || 0) + 1;
+        if (d !== prev) { at = all; prev = d; }
+        if (d !== L.d) { L.d = d; L.at = n[q.slot]; }
+        dvr.by[q.id] = { all: at, pos: L.at };
+      });
+    }
+    return p.DV >= 0.05 ? dvr.by[p.id] || null : null;
+  };
+  DP.dvRankText = function (p, end) { var r = DP.dvRank(p); return r ? U.ord(r.all) + ' overall, ' + U.ord(r.pos) + ' among ' + ({ F: 'forwards', D: 'defensemen', G: 'goalies' }[p.slot] || p.slot) + (end || '') : ''; };
   DP.playerHtml = function (p, full) {
     var E = DP.E, h = '', dr = p.dr;
     var bio = [];
@@ -120,7 +154,7 @@
       '<div class="muted">' + esc(p.t || '') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.ft && p.ft !== p.t && /^[A-Z]{3}$/.test(p.ft) ? ' <span class="faint" title="Fantrax\'s preseason player list had him on ' + esc(p.ft) + '">(was ' + esc(p.ft) + ')</span>' : '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
       '<div style="margin-top:6px">' + (p.gm ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' ' : (p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ')) +
       ui.pill(p.ct) + ' ' + (p.gm ? U.m(p.sal26) : '') + (p.act27 ? ' <span class="badge warn" title="On the ' + DP.yr(1) + ' offseason action list">' + DP.yr(1) + ' decision</span>' : '') + ui.depBadge(p) + '</div>' +
-      (p.inj ? '<div class="small" style="margin-top:6px">' + ui.injBadge(p) + ' ' + esc((p.inj[4] ? 'Contract holdout' : p.inj[0]) + (p.inj[1] ? ' (' + p.inj[1] + ')' : '') + (p.inj[2] ? ' · ' + p.inj[2] : '')) + ' <span class="faint">Daily Faceoff, ' + esc(p.inj[3]) + '</span></div>' : '') + '</div>' +
+      DP.injLine(p) + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
       '<button class="btn sm" data-cmp="' + esc(p.id) + '">＋ Compare</button>' +
       (p.gm ? '<a class="btn sm" href="' + U.hash('trade', null, { p: p.id }) + '">🔁 Trade for</a><a class="btn sm" href="' + U.hash('finder', null, { p: p.id }) + '">🔎 Trade finder</a>' : '') +
@@ -133,7 +167,7 @@
     h += stat('Market value', U.m(p.mkt), 'at ' + U.m(E.dollarPerWAR, 2) + ' per WAR', 'What the league pays per win above replacement, applied to this player.');
     h += stat(p.gm ? 'Contract surplus' : 'Pickup value', U.sm(p.surplus), p.gm ? 'market − salary (' + DP.sy(0) + ')' : 'vs a $1M signing', '');
     var rng = E.dvRange ? E.dvRange(p) : null;
-    h += stat('Dynasty value', U.fmt(p.DV, 1), rng && rng.hi - rng.lo > 0.15 ? 'range ' + U.fmt(rng.lo, 1) + ' to ' + U.fmt(rng.hi, 1) : 'discounted wins, 7 seasons', 'Sum of projected WAR ' + DP.sy(0) + ' to ' + DP.sy(6) + ' net of ' + (E.LAMBDA * 100) + '% of cap cost, discounted ' + E.DISCOUNT + '/yr, contract rules applied.');
+    h += stat('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p, ' · ') + (rng && rng.hi - rng.lo > 0.15 ? 'range ' + U.fmt(rng.lo, 1) + ' to ' + U.fmt(rng.hi, 1) : 'discounted wins, 7 seasons'), 'Sum of projected WAR ' + DP.sy(0) + ' to ' + DP.sy(6) + ' net of ' + (E.LAMBDA * 100) + '% of cap cost, discounted ' + E.DISCOUNT + '/yr, contract rules applied.');
     if (grad) h += stat('Career NHL GP', (p.cgp || 0) + ' / ' + grad.thr, grad.status === 'graduated' ? 'already graduated' : grad.week !== null ? 'projected to graduate wk ' + (grad.week + 1) + (grad.date ? ' (' + U.date(grad.date) + ')' : '') : 'not projected to graduate in ' + DP.sy(0), 'MNR graduation uses career NHL regular-season GP: ' + E.RULES.gradSkater + ' skaters / ' + E.RULES.gradGoalie + ' goalies.');
     else h += stat('Career NHL GP', U.fmt(p.cgp || 0), p.cgps === 'est' ? 'estimate (' + DP.sy(-1) + ' only)' : 'regular season, NHL API', '');
     h += '</div>';
@@ -151,7 +185,7 @@
     var fin = function (i) { return DP.finProj(p, i); };
     labels.forEach(function (l, i) {
       var a = p.s25[i], b = Y ? fin(i) : p.p26[i], war = '', pc = null;
-      var fmt = function (v) { return l === 'GAA' ? (v ? v.toFixed(2) : '–') : l === 'SV%' ? (v ? U.rate(v > 1 ? v / 1000 : v) : '–') : U.fmt(v, (l === 'Tk' || l === 'Cor') && i === 9 || i === 10 ? 0 : 0); };
+      var fmt = function (v) { return DP.catFmt(l, v); };
       if (p.war) {
         var key = p.G ? { W: 'W', GAA: 'GAA', 'SV%': 'SV', SHO: 'SHO' }[l] : { 'Pt-D': 'PtD', G: 'G', A: 'A', PIM: 'PIM', SOG: 'SOG', STP: 'STP', Hit: 'Hit', Blk: 'Blk', Tk: 'Tk', Cor: 'Cor' }[l];
         if (key && p.war[key] !== undefined) war = ui.delta(p.war[key], 2);
