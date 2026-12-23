@@ -18,7 +18,7 @@ a laptop (1280 x 800). Stopped = didn't get there; guessed = got there by trying
 | Weekly | Playoff odds | The % in the bracket's first round read as odds to win it; the line that says otherwise was cut off | guessed | Yes: said first |
 | Weekly | Lineup check, injuries, last week, matchup | Two or three taps, as before or fewer | fine | |
 | Rebuilder | Compare two prospects on a phone | The second one's numbers were off the screen (also on the live site) | annoyed | Yes |
-| Rebuilder | Rankings by age | The Radar shows ages but couldn't sort by them (also live) | annoyed | Yes: Age column |
+| Rebuilder | Rankings by age | The Radar shows ages but couldn't sort by them (also live) | stopped | Yes: Age column |
 | Rebuilder | Title Path in the phone bar | Became "Trade Deadline", too wide for its place | annoyed | Yes: short names |
 | Rebuilder | Report, draft class, World Juniors, graduation, contracts and cap, finder, value over time, note | One to four taps, no wrong turn | fine | |
 | Commissioner | Export a table on a phone | CSV was a button above the table, now it is at the end of the Columns panel | guessed | Partly: the note, the button's title and the panel say so |
