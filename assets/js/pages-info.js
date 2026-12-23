@@ -336,7 +336,7 @@
         ov2.what = U.uniq(ov2.what.concat([(goalie ? 'goalies ' : 'skaters ') + kind]));
         ov2.when = new Date().toLocaleString();
         U.store.set(OV_KEY, ov2);
-        DP.applyOverrides(); DP._ts = null; DP.simCache = null;
+        DP.applyOverrides(); DP._ts = null;
         return n + ' players matched, ' + rosterChanges + ' roster changes. Model recomputed.' + (kind === 'p26' && !goalie ? ' Tk/Cor rates carried over from the build (Fantrax projects them as 0).' : '');
       }
       U.qs('#sch-apply', el).addEventListener('click', function () {
@@ -356,7 +356,7 @@
         if (games.length < 50) { log2.innerHTML = '<span class="bad">Only ' + games.length + ' matchups recognized. Check the format.</span>'; return; }
         var ov3 = U.store.get(OV_KEY, null) || { players: {}, what: [], when: '' };
         ov3.h2h = games; ov3.what = U.uniq(ov3.what.concat(['H2H schedule'])); ov3.when = new Date().toLocaleString();
-        U.store.set(OV_KEY, ov3); DP.applyOverrides(); DP._ts = null; DP.simCache = null;
+        U.store.set(OV_KEY, ov3); DP.applyOverrides(); DP._ts = null;
         log2.innerHTML = '<span class="good">✓ ' + games.length + ' matchups applied.</span>';
       });
       U.qs('#exp-all', el).addEventListener('click', function () {
