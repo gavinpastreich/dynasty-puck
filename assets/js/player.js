@@ -220,21 +220,26 @@
     h += '</tbody></table></div>';
     if (DP.formLine) h += DP.formLine(p);
     if (DP.iceLine) h += DP.iceLine(p);
-    if (DP.fillShots) h += '<div class="small pc-shots" data-shots="' + esc(p.id) + '"></div>';
-    if (DP.fillEdge) h += '<div class="small pc-shots" data-edge="' + esc(p.id) + '"></div>';
+    // on a wide page the longer notes go under a short Dynasty outlook (no contract decision in it): this card ran
+    // twice as long as the one beside it
+    var dec = DP.decisionHtml ? DP.decisionHtml(p) : '', side = !!(full && Y && U.vw() > 1350 && !/<table/.test(dec)), more = '';
+    if (DP.fillShots) more += '<div class="small pc-shots" data-shots="' + esc(p.id) + '"></div>';
+    if (DP.fillEdge) more += '<div class="small pc-shots" data-edge="' + esc(p.id) + '"></div>';
+    if (!side) { h += more; more = ''; }
     h += availLine(p);
     if (p.nhl) h += '<div class="small pc-moves" data-moves="' + esc(p.id) + '"></div>';
     if (DP.adpLine) h += DP.adpLine(p);
     if (DP.mateLine) h += DP.mateLine(p);
-    if (p.age) h += '<div class="small pc-ageout" data-ageout="' + esc(p.id) + '"></div>';
+    var ageo = p.age ? '<div class="small pc-ageout" data-ageout="' + esc(p.id) + '"></div>' : ''; if (side) more += ageo; else h += ageo;
     h += DP.nextGames ? DP.nextGames(p) : '';
     h += '<div class="pc-trend" data-trend="' + esc(p.id) + '"></div>';
-    if (p.tkc) h += '<p class="note">Preseason Tk/Cor projection (Fantrax doesn\'t project them): per-GP rates ' + U.fmt(p.tkc[0], 2) + ' Tk and ' + U.fmt(p.tkc[1], 1) + ' Cor, blended from his 2023-26 NHL games (' + U.fmt(p.tkc[4], 0) + ' weighted games for Tk' + (p.tkc[5] != null ? ', ' + U.fmt(p.tkc[5], 0) + ' for Cor, which leans on last season: it follows his team and linemates' : '') + ') with a role prior of ' + U.fmt(p.tkc[2], 2) + ' / ' + U.fmt(p.tkc[3], 1) + '. This season\'s games then move it like every other category (the rest-of-season column).</p>';
+    var tkc = !p.tkc ? '' : '<p class="note">Preseason Tk/Cor projection (Fantrax doesn\'t project them): per-GP rates ' + U.fmt(p.tkc[0], 2) + ' Tk and ' + U.fmt(p.tkc[1], 1) + ' Cor, blended from his 2023-26 NHL games (' + U.fmt(p.tkc[4], 0) + ' weighted games for Tk' + (p.tkc[5] != null ? ', ' + U.fmt(p.tkc[5], 0) + ' for Cor, which leans on last season: it follows his team and linemates' : '') + ') with a role prior of ' + U.fmt(p.tkc[2], 2) + ' / ' + U.fmt(p.tkc[3], 1) + '. This season\'s games then move it like every other category (the rest-of-season column).</p>';
+    if (side) more += tkc; else h += tkc;
     h += '</div>';
 
     // dynasty curve + contract timeline
     var yrs = E.YEARS.map(function (y) { return y.slice(2); });
-    h += '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + (p.yWar && typeof p.WAR === 'number' && p.yWar[0] - p.WAR > 0.05 ? ' ' + E.YEARS[0].slice(2) + ' counts the games he misses beyond his normal season at replacement level (he goes to IR and his manager adds a player), so it is ' + U.fmt(p.yWar[0], 1) + ' here against ' + U.fmt(p.WAR, 1) + ' in the season rankings; only the part still to play counts toward his value.' : '') + '</div>';
+    h += (side ? '<div class="pstack">' : '') + '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + (p.yWar && typeof p.WAR === 'number' && p.yWar[0] - p.WAR > 0.05 ? ' ' + E.YEARS[0].slice(2) + ' counts the games he misses beyond his normal season at replacement level (he goes to IR and his manager adds a player), so it is ' + U.fmt(p.yWar[0], 1) + ' here against ' + U.fmt(p.WAR, 1) + ' in the season rankings; only the part still to play counts toward his value.' : '') + '</div>';
     if (rng && rng.hi - rng.lo > 0.15) {
       // on the league's scale: 0 to the highest ceiling of any owned player, so players can be compared at a glance
       if (!E._dvTop || E._dvTop.v !== E.version) E._dvTop = { v: E.version, x: Math.max.apply(null, E.P.filter(function (q) { return q.gm; }).map(function (q) { return E.dvRange(q).hi; }).concat([1])) };
@@ -249,13 +254,13 @@
     h += '<tr><td>Cap hit</td>' + p.yCost.map(function (c) { return '<td class="num">' + (c === null ? '<span class="faint">–</span>' : U.m(c, c < 10 ? 2 : 1)) + '</td>'; }).join('') + '</tr>';
     h += '<tr><td>Status</td>' + p.yStatus.map(function (s) { return '<td class="num small">' + esc(s === 'contract' ? '' : s) + '</td>'; }).join('') + '</tr>';
     h += '<tr><td>WAR</td>' + p.yWar.map(function (w) { return '<td class="num">' + U.fmt(w, 1) + '</td>'; }).join('') + '</tr></tbody></table></div>';
-    if (DP.decisionHtml) h += DP.decisionHtml(p);
+    h += dec;
     if (p._pros) {
       var pr = p._pros;
       h += '<p class="note">Prospect model: ' + esc(pr.basis) + (pr.line ? ' · best recent line ' + esc(U.season(pr.line.season)) + ' ' + esc(pr.line.lg) + ' ' + pr.line.pts + ' pts in ' + pr.line.gp + ' GP (NHLe pace ' + U.fmt(pr.line.pace, 0) + ' pts/82)' : '') +
         (pr.peakPts ? ' · peak ~' + U.fmt(pr.peakPts, 0) + ' pts/82' : '') + ' · P(NHL regular) ' + U.pct(pr.p) + ' · ETA ' + (pr.eta === 0 ? 'now' : E.YEARS[Math.min(6, pr.eta)]) + '.</p>';
     }
-    h += '</div></div>';
+    h += (side ? '</div><div class="card"><h3>More numbers</h3>' + more + '</div>' : '') + '</div></div>';
 
     // history tables
     h += '<div class="u-mt grid g2">';
