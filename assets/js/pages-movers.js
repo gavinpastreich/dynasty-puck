@@ -287,7 +287,7 @@
         var o = V.p[b.dataset.vt], now = DP.valueNow(b.dataset.vt); if (!o || o.v[j] === null || now === null) return;
         var d = now - o.v[j], pct = Math.abs(o.v[j]) > 1 ? d / Math.abs(o.v[j]) : null;
         if (Math.abs(d) < 0.1) { b.innerHTML = '· <span class="faint">steady over ' + DP.valueWin(3) + '</span>'; return; }
-        b.innerHTML = '· <span class="' + (d > 0 ? 'good' : 'bad') + '" title="Dynasty value ' + U.fmt(o.v[j], 1) + ' → ' + U.fmt(now, 1) + ' over ' + DP.valueWin(3) + ' (Market Movers)">' + DP.valueWin(3, 1) + ' ' + U.sgn(d, 1) + (pct !== null && Math.abs(pct) >= 0.15 ? (d > 0 ? ' rising' : ' falling') : '') + '</span>';
+        b.innerHTML = '· <span class="' + (d > 0 ? 'good' : 'bad') + '" title="Dynasty value ' + U.fmt(o.v[j], 1) + ' → ' + U.fmt(now, 1) + ' over ' + DP.valueWin(3) + ' (Market Movers)">' + DP.valueWin(3, 1) + ' ' + U.sgn(d, 1) + (pct !== null && Math.abs(pct) >= 0.15 && !DP.C.phone() ? (d > 0 ? ' rising' : ' falling') : '') + '</span>';
         // a big move this week: its reasons, one tap away
         var w = DP.whyParts(b.dataset.vt, 2, 3), d7 = now - o.v[V.ref[2]];
         if (w && w.length && Math.abs(d7) >= WHY_BIG) b.innerHTML += ' · <span class="nw">' + DP.valueWin(2, 1) + ' ' + ui.delta(d7, 1) + ' <button type="button" class="linkbtn" data-whyb="' + esc(b.dataset.vt) + '" aria-expanded="false" aria-label="Why ' + esc(DP.E.byId[b.dataset.vt] ? U.poss(DP.E.byId[b.dataset.vt].n) : 'his') + ' value moved this week">why</button><span class="vt-why" hidden></span></span>';

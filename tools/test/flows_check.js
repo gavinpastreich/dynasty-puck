@@ -51,10 +51,28 @@ if (PART) (async () => {
   // "In short", on top: one line per team that says the same as the numbers under it, and those the same as the cards below
   const short = await page.evaluate(() => { const c = document.querySelector('.tr-short'), n = (x) => parseFloat(x.replace('−', '-').replace('+', '')), rows = [...c.querySelectorAll('tbody tr')].map((r) => [...r.cells].map((d) => d.innerText.trim())), row = (k) => rows.find((r) => r[0].startsWith(k));
     const ctx = [...document.querySelectorAll('#tr-res .card')].find((x) => /^Team context/.test(x.querySelector('h2').innerText)), tot = [...ctx.querySelectorAll('tbody tr')].map((r) => r.cells[r.cells.length - 1].innerText.trim());
-    const imp = [...document.querySelectorAll('#tr-res .card')].find((x) => /^Impact by team/.test(x.querySelector('h2').innerText)), it = [...imp.querySelectorAll('tbody tr')].map((r) => [...r.cells].map((d) => d.innerText.trim()));
-    return { li: [...c.querySelectorAll('li b')].map((x) => x.innerText), worth: row('Worth').slice(1), tot, mkt: row('Market').slice(1), wins: row('Category').slice(1), net: it.map((r) => r[1]), dc: it.map((r) => r[2]), bad: rows.length < 4, say: row('Worth').slice(1).map((x) => n(x) > 0.55 ? 'Helps' : n(x) < -0.55 ? 'Costs' : Math.abs(n(x)) < 0.45 ? 'About' : null) }; });
-  ok(!short.bad && short.worth.join() === short.tot.join() && short.mkt.join() === short.net.join() && short.wins.join() === short.dc.join(), 'trade: "In short" has the numbers of the cards below ' + JSON.stringify(short));
+    const imp = [...document.querySelectorAll('#tr-res .card')].find((x) => /^Impact by team/.test(x.querySelector('h2').innerText)), hd = [...imp.querySelectorAll('th')].map((x) => x.innerText.trim()), it = [...imp.querySelectorAll('tbody tr')].map((r) => [...r.cells].map((d) => d.innerText.trim())), col = (k) => it.map((r) => r[hd.findIndex((x) => x.startsWith(k))]);
+    return { li: [...c.querySelectorAll('li b')].map((x) => x.innerText), worth: row('Worth').slice(1), tot, mkt: row('Market').slice(1), wins: row('Category').slice(1), net: col('Value in').map((x, i) => n(x) - n(col('Value out')[i])), dc: col('Δ'), bad: rows.length < 4, acts: !!c.querySelector('#tr-odds') && !!c.querySelector('#tr-share'), say: row('Worth').slice(1).map((x) => n(x) > 0.55 ? 'Helps' : n(x) < -0.55 ? 'Costs' : Math.abs(n(x)) < 0.45 ? 'About' : null) }; });
+  ok(!short.bad && short.acts && short.worth.join() === short.tot.join() && short.mkt.every((x, i) => Math.abs(parseFloat(x.replace('−', '-')) - short.net[i]) < 0.11) && short.wins.join() === short.dc.join(), 'trade: "In short" has the numbers of the cards below ' + JSON.stringify(short));
   ok(short.say.every((w, i) => !w || short.li[i].startsWith(w)), 'trade: "In short" says what its numbers say: ' + short.li.join(' | '));
+  // its words against Team context: a rental changes this season and its salary, not the long term; a player for a pick does both. And the roster spots
+  for (const kind of ['rental', 'pick']) {
+    const a = await page.evaluate((k) => { const E = DP.E, p = E.P.filter((x) => x.gm && x.gm !== 'ROO' && x.r && (x.fs === 'A' || x.fs === 'R') && DP.pendingUFA(x)).sort((x, y) => y.WAR - x.WAR)[0], pk = E.picksOf('ROO').find((x) => x.round === 1); return { t: 'ROO,' + p.gm, a: 'p:' + p.id + '>ROO' + (k === 'pick' ? '|k:' + E.pickKey(pk) + '>' + p.gm : '') }; }, kind);
+    await go('trade?t=' + encodeURIComponent(a.t) + '&a=' + encodeURIComponent(a.a));
+    const r = await page.evaluate(() => { const n = (x) => parseFloat(x.replace('−', '-').replace('+', '')), c = document.querySelector('.tr-short'), ctx = [...document.querySelectorAll('#tr-res .card')].find((x) => /^Team context/.test(x.querySelector('h2').innerText)), hd = [...ctx.querySelectorAll('th')].map((x) => x.innerText.trim()), at = (k) => hd.findIndex((x) => x === k);
+      const E = DP.E, lim = E.rosterLimit(), now = E.rosters.ROO.filter((p) => p.fs === 'A' || p.fs === 'R').length, li = [...c.querySelectorAll('li')].map((x) => x.innerText.replace(/\s+/g, ' '));
+      return { li, late: [...ctx.querySelectorAll('tbody tr')].map((x) => n(x.cells[at('Later seasons')].innerText) + n(x.cells[at('Picks')].innerText)), full: now + 1 > lim, told: li.some((x) => /One player has to go: you would have/.test(x)), row: [...c.querySelectorAll('tbody tr')].some((x) => /^Active \+ Bench/.test(x.innerText) && x.innerText.includes((now + 1) + ' of ' + lim)) }; });
+    ok(r.late.every((v, i) => (v > 0.6 ? /more long-term/ : v < -0.6 ? /less long-term/ : Math.abs(v) < 0.4 ? /^(?!.*long-term)/ : /./).test(r.li[i])), 'trade: a ' + kind + ': the long term in "In short" is Team context\'s ' + JSON.stringify(r.late) + ' ' + r.li.slice(0, 2).join(' | '));
+    ok(r.row && r.told === r.full, 'trade: a ' + kind + ': the roster spot he needs is counted' + (r.told ? ', and who could go is named' : ''));
+  }
+  await page.click('#tr-odds'); await page.waitForSelector('.tr-short .tr-od', { timeout: 30000 }).catch(() => {});
+  ok(await page.evaluate(() => { const r = [...document.querySelectorAll('.tr-short .tr-od')]; return r.length === 2 && r.every((x) => [...x.cells].slice(1).every((c) => /% → .*%/.test(c.innerText))); }), 'trade: the odds before and after join the numbers on top');
+  // an old link: a deal that went through says so, and so does a player who has moved on since
+  const old = await page.evaluate(() => { const E = DP.E, p = E.rosters.SPG[0], q = E.rosters.TommyG10[0]; return { n: p.n, a: 'trade?t=ROO,SPG&a=' + encodeURIComponent('p:' + p.id + '>SPG'), m: q.n, b: 'trade?t=ROO,SPG&a=' + encodeURIComponent('p:' + q.id + '>SPG') }; });
+  const says = () => page.evaluate(() => [...document.querySelectorAll('#main .callout')].map((x) => x.innerText).join(' '));
+  await go(old.a); ok((await says()).includes('This deal has gone through: ' + old.n + ' is already on the team'), 'trade: the link of a deal that went through says so');
+  await go(old.b); ok((await says()).includes(old.m + ' is on ') && /isn't the deal the link was made for/.test(await says()), 'trade: a link whose player has moved on says so');
+  await go('trade?t=ROO,SPG'); await pickOpt('[data-add="ROO"]', 2); await page.waitForTimeout(900); await pickOpt('[data-add="SPG"]', 3); await page.waitForTimeout(900);
   await page.click('#tr-cols [data-rm]'); await page.waitForTimeout(900);
   ok(await q('#tr-cols .pl') === 1, 'trade: one click removes exactly one asset');
   await page.click('#tr-addteam'); await page.waitForTimeout(900);
@@ -394,6 +412,10 @@ if (PART) (async () => {
   await page.evaluate(() => { try { localStorage.removeItem('dp_mypage'); } catch (e) {} });
   await go('feed', 4000);
   ok(await page.evaluate(() => document.querySelectorAll('.feed li').length > 10 && document.querySelectorAll('.feed-day').length >= 2), 'league feed: items grouped by day');
+  // Home's list: a trade the nightly log saw is one line, its players and picks not listed one by one as well
+  const act = await page.evaluate(() => { const b = document.createElement('div'); b.innerHTML = DP.activityHtml(999); const li = [...b.querySelectorAll('li')].map((x) => x.innerText || x.textContent), T = DP.league.trades.filter((t) => /nightly log/.test(t.src || ''));
+    return { want: T.length, got: li.filter((x) => / Trade: /.test(x)).length, twice: T.flatMap((t) => t.moves).filter((m) => m.kind === 'player' && li.some((x) => x.includes(m.label + ': ') && x.includes(DP.E.teamName[m.from] + ' → ' + DP.E.teamName[m.to]))).length }; });
+  ok(act.want > 0 && act.got >= act.want && act.twice === 0, 'home: league activity has each trade as one line ' + JSON.stringify(act));
   await go('feed?team=ROO&days=all&k=trade', 4000);
   ok(await page.evaluate(() => [...document.querySelectorAll('.feed li')].every((li) => li.classList.contains('feed-trade')) && document.querySelectorAll('.feed li').length === (DP.league.trades || []).filter((t) => t.teams.includes('ROO')).length), 'league feed: team and kind filters');
   }

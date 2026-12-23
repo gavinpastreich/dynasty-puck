@@ -76,11 +76,11 @@
           var v = r.p.DV || 0;
           var sal = r.p.gm ? r.p.sal26 || 0 : E.RULES.minSalary, over = sal - space;
           // a change under half a point reads as no change, not "0 → 100%" (eighth HQ usability test)
-          var chg = function (d, base, dig) { return Math.abs(d) < 0.005 ? '<span class="faint">' + U.pct(cl(base + d), dig) + ', no change</span>' : '<b>' + ui.delta(d * 100, dig) + '</b> <span class="faint">→ ' + U.pct(cl(base + d), dig) + '</span>'; };
+          var chg = function (d, base, dig) { return Math.abs(d) < 0.005 ? '<span class="faint">' + DP.poPct(cl(base + d), dig) + ', no change</span>' : '<b>' + ui.delta(d * 100, dig) + '</b> <span class="faint">→ ' + DP.poPct(cl(base + d), dig) + '</span>'; };
           return '<tr><td>' + ui.pcell(r.p, { pos: 1 }) + '</td><td class="num nowrap">' + chg(r.dCh, site[t].champ, 1) + '</td><td>' + ui.owner(r.p) + '</td>' +
             '<td class="num">' + (r.p.gm ? U.m(sal) : '<span class="faint">' + U.m(sal) + '</span>') + '</td><td class="small nowrap">' + (over <= 1e-9 ? '<span class="good">fits</span>' : '<span class="bad">' + U.m(over) + ' over</span>') + '</td>' +
             '<td class="num">' + U.fmt(r.p.WAR, 1) + '</td><td class="num">' + U.fmt(v, 1) + '</td><td class="num nowrap">' + chg(r.dPo, site[t].po, 0).replace('<b>', '').replace('</b>', '') + '</td>' +
-            '<td class="small">' + (r.from ? U.teamChip(r.from.t, { link: 1 }) + ' ' + ui.delta(r.from.dCh * 100, 1) + ' title' : '<span class="faint">free agent</span>') + '</td><td class="num">' + (v > 0.5 && r.dCh > 0 ? U.fmt(r.dCh * 100 / v, 2) : '–') + '</td></tr>';
+            '<td class="small">' + (r.from ? ui.delta(r.from.dCh * 100, 1) + ' title' : '<span class="faint">free agent</span>') + '</td><td class="num">' + (v > 0.5 && r.dCh > 0 ? U.fmt(r.dCh * 100 / v, 2) : '–') + '</td></tr>';
         }).join('');
       };
       // one simulated season a slice at a time (a candidate in one go froze a phone-speed CPU for over a second)
