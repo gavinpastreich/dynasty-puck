@@ -98,7 +98,8 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 - Somebody on very slow internet may read "Getting the new version of the site…" for a few seconds, once.
 
 **For the group chat** (with the picture `docs/NEW_SITE_FOR_THE_CHAT.png`; `python3 tools/guide/build_news_card.py site` makes it again from the
-newest screens):
+newest screens; and with the film [`NEW_SITE_IN_40_SECONDS.mp4`](NEW_SITE_IN_40_SECONDS.mp4), no sound: today's list, the search box, a trade, Try a lineup,
+the menu. It shows the day it was made; `node tools/guide/build_video.js site` makes a new one):
 
 > The league site has a new look and a shorter menu: https://gavinpastreich.github.io/dynasty-puck/
 > Your team, favorites, watchlist and plans are still there, and old links still work. Can't find a page? Search for its old name, or

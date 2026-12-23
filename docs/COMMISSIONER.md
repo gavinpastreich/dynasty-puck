@@ -213,6 +213,18 @@ Have Claude rehearse it in a copy first; some of the test scripts still name 202
 - To follow another news site, add its RSS feed to `tools/research/feeds.json`; one that stops working is skipped and shown under Prospect Radar → News wire → Sources.
 - The hand-written draft profiles (style, ceiling, notes) are in `tools/research/boards_src.py`; after an edit run `python tools/research/make_boards.py`.
 
+## Pictures and films for the group chat
+
+Made from the site's own pages by one command each, in a copy of the repository (they need Playwright; the films ffmpeg too). Run one again after a change to what it shows, and look at it before you send it.
+
+| What | Command |
+| --- | --- |
+| [`NEW_SITE_IN_40_SECONDS.mp4`](NEW_SITE_IN_40_SECONDS.mp4), the new site | `node tools/guide/build_video.js site` |
+| [`AUCTION_IN_40_SECONDS.mp4`](AUCTION_IN_40_SECONDS.mp4), how to bid | `node tools/guide/build_video.js auction` |
+| [`NEW_SITE_FOR_THE_CHAT.png`](NEW_SITE_FOR_THE_CHAT.png) | `python3 tools/guide/build_news_card.py site` |
+| [`TEST_NIGHT_FOR_THE_CHAT.png`](TEST_NIGHT_FOR_THE_CHAT.png) | `python3 tools/guide/build_news_card.py auction` |
+| The league guide and the auction guide (PDF) | `python3 tools/guide/build_guide.py`, `python3 tools/guide/build_auction_guide.py` |
+
 ## For whoever changes the code: a new season
 
 Everything that is a season or a year follows `season` in the settings: labels, caps, ages, the sheet's columns, file names, the NHL's schedule and
