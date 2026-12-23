@@ -3935,3 +3935,6 @@ Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the s
   Only the kinds on the page are explained; a phone has no pointer to hold over them.
 - The report card's fifth grade is "Value change" (with "since Sep 26" on the Team Hub, from `DP.values.dates[0]`): it grades how much the roster's
   dynasty value moved, not how high it is, and read "Roster value B-" beside "14th in league".
+- **The Weekly's preview names everybody a side misses.** `DP.missing(t, wi)` (pages-extras.js): players `E.injuredOut` counts out who would be in the
+  team's best lineup that week if healthy, best first, starters and IR alike. It went by season WAR over 2, which named 3 of the 16 for week 14. The
+  pointer to Commissioner Checks (the goalie risk of the goalies actually set) is once under the cards, not in the text for the chat.
