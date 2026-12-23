@@ -12,7 +12,7 @@
     ['week', 'This week', [['lineup', 'Fantrax lineup check'], ['slots', 'Roster by slot'], ['ir', 'IR slots and the cap']]],
     ['season', 'Season', [['season', 'Season so far'], ['regret', 'Lineup regrets'], ['carry', 'Category carriers'], ['cats', 'Category profile'], ['usage', 'Lineup usage by week']]],
     ['strat', 'Strategy', [['strat', 'Trade strategy'], ['cats', 'Category profile'], ['recs', 'Strengths and contract notes']]],
-    ['roster', 'Roster', [['pipe', 'Age profile and pipeline'], ['radar', 'Prospect Radar'], ['roster', 'Full roster']]]
+    ['roster', 'Roster', [['roster', 'Full roster'], ['pipe', 'Age profile and pipeline'], ['radar', 'Prospect Radar']]]
   ] });
   DP.pages.team = {
     title: 'Team Hub',
