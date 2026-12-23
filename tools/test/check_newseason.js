@@ -13,7 +13,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
 const get = (f) => fs.readFileSync(f, 'utf8'), put = (f, s) => fs.writeFileSync(f, s), edit = (f, a, b) => { const s = get(f), r = s.replace(a, b); if (r === s) throw new Error('nothing to change in ' + f + ': ' + a); put(f, r); };
 
 // ------------------------------------------------------------------ the move, complete
-const { R1 } = scratch(dir, { last: true }), cfgFile = 'config/league.json', TWO = String(Y1 % 100).padStart(2, '0') + String((Y1 + 1) % 100).padStart(2, '0'), was = String((Y1 - 1) % 100).padStart(2, '0') + String(Y1 % 100).padStart(2, '0');
+const { R1 } = scratch(dir, { last: true }), cfgFile = 'config/league.json', TWO = String(Y1 % 100).padStart(2, '0') + String((Y1 + 1) % 100).padStart(2, '0'), ONE = String((Y1 - 1) % 100).padStart(2, '0') + String(Y1 % 100).padStart(2, '0');
 put(path.join(SP, 'none.tsv'), '');
 const made = spawnSync('python3', [path.join(__dirname, 'roundtrip_sheet.py'), path.join(REPO, OLD, CFG.contractSheet), path.join(R1, SHEET), path.join(SP, 'none.tsv'), String(Y1), '1'], { encoding: 'utf8' });
 if (made.status) { console.log('the new sheet: ' + made.stderr); process.exit(1); }
@@ -30,7 +30,7 @@ const HALF = [   // [what the commissioner has done, how the copy gets there, wh
   ['an empty folder', (d) => { fs.rmSync(path.join(d, RN), { recursive: true }); fs.mkdirSync(path.join(d, RN)); }, [/Contract Sheet/, /Skaters_Official/, /Goalies_Projected/, /h2h_schedule_fantrax\.txt/]],
   ['the sheet has another name', (d) => fs.renameSync(path.join(d, RN, SHEET), path.join(d, RN, 'Sheet (1).xlsx')), [/not in raw/, /Sheet \(1\)\.xlsx is there/]],
   ['the sheet is not an Excel file', (d) => put(path.join(d, RN, SHEET), '<html>sign in</html>'), [/can't be opened as an Excel file/]],
-  ['last season\'s projections again', (d) => ['Skaters', 'Goalies'].forEach((k) => { const f = `Fantrax-Players-Dynasty Puck_${k}_Projected`; fs.rmSync(path.join(d, RN, f + TWO + '.csv')); fs.copyFileSync(path.join(d, OLD, f + was + '.csv'), path.join(d, RN, f + was + '.csv')); }), [/last season's file/]],
+  ['last season\'s projections again', (d) => ['Skaters', 'Goalies'].forEach((k) => { const f = `Fantrax-Players-Dynasty Puck_${k}_Projected`; fs.rmSync(path.join(d, RN, f + TWO + '.csv')); fs.copyFileSync(path.join(d, OLD, f + ONE + '.csv'), path.join(d, RN, f + ONE + '.csv')); }), [/last season's file/]],
   ['last season\'s schedule again', (d) => fs.copyFileSync(path.join(d, OLD, 'h2h_schedule_fantrax.txt'), path.join(d, RN, 'h2h_schedule_fantrax.txt')), [/another season's schedule/]],
   ['a matchup lost in the schedule', (d) => edit(path.join(d, RN, 'h2h_schedule_fantrax.txt'), /^.* vs .*\n/m, ''), [new RegExp('week 1 has ' + (Math.floor(CFG.teams.length / 2) - 1) + ' matchups')]],
   ['no playoffs in the schedule', (d) => edit(path.join(d, RN, 'h2h_schedule_fantrax.txt'), /Playoffs - Round[^]*$/, ''), [new RegExp('playoffs are weeks ' + CFG.playoffs.weeks.join(', ') + '.*missing')]],
@@ -69,6 +69,10 @@ print(said(None)); print(said({"league": {"season": ${Y1 - 1}}, "newer": {"year"
 B.check_setup(); print("complete")`], { cwd: dir, encoding: 'utf8', env: Object.assign({}, process.env, { DP_OFFLINE: '' }) }), L = py.stdout.trim().split('\n');
   ok(/Fantrax didn't give the league's rosters.*the site stays as it was/.test(L[0]), 'the first night without an answer from Fantrax: the build stops: ' + (L[0] || py.stderr));
   ok(/"fantraxLeagueId" is still.*put abc123 there/.test(L[1]) && /doesn't list a .* league yet/.test(L[2]) && L[3] === 'went on', 'the old league\'s id: the build stops and gives the new one: ' + L.slice(1, 4).join(' | '));
+  // the new folder is up, the settings not yet: the old season goes on, and nothing in the new folder is read
+  const was = path.join(SP, 'was'); fs.mkdirSync(path.join(was, 'config'), { recursive: true }); ['tools', 'raw'].forEach((f) => fs.symlinkSync(path.join(dir, f), path.join(was, f))); put(path.join(was, cfgFile), JSON.stringify(CFG));
+  const before = spawnSync('python3', ['-W', 'ignore', '-c', 'import sys; sys.path.insert(0, "tools"); import build_data as B; from team_names import league_files; B.check_setup(); print("goes on", [f for f in league_files(B.RAW).values() if B.sy(1) in f])'], { cwd: was, encoding: 'utf8', env: Object.assign({}, process.env, { DP_OFFLINE: '1', PYTHONDONTWRITEBYTECODE: '1' }) });
+  ok(before.stdout.trim() === 'goes on []', 'the new folder alone changes nothing: ' + (before.stdout + before.stderr).trim().split('\n').pop());
   ok(L[4] === 'complete', 'with every step done the build has nothing to say: ' + (L[4] || py.stderr.trim().split('\n').pop()));
 
   // ------------------------------------------------------------------ 2. done
