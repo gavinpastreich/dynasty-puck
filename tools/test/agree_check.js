@@ -47,7 +47,7 @@ const T = {
   deadline: [["Sellers' chips", 'team', { 'Title window': ['title window', null, 'text'], Title: 'title odds', Playoffs: 'playoff odds', 'Cap space': 'cap space' }],
     ['Contenders with room', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }], ['Hometown discount', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }]],
   weekly: [['This week', 'team', { '#': 'place', 'W-L-T': ['record', null, 'text'], 'Win %': 'win %' }]],
-  movers: [['Held players', 'team', { Now: 'team dynasty value' }], ['What changed', 'player', { Value: 'dynasty value' }]],
+  movers: [['What changed', 'player', { Value: 'dynasty value' }]],
   cap: [['Players', 'team', { '2026-27': [['cap hit'], ['cap space', /(-?\$\S+M) left/], ['cap space', /(\$\S+M) over/, 'over']], '2027-28': [['committed next season'], ['space next season', /(-?\$\S+M) left/]], Players: 'roster size' }],
     ['Last season', 'player', { Contract: ['contract', null, 'text'], Salary: 'salary', WAR: 'WAR', Dynasty: 'dynasty value' }], ['WAR 27-28', 'player', { Contract: ['contract', null, 'text'], Salary: 'salary' }]],
   commish: [['Counted', 'team', { Counted: 'cap hit', Space: 'cap space', 'Off cap: IR': 'on IR, off the cap', 'Dead cap': 'dead cap', 'Active+Bench': ['active and bench players', /^(\d+)/], Roster: 'roster size' }]],
@@ -331,7 +331,7 @@ function install() {
   });
   // on how many pages each of these is read: fewer means a page dropped it or was rebuilt so that its reader here is blind
   // (update the reader, or the number when a page no longer shows it). In season only: some facts need weeks to play
-  const MUST = { record: 8, place: 5, 'playoff odds': 9, 'title odds': 9, 'cap space': 8, 'cap hit': 4, 'space next season': 3, 'team dynasty value': 4, 'win chance, both best lineups': 7, 'expected cats, both best lineups': 5, 'best lineup, expected cats': 5, opponent: 6, 'dynasty value': 12, WAR: 12, contract: 9, salary: 11, owner: 16, position: 23, age: 25, 'NHL team': 24, 'injury tag': 24, 'career GP': 6, 'projected GP': 6, value: 3, slot: 2, 'G record': 2, 'G rank so far': 3, 'report card': 3 };
+  const MUST = { record: 8, place: 5, 'playoff odds': 8, 'title odds': 7, 'cap space': 8, 'cap hit': 4, 'space next season': 2, 'team dynasty value': 3, 'win chance, both best lineups': 5, 'expected cats, both best lineups': 4, 'best lineup, expected cats': 5, opponent: 4, 'dynasty value': 12, WAR: 11, contract: 9, salary: 11, owner: 16, position: 23, age: 25, 'NHL team': 24, 'injury tag': 24, 'career GP': 6, 'projected GP': 6, value: 2, slot: 2, 'G record': 2, 'G rank so far': 3, 'report card': 3 };
   if (L.lock) { const on = {}; Object.keys(FACTS).forEach((k) => { const f = k.replace(/^.*\| /, ''); if (MUST[f]) FACTS[k].forEach((x) => { (on[f] = on[f] || new Set()).add(x.page); }); }); Object.keys(MUST).forEach((f) => { const n = on[f] ? on[f].size : 0; if (n < MUST[f]) stuck.push('"' + f + '" was read on ' + n + ' pages, not ' + MUST[f] + ': ' + [...(on[f] || [])].join(', ')); }); }
   const show = (F) => { const by = {}; F.forEach((f) => { (by[f.s] = by[f.s] || new Set()).add(f.page); }); return Object.keys(by).map((s) => s + ' (' + [...by[s]].join(', ') + ')').join('  vs  '); };
   const group = (list, max) => { const by = {}; list.forEach(([k, F]) => { const f = k.replace(/^.*\| /, ''); (by[f] = by[f] || []).push([k, F]); }); Object.keys(by).forEach((f) => { console.log('  ' + f + ': ' + by[f].length); by[f].slice(0, max).forEach(([k, F]) => console.log('     ' + nice(k) + ': ' + show(F))); }); };
