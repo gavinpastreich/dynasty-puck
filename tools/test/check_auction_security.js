@@ -9,7 +9,7 @@ const path = require('path'), fs = require('fs'), cp = require('child_process'),
 const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
 const SERVER = path.join(__dirname, '..', 'auction-server', 'server.js');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-aucsec-')), DIR = path.join(TMP, 'data');
-const PORT = +process.argv[2] || 8960, URL0 = 'http://127.0.0.1:' + PORT;
+const PORT = +process.argv[2] || +process.env.PORT || 8960, URL0 = 'http://127.0.0.1:' + PORT;
 let pass = 0, fail = 0, proc = null, out = '';
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -8,8 +8,9 @@
        commissioner said "anyway" or brought HQ's rosters in;
      - the sums: budgets match the cap sheets, what a team paid is what its sales say, a sale's price, pay and years follow
        the rules of that moment, nominations are neither made nor lost;
-     - bids only go up (an undo aside), nobody's waiting max beats the leader, a bid leaves the time the rules say, a pause
-       costs nobody clock time, the team on the clock can nominate;
+     - bids only go up (an undo aside), nobody's waiting max beats the leader, of two equal ones the earlier leads, a max goes only
+       one step over the best other bid, whoever leads kept the minimum for its other open spots, a bid leaves the time the rules
+       say, a pause costs nobody clock time, the team on the clock can nominate;
      - no team's view has anything of another's max bids or queue, a private move changes nothing anyone else can see, and
        the page's own sums (from its view) are the server's;
      - replaying the moves that counted rebuilds the same auction to the letter, a save and a reload in the middle included.
@@ -79,7 +80,8 @@ function move(R, S, C) {
   if (r < 0.5) return mgr({ type: 'max', pid: L && R.p(0.7) ? L.pid : pid(), amt: R.p(0.12) ? 0 : m(90) });
   if (r < 0.57) return mgr({ type: 'queue', on: R.pick(['', 'now', 'now', 'late']), items: Array.from({ length: R.n(5) }, () => ({ pid: pid(), amt: R.p(0.3) ? m(20) : undefined })) });
   if (r < 0.6) return mgr({ type: 'pass' });
-  if (r < 0.61) return mgr({ type: 'chat', text: 'hi' });
+  if (r < 0.605) return mgr({ type: 'chat', text: 'hi' });
+  if (r < 0.61) { const E = A.entries(S), pick = E.filter(() => R.p(0.3)).concat(R.p(0.2) ? [{ pid: pid(), sig: 'x' }] : []); return cm({ type: 'cm.entered', pids: pick.map((x) => x.pid), on: R.p(0.6), sigs: R.p(0.5) ? pick.map((x) => (R.p(0.1) ? 'old' : x.sig)) : undefined }); }
   if (r < 0.65) return cm(S.paused ? { type: 'cm.resume', minSecs: R.p(0.2) ? 600 : undefined } : { type: 'cm.pause', why: 'x' });
   if (r < 0.7 && L) return cm({ type: 'cm.undo', lot: L.id });
   if (r < 0.72 && L) return cm({ type: 'cm.void', lot: L.id });
@@ -118,6 +120,8 @@ function step(C, rec) {
   const pre = JSON.parse(was), room0 = rooms(pre), priv = a && (a.type === 'max' || a.type === 'queue'), seen = priv ? S.teams.map((x) => J(A.view(S, x.t))) : null, ng0 = S.ng, seq0 = S.seq;
   let res;
   try { res = rec.tick ? { ok: A.tick(S, rec.at), tick: 1 } : A.apply(S, rec); } catch (e) { bad('it threw ' + e.message + ' ' + String(e.stack).split('\n')[1]); }
+  if (!rec.tick && !res.ok && !(typeof res.err === 'string' && res.err)) bad('refused without a reason');
+  if (rec.tick && J(S) === was && res.ok) bad('the clock says something changed, and nothing did');
   if (!res.ok) { if (J(S) !== was) bad(rec.tick ? 'the clock says nothing changed, and something did' : 'refused (' + res.err + ') but it changed something'); if (rec.tick) after(C, rec, pre, room0, bad); return res; }
   C.kept.push(rec); C.n[rec.tick ? 'tick' : a.type] = (C.n[rec.tick ? 'tick' : a.type] || 0) + 1;
   if (S.v !== pre.v + (res.own ? 0 : 1)) bad('the version went from ' + pre.v + ' to ' + S.v);
@@ -127,6 +131,7 @@ function step(C, rec) {
     if (res.own) S.teams.forEach((x, i) => { if (x.t !== rec.by.t && J(A.view(S, x.t)) !== seen[i]) bad('a private ' + a.type + ' shows in another team\'s view'); });
     if (res.own && (S.ng !== ng0 || J(S.pool) !== J(pre.pool))) bad('a private ' + a.type + ' moves a number that shows later');
   }
+  if (S.pv === pre.pv && J(S.pool) !== J(pre.pool)) bad('the pool changed and its number didn\'t: open pages keep the old one');
   after(C, rec, pre, room0, bad);
   return res;
 }
@@ -186,12 +191,34 @@ function after(C, rec, pre, room0, bad) {
     if (moved && st.extMode === 'least' && left > Math.max(was, st.extSecs * 1000) + 1) bad('a bid added more than the rule on ' + L.id);
     if (moved && st.extMode === 'add' && st.extMax && left > Math.max(was, st.extMax * 1000) + 1) bad('bids pushed ' + L.id + ' past the most a clock can hold');
   });
+  // an undone bid's old clock comes back, but not one that sells him before anybody can answer
+  if (a.type === 'cm.undo') { const L = S.lots.find((x) => x.id === a.lot), o = pre.lots.find((x) => x.id === a.lot), t0 = S.paused ? S.paused.at : at, l1 = awake(S, t0, L.ends), l0 = awake(S, t0, o.ends); if (l1 < Math.min(l0, gap) - 1) bad('an undo left ' + l1 / 1000 + ' s on ' + L.id + ', which had ' + l0 / 1000); }
   if (a.type === 'cm.resume' && !a.minSecs) S.lots.forEach((L) => { const w = pre.paused.rem[L.id], o = pre.lots.find((x) => x.id === L.id); if (w != null && L.bid === o.bid && L.by === o.by && Math.abs(awake(S, at, L.ends) - w) > 1) bad('the pause changed the time left on ' + L.id); });
   // every max that can bid has bid
   if (S.status === 'live' && !S.paused && !S.wait && (st.sleepBids || !A.asleep(st, at))) S.lots.forEach((L) => S.teams.forEach((x) => {
     if (x.t === L.by) return;
     const eff = Math.min(A.myMax(S, x.t, L.pid), A.capFor(S, x.t, L.pid)); if (eff - (eff % st.unit) > L.bid) bad('Team ' + x.t + '\'s max of ' + eff + ' waits while Team ' + L.by + ' leads ' + L.id + ' at ' + L.bid);
   }));
+  // of two equal maxes the one set first leads
+  if (S.status === 'live' && !S.paused && !S.wait && (st.sleepBids || !A.asleep(st, at))) S.lots.forEach((L) => S.teams.forEach((x) => {
+    const m = S.maxes[x.t][L.pid], w = S.maxes[L.by][L.pid]; if (x.t === L.by || !m || m.a < L.bid || A.capFor(S, x.t, L.pid) < L.bid) return;
+    if (L.bid % st.unit === 0 && !(w && Math.min(w.a, A.capFor(S, L.by, L.pid)) > L.bid) && m.at < (w && w.a >= L.bid ? w.at : L.leadAt)) bad('Team ' + x.t + '\'s earlier max is as high as Team ' + L.by + '\'s, which leads ' + L.id);
+  }));
+  // a max goes only as far as it must: never past what its team typed, or one step over the best anybody else bid
+  const mine = S.log.filter((e) => e.s > pre.seq && e.l && !e.u), over = (b) => { const n = b + A.stepAt(st, b), u = st.unit || 1; return n % u ? n + u - n % u : n; };
+  if (a.type !== 'cm.undo' && a.type !== 'cm.settings') S.lots.forEach((L) => {
+    const o = pre.lots.find((x) => x.id === L.id), E = mine.filter((e) => e.l === L.id && e.a); if (!E.length || (o && o.bid === L.bid && o.by === L.by)) return;
+    const typed = Math.max(0, ...E.filter((e) => e.t === L.by && /^(open|bid|cm|reopen)$/.test(e.k)).map((e) => e.a)), rival = Math.max(o ? o.bid : 0, ...E.filter((e) => e.t !== L.by).map((e) => e.a));
+    if (L.bid > Math.max(typed, over(rival))) bad('Team ' + L.by + '\'s max went to ' + L.bid + ' on ' + L.id + ', and the best anybody else bid is ' + rival);
+    if (o && a.type === 'bid' && a.lot === L.id && o.ends <= at) bad('a bid counted after time was up on ' + L.id);
+  });
+  // whoever took the lead or went higher still has the minimum bid for each other open spot
+  if (st.reserve && !/^cm\.(settings|team|sync|undo|unsell|fixsale|assign|calls?|start)$/.test(a.type || '')) S.teams.forEach((x) => {
+    const led = pre.lots.filter((o) => o.by === x.t && !S.lots.some((L) => L.id === o.id && L.by === x.t) && S.lots.some((L) => L.id === o.id)), up = S.lots.filter((L) => L.by === x.t && !pre.lots.some((o) => o.id === L.id && o.by === x.t && o.bid === L.bid));
+    const r = A.room(S, x.t); if (up.length && !led.length && r.money < r.spotsLeft * st.minBid) bad('Team ' + x.t + ' bid money it needs for its other spots: ' + r.money + ' left for ' + r.spotsLeft);
+  });
+  // the clock again at the same moment has nothing more to do, and the next thing due is still ahead
+  if (rec.tick ) { const Z = JSON.parse(J(S)); if (A.tick(Z, at) && A.tick(Z, at) && A.tick(Z, at)) bad('the clock never settles'); const n = A.nextDue(S); if (n && n <= at && S.status === 'live') bad('something due at ' + n + ' was left at ' + at); }
   // turns
   if (S.turn && !(S.turn.i >= 0 && S.turn.i < S.order.length)) bad('the turn is nobody\'s: ' + J(S.turn));
   if (S.turn && (st.nomMode !== 'turns' || S.status !== 'live')) bad('a turn with no turns');
@@ -264,7 +291,7 @@ for (let seed = ONE || FROM; ONE ? seed === ONE : (Date.now() - t1 < SECS * 1000
   L.slice(-14).forEach((r) => console.log('    +' + ((r.at - T0) / 1000 || 0) + ' s ' + (r.reload ? 'saved and loaded' : r.tick ? 'tick' : (r.by.t || '') + (r.by.c ? '*' : '') + ' ' + J(r.a).slice(0, 260))));
 }
 if (V) console.log(J(tot));
-const never = ['nominate', 'bid', 'max', 'queue', 'pass', 'call', 'cm.call', 'cm.calls', 'cm.sync', 'cm.assign', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.fixsale', 'cm.bid', 'cm.nominate', 'cm.clock', 'cm.turn', 'cm.order', 'cm.team', 'cm.pool', 'cm.settings', 'cm.end', 'cm.reopenAuction'].filter((k) => !tot[k]);
+const never = ['nominate', 'bid', 'max', 'queue', 'pass', 'call', 'cm.call', 'cm.calls', 'cm.sync', 'cm.assign', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.fixsale', 'cm.bid', 'cm.nominate', 'cm.clock', 'cm.turn', 'cm.order', 'cm.team', 'cm.pool', 'cm.settings', 'cm.end', 'cm.reopenAuction', 'cm.entered'].filter((k) => !tot[k]);
 if (!ONE && runs > 100 && never.length) { fails++; console.log('FAIL never got through: ' + never.join(', ')); }
 Object.keys(seen).forEach((k) => { if (seen[k] > 1) console.log('  (' + seen[k] + ' auctions failed the same way: ' + k + ')'); });
 console.log((fails ? '❌' : '✅') + ' random auctions: ' + runs + ' auctions from seed ' + (ONE || FROM) + ', ' + moves + ' moves counted, ' + refused + ' refused, ' + sales + ' sales, ' + fails + ' problem' + (fails === 1 ? '' : 's') + ' (' + Math.round((Date.now() - t1) / 1000) + ' s)');

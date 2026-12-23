@@ -219,7 +219,7 @@
     if (isInt(x.age) && x.age > 0 && x.age < 60) p.age = x.age;
     if (isInt(x.v) && x.v >= 0 && x.v < 1e6) p.v = x.v;               // a price hint ($0.01M), shown as "model"
     if (str(x.note, 120) && x.note) p.note = x.note;
-    if (x.htd != null && x.htd !== '') { if (badId(x.htd) || !teams[x.htd]) return { err: 'Player ' + p.n + ': hometown team ' + x.htd + ' is not in the auction' }; p.htd = x.htd; }
+    if (x.htd != null && x.htd !== '') { if (badId(x.htd) || !teams[x.htd]) return { err: 'Player ' + p.n + ': hometown team ' + (badId(x.htd) ? '' : x.htd + ' ') + 'is not in the auction' }; p.htd = x.htd; }
     if (str(x.from, 20) && x.from) p.from = x.from;                     // his last fantasy team, for reference
     return { p: p };
   }
@@ -586,6 +586,7 @@
     if (openLotOfPid(S, pid)) return p.n + ' is up for bids: take him down first';
     if (soldOf(S, pid)) return p.n + ' is already sold';
     if (!isInt(amt) || amt < 0) return 'Type a price in $M';
+    if (amt > 1e6) return 'That price is too high';
     if (!a.force && amt > A.capFor(S, T.t, pid)) return 'That is over ' + T.name + '\'s max bid (' + A.fmtM(A.capFor(S, T.t, pid)) + '). Tick "even if it\'s more than the team can bid" to do it anyway';
     return '';
   }
@@ -594,7 +595,7 @@
     var pid = String(a.pid), T = teamOf(S, a.team), amt = money(a.amt), pay = A.payFor(S, T.t, pid, amt), term = A.term(S, amt), id = 'L' + (++S.nl);
     S.done.push({ id: id, pid: pid, nomBy: null, at: at, by: T.t, bid: amt, pay: pay, term: term, htd: pay !== amt ? 1 : 0, soldAt: at, n: 0, cm: 1 });
     S.teams.forEach(function (x) { delete S.maxes[x.t][pid]; });
-    S.pool[pid].out = 0;
+    if (S.pool[pid].out) { S.pool[pid].out = 0; S.pv++; }   // (the pages fetch the pool again: given back later, he's in it)
     logE(S, at, { k: 'sold', cm: 1, t: T.t, p: pid, l: id, a: amt, pay: pay, term: term, x: note + (str(a.why, 200) && a.why ? ': ' + a.why : '') });
     return '';
   }
@@ -1021,8 +1022,8 @@
         if (S.status !== 'setup') return 'Contract calls closed when the auction opened: ask the commissioner';
         if (set.callsWho === 'cm') return 'The commissioner enters the contract calls: tell them yours';
         if (set.callsBy && at >= set.callsBy) return 'Contract calls have closed: ask the commissioner';
-        var cy = a.y == null ? null : a.y, ca = cy > 0 ? A.callPrice(C, cy) : 0;
-        if (cy !== null && (cy < 0 || ca === undefined)) return 'Pick one of the lengths the rules price, or let him go';
+        var cy = a.y == null ? null : a.y, ca = isInt(cy) && cy > 0 ? A.callPrice(C, cy) : 0;
+        if (cy !== null && (!isInt(cy) || cy < 0 || ca === undefined)) return 'Pick one of the lengths the rules price, or let him go';
         why = callBad(S, C, cy, ca); if (why) return why;
         if (cy === (C.pick == null ? null : C.pick) && (!(cy > 0) || ca === C.a)) return 'Nothing changed';
         if (callsOver(S, [{ c: C, y: cy, a: ca }])) return (cy === null ? 'Taking that back' : cy ? 'Keeping ' + C.n + ' for ' + cy + ' year' + (cy === 1 ? '' : 's') : 'That') + ' would put you over your cap or roster with the players you already have from the auction: let someone go first, or ask the commissioner';
@@ -1096,7 +1097,7 @@
         for (var q = 0; q < picks.length; q++) {
           var P0 = picks[q] || {}, C0 = callOf(S, String(P0.pid)); if (!C0) return 'No contract call to make on player ' + String(P0.pid).slice(0, 40);
           if (todo.some(function (z) { return z.c === C0; })) return C0.n + ' is in the list twice';
-          var y0 = P0.y == null ? null : P0.y, a0 = y0 > 0 ? (P0.a != null ? P0.a : A.callPrice(C0, y0)) : 0;
+          var y0 = P0.y == null ? null : isInt(P0.y) ? P0.y : NaN, a0 = y0 > 0 ? (P0.a != null ? P0.a : A.callPrice(C0, y0)) : 0;
           why = callBad(S, C0, y0, a0); if (why) return why;
           if (y0 !== (C0.pick == null ? null : C0.pick) || (y0 > 0 && a0 !== C0.a)) todo.push({ c: C0, y: y0, a: a0 });
         }
@@ -1170,8 +1171,10 @@
         }
         L._u.pop();
         var us = []; S.log.forEach(function (e) { if (e.g === u.g && e.l === L.id && !e.u) { e.u = 1; us.push(e.s); } });
-        var from = S.paused ? S.paused.at : at;
-        setLeft(S, L, at, L.ends > from ? A.awakeBetween(set, from, L.ends) : backSecs(set) * 1000);
+        // his old clock comes back too. With seconds left on it he'd be sold before anybody could answer (the team whose slip it was
+        // least of all): he keeps what a new high bid leaves, an hour at most, or what he has now when that's less
+        var from = S.paused ? S.paused.at : at, oldLeft = L.ends > from ? A.awakeBetween(set, from, L.ends) : 0;
+        setLeft(S, L, at, oldLeft ? Math.max(oldLeft, Math.min(A.awakeBetween(set, from, keep.ends), backSecs(set) * 1000, 3600e3)) : backSecs(set) * 1000);
         logE(S, at, { k: 'undo', cm: 1, l: L.id, p: L.pid, t: L.by, a: L.bid, us: us, x: us.length + ' bid' + (us.length === 1 ? '' : 's') + ' undone' + (str(a.why, 200) && a.why.trim() ? ': ' + a.why.trim() : '') });
         // standing max bids that can beat the restored lead (or now have room to) bid again
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
@@ -1231,6 +1234,8 @@
         logE(S, at, { k: 'unsold', cm: 1, l: F.id, p: F.pid, t: F.by, a: F.bid, fix: 1, x: 'corrected' });
         assign(S, at, fa, 'corrected by the commissioner: was ' + nameOf(S, F.by) + ', ' + A.fmtM(F.bid));
         var N = S.done[S.done.length - 1]; N.nomBy = F.nomBy; N.n = F.n || 0;
+        // (nominations that go to the winner: the one this sale gave goes along, unless it's used already)
+        if (F.tok && F.tok === F.by && N.by !== F.by && set.nomMode === 'tokens' && set.tokenTo === 'winner' && S.tok[F.by] > 0) { S.tok[F.by]--; giveTok(S, N.by); }
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
         return '';
       }
@@ -1296,10 +1301,10 @@
         // sigs: the contracts as the page showed them. One corrected since isn't ticked off by a page that hasn't caught up
         var en = {}, ne = 0, old = 0; A.entries(S).forEach(function (x) { en[x.pid] = x.sig; });
         a.pids.forEach(function (z, i) {
-          z = String(z); var on1 = a.on === undefined || !!a.on; if (!Object.prototype.hasOwnProperty.call(en, z)) return;
+          if (badId(z)) return; z = String(z); var on1 = a.on === undefined || !!a.on; if (!Object.prototype.hasOwnProperty.call(en, z)) return;
           if (on1 && Array.isArray(a.sigs) && a.sigs[i] !== en[z]) { old++; return; }
-          S.ent = S.ent || {};
-          if (on1 ? S.ent[z] !== en[z] : z in S.ent) { ne++; if (on1) S.ent[z] = en[z]; else delete S.ent[z]; }
+          var now1 = S.ent && own(S.ent, z) ? S.ent[z] : null;   // (nothing is touched when nothing changes: --verify compares to the letter)
+          if (on1 ? now1 !== en[z] : now1 !== null) { ne++; if (on1) (S.ent = S.ent || {})[z] = en[z]; else delete S.ent[z]; }
         });
         return ne ? '' : old ? 'That contract was just changed: look at it again before ticking it' : 'Nothing changed';
       }

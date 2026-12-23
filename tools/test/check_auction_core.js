@@ -252,6 +252,16 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   eq(A.myMax(S, 'B', 'p1'), 0, 'B\'s max from the undone bid is gone');
   eq(A.myMax(S, 'A', 'p1'), 300, 'A\'s own max stays');
   ok(S.log.filter((e) => e.l === L.id && e.u).length === 1, 'the undone bid is marked in the history');
+  // undone with his old clock nearly out: he isn't sold before anybody can answer
+  (function () {
+    const run = (set, bidAt, undoAt) => { const W = mk({ settings: Object.assign({ openSecs: 86400, extSecs: 43200 }, set) }), x = 24 * H; go(W, T0, null, { type: 'cm.start' }, true); go(W, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 });
+      must(go(W, T0 + x - bidAt, 'B', { type: 'bid', lot: 'L1', amt: 1500 }), 'undo, clock: a slip'); must(go(W, T0 + x - undoAt, null, { type: 'cm.undo', lot: 'L1' }, true), 'undo, clock: undone'); return (W.lots[0].ends - (T0 + x - undoAt)) / 1000; };
+    eq(run({}, 40e3, 20e3), 3600, 'undo, clock: 20 s were left on a 24-hour clock: an hour now');
+    eq(run({}, 5 * H, 4 * H), 4 * 3600, 'undo, clock: with 4 hours left it is his old clock');
+    eq(run({}, 40e3, -20e3), 43200, 'undo, clock: his old time ran out meanwhile: what a new high bid leaves');
+    eq(run({ extSecs: 12 }, 5e3, 2e3), 9, 'undo, clock: 12-second bids: never more than he had before the undo');
+    eq(run({ extSecs: 0 }, 40e3, 20e3), 20, 'undo, clock: bids that add no time: nothing to put back');
+  })();
   must(go(S, T0 + 3 * M, 'B', { type: 'bid', lot: L.id, amt: 200 }), 'B bids $2.0M for real');
   eq([L.by, L.bid], ['A', 210], 'A\'s max answers');
   must(go(S, T0 + 4 * M, null, { type: 'cm.void', lot: L.id, why: 'nominated by mistake' }, true), 'the commissioner takes the lot down');
@@ -293,6 +303,7 @@ const lotFor = (S, pid) => A.openLot(S, pid);
     eq(A.entries(W), [], 'nothing to enter before a sale');
     go(W, T0, 'C', { type: 'nominate', pid: 'p2', amt: 150 }); A.tick(W, T0 + 2 * H);
     must(go(W, T0 + 2 * H, null, { type: 'cm.assign', pid: 'p5', team: 'D', amt: 500 }, true), 'a second sale');
+    { const was = JSON.stringify(W); no(go(W, T0 + 2 * H, null, { type: 'cm.entered', pids: ['p5'], on: 0 }, true), 'unticking what was never ticked', /Nothing changed/); eq(JSON.stringify(W), was, 'a refused tick leaves nothing behind (--verify compares to the letter)'); }
     let e = A.entries(W); const sale = A.sale(W, 'p5');
     eq(e.map((x) => [x.pid, x.t, x.sal, x.ct, x.y, x.ok]), [['p2', 'C', A.sale(W, 'p2').pay, 'BID', 1, false], ['p5', 'D', sale.pay, 'BID', sale.term, false]], 'each sale: team, salary after a hometown discount, BID, years');
     no(go(W, T0 + 2 * H, 'D', { type: 'cm.entered', pids: ['p5'] }), 'ticking is the commissioner\'s', /Only the commissioner/);
@@ -322,8 +333,13 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   eq([R.by, R.bid, R.ends], ['D', 120, T0 + 4 * H + 600e3], 'reopened at the same bid with the extension on the clock');
   // assign: over the limit needs force
   no(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 9999 }, true), 'assign over the max refused', /over A.*max bid|to do it anyway/);
+  (function () {   // out of the pool, sold all the same, given back: the pages have to hear he's in it again
+    const W = mk(), cm = (a) => must(go(W, T0, null, a, true), 'out, sold, back: ' + a.type); cm({ type: 'cm.start' }); cm({ type: 'cm.pool', pid: 'p4', remove: true }); const pv = W.pv;
+    cm({ type: 'cm.assign', pid: 'p4', team: 'A', amt: 250 }); cm({ type: 'cm.unsell', lot: A.sale(W, 'p4').id, how: 'pool' }); ok(A.available(W, 'p4') && W.pv > pv, 'out, sold, back: he can be put up, and the pool has a new number');
+  })();
   must(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p4', team: 'A', amt: 250, why: 'phoned in' }, true), 'assign p4 to A at $2.5M');
   eq([A.sale(S, 'p4').by, A.sale(S, 'p4').term], ['A', 1], 'p4 is A\'s on a 1-year band');
+  no(go(S, T0 + 4 * H, null, { type: 'cm.assign', pid: 'p6', team: 'A', amt: 1e308, force: true }, true), 'a price past any sum', /too high/);
   {
     // nominations go to the winner: a reopened sale takes back the one its close gave; one the commissioner entered gave none
     const W = mk({ settings: { openSecs: 3600, extSecs: 600, nomPerTeam: 2, tokenTo: 'winner' } });
@@ -343,6 +359,8 @@ const lotFor = (S, pid) => A.openLot(S, pid);
     eq([W.tok.C, W.tok.B], [c0 - 1, b0], '...C\'s nomination taken back, B\'s untouched');
     A.tick(W, T0 + 5 * H);
     eq(W.tok.C, c0, '...and given back when it closes again');
+    must(go(W, T0 + 5 * H, null, { type: 'cm.fixsale', lot: A.sale(W, 'p5').id, team: 'D', amt: 150 }, true), 'winner tokens: the sale was D\'s');
+    eq([W.tok.C, W.tok.D, W.tok.B], [c0 - 1, 3, b0], '...so the nomination it gave is D\'s too');
   }
   // pool edits
   must(go(S, T0 + 4 * H, null, { type: 'cm.pool', add: { id: 'x1', n: 'Late Signing', pos: 'D' } }, true), 'a player added to the pool');
@@ -842,8 +860,9 @@ function mkCalls(o) {
   must(cm(T0 + 112 * M, { type: 'cm.unsell', lot: d.id, how: 'reopen' }), 'paused clocks: the sale reopened');
   must(cm(T0 + 500 * M, { type: 'cm.resume' }), 'paused clocks: resumed'); A.tick(S, T0 + 501 * M);
   eq([lotFor(S, 'p1') && lotFor(S, 'p1').ends - T0, S.lots.length], [530 * M, 2], 'paused clocks: the reopened lot has its 30 minutes, not 0');
+  eq(lotFor(S, 'p2')._u[0].ends - T0, 504 * M, 'paused clocks: the clock an undo would put back stood still too: the 4 minutes it had when the pause began');
   must(cm(T0 + 502 * M, { type: 'cm.undo', lot: lotFor(S, 'p2').id }), 'paused clocks: the bid undone after the pause');
-  eq(lotFor(S, 'p2').ends - T0, 504 * M, 'paused clocks: and the 4 minutes it had left when the pause began, less the 2 since');
+  eq(lotFor(S, 'p2').ends - T0, 529 * M, 'paused clocks: with 2 of them left, he keeps the 27 minutes he had before the undo');
   must(cm(T0 + 503 * M, { type: 'cm.pause' }), 'paused clocks: paused again'); must(cm(T0 + 504 * M, { type: 'cm.clock', lot: lotFor(S, 'p2').id, secs: 600 }), 'paused clocks: a clock set');
   eq(lotFor(S, 'p2').ends - T0, 513 * M, 'paused clocks: the page shows the new time at once');
   must(cm(T0 + 600 * M, { type: 'cm.resume' }), 'paused clocks: resumed again'); eq(lotFor(S, 'p2').ends - T0, 610 * M, 'paused clocks: and it runs from there');
@@ -959,8 +978,8 @@ function mkCalls(o) {
 (function () {
   const S = mk(); must(go(S, T0, null, { type: 'cm.start' }, 1), 'odd input: started'); must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), 'odd input: p1 up');
   const odd = [null, {}, [], { toString: 1, valueOf: 1 }, 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', 0, -1, 1.5, 1e308, true, 'x'.repeat(5000), [null], [{ pid: 'constructor' }], [{ pid: { toString: 1 } }]];
-  const keys = ['pid', 'lot', 'team', 'amt', 'max', 'y', 'a', 'items', 'picks', 'patch', 'cap', 'order', 'minSecs', 'secs', 'text', 'add', 'htd', 'budget', 'spots', 'tok', 'name', 'on', 'how', 'why', 'teams', 'pool', 'calls', 'caps'];
-  const types = ['nominate', 'bid', 'max', 'pass', 'chat', 'queue', 'call', 'cm.settings', 'cm.call', 'cm.calls', 'cm.sync', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.assign', 'cm.fixsale', 'cm.team', 'cm.clock', 'cm.turn', 'cm.order', 'cm.bid', 'cm.nominate', 'cm.pool', 'constructor', '__proto__'];
+  const keys = ['pid', 'lot', 'team', 'amt', 'max', 'y', 'a', 'items', 'picks', 'patch', 'cap', 'order', 'minSecs', 'secs', 'text', 'add', 'htd', 'budget', 'spots', 'tok', 'name', 'on', 'how', 'why', 'teams', 'pool', 'calls', 'caps', 'pids', 'sigs'];
+  const types = ['nominate', 'bid', 'max', 'pass', 'chat', 'queue', 'call', 'cm.settings', 'cm.call', 'cm.calls', 'cm.sync', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.assign', 'cm.fixsale', 'cm.team', 'cm.clock', 'cm.turn', 'cm.order', 'cm.bid', 'cm.nominate', 'cm.pool', 'cm.entered', 'constructor', '__proto__'];
   const base = { pid: 'p2', lot: 'L1', team: 'B', amt: 200 }, bad = [];
   types.forEach((type) => keys.forEach((k) => odd.forEach((v) => {
     const X = JSON.parse(JSON.stringify(S)); if (type === 'cm.resume') X.paused = { at: T0, why: '', rem: {}, turn: 0 };
@@ -971,6 +990,14 @@ function mkCalls(o) {
       if (X.lots.some((l) => !/^p\d+$/.test(l.pid) || !(l.ends > 0)) || Object.keys(X.pool).some((p) => !X.pool[p] || !X.pool[p].n)) bad.push(type + ' ' + k + '=' + (typeof v === 'string' ? v.slice(0, 20) : typeof v) + ': a broken lot or player');
     } catch (e) { bad.push(type + ' ' + k + '=' + (typeof v === 'string' ? v.slice(0, 20) : typeof v) + ' threw ' + e.message); }
   })));
+  // the same inside a list or a player, with contract calls still to make, and no amount that breaks the sums
+  const C = mkCalls(), inside = (v) => [[{ type: 'cm.calls', picks: [{ pid: 'r1', y: v }] }, 1], [{ type: 'cm.calls', picks: [{ pid: 'r1', y: 1, a: v }] }, 1], [{ type: 'cm.calls', picks: [v] }, 1], [{ type: 'cm.call', pid: 'r1', y: v }, 1], [{ type: 'call', pid: 'r1', y: v }],
+    [{ type: 'cm.entered', pids: [v] }, 1], [{ type: 'cm.entered', pids: ['p1'], sigs: [v] }, 1], [{ type: 'queue', items: [{ pid: 'p1', amt: v }, v] }], [{ type: 'cm.assign', pid: 'p1', team: 'B', amt: v, force: 1 }, 1]].concat(['id', 'n', 'pos', 'nhl', 'age', 'v', 'htd', 'from', 'note'].map((k) => [{ type: 'cm.pool', add: Object.assign({ id: 'z1', n: 'Zed' }, { [k]: v }) }, 1]));
+  const finite = (x) => typeof x === 'number' ? isFinite(x) : !x || typeof x !== 'object' || Object.values(x).every(finite);
+  odd.forEach((v) => inside(v).forEach(([a, cm]) => {
+    const X = JSON.parse(JSON.stringify(C)), was = JSON.stringify(X), what = JSON.stringify(a).slice(0, 90);
+    try { const r = A.apply(X, { at: T0 + 5e3, by: { t: cm ? null : 'A', c: cm || 0 }, a }); if (!r.ok && JSON.stringify(X) !== was) bad.push(what + ': refused but changed'); if (!finite(X)) bad.push(what + ': a sum that isn\'t a number'); if (r.ok) A.view(X, 'A'); } catch (e) { bad.push(what + ' threw ' + e.message); }
+  }));
   eq(bad.slice(0, 12), [], 'odd input: every one answered, nothing half done');
   no(go(S, T0 + 1e3, 'B', { type: 'nominate', pid: 'constructor', amt: 100 }), 'odd input: "constructor" isn\'t a player'); no(go(S, T0 + 1e3, 'B', { type: 'max', pid: '__proto__', amt: 100 }), 'odd input: nor is "__proto__"');
   no(go(S, T0 + 1e3, null, { type: 'cm.settings', patch: { constructor: 5, firstSeason: ['2027-28'] } }, 1), 'odd input: settings', /First season/);
