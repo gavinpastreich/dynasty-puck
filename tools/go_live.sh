@@ -1,0 +1,76 @@
+#!/bin/bash
+# The new site goes live, and the way back (docs/GO_LIVE.md). Works on this checkout only: it NEVER pushes, it prints the push.
+#   bash tools/go_live.sh check     is everything ready? (changes nothing)
+#   bash tools/go_live.sh prepare   on the preview branch: the live branch's last commits and data go in
+#   bash tools/go_live.sh switch    on the live branch: the preview branch goes in, with a tag to come back to
+#   bash tools/go_live.sh back      on the live branch: the code from before the switch again, tonight's data stays
+# A rehearsal in a copy: LIVE_BRANCH=another-name (never rehearse on main).
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+LIVE="${LIVE_BRANCH:-main}" PREVIEW="${PREVIEW_BRANCH:-claude/happy-lamport-cxojhx}" TAG="${TAG:-before-new-site}"
+die() { echo "STOP: $*" >&2; exit 1; }
+# files the nightly job writes outside data/ and raw/
+NIGHTLY=(tools/build_report.txt tools/research/injuries.json tools/research/depth.json tools/research/wjc.json)
+clean() { [ -z "$(git status --porcelain --untracked-files=no)" ] || die "this checkout has changes that aren't committed (git status)"; }
+sync() { git fetch --quiet origin "+refs/heads/$LIVE:refs/remotes/origin/$LIVE" "+refs/heads/$PREVIEW:refs/remotes/origin/$PREVIEW"; }
+# be on a branch exactly as it is on GitHub; commits of it that only exist here are never thrown away
+on() {
+  if git show-ref --quiet "refs/heads/$1"; then
+    git merge-base --is-ancestor "$1" "origin/$1" || die "the branch $1 here has commits that aren't on GitHub: push them or put them aside first"
+    git switch --quiet "$1"; git merge --quiet --ff-only "origin/$1"
+  else git switch --quiet -c "$1" "origin/$1"; fi
+}
+
+case "${1:-}" in
+check)
+  sync; bad=0; say() { if [ "$1" = 0 ]; then echo "ok    $2"; else echo "NOT   $2"; bad=1; fi; }
+  git merge-base --is-ancestor "origin/$LIVE" "origin/$PREVIEW" && r=0 || r=1; say $r "the preview branch has everything the live branch has (if not: prepare)"
+  [ -z "$(git status --porcelain --untracked-files=no)" ] && r=0 || r=1; say $r "nothing uncommitted here"
+  last=$(git log -1 --format=%ct "origin/$LIVE" -- data/league.js); age=$(( ($(date +%s) - last) / 3600 )); [ $age -lt 26 ] && r=0 || r=1; say $r "the live site's data is fresh ($age hours old)"
+  git show "origin/$PREVIEW:tools/assemble_site.sh" | grep -q 'BUNDLE:-all' && r=0 || r=1; say $r "the live site will load one bundle"
+  git ls-remote --exit-code --tags origin "$TAG" >/dev/null 2>&1 && r=1 || r=0; say $r "the tag $TAG isn't used yet"
+  echo "By eye: GitHub > Actions: \"Site checks\" is green on the preview branch's last commit ($(git rev-parse --short "origin/$PREVIEW")), and no \"Nightly data refresh\" is running."
+  [ $bad = 0 ] && echo "Ready." || exit 1 ;;
+prepare)
+  clean; sync; on "$PREVIEW"
+  if ! git merge --no-edit "origin/$LIVE" >/dev/null 2>&1; then
+    # generated files: the live branch's are tonight's
+    git diff --name-only --diff-filter=U | while read -r f; do case "$f" in data/*|raw/*|tools/build_report.txt|tools/research/injuries.json|tools/research/depth.json) git checkout --quiet --theirs -- "$f"; git add -- "$f";; esac; done
+    left=$(git diff --name-only --diff-filter=U); [ -z "$left" ] || die "these files changed on both sides, put them together by hand, then git commit: $left"
+    git commit --quiet --no-edit
+  fi
+  # data/ and the histories are only ever built by the nightly job on the live branch (a merge line by line could mix two nights)
+  git checkout --quiet "origin/$LIVE" -- data 'raw/*/values/*' 'raw/*/prospects/*'; git diff --cached --quiet || git commit --quiet -m "The live site's data"
+  if [ "$(git rev-parse --is-shallow-repository)" = true ]; then echo "(a shallow clone: git fetch --unshallow, then prepare again, for the graduation check's history)"; else
+    python3 tools/research/slot_history.py
+    git add raw; git diff --cached --quiet || git commit --quiet -m "Graduation check: where each prospect was since September, from the saved rosters"; fi
+  echo "Prepared: $(git log --oneline -1). Next:"; echo "  git push origin $PREVIEW" ;;
+switch)
+  clean; sync; git merge-base --is-ancestor "origin/$PREVIEW" "origin/$LIVE" && die "the preview is live already"
+  git merge-base --is-ancestor "origin/$LIVE" "origin/$PREVIEW" || die "the live branch has commits the preview doesn't: prepare first"
+  git ls-remote --exit-code --tags origin "$TAG" >/dev/null 2>&1 && die "the tag $TAG is on GitHub already: choose another (TAG=name)"
+  on "$LIVE"; git tag -f "$TAG" "origin/$LIVE" >/dev/null
+  git merge --quiet --no-ff -m "The new site goes live" "origin/$PREVIEW"
+  git diff --quiet HEAD "origin/$PREVIEW" || die "the result isn't the preview's code"
+  echo "Ready here, nothing is live yet: $(git log --oneline -1). To go live:"; echo "  git push --atomic origin $LIVE $TAG" ;;
+back)
+  clean; sync; git fetch --quiet origin "+refs/tags/$TAG:refs/tags/$TAG" || die "no tag $TAG on GitHub"
+  on "$LIVE"; keep=(); for f in "${NIGHTLY[@]}"; do keep+=(":!$f"); done
+  # tonight's data, the raw files and the documents stay; everything else is as it was
+  git restore --source="$TAG" --staged --worktree -- . ':!data' ':!raw' ':!docs' "${keep[@]}"
+  # nights built with the new projections stay in the record: the step to them and back is the model's, not the players' news
+  since=$(cat raw/*/values/model_breaks.json 2>/dev/null | grep -oE '20[0-9]{2}-[0-9]{2}-[0-9]{2}' | sort | head -1 || true); today=$(date -u +%F)
+  if [ -n "$since" ] && [ "$since" \< "$today" ]; then
+    sed -i "s|^];|  { date: '$since', note: 'The new version of the site, with its projections' },\n  { date: '$today', note: 'Back to the projections from before the new version' },\n];|" tools/model_breaks.js
+    node -e "if (require('./tools/model_breaks.js').length < 3) process.exit(1)" || die "tools/model_breaks.js didn't take the two dates"; git add tools/model_breaks.js; fi
+  git rm --quiet --ignore-unmatch -- 'raw/*/values/model_breaks.json'
+  git diff --cached --quiet && die "that is the code already"
+  git commit --quiet -m "Back to the site as it was before the new version"; now=$(git log --oneline -1)
+  # the preview keeps the new version: without this, the next merge from the live branch would take it out there as well, and
+  # going live a second time would find nothing to do
+  back=$(git rev-parse HEAD); on "$PREVIEW"; git merge --quiet --no-commit --no-ff -s ours "$back" >/dev/null 2>&1
+  git checkout --quiet "$back" -- data raw "${NIGHTLY[@]}"; git rm --quiet --ignore-unmatch -- 'raw/*/values/model_breaks.json'
+  git commit --quiet -m "The live site went back; the new version stays here"; git switch --quiet "$LIVE"
+  echo "Ready here, nothing is changed on the site yet: $now. To go back:"; echo "  git push --atomic origin $LIVE $PREVIEW" ;;
+*) sed -n 2,7p "$0"; exit 1 ;;
+esac
