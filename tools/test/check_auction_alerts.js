@@ -44,7 +44,7 @@ const al = (tok, b) => (b ? call('POST', '/api/alerts', tok, b) : call('GET', '/
 const TEAMS = ['ROO', 'TommyG10', 'Wags8210', 'BULLIES', 'nbracken', 'SPG', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12', 'T13', 'T14'];
 function setupDoc() {
   const pool = [];
-  for (let i = 1; i <= 60; i++) pool.push({ id: 'p' + i, n: 'Player ' + i, pos: ['C', 'LW', 'RW', 'D', 'G'][i % 5], nhl: 'TOR', age: 25, v: 300, htd: i === 9 || i === 58 || i === 59 ? 'T10' : undefined });
+  for (let i = 1; i <= 60; i++) pool.push({ id: 'p' + i, n: 'Player ' + i, pos: ['C', 'LW', 'RW', 'D', 'G'][i % 5], nhl: 'TOR', age: 25, v: 300, htd: i === 9 || i === 58 || i === 59 ? 'T10' : i === 57 ? 'ROO' : undefined });
   return { id: 'alerts27', settings: { name: 'Alert test', openSecs: 3600, extSecs: 120, nomPerTeam: 20, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } },
     teams: TEAMS.map((t) => ({ t, name: 'Team ' + t, abbr: t.slice(0, 3).toUpperCase(), color: '#2255aa', budget: 5000, spots: 15 })), pool };
 }
@@ -256,10 +256,12 @@ function setupDoc() {
   await act(tok.ROO, { type: 'max', pid: 'p40', amt: 300 }); await al(tok.ROO, { want: { p41: true } });
   await sleep(1600); m0 = mails.length;
   await act(tok.TommyG10, { type: 'nominate', pid: 'p40', amt: 100 }); await act(tok.TommyG10, { type: 'nominate', pid: 'p41', amt: 100 });
+  r = await act(tok.TommyG10, { type: 'nominate', pid: 'p57', amt: 100 }); await sleep(200); await act(tok.SPG, { type: 'bid', lot: r.view.lots.find((l) => l.pid === 'p57').id, amt: 130 });
   await until(() => mails.slice(m0).some((m) => m.to === 'roo.manager@example.com'), 5000);
   const e3 = mails.slice(m0).find((m) => m.to === 'roo.manager@example.com'), e3t = e3 ? textOf(e3) : '';
   ok(/🤖 Player 40 is up: your max bid leads at \$1\.1M/.test(e3t) && !/Outbid on Player 40/.test(e3t), 'emailed: a max that leads says so (not "Outbid"): ' + e3t.split('\n').slice(2, 5).join(' / '));
   ok(/★ Player 41 \(on your list\) is up for bids: Team TommyG10 leads at \$1\.0M/.test(e3t), 'emailed: a player on the list is up');
+  ok(/🏠 Player 57 is up for bids, and you have his hometown discount \(you pay 10% less than your bid\)\. Team SPG leads at \$1\.3M/.test(e3t), 'emailed: a hometown player, with the price as it is when the email goes: ' + (/🏠.*/.exec(e3t) || ['nothing'])[0]);
   // a mail server's refusal: the team is told; the commissioner sees what went wrong without the address in it
   v = await al(tok.T9, { email: 'nobody@example.com' });
   ok(v.status === 502 && /\(address\)/.test(v.err) && !/nobody@/.test(v.err), 'an address the mail server refuses: the team is told, without the address echoed: ' + v.err);
@@ -384,6 +386,11 @@ function setupDoc() {
   ok(both.every((n) => bodies(n, k0).length === 1 && bodies(n, k0)[0] === '⏸ The auction is paused: it was put back to an earlier copy, so later bids don\'t count. Check the players you lead and your max bids. Clocks are stopped'), '... every team hears, once: ' + bodies('calls', k0).join(' | '));
   await kill(); await start(); await al(roo4); await sleep(400);
   ok(both.every((n) => bodies(n, k0).length === 1), '... and not again when the server restarts while it is paused');
+  // a copy that was paused itself: that is news too
+  await act(su3.token, { type: 'cm.resume' }); await act(su3.token, { type: 'cm.pause', why: 'Lunch' }); await until(() => bodies('calls', k0).some((x) => /Lunch/.test(x)));
+  const bk2 = await call('POST', '/api/backup-now', su3.token); k0 = got.length; await call('POST', '/api/restore', su3.token, { file: bk2.file });
+  await until(() => both.every((n) => bodies(n, k0).length)); await sleep(200); const pw2 = (await call('GET', '/api/state', su3.token)).view.paused;
+  ok(both.every((n) => bodies(n, k0).length === 1 && /put back to an earlier copy/.test(bodies(n, k0)[0])) && /^Restored from a backup \(.*\)\. Paused before that: Lunch$/.test(pw2.why), 'put back to a copy that was paused itself: every team hears, once: ' + bodies('calls', k0).join(' | ') + ' / ' + pw2.why);
   // ---- turns: the team on the clock hears its new time when a pause ends, not while it is paused
   await act(su3.token, { type: 'cm.settings', patch: { nomMode: 'turns', nomSecs: 600 }, force: true });
   k0 = got.length; await act(su3.token, { type: 'cm.turn', team: 'ROO' }); await sleep(300);

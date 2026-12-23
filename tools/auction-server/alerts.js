@@ -88,7 +88,7 @@ function make(o) {
       lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), seq: X.seq, done: new Map(X.done.map((d) => [d.id + ':' + d.soldAt, { by: d.ret || d.void ? null : d.by, pid: d.pid }])), tok: Object.assign({}, X.tok) };
   }
   function reset() { prev = S() ? snap(S()) : null; pauseNews(); }
-  const pauseKey = (X) => X.id + ':' + X.paused.at;
+  const pauseKey = (X) => X.id + ':' + X.paused.at + (X.paused.rs ? ':' + X.paused.rs : '');
   function pauseItem(X) {
     // (the server's own notes give times in UTC, for its records: here in the league's zone, like every other alert)
     const why = String(X.paused.why || '').replace(/\.\s*$/, '').replace(/ ?\((\d{4}-\d\d-\d\d) (\d\d:\d\d) to \d\d:\d\d UTC\)/, (x, d, t) => ' (from ' + when(Date.parse(d + 'T' + t + ':00Z')) + ')');
@@ -106,6 +106,7 @@ function make(o) {
     const lead = L.by === t, at = fm(L.bid) + ', ends ' + when(L.ends);
     if (form === 'max') return lead ? { ic: '🤖', t: pn(L.pid) + ' is up: your max bid leads at ' + at } : { ic: '⚠️', t: pn(L.pid) + ' is up and your max bid doesn\'t lead: ' + nm(L.by) + ' is at ' + at };
     if (form === 'want') return { ic: '★', t: pn(L.pid) + ' (on your list) is up for bids: ' + (lead ? 'you lead at ' : nm(L.by) + ' leads at ') + at };
+    if (form === 'home') return { ic: '🏠', t: pn(L.pid) + ' is up for bids, and you have his hometown discount (you pay ' + S().settings.htdPct + '% less than your bid). ' + (lead ? 'You lead at ' : nm(L.by) + ' leads at ') + at };
     if (form === 'q') return { ic: '📋', t: pn(L.pid) + ', next in your queue, is up for bids: ' + (lead ? 'you lead at ' : nm(L.by) + ' leads at ') + at };
     return { ic: '⚠️', t: 'Outbid on ' + pn(L.pid) + ': ' + nm(L.by) + ' leads at ' + at };
   }
@@ -126,7 +127,7 @@ function make(o) {
         // put up: the hometown team, and every team that had set a max on him before
         // (no discount in this auction, or a team that turned the hometown alert off: it hears of its max or its list instead)
         const h0 = X.settings.htdPct ? o.A.htdTeam(X, c.pid) : null, ht = h0 && kindsOf(h0).home ? h0 : null;
-        if (inLeague(ht) && ht !== L.nomBy) ev.push([ht, 'home', { k: 'home:' + id, ic: '🏠', t: pn(c.pid) + ' is up for bids, and you have his hometown discount (you pay ' + X.settings.htdPct + '% less than your bid). ' + (c.by === ht ? 'You lead at ' : nm(c.by) + ' leads at ') + fm(c.bid) + ', ends ' + when(L.ends) }]);
+        if (inLeague(ht) && ht !== L.nomBy) ev.push([ht, 'home', Object.assign({ k: 'home:' + id, lot: id, form: 'home' }, lotText('home', ht, L))]);
         X.teams.forEach((x) => {
           const m = (X.maxes[x.t] || {})[c.pid];
           if (!m || x.t === L.nomBy || x.t === ht) return;

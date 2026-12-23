@@ -48,6 +48,11 @@ async function testAuction() {
     ok(!w.bots.includes(withMax) && w.bots.length === 4, 'and the computer stops playing it');
     const on = await act(tk, { type: 'nominate', pid: await (async () => { const st1 = st().S || st(), up = new Set(w.lots.map((l) => l.pid).concat((st1.done || []).map((d) => d.pid))); return Object.keys(st1.pool).find((x) => !up.has(x)); })(), amt: 100 });
     ok(w.tok[withMax] === 1 && on.ok, 'someone who signs in late can put a player up, though the computer spent the nomination: ' + (on.err || 'ok'));
+    // signed out and back in: what this manager set themselves is still theirs, and a nomination they used stays used
+    const S1 = st().S || st(), free = Object.keys(S1.pool).find((x) => !S1.lots.some((l) => l.pid === x) && !S1.done.some((d) => d.pid === x)), mx = await act(tk, { type: 'max', pid: free, amt: 500 });
+    await act(cm, { type: 'cm.pause' }); const n0 = (await view(tk)).tok[withMax]; await call('POST', '/api/logout', tk, { all: true }); await sleep(50);
+    const tk2 = (await call('POST', '/api/login', null, { team: withMax, password: su.passwords[withMax] })).token, w2 = await view(tk2); await act(cm, { type: 'cm.resume' });
+    ok(mx.ok && JSON.stringify(w2.my.maxes).includes('500') && w2.tok[withMax] === n0, 'signing out and back in keeps that manager\'s own max, and gives no extra nomination: ' + (mx.err || JSON.stringify(w2.my.maxes) + ', ' + n0 + ' then ' + w2.tok[withMax]));
   }
   // somebody signing in while the auction is paused: the computer's maxes on the players who are up go as well (a max can't be
   // changed during a pause, so they stayed, and bid with that manager's money once it went on)
@@ -99,6 +104,7 @@ async function testAuction() {
   // the real auction, set up on the same server afterwards: nothing of the test comes along
   const re = await call('POST', '/api/setup', cm, { key, confirm: 'START OVER', setup: doc(false) }), rv = await view(re.token);
   ok(re.ok && !rv.settings.test && rv.bots === undefined && !rv.reports && !(await call('GET', '/api/reports', re.token)).reports.length && !fs.existsSync(path.join(dir, 'setup.json')), 'the real auction set up where the test was: no computer teams, none of the test\'s problem reports: ' + (re.err || rv.reports));
+  { const ac = JSON.parse(fs.readFileSync(path.join(dir, 'access.json'), 'utf8')); ok(!ac.held && !ac.left, 'nor who was away or on the way back in the test'); }
 }
 async function realAuction() {
   const dir = path.join(TMP, 'b'), port = PORT + 1, p = run(port, dir), call = caller(port);

@@ -277,7 +277,11 @@ function restoreTo(B, name) {
   const R = JSON.parse(JSON.stringify(B)); delete R._rn;
   const now = Math.max(Date.now(), (R.log.length ? R.log[R.log.length - 1].at : 0));
   if (R.status === 'live' && !R.paused) A.apply(R, { at: now, by: { c: 1 }, a: { type: 'cm.pause', why: 'Restored from a backup (' + name + ')', auto: 1 } });
-  else A.apply(R, { at: now, by: { c: 1 }, a: { type: 'chat', text: 'Restored from a backup (' + name + ')', note: 1 } });
+  else {
+    A.apply(R, { at: now, by: { c: 1 }, a: { type: 'chat', text: 'Restored from a backup (' + name + ')', note: 1 } });
+    // paused already in the backup: the pause says it was put back, and every team hears of it (rs: a pause not told yet)
+    if (R.paused) { const w = String(R.paused.why || '').replace(/^Restored from a backup \([^)]*\)(\. Paused before that: )?/, ''); Object.assign(R.paused, { why: 'Restored from a backup (' + name + ')' + (w ? '. Paused before that: ' + w : ''), auto: 1, rs: now }); }
+  }
   // a backup from before the opening, restored after the opening time: it would open again within a second, on calls not yet
   // fixed. It waits for the commissioner instead
   if (R.status === 'setup' && R.settings.startAt && R.settings.startAt <= now) A.apply(R, { at: now, by: { c: 1 }, a: { type: 'cm.settings', patch: { startAt: 0 } } });
@@ -588,7 +592,15 @@ function goneWhy(req) {
   const m = /^Bearer ([A-Za-z0-9_-]{20,100})$/.exec(String(req.headers.authorization || '')), g = m && gone.get(sha(m[1]));
   return g && nowMs() - g.at < 7 * 864e5 && !acc.sessions[sha(m[1])] ? g.why : null;
 }
-function dropSessions(pred, why) { let n = 0; Object.keys(acc.sessions).forEach((k) => { if (pred(acc.sessions[k], k)) { delete acc.sessions[k]; n++; if (why) ended(k, why); } }); streams.forEach((c) => { if (!acc.sessions[c.sid]) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); } }); return n; }
+// (a team whose last device this was: when it left, so a test's computer, which plays the team from then on, is told from its manager)
+function dropSessions(pred, why) {
+  let n = 0; const out = {};
+  Object.keys(acc.sessions).forEach((k) => { const x = acc.sessions[k]; if (pred(x, k)) { if (x.t) out[x.t] = 1; delete acc.sessions[k]; n++; if (why) ended(k, why); } });
+  Object.keys(acc.sessions).forEach((k) => { delete out[acc.sessions[k].t]; });
+  if (S && S.settings.test) Object.keys(out).forEach((t) => { (acc.left = acc.left || {})[t] = nowMs(); });
+  streams.forEach((c) => { if (!acc.sessions[c.sid]) { try { c.res.end(); } catch (e) { /* gone */ } streams.delete(c); } });
+  return n;
+}
 const moveKey = (sess, mid) => sha(sess.sid + ':' + mid.slice(0, 64)).slice(0, 24);
 const F_LATE = F('late.jsonl');   // the moves crossed out (POST /api/moved): still refused after a restart
 try { fs.readFileSync(F_LATE, 'utf8').split('\n').filter(Boolean).slice(-500).forEach((l) => { try { const x = JSON.parse(l); if (!moved.has(x.k)) moved.set(x.k, { ok: false, late: 1, err: LATE }); } catch (e) { /* cut off part way */ } }); } catch (e) { /* none yet */ }
@@ -644,7 +656,7 @@ const routes = {
     N.v = Math.max(N.v, (S && S.v) || 0) + 1;
     switchTo(N, '');
     Object.keys(acc.sessions).forEach((k) => ended(k, 'the auction was set up again from the start'));
-    acc.teams = teams; acc.commish = setPw(cpw); acc.sessions = {}; delete acc.watch;
+    acc.teams = teams; acc.commish = setPw(cpw); acc.sessions = {}; delete acc.watch; delete acc.held; delete acc.left;
     // the setup key is only kept as a hash from now on (for starting over)
     if (acc.setupKey) { acc.setupHash = sha(acc.setupKey); acc.setupKey = null; }
     if (N.settings.test) { try { writeAtomic(F_SETUP, JSON.stringify(b.setup)); } catch (e) { console.error('setup.json not saved (' + (e.code || e.message) + ')'); } } else fs.rmSync(F_SETUP, { force: true });   // (a test can be started over)
@@ -667,11 +679,15 @@ const routes = {
     if (!good) { limited(kT, 8, 9e5); limited(kIp, 40, 9e5); return send(res, 403, { ok: false, err: 'Wrong password for ' + (isC ? 'the commissioner' : A.name(S, team)) }); }
     const wasBot = !isC && botTeams().indexOf(team) >= 0;
     const token = newSession(isC ? null : team, isC, req);
-    // a test: the computer played this team until now. Its private maxes go; the players it leads or won stay
+    // a test: the computer played this team until now. Its private maxes go (not the ones the manager set before signing out);
+    // the players it leads or won stay
     if (wasBot) {
-      Object.keys(S.maxes[team] || {}).forEach((pid) => { act({ t: team, c: 0 }, { type: 'max', pid, amt: 0, auto: 1 }, ip); });
+      const left = (acc.left || {})[team] || 0, mine = (at) => left && at <= left;
+      Object.keys(S.maxes[team] || {}).filter((pid) => !mine(S.maxes[team][pid].at)).forEach((pid) => { act({ t: team, c: 0 }, { type: 'max', pid, amt: 0, auto: 1 }, ip); });
       // the computer spent their nominations: someone who just signed in can put a player up, not hear "none left"
-      if (S.status === 'live' && S.settings.nomMode === 'tokens' && S.settings.nomPerTeam > 0 && !S.tok[team]) act({ t: null, c: 1 }, { type: 'cm.team', team, tok: 1 }, 'computer');
+      // (one they used themselves before signing out stays used)
+      const spent = !left || S.lots.concat(S.done).some((x) => x.nomBy === team && x.at > left);
+      if (spent && S.status === 'live' && S.settings.nomMode === 'tokens' && S.settings.nomPerTeam > 0 && !S.tok[team]) act({ t: null, c: 1 }, { type: 'cm.team', team, tok: 1 }, 'computer');
       broadcast();
     }
     send(res, 200, { ok: true, token, me: { t: isC ? null : team, c: isC } });
