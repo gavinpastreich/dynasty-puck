@@ -202,10 +202,10 @@
   // ------------------------------------------------------------ shared: Fantrax lineup lock + lineup check
   DP.lockText = function (wi) {
     var E = DP.E, t = E.lockTime(wi); if (!t) return '';
-    var s = U.leagueTime(t, { weekday: 'short', month: 'short', day: 'numeric' });
+    var s = U.leagueTime(t, { weekday: 'short', month: 'short', day: 'numeric' }) + U.ownTime(t);
     var ms = t - E.now(); if (ms <= 0) return 'locked ' + s;
     var d = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5), mm = Math.floor(ms % 36e5 / 6e4);
-    return 'locks ' + s + ' (in ' + (d ? d + 'd ' + hh + 'h' : hh ? hh + 'h ' + mm + 'm' : mm + 'm') + U.ownTime(t) + ')';
+    return 'locks ' + s + ' (in ' + (d ? d + 'd ' + hh + 'h' : hh ? hh + 'h ' + mm + 'm' : mm + 'm') + ')';
   };
   DP.fsTag = function (p) {
     return p && p.gm && p.fs && p.fs !== 'A' ? '<span class="fs ' + p.fs + '" title="Slot in Fantrax right now' + (DP.E.offCap(p) === 'IR' ? ': off the ' + DP.sy(0) + ' cap while on IR' : DP.E.offCap(p) === 'M' && p.sal26 > 0 ? ': off the ' + DP.sy(0) + ' cap while in the minors' : '') + '">' + (DP.SLOT_NAME || {})[p.fs] + '</span>' : '';

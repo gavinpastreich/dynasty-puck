@@ -49,13 +49,16 @@ const DAYS = {
 let bad = 0, done = 0;
 const say = (c, m) => { bad++; console.log('  ✗ ' + c + ': ' + m); };
 // every "locks Mon, Dec 28, 2:00 PM ET (in 5d 15h)" on the page against the calendar
-function countdowns(t, at, weeks) {
+function countdowns(t, at, weeks, tz) {
   const out = []; let n = 0;
-  for (const m of t.matchAll(/locks (\w{3}, \w{3} \d+, \d+:\d\d [AP]M) ET(?: \(in (?:(\d+)d )?(?:(\d+)h)? ?(?:(\d+)m)?\))?/g)) {
+  for (const m of t.matchAll(/locks (\w{3}, \w{3} \d+, \d+:\d\d [AP]M) ET(?:, ([^()\n]*?) your time)?(?: \(in (?:(\d+)d )?(?:(\d+)h)? ?(?:(\d+)m)?\))?/g)) {
     const w = weeks.find((x) => new Date(x.lock).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) === m[1]); n++;
     if (!w) { out.push('no lock is at ' + m[1]); continue; }
-    const real = L(w) - at, said = (+m[2] || 0) * DAY + (+m[3] || 0) * H + (+m[4] || 0) * 6e4;
-    if (/\(in/.test(m[0]) && Math.abs(real - said) > (m[2] ? H : 6e4) * 1.5 + 6e4) out.push('"' + m[0] + '" is ' + Math.round((real - said) / 6e4) + ' minutes off');
+    const real = L(w) - at, said = (+m[3] || 0) * DAY + (+m[4] || 0) * H + (+m[5] || 0) * 6e4;
+    // on another clock than Eastern the same moment is there on the reader's own
+    const mine = (z) => new Date(L(w)).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: z }), et = mine('America/New_York'), own = mine(tz || 'America/New_York'), want = own === et ? undefined : own.split(' ')[0] === et.split(' ')[0] ? own.slice(own.indexOf(' ') + 1) : own;
+    if (m[2] !== want) out.push('"' + m[0] + '" should have ' + (want || 'no time of the reader\'s own'));
+    if (/\(in/.test(m[0]) && Math.abs(real - said) > (m[3] ? H : 6e4) * 1.5 + 6e4) out.push('"' + m[0] + '" is ' + Math.round((real - said) / 6e4) + ' minutes off');
   }
   return { out, n };
 }
@@ -76,7 +79,7 @@ async function run(key, c, browser) {
       if (/Something went wrong/.test(t)) say(where, 'the page broke');
       P.errs.splice(0).forEach((e) => say(where, e.slice(0, 200)));
       const j = t.match(new RegExp('.{0,40}(?:' + JUNK.source + ').{0,40}')) || t.match(/.{0,40}(?:^|[\s(+$])[-−]\$?0(?:\.0+)?(?![\d.,:]).{0,30}/m); if (j) say(where, 'shows "' + j[0].trim() + '"');
-      if (!/^(rules|alerts|tour|player)/.test(r)) { const cd = countdowns(t, c.at, weeks); cds += cd.n; cd.out.forEach((x) => say(where, x)); }
+      if (!/^(rules|alerts|tour|player)/.test(r)) { const cd = countdowns(t, c.at, weeks, tz); cds += cd.n; cd.out.forEach((x) => say(where, x)); }
       const no = c.no instanceof RegExp ? (/^(rules|alerts|tour|player)/.test(r) ? null : c.no) : (c.no || {})[r], yes = (c.yes || {})[r];
       if (no && no.test(t)) say(where, 'says "' + t.match(no)[0].slice(0, 100) + '"');
       if (yes && !yes.test(t)) say(where, 'does not say ' + yes);
