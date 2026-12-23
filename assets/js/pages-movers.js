@@ -88,7 +88,7 @@
       v.forEach(function (x, i) { if (x === null || x === undefined) { pen = false; return; } d += (pen ? 'L' : 'M') + px(i).toFixed(1) + ',' + py(x).toFixed(1); pen = true; });
       var tip = '<div class="tv">' + esc(U.teamName(t)) + '</div><div class="tl">' + esc(opts.tip ? opts.tip(t, v) : fmt(lastOf(t)) + ' now') + '</div>';
       s += '<g class="bl' + (t === me ? ' me' : '') + '" data-tip="' + esc(tip) + '"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (t === me ? 4.5 : 2.6) + '" stroke-linejoin="round" stroke-linecap="round"/>' +
-        '<text x="' + (W - padR + 8) + '" y="' + (labY[t] + 4).toFixed(1) + '" style="fill:' + col + ';font-size:12px;font-weight:' + (t === me ? 800 : 600) + '">' + esc(fmt(lastOf(t))) + ' ' + esc(U.teamName(t).length > 15 ? U.teamName(t).slice(0, 14) + '…' : U.teamName(t)) + '</text></g>';
+        '<text x="' + (W - padR + 8) + '" y="' + (labY[t] + 4).toFixed(1) + '" style="fill:' + col + ';font-size:12px;font-weight:' + (t === me ? 800 : 600) + '">' + esc((opts.end || fmt)(lastOf(t))) + ' ' + esc(U.teamName(t).length > 15 ? U.teamName(t).slice(0, 14) + '…' : U.teamName(t)) + '</text></g>';
     });
     return '<div class="chart">' + s + '</svg></div>';
   };
@@ -114,8 +114,9 @@
   DP.oddsChart = function (me, key) {
     var V = DP.values; if (!V || !V.odds || V.dates.length < 2) return '';
     var ser = {}; Object.keys(V.odds).forEach(function (t) { ser[t] = V.odds[t][key || 'po'].map(function (x) { return x === null ? null : x * 100; }); });
-    return DP.teamLinesChart(V.dates, ser, { me: me, lo: 0, hi: 100, step: 25, title: 'Playoff odds of every team, night by night', fmt: function (v) { return Math.round(v) + '%'; },
-      tip: function (t, v) { var n = v.length - 1, j = V.ref[3]; return Math.round(v[n]) + '% now' + (v[j] !== null ? ' · ' + Math.round(v[j]) + '% ' + DP.valueWin(3) + ' ago' : '') + (v[0] !== null ? ' · ' + Math.round(v[0]) + '% on ' + day(V.dates[0]) : ''); } });
+    var pc = function (v) { return DP.poPct(v / 100); };   // ">99%" while it isn't settled, as in the tables
+    return DP.teamLinesChart(V.dates, ser, { me: me, lo: 0, hi: 100, step: 25, end: pc, title: 'Playoff odds of every team, night by night', fmt: function (v) { return Math.round(v) + '%'; },
+      tip: function (t, v) { var n = v.length - 1, j = V.ref[3]; return pc(v[n]) + ' now' + (v[j] !== null ? ' · ' + pc(v[j]) + ' ' + DP.valueWin(3) + ' ago' : '') + (v[0] !== null ? ' · ' + pc(v[0]) + ' on ' + day(V.dates[0]) : ''); } });
   };
   // fills the Team Hub's dynasty value tile with the change since the night nearest 30 days back
   DP.teamValueTrend = function (t, box) {
