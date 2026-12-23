@@ -429,10 +429,8 @@ class Referee:
 
     # ---- time passing
     def tick(self, now):
-        if self.status == 'setup':
-            if self.set['startAt'] and now >= self.set['startAt'] and not self.paused:
-                self.start(now)
-            return
+        if self.status == 'setup' and self.set['startAt'] and now >= self.set['startAt'] and not self.paused:
+            self.start(now)         # (and the queues act right away)
         if self.status != 'live' or self.paused:
             return
         if self.wait and not self.nights.asleep(now):
@@ -725,6 +723,8 @@ class Referee:
             raise No('under his own bid')
         if l and l.by != t and amt < self.next(l.bid):
             raise No('under the next bid')
+        if l and l.by == t and amt == l.bid and (t, pid) not in self.maxes:
+            return                  # (a max no higher than the bid it already made is just that bid: an undo of the bid takes it back)
         self.set_max(t, pid, amt, now)
 
     def do_nominate(self, a, by, now, cm=False):

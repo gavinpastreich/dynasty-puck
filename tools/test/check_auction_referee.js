@@ -21,6 +21,7 @@ const COUNT = num('--count', +process.env.REFEREE_COUNT || 24), SEED = num('--se
 node('check_auction_random.js', '--dump', T, '--count', COUNT, '--from', SEED);
 // ... the ones the two didn't agree on at first, each settled since (the room's fault or the referee's: docs/AUCTION_ROOM.md, "The fine print")
 [541, 553, 603, 646, 1001, 1128, 1202, 650067, 650076, 1300041, 210].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s, '--plain'));
+[1610009, 1620000, 1620051, 1620058].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s));   // (with the moves people seldom make)
 [1, 14, 27].forEach((i) => node('check_auction_mocks.js', '--only', i, '--seed', SEED, '--dump', T));
 const files = fs.readdirSync(T).map((f) => path.join(T, f));
 let r = referee(...files); ok(r.ok, 'the room and the referee don\'t agree:\n' + r.out.split('\n').filter((l) => !l.startsWith('✅')).join('\n').slice(0, 6000));
