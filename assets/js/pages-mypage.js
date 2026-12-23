@@ -172,7 +172,7 @@
         if (!alive(box)) return;
         if (!V) { box.innerHTML = '<p class="small muted">No value history.</p>'; return; }
         var rows = Object.keys(V.p).map(function (id) { return DP.moverRow(id, 2); }).filter(function (r) { return r && r.p && Math.abs(r.d) >= 0.05 && (o.team === '*' || r.p.gm === t); }).sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); });
-        box.innerHTML = list(rows.slice(0, o.n || 6).map(function (r) { return li(ui.plink(r.p) + (o.team === '*' ? ' <span class="faint small">' + esc(r.p.gm || 'FA') + '</span>' : ''), ui.delta(r.d, 1) + ' <span class="faint">→ ' + U.fmt(r.v1, 1) + '</span>'); }), 'No moves of note this week.');
+        box.innerHTML = list(rows.slice(0, o.n || 6).map(function (r) { return li(ui.plink(r.p) + (o.team === '*' ? ' <span class="faint small">' + esc(r.p.gm ? U.teamName(r.p.gm) : 'FA') + '</span>' : ''), ui.delta(r.d, 1) + ' <span class="faint">→ ' + U.fmt(r.v1, 1) + '</span>'); }), 'No moves of note this week.');
       });
     } });
   reg('lines', { name: 'Line & PP moves', ic: '🔀', cat: 'players', team: 1, ns: [4, 6, 10], n: 6, desc: 'Your players\' line and power-play moves in the last 7 days, and free agents promoted.', link: function () { return '#/lines'; },
@@ -198,7 +198,7 @@
       if (!ids.length) { box.innerHTML = '<p class="small muted">No players yet. Press Edit layout, then Settings on this widget, and add players by name.</p>'; return; }
       box.innerHTML = list(ids.map(function (id) {
         var p = E.byId[id], l = p.l14, g = E.games(p, wi);
-        return li(ui.plink(p) + ' <span class="faint small">' + esc(p.nt || '') + ' · ' + esc(p.gm || 'FA') + '</span> ' + (DP.formBadge ? DP.formBadge(p) : '') + (p.inj ? ' ' + ui.injBadge(p) : ''),
+        return li(ui.plink(p) + ' <span class="faint small">' + esc(p.nt || '') + ' · ' + esc(p.gm ? U.teamName(p.gm) : 'FA') + '</span> ' + (DP.formBadge ? DP.formBadge(p) : '') + (p.inj ? ' ' + ui.injBadge(p) : ''),
           'value ' + U.fmt(p.DV, 1) + ' · ' + (l ? (p.G ? l[0] + ' GP ' + l[1] + ' W' : l[0] + ' GP ' + l[2] + 'G ' + l[3] + 'A') + ' (14 d)' : 'no games (14 d)') + ' · ' + g.N + ' games this wk');
       }));
     } });

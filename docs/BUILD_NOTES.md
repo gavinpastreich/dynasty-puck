@@ -68,6 +68,10 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   clicks, typing, options and dialogs in long sequences over every page, with the steps that led to any script error
   and any page wider than the screen. Without `--hq` it runs the staging app's pages. 2026-12-13: 2,000 steps at each
   width, no errors, nothing too wide (~10 min a width).
+- `node tools/test/agree_check.js`: do the pages agree? The same fact read off every page that shows it (see "Pages that
+  disagreed" at the end), 2-3 minutes. `links_check.js`: every link and button on every page, about 4 minutes.
+  `monkey_check.js`: a minute of seeded random use of the HQ pages, each finding with a line that replays it. All three
+  share `page_kit.js`; `DP_ROOT=path` tests another copy.
 - Pages attach click handlers to their container; app.js gives each render a fresh `<main>` so they never stack
   (stacked handlers made one Mock Draft click take two picks and crash at the end of the draft).
 
@@ -3237,3 +3241,27 @@ come from `E.auctionOff()`; the 2025 deals of one year have run out, so cheap pl
 - **Checks**: `node tools/test/days_check.js` (the browser's clock and the data moved to the days ahead: locks, a day without
   games, deadline night, the playoffs, the summer, the next season, three time zones) and `node tools/test/baddata_check.js`
   (each file missing, cut off, empty, old, or with a part gone). Both take the parts to run as arguments and need Playwright.
+
+### Pages that disagreed, dead links, random use (2026-12-23)
+
+Three checks read the pages as a member sees them, not the data behind them.
+- **`agree_check.js`** reads about 94,000 values off the rendered pages (all 14 teams, 60 players on their own pages and in
+  Compare, every player in the tables) and compares 16,700 facts shown on two or more pages. Two numbers agree when both can
+  be one value rounded; two different numbers with the same decimals don't. `MUST` holds on how many pages each main fact is
+  read: when a page is rebuilt and its reader goes blind the check fails; `--where` shows which pages it reads.
+- **`links_check.js`** presses each kind of button once a page and opens every different place the links go.
+- **`monkey_check.js`** starts every page from fresh browser data and its own seed, so one line replays a finding.
+
+What they found, fixed at the cause:
+- **One matchup, several win chances.** The Matchup page drew 6,000 weeks, the Preview 3,000, Scouting 4,000, Pickups 2,500
+  and Elo 1,000, each with its own seed: 38% and 40% for one pair of lineups, 29% and 32% side by side for another. Every
+  page goes through `DP.weekSim()` now (`DP.WEEK_SIMS` weeks, the Preview's seed, in the schedule's order), and so does the
+  Model Scorecard's nightly record.
+- **Two teams in 7th.** Home and the Team Hub gave exact ties the same place; `DP.standPlace()` keeps Fantrax's order.
+- **Values rounded twice** (4.345 kept as 4.35, shown as 4.4): `DP.valueNow()`.
+- **Cap space** rounded up to $8.8M where the team has $8.75M; a lineup fix worth "+0.1 (7.7 → 7.7)"; Cor as "11.0".
+- **Links**: a "%" that isn't a code left the site on "Loading"; a team not in the league broke the Signing Simulator; a
+  news note led to "Player not found".
+- **Sideways scroll**: the header between 521 and 720 px, the phone's search list once the keyboard was put away, and the
+  Matchup page's lineups between 861 and 1280 px. Measure it on a phone as `scrollWidth` against the width that was set:
+  with Playwright's `isMobile`, `innerWidth` grows with the page and hides it.
