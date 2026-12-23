@@ -420,12 +420,23 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | # | What | Why | State |
 |---|---|---|---|
 | 25.1 | "Last players": the commissioner ends an auction evening without leaving anybody half sold | At a test night the board is always full, so "End" could never be pressed | Done, staging |
-| 25.2 | A second errand test: 32 errands, four people who have never seen the site | The first one found 38 stumbles | Under way |
+| 25.2 | A second errand test: about 42 errands, four people who have never seen the site | The first one found 38 stumbles | Done: twelve fixes. The worst: a playoff chance printed next to the wrong team |
 | 25.3 | The whole of today's work read once more by somebody who wrote none of it | Many hands, one site | Under way: five finds so far, fixed |
 | 25.4 | Going live rehearsed again with the final version, and the way back | The last rehearsal was 200 changes ago | To do when the helpers are through |
 | 25.5 | How fast each page opens, measured again | Every fix adds a little | To do, after 25.4 |
 | 25.6 | `docs/BUILD_NOTES.md` sorted by topic instead of by date | The next maintainer looks for a part, not for a day | To do, last |
 | 25.7 | The pictures for the league chat, the before-and-after PDF and the guides with today's screens | They show buttons that have moved | To do, last |
+
+## 26. The last two days (added December 23, 2 PM Central)
+
+| # | What | Why | State |
+|---|---|---|---|
+| 26.1 | Two short videos for the league chat: how to bid, and the new site | Managers watch 40 seconds sooner than they read a guide | Under way |
+| 26.2 | The auction played by the referee with new random seeds, a few hundred at a time; then every night on GitHub, without ever sending an email | A rare fault shows up in the thousandth auction, not in the tenth | Under way: 160 new ones played, the differences are being sorted |
+| 26.3 | The auction's price estimates tested: how often did last summer's prices land inside the range the site shows? | Every plan and every "worth it?" in the room leans on them | To do |
+| 26.4 | The Playoff Picture's chart and table from the same simulation | They can differ by a point today | To do |
+| 26.5 | "Win chance day by day" on the Dashboard opens the chart itself, not the top of the live page | Found by the second errand test | To do |
+| 26.6 | World Juniors rosters: Finland (due December 24), Latvia (December 25) | The live site's World Juniors page starts on the 26th | Looked on the 23rd at 2 PM Central: both still camp lists |
 
 ## Ready for New Year's?
 

@@ -47,7 +47,7 @@
         // who goes out for them is named too: the ones the line opens with are, the others here (Colganites: two to start, and only
         // Pettersson, OUT, named; the Team Hub sat McKenna as well)
         var out = chk.sit.map(function (x) { return x.p; }).filter(function (p) { return chk.hurt.indexOf(p) < 0 && idle.indexOf(p) < 0; }).reverse();
-        var swap = worth ? 'start ' + names(up, 3) + (out.length ? ', sit ' + names(out, 3) : '') + ' (' + U.sgn(gap, 2) + ' expected categories' + fit + ')' : '';
+        var swap = worth ? 'start ' + names(up, 3) + (out.length ? ', sit ' + names(out, 3) : '') + ' (' + U.sgn(DP.lineupGain(chk), 2) + ' expected categories' + fit + ')' : '';
         if (empty) add(21, 'empty', soon('bad'), 'users', '<b>' + pl(empty, 'starting spot') + '</b> ' + (empty === 1 ? 'is' : 'are') + ' empty for ' + wk + ifIn + (swap && !waste ? ': ' + swap : '') + '.', hub('week'), 'tj-lineup');
         if (waste) {
           var who = names(chk.hurt.concat(idle), 3, function (p) { return chk.hurt.indexOf(p) >= 0 ? inj(p) : '<b>' + esc(p.n) + '</b> (' + (E.games(p, wi).N ? 'no NHL projection' : 'no games') + ')'; });
