@@ -115,6 +115,10 @@
   //   - going Back or Forward to a page puts you where you were on it; a new page starts at the top
   var nav = { i: 0, pos: {}, want: null, token: 0 };
   function stamp(extra) { try { history.replaceState(Object.assign({ i: nav.i }, extra || {}), ''); } catch (e) { /* ignore */ } }
+  // Closing a dialog steps the history back once (ui.closeModal), and the browser takes a moment to do it: a page opened in
+  // that moment is what gets undone (Safari takes longest). nav.gone: that page; nav.done: when such a step has just landed
+  function reopen(h) { nav.redo = h; location.hash = h; }
+  function ownBack() { return ui.selfBack && Date.now() - ui.selfBack < 5000; }
   function navInit() {
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* ignore */ }
     if (history.state && typeof history.state.i === 'number') nav.i = history.state.i; else stamp();
@@ -129,12 +133,24 @@
       if (!s || typeof s.i !== 'number') return; // a new page (hash link): numbered in onHash
       var dir = s.i < nav.i ? -1 : 1, open = U.qs('#modal-bg').classList.contains('open');
       nav.i = s.i; nav.want = nav.pos[s.i] === undefined ? null : nav.pos[s.i];
+      if (ownBack()) {
+        ui.selfBack = 0; if (open && ui.onModal) ui.onModal();   // a dialog opened right after the closed one is a new one
+        if (nav.gone && location.hash !== nav.gone) reopen(nav.gone);   // it undid the page opened meanwhile
+        else nav.done = Date.now();
+        nav.gone = ''; return;
+      }
       if (open) ui.closeModal(true);
       else if (s.dpModal) { try { if (dir < 0) history.back(); else history.forward(); } catch (e) { /* ignore */ } } // a closed card's leftover entry: step over it
     });
   }
-  function onHash() {
-    var s = history.state, back = s && typeof s.i === 'number';
+  function onHash(e) {
+    var s = history.state, back = s && typeof s.i === 'number', to = e && e.newURL && e.newURL.indexOf('#') >= 0 ? e.newURL.slice(e.newURL.indexOf('#')) : '';
+    if (to && to !== location.hash) {
+      if (back && nav.done && Date.now() - nav.done < 1000) { nav.done = 0; reopen(to); return; }
+      if (nav.redo === location.hash) return;   // the step back itself: the page opened again is about to be drawn
+    }
+    nav.redo = '';
+    if (!back && ownBack()) nav.gone = location.hash;
     if (!back) { nav.i++; stamp(); nav.want = null; }
     ui.closeModal(true); U.qs('#picker-bg').classList.remove('open'); // following a link out of a card closes it
     var want = back ? nav.want : null;

@@ -289,6 +289,6 @@
     var bg = U.qs('#modal-bg'), was = bg.classList.contains('open');
     bg.classList.remove('open'); document.body.style.overflow = '';
     ui.tipHide();
-    try { if (was && keepHistory !== true && history.state && history.state.dpModal) history.back(); } catch (e) { /* ignore */ }
+    try { if (was && keepHistory !== true && history.state && history.state.dpModal) { ui.selfBack = Date.now(); history.back(); } } catch (e) { /* ignore */ }   // ui.selfBack: app.js knows this Back was ours
   };
 })();
