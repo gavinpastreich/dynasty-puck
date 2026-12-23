@@ -2195,21 +2195,34 @@
   // A lens = how a GM weighs things: lam (share of cap cost counted), disc (yearly discount), pick (pick multiplier),
   // now (extra weight on the 2026-27 season).
   E.LENS_MODEL = { key: 'model', name: 'Model default', lam: 0.5, disc: 0.85, pick: 1, now: 1 };
-  E.dvWith = function (p, L) {
-    L = L || E.LENS_MODEL;
-    if (!p.yWar) return 0;
-    var minS = E.RULES.minSalary, v = 0, rem = E.remFrac(), g = E.signsAt(p, p.yStatus), after = 0;   // after: from his ELC on (valueYears)
+  // each season's worth with lam of the cap cost counted into out (null: a season that counts for nothing); then the seasons put together
+  // under a discount and a win-now weight. In two steps, because the league's lens (E.fitLeagueLens) tries 20 of those for every lam
+  function yearVals(p, lam, out) {
+    var minS = E.RULES.minSalary;
     for (var y = 0; y < 7; y++) {
-      var c = p.yCost[y], w = Math.max(0, p.yWar[y]);
+      var c = p.yCost[y], w = Math.max(0, p.yWar[y]); out[y] = null;
       if (c === null && p.gm) continue;
       if (!p.gm && y > 0) continue;
       if (c === null) c = minS;
-      var dy = E.dpwY(y), val = w - L.lam * Math.max(0, c - minS) / dy;
+      var dy = E.dpwY(y), val = w - lam * Math.max(0, c - minS) / dy;
       if (DECLINE.test(p.yStatus[y]) && val < 0) val = 0;
-      if (p.yStatus[y] === 'contract' || p.yStatus[y] === p.ct) val = Math.max(val, E.deadCapCounts(p) ? -L.lam * E.RULES.deadCapPct * c / dy : 0);
-      if (y >= g) after += Math.pow(L.disc, y) * val; else v += Math.pow(L.disc, y) * val * (y === 0 ? L.now * rem : 1);
+      if (p.yStatus[y] === 'contract' || p.yStatus[y] === p.ct) val = Math.max(val, E.deadCapCounts(p) ? -lam * E.RULES.deadCapPct * c / dy : 0);
+      out[y] = val;
+    }
+  }
+  function sumVals(vals, g, disc, now) {   // g: his first season after his ELC; those count together as an option (valueYears)
+    var v = 0, after = 0;
+    for (var y = 0; y < 7; y++) {
+      var val = vals[y]; if (val === null) continue;
+      if (y >= g) after += Math.pow(disc, y) * val; else v += Math.pow(disc, y) * val * (y === 0 ? now : 1);
     }
     return v + Math.max(0, after);
+  }
+  var YV = [];
+  E.dvWith = function (p, L) {
+    L = L || E.LENS_MODEL;
+    if (!p.yWar) return 0;
+    yearVals(p, L.lam, YV); return sumVals(YV, E.signsAt(p, p.yStatus), L.disc, L.now * E.remFrac());
   };
   // league-draft value curve. Preferred: the league's real 2026 rookie draft (value today of the player actually taken
   // at each slot, smoothed with a decreasing isotonic fit). Fallback: 2026 draftees on rosters sorted by value.
@@ -2331,34 +2344,36 @@
       if (a.kind === 'usedpick') return curve[Math.round((a.round - 1) * n + n / 2)] * L.pick;
       return E.assetValue(a, L);
     };
-    // a player's value moves with lam, disc and now only, a pick's with disc and pick: each kept per asset and those
-    // settings (the 900-lens grid re-valued every player 9 times over; the same numbers)
-    var LAMS = [0, 0.25, 0.5, 0.75, 1], DISCS = [0.7, 0.8, 0.85, 0.9, 0.95], PICKS = [0.5, 1, 1.5, 2, 3, 4, 6, 8, 10], NOWS = [0.5, 1, 1.5, 2];
-    var memo = function (a, L, li, di, pi, ni) {
-      var k = a.kind === 'player' ? (li * DISCS.length + di) * NOWS.length + ni : a.kind === 'pick' ? di * PICKS.length + pi : -1;
-      if (k < 0) return val(a, L);
-      var m = a._m || (a._m = []), v = m[k];
-      return v !== undefined ? v : (m[k] = val(a, L));
-    };
-    var best = null, grid = [];
-    LAMS.forEach(function (lam, li) {
-      DISCS.forEach(function (disc, di) {
-        PICKS.forEach(function (pick, pi) {
-          NOWS.forEach(function (now, ni) {
-            var L = { lam: lam, disc: disc, pick: pick, now: now }, err = 0, by = keep && [];
-            usable.forEach(function (x) {
-              var e0 = err;
-              var vals = Object.keys(x.sides).map(function (k) { return x.sides[k].reduce(function (s, a) { return s + Math.max(0, memo(a, L, li, di, pi, ni)); }, 0); });
-              var tot = vals.reduce(function (s, v) { return s + v; }, 0) || 1;
-              var mean = tot / vals.length;
-              vals.forEach(function (v) { err += Math.pow((v - mean) / tot, 2); });
-              if (keep) by.push(err - e0);
-            });
-            grid.push({ L: L, err: err, by: by });
-            if (!best || err < best.err) best = { L: L, err: err };
-          });
-        });
+    var LAMS = [0, 0.25, 0.5, 0.75, 1], DISCS = [0.7, 0.8, 0.85, 0.9, 0.95], PICKS = [0.5, 1, 1.5, 2, 3, 4, 6, 8, 10], NOWS = [0.5, 1, 1.5, 2], LS = [], KP = [], KD = [];
+    LAMS.forEach(function (lam, li) { DISCS.forEach(function (disc, di) { PICKS.forEach(function (pick, pi) { NOWS.forEach(function (now, ni) {
+      LS.push({ lam: lam, disc: disc, pick: pick, now: now }); KP.push((li * DISCS.length + di) * NOWS.length + ni); KD.push(di * PICKS.length + pi);
+    }); }); }); });
+    // what each side of each deal got, under every one of the 900 lenses. A player's value moves with lam, disc and now only (KP), a pick's
+    // with disc and pick (KD): worked out once for each of those, and a player of two deals once
+    var kept = {}, N = LS.length, rem = E.remFrac(), one = LS.map(function (L, i) { return i; }), vals = function (a) {
+      var id = a.kind === 'player' ? a.p.id : '', K = id ? KP : a.kind === 'pick' ? KD : one, m = kept[id]; if (m) return m;
+      m = { k: K, v: new Float64Array(N) };
+      if (!id) { for (var i = 0; i < N; i++) if (K === one || !m.v[K[i]]) m.v[K[i]] = Math.max(0, val(a, LS[i])); return m; }
+      if (a.p.yWar) LAMS.forEach(function (lam, li) {
+        yearVals(a.p, lam, YV); var g = E.signsAt(a.p, a.p.yStatus), k = li * DISCS.length * NOWS.length;
+        DISCS.forEach(function (disc) { NOWS.forEach(function (now) { m.v[k++] = Math.max(0, sumVals(YV, g, disc, now * rem)); }); });
       });
+      return (kept[id] = m);
+    };
+    usable.forEach(function (x) {
+      x.got = Object.keys(x.sides).map(function (t) {
+        var s = new Float64Array(N); x.sides[t].forEach(function (a) { var m = vals(a), v = m.v, k = m.k; for (var i = 0; i < N; i++) s[i] += v[k[i]]; }); return s;
+      });
+    });
+    var best = null, grid = LS.map(function (L, i) {
+      var err = 0, by = keep && [];
+      for (var u = 0; u < usable.length; u++) {
+        var got = usable[u].got, e0 = err, tot = 0, k; for (k = 0; k < got.length; k++) tot += got[k][i];
+        tot = tot || 1; for (k = 0; k < got.length; k++) err += Math.pow((got[k][i] - tot / got.length) / tot, 2);
+        if (keep) by.push(err - e0);
+      }
+      if (!best || err < best.err) best = { L: L, err: err };
+      return { L: L, err: err, by: by };
     });
     var res = { key: 'league', name: 'League-implied (fit to ' + usable.length + ' trades)', lam: best.L.lam, disc: best.L.disc, pick: best.L.pick, now: best.L.now, err: best.err, n: usable.length,
       base: grid.find(function (g) { return g.L.lam === 0.5 && g.L.disc === 0.85 && g.L.pick === 1 && g.L.now === 1; }).err };
