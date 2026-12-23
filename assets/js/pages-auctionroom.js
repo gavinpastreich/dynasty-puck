@@ -509,7 +509,7 @@
     if (v.status === 'done' && pv.status === 'live') msgs.push('The auction is over: every sale is on Results');
     if (v.status === 'live' && pv.status === 'done') msgs.push('The commissioner reopened the auction');
     if (!msgs.length) return;
-    U.toast(msgs[0] + (msgs.length > 1 ? ' (+' + (msgs.length - 1) + ' more)' : ''), 6000);
+    U.toast(msgs.slice(0, 2).join('. ') + (msgs.length > 2 ? '. And ' + (msgs.length - 2) + ' more' : ''), 6000);
     if (document.hidden) {
       if (document.title.charAt(0) !== '•') document.title = '• ' + document.title;
       if (AU.notify() && !U.store.get('aur_push', false)) msgs.slice(0, 3).forEach(function (m) { try { new Notification('Auction room', { body: m, tag: 'aur-' + m.slice(0, 30) }); } catch (e) { /* not on this phone */ } });
@@ -1169,7 +1169,7 @@
         if (!me) { paint(box, ''); box.hidden = true; return; }
         var won = v.done.filter(function (d) { return d.by === me && !d.ret && !d.void; }), maxes = v.my ? v.my.maxes : {};
         var pre = Object.keys(maxes).filter(function (pid) { return !A.openLot(S, pid) && !A.sale(S, pid); });
-        var h = '<h2>My team</h2><ul class="aur-nums aur-nar">' + moneyBits(S, v, me).map(function (x) { return '<li><span class="muted">' + x[0] + '</span> <span>' + x[1] + '</span></li>'; }).join('') + '</ul>' + (A.capsOn(S) && T(me).cap ? '<p class="aur-nar"><a class="btn" href="#/auction-teams?team=' + encodeURIComponent(me) + '">My cap, season by season</a></p>' : '') + (won.length ? '<table class="t aur-tt"><tbody>' + won.map(function (d) {
+        var h = '<h2>My team</h2><ul class="aur-nums aur-nar">' + moneyBits(S, v, me).map(function (x) { return '<li><span class="muted">' + x[0] + '</span> <span>' + x[1] + '</span></li>'; }).join('') + '</ul>' + (A.capsOn(S) && T(me).cap ? '<p class="aur-nar"><a class="btn" href="#/auction-teams?team=' + encodeURIComponent(me) + '">My cap, season by season</a></p>' : '') + (won.length ? '<h3 class="aur-h3">Won</h3><table class="t aur-tt"><tbody>' + won.map(function (d) {
           return '<tr><td><b>' + esc(pn(d.pid)) + '</b></td><td class="num">' + fm(d.pay) + '</td><td class="num">' + years(d.term) + '</td></tr>';
         }).join('') + '</tbody></table>' : '<p class="small muted">No players won yet.</p>');
         // ★ my list: up now first (with the price and who leads), then not put up yet, then sold (to whom, for what)
@@ -1367,7 +1367,7 @@
       '<p class="small" id="aur-nt"></p><p class="small muted">You can bid up to ' + fm(Math.max(0, cap)) + '. The clock starts at ' + esc(A.secsTxt(set.openSecs)) + '.' + (set.nomMode === 'turns' && v.turn && v.turn.ends && v.order[v.turn.i] === me ? ' <b>Your turn: ' + clk(v.turn.ends, v.paused) + ' left.</b>' : '') + '</p>' +
       '<p><button class="btn primary" id="aur-nok">Put him up</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     var nb = U.qs('#aur-nb'), nm = U.qs('#aur-nm'), nt = U.qs('#aur-nt');
-    function upd() { nt.innerHTML = nm.value.trim() && !(parseM(nm.value) === 0) ? typedHint(S, me, pid, nm.value) : typedHint(S, me, pid, nb.value); }
+    function upd() { nt.innerHTML = nm.value.trim() && !(parseM(nm.value) === 0) ? typedHint(S, me, pid, nm.value, 'max') : typedHint(S, me, pid, nb.value); }
     nm.addEventListener('input', upd);
     nb.addEventListener('input', upd); upd(); nb.select();
     U.qs('#aur-nomf').addEventListener('submit', function (e) {
@@ -1387,7 +1387,7 @@
       '<form id="aur-mxf" class="aur-form"><label>Max ($M; 0 clears it) <input type="text" inputmode="decimal" id="aur-mx" value="' + (cur ? inM(cur) : '') + '"></label><p class="small" id="aur-mxh" aria-live="polite"></p><p class="small muted">HQ estimate ' + (p.v ? fm(p.v) : '–') + '</p>' +
       '<p><button class="btn primary" id="aur-mxok">Save max</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     var mi = U.qs('#aur-mx'), mh = U.qs('#aur-mxh'), S0 = AU.state();
-    var upd = function () { mh.innerHTML = typedHint(S0, me, pid, mi.value); };
+    var upd = function () { mh.innerHTML = typedHint(S0, me, pid, mi.value, 'max'); };
     mi.addEventListener('input', upd); upd(); mi.focus();
     U.qs('#aur-mxf').addEventListener('submit', function (e) {
       e.preventDefault();

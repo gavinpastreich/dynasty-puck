@@ -1702,7 +1702,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .aur-chips::-webkit-scrollbar { display: none; }
 .aur-chips .btn { flex: none; }
 .aur-alnote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; margin: 0 0 10px; }
-.aur-alnote > span { flex: 1 1 190px; }
+.aur-alnote > span { flex: 1 1 190px; } #aur-since:has(.aur-since) ~ #aur-alhint { display: none; }   /* one note at a time: what you missed first */
 .aur-nums { list-style: none; margin: 0; padding: 0; }
 .aur-nums li { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line2); } .aur-nums li:first-child { border-top: 0; }
 .aur-tn { position: absolute; top: 3px; left: calc(50% + 9px); min-width: 17px; padding: 0 4px; border-radius: var(--r-full); background: var(--card2); border: 1px solid var(--line); color: var(--ink); font-size: var(--fs-micro); font-weight: 600; line-height: 1.35; text-align: center; }
