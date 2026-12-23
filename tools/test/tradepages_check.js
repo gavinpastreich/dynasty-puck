@@ -1,7 +1,7 @@
 // The trade pages as a manager meets them on a phone (testers who only saw the screen, December 2026): about 20 seconds.
 //   node tools/test/tradepages_check.js        needs Playwright
 // Search every team for a team whose injured players put it over the cap, the same in the Trade Finder's lists; what the Trade
-// Machine offers to even out a deal
+// Machine offers to even out a deal; the trade buttons on a player
 const K = require('./page_kit.js');
 let n = 0, fails = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } else console.log('ok  ', m); };
@@ -52,6 +52,14 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(!badR.length && of('one').length && of('two').length + of('no').length, 'Balance it, ' + R.length + ' deals: ' + of('one').length + ' closed by one piece, ' + of('two').length + ' by two, ' + of('no').length + ' by nothing; every piece offered makes the deal fair', badR.slice(0, 2));
   ok(of('no').every((x) => /The closest is .*\(\d.*, \d+\.\d (short|too much)\./.test(x.txt)) && of('two').every((x) => / \+ .* = \d/.test(x.txt)), 'the closest there is, and what is missing', [of('no')[0], of('two')[0]]);
   if (process.env.SAY) ['one', 'two', 'no'].forEach((k) => of(k).slice(0, 3).forEach((x) => console.log('   ', k, x.txt)));
+
+  // ---- 3. the trade buttons on a player: the quick view, the full card and his page say and do the same
+  const P = await page.evaluate(() => { const r = (t) => DP.E.rosters[t].slice().sort((a, b) => b.DV - a.DV)[2].id; return { mine: r('CGN'), his: r('M.M'), free: DP.E.P.filter((p) => !p.gm)[0].id }; });
+  for (const k of ['mine', 'his', 'free']) {
+    const get = (id) => page.evaluate((x) => { const f = (h) => { const d = document.createElement('div'); d.innerHTML = h; return [...d.querySelectorAll('a.btn')].filter((a) => /^Trade (for|away)$/.test(a.textContent.trim())).map((a) => a.textContent.trim() + ' ' + a.getAttribute('href')).join(); }; return [f(DP.quickHtml(DP.E.byId[x])), f(document.querySelector('#main').innerHTML)]; }, id);
+    await go('player/' + encodeURIComponent(P[k])); const b = await get(P[k]);
+    ok(b[0] === b[1] && (k === 'mine' ? /^Trade away #\/finder\?mode=give&p=/ : k === 'his' ? /^Trade for #\/trade\?p=/ : /^$/).test(b[0]), { mine: 'your own player: "Trade away" on his page as in the quick view', his: 'another team\'s: "Trade for" on both', free: 'a free agent: neither' }[k], b);
+  }
 
   ok(!errs.length, 'no errors', errs); await browser.close();
   console.log((fails ? '✗ ' : '✅ ') + (n - fails) + '/' + n + ' checks: the trade pages'); process.exit(fails ? 1 : 0);
