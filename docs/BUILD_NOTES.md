@@ -4034,3 +4034,10 @@ finished weeks (`calib_days.js`) have no games in progress.
   0% and 7% worse). `past_weeks.py --fetch` first.
 - `tools/research/goalie_shots.py`: GAA = (1 - SV%) x shots faced (his and his team's), better in five past seasons, not in our lineups. Re-run in
   February; `asof_weeks.py --cfg '{"gsa":[20,1,1]}'` then `pairs_check.py` for our own weeks. Everything tried and left alone: model-changes.md, 8.
+
+## The auction's second rule book (2026-12-23)
+- `tools/test/auction_referee.py` has the auction's rules once more. A new move or rule in `auction-core.js` has to go in there too (`do_...` is one
+  method a move), written from `docs/AUCTION_ROOM.md` and not copied from the room's code, or `check_auction_referee.js` fails on the first auction that uses it.
+- When the two differ, read the page first: the room is wrong, the referee is wrong, or the page doesn't say ("The fine print" there).
+  `check_auction_random.js --dump <folder> --from N --count 1` writes one auction down; `auction_referee.py -v <file>` shows every difference.
+- What is compared after each move is `answers()` in `auction_trace.js` and in the referee: add a new public answer to both.
