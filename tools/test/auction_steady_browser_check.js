@@ -168,6 +168,19 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const pm = await cm.evaluate(() => ['2,5', '2.5m', '.9', '$3', '0,900', '0,75', '5,500', '1,000', '12,500', '5500000', '0.900', ',9', '5..5', '2.5.'].map((x) => [x, DP.AU.h.parseM(x)]));
   ok(JSON.stringify(pm.map((x) => x[1])) === JSON.stringify([250, 250, 90, 300, 90, 75, 550, 100, 1250, 550, 90, 90, null, null]), 'amounts as people type them: ' + JSON.stringify(pm));
 
+  // signing out leaves the sign-in form there, not "Looking for the auction…" until a reload
+  const signIn = async (pg, t) => { await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', pws.find((x) => x[0] === nameOf(t))[1]); await pg.click('#aur-lf2 button'); await pg.waitForFunction(() => DP.AU.live === 'live'); };
+  await go(dk, 'auction-setup', '[data-si=out]'); await dk.click('[data-si=out]'); const f3 = await until(dk, () => !!document.querySelector('#aur-lt'));
+  ok(f3, 'signed out on the sign-in page: the form to sign in again is there'); if (!f3) { await dk.reload(); await dk.waitForSelector('#aur-lt'); } await signIn(dk, T2);
+
+  // another tab signed in anew while this one slept and missed it: when the old sign-in ends, this one goes on with the new
+  const tabs = await dk.evaluate(async ([t, password]) => {
+    const c = DP.AU.conn, old = c.token, j = await DP.AU.h.api('POST', '/api/login', { team: t, password }, c.url, null), k = Object.keys(localStorage).find((x) => /aur_conn$/.test(x));
+    localStorage[k] = JSON.stringify({ mode: 'server', url: c.url, token: j.token, me: j.me }); await DP.AU.h.api('POST', '/api/logout', {}, c.url, old); await DP.AU.h.api('GET', '/api/me'); await new Promise((r) => setTimeout(r, 1500));
+    return [j.ok && j.token !== old, DP.AU.live, !!DP.AU.conn.token && DP.AU.conn.token === j.token, JSON.parse(localStorage[k]).token === j.token];
+  }, [T2, pws.find((x) => x[0] === nameOf(T2))[1]]);
+  ok(tabs.join() === 'true,live,true,true', 'a tab whose old sign-in ended goes on with the one made in another tab: ' + tabs.join()); if (tabs[1] !== 'live') { await go(dk, 'auction-setup', '#aur-lt'); await signIn(dk, T2); }
+
   // ================================================================ the board on a TV, and the server gone
   await go(dk, 'auction-board', '.bd-lot'); await dk.click('#aur-fs'); await until(dk, () => document.fullscreenElement); await shot(dk, 'board-full'); proc.kill();
   ok(await until(dk, () => { const f = document.fullscreenElement, o = f && f.querySelector('#aur-off'); return !!o && !o.hidden && o.getClientRects().length > 0; }, null, 20000), 'a board in full screen says so when it isn\'t up to date any more'); await shot(dk, 'board-off');
