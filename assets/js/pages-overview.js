@@ -75,6 +75,13 @@
       (R.alt.length ? 'Other options: ' + R.alt.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + '. ' : '') +
       (up.length ? 'Without calling anyone up, the best lineup projects ' + U.fmt(R.eStay, 1) + ' expected cats (vs ' + U.fmt(chk.eOpt, 1) + ').' : '');
   };
+  // a team's place in the real standings, the same on every page: by category win %, exact ties in Fantrax's order (two
+  // teams at 87-75-18 were both "7th" on Home and their Team Hubs, 7th and 8th on every other page)
+  DP.standPlace = function (t) {
+    var act = DP.E.actual(); if (!act || act.odd || !act.rec[t]) return null;
+    var pct = function (r) { return (r.W + r.T / 2) / Math.max(1, r.W + r.L + r.T); };
+    return 1 + act.list.slice().sort(function (x, y) { return pct(y) - pct(x); }).map(function (r) { return r.t; }).indexOf(t);
+  };
   // a team's weakest / strongest categories, the same on every page (Team Hub, Trade Deadline): by projected rank of 14,
   // only from the bottom / top half, closer calls by z-score (eighth usability test: the Hub sorted by z, the Deadline by
   // rank, and they named different categories)
@@ -153,7 +160,7 @@
     var why = function (p) { return E.injuredOut(p, wi) ? ' <span class="bad small">' + esc(p.inj[0]) + '</span>' : !E.games(p, wi).N ? ' <span class="bad small">no games</span>' : !p.r ? ' <span class="bad small">no projection</span>' : ''; };
     if (compact) {
       if (fine) return '<div class="callout good">✓ Your Fantrax lineup for ' + head + ' matches the optimal lineup (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.start.length ? '; ' + chk.start.length + ' swap' + (chk.start.length > 1 ? 's' : '') + ' would be a wash' : '') + ').</div>';
-      return '<div class="callout ' + (gap > 0.3 ? 'bad' : 'warn') + '"><b>Lineup check</b>, ' + head + ': as set in Fantrax' + esc(U.fxAsOf()) + ' you project <b>' + U.fmt(chk.eSet, 1) + '</b> cats, optimal <b>' + U.fmt(chk.eOpt, 1) + '</b> (' + U.sgn(-gap, 1) + ').' +
+      return '<div class="callout ' + (gap > 0.3 ? 'bad' : 'warn') + '"><b>Lineup check</b>, ' + head + ': as set in Fantrax' + esc(U.fxAsOf()) + ' you project <b>' + U.fmt(chk.eSet, 2) + '</b> cats, optimal <b>' + U.fmt(chk.eOpt, 2) + '</b> (' + U.sgn(-gap, 2) + ').' +
         (chk.start.length ? ' Start ' + chk.start.slice(0, 3).map(nm).join(', ') + (chk.start.length > 3 ? ' +' + (chk.start.length - 3) + ' more' : '') + (chk.sit.length ? ' over ' + chk.sit.slice(0, 3).map(function (x) { return ui.plink(x.p) + why(x.p); }).join(', ') + (chk.sit.length > 3 ? ' +' + (chk.sit.length - 3) + ' more' : '') : '') + '.' : '') +
         (chk.irCap && chk.irCap.space < 0 ? ' <span class="bad">Activating from IR or the minors puts you ' + U.m(-chk.irCap.space) + ' over the cap.</span>' : '') +
         (chk.room ? ' ' + DP.roomText(chk, true) : '') +
@@ -249,8 +256,7 @@
           var probs = E.matchupProbs(E.baseline[me][nm[0] - 1], E.baseline[opp][nm[0] - 1]);
           pr = E.sum(probs.map(function (x) { return x.w + x.t / 2; }));
         }
-        var act = E.actual(), arec = act && !act.odd ? act.rec[me] : null, aRank = null;
-        if (arec) { var pctOf = function (r) { return (r.W + r.T / 2) / Math.max(1, r.W + r.L + r.T); }; aRank = 1 + E.teams.filter(function (u) { var r = act.rec[u]; return r && pctOf(r) > pctOf(arec); }).length; }
+        var act = E.actual(), arec = act && !act.odd ? act.rec[me] : null, aRank = DP.standPlace(me);
         // this week, live
         var lg = scGames.filter(function (m) { return m[1] === me || m[2] === me; })[0], live = '';
         if (lg && DP.liveOdds) {
@@ -270,7 +276,7 @@
           if (!chk) todo.push(['warn', '🔒', 'No Fantrax lineup found for ' + wlab + ' yet.', '#/team/' + encodeURIComponent(me)]);
           // swaps worth less than 0.05 expected cats are a wash, not changes (fourth HQ usability test: "3 changes worth
           // 0.0"); every change is named, three at most and then a count (the third went unnamed)
-          else if (chk.start.length && chk.eOpt - chk.eSet >= 0.05) todo.push([chk.eOpt - chk.eSet > 0.3 ? 'bad' : 'warn', '🔒', wlab + ' lineup: ' + chk.start.length + ' change' + (chk.start.length > 1 ? 's' : '') + ' worth ' + U.sgn(chk.eOpt - chk.eSet, 1) + ' expected cats (' + U.fmt(chk.eSet, 1) + ' → ' + U.fmt(chk.eOpt, 1) + (chk.opp ? ' vs ' + esc(U.oppSetText()) : '') + '; start ' + chk.start.slice(0, 3).map(function (x) { return esc(x.p.n); }).join(', ') + (chk.start.length > 3 ? ' +' + (chk.start.length - 3) + ' more' : '') + ')', '#/team/' + encodeURIComponent(me)]);
+          else if (chk.start.length && chk.eOpt - chk.eSet >= 0.05) todo.push([chk.eOpt - chk.eSet > 0.3 ? 'bad' : 'warn', '🔒', wlab + ' lineup: ' + chk.start.length + ' change' + (chk.start.length > 1 ? 's' : '') + ' worth ' + U.sgn(chk.eOpt - chk.eSet, 2) + ' expected cats (' + U.fmt(chk.eSet, 2) + ' → ' + U.fmt(chk.eOpt, 2) + (chk.opp ? ' vs ' + esc(U.oppSetText()) : '') + '; start ' + chk.start.slice(0, 3).map(function (x) { return esc(x.p.n); }).join(', ') + (chk.start.length > 3 ? ' +' + (chk.start.length - 3) + ' more' : '') + ')', '#/team/' + encodeURIComponent(me)]);
           if (chk && chk.start.length && chk.eOpt - chk.eSet >= 0.05) { var mn = DP.minorsNote(chk.start.map(function (x) { return x.p; })); if (mn) todo.push(['warn', '⬆', mn, '#/team/' + encodeURIComponent(me)]); if (chk.room) todo.push(['warn', '📋', DP.roomText(chk), '#/team/' + encodeURIComponent(me)]); }
           else if (chk) todo.push(['good', '✓', wlab + ' lineup is optimal (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.opp ? ' vs ' + esc(U.oppSetText()) : '') + (chk.start.length ? '; ' + chk.start.length + ' swap' + (chk.start.length > 1 ? 's' : '') + ' would be a wash' : '') + ')', '#/team/' + encodeURIComponent(me)]);
           if (chk && chk.irCap && chk.irCap.space < 0) todo.push(['bad', '💰', 'Activating those players puts you ' + U.m(-chk.irCap.space) + ' over the cap: clear room first', '#/team/' + encodeURIComponent(me)]);
@@ -444,11 +450,7 @@
       }
       var TS = DP.teamSummary(), s = TS[t], ros = E.rosters[t], h = '', wk0 = E.lockWeek() === null ? 0 : E.lockWeek();
       // header: the team's color, its official record and place (Fantrax), then six tiles
-      var act = E.actual(), arec = act && !act.odd ? act.rec[t] : null, divs = (DP.league.fantrax || {}).divisions || {}, aRank = null;
-      if (arec) {
-        var pctOf = function (r) { return (r.W + r.T / 2) / Math.max(1, r.W + r.L + r.T); };
-        aRank = 1 + E.teams.filter(function (u) { var r = act.rec[u]; return r && pctOf(r) > pctOf(arec); }).length;
-      }
+      var act = E.actual(), arec = act && !act.odd ? act.rec[t] : null, divs = (DP.league.fantrax || {}).divisions || {}, aRank = DP.standPlace(t);
       h += '<div class="hero" style="--tc:' + U.teamColor(t) + '"><div class="hero-id">' + U.teamBadge(t, 'xl') + '<div class="hero-tx"><h1>' + esc(U.teamName(t)) + '</h1>' +
         '<p class="sub">' + (U.teamName(t) !== t ? 'GM ' + esc(t) + ' · ' : '') + (divs[t] ? esc(divs[t]) + ' division · ' : '') + ros.length + ' players (' + s.nMnr + ' MNR) · dynasty power #' + s.prank + ' <span class="faint">(now + dynasty + prospects)</span></p></div></div>' +
         '<div class="hero-rec">' + (arec ? '<div class="big num">' + arec.W + '-' + arec.L + '-' + arec.T + '</div><div class="small">' + U.ord(aRank) + ' of ' + E.teams.length + ' · ' + act.done + ' week' + (act.done === 1 ? '' : 's') + ' played</div>' : '<div class="small muted">Season not started</div>') + '</div>' +
@@ -568,7 +570,7 @@
       var types = ['BID', 'RFA1', 'ELC1', 'FA', 'MNR', 'Dead'];
       var series = types.map(function (ty, k) { return { name: ty, values: s.cap.map(function (y) { return y.byType[ty] || 0; }), color: C.SERIES[k] }; }).filter(function (sr) { return sr.values.some(function (v) { return v > 0; }); });
       U.qs('#t-cap', el).innerHTML = C.stacked(E.YEARS.map(function (y) { return y.slice(2); }), series, { refLine: s.cap.map(function (y) { return y.cap; }), refLabel: 'cap', fmt: function (v) { return U.m(v); }, tickFmt: function (v) { return '$' + v + 'M'; }, title: 'Committed cap by season' }) +
-        '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Cap by season">' + '<table class="t"><thead><tr><th></th>' + E.YEARS.map(function (y) { return '<th class="num">' + y.slice(2) + '</th>'; }).join('') + '</tr></thead><tbody><tr><td>Committed</td>' + s.cap.map(function (y) { return '<td class="num">' + U.m(y.total, 1) + '</td>'; }).join('') + '</tr><tr><td>Space</td>' + s.cap.map(function (y) { return '<td class="num ' + (y.space < 0 ? 'bad' : '') + '">' + U.m(y.space, 1) + '</td>'; }).join('') + '</tr><tr><td>Players</td>' + s.cap.map(function (y) { return '<td class="num">' + y.n + '</td>'; }).join('') + '</tr></tbody></table></div>' +
+        '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Cap by season">' + '<table class="t"><thead><tr><th></th>' + E.YEARS.map(function (y) { return '<th class="num">' + y.slice(2) + '</th>'; }).join('') + '</tr></thead><tbody><tr><td>Committed</td>' + s.cap.map(function (y) { return '<td class="num">' + U.m(y.total, 1) + '</td>'; }).join('') + '</tr><tr><td>Space</td>' + s.cap.map(function (y) { return '<td class="num ' + (y.space < 0 ? 'bad' : '') + '">' + U.m(y.space) + '</td>'; }).join('') + '</tr><tr><td>Players</td>' + s.cap.map(function (y) { return '<td class="num">' + y.n + '</td>'; }).join('') + '</tr></tbody></table></div>' +
         (s.cap[0].adj ? '<p class="small muted">Traded cap space: ' + DP.capTradeNote(t) + '. It changes this season\'s cap only; next season is back at the league cap.</p>' : '') +
         (s.cap[0].mn ? '<p class="small muted">In the minors, off the ' + DP.sy(0) + ' cap: ' + s.cap[0].mnP.map(function (p) { return ui.plink(p) + ' ' + U.m(p.cy[0]); }).join(', ') + '. Promoting one adds his salary back.</p>' : '') +
         (s.ir ? '<p class="small muted">IR relief: ' + s.cap[0].irP.map(function (p) { return ui.plink(p) + ' ' + U.m(p.cy[0]); }).join(', ') + (s.nIR > 1 ? ' (' + U.m(s.ir) + ')' : '') + ' ' + (s.nIR > 1 ? 'are' : 'is') + ' on IR in Fantrax, so ' + (s.nIR > 1 ? 'they don\'t' : 'it doesn\'t') + ' count against the ' + DP.sy(0) + ' cap. Future seasons still count.</p>' : '');

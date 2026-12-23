@@ -480,8 +480,9 @@ TX.adds.forEach((a) => {
   ok(a.v0 === null || a.v1 === null || near(a.d, a.v1 - a.v0), `transactions ${a.m.n}: value change`);
 });
 if (V) {
-  const id0 = Object.keys(V.p)[0];
-  ok(DP.valueAt(id0, '2000-01-01') === V.p[id0].v[0] && DP.valueAt(id0, '2999-01-01') === V.p[id0].v[V.dates.length - 1] && DP.valueAt(id0, V.dates[2]) === V.p[id0].v[2], 'valueAt: first night on or after a date');
+  const id0 = Object.keys(V.p)[0], last = V.dates.length - 1;
+  ok(Object.keys(V.p).every((id) => { const v = V.p[id].v[last], x = DP.valueNow(id), p = E.byId[id]; return v === null ? x === null : Math.abs(x - v) < 0.0051 && (!p || Math.abs(p.DV - v) > 0.0051 || x === p.DV); }), 'valueNow: the value every other page shows, not the file\'s two decimals');
+  ok(DP.valueAt(id0, '2000-01-01') === V.p[id0].v[0] && DP.valueAt(id0, '2999-01-01') === DP.valueNow(id0) && DP.valueAt(id0, V.dates[2]) === V.p[id0].v[2], 'valueAt: first night on or after a date');
 }
 
 // ---- Power Rankings
@@ -1205,14 +1206,26 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
     const g = gs[0], a = DP.bestOdds(wi, g[1]), b = DP.bestOdds(wi, g[2]);
     const mc = DP.bestWeekSim(E.teamWeek(E.rosters[g[1]], wi, { injuries: true }), E.teamWeek(E.rosters[g[2]], wi, { injuries: true }), wi + 1, 0);
     ok(a && b && a.win === mc.win && b.win === mc.loss && near(a.tie, b.tie, 0), 'best-lineup week odds: the Preview\'s seeded run, from either side');
-    const P1 = DP.weekSim(g[1], g[2], E.baseline[g[1]][wi], E.baseline[g[2]][wi], wi + 1, 2000), P2 = DP.weekSim(g[2], g[1], E.baseline[g[2]][wi], E.baseline[g[1]][wi], wi + 1, 2000);
+    const P1 = DP.weekSim(g[1], g[2], E.baseline[g[1]][wi], E.baseline[g[2]][wi], wi + 1), P2 = DP.weekSim(g[2], g[1], E.baseline[g[2]][wi], E.baseline[g[1]][wi], wi + 1);
     ok(P1.win === P2.loss && P1.loss === P2.win && P1.tie === P2.tie && Object.keys(P1.dist).every((k) => P2.dist[k.split('-').reverse().join('-')] === P1.dist[k]), 'Matchup page: the same odds and scores whichever team is Team A');
-    ok(/DP\.weekSim\(a, b, A, B, w, 6000\)/.test(fs.readFileSync(path.join(ROOT, 'assets/js/pages-sims.js'), 'utf8')), 'Matchup page draws through DP.weekSim');
+    ok(P1.win === a.win && P1.loss === a.loss, 'DP.weekSim: the same two lineups have the Preview\'s chance (every page draws the same weeks)');
+    // no page draws a matchup its own way (each had its own number of weeks and seed until 2026-12-23)
+    const own = fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /^(pages-|player|live|share|charts)/.test(f) && !/^pages-(season|auction)/.test(f) && /\.simWeek\(/.test(fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8')));
+    ok(!own.length, 'every page simulates a matchup through DP.weekSim or DP.bestOdds: ' + own.join(', '));
+    ok(/E\.simWeek\(A, B, 3000, n \* 97 \+ gi\)/.test(fs.readFileSync(path.join(ROOT, 'tools/value_history.js'), 'utf8')) && DP.WEEK_SIMS === 3000, 'the Model Scorecard records the odds the pages show');
     const up = DP.meta.h2h.find((m) => m[0] === E.REG_WEEKS - 1), TP = DP.tapeMeetings(up[1], up[2]);
     ok(TP.sim && (TP.sim.live || TP.sim.win === DP.bestOdds(TP.sim.n - 1, up[1]).win), 'Tale of the Tape: the next meeting has the Weekly Preview\'s odds');
     const X = DP.scoutData(g[1], wi);
     ok(!X || (X.best && X.best.win === a.win), 'Opponent Scouting carries the Preview\'s both-best number');
   }
+}
+
+// ---- a team's place in the standings: one place each, 1 to 14, in Fantrax's order (exact ties too), on every page
+if (E.actual() && !E.actual().odd) {
+  const fx = DP.league.standings.map((r) => r.t), PL = E.teams.map((t) => DP.standPlace(t));
+  ok(new Set(PL).size === E.teams.length && E.teams.every((t) => DP.standPlace(t) === fx.indexOf(t) + 1), 'standings places: 1 to ' + E.teams.length + ', as Fantrax lists them');
+  const last = HW.filter((w) => w.games && w.games.length).pop(), D = last && last.n === E.actual().done && DP.weeklyData ? DP.weeklyData(last.n) : null;
+  if (D && D.after.list.every((r) => { const x = E.actual().rec[r.t]; return x && x.W === r.W && x.T === r.T; })) ok(D.after.list.every((r) => r.rank === DP.standPlace(r.t)), 'the Weekly has the same places');
 }
 
 // ---- used draft picks = the player taken with them (trade grades, Awards, Trade History, weekly recap)

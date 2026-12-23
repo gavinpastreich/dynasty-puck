@@ -102,12 +102,12 @@
           if (!here()) return;
           if (!C) { W.innerHTML = '<p class="small muted">No regular-season matchups left.</p>'; return; }
           var dv = C.win.val - C.loss.val, dpo = C.win.po - C.loss.po;
-          W.innerHTML = '<p class="small">Week ' + C.wk + ' vs ' + U.teamChip(C.opp, { link: 1 }) + '</p><table class="t small"><thead><tr><th></th><th class="num">If they win</th><th class="num">If they lose</th><th class="num">Difference</th></tr></thead><tbody>' +
+          W.innerHTML = '<p class="small">Week ' + C.wk + ' vs ' + U.teamChip(C.opp, { link: 1 }) + '</p><div class="tbl-wrap"><table class="t small"><thead><tr><th></th><th class="num">If they win</th><th class="num">If they lose</th><th class="num">Difference</th></tr></thead><tbody>' +
             '<tr><td>Playoff odds</td><td class="num">' + U.pct(C.win.po) + '</td><td class="num">' + U.pct(C.loss.po) + '</td><td class="num"><b>' + U.sgn(dpo * 100, 0) + ' pts</b></td></tr>' +
             '<tr><td>Title odds</td><td class="num">' + U.pct(C.win.ch, 1) + '</td><td class="num">' + U.pct(C.loss.ch, 1) + '</td><td class="num">' + U.sgn((C.win.ch - C.loss.ch) * 100, 1) + ' pts</td></tr>' +
             '<tr><td>Expected draft slot</td><td class="num">' + U.fmt(C.win.exp, 2) + '</td><td class="num">' + U.fmt(C.loss.exp, 2) + '</td><td class="num">' + U.sgn(C.win.exp - C.loss.exp, 2) + '</td></tr>' +
             '<tr><td>#1 pick</td><td class="num">' + U.pct(C.win.p1, 1) + '</td><td class="num">' + U.pct(C.loss.p1, 1) + '</td><td class="num">' + U.sgn((C.win.p1 - C.loss.p1) * 100, 1) + ' pts</td></tr>' +
-            '<tr><td>Value of its own ' + YEAR + ' picks</td><td class="num">' + U.fmt(C.win.val, 2) + '</td><td class="num">' + U.fmt(C.loss.val, 2) + '</td><td class="num"><b>' + U.sgn(dv, 2) + '</b></td></tr></tbody></table>' +
+            '<tr><td>Value of its own ' + YEAR + ' picks</td><td class="num">' + U.fmt(C.win.val, 2) + '</td><td class="num">' + U.fmt(C.loss.val, 2) + '</td><td class="num"><b>' + U.sgn(dv, 2) + '</b></td></tr></tbody></table></div>' +
             '<p class="small" style="margin-top:6px">' + (C.picks.some(function (p) { return p.owner !== wt; }) ? 'Its picks now belong to ' + C.picks.map(function (p) { return 'R' + p.round + ' ' + esc(U.teamAbbr(p.owner)); }).join(', ') + ': the pick value moves for them. ' : '') +
             (Math.abs(dv) < 0.05 ? 'This result barely moves its draft position.' : 'A win is worth about ' + U.sgn(dpo * 100, 0) + ' points of playoff odds and costs ' + U.fmt(Math.max(0, -dv), 2) + ' in pick value (dynasty value units, the same scale as players).') + '</p>';
         }, here);

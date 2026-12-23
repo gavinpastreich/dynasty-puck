@@ -192,12 +192,14 @@
     } catch (e) { legacy(); }
   };
 
-  // hash routing: #/route?key=val&...
+  // hash routing: #/route?key=val&... A link cut or mangled on the way (a "%" that isn't a code) is read as it stands:
+  // decodeURIComponent throws on it, and the whole page stayed blank
+  function dec(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
   U.parseHash = function () {
     var h = (location.hash || '#/').slice(1), qi = h.indexOf('?'), path = qi >= 0 ? h.slice(0, qi) : h, q = {};
-    if (qi >= 0) h.slice(qi + 1).split('&').forEach(function (kv) { if (!kv) return; var p = kv.split('='); q[decodeURIComponent(p[0])] = decodeURIComponent((p[1] || '').replace(/\+/g, ' ')); });
+    if (qi >= 0) h.slice(qi + 1).split('&').forEach(function (kv) { if (!kv) return; var p = kv.split('='); q[dec(p[0])] = dec((p[1] || '').replace(/\+/g, ' ')); });
     var parts = path.split('/').filter(Boolean);
-    return { route: parts[0] || 'home', arg: parts[1] ? decodeURIComponent(parts[1]) : null, q: q };
+    return { route: parts[0] || 'home', arg: parts[1] ? dec(parts[1]) : null, q: q };
   };
   U.hash = function (route, arg, q) {
     var s = '#/' + route + (arg ? '/' + encodeURIComponent(arg) : '');

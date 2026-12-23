@@ -42,9 +42,9 @@
     // their lineup as set can leave good players out (benched, back from injury): the odds if they put their best one
     // in, and who that starts. With only "as set", this page read 74% while the sim said 60% (third HQ usability test)
     var oChk = oppSet && E.lineupCheck ? E.lineupCheck(opp, wi) : null, oFix = oChk && oChk.start && oChk.start.length ? oChk.start.map(function (x) { return x.p; }) : [];
-    var oddsFix = oFix.length ? E.simWeek(T.tuned, E.teamWeek(E.rosters[opp], wi, { injuries: true }), 4000, 12 + wi) : null;
+    var oddsFix = oFix.length ? DP.weekSim(me, opp, T.tuned, E.teamWeek(E.rosters[opp], wi, { injuries: true }), wi + 1) : null;
     return { me: me, opp: opp, wi: wi, B: B, oppSet: !!oppSet, oFix: oFix, oddsFix: oddsFix, T: T, P: P, a: a, b: b, start: start, sit: sit, set: A, eSet: A ? expCats(E.matchupProbs(A, B)) : null,
-      odds: E.simWeek(T.tuned, B, 4000, 11 + wi), best: DP.bestOdds ? DP.bestOdds(wi, me) : null, gMe: games(T.tuned), gOpp: games(B), hist: H, rows: DP.seasonRows ? DP.seasonRows(opp) : [] };
+      odds: DP.weekSim(me, opp, T.tuned, B, wi + 1), best: DP.bestOdds ? DP.bestOdds(wi, me) : null, gMe: games(T.tuned), gOpp: games(B), hist: H, rows: DP.seasonRows ? DP.seasonRows(opp) : [] };
   };
 
   DP.pages.scout = {

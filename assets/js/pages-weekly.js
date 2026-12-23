@@ -12,15 +12,15 @@
   function tn(t) { return U.teamName(t); }
   function score(g, side) { var s = side === 'a' ? g.sa : g.sb; return s.W + '-' + s.L + '-' + s.T; }
 
-  // standings after each finished week (category W-L-T, ranked by W + T/2, then W)
+  // standings after each finished week (category W-L-T, ranked by W + T/2, then W; exact ties in Fantrax's order today)
   function standingsAfter(H, upto) {
-    var E = DP.E, wl = {};
+    var E = DP.E, wl = {}, fx = ((E.actual() || {}).list || []).map(function (r) { return r.t; });
     E.teams.forEach(function (t) { wl[t] = { t: t, W: 0, L: 0, T: 0 }; });
     H.weeks.forEach(function (w) {
       if (w.n > upto) return;
       (w.games || []).forEach(function (g) { ['W', 'L', 'T'].forEach(function (k) { wl[g.a][k] += g.sa[k]; wl[g.b][k] += g.sb[k]; }); });
     });
-    var list = E.teams.map(function (t) { return wl[t]; }).sort(function (a, b) { return (b.W + b.T / 2) - (a.W + a.T / 2) || b.W - a.W; });
+    var list = E.teams.map(function (t) { return wl[t]; }).sort(function (a, b) { return (b.W + b.T / 2) - (a.W + a.T / 2) || b.W - a.W || fx.indexOf(a.t) - fx.indexOf(b.t); });
     list.forEach(function (r, i) { r.rank = i + 1; r.pct = (r.W + r.T / 2) / Math.max(1, r.W + r.L + r.T); });
     var by = {}; list.forEach(function (r) { by[r.t] = r; });
     return { list: list, by: by };

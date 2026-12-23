@@ -149,6 +149,9 @@
   }
   function render() {
     var h = U.parseHash(), page = DP.pages[h.route] || DP.pages.home;
+    // a team that isn't in the league in the address (an old or mistyped link): as if none was named (the Signing Simulator
+    // and others stopped with "Something went wrong")
+    if (h.q.team && !/^(all|none)$/.test(h.q.team) && DP.E && DP.E.rosters && !DP.E.rosters[h.q.team]) delete h.q.team;
     var route = DP.pages[h.route] ? h.route : 'home';
     var navCur = route === 'player' ? 'players' : route === 'preview' ? 'weekly' : route;
     U.qs('#nav').innerHTML = navHtml(navCur); DP._navCur = navCur;
@@ -307,6 +310,10 @@
       pick(list[+b.dataset.i]);
     });
     document.addEventListener('click', function (e) { if (!e.target.closest('.search')) box.classList.remove('open'); });
+    // the list closes when the page changes under it (the phone's back swipe) and when Tab leaves the box: left open on a
+    // phone it hung off the right edge and the whole page scrolled sideways
+    window.addEventListener('hashchange', function () { box.classList.remove('open'); });
+    box.parentNode.addEventListener('focusout', function (e) { if (e.relatedTarget && !e.relatedTarget.closest('.search')) box.classList.remove('open'); });
   }
 
   // the precomputed season simulation's result for right now, or null (also used by tools/test/flows_check.js)
