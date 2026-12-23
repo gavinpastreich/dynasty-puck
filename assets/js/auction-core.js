@@ -630,6 +630,21 @@
     }
     S.turn = null;
   }
+  // a turn went by with nobody put up (passed, or its time ran out). When every team that could nominate has let one go by in a
+  // row and no player is up, the auction pauses: the clock would go round for ever, telling a team it's its turn every minute
+  function idleTurn(S, at) {
+    S.idle = (S.idle || 0) + 1;
+    nextTurn(S, at, S.turn.i);
+    if (S.lots.length || !S.turn || S.idle < S.order.filter(function (t) { return canTurn(S, t); }).length) return;
+    pause(S, at, 'Every team passed or ran out of time to nominate, one after the other, and no player is up. The commissioner ends the auction, or resumes it for another round', 1);
+  }
+  function pause(S, at, why, auto) {
+    S.paused = { at: at, why: why, rem: {}, turn: 0 }; delete S.idle;
+    if (auto) S.paused.auto = 1;   // the room or its server paused it (a round with nobody put up, an outage, a restore), not the commissioner
+    S.lots.forEach(function (l) { S.paused.rem[l.id] = A.awakeBetween(S.settings, at, l.ends); });
+    if (S.turn && S.turn.ends) S.paused.turn = A.awakeBetween(S.settings, at, S.turn.ends);
+    logE(S, at, { k: 'pause', cm: auto ? undefined : 1, x: why });
+  }
   function armTurn(S, at) {
     if (!S.turn) return;
     var full = S.settings.maxLots && S.lots.length >= S.settings.maxLots;
@@ -643,7 +658,7 @@
     if (S.paused) { S.paused.rem[L.id] = ms; L.ends = A.addAwake(S.settings, S.paused.at, ms); } else L.ends = A.addAwake(S.settings, at, ms);
   }
   function closeLot(S, L, at) {
-    S.lots.splice(S.lots.indexOf(L), 1);
+    S.lots.splice(S.lots.indexOf(L), 1); delete S.idle;   // (teams outbid on him have their money back: a round starts over)
     var pay = A.payFor(S, L.by, L.pid, L.bid), term = A.term(S, L.bid);
     var d = { id: L.id, pid: L.pid, nomBy: L.nomBy, at: L.at, by: L.by, bid: L.bid, pay: pay, term: term, htd: pay !== L.bid ? 1 : 0, soldAt: at, n: L.n, ends: L.ends, leadAt: L.leadAt };
     S.done.push(d);
@@ -712,7 +727,7 @@
         if (full && S.turn.ends) { S.turn.ends = 0; changed = true; }
         else if (!full && !S.turn.ends && S.settings.nomSecs) { armTurn(S, at); changed = true; }
         if (S.turn.ends && at >= S.turn.ends && fromQueue(S, at, S.order[S.turn.i], true)) changed = true;   // its list instead of a missed turn
-        else if (S.turn.ends && at >= S.turn.ends) { var t = S.order[S.turn.i]; logE(S, at, { k: 'miss', t: t }); nextTurn(S, at, S.turn.i); changed = true; }
+        else if (S.turn.ends && at >= S.turn.ends) { var t = S.order[S.turn.i]; logE(S, at, { k: 'miss', t: t }); idleTurn(S, at); changed = true; }
         else if (!canTurn(S, S.order[S.turn.i])) { nextTurn(S, at, S.turn.i); changed = true; }
       }
     }
@@ -837,7 +852,7 @@
   }
   function doNominate(S, at, t, pid, amt, mx, g, cm) {
     var L = { id: 'L' + (++S.nl), pid: pid, nomBy: t, at: at, bid: amt, by: t, leadAt: at, ends: A.addAwake(S.settings, at, S.settings.openSecs * 1000), n: 0 };
-    S.lots.push(L);
+    S.lots.push(L); delete S.idle;
     var e = { k: 'open', t: t, p: pid, l: L.id, a: amt, g: g }; if (cm) e.cm = 1;
     L.n = 1; logE(S, at, e);
     setMax(S, t, pid, Math.max(amt, isInt(mx) ? mx : 0, A.myMax(S, t, pid)), at);
@@ -902,7 +917,7 @@
         if (set.nomMode !== 'turns') return 'Passing is for turn-by-turn nominations';
         if (!S.turn || S.order[S.turn.i] !== t) return 'It isn\'t your turn';
         why = open(S, at, false); if (why) return why;
-        logE(S, at, { k: 'pass', t: t }); nextTurn(S, at, S.turn.i); return '';
+        logE(S, at, { k: 'pass', t: t }); idleTurn(S, at); return '';
       case 'chat':
         x = typeof a.text === 'string' ? a.text.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim() : '';
         if (!x) return 'Type a message';
@@ -964,6 +979,7 @@
           if (S.turn && S.turn.ends) S.turn.ends = A.addAwake(nw, at, A.awakeBetween(old, at, S.turn.ends));
         }
         if (nw.nomMode !== old.nomMode && S.status === 'live') {
+          delete S.idle;
           if (nw.nomMode === 'tokens') { S.turn = null; S.teams.forEach(function (x) { S.tok[x.t] = Math.max(0, nw.nomPerTeam - A.openBy(S, x.t)); }); }
           else { S.settings = nw; nextTurn(S, at, -1); }
         }
@@ -1014,12 +1030,8 @@
       case 'cm.pause':
         if (S.status === 'done') return 'The auction is over';
         if (S.paused) return 'Already paused';
-        S.paused = { at: at, why: str(a.why, 200) ? a.why : '', rem: {}, turn: 0 };
-        if (a.auto) S.paused.auto = 1;   // the server paused it (an outage, a restore), not the commissioner
+        pause(S, at, str(a.why, 200) ? a.why : '', a.auto);
         if (a.auto && isInt(a.back) && a.back > at) S.paused.back = a.back;   // an outage: when the server came back
-        S.lots.forEach(function (l) { S.paused.rem[l.id] = A.awakeBetween(set, at, l.ends); });
-        if (S.turn && S.turn.ends) S.paused.turn = A.awakeBetween(set, at, S.turn.ends);
-        logE(S, at, { k: 'pause', cm: a.auto ? undefined : 1, x: S.paused.why });
         return '';
       case 'cm.resume': {
         if (!S.paused) return 'The auction isn\'t paused';
@@ -1204,7 +1216,7 @@
         var i = S.order.indexOf(a.team); if (i < 0) return 'No such team';
         if (S.status !== 'live') return S.status === 'done' ? 'The auction is over' : 'The auction hasn\'t started: the first team in the order goes first';
         if (!canTurn(S, a.team)) return nameOf(S, a.team) + ' can\'t nominate: ' + (A.room(S, a.team).spotsLeft < 1 ? 'no open roster spots left (counting the lots it leads)' : 'not enough cap space left to open a bid at the minimum');
-        S.turn = { i: i, ends: 0 }; S.lastT = a.team; armTurn(S, at); logE(S, at, { k: 'turn', cm: 1, t: a.team }); return '';
+        S.turn = { i: i, ends: 0 }; S.lastT = a.team; delete S.idle; armTurn(S, at); logE(S, at, { k: 'turn', cm: 1, t: a.team }); return '';
       }
       case 'cm.order': {
         var o = a.order;
