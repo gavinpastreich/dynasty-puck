@@ -39,7 +39,7 @@
      from the site) is caught here: fetch the page once more and open it again, once a minute at most */
   window.dpShell = 1;
   addEventListener('error', function (e) {
-    var t = e.target, s = (t && t.tagName === 'SCRIPT' && t.getAttribute('src')) || '', last = 0; if (s.indexOf('assets/') !== 0) return;
+    var t = e.target, s = (t && t.tagName === 'SCRIPT' && t.getAttribute('src')) || '', last = 0; if (s.indexOf('assets/') !== 0 || t.dpPart) return;   // (dpPart: a part asked for later, DP.loadPart says so itself)
     try { last = +sessionStorage.getItem('dp_fresh') || 0; sessionStorage.setItem('dp_fresh', Date.now()); } catch (x) { last = Date.now(); }
     var say = function () { var m = document.getElementById('main'); if (m) m.innerHTML = '<p>Part of the site didn\'t load. <a href="" onclick="location.reload();return false">Try again</a></p>'; };
     if (Date.now() - last < 60000) return say();

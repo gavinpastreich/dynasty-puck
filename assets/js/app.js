@@ -264,7 +264,9 @@
       if (P.here || (!ok && s !== P.last)) return;   // (an older request that fails says nothing about the newer one)
       var w = P.wait; P.wait = []; P.busy = 0; P.here = ok; P.lost = !ok; s.remove(); if (!window.dpAgain) w.forEach(function (f) { f(ok); });
     };
-    P.busy = Date.now(); P.last = s; s.src = P.src + (P.tries ? '&try=' + P.tries : ''); P.tries = (P.tries || 0) + 1;
+    // (dpPart: the rule for a script of the page itself that is gone, in index.html, isn't for this one: it opened the whole
+    // site again under "This page couldn't be loaded")
+    P.busy = Date.now(); P.last = s; s.dpPart = 1; s.src = P.src + (P.tries ? '&try=' + P.tries : ''); P.tries = (P.tries || 0) + 1;
     s.onload = function () { end(P.pages.every(function (r) { return DP.pages[r] && !DP.pages[r].part; })); }; s.onerror = function () { end(false); };
     document.head.appendChild(s);
   };

@@ -2174,8 +2174,8 @@ input[aria-invalid=true] { border-color: var(--bad); }
   /* the room's small words that are tapped: his name, "5 bids", Leading in the money line. More to hit, nothing moves (and
      never over a Bid button) */
   .aur-chips .btn { min-height: 40px; }
-  :is(.aur-lot, .aur-pl, .aur-gpr) .plink, .aur-foot .linkbtn, .aur-me a:not(.btn), .aur-gps a { position: relative; }
-  :is(.aur-lot, .aur-pl, .aur-gpr) .plink::after, .aur-foot .linkbtn::after, .aur-me a:not(.btn)::after, .aur-gps a::after { content: ''; position: absolute; inset: -11px 0; }
+  :is(.aur-lot, .aur-pl, .aur-gpr) .plink, .aur-foot .linkbtn, .aur-me a:not(.btn), .aur-gps a, .wj-p .plink { position: relative; }
+  :is(.aur-lot, .aur-pl, .aur-gpr) .plink::after, .aur-foot .linkbtn::after, .aur-me a:not(.btn)::after, .aur-gps a::after, .wj-p .plink::after { content: ''; position: absolute; inset: -11px 0; }
   .aur-foot .linkbtn::after { inset: -8px -8px -14px; } .aur-gps a::after { inset: -10px -4px -6px; }
 }
 @media (max-width: 600px) {
