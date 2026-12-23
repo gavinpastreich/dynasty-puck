@@ -230,29 +230,48 @@
     (function next() { if (i >= ns.length) return done(out); loadWeek(ns[i++], function (d) { if (d) out.push(d); next(); }); })();
   };
 
+  // a playoff round that has been played: [{w, l: who went through and who is out, s: [its, their categories], lv: level, the higher
+  // seed went through}]; null before that. It has no recap: the all-play, the awards and the standings are about 14 teams' weeks
+  DP.poResults = function (n) {
+    var E = DP.E, wi = n - 1; if (!E.weeks[wi] || !E.weeks[wi].po || !E.poWeeks()[wi]) return null;
+    var R = (E.poPairs(wi) || []).map(function (m) {
+      var s = E.poScore(m[0], m[1], wi), w = E.poWinner(m[0], m[1], wi); if (!s) return null;
+      return { w: w, l: w === m[0] ? m[1] : m[0], s: w === m[0] ? s : [s[1], s[0]], lv: s[0] === s[1] };
+    }).filter(Boolean);
+    return R.length ? R : null;
+  };
+
   DP.pages.weekly = {
     title: 'The Weekly',
     render: function (el, hsh) {
       // a finished week is a recap, any other a preview; one week picker for both. w = a week number, or "next" (the week
       // the next lock applies to: what the old Weekly Preview page opened on)
       var E = DP.E, H = E.history(), done = H.weeks.filter(function (x) { return x.games && x.games.length; }), me = DP.state.team;
-      var isDone = function (n) { return done.some(function (x) { return x.n === n; }); }, last = done.length ? done[done.length - 1].n : 0, next = DP.lockWeekNo(), hasGames = function (k) { return E.weekGames(k).length > 0; }, planned = E.weeks[next - 1] && !isDone(next) && hasGames(next);
+      var isDone = function (n) { return done.some(function (x) { return x.n === n; }); }, poDone = E.weeks.filter(function (x) { return x.po && DP.poResults(x.n); }), last = poDone.length ? poDone[poDone.length - 1].n : done.length ? done[done.length - 1].n : 0, next = DP.lockWeekNo(), hasGames = function (k) { return E.weekGames(k).length > 0; }, planned = E.weeks[next - 1] && !isDone(next) && hasGames(next);
       var n = hsh.q.w === 'next' ? next : +hsh.q.w;
       if (!isDone(n) && !E.weeks[n - 1]) n = last || next;
-      var recap = isDone(n), wn = E.weeks[n - 1], D = recap ? DP.weeklyData(n) : null, w = recap ? D.w : null;
+      var recap = isDone(n), wn = E.weeks[n - 1], PR = DP.poResults(n), D = recap ? DP.weeklyData(n) : null, w = recap ? D.w : null;
       var h = '<div class="page-head"><h1>' + ui.icon('weekly') + 'The Weekly</h1><p class="sub">The league\'s week, written up from the site\'s own numbers: a preview of every matchup before it is played, the recap after. Copy either into the league chat.</p></div>';
       var opt = function (x, k) { return '<option value="' + x.n + '"' + (x.n === n ? ' selected' : '') + '>' + U.wk(E.weeks[x.n - 1]) + ' · ' + esc(k === 'r' ? day(x.from) + '–' + day(x.to) : U.date(new Date(x.start + 'T12:00:00Z')) + '–' + U.date(new Date(x.end + 'T12:00:00Z'))) + '</option>'; };
       var ahead = E.weeks.filter(function (x) { return !isDone(x.n) && x.n > last && (hasGames(x.n) || x.n === n); });   // a playoff round is listed once its pairs are known
       var quick = [last ? [last, 'Last week'] : null, planned ? [next, 'Next week'] : null].filter(Boolean);
       h += '<div class="controls">' + (quick.length > 1 ? '<div class="seg" role="group" aria-label="Week">' + quick.map(function (x) { return '<button type="button" data-wk="' + x[0] + '" class="' + (x[0] === n ? 'on' : '') + '" aria-pressed="' + (x[0] === n) + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') +
-        '<label>Week <select id="wk-n">' + (ahead.length ? '<optgroup label="Previews">' + ahead.map(function (x) { return opt(x); }).join('') + '</optgroup>' : '') + (done.length ? '<optgroup label="Recaps">' + done.slice().reverse().map(function (x) { return opt(x, 'r'); }).join('') + '</optgroup>' : '') + '</select></label>' +
+        '<label>Week <select id="wk-n">' + (ahead.length ? '<optgroup label="Previews">' + ahead.map(function (x) { return opt(x); }).join('') + '</optgroup>' : '') + (done.length ? '<optgroup label="Recaps">' + poDone.slice().reverse().map(function (x) { return opt(x); }).join('') + done.slice().reverse().map(function (x) { return opt(x, 'r'); }).join('') + '</optgroup>' : '') + '</select></label>' +
         '<button class="btn" id="' + (recap ? 'wk-copy' : 'pv-copy') + '">' + ui.icon('copy') + 'Copy for the chat</button>' + (recap ? '<button class="btn" id="wk-img">' + ui.icon('image') + 'Share as image</button><a class="btn ghost" href="' + U.hash('live', null, { w: n }) + '">Full box scores →</a>' : '') + '</div>';
       var wire = function () {
         U.qs('#wk-n', el).addEventListener('change', function (e) { DP.go('weekly', null, { w: e.target.value }); });
         U.qsa('[data-wk]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('weekly', null, { w: b.dataset.wk }); }); });
       };
       h += '<h2 style="margin:6px 0 10px">' + U.wk(wn) + (recap ? ' recap · ' + esc(day(w.from)) + '–' + esc(day(w.to)) + (w.final ? '' : ' <span class="badge warn">provisional</span>')
-        : ' preview · ' + esc(U.date(new Date(wn.start + 'T12:00:00Z'))) + '–' + esc(U.date(new Date(wn.end + 'T12:00:00Z')))) + '</h2>' + (recap && !w.final ? '<p class="small muted">Provisional: stat corrections can still move a number for a day or two.</p>' : '');
+        : (PR ? ' results · ' : ' preview · ') + esc(U.date(new Date(wn.start + 'T12:00:00Z'))) + '–' + esc(U.date(new Date(wn.end + 'T12:00:00Z')))) + '</h2>' + (recap && !w.final ? '<p class="small muted">Provisional: stat corrections can still move a number for a day or two.</p>' : '');
+      if (PR) {
+        var rd = U.wk(wn, 'in'), ch = E.champion();
+        el.innerHTML = h + '<div class="card"><h2>Results</h2><ul class="list-plain mvlist">' + PR.map(function (x) {
+          return '<li' + (x.w === me || x.l === me ? ' class="mine-li"' : '') + '>' + U.teamChip(x.w, { b: 1 }) + ' ' + (x.lv ? 'went through against' : 'beat') + ' ' + U.teamChip(x.l, { b: 1 }) + ' <span class="num">' + x.s[0] + '-' + x.s[1] + '</span>' + (x.lv ? ' <span class="small muted">level: the higher seed goes through</span>' : '') + '</li>';
+        }).join('') + '</ul>' + (ch && wn.n === E.NW ? '<p><b>' + esc(tn(ch)) + ' won the title.</b></p>' : '') + '<p class="small muted">Categories won that week, rebuilt from the locked lineups and NHL stats. Fantrax has the official result. <a href="' + U.hash('live', null, { w: n }) + '">Box scores</a> · <a href="#/playoffs">The bracket</a></p></div>';
+        U.qs('#pv-copy', el).onclick = function () { U.copy(['THE WEEKLY · Dynasty Puck, ' + rd + ' (' + day(wn.start) + '–' + day(wn.end) + ')', ''].concat(PR.map(function (x) { return tn(x.w) + (x.lv ? ' went through as the higher seed, level with ' : ' def. ') + tn(x.l) + ' ' + x.s[0] + '-' + x.s[1]; })).join('\n'), 'Results copied. Paste them in the league chat.'); };
+        wire(); return;
+      }
       if (!recap && !hasGames(n)) {
         el.innerHTML = h + '<p class="muted">Who meets whom here is settled by ' + (wn.po > 1 ? 'playoffs round ' + (wn.po - 1) : 'the final standings') + '. The <a href="#/playoffs">Playoff Picture</a> has the bracket as it looks now.</p>';
         U.qs('#pv-copy', el).disabled = true; wire(); return;

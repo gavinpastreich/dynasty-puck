@@ -213,6 +213,20 @@
   };
 
   // ------------------------------------------------------------ Signing Sim: a tab of the Offseason Planner (pages-planner.js)
+  // the plan's cap by season (st: { adds: [{ id, sal, kind: 'fa' | 'own' }], drops: [ids] }). A free agent counts this season, as a
+  // one-year deal. During the season your own MNR and ELC players sign for the next one: until then a graduated MNR player
+  // stays at $0 and an ELC at its salary (before the first lock an MNR player's ELC is for the season about to start)
+  DP.signCap = function (t, st) {
+    var E = DP.E, y0 = E.nowWeek() >= 0 ? 1 : 0, drops = st.drops.map(function (id) { return E.byId[id]; });
+    var cap = E.teamCap(t, E.rosters[t].filter(function (p) { return st.drops.indexOf(p.id) < 0; }), drops.map(function (p) { return { amt: E.deadCap(p) }; }));
+    st.adds.forEach(function (a) {
+      var p = E.byId[a.id];
+      if (a.kind === 'fa') { cap[0].total += a.sal; cap[0].n++; return; }
+      for (var y = y0; y <= (p.ct === 'MNR' ? 1 : y0); y++) if (y || !E.offCap(p)) cap[y].total += a.sal - (typeof p.cy[y] === 'number' ? p.cy[y] : 0);   // IR or Minors slot: off this season's cap either way
+    });
+    cap.forEach(function (x) { x.space = x.cap - x.total; });
+    return cap;
+  };
   DP.signingView = function (el, t) {
     var E = DP.E, h = '<p class="small muted">Try signings and drops now, and see what they do to your cap, your roster and your rank in every category. Free agents and your own MNR and ELC players are in separate lists, and every signing takes the salary you type.</p>';
     var st = U.store.get('sign_' + t, { adds: [], drops: [] });
@@ -234,8 +248,8 @@
     faSel.addEventListener('change', setDef); ownSel.addEventListener('change', setDef); setDef();
     var save = function () { U.store.set('sign_' + t, st); out(); };
     U.qs('#g-fa-add', el).addEventListener('click', function () { if (!st.adds.some(function (a) { return a.id === faSel.value; })) st.adds.push({ id: faSel.value, sal: +U.qs('#g-fa-sal', el).value || 0, kind: 'fa' }); save(); });
-    U.qs('#g-own-add', el).addEventListener('click', function () { st.adds = st.adds.filter(function (a) { return a.id !== ownSel.value; }); st.adds.push({ id: ownSel.value, sal: +U.qs('#g-own-sal', el).value || 0, kind: 'own' }); save(); });
-    U.qs('#g-drop-add', el).addEventListener('click', function () { var id = U.qs('#g-drop', el).value; if (st.drops.indexOf(id) < 0) st.drops.push(id); save(); });
+    U.qs('#g-own-add', el).addEventListener('click', function () { st.adds = st.adds.filter(function (a) { return a.id !== ownSel.value; }); st.drops = st.drops.filter(function (d) { return d !== ownSel.value; }); st.adds.push({ id: ownSel.value, sal: +U.qs('#g-own-sal', el).value || 0, kind: 'own' }); save(); });
+    U.qs('#g-drop-add', el).addEventListener('click', function () { var id = U.qs('#g-drop', el).value; st.adds = st.adds.filter(function (a) { return a.id !== id; }); if (st.drops.indexOf(id) < 0) st.drops.push(id); save(); });
     U.qs('#g-reset', el).addEventListener('click', function () {
       var was = st, any = st.adds.length + st.drops.length; st = { adds: [], drops: [] }; save();
       if (any) U.undo('Plan cleared', function () { U.store.set('sign_' + t, was); if (el.isConnected) { st = was; out(); } });
@@ -256,18 +270,7 @@
       var drops = st.drops.map(function (id) { return E.byId[id]; });
       var faAdds = st.adds.filter(function (a) { return a.kind === 'fa'; }).map(function (a) { return E.byId[a.id]; });
       var after = ros.filter(function (p) { return st.drops.indexOf(p.id) < 0; }).concat(faAdds);
-      // cap before/after (custom salaries for this season; FA signings treated as 1-year deals)
-      var capB = E.teamCap(t), dead = drops.map(function (p) { return { amt: E.deadCap(p) }; });
-      var capA = E.teamCap(t, ros.filter(function (p) { return st.drops.indexOf(p.id) < 0; }), dead);
-      st.adds.forEach(function (a) {
-        var p = E.byId[a.id];
-        if (a.kind === 'fa') { capA[0].total += a.sal; capA[0].n++; }
-        else {
-          if (!E.offCap(p)) capA[0].total += a.sal - (typeof p.cy[0] === 'number' ? p.cy[0] : 0); // IR or Minors slot: off this season's cap either way
-          if (a.sal > 0 && p.ct === 'MNR') { capA[1].total += a.sal; }
-        }
-      });
-      capA.forEach(function (x) { x.space = x.cap - x.total; });
+      var capB = E.teamCap(t), capA = DP.signCap(t, st);
       var winsB = E.baseWins(t), winsA = E.seasonCatWins(t, after);
       var wb = {}; wb[t] = E.baseline[t];
       var weeksA = {}; E.teams.forEach(function (u) { weeksA[u] = E.baseline[u]; }); weeksA[t] = E.weeks.map(function (_, wi) { return E.teamWeek(after, wi, E.weekOpts(wi)); });
@@ -276,7 +279,7 @@
       var h2 = '<div class="grid g2"><div class="card"><h2>Your plan</h2>';
       if (stale.length) h2 += '<p class="small warn">Removed from your saved plan (the league moved on): ' + stale.map(function (p) { return ui.plink(p) + (p.gm ? ' (now on ' + esc(U.teamName(p.gm)) + ')' : ' (no longer on your roster)'); }).join(', ') + '.</p>';
       if (!st.adds.length && !st.drops.length) h2 += '<p class="muted">No moves yet. Add signings or drops above.</p>';
-      h2 += '<ul class="list-plain">' + st.adds.map(function (a) { var p = E.byId[a.id]; return '<li>' + ui.pos(p) + '<span>' + (a.kind === 'fa' ? 'Sign ' : 'Re-sign ') + ui.plink(p) + ' <span class="muted small">WAR ' + U.fmt(p.WAR, 1) + '</span></span><span class="u-right num">' + U.m(a.sal) + '</span><button class="btn sm ghost" data-rm="' + esc(a.id) + '" aria-label="Remove">✕</button></li>'; }).join('') +
+      h2 += '<ul class="list-plain">' + st.adds.map(function (a) { var p = E.byId[a.id]; return '<li>' + ui.pos(p) + '<span>' + (a.kind === 'fa' ? 'Sign ' : 'Re-sign ') + ui.plink(p) + ' <span class="muted small">WAR ' + U.fmt(p.WAR, 1) + (a.kind === 'own' && E.nowWeek() >= 0 ? ' · from ' + DP.sy(1) : '') + '</span></span><span class="u-right num">' + U.m(a.sal) + '</span><button class="btn sm ghost" data-rm="' + esc(a.id) + '" aria-label="Remove">✕</button></li>'; }).join('') +
         drops.map(function (p) { return '<li>' + ui.pos(p) + '<span>Drop ' + ui.plink(p) + ' <span class="muted small">dead cap ' + U.m(E.deadCap(p)[0]) + ' this season</span></span><span class="u-right num bad">−' + U.m(p.sal26) + '</span><button class="btn sm ghost" data-rm="' + esc(p.id) + '" aria-label="Remove">✕</button></li>'; }).join('') + '</ul>';
       h2 += '<div class="u-mt stats">' + DP.statTile('Cap ' + DP.sy(0), U.m(capA[0].total), 'was ' + U.m(capB[0].total) + ' · space ' + U.m(capA[0].space)) +
         DP.statTile('Cap ' + DP.sy(1), U.m(capA[1].total), 'was ' + U.m(capB[1].total)) +

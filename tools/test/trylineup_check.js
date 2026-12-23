@@ -179,6 +179,8 @@ let ME = 'BHHC'; const near = (a, b, d) => Math.abs(a - b) <= (d || 1e-9);
     await page.evaluate(([h, i]) => { DP.E.byId[i].gm = 'CGN'; location.hash = h; }, [pk[2][1], '*' + /add=(\w+)/.exec(pk[2][1])[1] + '*']); await page.waitForSelector('#tl-lost'); await done(); ok(/is on Colganites now/.test(await page.textContent('#tl-lost')) && JSON.stringify(await store()) === JSON.stringify(first), 'one signed since the planner was open: it says so and changes nothing'); await page.evaluate((i) => { DP.E.byId[i].gm = null; }, '*' + /add=(\w+)/.exec(pk[2][1])[1] + '*');
   } else console.log('–    no free agent helps this week');
   await clear();
+  // an old link to a week that has locked: the next one (it named the best adds for a week nobody can change any more)
+  const nxl = await page.evaluate(() => DP.E.lockWeek() + 1); if (nxl > 1) { await K.go(page, 'pickup?w=' + (nxl - 1), 20000); ok(await page.evaluate(() => +document.querySelector('#pk-w').value) === nxl && new RegExp('Week ' + nxl + ' · locks').test(await page.textContent('#main')), 'the Pickup Planner opens on the next week to lock from an old link too'); }
   // the planner's "Making room" and "Cap after" against this page's own question, for a team of each kind: as many spots, the same
   // players offered first, the same cap space once they are picked (check_season.js has every team and every free agent; ALL=1: every team here too)
   const kinds = await page.evaluate(({ wi, all }) => { const o = {}; DP.E.teams.forEach((t) => { const X = DP.pickupData(t, wi, 20), r = X && X.rows[0]; if (r && r.gain > 0.01 && (all || !o[r.R.over])) o[all ? t : r.R.over] = t; }); return Object.values(o); }, { wi, all: !!process.env.ALL });

@@ -201,7 +201,7 @@
         var inj = E.rosters[g[1]].concat(E.rosters[g[2]]).filter(function (p) { return p.inj && p.r && p.WAR > 2 && E.injuredOut(p, wi); });
         var tone = favP > 0.75 ? 'strong favorite' : favP > 0.6 ? 'favorite' : Math.abs(mc.win - mc.loss) >= 0.1 ? 'slight favorite' : 'coin flip'; // a 37/54 split (9% ties) is no coin flip
         var lines = [
-          (gi + 1) + '. ' + U.teamName(g[1]) + (wk.po ? ' vs ' : ' at ') + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.odds(mc.win) + ' / ' + U.odds(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.pct(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(E.sum(E.flipProbs(pr).map(function (x) { return x.w + x.t / 2; })), 1) + '.',
+          (gi + 1) + '. ' + U.teamName(g[1]) + (wk.po ? ' vs ' : ' at ') + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.odds(mc.win) + ' / ' + U.odds(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.odds(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(E.sum(E.flipProbs(pr).map(function (x) { return x.w + x.t / 2; })), 1) + '.',
           '   Edges: ' + edgeOf(1, g[1]) + '; ' + edgeOf(-1, g[2]) + '. Swing cats: ' + swing.join(', ') + '.',
           '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + U.teamName(gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk with each team\'s best two goalies started: ' + U.teamName(g[1]) + ' ' + U.pct(A.r.gFail) + ', ' + U.teamName(g[2]) + ' ' + U.pct(B.r.gFail) + ' (Commissioner Checks shows it for the goalies actually set, which can differ).' : '')
         ];
@@ -214,7 +214,7 @@
         text = text.concat(lines);
         // the card doesn't say the favorite twice (the text version for the chat does); your own matchup comes first
         var mine = g[1] === DP.state.team || g[2] === DP.state.team, exp = /expected cats (\d+\.\d)-(\d+\.\d)/.exec(lines[0]);
-        cards[mine ? 'unshift' : 'push']('<div class="card pv-c' + (mine ? ' mine-card' : '') + '"><h3>' + U.teamBadge(g[1]) + ' ' + esc(U.teamName(g[1])) + ' <span class="muted">' + (wk.po ? 'vs' : 'at') + '</span> ' + esc(U.teamName(g[2])) + '</h3><div class="pv-t"><span class="badge ' + (tone === 'coin flip' ? 'warn' : 'good') + '">' + esc(tone === 'coin flip' ? 'coin flip' : U.teamName(fav) + ' ' + U.pct(favP)) + '</span><a class="u-right btn sm" href="' + U.hash('matchup', null, { w: w, a: g[1], b: g[2] }) + '">Open matchup</a></div>' +
+        cards[mine ? 'unshift' : 'push']('<div class="card pv-c' + (mine ? ' mine-card' : '') + '"><h3>' + U.teamBadge(g[1]) + ' ' + esc(U.teamName(g[1])) + ' <span class="muted">' + (wk.po ? 'vs' : 'at') + '</span> ' + esc(U.teamName(g[2])) + '</h3><div class="pv-t"><span class="badge ' + (tone === 'coin flip' ? 'warn' : 'good') + '">' + esc(tone === 'coin flip' ? 'coin flip' : U.teamName(fav) + ' ' + U.odds(favP)) + '</span><a class="u-right btn sm" href="' + U.hash('matchup', null, { w: w, a: g[1], b: g[2] }) + '">Open matchup</a></div>' +
           '<ul class="list-plain small">' + ['Categories expected: ' + exp[1] + ' to ' + exp[2] + '.'].concat(lines.slice(1)).map(function (l) { return '<li>' + esc(l.trim()).replace(/^([^:]+:)/, '<b>$1</b>') + '</li>'; }).join('') + '</ul></div>');
       }, function () {
         var grads = '';
@@ -228,8 +228,9 @@
         // lineup watch: every team's Fantrax lineup vs optimal (only for the week lineups are being set for)
         var watch = '', now = '', lw = E.lockWeek();
         // the week in progress has already locked: point to its live score and to the week lineups are being set for
-        if (lw !== null && wi === lw - 1 && !E.weeks[lw].po) {
-          now = '<div class="callout">Week ' + E.weeks[wi].n + ' is underway and its lineups are locked: <a href="#/live">Live Scoreboard →</a>. Week ' + E.weeks[lw].n + ' ' + esc(DP.lockText(lw)) + ': <a href="' + U.hash('weekly', null, { w: lw + 1 }) + '">preview Week ' + E.weeks[lw].n + ' with the lineup watch →</a></div>';
+        if (wi === E.nowWeek() && !E.seasonOver()) {
+          var wt = DP.weekName(wi), nx = lw !== null && !E.weeks[lw].po;
+          now = '<div class="callout">' + wt.charAt(0).toUpperCase() + wt.slice(1) + ' is underway and its lineups are locked: <a href="#/live">Live Scoreboard →</a>.' + (!nx ? '' : ' Week ' + E.weeks[lw].n + ' ' + esc(DP.lockText(lw)) + ': <a href="' + U.hash('weekly', null, { w: lw + 1 }) + '">preview Week ' + E.weeks[lw].n + ' with the lineup watch →</a>') + '</div>';
         }
         if (lw === wi) {
           var rows = E.teams.map(function (t) { return { t: t, c: DP.lineupChk(t, wi) }; });

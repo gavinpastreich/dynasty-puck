@@ -107,9 +107,9 @@
   // the standings with the week that isn't in them yet: each team's official record plus its matchup's score as it stands on the
   // Live Scoreboard (Fantrax and the nightly refresh file a week hours after its last game: on Sunday night every page still
   // showed the old record). {wk, final, rec: {team: {W, L, T, pct, place, was, wk: [W, L, T] of the week}}}, or null when there is
-  // no such week: nothing played yet, a playoff week, or it is in already. A category both teams lose (goalie minimum) is a loss each
+  // no such week: nothing played yet, a playoff week, estimated lineups (U.scEstText: they never count), or it is in already. A category both teams lose (goalie minimum) is a loss each
   DP.withWeek = function () {
-    var E = DP.E, sc = DP.league.score, act = E.actual(), w = sc && sc.week ? E.weeks[sc.week - 1] : null; if (!act || act.odd || !sc || !sc.teams || !w || w.po || sc.week !== act.done + 1 || !DP.liveNow) return null;
+    var E = DP.E, sc = DP.league.score, act = E.actual(), w = sc && sc.week ? E.weeks[sc.week - 1] : null; if (!act || act.odd || !sc || !sc.teams || sc.est || !w || w.po || sc.week !== act.done + 1 || !DP.liveNow) return null;
     var k = [sc.asOf, sc.week, sc.final, act.done, E.version].join('|'), c = DP.withWeek; if (c.k === k) return c.v;
     var rec = {}, played = false, G = E.weekGames(sc.week);
     G.forEach(function (g) {
@@ -413,7 +413,7 @@
       stakesLine = function () { if (stb && DP.stakes) DP.getSim(function (sim) {
         if (!document.body.contains(stb)) return;
         var ST = DP.stakes(sim), g = ST && ST.games.filter(function (x) { return x.a.t === me || x.b.t === me; })[0], x = g && (g.a.t === me ? g.a : g.b);
-        if (x && ST.n === sc.week && x.sw >= 0.03) stb.innerHTML = 'Stakes: win → <b class="good">' + DP.poPct(x.poW) + '</b> playoff odds, lose → <b class="bad">' + DP.poPct(x.poL) + '</b>';
+        if (x && ST.n === sc.week && x.sw >= 0.03 && x.over !== 'level') stb.innerHTML = x.over ? 'The ' + (x.over === 'won' ? 'win' : 'loss') + ' leaves you with <b class="' + (x.over === 'won' ? 'good' : 'bad') + '">' + DP.poPct(x.over === 'won' ? x.poW : x.poL) + '</b> playoff odds (a ' + (x.over === 'won' ? 'loss' : 'win') + ': ' + DP.poPct(x.over === 'won' ? x.poL : x.poW) + ')' : 'Stakes: win → <b class="good">' + DP.poPct(x.poW) + '</b> playoff odds, lose → <b class="bad">' + DP.poPct(x.poL) + '</b>';
         // the playoff tile plays this week out from the nightly whole-week projection; under it, the odds with the live score
         var pt = x && typeof x.poLive === 'number' && ST.n === sc.week ? U.qs('[data-sim=po][data-t="' + me + '"]', el) : null, ptd = pt && pt.parentNode && U.qs('.d', pt.parentNode);
         if (ptd) { ptd.textContent = DP.poPct(x.poLive) + ' with week ' + ST.n + '\'s live score'; ptd.title = 'The odds above play week ' + ST.n + ' out from the nightly whole-week projection, not the score so far. This one weights your odds if you win, tie or lose it by the live chances (Playoff Picture, This week\'s stakes).'; }

@@ -10,7 +10,7 @@ load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('d
   .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/dash.js', 'assets/js/pages-overview.js', 'assets/js/pages-trade.js',
     'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
     'assets/js/pages-trylineup.js', 'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
-    'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
+    'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js', 'assets/js/pages-sims.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
 const E = DP.E, U = DP.U; E.init();
 let fails = 0, n = 0;
 const ok = (cond, msg) => { n++; if (!cond) { fails++; if (fails <= 25) console.log('FAIL', msg); } };
@@ -266,6 +266,14 @@ ok(CK.teams.length === E.teams.length && CK.teams.every((r) => near(r.space, E.t
 ok(CK.gmiss.every((x) => { const w = DP.league.hist.find((h) => h.n === x.n); return w && (w.teams[x.t].GGP || 0) < CK.minGP; }), 'checks: goalie-minimum misses come from the weekly results');
 ok(CK.irHealthy.every((x) => x.p.fs === 'IR' && !x.p.inj), 'checks: IR players not on the injury list');
 ok(CK.grads.every((x) => x.p.ct === 'MNR' && x.p.cgp >= x.p.gradThr), 'checks: graduated MNR players');
+{ // the playoffs: a team that is out isn't told to fix its lineup or its goalies
+  const T = E.teams, pp = E.poPairs, ps = DP.poStatus, H0 = DP.league.hist, n = E.REG_WEEKS + 1, low = {}; T.forEach((t) => { low[t] = { GGP: 0 }; });
+  E.poPairs = () => [[T[0], T[1]], [T[2], T[3]]]; DP.poStatus = (t) => ({ out: T.indexOf(t) > 3 }); DP.league.hist = H0.concat([{ n, teams: low }]);
+  const X = DP.commishChecks(); E.poPairs = pp; DP.poStatus = ps; DP.league.hist = H0;
+  ok(E.lockWeek() === null || X.lineups.map((r) => r.t).join() === T.slice(0, 4).join(), 'checks in the playoffs: the lineups of the teams still in');
+  ok(X.gmiss.filter((x) => x.n === n).map((x) => x.t).join() === T.slice(0, 4).join(), 'checks in the playoffs: a goalie minimum only counts in a matchup');
+  ok(E.lockWeek() === null || CK.lineups.length === T.length || DP.poStatus(T[0]), 'checks: every lineup during the season');
+}
 
 // ---- Pickup Planner, for every team. What a pickup needs (spots, who goes, the cap) is DP.lineupRoom, the count Try a lineup
 // makes too, for the best lineup with him in it. Recounted here from the slots and the salaries
@@ -567,6 +575,13 @@ if (V) {
   const id0 = Object.keys(V.p)[0], last = V.dates.length - 1;
   ok(Object.keys(V.p).every((id) => { const v = V.p[id].v[last], x = DP.valueNow(id), p = E.byId[id]; return v === null ? x === null : Math.abs(x - v) < 0.0051 && (!p || Math.abs(p.DV - v) > 0.0051 || x === p.DV); }), 'valueNow: the value every other page shows, not the file\'s two decimals');
   ok(DP.valueAt(id0, '2000-01-01') === V.p[id0].v[0] && DP.valueAt(id0, '2999-01-01') === DP.valueNow(id0) && DP.valueAt(id0, V.dates[2]) === V.p[id0].v[2], 'valueAt: first night on or after a date');
+  // the player card's trend row and the Trade Machine's: the same value and change (4.345, kept as 4.35, read 4.4 there and 4.3 beside it)
+  const qa = (b) => ({ querySelectorAll: () => [b], querySelector: () => b }), off = [], plain = (h) => h.replace(/<[^>]*>/g, ' ');
+  Object.keys(V.p).filter((id) => E.byId[id] && V.p[id].v[last] !== null).forEach((id) => {
+    const a = { dataset: { trend: id }, classList: { toggle() {} } }, b = { dataset: { vt: id } }, dv = U.fmt(DP.valueNow(id), 1); DP.fillTrends(qa(a)); DP.fillValueTrends(qa(b));
+    if (plain(a.innerHTML || '').indexOf('Value  ' + dv + ' ') < 0 || (/ → /.test(b.innerHTML || '') && b.innerHTML.indexOf(' → ' + dv + ' over ') < 0)) off.push(E.byId[id].n);
+  });
+  ok(!off.length, 'the value trend on a player card and in the Trade Machine ends at the value the page shows ' + off.slice(0, 5).join(', '));
 }
 
 // ---- Power Rankings
@@ -1672,10 +1687,50 @@ if (E.actual() && !E.actual().odd) {
         if (!!DP.withWeekText(E.teams[0]) !== (k % 2 === 1)) fine = false; }
       ok(fine, 'standings with week ' + wk + ': official record + the matchup, 15 categories each, places 1 to ' + E.teams.length + ' by win %; in the page headers only once the week is over (' + both + ' matchups with a category both lose)');
       const none = (o, m) => { DP.league.score = mk(o); ok(DP.withWeek() === null, 'standings with this week: none ' + m); };
-      none({ week: act.done }, 'when the standings already have it'); none({ week: wk + 1 }, 'with a week missing in between');
+      none({ week: act.done }, 'when the standings already have it'); none({ week: wk + 1 }, 'with a week missing in between'); none({ est: { period: wk - 1 }, final: true }, 'from estimated lineups: they never count');
+      { const t = E.teams[0], p = E.rosters[t][0], s = mk({ final: true }); s.teams[t].active = [p.id]; DP.league.score = s; const a = DP.playerSeasonLog(p, []).length; s.est = {}; ok(a === 1 && !DP.playerSeasonLog(p, []).length, 'a player\'s season log: a finished week counts, one from estimated lineups doesn\'t'); }
+      // every page that says what the week is worth: its result once it is over, not the chances from before (2026-12-23: the Playoff Race gave 25% to a side that had won 8-3)
+      const S0 = E.baseSim(); DP.league.score = mk({ final: true }); const SF = DP.stakes(S0), res = (a, b) => { const l = E.liveScore(DP.liveNow(a, b)); return l[0] > l[1] ? 'won' : l[0] < l[1] ? 'lost' : 'level'; };
+      ok(SF.n === wk && SF.final && SF.games.every((g) => g.a.over === res(g.a.t, g.b.t) && g.b.over === res(g.b.t, g.a.t)), 'stakes of a week that is over: who won it, not a chance to win');
+      ok(E.teams.every((t) => { const x = DP.poLive(t, S0), r = S0.find((q) => q.t === t).stakes, g = SF.games.find((q) => q.a.t === t || q.b.t === t), o = (g.a.t === t ? g.a : g.b).over; return x && near(x.live, o === 'won' ? r.poW : o === 'lost' ? r.poL : (r.poW + r.poL) / 2, 1e-6); }), 'playoff odds with a week that is over: the odds with its result');
+      ok(/is over but not in the standings/.test(DP.midWeekNote()), 'the note under the season odds says the week is over');
+      const g0 = E.weekGames(wk)[0], TM = DP.tapeMeetings(g0[1], g0[2]); ok(TM.next.indexOf(wk) < 0 && TM.real.some((g) => g.n === wk), 'two teams side by side: a week that is over is a result, not the next meeting');
+      DP.league.score = mk({}); ok(DP.stakes(S0).final === false && /in progress/.test(DP.midWeekNote()), 'and a week being played is in progress');
       const z = mk({}); Object.values(z.teams).forEach((t) => { t.tot = {}; }); DP.league.score = z; ok(DP.withWeek() === null, 'standings with this week: none before a game has been played');
     } finally { DP.league.score = sc0; DP.withWeek.k = 0; }
   }
+}
+// ---- a playoff round that has been played: The Weekly has its results (it wrote a preview of it, with a favourite, and said for good
+// that the recap wasn't in yet), and opens on the last one
+{
+  const R = E.REG_WEEKS, T = E.teams, keep = {}, put = (k, f) => { keep[k] = E[k]; E[k] = f; };
+  put('poWeeks', () => ({ [R]: 1 })); put('poPairs', (wi) => (wi === R ? [[T[0], T[1]], [T[2], T[3]], [T[4], T[5]]] : null)); put('poScore', (a) => (a === T[0] ? [9, 5] : a === T[2] ? [4, 10] : [7, 7])); put('poWinner', (a, b) => (a === T[2] ? b : a)); put('champion', () => null); const st = DP.state, lwn = DP.lockWeekNo; DP.state = st || {}; DP.lockWeekNo = () => R + 2;
+  const P = DP.poResults(R + 1), box = { addEventListener() {} }, el = { innerHTML: '', querySelector: () => box, querySelectorAll: () => [] };
+  ok(P.map((x) => [x.w, x.l, x.s.join('-'), x.lv].join()).join(' ') === [[T[0], T[1], '9-5', false], [T[3], T[2], '10-4', false], [T[4], T[5], '7-7', true]].map((x) => x.join()).join(' '), 'playoff results: who went through, the winner\'s categories first, level = the higher seed');
+  ok(DP.poResults(R) === null && DP.poResults(R + 2) === null, 'playoff results: none for a regular week or a round not played yet');
+  DP.pages.weekly.render(el, { q: {} }); const t = el.innerHTML.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+  ok(/Playoffs round 1 results/.test(t) && t.indexOf(U.teamName(T[3])) > 0 && /10-4/.test(t) && !/preview ·|recap isn't in yet/.test(t), 'The Weekly opens on the round just played, with its results and no preview');
+  Object.keys(keep).forEach((k) => { E[k] = keep[k]; }); DP.state = st; DP.lockWeekNo = lwn;
+}
+// ---- two teams with the same record: the Playoff Race has them in Fantrax's order, like the standings
+{
+  const L = DP.raceLine(), act = E.actual();
+  if (L && act.done < E.REG_WEEKS) {
+    const st = DP.league.standings, bad = [], at = (a, b) => { const r = DP.raceLine().rows.map((x) => x.t); return r.indexOf(a) - r.indexOf(b); };
+    const two = L.rows.slice(-2).map((r) => r.t), r = act.rec[two[1]], n0 = st.length;   // the last two, made level: neither can lead a division
+    [two, two.slice().reverse()].forEach((p) => { DP.league.standings = st.filter((x) => two.indexOf(x.t) < 0).concat(p.map((t, i) => ({ t, W: r.W, L: r.L, T: r.T, rank: n0 - 1 + i }))); E.version++; if (at(p[0], p[1]) >= 0 || DP.standPlace(p[0]) !== n0 - 1) bad.push(p.join(' before ')); });
+    DP.league.standings = st; E.version++;
+    ok(!bad.length, 'the playoff race puts level teams in Fantrax\'s order: ' + bad.join(', '));
+  }
+}
+// ---- the Signing Sim's cap: in season your MNR and ELC players sign for next season (a graduated MNR player stays at $0 until the summer)
+{
+  const save = E.nowWeek, num = (v) => (typeof v === 'number' ? v : 0), own = E.P.filter((p) => p.gm && !E.offCap(p) && (p.ct === 'ELC1' || (p.ct === 'MNR' && (p.cgp || 0) >= p.gradThr)));
+  const d = (p, sal) => { const b = E.teamCap(p.gm), a = DP.signCap(p.gm, { adds: [{ id: p.id, sal, kind: 'own' }], drops: [] }); return [0, 1, 2].map((y) => a[y].total - b[y].total); };
+  E.nowWeek = () => 3; ok(own.every((p) => { const x = d(p, 2.5); return near(x[0], 0) && near(x[1], 2.5 - num(p.cy[1])) && near(x[2], 0); }), `signing sim in season: this season's cap doesn't move, next season's does (${own.length} players)`);
+  E.nowWeek = () => -1; ok(own.every((p) => { const x = d(p, 2.5); return near(x[0], 2.5 - num(p.cy[0])) && near(x[1], p.ct === 'MNR' ? 2.5 - num(p.cy[1]) : 0); }), 'signing sim before the season: the season about to start'); E.nowWeek = save;
+  const t = E.teams[0], q = E.rosters[t].find((p) => p.ct === 'BID' && !E.offCap(p)), fa = E.P.find((p) => !p.gm), b = E.teamCap(t)[0].total, a = DP.signCap(t, { adds: [{ id: fa.id, sal: 1, kind: 'fa' }], drops: [q.id] })[0];
+  ok(near(a.total, b + 1 - q.sal26 + E.deadCap(q)[0]) && near(a.space, a.cap - a.total), 'signing sim: a free agent and a drop count this season');
 }
 // ---- the style sheet: every { has its }. One lost at the end of an @media line put the rest of the file inside it, so the
 // desktop menu lost its look while phones were fine
