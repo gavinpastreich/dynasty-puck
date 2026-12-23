@@ -225,7 +225,7 @@
           now = '<div class="callout">Week ' + E.weeks[wi].n + ' is underway and its lineups are locked: <a href="#/live">Live Scoreboard →</a>. Week ' + E.weeks[lw].n + ' ' + esc(DP.lockText(lw)) + ': <a href="' + U.hash('weekly', null, { w: lw + 1 }) + '">preview Week ' + E.weeks[lw].n + ' with the lineup watch →</a></div>';
         }
         if (lw === wi) {
-          var rows = E.teams.map(function (t) { return { t: t, c: E.lineupCheck(t, wi) }; });
+          var rows = E.teams.map(function (t) { return { t: t, c: DP.lineupChk(t, wi) }; });
           watch = '<div class="u-mt card" data-fold="Who has set their best lineup, and who is leaving wins on the bench"><h2>Lineup watch <span class="muted small">' + esc(DP.lockText(wi)) + '</span></h2><div class="hint">Each team\'s lineup as set in Fantrax vs its optimal weekly lineup: expected category wins left on the table.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Set</th><th class="num">Optimal</th><th class="num">Gap</th><th class="cw-l">Swaps</th></tr></thead><tbody>' +
             rows.sort(function (x, y) { return (y.c ? y.c.eOpt - y.c.eSet : 9) - (x.c ? x.c.eOpt - x.c.eSet : 9); }).map(function (r) {
               var c = r.c, gap = c ? c.eOpt - c.eSet : null;

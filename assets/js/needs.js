@@ -1,22 +1,12 @@
 /* Dynasty Puck HQ - "What needs me today": the first card on the home page and on your own Team Hub. One line per thing
    that needs a decision, most urgent first, each a link to the part of the site that sorts it out. Everything is read
-   from the helpers those pages use (E.lineupCheck, DP.irCheck, E.teamCap, E.graduation, DP.wjcTodo), so the card can't
+   from the helpers those pages use (DP.lineupChk, DP.irCheck, E.teamCap, E.graduation, DP.wjcTodo), so the card can't
    disagree with them. Things nobody can act on now (the week in progress is locked, a player already past the
    graduation line) are left out or listed apart under "Nothing to do now". Test: tools/test/quick_check.js. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
-  var DAY = 864e5, GMIN_RISK = 0.12, SWAP_MIN = 0.05;   // the Team Hub's own cut-offs (DP.lineupCheckHtml)
-
-  // E.lineupCheck kept while nothing it reads has changed (the home page asks for it twice, and it isn't cheap on a phone)
-  var memo = {};
-  DP.lineupChk = function (team, wi) {
-    var E = DP.E, opp = wi === null || wi === undefined ? null : E.opponent(team, wi);
-    var slots = function (t) { return (E.rosters[t] || []).map(function (p) { return p.id + p.fs; }).join(); };
-    var key = [E.version, team, wi, slots(team), opp ? slots(opp) : ''].join('|');
-    if (memo.k !== key) memo = { k: key, v: E.lineupCheck(team, wi) };
-    return memo.v;
-  };
+  var DAY = 864e5, GMIN_RISK = 0.12, SWAP_MIN = DP.WASH;   // the Team Hub's own cut-offs (DP.lineupCheckHtml)
 
   function names(ps, n, f) {
     f = f || function (p) { return '<b>' + esc(p.n) + '</b>'; };
@@ -47,8 +37,10 @@
         // starting, but not expected to play that week: on the injury list, no NHL games, or no NHL projection
         var idle = chk.dead.filter(function (p) { return chk.hurt.indexOf(p) < 0; }), waste = chk.hurt.length + idle.length, empty = Math.max(0, spots - chk.nAct);
         var gap = chk.eOpt - chk.eSet, up = chk.start.map(function (x) { return x.p; }), worth = up.length && gap >= SWAP_MIN;
-        // call-ups that don't fit as things stand are said so: the Team Hub lists the moves
-        var fit = chk.irCap && chk.irCap.space < 0 ? '; clear ' + U.m(-chk.irCap.space) + ' of cap first' : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
+        // call-ups that don't fit as things stand are said so: the Team Hub lists the moves. An injured player who only has to
+        // go to an IR slot isn't one who has to move out (a day-to-day listing Fantrax may refuse there still counts as one)
+        var toIR = chk.room && !chk.room.short && chk.room.moves.every(function (x) { return x.how === 'IR' && x.p.inj && /OUT|IR|Injured/i.test(x.p.inj[0]); });
+        var fit = chk.irCap && chk.irCap.space < 0 ? '; clear ' + U.m(-chk.irCap.space) + ' of cap first' : toIR ? '; put ' + names(chk.room.moves.map(function (x) { return x.p; }), 2) + ' on IR first' : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
         var swap = worth ? 'start ' + names(up, 3) + ' (' + U.sgn(gap, 1) + ' expected categories' + fit + ')' : '';
         if (empty) add(21, 'empty', 'bad', 'users', '<b>' + pl(empty, 'starting spot') + '</b> ' + (empty === 1 ? 'is' : 'are') + ' empty for ' + wk + (swap && !waste ? ': ' + swap : '') + '.', hub('week'), 'tj-lineup');
         if (waste) {
@@ -58,7 +50,11 @@
         // fewer than the minimum goalie games loses the goalie categories: the fix is another goalie on the roster, or a pickup
         if (chk.gFailSet > GMIN_RISK) {
           var better = chk.gFailSet - chk.gFailOpt >= 0.05, g = better ? up.filter(function (p) { return p.G; }) : [];
-          add(25, 'gmin', chk.gFailSet > 0.3 ? 'bad' : 'warn', 'net', '<b>' + U.pct(chk.gFailSet) + '</b> chance your ' + wk + ' goalies play fewer than ' + (E.RULES.goalieMinGP || 2) + ' games, which loses ' + esc(E.gMinLabel()) + ': ' + (g.length ? 'start ' + names(g, 2) + ' (' + U.pct(chk.gFailOpt) + ')' : 'a goalie pickup is the way to cut it') + '.', g.length ? hub('week') : '#/pickup', g.length ? 'tj-lineup' : null);
+          var risk = '<b>' + U.pct(chk.gFailSet) + '</b> chance your ' + wk + ' goalies play fewer than ' + (E.RULES.goalieMinGP || 2) + ' games, which loses ' + esc(E.gMinLabel()), lvl = chk.gFailSet > 0.3 ? 'bad' : 'warn';
+          // the goalie who cuts it is one of the changes just listed: one thing to do, so one line
+          var same = g.length ? items.filter(function (x) { return x.sec === 'tj-lineup' && swap && x.html.indexOf(swap) >= 0; })[0] : null;
+          if (same) { same.html += ' As set there is a ' + risk + ' (' + U.pct(chk.gFailOpt) + ' with ' + names(g, 2) + ').'; if (same.lvl !== 'bad') same.lvl = lvl; }
+          else add(25, 'gmin', lvl, 'net', risk + ': ' + (g.length ? 'start ' + names(g, 2) + ' (' + U.pct(chk.gFailOpt) + ')' : 'a goalie pickup is the way to cut it') + '.', g.length ? hub('week') : '#/pickup', g.length ? 'tj-lineup' : null);
         }
         tonight(team, wi, now, ros).forEach(function (h) { add(5, 'goalie', 'warn', 'net', h, hub('week'), 'tj-lineup'); });
       }

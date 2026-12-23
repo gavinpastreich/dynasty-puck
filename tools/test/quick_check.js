@@ -71,13 +71,14 @@ PARTS.needs = async (open) => {
         names.forEach((s) => { if (T.indexOf(s) < 0) out.bad.push(x.k + ': ' + s + ' is not on ' + (x.sec || x.href)); });
         const money = x.sec === 'tj-ir' ? (tx(d).match(/\(\$[\d.]+M left\)|needs \$[\d.]+M more/g) || []).map((s) => /\$[\d.]+M/.exec(s)[0]) : [];
         money.forEach((s) => { if (T.indexOf(s) < 0) out.bad.push(x.k + ': ' + s + ' is not on the IR card'); });
-        if (x.k === 'gmin' && tx(hub.querySelector('#tj-lineup')).indexOf(/\d+%/.exec(tx(d))[0] + ' chance of fewer') < 0) out.bad.push('gmin: the lineup check has another chance');
+        const gm = /(\d+%) chance your .* goalies play fewer/.exec(tx(d)); if (gm && tx(hub.querySelector('#tj-lineup')).indexOf(gm[1] + ' chance of fewer') < 0) out.bad.push('gmin: the lineup check has another chance');
       });
       // and the other way round: what those cards flag is on the list
       const L = tx(hub.querySelector('#tj-lineup')), has = (k) => N.items.some((x) => x.k === k), all = tx(ct);
       if (/lineup is optimal/.test(L) && (has('swap') || has('waste') || has('empty'))) out.bad.push('the lineup check says optimal');
       if (!/lineup is optimal/.test(L) && /As set in Fantrax/.test(L) && !(has('swap') || has('waste') || has('empty'))) out.bad.push('the lineup check has changes, the card none');
-      if (/Goalie minimum: your set lineup/.test(L) !== has('gmin')) out.bad.push('goalie minimum on one only');
+      if (/Goalie minimum: your set lineup/.test(L) !== /goalies play fewer/.test(all)) out.bad.push('goalie minimum on one only');
+      const starts = N.items.filter((x) => /start <b>/.test(x.html)); if (starts.length > 1) out.bad.push('the lineup changes are on ' + starts.length + ' lines');
       const X = DP.irCheck(t);
       X.rows.filter((r) => r.st === 'healthy').forEach((r) => { if (all.indexOf(r.p.n) < 0) out.bad.push(r.p.n + ' healthy in IR, not on the card'); });
       if (!!X.toIR.length !== has('toir')) out.bad.push('IR moves on one only');
@@ -374,6 +375,12 @@ PARTS.jump = async (open) => {
   page = await open(PHONE, 'ROO');
   await page.goto(URL + 'standings'); await page.waitForSelector('.page-head');
   ok(await page.evaluate(() => { const i = document.querySelector('#gsearch'), r = i.getBoundingClientRect(); return /Jump/.test(i.placeholder) && r.width > 90 && r.height >= 32 && getComputedStyle(i, '::placeholder').color !== 'rgba(0, 0, 0, 0)' && parseFloat(getComputedStyle(i).fontSize) >= 16; }), 'jump: on a phone the box is labelled and big enough (no zoom on focus)');
+  // its word is whole on a narrower phone and with larger text too ("Find", or only the magnifier)
+  const vp = page.viewportSize(), words = []; for (const [w, t] of [[390, ''], [360, ''], [360, 'xl'], [320, 'xl']]) {
+    await page.setViewportSize({ width: w, height: 844 }); await page.evaluate((t) => { document.documentElement.dataset.text = t; }, t); await page.waitForTimeout(250);
+    words.push(await page.evaluate(() => { const i = document.querySelector('#gsearch'), s = getComputedStyle(i), c = document.createElement('canvas').getContext('2d'); c.font = s.fontSize + ' ' + s.fontFamily; return [i.placeholder, Math.round(i.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - c.measureText(i.placeholder).width)]; }));
+  }
+  ok(words.every((x) => !x[0] || x[1] >= -2) && words[1][0] === 'Find', 'jump: the word in the box is never cut', words); await page.evaluate(() => { delete document.documentElement.dataset.text; }); await page.setViewportSize(vp); await page.waitForTimeout(250);
   await page.tap('#gsearch'); await page.keyboard.type('makar'); await page.waitForTimeout(250);
   const g = await page.evaluate(() => { const r = document.querySelector('#gresults').getBoundingClientRect(), b = document.querySelector('#gresults button').getBoundingClientRect(); return { l: r.left, r: innerWidth - r.right, h: b.height, sw: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
   ok(g.l >= 0 && g.r >= 0 && g.h >= 44 && g.sw <= 0, 'jump: results fit a phone, rows big enough to tap', g);

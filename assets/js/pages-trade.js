@@ -151,7 +151,9 @@
     if (!ok.length) return '<p class="small"><b>Counteroffer:</b> no single extra piece from ' + esc(U.teamName(giver)) + ' makes this a gain for ' + esc(U.teamName(loser)) + '. It needs a bigger reshuffle.</p>';
     return '<p class="small"><b>Counteroffer that ' + esc(U.teamName(loser)) + ' could say yes to:</b> ' + esc(U.teamName(giver)) + ' adds ' + ok.map(function (x) {
       return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + '|' + x.c.k + '>' + loser, p: '' })) + '">' + esc(x.c.lab) + '</a> <span class="faint">(' + esc(U.teamName(loser)) + ' ' + U.sgn(x.l, 1) + ', ' + esc(U.teamName(giver)) + ' ' + U.sgn(x.g, 1) + ')</span>';
-    }).join(' · or ') + '. Numbers = what the whole deal is then worth to each team.</p>';
+    }).join(' · or ') + '. Numbers = what the whole deal is then worth to each team.' +
+      // ok[0] costs the giver least: when even that one turns the deal into a loss, the line must not read as advice
+      (ok[0].g <= -0.05 ? ' <b>But each of them makes it a loss for ' + esc(U.teamName(giver)) + '</b>: no single extra piece leaves both teams better off.' : '') + '</p>';
   }
 
   DP._counterOffer = counterOffer;   // for tools/test/check_season.js

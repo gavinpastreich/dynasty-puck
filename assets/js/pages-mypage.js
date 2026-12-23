@@ -44,7 +44,7 @@
       if (g) {
         var od = DP.liveOdds ? DP.liveOdds(t, g.opp) : null, ls = od ? E.liveScore(od) : [0, 0, E.NC], fin = !!g.sc.final;
         box.innerHTML = '<div class="mw-score">' + U.teamBadge(t) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(g.opp) + '<span class="small muted">Week ' + g.n + (fin ? ' final' : ' so far') + ' vs ' + esc(U.teamName(g.opp)) + (ls[2] ? ' · ' + ls[2] + ' tied' : '') + '</span></div>' +
-          (od && !fin ? '<div class="yw-bar"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><p class="small muted" style="margin:4px 0">' + U.odds(od.win, 0, DP.liveOver(od)) + ' to win the week · ' + U.pct(od.tie) + ' tie</p>' : '') + (od ? catChips(od) : '');
+          (od && !fin ? '<div class="yw-bar"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><p class="small muted" style="margin:4px 0">' + DP.oddsText(t, g.opp, od, true) + (DP.liveOver(od) ? '' : ' · ' + U.pct(od.tie) + ' tie') + '</p>' : '') + (od ? catChips(od) : '');
         return;
       }
       W.next.render(box, o, t);
@@ -74,7 +74,7 @@
       var E = E0(), sc = DP.league.score; if (!sc || !sc.week || !sc.teams) { box.innerHTML = '<p class="small muted">No week in progress.</p>'; return; }
       box.innerHTML = (sc.est ? '<p class="small">' + U.scEst(sc) + '</p>' : '') + list(DP.E.weekGames(sc.week).map(function (m) {
         var od = DP.liveOdds ? DP.liveOdds(m[1], m[2]) : null, ls = od ? E.liveScore(od) : [0, 0, 0];
-        return li(U.teamChip(m[1], { link: 1 }) + ' <b class="num">' + ls[0] + '–' + ls[1] + '</b> ' + U.teamChip(m[2], { link: 1 }), od && !sc.final ? esc(U.teamAbbr(od.win >= od.loss ? m[1] : m[2])) + ' ' + U.odds(Math.max(od.win, od.loss), 0, DP.liveOver(od)) : sc.final ? 'final' : '', (m[1] === DP.state.team || m[2] === DP.state.team) ? 'mine' : '');
+        return li(U.teamChip(m[1], { link: 1 }) + ' <b class="num">' + ls[0] + '–' + ls[1] + '</b> ' + U.teamChip(m[2], { link: 1 }), od && !sc.final ? (DP.liveOver(od) ? 'over' : esc(U.teamAbbr(od.win >= od.loss ? m[1] : m[2])) + ' ' + U.odds(Math.max(od.win, od.loss))) : sc.final ? 'final' : '', (m[1] === DP.state.team || m[2] === DP.state.team) ? 'mine' : '');
       }));
     } });
   reg('lineup', { name: 'Lineup check', ic: '🔒', cat: 'week', team: 1, desc: 'Is the lineup set in Fantrax for the next lock the best one? What to change.', link: function (t) { return '#/team/' + encodeURIComponent(t); },
@@ -144,11 +144,10 @@
   reg('grades', { name: 'GM report cards', ic: '📝', cat: 'league', ns: [5, 8, 14], n: 8, desc: 'Every GM\'s letter grades: results, lineup calls, waiver wire, trades, roster value.', link: function () { return '#/grades'; },
     render: function (box, o) {
       box.innerHTML = '<p class="small muted">Loading…</p>';
-      DP.loadValues(function () { DP.loadWeeks(finished().map(function (w) { return w.n; }), function (details) {
+      DP.loadValues(function () { DP.gmWeeks(finished().map(function (w) { return w.n; }), function (G) {
         if (!alive(box)) return;
-        var G = DP.gmReport(details);
         box.innerHTML = list(G.rows.slice(0, o.n || 8).map(function (r) { return li('<span class="num faint mw-rk">' + r.rank + '</span>' + U.teamChip(r.t, { link: 1 }), DP.gradeChip(r.overall) + ' ' + DP.GRADE_KEYS.map(function (k) { return r.g[k[0]] ? DP.gradeChip(r.g[k[0]].l) : '<span class="gr gr-none">–</span>'; }).join(''), mine(r.t)); }));
-      }); });
+      }, function () { return alive(box); }); });
     } });
   reg('closest', { name: 'Closest calls', ic: '🤏', cat: 'league', ns: [3, 5, 8], n: 3, desc: 'Last week\'s categories won by the smallest margins.', link: function () { return '#/records?view=teams'; },
     render: function (box, o) { var lw = lastWeek(); box.innerHTML = lw && DP.closeCalls ? list(DP.closeCalls(lw).slice(0, o.n || 3).map(function (x) { return '<li class="small">' + DP.closeTxt(x) + '</li>'; })) : '<p class="small muted">After week 1.</p>'; } });
@@ -207,12 +206,12 @@
   reg('reportcard', { name: 'My report card', ic: '📝', cat: 'team', team: 1, desc: 'Your GM grades and the notes behind them.', link: function () { return '#/grades'; },
     render: function (box, o, t) {
       box.innerHTML = '<p class="small muted">Loading…</p>';
-      DP.loadValues(function () { DP.loadWeeks(finished().map(function (w) { return w.n; }), function (details) {
+      DP.loadValues(function () { DP.gmWeeks(finished().map(function (w) { return w.n; }), function (G) {
         if (!alive(box)) return;
-        var G = DP.gmReport(details), r = G.by[t]; if (!r) return;
+        var r = G.by[t]; if (!r) return;
         box.innerHTML = '<p>' + DP.gradeChip(r.overall) + ' <span class="small muted">' + U.ord(r.rank) + ' of ' + G.rows.length + '</span></p><div class="grrow">' + DP.GRADE_KEYS.map(function (k) { return '<div class="grcell"><span class="small muted">' + k[2] + ' ' + esc(k[1]) + '</span>' + (r.g[k[0]] ? DP.gradeChip(r.g[k[0]].l) : '–') + '</div>'; }).join('') + '</div>' +
           (r.notes.length ? '<ul class="small grnotes">' + r.notes.slice(0, 4).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '');
-      }); });
+      }, function () { return alive(box); }); });
     } });
   reg('cap', { name: 'Cap space', ic: '💰', cat: 'team', team: 1, desc: 'Cap space this season and the next two (traded cap and IR relief included).', link: function () { return '#/cap'; },
     render: function (box, o, t) {

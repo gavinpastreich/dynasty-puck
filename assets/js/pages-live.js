@@ -34,6 +34,14 @@
   };
   // nobody in this matchup has a game left this week: the score is the result
   DP.liveOver = function (o) { return !!o && (o.final || !!(o.left && o.left[0].sk <= 0 && o.left[1].sk <= 0 && o.left[0].g <= 0 && o.left[1].g <= 0)); };
+  // the favourite of a live matchup and the chance, in words; once nobody has a game left, who won ("100% to win" read as a
+  // forecast). me: said to that team ("62% to win the week")
+  DP.oddsText = function (a, b, o, me) {
+    var over = DP.liveOver(o), t = o.win >= o.loss ? a : b;
+    if (over && o.tie > 0.5) return me ? 'The week ended level' : 'ended level';
+    if (me) return over ? (o.win > o.loss ? 'You won the week' : 'You lost the week') : U.odds(o.win) + ' to win the week';
+    return over ? U.teamName(t) + ' won' : U.teamName(t) + ' ' + U.odds(Math.max(o.win, o.loss)) + ' to win';
+  };
   DP.liveOdds = function (a, b) {
     var sc = DP.league.score, E = DP.E, k = oddsKey(a, b, sc);
     if (!sc || !sc.teams) return null;
@@ -163,8 +171,8 @@
       U.qs('#lv-img', el).addEventListener('click', function () {
         var hw = H.weeks.filter(function (x) { return x.n === sel.n; })[0];
         var games = sel.cur ? DP.E.weekGames(sel.n).map(function (m) {
-          var od = DP.liveOdds(m[1], m[2]), ls = od ? E.liveScore(od) : [0, 0, E.NC], fav = od && od.win >= od.loss;
-          return { kind: 'game', a: m[1], b: m[2], sa: ls[0], sb: ls[1], win: ls[0] > ls[1] ? m[1] : ls[1] > ls[0] ? m[2] : null, note: [ls[2] ? ls[2] + ' tied' : '', od && !sc.final ? U.teamName(fav ? m[1] : m[2]) + ' ' + U.odds(fav ? od.win : od.loss, 0, DP.liveOver(od)) + ' to win' : ''].filter(Boolean).join(' · ') };
+          var od = DP.liveOdds(m[1], m[2]), ls = od ? E.liveScore(od) : [0, 0, E.NC];
+          return { kind: 'game', a: m[1], b: m[2], sa: ls[0], sb: ls[1], win: ls[0] > ls[1] ? m[1] : ls[1] > ls[0] ? m[2] : null, note: [ls[2] ? ls[2] + ' tied' : '', od && !sc.final ? DP.oddsText(m[1], m[2], od) : ''].filter(Boolean).join(' · ') };
         }) : (hw ? DP.weekResults(hw) : []).map(function (g) { return { kind: 'game', a: g.a, b: g.b, sa: g.sa.W, sb: g.sb.W, win: g.win || (g.sa.W > g.sb.W ? g.a : g.sb.W > g.sa.W ? g.b : null), note: g.sa.T ? g.sa.T + ' tied' : '' }; });
         var fin = !sel.cur || sel.final;
         DP.shareCard({ title: weekLabel(w) + (fin ? ' final' : ' so far'), sub: dateRange(w.start, w.end) + (fin ? '' : ' · categories each side leads now'), rows: games }, 'dynasty-puck-week-' + sel.n + (fin ? '-final' : '-live') + '.png');
@@ -243,7 +251,7 @@
     var L = sc.live, nPre = L ? L.games.filter(function (g) { return g.st === 'pre'; }).length : 0, nLive = feed.nWas(), stale = nLive && !feed.fresh();
     var h = (sc.est ? '<div class="callout warn small">' + ui.icon('alert') + ' <b>Estimated lineups.</b> ' + esc(U.scEstText(sc)) + '</div>' : '') + '<div class="callout small"><b>' + esc(weekLabel(w)) + '</b> (' + esc(dateRange(w.start, w.end)) + ')' +
       (sc.final ? ' · <b>final</b>' : (sc.to ? ' · finished days through <b>' + esc(U.date(new Date(sc.to + 'T12:00:00Z'))) + '</b> are exact' : '') +
-        (L ? ' · ' + esc(U.date(new Date(L.date + 'T12:00:00Z'))) + ': ' + (nLive ? '<b>' + nLive + ' game' + (nLive > 1 ? 's' : '') + (stale ? ' in progress at the last update, ' + esc(ago(sc.asOf)) : ' in progress') + '</b>' : '') + (nLive && nPre ? ', ' : '') + (nPre ? nPre + ' still to start' : '') + (!nLive && !nPre ? 'all games final' : '') + ' (counted from the NHL live feeds)' : '')) +
+        (L ? ' · ' + esc(U.date(new Date(L.date + 'T12:00:00Z'))) + ': ' + (nLive ? '<b>' + nLive + ' game' + (nLive > 1 ? 's' : '') + (stale ? ' in progress at the last update, ' + esc(ago(sc.asOf)) : ' in progress') + '</b>' : '') + (nLive && nPre ? ', ' : '') + (nPre ? nPre + (nLive ? '' : ' game' + (nPre > 1 ? 's' : '')) + ' still to start' : '') + (!nLive && !nPre ? 'all games final' : '') + ' (counted from the NHL live feeds)' : '')) +
       (sc.test ? ' · <b class="bad">TEST DATA</b>' : '') + '.' +
       (L && !sc.final && L.corOk === false && nLive ? ' <b>Cor for tonight\'s games in progress isn\'t all in yet</b>: the NHL\'s record of who was on the ice can trail the play-by-play during a game, so Cor can trail the other categories.' : '') +
       '<details class="fine"><summary>How Cor is counted</summary><p>From the NHL play-by-play: on-ice shot attempts for minus against at 5-on-5 and with a goalie pulled, which lands within 7-8 attempts a season per player of Fantrax\'s own count (tested on 2025-26)' + (L && !sc.final ? ', the same way for games still being played' : '') + '.</p></details></div>';
@@ -260,7 +268,7 @@
     var E = DP.E, o = DP.liveOdds(a, b), sNow = E.liveScore(o), key = a + '|' + b, id = 'l' + key.replace(/[^A-Za-z0-9]/g, '_');
     var onA = playing(a, sc), onB = playing(b, sc), fin = !!sc.final;
     var badge = fin ? (sNow[0] === sNow[1] ? '<span class="u-right badge warn"' + poTie(sc.week) + '>Final: tied' + (sc.week > E.REG_WEEKS ? ', ' + esc(U.teamName(DP.poThrough(a, b, sc.week) || a)) + ' through' : '') + '</span>' : '<span class="u-right badge good">Final: ' + esc(U.teamName(sNow[0] > sNow[1] ? a : b)) + ' won</span>')
-      : '<span class="badge ' + (Math.abs(o.win - o.loss) < 0.2 ? 'warn' : 'good') + '" style="margin-left:auto">' + esc(U.teamName(o.win >= o.loss ? a : b)) + ' ' + U.odds(Math.max(o.win, o.loss), 0, DP.liveOver(o)) + ' to win</span>';
+      : '<span class="badge ' + (Math.abs(o.win - o.loss) < 0.2 ? 'warn' : 'good') + '" style="margin-left:auto">' + esc(DP.oddsText(a, b, o)) + '</span>';
     var h = '<div class="u-mb card lv-card' + (a === me || b === me ? ' mine-card' : '') + '">' + title(a, b, sNow[0], sNow[1], sNow[2], badge);
     // "now" only while the feed is fresh (eighth HQ usability test: "On the ice now" under "Not live · 7 h ago")
     if (onA || onB) h += '<p class="u-mt0 u-mbs small"><span class="' + (feed.fresh() ? 'bad' : 'faint') + '">●</span> ' + (feed.fresh() ? 'On the ice now' : 'On the ice at the last update' + (sc.asOf ? ', ' + esc(ago(sc.asOf)) : '')) + ': ' + esc(U.teamName(a)) + ' ' + onA + ', ' + esc(U.teamName(b)) + ' ' + onB + ' players.</p>';
@@ -328,7 +336,8 @@
       sk.map(function (x) { return '<tr><td>' + ui.plink(x[0]) + dot(x[0]) + '</td>' + x[1].map(function (v) { return '<td class="num">' + U.fmt(v, 0) + '</td>'; }).join('') + '</tr>'; }).join('') +
       '</tbody></table></div>' + (gk.length ? '<div class="tbl-wrap"><table class="t small"><thead><tr><th>Goalie</th><th class="num">GP</th><th class="num">W</th><th class="num">GA</th><th class="num">SA</th><th class="num">SHO</th><th class="num">Min</th></tr></thead><tbody>' +
       gk.map(function (x) { return '<tr><td>' + ui.plink(x[0]) + dot(x[0]) + '</td>' + x[1].map(function (v) { return '<td class="num">' + U.fmt(v, 0) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' : '') +
-      (idle.length ? '<p class="small muted">In the lineup, no NHL game played yet: ' + idle.map(function (p) { return ui.plink(p) + dot(p); }).join(', ') + '.</p>' : '');
+      // (no red dot: when his NHL team is on the ice, he isn't)
+      (idle.length ? '<p class="small muted">In the lineup, no NHL game played yet: ' + idle.map(function (p) { return ui.plink(p) + ui.injBadge(p); }).join(', ') + '.</p>' : '');
   }
 
   // ------------------------------------------------------------ finished weeks

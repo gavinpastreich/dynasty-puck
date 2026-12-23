@@ -346,6 +346,7 @@
   };
   // this week's stakes: each matchup of the first unplayed week, with both teams' playoff and title odds if they win or
   // lose it (the result set either way in every simulated season, as the Scenario Builder and the Draft Race do) and the chance to win it (live odds while the week is being played)
+  DP.overText = function (pw, tie) { return tie > 0.5 ? 'level' : pw > 0.5 ? 'won' : 'lost'; };   // a week nobody has a game left in (DP.liveOver)
   DP.stakes = function (sim, week) {
     var by = {}; sim.forEach(function (r) { by[r.t] = r; });
     var any = sim.filter(function (r) { return r.stakes; })[0]; if (!any) return null;
@@ -356,7 +357,7 @@
       var x = by[t][key]; if (!x) return null;
       // the plain chance to win, as Live and the Dashboard show it (a tie is neither; fourth HQ usability test)
       var pw = live && o ? (k === 0 ? o.win : o.loss) : x.pW;
-      return { t: t, pw: pw, po: by[t].po, poLive: live && o ? DP.liveMix(x, by[t].po, pw, k === 0 ? o.loss : o.win, o.tie) : null, poW: x.poW, poL: x.poL, sw: x.poW - x.poL, chW: x.chW, chL: x.chL };
+      return { t: t, pw: pw, over: live && DP.liveOver(o) ? DP.overText(pw, o.tie) : null, po: by[t].po, poLive: live && o ? DP.liveMix(x, by[t].po, pw, k === 0 ? o.loss : o.win, o.tie) : null, poW: x.poW, poL: x.poL, sw: x.poW - x.poL, chW: x.chW, chL: x.chL };
     };
     var games = DP.E.weekGames(n).map(function (m) {
       var o = live ? DP.liveOdds(m[1], m[2]) : null, A = side(m[1], o, 0), B = side(m[2], o, 1);
@@ -631,7 +632,7 @@
       var prev = tr.seen ? Date.parse(tr.prev) : NaN;
       return (isNaN(prev) ? tr.date > dlDay : prev >= +dl) && U.moveDay(tr) <= endDay;
     }) : [];
-    var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.map(function (t) { return { t: t, c: E.lineupCheck(t, wi) }; });
+    var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.map(function (t) { return { t: t, c: DP.lineupChk(t, wi) }; });
     return { teams: teams, lim: lim, gmiss: gmiss, irHealthy: irHealthy, grads: grads, soon: soon, gradBad: gradBad, gradLog: !!G, late: late, lineups: lineups, wi: wi, asOf: asOf, minGP: minGP };
   };
   // what the commissioner has to act on this week, worst first: { lv: 2 against a rule, 1 to look at, 0 to know, t: html,
@@ -878,10 +879,10 @@
     }).filter(Boolean);
     var po = (W.playoffs || []).filter(function (x) { return x.d === today && !(x.a && x.b) && (!news || now - etDate(x) < 3 * 36e5); });
     var pts = mine.map(function (r) { var t = DP.wjcLine(r.p); return t && !t.G ? t.pts : 0; }).reduce(function (a, b) { return a + b; }, 0);
-    var tail = pts ? ' · ' + pts + ' points so far' : '';
+    var tail = pts ? ' · ' + pts + ' point' + (pts === 1 ? '' : 's') + ' so far' : '';
     if (news) tail = '';
     if (g.length) return ['', '🌍', (news ? news + '. Today: ' + g.slice(0, 2).join(' · ') + (g.length > 2 ? ' and ' + (g.length - 2) + ' more' : '') : 'World Juniors today: ' + g.join(' · ')) + tail, '#/wjc'];
-    if (po.length) return ['', '🌍', (news ? news + '. Today: ' : 'World Juniors today: ') + esc(po.map(function (x) { return x.g.replace(/ \d+$/, 's'); }).filter(function (x, i, A) { return A.indexOf(x) === i; }).join(', ')) + (mine.length && !news ? ' · ' + mine.length + ' of your prospects were on a roster' : '') + tail, '#/wjc'];
+    if (po.length) return ['', '🌍', (news ? news + '. Today: ' : 'World Juniors today: ') + esc(po.map(function (x) { return x.g.replace(/ \d+$/, 's'); }).filter(function (x, i, A) { return A.indexOf(x) === i; }).join(', ')) + (mine.length && !news ? ' · ' + mine.length + ' of your prospects ' + (mine.length === 1 ? 'was' : 'were') + ' on a roster' : '') + tail, '#/wjc'];
     if (news) return ['', '🌍', news + (left.length < all.length ? '' : '. No games for yours today'), '#/wjc'];
     return ['', '🌍', 'World Juniors: ' + mine.length + ' of your prospects on a roster (' + names(mine, 4) + '), no games for them today' + tail, '#/wjc'];
   };

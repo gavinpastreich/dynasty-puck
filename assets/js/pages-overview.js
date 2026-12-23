@@ -152,7 +152,7 @@
     if (wi === null) return '<p class="muted small">No lineup locks left this season.</p>';
     var S0 = DP.poStatus ? DP.poStatus(team) : null;
     if (S0 && S0.out) return '<p class="muted small">No lineups left to set: ' + esc(U.teamName(team)) + ' ' + esc(S0.text) + '.</p>';
-    var chk = E.lineupCheck(team, wi), w = E.weeks[wi], lab = w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n;
+    var chk = DP.lineupChk(team, wi), w = E.weeks[wi], lab = w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n;
     var head = '<b>' + lab + '</b> ' + esc(DP.lockText(wi)) + (chk && chk.opp ? ' · vs ' + esc(U.teamName(chk.opp)) : '');
     if (!chk) return compact ? '' : '<p class="small">' + head + '</p><p class="small muted">No Fantrax lineup found for this team yet (no players in Active slots).</p>';
     var gap = chk.eOpt - chk.eSet, fine = gap < 0.05 && !chk.hurt.length && !chk.dead.length;
@@ -252,8 +252,7 @@
       var wkT = function (n) { var s = DP.weekName(n - 1); return s.charAt(0).toUpperCase() + s.slice(1); };   // "Week 14", "Playoffs round 1"
       var oddsLater = [], yOdds = null, stakesLine = function () {};
       var mpText = function (g, lv) {   // the mini-board line under a matchup: categories tied, the favourite's odds
-        var x = lv ? lv.ls : [0, 0, E.NC], fav = lv && lv.od && lv.od.win >= lv.od.loss;
-        var odds = lv && lv.od && !sc.final ? esc(U.teamName(fav ? g[1] : g[2])) + ' ' + U.odds(fav ? lv.od.win : lv.od.loss, 0, DP.liveOver(lv.od)) + ' to win' : '';
+        var x = lv ? lv.ls : [0, 0, E.NC], odds = lv && lv.od && !sc.final ? esc(DP.oddsText(g[1], g[2], lv.od)) : '';
         return [x[2] ? x[2] + ' tied' : '', odds].filter(Boolean).join(' · ') + '&nbsp;';
       };
       var liveOf = function (a, b) { var nw = DP.liveNow ? DP.liveNow(a, b) : null; return nw ? { od: nw.win === undefined ? null : nw, ls: E.liveScore(nw) } : null; };
@@ -278,7 +277,7 @@
           var live = '';
           if (lg && DP.liveOdds) {
             var lo = lg[1] === me ? lg[2] : lg[1], lv = liveOf(me, lo), od = lv && lv.od, ls = lv ? lv.ls : [0, 0, E.NC], nLv = DP.scoreFeed ? DP.scoreFeed.nLive() : 0;
-            yOdds = function (od) { return od && !sc.final ? '<div class="yw-bar" title="Chance to win the week (the rest of it simulated)"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><div class="small muted">' + U.odds(od.win, 0, DP.liveOver(od)) + ' to win the week</div>' + gmLine(sc, me) : ''; };
+            yOdds = function (od) { return od && !sc.final ? '<div class="yw-bar" title="Chance to win the week (the rest of it simulated)"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><div class="small muted">' + DP.oddsText(me, lo, od, true) + '</div>' + gmLine(sc, me) : ''; };
             if (lv && !od && !sc.final) oddsLater.push({ a: me, b: lo, hero: 1 });
             live = '<a class="yw-live" href="#/live"><div class="yw-k">' + (nLv ? '<span class="badge bad"><span class="livedot" aria-hidden="true"></span> LIVE</span> ' : '') + wkT(sc.week) + (sc.final ? ' final' : ' so far') + U.scEst(sc) + '</div>' +
               '<div class="yw-score">' + U.teamBadge(me) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(lo) + '</div>' +
@@ -287,7 +286,7 @@
               '<div class="yw-flow" data-ywf="' + sc.week + '|' + esc(me) + '|' + esc(lo) + '"></div><div class="small" data-stakes></div></a>';
           }
           // next lock + to-do list
-          var chk = needs || wiL === null ? null : E.lineupCheck(me, wiL), todo = [];
+          var chk = needs || wiL === null ? null : DP.lineupChk(me, wiL), todo = [];
           if (wiL !== null && !needs) {
             var wl = E.weeks[wiL], wlab = wl.po ? 'Playoffs round ' + wl.po : 'Week ' + wl.n;
             if (!chk) todo.push(['warn', '🔒', 'No Fantrax lineup found for ' + wlab + ' yet.', '#/team/' + encodeURIComponent(me)]);
@@ -302,10 +301,11 @@
           if (DP.irTodo && !needs) todo = todo.concat(DP.irTodo(me));
           if (DP.wjcTodo && !needs) { var wj = DP.wjcTodo(me); if (wj) todo.push(wj); }
           if (DP.calendarData && E.nowWeek() !== null && E.nowWeek() >= 0 && !(PS && !lg)) { // who plays today (Eastern date), during a fantasy week
-            var tday = E.dayIndex(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(E.now()));
+            var tdt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(E.now()), tday = E.dayIndex(tdt);
+            var tnt = sc && sc.live && sc.live.date === tdt ? sc.live.games : [], tdone = tnt.length > 0 && tnt.every(function (g) { return g.st === 'final'; });   // the night's games are over: nobody has one still to come
             var cal = DP.calendarData(me, E.nowWeek()), di = cal ? cal.days.indexOf(tday) : -1, st = di >= 0 ? cal.perDay[di] : 0;   // skaters, as the calendar counts them
             var stw = cal && cal.set ? 'starting skaters' : 'projected starting skaters';
-            if (di >= 0) todo.push(['', '🌙', 'Today: ' + (st ? st + ' of your ' + stw + (st === 1 ? ' has' : ' have') + ' a game' : 'none of your ' + stw + ' has a game'), U.hash('calendar', null, { w: E.nowWeek() + 1 })]);   // this week (the calendar alone opens on the week being planned)
+            if (di >= 0 && !tdone) todo.push(['', '🌙', 'Today: ' + (st ? st + ' of your ' + stw + (st === 1 ? ' has' : ' have') + ' a game' : 'none of your ' + stw + ' has a game'), U.hash('calendar', null, { w: E.nowWeek() + 1 })]);   // this week (the calendar alone opens on the week being planned)
           }
           if (DP.pickupData && wiL !== null && E.opponent(me, wiL)) { // the best free-agent add for the next lock, when it really helps
             var pk = DP.pickupData(me, wiL, 40), top = pk && pk.rows[0];
@@ -534,7 +534,7 @@
         }
       };
       function lineup(wi) {
-        var agg = E.baseline[t][wi], lu = agg.lu;
+        var chk = wi === E.lockWeek() ? DP.lineupChk(t, wi) : null, agg = chk ? chk.opt : E.baseline[t][wi], lu = agg.lu;   // the next lock: the lineup the check above suggests
         var slot = function (x) { var g = E.games(x.p, wi); return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + DP.fsTag(x.p) + ' ' + (x.p.ct === 'MNR' ? ui.pill('MNR') : '') + '<span class="gms" title="NHL games this week × availability">' + (g.N || 0) + 'G</span>' + DP.avTag(x.p, wi) + DP.oppTag(x.p, g) + '</div>'; };
         var starters = {}; lu.F.concat(lu.D, lu.G, lu.bench).forEach(function (x) { starters[x.p.id] = 1; });
         var rest = ros.filter(function (p) { return !starters[p.id]; });

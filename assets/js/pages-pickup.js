@@ -34,8 +34,9 @@
   // a team's week with a free agent on the roster (or p left out: without one), two ways: big = the best lineup, which may
   // also call up the team's own players from a Minors or IR slot, and small = the best one from Active + Bench and him, when
   // big calls anybody up. small is the one to set when it gets as much against B, their lineup (within half of the last digit
-  // shown): fewer players have to go. The optimizer picks by weekly value, so a call-up can be worth nothing against this
-  // opponent, or less (E.lineupCheck does the same with its `stay`). The one choice for the Pickup Planner and for the way from
+  // shown), or when the call-ups are worth no more than a wash and somebody has to go for them (DP.WASH, as in the lineup
+  // check, DP.lineupChk): fewer players have to go. The optimizer picks by weekly value, so a call-up can be worth nothing
+  // against this opponent, or less. The one choice for the Pickup Planner and for the way from
   // it into Try a lineup. -> { small: chosen?, A: that lineup, K: the same with the categories given up (punt) weighing nothing,
   // e: what it can expect in the others, and both ways as ways.big / ways.small (small null when nobody is called up) }
   DP.PICKUP_SAME = 0.005;
@@ -46,8 +47,9 @@
       var week = function () { return E.teamWeek(ros, wi, o); }, A = week(), K = P ? E.withWeights(DP.mycats.zero(punt), week) : A, Q = E.matchupProbs(K, B);
       return { A: A, K: K, Q: Q, e: P ? DP.mycats.kept(Q.map(function (x) { return x.w + x.t / 2; }), punt) : expCats(Q) };
     };
-    var up = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).some(function (x) { return off[x.p.id]; }); };
-    var big = way({ injuries: true }), small = up(big.A) || (P && up(big.K)) ? way({ injuries: true, exclude: off }) : null, s = !!small && small.e >= big.e - DP.PICKUP_SAME, w = s ? small : big;
+    var up = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).filter(function (x) { return off[x.p.id]; }).length; };
+    var big = way({ injuries: true }), small = up(big.A) || (P && up(big.K)) ? way({ injuries: true, exclude: off }) : null, full = ros.length - Object.keys(off).length + up(big.A) > E.rosterLimit();
+    var s = !!small && small.e >= big.e - (full ? DP.WASH : DP.PICKUP_SAME), w = s ? small : big;
     return { small: s, A: w.A, K: w.K, Q: w.Q, e: w.e, ways: { big: big, small: small } };
   };
 
@@ -66,8 +68,7 @@
   DP.pickupData = function (me, wi, n) {
     var E = DP.E, punt = DP.mycats ? DP.mycats.on(me) : [], opp = E.opponent(me, wi); if (!opp) return null;
     var oppSet = E.setLineupIds(opp), B = oppSet ? E.teamWeek(E.rosters[opp], wi, { only: oppSet, injuries: true }) : E.teamWeek(E.rosters[opp], wi, { injuries: true });
-    var A0 = E.teamWeek(E.rosters[me], wi, { injuries: true }), e0 = expCats(E.matchupProbs(A0, B));
-    var W0 = DP.pickupWeek(me, wi, null, B, punt), start = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p; }); };   // the week to compare with
+    var W0 = DP.pickupWeek(me, wi, null, B, punt), A0 = W0.A, e0 = expCats(E.matchupProbs(A0, B)), start = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p; }); };   // the week to compare with
     // a roster spot, cheapest first: the Team Hub's list (E.roomMoves): an injured player to IR (the weekly injury rule,
     // E.injuredOut: this page had its own status-only test, so a day-to-day / week-to-week listing was a drop here and an
     // IR move there. Tenth data audit), an MNR player who hasn't graduated to a Minors slot, then the active-roster
@@ -121,7 +122,7 @@
         var alt = top.alt, one = function (n) { return n ? (n > 1 ? n + ' players have' : 'one player has') + ' to go' : 'nobody has to go'; }, cats = function (g, w) { return '<b class="nw">' + U.sgn(g, 2) + '</b>' + (w ? ' expected categories' : ''); }, other = '';
         if (alt && !top.small && alt.gain < -0.005) other = '<b>If you do only one of the two, call up ' + ups + '</b>: that does more for this week than bringing in ' + nmT + '.';   // (the lineup now, against only him in it)
         else if (alt && !top.small) other = '<b>Or bring in only ' + nmT + '</b>, and leave ' + ups + ' where ' + (R.up.length > 1 ? 'they are' : 'he is') + ': ' + cats(alt.gain, 1) + ' instead of ' + cats(top.gain) + ', ' + (alt.R.over === R.over ? '' : one(alt.R.over) + ' instead of ' + R.over + ', ') + 'and ' + U.m(alt.room) + ' of cap space after it.';
-        else if (alt) other = 'Calling up ' + and(alt.R.up.map(function (p) { return esc(p.n); })) + ' as well gets ' + (U.sgn(alt.gain, 2) === U.sgn(top.gain, 2) ? 'no more (' + cats(top.gain, 1) + ' either way)' : 'less: ' + cats(alt.gain, 1) + ' instead of ' + cats(top.gain)) + (alt.R.over > R.over ? ', and then ' + one(alt.R.over) : '') + '.';
+        else if (alt) other = 'Calling up ' + and(alt.R.up.map(function (p) { return esc(p.n); })) + ' as well gets ' + (U.sgn(alt.gain, 2) === U.sgn(top.gain, 2) ? 'no more (' + cats(top.gain, 1) + ' either way)' : (alt.gain > top.gain ? 'hardly more: ' : 'less: ') + cats(alt.gain, 1) + ' instead of ' + cats(top.gain)) + (alt.R.over > R.over ? ', and then ' + one(alt.R.over) : '') + '.';
         h += '<div class="card" id="pk-room"><h2>Making room for ' + nmT + '</h2><div class="hint">' + (R.over ? 'Your Active + Bench ' + (R.now === R.lim ? 'is full (' + R.now + ' of ' + R.lim + ')' : 'has ' + R.now + ' of ' + R.lim + (R.now > R.lim ? ', already over the limit' : '')) + (ups ? ', and the lineup with ' + nmT + ' also calls up ' + ups : '') + ', so ' + (R.over > 1 ? R.over + ' players have' : 'one player has') + ' to go.' + (R.moves.length < R.over ? ' Only ' + R.moves.length + ' of those outside that lineup can.' : R.over > 1 ? ' The first ' + R.over + ' here are the cheapest.' : '') + ' The order: IR, then a Minors slot, then the drop that costs least (his dynasty value plus any dead cap it leaves).'
             : 'Active + Bench has ' + R.now + ' of ' + R.lim + ': there is room for ' + nmT + (ups ? ', and for ' + ups + ', who' + (R.up.length > 1 ? ' are' : ' is') + ' called up in that lineup' : '') + '.') + '</div>' +
           (R.over ? '<ul class="list-plain">' + R.moves.slice(0, Math.max(4, R.over)).map(function (d) {

@@ -86,7 +86,7 @@ function install() {
   A.tables = (spec) => {
     const out = [];
     document.querySelectorAll('#main table').forEach((t) => {
-      const ths = [...t.querySelectorAll('thead tr:last-child th')], hs = ths.map((h) => A.txt(h).replace(/\s*[▾▴]\s*$/, '').replace(/ · \$[\d.]+M$/, ''));   // (the Cap page's headings carry that season's cap)
+      const ths = [...t.querySelectorAll('thead tr:last-child th')], hs = ths.map((h) => A.txt(h).replace(/\s*[▾▴]\s*$/, '').replace(/^(20\d\d-\d\d) · \$\S+M$/, '$1'));   // (the cap page's columns name the cap: "2026-27 · $104M")
       const sp = spec.find((x) => hs.includes(x[0])); if (!sp) return;
       t.querySelectorAll('tbody tr').forEach((r) => {
         const cells = [...r.cells]; if (cells.length < 2 || cells.length !== hs.length) return;

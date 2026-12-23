@@ -92,7 +92,7 @@
     return cheer.filter(function (g) { return g.a !== t && g.b !== t; }).map(function (g) {
       var d = g.poA[t] - g.poB[t], live = DP.liveOdds && DP.league.score && DP.league.score.week === g.wk + 1 && !DP.league.score.final && DP.league.score.teams ? DP.liveOdds(g.a, g.b) : null;
       var pa = live ? live.win : g.pA, pb = live ? live.loss : g.pB;
-      return { a: g.a, b: g.b, want: d >= 0 ? g.a : g.b, over: d >= 0 ? g.b : g.a, d: Math.abs(d), pw: d >= 0 ? pa : pb, live: !!live, hi: d >= 0 ? g.poA[t] : g.poB[t], lo: d >= 0 ? g.poB[t] : g.poA[t] };
+      return { a: g.a, b: g.b, want: d >= 0 ? g.a : g.b, over: d >= 0 ? g.b : g.a, d: Math.abs(d), pw: d >= 0 ? pa : pb, live: !!live, done: DP.liveOver(live) ? DP.overText(d >= 0 ? pa : pb, live.tie) : null, hi: d >= 0 ? g.poA[t] : g.poB[t], lo: d >= 0 ? g.poB[t] : g.poA[t] };
     }).sort(function (x, y) { return y.d - x.d; });
   };
   var CH = null;
@@ -166,7 +166,7 @@
               { k: 'gap', ph: 1, l: 'To the line', cls: 'num', v: function (r) { return r.gap; }, f: function (r) { return r.gap === null ? '–' : r.in ? '<span class="good">' + U.fmt(Math.max(0, r.gap), 1) + ' clear</span>' : r.gap === 0 ? 'level' : '<span class="bad">' + U.fmt(-r.gap, 1) + ' back</span>'; }, title: 'Points clear of the best team outside, or behind the last team inside' },
               { k: 'po', ph: 1, l: 'Playoffs', cls: 'num', v: function (r) { return by[r.t].po; }, f: function (r) { return '<b>' + DP.poPct(by[r.t].po) + '</b>'; } }
             ].concat(od ? [{ k: 'tr', l: DP.valueWin ? 'Odds, ' + DP.valueWin(2) : 'Trend', cls: 'num', v: function (r) { return tr(r.t); }, f: function (r) { var d = tr(r.t); return d === null ? '–' : Math.abs(d) < 0.005 ? '<span class="faint">steady</span>' : ui.delta(d * 100, 0); }, title: 'Change in playoff odds, in points' }] : [], [
-              { k: 'opp', l: 'Week ' + wk, v: function (r) { return opp[r.t] ? U.teamName(opp[r.t]) : ''; }, f: function (r) { return opp[r.t] ? U.teamChip(opp[r.t], { link: 1 }) + (st[r.t] ? ' <span class="small muted">' + U.odds(st[r.t].pw) + ' to win</span>' : '') : '–'; }, cls: 'nowrap' }
+              { k: 'opp', l: 'Week ' + wk, v: function (r) { return opp[r.t] ? U.teamName(opp[r.t]) : ''; }, f: function (r) { var x = st[r.t], c = opp[r.t] ? U.teamChip(opp[r.t], { link: 1 }) : ''; return !c ? '–' : x && x.over ? '<span class="small muted">' + { won: 'beat', lost: 'lost to', level: 'level with' }[x.over] + '</span> ' + c : c + (x ? ' <span class="small muted">' + U.odds(x.pw) + ' to win</span>' : ''); }, cls: 'nowrap' }
             ])
           });
         };
@@ -183,7 +183,7 @@
           }
           box.innerHTML = head + (rows.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Cheer for</th><th class="num" title="Your playoff odds if they win minus if they lose, in points">Worth</th><th class="fxc-ph">Against</th><th class="num po-od">Your odds: win / lose</th><th class="num">Chance they win</th></tr></thead><tbody>' + rows.map(function (r) {
             var none = r.d < 0.005;
-            return '<tr' + (r.d < 0.01 ? ' class="faint"' : '') + '><td>' + U.teamChip(r.want, { link: 1, b: 1 }) + '<div class="ph-only small muted po-over">over ' + esc(U.teamName(r.over)) + '</div></td><td class="num nowrap">' + (none ? 'nothing' : '<b>+' + U.fmt(r.d * 100, 1) + '</b>') + '</td><td class="fxc-ph">' + U.teamChip(r.over, { link: 1 }) + '</td><td class="num">' + U.pct(r.hi) + ' / ' + U.pct(r.lo) + '</td><td class="num">' + U.pct(r.pw) + (r.live ? ' <span class="faint">live</span>' : '') + '</td></tr>';
+            return '<tr' + (r.d < 0.01 ? ' class="faint"' : '') + '><td>' + U.teamChip(r.want, { link: 1, b: 1 }) + '<div class="ph-only small muted po-over">over ' + esc(U.teamName(r.over)) + '</div></td><td class="num nowrap">' + (none ? 'nothing' : '<b>+' + U.fmt(r.d * 100, 1) + '</b>') + '</td><td class="fxc-ph">' + U.teamChip(r.over, { link: 1 }) + '</td><td class="num">' + U.pct(r.hi) + ' / ' + U.pct(r.lo) + '</td><td class="num">' + (r.done ? '<b>' + r.done + '</b>' : U.pct(r.pw) + (r.live ? ' <span class="faint">live</span>' : '')) + '</td></tr>';
           }).join('') + '</tbody></table></div><p class="small muted">Each matchup is re-decided both ways in ' + N.toLocaleString('en-US') + ' simulated seasons with everything else the same. Differences under about half a point are noise.' + (rows[0] && rows[0].live ? ' "Live" is the chance with this week\'s score so far; the odds play the week from the nightly projection.' : '') + '</p>' : '');
         });
       });

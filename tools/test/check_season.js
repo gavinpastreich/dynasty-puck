@@ -187,6 +187,34 @@ if (lw !== null) E.teams.forEach((t) => {
   ok(X.start.length === X.sit.length, `${t}: every start has a sit`);
 });
 
+// ---- call-ups to a full roster: the lineup check on the pages (DP.lineupChk) and the lineup to beat this opponent only make
+// them when they get more than a wash; otherwise it is the best lineup without them, and E.lineupCheck's in every other case
+if (lw !== null) (function () {
+  const full = lim, wash = DP.WASH, on = (p) => p.fs === 'A' || p.fs === 'R', starters = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id).sort().join();
+  let n = 0, few = 0;
+  const same = (t) => {
+    const ros = E.rosters[t], raw = E.lineupCheck(t, lw), c = DP.lineupChk(t, lw); if (!raw) return;
+    const off = {}; ros.forEach((p) => { if (!on(p)) off[p.id] = 1; });
+    const stay = E.teamWeek(ros, lw, { injuries: true, exclude: off }), ups = raw.start.some((x) => !on(x.p)), over = ups && raw.room, small = over && raw.eOpt - raw.room.eStay < wash;
+    n++; if (small) few++;
+    ok(E.rosters[t] === ros, `${t}: the lineup check leaves the roster as it was`);
+    ok(starters(c.opt) === starters(small ? stay : raw.opt) && near(c.eOpt, small ? raw.room.eStay : raw.eOpt) && near(c.eSet, raw.eSet), `${t}: call-ups worth ${over ? (raw.eOpt - raw.room.eStay).toFixed(3) : 'nothing to weigh'}: ${small ? 'left out' : 'as the engine has it'}`);
+    ok(!small || (!c.gradRisk.length && !c.irCap && c.start.every((x) => on(x.p))), `${t}: nobody to call up, so no graduation or cap warning`);
+    const X = DP.scoutData(t, lw); if (!X) return;
+    const up = X.T.tuned.lu.F.concat(X.T.tuned.lu.D, X.T.tuned.lu.G).filter((x) => !on(x.p)).length;
+    if (up && ros.filter(on).length + up > full) { const b = E.sum(E.matchupProbs(stay, X.B).map((x) => x.w + x.t / 2)); ok(X.T.eTuned >= b + wash - 1e-9, `${t}: the call-ups to beat ${X.opp} get ${(X.T.eTuned - b).toFixed(3)} more than nobody called up`); }
+  };
+  E.teams.forEach(same);
+  // the case the night's rosters may not have: one of the last starters in a Minors slot, the roster full
+  E.teams.some((t) => {
+    const ros = E.rosters[t], was = ros.map((p) => p.fs), sub = ros.find((p) => p.fs === 'M' && !p.r); if (!sub || !E.lineupCheck(t, lw)) return false;
+    return E.teamWeek(ros, lw, { injuries: true }).lu.F.filter((x) => x.p.fs === 'A').sort((a, b) => a.v - b.v).slice(0, 4).some((x) => {
+      try { sub.fs = 'R'; x.p.fs = 'M'; const k = few; same(t); return few > k; } finally { ros.forEach((p, i) => { p.fs = was[i]; }); }
+    });
+  });
+  ok(n >= E.teams.length && few > 0, `lineup check: ${few} time(s) the call-ups were a wash`);
+})();
+
 // ---- season strip (Team Hub) = The Weekly's standings
 const H = E.history(), fin = H.weeks.filter((w) => w.games && w.games.length);
 E.teams.forEach((t) => {
@@ -241,11 +269,13 @@ ok(CK.grads.every((x) => x.p.ct === 'MNR' && x.p.cgp >= x.p.gradThr), 'checks: g
 const pkIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
 const pkExp = (P) => E.sum(P.map((x) => x.w + x.t / 2));
 // the two ways to bring somebody in (r null: nobody): the best lineup, and the best one that calls nobody up from a Minors or
-// IR slot; the second is the one to set when it gets as much (to the second decimal: 0.005)
+// IR slot; the second is the one to set when it gets as much (to the second decimal: 0.005), or when somebody would have to go
+// for the call-ups and they are no more than a wash (DP.WASH)
 const pkWays = (t, p, B, wi) => {
   const ros = E.rosters[t], off = {}; ros.forEach((q) => { if (q.fs === 'M' || q.fs === 'IR') off[q.id] = 1; });
   const w = [{}, { exclude: off }].map((o) => { const A = E.teamWeek(p ? ros.concat([p]) : ros, wi === undefined ? lw : wi, Object.assign({ injuries: true }, o)); return { A, e: pkExp(E.matchupProbs(A, B)) }; }), ups = pkIds(w[0].A).filter((id) => off[id]).length;
-  return { big: w[0], small: ups ? w[1] : null, ups, isSmall: ups > 0 && w[1].e >= w[0].e - 0.005 };
+  const full = ros.filter((q) => q.fs === 'A' || q.fs === 'R').length + (p ? 1 : 0) + ups > lim;
+  return { big: w[0], small: ups ? w[1] : null, ups, isSmall: ups > 0 && w[1].e >= w[0].e - (full ? DP.WASH : 0.005) };
 };
 const pkRoom = (t, r, A) => {   // the same sums without the page's code
   const ros = E.rosters[t], L = pkIds(A), inn = {}; L.concat(r.p.id).forEach((id) => { inn[id] = 1; });
@@ -298,13 +328,13 @@ if (lw !== null) (function () {
     ok(pkAlt > 0, 'some free agent has a second way, without the call-ups');
   } finally { ros.forEach((p, i) => { p.fs = was[i]; }); }
 })();
-// over the next weeks both cases come up: call-ups worth their spots, and ones that get no more, where bringing in only the
+// over the next weeks both cases come up: call-ups worth their spots, and ones that get no more (or a wash), where bringing in only the
 // free agent is the one to set and the way into Try a lineup means the same lineup
 if (lw !== null) (function () {
   let small = 0, big = 0, neg = 0;
   for (let wi = lw; wi < Math.min(lw + 5, E.REG_WEEKS); wi++) E.teams.forEach((t) => {
     const X = DP.pickupData(t, wi, 20); if (!X) return;
-    X.rows.forEach((r) => { const W = pkWays(t, r.p, X.B, wi); ok(r.small === W.isSmall && !!r.alt === (W.ups > 0), `week ${wi + 1}, ${t}: ${r.p.n}: ${W.isSmall ? 'without' : 'with'} the call-ups`); if (r.small) { small++; if (r.R.over > r.alt.R.over || r.alt.gain > r.gain + 0.005 + 1e-9) neg++; } else if (r.alt) { big++; if (r.gain < r.alt.gain + 0.005) neg++; } });
+    X.rows.forEach((r) => { const W = pkWays(t, r.p, X.B, wi); ok(r.small === W.isSmall && !!r.alt === (W.ups > 0), `week ${wi + 1}, ${t}: ${r.p.n}: ${W.isSmall ? 'without' : 'with'} the call-ups`); if (r.small) { small++; if (r.R.over > r.alt.R.over || r.alt.gain > r.gain + (r.alt.R.over ? DP.WASH : 0.005) + 1e-9) neg++; } else if (r.alt) { big++; if (r.gain < r.alt.gain + (r.R.over ? DP.WASH : 0.005) - 1e-9) neg++; } });
   });
   ok(neg === 0, `${neg} pickups where the wrong way is the one to set`); console.log(`     pickups over five weeks: ${big} where the call-ups are worth it, ${small} where only the free agent should come in`);
 })();
@@ -1558,7 +1588,7 @@ if (E.actual() && !E.actual().odd) {
   // counteroffers: every piece of the giver's inside the bound is tried (only the 36 cheapest were, so real
   // counteroffers were missed and a false "none" printed). Lopsided deals: a team's best player for another's cheapest
   // useful one; the page's list must equal a brute-force search over all the giver's pieces.
-  let tried = 0, big = 0, same = 0;
+  let tried = 0, big = 0, same = 0, both = 0;
   E.teams.slice(0, 7).forEach((a, i) => {
     const b = E.teams[(i * 3 + 5) % E.teams.length]; if (a === b) return;
     const pa = E.rosters[a].filter((p) => p.r).sort((x, y) => y.DV - x.DV)[0];
@@ -1577,11 +1607,12 @@ if (E.actual() && !E.actual().odd) {
     if (cands.length > 36) big++;
     const want = cands.map((c) => { const U2 = E.tradeUse(moves.concat([{ asset: c.a, from: giver, to: loser }]), LM); return { c, l: (U2[loser] || {}).total || 0, g: (U2[giver] || {}).total || 0 }; })
       .filter((x) => x.l >= 0.3).sort((x, y) => y.g - x.g).slice(0, 3);
+    if (want.length && want[0].g <= -0.05) both++;
     const esc = DP.U.esc, got = want.every((x, j) => html.indexOf('>' + esc(x.c.lab) + '</a>') >= 0 && (j === 0 || html.indexOf('>' + esc(x.c.lab) + '</a>') > html.indexOf('>' + esc(want[j - 1].c.lab) + '</a>')));
-    if (want.length ? got : /no single extra piece/.test(html)) same++;
+    if (want.length ? got && /each of them makes it a loss for/.test(html) === want[0].g <= -0.05 : /no single extra piece from/.test(html)) same++;
     else console.log('  counteroffer differs', a, b, want.map((x) => x.c.lab).join(', '), '|', html.replace(/<[^>]+>/g, '').slice(0, 200));
   });
-  ok(tried >= 3 && same === tried, `counteroffers: the page lists the best pieces from all of the giver's assets in the bound (${same}/${tried} deals; ${big} with over 36 pieces to try)`);
+  ok(tried >= 3 && same === tried, `counteroffers: the page lists the best pieces from all of the giver's assets in the bound (${same}/${tried} deals; ${big} with over 36 pieces to try) and says when each of them is a loss for the giver`); ok(both > 0, 'counteroffers: a deal where every piece is a loss for the giver came up');
   ok(/three times what the deal is short for the losing side \(in use value\) plus 2/.test(src('assets/js/pages-about.js')), 'Rules 18 states the bound the code uses (3 x the use-value shortfall + 2)');
   // the Value Chart's floor and ceiling are valued on its lens: the model lens gives E.dvRange exactly, any lens keeps the
   // value inside its range, and on the league lens it differs from the old "model range moved by the difference"

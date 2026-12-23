@@ -154,7 +154,7 @@
   ui.injBadge = function (p) {
     if (!p.inj) return '';
     var st = p.inj[0], hold = p.inj[4], bad = /OUT|IR|Injured/i.test(st);
-    var t = (hold ? 'Contract holdout' : st) + (p.inj[1] ? ' · ' + p.inj[1] : '') + (p.inj[2] ? ' · ' + p.inj[2] : '') + ' (Daily Faceoff, ' + p.inj[3] + ')';
+    var t = (hold ? 'Contract holdout' : st) + (p.inj[1] ? ' · ' + p.inj[1] : '') + (p.inj[2] ? ' · ' + p.inj[2] : '') + ' (Daily Faceoff, ' + U.date(new Date(p.inj[3] + 'T12:00:00Z')) + ')';
     var E = DP.E, lw = E && E.injWeek ? E.lockWeek() : null, iw = lw !== null && lw !== undefined ? E.injWeek(p, lw) : null;
     if (iw) t += '. Week ' + (lw + 1) + ': players listed this way played about ' + U.fmt(iw.curve, 1) + ' of ' + iw.N + ' games; ' + U.fmt(iw.set, 1) + ' when their manager locked them in';
     return ' <span class="badge ' + (bad ? 'bad' : 'warn') + '" title="' + esc(t) + '" aria-label="' + esc(t) + '">' + (hold ? 'HOLD' : bad ? 'OUT' : 'DTD') + '</span>';
