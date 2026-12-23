@@ -195,26 +195,25 @@ class Referee:
         n = len(self.set['caps']) if self.caps_on(t) and self.set['futureCap'] == 'block' else 1
         return {k for k in range(n) if self.room(t, k) < 0}
 
-    def fits(self, t, pid, bid, skip=None):
-        """may t bid this much on him? (skip: the player himself, when t leads him already)"""
+    def books(self, t, skip=None):
+        """t's open spots, what it can pay for one more (the minimum kept for each other spot), and the room in the later seasons that bind"""
         s, left = self.set, self.left(t, skip)
+        later = range(1, len(s['caps'])) if s['futureCap'] == 'block' and self.caps_on(t) else []
+        return left, self.money(t, skip) - (s['minBid'] * (left - 1) if s['reserve'] else 0), [self.room(t, k, skip) for k in later]
+
+    def fits(self, t, pid, bid, skip=None, books=None):
+        """may t bid this much on him? (skip: the player himself, when t leads him already)"""
+        s, (left, top, later) = self.set, books or self.books(t, skip)
         if left < 1 or bid % s['unit'] or (s['maxBid'] and bid > s['maxBid']):
             return False
         p = self.pay(t, pid, bid) if pid else bid
-        if p > self.money(t, skip) - (s['minBid'] * (left - 1) if s['reserve'] else 0):
-            return False
-        if s['futureCap'] == 'block' and self.caps_on(t):
-            return all(p <= self.room(t, k, skip) for k in range(1, min(self.years(bid), len(s['caps']))))
-        return True
+        return p <= top and all(p <= x for x in later[:self.years(bid) - 1])
 
     def most(self, t, pid=None, skip=None):
         """can bid up to: the highest bid that fits"""
         s, u = self.set, self.set['unit']
-        left = self.left(t, skip)
-        if left < 1:
-            return 0
-        top = self.money(t, skip) - (s['minBid'] * (left - 1) if s['reserve'] else 0)
-        if top <= 0:
+        books = left, top, _ = self.books(t, skip)
+        if left < 1 or top <= 0:
             return 0
         top = top * 100 // max(1, 100 - s['htdPct']) + 2 if pid else top
         if s['htdPct'] >= 100 and pid:
@@ -225,11 +224,11 @@ class Referee:
         lows = sorted(set([0] + [b[0] for b in s['bands']]))
         for lo, hi in reversed(list(zip(lows, lows[1:] + [10 ** 9]))):
             a, b = -(-max(lo, 1) // u), min(hi - 1, top) // u
-            if b < a or not self.fits(t, pid, a * u, skip):
+            if b < a or not self.fits(t, pid, a * u, skip, books):
                 continue
             while a < b:
                 m = (a + b + 1) // 2
-                if self.fits(t, pid, m * u, skip):
+                if self.fits(t, pid, m * u, skip, books):
                     a = m
                 else:
                     b = m - 1
@@ -1134,8 +1133,12 @@ class Referee:
             o[t] = {'budget': self.budget(t), 'spots': self.teams[t]['spots'], 'money left': self.money(t), 'spots left': self.left(t), 'can bid up to': self.most(t)}
             if self.caps_on(t):
                 o[t]['later seasons'] = [self.room(t, k) for k in range(len(self.set['caps']))]
+            same = {}           # (it's one number for every player he isn't leading and gets no discount on)
             for l in self.lots:
-                o[t]['on ' + l.id] = self.most(t, l.pid, l if l.by == t else None)
+                k = (l.id if l.by == t else None, self.pool[l.pid].get('htd') == t)
+                if k not in same:
+                    same[k] = self.most(t, l.pid, l if l.by == t else None)
+                o[t]['on ' + l.id] = same[k]
         for s in self.sales:
             if not s['off']:
                 o['sale ' + s['id']] = {'player': s['pid'], 'to': s['by'], 'bid': s['bid'], 'pays': s['pay'], 'years': s['term'], 'at': s['at']}
