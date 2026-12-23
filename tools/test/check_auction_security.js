@@ -341,6 +341,15 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok(rf > 0 && (await call('GET', '/api/refused', so.token)).j.refused.length === 0, '... and the bids refused in it aren\'t listed under the new one (' + rf + ')');
   }
 
+  // ---- a page gone wild asks "anything new?" 3,000 times a minute from one address, then it waits. Those questions have a count
+  // of their own (a bid is never the one refused for them), and other addresses don't notice
+  {
+    const ag = new http.Agent({ keepAlive: true, maxSockets: 40 }), one = (m, p, ip) => new Promise((r) => http.request(URL0 + p, { method: m, agent: ag, headers: { 'X-Forwarded-For': ip } }, (x) => { x.resume(); x.on('end', () => r(x.statusCode)); }).on('error', () => r(0)).end());
+    const t0 = Date.now(), n = {}; let k = 0; await Promise.all(Array.from({ length: 40 }, async () => { while (k < 3010) { k++; const c = await one('POST', '/api/since', '10.9.9.9'); n[c] = (n[c] || 0) + 1; } }));
+    const bid = await one('GET', '/api/hello', '10.9.9.9'), next = await one('POST', '/api/since', '10.9.9.10'); ag.destroy();
+    ok(Date.now() - t0 > 55e3 || (n[401] === 3000 && n[429] === 10 && bid === 200 && next === 401), 'more than 3,000 questions a minute from one address wait, and nothing else does: ' + JSON.stringify([n, bid, next]));
+  }
+
   // ---- HQ's update before the opening sets every team's cap space: the history says whose moved, and by how much
   {
     const T0 = Date.now(), cap = (n) => ({ com: [n, 0], adj: [0] }), doc = setupDoc(); doc.settings.caps = [9000, 9000]; doc.teams.forEach((t) => { t.cap = cap(4000); });
