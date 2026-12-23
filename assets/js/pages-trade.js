@@ -229,9 +229,14 @@
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = DP.state.team;
       var teams = (q.t || '').split(',').filter(function (t) { return E.teams.indexOf(t) >= 0; });
+      // "Trade for" one of your own (an old link, or he has joined you since): what the button on him does now, Trade away
+      if (q.p && me && E.byId[q.p] && E.byId[q.p].gm === me) {
+        var away = U.hash('finder', null, { mode: 'give', p: q.p });
+        try { history.replaceState(history.state, '', away); setTimeout(DP.render, 0); } catch (e) { location.hash = away; } return;
+      }
       var lost = [], done = [], used = [], moves = decode(q.a, lost, done, used), asked = teams.slice();
       if (q.p && E.byId[q.p] && E.byId[q.p].gm) { // "trade for this player"
-        var tp = E.byId[q.p], mine = me && me !== tp.gm ? me : null;
+        var tp = E.byId[q.p], mine = me || null;
         teams = U.uniq([mine || E.teams.find(function (t) { return t !== tp.gm; }), tp.gm]);
         moves = [{ asset: { kind: 'player', p: tp }, from: tp.gm, to: teams[0] }];
       }
@@ -242,6 +247,9 @@
       var LS = DP.lenses(q, true), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
       var state = function (o) { return Object.assign({ t: teams.join(','), a: encode(moves), lens: lensKey }, lensKey === 'custom' ? { lam: L.lam, disc: L.disc, pick: L.pick, now: L.now } : {}, o || {}); };
       var go = function (o) { own = Date.now(); DP.go('trade', null, state(o)); };
+      // "Trade for" a player: the address spells the deal out from here on. Shared as it was (#/trade?p=…) it opened as another deal: the
+      // reader's own team trading for him
+      if (q.p && moves.length) { try { history.replaceState(history.state, '', U.hash('trade', null, state())); } catch (e) { /* the page still works */ } }
       // another deal opened from somewhere else while this page was scrolled ("Trade for" in a player's quick view, the search box, a deal
       // you keep): from the top, where the deal is. app.js only does that for another page
       if (!ui._again && Date.now() - own > 3000) window.scrollTo(0, 0);
@@ -543,19 +551,20 @@
       h += '<div class="controls"><div class="seg" role="group"><button data-mode="all">Search every team</button><button data-mode="give" class="' + (mode === 'give' ? 'on' : '') + '">Trade away one of mine</button><button data-mode="get" class="' + (mode === 'get' ? 'on' : '') + '">Acquire a target</button></div>' +
         '<label>Lens <select id="f-lens">' + ['model', 'league'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label></div>' +
         cats;
-      // no player in the link: the one picked last time on this device, else a sensible first choice
+      // no player in the link, or one who has moved since (said on top): the one picked last time on this device, else a sensible first choice
+      var gone = function (p) { return !target || target === p ? '' : '<div class="callout"><b>' + esc(target.n) + '</b> ' + (!target.gm ? 'is a free agent now, so there is nobody to trade with for him.' : target.gm === me ? 'is on your team now.' : 'is with ' + esc(U.teamName(target.gm)) + ' now.') + ' This is for ' + esc(p.n) + '.</div>'; };
       var last = E.byId[U.store.get('finder_' + mode, '')];
       if (mode === 'give') {
         var x = target && target.gm === me ? target : last && last.gm === me ? last : mine[0];
-        h += '<div class="controls"><label>My player <select id="f-p">' + mine.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p === x ? ' selected' : '') + '>' + esc(p.n + ' · ' + p.slot + ' · value ' + U.fmt(E.dvWith(p, L), 1) + tg(p)) + '</option>'; }).join('') + '</select></label></div><div id="f-out"><p class="muted">Searching the league…</p></div>';
+        h += gone(x) + '<div class="controls"><label>My player <select id="f-p">' + mine.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p === x ? ' selected' : '') + '>' + esc(p.n + ' · ' + p.slot + ' · value ' + U.fmt(E.dvWith(p, L), 1) + tg(p)) + '</option>'; }).join('') + '</select></label></div><div id="f-out"><p class="muted">Searching the league…</p></div>';
         el.innerHTML = h;
         setTimeout(function () { give(U.qs('#f-out', el), x, me, L, punt); }, 30);
       } else {
         var others = tagged(E.P.filter(function (p) { return p.gm && p.gm !== me; }).sort(U.by(function (p) { return E.dvWith(p, L); }, true)));
         // first look: the best player a package of two of my assets could match (the league's very best never is)
         var reach = (E.sum(best.slice(0, 2).map(function (p) { return Math.max(0, E.dvWith(p, L)); })) || 1) * 1.2;
-        var y = target && target.gm !== me ? target : last && last.gm && last.gm !== me ? last : others.find(function (p) { return E.dvWith(p, L) <= reach; }) || others[0];
-        h += '<div class="controls"><label>Target <select id="f-p">' + others.slice(0, 400).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p === y ? ' selected' : '') + '>' + esc(p.n + ' (' + U.teamName(p.gm) + ') · value ' + U.fmt(E.dvWith(p, L), 1) + tg(p)) + '</option>'; }).join('') + '</select></label></div><div id="f-out"><p class="muted">Building packages…</p></div>';
+        var y = target && target.gm && target.gm !== me ? target : last && last.gm && last.gm !== me ? last : others.find(function (p) { return E.dvWith(p, L) <= reach; }) || others[0];
+        h += gone(y) + '<div class="controls"><label>Target <select id="f-p">' + others.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p === y ? ' selected' : '') + '>' + esc(p.n + ' (' + U.teamName(p.gm) + ') · value ' + U.fmt(E.dvWith(p, L), 1) + tg(p)) + '</option>'; }).join('') + '</select></label></div><div id="f-out"><p class="muted">Building packages…</p></div>';
         el.innerHTML = h;
         setTimeout(function () { get(U.qs('#f-out', el), y, me, L, punt); }, 30);
       }
@@ -625,7 +634,7 @@
         { k: 'mine', l: 'For you', cls: 'num', title: 'Your use value: roster fit x your win-now weight, all seasons', v: function (c) { return c.mine; }, f: function (c) { return ui.delta(c.mine, 1); } },
         { k: 'theirs', l: 'For them', cls: 'num', title: 'Their use value: roster fit x their win-now weight, all seasons', v: function (c) { return c.theirs; }, f: function (c) { return ui.delta(c.theirs, 1); } },
         { k: 'score', ph: 1, l: C.phone() ? 'Fit' : 'Mutual fit', cls: 'num', title: 'What the deal gives both teams for their own situation', v: function (c) { return c.score; }, f: function (c) { return '<b>' + U.fmt(c.score, 1) + '</b>'; } },
-        { k: 'go', ph: 1, l: '', v: null, f: function (c) { return '<a class="btn sm" href="' + U.hash('trade', null, { t: me + ',' + c.t, a: ['p:' + x.id + '>' + c.t].concat(c.kind === 'player' ? ['p:' + c.p.id + '>' + me] : c.picks.map(function (pk) { return 'k:' + E.pickKey(pk) + '>' + me; })).join('|') }) + '">Open</a>'; } }
+        { k: 'go', ph: 1, l: '', v: null, f: function (c) { return '<a class="btn sm" href="' + U.hash('trade', null, { t: me + ',' + c.t, lens: L.key === 'league' ? 'league' : undefined, a: ['p:' + x.id + '>' + c.t].concat(c.kind === 'player' ? ['p:' + c.p.id + '>' + me] : c.picks.map(function (pk) { return 'k:' + E.pickKey(pk) + '>' + me; })).join('|') }) + '">Open</a>'; } }
       ]
     });
   }
@@ -653,7 +662,7 @@
       // as "Who could I get for X?" says it (seventh HQ usability test): no package helps both sides
       (pk.length && pk[0].score <= 0 ? '<div class="callout warn">No package in this range clearly helps both teams. ' + esc(y.n) + ' may be worth more to ' + esc(U.teamName(y.gm)) + ' than anything here is, or worth less to you than his market value; the best rows show which side comes up short.</div>' : '') +
       (pk.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Package</th><th class="num">Market value</th><th class="num">For you</th><th class="num">For them</th><th class="num">Mutual fit</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>' + pk.map(function (x) {
-        var link = U.hash('trade', null, { t: me + ',' + y.gm, a: ['p:' + y.id + '>' + me].concat(x.list.map(function (a) { return (a.kind === 'player' ? 'p:' + a.p.id : 'k:' + E.pickKey(a.pk)) + '>' + y.gm; })).join('|') });
+        var link = U.hash('trade', null, { t: me + ',' + y.gm, lens: L.key === 'league' ? 'league' : undefined, a: ['p:' + y.id + '>' + me].concat(x.list.map(function (a) { return (a.kind === 'player' ? 'p:' + a.p.id : 'k:' + E.pickKey(a.pk)) + '>' + y.gm; })).join('|') });
         return '<tr><td>' + x.list.map(function (a) { return a.kind === 'player' ? ui.plink(a.p) : esc(E.pickLabel(a.pk)); }).join(' + ') + capBadge(x.fit, y.gm) + '</td><td class="num">' + U.fmt(x.v, 1) + '</td><td class="num">' + ui.delta(x.mine, 1) + '</td><td class="num">' + ui.delta(x.theirs, 1) + '</td><td class="num"><b>' + U.fmt(x.score, 1) + '</b></td><td><a class="btn sm" href="' + link + '">Open</a></td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="muted">No one- or two-asset package matches that value. Try the league-implied lens or build a bigger deal in the Trade Machine.</p>');
   }
