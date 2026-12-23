@@ -1490,11 +1490,12 @@
       var v = st.v, h = '';
       if (!srv) h += '<p class="small muted">' + (AU.conn && AU.conn.mode === 'practice' ? 'A practice room runs on this device only: nothing reaches you once it\'s closed.' : 'Sign in as your team to get alerts with the room closed.') + '</p>';
       else if (!v || !v.ok) h += '<p class="bad">' + esc((v && v.err) || 'Couldn\'t reach the auction server') + '</p>';
+      else if (!v.web.avail && !v.mail.avail) h += '<h3 class="aur-alh">With the room closed or the phone locked</h3><p class="small muted">This auction server doesn\'t send notifications or emails: keep the room open to know when you\'re outbid.' + (AU.isCm() ? ' To turn them on: docs/AUCTION_ROOM.md, "Alerts".' : '') + '</p>';
       else {
         var on = v.web.on && !!st.local;
         h += '<h3 class="aur-alh">With the room closed or the phone locked</h3><p class="small muted">Outbid, a player you won, your turn, your hometown players put up, the auction pausing: what ' + esc(tname(AU.me().t)) + ' needs to know. Pick below.</p>';
         h += '<h3 class="aur-alh">Notifications on this device</h3>';
-        if (!v.web.avail) h += '<p class="small muted">This auction server doesn\'t send notifications (the commissioner turns them on: docs/AUCTION_ROOM.md, "Alerts"). Email may work below.</p>';
+        if (!v.web.avail) h += '<p class="small muted">This auction server doesn\'t send notifications. Email works below.</p>';
         else if (!apCan()) h += ios && !home ? '<p class="small">On an iPhone or iPad they come to the site saved to the home screen: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>, open it from there, sign in, and come back here. Or use email below.</p>'
           : '<p class="small muted">This browser can\'t get notifications' + (window.isSecureContext ? '' : ' (the page isn\'t on https)') + '. Email below works anywhere.</p>';
         else if (on) h += '<p class="good small">✓ On for this device.</p><p class="controls"><button type="button" class="btn sm" data-al="wtest">Send a test</button><button type="button" class="btn sm ghost" data-al="woff">Turn off on this device</button></p>';
@@ -1502,7 +1503,7 @@
         else h += '<p class="small">The browser\'s own notifications, no app to install. Turn them on on each phone or computer you use.</p><p><button type="button" class="btn primary" data-al="won">Turn on for this device</button></p>';
         if (v.web.avail && v.web.n > (on ? 1 : 0)) h += '<p class="small faint">On for ' + v.web.n + ' device' + (v.web.n === 1 ? '' : 's') + ' of your team' + (on ? ', this one included' : '') + '.</p>';
         h += '<h3 class="aur-alh">By email</h3>';
-        if (!v.mail.avail) h += '<p class="small muted">This auction server doesn\'t send email (it needs a mail account: docs/AUCTION_ROOM.md, "Alerts").</p>';
+        if (!v.mail.avail) h += '<p class="small muted">This auction server doesn\'t send email' + (AU.isCm() ? ' (it needs a mail account: docs/AUCTION_ROOM.md, "Alerts")' : '') + '.</p>';
         else if (v.mail.ok) h += '<p class="good small">✓ To <b>' + esc(v.mail.to) + '</b>: what happened, at most one email every ' + gapTxt(v.mail.gap) + ' (an outbid that\'s fixed by then is left out).</p><p class="controls"><button type="button" class="btn sm" data-al="mtest">Send a test</button><button type="button" class="btn sm ghost" data-al="moff">Stop email alerts</button></p>';
         else if (v.mail.wait) h += '<form class="aur-form" data-alf="code"><p class="small">A six-digit code went to <b>' + esc(v.mail.to) + '</b>.</p><label>Code <input type="text" id="aur-alc" inputmode="numeric" autocomplete="one-time-code" maxlength="7" spellcheck="false"></label><p class="controls"><button class="btn primary">Turn on</button><button type="button" class="btn ghost" data-al="moff">Use another address</button></p></form>';
         else h += '<form class="aur-form" data-alf="mail"><label>Email address <input type="email" id="aur-alm" autocomplete="email" spellcheck="false"></label><p><button class="btn">Send me a code</button></p></form>';
