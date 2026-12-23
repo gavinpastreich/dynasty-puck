@@ -6,7 +6,7 @@
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
-  var KEY = 'mypage', W = {}, ORDER = [];
+  var KEY = 'mypage', W = Object.create(null), ORDER = [];
   var CATS = [['week', 'This week'], ['league', 'League'], ['players', 'Players'], ['trades', 'Trades & moves'], ['team', 'Your team'], ['prospects', 'Prospects & draft'], ['model', 'Model & site'], ['custom', 'Your own']];
 
   // spec: { name, ic, cat, desc, team (uses a team), ns (count options), n (default count), size (1 half, 2 full), link(t), render(box, o, t) }
@@ -94,7 +94,7 @@
   reg('countdown', { name: 'Countdowns', ic: '⏳', cat: 'week', desc: 'The next lineup lock, the trade deadline, the playoffs and the end of the regular season.',
     render: function (box) {
       var E = E0(), wi = E.lockWeek(), po = E.weeks.filter(function (w) { return w.po; })[0], last = E.weeks.filter(function (w) { return !w.po; }).slice(-1)[0];
-      var days = function (d) { var x = Math.ceil((Date.parse(d + 'T12:00:00Z') - E.now().getTime()) / 864e5); return x > 0 ? x + ' day' + (x === 1 ? '' : 's') : x === 0 ? 'today' : 'done'; };
+      var today = Date.parse(E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })), days = function (d) { var x = Math.round((Date.parse(d) - today) / 864e5); return x > 0 ? x + ' day' + (x === 1 ? '' : 's') : x === 0 ? 'today' : 'done'; };
       box.innerHTML = list([
         li('Next lineup lock', wi === null ? 'none left' : esc(DP.lockText(wi).replace(/^locks /, ''))),
         li('Trade deadline', esc(E.deadlineText ? E.deadlineText() : '')),
@@ -253,7 +253,7 @@
   reg('moves', { name: 'Latest adds & drops', ic: '🧾', cat: 'trades', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'The newest adds and drops, for one team or everyone.', link: function () { return '#/feed?view=moves'; },
     render: function (box, o, t) {
       var E = E0(), M = (DP.league.moves || []).filter(function (m) { return (m.type === 'add' || m.type === 'drop') && (o.team === '*' || m.to === t || m.from === t); }).slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; });
-      box.innerHTML = list(M.slice(0, o.n || 6).map(function (m) { var p = E.byId[m.id]; return li((m.type === 'add' ? '<span class="good" title="Added">＋</span> ' : '<span class="bad" title="Dropped">−</span> ') + (p ? ui.plink(p) : esc(m.n)), (o.team === '*' ? esc(m.to || m.from) + ' · ' : '') + esc(U.moveDate(m))); }), 'No moves.');
+      box.innerHTML = list(M.slice(0, o.n || 6).map(function (m) { var p = E.byId[m.id]; return li((m.type === 'add' ? '<span class="good" title="Added">＋</span> ' : '<span class="bad" title="Dropped">−</span> ') + (p ? ui.plink(p) : esc(m.n)), (o.team === '*' ? esc(U.teamName(m.to || m.from)) + ' · ' : '') + esc(U.moveDate(m))); }), 'No moves.');
     } });
   reg('partners', { name: 'Trade partners', ic: '🔎', cat: 'trades', team: 1, ns: [3, 5, 8], n: 4, desc: 'The teams whose category strengths fit your needs best.', link: function () { return '#/finder'; },
     render: function (box, o, t) {
@@ -322,7 +322,9 @@
     return { v: 1, w: L.w.filter(function (x) { return x && W[x.k]; }).slice(0, 80).map(function (x) { return { k: x.k, s: x.s === 2 ? 2 : 1, o: x.o && typeof x.o === 'object' ? x.o : {} }; }) };
   }
   DP.myLayout = function () { var L = clean(U.store.get(KEY, null)); return L || fromPreset('starter'); };
-  function save(L) { U.store.set(KEY, L); }
+  function save(L) { return U.store.set(KEY, L) || (U.notKept(), false); }
+  // changed in another tab: drawn again, or this tab's next change would put its older list back
+  if (window.addEventListener) window.addEventListener('storage', function (e) { if (DP._navCur === 'mypage' && (!e.key || /^dps?_mypage$/.test(e.key))) DP.render(); });
   // share links: [[key, size, team, count, text, ids, pages]] as URL-safe base64 JSON
   DP.encodeLayout = function (L) {
     var a = L.w.map(function (x) { var o = x.o || {}, r = [x.k, x.s, o.team || '', o.n || 0]; if (o.text || o.ids || o.pages) r.push(o.text || '', o.ids || [], o.pages || []); return r; });
@@ -331,7 +333,9 @@
   DP.decodeLayout = function (s) {
     try {
       var a = JSON.parse(decodeURIComponent(escape(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')))));
-      return clean({ w: a.map(function (r) { var o = {}; if (r[2]) o.team = r[2]; if (r[3]) o.n = r[3]; if (r[4]) o.text = String(r[4]).slice(0, 2000); if (r[5] && r[5].length) o.ids = r[5].slice(0, 30); if (r[6] && r[6].length) o.pages = r[6].slice(0, 20); return { k: r[0], s: r[1], o: o }; }) });
+      // (a link can say anything: the same test as a page from another device, pages-settings.js)
+      var S = (DP.SETUP || []).filter(function (x) { return x.k === KEY; })[0], L = (S ? S.ok : clean)({ w: a.map(function (r) { var o = {}; if (r[2]) o.team = r[2]; if (r[3]) o.n = r[3]; if (r[4]) o.text = String(r[4]).slice(0, 2000); if (r[5] && r[5].length) o.ids = r[5].slice(0, 30); if (r[6] && r[6].length) o.pages = r[6].slice(0, 20); return { k: r[0], s: r[1], o: o }; }) });
+      return L && L.w.length ? L : null;
     } catch (e) { return null; }
   };
 
@@ -371,7 +375,7 @@
       var shared = hsh.q.l ? DP.decodeLayout(hsh.q.l) : null, edit = hsh.q.edit === '1' && !shared, L = shared || DP.myLayout(), hasOwn = !!U.store.get(KEY, null);
       var h = '<div class="page-head"><h1>' + ui.icon('mypage') + 'My Page</h1><p class="sub">Build your own page: pick the widgets you want, in the order you want, at the size you want. It\'s kept on this device; the share link copies it to a leaguemate, and <a href="#/settings?at=set-move">Settings</a> moves your whole setup to another phone.</p></div>';
       if (shared) h += '<div class="callout info"><b>A shared layout</b> with ' + shared.w.length + ' widget' + (shared.w.length === 1 ? '' : 's') + ' (shown below). <button class="btn sm" id="mp-use">Use it as my page</button> <a class="btn sm ghost" href="#/mypage">' + (hasOwn ? 'Back to mine' : 'No thanks') + '</a>' + (hasOwn ? ' <span class="small muted">Using it replaces your current layout.</span>' : '') + '</div>';
-      else h += '<div class="controls mp-bar"><button class="btn sm' + (edit ? ' on' : '') + '" id="mp-edit">' + (edit ? '✓ Done editing' : ui.icon('pen') + 'Edit layout') + '</button><button class="btn sm" id="mp-add">＋ Add widgets</button><button class="btn sm" id="mp-share">' + ui.icon('link') + 'Copy share link</button><label class="small">Start from <select id="mp-preset"><option value="">a preset…</option>' + Object.keys(PRESETS).map(function (k) { return '<option value="' + k + '">' + esc(PRESETS[k].name) + '</option>'; }).join('') + '</select></label><label class="small" title="When you open the site without a page in the link, it opens on My Page instead of the Dashboard (this device)"><input type="checkbox" id="mp-start"' + (U.store.get('startPage', '') === 'mypage' ? ' checked' : '') + '> Open the site on My Page</label></div>';
+      else h += (hsh.q.l ? '<div class="callout warn">This link\'s layout couldn\'t be read: the end of the link may be missing. Below is ' + (hasOwn ? 'your own page' : 'the page everybody starts with') + '.</div>' : '') + '<div class="controls mp-bar"><button class="btn sm' + (edit ? ' on' : '') + '" id="mp-edit">' + (edit ? '✓ Done editing' : ui.icon('pen') + 'Edit layout') + '</button><button class="btn sm" id="mp-add">＋ Add widgets</button><button class="btn sm" id="mp-share">' + ui.icon('link') + 'Copy share link</button><label class="small">Start from <select id="mp-preset"><option value="">a preset…</option>' + Object.keys(PRESETS).map(function (k) { return '<option value="' + k + '">' + esc(PRESETS[k].name) + '</option>'; }).join('') + '</select></label><label class="small" title="When you open the site without a page in the link, it opens on My Page instead of the Dashboard (this device)"><input type="checkbox" id="mp-start"' + (U.store.get('startPage', '') === 'mypage' ? ' checked' : '') + '> Open the site on My Page</label></div>';
       if (!DP.state.team && !edit && L.w.some(function (x) { return W[x.k] && W[x.k].team && !(x.o || {}).team; })) h += ui.teamAsk('your matchup, your lineup and your players on this page');
       h += '<div id="mp-gal" hidden></div><div class="mp-grid' + (edit ? ' editing' : '') + '" id="mp-grid">' + L.w.map(function (x, i) { return '<div class="card mw' + (x.s === 2 ? ' wide' : '') + '" data-i="' + i + '"><div class="mw-head"></div><div class="mw-setbox" hidden></div><div class="mw-body"></div></div>'; }).join('') + '</div>';
       if (!L.w.length) h += '<div class="callout">Your page is empty. Press <b>＋ Add widgets</b> or pick a preset.</div>';
@@ -385,7 +389,7 @@
       el.innerHTML = h;
       var grid = U.qs('#mp-grid', el);
       U.qsa('.mw', grid).forEach(function (cell) { var i = +cell.dataset.i; renderWidget(cell, L.w[i], i, edit); });
-      var commit = function (keepEdit) { save(L); reload(keepEdit ? { edit: '1' } : {}); };
+      var commit = function (keepEdit) { var ok = save(L); reload(keepEdit ? { edit: '1' } : {}); return ok; };
       var back = function (msg, was) { U.undo(msg, function () { save(was); if (DP._navCur === 'mypage') DP.render(); }); };
       U.qsa('[data-favpick]', el).forEach(function (c) { c.addEventListener('change', function () { var r = c.dataset.favpick, L = DP.stars().map(function (x) { return x.raw; }).filter(function (x) { return x !== r; }); DP.setFavs(c.checked ? L.concat([r]) : L); }); });
       U.qsa('[data-tab]', el).forEach(function (s) { s.addEventListener('change', function () { DP.tabPut(+s.dataset.tab, s.value); DP.tabList().forEach(function (x, i) { U.qs('[data-tab="' + i + '"]', el).value = DP.starItem(x).h; }); U.toast('Phone tab bar updated'); }); });
@@ -393,14 +397,14 @@
         var was = DP.tabList(); DP.setTabs(DP.TAB_DEFAULT.slice()); reload({});
         if (JSON.stringify(was) !== JSON.stringify(DP.TAB_DEFAULT)) U.undo('The usual four tabs are back', function () { DP.setTabs(was); if (DP._navCur === 'mypage') DP.render(); });
       });
-      if (shared) { U.qs('#mp-use', el).addEventListener('click', function () { var was = hasOwn ? DP.myLayout() : null; save(shared); reload({}); if (was) back('Saved as your page', was); else U.toast('Saved as your page'); }); return; }
+      if (shared) { U.qs('#mp-use', el).addEventListener('click', function () { var was = hasOwn ? DP.myLayout() : null; if (!save(shared)) return; reload({}); if (was) back('Saved as your page', was); else U.toast('Saved as your page'); }); return; }
       U.qs('#mp-edit', el).addEventListener('click', function () { reload(edit ? {} : { edit: '1' }); });
-      U.qs('#mp-start', el).addEventListener('change', function (e) { U.store.set('startPage', e.target.checked ? 'mypage' : ''); if (e.target.checked && !hasOwn) save(L); U.toast(e.target.checked ? 'The site will open on My Page on this device' : 'The site will open on the Dashboard'); });
+      U.qs('#mp-start', el).addEventListener('change', function (e) { if (!U.store.set('startPage', e.target.checked ? 'mypage' : '')) { e.target.checked = !e.target.checked; U.notKept(); return; } if (e.target.checked && !hasOwn) save(L); U.toast(e.target.checked ? 'The site will open on My Page on this device' : 'The site will open on the Dashboard'); });
       U.qs('#mp-share', el).addEventListener('click', function () { var url = location.href.split('#')[0] + '#/mypage?l=' + DP.encodeLayout(L); U.copy(url, 'Link copied. Open it on another device (or send it to a leaguemate) to use this layout.'); });
       U.qs('#mp-preset', el).addEventListener('change', function (e) {
         var k = e.target.value; if (!k) return;
-        var was = L, own = hasOwn && L.w.length; L = fromPreset(k); commit(false);
-        if (own) back('Your page is the “' + PRESETS[k].name + '” preset now', was);
+        var was = L, own = hasOwn && L.w.length; L = fromPreset(k);
+        if (commit(false) && own) back('Your page is the “' + PRESETS[k].name + '” preset now', was);
       });
       U.qs('#mp-add', el).addEventListener('click', function () {
         var gal = U.qs('#mp-gal', el); if (!gal.hidden) { gal.hidden = true; return; }
@@ -410,7 +414,7 @@
           return '<h3 class="small">' + esc(c[1]) + '</h3><div class="mp-gal">' + ks.map(function (k) { var n = L.w.filter(function (x) { return x.k === k; }).length; return '<button class="mp-wg" data-add="' + k + '"><span class="mw-ic">' + ui.em(W[k].ic) + '</span><span><b>' + esc(W[k].name) + '</b>' + (n ? ' <span class="badge good">on your page</span>' : '') + '<span class="small muted">' + esc(W[k].desc) + '</span></span></button>'; }).join('') + '</div>';
         }).join('') + '</div>';
         U.qs('#mp-galx', gal).addEventListener('click', function () { gal.hidden = true; });
-        U.qsa('[data-add]', gal).forEach(function (b) { b.addEventListener('click', function () { L.w.push({ k: b.dataset.add, s: W[b.dataset.add].size, o: {} }); save(L); U.toast(W[b.dataset.add].name + ' added at the bottom'); reload(edit ? { edit: '1' } : {}); }); });
+        U.qsa('[data-add]', gal).forEach(function (b) { b.addEventListener('click', function () { L.w.push({ k: b.dataset.add, s: W[b.dataset.add].size, o: {} }); if (save(L)) U.toast(W[b.dataset.add].name + ' added at the bottom'); reload(edit ? { edit: '1' } : {}); }); });
       });
       if (!edit) return;
       U.qsa('.mw', grid).forEach(function (cell) {
@@ -419,7 +423,7 @@
         on('[data-mv="-1"]', function () { if (i > 0) { L.w.splice(i - 1, 0, L.w.splice(i, 1)[0]); commit(true); } });
         on('[data-mv="1"]', function () { if (i < L.w.length - 1) { L.w.splice(i + 1, 0, L.w.splice(i, 1)[0]); commit(true); } });
         on('[data-sz]', function () { x.s = x.s === 2 ? 1 : 2; commit(true); });
-        on('[data-rm]', function () { var was = L.w.slice(); L.w.splice(i, 1); commit(true); back('“' + W[x.k].name + '” is off your page', { v: 1, w: was }); });
+        on('[data-rm]', function () { var was = L.w.slice(); L.w.splice(i, 1); if (commit(true)) back('“' + W[x.k].name + '” is off your page', { v: 1, w: was }); });
         on('[data-set]', function () {
           var sb = U.qs('.mw-setbox', cell); sb.hidden = !sb.hidden; if (sb.hidden) return;
           sb.innerHTML = settingsHtml(x);

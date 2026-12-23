@@ -22,7 +22,11 @@
     if (!(p.gm && p.ct === 'MNR') && !(!p.gm && (p.age || 30) <= 22 && (p.cgp || 0) < 82)) return null;
     return p.nhl ? 'n' + p.nhl : p.id;
   };
-  DP.watchKey = function (p) { return DP.radarKey(p) || p.id; };
+  // (a prospect who signs his ELC, or gets his NHL id, changes names on the Radar: the one he was starred under stays his)
+  DP.watchKey = function (p) {
+    var k = DP.radarKey(p) || p.id, W = DP.watch ? DP.watch.all() : {};
+    return [k, 'n' + p.nhl, p.id].filter(function (x) { return W[x]; })[0] || k;
+  };
 
   // the last season under the current contract, from the same cap hits as the player page's contract path
   function thru(p) { if (!p.gm || !p.cy || p.ct === 'MNR') return ''; var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); return i >= 0 ? ' through ' + DP.sy(i) : ''; }

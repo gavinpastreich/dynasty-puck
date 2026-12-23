@@ -27,7 +27,11 @@
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 8000);
     return fetch(url + '?t=' + Math.floor(Date.now() / 120000), { signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
-      .then(function (r) { clearTimeout(timer); if (r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+      .then(function (r) {
+        clearTimeout(timer); if (r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status);
+        timer = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);   // (the file itself can stop halfway too)
+        return r.json().then(function (x) { clearTimeout(timer); return x; });
+      });
   }
 
   function chip() {
@@ -123,9 +127,11 @@
     // the nightly build hasn't read Fantrax with a key yet, so the live job (same key) has published nothing: no
     // request that can only answer 404 (a console error on every visit)
     if (!FX.keyed) { live.state = 'nightly'; live.why = 'nokey'; chip(); return; }
+    var had = live.state === 'ok', run = live.run = (live.run || 0) + 1;   // had: newer rosters read earlier on this visit
     live.state = 'loading'; chip();
     var E = DP.E, lw = E.lockWeek(), period = lw === null ? E.NW : lw + 1;
     getFx(url).then(function (fx) {
+      if (run !== live.run) return;   // asked again, or switched off meanwhile
       // nothing published (no Fantrax key yet), nothing newer than the nightly build, or rosters for a lock that has
       // passed since (the job catches up within half an hour on a game day): stay on the nightly data
       var at = fx && Date.parse(fx.at), built = Date.parse(FX.fetched || '') || 0;
@@ -143,7 +149,7 @@
           return { t: teamCode(x.teamId, x.teamName), rank: x.rank, W: w[0] || 0, L: w[1] || 0, T: w[2] || 0, gb: x.gamesBack, pct: x.winPercentage };
         }).filter(function (x) { return x.t; });
       }
-      live.changes = r.changes; live.unknown = r.unknown; live.at = new Date(at); live.state = 'ok';
+      live.changes = live.changes.concat(r.changes); live.unknown = r.unknown; live.at = new Date(at); live.state = 'ok';
       // the last read is days old (a key that expired, a job that stopped) and still the newest there is: use it, but
       // show its date like any other old Fantrax copy instead of "Live"
       if (Date.now() - at > OLD_MS) { FX.fetched = fx.at; live.state = 'nightly'; live.why = 'stale'; }
@@ -160,6 +166,8 @@
       }
       if (r.changes.length) U.toast('Fantrax: ' + r.changes.length + ' change' + (r.changes.length > 1 ? 's' : '') + ' since the nightly update');
     }).catch(function (e) {
+      if (run !== live.run) return;
+      if (had) { live.state = 'ok'; chip(); U.toast('Newer rosters couldn\'t be read just now.'); return; }
       live.state = 'fail'; live.err = e && e.message; chip();
       if (window.console) console.info('Latest Fantrax rosters unavailable:', e && e.message);
     });
@@ -215,7 +223,7 @@
     if (b) { DP.ui.modal(live.panel()); return; }
     var a = e.target.closest('[data-live]'); if (!a) return;
     if (a.dataset.live === 'sync') { DP.ui.closeModal(); live.start(true); }
-    if (a.dataset.live === 'toggle') { var off = !U.store.get('liveOff', false); U.store.set('liveOff', off); DP.ui.closeModal(); if (!off) live.start(true); else { live.state = 'off'; chip(); } }
+    if (a.dataset.live === 'toggle') { var off = !U.store.get('liveOff', false); U.store.set('liveOff', off); DP.ui.closeModal(); if (!off) live.start(true); else { live.run = (live.run || 0) + 1; live.state = 'off'; chip(); } }
   });
   live.chip = chip;
 })();

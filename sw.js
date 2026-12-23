@@ -13,12 +13,15 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   if (/\/staging\//.test(new URL(req.url).pathname)) return; // the preview copy is always fetched fresh
   if (/\/api\//.test(new URL(req.url).pathname)) return; // a server's live data (the auction room's stream) is never saved
-  e.respondWith(caches.open(CACHE).then(function (cache) {
+  e.respondWith(caches.open(CACHE).catch(function () { return null; }).then(function (cache) {
+    if (!cache) return fetch(req);   // the browser can't open its saved files (a full or broken disk): the site still works
     var net = fetch(req).then(function (res) {
       if (res && res.ok && res.type === 'basic') cache.put(req, res.clone()).then(function () { return prune(cache, req); }).catch(function () {});
       // a versioned file that is gone from the site (it went a version back, and this page is still the newer one): the copy
       // on this device is exactly the one the page asks for
       if (res && res.status === 404 && /[?&]v=/.test(req.url)) return cache.match(req).then(function (r) { return r || res; });
+      // the site itself is out of order (GitHub's "503"): the copy on this device, when there is one
+      if (res && res.status >= 500) return cache.match(req).then(function (r) { return r || res; });
       return res;
     });
     return new Promise(function (resolve, reject) {

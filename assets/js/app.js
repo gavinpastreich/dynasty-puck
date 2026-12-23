@@ -271,8 +271,8 @@
     document.head.appendChild(s);
   };
   // the page while its code is on the way: the menu and the tabs are already there, the keyboard waits in the empty page
-  function fetchPart(part, route, k, at) {
-    var old = U.qs('#main'), box = old.cloneNode(false), here = location.hash, still = function () { return location.hash === here && document.contains(box); }, t, f = document.activeElement;
+  function fetchPart(part, route, k, at, was0) {
+    var again = ui.restore, old = U.qs('#main'), box = old.cloneNode(false), here = location.hash, still = function () { return location.hash === here && document.contains(box); }, t, f = document.activeElement;
     old.parentNode.replaceChild(box, old); U.page = box; window.scrollTo(0, 0);
     if (current !== null && f && f !== document.body) box.focus({ preventScroll: true });
     if (current !== null) current = '';
@@ -281,11 +281,15 @@
     var no = function () {
       clearTimeout(t); if (!still()) return;
       box.innerHTML = '<div class="callout warn" role="alert"><b>This page couldn\'t be loaded.</b> ' + (navigator.onLine === false ? 'You\'re offline: it needs the internet the first time.' : 'Check your connection.') + ' <button type="button" class="btn sm" id="part-again">Try again</button></div>';
-      U.qs('#part-again', box).addEventListener('click', function () { render(k); });
+      U.qs('#part-again', box).addEventListener('click', function () { fetchPart(part, route, k, at, was0); });
     }, late = setTimeout(no, DP.partWait);   // (it still opens by itself if the code comes after that)
     DP.loadPart(part, function (ok) {
       clearTimeout(t); clearTimeout(late); if (!ok) return no();
-      if (still()) { render(k); if (at) goAt(at); }
+      if (!still()) return;
+      // what a reload, Back or an old address asked for happens now: its tables and its place as they were, and where the page went
+      var to = nav.goal; ui.restore = again; try { render(k); } finally { ui.restore = false; }
+      if (at) goAt(at); else if (to && to.token === nav.token) goTo(to.y);
+      if (was0 && DP.sayMoved) DP.sayMoved(was0, route);
     });
   }
   var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?
@@ -353,7 +357,7 @@
     if (want !== null && want > 0) goTo(want); else if (back && want === 0) window.scrollTo(0, 0);
   }
   function goTo(y) {
-    var token = ++nav.token;
+    var token = ++nav.token; nav.goal = { y: y, token: token };
     [0, 60, 250, 700].forEach(function (ms) { setTimeout(function () { if (token === nav.token && Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); }, ms); });
   }
   // the page about to be left, for Back: its own elements, taken out of the document as they are, so nothing on it has to be
@@ -503,16 +507,16 @@
     if (mv) h = { route: mv[0], q: mv[1] || {}, arg: mv[2] || null };
     if (h.q.at) { at = h.q.at; delete h.q.at; }
     if (mv || at) { try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the page still opens */ } h = U.parseHash(); }
-    var part = partOf(h.route, h.q.arrange); if (part) { fetchPart(part, h.route, k, at); return; }
+    var part = partOf(h.route, h.q.arrange); if (part) { fetchPart(part, h.route, k, at, mv ? was0 : null); return; }
     var missing = DP.pages[h.route] ? null : h.route;
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
     // inside the fantasy app (app-…) its own home
     var fallback = missing && /^app(-|$)/.test(missing) && DP.pages.app ? 'app' : 'home';
     // a team that isn't in the league in the address (an old or mistyped link): as if none was named (the signing view
     // and others stopped with "Something went wrong")
-    if (h.q.team && !/^(all|none)$/.test(h.q.team) && !/^(app|auction)-|^app$/.test(h.route) && DP.E && DP.E.rosters && !DP.E.rosters[h.q.team]) delete h.q.team;
+    if (h.q.team && !/^(all|none)$/.test(h.q.team) && !/^(app|auction)-|^app$/.test(h.route) && DP.E && DP.E.rosters && !Object.prototype.hasOwnProperty.call(DP.E.rosters, h.q.team)) delete h.q.team;
     // the same for a week the season doesn't have (w=0, w=99)
-    if (h.q.w && /^(matchup|calendar|pickup)$/.test(h.route) && DP.E && DP.E.weeks && !DP.E.weeks[h.q.w - 1]) delete h.q.w;
+    if (h.q.w && /^(matchup|calendar|pickup|schedule)$/.test(h.route) && DP.E && DP.E.weeks && !DP.E.weeks[h.q.w - 1]) delete h.q.w;
     var page = DP.pages[h.route] || DP.pages[fallback];
     var route = DP.pages[h.route] ? h.route : fallback;
     var fm = current === route ? focusMark(U.qs('#main')) : null;

@@ -68,6 +68,8 @@
     if (!(d instanceof Date) || isNaN(d)) return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });   // as before ("Invalid Date")
     return (DF || (DF = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }))).format(d);
   };
+  // today where the reader is, as '2026-12-23' (toISOString is a day ahead every evening in North America)
+  U.today = function () { return new Date().toLocaleDateString('en-CA'); };
   U.qs = function (sel, root) { return (root || document).querySelector(sel); };
   U.qsa = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   U.by = function (f, desc) { return function (a, b) { var x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1); }; };
@@ -260,6 +262,8 @@
     undoing = null;
     clearTimeout(U._tt); U._tt = setTimeout(function () { t.style.display = 'none'; undoing = null; }, ms || 2600);
   };
+  // what to say when U.store.set answered false, instead of "added" or "saved"
+  U.notKept = function () { U.toast('This browser won\'t keep it: its storage is full or switched off', 6000); };
   // Something was removed or reset: U.undo('Removed from your watch list', back) says so for 8 seconds with an Undo button.
   // back() puts it back and redraws what shows it. Ctrl+Z (Cmd+Z) does the same outside a text field. The clock stops while
   // the pointer or the keyboard is on the message; when the control that was pressed from the keyboard is gone, the button

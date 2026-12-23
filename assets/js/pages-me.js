@@ -18,10 +18,9 @@
     toggle: function (k) {
       var W = DP.watch.all(), q = W[k] ? null : watchedNhl(k), V = !W[k] && !q && DP.radarView ? DP.radarView() : null, row = V && V.by[k];
       if (W[k]) delete W[k];
-      else if (q) W[k] = { d: new Date().toISOString().slice(0, 10), n: q.n, dv: +(q.DV || 0).toFixed(1) };   // an NHL player: his dynasty value that day
-      else W[k] = { s: row ? +row.stock.toFixed(2) : null, r: row ? row.rank : null, d: new Date().toISOString().slice(0, 10), n: row ? row.p.n : k };
-      U.store.set('watch', W);
-      return !!W[k];
+      else if (q) W[k] = { d: U.today(), n: q.n, dv: +(q.DV || 0).toFixed(1) };   // an NHL player: his dynasty value that day
+      else W[k] = { s: row ? +row.stock.toFixed(2) : null, r: row ? row.rank : null, d: U.today(), n: row ? row.p.n : k };
+      return U.store.set('watch', W) ? !!W[k] : null;   // (null: the browser didn't keep it)
     },
     btn: function (k) { var on = DP.watch.has(k); return '<button type="button" class="btn sm star' + (on ? ' on' : '') + '" data-watch="' + esc(k) + '" aria-pressed="' + on + '" title="' + (on ? 'Remove from' : 'Add to') + ' your watchlist (kept on this device)">' + (on ? '★ Watching' : '☆ Watch') + '</button>'; }
   };
@@ -30,6 +29,7 @@
   // on or off, said in a message; taking a player off can be undone (his stock and date from when he was starred come back)
   DP.watch.flip = function (k) {
     var was = DP.watch.all(), nm = (was[k] || {}).n, on = DP.watch.toggle(k), list = DP._navCur === 'radar' && (!!U.qs('#wl-n, #wl-t') || !U.qs('#main [data-watch]'));   // the watch list itself is on screen
+    if (on === null) { U.notKept(); return DP.watch.has(k); }
     stars(k); if (list) DP.render();
     if (on) U.toast('Added to your watchlist (Prospect Radar → Watchlist)');
     else U.undo((nm && nm !== k ? nm + ' is off' : 'Removed from') + ' your watchlist', function () { var W = DP.watch.all(); W[k] = was[k]; U.store.set('watch', W); stars(k); if (list) DP.render(); });
@@ -72,7 +72,7 @@
         { k: 'where', l: 'Playing', v: null, f: function (r) { return r.row && r.row.where ? esc(r.row.where.lg) + ' <span class="faint small">' + esc(r.row.where.team || '') + '</span>' : '–'; } },
         { k: 'since', l: 'Starred', v: function (r) { return r.w.d; }, f: function (r) { return '<span class="small">' + esc(U.date(new Date(r.w.d + 'T12:00:00Z'))) + '</span>'; } },
         { k: 'stock', l: 'Stock', cls: 'num', title: 'His dynasty value as a prospect on a $0 minors contract, with a whole season counted: one scale for every prospect, owned or not', v: function (r) { return r.row ? r.row.stock : null; }, f: function (r) { return r.row ? U.fmt(r.row.stock, 1) + ' <span class="faint small">#' + r.row.rank + '</span>' : '–'; } },
-        { k: 'chg', l: 'Since starred', cls: 'num', v: function (r) { return r.row && r.w.s !== null ? r.row.stock - r.w.s : null; }, f: function (r) { if (!r.row || r.w.s === null) return '–'; var d = +(r.row.stock - r.w.s).toFixed(1) || 0, dr = r.w.r ? r.w.r - r.row.rank : 0; return ui.delta(d, 1) + (dr ? ' <span class="small ' + (dr > 0 ? 'good' : 'bad') + '">' + (dr > 0 ? '▲' : '▼') + Math.abs(dr) + '</span>' : ''); } },
+        { k: 'chg', l: 'Since starred', cls: 'num', v: function (r) { return r.row && typeof r.w.s === 'number' ? r.row.stock - r.w.s : null; }, f: function (r) { if (!r.row || typeof r.w.s !== 'number') return '–'; var d = +(r.row.stock - r.w.s).toFixed(1) || 0, dr = r.w.r ? r.w.r - r.row.rank : 0; return ui.delta(d, 1) + (dr ? ' <span class="small ' + (dr > 0 ? 'good' : 'bad') + '">' + (dr > 0 ? '▲' : '▼') + Math.abs(dr) + '</span>' : ''); } },
         { k: 'news', l: 'Latest headline', v: null, f: function (r) { var it = r.row && r.row.news[0]; return it ? '<span class="small"><a target="_blank" rel="noopener" href="' + esc(it.u) + '">' + esc(it.t.slice(0, 70)) + (it.t.length > 70 ? '…' : '') + '</a> <span class="faint">' + esc(U.date(new Date(it.d + 'T12:00:00Z'))) + '</span></span>' : '<span class="faint small">–</span>'; } },
         { k: 'x', l: '', v: null, csv: false, f: function (r) { return '<button type="button" class="btn sm star on mini" data-watch="' + esc(r.k) + '" aria-pressed="true" title="Remove">★</button>'; } }
       ]

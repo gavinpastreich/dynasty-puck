@@ -102,7 +102,24 @@ async function open(o) {
     await P.reload(); await P.waitForSelector('#pl-t tbody tr'); await P.waitForTimeout(400); if (await P.evaluate(() => sessionStorage.getItem('mark'))) re = await at();
   }
   ok(re && re[0] === 'G' && Math.abs(re[2] - 700) < 5, 'a reload: filter and place kept', re);
+  // two tables whose last columns come a moment after the rest
+  for (const [r, id, k] of [['luck', 'lk-t', 'GP'], ['race', 'rc-line', 'To the line']]) {
+    let up = null; for (let i = 0; i < 6 && !up; i++) {
+      await K.go(P, r); await P.evaluate(([id, k]) => { [...document.querySelectorAll('#' + id + ' th[aria-sort]')].find((t) => t.textContent.startsWith(k)).click(); sessionStorage.setItem('mark', '1'); }, [id, k]);
+      await P.reload(); await P.waitForSelector('#main .foot', { state: 'attached' }); await K.settle(P); await P.waitForTimeout(400); if (await P.evaluate(() => sessionStorage.getItem('mark'))) up = await P.evaluate((id) => document.querySelector('#' + id + ' th[aria-sort$="ending"]').textContent, id);
+    }
+    ok(up && up.startsWith(k), 'a reload of ' + r + ', where a column comes late: still sorted by ' + k, up);
+  }
   await K.go(P, 'rules'); await K.go(P, 'players'); ok((await at())[0] === '', 'and a new visit starts plain');
+
+  // ---- a page with two tables, opened by a link to a view of the second one: its other views still open, and an undo is seen
+  await P.evaluate(() => { localStorage.removeItem('dp_tcols'); localStorage.setItem('dp_tviews', JSON.stringify({ 'breakout|bo-dev': [{ id: 'aa1', n: 'Mine', q: {}, v: '', s: 'n', d: 0, t: 'an', f: {}, c: null }, { id: 'aa2', n: 'Other', q: {}, v: '', s: 'n', d: 0, t: 'jo', f: {}, c: null }] })); });
+  const chip = async (t) => { await P.evaluate((t) => [...document.querySelectorAll('#bo-dev .chip')].find((c) => c.textContent === t).click(), t); await K.settle(P); }, dev = () => P.evaluate(() => [...document.querySelectorAll('#bo-dev .chip')].map((c) => c.textContent + (c.getAttribute('aria-pressed') === 'true' ? '*' : '')).join() + ' ' + document.querySelector('#bo-dev [data-r=q]').value);
+  await K.go(P, 'breakout?tv=bo-dev~n.Linked~t.ma'); const v2 = [await dev()]; await chip('Mine'); v2.push(await dev()); ok(eq(v2, ['Normal,Mine,Other,Linked* ma', 'Normal,Mine*,Other an']), 'a saved view of the second table opens from a link to another', v2);
+  await K.go(P, 'breakout?tv=bo-dev~s.n.0~t.an'); await P.click('#bo-dev [data-va=edit]'); await P.click('[data-ve=del]'); await K.settle(P); const v3 = [await dev()]; await P.click('#undo'); await P.waitForTimeout(150); v3.push(await dev()); ok(eq(v3, ['Normal*,Other ', 'Normal*,Mine,Other ']), 'a deleted view that is put back is in the row again', v3);
+  // "Back to normal" undone with the panel open: the panel has the old order too, so the next move starts from it
+  await K.go(P, 'players'); await P.click('#pl-t [data-r=cols]'); await P.waitForSelector('.tc-l li'); await P.click('.tc-l li:nth-child(5) [data-mv="-1"]'); const o1 = await heads(P, 'pl-t'), li = () => P.$$eval('.tc-l li', (l) => l.map((x) => x.dataset.k).join()), l1 = await li();
+  await P.click('[data-tc=reset]'); const l2 = await li(); await P.click('#undo'); ok(l1 !== l2 && await li() === l1 && eq(await heads(P, 'pl-t'), o1) && await P.isEnabled('[data-tc=reset]'), 'columns: an undone "Back to normal" shows in the panel as well', [l1, await li()]); await P.keyboard.press('Escape');
   S.errs.forEach((e) => ok(false, e)); await S.browser.close();
 
   // ---- a phone

@@ -3,7 +3,8 @@
 //   node tools/test/moredata_check.js            (about 40 s)      --pages=home,values  only these
 // 1. start.js + more.js hold exactly what the separate files hold, and the values of all players come out the same without more.js
 // 2. every page of the menu, with more.js held back: whoever touches a missing field is named, with the line of code
-// 3. with it back: the pages that wait for it open, a card opened early waits for it, nothing is fetched twice
+// 3. with it back: the pages that wait for it open, a card opened early waits for it, nothing is fetched twice,
+//    a page loaded again comes back as it was left, and an old link says where its page went
 'use strict';
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), vm = require('vm'), kit = require('./ask_kit'), K = require('./page_kit.js');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
@@ -75,6 +76,13 @@ const same = (x, y) => { try { require('assert').deepStrictEqual(x, y); return t
     const late = await p.evaluate(() => document.querySelector('#modal-body').innerText); ok(/McDavid/.test(late) && /Edmonton Oilers/.test(late), 'a player card opened before it came has everything once it is there', [early.slice(0, 120), late.slice(0, 200)]); await p.keyboard.press('Escape');
     for (const r of wait.concat('team/ROO?view=roster')) await both(r);
     ok(!diff.length && S.log.filter((f) => f === 'data/more.js').length === 1, 'the ' + wait.length + ' pages that waited and Team Hub are the ones a checkout shows, from one download', diff);
+    // loaded again while it is on its way, longer than the first tries to scroll take: the page comes back as it was left
+    const q = await device(), at = () => q.evaluate(() => [Math.round(scrollY), [...document.querySelectorAll('#main th[aria-sort$="ending"]')].map((t) => t.innerText.trim()).join()]); await q.goto(AT + '#/draft'); await up(q); await q.waitForTimeout(500); const plain = await at();
+    await q.evaluate(() => { const t = [...document.querySelectorAll('#main th[aria-sort]')].filter((x) => x.offsetWidth && !/ending/.test(x.getAttribute('aria-sort')))[2]; (t.querySelector('button') || t).click(); }); await q.waitForTimeout(200); await q.evaluate(() => scrollTo(0, 700)); await q.waitForTimeout(300); const left = await at();
+    S.hold = true; await q.reload({ waitUntil: 'domcontentloaded' }); await q.waitForTimeout(1500); const shown = await tx(q); held.splice(0).forEach((f) => f()); await up(q); await q.waitForTimeout(400); const back = await at(); ok(/^Loading the page/.test(shown) && left[1] !== plain[1] && left[0] === 700 && back.join() === left.join(), 'a page loaded again that waits for it keeps its sorting and its place', [shown.slice(0, 40), plain, left, back]);
+    // and an address from before the page moved still says where it went
+    await q.evaluate(() => localStorage.setItem('dp_newlook', JSON.stringify({ done: 1, at: Date.now() - 864e5 }))); await q.goto(AT + '?again#/preview', { waitUntil: 'domcontentloaded' }); await q.waitForTimeout(400); held.splice(0).forEach((f) => f()); await up(q); await q.waitForTimeout(200); S.hold = false;
+    const note = await q.evaluate(() => document.body.innerText.match(/Weekly Preview is part of [^.]+\./)); ok(note && await q.evaluate(() => location.hash) === '#/weekly?w=next', 'an old link to one of them says where the page went', note);
   }
   ok(!errs.length, 'no page errors', errs.slice(0, 5)); await browser.close(); server.closeAllConnections(); server.close(); fs.rmSync(D, { recursive: true, force: true });
   console.log((bad ? '❌ ' : '✅ ') + (n - bad) + '/' + n + ' checks of the data in two parts passed (' + Math.round((Date.now() - t0) / 1000) + ' s)'); process.exit(bad ? 1 : 0);

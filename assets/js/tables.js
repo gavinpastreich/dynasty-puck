@@ -33,12 +33,13 @@
 
   // what ui.table asks once per table; null: nothing to choose on this one. ui.table adds: redraw(), get() and put(state) (sort, search,
   // filters), csv(all), row (the place of the views' chips)
+  var onPage = {};   // the table drawn last under each name
   TS.attach = function (el, o, all, lead) {
     if (!el.id || all.length < MIN || !(o.search || o.filters || o.csv || o.extra)) return null;
     var h = U.parseHash(), t = { el: el, o: o, all: all, lead: lead, page: h, base: h.route + '|' + el.id, view: null, c: null };
     t.key = t.base + (o.variant ? ':' + o.variant : '');
     t.c = tidy(allCols()[t.key]);
-    return t;
+    return onPage[t.base] = t;
   };
   var list2 = function (x) { return Array.isArray(x) ? x.filter(function (v) { return v && v.id && v.n; }) : []; };
   // changed by hand: kept at once for the table, or, while a saved view is open, as a change to that view
@@ -103,11 +104,11 @@
     var ul = U.qs('.tc-l', b), say = U.qs('#tc-say', b), keys = function () { return U.qsa('li', ul).map(function (l) { return l.dataset.k; }); };
     var ends = function () { U.qs('[data-tc=reset]', b).disabled = !t.c; var a = U.qs('[data-tc=csv]', b); if (a) a.hidden = !t.c; };
     var moved = function (li) { reorder(t, keys()); ends(); say.textContent = li.children[1].textContent.trim() + ' is number ' + (keys().indexOf(li.dataset.k) + 1) + ' of ' + ul.children.length; };
-    ends(); var again = TS.sorter(ul, moved);
+    ends(); var again = TS.sorter(ul, moved), fill = function () { ul.innerHTML = rows(); ends(); again(); };
     ul.addEventListener('change', function (e) { hide(t, e.target.closest('li').dataset.k, e.target.checked); ends(); });
     U.qs('.tc-w', b).addEventListener('click', function (e) {
       var a = e.target.closest('[data-tc]');
-      if (a && a.dataset.tc === 'reset') { var was = t.c; setCols(t, null); undo('Back to the normal columns', function () { setCols(t, was); }); ul.innerHTML = rows(); ends(); again(); say.textContent = 'Back to the normal columns'; U.qs('input', ul).focus(); }
+      if (a && a.dataset.tc === 'reset') { var was = t.c; setCols(t, null); undo('Back to the normal columns', function () { setCols(t, was); if (ul.isConnected) fill(); }); fill(); say.textContent = 'Back to the normal columns'; U.qs('input', ul).focus(); }
       else if (a && t.o.csv && a.dataset.tc !== 'save') t.csv(a.dataset.tc === 'csv');
       else if (a) TS.save(t);
     });
@@ -130,20 +131,21 @@
 
   // the state a new table starts in: the view just picked on another part of the page, or the one in the address (tv=…)
   TS.start = function (t, old) {
-    var v = null, n = TS.next; TS.next = null;
+    // (kept for the table it is for: another one on the page may be drawn first)
+    var v = null, n = TS.next, its = n && n.base === t.base; if (its || n && n.at !== location.hash) TS.next = null;
     if (old) {   // Back, or drawn again: as it was left
       if (!old.view) return null;
       v = old.view === 'link' ? old.vw : views(t).filter(function (x) { return x.id === old.view; })[0]; if (v) { t.view = v.id; t.vw = v; t.c = tidy(old.vc); }
       return null;
     }
-    if (n && n.base === t.base) v = n.v; else if (t.page.q.tv && (v = TS.read(t.page.q.tv, t.el.id))) {   // one that is among the saved views opens as that one; one a star opens has the star's name
+    if (its) v = n.v; else if (t.page.q.tv && (v = TS.read(t.page.q.tv, t.el.id))) {   // one that is among the saved views opens as that one; one a star opens has the star's name
       v = views(t).filter(function (x) { return sigOf(t, x) === sigOf(t, v); })[0] || v; if (!v.n && DP.starName) v.n = DP.starName();
     }
     if (v) { t.view = v.id; t.vw = v; t.c = tidy(v.c); }
     return v;
   };
   function open(t, v) {
-    if (at(t, v ? plainQ(v.q) : {}) !== at(t, pageQ(t)) || (t.page.q.tv && (!v || v.id !== 'link'))) { TS.next = v ? { base: t.base, v: v } : null; location.hash = at(t, v ? v.q : {}); return; }
+    if (at(t, v ? plainQ(v.q) : {}) !== at(t, pageQ(t)) || (t.page.q.tv && (!v || v.id !== 'link'))) { var to = at(t, v ? v.q : {}); TS.next = v ? { base: t.base, v: v, at: to } : null; location.hash = to; return; }
     t.view = v ? v.id : null; t.vw = v; t.c = tidy(v ? v.c : allCols()[t.key]); t.put(v);
   }
   // a name to start from: what the filters say, and the order
@@ -182,7 +184,7 @@
       else if (a === 'del') {
         var V = views(t), i = V.findIndex(function (x) { return x.id === v.id; }); if (i < 0) return;
         V.splice(i, 1); if (!put(t, V)) return; t.V = null; open(t, null);
-        undo('Deleted: ' + v.n, function () { var W = views(t); W.splice(i, 0, v); if (put(t, W)) { t.V = null; TS.sync(t); } });
+        undo('Deleted: ' + v.n, function () { var W = views(t); W.splice(i, 0, v); if (put(t, W)) { var T = onPage[t.base]; T.V = null; TS.sync(T); } });   // (deleting it can have opened the page again)
       }
     });
   }

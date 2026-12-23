@@ -5,7 +5,9 @@
 // 1. one visit is enough: the home page, then no connection, and it opens again with the same numbers
 // 2. every page of the menu opens from there: drawn, or a plain word that it needs the internet; no page errors
 // 3. a connection that hangs (a rink with one bar): the saved copy after a few seconds
-// 4. the connection is back: tonight's numbers right away
+// 4. the site itself is out of order (an error page from GitHub): the saved copy too; a browser that can't open its saved
+//    files at all: straight from the internet
+// 5. the connection is back: tonight's numbers right away
 'use strict';
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), kit = require('./ask_kit');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
@@ -17,7 +19,7 @@ const b = cp.spawnSync('python3', [path.join(__dirname, '..', 'bundle_site.py'),
 { const f = path.join(D, 'index.html'), v = require('crypto').createHash('sha1').update(fs.readFileSync(path.join(D, 'assets/app.css'))).digest('hex').slice(0, 10); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('href="assets/app.css"', 'href="assets/app.css?v=' + v + '"')); }   // (stamp_css in tools/assemble_site.sh)
 const S = { mode: 'up', built: null }, TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const server = http.createServer((q, r) => {
-  if (S.mode === 'down') return q.socket.destroy(); if (S.mode === 'hang') return;
+  if (S.mode === 'down') return q.socket.destroy(); if (S.mode === 'hang') return; if (S.mode === 'sick') { r.writeHead(503); return r.end('Service Unavailable'); }
   const f = decodeURIComponent(new URL(q.url, AT).pathname).replace(BASE, '') || 'index.html', p = path.join(D, f);
   if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
   let t = fs.readFileSync(p); if (f === 'data/start.js' && S.built) t = t.toString().replace(/(["']?built["']?\s*:\s*)"2[^"]*"/, '$1"' + S.built + '"');
@@ -54,6 +56,9 @@ const server = http.createServer((q, r) => {
   ok(needs.every((r) => /^auction-/.test(r)), 'only the auction room\'s pages need one', needs);
   ok(!errs.length, 'no page errors', errs.slice(0, 4));
   cut('hang'); const t1 = Date.now(); await p.goto(AT + '#/standings', { timeout: 60000 }).catch(() => 0); await p.reload({ timeout: 60000, waitUntil: 'commit' }).catch(() => 0); const got = await up(45000), took = Math.round((Date.now() - t1) / 1000); ok(got && /Standings/.test(await h1()), 'a connection that hangs: the saved copy opens (' + took + ' s)');
+  cut('sick'); await p.goto(AT + '?sick#/rules').catch(() => 0); await p.goto(AT + '#/standings').catch(() => 0); ok(await up(15000) && /Standings/.test(await h1()), 'the site answers with an error: the saved copy opens', await p.evaluate(() => document.body.innerText.slice(0, 60)));
+  { const on = {}, w = { self: { addEventListener: (k, f) => { on[k] = f; }, location: { origin: 'https://x.y' } }, caches: { open: () => Promise.reject(new Error('UnknownError')) }, fetch: () => Promise.resolve('from the internet'), URL, setTimeout, clearTimeout, Promise }; require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), w);
+    const a = await new Promise((f) => on.fetch({ request: { method: 'GET', url: 'https://x.y/a.js' }, respondWith: (x) => x.then(f, (e) => f(e.message)) })); ok(a === 'from the internet', 'a browser that can\'t open its saved files still gets the site', a); }
   S.built = '2031-01-02T03:04:05Z'; cut('up'); await p.reload(); await up(); ok(await p.evaluate(() => DP.meta.built) === S.built, 'the connection is back: tonight\'s numbers right away', await p.evaluate(() => DP.meta.built));
   await browser.close(); server.closeAllConnections(); server.close(); fs.rmSync(D, { recursive: true, force: true, maxRetries: 4 });
   console.log((n - bad) + '/' + n + ' offline checks passed in ' + Math.round((Date.now() - t0) / 1000) + ' s'); process.exit(bad ? 1 : 0);
