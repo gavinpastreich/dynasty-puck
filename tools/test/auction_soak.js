@@ -198,7 +198,14 @@ async function call(method, p, tok, body) {
       const tr = Date.now(); startServer(); const up = await waitUp(); restartMs = Date.now() - tr;
       cpu0 = procStat(srv.pid);
       const after = await call('GET', '/api/state', CM);
-      ok(up && after.view && after.view.seq >= before.view.seq && after.view.done.length === before.view.done.length, `killed mid-auction and started again with ${restartLog} records: back in ${restartMs} ms with nothing lost`);
+      // nothing lost: every sale from before is there on the same terms, and every player up is still up or was sold since, at the bid
+      // he had or a higher one (clocks run on, so a few can sell in the second this takes)
+      const key = (d) => [d.id, d.pid, d.by, d.bid, d.pay, d.term].join('|'), A1 = after.view, B1 = before.view, gone = [];
+      if (A1) {
+        const now = new Set(A1.done.map(key)); B1.done.forEach((d) => { if (!now.has(key(d))) gone.push('sale ' + key(d)); });
+        B1.lots.forEach((L) => { const z = A1.lots.concat(A1.done).find((x) => x.id === L.id); if (!z || !(z.bid >= L.bid) || z.pid !== L.pid) gone.push('player up ' + L.id + ' at ' + L.bid); });
+      }
+      ok(up && A1 && A1.seq >= B1.seq && !gone.length, `killed mid-auction and started again with ${restartLog} records: back in ${restartMs} ms with nothing lost (${B1.done.length} sales, ${B1.lots.length} up${gone.length ? '; LOST: ' + gone.slice(0, 5).join('; ') : ''})`);
       if (after.view && after.view.paused) { const rr = await call('POST', '/api/act', CM, { a: { type: 'cm.resume' } }); ok(rr.ok, 'the commissioner resumes after the restart'); }
       paused = false;
     }
