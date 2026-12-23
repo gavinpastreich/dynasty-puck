@@ -4,7 +4,7 @@ team renamed in the settings since the season's schedule was saved. The schedule
 changing only `name` stopped the nightly refresh, because nobody was called that in the schedule any more.
 
     old_names(cfg, raw folder) -> {"Old name": "CODE"}: the settings' list plus what the schedule shows, this season's and earlier ones'
-    new_names(cfg, old, {"CODE": Fantrax's name}) -> {"CODE": "Name"}: the teams with a name in Fantrax the site doesn't know yet
+    new_names(cfg, {"CODE": Fantrax's name}) -> {"CODE": "Name"}: the teams Fantrax calls something else than the settings do
 
 And where the league's own files are: a new season starts with a new raw folder, and the trades, drafts and nightly log of the
 seasons before stay in theirs.
@@ -87,12 +87,12 @@ def _old_names(cfg, raw):
     return old
 
 
-def new_names(cfg, old, fx):
-    """A team renamed in Fantrax and not in the settings yet. Not one renamed in the settings first: Fantrax has its old name
-    then, and "change the name to that one" would have undone it."""
+def new_names(cfg, fx):
+    """Which of the two changed first can't be told from here (the schedule on file has Fantrax's name either way), so Commissioner
+    Checks says what to do for both. Not a name the settings list as an old one of the team: that's settled."""
     out = {}
     for t in cfg["teams"]:
         n = (fx.get(t["code"]) or "").strip()
-        if n and n != t["name"] and old.get(n) != t["code"]:
+        if n and n != t["name"] and (cfg.get("oldTeamNames") or {}).get(n) != t["code"]:
             out[t["code"]] = n[:60]
     return out

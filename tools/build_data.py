@@ -2423,7 +2423,7 @@ def apply_fantrax_league(league, weeks, players, snap, moves):
     if snap.get("newer"):  # Fantrax lists a renewed season of the league (FX.newer_season): Data & Updates says so
         league["fantrax"]["newer"] = snap["newer"]
     # a team that took a new name in Fantrax: the site shows the one in the settings, and Commissioner Checks says so
-    new = new_names(CFG, OLD_TEAM_NAMES, {t.get("code"): t.get("name") for t in snap["teams"].values()})
+    new = new_names(CFG, {t.get("code"): t.get("name") for t in snap["teams"].values()})
     if new:
         league["fantrax"]["renamed"] = new
     attach_locks(weeks, snap)
