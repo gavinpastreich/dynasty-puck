@@ -1,8 +1,8 @@
 # Work summary: what Claude has done on Dynasty Puck
 
 **Period:** Sep 26 – Dec 23, 2026, in one long working session, with breaks.
-**Last updated:** Dec 23, 2026, 02:35 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
-**Commits:** 341 on `main` (the live site) and 281 more that are only on the staging branch
+**Last updated:** Dec 23, 2026, 02:47 UTC. The summary is refreshed after each batch of work, so it is current whenever work stops.
+**Commits:** 342 on `main` (the live site) and 289 more that are only on the staging branch
 (`claude/happy-lamport-cxojhx`). Every one is listed by date at the end.
 
 ## Morning report: Wednesday, December 23
@@ -29,10 +29,15 @@ back if you want to keep it.
 **3. New on staging, worth a look:** one look for the whole site, "What needs me today" on the home page, a small panel when you tap a
 player's name, one search box for pages, teams and players, and a Playoff Race page.
 
-**4. The failed-run emails.** They came from two places. The nightly refresh was fixed on December 22, and its last three runs passed. The auction
-checks failed because a half-filled sign-in form could vanish when new rosters arrived. That was a real bug, and it's fixed.
-Both checks have passed twice in a row or more since then. One "run failed" email can still come, on purpose: the nightly now keeps
-yesterday's data when a source sends nonsense, and that email says what it held back and why.
+**4. The failed-run emails.** The nightly refresh was fixed on December 22, and its last three runs passed. The auction checks failed for two
+reasons:
+
+- A half-filled sign-in form could vanish when new rosters arrived. That was a real bug in the room, and it's fixed.
+- One test looked at the 15 browsers in the second when they were all reconnecting. The room was fine; the test now waits. This one sent you
+  one more email last night, after I thought they were done (December 22, about 8:45 PM Central).
+
+One "run failed" email can still come on purpose: the nightly now keeps yesterday's data when a source sends nonsense, and that email says
+what it held back and why.
 
 **5. Wrong numbers found on the live site, being fixed now:** the shooting % on Buy Low / Sell High (Luke Hughes shows 1.4%, it should be about
 8.4%), and the season projections in the Players table (Draisaitl shows 50 goals, his own page has 58).
@@ -1191,15 +1196,16 @@ Staging only, 34:
 
 ### Wed Dec 23, 2026
 
-Live site (`main`), 5:
+Live site (`main`), 6:
 
 - Fantrax: the pause after an HTTP 429 holds for player ids and ADP too
 - Nightly: Fantrax rosters for another week than the one asked for aren't used
 - Build notes: what the live job and the nightly do when Fantrax answers wrong, late or not at all
 - Nightly: a data gate before the commit keeps the last good files when a source sends nonsense
 - Overnight plan: the owner's order of work, the auction test night, a staging clean-up section, and the first night's log
+- Work summary: the morning report for December 23; overnight plan: progress and what is ready for New Year's
 
-Staging only, 73:
+Staging only, 81:
 
 - Auction room: move a team straight to a place in the nomination order, reverse it or shuffle it; a full team counts 0 nominations
 - Auction room: "Bring in HQ's changes" shows every budget and open spot it moves, before and after; Resign/Drop tick boxes read
@@ -1255,6 +1261,7 @@ Staging only, 73:
 - Contract calls: "HQ's projection for the N left" asks before it puts a team over, like the other call buttons
 - Quick checks run on the build's own data; a starter with no projection is on the needs list
 - Auction server: nothing from a test auction reaches the real one
+- Phone fixes: buy low rows, radar rows, record book two across, view switches stay on one line
 - Auction test night: only the tunnel can reach the server
 - Auction setup: the setup key in the link doesn't stay in the address bar
 - Auction round-trip check: remove its temporary files when it passes
@@ -1267,10 +1274,17 @@ Staging only, 73:
 - Auction room: a three-day slow auction on the real server, on a clock the test moves (check_auction_days.js)
 - Auction mocks: a corrected sale put back up for bids can sell at its corrected price
 - Search: words for the Playoff Race and Style guide pages
+- Auction pages on a phone: team numbers in a grid, filters on one line, forms inside their cards, 40 px controls
 - Staging review: what to keep, join or drop, and notes for building it
 - Auction room: changing "tokens per team" while the auction runs gives every team the difference right away
+- Keep the auction picture script in the repository
 - Auction docs: how long each kind of auction takes, from 380 mock auctions, and the two new tests
 - Flow checks: read the new look's icons and badges, not the old emoji
 - Work summary source: the morning report for December 23
+- Playoff Race, dashboard, Team Hub, matchup, player page, trade finder: line icons, odds on screen on a phone, steadier tables
 - Injury line says OUT once; update list: needs me today, one look, the auction test night
+- Auction server: answers "anything new?" and "did my move count?" for rooms that live streams don't reach
+- Auction room: right on bad networks, and quick where live streams don't get through
 - Work summary source: the one failed-run email that can still come
+- Rehearsal: wait for the server's own count of live streams; Playoff Race: no table of "nothing" for a settled team
+- Work summary source: what the last failed-run email was

@@ -201,7 +201,9 @@ any source that refuses automated reading.
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
 - **Dec 23, 02:40**
-  - *Failed-run emails (1.2):* done. The auction checks passed twice in a row on GitHub, the nightly three times.
+  - *Failed-run emails (1.2):* the nightly passed three times in a row. The auction checks passed twice, then failed once more at 02:40: the
+    rehearsal looked at its 15 browsers just as Docker added a network card, which makes Chromium drop every connection. Shown with an
+    experiment, and the test now waits for the server's own count. Still open until two more green runs.
   - *Staging, auction:* everything the helpers finished is merged: 36 whole mock auctions, random ones, and the table of how long an auction
     takes (2.4), crashes at every step of saving (2.6), a three-day auction on the real server (2.7), the second security review (2.8), the
     summer 2027 rehearsal with the results in next season's contract sheet (2.9). Short names in the menu. Ready for a test night.
