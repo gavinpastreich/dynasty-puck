@@ -6121,6 +6121,10 @@ What they found, fixed at the cause:
 - `node tools/test/mutate.js engine|auction` plants one small bug at a time in a copy of `engine.js` or `auction-core.js` (a `<` for a `<=`, a dropped
   term, the next season's index, a missing roster test), runs the quick node checks and lists the bugs every one of them let through. By hand, not in
   `all.js`: 1 to 30 seconds a bug. After a bigger change in either file: `--fn='^E\.theFunction$' --n=0` tries every bug it can think of there.
+- `mutate.js server|alerts` does the same to the auction server (`server.js`, `alerts.js`): each try starts real servers, so 10 seconds to 4 minutes a bug.
+  Pick them: `--list` writes every bug it can think of, `--only=FILE` plants the lines you kept. A server stopped dead leaves no coverage, so every check
+  in `--checks` is tried. Which check a hole belongs in: who may do what `check_auction_security.js`, disks, restarts and restores `check_auction_crash.js`,
+  what teams are told `check_auction_alerts.js`, the rest `check_auction_server.js`.
 - A survivor is a hole only if somebody could see the difference. For a hole, work the answer out a second way (by hand, or by trying every
   possibility) on made-up data, not from the engine's own functions: checks of the kind "the sum equals the engine's parts" let most of them through.
 - That is what the "by hand" blocks at the end of `check_trade.js` and `check_auction_core.js` are. They swap settings, rosters or the schedule for made-up
