@@ -217,7 +217,7 @@ if (PART) (async () => {
 
   // ---- Dashboard: your week, the to-do list, every matchup this week
   await go('home', 3500);
-  ok(await page.evaluate(() => !!document.querySelector('.hero.yw') && document.querySelectorAll('.yw-todo li').length >= 1), 'dashboard: your-week panel with a to-do list');
+  ok(await page.evaluate(() => !!document.querySelector('.hero.yw') && document.querySelectorAll('.needs .needs-l li, .needs .needs-ok').length >= 1), 'dashboard: your-week panel, and what needs you today');
   ok(await page.evaluate(() => { const n = document.querySelectorAll('.mini-board .mg').length; return n === 0 || n === DP.E.teams.length / 2; }), 'dashboard: one card per matchup this week');
   // ---- Team Hub: header, season strip, section buttons
   await go('team', 3500);

@@ -53,18 +53,21 @@
     var ret = p.inj[2] ? ' · ' + esc(p.inj[2]) : '';
     return '<span class="badge ' + (r.st === 'soon' ? 'warn' : 'bad') + '">' + esc(p.inj[0]) + '</span> <span class="small muted">' + esc(p.inj[1] || '') + ret + ' · listed ' + esc(U.date(new Date(p.inj[3] + 'T12:00:00Z'))) + '</span>';
   }
+  function toIRLine(o) { return '<li>' + ui.plink(o.p) + ' is injured (' + esc(o.p.inj[0]) + ') but on the active roster: moving them to IR frees a spot and ' + U.m(o.free) + ' of cap.</li>'; }
   DP.irCard = function (team) {
-    var X = DP.irCheck(team); if (!X.rows.length) return '';
+    var X = DP.irCheck(team); if (!X.rows.length && !X.toIR.length) return '';
     var h = '<div class="card span2" id="tj-ir"><h2>🩹 IR slots and the cap</h2><div class="hint">Players in an IR slot in Fantrax don\'t count against the ' + DP.sy(0) + ' cap; activating one adds his salary back. ' +
       'Cap space now <b>' + U.m(X.space) + '</b>. Status from Daily Faceoff\'s injury lists' + (X.asOf ? ' (' + esc(U.date(new Date(X.asOf + 'T12:00:00Z'))) + ')' : '') + '.</div>';
-    h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Status</th><th class="num">Salary</th><th class="num">Space if activated</th>' + (X.wi !== null ? '<th class="num">Games wk ' + DP.E.weeks[X.wi].n + '</th>' : '') + '</tr></thead><tbody>' +
+    if (X.rows.length) h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Status</th><th class="num">Salary</th><th class="num">Space if activated</th>' + (X.wi !== null ? '<th class="num">Games wk ' + DP.E.weeks[X.wi].n + '</th>' : '') + '</tr></thead><tbody>' +
       X.rows.map(function (r) {
         return '<tr><td>' + ui.pcell(r.p, { pos: 1, team: true }) + '</td><td>' + statusText(r, X.asOf) + '</td><td class="num">' + U.m(r.p.sal26) + '</td><td class="num ' + (r.after < 0 ? 'bad' : '') + '"><b>' + U.m(r.after) + '</b>' + (r.after < 0 ? ' over' : '') + '</td>' + (X.wi !== null ? '<td class="num">' + r.g + '</td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>';
     if (X.rows.length > 1) h += '<p class="small">Activating all ' + X.rows.length + ' leaves <b class="' + (X.all < 0 ? 'bad' : '') + '">' + U.m(X.all) + '</b> of space.</p>';
-    if (X.full) {
+    // injured players in an Active or Bench spot (with nobody on IR there was no card at all, so nothing said they could go there)
+    if (X.toIR.length && !(X.full && X.rows.length)) h += '<ul class="small" style="margin:4px 0 0;padding-left:18px">' + X.toIR.map(toIRLine).join('') + '</ul>';
+    if (X.full && X.rows.length) {
       h += '<p class="small"><b>Roster:</b> ' + X.n + ' of ' + X.lim + ' Active + Bench spots are used, so activating anyone also means moving someone out. Cheapest to lose first: what a drop costs (his dynasty value plus the dead cap it leaves), then how often he starts.</p><ul class="small" style="margin:4px 0 0;padding-left:18px">';
-      X.toIR.forEach(function (o) { h += '<li>' + ui.plink(o.p) + ' is injured (' + esc(o.p.inj[0]) + ') but on the active roster: moving him to IR frees a spot and ' + U.m(o.free) + ' of cap.</li>'; });
+      h += X.toIR.map(toIRLine).join('');
       X.low.forEach(function (o) {
         h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + (o.use !== null && o.of ? ', starts ' + o.use + ' of the ' + o.of + ' weeks left in the optimal lineup' : '') + '): a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + U.m(o.dead) + ' stays as dead cap every remaining year)' : '') + '.</li>';
       });

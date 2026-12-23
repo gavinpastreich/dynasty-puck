@@ -1706,3 +1706,22 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .rm-toc ol { columns: 3 220px; column-gap: 20px; margin: 6px 0 0; padding-left: 28px; } .rm-toc li { break-inside: avoid; padding: 2px 0; }
 .linklike { background: none; border: 0; padding: 2px 0; color: var(--link); cursor: pointer; font: inherit; text-align: left; } .linklike:hover { text-decoration: underline; }
 #rm-how h3[id] { scroll-margin-top: 104px; } #rm-rules, #rm-src, #rm-how { scroll-margin-top: 104px; }
+
+/* ===== needs / quick view / jump: begin (needs.js, quick.js, jump.js) ===== */
+/* what needs me today (home page and your own Team Hub) */
+.needs { margin-bottom: 14px; }
+.needs-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.needs-l a, .needs-l a:hover, #main .needs-l a:not([class]) { text-decoration: none; }
+.needs-l a { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; min-height: 40px; border-radius: 9px; color: var(--ink);
+  background: var(--card2); border: 1px solid var(--line2); border-left: 4px solid var(--line); }
+.needs-l a:hover { border-color: var(--accent); }
+.needs-l .warn a { border-left-color: var(--warn); }
+.needs-l .bad a { border-left-color: var(--bad); }
+.needs-l .ic { flex: none; width: 20px; text-align: center; }
+.needs-l .go { margin-left: auto; padding-left: 6px; flex: none; color: var(--faint); }
+.needs-l a > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.needs-h { margin: 12px 0 5px; font-size: .82rem; color: var(--muted); font-weight: 600; }
+.needs-n a { background: none; color: var(--ink2); border-left-width: 1px; padding: 7px 12px; min-height: 36px; font-size: .88rem; }
+.needs-ok { margin: 0; }
+.needs-f { margin: 9px 0 0; }
+/* ===== needs / quick view / jump: end ===== */

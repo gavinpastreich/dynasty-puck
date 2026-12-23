@@ -1,0 +1,162 @@
+/* Dynasty Puck HQ - "What needs me today": the first card on the home page and on your own Team Hub. One line per thing
+   that needs a decision, most urgent first, each a link to the part of the site that sorts it out. Everything is read
+   from the helpers those pages use (E.lineupCheck, DP.irCheck, E.teamCap, E.graduation, DP.wjcTodo), so the card can't
+   disagree with them. Things nobody can act on now (the week in progress is locked, a player already past the
+   graduation line) are left out or listed apart under "Nothing to do now". Test: tools/test/quick_check.js. */
+(function () {
+  'use strict';
+  var DP = window.DP, U = DP.U, esc = U.esc;
+  var DAY = 864e5, GMIN_RISK = 0.12, SWAP_MIN = 0.05;   // the Team Hub's own cut-offs (DP.lineupCheckHtml)
+
+  // E.lineupCheck kept while nothing it reads has changed (the home page asks for it twice, and it isn't cheap on a phone)
+  var memo = {};
+  DP.lineupChk = function (team, wi) {
+    var E = DP.E, opp = wi === null || wi === undefined ? null : E.opponent(team, wi);
+    var slots = function (t) { return (E.rosters[t] || []).map(function (p) { return p.id + p.fs; }).join(); };
+    var key = [E.version, team, wi, slots(team), opp ? slots(opp) : ''].join('|');
+    if (memo.k !== key) memo = { k: key, v: E.lineupCheck(team, wi) };
+    return memo.v;
+  };
+
+  function names(ps, n, f) {
+    f = f || function (p) { return '<b>' + esc(p.n) + '</b>'; };
+    n = ps.length === n + 1 ? n + 1 : n;   // never "+1 more" where the name itself fits
+    var a = ps.slice(0, n).map(f), rest = ps.length - n;
+    if (rest > 0) return a.join(', ') + ' and ' + rest + ' more';
+    return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a.join('');
+  }
+  var inj = function (p) { return '<b>' + esc(p.n) + '</b> (' + esc(p.inj ? (p.inj[4] ? 'holdout' : p.inj[0]) : 'injured') + ')'; };
+  var pl = function (n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's'); };
+  var etDay = function (d) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); };
+  DP.weekName = DP.weekName || function (wi) { var w = DP.E.weeks[wi]; return !w ? '' : w.po ? 'playoffs round ' + w.po : 'Week ' + w.n; };
+
+  // {wi, chk, items: [{k, lvl: 'bad'|'warn'|'', ic, html, href, sec}], notes: [the same], next: text}
+  // sec = the card on the Team Hub the line is about: the page opens on it
+  DP.needs = function (team) {
+    var E = DP.E, wi = E.lockWeek(), now = E.now(), ros = E.rosters[team] || [], items = [], notes = [];
+    var hub = function (view) { return U.hash('team', team, { view: view }); };
+    var add = function (rank, k, lvl, ic, html, href, sec) { items.push({ rank: rank, k: k, lvl: lvl, ic: ic, html: html, href: href, sec: sec || null }); };
+    var chk = wi !== null ? DP.lineupChk(team, wi) : null, wk = wi !== null ? DP.weekName(wi) : '', X = DP.irCheck(team), cap = E.teamCap(team)[0];
+    var L = E.RULES.lineup, spots = L.F + L.D + L.G;
+
+    // ---- the lineup for the next lock
+    if (wi !== null) {
+      if (!chk) add(20, 'nolineup', 'bad', '🔒', 'No starters are set in Fantrax for ' + wk + ' yet.', hub('week'), 'tj-slots');
+      else {
+        // starting, but not expected to play that week: on the injury list, or no NHL games
+        var idle = chk.dead.filter(function (p) { return !E.games(p, wi).N && chk.hurt.indexOf(p) < 0; }), waste = chk.hurt.length + idle.length, empty = Math.max(0, spots - chk.nAct);
+        var gap = chk.eOpt - chk.eSet, up = chk.start.map(function (x) { return x.p; }), worth = up.length && gap >= SWAP_MIN;
+        // call-ups that don't fit as things stand are said so: the Team Hub lists the moves
+        var fit = chk.irCap && chk.irCap.space < 0 ? '; clear ' + U.m(-chk.irCap.space) + ' of cap first' : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
+        var swap = worth ? 'start ' + names(up, 3) + ' (' + U.sgn(gap, 1) + ' expected categories' + fit + ')' : '';
+        if (empty) add(21, 'empty', 'bad', '🪑', '<b>' + pl(empty, 'starting spot') + '</b> ' + (empty === 1 ? 'is' : 'are') + ' empty for ' + wk + (swap && !waste ? ': ' + swap : '') + '.', hub('week'), 'tj-lineup');
+        if (waste) {
+          var who = names(chk.hurt.concat(idle), 3, function (p) { return chk.hurt.indexOf(p) >= 0 ? inj(p) : '<b>' + esc(p.n) + '</b> (no games)'; });
+          add(22, 'waste', 'bad', '🚑', who + (waste === 1 ? ' is' : ' are') + ' in your ' + wk + ' lineup and not expected to play' + (swap ? ': ' + swap : '. Nobody on your roster does better, so look for a pickup') + '.', swap ? hub('week') : '#/pickup', swap ? 'tj-lineup' : null);
+        } else if (worth && !empty) add(30, 'swap', gap > 0.3 ? 'warn' : '', '🔁', '<b>' + pl(up.length, 'lineup change') + '</b> for ' + wk + ': ' + swap + '.', hub('week'), 'tj-lineup');
+        // fewer than the minimum goalie games loses the goalie categories: the fix is another goalie on the roster, or a pickup
+        if (chk.gFailSet > GMIN_RISK) {
+          var better = chk.gFailSet - chk.gFailOpt >= 0.05, g = better ? up.filter(function (p) { return p.G; }) : [];
+          add(25, 'gmin', chk.gFailSet > 0.3 ? 'bad' : 'warn', '🥅', '<b>' + U.pct(chk.gFailSet) + '</b> chance your ' + wk + ' goalies play fewer than ' + (E.RULES.goalieMinGP || 2) + ' games, which loses ' + esc(E.gMinLabel()) + ': ' + (g.length ? 'start ' + names(g, 2) + ' (' + U.pct(chk.gFailOpt) + ')' : 'a goalie pickup is the way to cut it') + '.', g.length ? hub('week') : '#/pickup', g.length ? 'tj-lineup' : null);
+        }
+        tonight(team, wi, now, ros).forEach(function (h) { add(5, 'goalie', 'warn', '🥅', h, hub('week'), 'tj-lineup'); });
+      }
+    }
+
+    // ---- limits: the cap and Active + Bench
+    if (cap.space < -0.0005) add(10, 'cap', 'bad', '💰', 'You are <b>' + U.m(-cap.space) + ' over</b> the ' + DP.sy(0) + ' cap: clear room.', hub('roster'), 'tj-cap');
+    if (X.n > X.lim) add(11, 'roster', 'bad', '📋', 'Your Active + Bench holds <b>' + X.n + ' players</b>, ' + (X.n - X.lim) + ' over the limit of ' + X.lim + '.', hub('week'), 'tj-lineup');
+
+    // ---- IR slots: injured players outside one, healthy players still in one
+    if (X.toIR.length) {
+      var free = E.sum(X.toIR.map(function (o) { return o.free; }));
+      add(41, 'toir', 'warn', '🩹', names(X.toIR.map(function (o) { return o.p; }), 3, inj) + ' could go to an IR slot: that frees ' + pl(X.toIR.length, 'roster spot') + (free > 0.0005 ? ' and ' + U.m(free) + ' of cap' : '') + '.', hub('week'), 'tj-ir');
+    }
+    X.rows.forEach(function (r) {
+      if (r.st === 'out') return;
+      // a day-to-day player the lineup line already says to start needs no second line
+      if (r.st === 'soon' && chk && chk.eOpt - chk.eSet >= SWAP_MIN && chk.start.some(function (x) { return x.p === r.p; })) return;
+      var cost = r.after < -0.0005 ? 'activating needs ' + U.m(-r.after) + ' more cap room' + (X.full ? ' and a roster spot' : '') : 'activating uses ' + U.m(r.add) + ' of cap (' + U.m(r.after) + ' left)' + (X.full ? ' and needs a roster spot' : '');
+      if (r.st === 'healthy') add(40, 'irhealthy', 'warn', '🩹', '<b>' + esc(r.p.n) + '</b> is in an IR slot but not on the injury report: ' + cost + '.', hub('week'), 'tj-ir');
+      else add(60, 'irsoon', '', '🩹', '<b>' + esc(r.p.n) + '</b> is day-to-day and in an IR slot: ' + cost + '.', hub('week'), 'tj-ir');
+    });
+
+    // ---- minor leaguers near or past the graduation limit
+    var past = [];
+    ros.filter(function (p) { return p.ct === 'MNR'; }).forEach(function (p) {
+      var g = E.graduation(p), on = p.fs === 'A' || p.fs === 'R';
+      if (g.status === 'graduated') { past.push(p); return; }
+      if (g.week === null || !g.date || g.date - now > 28 * DAY) return;
+      var who = '<b>' + esc(p.n) + '</b> (' + g.cgp + '/' + g.thr + ' career games)', when = 'around ' + U.date(g.date);
+      if (on) add(45, 'grad', 'warn', '🎓', who + ' graduates ' + when + ' and can\'t go back to the minors after that: move down before then to keep the choice.', U.hash('prospects', null, { team: team }));
+      else add(65, 'grad', '', '🎓', who + ' graduates ' + when + ': until then you can call up and send back, after that a call-up is for good.', U.hash('prospects', null, { team: team }));
+    });
+    if (past.length) notes.push({ k: 'past', ic: '🎓', html: names(past, 3, function (p) { return esc(p.n); }) + (past.length === 1 ? ' is' : ' are') + ' past the graduation limit: $0 for the rest of the season, then an ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') or a drop in the summer.', href: '#/offseason' });
+
+    // ---- dates
+    var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, dates = [];
+    if (dl && !isNaN(dl) && dl > now) {
+      var dd = Math.round((Date.parse(etDay(dl)) - Date.parse(etDay(now))) / DAY);
+      if (dd <= 14) add(dd <= 3 ? 12 : 50, 'deadline', 'warn', '⏳', 'The trade deadline is ' + (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ' (' + esc(E.deadlineText()) + ').', '#/deadline');
+      dates.push([+dl, 'the trade deadline, ' + esc(E.deadlineText())]);
+    }
+    var wj = DP.wjcTodo ? DP.wjcTodo(team) : null, mine = wj ? DP.wjcRows().rows.filter(function (r) { return r.p.gm === team && r.named; }).length : 0;
+    if (wj && mine) notes.push({ k: 'wjc', ic: wj[1], html: wj[2], href: wj[3] });
+    if (wi !== null) dates.push([+E.lockTime(wi), wk + ' lineups ' + esc(DP.lockText(wi).replace(/^locks /, 'lock '))]);
+    dates.sort(function (a, b) { return a[0] - b[0]; });
+    items.sort(function (a, b) { return a.rank - b.rank; });
+    return { team: team, wi: wi, chk: chk, items: items, notes: notes, next: dates.length ? dates[0][1] : 'no lineup locks left this season' };
+  };
+
+  // lineups lock today and a goalie in the lineup plays tonight without being confirmed (Daily Faceoff's listings from
+  // the live job). On every other day the week is locked, or the listing is days away: nothing to say
+  function tonight(team, wi, now, ros) {
+    var E = DP.E, sc = DP.league.score, V = sc && sc.live, today = etDay(now), lock = E.lockTime(wi);
+    if (!V || !V.sg || V.date !== today || !Object.keys(V.sg).length || !lock || etDay(lock) !== today) return [];
+    var d = E.dayIndex(today);
+    return ros.filter(function (p) { return p.G && p.fs === 'A' && p.nt26 && (DP.nhl.sched[p.nt26] || []).some(function (r) { return r[0] === d; }); }).map(function (p) {
+      var h = V.sg[p.nt26], e = h && h.length ? h[h.length - 1] : null, own = e && e[3] !== null && e[3] !== undefined && String(e[3]) === String(p.nhl);
+      if (e && e[2] === 'C' && own) return '';
+      var at = lock.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
+      return '<b>' + esc(p.n) + '</b> ' + (e && e[2] === 'C' ? 'is not starting tonight (' + esc(e[1]) + ' is confirmed)' : 'isn\'t confirmed to start tonight') + ': lineups lock at ' + at + '.';
+    }).filter(Boolean);
+  }
+
+  var row = function (x) { return '<li class="' + (x.lvl || '') + '"><a href="' + x.href + '" data-need="' + x.k + '"' + (x.sec ? ' data-needsec="' + x.sec + '"' : '') + '><span class="ic" aria-hidden="true">' + x.ic + '</span><span>' + x.html + '</span><span class="go" aria-hidden="true">›</span></a></li>'; };
+  DP.needsHtml = function (team) {
+    var N = DP.needs(team), n = N.items.length, stale = U.fxStale(), url = (DP.league.fantrax || {}).url;
+    var h = n ? '<ul class="needs-l">' + N.items.map(row).join('') + '</ul>'
+      : '<p class="needs-ok"><span class="good" aria-hidden="true">✓</span> Nothing needs you today. Next: ' + N.next + '.</p>';
+    if (N.notes.length) h += '<h3 class="needs-h">Nothing to do now, good to know</h3><ul class="needs-l needs-n">' + N.notes.map(row).join('') + '</ul>';
+    h += '<p class="small muted needs-f">' + (n && N.wi !== null ? U.esc(DP.weekName(N.wi)).replace(/^p/, 'P') + ' ' + esc(DP.lockText(N.wi)) + '. ' : '') +
+      (stale ? '<b class="warn">Your roster here is from ' + esc(U.fxText()) + ', the last time Fantrax answered: check it there first.</b> ' : '') +
+      (n && url ? 'Lineup, IR and roster moves are made in <a href="' + esc(url) + '" target="_blank" rel="noopener">Fantrax ↗</a>.' : '') + '</p>';
+    return h;
+  };
+  // your own team only: nobody can act on another team's list
+  DP.needsCard = function (team) {
+    if (!team || team !== DP.state.team || !DP.E.rosters[team]) return '';
+    var body;
+    try { body = DP.needsHtml(team); } catch (e) { console.error(e); return ''; }
+    return '<section class="card needs" aria-labelledby="needs-t"><h2 id="needs-t">What needs me today</h2>' + body + '</section>';
+  };
+
+  // a line about a card on the Team Hub opens the page on that card (its view first: the Hub shows one view at a time)
+  function show(sec, tries) {
+    var c = document.getElementById(sec);
+    if (!c) { if (tries > 0) setTimeout(function () { show(sec, tries - 1); }, 60); return; }
+    if (c.dataset.tv && c.classList.contains('tv-off')) { var b = U.qs('[data-tview="' + c.dataset.tv.split(' ')[0] + '"]'); if (b) b.click(); }
+    var h = U.qs('h2', c), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var top = c.getBoundingClientRect().top + window.scrollY - (((U.qs('.top') || {}).offsetHeight) || 50) - 10;
+    window.scrollTo({ top: top, behavior: calm || tries < 0 ? 'auto' : 'smooth' });
+    if (h) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-needsec]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var sec = a.dataset.needsec;
+    if (document.getElementById(sec)) { e.preventDefault(); show(sec, 0); } else setTimeout(function () { show(sec, 20); }, 80);
+  });
+
+  if (DP.regWidget) DP.regWidget('needs', { name: 'What needs me today', ic: '✅', cat: 'week', size: 2, desc: 'What your team needs from you now: lineup, IR, cap, goalies and graduations, most urgent first.', link: function (t) { return '#/team/' + encodeURIComponent(t || DP.state.team || ''); },
+    render: function (box) { box.innerHTML = DP.state.team ? '<div class="needs">' + DP.needsHtml(DP.state.team) + '</div>' : '<p class="small muted">Pick your team first.</p>'; } });
+})();
