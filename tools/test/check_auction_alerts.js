@@ -327,9 +327,31 @@ function setupDoc() {
   ok(nUp > 1 && bodies('t14', k0).join(' | ') === '🏁 Last players: nobody new goes up, and the auction ends when the ' + nUp + ' who are up are sold', 'the last players: every team is told, and nothing about a nomination nobody can use: ' + bodies('t14', k0).join(' | '));
   k0 = got.length; await act(cm, { type: 'cm.last', off: 1 }); await until(() => bodies('t14', k0).length); await sleep(200);
   ok(bodies('t14', k0).join(' | ') === '🔨 Teams can put players up again', '... and when it\'s taken back: ' + bodies('t14', k0).join(' | '));
-  // at a set time: no alert when it's set or moved, one when it happens
-  k0 = got.length; await act(cm, { type: 'cm.lastat', to: Date.now() + 36e5 }); await act(cm, { type: 'cm.lastat', to: Date.now() + 1800 }); await sleep(900); const early = bodies('t14', k0).length; await until(() => bodies('t14', k0).length); await sleep(300);
-  ok(!early && bodies('t14', k0).join(' | ') === '🏁 Last players: nobody new goes up, and the auction ends when the ' + nUp + ' who are up are sold', 'the last players at a set time: told when it happens, not before: ' + bodies('t14', k0).join(' | '));
+  // at a set time: told when it's set, when it's moved and when it's taken back; shortly before (the auction's own reminder); and when it happens
+  const lastB = () => bodies('t14', k0).join(' | '), AT = '[A-Z][a-z]{2}(, [A-Z][a-z]{2} \\d+)?,? (at )?\\d+:\\d\\d [AP]M E[SD]T';
+  const one = async (a, re, m) => { k0 = got.length; const x = await act(cm, a); ok(x.ok !== false, m + ': ' + x.err); await until(() => bodies('t14', k0).length); await sleep(300); ok(bodies('t14', k0).length === 1 && re.test(lastB()), m + ': ' + lastB()); };
+  await one({ type: 'cm.lastat', to: Date.now() + 36e5 }, new RegExp('^🏁 Last players ' + AT + ': nobody new goes up after that$'), 'a time is set for the last players');
+  await one({ type: 'cm.lastat', to: Date.now() + 9 * 864e5 }, new RegExp('^🏁 Last players [A-Z][a-z]{2},? [A-Z][a-z]{2} \\d+.* \\(it was ' + AT + '\\): nobody new goes up after that$'), '... moved, with the day when it\'s over a week off');
+  await one({ type: 'cm.lastat', off: 1 }, /^🔨 There's no set time for the last players any more: teams can go on putting players up$/, '... and taken back');
+  await one({ type: 'cm.lastat', to: Date.now() + 18e5 }, new RegExp('^🏁 Last players ' + AT + ': nobody new'), '... set again');
+  // what the clock does about 15 minutes before, by itself (A.tick: told, and a line in the history): here straight from the alerts' own code
+  {
+    const A = require('../../assets/js/auction-core.js'), sent = [], T0 = Date.now(), X = A.create(Object.assign(setupDoc(), { id: 'rem' }), T0);
+    const cmd = (a) => A.apply(X, { at: T0, by: { t: null, c: true }, a });
+    ok(cmd({ type: 'cm.start' }).ok, 'the reminder: an auction by itself');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-rem-'));
+    fs.writeFileSync(path.join(dir, 'alerts.json'), JSON.stringify({ secret: 'x', teams: { ROO: { mail: { a: 'a@example.test', ok: true } } } }));
+    const Z = require('../auction-server/alerts.js')({ dir, A, getS: () => X, sessOk: () => true, subject: '', smtp: { host: 'localhost', port: 1 }, mailFrom: 'auction@example.test', gapMs: 864e5 });
+    const pend = () => { const q = JSON.parse(fs.readFileSync(path.join(dir, 'alerts.json'), 'utf8')).teams.ROO.q; return ((q || {}).pend || []).map((x) => x.t); };
+    Z.reset(); const to1 = T0 + 30 * 6e4; ok(cmd({ type: 'cm.lastat', to: to1, end: 1 }).ok, 'the reminder: a time is set'); Z.scan(); sent.push(pend());
+    A.tick(X, to1 - 16 * 6e4); Z.scan(); sent.push(pend());
+    A.tick(X, to1 - 14 * 6e4); Z.scan(); sent.push(pend());
+    ok(/^Last players .+: nobody new goes up after that$/.test(sent[0].join('|')) && sent[1].join() === sent[0].join() && /^Soon: last players .+\. Put up anybody you still want before then$/.test(sent[2].join('|')), 'the reminder about 15 minutes before takes the place of the first alert: ' + JSON.stringify(sent));
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  await one({ type: 'cm.lastat', to: Date.now() + 4000 }, /^🏁 Last players .+ \(it was .+\): nobody new/, '... and brought forward');
+  k0 = got.length; await until(() => bodies('t14', k0).length, 9000); await sleep(300);
+  ok(lastB() === '🏁 Last players: nobody new goes up, and the auction ends when the ' + nUp + ' who are up are sold', '... told again when it happens: ' + lastB());
   k0 = got.length; await act(cm, { type: 'cm.last', off: 1 }); await until(() => bodies('t14', k0).length); await sleep(200);
   // ---- a lost password: the email alerts go with the sign-ins (whoever had it may have pointed them anywhere)
   const mailOn = async (tk, addr) => {

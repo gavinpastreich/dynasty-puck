@@ -42,7 +42,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **Nomination queue**: tap **+ Queue** by a player and put them in your order. The room can just keep the list, put them up **as soon as you can nominate**, or
      (with turns) **only if my turn runs out**, with your phone off too. It never spends a nomination on a choice you didn't make. Private, like a max.
 4. **Alerts** (the bell): with the room closed, you're told when you're outbid, when a player you set a max on or starred is put up, when you win, when it's your
-   turn, and when the auction starts, pauses, runs again or ends.
+   turn, when the auction starts, pauses, runs again or ends, and when the commissioner sets a time for the last players.
    - **Notifications**: **Turn on for this device**, on each phone or computer. On an iPhone or iPad they only come to the site on the Home Screen (Safari → Share → Add
      to Home Screen, open it from there, sign in): that's Apple's rule.
    - **Email**: type an address, then the six-digit code sent to it. At most one email every 10 minutes, with everything since the last.
@@ -202,7 +202,7 @@ Commissioner page; they aren't part of the auction's public history.
   the opening time (leave it empty for none); a setup you save to a file keeps it, and a test started over does as long as the time is still ahead. At that moment
   the room does exactly what the button does, by itself, whether or not anybody has it open. Until then you can change the time or take it back.
   It's at the top of every page, in each reader's own time zone. The room says it when you set it, once more about 15 minutes before, and when it
-  happens; phone and email alerts come only when it happens.
+  happens, and so do phone and email alerts (also when you move it or take it back).
 - After **Reopen**, to put a sale right, teams still can't put anybody up until you let them.
 - Only a break, or going on tomorrow with the same players up: **Pause**.
 
