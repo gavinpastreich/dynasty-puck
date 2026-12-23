@@ -91,7 +91,7 @@
     var trades = ((DP.league && DP.league.trades) || []).filter(function (t) { return DP.moveInWeek(t, w); });
     var adds = ((DP.league && DP.league.moves) || []).filter(function (m) { return m.type === 'add' && DP.moveInWeek(m, w) && E.byId[m.id]; })
       .map(function (m) { return { m: m, p: E.byId[m.id] }; }).sort(function (a, b) { return (b.p.WAR || 0) - (a.p.WAR || 0); });
-    var latest = H.weeks.filter(function (x) { return x.games && x.games.length; }).slice(-1)[0];
+    var latest = H.weeks[H.weeks.length - 1];   // (a playoff week too: "What to watch" under week 24's recap was still there in July)
     return { n: n, w: w, games: games, sorted: sorted, blow: blow, close: close, unlucky: unlucky, lucky: lucky, best: best, before: before, after: after, up: up, down: down, cats: cats, trades: trades, adds: adds, isLatest: latest && latest.n === n };
   };
   // trade value by today's model, per receiving team
@@ -278,7 +278,7 @@
         U.qs('#pv-copy', el).disabled = true; wire(); return;
       }
       if (!recap) {
-        el.innerHTML = h + '<p class="small muted">Win chances pit both teams\' best lineups, 3,000 simulated weeks each.' + (last ? '' : ' The first recap appears the morning after week 1 ends.') + '</p>' + (E.nowWeek() > n - 1 || E.seasonOver() ? '<div class="callout small">This week has been played and its recap isn\'t in yet. Below is what a preview says with today\'s rosters and projections.</div>' : '') + '<div id="pv-out"></div>';
+        el.innerHTML = h + '<p class="small muted">Win chances pit both teams\' best lineups, 3,000 simulated weeks each.' + (last ? '' : ' The first recap appears the morning after week 1 ends.') + '</p>' + (DP.weekPast(n) ? '<div class="callout small">This week has been played and its recap isn\'t in yet. Below is what a preview says with today\'s rosters and projections.</div>' : '') + '<div id="pv-out"></div>';
         wire(); DP.weekPreview(el, n); return;
       }
       // results
