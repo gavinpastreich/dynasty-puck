@@ -42,6 +42,7 @@ const argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && i + 1 < argv.length && !/^--/.test(argv[i + 1]) ? argv[i + 1] : d; };
 const flag = (k) => argv.indexOf(k) >= 0;
 const PORT = +arg('--port', process.env.PORT || 8810);
+const HOST = arg('--host', process.env.AUCTION_HOST || '') || undefined;   // 127.0.0.1: only programs on this machine (a front or tunnel beside it) can connect
 const DIR = path.resolve(arg('--dir', process.env.AUCTION_DIR || path.join(process.cwd(), 'auction-data')));
 const ORIGIN = arg('--origin', process.env.AUCTION_ORIGIN || '*');
 const TRUST_PROXY = flag('--trust-proxy') || process.env.AUCTION_TRUST_PROXY === '1';
@@ -460,6 +461,7 @@ const routes = {
     fs.writeFileSync(F_REC, '');
     writeAtomic(F_BASE, JSON.stringify(strip(N)));
     if (N.settings.test) writeAtomic(F_SETUP, JSON.stringify(b.setup)); else fs.rmSync(F_SETUP, { force: true });   // (a test can be started over)
+    if (fs.existsSync(F_REP)) fs.renameSync(F_REP, F('reports-' + stamp() + '.jsonl')); reports = 0;   // problems reported in the one before
     S = N; saveAcc(); saveState(); backup('setup'); AL.newAuction();   // a new auction starts with no alerts set: every team turns its own on
     streams.forEach((c) => { try { c.res.end(); } catch (e) { /* gone */ } }); streams.clear();
     const token = newSession(null, true, req), resp = { ok: true, passwords: pws, commishPassword: cpw, token, me: { t: null, c: true } };
@@ -565,7 +567,7 @@ const routes = {
   'POST /api/report': async (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Your sign-in ended: sign in again' });
     if (sess.w) return send(res, 403, { ok: false, err: 'This is a view-only link: sign in as your team to send a report' });
-    if (limited('rep:' + sess.sid, 10, 6e5)) return send(res, 429, { ok: false, err: 'That\'s a lot of reports: wait ten minutes' });
+    if (limited('rep:' + (sess.t || 'cm'), 10, 6e5)) return send(res, 429, { ok: false, err: 'That\'s a lot of reports: wait ten minutes' });
     const b = await body(req, 16384), cut = (x, n) => (typeof x === 'string' ? x.trim().slice(0, n) : '');
     const text = cut(b.text, 2000); if (!text) return send(res, 400, { ok: false, err: 'Write what went wrong first' });
     const r = { at: nowMs(), t: sess.t || null, c: sess.c ? 1 : 0, text, page: cut(b.page, 80), live: cut(b.live, 20), err: cut(b.err, 200), size: cut(b.size, 20), ua: String(req.headers['user-agent'] || '').slice(0, 160), v: S.v };
@@ -684,6 +686,8 @@ const routes = {
     if (!/^[\w.-]+\.json$/.test(f) || backupsByTime().indexOf(f) < 0) return send(res, 400, { ok: false, err: 'No such backup' });
     const B = readJson(path.join(DIR, 'backups', f), null);
     if (!B || !B.teams || !B.settings) return send(res, 400, { ok: false, err: 'That file isn\'t an auction backup' });
+    // (the backups of a test held on this server earlier are in the same list: in a real auction the computer would play the empty teams)
+    if (S && !S.settings.test && B.settings.test) return send(res, 409, { ok: false, err: 'That backup is from a test auction, and this is the real one: pick another' });
     restoreTo(B, f); AL.reset(); broadcast();
     send(res, 200, { ok: true, v: S.v });
   },
@@ -741,7 +745,7 @@ const server = http.createServer(async (req, res) => {
   send(res, 404, { ok: false, err: 'This is the Dynasty Puck auction server: open the Auction room page and connect to this address' });
 });
 server.headersTimeout = 20000; server.requestTimeout = 60000; server.keepAliveTimeout = 30000;
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
   console.log('Dynasty Puck auction server ' + VERSION + ' on port ' + PORT + ', data in ' + DIR + (SITE ? ', serving the site' : ''));
   console.log('Visitor addresses: ' + (!TRUST_PROXY ? 'the connection itself (no HTTPS front)' : IP_HEADER ? 'the ' + IP_HEADER + ' header, else X-Forwarded-For' : 'X-Forwarded-For, ' + PROXY_HOPS + ' from the right') + '; check with GET /api/status (its "ip" is you)');
   if (!S && acc.setupKey) console.log('\n  SETUP KEY: ' + acc.setupKey + '\n  (the commissioner types it on the Auction room page to set the auction up)\n');

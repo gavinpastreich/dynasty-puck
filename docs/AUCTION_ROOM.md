@@ -531,7 +531,7 @@ Put an HTTPS front in front of port 8810. Keep `AUCTION_TRUST_PROXY=1` only behi
 ### Without Docker
 
 ```sh
-node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --origin https://gavinpastreich.github.io --trust-proxy
+node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/dp-auction --origin https://gavinpastreich.github.io --trust-proxy
 ```
 
 ### Server flags
@@ -539,6 +539,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | Flag | Environment | What it does |
 | --- | --- | --- |
 | `--port` | `PORT` | port (default 8810) |
+| `--host` | `AUCTION_HOST` | the address to listen on (default: every one). `127.0.0.1` when the front or tunnel runs on the same machine: then nobody gets around it |
 | `--dir` | `AUCTION_DIR` | where everything is kept (default `./auction-data`) |
 | `--origin` | `AUCTION_ORIGIN` | the site's address, so only it can call the server (default `*`) |
 | `--trust-proxy` | `AUCTION_TRUST_PROXY=1` | behind an HTTPS front: the visitor's address comes from the front (see Visitor addresses) |
@@ -571,7 +572,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them) |
 | `alive` | when the server last ran |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
-| `reports.jsonl` | problems managers reported from the room (the last 2,000) |
+| `reports.jsonl` | problems managers reported from the room (the last 2,000); a new setup puts the old ones aside |
 
 ## Auction-day runbook
 
@@ -594,7 +595,8 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
    - Leave it alone. If something breaks, **pause first**, then fix (undo, take down, give back).
    - Managers can keep the Room open; it reconnects on its own after a phone sleeps or the server restarts. The server
      sends a heartbeat on each room's live stream every 10 seconds; a room that hears nothing for 25 seconds opens a new
-     stream, so a connection dropped without a word (a proxy, a phone network) costs at most about half a minute.
+     stream, so a connection dropped without a word (a proxy, a phone network) costs at most about half a minute. Where no
+     live stream gets through at all, the room checks every 3 seconds and says so at the top.
    - A bid sent just as a phone switches networks (Wi-Fi to cell) is sent again by itself, up to twice. Each move carries
      a one-off id, so a resend of a move the server already has gets the first answer back instead of counting twice. Setup
      works the same way: if the commissioner's answer is lost, the resend gets the same passwords back.
@@ -625,7 +627,7 @@ node tools/auction-server/server.js --port 8810 --dir /var/lib/dp-auction --orig
 
 Run these before any change to the room goes out:
 
-- `node tools/test/check_auction_testnight.js`: a test auction on the server (42 checks, 20 seconds): the computer's teams, a team handed over at
+- `node tools/test/check_auction_testnight.js`: a test auction on the server (44 checks, 20 seconds): the computer's teams, a team handed over at
   sign-in, reports, starting over, none of it in a real auction, and `test-night.js` with a stand-in for `cloudflared`.
 - `node tools/test/auction_testnight_browser_check.js` (Playwright, 40 seconds): the evening itself, from the printed link to a report read by the
   commissioner and a second round.
@@ -665,6 +667,13 @@ Run these before any change to the room goes out:
   - the outage pause (marked as the server's, not the commissioner's), CORS and file serving;
   - a disk that can't be written: the move doesn't count and isn't shown, no lot closes, the pause when it can write
     again, an exact replay after; and a record cut off part way, dropped at the start.
+- `node tools/test/check_auction_security.js`: holes that were found and closed (41 checks, about half a minute; the last
+  part needs Playwright and is left out without it):
+  - a private max bid moves no number another team or the commissioner can read;
+  - password limits an IPv6 visitor can't step around, and limits on a team's moves;
+  - a sign-out that also stops a half-sent move, the commissioner's changes named in the history, files only the
+    server's own account can read, broken-off downloads, formulas in the exports;
+  - a stand-in for somebody else's server, with page code in every name and number, drawn on every auction page.
 - `node tools/test/check_auction_alerts.js`: alerts with the room closed (96 checks), against a stand-in push service
   that checks every notification the way the real ones do (the signature, the contact address, the encryption only
   that device can undo) and a stand-in mail server (both in `tools/test/auction_test_fakes.js`):

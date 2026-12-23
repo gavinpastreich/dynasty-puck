@@ -50,6 +50,9 @@ An hour is plenty: 10 minutes to sign in and look around, 30 to bid, 10 for a se
   the passwords stay the same.
 - These free addresses come with no promise that they stay up, and a computer that sleeps stops the auction for everybody. That's fine for an
   evening, and why the real auction needs an always-on server ([AUCTION_ROOM.md](AUCTION_ROOM.md), "Hosting").
+- Cloudflare says these free addresses don't pass live updates on. The room notices within about 15 seconds and then checks every
+  3 seconds instead; the top of the page says "Connected (checking every 3 s)" rather than "Live". Bids show up to 3 seconds late, the
+  clocks are right. The real auction's server has live updates.
 - Alerts with the room closed work in a test too (🔔 Alerts, "Send a test"). On an iPhone the site has to be on the Home Screen first; the room
   says how.
 - A test and the real auction are separate from the start: a test can't be turned into the real one, and the computer never plays

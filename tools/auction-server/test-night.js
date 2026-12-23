@@ -36,7 +36,7 @@ const keyOf = () => { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'ac
 (async () => {
   const local = 'http://localhost:' + PORT;
   if (await status(local)) { say('Something is already running on port ' + PORT + ' (this test in another window?). Close it, or add --port 8811.'); process.exit(1); }
-  const args = [path.join(__dirname, 'server.js'), '--port', String(PORT), '--dir', DIR, '--site-url', SITE];
+  const args = [path.join(__dirname, 'server.js'), '--port', String(PORT), '--host', '127.0.0.1', '--dir', DIR, '--site-url', SITE];   // (nobody on the same Wi-Fi gets past the tunnel)
   // the visitor's own address comes from Cloudflare; without the tunnel the site is served from here too
   if (TUNNEL) args.push('--origin', new URL(SITE).origin, '--trust-proxy', '--ip-header', 'CF-Connecting-IP'); else args.push('--site');
   let log = '';
@@ -48,7 +48,7 @@ const keyOf = () => { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'ac
   url = local;
   if (TUNNEL) {
     say('The auction server is running. Getting a public address…');
-    const cf = spawn(CF, ['tunnel', '--url', local, '--no-autoupdate'], { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(cf);
+    const cf = spawn(CF, ['tunnel', '--url', 'http://127.0.0.1:' + PORT, '--no-autoupdate'], { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(cf);
     let out = '', got = '';
     const read = (d) => { out = (out + d).slice(-20000); const m = /https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com/.exec(out); if (m && !got) got = m[0]; };
     cf.stdout.on('data', read); cf.stderr.on('data', read);
