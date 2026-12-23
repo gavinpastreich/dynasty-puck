@@ -1,0 +1,95 @@
+// The site on the days ahead: the browser's clock moved to that day and the data files changed to what the refresh before it
+// would have left (tools/test/day_kit.js; weeks not played yet are copies of played ones). A phone with a team chosen opens
+// the pages that matter that day; each has to draw without errors, count down to the right moment, and give no advice that is
+// impossible by then (a trade after the deadline, a lineup for a finished season).
+//   node tools/test/days_check.js                  every day ahead, about 4 minutes; days already past are skipped
+//   node tools/test/days_check.js lock deadline    only these: lock, nogames, newyear, break, deadline, nextday, lastweek,
+//                                                  between, playoffs, after, draft, summer, newseason, clocks, zones
+//   node tools/test/days_check.js after --all      every page of the menu
+//   node tools/test/days_check.js after --save=dir the text of every page, to read
+// Each part takes 10 to 60 s. Needs Playwright (NODE_PATH=$(npm root -g)); DAY_PORT=9510 sets the first port to try.
+const fs = require('fs'), path = require('path');
+const K = require('./day_kit.js'), { go, JUNK } = require('./page_kit.js');
+const args = process.argv.slice(2), ALL = args.includes('--all'), want = args.filter((a) => !/^--/.test(a)), SAVE = (args.find((a) => /^--save=/.test(a)) || '').slice(7);
+const D = K.loadData().DP, M = D.meta, W = M.weeks, H = 36e5, DAY = 24 * H, ME = 'ROO', SK = 'player/*04dwk*', GO = 'player/*02nom*';
+const built = Date.parse(M.built + ':00Z'), iso = (t) => new Date(t).toISOString(), Y1 = +M.season.slice(0, 4) + 1, L = (w) => Date.parse(w.lock), noon = (d) => Date.parse(d + 'T17:00:00Z');
+const reg = W.filter((w) => !w.po), po = W.filter((w) => w.po), next = W.find((w) => L(w) > built), dl = Date.parse(M.rules.tradeDeadline), end = Date.parse(K.addDays(W[W.length - 1].end, 1) + 'T04:00:00Z');
+// NHL game days: day numbers count from the first week's Monday or Tuesday (nhl.sched)
+const has = new Set(); Object.values(D.nhl.sched).forEach((g) => g.forEach((x) => has.add(K.addDays(W[0].start, x[0]))));
+const days = []; for (let d = K.addDays(K.etDay(built), 1); d <= reg[reg.length - 1].end; d = K.addDays(d, 1)) days.push(d);
+const off = days.filter((d) => !has.has(d)), brk = off.find((d, i) => off[i + 1] === K.addDays(d, 1) && off[i + 2] === K.addDays(d, 2) && d > (M.rules.christmasBreak || Y1 + '-01-10'));
+const sun2 = (() => { const d = new Date(Date.UTC(Y1, 2, 1)); return Y1 + '-03-' + String(8 + (7 - d.getUTCDay()) % 7).padStart(2, '0'); })();   // clocks go forward: the second Sunday of March
+
+const BASE = ['home', 'team', 'live', 'preview', 'matchup', 'scout', 'pickup', 'standings', 'playoffs', 'race', 'deadline', 'trade', 'finder', 'offseason', 'fa', 'calendar', 'mypage', SK, GO];
+// what must not be said (no) and what must be (yes) in each state; by page, or on every page
+const BUY = /Trade deadline (in|today)|Buyers and sellers|Rentals: pending free agents|until the deadline/, SET = /\d+ lineup changes? for|locks \w{3}, \w{3} \d/;
+const CLOSED = { deadline: /has passed/, trade: /has passed/ }, OVER = { home: /season over/, team: /(won the title|went out in|finished \d+\w\w and missed)/i };
+const DAYS = {
+  lock: [{ n: 'an hour before the lineups lock', at: L(next) - H, yes: { home: /locks .*\(in (1h 0m|59m)\)/ } },
+    { n: 'an hour after they locked', at: L(next) + H, opts: { feedScore: true, st: 'live' }, yes: { live: /in progress/ } }],
+  nogames: [{ n: 'a day without NHL games', at: off[0] && noon(off[0]), no: { home: /Today: [1-9]\d* of your starting/ } }],
+  newyear: [{ n: 'January 1', at: noon(Y1 + '-01-01') }],
+  break: [{ n: 'the break in the NHL schedule', at: brk && noon(K.addDays(brk, 1)), no: { home: /Today: [1-9]\d* of your starting/ } }],
+  deadline: [{ n: 'an hour before the trade deadline', at: dl - H, opts: { feedScore: true, st: 'live' }, yes: { deadline: /until the deadline/ }, no: { trade: /has passed/ } },
+    { n: 'an hour after it', at: dl + H, opts: { build: iso(dl - H / 2), st: 'final' }, no: BUY, yes: CLOSED }],
+  nextday: [{ n: 'the day after the deadline', at: dl + 12 * H, no: BUY, yes: CLOSED }],
+  lastweek: [{ n: 'the last regular week', at: noon(K.addDays(reg[reg.length - 1].start, 2)), no: BUY, yes: CLOSED }],
+  between: [{ n: 'between the last regular week and the playoffs', at: L(po[0]) - 5 * H, no: BUY, yes: { home: /Final standing/, playoffs: /Seeds from the final standings/, race: /regular season is over/, live: /final/ } }],
+  playoffs: po.map((w, i) => ({ n: 'playoffs round ' + (i + 1), at: noon(K.addDays(w.start, 3)), no: BUY, yes: { home: /Final standing/, live: new RegExp('Playoffs round ' + (i + 1) + ' .*in progress'), playoffs: /being played/i } })),
+  after: [{ n: 'the day after the final', at: end + 12 * H, no: SET, yes: Object.assign({ playoffs: /Champion/i }, OVER) }],
+  draft: [{ n: 'NHL draft week', at: noon(Y1 + '-06-24'), no: SET, yes: OVER, more: ['draft', 'mock', 'picks', 'signing', 'cap'] }],
+  summer: [{ n: 'summer, before the new contract sheet', at: noon(Y1 + '-07-20'), no: SET, yes: OVER, more: ['signing', 'cap', 'auction'] }],
+  newseason: [{ n: 'after the switch to the next season', at: noon(Y1 + '-09-10'), next: true, more: ['cap', 'mock', 'picks', 'prospects', 'rules'], yes: { home: /season not started|preseason|Week 1 locks/i, standings: /No matchups completed yet/ }, no: { home: /Final standing|season over/, standings: /30 days/ } }],
+  clocks: [{ n: 'the night the clocks go forward, before 2 AM', at: Date.parse(sun2 + 'T06:30:00Z') }, { n: 'the same night, after 3 AM', at: Date.parse(sun2 + 'T07:30:00Z') }],
+  zones: [{ n: 'an hour before the lock, in three time zones', at: L(next) - H }, { n: 'the evening before the deadline', at: dl - 25 * H }, { n: 'the night the clocks go forward', at: Date.parse(sun2 + 'T07:30:00Z') }].map((d) => Object.assign(d, { tz: ['America/Los_Angeles', 'America/New_York', 'Europe/Stockholm'], pages: ['home', 'team', 'preview', 'pickup', 'deadline', 'calendar', 'mypage', 'alerts'] })),
+};
+
+let bad = 0, done = 0;
+const say = (c, m) => { bad++; console.log('  ✗ ' + c + ': ' + m); };
+// every "locks Mon, Dec 28, 2:00 PM ET (in 5d 15h)" on the page against the calendar
+function countdowns(t, at, weeks) {
+  const out = []; let n = 0;
+  for (const m of t.matchAll(/locks (\w{3}, \w{3} \d+, \d+:\d\d [AP]M) ET(?: \(in (?:(\d+)d )?(?:(\d+)h)? ?(?:(\d+)m)?\))?/g)) {
+    const w = weeks.find((x) => new Date(x.lock).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) === m[1]); n++;
+    if (!w) { out.push('no lock is at ' + m[1]); continue; }
+    const real = L(w) - at, said = (+m[2] || 0) * DAY + (+m[3] || 0) * H + (+m[4] || 0) * 6e4;
+    if (/\(in/.test(m[0]) && Math.abs(real - said) > (m[2] ? H : 6e4) * 1.5 + 6e4) out.push('"' + m[0] + '" is ' + Math.round((real - said) / 6e4) + ' minutes off');
+  }
+  return { out, n };
+}
+async function run(key, c, browser) {
+  if (!c.at || !(c.at > built)) { console.log('- ' + c.n + ': ' + (c.at ? 'already past' : 'none ahead')); return; }
+  const n0 = bad, at = iso(c.at), o = c.opts || {}, X = c.next ? K.newSeason(at) : K.movedFiles(at, o), weeks = X.DP.meta.weeks;
+  const feeds = o.feedScore ? { 'score.json': JSON.stringify(K.movedFiles(at, Object.assign({}, o, { live: true })).DP.league.score) } : {};
+  const S = await K.serve(X.files), texts = {}; let cds = 0;
+  for (const tz of c.tz || ['America/New_York']) {
+    const P = await K.open({ url: S.url, at, tz, team: ME, feeds, browser, first: o.feedScore ? 'live' : 'rules' });
+    if (!P.ready) { say(c.n, 'the site did not start: ' + P.errs.join(' | ').slice(0, 200)); await P.ctx.close(); continue; }
+    if (o.feedScore) await P.page.waitForTimeout(1500);
+    const list = ALL ? (await P.page.evaluate(() => [].concat(...DP.NAV.map((g) => g[1].map((x) => x[0]))).filter((r, i, a) => !/^auction-/.test(r) && a.indexOf(r) === i))).concat([SK, GO]) : (c.pages || BASE).concat(c.more || []);
+    for (const r of list) {
+      const stuck = await go(P.page, r, 15000), t = await P.page.evaluate(() => document.getElementById('main').innerText), where = c.n + ' · ' + r + (c.tz ? ' (' + tz + ')' : ''); done++;
+      if (SAVE) { const f = path.join(SAVE, (c.n + (c.tz ? ' ' + tz : '')).replace(/[^\w]+/g, '_')); fs.mkdirSync(f, { recursive: true }); fs.writeFileSync(path.join(f, r.replace(/[^\w]+/g, '_') + '.txt'), t); }
+      if (stuck) say(where, 'still says "' + stuck + '"');
+      if (/Something went wrong/.test(t)) say(where, 'the page broke');
+      P.errs.splice(0).forEach((e) => say(where, e.slice(0, 200)));
+      const j = t.match(new RegExp('.{0,40}(?:' + JUNK.source + ').{0,40}')) || t.match(/.{0,40}(?:^|[\s(+$])[-−]\$?0(?:\.0+)?(?![\d.,:]).{0,30}/m); if (j) say(where, 'shows "' + j[0].trim() + '"');
+      if (!/^(rules|alerts|tour|player)/.test(r)) { const cd = countdowns(t, c.at, weeks); cds += cd.n; cd.out.forEach((x) => say(where, x)); }
+      const no = c.no instanceof RegExp ? (/^(rules|alerts|tour|player)/.test(r) ? null : c.no) : (c.no || {})[r], yes = (c.yes || {})[r];
+      if (no && no.test(t)) say(where, 'says "' + t.match(no)[0].slice(0, 100) + '"');
+      if (yes && !yes.test(t)) say(where, 'does not say ' + yes);
+      // the same countdowns whatever the time zone (clock times without "ET" are the reader's own, so only these are compared)
+      if (c.tz) { const k = (t.match(/\(in [\ddhm ]+\)|Trade deadline (?:in \d+ days?|today)|\d+\s*(?:days?|hours?|minutes?)\s*\d*\s*(?:hours?|minutes?)?\s*until the deadline/g) || []).join(' · ').replace(/\d+m\b/g, 'm').replace(/\d+\s*minutes?/g, 'm'); texts[r] = texts[r] === undefined ? k : texts[r] === k ? k : (say(where, 'counts "' + k.slice(0, 120) + '", another time zone "' + texts[r].slice(0, 120) + '"'), texts[r]); }
+    }
+    await P.ctx.close();
+  }
+  await S.close();
+  console.log((bad === n0 ? '✓ ' : '✗ ') + c.n + ' (' + new Date(c.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET, ' + cds + ' countdowns)');
+}
+(async () => {
+  const t0 = Date.now(), parts = want.length ? want : Object.keys(DAYS), browser = await K.chromium.launch();
+  for (const p of parts) { if (!DAYS[p]) { console.error('no day called ' + p + ' (' + Object.keys(DAYS).join(', ') + ')'); process.exit(2); } for (const c of DAYS[p]) await run(p, c, browser); }
+  await browser.close();
+  console.log((bad ? bad + ' problem' + (bad > 1 ? 's' : '') : 'all good') + ': ' + done + ' pages in ' + Math.round((Date.now() - t0) / 1000) + ' s (' + parts.join(', ') + ')');
+  process.exit(bad ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

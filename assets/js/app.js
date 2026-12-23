@@ -452,7 +452,8 @@
   var LAZY = { aging: 'aging curves', career: 'career histories', comps: 'lists of similar players', pcomps: 'lists of similar prospects', gcomps: 'lists of similar goalie prospects', depthlog: 'history of line changes', values: 'night-by-night value and odds history',
     mp: 'shot quality numbers (MoneyPuck)', edge: 'NHL EDGE tracking', nhlteams: 'NHL standings', qc: 'source check', streaks: 'point streaks', weeks: 'weekly box scores', gl: 'game logs' };
   var lazyMiss = function (src) {
-    var m = /\/data\/(?:(weeks|gl)\/\w+|(\w+))\.js(?:$|\?)/.exec(src || ''), nm = m && LAZY[m[1] || m[2]], main = U.qs('#main'); if (!nm || !main || !U.qs('.foot', main)) return;
+    // (weeks/dNN.js, the day-by-day odds, isn't there yet on the first night of a week: no note)
+    var m = /\/data\/(?:(weeks|gl)\/(?!d\d)\w+|(\w+))\.js(?:$|\?)/.exec(src || ''), nm = m && LAZY[m[1] || m[2]], main = U.qs('#main'); if (!nm || !main || !U.qs('.foot', main)) return;
     var box = U.qs('[data-note=part]', main);
     if (!box) { main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status" data-note="part">' + ui.icon('alert') + ' <b>Part of this page\'s data didn\'t load:</b> <span></span>. What is below leaves it out, so lists, totals and grades can be incomplete. ' + retry + '</div>'); box = U.qs('[data-note=part]', main); box._n = []; }
     if (box._n.indexOf(nm) < 0) { box._n.push(nm); U.qs('span', box).textContent = 'the ' + box._n.join(', the '); }

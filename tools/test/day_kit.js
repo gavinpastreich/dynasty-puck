@@ -109,6 +109,30 @@ function movedFiles(at, opts) {
   return { files, DP, built: M.built, day: etDay(t) };
 }
 
+// The summer after the switch to the next season (docs/COMMISSIONER.md "New season checklist"): the season setting and every
+// contract one year on, next season's calendar (this one's, 52 weeks later), nothing played, no standings. Deals that ended
+// are gone, restricted players count as re-signed at the same salary; projections stay today's. Good for reading the pages
+// in that state, not for the numbers.
+function newSeason(at) {
+  const DP = loadData().DP, L = DP.league, M = DP.meta, t = Date.parse(at), Y = 364, y0 = +M.season.slice(0, 4) + 1, lab = (y) => y + '-' + String(y + 1).slice(2);
+  let built = Date.parse(new Date(t).toISOString().slice(0, 10) + 'T10:40:00Z'); if (built > t) built -= DAY;
+  M.built = new Date(built).toISOString().slice(0, 16); M.nrosDate = etDay(built); M.season = lab(y0); M.seasonId = +(String(y0) + (y0 + 1));
+  M.years = M.years.map((y, i) => lab(y0 + i)); M.capByYear = M.capByYear.slice(1).concat(M.capByYear.slice(-1)); M.cap = M.capByYear[0] * 1e6;
+  M.weeks.forEach((w) => { w.start = addDays(w.start, Y); w.end = addDays(w.end, Y); w.lock = addDays(w.lock.slice(0, 10), Y) + w.lock.slice(10); });
+  if (M.rules && M.rules.tradeDeadline) M.rules.tradeDeadline = addDays(M.rules.tradeDeadline.slice(0, 10), Y) + M.rules.tradeDeadline.slice(10);
+  DP.players.forEach((p) => {
+    ['ytd', 'l14', 'ice', 'i14', 'sa', 'inj', 'av', 'mis', 'act27'].forEach((k) => { delete p[k]; });
+    if (!p.c || !p.c.y || !p.gm) return;
+    const y = p.c.y = p.c.y.slice(1).concat([null]);
+    if (typeof y[0] === 'number') p.sal = Math.round(y[0] * 1e6); else if (p.ct !== 'MNR' && !/^RFA/.test(String(y[0] || ''))) { p.gm = null; p.fs = null; delete p.c; } else if (p.ct !== 'MNR') y[0] = p.sal / 1e6;
+  });
+  Object.assign(L, { score: null, hist: [], fxWeeks: {}, standings: [], moves: [], form: null, ros: null, capAdj: {}, picks: L.picks.filter((x) => x.year >= y0), pickYears: L.pickYears.map((y) => y + 1), penalties: L.penalties.map((x) => Object.assign({}, x, { amt: x.amt.slice(1).concat([0]) })) });
+  if (L.fantrax) L.fantrax.fetched = new Date(built).toISOString();
+  DP.offseason = {};
+  const out = {}; ['meta', 'nhl', 'offseason', 'league', 'players'].forEach((k) => { out[k] = DP[k]; });
+  return { files: { 'data/league.js': 'window.DP=Object.assign(window.DP||{},' + JSON.stringify(out) + ');', 'data/sim.js': null, 'data/values.js': null }, DP, built: M.built, day: etDay(t) };
+}
+
 // ---------------------------------------------------------------- a browser on it
 const { chromium } = require(process.env.PW_PATH || 'playwright');
 // opts: { url, at (the browser's clock), tz, team, phone (default true), feeds: { 'score.json': text | null, 'fx.json': ... } }
@@ -131,4 +155,4 @@ async function open(opts) {
   const ready = await page.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot'), null, { timeout: opts.wait || 20000 }).then(() => true, () => false);
   return { browser, ctx, page, errs, ready };
 }
-module.exports = { ROOT, read, serve, movedFiles, open, etDay, addDays, loadData, chromium };
+module.exports = { ROOT, read, serve, movedFiles, newSeason, open, etDay, addDays, loadData, chromium };

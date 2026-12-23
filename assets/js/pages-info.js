@@ -341,7 +341,7 @@
       return '<span class="avtag injtag ' + (/OUT|IR|Injured/i.test(p.inj[0]) ? 'bad' : 'warn') + '" title="' + U.esc(ti) + '" aria-label="' + U.esc(ti) + '">~' + U.fmt(iw.curve, 1) + '</span>';
     }
     if (typeof p.av !== 'number' || p.av >= (p.G ? 0.4 : 0.6)) return '';
-    var t = (p.G ? 'Has been in net for ' : 'Has been playing ') + Math.round(p.av * 100) + '% of his team\'s games lately (recent weeks, injuries aside' + (p.G ? '' : p.inj ? '; listed ' + p.inj[0] : '; ' + (p.dep && p.dep.ln ? 'in' : 'not in') + ' tonight\'s lineup') + '), so the projection counts that share of the games';
+    var t = (p.G ? 'Has been in net for ' : 'Has been playing ') + Math.round(p.av * 100) + '% of his team\'s games lately (recent weeks, injuries aside' + (p.G ? '' : p.inj ? '; listed ' + p.inj[0] : '; ' + (p.dep && p.dep.ln ? 'in' : 'not in') + ' his team\'s latest lineup') + '), so the projection counts that share of the games';
     return '<span class="avtag" title="' + t + '" aria-label="' + t + '">' + Math.round(p.av * 100) + '%</span>';
   };
   // a small ▲/▼ after a player's weekly games count when this week's opponents are softer/tougher than his usual schedule (±3%)

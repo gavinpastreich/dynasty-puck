@@ -3120,3 +3120,20 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
   simulation takes about twice as long as without them (0.6 s against 0.3 s here), and what-ifs (`force`, `weeks`) leave them out.
 - **Projected record**: the expected result of every matchup left (`E.expStandings`), on the Season Sim's first view too. The average
   of the simulated seasons can sit a category off it.
+
+### Days ahead and bad data (2026-12-23)
+
+- **The fantasy playoffs.** Fantrax's schedule stops at the regular season, so the site works out the rest: `E.poSeeds()` (the
+  final standings, division winners in seeds 1-2; null until every regular week is in), `E.poPairs(wi)`, `E.poScore`,
+  `E.poWinner` (level goes to the higher seed: our assumption, Fantrax has the official result), `E.champion()`. `E.weekGames(n)`
+  gives any week's matchups, playoffs included: use it, not `DP.meta.h2h`. `DP.poStatus(team)` says how a season stands in
+  words; `E.poOut(team)` is true for a team with nothing left to play (no lineup advice, no lock reminders). The season
+  simulation starts from these results; before the playoffs its numbers are unchanged (`presim.js --check`).
+- **After the trade deadline** a deal can't help this season: `E.nextOnly()` is true until next season's data, and
+  `E.tradeL(lens)` drops this season's value from a lens.
+- **A file that didn't load**: `DP.dataNote()` in app.js puts a note on every page when one of the first files is missing or cut
+  off, a part of data/league.js is gone (a roster, the standings, the finished weeks), or the last refresh is over 30 hours old.
+  Files a page asks for itself are listed in `LAZY` there: add a new one, and its failure is named on the page by itself.
+- **Checks**: `node tools/test/days_check.js` (the browser's clock and the data moved to the days ahead: locks, a day without
+  games, deadline night, the playoffs, the summer, the next season, three time zones) and `node tools/test/baddata_check.js`
+  (each file missing, cut off, empty, old, or with a part gone). Both take the parts to run as arguments and need Playwright.
