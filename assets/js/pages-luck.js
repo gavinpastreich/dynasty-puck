@@ -88,7 +88,7 @@
         var fa = L.rows.filter(function (r) { return !r.p.gm && r.sig === 'buy' && r.p.WAR > 0; }).sort(function (a, b) { return b.p.WAR - a.p.WAR; }).slice(0, 5);
         var card = function (title, list, act, empty) {
           return '<div class="card"><h2>' + title + '</h2>' + (list.length ? '<ul class="list-plain mvlist">' + list.map(function (r) {
-            return '<li>' + ui.plink(r.p) + ' <span class="faint small">' + esc(r.p.t || '') + (r.p.gm && r.p.gm !== me ? ' · ' + r.p.gm : '') + '</span> ' + sigBadge(r) + (act ? ' ' + act(r) : '') + '<br><span class="small muted">' + esc(why(r)) + '</span></li>';
+            return '<li>' + ui.plink(r.p) + ' <span class="faint small">' + esc(r.p.t || '') + (r.p.gm && r.p.gm !== me ? ' · ' + esc(U.teamName(r.p.gm)) : '') + '</span> ' + sigBadge(r) + (act ? ' ' + act(r) : '') + '<br><span class="small muted">' + esc(why(r)) + '</span></li>';
           }).join('') + '</ul>' : '<p class="small muted">' + empty + '</p>') + '</div>';
         };
         h += '<div class="grid g3">' +

@@ -629,10 +629,10 @@
           ts.map(function (t) {
             var s = c.sides[t];
             return '<div class="tradecol"><h3 class="small">' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' received ' + (grade[t] ? '<span title="Net ' + U.sgn(grade[t].net, 1) + ' in dynasty value today (model lens), ' + U.sgn(grade[t].r * 100, 0) + '% of the deal\'s size">' + DP.gradeChip(grade[t].l) + '</span> ' : '') + (t === best && ts.length === 2 ? '<span class="badge good">wins today</span>' : '') + '</h3>' + s.items.map(function (x) {
-              var a = x.a, val = c.v(x, DP.E.LENS_MODEL), frm = ts.length > 2 && x.m.from ? 'from ' + x.m.from : '';
-              var now = a.kind === 'player' ? (a.p.gm === t ? '' : a.p.gm ? 'now ' + a.p.gm : 'now FA') : '';
+              var a = x.a, val = c.v(x, DP.E.LENS_MODEL), frm = ts.length > 2 && x.m.from ? 'from ' + U.teamName(x.m.from) : '';
+              var now = a.kind === 'player' ? (a.p.gm === t ? '' : a.p.gm ? 'now ' + U.teamName(a.p.gm) : 'now FA') : '';
               var sub = function (bits) { bits = bits.filter(Boolean); return bits.length ? ' <span class="faint small">' + esc(bits.join(' · ')) + '</span>' : ''; };
-              var name = a.kind === 'player' ? ui.plink(a.p) + sub([frm, now]) : a.kind === 'pick' ? esc(U.fxLabel(x.m.label)) + sub([frm]) : a.kind === 'usedpick' ? esc(U.fxLabel(x.m.label)) + (a.dp ? ' → ' + ui.plink(a.dp) + sub([frm, a.dp.gm === t ? '' : a.dp.gm ? 'now ' + a.dp.gm : 'now FA']) : sub([frm, 'used'])) : a.kind === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(a.amt) + sub(['from ' + x.m.from, tr.season === DP.meta.season ? DP.sy(0) + ' cap' : 'that season\'s cap']) : esc(U.fxLabel(x.m.label)) + sub([frm, 'no longer in data']);
+              var name = a.kind === 'player' ? ui.plink(a.p) + sub([frm, now]) : a.kind === 'pick' ? esc(U.fxLabel(x.m.label)) + sub([frm]) : a.kind === 'usedpick' ? esc(U.fxLabel(x.m.label)) + (a.dp ? ' → ' + ui.plink(a.dp) + sub([frm, a.dp.gm === t ? '' : a.dp.gm ? 'now ' + U.teamName(a.dp.gm) : 'now FA']) : sub([frm, 'used'])) : a.kind === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(a.amt) + sub(['from ' + U.teamName(x.m.from), tr.season === DP.meta.season ? DP.sy(0) + ' cap' : 'that season\'s cap']) : esc(U.fxLabel(x.m.label)) + sub([frm, 'no longer in data']);
               return '<div class="pl"><span>' + name + '</span><span class="num" style="margin-left:auto">' + U.fmt(val, 1) + '</span></div>';
             }).join('') + '<div class="small muted" style="margin-top:6px">Total: model <b>' + U.fmt(s.m, 1) + '</b> · league lens <b>' + U.fmt(s.l, 1) + '</b></div></div>';
           }).join('') + '</div><div class="small h-since" data-since="' + T.indexOf(tr) + '"></div></div>';

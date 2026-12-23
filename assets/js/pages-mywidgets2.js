@@ -13,21 +13,21 @@
       if (!DP.breakoutData || !DP.loadDepthLog) { box.innerHTML = H.list([]); return; }
       DP.loadDepthLog(function (L) {
         var B = DP.breakoutData(L).filter(function (x) { return o.team === '*' ? true : x.p.gm === t; });
-        box.innerHTML = H.list(B.slice(0, o.n || 6).map(function (x) { return H.li(ui.plink(x.p) + ' <span class="faint small">' + Math.floor(U.ageNow(x.p)) + 'y' + (o.team === '*' ? ' · ' + esc(x.p.gm || 'FA') : '') + '</span>', 'signal <b>' + U.fmt(x.score, 1) + '</b>'); }), o.team === '*' ? 'No signals yet.' : 'None of your young skaters is flashing yet.');
+        box.innerHTML = H.list(B.slice(0, o.n || 6).map(function (x) { return H.li(ui.plink(x.p) + ' <span class="faint small">' + Math.floor(U.ageNow(x.p)) + 'y' + (o.team === '*' ? ' · ' + esc(x.p.gm ? U.teamName(x.p.gm) : 'FA') : '') + '</span>', 'signal <b>' + U.fmt(x.score, 1) + '</b>'); }), o.team === '*' ? 'No signals yet.' : 'None of your young skaters is flashing yet.');
       });
     } });
 
   reg('underused', { name: 'Underused scorers', ic: '⚡', cat: 'players', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Top-quarter points per 60 minutes on below-median ice time: if the minutes go up, the points usually follow (Ice Time).', link: function () { return '#/usage'; },
     render: function (box, o, t) {
       var R = DP.underused ? DP.underused().filter(function (x) { return o.team === '*' ? true : x.p.gm === t; }) : [];
-      box.innerHTML = H.list(R.slice(0, o.n || 6).map(function (x) { return H.li(ui.plink(x.p) + ' <span class="faint small">' + (o.team === '*' ? esc(x.p.gm || 'FA') + ' · ' : '') + DP.mmss(x.s.toi) + '</span>', '<b>' + U.fmt(x.s.p60, 2) + '</b> <span class="faint small">P/60</span>'); }), o.team === '*' ? 'Nobody yet (needs 10+ games).' : 'None of your skaters is underused right now.');
+      box.innerHTML = H.list(R.slice(0, o.n || 6).map(function (x) { return H.li(ui.plink(x.p) + ' <span class="faint small">' + (o.team === '*' ? esc(x.p.gm ? U.teamName(x.p.gm) : 'FA') + ' · ' : '') + DP.mmss(x.s.toi) + '</span>', '<b>' + U.fmt(x.s.p60, 2) + '</b> <span class="faint small">P/60</span>'); }), o.team === '*' ? 'Nobody yet (needs 10+ games).' : 'None of your skaters is underused right now.');
     } });
 
   reg('market', { name: 'Market check', ic: '🏷️', cat: 'players', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Fantrax ADP rank vs our categories\' rank: who the wider fantasy market rates higher or lower than our league\'s scoring does.', link: function () { return '#/adp'; },
     render: function (box, o, t) {
       var D = DP.marketData ? DP.marketData() : null; if (!D || !D.n) { box.innerHTML = H.list([], 'The Fantrax ADP arrives with the nightly update.'); return; }
       var R = D.rows.filter(function (r) { return o.team === '*' ? r.gap > 0 && r.wR <= 150 && !(r.p.inj && /OUT|IR|Injured/i.test(r.p.inj[0])) : r.p.gm === t; }).sort(function (a, b) { return o.team === '*' ? b.gap - a.gap : Math.abs(b.gap) - Math.abs(a.gap); });
-      box.innerHTML = H.list(R.slice(0, o.n || 6).map(function (r) { return H.li(ui.plink(r.p) + ' <span class="faint small">' + (o.team === '*' ? esc(r.p.gm || 'FA') + ' · ' : '') + 'ADP #' + r.aR + ', ours #' + r.wR + '</span>', '<b class="' + (r.gap >= 30 ? 'good' : r.gap <= -30 ? 'bad' : 'muted') + '">' + (r.gap > 0 ? '+' : r.gap < 0 ? '−' : '') + Math.abs(r.gap) + '</b>'); }), o.team === '*' ? 'No gaps yet.' : 'None of your players is in the Fantrax drafted pool.');
+      box.innerHTML = H.list(R.slice(0, o.n || 6).map(function (r) { return H.li(ui.plink(r.p) + ' <span class="faint small">' + (o.team === '*' ? esc(r.p.gm ? U.teamName(r.p.gm) : 'FA') + ' · ' : '') + 'ADP #' + r.aR + ', ours #' + r.wR + '</span>', '<b class="' + (r.gap >= 30 ? 'good' : r.gap <= -30 ? 'bad' : 'muted') + '">' + (r.gap > 0 ? '+' : r.gap < 0 ? '−' : '') + Math.abs(r.gap) + '</b>'); }), o.team === '*' ? 'No gaps yet.' : 'None of your players is in the Fantrax drafted pool.');
     } });
 
   reg('comps', { name: 'History says', ic: '📜', cat: 'players', team: 1, ns: [5, 8, 12], n: 6, desc: 'Your players whose historical comps (the most similar seasons at the same age since 2016-17) most often broke out or fell off the next season.', link: function (t) { return '#/team/' + encodeURIComponent(t || ''); },
@@ -51,7 +51,7 @@
     render: function (box, o, t) {
       var R = DP.raterData ? DP.raterData() : null; if (!R) { box.innerHTML = H.list([]); return; }
       var rows = R.rows.filter(function (r) { return o.team === '*' ? true : r.p.gm === t; }).sort(function (a, b) { return b.tot - a.tot; });
-      box.innerHTML = H.list(rows.slice(0, o.n || 6).map(function (r) { return H.li(ui.plink(r.p) + (o.team === '*' ? ' <span class="faint small">' + esc(r.p.gm || 'FA') + '</span>' : ''), '<b>' + U.fmt(r.tot, 1) + '</b> <span class="faint">#' + r.totRank + '</span>'); }));
+      box.innerHTML = H.list(rows.slice(0, o.n || 6).map(function (r) { return H.li(ui.plink(r.p) + (o.team === '*' ? ' <span class="faint small">' + esc(r.p.gm ? U.teamName(r.p.gm) : 'FA') + '</span>' : ''), '<b>' + U.fmt(r.tot, 1) + '</b> <span class="faint">#' + r.totRank + '</span>'); }));
     } });
 
   reg('tonight', { name: 'Playing tonight', ic: '🌙', cat: 'week', team: 1, ns: [8, 12, 20], n: 12, desc: 'Your players with an NHL game today (Eastern time), projected starters first.', link: function (t) { return U.hash('calendar', null, { team: t && t !== (DP.state || {}).team ? t : undefined }); },
