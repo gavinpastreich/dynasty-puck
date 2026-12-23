@@ -2959,8 +2959,9 @@
     });
     var nReg = 0;
     list.forEach(function (w) {
-      w.vec = {}; teams.forEach(function (t) { w.vec[t] = E.weekVec(w.tot[t]); Object.keys(w.tot[t]).forEach(function (k) { sumTot[t][k] = (sumTot[t][k] || 0) + w.tot[t][k]; }); });
-      w.games = DP.meta.h2h.filter(function (g) { return g[0] === w.n; }).map(function (g) {
+      var mm = DP.meta.h2h.filter(function (g) { return g[0] === w.n; });
+      w.vec = {}; teams.forEach(function (t) { w.vec[t] = E.weekVec(w.tot[t]); if (mm.length) Object.keys(w.tot[t]).forEach(function (k) { sumTot[t][k] = (sumTot[t][k] || 0) + w.tot[t][k]; }); });
+      w.games = mm.map(function (g) {
         var r = E.catResults(w.vec[g[1]], w.vec[g[2]]), a = { W: 0, L: 0, T: 0 }, b = { W: 0, L: 0, T: 0 };
         r.forEach(function (x, c) {
           if (x === 1) { a.W++; b.L++; rec[g[1]][c][0]++; rec[g[2]][c][1]++; }
@@ -2997,9 +2998,11 @@
         w.ap[t].forEach(function (x, c) { ap[t][c] += x; exp[t] += x; });
       });
     });
-    var avg = {}, rank = {}, rankT = {}, z = {};
+    // the average week: a 7-day week's worth of the regular season's totals, as E.teamCats has the weeks to come. Playoff
+    // weeks stay out (half the teams don't set a lineup for them) and a two-week week isn't one big week
+    var avg = {}, rank = {}, rankT = {}, z = {}, days = sum(list.map(function (w) { return w.games.length ? E.weeks[w.n - 1].days : 0; }));
     teams.forEach(function (t) {
-      var S = sumTot[t], n = list.length || 1;
+      var S = sumTot[t], n = days / 7 || 1;
       avg[t] = HKEYS.map(function (k) { return k ? (S[k] || 0) / n : null; });
       avg[t][12] = S.GTOI > 0 ? S.GA * 60 / S.GTOI : null;
       avg[t][13] = S.SA > 0 ? 1 - (S.GA - (S.SVx || 0)) / S.SA : null;   // saves / shots, as the weekly vectors (fifth data audit)
