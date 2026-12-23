@@ -35,6 +35,11 @@ module.exports = { CASES };
 if (require.main === module) (async () => {
   const S = await K.open({ team: 'ROO', first: 'rules' });
   const { page, errs, browser } = S;
+  if (!only) { // the league guide (tools/guide/guide.html) names pages as [[route|name]]: each has to be there under that name
+    const L = [...fs.readFileSync(path.join(K.ROOT, 'tools/guide/guide.html'), 'utf8').matchAll(/\[\[([^|\]]+)\|([^\]]+)\]\]/g)].map((m) => [m[1], m[2]]);
+    const bad = await page.evaluate((L) => L.filter(([r, t]) => { r = r.split('?')[0]; return !DP.pages[r] || ![].concat(...DP.NAV.map((g) => g[1].filter((x) => x[0] === r).map((x) => x[2])), ...DP.HUBS.map((h) => h[3].filter((x) => x[1].includes(r)).map((x) => x[0]))).includes(t); }), L);
+    ok(L.length > 20 && !bad.length, `the league guide's ${L.length} page names are the site's`, bad);
+  }
   const hash = () => page.evaluate(() => location.hash.slice(2));
   // ---- 1. old addresses
   const listed = await page.evaluate(() => Object.keys(DP.MOVED));
@@ -103,11 +108,6 @@ if (require.main === module) (async () => {
       }
     } finally { fs.unlinkSync(back); }
     await ctx.close();
-  }
-  if (!only) { // the league guide (tools/guide/guide.html) names pages as [[route|name]]: each has to be there under that name
-    const L = [...fs.readFileSync(path.join(K.ROOT, 'tools/guide/guide.html'), 'utf8').matchAll(/\[\[([^|\]]+)\|([^\]]+)\]\]/g)].map((m) => [m[1], m[2]]);
-    const bad = await page.evaluate((L) => L.filter(([r, t]) => { r = r.split('?')[0]; return !DP.pages[r] || ![].concat(...DP.NAV.map((g) => g[1].filter((x) => x[0] === r).map((x) => x[2])), ...DP.HUBS.map((h) => h[3].filter((x) => x[1].includes(r)).map((x) => x[0]))).includes(t); }), L);
-    ok(L.length > 20 && !bad.length, `the league guide's ${L.length} page names are the site's`, bad);
   }
   await browser.close();
   console.log((n - fails) + '/' + n + ' moved-page checks passed');
