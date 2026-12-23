@@ -70,6 +70,9 @@
         var gs = Object.keys(E.wg).map(function (k) { return E.wg[k][wi]; }), gmin = Math.min.apply(null, gs), gmax = Math.max.apply(null, gs);
         h += '<div class="u-mb callout info small">' + esc(DP.idleText(wi)) + '. NHL teams play ' + (gmin === gmax ? gmin : gmin + ' to ' + gmax) + ' games this week (' + esc(String(Object.keys(E.wg).filter(function (k) { return E.wg[k][wi] === gmin; }).length)) + ' teams have ' + gmin + ').</div>';
       }
+      // when lineups lock: the first place a tester looked for it was this page
+      var lkW = E.lockWeek(), lkN = function (x) { return U.wk(E.weeks[x]); };
+      if (lkW !== null) h += '<p class="small" id="cal-lock">' + ui.icon('lock') + ' ' + (E.weekLocked(wi) ? esc(lkN(wi)) + '\'s lineups are locked. ' : '') + '<b>' + esc(lkN(wi > lkW ? wi : lkW)) + '</b> ' + esc(DP.lockText(wi > lkW ? wi : lkW)) + '.</p>';
       h += '<div class="card flush"><div class="tbl-wrap"><table class="t small cal"><thead><tr><th>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</th><th class="num">GP</th>' + C.days.map(function (d) { return '<th class="cal-d' + (d === today ? ' wk-now' : '') + (d === next ? ' wk-at' : '') + '"' + (d === today ? ' title="Today"' : '') + '>' + dayLab(d) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         '<tr class="cal-sum"><td><b>' + (C.set ? 'Starters playing' : 'Projected starters playing') + '</b>' + (C.gStarts ? ' <span class="faint small">skaters</span>' : '') + '</td><td class="num"><b>' + C.starts + '</b></td>' + C.perDay.map(function (n) { return '<td class="num"><b>' + n + '</b></td>'; }).join('') + '</tr>' +
         C.rows.filter(function (r) { return r.start; }).map(row).join('') + (busy.length ? '<tr><td class="small muted" style="padding-top:10px">Bench, minors and IR</td><td colspan="' + (C.days.length + 1) + '"></td></tr>' + busy.map(row).join('') : '') + '</tbody></table></div></div>' +

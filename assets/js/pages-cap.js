@@ -64,7 +64,7 @@
       var h = '<div class="page-head"><h1>' + ui.icon('cap') + 'Contracts & Cap</h1><p class="sub">What every team is committed to, season by season, against a cap of ' + E.YEARS.slice(0, 3).map(function (y, i) { return '<b>$' + E.capY(i) + 'M</b> in ' + y; }).join(', ') + '.</p></div>';
       var V = ui.views([['cap', 'Cap space'], ['tools', 'Calculators & dead cap']], hsh.q.view, 'capView', 'Contracts & Cap views');
       h += V.html;
-      h += '<div class="card flush" data-tv="cap"><h2>League cap table</h2><div class="hint">Committed salary, and what is left under the cap in the column\'s heading. Red = over it. IR and Minors slots don\'t count this season. ⇄ = a team that traded cap space, so its own cap differs. Click a team for its chart.</div><div id="cap-league" class="u-pad"></div>' +
+      h += '<div class="card flush" data-tv="cap"><h2>League cap table</h2><div class="hint">Committed salary, and what is left under the cap in the column\'s heading. Red = over it. IR and Minors slots don\'t count this season (the amount is under it). ⇄ = a team that traded cap space, so its own cap differs. Click a team for its chart.</div><div id="cap-league" class="u-pad"></div>' +
         '<details class="fine u-pad u-padb"><summary>Where the caps and salaries come from</summary><p>' + esc(DP.meta.capNote || '') + ' ' + DP.sy(0) + ' salaries from Fantrax, later seasons from the contract sheet. Contract types: BID, RFA1, ELC1 ($1.5M), MNR ($0), FA. A dropped contract leaves 50% dead cap for each remaining year.</p></details></div>';
       h += '<div class="u-mt grid g2"><div class="card span2" data-tv="cap"><h2>Team cap by season</h2><div class="controls"><label>Team ' + ui.teamSelect('cap-team', t) + '</label></div><div id="cap-chart"></div></div>';
       h += '<div class="card" data-tv="tools"><h2>Contract option calculator</h2><div class="hint">Pick a player to see every option at his next decision (ELC up, RFA re-sign, or auction) with the model\'s pick. Or price an auction-contract RFA by salary with the league formula (1yr S+1, 2yr 1.5S+1, 3yr 1.5S+2, 4yr 1.5S+3, 5yr 1.75S+4, 6yr 1.75S+5).</div>' +
@@ -78,13 +78,14 @@
       V.wire(el);
 
       // league table
-      var rows = E.teams.map(function (tm) { var c = E.teamCap(tm); return { t: tm, c: c }; });
+      // (on a phone narrower cells, so next season is on the screen too: a tester didn't know it was there)
+      var PH = C.phone(), rows = E.teams.map(function (tm) { var c = E.teamCap(tm); return { t: tm, c: c }; });
       ui.table(U.qs('#cap-league', el), {
         rows: rows, sort: 'y0', csv: 'league-cap.csv', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [{ k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return '<a href="' + U.hash('cap', null, { team: r.t }) + '">' + U.teamChip(r.t, { b: 1 }) + '</a>'; } }]
           .concat(E.YEARS.filter(function (_, i) { return !i || rows.some(function (r) { return r.c[i].total > 0; }); }).map(function (y) {   // (a season nobody has signed anyone for is left out)
             var i = E.YEARS.indexOf(y), off = function (l, v, ps) { return v ? '<span title="' + esc(ps.map(function (p) { return p.n + ' ' + U.m(p.cy[0]); }).join(', ')) + '">' + l + ' ' + U.m(v, 1) + '</span>' : ''; };
-            return { k: 'y' + i, l: y + ' · $' + E.capY(i) + 'M', cls: 'num', v: function (r) { return r.c[i].total; }, f: function (r) { var v = r.c[i].total; return '<span class="' + (r.c[i].space < 0 ? 'bad' : '') + '">' + U.m(v, 1) + '</span><br><span class="small faint">' + U.m(r.c[i].space) + ' left' + (r.c[i].adj ? ' of $' + r.c[i].cap + 'M <span title="' + esc(DP.capTradeNote(r.t).replace(/<[^>]+>/g, '')) + '">⇄</span>' : '') + '</span>' + (r.c[i].ir || r.c[i].mn ? '<br><span class="small faint">' + [off('IR', r.c[i].ir, r.c[i].irP), off('minors', r.c[i].mn, r.c[i].mnP)].filter(Boolean).join(', ') + ' off</span>' : ''); }, csv: function (r) { return r.c[i].total.toFixed(2); } };
+            return { k: 'y' + i, ph: i < 2 ? 1 : 0, l: (PH ? y.slice(2) : y) + ' · $' + E.capY(i) + 'M', cls: 'num', v: function (r) { return r.c[i].total; }, f: function (r) { var v = r.c[i].total; return '<span class="' + (r.c[i].space < 0 ? 'bad' : '') + '">' + U.m(v, 1) + '</span><br><span class="small faint">' + U.m(r.c[i].space) + ' left' + (r.c[i].adj ? (PH ? '<br>' : ' ') + 'of $' + r.c[i].cap + 'M <span title="' + esc(DP.capTradeNote(r.t).replace(/<[^>]+>/g, '')) + '">⇄</span>' : '') + '</span>' + (r.c[i].ir || r.c[i].mn ? '<br><span class="small faint">' + [off('IR', r.c[i].ir, r.c[i].irP), off('minors', r.c[i].mn, r.c[i].mnP)].filter(Boolean).join(PH ? '<br>' : ', ') + (PH ? '' : ' off') + '</span>' : ''); }, csv: function (r) { return r.c[i].total.toFixed(2); } };
           })).concat([{ k: 'n', l: 'Players', cls: 'num', v: function (r) { return E.rosters[r.t].length; } }])
       });
       var sc = E.P.filter(function (p) { return p.gm && p.ct !== 'MNR' && p.r && p.sal26 > 0; });

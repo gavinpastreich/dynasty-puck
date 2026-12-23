@@ -439,7 +439,7 @@
       tbody.innerHTML = h;
       more.innerHTML = rows.length > st.shown ? '<button class="btn sm" data-more="page">Show more (' + (rows.length - st.shown) + ' left)</button>' + (rows.length - st.shown > PS && rows.length <= 1500 ? ' <button class="btn sm ghost" data-more="all">Show all ' + rows.length + '</button>' : '') : '';
       // the footnote for greyed WAR cells (ui.warCell): phones can't hover for the reason
-      if (h.indexOf('<sup>†</sup>') >= 0) more.insertAdjacentHTML('beforeend', '<p class="u-mts u-mb0 small faint">† Projected for fewer NHL games than a replacement-level regular plays. Season WAR is a total, so the missing games pull it below zero (hover for his WAR over a full share of games at his rates). His dynasty value counts the seasons ahead.</p>');
+      if (h.indexOf('<sup>†</sup>') >= 0) more.insertAdjacentHTML('beforeend', '<p class="u-mts u-mb0 small faint">† Projected for fewer NHL games than a replacement-level regular plays. Season WAR is a total, so the missing games pull it below zero (point at it, or hold a finger on it, for his WAR over a full share of games at his rates). His dynasty value counts the seasons ahead.</p>');
       if (o.search) inUse();
       var bar = !o.extra && U.qs('.tbl-tools', el); if (bar) bar.hidden = !o.rows.length;   // nothing to search or download
       var cnt = U.qs('[data-r=count]', el);
