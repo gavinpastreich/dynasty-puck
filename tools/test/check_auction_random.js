@@ -108,7 +108,7 @@ function move(R, S, C) {
 // ------------------------------------------------------------------ a move applied, and everything that must hold after it
 // what may not go under zero: money, spots and, where a later season's cap binds, the room in each
 function rooms(S) { const o = {}, block = S.settings.futureCap === 'block'; S.teams.forEach((x) => { const r = A.room(S, x.t), v = [r.money, r.spotsLeft]; for (let k = 1; k < S.settings.caps.length; k++) v.push(block ? A.seasonRoom(S, x.t, k) || 0 : 0); o[x.t] = v; }); return o; }
-const tokens = (S) => S.teams.reduce((n, x) => n + (S.tok[x.t] || 0), 0) + S.lots.filter((l) => !l.noTok).length;
+const tokens = (S) => S.teams.reduce((n, x) => n + (S.tok[x.t] || 0) - ((S.owe || {})[x.t] || 0), 0) + S.lots.filter((l) => !l.noTok).length;
 const awake = (S, a, b) => A.awakeBetween(S.settings, a, b);
 function outside(S) { return J(S.teams.map((x) => A.view(S, x.t)).concat([S.log.length, S.seq, S.ng])); }
 function step(C, rec) {

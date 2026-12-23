@@ -72,6 +72,7 @@
       DP.loadValues(function (V) {
         var box = U.qs('.lz', el); if (!box) return;
         var M = DP.modelCalls(src), S = DP.modelScore(M), nRe = M ? M.filter(function (m) { return m.re; }).length : 0;
+        if (!S && !V) { box.innerHTML = '<div class="callout">The nightly history this page is built on didn\'t load.</div>'; return; }
         if (!S) { box.innerHTML = '<div class="callout">No finished week with a recorded call yet. The nightly job records them before every lineup lock.</div>'; return; }
         var hh = '<div class="stats">' + DP.statTile('Favorites won', S.favW + ' of ' + S.dec, U.pct(S.favW / Math.max(1, S.dec)) + (S.ties ? ' · ' + S.ties + ' tied' : '') + ' · the odds expected ' + U.fmt(S.expFav, 1) + ', they got ' + U.fmt(S.actFav, 1) + ' (tie = ½)') +
           DP.statTile('Brier score', U.fmt(S.brier, 3), (S.skill >= 0 ? U.pct(S.skill) + ' better' : U.pct(-S.skill) + ' worse') + ' than a coin flip (0.250); lower is better') +

@@ -123,7 +123,7 @@
     }
     var wi = n, wk = E.weeks[wi];
     if (wk && !wk.po) {
-      var gs = DP.meta.h2h.filter(function (g) { return g[0] === n + 1; }).map(function (g) {
+      var gs = DP.E.weekGames(n + 1).map(function (g) {
         var x = E.baseline[g[1]][wi], y = E.baseline[g[2]][wi], ex = function (P) { return E.sum(P.map(function (z) { return z.w + z.t / 2; })); };
         // each side's own (both missing the goalie minimum both lose GAA and SV%, so they needn't add up to 15)
         return { a: g[1], b: g[2], ea: ex(E.matchupProbs(x, y)), eb: ex(E.matchupProbs(y, x)) };
@@ -255,7 +255,7 @@
       S.push('<b>Standings:</b> ' + esc(tn(lead.t)) + ' lead' + (lead.t.slice(-1) === 's' ? '' : 's') + ' at ' + lead.W + '-' + lead.L + '-' + lead.T + '.' + (D.up ? ' Biggest climb: ' + esc(tn(D.up.t)) + ' (' + U.ord(D.up.from) + ' → ' + U.ord(D.up.to) + ').' : '') + (D.down ? ' Biggest drop: ' + esc(tn(D.down.t)) + ' (' + U.ord(D.down.from) + ' → ' + U.ord(D.down.to) + ').' : ''));
       var ck = D.cats.filter(function (x) { return /^(G|Hit|SOG|SV|GAA)$/.test(x.cat.k) && x.top; }).map(function (x) { var v = x.top.v; return esc(x.cat.l) + ' ' + esc(tn(x.top.t)) + ' (' + (x.cat.k === 'SV' ? U.rate(v) : x.cat.k === 'GAA' ? U.fmt(v, 2) : U.fmt(v, 0)) + ')'; });
       if (ck.length) S.push('<b>League highs:</b> ' + ck.join(' · ') + '.');
-      h += '<div class="card"><h2>The story</h2><ul class="u-ul small">' + S.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '<li id="wk-stars" class="muted">Loading the players of the week…</li><li id="wk-swing" hidden></li><li id="wk-odds" hidden></li><li id="wk-regret" hidden></li>' + (function () { var cc = DP.closeCalls(D.w).slice(0, 3); return cc.length ? '<li class="u-mbs"><b>Closest calls:</b> ' + cc.map(DP.closeTxt).join('; ') + '.</li>' : ''; })() + '</ul></div></div><div id="wk-flow"></div>';
+      h += '<div class="card"><h2>The story</h2><ul class="u-ul small">' + S.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '<li id="wk-stars" class="u-mbs muted">Loading the players of the week…</li><li id="wk-swing" class="u-mbs" hidden></li><li id="wk-odds" class="u-mbs" hidden></li><li id="wk-regret" class="u-mbs" hidden></li>' + (function () { var cc = DP.closeCalls(D.w).slice(0, 3); return cc.length ? '<li class="u-mbs"><b>Closest calls:</b> ' + cc.map(DP.closeTxt).join('; ') + '.</li>' : ''; })() + '</ul></div></div><div id="wk-flow"></div>';
       // moves
       var M = [];
       D.trades.forEach(function (tr) { var tk = tradeTake(tr); M.push('<b>Trade:</b> ' + tr.teams.map(function (t) { return esc(tn(t)); }).join(' / ') + ' (' + tr.moves.filter(function (m) { return m.kind === 'player'; }).map(function (m) { return esc(m.label); }).join(', ') + (tr.moves.some(function (m) { return m.kind === 'pick'; }) ? ' and picks' : '') + (tr.moves.some(function (m) { return m.kind === 'cap'; }) ? ' and cap space' : '') + '). By today\'s model ' + esc(tn(tk.best)) + ' came out ahead. <a href="#/history">Trade History →</a>'); });
@@ -290,7 +290,7 @@
         if (st.sniper && st.sniper !== st.skater && st.sniper.l[1] >= 3) parts.push(['Sniper', st.sniper]);
         if (st.grinder && st.grinder.l[6] + st.grinder.l[7] >= 12) parts.push(['Grinder', st.grinder]);
         if (st.goalie) parts.push(['Goalie of the week', st.goalie]);
-        li.className = '';
+        li.className = 'u-mbs';
         li.innerHTML = '<b>Players of the week</b> (locked starters): ' + parts.map(function (x) { return x[0] + ': ' + ui.plink(x[1].p) + ' (' + esc(U.teamName(x[1].t)) + '), ' + esc(lineTxt(x[1])); }).join('; ') + '.';
         starsTxt = parts.map(function (x) { return x[0] + ': ' + x[1].p.n + ' (' + U.teamName(x[1].t) + '), ' + lineTxt(x[1]); });
         // lineup regret of the week: the one swap that would have changed a result most

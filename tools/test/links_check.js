@@ -56,7 +56,7 @@ const LINKS = !opt('--buttons'), BUTTONS = !opt('--links');
               const q = {}; (h.split('?')[1] || '').split('&').forEach((x) => { const kv = x.split('='); try { q[kv[0]] = decodeURIComponent(kv[1] || ''); } catch (e) { why = 'an address the browser can\'t read'; } });
               (/^(matchup|tape|preview)$/.test(seg[0]) ? ['team', 'a', 'b'] : ['team']).forEach((k) => { if (q[k] && !DP.E.rosters[q[k]]) why = 'no such team in ' + k + '='; });
               if (/undefined|null|NaN|\[object/.test(h)) why = 'a made-up part in the address';
-            } else if (/^#/.test(h)) { if (h !== '#' || !(Object.keys(a.dataset).length || a.id)) why = 'the site reads this address as a page'; }
+            } else if (/^#/.test(h)) { const was = location.hash; a.click(); if (location.hash !== was) { location.hash = was; why = 'the site reads this address as a page'; } }   // fine when a click is handled (skip to the content)
             else if (out) { try { const u = new URL(h); if (!/\./.test(u.hostname) || /\s/.test(h) || /undefined|null|NaN|\[object/.test(h)) why = 'not a well-formed address'; if (a.target === '_blank' && !/noopener|noreferrer/.test(a.rel)) why = 'opens a window that can steer this one (rel="noopener" missing)'; } catch (e) { why = 'not a well-formed address'; } }
             else if (!/^(mailto|webcal|blob|data|sms|tel|ntfy):/i.test(h)) o.push({ file: h, t }); else if (/undefined|null|NaN|\[object|\s/.test(h.slice(0, 200)) && !/^(data|blob):/.test(h)) why = 'not a well-formed address';
             if (!t && !a.querySelector('img,svg') && a.getClientRects().length) why = why || 'a link with nothing to read';

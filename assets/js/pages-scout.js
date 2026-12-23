@@ -47,6 +47,13 @@
       odds: DP.weekSim(me, opp, T.tuned, B, wi + 1), best: DP.bestOdds ? DP.bestOdds(wi, me) : null, gMe: games(T.tuned), gOpp: games(B), hist: H, rows: DP.seasonRows ? DP.seasonRows(opp) : [] };
   };
 
+  // why a team has no opponent in a week: only the playoffs do that (Opponent Scouting, Pickup Planner)
+  DP.noOppText = function (t, wi) {
+    var E = DP.E, w = E.weeks[wi], S = DP.poStatus ? DP.poStatus(t) : null;
+    if (S && S.out) return esc(U.teamName(t)) + ' ' + esc(S.text) + ', so no matchup is left.';
+    if (w && w.po && !E.poPairs(wi)) return 'The opponent for playoffs round ' + w.po + ' is settled by ' + (w.po > 1 ? 'round ' + (w.po - 1) : 'the final standings') + '. The <a href="#/playoffs">Playoff Picture</a> has the bracket as it looks now.';
+    return 'No opponent that week.';
+  };
   DP.pages.scout = {
     title: 'Opponent Scouting',
     render: function (el, hsh) {
@@ -58,7 +65,7 @@
       var weeks = E.weeks.map(function (w, i) { return i; }).filter(function (i) { return (lw === null || i >= lw) && E.opponent(me, i); });
       h += '<div class="controls"><label>Team ' + ui.teamSelect('sc-team', me) + '</label><label>Week <select id="sc-w">' + weeks.map(function (i) { var w = E.weeks[i]; return '<option value="' + (i + 1) + '"' + (i === wi ? ' selected' : '') + '>' + (w.po ? 'Playoffs R' + w.po : 'Week ' + w.n) + ' · vs ' + esc(U.teamName(E.opponent(me, i))) + '</option>'; }).join('') + '</select></label></div>';
       var X = DP.scoutData(me, wi);
-      if (!X) { el.innerHTML = h + '<div class="callout">No opponent that week (bye or playoffs not reached).</div>'; return; }
+      if (!X) { el.innerHTML = h + '<div class="callout">' + DP.noOppText(me, wi) + '</div>'; return; }
       var opp = X.opp, wk = E.weeks[wi], lab = wk.po ? 'Playoffs round ' + wk.po : 'Week ' + wk.n;
       var last = X.rows.slice(-3).map(function (r) { return '<span class="wkchip ' + r.res + '"><span class="wk">W' + r.n + '</span><b>' + r.res + '</b> <span class="num">' + r.W + '-' + r.L + '-' + r.T + '</span> ' + U.teamBadge(r.opp, 'sm') + '</span>'; }).join('');
       var act = E.actual(), rec = act && !act.odd ? act.rec[opp] : null;

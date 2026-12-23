@@ -30,11 +30,11 @@
   // the last step of the rest-of-season projection (Rules, section 1 "Spread"): each rate pulled toward its category's average
   function shrinkTxt(p) {
     var r = DP.league.ros || {}, sh = p.G ? r.shrinkG : r.shrink; if (!sh) return '';
-    var v = Object.keys(sh).map(function (k) { return sh[k]; }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
+    var v = Object.keys(sh).map(function (k) { return !p.G && r.ice && r.ice[k] ? r.ice[k] : sh[k]; }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
     var pc = function (x) { return Math.round(x * 100) + '%'; };
     var rng = Math.round(lo * 100) + '–' + pc(hi);
     return p.G ? ' Then his SV% and shutout rate are pulled toward the goalie average (he keeps ' + pc(sh.SV) + ' and ' + pc(sh.SHO) + ' of his gap from it), since goalies projected far from average fell back toward it this season.'
-      : ' Then each category is pulled toward its average (he keeps ' + rng + ' of his gap from it, depending on the category), since the highest projections fell back this season and the lowest did better (Rules, section 1).';
+      : ' Then each category is pulled toward its average' + (r.ice ? ', in ' + Object.keys(r.ice).length + ' of them the average of players at his position with his ice time' : '') + ' (he keeps ' + rng + ' of his gap from it, depending on the category), since the highest projections fell back this season and the lowest did better (Rules, section 1).';
   }
   function rosK(p) {
     var r = DP.league && DP.league.ros, k = r && (p.G ? r.kG : r.k);
@@ -87,7 +87,7 @@
     var why = ['recent weeks count most', 'games missed while day-to-day included'];
     if (!p.ytd) why.push('no NHL games yet this season');
     if (p.inj && /IR|OUT|Injured/i.test(p.inj[0])) why.push('weeks on the injury list left out');
-    else if (!p.G) why.push(p.dep && p.dep.ln ? 'in tonight\'s lineup (' + p.dep.ln + ')' : 'not in tonight\'s Daily Faceoff lineup');
+    else if (!p.G) why.push(p.dep && p.dep.ln ? 'in his team\'s lineup on Daily Faceoff (' + p.dep.ln + ')' : 'not in his team\'s lineup on Daily Faceoff');
     return '<p class="u-mts small"><b>' + ui.icon('plan') + ' Availability</b>: about <b>' + U.fmt(rem, 0) + '</b> of ' + esc(p.nt26) + '\'s ' + left + ' games left' +
       (mis ? '. Listed ' + esc(p.inj[0] + (p.inj[2] ? ', ' + p.inj[2] : '')) + ': players listed that way this season went on to miss about <b>' + U.fmt(mis, 0) + '</b> more of their team\'s games, then he plays about ' + U.pct(rest) + ' of the rest' : ' (about ' + U.pct(rest) + ' of them)') +
       // on the injury list the week line replaces the recent share (the weekly model uses the list, then his long-run share)
@@ -351,7 +351,7 @@
     var E = DP.E, wi = DP.planWeek ? DP.planWeek() - 1 : -1, w = E.weeks[wi]; if (!w || !w.start || !w.end) return '';
     var a = E.dayIndex(w.start), b = E.dayIndex(w.end), n = sc.filter(function (r) { return r[0] >= a && r[0] <= b; }).length;
     var md = function (iso) { var t = new Date(iso + 'T12:00:00Z'); return (t.getUTCMonth() + 1) + '/' + t.getUTCDate(); };
-    return ' <span class="faint" title="Games in the fantasy week being planned (the next lineup lock)">· ' + (w.po ? 'Playoffs R' + w.po : 'Week ' + w.n) + ' (' + md(w.start) + '–' + md(w.end) + '): <b>' + n + '</b> game' + (n === 1 ? '' : 's') + '</span>';
+    return ' <span class="faint" title="Games in the fantasy week being planned (the next lineup lock)">' + (w.po ? 'Playoffs R' + w.po : 'Week ' + w.n) + ' (' + md(w.start) + '–' + md(w.end) + '): <b>' + n + '</b> game' + (n === 1 ? '' : 's') + '</span>';
   }
   DP.openPlayer = function (id) {
     var p = DP.E.byId[id];

@@ -25,7 +25,7 @@
   function mine(t) { return t === DP.state.team ? ' mine' : ''; }
   function liveGame(t) {
     var sc = DP.league.score; if (!sc || !sc.week || !sc.teams) return null;
-    var g = DP.meta.h2h.filter(function (m) { return m[0] === sc.week && (m[1] === t || m[2] === t); })[0];
+    var g = DP.E.weekGames(sc.week).filter(function (m) { return (m[1] === t || m[2] === t); })[0];
     return g ? { n: sc.week, opp: g[1] === t ? g[2] : g[1], sc: sc } : null;
   }
   function catChips(od) {
@@ -52,7 +52,7 @@
   reg('next', { name: 'Next matchup', ic: '🔭', cat: 'week', team: 1, desc: 'The next lineup lock\'s opponent: win chance, expected categories and the swing categories.', link: function () { return '#/scout'; },
     render: function (box, o, t) {
       var E = E0(), wi = E.lockWeek(); if (wi === null) { box.innerHTML = '<p class="small muted">No lineup locks left.</p>'; return; }
-      var g = DP.meta.h2h.filter(function (m) { return m[0] === wi + 1 && (m[1] === t || m[2] === t); })[0];
+      var g = DP.E.weekGames(wi + 1).filter(function (m) { return (m[1] === t || m[2] === t); })[0];
       if (!g) { box.innerHTML = '<p class="small muted">No regular-season matchup for ' + esc(E.weeks[wi].po ? 'playoff round ' + E.weeks[wi].po : 'week ' + (wi + 1)) + '.</p>'; return; }
       var opp = g[1] === t ? g[2] : g[1], A = E.baseline[t][wi], B = E.baseline[opp][wi], pr = E.matchupProbs(A, B), ex = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), mc = DP.bestOdds(wi, t);   // the Weekly Preview's number
       var sw = pr.map(function (x, c) { return { c: c, w: x.w }; }).sort(function (a, b) { return Math.abs(a.w - 0.5) - Math.abs(b.w - 0.5); }).slice(0, 4);
@@ -72,7 +72,7 @@
   reg('allgames', { name: 'Every matchup', ic: '📺', cat: 'week', size: 2, desc: 'All seven matchups this week with the live score and win chances.', link: function () { return '#/live'; },
     render: function (box) {
       var E = E0(), sc = DP.league.score; if (!sc || !sc.week || !sc.teams) { box.innerHTML = '<p class="small muted">No week in progress.</p>'; return; }
-      box.innerHTML = (sc.est ? '<p class="small">' + U.scEst(sc) + '</p>' : '') + list(DP.meta.h2h.filter(function (m) { return m[0] === sc.week; }).map(function (m) {
+      box.innerHTML = (sc.est ? '<p class="small">' + U.scEst(sc) + '</p>' : '') + list(DP.E.weekGames(sc.week).map(function (m) {
         var od = DP.liveOdds ? DP.liveOdds(m[1], m[2]) : null, ls = od ? E.liveScore(od) : [0, 0, 0];
         return li(U.teamChip(m[1], { link: 1 }) + ' <b class="num">' + ls[0] + '–' + ls[1] + '</b> ' + U.teamChip(m[2], { link: 1 }), od && !sc.final ? esc(U.teamAbbr(od.win >= od.loss ? m[1] : m[2])) + ' ' + U.pct(Math.max(od.win, od.loss)) : sc.final ? 'final' : '', (m[1] === DP.state.team || m[2] === DP.state.team) ? 'mine' : '');
       }));
@@ -172,7 +172,7 @@
         if (!alive(box)) return;
         if (!V) { box.innerHTML = '<p class="small muted">No value history.</p>'; return; }
         var rows = Object.keys(V.p).map(function (id) { return DP.moverRow(id, 2); }).filter(function (r) { return r && r.p && Math.abs(r.d) >= 0.05 && (o.team === '*' || r.p.gm === t); }).sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); });
-        box.innerHTML = list(rows.slice(0, o.n || 6).map(function (r) { return li(ui.plink(r.p) + (o.team === '*' ? ' <span class="faint small">' + esc(r.p.gm || 'FA') + '</span>' : ''), ui.delta(r.d, 1) + ' <span class="faint">→ ' + U.fmt(r.v1, 1) + '</span>'); }), 'No moves of note this week.');
+        box.innerHTML = list(rows.slice(0, o.n || 6).map(function (r) { return li(ui.plink(r.p) + (o.team === '*' ? ' <span class="faint small">' + esc(r.p.gm ? U.teamName(r.p.gm) : 'FA') + '</span>' : ''), ui.delta(r.d, 1) + ' <span class="faint">→ ' + U.fmt(r.v1, 1) + '</span>'); }), 'No moves of note this week.');
       });
     } });
   reg('lines', { name: 'Line & PP moves', ic: '🔀', cat: 'players', team: 1, ns: [4, 6, 10], n: 6, desc: 'Your players\' line and power-play moves in the last 7 days, and free agents promoted.', link: function () { return '#/lines'; },
@@ -198,7 +198,7 @@
       if (!ids.length) { box.innerHTML = '<p class="small muted">No players yet. Press Edit layout, then Settings on this widget, and add players by name.</p>'; return; }
       box.innerHTML = list(ids.map(function (id) {
         var p = E.byId[id], l = p.l14, g = E.games(p, wi);
-        return li(ui.plink(p) + ' <span class="faint small">' + esc(p.nt || '') + ' · ' + esc(p.gm || 'FA') + '</span> ' + (DP.formBadge ? DP.formBadge(p) : '') + (p.inj ? ' ' + ui.injBadge(p) : ''),
+        return li(ui.plink(p) + ' <span class="faint small">' + esc(p.nt || '') + ' · ' + esc(p.gm ? U.teamName(p.gm) : 'FA') + '</span> ' + (DP.formBadge ? DP.formBadge(p) : '') + (p.inj ? ' ' + ui.injBadge(p) : ''),
           'value ' + U.fmt(p.DV, 1) + ' · ' + (l ? (p.G ? l[0] + ' GP ' + l[1] + ' W' : l[0] + ' GP ' + l[2] + 'G ' + l[3] + 'A') + ' (14 d)' : 'no games (14 d)') + ' · ' + g.N + ' games this wk');
       }));
     } });

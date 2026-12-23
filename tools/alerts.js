@@ -89,7 +89,7 @@ async function doLock() {
   if (FORCE !== 'lock' && !(hrs <= H && hrs > 0.05)) return;
   const stale = lineupsStale(await syncFantrax(wi + 1));
   const last = hrs <= 1.5 && !stale;   // no "last call" built on an old lineup
-  for (const t of E.teams) {
+  for (const t of E.teams.filter((x) => !E.poOut(x))) {   // a team out of the playoffs has no lineup left to set
     const msg = lockMessage(t, wi, stale), topic = topicOf(t);
     if (FORCE !== 'lock' && !await alreadySent(topic, msg.title, '12h')) { await ntfy(topic, msg.title, msg.message, SITE + '#/team/' + encodeURIComponent(t)); continue; }
     if (FORCE === 'lock') { await ntfy(topic, msg.title, msg.message, SITE + '#/team/' + encodeURIComponent(t)); continue; }
@@ -143,8 +143,8 @@ async function doDeadline() {
   if (!dl || isNaN(dl)) return;
   const hrs = (dl - now()) / 36e5;
   if (FORCE !== 'deadline' && !(hrs <= 24 && hrs > 13)) return;   // first run in the 11 hours after "one day to go"
-  const title = 'Trade deadline tomorrow ' + et(dl, { hour: 'numeric', minute: '2-digit' }) + ' ET';
-  const msg = 'Last day to trade this season (' + E.deadlineText() + '). Players you hold from the deadline until they become free agents get the ' +
+  const title = 'Trade deadline: ' + E.deadlineText();   // no "tomorrow": the first run in the window is nearly always on the day itself
+  const msg = 'After that, no trades until the offseason. Players you hold from the deadline until they become free agents get the ' +
     Math.round((E.RULES.htdPct || 0.1) * 100) + '% hometown discount at the auction. Trade Finder and Trade Machine: ' + SITE + '#/finder';
   for (const t of E.teams.concat(['league'])) {
     const topic = topicOf(t);
@@ -176,19 +176,20 @@ async function doWeekly() {
     H('<h3>Standings</h3><table cellpadding="4" style="border-collapse:collapse;font-size:14px">' + st.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(E.teamName[r.t])}</td><td style="text-align:right">${r.W}-${r.L}-${r.T}</td></tr>`).join('') + '</table>');
     T('STANDINGS'); st.forEach((r, i) => T(`${i + 1}. ${E.teamName[r.t]} ${r.W}-${r.L}-${r.T}`)); T('');
   }
-  if (!w.po) {
+  const weekGames = E.weekGames(w.n);   // a playoff week: the bracket's pairs (none until they are settled)
+  if (weekGames.length) {
     H('<h3>This week\'s matchups</h3><ul style="padding-left:18px">'); T('MATCHUPS');
-    DP.meta.h2h.filter((g) => g[0] === w.n).forEach((g, gi) => {
+    weekGames.forEach((g, gi) => {
       const opt = (t) => { const s = E.setLineupIds(t); return E.teamWeek(E.rosters[t], wi, s ? { only: s, injuries: true } : { injuries: true }); };
       const mc = E.simWeek(opt(g[1]), opt(g[2]), 3000, w.n * 97 + gi);
       const fav = mc.win >= mc.loss ? g[1] : g[2], p = Math.max(mc.win, mc.loss);
-      const line = `${E.teamName[g[1]]} at ${E.teamName[g[2]]}: ${p < 0.6 ? 'coin flip' : E.teamName[fav] + ' ' + Math.round(p * 100) + '%'}`;
+      const line = `${E.teamName[g[1]]} ${w.po ? 'vs' : 'at'} ${E.teamName[g[2]]}: ${p < 0.6 ? 'coin flip' : E.teamName[fav] + ' ' + Math.round(p * 100) + '%'}`;
       H(`<li>${esc(line)}</li>`); T('- ' + line);
     });
     H('</ul>'); T('');
   }
   // lineups as set in Fantrax: only when the site's copy is current (the digest goes out before the live read)
-  const watch = U.fxStale() ? [] : E.teams.map((t) => ({ t, c: E.lineupCheck(t, wi) })).filter((x) => x.c && x.c.eOpt - x.c.eSet >= 0.1);
+  const watch = U.fxStale() ? [] : E.teams.filter((t) => !E.poOut(t)).map((t) => ({ t, c: E.lineupCheck(t, wi) })).filter((x) => x.c && x.c.eOpt - x.c.eSet >= 0.1);
   if (watch.length) {
     H('<h3>Lineup watch</h3><p style="color:#59636e;margin:0">Lineups as set in Fantrax right now vs the best possible lineup.</p><ul style="padding-left:18px">'); T('LINEUP WATCH');
     watch.sort((a, b) => (b.c.eOpt - b.c.eSet) - (a.c.eOpt - a.c.eSet)).forEach((x) => {

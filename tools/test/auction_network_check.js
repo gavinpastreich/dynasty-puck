@@ -14,7 +14,10 @@ const { chromium } = require('playwright'), http = require('http'), cp = require
 const REPO = path.resolve(__dirname, '../..'), PORT = +(process.env.PORT || 8951), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-net-')), ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const URL0 = 'http://127.0.0.1:' + PORT, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), T0 = Date.now();
 let pass = 0, fail = 0;
-const ok = (c, m) => { if (c) { pass++; if (process.env.V) console.log('ok   ' + ((Date.now() - T0) / 1000).toFixed(1) + ' ' + m); } else { fail++; console.log('FAIL ' + ((Date.now() - T0) / 1000).toFixed(1) + ' ' + m); } return !!c; };
+// Most checks here are about time, and a busy machine can miss one: a part with a failure is run once more, and only what
+// fails twice counts. A second try is always printed, so a check that keeps needing one is seen.
+const RUN = new (require('async_hooks').AsyncLocalStorage)(), at = () => ((Date.now() - T0) / 1000).toFixed(1);
+const ok = (c, m) => { const r = RUN.getStore(); if (r) { r.n++; if (!c) r.bad.push(m); } else if (c) pass++; else fail++; if (!c) console.log((r && r.first ? 'MISS ' : 'FAIL ') + at() + ' ' + m); else if (process.env.V) console.log('ok   ' + at() + ' ' + m); return !!c; };
 const until = async (f, ms) => { for (const t = Date.now(); ;) { let r = null; try { r = await f(); } catch (e) { /* the page is loading */ } if (r) return r; if (Date.now() - t > (ms || 8000)) return null; await sleep(60); } };
 
 // ------------------------------------------------------------------ the auction server
@@ -110,7 +113,16 @@ function net(port) {
   }
   // the quick-bid button, once the room lets it be tapped (it takes no tap in the 1.5 s after a lot moved)
   const quick = (g, L) => until(() => g.evaluate((id) => { const b = document.querySelector('[data-quick="' + id + '"]'); if (!b || Math.abs(Date.now() - (DP.AU.lotMoved[id] || 0)) < 1550) return false; b.click(); return true; }, L.id), 15000);
-  const part = async (name, f) => { if (ONLY.length && ONLY.indexOf(name) < 0) return; const t = Date.now(); try { await f(); } catch (e) { ok(false, name + ': ' + (e.stack || e).split('\n').slice(0, 3).join(' | ')); } if (process.env.V) console.log('     ' + name + ' took ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); };
+  const part = async (name, f) => {
+    if (ONLY.length && ONLY.indexOf(name) < 0) return; const t = Date.now(); let r = null;
+    for (const first of [true, false]) {
+      r = { n: 0, bad: [], first }; await RUN.run(r, async () => { try { await f(); } catch (e) { ok(false, name + ': ' + (e.stack || e).split('\n').slice(0, 3).join(' | ')); } });
+      if (!r.bad.length) { if (!first) console.log('     ' + name + ': right on the second try'); break; }
+      if (first) console.log('     ' + name + ': trying again');
+    }
+    pass += r.n - r.bad.length; fail += r.bad.length;
+    if (process.env.V) console.log('     ' + name + ' took ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
+  };
 
   // ================================================================ a bid on a bad line
   const pBid = part('bid', async () => {

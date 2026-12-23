@@ -200,7 +200,7 @@ async function call(method, p, tok, b) {
   ok(lines > 5, lines + ' outbid lines checked in the emails');
 
   // ---- backups
-  const bdir = path.join(DIR, 'backups'), tm = (f) => Date.parse(f.replace(/^auction-(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z.*$/, '$1T$2:$3:$4.$5Z')), files = fs.readdirSync(bdir).filter((f) => f !== 'access-copy.json').sort(), at = files.map(tm), timed = files.filter((f) => /-v\d+\.json$/.test(f)).map(tm);
+  const bdir = path.join(DIR, 'backups'), tm = (f) => Date.parse(f.replace(/^auction-(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z.*$/, '$1T$2:$3:$4.$5Z')), files = fs.readdirSync(bdir).filter((f) => !/-copy\.json$/.test(f)).sort(), at = files.map(tm), timed = files.filter((f) => /-v\d+\.json$/.test(f)).map(tm);
   timed.forEach((x, i) => { if (i) ok(x - timed[i - 1] >= 10 * MIN || wasDown(timed[i - 1], x), 'timed backups ' + (x - timed[i - 1]) / MIN + ' minutes apart'); });
   let late = 0; changes.filter((c) => c <= end - 12 * MIN && c >= at[0]).forEach((c) => { if (!at.some((x) => x >= c && x <= c + 11 * MIN) && !wasDown(c, c + 11 * MIN)) late++; }); ok(!late, late + ' changes with no backup within 11 minutes');
   ok(files.length > 60 && files.length <= 300, files.length + ' backups');

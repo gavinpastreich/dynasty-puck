@@ -3,7 +3,7 @@
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.state = { team: U.store.get('team', null) };
-  if (DP.state.team && !DP.meta.gms.some(function (g) { return g.code === DP.state.team; })) DP.state.team = null;
+  if (DP.state.team && DP.meta && !DP.meta.gms.some(function (g) { return g.code === DP.state.team; })) DP.state.team = null;
 
   // every page as [route, icon, name] (the old menu groups, kept as the page registry: search, favorites, My Page
   // and the phone bar read it through DP.NAV / DP.pageInfo)
@@ -321,7 +321,8 @@
     // lineups, contracts and standings then miss every move since that date. Not in the auction room, which runs on its own
     // copy taken at setup (the setup page, where the budgets come from HQ's cap sheets, keeps it), and not in the fantasy app
     // (app, app-*), which keeps its own league: its rosters, lineups and standings are the app's, whatever Fantrax's age
-    if (U.fxStale() && !/^(auction-(?!setup)|app($|-))/.test(route)) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small fxstale" role="status">' + ui.icon('alert') + ' <b>Rosters, lineups, contracts and standings are from ' + esc(U.fxText()) + '</b>' + (route === 'home' || route === 'data' ? ', the last time Fantrax answered: Fantrax\'s league API has needed a key since Dec 16, and moves made after that aren\'t in here yet. NHL stats, games and projections are current (' + esc(U.builtText()) + ').' + (DP.E.RULES.tradeDeadline && DP.E.now() < new Date(DP.E.RULES.tradeDeadline) ? ' The key is needed before the trade deadline (' + esc(DP.E.deadlineText()) + '): the hometown discount is worked out from the nightly roster record.' : '') : ' (Fantrax now needs an API key). NHL stats are current.') + (route === 'data' ? '' : ' <a href="#/data">What this means for you</a>') + '</div>');
+    if (U.fxStale() && !/^(auction-(?!setup)|app($|-))/.test(route)) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small fxstale" role="status">' + ui.icon('alert') + ' <b>Rosters, lineups, contracts and standings are from ' + esc(U.fxText()) + '</b>' + (route === 'home' || route === 'data' ? ', the last time Fantrax answered: Fantrax\'s league API has needed a key since Dec 16, and moves made after that aren\'t in here yet. NHL stats, games and projections are ' + (U.buildOld() ? 'from ' + esc(U.builtText()) + '.' : 'current (' + esc(U.builtText()) + ').') + (DP.E.RULES.tradeDeadline && DP.E.now() < new Date(DP.E.RULES.tradeDeadline) ? ' The key is needed before the trade deadline (' + esc(DP.E.deadlineText()) + '): the hometown discount is worked out from the nightly roster record.' : '') : ' (Fantrax now needs an API key).' + (U.buildOld() ? '' : ' NHL stats are current.')) + (route === 'data' ? '' : ' <a href="#/data">What this means for you</a>') + '</div>');
+    if (!/^(auction-(?!setup)|app($|-))/.test(route)) main.insertAdjacentHTML('afterbegin', DP.dataNote());
     if (missing && /^app(-|$)/.test(missing) && !DP.FX) main.insertAdjacentHTML('afterbegin', '<div class="callout info small" role="status">The prospective fantasy app is put away for now: the league is staying with Fantrax. The <a href="#/auction-room">Auction room</a> is still here.</div>');
     else if (missing && missing !== 'home') main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There is no page called “' + esc(missing) + '”, so here is the ' + (fallback === 'app' ? 'app\'s home page' : 'home page') + ' instead. The menu lists every page.</div>');
     if (fm) focusBack(fm, main);
@@ -426,12 +427,51 @@
   function barColor() { var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = document.documentElement.dataset.theme === 'light' ? '#f6f8fa' : '#0d1117'; }
 
   // ------------------------------------------------------------ boot
+  // the data files the page loads before anything else (index.html), and what is wrong on screen when one didn't come through
+  // (missing, or cut off half way). Without the prospect or the research file the pages still draw, with numbers that look
+  // fine and aren't, so every page says it. (Without data/league.js there is nothing to show: noData below. A missing
+  // data/sim.js costs nothing: the season is simulated on the device.)
+  var PARTS = [['prospects', 'prospect data', 'every prospect\'s value, and the trade, pick and team values that count prospects, are off'],
+    ['research', 'injury list and NHL line charts', 'nobody shows as injured, and lineups and odds count hurt players as healthy'],
+    ['radar', 'Prospect Radar', 'prospect scores and trends are missing'], ['draft', 'draft class', 'the Draft Center has no players to show'],
+    ['nhlmoves', 'NHL roster moves', 'call-ups, send-downs and NHL trades are missing']];
+  var retry = '<button type="button" class="btn sm" onclick="location.reload()">Try again</button>';
+  DP.dataNote = function () {
+    var E = DP.E, L = DP.league, gone = PARTS.filter(function (x) { return !DP[x[0]]; }), h = '', done = E.weeks.filter(function (w) { return !w.po && Date.parse(w.end + 'T12:00:00Z') + 2 * 864e5 < E.now(); }).length;
+    // and inside data/league.js: a team without a roster, finished weeks without standings or without results
+    var bare = E.teams.filter(function (t) { return !(E.rosters[t] || []).length; });
+    if (bare.length) gone.push([0, bare.length === E.teams.length ? 'rosters' : 'roster' + (bare.length > 1 ? 's' : '') + ' of ' + bare.map(U.teamName).join(', '), 'those players show as free agents here, and lineups and odds count nobody on the team']);
+    if (done && !((DP.live && DP.live.standings) || L.standings || []).length) gone.push([0, 'standings', 'no team has a record here, and the projected records count from zero']);
+    if (done && !(L.hist || []).length) gone.push([0, 'results of the finished weeks', 'pages built on them are empty']);
+    if (U.buildOld()) h += '<div class="callout warn small" role="status" data-note="old">' + ui.icon('alert') + ' <b>These numbers are from ' + esc(U.builtText()) + '.</b> The nightly refresh hasn\'t come through since, so newer games, injuries and roster moves aren\'t in here.</div>';
+    if (gone.length) h += '<div class="callout bad small" role="status" data-note="gone">' + ui.icon('alert') + ' <b>Part of the data didn\'t load:</b> ' + gone.map(function (x) { return 'the ' + x[1] + ' (' + x[2] + ')'; }).join('; ') + '. ' + retry + '</div>';
+    return h;
+  };
+  // the data files a page asks for itself (value history, line changes, box scores...): the pages take a missing one as "none
+  // yet" and draw the rest, so a grade or a feed without it looked complete. One note per page says which one is missing; the
+  // page asks again next time it opens
+  var LAZY = { aging: 'aging curves', career: 'career histories', comps: 'lists of similar players', pcomps: 'lists of similar prospects', gcomps: 'lists of similar goalie prospects', depthlog: 'history of line changes', values: 'night-by-night value and odds history',
+    mp: 'shot quality numbers (MoneyPuck)', edge: 'NHL EDGE tracking', nhlteams: 'NHL standings', qc: 'source check', streaks: 'point streaks', weeks: 'weekly box scores', gl: 'game logs' };
+  var lazyMiss = function (src) {
+    // (weeks/dNN.js, the day-by-day odds, isn't there yet on the first night of a week: no note)
+    var m = /\/data\/(?:(weeks|gl)\/(?!d\d)\w+|(\w+))\.js(?:$|\?)/.exec(src || ''), nm = m && LAZY[m[1] || m[2]], main = U.qs('#main'); if (!nm || !main || !U.qs('.foot', main)) return;
+    var box = U.qs('[data-note=part]', main);
+    if (!box) { main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status" data-note="part">' + ui.icon('alert') + ' <b>Part of this page\'s data didn\'t load:</b> <span></span>. What is below leaves it out, so lists, totals and grades can be incomplete. ' + retry + '</div>'); box = U.qs('[data-note=part]', main); box._n = []; }
+    if (box._n.indexOf(nm) < 0) { box._n.push(nm); U.qs('span', box).textContent = 'the ' + box._n.join(', the '); }
+  };
+  window.addEventListener('error', function (e) { var t = e.target; lazyMiss(t && t.tagName === 'SCRIPT' ? t.src : e.filename); }, true);
+  // data/league.js missing, cut off or unreadable: say so instead of "Loading" for ever
+  function noData(e) {
+    if (e) console.error(e);
+    U.qs('#main').innerHTML = '<div class="callout bad" role="alert"><p><b>The league\'s data didn\'t load, so there is nothing to show yet.</b></p><p>One file is missing or came through only in part. That is usually the connection, or the site being refreshed at this very minute.</p><p>' + retry + '</p></div>';
+  }
   function boot() {
+    if (!DP.league || !DP.meta || !(DP.players || []).length) return noData();
+    try { DP.E.init(); } catch (e) { return noData(e); }
     var t0 = Date.now();
     var theme = U.store.get('theme', null);
     if (theme) document.documentElement.dataset.theme = theme;
     barColor();
-    DP.E.init();
     if (DP.applyOverrides) DP.applyOverrides();
     // the season simulation the nightly job already ran on this exact data (tools/presim.js): use it instead of running
     // 1,500 seasons on this device, while it still matches (same build, lineup week, week in progress and Eastern date;
