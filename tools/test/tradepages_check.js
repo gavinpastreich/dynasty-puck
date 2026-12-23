@@ -1,0 +1,112 @@
+// The trade pages as a manager meets them on a phone (testers who only saw the screen, December 2026): about 20 seconds.
+//   node tools/test/tradepages_check.js        needs Playwright
+// Search every team for a team whose injured players put it over the cap, and for help in one category; the same cap rule in the Trade Finder's lists; what the Trade
+// Machine offers to even out a deal; the trade buttons on a player, and
+// where the page is when one of them is tapped halfway down; what each side of an old trade got and gave
+const K = require('./page_kit.js');
+let n = 0, fails = 0;
+const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } else console.log('ok  ', m); };
+(async () => {
+  const S = await K.open({ phone: true, team: 'CGN', first: 'rules' }), { page, errs, browser } = S, go = (r) => K.go(page, r, 30000);
+  const wide = () => page.evaluate(() => document.documentElement.scrollWidth > 391);
+
+  // ---- 1. a team that is over the cap once its injured players are back, deal or no deal ($2M over, made here if it isn't so today)
+  await page.evaluate(() => {
+    const E = DP.E, A = DP.league.capAdj;
+    if (!E.capWithIR('CGN').back.length) { const p = E.rosters.CGN.filter((x) => x.cy[0] >= 3)[0]; p.fs = 'IR'; p.inj = null; p._ib = null; }
+    A.CGN = (A.CGN || []).length ? A.CGN.slice() : E.YEARS.map(() => 0); A.CGN[0] -= E.capWithIR('CGN').low + 2;
+  });
+  const cap = await page.evaluate(() => { const c = DP.E.capWithIR('CGN'); return [c.space, c.low]; });
+  await go('finder?mode=all'); await page.waitForSelector('#ds-out .deal', { timeout: 30000 }).catch(() => {});
+  const D = await page.$$eval('#ds-out .deal', (l) => l.map((x) => x.innerText.replace(/\s+/g, ' ')));
+  ok(cap[0] >= 0 && Math.abs(cap[1] + 2) < 0.001 && D.length > 0, '$2M over the cap once injured players are back: "Anything" still finds deals', [cap, D.length]);
+  ok(D.every((x) => {
+    const m = /You'd be \$(\d+\.\d\d)M over the cap once your injured players are back, (the same as without this deal|and \$2\.00M without this deal)\./.exec(x), s = /Your cap space after (-?)\$([\d.]+)M/.exec(x);
+    return s && (s[1] ? m && m[1] === s[2] && +m[1] <= 2 && /same/.test(m[2]) === (m[1] === '2.00') : !m);
+  }), 'each one says it is over, and that it is without the deal too', D[0]);
+  for (const w of ['F', 'D', 'G', 'young', 'pick']) {
+    await page.selectOption('#ds-want', w); await K.settle(page, 8000);
+    const c = (await page.$$('#ds-out .deal')).length; if (c) ok(D.length > 0, 'a narrower choice (' + w + ') finds ' + c + ', and so does "Anything"');
+  }
+  ok(!(await wide()), 'nothing runs off the side');
+  // help in a category: weakest first, by the ranks the Team Hub uses; the gain on the card is the Trade Machine's own
+  const O = await page.$$eval('#ds-want optgroup option', (l) => l.map((x) => [x.value, x.textContent])), rk = await page.evaluate(() => DP.E.CATS.map((c, i) => [c.k, c.name.replace(/ \(.*?\)/, ''), DP.teamSummary().CGN.rank[i], c.l]));
+  ok(O.length === 15 && O.every((o, i) => { const c = rk.filter((x) => 'cat:' + x[0] === o[0])[0], num = +/\((\d+)/.exec(o[1])[1]; return c && num === c[2] && o[1].indexOf(c[1] + ' (') === 0 && (!i || num <= +/\((\d+)/.exec(O[i - 1][1])[1]); }), 'Looking for: all 15 categories, the weakest first', O.slice(0, 4));
+  let hit = null, none = null;
+  for (const o of O) {
+    if (hit && none) break;
+    await page.selectOption('#ds-want', o[0]); await K.settle(page, 8000); const c = rk.filter((x) => 'cat:' + x[0] === o[0])[0], l = c[3];
+    const g = await page.$$eval('#ds-out .deal', (c) => c.map((x) => [x.querySelector('.deal-n').innerText.replace(/\s+/g, ' '), x.querySelector('a.btn').getAttribute('href')]));
+    if (g.length && !hit) { hit = { l, g }; ok(g.every((x) => x[0].indexOf(l + ' +') === 0) && (await page.innerText('#ds-out')).includes('The most help in ' + c[1] + ' first'), 'help in ' + c[1] + ': every deal says how much', g[0]); }
+    if (!g.length && !none) { none = l; ok((await page.innerText('#ds-out')).includes('adds much in your category this season: ' + c[1] + '. Category Insights has the teams'), 'a category no deal helps with (' + c[1] + ') says so and leads on', await page.innerText('#ds-out')); }
+  }
+  if (hit) {
+    await go(hit.g[0][1].slice(2)); const big = await page.evaluate(() => { const r = [...document.querySelectorAll('#tr-res table')].filter((t) => /Biggest category changes/.test(t.textContent))[0]; return [...r.querySelectorAll('tbody tr')].filter((x) => /Colganites/.test(x.textContent))[0].children[2].textContent.replace(/−/g, '-'); });
+    const w = /\+[\d.]+/.exec(hit.g[0][0])[0]; ok(big.includes(w + ' ' + hit.l), 'and the Trade Machine shows the same gain under "Biggest category changes"', [w + ' ' + hit.l, big]);
+  }
+  await go('finder?mode=give'); await page.waitForSelector('#f-t table');
+  const B = await page.evaluate(() => [...document.querySelectorAll('#f-t .badge')].map((b) => [b.textContent.trim(), b.title, b.className]).filter((b) => / over /.test(b[0])));
+  ok(B.length && B.every((b) => (/over cap$/.test(b[0]) ? /bad/.test(b[2]) : / over with IR back$/.test(b[0]) && /warn/.test(b[2]) && /it fits today, with/.test(b[1]))) && B.some((b) => /^you still \$[\d.]+M over with IR back$/.test(b[0]) && /Without the deal it is /.test(b[1])),
+    'Trade away: over today and over once players are back are told apart, and what the team has anyway is called that', B.slice(0, 4));
+
+  // ---- 2. "Balance it": what it offers closes the gap, and what doesn't is called that
+  const R = await page.evaluate(() => {
+    const E = DP.E, L = E.tradeL(E.LENS_MODEL), out = [], top = (t) => E.rosters[t].slice().sort((a, b) => b.DV - a.DV), box = document.createElement('div');
+    E.teams.forEach((t, i) => { const u = E.teams[(i + 3) % E.teams.length], X = top(t), Y = top(u);
+      [[X[0]], [X[1]], [X[4]], [X[0], Y[9]], [X[2], Y[5]], [X[3], Y[3]]].forEach((ps) => {
+        const mv = ps.map((p) => ({ asset: { kind: 'player', p }, from: p.gm, to: p.gm === t ? u : t })), v = E.tradeValue(mv, L), ia = (v[u] || {}).in || 0, ib = (v[t] || {}).in || 0; if (ia < 0 || ib < 0) return;
+        const fair = (m) => { const w = E.tradeValue(m, L), a = (w[u] || {}).in || 0, b = (w[t] || {}).in || 0; return Math.abs(a - b) / (a + b) < 0.1001; };
+        box.innerHTML = DP._balancer([u, t], mv, L, ia, ib); const txt = box.innerText || box.textContent;
+        if (!txt) { out.push({ k: fair(mv) ? 'none' : 'bad', txt: 'nothing said' }); return; }
+        const links = [...box.querySelectorAll('a[href*="a="]')].map((a) => new URLSearchParams(a.getAttribute('href').split('?')[1]).get('a')), good = links.map((a) => fair(DP.tradeCode.decode(a)));
+        const no = /nothing .* closes the gap of/.test(txt);
+        out.push({ k: no ? 'no' : /no single piece/.test(txt) ? 'two' : 'one', ok: no ? !good[0] : good.length > 0 && good.every(Boolean), txt });
+      }); });
+    return out;
+  });
+  const of = (k) => R.filter((x) => x.k === k), badR = R.filter((x) => x.k === 'bad' || x.ok === false);
+  ok(!badR.length && of('one').length && of('two').length + of('no').length, 'Balance it, ' + R.length + ' deals: ' + of('one').length + ' closed by one piece, ' + of('two').length + ' by two, ' + of('no').length + ' by nothing; every piece offered makes the deal fair', badR.slice(0, 2));
+  ok(of('no').every((x) => /The closest is .*\(\d.*, \d+\.\d (short|too much)\./.test(x.txt)) && of('two').every((x) => / \+ .* = \d/.test(x.txt)), 'the closest there is, and what is missing', [of('no')[0], of('two')[0]]);
+  if (process.env.SAY) ['one', 'two', 'no'].forEach((k) => of(k).slice(0, 3).forEach((x) => console.log('   ', k, x.txt)));
+
+  // ---- 3. the trade buttons on a player: the quick view, the full card and his page say and do the same
+  const P = await page.evaluate(() => { const r = (t) => DP.E.rosters[t].slice().sort((a, b) => b.DV - a.DV)[2].id; return { mine: r('CGN'), his: r('M.M'), free: DP.E.P.filter((p) => !p.gm)[0].id }; });
+  for (const k of ['mine', 'his', 'free']) {
+    const get = (id) => page.evaluate((x) => { const f = (h) => { const d = document.createElement('div'); d.innerHTML = h; return [...d.querySelectorAll('a.btn')].filter((a) => /^Trade (for|away)$/.test(a.textContent.trim())).map((a) => a.textContent.trim() + ' ' + a.getAttribute('href')).join(); }; return [f(DP.quickHtml(DP.E.byId[x])), f(document.querySelector('#main').innerHTML)]; }, id);
+    await go('player/' + encodeURIComponent(P[k])); const b = await get(P[k]);
+    ok(b[0] === b[1] && (k === 'mine' ? /^Trade away #\/finder\?mode=give&p=/ : k === 'his' ? /^Trade for #\/trade\?p=/ : /^$/).test(b[0]), { mine: 'your own player: "Trade away" on his page as in the quick view', his: 'another team\'s: "Trade for" on both', free: 'a free agent: neither' }[k], b);
+  }
+
+  // ---- 4. another deal opened while the page is scrolled shows from the top; a change to the deal on it leaves the page where it is
+  const y = () => page.evaluate(() => [Math.round(scrollY), Math.round(document.querySelector('#tr-cols').getBoundingClientRect().top)]), down = async () => { await page.evaluate(() => window.scrollTo(0, 1500)); await page.waitForTimeout(3100); };
+  const X = await page.evaluate(() => { const r = (t, i) => DP.E.rosters[t].slice().sort((a, b) => b.DV - a.DV)[i]; return { a: r('CGN', 9).id, b: r('M.M', 2).id, c: r('M.M', 4).id }; });
+  await go('trade?t=CGN,M.M&a=' + encodeURIComponent('p:' + X.a + '>M.M|p:' + X.b + '>CGN')); await down(); const y0 = (await y())[0];
+  await page.evaluate((id) => DP.quickView(id), X.c); await page.tap('.qv-b a:has-text("Trade for")'); await page.waitForTimeout(1200); let Y = await y();
+  ok(y0 > 1000 && Y[0] === 0 && Y[1] > 0 && Y[1] < 700, '"Trade for" from further down the page: the new deal is on the screen', [y0, Y]);
+  await go('trade?t=CGN,M.M&a=' + encodeURIComponent('p:' + X.a + '>M.M|p:' + X.b + '>CGN')); await down();
+  await page.evaluate(() => document.querySelector('#tr-res a[href*="#/trade"]').click()); await K.settle(page, 8000); Y = await y();
+  ok(Y[0] > 400, 'a piece from "Balance it" is added where the reader is', Y); await down();
+  await page.selectOption('[data-add="CGN"]', { index: 3 }); await K.settle(page, 8000); ok((await y())[0] > 400, 'and so is one from the list');
+  await down(); await page.evaluate(() => history.back()); await page.waitForTimeout(1200); ok((await y())[0] > 400, 'Back goes to the deal before it, at its place', await y());
+
+  // ---- 5. Trade History: each side says what it got and gave, and the letter follows from the two
+  await go('history'); await page.evaluate(() => { const b = document.querySelector('#h-more'); if (b) b.click(); const d = document.querySelector('.th-sb'); if (d) d.open = true; });
+  const H = await page.evaluate(() => {
+    const num = (x) => +x.replace('−', '-').replace('+', ''), ab = {}; DP.E.teams.forEach((t) => { ab[DP.U.teamName(t)] = t; });
+    return { cards: [...document.querySelectorAll('#h-list > .card')].map((c) => [...c.querySelectorAll('.tradecol')].map((x) => {
+      const m = /Got (-?[\d.]+), gave (-?[\d.]+): ([-+−]?[\d.]+)/.exec(x.innerText); const it = [...x.querySelectorAll('.pl .num')].map((y) => num(y.innerText));
+      return { t: ab[/^(?:\S+\s+)?(.*) received/.exec(x.querySelector('h3').innerText.replace(/\s+/g, ' '))[1]], got: m && +m[1], gave: m && +m[2], net: m && num(m[3]), sum: it.reduce((a, b) => a + b, 0), n: it.length, gr: x.querySelector('.gr').textContent, three: /\nGave /.test(x.innerText) }; })),
+    score: [...document.querySelectorAll('#h-score tbody tr')].map((x) => { const d = x.querySelectorAll('td'); return [ab[d[0].innerText.trim().split('\n').pop().trim()], +d[1].innerText, num(d[2].innerText)]; }) };
+  });
+  const S0 = H.cards.flat(), badS = S0.filter((x) => !x.t || x.got === null || Math.abs(x.sum - x.got) > 0.05 * x.n + 0.051 || Math.abs(x.got - x.gave - x.net) > 0.001);
+  ok(S0.length >= 2 * H.cards.length && !badS.length, H.cards.length + ' trades: what each side got is the sum of its list, and got minus gave is the number after it', badS.slice(0, 3));
+  const lim = { A: [0.4, 1e9], B: [0.15, 0.4], C: [-0.15, 0.15], D: [-0.4, -0.15], F: [-1e9, -0.4] }, off = [];
+  H.cards.forEach((c) => { const size = Math.max(2, c.reduce((a, x) => a + x.gave, 0) / c.length), e = 0.11 / size; c.forEach((x) => { const v = x.net / size, l = lim[x.gr]; if (v < l[0] - e || v > l[1] + e) off.push([x, size]); }); });
+  ok(!off.length, 'and the letter is the one the line above the list gives for them', off[0]);
+  ok(H.cards.every((c) => Math.abs(c.reduce((a, x) => a + x.net, 0)) < 0.11 * c.length && (c.length < 3 ? c.every((x) => !x.three) : c.every((x) => x.three))), 'what one side gets another gives; with three teams each says what it gave', H.cards.filter((c) => c.length > 2)[0]);
+  ok(H.score.length === 14 && H.score.every((r) => { const L = S0.filter((x) => x.t === r[0]); return L.length === r[1] && Math.abs(L.reduce((a, x) => a + x.net, 0) - r[2]) < 0.1 * L.length + 0.06; }), 'the scoreboard adds up the same numbers', H.score.filter((r) => Math.abs(S0.filter((x) => x.t === r[0]).reduce((a, x) => a + x.net, 0) - r[2]) > 1));
+  ok(!(await wide()), 'nothing runs off the side');
+
+  ok(!errs.length, 'no errors', errs); await browser.close();
+  console.log((fails ? '✗ ' : '✅ ') + (n - fails) + '/' + n + ' checks: the trade pages'); process.exit(fails ? 1 : 0);
+})().catch((e) => { console.log('✗ ' + (e && e.stack || e)); process.exit(1); });

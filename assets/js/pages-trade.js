@@ -223,6 +223,7 @@
   DP.tradeCode = { decode: decode, encode: encode, key: key };   // for the deals somebody keeps (deals.js)
 
   // ------------------------------------------------------------ Trade Machine
+  var own = 0;   // when the page last changed its own deal: a piece added, or one of the pieces its answer offers
   DP.pages.trade = {
     title: 'Trade Machine',
     render: function (el, hsh) {
@@ -240,7 +241,11 @@
       teams = teams.slice(0, 4);
       var LS = DP.lenses(q, true), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
       var state = function (o) { return Object.assign({ t: teams.join(','), a: encode(moves), lens: lensKey }, lensKey === 'custom' ? { lam: L.lam, disc: L.disc, pick: L.pick, now: L.now } : {}, o || {}); };
-      var go = function (o) { DP.go('trade', null, state(o)); };
+      var go = function (o) { own = Date.now(); DP.go('trade', null, state(o)); };
+      // another deal opened from somewhere else while this page was scrolled ("Trade for" in a player's quick view, the search box, a deal
+      // you keep): from the top, where the deal is. app.js only does that for another page
+      if (!ui._again && Date.now() - own > 3000) window.scrollTo(0, 0);
+      own = 0;
 
       var h = '<div class="page-head"><h1>' + ui.icon('trade') + 'Trade Machine</h1><p class="sub">Any 2–4 teams: players, draft picks and cap space. Shows value balance under different valuation lenses, this-season category impact (lineups re-optimized every week), projected standings, multi-year cap and playoff odds. Share the link to propose it.</p></div>'; h += DP.deadlineNote();
       if (lost.length) h += '<div class="callout">' + lost.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ') + (lost.length > 1 ? ' aren\'t' : ' isn\'t') + ' on a team any more, so this trade is shown without ' + (lost.length > 1 ? 'them' : 'that player') + '.</div>';
@@ -303,7 +308,7 @@
           go();
         });
       });
-      el.addEventListener('click', function (e) { var r = e.target.closest('[data-rm]'); if (r) { moves = moves.filter(function (m) { return key(m) !== r.dataset.rm; }); go(); } });
+      el.addEventListener('click', function (e) { var r = e.target.closest('[data-rm]'); if (e.target.closest('#tr-res a[href^="#/trade"]')) own = Date.now(); if (r) { moves = moves.filter(function (m) { return key(m) !== r.dataset.rm; }); go(); } });
       U.qsa('[data-dest]', el).forEach(function (s) { s.addEventListener('change', function () { moves.forEach(function (m) { if (key(m) === s.dataset.dest) m.to = s.value; }); go(); }); });
       U.qsa('input[data-cap]', el).forEach(function (inp) {
         inp.addEventListener('change', function () {
@@ -457,29 +462,41 @@
       else E.simSeason({ n: 1500, alive: alive, then: function (b) { if (!E._bsim || E._bsim.v !== E.version) E._bsim = { v: E.version, n: 1500, res: b }; withTrade(b); } });
     });
   }
-  // suggest single assets that even out a 2-team trade
+  // What evens out a 2-team trade: a piece of the side that gets more which makes the deal Fair by the badge above; when no single one
+  // does, two of them; when no two do either, the closest there is and what is still missing (testers: "could add one of 16.9, 16.4, 15.6
+  // to cover the 27.4 gap": anything from half the gap up used to be on the list)
   function balancer(teams, moves, L, ia, ib) {
     var E = DP.E, gap = Math.abs(ia - ib), tot = ia + ib;
     if (!tot || gap / tot < 0.1) return '';
-    var giver = ia > ib ? teams[0] : teams[1], getter = giver === teams[0] ? teams[1] : teams[0];
-    var used = {}; moves.forEach(function (m) { used[key(m)] = 1; });
-    var cands = E.rosters[giver].map(function (p) { return { a: { kind: 'player', p: p }, k: 'p:' + p.id, v: E.dvWith(p, L), lab: p.n }; })
-      .concat(E.picksOf(giver).map(function (pk) { return { a: { kind: 'pick', pk: pk }, k: 'k:' + E.pickKey(pk), v: E.pickValue(pk, L), lab: E.pickLabel(pk) + ' pick' }; }))
-      .filter(function (c) { return !used[c.k] && c.v >= gap * 0.5 && c.v <= gap * 1.5; })
-      .sort(function (x, y) { return Math.abs(x.v - gap) - Math.abs(y.v - gap); }).slice(0, 5);
-    var cur = U.parseHash().q, base = cur.a || encode(moves);
+    var giver = ia > ib ? teams[0] : teams[1], getter = giver === teams[0] ? teams[1] : teams[0], you = giver === DP.state.team, who = you ? 'You' : esc(U.teamName(giver));
+    var used = {}, nOff = 0; moves.forEach(function (m) { used[key(m)] = 1; });
+    var one = E.rosters[giver].map(function (p) { return { k: 'p:' + p.id, p: p, v: E.dvWith(p, L), lab: p.n }; })
+      .concat(E.picksOf(giver).map(function (pk) { return { k: 'k:' + E.pickKey(pk), v: E.pickValue(pk, L), lab: E.pickLabel(pk) + ' pick' }; }))
+      .filter(function (c) { if (used[c.k] || c.v <= 0.3) return false; if (!c.p || !DP.notes || !DP.notes.off(c.p)) return true; nOff++; return false; }).map(function (c) { return { l: [c], v: c.v }; });
+    var fair = function (c) { return Math.abs(gap - c.v) / (tot + c.v) < 0.1; }, near = function (x, y) { return Math.abs(x.v - gap) - Math.abs(y.v - gap); }, two = [];
+    var ok = one.filter(fair).sort(near).slice(0, 5), best;
+    if (!ok.length) {
+      one.forEach(function (x, i) { for (var j = i + 1; j < one.length; j++) two.push({ l: x.v < one[j].v ? [one[j].l[0], x.l[0]] : [x.l[0], one[j].l[0]], v: x.v + one[j].v }); });
+      two.sort(near); best = one.concat(two).sort(near)[0]; var seen = {};
+      two = two.filter(fair).filter(function (c) { if (c.l.some(function (x) { return seen[x.k]; })) return false; c.l.forEach(function (x) { seen[x.k] = 1; }); return true; }).slice(0, 3);   // (three pairs without a piece in common)
+    }
+    var cur = U.parseHash().q, base = cur.a && !cur.p ? cur.a : encode(moves);
+    var a = function (c) {
+      return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { t: teams.join(','), a: base + c.l.map(function (x) { return '|' + x.k + '>' + getter; }).join(''), p: '' })) + '">' + c.l.map(function (x) { return esc(x.lab) + ' (' + U.fmt(x.v, 1) + ')'; }).join(' + ') + '</a>' + (c.l.length > 1 ? ' <span class="faint">= ' + U.fmt(c.v, 1) + '</span>' : '');
+    };
     // cap space as the sweetener: only when the giver isn't already sending or receiving cap and has the room
     var per = E.assetValue({ kind: 'cap', amt: 1, cur: true }, L), capAmt = per > 0 ? Math.round(gap / per * 10) / 10 : 0, capTxt = '';
     if (capAmt >= 0.3 && !moves.some(function (m) { return m.asset.kind === 'cap'; })) {
       var ros = E.applyMoves(moves.filter(function (m) { return m.asset.kind === 'player'; }).map(function (m) { return { id: m.asset.p.id, to: m.to }; }));
-      if (E.teamCap(giver, ros[giver])[0].space >= capAmt) capTxt = '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + '|c:' + capAmt + ':' + giver + '>' + getter, p: '' })) + '">' + U.m(capAmt, 1) + ' of cap space</a>';
+      if (E.teamCap(giver, ros[giver])[0].space >= capAmt) capTxt = '<a href="' + U.hash('trade', null, Object.assign({}, cur, { t: teams.join(','), a: base + '|c:' + capAmt + ':' + giver + '>' + getter, p: '' })) + '">' + U.m(capAmt, 1) + ' of cap space</a>';
     }
-    if (!cands.length) return '<p class="small muted">No single ' + esc(U.teamName(giver)) + ' asset closes the gap of ' + U.fmt(gap, 1) + '. Try two smaller pieces' + (capTxt ? ', or ' + capTxt : '') + '.</p>';
-    return '<p class="small"><b>Balance it:</b> ' + esc(U.teamName(giver)) + ' could add one of ' + cands.map(function (c) {
-      var a2 = base + '|' + c.k + '>' + getter;
-      return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: a2, p: '' })) + '">' + esc(c.lab) + ' (' + U.fmt(c.v, 1) + ')</a>';
-    }).join(', ') + (capTxt ? ', or ' + capTxt : '') + ' to cover the ' + U.fmt(gap, 1) + ' gap.</p>';
+    var off = nOff && you ? ' ' + DP.notes.leftOut(nOff, 'untouchable') : '', g = U.fmt(gap, 1);
+    if (ok.length) return '<p class="small"><b>Balance it:</b> ' + who + ' could add ' + (ok.length > 1 ? 'one of ' : '') + ok.map(a).join(', ') + (capTxt ? ', or ' + capTxt : '') + '. The gap is ' + g + '; ' + (ok.length > 1 || capTxt ? 'each of them' : 'that') + ' makes it a fair deal.' + off + '</p>';
+    if (two.length) return '<p class="small"><b>Balance it:</b> no single piece closes the gap of ' + g + '. ' + who + ' could add ' + (two.length > 1 ? 'two: ' : '') + two.map(a).join(', or ') + (capTxt ? ', or ' + capTxt : '') + '. ' + (two.length > 1 || capTxt ? 'Each of those' : 'That') + ' makes it a fair deal.' + off + '</p>';
+    var left = best ? gap - best.v : 0;
+    return '<p class="small"><b>Balance it:</b> nothing ' + (you ? 'you have' : who + ' has') + ' closes the gap of ' + g + ', alone or in twos.' + (best ? ' The closest is ' + a(best) + ', ' + U.fmt(Math.abs(left), 1) + (left > 0 ? ' short' : ' too much') + '.' : '') + (capTxt ? ' Or ' + capTxt + '.' : '') + off + '</p>';
   }
+  DP._balancer = balancer;   // for tools/test/tradepages_check.js
   function balTxt(v, a, b) {
     var ia = (v[a] || {}).in || 0, ib = (v[b] || {}).in || 0, tot = ia + ib || 1, bal = (ia - ib) / tot;
     return Math.abs(bal) < 0.1 ? 'fair' : esc(U.teamName(bal > 0 ? a : b)) + ' +' + Math.round(Math.abs(bal) * 100) + '%';
@@ -550,19 +567,23 @@
   // Trade Finder scoring: each side's use value (roster fit x window). Mutual fit rewards deals where the worse-off
   // side still gains; market value keeps the deals realistic.
   function mutual(mine, theirs) { return Math.min(mine, theirs) + 0.25 * (mine + theirs); }
-  // 2026-27 cap room for both teams after a swap (me gets inP, sends outP); each team's own cap, counted once the IR
-  // players the projection brings back this season return, as the Team Hub's sell list and the Trade Machine count it
-  // (tenth HQ usability test: the Hub said no buyer had room for Meier while the Finder's top deal had no cap flag)
-  function capFit(me, them, inP, outP) {
-    var E = DP.E, ids = function (l) { var o = {}; l.forEach(function (p) { o[p.id] = 1; }); return o; }, a = ids(outP), b = ids(inP);
-    var cm = E.capWithIR(me, E.rosters[me].filter(function (p) { return !a[p.id]; }).concat(inP));
-    var ct = E.capWithIR(them, E.rosters[them].filter(function (p) { return !b[p.id]; }).concat(outP));
-    return { mine: cm.low, theirs: ct.low, mineNow: cm.space, theirsNow: ct.space, ok: cm.low >= -0.0005 && ct.low >= -0.0005 };
-  }
+  // This season's cap for one team after it gets inn and sends out: the space on the day, and what is left once the IR players the
+  // projection brings back return (the Team Hub's sell list and the Trade Machine count it that way). ok: a deal can't put a team over on
+  // the day, nor leave it over once they are back, unless it is over then without the deal too and the deal doesn't make that
+  // worse (still): a team with a star on IR had no deals at all, a swap of two $0 prospects included (testers, Colganites)
+  DP.tradeCap = function (t, inn, out) {
+    var E = DP.E, x = {}, was = E.capWithIR(t).low; out.forEach(function (p) { x[p.id] = 1; });
+    var c = E.capWithIR(t, E.rosters[t].filter(function (p) { return !x[p.id]; }).concat(inn)), over = c.low < -0.0005;
+    c.was = was; c.still = over && c.space >= -0.0005 && c.low >= was - 0.0005; c.ok = c.space >= -0.0005 && (!over || c.still);
+    return c;
+  };
+  function capFit(me, them, inP, outP) { return { mine: DP.tradeCap(me, inP, outP), theirs: DP.tradeCap(them, outP, inP) }; }
   function capBadge(f, them) {
-    if (f.ok) return '';
-    var who = f.mine < -0.0005 ? 'You' : U.teamName(them), by = f.mine < -0.0005 ? -f.mine : -f.theirs, now = f.mine < -0.0005 ? f.mineNow : f.theirsNow;
-    return ' <span class="badge bad" title="' + esc(who + ' would be ' + U.m(by) + ' over the ' + DP.sy(0) + ' cap after this deal' + (now >= -0.0005 ? ' once ' + (who === 'You' ? 'your' : 'their') + ' injured players come back from IR (it fits today, with ' + U.m(now) + ' to spare)' : '') + '. Cap space can be part of a trade: open it in the Trade Machine to add some.') + '">' + esc(who === 'You' ? 'you' : who) + ' ' + U.m(by, by < 0.095 ? 2 : 1) + ' over cap</span>';
+    return [['You', f.mine], [U.teamName(them), f.theirs]].map(function (x) {
+      var c = x[1], you = x[0] === 'You', today = c.space < -0.0005, by = today ? -c.space : -c.low; if (!today && c.low >= -0.0005) return '';
+      return ' <span class="badge ' + (today ? 'bad' : 'warn') + '" title="' + esc(x[0] + ' would be ' + U.m(by) + ' over the ' + DP.sy(0) + ' cap after this deal' + (today ? '' : ' once ' + (you ? 'your' : 'their') + ' injured players come back from IR (it fits today, with ' + U.m(c.space) + ' to spare)') +
+        (c.still ? '. Without the deal it is ' + (c.low - c.was < 0.005 ? 'the same' : U.m(-c.was)) + '.' : '. Cap space can be part of a trade: open it in the Trade Machine to add some.')) + '">' + esc(you ? 'you' : x[0]) + (c.still ? ' still' : '') + ' ' + U.m(by, by < 0.095 ? 2 : 1) + ' over' + (today ? ' cap' : ' with IR back') + '</span>';
+    }).join('');
   }
   function give(box, x, me, L, punt) {
     var E = DP.E, vx = E.dvWith(x, L), band = Math.max(1.5, 0.3 * Math.abs(vx));
@@ -685,21 +706,19 @@
           if (x.a.kind === 'usedpick') { if (x.a.dp) return E.assetValue({ kind: 'player', p: x.a.dp }, L); var c = E.pickCurve(), n = E.teams.length; return c[Math.round((x.a.round - 1) * n + n / 2)] * L.pick; }   // the player taken with it, else a mid-round slot
           return E.assetValue(x.a, L);
         };
-        var sides = {};
-        assets.forEach(function (x) { var s = sides[x.m.to] = sides[x.m.to] || { items: [], m: 0, l: 0 }; s.items.push(x); s.m += v(x, LS.model); s.l += v(x, LS.league); });
-        Object.keys(sides).forEach(function (t) {
-          if (!score[t]) return;
-          score[t].n++;
-          var others = Object.keys(sides).filter(function (u) { return u !== t; });
-          score[t].m += sides[t].m - E.sum(others.map(function (u) { return sides[u].m; })) / Math.max(1, others.length);
-          score[t].l += sides[t].l - E.sum(others.map(function (u) { return sides[u].l; })) / Math.max(1, others.length);
-        });
+        // a side: what it got (items, worth m and l) and what it gave (gave, worth gm and gl), under the model's and the league's lens
+        var sides = {}, side = function (t) { return sides[t] = sides[t] || { items: [], m: 0, l: 0, gave: [], gm: 0, gl: 0 }; };
+        assets.forEach(function (x) { var s = side(x.m.to); s.items.push(x); s.m += v(x, LS.model); s.l += v(x, LS.league); });
+        assets.forEach(function (x) { if (!x.m.from) return; var s = side(x.m.from); s.gave.push(x); s.gm += v(x, LS.model); s.gl += v(x, LS.league); });
+        // (what it gave itself, as the GM report cards count it: with three teams it was the average of what the other two got)
+        Object.keys(sides).forEach(function (t) { if (score[t]) { score[t].n++; score[t].m += sides[t].m - sides[t].gm; score[t].l += sides[t].l - sides[t].gl; } });
         return { tr: tr, sides: sides, v: v };
       });
       // on a phone the newest trade comes first: the scoreboard is one line that opens
       var fold = DP.C.phone(), lead = Object.keys(score).map(function (t) { return score[t]; }).sort(function (a, b) { return b.m - a.m; })[0];
-      h += (fold ? '<details class="card fold th-sb"><summary><h2>Trade scoreboard' + (lead ? ' <span class="small muted">' + 'led by ' + esc(U.teamName(lead.t)) + ' (' + U.sgn(lead.m, 1) + ')</span>' : '') + '</h2></summary>' : '<div class="card"><h2>Trade scoreboard</h2>') + '<div class="hint">Net value gained across all trades (value received minus value sent, averaged per counterpart), using today\'s projections. A ' + DP.yr(0) + ' pick is valued as the player drafted with it (an average pick in that round if nobody was).</div><div id="h-score"></div>' + (fold ? '</details>' : '</div>');
-      h += '<div class="u-mt controls"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label></div><div id="h-list"></div>';
+      h += (fold ? '<details class="card fold th-sb"><summary><h2>Trade scoreboard' + (lead ? ' <span class="small muted">' + 'led by ' + esc(U.teamName(lead.t)) + ' (' + U.sgn(lead.m, 1) + ')</span>' : '') + '</h2></summary>' : '<div class="card"><h2>Trade scoreboard</h2>') + '<div class="hint">Net value gained across all trades (value received minus value given), using today\'s projections. A ' + DP.yr(0) + ' pick is valued as the player drafted with it (an average pick in that round if nobody was).</div><div id="h-score"></div>' + (fold ? '</details>' : '</div>');
+      h += '<div class="u-mt controls"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label></div>' +
+        '<p class="small muted">The letter is what a side got minus what it gave, at today\'s values, as a share of the deal\'s size: A = 40% or more ahead, B = 15% or more, C = about even, D = 15% or more behind, F = 40% or more. A deal worth less than 2 a side counts as 2.</p><div id="h-list"></div>';
       el.innerHTML = h;
       ui.table(U.qs('#h-score', el), {
         rows: Object.keys(score).map(function (t) { return score[t]; }), sort: 'm',
@@ -710,11 +729,8 @@
       // a letter per side: net value today (received minus given, model lens) as a share of the deal's size (the average
       // value a side gave up); +40% or more A, +15% B, within 15% C, -15% D, -40% or worse F
       DP.tradeGrades = function (c) {
-        var ts = Object.keys(c.sides), give = {}, out = {};
-        ts.forEach(function (t) { give[t] = 0; });
-        ts.forEach(function (t) { c.sides[t].items.forEach(function (x) { if (x.m.from && give[x.m.from] !== undefined) give[x.m.from] += c.v(x, DP.E.LENS_MODEL); }); });
-        var size = Math.max(2, DP.E.sum(ts.map(function (t) { return give[t]; })) / ts.length);
-        ts.forEach(function (t) { var net = c.sides[t].m - give[t], r = net / size; out[t] = { net: net, r: r, l: r >= 0.4 ? 'A' : r >= 0.15 ? 'B' : r > -0.15 ? 'C' : r > -0.4 ? 'D' : 'F' }; });
+        var ts = Object.keys(c.sides), out = {}, size = Math.max(2, DP.E.sum(ts.map(function (t) { return c.sides[t].gm; })) / ts.length);
+        ts.forEach(function (t) { var net = c.sides[t].m - c.sides[t].gm, r = net / size; out[t] = { net: net, r: r, l: r >= 0.4 ? 'A' : r >= 0.15 ? 'B' : r > -0.15 ? 'C' : r > -0.4 ? 'D' : 'F' }; });
         return out;
       };
       var list = cards.filter(function (c) { return !ft || c.tr.teams.indexOf(ft) >= 0; });
@@ -723,14 +739,18 @@
         var best = ts.slice().sort(function (a, b) { return c.sides[b].m - c.sides[a].m; })[0], grade = DP.tradeGrades ? DP.tradeGrades(c) : {};
         return '<div class="u-mb card"><h3>' + esc(U.moveDate(tr)) + ', ' + esc(U.moveDay(tr).slice(0, 4)) + ' <span class="faint small">' + esc(tr.season) + (tr.obj ? ' · ' + tr.obj + ' objection' + (tr.obj > 1 ? 's' : '') : '') + '</span></h3><div class="grid" style="grid-template-columns:repeat(' + ts.length + ',minmax(0,1fr))">' +
           ts.map(function (t) {
-            var s = c.sides[t];
-            return '<div class="tradecol"><h3 class="small">' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' received ' + (grade[t] ? '<span title="Net ' + U.sgn(grade[t].net, 1) + ' in dynasty value today (model lens), ' + U.sgn(grade[t].r * 100, 0) + '% of the deal\'s size">' + DP.gradeChip(grade[t].l) + '</span> ' : '') + (t === best && ts.length === 2 ? '<span class="badge good">wins today</span>' : '') + '</h3>' + s.items.map(function (x) {
+            var s = c.sides[t], net = +U.fmt(s.m, 1) - +U.fmt(s.gm, 1);   // (of the two numbers as shown: 2.6 - 21.1 read -18.4)
+            return '<div class="tradecol"><h3 class="small">' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' received ' + (grade[t] ? '<span title="Net ' + U.sgn(net, 1) + ' in dynasty value today (model lens), ' + U.sgn(grade[t].r * 100, 0) + '% of the deal\'s size">' + DP.gradeChip(grade[t].l) + '</span> ' : '') + (t === best && ts.length === 2 && grade[t].l !== 'C' ? '<span class="badge good">wins today</span>' : '') + '</h3>' +
+              '<div class="small th-net">Got <b>' + U.fmt(s.m, 1) + '</b>, gave <b>' + U.fmt(s.gm, 1) + '</b>: ' + ui.delta(net, 1) + '</div>' + s.items.map(function (x) {
               var a = x.a, val = c.v(x, DP.E.LENS_MODEL), frm = ts.length > 2 && x.m.from ? 'from ' + U.teamName(x.m.from) : '';
               var now = a.kind === 'player' ? (a.p.gm === t ? '' : a.p.gm ? 'now ' + U.teamName(a.p.gm) : 'now a free agent') : '';
               var sub = function (bits) { bits = bits.filter(Boolean); return bits.length ? ' <span class="faint small">' + esc(bits.join(' · ')) + '</span>' : ''; };
               var name = a.kind === 'player' ? ui.plink(a.p) + sub([frm, now]) : a.kind === 'pick' ? esc(U.fxLabel(x.m.label)) + sub([frm]) : a.kind === 'usedpick' ? esc(U.fxLabel(x.m.label)) + (a.dp ? ' → ' + ui.plink(a.dp) + sub([frm, a.dp.gm === t ? '' : a.dp.gm ? 'now ' + U.teamName(a.dp.gm) : 'now a free agent']) : sub([frm, 'used'])) : a.kind === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(a.amt) + sub(['from ' + U.teamName(x.m.from), tr.season === DP.meta.season ? DP.sy(0) + ' cap' : 'that season\'s cap']) : esc(U.fxLabel(x.m.label)) + sub([frm, 'no longer in data']);
               return '<div class="pl"><span>' + name + '</span><span class="u-right num">' + U.fmt(val, 1) + '</span></div>';
-            }).join('') + '<div class="u-mts small muted">Total: model <b>' + U.fmt(s.m, 1) + '</b> · league lens <b>' + U.fmt(s.l, 1) + '</b></div></div>';
+            }).join('') +
+              // with three teams nobody's list is what another one gave
+              (ts.length > 2 && s.gave.length ? '<div class="u-mts small"><span class="muted">Gave</span> ' + s.gave.map(function (x) { return thing(x.m) + ' <span class="faint">' + U.fmt(c.v(x, DP.E.LENS_MODEL), 1) + '</span>'; }).join(', ') + '</div>' : '') +
+              '<div class="u-mts small muted">League lens: got <b>' + U.fmt(s.l, 1) + '</b>, gave <b>' + U.fmt(s.gl, 1) + '</b></div></div>';
           }).join('') + '</div><div class="small h-since" data-since="' + T.indexOf(tr) + '"></div>' + became(tr) + '</div>';
       };
       var top = one && cards.filter(function (c) { return DP.tradeKey(c.tr) === one; })[0];
