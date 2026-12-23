@@ -189,7 +189,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 h3:not(.card > h3) > .tbadge { margin-right: 4px; }   /* (the card headings above have their gap) */
 .card > h3:not(:first-child), .card h4 { font-size: var(--fs-md); font-weight: 600; margin: var(--s-3) 0 6px; }
 .card > h3.small, .card h3.small { font-size: var(--fs-sm); color: var(--ink2); }
-.psub { white-space: nowrap; } @media (max-width: 860px) { td .psub:has(> .badge) { white-space: normal; } } .pmore .teamchip { gap: 5px; } .pmore { display: block; margin-top: 1px; line-height: 1.4; } td:has(> .pmore > a.teamchip) a.teamchip { min-height: 24px; align-items: center; }   /* two teams in a cell: each one big enough to tap */
+.psub { white-space: nowrap; } @media (max-width: 860px) { td .psub:has(> .badge, > .pill) { white-space: normal; } } .pmore .teamchip { gap: 5px; } .pmore { display: block; margin-top: 1px; line-height: 1.4; } td:has(> .pmore > a.teamchip) a.teamchip { min-height: 24px; align-items: center; }   /* two teams in a cell: each one big enough to tap */
 /* a title that starts with a team's badge reads as one line of text, so a long one wraps beside the badge */
 .card > h2:has(> .tbadge:first-child):not(:has(> .u-right, > .btn, > a, > .badge, > span:not(.tbadge))) { display: block; } .card > h2 > .tbadge:first-child { margin-right: 6px; }
 /* a long explanation: three lines, then "More" (app.js clampHints) */

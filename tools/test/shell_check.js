@@ -42,7 +42,7 @@ const server = http.createServer((q, r) => {
     await back(p); ok(S.page === 0 && !(await note(p, 'new')), 'open: looked at again a minute later: nothing is asked');
     await p.evaluate(() => { DP.lookEvery = 0; }); await back(p); ok(S.page === 1 && !(await note(p, 'new')), 'open: an hour later, nothing newer: not a word', S.page);
     S.down = true; await back(p); ok(!(await note(p, 'new')) && !p.errs.length, 'open: no connection: not a word', p.errs); S.down = false;
-    S.next = true; await find(p, 'mc'); await p.evaluate(() => window.scrollTo(0, 500)); await back(p); ok(/There are newer numbers/.test(await note(p, 'new')), 'open: the site was refreshed meanwhile: it says so', await note(p, 'new'));
+    S.next = true; await find(p, 'mc'); await p.evaluate(() => window.scrollTo(0, 500)); await back(p); await p.waitForSelector('[data-note=new]', { state: 'attached', timeout: 8000 }).catch(() => {}); ok(/There are newer numbers/.test(await note(p, 'new')), 'open: the site was refreshed meanwhile: it says so', await note(p, 'new'));
     await p.evaluate(() => { location.hash = '#/standings'; }); await up(p); await p.waitForTimeout(400); ok(/There are newer numbers/.test(await note(p, 'new')) && await p.evaluate(() => document.querySelectorAll('[data-note]').length) === 1, 'open: on the next page too, once');
     const y0 = S.page; await back(p); ok(S.page === y0, 'open: known once, it isn\'t asked again'); S.next = false;
     await p.goBack(); await up(p, '#pl-t tbody tr'); await p.waitForTimeout(300); await p.evaluate(() => { location.hash = '#/standings'; }); await up(p); await p.waitForTimeout(300);
