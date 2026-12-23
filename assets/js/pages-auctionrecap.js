@@ -533,6 +533,7 @@
     var b = e.target.closest && e.target.closest('[data-arec]'), v = AU.v, pre; if (!b) return;
     if (b.dataset.arec === 'look') { U.qs('#arec-f').click(); return; }
     if (!v) return; pre = pretend();
+    if (AU.seq < v.seq) { U.toast('The bid history is still loading. Try again in a moment', 5000); return; }   // (the record would lack bids)
     U.download((pre ? pre + '-' : '') + 'auction-' + A.year(v) + '.json', JSON.stringify(A.record(v, AU.pool, AU.log)), 'application/json');
     U.toast(pre ? 'A ' + pre + ' auction: don\'t put this one on the site' : 'Saved. It goes in raw/auctions on GitHub', 6000);
   });

@@ -32,7 +32,7 @@ The room is three parts:
    been outbid on, or who is on your plan or list; plain on the rest), type any bid, or set a
    **max bid**: it bids for you only as far as it must (one step over the next best), like eBay. Nobody else sees your
    max, not even the commissioner; the history shows a max only when it bids. You can set one before a player is put
-   up (Set max in Nominate): it bids the moment he's nominated. A max only bids what you can afford at that moment, so
+   up (Set max in Nominate): it bids the moment he's nominated. Put him up yourself and that max is in the box; what you leave there counts. A max only bids what you can afford at that moment, so
    **My team** adds up the ones waiting and says, in amber, when they come to more than your money or open spots (the
    first ones put up would take the money).
 3. **Nominate** when you have a nomination (tokens) or it's your turn (turns), with an opening bid of at least the minimum.
@@ -291,7 +291,7 @@ Commissioner page; they aren't part of the auction's public history.
 ### Fixing things
 
 - Pause or resume (with a reason everyone sees). Resume asks for the least time every player gets: it starts at what a new
-  high bid leaves, an hour at most.
+  high bid leaves, an hour at most. With turns, the team on the clock to nominate gets it too, up to a whole turn.
 - Undo the last bid on a player (the room asks for a reason; the history shows it).
 - Take a player down (back to the pool, no sale). The max bid his nomination set goes with it; other teams' maxes stay.
 - Set a player's clock.

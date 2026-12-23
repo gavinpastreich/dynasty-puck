@@ -286,6 +286,8 @@ function restoreTo(B, name) {
   R.v = S ? Math.max(R.v, S.v) + 1 : R.v + 1e6;
   R.rid = now;   // which restore this is: an open room starts its history over (its own may have moves that were taken back)
   switchTo(R, 'before-restore-');
+  // a team this server has no password for (the auction was set up again with other teams since): the commissioner makes it one
+  const nw = S.teams.filter((x) => !acc.teams[x.t]); if (nw.length) { nw.forEach((x) => { acc.teams[x.t] = { at: 0 }; }); saveAcc(); }
 }
 
 // ------------------------------------------------------------------ the downtime pause (at start)
@@ -667,7 +669,7 @@ const routes = {
     const token = newSession(isC ? null : team, isC, req);
     // a test: the computer played this team until now. Its private maxes go; the players it leads or won stay
     if (wasBot) {
-      Object.keys(S.maxes[team] || {}).forEach((pid) => { act({ t: team, c: 0 }, { type: 'max', pid, amt: 0 }, ip); });
+      Object.keys(S.maxes[team] || {}).forEach((pid) => { act({ t: team, c: 0 }, { type: 'max', pid, amt: 0, auto: 1 }, ip); });
       // the computer spent their nominations: someone who just signed in can put a player up, not hear "none left"
       if (S.status === 'live' && S.settings.nomMode === 'tokens' && S.settings.nomPerTeam > 0 && !S.tok[team]) act({ t: null, c: 1 }, { type: 'cm.team', team, tok: 1 }, 'computer');
       broadcast();

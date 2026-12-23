@@ -49,6 +49,17 @@ async function testAuction() {
     const on = await act(tk, { type: 'nominate', pid: await (async () => { const st1 = st().S || st(), up = new Set(w.lots.map((l) => l.pid).concat((st1.done || []).map((d) => d.pid))); return Object.keys(st1.pool).find((x) => !up.has(x)); })(), amt: 100 });
     ok(w.tok[withMax] === 1 && on.ok, 'someone who signs in late can put a player up, though the computer spent the nomination: ' + (on.err || 'ok'));
   }
+  // somebody signing in while the auction is paused: the computer's maxes on the players who are up go as well (a max can't be
+  // changed during a pause, so they stayed, and bid with that manager's money once it went on)
+  const upMax = () => { const s = st().S || st(); return s.lots.length && Object.keys(s.maxes).find((t) => v.bots.includes(t) && s.lots.some((l) => s.maxes[t][l.pid])); };
+  v = await view(cm); let pz = null; for (let i = 0; i < 40 && !pz; i++) { await act(cm, { type: 'cm.pause' }); await sleep(150); v = await view(cm); pz = upMax(); if (!pz) { await act(cm, { type: 'cm.resume' }); await sleep(700); } }
+  ok(!!pz, 'paused with one of the computer\'s maxes on a player who is up');
+  if (pz) {
+    const tk = (await call('POST', '/api/login', null, { team: pz, password: su.passwords[pz] })).token, w = await view(tk);
+    ok(w.paused && !Object.keys(w.my.maxes).length, 'signing in as ' + pz + ' during a pause: none of the computer\'s maxes left (' + Object.keys(w.my.maxes).length + ')');
+    ok(!(await act(aa, { type: 'max', pid: w.lots[0].pid, amt: 0, auto: 1 })).ok, 'a manager still can\'t change one during a pause');
+  }
+  ok((await act(cm, { type: 'cm.resume' })).ok, 'and it goes on');
   // reports
   ok((await call('POST', '/api/report', null, { text: 'x' })).http === 401, 'a report needs a sign-in');
   ok((await call('POST', '/api/report', aa, { text: '  ' })).http === 400, 'an empty report is refused');
@@ -99,6 +110,12 @@ async function realAuction() {
   const v = (await call('GET', '/api/state', cm)).view; ok(v.bots === undefined && !v.lots.length, 'the computer never plays in a real auction, even with the setting forced on (' + (b.ok ? 'taken' : b.err) + ')');
   ok((await call('POST', '/api/test-reset', cm, {})).http === 409, 'and it can\'t be started over');
   ok(!fs.existsSync(path.join(dir, 'setup.json')), 'no test setup is kept for it');
+  // a backup of this auction with a team the one set up now doesn't have (set up again with other teams since): the
+  // commissioner can give that team a password. ("No such team", and nobody could ever sign in for it)
+  const B = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')), X = B.teams.find((x) => x.t === 'AA'), f = 'auction-2099-01-01T00-00-00-000Z-v1-old.json';
+  B.teams.push(Object.assign({}, X, { t: 'OLD', name: 'Team OLD', abbr: 'OLD' })); B.maxes.OLD = {}; B.tok.OLD = 1; B.order.push('OLD'); fs.writeFileSync(path.join(dir, 'backups', f), JSON.stringify(B));
+  const rs = await call('POST', '/api/restore', cm, { file: f }), np = await call('POST', '/api/team-password', cm, { team: 'OLD' }), li = await call('POST', '/api/login', null, { team: 'OLD', password: np.password || 'x' });
+  ok(rs.ok && np.ok && li.ok, 'a team only the restored backup has gets a password and signs in: ' + [rs.err, np.err, li.err].filter(Boolean).join(' / '));
 }
 async function starter() {
   // a stand-in cloudflared: prints an address like the real one's; this process's fetch to it goes to the local server
