@@ -548,7 +548,7 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     that reach the goalie minimum. Shown on The Weekly (`#wk-regret`), Team Hub (`#tj-regret`), Record Book (`#rb-regret`).
   - GM Report Cards (pages-grades.js): `DP.gmReport(details)` (needs data/values.js + week files) builds Results
     (all-play), Lineup calls (`DP.lineupRegrets`), Waiver wire (`DP.transactions`), Trades (`DP.tradeNets`, exposed from
-    pages-warroom.js with `DP.luckMeter`) and Roster value (`DP.values.teams`); letters by rank (`grade()`), overall =
+    pages-warroom.js with `DP.luckMeter`) and Value change (`DP.values.teams`, last night minus the first on file); letters by rank (`grade()`), overall =
     mean points. Team Hub `#t-grade` line. Player page: `DP.playerMoves(p)` + `movesCard()` in player-page.js.
   - `DP.catStreaks()` (pages-records.js): per team and category, the run of W or L still going and the best W run, from
     `E.catResults` week by week. Record Book `#rb-cstreak`, Team Hub category card. Prospects & MNR: "In the NHL now"
@@ -3933,3 +3933,5 @@ Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the s
   The Fantrax slot reads "IR slot" where it stands beside a name (`DP.fsTag`), so the two can't be mixed up.
 - Roster by slot (Team Hub) has the badge on every slot, and `marks()` under it (`#t-marks`) explains the marks that are there: "~2.4", "27%", ▲▼.
   Only the kinds on the page are explained; a phone has no pointer to hold over them.
+- The report card's fifth grade is "Value change" (with "since Sep 26" on the Team Hub, from `DP.values.dates[0]`): it grades how much the roster's
+  dynasty value moved, not how high it is, and read "Roster value B-" beside "14th in league".

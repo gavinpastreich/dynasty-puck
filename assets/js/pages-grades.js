@@ -1,7 +1,7 @@
 /* Dynasty Puck HQ - GM Report Cards: every GM graded against the other 13 on five things the site already measures.
    Results (season all-play), Lineup calls (category points the best single bench swap would have added, from the lineup
    regrets), Waiver wire (pickups' value now if kept + 0.6 per week started, minus value lost on drops that got away),
-   Trades (net dynasty value today from this league year's trades, model lens) and Roster value (change since the first
+   Trades (net dynasty value today from this league year's trades, model lens) and Value change (of the roster, since the first
    night on file). Grades are ranks among the teams graded (no trades = no trade grade), turned into letters; the
    overall grade is the average. Luck (category points vs what the projections expected) is shown, not graded. */
 (function () {
@@ -10,7 +10,7 @@
   DP.pages = DP.pages || {};
   var LET = [[0.15, 'A', 4], [0.25, 'A-', 3.7], [0.4, 'B+', 3.3], [0.55, 'B', 3], [0.7, 'B-', 2.7], [0.8, 'C+', 2.3], [0.9, 'C', 2], [1.01, 'D', 1]];
   var GPA = [[3.85, 'A'], [3.5, 'A-'], [3.15, 'B+'], [2.85, 'B'], [2.5, 'B-'], [2.15, 'C+'], [1.85, 'C'], [-1, 'D']];
-  var KEYS = [['res', 'Results', '🏒'], ['lin', 'Lineup calls', '🪑'], ['wav', 'Waiver wire', '🛒'], ['trd', 'Trades', '🤝'], ['val', 'Roster value', '📈']];
+  var KEYS = [['res', 'Results', '🏒'], ['lin', 'Lineup calls', '🪑'], ['wav', 'Waiver wire', '🛒'], ['trd', 'Trades', '🤝'], ['val', 'Value change', '📈']];   // ("Roster value B-" stood beside "Dynasty value 83, 14th in league": it is the change that is graded)
   DP.GRADE_KEYS = KEYS;
   var WEEK_START = 0.6, YEAR0 = (DP.yr ? DP.yr(0) : '2026') + ' offseason';
 
@@ -173,7 +173,7 @@
     title: 'GM Report Cards',
     render: function (el) {
       var E = DP.E, me = DP.state.team;
-      var h = '<div class="page-head"><h1>' + ui.icon('grades') + 'GM Report Cards</h1><p class="sub">Every GM graded against the other 13 on five things the site measures: results, lineup calls, the waiver wire, trades and roster value. Grades are ranks, not opinions (how each is measured is under the table and on Rules & Methods). Luck is shown but not graded.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('grades') + 'GM Report Cards</h1><p class="sub">Every GM graded against the other 13 on five things the site measures: results, lineup calls, the waiver wire, trades and the change in roster value. Grades are ranks, not opinions (how each is measured is under the table and on Rules & Methods). Luck is shown but not graded.</p></div>';
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the value history and the weekly lines…</p></div>';
       var weeks = E.history().weeks.map(function (w) { return w.n; });
       DP.loadValues(function () {
@@ -186,7 +186,7 @@
                 KEYS.map(function (k) { return '<td class="nw">' + gl(r.g[k[0]]) + ' <span class="small num">' + num(r, k[0]) + '</span></td>'; }).join('') +
                 '<td class="num small">' + (r.luck !== undefined ? ui.delta(r.luck, 1) : '–') + '</td></tr>';
             }).join('') + '</tbody></table></div></div>';
-          hh += '<details class="fine"><summary>How it is measured</summary><p><b>Results</b> = season all-play (the share of the other teams each week\'s 15 category totals would have beaten). <b>Lineup calls</b> = category points per week the best single bench or minors swap would have added (lower is better; see Lineup regrets). <b>Waiver wire</b> = dynasty value of pickups still on the roster + ' + WEEK_START + ' per week a pickup started, minus value gained since the drop by players who got away. <b>Trades</b> = net dynasty value today from trades since the ' + DP.yr(0) + ' offseason (model lens; teams with no trades aren\'t graded). <b>Roster value</b> = change in the team\'s total dynasty value since the first night on file. Letters by rank: ' + letterRule() + '; overall = the average.</p></details>';
+          hh += '<details class="fine"><summary>How it is measured</summary><p><b>Results</b> = season all-play (the share of the other teams each week\'s 15 category totals would have beaten). <b>Lineup calls</b> = category points per week the best single bench or minors swap would have added (lower is better; see Lineup regrets). <b>Waiver wire</b> = dynasty value of pickups still on the roster + ' + WEEK_START + ' per week a pickup started, minus value gained since the drop by players who got away. <b>Trades</b> = net dynasty value today from trades since the ' + DP.yr(0) + ' offseason (model lens; teams with no trades aren\'t graded). <b>Value change</b> = how much the team\'s total dynasty value has gone up or down since ' + (G.from ? U.date(new Date(G.from + 'T12:00:00Z')) + ', ' : '') + 'the first night on file, not how high it is. Letters by rank: ' + letterRule() + '; overall = the average.</p></details>';
           var keep = function (r, i) { return me ? r.t === me : i < 2; }, nHid = G.rows.filter(function (r, i) { return !keep(r, i); }).length;
           hh += '<div data-xbox><div class="u-mt grid g2">' + G.rows.map(function (r, i) {
             return '<div class="card grcard' + (r.t === me ? ' mine' : '') + (keep(r, i) ? '' : ' xrow') + '" id="gr-' + esc(r.t) + '" style="--tc:' + U.teamColor(r.t) + '"><h2>' + U.teamChip(r.t, { link: 1, b: 1 }) + '<span class="u-right">' + DP.gradeChip(r.overall) + '</span></h2>' +
@@ -197,7 +197,7 @@
           var txt = function () { return 'Dynasty Puck GM report cards (' + G.weeks + ' weeks)\n' + G.rows.map(function (r) { return r.rank + '. ' + U.teamName(r.t) + ': ' + r.overall + ' (' + KEYS.map(function (k) { return k[1] + ' ' + (r.g[k[0]] ? r.g[k[0]].l : '–'); }).join(', ') + ')'; }).join('\n') + '\n' + location.href; };
           U.qs('#gr-copy', el).addEventListener('click', function () { U.copy(txt(), 'Report cards copied. Paste them in the league chat.'); });
           U.qs('#gr-img', el).addEventListener('click', function () {
-            DP.shareCard({ title: 'GM Report Cards', sub: 'results · lineup calls · waiver wire · trades · roster value', rows: G.rows.map(function (r) { return { kind: 'team', t: r.t, text: r.rank + '. ' + U.teamName(r.t), right: r.overall + '  ' + KEYS.map(function (k) { return r.g[k[0]] ? r.g[k[0]].l : '–'; }).join(' ') }; }), foot: ((DP.meta.alerts || {}).siteUrl || '') + '#/grades' }, 'dynasty-puck-report-cards.png');
+            DP.shareCard({ title: 'GM Report Cards', sub: 'results · lineup calls · waiver wire · trades · value change', rows: G.rows.map(function (r) { return { kind: 'team', t: r.t, text: r.rank + '. ' + U.teamName(r.t), right: r.overall + '  ' + KEYS.map(function (k) { return r.g[k[0]] ? r.g[k[0]].l : '–'; }).join(' ') }; }), foot: ((DP.meta.alerts || {}).siteUrl || '') + '#/grades' }, 'dynasty-puck-report-cards.png');
           });
         }, function () { return !!U.qs('.lz', el); });
       });
