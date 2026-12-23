@@ -631,6 +631,7 @@ One folder, one server: a second one started on the same folder stops itself wit
 
 ## Auction-day runbook
 
+| `late.jsonl` | the moves a page was told "never reached the server", so none counts later, after a restart either |
 1. **Two weeks before**
    - Start the server on the real host.
    - In Sign in & setup, set up the auction:
@@ -667,7 +668,10 @@ One folder, one server: a second one started on the same folder stops itself wit
    - Restart it (Docker does it by itself, in seconds). Nothing is lost: every change was on the disk before it was
      answered. A bid sent as it went down is sent again by the page and counts once.
    - After more than a minute down, the auction starts **paused** at the moment it stopped, so nobody lost a player.
-   - Announce, then resume.
+     Announce, then resume.
+   - After a shorter stop (3 seconds or more) with a player due within a minute, the time nobody could bid in is given back by
+     itself: the clocks go on from where they stood, with at least 15 seconds on each, and every page and the
+     history say so. The same goes for a disk that couldn't save for a few seconds.
 5. **If the server can't save (a full or failing disk)**
    - Every page shows "The auction server can't save right now". A move is answered "didn't count" (and isn't shown
      to anyone), and no player is sold, until it can: nothing is ever shown that a restart would lose.
@@ -758,7 +762,7 @@ Run these before any change to the room goes out:
   file refuses a folder that holds a real auction). 14 simulated managers over HTTP; after every look the server must show what the
   rules alone say. Every "outbid" and "you won" reaches the right phone once; emails are on time and still true; nothing closes
   overnight; a crash, a 25-minute outage, backups within 11 minutes of every change and one put back; the end.
-- `node tools/test/check_auction_server.js`: the server (162 checks):
+- `node tools/test/check_auction_server.js`: the server (169 checks):
   - sign-in, wrong passwords and rate limits (a new team password clears its lockout; a signed-out device is told why);
   - a setup or a bid sent twice with the same id (its answer lost) counts once and gets the first answer;
   - private max bids; a max, a queue, the ★ list or an alert choice changed: no other connection gets a message, and nothing
