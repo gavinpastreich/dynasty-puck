@@ -33,7 +33,18 @@
     if (/^#[0-9a-f]{6}$/i.test(c || '')) R.style.setProperty('--accent', c); else R.style.removeProperty('--accent');
     if (m) m.content = light ? '#f6f8fa' : '#0d1117';
   };
-  dpLook();</script>
+  dpLook();
+  /* This page and its code belong together. On a slow connection the offline copy (sw.js) can give an older page the newest code:
+     util.js looks for dpShell and fetches the page again. The other way round (this page is the older one and its code is gone
+     from the site) is caught here: fetch the page once more and open it again, once a minute at most */
+  window.dpShell = 1;
+  addEventListener('error', function (e) {
+    var t = e.target, s = (t && t.tagName === 'SCRIPT' && t.getAttribute('src')) || '', last = 0; if (s.indexOf('assets/') !== 0) return;
+    try { last = +sessionStorage.getItem('dp_fresh') || 0; sessionStorage.setItem('dp_fresh', Date.now()); } catch (x) { last = Date.now(); }
+    var say = function () { var m = document.getElementById('main'); if (m) m.innerHTML = '<p>Part of the site didn\'t load. <a href="" onclick="location.reload();return false">Try again</a></p>'; };
+    if (Date.now() - last < 60000) return say();
+    fetch(location.pathname + location.search, { cache: 'reload' }).then(function (r) { if (r.ok) location.reload(); else say(); }, say);
+  }, true);</script>
   <link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
