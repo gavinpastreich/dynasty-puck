@@ -256,7 +256,8 @@
     document.addEventListener('scroll', function (e) { var t = e.target; if (t !== document && t.closest && t.closest('#main')) nav.inner.set(t, [t.scrollLeft, t.scrollTop]); }, { capture: true, passive: true });
     ['load', 'error'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.tagName === 'SCRIPT') e.target._done = 1; }, true); });
     // a phone drops a tab it needs the room of, and loads it again when it is looked at: where it was goes along in the tab's own storage
-    window.addEventListener('pagehide', function () { try { sessionStorage.setItem('dp_here', JSON.stringify({ h: location.hash, y: window.scrollY, at: Date.now(), t: Object.keys(ui._tstate).filter(function (k) { return k.indexOf(location.hash + '|') === 0; }).map(function (k) { return [k, ui._tstate[k]]; }) })); } catch (e) { /* storage off */ } });
+    var here = function () { try { sessionStorage.setItem('dp_here', JSON.stringify({ h: location.hash, y: window.scrollY, at: Date.now(), t: Object.keys(ui._tstate).filter(function (k) { return k.indexOf(location.hash + '|') === 0; }).map(function (k) { return [k, ui._tstate[k]]; }) })); } catch (e) { /* storage off */ } };
+    window.addEventListener('pagehide', here); document.addEventListener('visibilitychange', function () { if (document.hidden) here(); });
     ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) { window.addEventListener(ev, function () { nav.token++; }, { passive: true }); }); // the reader took over: stop restoring
     ui.onModal = function () {
       if (history.state && history.state.dpModal) return;
@@ -280,7 +281,7 @@
     if (!back) { nav.i++; stamp(); nav.want = null; }
     var from = ui.modalFrom && ui.modalFrom();   // the name whose panel led away: the keyboard comes back to it
     ui.closeModal(true); U.qs('#picker-bg').classList.remove('open'); // following a link out of a card closes it
-    nav.from = from; keepPage();
+    nav.token++; nav.from = from; keepPage();   // (and nothing goes on scrolling for the page that was left)
     var k = back ? keptPage() : null, want = k ? k.y : back ? nav.want : null;
     if (back && want === null && nav.pos[nav.i - 1] !== undefined && s.dpModal) want = nav.pos[nav.i - 1];   // a closed card's entry: the page under it
     ui.restore = !!back; // tables come back as they were left (see ui.table)
@@ -298,7 +299,7 @@
   function stampOf() { var L = DP.league || {}; return [nav.rev, DP.E && DP.E.version, window.innerWidth, document.documentElement.dataset.theme, (L.score || {}).asOf, DP.live && DP.live.state, DP.state.team].join('|'); }
   function keepPage() {
     var h = nav.here, m = U.qs('#main'); nav.here = null; if (!h || h.hash === location.hash || !m || MOVING.test(current)) return;
-    if (U.busy || performance.now() - nav.moved < 300 || U.qsa('head script[src*="data/"]').some(function (x) { return !x._done; }) || BUSY.test(m.textContent)) return;
+    if (U.working(m) || performance.now() - nav.moved < 300 || U.qsa('head script[src*="data/"]').some(function (x) { return !x._done; }) || BUSY.test(m.textContent)) return;
     var a = document.activeElement; a = a && a !== m && m.contains(a) ? a : nav.from && m.contains(nav.from) ? nav.from : null;
     nav.kept = nav.kept.filter(function (x) { return x.i !== h.i; }).slice(-4).concat({ i: h.i, hash: h.hash, node: m, y: nav.y, inner: nav.inner, focus: a, title: document.title, v: stampOf(), at: Date.now() });
   }
@@ -461,7 +462,7 @@
     // (flows: a new page starts at the top)
     var fresh = current !== route;
     if (fresh) window.scrollTo(0, 0);
-    old.parentNode.replaceChild(main, old); nav.inner = k ? k.inner : new Map(); if (fresh) nav.y = 0;
+    old.parentNode.replaceChild(main, old); U.page = main; nav.inner = k ? k.inner : new Map(); if (fresh) nav.y = 0;
     ui._again = !k && (ui.restore || !fresh && nav.last === location.hash) ? {} : null; nav.last = location.hash;   // ui.table: tables come back as they were left
     ui.tipHide(); if (DP.tset) DP.tset.headOff();
     // the fantasy app's league clock: waivers, review windows and offers whose time has come settle before the page shows
@@ -478,7 +479,7 @@
     // (fresh-eyes test)
     current = route; nav.here = { i: nav.i, hash: location.hash };
     if (k) {   // all of it is there, so it is at its place before it is seen
-      window.scrollTo(0, nav.y = k.y); k.inner.forEach(function (p, e) { e.scrollLeft = p[0]; e.scrollTop = p[1]; });
+      nav.moved = 0; window.scrollTo(0, nav.y = k.y); k.inner.forEach(function (p, e) { e.scrollLeft = p[0]; e.scrollTop = p[1]; });
       focusScrollersSoon();
       if (k.focus) { try { k.focus.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
       return;

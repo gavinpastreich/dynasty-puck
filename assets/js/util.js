@@ -50,15 +50,18 @@
   U.inTurns = function (list, fn, done, alive) {
     var i = 0, n = list.length;
     if (!n) { if (done) done(); return; }
-    U.busy = (U.busy || 0) + 1;   // (app.js: a page still working isn't one to keep)
+    var job = { m: U.page }, over = function () { jobs = jobs.filter(function (x) { return x !== job; }); };
+    jobs.push(job);
     (function step() {
-      if (alive && !alive()) { U.busy--; return; }
+      if (alive && !alive()) return over();
       var t0 = Date.now();
-      try { while (i < n) { fn(list[i], i); i++; if (Date.now() - t0 > 40) break; } } catch (e) { U.busy--; throw e; }
+      try { while (i < n) { fn(list[i], i); i++; if (Date.now() - t0 > 40) break; } } catch (e) { over(); throw e; }
       if (i < n) { setTimeout(step, 0); return; }
-      U.busy--; if (done) { if (Date.now() - t0 > 10) setTimeout(function () { if (!alive || alive()) done(); }, 0); else done(); }
+      if (done && Date.now() - t0 > 10) setTimeout(function () { over(); if (!alive || alive()) done(); }, 0); else { over(); if (done) done(); }
     })();
   };
+  // (U.page: the #main on screen, set by app.js) is this page still working something out that way? app.js: such a page isn't one to keep for Back
+  var jobs = []; U.working = function (m) { return jobs.some(function (x) { return x.m === m; }); };
   U.uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
 
   // storage (can throw in private mode / thumbnails): never rely on it
