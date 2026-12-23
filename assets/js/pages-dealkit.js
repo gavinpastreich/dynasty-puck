@@ -24,16 +24,16 @@
     return pl.concat(pk);
   }
 
-  /* DP.dealSearch(me, {alive, step(done, total), then(deals)}): the work in slices of about 30 ms. Kept for the same data and
-     team, so changing a filter only screens again (DP.dealPick). */
+  /* DP.dealSearch(me, {alive, step(done, total), then(deals), punt: categories I give up (mycats.js): they count for nothing on
+     my side, as in the Trade Finder}): the work in slices of about 30 ms. Kept for the same data and team, so changing a filter only screens again (DP.dealPick). */
   var DS = {};
   DP.dealSearch = function (me, o) {
-    var E = DP.E, ck = E.version + '|' + me + '|' + E.openFrom() + '|' + E.nextOnly();
+    var E = DP.E, P = o.punt || [], ck = E.version + '|' + me + '|' + E.openFrom() + '|' + E.nextOnly() + '|' + P.join();
     if (DS.k === ck) return o.then(DS.s);
-    var L = E.tradeL(E.LENS_MODEL), LL = E.tradeL(E.fitLeagueLens()), mine = pieces(me, L, LL), S = { me: me, L: L, LL: LL, mine: mine, by: {} }, jobs = [];
+    var L = E.tradeL(E.LENS_MODEL), LL = E.tradeL(E.fitLeagueLens()), mine = pieces(me, L, LL), S = { me: me, punt: P, L: L, LL: LL, mine: mine, by: {} }, jobs = [];
     var use = function (t, add, rem) { return E.useValue(t, add, rem, L).total; };
     // my side also split into this season's category wins (g) and the later seasons' value (l), for the "aim" choice
-    var my = function (a, k, add, rem) { var u = E.useValue(me, add, rem, L); a[k] = u.total; a[k + 'G'] = u.g0; a[k + 'L'] = u.later; };
+    var my = function (a, k, add, rem) { var u = E.useValue(me, add, rem, L, P); a[k] = u.total; a[k + 'G'] = u.g0; a[k + 'L'] = u.later; };
     mine.forEach(function (a) { if (a.kind === 'pick') { a.out = a.outL = -a.v; a.outG = 0; } else jobs.push(function () { my(a, 'out', [], [a.p]); }); });
     E.teams.forEach(function (t) {
       if (t === me) return;
@@ -93,7 +93,8 @@
     // exact: the pieces of a deal interact (two centers for one spot), and the caps have to work
     var exact = function (d) {
       var moves = d.g.map(function (a) { return { asset: a.asset, from: me, to: d.t }; }).concat(d.r.map(function (a) { return { asset: a.asset, from: d.t, to: me }; }));
-      var u = E.tradeUse(moves, S.L); d.moves = moves; d.mine = u[me]; d.theirs = u[d.t]; d.s = score(d.mine.total, d.theirs.total);
+      var u = E.tradeUse(moves, S.L); d.moves = moves; d.mine = u[me]; d.theirs = u[d.t];
+      if (S.punt.length) { var v = E.useValue(me, pls(d.r), pls(d.g), S.L, S.punt); v.picks = d.mine.picks; v.total += v.picks; v.later += v.picks; d.mine = v; d.punt = 1; } d.s = score(d.mine.total, d.theirs.total);
     };
     var best = function () {
       all = all.filter(function (d) { return d.mine.total > 0.2 && d.theirs.total > 0.1 && (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || d.mine.later >= 0.3); }).sort(function (a, b) { return b.s - a.s; });
@@ -115,10 +116,10 @@
   function next(list) { return DP.E.sum(pls(list).map(function (p) { var v = p.yCost && p.yCost[1]; return typeof v === 'number' ? v : 0; })); }
   DP.dealWhy = function (d, me) {
     var E = DP.E, C = E.contention(), line = function (t, u, gets, gives) {
-      var k = C[t], b = [];
+      var k = C[t], b = [], cw = d.punt && t === me ? 'wins in the categories you keep' : 'category wins';
       if (E.nextOnly()) b.push(u.later >= 0.3 ? 'better from ' + DP.sy(1) + ' on' : 'a small gain over the seasons ahead');   // a deal now can't help this season
-      else if (u.g0 >= 0.3 && u.now >= u.later) b.push('better now (' + U.sgn(u.g0, 1) + ' category wins the rest of this season' + (k.k[0] >= 1.15 ? ', and this season counts extra for a team in the title race' : '') + ')');
-      else if (u.later >= 0.3 && u.later >= u.now) b.push('better from ' + DP.sy(1) + ' on' + (u.g0 <= -0.3 ? ', for ' + U.fmt(-u.g0, 1) + ' category wins this season' + (k.k[0] < 0.6 ? ' that hardly count for it' : '') : ''));
+      else if (u.g0 >= 0.3 && u.now >= u.later) b.push('better now (' + U.sgn(u.g0, 1) + ' ' + cw + ' the rest of this season' + (k.k[0] >= 1.15 ? ', and this season counts extra for a team in the title race' : '') + ')');
+      else if (u.later >= 0.3 && u.later >= u.now) b.push('better from ' + DP.sy(1) + ' on' + (u.g0 <= -0.3 ? ', for ' + U.fmt(-u.g0, 1) + ' ' + cw + ' this season' + (k.k[0] < 0.6 ? ' that hardly count for it' : '') : ''));
       else if (u.g0 < 0.3 && u.now >= 0.2) b.push('about as good now for less salary');
       else b.push('a small gain over the seasons ahead');
       var rent = DP.pendingUFA ? pls(gives).filter(DP.pendingUFA) : [], ds = next(gets) - next(gives);
@@ -131,7 +132,7 @@
   var side = function (l) { return l.map(function (a) { return a.kind === 'player' ? '<div>' + ui.pcell(a.p, { pos: 1, more: '<span class="faint nowrap">' + (a.p.ct === 'MNR' ? 'minors contract, $0' : U.m(a.p.sal26)) + '</span>' }) + '</div>' : '<div><span class="pos">PK</span> ' + esc(DP.E.pickLabel(a.pk)) + ' <span class="small faint">about #' + DP.E.pickOverall(a.pk) + '</span></div>'; }).join(''); };
 
   // the search box: controls, then a card per deal
-  DP.dealSearchUi = function (box, me) {
+  DP.dealSearchUi = function (box, me, punt) {
     var E = DP.E, kKey = 'dealkeep:' + me, keep = {}, want = '', aim = '', S = null, run = 0;
     (U.store.get(kKey, []) || []).forEach(function (k) { keep[k] = 1; });   // picks; a player not on offer is one tagged Untouchable (notes.js)
     var no = function (a) { return !!keep[a.k] || (a.kind === 'player' && DP.notes.off(a.p)); };
@@ -183,7 +184,7 @@
     };
     U.qs('#ds-want', box).addEventListener('change', function (e) { want = e.target.value; draw(); });
     if (U.qs('#ds-aim', box)) U.qs('#ds-aim', box).addEventListener('change', function (e) { aim = e.target.value; draw(); });
-    DP.dealSearch(me, { alive: alive, step: function (i, n) { out.innerHTML = '<p class="muted small">Working out what every player is worth to every team: ' + Math.round(100 * i / n) + '%</p>'; }, then: function (s) {
+    DP.dealSearch(me, { punt: punt, alive: alive, step: function (i, n) { out.innerHTML = '<p class="muted small">Working out what every player is worth to every team: ' + Math.round(100 * i / n) + '%</p>'; }, then: function (s) {
       S = s;
       var chips = function () {
         U.qs('#ds-k', box).innerHTML = S.mine.map(function (a) { return '<button type="button" class="chip' + (no(a) ? ' on' : '') + '" data-k="' + esc(a.k) + '" aria-pressed="' + no(a) + '">' + (a.kind === 'player' ? esc(a.p.n) : esc(E.pickLabel(a.pk))) + '</button>'; }).join(''); kn();

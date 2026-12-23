@@ -231,6 +231,12 @@ can still be split by day. The day-by-day lines (`tools/research/wjc_log.py`) co
 
 ## Commissioner Checks page
 
+It opens with **This week**: one list of what needs you or a manager before the next lock, worst first ("Rule" is against a league
+rule, "Look" needs a look, "Info" is good to know). **Copy** makes a message for that manager, **Copy for the chat** one for everybody.
+It covers the cap and the roster limit, trades after the deadline, lineups (none set, injured or idle starters, a goalie-minimum risk of 12% or
+more), graduated prospects sent back to the minors, prospects within 4 NHL games of graduating, contracts dropped in the last 8 days with
+the dead cap Fantrax should show, last week's goalie-minimum misses, and players in an IR slot who aren't on the injury list.
+
 **Commissioner Checks** (in the About group) puts the rule watch in one place: teams over the cap or the 23-player Active +
 Bench limit, goalie-minimum misses by week, IR slots holding players who aren't on the injury lists, MNR players past the
 graduation line, trades dated after the deadline, and next lock's lineups with no lineup, injured starters or goalie risk.

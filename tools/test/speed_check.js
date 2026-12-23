@@ -9,6 +9,7 @@
 // answer meanwhile); for the site opened fresh also the kilobytes and the work before anything shows. Work is the processor time the page itself used (Chromium's trace), not the time that went by, in units: 1 = a
 // fixed piece of the same kind of work, measured next to it (about 0.03 s on a laptop, 0.12 s on a slow phone).
 'use strict';
+if (process.env.DP_BROWSER && !/^(chromium|http)$/.test(process.env.DP_BROWSER)) { console.log('✓ runs in Chromium only (it reads Chromium\'s trace)'); process.exit(0); }
 const fs = require('fs'), path = require('path');
 const K = require('./page_kit.js');
 const ARG = process.argv.slice(2), ONLY = (ARG.find((a) => !a.startsWith('--')) || '').split(',').filter(Boolean), WRITE = ARG.includes('--write'), ALL = ARG.includes('--all') || WRITE;

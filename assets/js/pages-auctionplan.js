@@ -155,7 +155,7 @@
   function listHtml(v, f) {
     var L = v.calls.filter(function (c) { return (!f.team || c.t === f.team) && (f.show === 'all' || (f.show === 'none' ? c.by === 'd' : f.show === 'todo' ? c.pick == null : f.show === 'kept' ? c.pick != null && c.pick !== 0 : c.pick === 0)); }), cm = AU.isCm();
     if (!L.length) return '<p class="muted small">None.</p>';
-    return '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th class="no-ph">Team</th><th class="fxc-ph">Why</th><th>Call</th><th class="num fxc-ph">HQ estimate</th>' + (cm ? '<th></th>' : '') + '</tr></thead><tbody>' + L.slice(0, f.n).map(function (c) {
+    return '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th class="no-ph">Team</th><th class="fxc-ph">Why</th><th>Call</th><th class="num fxc-ph">HQ estimate</th>' + (cm ? '<th><span class="sr-only">Actions</span></th>' : '') + '</tr></thead><tbody>' + L.slice(0, f.n).map(function (c) {
       return '<tr><td>' + h.pl(c.id, c.n) + ' <span class="faint small">' + meta(c) + '</span><span class="ph-only small">' + h.chip(c.t) + '</span></td><td class="no-ph">' + h.chip(c.t) + '</td><td class="small fxc-ph">' + KINDS[c.kind] + '</td><td>' + badgeOf(c) + (c.pick == null ? '<br><span class="faint small">HQ projects: ' + projTxt(c) + '</span>' : '') + '</td><td class="num fxc-ph">' + (c.v ? fm(c.v) : '–') + '</td>' + (cm ? '<td><button type="button" class="btn sm" data-centry="' + esc(c.id) + '" aria-label="Enter the call on ' + esc(c.n) + '">' + (c.pick == null ? 'Enter' : 'Change') + '</button></td>' : '') + '</tr>';
     }).join('') + '</tbody></table></div>' + (L.length > f.n ? '<p><button type="button" class="btn sm ghost" data-cx="more">Show all ' + L.length + '</button></p>' : '');
   }
@@ -247,7 +247,7 @@
     title: 'Auction market',
     render: function (el, hsh) {
       h.ensureStarted();
-      var n0 = window.innerWidth <= 600 ? 6 : 15, f = { pos: hsh.q.pos || '', n: n0 };
+      var n0 = U.vw() <= 600 ? 6 : 15, f = { pos: hsh.q.pos || '', n: n0 };
       el.innerHTML = h.pageHead('💹 Market', 'What players are going for against HQ\'s estimates, how much money and how many spots are left, and who can still pay for whom. It follows every sale.') + '<div id="aur-mk"></div>';
       function draw() {
         h.paint(U.qs('#aur-bar', el), h.barHtml());
@@ -267,7 +267,7 @@
         }).join('') + '</tbody></table></div></div>';
         var L = m.left.filter(function (p) { return !f.pos || A.sheetPos(p.pos) === f.pos; });
         o += '<div class="card"><h2>Best players left</h2><div class="controls" role="group" aria-label="Position">' + [['', 'All']].concat(POS.map(function (k) { return [k, PNAME[k]]; })).map(function (x) { return '<button type="button" class="chip' + (f.pos === x[0] ? ' on' : '') + '" data-mp="' + x[0] + '" aria-pressed="' + (f.pos === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-          (L.length ? '<div class="tbl-wrap"><table class="t aur-best"><thead><tr><th>Player</th><th class="num">HQ estimate</th><th class="num" title="Teams that can bid HQ\'s estimate or more on him now">Can pay it</th>' + (me ? '<th class="num fxc-ph" title="The most you can bid on him now">You can bid</th><th></th>' : '') + '</tr></thead><tbody>' + L.slice(0, f.n).map(function (p) {
+          (L.length ? '<div class="tbl-wrap"><table class="t aur-best"><thead><tr><th>Player</th><th class="num">HQ estimate</th><th class="num" title="Teams that can bid HQ\'s estimate or more on him now">Can pay it</th>' + (me ? '<th class="num fxc-ph" title="The most you can bid on him now">You can bid</th><th><span class="sr-only">Actions</span></th>' : '') + '</tr></thead><tbody>' + L.slice(0, f.n).map(function (p) {
             var need = Math.max(v.settings.minBid, p.v || 0), can = v.teams.filter(function (x) { return x.spotsLeft > 0 && A.capFor(S, x.t, p.id) >= need; }).length, mine = me ? Math.max(0, A.capFor(S, me, p.id)) : 0;
             return '<tr><td>' + (me ? h.star(p.id, p.n) : '') + h.pl(p.id, p.n) + ' <span class="faint small">' + h.pline(p.id) + '</span>' + '<span class="small muted">' + h.htdTag(p, me, true) + '</span></td><td class="num">' + (p.v ? fm(p.v) : '–') + '</td><td class="num">' + plural(can, 'team') + '</td>' + (me ? '<td class="num fxc-ph' + (mine < need ? ' bad' : '') + '">' + fm(mine) + '</td><td class="aur-mb">' + (v.status !== 'done' ? '<button type="button" class="btn sm" data-pre="' + esc(p.id) + '">' + (v.my && v.my.maxes[p.id] ? 'Max ' + fm(v.my.maxes[p.id]) : 'Set max') + '</button> ' + h.queueBtn(p.id) + (AU.planBtn ? ' ' + AU.planBtn(p.id) : '') : '') + '</td>' : '') + '</tr>';
           }).join('') + '</tbody></table></div>' + (L.length > f.n ? '<p><button type="button" class="btn sm ghost" data-mmore="1">Show more</button></p>' : '') : '<p class="muted small">None left.</p>') + '</div>' + byPos;

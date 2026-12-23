@@ -13,7 +13,7 @@
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   var POS = { F: 'Forwards', D: 'Defense', G: 'Goalies' }, POS1 = { F: 'Forward', D: 'Defense', G: 'Goalie' }, KEEP = 100;
-  function FIRST() { return window.innerWidth > 860 ? 24 : 12; }
+  function FIRST() { return U.vw() > 860 ? 24 : 12; }
   var look = { q: '', pos: '', n: FIRST(), to: null, me: null, by: 'pick', rd: '' };   // what this visit chose: search, position, rows shown, the pick being entered
 
   // the next draft: the summer after this season, or this summer's when HQ has moved to the new season before it was held

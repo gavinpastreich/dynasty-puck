@@ -259,7 +259,7 @@
   reg('partners', { name: 'Trade partners', ic: '🔎', cat: 'trades', team: 1, ns: [3, 5, 8], n: 4, desc: 'The teams whose category strengths fit your needs best.', link: function () { return '#/finder'; },
     render: function (box, o, t) {
       var P = DP.partnersBrief ? DP.partnersBrief(t, o.n || 4) : [];
-      box.innerHTML = list(P.map(function (x) { return li(U.teamChip(x.t, { link: 1 }), 'fit ' + U.fmt(x.score, 0) + ' · <a href="' + U.hash('rivals', null, { a: t, b: x.t }) + '">compare</a>'); }));
+      box.innerHTML = DP.mycats.line(t) + list(P.map(function (x) { return li(U.teamChip(x.t, { link: 1 }), 'fit ' + U.fmt(x.score, 0) + ' · <a href="' + U.hash('rivals', null, { a: t, b: x.t }) + '">compare</a>'); }));
     } });
   reg('network', { name: 'Who trades with whom', ic: '🕸️', cat: 'trades', team: 1, size: 2, desc: 'The league\'s trade map since 2025-26, your team highlighted.', link: function () { return '#/history'; },
     render: function (box, o, t) { box.innerHTML = DP.tradeNetworkSvg ? DP.tradeNetworkSvg(t) : ''; } });

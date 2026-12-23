@@ -201,7 +201,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .callout.bad > .gi:first-child, .callout.bad > b:first-child, .callout.bad > .gi:first-child + b { color: var(--bad); }
 .callout.good > .gi:first-child, .callout.good > b:first-child, .callout.good > .gi:first-child + b { color: var(--good); }
 /* the small print behind a page: closed until asked for */
-details.fine { margin: 6px 0 12px; } .callout details.fine { margin: 4px 0 0; }
+details.fine { margin: 6px 0 12px; } details.fine > summary { min-height: 24px; } .callout details.fine { margin: 4px 0 0; }
 .list-plain li > .u-right a { white-space: nowrap; }
 /* a player, his number and a button: at large text the button goes under them instead of past the edge */
 @media (max-width: 600px) { .list-plain li:has(> .pc ~ .u-right ~ .btn) { flex-wrap: wrap; } .list-plain li:has(> .pc ~ .u-right ~ .btn) > .pc { flex: 1 1 9rem; min-width: 0; } .list-plain li > .pc ~ .u-right ~ .btn { margin-left: auto; } }
@@ -1127,7 +1127,7 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
 .xrow:not(.xall *) { display: none !important; }
 /* the same on phones only (.xrowm rows, .xm button): desktop shows the whole list */
 .xm { display: none; }
-@media (max-width: 700px) {
+@media screen and (max-width: 700px) {
   .xrowm:not(.xall *) { display: none !important; }
   .xm:not(.xall *) { display: block; }
 }
@@ -2197,6 +2197,8 @@ input[aria-invalid=true] { border-color: var(--bad); }
 #ap-pool [data-gpadd] { padding: 4px 7px; }
 .pl-tg { counter-reset: t; } .pl-tg li { counter-increment: t; } .pl-tg li::before { content: counter(t) "."; color: var(--muted); min-width: 1.4em; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { .pl-step { flex-wrap: wrap; } #pl-calls select.plsel { font-size: max(16px, 1rem); min-height: 42px; } .pl-money { grid-template-columns: 1fr 1fr; } }
+/* the categories you're giving up (mycats.js): one line with its buttons, the picker under it */
+.mycats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-2); margin: 0 0 var(--s-3); } .mycats > span { flex: 0 1 auto; min-width: 0; } .mc-p { flex: 1 0 100%; } .mc-p p { margin: var(--s-2) 0 0; max-width: 640px; } .set-c .mycats { margin: 0; } .set-c .mc-t { display: inline-block; } .set-c .mc-t::first-letter { text-transform: uppercase; }
 /* your own tags and notes on players (notes.js) */
 .nmk { display: inline-flex; gap: 2px; margin-left: 2px; color: var(--muted); vertical-align: -.1em; } .nmk .gi { width: 1.05em; height: 1.05em; }
 .n-keep, .n-want { color: var(--accent); } .n-shop { color: var(--good); } .n-no { color: var(--faint); }
@@ -2214,7 +2216,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .tbadge { width: auto; min-width: 1.9em; height: auto; line-height: 1.5; } .yw-todo li a > :first-child { width: auto; }
   .probrow { grid-template-columns: 2.9em 2.4em minmax(0, 1fr) 2.4em; } .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } .catbar { grid-template-columns: 3em minmax(0, 1fr) 3em; } .probrow > *, .catbar > * { overflow-wrap: normal; } .mg { min-width: 0; }
   .bd-side table { display: block; overflow-x: auto; } .mg { grid-template-columns: minmax(0, 1fr); }
-  .list-plain li, .card > h2, .controls, .pc, .pv-t, .tp-head { flex-wrap: wrap; } .controls > *, .pgrid > *, .grid > * { min-width: 0; }
+  .list-plain li, .card > h2, .card > h2:has(> .u-right.btn:last-child), .controls, .pc, .pv-t, .tp-head { flex-wrap: wrap; } .controls > *, .pgrid > *, .grid > * { min-width: 0; }
 }
 
 /* ---------- Settings: a name, its control, and under them what it does */
@@ -2236,4 +2238,28 @@ input[aria-invalid=true] { border-color: var(--bad); }
 @media (max-width: 700px) { .qv .trail { margin-bottom: calc(-1 * (var(--s-4) + env(safe-area-inset-bottom, 0px))); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); } }
 @media (max-width: 600px) {
   .controls > label:has(> .stepper) { flex: 1 1 100%; flex-flow: column nowrap; align-items: stretch; gap: 3px; font-size: var(--fs-xs); min-width: 0; max-width: 100%; } .stepper { display: flex; } .controls .stepper select { flex: 1 1 0; width: 0; max-width: none; } .stepb { min-width: 44px; min-height: 40px; }
+}
+/* Commissioner Checks: the week's list */
+.cm-l > li { align-items: flex-start; } .cm-l .badge { flex: none; min-width: 44px; justify-content: center; text-align: center; margin-top: 2px; } .cm-t { flex: 1 1 220px; min-width: 0; line-height: 1.5; } .cm-t .teamchip { vertical-align: top; } .cm-l .btn { flex: none; margin-left: auto; }
+@media (max-width: 600px) { .cm-l > li { flex-wrap: wrap; } .cm-l .cm-t { flex-basis: calc(100% - 60px); } }
+
+/* On paper (assets/js/print.js turns the light look on and adds the line on top): the numbers, without what only a screen needs */
+.prt-h, .prt-v { display: none; }
+@media print {
+  @page { margin: 12mm 11mm; }
+  html, body { background: #fff !important; } body { font-size: 12px; }
+  main, .wrap, .layout { padding: 0 !important; margin: 0 !important; max-width: none !important; display: block !important; }
+  .top, nav.side, .tabbar, .famtabs, .tabs, .seg, .tog, .foot, .mcrumb, .fold-b, .search, .toast, .tip, .modal-bg, .picker-bg, .psheet, .jumpbar, #newscard, .noprint, .tbl-more, .tbl-tools, .chips.filt, .pcmp, .crumbs { display: none !important; }
+  main button, main .btn, main input:not([type=checkbox]):not([type=radio]), main select, main textarea { display: none !important; }
+  .prt-h { display: flex; gap: 4px 14px; align-items: baseline; border-bottom: 2px solid var(--accent); padding-bottom: 6px; margin-bottom: 12px; font-size: 11px; color: var(--muted); } .prt-h b { color: var(--accent); font-size: 13px; } .prt-h span:last-child { margin-left: auto; }
+  .prt-v { display: inline; font-weight: 600; }
+  * { box-shadow: none !important; animation: none !important; transition: none !important; } th, td, .sticky, .aur-me { position: static !important; }
+  main * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } main { zoom: .88; }
+  .catgrid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .pgrid, .grid.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; } .grid.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .grid.g2:not(.pgrid) > :has(table) { grid-column: 1 / -1; } .grid:has(> .tradecol) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .card { break-inside: auto; background: #fff; border-color: #d0d7de; padding: 10px 12px; } .card > h2, .card > h3, h1, h2, h3 { break-after: avoid; }
+  .card.stat, .stats > *, li, tr, .pcard, .slot, svg { break-inside: avoid; }
+  thead { display: table-header-group; } table { width: 100%; } .t th, .t td { padding: 3px 6px; font-size: 10.5px; }
+  .scroll, .tbl, .tw { overflow: visible !important; max-height: none !important; mask: none !important; -webkit-mask: none !important; }
+  a { color: inherit !important; text-decoration: none !important; }
 }

@@ -93,9 +93,11 @@
     if (DP.cmp && DP.cmp.length) add('cmpclear', 'compare', 'Clear the compare list', 'empty reset compare', function () { DP.clearCmp(); }, DP.cmp.length + ' in it');
     if (pi) add('fav', 'star', (fav ? 'Remove this page from favorites' : 'Add this page to favorites'), 'pin star bookmark favorite unpin', function () { DP.flipFav(r); }, pi[2]);
     add('link', 'link', 'Copy a link to this page', 'share url address send', function () { U.copy(location.href, 'Link copied'); });
+    if (DP.printPage && window.print) add('print', 'print', 'Print this page', 'paper pdf printer save printout', function () { DP.printPage(); });
     if (DP.live && DP.live.start) add('sync', 'refresh', 'Sync rosters with Fantrax now', 'refresh update reload live', function () { DP.live.start(true); });
     if (mode) add('quick', 'users', mode === 'panel' ? 'Turn the player quick view off' : 'Turn the player quick view on', 'panel popup player names tap card setting', function () { U.store.set('quick', mode === 'panel' ? 'card' : 'panel'); U.toast(mode === 'panel' ? 'Names open the full card again' : 'Names open the quick view'); });
     add('move', 'phone', 'Move my setup to another device', 'transfer new phone copy settings code link qr export import backup restore sync', function () { DP.go('settings', null, { at: 'set-move' }); });
+    if (DP.state.team) add('cats', 'target', 'Say which categories I\'m giving up', 'punt punting give up ignore weigh my categories', function () { DP.go('cats', null, { view: 'mine', at: 'my-cats' }); });
     if (url) add('fantrax', 'screen', 'Open the league on Fantrax', 'fantrax website set lineup', function () { window.open(url, '_blank', 'noopener'); });
     add('guide', 'book', 'Open the league guide (PDF)', 'manual handbook help print', function () { window.open('assets/Dynasty-Puck-HQ-Guide.pdf', '_blank', 'noopener'); });
     return A;

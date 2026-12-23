@@ -173,7 +173,8 @@
   }
 
   // encode / decode trade assets in the URL: p:ID>TO | k:YEAR-RD-ORIG>TO | c:AMOUNT($M):FROM>TO (cap space)
-  function decode(str) {
+  // a player or pick that no longer has an owner (dropped since the link was made) is left out; lost gets his name
+  function decode(str, lost) {
     var E = DP.E;
     return (str || '').split('|').filter(Boolean).map(function (s) {
       var m = s.split('>'), to = m[1], id = m[0];
@@ -184,7 +185,10 @@
         return amt > 0 && E.rosters[from] && E.rosters[to] && from !== to ? { asset: { kind: 'cap', amt: Math.min(amt, 60), cur: true, from: from }, from: from, to: to } : null;
       }
       return null;
-    }).filter(Boolean);
+    }).filter(function (m) {
+      if (!m) return false; if (E.rosters[m.from] && E.rosters[m.to]) return m.from !== m.to;
+      if (lost && !E.rosters[m.from] && m.asset.p) lost.push(m.asset.p.n); return false;
+    });
   }
   function encode(moves) {
     return moves.map(function (m) { return key(m, true) + '>' + m.to; }).join('|');
@@ -196,7 +200,7 @@
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = DP.state.team;
       var teams = (q.t || '').split(',').filter(function (t) { return E.rosters[t]; });
-      var moves = decode(q.a);
+      var lost = [], moves = decode(q.a, lost);
       if (q.p && E.byId[q.p] && E.byId[q.p].gm) { // "trade for this player"
         var tp = E.byId[q.p], mine = me && me !== tp.gm ? me : null;
         teams = U.uniq([mine || E.teams.find(function (t) { return t !== tp.gm; }), tp.gm]);
@@ -211,6 +215,7 @@
       var go = function (o) { DP.go('trade', null, state(o)); };
 
       var h = '<div class="page-head"><h1>' + ui.icon('trade') + 'Trade Machine</h1><p class="sub">Any 2–4 teams: players, draft picks and cap space. Shows value balance under different valuation lenses, this-season category impact (lineups re-optimized every week), projected standings, multi-year cap and playoff odds. Share the link to propose it.</p></div>'; h += DP.deadlineNote();
+      if (lost.length) h += '<div class="callout">' + lost.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ') + (lost.length > 1 ? ' aren\'t' : ' isn\'t') + ' on a team any more, so this trade is shown without ' + (lost.length > 1 ? 'them' : 'that player') + '.</div>';
       h += '<div class="controls">' + teams.map(function (t, i) { return '<label>Team ' + (i + 1) + ' <select data-team="' + i + '">' + U.teamOptions(t) + '</select></label>'; }).join('') +
         (teams.length < 4 ? '<button class="btn sm" id="tr-addteam">＋ Add team</button>' : '') + (teams.length > 2 ? '<button class="btn sm ghost" id="tr-rmteam">− Remove last team</button>' : '') +
         '<button class="btn sm ghost" id="tr-clear">Clear</button></div>';
@@ -446,21 +451,23 @@
       if (!me) { el.innerHTML = h; ui.needTeam(el.appendChild(document.createElement('div')), 'trade ideas'); return; }
       var target = q.p && E.byId[q.p] ? E.byId[q.p] : null;
       var mode = q.mode || (target ? target.gm !== me ? 'get' : 'give' : DP.dealSearchUi ? 'all' : 'give');
+      // the categories I'm giving up count for nothing in my side of every deal (mycats.js); a link's own list wins
+      var own = DP.mycats.on(me), punt = q.punt ? DP.mycats.pick(q.punt.split(',')) : [], link = punt.length && punt.join() !== own.join() ? punt : null;
+      if (!punt.length) punt = own;
+      var cats = DP.mycats.line(me, { always: true, link: link, say: 'Your side of a deal leaves them out; odds and the Trade Machine count all ' + E.NC + '.' });
       if (mode === 'all') {   // no player picked: the best deals across the league (pages-dealkit.js)
-        el.innerHTML = h + '<div class="controls"><div class="seg" role="group"><button data-mode="all" class="on">Search every team</button><button data-mode="give">Trade away one of mine</button><button data-mode="get">Acquire a target</button></div></div><div id="f-all"></div>';
-        U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('finder', null, { mode: b.dataset.mode }); }); });
-        DP.dealSearchUi(U.qs('#f-all', el), me); return;
+        el.innerHTML = h + '<div class="controls"><div class="seg" role="group"><button data-mode="all" class="on">Search every team</button><button data-mode="give">Trade away one of mine</button><button data-mode="get">Acquire a target</button></div></div>' + cats + '<div id="f-all"></div>';
+        U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('finder', null, { mode: b.dataset.mode, punt: link ? q.punt : undefined }); }); });
+        DP.dealSearchUi(U.qs('#f-all', el), me, punt); return;
       }
       var LS = DP.lenses(q, true), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
-      // punt lens (my side only): the categories I'm giving up count for nothing in my roster fit
-      var punt = (q.punt ? q.punt.split(',') : []).filter(function (k) { return E.CATS.some(function (c) { return c.k === k; }); }).slice(0, 3);
-      var nav = function (o) { o = o || {}; DP.go('finder', null, { mode: o.mode || mode, p: o.p === undefined ? q.p : o.p || undefined, lens: o.lens || lensKey, punt: (o.punt || punt).join(',') || undefined }); };
+      var nav = function (o) { o = o || {}; DP.go('finder', null, { mode: o.mode || mode, p: o.p === undefined ? q.p : o.p || undefined, lens: o.lens || lensKey, punt: link ? q.punt : undefined }); };
       // your own tags (notes.js): would trade and targets come first in the lists; untouchables and not interested stay out
       var N = DP.notes, tagged = function (l) { return l.filter(N.first).concat(l.filter(function (p) { return !N.first(p); })); }, tg = function (p) { var g = N.tag(p); return g ? ' · ' + N.TAGS[g].l.toLowerCase() : ''; };
       var best = E.rosters[me].slice().sort(U.by(function (p) { return E.dvWith(p, L); }, true)), mine = tagged(best);
       h += '<div class="controls"><div class="seg" role="group"><button data-mode="all">Search every team</button><button data-mode="give" class="' + (mode === 'give' ? 'on' : '') + '">Trade away one of mine</button><button data-mode="get" class="' + (mode === 'get' ? 'on' : '') + '">Acquire a target</button></div>' +
         '<label>Lens <select id="f-lens">' + ['model', 'league'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label></div>' +
-        '<details class="f-punt"' + (punt.length ? ' open' : '') + '><summary class="small">' + ui.icon('target') + ' Punt lens' + (punt.length ? ': ' + punt.map(function (k) { return esc(E.CATS.filter(function (c) { return c.k === k; })[0].l); }).join(', ') : ' (score deals as if you give up a category or two)') + '</summary><div class="controls punt-pick" role="group" aria-label="Categories I am punting"><span class="small muted" title="Up to 3 categories your team is giving up on purpose: they count for nothing in your side of the fit (this season\'s category wins and later seasons\' WAR). The other team is valued as usual.">I\'m punting:</span> ' + E.CATS.map(function (c) { var on = punt.indexOf(c.k) >= 0; return '<button class="btn sm' + (on ? ' on' : '') + '" data-fpk="' + esc(c.k) + '" aria-pressed="' + on + '" title="' + esc(c.name) + '">' + esc(c.l) + '</button>'; }).join('') + (punt.length ? ' <button class="btn sm ghost" data-fpk="">No punt</button>' : '') + '</div></details>';
+        cats;
       // no player in the link: the one picked last time on this device, else a sensible first choice
       var last = E.byId[U.store.get('finder_' + mode, '')];
       if (mode === 'give') {
@@ -481,13 +488,6 @@
       N.watch(function () { var o = U.qs('#f-out', el); if (!o || !document.body.contains(o)) return false; if (mode === 'give') give(o, x, me, L, punt); else get(o, y, me, L, punt); });
       U.qs('#f-p', el).addEventListener('change', function (e) { U.store.set('finder_' + mode, e.target.value); nav({ p: e.target.value }); });
       U.qs('#f-lens', el).addEventListener('change', function (e) { nav({ lens: e.target.value }); });
-      U.qsa('[data-fpk]', el).forEach(function (b) {
-        b.addEventListener('click', function () {
-          var k = b.dataset.fpk, P = punt.slice();
-          if (!k) P = []; else if (P.indexOf(k) >= 0) P.splice(P.indexOf(k), 1); else { if (P.length >= 3) P.shift(); P.push(k); }
-          nav({ punt: P.length ? P : [''] });
-        });
-      });
     }
   };
   // Trade Finder scoring: each side's use value (roster fit x window). Mutual fit rewards deals where the worse-off
@@ -506,10 +506,6 @@
     if (f.ok) return '';
     var who = f.mine < -0.0005 ? 'You' : U.teamName(them), by = f.mine < -0.0005 ? -f.mine : -f.theirs, now = f.mine < -0.0005 ? f.mineNow : f.theirsNow;
     return ' <span class="badge bad" title="' + esc(who + ' would be ' + U.m(by) + ' over the ' + DP.sy(0) + ' cap after this deal' + (now >= -0.0005 ? ' once ' + (who === 'You' ? 'your' : 'their') + ' injured players come back from IR (it fits today, with ' + U.m(now) + ' to spare)' : '') + '. Cap space can be part of a trade: open it in the Trade Machine to add some.') + '">' + esc(who === 'You' ? 'you' : who) + ' ' + U.m(by, by < 0.095 ? 2 : 1) + ' over cap</span>';
-  }
-  function puntNote(punt) {
-    var E = DP.E; if (!punt || !punt.length) return '';
-    return ' <b>Punt lens:</b> ' + punt.map(function (k) { return esc(E.CATS.filter(function (c) { return c.k === k; })[0].l); }).join(', ') + ' count for nothing on your side (this season\'s category wins in them, and their share of each player\'s later-season WAR); the other team is valued with every category.';
   }
   function give(box, x, me, L, punt) {
     var E = DP.E, vx = E.dvWith(x, L), band = Math.max(1.5, 0.3 * Math.abs(vx));
@@ -538,7 +534,7 @@
     cands.forEach(function (c) { c.score = mutual(c.mine, c.theirs); c.fit = capFit(me, c.t, c.kind === 'player' ? [c.p] : [], [x]); });
     cands.sort(function (a, b) { return b.score - a.score; });
     var none = !cands.length || cands[0].score <= 0;
-    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' has a trade value of <b>' + U.fmt(vx, 1) + '</b> (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (players, or one or two draft picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future. You are ' + DP.tierBadge(me) + '.' + puntNote(punt) + '</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative market value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (E.contention()[me].tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + (nOff ? '<p>' + DP.notes.leftOut(nOff, '"not interested" player') + '</p>' : '') + '<div id="f-t"></div>';
+    box.innerHTML = '<p class="small muted">' + esc(x.n) + ' has a trade value of <b>' + U.fmt(vx, 1) + '</b> (this lens). Returns within ±' + U.fmt(band, 1) + ' of that (players, or one or two draft picks), ranked by how much <b>both</b> teams gain for their own situation: roster fit × win-now weight, so contenders value this season and rebuilding teams value the future. You are ' + DP.tierBadge(me) + '.</p>' + (none ? '<div class="callout warn">No return in this range clearly helps both teams. ' + (vx < 0 ? esc(x.n) + ' has a negative market value (his salary is more than his projected play is worth), so moving him usually means adding a pick or a prospect' : esc(x.n) + ' may be worth more to you than to anyone else right now' + (E.contention()[me].tier === 'out' && x.yVal && x.yVal[0] >= 0 && E.sum(x.yVal.slice(1)) > 0.5 && x.yVal[0] < 0.4 * E.sum(x.yVal.slice(1)) ? ' (most of his value is in later seasons, which count about the same for every team)' : '')) + '.</div>' : '') + (nOff ? '<p>' + DP.notes.leftOut(nOff, '"not interested" player') + '</p>' : '') + '<div id="f-t"></div>';
     ui.table(U.qs('#f-t', box), {
       rows: cands.slice(0, 50), sort: 'score', page: 25,
       cols: [
@@ -574,10 +570,10 @@
       var mine = E.useValue(me, [y], players, L, punt).total - pv, theirs = E.useValue(y.gm, players, [y], L).total + pv;
       return { list: list, v: E.sum(list.map(function (a) { return a.v; })), mine: mine, theirs: theirs, score: mutual(mine, theirs), fit: capFit(me, y.gm, [y], players) };
     }).sort(function (a, b) { return b.score - a.score; }).slice(0, 25);
-    box.innerHTML = '<p class="small muted">' + esc(y.n) + ' (' + esc(U.teamName(y.gm)) + ', ' + DP.tierBadge(y.gm) + ') has a trade value of <b>' + U.fmt(vy, 1) + '</b>. Packages of one or two of your assets within ±20%, ranked by how much both teams gain for their own situation (roster fit × win-now weight). You are ' + DP.tierBadge(me) + '.' + puntNote(punt) + '</p>' + (nOff ? '<p>' + DP.notes.leftOut(nOff, 'untouchable') + '</p>' : '') +
+    box.innerHTML = '<p class="small muted">' + esc(y.n) + ' (' + esc(U.teamName(y.gm)) + ', ' + DP.tierBadge(y.gm) + ') has a trade value of <b>' + U.fmt(vy, 1) + '</b>. Packages of one or two of your assets within ±20%, ranked by how much both teams gain for their own situation (roster fit × win-now weight). You are ' + DP.tierBadge(me) + '.</p>' + (nOff ? '<p>' + DP.notes.leftOut(nOff, 'untouchable') + '</p>' : '') +
       // as "Who could I get for X?" says it (seventh HQ usability test): no package helps both sides
       (pk.length && pk[0].score <= 0 ? '<div class="callout warn">No package in this range clearly helps both teams. ' + esc(y.n) + ' may be worth more to ' + esc(U.teamName(y.gm)) + ' than anything here is, or worth less to you than his market value; the best rows show which side comes up short.</div>' : '') +
-      (pk.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Package</th><th class="num">Market value</th><th class="num">For you</th><th class="num">For them</th><th class="num">Mutual fit</th><th></th></tr></thead><tbody>' + pk.map(function (x) {
+      (pk.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Package</th><th class="num">Market value</th><th class="num">For you</th><th class="num">For them</th><th class="num">Mutual fit</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>' + pk.map(function (x) {
         var link = U.hash('trade', null, { t: me + ',' + y.gm, a: ['p:' + y.id + '>' + me].concat(x.list.map(function (a) { return (a.kind === 'player' ? 'p:' + a.p.id : 'k:' + E.pickKey(a.pk)) + '>' + y.gm; })).join('|') });
         return '<tr><td>' + x.list.map(function (a) { return a.kind === 'player' ? ui.plink(a.p) : esc(E.pickLabel(a.pk)); }).join(' + ') + capBadge(x.fit, y.gm) + '</td><td class="num">' + U.fmt(x.v, 1) + '</td><td class="num">' + ui.delta(x.mine, 1) + '</td><td class="num">' + ui.delta(x.theirs, 1) + '</td><td class="num"><b>' + U.fmt(x.score, 1) + '</b></td><td><a class="btn sm" href="' + link + '">Open</a></td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="muted">No one- or two-asset package matches that value. Try the league-implied lens or build a bigger deal in the Trade Machine.</p>');

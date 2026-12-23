@@ -76,7 +76,7 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   mock draft, auction tracker, search, team picker, theme, CSV upload + reset, phone menu). Eight parts, three at a time
   (about 3 minutes); `flows_check.js 4` runs part 4 alone.
 - `node tools/test/interact_check.js`: fuzz; uses every select / tab / slider / button / sort on every route and
-  flags page errors, render failures and junk text (NaN, undefined, [object Object]). Slow (~25 min).
+  flags page errors, render failures and junk text (NaN, undefined, [object Object]). About five minutes; all.js runs it in four parts.
 - `node tools/test/a11y_check.js`: can everyone use it? Contrast in both themes, names, headings, focus rings, things to tap,
   200% text and the main jobs with the keyboard alone, the practice auction included. `--phone`, `--desk` and `--keys` are its three
   parts (under a minute each); `AXE=path/axe.min.js` adds the axe rules (axe isn't in the repository).
@@ -648,7 +648,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     by bisection) from `DP.outlookData(lockWeek)`. Route `#/punt?p=Hit,PIM`. `DP.puntSwaps(team, keys, n)`: swap
     ideas (give one of your six biggest punted-category producers, get a player within the Trade Finder's p.DV band;
     g = your WAR gain without the punts, h = their full-WAR gain, score = min(g, h) + 0.25(g + h), two per player).
-  - Trade Finder punt lens (2026-12-12, `#/finder?punt=Hit,PIM`, my side only): `E.useValue(team, add, remove, L, punt)`
+  - Trade Finder punt lens (2026-12-12, `#/finder?punt=Hit,PIM`, my side only; since 2026-12-23 it starts from the categories
+    stored by assets/js/mycats.js, and a link's list still wins): `E.useValue(team, add, remove, L, punt)`
     sums this season's `E.gain(...).byCat` over the kept categories (the lineup optimizer still uses every category:
     a second-order effect), and later seasons use `E.windowStrength(team, roster, punt)`, where each player's positive
     yWar is scaled by `E.puntShare(p, punt)` = 1 - (his punted-category WAR this season / the sum of the sizes of his
@@ -3116,6 +3117,23 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   "Search every team" (`DP.dealSearchUi`, whose "players I won't offer" are these tags now), the Team Hub's buy and sell lists (your own
   page only). New trade tools should ask it too, and say how many were left out (`DP.notes.leftOut`). `DP.notes.mark(p)` is the sign in
   `ui.pcell`, `DP.notes.box(p)` the buttons in the quick view and on the player page, `DP.notesList` the table. Test: `notes_check.js`.
+- **assets/js/mycats.js**: the categories a team gives up on purpose (plan 9.5), `dp_mycats` = { team: [category keys] }, five at most (the
+  four goalie ones and one more). `DP.mycats.on(team)` is what counts: the list for your own team, [] for any other, so no league-wide
+  number can pick it up. `DP.mycats.line(team, o)` is the line every page shows where it takes effect, with the picker and the off switch in it.
+  The sums are the ones the punt lens had (below, "Trade Finder punt lens"), not new ones:
+  - Trades (Trade Finder both ways, "Search every team", the Team Hub's buy and sell lists): `E.useValue(me, ..., punt)` on my side only.
+    A link's own `punt=` wins over the stored list. `E.tradeUse` and the Trade Machine count all 15.
+  - Free Agents: the kept categories of `E.gain` (`DP.mycats.kept`), as `E.useValue` counts this season.
+  - Pickup Planner (and the home page's best pickup): the same, with both lineups chosen by `E.withWeights` at 0 for the given-up ones.
+    Without that, a scorer who only starts once hits don't count showed no gain. The expected categories now and the win chances
+    stay on all 15, so they agree with the other pages.
+  - The lineup to beat an opponent (`DP.tunedLineup`, `opts.punt`): weight 0, and the best lineup by the kept categories. Its odds count all 15,
+    so they can be lower than the page's own number: that is what giving the category up costs.
+  - Category Insights: not a "Need", and your rank in it counts as average at worst for trade partners (`mySide`).
+  - Left on all 15: the Fantrax lineup check (Team Hub, What needs me today, alerts), because the alerts are sent from the server, which
+    doesn't know a choice kept on a phone, and both have to name the same players; it says so on the Team Hub. Also the Trade Value Chart.
+  - No "matters most" level: no tested method says how much extra a category should count, and the league counts them all the same.
+  Test: `mycats_check.js`.
 - **assets/js/quick.js**: `DP.quickOpen(id, event)` is what a tap on a `[data-pid]` name calls (app.js); `DP.quickView` draws the
   panel, a class (`qv`) on the site's own dialog, so Escape, Back, the focus trap and `inert` are `ui.modal`'s. Its numbers come
   from functions shared with the player page in player.js: `DP.seasonLine`, `DP.catFmt`, `DP.injLine`, `DP.dvRankText` (place in
@@ -3371,6 +3389,9 @@ team chosen, this version against the live site:
 - The Trade Finder's search froze the page once at the end; `DP.dealPick(S, f, then)` works in slices. Its odds run only for the
   deals that have been on the screen. The Matchup page's and Season Grid's simulations moved behind the first look.
 
+**A check that all.js stops after ten minutes now counts as failed.** `interact_check.js` was one: it needed twenty-five, was stopped at page
+41 of 66 every time and shown as passed. It waits for each page to finish now instead of a fixed time (all 66 pages in five minutes).
+
 ### Why a value moved (2026-12-23)
 
 Market Movers ("What changed" and the cards), the player page's value box, the quick view and a "why" button in the Trade
@@ -3492,3 +3513,19 @@ runs on Fantrax; this is each manager's own copy to follow it, entered by hand. 
 - **The TV view** redraws on the browser's `storage` event, so a second window of the same browser follows; other devices don't
   (`docs/wip/DRAFT_ROOM.md` is the design for that).
 - `node tools/test/draftday_check.js` (about 20 s) runs a whole draft on a phone.
+
+## The commissioner's list and the graduation rule (Dec 23, 2026; staging)
+
+`DP.commishWeek(DP.commishChecks())` (pages-season.js) is the list on top of Commissioner Checks; `tools/test/commish_check.js` makes every
+kind of line happen. The graduation rule ("on the active roster when he graduates, or promoted since: he can't go back down") needs to know
+where a prospect was on a given day: the nightly sync keeps `raw/<season>/fantrax/minors_slots.json` (`note_slots()` in tools/fantrax_api.py: a
+new entry when an MNR player's team or slot changes), and `graduates()` in the build puts `DP.league.grads` = {id: [day he graduated, slot then,
+1 if he has been up since, day he was first seen back in the minors]} next to it. `python tools/research/slot_history.py` rebuilds the file
+from the snapshots in git's history (full clone, about a minute): **run it once on `main` when this goes live**, so the days in between
+aren't missing. On December 23 all 19 graduates were fine.
+
+## On paper (Dec 23, 2026; staging)
+
+`assets/js/print.js` listens for the browser's beforeprint and afterprint: it switches to the light look, puts one line on top (page, team, day printed, date
+of the data) and writes each dropdown's chosen value as text; the "On paper" block at the end of `assets/app.css` hides what only a screen
+needs. Something that shouldn't print gets the class `noprint`. `tools/test/print_check.js` prints seven pages and reads them back.

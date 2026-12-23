@@ -98,6 +98,7 @@
     copy: 'M8.5 8.5h11v11h-11zM15.5 8.5v-4h-11v11h4',
     image: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9h.01',
     link: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7L12 17',
+    print: 'M7 8.5V4h10v4.5M7 17H4.5V8.5h15V17H17M7 13.5h10V20H7z',
     refresh: 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3l2.2 2.2M19.5 4.5v4.4H15',
     phone: 'M7 3h10v18H7zM11 18h2',
     mail: 'M3.5 5.5h17v13h-17zM3.5 7l8.5 6.5L20.5 7',
@@ -540,7 +541,11 @@
     bg.classList.remove('open'); document.body.style.overflow = '';
     setInert(false);
     ui.tipHide();
-    try { if (was && keepHistory !== true && history.state && history.state.dpModal) { ui.selfBack = Date.now(); history.back(); } } catch (e) { /* ignore */ }   // ui.selfBack: app.js knows this Back was ours
+    // the dialog's own history entry is stepped back over once whatever closed it is done: if that opened a page or another
+    // dialog, the step isn't taken at all (it would undo it; app.js steps over the leftover entry when the reader goes Back)
+    if (was && keepHistory !== true) setTimeout(function () {
+      try { if (history.state && history.state.dpModal && !bg.classList.contains('open')) { ui.selfBack = Date.now(); history.back(); } } catch (e) { /* ignore */ }   // ui.selfBack: app.js knows this Back was ours
+    }, 0);
     if (!was) return;
     var op = opener, mk = openMark; opener = openMark = null;
     // after the click handler that closed it has redrawn the page (most do)

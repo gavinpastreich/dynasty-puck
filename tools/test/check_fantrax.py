@@ -620,5 +620,34 @@ try:
 finally:
     BD.RAW = _raw
 
+# ---- the graduation rule: where a prospect was when he passed the career-games line, and since
+_slots = {}
+_snap = lambda when, slot, gm="A", ct="MNR": {"fetched": when + "T05:00:00+00:00", "rosters": {"p1": {"gm": gm, "slot": slot, "ct": ct}}}  # noqa: E731
+ok(FX.note_slots(_snap("2026-10-01", "M"), _slots) and not FX.note_slots(_snap("2026-10-02", "M"), _slots), "slots: a new entry only when something changed")
+ok(FX.note_slots(_snap("2026-10-09", "A"), _slots) and FX.note_slots(_snap("2026-10-20", "A", "B"), _slots) and [e[1:] for e in _slots["p1"]] == [["A", "M"], ["A", "A"], ["B", "A"]], "slots: a call-up and a trade are both kept")
+ok(not FX.note_slots(_snap("2026-10-21", "A", ct="FA"), _slots), "slots: only MNR players")
+_gl, _tmp = BD.GL_DIR, tempfile.mkdtemp()
+try:
+    BD.GL_DIR = _tmp
+    for d in ("2026-10-05", "2026-10-07", "2026-10-10", "2026-10-12"):
+        open(os.path.join(_tmp, d + ".json"), "w").write('{"s": {"99": ["TOR"]}, "g": {}}')
+    _e = lambda *x: [[d + "T05:00:00+00:00", "A", s] for d, s in x]  # noqa: E731
+    for say, cgp, ytd, log_, want in (
+            ("up when he graduated, still up", 85, 4, _e(("2026-10-01", "A")), ["2026-10-10", "A", 1, None]),
+            ("up when he graduated, sent down since", 85, 4, _e(("2026-10-01", "A"), ("2026-10-11", "M")), ["2026-10-10", "A", 1, "2026-10-11"]),
+            ("sent down the day before he graduated", 85, 4, _e(("2026-10-01", "A"), ("2026-10-09", "M")), ["2026-10-10", "M", 0, None]),
+            ("in the minors all along", 85, 4, _e(("2026-10-01", "M")), ["2026-10-10", "M", 0, None]),
+            ("promoted after graduating, then sent back", 85, 4, _e(("2026-10-01", "M"), ("2026-10-13", "R"), ("2026-10-20", "M")), ["2026-10-10", "M", 1, "2026-10-20"]),
+            ("on IR and back up", 85, 4, _e(("2026-10-01", "A"), ("2026-10-12", "IR"), ("2026-10-20", "A")), ["2026-10-10", "A", 1, None]),
+            ("IR and then the minors", 85, 4, _e(("2026-10-01", "A"), ("2026-10-12", "IR"), ("2026-10-20", "M")), ["2026-10-10", "A", 1, "2026-10-20"]),
+            ("graduated last night, before the logs", 84, 5, _e(("2026-10-01", "R")), ["2026-10-14", "R", 1, None]),
+            ("over the line before the season", 90, 4, _e(("2026-09-26", "A"), ("2026-10-02", "M")), [None, "A", 1, "2026-10-02"])):
+        got = BD.graduates({"*p1*": {"n": "P", "gm": "A", "ct": "MNR", "pos": "F", "nhl": 99, "cgp": cgp, "ytd": [ytd], "fs": "A"}}, {"p1": log_}, "2026-10-14")
+        ok(got == {"*p1*": want}, f"graduates: {say}: {got}")
+    ok(BD.graduates({"*p1*": {"n": "P", "gm": "A", "ct": "MNR", "pos": "F", "nhl": 99, "cgp": 83, "ytd": [4]}}, {}, "2026-10-14") == {}, "graduates: one game short is not a graduate")
+    ok(list(BD.graduates({"*p1*": {"n": "P", "gm": "A", "ct": "MNR", "pos": "G", "nhl": 99, "cgp": 42, "ytd": [4]}}, {}, "2026-10-14")) == ["*p1*"], "graduates: a goalie at 42")
+finally:
+    BD.GL_DIR = _gl
+
 print(f"{n - fails}/{n} checks passed")
 sys.exit(1 if fails else 0)
