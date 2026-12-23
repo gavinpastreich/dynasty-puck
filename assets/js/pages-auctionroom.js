@@ -875,6 +875,7 @@
     var c = AU.conn, v = AU.v, S = AU.state(), now = AU.now(), me = AU.me(), h = '';
     if (!c || (c.mode === 'server' && !c.token)) {
       if (AU.err) return '<div class="callout warn"><b>' + esc(AU.err.replace(/\.$/, '')) + '.</b> <a href="#/auction-setup">Sign in</a></div>';
+      if (/^#\/auction-setup/.test(location.hash)) return '';   // that page is where it would send you
       return '<div class="callout">You\'re not in an auction yet. <a href="#/auction-setup">Sign in with your team\'s password</a>, or <a href="#/auction-setup">try the practice room</a> (bots, on this device only).</div>';
     }
     var dot = { live: ['good', 'Live'], polling: ['good', 'Connected (checking every few seconds)'], connecting: ['warn', 'Connecting…'], reconnecting: ['warn', 'Reconnecting… (bids you made are safe on the server)'], down: ['bad', AU.err || 'Can\'t reach the server'], practice: ['info', 'Practice room: on this device only, bots bid against you'], out: ['bad', 'Signed out'] }[AU.live] || ['warn', AU.live];
@@ -1177,7 +1178,7 @@
     if (mx && mx <= myTop) mx = 0;
     var h = '<div class="aur-lot' + (lead ? ' lead' : mx ? ' watch' : '') + '" style="--tc:' + esc((T(L.by) || {}).color || '#666') + '">';
     h += '<div class="aur-lh"><div class="aur-pn">' + (me ? star(L.pid, p.n) : '') + pl(L.pid, p.n) + ' <span class="faint small">' + pline(L.pid) + '</span>' + (htd ? ' <span class="badge" title="Hometown discount: ' + esc(tname(htd)) + ' pays ' + (100 - set.htdPct) + '% of its winning bid (the bid still sets the years)">🏠 ' + esc((T(htd) || {}).abbr || htd) + '</span>' : '') + '</div>' +
-      '<div class="aur-clkw">' + (closed ? '<span class="aur-clk now">closing…</span>' : clk(L.ends, v.paused || v.status !== 'live', night && A.wakeAt(set, now))) + '<div class="faint small">' + (v.paused ? '' : 'closes ' + esc(clock(L.ends))) + '</div></div></div>';
+      '<div class="aur-clkw">' + (closed ? '<span class="aur-clk now">closing…</span>' : clk(L.ends, v.paused || v.status !== 'live', night && A.wakeAt(set, now))) + '<div class="faint small">' + (v.paused ? (L.ends > v.paused.at ? left(A.awakeBetween(set, v.paused.at, L.ends)) + ' to go' : '') : 'closes ' + esc(clock(L.ends))) + '</div></div></div>';
     h += '<div class="aur-lb"><div><div class="aur-bid">' + fm(L.bid) + '</div><div class="small">' + (lead ? '<span class="good"><b>✓ You lead</b></span>' : chip(L.by)) + '</div></div>' +
       '<div class="small aur-terms">' + years(term) + ' · through ' + esc(A.thru(S, term)) + (htd && htd === L.by && pay !== L.bid ? '<br>pays ' + fm(pay) + ' (hometown)' : '') + '<br><span class="faint">HQ estimate ' + (p.v ? fm(p.v) : '–') + '</span></div></div>';
     if (me && v.status === 'live' && !closed) {
@@ -2350,17 +2351,21 @@
           if (c.me && c.me.c && !c.me.t) h += '<p class="small muted">Managing a team too? Sign out and sign in as your team, then unlock the commissioner tools with your commissioner password on the <a href="#/auction-admin">Commissioner</a> page: one sign-in does both.</p>';
           paint(box, h); return;
         }
-        h += '<form id="aur-cf" class="aur-form"><label>Auction server address <input type="url" id="aur-url" value="' + esc(url0) + '" placeholder="https://auction.example.com" autocomplete="url"></label><p><button class="btn">Check</button></p></form>';
+        // the address is only for someone without the commissioner's link: found (or being looked up from the link), it's folded away below
+        var addr = '<form id="aur-cf" class="aur-form"><label>Auction server address <input type="url" id="aur-url" value="' + esc(url0) + '" placeholder="https://auction.example.com" autocomplete="url"></label><p><button class="btn">Check</button></p></form>';
+        var known = url0 && (hello ? hello.ok : hsh.q.server);
+        if (!known) h += addr; else if (!hello) h += '<p class="small muted">Finding the auction…</p>';
         if (hello && hello.ok) {
           if (!hello.setup) h += '<p class="callout">This server has no auction set up yet. The commissioner sets it up below.</p>';
           else h += (hsh.q.server && lastIn && lastIn !== url0 ? '<p class="callout warn">This link is for a different server than the one this device used before (' + esc(lastIn) + '). Type your password only if the commissioner said the auction moved.</p>' : '') + '<p class="small muted">' + esc(hello.name) + ' · ' + esc({ setup: 'not open yet', live: 'open', done: 'over' }[hello.status] || hello.status) + '</p><form id="aur-lf2" class="aur-form"><label>Team <select id="aur-lt"><option value="">Pick your team</option>' + hello.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === (hsh.q.team || DP.state.team) ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '<option value="*commish*">Commissioner (no team)</option></select></label><label>Password <input type="password" id="aur-lp" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></label><p><button class="btn primary">Sign in</button></p></form>';
         } else if (hello) h += '<p class="callout bad">' + esc(hello.err || 'That isn\'t an auction server') + '</p>';
         if (AU.err && AU.live === 'out') h += '<p class="small warn">' + esc(AU.err) + '.</p>';
+        if (known) h += '<details class="small u-mts"><summary class="muted">Server: ' + esc(url0.replace(/^https?:\/\//, '')) + '. Use another one</summary>' + addr + '</details>';
         paint(box, h);
       }
       function drawPractice() {
         var c = AU.conn, P = AU.P || U.store.get(PK, null), h = '<h2>Practice room</h2><p class="small muted">The same rules and screens, on this device, with 13 bot teams bidding against you. Clocks are short (2 minutes, 30 seconds after a bid) and there\'s no overnight pause. Nothing is shared.</p>';
-        h += '<form id="aur-pf" class="aur-form"><label>Play as <select id="aur-pt">' + U.teamOptions(DP.state.team || DP.meta.gms[0].code) + '</select></label><label><input type="checkbox" id="aur-pcalls"> Make my contract calls first (keep or let go), then open it</label><label><input type="checkbox" id="aur-pall"> Every unowned NHL player in the pool (bigger)</label><p class="controls"><button class="btn">' + (P ? 'Start a new practice auction' : 'Start a practice auction') + '</button>' + (P ? (c && c.mode === 'practice' ? '<a class="btn primary" href="#/auction-room">Back to it</a>' : '<button type="button" class="btn primary" data-si="resume">Go back to the practice auction</button>') : '') + '</p></form>';
+        h += '<form id="aur-pf" class="aur-form"><label>Play as <select id="aur-pt">' + DP.meta.gms.map(function (g) { return '<option value="' + esc(g.code) + '"' + (g.code === (DP.state.team || DP.meta.gms[0].code) ? ' selected' : '') + '>' + esc(U.teamName(g.code)) + '</option>'; }).join('') + '</select></label><label><input type="checkbox" id="aur-pcalls"> Make my contract calls first (keep or let go), then open it</label><label><input type="checkbox" id="aur-pall"> Every unowned NHL player in the pool (bigger)</label><p class="controls"><button class="btn">' + (P ? 'Start a new practice auction' : 'Start a practice auction') + '</button>' + (P ? (c && c.mode === 'practice' ? '<a class="btn primary" href="#/auction-room">Back to it</a>' : '<button type="button" class="btn primary" data-si="resume">Go back to the practice auction</button>') : '') + '</p></form>';
         paint(U.qs('#aur-pr0', el), h);
       }
       function drawNew() {

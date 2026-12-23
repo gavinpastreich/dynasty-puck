@@ -2242,8 +2242,42 @@ as the larger of the old base and the ELC-menu price; Drew Doughty's $0.90M BID 
 - `landing_age()` in the build: from the day before the tournament to three days after it (`wjc_window()`, from
   tools/research/wjc.json), a player born in the eligible years whose page is on file is read again after 0.9 days instead
   of 7 (14 for draft picks), so the lines are a night old at most.
+- **The card at the top of the World Juniors page** (assets/js/pages-wjcday.js, `DP.wjcDay` / `DP.wjcCard`), from the
+  nightly's day-by-day log (`data/wjclog.js`, tools/research/wjc_log.py). Nothing before the first game starts; until the first lines are in,
+  today's games. Then the newest day with lines ("Yesterday at the World Juniors"; the weekday's name after a day off or
+  a failed night, with which day's lines are still missing): yours, the best six skaters and two goalies of the other
+  teams, three unowned players, the rest folded away, and today's games (by the schedule and the clock: no scores). An
+  older day can be picked. 3.5 hours after the final starts it becomes a table by fantasy team. Copy as text and the
+  picture show the whole league, not "yours first". Plus-minus is in the tooltip (the league doesn't use it).
+- The line in "What needs me today" is `DP.wjcTodo`, with `DP.wjcNews` in front once there are lines from yesterday (or
+  today); the file is only loaded from the first game to two days after the final, and the card is drawn again when it's in.
+- Playoff games show their countries once `"a"` and `"b"` are filled in in wjc.json (docs/COMMISSIONER.md).
+- Test: `tools/test/wjcday_check.js` (browser, about a minute): eleven made-up tournament days with the clock moved, from
+  `tools/test/wjc_fake.py`, which runs the real publisher on invented games.
 - World Juniors page: `DP.wjcLine(p)` -> the "At the tournament" column and card (skaters GP · G-A-P, goalies GP, W, SV%,
   GAA). Nothing shows before the first games.
+
+### Night by night (2026-12-23)
+- `tools/research/wjc_log.py`, nightly right after the build: the pages above only hold a running total, so it files each
+  night's totals (raw/<season>/wjc/<date>.json, one file per day with games) and publishes the change between them,
+  `data/wjclog.js` (`DP.wjcLog`; every field is in the script's header). No requests of its own: it reads the pages the
+  build has just fetched. Skaters: GP, G, A, points, PIM, +/-; goalies: GP, W, L, goals against, shots against, shutouts, minutes.
+- It runs from the day before the tournament to three days after it, from the dates and the schedule in wjc.json (start
+  times are Eastern); on any other day it says so and stops.
+- **Which day.** A reading belongs to the last day whose first game had started. The two scheduled runs (12:17 and 5:17
+  AM Eastern, often later) file yesterday's games; one in the evening files today's so far (`full: false`) and the next
+  one replaces it. On a day without games, and after the final, a reading replaces the last game day's file.
+- **What can go wrong**, all in `tools/test/check_wjclog.py`: a missed night (the next change covers both days, `from`; a
+  player whose country played on one of them gets that date, `on`), a page that couldn't be read, a line that comes in a
+  day late (the schedule gives it its date back), a correction with or without a new game (`fix`, `x`), a second run on
+  one day, a broken file. Playoff games have no countries in wjc.json until someone adds `"a"` and `"b"`; until then a
+  change over two playoff days can't be given one date.
+- The first night needs nothing before it: the "WJC-20" line of the season is this tournament's, so with no earlier
+  reading the whole line is the change (also when the log starts late: then `from` is opening day).
+- How fresh the pages are: a Hungarian player's page read on December 11 at 00:54 UTC had his Division I A games of
+  December 6, 7 and 9, so they are updated during a tournament, within a day and a half of a game. Whether last night's
+  late games are in by the morning run isn't known yet; that is what the late-line handling is for.
+- The data gate has it as a group of its own ("World Juniors nights").
 
 
 ## Fourth usability pass on the HQ (2026-12-18)
