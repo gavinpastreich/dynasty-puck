@@ -2,7 +2,7 @@
 # Puts the auction server on a fresh Ubuntu (22.04 or later) or Debian (12 or later) machine, with HTTPS.
 # docs/AUCTION_ROOM.md, "Hosting". On the machine, as root (or with sudo):
 #
-#   curl -fsSLO https://raw.githubusercontent.com/gavinpastreich/dynasty-puck/main/tools/auction-server/deploy/setup-vps.sh
+#   curl -fsSLO https://raw.githubusercontent.com/gavinpastreich/dynasty-puck/claude/happy-lamport-cxojhx/tools/auction-server/deploy/setup-vps.sh
 #   less setup-vps.sh                    (read it first)
 #   sudo bash setup-vps.sh auction.example.com
 #
@@ -121,8 +121,10 @@ fi
 say "Done"
 KEY="$(docker compose logs auction 2>/dev/null | grep -o 'SETUP KEY: [^ ]*' | tail -1 | cut -d' ' -f3 || true)"
 if [ -n "$KEY" ]; then
+  ROOM="$(grep '^AUCTION_SITE_URL=' "$D/.env" | tail -1 | cut -d= -f2- || true)"; ROOM="${ROOM:-https://gavinpastreich.github.io/dynasty-puck/}"
   echo "  SETUP KEY: $KEY"
-  echo "  On the site: Auction room -> Set up, server address https://$DOMAIN, then this key."
+  echo "  Now open this link (only you: it holds the setup key), check the settings and press \"Create the auction\":"
+  echo "  ${ROOM%/}/#/auction-setup?server=https%3A%2F%2F$DOMAIN&key=$KEY"
 else
   echo "  The auction is already set up (no setup key printed). Status: https://$DOMAIN/api/status"
 fi
