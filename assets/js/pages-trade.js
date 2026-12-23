@@ -460,7 +460,7 @@
         // first look: the best player a package of two of my assets could match (the league's very best never is)
         var reach = (E.sum(mine.slice(0, 2).map(function (p) { return Math.max(0, E.dvWith(p, L)); })) || 1) * 1.2;
         var y = target && target.gm !== me ? target : last && last.gm && last.gm !== me ? last : others.find(function (p) { return E.dvWith(p, L) <= reach; }) || others[0];
-        h += '<div class="controls"><label>Target <select id="f-p">' + others.slice(0, 400).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p === y ? ' selected' : '') + '>' + esc(p.n + ' (' + p.gm + ') · value ' + U.fmt(E.dvWith(p, L), 1)) + '</option>'; }).join('') + '</select></label></div><div id="f-out"><p class="muted">Building packages…</p></div>';
+        h += '<div class="controls"><label>Target <select id="f-p">' + others.slice(0, 400).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p === y ? ' selected' : '') + '>' + esc(p.n + ' (' + U.teamName(p.gm) + ') · value ' + U.fmt(E.dvWith(p, L), 1)) + '</option>'; }).join('') + '</select></label></div><div id="f-out"><p class="muted">Building packages…</p></div>';
         el.innerHTML = h;
         setTimeout(function () { get(U.qs('#f-out', el), y, me, L, punt); }, 30);
       }
