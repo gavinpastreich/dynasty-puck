@@ -8,6 +8,8 @@ not changed.** All of the suggestions are now built on staging so you can try th
   most of the year the menu has 47.
 - **Old links would still open the right page.**
 
+Pictures of today's site and the new one next to each other: docs/BEFORE_AND_AFTER.pdf.
+
 **The five biggest changes**
 
 1. **One home for the playoff chances.** All 14 teams' chances are in a table on six pages: Dashboard, Standings, Playoff
