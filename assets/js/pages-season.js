@@ -341,12 +341,15 @@
     var any = sim.filter(function (r) { return r.stakes; })[0]; if (!any) return null;
     var key = week && any.stakesNext && week === any.stakesNext.wk + 1 ? 'stakesNext' : 'stakes';
     if (week && week !== any[key].wk + 1) return null;
-    var n = any[key].wk + 1, sc = DP.league.score, live = sc && sc.week === n && !sc.final && sc.teams && DP.liveOdds;
+    var n = any[key].wk + 1, sc = DP.league.score, live = sc && sc.week === n && sc.teams && DP.liveOdds;   // a week that is over counts too, until the standings have it: its odds are its result
     var side = function (t, o, k) {
       var x = by[t][key]; if (!x) return null;
       // the plain chance to win, as Live and the Dashboard show it (a tie is neither; fourth HQ usability test)
       var pw = live && o ? (k === 0 ? o.win : o.loss) : x.pW;
-      return { t: t, pw: pw, po: by[t].po, poLive: live && o ? DP.liveMix(x, by[t].po, pw, k === 0 ? o.loss : o.win, o.tie) : null, poW: x.poW, poL: x.poL, sw: x.poW - x.poL, chW: x.chW, chL: x.chL };
+      // winning never costs a team: where the few seasons behind an odds make a loss look better than a win (title odds of 16.5% and
+      // 17.1%), both get their average, and the page shows no difference
+      var pair = function (w, l) { var a = x.pW, b = typeof x.pL === 'number' ? x.pL : 1 - x.pW, m = (a * w + b * l) / ((a + b) || 1); return w >= l ? [w, l] : [m, m]; }, P = pair(x.poW, x.poL), C = pair(x.chW, x.chL);
+      return { t: t, pw: pw, po: by[t].po, poLive: live && o ? DP.liveMix(x, by[t].po, pw, k === 0 ? o.loss : o.win, o.tie) : null, poW: P[0], poL: P[1], sw: P[0] - P[1], chW: C[0], chL: C[1] };
     };
     var games = DP.meta.h2h.filter(function (m) { return m[0] === n; }).map(function (m) {
       var o = live ? DP.liveOdds(m[1], m[2]) : null, A = side(m[1], o, 0), B = side(m[2], o, 1);
@@ -356,8 +359,8 @@
       return { a: A, b: B, tie: tie, stake: Math.abs(A.sw) + Math.abs(B.sw) + 3 * (Math.abs(A.chW - A.chL) + Math.abs(B.chW - B.chL)), open: 4 * ah * (1 - ah) };
     }).filter(Boolean);
     games.forEach(function (g) { g.sw = g.stake * Math.max(0, Math.min(1, g.open)); });
-    games.sort(function (x, y) { return y.sw - x.sw; });
-    return { n: n, live: !!live, games: games };
+    games.sort(function (x, y) { return y.sw - x.sw || y.stake - x.stake; });
+    return { n: n, live: !!live, final: !!(live && sc.final), games: games };
   };
   // Playoff odds with the week in progress read from its live score. The season sim plays that week out from its
   // whole-week projection (the nightly one, not the score so far), so mid-week its odds miss how the matchup stands (seventh HQ usability test: the Hub said 36%
@@ -403,14 +406,15 @@
   DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Preview. Opponent Scouting and Pickups pit your lineup against the one they have set in Fantrax.';
   DP.midWeekNote = function () {
     var E = DP.E, sc = DP.league.score, act = E.actual();
-    if (!sc || sc.final || !sc.teams || !act || sc.week !== act.done + 1) return '';
+    if (!sc || !sc.teams || !act || sc.week !== act.done + 1) return '';
+    if (sc.final) return 'Week ' + sc.week + ' is over but not in the standings yet: these odds still play it from last night\'s projection. This week\'s stakes on the Playoff Picture also shows each team\'s odds with its result.';
     return 'Week ' + sc.week + ' is in progress: these odds play the whole week from last night\'s projection, not the score so far. This week\'s stakes on the Playoff Picture also shows each team\'s odds with the live score.';
   };
   // one team's playoff odds with its live matchup: {po, live, pw, wk} or null (no week in progress / no live odds yet)
   DP.poLive = function (t, sim) {
     var E = DP.E, sc = DP.league.score; sim = sim || (E._bsim && E._bsim.v === E.version ? E._bsim.res : null);
     var r = sim && sim.filter(function (x) { return x.t === t; })[0], x = r && r.stakes;
-    if (!x || !sc || sc.week !== x.wk + 1 || sc.final || !sc.teams || !DP.liveOdds) return null;
+    if (!x || !sc || sc.week !== x.wk + 1 || !sc.teams || !DP.liveOdds) return null;
     var m = DP.meta.h2h.filter(function (g) { return g[0] === sc.week && (g[1] === t || g[2] === t); })[0], o = m && DP.liveOdds(m[1], m[2]);
     if (!o) return null;
     var a = m[1] === t, pw = a ? o.win : o.loss, pl = a ? o.loss : o.win, live = DP.liveMix(x, r.po, pw, pl, o.tie);
@@ -504,7 +508,7 @@
         U.qs('#po-br', el).innerHTML = b;
         var ST = DP.stakes(sim), sb = U.qs('#po-stakes', el);
         if (sb) sb.innerHTML = !ST || !ST.games.length ? '<p class="small muted">No regular-season week left to decide.</p>' :
-          '<p class="small">Week ' + ST.n + (ST.live ? ' (in progress: chances to win are the live odds)' : '') + '.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Matchup</th><th>Team</th><th class="num">Chance to win</th><th class="num">Playoffs now</th><th class="num" title="Playoff odds if they win the week / if they lose it">If win / lose</th><th class="num">Swing</th><th class="num">Title win / lose</th></tr></thead><tbody>' +
+          '<p class="small">Week ' + ST.n + (ST.final ? ' (over, not in the standings yet: chances to win are its results)' : ST.live ? ' (in progress: chances to win are the live odds)' : '') + '.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Matchup</th><th>Team</th><th class="num">Chance to win</th><th class="num">Playoffs now</th><th class="num" title="Playoff odds if they win the week / if they lose it">If win / lose</th><th class="num">Swing</th><th class="num">Title win / lose</th></tr></thead><tbody>' +
           ST.games.map(function (g, i) {
             return [g.a, g.b].map(function (x, k) {
               return '<tr class="' + (x.t === me ? 'mine' : '') + '">' + (k ? '' : '<td rowspan="2" class="small">' + (i === 0 ? '<span class="badge warn">Matchup of the week</span>' : '#' + (i + 1)) + (g.tie >= 0.005 ? '<div class="faint">tie ' + U.pct(g.tie) + '</div>' : '') + '</td>') + '<td>' + U.teamChip(x.t, { link: 1 }) + '</td><td class="num">' + U.pct(x.pw) + '</td><td class="num">' + DP.poPct(x.po) + (typeof x.poLive === 'number' ? '<br><span class="small" title="With the week\'s live score: the odds if they win, tie or lose it, weighted by the live chances">' + DP.poPct(x.poLive) + ' live</span>' : '') + '</td><td class="num nowrap"><span class="good">' + DP.poPct(x.poW) + '</span> / <span class="bad">' + DP.poPct(x.poL) + '</span></td><td class="num"><b>' + (x.sw >= 0.005 ? '±' + U.fmt(x.sw * 100, 0) : '0') + '</b></td><td class="num small">' + (x.chW + x.chL > 0.002 ? DP.poPct(x.chW, 1) + ' / ' + DP.poPct(x.chL, 1) : '–') + '</td></tr>';

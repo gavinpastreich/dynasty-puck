@@ -51,7 +51,7 @@
         var sc = DP.league.score;
         if (p) { cell.s = p.s; cell.res = p.s.W > p.s.L ? 'W' : p.s.W < p.s.L ? 'L' : 'T'; }
         else if (sc && sc.week === n && sc.teams && DP.liveOdds) {   // the week being played: the live score, from the Live Scoreboard
-          var od = DP.liveOdds(m[1], m[2]), ls = od ? E.liveScore(od) : null;
+          var od = DP.liveOdds(m[1], m[2]), ls = od ? DP.scoreNow(m[1], m[2], od) : null;
           if (ls) { var mine = t === m[1]; cell.live = { W: mine ? ls[0] : ls[1], L: mine ? ls[1] : ls[0], p: od.final ? null : (mine ? od.win : od.loss) }; }
         }
         else if (n - 1 >= from && E.baseline[t] && E.baseline[t][n - 1]) {

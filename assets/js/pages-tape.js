@@ -56,12 +56,13 @@
   DP.tapeMeetings = function (a, b) {
     var E = DP.E, act = E.actual(), done = act ? act.done : 0, H = DP.allPlayH2H ? DP.allPlayH2H() : null;
     var real = H ? H.real.filter(function (g) { return (g.a === a && g.b === b) || (g.a === b && g.b === a); }).map(function (g) { return { n: g.n, s: g.a === a ? g.sa : g.sb }; }) : [];
-    var next = DP.meta.h2h.filter(function (m) { return m[0] > done && ((m[1] === a && m[2] === b) || (m[1] === b && m[2] === a)); }).map(function (m) { return m[0]; });
+    var next = DP.meta.h2h.filter(function (m) { return m[0] > done && !real.some(function (g) { return g.n === m[0]; }) && ((m[1] === a && m[2] === b) || (m[1] === b && m[2] === a)); }).map(function (m) { return m[0]; });
     var sim = null, sc = DP.league.score;
-    if (next.length && sc && sc.teams && sc.week === next[0] && !sc.final && DP.liveOdds) {
-      // the week being played: odds from the score so far (as on the Live page), not the pre-week projection (seventh data audit)
+    if (next.length && sc && sc.teams && sc.week === next[0] && DP.liveOdds) {
+      // the week being played: odds from the score so far (as on the Live page), not the pre-week projection (seventh data
+      // audit); one that is over, until the standings have it, by its result (it read "Next meeting" with the old odds)
       var o = DP.liveOdds(a, b);
-      if (o) sim = { n: next[0], live: 1, win: o.win, loss: o.loss, tie: o.tie, ls: E.liveScore(o) };
+      if (o) sim = { n: next[0], live: 1, over: !!sc.final, win: o.win, loss: o.loss, tie: o.tie, ls: DP.scoreNow(a, b, o) };
     }
     if (next.length && !sim) {
       var wi = next[0] - 1, s = DP.bestOdds(wi, a), pr = E.matchupProbs(E.baseline[a][wi], E.baseline[b][wi]);
@@ -103,9 +104,9 @@
       if (M.real.length) h += '<ul class="list-plain">' + M.real.map(function (g) { var res = g.s.W > g.s.L ? 'W' : g.s.W < g.s.L ? 'L' : 'T'; return '<li><span class="wkchip ' + res + '"><span class="wk">W' + g.n + '</span><b>' + res + '</b> <span class="num">' + g.s.W + '-' + g.s.L + '-' + g.s.T + '</span></span> <span class="small muted">' + esc(U.poss(U.teamName(a))) + ' result</span></li>'; }).join('') + '</ul>';
       else h += '<p class="small muted">They haven\'t met yet this season.</p>';
       if (M.all && M.weeks) h += '<p class="small">All-play, every week played (' + M.weeks + '): <b>' + esc(U.teamName(a)) + ' ' + M.all.W + '-' + M.all.L + '-' + M.all.T + '</b> in categories, ' + M.all.wk[0] + '-' + M.all.wk[1] + '-' + M.all.wk[2] + ' in weeks. <a href="#/rivals">Rivalries</a></p>';
-      if (M.sim) h += '<div class="tp-sim"><div class="small muted">' + (M.sim.live ? 'This week, being played: Week ' : 'Next meeting: Week ') + M.sim.n + (M.next.length > 1 ? ' (then ' + M.next.slice(1).map(function (n) { return 'W' + n; }).join(', ') + ')' : '') + '</div>' +
+      if (M.sim) h += '<div class="tp-sim"><div class="small muted">' + (M.sim.over ? 'Just played, not in the standings yet: Week ' : M.sim.live ? 'This week, being played: Week ' : 'Next meeting: Week ') + M.sim.n + (M.next.length > 1 ? ' (then ' + M.next.slice(1).map(function (n) { return 'W' + n; }).join(', ') + ')' : '') + '</div>' +
         '<div class="tp-odds"><span style="width:' + (M.sim.win * 100).toFixed(1) + '%;background:' + U.teamColor(a) + '"></span><span style="width:' + (M.sim.tie * 100).toFixed(1) + '%" class="tie"></span><span style="width:' + (M.sim.loss * 100).toFixed(1) + '%;background:' + U.teamColor(b) + '"></span></div>' +
-        '<div class="small"><b>' + U.pct(M.sim.win, 0) + '</b> ' + esc(U.teamName(a)) + ' · ' + U.pct(M.sim.tie, 0) + ' tie · <b>' + U.pct(M.sim.loss, 0) + '</b> ' + esc(U.teamName(b)) + ' <span class="muted">' + (M.sim.live ? '(score at the last update ' + M.sim.ls[0] + '-' + M.sim.ls[1] + '-' + M.sim.ls[2] + ', rest of the week simulated as on the <a href="#/live">Live page</a>)' : '(projected lineups, 3,000 simulated weeks, as on the Weekly Preview)') + '</span></div></div>';
+        '<div class="small"><b>' + U.pct(M.sim.win, 0) + '</b> ' + esc(U.teamName(a)) + ' · ' + U.pct(M.sim.tie, 0) + ' tie · <b>' + U.pct(M.sim.loss, 0) + '</b> ' + esc(U.teamName(b)) + ' <span class="muted">' + (M.sim.over ? '(final score ' + M.sim.ls[0] + '-' + M.sim.ls[1] + '-' + M.sim.ls[2] + ')' : M.sim.live ? '(score at the last update ' + M.sim.ls[0] + '-' + M.sim.ls[1] + '-' + M.sim.ls[2] + ', rest of the week simulated as on the <a href="#/live">Live page</a>)' : '(projected lineups, 3,000 simulated weeks, as on the Weekly Preview)') + '</span></div></div>';
       else h += '<p class="small muted">No more scheduled meetings in the regular season.</p>';
       var fit = E.partnerFit(a, b), cl = function (x) { return x.map(function (y) { return E.CATS[y.c].l; }).join(', '); };
       h += '</div><div class="card"><h2>Trade fit</h2><div class="hint">Categories one side is strong in and the other needs (from the category ranks above).</div>' +
@@ -128,7 +129,7 @@
           var plain = function (v, X) { var d = document.createElement('div'); d.innerHTML = r.f(v, X); return d.textContent; };
           rows.push({ kind: 'text', text: r.l + ':  ' + plain(r.a, A) + (r.win === 'a' ? ' ◀' : '') + '   vs   ' + plain(r.b, B) + (r.win === 'b' ? ' ◀' : '') });
         });
-        if (M.sim) rows.push({ kind: 'text', text: (M.sim.live ? 'This week (Week ' + M.sim.n + ', being played): ' : 'Next meeting (Week ' + M.sim.n + '): ') + U.pct(M.sim.win, 0) + ' / ' + U.pct(M.sim.tie, 0) + ' tie / ' + U.pct(M.sim.loss, 0) + (M.sim.live ? ' (score ' + M.sim.ls.join('-') + ' so far)' : ' (model)'), muted: true });
+        if (M.sim) rows.push({ kind: 'text', text: (M.sim.live ? 'This week (Week ' + M.sim.n + (M.sim.over ? ', final): ' : ', being played): ') : 'Next meeting (Week ' + M.sim.n + '): ') + U.pct(M.sim.win, 0) + ' / ' + U.pct(M.sim.tie, 0) + ' tie / ' + U.pct(M.sim.loss, 0) + (M.sim.live ? ' (score ' + M.sim.ls.join('-') + ' so far)' : ' (model)'), muted: true });
         DP.shareCard({ title: 'Tale of the Tape', sub: U.teamName(a) + ' vs ' + U.teamName(b), accent: U.teamColor(a), rows: rows, foot: ((DP.meta.alerts || {}).siteUrl || '') + U.hash('tape', null, { a: a, b: b }) }, 'dynasty-puck-tape-' + a + '-' + b + '.png');
       });
     }

@@ -595,12 +595,20 @@ if (ST) {
     ok(Math.abs(r.po - (s0.pW * s0.poW + (1 - s0.pW) * s0.poL)) < 0.03, `stakes ${x.t}: playoffs = P(win) x if-win + P(lose) x if-lose`);
   }));
   ok(ST.games.every((g, i) => !i || ST.games[i - 1].sw >= g.sw), 'stakes: sorted by what is riding on it');
+  { const k0 = SIM.find((y) => y.t === ST.games[0].a.t), s0 = k0.stakes, keep = [s0.chW, s0.chL]; s0.chW = 0.10; s0.chL = 0.12; const x = DP.stakes(SIM).games.map((g) => [g.a, g.b]).flat().find((y) => y.t === k0.t); ok(x.chW === x.chL && x.chW > 0.1 && x.chW < 0.12 && ST.games.every((g) => [g.a, g.b].every((y) => y.sw >= 0 && y.chW >= y.chL)), 'stakes: a win is never shown as worth less than a loss'); [s0.chW, s0.chL] = keep; }
   const ST2 = DP.stakes(SIM, ST.n + 1);
   if (ST2) {
     ok(ST2.n === ST.n + 1 && ST2.games.length === DP.meta.h2h.filter((m) => m[0] === ST2.n).length, `stakes: next week (${ST2.n}) too`);
     SIM.forEach((r) => { const x = r.stakesNext; if (x) ok(Math.abs(r.po - (x.pW * x.poW + (1 - x.pW) * x.poL)) < 0.03, `stakes next ${r.t}: playoffs = the win/lose mix`); });
   }
   ok(DP.stakes(SIM, ST.n + 5) === null, 'stakes: weeks the sim did not split come back empty');
+  // Sunday night: the week is over and Fantrax's standings don't have it yet: its result, not the odds from before it
+  const sc0 = DP.league.score, lo0 = DP.liveOdds, ls0 = E.liveScore, m0 = DP.meta.h2h.find((m) => m[0] === ST.n);
+  DP.league.score = { week: ST.n, final: true, teams: {} }; DP.liveOdds = (a, b) => (DP.meta.h2h.some((m) => m[1] === a && m[2] === b) ? { win: 1, loss: 0, tie: 0 } : { win: 0, loss: 1, tie: 0 }); E.liveScore = () => [8, 5, 2];
+  const SF = DP.stakes(SIM), TF = DP.tapeMeetings(m0[1], m0[2]).sim, PL = DP.poLive(m0[1], SIM);
+  ok(SF.final && SF.games.length === ST.games.length && SF.games.every((g) => g.a.pw === 1 && g.b.pw === 0 && g.sw === 0) && SF.games.every((g, i) => !i || SF.games[i - 1].stake >= g.stake), 'stakes: a week that is over shows its results');
+  ok(TF && TF.n === ST.n && TF.over && TF.win === 1 && PL && PL.pw === 1 && /is over but not in the standings yet/.test(DP.midWeekNote()), 'tale of the tape, playoff odds and the note: the same week, by its result');
+  DP.league.score = sc0; DP.liveOdds = lo0; E.liveScore = ls0;
 }
 
 // ---- playoff odds through the season (nightly season sim in the value history)
