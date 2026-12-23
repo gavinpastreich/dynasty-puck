@@ -151,6 +151,6 @@
   }
 
   // the first panel is made ahead of time, unseen: the ranking is worked out and the code is warm before the first tap
-  var warm = function () { if (DP.waitParts && DP.waitParts(['rest'], warm)) return; try { var P = DP.E && DP.E.P, p = P && P.filter(function (q) { return q.gm && q.ytd; })[0]; if (p) document.createElement('div').innerHTML = DP.quickHtml(p).replace(/<img[^>]*>/g, ''); } catch (e) { /* the first tap does it then */ } };
+  var warm = function () { if (DP.waitParts && DP.waitParts(['rest'], warm, true)) return; try { var P = DP.E && DP.E.P, p = P && P.filter(function (q) { return q.gm && q.ytd; })[0]; if (p) document.createElement('div').innerHTML = DP.quickHtml(p).replace(/<img[^>]*>/g, ''); } catch (e) { /* the first tap does it then */ } };
   window.addEventListener('load', function () { setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 4000 }); else warm(); }, 1500); });
 })();

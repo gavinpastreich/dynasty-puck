@@ -2,8 +2,10 @@
 // Does it miss anything of it, at any time of the year?
 //   node tools/test/firstpage_check.js            (about 50 s)      now lock ...  only these days
 // 1. on every kind of day of the season, with and without a team, on a phone and a wide screen: the Dashboard with the later
-//    code held back reads word for word like the whole site's; when it needs that code (the season over) it waits for it
-// 2. what a tap asks for before it has come: a player's name waits and opens with everything; the menu opens a page
+//    code held back reads word for word like the whole site's; when it needs that code (the season over) it waits for it, and
+//    opens without when it can't be had
+// 2. what a tap asks for before it has come: a player's name waits and opens with everything, but not over another page; the
+//    menu opens a page
 // 3. a link to another page fetches that page's code along with the app
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
@@ -26,7 +28,7 @@ const settle = async (p) => { let a = '', k = 0; for (let i = 0; i < 40 && k < 3
   const page = async (S, at, o) => {   // hold: the later code never answers until let go
     const P = await K.open({ url: S.url, at: new Date(at).toISOString(), team: o.team, phone: o.phone, browser, first: 'nothing', wait: 1 }), p = P.page, held = [], asked = []; P.errs.length = 0;
     await P.ctx.addInitScript((k) => { Object.keys(k).forEach((x) => localStorage.setItem(x, k[x])); }, Object.assign({ dp_newlook: '{"done":1}' }, o.kept));
-    await p.route(REST, (r) => { asked.push(1); if (o.hold) held.push(() => r.continue()); else r.continue(); });
+    await p.route(REST, (r) => { asked.push(1); if (o.gone) r.fulfill({ status: 404, body: '' }); else if (o.hold) held.push(() => r.continue()); else r.continue(); });
     await p.goto(S.url + '?2#/' + (o.at || 'home'), { waitUntil: 'commit' });
     const up = await p.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot'), null, { timeout: o.hold && o.short ? 4000 : 20000 }).then(() => true, () => false);
     return { p, up, asked, errs: P.errs, let: () => { o.hold = 0; held.splice(0).forEach((f) => f()); }, close: () => P.ctx.close() };
@@ -53,6 +55,12 @@ const settle = async (p) => { let a = '', k = 0; for (let i = 0; i < 40 && k < 3
     const tap = await tapOn(A.p); await A.p.waitForTimeout(500); const before = await A.p.evaluate(() => document.querySelector('#modal-bg').classList.contains('open')); A.let();
     const B = await page(S, at, { team: 'ROO', phone: true }); await B.p.waitForTimeout(1500); await tapOn(B.p); const [m, m2] = await Promise.all([card(A.p), card(B.p)]); await B.close();
     ok(!before && m === m2 && m.includes(tap.split(' ').pop()) && m.length > 300, 'a tap on a player before it has come: his quick view opens once it is there, complete', [before, tap, m.slice(0, 300), m2.slice(0, 300)]); ok(!A.errs.length, 'no errors', A.errs); await A.close();
+    A = await page(S, at, { hold: 1, team: 'ROO', phone: true }); await tapOn(A.p); await A.p.waitForTimeout(700); const toast = () => A.p.evaluate(() => { const t = document.querySelector('#toast'); return t.style.display === 'block' ? t.textContent : ''; }), told = await toast();
+    await A.p.evaluate(() => { location.hash = '#/standings'; }); A.let(); await A.p.waitForFunction(() => /Standings/.test((document.querySelector('#main h1') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => 0); await A.p.waitForTimeout(500);
+    ok(/still loading/.test(told) && !(await toast()) && await A.p.evaluate(() => /Standings/.test(document.querySelector('#main h1').textContent) && !document.querySelector('#modal-bg').classList.contains('open')), 'a tap that has to wait says so, and opens nothing over the page somebody has gone on to', [told, await toast()]); await A.close();
+    { const who = K.loadData().DP.players.find((x) => x.gm === 'SPG').id, o = { gone: 1, team: 'ROO', phone: true, kept: { dp_visitAt: String(at - 9 * 864e5), dp_deals: JSON.stringify([{ a: 'p:' + who + '>ROO', t: 'ROO,SPG', o: 'SPG', d: K.addDays(M.built.slice(0, 10), -5) }]) } }; A = await page(S, at, o);
+      ok(A.up && /Since your last visit/i.test(await text(A.p)) && !A.errs.length, 'it can\'t be fetched, and a deal is kept: the Dashboard opens all the same', [A.up, (await text(A.p)).slice(0, 120), A.errs]); await tapOn(A.p); await A.p.waitForTimeout(500); const some = await A.p.evaluate(() => document.querySelector('#modal-bg').classList.contains('open') && !DP.formLine);
+      o.gone = 0; await A.p.waitForTimeout(1700); await A.p.evaluate(() => DP.ui.closeModal()); await A.p.waitForTimeout(300); await tapOn(A.p); ok(some && await A.p.waitForFunction(() => !!DP.formLine, null, { timeout: 4000 }).then(() => 1, () => 0) && !A.errs.length, 'a name opens without it too, and the next tap asks for it again', [some, A.asked.length, A.errs]); await A.close(); }
     A = await page(S, at, { hold: 1, team: 'ROO', phone: true }); await A.p.evaluate(() => { location.hash = '#/players'; }); await A.p.waitForTimeout(700); const w = await text(A.p); A.let();
     ok(/^Loading the page/.test(w) && await A.p.waitForFunction(() => /Players/.test((document.querySelector('#main h1') || {}).textContent || '') && document.querySelector('#main table'), null, { timeout: 8000 }).then(() => true, () => false), 'another page says that it is loading, and opens', w.slice(0, 80)); await A.close();
     A = await page(S, at, { team: 'ROO', phone: true, at: 'standings' }); ok(A.up && A.asked.length === 1 && await A.p.evaluate(() => !!document.querySelector('link[rel=preload][as=script][href*="rest.min.js"]')), 'a link to another page: its code comes along with the app, once', A.asked.length); await A.close();

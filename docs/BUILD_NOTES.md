@@ -727,7 +727,10 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   the wire; the app itself is 215 KB). The app fetches it 100 ms after the first page, then `more`. Every route but `home` needs `rest`
   (`partsOf` in app.js); opened on a link to another page, a few lines in the page's head (`early` in bundle_site.py) ask for it along with the app.
   The Dashboard itself waits for it when the season is over, with deals kept, or when a week has ended since the last visit (`homeRest`).
-  What is needed outside pages (a player's card, the quick view) waits with `DP.waitParts(['rest'], fn)`. A new page's file goes between
+  What is needed outside pages (a player's card, the quick view) waits with `DP.waitParts(['rest'], fn)`: it says so after 0.4 s, only the
+  last tap counts and only while its page is open. When the file can't be had, the Dashboard and the quick view open without what needed it,
+  the next tap asks for it again, and other pages say so with Try again. A page waits for all its parts at once (`fetchPart`), and nothing
+  draws it before that (`waits`: newer rosters did, and a link's `at=` was lost). A part asked for twice runs once (`dpRan` in bundle_site.py). A new page's file goes between
   those two comments; what the Dashboard, the top bar or the search needs goes above them. So the big files were cut in two: pages-overview.js
   (Dashboard) and pages-team.js (Team Hub), player.js (a player in short) and player-page.js, pages-season.js (the math) and pages-deadline.js,
   pages-playoffs.js, pages-commish.js. Test: `node tools/test/firstpage_check.js` compares 21 Dashboards on nine days with the whole site's,

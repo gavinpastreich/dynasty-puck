@@ -254,21 +254,33 @@
   'player radar draft mock luck weekly wjc mypage rules data'.split(' ').forEach(function (r) { USES[r] = (USES[r] || []).concat('more'); });
   Object.keys(CODE).forEach(function (k) { CODE[k].pages.forEach(function (r) { if (!DP.pages[r]) DP.pages[r] = { part: k }; }); });
   // when the Dashboard does need it: a deal you keep, the Power Rankings of a week that ended since your last visit, and the
-  // cap room of next season once this one is over
+  // cap room of next season once this one is over. When it can't be had the Dashboard opens without those lines
   function homeRest() {
     var since = U.store.get('visitSince', null), W = DP.E.weeks || [], b = String(DP.meta.built).slice(0, 10), d = since && !isNaN(new Date(since)) ? new Date(since).toISOString().slice(0, 10) : null;
     return DP.E.seasonOver() || !!(DP.deals && DP.deals.list().length) || !!d && W.some(function (w) { return w.end >= d && w.end <= b; });
   }
   function partsOf(route, all) {
-    return [(DP.pages[route] || {}).part, (DP.pages[route] ? route : 'home') !== 'home' || all || CODE.rest && !CODE.rest.here && homeRest() ? 'rest' : null].concat(USES[route] || [], all ? 'more' : [])
+    return [(DP.pages[route] || {}).part, (DP.pages[route] ? route : 'home') !== 'home' || all || DP.partDue('rest') && homeRest() ? 'rest' : null].concat(USES[route] || [], all ? 'more' : [])
       .filter(function (k, i, L) { return k && CODE[k] && !CODE[k].here && L.indexOf(k) === i; });
   }
   DP.partDue = function (k) { return !!(CODE[k] && !CODE[k].here && !CODE[k].lost); };   // still to come (lost: asked for, and it couldn't be fetched)
   // what a click asks for before its parts have come (a second after the first page, at most): false when they're here
-  // (or can't be had: it goes on without), otherwise fn is called again once they are
-  DP.waitParts = function (list, fn) {
-    var due = list.filter(DP.partDue), n = due.length; due.forEach(function (k) { DP.loadPart(k, function () { if (--n === 0) fn(); }); });
-    return due.length > 0;
+  // (or can't be had: it goes on without, and they are asked for again, for the next click), otherwise fn is called again once
+  // they are. On a slow connection it says so, and only the last click counts, while its page is still open: a name tapped on
+  // the Dashboard opened over the page somebody had gone on to. quiet: not a click, so none of that
+  var SOON = 'One moment: the rest of the site is still loading', asked = 0;
+  DP.waitParts = function (list, fn, quiet) {
+    var due = list.filter(DP.partDue), n = due.length, my = quiet ? 0 : ++asked, here = location.hash, mine = function () { return quiet || (my === asked && location.hash === here); };
+    list.forEach(function (k) { if (CODE[k] && CODE[k].lost && Date.now() - CODE[k].lost > 2000) DP.loadPart(k); });
+    if (!n) return false;
+    var say = quiet ? 0 : setTimeout(function () { if (mine()) U.toast(SOON, DP.partWait); }, 400), late, go = function () {
+      clearTimeout(say); clearTimeout(late); var T = U.qs('#toast'), ok = mine(); go = function () {};
+      if (!quiet && T && T.textContent === SOON && my === asked) T.style.display = 'none';
+      if (ok) fn();
+    };
+    due.forEach(function (k) { DP.loadPart(k, function () { if (--n === 0) go(); }); });
+    late = setTimeout(function () { if (!list.some(DP.partDue)) go(); }, Math.max.apply(null, due.map(function (k) { return (CODE[k].busy || 0) + DP.partWait - Date.now(); })) + 50);
+    return true;
   };
   // done(true) once it's there, done(false) when it can't be fetched. Asked for again while it's on its way: one request,
   // unless nothing has been heard for DP.partWait (a dead connection can hang for minutes): then another. Each has an address
@@ -279,35 +291,41 @@
     P.wait = (P.wait || []).concat(done || []); if (P.busy && Date.now() - P.busy < DP.partWait) return;
     var s = document.createElement('script'), end = function (ok) {
       if (P.here || (!ok && s !== P.last)) return;   // (an older request that fails says nothing about the newer one)
-      var w = P.wait; P.wait = []; P.busy = 0; P.here = ok; P.lost = !ok; s.remove(); if (!window.dpAgain) w.forEach(function (f) { f(ok); });
+      var w = P.wait; P.wait = []; P.busy = 0; P.here = ok; P.lost = ok ? 0 : Date.now(); s.remove(); if (!window.dpAgain) w.forEach(function (f) { f(ok); });
     };
     // (dpPart: the rule for a script of the page itself that is gone, in index.html, isn't for this one: it opened the whole
     // site again under "This page couldn't be loaded")
     P.busy = Date.now(); P.last = s; s.dpPart = 1; s.src = P.src + (P.tries ? '&try=' + P.tries : ''); P.tries = (P.tries || 0) + 1;
     s.onload = function () { end(P.pages.every(function (r) { return DP.pages[r] && !DP.pages[r].part; })); }; s.onerror = function () { end(false); };
     document.head.appendChild(s);
+    setTimeout(function () { if (!P.here && s === P.last) P.lost = Date.now(); }, DP.partWait);   // (nothing heard: what can do without it goes on)
   };
-  // the page while its code is on the way: the menu and the tabs are already there, the keyboard waits in the empty page
-  function fetchPart(part, route, k, at, was0) {
-    var again = ui.restore, old = U.qs('#main'), box = old.cloneNode(false), here = location.hash, still = function () { return location.hash === here && document.contains(box); }, t, f = document.activeElement;
+  // the page while its code is on the way: the menu and the tabs are already there, the keyboard waits in the empty page. All its
+  // parts are asked for at once and the page is drawn when they are there: drawn after each, the place a link asked for
+  // (at=...) was looked for on the empty page, and forgotten when the next part took its time
+  var waits = null;   // is the page on screen still waiting? Then nothing draws it before it is there (newer rosters, another team): it lost its place that way
+  function fetchPart(parts, route, k, at, was0) {
+    var again = ui.restore, old = U.qs('#main'), box = old.cloneNode(false), here = location.hash, still = function () { return location.hash === here && document.contains(box); }, t, f = document.activeElement, left = parts.length, off = false, late;
     old.parentNode.replaceChild(box, old); U.page = box; window.scrollTo(0, 0);
     if (current !== null && f && f !== document.body) box.focus({ preventScroll: true });
     if (current !== null) current = '';
     U.qs('#nav').innerHTML = navHtml(route); U.qs('#nav').classList.remove('open'); DP._navCur = route; famTabs(route); tabbar(route);
     t = setTimeout(function () { if (still()) box.innerHTML = '<p class="muted" role="status">Loading the page…</p>'; }, 250);
-    var no = function () {
-      clearTimeout(t); if (!still()) return;
-      box.innerHTML = '<div class="callout warn" role="alert"><b>This page couldn\'t be loaded.</b> ' + (navigator.onLine === false ? 'You\'re offline: it needs the internet the first time.' : 'Check your connection.') + ' <button type="button" class="btn sm" id="part-again">Try again</button></div>';
-      U.qs('#part-again', box).addEventListener('click', function () { fetchPart(part, route, k, at, was0); });
-    }, late = setTimeout(no, DP.partWait);   // (it still opens by itself if the code comes after that)
-    DP.loadPart(part, function (ok) {
-      clearTimeout(t); clearTimeout(late); if (!ok) return no();
-      if (!still()) return;
+    waits = still;
+    var draw = function () {
+      clearTimeout(t); clearTimeout(late); if (!still()) return; waits = null;
       // what a reload, Back or an old address asked for happens now: its tables and its place as they were, and where the page went
       var to = nav.goal; ui.restore = again; try { render(k); } finally { ui.restore = false; }
       if (at) goAt(at); else if (to && to.token === nav.token) goTo(to.y);
       if (was0 && DP.sayMoved) DP.sayMoved(was0, route);
-    });
+    }, no = function () {
+      clearTimeout(t); clearTimeout(late); if (!still()) return; waits = null;
+      if (!partsOf(route, U.parseHash().q.arrange).length) return draw();   // the Dashboard, without the few lines that needed it
+      box.innerHTML = '<div class="callout warn" role="alert"><b>This page couldn\'t be loaded.</b> ' + (navigator.onLine === false ? 'You\'re offline: it needs the internet the first time.' : 'Check your connection.') + ' <button type="button" class="btn sm" id="part-again">Try again</button></div>';
+      U.qs('#part-again', box).addEventListener('click', function () { fetchPart(parts, route, k, at, was0); });
+    };
+    parts.forEach(function (x) { DP.loadPart(x, function (ok) { if (off) return; if (!ok) { off = true; no(); } else if (--left === 0) draw(); }); });
+    if (left && !off) late = setTimeout(no, DP.partWait + 50);   // (it still opens by itself if the code comes after that)
   }
   var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?
   // History entries are numbered (history.state.i) so the app can tell Back / Forward from a new page:
@@ -528,12 +546,13 @@
   }
   DP.goAt = goAt;
   function render(k) {   // k: a kept page to put back
+    if (waits && waits()) return;
     // an address from before a page moved: put the new one in its place (no new history entry, no second draw)
     var h = U.parseHash(), mv = movedTo(h.route, h.q, h.arg), was0 = h.route, at = null;
     if (mv) h = { route: mv[0], q: mv[1] || {}, arg: mv[2] || null };
     if (h.q.at) { at = h.q.at; delete h.q.at; }
     if (mv || at) { try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the page still opens */ } h = U.parseHash(); }
-    var parts = partsOf(h.route, h.q.arrange); if (parts.length) { parts.slice(1).forEach(function (x) { DP.loadPart(x); }); fetchPart(parts[0], h.route, k, at, mv ? was0 : null); return; }
+    var parts = partsOf(h.route, h.q.arrange); if (parts.length) { fetchPart(parts, h.route, k, at, mv ? was0 : null); return; }
     var missing = DP.pages[h.route] ? null : h.route;
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
     // inside the fantasy app (app-…) its own home
@@ -868,7 +887,7 @@
     var offMsg = function () { if (/^#\/auction-/.test(location.hash)) return; U.toast('Offline: showing the copy saved on this device (data from ' + U.builtText() + ')', 6000); };
     if (navigator.onLine === false) offMsg();
     window.addEventListener('offline', offMsg);
-    window.addEventListener('online', function () { U.toast('Back online', 2000); });
+    window.addEventListener('online', function () { U.toast('Back online', 2000); ['rest', 'more'].forEach(function (k) { if (CODE[k] && CODE[k].lost) DP.loadPart(k); }); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
