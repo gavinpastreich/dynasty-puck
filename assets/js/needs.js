@@ -134,9 +134,19 @@
       (n && url ? 'Lineup, IR and roster moves are made in <a href="' + esc(url) + '" target="_blank" rel="noopener">Fantrax ↗</a>.' : '') + '</p>';
     return h;
   };
+  // how your World Juniors prospects did yesterday comes from a file only loaded while the tournament is on
+  // (pages-wjcday.js): the cards on the page are drawn again when it's there
+  function wjc(team) {
+    var D = !DP.wjcLog && DP.loadWjcLog ? DP.wjcDay() : null;
+    if (!D || DP.E.now() - Date.parse(D.W.end) > 3 * DAY) return;
+    DP.loadWjcLog(function (L) {
+      if (L && DP.state.team === team) U.qsa('.needs').forEach(function (b) { if (b.tagName === 'SECTION') b.outerHTML = DP.needsCard(team); else b.innerHTML = DP.needsHtml(team); });
+    });
+  }
   // your own team only: nobody can act on another team's list
   DP.needsCard = function (team) {
     if (!team || team !== DP.state.team || !DP.E.rosters[team]) return '';
+    wjc(team);
     var body;
     try { body = DP.needsHtml(team); } catch (e) { console.error(e); return ''; }
     return '<section class="card needs" aria-labelledby="needs-t"><h2 id="needs-t">What needs me today</h2>' + body + '</section>';
@@ -159,5 +169,5 @@
   });
 
   if (DP.regWidget) DP.regWidget('needs', { name: 'What needs me today', ic: '📝', cat: 'week', size: 2, desc: 'What your team needs from you now: lineup, IR, cap, goalies and graduations, most urgent first.', link: function (t) { return '#/team/' + encodeURIComponent(t || DP.state.team || ''); },
-    render: function (box) { box.innerHTML = DP.state.team ? '<div class="needs">' + DP.needsHtml(DP.state.team) + '</div>' : '<p class="small muted">Pick your team first.</p>'; } });
+    render: function (box) { if (DP.state.team) wjc(DP.state.team); box.innerHTML = DP.state.team ? '<div class="needs">' + DP.needsHtml(DP.state.team) + '</div>' : '<p class="small muted">Pick your team first.</p>'; } });
 })();
