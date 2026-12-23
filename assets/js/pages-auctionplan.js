@@ -301,11 +301,13 @@
   AU.card = function (pid) {
     DP.openPlayer(pid);
     var body = U.qs('#modal-body'); if (!body || !AU.v) return;
-    var box = document.createElement('div'); box.className = 'callout aur-pcard'; body.insertBefore(box, body.firstChild);
+    var box = document.createElement('div'); box.className = 'callout aur-pcard'; body.insertBefore(box, body.firstChild); var was = '';
     function draw() {
       var v = AU.v, S = AU.state(); if (!v || !S || !U.qs('#modal-bg').classList.contains('open')) return;
       var me = AU.me().t, L = A.openLot(S, pid), p = AU.pool[pid], c = call(pid), d = v.done.filter(function (x) { return x.pid === pid && !x.ret && !x.void; }).pop(), t = '', b = '';
-      if (L) t = '<b>Up for bids:</b> ' + fm(L.bid) + ', ' + (L.by === me ? '<b class="good">you lead</b>' : h.chip(L.by) + ' leads') + ' · ' + h.clk(L.ends, v.paused || v.status !== 'live') + (me ? ' · the most you can bid: ' + fm(Math.max(0, A.capFor(S, me, pid))) : '');
+      // (the price that changes under a finger holds the button back a moment, as on the room's own cards: quickBid)
+      var sig = L ? L.id + ':' + A.nextBid(S, L) + ':' + L.by : ''; if (L && was && was !== sig) { AU.lotMoved[L.id] = Date.now(); AU.lotHold[L.id] = 1000; } was = sig;
+      if (L) t = '<b>Up for bids:</b> ' + fm(L.bid) + ', ' + (L.by === me ? '<b class="good">you lead</b>' : h.chip(L.by) + ' leads') + ' · ' + h.clk(L.ends, v.paused || v.status !== 'live', A.asleep(v.settings, AU.now()) && A.wakeAt(v.settings, AU.now())) + (me ? ' · the most you can bid: ' + fm(Math.max(0, A.capFor(S, me, pid))) : '');
       else if (d) t = '<b>Sold</b> to ' + h.chip(d.by) + ' for ' + fm(d.bid) + ', ' + h.years(d.term) + (d.htd ? ' (pays ' + fm(d.pay) + ')' : '');
       else if (c && c.pick !== 0) t = '<b>' + KINDS[c.kind] + ':</b> ' + h.chip(c.t) + ' ' + badgeOf(c) + (c.pick == null ? ' HQ projects: ' + projTxt(c) : '');
       else if (p && !p.out) t = '<b>In the pool.</b> HQ estimate ' + (p.v ? fm(p.v) : '–') + (p.htd ? ' · ' + ui.icon('home') + ' ' + h.chip(p.htd) + ' has his hometown discount' : '');
@@ -316,7 +318,7 @@
       if (me && p && !p.out && !d && v.status !== 'done') {
         var mx = v.my && v.my.maxes[pid];
         if (L && mx) AU.log.forEach(function (e) { if (e.l === L.id && e.t === me && !e.u && (e.k === 'bid' || e.k === 'open') && mx <= e.a) mx = 0; });   // a plain bid, not a max (as on his lot)
-        b = (L && L.by !== me && v.status === 'live' && !v.paused && A.capFor(S, me, pid) >= A.nextBid(S, L) ? '<button type="button" class="btn sm primary" data-cbid="' + A.nextBid(S, L) + '" data-lot="' + esc(L.id) + '" data-lp="' + esc(pid) + '">Bid ' + fm(A.nextBid(S, L)) + '</button> ' : '') +
+        b = (L && L.by !== me && v.status === 'live' && !h.shutTxt(v, AU.now()) && A.capFor(S, me, pid) >= A.nextBid(S, L) ? '<button type="button" class="btn sm primary" data-cbid="' + A.nextBid(S, L) + '" data-lot="' + esc(L.id) + '">Bid ' + fm(A.nextBid(S, L)) + '</button> ' : '') +
           '<button type="button" class="btn sm" data-pre="' + esc(pid) + '">' + (mx ? 'Your max ' + fm(mx) : 'Set max') + '</button> ' + (L ? '' : h.queueBtn(pid)) + (AU.planBtn ? ' ' + AU.planBtn(pid) + ' ' : '') + h.star(pid, h.pn(pid));
       }
       h.paint(box, '<div>' + t + '</div>' + (L && AU.planLine ? AU.planLine(S, L) : '') + (b ? '<div class="controls">' + b + '</div>' : ''));
@@ -326,7 +328,7 @@
       var b = e.target.closest('button'); if (!b) return; e.stopPropagation();
       if (b.dataset.want) { AU.wantToggle(b.dataset.want); draw(); }
       else if (b.dataset.gpadd) { AU.planToggle(b.dataset.gpadd); draw(); }
-      else if (b.dataset.cbid) h.act({ type: 'bid', lot: b.dataset.lot, pid: b.dataset.lp, amt: +b.dataset.cbid }, 'You bid ' + fm(+b.dataset.cbid), b);
+      else if (b.dataset.cbid) h.quickBid(b.dataset.lot, +b.dataset.cbid, b);
       else if (b.dataset.pre) h.maxModal(b.dataset.pre);
       else h.queueClick(b);
     });
