@@ -35,9 +35,10 @@
         var S = y[5], G = y[2]; if (!(S >= LUCK.minSOG)) return;
         var G0 = E.sum(hist.map(function (r) { return r[2]; })), S0 = E.sum(hist.map(function (r) { return r[5]; }));
         var base = (G0 + lg[p.D ? 'D' : 'F'] * LUCK.shPrior) / (S0 + LUCK.shPrior), xg = S * base, d = G - xg, z = d / Math.sqrt(S * base * (1 - base));
-        var p26 = p.p26, rosG = p26 ? p26[2] - G : null, rosS = p26 ? p26[5] - S : null;
-        // the rest-of-season shooting % the projection implies (none when its full-season total is already behind him)
-        rows.push({ p: p, kind: 'S', gp: y[0], G: G, S: S, sh: G / S, base: base, S0: S0, xg: xg, d: d, z: z, ros: rosS > 5 && rosG >= 0 ? rosG / rosS : null,
+        // the shooting % the projection assumes from here: its rest-of-season goals a game over its shots a game (none with
+        // no games left). Not p.p26 less what he has: p26 is a whole season at those rates (until 2026-12-23 Luke Hughes, 14
+        // goals on 93 shots, showed 1.4% where the projection has him at 8.4%)
+        rows.push({ p: p, kind: 'S', gp: y[0], G: G, S: S, sh: G / S, base: base, S0: S0, xg: xg, d: d, z: z, ros: p.r && p.r.SOG > 0 && E.remGP(p) > 0 ? p.r.G / p.r.SOG : null,
           sig: d >= LUCK.sk.goals && z >= LUCK.sk.z ? 'sell' : d <= -LUCK.sk.goals && z <= -LUCK.sk.z ? 'buy' : null });
       } else {
         var gp = y[0], gaa = y[2], sv = y[3]; if (!(gp >= LUCK.minGP) || !(sv > 0 && sv < 1)) return;
