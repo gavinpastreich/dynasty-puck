@@ -154,6 +154,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm2.goto(URL0 + '/#/auction-setup'); await cm2.waitForSelector('#aur-lt');
   await cm2.selectOption('#aur-lt', '*commish*'); await cm2.fill('#aur-lp', 'commish-pass-1'); await cm2.click('#aur-lf2 button');
   await cm2.waitForFunction(() => DP.AU.live === 'live');
+  // "N contract calls not made yet: See them" goes to the league's list, not to the commissioner's own calls above it
+  await go(cm, 'auction-admin', '.aur-pre a[href*="auction-calls"]'); await cm.click('.aur-pre a[href*="auction-calls"]');
+  ok(await until(cm, () => { const x = document.querySelector('#aur-cxl .card'), t = x && x.getBoundingClientRect().top; return x && t > -20 && t < innerHeight / 2 && document.querySelector('#aur-cfs').value === 'todo'; }), '"See them" opens the calls not made yet, at the league\'s list');
   await go(cm, 'auction-admin', '#aur-setd'); await cm.click('#aur-setd > summary'); await go(cm2, 'auction-admin', '[data-cm=clocks]'); await go(a, 'auction-room', '#aur-nom'); await go(b, 'auction-rules', '#main .card');
   await cm.fill('#aur-set [name=minBid]', '1.2');   // typed, not saved, on the computer
   await cm2.click('[data-cm=clocks]'); await cm2.waitForSelector('#aur-ckf');
