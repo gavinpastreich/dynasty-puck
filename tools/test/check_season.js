@@ -119,7 +119,7 @@ if (E.RULES.tradeDeadline) {
   ok(r.t === null, 'hometown discount: a team-to-team move after the deadline with no trade logged (a claim): none');
   // trades are closed from the deadline until the season is over: a trade in a window that takes in the deadline came
   // before it (the first run after the deadline sees the night's last trades), unless the window runs into the offseason
-  const trd = (a, b) => ({ date: iso(dlT + b * H).slice(0, 10), prev: iso(dlT + a * H), seen: iso(dlT + b * H), moves: [{ id: rp.id }] });
+  const trd = (a, b) => ({ date: iso(dlT + b * H).slice(0, 10), prev: iso(dlT + a * H), seen: iso(dlT + b * H), moves: [{ id: rp.id, kind: 'player', from: 'X', to: rp.gm }] });
   r = htdWith([at(-19, 0.3, { type: 'move', from: 'X', to: rp.gm })], [trd(-19, 0.3)]);
   ok(r.t === rp.gm && !r.unsure, 'hometown discount: a deadline-night trade seen by the first run after the deadline: before it, kept, sure');
   r = htdWith([at(-24 * 5, 24 * 4, { type: 'move', from: 'X', to: rp.gm })], [trd(-24 * 5, 24 * 4)]);
@@ -127,7 +127,7 @@ if (E.RULES.tradeDeadline) {
   const faT = Date.parse(E.htdFreeAgency() + 'T12:00:00Z'), far = Math.ceil((faT - dlT) / H) + 24;
   r = htdWith([], [trd(-24 * 5, far)]);
   ok(r.t === rp.gm && r.unsure, '... but a window that runs into the offseason (trades open again): unconfirmed');
-  r = htdWith([at(-19, 0.3, { type: 'move', from: 'X', to: rp.gm })], [{ date: dlDay, moves: [{ id: rp.id }] }]);
+  r = htdWith([at(-19, 0.3, { type: 'move', from: 'X', to: rp.gm })], [{ date: dlDay, moves: [{ id: rp.id, kind: 'player', from: 'X', to: rp.gm }] }]);
   ok(r.t === rp.gm && !r.unsure, '... and one in the uploaded trade export (Eastern date, a day before the log\'s): the same');
   r = htdWith([], [trd(24 * 100, far)]);
   ok(r.t === null && !r.unsure, 'hometown discount: a logged trade wholly after the deadline: none');

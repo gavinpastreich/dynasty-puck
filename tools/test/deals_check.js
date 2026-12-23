@@ -27,12 +27,12 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
 
   // what has happened since
   const k0 = (await store())[0], D = (a, o, x) => Object.assign({ t: 'ROO,SPG', a, o, d: '2026-12-01', m: 'ROO', v: 1 }, x || {});
-  await put([Object.assign({}, k0, { v: k0.v + 2, d: '2026-12-02' }), D('p:' + X.e.id + '>ROO|p:' + X.d.id + '>SPG', 'SPG,ROO'), D('p:' + X.b.id + '>ROO|p:' + X.a.id + '>SPG', 'SPG,ROO'), D('p:' + X.fa.id + '>ROO|p:' + X.d.id + '>SPG', 'SPG,ROO'),
+  await put([Object.assign({}, k0, { v: k0.v + 2, d: '2026-12-02' }), D('p:' + X.e.id + '>ROO|p:' + X.d.id + '>SPG', 'SPG,ROO'), D('p:' + X.b.id + '>ROO|p:' + X.a.id + '>SPG|c:3:ROO>SPG', 'SPG,ROO,ROO'), D('p:' + X.fa.id + '>ROO|p:' + X.d.id + '>SPG', 'SPG,ROO'),
     { t: 'BHHC,SPG', a: 'p:' + X.c.id + '>SPG|p:' + X.a.id + '>BHHC', o: 'BHHC,SPG', d: '2026-12-01' }]);
   await go('trade?t=ROO,BHHC'); const L = await page.$$eval('.deals > li', (l) => l.map((x) => x.innerText.replace(/\s+/g, ' ')));
   ok(L.length === 5 && /kept Dec 2/.test(L[0]) && / to you now, [+-]\d+\.\d when you kept it/.test(L[0]), 'another worth than when it was kept: both numbers', L[0]);
   ok(L[1].includes(X.e.n + ' is with ' + (await page.evaluate(() => DP.U.teamName('nebsnave'))) + ' now') && !/Worth/.test(L[1]), 'a player who has changed teams since', L[1]);
-  ok(/^.*It has gone through: /.test(L[2]) && L[2].includes(X.a.n) && !/Worth/.test(L[2]), 'a deal that went through', L[2]);
+  ok(/^.*It has gone through: /.test(L[2]) && L[2].includes(X.a.n) && !/Worth|You g|cap space/.test(L[2]), 'a deal that went through, its cap space with it', L[2]);
   ok(L[3].includes(X.fa.n + ' isn\'t on a team any more'), 'a player nobody has any more', L[3]);
   ok(/gets/.test(L[4]) && !/You (get|give)|Worth/.test(L[4]), 'a deal between two other teams: no "you" in it', L[4]);
   ok(!(await wide()), 'nothing runs off the side of a phone');

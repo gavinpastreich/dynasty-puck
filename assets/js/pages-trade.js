@@ -197,8 +197,7 @@
   // a player or pick that no longer has an owner (dropped since the link was made) is left out; lost gets his name
   // lost: names of players on no team any more; done: assets already on the team this link sends them to
   function decode(str, lost, done) {
-    var E = DP.E;
-    return (str || '').split('|').filter(Boolean).map(function (s) {
+    var E = DP.E, out = (str || '').split('|').filter(Boolean).map(function (s) {
       var m = s.split('>'), to = m[1], id = m[0];
       if (id.indexOf('p:') === 0) { var p = E.byId[id.slice(2)]; return p ? { asset: { kind: 'player', p: p }, from: p.gm, to: to } : null; }
       if (id.indexOf('k:') === 0) { var pk = E.pickByKey(id.slice(2)); return pk ? { asset: { kind: 'pick', pk: pk }, from: pk.owner, to: to } : null; }
@@ -212,6 +211,9 @@
       if (E.rosters[m.from] && E.rosters[m.to]) { if (done && m.from === m.to) done.push(m.asset.p ? m.asset.p.n : E.pickLabel(m.asset.pk)); return m.from !== m.to; }
       if (lost && !E.rosters[m.from] && m.asset.p) lost.push(m.asset.p.n); return false;
     });
+    // every player and pick in it has changed teams: the cap space went with them (it has no owner to tell that by, and
+    // stayed behind as "You give $3.0M of cap space" under a deal that was done)
+    return done && done.length && !(lost && lost.length) && out.every(function (m) { return m.asset.kind === 'cap'; }) ? [] : out;
   }
   function encode(moves) {
     return moves.map(function (m) { return key(m, true) + '>' + m.to; }).join('|');
@@ -689,7 +691,7 @@
       var card = function (c) {
         var tr = c.tr, ts = Object.keys(c.sides);
         var best = ts.slice().sort(function (a, b) { return c.sides[b].m - c.sides[a].m; })[0], grade = DP.tradeGrades ? DP.tradeGrades(c) : {};
-        return '<div class="u-mb card"><h3>' + esc(U.moveDate(tr)) + ', ' + esc(tr.date.slice(0, 4)) + ' <span class="faint small">' + esc(tr.season) + (tr.obj ? ' · ' + tr.obj + ' objection' + (tr.obj > 1 ? 's' : '') : '') + '</span></h3><div class="grid" style="grid-template-columns:repeat(' + ts.length + ',minmax(0,1fr))">' +
+        return '<div class="u-mb card"><h3>' + esc(U.moveDate(tr)) + ', ' + esc(U.moveDay(tr).slice(0, 4)) + ' <span class="faint small">' + esc(tr.season) + (tr.obj ? ' · ' + tr.obj + ' objection' + (tr.obj > 1 ? 's' : '') : '') + '</span></h3><div class="grid" style="grid-template-columns:repeat(' + ts.length + ',minmax(0,1fr))">' +
           ts.map(function (t) {
             var s = c.sides[t];
             return '<div class="tradecol"><h3 class="small">' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' received ' + (grade[t] ? '<span title="Net ' + U.sgn(grade[t].net, 1) + ' in dynasty value today (model lens), ' + U.sgn(grade[t].r * 100, 0) + '% of the deal\'s size">' + DP.gradeChip(grade[t].l) + '</span> ' : '') + (t === best && ts.length === 2 ? '<span class="badge good">wins today</span>' : '') + '</h3>' + s.items.map(function (x) {
