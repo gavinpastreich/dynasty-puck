@@ -105,6 +105,7 @@ class Referee:
         self.queues, self.turn, self.quiet, self.empty, self.last = {}, None, 0, 0, None
         self.paused, self.wait = None, False
         self.closing = None     # "Last players": {'end': does the auction end with the last one sold, 'on': the team that was on the clock}
+        self.closes = None      # "Last players" at a time set before: {'at': when, 'end': as above}
         self.g = 0              # counts the moves: an undo takes back one move on a player, with every bid it set off there
         self.set_in = {}        # (team, player) -> the max it replaced, in this move
         self.way = {}           # player up -> the bids on the way to where he stands: (price, team), each max as far as it could go
@@ -128,6 +129,8 @@ class Referee:
         for d in b['done']:
             self.sales.append({'id': d['id'], 'pid': d['pid'], 'by': d['by'], 'bid': d['bid'], 'pay': d['pay'], 'term': d['term'],
                                'at': d['soldAt'], 'off': bool(d.get('ret') or d.get('void')), 'tok': d.get('tok'), 'nom': d.get('nomBy')})
+        if b.get('lastAt'):
+            self.closes = {'at': b['lastAt']['at'], 'end': b['lastAt']['end']}
         if b['status'] == 'setup':
             return
         self.queues = json.loads(json.dumps(b.get('nq') or {}))
@@ -441,6 +444,9 @@ class Referee:
             if self.paused:                 # (a round of turns went by with nobody put up: no queue acts either until the auction is resumed)
                 return
             due = sorted((l for l in self.lots if l.ends <= now), key=lambda l: l.ends)
+            if self.closes and self.closes['at'] <= now and not (due and due[0].ends <= self.closes['at']):
+                self.close(self.closes['end'])      # its time has come: whoever was sold by then is, and no turn or queue acts any more
+                continue
             if due:
                 self.new_move()
                 self.sell(due[0], now)
@@ -558,6 +564,8 @@ class Referee:
     def start(self, now):
         self.status = 'live'
         self.empty = 0
+        if self.closes and self.closes['at'] <= now:
+            self.closes = None              # opened after the time set for the last players: that time is off
         for c in self.calls.values():
             if c.get('pick') is None:
                 self.set_call(c, c['proj'] if self.set['callsDef'] == 'proj' else 0)
@@ -717,7 +725,7 @@ class Referee:
         if self.full():
             raise No('the board is full')
         if not cm:
-            if self.closing:
+            if self.closing or (self.closes and now >= self.closes['at']):
                 raise No('the last players were called')
             if self.set['nomMode'] == 'tokens' and self.tok[t] < 1:
                 raise No('no nominations left')
@@ -782,6 +790,8 @@ class Referee:
             l.ends = self.nights.add(now, max(p['lots'].get(l.id, 0), least))
             for b in l.back:
                 b['ends'] = self.nights.add(now, p['back'].get((l.id, b['g']), 0))
+        if self.closes and now >= self.closes['at'] and self.status == 'live':
+            self.close(self.closes['end'])      # the time set for the last players went by in the pause: it counts from now
         if self.turn:
             self.turn['ends'] = self.nights.add(now, max(p['turn'], min(least, self.set['nomSecs'] * 1000))) if p['turn'] else self.turn_ends(now)
 
@@ -793,7 +803,12 @@ class Referee:
         self.over_now()
 
     def over_now(self):
-        self.status, self.turn, self.paused, self.quiet = 'done', None, None, 0
+        self.status, self.turn, self.paused, self.quiet, self.closes = 'done', None, None, 0, None
+
+    def close(self, end):
+        """the last players are called: by the commissioner, or because the time set for it has come"""
+        self.closing = {'end': end, 'on': self.closing['on'] if self.closing else self.turn and self.turn['t']}
+        self.turn = self.closes = None
 
     def do_cm_last(self, a, by, now):
         """"Last players": no team, queue or turn puts anybody up any more; the ones up run on, and with the last one sold the auction is over
@@ -810,8 +825,27 @@ class Referee:
         end = 0 if a.get('end') == 0 else 1
         if self.closing and self.closing['end'] == end:
             raise No('nothing changed')
-        self.closing = {'end': end, 'on': self.closing['on'] if self.closing else self.turn and self.turn['t']}
-        self.turn = None
+        self.close(end)
+
+    def do_cm_lastat(self, a, by, now):
+        """"Last players" at a time: set, changed, or taken back (off)"""
+        if self.status == 'done':
+            raise No('over')
+        if self.closing:
+            raise No('called already')
+        if a.get('off'):
+            if not self.closes:
+                raise No('no time set')
+            self.closes = None
+            return
+        to, new = a.get('to'), {'at': a.get('to'), 'end': 0 if a.get('end') == 0 else 1}
+        if not isinstance(to, int) or to <= now or to > now + 90 * 86400000:
+            raise No('not a time in the next 90 days')
+        if self.status == 'setup' and self.set['startAt'] and to <= self.set['startAt']:
+            raise No('before the auction opens')
+        if self.closes == new:
+            raise No('nothing changed')
+        self.closes = new
 
     def do_cm_reopenAuction(self, a, by, now):
         if self.status != 'done':
@@ -1160,6 +1194,7 @@ class Referee:
         o = {'status': self.status, 'paused': 1 if self.paused else 0, 'turn': self.turn and self.turn['t']}
         o['order'] = ' '.join(self.order)
         o['last players'] = self.closing and self.closing['end']
+        o['last players at'] = self.closes and [self.closes['at'], self.closes['end']]
         o['tok'] = dict(self.tok)
         for l in self.lots:
             o[l.id] = {'player': l.pid, 'bid': l.bid, 'leads': l.by, 'next bid': self.next(l.bid)}
@@ -1198,7 +1233,7 @@ def at(xs, k):
 # ---------------------------------------------------------------------------------------------------------- what the room said
 def room_answers(s):
     """the room's answers (auction_trace.js) in the same words"""
-    o = {'status': s['status'], 'paused': s['paused'], 'turn': s['turn'] and s['turn']['t'], 'order': ' '.join(s['order']), 'last players': s.get('last')}
+    o = {'status': s['status'], 'paused': s['paused'], 'turn': s['turn'] and s['turn']['t'], 'order': ' '.join(s['order']), 'last players': s.get('last'), 'last players at': s.get('lastAt')}
     o['tok'] = s['tok']
     for l in s['lots']:
         o[l['id']] = {'player': l['pid'], 'bid': l['bid'], 'leads': l['by'], 'next bid': l['next']}
@@ -1407,7 +1442,7 @@ def referee_file(path):
             rules[k] = was
     R = Referee(dict(S, settings=rules, lots=[], done=[], maxes={}, status='live', turn=None, tok={t['t']: 0 for t in S['teams']}))
     lots, sold, n, sure = {}, {}, {'bids': 0, 'sales': 0, 'clocks': 0}, True
-    paused = closing = None
+    paused = closing = closes = None
     byhand = {e.get('p') for e in log if e['k'] == 'pool'}      # (his hometown team was set by hand at some point: the file has the last one only)
     bad = lambda e, why: out.append('%s, %s: %s' % (say.when(e['at']), say.who(e.get('p')), why))
     for i, e in enumerate(log):
@@ -1431,6 +1466,8 @@ def referee_file(path):
             l = lots[e['l']] = Lot(e['l'], e['p'], e['t'], e['t'], e['a'], R.nights.add(at_, R.set['openSecs'] * 1000))
             if closing and not e.get('cm'):
                 bad(e, 'put up by %s after the commissioner called the last players' % say.team.get(e['t']))
+            elif closes and at_ >= closes and not e.get('cm'):
+                bad(e, 'put up by %s after the time set for the last players (%s)' % (say.team.get(e['t']), say.when(closes)))
             l.sure, l.left, l.moved = not paused, 0, None      # (a max that was waiting for him bids at once: that counts as a new high bid)
             if e['a'] < R.set['minBid']:
                 bad(e, 'put up at %s, under the minimum bid' % say.m(e['a']))
@@ -1450,9 +1487,15 @@ def referee_file(path):
         elif k == 'clock' and l:
             l.sure = False
         elif k == 'last':
-            closing = not e.get('off')
-        elif k == 'end' and lots:
-            bad(e, 'over with %d still up' % len(lots))
+            if e.get('auto') and (not closes or at_ < closes):
+                bad(e, 'the last players were called by themselves, and the time set for it %s' % ('was ' + say.when(closes) if closes else 'was none'))
+            closing, closes = not e.get('off'), None
+        elif k == 'lastat':
+            closes = None if e.get('off') else e['to']
+        elif k == 'end':
+            closes = None
+            if lots:
+                bad(e, 'over with %d still up' % len(lots))
         elif k in ('void', 'unsold'):
             lots.pop(e['l'], None)
             sold.pop(e['l'], None)

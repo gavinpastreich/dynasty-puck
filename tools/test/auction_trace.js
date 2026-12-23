@@ -12,7 +12,7 @@ const J = JSON.stringify, cp = (x) => JSON.parse(J(x));
 // what anybody could read off the room at this moment
 function answers(S) {
   const v = A.view(S, null), up = S.lots.map((l) => l.pid);
-  return { status: v.status, paused: v.paused ? 1 : 0, turn: v.turn ? { t: v.order[v.turn.i], ends: v.turn.ends || 0 } : null, order: v.order, tok: v.tok, last: v.last ? v.last.end : null,
+  return { status: v.status, paused: v.paused ? 1 : 0, turn: v.turn ? { t: v.order[v.turn.i], ends: v.turn.ends || 0 } : null, order: v.order, tok: v.tok, last: v.last ? v.last.end : null, lastAt: v.lastAt ? [v.lastAt.at, v.lastAt.end] : null,
     lots: v.lots.map((l) => ({ id: l.id, pid: l.pid, bid: l.bid, by: l.by, nomBy: l.nomBy, ends: l.ends, next: A.nextBid(S, l) })),
     teams: v.teams.map((x) => { const o = { t: x.t, budget: x.budget, spots: x.spots, won: x.won, paid: x.paid, leads: x.leads, lead: x.lead, money: x.money, left: x.spotsLeft, most: x.maxNow, on: up.map((p) => A.capFor(S, x.t, p)) };
       if (x.cap && S.settings.caps.length) o.rooms = S.settings.caps.map((c, k) => A.seasonRoom(S, x.t, k)); return o; }),

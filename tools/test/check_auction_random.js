@@ -17,12 +17,13 @@
    A failure is cut down to the few moves that cause it and printed with its seed.
    Usage: node tools/test/check_auction_random.js [--secs 40] [--seed N (that auction only)] [--from N] [--steps 220] [-v]
      --dump <folder> [--count 20]    only writes that many auctions down for the referee (auction_trace.js, auction_referee.py)
+     --plain                         without the moves added since (the last players at a set time): an auction kept by its number
    (GitHub runs it for five minutes with each push and starts from other auctions every time: RANDOM_SECS and RANDOM_FROM) */
 'use strict';
 const path = require('path');
 const A = require(process.env.DPA_CORE || path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? +process.argv[i + 1] : d; };
-const SECS = arg('--secs', +process.env.RANDOM_SECS || 40), ONE = arg('--seed', 0), FROM = arg('--from', +process.env.RANDOM_FROM || 1), STEPS = arg('--steps', 220), V = process.argv.indexOf('-v') > 0;
+const SECS = arg('--secs', +process.env.RANDOM_SECS || 40), ONE = arg('--seed', 0), FROM = arg('--from', +process.env.RANDOM_FROM || 1), STEPS = arg('--steps', 220), V = process.argv.indexOf('-v') > 0, PLAIN = process.argv.indexOf('--plain') > 0;
 const M = 60e3, H = 3600e3, DAY = 24 * H, T0 = Date.UTC(2027, 6, 13, 16, 0);
 const J = JSON.stringify, cp = (x) => JSON.parse(J(x));
 function rng(seed) { let s = (seed * 2654435761) >>> 0; const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -225,7 +226,16 @@ function after(C, rec, pre, room0, bad) {
   if (pre.last && S.last && !S.log.every((e) => e.s <= pre.seq || e.k !== 'open' || e.cm)) bad('a team put a player up after the last players were called');
   if (S.last && S.turn) bad('a team is on the clock to nominate after the last players were called');
   if (rec.tick && S.last && S.last.end && S.status === 'live' && !S.paused && !S.lots.length) bad('the last players are sold and the auction goes on');
-  if (rec.tick && pre.status === 'live' && S.status === 'done' && !(pre.last && pre.last.end && !S.lots.length)) bad('the auction ended by itself');
+  if (rec.tick && pre.status === 'live' && S.status === 'done' && !(((pre.last && pre.last.end) || (pre.lastAt && pre.lastAt.end && pre.lastAt.at <= at)) && !S.lots.length)) bad('the auction ended by itself');
+  // ... called by the commissioner, or by themselves at the time set before: not sooner, not later (a pause waits for the resume), and nobody gets in after it
+  const T = pre.lastAt && a.type !== 'cm.lastat' ? pre.lastAt.at : 0;
+  if (S.last && !pre.last && a.type !== 'cm.last' && !(T && T <= at && (rec.tick || a.type === 'cm.resume'))) bad('the last players were called by nobody');
+  if (T && T <= at && (rec.tick ? pre.status === 'live' && !pre.paused : a.type === 'cm.resume' && pre.status === 'live') && !S.last) bad('the time for the last players went by and nothing happened');
+  if (T && T <= at && pre.status === 'live' && S.log.some((e) => e.s > pre.seq && e.k === 'open' && !e.cm)) bad('a team put a player up after the time set for the last players');
+  if (T && T > at && S.status === 'live' && a.type !== 'cm.last' && J(S.lastAt && [S.lastAt.at, S.lastAt.end]) !== J([T, pre.lastAt.end])) bad('the time set for the last players moved');
+  if (S.last && !pre.last && !rec.tick && a.type !== 'cm.last' && S.log.some((e) => e.s > pre.seq && e.k === 'last' && e.at !== at)) bad('called at the resume, and written down for another time');
+  if (T && S.log.filter((e) => e.k === 'lastat' && e.soon && e.s > ((S.log.filter((x) => x.k === 'lastat' && x.cm).pop() || {}).s || 0)).length > 1) bad('the reminder of the last players came twice');
+  if (rec.tick && T && T <= at && S.last && !pre.last && S.last.at !== T) bad('called at ' + S.last.at + ', and set for ' + T);
   // turns
   if (S.turn && !(S.turn.i >= 0 && S.turn.i < S.order.length)) bad('the turn is nobody\'s: ' + J(S.turn));
   if (S.turn && (st.nomMode !== 'turns' || S.status !== 'live')) bad('a turn with no turns');
@@ -267,12 +277,19 @@ function shrink(setup, recs, rule) {
 }
 function run(seed) {
   const R = rng(seed), setup = makeSetup(R), C = start(setup), recs = []; let now = T0;
+  // "Last players" at a set time comes from its own dice, so an auction asked for by its number stays the one it was (--plain: without)
+  const Q = rng(seed + 7e8), often = PLAIN ? 0 : Q.pick([0, 0.01, 0.03]);
+  const timed = (S) => (S.lastAt && Q.p(0.3) ? { type: 'cm.lastat', off: 1 } : { type: 'cm.lastat', to: Q.p(0.06) ? now - Q.n(3) : Q.p(0.15) && S.lots.length ? Q.pick(S.lots).ends : Q.p(0.15) && S.turn && S.turn.ends ? S.turn.ends : now + Q.pick([1000, 5000, 60e3, 16 * M, 40 * M, 3 * H, 9 * H, 2 * DAY]) + Q.n(900), end: Q.p(0.5) ? 0 : undefined });
   const go = (rec) => { rec = JSON.parse(J(rec)); recs.push(rec); return step(C, rec); };   // (as the record file has it)
   try {
     for (let k = 0; k < STEPS; k++) {
-      now += R.pick([0, 0, 1000, 5000, 20e3, 5 * M, 40 * M, 3 * H]) + R.n(900); if (R.p(0.01)) now += 2 * DAY;
+      const was = now; now += R.pick([0, 0, 1000, 5000, 20e3, 5 * M, 40 * M, 3 * H]) + R.n(900); if (R.p(0.01)) now += 2 * DAY;
       if (R.p(0.01)) go({ reload: 1 });
-      go({ at: now, tick: 1 }); const m = move(R, C.S, C); if (m) go(Object.assign({ at: now }, m));
+      const L = C.S.lastAt;   // (somebody at that very moment, before the clock has looked or after)
+      if (L && L.at - 10 * M > was && L.at - 10 * M < now) go({ at: L.at - 10 * M, tick: 1 });   // (and in the minutes before, when it's said again)
+      if (L && L.at > was && L.at < now && Q.p(0.5)) { if (Q.p(0.5)) go({ at: L.at, tick: 1 }); go({ at: L.at, by: { t: C.S.turn ? C.S.order[C.S.turn.i] : Q.pick(C.S.teams).t }, a: { type: 'nominate', pid: Q.pick(Object.keys(C.S.pool)) || 'p1', amt: 200 } }); }
+      go({ at: now, tick: 1 }); if (Q.p(often)) go({ at: now, by: { t: null, c: 1 }, a: timed(C.S) });
+      const m = move(R, C.S, C); if (m) go(Object.assign({ at: now }, m));
     }
     // to the end: queues off, running, every clock down
     if (C.S.status === 'setup') go({ at: now, by: { c: 1 }, a: { type: 'cm.start', force: 1 } });
@@ -304,7 +321,7 @@ for (let seed = ONE || FROM; ONE ? seed === ONE : (Date.now() - t1 < SECS * 1000
   L.slice(-14).forEach((r) => console.log('    +' + ((r.at - T0) / 1000 || 0) + ' s ' + (r.reload ? 'saved and loaded' : r.tick ? 'tick' : (r.by.t || '') + (r.by.c ? '*' : '') + ' ' + J(r.a).slice(0, 260))));
 }
 if (V) console.log(J(tot));
-const never = ['nominate', 'bid', 'max', 'queue', 'pass', 'call', 'cm.call', 'cm.calls', 'cm.sync', 'cm.assign', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.fixsale', 'cm.bid', 'cm.nominate', 'cm.clock', 'cm.turn', 'cm.order', 'cm.team', 'cm.pool', 'cm.settings', 'cm.end', 'cm.last', 'cm.reopenAuction', 'cm.entered'].filter((k) => !tot[k]);
+const never = ['nominate', 'bid', 'max', 'queue', 'pass', 'call', 'cm.call', 'cm.calls', 'cm.sync', 'cm.assign', 'cm.pause', 'cm.resume', 'cm.undo', 'cm.void', 'cm.unsell', 'cm.fixsale', 'cm.bid', 'cm.nominate', 'cm.clock', 'cm.turn', 'cm.order', 'cm.team', 'cm.pool', 'cm.settings', 'cm.end', 'cm.last', 'cm.lastat', 'cm.reopenAuction', 'cm.entered'].filter((k) => !tot[k]);
 if (!ONE && runs > 100 && never.length) { fails++; console.log('FAIL never got through: ' + never.join(', ')); }
 Object.keys(seen).forEach((k) => { if (seen[k] > 1) console.log('  (' + seen[k] + ' auctions failed the same way: ' + k + ')'); });
 console.log((fails ? '❌' : '✅') + ' random auctions: ' + runs + ' auctions from seed ' + (ONE || FROM) + ', ' + moves + ' moves counted, ' + refused + ' refused, ' + sales + ' sales, ' + fails + ' problem' + (fails === 1 ? '' : 's') + ' (' + Math.round((Date.now() - t1) / 1000) + ' s)');
