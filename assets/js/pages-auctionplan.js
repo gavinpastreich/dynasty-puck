@@ -340,12 +340,12 @@
         var o = '<div class="bd-top"><b>' + esc(v.settings.name) + '</b><span class="bd-st">' + esc(st) + '</span>' + (cur ? '<span>On the clock: ' + h.chip(cur, true) + (v.turn.ends ? ' ' + h.clk(v.turn.ends, v.paused) : '') + '</span>' : '') + '<span class="bd-n">' + v.lots.length + ' up · ' + A.results(S).length + ' sold</span></div><div class="bd-main"><div class="bd-lots" data-n="' + Math.min(lots.length, 13) + '">';
         o += lots.slice(0, 24).map(function (L) {
           var p = AU.pool[L.pid] || { n: L.pid };
-          return '<div class="bd-lot" style="--tc:' + esc((h.T(L.by) || {}).color || '#666') + '"><div class="bd-p"><b>' + esc(p.n) + '</b><span>' + h.pline(L.pid) + '</span></div><div class="bd-b"><span class="bd-a">' + fm(L.bid) + '</span><span class="bd-c">' + h.clk(L.ends, v.paused || v.status !== 'live', night && A.wakeAt(v.settings, now)) + '</span></div><div class="bd-l">' + h.chip(L.by) + '<span class="faint">' + h.years(A.term(S, L.bid)) + '</span></div></div>';
+          return '<div class="bd-lot" data-l="' + esc(L.id) + '" style="--tc:' + esc((h.T(L.by) || {}).color || '#666') + '"><div class="bd-p"><b>' + esc(p.n) + '</b><span>' + h.pline(L.pid) + '</span></div><div class="bd-b"><span class="bd-a">' + fm(L.bid) + '</span><span class="bd-c">' + h.clk(L.ends, v.paused || v.status !== 'live', night && A.wakeAt(v.settings, now)) + '</span></div><div class="bd-l">' + h.chip(L.by) + '<span class="faint">' + h.years(A.term(S, L.bid)) + '</span></div></div>';
         }).join('') + (lots.length > 24 ? '<div class="bd-more">and ' + (lots.length - 24) + ' more, ending later</div>' : '') + (lots.length ? '' : '<div class="bd-more">' + (v.status === 'live' ? 'Nobody up right now' : v.status === 'done' ? 'Every player is sold' : 'Players show here once the auction opens') + '</div>') + '</div>';
         var sold = A.results(S).slice(-8).reverse();
         o += '<div class="bd-side"><h2>Last sold</h2>' + (sold.length ? '<ul>' + sold.map(function (r) { return '<li>' + h.badge(r.t) + ' <b>' + esc(r.n) + '</b><span>' + fm(r.bid) + ' · ' + h.years(r.term) + '</span></li>'; }).join('') + '</ul>' : '<p class="muted">Nobody yet.</p>') +
           '<h2>' + (A.capsOn(S) ? 'Cap space' : 'Money left') + '</h2><table><thead><tr><th>Team</th><th>Left</th><th>Most</th><th>Spots</th></tr></thead><tbody>' + v.teams.slice().sort(function (a, b) { return b.money - a.money; }).map(function (x) { return '<tr' + (x.t === cur ? ' class="on"' : '') + '><td>' + h.chip(x.t) + '</td><td>' + fm(x.money) + '</td><td>' + fm(Math.max(0, x.maxNow)) + '</td><td>' + x.spotsLeft + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
-        h.paint(bd, o);
+        h.paint(bd, o); if (AU.nightMark) AU.nightMark();
       }
       draw(); h.live(el, draw);
       // the screen stays on while the board fills it (where the browser can)
