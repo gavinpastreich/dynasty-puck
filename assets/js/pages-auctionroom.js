@@ -831,6 +831,22 @@
   // it changed (the running clocks aside: the 1-second ticker keeps those) it's left as it is and only the hints under
   // typed amounts are worked out again: repainting every region on every bid was most of a phone's work in a busy room
   // (the full-size soak). A region something else emptied or replaced is painted again
+  // what's been scrolled inside a region (a wide table on a phone, the history beside the room) is put back after it's drawn
+  // again: sideways where it was, down on the row that was at its top, whatever came in above it
+  var SCR = [];
+  document.addEventListener('scroll', function (e) { var n = e.target; if (n.nodeType === 1 && SCR.indexOf(n) < 0) { SCR = SCR.filter(function (x) { return x.isConnected; }); SCR.push(n); } }, { capture: true, passive: true });
+  function scrolledIn(box) {
+    var L = SCR.filter(function (n) { return n !== box && n.isConnected && box.contains(n) && (n.scrollLeft || n.scrollTop); }).map(function (n) {
+      var sel = n.tagName + (n.classList[0] ? '.' + n.classList[0] : ''), y = n.scrollTop, row = y ? [].filter.call(n.children, function (c) { return c.offsetTop - n.children[0].offsetTop + c.offsetHeight > y; })[0] : null;
+      return { sel: sel, i: U.qsa(sel, box).indexOf(n), x: n.scrollLeft, y: y, row: row && row.outerHTML, by: row ? y - (row.offsetTop - n.children[0].offsetTop) : 0 };
+    });
+    return function () {
+      L.forEach(function (o) {
+        var n = U.qsa(o.sel, box)[o.i], row = n && o.row && [].filter.call(n.children, function (c) { return c.outerHTML === o.row; })[0];
+        if (n) { n.scrollLeft = o.x; n.scrollTop = row ? row.offsetTop - n.children[0].offsetTop + o.by : o.y; }
+      });
+    };
+  }
   var CLK_TXT = /(<span class="aur-clk[^"]*"[^>]*>)[^<]*/g;
   function paint(box, html) {
     if (!box) return;
@@ -839,12 +855,17 @@
       U.qsa('[data-keep]', box).forEach(function (i) { if (i.value) hintFor(i); });
       return;
     }
-    var keep = {};
+    var keep = {}, put = scrolledIn(box), a = document.activeElement, r = a && a !== document.body && box.contains(a) ? a.getBoundingClientRect() : null, off = r && (r.top < 0 || r.bottom > window.innerHeight), at = [];
     U.qsa('[data-keep]', box).forEach(function (i) { if (i.value && i.value !== i.defaultValue) keep[i.getAttribute('data-keep')] = i.value; });
+    var folds = U.qsa('details', box).map(function (d, i) { return box._pd && d.open !== box._pd[i] ? d.open : null; });   // what the reader opened or closed
     DP.keepFocus(box, function () {
       box.innerHTML = html;
+      var D = U.qsa('details', box); box._pd = D.map(function (d) { return d.open; }); if (D.length === folds.length) D.forEach(function (d, i) { if (folds[i] !== null) d.open = folds[i]; });
       U.qsa('[data-keep]', box).forEach(function (i) { var k = i.getAttribute('data-keep'); if (keep[k] != null) { i.value = keep[k]; hintFor(i); unsaved(i); } });
+      put(); if (off) for (var p = box; p; p = p.parentElement) at.push([p, p.scrollTop]);
     });
+    // (the button pressed last had been scrolled away from: keeping the focus on it doesn't bring the page back to it)
+    at.forEach(function (x) { if (x[0].scrollTop !== x[1]) x[0].scrollTop = x[1]; });
     box._pk = pk; box._pf = box.firstChild; box._pn = box.childNodes.length;
   }
   // what a bid would mean for your team, under the box as you type: years, what you'd pay, the cap space it leaves this
@@ -1328,16 +1349,16 @@
         // before the start: when, in this phone's own time (the rules engine says it in UTC)
         if (why && v.status === 'setup') why = v.settings.startAt ? 'Nominations open when the auction does: ' + clock(v.settings.startAt) + ' your time' : 'Nominations open when the commissioner starts the auction';
         if (v.status === 'done') { paint(box, '<h2>Nominate</h2><p class="small muted">The auction is over.</p>'); return; }
-        var ql = q.trim().toLowerCase(), list = poolByValue().filter(function (p) { return A.available(S, p.id) && (!ql || p.n.toLowerCase().indexOf(ql) >= 0 || (p.nhl || '').toLowerCase() === ql || (p.pos || '').toLowerCase() === ql); });
-        var h = '<h2>Nominate</h2>' + (why ? '<p class="small ' + (v.status === 'live' ? 'warn' : 'muted') + '">' + esc(why) + '.</p>' : '<p class="small good">You can put a player up now' + (v.settings.nomMode === 'tokens' ? ' (' + (v.tok[me] || 0) + ' left)' : '') + '.</p>') +
-          '<input type="search" id="aur-q" placeholder="Name, team or position" aria-label="Find a player to nominate" value="' + esc(q) + '" autocomplete="off">' +
-          '<ul class="aur-pl">' + list.slice(0, nomN).map(function (p) {
+        var ql = q.trim().toLowerCase(), qn = DP.jumpNorm(q), list = poolByValue().filter(function (p) { return A.available(S, p.id) && (!qn || nameKey(p.n).indexOf(qn) >= 0 || (p.nhl || '').toLowerCase() === ql || (p.pos || '').toLowerCase() === ql); });
+        if (!U.qs('#aur-q', box)) box.innerHTML = '<h2>Nominate</h2><div id="aur-nomw"></div><input type="search" id="aur-q" placeholder="Name, team or position" aria-label="Find a player to nominate" autocomplete="off"><div id="aur-nomp"></div>';
+        var qi = U.qs('#aur-q', box); if (qi.value !== q) qi.value = q;
+        paint(U.qs('#aur-nomw', box), why ? '<p class="small ' + (v.status === 'live' ? 'warn' : 'muted') + '">' + esc(why) + '.</p>' : '<p class="small good">You can put a player up now' + (v.settings.nomMode === 'tokens' ? ' (' + (v.tok[me] || 0) + ' left)' : '') + '.</p>');
+        paint(U.qs('#aur-nomp', box), '<ul class="aur-pl">' + list.slice(0, nomN).map(function (p) {
             var mx = v.my && v.my.maxes[p.id];
             return '<li><span class="aur-pn">' + star(p.id, p.n) + pl(p.id, p.n) + ' <span class="faint small">' + pline(p.id) + '</span>' +
               '<br><span class="small muted">HQ estimate ' + (p.v ? fm(p.v) : '–') + (mx ? ' · <span class="good">your max ' + fm(mx) + '</span>' : '') + htdTag(p, me) + '</span></span>' +
               '<span class="aur-pb">' + (!why ? '<button class="btn sm" data-nom="' + esc(p.id) + '">Nominate</button>' : '') + '<button class="btn sm" data-pre="' + esc(p.id) + '" title="A max bid that goes in as soon as he\'s nominated">' + (mx ? 'Max' : 'Set max') + '</button>' + queueBtn(p.id) + '</span></li>';
-          }).join('') + '</ul>' + (list.length > nomN ? '<p class="small faint"><button type="button" class="btn sm ghost" data-act="nommore">Show more</button> ' + (list.length - nomN) + ' more, or type to narrow</p>' : !list.length ? '<p class="small muted">No available player matches.</p>' : '');
-        paint(box, h);
+          }).join('') + '</ul>' + (list.length > nomN ? '<p class="small faint"><button type="button" class="btn sm ghost" data-act="nommore">Show more</button> ' + (list.length - nomN) + ' more, or type to narrow</p>' : !list.length ? '<p class="small muted">No available player matches.</p>' : ''));
       }
       function drawMine(S, v, me) {
         var box = U.qs('#aur-mine', el);
@@ -1388,9 +1409,11 @@
       }
       function drawFeed(v) {
         var box = U.qs('#aur-feed', el), rows = AU.log.slice(-60).reverse();
-        var h = '<h2>Activity & chat</h2><form class="aur-chat" data-form="chat"><input type="text" data-keep="chat" maxlength="500" placeholder="Message to everyone" aria-label="Chat message"><button class="btn sm">Send</button></form>' +
-          '<ol class="aur-feed" id="aur-feedl" tabindex="0" aria-label="Latest activity, newest first">' + rows.map(feedRow).join('') + '</ol><a href="#/auction-log" class="small">Full history</a>';   // it scrolls, so a keyboard can reach it
-        paint(box, h);
+        // (the box you type in is made once and never drawn again: a new one closes an iPhone's keyboard, and drops a letter with
+        // an accent half typed. The same in Nominate)
+        if (!U.qs('#aur-feedp', box)) box.innerHTML = '<h2>Activity & chat</h2><form class="aur-chat" data-form="chat"><input type="text" data-keep="chat" maxlength="500" placeholder="Message to everyone" aria-label="Chat message"><button class="btn sm">Send</button></form><div id="aur-feedp"></div>';
+        var h = '<ol class="aur-feed" id="aur-feedl" tabindex="0" aria-label="Latest activity, newest first">' + rows.map(feedRow).join('') + '</ol><a href="#/auction-log" class="small">Full history</a>';   // it scrolls, so a keyboard can reach it
+        paint(U.qs('#aur-feedp', box), h);
       }
       draw(); live(el, draw);
       // a phone turned on its side, a window made narrow: the cards change shape
