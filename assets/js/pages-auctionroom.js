@@ -1089,7 +1089,10 @@
   function annKey(v) { return 'aur_ann_' + v.id; }
   function annHtml(v) {
     if (v.me && v.me.c) return '';
-    var seen = U.store.get(annKey(v), 0), L = announced(AU.log).filter(function (e) { return e.at > seen; }).slice(-3);
+    var seen = U.store.get(annKey(v), 0), end = v.status === 'done' ? AU.log.filter(function (e) { return e.k === 'end'; }).pop() : null;
+    // (a TV has nobody to press Got it: there each shows for ten minutes)
+    if (end) seen = Math.max(seen, end.at); if (/^#\/auction-board/.test(location.hash)) seen = Math.max(seen, AU.now() - 6e5);
+    var L = announced(AU.log).filter(function (e) { return e.at > seen; }).slice(-3);
     return L.length ? '<div class="callout info aur-ann">' + ui.icon('speaker') + ' <b>From the commissioner:</b> ' + L.map(function (e) { return esc(myTime(e.x)) + ' <span class="faint small">' + esc(clock(e.at)) + '</span>'; }).join('<br>') + ' <button type="button" class="btn sm" data-annok="' + L[L.length - 1].at + '">Got it</button></div>' : '';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-annok]'); if (b && AU.v) { U.store.set(annKey(AU.v), +b.dataset.annok); b.closest('.callout').remove(); emit(); } });
