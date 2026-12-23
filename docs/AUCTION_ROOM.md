@@ -669,14 +669,14 @@ One folder, one server: a second one started on the same folder stops itself wit
    - Announce, then resume.
 5. **If the server can't save (a full or failing disk)**
    - Every page shows "The auction server can't save right now". A move is answered "didn't count" (and isn't shown
-     to anyone), and no lot closes, until it can: nothing is ever shown that a restart would lose.
+     to anyone), and no player is sold, until it can: nothing is ever shown that a restart would lose.
    - Free space (`df -h`; old backups are in the data folder's `backups/`) or move the data folder, and read the log
      (`docker compose logs auction`). The server picks up again by itself as soon as it can write.
    - If it couldn't save for more than a minute, the auction is then **paused** at the moment saving stopped, like
      after a server outage. Announce, then resume.
    - Restarted with the disk still full, the room comes up and says the same.
 6. **If the machine's clock jumps** (or the whole machine stood still for a while)
-   - More than a minute ahead or back: the auction **pauses** itself and says so, and each lot keeps the time it had left.
+   - More than a minute ahead or back: the auction **pauses** itself and says so, and each player keeps the time he had left.
      Nothing is sold because of it, and an automatic start doesn't happen by mistake (the commissioner starts it).
    - Check the machine's time (`date -u`; `timedatectl` should say "synchronized: yes"), then resume. If it's put right
      later, the auction pauses once more: resume again.
@@ -702,7 +702,7 @@ One folder, one server: a second one started on the same folder stops itself wit
    - **Lost**: set the new machine up, copy the off-machine backups into its data folder's `backups/`, run
      `--restore latest`, start the server, point the name at it. The auction is back **paused**, as of the last copy:
      what happened after it is lost (up to 20 minutes: a backup every 10, copied within 10). Say so, let managers look
-     at their lots and maxes, then resume. Open pages pick it up by themselves.
+     at their players and maxes, then resume. Open pages pick it up by themselves.
    - With only one backup file and no `access-copy.json`, nobody's password came along: the log prints a new commissioner
      password. Sign in with it, change it, and give each team a new one.
    - Alerts come back with the backups folder too (`alerts-copy.json`). With only one backup file, managers turn 🔔 Alerts
