@@ -55,7 +55,8 @@
       h += '<div class="u-mt card"><h2>Elo through the season</h2><div id="elo-chart"></div></div>';
       if (NX.length) {
         h += '<div class="u-mt card"><h2>Week ' + nx + ': Elo vs the model</h2><div class="hint">Elo\'s expected share of the categories (results only) next to the main model\'s win chance (projections, optimal lineups). When they disagree, one of them is reading something the other misses.</div><ul class="list-plain mwlist">' + NX.map(function (g) {
-          var ea = DP.eloExpect(g[1], g[2]), mc = E.simWeek(E.baseline[g[1]][nx - 1], E.baseline[g[2]][nx - 1], 1000, (nx - 1) * 31 + 7), fE = ea >= 0.5 ? g[1] : g[2], fM = mc.win >= mc.loss ? g[1] : g[2];
+          var ea = DP.eloExpect(g[1], g[2]), mc = DP.bestOdds(nx - 1, g[1]),   // the Weekly Preview's number
+             fE = ea >= 0.5 ? g[1] : g[2], fM = mc.win >= mc.loss ? g[1] : g[2];
           return '<li class="' + (g[1] === me || g[2] === me ? 'mine' : '') + '"><span class="mw-l">' + U.teamChip(g[1], { link: 1 }) + ' vs ' + U.teamChip(g[2], { link: 1 }) + '</span><span class="mw-r small">Elo: <b>' + esc(U.teamAbbr(fE)) + '</b> ' + U.pct(Math.max(ea, 1 - ea)) + ' of cats · model: <b>' + esc(U.teamAbbr(fM)) + '</b> ' + U.pct(Math.max(mc.win, mc.loss)) + ' to win' + (fE !== fM ? ' <span class="badge warn">disagree</span>' : '') + '</span></li>';
         }).join('') + '</ul></div>';
       }

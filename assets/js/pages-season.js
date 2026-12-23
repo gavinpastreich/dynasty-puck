@@ -205,7 +205,7 @@
     var tr = 1 + sim.filter(function (x) { return x.champ > r.champ; }).length, sr = 1 + sim.filter(function (x) { return x.avgSeed < r.avgSeed; }).length;
     var fav = sim.slice().sort(function (a, b) { return b.champ - a.champ; })[0].t;
     var top = E.teams.slice().sort(function (a, b) { return S.ap[b] - S.ap[a]; }).slice(0, 3);
-    var wF = S.wks[S.wks.length - 1], h2h = fav !== t && E.baseline[fav][wF] ? E.simWeek(E.baseline[t][wF], E.baseline[fav][wF], 3000, 4127) : null;
+    var wF = S.wks[S.wks.length - 1], h2h = fav !== t && E.baseline[fav][wF] ? DP.weekSim(t, fav, E.baseline[t][wF], E.baseline[fav][wF], wF + 1) : null;
     var nw = ['', 'one', 'two', 'three', 'four'][S.wks.length] || S.wks.length;
     return 'Title odds ' + U.ord(tr) + ' (' + U.pct(r.champ, 1) + ') with the ' + (sr === 1 ? 'best' : U.ord(sr) + '-best') + ' average seed (' + U.fmt(r.avgSeed, 1) + '): the standings only set the seeds, and the title is ' + nw + ' one-week matchup' + (S.wks.length === 1 ? '' : 's') + '. ' +
       'In the playoff weeks ' + (t === (DP.state || {}).team ? 'your' : esc(U.teamName(t)) + '\'s') + ' roster as it stands projects <b>' + U.ord(S.rank[t]) + ' of ' + E.teams.length + '</b> (' + U.fmt(S.ap[t], 1) + ' of ' + E.NC + ' categories a week against the average team; strongest: ' +
@@ -369,13 +369,18 @@
   // week and the game's place in it), shared so Opponent Scouting and Pickups can show it beside their own (their
   // lineup as set in Fantrax), instead of five pages giving five numbers with the reason in the fine print (seventh HQ
   // usability test: 76, 77, 75, 83 and 82% for one matchup)
-  DP.bestWeekSim = function (A, B, w, gi) { return DP.E.simWeek(A, B, 3000, w * 97 + gi); };
-  // teams a and b (lineups A and B) simulated for week w, always drawn in the schedule's order, so both managers read the
-  // same odds: the Matchup page drew Team A first, and one week-14 matchup was 37-55 from one side and 40-53 from the other
-  DP.weekSim = function (a, b, A, B, w, n) {
-    var gs = ((DP.meta || {}).h2h || []).filter(function (g) { return g[0] === w; }), at = function (x, y) { return gs.some(function (g) { return g[1] === x && g[2] === y; }); };
-    if (at(a, b) || (!at(b, a) && a < b)) return DP.E.simWeek(A, B, n, w * 31 + 7);
-    var mc = DP.E.simWeek(B, A, n, w * 31 + 7), dist = {};
+  DP.bestWeekSim = function (A, B, w, gi) { return DP.E.simWeek(A, B, DP.WEEK_SIMS, w * 97 + gi); };
+  // teams a and b (lineups A and B) simulated for week w with the same 3,000 seeded weeks as DP.bestOdds, in the schedule's
+  // order: every page that simulates a matchup goes through here, so the same two lineups read the same chance everywhere,
+  // from either side (one week-14 matchup was 38% on the Preview, 40% on the Matchup page, and another 32% and 29% in one
+  // box on Opponent Scouting: each page drew its own weeks), and changing one player moves it by his effect, not the draw
+  DP.WEEK_SIMS = 3000;
+  DP.weekSim = function (a, b, A, B, w) {
+    var gs = ((DP.meta || {}).h2h || []).filter(function (g) { return g[0] === w; }), gi = -1, flip = false;
+    gs.forEach(function (g, i) { if ((g[1] === a && g[2] === b) || (g[1] === b && g[2] === a)) { gi = i; flip = g[1] === b; } });
+    if (gi < 0) flip = b < a;   // not on the schedule (a what-if, a playoff week): by team code
+    if (!flip) return DP.bestWeekSim(A, B, w, gi);
+    var mc = DP.bestWeekSim(B, A, w, gi), dist = {};
     Object.keys(mc.dist).forEach(function (k) { dist[k.split('-').reverse().join('-')] = mc.dist[k]; });
     return { win: mc.loss, loss: mc.win, tie: mc.tie, dist: dist };
   };
@@ -390,7 +395,7 @@
     var mc = BO[ck] || (BO[ck] = DP.bestWeekSim(lu(g[1]), lu(g[2]), w, gi));
     return g[1] === team ? { win: mc.win, loss: mc.loss, tie: mc.tie } : { win: mc.loss, loss: mc.win, tie: mc.tie };
   };
-  DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Preview. Opponent Scouting and Pickups pit your lineup against the one they have set in Fantrax; the Matchup sim starts both best lineups but simulates its own 6,000 weeks, so a point or two apart is the draw.';
+  DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Preview. Opponent Scouting and Pickups pit your lineup against the one they have set in Fantrax.';
   DP.midWeekNote = function () {
     var E = DP.E, sc = DP.league.score, act = E.actual();
     if (!sc || sc.final || !sc.teams || !act || sc.week !== act.done + 1) return '';
