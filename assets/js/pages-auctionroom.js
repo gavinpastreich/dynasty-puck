@@ -2400,7 +2400,7 @@
   }
   function controlsHtml() {
     var v = AU.v, S = AU.state(), sold = v.done.filter(function (d) { return !d.ret && !d.void; }).length, h = '<p>';
-    h += v.status === 'setup' ? '<b>Not open yet.</b> ' + (v.settings.startAt ? 'Opens on its own ' + esc(when(v.settings.startAt)) + '.' : 'Opens when you start it.') : v.status === 'done' ? '<b>Over.</b>' : v.paused ? '<b class="bad">Paused</b> since ' + esc(when(v.paused.at)) + (pauseWhy(v) ? ': ' + esc(pauseWhy(v).replace(/\.$/, '')) : '') + '.' : '<b class="good">Open.</b>';
+    h += v.status === 'setup' ? '<b>Not open yet.</b> ' + (v.settings.startAt ? 'Opens on its own ' + esc(when(v.settings.startAt)) + '.' : 'Opens when you start it.') : v.status === 'done' ? '<b>Over.</b> Every sale, the contract sheet and the list for Fantrax are on <a href="#/auction-results">Results</a>.' : v.paused ? '<b class="bad">Paused</b> since ' + esc(when(v.paused.at)) + (pauseWhy(v) ? ': ' + esc(pauseWhy(v).replace(/\.$/, '')) : '') + '.' : '<b class="good">Open.</b>';
     h += ' ' + v.lots.length + ' up · ' + sold + ' sold · ' + Object.keys(AU.pool).filter(function (pid) { return A.available(S, pid); }).length + ' available</p><div class="controls">';
     if (v.status === 'setup') h += '<button class="btn primary" data-cm="start">Start the auction now</button><button class="btn" data-cm="startat">' + (v.settings.startAt ? 'Change the time' : 'Set a start time') + '</button>';
     if (v.status === 'live' && !v.paused) h += '<button class="btn" data-cm="pause">Pause</button>';
