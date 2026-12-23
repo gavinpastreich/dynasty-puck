@@ -207,7 +207,8 @@ Every settings change is in the public history.
 - Nominate or bid for a team (a manager with no signal).
 - Change a team's budget, spots or nominations. With the cap on, a new budget is kept as an adjustment to that team's
   first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
-- Change the nomination order or whose turn it is (a team with no open spots or cap space can't be handed the turn: it says why).
+- Change the nomination order (a place at a time, a team straight to a place, or the whole order reversed or shuffled: each is one
+  line in the history) or whose turn it is (a team with no open spots or cap space can't be handed the turn: it says why).
   With turns, every page says who is on the clock, who's next and how many turns until yours, and **Rules** lists the order.
   When no team can nominate nobody is on the clock; turns go on by themselves, after the last team that had one, as soon as
   a team has room again.
