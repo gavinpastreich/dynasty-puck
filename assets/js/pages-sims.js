@@ -7,7 +7,7 @@
 
   function weekOptions(sel) {
     return DP.E.weeks.map(function (w, i) {
-      var lab = w.po ? 'Playoffs R' + w.po : 'Week ' + w.n;
+      var lab = U.wk(w, 'sh');
       return '<option value="' + (i + 1) + '"' + (i + 1 === sel ? ' selected' : '') + '>' + lab + ' · ' + U.date(new Date(w.start + 'T12:00:00Z')) + '–' + U.date(new Date(w.end + 'T12:00:00Z')) + '</option>';
     }).join('');
   }
@@ -73,7 +73,7 @@
       if (opN) h += '<p class="small muted">' + esc(DP.weekName(nw).replace(/^p/, 'P')) + ' against ' + esc(U.teamName(opN)) + ' is under way: <a href="#/live">Live</a> has the score. This is the next one to lock.</p>';
       h += '<div class="stats">' + side1(a, mc.win, expA) + side1(b, mc.loss, expB) + '</div>' +
         '<p class="small muted u-mts"><b>' + U.pct(mc.tie) + '</b> to end level' + (wk.po ? ' (goes to the higher seed in the playoffs, the site\'s assumption)' : '') + '. ' + (useSet ? 'Both lineups as set in Fantrax' : 'Both teams\' best lineups') + ', ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks. ' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ', ' + wk.days + ' days.' + (wk.po && !E.opponent(a, wi) && a === me ? ' ' + DP.noOppText(a, wi) : wk.po && E.opponent(a, wi) !== b ? ' Playoff pairings depend on the final seeds: see the <a href="#/playoffs">Playoff Picture</a>.' : '') + '</p><div id="m-alt"></div><div class="controls u-mts">' + (yours ? '<a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: w, from: useSet ? 'set' : 'best', vs: useSet ? 'set' : 'best' }) + '">' + ui.icon('swap') + 'Try a lineup</a>' : me && a !== me && b !== me && E.opponent(me, wi) ? '<a class="btn sm" href="' + U.hash('matchup', null, { w: w }) + '">' + ui.icon('matchup') + 'My own matchup</a>' : '') + DP.chat.btn('matchup', '') + '<button type="button" class="btn sm" id="m-img">' + ui.icon('image') + 'Share as image</button></div>';
-      var lw0 = E.lockWeek(), wlab0 = wk.po ? 'Playoffs round ' + wk.po : 'Week ' + w;
+      var lw0 = E.lockWeek(), wlab0 = U.wk(wk);
       if (lw0 === null || wi < lw0) h += '<div class="callout small">' + esc(wlab0) + (wi === E.nowWeek() ? ' is under way' : ' has been played') + ': this simulates it from the start with ' +
         (useSet ? 'the lineups as set in Fantrax' : 'each team\'s best lineup') + ', not the lineups that locked or the games so far. <a href="' + U.hash('live', null, { w: w }) + '">Live</a> has the score' + (wi === E.nowWeek() ? ' and the odds from here' : '') + '.</div>';
       if (Object.keys(excl).length) h += '<div class="callout warn">What-if: ' + Object.keys(excl).map(function (id) { return ui.plink(E.byId[id]); }).join(', ') + ' removed from lineups. <a href="' + U.hash('matchup', null, { w: w, a: a, b: b }) + '">Reset</a></div>';
@@ -190,7 +190,7 @@
       var my = ++runId, box = U.qs('#s-table', el), st = U.qs('#s-status', el), t0 = Date.now(), n = S.n; st.textContent = 'Running ' + n.toLocaleString('en-US') + ' seasons…';
       // a slice at a time (a phone-speed CPU froze for seconds); the time shown is the wall time
       setTimeout(function () {
-        E.simSeason({ n: n, playoffTeams: S.po, noise: S.noise / 100, stakes: 0, seed: Date.now() % 100000, alive: function () { return my === runId && document.body.contains(box); }, then: function (res) {
+        E.simSeason({ n: n, playoffTeams: S.po, noise: S.noise / 100, stakes: 0, round: DP.roundOpt(), seed: Date.now() % 100000, alive: function () { return my === runId && document.body.contains(box); }, then: function (res) {
           st.textContent = n.toLocaleString('en-US') + ' seasons in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s: a fresh draw, for this block only.';
           table(res); seeds(res);
         } });

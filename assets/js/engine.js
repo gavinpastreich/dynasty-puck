@@ -2497,6 +2497,7 @@
         var seeds = seedOrder.slice(0, nPO);
         var play = function (x, y, wi) { // x = higher seed
           if (poWk[wi]) return E.poWinner(teams[x], teams[y], wi) === teams[y] ? y : x;
+          if (opts.round && opts.round.wi === wi) { var pg = opts.round.p[teams[x] + '|' + teams[y]]; if (pg !== undefined) return rand() < pg ? x : y; }
           var a2 = sample(P[x][wi], x, eps), b2 = sample(P[y][wi], y, eps), r2 = compare(a2, b2);
           return r2[1] > r2[0] ? y : x;
         };
@@ -2567,6 +2568,8 @@
       });
       return out;
     };
+    // opts.round = { wi: week index, p: { 'higher seed|lower seed': chance the higher seed goes through } }: the playoff round
+    // being played, decided by its live score instead of last night's projection of the whole week (DP.getSim)
     // opts.then: run the seasons a slice at a time and hand the result to opts.then (a phone stays responsive; the
     // random stream, and so every number, is the same as the one-go form). opts.alive: return false to give up.
     // A slice is about 40 ms of seasons (a fixed 100 a slice was 0.13-0.18 s each on a phone-speed CPU: Draft Race's

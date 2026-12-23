@@ -42,7 +42,7 @@
     return v >= 100 ? '>' + (100 - Math.pow(10, -(d || 0))).toFixed(d || 0) + '%' : v <= 0 ? '<' + Math.pow(10, -(d || 0)).toFixed(d || 0) + '%' : s;
   };
   // a season's chance (playoffs, title), counted in simulated seasons: all or none of them is only certain once the regular season is over
-  DP.poPct = function (x, d) { return U.odds(x, d, (x === 0 || x === 1) && DP.E.nowWeek() >= DP.E.REG_WEEKS); };
+  DP.poPct = function (x, d) { return U.odds(x, d, (x === 0 || x === 1) && (DP.E.nowWeek() >= DP.E.REG_WEEKS || !!DP.E.poSeeds())); };
   // the lineup check (E.lineupCheck), kept while nothing it reads has changed: it isn't cheap on a phone
   var chkMemo = {};
   DP.lineupChk = function (team, wi) {
@@ -329,6 +329,13 @@
   // (NHL stats, games, projections) stays current, so the two dates can drift apart
   U.fxDate = function () { var f = ((DP.league || {}).fantrax || {}).fetched, d = f ? new Date(f) : null; return d && !isNaN(d) ? d : null; };
   U.fxText = function () { var d = U.fxDate(); return d ? d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
+  // a fantasy week by name (w = one of E.weeks): "Week 14", "Playoffs round 2", "Playoff final"; form 'in' = inside a sentence
+  // ("the playoff final"), 'sh' = short ("Playoffs R2")
+  U.wk = function (w, form) {
+    if (!w) return ''; if (!w.po) return 'Week ' + w.n;
+    if (!DP.E.weeks.some(function (x) { return x.po > w.po; })) return form === 'in' ? 'the playoff final' : 'Playoff final';
+    return form === 'in' ? 'playoffs round ' + w.po : form === 'sh' ? 'Playoffs R' + w.po : 'Playoffs round ' + w.po;
+  };
   // hours the Fantrax snapshot is behind the build (0 when there is none to compare)
   U.fxLag = function () { var d = U.fxDate(), b = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); return d && !isNaN(b) ? Math.max(0, (b - d) / 36e5) : 0; };
   // a week the live scoreboard scores with each team's last known lineup, because Fantrax's own locked lineups for it
@@ -337,7 +344,7 @@
   U.scEstText = function (sc) {
     var e = (sc && sc.est) || {}, f = e.fetched ? new Date(e.fetched) : null, wk = (DP.E && DP.E.weeks || []).filter(function (w) { return w.n === e.period; })[0];
     return 'Fantrax\'s locked lineups for Week ' + sc.week + ' can\'t be read (its API has needed a key since Dec 16), so this week is scored with each team\'s last lineup the site has: ' +
-      (wk && wk.po ? 'playoffs round ' + wk.po : 'Week ' + e.period) + '\'s' + (f && !isNaN(f) ? ', as of ' + f.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') +
+      (wk ? U.wk(wk, 'in') : 'Week ' + e.period) + '\'s' + (f && !isNaN(f) ? ', as of ' + f.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') +
       '. Anyone moved into or out of a lineup since then is wrong here, so it is an estimate: Fantrax has the real score, and this week won\'t count in the standings or records here.';
   };
   // before the trade deadline the hometown team is only today's owner if it keeps him through the deadline: said next to

@@ -117,12 +117,13 @@
   DP.pages.standings = {
     title: 'Standings',
     render: function (el) {
-      var E = DP.E, act = E.actual(), FX = DP.league.fantrax || {}, div = FX.divisions || {}, me = DP.state.team;
-      var h = '<div class="page-head"><h1>' + ui.icon('standings') + 'Standings</h1><p class="sub">Category W-L-T straight from Fantrax (' + (DP.live.state === 'ok' ? 'live' : 'nightly sync') + '), with projected final records (the real record plus the expected categories in the weeks left) and odds from the season sim, which starts from the real standings and simulates only the weeks left.' + (DP.midWeekNote && DP.midWeekNote() ? ' ' + esc(DP.midWeekNote()) : '') + '</p></div>';
+      // over: every regular-season week is in, so nothing here is a projection any more except the title odds
+      var E = DP.E, act = E.actual(), FX = DP.league.fantrax || {}, div = FX.divisions || {}, me = DP.state.team, over = !!E.poSeeds();
+      var h = '<div class="page-head"><h1>' + ui.icon('standings') + 'Standings</h1><p class="sub">Category W-L-T straight from Fantrax (' + (DP.live.state === 'ok' ? 'live' : 'nightly sync') + ')' + (over ? ': how the regular season ended, and where each team stands in the <a href="#/playoffs">playoffs</a>.' : ', with projected final records (the real record plus the expected categories in the weeks left) and odds from the season sim, which starts from the real standings and simulates only the weeks left.') + (DP.midWeekNote && DP.midWeekNote() ? ' ' + esc(DP.midWeekNote()) : '') + '</p></div>';
       if (!act && E.nowWeek() > 0) h += '<div class="callout">The standings aren\'t in the data right now, so this page shows projections only.</div>';
       else if (!act) h += '<div class="callout">No matchups completed yet. ' + esc(DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Until then this page shows projections only.</div>';
       else if (act.odd) h += '<div class="callout warn">The Fantrax standings don\'t add up to 15 categories per week, so the sim is projecting from scratch.</div>';
-      else h += '<div class="callout">' + act.done + ' of ' + E.REG_WEEKS + ' regular-season weeks played.' + (DP.withWeek && DP.withWeek() ? ' <span class="ph-only">Under each record: with week ' + DP.withWeek().wk + (DP.withWeek().final ? '' : ' as it stands') + ', and the places it moves.</span>' : '') + '</div>';
+      else if (!over) h += '<div class="callout">' + act.done + ' of ' + E.REG_WEEKS + ' regular-season weeks played.' + (DP.withWeek && DP.withWeek() ? ' <span class="ph-only">Under each record: with week ' + DP.withWeek().wk + (DP.withWeek().final ? '' : ' as it stands') + ', and the places it moves.</span>' : '') + '</div>';
       h += '<div class="card flush"><div id="st-table" style="padding:12px"></div></div>' + (Object.keys(div).length ? '<p class="small muted">Divisions come from Fantrax. Playoffs: 8 teams, no byes; the two division winners are seeds 1-2, everyone else by category win%.</p>' : '');
       if (DP.bumpChart && act && !act.odd && act.done >= 2) h += '<div class="u-mt card"><h2>The race so far <a class="u-right btn sm" href="#/rivals">Rivalries →</a></h2><div class="hint">Every team\'s place after each week (from the weekly results: Fantrax\'s official scores). Dashed line = the playoff cut.</div>' + DP.bumpChart(me) + '</div>';
       el.innerHTML = h;
@@ -150,11 +151,13 @@
           { k: 'seed', l: 'Avg seed', cls: 'num', v: function (r) { return r.sim ? -r.sim.avgSeed : null; }, f: function (r) { return r.sim ? U.fmt(r.sim.avgSeed, 1) : '…'; } },
           { k: 'po', ph: 1, l: 'Playoffs', cls: 'num', title: 'Chance of a top-8 finish (season sim). ' + (DP.midWeekNote ? DP.midWeekNote() : ''), v: function (r) { return r.sim ? r.sim.po : null; }, f: function (r) { return r.sim ? DP.poPct(r.sim.po) : '…'; } },
           { k: 'otr', l: 'Odds, 30 days', cls: 'num', title: 'Playoff odds since the night on file nearest 30 days back (nightly season sim; Playoff Picture)', v: function (r) { return r.od; }, f: function (r) { return r.od === undefined || r.od === null ? '' : (DP.oddsSpark ? DP.oddsSpark(r.t, 30, 64, 24) : '') + ' <span class="small u-dw">' + ui.delta(r.od * 100, 0) + '</span>'; } },
-          { k: 'champ', ph: 1, l: 'Title', cls: 'num', v: function (r) { return r.sim ? r.sim.champ : null; }, f: function (r) { return r.sim ? DP.poPct(r.sim.champ, 1) : '…'; } },
+          { k: 'champ', ph: over ? 0 : 1, l: 'Title', cls: 'num', v: function (r) { return r.sim ? r.sim.champ : null; }, f: function (r) { return over && !DP.poStatus(r.t).made ? '–' : r.sim ? DP.poPct(r.sim.champ, 1) : '…'; } },
           { k: 'p1', l: '#1 pick', cls: 'num', v: function (r) { return r.sim ? r.sim.slot[0] : null; }, f: function (r) { return r.sim ? DP.poPct(r.sim.slot[0], 1) : '…'; }, title: 'Chance of the worst record = first pick in the ' + DP.yr(1) + ' league draft' }
-        ].filter(Boolean)
+        ].filter(function (c) { return c && !(over && /^(now|proj|seed|po|otr|p1)$/.test(c.k)) && !(c.k === 'champ' && E.champion()); }).concat(over ? [
+          { k: 'st', ph: 1, cls: 'nw', l: 'Playoffs', v: function (r) { var S = DP.poStatus(r.t); return S.champ ? 9 : !S.made ? 0 : S.out ? S.k + 1 : 8; }, f: function (r) { var S = DP.poStatus(r.t); return '<span class="badge ' + (S.champ || !S.out ? 'good' : S.made ? '' : 'bad') + '">' + esc(S.short) + '</span>' + (PH && !S.out && !S.champ && r.sim ? '<span class="pmore small muted">' + DP.poPct(r.sim.champ, 1) + ' title</span>' : ''); } }
+        ] : [])
       });
-      if (DP.loadValues) DP.loadValues(function (V) {
+      if (!over && DP.loadValues) DP.loadValues(function (V) {
         if (!V || !V.odds || !document.body.contains(el)) return;
         var n = V.dates.length - 1, j = V.ref[3];
         rows.forEach(function (r) { var o = V.odds[r.t]; r.od = o && o.po[n] !== null && o.po[j] !== null ? o.po[n] - o.po[j] : null; });
@@ -174,7 +177,7 @@
     U.qs('#pv-out', el).innerHTML = '<p class="muted">Writing previews…</p>';
     setTimeout(function () {
       if (!U.qs('#pv-out', el)) return;
-      var games = E.weekGames(w), cards = [], text = ['Dynasty Puck: ' + (wk.po ? 'Playoffs round ' + wk.po : 'Week ' + w) + ' preview (' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ')', ''];
+      var games = E.weekGames(w), cards = [], text = ['Dynasty Puck: ' + U.wk(wk) + ' preview (' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ')', ''];
       var gradsThisWeek = E.P.filter(function (p) { return p.gm && p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; }).filter(function (x) { return x[1].week === wi; });
       // what each matchup is worth (season sim: playoff odds if each side wins or loses it)
       var ST = DP.stakes && wi < E.REG_WEEKS ? DP.stakes(E.baseSim(), w) : null, stOf = {}, motw = ST && ST.games.length && ST.games[0].sw > 0.04 ? ST.games[0] : null;

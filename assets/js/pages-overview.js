@@ -6,8 +6,30 @@
 
   // ------------------------------------------------------------ shared: Monte Carlo cache (async)
   DP.simCache = null;
+  // the playoff round being played: {wi, key, pairs [[higher seed, lower seed]]}, null when there is none (or no score yet)
+  DP.liveRound = function () {
+    var E = DP.E, sc = DP.league.score, wi = sc && sc.teams && !sc.test ? sc.week - 1 : -1;
+    if (wi < E.REG_WEEKS || !DP.liveOdds || E.poWeeks()[wi]) return null;
+    var pr = E.poPairs(wi); return pr ? { wi: wi, key: E.version + '|' + sc.week + '|' + sc.asOf, pairs: pr } : null;
+  };
+  // title odds during such a round start from its live score: the season simulation only knows last night's projection of the
+  // whole week, so a team 1-10 down was still the title favorite, beside a bracket that gave it 22% to go through
+  var RD = null, rdWait = null;
+  function roundSim(R, cb) {
+    if (RD && RD.key === R.key) return cb(RD.res);
+    if (rdWait && rdWait.key === R.key) { rdWait.cbs.push(cb); return; }
+    var w = rdWait = { key: R.key, cbs: [cb] }, E = DP.E, p = {};
+    U.inTurns(R.pairs, function (m) { var o = DP.liveOdds(m[0], m[1]); if (o) p[m[0] + '|' + m[1]] = 1 - o.loss; }, function () {   // level goes to the higher seed
+      E.simSeason({ n: 1500, stakes: false, round: { wi: R.wi, p: p }, then: function (res) {
+        RD = { key: w.key, res: res, round: { wi: R.wi, p: p } }; if (rdWait === w) rdWait = null;
+        w.cbs.forEach(function (f) { f(res); });
+      } });
+    });
+  }
+  // the same for a run of one's own (the Season Sim's button), once getSim has worked the round out
+  DP.roundOpt = function () { var R = DP.liveRound(); return R && RD && RD.key === R.key ? RD.round : null; };
   DP.getSim = function (cb, n) {
-    var E = DP.E;
+    var E = DP.E, R = DP.liveRound(); if (R) return roundSim(R, cb);
     if (DP.simCache && DP.simCache.v === E.version && DP.simCache.n >= (n || 1500)) return cb(DP.simCache.res);
     if ((n || 1500) <= 1500 && E._bsim && E._bsim.v === E.version) return cb(E.baseSim());
     setTimeout(function () {
@@ -171,7 +193,7 @@
     if (wi === null) return '<p class="muted small">No lineup locks left this season.</p>';
     var S0 = DP.poStatus ? DP.poStatus(team) : null;
     if (S0 && S0.out) return '<p class="muted small">No lineups left to set: ' + esc(U.teamName(team)) + ' ' + esc(S0.text) + '.</p>';
-    var chk = DP.lineupChk(team, wi), w = E.weeks[wi], lab = w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n;
+    var chk = DP.lineupChk(team, wi), w = E.weeks[wi], lab = U.wk(w);
     var head = '<b>' + lab + '</b> ' + esc(DP.lockText(wi)) + (chk && chk.opp ? ' · vs ' + esc(U.teamName(chk.opp)) : '');
     if (!chk) return compact ? '' : '<p class="small">' + head + '</p><p class="small muted">No Fantrax lineup found for this team yet (no players in Active slots).</p>';
     var gap = chk.eOpt - chk.eSet, fine = gap < 0.05 && !chk.hurt.length && !chk.dead.length;
@@ -251,7 +273,7 @@
         // beside that page's 42 days 18 hours: fourth HQ usability test)
         dlDays = dl && dl > E.now() ? Math.round(etDay(dl) - etDay(E.now())) : null, days = Math.round(Date.parse(E.weeks[0].start) / 864e5 - etDay(E.now()));   // both in Eastern days, whatever the visitor's time zone
       h += '<div class="page-head"><h1>Dynasty Puck HQ</h1><p class="sub">' + esc(DP.meta.season) + ' · 14 teams · 15 weekly H2H categories · weekly lineup lock · ' +
-        (days > 0 ? 'Week 1 starts ' + U.date(new Date(E.weeks[0].start + 'T12:00:00Z')) + ' (' + days + ' day' + (days === 1 ? '' : 's') + ')' : E.seasonEnd() && E.now() > E.seasonEnd() ? 'season over' : 'season underway') +
+        (days > 0 ? 'Week 1 starts ' + U.date(new Date(E.weeks[0].start + 'T12:00:00Z')) + ' (' + days + ' day' + (days === 1 ? '' : 's') + ')' : E.seasonEnd() && E.now() > E.seasonEnd() ? 'season over' : (E.weeks[E.nowWeek()] || {}).po ? U.wk(E.weeks[E.nowWeek()], 'in') + ' this week' : 'season underway') +
         (dlDays !== null ? ' · trade deadline ' + esc(E.deadlineText()) : '') + '</p></div>';
       // what this team needs from its manager now, first thing on the page (needs.js); the week panel below keeps the rest
       var needs = !me || !DP.needsCard ? '' : edit ? ' ' : DP.needsCard(me);
@@ -270,9 +292,10 @@
       // (od null until then), unless they are already worked out
       var wkT = function (n) { var s = DP.weekName(n - 1); return s.charAt(0).toUpperCase() + s.slice(1); };   // "Week 14", "Playoffs round 1"
       var oddsLater = [], yOdds = null, stakesLine = function () {};
-      var mpText = function (g, lv) {   // the mini-board line under a matchup: categories tied, the favourite's odds
+      var mpText = function (g, lv) {   // the mini-board line under a matchup: categories tied, the favourite's odds; a finished playoff matchup: who goes on
         var x = lv ? lv.ls : [0, 0, E.NC], odds = lv && lv.od && !sc.final ? esc(DP.oddsText(g[1], g[2], lv.od)) : '';
-        return [x[2] ? x[2] + ' tied' : '', odds].filter(Boolean).join(' · ') + '&nbsp;';
+        var up = sc.final && E.weeks[sc.week - 1].po ? DP.poThrough(g[1], g[2], sc.week) : null;
+        return [x[2] ? x[2] + ' tied' : '', odds, up ? '<b>' + esc(U.teamName(up)) + '</b> ' + (E.champion() ? 'won the title' : 'goes through') + (x[0] === x[1] ? ' as the higher seed' : '') : ''].filter(Boolean).join(' · ') + '&nbsp;';
       };
       var liveOf = function (a, b) { var nw = DP.liveNow ? DP.liveNow(a, b) : null; return nw ? { od: nw.win === undefined ? null : nw, ls: E.liveScore(nw) } : null; };
 
@@ -307,7 +330,7 @@
           // next lock + to-do list
           var chk = needs || wiL === null ? null : DP.lineupChk(me, wiL), todo = [];
           if (wiL !== null && !needs) {
-            var wl = E.weeks[wiL], wlab = wl.po ? 'Playoffs round ' + wl.po : 'Week ' + wl.n;
+            var wl = E.weeks[wiL], wlab = U.wk(wl);
             if (!chk) todo.push(['warn', '🔒', 'No Fantrax lineup found for ' + wlab + ' yet.', '#/team/' + encodeURIComponent(me)]);
             // swaps worth less than 0.05 expected cats are a wash, not changes (fourth HQ usability test: "3 changes worth
             // 0.0"); every change is named, three at most and then a count (the third went unnamed)
@@ -336,15 +359,15 @@
           if (dlDays !== null && dlDays <= 75 && !(needs && dlDays <= 14)) todo.push([dlDays <= 14 ? 'warn' : '', '⏳', (dlDays === 0 ? 'Trade deadline today' : 'Trade deadline in ' + dlDays + ' day' + (dlDays === 1 ? '' : 's')) + ' (' + esc(E.deadlineText()) + ')', '#/finder']);
           C.week = '<div class="hero yw" style="--tc:' + U.teamColor(me) + '"><div class="yw-id">' + U.teamBadge(me, 'xl') + '<div class="hero-tx"><h2>' + esc(U.teamName(me)) + '</h2>' +
             '<p class="sub">' + (arec ? '<b class="num">' + arec.W + '-' + arec.L + '-' + arec.T + '</b> · ' + U.ord(aRank) + ' of 14 · ' + (DP.withWeekText(me) ? DP.withWeekText(me) + ' · ' : '') : '') + 'dynasty power #' + s.prank + ' <span class="faint">(now + dynasty + prospects; the weekly Power Rankings go by this season\'s results)</span></p>' +
-            '<p class="sub">' + (PS && (PS.out || PS.champ) ? esc(PS.text.charAt(0).toUpperCase() + PS.text.slice(1)) : wiL !== null ? ui.icon('lock') + ' ' + (E.weeks[wiL].po ? 'Playoffs R' + E.weeks[wiL].po : 'Week ' + E.weeks[wiL].n) + ' ' + esc(DP.lockText(wiL)) + (opp ? ' · vs ' + esc(U.teamName(opp)) + (pr !== null ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
+            '<p class="sub">' + (PS && (PS.out || PS.champ) ? esc(PS.text.charAt(0).toUpperCase() + PS.text.slice(1)) : wiL !== null ? ui.icon('lock') + ' ' + U.wk(E.weeks[wiL], 'sh') + ' ' + esc(DP.lockText(wiL)) + (opp ? ' · vs ' + esc(U.teamName(opp)) + (pr !== null ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
             live + (todo.length ? '<ul class="yw-todo">' : '<ul class="yw-todo" hidden>') + todo.map(function (x) { return '<li class="' + x[0] + '"><a href="' + x[3] + '"><span class="ic" aria-hidden="true">' + ui.em(x[1]) + '</span><span>' + x[2] + '</span></a></li>'; }).join('') + '</ul>' +
-            '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a>' + (done ? '<a href="#/playoffs">Playoff bracket</a><a href="#/records?view=review">The season in review</a><a href="#/offseason">Offseason Planner</a>' : '<a href="#/matchup">' + (E.weekGames(DP.lockWeekNo()).length ? 'Next week\'s matchup' : 'Your matchup') + '</a>') + '<a href="#/weekly">Last week\'s recap</a><a href="#/fa">Best FA fits</a><a href="#/finder">Trade ideas</a><a href="#/luck">Buy low / sell high</a><a href="#/alerts">Alerts</a></p></div>';
+            '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a>' + (done ? '<a href="#/playoffs">Playoff bracket</a><a href="#/records?view=review">The season in review</a><a href="#/offseason">Offseason Planner</a>' : '<a href="#/matchup">' + (E.weekGames(DP.lockWeekNo()).length ? 'Next week\'s matchup' : 'Your matchup') + '</a>') + (PS && !done ? '<a href="#/playoffs">Playoff bracket</a>' : '') + '<a href="#/weekly">Last week\'s recap</a><a href="#/fa">Best FA fits</a>' + (E.tradesClosed() ? '' : '<a href="#/finder">Trade ideas</a><a href="#/luck">Buy low / sell high</a>') + '<a href="#/alerts">Alerts</a></p></div>';
         }
         if (on('tiles')) C.tiles = '<div class="stats stats6">' +
           DP.statTile('Dynasty power', '#' + s.prank, 'now + dynasty + prospects') +
           DP.statTile(PS ? 'Final standing' : 'Projected finish', U.ord(PS ? aRank : s.exp.rank), U.wlt(PS && arec ? arec : s.exp) + ' cats') +
           (PS && (PS.out || PS.champ) ? DP.statTile('Playoffs', PS.short, PS.made ? U.ord(PS.seed) + ' seed' + (PS.by ? ' · lost to ' + U.teamName(PS.by) : '') : '8 of 14 made it')
-            : PS ? '<div class="stat"><div class="l">Title odds</div><div class="v" data-sim="champ" data-t="' + esc(me) + '">…</div><div class="d">' + U.ord(PS.seed) + ' seed' + (lg ? ' · before this week\'s score' : '') + '</div></div>'
+            : PS ? '<div class="stat"><div class="l">Title odds</div><div class="v" data-sim="champ" data-t="' + esc(me) + '">…</div><div class="d">' + U.ord(PS.seed) + ' seed' + (DP.liveRound() ? ' · with the score so far' : '') + '</div></div>'
             : '<div class="stat"><div class="l">Playoff odds</div><div class="v" data-sim="po" data-t="' + esc(me) + '">…</div><div class="d">8 of 14 make it</div></div>') +
           DP.statTile('Cap space', U.m(s.space), U.m(s.pay) + ' of ' + U.m(s.cap[0].cap, s.cap[0].adj ? 1 : 0) + (s.cap[0].adj ? ' (' + U.sm(s.cap[0].adj, 1) + ' traded)' : '') + (s.ir ? ' · IR relief ' + U.m(s.ir) : '') + DP.deadNote(s.t)) +
           DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons') +
@@ -354,7 +377,7 @@
       if (DP.sinceCard && on('since')) C.since = DP.sinceCard(me);
       // every matchup this week, at a glance
       if (scGames.length && on('board')) {
-        C.board = '<div class="u-mb card"><h2>' + wkT(sc.week) + (sc.final ? ' final' : ' around the league') + ' <a class="u-right btn sm" href="' + U.hash('live', null, { w: sc.week }) + '">Scoreboard →</a></h2><div class="mini-board">' + scGames.map(function (g, i) {
+        C.board = '<div class="u-mb card"><h2>' + wkT(sc.week) + (sc.final ? (scGames.length > 1 ? ' final' : ': the result') : scGames.length > 1 ? ' around the league' : '') + ' <a class="u-right btn sm" href="' + U.hash('live', null, { w: sc.week }) + '">Scoreboard →</a></h2><div class="mini-board">' + scGames.map(function (g, i) {
           var lv = liveOf(g[1], g[2]), x = lv ? lv.ls : [0, 0, E.NC], mine2 = g[1] === me || g[2] === me;
           if (lv && !lv.od && !sc.final) oddsLater.push({ a: g[1], b: g[2] });
           return '<a class="mg' + (mine2 ? ' mine' : ui.xm(i, 3)) + '" href="' + U.hash('live', null, { w: sc.week }) + '" data-mg="' + esc(g[1] + '|' + g[2]) + '">' +
@@ -457,7 +480,7 @@
           })() + '</div>';
         },
         recs: function () { return '<div class="card" id="tj-recs"><h2>Strengths and contract notes</h2><div id="recs"></div></div>'; },
-        slots: function () { return '<div class="card span2" id="tj-slots"><h2>Roster by slot</h2><div class="hint">Optimal weekly-lock lineup for the selected week (12F / 6D / 2G + 3 bench); it opens on the next week to lock' + (E.lockWeek() === null ? '' : ' (Week ' + (E.lockWeek() + 1) + ')') + '. Every owned player is eligible, MNR included. G = NHL games that week. Tags show a player\'s current Fantrax slot when it isn\'t Active.</div><div class="controls"><label>Week <select id="t-week">' + E.weeks.map(function (w, i) { return '<option value="' + i + '"' + (i === wk0 ? ' selected' : '') + '>' + (w.po ? 'Playoffs R' + w.po : 'Week ' + w.n) + ' (' + U.date(new Date(w.start + 'T12:00:00Z')) + ')</option>'; }).join('') + '</select></label></div><div id="t-lineup"></div></div>'; },
+        slots: function () { return '<div class="card span2" id="tj-slots"><h2>Roster by slot</h2><div class="hint">Optimal weekly-lock lineup for the selected week (12F / 6D / 2G + 3 bench); it opens on the next week to lock' + (E.lockWeek() === null ? '' : ' (Week ' + (E.lockWeek() + 1) + ')') + '. Every owned player is eligible, MNR included. G = NHL games that week. Tags show a player\'s current Fantrax slot when it isn\'t Active.</div><div class="controls"><label>Week <select id="t-week">' + E.weeks.map(function (w, i) { return '<option value="' + i + '"' + (i === wk0 ? ' selected' : '') + '>' + U.wk(w, 'sh') + ' (' + U.date(new Date(w.start + 'T12:00:00Z')) + ')</option>'; }).join('') + '</select></label></div><div id="t-lineup"></div></div>'; },
         pipe: function () { return '<div class="card" id="tj-pipe"><h2>Age profile & pipeline</h2><div id="t-age"></div>' + DP.picksSummary(t) + '</div>'; },
         ir: function () { return DP.irCard ? DP.irCard(t) : ''; },
         // a turn later: the first one builds the whole radar (a tenth of a second on a phone)

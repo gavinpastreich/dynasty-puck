@@ -2731,6 +2731,11 @@ A tester played Wags8210, a bubble team (36% playoffs, 5.3% title), a week befor
   Standings show "X% with week N's live score" beside the sim's number, and `DP.midWeekNote()` says the sim replays
   the week in progress from its pre-week projection. Wags: 36.2% from the sim, 32.9% with the live score. An old
   data/sim.js without pL shows only the sim's number.
+- **The playoff round being played.** From the first lock of a playoff round until its result is on file, `DP.getSim` runs the
+  season simulation with `opts.round` = each matchup's live chance to go through (level goes to the higher seed), so title
+  odds, the bracket, the standings and the draft order all start from the score so far (`DP.liveRound()` says whether there
+  is such a round, `DP.roundOpt()` hands the same to a run of one's own). It takes about as long as the four live matchups.
+  `U.wk(w)` names a week everywhere ("Week 14", "Playoffs round 2", "Playoff final").
 - **One answer to buy or sell.** The Deadline's sellers list no longer offers a contender's or a bubble team's
   players as sales without saying so: chips read "buying" or "pick a lane". "Weakest categories" everywhere are the
   rest-of-season projections (rank of 14), and the Hub lists strengths only above the league average and weaknesses

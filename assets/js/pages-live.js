@@ -135,7 +135,7 @@
     var el = document.getElementById('live-stamp'), sc = DP.league.score; if (!el || !sc) return;
     el.textContent = 'Numbers as of ' + ago(sc.asOf) + (feed.state === 'ok' && feed.at ? ' · checked ' + feed.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : feed.state === 'err' ? ' · live feed not reachable, showing the last build' : '');
   }
-  function weekLabel(w) { return w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n; }
+  function weekLabel(w) { return U.wk(w); }
   function dateRange(a, b) { return U.date(new Date(a + 'T12:00:00Z')) + ' – ' + U.date(new Date(b + 'T12:00:00Z')); }
 
   var open = {};   // matchups whose player lines are expanded (kept across live refreshes)

@@ -7,7 +7,7 @@
   'use strict';
   var DP = window.DP, U = DP.U, esc = U.esc;
   var day = function (s) { return U.date(new Date(s + 'T12:00:00Z')).replace(/,.*/, ''); };
-  function week(wi) { var w = DP.E.weeks[wi]; return (w.po ? 'Playoffs round ' + w.po : 'Week ' + w.n) + (w.end ? ' (' + day(w.start) + ' – ' + day(w.end) + ')' : ''); }
+  function week(wi) { var w = DP.E.weeks[wi]; return U.wk(w) + (w.end ? ' (' + day(w.start) + ' – ' + day(w.end) + ')' : ''); }
   // a link that works for whoever gets it: this site's own address, or the league site when opened from a file
   // (a chat reads *…* as bold: U.noStars)
   function link(hash) { return (/^https?:/.test(location.protocol) ? location.href.split('#')[0] : (DP.meta.alerts || {}).siteUrl || '') + U.noStars(hash); }

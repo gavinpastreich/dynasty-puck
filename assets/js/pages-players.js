@@ -67,10 +67,14 @@
     render: function (el, hsh) {
       var E = DP.E, me = hsh.q.team || DP.state.team, P = DP.mycats.on(me);   // P: the categories this team gives up (your own only)
       var fas = E.P.filter(function (p) { return !p.gm && p.r && p.projGP >= 5; });
-      var h = '<div class="page-head"><h1>' + ui.icon('fa') + 'Free-Agent Finder</h1><p class="sub">' + fas.length + ' unowned players with a ' + DP.sy(0) + ' projection' + (me ? ', ranked by fit for ' + U.teamChip(me, { b: 1 }) + ': the change in your expected ' + DP.sy(0) + ' category wins if you add the player (your lineup re-optimized every week, replacing whoever he bumps).' : '. Pick a team to rank them by fit.') + '</p></div>';
-      if (E.seasonOver()) h += '<div class="callout">The ' + DP.sy(0) + ' season is over: the numbers here are that season\'s. For who is worth signing next, see the prices in the <a href="#/offseason?tab=auction">Offseason Planner</a>.</div>';
-      h += '<div class="controls"><label>Fit for ' + ui.teamSelect('fa-team', me, 'No team (rank by WAR)') + '</label><span class="small muted" id="fa-status"></span>' + (me && E.lockWeek() !== null ? '<a class="small" href="#/pickup">Only for next week? Pickup Planner →</a>' : '') + '</div>';
-      if (me) {
+      // later: no games left to set a lineup for (the season is over, or for this team it is): no fit to work out, the list
+      // goes by next season's projection (every fit was 0.0, with a goalie of -1.0 WAR on top)
+      var S0 = me && !E.seasonOver() && DP.poStatus ? DP.poStatus(me) : null, later = E.seasonOver() || !!(S0 && S0.out);
+      var h = '<div class="page-head"><h1>' + ui.icon('fa') + 'Free-Agent Finder</h1><p class="sub">' + fas.length + ' unowned players with a ' + DP.sy(0) + ' projection' + (later ? '. ' + (E.seasonOver() ? 'The season is over' : U.teamChip(me, { b: 1 }) + ' has no games left this season') + ', so they are ranked by next season\'s projection.' : me ? ', ranked by fit for ' + U.teamChip(me, { b: 1 }) + ': the change in your expected ' + DP.sy(0) + ' category wins if you add the player (your lineup re-optimized every week, replacing whoever he bumps).' : '. Pick a team to rank them by fit.') + '</p></div>';
+      if (E.seasonOver()) h += '<div class="callout">Except for that column, the numbers here are from ' + DP.sy(0) + '. What they are likely to cost in the auction is in the <a href="#/offseason?tab=auction">Offseason Planner</a>.</div>';
+      h += '<div class="controls"><label>Fit for ' + ui.teamSelect('fa-team', me, 'No team (rank by WAR)') + '</label><span class="small muted" id="fa-status"></span>' + (me && !later && E.lockWeek() !== null ? '<a class="small" href="#/pickup">Only for next week? Pickup Planner →</a>' : '') + '</div>';
+      if (later) h += '<div id="fa-ctx"></div>';
+      else if (me) {
         var s = DP.teamSummary()[me], order = E.CATS.map(function (c, i) { return i; }).filter(function (c) { return P.indexOf(E.CATS[c].k) < 0; }).sort(function (a, b) { return s.z[a] - s.z[b]; });
         h += '<div class="callout">Weakest categories for ' + esc(U.teamName(me)) + ': ' + order.slice(0, 5).map(function (c) { return '<b>' + esc(E.CATS[c].l) + '</b> (' + U.ord(s.rank[c]) + ')'; }).join(', ') + '. The fit score already weights these by how often they swing your matchups.</div>' + DP.mycats.line(me, { always: true, say: 'The fit leaves them out; WAR counts all ' + E.NC + '.' }) + '<div id="fa-ctx"><div class="callout fa-wait1 muted">Working out what a category win is worth to your team…</div></div>';
       }
@@ -86,25 +90,28 @@
         box.innerHTML = rise + '<ul class="list-plain uslist two">' +
           B.map(function (x, i) { var d = x.p.dep || {}, io = x.io; return '<li class="' + ui.xm(i, 4) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small muted">' + esc([d.ln, d.pp ? 'PP' + d.pp : ''].filter(Boolean).join(' · ') || '–') + (io && io.dS !== null ? ' · ice ' + (io.dS >= 0 ? '+' : '−') + DP.mmss(Math.abs(io.dS)) : '') + '</span><span class="us-v num">signal <b>' + U.fmt(x.score, 1) + '</b></span></li>'; }).join('') + '</ul>' + ui.xmore(B.length, 4) + '<p class="small"><a href="' + U.hash('breakout', null, { owner: 'fa' }) + '">Breakout Watch (25 and under) →</a></p></div>';
       });
-      if (me) DP.getSim(function () {
-        var box = U.qs('#fa-ctx', el), c = E.contention()[me], S = DP.poStatus ? DP.poStatus(me) : null; if (!box || !c) return;
+      if (me) DP.getSim(function (sim) {
+        var box = U.qs('#fa-ctx', el), c = E.contention()[me], ch = sim.filter(function (r) { return r.t === me; })[0].champ, S = DP.poStatus ? DP.poStatus(me) : null; if (!box || !c) return;
         if (E.seasonOver()) { box.innerHTML = ''; return; }
         if (S && S.out) { box.innerHTML = '<div class="callout">' + esc(U.teamName(me)) + ' ' + esc(S.text) + ': a pickup now is only worth what he brings in later seasons.</div>'; return; }
-        box.innerHTML = c.tier === 'contender' ? '<div class="callout good">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(c.champ, 1) + ' title odds: every ' + DP.sy(0) + ' category win here is worth ×' + U.fmt(c.k[0], 2) + ' the league average, so stream aggressively.</div>'
-          : '<div class="callout">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(c.champ, 1) + ' title odds, so a ' + DP.sy(0) + ' category win is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you. Use roster spots on players with a future (try the <b>Age ≤ 23</b> filter) unless the pickup is cheap to cut. <a href="#/windows">Why →</a></div>';
+        // in the playoffs a pickup counts from the next round on, if the team gets there
+        if (S && S.made && !S.champ) { var nx = E.lockWeek(); box.innerHTML = '<div class="callout">' + esc(U.teamName(me)) + ' is still in the playoffs (' + DP.poPct(ch, 1) + ' title odds). ' + (nx === null ? 'No lineup locks are left, so a pickup now is for later seasons.' : 'A pickup now can play from ' + esc(U.wk(E.weeks[nx], 'in')) + ' on' + (E.weeks[nx].po > 1 && !E.poWeeks()[nx - 1] ? ', if you go through' : '') + '.') + '</div>'; return; }
+        box.innerHTML = c.tier === 'contender' ? '<div class="callout good">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(ch, 1) + ' title odds: every ' + DP.sy(0) + ' category win here is worth ×' + U.fmt(c.k[0], 2) + ' the league average, so stream aggressively.</div>'
+          : '<div class="callout">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(ch, 1) + ' title odds, so a ' + DP.sy(0) + ' category win is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you. Use roster spots on players with a future (try the <b>Age ≤ 23</b> filter) unless the pickup is cheap to cut. <a href="#/windows">Why →</a></div>';
       }, 1500);
       U.qs('#fa-team', el).addEventListener('change', function (e) { DP.go('fa', null, { team: e.target.value }); });
       var tbl = null, draw = function () {
         if (tbl) { tbl.update(); return; }   // the fits are in: the same table, with whatever was sorted, searched or filtered meanwhile
         tbl = ui.table(U.qs('#fa-t', el), {
-          rows: fas, sort: me ? 'fit' : 'WAR', csv: 'free-agents' + (me ? '-' + me : '') + '.csv', search: function (p) { return p.n + ' ' + p.t; },
+          rows: fas, sort: later ? 'nx' : me ? 'fit' : 'WAR', csv: 'free-agents' + (me ? '-' + me : '') + '.csv', search: function (p) { return p.n + ' ' + p.t; },
           filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D'], ['G', 'G']], fn: function (p, v) { return p.slot === v || (v === 'D' && p.fd); } },
             { l: 'Status', opts: [['', 'All'], ['wv', 'On waivers'], ['young', 'Age ≤ 23']], fn: function (p, v) { return v === 'wv' ? p.wv : (p.age || 30) <= 23; } }],
           cols: [
             { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); } }, { k: 'pos', l: 'Pos', v: function (p) { return p.slot; }, f: ui.pos },
-            me ? { k: 'fit', l: 'Fit (Δ cat W)', cls: 'num', title: 'Change in expected ' + DP.sy(0) + ' category wins for your team' + (P.length ? ', without ' + DP.mycats.names(P) : ''), v: function (p) { return p._fit !== undefined ? p._fit : null; }, f: function (p) { return p._fit !== undefined ? '<b>' + ui.delta(p._fit, 1) + '</b>' : '<span class="faint" title="Being worked out">…</span>'; } } : null,
-            me && DP.tryLu && E.lockWeek() !== null ? { k: 'try', l: 'Try', title: 'See ' + DP.weekName(E.lockWeek()) + ' with this player in the lineup, and who makes room', cls: 'nw', v: null, f: function (p) { return DP.tryLu.link(p, me, 1); } } : null,
-            me ? { k: 'helps', l: 'Helps most', title: 'The categories where he adds the most for your team', v: null, f: function (p) { if (!p._by) return ''; return '<span class="small">' + p._by.map(function (x, c) { return [c, x]; }).filter(function (x) { return P.indexOf(E.CATS[x[0]].k) < 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).filter(function (x) { return x[1] > 0.05; }).map(function (x) { return esc(E.CATS[x[0]].l); }).join(', ') + '</span>'; } } : null,
+            later ? { k: 'nx', l: DP.sy(1).slice(2) + ' WAR', cls: 'num', title: 'Projected WAR next season (' + DP.sy(1) + ')', v: function (p) { return p.yWar[1]; }, f: function (p) { return '<b>' + U.fmt(p.yWar[1], 1) + '</b>'; } } : null,
+            me && !later ? { k: 'fit', l: 'Fit (Δ cat W)', cls: 'num', title: 'Change in expected ' + DP.sy(0) + ' category wins for your team' + (P.length ? ', without ' + DP.mycats.names(P) : ''), v: function (p) { return p._fit !== undefined ? p._fit : null; }, f: function (p) { return p._fit !== undefined ? '<b>' + ui.delta(p._fit, 1) + '</b>' : '<span class="faint" title="Being worked out">…</span>'; } } : null,
+            me && !later && DP.tryLu && E.lockWeek() !== null ? { k: 'try', l: 'Try', title: 'See ' + DP.weekName(E.lockWeek()) + ' with this player in the lineup, and who makes room', cls: 'nw', v: null, f: function (p) { return DP.tryLu.link(p, me, 1); } } : null,
+            me && !later ? { k: 'helps', l: 'Helps most', title: 'The categories where he adds the most for your team', v: null, f: function (p) { if (!p._by) return ''; return '<span class="small">' + p._by.map(function (x, c) { return [c, x]; }).filter(function (x) { return P.indexOf(E.CATS[x[0]].k) < 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).filter(function (x) { return x[1] > 0.05; }).map(function (x) { return esc(E.CATS[x[0]].l); }).join(', ') + '</span>'; } } : null,
             { k: 'WAR', l: 'WAR', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR, p); } },
             { k: 'l14', l: 'Last 14 days', cls: 'num', title: 'Last 14 days of NHL games vs his projection, in our categories (goalies: goals saved vs projected save %). Hot & Cold page.', v: function (p) { var f = DP.formOf ? DP.formOf(p) : null; return f ? (f.kind === 'S' ? f.pct : f.gsax / 10) : null; }, f: function (p) { var f = DP.formOf ? DP.formOf(p) : null; if (!f) return '<span class="faint">–</span>'; return (DP.formBadge(p) || '') + ' <span class="small">' + (f.kind === 'S' ? (f.pct === null ? '' : ui.delta(f.pct * 100, 0) + '%') : U.sgn(f.gsax, 1) + ' GSAx') + '</span>'; } },
             // season totals are expected values (82.2 games, 14.28 goals): shown whole, sorted on the exact figure
@@ -118,7 +125,7 @@
           ].filter(Boolean)
         });
       };
-      if (!me) { draw(); return; }
+      if (!me || later) { draw(); return; }
       // the exact fit (lineup re-optimized every week) for every free agent, in chunks so the page stays responsive,
       // the likeliest fits first. (It used to stop at the quick estimate's top 80 and show the rest as that estimate,
       // which is on another scale (~10 vs ~1.5: it counts every game the player plays, not the starter he replaces), so

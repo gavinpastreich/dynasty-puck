@@ -241,7 +241,7 @@
       if (!isDone(n) && !E.weeks[n - 1]) n = last || next;
       var recap = isDone(n), wn = E.weeks[n - 1], D = recap ? DP.weeklyData(n) : null, w = recap ? D.w : null;
       var h = '<div class="page-head"><h1>' + ui.icon('weekly') + 'The Weekly</h1><p class="sub">The league\'s week, written up from the site\'s own numbers: a preview of every matchup before it is played, the recap after. Copy either into the league chat.</p></div>';
-      var opt = function (x, k) { return '<option value="' + x.n + '"' + (x.n === n ? ' selected' : '') + '>' + (E.weeks[x.n - 1].po ? 'Playoffs round ' + E.weeks[x.n - 1].po : 'Week ' + x.n) + ' · ' + esc(k === 'r' ? day(x.from) + '–' + day(x.to) : U.date(new Date(x.start + 'T12:00:00Z')) + '–' + U.date(new Date(x.end + 'T12:00:00Z'))) + '</option>'; };
+      var opt = function (x, k) { return '<option value="' + x.n + '"' + (x.n === n ? ' selected' : '') + '>' + U.wk(E.weeks[x.n - 1]) + ' · ' + esc(k === 'r' ? day(x.from) + '–' + day(x.to) : U.date(new Date(x.start + 'T12:00:00Z')) + '–' + U.date(new Date(x.end + 'T12:00:00Z'))) + '</option>'; };
       var ahead = E.weeks.filter(function (x) { return !isDone(x.n) && x.n > last && (hasGames(x.n) || x.n === n); });   // a playoff round is listed once its pairs are known
       var quick = [last ? [last, 'Last week'] : null, planned ? [next, 'Next week'] : null].filter(Boolean);
       h += '<div class="controls">' + (quick.length > 1 ? '<div class="seg" role="group" aria-label="Week">' + quick.map(function (x) { return '<button type="button" data-wk="' + x[0] + '" class="' + (x[0] === n ? 'on' : '') + '" aria-pressed="' + (x[0] === n) + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') +
@@ -251,7 +251,7 @@
         U.qs('#wk-n', el).addEventListener('change', function (e) { DP.go('weekly', null, { w: e.target.value }); });
         U.qsa('[data-wk]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('weekly', null, { w: b.dataset.wk }); }); });
       };
-      h += '<h2 style="margin:6px 0 10px">' + (wn.po ? 'Playoffs round ' + wn.po : 'Week ' + n) + (recap ? ' recap · ' + esc(day(w.from)) + '–' + esc(day(w.to)) + (w.final ? '' : ' <span class="badge warn">provisional</span>')
+      h += '<h2 style="margin:6px 0 10px">' + U.wk(wn) + (recap ? ' recap · ' + esc(day(w.from)) + '–' + esc(day(w.to)) + (w.final ? '' : ' <span class="badge warn">provisional</span>')
         : ' preview · ' + esc(U.date(new Date(wn.start + 'T12:00:00Z'))) + '–' + esc(U.date(new Date(wn.end + 'T12:00:00Z')))) + '</h2>' + (recap && !w.final ? '<p class="small muted">Provisional: stat corrections can still move a number for a day or two.</p>' : '');
       if (!recap && !hasGames(n)) {
         el.innerHTML = h + '<p class="muted">Who meets whom here is settled by ' + (wn.po > 1 ? 'playoffs round ' + (wn.po - 1) : 'the final standings') + '. The <a href="#/playoffs">Playoff Picture</a> has the bracket as it looks now.</p>';

@@ -12,7 +12,9 @@
     return U.fmt(v, v < 10 ? 1 : 0);
   }
   // both teams' numbers for one tale-of-the-tape line; better: 'hi' | 'lo' | null (no "better" side)
-  DP.tapeData = function (a, b) {
+  // sim: the season simulation with the playoff results in it, once there are any (title odds of a team that is out are 0,
+  // while E.contention keeps every team's as they were before the playoffs)
+  DP.tapeData = function (a, b, sim) {
     var E = DP.E, TS = DP.teamSummary(), C = E.contention(), act = E.actual(), L = E.LENS_MODEL;
     var place = {}; [a, b].forEach(function (t) { place[t] = act && act.done ? DP.standPlace(t) : undefined; });
     var side = function (t) {
@@ -24,13 +26,14 @@
       };
     };
     var A = side(a), B = side(b), Y = E.YEARS, pa = DP.poStatus && DP.poStatus(a), pb = pa && DP.poStatus(b), done = !!(pa && pb);   // done: the regular season is over
+    var champ = function (t) { return sim ? sim.filter(function (r) { return r.t === t; })[0].champ : C[t].champ; };
     var rows = [
       { g: 'This season' },
       act && act.done ? { l: 'Category record', a: A.rec ? (A.rec.W + A.rec.T / 2) / Math.max(1, A.rec.W + A.rec.L + A.rec.T) : null, b: B.rec ? (B.rec.W + B.rec.T / 2) / Math.max(1, B.rec.W + B.rec.L + B.rec.T) : null, better: 'hi',
         f: function (v, X) { return X.rec ? X.rec.W + '-' + X.rec.L + '-' + X.rec.T + ' <span class="faint">' + U.ord(X.place) + '</span>' : '–'; } } : null,
       done ? { l: 'Final standing', a: pa.seed, b: pb.seed, better: 'lo', f: function (v) { return U.ord(v); } } : { l: 'Projected finish', a: A.s.exp.rank, b: B.s.exp.rank, better: 'lo', f: function (v, X) { return U.ord(v) + ' <span class="faint">' + U.fmt(X.s.exp.pct * 100, 1) + '%</span>'; } },
       done ? { l: 'Playoffs', a: +pa.made, b: +pb.made, better: 'hi', f: function (v, X) { return (X === A ? pa : pb).short; } } : { l: 'Playoff odds', a: A.c.po, b: B.c.po, better: 'hi', f: function (v) { return DP.poPct(v, 0); } },
-      { l: 'Title odds', a: A.c.champ, b: B.c.champ, better: 'hi', f: function (v) { return DP.poPct(v, 1); } },
+      { l: 'Title odds', a: champ(a), b: champ(b), better: 'hi', f: function (v) { return DP.poPct(v, 1); } },
       { l: 'Starters\' ' + Y[0] + ' WAR', a: A.s.war, b: B.s.war, better: 'hi', f: function (v) { return U.fmt(v, 1); } },
       { l: 'Dynasty power rank', a: A.s.prank, b: B.s.prank, better: 'lo', f: function (v) { return U.ord(v); } },
       { g: 'Dynasty' },
@@ -91,9 +94,10 @@
     return out.join(' ') || (E.seasonOver() || pa.out || pb.out ? 'They didn\'t meet in the playoffs.' : 'The regular season is over. They could still meet in the <a href="#/playoffs">playoffs</a>.');
   }
   // the "Two teams" view of the Rivalries page: draws the cards into el (it was the Tale of the Tape page)
-  DP.tapeView = function (el, a, b) {
+  DP.tapeView = function (el, a, b, sim) {
+    if (!sim && DP.E.poSeeds()) return DP.getSim(function (r) { if (el.isConnected) DP.tapeView(el, a, b, r); });
     var E = DP.E, T = E.teams;
-    var D = DP.tapeData(a, b), M = DP.tapeMeetings(a, b), A = D.A, B = D.B;
+    var D = DP.tapeData(a, b, sim), M = DP.tapeMeetings(a, b), A = D.A, B = D.B;
     var h = '<div class="controls"><label>Team ' + ui.teamSelect('tp-a', a) + '</label><button class="btn sm" id="tp-swap" title="Swap sides" aria-label="Swap sides">⇄</button><label>vs ' + ui.teamSelect('tp-b', b) + '</label><button class="btn sm" id="tp-share">' + ui.icon('image') + 'Share as image</button></div>';
     var head = function (X, side) {
       return '<div class="tp-team ' + side + '" style="--tc:' + U.teamColor(X.t) + '"><a href="#/team/' + encodeURIComponent(X.t) + '" aria-label="' + esc(U.teamName(X.t)) + ' Team Hub">' + U.teamBadge(X.t, 'xl') + '</a><div><div class="tp-name">' + esc(U.teamName(X.t)) + '</div><div class="small muted">' + (X.rec ? X.rec.W + '-' + X.rec.L + '-' + X.rec.T + ' ' : '') + DP.tierBadge(X.t) + '</div></div></div>';
