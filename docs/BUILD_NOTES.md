@@ -3471,6 +3471,12 @@ What they found, fixed at the cause:
   stand-in (-99 ice time change, 199.5 wins to clinch, "zz" for a free agent). `ui.table`'s CSV now has what the page shows
   there: its words, or nothing for a dash. Teams are sorted, searched and exported by name; "Kalamazoo" in the search box
   used to find nobody, because the rows carry the Fantrax account.
+- **CSV and page say the same** (Dec 23): a tester's file had 4 where the page said "31 RFA". Many columns sort by something that
+  only stands in for what they show (a record by its win %, a seed by its negative). One answer for each column now (`csvCol()` in
+  ui.js): the exact number, when that is the first number its cells show (rounded, as a share, in millions, as minutes), otherwise
+  the words on the page. A column nothing sorts by has its words too. `tables_check.js` compares every CSV with its page.
+- **Copy link** next to Save view (tables.js): shown as soon as a table isn't as the page opens it. The address bar has never known
+  the filters, so a copied address opened 911 players instead of the eight on screen.
 - **Links**: a "%" that isn't a code left the site on "Loading"; a team not in the league broke the Signing Simulator; a
   news note led to "Player not found"; a week the season doesn't have (w=0) broke four pages.
 - **Sideways scroll**: the header between 521 and 720 px, the phone's search list once the keyboard was put away, and the

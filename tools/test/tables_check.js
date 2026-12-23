@@ -34,6 +34,16 @@ const only = process.argv[2] ? process.argv[2].split(',') : null, TEAM = 'ROO', 
             const vals = T.slice(1).map((r) => r[i]); out.c += vals.length;
             const j = vals.find((v) => v === 'zz' || /\[object|undefined|NaN|<\w|&amp;|&#/.test(v)); if (j !== undefined) say(name + ' "' + c.l + '": "' + String(j).slice(0, 60) + '" in the CSV');
             const g = vals.find((v) => codes.indexOf(v) >= 0); if (g !== undefined) say(name + ' "' + c.l + '": the Fantrax account "' + g + '" in the CSV, the page says ' + names[g]);
+            // a column with words on the page isn't empty in the CSV
+            if (c.f && c.l && !c.csv && vals.every((v) => v === '') && o.rows.some((r) => { const z = c.f(r); return !/<button|\bbtn\b/.test(z) && /\w/.test(text(z)); })) say(name + ' "' + c.l + '": empty in the CSV');
+            // every number of the CSV is on the page (words may be shorter there, a date is written for a spreadsheet): rounded, as a share, in millions,
+            // minutes as 23:58. A contract's "31 RFA" came out as 4, a record as 0.533, a seed as -6.5
+            if (c.f && !c.csv) {
+              const said = o.rows.map((r) => { try { return text(String(c.f(r)).replace(/<span class="sr-only">[^<]*<\/span>/g, '').replace(/</g, ' <')); } catch (e) { return ''; } }), on = new Set(said), num = new Set();
+              said.forEach((q2) => { (q2.replace(/,(?=\d{3})/g, '').match(/\d*\.?\d+/g) || []).forEach((z) => num.add(String(+z))); (q2.match(/\d+:\d\d/g) || []).forEach((z) => num.add('m' + z)); });
+              const has = (v) => on.has(v) || on.has(v.replace(' of ', '/')) || (!isNaN(+v) && ([1, 100, 1e-6].some((k) => [0, 1, 2, 3].some((d) => [-1e-6, 1e-6].some((e) => num.has(String(+(Math.abs(+v) * k + e).toFixed(d)))))) || num.has('m' + Math.floor(Math.abs(+v) + 1e-9) + ':' + String(Math.round((Math.abs(+v) % 1) * 60)).padStart(2, '0')) || said.some((q2) => /^[<>]/.test(q2)) && Math.abs(+v) <= 1));
+              const off = vals.filter((v) => v !== '' && !isNaN(+v) && codes.every((k) => names[k] !== v) && !has(v)); if (off.length) say(name + ' "' + c.l + '": ' + off.length + ' cells of the CSV aren\'t on the page, "' + off[0].slice(0, 40) + '" where it says "' + said.find((q2) => q2).slice(0, 40) + '"');
+            }
             // a number in the CSV where the page has a dash or only words: the row's place holder, not a value
             if (c.f && !c.csv) o.rows.forEach((r) => { let v; try { v = c.v ? c.v(r) : r[c.k]; } catch (e) { return; } if (typeof v !== 'number' || !v || !isFinite(v)) return; const s = text(c.f(r)); if (!/^[–—-]$/.test(s) && !(/[a-z]/i.test(s) && !/\d/.test(s))) return; const as = String(+v.toFixed(4)); const n = vals.filter((y) => y === as).length, m = o.rows.filter((q2) => { const w = c.v ? c.v(q2) : q2[c.k]; return typeof w === 'number' && String(+w.toFixed(4)) === as && /\d/.test(text(c.f(q2))); }).length; if (n > m) say(name + ' "' + c.l + '": ' + as + ' in the CSV where the page says "' + s.slice(0, 40) + '"'); });
           });

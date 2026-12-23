@@ -375,12 +375,28 @@
     // a team counts by its name (sorting, the search box, the CSV), not by the Fantrax code the rows carry
     var TN = (DP.E && DP.E.teamName) || {};
     function val(c, r) { var v = c.v ? c.v(r) : r[c.k]; return typeof v === 'string' && TN[v] ? TN[v] : v; }
-    // the CSV: what a column sorts by, except where that only stands in for something the page says in words ("–", "FA",
-    // "needs help" sort as -99, "zz", 199.5): those cells say what the page says, a dash or a cell still being worked out is left empty
-    function csvVal(c, r) {
-      var v = val(c, r); if (!c.f || (typeof v !== 'number' && v !== 'zz')) return v;
-      var t = String(c.f(r)).replace(/<[^>]*>/g, '').trim();
-      return /^[–—…-]?$/.test(t) ? '' : v === 'zz' || (/[a-z]/i.test(t) && !/\d/.test(t)) ? t : v;
+    // the CSV: the exact number behind a column when that is the number its cells show first, and otherwise what the page says.
+    // Many columns sort by something that only stands in for it: "–", "FA" and "needs help" by -99, "zz", 199.5, a record by its
+    // win %, the last season of a contract by its place in the row (a "31 RFA" came out as 4). A dash, or a cell still being
+    // worked out, is left empty. "3/8" becomes "3 of 8": a spreadsheet would make it a date. One answer for a whole column
+    var ENT = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
+    function says(h) { return String(h).replace(/<span class="sr-only">[^<]*<\/span>/g, '').replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]*>/g, ' ').replace(/&(nbsp|amp|lt|gt|quot|#39);/g, function (m, k) { return ENT[k]; }).replace(/\s+/g, ' ').trim(); }
+    var none = function (t) { return /^[–—…-]?$/.test(t); }, wordy = function (t) { return /[a-z]/i.test(t) && !/\d/.test(t); };
+    function first(v, t) {   // is v (or v as a percentage, in millions, in minutes) the first number in the text?
+      var x = (t.replace(/(\d),(?=\d{3})/g, '$1').match(/\d+:\d\d|\d+\.?\d*|\.\d+/) || [])[0]; if (x === undefined) return false;
+      var m = x.split(':'), n = m.length > 1 ? +m[0] + m[1] / 60 : +x, e = m.length > 1 ? 0.02 : 0.51 * Math.pow(10, -((x.split('.')[1] || '').length));
+      return [1, 100, 1e-6].some(function (k) { return (k === 1 || (k === 100 ? /%/ : /\$/).test(t)) && Math.abs(Math.abs(v) * k - n) <= e + 1e-9; });
+    }
+    function csvCol(c) {
+      if (!c.f) return function (r) { return val(c, r); };
+      var exact = o.rows.every(function (r) { var v = val(c, r), t; if (typeof v !== 'number') return true; t = says(c.f(r)); return none(t) || wordy(t) || /^[<>]/.test(t) || first(v, t); });
+      return function (r) {
+        var v = val(c, r), nil = v === null || v === undefined, h; if (typeof v !== 'number' && v !== 'zz' && !nil) return v;
+        h = c.f(r); if (nil && (!c.l || /<button|class="[^"]*\bbtn\b/.test(h))) return '';   // (a column nothing sorts by: its words, not its buttons)
+        var t = says(h); if (none(t)) return '';
+        if (nil || v === 'zz' || wordy(t) || !exact) return t.replace(/^(\d+) ?\/ ?(\d+)$/, '$1 of $2');
+        return v < 0 && /^[\d.,]+$/.test(t) ? -v : v;   // (sorted the other way round: a seed)
+      };
     }
     function words(r) { var s = o.search(r); return (s + ' ' + s.split(' ').map(function (w) { return TN[w] || ''; }).join(' ')).toLowerCase(); }
     function filtered() {
@@ -471,7 +487,7 @@
       } else if (T) TS.click(T, e);
     });
     function csv(cols) {
-      U.download(o.csv, U.csv(filtered(), cols.filter(function (c) { return c.csv !== false; }).map(function (c) { return { l: c.l, v: function (r) { return c.csv ? c.csv(r) : csvVal(c, r); } }; })));
+      U.download(o.csv, U.csv(filtered(), cols.filter(function (c) { return c.csv !== false; }).map(function (c) { return { l: c.l, v: c.csv || csvCol(c) }; })));
     }
     // the search box and the filters say what the table shows
     function controls() {

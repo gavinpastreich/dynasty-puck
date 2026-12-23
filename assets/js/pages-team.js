@@ -401,7 +401,7 @@
         { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p); }, asc: true },
         { k: 'pos', l: 'Pos', v: function (p) { return p.slot; }, f: function (p) { return ui.pos(p); } },
         o.owner === false ? null : { k: 'gm', l: 'Owner', v: function (p) { return p.gm || 'zz'; }, f: ui.owner },
-        { k: 'age', l: 'Age', cls: 'num', v: function (p) { return p.age; }, f: function (p) { return p.age ? U.fmt(U.ageNow(p), 1) : '–'; } },
+        { k: 'age', l: 'Age', cls: 'num', v: function (p) { return p.age ? U.ageNow(p) : null; }, f: function (p) { return p.age ? U.fmt(U.ageNow(p), 1) : '–'; } },
         { k: 'ct', l: 'Contract', v: function (p) { return p.ct; }, f: function (p) { return ui.pill(p.ct); } },
         // phones: on a team's own roster the contract columns come up next to the name (the owner column, the same team on
         // every row, is left out); elsewhere the dynasty value does. HQ usability test 10

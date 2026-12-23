@@ -55,7 +55,7 @@
           cols: [
             { k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p, { pos: 1 }); } },
             { k: 'own', l: 'Owner', v: function (x) { return x.p.gm || 'zz'; }, f: function (x) { return ui.owner(x.p); }, asc: true },
-            { k: 'age', l: 'Age', cls: 'num', v: function (x) { return x.p.age; }, f: function (x) { return String(Math.floor(U.ageNow(x.p))); } },
+            { k: 'age', l: 'Age', cls: 'num', v: function (x) { return U.ageNow(x.p); }, f: function (x) { return String(Math.floor(U.ageNow(x.p))); } },
             { k: 'score', ph: 1, l: 'Signal', cls: 'num', title: 'Production against his projection, his role and how it is changing, his last 14 days and his ice time, added up. Higher = more signs of a breakout', v: function (x) { return x.score; }, f: function (x) { return '<b>' + U.fmt(x.score, 1) + '</b>'; } },
             { k: 'prod', l: 'vs proj.', cls: 'num', v: function (x) { return x.prod; }, f: function (x) { return ui.delta(x.prod, 1); } },
             { k: 'role', l: 'Role', v: function (x) { return x.role; }, f: function (x) { var d = x.p.dep || {}; return '<span class="small nw">' + esc([d.ln, d.pp ? 'PP' + d.pp : ''].filter(Boolean).join(' · ') || '–') + '</span>'; } },
@@ -77,7 +77,7 @@
           cols: [
             { k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p, { pos: 1 }); } },
             { k: 'own', l: 'Owner', v: function (x) { return x.p.gm || 'zz'; }, f: function (x) { return ui.owner(x.p); }, asc: true },
-            { k: 'age', l: 'Age', cls: 'num', v: function (x) { return x.p.age; }, f: function (x) { return String(Math.floor(U.ageNow(x.p))); } },
+            { k: 'age', l: 'Age', cls: 'num', v: function (x) { return U.ageNow(x.p); }, f: function (x) { return String(Math.floor(U.ageNow(x.p))); } },
             { k: 'lg', l: 'Now', v: function (x) { return x.d.trend.to.lg.join(' + '); }, f: function (x) { return '<span class="small">' + esc(x.d.trend.to.lg.join(' + ')) + ' · ' + x.d.trend.to.gp + ' GP</span>'; } },
             { k: 'from', l: 'Estimate then', cls: 'num', v: function (x) { return x.d.trend.from.adj; }, f: function (x) { return U.fmt(x.d.trend.from.adj, 0) + ' <span class="faint small">' + esc(U.season(x.d.trend.from.season).slice(2)) + '</span>'; } },
             { k: 'to', ph: 1, l: 'Estimate now', cls: 'num', v: function (x) { return x.d.trend.to.adj; }, f: function (x) { return '<b>' + U.fmt(x.d.trend.to.adj, 0) + '</b> <span class="faint small">' + esc(U.season(x.d.trend.to.season).slice(2)) + '</span>'; } },
