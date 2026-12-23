@@ -13,7 +13,7 @@ BUNDLE="${BUNDLE:-all}"
 # bundle_js <site dir>: assets/js/*.js, in index.html order, minified into assets/app.min.js, and the auction room's into a file
 # that loads with its first page (tools/bundle_site.py): fewer requests, ~20% fewer bytes. The separate files stay
 # published. If terser can't be fetched the site keeps its separate scripts.
-bundle_js() { python3 "$(dirname "${BASH_SOURCE[0]}")/bundle_site.py" "$1"; }
+bundle_js() { python3 "$(dirname "${BASH_SOURCE[0]}")/bundle_site.py" "$1" || echo "bundle_site.py stopped: $1 keeps its separate scripts"; }
 # stamp_css <site dir>: index.html asks for the style sheet by its content, like the bundle, so a page and its looks always match
 stamp_css() {
   local h; h=$(sha1sum "$1/assets/app.css" | cut -c1-10)
