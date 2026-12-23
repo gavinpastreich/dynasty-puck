@@ -220,6 +220,9 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - Record which contracts came off an entry-level deal: from 2029 a second re-signing needs it for the right price.
 - One click from the auction's results to next season's contract sheet, ready to load.
 - An evening through the free public address with an iPhone and an Android phone, each locked for 20 minutes.
+- If staging isn't live by mid-January, bring its fixes for deadline night and the playoffs to the live site by hand before January 29 (0e87e22, 015e122, 22eadb7).
+- A level playoff matchup goes to the higher seed on the site. That is an assumption: ask the commissioner before week 25.
+- Run the random mock auctions for ten minutes each night on GitHub (`check_auction_random.js --secs 600`).
 
 ## Not on the list, on purpose
 
@@ -229,6 +232,18 @@ any source that refuses automated reading.
 ## Progress log
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
+
+- **Dec 23, 05:15** (a usage limit from 04:04 to 04:40; it restarted by itself)
+  - *Failed-run emails (1.2):* gone for good. A failed staging check is a red mark on the commit and a warning, never a failed run. All auction checks pass on GitHub.
+  - *Live site:* the number audit (5.1) is done: 385,000 numbers, 10 errors, all fixed on both sites; the nightly repeats the comparison. Five more fixes from the page checks
+    (names instead of accounts, tables' downloads, links to missing weeks).
+  - *Staging, auction:* My plan (4.4), the room's own questions instead of browser pop-ups, and everything merged and tested together. Checked in Safari's and Firefox's engines (5.5).
+    The Codespace setup was rehearsed in its own image.
+  - *Staging, HQ:* the page merges (8.2) are done, 72 to 50 pages, with a list of what a manager could miss; the summer path (4.3): planner, contract calls and My plan share one
+    set of figures. One command for all checks (7.1), checks on GitHub on every push (7.2).
+  - *New:* section 9, making the site your own, at the owner's word.
+  - *In progress:* auction-night sounds (3.10), the last of the one look (3.1), accessibility and a speed budget (5.9, 5.10), Settings (9.1, 9.2), tables (3.5, 9.3, 9.8).
+    *Next:* 2.13 and 2.14 on the final room, 9.4 to 9.7, 4.5, 4.7, then the World Juniors rosters on the evening of the 23rd.
 
 - **Dec 23, 03:30**
   - *Failed-run emails (1.2):* done. The auction checks passed twice in a row on GitHub, the nightly has passed since December 22.
