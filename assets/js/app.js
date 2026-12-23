@@ -451,6 +451,10 @@
       pick(list[+b.dataset.i]);
     });
     document.addEventListener('click', function (e) { if (!e.target.closest('.search')) box.classList.remove('open'); });
+    // the list closes when the page changes under it (the phone's back swipe) and when Tab leaves the box: left open on a
+    // phone it hung off the right edge and the whole page scrolled sideways
+    window.addEventListener('hashchange', function () { box.classList.remove('open'); });
+    box.parentNode.addEventListener('focusout', function (e) { if (e.relatedTarget && !e.relatedTarget.closest('.search')) box.classList.remove('open'); });
   }
 
   // the precomputed season simulation's result for right now, or null (also used by tools/test/flows_check.js)
