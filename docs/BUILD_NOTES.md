@@ -2697,7 +2697,7 @@ second ran into disagreeing numbers. Fixes:
   now come right after the team at every width.
 - **Team codes.** The Trade Machine's verdict ("Leans …"), needle legend, other-lens line, multi-year cap rows and
   the Finder's over-cap badge, the Radar's team picker and the Planner's 2027-28 cap rows show team names.
-- **Deadline.** "Sellers' chips" numbers say WAR (with injury badges). "Contenders with room" only shows when it
+- **Deadline.** "Sellers' chips" numbers say WAR (with injury badges). "Buyers with room" only shows when it
   differs between rentals; when every rental fits every buyer, one line under the table says so.
 - **World Juniors.** The page counts calendar days to opening day, as the dashboard does; the exact time is in the
   tooltip. Its "Yours" tile counts your prospects on a roster or camp list, as the dashboard does, rather than every
