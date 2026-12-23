@@ -399,20 +399,20 @@ same time, each part by its own helper, and each fault comes with a test that wo
 
 | # | What | Why | State |
 |---|---|---|---|
-| 24.1 | The auction's server and rules, read line by line as an attacker and as a lawyer | It has to work without a fault in summer 2027 | Under way |
-| 24.2 | The auction room's pages, the same way | Fourteen people on phones, for a week | Under way |
+| 24.1 | The auction's server and rules, read line by line as an attacker and as a lawyer | It has to work without a fault in summer 2027 | Done, staging: about 20 rare faults, each with a test |
+| 24.2 | The auction room's pages, the same way | Fourteen people on phones, for a week | Done, staging, in two rounds: the worst was a taken-down player's bid coming back by itself |
 | 24.3 | A test night played by seven kinds of people: a commissioner who doesn't code, a latecomer, a sleeper, a disputed sale | The first real evening should have no surprises | Under way |
 | 24.4 | The engine (values, cap, odds) against the rules, and against a second, simple version written from scratch | Every page shows its numbers | Done: 7 faults, fixed on both sites where they were live |
-| 24.5 | An outside audit: records, payrolls, dead cap, contracts, graduations worked out again from the raw files, without the site's code | "Never invent stats" only holds if somebody checks | Under way |
-| 24.6 | The frame every page stands on: menu, tables, search, settings, the offline copy | One fault there is a fault on 50 pages | Under way |
-| 24.7 | Trade, cap and prospect pages; and all season, live and player pages, at every time of the year | Most of the season is still ahead | Under way |
+| 24.5 | An outside audit: records, payrolls, dead cap, contracts, graduations worked out again from the raw files, without the site's code | "Never invent stats" only holds if somebody checks | Done: 71,980 facts and 5,014 numbers on the pages match the raw files; the one real fault is fixed on both sites. The audit runs with every push |
+| 24.6 | The frame every page stands on: menu, tables, search, settings, the offline copy | One fault there is a fault on 50 pages | Done, staging |
+| 24.7 | Trade, cap and prospect pages; and all season, live and player pages, at every time of the year | Most of the season is still ahead | Done: every fault that could be seen this season is fixed on the live site too |
 | 24.8 | The nightly, the live scoreboard and the emails: what happens when a source breaks, a night is skipped, the season ends | Nobody watches it from January to the summer | Done and live: the first refresh with the new rules ran green on December 23 |
-| 24.9 | Better models, only where they win on games they haven't seen | Better numbers, no guesses | Under way |
+| 24.9 | Better models, only where they win on games they haven't seen | Better numbers, no guesses | Done: shutouts counted, pick values follow the settings; nine other ideas tested and dropped (`docs/wip/model-changes.md`) |
 | 24.10 | Faults planted on purpose, to see which ones the checks miss | A check that can't fail is no check | Under way |
-| 24.11 | Every instruction for the owner and the managers, followed word by word | A document that is wrong is worse than none | Under way |
+| 24.11 | Every instruction for the owner and the managers, followed word by word | A document that is wrong is worse than none | Done: a check now compares the buttons, files and settings the instructions name with the real ones |
 | 24.12 | Every page looked at on four screen sizes, light and dark | The look decides whether people come back | Under way |
 | 24.13 | The auction played by a second rule book, written from the league's documents alone in another language, move by move against the room's | Two rule books that agree on thousands of auctions are hard to argue with | Two finds, both fixed; it also settles an argument afterwards (`auction_referee.py` on a copy of the server's folder). Going on with more auctions |
-| 24.14 | The list of small leftovers from the last days (large text, old team names, tiny phones) | Small things add up on the first evening | Under way |
+| 24.14 | The list of small leftovers from the last days (large text, old team names, tiny phones) | Small things add up on the first evening | Done |
 | 24.15 | Shutouts and wins counted as whole numbers in the odds | A shutout tie was too rare in the odds (61% of this season's possible matchups; really 71%) | Done, staging: shutouts are counted (72%), better in all five past seasons; wins come out the same either way and stay as they were |
 
 ## 25. After the helpers: one piece again (from December 23, evening)
@@ -424,7 +424,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 25.3 | The whole of today's work read once more by somebody who wrote none of it | Many hands, one site | Under way: five finds so far, fixed |
 | 25.4 | Going live rehearsed again with the final version, and the way back | The last rehearsal was 200 changes ago | To do when the helpers are through |
 | 25.5 | How fast each page opens, measured again | Every fix adds a little | To do, after 25.4 |
-| 25.6 | `docs/BUILD_NOTES.md` sorted by topic instead of by date | The next maintainer looks for a part, not for a day | To do, last |
+| 25.6 | `docs/BUILD_NOTES.md` sorted by topic instead of by date | The next maintainer looks for a part, not for a day | Done December 23: fifteen topics, no line lost, 33 overturned notes marked, a table of 32 ideas already tried |
 | 25.7 | The pictures for the league chat, the before-and-after PDF and the guides with today's screens | They show buttons that have moved | To do, last |
 
 ## 26. The last two days (added December 23, 2 PM Central)
@@ -437,7 +437,21 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 26.4 | The Playoff Picture's chart and table from the same simulation | They can differ by a point today | Done: the chart's last point is the simulation the tables show |
 | 26.5 | "Win chance day by day" on the Dashboard opens the chart itself, not the top of the live page | Found by the second errand test | Done |
 | 26.7 | More fresh eyes on the look: the Free Agent Finder's first row further up, draft picks a line per season, "Contract by season" whole on a laptop, charts and contrast | What the look helper found and had no time for | Under way |
-| 26.6 | World Juniors rosters: Finland (due December 24), Latvia (December 25) | The live site's World Juniors page starts on the 26th | Looked on the 23rd at 2 PM Central: both still camp lists |
+| 26.6 | World Juniors rosters: Finland (due December 24), Latvia (December 25) | The live site's World Juniors page starts on the 26th | Finland's is in (announced December 23, the same 25 as in camp). Latvia: look on the 25th |
+
+## 27. While there is time (added December 23, 2:40 PM Central)
+
+| # | What | Why | State |
+|---|---|---|---|
+| 27.1 | The site and the auction room as a phone from 2021 shows them (iOS 15, Chrome 95), and a plain sentence on anything older | With 14 managers somebody has one, and nobody looked yet | Under way |
+| 27.2 | Fifteen things managers do every week, counted in taps and seconds on a phone, the worst ones shortened | Comfort comes from fewer taps, not from more pages | Under way |
+| 27.3 | The change to 2027-28 rehearsed in a copy with the checklist in hand, as a commissioner who doesn't code | It happens in August, when nobody is at the keyboard | Under way |
+| 27.4 | One auction on the real clock: 14 simulated managers from December 23 until it's over, nights included, with the server stopped or killed every seven hours | Every other long test moved the clock by hand | Running |
+| 27.5 | A team can be renamed: in the settings file that one line is enough, and Commissioner Checks says when a team has a new name in Fantrax | Changing only the name stopped the nightly | Done, both live and on staging |
+| 27.6 | GitHub's building blocks (`actions/checkout@v4` and so on) moved to their newer versions | GitHub calls the ones in use outdated; they run, with a notice | Not now: on the summer checklist. Nothing breaks today, and a change here could |
+| 27.7 | "Last players" at a set time: "no new players after 10 PM" happens by itself | So the commissioner doesn't have to watch the clock on the last evening | Under way |
+| 27.8 | Two 40-second films for the group chat: the auction room, the new site | A film says in the chat what a guide can't | Done: `docs/AUCTION_IN_40_SECONDS.mp4`, `docs/NEW_SITE_IN_40_SECONDS.mp4`. Make the second one again on go-live day |
+| 27.9 | The small findings of the last reviews, one after the other; and one more review of the day's changes by somebody who wrote none of them | Fourteen small things were known and left | Under way |
 
 ## Ready for New Year's?
 
@@ -455,7 +469,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Why a player's value moved (4.5) | Built and tested; shows nothing until it is live and one nightly has run | A look the morning after | With the rest |
 | World Juniors recap (4.6) | On staging, tested | **A yes before December 26**: it covers December 26 to January 5 | Yes, ahead of the rest |
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
-| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 21 questions | Practice room only, or wait for spring |
+| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 22 questions | Practice room only, or wait for spring |
 | Model change: compare with players who get the same ice time (6.2) | Tested, better on this season and three past ones; players' values move, see `docs/wip/model-changes.md` | The owner's yes | Yes, with the rest, never on a lock day |
 | Model change: a rookie's preseason projection counts for less (second round, 7) | Tested, better this season and in the two before; Porter Martone's value 28.5 to 20.1, Cole Hutson's 71.6 to 78.1 | The owner's yes; staging shows it only after it is live, because staging uses the live site's data | Yes, with the rest |
 | Model change: shutouts are counted (9 in `docs/wip/model-changes.md`) | Tested, better on five past seasons; goalies are worth a little less (Oettinger 19.9 to 16.9), nobody's chance to win moves | The owner's yes | Yes, with the rest |
@@ -493,6 +507,13 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 23, 21:25** (3:25 PM Central) **Auction room**: "Last players" can be set for a time, also before the auction opens, and happens by itself; a leader who changes the
+  max keeps the lead; a $0 sale for a full team asks first; an undo that crosses a new bid does nothing and says so. The random auctions make the seldom moves too now, and the two sets of
+  rules agree on every one. One auction runs in real time since 20:32 (27.4). **The change to 2027-28** was done in a copy with the checklist: five things would have gone wrong
+  in August (older trades and drafts gone, a half-done set-up published, the opening week held back, false alarm emails), all fixed, with a test of its own (`check_newseason.js`).
+  **Phones from 2021** show the site properly on staging as soon as the live site's build tool has the change. **Planted faults**: 84 of 100 are caught now in the auction's rules,
+  79 of 100 in the engine (67 and 46 before), and three real ones turned up on the way. Both films are done. Next: fewer taps, the rest of the small findings, the rehearsal of the switch
+  with the final version (25.4), Latvia's roster on the 25th.
 - **Dec 23, 20:20** (2:20 PM Central; a usage limit from 18:35 to 19:40, it went on by itself) **Live site**: 19 commits of number fixes from the review of staging. The ones a manager could
   meet: once the trade deadline is past, a deal is worth what it brings from next season on; playoff and title odds don't read 100% or 0% before it's settled; cap room counts the players
   who come back from injured reserve; three-team trades name the right sender; on the Monday before a lock the pages count the week that starts, not the one that ended. All of main's own
