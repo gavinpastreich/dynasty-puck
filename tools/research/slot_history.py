@@ -1,6 +1,6 @@
 """Rebuild raw/<season>/fantrax/minors_slots.json (where each MNR player was, from when) from the snapshots in git's history.
 
-    python tools/research/slot_history.py        in a full clone, on main (about a minute)
+    python tools/research/slot_history.py        in a full clone (seconds; tools/go_live.sh prepare runs it)
 
 The nightly sync keeps the file up to date by itself (tools/fantrax_api.py note_slots()); this fills in what happened before
 the file existed, or during a time it wasn't kept.

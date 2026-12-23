@@ -16,6 +16,9 @@ self.addEventListener('fetch', function (e) {
   e.respondWith(caches.open(CACHE).then(function (cache) {
     var net = fetch(req).then(function (res) {
       if (res && res.ok && res.type === 'basic') cache.put(req, res.clone()).then(function () { return prune(cache, req); }).catch(function () {});
+      // a versioned file that is gone from the site (it went a version back, and this page is still the newer one): the copy
+      // on this device is exactly the one the page asks for
+      if (res && res.status === 404 && /[?&]v=/.test(req.url)) return cache.match(req).then(function (r) { return r || res; });
       return res;
     });
     return new Promise(function (resolve, reject) {
@@ -29,11 +32,14 @@ self.addEventListener('fetch', function (e) {
   }));
 });
 // a versioned file (name?v=<hash>, e.g. a minified app bundle) replaces its older copies, so the saved copy doesn't grow
-// with every release
+// with every release. The bundle also replaces the separate scripts and the plain style sheet kept from before there was one
 function prune(cache, req) {
-  var u = new URL(req.url);
+  var u = new URL(req.url), all = /\/assets\/app\.min\.js$/.test(u.pathname), at = u.pathname.replace(/app\.min\.js$/, '');
   if (!/[?&]v=/.test(u.search)) return;
   return cache.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { var o = new URL(k.url); return o.pathname === u.pathname && o.search !== u.search; }).map(function (k) { return cache.delete(k); }));
+    return Promise.all(ks.filter(function (k) {
+      var o = new URL(k.url); if (o.pathname === u.pathname) return o.search !== u.search;
+      return all && !o.search && (o.pathname === at + 'app.css' || o.pathname.indexOf(at + 'js/') === 0);
+    }).map(function (k) { return cache.delete(k); }));
   });
 }

@@ -98,6 +98,32 @@
     }
   };
 
+  // Who tried the preview (/staging/) before it became the live site: what they chose or wrote there and never on the live site
+  // (tags and notes, saved views, the look) comes along, once. Nothing the live site already keeps is touched
+  if (!DP.STAGING) try {
+    if (localStorage.getItem('dp_previewIn') === null) {
+      var pv = []; for (var pi = 0; pi < localStorage.length; pi++) if (localStorage.key(pi).slice(0, 4) === 'dps_') pv.push(localStorage.key(pi).slice(4));
+      pv.forEach(function (k) { if (localStorage.getItem('dp_' + k) === null) localStorage.setItem('dp_' + k, localStorage.getItem('dps_' + k)); });
+      if (pv.length) { localStorage.setItem('dp_previewIn', '1'); if (window.dpLook) window.dpLook(); }
+    }
+  } catch (e) { /* storage off or full */ }
+
+  // An older index.html with this newer code (its offline copy, on a slow connection, right after a release that changed the
+  // page): fetch the page until it is the one this code was made for (window.dpShell, set in it), then open it again. app.js
+  // doesn't start meanwhile
+  DP.oldShell = typeof document !== 'undefined' && !!document.body && !!document.getElementById('main') && !!document.getElementById('modal-bg') && !(window.dpShell >= 1);
+  if (DP.oldShell) (function () {
+    var m = document.getElementById('main'), left = 8;
+    var say = function (t) { m.innerHTML = '<p>' + t + '</p>'; };
+    var stuck = function () { say('There is a new version of the site, and this page couldn\'t get it yet. Check your connection, then <a href="" onclick="location.reload();return false">try again</a>.'); };
+    say('Getting the new version of the site…');
+    (function look() {
+      fetch(location.pathname + location.search, { cache: 'reload' }).then(function (r) { return r.ok ? r.text() : ''; }, function () { return ''; }).then(function (t) {
+        if (/dpShell/.test(t)) location.reload(); else if (--left > 0) setTimeout(look, 1500); else stuck();
+      });
+    })();
+  })();
+
   // teams
   // a goalie's week line [GP, W, GA, SA, SHO, TOI, SVx?]: saves and save % as the NHL and Fantrax count them (saves /
   // shots; SVx = saves - (shots - goals), a goal that wasn't a shot on goal; lines saved before it was kept have none)

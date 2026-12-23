@@ -124,6 +124,7 @@ function rebased(hist) {
 }
 
 function main() {
+  BREAKS.keep();
   const doBackfill = process.argv.includes('--backfill');
   const today = score(fs.readFileSync(path.join(ROOT, 'data', 'league.js'), 'utf8'), fs.readFileSync(path.join(ROOT, 'data', 'prospects.js'), 'utf8'), false);
   let hist = { model: today.model, engine: ENGINE_V, dates: [], p: {} };

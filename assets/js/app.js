@@ -667,6 +667,7 @@
     U.qs('#main').innerHTML = '<div class="callout bad" role="alert"><p><b>The league\'s data didn\'t load, so there is nothing to show yet.</b></p><p>One file is missing or came through only in part. That is usually the connection, or the site being refreshed at this very minute.</p><p>' + retry + '</p></div>';
   }
   function boot() {
+    if (DP.oldShell) return;   // util.js is fetching the page this code belongs to
     if (!DP.league || !DP.meta || !(DP.players || []).length) return noData();
     try { DP.E.init(); } catch (e) { return noData(e); }
     // the look (theme, text size, accent) was set in index.html before the first paint; an older index.html from the offline

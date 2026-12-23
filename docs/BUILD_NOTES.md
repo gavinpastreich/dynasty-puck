@@ -699,10 +699,27 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   preview branch (`PREVIEW_BRANCH`, default `claude/happy-lamport-cxojhx`) via `git archive`, with `main`'s data copied in.
 - `DP.STAGING` (util.js) is true under `/staging/`: `U.store` writes `dps_` keys and falls back to reading the live
   `dp_` ones; app.js shows `.staging-bar` and skips the service worker; sw.js ignores `/staging/` requests.
-- `BUNDLE` in assemble_site.sh (none | staging | all, default staging): the preview loads the ~70 app scripts as one
-  terser-minified `assets/app.min.js?v=<hash>` (one request instead of seventy). sw.js caches network-first at
-  runtime, so `all` needs nothing else; its `prune()` keeps only the newest copy of a `?v=` file so the offline copy
+- `BUNDLE` in assemble_site.sh (none | staging | all, default all since December 23): both sites load the ~95 app scripts as one
+  terser-minified `assets/app.min.js?v=<hash>`, and app.css carries its hash too (`stamp_css`). sw.js caches network-first at
+  runtime; its `prune()` keeps only the newest copy of a `?v=` file so the offline copy
   doesn't grow with every release. The browser suites take `DP_ROOT=<built site>` to test the bundle.
+
+### Releases and devices that already know the site (2026-12-23)
+- **Going live and back**: `docs/GO_LIVE.md`, `tools/go_live.sh check | prepare | switch | back` (works in this checkout, prints the push,
+  never pushes; `LIVE_BRANCH=other` to rehearse in a copy). `back` also merges the way back into the preview branch with the new
+  code kept: a plain merge from `main` afterwards would delete it there.
+- **`/staging/` without anything to preview** (index.html, manifest.json and assets the same as the live site): `assemble_site.sh` writes
+  one noindex page that opens the same address on the live site.
+- **A page and its code belong together.** index.html sets `window.dpShell = 1`. Newer code on an older page (`DP.oldShell` in util.js; the
+  offline copy on a slow connection) fetches the page until it has the mark, then reloads; app.js doesn't start meanwhile. An
+  older page whose bundle is gone: the error listener in index.html fetches the page again, once a minute at most, and sw.js answers a
+  404 for a `?v=` file from its copy. If index.html changes in a way older code can't handle, raise the number and the test for it.
+- **Settings made on the preview** (`dps_`) are copied to `dp_` once per device (`dp_previewIn`), only where the live site has nothing.
+- **Kept names stay.** What the live site wrote must stay readable: `tools/test/fixtures/kept_live_2026.json` is a device as that site
+  left it. `node tools/test/switch_check.js` (40 s, in `all.js pages`) opens the site on it: first and second visit, offline, a
+  slow phone, a version back, the preview's settings, and what the assembly publishes.
+- **A model change that waits on staging** goes into `tools/model_breaks.js` with a `key` and a test on the league data instead of a date;
+  the first nightly that has it sets the date (`raw/<season>/values/model_breaks.json`).
 
 ## Navigation and declutter (2026-12-11, reviewed on the preview site first)
 - Menu = eight hubs (nine until December 2026; Models went into About), `DP.HUBS` in app.js: `[key, icon, name, [[tab label, [routes]], ...]]` (Home, My Team, This Week,
@@ -3313,8 +3330,8 @@ and power-play time per game (1.04, 1.06, 1.06, 1.03, 1.05).
 - Matchup log loss 0.519 -> 0.511 (-0.013 to -0.003), locked lineups 0.532 -> 0.523 (-0.014 to -0.004).
 - Not used: other k's (0.99-1.01 on later weeks); blocks (one past season 0.89, the other two 1.01-1.05); PIM, hits, Cor. In past
   seasons hits wanted k 5-10, this season's locked lineups didn't.
-- Values: owned players move 0.4 points on average, Schaefer +7, Drysdale +6. With the build that ships it, turn on the line in
-  `tools/model_breaks.js`. `node tools/test/check_season.js` needs data from the same build in all files (league, career, sim, values).
+- Values: owned players move 0.4 points on average, Schaefer +7, Drysdale +6. `tools/model_breaks.js` finds the date
+  of the first night with it by itself. `node tools/test/check_season.js` needs data from the same build in all files (league, career, sim, values).
 
 ### Injuries and goalies again
 - `injury_return.py --check`: curves as known on December 11, scored on the 681 player-nights since: 2.49 games missed expected, 2.44
@@ -3575,7 +3592,7 @@ kind of line happen. The graduation rule ("on the active roster when he graduate
 where a prospect was on a given day: the nightly sync keeps `raw/<season>/fantrax/minors_slots.json` (`note_slots()` in tools/fantrax_api.py: a
 new entry when an MNR player's team or slot changes), and `graduates()` in the build puts `DP.league.grads` = {id: [day he graduated, slot then,
 1 if he has been up since, day he was first seen back in the minors]} next to it. `python tools/research/slot_history.py` rebuilds the file
-from the snapshots in git's history (full clone, about a minute): **run it once on `main` when this goes live**, so the days in between
+from the snapshots in git's history (full clone, about a minute): `tools/go_live.sh prepare` runs it when this goes live, so the days in between
 aren't missing. On December 23 all 19 graduates were fine.
 
 ## On paper (Dec 23, 2026; staging)

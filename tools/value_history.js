@@ -287,6 +287,7 @@ function whyMoved(raw, hist, ref, leagueSrc, prospectsSrc, given) {   // given: 
 }
 
 function main() {
+  BREAKS.keep();
   const doBackfill = process.argv.includes('--backfill');
   const leagueSrc = fs.readFileSync(path.join(ROOT, 'data', 'league.js'), 'utf8'), prospectsSrc = fs.readFileSync(path.join(ROOT, 'data', 'prospects.js'), 'utf8');
   const today = score(leagueSrc, prospectsSrc, false);
