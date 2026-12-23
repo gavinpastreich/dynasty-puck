@@ -781,7 +781,7 @@
   var MGR = { nominate: 1, bid: 1, max: 1, pass: 1, chat: 1, call: 1, queue: 1 };
   function money(x) { return isInt(x) ? x : NaN; }
   // settings in words, for the history and the commissioner's prompts ("overnight pause 12:00 AM to 8:00 AM → off")
-  var SET_NAME = { name: 'name', firstSeason: 'first contract season', minBid: 'minimum bid', step: 'bid step', openSecs: 'clock for a new lot',
+  var SET_NAME = { name: 'name', firstSeason: 'first contract season', minBid: 'minimum bid', step: 'bid step', openSecs: 'clock for a new player',
     extSecs: 'time after a new high bid', extMode: 'a new high bid', extMax: 'the most a clock can be pushed up to', sleep: 'overnight pause', sleepBids: 'bids overnight', nomMode: 'nominations', nomPerTeam: 'nominations per team',
     tokenTo: 'a closed lot\'s nomination goes to', maxLots: 'most players up at once', nomSecs: 'time to nominate', reserve: 'keep the minimum for open spots',
     htdPct: 'hometown discount', minSalary: 'lowest salary after the discount', wonRfa: 'RFA rights when an auction deal ends under 27', bands: 'contract years by bid', startAt: 'opening time', stepTiers: 'bigger steps',

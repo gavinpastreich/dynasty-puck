@@ -1104,10 +1104,10 @@
     }
     return '<li class="k-' + esc(e.k) + u + '">' + t + x + (e.u ? ' <span class="badge">undone</span>' : '') + '</li>';
   }
-  // the clocks in one line: "24h 00m for a new lot, and a new high bid adds 2h 00m (up to 24h 00m)"
+  // the clocks in one line: "24h 00m for a new player, and a new high bid adds 2h 00m (up to 24h 00m)"
   function clocksTxt(set) {
     var t = A.secsTxt;
-    return t(set.openSecs) + ' for a new lot' + (!set.extSecs ? ', and a new high bid adds nothing' : set.extMode === 'add' ? ', and a new high bid adds ' + t(set.extSecs) + (set.extMax ? ' (never more than ' + t(set.extMax) + ' left)' : ', with no limit') : ', and a new high bid leaves at least ' + t(set.extSecs));
+    return t(set.openSecs) + ' for a new player' + (!set.extSecs ? ', and a new high bid adds nothing' : set.extMode === 'add' ? ', and a new high bid adds ' + t(set.extSecs) + (set.extMax ? ' (never more than ' + t(set.extMax) + ' left)' : ', with no limit') : ', and a new high bid leaves at least ' + t(set.extSecs));
   }
   function lotHistory(lid) {
     var v = AU.v, L = v && (v.lots.filter(function (x) { return x.id === lid; })[0] || v.done.filter(function (x) { return x.id === lid; }).slice(-1)[0]);
@@ -1669,7 +1669,7 @@
   function clocksModal() {
     var s = AU.v.settings;
     ui.modal('<h2>Clocks</h2><p class="small muted">Everyone\'s room follows at once. Lots already up keep the time they have left; the next bid on each uses the new rule.' + (s.lockRules && AU.v.status !== 'setup' ? ' The rules were locked at the start, so the history will say this changed after it.' : '') + '</p><form id="aur-ckf" class="aur-form">' + clockFields(s) +
-      (s.nomMode === 'turns' ? durIn('nomT', s.nomSecs, 'Time to nominate on a turn (0 = no limit)') : '') +
+      (s.nomMode === 'turns' ? durIn('nomT', s.nomSecs, 'Time for each turn to put a player up (0 = no limit)') : '') +
       '<p><button class="btn primary" id="aur-ckok">Save the clocks</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     var f = U.qs('#aur-ckf'); extFields(f);
     f.addEventListener('change', function (e) { extFields(f, e); }); f.addEventListener('input', function (e) { extFields(f, e); });
@@ -1874,15 +1874,20 @@
   function dtl(ms) { return ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''; }   // for a datetime-local box
   AU.dtl = dtl;
   function clockFields(s) {
-    return durIn('openH', s.openSecs, 'A new lot\'s clock starts at') +
-      '<label>A new high bid <select name="extMode"><option value="least"' + (s.extMode !== 'add' ? ' selected' : '') + '>leaves at least this much on it</option><option value="add"' + (s.extMode === 'add' ? ' selected' : '') + '>adds this much to it</option></select></label>' +
-      durIn('extH', s.extSecs, 'Time for a new high bid') + durIn('extMax', s.extMax || 0, 'Bids never push it past (empty = no limit)', true) + '<p class="small aur-exn" role="status"></p>';
+    return durIn('openH', s.openSecs, 'A new player is up for') +
+      '<label>Each new high bid <select name="extMode"><option value="least"' + (s.extMode !== 'add' ? ' selected' : '') + '>leaves him up at least this long</option><option value="add"' + (s.extMode === 'add' ? ' selected' : '') + '>adds this much time</option></select></label>' +
+      durIn('extH', s.extSecs, 'Time a new high bid leaves or adds') + durIn('extMax', s.extMax || 0, 'Never more on the clock than (empty = no limit)', true) + '<p class="small aur-exn" role="status"></p>';
   }
   // the most a clock can hold only means something when bids add time. Without one, a run of bids can keep a player up for
   // days, so choosing "adds" fills in twice the new-lot clock (ev: what was just changed): to change, or to empty on purpose
   function extFields(f, ev) {
     var E0 = f.elements, e = E0.extMax, n = U.qs('.aur-exn', f), by = ev && ev.target && ev.target.name || '', add = E0.extMode.value === 'add'; if (!e) return;
     e.closest('label').hidden = !add;
+    // boxes the other choices switch off are put away (what's in them is kept): turns or not, an overnight pause or not
+    var show = function (n, on) { if (E0[n]) E0[n].closest('label').hidden = !on; };
+    if (E0.nomMode) { var tk = E0.nomMode.value !== 'turns'; show('nomPerTeam', tk); show('tokenTo', tk); show('nomT', !tk); }
+    if (E0.sleepOn) ['sleepFrom', 'sleepTo', 'tz', 'sleepBids'].forEach(function (n) { show(n, E0.sleepOn.checked); });
+    if (E0.nomMode) { var rs = f.closest('.card') && U.qs('.aur-rsum', f.closest('.card')); if (rs) { var rr = readRules(f); if (!rr.err) rs.textContent = rulesLine(rr.p); } }
     var o = durOf(f, 'openH') || 0, x = durOf(f, 'extH') || 0;
     if (/^extMax/.test(by)) delete e.dataset.auto;
     if (!add && e.dataset.auto) { e.value = ''; delete e.dataset.auto; }   // "leaves at least" again: the limit filled in goes with it
@@ -1892,7 +1897,7 @@
     if (!n) return;
     var mx = e.value.trim() ? durOf(f, 'extMax') : 0;
     n.hidden = !add || !x; n.className = 'small aur-exn' + (mx ? ' muted' : ' warn');
-    var t = !add || !x ? '' : mx ? 'However many bids come in a row, a clock never holds more than ' + spanTxt(mx) + '.' : mx === null ? 'Check the most a clock can hold: a number like 24, 1.5 or 1:30.' : '⚠️ ' + noMaxTxt({ extSecs: x }) + ' Type a limit above (twice a new lot\'s clock is a good one).';
+    var t = !add || !x ? '' : mx ? 'However many bids come in a row, a clock never holds more than ' + spanTxt(mx) + '.' : mx === null ? 'Check the most a clock can hold: a number like 24, 1.5 or 1:30.' : '⚠️ ' + noMaxTxt({ extSecs: x }) + ' Type a limit above (twice the time a new player gets is a good one).';
     if (n.textContent !== t) n.textContent = t;
   }
   // every bid adds time and nothing says when to stop: the commissioner's warning (an auction that runs this way isn't changed)
@@ -1900,6 +1905,10 @@
   function spanTxt(x) { var h = Math.floor(x / 3600), m = Math.round((x - h * 3600) / 60); return x >= 172800 ? +(x / 86400).toFixed(1) + ' days' : h && m ? h + ' h ' + m + ' min' : A.secsTxt(x); }
   function noMaxTxt(set) { return 'With no limit, a bidding war can keep a player up for days: ten new high bids in a row add ' + spanTxt(10 * set.extSecs) + ' to his clock.'; }
   AU.noMaxTxt = noMaxTxt;
+  // the rules in a line, for the folded form
+  function rulesLine(s) {
+    return 'bids from ' + fm(s.minBid) + ' in steps of ' + fm(s.step) + ' · ' + clocksTxt(s) + ' · ' + (s.nomMode === 'turns' ? 'teams put players up in turns' : plural(s.nomPerTeam, 'player') + ' up a team') + (s.maxLots ? ', ' + s.maxLots + ' at once' : '') + ' · ' + (s.sleep.on ? 'clocks stop from ' + A.hhmm(s.sleep.from) + ' to ' + A.hhmm(s.sleep.to) : 'no overnight pause') + (s.lockRules ? ' · locked at the start' : '');
+  }
   // o: {locked: the rules were locked and the auction has started}
   function rulesHtml(s, o) {
     o = o || {};
@@ -1908,25 +1917,26 @@
     var dt = dtl(s.startAt);
     var sel = function (n, cur, opts) { return '<select name="' + n + '">' + opts.map(function (x) { return '<option value="' + x[0] + '"' + (cur === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>'; };
     return (o.locked ? '<p class="callout warn">🔒 These rules were locked when the auction started. A change needs <label class="aur-inl"><input type="checkbox" name="force"> change anyway</label>, and the history says the rules changed after the start.</p>' : '') +
+      '<p class="controls small"><span class="muted">Fill in the clocks and nominations for</span> <button type="button" class="btn sm ghost" data-rows="slow">a slow auction over days</button><button type="button" class="btn sm ghost" data-rows="live">a live night</button><button type="button" class="btn sm ghost" data-rows="test">a quick test</button></p>' +
       '<div class="aur-setg">' +
       '<label>Name <input type="text" name="name" maxlength="80" value="' + esc(s.name) + '"></label>' +
-      '<label>Contracts start <input type="text" name="firstSeason" value="' + esc(s.firstSeason) + '" placeholder="2027-28"></label>' +
-      '<label>Opens on its own at (your time; empty = when it\'s started) <input type="datetime-local" name="startAt" value="' + dt + '"></label></div>' +
+      '<label>First season of the new contracts <input type="text" name="firstSeason" value="' + esc(s.firstSeason) + '" placeholder="2027-28"></label>' +
+      '<label>Opens by itself at (empty = when you press Start) <input type="datetime-local" name="startAt" value="' + dt + '"></label></div>' +
       '<h3 class="aur-h3">Bids</h3><div class="aur-setg">' +
       '<label>Minimum bid ($M) <input type="text" name="minBid" inputmode="decimal" value="' + inM(s.minBid) + '"></label>' +
       '<label>Bid step ($M) <input type="text" name="step" inputmode="decimal" value="' + inM(s.step) + '"></label>' +
       '<label>Every bid a multiple of ($M; 0.01 = any amount) <input type="text" name="unit" inputmode="decimal" value="' + inM(s.unit || 1) + '"></label>' +
       '<label>Most anyone can bid on one player ($M; empty = no limit) <input type="text" name="maxBid" inputmode="decimal" value="' + (s.maxBid ? inM(s.maxBid) : '') + '"></label>' +
-      '<label><input type="checkbox" name="reserve"' + (s.reserve ? ' checked' : '') + '> A team\'s max bid keeps the minimum for each of its other open spots</label></div>' +
+      '<label><input type="checkbox" name="reserve"' + (s.reserve ? ' checked' : '') + '> A team always keeps the minimum bid back for each of its other open spots</label></div>' +
       '<p class="small muted">Bigger steps for bigger bids (optional): from a bid of this much, the next bid has to be at least this much higher.</p>' +
       '<table class="t aur-rows" data-rowsof="tiers"><thead><tr><th>From a bid of $M</th><th>Step $M</th><th></th></tr></thead><tbody>' + (s.stepTiers || []).map(tierRow).join('') + '</tbody></table>' +
-      '<p class="controls"><button type="button" class="btn sm ghost" data-rows="tiers">+ Bigger step</button></p>' +
+      '<p class="controls"><button type="button" class="btn sm ghost" data-rows="tiers">+ Add a bigger step</button></p>' +
       '<h3 class="aur-h3">The cap</h3>' +
       '<label><input type="checkbox" name="capsOn"' + (on ? ' checked' : '') + '> Budgets are cap space: each season\'s cap, plus traded cap, minus the contracts a team already has</label>' +
       '<div class="aur-setg aur-caps">' + caps.map(function (c, k) { return '<label>' + esc(A.season(Sx, k)) + ' cap ($M) <input type="text" name="cap' + k + '" inputmode="decimal" value="' + (c === '' ? '' : inM(c)) + '"></label>'; }).join('') +
       '<label>A bid that puts a team over a later season\'s cap ' + sel('futureCap', s.futureCap || 'warn', [['warn', 'is allowed, with a warning'], ['block', 'is refused'], ['off', 'isn\'t checked']]) + '</label></div>' +
       '<p class="small muted">The first season\'s cap space is the budget; a winning bid can\'t go over it. Later seasons count every contract won for its years.</p>' +
-      '<h3 class="aur-h3">Clocks</h3><p class="controls small"><span class="muted">Fill in for</span> <button type="button" class="btn sm ghost" data-rows="slow">a slow auction over days</button><button type="button" class="btn sm ghost" data-rows="live">a live night</button><button type="button" class="btn sm ghost" data-rows="test">a quick test</button></p><div class="aur-setg">' +
+      '<h3 class="aur-h3">Clocks</h3><div class="aur-setg">' +
       clockFields(s) +
       '<label><input type="checkbox" name="sleepOn"' + (sl.on ? ' checked' : '') + '> Overnight pause</label>' +
       '<label>Clocks stop at <input type="time" name="sleepFrom" value="' + tm(sl.from) + '"></label>' +
@@ -1934,21 +1944,21 @@
       '<label>Time zone <input type="text" name="tz" value="' + esc(sl.tz) + '" placeholder="America/New_York"></label>' +
       '<label><input type="checkbox" name="sleepBids"' + (s.sleepBids ? ' checked' : '') + '> Take bids overnight (clocks still wait)</label></div>' +
       '<h3 class="aur-h3">Nominations</h3><div class="aur-setg">' +
-      '<label>Nominations ' + sel('nomMode', s.nomMode, [['tokens', 'Tokens (a slow auction over days)'], ['turns', 'Turns (one team at a time, a live night)']]) + '</label>' +
-      '<label>Tokens per team <input type="number" name="nomPerTeam" min="0" max="50" value="' + s.nomPerTeam + '"></label>' +
-      '<label>A closed lot gives its token to the ' + sel('tokenTo', s.tokenTo, [['nominator', 'nominator'], ['winner', 'winner']]) + '</label>' +
+      '<label>Teams put players up ' + sel('nomMode', s.nomMode, [['tokens', 'when they like, a few each'], ['turns', 'in turns, one team at a time']]) + '</label>' +
+      '<label>How many each team can have up <input type="number" name="nomPerTeam" min="0" max="50" value="' + s.nomPerTeam + '"></label>' +
+      '<label>When he\'s sold, the next one is put up by ' + sel('tokenTo', s.tokenTo, [['nominator', 'the team that put him up'], ['winner', 'the team that won him']]) + '</label>' +
       '<label>Most players up at once (0 = no limit) <input type="number" name="maxLots" min="0" max="500" value="' + s.maxLots + '"></label>' +
-      durIn('nomT', s.nomSecs, 'Time to nominate on a turn (0 = no limit)') + '</div>' +
+      durIn('nomT', s.nomSecs, 'Time for each turn (0 = no limit)') + '</div>' +
       '<h3 class="aur-h3">Contract calls before it opens</h3><div class="aur-setg">' +
       '<label>Keep-or-let-go calls are made by ' + sel('callsWho', s.callsWho, [['teams', 'each team, in the room'], ['cm', 'the commissioner (from a shared sheet, say)']]) + '</label>' +
-      '<label>They close at (your time; empty = when the auction opens) <input type="datetime-local" name="callsBy" value="' + dtl(s.callsBy) + '"></label>' +
+      '<label>They close at (empty = when the auction opens) <input type="datetime-local" name="callsBy" value="' + dtl(s.callsBy) + '"></label>' +
       '<label>A call nobody made by the start ' + sel('callsDef', s.callsDef, [['proj', 'follows HQ\'s projection'], ['pool', 'lets him go, into the pool']]) + '</label></div>' +
       '<h3 class="aur-h3">Contracts</h3><div class="aur-setg">' +
       '<label>Hometown discount (%) <input type="number" name="htdPct" min="0" max="100" value="' + s.htdPct + '"></label>' +
       '<label>Lowest salary after the discount ($M) <input type="text" name="minSalary" inputmode="decimal" value="' + inM(s.minSalary) + '"></label>' +
       '<label><input type="checkbox" name="wonRfa"' + (s.wonRfa ? ' checked' : '') + '> A player won here who\'s still under 27 when the deal ends is an RFA (off: he goes back to the auction, as every 2026 auction deal on the league\'s sheet does)</label></div>' +
       '<p class="small muted">Contract years by winning bid:</p><table class="t aur-rows" data-rowsof="bands"><thead><tr><th>From $M</th><th>To $M</th><th>Years</th><th></th></tr></thead><tbody>' + s.bands.map(bandRow).join('') + '</tbody></table>' +
-      '<p class="controls"><button type="button" class="btn sm ghost" data-rows="bands">+ Band</button></p>' +
+      '<p class="controls"><button type="button" class="btn sm ghost" data-rows="bands">+ Add a row</button></p>' +
       '<label class="aur-lock"><input type="checkbox" name="lockRules"' + (s.lockRules ? ' checked' : '') + '> 🔒 Lock these rules when the auction starts (a change after that needs "change anyway", and the history says so)</label>';
   }
   // adds or removes a row of the bigger-steps or bands table

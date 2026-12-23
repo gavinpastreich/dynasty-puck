@@ -1870,6 +1870,7 @@ tr.cutline td { border-bottom: 2px solid var(--accent); }
 .aur-why legend { padding: 0 6px; font-weight: 600; }
 .aur-form .aur-why label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }
 .aur-form .aur-why input { width: auto; margin: 3px 0 0; }
+.aur-form .aur-why label[hidden] { display: none; }
 .aur-rept { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
 .aur-reps { max-height: 420px; overflow: auto; }
 /* ---------- the Style guide page (assets/js/pages-style.js): the only styles that are its own */
