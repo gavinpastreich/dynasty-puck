@@ -408,6 +408,8 @@ table.t.pcy :is(th, td) { padding-left: 4px; padding-right: 4px; white-space: no
 .tip .tl { color: var(--muted); }
 .tip .row { display: flex; align-items: center; gap: 6px; }
 .tip .key { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+/* two charts side by side stand level, however many lines their legends take */
+@media (min-width: 861px) { .g2.lvl > .card, .g2.lvl > .card > .chart { display: flex; flex-direction: column; } .g2.lvl > .card > .chart { flex: 1; } .g2.lvl > .card > .chart > svg { margin-top: auto; } }
 
 /* ---------- modal */
 .modal-bg { position: fixed; inset: 0; background: rgba(1,4,9,.66); z-index: 60; display: none; align-items: flex-start; justify-content: center; padding: 4vh 12px; overflow-y: auto; }
