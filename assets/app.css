@@ -382,7 +382,7 @@ table.heat th.hc { text-align: center; }   /* the heading over a centered column
 table.t.pout th, table.t.pout td { padding-left: 6px; padding-right: 6px; }
 /* the contract by season sits in a half-width card: every season fits, and the row names stay on one line */
 table.t.pcy :is(th, td) { padding-left: 4px; padding-right: 4px; white-space: nowrap; } table.t.pcy :is(th, td):first-child { padding-left: 0; }
-@media (min-width: 861px) { table.t.pcy :is(th, td) { font-size: var(--fs-xs); padding-left: 3px; padding-right: 3px; } }
+@media (min-width: 1351px) { table.t.pcy :is(th, td) { font-size: var(--fs-xs); padding-left: 3px; padding-right: 3px; } }
 .t.pstat .pbar { gap: 6px; } .t.pstat .pbar .meter { min-width: 44px; } .t.pstat .pbar > span { width: 26px !important; }
 .catbar { display: grid; grid-template-columns: 54px 1fr 44px; gap: 8px; align-items: center; margin: 3px 0; font-size: var(--fs-sm); }
 .catbar .track { position: relative; height: 10px; background: var(--card2); border-radius: var(--r-sm); }
