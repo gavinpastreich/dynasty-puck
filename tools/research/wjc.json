@@ -51,7 +51,7 @@
   ],
   "status": [
     "Russia stays out (the IIHF confirmed on November 15 that Russia can't take part because of the Canadian government's position), so Russian players can't play in this tournament.",
-    "All ten countries have named a list. Final rosters: Canada, Sweden, Norway, Czechia (the federation's nomination for the tournament) and Slovakia (December 22). Still camp or preliminary lists, as of December 22: the United States, Finland, Germany, Switzerland and Latvia. Final rosters are due December 23 (Switzerland), by December 24 (the United States and Finland) and December 25 (Latvia); Germany makes its last cut just before the tournament. A player missing from a camp list can still be added, and one on it can still be cut."
+    "All ten countries have named a list. Final rosters: Canada, Sweden, Norway, Czechia (the federation's nomination for the tournament), Slovakia (December 22) and Switzerland (December 23). Still camp or preliminary lists, as of December 23: the United States, Finland, Germany and Latvia. Final rosters are due by December 24 (the United States and Finland) and December 25 (Latvia); Germany makes its last cut just before the tournament. A player missing from a camp list can still be added, and one on it can still be cut."
   ],
   "rosters": {
     "CAN": [
@@ -247,9 +247,7 @@
       "Matia Birchler",
       "Gian-Andri Steinmann",
       "Jovin Trachsel",
-      "Lou Bächler",
       "Simon Bär",
-      "Finn Bichsel",
       "Laurin Fuhrer",
       "Gaël Haas",
       "Nik Lehmann",
@@ -263,12 +261,10 @@
       "Anton Besanidis",
       "Marc Bissig",
       "Lionel Dedial",
-      "Flavien Etter",
       "Noah Franzina",
       "Sol Fueter",
       "Cyrill Henry",
       "Jan Kneubühler",
-      "Elia Liniger",
       "Jonah Neuenschwander",
       "Maxime Sauthier",
       "Florian Schenk",
@@ -332,16 +328,16 @@
       "Linus Loob Trygg"
     ]
   },
-  "final": ["CAN", "SWE", "NOR", "CZE", "SVK"],
+  "final": ["CAN", "SWE", "NOR", "CZE", "SVK", "CHE"],
   "rosterNotes": {
     "CAN": "final roster, named December 7",
     "USA": "preliminary camp roster, named November 30; 27 left after Will Horcoff (December 14) and Charlie Trethewey (December 17) withdrew; two more cuts to come, final 25 due by December 24",
     "SVK": "final 25, named December 22: forwards Samuel Hybský and Maxim Šimko were cut, and defenceman Matúš Lisý is out injured",
-    "DEU": "second camp list (26), named December 11; one more cut before the tournament. The final list was reported for December 21, but none had been published when this page was checked on December 22",
+    "DEU": "second camp list (26), named December 11; one more cut before the tournament. The final list was reported for December 21, but none had been published when this page was checked on December 23",
     "SWE": "final 25, named December 4; Karl Annborn replaced the injured Ola Palme on December 9",
     "CZE": "the federation's 25-player nomination for the tournament (December 2), with reserves on standby; some outlets still call it a camp roster",
     "FIN": "camp group of 25, named December 12; the tournament roster is named at the end of camp (by December 24)",
-    "CHE": "29-player camp list, named December 1; cut to 25, final roster expected December 23",
+    "CHE": "final 25, named December 23: Lou Bächler, Finn Bichsel, Flavien Etter and Elia Liniger were cut from the 29-player camp",
     "LVA": "28 candidates for the camp in Lloydminster, named December 16; final roster due December 25",
     "NOR": "final 25-player squad (3 G, 8 D, 14 F) from the Norwegian federation"
   },
@@ -375,13 +371,33 @@
       "c": "SVK",
       "d": "2026-12-22",
       "why": "cut"
+    },
+    "Lou Bächler": {
+      "c": "CHE",
+      "d": "2026-12-23",
+      "why": "cut"
+    },
+    "Finn Bichsel": {
+      "c": "CHE",
+      "d": "2026-12-23",
+      "why": "cut"
+    },
+    "Flavien Etter": {
+      "c": "CHE",
+      "d": "2026-12-23",
+      "why": "cut"
+    },
+    "Elia Liniger": {
+      "c": "CHE",
+      "d": "2026-12-23",
+      "why": "cut"
     }
   },
   "aliases": {
     "Mikey Berchild": "Michael Berchild",
     "Will Horcoff": "William Horcoff"
   },
-  "checked": "2026-12-22",
+  "checked": "2026-12-23",
   "sources": [
     {
       "name": "Wikipedia: 2027 World Junior Ice Hockey Championships",
@@ -482,6 +498,10 @@
     {
       "name": "Hockey.com: roster changes by country",
       "url": "https://www.hockey.com/world-juniors/2027"
+    },
+    {
+      "name": "Swiss Hockey News: Switzerland's final roster",
+      "url": "https://swisshockeynews.ch/en/shn/men/swiss-hockey/national-team/world-juniors/final-cuts-swiss-roster-for-the-world-junior-stands"
     }
   ],
   "games": [
