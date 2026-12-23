@@ -321,7 +321,7 @@ a.chip, button.chip { border-radius: var(--r-full); }
 .tbl-tools label { display: inline-flex; align-items: center; gap: 6px; }
 table.t { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 table.t th { position: sticky; top: 0; background: var(--card2); color: var(--muted); font-weight: 600; text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1; }
-@media (min-width: 701px) { table.t th.hw { white-space: normal; vertical-align: bottom; } }   /* a heading of a few words takes two lines when the table is short of room */
+@media (min-width: 701px) { table.t th.hw { white-space: normal; vertical-align: bottom; } table.t.t :is(th, td).fa-nw { white-space: nowrap; } } .t td.opp-c { min-width: 8em; }   /* a heading of a few words takes two lines when the table is short of room */
 table.t th.sortable { cursor: pointer; user-select: none; }
 table.t th.sortable:hover { color: var(--ink); }
 table.t th.sorted { color: var(--accent); }
@@ -463,6 +463,7 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .list-plain { list-style: none; margin: 0; padding: 0; }
 .list-plain li { padding: var(--row-y) 0; border-bottom: 1px solid var(--line2); display: flex; gap: 8px; align-items: center; }
 .list-plain li:last-child { border-bottom: 0; }
+.list-plain li:has(> :is(.good, .bad):first-child) { align-items: baseline; }   /* a check's ✓ or ✗ beside its first line */
 @media (min-width: 1000px) { .list-plain.two { columns: 2; column-gap: 32px; } .list-plain.two li { break-inside: avoid; } }   /* a long list in a full-width card */
 .rank { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-sm); background: var(--card2); font-weight: 700; font-size: var(--fs-sm); }
 .tradecol { background: var(--card); border: 1px solid var(--line2); border-radius: var(--radius); padding: 12px; min-width: 0; }
