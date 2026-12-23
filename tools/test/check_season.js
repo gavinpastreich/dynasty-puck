@@ -464,6 +464,15 @@ if (LG && LG.events.length) {
     const nt = DP.lineNet(ev.filter((e) => e.p));
     ok(nt.every((e) => e.from !== e.to), `lines ${d}d: every net row is a real move`);
   });
+  { // Daily Faceoff writes some first names another way (Ben Kindel is Fantrax's Benjamin Kindel): the move is still that player's, and never another's
+    const mk = (n, t, k, to) => DP.lineEvents({ events: [{ d: '2026-12-01', t, n, k, from: null, to, up: true }] }, 3)[0].p;
+    const one = E.P.filter((p) => !p.G && p.nt && p.pos !== 'D' && /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(p.n)).find((p) => E.P.filter((x) => (x.nt || x.t) === p.nt && x.n.split(' ').pop() === p.n.split(' ').pop()).length === 1);
+    const odd = one.n[0] + 'zz ' + one.n.split(' ')[1];
+    ok(mk(odd, one.nt, 'line', 'F1') === one && mk(odd, one.nt, 'pp', 'PP1') === one, `lines: ${odd} on the depth chart is ${one.n}`);
+    ok(mk(odd, one.nt, 'line', 'D1') === null && mk(odd, one.nt, 'g', 'G1') === null && mk(odd, 'XXX', 'line', 'F1') === null && mk('Zz ' + one.n.split(' ')[1], one.nt, 'line', 'F1') === null, 'lines: not for another position, team or first letter');
+    const all = DP.lineEvents(LG, 400), lost = new Set(all.filter((e) => !e.p && E.P.some((p) => (p.nt || p.t) === e.t && p.dep && p.n.split(' ').pop() === e.n.split(' ').pop() && p.n[0] === e.n[0])).map((e) => e.n));
+    ok(lost.size <= 2, 'lines: nobody on the depth charts loses his moves to a spelling (' + [...lost].join(', ') + ')');
+  }
   const m7 = DP.lineEvents(LG, 7), hit = m7.filter((e) => e.p).length;
   ok(hit >= m7.length * 0.5, `lines: most names match a player in the pool (${hit}/${m7.length})`);
 }

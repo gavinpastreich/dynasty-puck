@@ -27,10 +27,14 @@
     return '<p class="u-mts small"><b>' + ui.icon('swap') + ' Linemates</b> (Daily Faceoff depth chart): ' + bits.join(' · ') + '</p>';
   };
   var norm = function (s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };
-  var idx = null;
-  function who(name, team) {
-    if (!idx) { idx = {}; DP.E.P.forEach(function (p) { var k = norm(p.n); (idx[k] = idx[k] || []).push(p); }); }
-    var c = idx[norm(name)] || [];
+  // the last name and the first letter: Daily Faceoff's Ben Kindel and Matthew Kessel are Fantrax's Benjamin and Matt
+  var near = function (n, team) { var w = String(n).trim().split(/\s+/); return norm(w[w.length - 1]) + '|' + norm(w[0]).charAt(0) + '|' + team; };
+  var idx = null, idn = null;
+  function who(name, team, e) {
+    if (!idx) { idx = {}; idn = {}; DP.E.P.forEach(function (p) { var k = norm(p.n), q = near(p.n, p.nt || p.t); (idx[k] = idx[k] || []).push(p); (idn[q] = idn[q] || []).push(p); }); }
+    var c = idx[norm(name)] || [], at = String((e && (e.to || e.from)) || '').charAt(0);
+    // no player of that name: the one on that NHL team it can be, by position where the move says it (nobody when two fit)
+    if (!c.length) { c = (idn[near(name, team)] || []).filter(function (p) { return e && e.k === 'g' ? p.G : !p.G && (at === 'D' ? p.pos === 'D' : at === 'F' ? p.pos !== 'D' : true); }); return c.length === 1 ? c[0] : null; }
     return c.filter(function (p) { return (p.nt || p.t) === team; })[0] || c[0] || null;
   }
   function chip(e) {
@@ -40,7 +44,7 @@
   DP.lineEvents = function (L, days) {
     var last = L.events.length ? L.events[L.events.length - 1].d : null; if (!last) return [];
     var cut = new Date(new Date(last + 'T12:00:00Z').getTime() - (days - 1) * 864e5).toISOString().slice(0, 10);
-    return L.events.filter(function (e) { return e.d >= cut; }).map(function (e) { return Object.assign({ p: who(e.n, e.t) }, e); });
+    return L.events.filter(function (e) { return e.d >= cut; }).map(function (e) { return Object.assign({ p: who(e.n, e.t, e) }, e); });
   };
 
   // net change per player and kind over the window: where he started and where he is now (a flip-flop nets out)
