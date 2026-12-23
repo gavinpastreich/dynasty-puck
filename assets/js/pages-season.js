@@ -329,7 +329,7 @@
     return out;
   };
   // this week's stakes: each matchup of the first unplayed week, with both teams' playoff and title odds if they win or
-  // lose it (counted inside the season simulation) and the chance to win it (live odds while the week is being played)
+  // lose it (the result set either way in every simulated season, as the Scenario Builder and the Draft Race do) and the chance to win it (live odds while the week is being played)
   DP.stakes = function (sim, week) {
     var E = DP.E, by = {}; sim.forEach(function (r) { by[r.t] = r; });
     var any = sim.filter(function (r) { return r.stakes; })[0]; if (!any) return null;
@@ -355,13 +355,16 @@
   };
   // Playoff odds with the week in progress read from its live score. The season sim plays that week out from its
   // whole-week projection (the nightly one, not the score so far), so mid-week its odds miss how the matchup stands (seventh HQ usability test: the Hub said 36%
-  // while the stakes table's 12% to win x 49% + 84% to lose x 30% made 33%). This re-weights the sim's own split (odds
-  // if they win / tie / lose the week) by the Live Scoreboard's chances; the other matchups stay as projected.
+  // while the stakes table's 12% to win x 49% + 84% to lose x 30% made 33%). This weights the sim's odds if they win, tie
+  // (halfway) or lose the week by the Live Scoreboard's chances; the other matchups stay as projected. At the sim's own
+  // chances it gives back the sim's playoff odds exactly: the small rest (losing also says it was a season where the team is
+  // weaker, which the odds after a set result don't count) fades out as the week is decided.
   // x = a team's stakes row with its playoff odds (po); null when the sim has no tie count (data/sim.js before 2026-12-19).
   DP.liveMix = function (x, po, pw, pl, pt) {
     if (!x || typeof x.pL !== 'number') return null;
-    var pT = Math.max(0, 1 - x.pW - x.pL), poT = pT > 0.01 ? (po - x.pW * x.poW - x.pL * x.poL) / pT : (x.poW + x.poL) / 2;
-    return Math.max(0, Math.min(1, pw * x.poW + pl * x.poL + pt * Math.max(0, Math.min(1, poT))));
+    var mix = function (w, l, t) { return w * x.poW + l * x.poL + t * (x.poW + x.poL) / 2; };
+    var open = Math.min(1, x.pW > 0 ? pw / x.pW : 1, x.pL > 0 ? pl / x.pL : 1);
+    return Math.max(0, Math.min(1, mix(pw, pl, pt) + open * (po - mix(x.pW, x.pL, Math.max(0, 1 - x.pW - x.pL)))));
   };
   // said wherever the season odds are shown while a week is being played (they play it out from the nightly whole-week projection)
   // a week's win chance with both teams' best lineups: the Weekly Preview's number (3,000 simulated weeks, seeded by the
