@@ -151,7 +151,7 @@
         { l: 'League', opts: [['', 'All'], ['CHL', 'CHL'], ['USHL', 'USHL'], ['NCAA', 'NCAA'], ['Europe', 'Europe'], ['Other', 'Other']], fn: function (x, v) { return x.grp === v; } },
         { l: 'Move', opts: [['', 'All'], ['up', 'Rising'], ['down', 'Falling'], ['new', 'New to the board']], fn: function (x, v) { var m = x.m[w]; return v === 'up' ? m.dr > 0 : v === 'down' ? m.dr < 0 || m.off : m.isNew; } }],
       rowCls: function (x) { return x.gm && x.gm === me ? 'mine' : ''; },
-      cols: [{ k: 'rk', l: '#', cls: 'num', asc: true, v: function (x) { return x.rk || 999; }, f: function (x) { return x.rk ? x.rk : '<span class="faint">–</span>'; }, csv: function (x) { return x.rk || ''; } },
+      cols: [{ k: 'rk', l: '#', title: 'Rank', cls: 'num', asc: true, v: function (x) { return x.rk || 999; }, f: function (x) { return x.rk ? x.rk : '<span class="faint">–</span>'; }, csv: function (x) { return x.rk || ''; } },
         { k: 'n', l: 'Player', cls: 'cw-n', v: function (x) { return x.n; }, f: function (x) { return nameHtml(x) + '<br><span class="faint small">' + esc(bioTxt(x)) + '</span>'; } },
         { k: 'mv', l: 'Move', cls: 'num', v: function (x) { return mv(x) === null ? (x.m[w].isNew ? 0.5 : -999) : mv(x); }, f: function (x) { return moveHtml(x.m[w]); }, csv: function (x) { return mv(x); } },
         { k: 'team', l: 'Team', v: function (x) { return (x.lg || '') + ' ' + (x.team || ''); }, f: function (x) { return '<span class="small">' + esc(x.team || '') + (x.lg ? ' <span class="faint">(' + esc(x.lg) + ')</span>' : '') + '</span>'; } },
@@ -259,7 +259,7 @@
       filters: [{ l: 'Round', opts: [['', 'All'], ['1', '1'], ['2', '2'], ['3', '3'], ['4+', '4+']], fn: function (r, v) { return v === '4+' ? r.rd >= 4 : r.rd === +v; } },
         { l: 'League status', opts: [['', 'All'], ['owned', 'Owned in league'], ['avail', 'Unowned']], fn: function (r, v) { return v === 'owned' ? !!r.gm : !r.gm; } }],
       rowCls: function (r) { return r.gm && r.gm === me ? 'mine' : ''; },
-      cols: [{ k: 'ov', l: '#', cls: 'num', v: function (r) { return r.ov; } },
+      cols: [{ k: 'ov', l: '#', title: 'Pick number', cls: 'num', v: function (r) { return r.ov; } },
         { k: 'n', l: 'Player', v: function (r) { return r.n; }, f: function (r) { var p = r.fid && E.byId[r.fid], row = rowOf(r); return (p ? ui.plink(p) : row ? '<a class="plink" href="' + U.hash('radar', null, { p: row.key }) + '">' + esc(r.n) + '</a>' : '<b>' + esc(r.n) + '</b>') + ' <span class="faint small">' + esc((r.pos || '') + ' · ' + (r.nat || '') + ' · ' + r.team) + '</span>'; } },
         { k: 'gm', l: 'League', v: function (r) { return r.gm || 'zz'; }, f: function (r) { return r.gm ? U.teamLabel(r.gm) : '<span class="faint">unowned</span>'; } },
         { k: 'now', l: 'This season', v: function (r) { var row = rowOf(r), l = row && row.lines[0]; return l ? l[5] : null; }, f: function (r) { var t = lineTxt(rowOf(r)); return t ? '<span class="small nw">' + esc(t) + '</span>' : '<span class="faint small">–</span>'; }, csv: function (r) { return lineTxt(rowOf(r)); } },
@@ -280,7 +280,7 @@
     ui.table(U.qs('#bd', box), {
       rows: b.players, sort: 'rank', desc: false, csv: 'draft-board-' + y + '.csv', page: 80, search: function (r) { return r.name + ' ' + (r.team || '') + ' ' + (r.league || ''); },
       filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies']], fn: function (r, v) { return posGroup(r.pos) === v; } }],
-      cols: [{ k: 'rank', l: '#', cls: 'num', v: function (r) { return r.rank; } },
+      cols: [{ k: 'rank', l: '#', title: 'Rank', cls: 'num', v: function (r) { return r.rank; } },
         { k: 'name', l: 'Player', v: function (r) { return r.name; }, f: function (r) {
           return '<a class="plink" href="' + reportHref(DP.draftKey(r.name), y) + '">' + esc(r.name) + '</a>' + (r.gm ? ' <span class="badge info" title="Already owned in the league: ' + esc(U.teamName(r.gm)) + '">' + esc(U.teamAbbr(r.gm)) + '</span>' : '') +
             '<br><span class="faint small">' + esc([r.pos, r.team, r.league].filter(Boolean).join(' · ')) + '</span>' + (r.tags && r.tags.length ? '<br>' + r.tags.map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join(' ') : ''); } },

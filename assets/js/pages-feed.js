@@ -84,7 +84,7 @@
   DP.feedHtml = function (items, max) {
     var h = '', last = null;
     items.slice(0, max || 999).forEach(function (x) {
-      if (x.d !== last) { h += (last ? '</ul>' : '') + '<h3 class="feed-day">' + esc(U.date(new Date(x.d + 'T12:00:00Z'))) + '</h3><ul class="list-plain feed">'; last = x.d; }
+      if (x.d !== last) { h += (last ? '</ul>' : '') + '<h2 class="feed-day">' + esc(U.date(new Date(x.d + 'T12:00:00Z'))) + '</h2><ul class="list-plain feed">'; last = x.d; }
       h += '<li class="feed-' + x.k + (x.teams.indexOf(DP.state.team) >= 0 ? ' mine' : '') + '"><span class="feed-ic" aria-hidden="true">' + ui.em(KIC[x.k]) + '</span><span class="small">' + x.html + '</span></li>';
     });
     return h ? h + '</ul>' : '<p class="small muted">Nothing in this window.</p>';
@@ -114,7 +114,7 @@
         var last = items.length ? items[0].d : null, since = days && last ? addDay(last, -(days - 1)) : null;
         var F = DP.feedFilter(items, { team: team, kinds: kinds, since: since });
         // the newest 60 (25 on a phone), then 100 more at a time
-        var shown = window.innerWidth <= 700 ? 25 : 60, drawFeed = function () {
+        var shown = DP.C.phone() ? 25 : 60, drawFeed = function () {
           box.innerHTML = '<p class="small muted">' + F.length + ' item' + (F.length === 1 ? '' : 's') + (since ? ' since ' + esc(U.date(new Date(since + 'T12:00:00Z'))) : ' this season') + '.</p>' + DP.feedHtml(F, shown) +
             (F.length > shown ? '<p><button type="button" class="btn" id="feed-more">Show ' + Math.min(100, F.length - shown) + ' more</button> <span class="small muted">of ' + (F.length - shown) + ' older</span></p>' : '');
           var mb = U.qs('#feed-more', box); if (mb) mb.addEventListener('click', function () { shown += 100; drawFeed(); });

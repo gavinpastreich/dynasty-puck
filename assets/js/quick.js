@@ -36,6 +36,7 @@
     h += DP.injLine(p);
     h += '<div class="stats">' + DP.statTile('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p) || 'over 7 seasons') +
       (p.r ? DP.statTile('Season value (WAR)', U.fmt(p.WAR, 1), U.ord(p.posRank) + ' among ' + DP.slotText(p)) : g ? DP.statTile('Career NHL games', (p.cgp || 0) + ' / ' + g.thr, g.status === 'graduated' ? 'already graduated' : 'graduation limit') : DP.statTile('Season value (WAR)', '–', 'no ' + DP.sy(0) + ' NHL projection')) + '</div>';
+    if (DP.whySlot) h += DP.whySlot(p.id);   // why his value moved
     if (S) h += '<h3 class="lab">' + DP.sy(0) + ' so far</h3>' + cells(S);
     else {
       // no NHL games this season: the line from the club played for, as on the player page's Career by league
@@ -47,6 +48,8 @@
     if (DP.nextGames) h += DP.nextGames(p);
     h += '<div class="qv-b"><a class="btn primary" href="' + page + '">Full page</a><button type="button" class="btn" data-cmp="' + esc(p.id) + '">＋ Compare</button>' + (DP.watch ? DP.watch.btn(key).replace('btn sm star', 'btn star') : '') +
       (!p.gm ? '' : p.gm === me ? '<a class="btn" href="' + U.hash('finder', null, { mode: 'give', p: p.id }) + '">' + ui.icon('swap') + 'Trade away</a>' : '<a class="btn" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a>') + '</div>';
+    if (DP.notes) h += DP.notes.box(p);
+    h += '<p class="u-mts">' + DP.chat.btn('player', p.id) + '</p>';
     h += '<details class="fine qv-set"><summary>What tapping a name does</summary>' + DP.quickSettingsHtml() + '</details>';
     return h;
   };
@@ -58,13 +61,14 @@
   };
   document.addEventListener('change', function (e) {
     var c = e.target.closest && e.target.closest('[data-qset]'); if (!c) return;
-    if (c.dataset.qset === 'mode') { U.store.set('quick', c.value); U.toast({ panel: 'Names open the quick view', card: 'Names open the full card', page: 'Names open the full player page' }[c.value] + ' on this device. Change it any time on My Page → Customize the site.'); }
+    if (c.dataset.qset === 'mode') { U.store.set('quick', c.value); U.toast({ panel: 'Names open the quick view', card: 'Names open the full card', page: 'Names open the full player page' }[c.value] + ' on this device. Change it any time in Settings.'); }
     else { U.store.set('quickEnter', c.checked); U.toast(c.checked ? 'Enter on a name opens the full page' : 'Enter on a name does the same as a tap'); }
   });
 
   DP.quickView = function (id) {
     var p = DP.E.byId[id]; if (!p) return;
-    DP.sidePanel(DP.quickHtml(p));
+    var b = DP.sidePanel(DP.quickHtml(p) + (DP.trailBar ? DP.trailBar(p) : ''));
+    if (DP.fillWhy) DP.fillWhy(b.closest('.modal') || b);
     if (DP.noteRecent) DP.noteRecent(p.id);
   };
   // anything else in the same panel (tables.js: a table's columns, a saved view); returns the panel's body
@@ -86,7 +90,7 @@
 
   // on a wide screen a click on another name beside the panel shows that player, without closing it first
   document.addEventListener('click', function (e) {
-    var b = bg(); if (e.target !== b || !b.classList.contains('qv') || window.innerWidth <= 700) return;
+    var b = bg(); if (e.target !== b || !b.classList.contains('qv') || U.vw() <= 700) return;
     var off = U.qsa('[data-m-inert]'); off.forEach(function (x) { x.removeAttribute('inert'); }); b.style.pointerEvents = 'none';
     var at = document.elementFromPoint(e.clientX, e.clientY), a = at && at.closest('[data-pid]');
     b.style.pointerEvents = ''; off.forEach(function (x) { x.setAttribute('inert', ''); });
@@ -99,7 +103,7 @@
   function swipe(m) {
     if (m.dataset.swipe) return; m.dataset.swipe = '1';
     m.addEventListener('touchstart', function (e) {
-      sw = bg().classList.contains('qv') && window.innerWidth <= 700 && m.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('select, input, .tc-h') ? { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0, t: Date.now() } : null;
+      sw = bg().classList.contains('qv') && U.vw() <= 700 && m.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('select, input, .tc-h') ? { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0, t: Date.now() } : null;
     }, { passive: true });
     m.addEventListener('touchmove', function (e) {
       if (!sw) return;

@@ -52,7 +52,7 @@
         '<label class="tog" title="Use the lineups each team has set in Fantrax (Active slots) instead of the optimal lineup"><input type="checkbox" id="m-set"' + (useSet ? ' checked' : '') + '> Lineups as set in Fantrax</label></span></div>';
       var oA = { exclude: excl, injuries: autoInj, only: useSet ? E.setLineupIds(a) : null }, oB = { exclude: excl, injuries: autoInj, only: useSet ? E.setLineupIds(b) : null };
       var A = E.teamWeek(E.rosters[a], wi, oA), B = E.teamWeek(E.rosters[b], wi, oB);
-      if (useSet && (!oA.only || !oB.only)) h += '<div class="callout warn small">' + [a, b].filter(function (t) { return !E.setLineupIds(t); }).map(esc).join(' and ') + ' has no Fantrax lineup set; using the optimal lineup.</div>';
+      if (useSet && (!oA.only || !oB.only)) h += '<div class="callout warn small">' + [a, b].filter(function (t) { return !E.setLineupIds(t); }).map(function (t) { return esc(U.teamName(t)); }).join(' and ') + ': no Fantrax lineup set, so the best lineup is used.</div>';
       var pr = E.matchupProbs(A, B), ca = E.catVec(A), cb = E.catVec(B);
       // each side's own expected cats: when both miss the goalie minimum both lose GAA and SV%, so the two don't add up
       // to 15 (B was shown as 15 - A: 9.4 here, 9.3 in the table below. HQ usability test)
@@ -61,7 +61,7 @@
       var wk = E.weeks[wi];
       var side1 = function (t, win, ex) { return DP.statTile(U.teamName(t) + ' wins the week', U.pct(win), U.fmt(ex, 1) + ' of ' + E.NC + ' categories expected'); };
       h += '<div class="stats">' + side1(a, mc.win, expA) + side1(b, mc.loss, expB) + '</div>' +
-        '<p class="small muted u-mts"><b>' + U.pct(mc.tie) + '</b> to end level' + (wk.po ? ' (goes to the higher seed in the playoffs, the site\'s assumption)' : '') + '. ' + (useSet ? 'Both lineups as set in Fantrax' : 'Both teams\' best lineups') + ', ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks. ' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ', ' + wk.days + ' days.' + (wk.po && !E.opponent(a, wi) && a === me ? ' ' + DP.noOppText(a, wi) : wk.po && E.opponent(a, wi) !== b ? ' Playoff pairings depend on the final seeds: see the <a href="#/playoffs">Playoff Picture</a>.' : '') + '</p><div id="m-alt"></div>';
+        '<p class="small muted u-mts"><b>' + U.pct(mc.tie) + '</b> to end level' + (wk.po ? ' (goes to the higher seed in the playoffs, the site\'s assumption)' : '') + '. ' + (useSet ? 'Both lineups as set in Fantrax' : 'Both teams\' best lineups') + ', ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks. ' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ', ' + wk.days + ' days.' + (wk.po && !E.opponent(a, wi) && a === me ? ' ' + DP.noOppText(a, wi) : wk.po && E.opponent(a, wi) !== b ? ' Playoff pairings depend on the final seeds: see the <a href="#/playoffs">Playoff Picture</a>.' : '') + '</p><div id="m-alt"></div><div class="controls u-mts">' + DP.chat.btn('matchup', '') + '<button type="button" class="btn sm" id="m-img">' + ui.icon('image') + 'Share as image</button></div>';
       var lw0 = E.lockWeek(), wlab0 = wk.po ? 'Playoffs round ' + wk.po : 'Week ' + w;
       if (lw0 === null || wi < lw0) h += '<div class="callout small">' + esc(wlab0) + (wi === E.nowWeek() ? ' is under way' : ' has been played') + ': this simulates it from the start with ' +
         (useSet ? 'the lineups as set in Fantrax' : 'each team\'s best lineup') + ', not the lineups that locked or the games so far. <a href="' + U.hash('live', null, { w: w }) + '">Live</a> has the score' + (wi === E.nowWeek() ? ' and the odds from here' : '') + '.</div>';
@@ -69,6 +69,7 @@
       // a real matchup still to lock, with nothing changed by hand: also the lineup to beat them, the odds with other lineups
       // and their season
       var us = b === me ? b : a, them = us === a ? b : a, scout = !useSet && autoInj && !Object.keys(excl).length && lw0 !== null && wi >= lw0 && E.opponent(us, wi) === them;
+      if (scout) h = h.replace('<div id="m-alt"></div>', '<div id="m-alt"><p class="small muted">Working out the odds with other lineups…</p></div>');
       h += '<div class="grid g2 pgrid"><div class="card' + (scout ? '' : ' span2') + '"><h2>Category by category</h2><div class="hint">Who wins each category, from the projected difference and how much it swings week to week. Fewer than ' + E.RULES.goalieMinGP + ' goalie games loses ' + esc(E.gMinLabel()) + '.</div>' + DP.catTags(pr, a, b);
       h += '<div class="legend"><span><span class="k" style="background:var(--s1)"></span>' + esc(U.teamName(a)) + ' wins</span><span><span class="k" style="background:var(--line)"></span>tie</span><span><span class="k" style="background:var(--s2)"></span>' + esc(U.teamName(b)) + ' wins</span>' + (pr.some(function (x) { return (x.bl || 0) >= 0.005; }) ? '<span><span class="k" style="background:var(--muted)"></span>both lose (both under the goalie minimum)</span>' : '') + '</div>';
       pr.forEach(function (x, c) {
@@ -82,14 +83,27 @@
       var dist = Object.keys(mc.dist).map(function (k) { return [k, mc.dist[k]]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 6);
       h += '<p class="small muted">Most likely final scores (' + esc(U.teamName(a)) + '–' + esc(U.teamName(b)) + '): ' + dist.map(function (d) { return d[0] + ' (' + U.pct(d[1] / DP.WEEK_SIMS) + ')'; }).join(', ') + '</p></div>';
       h += (scout ? '<div class="mu-side"><div class="card" id="m-beat"><p class="small muted">Trying lineups…</p></div><div id="m-them"></div></div>' : '') + '</div>';
-      h += '<div class="u-mt card"' + (Object.keys(excl).length ? '' : ' data-fold="Who starts for each team; take a player out to see what changes"') + '><h2>Starting lineups</h2><div class="hint">' + (useSet ? 'As set in Fantrax' + esc(U.fxAsOf()) : 'Each team\'s best 12F / 6D / 2G for the week') + '. G = NHL games that week. Click ✕ to take a player out (injury what-if).</div><div class="grid g2">' + side(A, a, wi, excl, q) + side(B, b, wi, excl, q) + '</div></div>';
+      h += '<div class="u-mt card"' + (Object.keys(excl).length ? '' : ' data-fold="Who starts for each team; take a player out to see what changes"') + '><h2>Starting lineups</h2><div class="hint">' + (useSet ? 'As set in Fantrax' + esc(U.fxAsOf()) : 'Each team\'s best 12F / 6D / 2G for the week') + '. G = NHL games that week. Click ✕ to take a player out (injury what-if).</div><div class="grid g2">' + side(A, a, wi, 'a') + side(B, b, wi, 'b') + '</div></div>';
       el.innerHTML = h;
+      var how = useSet ? 'lineups as set in Fantrax' : 'both best lineups', gone = Object.keys(excl).map(function (id) { return E.byId[id].n; });
+      if (gone.length) how += ', without ' + gone.join(' and ');
+      var M = { w: w, a: a, b: b, mc: mc, pr: pr, how: how, hash: U.hash('matchup', null, { w: w, a: a, b: b, x: q.x, inj: q.inj, set: q.set }) };
+      DP.chat.make.matchup = function () { return DP.chat.matchup(M); };
+      DP.chat.make.lineup = function (k) { return DP.chat.lineup(k === 'a' ? a : b, (k === 'a' ? A : B).lu, wi, (useSet ? 'As set in Fantrax' : 'Best lineup, projected') + (gone.length ? ', without ' + gone.join(' and ') : '')); };
+      U.qs('#m-img', el).addEventListener('click', function () {
+        var T = DP.chat.matchup(M).split('\n').slice(2).filter(function (x) { return /(ahead|grabs): /.test(x); });
+        var rows = [{ kind: 'game', a: a, b: b, sa: U.pct(mc.win), sb: U.pct(mc.loss), win: mc.win > mc.loss ? a : b, note: 'level ' + U.pct(mc.tie) }];
+        T.forEach(function (x) { var i = x.indexOf(': '); rows.push({ kind: 'head', text: x.slice(0, i) }, { kind: 'text', text: x.slice(i + 2) }); });
+        rows.push({ kind: 'text', text: 'Projected, ' + how, muted: true });
+        DP.shareCard({ title: DP.chat.week(wi).replace(/ \(.*/, ''), sub: DP.chat.week(wi).replace(/^[^(]*\(|\)$/g, '') + ' · who wins the week', rows: rows, chat: DP.chat.matchup(M), foot: DP.chat.link(M.hash) }, 'dynasty-puck-week-' + w + '-' + a + '-' + b + '.png');
+      });
       if (scout) setTimeout(function () {   // a moment later: it tries a few lineups
         var box = U.qs('#m-them', el); if (!box || !document.body.contains(box)) return;
         var X = DP.scoutData(us, wi);
         var se = DP.scoutSeason(X);
-        U.qs('#m-alt', el).innerHTML = DP.scoutOdds(X); U.qs('#m-beat', el).innerHTML = DP.scoutLineup(X);
+        U.qs('#m-beat', el).innerHTML = DP.scoutLineup(X);
         box.innerHTML = se ? '<div class="card" data-fold="Their record, last three weeks and rank in every category">' + se + '</div>' : '';
+        setTimeout(function () { var alt = U.qs('#m-alt', el); if (alt && document.body.contains(alt)) alt.innerHTML = DP.scoutOdds(X); }, 20);   // (its own turn: thousands of simulated weeks)
       }, 20);
       var go = function (o) { DP.go('matchup', null, Object.assign({ w: w, a: a, b: b, x: q.x, inj: q.inj, set: q.set }, o)); };
       U.qs('#m-w', el).addEventListener('change', function (e) { go({ w: e.target.value, b: '', x: '' }); });
@@ -113,14 +127,14 @@
     pr.forEach(function (x, c) { var p = x.w + x.t / 2; G[p >= 0.8 ? 0 : p >= 0.6 ? 1 : p > 0.4 ? 2 : p > 0.2 ? 3 : 4].push(DP.E.CATS[c].l); });
     return '<p class="small mu-tags">' + G.map(function (g, i) { return g.length ? '<span><span class="badge ' + T[i][1] + '">' + esc(T[i][0]) + '</span> ' + g.map(esc).join(', ') + '</span>' : ''; }).join('') + '</p>';
   };
-  function side(agg, t, wi, excl, q) {
+  function side(agg, t, wi, key) {
     var E = DP.E, lu = agg.lu;
     var row = function (x) {
       var g = E.games(x.p, wi);
       return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + ui.injBadge(x.p) + '<span class="gms">' + g.N + 'G</span>' + DP.oppTag(x.p, g) + '<button class="btn sm ghost xout" data-out="' + esc(x.p.id) + '" title="Take out of the lineup" aria-label="Remove ' + esc(x.p.n) + '">✕</button></div>';
     };
     var ng = E.sum(lu.F.concat(lu.D).map(function (x) { return E.games(x.p, wi).N; }));
-    return '<div><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</h3><p class="small muted">' + ng + ' skater games · goalies ' + U.fmt(agg.m.GGP, 1) + ' exp GP</p><div class="lineup" style="grid-template-columns:1fr">' + lu.F.concat(lu.D, lu.G).map(row).join('') + '</div></div>';
+    return '<div><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</h3><p class="small muted">' + ng + ' skater games · goalies ' + U.fmt(agg.m.GGP, 1) + ' exp GP</p><div class="lineup" style="grid-template-columns:1fr">' + lu.F.concat(lu.D, lu.G).map(row).join('') + '</div><p class="u-mts">' + DP.chat.btn('lineup', key, 'Copy this lineup') + '</p></div>';
   }
 
   // ------------------------------------------------------------ the season simulation with other settings
@@ -176,7 +190,7 @@
       el.innerHTML = '<div class="controls"><label>Seasons <select id="s-n">' + opt([500, 1000, 1500, 2000, 5000].map(function (x) { return [x, x.toLocaleString('en-US')]; }), S.n) + '</select></label>' +
         '<label>Playoff teams <select id="s-po">' + opt([[8, '8 (our league)'], [6, '6 (top 2 get a bye)'], [4, '4']], S.po) + '</select></label>' +
         '<label title="The spread of a season-long push up or down for each team">Unsure projections <select id="s-noise">' + opt([[0, 'not at all'], [2, 'a little'], [3.5, 'medium'], [6, 'a lot']], S.noise) + '</select></label>' +
-        '<button class="btn primary" id="s-run">Run</button><span class="small muted" id="s-status"></span></div><div id="s-table"></div><div id="s-seeds" class="u-mt"></div>';
+        '<button class="btn primary" id="s-run">Run</button> <span class="small muted" id="s-status"></span></div><div id="s-table"></div><div id="s-seeds" class="u-mt"></div>';
       [['#s-n', 'n'], ['#s-po', 'po'], ['#s-noise', 'noise']].forEach(function (x) { U.qs(x[0], el).addEventListener('change', function (e) { S[x[1]] = +e.target.value; U.setQuery({ n: S.n === 1500 ? '' : S.n, po: S.po === 8 ? '' : S.po, noise: S.noise === 3.5 ? '' : S.noise }); run(); }); });
       U.qs('#s-run', el).addEventListener('click', run);
       if (asked) return run();
@@ -196,9 +210,9 @@
     var own = ros.filter(function (p) { return p.ct === 'MNR' || p.ct === 'ELC1'; }).sort(U.by(function (p) { return p.DV; }, true));
     var opt = function (p, extra) { return '<option value="' + esc(p.id) + '">' + esc(p.n + ' (' + p.slot + ', ' + (p.t || '') + ') · WAR ' + U.fmt(p.WAR, 1) + (extra ? ' · ' + extra : '')) + '</option>'; };
     h += '<div class="grid g3">';
-    h += '<div class="card"><h3>1 · Sign a free agent</h3><div class="hint">All unowned players (incl. waivers), best first. Default salary = model market value.</div><select id="g-fa" class="u-full" aria-label="Free agent to sign">' + fas.slice(0, 600).map(function (p) { return opt(p, U.m(p.mkt)); }).join('') + '</select><div class="u-mts controls"><label>Salary $M <input type="number" id="g-fa-sal" step="0.1" min="0" value=""></label><button class="btn primary" id="g-fa-add">Add</button></div></div>';
-    h += '<div class="card"><h3>2 · Sign / re-sign your MNR & ELC players</h3><div class="hint">MNR players who graduated (' + E.RULES.gradSkater + ' career GP skaters / ' + E.RULES.gradGoalie + ' goalies) sign an ELC at $1.5M in the offseason or are dropped; non-graduated MNR stay at $0.</div><select id="g-own" class="u-full" aria-label="Your player to sign">' + own.map(function (p) { var g = E.graduation(p); return opt(p, p.ct === 'MNR' ? (p.cgp || 0) + '/' + p.gradThr + ' GP' + (g.status === 'graduated' ? ' GRADUATED' : g.week !== null ? ' grad ~wk ' + (g.week + 1) : '') : 'ELC'); }).join('') + '</select><div class="u-mts controls"><label>Salary $M <input type="number" id="g-own-sal" step="0.1" min="0" value=""></label><button class="btn primary" id="g-own-add">Set salary</button></div></div>';
-    h += '<div class="card"><h3>3 · Drop a player</h3><div class="hint">Dead cap: 50% of each remaining contract year for BID, RFA1 and ELC deals; dropping an FA contract is free.</div><select id="g-drop" class="u-full" aria-label="Player to drop">' + ros.slice().sort(U.by(function (p) { return p.surplus; })).map(function (p) { return opt(p, ui.pill ? p.ct + ' ' + U.m(p.sal26) : ''); }).join('') + '</select><div class="u-mts controls"><button class="btn" id="g-drop-add">Drop</button><button class="btn ghost" id="g-reset">Reset plan</button></div></div>';
+    h += '<div class="card"><h2>1 · Sign a free agent</h2><div class="hint">All unowned players (incl. waivers), best first. Default salary = model market value.</div><select id="g-fa" class="u-full" aria-label="Free agent to sign">' + fas.slice(0, 600).map(function (p) { return opt(p, U.m(p.mkt)); }).join('') + '</select><div class="u-mts controls"><label>Salary $M <input type="number" id="g-fa-sal" step="0.1" min="0" value=""></label><button class="btn primary" id="g-fa-add">Add</button></div></div>';
+    h += '<div class="card"><h2>2 · Sign / re-sign your MNR & ELC players</h2><div class="hint">MNR players who graduated (' + E.RULES.gradSkater + ' career GP skaters / ' + E.RULES.gradGoalie + ' goalies) sign an ELC at $1.5M in the offseason or are dropped; non-graduated MNR stay at $0.</div><select id="g-own" class="u-full" aria-label="Your player to sign">' + own.map(function (p) { var g = E.graduation(p); return opt(p, p.ct === 'MNR' ? (p.cgp || 0) + '/' + p.gradThr + ' GP' + (g.status === 'graduated' ? ' GRADUATED' : g.week !== null ? ' grad ~wk ' + (g.week + 1) : '') : 'ELC'); }).join('') + '</select><div class="u-mts controls"><label>Salary $M <input type="number" id="g-own-sal" step="0.1" min="0" value=""></label><button class="btn primary" id="g-own-add">Set salary</button></div></div>';
+    h += '<div class="card"><h2>3 · Drop a player</h2><div class="hint">Dead cap: 50% of each remaining contract year for BID, RFA1 and ELC deals; dropping an FA contract is free.</div><select id="g-drop" class="u-full" aria-label="Player to drop">' + ros.slice().sort(U.by(function (p) { return p.surplus; })).map(function (p) { return opt(p, ui.pill ? p.ct + ' ' + U.m(p.sal26) : ''); }).join('') + '</select><div class="u-mts controls"><button class="btn" id="g-drop-add">Drop</button><button class="btn ghost" id="g-reset">Reset plan</button></div></div>';
     h += '</div><div id="g-out" class="u-mt"></div>';
     el.innerHTML = h;
     var faSel = U.qs('#g-fa', el), ownSel = U.qs('#g-own', el);
@@ -211,10 +225,14 @@
     U.qs('#g-fa-add', el).addEventListener('click', function () { if (!st.adds.some(function (a) { return a.id === faSel.value; })) st.adds.push({ id: faSel.value, sal: +U.qs('#g-fa-sal', el).value || 0, kind: 'fa' }); save(); });
     U.qs('#g-own-add', el).addEventListener('click', function () { st.adds = st.adds.filter(function (a) { return a.id !== ownSel.value; }); st.adds.push({ id: ownSel.value, sal: +U.qs('#g-own-sal', el).value || 0, kind: 'own' }); save(); });
     U.qs('#g-drop-add', el).addEventListener('click', function () { var id = U.qs('#g-drop', el).value; if (st.drops.indexOf(id) < 0) st.drops.push(id); save(); });
-    U.qs('#g-reset', el).addEventListener('click', function () { st = { adds: [], drops: [] }; save(); });
+    U.qs('#g-reset', el).addEventListener('click', function () {
+      var was = st, any = st.adds.length + st.drops.length; st = { adds: [], drops: [] }; save();
+      if (any) U.undo('Plan cleared', function () { U.store.set('sign_' + t, was); if (el.isConnected) { st = was; out(); } });
+    });
     U.qs('#g-out', el).addEventListener('click', function (e) {
       var r = e.target.closest('[data-rm]'); if (!r) return;
-      var id = r.dataset.rm; st.adds = st.adds.filter(function (a) { return a.id !== id; }); st.drops = st.drops.filter(function (d) { return d !== id; }); save();
+      var id = r.dataset.rm, was = { adds: st.adds, drops: st.drops }; st.adds = st.adds.filter(function (a) { return a.id !== id; }); st.drops = st.drops.filter(function (d) { return d !== id; }); save();
+      U.undo(((E.byId[id] || {}).n || 'That move') + ' is off the plan', function () { U.store.set('sign_' + t, was); if (el.isConnected) { st = was; out(); } });
     });
     function out() {
       var box = U.qs('#g-out', el);

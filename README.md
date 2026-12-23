@@ -23,8 +23,8 @@ walks through the main pages with screenshots. Main areas:
 - **League**: Standings, Playoff Race (who to cheer for, what a win is worth, what-ifs), Playoff Picture, Power Rankings,
   Rivalries, Record Book (with badges and the season review), GM Report Cards, Category Insights, Contention Windows, League
   Feed (with every pickup and drop).
-- **Cap & contracts**: Contracts & Cap (dead cap, IR and minors relief, option calculator), Offseason Planner (roster by
-  season, decisions, auction plan, Signing Sim).
+- **Cap & contracts**: Contracts & Cap (dead cap, IR and minors relief, option calculator), Offseason Planner (your
+  contract calls and the space each leaves, auction targets, decisions, Signing Sim).
 - **Prospects**: Prospect Radar (re-ranked nightly with headlines), Prospects & MNR graduation tracker (84 / 42 career
   NHL GP), Draft Center (the live board of the coming class), World Juniors and Mock Draft (each at its time of the year).
 - **How good are the models**: Model Scorecard, Aging Curves (ten NHL seasons, goalies included), Rules & Methods.

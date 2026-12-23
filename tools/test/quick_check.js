@@ -187,7 +187,21 @@ PARTS.view = async (open) => {
   ok(!s.open && /^#\/player\//.test(s.hash), 'view: setting "Enter opens the full page"', s);
   await page.goBack(); await page.waitForTimeout(700); await page.click(L(1)); await page.click('.qv-set summary'); await page.selectOption('.qv [data-qset="mode"]', 'card'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   await page.click(L(1)); await page.waitForTimeout(300); s = await st(); ok(s.open && !s.qv && s.full, 'view: turned off, a name opens the full card as before', s);
-  await page.keyboard.press('Escape'); await page.goto(URL + 'mypage'); await page.waitForTimeout(700); await page.click('.mp-cust summary'); await page.selectOption('.mp-cust [data-qset="mode"]', 'page');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(600);
+  // a page opened right after a panel closes: closing steps the browser's history back, which must not undo that page
+  const race = []; for (const ms of [0, 0, 1, 10, 40, 150]) race.push(await page.evaluate(async (ms) => {
+    const w = (n) => new Promise((r) => setTimeout(r, n)), h1 = () => document.querySelector('#main h1').textContent.trim();
+    if (location.hash !== '#/players') { location.hash = '#/players'; await w(900); }
+    DP.ui.modal('<h2>x</h2><p>y</p>'); await w(250); DP.ui.closeModal(); if (ms) await w(ms); location.hash = '#/rules'; await w(1000);
+    const a = [location.hash, /Rules/.test(h1())]; history.back(); await w(900); return ms + ': ' + a.concat(location.hash, /Players/.test(h1())).join(' '); }, ms));
+  ok(race.every((x) => / #\/rules true #\/players true$/.test(x)), 'view: a page opened right after closing it stays open, and Back returns', race);
+  // the same in an order of events only Safari has: the step back has landed, "a page opened" is said first, the step after it
+  const saf = await page.evaluate(async () => { const w = (n) => new Promise((r) => setTimeout(r, n)); if (location.hash !== '#/players') { location.hash = '#/players'; await w(900); }
+    DP.ui.modal('<h2>x</h2>'); await w(250); DP.ui.closeModal(true); DP.ui.selfBack = Date.now();
+    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: location.href, newURL: location.href.split('#')[0] + '#/rules' })); await w(900);
+    const a = [location.hash, /Rules/.test(document.querySelector('#main h1').textContent), DP.ui.selfBack]; history.back(); await w(900); return a.concat(location.hash).join(' '); });
+  ok(saf === '#/rules true 0 #/players', 'view: ... also when the browser says it in the other order', saf);
+  await page.goto(URL + 'mypage'); await page.waitForTimeout(700); await page.click('.mp-cust summary'); await page.selectOption('.mp-cust [data-qset="mode"]', 'page');
   await page.goto(URL + 'players'); await page.waitForTimeout(700); await page.click(L(1)); await page.waitForTimeout(500); s = await st();
   ok(!s.open && /^#\/player\//.test(s.hash), 'view: set on My Page to open the full page', s);
 
@@ -219,7 +233,7 @@ PARTS.jump = async (open) => {
   // [typed, the first result, or any result when it starts with ~]
   const T = [['cap', 'Contracts & Cap'], ['salary', 'Contracts & Cap'], ['waivers', '~Free Agents'], ['score', 'Live Scoreboard'], ['trade machine', 'Trade Machine'], ['go to the trade machine', 'Trade Machine'], ['who is hot', '~Hot & Cold'],
     ['what needs me today', 'Dashboard'], ['watchlist', '~Prospect Radar'], ['standings', 'Standings'], ['standigns', 'Standings'], ['compre', 'Compare'], ['world juniors', 'World Juniors'], ['punt', '~Category Insights'], ['who to cheer for', 'Playoff Race'], ['clinch', '~Playoff Race'], ['season sim', 'Season Sim'], ['title path', '~Which one player would help most?'], ['ice time', '~Ice Time'], ['shot quality', '~Buy Low / Sell High'], ['leaderboards', '~Players'], ['nhl standings', '~Schedule Tools'], ['kalam', 'Kalamazoo Kangaroo'], ['kangaro', 'Kalamazoo Kangaroo'],
-    ['switch team', '~Pick your team'], ['switch to colganites', 'Switch to Colganites'], ['dark mode', 'Light mode'], ['theme', 'Light mode'], ['settings', '~Customize the site'], ['favorite', '~Add this page to favorites']];
+    ['switch team', '~Pick your team'], ['switch to colganites', 'Switch to Colganites'], ['dark mode', 'Light mode'], ['theme', 'Light mode'], ['settings', 'Settings'], ['text size', 'Settings'], ['move my setup', 'Move my setup to another device'], ['favorite', '~Add this page to favorites']];
   const got = await page.evaluate((T) => T.map((t) => DP.jumpFind(t[0]).map((x) => (x.p ? x.p.n : x.label))), T);
   const miss = T.map((t, i) => (t[1][0] === '~' ? got[i].indexOf(t[1].slice(1)) >= 0 : got[i][0] === t[1]) ? null : t[0] + ' → ' + got[i].slice(0, 3).join(', ')).filter(Boolean);
   ok(!miss.length, 'jump: ' + T.length + ' things people type find the page, team or action', miss);
@@ -257,7 +271,7 @@ PARTS.jump = async (open) => {
   s = await act('compare makar and quinn hughes'); ok(/^#\/compare\?ids=/.test(s.hash) && await page.evaluate(() => /Makar/.test(document.querySelector('#main').innerText) && /Hughes/.test(document.querySelector('#main').innerText)), 'jump: "compare makar and quinn hughes"', s.hash);
   s = await act('trade for mcdavid'); ok(/^#\/(trade|finder)\?/.test(s.hash), 'jump: "trade for mcdavid"', s.hash);
   await act('watch makar'); ok(await page.evaluate(() => DP.watch.has(DP.watchKey(DP.E.P.find((p) => p.n === 'Cale Makar')))), 'jump: "watch makar"');
-  await act('customize the site'); ok(await page.evaluate(() => { const d = document.querySelector('.mp-cust'); return !!d && d.open; }), 'jump: customize opens the settings on My Page');
+  await act('customize the site'); await page.waitForTimeout(200); ok(await page.evaluate(() => /^#\/settings/.test(location.hash) && !!document.querySelector('#set-move')), 'jump: customize opens the Settings page');
   await act('turn the player quick view off'); ok(await page.evaluate(() => DP.quickMode() === 'card'), 'jump: turn the quick view off');
 
   // left open, the list hung off the edge of a phone: it closes when Tab leaves the box and when the page changes under it

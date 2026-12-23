@@ -79,9 +79,9 @@
     var R = DP.mpRows(), x = R && R.byId[p.id]; if (!x) return '';
     if (p.G) {
       return '<span class="pct-k">' + ui.icon('target') + ' Shot quality</span> <b class="' + dCls(x.gsax, 3) + '">' + sgn(x.gsax) + '</b> goals saved above expected on ' + x.sa + ' shots (' + x.ga + ' allowed, ' + U.fmt(x.xga, 1) + ' expected from where the shots came from)' + pc(x.pc_per100) +
-        '; high-danger attempts against (MoneyPuck\'s count: unblocked, misses included): ' + x.hdga + ' goals on ' + U.fmt(x.hdxga, 1) + ' expected' + asOf(DP.mp) + '. ' + CREDIT;
+        '; high-danger attempts against (MoneyPuck\'s count: unblocked, misses included): ' + x.hdga + (x.hdga === 1 ? ' goal on ' : ' goals on ') + U.fmt(x.hdxga, 1) + ' expected' + asOf(DP.mp) + '. ' + CREDIT;
     }
-    var bits = ['<b>' + x.g + '</b> goals on <b>' + U.fmt(x.xg, 1) + '</b> expected (<b class="' + dCls(x.d, 3) + '">' + sgn(x.d) + '</b>)',
+    var bits = ['<b>' + x.g + '</b> goal' + (x.g === 1 ? '' : 's') + ' on <b>' + U.fmt(x.xg, 1) + '</b> expected (<b class="' + dCls(x.d, 3) + '">' + sgn(x.d) + '</b>)',
       U.fmt(x.xg60, 2) + ' expected goals per 60 min' + pc(x.pc_xg60),
       U.fmt(x.hdpg, 2) + ' high-danger attempts a game <span class="faint">(MoneyPuck\'s count: unblocked, misses included)</span>' + pc(x.pc_hdpg)];
     if (x.gp >= 5) bits.push('on-ice share of expected goals at 5 on 5 <b>' + U.pct(x.xgf) + '</b>');

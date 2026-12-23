@@ -35,7 +35,7 @@
         filters: [{ l: 'Type', opts: [['', 'All'], ['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies'], ['pick', 'Picks'], ['mnr', 'MNR prospects']], fn: function (a, v) { return v === 'pick' ? a.kind === 'pick' : a.kind === 'player' && (v === 'mnr' ? a.p.ct === 'MNR' : a.p.slot === v); } },
           { l: 'Owner', opts: [['', 'All'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), def: '', fn: function (a, v) { var o = a.kind === 'pick' ? a.pk.owner : a.p.gm; return v === '__fa' ? !o : o === v; } }],
         rowCls: function (a) { var o = a.kind === 'pick' ? a.pk.owner : a.p.gm; return (o === me && me ? 'mine' : '') + (a.rank > 1 && assets[a.rank - 2] && assets[a.rank - 2].tier !== a.tier ? ' sep' : ''); },
-        cols: [{ k: 'rank', l: '#', cls: 'num', v: function (a) { return a.rank; } },
+        cols: [{ k: 'rank', l: '#', title: 'Rank', cls: 'num', v: function (a) { return a.rank; } },
           // Asset before Tier: on a phone the first column after # stays in view and the decision columns move up next to it,
           // so with Tier first the names were cut off (tenth HQ usability test)
           { k: 'asset', l: 'Asset', v: function (a) { return a.kind === 'player' ? a.p.n : E.pickLabel(a.pk); }, f: function (a) { return a.kind === 'player' ? ui.pcell(a.p, { pos: 1 }) : '<span class="pos">PK</span> <b>' + esc(a.pk.year + ' Round ' + a.pk.round) + '</b> <span class="small muted">' + esc(U.poss(U.teamName(a.pk.orig))) + ' · ~#' + E.pickOverall(a.pk) + '</span>'; } },
@@ -93,14 +93,14 @@
       // heat map off a 412px screen. HQ usability test 10)
       var narrow = window.matchMedia && window.matchMedia('(max-width: 600px)').matches;
       var lead = function (a, b) { return narrow ? b + a : a + b; };
-      h += '<div class="card"><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + lead('<th>Status</th><th class="num">' + (y0 ? 'Title share ' + DP.sy(y0) : 'Title odds') + '</th><th class="num" title="What one ' + DP.sy(y0) + ' category win is worth to this team vs the league average">Win-now weight</th>', E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('')) + '<th>Window</th><th>Strategy</th></tr></thead><tbody>';
+      h += '<div class="card"><div class="tbl-wrap"><table class="t heat"><thead><tr><th>Team</th>' + lead('<th class="num">' + (y0 ? 'Title share ' + DP.sy(y0) : 'Title odds') + '</th><th class="num" title="What one ' + DP.sy(y0) + ' category win is worth to this team vs the league average">Win-now weight</th>', E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('')) + '<th>Window</th><th>Strategy</th></tr></thead><tbody>';
       rows.sort(function (a, b) { return b.c.k[y0] - a.c.k[y0] || b.avg3 - a.avg3; }).forEach(function (r) {
         // window: the seasons whose projected title share beats an average team's (1 in 14), shown as ranges
         var c = r.c, label = DP.windowLabel(c.share);
-        h += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1, b: 1 }) + (narrow ? '<div class="tc-sub">' + DP.tierBadge(r.t) + '</div>' : '') + '</td>' + lead('<td>' + DP.tierBadge(r.t) + '</td><td class="num">' + U.pct(c.odds, 1) + '</td><td class="num">×' + U.fmt(c.k[y0], 2) + '</td>', r.s.map(function (v, y) {
+        h += '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1, b: 1 }) + '<div class="tc-sub">' + DP.tierBadge(r.t) + '</div></td>' + lead('<td class="num">' + U.pct(c.odds, 1) + '</td><td class="num">×' + U.fmt(c.k[y0], 2) + '</td>', r.s.map(function (v, y) {
           var t = (v - lo) / (hi - lo || 1);
           return '<td class="hc" style="background:' + C.heat(t) + ';color:' + C.heatInk(t) + '" data-tip="' + esc('<div class="tv">' + U.fmt(v, 0) + ' WAR</div><div class="tl">' + U.teamName(r.t) + ' · ' + E.YEARS[y] + (y ? ' · projected title share on this roster ' + U.pct(c.share[y], 0) : '') + '</div>') + '">' + U.fmt(v, 0) + '</td>';
-        }).join('')) + '<td class="small" style="min-width:150px">' + esc(label) + '</td><td class="small" style="min-width:120px"><b>' + esc(DP.strategy(r.t).short) + '</b></td></tr>';
+        }).join('')) + '<td class="small" style="min-width:140px">' + esc(label).replace(/\d{4}-\d\d/g, '<span class="nw">$&</span>') + '</td><td class="small" style="min-width:110px"><b>' + esc(DP.strategy(r.t).short) + '</b></td></tr>';
       });
       h += '</tbody></table></div><p class="small muted">More intense shading = stronger roster that season. <b>Win-now weight</b>: title odds rise steeply with strength only near the top, so an extra ' + DP.sy(0) + ' category win is worth several times more to a contender than to the league average, and little to a team out of the race (floor ×' + E.CONTEND.floor + (E.nextOnly() ? '' : ': that production can still be flipped at the deadline') + '). Contender = weight ≥ ×' + E.CONTEND.contender + ', bubble ≥ ×' + E.CONTEND.bubble + '. Later seasons use the same curve on each roster\'s projected strength, pulled most of the way back toward average (rosters change a lot in a year). The Trade Machine and Trade Finder use these weights.</p></div>';
       if (me) {
@@ -232,7 +232,7 @@
               return '<tr class="' + (r.t === DP.state.team ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td>' + (c ? '<td class="num">' + U.fmt(c.eSet, 1) + '</td><td class="num">' + U.fmt(c.eOpt, 1) + '</td><td class="num ' + (gap > 0.3 ? 'bad' : gap > 0.05 ? 'warn' : 'good') + '">' + (gap > 0.05 ? U.fmt(gap, 2) : '✓') + '</td><td class="small cw-l">' + (c.start.length ? c.start.length + ' (' + c.start.slice(0, 2).map(function (x) { return esc(x.p.n); }).join(', ') + (c.start.length > 2 ? '…' : '') + ')' : '–') + '</td>' : '<td colspan="4" class="muted small">no lineup set in Fantrax</td>') + '</tr>';
             }).join('') + '</tbody></table></div></div>';
         }
-        out.innerHTML = now + '<div class="grid g2 pv-g">' + cards.join('') + '</div>' + grads + watch + '<details class="u-mt"><summary>Text version</summary><textarea id="pv-text" rows="18">' + esc(text.join('\n')) + '</textarea></details>';
+        out.innerHTML = now + '<div class="grid g2 pv-g">' + cards.join('') + '</div>' + grads + watch + '<details class="u-mt"><summary>Text version</summary><textarea id="pv-text" rows="18" aria-label="The preview as text">' + esc(text.join('\n')) + '</textarea></details>';
         U.qs('#pv-copy', el).onclick = function () { U.copy(text.join('\n'), 'Preview copied. Paste it in the league chat.'); };
       }, function () { return document.body.contains(el); });
     }, 30);

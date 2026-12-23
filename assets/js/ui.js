@@ -3,6 +3,7 @@
   'use strict';
   var DP = window.DP = window.DP || {};
   var U = DP.U, esc = U.esc;
+  var vw = U.vw || function () { return window.innerWidth || 1200; };   // (a slow connection can get an older util.js from the saved copy)
   var ui = DP.ui = {};
 
   // ---------------------------------------------------------------- icons
@@ -91,6 +92,7 @@
     moon: 'M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z',
     columns: 'M4 5h16v14H4zM9.3 5v14M14.7 5v14',
     sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4',
+    ban: C0 + 'M6.2 6.2l11.6 11.6',
     lock: 'M6 10.5h12v10H6zM8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3',
     download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15',
     copy: 'M8.5 8.5h11v11h-11zM15.5 8.5v-4h-11v11h4',
@@ -108,7 +110,7 @@
   // a page's icon, by route
   var ROUTE_IC = { mypage: 'layout', team: 'jersey', myteam: 'jersey', weekly: 'news', standings: 'table', playoffs: 'bracket', players: 'users', rater: 'star', breakout: 'up', fa: 'useradd', pickup: 'inbox', form: 'flame',
     movers: 'updown', luck: 'percent', shots: 'target', leaders: 'podium', injuries: 'cross', lines: 'shuffle', usage: 'clock', deadline: 'hourglass', trade: 'swap', trades: 'swap', finder: 'search', values: 'gem', adp: 'tag', moves: 'list',
-    picks: 'ticket', scout: 'eye', matchup: 'sticks', outlook: 'bars', season: 'dice', models: 'dice', scenarios: 'branch', path: 'route', punt: 'minus', scorecard: 'gauge', aging: 'down', signing: 'pen', rankings: 'ranks', power: 'bolt', elo: 'pulse',
+    picks: 'ticket', scout: 'eye', matchup: 'sticks', outlook: 'bars', season: 'dice', models: 'dice', scenarios: 'branch', path: 'route', punt: 'minus', scorecard: 'gauge', aging: 'down', settings: 'sliders', signing: 'pen', rankings: 'ranks', power: 'bolt', elo: 'pulse',
     rivals: 'shield', tape: 'ruler', records: 'book', grades: 'check', trophies: 'trophy', cats: 'sliders', windows: 'timeline', awards: 'medal', cap: 'money', offseason: 'plan', auction: 'gavel', prospects: 'sprout', wjc: 'globe', draft: 'board', mock: 'flask',
     draftrace: 'flag', race: 'finish', fixtures: 'grid', schedule: 'days', stacks: 'layers', nhlteams: 'puck', tour: 'signpost', alerts: 'bell', commish: 'guard', rules: 'book', data: 'database', preview: 'next', styleguide: 'palette', week: 'live', league: 'table', about: 'info',
     auctionroom: 'gavel', 'auction-room': 'gavel', 'auction-plan': 'plan', 'auction-calls': 'pen', 'auction-market': 'updown', 'auction-board': 'screen', 'auction-log': 'history', 'auction-results': 'trophy', 'auction-teams': 'users', 'auction-rules': 'book', 'auction-admin': 'guard', 'auction-setup': 'key' };
@@ -143,7 +145,7 @@
     var av = opts.av !== false && !(DP.state && DP.state.noAv) && DP.headshot ? DP.headshot(p, 24) : '';
     var pos = opts.pos ? ui.pos(p) : '';
     // phones: the position moves from the tag in front to the line under the name (app.css .ph-pos)
-    var txt = ui.plink(p) + ui.injBadge(p) + ' <span class="faint small psub">' + (pos ? '<span class="ph-pos">' + esc(p.fd ? 'F/D' : p.pos) + (sub.length ? ' · ' : '') + '</span>' : '') + sub.join(' · ') + '</span>' + (opts.more ? '<span class="pmore small muted">' + opts.more + '</span>' : '');   // more: a second line under the name, for lists
+    var txt = ui.plink(p) + (DP.notes ? DP.notes.mark(p) : '') + ui.injBadge(p) + ' <span class="faint small psub">' + (pos ? '<span class="ph-pos">' + esc(p.fd ? 'F/D' : p.pos) + (sub.length ? ' · ' : '') + '</span>' : '') + sub.join(' · ') + '</span>' + (opts.more ? '<span class="pmore small muted">' + opts.more + '</span>' : '');   // more: a second line under the name, for lists
     return av || pos ? '<span class="pc">' + pos + av + '<span class="pct">' + txt + '</span></span>' : txt;
   };
   // the badge's word alone, for plain-text places (the share image)
@@ -290,7 +292,7 @@
     var all = o.cols, T = TS ? TS.attach(el, o, all, stick + 1) : null;   // a table with columns to choose from: T.c is this manager's choice
     if (T && T.c || all.some(function (c) { return c.off; })) o.cols = TS ? TS.cols(all, stick + 1, T && T.c) : all.filter(function (c) { return !c.off; });
     // rows per page: the table's own choice, else 60; at most 25 on a phone, where every row is a thumb-scroll
-    var PS = typeof window !== 'undefined' && window.innerWidth <= 700 ? Math.min(o.phPage || o.page || 25, 25) : o.page || 60;   // phPage: fewer still on a phone, for a table that isn't the last thing on its page
+    var PS = typeof window !== 'undefined' && vw() <= 700 ? Math.min(o.phPage || o.page || 25, 25) : o.page || 60;   // phPage: fewer still on a phone, for a table that isn't the last thing on its page
     var st = { sort: o.sort || null, desc: o.desc !== undefined ? o.desc : true, q: '', f: {}, shown: PS };
     (o.filters || []).forEach(function (f, i) { st.f[i] = f.def || ''; });
     // o.start = {filter index: value}: a link can open the table on one filter (the app's watch-list alerts)
@@ -330,7 +332,7 @@
         var sortable = c.v !== null && c.sortable !== false;
         var cls = [c.cls || '', sortable ? 'sortable' : '', st.sort === c.k ? 'sorted' : '', i === stick ? 'stick' : ''].join(' ');
         var arrow = st.sort === c.k ? (st.desc ? ' ▾' : ' ▴') : '';
-        return '<th class="' + cls + '" data-i="' + i + '"' + (c.title ? ' title="' + esc(c.title) + '"' : '') + (sortable ? ' tabindex="0" aria-sort="' + (st.sort === c.k ? (st.desc ? 'descending' : 'ascending') : 'none') + '"' : '') + '>' + esc(c.l) + arrow + '</th>';
+        return '<th class="' + cls + '" data-i="' + i + '"' + (c.title ? ' title="' + esc(c.title) + '"' : '') + (sortable ? ' tabindex="0" aria-sort="' + (st.sort === c.k ? (st.desc ? 'descending' : 'ascending') : 'none') + '"' : '') + '>' + (c.l ? esc(c.l) : '<span class="sr-only">' + esc(c.title || 'Actions') + '</span>') + arrow + '</th>';
       }).join('');
     }
     // a team counts by its name (sorting, the search box, the CSV), not by the Fantrax code the rows carry
@@ -386,6 +388,7 @@
       // the footnote for greyed WAR cells (ui.warCell): phones can't hover for the reason
       if (h.indexOf('<sup>†</sup>') >= 0) more.insertAdjacentHTML('beforeend', '<p class="u-mts u-mb0 small faint">† Projected for fewer NHL games than a replacement-level regular plays. Season WAR is a total, so the missing games pull it below zero (hover for his WAR over a full share of games at his rates). His dynasty value counts the seasons ahead.</p>');
       if (o.search) inUse();
+      var bar = !o.extra && U.qs('.tbl-tools', el); if (bar) bar.hidden = !o.rows.length;   // nothing to search or download
       var cnt = U.qs('[data-r=count]', el);
       if (cnt) cnt.textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
       ui._tstate[tkey] = { sig: sig, sort: st.sort, desc: st.desc, q: st.q, f: Object.assign({}, st.f), shown: st.shown };
@@ -396,10 +399,15 @@
       var th = e.target.closest('th'); if (!th) return;
       var c = o.cols[+th.dataset.i]; if (!c || c.v === null || c.sortable === false) return;
       if (st.sort === c.k) st.desc = !st.desc; else { st.sort = c.k; st.desc = c.asc ? false : true; }
-      hdr(); body();
+      // the headings are drawn again: the keyboard stays on the one that was pressed
+      var had = thead.contains(document.activeElement); hdr(); body(); if (had) thead.children[+th.dataset.i].focus({ preventScroll: true });
     });
-    thead.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.target.click(); });
-    more.addEventListener('click', function (e) { var b = e.target.closest('[data-more]'); if (!b) return; st.shown = b.dataset.more === 'all' ? o.rows.length : st.shown + PS; body(); });
+    thead.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } });
+    more.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-more]'), n = st.shown; if (!b) return; st.shown = b.dataset.more === 'all' ? o.rows.length : st.shown + PS; body();
+      // the button is gone: on to the first of the new rows
+      var c = tbody.rows[n] && U.qs('a, button', tbody.rows[n]); if (c) c.focus({ preventScroll: true });
+    });
     el.addEventListener('input', function (e) {
       if (el._table !== api) return;
       var r = e.target.dataset && e.target.dataset.r;
@@ -532,7 +540,7 @@
     bg.classList.remove('open'); document.body.style.overflow = '';
     setInert(false);
     ui.tipHide();
-    try { if (was && keepHistory !== true && history.state && history.state.dpModal) { ui.selfBack = true; history.back(); } } catch (e) { /* ignore */ }   // ui.selfBack: app.js knows this Back was ours
+    try { if (was && keepHistory !== true && history.state && history.state.dpModal) { ui.selfBack = Date.now(); history.back(); } } catch (e) { /* ignore */ }   // ui.selfBack: app.js knows this Back was ours
     if (!was) return;
     var op = opener, mk = openMark; opener = openMark = null;
     // after the click handler that closed it has redrawn the page (most do)

@@ -94,7 +94,7 @@ async function open(o) {
   ok(await away(() => {}) && eq(await at(), was), 'Back: the page as it was left', [was, await at()]);
   ok(await away(() => DP.U.store.set('recent', [DP.E.P[5].id])) && eq(await at(), was), 'Back: what was looked at meanwhile changes nothing');
   ok(!(await away(() => DP.U.store.set('fmt', 'x' + Date.now()))) && (await at())[0] === 'G', 'Back: after a setting changed the page is drawn again, its table as it was left', await at());
-  await P.evaluate(() => scrollTo(0, 700)); await P.waitForTimeout(200); await P.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await P.waitForTimeout(150);   // (early: from a file:// address the browser can open the page again before it has filed what was stored on the way out)
+  await P.waitForTimeout(750); await P.evaluate(() => scrollTo(0, 700)); await P.waitForTimeout(200); await P.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await P.waitForTimeout(150);   // (early: from a file:// address the browser can open the page again before it has filed what was stored on the way out)
   await P.reload(); await P.waitForSelector('#pl-t tbody tr'); await P.waitForTimeout(400); const re = await at(); ok(re[0] === 'G' && Math.abs(re[2] - 700) < 5, 'a reload: filter and place kept', re);
   await K.go(P, 'rules'); await K.go(P, 'players'); ok((await at())[0] === '', 'and a new visit starts plain');
   S.errs.forEach((e) => ok(false, e)); await S.browser.close();

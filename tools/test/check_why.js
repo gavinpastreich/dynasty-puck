@@ -1,0 +1,133 @@
+// Why a player's value moved (tools/value_why.js, tools/value_history.js, DP.whyParts in assets/js/pages-movers.js):
+//   node tools/test/check_why.js            about 25 s
+// 1. three pairs of nights: the parts add up to the change for every player, and nothing the engine reads is left out of the
+//    groups. The earlier nights are the real ones of the last week, month and the first night when this clone has them, and
+//    always three made up from tonight's files (GitHub's checkout has only tonight); 2. a night that isn't there, a broken
+//    one and missing fields: no reason, no failure; 3. the words: add up to the change shown, no holes.
+const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..', '..');
+global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return { getContext() { return null; } }; }, head: { appendChild() {} }, documentElement: { dataset: {} } };
+const load = require('./load.js'), WHY = require('../value_why.js'), VH = require('../value_history.js');
+let n = 0, fails = 0;
+const ok = (c, s) => { n++; if (!c) { fails++; console.log('FAIL ' + s); } };
+const near = (a, b, e) => Math.abs(a - b) <= (e || 1e-6), T0 = Date.now(), DAY = 864e5;
+const quiet = (f) => { const L = console.log, said = []; console.log = (s) => said.push(String(s)); try { return [f(), said.join('\n')]; } finally { console.log = L; } };
+const league = fs.readFileSync(path.join(ROOT, 'data', 'league.js'), 'utf8'), prospects = fs.readFileSync(path.join(ROOT, 'data', 'prospects.js'), 'utf8');
+const built = /"built":"([^"]+)"/.exec(league)[1], tonight = built.slice(0, 10), daysAgo = (d) => new Date(Date.parse(tonight + 'T12:00:00Z') - d * DAY).toISOString().slice(0, 10);
+
+// a made-up earlier night: tonight's file with many players' numbers changed (never shown anywhere, only added up here)
+const made = (day, seed) => league + `
+;(function () {
+  var s = ${seed}, rnd = function () { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  DP.meta.built = '${day}T08:00';
+  DP.players.forEach(function (p) {
+    var x = rnd(), g = p.pos === 'G', gp = p.p26[0];
+    if (x < 0.45 && gp > 0) { var m = 0.7 + 0.6 * rnd(); p.p26 = p.p26.map(function (v, i) { return !i ? v : g ? (i === 2 ? v * (2 - m) : i === 3 ? v - 0.01 * (m - 1) : v * m) : v * m; }); }
+    if (rnd() < 0.4 && gp > 0) { var k = 0.5 + 0.5 * rnd(); p.p26 = p.p26.map(function (v, i) { return g && (i === 2 || i === 3) ? v : v * k; }); }
+    if (rnd() < 0.05) p.p26 = p.p26.map(function () { return 0; });
+    if (rnd() < 0.1) p.inj = p.inj ? null : ['IR', 'knee', '', '${day}', 0];
+    if (rnd() < 0.1 && p.gm) { p.sal = 1500000; p.ct = 'FA'; p.c = { y: [1.5, 'UFA | BID', null, null, null, null, null], term: 1, src: 'fantrax' }; }
+    if (rnd() < 0.05) { p.gm = p.gm ? null : 'ROO'; }
+    if (p.ytd) { var f = ${seed % 7} ? 0.6 : 0; if (!f || rnd() < 0.1) { p.cgp = Math.max(0, (p.cgp || 0) - p.ytd[0]); delete p.ytd; delete p.sa; delete p.av; } else { var was = Math.floor(p.ytd[0] * f); p.cgp = Math.max(0, (p.cgp || 0) - (p.ytd[0] - was)); p.ytd = p.ytd.map(function (v, i) { return !i ? was : g && (i === 2 || i === 3) ? v : Math.round(v * was / Math.max(1, p.ytd[0])); }); if (p.sa) p.sa = Math.round(p.sa * f); } }
+    if (p.car && rnd() < 0.5) p.car = p.car.filter(function (c) { return c[0] !== DP.meta.seasonId; });
+    if (!(${seed} % 7)) delete p.pre;
+  });
+})();`;
+const W = WHY.world(league, prospects, VH.ENGINE, false), ids = Object.keys(W.P);
+const self = ids.filter((id) => !near(W.E.revalue(Object.assign({}, W.P[id])), W.DV[id]));
+ok(!self.length, `his own numbers give his own value (${self.length} don't: ${self.slice(0, 4).map((id) => W.P[id].n).join(', ')})`);
+ok(ids.length > 500, `players are valued (${ids.length})`);
+
+const local = VH.nightFiles(true), nights = [];
+let kept = [];   // the nights the value history has (a broken night isn't in it)
+try { kept = JSON.parse(fs.readFileSync(path.join(ROOT, JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'league.json'), 'utf8')).rawFolder, 'values', 'history.json'), 'utf8')).dates; } catch (e) { /* a new season's folder */ }
+[7, 30, 999].forEach((d) => {   // the real ones, if this clone has them
+  const day = kept.filter((x) => x <= daysAgo(d)).pop() || kept[0]; let f = null;
+  if (day && day < tonight && !nights.some((x) => x.day === day)) try { f = local.get(day); } catch (e) { /* no git here */ }
+  if (f) nights.push({ day, f, real: true });
+});
+[[7, 11], [30, 22], [88, 49]].forEach(([d, seed]) => nights.push({ day: daysAgo(d), f: [made(daysAgo(d), seed), prospects] }));
+ok(local.get('2019-01-01') === null, 'a night that is not in git: null');
+
+nights.forEach((x) => {
+  const A = x.w = WHY.world(x.f[0], x.f[1], VH.ENGINE, true), both = ids.filter((id) => A.P[id]), label = (x.real ? 'real ' : 'made-up ') + x.day;
+  const bad = [], gap = []; let moved = 0;
+  both.forEach((id) => {
+    const a = A.P[id], b = W.P[id], y = WHY.split(W, a, b, A.rem, W.rem), sum = y.p + y.g + y.c + y.e + y.t;
+    const was = W.E.revalue(WHY.mix(a, b, { p: true, g: true, c: true, e: true }), A.rem);
+    if (Object.values(y).some((v) => !Number.isFinite(v)) || !near(sum, W.DV[id] - was, 1e-6)) bad.push(id);
+    // that night's player whole, in tonight's league: the same value, or a field the engine reads is in no group
+    const whole = Object.assign({}, a); if (!a.pre && b.pre) whole.pre = a.p26;
+    if (!near(W.E.revalue(whole, A.rem), was, 0.02)) gap.push(id);
+    if (Math.abs(W.DV[id] - A.DV[id]) >= WHY.MIN) moved++;
+  });
+  ok(both.length > 500 && moved > 50, `${label}: ${both.length} players, ${moved} moved`);
+  ok(!bad.length, `${label}: the parts add up (${bad.length} don't: ${bad.slice(0, 4).map((id) => W.P[id].n).join(', ')})`);
+  ok(gap.length <= (x.real ? 0.01 * both.length : 0), `${label}: the groups hold everything the engine reads (${gap.length} differ: ${gap.slice(0, 6).map((id) => W.P[id].n).join(', ')})`);
+});
+
+// ---- the nightly's own path and the words on the pages, on the nights above
+const real = nights.filter((x) => x.real), use = (real.length === 3 ? real : nights.slice(-3)).slice().reverse(), dates = use.map((x) => x.day).concat(tonight), m = (w, id) => { const p = w.P[id]; return p ? [Math.round(100 * (p.WAR || 0)) / 100, p.gm || null, (p.ct || '') + (p.sal ? ' ' + p.sal / 1e6 : '')] : null; };
+const hist = () => { const h = { dates, p: {} }; ids.forEach((id) => { h.p[id] = { v: use.map((x) => (x.w.P[id] ? Math.round(100 * x.w.DV[id]) / 100 : null)).concat(Math.round(100 * W.DV[id]) / 100) }; }); return h; };
+const files = (skip) => ({ warm() {}, done() {}, get: (d) => { const x = use.find((y) => y.day === d); return d === skip || !x ? null : x.f; } });
+const ref = [3, 3, 2, 1, 0], H = hist();
+const [Y, said] = quiet(() => VH.whyMoved(H, H, ref, league, prospects, files()));
+ok(Y.j.join() === '2,3,4', `reasons for the three windows (${Y.j}; ${said.split('\n')[0]})`);
+load(['data/league.js', 'data/prospects.js', 'data/nhlmoves.js', 'assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/pages-movers.js']);
+const DP = global.DP; if (!DP.nowOverride) DP.E.init();
+const put = (why) => { const p = {}; ids.forEach((id) => { p[id] = { v: H.p[id].v, m: ref.map((i) => m(i === 3 ? W : use[i].w, id)) }; if (why && why.p[id]) p[id].y = why.p[id]; }); DP.values = { dates, ref, windows: [1, 7, 30], p, calls: {}, odds: {}, asCalled: {}, breaks: [], teams: {}, built }; if (why) DP.values.why = { min: WHY.MIN, j: why.j }; };
+put(Y);
+const HOLE = /undefined|NaN|null|\[object|Infinity|\(\)|  | ,|^,|\+-|from \(/;
+let lines = 0; const off = [], hole = [], silent = [];
+[2, 3, 4].forEach((j) => ids.forEach((id) => {
+  const q = DP.whyParts(id, j), v = H.p[id].v[ref[j]]; if (v === null) return;
+  const d = DP.valueNow(id) - v;
+  if (q === null) { silent.push(id); return; }
+  if (!q.length) { if (Math.abs(d) >= WHY.MIN + 0.006) silent.push(id); return; }
+  lines++;
+  // what is written: at most 0.1 of rounding beside the change that is written
+  if (Math.abs(Math.round(10 * d) / 10 - DP.E.sum(q.map((x) => x.v))) > 0.151) off.push(W.P[id].n);
+  const t = DP.whyLine(id, j) + ' | ' + DP.whyLine(id, j, 2, 0) + ' | ' + DP.moverRow(id, j).why.join('; '); if (HOLE.test(t)) hole.push(t);
+}));
+ok(lines > 200, `lines written (${lines})`);
+ok(!off.length, `the written parts add up to the written change (${off.length} don't: ${off.slice(0, 4).join(', ')})`);
+ok(!hole.length, `no holes in the words (${hole.length}: ${hole.slice(0, 2).join(' // ')})`);
+ok(silent.length <= 0.01 * lines, `everybody who moved has a reason (${silent.length} without: ${silent.slice(0, 5).map((id) => W.P[id].n).join(', ')})`);
+
+// ---- nights that are missing or can't be used
+const [Z, s2] = quiet(() => VH.whyMoved(H, H, ref, league, prospects, files(use[1].day)));
+ok(Z.j.join() === '2,4' && /no build of/.test(s2), `one night missing: that window has no reasons, the others do (${Z.j})`);
+const [Z1] = quiet(() => VH.whyMoved(H, H, ref, league, prospects, { warm() { throw new Error('offline'); }, done() {}, get() { return null; } }));
+ok(!Z1.j.length && !Object.keys(Z1.p).length, 'no way to the earlier nights: no reasons, no failure');
+const broken = files(), get0 = broken.get; broken.get = (d) => (d === use[2].day ? ['DP.players=[;', ''] : get0(d));
+const [Z2] = quiet(() => VH.whyMoved(H, H, ref, league, prospects, broken));
+ok(Z2.j.join() === '3,4', `a file that can't be read: only that window goes without (${Z2.j})`);
+const other = hist(); ids.forEach((id) => { if (other.p[id].v[1] !== null) other.p[id].v[1] += 0.5; });
+const [Z3] = quiet(() => VH.whyMoved(other, other, ref, league, prospects, files()));
+ok(Z3.j.join() === '2,4', `a night the history values otherwise (another engine): no reasons (${Z3.j})`);
+put(null); ok(ids.every((id) => DP.whyParts(id, 2) === null) && DP.whyLine(ids[0], 2) === '' && DP.moverRow(ids[0], 2), 'a value file without reasons: none given, the rows still work');
+put(Z); ok(ids.every((id) => DP.whyParts(id, 3) === null), 'a window without reasons: none given');
+
+// ---- fields that aren't there (preseason files, players new to the list)
+{
+  const A = use[0].w, some = ids.filter((id) => A.P[id] && W.P[id].ytd).slice(0, 60), wipe = ['ytd', 'pre', 'av', 'car', 'inj', 'sa', 'ig', 'mis', 'al', 'cgp', 'nt', 'c'];
+  let wrong = [];
+  [[A, 'P'], [W, 'P']].forEach(([w], side) => wipe.concat('all').forEach((k) => {
+    const P = {}, shown = {}; some.forEach((id) => { const p = Object.assign({}, w.P[id]); (k === 'all' ? wipe : [k]).forEach((f) => { delete p[f]; }); P[id] = p; shown[id] = 5; });
+    const X = Object.assign({}, w, { P }), seg = side ? [A, X] : [X, W]; let R = null;
+    try { R = WHY.reasons(side ? X : W, [seg], shown); } catch (e) { wrong.push(`${side ? 'tonight' : 'then'} without ${k}: ${e.message}`); return; }
+    if (JSON.stringify(R).match(/NaN|undefined/) || some.some((id) => R[id] && R[id].slice(0, 5).some((v) => !Number.isFinite(v)))) wrong.push(`${side ? 'tonight' : 'then'} without ${k}: a hole in the numbers`);
+  }));
+  ok(!wrong.length, 'missing fields: ' + wrong.slice(0, 4).join('; '));
+}
+
+// ---- the file the pages read tonight, if it has reasons (live builds from the night this went in)
+{
+  const w = {}; new Function('window', 'DP', fs.readFileSync(path.join(ROOT, 'data', 'values.js'), 'utf8').replace('window.DP=window.DP||{};', ''))(w, w); const V = w.values;
+  if (V.why && V.why.j.length) {
+    DP.values = V; const off2 = [], hole2 = []; let k = 0;
+    V.why.j.forEach((j) => Object.keys(V.p).forEach((id) => { const q = DP.whyParts(id, j); if (!q || !q.length) return; k++; const d = DP.valueNow(id) - V.p[id].v[V.ref[j]], t = DP.whyLine(id, j); if (Math.abs(Math.round(10 * d) / 10 - DP.E.sum(q.map((x) => x.v))) > 0.151) off2.push(id); if (HOLE.test(t)) hole2.push(t); }));
+    ok(k > 100 && !off2.length && !hole2.length, `data/values.js: ${k} lines, ${off2.length} don't add up, ${hole2.length} with holes ${hole2.slice(0, 2).join(' // ')}`);
+  }
+}
+console.log(`${n - fails}/${n} checks passed (${real.length} real and 3 made-up nights, ${lines} lines, ${((Date.now() - T0) / 1000).toFixed(0)} s)`);
+process.exit(fails ? 1 : 0);

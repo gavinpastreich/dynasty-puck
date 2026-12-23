@@ -17,7 +17,7 @@
       var first = FIRST.filter(function (x) { return x[0] === (q.first || ''); })[0] || FIRST[0];
       var h = '<div class="page-head"><h1>' + ui.icon('players') + 'Players</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Click a name for the full card. Values are model estimates (see Rules & Methods).</p></div>';
       // the ready-made orders: beside the views; on a phone behind the table's Filters button, in sight only while one is picked
-      var phone = window.innerWidth <= 600, firstSel = view === 'value' ? '<label class="' + (phone ? 'small muted' : '') + (q.first ? ' tf-on' : '') + '">First <select id="pl-first">' + FIRST.map(function (x) { return '<option value="' + x[0] + '"' + (x === first ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' : '';
+      var phone = U.vw() <= 600, firstSel = view === 'value' ? '<label class="' + (phone ? 'small muted' : '') + (q.first ? ' tf-on' : '') + '">First <select id="pl-first">' + FIRST.map(function (x) { return '<option value="' + x[0] + '"' + (x === first ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' : '';
       h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' +
         (phone ? '' : firstSel) + '</div>' +
         (view === 'value' && first[5] ? '<p class="small muted">' + first[5] + '</p>' : '') +
@@ -196,7 +196,7 @@
           var p = E.P.find(function (x) { return x.n.toLowerCase() === inp.value.trim().toLowerCase(); });
           if (p) { if (DP.cmp.indexOf(p.id) < 0) DP.cmp.push(p.id); if (DP.cmp.length > 4) DP.cmp.shift(); U.store.set('cmp', DP.cmp); DP.go('compare'); DP.render(); }
         });
-        U.qs('#c-clear', el).addEventListener('click', function () { DP.cmp = []; U.store.set('cmp', []); DP.go('compare'); DP.render(); });
+        U.qs('#c-clear', el).addEventListener('click', DP.clearCmp);
         var sh = U.qs('#c-share', el);
         if (sh) sh.addEventListener('click', function () { var url = location.href.split('#')[0] + U.hash('compare', null, { ids: ids.join(',') }); U.copy(url, 'Link copied'); });
         el.addEventListener('click', function (e) { var b = e.target.closest('[data-rmc]'); if (!b) return; DP.cmp = DP.cmp.filter(function (x) { return x !== b.dataset.rmc; }); U.store.set('cmp', DP.cmp); DP.go('compare'); DP.render(); });

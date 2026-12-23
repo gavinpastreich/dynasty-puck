@@ -42,7 +42,7 @@ const T = {
   power: [['Consensus', 'team', { Standings: [['place', /^(\d+)/], ['record', /(\d+-\d+-\d+)/, 'text']], Power: 'weekly power place', Playoffs: ['playoff odds', /(\S+%)/], Title: ['title odds', /(\S+%)/], 'Report card': ['report card', /([A-D][+-]?)$/, 'text'], Luck: ['schedule luck', /^\d+ (\S+)/], 'Easiest left': ['schedule left', /(\d+%)/] }],
     ['Got', 'team', { Luck: 'schedule luck' }]],
   grades: [['GM', 'team', { Overall: ['report card', /^([A-D][+-]?)/, 'text'], '🏒 Results': ['record', /(\d+-\d+-\d+)/, 'text'], '🤝 Trades': [] }]],
-  windows: [['Win-now weight', 'team', { Status: ['title window', null, 'text'], 'Title odds': 'title odds' }]],
+  windows: [['Win-now weight', 'team', { Team: ['title window', /(Contender|Bubble|Not contending)$/, 'text'], 'Title odds': 'title odds' }]],
   picks: [['Picks value, R1–3', 'team', { 'Exp.': 'draft slot', '#1 pick': 'odds of the first pick', Record: ['record', null, 'text'], Playoffs: 'playoff odds' }]],
   deadline: [["Sellers' chips", 'team', { 'Title window': ['title window', null, 'text'], Title: 'title odds', Playoffs: 'playoff odds', 'Cap space': 'cap space' }],
     ['Contenders with room', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }], ['Hometown discount', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }]],
@@ -271,7 +271,7 @@ function install() {
     await go('mypage'); s = await text();
     one('mypage', T0 + 'live win chance', s, /(\S+%) to win the week/);
     if ((m = s.match(/you project ([\d.]+) cats, optimal ([\d.]+) \((\S+?)\)/))) { add('mypage', T0 + 'lineup as set, expected cats', m[1]); add('mypage', T0 + 'best lineup, expected cats', m[2]); add('mypage', T0 + 'expected cats the lineup fix adds', m[3].replace(/^[-−–+]/, '')); }
-    await go('offseason?team=' + encodeURIComponent(t)); (await page.evaluate(() => __AG.tiles())).forEach(([l, v, d]) => { if (/^Cap space 20/.test(l)) add('offseason', T0 + 'space for the auction', v); if (/^Max auction bid/.test(l)) add('offseason', T0 + 'max auction bid', v); if (/^Roster 20/.test(l)) one('offseason', T0 + 'open spots', d, /(\d+) open spot/); });
+    await go('offseason?team=' + encodeURIComponent(t)); (await page.evaluate(() => __AG.tiles())).forEach(([l, v]) => { if (/^Cap space 20/.test(l)) add('offseason', T0 + 'space for the auction', v); if (/^Most on one player/.test(l)) add('offseason', T0 + 'max auction bid', v); if (/^Open spots/.test(l) && /^\d+$/.test(v)) add('offseason', T0 + 'open spots', v); });
     await go('trade?t=' + encodeURIComponent(t)); (await page.evaluate(() => { const o = []; document.querySelectorAll('#main select').forEach((x) => { if ([...x.options].some((q) => /· value/.test(q.textContent))) o.push([...x.options].map((q) => [q.value, q.textContent])); }); return o[0] || []; })).forEach(([v, x]) => {
       let q = x.match(re('^(20\\d\\d R\\d)(?: \\(TEAM\\))? · ~#(\\d+) · value (-?[\\d.]+)')); if (q) { const k = 'pick ' + q[1] + ' of ' + (q[2] ? NAME[q[2]] : t); add('trade', k + ' | owner', t, 'text'); add('trade', k + ' | slot', q[3]); add('trade', k + ' | value', q[4]); return; }
       const id = (v.match(/\*[a-z0-9]+\*/) || [])[0]; q = x.match(/ · ([A-Z/]+) · (\w+) (\$[\d.]+M) · value (-?[\d.]+)/); if (!id || !q) return;

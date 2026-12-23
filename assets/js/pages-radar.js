@@ -151,7 +151,7 @@
       el.innerHTML = h;
       U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('radar', null, { tab: b.dataset.tab, scope: scope, w: q.w }); }); });
       var body = U.qs('#rd-body', el), set = function (o) { DP.go('radar', null, Object.assign({ tab: tab, scope: scope, w: q.w, tag: q.tag }, o)); };
-      if (tab === 'watch' && DP.watchTab) DP.watchTab(body);
+      if (tab === 'watch' && DP.watchTab) DP.watchTab(body, true);
       else if (tab === 'rank') rankings(body, V, scope, me);
       else if (tab === 'news') newsTab(body, V, scope, me, q.tag || '', set);
       else stockTab(body, V, scope, me, w, set);
@@ -209,7 +209,7 @@
         { l: 'Playing in', opts: [['', 'Anywhere'], ['NHL', 'NHL'], ['AHL', 'AHL'], ['NCAA', 'NCAA'], ['CHL', 'CHL (OHL/WHL/QMJHL)'], ['USHL', 'USHL'], ['Europe', 'Europe'], ['none', 'No games yet']], fn: function (r, v) { return r.grp === v; } },
         { l: 'News', opts: [['', 'Any'], ['y', 'Has headlines (14 days)']], fn: function (r) { return r.news14.length > 0; } }],
       rowCls: function (r) { return r.p.gm === me && me && r.x.owned ? 'mine' : ''; },
-      cols: [{ k: 'rank', l: '#', cls: 'num', v: function (r) { return r.rank; }, asc: true },
+      cols: [{ k: 'rank', l: '#', title: 'Rank', cls: 'num', v: function (r) { return r.rank; }, asc: true },
         { k: 'mv', l: '7 days', cls: 'num', title: 'Rank change over the last 7 days', v: function (r) { return d7(r) ? d7(r).dr : null; }, f: function (r) { return rankMove(d7(r)); }, csv: function (r) { return d7(r) ? d7(r).dr : ''; } },
         { k: 'n', l: 'Player', cls: 'nw', v: function (r) { return r.p.n; }, f: function (r) { return nameHtml(r); }, csv: function (r) { return r.p.n; } },
         { k: 'pos', l: 'Pos', v: function (r) { return r.p.slot; }, f: function (r) { return ui.pos(r.p); } },
@@ -266,7 +266,7 @@
     if (p.ht) bio.push(Math.floor(p.ht / 12) + '\'' + (p.ht % 12) + '"' + (p.wt ? ', ' + p.wt + ' lb' : ''));
     if (p.nat) bio.push(p.nat);
     bio.push(dr && dr[2] ? 'Drafted ' + dr[0] + ' #' + dr[2] + ' (R' + dr[1] + ')' : 'Undrafted');
-    var h = '<p><a href="#/radar">← Prospect Radar</a></p><div class="phead">' + DP.headshot(p) + '<div style="flex:1;min-width:220px"><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted">' + esc(p.t || '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
+    var h = '<p><a href="#/radar">← Prospect Radar</a></p><div class="phead">' + DP.headshot(p) + '<div style="flex:1;min-width:220px"><h1>' + esc(p.n) + ' ' + ui.pos(p) + '</h1><div class="muted">' + esc(p.t || '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
       '<div class="u-mts">' + (row.x.owned ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill('MNR') : row.x.inPool ? '<span class="badge info">Unowned</span> in the Fantrax pool' : '<span class="badge warn">Not in Fantrax yet</span> ' + DP.yr(0) + ' NHL draft pick; can\'t be rostered until Fantrax adds him') +
       (row.where ? ' · playing in <b>' + esc(row.where.lg) + '</b>' + (row.where.team && row.where.lg !== 'NHL' ? ' (' + esc(row.where.team) + ')' : '') : '') + '</div></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (DP.watch ? DP.watch.btn(key) : '') + (row.x.inPool ? '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full player page</a>' : '') + (p.nhl ? '<a class="btn sm" target="_blank" rel="noopener" href="https://www.nhl.com/player/' + p.nhl + '">NHL.com</a>' : '') + '</div></div>';

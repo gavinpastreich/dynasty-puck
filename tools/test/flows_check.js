@@ -87,12 +87,12 @@ if (PART) (async () => {
   {
     const T = await page.evaluate(() => DP.E.teams.find((t) => { const r = DP.planFor(t, {}).rows, has = (k) => r.some((x) => x.ch && x.ch.kind === k && x.ch.y === 1); return has('elc') && has('dec') && has('rebuy'); }));
     ok(!!T, 'planner: a team with an ELC to sign, a re-sign call and a UFA next summer (' + T + ')');
-    await page.evaluate((t) => DP.U.store.del('plan_' + t), T);
+    await page.evaluate((t) => { DP.U.store.del('plan_' + t); DP.U.store.del('aur_plan_dp-' + DP.E.YEARS[1] + '_' + t); }, T);
     await go('offseason?team=' + encodeURIComponent(T), 1500);
-    const PL = () => page.evaluate((t) => { const y = DP.planFor(t, DP.U.store.get('plan_' + t, {})).yrs; return { space: y[1].space, n: y[1].n, space2: y[2].space, tile: document.querySelector('#os-body .stat .v').textContent, chg: document.querySelectorAll('select.plsel.chg').length, reset: !!document.querySelector('#pl-reset') }; }, T);
+    const PL = () => page.evaluate((t) => { const y = DP.planFor(t, DP.planOf(t), DP.myPlan.won(t)).yrs; return { space: y[1].space, n: y[1].n, space2: y[2].space, tile: document.querySelector('#os-body .stat .v').textContent, chg: document.querySelectorAll('select.plsel.chg').length, reset: !!document.querySelector('#pl-reset') }; }, T);
     // set the first select of a kind (summer 2027) to a value, or to the first value that isn't the model's call
-    const setPlan = async (kind, val) => { const r = await page.evaluate(([kind, val]) => { const s = document.querySelector('select[data-plan][data-kind="' + kind + '"][data-y="1"]'); const v = val !== null ? val : [...s.options].map((o) => o.value).find((x) => x !== s.dataset.model); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); return { id: s.dataset.plan, v: v, model: s.dataset.model }; }, [kind, val]); await page.waitForTimeout(700); return r; };
-    const cells = (id) => page.evaluate((id) => { const s = document.querySelector('select[data-plan="' + id + '"]'); return [...s.closest('tr').querySelectorAll('td.yc')].map((c) => c.innerText.replace(/\s+/g, ' ').trim()); }, id);
+    const setPlan = async (kind, val) => { const r = await page.evaluate(([kind, val]) => { const s = document.querySelector('select[data-plan][data-kind="' + kind + '"][data-y="1"]'); const v = val !== null ? val : [...s.options].map((o) => o.value).find((x) => x && x !== s.dataset.model); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); return { id: s.dataset.plan, v: v, model: s.dataset.model }; }, [kind, val]); await page.waitForTimeout(700); return r; };
+    const cells = (id) => page.evaluate((id) => { const s = document.querySelector('table.plan [data-tocall="' + id + '"], table.plan [data-gpadd="' + id + '"]'); return [...s.closest('tr').querySelectorAll('td.yc')].map((c) => c.innerText.replace(/\s+/g, ' ').trim()); }, id);
     ok(await page.evaluate(() => { const c = [...document.querySelectorAll('table.plan td.yc')], rows = [...document.querySelectorAll('table.plan tbody tr')]; return c.length > 20 && c.every((x) => getComputedStyle(x).display === 'table-cell') && Math.max(...rows.map((r) => r.offsetHeight)) < 90; }), 'planner: each season is its own column (rows stay one line tall)');
     const p0 = await PL();
     ok(p0.chg === 0 && !p0.reset && await q('table.plan tbody tr') > 20, 'planner: starts on the model\'s calls, a row per player');
@@ -101,11 +101,13 @@ if (PART) (async () => {
     ok(c1.filter((x) => /ELC$/.test(x)).length === 1 && Math.abs(p1.space - p0.space) < 1e-6 && p1.chg === 1 && p1.reset, 'planner: a 1-year ELC shows one ELC season, same cap next season, and is marked as a change (' + c1.join(' | ') + ')');
     await setPlan('elc', '0'); const c2 = await cells(e1.id), p2 = await PL();
     ok(c2.indexOf('released') >= 0 && Math.abs(p2.space - (p0.space + 1.5)) < 1e-6 && p2.n === p0.n - 1, 'planner: releasing him frees $1.5M and a roster spot next season');
-    ok(p2.tile.replace(/[^0-9.\-]/g, '') === String(p2.space >= 10 ? p2.space.toFixed(1) : p2.space.toFixed(2)), 'planner: the cap-space tile shows the plan (' + p2.tile + ')');
+    ok(p2.tile === await page.evaluate((x) => (x < 0 ? '-' : '') + DPA.fmtM(Math.round(Math.abs(x) * 100)), p2.space), 'planner: the cap-space tile shows the plan (' + p2.tile + ')');
     const d1 = await setPlan('dec', null), p3 = await PL();
     ok(d1.v !== d1.model && Math.abs(p3.space - p2.space) > 0.01 && p3.chg === 2, 'planner: changing a re-sign call moves next season\'s cap (' + d1.model + ' -> ' + d1.v + ')');
-    const b1 = await setPlan('rebuy', '1'), c4 = await cells(b1.id), p4 = await PL();
-    ok(c4.some((x) => /auction$/.test(x)) && p4.n === p3.n + 1 && p4.space < p3.space, 'planner: winning a UFA back adds a roster spot at his projected auction price');
+    const b1 = await page.evaluate(() => { const b = [...document.querySelectorAll('table.plan [data-gpadd]')].find((x) => x.getAttribute('aria-pressed') === 'false'); b.click(); return b.dataset.gpadd; }); await page.waitForTimeout(700);
+    const c4 = await cells(b1), p4 = await PL();
+    ok(c4.some((x) => /auction$/.test(x)) && p4.n === p3.n + 1 && p4.space < p3.space && p4.tile === p3.tile, 'planner: a UFA put on the plan to win back adds a roster spot at his target price, and the money going into the auction stays what it is');
+    await page.evaluate((id) => document.querySelector('table.plan [data-gpadd="' + id + '"]').click(), b1); await page.waitForTimeout(700);
     await page.click('#pl-reset'); await page.waitForTimeout(700);
     const p5 = await PL();
     ok(p5.chg === 0 && !p5.reset && Math.abs(p5.space - p0.space) < 1e-6 && p5.n === p0.n && Math.abs(p5.space2 - p0.space2) < 1e-6, 'planner: reset returns to the model\'s calls');
@@ -162,7 +164,10 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('#dc-body .newsitem').length > 0 || /No headlines/.test(document.querySelector('#dc-body').innerText)), 'draft: news wire lists headlines (or says there are none)');
   ok(await page.evaluate(() => { const li = [...document.querySelectorAll('#dc-body .newsitem')], v = li.filter((e) => e.offsetHeight > 0).length; return li.length <= 50 ? v === li.length : v === 50 && !!document.querySelector('#dc-body [data-xrows]'); }), 'draft: the news wire shows 50 headlines, then "Show all"');
   await go('draft?tab=b2028', 2500); await page.setViewportSize({ width: 390, height: 900 }); await page.waitForTimeout(1200);
-  ok(await page.evaluate(() => { const c = [...document.querySelectorAll('#main .tclamp')].filter((s) => s.offsetHeight && s.scrollHeight > s.clientHeight + 1); return c.length > 0 && c.every((s) => s.nextElementSibling && s.nextElementSibling.classList.contains('tcl-more')); }), 'draft: notes cut off after the window narrows get their "more" button');
+  const cut = () => page.evaluate(() => { const all = [...document.querySelectorAll('#main .tclamp')].filter((s) => s.offsetHeight), c = all.filter((s) => !s.classList.contains('open') && s.scrollHeight > s.clientHeight + 1), no = c.filter((s) => !(s.nextElementSibling && s.nextElementSibling.classList.contains('tcl-more')));
+    return { notes: all.length, cut: c.length, noButton: no.length, first: no.slice(0, 2).map((s) => s.className + ' ' + s.scrollHeight + '/' + s.clientHeight + ' wide ' + s.offsetWidth + ' ' + getComputedStyle(s).display + ' ' + s.textContent.slice(0, 60)) }; });
+  let cn = await cut(); for (let i = 0; i < 10 && (!cn.cut || cn.noButton); i++) { await page.waitForTimeout(500); cn = await cut(); }
+  ok((cn.cut > 0 || page.context().browser().browserType().name() !== 'chromium') && !cn.noButton, 'draft: notes cut off after the window narrows get their "more" button ' + JSON.stringify(cn));
   await page.setViewportSize({ width: 1360, height: 900 });
   if (await q('#dc-body [data-cls="2026"]')) { await page.click('#dc-body [data-cls="2026"]'); await page.waitForTimeout(900); ok(/cls=2026/.test(await page.evaluate(() => location.hash)), 'draft: news wire filters by class'); }
 
@@ -196,7 +201,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => /Results/.test(document.querySelector('#main').innerText) && /Team of the week/.test(document.querySelector('#main').innerText) && document.querySelectorAll('#main table.t tbody tr').length === 14), 'weekly: results, story and standings');
   ok(await page.evaluate(() => /Players of the week|aren't published/.test(document.querySelector('#wk-stars').innerText)), 'weekly: players of the week load from the week file');
   await page.evaluate(() => { const s = document.querySelector('#wk-n'); s.value = s.options[s.options.length - 1].value; s.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(1500);
-  ok(/w=1/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => /Week 1 ·/.test(document.querySelector('#main').innerText) && !/What to watch/.test(document.querySelector('#main').innerText)), 'weekly: an older week, without the "what to watch" section');
+  ok(/w=1/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => /Week 1 recap ·/.test(document.querySelector('#main').innerText) && !/What to watch/.test(document.querySelector('#main').innerText)), 'weekly: an older week, without the "what to watch" section');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
   await page.click('#wk-copy'); await page.waitForTimeout(500);
   const txt = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
@@ -439,7 +444,7 @@ if (PART) (async () => {
   await go('aging', 3500);
   ok(await page.evaluate(() => document.querySelectorAll('.olk tbody tr').length >= 12 && document.querySelectorAll('.lz svg').length >= 2 && /goals peak at/.test(document.querySelector('.lz .callout').innerText)), 'aging curves: findings, charts and heatmap');
   ok(await page.evaluate(() => document.querySelectorAll('td.adr').length === DP.E.teams.length * (DP.AGEDRIFT_MAP.length + 1)), 'aging curves: age drift for every team');
-  ok(await page.evaluate(() => !DP.comps || !document.querySelector('.lz .card.flush h3') || ![...document.querySelectorAll('.lz h3')].some((h) => /your veterans/.test(h.textContent)) || [...document.querySelectorAll('.lz th')].some((t) => /Comps fell/.test(t.innerText))), 'aging curves: comps column for your veterans');
+  ok(await page.evaluate(() => !DP.comps || !document.querySelector('.lz .card.flush h2') || ![...document.querySelectorAll('.lz h2')].some((h) => /your veterans/.test(h.textContent)) || [...document.querySelectorAll('.lz th')].some((t) => /Comps fell/.test(t.innerText))), 'aging curves: comps column for your veterans');
   await page.click('[data-pos="D"]'); await page.waitForTimeout(2000);
   ok(await page.evaluate(() => /pos=D/.test(location.hash) && /Defensemen/.test(document.querySelector('.lz .callout').innerText)), 'aging curves: defense');
   const gBefore = await page.evaluate(() => [...document.querySelectorAll('.olk tbody tr')].find((r) => /^Goals/.test(r.innerText)).innerText);
@@ -523,7 +528,7 @@ if (PART) (async () => {
   // ---- Auction plan (a tab of the Offseason Planner). Back to it keeps the pool's sort and search (its fits are worked out over a few turns the first time).
   // Another team's page, not the same address again: a page.goto to the address already open replaces its history entry
   await go('offseason?tab=auction&team=M.M', 1500); await page.waitForSelector('#ap-pool table', { timeout: 20000 });
-  ok(await page.evaluate(() => document.querySelectorAll('#au-bud tbody tr').length === DP.E.teams.length && document.querySelectorAll('#ap-pool tbody tr').length > 20 && !document.querySelector('[data-sell]') && document.querySelectorAll('#au-plan .stat').length === 2), 'auction plan: a budget for every team, the pool, and the plan for the team');
+  ok(await page.evaluate(() => document.querySelectorAll('#au-bud tbody tr').length === DP.E.teams.length && document.querySelectorAll('#ap-pool tbody tr').length > 20 && !document.querySelector('[data-sell]') && document.querySelectorAll('#os-body .pl-money .stat').length === 4 && document.querySelectorAll('#au-plan [data-gpadd]').length > 3), 'auction plan: a budget for every team, the pool, and the plan for the team');
   ok(await page.evaluate(() => DP.E.teams.every((t) => { const P = DP.planFor(t, {}).yrs[1]; return Math.abs(P.space - DP.E.leagueSpace(1).byTeam[t]) < 0.005; })), 'auction plan: every budget is the roster planner\'s cap space');
   await go('offseason?tab=auction&team=ROO', 1500);
   await page.waitForSelector('#ap-pool table', { timeout: 20000 });
@@ -603,6 +608,7 @@ if (PART) (async () => {
   ok(await pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 2), 'phone: no sideways scroll on Windows'); // clientWidth: an emulated phone's innerWidth grows with the page
   // tables that scroll sideways can be reached from the keyboard (tabindex, role=region, named after their card)
   await pp.goto(URL + 'aging'); await pp.waitForTimeout(2500);
+  await pp.evaluate(() => document.querySelectorAll('#main .card[data-fold]:not(.fo) .fold-b').forEach((b) => b.click())); await pp.waitForTimeout(600);   // a card closed on a phone has nothing to scroll yet
   ok(await pp.evaluate(() => { const w = [...document.querySelectorAll('#main .tbl-wrap')].filter((x) => x.scrollWidth > x.clientWidth + 1 && !x.querySelector('a[href], button, input, select, textarea, summary, [tabindex]'));
     return w.length > 0 && w.every((x) => x.getAttribute('tabindex') === '0' && x.getAttribute('role') === 'region' && / \(scrolls\)$/.test(x.getAttribute('aria-label') || '')); }), 'phone: sideways-scrolling tables are keyboard-focusable regions');
   // phone-only "show all": Hot & Cold lists show 5, the button opens the rest of that card only

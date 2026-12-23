@@ -374,7 +374,7 @@ function setupDoc() {
   await act(roo4, { type: 'nominate', pid: 'p6', amt: 100 }); k0 = got.length;
   ok((await call('POST', '/api/restore', su3.token, { file: bk.file })).ok, 'put back from a backup');
   await until(() => both.every((n) => bodies(n, k0).length)); await sleep(200);
-  ok(both.every((n) => bodies(n, k0).length === 1 && bodies(n, k0)[0] === '⏸ The auction is paused: it was put back to an earlier copy, so later bids don\'t count. Check your lots and max bids. Clocks are stopped'), '... every team hears, once: ' + bodies('calls', k0).join(' | '));
+  ok(both.every((n) => bodies(n, k0).length === 1 && bodies(n, k0)[0] === '⏸ The auction is paused: it was put back to an earlier copy, so later bids don\'t count. Check the players you lead and your max bids. Clocks are stopped'), '... every team hears, once: ' + bodies('calls', k0).join(' | '));
   await kill(); await start(); await al(roo4); await sleep(400);
   ok(both.every((n) => bodies(n, k0).length === 1), '... and not again when the server restarts while it is paused');
   // ---- turns: the team on the clock hears its new time when a pause ends, not while it is paused

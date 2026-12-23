@@ -168,7 +168,7 @@
     if (p.nat) bio.push(p.nat);
     if (dr && dr[0]) bio.push('Drafted ' + dr[0] + (dr[2] ? ' #' + dr[2] + ' (R' + dr[1] + ')' : '') + (dr[3] ? ' by ' + dr[3] : ''));
     else if (p.nhl) bio.push('Undrafted');
-    h += '<div class="phead">' + DP.headshot(p) + '<div style="flex:1;min-width:220px"><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2>' +
+    h += '<div class="phead">' + DP.headshot(p) + '<div style="flex:1;min-width:220px"><' + (full ? 'h1' : 'h2') + '>' + esc(p.n) + ' ' + ui.pos(p) + '</' + (full ? 'h1' : 'h2') + '>' +
       '<div class="muted">' + esc(p.t || '') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.ft && p.ft !== p.t && /^[A-Z]{3}$/.test(p.ft) ? ' <span class="faint" title="Fantrax\'s preseason player list had him on ' + esc(p.ft) + '">(was ' + esc(p.ft) + ')</span>' : '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
       '<div class="u-mts">' + (p.gm ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' ' : (p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ')) +
       ui.pill(p.ct) + ' ' + (p.gm ? U.m(p.sal26) : '') + (p.act27 ? ' <span class="badge warn" title="On the ' + DP.yr(1) + ' offseason action list">' + DP.yr(1) + ' decision</span>' : '') + ui.depBadge(p) + '</div>' +
@@ -176,7 +176,7 @@
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
       '<button class="btn sm" data-cmp="' + esc(p.id) + '">＋ Compare</button>' +
       (p.gm ? '<a class="btn sm" href="' + U.hash('trade', null, { p: p.id }) + '">' + ui.icon('swap') + 'Trade for</a><a class="btn sm" href="' + U.hash('finder', null, { p: p.id }) + '">' + ui.icon('search') + 'Trade finder</a>' : '') +
-      (full ? '' : '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full page</a>') + '</div></div>';
+      (full ? '' : '<a class="btn sm" href="#/player/' + encodeURIComponent(p.id) + '">Full page</a>') + DP.chat.btn('player', p.id, 'Copy') + '</div></div>' + (DP.notes ? DP.notes.box(p) : '');
 
     // key numbers
     var grad = p.ct === 'MNR' ? E.graduation(p) : null;
@@ -195,7 +195,7 @@
     // categories: 2025-26 actual vs 2026-27 projection
     var labels = p.G ? GKL : SKL;
     var Y = p.ytd, PRE = p.pre;
-    h += '<div class="u-mts grid g2 pgrid"><div class="card"><h3>' + (Y ? DP.sy(0) + ' so far vs projection' : DP.sy(-1) + ' actual vs ' + DP.sy(0) + ' projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor counted from the NHL play-by-play)') + '. <b>Final proj</b> = so far + his projected games left at the rest-of-season rates' + (p.G && p.r ? ' (from here: ' + p.r.gaa.toFixed(2) + ' GAA, ' + U.rate(p.r.sv) + ' SV%)' : '') + '. The rest-of-season rates blend the preseason projection with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official ' + DP.sy(-1) + ' and Fantrax ' + DP.sy(0) + ' projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = his projected per-game rate (rest of the season) vs ' + p.slot + ' with 30+ projected GP, not what he has done so far.</div>';
+    h += (full ? '<h2 class="sr-only">Numbers and projections</h2>' : '') + '<div class="u-mts grid g2 pgrid"><div class="card"><h3>' + (Y ? DP.sy(0) + ' so far vs projection' : DP.sy(-1) + ' actual vs ' + DP.sy(0) + ' projection') + '</h3><div class="hint">' + (Y ? 'NHL stats this season' + (p.G ? '' : ' (Cor counted from the NHL play-by-play)') + '. <b>Final proj</b> = so far + his projected games left at the rest-of-season rates' + (p.G && p.r ? ' (from here: ' + p.r.gaa.toFixed(2) + ' GAA, ' + U.rate(p.r.sv) + ' SV%)' : '') + '. The rest-of-season rates blend the preseason projection with what he has done so far (preseason counts as ' + rosK(p) + ' games of evidence' + (/-/.test(rosK(p)) ? ' depending on the category' : '') + '; weights fitted on this season\'s games' + (!p.G && DP.league.ros && DP.league.ros.gMix != null ? '; goals lean on his shots × his normal shooting %, since early goal totals are mostly luck' : '') + ').' + shrinkTxt(p) + (p.svFill ? ' His projected SV% was .000 in the Fantrax file, so the app filled it from his projected GAA.' : '') + '' : 'Fantrax official ' + DP.sy(-1) + ' and Fantrax ' + DP.sy(0) + ' projections' + (p.G ? '' : '; Tk and Cor projected by this app') + '.') + ' Percentile = his projected per-game rate (rest of the season) vs ' + p.slot + ' with 30+ projected GP, not what he has done so far.</div>';
     h += '<div class="tbl-wrap" tabindex="0" role="region" aria-label="Stats this season and projection"><table class="t pstat"><thead><tr><th>Cat</th><th class="num" title="' + DP.sy(-1) + ' season">' + DP.sy(-1).slice(2) + '</th>' + (Y ? '<th class="num" title="' + DP.sy(0) + ' so far">So far</th><th class="num">Preseason</th><th class="num" title="Where his ' + DP.sy(0) + ' season ends up: so far plus his projected games left at the rest-of-season rates">Final proj</th>' : '<th class="num">' + DP.sy(0) + ' proj</th>') + '<th class="num">WAR</th><th style="min-width:90px">Percentile</th></tr></thead><tbody>';
     // in season the final projection is what he has plus the rest of the season: p26 is a full season at the
     // rest-of-season rates (GP = games so far + games left), so it could sit below what he already has (24 PIM so
@@ -367,7 +367,11 @@
   };
 
   // compare list (shared with the Compare page)
-  DP.cmp = U.store.get('cmp', []);
+  DP.cmp = U.store.get('cmp', []) || [];
+  DP.clearCmp = function () {
+    var was = DP.cmp, set = function (a) { DP.cmp = a; U.store.set('cmp', a); if (DP._navCur === 'compare') { DP.go('compare'); DP.render(); } };
+    set([]); if (was.length) U.undo('Compare list cleared', function () { set(was); });
+  };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-cmp]');
     if (!b) return;
@@ -412,10 +416,10 @@
     title: 'Player',
     render: function (el, h) {
       var p = DP.E.byId[h.arg];
-      if (!p) { el.innerHTML = '<div class="callout bad">Player not found. <a href="#/players">Browse all players →</a></div>'; return; }
+      if (!p) { el.innerHTML = '<div class="page-head"><h1>Player</h1></div><div class="callout bad">Player not found. <a href="#/players">Browse all players →</a></div>'; return; }
       document.title = p.n + ' · Dynasty Puck HQ';
       if (DP.noteRecent) DP.noteRecent(p.id);
-      el.innerHTML = '<p><a href="#/players">← Players</a></p>' + DP.playerHtml(p, true) + (DP.radarBrief ? DP.radarBrief(p) : '') + (p.gm ? '<div class="u-mt card"><h2>Trade market</h2><div id="p-market"><p class="muted small">Pricing him for every team…</p></div></div>' : '');
+      el.innerHTML = '<p><a href="#/players">← Players</a></p>' + (DP.trailBar ? DP.trailBar(p) : '') + DP.playerHtml(p, true) + (DP.radarBrief ? DP.radarBrief(p) : '') + (p.gm ? '<div class="u-mt card"><h2>Trade market</h2><div id="p-market"><p class="muted small">Pricing him for every team…</p></div></div>' : '');
       if (p.gm) setTimeout(function () { market(p, U.qs('#p-market', el)); }, 30);
       similarCard(p, el);
       if (DP.compsCard) DP.compsCard(p, el);
@@ -452,12 +456,12 @@
   var JUMP = [[/so far vs projection|projection/i, 'This season'], [/Dynasty outlook/i, 'Outlook'], [/contract decision/i, 'Contract'], [/category history/i, 'Stats history'], [/^Game log/i, 'Games'], [/Development curve/i, 'Development'], [/Career by league/i, 'Career'], [/Trade market/i, 'Market'], [/Plays like/i, 'Plays like'], [/seasons like his/i, 'Comps'], [/^Moves in Dynasty Puck/i, 'League moves'], [/in Dynasty Puck/i, 'In our league'], [/moves in the league|transactions/i, 'Moves']];
   DP.playerJump = function (el, box) {
     var hs = U.qsa('.card h2, .card h3', el).filter(function (h) { var c = h.closest('.card'); return c && h === c.querySelector('h2, h3'); });
-    if (hs.length < 4) { box.innerHTML = ''; return; }
+    box.hidden = hs.length < 4; if (box.hidden) { box.innerHTML = ''; return; }
     box.innerHTML = hs.map(function (h, i) {
       var t = h.textContent.replace(/^[^A-Za-z0-9]+/, '').trim(), m = JUMP.filter(function (j) { return j[0].test(t); })[0];
       return '<button type="button" class="chip" data-jump="' + i + '">' + esc(m ? m[1] : t.split(/[:·(]/)[0].trim().split(' ').slice(0, 3).join(' ')) + '</button>';
     }).join('');
-    U.qsa('[data-jump]', box).forEach(function (b) { b.addEventListener('click', function () { var h = hs[+b.dataset.jump]; if (h) h.closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
+    U.qsa('[data-jump]', box).forEach(function (b) { b.addEventListener('click', function () { var h = hs[+b.dataset.jump]; if (h) h.closest('.card').scrollIntoView({ behavior: U.glide(), block: 'start' }); }); });
   };
   DP.similarPlayers = function (p, n) {
     if (!p || !p.r) return [];

@@ -36,6 +36,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   for (const c of k1.slice(1)) await act(cm, { type: 'cm.call', pid: c.id, y: 0 });
   await go(cm, 'auction-results', '#aur-rs .card');
   ok(!(await text(cm, '#aur-ent').catch(() => '')), 'no checklist before the auction opens');
+  await act(cm, { type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } } });
   ok((await act(cm, { type: 'cm.start', force: true })) === '', 'the auction opens');
   const S = [[st.pool[0], T1, 500], [st.pool[1], T1, 300], [st.pool[2], T2, 200]];
   for (const x of S) { const e = await act(cm, { type: 'cm.assign', pid: x[0], team: x[1], amt: x[2], force: true }); if (e) ok(false, 'sale: ' + e); }

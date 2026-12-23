@@ -172,6 +172,17 @@
       }
     });
   }
+  // both stores as they may come in from outside (a setup taken along to another phone, pages-settings.js): what isn't one is left out
+  var str = function (x, n) { return typeof x === 'string' && x.length <= n; }, keyOk = function (k) { return /^[\w-]{1,40}\|[\w:-]{1,60}$/.test(k) && k.indexOf('__') < 0; }, short = function (L) { return list(L).filter(function (k) { return k.length <= 40; }).slice(0, 80); };
+  var colsOk = function (c) { c = tidy(c); return c && { o: short(c.o), h: short(c.h), s: short(c.s) }; }, words = function (o) { var r = {}; Object.keys(obj(o)).slice(0, 20).forEach(function (k) { if (k !== '__proto__' && str(k, 40) && str(o[k], 80)) r[k] = o[k]; }); return r; };
+  TS.cleanCols = function (A) { var r = {}; Object.keys(obj(A)).slice(0, 200).forEach(function (k) { var c = keyOk(k) && colsOk(A[k]); if (c) r[k] = c; }); return r; };
+  TS.cleanViews = function (A) {
+    var r = {}; Object.keys(obj(A)).slice(0, 100).forEach(function (k) {
+      var V = keyOk(k) ? list2(A[k]).filter(function (v) { return /^[a-z0-9]{1,16}$/.test(v.id) && v.id !== 'link' && str(v.n, 60); }).slice(0, MAXV) : [];
+      if (V.length) r[k] = V.map(function (v) { return { q: words(v.q), v: str(v.v, 40) ? v.v : '', c: colsOk(v.c), s: str(v.s, 40) ? v.s : '', d: v.d ? 1 : 0, t: str(v.t, 80) ? v.t : '', f: words(v.f), id: v.id, n: v.n }; });
+    });
+    return r;
+  };
   // the row of chips over the table, and "Save view" once a filter is on: called after every draw, and nearly always done at once
   TS.sync = function (t) {
     if (!t.o.filters) return;
@@ -258,7 +269,7 @@
   window.addEventListener('resize', headOff);
   // which tables need it, once the page has settled (app.js, after it has measured which tables fit)
   TS.heads = function () {
-    var css = window.innerWidth > 860, b = document.body.classList;
+    var css = U.vw() > 860, b = document.body.classList;
     wraps = b.contains('aurapp') || b.contains('fxapp') ? [] : U.qsa('#main .tbl-wrap').filter(function (w) { return !(css && w.classList.contains('fits')) && !w.style.maxHeight && w.offsetHeight > 240 && w.querySelector('thead th'); });
     soon();
   };

@@ -900,6 +900,19 @@
    "holdout": false
   },
   {
+   "name": "Ryker Evans",
+   "team": "SEA",
+   "pos": "D",
+   "status": "DTD",
+   "injury": "",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-12-23",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/seattle-kraken/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Igor Chernyshov",
    "team": "SJS",
    "pos": "",
@@ -908,6 +921,32 @@
    "ret": "",
    "detail": "Chernyshov (upper-body) will not return vs. Vegas on Wednesday.",
    "date": "2026-12-15",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Ivar Stenberg",
+   "team": "SJS",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "",
+   "ret": "",
+   "detail": "Stenberg will not play Tuesday due to a lower-body injury.",
+   "date": "2026-12-22",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Michael Misa",
+   "team": "SJS",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "upper-body",
+   "ret": "",
+   "detail": "Misa (upper-body) left Tuesday's game vs. Seattle and did not return.",
+   "date": "2026-12-23",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
    "holdout": false
@@ -1168,6 +1207,19 @@
    "ret": "Week-to-week",
    "detail": "Howden is week-to-week with an upper-body injury.",
    "date": "2026-12-14",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Rasmus Andersson",
+   "team": "VGK",
+   "pos": "D",
+   "status": "DTD",
+   "injury": "lower-body",
+   "ret": "",
+   "detail": "Andersson (lower-body) will not play Tuesday in Anaheim.",
+   "date": "2026-12-22",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
    "holdout": false

@@ -22,6 +22,7 @@
     { k: 'queue', t: 'Line up two players in your nomination queue', w: 'They go up by themselves when you can nominate.', done: function (v) { return !!(v.my && v.my.nq && (v.my.nq.items || []).length > 1); } },
     { k: 'star', t: 'Put a ★ on a player you want', w: 'He\'s on "★ My list", and you\'re told when he goes up.', done: function () { return Object.keys(AU.want() || {}).length > 0; } },
     { k: 'alert', t: 'Turn on Alerts (the bell) and send yourself a test', w: 'It arrives with the room closed.', srv: 1, done: function () { var a = AU.al; return !!(a && ((a.web && a.web.on) || (a.mail && a.mail.ok))); } },
+    { k: 'sound', t: 'Turn on the sounds (the bell), then lead a player into his last 10 seconds', w: 'You hear it, and his card counts down.', done: function () { return !!(AU.soundsOn && AU.soundsOn()); } },
     { k: 'sleep', t: 'Lock your phone for two minutes, then come back', w: 'The room catches up by itself and says what you missed.' },
     { k: 'net', t: 'Switch from Wi-Fi to mobile data and bid', w: 'The bid counts once.', srv: 1 },
     { k: 'win', t: 'Win a player, then look at your cap', w: 'Teams & cap shows his salary, his years and what you have left.', done: function (v, me) { return v.done.some(function (d) { return d.by === me && !d.ret && !d.void; }); } },
@@ -49,7 +50,7 @@
     if (v.status !== 'setup') all.forEach(function (x) { if (d[x.k] === undefined && x.done && x.done(v, me)) { mark(x.k, true); d[x.k] = 1; } });
     var n = all.filter(function (x) { return d[x.k]; }).length, left = n < all.length;
     var row = function (x) { return '<li><label><input type="checkbox" data-try="' + x.k + '"' + (d[x.k] ? ' checked' : '') + '> <span' + (d[x.k] ? ' class="muted"' : '') + '><b>' + esc(x.t) + '.</b> <span class="small muted">' + esc(x.w) + '</span></span></label></li>'; };
-    return '<details class="card aur-try"' + (U.store.get('aur_tryopen', left && window.innerWidth > 860) ? ' open' : '') + '><summary>' + ui.icon('flask') + ' <b>Things to try</b> <span class="muted small">' + (left ? n + ' of ' + all.length + ' done' : 'all done, thank you') + '</span></summary><ul>' + L.me.map(row).join('') + '</ul>' +
+    return '<details class="card aur-try"' + (U.store.get('aur_tryopen', left && U.vw() > 860) ? ' open' : '') + '><summary>' + ui.icon('flask') + ' <b>Things to try</b> <span class="muted small">' + (left ? n + ' of ' + all.length + ' done' : 'all done, thank you') + '</span></summary><ul>' + L.me.map(row).join('') + '</ul>' +
       (L.cm.length ? '<p class="small muted">For the commissioner:</p><ul>' + L.cm.map(row).join('') + '</ul>' : '') +
       '<p class="small muted">Most tick themselves when it happens.' + (srv ? ' Anything odd or annoying: <button type="button" class="btn sm" data-report="1">Report a problem</button>' : '') + '</p></details>';
   };
@@ -117,7 +118,7 @@
     if (AU.conn.mode !== 'server') return '';
     var n = v.reports || 0, key = AU.conn.url + '|' + n;
     if (REP.key !== key) { REP.key = key; if (n) AU.api('GET', '/api/reports').then(function (j) { if (j.ok) { REP.l = j.reports; redraw(); } }); else REP.l = []; }
-    return '<div class="card"><h2>Problems reported' + (n ? ' <span class="faint">(' + n + ')</span>' : '') + '</h2>' + (!n ? '<p class="small muted">None yet. Managers send them from "Report a problem" at the top of every auction page.</p>'
+    return '<div class="card"><h2>Problems reported' + (n ? ' <span class="faint">(' + n + ')</span>' : '') + '</h2>' + (!n ? '<p class="small muted">None yet. Managers send them with <b>Report</b>, at the top of every auction page.</p>'
       : '<ul class="aur-adm aur-reps">' + REP.l.slice(0, 30).map(function (r) { return '<li><div><b>' + esc(r.t ? h.tname(r.t) : 'Commissioner') + '</b> <span class="faint small">' + esc(h.when(r.at)) + ' · ' + esc(pageName(r.page)) + ' · ' + esc(phone(r.ua || '')) + (r.live && r.live !== 'live' ? ' · connection: ' + esc(r.live) : '') + '</span><div class="aur-rept">' + esc(r.text) + '</div></div></li>'; }).join('') + '</ul>' +
         '<div class="controls"><button type="button" class="btn sm" data-reps="copy">Copy all</button></div>') + '</div>';
   };

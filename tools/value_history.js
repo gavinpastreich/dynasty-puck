@@ -18,8 +18,10 @@
 
    History keeps every night for the last 21 days and Mondays before that. The file records the engine version it
    was scored with; when engine.js changes, the next run fetches the git history (the nightly job's checkout is
-   shallow) and re-scores every night by itself. If that fails, the page warns until someone runs --backfill. */
-const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), { execSync } = require('child_process');
+   shallow) and re-scores every night by itself. If that fails, the page warns until someone runs --backfill.
+
+   Why a value moved (P[id].y, one entry per window in `why.j`): tools/value_why.js, from the earlier nights' files. */
+const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), { execSync, execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'league.json'), 'utf8'));
 const RAW = path.join(ROOT, ...(cfg.rawFolder || 'raw/2026-27').split('/'), 'values');
@@ -29,6 +31,7 @@ const ENGINE_V = crypto.createHash('sha1').update(ENGINE).digest('hex').slice(0,
 const DAILY_DAYS = 21, SERIES = ['v', 'w', 'o', 'c'], WINDOWS = [1, 7, 30];
 // Projection-model changes in the data build: see tools/model_breaks.js (the Prospect Radar shifts its history the same way)
 const BREAKS = require('./model_breaks.js');
+const WHY = require('./value_why.js');
 const r2 = (x) => Math.round(x * 100) / 100;
 
 // one night's data files -> { date, rows: { id: [DV, WAR, owner, contract + salary] } }
@@ -195,9 +198,98 @@ function rebase(hist) {
   return H;
 }
 
+// Why each value moved, per window (tools/value_why.js): { id: [reason for window 1, 2, ...] } and the windows it was
+// worked out for. raw = the history as scored, hist = the same with projection updates left out (rebase): what the pages
+// show. An earlier night's files come from git: this clone when it has the history, else a commits-only copy (the nightly's
+// checkout holds the last commit only; about 0.5 MB, plus the files of the nights asked for). A night that can't be had, or
+// that today's engine doesn't value as the history has it, gives no reasons for its window; nothing here stops the build.
+const WHY_SECONDS = 60;   // past this no more nights are fetched (normally 5 to 15 s in all)
+function nightFiles(local) {   // local: this clone only, never the network
+  const os = require('os'), run = (dir, a) => execFileSync('git', a, { cwd: dir, maxBuffer: 3e8, timeout: 30000, stdio: ['ignore', 'pipe', 'ignore'], env: Object.assign({}, process.env, { GIT_TERMINAL_PROMPT: '0' }) }).toString();
+  let dir = ROOT, list = null, tmp = null;
+  const start = () => {
+    if (list) return;
+    list = [];   // git that can't answer is asked once, not once a night
+    let log;
+    if (run(ROOT, ['rev-parse', '--is-shallow-repository']).trim() !== 'true') log = run(ROOT, ['log', '--format=%H_%cI', '--', 'data/league.js']);
+    else if (local) return;
+    else {
+      const url = run(ROOT, ['remote', 'get-url', 'origin']).trim(); tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-nights-')); dir = path.join(tmp, 'g');
+      run(ROOT, ['clone', '--bare', '--quiet', '--filter=tree:0', '--single-branch', url, dir]);
+      log = run(dir, ['log', '--first-parent', '--format=%H_%cI']);
+    }
+    list = log.trim().split('\n').map((l) => { const [h, t] = l.split('_'); return { h, ms: Date.parse(t) }; });
+  };
+  const of = (d) => list.filter((c) => c.ms < Date.parse(d + 'T00:00:00Z') + 864e5).slice(0, 1);
+  return {
+    // the files of several nights at once into the commits-only copy: one after the other takes three times as long
+    warm(days) {
+      start(); if (!tmp) return;
+      const hs = [...new Set(days.map((d) => (of(d)[0] || {}).h).filter(Boolean))];
+      try { execFileSync('sh', ['-c', 'for h in "$@"; do (git show $h:data/league.js; git show $h:data/prospects.js) >/dev/null 2>&1 & done; wait', 'sh', ...hs], { cwd: dir, timeout: 30000, stdio: 'ignore' }); } catch (e) { /* get() asks again, one by one */ }
+    },
+    // the last build of day d: the newest commit of that day, or one just after midnight for a build that started before it
+    get(d) {
+      start();
+      const end = Date.parse(d + 'T00:00:00Z') + 864e5, before = of(d), after = list.filter((c) => c.ms >= end && c.ms < end + 6 * 36e5).reverse().slice(0, 5);
+      for (const c of before.concat(after)) {
+        const league = run(dir, ['show', c.h + ':data/league.js']), m = /"built":"(\d{4}-\d\d-\d\d)/.exec(league);
+        if (m && m[1] === d) return [league, run(dir, ['show', c.h + ':data/prospects.js'])];
+        if (m && m[1] > d) break;
+      }
+      return null;
+    },
+    done() { if (tmp) try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* the temp folder goes with the job */ } }
+  };
+}
+function whyMoved(raw, hist, ref, leagueSrc, prospectsSrc, given) {   // given: other night files (the check)
+  const t0 = Date.now(), n = hist.dates.length, out = { j: [], p: {} }, worlds = {}, files = given || nightFiles();
+  const W = WHY.world(leagueSrc, prospectsSrc, ENGINE, false);
+  const at = (i) => {
+    const d = raw.dates[i];
+    if (i === n - 1) return W;
+    if (d in worlds) return worlds[d];
+    worlds[d] = null;
+    if (Date.now() - t0 > WHY_SECONDS * 1000) { console.log('  why: no time left for ' + d); return null; }
+    try {
+      const f = files.get(d); if (!f) { console.log('  why: no build of ' + d + ' in git'); return null; }
+      const w = WHY.world(f[0], f[1], ENGINE, true);
+      // the history's value that night and this file's must be the same thing
+      let same = 0, all = 0; Object.keys(raw.p).forEach((id) => { const v = raw.p[id].v[i]; if (v !== null && w.P[id]) { all++; if (Math.abs(w.DV[id] - v) < 0.011) same++; } });
+      if (all < 300 || same < 0.97 * all) { console.log('  why: ' + d + ' is valued differently in the history (' + same + ' of ' + all + ' the same)'); return null; }
+      worlds[d] = w;
+    } catch (e) { console.log('  why: ' + d + ' could not be read: ' + String(e.message).split('\n')[0].slice(0, 120)); }
+    return worlds[d];
+  };
+  try {
+    const first = Math.min(...ref.filter((i, j) => j)), need = new Set(ref.filter((i, j) => j && i < n - 1));
+    BREAKS.forEach((b) => { const k = hist.dates.indexOf(b.date); if (k > first) { need.add(k - 1); need.add(k); } });
+    try { files.warm([...need].filter((i) => i < n - 1).map((i) => raw.dates[i])); } catch (e) { console.log('  why: the earlier nights are out of reach: ' + String(e.message).split('\n')[0].slice(0, 120));  return out; }
+    ref.forEach((i0, j) => {
+      if (!j || i0 >= n - 1) return;
+      // a projection update inside the window: compared up to the night before it, and again from its night on
+      const cut = BREAKS.map((b) => hist.dates.indexOf(b.date)).filter((k) => k > i0).sort((a, b) => a - b), ends = [i0].concat(...cut.map((k) => [k - 1, k]), [n - 1]), segs = [];
+      for (let k = 0; k < ends.length; k += 2) if (ends[k] !== ends[k + 1]) segs.push([at(ends[k]), at(ends[k + 1])]);
+      if (!segs.length || segs.some((s) => !s[0] || !s[1])) return;
+      const shown = {};
+      Object.keys(hist.p).forEach((id) => {
+        const v = hist.p[id].v, r = raw.p[id].v; if (v[i0] === null || v[i0] === undefined || v[n - 1] === null) return;
+        if (cut.some((k) => r[k] === null || r[k - 1] === null)) return;   // no step to leave out: his change has the update in it
+        shown[id] = v[n - 1] - v[i0];
+      });
+      const R = WHY.reasons(W, segs, shown); out.j.push(j);
+      Object.keys(R).forEach((id) => { (out.p[id] = out.p[id] || [])[j - 1] = R[id]; });
+    });
+  } finally { files.done(); }
+  Object.values(out.p).forEach((a) => { for (let k = 0; k < a.length; k++) if (!a[k]) a[k] = 0; });
+  console.log('  why values moved: ' + Object.keys(out.p).length + ' players, windows ' + (out.j.join(' ') || 'none') + ', ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
+  return out;
+}
+
 function main() {
   const doBackfill = process.argv.includes('--backfill');
-  const today = score(fs.readFileSync(path.join(ROOT, 'data', 'league.js'), 'utf8'), fs.readFileSync(path.join(ROOT, 'data', 'prospects.js'), 'utf8'), false);
+  const leagueSrc = fs.readFileSync(path.join(ROOT, 'data', 'league.js'), 'utf8'), prospectsSrc = fs.readFileSync(path.join(ROOT, 'data', 'prospects.js'), 'utf8');
+  const today = score(leagueSrc, prospectsSrc, false);
   let hist = { engine: ENGINE_V, dates: [], p: {} };
   const old = fs.existsSync(HIST) ? JSON.parse(fs.readFileSync(HIST, 'utf8')) : null;
   if (!doBackfill && old) hist = old;
@@ -218,12 +310,14 @@ function main() {
   else put(hist, today, true);
   thin(hist);
   save(hist);
-  hist = rebase(hist);
+  const raw = hist; hist = rebase(hist);
   // data/values.js: value at every kept date; WAR, owner and contract only at the comparison dates (now, 1, 7, 30 days
   // back, first night) to keep the file small
   const n = hist.dates.length, lastT = new Date(hist.dates[n - 1] + 'T12:00:00Z').getTime();
   const back = (days) => { let b = 0; hist.dates.forEach((d, i) => { if (new Date(d + 'T12:00:00Z').getTime() <= lastT - days * 864e5) b = i; }); return b; };
   const ref = [n - 1].concat(WINDOWS.map(back)).concat([0]);
+  let why = { j: [], p: {} };
+  if (!stale && hist.dates[n - 1] === today.date && !broken(today, 0)) try { why = whyMoved(raw, hist, ref, leagueSrc, prospectsSrc); } catch (e) { console.log('!! no reasons for the moves: ' + String(e.message).split('\n')[0].slice(0, 160)); }
   const P = {};
   // tonight's players, plus anyone a team owned on one of the comparison nights: a player dropped since and now worth
   // under 0.5 isn't scored tonight, but his old team's total that night counted him (V.teams, the chart), so the team
@@ -233,6 +327,7 @@ function main() {
   ids.forEach((id) => {
     const o = hist.p[id]; if (!o) return;
     P[id] = { v: o.v, m: ref.map((i) => (o.v[i] === null ? null : [o.w[i], o.o[i], o.c[i]])) };
+    if (why.p[id]) P[id].y = why.p[id];
   });
   // each team's total value on every kept night (the players it owned that night)
   const teams = {};
@@ -241,10 +336,11 @@ function main() {
     o.o.forEach((t, i) => { if (t && o.v[i] !== null) { (teams[t] = teams[t] || new Array(n).fill(0))[i] += o.v[i]; } });
   });
   Object.keys(teams).forEach((t) => { teams[t] = teams[t].map((x) => Math.round(x * 10) / 10); });
-  const out = { built: new Date().toISOString().slice(0, 16), engine: ENGINE_V, stale: stale, dates: hist.dates, ref: ref, windows: WINDOWS, teams: teams, odds: hist.odds || {}, calls: hist.calls || {}, asCalled: hist.asCalled || {}, breaks: BREAKS.filter((b) => hist.dates.indexOf(b.date) > 0), p: P };
+  const out = { built: new Date().toISOString().slice(0, 16), engine: ENGINE_V, stale: stale, dates: hist.dates, ref: ref, windows: WINDOWS, why: { min: WHY.MIN, j: why.j }, teams: teams, odds: hist.odds || {}, calls: hist.calls || {}, asCalled: hist.asCalled || {}, breaks: BREAKS.filter((b) => hist.dates.indexOf(b.date) > 0), p: P };
   const js = '/* generated by tools/value_history.js - do not edit */\nwindow.DP=window.DP||{};DP.values=' + JSON.stringify(out) + ';\n';
   const strip = (s) => s.replace(/"built":"[^"]*"/, '');
   if (!fs.existsSync(OUT) || strip(fs.readFileSync(OUT, 'utf8')) !== strip(js)) fs.writeFileSync(OUT, js);
   console.log('Market Movers: ' + Object.keys(P).length + ' players, ' + n + ' dates (' + hist.dates[0] + ' to ' + hist.dates[n - 1] + '), ' + Math.round(js.length / 1024) + ' KB');
 }
-main();
+if (require.main === module) main();
+else module.exports = { nightFiles, whyMoved, ENGINE };   // tools/test/check_why.js

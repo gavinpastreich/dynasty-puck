@@ -26,19 +26,140 @@
     var v = o.v[V.dates.length - 1], p = DP.E.byId[id];
     return typeof v === 'number' && p && typeof p.DV === 'number' && Math.abs(p.DV - v) < 0.0051 ? p.DV : v;
   };
-  // value change of one player over a window, with what changed: owner, contract, this-season projection, injury
+  // ---- why a value moved (V.p[id].y from tools/value_why.js): per window [production, games, contract, record, calendar in
+  // hundredths, then the numbers behind the first, second and fourth, and his old NHL team]. docs/BUILD_NOTES.md "Why a value moved"
+  var MORE = { p: 'points', g: 'goals', a: 'assists', s: 'shots', h: 'hits', b: 'blocks', i: 'penalty minutes', t: 'takeaways', w: 'wins', o: 'shutouts' }, RATE = { c: 'Corsi', v: 'save percentage' };
+  var ONE = { p: 'point', g: 'goal', a: 'assist', s: 'shot', h: 'hit', b: 'block', i: 'penalty minute', t: 'takeaway', w: 'win', o: 'shutout' };
+  function n1(n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's'); }
+  function gms(n) { return n1(n, 'game'); }
+  function some(k, n) { return (n === 0 ? 'no ' + (k === 'o' ? 'shutout' : MORE[k]) : n1(n, ONE[k], MORE[k])); }
+  function per(x) { return U.fmt(x, 1).replace(/^-(0(\.0)?)$/, '$1'); }
+  // "more points and shots", "fewer hits and worse Corsi"
+  function prodWords(codes, up) {
+    var A = codes.split('').filter(function (k) { return MORE[k]; }), B = codes.split('').filter(function (k) { return RATE[k]; }), out = [];
+    if (A.length) out.push((up ? 'more ' : 'fewer ') + A.map(function (k) { return MORE[k]; }).join(' and '));
+    if (B.length) out.push((up ? 'better ' : 'worse ') + B.map(function (k) { return RATE[k]; }).join(' and '));
+    if (codes.length > 1 && RATE[codes[0]] && out.length > 1) out.reverse();
+    return out.join(' and ');
+  }
+  function prodFact(f) {
+    var k = f[0][0], sv = k === 'v', was = f[4] === 'j' ? 'projected' : 'before';
+    if (f.length < 4) return '';
+    if (f[1] === 'r') return sv ? 'projected ' + U.rate(+f[3]) + ', ' + U.rate(+f[2]) + ' before' : 'projected for ' + U.fmt(+f[3], 2) + ' a game, ' + U.fmt(+f[2], 2) + ' before';
+    if (f[1] === 's') return U.rate(+f[2]) + ' this season, ' + U.rate(+f[3]) + ' before';
+    if (sv) return U.rate(+f[2]) + ' in ' + gms(+f[1]) + ', ' + U.rate(+f[3]) + ' ' + was;
+    if (k === 'w') return some(k, +f[2]) + ' in ' + gms(+f[1]) + ', ' + Math.round(100 * f[3]) + (f[4] === 'j' ? '% projected' : '% won before');
+    if (k === 'o') return some(k, +f[2]) + ' in ' + gms(+f[1]);
+    return (k === 'c' ? U.sgn(+f[2], 0) + ' Corsi' : some(k, +f[2]) + (k === 'g' && f[5] ? ' on ' + n1(+f[5], 'shot') : '')) + ' in ' + gms(+f[1]) + ', ' + per(+f[3]) + ' a game ' + was;
+  }
+  // his last move on or off an NHL roster since the window began (data/nhlmoves.js, on every page)
+  function rosterMove(p, from, up) {
+    var ev = ((DP.nhlmoves || {}).ev || []).filter(function (m) { return m[6] === p.id && m[0] > from; }).pop();
+    if (!ev || (up ? !ev[5] || ev[4] : !ev[4] || ev[5])) return '';
+    return (up ? 'joining ' + U.poss(ev[5]) : 'leaving ' + U.poss(ev[4])) + ' NHL roster on ' + day(ev[0]).replace(/,.*/, '');
+  }
+  function gamesWords(p, f, up, from) {
+    var g = p.G ? 'starts' : 'games', inj = p.inj && p.inj[1] && p.inj[1] !== 'undisclosed' ? ' (' + p.inj[1].replace(/-/g, ' ') + ')' : '', b = +f[2], fact = f[1] === '-' ? gms(b) + ' this season' : +f[1] !== b ? gms(b) + ' this season, ' + f[1] + ' before' : '', t;
+    if (f[0] === 'h') t = 'going on the injury list' + inj;
+    else if (f[0] === 's') t = 'still being on the injury list' + inj;
+    else if (f[0] === 'b') t = 'his return from injury';
+    else if (f[0] === 'i') t = 'his return from illness';
+    else if (f[0] === 'o') t = 'coming off the injury list';
+    else if (f[0] === 'c') t = 'a nearer return from injury';
+    else {
+      t = rosterMove(p, from, up) || (f[0] === 'm' ? 'missing ' + (f[3] === f[4] ? 'all ' + f[4] + ' of his team\'s games' : f[3] + ' of his team\'s ' + f[4] + ' games') : (up ? 'more ' : 'fewer ') + g + ' expected');
+    }
+    return [t, fact];
+  }
+  function recordWords(r, up) {
+    if (r === '150') return ['passing 150 NHL games', 'his draft and junior years no longer count'];
+    var t = (up ? 'better' : 'weaker') + ' prospect numbers', f = String(r || '').split('|');
+    if (f.length < 3) return [t, ''];
+    if (f[1] === 'g') return [t, U.rate(+f[3]) + ' in the ' + f[0] + (f[2] ? ', ' + U.rate(+f[2]) + ' before' : '')];
+    return [t, some('p', +f[2]) + ' in ' + n1(+f[1], f[0] + ' game') + (f[3] ? ', ' + per(+f[3]) + ' a game before' : '')];
+  }
+  // the parts of a player's change over window j, biggest first: [{ v (one decimal), t (words), f (the numbers behind it) }].
+  // They add up to the change shown. Named: 0.3 and up (V.why.min) and at least a tenth of the change, at most `max`;
+  // the rest in one line. [] = too small to call a change; null = no reasons on file for this window
+  DP.whyParts = function (id, j, max) {
+    var V = DP.values, W = V && V.why, o = V && V.p[id], p = DP.E.byId[id]; if (!W || !o || !p || !W.j || W.j.indexOf(j) < 0) return null;
+    var v0 = o.v[V.ref[j]], v1 = DP.valueNow(id); if (v0 === null || v0 === undefined || v1 === null || v1 === undefined) return null;
+    var d = v1 - v0, y = o.y && o.y[j - 1], from = V.dates[V.ref[j]], r1 = function (x) { return Math.round(x * 10) / 10; };
+    if (!y) return Math.abs(d) < W.min + 0.005 ? [] : null;
+    var x = y.slice(0, 5).map(function (c) { return c / 100; }), L = [], pf = y[5] ? String(y[5]).split(' ') : null, gf = y[6] ? String(y[6]).split(' ') : null, m0 = o.m[j], m1 = o.m[0];
+    // a rookie's own NHL games move his projection and his prospect numbers: one reason, not two
+    if (/^NHL\|/.test(y[7] || '') && x[0] * x[3] > 0) { var k = pf ? 0 : 3; x[k] = x[0] + x[3]; x[3 - k] = 0; }
+    if (x[0]) L.push({ v: x[0], t: pf ? prodWords(pf[0], x[0] > 0) : (x[0] > 0 ? 'a higher' : 'a lower') + ' projection', f: pf ? prodFact(pf) : '' });
+    if (x[1]) { var g = gf ? gamesWords(p, gf, x[1] > 0, from) : [(x[1] > 0 ? 'more' : 'fewer') + ' games expected', '']; L.push({ v: x[1], t: g[0], f: g[1] }); }
+    if (x[2]) L.push({ v: x[2], t: dealPart(m0, m1), f: '' });
+    if (x[3]) { var r = recordWords(y[7], x[3] > 0); L.push({ v: x[3], t: r[0], f: r[1] }); }
+    if (x[4]) L.push({ v: x[4], t: 'less of the season left', f: '' });
+    var rest = d - DP.E.sum(x); if (rest) L.push({ v: rest, t: 'the rest of the league', f: '' });
+    L.sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); });
+    var top = L.filter(function (q, i) { return !i || (i < (max || 9) && Math.abs(q.v) >= Math.max(W.min - 0.005, 0.1 * Math.abs(d))); });
+    top.forEach(function (q) { q.v = r1(q.v); });
+    var left = r1(r1(d) - DP.E.sum(top.map(function (q) { return q.v; })));
+    if (Math.abs(left) > 0.15) top.push({ v: left, t: 'other things', f: '' });   // 0.1 is the rounding
+    return top;
+  };
+  function dealWords(m0, m1) {
+    if (!m0 || !m1) return '';
+    if (m0[1] !== m1[1]) return !m0[1] ? 'picked up by ' + U.teamName(m1[1]) : !m1[1] ? 'dropped by ' + U.teamName(m0[1]) : 'moved ' + U.teamName(m0[1]) + ' → ' + U.teamName(m1[1]);
+    return m0[2] !== m1[2] ? 'contract ' + (m0[2] || '–') + ' → ' + (m1[2] || '–') : '';
+  }
+  function dealPart(m0, m1) {
+    var w = dealWords(m0, m1), c = function (x) { return x ? x.replace(/ ([\d.]+)$/, ' $$$1M') : 'none'; };
+    return /^(picked|dropped)/.test(w) ? 'being ' + w : m0 && m1 && m0[2] !== m1[2] ? 'a new contract (' + c(m0[2]) + ' → ' + c(m1[2]) + ')' : 'his contract';
+  }
+  // one line: "+2.4 from more points (7 points in 3 games, 0.9 a game before), -0.3 from less of the season left" ("+2.4 more
+  // points" would read as 2.4 points). facts: how many of the parts carry their numbers (default all)
+  DP.whyText = function (parts, facts) {
+    return parts.map(function (q, i) { return U.sgn(q.v, 1) + ' from ' + q.t + (q.f && i < (facts === undefined ? 9 : facts) ? ' (' + q.f + ')' : ''); }).join(', ');
+  };
+  // a whole sentence: "Up 3.1 in 7 days: +2.4 from more points (...), ..."; '' when no reasons are on file for the window
+  DP.whyLine = function (id, j, max, facts) {
+    var q = DP.whyParts(id, j, max), V = DP.values; if (!q) return '';
+    var w = j === V.ref.length - 1 ? 'since ' + day(V.dates[V.ref[j]]).replace(/,.*/, '') : 'in ' + DP.valueWin(j);
+    if (!q.length) return 'No real change ' + w;
+    var d = DP.valueNow(id) - V.p[id].v[V.ref[j]];
+    return (d > 0 ? 'Up ' : 'Down ') + U.fmt(Math.abs(d), 1) + ' ' + w + ': ' + DP.whyText(q, facts);
+  };
+  // one line for the quick view: the week, or the month when nothing happened this week
+  DP.whyBrief = function (id) { var wk = DP.whyParts(id, 2); return wk ? DP.whyLine(id, wk.length ? 2 : 3, 2, 0) : ''; };
+  // its place in the panel: the words when the value history is loaded, else two lines kept free until it is, so nothing
+  // under it moves
+  DP.whySlot = function (id) {
+    var V = DP.values, t = V ? DP.whyBrief(id) : ''; if (V && !t) return '';
+    return '<p class="small qv-why' + (V ? '' : ' wait') + '" data-whyl="' + esc(id) + '">' + esc(t) + '</p>';
+  };
+  DP.fillWhy = function (root) {
+    var b = root && U.qs('.qv-why.wait', root); if (!b) return;
+    DP.loadValues(function (V) { var t = V ? DP.whyBrief(b.dataset.whyl) : ''; if (t) b.textContent = t; else b.remove(); });   // (no reasons on file: no gap either)
+  };
+  // <button data-whyb="ID">why</button>: opens and closes the week's reasons right after itself (Trade Machine)
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-whyb]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var open = b.getAttribute('aria-expanded') !== 'true', x = b.nextElementSibling;
+    b.setAttribute('aria-expanded', String(open)); if (x) { x.hidden = !open; if (open && !x.textContent) x.textContent = DP.whyLine(b.dataset.whyb, 2, 3); }
+  }, true);
+  // value change of one player over a window, with what changed: the parts of the change where they are on file (whyParts),
+  // else owner, contract, this-season projection and injury
   DP.moverRow = function (id, j) {
     var V = DP.values, o = V && V.p[id], E = DP.E; if (!o) return null;
     var i0 = V.ref[j], n = V.dates.length - 1, v0 = o.v[i0], v1 = DP.valueNow(id); if (i0 === n) v0 = v1;
     if (v0 === null || v1 === null || v0 === undefined || v1 === undefined) return null;
-    var m0 = o.m[j], m1 = o.m[0], p = E.byId[id], why = [];
-    if (m0 && m1) {
-      if (m0[1] !== m1[1]) why.push(!m0[1] ? 'picked up by ' + U.teamName(m1[1]) : !m1[1] ? 'dropped by ' + U.teamName(m0[1]) : 'moved ' + U.teamName(m0[1]) + ' → ' + U.teamName(m1[1]));
-      if (m0[2] !== m1[2] && m0[1] === m1[1]) why.push('contract ' + (m0[2] || '–') + ' → ' + (m1[2] || '–'));
-      if (Math.abs(m1[0] - m0[0]) >= 0.3) why.push(DP.sy(0) + ' projection ' + U.sgn(m1[0] - m0[0], 1) + ' WAR');
+    var m0 = o.m[j], m1 = o.m[0], p = E.byId[id], why = [], parts = DP.whyParts(id, j, 3), deal = dealWords(m0, m1), nt = o.y && o.y[j - 1] && o.y[j - 1][8];
+    if (parts) {
+      why.push(parts.length ? DP.whyText(parts, 1) : 'no real change');
+      if (deal && !parts.some(function (q) { return q.t.indexOf(deal) >= 0; })) why.push(deal);
+      if (nt && p) why.push('now with ' + p.t + ' (was ' + nt + ')');
+    } else {
+      if (deal) why.push(deal);
+      if (m0 && m1 && Math.abs(m1[0] - m0[0]) >= 0.3) why.push(DP.sy(0) + ' projection ' + U.sgn(m1[0] - m0[0], 1) + ' WAR');
+      if (p && p.inj && /OUT|IR/i.test(p.inj[0])) why.push('on the injury report (' + p.inj[0] + ')');
     }
-    if (p && p.inj && /OUT|IR/i.test(p.inj[0])) why.push('on the injury report (' + p.inj[0] + ')');
-    return { id: id, p: p, v0: v0, v1: v1, d: v1 - v0, pct: v0 > 0.5 ? v1 / v0 - 1 : null, why: why, own0: m0 && m0[1], own1: m1 && m1[1] };
+    return { id: id, p: p, v0: v0, v1: v1, d: v1 - v0, pct: v0 > 0.5 ? v1 / v0 - 1 : null, why: why, parts: parts, own0: m0 && m0[1], own1: m1 && m1[1] };
   };
   DP.teamValueMoves = function (j) {
     var V = DP.values, E = DP.E, i0 = V.ref[j], n = V.dates.length - 1, out = {};
@@ -137,8 +258,12 @@
       DP.loadValues(function (V) {
         var o = V && V.p[id]; if (!o) return;
         var n = V.dates.length - 1, now = o.v[n], at = function (j) { var x = o.v[V.ref[j]]; return x === null || x === undefined ? null : now - x; };
-        var bits = [[2, DP.valueWin(2)], [3, DP.valueWin(3)], [4, 'since ' + day(V.dates[0]).replace(/,.*/, '')]].map(function (b) { var d = at(b[0]); return d === null ? '' : esc(b[1]) + ' ' + ui.delta(d, 1); }).filter(Boolean);
+        // why, for the week, the month and the season, each where he really moved; the plain change for the others
+        var why = [2, 3, 4].map(function (j) { var q = DP.whyParts(id, j); return q && q.length ? DP.whyLine(id, j, 5) : ''; });
+        var bits = [[2, DP.valueWin(2)], [3, DP.valueWin(3)], [4, 'since ' + day(V.dates[0]).replace(/,.*/, '')]].map(function (b) { if (why[b[0] - 2]) return ''; var d = at(b[0]); return d === null ? '' : esc(b[1]) + ' ' + ui.delta(d, 1); }).filter(Boolean);
         parts.v = '<div class="pct-row"><span class="pct-k">' + ui.icon('up') + ' Value</span><b class="num">' + U.fmt(now, 1) + '</b> ' + spark(o.v, 96, 20) + ' <span class="small">' + bits.join(' · ') + '</span> <a class="small" href="#/movers">Market Movers</a></div>';
+        why = why.filter(function (t, i) { return t && why.indexOf(t) === i; });
+        if (why.length) parts.v += '<ul class="pct-why small">' + why.map(function (t) { var k = t.indexOf(': '); return '<li><b>' + esc(t.slice(0, k + 1)) + '</b>' + esc(t.slice(k + 1)) + '</li>'; }).join('') + '</ul>';
         show();
       });
       DP.loadDepthLog(function (L) {
@@ -154,6 +279,7 @@
     var lab = function (x) { return x || (e.k === 'line' ? 'out' : e.k === 'pp' ? 'no PP' : '–'); };
     return '<span class="lchip ' + (e.up ? 'up' : 'dn') + '">' + esc(lab(e.from)) + ' → <b>' + esc(lab(e.to)) + '</b></span>';
   }
+  var WHY_BIG = 1;   // a change this big in a week gets its "why" next to the player in a trade
   // fills <span data-vt="ID"> with the player's 30-day value change (Trade Machine): rising / falling flagged at 15%
   DP.fillValueTrends = function (root) {
     if (!root || !U.qs('[data-vt]', root)) return;
@@ -165,6 +291,9 @@
         var d = o.v[n] - o.v[j], pct = Math.abs(o.v[j]) > 1 ? d / Math.abs(o.v[j]) : null;
         if (Math.abs(d) < 0.1) { b.innerHTML = '· <span class="faint">steady over ' + DP.valueWin(3) + '</span>'; return; }
         b.innerHTML = '· <span class="' + (d > 0 ? 'good' : 'bad') + '" title="Dynasty value ' + U.fmt(o.v[j], 1) + ' → ' + U.fmt(o.v[n], 1) + ' over ' + DP.valueWin(3) + ' (Market Movers)">' + DP.valueWin(3, 1) + ' ' + U.sgn(d, 1) + (pct !== null && Math.abs(pct) >= 0.15 ? (d > 0 ? ' rising' : ' falling') : '') + '</span>';
+        // a big move this week: its reasons, one tap away
+        var w = DP.whyParts(b.dataset.vt, 2, 3), d7 = o.v[n] - o.v[V.ref[2]];
+        if (w && w.length && Math.abs(d7) >= WHY_BIG) b.innerHTML += ' · <span class="nw">' + DP.valueWin(2, 1) + ' ' + ui.delta(d7, 1) + ' <button type="button" class="linkbtn" data-whyb="' + esc(b.dataset.vt) + '" aria-expanded="false" aria-label="Why ' + esc(DP.E.byId[b.dataset.vt] ? U.poss(DP.E.byId[b.dataset.vt].n) : 'his') + ' value moved this week">why</button><span class="vt-why" hidden></span></span>';
       });
     });
   };
@@ -195,13 +324,14 @@
         });
         hh += '<div class="controls"><div class="seg" role="group">' + WIN.map(function (x) { return '<button data-w="' + x[0] + '" class="' + (x === wk ? 'on' : '') + '"' + (x[0] !== 's' && DP.valueDays(x[2]) !== +x[0] ? ' title="The nearest night on file: ' + esc(day(V.dates[V.ref[x[2]]])) + ', ' + DP.valueWin(x[2]) + ' back"' : '') + '>' + x[1] + (x[0] !== 's' && DP.valueDays(x[2]) !== +x[0] ? '<sup>*</sup>' : '') + '</button>'; }).join('') + '</div><span class="small muted">' + esc(day(from)) + ' → ' + esc(day(to)) + ' · ' + V.dates.length + ' nights on file since ' + esc(day(V.dates[0])) + '</span></div>';
         var li = function (r, i) {
-          return '<li class="' + ui.xm(i, 5) + '"><div class="fml">' + ui.pcell(r.p, { pos: 1 }) + '<div class="fmd small muted">' + U.fmt(r.v0, 1) + ' → <b>' + U.fmt(r.v1, 1) + '</b>' + (r.own1 ? ' · ' + U.teamLabel(r.own1) : ' · FA') + (r.why.length ? ' · ' + esc(r.why.join('; ')) : '') + '</div></div><span class="fmr">' + DP.valueSpark(r.id, 70, 20, V.ref[j]) + '<br><b class="' + (r.d > 0 ? 'good' : 'bad') + '">' + U.sgn(r.d, 1) + '</b></span></li>';
+          return '<li class="' + ui.xm(i, 5) + '"><div class="fml">' + ui.pcell(r.p, { pos: 1 }) + '<div class="fmd small muted">' + U.fmt(r.v0, 1) + ' → <b>' + U.fmt(r.v1, 1) + '</b>' + (r.own1 ? ' · ' + U.teamLabel(r.own1) : ' · FA') + (r.why.length && !r.parts ? ' · ' + esc(r.why.join('; ')) : '') + '</div>' + (r.parts ? '<div class="fmd small">' + esc(r.why.join('; ')) + '</div>' : '') + '</div><span class="fmr">' + DP.valueSpark(r.id, 70, 20, V.ref[j]) + '<br><b class="' + (r.d > 0 ? 'good' : 'bad') + '">' + U.sgn(r.d, 1) + '</b></span></li>';
         };
         var up = rows.filter(function (r) { return r.d > 0.05; }).sort(function (a, b) { return b.d - a.d; });
         var dn = rows.filter(function (r) { return r.d < -0.05; }).sort(function (a, b) { return a.d - b.d; });
         hh += '<div class="grid g2"><div class="card"><h2>Risers</h2><div class="hint">Biggest gains in dynasty value. The line is the whole season; the colored end is the days picked above.</div><ul class="list-plain fmlist">' + up.slice(0, 12).map(li).join('') + '</ul>' + ui.xmore(Math.min(12, up.length), 5) + '</div>' +
           '<div class="card"><h2>Fallers</h2><div class="hint">Biggest drops.</div><ul class="list-plain fmlist">' + dn.slice(0, 12).map(li).join('') + '</ul>' + ui.xmore(Math.min(12, dn.length), 5) + '</div></div>';
         if (V.teams) hh += '<div class="u-mt card"><h2>Team value through the season</h2><div class="hint">Each team\'s total dynasty value on every night on file (every player it owned that night, scored with today\'s model). Point at or tap a line to pick a team out' + (me ? '; yours is the thick one' : '') + '.</div>' + DP.teamValueChart(me) + '</div>';
+        if (V.why && V.why.j.indexOf(j) >= 0) hh += '<details class="fine u-mt"><summary>How the reasons are worked out</summary><p class="small">His own numbers from ' + esc(day(from)) + ' go back into tonight\'s model one kind at a time: what he does per game, how many games he plays, his contract, what a prospect did in every league, and how much of this season is left to play. What that doesn\'t explain is the rest of the league: replacement players, prices and everyone else\'s numbers moved. The parts add up to the change. Numbers in brackets are his own, from the NHL and league stats of the two nights, or the site\'s projection where it says so. Under ' + V.why.min + ' is called no real change.</p></details>';
         hh += '<div class="u-mt card flush"><h2>Everyone</h2><div id="mv-t" class="u-pad u-padb"></div></div>';
         box.innerHTML = hh;
         U.qsa('[data-w]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('movers', null, { w: b.dataset.w === '7' ? undefined : b.dataset.w }); }); });
@@ -215,9 +345,9 @@
             { k: 'own', l: 'Owner', v: function (r) { return r.own1 || 'zz'; }, f: function (r) { return r.own1 ? U.teamLabel(r.own1) : '<span class="muted">FA</span>'; }, asc: true },
             { k: 'v1', l: 'Value', cls: 'num', v: function (r) { return r.v1; }, f: function (r) { return U.fmt(r.v1, 1); } },
             { k: 'd', l: 'Change', cls: 'num', v: function (r) { return r.d; }, f: function (r) { return '<b>' + ui.delta(r.d, 1) + '</b>'; } },
-            { k: 'pct', l: '%', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.pct === null ? '–' : ui.delta(r.pct * 100, 0); } },
+            { k: 'pct', l: '%', title: 'The change in percent', cls: 'num', v: function (r) { return r.pct; }, f: function (r) { return r.pct === null ? '–' : ui.delta(r.pct * 100, 0); } },
             { k: 'trend', l: 'Trend', v: null, f: function (r) { return DP.valueSpark(r.id, 0, 0, DP.values.ref[j]); } },
-            { k: 'why', l: 'What changed', v: null, f: function (r) { return '<span class="small">' + esc(r.why.join('; ')) + '</span>'; } }
+            { k: 'why', l: 'What changed', cls: 'cw-l', v: null, f: function (r) { return '<span class="small' + (r.parts && !r.parts.length && r.why.length === 1 ? ' faint' : '') + '">' + esc(r.why.join('; ')) + '</span>'; } }
           ]
         });
       });

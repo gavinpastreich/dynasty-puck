@@ -119,7 +119,7 @@
     return ros.filter(function (p) { return p.G && p.fs === 'A' && p.nt26 && (DP.nhl.sched[p.nt26] || []).some(function (r) { return r[0] === d; }); }).map(function (p) {
       var h = V.sg[p.nt26], e = h && h.length ? h[h.length - 1] : null, own = e && e[3] !== null && e[3] !== undefined && String(e[3]) === String(p.nhl);
       if (e && e[2] === 'C' && own) return '';
-      var at = lock.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
+      var at = U.leagueTime(lock);
       return '<b>' + esc(p.n) + '</b> ' + (e && e[2] === 'C' ? 'is not starting tonight (' + esc(e[1]) + ' is confirmed)' : 'isn\'t confirmed to start tonight') + ': lineups lock at ' + at + '.';
     }).filter(Boolean);
   }
@@ -160,9 +160,9 @@
     if (!c) { if (tries > 0) setTimeout(function () { show(sec, tries - 1); }, 60); return; }
     if (c.dataset.tv && c.classList.contains('tv-off')) { var b = U.qs('[data-tview="' + c.dataset.tv.split(' ')[0] + '"]'); if (b) b.click(); }
     if (DP.unfold) DP.unfold(c);
-    var h = U.qs('h2', c), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var h = U.qs('h2', c);
     var top = c.getBoundingClientRect().top + window.scrollY - (((U.qs('.top') || {}).offsetHeight) || 50) - 10;
-    window.scrollTo({ top: top, behavior: calm || tries < 0 ? 'auto' : 'smooth' });
+    window.scrollTo({ top: top, behavior: tries < 0 ? 'auto' : U.glide() });
     if (h) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
   }
   document.addEventListener('click', function (e) {

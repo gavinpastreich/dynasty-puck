@@ -123,7 +123,7 @@
         s.caps = v.slice();
       }
       else if (k === 'nomMode') { if (v !== 'tokens' && v !== 'turns') return { err: 'Nominations are by tokens or turns' }; s.nomMode = v; }
-      else if (k === 'tokenTo') { if (v !== 'nominator' && v !== 'winner') return { err: 'A closed lot gives its nomination back to the nominator or the winner' }; s.tokenTo = v; }
+      else if (k === 'tokenTo') { if (v !== 'nominator' && v !== 'winner') return { err: 'A sold player\'s nomination goes back to whoever put him up or whoever won him' }; s.tokenTo = v; }
       else if (k === 'startAt') { if (!(v === 0 || intIn(v, 1e12, 1e13))) return { err: 'Start time is not a time' }; s.startAt = v; }
       else if (k === 'sleep') {
         if (!v || typeof v !== 'object') return { err: 'Overnight pause settings are missing' };
@@ -371,7 +371,7 @@
     if (!isInt(y) || y < -1 || y > 8) return 'Keep ' + c.n + ' for 1 to 8 years, or let him go (0)';
     if (y === -1 && c.kind !== 'grad') return c.n + ' isn\'t a prospect: keep him or let him go';
     if (y > 0 && !(isInt(a) && a >= 0 && a <= 1e6)) return 'Type ' + c.n + '\'s salary for ' + y + ' year' + (y === 1 ? '' : 's') + ': the rules have no price for that';
-    if (openLotOfPid(S, c.id)) return c.n + ' is up for bids: take the lot down first';
+    if (openLotOfPid(S, c.id)) return c.n + ' is up for bids: take him down first';
     if (soldOf(S, c.id)) return c.n + ' is already sold: give the sale back first';
     return '';
   }
@@ -584,7 +584,7 @@
     var pid = String(a.pid), p = S.pool[pid], T = teamOf(S, a.team), amt = money(a.amt);
     if (!p) return 'That player isn\'t in the pool';
     if (!T) return 'Pick a team';
-    if (openLotOfPid(S, pid)) return p.n + ' is up for bids: take the lot down first';
+    if (openLotOfPid(S, pid)) return p.n + ' is up for bids: take him down first';
     if (soldOf(S, pid)) return p.n + ' is already sold';
     if (!isInt(amt) || amt < 0) return 'Type a price in $M';
     if (!a.force && amt > A.capFor(S, T.t, pid)) return 'That is over ' + T.name + '\'s max bid (' + A.fmtM(A.capFor(S, T.t, pid)) + '). Tick "over the limit" to do it anyway';
@@ -789,7 +789,7 @@
   // settings in words, for the history and the commissioner's prompts ("overnight pause 12:00 AM to 8:00 AM → off")
   var SET_NAME = { name: 'name', firstSeason: 'first contract season', minBid: 'minimum bid', step: 'bid step', openSecs: 'clock for a new player',
     extSecs: 'time after a new high bid', extMode: 'a new high bid', extMax: 'the most a clock can be pushed up to', sleep: 'overnight pause', sleepBids: 'bids overnight', nomMode: 'nominations', nomPerTeam: 'nominations per team',
-    tokenTo: 'a closed lot\'s nomination goes to', maxLots: 'most players up at once', nomSecs: 'time to nominate', reserve: 'keep the minimum for open spots',
+    tokenTo: 'a sold player\'s nomination goes to', maxLots: 'most players up at once', nomSecs: 'time to nominate', reserve: 'keep the minimum for open spots',
     htdPct: 'hometown discount', minSalary: 'lowest salary after the discount', wonRfa: 'RFA rights when an auction deal ends under 27', bands: 'contract years by bid', startAt: 'opening time', stepTiers: 'bigger steps',
     unit: 'bid unit', maxBid: 'top bid', lockRules: 'locked rules', test: 'test auction', bots: 'the computer plays the teams nobody has signed in to', caps: 'caps', futureCap: 'a later season over the cap',
     callsWho: 'contract calls made by', callsBy: 'contract calls close', callsDef: 'a contract call not made' };
@@ -870,7 +870,7 @@
       var sh = A.futureShort(S, t, pid, ci.cap + (S.settings.unit || 1))[0];
       return sh ? ' (a bigger bid runs into ' + sh.season + ', where the cap room left is ' + A.fmtM(Math.max(0, sh.room)) + ')' : ' (later seasons\' cap)';
     }
-    if (r.spotsLeft < 1) return ' (no open roster spots left, counting the lots it leads)';
+    if (r.spotsLeft < 1) return ' (no open roster spots left, counting the players it leads)';
     return S.settings.reserve && r.spotsLeft > 1 ? ' (its money left, ' + A.fmtM(r.money) + ', keeps ' + A.fmtM(S.settings.minBid) + ' for each of its ' + (r.spotsLeft - 1) + ' other open spot' + (r.spotsLeft === 2 ? '' : 's') + ')' : ' (its money left is ' + A.fmtM(r.money) + ')';
   }
   function doBid(S, at, t, L, amt, mx, g, cm) {
@@ -919,7 +919,7 @@
     if (MGR[a.type] && a.type !== 'chat' && !teamOf(S, t)) return { ok: false, err: 'Sign in as a team to do that' };
     if (!MGR[a.type] && !cm) return { ok: false, err: 'Only the commissioner can do that' };
     if (a.type === 'chat' && !cm && !teamOf(S, t)) return { ok: false, err: 'Sign in as a team to do that' };
-    if ([a.pid, a.lot, a.team].some(badId) || [a.items, a.picks].some(function (l) { return Array.isArray(l) && l.some(function (x) { return x && badId(x.pid); }); })) return { ok: false, err: 'That isn\'t a player, lot or team in this auction' };
+    if ([a.pid, a.lot, a.team].some(badId) || [a.items, a.picks].some(function (l) { return Array.isArray(l) && l.some(function (x) { return x && badId(x.pid); }); })) return { ok: false, err: 'That isn\'t a player or team in this auction' };
     var seq0 = S.seq, r = act(S, at, t, cm, a);
     if (r) return { ok: false, err: r };
     // a max bid that didn't bid, or a change to a team's own queue, is that team's business: the version everybody sees
@@ -938,7 +938,7 @@
       case 'bid':
         L = lotOf(S, String(a.lot)); if (!L) return 'The bidding on him has closed';
         why = open(S, at, false); if (why) return why;
-        if (L.ends <= at) return 'Time is up on this lot';
+        if (L.ends <= at) return 'Time is up on this player';
         amt = money(a.amt); mx = a.max == null ? null : money(a.max);
         why = bidCheck(S, t, L, amt, mx); if (why) return why;
         g = ++S.ng; doBid(S, at, t, L, amt, mx, g, false); sealGroup(S, g); return '';
@@ -951,7 +951,7 @@
         L = openLotOfPid(S, pid);
         if (L) {
           why = open(S, at, false); if (why) return why;
-          if (L.ends <= at) return 'Time is up on this lot';
+          if (L.ends <= at) return 'Time is up on this player';
           if (L.by === t) { if (amt && amt < L.bid) return 'You lead at ' + A.fmtM(L.bid) + ': a max can\'t be under that'; if (!amt) amt = 0; }
           else if (amt && amt < A.nextBid(S, L)) return 'To count, a max has to be at least ' + A.fmtM(A.nextBid(S, L)) + ' (the bid plus a step)';
         } else if (amt && amt < set.minBid) return 'A max is at least the minimum bid, ' + A.fmtM(set.minBid);
@@ -1116,7 +1116,7 @@
       case 'cm.end':
         if (S.status === 'done') return 'The auction is already over';
         if (S.status === 'setup') return 'The auction hasn\'t started yet';
-        if (S.lots.length) return 'Close or take down the ' + S.lots.length + ' open lot' + (S.lots.length === 1 ? '' : 's') + ' first';
+        if (S.lots.length) return (S.lots.length === 1 ? 'One player is' : S.lots.length + ' players are') + ' still up: sell or take ' + (S.lots.length === 1 ? 'him' : 'them') + ' down first';
         S.status = 'done'; S.turn = null; S.paused = null; delete S.dry; logE(S, at, { k: 'end', cm: 1 }); return '';
       case 'cm.reopenAuction':
         if (S.status !== 'done') return 'The auction isn\'t over';
@@ -1124,9 +1124,9 @@
         if (set.nomMode === 'turns') nextTurn(S, at, S.lastT ? S.order.indexOf(S.lastT) : -1);
         return '';
       case 'cm.undo': {
-        L = lotOf(S, String(a.lot)); if (!L) return 'That lot is closed: give the sale back instead';
+        L = lotOf(S, String(a.lot)); if (!L) return 'He is sold: give the sale back instead';
         var u = L._u && L._u[L._u.length - 1];
-        if (!u) return 'Nothing to undo on this lot (its opening bid is undone by taking the lot down)';
+        if (!u) return 'Nothing to undo on him (his opening bid is undone by taking him down)';
         var keep = { bid: L.bid, by: L.by, ends: L.ends, n: L.n, leadAt: L.leadAt, mx: S.maxes };
         S.maxes = {}; S.teams.forEach(function (x) { S.maxes[x.t] = Object.assign({}, keep.mx[x.t]); });   // (a refused undo puts the very same ones back)
         L.bid = u.bid; L.by = u.by; L.ends = u.ends; L.n = u.n; L.leadAt = u.leadAt;
@@ -1141,8 +1141,8 @@
         if (back.spotsLeft < 0 || (back.money < 0 && tmB.budget >= 0) || futOver || resv) {
           L.bid = keep.bid; L.by = keep.by; L.ends = keep.ends; L.n = keep.n; L.leadAt = keep.leadAt;
           S.maxes = keep.mx;
-          if (resv && !futOver) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', with ' + A.fmtM(back.money) + ' left for its ' + back.spotsLeft + ' other open spot' + (back.spotsLeft === 1 ? '' : 's') + ' (' + A.fmtM(set.minBid) + ' is kept for each) after what it has spent since. Take the lot down, or bid for a team, instead';
-          return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' has used that ' + (back.spotsLeft < 0 ? 'roster spot' : futOver && back.money >= 0 ? 'later seasons\' cap room' : 'money') + ' on other players since. Take the lot down, or bid for a team, instead';
+          if (resv && !futOver) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', with ' + A.fmtM(back.money) + ' left for its ' + back.spotsLeft + ' other open spot' + (back.spotsLeft === 1 ? '' : 's') + ' (' + A.fmtM(set.minBid) + ' is kept for each) after what it has spent since. Take him down, or bid for a team, instead';
+          return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' has used that ' + (back.spotsLeft < 0 ? 'roster spot' : futOver && back.money >= 0 ? 'later seasons\' cap room' : 'money') + ' on other players since. Take him down, or bid for a team, instead';
         }
         L._u.pop();
         var us = []; S.log.forEach(function (e) { if (e.g === u.g && e.l === L.id && !e.u) { e.u = 1; us.push(e.s); } });
@@ -1154,7 +1154,7 @@
         return '';
       }
       case 'cm.void':
-        L = lotOf(S, String(a.lot)); if (!L) return 'That lot is closed';
+        L = lotOf(S, String(a.lot)); if (!L) return 'He isn\'t up for bids any more';
         S.lots.splice(S.lots.indexOf(L), 1);
         S.done.push({ id: L.id, pid: L.pid, nomBy: L.nomBy, at: L.at, by: null, bid: L.bid, pay: 0, term: 0, void: 1, ret: 1, soldAt: at });
         if (set.nomMode === 'tokens' && !L.noTok && teamOf(S, L.nomBy)) giveTok(S, L.nomBy);
@@ -1222,7 +1222,7 @@
         if (a.name != null && (!str(a.name, 60) || !a.name.trim())) return 'A team name is 1-60 characters';
         if (a.budget != null) {
           if (!intIn(a.budget, -1e6, 1e6)) return 'Budget must be in $M';
-          if (a.budget < used && !a.force) return T.name + ' has ' + A.fmtM(used) + ' in players won and lots it leads: a budget under that needs "anyway" ticked (or take back a sale or a bid first)';
+          if (a.budget < used && !a.force) return T.name + ' has ' + A.fmtM(used) + ' in players won and players it leads: a budget under that needs "anyway" ticked (or take back a sale or a bid first)';
         }
         if (a.cap != null) {
           var cc = cleanCap(Object.assign({}, T.cap || {}, a.cap)); if (cc.err) return cc.err;
@@ -1230,7 +1230,7 @@
           var before = T.cap ? JSON.stringify([T.cap.com, T.cap.adj]) : '', nb = S.settings.caps.length ? S.settings.caps[0] + (cc.cap.adj[0] || 0) - (cc.cap.com[0] || 0) : T.budget;
           if (before !== JSON.stringify([cc.cap.com, cc.cap.adj])) {
             var ru = A.room(S, T.t);
-            if (nb < ru.paid + ru.lead && !a.force) return T.name + ' has ' + A.fmtM(ru.paid + ru.lead) + ' in players won and lots it leads: a cap sheet that leaves less needs "anyway" ticked';
+            if (nb < ru.paid + ru.lead && !a.force) return T.name + ' has ' + A.fmtM(ru.paid + ru.lead) + ' in players won and players it leads: a cap sheet that leaves less needs "anyway" ticked';
             if (set.futureCap === 'block' && !a.force) {
               // over a later season, or further over it than now
               var oc = T.cap, rk = function (k) { var q = A.seasonRoom(S, T.t, k); return q == null ? 0 : q; }, was = set.caps.map(function (c, k) { return rk(k); }); T.cap = cc.cap;
@@ -1259,7 +1259,7 @@
         return '';
       }
       case 'cm.clock': {
-        L = lotOf(S, String(a.lot)); if (!L) return 'That lot is closed';
+        L = lotOf(S, String(a.lot)); if (!L) return 'He isn\'t up for bids any more';
         var secs = money(a.secs); if (!intIn(secs, 0, 30 * 86400)) return 'Time left is 0 to 30 days, in seconds';
         setLeft(S, L, at, secs * 1000);
         logE(S, at, { k: 'clock', cm: 1, l: L.id, p: L.pid, x: secs + ' s left' });
@@ -1283,7 +1283,7 @@
         if (set.nomMode !== 'turns') return 'Turns are for turn-by-turn nominations';
         var i = S.order.indexOf(a.team); if (i < 0) return 'No such team';
         if (S.status !== 'live') return S.status === 'done' ? 'The auction is over' : 'The auction hasn\'t started: the first team in the order goes first';
-        if (!canTurn(S, a.team)) return nameOf(S, a.team) + ' can\'t nominate: ' + (A.room(S, a.team).spotsLeft < 1 ? 'no open roster spots left (counting the lots it leads)' : 'not enough cap space left to open a bid at the minimum');
+        if (!canTurn(S, a.team)) return nameOf(S, a.team) + ' can\'t nominate: ' + (A.room(S, a.team).spotsLeft < 1 ? 'no open roster spots left (counting the players it leads)' : 'not enough cap space left to open a bid at the minimum');
         S.turn = { i: i, ends: 0 }; S.lastT = a.team; delete S.idle; armTurn(S, at); logE(S, at, { k: 'turn', cm: 1, t: a.team }); return '';
       }
       case 'cm.order': {
@@ -1294,10 +1294,10 @@
         logE(S, at, { k: 'order', cm: 1, x: o.join(' › ') }); return '';
       }
       case 'cm.bid':
-        L = lotOf(S, String(a.lot)); if (!L) return 'That lot is closed';
+        L = lotOf(S, String(a.lot)); if (!L) return 'He isn\'t up for bids any more';
         if (!teamOf(S, a.team)) return 'Pick a team';
         why = open(S, at, true); if (why) return why;
-        if (L.ends <= at) return 'Time is up on this lot';
+        if (L.ends <= at) return 'Time is up on this player';
         amt = money(a.amt); why = bidCheck(S, a.team, L, amt, null); if (why) return why;
         g = ++S.ng; doBid(S, at, a.team, L, amt, null, g, true); sealGroup(S, g); return '';
       case 'cm.nominate':
@@ -1319,7 +1319,7 @@
         }
         var pp = S.pool[String(a.pid)]; if (!pp) return 'That player isn\'t in the pool';
         if (a.remove) {
-          if (openLotOfPid(S, pp.id)) return pp.n + ' is up for bids: take the lot down first';
+          if (openLotOfPid(S, pp.id)) return pp.n + ' is up for bids: take him down first';
           if (soldOf(S, pp.id)) return pp.n + ' is sold: give the sale back first';
           if (pp.out) return pp.n + ' is already out';
           pp.out = 1; S.pv++; S.teams.forEach(function (x) { delete S.maxes[x.t][pp.id]; });
@@ -1571,6 +1571,7 @@
     return rows;
   };
   var plain = function (x) { return String(x || '').replace(/[øØ]/g, 'o').replace(/[łŁ]/g, 'l').replace(/[đĐ]/g, 'd').replace(/[æÆ]/g, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  A.plain = plain;
   // a paste as rows of cells. Google Sheets and Excel put quotes round a cell that has a line break, a tab or a quote in it
   // ("" for a quote): its line break doesn't end the row
   function pasteRows(text) {
@@ -1725,7 +1726,7 @@
     return out;
   };
   A.historyCsv = function (S) {
-    var rows = [['#', 'Time (UTC)', 'What', 'Team', 'Player', 'Lot', 'Amount ($M)', 'Undone', 'By the commissioner', 'Note']];
+    var rows = [['#', 'Time (UTC)', 'What', 'Team', 'Player', 'Listing', 'Amount ($M)', 'Undone', 'By the commissioner', 'Note']];
     S.log.forEach(function (e) {
       if (e.k === 'chat') return;
       var p = e.p && S.pool[e.p];

@@ -63,7 +63,7 @@ let srv = null;
   await go(cm, 'auction-admin', '[data-cm=start]'); await cm.click('[data-cm=start]'); await until(a, () => DP.AU.v.status === 'live');
 
   const others = st.pool.filter((p) => p.id !== H.id && p.htd !== T1 && p.v >= 150 && p.v <= 700), P = others[0], Q = others[1], R = others[2], W = others[3];
-  await go(a, 'auction-room?s=nom', '#aur-nom [data-nom]'); await tryShot(a, '#aur-nom', 'nominate', 326);
+  await go(a, 'auction-room?s=nom', '#aur-nom [data-nom]'); await tryShot(a, '#aur-nom', 'nominate', 310);
   await act(b, { type: 'nominate', pid: H.id, amt: 100 }); await act(a, { type: 'nominate', pid: P.id, amt: 100 }); await act(b, { type: 'nominate', pid: Q.id, amt: 150 });
   await until(a, () => DP.AU.v.lots.length >= 3);
   const lot = (pg, n) => pg.locator('.aur-lot', { hasText: n }).first();
@@ -71,11 +71,13 @@ let srv = null;
   await tryShot(a, '#aur-bar .aur-me', 'bar', 260);
   // a bid over what the team can afford: the room says why
   const most = await a.evaluate((t) => DP.AU.v.teams.find((x) => x.t === t).maxNow, T1);
-  await lot(a, Q.n).locator('[data-bidm]').click(); await a.fill('#aur-bma', String((most + 500) / 100)); await a.waitForTimeout(300); await tryShot(a, '#modal-body', 'refused', 322);
+  await lot(a, Q.n).locator('[data-bidm]').click(); await a.fill('#aur-bma', String((most + 500) / 100)); await a.waitForTimeout(300); await tryShot(a, '#modal-body', 'refused', 312);
   await a.evaluate(() => DP.ui.closeModal()); await a.waitForTimeout(400);
   // a max at HQ's estimate, then a rival's bid it answers
   await act(a, { type: 'max', pid: H.id, amt: Math.max(400, Math.round(H.v / 10) * 10) }); await until(a, (id) => DP.AU.v.my.maxes[id], H.id); await act(b, { type: 'bid', lot: await b.evaluate((id) => DP.AU.v.lots.find((l) => l.pid === id).id, H.id), amt: 200 }); await a.waitForTimeout(500);
-  await tryShot(a, lot(a, Q.n), 'lotbid', 420);   // a rival leads: the two buttons the guide talks about
+  // outbid: the two buttons the guide talks about, the first one orange
+  const lq = await b.evaluate((id) => DP.AU.v.lots.find((l) => l.pid === id).id, Q.id); await act(a, { type: 'bid', lot: lq, amt: 160 }); await act(b, { type: 'bid', lot: lq, amt: 170 }); await a.waitForTimeout(500); await a.evaluate(() => document.activeElement.blur()); await a.mouse.move(1, 1);
+  await tryShot(a, lot(a, Q.n), 'lotbid', 420);
   // my list
   await go(a, 'auction-room?s=nom', '#aur-nom [data-want]');
   for (const p of [P, R, W]) { const s = a.locator('[data-want="' + p.id + '"]').first(); if (await s.count()) { await s.evaluate((x) => x.click()); /* a phone shows one part of the room at a time: his star may be on another */ await a.waitForTimeout(250); } }

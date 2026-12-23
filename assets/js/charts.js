@@ -3,11 +3,12 @@
   'use strict';
   var DP = window.DP = window.DP || {};
   var U = DP.U, esc = U.esc;
+  var vw = U.vw || function () { return window.innerWidth || 1200; };   // (a slow connection can get an older util.js from the saved copy)
   var C = DP.C = {};
   // a chart is drawn at the width it will be shown at: on a phone its own card's width, so the 11 px labels stay 11 px
   // (a 560-wide drawing squeezed into 324 px had 6 px labels)
-  C.w = function (w) { var v = window.innerWidth || 1200; return v <= 700 ? Math.min(w, Math.max(270, v - 66)) : w; };
-  C.phone = function () { return (window.innerWidth || 1200) <= 700; };
+  C.w = function (w) { var v = vw(); return v <= 700 ? Math.min(w, Math.max(270, v - 66)) : w; };
+  C.phone = function () { return vw() <= 700; };
   C.SERIES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)'];
 
   function niceTicks(min, max, n) {
@@ -176,7 +177,7 @@
     var steps = ['var(--seq0)', 'var(--seq1)', 'var(--seq2)', 'var(--seq3)', 'var(--seq4)', 'var(--seq5)'];
     return steps[Math.round(t * (steps.length - 1))];
   };
-  C.heatInk = function (t) { var k = Math.round(U.clamp(t, 0, 1) * 5); return document.documentElement.dataset.theme === 'light' ? (k >= 4 ? '#fff' : 'var(--ink)') : (k >= 3 ? '#0d1117' : 'var(--ink)'); };
+  C.heatInk = function (t) { var k = Math.round(U.clamp(t, 0, 1) * 5); return k >= 4 ? 'var(--seqk4)' : k === 3 ? 'var(--seqk3)' : 'var(--ink)'; };
 
   // category profile: diverging bars for z-scores by category (team strengths/weaknesses)
   C.catProfile = function (z, ranks, o) {

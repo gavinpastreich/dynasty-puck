@@ -82,7 +82,7 @@
             { k: 'from', l: 'Estimate then', cls: 'num', v: function (x) { return x.d.trend.from.adj; }, f: function (x) { return U.fmt(x.d.trend.from.adj, 0) + ' <span class="faint small">' + esc(U.season(x.d.trend.from.season).slice(2)) + '</span>'; } },
             { k: 'to', ph: 1, l: 'Estimate now', cls: 'num', v: function (x) { return x.d.trend.to.adj; }, f: function (x) { return '<b>' + U.fmt(x.d.trend.to.adj, 0) + '</b> <span class="faint small">' + esc(U.season(x.d.trend.to.season).slice(2)) + '</span>'; } },
             { k: 'd', ph: 1, l: 'Gain', cls: 'num', v: function (x) { return x.d.trend.d; }, f: function (x) { return '<b class="good">+' + U.fmt(x.d.trend.d, 0) + '</b>'; }, title: 'Points per 82 games added to the age-adjusted estimate' },
-            { k: 'rel', l: '%', cls: 'num', v: function (x) { return x.d.trend.rel; }, f: function (x) { return '<span class="good">+' + Math.round(x.d.trend.rel * 100) + '%</span>'; } },
+            { k: 'rel', l: '%', title: 'The same jump in percent', cls: 'num', v: function (x) { return x.d.trend.rel; }, f: function (x) { return '<span class="good">+' + Math.round(x.d.trend.rel * 100) + '%</span>'; } },
             { k: 'dv', l: 'Dynasty', cls: 'num', v: function (x) { return x.p.DV; }, f: function (x) { return U.fmt(x.p.DV, 1); } }
           ]
         });

@@ -193,10 +193,12 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Piece | Where it stands | What it still needs | Suggestion |
 |---|---|---|---|
 | Nine-hub menu | On staging for weeks, every page tested | A look from the owner; old links keep working | Yes |
-| One look, less text, phone polish (3.1, 3.6-3.9) | On staging; a few pages left | A look from the owner; the last pages | Yes |
+| One look, less text, phone polish, faster pages (3.1, 3.6-3.9, 5.9, 5.10) | On staging, tested in Chrome's, Safari's and Firefox's engines | A look from the owner | Yes |
 | "What needs me today", quick view, jump anywhere (3.2-3.4) | On staging, tested | A look from the owner | Yes |
-| Fewer pages: 72 in the menu to 50 (section 8) | Being built on staging | The owner's yes or no per page (`docs/STAGING_REVIEW.md`, staging branch) | With the new menu |
+| Settings, undo, your own tags and notes (9.1, 9.2, 9.4, 9.7) | On staging, tested | A look from the owner | Yes |
+| Fewer pages: 72 in the menu to 50 (section 8) | On staging, tested | The owner's yes or no per page (`docs/STAGING_REVIEW.md`, staging branch) | With the new menu |
 | Playoff race (4.2) | On staging | A look from the owner | Yes |
+| Why a player's value moved (4.5) | Built and tested; shows nothing until it is live and one nightly has run | A look the morning after | With the rest |
 | World Juniors recap (4.6) | On staging, tested | **A yes before December 26**: it covers December 26 to January 5 | Yes, ahead of the rest |
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
 | Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 15 settings | Practice room only, or wait for spring |
@@ -220,6 +222,14 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - Record which contracts came off an entry-level deal: from 2029 a second re-signing needs it for the right price.
 - One click from the auction's results to next season's contract sheet, ready to load.
 - An evening through the free public address with an iPhone and an Android phone, each locked for 20 minutes.
+- If staging isn't live by mid-January, bring its fixes for deadline night and the playoffs to the live site by hand before January 29 (0e87e22, 015e122, 22eadb7).
+- A level playoff matchup goes to the higher seed on the site. That is an assumption: ask the commissioner before week 25.
+- The first nightly after staging goes live re-scores the whole value history (about 4 minutes longer, once) and then adds the reasons for each player's value (4.5). Look at it by hand.
+- The weekly win odds of all 14 teams worked out at night, like the season simulation: Power Rankings, the home page and the live page stop working them out on the phone.
+- Auction sign-in links as a QR code on the commissioner's page, for a room full of people.
+- Team names instead of short codes in the live page's win badge.
+- The top reason a value moved in My Page's Market Movers card.
+- Run the random mock auctions for ten minutes each night on GitHub (`check_auction_random.js --secs 600`).
 
 ## Not on the list, on purpose
 
@@ -229,6 +239,39 @@ any source that refuses automated reading.
 ## Progress log
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
+
+- **Dec 23, 06:45**
+  - *Live site:* a Trade History card that had been empty since November is gone; a page opened right after a player card closes stays open in Safari, whichever way
+    Safari orders it. Every button on every page pressed once more: 823 presses, no problems. The morning report is on `main`.
+  - *Staging, auction:* the last rough edges: the commissioner's sales are the last eight with a search, "Can bid up to" stands beside the team's name on a phone,
+    no more "lots" in what people read.
+  - *Staging, HQ:* copy for the group chat (9.6); arrows, arrow keys and swipes between weeks, teams and the players of a list (9.10); the one look is finished on every page
+    (3.1); nothing sticks out of a phone at the largest text. 9.9 was already there: "New on the site" on the home page, once per visitor, and the list on Data & Updates.
+  - *In progress:* tables (3.5, 9.3, 9.8), your categories (9.5), draft day (4.7). *Next:* the auction pages nobody has looked at yet (practice room, turns, the TV board in
+    light), 3.11, 4.8, weekly odds worked out at night, then the World Juniors rosters on the evening of the 23rd.
+
+- **Dec 23, 06:00**
+  - *Safari and Firefox (5.5):* every page check now passes in both engines on GitHub. Safari's found a real one: a page opened in the moment a panel closes was undone
+    by the browser. Fixed on both sites.
+  - *Nightly:* tonight's passed, with the new comparison against the sources.
+  - *Staging, auction:* the last look at every page with a full auction in it (2.13), the guides and the managers' PDF (2.14), sounds, buzz and a last-ten-seconds signal (3.10,
+    without the big-button bid view: the bid box got big buttons instead). Section 2 is finished. What is left there needs people, a real phone and a host.
+  - *Staging, HQ:* your own tags and notes on players, followed by every trade tool (9.4); one Settings page with text size, team accent and a code or link that takes your
+    setup to another device (9.1, 9.2); undo (9.7); why a player's value moved (4.5, shows once the new version is live and one nightly has run); keyboard, headings and
+    large text (5.9); pages open in about half the time on a slow phone, with a check that keeps it so (5.10).
+  - *In progress:* tables (3.5, 9.3, 9.8), the last of the one look (3.1). *Next:* 9.5, 9.6, 9.9, 9.10, 4.7, then the World Juniors rosters on the evening of the 23rd.
+
+- **Dec 23, 05:15** (a usage limit from 04:04 to 04:40; it restarted by itself)
+  - *Failed-run emails (1.2):* gone for good. A failed staging check is a red mark on the commit and a warning, never a failed run. All auction checks pass on GitHub.
+  - *Live site:* the number audit (5.1) is done: 385,000 numbers, 10 errors, all fixed on both sites; the nightly repeats the comparison. Five more fixes from the page checks
+    (names instead of accounts, tables' downloads, links to missing weeks).
+  - *Staging, auction:* My plan (4.4), the room's own questions instead of browser pop-ups, and everything merged and tested together. Checked in Safari's and Firefox's engines (5.5).
+    The Codespace setup was rehearsed in its own image.
+  - *Staging, HQ:* the page merges (8.2) are done, 72 to 50 pages, with a list of what a manager could miss; the summer path (4.3): planner, contract calls and My plan share one
+    set of figures. One command for all checks (7.1), checks on GitHub on every push (7.2).
+  - *New:* section 9, making the site your own, at the owner's word.
+  - *In progress:* auction-night sounds (3.10), the last of the one look (3.1), accessibility and a speed budget (5.9, 5.10), Settings (9.1, 9.2), tables (3.5, 9.3, 9.8).
+    *Next:* 2.13 and 2.14 on the final room, 9.4 to 9.7, 4.5, 4.7, then the World Juniors rosters on the evening of the 23rd.
 
 - **Dec 23, 03:30**
   - *Failed-run emails (1.2):* done. The auction checks passed twice in a row on GitHub, the nightly has passed since December 22.

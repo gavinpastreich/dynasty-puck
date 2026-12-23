@@ -358,7 +358,7 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   must(go(S, T0 + 4 * H + M, null, { type: 'cm.clock', lot: lotFor(S, 'p5').id, secs: 30 }, true), 'clock set to 30 s');
   A.tick(S, T0 + 4 * H + M + 31e3);
   eq(A.sale(S, 'p5').by, 'B', 'p5 closed for B');
-  no(go(S, T0 + 5 * H, null, { type: 'cm.end' }, true), 'can\'t end with lots open', /open lot/);
+  no(go(S, T0 + 5 * H, null, { type: 'cm.end' }, true), 'can\'t end with players still up', /still up/);
   A.tick(S, T0 + 9 * H);
   must(go(S, T0 + 9 * H, null, { type: 'cm.end' }, true), 'auction ended');
   no(go(S, T0 + 9 * H, 'A', { type: 'nominate', pid: 'p6', amt: 100 }), 'nothing after the end', /over/);

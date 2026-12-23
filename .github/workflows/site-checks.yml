@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   checks:
-    name: ${{ matrix.browser }}, ${{ matrix.what }}
+    name: ${{ matrix.browser }}, ${{ matrix.what }} ${{ matrix.part }}
     runs-on: ubuntu-24.04
     continue-on-error: true
     timeout-minutes: 45
@@ -31,11 +31,14 @@ jobs:
       matrix:
         include:
           - { browser: chromium, what: numbers }
-          - { browser: chromium, what: pages }
+          - { browser: chromium, what: pages, part: 1/2 }
+          - { browser: chromium, what: pages, part: 2/2 }
           - { browser: webkit, what: room }
-          - { browser: webkit, what: pages }
+          - { browser: webkit, what: pages, part: 1/2 }
+          - { browser: webkit, what: pages, part: 2/2 }
           - { browser: firefox, what: room }
-          - { browser: firefox, what: pages }
+          - { browser: firefox, what: pages, part: 1/2 }
+          - { browser: firefox, what: pages, part: 2/2 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,9 +51,9 @@ jobs:
       - name: The browser
         if: matrix.what != 'numbers'
         run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
-      - run: node tools/test/all.js ${{ matrix.what }} --browser=${{ matrix.browser }} --retry --status=result.txt | tee out.txt || true
+      - run: node tools/test/all.js ${{ matrix.what }} --browser=${{ matrix.browser }} --part=${{ matrix.part || '1/1' }} --retry --status=result.txt | tee out.txt || true
       - name: Say how it went
         if: always()
         uses: ./.github/actions/say
         with:
-          name: 'Site: ${{ matrix.what }}, ${{ matrix.browser }}'
+          name: "Site: ${{ matrix.what }}, ${{ matrix.browser }}${{ matrix.part && format(' {0}', matrix.part) || '' }}"

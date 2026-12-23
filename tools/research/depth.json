@@ -4,7 +4,7 @@
  "teams": {
   "ANA": {
    "team": "Anaheim Ducks",
-   "updated": "2026-12-22",
+   "updated": "2026-12-23",
    "source": "Zach Cavanagh",
    "url": "https://www.dailyfaceoff.com/teams/anaheim-ducks/line-combinations",
    "pp1": [
@@ -2035,11 +2035,11 @@
   },
   "SJS": {
    "team": "San Jose Sharks",
-   "updated": "2026-12-20",
-   "source": "Sheng Peng",
+   "updated": "2026-12-23",
+   "source": "San Jose Sharks",
    "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
    "pp1": [
-    "Ivar Stenberg",
+    "Michael Misa",
     "Alexander Wennberg",
     "Will Smith",
     "Macklin Celebrini",
@@ -2047,7 +2047,7 @@
    ],
    "pp2": [
     "Kiefer Sherwood",
-    "Michael Misa",
+    "Adam Gaudette",
     "Mason Marchment",
     "Dmitry Orlov",
     "Tyler Toffoli"
@@ -2065,24 +2065,24 @@
     "Michael Kesselring"
    ],
    "f1": [
-    "Ivar Stenberg",
+    "Collin Graf",
     "Macklin Celebrini",
     "Will Smith"
    ],
    "f2": [
     "Tyler Toffoli",
     "Alexander Wennberg",
-    "Collin Graf"
+    "Kiefer Sherwood"
    ],
    "f3": [
     "Mason Marchment",
     "Michael Misa",
-    "Kiefer Sherwood"
+    "Cameron Lund"
    ],
    "f4": [
     "Barclay Goodrow",
     "Zack Ostapchuk",
-    "Cameron Lund"
+    "Adam Gaudette"
    ],
    "d1": [
     "Darnell Nurse",
@@ -2101,18 +2101,18 @@
     "Eric Comrie"
    ],
    "pos": {
-    "Ivar Stenberg": "F",
+    "Collin Graf": "F",
     "Macklin Celebrini": "F",
     "Will Smith": "F",
     "Tyler Toffoli": "F",
     "Alexander Wennberg": "F",
-    "Collin Graf": "F",
+    "Kiefer Sherwood": "F",
     "Mason Marchment": "F",
     "Michael Misa": "F",
-    "Kiefer Sherwood": "F",
+    "Cameron Lund": "F",
     "Barclay Goodrow": "F",
     "Zack Ostapchuk": "F",
-    "Cameron Lund": "F",
+    "Adam Gaudette": "F",
     "Darnell Nurse": "D",
     "Michael Kesselring": "D",
     "Sam Dickinson": "D",
@@ -2121,13 +2121,14 @@
     "Luca Cagnoni": "D",
     "Alex Nedeljkovic": "G",
     "Eric Comrie": "G",
-    "Yaroslav Askarov": "G"
+    "Yaroslav Askarov": "G",
+    "Ivar Stenberg": "F"
    }
   },
   "SEA": {
    "team": "Seattle Kraken",
-   "updated": "2026-12-21",
-   "source": "Last Game (2026-12-20)",
+   "updated": "2026-12-23",
+   "source": "Seattle Kraken",
    "url": "https://www.dailyfaceoff.com/teams/seattle-kraken/line-combinations",
    "pp1": [
     "Jordan Eberle",
@@ -2681,8 +2682,8 @@
   },
   "VGK": {
    "team": "Vegas Golden Knights",
-   "updated": "2026-12-22",
-   "source": "Last Game (2026-12-21)",
+   "updated": "2026-12-23",
+   "source": "Danny Webster",
    "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
    "pp1": [
     "Mark Stone",
@@ -2695,7 +2696,7 @@
     "Ivan Barbashev",
     "William Karlsson",
     "Braeden Bowman",
-    "Rasmus Andersson",
+    "Noah Hanifin",
     "Shea Theodore"
    ],
    "pk1": [
@@ -2708,7 +2709,7 @@
     "Nic Dowd",
     "Mark Stone",
     "Parker Wotherspoon",
-    "Rasmus Andersson"
+    "Noah Hanifin"
    ],
    "f1": [
     "Ivan Barbashev",
@@ -2735,12 +2736,12 @@
     "Shea Theodore"
    ],
    "d2": [
-    "Parker Wotherspoon",
-    "Rasmus Andersson"
-   ],
-   "d3": [
     "Jeremy Lauzon",
     "Noah Hanifin"
+   ],
+   "d3": [
+    "Parker Wotherspoon",
+    "Dylan Coghlan"
    ],
    "goalies": [
     "Carter Hart",
@@ -2761,14 +2762,15 @@
     "Marc Gatcomb": "F",
     "Brayden McNabb": "D",
     "Shea Theodore": "D",
-    "Parker Wotherspoon": "D",
-    "Rasmus Andersson": "D",
     "Jeremy Lauzon": "D",
     "Noah Hanifin": "D",
+    "Parker Wotherspoon": "D",
+    "Dylan Coghlan": "D",
     "Carter Hart": "G",
     "Adin Hill": "G",
     "Brett Howden": "F",
-    "Victor Olofsson": "F"
+    "Victor Olofsson": "F",
+    "Rasmus Andersson": "D"
    }
   },
   "WSH": {

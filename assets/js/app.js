@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
+  var vw = U.vw || function () { return window.innerWidth || 1200; };   // (a slow connection can get an older util.js from the saved copy)
   DP.state = { team: U.store.get('team', null) };
   if (DP.state.team && DP.meta && !DP.meta.gms.some(function (g) { return g.code === DP.state.team; })) DP.state.team = null;
 
@@ -16,7 +17,7 @@
     ['Cap & Contracts', [['cap', '💰', 'Contracts & Cap'], ['offseason', '📅', 'Offseason Planner']]],
     ['Prospects', [['radar', '📡', 'Prospect Radar'], ['prospects', '🌱', 'Prospects & MNR'], ['wjc', '🌍', 'World Juniors'], ['draft', '🎯', 'Draft Center'], ['mock', '🧪', 'Mock Draft']]],
     ['Schedule', [['calendar', '📆', 'Weekly Calendar'], ['fixtures', '📅', 'Season Grid'], ['schedule', '🗓️', 'Schedule Tools']]],
-    ['About', [['tour', '👋', 'Start Here'], ['alerts', '🔔', 'Alerts'], ['commish', '🧑‍⚖️', 'Commissioner Checks'], ['rules', '📖', 'Rules & Methods'], ['data', '🗂️', 'Data & Updates'], ['styleguide', '🎨', 'Style guide']]]
+    ['About', [['tour', '👋', 'Start Here'], ['alerts', '🔔', 'Alerts'], ['commish', '🧑‍⚖️', 'Commissioner Checks'], ['rules', '📖', 'Rules & Methods'], ['data', '🗂️', 'Data & Updates'], ['settings', '⚙️', 'Settings'], ['styleguide', '🎨', 'Style guide']]]
   ];
   // the prospective fantasy app: only when its scripts are loaded (hidden since 2026-12-22: tools/app-server/apppage.js)
   if (DP.FX) PAGES.push(['Fantasy app', [['app', '🏟️', 'League home (app)'], ['app-team', '🧢', 'My team (app)'], ['app-match', '🥊', 'Matchup (app)'], ['app-news', '📰', 'News (app)'], ['app-players', '📋', 'Players (app)'], ['app-trades', '🔁', 'Trades (app)'], ['app-league', '📊', 'Standings (app)'], ['app-season', '🏆', 'Season playout & playoffs (app)'], ['app-moves', '🧾', 'League activity (app)'], ['app-msgs', '💬', 'Messages (app)'], ['app-off', '📅', 'Offseason Center'], ['app-auction', '🔨', 'Auction room'], ['app-draft', '🎯', 'Draft room'], ['app-commish', '🧑‍⚖️', 'Commissioner (app)'], ['app-cmtools', '🛠️', 'Commissioner tools (app)'], ['app-lab', '🧪', 'Rules lab (app)'], ['app-sched', '📅', 'Schedule maker (app)'], ['app-rules', '📜', 'Rulebook (app)'], ['app-plan', '🧭', 'Fantrax vs our app'], ['app-net', '🌐', 'Shared league (app)']]]);
@@ -32,7 +33,7 @@
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers']], ['History', ['history']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', ['standings', 'race', 'playoffs']], ['Power', ['power']], ['Rivalries', ['rivals']], ['Honors', ['records', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock']], ['World Juniors', ['wjc']]]],
-    ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Model Scorecard', ['scorecard']], ['Aging Curves', ['aging']], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
+    ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Settings', ['settings']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Model Scorecard', ['scorecard']], ['Aging Curves', ['aging']], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
     // a prototype of a fantasy app for the league (fx-*.js): separate from HQ, sandboxed on this device
     ['fxapp', '🏟️', 'Potential fantasy app replacement', [['Home', ['app']], ['My team', ['app-team']], ['Matchup', ['app-match']], ['News', ['app-news']], ['Players', ['app-players']], ['Trades', ['app-trades']], ['Standings', ['app-league']], ['Season & playoffs', ['app-season']], ['Activity', ['app-moves']], ['Messages', ['app-msgs']], ['Offseason', ['app-off', 'app-auction', 'app-draft']], ['Commissioner', ['app-commish', 'app-cmtools', 'app-lab', 'app-sched']], ['Rulebook', ['app-rules']], ['Shared league', ['app-net']], ['Fantrax vs ours', ['app-plan']]], 'prototype'],
     // the league's own live auction (pages-auctionroom.js + auction-core.js, served by tools/auction-server): replaces CouchManagers
@@ -90,7 +91,7 @@
   };
   // a page put away: its old name still finds the page that took its place
   DP.OLD_NAMES = {}; PARKED.forEach(function (x) { DP.OLD_NAMES[x[0]] = x[2]; });
-  function movedTo(r, q, arg) { var f = DP.MOVED[r], g = DP.MOVED_PART[r]; return f && !(DP.pages || {})[r] ? f(q || {}, arg) : g ? g(q || {}, arg) : null; }
+  function movedTo(r, q, arg) { if (r in {}) return null; var f = DP.MOVED[r], g = DP.MOVED_PART[r]; return f && !(DP.pages || {})[r] ? f(q || {}, arg) : g ? g(q || {}, arg) : null; }
   // where an old link inside the site (an earlier update in the list, say) goes now: 'moves?team=SPG' -> '#/feed?view=moves&team=SPG'
   DP.linkNow = function (l) { var h = U.parseHash('#/' + l), m = movedTo(h.route, h.q, h.arg); return m ? U.hash(m[0], m[2] || null, m[1]) : '#/' + l; };
   DP.routeNow = function (r) { var m = movedTo(r); return m ? m[0] : r; };   // where a page saved under its old name is now
@@ -153,7 +154,13 @@
   DP.setFavs = function (a) { U.store.set('favs', a); if (U.qs('#nav')) U.qs('#nav').innerHTML = navHtml(DP._navCur); };
   // The menu: favorites first, then the nine hubs. The hub you're in lists its pages; the others are one line each
   // and open with their arrow (remembered on this device).
-  var opened = U.store.get('navOpen', {});
+  var opened = U.store.get('navOpen', {}) || {};
+  DP.menuAgain = function () { opened = U.store.get('navOpen', {}) || {}; };   // the saved choice changed somewhere else (Settings)
+  DP.flipFav = function (r) {   // the star on a page: on or off, with a way back
+    var was = DP.favs(), fv = was.slice(), i = fv.indexOf(r), show = function (L) { DP.setFavs(L); if (DP._navCur === 'settings') DP.render(); }; if (i >= 0) fv.splice(i, 1); else fv.push(r);
+    show(fv);
+    if (i >= 0) U.undo('Removed from favorites', function () { show(was); }); else U.toast('Pinned to Favorites at the top of the menu');
+  };
   function navHtml(cur) {
     var fv = DP.favs(), item = function (it) {
       var on = fv.indexOf(it[0]) >= 0;
@@ -166,7 +173,7 @@
         return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + (ui.icon(h[0]) || h[1]) + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
           (at ? '' : '<button type="button" class="hubx" data-hub="' + h[0] + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the ' + esc(h[2]) + ' pages">' + (open ? '▾' : '▸') + '</button>') + '</div>' +
           (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return (pg[0] === cur || DP.inSeason(pg[0])) && !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(item).join('') + '</div>' : '');
-      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
+      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a><a href="#/settings"><span class="i" aria-hidden="true">' + ui.icon('settings') + '</span>Settings</a><div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
   }
 
   // phones: the five places people go most, one thumb away (the full menu is the last button)
@@ -182,6 +189,7 @@
     DP.TAB_DEFAULT.forEach(function (r) { if (a.length < 4 && a.indexOf(r) < 0) a.push(r); });
     return a;
   };
+  DP.startPage = function () { var r = DP.routeNow(String(U.store.get('startPage', '') || 'home')); return pageInfo(r) ? r : 'home'; };
   DP.setTabs = function (a) { U.store.set('tabs', a); tabbar(DP._route || 'home'); };
   function tabbar(route) {
     var el = U.qs('#tabbar'); if (!el) return;
@@ -234,13 +242,14 @@
   };
   DP.setTeam = function (code) {
     DP.state.team = code; U.store.set('team', code); teamBtn();
+    if (DP.applyLook) DP.applyLook();   // the accent can be your team's color
     DP.closePicker();
     render();
   };
 
   // ------------------------------------------------------------ router
   DP.pages = DP.pages || {};
-  var current = null;
+  var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?
   // History entries are numbered (history.state.i) so the app can tell Back / Forward from a new page:
   //   - Back with a player card open closes the card and stays on the page
   //   - going Back or Forward to a page puts you where you were on it; a new page starts at the top
@@ -248,6 +257,10 @@
   //     one that can't be kept is drawn again, with its tables as they were left (docs/BUILD_NOTES.md "Tables your way")
   var nav = { i: 0, pos: {}, want: null, token: 0, y: 0, inner: new Map(), kept: [], here: null, rev: 0, moved: 0 };
   function stamp(extra) { try { history.replaceState(Object.assign({ i: nav.i }, extra || {}), ''); } catch (e) { /* ignore */ } }
+  // Closing a dialog steps the history back once (ui.closeModal), and the browser takes a moment to do it: a page opened in
+  // that moment is what gets undone (Safari takes longest). nav.gone: that page; nav.done: when such a step has just landed
+  function reopen(h) { nav.redo = h; location.hash = h; }
+  function ownBack() { return ui.selfBack && Date.now() - ui.selfBack < 5000; }
   function navInit() {
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* ignore */ }
     if (history.state && typeof history.state.i === 'number') nav.i = history.state.i; else stamp();
@@ -270,14 +283,26 @@
       nav.i = s.i; nav.want = nav.pos[s.i] === undefined ? null : nav.pos[s.i];
       // the Back that closing a dialog made itself: a dialog opened right after it (a card's Add opens the claim dialog)
       // is a new one, so it gets its own history entry instead of being closed by this Back (14th usability test)
-      if (ui.selfBack) { ui.selfBack = false; if (open && ui.onModal) ui.onModal(); return; }
+      if (ownBack()) {
+        ui.selfBack = 0; if (open && ui.onModal) ui.onModal();
+        if (nav.gone && location.hash !== nav.gone) reopen(nav.gone);   // it undid the page opened meanwhile
+        else nav.done = Date.now();
+        nav.gone = ''; return;
+      }
       if (open) ui.closeModal(true);
       else if (s.dpModal) { try { if (dir < 0) history.back(); else history.forward(); } catch (e) { /* ignore */ } } // a closed card's leftover entry: step over it
     });
   }
   function onHash(e) {
-    var s = history.state, back = s && typeof s.i === 'number', o = e && e.oldURL ? e.oldURL.indexOf('#') : -1;
-    if (nav.here && o >= 0) nav.here.hash = e.oldURL.slice(o);   // (a select can have changed the page's address in place)
+    var s = history.state, back = s && typeof s.i === 'number', to = e && e.newURL && e.newURL.indexOf('#') >= 0 ? e.newURL.slice(e.newURL.indexOf('#')) : '';
+    if (to && to !== location.hash) {
+      // (Safari can also say "a page opened" when the step has landed but before it says so: ownBack is still set then)
+      if (back && (ownBack() || (nav.done && Date.now() - nav.done < 1000))) { nav.done = 0; ui.selfBack = 0; reopen(to); return; }
+      if (nav.redo === location.hash) return;   // the step back itself: the page opened again is about to be drawn
+    }
+    nav.redo = '';
+    if (nav.here && e && e.oldURL && e.oldURL.indexOf('#') >= 0) nav.here.hash = e.oldURL.slice(e.oldURL.indexOf('#'));   // (a select can have changed the page's address in place)
+    if (!back && ownBack()) nav.gone = location.hash;
     if (!back) { nav.i++; stamp(); nav.want = null; }
     var from = ui.modalFrom && ui.modalFrom();   // the name whose panel led away: the keyboard comes back to it
     ui.closeModal(true); U.qs('#picker-bg').classList.remove('open'); // following a link out of a card closes it
@@ -296,7 +321,7 @@
   // remembered one by one. Not when it isn't finished (what it still waits for would never arrive), nor a page with a clock of
   // its own (the scoreboard, the auction room, the app)
   var MOVING = /^(auction-|app(-|$)|live$)/, BUSY = /\b(Loading|Simulating|Projecting|Crunching|Counting|Reading|Running|Working|Checking|Writing|Searching|Scoring|Rebuilding|Sizing)\b[^.…]{0,60}…/;
-  function stampOf() { var L = DP.league || {}; return [nav.rev, DP.E && DP.E.version, window.innerWidth, document.documentElement.dataset.theme, (L.score || {}).asOf, DP.live && DP.live.state, DP.state.team].join('|'); }
+  function stampOf() { var L = DP.league || {}; return [nav.rev, DP.E && DP.E.version, vw(), document.documentElement.dataset.theme, (L.score || {}).asOf, DP.live && DP.live.state, DP.state.team].join('|'); }
   function keepPage() {
     var h = nav.here, m = U.qs('#main'); nav.here = null; if (!h || h.hash === location.hash || !m || MOVING.test(current)) return;
     if (U.working(m) || performance.now() - nav.moved < 300 || U.qsa('head script[src*="data/"]').some(function (x) { return !x._done; }) || BUSY.test(m.textContent)) return;
@@ -318,11 +343,11 @@
   DP.keptPages = function () { return nav.kept.map(function (x) { return x.node; }); };
   // phones: a long page intro shows its first two lines; "More" opens the rest (the page's content comes first)
   function clampIntro(main) {
-    if (window.innerWidth > 700) return;
+    if (vw() > 700) return;
     var sub = U.qs('.page-head .sub', main); if (!sub || sub.classList.contains('clamp')) return;
     // more than two lines at this width, by character count: measuring the text forced a layout of the whole new page
     // before its first paint (~130 ms on a slow phone)
-    if ((sub.textContent || '').length < window.innerWidth * 0.31) return;
+    if ((sub.textContent || '').length < vw() * 0.31) return;
     sub.classList.add('clamp');
     var b = document.createElement('button'); b.type = 'button'; b.className = 'sub-more'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More about this page');
     b.addEventListener('click', function () { var open = sub.classList.toggle('clamp') === false; b.textContent = open ? 'Less' : 'More'; b.setAttribute('aria-expanded', open); });
@@ -336,9 +361,9 @@
   // the same for a card's explanation: three lines on a phone, then "More" (some ran to twelve and pushed the table off the
   // screen). Runs from the page observer below, before the new text is painted, so nothing jumps
   function clampHints() {
-    if (window.innerWidth > 700) return;
+    if (vw() > 700) return;
     U.qsa('#main .hint:not([data-h])').forEach(function (p) {
-      p.setAttribute('data-h', '1'); if ((p.textContent || '').length < window.innerWidth * 0.46 || U.qs('button, select, input', p)) return;
+      p.setAttribute('data-h', '1'); if ((p.textContent || '').length < vw() * 0.46 || U.qs('button, select, input', p)) return;
       var b = document.createElement('button'); b.type = 'button'; b.className = 'hm'; b.textContent = 'More'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', 'More of this explanation');
       b.addEventListener('click', function (e) { e.stopPropagation(); var open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); b.textContent = open ? 'Less' : 'More'; });
       p.appendChild(b);
@@ -354,8 +379,8 @@
       var name = h.textContent.trim(), k = current + '|' + (c.id || name), b = document.createElement('button');
       c.setAttribute('data-fw', '1'); b.type = 'button'; b.className = 'fold-b'; b.setAttribute('aria-label', 'Show or hide: ' + name);
       if (foldOpen[k]) c.classList.add('fo');
-      b.setAttribute('aria-expanded', String(!!foldOpen[k]));
-      b.addEventListener('click', function () { foldOpen[k] = !foldOpen[k]; setFold(c, foldOpen[k]); });
+      b.setAttribute('aria-expanded', String(c.classList.contains('fo')));   // (a link can have opened it already)
+      b.addEventListener('click', function () { foldOpen[k] = !c.classList.contains('fo'); setFold(c, foldOpen[k]); });
       h.appendChild(b);
     });
   }
@@ -412,7 +437,7 @@
   // brings a card into view after a link that names it (at=<id>): cards above it may still be filling in, so it looks
   // again for a few seconds, until the reader scrolls, taps or types
   function goAt(id) {
-    var token = ++nav.token;
+    var token = ++nav.token, now = document.getElementById(id); if (now) DP.unfold(now);   // open from the first look, not a moment later
     [0, 80, 300, 800, 1600, 2800, 4500].forEach(function (ms) {
       setTimeout(function () {
         var t = token === nav.token && document.getElementById(id); if (!t) return;
@@ -551,7 +576,7 @@
   function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); if (DP.tset) DP.tset.heads(); }, 500); }
   DP.focusScrollers = focusScrollers;
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
-    new MutationObserver(function (ms) { clampHints(); foldCards(); headIcon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) { focusScrollersSoon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main') && !m.target.closest('.av') && !(m.addedNodes[0] && m.addedNodes[0].className === 'noimg'); })) nav.moved = performance.now(); } })
+    new MutationObserver(function (ms) { clampHints(); foldCards(); headIcon(); if (DP.steppers) DP.steppers(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) { focusScrollersSoon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main') && !m.target.closest('.av') && !(m.addedNodes[0] && m.addedNodes[0].className === 'noimg'); })) nav.moved = performance.now(); } })
       .observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', focusScrollersSoon);
   }
@@ -593,9 +618,6 @@
     var res = hit && (hit.res || SP.res);
     return res && res.length === Eb.teams.length ? res : null;
   };
-
-  // a phone's status bar takes the page's own background color
-  function barColor() { var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = document.documentElement.dataset.theme === 'light' ? '#f6f8fa' : '#0d1117'; }
 
   // ------------------------------------------------------------ boot
   // the data files the page loads before anything else (index.html), and what is wrong on screen when one didn't come through
@@ -639,9 +661,10 @@
   function boot() {
     if (!DP.league || !DP.meta || !(DP.players || []).length) return noData();
     try { DP.E.init(); } catch (e) { return noData(e); }
-    var theme = U.store.get('theme', null);
-    if (theme) document.documentElement.dataset.theme = theme;
-    barColor();
+    // the look (theme, text size, accent) was set in index.html before the first paint; an older index.html from the offline
+    // copy doesn't do that yet
+    if (!window.dpLook) window.dpLook = function () { document.documentElement.dataset.theme = U.store.get('theme', null) === 'light' ? 'light' : 'dark'; };
+    if (DP.applyLook) DP.applyLook(); else window.dpLook();
     if (DP.applyOverrides) DP.applyOverrides();
     // the season simulation the nightly job already ran on this exact data (tools/presim.js): use it instead of running
     // 1,500 seasons on this device, while it still matches (same build, lineup week, week in progress and Eastern date;
@@ -654,17 +677,14 @@
     if (DP.jumpInit) DP.jumpInit();
     U.qs('#teambtn').addEventListener('click', DP.openPicker);
     U.qs('#themebtn').addEventListener('click', function () {
-      var cur = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-      document.documentElement.dataset.theme = cur; U.store.set('theme', cur); barColor(); render();
+      U.store.set('theme', document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'); window.dpLook(); render();
     });
     U.qs('#menubtn').addEventListener('click', function () { U.qs('#nav').classList.toggle('open'); });
     U.qs('#nav').addEventListener('click', function (e) {
       var fb = e.target.closest('[data-fav]');
       if (fb) {
         e.preventDefault(); e.stopPropagation();
-        var r = fb.dataset.fav, fv = DP.favs(), i = fv.indexOf(r);
-        if (i >= 0) fv.splice(i, 1); else fv.push(r);
-        DP.setFavs(fv); U.toast(i >= 0 ? 'Removed from favorites' : 'Pinned to Favorites at the top of the menu');
+        var r = fb.dataset.fav; DP.flipFav(r);
         var again2 = U.qs('#nav [data-fav="' + r.replace(/"/g, '') + '"]'); if (again2) again2.focus();
         return;
       }
@@ -694,6 +714,9 @@
           else if (e.shiftKey && ae === first) { e.preventDefault(); last.focus(); }
         }
       }
+      // a list that acts on what you pick (add a player, change the team): in Chrome and Edge an arrow or a letter picks at once
+      // while the list is closed, so the first press took whoever came next. It opens the list instead, as on a Mac
+      var sl = e.target; if (sl && sl.tagName === 'SELECT' && !sl.multiple && !(sl.size > 1) && sl.showPicker && OPEN && !sl.matches(':open') && !e.ctrlKey && !e.metaKey && !e.altKey && /^(Arrow(Up|Down)|[a-z0-9])$/i.test(e.key)) { try { sl.showPicker(); e.preventDefault(); } catch (x) { /* not allowed here: the key does what it always did */ } }
       // tab rows (role=tablist): the arrow keys, Home and End move between the tabs; Enter or Space opens one
       var tb = e.target && e.target.closest && e.target.closest('[role=tab]');
       if (tb && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) {
@@ -720,7 +743,8 @@
     });
     navInit();
     window.addEventListener('hashchange', onHash);
-    if ((!location.hash || location.hash === '#' || location.hash === '#/') && U.store.get('startPage', '') === 'mypage') { try { history.replaceState(null, '', '#/mypage'); } catch (e) { location.hash = '#/mypage'; } }
+    var first = DP.startPage();   // the page the site opens on (Settings, or the tick on My Page)
+    if ((!location.hash || location.hash === '#' || location.hash === '#/') && first !== 'home') { try { history.replaceState(null, '', '#/' + first); } catch (e) { location.hash = '#/' + first; } }
     if (DP.noteVisit) DP.noteVisit(); // before the first render: "since your last visit" needs the previous visit's time
     var was = null; try { was = JSON.parse(sessionStorage.getItem('dp_here')); sessionStorage.removeItem('dp_here'); } catch (e) { /* storage off */ }
     var how = performance.getEntriesByType ? (performance.getEntriesByType('navigation')[0] || {}).type : '';

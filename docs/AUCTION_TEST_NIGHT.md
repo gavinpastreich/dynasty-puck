@@ -1,6 +1,6 @@
 # Trying the auction room with people (free, about 10 minutes to set up)
 
-A **test auction** is the real room with quick clocks. It says "Test auction. Nothing here counts." on every page, the
+A **test auction** is the real room with quick clocks. It says "Test auction. Nothing counts." at the top of every page, the
 computer plays every team nobody has signed in to (so two or three people are enough), and you can start it over with one tap.
 You don't need to rent anything for it.
 
@@ -26,19 +26,20 @@ awake, with that window open. On a laptop, turn off sleep for the evening.
 
 1. **Open the setup link** (it's only for you: it holds the setup key). Everything is filled in: 8 players up at once, 3 minutes each,
    at least 45 seconds left after a bid. Pick **Your own team** if you want to bid too, and press **Create the auction**.
-2. A box with the passwords opens. Press **Copy a message for the group chat** and send it: it has the link and every team's password. (For
-   the real auction each manager gets their own password, privately.)
+2. A box with the passwords opens. Press **Copy a message for the group chat** and send it, with the time you'll
+   start: it has the link, the three steps to get in and every team's password. (For the real auction each manager gets their
+   own password, privately.)
 3. In the same box, press **Save them all to a file**. That has your own password too, the commissioner's, which isn't in the group message.
-   Closed the box too soon? The top of the page says **Show them** until you close or reload that page.
-4. Press **Done**. You're on the **Commissioner** page. When people are in, press **Start the auction now**. (Commissioner is in the row of
-   pages at the top of every auction page: Room, Contract calls, Market and so on.)
+   Closed the box too soon? The top of the page can show them again until you close or reload it.
+4. Press **Done: to the Commissioner page**. You're on the **Commissioner** page. When people are in, press **Start the auction now**. (Commissioner is in the row of
+   pages at the top of every auction page: Room, My plan, Contract calls, Market and so on. On a phone, slide that row sideways.)
 
 To bid from your phone as well, open the link there and sign in as your team.
 
 ## During the test
 
-- Everyone has a **🧪 Things to try** list on the Room page. It ticks itself as things happen: put a player up, set a private max, get
-  outbid, bid too much, lock the phone and come back, and so on. Yours has a few extra: pause, change the clocks, undo a bid.
+- Everyone has a **Things to try** list on the Room page (on a phone, under the players). It ticks itself as things happen: put a player up, set a private max, get
+  outbid, bid too much, turn on the sounds, lock the phone and come back, and so on. Yours has a few extra: pause, change the clocks, undo a bid.
 - On the **Commissioner** page, from the top:
   - **Pause** stops every clock, and everyone sees your reason. **Resume** asks how many minutes every player gets at least; press OK for
     the usual.
@@ -47,7 +48,7 @@ To bid from your phone as well, open the link there and sign in as your team.
   - A bid that shouldn't count: **Undo last bid**, next to the player. The wrong team won, or at the wrong price: **Correct the sale**, under Sales.
   - Someone lost their password: **New password**, next to the team under Teams. Copy the message and send it to them. Their old password
     stops working.
-- **Report a problem** is at the top of every auction page. The reports come to your **Commissioner** page ("Problems reported"), with the
+- **Report a problem** (just **Report** on a phone) is at the top of every auction page. The reports come to your **Commissioner** page ("Problems reported"), with the
   page, the time and the kind of phone. **Copy all** there, and paste them to Claude.
 - **Start the test over** (Commissioner, "This test") puts every player and budget back and keeps the passwords. Good for trying other
   settings: open **Bid rules and settings** on the same page. "A live night" fills in one player at a time, with teams taking turns.
@@ -57,9 +58,10 @@ An hour is plenty: 10 minutes to sign in and look around, 30 to bid, 10 for a se
 
 ## At the end
 
-1. **Results** (in the same row of pages) has every sale, with the price and the years. **Downloads**, under it, saves them.
+1. **Results** (in the same row of pages) has every sale, with the price and the years. **Downloads and the sheet copy** saves them.
 2. Copy the problem reports (Commissioner, "Problems reported").
-3. **End the auction** closes it for good. It needs every player sold or taken down first. For a test you can also just leave it.
+3. **End the auction** (Commissioner) closes it once every player is sold or taken down; **Reopen** undoes that. For a test you can also just
+   leave it.
 4. Close it: way A, delete the codespace (step 3 above); way B, press Ctrl+C in the window.
 
 ## Good to know
@@ -68,10 +70,12 @@ An hour is plenty: 10 minutes to sign in and look around, 30 to bid, 10 for a se
   the passwords stay the same.
 - These free addresses come with no promise that they stay up, and a computer that sleeps stops the auction for everybody. That's fine for an
   evening, and why the real auction needs an always-on server ([AUCTION_ROOM.md](AUCTION_ROOM.md), "Hosting").
-- On a `trycloudflare.com` address the top of the room says **Connected (checking every few seconds)** rather than **Live**: these
+- On a `trycloudflare.com` address the top of the room says **Connected (checking every few seconds)** rather than **Live** (on a phone, just a green dot): these
   addresses hold live updates back, so the room asks for news every 3.5 seconds instead. Bids show up to four seconds late, and
   nothing else is different.
-- Alerts with the room closed work in a test too (🔔 Alerts, "Send a test"). On an iPhone the site has to be on the Home Screen first; the room
+- **Sounds** (the bell, "Turn all on") are for the room open on the screen, and the screen stays on while clocks are short: try them on an iPhone and an Android phone, with the phone
+  on silent and off it, and after locking it for a minute. They've only been tested in Chrome on a computer so far.
+- Alerts with the room closed work in a test too (the bell, "Turn on", then "Send a test"). On an iPhone the site has to be on the Home Screen first; the room
   says how.
 - A test and the real auction are separate from the start: a test can't be turned into the real one, and the computer never plays
   in the real one.
