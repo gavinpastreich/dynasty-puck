@@ -247,7 +247,7 @@
     title: 'Auction market',
     render: function (el, hsh) {
       h.ensureStarted();
-      var n0 = window.innerWidth <= 600 ? 6 : 15, f = { pos: hsh.q.pos || '', n: n0 };
+      var n0 = U.vw() <= 600 ? 6 : 15, f = { pos: hsh.q.pos || '', n: n0 };
       el.innerHTML = h.pageHead('💹 Market', 'What players are going for against HQ\'s estimates, how much money and how many spots are left, and who can still pay for whom. It follows every sale.') + '<div id="aur-mk"></div>';
       function draw() {
         h.paint(U.qs('#aur-bar', el), h.barHtml());
