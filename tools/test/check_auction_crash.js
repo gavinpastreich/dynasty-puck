@@ -67,6 +67,7 @@ const CPW = 'commish-pass-1';
 async function auction(name, set, x) {
   const dir = path.join(ROOT, name, 'one'); fs.mkdirSync(dir, { recursive: true }); const s = server(dir);
   await s.start(x);
+  for (let i = 0; i < 200 && !/SETUP KEY: /.test(s.out); i++) await new Promise((r) => setTimeout(r, 50));   // (it can answer before its first lines arrive here)
   const key = (/SETUP KEY: (\S+)/.exec(s.out) || [])[1], su = await s.call('POST', '/api/setup', null, { key, setup: doc(set), commishPassword: CPW });
   s.key = key; s.pw = su.passwords; s.cm = su.token; s.tok = {};
   for (const t of TEAMS) s.tok[t] = (await s.call('POST', '/api/login', null, { team: t, password: su.passwords[t] })).token;

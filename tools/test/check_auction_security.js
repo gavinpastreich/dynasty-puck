@@ -37,6 +37,7 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
 
 (async function main() {
   await start();
+  for (let i = 0; i < 200 && !/SETUP KEY: /.test(out); i++) await new Promise((r) => setTimeout(r, 50));   // (it can answer before its first lines arrive here)
   const key = (/SETUP KEY: (\S+)/.exec(out) || [])[1];
   const su = (await call('POST', '/api/setup', null, { key, setup: setupDoc(), commishPassword: 'commish-secret-1' })).j, CM = su.token, tok = {};
   for (const t of TEAMS) tok[t] = (await call('POST', '/api/login', null, { team: t, password: su.passwords[t] })).j.token;

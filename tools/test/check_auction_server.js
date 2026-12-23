@@ -67,6 +67,7 @@ function setupDoc() {
 
 (async function main() {
   await start();
+  for (let i = 0; i < 200 && !/SETUP KEY: /.test(out); i++) await new Promise((r) => setTimeout(r, 50));   // (it can answer before its first lines arrive here)
   const key = (/SETUP KEY: (\S+)/.exec(out) || [])[1];
   ok(!!key, 'the setup key is printed at the first start');
   let h = await call('GET', '/api/hello');
