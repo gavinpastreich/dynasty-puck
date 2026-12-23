@@ -1723,7 +1723,9 @@
         h += '<h3 class="aur-alh">What to send</h3>' + Object.keys(v.names).map(function (k) { return '<label class="aur-alk"><input type="checkbox" data-alk="' + esc(k) + '"' + (v.kinds[k] ? ' checked' : '') + '> ' + esc(v.names[k]) + '</label>'; }).join('');
       }
       h += pageBit() + '<p id="aur-almsg" role="status" class="small"></p><p><button type="button" class="btn" data-al="close">Done</button></p>';
-      box.innerHTML = h;
+      // (an address or a code half typed is still there after a tick under "What to send")
+      var had = U.qsa('#aur-alm, #aur-alc', box).map(function (i) { return [i.id, i.value]; });
+      DP.keepFocus(box, function () { box.innerHTML = h; had.forEach(function (x) { var i = U.qs('#' + x[0], box); if (i) i.value = x[1]; }); });
     }
     var post = function (b, okMsg) {
       return api('POST', '/api/alerts', b).then(function (j) {
