@@ -31,8 +31,9 @@ what I kept, joined or dropped, and how to get a page back. The switch and the w
 - **[A trade in short](https://gavinpastreich.github.io/dynasty-puck/staging/#/trade):** one line per team saying whether the deal helps and why. Keep a deal you're still talking about.
 - **[The season so far, in pictures](https://gavinpastreich.github.io/dynasty-puck/staging/#/records?view=review):** every card saves as a picture for the group chat.
 
-**5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right; about a dozen
-smaller things weren't and are fixed. The one that mattered most: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of the 14 teams.
+**5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right; about 30
+smaller things weren't and are fixed. The two that mattered most: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of the 14 teams, and the owners of 13
+players whose names are spelled differently elsewhere (Kindel, Perreault, Stützle, Vladar) never got a message about their line changes.
 
 **6. The failed-run emails are fixed for good.** One bad night no longer emails you, because the next one usually puts it right. You only hear about trouble that lasts
 two days or more, when the live site really is out of date. The first refresh with the new rules ran clean today.
@@ -109,9 +110,11 @@ two days or more, when the live site really is out of date. The first refresh wi
 
 **Fixed on the live site**
 
-I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right. Ten smaller
+I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right. About 30 smaller
 things weren't and are fixed: wrong dates on injuries and pickups, cap space rounded up, and a Trade History card that had been empty since November, among others. This morning one more: the **Pickup Planner** counted too few roster spots for 8 of the 14 teams, so its "Cap
-after" was up to $3.9M too high. The weekly email and phone alerts now say team names instead of codes, and name a player once instead of twice.
+after" was up to $3.9M too high. The weekly email and phone alerts now say team names instead of codes, and name a player once instead of twice. This afternoon a
+review of the new version turned up more that the old one shares, so those are live too: trade values, title odds, cap room and "this week" were off at particular times, such as
+after the trade deadline or on the Monday before lineups lock, and line-change alerts skipped 13 players whose names are spelled differently elsewhere.
 
 **The switch to the new version** was rehearsed twice in a copy: check, prepare, switch, a night's data after it, and back. Going back restored the old site exactly and kept that night's data. HQ's odds held up too: when it said 75%, the favorite won about 75% of the time.
 
