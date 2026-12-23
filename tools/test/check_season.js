@@ -1491,7 +1491,6 @@ if (E.actual() && !E.actual().odd) {
   ok(!/by games played/.test(['assets/js/pages-info.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-tour.js', 'assets/js/pages-grid.js'].map(src).join('')), 'lineups are described by weekly value, not "by games played"');
   ok(!/least dynasty value/.test(src('assets/js/pages-info.js')) && /costs least to lose/.test(src('assets/js/pages-info.js')), 'Rules: Pickup Planner drops by what they cost to lose');
   ok(!/proj GP ÷ 84\)\. The weekly lock/.test(src('assets/js/pages-info.js')), 'goalie planner: the start share described as the one used');
-  ok(/tie ' \+ U\.pct\(x\.t\)/.test(src('assets/js/pages-scout.js')), 'Scouting: the win column shows the win chance, with the tie chance where ties are common');
 }
 
 // ---- eleventh data audit (2026-12-19): the trade pages

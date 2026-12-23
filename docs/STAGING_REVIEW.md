@@ -37,6 +37,7 @@ A page that was merged comes back by undoing the commit named here.
 | Season Sim | The closed block "Run it again with other settings" at the bottom of the Playoff Picture; 1st place, last place and draft spot are columns in its "Odds by round" | undo "Season Sim, Scenario Builder and Title Path move to the pages that ask the question" |
 | Scenario Builder | The card "What if these teams win?" on the Playoff Race | the same commit |
 | Title Path | The card "Which one player would help most?" on Trade Deadline | the same commit |
+| Opponent Scouting | On Weekly Matchup: "Lineup to beat ..." and their season so far, next to the categories. One headline chance, with both best lineups; the chance against the lineup they have set in Fantrax is a line under it | undo "Opponent Scouting joins the Weekly Matchup" |
 <!-- built-end -->
 
 ## Every page
@@ -60,7 +61,7 @@ Merges and drops are in bold. The page names are links.
 | **This Week** | | | |
 | [Live Scoreboard](https://gavinpastreich.github.io/dynasty-puck/staging/#/live) | What is the score right now? | Keep | Scores and chances for every matchup while games are on. |
 | [Weekly Matchup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup) | Will I win this week, and in which categories? | Keep, takes in Opponent Scouting | One page for one matchup. |
-| [Opponent Scouting](https://gavinpastreich.github.io/dynasty-puck/staging/#/scout) | How do I beat this opponent? | **Merge into Weekly Matchup** | Both pages list your chances in all 15 categories and both lineups. For week 14 they opened on 76% and 81%, because they start different lineups. |
+| [Opponent Scouting](https://gavinpastreich.github.io/dynasty-puck/staging/#/scout) | How do I beat this opponent? | **Merge into Weekly Matchup** (done on staging) | Both pages list your chances in all 15 categories and both lineups. For week 14 they opened on 76% and 81%, because they start different lineups. |
 | [Category Outlook](https://gavinpastreich.github.io/dynasty-puck/staging/#/outlook) | Where is each team strong next week? | **Merge into Category Insights** | The same team-by-category grid, for one week. |
 | [Pickup Planner](https://gavinpastreich.github.io/dynasty-puck/staging/#/pickup) | Which free agent helps me most this week? | Keep | It tries each free agent on your roster against your next opponent. No other list does. |
 | [Season Grid](https://gavinpastreich.github.io/dynasty-puck/staging/#/fixtures) | Who plays whom, all season? | Keep | The whole season on one screen and a half. |
@@ -147,7 +148,7 @@ These are on pages that stay, or that would move into one that stays.
 | Contracts & Cap | The whole "Next summer" view | The Offseason Planner has the decisions, the ending contracts and the auction prices. The bid-to-years table would move there. |
 | Offseason Planner | 2027-28 cap outlook, 2027 UFA auction preview | The War Room's budgets and player list are fuller versions of both. |
 | Auction War Room | "Mark sold" | The new auction room keeps track of sales. |
-| Weekly Matchup | All matchups this week | The Weekly Preview and the Season Grid list them too. |
+| Weekly Matchup | All matchups this week | The Weekly Preview and the Season Grid list them too. (Done on staging.) |
 | Weekly Preview | Waiver watch | One more list of free agents. |
 | Schedule Tools | Best pickups by week | The Pickup Planner does this with your own roster. |
 | Schedule Tools | Fantasy schedule strength | It counts the whole season, so also the weeks that are over. |

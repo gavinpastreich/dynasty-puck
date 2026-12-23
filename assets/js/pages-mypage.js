@@ -49,7 +49,7 @@
       }
       W.next.render(box, o, t);
     } });
-  reg('next', { name: 'Next matchup', ic: '🔭', cat: 'week', team: 1, desc: 'The next lineup lock\'s opponent: win chance, expected categories and the swing categories.', link: function () { return '#/scout'; },
+  reg('next', { name: 'Next matchup', ic: '🔭', cat: 'week', team: 1, desc: 'The next lineup lock\'s opponent: win chance, expected categories and the swing categories.', link: function () { return '#/matchup'; },
     render: function (box, o, t) {
       var E = E0(), wi = E.lockWeek(); if (wi === null) { box.innerHTML = '<p class="small muted">No lineup locks left.</p>'; return; }
       var g = DP.meta.h2h.filter(function (m) { return m[0] === wi + 1 && (m[1] === t || m[2] === t); })[0];

@@ -258,8 +258,11 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('.bracket .bcol').length === 4 && document.querySelectorAll('#po-tbl tbody tr').length === 14), 'playoffs: bracket and odds table');
   await go('commish', 2500);
   ok(await page.evaluate(() => document.querySelectorAll('#cm-cap tbody tr').length === 14), 'commissioner checks: every team');
-  await go('scout', 2500);
-  ok(await page.evaluate(() => /Category battle/.test(document.querySelector('#main').innerText) && document.querySelectorAll('#main table.t tbody tr').length >= 15), 'scouting: category battle table');
+  await go('matchup', 2500);
+  ok(await page.evaluate(() => document.querySelectorAll('#main .probrow').length === DP.E.NC && /^Lineup to beat /.test(document.querySelector('#m-beat').innerText) && /season so far/.test(document.querySelector('#m-them').innerText) && document.querySelectorAll('#m-them .catcell').length === DP.E.NC), 'weekly matchup: every category, the lineup to beat them and their season');
+  ok(await page.evaluate(() => { const E = DP.E, wi = E.lockWeek(), t = DP.state.team, X = DP.scoutData(t, wi), pct = DP.U.pct(DP.bestOdds(wi, t).win), tile = document.querySelector('#main .stats .stat').innerText; return tile.indexOf(pct) >= 0 && (!X.oddsFix || document.querySelector('#m-alt').innerText.indexOf(DP.U.pct(X.odds.win)) >= 0); }), 'weekly matchup: one headline chance (both best lineups), the others under it');
+  await go('matchup?a=M.M&b=SPG&w=' + await page.evaluate(() => DP.E.weeks.findIndex((w, i) => DP.E.opponent('M.M', i) !== 'SPG') + 1), 2000);
+  ok(await page.evaluate(() => !document.querySelector('#m-beat') && document.querySelectorAll('#main .probrow').length === DP.E.NC), 'weekly matchup: two teams that do not meet that week: no lineup advice');
   await go('wjc', 2500);
   ok(await page.evaluate(() => document.querySelectorAll('#wj-t tbody tr').length > 10), 'world juniors: watch list');
 

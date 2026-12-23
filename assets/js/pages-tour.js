@@ -13,8 +13,7 @@
       ['install', '📱', 'Add it to your home screen', 'On a phone: Share → Add to Home Screen (iPhone) or ⋮ → Install app (Android). It opens like an app and keeps working offline with the last data it loaded.']
     ]],
     ['Before the Monday lock', 'Lineups lock for the whole week, so this is the one moment that counts.', [
-      ['scout', '🔭', 'Opponent Scouting', 'Next week\'s opponent: their likely lineup, the swing categories, and the lineup tweaks that move your odds most.'],
-      ['matchup', '🥊', 'Weekly Matchup', 'Simulates the week thousands of times: win chance and every category\'s odds.'],
+      ['matchup', '🥊', 'Weekly Matchup', 'Next week\'s opponent: your win chance, the categories up for grabs, and the lineup that beats this team.'],
       ['pickup', '📥', 'Pickup Planner', 'Every free agent with games next week, added to your roster one at a time and scored against your opponent, plus who to move to make room.'],
       ['team', '🧢', 'Team Hub', 'Your roster, the best lineup for the week (games × per-game value), the IR and cap check, and your season so far.']
     ]],

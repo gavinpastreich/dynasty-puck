@@ -46,7 +46,7 @@
       if (a === b) b = E.teams.find(function (t) { return t !== a; });
       var excl = {}; (q.x || '').split(',').filter(Boolean).forEach(function (id) { excl[id] = 1; });
       var autoInj = q.inj !== '0', useSet = q.set === '1';
-      var h = '<div class="page-head"><h1>' + ui.icon('matchup') + 'Weekly Matchup Simulator</h1><p class="sub">Weekly lineup lock: each team starts its best 12F / 6D / 2G for the whole week. Real ' + DP.sy(0) + ' NHL schedule (games per team per fantasy week) and the real Fantrax H2H schedule.</p></div>';
+      var h = '<div class="page-head"><h1>' + ui.icon('matchup') + 'Weekly Matchup</h1><p class="sub">Who wins the week, in which categories, and the lineup that gives you the best chance. Projected from each side\'s lineup and the NHL games its players have that week.</p></div>';
       h += '<div class="controls"><label>Week <select id="m-w">' + weekOptions(w) + '</select></label><label>Team A <select id="m-a">' + U.teamOptions(a) + '</select></label><span class="muted">vs</span><label>Team B <select id="m-b">' + U.teamOptions(b) + '</select></label>' +
         '<button class="btn sm" id="m-sched">Use scheduled opponent</button><label title="Bench players listed OUT / on IR / holding out on Daily Faceoff for the weeks their status implies"><input type="checkbox" id="m-inj"' + (autoInj ? ' checked' : '') + '> Auto-bench injured (DFO list)</label>' +
         '<label title="Use the lineups each team has set in Fantrax (Active slots) instead of the optimal lineup"><input type="checkbox" id="m-set"' + (useSet ? ' checked' : '') + '> Lineups as set in Fantrax</label></div>';
@@ -59,14 +59,17 @@
       var eCats = function (X, Y) { return E.sum(E.matchupProbs(X, Y).map(function (x) { return x.w + x.t / 2; })); };
       var expA = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), expB = eCats(B, A), mc = DP.weekSim(a, b, A, B, w);
       var wk = E.weeks[wi];
-      h += '<div class="stats">' + DP.statTile(U.teamName(a) + ' expected cats', U.fmt(expA, 1), 'of 15') + DP.statTile(U.teamName(b) + ' expected cats', U.fmt(expB, 1), 'of 15') +
-        DP.statTile(U.teamName(a) + ' wins the week', U.pct(mc.win), (useSet ? 'lineups as set' : 'both best lineups') + ' · ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks') + DP.statTile(U.teamName(b) + ' wins the week', U.pct(mc.loss), 'tie ' + U.pct(mc.tie) + (wk.po ? ': in the playoffs a tie goes to the higher seed (the site\'s assumption, Rules)' : '')) +
-        DP.statTile('Week length', wk.days + ' days', U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z'))) + '</div>';
+      var side1 = function (t, win, ex) { return DP.statTile(U.teamName(t) + ' wins the week', U.pct(win), U.fmt(ex, 1) + ' of ' + E.NC + ' categories expected'); };
+      h += '<div class="stats">' + side1(a, mc.win, expA) + side1(b, mc.loss, expB) + DP.statTile('Tie', U.pct(mc.tie), wk.po ? 'goes to the higher seed in the playoffs (the site\'s assumption, Rules)' : 'the week ends level') + '</div>' +
+        '<p class="small muted u-mts">' + (useSet ? 'Both lineups as set in Fantrax' : 'Both teams\' best lineups') + ', ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks. ' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ', ' + wk.days + ' days.' + (wk.po ? ' Playoff pairings depend on the final seeds: see the <a href="#/playoffs">Playoff Picture</a>.' : '') + '</p><div id="m-alt"></div>';
       var lw0 = E.lockWeek(), wlab0 = wk.po ? 'Playoffs round ' + wk.po : 'Week ' + w;
       if (lw0 === null || wi < lw0) h += '<div class="callout small">' + esc(wlab0) + (wi === E.nowWeek() ? ' is under way' : ' has been played') + ': this simulates it from the start with ' +
         (useSet ? 'the lineups as set in Fantrax' : 'each team\'s best lineup') + ', not the lineups that locked or the games so far. <a href="' + U.hash('live', null, { w: w }) + '">Live</a> has the score' + (wi === E.nowWeek() ? ' and the odds from here' : '') + '.</div>';
       if (Object.keys(excl).length) h += '<div class="callout warn">What-if: ' + Object.keys(excl).map(function (id) { return ui.plink(E.byId[id]); }).join(', ') + ' removed from lineups. <a href="' + U.hash('matchup', null, { w: w, a: a, b: b }) + '">Reset</a></div>';
-      h += '<div class="grid g2"><div class="card"><h2>Category win probabilities</h2><div class="hint">Normal approximation on each weekly difference (±0.5 continuity correction for count stats). Goalie rule: fewer than ' + E.RULES.goalieMinGP + ' goalie GP loses ' + esc(E.gMinLabel()) + '.</div>';
+      // a real matchup still to lock, with nothing changed by hand: also the lineup to beat them, the odds with other lineups
+      // and their season
+      var us = b === me ? b : a, them = us === a ? b : a, scout = !useSet && autoInj && !Object.keys(excl).length && lw0 !== null && wi >= lw0 && E.opponent(us, wi) === them;
+      h += '<div class="grid g2"><div class="card' + (scout ? '' : ' span2') + '"><h2>Category by category</h2><div class="hint">Who wins each category, from the projected difference and how much it swings week to week. Fewer than ' + E.RULES.goalieMinGP + ' goalie games loses ' + esc(E.gMinLabel()) + '.</div>' + DP.catTags(pr, a, b);
       h += '<div class="legend"><span><span class="k" style="background:var(--s1)"></span>' + esc(U.teamName(a)) + ' wins</span><span><span class="k" style="background:var(--line)"></span>tie</span><span><span class="k" style="background:var(--s2)"></span>' + esc(U.teamName(b)) + ' wins</span>' + (pr.some(function (x) { return (x.bl || 0) >= 0.005; }) ? '<span><span class="k" style="background:var(--muted)"></span>both lose (both under the goalie minimum)</span>' : '') + '</div>';
       pr.forEach(function (x, c) {
         var cat = E.CATS[c];
@@ -78,21 +81,16 @@
       h += '<p class="small muted">Goalie minimum risk: ' + esc(U.teamName(a)) + ' ' + U.pct(ca.gFail) + ' · ' + esc(U.teamName(b)) + ' ' + U.pct(cb.gFail) + ' chance of fewer than 2 goalie GP' + (useSet ? ' (lineups as set in Fantrax)' : ' (each side\'s best lineup)') + '.</p>';
       var dist = Object.keys(mc.dist).map(function (k) { return [k, mc.dist[k]]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 6);
       h += '<p class="small muted">Most likely final scores (' + esc(U.teamName(a)) + '–' + esc(U.teamName(b)) + '): ' + dist.map(function (d) { return d[0] + ' (' + U.pct(d[1] / DP.WEEK_SIMS) + ')'; }).join(', ') + '</p></div>';
-      h += '<div class="card"><h2>Starting lineups</h2><div class="hint">' + (useSet ? 'As set in Fantrax' + esc(U.fxAsOf()) : 'Each team\'s best 12F / 6D / 2G for the week') + '. G = NHL games that week. Click ✕ to take a player out (injury what-if).</div><div class="grid g2">' + side(A, a, wi, excl, q) + side(B, b, wi, excl, q) + '</div></div></div>';
-      // all matchups this week
-      h += '<div class="u-mt card"><h2>All ' + (wk.po ? 'playoff' : 'Week ' + w) + ' matchups</h2>';
-      if (wk.po) h += '<p class="muted">Playoff pairings depend on final seeding; see the <a href="#/playoffs">Playoff Picture</a> for odds.</p>';
-      // every matchup with the same settings as the one above (injured benched, lineups as set), so this matchup's row
-      // matches its header (it used the plain baseline: 9.3 vs 5.7 here, 9.4 vs 5.6 above. HQ usability test)
-      var wkTab = {}, wkOf = function (t) { if (!wkTab[t]) wkTab[t] = t === a ? A : t === b ? B : E.teamWeek(E.rosters[t], wi, { injuries: autoInj, only: useSet ? E.setLineupIds(t) : null }); return wkTab[t]; };
-      if (!wk.po) h += '<div class="hint">Same settings as above: ' + (autoInj ? 'injured players benched' : 'injuries ignored') + ', ' + (useSet ? 'lineups as set in Fantrax' : 'each team\'s best lineup') + (Object.keys(excl).length ? ', your what-if removals in this matchup only' : '') + '.</div>';
-      if (!wk.po) h += '<div class="tbl-wrap"><table class="t"><thead><tr><th>Away</th><th class="num">Exp cats</th><th></th><th class="num">Exp cats</th><th>Home</th><th class="num">Away NHL games</th><th class="num">Home NHL games</th><th></th></tr></thead><tbody>' + games.map(function (g) {
-        var x = wkOf(g[1]), y = wkOf(g[2]), ea = eCats(x, y), eh = eCats(y, x);
-        var ng = function (agg) { return E.sum(agg.lu.F.concat(agg.lu.D).map(function (s) { return E.games(s.p, wi).N; })); };
-        return '<tr class="' + (g[1] === me || g[2] === me ? 'mine' : '') + '"><td>' + U.teamChip(g[1], { b: 1 }) + '</td><td class="num">' + U.fmt(ea, 1) + '</td><td class="muted">vs</td><td class="num">' + U.fmt(eh, 1) + '</td><td>' + U.teamChip(g[2], { b: 1 }) + '</td><td class="num">' + ng(x) + '</td><td class="num">' + ng(y) + '</td><td><a class="btn sm" href="' + U.hash('matchup', null, { w: w, a: g[1], b: g[2] }) + '">Open</a></td></tr>';
-      }).join('') + '</tbody></table></div>';
-      h += '</div>';
+      h += (scout ? '<div class="mu-side"><div class="card" id="m-beat"><p class="small muted">Trying lineups…</p></div><div id="m-them"></div></div>' : '') + '</div>';
+      h += '<div class="u-mt card"><h2>Starting lineups</h2><div class="hint">' + (useSet ? 'As set in Fantrax' + esc(U.fxAsOf()) : 'Each team\'s best 12F / 6D / 2G for the week') + '. G = NHL games that week. Click ✕ to take a player out (injury what-if).</div><div class="grid g2">' + side(A, a, wi, excl, q) + side(B, b, wi, excl, q) + '</div></div>';
       el.innerHTML = h;
+      if (scout) setTimeout(function () {   // a moment later: it tries a few lineups
+        var box = U.qs('#m-them', el); if (!box || !document.body.contains(box)) return;
+        var X = DP.scoutData(us, wi);
+        var se = DP.scoutSeason(X);
+        U.qs('#m-alt', el).innerHTML = DP.scoutOdds(X); U.qs('#m-beat', el).innerHTML = DP.scoutLineup(X);
+        box.innerHTML = se ? '<div class="card">' + se + '</div>' : '';
+      }, 20);
       var go = function (o) { DP.go('matchup', null, Object.assign({ w: w, a: a, b: b, x: q.x, inj: q.inj, set: q.set }, o)); };
       U.qs('#m-w', el).addEventListener('change', function (e) { go({ w: e.target.value, b: '', x: '' }); });
       U.qs('#m-a', el).addEventListener('change', function (e) { go({ a: e.target.value, b: '' }); });
@@ -105,6 +103,15 @@
         var ids = Object.keys(excl); ids.push(x.dataset.out); go({ x: ids.join(',') });
       });
     }
+  };
+  // which categories are safe, close or gone, by the win chance plus half the tie chance (what a category is worth)
+  DP.catTags = function (pr, a, b) {
+    var me = DP.state.team, na = U.teamName(a), nb = U.teamName(b), G = [[], [], [], [], []];
+    var T = a === me ? [['Safe', 'good'], ['Leaning yours', 'good'], ['Up for grabs', 'warn'], ['Leaning theirs', 'bad'], ['Uphill', 'bad']]
+      : b === me ? [['Uphill', 'bad'], ['Leaning theirs', 'bad'], ['Up for grabs', 'warn'], ['Leaning yours', 'good'], ['Safe', 'good']]
+      : [['Safe for ' + na, 'info'], ['Leaning ' + na, 'info'], ['Up for grabs', 'warn'], ['Leaning ' + nb, 'info'], ['Safe for ' + nb, 'info']];
+    pr.forEach(function (x, c) { var p = x.w + x.t / 2; G[p >= 0.8 ? 0 : p >= 0.6 ? 1 : p > 0.4 ? 2 : p > 0.2 ? 3 : 4].push(DP.E.CATS[c].l); });
+    return '<p class="small mu-tags">' + G.map(function (g, i) { return g.length ? '<span><span class="badge ' + T[i][1] + '">' + esc(T[i][0]) + '</span> ' + g.map(esc).join(', ') + '</span>' : ''; }).join('') + '</p>';
   };
   function side(agg, t, wi, excl, q) {
     var E = DP.E, lu = agg.lu;
