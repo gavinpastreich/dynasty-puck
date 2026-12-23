@@ -354,11 +354,11 @@ Added December 23, 15:00 UTC.
 |---|---|---|---|
 | 21.1 | **Code nobody runs:** open every page and press everything with Chrome counting which lines run; what never does is read by hand and, if it has no use, taken out | The site has had many hands in it. Less code is less to load and less to break | M |
 | 21.2 | **The first second on a slow phone:** what is on the screen after one, two and four seconds of a first visit, and what holds it up | 6 seconds to the first full page is better than the live site's 9, still long for a link from the group chat | M |
-| 21.3 | A traded draft pick with its new owner the same evening, like the players | Picks wait for the nightly today; it matters in the last week of January | S |
-| 21.4 | The morning message says an injury or a line change once, not again the next day | Those have a date but no time, so both mornings count them | S |
-| 21.5 | One minus sign for every negative number; the trade page's note about "how the league trades" in plain words | Small, and seen on many pages | S |
-| 21.6 | The printed auction plan: fewer "best of the rest" when your own list is long | With 15 players or more on it, it takes two pages | S |
-| 21.7 | The check of the data's sources (Data & Updates) on the evening of a trade: does it cry wolf? | A false alarm on deadline night would be read by fourteen people | S |
+| 21.3 | **Done** (the live job sends them, staging shows them; first use on the next game day, December 26). A traded draft pick with its new owner the same evening, like the players | Picks wait for the nightly today; it matters in the last week of January | S |
+| 21.4 | **Done, live** (it now compares with exactly what the last message was built from; about 20 of 130 lines were repeats, and two had been missed). The morning message says an injury or a line change once, not again the next day | Those have a date but no time, so both mornings count them | S |
+| 21.5 | **Done** (every page uses one sign; two mixed them). One minus sign for every negative number; the trade page's note about "how the league trades" in plain words | Small, and seen on many pages | S |
+| 21.6 | **Done** (one page up to 19 players). The printed auction plan: fewer "best of the rest" when your own list is long | With 15 players or more on it, it takes two pages | S |
+| 21.7 | **Looked at, nothing to change:** it runs a minute after the build, so only a trade in that minute could look wrong. The check of the data's sources (Data & Updates) on the evening of a trade: does it cry wolf? | A false alarm on deadline night would be read by fourteen people | S |
 
 ## Ready for New Year's?
 
@@ -411,11 +411,12 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
-- **Dec 23, 15:00** (9:00 AM Central) Three things finished since the last entry. **World Juniors without upkeep** (20.10): the nightly reads scores and
+- **Dec 23, 15:05** (9:05 AM Central) Three things finished since the last entry. **World Juniors without upkeep** (20.10): the nightly reads scores and
   playoff pairings by itself (live site), and staging shows them. **A real trade rehearsed** (20.4): what it found is fixed on both sites; the worst charged
   both teams dead cap when the new one dropped the traded player. **A fresh read** (20.5): 14 faults, fixed. Germany's final World Juniors
-  roster is in. Every number check passes on the merged version, the page checks are running; next: publish it on staging, the heavy checks (20.6), the switch
-  rehearsed again (20.7), then section 21.
+  roster is in. All 24 number checks and all 55 page checks pass on the merged version. Then the small ones of
+  section 21: traded picks during the day, a morning message that tells nothing twice (live), the plan on one page. Next: staging, the heavy checks
+  (20.6), the switch rehearsed again (20.7), code nobody runs (21.1), the first second on a slow phone (21.2).
 - **Dec 23, 14:30** (8:30 AM Central) Section 20 under way. The auction plan prints on one page (20.1); Settings say so when a browser can't keep a choice; a
   forgotten test night stops by itself after four quiet hours. **Past seasons** (20.8): the nightly files a finished season whole, and the Record Book keeps the
   champions and all-time bests. League guide rebuilt with today's screens. Every page check passed here on 12949f3a (53 of 53), and on GitHub 5d18a6f6 passed 11 of 12; the
