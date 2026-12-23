@@ -64,9 +64,9 @@
       ui.table(U.qs('#au-bud', el), {
         rows: budgets, sort: 'max', rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [{ k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { b: 1 }); } },
-          { k: 'space', l: 'Space', cls: 'num', v: function (r) { return r.space; }, f: function (r) { return '<span class="' + (r.space < 0 ? 'bad' : '') + '">' + U.m(r.space, 1) + '</span>'; } },
+          { k: 'space', l: 'Space', cls: 'num', v: function (r) { return r.space; }, f: function (r) { return '<span class="' + (r.space < 0 ? 'bad' : '') + '">' + U.m(r.space) + '</span>'; } },
           { k: 'open', l: 'Open spots', cls: 'num', v: function (r) { return r.open; } },
-          { k: 'max', l: 'Max bid', cls: 'num', v: function (r) { return r.max; }, f: function (r) { return '<b>' + U.m(r.max, 1) + '</b>'; } },
+          { k: 'max', l: 'Max bid', cls: 'num', v: function (r) { return r.max; }, f: function (r) { return '<b>' + U.m(r.max) + '</b>'; } },
           { k: 'n', l: 'Bought', cls: 'num', v: function (r) { return r.n; }, f: function (r) { return r.n ? r.n + ' · ' + U.m(r.spent, 1) : '–'; } }]
       });
       // the fits not worked out yet are done a few players per turn (all at once froze a phone-speed CPU for most of a
@@ -100,7 +100,7 @@
           var nominate = pricey.filter(function (r) { return r.fit <= medFit && targets.indexOf(r) < 0 && r.p.gm !== me && htdT(r.p) !== me; }).sort(function (a, b) { return b.pr.mid - a.pr.mid; }).slice(0, 6);
           var li = function (r, right) { return '<li>' + ui.pos(r.p) + '<span>' + ui.pcell(r.p) + '<br><span class="small muted">~' + U.m(r.pr.mid) + ' · ' + r.term + ' yr' + (r.term > 1 ? 's' : '') + '</span></span><span class="num small" style="margin-left:auto">' + right + '</span></li>'; };
           var homeAll = open.filter(function (r) { return htdT(r.p) === me; }).sort(function (a, b) { return b.val - a.val; }), home = homeAll.slice(0, 8);
-          U.qs('#au-plan', el).innerHTML = '<div class="stats" style="margin:0 0 8px">' + DP.statTile('Your space', U.m(myB.space, 1), myB.open + ' open spots') + DP.statTile('Your max bid', U.m(myB.max, 1), 'keeps $1M per remaining spot') + '</div>' +
+          U.qs('#au-plan', el).innerHTML = '<div class="stats" style="margin:0 0 8px">' + DP.statTile('Your space', U.m(myB.space), myB.open + ' open spots') + DP.statTile('Your max bid', U.m(myB.max), 'keeps $1M per remaining spot') + '</div>' +
             '<h3 class="small">🎯 Targets (surplus + fit, within your max bid)</h3><ul class="list-plain">' + (targets.map(function (r) { return li(r, ui.delta(r.sur, 1) + ' surplus'); }).join('') || '<li class="muted small">Nothing affordable projects a surplus.</li>') + '</ul>' +
             (home.length ? '<h3 class="small">🏠 Your hometown players (you pay ' + Math.round((1 - E.RULES.htdPct) * 100) + '% of your winning bid' + U.htdIf(1) + ')</h3><ul class="list-plain">' + home.map(function (r) { return li(r, 'you pay ' + U.m(E.htdPrice(r.pr.mid)) + U.htdQ(r.p)); }).join('') + '</ul>' + (homeAll.length > home.length ? '<p class="small muted">' + (homeAll.length - home.length) + ' more, by value: ' + homeAll.slice(8).map(function (r) { return esc(r.p.n) + ' ' + U.m(E.htdPrice(r.pr.mid)); }).join(', ') + '.</p>' : '') : '') +
             '<h3 class="small">📣 Nominate early (pricey, little help to you)</h3><p class="small muted">Put these up first so the biggest budgets (' + rich.map(function (t) { return esc(U.teamName(t)); }).join(', ') + ') spend on them before your targets come up.</p><ul class="list-plain">' + nominate.map(function (r) { return li(r, U.m(r.pr.mid)); }).join('') + '</ul>';
@@ -226,7 +226,7 @@
       tile('MVP', mvp ? esc(mvp.n) : '–', mvp ? U.fmt(mvp.WAR, 1) + ' WAR' : '') + tile('Best bargain', bargain ? esc(bargain.n) : '–', bargain ? U.sm(bargain.surplus) + ' surplus' : '') +
       tile('Top prospect', prospect ? esc(prospect.n) : '–', prospect ? 'DV ' + U.fmt(prospect.DV, 1) : '') + tile('Trades', myTrades.length, myTrades.length ? 'net ' + U.sgn(net, 1) + ' value' : 'none yet') +
       tile('Roster moves', mv.length, 'adds, drops and traded pieces' + (nTr ? ' (' + nTr + ' in trades)' : '')) + tile('Graduations', gDone + gProj, gDone + ' past the line, ' + gProj + ' projected to reach it') +
-      tile('Cap used', U.m(s.pay, 1), U.m(s.space, 1) + ' left') + (lk ? tile('Luck vs projections', U.sgn(lk.luck, 1), 'cat points vs expected') : '') + '</div>' +
+      tile('Cap used', U.m(s.pay), U.m(s.space) + ' left') + (lk ? tile('Luck vs projections', U.sgn(lk.luck, 1), 'cat points vs expected') : '') + '</div>' +
       '<p class="small">' + (realR ? 'This season\'s best categories (rank on per-week averages, ' + H.nReg + ' week' + (H.nReg === 1 ? '' : 's') + ')' : 'Projected best categories') + ': <b>' + strengths.slice(0, 3).map(function (x) { return esc(x[0]) + ' (' + U.ord(x[1]) + ')'; }).join(', ') + '</b> · needs work: ' + strengths.slice(-3).reverse().map(function (x) { return esc(x[0]) + ' (' + U.ord(x[1]) + ')'; }).join(', ') + '.</p>' +
       '<p class="small muted">Share it: <a href="' + U.hash('awards', null, { team: t }) + '">link to this card</a>. At season\'s end this becomes the final recap.</p>';
   }

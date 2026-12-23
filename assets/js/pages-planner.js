@@ -144,15 +144,15 @@
     var leaving = P.rows.filter(function (r) { return r.status[1] === 'UFA' && r.status[0] !== 'UFA' && r.p.ct !== 'MNR'; });
     var need = E.RULES.lineup || { F: 12, D: 6, G: 2 }, short = ['F', 'D', 'G'].filter(function (k) { return n1.pos[k] < need[k]; });
     var h = '<div class="stats">' +
-      DP.statTile('Cap space ' + Y[1], '<span class="' + (n1.space < 0 ? 'bad' : '') + '">' + U.m(n1.space) + '</span>', U.m(n1.total, 1) + ' of $' + n1.cap + 'M' + (changed ? ' · model\'s calls: ' + U.m(base.yrs[1].space, 1) : '')) +
+      DP.statTile('Cap space ' + Y[1], '<span class="' + (n1.space < 0 ? 'bad' : '') + '">' + U.m(n1.space) + '</span>', U.m(n1.total, 1) + ' of $' + n1.cap + 'M' + (changed ? ' · model\'s calls: ' + U.m(base.yrs[1].space) : '')) +
       DP.statTile('Roster ' + Y[1], n1.n + ' / ' + ROSTER, (n1.open > 0 ? n1.open + ' open spot' + (n1.open > 1 ? 's' : '') : n1.open < 0 ? '<span class="bad">' + (-n1.open) + ' too many</span>' : 'full') + ' · F ' + n1.pos.F + ' · D ' + n1.pos.D + ' · G ' + n1.pos.G) +
       DP.statTile('ELCs to sign', newElc.length, newElc.length ? U.m(E.sum(newElc.map(function (r) { return r.cost[1]; })), 1) + ' · ' + newElc.map(function (r) { return r.p.n.split(' ').slice(-1)[0]; }).join(', ') : 'no MNR projected to graduate this season') +
       DP.statTile('Re-sign calls', calls.length, calls.length ? 'RFA and ELC-up decisions in summer ' + yr(1) : 'none in summer ' + yr(1)) +
       DP.statTile('Leaving', leaving.length, leaving.length ? U.m(E.sum(leaving.map(function (r) { return r.cost[0] || 0; })), 1) + ' of salary to the auction' : 'nobody hits the auction') +
-      (n1.open > 0 && n1.space > 0 ? DP.statTile('Max auction bid', U.m(n1.space - (n1.open - 1) * minS, 1), U.m(n1.space / n1.open, 1) + ' per open spot · keeps $' + minS + 'M for each other spot') : '') + '</div>';
+      (n1.open > 0 && n1.space > 0 ? DP.statTile('Max auction bid', U.m(n1.space - (n1.open - 1) * minS), U.m(n1.space / n1.open) + ' per open spot · keeps $' + minS + 'M for each other spot') : '') + '</div>';
     if (n1.space < 0) h += '<div class="callout bad">This plan is ' + U.m(-n1.space) + ' over the ' + Y[1] + ' cap. Let someone go, pick a shorter or cheaper option, or plan a trade.</div>';
     else if (n1.open < 0) h += '<div class="callout warn">This plan has ' + n1.n + ' players for ' + ROSTER + ' Active and Bench spots in ' + Y[1] + '. Players who can still go to the minors don\'t need one; everyone else does.</div>';
-    else if (short.length) h += '<div class="callout">Lineup needs for ' + Y[1] + ' (12 F, 6 D, 2 G): short at ' + short.map(function (k) { return '<b>' + k + '</b> (' + n1.pos[k] + ' of ' + need[k] + ')'; }).join(', ') + ' before the auction, with ' + U.m(n1.space, 1) + ' to spend.</div>';
+    else if (short.length) h += '<div class="callout">Lineup needs for ' + Y[1] + ' (12 F, 6 D, 2 G): short at ' + short.map(function (k) { return '<b>' + k + '</b> (' + n1.pos[k] + ' of ' + need[k] + ')'; }).join(', ') + ' before the auction, with ' + U.m(n1.space) + ' to spend.</div>';
     h += '<div class="card flush" style="margin-top:14px"><h2>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ': roster by season' + (changed ? ' <span class="badge warn">' + changed + ' change' + (changed > 1 ? 's' : '') + ' from the model\'s calls</span>' : '') + '</h2>' +
       '<div class="hint">Every player and what he costs each season. Set the <b>next decision</b> on a player to see what it does to your cap and roster; ★ marks the model\'s call (best projected surplus). ' +
       '<span class="pk c-con">signed</span> <span class="pk c-elc">new ELC</span> <span class="pk c-re">re-sign (planned)</span> <span class="pk c-auc">auction (projected)</span> <span class="pk c-mnr">MNR, $0</span> <span class="pk c-ufa">rights end</span>. Saved on this device only.' +
@@ -160,7 +160,7 @@
     var main = P.rows.filter(function (r) { return r.p.ct !== 'MNR' || (known(r.p.grad) && r.p.grad <= 1); });
     var far = P.rows.filter(function (r) { return main.indexOf(r) < 0; });
     // phones: the season columns sit off-screen, so the footer's deciding rows first (seventh HQ usability test)
-    h += '<p class="ph-only small" style="padding:0 12px">Cap space by season: ' + P.yrs.map(function (o) { return esc(Y[o.y].slice(2)) + ' <b class="' + (o.space < 0 ? 'bad' : '') + '">' + U.m(o.space, 1) + '</b>' + (o.y > 0 ? ' (' + (o.open < 0 ? -o.open + ' over' : o.open + ' open') + ')' : ''); }).join(' · ') + '. Swipe the table for each player\'s cost by season.</p>';
+    h += '<p class="ph-only small" style="padding:0 12px">Cap space by season: ' + P.yrs.map(function (o) { return esc(Y[o.y].slice(2)) + ' <b class="' + (o.space < 0 ? 'bad' : '') + '">' + U.m(o.space) + '</b>' + (o.y > 0 ? ' (' + (o.open < 0 ? -o.open + ' over' : o.open + ' open') + ')' : ''); }).join(' · ') + '. Swipe the table for each player\'s cost by season.</p>';
     h += '<div class="tbl-wrap" style="padding:0 12px"><table class="t plan"><thead><tr><th>Player</th><th>Now</th><th>Next decision</th>' + Y.map(function (y) { return '<th class="num">' + y.slice(2) + '</th>'; }).join('') + '</tr></thead><tbody>';
     [['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies']].forEach(function (g) {
       var rs = main.filter(function (r) { return r.p.slot === g[0]; }).sort(function (a, b) { return (b.p.ct === 'MNR' ? -1 : b.cost[0] || 0) - (a.p.ct === 'MNR' ? -1 : a.cost[0] || 0) || b.p.WAR - a.p.WAR; });
@@ -178,7 +178,7 @@
     h += '</tbody><tfoot>' +
       foot('Committed <span class="faint small">contracts, planned deals and dead cap</span>', function (o) { return U.m(o.total, 1); }, 'sum') +
       foot('Cap', function (o) { return '$' + o.cap + 'M'; }) +
-      foot('Cap space', function (o) { return '<b class="' + (o.space < 0 ? 'bad' : 'good') + '">' + U.m(o.space, 1) + '</b>'; }) +
+      foot('Cap space', function (o) { return '<b class="' + (o.space < 0 ? 'bad' : 'good') + '">' + U.m(o.space) + '</b>'; }) +
       foot('Players on the roster <span class="faint small">of ' + ROSTER + ' Active + Bench</span>', function (o) { return '<span class="' + (o.n > ROSTER ? 'bad' : '') + '">' + o.n + '</span>'; }) +
       foot('Open spots', function (o) { return o.open < 0 ? '<span class="bad" title="More players than Active + Bench spots: some go to the minors (MNR) or are let go">' + (-o.open) + ' over</span>' : o.open; }) +
       foot('F · D · G', function (o) { return ['F', 'D', 'G'].map(function (k) { return '<span class="' + (o.y > 0 && o.pos[k] < need[k] ? 'warn' : '') + '">' + (o.pos[k] || 0) + '</span>'; }).join(' · '); }) +
@@ -224,7 +224,7 @@
       cols: [{ k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return '<a href="' + U.hash('offseason', null, { team: r.t }) + '">' + U.teamChip(r.t, { b: 1 }) + '</a>'; } }]
         .concat(Y.slice(0, NY).map(function (y, i) {
           return { k: 'y' + i, l: y, cls: 'num', v: function (r) { return r.y[i].cap - tot(r.y[i]); }, csv: function (r) { return (r.y[i].cap - tot(r.y[i])).toFixed(2); },
-            f: function (r) { var o = r.y[i], sp = o.cap - tot(o); return '<b class="' + (sp < 0 ? 'bad' : sp > 0.25 * o.cap ? 'good' : '') + '">' + U.m(sp, 1) + '</b><br><span class="small faint">' + U.m(tot(o), 1) + ' · ' + cnt(o) + ' player' + (cnt(o) === 1 ? '' : 's') + '</span>'; } };
+            f: function (r) { var o = r.y[i], sp = o.cap - tot(o); return '<b class="' + (sp < 0 ? 'bad' : sp > 0.25 * o.cap ? 'good' : '') + '">' + U.m(sp) + '</b><br><span class="small faint">' + U.m(tot(o), 1) + ' · ' + cnt(o) + ' player' + (cnt(o) === 1 ? '' : 's') + '</span>'; } };
         }))
     });
     var chip = function (cls, n, lab) { return n ? '<span class="pk ' + cls + '">' + n + ' ' + lab + '</span> ' : ''; };
