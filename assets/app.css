@@ -390,6 +390,7 @@ table.t.pcy :is(th, td) { padding-left: 4px; padding-right: 4px; white-space: no
 .catbar .track span { position: absolute; top: 0; bottom: 0; border-radius: var(--r-sm); }
 /* a team's draft picks, a line a season */
 .pk-y { display: grid; grid-template-columns: 3em minmax(0, 1fr); line-height: 1.5; margin-top: 2px; } .pk-g { display: block; margin-top: 6px; }
+@media (min-width: 861px) { .callout > p:has(> .pk-g) { columns: 2; } .callout .pk-g { break-before: column; margin-top: 0; } }
 
 /* ---------- charts */
 .chart { position: relative; width: 100%; }
