@@ -194,6 +194,8 @@ PARTS.view = async (open) => {
   // phone: a sheet from the bottom, swipe down, Back; how long it takes at a quarter of this machine's speed
   page = await open(PHONE, null, { quick: 'panel' });
   await page.goto(URL + 'players'); await page.waitForSelector('#main a[data-pid]'); await page.waitForTimeout(2500);
+  // (a swipe by hand and a slowed processor: Chrome's own tools, so the other two browsers stop here)
+  if (process.env.DP_BROWSER && !/^(chromium|http)$/.test(process.env.DP_BROWSER)) return;
   const cdp = await page.context().newCDPSession(page);
   const touch = async (y0, y1, steps, wait) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 180, y: y0 }] }); for (let i = 1; i <= steps; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 180, y: y0 + (y1 - y0) * i / steps }] }); await page.waitForTimeout(wait); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(400); };
   const P = (i) => page.locator('#main a[data-pid]').nth(i);

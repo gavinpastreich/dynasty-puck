@@ -68,7 +68,7 @@ async function run(key, c, browser) {
     if (o.feedScore) await P.page.waitForTimeout(1500);
     const list = ALL ? (await P.page.evaluate(() => [].concat(...DP.NAV.map((g) => g[1].map((x) => x[0]))).filter((r, i, a) => !/^auction-/.test(r) && a.indexOf(r) === i))).concat([SK, GO]) : (c.pages || BASE).concat(c.more || []);
     for (const r of list) {
-      const stuck = await go(P.page, r, 15000), t = await P.page.evaluate(() => document.getElementById('main').innerText), where = c.n + ' · ' + r + (c.tz ? ' (' + tz + ')' : ''); done++;
+      const stuck = await go(P.page, r, 15000), t = await P.page.evaluate(() => { const m = document.getElementById('main'); return m.innerText + [...m.querySelectorAll('select')].map((x) => '\n' + ((x.selectedOptions[0] || {}).text || '')).join(''); }), where = c.n + ' · ' + r + (c.tz ? ' (' + tz + ')' : ''); done++;
       if (SAVE) { const f = path.join(SAVE, (c.n + (c.tz ? ' ' + tz : '')).replace(/[^\w]+/g, '_')); fs.mkdirSync(f, { recursive: true }); fs.writeFileSync(path.join(f, r.replace(/[^\w]+/g, '_') + '.txt'), t); }
       if (stuck) say(where, 'still says "' + stuck + '"');
       if (/Something went wrong/.test(t)) say(where, 'the page broke');

@@ -69,7 +69,7 @@ async function run(c, browser) {
   const feeds = {}; Object.keys(c.feeds || {}).forEach((f) => { feeds[f] = c.feeds[f](); });
   const S = await K.serve(files), P = await K.open({ url: S.url, at: c.at || after(1), team: ME, feeds, browser, first: c.feeds ? 'live' : 'rules', wait: c.dead ? 1500 : 20000 }), n0 = bad;
   // a file cut off half way is itself a syntax error; anything after that is ours
-  const errs = () => { const e = P.errs.filter((x) => !/Unexpected (end of input|token)|Invalid or unexpected token|missing \)|Unterminated/.test(x)); P.errs.length = 0; return e; };
+  const errs = () => { const e = P.errs.filter((x) => !/Unexpected (end of input|token)|Invalid or unexpected token|missing \)|Unterminated|Unexpected (EOF|end of script|identifier)|Expected |string literal contains|expected expression|unterminated|missing [\]}]/.test(x)); P.errs.length = 0; return e; };
   const text = () => P.page.evaluate(() => document.getElementById('main').innerText);
   if (c.dead) { const t = await text(); if (!c.dead.test(t)) say(c.n, 'says "' + t.slice(0, 90) + '"'); errs().forEach((e) => say(c.n, e.slice(0, 200))); done++; }
   else if (!P.ready) say(c.n, 'the site did not start: ' + errs().join(' | ').slice(0, 200));
