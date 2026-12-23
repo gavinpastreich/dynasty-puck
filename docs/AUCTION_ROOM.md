@@ -57,7 +57,8 @@ The quick guide has what they need. This is how each thing works, for when someb
    **Bid history**: everything, in order. **Board**: the whole auction on one screen, for a TV.
 8. The winning bid sets the years. The team that had a player from the trade deadline until he became a free agent pays 10% less.
 
-To learn the buttons alone: Sign in & setup → **Practice room** → **Start a practice auction**, on your own device against bots.
+To learn the buttons alone: Sign in & setup → **Practice room** → **Start a practice auction**, on your own device against bots. **Back to the auction** in
+the bar brings you back, still signed in.
 
 ## For the commissioner
 
@@ -215,7 +216,7 @@ Commissioner page; they aren't part of the auction's public history.
   down: the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
   neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
 - Change a team's budget, spots or nominations. A change that leaves the team over its money or spots needs "anyway", also when
-  it was further over before. With the cap on, a new budget is kept as an adjustment to that team's
+  it was further over before (a later season's cap, where that is refused: only when it goes further over). With the cap on, a new budget is kept as an adjustment to that team's
   first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
 - Change the nomination order (a place at a time, a team straight to a place, or the whole order reversed or shuffled: each is one
   line in the history) or whose turn it is (a team with no open spots or cap space can't be handed the turn: it says why).
@@ -250,13 +251,21 @@ What the room does where the rules above don't say. The league can want any of t
   beats one of $1.7M, at $1.75M). A typed bid always needs the full step.
 - **An undo takes back one move**: the bid and every max that answered it on that player. A max set earlier is still there and bids again
   at once, so undoing its own bid changes nothing: its team lowers it, or the commissioner takes the player down.
+- **An undo that can't be**: one that puts another team back in the lead is refused when that team has used the money, the spot or a later season's
+  room since. When the same team leads before and after, it always goes through.
 - **During a pause** nobody can change or remove a max on a player who is up. Maxes on the others can be changed.
 - **Turns**: with the board full the time to nominate stands still, and starts when a place is free. When a player is taken down, or the
   commissioner puts one up for another team, the team on the clock gets its whole time again. Passes are counted in a row, from the last
-  sale, nomination or resume, or from a turn the commissioner set.
+  sale, nomination or resume, or from a turn the commissioner set. A team that can't put anybody up is passed over: that isn't a pass. When the
+  last one lets its turn go by the auction pauses at once, before anybody's queue acts.
+- **The last $0.9M**: a team with a little less than the lowest bid left can still put up (and win) its own 🏠 player when the discount brings him within it.
 - **An empty board** (nominations that go to the winner): the wait before every team without one gets a nomination starts again after a
-  pause, when the auction is reopened, and when "Last players" is taken back.
-- **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up; the maxes answer in the morning.
+  pause, when a player has been up since, when the auction is reopened, and when "Last players" is taken back. If a new high bid leaves nothing, it's as long as a
+  new player's time. New overnight hours leave what's left of the wait as it was.
+- **New bid rules and the queues**: an opening bid on somebody's queue that the new rules don't take becomes the nearest lower one they do.
+- **Reopening a sale after the discount or the years were changed** is refused when he'd cost his team more than it has now.
+- **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up; the maxes answer in the morning. Nobody can
+  pass a turn either.
 - **The hometown discount** is rounded to the nearest $0.01M (half a cent up), and a bid already under the lowest salary is paid as it is.
 
 ### The player pool and budgets
@@ -720,6 +729,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_network_check.js` | bad networks: lost answers, dead streams, sleeping phones | Playwright |
 | `auction_rules_browser_check.js`, `auction_guard_browser_check.js`, `auction_big_browser_check.js` | bid rules and the cap, costly mistakes, the big buttons | Playwright |
 | `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
+| `auction_steady_browser_check.js` | nothing jumps, closes or gets lost when the room redraws: the setup form, scrolled pages and lists, boxes being typed in, late answers, the player card's bid, the practice room giving the sign-in back, a full-screen Board that lost the server | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
 | `auction_plan_browser_check.js`, `auction_game_browser_check.js`, `summer_check.js` | contract calls and live clock changes, My plan, the Offseason Planner and the room as one path | Playwright |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |

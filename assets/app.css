@@ -256,7 +256,7 @@ p:has(> .btn ~ .btn) > .btn { margin-top: 3px; margin-bottom: 3px; }   /* button
 .controls label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-md); }
 select, input[type=text], input[type=number], input[type=search], input[type=password], input[type=email], input[type=url], input[type=tel], input[type=date], input[type=time], input[type=datetime-local], textarea {
   background: var(--card); color: var(--ink); font: inherit; border: 1px solid var(--line); border-radius: var(--r-md); padding: 6px 10px; min-height: var(--ctl); }
-.top .search input { padding-left: 34px; }
+.top .search input { padding-left: calc(10px + 1.5rem); }
 select:hover, input:not([type=checkbox]):not([type=radio]):hover, textarea:hover { border-color: var(--axis); }
 .card select, .card input:not([type=checkbox]):not([type=radio]), .card textarea { background-color: var(--card2); }
 input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
@@ -602,7 +602,7 @@ details.card > summary { cursor: pointer; }
   .tabbar a { position: relative; } .tab-n { position: absolute; top: 3px; left: calc(50% + 5px); } .tab-n > :first-child { display: block; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--badge, #c4320a); color: #fff; font-weight: 700; font-size: 11px; line-height: 17px; text-align: center; }
   .tabbar a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* the largest text: a word grows as far as its fifth of the screen has room for ("My team", and "Nominate" in the auction) */
-  .tabbar a, .tabbar button { font-size: min(var(--fs-micro), 4.5vw); } .tabbar.aur-tabs :is(a, button) { font-size: min(var(--fs-micro), 3.9vw); }
+  .tabbar a, .tabbar button { font-size: min(var(--fs-micro), 4.5vw); } .tabbar.aur-tabs :is(a, button) { font-size: min(var(--fs-micro), 3.45vw); }
   .tabbar .tb-n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .tabbar a.on { color: var(--accent); }
   main { padding-bottom: 96px; }
@@ -726,7 +726,7 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
 .yw-id h2 { font-size: var(--fs-2xl); margin: 2px 0 0; }
 .yw .sub { margin: 4px 0 0; }
 .yw-live { display: block; color: var(--ink); padding: 10px 12px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--bg) 45%, transparent); border: 1px solid var(--line2); }
-.yw-live:hover { text-decoration: none; border-color: var(--accent); }
+.yw-live:hover { border-color: var(--accent); } .yw-in { display: block; color: var(--ink); } .yw-in:hover { text-decoration: none; }
 .yw-score { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; font-size: var(--fs-3xl); line-height: 1; }
 .yw-score b { font-weight: 800; }
 .yw-bar { height: 6px; border-radius: 3px; background: var(--bad-bg); overflow: hidden; margin: 8px 0 3px; }
@@ -913,7 +913,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
   .pw-body { display: contents; } .pw-top { min-width: 0; gap: 0 8px; } .pw-top > .u-right { margin-left: 0; flex-basis: 100%; }
   .pw-blurb { grid-column: 1 / -1; }
 }
-.yw-flow { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.yw-flow { display: flex; align-items: center; gap: 8px; margin-top: 6px; } a.yw-flow { min-height: 40px; color: var(--link); }
 .yw-flow:empty { display: none; }
 .wkflow { display: inline-flex; margin-left: 4px; opacity: .85; }
 .wkflow:empty { display: none; }
@@ -1066,7 +1066,7 @@ nav.side .navi .fav:hover { color: var(--accent); }
 nav.side .navi .fav.on { color: var(--accent); }
 @media (hover: none) { nav.side .navi .fav { opacity: .8; } nav.side .navi .fav.on { opacity: 1; } }
 .mp-cust .mw-pages label { padding: 2px 0; }
-.mp-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.mp-tabs { display: flex; flex-wrap: wrap; gap: 8px; } .mp-tabs > label { min-width: 0; max-width: 100%; } .mp-tabs select { max-width: 100%; }
 .sgrid td.sg.LV { box-shadow: inset 0 0 0 2px var(--accent); }
 .sgrid td.sg.LV span { color: color-mix(in srgb, var(--accent) 85%, var(--ink)); }
 /* Scenario Builder */
@@ -1240,6 +1240,8 @@ details.fold-in > summary { cursor: pointer; color: var(--link); list-style-posi
 @media (min-width: 901px) {   /* folded matchups two to a row; your matchup, opened ones and notes take the full width */
   .lv-fold { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-items: start; }
   .lv-fold > :not(.lv-card), .lv-fold > .lv-card.mine-card, .lv-fold > .lv-card.lv-open { grid-column: 1 / -1; }
+  /* a folded one: its button beside the odds, not on a row of its own under them */
+  .lv-fold > .lv-card:not(.mine-card, .lv-open) { position: relative; } .lv-fold > .lv-card:not(.mine-card, .lv-open) > .lv-h { margin-bottom: 0; } .lv-fold > .lv-card:not(.mine-card, .lv-open) .lv-tag { min-height: 32px; margin-right: 7.25rem; } .lv-fold > .lv-card:not(.mine-card, .lv-open) > .lv-tg { position: absolute; right: 16px; bottom: 10px; margin: 0; }
 }
 @media (max-width: 700px) {
   .lv-card:not(.mine-card) .lv-tg { display: inline-flex; margin: -2px 0 2px; }
@@ -1963,7 +1965,7 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 .aur-pb { display: flex; gap: 4px; flex: none; }
 #aur-nom input[type=search] { width: 100%; }
 /* position, order and price in one row, also on a 360 px phone */
-.aur-nomf { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 6px 0; } .aur-nomf .btn { flex: none; min-width: 34px; padding-left: 8px; padding-right: 8px; } .aur-nomf label { display: flex; align-items: center; gap: 6px; margin-left: auto; white-space: nowrap; font-size: var(--fs-sm); color: var(--muted); } .aur-nomf input[type=text] { width: 46px; padding-left: 6px; padding-right: 6px; }
+.aur-nomf { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 6px 0; } #aur-nomb { display: contents; } .aur-nomf .btn { flex: none; min-width: 34px; padding-left: 8px; padding-right: 8px; } .aur-nomf label { display: flex; align-items: center; gap: 6px; margin-left: auto; white-space: nowrap; font-size: var(--fs-sm); color: var(--muted); } .aur-nomf input[type=text] { width: 46px; padding-left: 6px; padding-right: 6px; }
 .aur-feed { list-style: none; margin: 8px 0; padding: 0; font-size: var(--fs-sm); max-height: 420px; overflow: auto; }
 .aur-feed-l { max-height: none; }
 .aur-feed li { padding: 4px 0; border-top: 1px solid var(--line2); overflow-wrap: anywhere; }
@@ -1978,7 +1980,7 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 .aur-chat { display: flex; gap: 6px; margin: 8px 0; }
 .aur-chat input { flex: 1; min-width: 0; }
 .aur-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .aur-form > *, .aur-setg > * { min-width: 0; }
-.aur-form label { display: grid; gap: 3px; font-size: var(--fs-sm); color: var(--muted); }
+.aur-form label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; font-size: var(--fs-sm); color: var(--muted); }
 .aur-form label:has(> input[type=checkbox]) { display: flex; align-items: center; gap: 6px; color: var(--ink2); }
 .aur-form input[type=text], .aur-form input[type=url], .aur-form input[type=password], .aur-form input[type=search], .aur-form select { width: 100%; }
 .aur-form p { margin: 4px 0 0; }
@@ -2145,7 +2147,7 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
 .aurapp button.chip.on { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
 /* the board: sized off its own width, so it fills a TV and still reads on a laptop */
 .aur-board { container-type: inline-size; background: var(--bg); color: var(--ink); }
-.aur-board:fullscreen { padding: 1.2vw; overflow: auto; }
+.aur-board:fullscreen, #aur-bds:fullscreen { padding: 1.2vw; overflow: auto; background: var(--bg); } #aur-bds:fullscreen .aur-off { top: 0; font-size: clamp(1rem, 1.7vw, 2.2rem); }
 .bd-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; font-size: clamp(1rem, 1.7cqw, 2.2rem); margin-bottom: 12px; }
 .bd-st { color: var(--muted); } .bd-st.warn { color: var(--warn); font-weight: 700; } .bd-n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .bd-main { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -2417,14 +2419,18 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .btn, .badge, .pill, .teamchip .tn, .nw:not(td):not(th) { white-space: normal; } .btn, input, select, textarea { max-width: 100%; }
   .card, .controls, .callout, #main p, #main li { overflow-wrap: anywhere; } #main table, .tbadge { overflow-wrap: normal; } #main :is(h1, h2, h3) { overflow-wrap: break-word; }
   .tbadge { width: auto; min-width: 1.9em; height: auto; line-height: 1.5; } .yw-todo li a > :first-child { width: auto; }
-  .probrow { grid-template-columns: 3.5em 2.4em minmax(0, 1fr) 2.4em; } .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } .catbar { grid-template-columns: 3.1em minmax(0, 1fr) 3.1em; } .probrow > *, .catbar > * { overflow-wrap: normal; } .mg { min-width: 0; } .mg .mt .tn { white-space: normal; }
+  .catbar { grid-template-columns: 3.1em minmax(0, 1fr) 3.1em; } .probrow > *, .catbar > * { overflow-wrap: normal; } .mg { min-width: 0; } .mg .mt .tn { white-space: normal; }
   .controls > label:has(> select) { flex-basis: 100%; } .stat { padding-inline: 8px; }
   .bd-side table { display: block; overflow-x: auto; } .mg { grid-template-columns: minmax(0, 1fr); }
   .list-plain li, .card > h2, .card > h2:has(> .u-right.btn:last-child), .controls, .pc, .pv-t, .tp-head { flex-wrap: wrap; } .controls > *, .pgrid > *, .grid > * { min-width: 0; }
+  h1 { font-size: min(1.3rem, 10.5vw); } .btn { overflow-wrap: break-word; }
+  .aur-sold .num, .aur-pline, .aur-pos { white-space: normal; } .aur-adm .controls { flex-wrap: wrap; }
 }
 
-/* the site's own largest text on a small phone: Weekly Matchup's bars kept 34 px between their numbers, so the projected totals go under them */
-@media (max-width: 400px) { :root[data-text="xl"] .probrow { grid-template-columns: 3.5em 2.4em minmax(0, 1fr) 2.4em; } :root[data-text="xl"] .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } }
+/* large text on a phone, set here or in the browser: Weekly Matchup's bars kept 34 px between their numbers (none at twice the size, and the
+   page went sideways), so the projected totals go under them */
+.card:has(> .probrow) { container-type: inline-size; }
+@container (max-width: 18rem) { .probrow { grid-template-columns: 3.5em 2.4em minmax(0, 1fr) 2.4em; } .probrow > :nth-child(5) { grid-column: 2 / -1; text-align: right; } }
 
 /* ---------- Settings: a name, its control, and under them what it does */
 .set-g { align-items: start; } .set-l { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 14px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line2); }

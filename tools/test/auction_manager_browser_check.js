@@ -233,6 +233,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.waitForSelector('#aur-alc');
   ok(!!code && MS.mails[m0].to === 'manager.b@example.com', 'Send me a code: a six-digit code by email');
   await b2.fill('#aur-alc', code);
+  // a tick under "What to send" draws the window again: the code typed so far stays
+  await b2.click('#aur-al [data-alk=won]'); await b2.waitForTimeout(500); await b2.click('#aur-al [data-alk=won]'); await b2.waitForTimeout(500);
+  ok(await b2.$eval('#aur-alc', (i) => i.value) === code, '... the code typed is still there after a tick under "What to send"'); await b2.fill('#aur-alc', code);
   await b2.click('#aur-al form[data-alf=code] button');
   await b2.waitForSelector('#aur-al [data-al=mtest]', { timeout: 5000 }).catch(() => {});
   ok(/✓ To m•••@example\.com/.test(await b2.$eval('#aur-al', (x) => x.innerText)), 'the code turns email alerts on (the address shown masked)');

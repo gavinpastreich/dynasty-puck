@@ -149,6 +149,16 @@
     A.results(S).forEach(function (r) { var p = E.byId[r.pid]; if (r.t === c.me && p && out.indexOf(p) < 0) out.push(p); });
     return out;
   }
+  // a starting spot nobody is signed for gets what the lowest price buys: a real player at replacement level (WAR nearest 0,
+  // which HQ prices at the minimum salary). With the spots left empty, the first of a position was worth the whole spot: a
+  // team without a goalie saw the same big number on every one of them
+  AU.fillSpots = function (ros) {
+    POS.forEach(function (k) {
+      var n = START[k] - ros.filter(function (p) { return p.r && p.slot === k; }).length; if (n < 1) return;
+      ros = ros.concat(DP.E.P.filter(function (p) { return p.r && p.slot === k && ros.indexOf(p) < 0; }).sort(function (a, b) { return Math.abs(a.WAR) - Math.abs(b.WAR) || (a.id < b.id ? -1 : 1); }).slice(0, n));
+    });
+    return ros;
+  };
   function catWins(t, ros) {
     var E = DP.E, by = E.CATS.map(function () { return 0; }), wk = {}, tot = 0;
     DP.meta.h2h.forEach(function (m) {
@@ -162,7 +172,7 @@
   function fitWork(c, id) {
     var p = DP.E.byId[id]; if (fitKnown(c, id) !== undefined) return;
     if (!p || !p.r) { FIT.m[id] = null; return; }
-    if (!FIT.base) { FIT.ros = squad(c); FIT.base = catWins(c.me, FIT.ros); }
+    if (!FIT.base) { FIT.ros = AU.fillSpots(squad(c)); FIT.base = catWins(c.me, FIT.ros); }
     var a = catWins(c.me, FIT.ros.filter(function (q) { return q !== p; }).concat([p]));
     FIT.m[id] = { tot: a.tot - FIT.base.tot, by: a.by.map(function (x, i) { return [DP.E.CATS[i].l, x - FIT.base.by[i]]; }).filter(function (x) { return x[1] >= 0.3; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 3) };
   }
@@ -375,7 +385,7 @@
           var d = x.d, t = x.st === 'won' ? '<span class="good">Yours for ' + fm(d.bid) + '</span>, ' + h.years(d.term) + (d.pay !== d.bid ? ', you pay ' + fm(d.pay) : '') + vs(d.bid, x) : x.st === 'lost' ? 'Went to ' + esc(h.tname(d.by)) + ' for ' + fm(d.bid) + vs(d.bid, x) : x.st === 'kept' ? (x.own ? 'You keep this player, by your calls on the Offseason Planner' : esc(A.team(c.S, x.cl.t).name) + ' kept this player') : x.st === 'never' ? 'Never put up (your target was ' + fm(x.t) + ')' : 'Not in this auction\'s pool';
           return '<li><span class="aur-pn"><b>' + esc(x.n) + '</b><br><span class="small">' + t + '</span></span><button type="button" class="btn sm ghost" data-gp="off" data-ap="' + esc(x.id) + '" aria-label="Take ' + esc(x.n) + ' off your plan">✕</button></li>';
         }).join('') + '</ul>';
-        if (open.length) o += '<p class="controls"><button type="button" class="btn sm" data-gp="print">Print this plan</button></p><details class="fine"><summary>How to read this</summary><p>' + esc(DP.E.auctionOff()) + ' HQ\'s suggested target is its estimate; the suggested stop is the top of the range half the players land in.</p><p>The fit is how many category wins a season each would add to the players you have for ' + esc(c.S.settings.firstSeason) + ' (signed, kept, won and $0 prospects), at this season\'s rates against this season\'s teams. With starting spots still empty anyone adds something, so use it to compare players, not as a forecast. The War Room\'s number covers only the rest of this season, with today\'s roster.</p></details>';
+        if (open.length) o += '<p class="controls"><button type="button" class="btn sm" data-gp="print">Print this plan</button></p><details class="fine"><summary>How to read this</summary><p>' + esc(DP.E.auctionOff()) + ' HQ\'s suggested target is its estimate; the suggested stop is the top of the range half the players land in.</p><p>The fit is how many category wins a season each would add to the players you have for ' + esc(c.S.settings.firstSeason) + ' (signed, kept, won and $0 prospects), at this season\'s rates against this season\'s teams. A starting spot you have nobody for counts as filled by a player at the lowest price, so the number is what he adds over one of those. Use it to compare players, not as a forecast. The War Room\'s number covers only the rest of this season, with today\'s roster.</p></details>';
         return o;
       }
       function vs(bid, x) { return ' <span class="faint">(' + (bid > x.s ? 'past your ' + fm(x.s) + ' stop' : bid > x.t ? 'over your ' + fm(x.t) + ' target, under your stop' : bid === x.t ? 'at your target' : 'under your ' + fm(x.t) + ' target') + ')</span>'; }
@@ -425,7 +435,7 @@
         return o;
       }
       function addHtml(c, P) {
-        var S = c.S, has = {}, f = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }, x = f(q.trim()), L; P.L.forEach(function (r) { has[r.id] = 1; });
+        var S = c.S, has = {}, x = q.trim().toLowerCase(), L; P.L.forEach(function (r) { has[r.id] = 1; });
         if (S.status === 'done') return '';
         var want = c.live && c.mine ? Object.keys(AU.want()).filter(function (id) { return !has[id] && S.pool[id] && !A.sale(S, id); }) : [], o = want.length ? '<p class="u-mts"><button type="button" class="btn sm" data-gp="star">★ Add ' + (want.length === 1 ? esc(h.pn(want[0])) + ' from my list' : 'the ' + want.length + ' on my list') + '</button></p>' : '';
         if (!P.L.length) browse = true;   // an empty plan starts with the pool's best, and they stay for the rest of this visit
