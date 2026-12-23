@@ -251,7 +251,8 @@
       if (!teams.length) teams = me ? [me] : [];
       moves.forEach(function (m) { if (teams.indexOf(m.from) < 0) teams.push(m.from); if (teams.indexOf(m.to) < 0) teams.push(m.to); });
       while (teams.length < 2) teams.push(E.teams.find(function (t) { return teams.indexOf(t) < 0; }));
-      teams = teams.slice(0, 4);
+      // four at most, unless a link's deal has more in it: a fifth team counted in every sum here and had no column of its own
+      if (teams.length > 4) { var inIt = teams.filter(function (t) { return moves.some(function (m) { return m.from === t || m.to === t; }); }); teams = inIt.concat(teams.filter(function (t) { return inIt.indexOf(t) < 0; })).slice(0, Math.max(4, inIt.length)); }
       var LS = DP.lenses(q, true), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
       var state = function (o) { return Object.assign({ t: teams.join(','), a: encode(moves), lens: lensKey }, lensKey === 'custom' ? { lam: L.lam, disc: L.disc, pick: L.pick, now: L.now || +q.now || 1 } : {}, o || {}); };   // (once trades are closed L.now is 0: the link keeps the weight that was chosen)
       var go = function (o) { own = Date.now(); DP.go('trade', null, state(o)); };
@@ -279,7 +280,7 @@
           slider('pick', 'Pick weight', L.pick, 0.25, 10, 0.25, function (v) { return '×' + v; }) + (E.nextOnly() ? '' : slider('now', 'Win-now weight', L.now, 0.25, 3, 0.25, function (v) { return '×' + v; })) + '</div>';
       }
       if (!C.phone()) h += lensH;
-      h += '<h2 class="sr-only">Who sends what</h2><div class="grid" style="grid-template-columns:repeat(' + teams.length + ',minmax(0,1fr))" id="tr-cols">';
+      h += '<h2 class="sr-only">Who sends what</h2><div class="grid" style="grid-template-columns:repeat(' + (teams.length > 4 ? 3 : teams.length) + ',minmax(0,1fr))" id="tr-cols">';
       teams.forEach(function (t) {
         var out = moves.filter(function (m) { return m.from === t; });
         var roster = E.rosters[t].slice().sort(U.by(function (p) { return E.dvWith(p, L); }, true));

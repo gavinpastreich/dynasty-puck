@@ -163,6 +163,11 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     }
   }
 
+  // ---- 10. a link with five teams in it: each has its own column (the fifth was in the sums and nowhere on the page); one that does nothing goes first
+  const five = await page.evaluate(() => { const E = DP.E, T = E.teams.slice(0, 6), mv = T.slice(1).map((t, i) => 'p:' + E.rosters[t].filter((p) => p.r)[3].id + '>' + T[1 + (i + 1) % 5]); return { q: 'trade?t=' + encodeURIComponent(T.slice(0, 4).join(',')) + '&a=' + encodeURIComponent(mv.join('|')), T: T.slice(1).map((t) => DP.U.teamName(t)) }; });
+  await go(five.q); const col = await page.$$eval('#tr-cols > .tradecol', (l) => l.map((x) => [x.querySelector('h3').innerText.replace(/\s+/g, ' '), x.querySelectorAll('.pl').length]));
+  ok(col.length === 5 && five.T.every((t) => col.some((c) => c[0].includes(t) && c[1] === 1)) && !(await wide()), 'a link with five teams shows what each of the five sends', [five.T, col]);
+
   ok(!errs.length, 'no errors', errs); await browser.close();
   console.log((fails ? '✗ ' : '✅ ') + (n - fails) + '/' + n + ' checks: the trade pages'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + (e && e.stack || e)); process.exit(1); });
