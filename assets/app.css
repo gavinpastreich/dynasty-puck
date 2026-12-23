@@ -152,7 +152,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .page-head h1:has(+ .pg-star) { max-width: calc(100% - 46px); }
 .pg-star { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin: -6px 0 -6px -12px; padding: 0; background: none; border: 0; border-radius: var(--r-sm); color: var(--faint); cursor: pointer; } .pg-star .gi { width: 19px; height: 19px; }
 .hero-tx h1:has(+ .pg-star) { display: inline; } .hero-tx .pg-star { vertical-align: -4px; margin: -8px 0 -8px 2px; }
-@media (max-width: 700px) { .hero-tx:has(> .pg-star) { position: relative; } .hero-tx h1:has(+ .pg-star) { display: block; padding-right: 24px; max-width: none; } .hero-tx .pg-star { position: absolute; top: -4px; right: -14px; margin: 0; } }
+@media (max-width: 860px) { .hero-tx:has(> .pg-star) { position: relative; } .hero-tx h1:has(+ .pg-star) { display: block; padding-right: 24px; max-width: none; } .hero-tx .pg-star { position: absolute; top: -4px; right: -14px; margin: 0; } }
 .pg-star:hover, .pg-star.on { color: var(--accent); } .pg-star.on .gi { fill: currentColor; }
 /* top: 100vh keeps it at the bottom of a page that is still filling in */
 .foot { position: sticky; top: 100vh; color: var(--faint); line-height: 1.6; font-size: var(--fs-sm); margin-top: 40px; border-top: 1px solid var(--line2); padding-top: 12px; }
@@ -426,6 +426,7 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .phead img, .phead .noimg { width: 92px; height: 92px; border-radius: 50%; background: var(--card2); object-fit: cover; border: 2px solid var(--line); }
 .phead .noimg { display: grid; place-items: center; font-size: 1.875rem; color: var(--faint); }
 .phead h1, .phead h2 { font-size: var(--fs-2xl); margin: 0; }
+.ph-tx { flex: 1 1 0; min-width: 220px; } @media (min-width: 701px) { .ph-tx { flex-basis: 420px; } }   /* a tablet has no room for the buttons beside it: they go under it, not the words into a narrow column */
 
 /* ---------- team picker */
 .picker-bg { position: fixed; inset: 0; z-index: 80; background: rgba(1,4,9,.8); display: none; align-items: center; justify-content: center; padding: 16px; }
