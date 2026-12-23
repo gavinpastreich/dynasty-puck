@@ -40,7 +40,9 @@
     add('Hometown discount', 'The team that had a player on its roster from the trade deadline until he became a free agent pays ' + Math.round((R.htdPct || 0.1) * 100) + '% less than its winning bid.', 'htd, home town discount', rules, /\bhometown discount|\bHTD\b/i);
     add('AAV', 'Average per year: a contract\'s money divided by its seasons.', 'average annual value, cap hit', rules);
     add('Cap space', 'The cap minus the salaries on the active roster and any dead cap. This season, players in IR and Minors slots don\'t count.', 'cap room', rules, /\bcap space\b/i);
-    add('IR', 'Injured reserve: a Fantrax slot for a hurt player. He takes no active spot and doesn\'t count against this season\'s cap.', 'injured reserve', rules);
+    add('IR', 'Injured reserve. A red IR beside a name: his NHL team has him on it. An IR slot in Fantrax holds a hurt player, who then takes no active spot and doesn\'t count against this season\'s cap.', 'injured reserve, ir slot', rules);
+    add('OUT', 'Beside a name: hurt and not playing for now, from Daily Faceoff\'s injury list.', 'injured', null, /\bOUT\b/);
+    add('DTD', 'Day-to-day: hurt, and it is decided from game to game whether he plays.', 'day-to-day, day to day, game-time decision', null, /\bDTD\b|\bday-to-day\b/);
     add('Active + Bench', 'The ' + (L.F + L.D + L.G) + ' starters and ' + L.bench + ' bench players: ' + E.rosterLimit() + ' at most.', 'roster limit', rules, /Active ?(?:\+|and) ?Bench/);
     // the auction room
     add('Nominate', 'To put a player up for bids at the auction. The team that does it leads at its opening bid.', 'nomination, nominated, put a player up', 'auction-rules', /\bnominat\w+/i);

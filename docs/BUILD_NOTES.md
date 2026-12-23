@@ -2677,7 +2677,7 @@ second ran into disagreeing numbers. Fixes:
 - **Trade partners.** A team in no category's top third gets a sentence (no category-for-category swap; sell for
   picks and prospects) instead of three partners that "need: –". Elsewhere an empty "need" reads "nothing you're
   strong in".
-- **Injuries in the Trade Machine.** The asset cards carry the OUT/DTD badge, and the share image puts it after the
+- **Injuries in the Trade Machine.** The asset cards carry the IR/OUT/DTD badge, and the share image puts it after the
   name (`ui.injWord`).
 - **Minor-leaguers' schedules.** The build marks players with an NHL id who are on none of the 32 current NHL
   rosters (`p.nros`, from the snapshot `tools/research/nhl_moves.py` saves in raw/2026-27/rosters/last.json, with
@@ -3926,3 +3926,10 @@ Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the s
 - **Two weakest categories, two measures.** Strategy's list is the projection (how many of the other 13 teams this team's best lineup would beat in a
   category); Category Insights' all-play share is the weeks played. Both are right and can name different categories (Bethesda: G projected 14th,
   GAA lowest so far), so Strategy says which it is and adds "Weakest so far" (`#t-sofar`, from `E.history().ap`).
+- **What needs me today** also has a line under "good to know" for starters who are day-to-day (`k: 'dtd'`): set in Fantrax, with a game that week and
+  not counted out by `E.injuredOut`. The lineup line names everybody who comes in and everybody who goes out (one of two sitters was missing where
+  the other was named on a line of its own).
+- **One word for one injury.** `ui.injWord(p)` is IR, OUT, DTD or HOLD as the injury list has it, and every badge uses it (IR was "OUT" on most pages).
+  The Fantrax slot reads "IR slot" where it stands beside a name (`DP.fsTag`), so the two can't be mixed up.
+- Roster by slot (Team Hub) has the badge on every slot, and `marks()` under it (`#t-marks`) explains the marks that are there: "~2.4", "27%", ▲▼.
+  Only the kinds on the page are explained; a phone has no pointer to hold over them.

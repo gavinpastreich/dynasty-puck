@@ -208,7 +208,7 @@
     return 'locks ' + s + ' (in ' + (d ? d + 'd ' + hh + 'h' : hh ? hh + 'h ' + mm + 'm' : mm + 'm') + ')';
   };
   DP.fsTag = function (p) {
-    return p && p.gm && p.fs && p.fs !== 'A' ? '<span class="fs ' + p.fs + '" title="Slot in Fantrax right now' + (DP.E.offCap(p) === 'IR' ? ': off the ' + DP.sy(0) + ' cap while on IR' : DP.E.offCap(p) === 'M' && p.sal26 > 0 ? ': off the ' + DP.sy(0) + ' cap while in the minors' : '') + '">' + (DP.SLOT_NAME || {})[p.fs] + '</span>' : '';
+    return p && p.gm && p.fs && p.fs !== 'A' ? '<span class="fs ' + p.fs + '" title="Slot in Fantrax right now' + (DP.E.offCap(p) === 'IR' ? ': off the ' + DP.sy(0) + ' cap while on IR' : DP.E.offCap(p) === 'M' && p.sal26 > 0 ? ': off the ' + DP.sy(0) + ' cap while in the minors' : '') + '">' + (p.fs === 'IR' ? 'IR slot' : (DP.SLOT_NAME || {})[p.fs]) + '</span>' : '';   // (IR alone is the injury badge)
   };
   DP.lineupCheckHtml = function (team, compact) {
     var E = DP.E, wi = E.lockWeek();

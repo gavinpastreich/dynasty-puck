@@ -98,8 +98,8 @@ function install() {
     });
     return out;
   };
-  // each player shown with his line under the name: "Evan Bouchard EDM · 27y", with OUT / DTD beside it
-  A.pcells = () => [...document.querySelectorAll('#main .pc')].map((c) => ({ id: A.pid(c), pos: A.txt(c.querySelector('.pos')), t: A.txt(c), inj: (() => { const b = [...c.querySelectorAll('.badge, .inj')].map((x) => A.txt(x)).find((s) => /^(OUT|DTD|HOLD)$/.test(s)); return b || ''; })() })).filter((x) => x.id);
+  // each player shown with his line under the name: "Evan Bouchard EDM · 27y", with IR / OUT / DTD beside it
+  A.pcells = () => [...document.querySelectorAll('#main .pc')].map((c) => ({ id: A.pid(c), pos: A.txt(c.querySelector('.pos')), t: A.txt(c), inj: (() => { const b = [...c.querySelectorAll('.badge, .inj')].map((x) => A.txt(x)).find((s) => /^(IR|OUT|DTD|HOLD)$/.test(s)); return b || ''; })() })).filter((x) => x.id);
   A.more = () => { document.querySelectorAll('#main [data-more="all"], #main [data-more="page"]').forEach((b) => { if (b.dataset.more === 'all' || !b.parentNode.querySelector('[data-more="all"]')) b.click(); }); document.querySelectorAll('#main [data-xrows]').forEach((b) => b.click()); };
   A.tiles = () => [...document.querySelectorAll('#main .stat')].map((s) => [A.txt(s.querySelector('.l')), A.txt(s.querySelector('.v')), A.txt(s.querySelector('.d'))]);
   A.main = () => A.txt(document.getElementById('main'));

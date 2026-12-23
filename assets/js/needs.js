@@ -44,7 +44,10 @@
         // go to an IR slot isn't one who has to move out (a day-to-day listing Fantrax may refuse there still counts as one)
         var toIR = chk.room && !chk.room.short && chk.room.moves.every(function (x) { return x.how === 'IR' && x.p.inj && /OUT|IR|Injured/i.test(x.p.inj[0]); });
         var fit = chk.irCap && chk.irCap.space < 0 ? '; clear ' + U.m(-chk.irCap.space) + ' of cap first' : toIR ? '; put ' + names(chk.room.moves.map(function (x) { return x.p; }), 2) + ' on IR first' : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
-        var swap = worth ? 'start ' + names(up, 3) + ' (' + U.sgn(gap, 2) + ' expected categories' + fit + ')' : '';
+        // who goes out for them is named too: the ones the line opens with are, the others here (Colganites: two to start, and only
+        // Pettersson, OUT, named; the Team Hub sat McKenna as well)
+        var out = chk.sit.map(function (x) { return x.p; }).filter(function (p) { return chk.hurt.indexOf(p) < 0 && idle.indexOf(p) < 0; }).reverse();
+        var swap = worth ? 'start ' + names(up, 3) + (out.length ? ', sit ' + names(out, 3) : '') + ' (' + U.sgn(gap, 2) + ' expected categories' + fit + ')' : '';
         if (empty) add(21, 'empty', soon('bad'), 'users', '<b>' + pl(empty, 'starting spot') + '</b> ' + (empty === 1 ? 'is' : 'are') + ' empty for ' + wk + ifIn + (swap && !waste ? ': ' + swap : '') + '.', hub('week'), 'tj-lineup');
         if (waste) {
           var who = names(chk.hurt.concat(idle), 3, function (p) { return chk.hurt.indexOf(p) >= 0 ? inj(p) : '<b>' + esc(p.n) + '</b> (' + (E.games(p, wi).N ? 'no NHL projection' : 'no games') + ')'; });
@@ -91,6 +94,9 @@
       if (on) add(45, 'grad', 'warn', 'check', who + ' graduates ' + when + ' and can\'t go back to the minors after that: move down before then to keep the choice.', U.hash('prospects', null, { team: team }));
       else add(65, 'grad', '', 'check', who + ' graduates ' + when + ': until then you can call up and send back, after that a call-up is for good.', U.hash('prospects', null, { team: team }));
     });
+    // starters who are hurt but may play: nothing to decide today (the projections count them), something to look up before the lock
+    var maybe = chk ? ros.filter(function (p) { return p.fs === 'A' && p.r && p.inj && !E.injuredOut(p, wi) && E.games(p, wi).N; }).sort(function (a, b) { return b.WAR - a.WAR; }) : [];
+    if (maybe.length) notes.push({ k: 'dtd', ic: 'cross', html: names(maybe, 4) + (maybe.length === 1 ? ' is' : ' are') + ' day-to-day and in your ' + wkA + ' lineup: check the news before it locks.', href: hub('week'), sec: 'tj-slots' });
     if (past.length && !over) notes.push({ k: 'past', ic: 'check', html: names(past, 3, function (p) { return esc(p.n); }) + (past.length === 1 ? ' is' : ' are') + ' past the graduation limit: ' + (E.nowWeek() < 0 ? 'an ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') or a drop before the season.' : '$0 for the rest of the season, then an ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') or a drop in the summer.'), href: '#/offseason' });
 
     // ---- the season is over: the summer's next step, as the Offseason Planner says it (calls, targets, prices, the auction itself)

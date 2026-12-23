@@ -141,9 +141,18 @@
           }).join('') + '</tbody></table></div>';
         }
       };
+      // what the marks after the games mean, only the ones in this lineup (in words: a phone has nothing to point with, and "~2.4"
+      // stood there unexplained)
+      function marks(all, wi) {
+        var tag = function (x) { return DP.avTag(x.p, wi); }, hurt = all.filter(function (x) { return /injtag/.test(tag(x)); })[0], part = all.filter(function (x) { return /%</.test(tag(x)); })[0], opp = all.some(function (x) { return DP.oppTag(x.p, E.games(x.p, wi)); }), L = [];
+        if (hurt) L.push('<b>' + esc(tag(hurt).replace(/<[^>]*>/g, '')) + '</b> (' + esc(hurt.p.n) + '): on the injury list, and players listed the same way played about that many of the ' + E.injWeek(hurt.p, wi).N + ' games');
+        if (part) L.push('<b>' + esc(tag(part).replace(/<[^>]*>/g, '')) + '</b> (' + esc(part.p.n) + '): the share of his team\'s games he has been playing lately');
+        if (opp) L.push('<span class="good">▲</span>/<span class="bad">▼</span>: soft or tough opponents this week compared with his usual schedule (<a href="#/schedule?tab=opp">all teams</a>)');
+        return L.length ? '<p class="small muted" id="t-marks">' + L.join('.<br>') + '.<br>More on each: point at the mark, or hold a finger on it.</p>' : '';
+      }
       function lineup(wi) {
         var chk = wi === E.lockWeek() ? DP.lineupChk(t, wi) : null, agg = chk ? chk.opt : E.baseline[t][wi], lu = agg.lu;   // the next lock: the lineup the check above suggests
-        var slot = function (x) { var g = E.games(x.p, wi); return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + DP.fsTag(x.p) + ' ' + (x.p.ct === 'MNR' ? ui.pill('MNR') : '') + '<span class="gms" title="NHL games this week × availability">' + (g.N || 0) + 'G</span>' + DP.avTag(x.p, wi) + DP.oppTag(x.p, g) + '</div>'; };
+        var slot = function (x) { var g = E.games(x.p, wi); return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + ui.injBadge(x.p) + DP.fsTag(x.p) + ' ' + (x.p.ct === 'MNR' ? ui.pill('MNR') : '') + '<span class="gms" title="NHL games this week × availability">' + (g.N || 0) + 'G</span>' + DP.avTag(x.p, wi) + DP.oppTag(x.p, g) + '</div>'; };
         var starters = {}; lu.F.concat(lu.D, lu.G, lu.bench).forEach(function (x) { starters[x.p.id] = 1; });
         var rest = ros.filter(function (p) { return !starters[p.id]; });
         DP.chat.make.lineup = function () { return DP.chat.lineup(t, lu, wi, 'Best lineup, projected'); };
@@ -153,7 +162,7 @@
           '<p class="small ' + (agg.r.gFail > 0.1 ? 'bad' : 'muted') + '">Goalie minimum: ' + U.odds(1 - agg.r.gFail) + ' chance of reaching ' + (E.RULES.goalieMinGP || 2) + ' goalie GP in ' + DP.weekName(wi) + ' (expected ' + U.fmt(agg.m.GGP, 1) + ').</p>' +
           '<h3 class="u-mts small muted">Bench (3)</h3><div class="lineup">' + lu.bench.map(slot).join('') + '</div>' +
           '<p class="u-mts">' + DP.chat.btn('lineup', '') + '</p>' +
-          (lu.F.concat(lu.D, lu.G, lu.bench).some(function (x) { return DP.oppTag(x.p, E.games(x.p, wi)); }) ? '<p class="small muted"><span class="good">▲</span>/<span class="bad">▼</span> soft or tough opponents this week compared with the player\'s usual schedule (hover for the numbers). <a href="#/schedule?tab=opp">All teams</a></p>' : '') +
+          marks(lu.F.concat(lu.D, lu.G, lu.bench), wi) +
           '<details class="u-mts"><summary>Reserves / minors (' + rest.length + ')</summary><div class="u-mts lineup">' + rest.map(function (p) { return '<div class="slot">' + ui.pos(p) + ui.plink(p) + ' ' + ui.pill(p.ct) + '<span class="gms">' + (p.projGP ? p.projGP + ' GP proj' : 'no NHL proj') + '</span></div>'; }).join('') + '</div></details>';
       }
 
