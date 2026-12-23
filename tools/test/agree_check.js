@@ -164,7 +164,7 @@ function install() {
 
   // ------ the league pages, once
   await as(L.teams[0][0]);
-  const AT = { preview: 'weekly?w=next', moves: 'feed?view=moves', usage: 'lines?view=ice', lines: 'lines?view=moves', feed: 'feed?view=all' };   // a view of another page
+  const AT = { auction: 'offseason?tab=auction', signing: 'offseason?tab=try', preview: 'weekly?w=next', moves: 'feed?view=moves', usage: 'lines?view=ice', lines: 'lines?view=moves', feed: 'feed?view=all' };   // a view of another page
   for (const pg of Object.keys(T)) {
     await go(AT[pg] || pg); await page.evaluate(() => __AG.more()); await K.settle(page);
     await readTables(pg); await readLines(pg);

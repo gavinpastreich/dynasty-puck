@@ -49,6 +49,9 @@ A page that was merged comes back by undoing the commit named here.
 | Shot Quality | Buy Low / Sell High has the shot-model numbers in its table; the player pages keep their lines | its line in `index.html` (`parked/shots.js`) |
 | Transactions | League Feed, view "Pickups & drops" (GM activity is gone) | undo "Transactions join the League Feed, the Weekly Preview joins The Weekly" |
 | Weekly Preview | The Weekly: a week not yet played opens as the preview, a finished one as the recap | undo the same commit |
+| Auction War Room | Offseason Planner, view "Auction plan": budgets, player pool, targets, nominations, bid lengths and how prices are worked out. "Mark sold" is gone: the auction room keeps the sales | undo "The offseason has one page" |
+| Signing Sim | Offseason Planner, view "Signing Sim", with the plans you had saved | undo the same commit |
+| Contracts & Cap, "Next summer" | Offseason Planner: "Decisions" (now with the price of every contract length), "Auction plan" and "League" | undo the same commit |
 <!-- built-end -->
 
 ## Every page
@@ -66,8 +69,8 @@ Merges and drops are in bold. The page names are links.
 | [Weekly Calendar](https://gavinpastreich.github.io/dynasty-puck/staging/#/calendar) | Which of my players play on which day? | Keep | Every player against every day of the week, so you see the empty days. |
 | [Contracts & Cap](https://gavinpastreich.github.io/dynasty-puck/staging/#/cap) | Who earns what, and how much space does each team have? | Keep, trim | Its "Next summer" view asks the same questions as the Offseason Planner. |
 | [Offseason Planner](https://gavinpastreich.github.io/dynasty-puck/staging/#/offseason) | Who do I keep next summer, and what does that cost? | Keep, takes in two pages | The one place for next summer. |
-| [Auction War Room](https://gavinpastreich.github.io/dynasty-puck/staging/#/auction) | What will players cost, and what can I bid? | **Merge into Offseason Planner** | Its budgets and player list repeat two cards there, and the new auction room does its "mark sold" job. |
-| [Signing Sim](https://gavinpastreich.github.io/dynasty-puck/staging/#/signing) | What do a signing and a drop do to my cap and categories? | **Merge into Offseason Planner** | You asked for this one, so it stays as a view there. The before-and-after category ranks are the part nothing else has. |
+| [Auction War Room](https://gavinpastreich.github.io/dynasty-puck/staging/#/auction) | What will players cost, and what can I bid? | **Merge into Offseason Planner** (done on staging) | Its budgets and player list repeat two cards there, and the new auction room does its "mark sold" job. |
+| [Signing Sim](https://gavinpastreich.github.io/dynasty-puck/staging/#/signing) | What do a signing and a drop do to my cap and categories? | **Merge into Offseason Planner** (done on staging) | You asked for this one, so it stays as a view there. The before-and-after category ranks are the part nothing else has. |
 | [Alerts](https://gavinpastreich.github.io/dynasty-puck/staging/#/alerts) | How do I get reminders on my phone or by email? | Keep | Set it up once, then leave it. |
 | **This Week** | | | |
 | [Live Scoreboard](https://gavinpastreich.github.io/dynasty-puck/staging/#/live) | What is the score right now? | Keep | Scores and chances for every matchup while games are on. |
@@ -160,9 +163,9 @@ Standings, and the commissioner's tools are a closed block on Commissioner Check
 | Team Hub | Complementary trade partners | The same teams as "Best trade partners" on Category Insights. (Done on staging.) |
 | Team Hub | Free-agent targets | One more list of free agents. (Done on staging.) |
 | Team Hub | Cap by season | The same chart is on Contracts & Cap and in the Offseason Planner. (Done on staging.) |
-| Contracts & Cap | The whole "Next summer" view | The Offseason Planner has the decisions, the ending contracts and the auction prices. The bid-to-years table would move there. |
-| Offseason Planner | 2027-28 cap outlook, 2027 UFA auction preview | The War Room's budgets and player list are fuller versions of both. |
-| Auction War Room | "Mark sold" | The new auction room keeps track of sales. |
+| Contracts & Cap | The whole "Next summer" view | The Offseason Planner has the decisions, the ending contracts and the auction prices. The bid-to-years table would move there. (Done on staging.) |
+| Offseason Planner | 2027-28 cap outlook, 2027 UFA auction preview | The War Room's budgets and player list are fuller versions of both. (Done on staging.) |
+| Auction War Room | "Mark sold" | The new auction room keeps track of sales. (Done on staging.) |
 | Weekly Matchup | All matchups this week | The Weekly Preview and the Season Grid list them too. (Done on staging.) |
 | Weekly Preview | Waiver watch | One more list of free agents. (Done on staging.) |
 | Schedule Tools | Best pickups by week | The Pickup Planner does this with your own roster. (Done on staging.) |

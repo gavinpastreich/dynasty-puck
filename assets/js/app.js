@@ -11,9 +11,9 @@
     ['Overview', [['home', '🏠', 'Dashboard'], ['mypage', '🛠️', 'My Page'], ['team', '🧢', 'Team Hub'], ['live', '📺', 'Live Scoreboard'], ['weekly', '🗞️', 'The Weekly'], ['standings', '📊', 'Standings'], ['race', '🏁', 'Playoff Race'], ['playoffs', '🏆', 'Playoff Picture']]],
     ['Players', [['players', '📋', 'Players'], ['rater', '⭐', 'Player Rater'], ['breakout', '🚀', 'Breakout Watch'], ['fa', '🛒', 'Free Agents'], ['pickup', '📥', 'Pickup Planner'], ['form', '🔥', 'Hot & Cold'], ['movers', '📈', 'Market Movers'], ['luck', '🎰', 'Buy Low / Sell High'], ['compare', '⚖️', 'Compare'], ['injuries', '🩹', 'Injuries & Depth'], ['lines', '🔀', 'Lines & Ice Time'], ]],
     ['Trades', [['deadline', '⏳', 'Trade Deadline'], ['trade', '🔁', 'Trade Machine'], ['finder', '🔎', 'Trade Finder'], ['values', '💎', 'Trade Value Chart'], ['history', '📜', 'Trade History'], ['picks', '🎟️', 'Draft Picks']]],
-    ['Models & Sims', [['matchup', '🥊', 'Weekly Matchup'], ['scorecard', '🧮', 'Model Scorecard'], ['aging', '📉', 'Aging Curves'], ['signing', '✍️', 'Signing Sim']]],
+    ['Models & Sims', [['matchup', '🥊', 'Weekly Matchup'], ['scorecard', '🧮', 'Model Scorecard'], ['aging', '📉', 'Aging Curves']]],
     ['League', [['feed', '📣', 'League Feed'], ['power', '⚡', 'Power Rankings'], ['rivals', '⚔️', 'Rivalries'], ['records', '📚', 'Record Book'], ['grades', '📝', 'GM Report Cards'], ['cats', '🧩', 'Category Insights'], ['windows', '🪟', 'Contention Windows'], ]],
-    ['Cap & Contracts', [['cap', '💰', 'Contracts & Cap'], ['offseason', '📅', 'Offseason Planner'], ['auction', '🔨', 'Auction War Room']]],
+    ['Cap & Contracts', [['cap', '💰', 'Contracts & Cap'], ['offseason', '📅', 'Offseason Planner']]],
     ['Prospects', [['radar', '📡', 'Prospect Radar'], ['prospects', '🌱', 'Prospects & MNR'], ['wjc', '🌍', 'World Juniors'], ['draft', '🎯', 'Draft Center'], ['mock', '🧪', 'Mock Draft']]],
     ['Schedule', [['calendar', '📆', 'Weekly Calendar'], ['fixtures', '📅', 'Season Grid'], ['schedule', '🗓️', 'Schedule Tools']]],
     ['About', [['tour', '👋', 'Start Here'], ['alerts', '🔔', 'Alerts'], ['commish', '🧑‍⚖️', 'Commissioner Checks'], ['rules', '📖', 'Rules & Methods'], ['data', '🗂️', 'Data & Updates'], ['styleguide', '🎨', 'Style guide']]]
@@ -26,7 +26,7 @@
   // pages, switched with a second, smaller row (Form = Hot & Cold + Ice Time). [key, icon, name, [[tab, [routes]]]]
   var HUBS = [
     ['home', '🏠', 'Home', [['Dashboard', ['home']], ['My Page', ['mypage']], ['League Feed', ['feed']]]],
-    ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Calendar', ['calendar']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason', 'auction', 'signing']], ['Alerts', ['alerts']]]],
+    ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Calendar', ['calendar']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason']], ['Alerts', ['alerts']]]],
     ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule']], ['The Weekly', ['weekly']]]],
     ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater']], ['Form', ['form']], ['Signals', ['breakout', 'luck']], ['Lineups', ['injuries', 'lines']]]],
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers']], ['History', ['history']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
@@ -44,6 +44,8 @@
   // query (and argument) giving [route, query, argument], with the parts that still mean something there. `at` in a
   // query is the id of the card to open and bring into view; it is taken out of the address again (see render)
   DP.MOVED = {
+    auction: function (q) { return ['offseason', { tab: 'auction', team: q.team }]; },
+    signing: function (q) { return ['offseason', { tab: 'try', team: q.team }]; },
     stacks: function () { return ['schedule']; },
     leaders: function () { return ['players']; },
     nhlteams: function () { return ['schedule', { tab: 'opp' }]; },
@@ -67,6 +69,7 @@
   };
   // parts of a page that went to another page, by the page's own address: gives the new place, or null when the rest stays
   DP.MOVED_PART = {
+    cap: function (q) { return q.view === 'summer' ? ['offseason', { tab: 'dec', team: q.team }] : null; },
     schedule: function (q) { return q.tab === 'stream' ? ['pickup', { w: q.w }] : q.tab === 'sos' ? ['fixtures', { at: 'fx-starts' }] : null; }
   };
   // Pages put away whole: their code is in assets/js/parked/, not loaded. index.html lists the files: with a page's
@@ -83,6 +86,7 @@
   });
   // pages that live on as a part of another page, for the search (jump.js): old route -> what that part is called now
   DP.SPOTS = {
+    signing: 'Signing Sim', auction: 'Auction plan: budgets, prices and targets',
     scout: 'Opponent Scouting', outlook: 'Category Outlook (next week)', moves: 'Transactions: pickups and drops', preview: 'Weekly Preview: next week', usage: 'Ice Time', trophies: 'Trophy Case: badges', awards: 'Awards & Wrapped: the season review', tape: 'Tale of the Tape: two teams side by side', draftrace: 'Draft Race: who gets the top picks', rankings: 'Every ranking side by side', elo: 'Schedule luck', season: 'Season Sim', scenarios: 'What if these teams win?', path: 'Which one player would help most?'
   };
   // a page put away: its old name still finds the page that took its place

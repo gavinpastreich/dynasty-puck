@@ -325,7 +325,8 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     `dp_plan_<team>`.
   - League outlook: cap space by team x season (with the model's calls, or signed deals only), what comes off the
     books each summer (DP.contractEvent: UFA / RFA / ELC up / ELC to sign), and every event for a chosen summer.
-  - Decisions & auction: the old 2027 Offseason tables (DP.offseasonTables in pages-cap.js), unchanged.
+  - Decisions, Auction plan, Signing Sim (staging, December 2026): `DP.decisionTables` (pages-cap.js), `DP.auctionPlan`
+    (pages-warroom.js) and `DP.signingView` (pages-sims.js, plans in `dp_sign_<team>`), see "Fewer pages".
   - ELC length: the contract sheet's Term column already says whether a signed ELC is 1 or 2 years (16 ELCs on
     2026-11-13: 13 with two seasons left, 2 with one, 1 marked UFA after). Shown as "2y" next to the contract and
     it sets when the ELC-up decision falls. New ELCs default to 2 years (config elc.years).
@@ -3133,4 +3134,15 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
 - **Search**: `DP.SPOTS` (a page that is now part of another one) and `DP.OLD_NAMES` (a page put away) keep the old names findable.
 - **Put away**: `assets/js/parked/` holds the code of the dropped pages. Not loaded; `index.html` lists them. With its script line
   back, `PARKED` in app.js puts the page in the menu and the search again, and its old address stops redirecting.
-- **Test**: `node tools/test/moved_check.js [route]`. Every key of `DP.MOVED` needs a line in its CASES.
+- **A part that moved** (a tab or view of a page that still exists): `DP.MOVED_PART`, the same functions by route; null means it
+  stayed. `DP.linkNow('moves?team=SPG')` gives the new address of an old link (the update list's "Open" links use it).
+- **One time of the year**: `DP.inSeason(route)` hides Trade Deadline, World Juniors and Mock Draft from the menu, tabs and tour
+  outside their weeks; their addresses and the search always work. The season review and the playoff weeks open up the same way.
+- **Offseason**: compared player by player before the merge (December 23, 2026). The contract sheet's list of next summer's
+  decisions (`DP.offseason.act27`) and the planner's own (`E.nextDecision`) named the same 20 players, and the cap outlook, the
+  War Room's budgets and the planner's cap space were equal for all 14 teams, so one of each is left. `DP.sheetCalls()`
+  repeats the first comparison, and Commissioner Checks shows a note when the two lists differ. The War Room's own sale tracker
+  (`dp_auction27`) is gone: sales belong to the auction room.
+- **Smaller pieces**: `DP.starterGames()` (Season Grid's closed block, once a Schedule Tools tab), `DP.dataTools` (Commissioner
+  Checks, once on Data & Updates).
+- **Test**: `node tools/test/moved_check.js [route]`. Every key of `DP.MOVED` and `DP.MOVED_PART` needs a line in its CASES.

@@ -119,6 +119,8 @@ if (PART) (async () => {
     ok(await page.evaluate(() => document.querySelector('#os-body [data-s="2"]').classList.contains('on') && /2028/.test(document.querySelector('#lg-ev').closest('.card').innerText)), 'planner: summer picker switches the event list');
     await go('offseason?tab=dec', 1500);
     ok(await page.evaluate(() => /Decisions for summer 2027/.test(document.querySelector('#os-body').innerText) && document.querySelectorAll('#main .page-head').length === 1), 'planner: the summer-2027 tables live under their own tab');
+    ok(await page.evaluate(() => { const S = DP.sheetCalls(); return !S.sheetOnly.length && !S.planOnly.length; }), 'planner: the decisions are the players on the contract sheet\'s own list');
+    ok(await page.evaluate(() => { const r = [...document.querySelectorAll('#os-dec tbody tr')]; return !r.length || r.some((x) => /\dy \$/.test(x.innerText)); }), 'planner: decisions show the price of each contract length');
   }
 
   // ---- Trade Finder: both modes produce ranked results with an Open link into the machine
@@ -134,7 +136,7 @@ if (PART) (async () => {
 
   // ---- Signing sim: add / drop / remove / reset
   await page.evaluate(() => localStorage.removeItem('dp_sign_ROO'));
-  await go('signing?team=ROO', 1500);
+  await go('offseason?tab=try&team=ROO', 1500);
   await page.click('#g-fa-add'); await page.waitForTimeout(1500);
   ok(await page.evaluate(() => document.querySelectorAll('#g-out [data-rm]').length) === 1, 'signing: one FA added');
   await page.click('#g-drop-add'); await page.waitForTimeout(1500);
@@ -513,38 +515,21 @@ if (PART) (async () => {
   ok(await page.evaluate(() => /Draft complete/.test(document.querySelector('#main').innerText)), 'mock: draft completes');
   ok(await page.evaluate(() => [...document.querySelectorAll('#mk-log tbody tr')].every((r) => r.children[2].innerText.trim())), 'mock: every pick filled');
 
-  // ---- Auction sale tracker (prompt dialogs)
-  await page.evaluate(() => localStorage.removeItem('dp_auction27'));
-  await go('auction?team=M.M', 1500);
-  const answers = ['SPG', '3.5']; let k = 0;
-  const onDialog = (d) => d.accept(answers[k++] || '');
-  page.on('dialog', onDialog);
-  const sell = await page.$('[data-sell]');
-  if (sell) { await sell.click(); await page.waitForTimeout(1500); ok(await page.evaluate(() => /3\.5|\$3\.50M/.test(document.querySelector('#main').innerText)), 'auction: sale recorded'); }
-  else ok(false, 'auction: sell button');
-  page.off('dialog', onDialog);
-  await page.evaluate(() => localStorage.removeItem('dp_auction27'));
-  // Back to the War Room keeps the pool's sort and search (its fits are worked out over a few turns the first time).
+  // ---- Auction plan (a tab of the Offseason Planner). Back to it keeps the pool's sort and search (its fits are worked out over a few turns the first time).
   // Another team's page, not the same address again: a page.goto to the address already open replaces its history entry
-  await go('auction?team=ROO', 1500);
-  await page.waitForSelector('#au-pool table', { timeout: 20000 });
-  await page.click('#au-pool th:has-text("Fit for")'); await page.fill('#au-pool input[type=search]', 'a'); await page.waitForTimeout(400);
-  const wrState = () => page.evaluate(() => ({ sort: [...document.querySelectorAll('#au-pool th')].map((t) => t.getAttribute('aria-sort')).join(','), q: (document.querySelector('#au-pool input[type=search]') || {}).value, first: (document.querySelector('#au-pool tbody tr') || {}).innerText }));
+  await go('offseason?tab=auction&team=M.M', 1500); await page.waitForSelector('#ap-pool table', { timeout: 20000 });
+  ok(await page.evaluate(() => document.querySelectorAll('#au-bud tbody tr').length === DP.E.teams.length && document.querySelectorAll('#ap-pool tbody tr').length > 20 && !document.querySelector('[data-sell]') && document.querySelectorAll('#au-plan .stat').length === 2), 'auction plan: a budget for every team, the pool, and the plan for the team');
+  ok(await page.evaluate(() => DP.E.teams.every((t) => { const P = DP.planFor(t, {}).yrs[1]; return Math.abs(P.space - DP.E.leagueSpace(1).byTeam[t]) < 0.005; })), 'auction plan: every budget is the roster planner\'s cap space');
+  await go('offseason?tab=auction&team=ROO', 1500);
+  await page.waitForSelector('#ap-pool table', { timeout: 20000 });
+  await page.click('#ap-pool th:has-text("Fit for")'); await page.fill('#ap-pool input[type=search]', 'a'); await page.waitForTimeout(400);
+  const wrState = () => page.evaluate(() => ({ sort: [...document.querySelectorAll('#ap-pool th')].map((t) => t.getAttribute('aria-sort')).join(','), q: (document.querySelector('#ap-pool input[type=search]') || {}).value, first: (document.querySelector('#ap-pool tbody tr') || {}).innerText }));
   const wr1 = await wrState();
   await page.evaluate(() => { location.hash = '#/home'; }); await page.waitForTimeout(1200);
   await page.evaluate(() => { DP.E.version++; });   // fits not cached: the late draw must still restore the table
-  await page.goBack(); await page.waitForSelector('#au-pool table', { timeout: 20000 }); await page.waitForTimeout(300);
+  await page.goBack(); await page.waitForSelector('#ap-pool table', { timeout: 20000 }); await page.waitForTimeout(300);
   const wr2 = await wrState();
   ok(wr1.sort === wr2.sort && /ending/.test(wr2.sort) && wr2.q === 'a' && wr1.first === wr2.first, 'auction: Back keeps the pool table\'s sort, search and rows');
-  // logging a sale redraws the page at once (no placeholders, so the page keeps its scroll)
-  const wr3 = await page.evaluate(() => {
-    const p0 = window.prompt; window.prompt = (m) => (/Team code/.test(m) ? 'SPG' : '3.5');
-    try { document.querySelector('#au-pool [data-sell]').click(); } finally { window.prompt = p0; }
-    return !!document.querySelector('#au-pool table') && !/Pricing the pool/.test(document.querySelector('#au-pool').innerText);
-  });
-  ok(wr3, 'auction: a logged sale redraws the pool at once');
-  await page.evaluate(() => localStorage.removeItem('dp_auction27'));
-
   // ---- Global search → player page
   await go('home', 2000);
   await page.fill('#gsearch', 'McAvoy'); await page.waitForTimeout(500);

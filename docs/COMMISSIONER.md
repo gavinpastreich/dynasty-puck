@@ -174,7 +174,7 @@ and the one that showed it. On the deadline's night an extra refresh runs about 
 (`.github/workflows/deadline-eve.yml`, from the deadline in `config/league.json`), so the window around the deadline is
 about an hour. Trades in that window count as before the deadline (trades close at it). An add or drop in it, or any move
 first seen after nights with no snapshot that take in the deadline, can't be placed: that player's hometown discount is
-shown with a yellow **(unconfirmed)** note (Contracts & Cap, Offseason Planner, Auction War Room), keeping the current
+shown with a yellow **(unconfirmed)** note (Contracts & Cap, Offseason Planner), keeping the current
 team as the likely holder. Check those players' dates in Fantrax's transaction log before the auction.
 
 Without a key, the Live Scoreboard can't read each week's locked lineups after the last one in the last good
