@@ -42,9 +42,12 @@ async function testAuction() {
   const withMax = Object.keys(S.maxes || {}).find((t) => t !== 'AA' && Object.keys(S.maxes[t]).length);
   ok(!!withMax, 'the computer uses private maxes');
   if (withMax) {
+    await act(cm, { type: 'cm.team', team: withMax, tok: 0 });   // as if the computer had just spent it (it often has)
     const tk = (await call('POST', '/api/login', null, { team: withMax, password: su.passwords[withMax] })).token, w = await view(tk);
     ok(!Object.keys(w.my.maxes).length, 'someone taking over ' + withMax + ' doesn\'t inherit the computer\'s maxes');
     ok(!w.bots.includes(withMax) && w.bots.length === 4, 'and the computer stops playing it');
+    const on = await act(tk, { type: 'nominate', pid: await (async () => { const st1 = st().S || st(), up = new Set(w.lots.map((l) => l.pid).concat((st1.done || []).map((d) => d.pid))); return Object.keys(st1.pool).find((x) => !up.has(x)); })(), amt: 100 });
+    ok(w.tok[withMax] === 1 && on.ok, 'someone who signs in late can put a player up, though the computer spent the nomination: ' + (on.err || 'ok'));
   }
   // reports
   ok((await call('POST', '/api/report', null, { text: 'x' })).http === 401, 'a report needs a sign-in');
