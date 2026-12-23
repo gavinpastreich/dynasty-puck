@@ -57,7 +57,15 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   `all.js numbers` (the rules and data, about a minute), `all.js pages` (every page in a browser), `all.js auction`, `all.js all`, or single
   names. The ones that need Docker, the full-size auction and the hidden fantasy app's run only by name.
   `--browser=webkit` or `firefox` runs them in Safari's or Firefox's engine (tools/test/other_browser.js); GitHub does that and the rest on
-  every push to staging (.github/workflows/site-checks.yml: a failed check is a warning on the run, never an email).
+  every push to staging (.github/workflows/site-checks.yml).
+- **A failed check never sends an email.** Both check workflows ("Site checks", "Auction room checks") always finish green; what failed is
+  a mark on the commit ("checks: 2 of 21 failed"), a warning and a table on the run's page (.github/actions/say). Only the nightly
+  refresh, the deadline snapshot and a deploy still fail loudly, because the site is out of date then.
+- **Questions to the user** ("Drop him?", "Bid $5M?") are `ui.ask(message, okLabel, options)` in assets/js/ui.js, never the browser's own
+  confirm() or prompt(): those stop the page's clocks, and some phones block them. It gives back a Promise: `true`, the typed text, or
+  `null` for no. `{careful: true}` puts the keyboard on "Cancel". In a browser test, `require('./ask_kit')` answers them.
+- **Safari and Firefox** open the pages from a small web server that tools/test/other_browser.js starts, not from files: they refuse
+  the site's own live data on `file://`. `DP_BROWSER=http` does the same in Chromium.
 - `node tools/test/check_trade.js`: assertions for contention weights, use value, in-season proration, IR cap, picks.
 - `node tools/test/check_scoreboard.js`: the scoreboard is not empty once a week has locked, weekly history adds up
   and stays within 5% of the Fantrax standings, category strength / partner fit, live-day fractions.

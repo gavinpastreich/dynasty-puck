@@ -703,7 +703,7 @@ One folder, one server: a second one started on the same folder stops itself wit
 
 Run these before any change to the room goes out:
 
-- `node tools/test/check_auction_testnight.js`: a test auction on the server (44 checks, 20 seconds): the computer's teams, a team handed over at
+- `node tools/test/check_auction_testnight.js`: a test auction on the server (45 checks, 20 seconds): the computer's teams, a team handed over at
   sign-in, reports, starting over, none of it in a real auction, and `test-night.js` with a stand-in for `cloudflared`.
 - `node tools/test/auction_testnight_browser_check.js` (Playwright, 40 seconds): the evening itself, from the printed link to a report read by the
   commissioner and a second round.
@@ -814,7 +814,7 @@ Run these before any change to the room goes out:
     the offline copy, a page older or newer than the server; a slow phone network;
   - `server`: killed and started, taken back to a backup, an older copy of its folder put back, all with rooms open;
   - `cost`: 14 rooms asking from one address (measured: under 1% of one processor core).
-- `node tools/test/auction_rules_browser_check.js`: the bid rules and the cap in real browsers (42 checks):
+- `node tools/test/auction_rules_browser_check.js`: the bid rules, the cap and the room's own questions in real browsers (46 checks):
   - the rules set on the setup form reach the server, and a new cap moves the budgets;
   - setup budgets equal HQ's next-season cap space;
   - locked rules ask before a change and the history says so;
