@@ -1,0 +1,248 @@
+#!/usr/bin/env node
+/* The auction room on bad networks, in real browsers (Playwright), about a minute. Every phone reaches the auction server
+   (tools/auction-server/server.js) through a network of its own (net() below) that can be cut, go silent, lose an answer after
+   the server got the move, answer with an error page, hold live streams back, let them through late, or crawl:
+   - a bid whose answer is lost counts once, and the phone says the right thing; one that never got there says so;
+   - streams held back (Cloudflare's quick tunnels, some offices): the room is checked every few seconds instead;
+   - a phone asleep 20 minutes, one with a wrong clock or another time zone, one that keeps no sign-in, a slow network;
+   - two tabs and two devices of one team; an older page than the server; the site's offline copy;
+   - the server stopped, taken back to a backup, and its folder put back, with rooms open;
+   - fourteen rooms asking every few seconds from one address: what that costs the server.
+   Usage: node tools/test/auction_network_check.js   (ports from PORT, 8951 by default; ONLY=sleep,clock runs some; V=1 prints all) */
+'use strict';
+const { chromium } = require('playwright'), http = require('http'), cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
+const REPO = path.resolve(__dirname, '../..'), PORT = +(process.env.PORT || 8951), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-net-')), ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
+const URL0 = 'http://127.0.0.1:' + PORT, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), T0 = Date.now();
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; if (process.env.V) console.log('ok   ' + ((Date.now() - T0) / 1000).toFixed(1) + ' ' + m); } else { fail++; console.log('FAIL ' + ((Date.now() - T0) / 1000).toFixed(1) + ' ' + m); } return !!c; };
+const until = async (f, ms) => { for (const t = Date.now(); ;) { let r = null; try { r = await f(); } catch (e) { /* the page is loading */ } if (r) return r; if (Date.now() - t > (ms || 8000)) return null; await sleep(60); } };
+
+// ------------------------------------------------------------------ the auction server
+let srv = null;
+async function start(dir) {
+  srv = cp.spawn(process.execPath, [path.join(REPO, 'tools/auction-server/server.js'), '--port', String(PORT), '--dir', dir || DIR, '--site', '--tick-ms', '200', '--no-alerts'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  srv.out = ''; srv.stdout.on('data', (d) => { srv.out += d; }); srv.stderr.on('data', (d) => { srv.out += d; }); const p = srv; p.gone = new Promise((r) => p.once('exit', r));
+  if (!await until(() => fetch(URL0 + '/api/status').then((r) => r.ok), 20000)) throw new Error('server did not start: ' + srv.out);
+}
+const kill = async () => { srv.kill('SIGKILL'); await srv.gone; };
+process.on('exit', () => { try { srv.kill('SIGKILL'); } catch (e) { /* gone */ } });
+const call = async (method, p, tok, b) => { const h = { 'Content-Type': 'application/json' }; if (tok) h.Authorization = 'Bearer ' + tok; const r = await fetch(URL0 + p, { method, headers: h, body: b ? JSON.stringify(b) : undefined }); return r.json(); };
+
+// ------------------------------------------------------------------ one phone's network: an HTTP front it can only reach the server through
+function net(port) {
+  const n = { port, url: 'http://localhost:' + port, streams: 'ok', delay: 0, bps: 0, edit: null, page: 0, acts: 0, asks: 0, tickets: 0, held: [], socks: new Set() };
+  const gate = (res) => { res.writeHead(n.page, { 'Content-Type': 'text/html' }); res.end('<!DOCTYPE html><html><body><h1>' + n.page + '</h1>' + 'x'.repeat(400) + '</body></html>'); };
+  n.srv = http.createServer((q, r) => {
+    const parts = []; q.on('data', (d) => parts.push(d)); q.on('error', () => {}); r.on('error', () => {});
+    q.on('end', async () => {
+      const api = q.url.startsWith('/api/'), isAct = q.url === '/api/act', body = Buffer.concat(parts); let how = '';
+      if (isAct) { n.acts++; how = n.act || ''; if (how !== 'late') n.act = how && --n.actN > 0 ? how : ''; }
+      if (q.url === '/api/since') n.asks++; if (q.url === '/api/ticket') n.tickets++;
+      if (n.silent) return;                                   // nothing ever comes back, and nobody is told
+      if (api && n.page && how !== 'page') return gate(r);    // an error page (or a sign-in page) in the server's place
+      if (n.noSince && q.url === '/api/since') { r.writeHead(404, { 'Content-Type': 'application/json' }); return r.end('{"ok":false,"err":"No such call"}'); }
+      if (n.delay) await sleep(n.delay);
+      const send = () => new Promise((done) => {
+        const u = http.request({ host: '127.0.0.1', port: PORT, path: q.url, method: q.method, headers: q.headers }, async (a) => {
+          if (/event-stream/.test(a.headers['content-type'] || '')) {
+            r.on('close', () => u.destroy());
+            if (n.streams === 'hold') { a.resume(); return done(); }             // kept back until it ends: not even a header
+            r.writeHead(a.statusCode, a.headers); r.flushHeaders();
+            if (n.streams === 'body') { a.resume(); return done(); }             // opens, and brings nothing
+            a.on('data', (d) => { if (n.silent || n.streams === 'mute') return; if (n.streams === 'late') setTimeout(() => r.write(d), 7000); else r.write(d); }); a.on('end', () => r.end()); a.on('error', () => r.destroy()); return done();
+          }
+          const got = []; a.on('data', (d) => got.push(d)); a.on('error', () => r.destroy());
+          a.on('end', async () => {
+            let b = Buffer.concat(got); done();
+            if (n.silent) return; if (how === 'lose' || n.down) return q.socket.destroy();       // the server did it; the answer is lost
+            if (how === 'page') { const p = n.page; n.page = 502; gate(r); n.page = p; return; }
+            if (n.edit && api) b = Buffer.from(n.edit(b.toString()));
+            const h = Object.assign({}, a.headers); delete h['transfer-encoding']; h['content-length'] = b.length; r.writeHead(a.statusCode, h);
+            if (how === 'cut') { r.write(b.subarray(0, b.length >> 1)); await sleep(50); return q.socket.destroy(); }
+            if (n.bps && api) for (let i = 0; i < b.length; i += 1500) { r.write(b.subarray(i, i + 1500)); await sleep(1500000 / n.bps); } else r.write(b);
+            r.end();
+          });
+        });
+        u.on('error', () => { done(); if (how !== 'late') { if (n.down502) { n.page = 502; gate(r); n.page = 0; } else q.socket.destroy(); } }); u.end(body);
+      });
+      if (how === 'late') { n.held.push(send); return q.socket.destroy(); }   // the phone hears nothing; the request turns up later
+      send();
+    });
+  });
+  n.srv.on('connection', (s) => { n.socks.add(s); s.on('close', () => n.socks.delete(s)); s.on('error', () => {}); if (n.down) s.destroy(); });
+  n.srv.on('clientError', (e, s) => s.destroy()); n.srv.keepAliveTimeout = 60000;
+  n.cut = () => n.socks.forEach((s) => s.destroy());            // every connection dropped at once (Wi-Fi to cell)
+  n.off = () => { n.down = true; n.cut(); }; n.on = () => { n.down = false; };
+  return new Promise((r) => n.srv.listen(port, () => r(n)));
+}
+
+(async () => {
+  const TEAMS = Array.from({ length: 14 }, (_, i) => 'T' + (i + 1)); let nport = PORT;
+  await start();
+  const key = (/SETUP KEY: (\S+)/.exec(srv.out) || [])[1];
+  const su = await call('POST', '/api/setup', null, { key, commishPassword: 'commish-pass-1', setup: { id: 'net', settings: { name: 'Network test', openSecs: 7200, extSecs: 600, nomPerTeam: 20, reserve: false, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } },
+    teams: TEAMS.map((t) => ({ t, name: 'Team ' + t, abbr: t, color: '#225', budget: 90000, spots: 60 })), pool: Array.from({ length: 300 }, (_, i) => ({ id: 'p' + (i + 1), n: 'Player ' + (i + 1), pos: 'C', nhl: 'TOR', age: 25, v: 300 })) } });
+  const cm = su.token, tok = {};
+  for (const t of TEAMS) tok[t] = (await call('POST', '/api/login', null, { team: t, password: su.passwords[t] })).token;
+  await call('POST', '/api/act', cm, { a: { type: 'cm.start' } });
+  let pn = 0; const act = (t, a) => call('POST', '/api/act', tok[t] || cm, { a });
+  // a player of its own for each part, put up by a team nobody else uses. Returns the lot
+  const lot = async () => { const pid = 'p' + (++pn), t = TEAMS[13 - (pn % 2)]; const j = await act(t, { type: 'nominate', pid, amt: 100 }); if (!j.ok) throw new Error('nominate: ' + j.err); return j.view.lots.find((l) => l.pid === pid); };
+  const truth = async (L) => { const j = await call('GET', '/api/state', cm), l = j.view.lots.find((x) => x.id === L.id), h = (await call('GET', '/api/log?after=0', cm)).log.filter((e) => e.l === L.id && (e.k === 'bid' || e.k === 'auto')); return { bid: l && l.bid, by: l && l.by, ends: l && l.ends, bids: h, view: j.view }; };
+
+  const B = await chromium.launch(), errs = [], nets = [];
+  // a phone signed in as a team, on a network of its own. o.ctx: another tab of that phone
+  async function phone(team, o) {
+    o = o || {}; const n = o.net || await net(++nport); if (!o.net) nets.push(n); if (o.streams) n.streams = o.streams;
+    const c = o.ctx || await B.newContext(Object.assign({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: o.sw ? 'allow' : 'block' }, o.opt)), g = await c.newPage();
+    g.setDefaultTimeout(20000); g.net = n; g.ctx = c;
+    g.on('pageerror', (e) => errs.push(team + ': ' + e.message)); g.on('dialog', (d) => d.accept());
+    if (o.before) await o.before(g);
+    if (!o.ctx && !o.noConn) await c.addInitScript((x) => { try { ['dp_', 'dps_'].forEach((k) => { if (!localStorage.getItem(k + 'aur_conn')) localStorage.setItem(k + 'aur_conn', JSON.stringify(x)); }); } catch (e) { /* storage blocked */ } }, { mode: 'server', url: n.url, token: o.token || (await call('POST', '/api/login', null, { team, password: su.passwords[team] })).token, me: { t: team, c: false } });
+    await g.goto(n.url + '/#/' + (o.at || 'auction-room'), { waitUntil: 'commit' });
+    if (!o.noWait) await g.waitForFunction(() => window.DP && DP.AU && DP.AU.v && document.querySelector('.aur-conn'), null, { timeout: 30000 });
+    g.is = (f, ms) => until(() => g.evaluate(f), ms); g.txt = (s) => g.evaluate((x) => { const e = document.querySelector(x); return e && !e.hidden ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }, s);
+    g.live = () => g.evaluate(() => DP.AU.live); g.bid = (id) => g.evaluate((x) => { const l = DP.AU.v.lots.find((y) => y.id === x); return l ? l.bid : 0; }, id);
+    g.sees = (id, amt, ms) => until(async () => (await g.bid(id)) === amt, ms);
+    // the phone's countdown against the server's own clock, in seconds
+    g.clockOff = async () => { const a = Date.now(), t = await g.evaluate(() => DP.AU.now()), b = Date.now(); return Math.abs(t - (a + b) / 2) / 1000; };
+    return g;
+  }
+  // the quick-bid button, once the room lets it be tapped (it takes no tap in the 1.5 s after a lot moved)
+  const quick = (g, L) => until(() => g.evaluate((id) => { const b = document.querySelector('[data-quick="' + id + '"]'); if (!b || Math.abs(Date.now() - (DP.AU.lotMoved[id] || 0)) < 1550) return false; b.click(); return true; }, L.id), 15000);
+  const part = async (name, f) => { if (ONLY.length && ONLY.indexOf(name) < 0) return; const t = Date.now(); try { await f(); } catch (e) { ok(false, name + ': ' + (e.stack || e).split('\n').slice(0, 3).join(' | ')); } if (process.env.V) console.log('     ' + name + ' took ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); };
+
+  // ================================================================ a bid on a bad line
+  const pBid = part('bid', async () => {
+    const g = await phone('T1');
+    for (const [how, what] of [['lose', 'the answer lost after the server got it'], ['page', 'a 502 page in place of the answer'], ['cut', 'an answer cut off half way']]) {
+      const L = await lot(); await g.sees(L.id, 100); g.net.act = how; g.net.actN = 1; const n0 = g.net.acts; await quick(g, L);
+      ok(await g.sees(L.id, 110), 'a bid with ' + what + ': the phone shows it'); await until(() => g.net.acts >= n0 + 2, 4000);
+      const t = await truth(L); ok(t.bids.length === 1 && t.by === 'T1' && t.bid === 110 && g.net.acts === n0 + 2, '...sent twice, counted once (' + t.bids.length + ' bids, ' + (g.net.acts - n0) + ' sent)');
+      ok(!/didn't|not|⚠️|⛔/i.test(await g.txt('.aur-note')), '...and nothing says it failed');
+    }
+    // the network goes just as the server gets the bid, and stays away: "isn't sure" first, then the truth
+    let L = await lot(); await g.sees(L.id, 100); g.net.act = 'lose'; g.net.actN = 9;
+    const r = g.evaluate((id) => DP.AU.act({ type: 'bid', lot: id, amt: 150 }), L.id); await until(async () => (await truth(L)).bid === 150, 3000); g.net.off();
+    const j = await r; ok(!j.ok && /isn't sure your bid of \$1\.5M on Player \d+ got through/.test(j.err), 'no answer at all: "' + j.err + '"');
+    ok(await g.is(() => !document.querySelector('#aur-off').hidden, 9000) && /Not up to date/.test(await g.txt('#aur-off')), 'the page says it isn\'t up to date: ' + await g.txt('#aur-off'));
+    g.net.act = ''; g.net.on();
+    ok(await g.is(() => /✅ Bid of \$1\.5M on Player \d+: it did get through, and counted/.test((document.querySelector('.aur-note') || {}).textContent || ''), 15000), 'back again: ' + await g.txt('.aur-note'));
+    ok((await truth(L)).bids.length === 1, '...once'); ok(await g.is(() => document.querySelector('#aur-off').hidden && DP.AU.live === 'live'), '...and the page is live again by itself');
+    await g.click('[data-aunote]'); ok(!(await g.txt('.aur-note')), 'the note goes with a tap on OK');
+    // a bid stuck on the way that turns up after the phone was told it didn't count
+    L = await lot(); await g.sees(L.id, 100); g.net.act = 'late';
+    const k = await g.evaluate((id) => DP.AU.act({ type: 'bid', lot: id, amt: 170 }), L.id); ok(!k.ok && /isn't sure/.test(k.err), 'a bid the server never got: not sure either');
+    g.net.act = ''; ok(await g.is(() => /⚠️ Bid of \$1\.7M on Player \d+: it never reached the server, so it didn't count/.test((document.querySelector('.aur-note') || {}).textContent || ''), 9000), '...then: ' + await g.txt('.aur-note'));
+    ok(g.net.held.length >= 4, 'it had tried at least four times (' + g.net.held.length + ')'); for (const s of g.net.held.splice(0)) await s();
+    ok((await truth(L)).bid === 100, 'turning up later, it still doesn\'t count: what the phone said stays true');
+    await g.ctx.close();
+  });
+
+  // ================================================================ networks that change, die without a word, or answer with pages
+  const pNet = part('net', async () => {
+    const g = await phone('T2'); await g.is(() => DP.AU.live === 'live'); let L = await lot(); await g.sees(L.id, 100);
+    g.net.cut(); await act('T3', { type: 'bid', lot: L.id, amt: 120 }); let t = Date.now();
+    ok(await g.sees(L.id, 120, 4000), 'every connection dropped (Wi-Fi to cell): the next bid is there in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); ok(await g.is(() => DP.AU.live === 'live', 6000), '...and live again');
+    g.net.streams = 'mute'; await act('T3', { type: 'max', pid: L.pid, amt: 0 }).catch(() => {}); await act('T4', { type: 'bid', lot: L.id, amt: 130 }); t = Date.now();
+    ok(await g.sees(L.id, 130, 20000), 'a stream that goes silent without a word: the next bid is there in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); g.net.streams = 'ok';
+    g.net.page = 502; g.net.cut(); ok(await g.is(() => !document.querySelector('#aur-off').hidden, 12000), '502 pages from the front: ' + await g.txt('.aur-conn'));
+    ok(/error 502/.test(await g.txt('.aur-conn')) && !/DOCTYPE|JSON|token/i.test(await g.txt('#aur-bar')), 'said in plain words');
+    await act('T3', { type: 'bid', lot: L.id, amt: 140 }); g.net.page = 200; await sleep(1500); ok((await g.bid(L.id)) === 130 && await g.evaluate(() => !!DP.AU.conn.token), 'a Wi-Fi sign-in page in between: nothing changes, still signed in');
+    g.net.page = 0; ok(await g.sees(L.id, 140, 17000) && await g.is(() => document.querySelector('#aur-off').hidden), 'the server is back: right again by itself');
+    await g.ctx.close();
+  });
+
+  // ================================================================ streams that never get through
+  const pHold = part('hold', async () => {
+    const [g, h] = await Promise.all([phone('T3', { streams: 'hold' }), phone('T4', { streams: 'body' })]);
+    ok(await g.is(() => DP.AU.live === 'polling', 3000) && /^Connected \(checking every few seconds\)$/.test(await g.txt('.aur-conn')), 'streams held back: ' + await g.txt('.aur-conn'));
+    const L = await lot(); let t = Date.now(); ok(await g.sees(L.id, 100, 6000), 'a new player is there in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); ok(await h.sees(L.id, 100, 6000), '...also when the stream opens and brings nothing');
+    await quick(g, L); ok(await h.sees(L.id, 110, 6000), 'a bid from one is there on the other in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); let worst = 0;
+    for (let i = 0; i < 3; i++) { const a = 200 + 10 * i; await act(i % 2 ? 'T5' : 'T6', { type: 'bid', lot: L.id, amt: a }); t = Date.now(); await g.sees(L.id, a, 9000); worst = Math.max(worst, Date.now() - t); }
+    ok(worst < 6500, 'three more bids, the slowest there in ' + (worst / 1000).toFixed(1) + ' s');
+    await until(() => g.net.tickets >= 2, 30000); await sleep(9500); const k = g.net.tickets; ok(k === 2 || k === 3, 'after two tries at a stream it stops trying for a minute (' + k + ' tries)');
+    const seen = []; for (let i = 0; i < 10; i++) { seen.push(await g.live()); await sleep(200); } ok(seen.every((x) => x === 'polling'), 'and stays "connected" all along');
+    const a0 = g.net.asks; await g.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); }); await sleep(8000);
+    ok(g.net.asks - a0 <= 2, 'a hidden page asks less often (' + (g.net.asks - a0) + ' in 8 s)'); await g.evaluate(() => { delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); }); await until(() => g.net.asks > a0 + 1, 3000); ok(g.net.asks > a0, 'and at once when it\'s looked at again');
+    await g.ctx.close(); await h.ctx.close();
+  });
+  const pLate = part('late', async () => {   // a stream that's let through seven seconds behind
+    const g = await phone('T7', { streams: 'late' }); const L = await lot(); await g.sees(L.id, 100, 9000); await sleep(9000);
+    await act('T8', { type: 'bid', lot: L.id, amt: 160 }); const t = Date.now(); ok(await g.sees(L.id, 160, 6000), 'a stream seven seconds behind: the next bid is there in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
+    ok((await g.live()) === 'polling' && (await g.clockOff()) < 1.2, '...it isn\'t called live, and the countdown is right (' + (await g.clockOff()).toFixed(1) + ' s off)');
+    g.net.streams = 'ok'; g.net.cut(); ok(await g.is(() => DP.AU.live === 'live', 20000), 'live once the stream is on time'); await g.ctx.close();
+  });
+
+  // ================================================================ asleep, wrong clocks
+  const pSleep = part('sleep', async () => {
+    const g = await phone('T9', { before: (x) => x.clock.install() }); await g.is(() => DP.AU.live === 'live'); const L = await lot(); await g.sees(L.id, 100);
+    g.net.silent = true; await act('T10', { type: 'bid', lot: L.id, amt: 250 }); await g.clock.fastForward('20:00'); ok((await g.bid(L.id)) === 100 && await g.is(() => !document.querySelector('#aur-off').hidden, 2500), 'nothing has come through for 20 minutes, and the page says so: ' + await g.txt('#aur-off')); g.net.cut(); g.net.silent = false; await g.evaluate(() => { window.dispatchEvent(new Event('online')); });
+    const t = Date.now(); ok(await g.sees(L.id, 250, 9000), 'asleep 20 minutes: the bid made meanwhile is there ' + ((Date.now() - t) / 1000).toFixed(1) + ' s after waking up');
+    ok((await g.clockOff()) < 1.5, '...and the countdown is the server\'s (' + (await g.clockOff()).toFixed(1) + ' s off)'); ok(await g.is(() => document.querySelector('#aur-off').hidden && DP.AU.live === 'live', 15000), '...live again');
+    await g.ctx.close();
+  });
+  const pClock = part('clock', async () => {
+    const at = (h) => ({ before: (x) => x.clock.install({ time: Date.now() + h * 36e5 }), opt: { timezoneId: h > 0 ? 'Asia/Tokyo' : 'America/Vancouver' } }), L = await lot(), end = (await truth(L)).ends;
+    const [a, b] = await Promise.all([phone('T10', at(1)), phone('T11', at(-1))]);
+    for (const [g, n] of [[a, 'an hour fast, in Tokyo'], [b, 'an hour slow, in Vancouver']]) {
+      await g.sees(L.id, 100); const s = await g.evaluate((e) => { const x = document.querySelector('.aur-clk[data-ends="' + e + '"]'); return x ? x.textContent : ''; }, end), want = (end - Date.now()) / 60000, got = (/(\d+)h (\d+)m/.exec(s) || []).slice(1).reduce((q, v) => q * 60 + +v, 0);
+      ok((await g.clockOff()) < 1.2 && Math.abs(want - got) < 1.5, 'a phone ' + n + ': the countdown says ' + s + ' (' + want.toFixed(1) + ' minutes left)');
+    }
+    await b.clock.setSystemTime(Date.now() - 2 * 36e5); await sleep(1500); ok((await b.clockOff()) < 1.5, 'its clock put back another hour while the room is open: ' + (await b.clockOff()).toFixed(1) + ' s off');
+    await b.clock.setSystemTime(Date.now()); await sleep(2500); ok((await b.clockOff()) < 1.5 && (await b.live()) !== 'down', 'then put right: ' + (await b.clockOff()).toFixed(1) + ' s off');
+    await act('T12', { type: 'bid', lot: L.id, amt: 300 }); ok(await b.sees(L.id, 300) && await a.sees(L.id, 300), 'bids still come in on both'); await a.ctx.close(); await b.ctx.close();
+  });
+
+  // ================================================================ two tabs, two devices, blocked storage, older pages, slow
+  const pTabs = part('tabs', async () => {
+    const a = await phone('T5'), b = await phone('T5', { ctx: a.ctx, net: a.net }), c = await phone('T5'); const L = await lot(); await Promise.all([a, b, c].map((g) => g.sees(L.id, 100)));
+    await Promise.all([a, b, c].map((g) => quick(g, L))); await Promise.all([a, b, c].map((g) => g.sees(L.id, 110))); const t = await truth(L);
+    ok(t.bids.length === 1 && t.bid === 110, 'the same bid tapped in two tabs and on a second phone at once: one bid (' + t.bids.length + ')'); await act('T6', { type: 'bid', lot: L.id, amt: 200 });
+    ok((await Promise.all([a, b, c].map((g) => g.sees(L.id, 200)))).every(Boolean), 'all three follow'); await a.ctx.close(); await c.ctx.close();
+  });
+  const pStore = part('storage', async () => {
+    const g = await phone('T6', { noConn: true, noWait: true, at: 'auction-setup', before: (x) => x.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } }); }) });
+    await g.waitForSelector('#aur-lt'); await g.selectOption('#aur-lt', 'T6'); await g.fill('#aur-lp', su.passwords.T6); await g.click('#aur-lf2 button'); ok(await g.is(() => DP.AU.v && DP.AU.me().t === 'T6'), 'a browser that keeps nothing: signed in');
+    ok(await g.is(() => /isn't keeping your sign-in/.test((document.querySelector('.aur-note') || {}).textContent || '')), 'and told: ' + await g.txt('.aur-note')); await g.evaluate(() => { location.hash = '#/auction-room'; });
+    const L = await lot(); await g.sees(L.id, 100); await g.waitForSelector('[data-quick="' + L.id + '"]'); await quick(g, L); ok(await until(async () => (await truth(L)).by === 'T6'), 'and bids'); await g.ctx.close();
+  });
+  const pOld = part('old', async () => {
+    const g = await phone('T8', { sw: true }); await g.evaluate(() => navigator.serviceWorker.register('sw.js'));   // (the site itself turns it on only over https)
+    await g.is(() => !!navigator.serviceWorker.controller); await g.reload({ waitUntil: 'load' }); ok(await g.is(() => caches.open('dp-v1').then((c) => c.keys()).then((k) => k.length > 20), 15000), 'the offline copy is saved'); let L = await lot(); await g.sees(L.id, 100);
+    g.net.off(); await g.reload({ waitUntil: 'commit' }).catch(() => {}); ok(await g.is(() => window.DP && DP.AU && document.querySelector('.aur-conn'), 20000), 'reloaded with no network: the page opens from it'); ok(await g.is(() => /Can't reach/.test(document.querySelector('.aur-conn').textContent)), 'and says: ' + await g.txt('.aur-conn'));
+    g.net.on(); ok(await g.sees(L.id, 100, 20000), 'the network back: the room is there by itself');
+    g.net.edit = (x) => x.replace(/"net":\d+/, '"net":99'); g.net.streams = 'hold'; await g.reload({ waitUntil: 'commit' }); ok(await g.is(() => /There's a newer version of this page/.test((document.querySelector('#aur-bar') || {}).textContent || ''), 20000), 'a page older than the server says so, with a Reload button'); await g.ctx.close();
+    const h = await phone('T9', { streams: 'hold', before: (x) => { x.old = 1; } }); h.net.noSince = true; L = await lot(); ok(await h.sees(L.id, 100, 8000) && await h.evaluate(() => DP.AU.oldSrv === true && DP.AU.live === 'polling'), 'a page newer than the server: it asks the old way'); await h.ctx.close();
+  });
+  const pSlow = part('slow', async () => {
+    const n = await net(++nport); nets.push(n); const g = await phone('T12', { net: n }); n.delay = 1200; n.bps = 400000; const L = await lot(); ok(await g.sees(L.id, 100, 8000), 'a slow phone network gets the next player');
+    n.delay = 4500; const r = await g.evaluate(async (id) => { const p = DP.AU.act({ type: 'bid', lot: id, amt: 110 }); await new Promise((q) => setTimeout(q, 4300)); const said = document.body.textContent.indexOf('Still sending your bid of $1.1M') >= 0; const j = await p; return { said, ok: j.ok, err: j.err }; }, L.id);
+    ok(r.said && r.ok, 'a bid that takes 4.5 s says it\'s still being sent, then counts ' + JSON.stringify(r)); const t = await truth(L); ok(t.bids.length === 1, '...once'); await g.ctx.close();
+  });
+
+  await Promise.all([pBid, pNet, pHold]); await Promise.all([pLate, pSleep, pClock, pTabs, pStore, pOld, pSlow]);
+
+  // ================================================================ the server goes, comes back, goes back in time: all rooms open
+  await part('server', async () => {
+    const g = await phone('T1'), h = await phone('T2', { streams: 'hold' }), both = async (f) => (await Promise.all([g, h].map(f))).every(Boolean); let L = await lot(); await both((x) => x.sees(L.id, 100));
+    const old = DIR + '-old'; await call('POST', '/api/backup-now', cm, {}); const bk = (await call('GET', '/api/backups', cm)).backups[0].file; await kill(); fs.cpSync(DIR, old, { recursive: true }); await sleep(300); await start(); let t = Date.now();
+    await act('T11', { type: 'bid', lot: L.id, amt: 210 }); ok(await both((x) => x.sees(L.id, 210, 15000)), 'the server killed and started: the next bid is in both rooms in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
+    const r = await call('POST', '/api/restore', cm, { file: bk }); t = Date.now(); ok(r.ok && await both((x) => x.sees(L.id, 100, 9000)) && await both((x) => x.is(() => !!DP.AU.v.paused && DP.AU.log.length === DP.AU.v.seq && /put back to how it stood/.test(document.querySelector('#aur-bar').textContent))), 'taken back to a backup: both rooms follow, paused, history and all, in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
+    await call('POST', '/api/act', cm, { a: { type: 'cm.resume' } }); for (let i = 0; i < 5; i++) await act(i % 2 ? 'T12' : 'T11', { type: 'bid', lot: L.id, amt: 300 + 10 * i }); await both((x) => x.sees(L.id, 340));
+    await kill(); await start(old); ok(await both((x) => x.sees(L.id, 100, 15000)) && await both((x) => x.is(() => DP.AU.log.length === DP.AU.v.seq)), 'an older copy of the folder put back: both rooms show what the server has now');
+    await act('T11', { type: 'bid', lot: L.id, amt: 130 }); ok(await both((x) => x.sees(L.id, 130, 9000)), 'and go on from there'); await g.ctx.close(); await h.ctx.close();
+  });
+
+  // ================================================================ fourteen rooms asking, all from one address
+  await part('cost', async () => {
+    const st = await call('GET', '/api/state', cm), tg = {}, sz = JSON.stringify(st).length; for (const t of TEAMS) tg[t] = (await call('GET', '/api/state', tok[t])).view.tag;
+    const pid = srv.pid, cpu = () => { const f = fs.readFileSync('/proc/' + pid + '/stat', 'utf8').split(') ')[1].split(' '); return (+f[11] + +f[12]) * 10; }, c0 = cpu(); let bad = 0, bytes = 0; const N = 40;
+    for (let i = 0; i < N; i++) await Promise.all(TEAMS.map(async (t) => { const r = await fetch(URL0 + '/api/since', { method: 'POST', headers: { Authorization: 'Bearer ' + tok[t], 'Content-Type': 'application/json' }, body: JSON.stringify({ tag: tg[t], seq: st.view.seq }) }), x = await r.text(); bytes += x.length; if (!/"same":1/.test(x)) bad++; }));
+    const per = (cpu() - c0) / (N * 14), share = per * 14 / 3.5 / 10; ok(!bad, 'fourteen rooms asking ' + N + ' times each from one address: every one answered "nothing new" (' + Math.round(bytes / N / 14) + ' bytes, the auction is ' + sz + ')');
+    ok(share < 3, 'fourteen rooms asking all day take ' + share.toFixed(2) + '% of one processor core (' + per.toFixed(2) + ' ms each)');
+  });
+  ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : ''));
+  await B.close(); nets.forEach((n) => { n.cut(); n.srv.close(); }); await kill();
+  console.log((fail ? '❌' : '✅') + ' auction on bad networks: ' + pass + ' checks passed, ' + fail + ' failed (' + Math.round((Date.now() - T0) / 1000) + ' s)'); process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

@@ -1539,6 +1539,10 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-dot.good { background: var(--good); box-shadow: 0 0 0 3px var(--good-bg); }
 .aur-dot.bad { background: var(--bad); } .aur-dot.info { background: var(--link); }
 .aur-conn { color: var(--muted); }
+.aur-off { position: sticky; top: 54px; z-index: 19; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--card); border: 2px solid var(--bad); box-shadow: 0 4px 14px rgba(0, 0, 0, .25); font-size: .9rem; }
+.aur-off b { color: var(--bad); }
+.aur-off2 { color: var(--muted); }
+.aur-note { overflow-wrap: anywhere; }
 .aur-st { margin-left: auto; }
 .aur-me { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 12px; margin: 0 0 12px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line2); font-size: .9rem; }
 .aur-me > a.btn { margin-left: auto; }
