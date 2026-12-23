@@ -124,9 +124,10 @@
       // on the last day: hours and minutes ("0 days 0 hours" at 11:30 PM said nothing)
       var cdBox = function (n, l) { return '<div><div class="cd-n num">' + n + '</div><div class="cd-l">' + l + '</div></div>'; };
       if (cd) h += '<div class="countdown">' + (cd.d ? cdBox(cd.d, cd.d === 1 ? 'day' : 'days') + cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') : cdBox(cd.h, cd.h === 1 ? 'hour' : 'hours') + cdBox(cd.m, cd.m === 1 ? 'minute' : 'minutes')) + '<div class="cd-t">until the deadline: <b>' + esc(E.deadlineText()) + '</b>. ' +
-        'Trades made after it wait for the offseason, and a player traded after it loses his new team\'s hometown discount at the ' + DP.yr(1) + ' auction.</div></div>';
+        'Trades made after it wait for the offseason, and a player traded after it brings his new team no hometown discount at the ' + DP.yr(1) + ' auction.</div></div>';
       else h += DP.deadlineNote ? DP.deadlineNote() : '<div class="callout warn">The trade deadline has passed.</div>';
-      if (me && DP.dealSearchUi && !shut) h += '<div class="u-mb card"><h2>Deals worth a call</h2><p>The Trade Finder can search all ' + (E.teams.length - 1) + ' other teams for deals that are fair, fit both caps and help both sides' + (past ? '' : ', with your playoff odds after each') + '.</p><p><a class="btn" href="#/finder?mode=all">Search every team</a></p></div>';
+      var mt = me && C[me] && !past ? C[me].tier : '';   // your own side of the market before everybody's
+      if (me && DP.dealSearchUi && !shut) h += '<div class="u-mb card"><h2>Deals worth a call</h2>' + (mt ? '<p>' + U.teamChip(me, { b: 1 }) + ' ' + DP.tierBadge(me) + ' ' + DP.poPct(C[me].champ, 1) + ' title odds: <b>' + esc(DP.strategy(me).short) + '</b>. <a href="' + U.hash('team', me, { view: 'strat', at: 'tj-strat' }) + '">' + (mt === 'contender' ? 'Who to buy, and from whom' : mt === 'out' ? 'Who to sell, and to whom' : 'Who to buy or sell') + ' →</a></p>' : '') + '<p>The Trade Finder can search all ' + (E.teams.length - 1) + ' other teams for deals that are fair, fit both caps and help both sides' + (past ? '' : ', with your playoff odds after each') + '.</p><p><a class="btn" href="#/finder?mode=all">Search every team</a></p></div>';
       var mineCard = me ? '<div class="u-mt card flush"' + (past ? '' : ' data-fold="What each would cost you at the ' + DP.yr(1) + ' auction, and what the discount saves"') + '><h2>Your pending free agents</h2><div class="hint">' + (cd ? 'Keep them past the deadline and you pay 10% less than your winning bid at the ' + DP.yr(1) + ' auction. Trade one away and his new team gets that discount instead, if the deal is done before the deadline.' : 'The deadline has passed: a player you have held since then, and still hold when he becomes a free agent, costs you 10% less than your winning bid at the ' + DP.yr(1) + ' auction (the bid still sets the term). One picked up after the deadline doesn\'t qualify, and one traded away in the offseason gets no team the discount.') + '</div><div id="dl-mine" class="u-pad u-padb"></div></div>' : '';
       if (past) h += mineCard + '<div class="u-mt card flush"><h2>Where every team stands for ' + DP.sy(1) + '</h2><div class="hint">Title share = how the players already under contract for ' + DP.sy(1) + ' compare with the other teams\' (an even share is ' + U.pct(1 / E.teams.length, 1) + '; the auction and the draft still change it). Cap space is this season\'s; the <a href="#/offseason">Offseason Planner</a> has next season\'s.</div><div id="dl-teams" class="u-pad u-padb"></div></div>';
       else h += '<div class="card flush"><h2>Buyers and sellers</h2><div class="hint">Every team\'s status from its title odds (contender / bubble / not contending), cap space right now (and, under it, what is left once the IR players the projection has back this season are activated) and its three weakest categories in the projections for the rest of the season (rank of 14). Sellers\' chips = their best players on deals that end within two seasons; contenders are buying, and a bubble team has to pick a lane.</div><div id="dl-teams" class="u-pad u-padb"></div></div>';
@@ -159,7 +160,7 @@
       var htdCols = function (extra) {
         return [
           { k: 'n', l: 'Player', v: function (p) { return p.n; }, f: function (p) { return ui.pcell(p, { pos: 1 }); } },
-          { k: 'gm', l: 'Owner', v: function (p) { return p.gm; }, f: function (p) { return U.teamLabel(p.gm); } },
+          { k: 'gm', ph: 1, l: 'Owner', v: function (p) { return p.gm; }, f: function (p) { return U.teamLabel(p.gm); } },
           { k: 'sal', l: 'Salary', cls: 'num', v: function (p) { return p.sal26; }, f: function (p) { return U.m(p.sal26); } },
           { k: 'war', ph: 1, l: 'WAR ' + DP.sy(0).slice(2), cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR, p); }, title: 'Projected ' + DP.sy(0) + ' WAR (model)' },
           { k: 'price', ph: 1, l: DP.yr(1) + ' price', cls: 'num', v: function (p) { var x = DP.htdValue(p); return x ? x.price : null; }, f: function (p) { var x = DP.htdValue(p); return x ? U.m(x.price, 1) + ' <span class="faint small">' + x.term + 'y</span>' : '–'; }, title: 'Model estimate of his ' + DP.yr(1) + ' auction price (middle) and the term that price sets' },
@@ -179,7 +180,7 @@
       if (fitAll) U.qs('#dl-rent', el).insertAdjacentHTML('afterend', '<p class="u-pad u-padb small muted">Every rental here fits under the cap of all ' + contenders.length + ' contending or bubble teams right now.</p>');
       if (me) {
         var mine = E.rosters[me].filter(function (p) { return p.r && DP.pendingUFA(p); }).sort(U.by(function (p) { return p.WAR; }, true));
-        ui.table(U.qs('#dl-mine', el), { rows: mine, sort: 'htd', empty: 'None of your players\' contracts end after this season.', cols: htdCols() });
+        ui.table(U.qs('#dl-mine', el), { rows: mine, sort: 'htd', empty: 'None of your players\' contracts end after this season.', cols: htdCols().filter(function (c) { return c.k !== 'gm'; }) });
       }
     }
   };
