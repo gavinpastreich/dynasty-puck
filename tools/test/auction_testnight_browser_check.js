@@ -115,7 +115,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  �
   ok(/From the commissioner: Break at nine/.test(await m.textContent('#aur-bar')) && !(await cm.$('.aur-ann')), 'an announcement is at the top of a manager\'s page'); await snap(m, 'tn-announce-phone');
   await m.click('[data-annok]'); await m.reload(); await m.waitForSelector('.aur-lots'); await m.waitForTimeout(500); ok(!(await m.$('.aur-ann')), '... until it\'s been read, and stays away after a reload');
   cm.dlg.length = 0; await cm.evaluate(() => DP.AU.act({ type: 'cm.pause', why: 'Paused by the commissioner' })); await m.waitForFunction(() => DP.AU.v.paused); await m.waitForTimeout(300);
-  const pz = await m.textContent('#aur-bar'); ok(pz.split('Paused by the commissioner').length === 2 && /Paused by the commissioner\.\s+Clocks are stopped/.test(pz), 'the pause is said once');
+  const pz = await m.textContent('#aur-bar'); ok(pz.split('Paused by the commissioner').length === 2 && /Paused by the commissioner\.\s+Clocks are stopped, and nobody can bid/.test(pz), 'the pause is said once');
   // (a pause longer than a player had left: his card said "closing…" and lost its buttons, with nothing closing)
   await m.evaluate(() => { window._now = DP.AU.now; DP.AU.now = () => window._now() + 36e5; DP.AU.redraw(); }); await m.waitForTimeout(300);
   const lg = await m.evaluate(() => Array.from(document.querySelectorAll('.aur-lot')).map((x) => /closing/.test(x.innerText) || !/paused/.test(x.innerText) || !x.querySelector('.aur-act button'))); ok(lg.length && !lg.some(Boolean), 'an hour into a pause every player is still "paused", with his buttons (' + lg.length + ')'); await snap(m, 'tn-pause-phone');
