@@ -3581,6 +3581,14 @@ teams and players, "what is ..." looks wider), and a finger held for half a seco
 until now only a mouse could read. The tap that would follow is swallowed, so a held heading doesn't sort its table. A new short
 name on the site needs a line here; a new table heading needs its `title`. Test: `tools/test/words_check.js`.
 
+## What became of it (2026-12-23, staging)
+
+Each card on Trade History ends with the pieces that moved again (`DP.tradeNext(trade, move)` in pages-trade.js): the first later
+trade in which the team that got the piece gives it up, or its drop before that (drops are known since September 28, 2026, when the
+nightly log starts). A pick that has been used goes on as the player taken with it. Only the next step is told; the link opens that
+trade, which tells the one after. Nothing is added up: a piece that went out in a package has no value of its own. Test:
+`tools/test/tradenext_check.js`.
+
 ## The search box answers questions (2026-12-23, staging)
 
 `assets/js/answers.js` (`DP.answers(typed)`) gives the answer itself, above the other results, to a simple question: week locks, the
