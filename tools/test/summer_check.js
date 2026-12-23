@@ -101,7 +101,13 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   await page.tap('[data-cx=ideas]'); await page.waitForFunction((k) => DP.AU.v.calls.filter((c) => c.t === 'BHHC' && c.pick != null).length === k, N, { timeout: 15000 }).catch(() => {});
   await page.waitForFunction(() => !document.querySelector('[data-cx=ideas]'), null, { timeout: 5000 }).catch(() => {});   // the page redraws a moment after the last call
   const r5 = await page.evaluate(() => { const r = DPA.room(DP.AU.state(), 'BHHC'); return [r.money, r.spotsLeft]; });
-  ok(asked.length === 1 && asked[0].includes(who + ': 2 yrs') && await made() === N && r5.join() === b4.join() && !(await page.locator('[data-cx=ideas]').count()), `one tap and a yes make all ${N}, and the room then has the planner's cap space and open spots`, { asked, r5, b4, made: await made(), of: N, who, button: await page.locator('[data-cx=ideas]').count() });
+  ok(asked.length === 1 && asked[0].includes(who + ': 2 yrs') && await made() === N && r5.join() === b4.join() && !(await page.locator('[data-cx=ideas]').count()), `one tap and a yes make all ${N}, and the room then has the planner's cap space and open spots`, { asked, r5, b4 });
+  // the same room run to its end: one target won, one lost past the stop, one never put up
+  const R9 = await page.evaluate(async ([a, b]) => { const U = DP.AU, out = [], act = async (x) => { const r = await U.act(x); if (!r.ok) out.push(x.type + ': ' + r.err); }, S = () => U.state();
+    await act({ type: 'cm.start' }); await act({ type: 'cm.pause' }); const c = Object.keys(S().pool).find((x) => x !== a && x !== b && !S().pool[x].out && !S().lots.some((l) => l.pid === x)); U.planToggle(c);
+    await act({ type: 'cm.assign', pid: a, team: 'BHHC', amt: 350 }); await act({ type: 'cm.assign', pid: b, team: 'SPG', amt: 500 }); await act({ type: 'cm.end' }); return out; }, pick);
+  await go('auction-plan'); const went = (await page.innerText('#aur-gps')).replace(/\s+/g, ' ');
+  ok(!R9.length && /How your plan went You won 1 of the 2 targets that sold, for \$[\d.]+M \(\$[\d.]+M at your target prices\)\. The one you lost went past your stop\. 1 target never came up/.test(went), 'after the auction: ' + went.slice(went.indexOf('How your plan')), { R9, went });
   await go('offseason'); ok(/Your plan is set/.test(await step()) && !(await page.innerText('#pl-calls')).includes('Made in the auction room'), 'a practice room changes nothing on the planner');
   ok(await page.evaluate(() => /real=1/.test(document.querySelector('#os-step a').getAttribute('href'))), '... and "My plan" opens the real one from there');
 

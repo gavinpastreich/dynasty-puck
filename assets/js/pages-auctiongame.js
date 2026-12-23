@@ -313,7 +313,7 @@
           var is = function (st) { return X.filter(function (x) { return x.st === st; }); }, won = is('won'), lost = is('lost'), past = lost.filter(function (x) { return x.d.bid > x.s; }), sum = function (f) { return won.reduce(function (a, x) { return a + f(x); }, 0); };
           if (won.length + lost.length + is('never').length) o += '<h2 class="u-mt">How your plan went</h2><p>' + [
             won.length ? 'You won <b>' + won.length + '</b> of the ' + plural(won.length + lost.length, 'target') + ' that sold, for ' + fm(sum(function (x) { return x.d.pay; })) + ' (' + fm(sum(function (x) { return A.payFor(S, c.me, x.id, x.t); })) + ' at your target prices).' : lost.length ? 'You didn\'t win any of the ' + plural(lost.length, 'target') + ' that sold.' : '',
-            lost.length ? (past.length ? past.length + ' of the ' + lost.length + ' you lost went past your stop.' : 'None of the ' + lost.length + ' you lost went past your stop.') : '',
+            lost.length === 1 ? 'The one you lost ' + (past.length ? 'went past your stop.' : 'sold at or under your stop.') : lost.length ? (past.length ? past.length : 'None') + ' of the ' + lost.length + ' you lost went past your stop.' : '',
             is('never').length ? plural(is('never').length, 'target') + ' never came up.' : ''].filter(Boolean).join(' ') + '</p>';
           return o + '</div>';
         }
