@@ -154,11 +154,11 @@
     var E = DP.E, u = function (t) { return (UV[t] || { total: 0 }).total; };
     var loser = u(teams[0]) < u(teams[1]) ? teams[0] : teams[1], giver = loser === teams[0] ? teams[1] : teams[0];
     if (u(loser) >= -0.3 || u(giver) <= 0) return '';
-    var used = {}; moves.forEach(function (m) { used[key(m)] = 1; });
+    var used = {}, nOff = 0; moves.forEach(function (m) { used[key(m)] = 1; });
     var gap = -u(loser);
     var cands = E.rosters[giver].filter(function (p) { return p.r || p.ct === 'MNR'; }).map(function (p) { return { a: { kind: 'player', p: p }, k: 'p:' + p.id, v: E.dvWith(p, L), lab: p.n }; })
       .concat(E.picksOf(giver).map(function (pk) { return { a: { kind: 'pick', pk: pk }, k: 'k:' + E.pickKey(pk), v: E.pickValue(pk, L), lab: E.pickLabel(pk) + ' pick' }; }))
-      .filter(function (c) { return !used[c.k] && c.v > 0.2 && c.v <= gap * 3 + 2; })
+      .filter(function (c) { if (used[c.k] || c.v <= 0.2 || c.v > gap * 3 + 2) return false; if (!c.a.p || !DP.notes || !DP.notes.off(c.a.p)) return true; nOff++; return false; })   // (your own tags: a player you called Untouchable was the first one it offered)
       .sort(function (x, y) { return x.v - y.v; }); // each check re-optimizes both lineups (~1-2 ms; a team has under 50
       // pieces worth trying). Only the 36 cheapest used to be tried, which missed real counteroffers and printed a false
       // "none" (eleventh data audit: Sergachev for M.M in a Gauthier deal)
@@ -166,13 +166,13 @@
       var mv2 = moves.concat([{ asset: c.a, from: giver, to: loser }]), U2 = E.tradeUse(mv2, L);
       return { c: c, l: (U2[loser] || {}).total || 0, g: (U2[giver] || {}).total || 0 };
     }).filter(function (x) { return x.l >= 0.3; }).sort(function (a, b) { return b.g - a.g; }).slice(0, 3);
-    var cur = U.parseHash().q, base = cur.a || encode(moves);
-    if (!ok.length) return '<p class="small"><b>Counteroffer:</b> no single extra piece from ' + esc(U.teamName(giver)) + ' makes this a gain for ' + esc(U.teamName(loser)) + '. It needs a bigger reshuffle.</p>';
+    var cur = U.parseHash().q, base = cur.a && !cur.p ? cur.a : encode(moves), off = nOff && giver === DP.state.team ? ' ' + DP.notes.leftOut(nOff, 'untouchable') : '';
+    if (!ok.length) return '<p class="small"><b>Counteroffer:</b> no single extra piece from ' + esc(U.teamName(giver)) + ' makes this a gain for ' + esc(U.teamName(loser)) + '. It needs a bigger reshuffle.' + off + '</p>';
     return '<p class="small"><b>Counteroffer that ' + esc(U.teamName(loser)) + ' could say yes to:</b> ' + esc(U.teamName(giver)) + ' adds ' + ok.map(function (x) {
       return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + '|' + x.c.k + '>' + loser, p: '' })) + '">' + esc(x.c.lab) + '</a> <span class="faint">(' + esc(U.teamName(loser)) + ' ' + U.sgn(x.l, 1) + ', ' + esc(U.teamName(giver)) + ' ' + U.sgn(x.g, 1) + ')</span>';
     }).join(' · or ') + '. Numbers = what the whole deal is then worth to each team.' +
       // ok[0] costs the giver least: when even that one turns the deal into a loss, the line must not read as advice
-      (ok[0].g <= -0.05 ? ' <b>But each of them makes it a loss for ' + esc(U.teamName(giver)) + '</b>: no single extra piece leaves both teams better off.' : '') + '</p>';
+      (ok[0].g <= -0.05 ? ' <b>But ' + (ok.length > 1 ? 'each of them' : 'that') + ' makes it a loss for ' + esc(U.teamName(giver)) + '</b>: no single extra piece leaves both teams better off.' : '') + off + '</p>';
   }
 
   DP._counterOffer = counterOffer;   // for tools/test/check_season.js
@@ -484,11 +484,12 @@
     var a = function (c) {
       return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { t: teams.join(','), a: base + c.l.map(function (x) { return '|' + x.k + '>' + getter; }).join(''), p: '' })) + '">' + c.l.map(function (x) { return esc(x.lab) + ' (' + U.fmt(x.v, 1) + ')'; }).join(' + ') + '</a>' + (c.l.length > 1 ? ' <span class="faint">= ' + U.fmt(c.v, 1) + '</span>' : '');
     };
-    // cap space as the sweetener: only when the giver isn't already sending or receiving cap and has the room
+    // cap space as the sweetener: only when the giver isn't already sending or receiving cap and has the room, its injured
+    // players back included (more than half the offers left it over the cap the day they came off IR)
     var per = E.assetValue({ kind: 'cap', amt: 1, cur: true }, L), capAmt = per > 0 ? Math.round(gap / per * 10) / 10 : 0, capTxt = '';
     if (capAmt >= 0.3 && !moves.some(function (m) { return m.asset.kind === 'cap'; })) {
       var ros = E.applyMoves(moves.filter(function (m) { return m.asset.kind === 'player'; }).map(function (m) { return { id: m.asset.p.id, to: m.to }; }));
-      if (E.teamCap(giver, ros[giver])[0].space >= capAmt) capTxt = '<a href="' + U.hash('trade', null, Object.assign({}, cur, { t: teams.join(','), a: base + '|c:' + capAmt + ':' + giver + '>' + getter, p: '' })) + '">' + U.m(capAmt, 1) + ' of cap space</a>';
+      if (E.capWithIR(giver, ros[giver], -capAmt).low >= -0.0005) capTxt = '<a href="' + U.hash('trade', null, Object.assign({}, cur, { t: teams.join(','), a: base + '|c:' + capAmt + ':' + giver + '>' + getter, p: '' })) + '">' + U.m(capAmt, 1) + ' of cap space</a>';
     }
     var off = nOff && you ? ' ' + DP.notes.leftOut(nOff, 'untouchable') : '', g = U.fmt(gap, 1);
     if (ok.length) return '<p class="small"><b>Balance it:</b> ' + who + ' could add ' + (ok.length > 1 ? 'one of ' : '') + ok.map(a).join(', ') + (capTxt ? ', or ' + capTxt : '') + '. The gap is ' + g + '; ' + (ok.length > 1 || capTxt ? 'each of them' : 'that') + ' makes it a fair deal.' + off + '</p>';
