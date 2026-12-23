@@ -94,8 +94,12 @@ async function open(o) {
   ok(await away(() => {}) && eq(await at(), was), 'Back: the page as it was left', [was, await at()]);
   ok(await away(() => DP.U.store.set('recent', [DP.E.P[5].id])) && eq(await at(), was), 'Back: what was looked at meanwhile changes nothing');
   ok(!(await away(() => DP.U.store.set('fmt', 'x' + Date.now()))) && (await at())[0] === 'G', 'Back: after a setting changed the page is drawn again, its table as it was left', await at());
-  await P.waitForTimeout(750); await P.evaluate(() => scrollTo(0, 700)); await P.waitForTimeout(200); await P.evaluate(() => window.dispatchEvent(new Event('pagehide'))); await P.waitForTimeout(150);   // (early: from a file:// address the browser can open the page again before it has filed what was just stored)
-  await P.reload(); await P.waitForSelector('#pl-t tbody tr'); await P.waitForTimeout(400); const re = await at(); ok(re[0] === 'G' && Math.abs(re[2] - 700) < 5, 'a reload: filter and place kept', re);
+  // (a file:// page is sometimes opened again in a new process, without the tab's own storage: then once more. A real site always has it)
+  let re = null; for (let i = 0; i < 6 && !re; i++) {
+    await pick('pl-t', 0, 'G'); await P.waitForTimeout(750); await P.evaluate(() => { scrollTo(0, 700); sessionStorage.setItem('mark', '1'); }); await P.waitForTimeout(200);
+    await P.reload(); await P.waitForSelector('#pl-t tbody tr'); await P.waitForTimeout(400); if (await P.evaluate(() => sessionStorage.getItem('mark'))) re = await at();
+  }
+  ok(re && re[0] === 'G' && Math.abs(re[2] - 700) < 5, 'a reload: filter and place kept', re);
   await K.go(P, 'rules'); await K.go(P, 'players'); ok((await at())[0] === '', 'and a new visit starts plain');
   S.errs.forEach((e) => ok(false, e)); await S.browser.close();
 
@@ -109,6 +113,7 @@ async function open(o) {
   await P.tap('#pl-t [data-fx="0"]'); ok(await P.$eval('#pl-t [data-r=f0]', (e) => e.value) === '' && await P.textContent('#pl-t [data-r=flt]') === 'Filters 1', 'phone: a tap on a chip takes it off');
   await P.tap('#pl-t [data-fx="2"]'); ok(await first('pl-t') === y, 'phone: with none in use the row is gone again');
   x = await head(P, 'pl-t', 500); ok(x.on && x.top === 0 && x.off <= 1 && x.name === 0 && !x.grew, 'phone: the heading stays, over its columns', x);
+  await K.go(P, 'injuries'); x = await head(P, 'inj', 300); ok(x.on && x.same && x.off <= 1, 'phone: and is this table\'s, not that of a closed card above it', x); await K.go(P, 'players'); await head(P, 'pl-t', 500);
   await P.evaluate(() => { const w = document.querySelector('#pl-t .tbl-wrap'); scrollTo(0, scrollY + w.getBoundingClientRect().bottom - 70); }); await P.waitForTimeout(120); ok(await P.evaluate(() => { const f = document.querySelector('.fhead'), w = document.querySelector('#pl-t .tbl-wrap'); return f.hidden || f.getBoundingClientRect().bottom <= w.getBoundingClientRect().bottom + 1; }), 'phone: and leaves with the table');
   await P.evaluate(() => scrollTo(0, 0)); await P.tap('#pl-t [data-r=cols]'); await P.waitForSelector('.qv .tc-l'); await P.waitForTimeout(250); ok(await P.evaluate(() => { const r = document.querySelector('.modal').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.width === innerWidth; }) && await sees2('[data-tc=now]') && !(await sees2('#pl-t [data-r=csv]')), 'phone: the Columns sheet, with the CSV');
   await P.uncheck('.tc-l li[data-k=pos] input'); await P.goBack(); await P.waitForTimeout(200); ok((await heads(P, 'pl-t')).slice(0, 3).join() === 'Player,Dynasty,Owner' && await P.evaluate(() => location.hash) === '#/players', 'phone: Back closes the sheet; the table has the change', await heads(P, 'pl-t'));

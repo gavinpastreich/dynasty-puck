@@ -247,7 +247,10 @@
   function look() {
     tick = 0; if (!wraps.length && !cur) return;
     var top = U.qs('header.top'), H = top ? top.getBoundingClientRect().bottom : 0, hit = null, R = null;
-    for (var i = 0; i < wraps.length && !hit; i++) { var w = wraps[i], r = w.isConnected && w.getBoundingClientRect(); if (r && r.height && r.top < H - 1 && r.bottom > H + 60) { hit = w; R = r; } }
+    for (var i = 0; i < wraps.length && !hit; i++) {
+      var w = wraps[i], r = w.isConnected && w.getBoundingClientRect();
+      if (r && r.height && r.top < H - 1 && r.bottom > H + 60 && !w.closest('details:not([open])')) { hit = w; R = r; }   // (a closed card's table still has a place in some browsers)
+    }
     if (!hit) return headOff();
     if (hit !== cur) {
       headOff(); cur = hit;
@@ -267,6 +270,7 @@
     if (cur && e.target === cur) box.scrollLeft = cur.scrollLeft; else if (e.target === document) soon();
   }, { capture: true, passive: true });
   window.addEventListener('resize', headOff);
+  document.addEventListener('toggle', function (e) { if (e.target.nodeName === 'DETAILS' && e.target.closest('#main')) TS.heads(); }, true);
   // which tables need it, once the page has settled (app.js, after it has measured which tables fit)
   TS.heads = function () {
     var css = U.vw() > 860, b = document.body.classList;
