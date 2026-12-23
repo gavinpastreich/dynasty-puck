@@ -60,6 +60,8 @@
   }
   AU.on(backBtn); window.addEventListener('hashchange', function () { setTimeout(backBtn, 0); });
   AU.watching = function () { var m = AU.me(); return !!(AU.conn && AU.conn.mode === 'server' && AU.conn.token && !m.t && !m.c); };
+  // a test: the computer led him, or won him, with a bid it made for this team before somebody signed in here
+  AU.byBot = function (x) { var b = AU.conn && AU.conn.bot; return !!(b && x.leadAt > b.since && x.leadAt <= b.to); };
   // false: this browser keeps nothing (private browsing, site data blocked), so the sign-in lasts until the page closes
   function saveConn() {
     if (!AU.conn) { U.store.del(CK); return true; }
@@ -526,7 +528,7 @@
       msgs.push('The commissioner ' + (x.k === 'reopen' ? 'put ' + pn(d.pid) + ' back up for bids: he isn\'t yours yet' : now ? 'corrected the sale of ' + pn(d.pid) + ': ' + tname(now.by) + ', ' + fm(now.bid) : 'took back the sale of ' + pn(d.pid) + ': he\'s in the pool again'));
     });
     var had = {}; pv.done.forEach(function (d) { had[d.id + ':' + d.soldAt] = 1; });
-    v.done.forEach(function (d) { if (!had[d.id + ':' + d.soldAt] && d.by === me && !d.ret && !d.void && !pv.done.some(function (z) { return z.pid === d.pid && z.by === me && !z.ret && !z.void; })) msgs.push('You won ' + pn(d.pid) + ' for ' + fm(d.bid) + ' (' + d.term + ' yr' + (d.term > 1 ? 's' : '') + ')'); });
+    v.done.forEach(function (d) { if (!had[d.id + ':' + d.soldAt] && d.by === me && !d.ret && !d.void && !pv.done.some(function (z) { return z.pid === d.pid && z.by === me && !z.ret && !z.void; })) msgs.push('You won ' + pn(d.pid) + ' for ' + fm(d.bid) + ' (' + d.term + ' yr' + (d.term > 1 ? 's' : '') + ')' + (AU.byBot(d) ? ', with the bid the computer made before you signed in' : '')); });
     // one you were after went to another team: his card is gone the same second, and nothing said for how much
     v.done.forEach(function (d) {
       if (had[d.id + ':' + d.soldAt] || d.by === me || d.ret || d.void || pv.done.some(function (z) { return z.pid === d.pid && !z.ret && !z.void; })) return;
@@ -1302,17 +1304,24 @@
       }
       // since you were last here: your lots, your hometown players, the chat. Worked out once the room has caught up, over
       // what happened between the last time this device saw it and then (what comes after shows live)
+      // the first thing somebody joining a test late saw was "Leading 1" and "You won ... for $5.5M", having done nothing
+      function botNote(v, me) {
+        var b = AU.conn && AU.conn.bot; if (!me || !b || b.seen) return '';
+        var one = function (x) { return '<b>' + esc(pn(x.pid)) + '</b> (' + fm(x.bid) + ')'; }, mine = function (x) { return x.by === me && AU.byBot(x) && !x.ret && !x.void; };
+        var up = v.lots.filter(mine), won = v.done.filter(mine), n = up.length + won.length; if (!n) return '';
+        return '<div class="callout aur-since"><b>The computer played your team until you signed in</b><p class="small">' + (won.length ? 'It won ' + won.map(one).join(', ') + '. ' : '') + (up.length ? 'It leads the bidding on ' + up.map(one).join(', ') + '. ' : '') + (n === 1 ? 'That counts as yours in this test. Don\'t want him?' : 'Those count as yours in this test. Don\'t want one?') + ' Ask the commissioner in the chat to take ' + (n === 1 ? 'him' : 'them') + ' back.</p><div class="controls"><button type="button" class="btn sm" data-act="botseen">Got it</button></div></div>';
+      }
       function drawSince(S, v, me) {
-        var box = U.qs('#aur-since', el); if (!box) return;
+        var box = U.qs('#aur-since', el), bn = botNote(v, me); if (!box) return;
         var up = AU.live === 'live' || AU.live === 'polling';
-        if (!me || !v.id || (AU.since && AU.since.off && AU.since.id === v.id)) { paint(box, ''); return; }
+        if (!me || !v.id || (AU.since && AU.since.off && AU.since.id === v.id)) { paint(box, bn); return; }
         if (!AU.since || AU.since.id !== v.id) {
-          if (!up || AU.seq < (v.seq || 0)) { paint(box, ''); return; }
+          if (!up || AU.seq < (v.seq || 0)) { paint(box, bn); return; }
           var seen = AU.seenGet(v);
           AU.since = { id: v.id, s: seen ? seen.s : null, at: seen ? seen.at : 0, to: AU.seq };
           if (!seen) { AU.seenSet(); AU.since = { off: 1, id: v.id }; }   // the first visit on this device: nothing to catch up on
         }
-        var sc = AU.since; if (sc.off || sc.s == null || sc.to <= sc.s) { paint(box, ''); return; }
+        var sc = AU.since; if (sc.off || sc.s == null || sc.to <= sc.s) { paint(box, bn); return; }
         var mineL = {}; AU.log.forEach(function (e) { if (e.t === me && e.l) mineL[e.l] = 1; });
         var maxes = v.my ? v.my.maxes : {}, es = AU.log.filter(function (e) { return e.s > sc.s && e.s <= sc.to && !e.u; });
         var won = es.filter(function (e) { return e.k === 'sold' && e.t === me && v.done.some(function (d) { return d.id === e.l && !d.ret && !d.void; }); });
@@ -1335,7 +1344,7 @@
         if (opened.length) li.push(opened.length + ' player' + (opened.length === 1 ? '' : 's') + ' put up');
         if (chats) li.push(chats + ' message' + (chats === 1 ? '' : 's') + ' in the chat');
         if (li.length && !sc.shown) sc.shown = Date.now();
-        paint(box, li.length ? '<div class="callout aur-since"><b>Since you were last here</b> <span class="faint small">(' + esc(clock(sc.at)) + ')</span><ul class="small">' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><div class="controls">' + (outbid.length ? '<button type="button" class="btn sm" data-filter="mine">Show my bids</button>' : '') + '<button type="button" class="btn sm" data-act="seen">Got it</button></div></div>' : '');
+        paint(box, bn + (li.length ? '<div class="callout aur-since"><b>Since you were last here</b> <span class="faint small">(' + esc(clock(sc.at)) + ')</span><ul class="small">' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><div class="controls">' + (outbid.length ? '<button type="button" class="btn sm" data-filter="mine">Show my bids</button>' : '') + '<button type="button" class="btn sm" data-act="seen">Got it</button></div></div>' : ''));
       }
       function drawNom(S, v, me, now) {
         var box = U.qs('#aur-nom', el);
@@ -1429,6 +1438,7 @@
         }
         if (d.bigl) { AU.bigLid = d.bigl; AU.lotSig = null; draw(); return; }
         if (d.act === 'big') { bigSet(!bigOn()); draw(); window.scrollTo(0, 0); return; }
+        if (d.act === 'botseen') { AU.conn.bot.seen = 1; saveConn(); draw(); return; }
         if (d.act === 'seen') { AU.seenSet(); AU.since = { off: 1, id: v && v.id }; draw(); return; }
         if (d.nom) { nominateModal(d.nom); return; }
         if (queueClick(b)) return;
@@ -2932,7 +2942,7 @@
           resend('POST', '/api/login', { team: t, password: pw }, url0, null).then(function (j) {
             btn.disabled = false;
             if (!j.ok) { bad((j.err || 'That didn\'t work') + (/^Wrong password/.test(j.err || '') && t !== '*commish*' ? '. Check it against the message it came in. Lost it? The commissioner makes you a new one in a few seconds.' : '')); return; }
-            AU.conn = { mode: 'server', url: url0, token: j.token, me: j.me }; keepConn(); AU.err = '';
+            AU.conn = { mode: 'server', url: url0, token: j.token, me: j.me, bot: j.bot }; keepConn(); AU.err = '';
             U.toast('Signed in' + (j.me.t ? ' as ' + tn : ' as the commissioner'));
             if (j.me.t && !DP.state.team) { DP.state.team = j.me.t; U.store.set('team', j.me.t); if (DP.teamBtn) DP.teamBtn(); }   // (the header said "Pick your team" until a reload)
             AU.v = null; AU.start(); location.hash = '#/auction-room';

@@ -10,13 +10,15 @@
 
   // ---------------------------------------------------------------- things to try
   // t: what to do, w: what should happen, done(v, me): seen happening on this device (anything can be ticked by hand too)
-  var logged = function (me, f) { return AU.log.some(function (e) { return e.t === me && !e.cm && f(e); }); };
+  // (what the computer did for the team before anybody signed in to it isn't tried yet)
+  var bots = function (e) { var b = AU.conn && AU.conn.bot; return !!(b && e.at > b.since && e.at <= b.to); };
+  var logged = function (me, f) { return AU.log.some(function (e) { return e.t === me && !e.cm && !bots(e) && f(e); }); };
   var TRY = [
     { k: 'nom', t: 'Put a player up for bids', w: 'He appears for everyone within a second or two.', done: function (v, me) { return logged(me, function (e) { return e.k === 'open'; }); } },
     { k: 'max', t: 'Set a private max on a player', w: 'The room bids for you, one step at a time, up to your max. Nobody else sees it.', done: function (v) { var m = v.my && v.my.maxes; return !!m && v.lots.some(function (l) { return m[l.pid] > l.bid; }); } },
     { k: 'back', t: 'Get outbid, then bid again', w: 'You\'re told you were outbid, and the clock gets more time.', done: function (v, me) {
       var mine = {}, out = {};
-      return AU.log.some(function (e) { if (!e.l || !/^(open|bid|auto|cm)$/.test(e.k)) return false; if (e.t === me) { if (out[e.l]) return true; mine[e.l] = 1; } else if (mine[e.l]) out[e.l] = 1; return false; });
+      return AU.log.some(function (e) { if (!e.l || !/^(open|bid|auto|cm)$/.test(e.k)) return false; if (e.t === me) { if (bots(e)) return false; if (out[e.l]) return true; mine[e.l] = 1; } else if (mine[e.l]) out[e.l] = 1; return false; });
     } },
     { k: 'over', t: 'Try to bid more than you can afford', w: 'The room says no, and why.' },
     { k: 'queue', t: 'Line up two players in your nomination queue', w: 'They go up by themselves when you can nominate.', done: function (v) { return !!(v.my && v.my.nq && (v.my.nq.items || []).length > 1); } },
@@ -25,7 +27,7 @@
     { k: 'sound', t: 'Turn on the sounds (the bell), then lead a player into his last 10 seconds', w: 'You hear it, and his card counts down.', done: function () { return !!(AU.soundsOn && AU.soundsOn()); } },
     { k: 'sleep', t: 'Lock your phone for two minutes, then come back', w: 'The room catches up by itself and says what you missed.' },
     { k: 'net', t: 'Switch from Wi-Fi to mobile data and bid', w: 'The bid counts once.', srv: 1 },
-    { k: 'win', t: 'Win a player, then look at your cap', w: 'Teams & cap shows his salary, his years and what you have left.', done: function (v, me) { return v.done.some(function (d) { return d.by === me && !d.ret && !d.void; }); } },
+    { k: 'win', t: 'Win a player, then look at your cap', w: 'Teams & cap shows his salary, his years and what you have left.', done: function (v, me) { return v.done.some(function (d) { return d.by === me && !d.ret && !d.void && !AU.byBot(d); }); } },
     { k: 'chat', t: 'Say something in the chat', w: 'Everyone sees it.', done: function (v, me) { return logged(me, function (e) { return e.k === 'chat'; }); } }
   ];
   var CM = [
