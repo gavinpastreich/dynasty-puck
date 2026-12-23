@@ -142,6 +142,24 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   if (need.length) { await go(need[0][0].slice(2)); ok(await page.evaluate((w) => document.querySelector('#ds-want').value === w, decodeURIComponent(/want=([^&]+)/.exec(need[0][0])[1])), 'and it opens the search with that category chosen'); }
   await go('finder?mode=all&want=cat:nonsense'); ok(await page.evaluate(() => document.querySelector('#ds-want').value === ''), 'a category that isn\'t one: anything that helps');
 
+  // ---- 9. Trade Deadline: "Contenders with room" counts a team's room with its own injured players back, as the Trade Finder does
+  if (await page.evaluate(() => !DP.E.nextOnly())) {
+    await go('deadline'); await page.waitForSelector('#dl-rent table');
+    const F = await page.evaluate(() => {
+      const E = DP.E, C = E.contention(), cs = E.teams.filter((t) => C[t].tier !== 'out'), i = [...document.querySelectorAll('#dl-rent thead th')].findIndex((x) => /Contenders with room/.test(x.textContent)), out = { n: 0, bad: [], all: /Every rental here/.test(document.querySelector('#main').textContent) };
+      document.querySelectorAll('#dl-rent tbody tr').forEach((r) => { const l = r.querySelector('[data-pid]'), p = l && E.byId[l.dataset.pid]; if (!p) return; out.n++; const want = cs.filter((t) => E.capWithIR(t).low >= p.sal26 - 0.0005).length, got = i < 0 ? cs.length : +r.children[i].textContent; if (want !== got) out.bad.push([p.n, got, want]); });
+      return out;
+    });
+    ok(F.n > 5 && !F.bad.length, 'Trade Deadline: the contenders with room for a rental, their injured players back included (' + F.n + ' rentals)', F.bad.slice(0, 4));
+    // and a contender's "Help for this season" says what has to go back by the same room
+    const t = await page.evaluate(() => { const C = DP.E.contention(); return DP.E.teams.filter((x) => C[x].tier === 'contender').sort((a, b) => DP.E.capWithIR(a).low - DP.E.capWithIR(b).low)[0]; });
+    if (t) {
+      await go('team/' + encodeURIComponent(t) + '?view=strat'); await page.waitForFunction(() => /Help for this season/.test(document.querySelector('#main').textContent), null, { timeout: 30000 }).catch(() => {});
+      const B = await page.evaluate((x) => { const E = DP.E, low = Math.max(0, E.capWithIR(x).low), h = [...document.querySelectorAll('#main h3')].filter((y) => /Help for this season/.test(y.textContent))[0]; return h ? [...h.parentNode.querySelectorAll('li')].map((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid], m = /\$([\d.]+)M has to go back/.exec(l.textContent), w = p.sal26 - low; return [p.n, m ? +m[1] : 0, w > 0.0005 ? +w.toFixed(2) : 0]; }) : null; }, t);
+      ok(B && B.length && B.every((x) => Math.abs(x[1] - x[2]) < 0.06), 'Team Hub, help for a contender: what has to go back for the cap counts its injured players too', [t, B]);
+    }
+  }
+
   ok(!errs.length, 'no errors', errs); await browser.close();
   console.log((fails ? '✗ ' : '✅ ') + (n - fails) + '/' + n + ' checks: the trade pages'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + (e && e.stack || e)); process.exit(1); });

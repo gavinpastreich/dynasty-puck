@@ -73,15 +73,17 @@
       };
       // buyers with the cap room for him: a column only when it differs between rentals (it read 9 on all 40, since every
       // rental fit the tightest buyer. HQ usability test); otherwise one line under the table
-      var fitN = function (p) { return contenders.filter(function (t) { return E.teamCap(t)[0].space >= p.sal26; }).length; };
+      // (with their own injured players back, as the Trade Finder counts it: it said a rental fit a team that had $0.00M left by then)
+      var roomOf = {}; contenders.forEach(function (t) { roomOf[t] = E.capWithIR(t).low; });
+      var fitN = function (p) { return contenders.filter(function (t) { return roomOf[t] >= p.sal26 - 0.0005; }).length; };
       var fitAll = !past && rent.length && rent.every(function (p) { return fitN(p) === contenders.length; });
-      var fitCol = fitAll || past ? [] : [{ k: 'fit', l: 'Contenders with room', cls: 'num', v: fitN, title: 'Contending or bubble teams with at least his salary in cap space right now' }];
+      var fitCol = fitAll || past ? [] : [{ k: 'fit', l: 'Contenders with room', cls: 'num', v: fitN, title: 'Contending or bubble teams with at least his salary in cap space, their injured players back from IR included. Salary going back makes room too' }];
       ui.table(U.qs('#dl-rent', el), {
         rows: rent, page: 20, phPage: 8, sort: past ? 'price' : 'war', csv: 'deadline-rentals.csv', empty: past ? 'No pending free agents on the other teams.' : 'No pending free agents on non-contending teams.',
         cols: htdCols(fitCol.concat(past ? [] : [
           { k: 'go', l: '', v: null, csv: false, f: function (p) { return '<a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: p.id }) + '">What would it take?</a>'; } }]))
       });
-      if (fitAll) U.qs('#dl-rent', el).insertAdjacentHTML('afterend', '<p class="u-pad u-padb small muted">Every rental here fits under the cap of all ' + contenders.length + ' contending or bubble teams right now.</p>');
+      if (fitAll) U.qs('#dl-rent', el).insertAdjacentHTML('afterend', '<p class="u-pad u-padb small muted">Every rental here fits under the cap of all ' + contenders.length + ' contending or bubble teams, their injured players back from IR included.</p>');
       if (me) {
         var mine = E.rosters[me].filter(function (p) { return p.r && DP.pendingUFA(p); }).sort(U.by(function (p) { return p.WAR; }, true));
         ui.table(U.qs('#dl-mine', el), { rows: mine, sort: 'htd', empty: 'None of your players\' contracts end after this season.', cols: htdCols().filter(function (c) { return c.k !== 'gm'; }) });

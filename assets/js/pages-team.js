@@ -374,7 +374,7 @@
     var best = E.picksOf(me).map(function (pk) { return { pk: pk, v: E.pickValue(pk) }; }).sort(function (x, y) { return y.v - x.v; })[0];
     var help = function (done) {
       if (ky || sy[me].tier !== 'contender' || !best) return done(null);
-      var L = E.P.filter(function (p) { return p.gm && p.gm !== me && p.r && sy[p.gm].tier === 'out' && p.yVal && p.yVal[0] > 0.5 && p.DV <= best.v && !(own && DP.notes.off(p)); }).map(function (p) { return { p: p }; }), sp = E.teamCap(me)[0].space;
+      var L = E.P.filter(function (p) { return p.gm && p.gm !== me && p.r && sy[p.gm].tier === 'out' && p.yVal && p.yVal[0] > 0.5 && p.DV <= best.v && !(own && DP.notes.off(p)); }).map(function (p) { return { p: p }; }), sp = Math.max(0, E.capWithIR(me).low);   // (once your own injured players are back, as the Trade Finder counts it)
       U.inTurns(L, function (x) { var a = E.useValue(me, [x.p], [], undefined, punt); x.g = a.g0; x.now = a.now; x.over = x.p.sal26 - sp; }, function () {
         done(L.filter(function (x) { return x.g >= 0.3 && x.now > 0; }).sort(function (a, b) { return b.now - a.now; }).slice(0, 6));
       }, alive);
@@ -383,7 +383,7 @@
     var finish = function () {
       if (now) cols.push('<div><h3>Help for this season</h3><p class="small muted">On teams not contending, for a small price: at market value no more than your best pick (' + esc(E.pickLabel(best.pk)) + ', ' + U.fmt(best.v, 1) + '). Ranked by what each adds to your lineups this season, less his salary.</p>' + (now.length ? '<ul class="list-plain">' + now.map(function (x) {
         var p = x.p;
-        return '<li>' + ui.pcell(p, { pos: 1, more: 'on ' + esc(U.teamName(p.gm)) + ' · ' + U.m(p.sal26) + ' ' + esc(p.ct) + (DP.pendingUFA(p) ? ', contract ends this season' : '') + ' · dynasty value ' + U.fmt(p.DV, 1) + (x.over > 0.0005 ? ' <span class="bad">· ' + U.m(x.over) + ' has to go back for the cap</span>' : '') }) +
+        return '<li>' + ui.pcell(p, { pos: 1, more: 'on ' + esc(U.teamName(p.gm)) + ' · ' + U.m(p.sal26) + ' ' + esc(p.ct) + (DP.pendingUFA(p) ? ', contract ends this season' : '') + ' · dynasty value ' + U.fmt(p.DV, 1) + (x.over > 0.0005 ? ' <span class="bad">· ' + U.m(x.over) + ' has to go back for the cap' + (E.capWithIR(me).back.length ? ', with your IR players back' : '') + '</span>' : '') }) +
           '<span class="u-right num" title="Expected category wins he adds over the weeks still to lock">' + ui.delta(x.g, 1) + ' <span class="faint small">wins</span></span><a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: p.id }) + '" aria-label="Deals for ' + esc(p.n) + '">Deals</a></li>';
       }).join('') + '</ul><p class="small muted">Wins = expected category wins over the weeks still to lock. All rentals: <a href="#/deadline">Trade Deadline</a>.</p>' : '<p class="small muted">Nobody at that price adds much to your lineups.</p>') + '</div>');
       if (b) { cols.push('<div><h3>Buy targets</h3><p class="small muted">Worth more on your roster and in your window than to their current team.</p>' + (b.length ? '<ul class="list-plain">' + b.map(function (x) { return li(x, 'buy'); }).join('') + '</ul>' + wline('buy') : '<p class="small muted">No clear value gaps right now.</p>') + '</div>'); }
