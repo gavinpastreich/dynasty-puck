@@ -40,7 +40,7 @@ from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from team_names import old_names  # noqa: E402
+from team_names import league_files, old_names  # noqa: E402
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 SHOW = 10**6 if "--all" in sys.argv else 12
 
@@ -674,7 +674,7 @@ def dead_cap():
         if (e["from"], n) in out or (back and back["gm"] == e["from"] and back["ct"] != "FA"):
             continue
         out[e["from"], n] = [round(e["sal"] / 1e6 * pct, 3)] + [0] * 6
-    path = raw("league", "cap_penalties.csv")
+    path = league_files(RAW).get("cap_penalties.csv", "")
     for r in csv_rows(path) if os.path.exists(path) else []:
         if r.get("team") and r.get("player"):
             key = (CODE.get(r["team"], r["team"]), " ".join(plain(r["player"])))
@@ -808,7 +808,7 @@ def picks(P):
 def trade_rows():
     """[(day, from, to, asset)] of the uploaded Fantrax trade exports; asset = ("pick", year, round, original team), ("cap", $) or ("player", name)."""
     out = []
-    for f in sorted(glob.glob(raw("league", "trades*.csv"))):
+    for f in [p for n, p in league_files(RAW).items() if n.startswith("trades") and n.endswith(".csv")]:
         for r in csv_rows(f):
             d = dt.datetime.strptime(re.sub(r"^\w+ ", "", r["Date (EDT)"]).split(",")[0] + r["Date (EDT)"].split(",")[1], "%b %d %Y").date().isoformat()
             n = r["Player"].strip()

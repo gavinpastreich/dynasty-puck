@@ -45,6 +45,7 @@ CHECKS = ("check_scoreboard.js", "check_trade.js", "check_radar.js", "check_draf
 # questions have no answer (all of them stop or fail on the data moved to the playoffs, April or July)
 IN_SEASON = ("check_scoreboard.js", "check_trade.js", "check_weekly.js", "check_season.js")
 CHECK_SECS = 240
+SAY = 700      # the longest a problem may be told: a half-done season set-up names every file and setting that is missing
 AGAIN = 7      # days between two emails about the same thing
 # hours a problem may last before anyone is told. The refresh runs two to four times a day, so 40 hours is two nights and
 # several tries. What only an extra page shows (shot quality, game logs ...) can wait longer
@@ -89,7 +90,7 @@ def write_notes(x):
 
 def note(key, say):
     x = notes()
-    x["problems"][key] = clean(say, 320)
+    x["problems"][key] = clean(say, SAY)
     write_notes(x)
 
 
@@ -202,16 +203,16 @@ def merge(health, tonight, pub, site_built, now):
     for k, say in new.items():
         if family(k) in ("held", "checks"):
             p = old.get(k) or {"since": f"{now:%Y-%m-%dT%H:%MZ}"}
-            out[k] = dict(p, runs=once_more(p), say=clean(say))
+            out[k] = dict(p, runs=once_more(p), say=clean(say, SAY))
     # the two that have their own clock: the data's age. Whatever stopped it tonight is the reason given
     seen = [t for t in (pub.get("built"), site_built) if t]
     if seen and (now - min(seen)).total_seconds() > 24 * 3600:
         t = min(seen)
-        why = [clean(new[k], 320) for k in ("build", "gate", "publish", "died") if new.get(k)]
+        why = [clean(new[k], SAY) for k in ("build", "gate", "publish", "died") if new.get(k)]
         if site_built and pub.get("built") and pub["built"] - site_built > dt.timedelta(hours=12):
             why.append("newer data is ready but isn't on the site (the deployment)")
         out["site"] = dict(old.get("site") or {}, since=f"{t:%Y-%m-%dT%H:%MZ}", runs=once_more(old.get("site")),
-                           say=clean(f"The site's data is from {when(t)}: every refresh since then stopped. " + " | ".join(why), 500))
+                           say=clean(f"The site's data is from {when(t)}: every refresh since then stopped. " + " | ".join(why), SAY + 200))
     f = pub.get("fetched")
     if f and (now - f).total_seconds() > 24 * 3600:
         out["fantrax"] = dict(old.get("fantrax") or {}, since=f"{f:%Y-%m-%dT%H:%MZ}", runs=once_more(old.get("fantrax")),
@@ -250,10 +251,10 @@ def verdict(tonight, health, pub, site_built, now, event, actor):
     stopped = [k for k in ("build", "gate", "publish", "died") if probs.get(k)]
     for k in stopped:
         if person and not fail and not SOURCE_DOWN.search(probs[k]):
-            lines.append(f"::error title=Nothing published::{clean(probs[k], 320)}")
+            lines.append(f"::error title=Nothing published::{clean(probs[k], SAY)}")
             fail = True
         elif "site" not in tell:
-            lines.append(f"::warning title=Nothing published this time, the site keeps its last good data::{clean(probs[k], 320)}")
+            lines.append(f"::warning title=Nothing published this time, the site keeps its last good data::{clean(probs[k], SAY)}")
     for k, p in new["problems"].items():
         if k not in tell and k != "site":
             lines.append(f"::warning title=Since {when(moment(p['since']))}, no email yet::{p['say']}" if not p.get("told") else

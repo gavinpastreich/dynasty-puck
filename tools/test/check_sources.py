@@ -34,7 +34,7 @@ import openpyxl
 warnings.filterwarnings("ignore")   # openpyxl on the sheet's data validation
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from team_names import old_names  # noqa: E402
+from team_names import league_files, old_names  # noqa: E402
 
 
 def load(path):
@@ -217,7 +217,7 @@ for r in SHEET:
     if any(g == r[3] or (c == ct and abs(s - sal) < 1) for g, c, s in have[key]):
         continue   # still there, or traded with his contract
     dead[(old_name.get(r[3], r[3]), key)] = [v * CFG["deadCapPct"] if isinstance(v, (int, float)) else 0 for v in r[11:18]]
-pen_path = os.path.join(RAW, "league", "cap_penalties.csv")
+pen_path = league_files(RAW).get("cap_penalties.csv", "")
 if os.path.exists(pen_path):
     with open(pen_path, encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
@@ -306,7 +306,7 @@ if games == done * len(TEAMS) // 2:
 # ------------------------------------------------------------------ picks, trades, moves
 PICK = re.compile(r"(\d{4}) Draft Pick, Round (\d) \((.+)\)")
 csv_rows = set()
-for path in glob.glob(os.path.join(RAW, "league", "trades_*.csv")):
+for path in [p for n, p in league_files(RAW).items() if n.startswith("trades") and n.endswith(".csv")]:
     with open(path, encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
             when = dt.datetime.strptime(re.sub(r"^\w+ ", "", r["Date (EDT)"]), "%b %d, %Y, %I:%M%p")

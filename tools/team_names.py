@@ -3,8 +3,14 @@
 team renamed in the settings since the season's schedule was saved. The schedule and the trade file keep the names of their day;
 changing only `name` stopped the nightly refresh, because nobody was called that in the schedule any more.
 
-    old_names(cfg, raw folder) -> {"Old name": "CODE"}: the settings' list plus what the schedule shows
-    new_names(cfg, old, {"CODE": Fantrax's name}) -> {"CODE": "Name"}: the teams with a name in Fantrax the site doesn't know yet"""
+    old_names(cfg, raw folder) -> {"Old name": "CODE"}: the settings' list plus what the schedule shows, this season's and earlier ones'
+    new_names(cfg, old, {"CODE": Fantrax's name}) -> {"CODE": "Name"}: the teams with a name in Fantrax the site doesn't know yet
+
+And where the league's own files are: a new season starts with a new raw folder, and the trades, drafts and nightly log of the
+seasons before stay in theirs.
+
+    earlier(raw folder) -> the folders of the seasons before it, newest first
+    league_files(raw folder) -> {file name: path} of <folder>/league/, the newest season's copy of each name"""
 import json
 import os
 import re
@@ -23,7 +29,35 @@ def schedule_names(raw):
     return out
 
 
+def earlier(raw):
+    up, me = os.path.split(os.path.normpath(raw))
+    if not re.fullmatch(r"20\d\d-\d\d", me) or not os.path.isdir(up):
+        return []
+    return [os.path.join(up, d) for d in sorted(os.listdir(up), reverse=True) if re.fullmatch(r"20\d\d-\d\d", d) and d < me]
+
+
+def league_files(raw):
+    out = {}
+    for folder in reversed([raw] + earlier(raw)):
+        folder = os.path.join(folder, "league")
+        for fn in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            out[fn] = os.path.join(folder, fn)
+    return dict(sorted(out.items()))
+
+
 def old_names(cfg, raw):
+    old = _old_names(cfg, raw)
+    now = {t["name"] for t in cfg["teams"]}
+    for folder in earlier(raw):   # a team renamed for the new season: last season's trades and schedule have the old name
+        try:
+            was = _old_names(cfg, folder)
+        except SystemExit:        # (more than one name nobody can place: only this season's schedule has to be read)
+            continue
+        old = {**{n: c for n, c in was.items() if n not in now}, **old}
+    return old
+
+
+def _old_names(cfg, raw):
     now, old = {t["name"]: t["code"] for t in cfg["teams"]}, dict(cfg.get("oldTeamNames") or {})
     try:
         names = schedule_names(raw)
