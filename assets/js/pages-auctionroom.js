@@ -1275,7 +1275,7 @@
         if (v.status === 'done') { paint(box, '<h2>Nominate</h2><p class="small muted">The auction is over.</p>'); return; }
         var ql = q.trim().toLowerCase(), list = poolByValue().filter(function (p) { return A.available(S, p.id) && (!ql || p.n.toLowerCase().indexOf(ql) >= 0 || (p.nhl || '').toLowerCase() === ql || (p.pos || '').toLowerCase() === ql); });
         var h = '<h2>Nominate</h2>' + (why ? '<p class="small ' + (v.status === 'live' ? 'warn' : 'muted') + '">' + esc(why) + '.</p>' : '<p class="small good">You can put a player up now' + (v.settings.nomMode === 'tokens' ? ' (' + (v.tok[me] || 0) + ' left)' : '') + '.</p>') +
-          '<input type="search" id="aur-q" placeholder="Name, NHL team or position" aria-label="Find a player to nominate" value="' + esc(q) + '" autocomplete="off">' +
+          '<input type="search" id="aur-q" placeholder="Name, team or position" aria-label="Find a player to nominate" value="' + esc(q) + '" autocomplete="off">' +
           '<ul class="aur-pl">' + list.slice(0, nomN).map(function (p) {
             var mx = v.my && v.my.maxes[p.id];
             return '<li><span class="aur-pn">' + star(p.id, p.n) + pl(p.id, p.n) + ' <span class="faint small">' + pline(p.id) + '</span>' +

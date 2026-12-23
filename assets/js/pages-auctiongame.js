@@ -294,7 +294,7 @@
       var real = !!hsh.q.real, team = hsh.q.team || '', q = '', more = 6, undo = null, msg = '', dirty = false, S0 = null, busy = 0, browse = false;
       el.innerHTML = h.pageHead(ui.icon('plan') + 'My plan', 'Private: it stays on this device and is never sent to the auction server or another team. Who you\'re after, what each is likely to cost, where you stop, and what that leaves you.') +
         '<div id="aur-gpn"></div><div class="aur-gpg"><div id="aur-gps"></div><div id="aur-gpt" class="card" hidden><h2 id="aur-gph">Players you\'re after</h2><div id="aur-gpl"></div><div id="aur-gpu" role="status"></div>' +
-        '<h3 class="aur-h3">Add a player</h3><input type="search" id="aur-gpq" class="u-full" placeholder="Name, NHL team or position" aria-label="Find a player to add to your plan" autocomplete="off"><div id="aur-gpa"></div></div>' +
+        '<h3 class="aur-h3">Add a player</h3><input type="search" id="aur-gpq" class="u-full" placeholder="Name, team or position" aria-label="Find a player to add to your plan" autocomplete="off"><div id="aur-gpa"></div></div>' +
         '<div id="aur-gpb"></div><div id="aur-gpx"></div></div>';
       var $ = function (id) { return U.qs('#aur-gp' + id, el); };
 
