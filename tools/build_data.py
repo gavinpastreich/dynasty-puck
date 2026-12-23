@@ -2795,7 +2795,7 @@ def main():
     for fi, hi, nm in fields:
         ok = sum(1 for p in s_hist if abs(p["s25"][fi] - p["h"][-1][hi]) <= 0.5)
         log(f"  {nm:4s} Fantrax {sy(-1)} == NHL: {ok}/{len(s_hist)}")
-        if nm == "SOG" and len(s_hist) > 200 and ok < len(s_hist) / 2:   # (every player's shots differ: it's another season's file)
+        if nm == "SOG" and not API.OFFLINE and len(s_hist) > 200 and ok < len(s_hist) / 2:   # (every player's shots differ: it's another season's file)
             raise SystemExit(f"Not everything for {sy(0)} is there yet, so the site stays as it was. Missing or wrong: "
                              f"{fx_name('Skaters_Official', -1)} doesn't hold {sy(-1)}'s stats (only {ok} of {len(s_hist)} players have the shots the NHL has for them) {CHECKLIST}")
 
