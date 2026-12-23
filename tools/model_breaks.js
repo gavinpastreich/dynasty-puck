@@ -8,4 +8,6 @@
    numbers, and both pages show the break's note when it falls inside the window being compared. */
 module.exports = [
   { date: '2026-12-12', note: 'Projection update: availability from recent weeks and tonight\'s lineup; takeaways, shots, blocks and goalie save % on this season\'s level; every category\'s rest-of-season rate pulled toward the average by how much it regressed in testing; Corsi from mostly last season' },
+  // to add with the date of the first nightly build on main that has ROS_ICE in tools/build_data.py (docs/wip/model-changes.md):
+  // { date: 'YYYY-MM-DD', note: 'Projection update: points, goals, assists, shots, special-teams points and takeaways pulled toward players with the same ice time instead of the league average' },
 ];
