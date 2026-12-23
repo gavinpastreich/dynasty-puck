@@ -532,7 +532,7 @@
   // Keyboard and screen readers: the dialog is named by its first heading, the page behind it is inert (Tab stays in
   // the dialog, and the page leaves the accessibility tree) and, once closed, focus goes back to what opened it (or,
   // when the page drew itself again, the same control in the new page)
-  var KEEP = { 'modal-bg': 1, 'picker-bg': 1, toast: 1, fxtoast: 1, tip: 1 };
+  var KEEP = { 'modal-bg': 1, 'picker-bg': 1, toast: 1, say: 1, fxtoast: 1, tip: 1 };
   var opener = null, openMark = null;
   function setInert(on) {
     Array.prototype.forEach.call(document.body.children, function (c) {
