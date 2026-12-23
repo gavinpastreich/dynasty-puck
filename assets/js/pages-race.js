@@ -17,7 +17,8 @@
     var PO = DP.meta.playoffs || {}, nPO = PO.teams || 8, divs = (DP.league.fantrax || {}).divisions || {};
     var pts = {}; E.teams.forEach(function (t) { var r = act.rec[t] || { W: 0, T: 0 }; pts[t] = r.W + r.T / 2; });
     var W = function (t) { return (act.rec[t] || {}).W || 0; };
-    var order = E.teams.slice().sort(function (a, b) { return pts[b] - pts[a] || W(b) - W(a); });
+    var fx = act.list.map(function (r) { return r.t; });   // exact ties in Fantrax's order, as on every other page (two teams at 87-75-18 went by their team codes here)
+    var order = E.teams.slice().sort(function (a, b) { return pts[b] - pts[a] || W(b) - W(a) || fx.indexOf(a) - fx.indexOf(b); });
     if (PO.divisionWinnersTopSeeds) {
       var seen = {}, win = order.filter(function (t) { var d = divs[t]; if (!d || seen[d]) return false; seen[d] = 1; return true; });
       order = win.concat(order.filter(function (t) { return win.indexOf(t) < 0; }));

@@ -1701,6 +1701,17 @@ if (E.actual() && !E.actual().odd) {
   ok(/Playoffs round 1 results/.test(t) && t.indexOf(U.teamName(T[3])) > 0 && /10-4/.test(t) && !/preview ·|recap isn't in yet/.test(t), 'The Weekly opens on the round just played, with its results and no preview');
   Object.keys(keep).forEach((k) => { E[k] = keep[k]; }); DP.state = st; DP.lockWeekNo = lwn;
 }
+// ---- two teams with the same record: the Playoff Race has them in Fantrax's order, like the standings
+{
+  const L = DP.raceLine(), act = E.actual();
+  if (L && act.done < E.REG_WEEKS) {
+    const st = DP.league.standings, bad = [], at = (a, b) => { const r = DP.raceLine().rows.map((x) => x.t); return r.indexOf(a) - r.indexOf(b); };
+    const two = L.rows.slice(-2).map((r) => r.t), r = act.rec[two[1]], n0 = st.length;   // the last two, made level: neither can lead a division
+    [two, two.slice().reverse()].forEach((p) => { DP.league.standings = st.filter((x) => two.indexOf(x.t) < 0).concat(p.map((t, i) => ({ t, W: r.W, L: r.L, T: r.T, rank: n0 - 1 + i }))); E.version++; if (at(p[0], p[1]) >= 0 || DP.standPlace(p[0]) !== n0 - 1) bad.push(p.join(' before ')); });
+    DP.league.standings = st; E.version++;
+    ok(!bad.length, 'the playoff race puts level teams in Fantrax\'s order: ' + bad.join(', '));
+  }
+}
 // ---- the style sheet: every { has its }. One lost at the end of an @media line put the rest of the file inside it, so the
 // desktop menu lost its look while phones were fine
 {
