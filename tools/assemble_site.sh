@@ -9,31 +9,10 @@ PREVIEW_BRANCH="${PREVIEW_BRANCH:-claude/happy-lamport-cxojhx}"
 # Tried on the preview first; set to "all" once the preview is approved.
 BUNDLE="${BUNDLE:-staging}"
 
-# bundle_js <site dir>: assets/js/*.js, in index.html order, minified into assets/app.min.js (fewer requests, ~20%
-# fewer bytes); index.html then loads that one file (?v=<hash> so browsers fetch a new build). The separate files
-# stay published. If terser can't be fetched the site keeps its separate scripts.
-bundle_js() {
-  local d="$1" files h
-  files=$(grep -o 'src="assets/js/[^"]*"' "$d/index.html" | sed 's/^src="//;s/"$//')
-  [ -n "$files" ] || return 0
-  # shellcheck disable=SC2086
-  if (cd "$d" && npx --yes terser@5.36.0 $files --compress --mangle --comments false -o assets/app.min.js >/dev/null 2>&1); then
-    h=$(sha1sum "$d/assets/app.min.js" | cut -c1-10)
-    python3 - "$d/index.html" "assets/app.min.js?v=$h" <<'PY'
-import re, sys
-p, src = sys.argv[1], sys.argv[2]
-s = open(p).read()
-tags = re.findall(r'[ \t]*<script src="assets/js/[^"]*"></script>\n', s)
-s = s.replace(tags[0], '  <script src="%s"></script>\n' % src, 1)
-for t in tags[1:]:
-    s = s.replace(t, '', 1)
-open(p, 'w').write(s)
-PY
-    echo "Bundled $(echo "$files" | wc -l) scripts into $d/assets/app.min.js ($h)"
-  else
-    echo "terser unavailable: $d keeps its separate scripts"
-  fi
-}
+# bundle_js <site dir>: assets/js/*.js, in index.html order, minified into assets/app.min.js, and the auction room's into a file
+# that loads with its first page (tools/bundle_site.py): fewer requests, ~20% fewer bytes. The separate files stay
+# published. If terser can't be fetched the site keeps its separate scripts.
+bundle_js() { python3 "$(dirname "${BASH_SOURCE[0]}")/bundle_site.py" "$1" || echo "bundle_site.py stopped: $1 keeps its separate scripts"; }
 rm -rf _site && mkdir -p _site
 cp -r index.html manifest.json sw.js shinylive-sw.js assets data fa prospects _site/
 touch _site/.nojekyll
