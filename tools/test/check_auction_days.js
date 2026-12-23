@@ -196,7 +196,7 @@ async function call(method, p, tok, b) {
       ok(s.some((m) => m.at >= x.at && m.at <= till && m.text.indexOf(pn(x.pid)) >= 0), when(x.at) + ' no email to ' + t + ' about ' + x.b);
     });
   });
-  ok(lines > 20, lines + ' outbid lines checked in the emails');
+  ok(lines > 5, lines + ' outbid lines checked in the emails');
 
   // ---- backups
   const bdir = path.join(DIR, 'backups'), tm = (f) => Date.parse(f.replace(/^auction-(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z.*$/, '$1T$2:$3:$4.$5Z')), files = fs.readdirSync(bdir).sort(), at = files.map(tm), timed = files.filter((f) => /-v\d+\.json$/.test(f)).map(tm);

@@ -358,7 +358,7 @@ const long = (d) => (d < 1 ? (d * 24 < 10 ? (d * 24).toFixed(1) : Math.round(d *
     const real = D.real.sort((a, b) => b - a), sum = (x) => x.reduce((a, b) => a + b, 0), av = (f) => med(out.map(f)), rng1 = (f) => '(' + med(out.map(f), 0.1).toFixed(1) + ' to ' + med(out.map(f), 0.9).toFixed(1) + ')';
     const est = {}; D.setup.pool.forEach((p) => { est[p.id] = p.v; });
     const E = X.hq().E, rr = E.P.filter((p) => p.gm && p.ct === 'BID' && p.c && p.c.signed === E.Y0).map((p) => Math.round(p.sal26 * 100) / est[p.id]);
-    const line = (lab, a, f, d) => console.log('  ' + lab.padEnd(44) + String(a.toFixed(d)).padStart(8) + String(av(f).toFixed(d)).padStart(12) + '  ' + rng1(f));
+    const line = (lab, a, f, d) => console.log('  ' + lab.padEnd(44) + (a == null ? 'unknown' : a.toFixed(d)).padStart(8) + String(av(f).toFixed(d)).padStart(12) + '  ' + rng1(f));
     console.log('The 2026 auction: ' + D.setup.pool.length + ' free players, ' + sum(D.setup.teams.map((x) => x.spots)) + ' open spots, $' + (sum(D.setup.teams.map((x) => x.budget)) / 100).toFixed(1) + 'M to spend; ' + n + ' replays');
     console.log('  ' + ''.padEnd(44) + '    real    replays  (middle 80%)');
     line('players signed', real.length, (x) => x.sold, 0); line('spent, $M', sum(real) / 100, (x) => x.spent / 100, 1);
@@ -367,7 +367,7 @@ const long = (d) => (d < 1 ? (d * 24 < 10 ? (d * 24).toFixed(1) : Math.round(d *
     line('signed for $1.0M or less, %', 100 * real.filter((x) => x <= 100).length / real.length, (x) => 100 * x.prices.filter((y) => y <= 100).length / x.sold, 0);
     line('signed for $3M or more, %', 100 * real.filter((x) => x >= 300).length / real.length, (x) => 100 * x.prices.filter((y) => y >= 300).length / x.sold, 0);
     line('price / HQ estimate, lower quarter', med(rr, 0.25), (x) => med(x.ratios, 0.25), 2); line('price / HQ estimate, median', med(rr), (x) => med(x.ratios), 2); line('price / HQ estimate, upper quarter', med(rr, 0.75), (x) => med(x.ratios, 0.75), 2);
-    line('days', 0, (x) => x.days, 1); line('hometown discounts', 0, (x) => x.htd, 0);
+    line('days', null, (x) => x.days, 1); line('hometown discounts', 0, (x) => x.htd, 0);
     const b = out.filter((x) => x.bad.length); b.forEach((x) => console.log('FAIL seed ' + x.seed + ': ' + x.bad.slice(0, 5).join('\n     '))); process.exit(b.length ? 1 : 0);
   }
   const list = only ? SETUPS.filter((s) => String(s.i) === only || (isNaN(+only) && s.name.toLowerCase().indexOf(only.toLowerCase()) >= 0)) : SETUPS;
@@ -381,7 +381,7 @@ const long = (d) => (d < 1 ? (d * 24 < 10 ? (d * 24).toFixed(1) : Math.round(d *
   });
   if (table) {
     const good = res.filter((x) => !x.bad.length);
-    console.log('| Setup | How long (median) | Slowest of ' + table + ' | Players sold | Bids | Times a bid moved a clock | Of the 50 best, never put up |\n|---|---|---|---|---|---|---|');
+    console.log('| Setup | How long (median) | Slowest of ' + table + ' | Players sold | Bids | Times a bid moved a clock | Of the 50 best, not signed |\n|---|---|---|---|---|---|---|');
     list.filter((s) => s.row).forEach((s) => { const g = good.filter((x) => x.i === s.i), m = (f) => Math.round(med(g.map(f))); if (g.length) console.log('| ' + s.row + ' | ' + long(med(g.map((x) => x.days))) + ' | ' + long(Math.max(...g.map((x) => x.days))) + ' | ' + m((x) => x.sold) + ' | ' + m((x) => x.bids) + ' | ' + m((x) => x.ext) + ' | ' + m((x) => x.best) + ' |'); });
   }
   const g = res.filter((x) => !x.bad.length), n = (f) => g.reduce((a, x) => a + f(x), 0);
