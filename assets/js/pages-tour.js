@@ -61,7 +61,64 @@
   var WENT = [['auction', 'Auction War Room'], ['awards', 'Awards & Wrapped'], ['outlook', 'Category Outlook'], ['draftrace', 'Draft Race'], ['elo', 'Elo & Luck'], ['usage', 'Ice Time'], ['leaders', 'Leaderboards', 1], ['adp', 'Market Check', 1],
     ['nhlteams', 'NHL Standings', 1], ['stacks', 'NHL Team Stacks', 1], ['scout', 'Opponent Scouting'], ['punt', 'Punt Planner', 1], ['rankings', 'Rankings Hub'], ['scenarios', 'Scenario Builder'], ['season', 'Season Sim'],
     ['signing', 'Signing Sim'], ['tape', 'Tale of the Tape'], ['path', 'Title Path'], ['moves', 'Transactions'], ['trophies', 'Trophy Case'], ['preview', 'Weekly Preview']];
+  DP.WENT = WENT;
   DP.tourWent = function () { return WENT.filter(function (x) { return !DP.pages[x[0]]; }); };   // (a page brought back isn't on the list)
+
+  // ------------------------------------------------------------ "what's different", for somebody who used the site before the new menu
+  // 'newlook' on this device: { fresh: 1 } first came after the change (never told), or { at: when the note could first be
+  // seen, ok: 1 once "Got it" was tapped }. Shown on the page the site opens on, until Got it or for three days; while it
+  // shows, Home leaves out "New on the site" and "Start here" (pages-overview.js), so nobody gets two boxes.
+  // Test: tools/test/newlook_check.js
+  var KEY = 'newlook', DAYS = 3;
+  function look() { var v = U.store.get(KEY, null); return v && typeof v === 'object' ? v : {}; }
+  DP.noteOld = function () {   // at the start of a visit, before this visit is noted down (pages-me.js)
+    var v = look(); if (v.fresh || v.ok) return;
+    if (!v.at) U.store.set(KEY, U.store.get('visitAt', null) ? { at: Date.now() } : { fresh: 1 });
+    else if (Date.now() - v.at > DAYS * 864e5) seen();
+  };
+  // read, or shown long enough. The updates it stands for don't come up one by one afterwards
+  function seen() { U.store.set(KEY, { at: look().at || Date.now(), ok: 1 }); if (U.store.get('newsTop', null) !== '*' && DP.NEWS && DP.NEWS[0]) U.store.set('newsTop', DP.NEWS[0][1]); }
+  DP.newLookDue = function () { var v = look(); return !!(v.at && !v.ok); };
+  DP.knewOld = function (days) { var at = look().at; return !!at && (!days || Date.now() - at < days * 864e5); };
+  // the five things such a manager notices: in the note, and on Start Here to read again (home: this is the Dashboard itself)
+  function fiveThings(me, home) {
+    return '<ul class="u-ul small five">' +
+      '<li><b>A shorter menu.</b> Pages that answered the same question are one page now. <a href="#/tour?at=went-list">Where did my page go?</a></li>' +
+      '<li><b>What needs me today</b> comes first on the ' + (home ? 'Dashboard' : '<a href="#/home">Dashboard</a>') + (me ? '' : ', once your team is picked') + ': your lineup, IR slots, prospects about to graduate.</li>' +
+      '<li><b>Tap a player</b> and a small panel opens, with Full page for the rest. You can choose <a href="#/settings?at=set-how">what a tap does</a>.</li>' +
+      '<li><b>Tables</b> have buttons for filters and columns. On a phone the CSV download is behind the columns button.</li>' +
+      '<li><b>The search box</b> goes anywhere: a player, a team, a page by its old or new name.</li></ul>';
+  }
+  // the pages this device had starred, in the phone's bar or as its first page, that have another name now
+  function movedOn() {
+    var had = [].concat(U.store.get('favs', []) || [], U.store.get('tabs', []) || [], U.store.get('startPage', '') || []), out = [];
+    DP.tourWent().forEach(function (x) {
+      if (had.indexOf(x[0]) < 0) return; var l = DP.linkNow(x[0]), to = DP.pageInfo(U.parseHash(l).route);
+      if (to) out.push('<b>' + esc(x[1]) + '</b> is ' + (x[2] ? 'gone, the closest is ' : 'now on ') + '<a href="' + esc(l) + '">' + esc(to[2]) + '</a>');
+    });
+    return out;
+  }
+  DP.newLook = function (main, route) {
+    if (!DP.newLookDue() || (route !== 'home' && route !== DP.startPage())) return;
+    var mv = movedOn(), hd = U.qs('.page-head', main);
+    var h = '<div class="callout info" id="newlook"><b>The site has a new look. What\'s different:</b>' + fiveThings(DP.state.team, route === 'home') +
+      '<p class="small u-mb0">Your team, favorites and watchlist are all still here.' + (mv.length ? ' From your favorites and tabs: ' + mv.join('; ') + '.' : '') + '</p>' +
+      '<p class="u-mts u-mb0"><button type="button" class="btn sm primary" data-act="look-seen">Got it</button> <span class="small muted">You can read this again on <a href="#/tour?at=tour-went">Start Here</a>.</span></p></div>';
+    if (hd) hd.insertAdjacentHTML('afterend', h); else main.insertAdjacentHTML('afterbegin', h);
+  };
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-act="look-seen"]')) return;
+    seen();
+    [document].concat(DP.keptPages ? DP.keptPages() : []).forEach(function (d) { var n = d.querySelector('#newlook'); if (n) n.remove(); });
+    var h1 = U.qs('#main h1'); if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
+  });
+  // an old bookmark or a link from the chat opened the page that took its place: say so, once for each old page
+  DP.sayMoved = function (r, route) {
+    if (!DP.knewOld()) return;
+    var x = DP.tourWent().filter(function (y) { return y[0] === r; })[0], to = DP.pageInfo(route), said = U.store.get('went', []) || [];
+    if (!x || !to || said.indexOf(r) >= 0) return;
+    U.store.set('went', said.concat(r)); U.toast(x[2] ? x[1] + ' is gone. The closest page is ' + to[2] + '.' : x[1] + ' is part of ' + to[2] + ' now.', 5000);
+  };
   DP.tourSteps = STEPS;
   DP.pages.tour = {
     title: 'Start Here',
@@ -70,7 +127,7 @@
       U.store.set('tourSeen', true); // the Dashboard's "Start here" nudge stops once the tour has been opened
       var h = '<div class="page-head"><h1>' + DP.ui.icon('tour') + 'Start Here</h1><p class="sub">A two-minute tour: what the site does and when to use each part, in the order a week goes. Everything is optional; use what helps you.</p></div>';
       h += '<div class="callout info">' + (me ? 'You\'re set up as <b>' + esc(U.teamName(me)) + '</b>. ' : '<b>First:</b> <button class="btn sm" data-pick>Pick your team</button> ') +
-        'Search any player, team or page with the box at the top (or press /).<details class="fine"><summary>Where the numbers come from</summary><p>Fantrax league data and NHL stats refresh every night (the scoreboard is live during games). Projections, values and odds are model estimates, explained on <a href="#/rules">Rules & Methods</a>.</p></details>' +
+        'Search any player, team or page with the box at the top (or press /).' + (DP.knewOld() ? ' <b>Know the site already?</b> <a href="#/tour?at=tour-went">What\'s different</a>, and <a href="#/tour?at=went-list">where each page went</a>.' : '') + '<details class="fine"><summary>Where the numbers come from</summary><p>Fantrax league data and NHL stats refresh every night (the scoreboard is live during games). Projections, values and odds are model estimates, explained on <a href="#/rules">Rules & Methods</a>.</p></details>' +
         (DP.HUBS ? '<details class="fine"><summary>Getting around</summary><p>The menu (More at the bottom of a phone) has ' + DP.HUBS.length + ' sections (' + DP.HUBS.map(function (x) { return esc(x[2]); }).join(', ') + '); inside a section, the tabs across the top of the page switch between its pages.</p></details>' : '') + '</div>';
       // on a phone each step shows its first three pages (all of step 1), "Show all" opens the rest
       h += STEPS.map(function (s) { return [s[0], s[1], s[2].filter(function (x) { return !DP.inSeason || DP.inSeason(x[0]); })]; }).map(function (s, i) {
@@ -83,8 +140,8 @@
         }).join('') + '</div>' + DP.ui.xmore(s[2].length, n, 'pages') + '</div>';
       }).join('');
       var went = DP.tourWent();
-      if (went.length) h += '<div class="card" id="tour-went" data-fold="Pages with another name or place since December 2026"><h2>Where did it go?</h2><div class="hint">Old links and favorites still open the right place.</div>' +
-        '<ul class="list-plain went">' + went.map(function (x) {
+      if (went.length) h += '<div class="card" id="tour-went" data-fold="Five things to know, and every page with another name or place"><h2>If you knew the site before the new menu</h2>' + fiveThings(me) +
+        '<h3 id="went-list">Where did it go?</h3><div class="hint">Old links and favorites still open the right place.</div><ul class="list-plain went">' + went.map(function (x) {
           var l = DP.linkNow(x[0]), to = DP.pageInfo(U.parseHash(l).route);
           return '<li><span>' + esc(x[1]) + '</span><span class="u-right">' + (x[2] ? '<span class="faint">put away, see </span>' : '') + '<a href="' + esc(l) + '">' + esc(to ? to[2] : 'open') + '</a></span></li>';
         }).join('') + '</ul></div>';

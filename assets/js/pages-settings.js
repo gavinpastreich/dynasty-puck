@@ -227,7 +227,7 @@
   function how() {
     var E = DP.E, own = S.get('zone', '') === 'own', wi = E.lockWeek(), at = wi === null ? (E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null) : E.lockTime(wi), p = (DP.state.team ? E.rosters[DP.state.team] : E.P).slice().sort(U.by(function (q) { return q.DV; }, true))[0];
     var tm = function (z) { return at.toLocaleString('en-US', { timeZone: z, day: 'numeric', hour: 'numeric', minute: '2-digit' }); }, same = at && tm('America/New_York') === tm(undefined);
-    return '<div class="card"><h2>' + ui.icon('sliders') + 'How it works' + back('how') + '</h2>' +
+    return '<div class="card" id="set-how"><h2>' + ui.icon('sliders') + 'How it works' + back('how') + '</h2>' +
       line('Player names', DP.quickSettingsHtml(), p ? 'Try it: ' + ui.plink(p) : '') +
       line('Live rosters', '<label class="tog"><input type="checkbox" id="set-live"' + (S.get('liveOff', false) ? '' : ' checked') + '>Follow Fantrax on game days</label>', 'Off, the site shows the rosters and standings of its last nightly refresh. The live scores aren\'t affected.') +
       line('Lineup locks and deadlines', seg('zone', own ? 'own' : '', [['', 'Eastern time'], ['own', 'My time zone']], 'Time zone of league times'), (at ? (wi === null ? 'The trade deadline: ' + esc(E.deadlineText()) : esc(DP.weekName ? DP.weekName(wi) : 'The next week') + ' ' + esc(DP.lockText(wi))) + '. ' : '') + (same ? 'This device is on Eastern time, so both are the same.' : 'Every other time on the site is in your own zone already.')) + '</div>';

@@ -2260,7 +2260,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
   @page { margin: 12mm 11mm; }
   html, body { background: #fff !important; } body { font-size: 12px; }
   main, .wrap, .layout { padding: 0 !important; margin: 0 !important; max-width: none !important; display: block !important; }
-  .top, nav.side, .tabbar, .famtabs, .tabs, .seg, .tog, .foot, .mcrumb, .fold-b, .search, .toast, .tip, .modal-bg, .picker-bg, .psheet, .jumpbar, #newscard, .noprint, .tbl-more, .tbl-tools, .chips.filt, .pcmp, .crumbs { display: none !important; }
+  .top, nav.side, .tabbar, .famtabs, .tabs, .seg, .tog, .foot, .mcrumb, .fold-b, .search, .toast, .tip, .modal-bg, .picker-bg, .psheet, .jumpbar, #newscard, #newlook, .noprint, .tbl-more, .tbl-tools, .chips.filt, .pcmp, .crumbs { display: none !important; }
   main button, main .btn, main input:not([type=checkbox]):not([type=radio]), main select, main textarea { display: none !important; }
   .prt-h { display: flex; gap: 4px 14px; align-items: baseline; border-bottom: 2px solid var(--accent); padding-bottom: 6px; margin-bottom: 12px; font-size: 11px; color: var(--muted); } .prt-h b { color: var(--accent); font-size: 13px; } .prt-h span:last-child { margin-left: auto; }
   .prt-v { display: inline; font-weight: 600; }
