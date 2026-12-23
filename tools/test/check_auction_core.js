@@ -1402,5 +1402,76 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   must(cm({ type: 'cm.settings', patch: { htdPct: 10 } }), 'over and reopened: the discount back'); must(cm({ type: 'cm.unsell', lot: id, how: 'reopen' }), 'over and reopened: at what it paid, he can go back up'); eq(A.room(S, 'B').money, was, 'over and reopened: B stands where it did');
 })();
 
+// ------------------------------------------------------------------ against the rules written out again, the slow way (2026-12-23,
+// from tools/test/mutate.js: small bugs planted in these sums that every check above let through). The most a team can bid is
+// found here by trying every price; the clock by walking minute by minute; a price settled by max bids by the auction's own rule
+(function () {
+  let s = 7; const rnd = () => { s = (s * 48271) % 2147483647; return s / 2147483647; }, int = (n) => Math.floor(rnd() * n), pick = (a) => a[int(a.length)];
+  const T = ['A', 'B', 'C'], off = {}; let n = 0; const why = {}, bad = (k, m) => { off[k] = off[k] || m; };
+  for (let k = 0; k < 500; k++) {
+    const unit = pick([1, 1, 5, 10]), set = { unit, minBid: pick([100, 100, 50, 150]), step: 10, reserve: rnd() < 0.6, htdPct: pick([10, 0, 25]), minSalary: 100, maxBid: pick([0, 0, 0, 600]), futureCap: pick(['off', 'warn', 'block', 'block', 'block']), nomPerTeam: 5,
+      caps: pick([[], [2000, 2100, 2200], [2000, 1700, 1800, 1500]]), bands: [[100, 290, 1], [300, 440, 2], [450, 740, 3], [750, null, 5]] };
+    const S = mk({ teams: T, settings: set }), C = set.caps, term = (b) => (b < 300 ? 1 : b < 450 ? 2 : b < 750 ? 3 : 5), pays = (t, pid, b) => { if (S.pool[pid].htd !== t || !set.htdPct) return b; const v = Math.round(b * (100 - set.htdPct) / 100); return b >= 100 ? Math.max(100, v) : v; };
+    S.teams.forEach((x) => { x.budget = 300 + int(1500); x.spots = 1 + int(5); x.cap = C.length ? { com: C.map((c) => c - 200 - int(900)), adj: pick([[], [0, 50], [0, 0, -50]]) } : undefined; });
+    for (let i = 1; i <= 8; i++) if (rnd() < 0.4) S.pool['p' + i].htd = pick(T);
+    must(go(S, T0, null, { type: 'cm.start' }, 1), 'by hand: start');
+    const amt = () => { const a = set.minBid + 10 * int(50); return a - a % unit; };
+    for (let i = 1; i <= 3; i++) if (rnd() < 0.5) go(S, T0 + i, null, { type: 'cm.assign', pid: 'p' + i, team: pick(T), amt: amt(), force: rnd() < 0.2 ? 1 : undefined }, 1);
+    for (let i = 4; i <= 6; i++) if (rnd() < 0.6) go(S, T0 + i, pick(T), { type: 'nominate', pid: 'p' + i, amt: amt() });
+    T.forEach((t) => ['p4', 'p5', 'p7', 'p8'].forEach((pid) => {
+      const x = A.team(S, t), won = S.done.filter((d) => d.by === t), lead = S.lots.filter((l) => l.by === t && l.pid !== pid), spots = x.spots - won.length - lead.length;
+      const has = won.map((d) => [d.pay, d.term]).concat(lead.map((l) => [pays(t, l.pid, l.bid), term(l.bid)])), money = x.budget - has.reduce((q, y) => q + y[0], 0) - (set.reserve ? (spots - 1) * set.minBid : 0);
+      const later = (b) => set.futureCap !== 'block' || C.every((c, y) => !y || y >= term(b) || c + (x.cap.adj[y] || 0) - x.cap.com[y] - has.reduce((q, z) => q + (z[1] > y ? z[0] : 0), 0) >= pays(t, pid, b));
+      let most = 0; if (spots > 0) for (let b = unit; b <= 2600; b += unit) if (pays(t, pid, b) <= money && (!set.maxBid || b <= set.maxBid) && later(b)) most = b;
+      const g = A.capInfo(S, t, pid), w = spots < 1 ? 'spots' : g.why; n++; why[g.why] = (why[g.why] || 0) + 1;
+      if (g.cap !== most || g.why !== w || (g.why === 'spots') !== (spots < 1)) bad('most', 'auction ' + k + ' ' + t + ' on ' + pid + ': ' + JSON.stringify(g) + ', every price tried: ' + most);
+      const short = A.futureShort(S, t, pid, 500).map((y) => [y.k, y.over]), hand = [1, 2].filter((y) => C[y] != null).map((y) => [y, 500 * (S.pool[pid].htd === t && set.htdPct ? (100 - set.htdPct) / 100 : 1) - (C[y] + (x.cap.adj[y] || 0) - x.cap.com[y] - has.reduce((q, z) => q + (z[1] > y ? z[0] : 0), 0))]).filter((y) => y[1] > 0);
+      if (JSON.stringify(short) !== JSON.stringify(hand)) bad('later', 'auction ' + k + ' ' + t + ' on ' + pid + ': ' + JSON.stringify([short, hand]));
+    }));
+  }
+  eq(off, {}, 'by hand: the most a team can bid (' + n + ' times), against trying every price, and the later seasons a $5.0M bid goes over in'); ok(['spots', 'money', 'max', 'future'].every((k) => why[k] > 40), 'by hand: every limit came up ' + JSON.stringify(why));
+})();
+(function () {
+  // the overnight pause, minute by minute, over a year's odd nights (both clock changes) and three zones
+  let s = 11; const rnd = () => { s = (s * 48271) % 2147483647; return s / 2147483647; }, int = (n) => Math.floor(rnd() * n), pick = (a) => a[int(a.length)], bad = [];
+  for (let k = 0; k < 160; k++) {
+    const sl = { on: true, from: pick([0, 1320, 1380, 60]), to: pick([480, 420, 150]), tz: pick(['America/New_York', 'America/Chicago', 'Europe/Stockholm']) }, set = A.cleanSettings({ sleep: sl }, A.defaults()).set;
+    const day = pick([Date.UTC(2027, 6, 13), Date.UTC(2027, 10, 6, 12), Date.UTC(2027, 2, 13, 12), Date.UTC(2027, 9, 30, 12)]), a = day + int(36 * 60) * M + pick([0, 0, 1, 30e3, 59999]), len = pick([1, 1000, 60e3, 600e3, 3600e3, 5 * H, 15 * H, 20 * H + 12345]);
+    const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: sl.tz, hour: '2-digit', minute: '2-digit' }), out = (ms) => { const [h, m] = fmt.format(ms).split(':'), x = +h * 60 + +m; return sl.from < sl.to ? x < sl.from || x >= sl.to : x < sl.from && x >= sl.to; };
+    let t = a, left = len, end = null, g = 0; const next = (x) => (Math.floor(x / M) + 1) * M;
+    while (end === null && g++ < 4000) { const e = next(t); if (out(t)) { if (left <= e - t) end = t + left; else left -= e - t; } t = e; }
+    if (A.addAwake(set, a, len) !== end) bad.push(['addAwake', sl, a, len, A.addAwake(set, a, len), end]);
+    if (A.awakeBetween(set, a, end) !== len || A.awakeBetween(set, end, a) !== 0) bad.push(['awakeBetween', sl, a, end, A.awakeBetween(set, a, end), len]);
+    let w = a; while (!out(w)) w = next(w); if (A.wakeAt(set, a) !== w) bad.push(['wakeAt', sl, a, A.wakeAt(set, a), w]);
+    if (out(a)) { let z = a; while (out(z)) z = next(z); if (A.sleepAt(set, a) !== z) bad.push(['sleepAt', sl, a, A.sleepAt(set, a), z]); }
+  }
+  eq(bad.slice(0, 2), [], 'by hand: the overnight pause (' + bad.length + ' of 160 off)');
+})();
+(function () {
+  // max bids on one player: the highest wins at one step over the next one, never over his own max; of equal ones the first; the price
+  // never falls. The clock after each move: at least extSecs left, or extSecs more a move and never over extMax
+  let s = 5; const rnd = () => { s = (s * 48271) % 2147483647; return s / 2147483647; }, int = (n) => Math.floor(rnd() * n), pick = (a) => a[int(a.length)], bad = [];
+  for (let k = 0; k < 300; k++) {
+    const tiers = pick([[], [[300, 50]]]), set = { step: pick([10, 20]), stepTiers: tiers, extMode: pick(['least', 'add']), extSecs: pick([0, 60, 600]), extMax: pick([0, 900]), openSecs: 1800, nomPerTeam: 3 }, S = mk({ budget: 90000, settings: set }), T = ['A', 'B', 'C', 'D'];
+    const step = (b) => (tiers.length && b >= 300 ? 50 : set.step); must(go(S, T0, null, { type: 'cm.start' }, 1), 'by hand: start');
+    const max = {}, at = {}; let by = pick(T), bid = 100 + 10 * int(10), now = T0 + 1000; max[by] = bid + pick([0, 10 * int(30)]); at[by] = 0; must(go(S, now, by, { type: 'nominate', pid: 'p1', amt: bid, max: max[by] }), 'by hand: up'); let ends = now + 1800e3;
+    const L = lotFor(S, 'p1'), state = () => JSON.stringify([L.by, L.bid, T.map((x) => A.myMax(S, x, 'p1'))]), past = [[state(), ends]]; if (L.ends !== ends) bad.push([k, 'the first clock']);
+    for (let i = 1; i < 9; i++) {
+      now += 1000 * (1 + int(300)); if (now >= ends) break; const t = pick(T), a = bid + 10 * int(25); if (t === by || a < bid + step(bid)) continue;
+      const m = a + pick([0, 10 * int(20)]); must(go(S, now, t, { type: 'bid', lot: L.id, amt: a, max: m }), 'by hand: a bid'); max[t] = Math.max(m, max[t] || 0); if (max[t] === m) at[t] = i;
+      // the bid stands, then the two highest maxes settle it
+      const o = T.filter((x) => max[x] >= a && x !== t).sort((x, y) => max[y] - max[x] || at[x] - at[y])[0];
+      if (!o) { by = t; bid = a; } else if (max[o] >= max[t]) { by = o; bid = max[o] === max[t] ? max[t] : Math.min(max[o], max[t] + step(max[t])); } else { by = t; bid = max[o] === a ? a : Math.min(max[t], max[o] + step(max[o])); }
+      if (set.extMode === 'least') ends = Math.max(ends, now + 1000 * set.extSecs); else { const e = ends + 1000 * set.extSecs; ends = set.extMax && set.extSecs ? Math.max(ends, Math.min(e, now + 1000 * set.extMax)) : e; }
+      if (L.by !== by || L.bid !== bid || L.ends !== ends) { bad.push([k, i, set, L.by, L.bid, L.ends - now, by, bid, ends - now]); break; }
+      past.push([state(), ends]);
+    }
+    // ... and undone one by one: the leader, the price, everybody's max and the clock as they were (if that clock has run out: the time a bid leaves)
+    for (let i = past.length - 2; i >= 0; i--) { must(go(S, now, null, { type: 'cm.undo', lot: L.id }, 1), 'by hand: undone'); if (state() !== past[i][0] || L.ends !== (past[i][1] > now ? past[i][1] : now + 1000 * (set.extSecs || set.openSecs))) { bad.push([k, 'undo to ' + i, set, state(), past[i][0], L.ends - now, past[i][1] - now]); break; } }
+    no(go(S, now, null, { type: 'cm.undo', lot: L.id }, 1), 'by hand: nothing left to undo', /^Nothing to undo/);
+  }
+  eq(bad.slice(0, 2), [], 'by hand: who leads, the price and the clock after every bid, and after each is undone (' + bad.length + ' of 300 off)');
+})();
+
 console.log((fail ? '❌' : '✅') + ' auction core: ' + pass + ' checks passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
