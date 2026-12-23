@@ -406,14 +406,26 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 24.5 | An outside audit: records, payrolls, dead cap, contracts, graduations worked out again from the raw files, without the site's code | "Never invent stats" only holds if somebody checks | Under way |
 | 24.6 | The frame every page stands on: menu, tables, search, settings, the offline copy | One fault there is a fault on 50 pages | Under way |
 | 24.7 | Trade, cap and prospect pages; and all season, live and player pages, at every time of the year | Most of the season is still ahead | Under way |
-| 24.8 | The nightly, the live scoreboard and the emails: what happens when a source breaks, a night is skipped, the season ends | Nobody watches it from January to the summer | Under way |
+| 24.8 | The nightly, the live scoreboard and the emails: what happens when a source breaks, a night is skipped, the season ends | Nobody watches it from January to the summer | Done and live: the first refresh with the new rules ran green on December 23 |
 | 24.9 | Better models, only where they win on games they haven't seen | Better numbers, no guesses | Under way |
 | 24.10 | Faults planted on purpose, to see which ones the checks miss | A check that can't fail is no check | Under way |
 | 24.11 | Every instruction for the owner and the managers, followed word by word | A document that is wrong is worse than none | Under way |
 | 24.12 | Every page looked at on four screen sizes, light and dark | The look decides whether people come back | Under way |
-| 24.13 | The auction played by a second rule book, written from the league's documents alone in another language, move by move against the room's | Two rule books that agree on thousands of auctions are hard to argue with | Under way: two finds so far |
+| 24.13 | The auction played by a second rule book, written from the league's documents alone in another language, move by move against the room's | Two rule books that agree on thousands of auctions are hard to argue with | Two finds, both fixed; it also settles an argument afterwards (`auction_referee.py` on a copy of the server's folder). Going on with more auctions |
 | 24.14 | The list of small leftovers from the last days (large text, old team names, tiny phones) | Small things add up on the first evening | Under way |
-| 24.15 | Shutouts and wins counted as whole numbers in the odds | A shutout tie is too rare in the odds today (58% against 68% in the weeks played) | To be tested |
+| 24.15 | Shutouts and wins counted as whole numbers in the odds | A shutout tie was too rare in the odds (61% of this season's possible matchups; really 71%) | Done, staging: shutouts are counted (72%), better in all five past seasons; wins come out the same either way and stay as they were |
+
+## 25. After the helpers: one piece again (from December 23, evening)
+
+| # | What | Why | State |
+|---|---|---|---|
+| 25.1 | "Last players": the commissioner ends an auction evening without leaving anybody half sold | At a test night the board is always full, so "End" could never be pressed | Done, staging |
+| 25.2 | A second errand test: 32 errands, four people who have never seen the site | The first one found 38 stumbles | Under way |
+| 25.3 | The whole of today's work read once more by somebody who wrote none of it | Many hands, one site | Under way: five finds so far, fixed |
+| 25.4 | Going live rehearsed again with the final version, and the way back | The last rehearsal was 200 changes ago | To do when the helpers are through |
+| 25.5 | How fast each page opens, measured again | Every fix adds a little | To do, after 25.4 |
+| 25.6 | `docs/BUILD_NOTES.md` sorted by topic instead of by date | The next maintainer looks for a part, not for a day | To do, last |
+| 25.7 | The pictures for the league chat, the before-and-after PDF and the guides with today's screens | They show buttons that have moved | To do, last |
 
 ## Ready for New Year's?
 
@@ -434,6 +446,8 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 21 questions | Practice room only, or wait for spring |
 | Model change: compare with players who get the same ice time (6.2) | Tested, better on this season and three past ones; players' values move, see `docs/wip/model-changes.md` | The owner's yes | Yes, with the rest, never on a lock day |
 | Model change: a rookie's preseason projection counts for less (second round, 7) | Tested, better this season and in the two before; Porter Martone's value 28.5 to 20.1, Cole Hutson's 71.6 to 78.1 | The owner's yes; staging shows it only after it is live, because staging uses the live site's data | Yes, with the rest |
+| Model change: shutouts are counted (9 in `docs/wip/model-changes.md`) | Tested, better on five past seasons; goalies are worth a little less (Oettinger 19.9 to 16.9), nobody's chance to win moves | The owner's yes | Yes, with the rest |
+| Model change: a prospect who isn't worth his entry-level deal counts as 0, not less (10) | 44 fringe players go from a little below 0 to 0 | The owner's yes | Yes, with the rest |
 
 ## Only the owner can do these
 

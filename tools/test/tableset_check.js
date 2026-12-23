@@ -83,7 +83,7 @@ async function open(o) {
   // ---- the heading row and the name column that stay
   const head = async (Q, id, where) => Q.evaluate(async ([id, where]) => {
     const w = document.querySelector('#' + id + ' .tbl-wrap'), wait = (ms) => new Promise((f) => setTimeout(f, ms)), t = w.querySelector('table'), H = document.querySelector('header.top').getBoundingClientRect().bottom; await wait(650);
-    const tall = document.documentElement.scrollHeight; scrollTo(0, w.getBoundingClientRect().top + scrollY + where); await wait(120); w.scrollLeft = 90; await wait(120);
+    const tall = document.documentElement.scrollHeight; scrollTo(0, w.getBoundingClientRect().top + scrollY + where); await wait(120); w.scrollLeft = 90; await wait(120); for (let i = 0; i < 15 && !document.querySelector('.fhead:not([hidden])'); i++) await wait(100);
     const f = document.querySelector('.fhead'), on = !!f && !f.hidden && f.getClientRects().length > 0, A = on ? [...f.querySelectorAll('th')] : [...t.tHead.rows[0].cells], B = [...t.tHead.rows[0].cells], name = t.tBodies[0].rows[0].querySelector('.stick'), off = Math.max(...A.map((c, i) => Math.abs(c.getBoundingClientRect().left - B[i].getBoundingClientRect().left)));
     return { on, top: Math.round((on ? f : t.tHead.rows[0].cells[0]).getBoundingClientRect().top - H), off: Math.round(off), name: Math.round(name.getBoundingClientRect().left - w.getBoundingClientRect().left), left: w.scrollLeft, grew: document.documentElement.scrollHeight - tall, same: A.map((c) => c.textContent).join() === B.map((c) => c.textContent).join() };
   }, [id, where]);
@@ -98,7 +98,7 @@ async function open(o) {
 
   // ---- back to where you were (page by page: back_check.js)
   await K.go(P, 'players'); await pick('pl-t', 0, 'G'); await P.click('#pl-t [data-more=page]').catch(() => {}); await P.evaluate(() => scrollTo(0, 900)); await P.waitForTimeout(400);
-  const at = () => P.evaluate(() => [document.querySelector('#pl-t [data-r=f0]').value, document.querySelectorAll('#pl-t tbody tr').length, Math.round(scrollY)]), was = await at(), away = async (f) => { await P.evaluate(() => { window.__node = document.getElementById('main'); DP.go('player', DP.E.P[3].id); }); await P.waitForTimeout(200); await P.evaluate(f); await P.goBack(); await K.settle(P); return P.evaluate(() => document.getElementById('main') === window.__node); };
+  const at = () => P.evaluate(() => [document.querySelector('#pl-t [data-r=f0]').value, document.querySelectorAll('#pl-t tbody tr').length, Math.round(scrollY)]), was = await at(), away = async (f) => { await P.waitForTimeout(350);   /* (a page left within 0.3 s of coming back isn't kept: it may still be moving) */ await P.evaluate(() => { window.__node = document.getElementById('main'); DP.go('player', DP.E.P[3].id); }); await P.waitForTimeout(200); await P.evaluate(f); await P.goBack(); await K.settle(P); return P.evaluate(() => document.getElementById('main') === window.__node); };
   ok(await away(() => {}) && eq(await at(), was), 'Back: the page as it was left', [was, await at()]);
   ok(await away(() => DP.U.store.set('recent', [DP.E.P[5].id])) && eq(await at(), was), 'Back: what was looked at meanwhile changes nothing');
   ok(!(await away(() => DP.U.store.set('fmt', 'x' + Date.now()))) && (await at())[0] === 'G', 'Back: after a setting changed the page is drawn again, its table as it was left', await at());

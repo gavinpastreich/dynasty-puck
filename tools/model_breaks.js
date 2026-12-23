@@ -15,6 +15,8 @@ const LIST = [
   { date: '2026-12-12', note: 'Projection update: availability from recent weeks and tonight\'s lineup; takeaways, shots, blocks and goalie save % on this season\'s level; every category\'s rest-of-season rate pulled toward the average by how much it regressed in testing; Corsi from mostly last season' },
   // ROS_ICE in tools/build_data.py (docs/wip/model-changes.md)
   { key: 'ice', on: (L) => !!(L.ros && L.ros.ice), note: 'Projection update: points, goals, assists, shots, special-teams points and takeaways pulled toward players with the same ice time instead of the league average' },
+  // ROS_K_NEW in tools/build_data.py
+  { key: 'knew', on: (L) => !!(L.ros && L.ros.kNew), note: 'Projection update: the preseason projection counts for less for skaters with under 120 NHL games in the last three seasons' },
 ];
 /** The breaks with a date, given the dates on file ({key: date}) and tonight's data (its DP); new dates go into `known`. */
 function dated(known, DP) {
@@ -22,7 +24,12 @@ function dated(known, DP) {
     if (b.date) return b;
     if (!known[b.key] && DP && DP.league && DP.meta && b.on(DP.league)) known[b.key] = String(DP.meta.built).slice(0, 10);
     return known[b.key] ? { date: known[b.key], note: b.note } : null;
-  }).filter(Boolean).sort((a, b) => (a.date < b.date ? -1 : 1));
+  }).filter(Boolean).sort((a, b) => (a.date < b.date ? -1 : 1)).reduce((L, b) => {   // two that go live on one night are one step
+    const w = L[L.length - 1];
+    if (w && w.date === b.date) L[L.length - 1] = { date: b.date, note: w.note + '; ' + b.note.replace(/^Projection update: /, '') };
+    else L.push(b);
+    return L;
+  }, []);
 }
 const ROOT = path.join(__dirname, '..'), cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'league.json'), 'utf8'));
 const FILE = path.join(ROOT, ...(cfg.rawFolder || 'raw/2026-27').split('/'), 'values', 'model_breaks.json');

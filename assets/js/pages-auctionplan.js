@@ -220,7 +220,7 @@
 
   // ================================================================== the market: prices so far, money left, who's left
   var POS = ['F', 'D', 'G'], PNAME = { F: 'Forwards', D: 'Defense', G: 'Goalies' }, START = { F: 12, D: 6, G: 2 };
-  function pct(r) { var x = Math.round((r - 1) * 100); return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x) + '%'; }
+  function pct(r) { var x = Math.round((r - 1) * 100); return (x > 0 ? '+' : x < 0 ? '-' : '') + Math.abs(x) + '%'; }
   // everything on the page, from the view and the pool (no state of its own)
   function market(S, v) {
     var P = AU.pool, min = v.settings.minBid, m = { sold: [], pos: {}, teams: {} };
@@ -438,7 +438,7 @@
   function syncTeams(v, a) {
     var r = A.syncPreview(AU.state(), a, AU.now()); if (r.err) return { n: 0, html: '<p class="callout bad">' + esc(r.err) + '</p>' };
     var ch = r.teams.filter(function (x) { return x.b0 !== x.b1 || x.s0 !== x.s1; }), held = r.teams.filter(function (x) { return x.own && x.b0 === x.b1; }), moved = ch.some(function (x) { return x.own && x.b0 !== x.b1; });
-    var sg = function (n) { return (n > 0 ? '+' : '−') + fm(Math.abs(n)); };
+    var sg = function (n) { return (n > 0 ? '+' : '-') + fm(Math.abs(n)); };
     var html = ch.length ? '<div class="tbl-wrap"><table class="t" id="aur-syt"><thead><tr><th>Team</th><th>Budget now</th><th>After</th><th>Open spots</th></tr></thead><tbody>' + ch.map(function (x) {
       return '<tr data-t="' + esc(x.t) + '"><td>' + esc(h.tname(x.t)) + (x.own && x.b0 !== x.b1 ? '<br><span class="small warn">Set by hand, and it moves: HQ\'s ' + fm(x.b1 - x.own) + ' with your ' + sg(x.own) + '</span>' : '') + '</td><td>' + fm(x.b0) + '</td><td>' + (x.b0 === x.b1 ? 'same' : '<b>' + fm(x.b1) + '</b>') + '</td><td>' + (x.s0 === x.s1 ? x.s0 : x.s0 + ' → <b>' + x.s1 + '</b>') + '</td></tr>';
     }).join('') + '</tbody></table></div>' : '<p>No team\'s budget or open spots change.</p>';

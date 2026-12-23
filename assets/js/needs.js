@@ -94,8 +94,10 @@
       if (on) add(45, 'grad', 'warn', 'check', who + ' graduates ' + when + ' and can\'t go back to the minors after that: move down before then to keep the choice.', U.hash('prospects', null, { team: team }));
       else add(65, 'grad', '', 'check', who + ' graduates ' + when + ': until then you can call up and send back, after that a call-up is for good.', U.hash('prospects', null, { team: team }));
     });
-    // starters who are hurt but may play: nothing to decide today (the projections count them), something to look up before the lock
-    var maybe = chk ? ros.filter(function (p) { return p.fs === 'A' && p.r && p.inj && !E.injuredOut(p, wi) && E.games(p, wi).N; }).sort(function (a, b) { return b.WAR - a.WAR; }) : [];
+    // starters who are hurt but may play: nothing to decide today (the projections count them), something to look up before the lock.
+    // One the lineup line already says to sit is left out (errand test: "sit Michael Misa", and below it "check the news on Misa")
+    var sits = chk && chk.start.length && chk.eOpt - chk.eSet >= SWAP_MIN ? chk.sit.map(function (x) { return x.p; }) : [];
+    var maybe = chk ? ros.filter(function (p) { return p.fs === 'A' && p.r && p.inj && !E.injuredOut(p, wi) && E.games(p, wi).N && sits.indexOf(p) < 0; }).sort(function (a, b) { return b.WAR - a.WAR; }) : [];
     if (maybe.length) notes.push({ k: 'dtd', ic: 'cross', html: names(maybe, 4) + (maybe.length === 1 ? ' is' : ' are') + ' day-to-day and in your ' + wkA + ' lineup: check the news before it locks.', href: hub('week'), sec: 'tj-slots' });
     if (past.length && !over) notes.push({ k: 'past', ic: 'check', html: names(past, 3, function (p) { return esc(p.n); }) + (past.length === 1 ? ' is' : ' are') + ' past the graduation limit: ' + (E.nowWeek() < 0 ? 'an ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') or a drop before the season.' : '$0 for the rest of the season, then an ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') or a drop in the summer.'), href: '#/offseason' });
 

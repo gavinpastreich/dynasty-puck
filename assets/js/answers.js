@@ -55,13 +55,14 @@
     var E = DP.E, n = S.n, m = /\bweek (\d+)\b/.exec(n), wi = m ? m[1] - 1 : /\bnext\b/.test(n) ? Math.max(0, E.nowWeek() + 1) : DP.planWeek() - 1;
     var w = E.weeks[wi]; if (!m && E.seasonOver()) return week(); if (!w) return null;
     var o = E.opponent(t, wi); if (!o) return w.po ? [put('matchup', team(t) + ' has no matchup in ' + U.wk(w, 'in') + (E.poPairs(wi) ? '' : ' yet'), go('playoffs'))] : null;
-    var sc = DP.league.score, live = sc && sc.teams && !sc.est && !sc.test && sc.week === wi + 1 && DP.liveNow && DP.liveNow(t, o), s = live ? E.liveScore(live) : null, r = table(), pl = r && r.rec[o] ? DP.standPlace(o) : null;
+    var sc = DP.league.score, live = sc && sc.teams && !sc.est && !sc.test && sc.week === wi + 1 && DP.liveNow && DP.liveNow(t, o), s = live ? DP.scoreNow(t, o, live) : null, r = table(), pl = r && r.rec[o] ? DP.standPlace(o) : null;
     var txt = U.wk(w) + ': ' + team(t) + ' vs ' + team(o) + (pl ? ' (' + U.ord(pl) + ', ' + wlt(r.rec[o]) + ')' : '');
     if (s && s[0] + s[1] > 0) txt += ', ' + (s[0] === s[1] ? 'level at ' + s[0] + '-' + s[1] : (s[0] > s[1] ? (sc.final ? 'won ' : 'ahead ') : (sc.final ? 'lost ' : 'behind ')) + s[0] + '-' + s[1]) + '-' + s[2];
     return [put('matchup', txt, t === DP.state.team ? go('matchup', { w: wi + 1 }) : go('fixtures'))];
   }
   function lastWeek(t) {
-    var E = DP.E, w = E.history().weeks.filter(function (x) { return x.games && x.games.length; }).slice(-1)[0], g = w && w.games.filter(function (x) { return x.a === t || x.b === t; })[0]; if (!g) return null;
+    // the team's last matchup, a playoff round too (in the playoffs it gave the last regular week's result)
+    var E = DP.E, its = function (x) { return DP.weekResults(x).filter(function (y) { return y.a === t || y.b === t; })[0]; }, w = E.history().weeks.filter(its).slice(-1)[0], g = w && its(w); if (!g) return null;
     var a = g.a === t, m = a ? g.sa : g.sb;
     return [put('matchup', U.wk(E.weeks[w.n - 1]) + ': ' + team(t) + (m.W > m.L ? ' beat ' : m.W < m.L ? ' lost to ' : ' tied ') + team(a ? g.b : g.a) + ', ' + wlt(m), go('weekly', { w: w.n }))];
   }

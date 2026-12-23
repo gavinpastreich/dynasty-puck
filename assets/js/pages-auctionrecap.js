@@ -17,7 +17,7 @@
   function plural(n, w) { return U.fmt(n) + ' ' + w + (n === 1 ? '' : 's'); }
   function sum(L, f) { return L.reduce(function (s, x) { return s + f(x); }, 0); }
   function most(L, f) { var b = null, v = -Infinity; L.forEach(function (x) { var y = f(x); if (y > v) { v = y; b = x; } }); return b; }
-  function mon(a) { return (a < 0 ? '−' : '') + fm(Math.abs(a)); }
+  function mon(a) { return (a < 0 ? '-' : '') + fm(Math.abs(a)); }
   function yrs(n) { return n + ' year' + (n === 1 ? '' : 's'); }
 
   // ================================================================== what happened, from the public record
@@ -142,7 +142,7 @@
     },
     est: function (F) {
       var R = F.sales.filter(function (r) { return r.v && (r.b.length || !r.cm); }), d = function (r) { return r.bid - r.v; }; if (R.length < 4) return null;
-      var bid = sum(R, function (r) { return r.bid; }), est = sum(R, function (r) { return r.v; }), p = Math.round((bid / est - 1) * 100), o = [{ kind: 'nums', per: 3, list: [[fm(bid), 'Winning bids'], [fm(est), 'HQ\'s estimates for them'], [(p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + '%', p > 0 ? 'Over the estimates' : p < 0 ? 'Under the estimates' : 'Right on the estimates']] }];
+      var bid = sum(R, function (r) { return r.bid; }), est = sum(R, function (r) { return r.v; }), p = Math.round((bid / est - 1) * 100), o = [{ kind: 'nums', per: 3, list: [[fm(bid), 'Winning bids'], [fm(est), 'HQ\'s estimates for them'], [(p > 0 ? '+' : p < 0 ? '-' : '') + Math.abs(p) + '%', p > 0 ? 'Over the estimates' : p < 0 ? 'Under the estimates' : 'Right on the estimates']] }];
       var one = function (r) { o.push({ kind: 'item', t: r.t, top: 'Estimate ' + fm(r.v), text: [who(r), ', ' + fm(r.bid)], sub: tn(F, r.t) + ', ' + fm(Math.abs(d(r))) + (d(r) < 0 ? ' under' : ' over') }); };
       var lo = R.filter(function (r) { return d(r) < 0; }).sort(function (a, b) { return d(a) - d(b) || a.i - b.i; }).slice(0, 3), hi = R.filter(function (r) { return d(r) > 0; }).sort(function (a, b) { return d(b) - d(a) || a.i - b.i; }).slice(0, 3);
       if (lo.length) { o.push({ kind: 'head', text: 'Slipped through' }); lo.forEach(one); }

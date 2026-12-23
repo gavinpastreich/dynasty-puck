@@ -1049,7 +1049,7 @@
         if (keys.indexOf('test') >= 0) return 'Whether it\'s a test or the real auction is chosen when it is set up';
         // locked rules: once the auction has started they change only when the commissioner says "anyway"
         var locked = old.lockRules && S.status !== 'setup' && keys.some(function (k) { return k !== 'name'; });
-        if (locked && !a.force) return 'The rules were locked when the auction started: tick "change anyway" to change the ' + keys.map(A.setName).join(', ');
+        if (locked && !a.force) return 'The rules were locked when the auction started: tick "change anyway" to change this (' + keys.map(A.setName).join(', ') + ')';
         // a new cap (or bands, discount, future rule) can put a team over with what it has already won and leads
         // (a cap so low a team's budget goes under zero counts too, once it has won or leads anyone)
         // season by season: a team the commissioner already let over one of them is asked about for the others
