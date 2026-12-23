@@ -293,7 +293,9 @@ Commissioner page; they aren't part of the auction's public history.
 
 - Pause or resume (with a reason everyone sees). Resume asks for the least time every player gets: it starts at what a new
   high bid leaves, an hour at most. With turns, the team on the clock to nominate gets it too, up to a whole turn.
-- Undo the last bid on a player (the room asks for a reason; the history shows it).
+- Undo the last bid on a player (the room asks for a reason; the history shows it). The price, the leader and the clock go
+  back to what they were before it. When that clock is nearly out, he keeps what a new high bid leaves (an hour at most, and
+  never more than he had before the undo), so nobody wins him before the others can answer.
 - Take a player down (back to the pool, no sale). The max bid his nomination set goes with it; other teams' maxes stay.
 - Set a player's clock.
 - **Correct the sale**: the wrong team or price, put right in one step. The years, a hometown discount and both teams' cap

@@ -252,6 +252,16 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   eq(A.myMax(S, 'B', 'p1'), 0, 'B\'s max from the undone bid is gone');
   eq(A.myMax(S, 'A', 'p1'), 300, 'A\'s own max stays');
   ok(S.log.filter((e) => e.l === L.id && e.u).length === 1, 'the undone bid is marked in the history');
+  // undone with his old clock nearly out: he isn't sold before anybody can answer
+  (function () {
+    const run = (set, bidAt, undoAt) => { const W = mk({ settings: Object.assign({ openSecs: 86400, extSecs: 43200 }, set) }), x = 24 * H; go(W, T0, null, { type: 'cm.start' }, true); go(W, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 });
+      must(go(W, T0 + x - bidAt, 'B', { type: 'bid', lot: 'L1', amt: 1500 }), 'undo, clock: a slip'); must(go(W, T0 + x - undoAt, null, { type: 'cm.undo', lot: 'L1' }, true), 'undo, clock: undone'); return (W.lots[0].ends - (T0 + x - undoAt)) / 1000; };
+    eq(run({}, 40e3, 20e3), 3600, 'undo, clock: 20 s were left on a 24-hour clock: an hour now');
+    eq(run({}, 5 * H, 4 * H), 4 * 3600, 'undo, clock: with 4 hours left it is his old clock');
+    eq(run({}, 40e3, -20e3), 43200, 'undo, clock: his old time ran out meanwhile: what a new high bid leaves');
+    eq(run({ extSecs: 12 }, 5e3, 2e3), 9, 'undo, clock: 12-second bids: never more than he had before the undo');
+    eq(run({ extSecs: 0 }, 40e3, 20e3), 20, 'undo, clock: bids that add no time: nothing to put back');
+  })();
   must(go(S, T0 + 3 * M, 'B', { type: 'bid', lot: L.id, amt: 200 }), 'B bids $2.0M for real');
   eq([L.by, L.bid], ['A', 210], 'A\'s max answers');
   must(go(S, T0 + 4 * M, null, { type: 'cm.void', lot: L.id, why: 'nominated by mistake' }, true), 'the commissioner takes the lot down');
@@ -844,8 +854,9 @@ function mkCalls(o) {
   must(cm(T0 + 112 * M, { type: 'cm.unsell', lot: d.id, how: 'reopen' }), 'paused clocks: the sale reopened');
   must(cm(T0 + 500 * M, { type: 'cm.resume' }), 'paused clocks: resumed'); A.tick(S, T0 + 501 * M);
   eq([lotFor(S, 'p1') && lotFor(S, 'p1').ends - T0, S.lots.length], [530 * M, 2], 'paused clocks: the reopened lot has its 30 minutes, not 0');
+  eq(lotFor(S, 'p2')._u[0].ends - T0, 504 * M, 'paused clocks: the clock an undo would put back stood still too: the 4 minutes it had when the pause began');
   must(cm(T0 + 502 * M, { type: 'cm.undo', lot: lotFor(S, 'p2').id }), 'paused clocks: the bid undone after the pause');
-  eq(lotFor(S, 'p2').ends - T0, 504 * M, 'paused clocks: and the 4 minutes it had left when the pause began, less the 2 since');
+  eq(lotFor(S, 'p2').ends - T0, 529 * M, 'paused clocks: with 2 of them left, he keeps the 27 minutes he had before the undo');
   must(cm(T0 + 503 * M, { type: 'cm.pause' }), 'paused clocks: paused again'); must(cm(T0 + 504 * M, { type: 'cm.clock', lot: lotFor(S, 'p2').id, secs: 600 }), 'paused clocks: a clock set');
   eq(lotFor(S, 'p2').ends - T0, 513 * M, 'paused clocks: the page shows the new time at once');
   must(cm(T0 + 600 * M, { type: 'cm.resume' }), 'paused clocks: resumed again'); eq(lotFor(S, 'p2').ends - T0, 610 * M, 'paused clocks: and it runs from there');

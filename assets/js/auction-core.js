@@ -1171,8 +1171,10 @@
         }
         L._u.pop();
         var us = []; S.log.forEach(function (e) { if (e.g === u.g && e.l === L.id && !e.u) { e.u = 1; us.push(e.s); } });
-        var from = S.paused ? S.paused.at : at;
-        setLeft(S, L, at, L.ends > from ? A.awakeBetween(set, from, L.ends) : backSecs(set) * 1000);
+        // his old clock comes back too. With seconds left on it he'd be sold before anybody could answer (the team whose slip it was
+        // least of all): he keeps what a new high bid leaves, an hour at most, or what he has now when that's less
+        var from = S.paused ? S.paused.at : at, oldLeft = L.ends > from ? A.awakeBetween(set, from, L.ends) : 0;
+        setLeft(S, L, at, oldLeft ? Math.max(oldLeft, Math.min(A.awakeBetween(set, from, keep.ends), backSecs(set) * 1000, 3600e3)) : backSecs(set) * 1000);
         logE(S, at, { k: 'undo', cm: 1, l: L.id, p: L.pid, t: L.by, a: L.bid, us: us, x: us.length + ' bid' + (us.length === 1 ? '' : 's') + ' undone' + (str(a.why, 200) && a.why.trim() ? ': ' + a.why.trim() : '') });
         // standing max bids that can beat the restored lead (or now have room to) bid again
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
