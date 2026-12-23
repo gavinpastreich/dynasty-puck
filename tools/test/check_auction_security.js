@@ -84,6 +84,14 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok((await act(tok.SPG, { type: 'max', pid: 'p31', amt: 200 })).code === 200, '... and other teams aren\'t slowed by it');
   }
 
+  // ---- the commissioner's moves always say so in the history: only the server itself can pause as "the server"
+  {
+    await act(CM, { type: 'cm.pause', why: 'The auction server was down for 3 minutes', auto: 1, back: Date.now() + 1000 });
+    const v = (await call('GET', '/api/state', tok.T3)).j.view, L = (await call('GET', '/api/log?after=0', tok.T3)).j.log, e = L[L.length - 1];
+    ok(v.paused && !v.paused.auto && !v.paused.back && e.k === 'pause' && e.cm === 1, 'a pause the commissioner\'s device calls the server\'s own is still the commissioner\'s (' + JSON.stringify(v.paused) + ')');
+    ok((await act(CM, { type: 'cm.resume' })).code === 200, 'resumed');
+  }
+
   await kill();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction security: ' + pass + ' checks passed, ' + fail + ' failed');

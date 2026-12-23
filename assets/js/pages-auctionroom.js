@@ -1106,14 +1106,14 @@
       case 'miss': x = who + 'ran out of time to nominate'; break;
       case 'pass': x = who + 'passed'; break;
       case 'start': x = '▶️ The auction ' + esc(e.x === 'opened on schedule' ? 'opened' : 'started'); break;
-      case 'pause': x = /^Restored from a backup/.test(e.x || '') && bkAt(e.x) ? '⏪ The auction was put back to how it stood ' + esc(when(bkAt(e.x))) + ' (a backup), and paused' : '⏸️ Paused' + (e.x ? ': ' + esc(e.x) : ''); break;
+      case 'pause': x = /^Restored from a backup/.test(e.x || '') && bkAt(e.x) ? '⏪ The auction was put back to how it stood ' + esc(when(bkAt(e.x))) + ' (a backup), and paused' : (e.cm ? '⏸️ Commissioner paused the auction' : '⏸️ Paused') + (e.x && e.x !== 'Paused by the commissioner' ? ': ' + esc(e.x) : ''); break;
       case 'resume': x = '▶️ Resumed'; break;
       case 'end': x = '🏁 The auction is over'; break;
       case 'undo': x = '↩️ Commissioner undid the last bid on <b>' + esc(pn(e.p)) + '</b>' + (/: /.test(e.x || '') ? ': ' + esc(e.x.slice(e.x.indexOf(': ') + 2)) : ''); break;
       case 'void': x = '🚫 Commissioner took <b>' + esc(pn(e.p)) + '</b> down' + (e.x ? ': ' + esc(e.x) : ''); break;
       case 'unsold': x = '↩️ Commissioner ' + (e.fix ? 'corrected' : 'gave back') + ' the sale of <b>' + esc(pn(e.p)) + '</b>' + (e.x && !e.fix ? ': ' + esc(e.x) : ''); break;
       case 'reopen': x = '🔁 <b>' + esc(pn(e.p)) + '</b> is back up at ' + fm(e.a); break;
-      case 'clock': x = '⏱️ Commissioner set the clock on <b>' + esc(pn(e.p)) + '</b>'; break;
+      case 'clock': x = '⏱️ Commissioner set the clock on <b>' + esc(pn(e.p)) + '</b>' + (/^\d+ s left$/.test(e.x || '') ? ' to ' + (+e.x.split(' ')[0] ? A.secsTxt(+e.x.split(' ')[0]) : '0 sec') : ''); break;
       case 'team': x = '🛠️ ' + who + esc(e.x || ''); break;
       case 'set': x = '⚙️ Commissioner changed the settings: ' + esc(e.x || ''); break;
       case 'order': x = '🔢 Nomination order: ' + esc(e.x || ''); break;
