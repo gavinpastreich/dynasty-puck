@@ -759,6 +759,34 @@ if (SCW && SCW.week && SCW.teams && !SCW.final) {
     ok(wrong === 0, 'race: ' + claims + ' "can clinch" / "can be eliminated" lines, none broken by a playout (' + wrong + ')');
   }
 }
+// ---- one week by hand, where two teams who meet can still change places: the last week, A on 193 category points plays B on
+// 190, C on 190 ties all fifteen categories with a team far below (197.5). Six are out of reach above them, so two of the
+// three get in. If A wins (8 or more): A 201 or more, B 197 at most, so A and C are in, every time. If B wins he has 198
+// or more and is in, every time. The simulation skips the seasons a result can't matter in, and must not skip these
+{
+  const keep = [E.catVec, E.actual, DP.meta.h2h, DP.meta.playoffs], tm = E.teams, A = tm[6], B = tm[7], C = tm[8], WK = E.REG_WEEKS;
+  const pts = tm.map((t, i) => (i < 6 ? 300 - 10 * i : t === A ? 193 : t === B || t === C ? 190 : 100 - 10 * (i - 9))), full = 15 * (WK - 1);
+  E.catVec = (g) => ({ mu: new Array(15).fill(20), va: new Array(15).fill(g.sd * g.sd), gpmf: [0, 0, 0, 1], sho: { w: 0, p: [1], z: [] } });
+  E.actual = () => ({ done: WK - 1, rec: Object.fromEntries(tm.map((t, i) => [t, { W: pts[i], L: full - pts[i], T: 0 }])) });
+  DP.meta.playoffs = Object.assign({}, keep[3], { teams: 8, divisionWinnersTopSeeds: false });
+  const weeks = Object.fromEntries(tm.map((t) => [t, new Array(E.NW).fill({ m: { GGP: 3 }, sd: t === A || t === B ? 5 : 0 })]));
+  [[A, B], [B, A]].forEach((m) => {
+    DP.meta.h2h = [m, [C, tm[13]], [tm[0], tm[1]], [tm[2], tm[3]], [tm[4], tm[5]], [tm[9], tm[10]], [tm[11], tm[12]]].map((g) => [WK, g[0], g[1]]);
+    const c = E.simSeason({ n: 400, seed: 3, noise: 0, weeks, cheer: 1 }).cheer.find((g) => g.a === m[0]), aw = m[0] === A ? c.poA : c.poB, bw = m[0] === A ? c.poB : c.poA;
+    ok(aw[A] === 1 && aw[B] === 0 && aw[C] === 1, `race by hand, ${m[0] === A ? 'A-B' : 'B-A'}: A wins, so A and C are in and B is out: ${[aw[A], aw[B], aw[C]]}`);
+    ok(bw[B] === 1 && near(bw[A] + bw[C], 1, 1e-9) && bw[C] > 0, `race by hand: B wins and is in, with one of A and C: ${[bw[A], bw[B], bw[C]]}`);
+    ok(tm.every((t, i) => i >= 6 && i <= 8 || (aw[t] === (i < 6 ? 1 : 0) && bw[t] === aw[t])), 'race by hand: nobody else moves');
+    // the same seen a week earlier, with a week in between where everybody ties: the Weekly Preview's stakes for next week
+    const act = E.actual, week = DP.meta.h2h, full0 = full - 15;
+    E.actual = () => ({ done: WK - 2, rec: Object.fromEntries(tm.map((t, i) => [t, { W: pts[i] - 7.5, L: full0 - pts[i] + 7.5, T: 0 }])) });
+    DP.meta.h2h = week.map((g) => [WK - 1, g[1], g[2]]).concat(week);
+    const w2 = Object.fromEntries(tm.map((t) => [t, weeks[t].map((g, i) => (i === WK - 2 ? Object.assign({}, g, { sd: 0 }) : g))])), S = E.simSeason({ n: 400, seed: 3, noise: 0, weeks: w2, stakes: 1 });
+    const x = (t) => S.find((r) => r.t === t).stakesNext || {}, a = x(A), b = x(B);
+    ok(a.poW === 1 && b.poL === 0 && b.poW === 1 && a.poL < 1, `stakes by hand, next week: A in with a win, B in with a win and out with a loss: ${JSON.stringify([a, b])}`);
+    E.actual = act;
+  });
+  E.catVec = keep[0]; E.actual = keep[1]; DP.meta.h2h = keep[2]; DP.meta.playoffs = keep[3];
+}
 // ---- this week's stakes (the result set either way in every season of the season sim)
 const SIM = E.baseSim(), ST = DP.stakes(SIM);
 if (ST) {

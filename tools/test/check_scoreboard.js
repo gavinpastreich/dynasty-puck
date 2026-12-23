@@ -232,5 +232,46 @@ if (sc && sc.teams && sc.week) {
   });
   DP.league.score = sc0;
 }
+// ---- the goalie game being played (E.goalieOn), worked out by hand for a made-up goalie: 30 shots and 3 goals against a
+// game, a 5% shutout, wins half his games, starts 60% of his team's; the league's goalies allow 3 a game
+{
+  const gaa = E.lg.gaa, D = 9999;   // (a day no schedule has, so no opponent's numbers come into it)
+  const G = (o) => Object.assign({ G: 1, n: 'A', nhl: 1, nt26: 'BOS', avail: 0.6, r: { w: 0.5, sa: 30, ga: 3, gaa: 3, sv: 0.9, sho: 0.05 } }, o);
+  // a line in the feed: team, opponent, period, started, win, goals and shots against, shutout, minutes
+  const line = (st, ga, min) => ['BOS', 'NYR', 2, st, 0, ga, 15, 0, min];
+  const T = (o) => Object.assign({ d: D, left: { BOS: 0.5 }, games: [{ a: 'BOS', h: 'NYR', as: 0, hs: 0, st: 'live' }], gl: { 1: line(1, 0, 30) } }, o);
+  const at = (as, hs, home) => [{ a: home ? 'NYR' : 'BOS', h: home ? 'BOS' : 'NYR', as, hs, st: 'live' }], is = (a, b) => near(a, b, 1e-4);
+  E.lg.gaa = 3;
+  const o = E.goalieOn(G(), T(), true);
+  ok(o && o.p === 1 && o.cur === true && o.lf === 0.5 && is(o.w, 0.5) && is(o.sho, 0.2236), 'goalie on, half the game left at 0-0: in net, an even chance of the win, the shutout sqrt(5%): ' + JSON.stringify(o));
+  // shots: 15 to come, variance 30 x 1.1 x 0.5 = 16.5; goals: 1.5 to come, variance (0.1 x 0.1 x 33 + 30 x 0.9 x 0.1) x 1.35 x 0.5 = 2.04525
+  ok(is(o.sa, 15) && is(o.ga, 1.5) && is(o.vSA, 16.5) && is(o.vGA, 2.04525) && is(o.cv, 0.1), 'goalie on: the shots and goals still to come, and how far they spread');
+  // two goals up with half a game left: 2 / sqrt(2 x 3 x 0.5) = 1.1547 standard deviations = 87.59%
+  ok(is(E.goalieOn(G(), T({ games: at(2, 0) }), true).w, 0.8759) && is(E.goalieOn(G(), T({ games: at(2, 0, 1) }), true).w, 0.1241) && is(E.goalieOn(G(), T({ games: at(0, 2, 1) }), true).w, 0.8759), 'goalie on, two goals up 88%, two down 12%, at home and away');
+  // a goalie who wins 84.13% (one standard deviation): at 0-0 half way through, 0.5 x sqrt(6) / sqrt(3) = 0.7071 of one = 76.02%
+  ok(is(E.goalieOn(G({ r: Object.assign(G().r, { w: 0.841345 }) }), T(), true).w, 0.7602), 'goalie on: a strong team\'s edge shrinks with the time left');
+  ok(is(E.goalieOn(G(), T({ left: { BOS: 0 }, games: at(3, 3) }), true).lf, 0.05) && is(E.goalieOn(G(), T({ left: { BOS: 0 }, games: at(3, 3) }), true).w, 0.5), 'goalie on, tied after 60 minutes: three minutes left, even');
+  ok(E.goalieOn(G(), T({ gl: { 1: line(1, 1, 30) } }), true).sho === 0, 'goalie on: no shutout once a goal is in');
+  // a goalie change: the one who came in plays on, the starter is done; the shutout is gone either way
+  const two = { 1: line(1, 0, 30), 2: line(0, 0, 5) }, out = E.goalieOn(G(), T({ gl: two }), true), rel = E.goalieOn(G({ nhl: 2 }), T({ gl: two }), true);
+  ok(out === null && rel && rel.p === 1 && rel.cur && rel.sho === 0, 'goalie pulled: the one who came in is in net, the starter isn\'t, no shutout for either: ' + JSON.stringify([out, rel]));
+  const three = Object.assign({ 3: line(0, 1, 5) }, two), third = [1, 2, 3].map((i) => E.goalieOn(G({ nhl: i }), T({ gl: three }), true));
+  ok(third.every((x) => x && is(x.p, 1 / 3)), 'three goalies used: any of them may be the one in net: ' + third.map((x) => x && x.p));
+  ok(E.goalieOn(G({ nhl: 4 }), T(), true) === null, 'a goalie with no line while a teammate has one: on the bench');
+  ok(E.goalieOn(G({ nhl: 4 }), T({ gl: { 5: ['NYR', 'BOS', 2, 1, 0, 0, 9, 0, 30] } }), true).p === 0.6, 'the other team\'s goalie says nothing about ours');
+  // the puck has dropped and no goalie has a line yet: the confirmed starter, else his share of the starts
+  const none = (o2) => T(Object.assign({ gl: {} }, o2)), sg = (id, c) => ({ sg: { BOS: [['t', 'x', c, id]] } });
+  ok(E.goalieOn(G(), none(), true).p === 0.6 && E.goalieOn(G(), none(sg(1, 'C')), true).p === 1 && E.goalieOn(G(), none(sg(2, 'C')), true) === null && E.goalieOn(G(), none(sg(2, 'L')), true).p === 0.6 && !E.goalieOn(G(), none(), true).cur, 'no goalie line yet: his share of starts, 1 when he is confirmed, nothing when a teammate is');
+  // on the injury list: 50% back tonight by the curve, he starts 80% when healthy. Day-to-day in a locked lineup: another
+  // 40% of the other half, (0.5 + 0.4 x 0.5) x 0.8 = 0.56; before the lock he counts as healthy: 0.8. Out for the season: 0.4
+  const hurt = (x) => G({ _ib: { [D]: 0.5 }, _al: 0.8, inj: ['DTD', '', x] });
+  const inj = [E.goalieOn(hurt('Day-to-day'), none(), true), E.goalieOn(hurt('Day-to-day'), none(), false), E.goalieOn(hurt('Season'), none(), true)].map((x) => x && x.p);
+  ok(is(inj[0], 0.56) && is(inj[1], 0.8) && is(inj[2], 0.4), 'an injured goalie: the chance he is back, times his share of starts: ' + inj);
+  ok(E.goalieOn(G({ _ib: {}, _al: 0.8, inj: ['OUT', '', 'Season'] }), none(), true) === null && E.goalieOn(hurt('Season'), T(), true).p === 1, 'not back yet: nothing; on the list but playing: he is in net');
+  // nothing to add: the game is over, hasn't started, or is somebody else's
+  ok([T({ games: [{ a: 'BOS', h: 'NYR', as: 2, hs: 1, st: 'final' }] }), T({ left: {} }), T({ games: null, left: { BOS: 0 } }), null].every((x) => E.goalieOn(G(), x, true) === null) && E.goalieOn(G({ r: null }), T(), true) === null, 'a game over or not started, no projection: nothing');
+  ok(E.goalieOn(G(), T({ games: null }), true).w === 0.5, 'no score in the feed: his usual win chance');
+  E.lg.gaa = gaa;
+}
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
