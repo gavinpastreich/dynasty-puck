@@ -148,6 +148,14 @@
   // The contract sheet's own list of who needs a decision next summer against the decisions the site works out from the
   // league's rules (the Offseason Planner shows those). Both should name the same players; Commissioner Checks says when
   // they don't. A player dropped since the sheet was made has no decision and is left out.
+  // players whose contract type isn't the same on Fantrax and on the contract sheet: [{ p, t: "Fantrax BID $0.00M, the sheet MNR" }].
+  // The site follows Fantrax (tools/build_data.py marks them); Commissioner Checks and Data & Updates name them
+  DP.typeClash = function () {
+    var E = DP.E, mn = E.RULES.minSalary;
+    return E.P.filter(function (p) { return p.gm && p.c && p.c.sct && p.c.sct !== p.ct; }).map(function (p) {
+      return { p: p, t: 'Fantrax ' + p.ct + ' ' + U.m(p.sal26) + ', the sheet ' + p.c.sct + (p.ct === 'BID' && p.sal26 < mn ? ' (a BID contract below the ' + U.m(mn) + ' minimum)' : '') };
+    });
+  };
   DP.sheetCalls = function () {
     var E = DP.E, acts = (DP.offseason || {}).act27 || [], on = {}, sheetOnly = [];
     var norm = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, ''); };

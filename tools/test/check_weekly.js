@@ -6,7 +6,7 @@ const ROOT = path.join(__dirname, '..', '..');
 global.document = { addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }, createElement() { return {}; }, head: { appendChild() {} } };
 const opt = (f) => (fs.existsSync(path.join(ROOT, f)) ? [f] : []);
 load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('data/draft.js'))
-  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/pages-radar.js', 'assets/js/pages-draft.js', 'assets/js/pages-luck.js', 'assets/js/pages-weekly.js']));
+  .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/pages-radar.js', 'assets/js/pages-draft.js', 'assets/js/pages-luck.js', 'assets/js/pages-weekly.js', 'assets/js/pages-extras.js']));
 const E = DP.E; E.init();
 let fails = 0, n = 0;
 const ok = (cond, msg) => { n++; if (!cond) { fails++; if (fails <= 25) console.log('FAIL', msg); } };
@@ -36,6 +36,20 @@ L.rows.forEach((r) => {
 });
 ok(L.rows.some((r) => r.sig === 'sell') && L.rows.some((r) => r.sig === 'buy'), 'there are both sell-high and buy-low flags');
 ok(L.rows.filter((r) => r.sig).every((r) => /goals|save %/.test(DP.luckWhy(r))), 'every flag has a plain-language reason');
+
+// ---- who a team misses next week (the preview): counted out by the injury rule, and one of the starters if healthy
+(() => {
+  const wi = E.lockWeek(); if (wi === null || wi === undefined) return;
+  let all = 0;
+  E.teams.forEach((t) => {
+    const ros = E.rosters[t], m = DP.missing(t, wi), fit = (ids) => ros.map((p) => (ids.includes(p.id) ? Object.assign({}, p, { inj: null, _ib: null, avail: p._al || p.avail }) : p));
+    const starts = (ids) => { const l = E.lineup(fit(ids), wi, { injuries: true }); return l.F.concat(l.D, l.G).map((x) => x.p.id); };
+    const out = ros.filter((p) => p.inj && p.r && E.injuredOut(p, wi) && E.games(p, wi).N); all += m.length;
+    ok(m.every((p) => out.includes(p)), `${t}: everybody named is out in week ${wi + 1}`);
+    const on = starts(out.map((p) => p.id)); ok(out.every((p) => on.includes(p.id) === m.includes(p)), `${t}: named = the ones who would start`);
+  });
+  ok(all > 0 || !E.P.some((p) => p.gm && p.inj && E.injuredOut(p, wi) && p.WAR > 2), 'a good player who is out is somebody\'s loss');
+})();
 
 // ---- The Weekly
 const H = E.history(), weeks = H.weeks.filter((w) => w.games && w.games.length), W = DP._weekly;

@@ -141,7 +141,7 @@
       var E = E0(), S = DP.catStreaks ? DP.catStreaks().cur.filter(function (x) { return x.n >= 3 && (o.team === '*' || x.t === t); }) : [];
       box.innerHTML = list(S.slice(0, o.n || 6).map(function (x) { return li((o.team === '*' ? U.teamChip(x.t, { link: 1 }) + ' ' : '') + (x.k === 'W' ? '<span class="good">won</span> ' : '<span class="bad">lost</span> ') + '<b>' + esc(E.CATS[x.c].l) + '</b>', x.n + ' weeks running'); }), 'No runs of 3+ weeks.');
     } });
-  reg('grades', { name: 'GM report cards', ic: '📝', cat: 'league', ns: [5, 8, 14], n: 8, desc: 'Every GM\'s letter grades: results, lineup calls, waiver wire, trades, roster value.', link: function () { return '#/grades'; },
+  reg('grades', { name: 'GM report cards', ic: '📝', cat: 'league', ns: [5, 8, 14], n: 8, desc: 'Every GM\'s letter grades: results, lineup calls, waiver wire, trades, change in roster value.', link: function () { return '#/grades'; },
     render: function (box, o) {
       box.innerHTML = '<p class="small muted">Loading…</p>';
       DP.loadValues(function () { DP.gmWeeks(finished().map(function (w) { return w.n; }), function (G) {

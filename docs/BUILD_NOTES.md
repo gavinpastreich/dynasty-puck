@@ -548,7 +548,7 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     that reach the goalie minimum. Shown on The Weekly (`#wk-regret`), Team Hub (`#tj-regret`), Record Book (`#rb-regret`).
   - GM Report Cards (pages-grades.js): `DP.gmReport(details)` (needs data/values.js + week files) builds Results
     (all-play), Lineup calls (`DP.lineupRegrets`), Waiver wire (`DP.transactions`), Trades (`DP.tradeNets`, exposed from
-    pages-warroom.js with `DP.luckMeter`) and Roster value (`DP.values.teams`); letters by rank (`grade()`), overall =
+    pages-warroom.js with `DP.luckMeter`) and Value change (`DP.values.teams`, last night minus the first on file); letters by rank (`grade()`), overall =
     mean points. Team Hub `#t-grade` line. Player page: `DP.playerMoves(p)` + `movesCard()` in player-page.js.
   - `DP.catStreaks()` (pages-records.js): per team and category, the run of W or L still going and the best W run, from
     `E.catResults` week by week. Record Book `#rb-cstreak`, Team Hub category card. Prospects & MNR: "In the NHL now"
@@ -2677,7 +2677,7 @@ second ran into disagreeing numbers. Fixes:
 - **Trade partners.** A team in no category's top third gets a sentence (no category-for-category swap; sell for
   picks and prospects) instead of three partners that "need: –". Elsewhere an empty "need" reads "nothing you're
   strong in".
-- **Injuries in the Trade Machine.** The asset cards carry the OUT/DTD badge, and the share image puts it after the
+- **Injuries in the Trade Machine.** The asset cards carry the IR/OUT/DTD badge, and the share image puts it after the
   name (`ui.injWord`).
 - **Minor-leaguers' schedules.** The build marks players with an NHL id who are on none of the 32 current NHL
   rosters (`p.nros`, from the snapshot `tools/research/nhl_moves.py` saves in raw/2026-27/rosters/last.json, with
@@ -3935,3 +3935,36 @@ GitHub doesn't answer it goes by day, as before. `DP_HAD=<folder named like a da
 `fx_picks()` in `tools/scoreboard.py` adds Fantrax's future picks to fx.json: the rounds that came whole (one pick for each team) and the picks in them
 that another team owns, in Fantrax team ids. When only that call fails, the last ones go on with the time they were read (`picksAt`), like the standings.
 Staging's `assets/js/live.js` uses them (a traded pick shows its new owner the same evening); the live site ignores them until the switch.
+
+## The team, lineup and commissioner pages, seen by testers (2026-12-23)
+- **The best lineup is never below the one that is set.** `E.lineupCheck` weighs the lineup as set like any other: where it projects more against
+  this opponent than the one the weekly values pick, it is the best one (`opt`, and `room.eStay`, "without calling anyone up"). `E.lineup` with
+  `injuries`: a place nobody healthy is left for goes to an injured player who is in it already (his chance of being back beats an empty place);
+  one on the bench or IR is never put in. Bethesda's "without calling anyone up" had two empty places and read 3.4 beside 3.5 as set.
+- Expected categories that are compared (as set, best, the difference) have two decimals everywhere: 3.5 and 3.7 beside "+0.1" and "0.15" was one number.
+- **Next season's cap space says what it counts.** `DP.callsIn(t)` (pages-planner.js) is the one count of a team's contract calls next summer (its RFAs,
+  ELCs that are up, ELCs to sign: the planner's own cards) and `DP.callsNote(t)` the sentence with it, under the planner's figures: how many calls are
+  still HQ's (★), what they add, and the space with only the contracts signed today (`E.teamCap(t)[1].space`). Strategy on the Team Hub has the
+  same space, the same count and a link; it had $41.0M and "2 players on the action list" beside the planner's $37.95M and four calls.
+- "Also leaving" in the planner is in order of salary, with the amounts; the ones past three open with a tap (`#pl-gone`). "Start" (`toCall()`)
+  brings the first open player's choices between the header and the bottom bar and marks them for a moment (`.pl-here`).
+- **Two weakest categories, two measures.** Strategy's list is the projection (how many of the other 13 teams this team's best lineup would beat in a
+  category); Category Insights' all-play share is the weeks played. Both are right and can name different categories (Bethesda: G projected 14th,
+  GAA lowest so far), so Strategy says which it is and adds "Weakest so far" (`#t-sofar`, from `E.history().ap`).
+- **What needs me today** also has a line under "good to know" for starters who are day-to-day (`k: 'dtd'`): set in Fantrax, with a game that week and
+  not counted out by `E.injuredOut`. The lineup line names everybody who comes in and everybody who goes out (one of two sitters was missing where
+  the other was named on a line of its own).
+- **One word for one injury.** `ui.injWord(p)` is IR, OUT, DTD or HOLD as the injury list has it, and every badge uses it (IR was "OUT" on most pages).
+  The Fantrax slot reads "IR slot" where it stands beside a name (`DP.fsTag`), so the two can't be mixed up.
+- Roster by slot (Team Hub) has the badge on every slot, and `marks()` under it (`#t-marks`) explains the marks that are there: "~2.4", "27%", ▲▼.
+  Only the kinds on the page are explained; a phone has no pointer to hold over them.
+- The report card's fifth grade is "Value change" (with "since Sep 26" on the Team Hub, from `DP.values.dates[0]`): it grades how much the roster's
+  dynasty value moved, not how high it is, and read "Roster value B-" beside "14th in league".
+- **The Weekly's preview names everybody a side misses.** `DP.missing(t, wi)` (pages-extras.js): players `E.injuredOut` counts out who would be in the
+  team's best lineup that week if healthy, best first, starters and IR alike. It went by season WAR over 2, which named 3 of the 16 for week 14. The
+  pointer to Commissioner Checks (the goalie risk of the goalies actually set) is once under the cards, not in the text for the chat.
+- **Commissioner Checks, "This week".** Healthy players in an IR slot are a line and a message for each team (they were one line without a message, left
+  out of "Copy for the chat"). A team that is under the cap only while somebody is on IR gets a note, not a violation: the amount is
+  `E.capWithIR(t).low`, the Trade Deadline's "with IR back". A contract type that Fantrax and the contract sheet have differently
+  (`DP.typeClash()` in pages-cap.js, from the build's `p.c.sct`) is in the list too, and Data & Updates counts it as a fourth check beside the
+  nightly three (`DP.qcHtml`), so it no longer says "all match" while Commissioner Checks names one.

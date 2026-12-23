@@ -41,7 +41,7 @@
       return (isNaN(prev) ? tr.date > dlDay : prev >= +dl) && U.moveDay(tr) <= endDay;
     }) : [];
     var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.filter(function (t) { return !isOut(t); }).map(function (t) { return { t: t, c: DP.lineupChk(t, wi) }; });
-    return { teams: teams, lim: lim, gmiss: gmiss, irHealthy: irHealthy, grads: grads, soon: soon, gradBad: gradBad, gradLog: !!G, late: late, lineups: lineups, wi: wi, asOf: asOf, minGP: minGP };
+    return { teams: teams, lim: lim, gmiss: gmiss, irHealthy: irHealthy, grads: grads, soon: soon, gradBad: gradBad, gradLog: !!G, late: late, clash: DP.typeClash ? DP.typeClash() : [], lineups: lineups, wi: wi, asOf: asOf, minGP: minGP };
   };
   // what the commissioner has to act on this week, worst first: { lv: 2 against a rule, 1 to look at, 0 to know, t: html,
   // say: a message to the manager, to: the team }
@@ -74,6 +74,14 @@
       add(1, x.t, team(x.t) + ': ' + ui.plink(x.p) + ' graduates in ' + g + (up ? ', on the active roster: after that he can\'t go down.' : ', in the minors: he can stay there, but once promoted he stays up.'),
         x.p.n + ' graduates in ' + g + '. ' + (up ? 'He\'s on your active roster: once he graduates he can\'t go back to the minors this season.' : 'He can stay in the minors after that, but once you promote him he can\'t go back down this season.'));
     });
+    // in an IR slot, but on no injury list: one line and one message for each team (they stood in one line without a message, and
+    // the text for the chat left them out)
+    if (X.asOf) E.teams.forEach(function (t) {
+      var a = X.irHealthy.filter(function (x) { return x.t === t; }).map(function (x) { return x.p; }), s = a.length > 1; if (!s && !a.length) return;
+      add(1, t, team(t) + ': ' + links(a) + (s ? ' are' : ' is') + ' in an IR slot, but not on the injury list.', names(a) + (s ? ' are in IR slots' : ' is in an IR slot') + ', but not on the injury list (Daily Faceoff, ' + U.date(new Date(X.asOf + 'T12:00:00Z')) + '). If ' + (s ? 'they\'re' : 'he\'s') + ' healthy, please take ' + (s ? 'them' : 'him') + ' off IR.');
+    });
+    // a contract type that isn't the same in the two places: the commissioner's own to fix, so no message
+    X.clash.forEach(function (x) { add(1, x.p.gm, team(x.p.gm) + ': <b>Fantrax and the contract sheet disagree</b> on ' + ui.plink(x.p) + '. ' + esc(x.t) + '. The site follows Fantrax: correct whichever is wrong.'); });
     // contracts dropped since the last lock but one: what Fantrax's cap hit penalties should show
     var from = new Date(now - 8 * 864e5).toISOString().slice(0, 10), pen = {};
     (L.penalties || []).forEach(function (x) { pen[x.gm + '|' + x.n] = x; });
@@ -84,7 +92,11 @@
     });
     var lastW = (L.hist || []).slice(-1)[0];
     X.gmiss.filter(function (x) { return lastW && x.n === lastW.n; }).forEach(function (x) { add(0, x.t, team(x.t) + ' had ' + x.g + ' goalie game' + (x.g === 1 ? '' : 's') + ' in week ' + x.n + ' and lost ' + esc(E.gMinLabel()) + ': <a href="' + U.hash('live', null, { w: x.n }) + '" aria-label="box score of week ' + x.n + '">box score</a>.'); });
-    if (X.asOf && X.irHealthy.length) add(0, null, X.irHealthy.length + ' player' + (X.irHealthy.length > 1 ? 's' : '') + ' in an IR slot ' + (X.irHealthy.length > 1 ? 'aren\'t' : 'isn\'t') + ' on the injury list: ' + X.irHealthy.map(function (x) { return ui.plink(x.p) + ' <span class="faint">(' + esc(U.teamName(x.t)) + ')</span>'; }).join(', ') + '.');
+    // under the cap only as long as somebody is on IR: nothing to rule on, something to know (the Trade Deadline's "with IR back")
+    if (!E.seasonOver()) X.teams.forEach(function (r) {
+      var c = r.space < 0 ? null : E.capWithIR(r.t); if (!c || c.low > -0.0005) return;
+      add(0, r.t, team(r.t) + ' has ' + U.m(r.space) + ' of cap space now, but would be <b>' + U.m(-c.low) + ' over</b> once ' + links(c.back.map(function (x) { return x.p; })) + (c.back.length > 1 ? ' are' : ' is') + ' back from IR. Not against a rule today.');
+    });
     return out.map(function (x, i) { x.i = i; return x; }).sort(function (a, b) { return b.lv - a.lv || a.i - b.i; });
   };
   DP.pages.commish = {
@@ -112,7 +124,10 @@
         DP.statTile('Graduated MNR', String(X.grads.length), 'stay at $0 this season') +
         DP.statTile('Trades after deadline', String(X.late.length), E.deadlineText() || 'no deadline set') + '</div>';
       if (stale) h += '<div class="callout warn"><b>To do: the Fantrax API key.</b> The cap and roster checks here use Fantrax\'s rosters from ' + esc(U.fxText()) + ', the last time Fantrax answered: ' + (flags ? '' : 'no team was over the cap or the roster limit then, but ') + 'moves since then aren\'t checked. Fantrax\'s league API has needed a key since Dec 16: save it as the GitHub secret <code>FANTRAX_API_KEY</code> (steps in <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/COMMISSIONER.md" target="_blank" rel="noopener">docs/COMMISSIONER.md</a>) and the next refresh brings everything up to date.</div>';
-      else if (!flags) h += '<div class="callout good">✓ No team is over the cap or the roster limit' + (X.late.length ? '' : ', and no trade is dated after the deadline') + '.</div>';
+      else if (!flags) {
+        var later = E.seasonOver() ? [] : X.teams.filter(function (r) { return E.capWithIR(r.t).low < -0.0005; });
+        h += '<div class="callout good">✓ No team is over the cap or the roster limit' + (X.late.length ? '' : ', and no trade is dated after the deadline') + '.' + (later.length ? ' With ' + (later.length > 1 ? 'their' : 'its') + ' injured players back ' + andList(later.map(function (r) { return esc(U.teamName(r.t)); })) + ' would be over the cap.' : '') + '</div>';
+      }
       // on a phone the cards under "This week" start as a line: what needs somebody is in that list already
       var fold = function (t) { return ' data-fold="' + esc(t) + '"'; }, low = X.teams.slice().sort(function (a, b) { return a.space - b.space; })[0], last = X.gmiss[X.gmiss.length - 1];
       h += '<div class="u-mt card flush"' + (low ? fold((low.space < 0 ? 'Over the cap: ' : 'Least space: ') + U.teamName(low.t) + ', ' + U.m(low.space)) : '') + '><h2>Cap and roster, every team</h2><div class="hint">' + DP.sy(0) + ' cap space against each team\'s own cap (traded cap included), what IR and Minors slots take off it, dead cap from dropped contracts, and Active + Bench count (limit ' + X.lim + ').</div><div id="cm-cap" class="u-pad u-padb"></div></div>';
@@ -130,11 +145,8 @@
             return '<li>' + U.teamChip(r.t, { link: 1 }) + '<span class="u-right small ' + (!r.c || r.c.gFailSet > 0.3 ? 'bad' : 'warn') + '">' + why + '</span></li>';
           }).join('') + '</ul>' : '<p class="small muted">✓ Every team has a lineup with healthy, playing starters.</p>' : '') + '</div>';
       h += '</div>';
-      // a contract type Fantrax and the contract sheet disagree on (the site follows Fantrax; tools/build_data.py marks it)
-      var ctd = E.P.filter(function (p) { return p.gm && p.c && p.c.sct && p.c.sct !== p.ct; });
-      if (ctd.length) h += '<div class="u-mt callout warn"><b>Fantrax and the contract sheet disagree on a contract type:</b> ' + ctd.map(function (p) {
-        return ui.plink(p) + ' (' + esc(U.teamName(p.gm)) + '): Fantrax ' + esc(p.ct) + ' ' + U.m(p.sal26) + ', the sheet ' + esc(p.c.sct) + (p.ct === 'BID' && p.sal26 < E.RULES.minSalary ? ' (a BID contract below the ' + U.m(E.RULES.minSalary) + ' minimum)' : '');
-      }).join('; ') + '. The site follows Fantrax, so his contract years, RFA/UFA status and cap numbers come from the Fantrax type: fix whichever is wrong.</div>';
+      // (a contract type Fantrax and the contract sheet disagree on is under "This week": it stood at the foot of this page only)
+      if (X.clash.length) h += '<p class="small muted u-mt">Where Fantrax and the contract sheet disagree on a contract type (under This week), the site follows Fantrax: his contract years, RFA/UFA status and cap numbers come from the Fantrax type.</p>';
       var sc = DP.sheetCalls ? DP.sheetCalls() : null, nm = function (a) { return a.map(function (p) { return ui.plink(p) + ' (' + esc(U.teamName(p.gm)) + ')'; }).join(', '); };
       if (sc && (sc.sheetOnly.length || sc.planOnly.length)) h += '<div class="u-mt callout warn"><b>Next summer\'s decisions:</b> ' + (sc.sheetOnly.length ? 'on the contract sheet\'s list, but not among the Offseason Planner\'s decisions: ' + nm(sc.sheetOnly) + '. ' : '') + (sc.planOnly.length ? 'in the planner, but not on the sheet\'s list: ' + nm(sc.planOnly) + '. ' : '') + 'Check the contract: type, last season, age.</div>';
       if (X.late.length) h += '<div class="u-mt callout bad"><b>Trades dated after the deadline:</b> ' + X.late.map(function (tr) { return esc(U.moveDay(tr)) + ' ' + tr.teams.map(esc).join(' / '); }).join('; ') + '.</div>';

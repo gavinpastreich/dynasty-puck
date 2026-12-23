@@ -366,6 +366,8 @@ if (PART) (async () => {
   ok(await page.evaluate(() => { const r = document.querySelectorAll('#po-stakes tbody tr').length; return r === 0 ? /No regular-season week/.test(document.querySelector('#po-stakes').innerText) : r === DP.E.teams.length; }), "playoff race: this week's stakes for every team");
   await page.evaluate(() => { location.hash = '#/weekly?w=next'; }); await page.waitForTimeout(6000);
   ok(await page.evaluate(() => { const t = (document.querySelector('#pv-text') || {}).value || ''; return /Playoff odds at stake|preview/.test(t); }), 'weekly preview: stakes in the text');
+  // who each side misses is on its card and in the text for the chat, named with the team; and the text has no pointer to a page
+  ok(await page.evaluate(() => { const t = document.querySelector('#pv-text').value, wi = +(/Week (\d+)/.exec(t) || [])[1] - 1; return wi >= 0 && !/Commissioner Checks/.test(t) && DP.E.weekGames(wi + 1).every((g) => { const l = t.split('\n').slice(t.split('\n').findIndex((x) => x.includes('. ' + DP.U.teamName(g[1]) + ' '))).slice(1, 5).find((x) => /Out, would start/.test(x)) || ''; return [g[1], g[2]].every((q) => { const m = DP.missing(q, wi); return !m.length || (m.every((p) => l.includes(p.n)) && l.includes('(' + DP.U.teamName(q) + ')')); }); }); }), 'weekly preview: everybody out who would start is named, on both sides');
   await go('power', 3500);
   ok(await page.evaluate(() => document.querySelectorAll('.pwlist li').length === DP.E.teams.length && [...document.querySelectorAll('.pw-blurb')].every((b) => b.innerText.length > 10)), 'power rankings: every team with a line');
   await go('grades', 6000);

@@ -78,7 +78,7 @@
             if (!here(gbx)) return;
             var G = DP.gmReport(details), r = G.by[t]; if (!r || r.gpa === null) return;
             gbx.hidden = false;
-            gbx.innerHTML = 'GM report card: ' + DP.gradeChip(r.overall) + ' <span class="muted">(' + U.ord(r.rank) + ' of ' + G.rows.length + ')</span> · ' + DP.GRADE_KEYS.map(function (k) { return esc(k[1]) + ' ' + (r.g[k[0]] ? DP.gradeChip(r.g[k[0]].l) : '–'); }).join(' · ') + ' <a href="#/grades">All report cards →</a>';
+            gbx.innerHTML = 'GM report card: ' + DP.gradeChip(r.overall) + ' <span class="muted">(' + U.ord(r.rank) + ' of ' + G.rows.length + ')</span> · ' + DP.GRADE_KEYS.map(function (k) { return esc(k[1]) + (k[0] === 'val' && G.from ? ' since ' + U.date(new Date(G.from + 'T12:00:00Z')) : '') + ' ' + (r.g[k[0]] ? DP.gradeChip(r.g[k[0]].l) : '–'); }).join(' · ') + ' <a href="#/grades">All report cards →</a>';
           }, 0); }, function () { return here(gbx); }); });
           if (!rbox) return;
           var nChk = details.filter(function (W) { return !W.noBench; }).length;   // weeks with bench lines to check
@@ -141,9 +141,18 @@
           }).join('') + '</tbody></table></div>';
         }
       };
+      // what the marks after the games mean, only the ones in this lineup (in words: a phone has nothing to point with, and "~2.4"
+      // stood there unexplained)
+      function marks(all, wi) {
+        var tag = function (x) { return DP.avTag(x.p, wi); }, hurt = all.filter(function (x) { return /injtag/.test(tag(x)); })[0], part = all.filter(function (x) { return /%</.test(tag(x)); })[0], opp = all.some(function (x) { return DP.oppTag(x.p, E.games(x.p, wi)); }), L = [];
+        if (hurt) L.push('<b>' + esc(tag(hurt).replace(/<[^>]*>/g, '')) + '</b> (' + esc(hurt.p.n) + '): on the injury list, and players listed the same way played about that many of the ' + E.injWeek(hurt.p, wi).N + ' games');
+        if (part) L.push('<b>' + esc(tag(part).replace(/<[^>]*>/g, '')) + '</b> (' + esc(part.p.n) + '): the share of his team\'s games he has been playing lately');
+        if (opp) L.push('<span class="good">▲</span>/<span class="bad">▼</span>: soft or tough opponents this week compared with his usual schedule (<a href="#/schedule?tab=opp">all teams</a>)');
+        return L.length ? '<p class="small muted" id="t-marks">' + L.join('.<br>') + '.<br>More on each: point at the mark, or hold a finger on it.</p>' : '';
+      }
       function lineup(wi) {
         var chk = wi === E.lockWeek() ? DP.lineupChk(t, wi) : null, agg = chk ? chk.opt : E.baseline[t][wi], lu = agg.lu;   // the next lock: the lineup the check above suggests
-        var slot = function (x) { var g = E.games(x.p, wi); return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + DP.fsTag(x.p) + ' ' + (x.p.ct === 'MNR' ? ui.pill('MNR') : '') + '<span class="gms" title="NHL games this week × availability">' + (g.N || 0) + 'G</span>' + DP.avTag(x.p, wi) + DP.oppTag(x.p, g) + '</div>'; };
+        var slot = function (x) { var g = E.games(x.p, wi); return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + ui.injBadge(x.p) + DP.fsTag(x.p) + ' ' + (x.p.ct === 'MNR' ? ui.pill('MNR') : '') + '<span class="gms" title="NHL games this week × availability">' + (g.N || 0) + 'G</span>' + DP.avTag(x.p, wi) + DP.oppTag(x.p, g) + '</div>'; };
         var starters = {}; lu.F.concat(lu.D, lu.G, lu.bench).forEach(function (x) { starters[x.p.id] = 1; });
         var rest = ros.filter(function (p) { return !starters[p.id]; });
         DP.chat.make.lineup = function () { return DP.chat.lineup(t, lu, wi, 'Best lineup, projected'); };
@@ -153,7 +162,7 @@
           '<p class="small ' + (agg.r.gFail > 0.1 ? 'bad' : 'muted') + '">Goalie minimum: ' + U.odds(1 - agg.r.gFail) + ' chance of reaching ' + (E.RULES.goalieMinGP || 2) + ' goalie GP in ' + DP.weekName(wi) + ' (expected ' + U.fmt(agg.m.GGP, 1) + ').</p>' +
           '<h3 class="u-mts small muted">Bench (3)</h3><div class="lineup">' + lu.bench.map(slot).join('') + '</div>' +
           '<p class="u-mts">' + DP.chat.btn('lineup', '') + '</p>' +
-          (lu.F.concat(lu.D, lu.G, lu.bench).some(function (x) { return DP.oppTag(x.p, E.games(x.p, wi)); }) ? '<p class="small muted"><span class="good">▲</span>/<span class="bad">▼</span> soft or tough opponents this week compared with the player\'s usual schedule (hover for the numbers). <a href="#/schedule?tab=opp">All teams</a></p>' : '') +
+          marks(lu.F.concat(lu.D, lu.G, lu.bench), wi) +
           '<details class="u-mts"><summary>Reserves / minors (' + rest.length + ')</summary><div class="u-mts lineup">' + rest.map(function (p) { return '<div class="slot">' + ui.pos(p) + ui.plink(p) + ' ' + ui.pill(p.ct) + '<span class="gms">' + (p.projGP ? p.projGP + ' GP proj' : 'no NHL proj') + '</span></div>'; }).join('') + '</div></details>';
       }
 
@@ -269,20 +278,24 @@
     var gone = DP.mycats.on(t), given = function (c) { return gone.indexOf(E.CATS[c].k) >= 0; };   // the ones you give up aren't a weakness
     var weak = DP.weakCats(s, gone.length ? E.NC : 4).filter(function (c) { return !given(c); }).slice(0, 4), strong = DP.strongCats(s, 4);
     var cl = function (c) { return E.CATS[c].l + ' (' + U.ord(s.rank[c]) + ')'; };
-    h += '<p><b>Strengths:</b> ' + (strong.map(cl).join(', ') || 'none in the top half') + '<br><b>Weaknesses:</b> ' + (weak.map(cl).join(', ') || 'none in the bottom half') + (gone.length ? '<br><b>Giving up:</b> ' + E.CATS.map(function (_, c) { return c; }).filter(given).map(cl).join(', ') : '') + ' <span class="faint small">(projected, rank of 14)</span></p>';
+    h += '<p class="u-mb0"><b>Projected strengths:</b> ' + (strong.map(cl).join(', ') || 'none in the top half') + '<br><b>Projected weaknesses:</b> ' + (weak.map(cl).join(', ') || 'none in the bottom half') + (gone.length ? '<br><b>Giving up:</b> ' + E.CATS.map(function (_, c) { return c; }).filter(given).map(cl).join(', ') : '') + '<br><span class="faint small">The average week of the best lineup from today\'s roster, rank of ' + E.teams.length + '.</span></p>';
+    // the season so far is another list: Category Insights' All-play, where a tester found GAA last (10%) and this card's first
+    // weakness, G, at 26%. Both stand here, each with what it measures
+    var H = E.history(), low = !H.nReg ? [] : E.CATS.map(function (_, c) { return c; }).filter(function (c) { return !given(c) && H.ap[t][c] < 0.5; }).sort(function (a, b) { return H.ap[t][a] - H.ap[t][b]; }).slice(0, 4);
+    if (H.nReg) h += '<p id="t-sofar"><b>Weakest so far:</b> ' + (low.map(function (c) { return esc(E.CATS[c].l) + ' (' + U.pct(H.ap[t][c]) + ')'; }).join(', ') || 'none under half') + '<br><span class="faint small">The share of the other teams this one beat, week by week, in ' + H.nReg + ' week' + (H.nReg === 1 ? '' : 's') + ': All-play on <a href="' + U.hash('cats', null, { view: 'mine', team: t === DP.state.team ? undefined : t }) + '">Category Insights</a>.</span></p>';
     // cap / contract flags
     var flags = [];
     var ros = E.rosters[t];
     var nextYr = s.cap[1];
     if (s.space < 0) flags.push('<span class="bad">Over the cap by ' + U.m(-s.space) + ' in ' + DP.sy(0) + '.</span>');
-    flags.push(DP.sy(1) + ' commitments ' + U.m(nextYr.total) + ' of a $' + E.capY(1) + 'M cap (' + U.m(nextYr.space) + ' space before re-signings and ELCs).');
-    var acts = ros.filter(function (p) { return p.act27; });
-    if (acts.length) flags.push(acts.length + ' player' + (acts.length > 1 ? 's' : '') + ' on the ' + DP.yr(1) + ' offseason action list: ' + acts.map(function (p) { var d = DP.nextLabel ? DP.nextLabel(p) : null; return ui.plink(p) + (d && /^UFA/.test(d.t) ? ' <span class="faint small" title="No RFA rights (27 or older on June 30, or the deal ends in UFA): the Offseason Planner lists this player under the UFA auction, not the decisions">(UFA, no decision)</span>' : ''); }).join(', ') + '. <a href="#/offseason">Plan it →</a>');
-    // graduated already or projected to this season: each signs an ELC next summer (the graduated ones were left out,
-    // so this said 1 where the Offseason Planner listed 2-5. HQ usability test)
-    var grads = ros.filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; }).filter(function (x) { return x[1].status === 'graduated' || x[1].week !== null; });
-    var nDone = grads.filter(function (x) { return x[1].status === 'graduated'; }).length, elc = E.RULES.elcSalary || 1.5;
-    if (grads.length) flags.push(grads.length + ' MNR player' + (grads.length > 1 ? 's' : '') + ' ' + (nDone === grads.length ? (grads.length > 1 ? 'have' : 'has') + ' graduated' : nDone ? 'graduated (' + nDone + ') or projected to graduate this season (' + (grads.length - nDone) + ')' : 'projected to graduate this season') + ': each signs an ELC next summer at ' + U.m(elc) + ', ' + U.m(grads.length * elc) + ' total.');
+    // next season's space and the contract calls, as the Offseason Planner counts them (DP.callsIn): this card gave the space under
+    // the deals signed today ($41.0M) and the contract sheet's list (2 players) where the planner had $37.95M and 4 calls. The
+    // sheet's list against the planner's is Commissioner Checks' business (DP.sheetCalls)
+    var K = DP.callsIn(t);
+    flags.push(esc(DP.sy(1)) + ' cap space: <b>' + DP.fmM(K.list.length ? DP.auctionMoney(t).space : K.signed) + '</b>' + (K.list.length ? ' with ' + (K.left === K.list.length ? 'HQ\'s contract calls' : K.left ? 'your calls so far and HQ\'s for the rest' : 'your calls') + ': ' + K.kept + '. With only the contracts signed today it is <b>' + DP.fmM(K.signed) + '</b>' : ' with the contracts signed today') +
+      ' (' + U.m(nextYr.total) + ' of a ' + U.m(nextYr.cap, 1) + ' cap).');
+    var UP = { ufa: 'UFA', rfa: 'RFA', elcup: 'ELC up', sign: 'ELC to sign' };
+    if (K.list.length) flags.push('<b>' + K.list.length + ' contract call' + (K.list.length > 1 ? 's' : '') + '</b> next summer: ' + K.list.map(function (r) { var e = DP.contractEvent(r.p), g = r.p.ct === 'MNR' ? E.graduation(r.p) : null; return ui.plink(r.p) + ' <span class="faint">(' + (g && g.status !== 'graduated' ? 'due to graduate, ELC to sign' : UP[e && e.type] || 'RFA') + ')</span>'; }).join(', ') + '. <a href="' + U.hash('offseason', null, { team: t === DP.state.team ? '' : t }) + '">Plan ' + (K.list.length > 1 ? 'them' : 'it') + ' →</a>');
     var dead = ros.filter(function (p) { return p.gm && p.r && p.ct === 'BID' && p.surplus < -3; });
     if (dead.length) flags.push('Salary well above this season\'s market value: ' + dead.map(function (p) { return ui.plink(p) + ' (by ' + U.m(-p.surplus) + ')'; }).join(', ') + '.');
     h += '<h3>Cap & contract notes</h3><ul>' + flags.map(function (f) { return '<li class="small">' + f + '</li>'; }).join('') + '</ul>';

@@ -179,13 +179,22 @@
     }
   };
 
+  // who a team misses in week wi: the players its injury rule has out who would be in its best lineup if they were healthy, best
+  // first (by season WAR over 2 it named Chychrun only: Bedard and Pettersson, out for weeks, have little season left)
+  DP.missing = function (t, wi) {
+    var E = DP.E, ros = E.rosters[t] || [], hurt = ros.filter(function (p) { return p.inj && p.r && E.injuredOut(p, wi) && E.games(p, wi).N; }), on = {}, lu;
+    if (!hurt.length) return [];
+    lu = E.lineup(ros.map(function (p) { return hurt.indexOf(p) < 0 ? p : Object.assign({}, p, { inj: null, _ib: null, avail: p._al || p.avail }); }), wi, { injuries: true });
+    lu.F.concat(lu.D, lu.G).forEach(function (x) { on[x.p.id] = x.v; });
+    return hurt.filter(function (p) { return on[p.id] > 0; }).sort(function (a, b) { return on[b.id] - on[a.id]; });
+  };
   // the preview half of The Weekly (pages-weekly.js): every matchup of week w written up, into #pv-out inside el
   DP.weekPreview = function (el, w) {
     var E = DP.E, wi = w - 1, wk = E.weeks[wi];
     U.qs('#pv-out', el).innerHTML = '<p class="muted">Writing previews…</p>';
     setTimeout(function () {
       if (!U.qs('#pv-out', el)) return;
-      var games = E.weekGames(w), cards = [], text = ['Dynasty Puck: ' + U.wk(wk) + ' preview (' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ')', ''];
+      var games = E.weekGames(w), cards = [], gRisk = false, text = ['Dynasty Puck: ' + U.wk(wk) + ' preview (' + U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z')) + ')', ''];
       var gradsThisWeek = E.P.filter(function (p) { return p.gm && p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; }).filter(function (x) { return x[1].week === wi; });
       // what each matchup is worth (season sim: playoff odds if each side wins or loses it)
       var ST = DP.stakes && wi < E.REG_WEEKS ? DP.stakes(E.baseSim(), w) : null, stOf = {}, motw = ST && ST.games.length && ST.games[0].sw > 0.04 ? ST.games[0] : null;
@@ -206,14 +215,15 @@
         };
         var ng = function (agg) { return E.sum(agg.lu.F.concat(agg.lu.D).map(function (x) { return E.games(x.p, wi).N; })); };
         var gA = ng(A), gB = ng(B);
-        var inj = E.rosters[g[1]].concat(E.rosters[g[2]]).filter(function (p) { return p.inj && p.r && p.WAR > 2 && E.injuredOut(p, wi); });
+        var inj = [g[1], g[2]].map(function (t) { return [t, DP.missing(t, wi)]; }).filter(function (x) { return x[1].length; });
+        if (A.r.gFail > 0.12 || B.r.gFail > 0.12) gRisk = true;
         var tone = favP > 0.75 ? 'strong favorite' : favP > 0.6 ? 'favorite' : Math.abs(mc.win - mc.loss) >= 0.1 ? 'slight favorite' : 'coin flip'; // a 37/54 split (9% ties) is no coin flip
         var lines = [
           (gi + 1) + '. ' + U.teamName(g[1]) + (wk.po ? ' vs ' : ' at ') + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.odds(mc.win) + ' / ' + U.odds(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.odds(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(E.sum(E.flipProbs(pr).map(function (x) { return x.w + x.t / 2; })), 1) + '.',
           '   Edges: ' + edgeOf(1, g[1]) + '; ' + edgeOf(-1, g[2]) + '. Swing cats: ' + swing.join(', ') + '.',
-          '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + U.teamName(gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk with each team\'s best two goalies started: ' + U.teamName(g[1]) + ' ' + U.odds(A.r.gFail) + ', ' + U.teamName(g[2]) + ' ' + U.odds(B.r.gFail) + ' (Commissioner Checks shows it for the goalies actually set, which can differ).' : '')
+          '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + U.teamName(gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk with each team\'s best two goalies started: ' + U.teamName(g[1]) + ' ' + U.odds(A.r.gFail) + ', ' + U.teamName(g[2]) + ' ' + U.odds(B.r.gFail) + '.' : '')
         ];
-        if (inj.length) lines.push('   Missing: ' + inj.map(function (p) { return p.n + ' (' + U.teamName(p.gm) + ')'; }).join(', ') + '.');
+        if (inj.length) lines.push('   Out, would start if healthy: ' + inj.map(function (x) { return x[1].map(function (p) { return p.n; }).join(', ') + ' (' + U.teamName(x[0]) + ')'; }).join('; ') + '.');
         var sx = stOf[g[1] + '|' + g[2]];
         if (sx) {
           var stl = [sx.a, sx.b].filter(function (x) { return x.sw >= 0.03; }).map(function (x) { return U.teamName(x.t) + ' ' + DP.poPct(x.poW) + ' with a win, ' + DP.poPct(x.poL) + ' with a loss'; });
@@ -245,10 +255,10 @@
           watch = '<div class="u-mt card" data-fold="Who has set their best lineup, and who is leaving wins on the bench"><h2>Lineup watch <span class="muted small">' + esc(DP.lockText(wi)) + '</span></h2><div class="hint">Each team\'s lineup as set in Fantrax vs its optimal weekly lineup: expected category wins left on the table.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Set</th><th class="num">Optimal</th><th class="num">Gap</th><th class="cw-l">Swaps</th></tr></thead><tbody>' +
             rows.sort(function (x, y) { return (y.c ? y.c.eOpt - y.c.eSet : 9) - (x.c ? x.c.eOpt - x.c.eSet : 9); }).map(function (r) {
               var c = r.c, gap = c ? c.eOpt - c.eSet : null;
-              return '<tr class="' + (r.t === DP.state.team ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td>' + (c ? '<td class="num">' + U.fmt(c.eSet, 1) + '</td><td class="num">' + U.fmt(c.eOpt, 1) + '</td><td class="num ' + (gap > 0.3 ? 'bad' : gap > 0.05 ? 'warn' : 'good') + '">' + (gap > 0.05 ? U.fmt(gap, 2) : '✓') + '</td><td class="small cw-l">' + (c.start.length ? c.start.length + ' (' + c.start.slice(0, 2).map(function (x) { return esc(x.p.n); }).join(', ') + (c.start.length > 2 ? '…' : '') + ')' : '–') + '</td>' : '<td colspan="4" class="muted small">no lineup set in Fantrax</td>') + '</tr>';
+              return '<tr class="' + (r.t === DP.state.team ? 'mine' : '') + '"><td>' + U.teamChip(r.t, { link: 1 }) + '</td>' + (c ? '<td class="num">' + U.fmt(c.eSet, 2) + '</td><td class="num">' + U.fmt(c.eOpt, 2) + '</td><td class="num ' + (gap > 0.3 ? 'bad' : gap > 0.05 ? 'warn' : 'good') + '">' + (gap > 0.05 ? U.fmt(gap, 2) : '✓') + '</td><td class="small cw-l">' + (c.start.length ? c.start.length + ' (' + c.start.slice(0, 2).map(function (x) { return esc(x.p.n); }).join(', ') + (c.start.length > 2 ? '…' : '') + ')' : '–') + '</td>' : '<td colspan="4" class="muted small">no lineup set in Fantrax</td>') + '</tr>';
             }).join('') + '</tbody></table></div></div>';
         }
-        out.innerHTML = now + '<div class="grid g2 pv-g">' + cards.join('') + '</div>' + grads + watch + '<details class="u-mt"><summary>Text version</summary><textarea id="pv-text" rows="18" aria-label="The preview as text">' + esc(text.join('\n')) + '</textarea></details>';
+        out.innerHTML = now + '<div class="grid g2 pv-g">' + cards.join('') + '</div>' + (gRisk ? '<p class="small muted">Goalie-minimum risk here is with each team\'s best two goalies. For the goalies each team has set' + (lw === wi ? '' : ' for the next lock') + ': <a href="#/commish">Commissioner Checks</a>.</p>' : '') + grads + watch + '<details class="u-mt"><summary>Text version</summary><textarea id="pv-text" rows="18" aria-label="The preview as text">' + esc(text.join('\n')) + '</textarea></details>';
         U.qs('#pv-copy', el).onclick = function () { U.copy(text.join('\n'), 'Preview copied. Paste it in the league chat.'); };
       }, function () { return document.body.contains(el); });
     }, 30);

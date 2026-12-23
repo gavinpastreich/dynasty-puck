@@ -98,8 +98,8 @@ function install() {
     });
     return out;
   };
-  // each player shown with his line under the name: "Evan Bouchard EDM · 27y", with OUT / DTD beside it
-  A.pcells = () => [...document.querySelectorAll('#main .pc')].map((c) => ({ id: A.pid(c), pos: A.txt(c.querySelector('.pos')), t: A.txt(c), inj: (() => { const b = [...c.querySelectorAll('.badge, .inj')].map((x) => A.txt(x)).find((s) => /^(OUT|DTD|HOLD)$/.test(s)); return b || ''; })() })).filter((x) => x.id);
+  // each player shown with his line under the name: "Evan Bouchard EDM · 27y", with IR / OUT / DTD beside it
+  A.pcells = () => [...document.querySelectorAll('#main .pc')].map((c) => ({ id: A.pid(c), pos: A.txt(c.querySelector('.pos')), t: A.txt(c), inj: (() => { const b = [...c.querySelectorAll('.badge, .inj')].map((x) => A.txt(x)).find((s) => /^(IR|OUT|DTD|HOLD)$/.test(s)); return b || ''; })() })).filter((x) => x.id);
   A.more = () => { document.querySelectorAll('#main [data-more="all"], #main [data-more="page"]').forEach((b) => { if (b.dataset.more === 'all' || !b.parentNode.querySelector('[data-more="all"]')) b.click(); }); document.querySelectorAll('#main [data-xrows]').forEach((b) => b.click()); };
   A.tiles = () => [...document.querySelectorAll('#main .stat')].map((s) => [A.txt(s.querySelector('.l')), A.txt(s.querySelector('.v')), A.txt(s.querySelector('.d'))]);
   A.main = () => A.txt(document.getElementById('main'));
@@ -222,6 +222,9 @@ function install() {
     if ((m = s.match(/GM report card: ([A-D][+-]?) \((\d+)\w\w of 14\) · Results ([A-D][+-]?)/))) add('team', T0 + 'report card', m[1], 'text');
     one('team', T0 + 'matchup record', s, /Matchups (\d+-\d+-\d+) ·/, 'text');
     if ((m = s.match(/Cap space now (-?\$[\d.]+M)/))) add('team', T0 + 'cap space', m[1]);
+    // the contract notes and the Offseason Planner: next season's space with the calls and without them, and how many calls
+    if ((m = s.match(/20\d\d-\d\d cap space: (-?\$[\d.]+M) with (?:HQ's|your)/))) add('team', T0 + 'space for the auction', m[1]);
+    one('team', T0 + 'space next season, signed today', s, /With only the contracts signed today it is (-?\$[\d.]+M)/); one('team', T0 + 'contract calls', s, /(\d+) contract calls? next summer/);
     if ((m = s.match(/Roster: (\d+) of 23 Active \+ Bench/))) add('team', T0 + 'active and bench players', m[1]);
     if ((m = s.match(/Committed (\$\S+M) (\$\S+M).*? Space (-?\$\S+M) (-?\$\S+M)/))) { add('team', T0 + 'cap hit', m[1]); add('team', T0 + 'committed next season', m[2]); add('team', T0 + 'cap space', m[3]); add('team', T0 + 'space next season', m[4]); }
     if ((m = s.match(/On the edge|\((\S+%) title odds, win-now weight/))) if (m[1]) add('team', T0 + 'title odds', m[1]);
@@ -271,7 +274,8 @@ function install() {
     await go('mypage'); s = await text();
     one('mypage', T0 + 'live win chance', s, /(\S+%) to win the week/);
     if ((m = s.match(/you project ([\d.]+) cats, the best lineup ([\d.]*\d)/))) { add('mypage', T0 + 'lineup as set, expected cats', m[1]); add('mypage', T0 + 'best lineup, expected cats', m[2]); }
-    await go('offseason?team=' + encodeURIComponent(t)); (await page.evaluate(() => __AG.tiles())).forEach(([l, v]) => { if (/^Cap space 20/.test(l)) add('offseason', T0 + 'space for the auction', v); if (/^Most on one player/.test(l)) add('offseason', T0 + 'max auction bid', v); if (/^Open spots/.test(l) && /^\d+$/.test(v)) add('offseason', T0 + 'open spots', v); });
+    await go('offseason?team=' + encodeURIComponent(t)); (await page.evaluate(() => __AG.tiles())).forEach(([l, v]) => { if (/^Cap space 20/.test(l)) add('offseason', T0 + 'space for the auction', v); if (/^Most on one player/.test(l)) add('offseason', T0 + 'max auction bid', v); if (/^Open spots/.test(l) && /^\d+$/.test(v)) add('offseason', T0 + 'open spots', v); }); s = await text();
+    one('offseason', T0 + 'space next season, signed today', s, /With only the contracts signed today it is (-?\$[\d.]+M)/); one('offseason', T0 + 'contract calls', s, /\d+ of (\d+) decided/);
     await go('trade?t=' + encodeURIComponent(t)); (await page.evaluate(() => { const o = []; document.querySelectorAll('#main select').forEach((x) => { if ([...x.options].some((q) => /· value/.test(q.textContent))) o.push([...x.options].map((q) => [q.value, q.textContent])); }); return o[0] || []; })).forEach(([v, x]) => {
       let q = x.match(re('^(20\\d\\d R\\d)(?: \\(TEAM\\))? · ~#(\\d+) · value (-?[\\d.]+)')); if (q) { const k = 'pick ' + q[1] + ' of ' + (q[2] ? NAME[q[2]] : t); add('trade', k + ' | owner', t, 'text'); add('trade', k + ' | slot', q[3]); add('trade', k + ' | value', q[4]); return; }
       const id = (v.match(/\*[a-z0-9]+\*/) || [])[0]; q = x.match(/ · ([A-Z/]+) · (\w+) (\$[\d.]+M) · value (-?[\d.]+)/); if (!id || !q) return;
@@ -331,7 +335,7 @@ function install() {
   });
   // on how many pages each of these is read: fewer means a page dropped it or was rebuilt so that its reader here is blind
   // (update the reader, or the number when a page no longer shows it). In season only: some facts need weeks to play
-  const MUST = { record: 8, place: 5, 'playoff odds': 8, 'title odds': 7, 'cap space': 8, 'cap hit': 4, 'space next season': 2, 'team dynasty value': 3, 'win chance, both best lineups': 5, 'expected cats, both best lineups': 4, 'best lineup, expected cats': 5, opponent: 4, 'dynasty value': 12, WAR: 11, contract: 9, salary: 11, owner: 16, position: 23, age: 25, 'NHL team': 24, 'injury tag': 24, 'career GP': 6, 'projected GP': 6, value: 2, slot: 2, 'G record': 2, 'G rank so far': 3, 'report card': 3 };
+  const MUST = { record: 8, place: 5, 'playoff odds': 8, 'title odds': 7, 'cap space': 8, 'cap hit': 4, 'space next season': 2, 'space for the auction': 2, 'space next season, signed today': 2, 'contract calls': 2, 'team dynasty value': 3, 'win chance, both best lineups': 5, 'expected cats, both best lineups': 4, 'best lineup, expected cats': 5, opponent: 4, 'dynasty value': 12, WAR: 11, contract: 9, salary: 11, owner: 16, position: 23, age: 25, 'NHL team': 24, 'injury tag': 24, 'career GP': 6, 'projected GP': 6, value: 2, slot: 2, 'G record': 2, 'G rank so far': 3, 'report card': 3 };
   if (L.lock) { const on = {}; Object.keys(FACTS).forEach((k) => { const f = k.replace(/^.*\| /, ''); if (MUST[f]) FACTS[k].forEach((x) => { (on[f] = on[f] || new Set()).add(x.page); }); }); Object.keys(MUST).forEach((f) => { const n = on[f] ? on[f].size : 0; if (n < MUST[f]) stuck.push('"' + f + '" was read on ' + n + ' pages, not ' + MUST[f] + ': ' + [...(on[f] || [])].join(', ')); }); }
   const show = (F) => { const by = {}; F.forEach((f) => { (by[f.s] = by[f.s] || new Set()).add(f.page); }); return Object.keys(by).map((s) => s + ' (' + [...by[s]].join(', ') + ')').join('  vs  '); };
   const group = (list, max) => { const by = {}; list.forEach(([k, F]) => { const f = k.replace(/^.*\| /, ''); (by[f] = by[f] || []).push([k, F]); }); Object.keys(by).forEach((f) => { console.log('  ' + f + ': ' + by[f].length); by[f].slice(0, max).forEach(([k, F]) => console.log('     ' + nice(k) + ': ' + show(F))); }); };

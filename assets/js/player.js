@@ -60,7 +60,7 @@
   // the injury report's line for a player ('' when not on it)
   DP.injLine = function (p) {
     if (!p.inj) return '';
-    var st = p.inj[4] ? 'Contract holdout' : /^(OUT|DTD|day.to.day)$/i.test(p.inj[0]) ? '' : p.inj[0];   // the badge says OUT or DTD already
+    var st = p.inj[4] ? 'Contract holdout' : /^(IR|OUT|DTD|day.to.day)$/i.test(p.inj[0]) ? '' : p.inj[0];   // the badge says IR, OUT or DTD already
     return '<div class="u-mts small pinj">' + ui.injBadge(p) + ' ' + esc([st && p.inj[1] ? st + ' (' + p.inj[1] + ')' : st || p.inj[1], p.inj[2]].filter(Boolean).join(' · ')) + ' <span class="faint">Daily Faceoff, ' + esc(U.date(new Date(p.inj[3] + 'T12:00:00Z'))) + '</span></div>';
   };
   // place in dynasty value among every player on the site, free agents included, and among the same position (as p.slot).

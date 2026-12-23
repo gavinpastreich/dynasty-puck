@@ -196,12 +196,15 @@ if (lw !== null) (function () {
     const ros = E.rosters[t], c = DP.lineupChk(t, lw), op = E.opponent(t, lw); if (!c) return;
     const off = {}; ros.forEach((p) => { if (!on(p)) off[p.id] = 1; });
     const oa = op && E.setLineupIds(op), B = op && E.teamWeek(E.rosters[op], lw, oa ? { only: oa, injuries: true } : { injuries: true }), exp = (A) => E.sum(E.matchupProbs(A, B).map((x) => x.w + x.t / 2)); if (!B) return;
-    const best = E.teamWeek(ros, lw, { injuries: true }), stay = E.teamWeek(ros, lw, { injuries: true, exclude: off }), nUp = best.lu.F.concat(best.lu.D, best.lu.G).filter((x) => !on(x.p)).length;
+    // the lineup as set is one to choose from as well: where it gets more than one the weekly values pick, it stays
+    const asSet = E.teamWeek(ros, lw, { only: E.setLineupIds(t), injuries: true }), more = (A) => (exp(asSet) > exp(A) ? asSet : A);
+    const best = E.teamWeek(ros, lw, { injuries: true }), stay = more(E.teamWeek(ros, lw, { injuries: true, exclude: off })), nUp = best.lu.F.concat(best.lu.D, best.lu.G).filter((x) => !on(x.p)).length;
     const over = nUp && ros.filter(on).length + nUp > full, small = over && exp(best) - exp(stay) < wash;
     n++; if (small) few++;
     ok(E.rosters[t] === ros, `${t}: the lineup check leaves the roster as it was`);
-    ok(starters(c.opt) === starters(small ? stay : best) && near(c.eOpt, exp(small ? stay : best)), `${t}: call-ups worth ${over ? (exp(best) - exp(stay)).toFixed(3) : 'nothing to weigh'}: ${small ? 'left out' : 'made'}`);
-    ok(!c.room === !(over && !small) && (!c.room || c.room.over === ros.filter(on).length + nUp - full), `${t}: ${over && !small ? 'says who has to go' : 'nobody has to go'}`);
+    const pick = more(small ? stay : best);
+    ok(starters(c.opt) === starters(pick) && near(c.eOpt, exp(pick)), `${t}: call-ups worth ${over ? (exp(best) - exp(stay)).toFixed(3) : 'nothing to weigh'}: ${small ? 'left out' : 'made'}`);
+    if (pick === best) ok(!c.room === !(over && !small) && (!c.room || c.room.over === ros.filter(on).length + nUp - full), `${t}: ${over && !small ? 'says who has to go' : 'nobody has to go'}`);
     ok(!small || (!c.gradRisk.length && !c.irCap && c.start.every((x) => on(x.p))), `${t}: nobody to call up, so no graduation or cap warning`);
     const X = DP.scoutData(t, lw); if (!X) return;
     const up = X.T.tuned.lu.F.concat(X.T.tuned.lu.D, X.T.tuned.lu.G).filter((x) => !on(x.p)).length;
@@ -1518,7 +1521,7 @@ if (E.actual() && !E.actual().odd) {
     const free0 = E.teamWeek(ros, wiR, { injuries: true }), upN = free0.lu.F.concat(free0.lu.D, free0.lu.G).filter((x) => no[x.p.id]).length;
     if (nAR + upN > lim) {
       const oa = chk.opp && E.setLineupIds(chk.opp), O = chk.opp && E.teamWeek(E.rosters[chk.opp], wiR, oa ? { only: oa, injuries: true } : { injuries: true });
-      const ex = (A) => (O ? E.sum(E.matchupProbs(A, O).map((x) => x.w + x.t / 2)) : null), stay = E.teamWeek(ros, wiR, { injuries: true, exclude: no });
+      const ex = (A) => (O ? E.sum(E.matchupProbs(A, O).map((x) => x.w + x.t / 2)) : null), stay0 = E.teamWeek(ros, wiR, { injuries: true, exclude: no }), set0 = E.teamWeek(ros, wiR, { only: E.setLineupIds(t), injuries: true }), stay = ex(set0) > ex(stay0) ? set0 : stay0;
       const win = ex(free0) - ex(stay) >= E.WASH; if (O) ok(near(chk.eOpt, win ? ex(free0) : ex(stay), 1e-9) && (up > 0) === win, t + ': call-ups past the limit only when they beat staying put by more than a wash');
     }
   });
@@ -1564,7 +1567,18 @@ if (E.actual() && !E.actual().odd) {
       const ids = {}; c.opt.lu.F.concat(c.opt.lu.D, c.opt.lu.G).forEach((x) => { ids[x.p.id] = 1; });
       const a = E.catVec(E.teamWeek(E.rosters[t], wl, { only: ids, injuries: true })), b = E.catVec(c.opt);
       ok(a.mu.every((m, k) => (m === null ? b.mu[k] === null : near(m, b.mu[k], 1e-9) && near(a.va[k], b.va[k], 1e-9))) && near(a.gFail, b.gFail, 1e-12), `${t}: before the lock the suggested lineup, set as is, scores the same as the suggestion`);
-      ok(c.eOpt >= c.eSet - 0.05, `${t}: the suggestion is not worse than the lineup as set (${c.eOpt.toFixed(2)} vs ${c.eSet.toFixed(2)})`);
+      ok(c.eOpt >= c.eSet - 1e-9 && (!c.room || c.room.eStay >= c.eSet - 1e-9), `${t}: neither the best lineup nor the best one without call-ups is worse than the lineup as set (${c.eOpt.toFixed(3)}, ${c.room ? c.room.eStay.toFixed(3) : '-'} vs ${c.eSet.toFixed(3)})`);
+      // the same with the lineup that beats this opponent set: the weekly values alone would pick another one
+      const X = DP.scoutData(t, wl), ros = E.rosters[t], was = ros.map((p) => p.fs); if (!X) return;
+      const T = X.T.tuned.lu, on = {}; T.F.concat(T.D, T.G).forEach((x) => { on[x.p.id] = 1; });
+      ros.forEach((p) => { p.fs = on[p.id] ? 'A' : p.fs === 'A' ? 'R' : p.fs; });
+      const c2 = E.lineupCheck(t, wl); ros.forEach((p, i) => { p.fs = was[i]; });
+      ok(c2.eOpt >= c2.eSet - 1e-9 && (c2.eOpt > c2.eSet + 1e-9 || !c2.start.length) && c2.opt.lu.bench.length === Math.min(L.bench, ros.filter((p, i) => p.r && (was[i] === 'A' || was[i] === 'R') && !on[p.id]).length), `${t}: with the lineup that beats this opponent set, the best one is no worse (${c2.eOpt.toFixed(3)} vs ${c2.eSet.toFixed(3)})`);
+      // three healthy starters fewer and everybody else injured: the injured starters keep their places
+      const starters = ros.filter((p) => p.fs === 'A' && p.r), hurt = ros.filter((p) => p.r && starters.indexOf(p) < 0).concat(starters.slice(0, 3)), inj = hurt.map((p) => p.inj);
+      hurt.forEach((p) => { p.inj = ['OUT', '', 'Out', '', false]; });
+      const c3 = E.lineupCheck(t, wl); hurt.forEach((p, i) => { p.inj = inj[i]; });
+      const l3 = c3.opt.lu, all3 = l3.F.concat(l3.D, l3.G); ok(c3.eOpt >= c3.eSet - 1e-9 && all3.every((x) => !E.injuredOut(x.p, wl) || x.p.fs === 'A'), `${t}: no healthy player for a place: an injured one keeps his, nobody injured is put in (${all3.length} starters, ${c3.eOpt.toFixed(3)} vs ${c3.eSet.toFixed(3)})`);
     });
     // the second team's side of a matchup is its own (the goalie minimum can make both lose)
     DP.meta.h2h.filter((g) => g[0] === wl + 1).forEach((g) => {
