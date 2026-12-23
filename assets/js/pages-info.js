@@ -223,6 +223,7 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates. The older ones: pages-about.js
   DP.NEWS = [
+    ['2026-12-23', 'Type a trade', 'Write a deal in the search box the way you would in the chat: "Makar for Quinn Hughes", "Leonard and a 2027 1st for Makar", "$2M cap for ...". Enter opens it in the Trade Machine with both sides filled in. "Makar vs Hutson" compares two players, "Gators vs Bullies" two teams.', 'trade'],
     ['2026-12-23', 'What became of it', 'Every trade in Trade History now says where its pieces went next: traded on when, to whom and for what, or dropped. Follow the links to walk through a chain of deals.', 'history'],
     ['2026-12-23', 'Ask the search box', 'Type a question and it answers on the spot: "when do lineups lock", "who do I play next week", "cap space Gators", "who has Makar", "is Hughes hurt", "my playoff odds". Enter opens the page behind the answer. With nothing typed it shows a few examples.', 'home'],
     ['2026-12-23', 'The new version in five lines', 'For everybody who knew the site before: the shorter menu, what comes first on the Dashboard, what a tap on a player does, the buttons above the tables, and the search. With a list of every page that has another name or place. The search box knows the old names too.', 'tour?at=tour-went'],

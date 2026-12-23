@@ -727,7 +727,10 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
   the wire; the app itself is 215 KB). The app fetches it 100 ms after the first page, then `more`. Every route but `home` needs `rest`
   (`partsOf` in app.js); opened on a link to another page, a few lines in the page's head (`early` in bundle_site.py) ask for it along with the app.
   The Dashboard itself waits for it when the season is over, with deals kept, or when a week has ended since the last visit (`homeRest`).
-  What is needed outside pages (a player's card, the quick view) waits with `DP.waitParts(['rest'], fn)`. A new page's file goes between
+  What is needed outside pages (a player's card, the quick view) waits with `DP.waitParts(['rest'], fn)`: it says so after 0.4 s, only the
+  last tap counts and only while its page is open. When the file can't be had, the Dashboard and the quick view open without what needed it,
+  the next tap asks for it again, and other pages say so with Try again. A page waits for all its parts at once (`fetchPart`), and nothing
+  draws it before that (`waits`: newer rosters did, and a link's `at=` was lost). A part asked for twice runs once (`dpRan` in bundle_site.py). A new page's file goes between
   those two comments; what the Dashboard, the top bar or the search needs goes above them. So the big files were cut in two: pages-overview.js
   (Dashboard) and pages-team.js (Team Hub), player.js (a player in short) and player-page.js, pages-season.js (the math) and pages-deadline.js,
   pages-playoffs.js, pages-commish.js. Test: `node tools/test/firstpage_check.js` compares 21 Dashboards on nine days with the whole site's,
@@ -3594,6 +3597,14 @@ trade in which the team that got the piece gives it up, or its drop before that 
 nightly log starts). A pick that has been used goes on as the player taken with it. Only the next step is told; the link opens that
 trade, which tells the one after. Nothing is added up: a piece that went out in a package has no value of its own. Test:
 `tools/test/tradenext_check.js`.
+
+## Deals typed in the search box (2026-12-23, staging)
+
+`chat(q)` in jump.js reads "A for B", "A vs B" (or "A or B") and "trade with TEAM". A side is cut at "and", "plus", "with", "+", "," and
+"&"; each piece is a player by name (exact words only, no guessing at slips), a pick ("a 1st", "2028 R2", "Gators 2027 2nd": the team's own
+pick first, then the earliest) or cap space ("$2M"). Every piece of a side must be held by one and the same team; deals with your own team come
+first, three at most (three players called Hughes give three deals). A side of picks or cap alone can only be yours unless a team is named.
+Tests: `tools/test/answers_check.js`.
 
 ## The search box answers questions (2026-12-23, staging)
 
