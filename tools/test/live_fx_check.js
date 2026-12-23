@@ -17,10 +17,11 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   const fantrax = [], errs = [];
   await ctx.route('https://www.fantrax.com/**', (r) => { fantrax.push(r.request().url()); r.abort(); });
   await ctx.route('https://api.github.com/**', (r) => r.abort());
-  let fx = null, delay = 0; // what the fx.json address answers (null = 404), and after how long
+  let fx = null, delay = 0, fail = false; // what the fx.json address answers (null = 404), and after how long
   await ctx.route('https://raw.githubusercontent.com/**', async (r) => {
     const u = r.request().url();
     if (delay && /\/fx\.json(\?|$)/.test(u)) await new Promise((res) => setTimeout(res, delay));
+    if (fail && /\/fx\.json(\?|$)/.test(u)) return r.abort();
     if (/\/fx\.json(\?|$)/.test(u)) return fx ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(fx) }) : r.fulfill({ status: 404, body: '404: Not Found' });
     return r.fulfill({ status: 404, body: '404: Not Found' });
   });
@@ -89,6 +90,18 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   const panel = await page.evaluate(() => { document.querySelector('#livebtn').click(); return (document.querySelector('.modal') || document.body).innerText; });
   ok(/as Fantrax had them at/.test(panel) && /1 change since the nightly update/.test(panel), 'the panel says when Fantrax had them and lists the change');
 
+  // "Check again" on the same visit: the players carry the new rosters by now, and the panel still lists what changed
+  const again = async (go) => {
+    await page.evaluate(() => { if (!document.querySelector('.modal-bg.open')) document.querySelector('#livebtn').click(); }); await page.waitForTimeout(150); if (go) await go(); await page.evaluate(() => document.querySelector('.modal-bg.open [data-live="sync"]').click());
+    await page.waitForFunction(() => DP.live.state !== 'loading', null, { timeout: 15000 }); await page.waitForTimeout(300);
+    return page.evaluate(() => { document.querySelector('#livebtn').click(); return DP.live.state + ' ' + DP.live.changes.length + ' ' + document.querySelector('.modal').innerText; });
+  };
+  let p2 = await again();
+  ok(/^ok 1 /.test(p2) && /1 change since the nightly update/.test(p2), `"Check again" keeps the list of changes (${p2.slice(0, 300)})`);
+  fail = true; p2 = await again(); fail = false;
+  ok(/^ok 1 /.test(p2), `... and one that gets no answer leaves what was read before (${p2.slice(0, 200)})`);
+  await shut();
+
   // 4b. standings the job carried over from an earlier read (standingsAt): used only when newer than the nightly build's
   await shut();
   const stand = tids.map((t, i) => ({ teamId: t, teamName: '', rank: i + 1, points: '99-1-0', gamesBack: 0, winPercentage: 0.99 }));
@@ -125,6 +138,12 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   await page.waitForFunction(() => window.DP && DP.live && DP.live.state === 'nightly', null, { timeout: 15000 }); await page.waitForTimeout(300);
   const dp = await page.evaluate(() => (document.querySelector('#fx-live') || {}).innerText || '');
   ok(/as Fantrax had them at/.test(dp) && !/Checking/.test(dp), `the Data page panel follows the sync (${dp.slice(0, 80)})`);
+
+  // "Only use the nightly update" while the file is on its way: it isn't used when it comes
+  delay = 1200; fx = { at: new Date().toISOString(), period: base.period, rosters: moved, standings: null };
+  await page.goto(BASE + '?v=' + (++visit) + '#/home'); await page.waitForFunction(() => window.DP && DP.live && DP.live.state === 'loading', null, { timeout: 15000 });
+  await page.evaluate(() => { document.querySelector('#livebtn').click(); document.querySelector('[data-live="toggle"]').click(); }); await page.waitForTimeout(2200);
+  const off = await page.evaluate(() => { DP.U.store.set('liveOff', false); return DP.live.state + ' ' + DP.live.changes.length; }); ok(off === 'off 0', 'switched off while it was loading: stays off (' + off + ')');
 
   ok(!fantrax.length, `the page never called Fantrax (${fantrax.slice(0, 3).join(', ')})`);
   ok(!errs.length, `no page errors (${errs.join(' | ')})`);
