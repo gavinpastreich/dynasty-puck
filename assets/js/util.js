@@ -214,6 +214,9 @@
     var d = new Date(String(DP.meta.built).slice(0, 16) + ':00Z');
     return isNaN(d) ? String(DP.meta.built).replace('T', ' ') : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   };
+  // hours since the last refresh (over 30: a night was missed, or this is an old saved copy)
+  U.buildLag = function () { var b = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); return isNaN(b) ? 0 : Math.max(0, (DP.E.now() - b) / 36e5); };
+  U.buildOld = function () { return U.buildLag() > 30; };
   // the Fantrax part of the data: the last time Fantrax answered the nightly build (raw/<season>/fantrax/snapshot.json).
   // Since Dec 16, 2026 Fantrax's API needs a key; without one the build keeps that snapshot while everything else
   // (NHL stats, games, projections) stays current, so the two dates can drift apart

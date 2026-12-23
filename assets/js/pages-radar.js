@@ -139,14 +139,14 @@
       var rows = V.rows, n7 = wire(rows).filter(function (g) { return R && g.it.d >= R.dates[R.ref[1]]; }).length;
       var okSrc = R ? R.sources.filter(function (s) { return s.ok; }).length : 0;
       var h = '<div class="page-head"><h1>' + ui.icon('radar') + 'Prospect Radar</h1><p class="sub">' + rows.length + ' prospects on one scale: rostered MNR players, unowned players 22 or under, and ' + DP.yr(0) + ' NHL draft picks Fantrax hasn\'t added yet. ' +
-        'Re-scored every night from this season\'s games in every league; headlines from NHL.com and ' + (R ? R.sources.length - 1 : 'public') + ' public feeds.' +
+        'Re-scored every night from this season\'s games in every league; headlines from NHL.com and ' + (R ? R.sources.length - 1 + ' ' : '') + 'public feeds.' +
         (R ? ' History: ' + esc(day(R.dates[0])) + ' to ' + esc(day(R.dates[V.n - 1])) + ', every night scored with today\'s model' + ((R.breaks || []).length ? ' (projection updates in the data build are booked to the model, as on Market Movers)' : '') + '.' : '') + '</p></div>';
-      if (!R) h += '<div class="callout warn">The nightly history and headlines (data/radar.js) haven\'t been built yet, so trends and news are empty. Rankings below come straight from the model.</div>';
+      if (!R) h += '<div class="callout warn">The nightly history and headlines (data/radar.js) didn\'t load, so trends and news are empty. Rankings below come straight from the model.</div>';
       else if (R.stale) h += '<div class="callout warn">The prospect model changed since the history was built, so older ranks are not fully comparable until it is rebuilt.</div>';
       h += '<div class="stats">' + DP.statTile('Prospects tracked', String(rows.length), rows.filter(function (r) { return r.x.owned; }).length + ' rostered · ' + rows.filter(function (r) { return !r.x.owned; }).length + ' unowned') +
-        DP.statTile('In the NHL right now', String(rows.filter(function (r) { return r.nhlNow; }).length), 'played an NHL game in the last 14 days') +
-        DP.statTile('Moved 10+ spots this week', String(rows.filter(function (r) { return r.d['7'] && Math.abs(r.d['7'].dr) >= 10 && r.rank <= 200; }).length), 'inside the top 200') +
-        DP.statTile('Headlines this week', String(n7), R ? okSrc + ' of ' + R.sources.length + ' sources read' : 'not built yet') + '</div>';
+        DP.statTile('In the NHL right now', R ? String(rows.filter(function (r) { return r.nhlNow; }).length) : '–', 'played an NHL game in the last 14 days') +
+        DP.statTile('Moved 10+ spots this week', R ? String(rows.filter(function (r) { return r.d['7'] && Math.abs(r.d['7'].dr) >= 10 && r.rank <= 200; }).length) : '–', 'inside the top 200') +
+        DP.statTile('Headlines this week', R ? String(n7) : '–', R ? okSrc + ' of ' + R.sources.length + ' sources read' : 'not built yet') + '</div>';
       h += '<div class="tabs" role="tablist">' + [['stock', 'Stock watch'], ['rank', 'Rankings'], ['news', 'News wire'], ['watch', 'Watchlist' + (DP.watch && Object.keys(DP.watch.all()).length ? ' (' + Object.keys(DP.watch.all()).length + ')' : '')]].map(function (t) { return '<button role="tab" aria-selected="' + (t[0] === tab) + '" class="' + (t[0] === tab ? 'on' : '') + '" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="rd-body"></div>';
       el.innerHTML = h;
       U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('radar', null, { tab: b.dataset.tab, scope: scope, w: q.w }); }); });

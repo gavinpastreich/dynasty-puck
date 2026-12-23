@@ -33,7 +33,7 @@
     var hurt = function (p) { return p.inj && /OUT|IR|Injured/i.test(p.inj[0]) && !p.inj[4]; };
     var rows = ros.filter(function (p) { return p.fs === 'IR'; }).map(function (p) {
       var add = E.offCap(p) === 'IR' ? p.sal26 || 0 : 0;
-      var st = !p.inj ? 'healthy' : /DTD|day-to-day|GTD|game-time/i.test(p.inj[0] + ' ' + p.inj[2]) ? 'soon' : 'out';
+      var st = !p.inj ? (asOf ? 'healthy' : 'none') : /DTD|day-to-day|GTD|game-time/i.test(p.inj[0] + ' ' + p.inj[2]) ? 'soon' : 'out';   // 'none': the injury list itself is missing
       return { p: p, add: add, after: space - add, st: st, g: wi !== null ? E.games(p, wi).N || 0 : null };
     }).sort(function (a, b) { return (a.st === 'healthy' ? 0 : a.st === 'soon' ? 1 : 2) - (b.st === 'healthy' ? 0 : b.st === 'soon' ? 1 : 2) || b.p.WAR - a.p.WAR; });
     // ways to make room: an injured player still on the active roster can go to IR (frees his salary and a spot);
@@ -50,6 +50,7 @@
   function statusText(r, asOf) {
     var p = r.p;
     if (r.st === 'healthy') return '<span class="badge warn">not on the injury report</span> <span class="small muted">' + (asOf ? 'Daily Faceoff, ' + esc(U.date(new Date(asOf + 'T12:00:00Z'))) : '') + ': may be healthy</span>';
+    if (r.st === 'none') return '<span class="small muted">the injury list didn\'t load</span>';
     var ret = p.inj[2] ? ' · ' + esc(p.inj[2]) : '';
     return '<span class="badge ' + (r.st === 'soon' ? 'warn' : 'bad') + '">' + esc(p.inj[0]) + '</span> <span class="small muted">' + esc(p.inj[1] || '') + ret + ' · listed ' + esc(U.date(new Date(p.inj[3] + 'T12:00:00Z'))) + '</span>';
   }
@@ -78,7 +79,7 @@
   // the dashboard's to-do list: IR players who look healthy, and whether bringing them back fits
   DP.irTodo = function (team) {
     var X = DP.irCheck(team);
-    return X.rows.filter(function (r) { return r.st !== 'out'; }).map(function (r) {
+    return X.rows.filter(function (r) { return r.st !== 'out' && r.st !== 'none'; }).map(function (r) {
       return [r.after < 0 ? 'bad' : 'warn', '🩹', esc(r.p.n) + (r.st === 'healthy' ? ' is in an IR slot but not on the injury report' : ' is day-to-day in an IR slot') + ': activating him adds ' + U.m(r.add) + ' (space ' + U.m(r.after) + (r.after < 0 ? ', over the cap' : '') + ')', '#/team/' + encodeURIComponent(team)];
     });
   };
@@ -626,7 +627,7 @@
         DP.statTile('Over the cap', String(X.teams.filter(function (r) { return r.space < 0; }).length), stale ? 'teams on Fantrax, ' + fxDay : 'teams right now') +
         DP.statTile('Roster over ' + X.lim, String(X.teams.filter(function (r) { return r.ar > X.lim; }).length), 'Active + Bench') +
         DP.statTile('Goalie minimum misses', String(X.gmiss.length), 'this season (' + X.minGP + ' GP a week)') +
-        DP.statTile('IR, not on injury list', String(X.irHealthy.length), X.asOf ? 'Daily Faceoff ' + U.date(new Date(X.asOf + 'T12:00:00Z')) : 'injury list') +
+        DP.statTile('IR, not on injury list', X.asOf ? String(X.irHealthy.length) : '–', X.asOf ? 'Daily Faceoff ' + U.date(new Date(X.asOf + 'T12:00:00Z')) : 'injury list') +
         DP.statTile('Graduated MNR', String(X.grads.length), 'stay at $0 this season') +
         DP.statTile('Trades after deadline', String(X.late.length), E.deadlineText() || 'no deadline set') + '</div>';
       if (stale) h += '<div class="callout warn"><b>To do: the Fantrax API key.</b> The cap and roster checks here use Fantrax\'s rosters from ' + esc(U.fxText()) + ', the last time Fantrax answered: ' + (flags ? '' : 'no team was over the cap or the roster limit then, but ') + 'moves since then aren\'t checked. Fantrax\'s league API has needed a key since Dec 16: save it as the GitHub secret <code>FANTRAX_API_KEY</code> (steps in <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/COMMISSIONER.md" target="_blank" rel="noopener">docs/COMMISSIONER.md</a>) and the next refresh brings everything up to date.</div>';
@@ -636,7 +637,7 @@
       h += '<div class="card"><h2>Goalie minimum misses</h2><div class="hint">Weeks a team\'s locked lineup had fewer than ' + X.minGP + ' goalie games, which loses ' + esc(E.gMinLabel()) + ' (' + esc(E.gMinWhy()) + ').</div>' +
         (X.gmiss.length ? '<ul class="list-plain">' + X.gmiss.map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right small muted">week ' + x.n + ' · ' + x.g + ' goalie GP · <a href="' + U.hash('live', null, { w: x.n }) + '">box score</a></span></li>'; }).join('') + '</ul>' : '<p class="small muted">None this season.</p>') + '</div>';
       h += '<div class="card"><h2>In an IR slot, not on the injury list</h2><div class="hint">IR slots take a player\'s salary off this season\'s cap. These players aren\'t on Daily Faceoff\'s injury lists' + (X.asOf ? ' (' + esc(U.date(new Date(X.asOf + 'T12:00:00Z'))) + ')' : '') + ': healthy, or the list hasn\'t caught up.</div>' +
-        (X.irHealthy.length ? '<ul class="list-plain">' + X.irHealthy.map(function (x) { return '<li>' + ui.pcell(x.p, { pos: 1 }) + '<span class="u-right small muted">' + U.teamLabel(x.t) + ' · ' + U.m(x.p.sal26) + ' off the cap</span></li>'; }).join('') + '</ul>' : '<p class="small muted">Every IR slot holds a player on the injury list.</p>') + '</div>';
+        (!X.asOf ? '<p class="small muted">The injury list didn\'t load, so this can\'t be checked.</p>' : X.irHealthy.length ? '<ul class="list-plain">' + X.irHealthy.map(function (x) { return '<li>' + ui.pcell(x.p, { pos: 1 }) + '<span class="u-right small muted">' + U.teamLabel(x.t) + ' · ' + U.m(x.p.sal26) + ' off the cap</span></li>'; }).join('') + '</ul>' : '<p class="small muted">Every IR slot holds a player on the injury list.</p>') + '</div>';
       h += '<div class="card"><h2>MNR players past the graduation line</h2><div class="hint">' + esc(E.RULES.gradNote || '') + '</div>' +
         (X.grads.length ? '<ul class="list-plain">' + X.grads.map(function (x) { return '<li>' + ui.pcell(x.p, { pos: 1 }) + '<span class="u-right small muted">' + U.teamLabel(x.t) + ' · ' + x.p.cgp + '/' + x.p.gradThr + ' GP · ' + esc((DP.SLOT_NAME || {})[x.p.fs] || x.p.fs || '') + '</span></li>'; }).join('') + '</ul>' : '<p class="small muted">None yet.</p>') + '</div>';
       h += '<div class="card"><h2>Next lock: lineups</h2><div class="hint">' + (X.wi !== null ? esc(DP.lockText(X.wi)) + '. Teams with no Fantrax lineup, injured or idle starters, or a real risk of missing the goalie minimum.' : 'No locks left.') + '</div>' +

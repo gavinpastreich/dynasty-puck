@@ -74,7 +74,7 @@
       add(41, 'toir', 'warn', 'cross', names(X.toIR.map(function (o) { return o.p; }), 3, inj) + ' could go to an IR slot: that frees ' + pl(X.toIR.length, 'roster spot') + (free > 0.0005 ? ' and ' + U.m(free) + ' of cap' : '') + '.', hub('week'), 'tj-ir');
     }
     X.rows.forEach(function (r) {
-      if (r.st === 'out' || over) return;
+      if (r.st === 'out' || r.st === 'none' || over) return;
       // a day-to-day player the lineup line already says to start needs no second line
       if (r.st === 'soon' && chk && chk.eOpt - chk.eSet >= SWAP_MIN && chk.start.some(function (x) { return x.p === r.p; })) return;
       var cost = r.after < -0.0005 ? 'activating needs ' + U.m(-r.after) + ' more cap room' + (X.full ? ' and a roster spot' : '') : 'activating uses ' + U.m(r.add) + ' of cap (' + U.m(r.after) + ' left)' + (X.full ? ' and needs a roster spot' : '');
