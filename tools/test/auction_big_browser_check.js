@@ -117,6 +117,20 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
   await act(cm, { type: 'chat', text: 'Ten more minutes, then a break', note: 1 }); await go(a, 'auction-board', '.aur-ann'); const old = () => a.evaluate(() => { DP.AU.log.forEach((e) => { if (e.k === 'note') e.at -= 11 * 60000; }); DP.AU.redraw(); });
   await old(); ok(await until(a, () => !document.querySelector('.aur-ann')), 'on the Board an announcement goes away after ten minutes'); await go(a, 'auction-room', '.aur-ann'); ok(true, '...and stays in the room until it\'s read');
 
+  // ---- what a screen reader is told: bids while few players are up, and a clock about to run out (nothing of it on the screen)
+  await b.evaluate(() => { window.__said = []; const x = document.querySelector('#say'); new MutationObserver(() => { if (x.textContent) window.__said.push(x.textContent); }).observe(x, { childList: true, characterData: true, subtree: true }); });
+  await go(b, 'auction-room', '#aur-bar'); await act(cm, { type: 'cm.resume' });
+  const sl = await b.evaluate((x) => { const L = DP.AU.v.lots.filter((l) => l.by !== x[0] && l.by !== x[1])[0]; return L ? { id: L.id, pid: L.pid, bid: L.bid, n: DP.AU.v.lots.length } : null; }, [B, C]);
+  const said = (re, ms) => until(b, (r) => window.__said.some((x) => new RegExp(r).test(x)), re, ms || 6000), nm = (pid) => b.evaluate((p) => DP.AU.pool[p].n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), pid);
+  await act(cm, { type: 'cm.bid', team: C, lot: sl.id, amt: sl.bid + 20 });
+  ok(await said('^' + await nm(sl.pid) + ': \\$[\\d.]+M, '), 'a screen reader hears a new bid while three players are up');
+  await act(cm, { type: 'cm.clock', lot: sl.id, secs: 12 });
+  ok(await said('^Ten seconds left on ' + await nm(sl.pid) + ': \\$[\\d.]+M, .+ leads$'), 'and that ten seconds are left');
+  await act(cm, { type: 'cm.clock', lot: sl.id, secs: 62 });
+  ok(await said('^One minute left on ' + await nm(sl.pid)), 'and that a minute is left');
+  await act(cm, { type: 'cm.clock', lot: sl.id, secs: 600 });
+  ok(await b.evaluate(() => { const r = document.querySelector('#say').getBoundingClientRect(), t = document.querySelector('#toast'); return r.width <= 1 && r.height <= 1 && !t.hasAttribute('role') && (t.style.display === 'none' || !/seconds left/.test(t.textContent)); }), 'without a word of it on the screen: ' + JSON.stringify(await b.evaluate(() => window.__said)));
+
   ok(!errs.length, 'no errors in any browser' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await browser.close(); proc.kill();
   console.log(`\nauction_big_browser_check: ${pass} ok, ${fail} failed`); process.exit(fail ? 1 : 0);

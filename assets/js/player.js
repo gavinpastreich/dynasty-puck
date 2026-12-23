@@ -397,7 +397,7 @@
       tr.moves.forEach(function (m) {
         if (m.kind !== 'player' || m.id !== p.id) return;
         tdays[tr.date] = 1;
-        var with_ = tr.moves.filter(function (o) { return o !== m && o.to === m.from; }).map(function (o) { return o.label; });
+        var with_ = tr.moves.filter(function (o) { return o !== m && o.to === m.from; }).map(function (o) { return U.fxLabel(o.label); });
         out.push({ d: tr.date, w: U.moveDate(tr), k: 'trade', from: m.from, to: m.to, teams: tr.teams, back: with_, season: tr.season, i: i });
       });
     });
@@ -415,7 +415,7 @@
     var li = function (x) {
       var what = x.k === 'add' ? '🛒 Added by ' + tn(x.to) + (x.ct ? ' <span class="faint">' + esc(x.ct) + (x.sal ? ' ' + U.m(x.sal / 1e6, 1) : '') + '</span>' : '')
         : x.k === 'drop' ? '🗑️ Dropped by ' + tn(x.from)
-        : '🤝 Traded from ' + tn(x.from) + ' to ' + tn(x.to) + (x.teams.length > 2 ? ' <span class="faint">(' + x.teams.length + '-team trade)</span>' : '') + (x.back.length ? '<br><span class="small muted">' + esc(U.teamName(x.from)) + ' got back: ' + esc(x.back.slice(0, 5).join(', ')) + (x.back.length > 5 ? ' +' + (x.back.length - 5) + ' more' : '') + '</span>' : '');
+        : '🤝 ' + (x.i >= 0 ? '<a href="' + DP.tradeHref(DP.league.trades[x.i]) + '" title="The whole trade, and what it is worth today">Traded</a>' : 'Traded') + ' from ' + tn(x.from) + ' to ' + tn(x.to) + (x.teams.length > 2 ? ' <span class="faint">(' + x.teams.length + '-team trade)</span>' : '') + (x.back.length ? '<br><span class="small muted">' + esc(U.teamName(x.from)) + ' got back: ' + esc(x.back.slice(0, 5).join(', ')) + (x.back.length > 5 ? ' +' + (x.back.length - 5) + ' more' : '') + '</span>' : '');
       return '<li><span class="small muted nw" style="min-width:86px">' + esc(x.w) + '</span><span>' + what + '</span></li>';
     };
     return '<div class="u-mt card"><h2>Moves in Dynasty Puck</h2><div class="hint">Every add, drop and trade involving him in the Fantrax logs (adds and drops this season, trades since 2025-26). <a href="#/history">Trade History</a> values each trade.</div><ul class="list-plain pmoves">' + M.map(li).join('') + '</ul></div>';

@@ -505,7 +505,7 @@
     var me = v.me && v.me.t; if (pv.id !== v.id) return;
     var said = v.me && v.me.c ? [] : announced(log.filter(function (e) { return e.s > pv.seq; })).map(function (e) { return 'Commissioner: ' + myTime(e.x); });
     if (v.me && v.me.c && v.reports > (pv.reports || 0)) said.push('A manager reported a problem: it\'s on the Commissioner page');
-    if (!me) { if (said.length) U.toast(said[said.length - 1], 9000); return; }
+    if (!me) { if (said.length) U.toast(said[said.length - 1], 9000); sayBids(pv, v); return; }
     var msgs = said, lead = {}, up1 = {}, did = {};
     // what the commissioner did since the last look, by lot: an undone bid or a sale taken back isn't "Outbid"
     log.forEach(function (e) { if (e.s > pv.seq && e.l && /^(undo|void|unsold|reopen)$/.test(e.k)) did[e.l] = e; });
@@ -547,6 +547,7 @@
     if (v.status === 'live' && pv.status === 'setup') msgs.push('The auction is open');
     if (v.status === 'done' && pv.status === 'live') msgs.push('The auction is over: every sale is on Results');
     if (v.status === 'live' && pv.status === 'done') msgs.push('The commissioner reopened the auction');
+    sayBids(pv, v);
     if (!msgs.length) return;
     U.toast(msgs.slice(0, 2).join('. ') + (msgs.length > 2 ? '. And ' + (msgs.length - 2) + ' more' : ''), 6000);
     if (document.hidden) {
@@ -778,8 +779,35 @@
   // amber when a third of a new lot's clock is left (at most an hour), red for the last ninth (at most 5 minutes): with
   // fixed limits every clock of a 3-minute test was red from the start
   function clkCls(ms) { var o = AU.v && AU.v.settings ? AU.v.settings.openSecs * 1000 : 864e5; return ms < Math.min(300e3, o / 9) ? ' now' : ms < Math.min(3600e3, o / 3) ? ' soon' : ''; }
+  // for a screen reader (U.say): what a look at the room tells everybody else. The bids on a player you're after, or on
+  // everybody while at most three are up; and a minute and ten seconds before one of those clocks runs out, for a clock that
+  // ran past the mark (not one that a bid has just set to ten seconds)
+  function follows(v, l) { var me = v.me && v.me.t; return v.lots.length <= 3 || (me && (l.by === me || myTop(l, me) > 0 || (v.my && v.my.maxes[l.pid]) || AU.want()[l.pid])); }
+  function sayBids(pv, v) {
+    if (!U.qs('#aur-bar') || pv.status !== 'live') return;
+    var me = v.me && v.me.t, was = {}, L = []; pv.lots.forEach(function (l) { was[l.id] = l; });
+    v.lots.forEach(function (l) {
+      var o = was[l.id]; if (!follows(v, l) || l.by === me || (o && (o.by === me || l.bid <= o.bid))) return;   // (outbid, and your own bids, are said by their messages)
+      if (!o && AU.want()[l.pid]) return;
+      L.push(pn(l.pid) + (o ? ': ' : ' is up: ') + fm(l.bid) + ', ' + tname(l.by));
+    });
+    if (v.lots.length <= 3) v.done.forEach(function (d) { if (d.by !== me && was[d.id] && !d.ret && !d.void && !(myTop(d, me) || (pv.my && pv.my.maxes[d.pid]) || AU.want()[d.pid])) L.push(pn(d.pid) + ' went to ' + tname(d.by) + ' for ' + fm(d.bid)); });
+    if (L.length) U.say(L.slice(0, 3).join('. '));
+  }
+  var CKSAY = 0;
+  function sayClocks(now) {
+    var v = AU.v, was = CKSAY; CKSAY = now;
+    if (!v || !was || now - was > 5000 || v.status !== 'live' || v.paused || !U.qs('#aur-bar') || (A.asleep(v.settings, now) && !v.settings.sleepBids)) return;
+    v.lots.forEach(function (l) {
+      [60, 10].forEach(function (s) {
+        var at = l.ends - s * 1000; if (!(was < at && now >= at) || s * 1000 > v.settings.openSecs * 500 || !follows(v, l)) return;
+        U.say((s === 60 ? 'One minute' : 'Ten seconds') + ' left on ' + pn(l.pid) + ': ' + fm(l.bid) + ', ' + (v.me && l.by === v.me.t ? 'you lead' : tname(l.by) + ' leads'));
+      });
+    });
+  }
   setInterval(function () {
     var now = AU.now();
+    sayClocks(now);
     U.qsa('.aur-clk[data-wake]').forEach(function (el) { if (now >= +el.getAttribute('data-wake')) { el.setAttribute('data-ends', el.getAttribute('data-e')); el.removeAttribute('data-wake'); el.classList.remove('paused'); } });
     U.qsa('.aur-clk[data-ends]').forEach(function (el) {
       var ms = +el.getAttribute('data-ends') - now;

@@ -243,9 +243,19 @@
     t.style.bottom = under > 100 ? under + 10 + 'px' : ''; t.style.top = under > 100 ? 'auto' : '';
   }
   if (window.visualViewport) visualViewport.addEventListener('resize', aboveKeys);
+  // for a screen reader only: a region that is in the page from the start (the message box itself is hidden between two
+  // messages, and what comes up together with its text is often not read)
+  var saying = [];
+  U.say = function (msg) {
+    if (!msg) return;
+    if (saying.push(String(msg)) > 1) return;
+    var s = U.qs('#say'); if (s) s.textContent = '';
+    setTimeout(function () { var m = saying.join('. ').replace(/\.\. /g, '. '); saying = []; if (s) s.textContent = m; }, 80);
+  };
   U.toast = function (msg, ms) {
     var t = U.qs('#toast');
     if (!t) return;
+    U.say(msg);
     t.textContent = msg; t.style.display = 'block'; aboveKeys();
     undoing = null;
     clearTimeout(U._tt); U._tt = setTimeout(function () { t.style.display = 'none'; undoing = null; }, ms || 2600);
@@ -257,7 +267,7 @@
   var undoing = null, lastAct = { mark: null, key: false };
   U.undo = function (msg, back) {
     var t = U.qs('#toast'); if (!t) return;
-    U.toast(msg, 8000);
+    U.toast(msg, 8000); U.say('Undo with Control Z');
     var act = lastAct, b = document.createElement('button'), run = undoing = function () {
       if (undoing !== run) return;
       clearTimeout(U._tt); t.style.display = 'none'; undoing = null; back();

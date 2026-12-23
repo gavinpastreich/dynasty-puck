@@ -54,6 +54,8 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   await T(N1, 'no');
   await go('team?view=strat'); await page.waitForFunction(() => /Buy targets|Sell candidates/.test(document.querySelector('#main').innerText), null, { timeout: 60000 }).catch(() => {});
   const hub = await page.evaluate(() => { const u = [...document.querySelectorAll('#main h3')].filter((h) => /Sell candidates|Buy targets/.test(h.textContent)); return u.flatMap((h) => [...h.parentNode.querySelectorAll('li a.plink')].map((a) => a.dataset.pid)); });
+  const kids = await page.evaluate(() => { const h = [...document.querySelectorAll('#main h3')].find((x) => /Sell candidates/.test(x.textContent)); return h ? [...h.parentNode.querySelectorAll('li a.plink')].filter((x) => DP.U.ageNow(DP.E.byId[x.dataset.pid]) < 23).length : 0; });
+  ok(kids === 0, 'players under 23 stand apart from the sell list');
   ok(hub.length > 0 && !hub.includes(K1) && !hub.includes(K2) && !hub.includes(N1), 'the Team Hub\'s buy and sell lists leave them out');
 
   // ---- yours or not; the list; the filter

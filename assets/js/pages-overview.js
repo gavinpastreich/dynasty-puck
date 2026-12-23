@@ -243,12 +243,18 @@
 
   // ------------------------------------------------------------ shared: league activity (nightly Fantrax diffs + live changes)
   // who got what in a trade, one line; name(team code) = how a team is written
-  DP.tradeGot = function (tr, name) {
-    return '<b>Trade</b>: ' + tr.teams.map(function (t) {
+  DP.tradeGot = function (tr, name, link) {
+    return (link ? '<a href="' + DP.tradeHref(tr) + '" title="What it is worth today">Trade</a>: ' : '<b>Trade</b>: ') + tr.teams.map(function (t) {
       var got = tr.moves.filter(function (m) { return m.to === t; });
       return name(t) + ' got ' + (got.length ? got.map(function (m) { var p = m.id && DP.E.byId[m.id]; return p ? ui.plink(p) : m.kind === 'cap' ? U.m(m.amt) + ' of cap space' : esc(U.fxLabel(m.label)); }).join(', ') : 'nothing listed');
     }).join('; ');
   };
+  // a trade's own address: its date and teams (a number behind them when the same teams traded twice that day)
+  DP.tradeKey = function (tr) {
+    var of = function (x) { return x.date + '-' + x.teams.slice().sort().join('-'); }, k = of(tr), same = ((DP.league && DP.league.trades) || []).filter(function (x) { return of(x) === k; }), i = same.indexOf(tr);
+    return k + (i > 0 ? '-' + (i + 1) : '');
+  };
+  DP.tradeHref = function (tr) { return U.hash('history', null, { trade: DP.tradeKey(tr) }); };
   // the trade a logged move belongs to: the same asset between the same teams within four days (as the build matches them)
   function moveTrade(m) {
     if ((m.type !== 'move' && m.type !== 'pick' && m.type !== 'cap') || !m.from || !m.to) return null;
@@ -266,7 +272,7 @@
     var told = [];   // a trade is one line, not one for every player and pick in it
     (L.moves || []).slice().reverse().forEach(function (m) {
       var tr = moveTrade(m);
-      if (tr) { if (told.indexOf(tr) < 0) { told.push(tr); items.push('<li><span class="faint small">' + esc(U.moveDate(m)) + '</span> ' + DP.tradeGot(tr, function (t) { return esc(U.teamName(t)); }) + '</li>'); } return; }
+      if (tr) { if (told.indexOf(tr) < 0) { told.push(tr); items.push('<li><span class="faint small">' + esc(U.moveDate(m)) + '</span> ' + DP.tradeGot(tr, function (t) { return esc(U.teamName(t)); }, true) + '</li>'); } return; }
       var p = m.type === 'pick' || m.type === 'cap' ? null : E.byId[m.id], who = p ? ui.plink(p) : esc(m.n || m.id), money = m.ct === 'MNR' ? 'MNR' : esc(m.ct) + ' ' + U.m(m.sal / 1e6);
       var txt = m.type === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(m.amt / 1e6) + ': ' + (m.from && m.to ? esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : m.to ? 'added to ' + esc(U.poss(U.teamName(m.to))) + ' cap' : 'taken off ' + esc(U.poss(U.teamName(m.from))) + ' cap')
         : m.type === 'add' ? esc(U.teamName(m.to)) + ' added ' + who + ' (' + money + ')' : m.type === 'drop' ? esc(U.teamName(m.from)) + ' dropped ' + who + (m.ct && m.ct !== 'MNR' ? ' (' + money + ')' : '')
@@ -789,6 +795,7 @@
         done(shortlist.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6));
       }, alive);
     };
+    var young = function (p) { var a = U.ageNow(p); return !!a && a < 23; };
     var sell = function (done) {
       var buyers = E.teams.filter(function (u) { return u !== me && sy[u].k > sy[me].k; });
       // the best fit is a buyer that can take his salary with nothing coming back, counting the cap space left once its IR
@@ -801,9 +808,14 @@
         buyers.forEach(function (u) { var g = E.valueGap(p, u); if (!best || g > best.q) best = { u: u, q: g }; if (room[u] >= s - 0.0005 && (!bestFit || g > bestFit.q)) bestFit = { u: u, q: g }; });
         var b = bestFit || best;
         return b ? { p: p, to: b.u, q: -b.q, over: bestFit ? 0 : s - room[b.u] } : null;
-      }).filter(Boolean).sort(function (a, b) { return a.q - b.q; }).slice(0, 16);
+      }).filter(Boolean).sort(function (a, b) { return a.q - b.q; });
+      // under 23 apart: a contender's window puts the highest price on the best young players, and a list of whom to sell that
+      // opened with a 20-year-old on an entry deal was no advice (the deadline days, lived)
+      shortlist = shortlist.filter(function (x) { return !young(x.p); }).slice(0, 14).concat(shortlist.filter(function (x) { return young(x.p); }).slice(0, 4));
       U.inTurns(shortlist, function (x) { var a = E.useValue(x.to, [x.p], []), m = E.useValue(me, [], [x.p], undefined, punt); x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m); }, function () {
-        done(shortlist.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6));
+        var L = shortlist.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap; }), out = L.filter(function (x) { return !young(x.p); }).slice(0, 6);
+        out.young = L.filter(function (x) { return young(x.p) && x.gap >= 1; });
+        done(out);
       }, alive);
     };
     // a contender before the deadline: who helps most this season for a small price. The buy targets are ranked over every season, so
@@ -824,7 +836,8 @@
           '<span class="u-right num" title="Expected category wins he adds over the weeks still to lock">' + ui.delta(x.g, 1) + ' <span class="faint small">wins</span></span><a class="btn sm" href="' + U.hash('finder', null, { mode: 'get', p: p.id }) + '" aria-label="Deals for ' + esc(p.n) + '">Deals</a></li>';
       }).join('') + '</ul><p class="small muted">Wins = expected category wins over the weeks still to lock. All rentals: <a href="#/deadline">Trade Deadline</a>.</p>' : '<p class="small muted">Nobody at that price adds much to your lineups.</p>') + '</div>');
       if (b) { cols.push('<div><h3>Buy targets</h3><p class="small muted">Worth more on your roster and in your window than to their current team.</p>' + (b.length ? '<ul class="list-plain">' + b.map(function (x) { return li(x, 'buy'); }).join('') + '</ul>' + wline('buy') : '<p class="small muted">No clear value gaps right now.</p>') + '</div>'); }
-      if (sl) { cols.push('<div><h3>Sell candidates</h3><p class="small muted">Worth more to a team ahead of you in the race than to you, ' + (ky ? 'from ' + esc(E.YEARS[1]) + ' on' : 'over every season he is signed or projected') + '. Best fit = the team ahead of you that gains most and has the cap room for him once its IR players are back (if none has: the salary that has to come back).' + (ky ? '' : ' Rentals: <a href="#/deadline">Deadline hub</a>.') + '</p>' + (sl.length ? '<ul class="list-plain">' + sl.map(function (x) { return li(x, 'sell'); }).join('') + '</ul>' + wline('sell') : '<p class="small muted">Nothing on this roster is worth much more elsewhere.</p>') + '</div>'); }
+      if (sl) { cols.push('<div><h3>Sell candidates</h3><p class="small muted">Worth more to a team ahead of you in the race than to you, ' + (ky ? 'from ' + esc(E.YEARS[1]) + ' on' : 'over every season he is signed or projected') + '. Best fit = the team ahead of you that gains most and has the cap room for him once its IR players are back (if none has: the salary that has to come back).' + (ky ? '' : ' Rentals: <a href="#/deadline">Deadline hub</a>.') + '</p>' + (sl.length ? '<ul class="list-plain">' + sl.map(function (x) { return li(x, 'sell'); }).join('') + '</ul>' + wline('sell') : '<p class="small muted">' + (sl.young.length ? 'Nobody of 23 or older' : 'Nothing on this roster') + ' is worth much more elsewhere.</p>') +
+        (sl.young.length ? '<p class="small"><b>Under 23, and worth more to a team ahead of you:</b> ' + sl.young.map(function (x) { return ui.plink(x.p) + ' <span class="faint">(' + U.sgn(x.gap, 1) + ' for ' + esc(U.teamName(x.to)) + ')</span>'; }).join(', ') + '. A team is built around players like these: only for an offer you can\'t refuse.</p>' : '') + '</div>'); }
       h += '<div class="grid g2">' + cols.join('') + '</div>';
       var others = E.teams.filter(function (u) { return u !== me; });
       var contenders = others.filter(function (u) { return sy[u].tier === 'contender'; }).sort(function (a, b) { return sy[b].odds - sy[a].odds; }), sellers = others.filter(function (u) { return sy[u].tier === 'out'; });

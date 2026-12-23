@@ -310,10 +310,10 @@ Added December 23, 13:20 UTC.
 
 | # | What | Why | Size |
 |---|---|---|---|
-| 18.1 | **Who a rebuilding team should sell:** its first name on the Strategy view was a 20-year-old on an entry deal | A list a manager laughs at once isn't read again | S |
-| 18.2 | The auction room read out loud: a new bid, being outbid, the clock running out | A manager who can't see the room well should be able to bid | M |
-| 18.3 | A trade in the league feed opens its own entry in Trade History | From "who traded?" to "who won it?" in one tap | S |
-| 18.4 | Three-team deals on a phone: the third column of the short answer is cut | The table is as wide as the names | S |
+| 18.1 | **Done** (players under 23 stand apart, "only for an offer you can't refuse"). **Who a rebuilding team should sell:** its first name on the Strategy view was a 20-year-old on an entry deal | A list a manager laughs at once isn't read again | S |
+| 18.2 | **Done** (said by the page, not shown: a new bid while three or fewer are up or on a player you're after, one minute and ten seconds left, who went where). The auction room read out loud: a new bid, being outbid, the clock running out | A manager who can't see the room well should be able to bid | M |
+| 18.3 | **Done** (also from the player page, the activity list, The Weekly and My Page). A trade in the league feed opens its own entry in Trade History | From "who traded?" to "who won it?" in one tap | S |
+| 18.4 | **Fits already** since the table took short names. Three-team deals on a phone: the third column of the short answer is cut | The table is as wide as the names | S |
 
 ## Ready for New Year's?
 

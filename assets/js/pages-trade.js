@@ -632,6 +632,7 @@
   DP.pages.history = {
     title: 'Trade History',
     render: function (el, hsh) {
+      var one = hsh.q.trade || '';   // #/history?trade=…: a trade opened from the feed, on top
       var E = DP.E, T = (DP.league && DP.league.trades) || [], LS = DP.lenses(), me = DP.state.team, ft = hsh.q.team || '';
       var h = '<div class="page-head"><h1>' + ui.icon('trades') + 'Trade History</h1><p class="sub">Every trade in the Fantrax log (' + T.length + ' trades), judged with <b>today\'s</b> projections. Teams go by today\'s names: ' + Object.keys(DP.league.aliases).filter(function (k) { return DP.league.aliases[k] !== k; }).map(function (k) { return esc(k) + ' is now ' + esc(U.teamName(DP.league.aliases[k])); }).join(', ') + '. Trades made the same night are told apart by who swapped with whom, since Fantrax doesn\'t number them.</p></div>';
       // scoreboard
@@ -682,7 +683,7 @@
         return out;
       };
       var list = cards.filter(function (c) { return !ft || c.tr.teams.indexOf(ft) >= 0; });
-      U.qs('#h-list', el).innerHTML = list.map(function (c) {
+      var card = function (c) {
         var tr = c.tr, ts = Object.keys(c.sides);
         var best = ts.slice().sort(function (a, b) { return c.sides[b].m - c.sides[a].m; })[0], grade = DP.tradeGrades ? DP.tradeGrades(c) : {};
         return '<div class="u-mb card"><h3>' + esc(U.moveDate(tr)) + ', ' + esc(tr.date.slice(0, 4)) + ' <span class="faint small">' + esc(tr.season) + (tr.obj ? ' · ' + tr.obj + ' objection' + (tr.obj > 1 ? 's' : '') : '') + '</span></h3><div class="grid" style="grid-template-columns:repeat(' + ts.length + ',minmax(0,1fr))">' +
@@ -696,7 +697,11 @@
               return '<div class="pl"><span>' + name + '</span><span class="u-right num">' + U.fmt(val, 1) + '</span></div>';
             }).join('') + '<div class="u-mts small muted">Total: model <b>' + U.fmt(s.m, 1) + '</b> · league lens <b>' + U.fmt(s.l, 1) + '</b></div></div>';
           }).join('') + '</div><div class="small h-since" data-since="' + T.indexOf(tr) + '"></div></div>';
-      }).join('') || '<p class="muted">No trades for this team.</p>';
+      };
+      var top = one && cards.filter(function (c) { return DP.tradeKey(c.tr) === one; })[0];
+      if (top) list = list.filter(function (c) { return c !== top; });
+      if (one) U.qs('.page-head', el).insertAdjacentHTML('afterend', top ? '<div id="h-one">' + card(top) + '</div><h2 class="u-mt">All trades</h2>' : '<div class="callout warn">That trade isn\'t in the log any more. All the others are below.</div>');
+      U.qs('#h-list', el).innerHTML = list.map(card).join('') || '<p class="muted">No ' + (top ? 'other ' : '') + 'trades for this team.</p>';
       // the newest six (three on a phone); the rest one click away (the list ran 20 screens on a phone)
       if (list.length > (DP.C.phone() ? 3 : 6)) {
         var hl = U.qs('#h-list', el); hl.classList.add('clip');
