@@ -149,30 +149,27 @@
   // a page's [route, icon, name] from the menu
   function pageInfo(r) { for (var i = 0; i < NAV.length; i++) for (var j = 0; j < NAV[i][1].length; j++) if (NAV[i][1][j][0] === r) return NAV[i][1][j]; return null; }
   DP.pageInfo = pageInfo;
-  // favorites: pages starred in the menu (☆), pinned in a group at the top; kept on this device
-  DP.favs = function () { return nowList(U.store.get('favs', [])).filter(function (r) { return pageInfo(r); }); };
-  DP.setFavs = function (a) { U.store.set('favs', a); if (U.qs('#nav')) U.qs('#nav').innerHTML = navHtml(DP._navCur); };
+  // favorites: pages and views starred by the reader, pinned in a group at the top; kept on this device (stars.js)
+  DP.setFavs = function (a) { var ok = U.store.set('favs', a); if (U.qs('#nav')) U.qs('#nav').innerHTML = navHtml(DP._navCur); DP.starMark(); return ok; };
   // The menu: favorites first, then the nine hubs. The hub you're in lists its pages; the others are one line each
   // and open with their arrow (remembered on this device).
   var opened = U.store.get('navOpen', {}) || {};
   DP.menuAgain = function () { opened = U.store.get('navOpen', {}) || {}; };   // the saved choice changed somewhere else (Settings)
-  DP.flipFav = function (r) {   // the star on a page: on or off, with a way back
-    var was = DP.favs(), fv = was.slice(), i = fv.indexOf(r), show = function (L) { DP.setFavs(L); if (DP._navCur === 'settings') DP.render(); }; if (i >= 0) fv.splice(i, 1); else fv.push(r);
-    show(fv);
-    if (i >= 0) U.undo('Removed from favorites', function () { show(was); }); else U.toast('Pinned to Favorites at the top of the menu');
-  };
   function navHtml(cur) {
-    var fv = DP.favs(), item = function (it) {
+    var fv = DP.favs(), ST = DP.stars(), item = function (it, star) {
       var on = fv.indexOf(it[0]) >= 0;
-      return '<div class="navi"><a href="#/' + it[0] + '" class="' + (cur === it[0] ? 'on' : '') + '"' + (cur === it[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(it[0]) || it[1]) + '</span>' + esc(it[2]) + '</a><button type="button" class="fav' + (on ? ' on' : '') + '" data-fav="' + esc(it[0]) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' + esc(it[2]) + ' from favorites' : 'Add ' + esc(it[2]) + ' to favorites') + '" title="' + (on ? 'Remove from favorites' : 'Pin to favorites (this device)') + '">' + (on ? '★' : '☆') + '</button></div>';
+      return '<div class="navi"><a href="#/' + it[0] + '"' + (star === true ? ' data-star="' + it[0] + '"' : '') + ' class="' + (cur === it[0] ? 'on' : '') + '"' + (cur === it[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(it[0]) || it[1]) + '</span>' + esc(it[2]) + '</a><button type="button" class="fav' + (on ? ' on' : '') + '" data-fav="' + esc(it[0]) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' + esc(it[2]) + ' from favorites' : 'Add ' + esc(it[2]) + ' to favorites') + '" title="' + (on ? 'Remove from favorites' : 'Pin to favorites (this device)') + '">' + (on ? '★' : '☆') + '</button></div>';
     };
-    var here = HUB_OF[cur];
-    return (fv.length ? '<div class="grp">★ Favorites</div>' + fv.map(pageInfo).map(item).join('') : '') +
-      '<div class="grp">' + (fv.length ? 'Everything' : 'Menu') + '</div>' + HUBS.map(function (h, i) {
+    var here = HUB_OF[cur], view = function (x) {   // a starred view: its own name, with the page's icon (DP.starMark lights the one on screen)
+      var pi = pageInfo(x.r), h = esc(x.h);
+      return '<div class="navi"><a href="#/' + h + '" data-star="' + h + '" title="' + esc(pi[2]) + '"><span class="i" aria-hidden="true">' + (ui.icon(x.r) || pi[1]) + '</span><span class="nt">' + esc(x.n) + '<span class="sr-only"> (' + esc(pi[2]) + ')</span></span></a><button type="button" class="fav on" data-fav="' + h + '" aria-pressed="true" aria-label="Remove ' + esc(x.n) + ' from favorites" title="Remove from favorites">★</button></div>';
+    };
+    return (ST.length ? '<div class="grp">★ Favorites</div>' + ST.map(function (x) { return x.view ? view(x) : item(pageInfo(x.r), true); }).join('') : '') +
+      '<div class="grp">' + (ST.length ? 'Everything' : 'Menu') + '</div>' + HUBS.map(function (h, i) {
         var at = here === h, open = at || !!opened[h[0]];
         return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + (ui.icon(h[0]) || h[1]) + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
           (at ? '' : '<button type="button" class="hubx" data-hub="' + h[0] + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the ' + esc(h[2]) + ' pages">' + (open ? '▾' : '▸') + '</button>') + '</div>' +
-          (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return (pg[0] === cur || DP.inSeason(pg[0])) && !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(item).join('') + '</div>' : '');
+          (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return (pg[0] === cur || DP.inSeason(pg[0])) && !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(function (pg) { return item(pg); }).join('') + '</div>' : '');
       }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a><a href="#/settings"><span class="i" aria-hidden="true">' + ui.icon('settings') + '</span>Settings</a>' +
       // somebody who knows the old menu looks for an old name here first
       (DP.knewOld && DP.knewOld(60) ? '<a href="#/tour?at=went-list"><span class="i" aria-hidden="true">' + ui.icon('tour') + '</span>Where did it go?</a>' : '') + '<div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
@@ -182,23 +179,16 @@
   var TABS = [['home', '🏠', 'Home'], ['team', '🧢', 'My team'], ['live', '📺', 'Live'], ['trade', '🔁', 'Trade'], ['', '☰', 'More']];
   var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', race: 'Race', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Radar', prospects: 'Prospects', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries', deadline: 'Deadline', picks: 'Picks', luck: 'Buy / sell', breakout: 'Breakout', rater: 'Rater', cats: 'Categories', rivals: 'Rivalries', wjc: 'Juniors', mock: 'Mock', windows: 'Windows', calendar: 'Calendar', fixtures: 'Season', scorecard: 'Scorecard', aging: 'Aging', commish: 'Checks', data: 'Updates', rules: 'Rules', tour: 'Start' };
   DP.TAB_DEFAULT = TABS.slice(0, 4).map(function (t) { return t[0]; });
-  // phones: the four pages in the bottom bar can be chosen (My Page → Customize); the menu is always the last button
-  // (a page that went into another one keeps its place under that page's name; two that are now the same page leave a
-  // free place for one of the usual four)
-  DP.tabRoutes = function () {
-    var a = U.store.get('tabs', null); if (!Array.isArray(a) || a.length !== 4) return DP.TAB_DEFAULT;
-    a = nowList(a).filter(function (r) { return pageInfo(r); });
-    DP.TAB_DEFAULT.forEach(function (r) { if (a.length < 4 && a.indexOf(r) < 0) a.push(r); });
-    return a;
-  };
+  // phones: the four places in the bottom bar can be chosen (Settings, My Page): DP.tabList in stars.js; the menu is always the last button
   DP.startPage = function () { var r = DP.routeNow(String(U.store.get('startPage', '') || 'home')); return pageInfo(r) ? r : 'home'; };
-  DP.setTabs = function (a) { U.store.set('tabs', a); tabbar(DP._route || 'home'); };
+  DP.setTabs = function (a) { U.store.set('tabs', a); tabbar(DP._route || 'home'); DP.starMark(); };
   function tabbar(route) {
     var el = U.qs('#tabbar'); if (!el) return;
     DP._route = route;
-    var T = DP.tabRoutes().map(function (r) { var d = TABS.filter(function (t) { return t[0] === r; })[0], pi = pageInfo(r); return d || [r, pi ? pi[1] : '•', SHORT[r] || (pi ? pi[2] : r)]; }).concat([TABS[4]]);
+    var T = DP.tabList().map(function (x) { if (typeof x === 'object') { x = DP.starItem(x); return [x.r, '•', '<span class="tb-n">' + esc(x.n) + '</span>', x.h]; } var r = x, d = TABS.filter(function (t) { return t[0] === r; })[0], pi = pageInfo(r); return d || [r, pi ? pi[1] : '•', SHORT[r] || (pi ? pi[2] : r)]; }).concat([TABS[4]]);
     el.innerHTML = T.map(function (t) {
-      return t[0] ? '<a href="#/' + t[0] + '" class="' + (route === t[0] ? 'on' : '') + '"' + (route === t[0] ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(t[0]) || t[1]) + '</span>' + (t[0] === 'team' && DP.needBadge ? DP.needBadge() : '') + t[2] + '</a>'
+      var on = route === t[0] && !t[3], h = t[3] ? esc(t[3]) : t[0];
+      return t[0] ? '<a href="#/' + h + '" data-star="' + h + '" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(t[0]) || t[1]) + '</span>' + (h === 'team' && DP.needBadge ? DP.needBadge() : '') + t[2] + '</a>'
         : '<button type="button" data-act="menu"><span class="i" aria-hidden="true">' + ui.icon('menu') + '</span>' + t[2] + '</button>';
     }).join('');
   }
@@ -341,7 +331,7 @@
   // list only matters where it is listed; what was looked at, or a table's own columns, doesn't
   U.onStore = function (k) {
     if (/^(recent|jump|navOpen|tcols|tviews|tourSeen|newsTop|newlook|went)$/.test(k)) return;
-    var only = k === 'watch' ? /^#\/(home|mypage|radar|alerts)?(\?|$)|^$/ : k === 'cmp' ? /^#\/compare/ : null;
+    var only = k === 'favs' || k === 'tabs' ? /^#\/(settings|mypage)/ : k === 'watch' ? /^#\/(home|mypage|radar|alerts)?(\?|$)|^$/ : k === 'cmp' ? /^#\/compare/ : null;
     if (only) nav.kept = nav.kept.filter(function (x) { return !only.test(x.hash); }); else nav.rev++;
   };
   window.addEventListener('storage', function (e) { U.onStore(String(e.key || '').replace(/^dps?_/, '')); });   // changed in another tab
@@ -510,11 +500,12 @@
     current = route; nav.here = { i: nav.i, hash: location.hash };
     if (k) {   // all of it is there, so it is at its place before it is seen
       nav.moved = 0; window.scrollTo(0, nav.y = k.y); k.inner.forEach(function (p, e) { e.scrollLeft = p[0]; e.scrollTop = p[1]; });
-      focusScrollersSoon();
+      focusScrollersSoon(); DP.starMark(true);
       if (k.focus) { try { k.focus.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
       return;
     }
     clampIntro(main); headIcon();
+    DP.starMark(true);
     if (DP.newLook) DP.newLook(main, route);   // what's different, once, for somebody who knew the old menu (pages-tour.js)
     // Fantrax data older than the rest of the build (no API key, or Fantrax down): say so on every page, since rosters,
     // lineups, contracts and standings then miss every move since that date. Not in the auction room, which runs on its own
@@ -580,7 +571,7 @@
     var t = e.target; if (t && t.classList && t.classList.contains('tbl-wrap')) edgeFade(t);
   }, { capture: true, passive: true });
   var fsTimer = null;
-  function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); if (DP.tset) DP.tset.heads(); }, 500); }
+  function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); if (DP.tset) DP.tset.heads(); DP.starMark(); }, 500); }
   DP.focusScrollers = focusScrollers;
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
     new MutationObserver(function (ms) { clampHints(); foldCards(); headIcon(); if (DP.steppers) DP.steppers(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) { focusScrollersSoon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main') && !m.target.closest('.av') && !(m.addedNodes[0] && m.addedNodes[0].className === 'noimg'); })) nav.moved = performance.now(); } })

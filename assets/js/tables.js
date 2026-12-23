@@ -63,6 +63,30 @@
   }
   var name = function (x) { return x.l && x.l !== '#' ? x.l : x.l === '#' ? 'Rank (#)' : x.name || 'Link'; };
 
+  // a list whose rows go in another order: by their two arrows ([data-mv]), or dragged by the handle (.tc-h) with a finger or a
+  // mouse. moved(li) is called after each move; the arrow at an end is off, and the keyboard goes to the other one
+  TS.sorter = function (ul, moved) {
+    var ends = function () { var L = U.qsa('li', ul); L.forEach(function (l, i) { var b = U.qsa('[data-mv]', l); if (b[0]) { b[0].disabled = !i; b[1].disabled = i === L.length - 1; } }); }, order = function () { return U.qsa('li', ul); };
+    ends();
+    ul.addEventListener('click', function (e) {
+      var m = e.target.closest('[data-mv]'); if (!m) return;
+      var li = m.closest('li'), up = m.dataset.mv < 0, to = up ? li.previousElementSibling : li.nextElementSibling; if (!to) return;
+      ul.insertBefore(li, up ? to : to.nextElementSibling); ends(); moved(li);
+      (m.disabled ? U.qs('[data-mv="' + (up ? 1 : -1) + '"]', li) : m).focus();
+    });
+    ul.addEventListener('pointerdown', function (e) {
+      var h = e.target.closest('.tc-h'), li = h && h.closest('li'), was = order(); if (!li || e.button) return;
+      e.preventDefault(); li.classList.add('drag');   // (listened to on the document: a pointer held by the handle is let go when its row moves)
+      var mv = function (ev) {
+        var L = order(), at = L.indexOf(li), to = L.findIndex(function (l) { var r = l.getBoundingClientRect(); return ev.clientY >= r.top && ev.clientY < r.bottom; }), box = ul.closest('.modal'), q = box ? box.getBoundingClientRect() : { top: ui.headH(), bottom: window.innerHeight - 40 }, by = ev.clientY > q.bottom - 40 ? 8 : ev.clientY < q.top + 60 ? -8 : 0;
+        if (to >= 0 && to !== at) ul.insertBefore(li, to > at ? L[to].nextElementSibling : L[to]);
+        if (by) { if (box) box.scrollTop += by; else window.scrollBy(0, by); }
+      };
+      var end = function () { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', end); li.classList.remove('drag'); ends(); if (order().some(function (l, i) { return l !== was[i]; })) moved(li); };
+      document.addEventListener('pointermove', mv); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+    });
+    return ends;
+  };
   function colsPanel(t) {
     var rows = function () {
       return TS.order(t.all, t.lead, t.c).map(function (x, i) {
@@ -77,31 +101,15 @@
       '<ul class="tc-l">' + rows() + '</ul><p class="sr-only" aria-live="polite" id="tc-say"></p><div class="controls tc-b"><button type="button" class="btn" data-tc="reset">Back to normal</button>' + (t.o.csv ? '<button type="button" class="btn" data-tc="now">' + ui.icon('download') + 'CSV</button><button type="button" class="btn" data-tc="csv">' + ui.icon('download') + 'CSV with all columns</button>' : '') +
       (t.o.filters ? '<button type="button" class="btn" data-tc="save">' + ui.icon('star') + 'Save this view</button>' : '') + '</div>' + (t.o.filters ? '<p class="small muted">A view keeps the columns together with the filters and the order, under a name.</p>' : '') + '</div>');
     var ul = U.qs('.tc-l', b), say = U.qs('#tc-say', b), keys = function () { return U.qsa('li', ul).map(function (l) { return l.dataset.k; }); };
-    var ends = function () { var L = U.qsa('li', ul); L.forEach(function (l, i) { l.children[2].disabled = !i; l.children[3].disabled = i === L.length - 1; }); U.qs('[data-tc=reset]', b).disabled = !t.c; var a = U.qs('[data-tc=csv]', b); if (a) a.hidden = !t.c; };
+    var ends = function () { U.qs('[data-tc=reset]', b).disabled = !t.c; var a = U.qs('[data-tc=csv]', b); if (a) a.hidden = !t.c; };
     var moved = function (li) { reorder(t, keys()); ends(); say.textContent = li.children[1].textContent.trim() + ' is number ' + (keys().indexOf(li.dataset.k) + 1) + ' of ' + ul.children.length; };
-    ends();
+    ends(); var again = TS.sorter(ul, moved);
     ul.addEventListener('change', function (e) { hide(t, e.target.closest('li').dataset.k, e.target.checked); ends(); });
     U.qs('.tc-w', b).addEventListener('click', function (e) {
-      var m = e.target.closest('[data-mv]'), a = e.target.closest('[data-tc]');
-      if (m) {
-        var li = m.closest('li'), up = m.dataset.mv < 0, to = up ? li.previousElementSibling : li.nextElementSibling; if (!to) return;
-        ul.insertBefore(li, up ? to : to.nextElementSibling); moved(li);
-        (m.disabled ? li.children[up ? 3 : 2] : m).focus();
-      } else if (a && a.dataset.tc === 'reset') { var was = t.c; setCols(t, null); undo('Back to the normal columns', function () { setCols(t, was); }); ul.innerHTML = rows(); ends(); say.textContent = 'Back to the normal columns'; U.qs('input', ul).focus(); }
+      var a = e.target.closest('[data-tc]');
+      if (a && a.dataset.tc === 'reset') { var was = t.c; setCols(t, null); undo('Back to the normal columns', function () { setCols(t, was); }); ul.innerHTML = rows(); ends(); again(); say.textContent = 'Back to the normal columns'; U.qs('input', ul).focus(); }
       else if (a && t.o.csv && a.dataset.tc !== 'save') t.csv(a.dataset.tc === 'csv');
       else if (a) TS.save(t);
-    });
-    // dragging: by the handle, with a finger or a mouse
-    ul.addEventListener('pointerdown', function (e) {
-      var h = e.target.closest('.tc-h'), li = h && h.closest('li'), was = keys().join(); if (!li || e.button) return;
-      e.preventDefault(); li.classList.add('drag');   // (listened to on the document: a pointer held by the handle is let go when its row moves)
-      var mv = function (ev) {
-        var L = U.qsa('li', ul), at = L.indexOf(li), to = L.findIndex(function (l) { var r = l.getBoundingClientRect(); return ev.clientY >= r.top && ev.clientY < r.bottom; }), box = ul.closest('.modal'), q = box.getBoundingClientRect();
-        if (to >= 0 && to !== at) ul.insertBefore(li, to > at ? L[to].nextElementSibling : L[to]);
-        if (ev.clientY > q.bottom - 40) box.scrollTop += 8; else if (ev.clientY < q.top + 60) box.scrollTop -= 8;
-      };
-      var end = function () { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', end); li.classList.remove('drag'); if (keys().join() !== was) moved(li); };
-      document.addEventListener('pointermove', mv); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
     });
   }
   TS.panel = colsPanel;
@@ -112,10 +120,12 @@
   // t.view: the open view's id ('link' for one that came in the address), t.vw: that view as it was saved
   var views = function (t) { return list2(allViews()[t.base]); };
   function put(t, V) { var A = allViews(); if (V.length) A[t.base] = V; else delete A[t.base]; if (!U.store.set('tviews', A)) { no(); return false; } return true; }
-  var pageQ = function (t) { var q = Object.assign({}, t.page.q); delete q.tv; delete q.at; return q; };
+  // (view: which tab of the page is open. A table is on one of them, so it says nothing about the table)
+  var plainQ = function (q) { q = Object.assign({}, q); delete q.tv; delete q.at; if (q.view && U.page && U.qs('.tviews', U.page)) delete q.view; return q; };
+  var pageQ = function (t) { return plainQ(t.page.q); };
   var at = function (t, q) { return U.hash(t.page.route, t.page.arg, q); };
   var snap = function (t) { return Object.assign({ q: pageQ(t), v: t.o.variant || '', c: tidy(t.c) }, t.get()); };
-  var sigOf = function (t, v) { return JSON.stringify([at(t, v.q), v.s, !!v.d, v.t || '', Object.keys(v.f || {}).sort().map(function (k) { return [k, v.f[k]]; }), tidy(v.c)]); };
+  var sigOf = function (t, v) { return JSON.stringify([at(t, plainQ(v.q)), v.s, !!v.d, v.t || '', Object.keys(v.f || {}).sort().map(function (k) { return [k, v.f[k]]; }), tidy(v.c)]); };
   var changed = function (t) { return !!t.view && sigOf(t, t.vw) !== sigOf(t, snap(t)); };
 
   // the state a new table starts in: the view just picked on another part of the page, or the one in the address (tv=…)
@@ -126,17 +136,21 @@
       v = old.view === 'link' ? old.vw : views(t).filter(function (x) { return x.id === old.view; })[0]; if (v) { t.view = v.id; t.vw = v; t.c = tidy(old.vc); }
       return null;
     }
-    if (n && n.base === t.base) v = n.v; else if (t.page.q.tv) v = TS.read(t.page.q.tv, t.el.id);
+    if (n && n.base === t.base) v = n.v; else if (t.page.q.tv && (v = TS.read(t.page.q.tv, t.el.id))) {   // one that is among the saved views opens as that one; one a star opens has the star's name
+      v = views(t).filter(function (x) { return sigOf(t, x) === sigOf(t, v); })[0] || v; if (!v.n && DP.starName) v.n = DP.starName();
+    }
     if (v) { t.view = v.id; t.vw = v; t.c = tidy(v.c); }
     return v;
   };
   function open(t, v) {
-    if (at(t, v ? v.q : {}) !== at(t, pageQ(t)) || (!v && t.page.q.tv)) { TS.next = v ? { base: t.base, v: v } : null; location.hash = at(t, v ? v.q : {}); return; }
+    if (at(t, v ? plainQ(v.q) : {}) !== at(t, pageQ(t)) || (t.page.q.tv && (!v || v.id !== 'link'))) { TS.next = v ? { base: t.base, v: v } : null; location.hash = at(t, v ? v.q : {}); return; }
     t.view = v ? v.id : null; t.vw = v; t.c = tidy(v ? v.c : allCols()[t.key]); t.put(v);
   }
   // a name to start from: what the filters say, and the order
+  var SLOT = { F: 'Forwards', D: 'Defensemen', G: 'Goalies' };
+  TS.idea = function (t) { return t.view && t.vw.n && !changed(t) ? t.vw.n : idea(t); };
   function idea(t) {
-    var s = t.get(), a = (t.o.filters || []).map(function (f) { var v = s.f[f.l], op = v === undefined ? null : f.opts.filter(function (x) { return x[0] === v; })[0]; return op ? op[1] : ''; }).filter(Boolean), c = t.all.filter(function (x) { return x.k === s.s; })[0];
+    var s = t.get(), a = (t.o.filters || []).map(function (f) { var v = s.f[f.l], op = v === undefined ? null : f.opts.filter(function (x) { return x[0] === v; })[0]; return op ? SLOT[op[1]] || op[1] : ''; }).filter(Boolean), c = t.all.filter(function (x) { return x.k === s.s; })[0];
     return (a.join(', ') || (s.t ? '“' + s.t + '”' : '') || 'My view') + (c && c.l && (s.s !== t.o.sort || !a.length) ? ' by ' + c.l : '');
   }
   TS.save = function (t, name) {
@@ -185,6 +199,7 @@
   };
   // the row of chips over the table, and "Save view" once a filter is on: called after every draw, and nearly always done at once
   TS.sync = function (t) {
+    if (DP.starMark) DP.starMark();
     if (!t.o.filters) return;
     var V = t.V || (t.V = views(t)), sv = U.qs('.tv-s', t.el), on = !t.view && Object.keys(t.get().f).length > 0;
     if (sv && sv.hidden === on) sv.hidden = !on;
@@ -210,21 +225,28 @@
   // a view as a link: tv=<table>~n.name~s.column.1~t.search~f.filter.value~o.keys~h.keys~x.keys, each part escaped, so it can be
   // read by eye and a part this site doesn't know (an older link) is passed over
   var E1 = function (x) { return encodeURIComponent(x).replace(/\./g, '%2E').replace(/~/g, '%7E'); }, D1 = function (x) { try { return decodeURIComponent(x); } catch (e) { return ''; } };
-  TS.link = function (t, v) {
-    var c = tidy(v.c), a = [E1(t.el.id), 'n.' + E1(v.n || '')];
+  // (a star keeps one for each table that isn't as the page opens it, with "~~" in between, and its name apart: stars.js)
+  function part(t, v, name) {
+    var c = tidy(v.c), a = [E1(t.el.id)]; if (name !== undefined) a.push('n.' + E1(name));
     if (v.s) a.push('s.' + E1(v.s) + '.' + (v.d ? 1 : 0)); if (v.t) a.push('t.' + E1(v.t));
     Object.keys(v.f || {}).forEach(function (k) { a.push('f.' + E1(k) + '.' + E1(v.f[k])); });
     if (c) [['o', c.o], ['h', c.h], ['x', c.s]].forEach(function (x) { if (x[1].length) a.push(x[0] + '.' + x[1].map(E1).join('.')); });
-    return location.href.split('#')[0] + U.hash(t.page.route, t.page.arg, Object.assign({}, v.q, { tv: a.join('~') }));
+    return a.join('~');
+  }
+  TS.link = function (t, v) { var on = U.qs('[data-tview].on', U.page); return location.href.split('#')[0] + U.hash(t.page.route, t.page.arg, Object.assign({}, v.q, on ? { view: on.dataset.tview } : {}, { tv: part(t, v, v.n || '') })); };
+  // the table as it stands, in those words; '' when it stands as this address opens it
+  TS.now = function (t) {
+    var v = snap(t), same = function (x, c) { return JSON.stringify([x.s, !!x.d, x.t, x.f, tidy(c)]); };
+    return same(v, v.c) === same(t.def, allCols()[t.key]) ? '' : part(t, v);
   };
   TS.read = function (s, id) {
-    var a = String(s).split('~'), v = { id: 'link', n: '', f: {}, q: {}, c: { o: [], h: [], s: [] } }; if (D1(a.shift()) !== id) return null;
+    var a = (String(s).split('~~').filter(function (x) { return D1(x.split('~')[0]) === id; })[0] || '').split('~'), v = { id: 'link', n: '', f: {}, q: {}, c: { o: [], h: [], s: [] } }; if (D1(a.shift()) !== id) return null;
     a.forEach(function (p) {
       var x = p.split('.').map(D1), k = x.shift();
-      if (k === 'n') v.n = x[0].slice(0, 40); else if (k === 's') { v.s = x[0]; v.d = x[1] !== '0'; } else if (k === 't') v.t = x[0]; else if (k === 'f' && x.length > 1) v.f[x[0]] = x[1];
+      if (k === 'n') v.n = (x[0] || '').slice(0, 40); else if (k === 's') { v.s = x[0]; v.d = x[1] !== '0'; } else if (k === 't') v.t = x[0]; else if (k === 'f' && x.length > 1) v.f[x[0]] = x[1];
       else if (k === 'o' || k === 'h') v.c[k] = x; else if (k === 'x') v.c.s = x;
     });
-    v.q = U.parseHash().q; delete v.q.tv; delete v.q.at; return v;
+    v.q = plainQ(U.parseHash().q); return v;
   };
 
   // ------------------------------------------------------------ the heading row that stays
