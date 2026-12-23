@@ -15,6 +15,7 @@
      access.json     password hashes, signed-in devices (hashes of their keys), the setup key's hash
      refused.jsonl   moves the rules refused (the last 5,000), for questions afterwards
      late.jsonl      moves that never arrived and were crossed out, so one can't come in late after a restart
+     moves.json      the ids of the moves that counted before the records last started again (a restore), for resends
      setup.json      a test auction's setup, for starting it over
      reports.jsonl   problems managers reported from the room (the last 2,000)
      backups/        a copy of the auction every 10 minutes it changed (the last 300) and before any restore, and
@@ -135,6 +136,32 @@ const LATE = 'That move came too late: your page had already told you it didn\'t
 const TAKEN = 'The commissioner put the auction back to a moment before that move, so it doesn\'t count. Make it again if you still want it';
 const MOVED = 5000, moved = new Map();   // a move's id -> the answer to it, for resends (POST /api/act)
 let S = null, mend = '';   // mend: why the records have to start again from the auction as it is (settle)
+// The moves that counted, for a phone that sends one again after a restore AND a restart: records.jsonl starts empty at a
+// restore, so the ids in the old one were forgotten, and a bid the restore had taken back came back by itself (until
+// 2026-12-23). moves.json, written each time the records start again: {moves: {stretch: [[id, when], ...]}, from: {stretch:
+// [the stretch its backup was made in, when]}}. A stretch is an auction from one restore to the next; which of the moves
+// count follows from the one the auction is in now, so a second restore, to before the first one too, comes out right
+const F_MOVES = F('moves.json'), stretch = (x) => x.created + '.' + (x.rid || 0);
+let cameFrom = null;   // `from`; null: not read yet
+function readMoves(B) {   // B: the backup, when there is no auction to say which stretch the records belong to
+  if (cameFrom) return;
+  const M = readJson(F_MOVES, null) || {}; cameFrom = M.from || {};
+  Object.keys(M.moves || {}).forEach((l) => M.moves[l].forEach((x) => moved.set(x[0], { ok: true, at: x[1], l })));
+  const now = S ? stretch(S) : Object.keys(cameFrom).pop() || stretch(B);
+  recLines().forEach((x) => { try { const r = JSON.parse(x); if (r.m) moved.set(r.m, { ok: true, at: r.at, l: now }); } catch (e) { /* settle sees to it */ } });
+  for (const k of moved.keys()) { if (moved.size <= MOVED) break; moved.delete(k); }
+}
+function saveMoves() {
+  const by = {}; moved.forEach((r, k) => { if (r.l) (by[r.l] = by[r.l] || []).push([k, r.at]); });
+  writeAtomic(F_MOVES, JSON.stringify({ from: cameFrom, moves: by }));
+}
+// is a move in the auction as it is now: made in its stretch, or by the time of the backup it came from in that one's, and so on
+function counts(r) {
+  let l = stretch(S), to = Infinity;
+  while (r.l !== l) { const x = cameFrom[l]; if (!x) return false; l = x[0]; to = x[1]; }
+  return r.at <= to;
+}
+function sortMoves() { moved.forEach((r) => { if (r.l) { r.ok = counts(r); r.err = r.ok ? undefined : TAKEN; } }); }
 const setupOk = (k) => typeof k === 'string' && (acc.setupKey ? same(String(k || ''), acc.setupKey) : !!acc.setupHash && same(sha(String(k || '')), acc.setupHash));
 
 // ------------------------------------------------------------------ the auction on disk: base + records = state
@@ -211,7 +238,7 @@ function load() {
 function settle() {
   const lines = recLines(true), rn = S._rn || 0, base = readJson(F_BASE, null);
   // the moves already counted, so one sent again after the restart (its answer was lost with the server) isn't counted twice
-  lines.slice(-MOVED).forEach((l) => { try { const r = JSON.parse(l); if (r.m) moved.set(r.m, { ok: true, at: r.at }); } catch (e) { /* counted below */ } });
+  readMoves(); sortMoves();
   if (!mend) mend = !good(base) ? 'base.json ' + (fs.existsSync(F_BASE) ? 'can\'t be read' : 'is missing') : base.id !== S.id || base.created !== S.created || base.v > S.v ? 'base.json is from another setup or restore, stopped part way' : lines.length < rn ? 'records.jsonl has ' + lines.length + ' of the ' + rn + ' changes state.json counts' : '';
   if (!mend && lines.length > rn) {   // finish what a crash cut off: records written after the last state save
     const n = play(S, lines.slice(rn)); S._rn = rn + n;
@@ -263,6 +290,7 @@ function backup(tag) {
 // another auction in the folder (a setup, a restore). state.json, written last, is what makes it count: stopped before
 // that, or with no room on the disk, the auction that was there goes on. Its records and start are kept beside
 function switchTo(N, tag) {
+  readMoves(N); saveMoves();
   const ts = stamp(), put = [], rn = N._rn;
   N._rn = 0;
   try {
@@ -271,7 +299,12 @@ function switchTo(N, tag) {
     writeAtomic(F_REC, '');
     writeAtomic(F_STATE, JSON.stringify(N));
   } catch (e) { put.forEach((x) => { try { fs.renameSync(x[0], x[1]); } catch (e2) { /* the next start puts it right (settle) */ } }); N._rn = rn; throw e; }
-  S = N;
+  S = N; sortMoves();
+}
+// when a backup was made: from its name; a file called something else (a copy somebody kept): the last thing that happened in it
+function madeAt(name, B) {
+  const n = /^auction-(.{10})T(..)-(..)-(..)-(...)Z/.exec(name); if (n) return Date.parse(n[1] + 'T' + n[2] + ':' + n[3] + ':' + n[4] + '.' + n[5] + 'Z');
+  let at = B.log.length ? B.log[B.log.length - 1].at : 0; Object.values(B.maxes || {}).forEach((m) => Object.values(m).forEach((x) => { at = Math.max(at, x.at || 0); })); return at;
 }
 // a backup becomes the auction: the records since the old base are kept beside it, the new base is the backup, paused
 function restoreTo(B, name) {
@@ -290,7 +323,8 @@ function restoreTo(B, name) {
   // under a newer version than any room has open, or they'd take it for an old copy. On a new machine nobody knows how far
   // the lost one had got: far past it
   R.v = S ? Math.max(R.v, S.v) + 1 : R.v + 1e6;
-  R.rid = now;   // which restore this is: an open room starts its history over (its own may have moves that were taken back)
+  R.rid = Math.max(now, ((S && S.rid) || 0) + 1, (B.rid || 0) + 1);   // which restore this is: an open room starts its history over (its own may have moves that were taken back)
+  readMoves(B); cameFrom[stretch(R)] = [stretch(B), madeAt(name, B)];
   switchTo(R, 'before-restore-');
   // a team this server has no password for (the auction was set up again with other teams since): the commissioner makes it one
   const nw = S.teams.filter((x) => !acc.teams[x.t]); if (nw.length) { nw.forEach((x) => { acc.teams[x.t] = { at: 0 }; }); saveAcc(); }
@@ -790,7 +824,7 @@ const routes = {
     const mid = typeof b.mid === 'string' && b.mid.length >= 8 ? moveKey(sess, b.mid) : null;
     let r = mid && moved.get(mid);
     if (!r) {
-      const x = act(sess, a, ip, mid); r = { ok: x.ok, err: x.err, disk: x.disk, at: nowMs() };
+      const x = act(sess, a, ip, mid); r = { ok: x.ok, err: x.err, disk: x.disk, at: nowMs(), l: x.ok ? stretch(S) : undefined };
       // (a move the disk refused didn't count: the same move sent again later is tried again)
       if (mid && !x.disk) remember(mid, r);
     }
@@ -899,7 +933,7 @@ const routes = {
     let N; try { N = A.create(Object.assign({}, setup, { settings: set }), at); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
     backup('before-test-reset');
     N.created = Math.max(at, S.created + 1); N.v = Math.max(N.v, S.v) + 1;
-    switchTo(N, ''); AL.reset(); moved.clear(); broadcast();
+    switchTo(N, ''); AL.reset(); broadcast();
     send(res, 200, { ok: true, v: S.v });
   },
   'GET /api/reports': (req, res, sess) => {
@@ -936,10 +970,8 @@ const routes = {
     if (!good(B)) return send(res, 400, { ok: false, err: 'That file isn\'t an auction backup' });
     // (the backups of a test held on this server earlier are in the same list: in a real auction the computer would play the empty teams)
     if (S && !S.settings.test && B.settings.test) return send(res, 409, { ok: false, err: 'That backup is from a test auction, and this is the real one: pick another' });
-    const n = /^auction-(.{10})T(..)-(..)-(..)-(...)Z/.exec(f), made = n ? Date.parse(n[1] + 'T' + n[2] + ':' + n[3] + ':' + n[4] + '.' + n[5] + 'Z') : fs.statSync(path.join(DIR, 'backups', f)).mtimeMs;
+    // (a move counted since that backup doesn't any more: sent again because its answer was lost, it's told so. readMoves)
     restoreTo(B, f); AL.reset(); broadcast();
-    // a move counted since then doesn't any more: sent again because its answer was lost, it isn't told it did
-    moved.forEach((r, k) => { if (r.ok && r.at > made) moved.set(k, { ok: false, err: TAKEN }); });
     send(res, 200, { ok: true, v: S.v });
   },
   // the auction as a file for safekeeping: the max bids are left out while it is still running (they stay private)
