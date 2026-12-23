@@ -149,10 +149,10 @@
     var b = e.target.closest('[data-cmp]');
     if (!b) return;
     var id = b.dataset.cmp;
-    if (DP.cmp.indexOf(id) < 0) DP.cmp.push(id);
-    if (DP.cmp.length > 4) DP.cmp.shift();
+    var out = null; if (DP.cmp.indexOf(id) < 0) DP.cmp.push(id);
+    if (DP.cmp.length > 4) out = DP.E.byId[DP.cmp.shift()];   // (it holds four: the first one added makes way, and the message says who)
     U.store.set('cmp', DP.cmp);
-    U.toast('Added to Compare (' + DP.cmp.length + '/4). Open the Compare page to see them side by side.');
+    U.toastLink('Added to Compare (' + DP.cmp.length + ' of 4)' + (out ? ', ' + out.n + ' is off it' : '') + '.', 'Compare now', '#/compare');
   });
 
   // every add, drop and trade involving a player in this league (Fantrax moves log this season, trade log since 2025-26)
