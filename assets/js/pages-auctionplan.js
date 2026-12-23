@@ -67,7 +67,7 @@
         if (d.cx === 'more') { f.n = 999; draw(); return; }
         if (d.centry) { entryModal(d.centry); return; }
         if (d.cx === 'rest') restOf(v, AU.me().t, b);
-        else if (d.cx === 'restall') { var L = v.calls.filter(function (c) { return c.pick == null; }); if (confirm('Enter HQ\'s projected call for the ' + L.length + ' not made yet? Each can still be changed until the auction opens.')) h.act({ type: 'cm.calls', picks: L.map(function (c) { return { pid: c.id, y: c.proj }; }) }, plural(L.length, 'call') + ' entered', b); }
+        else if (d.cx === 'restall') { var L = v.calls.filter(function (c) { return c.pick == null; }); if (confirm('Enter HQ\'s projected call for the ' + L.length + ' not made yet? Each can still be changed until the auction opens.')) send({ type: 'cm.calls', picks: L.map(function (c) { return { pid: c.id, y: c.proj }; }) }, plural(L.length, 'call') + ' entered', b); }
         else if (d.cx === 'copy') { var rows = A.callSheet(AU.state()); U.copy(A.toTsv(rows), (rows.length - 1) + ' calls copied: paste them into cell A1 of an empty sheet tab'); }
         else if (d.cx === 'csv') U.download('contract-calls.csv', A.toCsv(A.callSheet(AU.state())), 'text/csv');
         else if (d.cx === 'paste') pasteModal();
