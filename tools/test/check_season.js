@@ -1120,6 +1120,9 @@ E.teams.slice(0, 4).forEach((t) => {
   const D = DP.raterData(), S = D.rows.filter((r) => r.kind === 'S'), ref = S.filter((r) => r.gp >= 10);
   ok(S.every((r) => near(r.tot, E.sum(Object.values(r.z)), 1e-9) && near(r.pg, E.sum(Object.values(r.zp)), 1e-9)), 'rater: value = the sum of the category z-scores');
   ok(['G', 'Hit', 'Cor'].every((k) => near(E.sum(ref.map((r) => r.z[k])) / ref.length, 0, 1e-6)), 'rater: regulars average zero in each category');
+  // before the season's games there is no league save % or GAA to show (the page said .900 and 3.00: made up)
+  const was = E.P.map((p) => p.ytd), v0 = E.version; E.P.forEach((p) => { p.ytd = null; }); E.version = 'new season'; const N = DP.raterData();
+  E.P.forEach((p, i) => { p.ytd = was[i]; }); E.version = v0; ok(!N.rows.length && N.lgSV === null && N.lgGAA === null, 'rater: no games yet, no league rates'); ok(DP.raterData().lgSV > 0.85 && DP.raterData().lgGAA > 2, 'rater: the league rates of the season so far');
   ok(S.filter((r) => r.p.pos !== 'D').every((r) => r.z.PtD === 0), 'rater: forwards get nothing for Pt-D');
   ok(S.every((r) => r.p.ytd[0] >= 3) && D.rows.filter((r) => r.kind === 'G').length > 20, 'rater: skaters with 3+ GP, the goalies');
   const top = S.slice().sort((a, b) => b.tot - a.tot)[0]; ok(top.totRank === 1, `rater: ranks (#1 ${top.p.n})`);
