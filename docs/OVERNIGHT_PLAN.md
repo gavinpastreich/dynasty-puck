@@ -344,6 +344,7 @@ Added December 23, 14:15 UTC.
 | 20.7 | The switch to live and back rehearsed once more in a copy, on the version that would go live | It was rehearsed on an older one | S |
 | 20.8 | **Done.** **Past seasons:** the nightly files a finished season whole (43 KB) and closes the book a week after the final. The Record Book gets "Past seasons": champions, best weeks of all time, every team over all seasons, each season's review with the names of then. 2025-26 can be typed in (docs/COMMISSIONER.md). It shows by itself next summer; 34 checks | A new season would have wiped the old one's records, playoffs and review | M |
 | 20.9 | **Done.** "Only use the nightly update" with newer rosters on the page did nothing in Safari's engine: the reload now waits for the panel to close | Found by the Safari run on GitHub | S |
+| 20.10 | **Done.** **World Juniors without upkeep:** the nightly reads the scores and who plays whom in the playoffs from NHL.com (live site; nobody types pairings in any more). On staging the page shows them: scores, group standings, how each country finished, and the day's results above the prospects' lines | It was the one thing the commissioner had to add by hand, in the week this run ends | S |
 
 ## Ready for New Year's?
 

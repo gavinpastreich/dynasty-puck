@@ -814,7 +814,7 @@
     return '<div class="u-mt card"><h2>At the tournament</h2><div class="hint">Prospects on the site with games at this World Juniors (' + L.length + '), from the NHL\'s player pages (international games), read each night while it\'s on, so a day behind at most. Skaters: GP · G-A-P.</div>' +
       (sk.length ? '<ul class="list-plain">' + sk.map(li).join('') + '</ul>' : '') + (gk.length ? '<h3 class="small" style="margin:12px 0 4px">Goalies</h3><ul class="list-plain">' + gk.map(li).join('') + '</ul>' : '') + '</div>';
   }
-  DP.WJC = { flag: FLAG, nation: NATION };   // for pages-wjcday.js, with wjcAt and wjcTime below
+  DP.WJC = { flag: FLAG, nation: NATION };   // for pages-wjcday.js, with wjcAt, wjcTime and wjcVs below
   // the tournament's games (W.games: start times in Eastern time, as NHL.com lists them; late December = EST, UTC-5)
   var etDate = function (g) { return new Date(g.d + 'T' + g.t + ':00-05:00'); };
   // in Eastern time, or (Settings) the reader's own, with the weekday when that is another day than the Eastern one
@@ -829,13 +829,55 @@
   var etToday = function () { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(DP.E.now()); };
   var GAME = 3.5 * 36e5;   // (a game with overtime is over by then, as in pages-wjcday.js)
   var toPlay = function (W) { return W.games.concat(W.playoffs || []).filter(function (g) { return +etDate(g) + GAME > +DP.E.now(); }).sort(function (a, b) { return etDate(a) - etDate(b); }); };
+  // ---- how the games ended (g.s = [a's goals, b's], g.x = 'OT' or 'SO', read from NHL.com each night: tools/research/wjc_results.py)
+  var versus = function (g) {
+    var c = function (k, won) { return '<span class="nw">' + (FLAG[k] || '') + ' ' + (won ? '<b>' : '') + esc(NATION[k] || k) + (won ? '</b>' : '') + '</span>'; };
+    if (!g.s) return c(g.a) + ' vs ' + c(g.b);
+    return c(g.a, g.s[0] > g.s[1]) + ' <span class="nw num wj-s"><b>' + g.s[0] + '–' + g.s[1] + '</b></span> ' + c(g.b, g.s[1] > g.s[0]) + (g.x ? ' <span class="small muted">(' + esc(g.x) + ')</span>' : '');
+  };
+  // a group's standings: 3 points for a win, 2 for one after regulation, 1 for a loss after regulation. Level on points: the
+  // games between those teams (points, goal difference, goals), then all their games
+  DP.wjcVs = versus;
+  DP.wjcTable = function (W, k) {
+    var T = {}, G = (W.groups || {})[k]; if (!G) return [];
+    G.teams.forEach(function (c) { T[c] = { c: c, gp: 0, w: 0, ow: 0, ol: 0, l: 0, gf: 0, ga: 0, pts: 0 }; });
+    var played = (W.games || []).filter(function (g) { return g.s && T[g.a] && T[g.b]; });
+    var add = function (R, g) {
+      [[g.a, 0], [g.b, 1]].forEach(function (x) {
+        var r = R[x[0]], f = g.s[x[1]], a = g.s[1 - x[1]]; r.gp++; r.gf += f; r.ga += a;
+        if (f > a) { r[g.x ? 'ow' : 'w']++; r.pts += g.x ? 2 : 3; } else { r[g.x ? 'ol' : 'l']++; r.pts += g.x ? 1 : 0; }
+      });
+    };
+    played.forEach(function (g) { add(T, g); });
+    var rows = G.teams.map(function (c) { return T[c]; });
+    var by = function (a, b) { return b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf; };
+    rows.sort(function (a, b) { return b.pts - a.pts; });
+    var out = [];
+    for (var i = 0; i < rows.length;) {
+      var lvl = rows.filter(function (r) { return r.pts === rows[i].pts; }), M = {};
+      lvl.forEach(function (r) { M[r.c] = { gp: 0, w: 0, ow: 0, ol: 0, l: 0, gf: 0, ga: 0, pts: 0 }; });
+      if (lvl.length > 1) played.forEach(function (g) { if (M[g.a] && M[g.b]) add(M, g); });
+      out = out.concat(lvl.slice().sort(function (a, b) { return by(M[a.c], M[b.c]) || by(a, b) || G.teams.indexOf(a.c) - G.teams.indexOf(b.c); }));
+      i += lvl.length;
+    }
+    return out;
+  };
+  // is this country's tournament over? '' = no, or not known yet
+  DP.wjcOut = function (W, c) {
+    var P = W.playoffs || [], in1 = function (g) { return g.a === c || g.b === c; }, set = function (re) { var L = P.filter(function (g) { return re.test(g.g); }); return L.length && L.every(function (g) { return g.a && g.b; }) ? L : null; };
+    var mine = P.filter(in1), last = mine[mine.length - 1];
+    if (mine.some(function (g) { return !g.s; })) return '';
+    if (!last) return set(/^Quarter/) && (set(/^Releg/) || !P.some(function (g) { return /^Releg/.test(g.g); })) ? 'didn\'t reach the quarterfinals' : '';
+    var won = last.s[last.a === c ? 0 : 1] > last.s[last.a === c ? 1 : 0];
+    return /^Champ/.test(last.g) ? (won ? 'won gold' : 'won silver') : /^Third/.test(last.g) ? (won ? 'won bronze' : 'finished fourth') : /^Releg/.test(last.g) ? (won ? 'stayed up' : 'relegated') : /^Quarter/.test(last.g) && !won ? 'out in the quarterfinals' : '';
+  };
   // your prospects: the ones on a roster with their line so far and their next game, then the ones who can't be there
   function mineCard(W, rows, me) {
     var my = rows.filter(function (r) { return r.p.gm === me; }).sort(function (a, b) { return (b.r ? b.r.stock : 0) - (a.r ? a.r.stock : 0); }), on = my.filter(function (r) { return r.named; }), off = my.filter(function (r) { return !r.named; });
     if (!my.length) return '';
     var left = toPlay(W), today = etToday();
     var next = function (c) {
-      var g = left.filter(function (x) { return x.a === c || x.b === c; })[0]; if (!g) return '';   // (a playoff pairing that isn't known yet, or out)
+      var g = left.filter(function (x) { return !x.s && (x.a === c || x.b === c); })[0]; if (!g) return esc((NATION[c] || c) + ' ' + DP.wjcOut(W, c)).replace(/^.* $/, '');   // (nothing: a playoff pairing that isn't known yet)
       var o = g.a === c ? g.b : g.a, d = dayName(g.d), far = Date.parse(g.d) - Date.parse(today) > 6 * 864e5;
       return (g.d === today ? 'Today' : far ? d.replace(/^.*?, /, '') + ',' : d.replace(/,.*/, '')) + ' ' + esc(etTime(g)) + ' <span class="nw">vs ' + (FLAG[o] || '') + ' ' + esc(NATION[o] || o) + '</span>';
     };
@@ -857,7 +899,7 @@
       var t = '<span class="nw small muted wj-t">' + esc(etTime(g)) + '</span>', at = ' <span class="faint small">' + esc(g.v) + '</span>';
       if (g.g && !(g.a && g.b)) return '<li>' + t + '<span>' + esc(g.g) + at + '</span></li>';   // (a playoff game whose pairing isn't set)
       var on = side(g.a).concat(side(g.b)), mine = me ? on.filter(function (r) { return r.p.gm === me; }) : [];
-      return '<li' + (mine.length ? ' class="mine"' : '') + '>' + t + '<span>' + (g.g ? '<span class="small muted">' + esc(g.g) + '</span> ' : '') + '<span class="nw">' + (FLAG[g.a] || '') + ' ' + esc(NATION[g.a] || g.a) + '</span> vs <span class="nw">' + (FLAG[g.b] || '') + ' ' + esc(NATION[g.b] || g.b) + '</span>' + at +
+      return '<li' + (mine.length ? ' class="mine"' : '') + '>' + t + '<span>' + (g.g ? '<span class="small muted">' + esc(g.g) + '</span> ' : '') + versus(g) + (g.s ? '' : at) +
         '<br><span class="small muted">' + (on.length ? on.length + ' of our prospects' : 'None of our prospects') + (mine.length ? ', <b>yours: ' + mine.map(function (r) { return esc(DP.wjcShort(r)); }).join(', ') + '</b>' : '') + '</span></span></li>';
     };
     var days = {}, order = [], today = etToday(), said = !!(DP.wjcDay && DP.wjcDay()), left = toPlay(W).filter(function (g) { return !said || g.d > today; }), d0 = left[0] ? left[0].d : null, all = W.games.concat(W.playoffs || []);   // (from the first game on today's games are in the card on top, pages-wjcday.js)
@@ -866,7 +908,7 @@
     var day = function (d) { return '<h3 class="small wj-d">' + (d === today ? 'Today, ' : '') + esc(dayName(d)) + '</h3><ul class="list-plain wj-g">' + days[d].sort(function (a, b) { return etDate(a) - etDate(b); }).map(one).join('') + '</ul>'; };
     var fold = function (l, t) { return l.length ? '<details class="fine"><summary>' + t + '</summary>' + l.map(day).join('') + '</details>' : ''; };
     var after = order.filter(function (d) { return d0 && d > d0; }), before = order.filter(function (d) { return (!d0 || d < d0) && !(said && d === today); });
-    return '<div class="card" id="wj-games"><h2>Games</h2><div class="hint">Our prospects = players on our teams who are on either roster (or on the camp list, until a roster is final). ' + esc(W.gamesNote || '') + '</div>' + (d0 ? day(d0) : '') +
+    return '<div class="card" id="wj-games"><h2>Games</h2><div class="hint">Our prospects = players on our teams who are on either roster (or on the camp list, until a roster is final). ' + (all.some(function (g) { return !g.a; }) ? esc(W.gamesNote || '') : 'Start times are Eastern (ET).') + '</div>' + (d0 ? day(d0) : '') +
       fold(after, 'The other days (' + after.length + '), playoffs included') + fold(before, d0 ? 'Days already played (' + before.length + ')' : 'All the games') + '</div>';
   }
   // home page to-do line, two weeks before the tournament until the day after it ends: your named prospects, how they did
@@ -920,10 +962,12 @@
       // the ten countries: who of ours is on each list; how the lists stand is behind a click
       h += '<div class="grid g2 u-mt">' + Object.keys(W.groups || {}).map(function (g) {
         var G = W.groups[g], notes = G.teams.filter(function (c) { return (W.rosterNotes || {})[c]; });
-        return '<div class="card"><h2>Group ' + esc(g) + ' <span class="faint small">' + esc(G.venue) + '</span></h2><ul class="list-plain">' + G.teams.map(function (c) {
+        var tb = DP.wjcTable(W, g), on1 = tb.some(function (r) { return r.gp; });   // from the first result on: in the order of the standings
+        return '<div class="card"><h2>Group ' + esc(g) + ' <span class="faint small">' + esc(G.venue) + '</span></h2>' + (on1 ? '<div class="hint">The first four reach the quarterfinals. Three points for a win, two for one in overtime or a shootout, one for losing there.</div>' : '') + '<ul class="list-plain wj-gr">' + (on1 ? tb : G.teams.map(function (c) { return { c: c }; })).map(function (r, i) {
+          var c = r.c, fate = on1 ? DP.wjcOut(W, c) : '', rec = on1 ? '<br><span class="small"><b class="num">' + r.pts + '</b> point' + (r.pts === 1 ? '' : 's') + ' <span class="muted">· ' + r.gp + ' GP · <span class="nw">' + (r.w + r.ow) + '-' + (r.l + r.ol) + (r.ow + r.ol ? ' (' + [r.ow ? r.ow + ' won' : '', r.ol ? r.ol + ' lost' : ''].filter(Boolean).join(', ') + ' in OT)' : '') + '</span> · <span class="nw">goals ' + r.gf + '–' + r.ga + '</span></span></span>' + (fate ? '<br><span class="small">' + esc(fate.replace(/^./, function (x) { return x.toUpperCase(); })) + '</span>' : '') : '';
           var on = owned.filter(function (r) { return r.named === c; }), has = (W.rosters || {})[c], my = me ? on.filter(function (r) { return r.p.gm === me; }).length : 0;
-          return '<li><span>' + (FLAG[c] || '') + ' <b>' + esc(NATION[c] || c) + '</b> ' + (has ? DP.wjcFinal(W, c) ? '<span class="badge good">final roster</span>' : '<span class="badge">camp list</span>' : '<span class="badge">no list yet</span>') + '</span>' +
-            '<span class="u-right small muted">' + (has ? (on.length || 'none') + ' of ours' + (my ? ', <b>' + my + ' yours</b>' : '') : '') + '</span></li>';
+          return '<li' + (on1 && i === 4 ? ' class="wj-cut"' : '') + '><span>' + (on1 ? '<span class="num muted">' + (i + 1) + '.</span> ' : '') + (FLAG[c] || '') + ' <b>' + esc(NATION[c] || c) + '</b> ' + (on1 && has && DP.wjcFinal(W, c) ? '' : has ? DP.wjcFinal(W, c) ? '<span class="badge good">final roster</span>' : '<span class="badge">camp list</span>' : '<span class="badge">no list yet</span>') + rec + '</span>' +
+            '<span class="u-right small muted">' + (has ? (on.length || 'none') + ' of ours' + (my ? (on1 ? '<br>' : ', ') + '<b>' + my + ' yours</b>' : '') : '') + '</span></li>';
         }).join('') + '</ul>' + (notes.length ? '<details class="fine"><summary>How each roster stands</summary>' + notes.map(function (c) { return '<p class="small"><b>' + esc(NATION[c] || c) + ':</b> ' + esc(W.rosterNotes[c]) + '.</p>'; }).join('') + '</details>' : '') + '</div>';
       }).join('') + '</div>';
       if ((W.status || []).length) h += '<details class="fine small"><summary>Roster news (' + W.status.length + ')</summary>' + W.status.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</details>';

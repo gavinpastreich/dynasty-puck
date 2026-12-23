@@ -3745,6 +3745,15 @@ browser's storage), after that on the tab last used.
 - The review reads the season that is loaded. When config/league.json moves to the next season it starts over
   (docs/COMMISSIONER.md, new season checklist).
 
+## World Juniors: scores on the page (2026-12-23)
+- The nightly's part (`tools/research/wjc_results.py`) is under "World Juniors tournament lines" above. The page (staging):
+  `DP.wjcVs(g)` writes a game with or without its score; `DP.wjcTable(W, group)` the standings (3 points, 2 after regulation, 1 for
+  losing there; level teams by the games between them, their goal difference and goals, then all their games); `DP.wjcOut(W, code)`
+  how a country's tournament ended, '' while it's still going or can't be known.
+- The groups stay in the announced order until the first score. The card on top lists the day's results, "Copy as text" too.
+- `tools/test/wjcscores_check.js`: the 2026 scores have to give the 2026 quarterfinalists in order; then invented scores on this year's
+  schedule after two nights, with the quarterfinals known, and at the end.
+
 ## Past seasons (2026-12-23)
 - `tools/season_book.js` (nightly, after the value history) files a season in `raw/seasons/<season>.json` once its regular season is
   over (`E.poSeeds()`), again every night until a week after the final (stat corrections), then the book is closed: trades and

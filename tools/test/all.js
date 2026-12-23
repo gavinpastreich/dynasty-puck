@@ -17,7 +17,7 @@ const ROOT = path.join(__dirname, '..', '..'), arg = process.argv.slice(2), opt 
 // [name, arguments, how much of the machine it takes]
 const G = {
   numbers: ['check_trade', 'check_season', 'check_weekly', 'check_proj', 'check_draft', 'check_radar', 'check_deals', 'check_scoreboard', 'check_gate',
-    'check_why', 'check_alerts', 'check_fantrax.py', 'check_pbpcor.py', 'check_avail.py', 'check_dfo.py', 'check_depthlog.py', 'check_nhlmoves.py', 'check_gamelog.py', 'check_nhlteams.py', 'check_live.py', 'check_wjclog.py', 'check_sources.py'],
+    'check_why', 'check_alerts', 'check_fantrax.py', 'check_pbpcor.py', 'check_avail.py', 'check_dfo.py', 'check_depthlog.py', 'check_nhlmoves.py', 'check_gamelog.py', 'check_nhlteams.py', 'check_live.py', 'check_wjclog.py', 'check_wjcresults.py', 'check_sources.py'],
   // (one per line: helpers add theirs at the same time)
   pages: [...parts('browser_check', 3, 'pages'), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]),
     ...['--phone', '--desk', '--keys'].map((x) => ['a11y_check', [x]]),
@@ -45,7 +45,7 @@ const G = {
     'review_check', 'pastseasons_check',
     'switch_check',
     'parts_check', 'moredata_check', 'offline_check',
-    'wjcday_check',
+    'wjcday_check', 'wjcscores_check',
     'draftday_check', 'commish_check', 'print_check',
     'live_fx_check',
     'days_check',

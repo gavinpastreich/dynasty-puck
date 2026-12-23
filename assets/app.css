@@ -2372,6 +2372,10 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .wjd-l { flex: 0 1 auto; max-width: 52%; display: grid; gap: 2px; text-align: right; }
 .wjd .tbadge { vertical-align: middle; }
 .wjd-t { min-width: 88px; }
+.wjd-s { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: var(--s-3) 0 0; padding: 0; }
+.wj-s { padding: 0 2px; }
+.wj-gr li > .u-right { flex: none; text-align: right; }
+.wj-gr .wj-cut { border-top: 1px dashed var(--faint); }
 /* yours among today's games: the same tint as your rows in a table (the list under "Your prospects" is all yours) */
 .wjd-g .wjd-me { background: var(--mine); box-shadow: -8px 0 0 var(--mine), 8px 0 0 var(--mine); }
 .wjd-c > .tbl-wrap { margin-top: var(--s-3); }

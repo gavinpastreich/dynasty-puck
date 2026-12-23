@@ -129,7 +129,11 @@
     var R = D.W.rosters || {}, inIt = D.R.rows.filter(function (r) { return r.owned && (r.nat === g.a || r.nat === g.b) && (R[r.nat] ? r.named === r.nat : !r.nhl); });
     return { mine: inIt.filter(function (r) { return me && r.p.gm === me; }), other: inIt.filter(function (r) { return !me || r.p.gm !== me; }) };
   };
-  var versus = function (g, plain) { return g.a && g.b ? (plain ? nation(g.a) + ' vs ' + nation(g.b) : flag(g.a) + ' ' + esc(nation(g.a)) + ' vs ' + flag(g.b) + ' ' + esc(nation(g.b))) : plain ? g.g : esc(g.g); };
+  var versus = function (g, plain) { return g.a && g.b ? (plain ? nation(g.a) + ' vs ' + nation(g.b) : DP.wjcVs(g)) : plain ? g.g : esc(g.g); };
+  // "Canada 7, Czechia 5 (OT)": the winner first
+  var ended = function (g) { var w = g.s[0] > g.s[1] ? 0 : 1, c = [g.a, g.b]; return nation(c[w]) + ' ' + g.s[w] + ', ' + nation(c[1 - w]) + ' ' + g.s[1 - w] + (g.x ? ' (' + g.x + ')' : ''); };
+  // the day's scores, as far as they're known (a missed night: all the days the lines cover)
+  var scores = function (D) { var lo = D.from || D.day; return D.all || !D.day ? [] : D.W.games.concat(D.W.playoffs || []).filter(function (g) { return g.s && g.d >= lo && g.d <= D.day; }).sort(function (a, b) { return DP.wjcAt(a) - DP.wjcAt(b); }); };
   function games(D, me) {
     if (!D.tonight.length) return D.next ? '<p class="small muted u-mb0">No games today. Next: ' + esc(versus(D.next, 1)) + ', ' + esc(long(D.next.d)) + ', ' + esc(DP.wjcTime(D.next)) + '.</p>' : '';
     var now = DP.E.now();
@@ -137,7 +141,7 @@
       var S = g.a && g.b ? DP.wjcSides(g, D, me) : null, st = now - DP.wjcAt(g), who = '';
       if (S && S.mine.length) who = '<b>Yours:</b> ' + S.mine.map(function (r) { return esc(DP.wjcShort(r)); }).join(', ') + (S.other.length ? ' · ' + S.other.length + ' more from the league' : '');
       else if (S && S.other.length) who = pl(S.other.length, 'prospect') + ' from the league';
-      return '<li' + (S && S.mine.length ? ' class="wjd-me"' : '') + '><span class="small muted nw wjd-t">' + esc(DP.wjcTime(g)) + '</span><span class="wjd-w"><span>' + versus(g) + (st >= 0 ? (st < GAME - 36e5 ? ' <span class="badge good">on now</span>' : ' <span class="small muted">played</span>') : '') + '</span>' + (who ? '<span class="small muted">' + who + '</span>' : '') + '</span></li>';
+      return '<li' + (S && S.mine.length ? ' class="wjd-me"' : '') + '><span class="small muted nw wjd-t">' + esc(DP.wjcTime(g)) + '</span><span class="wjd-w"><span>' + versus(g) + (g.s ? '' : st >= 0 ? (st < GAME - 36e5 ? ' <span class="badge good">on now</span>' : ' <span class="small muted">played</span>') : '') + '</span>' + (who ? '<span class="small muted">' + who + '</span>' : '') + '</span></li>';
     }).join('') + '</ul>' + (D.tonight.some(function (g) { return !g.a; }) ? '<p class="small muted u-mb0">The pairings aren\'t on this page yet.</p>' : '');
   }
   // yours with no line that day: his country was off, or it played and he has none
@@ -209,7 +213,7 @@
     var own = D.rows.filter(function (x) { return x.gm && good(x); }), top = own.filter(function (x) { return !x.G; }).slice(0, 10).concat(own.filter(function (x) { return x.G; }).slice(0, 4));
     var n = D.rows.filter(function (x) { return x.gm; }).length - top.length;
     return { head: head, url: url,
-      lines: top.map(function (x) { return (flag(x.nat) + ' ' + x.p.n + ' (' + U.teamName(x.gm) + '): ' + dayText(x) + (x.tot && x.tot[0] > x.l[0] ? ', total ' + totText(x) : '')).trim(); }).concat(top.length ? [] : ['No points for league prospects.'], n > 0 ? [n + ' more played.'] : []),
+      lines: scores(D).map(ended).concat(scores(D).length ? [''] : []).concat(top.map(function (x) { return (flag(x.nat) + ' ' + x.p.n + ' (' + U.teamName(x.gm) + '): ' + dayText(x) + (x.tot && x.tot[0] > x.l[0] ? ', total ' + totText(x) : '')).trim(); })).concat(top.length ? [] : ['No points for league prospects.'], n > 0 ? [n + ' more played.'] : []),
       rows: top.map(function (x) { return { kind: 'team', t: x.gm, text: x.p.n + ' (' + nation(x.nat) + ')', right: dayText(x).replace(/ on \d+ shots?/, '') }; }).concat(n > 0 ? [{ kind: 'text', text: n + ' more league prospects played.', muted: true }] : []) };
   }
   DP.wjcShare = share;
@@ -220,6 +224,8 @@
     if (!D) { box.innerHTML = ''; return; }
     var h = '<section class="card wjd-c" aria-labelledby="wjd-t"><h2 id="wjd-t">' + esc(title(D)) + '</h2>', s = sub(D), has = D.all ? D.L && D.days.length : D.E;
     if (s) h += '<p class="hint">' + esc(s) + '</p>';
+    var sc = scores(D), P = D.W.playoffs || [], fin = P.filter(function (g) { return /^Champ/.test(g.g) && g.s; })[0];
+    if (D.all && fin) h += '<p>' + [fin].concat(P.filter(function (g) { return /^Third/.test(g.g) && g.s; })).map(function (g) { return '<span class="muted">' + (g === fin ? 'Final' : 'Bronze') + '</span> ' + DP.wjcVs(g); }).join(' <span class="muted">·</span> ') + '</p>';
     if (D.days.length) {
       var sel = D.all ? 'all' : D.E.d;
       h += '<div class="controls"><label>Day<select id="wjd-d">' + (D.over ? '<option value="all"' + (D.all ? ' selected' : '') + '>Whole tournament</option>' : '') +
@@ -227,6 +233,7 @@
         (D.over ? '' : '<option value="all"' + (D.all ? ' selected' : '') + '>All days so far</option>') + '</select></label>' +
         (has ? '<button type="button" class="btn" id="wjd-copy">' + ui.icon('copy') + 'Copy as text</button>' + (DP.shareCard ? '<button type="button" class="btn" id="wjd-img">' + ui.icon('image') + 'Share as image</button>' : '') : '') + '</div>';
     }
+    if (sc.length) h += '<ul class="wjd-s small" aria-label="Scores">' + sc.map(function (g) { return '<li>' + DP.wjcVs(g) + '</li>'; }).join('') + '</ul>';
     box.innerHTML = h + body(D, me) + '<details class="fine"><summary>Where these lines come from</summary><p>The NHL\'s player pages, read each night: they give a total for the tournament, and a day\'s line is what the total gained since the night before. Skaters\' totals are goals-assists-points; goalies\' are wins-losses and save percentage. Game times are Eastern.</p></details></section>';
     var q = function (id) { return U.qs('#' + id, box); };
     if (q('wjd-d')) q('wjd-d').addEventListener('change', function (e) { DP.wjcCard(box, e.target.value); q('wjd-d').focus(); });
