@@ -392,7 +392,7 @@ const teamsPublic = () => (S ? S.teams.map((x) => ({ t: x.t, name: x.name, abbr:
 
 const routes = {
   'GET /api/hello': (req, res) => send(res, 200, { ok: true, server: 'dynasty-puck-auction', version: VERSION, now: nowMs(), setup: !!S, name: S ? S.settings.name : '', status: S ? S.status : 'none', teams: teamsPublic(), v: S ? S.v : 0, commish: !!acc.commish }),
-  'GET /api/status': (req, res, sess, ip) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip, status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, records: S ? S._rn || 0 : 0, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
+  'GET /api/status': (req, res, sess, ip) => send(res, 200, { ok: true, version: VERSION, now: nowMs(), up: Math.round(process.uptime()), ip, status: S ? S.status : 'none', paused: !!(S && S.paused), v: S ? S.v : 0, lots: S ? S.lots.length : 0, sold: S ? S.done.filter((d) => !d.ret).length : 0, streams: streams.size, records: S ? S.seq : 0, lastBackup: lastBackupAt ? new Date(lastBackupAt).toISOString() : null, alerts: { web: AL.status().web, mail: AL.status().mail } }),
   'POST /api/setup': async (req, res, sess, ip) => {
     if (limited('setup:' + ip, 10, 9e5)) return send(res, 429, { ok: false, err: 'Too many tries: wait 15 minutes' });
     const b = await body(req, 4e6);
@@ -588,8 +588,8 @@ const routes = {
   },
   'GET /api/backups': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
-    const all = backupsByTime().reverse().slice(0, 100).map((x) => { const st = fs.statSync(path.join(DIR, 'backups', x)); return { file: x, at: st.mtimeMs, size: st.size }; });
-    send(res, 200, { ok: true, backups: all, records: S ? S._rn || 0 : 0 });
+    const all = backupsByTime().reverse().slice(0, 100).map((x) => { const st = fs.statSync(path.join(DIR, 'backups', x)); return { file: x, at: st.mtimeMs, size: Math.ceil(st.size / 10240) * 10240 }; });   // (counts and sizes here are the history's, or rounded: private max bids are saved too)
+    send(res, 200, { ok: true, backups: all, records: S ? S.seq : 0 });
   },
   'POST /api/backup-now': (req, res, sess) => { if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' }); send(res, 200, { ok: true, file: backup('by-commissioner') }); },
   'POST /api/restore': async (req, res, sess) => {
@@ -607,7 +607,7 @@ const routes = {
     const X = JSON.parse(JSON.stringify(S)); delete X._rn;
     // max bids stay private for good, the unused ones left at the end included (the room promises "not even the
     // commissioner"): the bids they made are in the history; the server's own backups keep them for a restore
-    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l.q; }); delete X.nq;
+    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l.q; }); delete X.nq; X.log = X.log.map(A.noG); X.ng = 0;
     X.note = 'Max bids and nomination queues are left out: they are private (the bids and nominations they made are in the history)';
     send(res, 200, JSON.stringify(X), 'application/json; charset=utf-8');
   }

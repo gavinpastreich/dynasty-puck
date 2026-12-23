@@ -510,8 +510,11 @@
   A.logAfter = function (S, seq, max) {
     var L = S.log, lo = 0, hi = L.length;   // binary search: the log is in seq order
     while (lo < hi) { var mid = (lo + hi) >> 1; if (L[mid].s <= seq) lo = mid + 1; else hi = mid; }
-    return L.slice(lo, lo + (max || 5000));
+    // without g, the number of the change: private ones (a max, a queue) take one too, so a gap would tell of them
+    return L.slice(lo, lo + (max || 5000)).map(noG);
   };
+  function noG(e) { if (e.g === undefined) return e; var o = {}; for (var k in e) if (k !== 'g') o[k] = e[k]; return o; }
+  A.noG = noG;
 
   // ------------------------------------------------------------------ bidding: undo points and the proxy (max) bids
   function cpMaxes(S, pid) { var o = {}; S.teams.forEach(function (x) { var m = S.maxes[x.t][pid]; o[x.t] = m ? { a: m.a, at: m.at } : null; }); return o; }
