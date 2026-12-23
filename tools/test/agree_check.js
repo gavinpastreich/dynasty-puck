@@ -10,6 +10,8 @@
 // A number agrees with another when both can be the same value rounded ($8.75M and $8.8M do, 38% and 40% don't).
 const K = require('./page_kit.js');
 const has = (f) => process.argv.includes(f);
+// this season and the next, as the cap page heads its columns
+const SY = [0, 1].map((k) => { const y = +require(K.ROOT + '/config/league.json').season.slice(0, 4) + k; return y + '-' + String(y + 1).slice(2); });
 const FACTS = {};   // key -> [{ page, s (as shown), lo, hi (the range it can stand for), d (decimals) }]
 let nRead = 0;
 
@@ -48,7 +50,7 @@ const T = {
     ['Buyers with room', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }], ['Hometown discount', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }]],
   weekly: [['This week', 'team', { '#': 'place', 'W-L-T': ['record', null, 'text'], 'Win %': 'win %' }]],
   movers: [['What changed', 'player', { Value: 'dynasty value' }]],
-  cap: [['Players', 'team', { '2026-27': [['cap hit'], ['cap space', /(-?\$\S+M) left/], ['cap space', /(\$\S+M) over/, 'over']], '2027-28': [['committed next season'], ['space next season', /(-?\$\S+M) left/]], Players: 'roster size' }],
+  cap: [['Players', 'team', { [SY[0]]: [['cap hit'], ['cap space', /(-?\$\S+M) left/], ['cap space', /(\$\S+M) over/, 'over']], [SY[1]]: [['committed next season'], ['space next season', /(-?\$\S+M) left/]], Players: 'roster size' }],
     ['Last season', 'player', { Contract: ['contract', null, 'text'], Salary: 'salary', WAR: 'WAR', Dynasty: 'dynasty value' }], ['WAR 27-28', 'player', { Contract: ['contract', null, 'text'], Salary: 'salary' }]],
   commish: [['Counted', 'team', { Counted: 'cap hit', Space: 'cap space', 'Off cap: IR': 'on IR, off the cap', 'Dead cap': 'dead cap', 'Active+Bench': ['active and bench players', /^(\d+)/], Roster: 'roster size' }]],
   preview: [['Optimal', 'team', { Set: 'lineup as set, expected cats', Optimal: 'best lineup, expected cats' }]],
