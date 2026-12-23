@@ -559,7 +559,7 @@
     if (set.extMode !== 'add') { L.ends = Math.max(L.ends, A.addAwake(set, at, ext)); return; }
     if (!ext || L.xg === g) return;
     L.xg = g;
-    var e = A.addAwake(set, L.ends, ext);
+    var e = A.addAwake(set, Math.max(L.ends, at), ext);   // (a clock already run out, its answer late: from now, or the other teams get no time at all)
     if (set.extMax) e = Math.max(L.ends, Math.min(e, A.addAwake(set, at, set.extMax * 1000)));
     L.ends = e;
   }
@@ -1192,7 +1192,7 @@
           if (!u.post || sameMax(cur, post)) { if (u.pre[x.t]) S.maxes[x.t][L.pid] = { a: u.pre[x.t].a, at: u.pre[x.t].at }; else delete S.maxes[x.t][L.pid]; }
         });
         // the team put back in the lead may have spent that money (or used that spot) since: then it can't be undone
-        var back = A.room(S, L.by), tmB = teamOf(S, L.by), futOver = set.futureCap === 'block' && A.futureOver(S, L.by).length > 0;
+        var back = A.room(S, L.by), tmB = teamOf(S, L.by), futOver = set.futureCap === 'block' && A.futureOver(S, L.by).some(function (k) { return k < A.term(S, L.bid); });   // (a season his contract doesn't reach isn't touched by it)
         // (or may no longer have the minimum bid for each open spot, which no bid of its own could have done)
         var resv = set.reserve && back.spotsLeft > 0 && back.money >= 0 && back.money < back.spotsLeft * set.minBid;
         // (one who leads him now as well only pays less by it)
