@@ -240,6 +240,10 @@ Commissioner page; they aren't part of the auction's public history.
   With turns, every page says who is on the clock, who's next and how many turns until yours, and **Rules** lists the order.
   When no team can nominate nobody is on the clock; turns go on by themselves, after the last team that had one, as soon as
   a team has room again.
+  When every team that could nominate passes or runs out of time, one after the other, and no player is up, the auction pauses
+  by itself: end it, or resume it for another round.
+- With nominations that go to the **winner**, they can all end up with teams that are full or done. If the board stays empty for as
+  long as a new high bid leaves on a clock (an hour at most), each team with an open spot and none left gets one.
 - Go back to a backup (**Server → Backups**): each shows when it was made. Every open page follows, paused, and says which
   moment the auction was put back to; bids, maxes, nominations and sales after it don't count.
 - Edit the player pool: take a player out, put one back, add one who's missing, change the hometown discount.

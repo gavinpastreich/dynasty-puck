@@ -831,6 +831,50 @@ function mkCalls(o) {
   must(cm(T0 + 14 * M, { type: 'cm.void', lot: S.lots[0].id }), 'token count: taken down'); eq(S.tok.A, 2, 'token count: still 2, not 3');
 })();
 
+// turns: when every team that could nominate passes or runs out of time in a row with nobody up, the auction pauses instead of
+// going round for ever (it told each team "your turn" again and again, all night)
+(function () {
+  const S = mk({ settings: { nomMode: 'turns', nomSecs: 60, openSecs: 600, extSecs: 30 } }), at = (s) => T0 + s * 1000; must(go(S, T0, null, { type: 'cm.start' }, 1), 'idle round: started');
+  must(go(S, at(10), 'A', { type: 'pass' }), 'idle round: A passes'); A.tick(S, at(70)); A.tick(S, at(130)); eq([S.order[S.turn.i], !!S.paused], ['D', false], 'idle round: B and C run out, D is up');
+  must(go(S, at(140), 'D', { type: 'nominate', pid: 'p1', amt: 100 }), 'idle round: D puts p1 up, so it starts over');
+  for (let k = 200; k < 740; k += 60) A.tick(S, at(k)); ok(!S.paused && S.lots.length === 1, 'idle round: never while a player is up');
+  const n0 = S.log.filter((e) => e.k === 'miss').length; A.tick(S, at(740)); eq(S.lots.length, 0, 'idle round: p1 is sold');
+  for (let k = 741; k < 1300; k++) A.tick(S, at(k));
+  eq([S.log.filter((e) => e.k === 'miss').length - n0, !!S.paused, S.paused && S.paused.auto], [4, true, 1], 'idle round: one more turn each, then it pauses by itself');
+  ok(/^Every team passed or ran out of time/.test(A.view(S, 'A').paused.why) && !S.log[S.log.length - 1].cm, 'idle round: the page says why, and not as the commissioner\'s pause');
+  must(go(S, at(1400), null, { type: 'cm.resume' }, 1), 'idle round: resumed'); const w = S.order[S.turn.i]; ok(S.turn.ends > at(1400), 'idle round: with a clock');
+  must(go(S, at(1410), w, { type: 'nominate', pid: 'p2', amt: 100 }), 'idle round: it goes on'); ok(!S.paused, 'idle round: running');
+  // one team left with room: it passes once and that's a round
+  const Q = mk({ teams: ['A', 'B'], spots: 1, settings: { nomMode: 'turns', nomSecs: 0, openSecs: 60, extSecs: 0 } }); go(Q, T0, null, { type: 'cm.start' }, 1); go(Q, T0, 'A', { type: 'nominate', pid: 'p1', amt: 100 }); A.tick(Q, T0 + M);
+  must(go(Q, T0 + 2 * M, 'B', { type: 'pass' }), 'idle round: B, the only one left, passes'); ok(Q.paused && Q.paused.auto, 'idle round: the auction pauses'); must(go(Q, T0 + 3 * M, null, { type: 'cm.end' }, 1), 'idle round: and the commissioner can end it');
+})();
+
+// nominations to the winner can all end up with a team that's full: with nobody up the auction would stop for good
+(function () {
+  const S = mk({ teams: ['A', 'B', 'C'], budget: 2000, spots: 2, settings: { nomPerTeam: 1, tokenTo: 'winner', openSecs: 3600, extSecs: 1800 } }), at = (m) => T0 + m * M; must(go(S, T0, null, { type: 'cm.start' }, 1), 'dry board: started');
+  must(go(S, at(1), 'B', { type: 'nominate', pid: 'p1', amt: 100 }), 'dry board: B puts p1 up'); must(go(S, at(2), 'C', { type: 'nominate', pid: 'p2', amt: 100 }), 'dry board: C puts p2 up');
+  must(go(S, at(3), 'A', { type: 'bid', lot: 'L1', amt: 110 }), 'dry board: A takes p1'); must(go(S, at(4), 'A', { type: 'bid', lot: 'L2', amt: 110 }), 'dry board: A takes p2');
+  A.tick(S, at(70)); eq([S.lots.length, S.tok], [0, { A: 3, B: 0, C: 0 }], 'dry board: A is full and holds every nomination');
+  no(go(S, at(71), 'B', { type: 'nominate', pid: 'p3', amt: 100 }), 'dry board: B can\'t put anyone up', /No nominations left/);
+  eq(A.nextDue(S), at(100), 'dry board: something happens half an hour later (what a new high bid leaves)');
+  A.tick(S, at(99)); eq(S.tok.B, 0, 'dry board: not yet'); A.tick(S, at(100)); eq(S.tok, { A: 3, B: 1, C: 1 }, 'dry board: B and C get one each, not A');
+  ok(/^No player was up.*: Team B, Team C$/.test(S.log[S.log.length - 1].x), 'dry board: the history says so: ' + S.log[S.log.length - 1].x);
+  must(go(S, at(101), 'B', { type: 'nominate', pid: 'p3', amt: 100 }), 'dry board: B goes on'); A.tick(S, at(102)); ok(!S.dry && A.nextDue(S) === S.lots[0].ends, 'dry board: nothing more to hand out');
+  const Q = mk({ settings: { nomPerTeam: 0, tokenTo: 'winner' } }); go(Q, T0, null, { type: 'cm.start' }, 1); go(Q, T0, null, { type: 'cm.nominate', team: 'A', pid: 'p1', amt: 100 }, 1); A.tick(Q, T0 + 90 * H); A.tick(Q, T0 + 99 * H);
+  eq([Q.lots.length, Q.tok.A, Q.tok.B], [0, 0, 0], 'dry board: with 0 nominations a team the commissioner puts players up: none handed out');
+})();
+
+// an undo can't leave the team it puts back in the lead short of the $1M it has to keep for each open spot
+(function () {
+  const S = mk({ budget: 1000, spots: 4, settings: { nomPerTeam: 3 } }), lot = (p) => lotFor(S, p).id; must(go(S, T0, null, { type: 'cm.start' }, 1), 'undo and the reserve: started');
+  must(go(S, T0 + 1e3, 'A', { type: 'nominate', pid: 'p1', amt: 400 }), 'undo and the reserve: A leads p1 at $4.0M'); must(go(S, T0 + 2e3, 'B', { type: 'bid', lot: lot('p1'), amt: 500 }), 'undo and the reserve: B\'s slip');
+  must(go(S, T0 + 3e3, 'A', { type: 'nominate', pid: 'p2', amt: 500 }), 'undo and the reserve: A spends $5.0M of its $10.0M on p2'); const was = JSON.stringify(S);
+  no(go(S, T0 + 4e3, null, { type: 'cm.undo', lot: lot('p1') }, 1), 'undo and the reserve: $1.0M left for 2 open spots', /with \$1\.0M left for its 2 other open spots \(\$1\.0M is kept for each\)/);
+  ok(JSON.stringify(S) === was, 'undo and the reserve: refused, nothing changed');
+  must(go(S, T0 + 5e3, null, { type: 'cm.settings', patch: { reserve: false } }, 1), 'undo and the reserve: the rule off'); must(go(S, T0 + 6e3, null, { type: 'cm.undo', lot: lot('p1') }, 1), 'undo and the reserve: without the rule it goes through');
+  eq([lotFor(S, 'p1').by, lotFor(S, 'p1').bid], ['A', 400], 'undo and the reserve: A leads p1 again');
+})();
+
 // a refused undo leaves the state exactly as it was, down to the order of the max bids (--verify compares the text)
 (function () {
   const S = mk({ budget: 1000, spots: 1, settings: { nomPerTeam: 3 } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'refused undo: started');
