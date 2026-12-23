@@ -8,7 +8,7 @@
    lost password or a new auction clears; a disk that can't be written and a file that can't be read.
    Usage: node tools/test/check_auction_alerts.js */
 'use strict';
-const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os');
+const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os'), crypto = require('crypto');
 const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
 const SERVER = path.join(__dirname, '..', 'auction-server', 'server.js');
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-alerts-'));
@@ -44,7 +44,7 @@ const al = (tok, b) => (b ? call('POST', '/api/alerts', tok, b) : call('GET', '/
 const TEAMS = ['ROO', 'TommyG10', 'Wags8210', 'BULLIES', 'nbracken', 'SPG', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12', 'T13', 'T14'];
 function setupDoc() {
   const pool = [];
-  for (let i = 1; i <= 60; i++) pool.push({ id: 'p' + i, n: 'Player ' + i, pos: ['C', 'LW', 'RW', 'D', 'G'][i % 5], nhl: 'TOR', age: 25, v: 300, htd: i === 9 || i === 58 || i === 59 ? 'T10' : i === 57 ? 'ROO' : undefined });
+  for (let i = 1; i <= 260; i++) pool.push({ id: 'p' + i, n: 'Player ' + i, pos: ['C', 'LW', 'RW', 'D', 'G'][i % 5], nhl: 'TOR', age: 25, v: 300, htd: i === 9 || i === 58 || i === 59 ? 'T10' : i === 57 ? 'ROO' : i === 56 ? 'T14' : undefined });
   return { id: 'alerts27', settings: { name: 'Alert test', openSecs: 3600, extSecs: 120, nomPerTeam: 20, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } },
     teams: TEAMS.map((t) => ({ t, name: 'Team ' + t, abbr: t.slice(0, 3).toUpperCase(), color: '#2255aa', budget: 5000, spots: 15 })), pool };
 }
@@ -149,6 +149,7 @@ function setupDoc() {
   await act(cm, { type: 'cm.clock', lot: L1, secs: 1 }); await act(cm, { type: 'cm.clock', lot: L2, secs: 1 });
   await until(() => bodies('wags', k0).some((b) => /You won/.test(b)), 4000);
   ok(bodies('wags', k0).some((b) => /^✅ You won Player 2 for \$1\.1M: 1 year$/.test(b)), 'Wags is told he won, the price and the years: ' + bodies('wags', k0).join(' | '));
+  ok(bodies('wags', k0).length === 1, '... and nothing else about him: ' + bodies('wags', k0).join(' | '));
   ok(!bodies('tommy', k0).some((b) => /You won/.test(b)), 'Tommy (wins turned off) isn\'t');
   // ---- what the commissioner did is said as that: a sale corrected, taken back or reopened; an undone bid; a lot taken down
   k0 = got.length;
@@ -241,11 +242,18 @@ function setupDoc() {
   // one on a player sold since says who got him
   await act(tok.ROO, { type: 'bid', lot: L21, amt: 120 });   // ROO leads p21 again (BULLIES had it)
   m0 = mails.length;
+  await act(tok.BULLIES, { type: 'bid', lot: L21, amt: 130 }); await act(tok.ROO, { type: 'bid', lot: L21, amt: 140 });   // (outbid twice: one line)
   await act(tok.SPG, { type: 'bid', lot: L21, amt: 150 });   // outbid, and the lot closes before the email goes
   await act(cm, { type: 'cm.clock', lot: L21, secs: 1 });
   await until(() => mails.length > m0, 5000);
   const e2 = mails[m0];
   ok(e2 && /Player 21 went to Team SPG for \$1\.5M/.test(textOf(e2)) && !/Outbid on Player 21/.test(textOf(e2)), 'an outbid on a player sold since says who got him: ' + (e2 && textOf(e2).split('\n')[2]));
+  ok(e2 && textOf(e2).split('Player 21').length === 2, '... in one line, outbid on him twice or not');
+  // outbid, on top again and sold to the team before the email goes: it won him, and that is all
+  await sleep(1600); m0 = mails.length;
+  await act(tok.SPG, { type: 'bid', lot: L20, amt: 150 }); await act(tok.ROO, { type: 'bid', lot: L20, amt: 160 }); await act(cm, { type: 'cm.clock', lot: L20, secs: 1 });
+  await until(() => mails.length > m0, 5000); const e4 = mails[m0] ? textOf(mails[m0]) : '';
+  ok(/You won Player 20 for \$1\.6M/.test(e4) && !/went to/.test(e4), 'outbid, then won before the email goes: only the win: ' + e4.split('\n')[2]);
   // a test email, then off
   m0 = mails.length;
   v = await al(tok.ROO, { test: 'mail' });
@@ -299,6 +307,10 @@ function setupDoc() {
   ok(v.status === 200 && !v.web.on && v.web.n === 0, 'notifications off for this device');
   // ---- a slow auction: a team with no nominations left gets one back (here the commissioner gives it)
   const d14 = device('t14'); await al(tok.T14, { sub: d14.sub });
+  // a team putting up its own hometown player, or one it has a max on: nothing to tell it
+  k0 = got.length; await act(tok.T14, { type: 'max', pid: 'p55', amt: 300 }); await act(cm, { type: 'cm.team', team: 'T14', tok: 5 });
+  const own = [(await act(tok.T14, { type: 'nominate', pid: 'p55', amt: 100 })).ok, (await act(tok.T14, { type: 'nominate', pid: 'p56', amt: 100 })).ok]; await sleep(300);
+  ok(own.every(Boolean) && !bodies('t14', k0).length, 'a team isn\'t told about the players it puts up itself: ' + own + ' ' + bodies('t14', k0).join(' | '));
   ok((await act(cm, { type: 'cm.team', team: 'T14', tok: 0 })).ok, 'the commissioner sets T14\'s nominations to 0');
   k0 = got.length;
   await act(cm, { type: 'cm.team', team: 'T14', tok: 2 });
@@ -342,7 +354,45 @@ function setupDoc() {
   const AJ = path.join(DIR, 'access.json'), ac = JSON.parse(fs.readFileSync(AJ, 'utf8'));
   Object.values(ac.sessions).forEach((x) => { if (x.t === 'T11') x.used = Date.now() - 121 * 864e5; });
   fs.writeFileSync(AJ, JSON.stringify(ac));
+  // the emails' daily limit (40), one that can't be delivered, an address never confirmed and a code a day old, written into the file
+  const LF = path.join(DIR, 'alerts.json'), lj = JSON.parse(fs.readFileSync(LF, 'utf8')), day = (d) => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10), addr = (t) => t.toLowerCase() + '@example.com';
+  const wait1 = (t, mail, d) => { lj.teams[t] = Object.assign(lj.teams[t] || {}, { mail, q: { pend: [{ k: 'room', ic: '', t: 'Left over for ' + t, kind: 'room', at: Date.now() - 6e4 }], last: 0, day: d, n: 40 } }); };
+  wait1('T7', { to: addr('T7'), ok: true }, day(0)); wait1('T8', { to: addr('T8'), ok: false }, day(1)); wait1('T9', { to: addr('T9'), ok: true }, day(1)); wait1('T12', { to: 'nobody@example.com', ok: true }, day(1));
+  lj.teams.SPG = { mail: { to: addr('SPG'), ok: false, code: crypto.createHmac('sha256', lj.secret).update('123456|' + addr('SPG')).digest('hex'), at: Date.now() - 25 * 36e5, tries: 0 } };
+  fs.writeFileSync(LF, JSON.stringify(lj)); m0 = mails.length;
   await start();
+  await until(() => mails.length > m0 && /email: /.test(out), 4000); await sleep(600);
+  const lq = JSON.parse(fs.readFileSync(LF, 'utf8')).teams, sentTo = mails.slice(m0).map((m) => m.to + ': ' + (/Left over for \w+/.exec(textOf(m)) || [''])[0]);
+  ok(sentTo.join() === 't9@example.com: Left over for T9' && lq.T9.q.n === 1 && !lq.T9.q.pend.length, 'emails left from yesterday go today, the day\'s count starts over; a team past 40 today and an address never confirmed get none: ' + sentTo.join());
+  ok(lq.T7.q.pend.length === 1 && lq.T12.q.pend.length === 1 && lq.T12.q.pend[0].t === 'Left over for T12' && lq.T12.q.n === 1 && !lq.T8.q, 'one the mail server refused waits for the next batch (and counts); so does one past the day\'s limit');
+  await al(tok.T12, { email: '' });
+  // codes: a day old, six wrong ones, more than five asked for in an hour
+  v = await al(tok.SPG, { code: '123456' }); ok(v.status === 410 && !(await al(tok.SPG)).mail.wait, 'a code more than a day old: refused, ask for a new one');
+  m0 = mails.length; await al(tok.SPG, { email: addr('SPG') }); await until(() => mails.length > m0); const spgCode = (/: (\d{6})/.exec(textOf(mails[m0])) || [])[1], tries = [];
+  for (let i = 0; i < 6; i++) tries.push((await al(tok.SPG, { code: spgCode === '000000' ? '111111' : '000000' })).status);
+  v = await al(tok.SPG, { code: spgCode }); ok(tries.join() === '403,403,403,403,403,403' && v.status === 410 && !(await al(tok.SPG)).mail.ok, 'six wrong codes: the right one is no use any more: ' + tries + ', ' + v.status);
+  m0 = mails.length; const askd = []; for (let i = 0; i < 6; i++) askd.push((await al(tok.ROO, { email: addr('ROO') })).status);
+  await sleep(200); ok(askd.join() === '200,200,200,200,200,429' && mails.length === m0 + 5, 'five codes an hour, so the room can\'t be used to flood an address: ' + askd);
+  await al(tok.ROO, { code: (/: (\d{6})/.exec(textOf(mails[mails.length - 1])) || [])[1] }); m0 = mails.length; v = await al(tok.ROO, { test: 'mail' }); await sleep(200);
+  ok((await al(tok.ROO)).mail.ok && v.status === 429 && mails.length === m0, '... test emails are in that count'); await al(tok.ROO, { email: '' });
+  // a list holds 200
+  const many = (a, b) => { const w = {}; for (let i = a; i <= b; i++) w['p' + i] = true; return w; };
+  v = await al(tok.T13, { want: many(1, 200) }); const v2 = await al(tok.T13, { want: many(201, 201) }); ok(v.want.length === 200 && v2.status === 400 && (await al(tok.T13)).want.length === 200, 'a list holds up to 200 players: ' + v.want.length + ', ' + v2.status);
+  // one browser, a new push address (browsers change them): the old one goes. Eight devices a team, the newest
+  await al(tok.T13, { sub: device('t13old').sub }); v = await al(tok.T13, { sub: device('t13').sub }); ok(v.web.n === 1, 'a device that comes back with a new push address counts once');
+  for (let i = 1; i <= 8; i++) await al((await call('POST', '/api/login', null, { team: 'T13', password: su.passwords.T13 })).token, { sub: device('t13b' + i).sub });
+  v = await al(tok.T13); ok(v.web.n === 8 && !v.web.on, 'eight devices a team: the oldest goes'); await call('POST', '/api/logout', tok.T13, { all: true });
+  // a nomination back, by email: said if the team still has one when the email goes
+  const mail14 = async (n) => { m0 = mails.length; await act(cm, { type: 'cm.team', team: 'T14', tok: 0 }); await act(cm, { type: 'cm.team', team: 'T14', tok: 2 }); if (n !== 2) await act(cm, { type: 'cm.team', team: 'T14', tok: n }); await until(() => mails.length > m0, n ? 5000 : 2600); return mails.slice(m0).map((m) => textOf(m)).join(''); };
+  ok(await mailOn(tok.T14, addr('T14')), 'T14 turns email on'); await sleep(200);
+  ok(!(await mail14(0)) && /You can put a player up again \(2 nominations\)/.test(await mail14(2)), 'a nomination back, by email: only if the team still has it when the email goes');
+  // more than 60 notifications in ten minutes (a loop somewhere): the rest are held back; a test still goes
+  const cmB = (await call('POST', '/api/login', null, { team: '*commish*', password: 'commish-secret-1' })).token; k0 = got.length;
+  for (let i = 0; i < 64; i++) await act(i % 4 < 2 ? cm : cmB, i % 2 ? { type: 'cm.resume' } : { type: 'cm.pause', why: 'n' + i });
+  await until(() => /over 60 notifications in 10 minutes for T14/.test(out)); await sleep(400); const n14 = to('t14', k0).length;
+  ok(cmB && n14 > 40 && n14 <= 60 && /over 60 notifications in 10 minutes for T14/.test(out), 'a loop can\'t flood a phone: 64 changes, ' + n14 + ' notifications'); k0 = got.length;
+  ok((await al(tok.T14, { test: 'web' })).status === 200 && to('t14', k0).length === 1, '... and a test still goes'); await al(tok.T14, { email: '' });
+  await kill(); await start();   // (the count is the server's own: it starts over)
   k0 = got.length;
   await act(cm, { type: 'cm.pause', why: 'z' });
   await until(() => bodies('tommy', k0).length); await sleep(300);
@@ -350,6 +400,8 @@ function setupDoc() {
   await act(cm, { type: 'cm.resume' });
   // ---- a new auction: no team's alerts carry over (not the devices, the addresses, the lists or the choices)
   const keyOld = (await al(tok.ROO)).web.key;
+  for (let i = 0; i < 6; i++) v = await al(tok.ROO, { email: addr('ROO') });
+  ok(v.status === 429, 'ROO has asked for all the codes it can');   // (a new auction starts that count over: it asks for one below)
   const doc2 = setupDoc(); doc2.id = 'alerts28';
   const su2 = await call('POST', '/api/setup', cm, { key, setup: doc2, commishPassword: 'commish-secret-2', confirm: 'START OVER' });
   const roo3 = su2.ok && (await call('POST', '/api/login', null, { team: 'ROO', password: su2.passwords.ROO })).token;
@@ -375,6 +427,9 @@ function setupDoc() {
   await until(() => to('calls', k0).length); await sleep(900);
   ok(bodies('calls', k0).length === 1 && /2 contract calls to make by/.test(bodies('calls', k0)[0]) && to('calls', k0)[0].msg.url === '#/auction-calls', 'inside the last day, a team with calls left is told, once: ' + bodies('calls', k0).join(' / '));
   ok(!to('allmade', k0).length, '... and a team that made its calls isn\'t');
+  k0 = got.length; await act(su3.token, { type: 'cm.settings', patch: { callsBy: Date.now() + 10 * 36e5 } }); await sleep(900); const sooner = to('calls', k0).length;
+  await act(su3.token, { type: 'cm.settings', patch: { callsBy: Date.now() + 22 * 36e5 } }); await until(() => to('calls', k0).length); await sleep(500);
+  ok(!sooner && to('calls', k0).length === 1, 'the deadline moved up: not said again; moved later: said again: ' + sooner + ', ' + to('calls', k0).length);
   ok((await act(roo4, { type: 'queue', on: 'now', items: [{ pid: 'p5' }] })).ok, 'a player queued before the start');
   m0 = mails.length; await al(roo4, { email: 'roo.manager@example.com' }); await until(() => mails.length > m0);
   await al(roo4, { code: (/: (\d{6})/.exec(textOf(mails[m0])) || [])[1] }); await sleep(400); m0 = mails.length;
@@ -408,6 +463,14 @@ function setupDoc() {
   ok(!bodies('calls', k0).some((b) => /Your turn/.test(b)), 'handed the turn while it is paused: nothing yet');
   await act(su3.token, { type: 'cm.resume' }); await until(() => bodies('calls', k0).some((b) => /Your turn/.test(b)));
   ok(bodies('calls', k0).filter((b) => /^🎯 Your turn to nominate, by /.test(b)).length === 1 && !bodies('allmade', k0).some((b) => /Your turn/.test(b)), 'the auction runs again: ROO, on the clock, hears it is its turn: ' + bodies('calls', k0).join(' | '));
+  // by email: a turn that has passed by the time it goes is left out
+  await sleep(1700); m0 = mails.length; await act(su3.token, { type: 'cm.turn', team: 'TommyG10' }); await act(su3.token, { type: 'cm.turn', team: 'ROO' }); await act(su3.token, { type: 'cm.pause', why: 'Dinner' }); await act(su3.token, { type: 'cm.turn', team: 'TommyG10' });
+  await until(() => mails.slice(m0).some((m) => /Dinner/.test(textOf(m))), 5000); const e5 = mails.slice(m0).map((m) => textOf(m)).join('');
+  ok(/paused: Dinner/.test(e5) && !/Your turn/.test(e5), 'a turn that has passed when the email goes is left out: ' + e5.split('\n').slice(2, 6).join(' / '));
+  // the end: said once
+  await act(su3.token, { type: 'cm.resume' }); for (const L of (await call('GET', '/api/state', su3.token)).view.lots) await act(su3.token, { type: 'cm.void', lot: L.id });
+  await sleep(300); k0 = got.length; r = await act(su3.token, { type: 'cm.end' }); await until(() => both.every((n) => bodies(n, k0).length)); await sleep(200);
+  ok(r.ok && both.every((n) => bodies(n, k0).join(' | ') === '🏁 The auction is over'), 'the auction is over: every team hears, once: ' + (r.err || bodies('calls', k0).join(' | ')));
   // ---- an alerts.json that can't be read: kept aside, never written over; the copy in backups/ takes its place
   await kill();
   const AF = path.join(DIR, 'alerts.json'), CP = path.join(DIR, 'backups', 'alerts-copy.json'), teams0 = JSON.stringify(JSON.parse(fs.readFileSync(AF, 'utf8')).teams);
