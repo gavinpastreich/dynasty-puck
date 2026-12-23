@@ -4050,5 +4050,10 @@ finished weeks (`calib_days.js`) have no games in progress.
   not φ(0)/σ. `mu`/`va` for shutouts are still there for the expected number. Checks: `check_weekly.js`. Why only shutouts: model-changes.md, 9.
 - An MNR player's seasons after graduating never add up to less than 0 (`valueYears`), because his team may release him. `E.costPath`
   still signs him for two years, as teams did with 16 of 17 graduates in 2026, so cap space and the planner count the ELC. Checks: `check_trade.js`.
-- `node tools/test/check_radar.js` compares the stored Radar history with the live engine: after an engine change that moves values it fails until the
-  nightly (or `node tools/prospect_radar.js --backfill`) has scored the history again.
+- **The saved histories on the preview branch.** `check_season.js` (movers, odds history, presim) and `check_radar.js` compare data/values.js, data/radar.js
+  and data/sim.js with the branch's own engine. On main the nightly scores them again by itself. On the preview, while its engine.js differs from
+  main's, run `bash tools/rescore_staging.sh` after every merge of main's nightly data (or in the middle of it: it settles the conflicts in data/ and
+  raw/ with main's side), then commit the five files it names. The matchup calls "as made" (`asCalled`) stay the live site's.
+- The published preview still reads main's data files, scored with main's engine, so Market Movers and the value line on a player's page can end off
+  the value beside them. `DP.valuesOff()` (pages-movers.js) says so in one line there, only on the preview and only while it is so. Its words name the
+  shutouts: change them when another formula is what differs.
