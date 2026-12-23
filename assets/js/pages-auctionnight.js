@@ -207,8 +207,8 @@
     if (g._t !== t) { g._t = t; g.lastChild.innerHTML = t; }
     g.firstChild.style.transform = 'scaleX(' + (Math.max(0, x.ms) / LAST).toFixed(3) + ')';
   }
-  // his card isn't on the screen (another part of the room, another auction page, scrolled away): one line under the money
-  // line, over the page so that nothing moves, and a tap goes to him
+  // his card isn't on the screen (another part of the room, another auction page, scrolled away): one line at the foot
+  // of the screen, over the page so that nothing moves, and a tap goes to him
   function away(x) {
     var box = U.qs('#aur-goaway'); if (!box) return;
     var m = U.qs('.aur-bidm'), hide = !x || onScreen(U.qs('.aur-lot[data-l="' + x.L.id + '"]')) || (m && m.dataset.l === x.L.id) || !!U.qs('#aur-bd');
