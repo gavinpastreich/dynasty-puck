@@ -19,16 +19,24 @@ the job's name on the left → **Run workflow** → the green **Run workflow**.
 
 ## A run failed
 
-The site keeps the last good version, and the next run tries again. So first: wait for the next night. If it fails again,
-open the run from the email and read the red line at the top (or give Claude its address).
+The site always keeps its last good version, and the next run tries again. An email means that something didn't put itself right:
 
-- **It starts with "Data gate"**: a source sent nonsense (empty rosters, a team without players, half the stats gone), and the last good
-  data stayed up. Usually the next refresh is fine. If the drop is real (a team really did clear out half its roster):
-  **Actions** → **Nightly data refresh** → **Run workflow**, tick **Publish anyway**, run. Empty rosters and broken files are
-  never published, ticked or not.
-- **It happened right after you changed a file**: the file has a mistake, most often a missing comma or quote. Open the
-  file on GitHub → **History** → compare with the version before, and fix it.
-- **A check at the end failed** (for example an empty scoreboard during the season): the site was still updated.
+| What | You hear about it | What to do |
+| --- | --- | --- |
+| The site's data stopped updating | after about two nights, then weekly | Open the run from the email: the red line at the top says why |
+| Fantrax doesn't answer (an expired key, most likely) | after two and a half days, then weekly; in the summer once, after two weeks | A new key ([Fantrax API key](#fantrax-api-key)) |
+| One source keeps sending nonsense, so its last good data stays | after four days, then weekly; in the summer once, after two weeks | The next part |
+| A check of the site's own numbers keeps failing (the site is up to date) | once, after three days | Pass it on to Claude |
+| Every run of the live scoreboard or of the alerts failed for a day | then, and weekly | Open the run it names |
+| You changed a file or pressed **Run workflow**, and nothing was published | right away | The red line at the top says why. After an edit it is most often a missing comma or quote: open the file on GitHub → **History** → compare with the version before, and fix it |
+
+**It says "Data gate"**: a source sent empty rosters, a team without players or half the stats, and the last good data stayed up.
+Usually the next refresh is fine. If the drop is real (a team really did clear out half its roster):
+**Actions** → **Nightly data refresh** → **Run workflow**, tick **Publish anyway**, run. Empty rosters and broken files are never published,
+ticked or not.
+
+A single bad night is a yellow note on that night's run and nothing else. A red job inside a green run is normal: the run's
+last job decides. What is still wrong, and since when, is in `data/health.json`.
 
 "Site checks" and "Auction room checks" never send you an email: they always finish green, and what they found is on the commit
 (the tick or the cross next to it in the list of commits).
@@ -190,15 +198,16 @@ Have Claude rehearse it in a copy first; some of the test scripts still name 202
 | --- | --- | --- |
 | **Nightly data refresh** | About 20 minutes after a game night's last final; also 05:17 and 10:17 UTC, when `config/` or `raw/` changes, and by hand | Reads Fantrax, the NHL, injuries, lines and news, rebuilds the site's data, counts the season simulation, compares the result with the sources (Data & Updates shows it) and publishes |
 | **Live scoreboard** | Runs all day in season; counts every 3 minutes while games are on | Scores the week in progress and, on game days, reads the rosters. It writes only to the branch `live-data`: leave that alone |
+| **Wake the live scoreboard** | On GitHub's timer | Starts the live scoreboard when none is running |
 | **Alerts** | Whenever GitHub starts it, about hourly in season | Phone reminders and the weekly email, never twice |
-| **Trade deadline snapshot** | The deadline's night only | One more refresh before midnight |
+| **Trade deadline snapshot** | Looks at the date every afternoon and evening; on the deadline's day it waits for its moment | One more refresh about 40 minutes before midnight (the live scoreboard asks for it too) |
 | **Deploy to GitHub Pages** | Every push to `main`, after every refresh | Puts the site online, and the preview |
 | **Site checks**, **Auction room checks** | Every push of code, on the preview | Tests; the result is the tick on the commit |
 
 - GitHub starts timed jobs late, by hours, and sometimes not at all. That's planned for: the jobs start each other, and a morning without a refresh gets one
   from the alerts job. If a game night isn't being followed, run **Live scoreboard** by hand.
 - During games the numbers are 2 to 5 minutes behind the ice; Cor for a game in progress trails further, and the page says so.
-- In the offseason the live scoreboard can be switched off: **Actions** → **Live scoreboard** → **⋯** → **Disable workflow**. Switch it on again in September.
+- In the offseason the live scoreboard can be switched off: **Actions** → **Wake the live scoreboard** → **⋯** → **Disable workflow**, then the same for **Live scoreboard**. Switch both on again in September.
 - The preview, https://gavinpastreich.github.io/dynasty-puck/staging/, is the branch `claude/happy-lamport-cxojhx` with the live site's data. It has a purple banner, saves its own settings and is
   rebuilt with every deploy. Going live and back: [`GO_LIVE.md`](GO_LIVE.md).
 - To follow another news site, add its RSS feed to `tools/research/feeds.json`; one that stops working is skipped and shown under Prospect Radar → News wire → Sources.

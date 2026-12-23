@@ -28,7 +28,7 @@ const seen = (t) => ELSEWHERE.includes(t) || JOBS.includes(t) || SCREEN.includes
 const routes = new Set((read('assets/js/app.js') + walk('assets/js', /^pages-.*\.js$/).map(read).join('')).match(/(?:DP\.pages(?:\.|\[')|\[')([a-z][\w-]*)/g).map((x) => x.replace(/^.*(?:\.|')/, '')));
 
 // ---- files that don't exist yet, or live on another machine
-const LATER = /^\.\/|<|…|\.\.\.|\*|^\/|^~|2027-28|raw\/seasons\/|^auction-20|board_2030|draft_2027_rookie|^(claude|data\/weeks|contracts\/owner)\/|example\.com|matchup_unread|^league\/|^backups\/|\.env$/;
+const LATER = /^\.\/|<|…|\.\.\.|\*|^\/|^~|2027-28|raw\/seasons\/|^auction-20|board_2030|draft_2027_rookie|^(claude|data\/weeks|contracts\/owner)\/|example\.com|matchup_unread|^data\/health\.json$|^league\/|^backups\/|\.env$/;
 const slug = (h) => h.toLowerCase().replace(/`|\*/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[^\w\- ]/g, '').trim().replace(/ /g, '-');
 
 DOCS.forEach((f) => {

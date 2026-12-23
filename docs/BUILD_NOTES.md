@@ -3985,3 +3985,20 @@ finished weeks (`calib_days.js`) have no games in progress.
 - `setup-vps.sh` ends with a link that opens the setup form with the server and key filled in; it is built from `AUCTION_SITE_URL` in `.env`, so change
   that after going live.
 - `raw/auctions/README.md` is there so the folder exists on GitHub; the build only reads `.json` files in it.
+
+## The nightly on its own from January to the summer (2026-12-23)
+- **Who gets an email.** `refresh-data.yml` has two jobs: `refresh` never fails the run (`continue-on-error`; it writes down what went wrong with
+  `tools/nightly_health.py note`), `verdict` does, for what lasted (hours per kind in `WAIT`, repeated every `AGAIN` days, `data/health.json` keeps the
+  dates). GitHub writes to whoever started a run, and to nobody for one a job started, so only timer and human runs count as "told". From December 12
+  to 22 it had sent 35, nearly all for one night's sanity check. `live-score.yml` and `alerts.yml` never fail either; `tools/run_watch.py` looks at
+  their last day, from a job that can.
+- **The checks after the deploy** (`CHECKS` in nightly_health.py): the ones in `IN_SEASON` stop with the last regular week's lock. Tried on data moved
+  to February, March, April and July (`tools/test/day_kit.js`), they failed or stopped: title odds, "worth more this season", the next lock.
+- **`actions/checkout` in the refresh takes `ref: main`**: a run that waited behind another one used to check out the commit it was queued with, build on
+  the older data and then couldn't push. `tools/push_main.sh` rebases only when no file changed on both sides.
+- **GitHub's timer is three to seven hours late** in this repository. Nothing may count on the minute: the deadline's refresh waits inside its job, the
+  live scoreboard is started by `live-wake.yml` (a timer on live-score.yml itself queued behind the running one and was cancelled).
+- **Holes in the NHL's data.** `last_build()` in build_data.py: a player page, a team's schedule, the rosters or the draft list that doesn't come is
+  taken from the published files (career games plus the games since). scrape_dfo.py does the same for one team's page.
+- Growth: a night adds 1.1 to 1.7 MB to the repository (about 200 MB on December 23), so a whole season is far from GitHub's limits; `live-data` is one
+  commit, force-pushed.

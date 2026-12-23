@@ -67,7 +67,7 @@ def already_emailed(subject):
     be checked. The alerts job runs at irregular times, so this is what keeps a weekly digest from going out twice."""
     import datetime as dt
     try:
-        imap = imaplib.IMAP4_SSL("imap.gmail.com")
+        imap = imaplib.IMAP4_SSL("imap.gmail.com", timeout=60)
         imap.login(ADDR, PW)
         try:
             typ, _ = imap.select('"[Gmail]/Sent Mail"', readonly=True)
@@ -107,7 +107,7 @@ def main():
         if os.environ.get("DP_ALERTS_MODE") == "emailtest":
             sys.exit("email test: the address or the DP_EMAIL_APP_PASSWORD secret is missing")
         return
-    imap = imaplib.IMAP4_SSL("imap.gmail.com")
+    imap = imaplib.IMAP4_SSL("imap.gmail.com", timeout=60)
     imap.login(ADDR, PW)
     print("email alerts: signed in to", ADDR)
     subs, new = read_list(imap)
@@ -115,7 +115,7 @@ def main():
     print(f"email alerts: {len(subs)} subscribers, {len(new)} new")
     if os.environ.get("DP_ALERTS_MODE") == "emailtest":  # send this week's digest to the league inbox only
         digest = os.path.join(OUT, "digest.txt")
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as smtp:
             smtp.login(ADDR, PW)
             text = open(digest, encoding="utf-8").read() if os.path.exists(digest) else "Test from Dynasty Puck HQ."
             html = open(os.path.join(OUT, "digest.html"), encoding="utf-8").read() if os.path.exists(digest) else None
@@ -135,7 +135,7 @@ def main():
         go = (seen is False) or (seen is None and exact)
         if not go:
             print("email alerts: this week's digest already went out" if seen else "email alerts: Sent folder unreadable and not the digest hour; not sending")
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as smtp:
         smtp.login(ADDR, PW)
         for who in new:
             send(smtp, [who], "You're on the Dynasty Puck HQ list",
@@ -151,7 +151,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except Exception as e:  # never fail the whole alerts job over email (but a test run should show red)
+    except Exception as e:   # Gmail not answering, or refusing the app password: this step is red, the job's other steps go
+        # on, and the run fails (= an email to the commissioner) only after a day of nothing else (tools/run_watch.py)
         print("email alerts failed:", e, file=sys.stderr)
-        if os.environ.get("DP_ALERTS_MODE") == "emailtest":
-            sys.exit(1)
+        sys.exit(1)

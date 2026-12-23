@@ -38,7 +38,8 @@ ok(near(E.baseSim().reduce((s, r) => s + r.champ, 0), 1, 1e-9), 'title odds sum 
 E.teams.forEach((t) => { const u = E.useValue(t, [], []); ok(near(u.total, 0), `no-op use value is 0 for ${t}`); });
 const top = E.teams.slice().sort((a, b) => C[b].k[0] - C[a].k[0])[0];
 const bottom = E.teams.slice().sort((a, b) => C[a].k[0] - C[b].k[0])[0];
-const vet = E.rosters[bottom].filter((p) => p.yVal && p.yVal[0] > 1).sort((a, b) => b.yVal[0] - a.yVal[0])[0];
+// (the best one who would get into the contender's lineup: a deep roster can have no room for the very best on some nights)
+const vet = E.rosters[bottom].filter((p) => p.yVal && p.yVal[0] > 1).sort((a, b) => b.yVal[0] - a.yVal[0]).find((p) => E.useValue(top, [p], []).g0 > 0);
 if (vet) {
   ok(E.valueGap(vet, top) > 0, `${vet.n} is worth more to contender ${top} than to ${bottom}`);
   const uTop = E.useValue(top, [vet], []), uBot = E.useValue(bottom, [], [vet]);
@@ -182,12 +183,12 @@ E.teams.forEach((t) => {
 // ---- in-season proration: this season's value shrinks as weeks lock; later seasons don't
 {
   const vet2 = E.P.filter((p) => p.gm && p.yVal && p.yVal[0] > 2).sort((a, b) => b.yVal[0] - a.yVal[0])[0];
-  const dv0 = vet2.DV, later0 = vet2.yVal.slice(1).reduce((s, v, i) => s + Math.pow(E.DISCOUNT, i + 1) * v, 0);
+  const remNow = E.remFrac(), dv0 = vet2.DV, later0 = vet2.yVal.slice(1).reduce((s, v, i) => s + Math.pow(E.DISCOUNT, i + 1) * v, 0);
   ok(near(E.remFrac(), 1, 1e-9) || E.lockWeek() !== 0, 'full season ahead before week 1 locks');
   DP.nowOverride = '2027-01-28T15:00:00Z'; E.init();
   const v2 = E.byId[vet2.id], rem = E.remFrac();
   ok(rem > 0.1 && rem < 0.5, `about a quarter of the season left at the deadline (${rem.toFixed(2)})`);
-  ok(v2.DV < dv0, `${v2.n}: market value lower at the deadline (${dv0.toFixed(1)} → ${v2.DV.toFixed(1)})`);
+  if (rem < remNow) ok(v2.DV < dv0, `${v2.n}: market value lower at the deadline (${dv0.toFixed(1)} → ${v2.DV.toFixed(1)})`);   // (less is left than today: not from the deadline on)
   ok(near(v2.DV, later0 + v2.yVal[0] * rem, 1e-6), 'DV = remaining share of this season + later seasons');
   DP.nowOverride = '2027-05-01T15:00:00Z'; E.init();
   ok(near(E.remFrac(), 0), 'nothing left after the last lock');

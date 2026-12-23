@@ -17,8 +17,9 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url || steps.deployment_last.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       # Publish main as it is when this job runs, not the commit that queued it: a deploy waits in the "pages" queue
       # behind the nightly job, which commits fresh data and deploys it, and a deploy of the older push would then put
@@ -36,10 +37,18 @@ jobs:
         uses: actions/deploy-pages@v4
         continue-on-error: true
       # GitHub refuses a deployment while the previous one is still finishing (two pushes a minute apart, or a push
-      # right after the nightly job). Wait and try once more instead of failing the run.
+      # right after the nightly job), and about one time in eight it can't find the files uploaded a second ago. Wait and
+      # try again, twice, instead of failing the run: after that it is worth an email, somebody just pushed something.
       - name: Previous deployment still finishing; wait before one more try
         if: steps.deployment.outcome == 'failure'
         run: sleep 120
       - id: deployment_retry
         if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Once more, five minutes later
+        if: steps.deployment_retry.outcome == 'failure'
+        run: sleep 300
+      - id: deployment_last
+        if: steps.deployment_retry.outcome == 'failure'
         uses: actions/deploy-pages@v4

@@ -44,6 +44,9 @@ const G = {
     'check_wjclog.py',
     'check_wjcresults.py',
     'check_sources.py',
+    'check_golive.py',
+    'check_lastgood.py',
+    'check_nightly.py',
     'check_facts.py',
   ],
   // (one per line: helpers add theirs at the same time)
