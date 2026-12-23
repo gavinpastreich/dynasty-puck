@@ -197,12 +197,15 @@
       });
       wire();
       function wire() {
-        var inp = U.qs('#c-q', el);
-        inp.addEventListener('change', function () {
-          var t = inp.value.trim(); if (!t) return;
+        var inp = U.qs('#c-q', el), did = '';
+        // picked from the list, or Enter (Safari doesn't always say "change" for Enter): once for what is typed
+        var take = function () {
+          var t = inp.value.trim(); if (!t || t === did) return; did = t;
           var p = E.P.find(function (x) { return x.n.toLowerCase() === t.toLowerCase(); }) || (DP.jumpFind(t).filter(function (x) { return x.p; })[0] || {}).p;   // a last name will do, and a slip or two
           if (p) add(p.id); else U.toast('No player found for "' + t + '"');
-        });
+        };
+        inp.addEventListener('change', take); inp.addEventListener('input', function () { did = ''; });
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) take(); });
         // a list opened from a link or the search ("compare makar and hughes") is kept, and becomes yours with the first change
         function put(L) { DP.cmp = L.slice(-4); U.store.set('cmp', DP.cmp); if (hsh.q.ids) DP.go('compare'); else DP.render(); var i = U.qs('#c-q'); if (i && window.matchMedia && matchMedia('(hover: hover)').matches) i.focus({ preventScroll: true }); }
         function add(id) { if (ids.indexOf(id) >= 0) { inp.value = ''; return U.toast(E.byId[id].n + ' is already here'); } put(ids.concat(id)); }

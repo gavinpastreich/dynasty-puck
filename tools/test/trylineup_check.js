@@ -11,9 +11,13 @@
 const K = require('./page_kit.js');
 let n = 0, fails = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 600)); } else console.log('ok  ', m); };
-const ME = 'BHHC', near = (a, b, d) => Math.abs(a - b) <= (d || 1e-9);
+let ME = 'BHHC'; const near = (a, b, d) => Math.abs(a - b) <= (d || 1e-9);
 (async () => {
   const S = await K.open({ phone: true, team: ME, first: 'matchup', ask: (d) => d.accept() }), { page, errs, browser } = S, sent = [];
+  // a team with a lineup set and an opponent in the week whose lineups can still be changed, and in the one after
+  { const t = await page.evaluate((me) => { const E = DP.E, w = E.lockWeek(), fit = (x) => w !== null && E.setLineupIds(x) && E.opponent(x, w) && E.rosters[x].some((p) => p.fs === 'R' && !p.G && p.r && E.games(p, w).N), T = Object.keys(E.rosters); return fit(me) ? me : T.find(fit) || null; }, ME);
+    if (!t) { console.log('no team has a lineup it can still change (the season is over, or no lineups are read): nothing to try'); await browser.close(); process.exit(0); }
+    if (t !== ME) { ME = t; await page.evaluate((x) => DP.U.store.set('team', x), t); await page.reload(); await page.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot')); } }
   page.on('request', (r) => { if (/^https?:/.test(r.url()) && r.method() !== 'GET') sent.push(r.url()); });
   const shot = async (f) => { if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + f + '.png' }); };
   const done = () => page.waitForFunction(() => document.querySelector('.tl-bar') && !/…/.test(document.querySelector('.tl-bar').textContent + document.querySelector('.tl-from').textContent), null, { timeout: 20000 });
@@ -99,11 +103,11 @@ const ME = 'BHHC', near = (a, b, d) => Math.abs(a - b) <= (d || 1e-9);
   // (now and then Chromium starts a reloaded file:// page with an empty storage: a key of the check's own tells that apart)
   for (let i = 0; i < 4; i++) { const was = await page.evaluate(() => { localStorage.setItem('check_control', '1'); return localStorage.getItem('dp_trylu'); }); await page.waitForTimeout(150); await page.reload(); await page.waitForFunction(() => window.DP && DP.E && document.querySelector('#main .foot')); if (await page.evaluate(() => localStorage.getItem('check_control'))) break; await page.evaluate(([w, t]) => { localStorage.setItem('dp_trylu', w); localStorage.setItem('dp_team', JSON.stringify(t)); }, [was, ME]); await page.evaluate(() => { DP.state.team = 'BHHC'; DP.render(); }); }
   await done(); const back = await read(); ok(same(back, r) && back.starts.flat().includes(inn), 'there after a reload, with the same numbers', [back.odds, r.odds]);
-  ok(await page.evaluate((wi) => { const w = DP.tryLu.state('BHHC', wi + 1), o = DP.E.opponent('BHHC', wi + 1) ? w.mv.set.length : 0, t = DP.tryLu.state('CGN', wi).mv.set.length; return !o && !t; }, wi), '... for that week and that team only');
+  ok(await page.evaluate((wi) => { const w = DP.tryLu.state(DP.state.team, wi + 1), o = DP.E.opponent(DP.state.team, wi + 1) ? w.mv.set.length : 0, t = DP.tryLu.state(DP.state.team === 'CGN' ? 'ROO' : 'CGN', wi).mv.set.length; return !o && !t; }, wi), '... for that week and that team only');
   await tap('[data-tlover]'); await done(); r = await read(); ok(same(r, base) && await store() === null, 'start over: back to the lineup set in Fantrax'); await page.tap('#undo'); await done(); ok((await read()).starts.flat().includes(inn), '... and Undo puts the swap back');
   const keep = await store(), put = (o) => page.evaluate((x) => { localStorage.setItem('dp_trylu', JSON.stringify(x)); DP.render(); }, o);
-  await page.evaluate((i) => { const p = DP.E.byId[i], R = DP.E.rosters.BHHC; window.__p = [p, R.indexOf(p)]; R.splice(R.indexOf(p), 1); DP.render(); }, inn); await done(); r = await read(); let told = await page.textContent('#main');
-  ok(!r.starts.flat().includes(inn) && r.starts.flat().includes(out) && /no longer on this roster/.test(told) && told.includes(nm[1]) && await store() === null, 'his swap goes when he leaves the roster, and it says so', r.starts); await page.evaluate(() => { DP.E.rosters.BHHC.splice(window.__p[1], 0, window.__p[0]); });
+  await page.evaluate((i) => { const p = DP.E.byId[i], R = DP.E.rosters[DP.state.team]; window.__p = [p, R.indexOf(p)]; R.splice(R.indexOf(p), 1); DP.render(); }, inn); await done(); r = await read(); let told = await page.textContent('#main');
+  ok(!r.starts.flat().includes(inn) && r.starts.flat().includes(out) && /no longer on this roster/.test(told) && told.includes(nm[1]) && await store() === null, 'his swap goes when he leaves the roster, and it says so', r.starts); await page.evaluate(() => { DP.E.rosters[DP.state.team].splice(window.__p[1], 0, window.__p[0]); });
   await page.evaluate(([o, i]) => { DP.E.byId[o].fs = 'R'; DP.E.byId[i].fs = 'A'; }, [out, inn]); await put(keep); await done(); r = await read(); ok(!/was/.test(r.bar) && r.starts.flat().includes(inn) && /this is the lineup set/.test(r.todo), 'made in Fantrax since: nothing left to do'); await page.evaluate(([o, i]) => { DP.E.byId[o].fs = 'A'; DP.E.byId[i].fs = 'R'; }, [out, inn]);
   // the lock
   await put(keep); await done(); await page.evaluate((wi) => { DP.nowOverride = new Date(DP.E.lockTime(wi).getTime() + 6e4).toISOString(); }, wi); await tap(`[data-tl="${F[0]}"]`); await page.waitForTimeout(300); told = await page.textContent('#main');
@@ -113,15 +117,15 @@ const ME = 'BHHC', near = (a, b, d) => Math.abs(a - b) <= (d || 1e-9);
   await page.evaluate(() => { DP.nowOverride = null; }); await clear();
 
   // ---- the categories you're giving up: out of the ranking, not out of the odds
-  await page.evaluate(() => DP.U.store.set('mycats', { BHHC: ['PIM', 'Hit'] })); await go(); r = await read(); ok(same(r, base) && /giving up PIM, Hit/.test(await page.textContent('#main .mycats')), 'giving up PIM and Hit: the same win chance and all 15 rows');
-  s = await open(out); const kept = await page.evaluate(({ L, set, wi }) => { const E = DP.E, B = E.teamWeek(E.rosters[E.opponent('BHHC', wi)], wi, { injuries: true }), k = (l) => { const o = {}; l.forEach((i) => { o[i] = 1; }); return E.matchupProbs(E.teamWeek(E.rosters.BHHC, wi, { only: o, injuries: true }), B).reduce((s, x, c) => s + (/^(PIM|Hit)$/.test(E.CATS[c].k) ? 0 : x.w + x.t / 2), 0); }, b = k(set); return L.map((x) => k(set.filter((i) => i !== x[0]).concat(x[1] ? [x[1]] : [])) - b); }, { L: s.list, set: setIds, wi });
+  await page.evaluate(() => DP.U.store.set('mycats', { [DP.state.team]: ['PIM', 'Hit'] })); await go(); r = await read(); ok(same(r, base) && /giving up PIM, Hit/.test(await page.textContent('#main .mycats')), 'giving up PIM and Hit: the same win chance and all 15 rows');
+  s = await open(out); const kept = await page.evaluate(({ L, set, wi }) => { const E = DP.E, B = E.teamWeek(E.rosters[E.opponent(DP.state.team, wi)], wi, { injuries: true }), k = (l) => { const o = {}; l.forEach((i) => { o[i] = 1; }); return E.matchupProbs(E.teamWeek(E.rosters[DP.state.team], wi, { only: o, injuries: true }), B).reduce((s, x, c) => s + (/^(PIM|Hit)$/.test(E.CATS[c].k) ? 0 : x.w + x.t / 2), 0); }, b = k(set); return L.map((x) => k(set.filter((i) => i !== x[0]).concat(x[1] ? [x[1]] : [])) - b); }, { L: s.list, set: setIds, wi });
   ok(s.list.every((x, i) => near(+x[2], kept[i], 0.0051)), 'the players to swap are ranked without them', s.list.map((x, i) => [x[2], kept[i]])); await page.tap('#modal-close'); await page.waitForTimeout(300); await clear();
 
   // ---- 5. sizes and the keyboard
   await go(); await page.waitForTimeout(150); const size = await page.evaluate(() => Math.min(...[...document.querySelectorAll('#main .tl-row')].map((b) => b.getBoundingClientRect().height))); ok(!(await wide()) && size >= 44, 'at 390 px nothing off the side, rows of ' + size + ' px');
   await page.focus(`[data-tl="${out}"]`); await page.keyboard.press('Enter'); await page.waitForSelector('#modal-bg.open .tl-sheet'); await page.waitForTimeout(340); await page.focus('.tl-sheet [data-o]'); await page.keyboard.press('Enter'); await done(); await page.waitForTimeout(150); ok(await page.evaluate(() => document.activeElement.classList.contains('tl-new')), 'a swap with the keyboard alone');
   await page.setViewportSize({ width: 320, height: 640 }); await page.waitForTimeout(250); ok(!(await wide()) && await page.evaluate(() => document.querySelector('.tl-bar').offsetHeight < 640 / 4), 'the same at 320 px, and the numbers take less than a quarter of the screen', await page.evaluate(() => [document.documentElement.scrollWidth, document.querySelector('.tl-bar').offsetHeight])); await shot('narrow');
-  await page.evaluate(() => { DP.state.team = null; DP.render(); }); ok(/Pick your team/.test(await page.textContent('#main')), 'without a team it asks for one');
+  await page.evaluate(() => { DP.state.team = null; DP.render(); }); ok(/Which team is yours/.test(await page.textContent('#main')), 'without a team it asks for one');
   ok(!errs.length, 'no errors in the console', errs); ok(!sent.length, 'nothing is sent anywhere', sent);
   await browser.close(); console.log((fails ? '✗ ' : '✓ ') + n + ' checks, ' + fails + ' failed'); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

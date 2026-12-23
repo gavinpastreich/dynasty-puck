@@ -20,7 +20,7 @@ const days = []; for (let d = K.addDays(K.etDay(built), 1); d <= reg[reg.length 
 const off = days.filter((d) => !has.has(d)), brk = off.find((d, i) => off[i + 1] === K.addDays(d, 1) && off[i + 2] === K.addDays(d, 2) && d > (M.rules.christmasBreak || Y1 + '-01-10'));
 const sun2 = (() => { const d = new Date(Date.UTC(Y1, 2, 1)); return Y1 + '-03-' + String(8 + (7 - d.getUTCDay()) % 7).padStart(2, '0'); })();   // clocks go forward: the second Sunday of March
 
-const BASE = ['home', 'team', 'live', 'weekly?w=next', 'matchup', 'pickup', 'standings', 'playoffs', 'race', 'deadline', 'trade', 'finder', 'offseason', 'fa', 'calendar', 'mypage', SK, GO];
+const BASE = ['home', 'team', 'live', 'weekly?w=next', 'matchup', 'matchup?view=try', 'pickup', 'standings', 'playoffs', 'race', 'deadline', 'trade', 'finder', 'offseason', 'fa', 'calendar', 'mypage', SK, GO];
 // what must not be said (no) and what must be (yes) in each state; by page, or on every page
 const BUY = /Trade deadline (in|today)|Buyers and sellers|Rentals: pending free agents|until the deadline/, SET = /\d+ lineup changes? for|locks \w{3}, \w{3} \d/;
 const CLOSED = { deadline: /has passed/, trade: /has passed/ }, OVER = { home: /season over/, team: /(won the title|went out in|finished \d+\w\w and missed)/i };
