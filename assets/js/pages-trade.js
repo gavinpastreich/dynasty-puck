@@ -457,29 +457,41 @@
       else E.simSeason({ n: 1500, alive: alive, then: function (b) { if (!E._bsim || E._bsim.v !== E.version) E._bsim = { v: E.version, n: 1500, res: b }; withTrade(b); } });
     });
   }
-  // suggest single assets that even out a 2-team trade
+  // What evens out a 2-team trade: a piece of the side that gets more which makes the deal Fair by the badge above; when no single one
+  // does, two of them; when no two do either, the closest there is and what is still missing (testers: "could add one of 16.9, 16.4, 15.6
+  // to cover the 27.4 gap": anything from half the gap up used to be on the list)
   function balancer(teams, moves, L, ia, ib) {
     var E = DP.E, gap = Math.abs(ia - ib), tot = ia + ib;
     if (!tot || gap / tot < 0.1) return '';
-    var giver = ia > ib ? teams[0] : teams[1], getter = giver === teams[0] ? teams[1] : teams[0];
-    var used = {}; moves.forEach(function (m) { used[key(m)] = 1; });
-    var cands = E.rosters[giver].map(function (p) { return { a: { kind: 'player', p: p }, k: 'p:' + p.id, v: E.dvWith(p, L), lab: p.n }; })
-      .concat(E.picksOf(giver).map(function (pk) { return { a: { kind: 'pick', pk: pk }, k: 'k:' + E.pickKey(pk), v: E.pickValue(pk, L), lab: E.pickLabel(pk) + ' pick' }; }))
-      .filter(function (c) { return !used[c.k] && c.v >= gap * 0.5 && c.v <= gap * 1.5; })
-      .sort(function (x, y) { return Math.abs(x.v - gap) - Math.abs(y.v - gap); }).slice(0, 5);
-    var cur = U.parseHash().q, base = cur.a || encode(moves);
+    var giver = ia > ib ? teams[0] : teams[1], getter = giver === teams[0] ? teams[1] : teams[0], you = giver === DP.state.team, who = you ? 'You' : esc(U.teamName(giver));
+    var used = {}, nOff = 0; moves.forEach(function (m) { used[key(m)] = 1; });
+    var one = E.rosters[giver].map(function (p) { return { k: 'p:' + p.id, p: p, v: E.dvWith(p, L), lab: p.n }; })
+      .concat(E.picksOf(giver).map(function (pk) { return { k: 'k:' + E.pickKey(pk), v: E.pickValue(pk, L), lab: E.pickLabel(pk) + ' pick' }; }))
+      .filter(function (c) { if (used[c.k] || c.v <= 0.3) return false; if (!c.p || !DP.notes || !DP.notes.off(c.p)) return true; nOff++; return false; }).map(function (c) { return { l: [c], v: c.v }; });
+    var fair = function (c) { return Math.abs(gap - c.v) / (tot + c.v) < 0.1; }, near = function (x, y) { return Math.abs(x.v - gap) - Math.abs(y.v - gap); }, two = [];
+    var ok = one.filter(fair).sort(near).slice(0, 5), best;
+    if (!ok.length) {
+      one.forEach(function (x, i) { for (var j = i + 1; j < one.length; j++) two.push({ l: x.v < one[j].v ? [one[j].l[0], x.l[0]] : [x.l[0], one[j].l[0]], v: x.v + one[j].v }); });
+      two.sort(near); best = one.concat(two).sort(near)[0]; var seen = {};
+      two = two.filter(fair).filter(function (c) { if (c.l.some(function (x) { return seen[x.k]; })) return false; c.l.forEach(function (x) { seen[x.k] = 1; }); return true; }).slice(0, 3);   // (three pairs without a piece in common)
+    }
+    var cur = U.parseHash().q, base = cur.a && !cur.p ? cur.a : encode(moves);
+    var a = function (c) {
+      return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { t: teams.join(','), a: base + c.l.map(function (x) { return '|' + x.k + '>' + getter; }).join(''), p: '' })) + '">' + c.l.map(function (x) { return esc(x.lab) + ' (' + U.fmt(x.v, 1) + ')'; }).join(' + ') + '</a>' + (c.l.length > 1 ? ' <span class="faint">= ' + U.fmt(c.v, 1) + '</span>' : '');
+    };
     // cap space as the sweetener: only when the giver isn't already sending or receiving cap and has the room
     var per = E.assetValue({ kind: 'cap', amt: 1, cur: true }, L), capAmt = per > 0 ? Math.round(gap / per * 10) / 10 : 0, capTxt = '';
     if (capAmt >= 0.3 && !moves.some(function (m) { return m.asset.kind === 'cap'; })) {
       var ros = E.applyMoves(moves.filter(function (m) { return m.asset.kind === 'player'; }).map(function (m) { return { id: m.asset.p.id, to: m.to }; }));
-      if (E.teamCap(giver, ros[giver])[0].space >= capAmt) capTxt = '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: base + '|c:' + capAmt + ':' + giver + '>' + getter, p: '' })) + '">' + U.m(capAmt, 1) + ' of cap space</a>';
+      if (E.teamCap(giver, ros[giver])[0].space >= capAmt) capTxt = '<a href="' + U.hash('trade', null, Object.assign({}, cur, { t: teams.join(','), a: base + '|c:' + capAmt + ':' + giver + '>' + getter, p: '' })) + '">' + U.m(capAmt, 1) + ' of cap space</a>';
     }
-    if (!cands.length) return '<p class="small muted">No single ' + esc(U.teamName(giver)) + ' asset closes the gap of ' + U.fmt(gap, 1) + '. Try two smaller pieces' + (capTxt ? ', or ' + capTxt : '') + '.</p>';
-    return '<p class="small"><b>Balance it:</b> ' + esc(U.teamName(giver)) + ' could add one of ' + cands.map(function (c) {
-      var a2 = base + '|' + c.k + '>' + getter;
-      return '<a href="' + U.hash('trade', null, Object.assign({}, cur, { a: a2, p: '' })) + '">' + esc(c.lab) + ' (' + U.fmt(c.v, 1) + ')</a>';
-    }).join(', ') + (capTxt ? ', or ' + capTxt : '') + ' to cover the ' + U.fmt(gap, 1) + ' gap.</p>';
+    var off = nOff && you ? ' ' + DP.notes.leftOut(nOff, 'untouchable') : '', g = U.fmt(gap, 1);
+    if (ok.length) return '<p class="small"><b>Balance it:</b> ' + who + ' could add ' + (ok.length > 1 ? 'one of ' : '') + ok.map(a).join(', ') + (capTxt ? ', or ' + capTxt : '') + '. The gap is ' + g + '; ' + (ok.length > 1 || capTxt ? 'each of them' : 'that') + ' makes it a fair deal.' + off + '</p>';
+    if (two.length) return '<p class="small"><b>Balance it:</b> no single piece closes the gap of ' + g + '. ' + who + ' could add ' + (two.length > 1 ? 'two: ' : '') + two.map(a).join(', or ') + (capTxt ? ', or ' + capTxt : '') + '. ' + (two.length > 1 || capTxt ? 'Each of those' : 'That') + ' makes it a fair deal.' + off + '</p>';
+    var left = best ? gap - best.v : 0;
+    return '<p class="small"><b>Balance it:</b> nothing ' + (you ? 'you have' : who + ' has') + ' closes the gap of ' + g + ', alone or in twos.' + (best ? ' The closest is ' + a(best) + ', ' + U.fmt(Math.abs(left), 1) + (left > 0 ? ' short' : ' too much') + '.' : '') + (capTxt ? ' Or ' + capTxt + '.' : '') + off + '</p>';
   }
+  DP._balancer = balancer;   // for tools/test/tradepages_check.js
   function balTxt(v, a, b) {
     var ia = (v[a] || {}).in || 0, ib = (v[b] || {}).in || 0, tot = ia + ib || 1, bal = (ia - ib) / tot;
     return Math.abs(bal) < 0.1 ? 'fair' : esc(U.teamName(bal > 0 ? a : b)) + ' +' + Math.round(Math.abs(bal) * 100) + '%';

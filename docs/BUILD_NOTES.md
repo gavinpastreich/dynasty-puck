@@ -3907,6 +3907,9 @@ Test for all of it: `tools/test/tradepages_check.js` (phone), with the sums in `
   in and say so. "Search every team" and the badges of the other two lists use it; a red badge = over on the day, a yellow one = over with IR back.
 - **"Search every team" works out every fair deal once** (`pool()` in pages-dealkit.js, `S.all`: 73 to 370 a team, half a second at most on a computer) and each choice picks from
   those. Before, each team's best 14 were taken before the caps were looked at, so "Anything" could say "no deal" where "Draft picks" had two.
+- **"Balance it"** (`balancer()`) offers a piece only when the deal with it is Fair by the badge above it (`Fair` = the two sides within 10% of their
+  sum); when no single piece does that, pairs (three at most, no piece twice); when no pair does, the closest there is and what is missing. Untouchables
+  of yours are left out.
 
 ## The morning message: what is new (2026-12-23)
 GitHub starts the hourly alerts job only every few hours, so the daily message goes out anywhere from 11:00 to 22:00 UTC. Injuries, line changes

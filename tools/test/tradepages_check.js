@@ -1,6 +1,7 @@
 // The trade pages as a manager meets them on a phone (testers who only saw the screen, December 2026): about 20 seconds.
 //   node tools/test/tradepages_check.js        needs Playwright
-// Search every team for a team whose injured players put it over the cap, the same in the Trade Finder's lists
+// Search every team for a team whose injured players put it over the cap, the same in the Trade Finder's lists; what the Trade
+// Machine offers to even out a deal
 const K = require('./page_kit.js');
 let n = 0, fails = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } else console.log('ok  ', m); };
@@ -31,6 +32,26 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   const B = await page.evaluate(() => [...document.querySelectorAll('#f-t .badge')].map((b) => [b.textContent.trim(), b.title, b.className]).filter((b) => / over /.test(b[0])));
   ok(B.length && B.every((b) => (/over cap$/.test(b[0]) ? /bad/.test(b[2]) : / over with IR back$/.test(b[0]) && /warn/.test(b[2]) && /it fits today, with/.test(b[1]))) && B.some((b) => /^you still \$[\d.]+M over with IR back$/.test(b[0]) && /Without the deal it is /.test(b[1])),
     'Trade away: over today and over once players are back are told apart, and what the team has anyway is called that', B.slice(0, 4));
+
+  // ---- 2. "Balance it": what it offers closes the gap, and what doesn't is called that
+  const R = await page.evaluate(() => {
+    const E = DP.E, L = E.tradeL(E.LENS_MODEL), out = [], top = (t) => E.rosters[t].slice().sort((a, b) => b.DV - a.DV), box = document.createElement('div');
+    E.teams.forEach((t, i) => { const u = E.teams[(i + 3) % E.teams.length], X = top(t), Y = top(u);
+      [[X[0]], [X[1]], [X[4]], [X[0], Y[9]], [X[2], Y[5]], [X[3], Y[3]]].forEach((ps) => {
+        const mv = ps.map((p) => ({ asset: { kind: 'player', p }, from: p.gm, to: p.gm === t ? u : t })), v = E.tradeValue(mv, L), ia = (v[u] || {}).in || 0, ib = (v[t] || {}).in || 0; if (ia < 0 || ib < 0) return;
+        const fair = (m) => { const w = E.tradeValue(m, L), a = (w[u] || {}).in || 0, b = (w[t] || {}).in || 0; return Math.abs(a - b) / (a + b) < 0.1001; };
+        box.innerHTML = DP._balancer([u, t], mv, L, ia, ib); const txt = box.innerText || box.textContent;
+        if (!txt) { out.push({ k: fair(mv) ? 'none' : 'bad', txt: 'nothing said' }); return; }
+        const links = [...box.querySelectorAll('a[href*="a="]')].map((a) => new URLSearchParams(a.getAttribute('href').split('?')[1]).get('a')), good = links.map((a) => fair(DP.tradeCode.decode(a)));
+        const no = /nothing .* closes the gap of/.test(txt);
+        out.push({ k: no ? 'no' : /no single piece/.test(txt) ? 'two' : 'one', ok: no ? !good[0] : good.length > 0 && good.every(Boolean), txt });
+      }); });
+    return out;
+  });
+  const of = (k) => R.filter((x) => x.k === k), badR = R.filter((x) => x.k === 'bad' || x.ok === false);
+  ok(!badR.length && of('one').length && of('two').length + of('no').length, 'Balance it, ' + R.length + ' deals: ' + of('one').length + ' closed by one piece, ' + of('two').length + ' by two, ' + of('no').length + ' by nothing; every piece offered makes the deal fair', badR.slice(0, 2));
+  ok(of('no').every((x) => /The closest is .*\(\d.*, \d+\.\d (short|too much)\./.test(x.txt)) && of('two').every((x) => / \+ .* = \d/.test(x.txt)), 'the closest there is, and what is missing', [of('no')[0], of('two')[0]]);
+  if (process.env.SAY) ['one', 'two', 'no'].forEach((k) => of(k).slice(0, 3).forEach((x) => console.log('   ', k, x.txt)));
 
   ok(!errs.length, 'no errors', errs); await browser.close();
   console.log((fails ? '✗ ' : '✅ ') + (n - fails) + '/' + n + ' checks: the trade pages'); process.exit(fails ? 1 : 0);
