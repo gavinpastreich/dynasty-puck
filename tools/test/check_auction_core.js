@@ -934,6 +934,15 @@ function mkCalls(o) {
   const was = JSON.stringify(S); no(go(S, T0 + 3e3, null, { type: 'cm.undo', lot: 'L1' }, 1), 'refused undo: A has used that spot', /roster spot/);
   ok(JSON.stringify(S) === was, 'refused undo: the state is the same to the letter');
 })();
+// ... nor may it put a team whose contracts are over the cap by themselves (a trade came in since) back in the lead
+(function () {
+  const S = mk({ budget: 1000, spots: 3 }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'undo and a team over: started');
+  must(go(S, T0, 'A', { type: 'nominate', pid: 'p1', amt: 150 }), 'undo and a team over: A on p1'); must(go(S, T0 + 1e3, 'B', { type: 'bid', lot: 'L1', amt: 160 }), 'undo and a team over: B outbids it');
+  must(go(S, T0 + 2e3, null, { type: 'cm.team', team: 'A', budget: -320, force: 1 }, 1), 'undo and a team over: A is over the cap now');
+  no(go(S, T0 + 3e3, null, { type: 'cm.undo', lot: 'L1' }, 1), 'undo and a team over: not further over', /back in the lead at \$1\.5M, and Team A is over its cap/); eq([S.lots[0].by, A.room(S, 'A').money], ['B', -320], 'undo and a team over: as it was');
+  no(go(S, T0 + 4e3, null, { type: 'cm.bid', lot: 'L1', team: 'A', amt: 170 }, 1), 'undo and a team over: nor a bid for it', /it is \$3\.2M over its cap already/);
+  must(go(S, T0 + 5e3, null, { type: 'cm.void', lot: 'L1' }, 1), 'undo and a team over: taken down'); must(go(S, T0 + 6e3, null, { type: 'cm.assign', pid: 'p1', team: 'A', amt: 150, force: 1 }, 1), 'undo and a team over: the commissioner can still say so'); eq(A.room(S, 'A').money, -470, 'undo and a team over: A has him');
+})();
 
 // malformed input gets an answer, never an error thrown or a player who isn't one
 (function () {

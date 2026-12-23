@@ -157,7 +157,7 @@ function after(C, rec, pre, room0, bad) {
   // nominations by tokens: only the commissioner's changes make or lose any
   // (or, when they go to the winner, a board empty for a while: each team with room and none left gets exactly one)
   const more = tokens(S) - tokens(pre), given = S.teams.filter((x) => S.tok[x.t] !== pre.tok[x.t]);
-  if (rec.tick && more > 0 && !pre.lots.length && !S.lots.length && st.tokenTo === 'winner' && given.length === more && given.every((x) => !pre.tok[x.t] && S.tok[x.t] === 1 && A.canTurn(S, x.t))) {
+  if (rec.tick && more > 0 && pre.status === 'live' && !pre.lots.length && !S.lots.length && st.tokenTo === 'winner' && given.length === more && given.every((x) => !pre.tok[x.t] && S.tok[x.t] === 1 && A.canTurn(S, x.t))) {
     C.n.refill = (C.n.refill || 0) + 1;
     if (S.teams.some((x) => !S.tok[x.t] && A.canTurn(S, x.t))) bad('an empty board gave some teams a nomination and left another without');
     if (awake(S, C.empty, at) < C.need - 1) bad('an empty board gave nominations out after ' + awake(S, C.empty, at) / 1000 + ' s, not ' + C.need / 1000);

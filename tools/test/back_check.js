@@ -10,7 +10,9 @@ const arg = process.argv[2], only = arg && !/^(all|phone|laptop)$/.test(arg) ? a
 
 // the state of what a manager can set on a page, as text
 const STATE = () => {
-  const m = document.getElementById('main'), vis = (e) => e.getClientRects().length > 0, out = {}, near = (e) => { const c = e.closest('.card, details'), h = c && c.querySelector('h2, h3, summary'); return h ? h.textContent.trim().slice(0, 30) : ''; };
+  const m0 = document.getElementById('main'), vis = (e) => e.getClientRects().length > 0, out = {}, near = (e) => { const c = e.closest('.card, details'), h = c && c.querySelector('h2, h3, summary'); return h ? h.textContent.trim().slice(0, 30) : ''; };
+  // (a view made ready out of sight and not opened yet isn't something that was left in a state)
+  const m = { querySelectorAll: (q) => [...m0.querySelectorAll(q)].filter((e) => !e.closest('[data-ahead]')) };
   const put = (k, v) => { let n = 1, q = k; while (q in out) q = k + ' #' + ++n; out[q] = v; };
   m.querySelectorAll('select, input[type=search], input[type=text], input[type=number], input[type=range], input:not([type])').forEach((e) => put('control ' + (e.id || e.dataset.r || e.getAttribute('aria-label') || ''), e.value));
   m.querySelectorAll('input[type=checkbox], input[type=radio]').forEach((e) => put('box ' + (e.id || e.name || ''), e.checked));

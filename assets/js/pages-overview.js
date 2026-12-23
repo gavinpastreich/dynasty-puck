@@ -596,7 +596,7 @@
           DP.dash.pair(grids[v]); w.classList.toggle('tv-off', v !== TV.cur); hub.appendChild(w); steps[v] = L.map(function (k) { return function () { fill(k); }; });
         });
       };
-      var build = function (v) { if (!grids[v]) start(v); while (steps[v].length) steps[v].shift()(); };
+      var build = function (v) { if (!grids[v]) start(v); while (steps[v].length) steps[v].shift()(); delete grids[v].parentNode.dataset.ahead; };
       // Season is the one view with work to wait for (every week's lines, the report card: 0.4 s after the tap on a phone). It is
       // made ready behind the one being read, a step at a time and only while the phone has nothing else to do; not when it
       // asks to save data or is on a very slow line, nor once the page is out of sight or gone
@@ -604,9 +604,17 @@
         var net = navigator.connection || {}, idle = window.requestIdleCallback || function (f) { setTimeout(f, 60); };
         if (net.saveData || /2g/.test(net.effectiveType || '')) return;
         setTimeout(function next() {
-          idle(function () { if (document.hidden || !here(hub)) return; if (!grids.season) start('season'); if (steps.season.length) steps.season.shift()(); if (steps.season.length) next(); });
+          idle(function () {
+            if (document.hidden || !here(hub) || (grids.season && !grids.season.parentNode.dataset.ahead)) return;   // (or it has been opened meanwhile)
+            if (!grids.season) { start('season'); grids.season.parentNode.dataset.ahead = '1'; files(el); }
+            if (steps.season.length) steps.season.shift()(); if (steps.season.length) next();
+          });
         }, 1200);
       };
+      // the page is left before that view was ever opened: without it the page is finished, and Back finds it as it was
+      // (the files asked for since it was begun were for it)
+      var files = function (who) { U.qsa('head script[src*="data/"]').forEach(function (x) { if (!x._pg) x._pg = who; }); };
+      el._leave = function () { var w = grids.season && grids.season.parentNode; if (w && w.dataset.ahead) { w.remove(); files(w); delete grids.season; delete steps.season; } };
       // on a phone the tiles belong to the first view: they were 700 px between the buttons and what the button had changed
       TV.wire(el, function (v) { U.qs('#hub-now', el).classList.toggle('no-ph', v !== HUB.views[0][0]); build(v); });
       HUB.wire(el, DP.state.team, function () { return TV.cur; }); if (HUB.keys('season').length) ahead();

@@ -846,7 +846,7 @@
     var n = A.setName(k); return n.charAt(0).toUpperCase() + n.slice(1) + ' can be from ' + (lo ? of(lo) : '0') + ' to ' + of(hi);
   }
   A.setChange = function (k, a, b) { return A.setName(k) + ' ' + setVal(k, a) + ' → ' + setVal(k, b); };
-  A.fmtM = function (c) { return '$' + (c / 100).toFixed(c % 10 ? 2 : 1) + 'M'; };
+  A.fmtM = function (c) { return (c < 0 ? '-$' : '$') + (Math.abs(c) / 100).toFixed(c % 10 ? 2 : 1) + 'M'; };
   function open(S, at, isCm) {
     if (S.status === 'setup') return S.settings.startAt ? 'The auction opens ' + new Date(S.settings.startAt).toUTCString() : 'The auction hasn\'t started yet';
     if (S.status === 'done') return 'The auction is over';
@@ -881,6 +881,7 @@
       return sh ? ' (a bigger bid runs into ' + sh.season + ', where the cap room left is ' + A.fmtM(Math.max(0, sh.room)) + ')' : ' (later seasons\' cap)';
     }
     if (r.spotsLeft < 1) return ' (no open roster spots left, counting the players it leads)';
+    if (r.money < 0) return ' (it is ' + A.fmtM(-r.money) + ' over its cap already)';
     return S.settings.reserve && r.spotsLeft > 1 ? ' (its money left, ' + A.fmtM(r.money) + ', keeps ' + A.fmtM(S.settings.minBid) + ' for each of its ' + (r.spotsLeft - 1) + ' other open spot' + (r.spotsLeft === 2 ? '' : 's') + ')' : ' (its money left is ' + A.fmtM(r.money) + ')';
   }
   // a max typed with a bid or a nomination is the team's max from then on, a lower one than it had included (it used to keep
@@ -1159,10 +1160,12 @@
         var back = A.room(S, L.by), tmB = teamOf(S, L.by), futOver = set.futureCap === 'block' && A.futureOver(S, L.by).length > 0;
         // (or may no longer have the minimum bid for each open spot, which no bid of its own could have done)
         var resv = set.reserve && back.spotsLeft > 0 && back.money >= 0 && back.money < back.spotsLeft * set.minBid;
-        if (back.spotsLeft < 0 || (back.money < 0 && tmB.budget >= 0) || futOver || resv) {
+        if (back.spotsLeft < 0 || back.money < 0 || futOver || resv) {
           L.bid = keep.bid; L.by = keep.by; L.ends = keep.ends; L.n = keep.n; L.leadAt = keep.leadAt;
           S.maxes = keep.mx;
           if (resv && !futOver) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', with ' + A.fmtM(back.money) + ' left for its ' + back.spotsLeft + ' other open spot' + (back.spotsLeft === 1 ? '' : 's') + ' (' + A.fmtM(set.minBid) + ' is kept for each) after what it has spent since. Take him down, or bid for a team, instead';
+          // (its contracts are over the cap by themselves: it led because the commissioner said "anyway", or a trade or drop came in since)
+          if (tmB.budget < 0 && back.spotsLeft >= 0) return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' is over its cap. Take him down instead; if ' + tmB.name + ' should have him anyway, enter the sale';
           return 'Can\'t undo: it would put ' + tmB.name + ' back in the lead at ' + A.fmtM(u.bid) + ', and ' + tmB.name + ' has used that ' + (back.spotsLeft < 0 ? 'roster spot' : futOver && back.money >= 0 ? 'later seasons\' cap room' : 'money') + ' on other players since. Take him down, or bid for a team, instead';
         }
         L._u.pop();

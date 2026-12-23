@@ -66,7 +66,7 @@
   U.inTurns = function (list, fn, done, alive) {
     var i = 0, n = list.length;
     if (!n) { if (done) done(); return; }
-    var job = { m: U.page }, over = function () { jobs = jobs.filter(function (x) { return x !== job; }); };
+    var job = { m: U.page, alive: alive }, over = function () { jobs = jobs.filter(function (x) { return x !== job; }); };
     jobs.push(job);
     (function step() {
       if (alive && !alive()) return over();
@@ -76,8 +76,9 @@
       if (done && Date.now() - t0 > 10) setTimeout(function () { over(); if (!alive || alive()) done(); }, 0); else { over(); if (done) done(); }
     })();
   };
-  // (U.page: the #main on screen, set by app.js) is this page still working something out that way? app.js: such a page isn't one to keep for Back
-  var jobs = []; U.working = function (m) { return jobs.some(function (x) { return x.m === m; }); };
+  // (U.page: the #main on screen, set by app.js) is this page still working something out that way? app.js: such a page isn't one
+  // to keep for Back. (Work for something that has gone from the page stops at its next turn: it doesn't count)
+  var jobs = []; U.working = function (m) { return jobs.some(function (x) { return x.m === m && (!x.alive || x.alive()); }); };
   U.uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
 
   // storage (can throw in private mode / thumbnails): never rely on it
