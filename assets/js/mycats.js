@@ -37,18 +37,31 @@
     zero: function (L) { var o = {}; L.forEach(function (k) { o[k] = 0; }); return o; },
     names: function (L) { return DP.E.CATS.filter(function (c) { return L.indexOf(c.k) >= 0; }).map(function (c) { return esc(c.l); }).join(', '); },
     line: function (team, o) {
-      o = o || {}; var E = DP.E, L = C.on(team), link = o.link;
+      o = o || {}; var E = DP.E, L = C.on(team), link = o.link, W;
       if (!team || team !== DP.state.team || !(L.length || link || o.always || open)) return '';
+      W = link ? null : wins(team);
       var b = function (k, t, more) { return '<button type="button" class="btn sm" data-mc="' + k + '"' + (more || '') + '>' + t + '</button>'; };
       return '<div class="mycats small"' + (link ? ' data-link="' + esc(link.join()) + '"' : '') + '><span>' + ui.icon('target') + ' ' + (o.bare ? '' : '<b>Your categories:</b> ') + '<span class="mc-t">' + (link ? 'this link gives up ' + C.names(link) : say(L)) + '</span>.' + (o.say && (L.length || link) ? ' <span class="muted">' + o.say + '</span>' : '') + '</span>' +
         (link ? b('drop', L.length ? 'Use mine' : 'Count all ' + E.NC) + b('keep', 'Make them mine')
           : b('open', open ? 'Done' : 'Change', ' aria-expanded="' + open + '"') + (L.length ? b('off', 'Count all ' + E.NC) : '')) +
         (link ? '' : '<div class="mc-p"' + (open ? '' : ' hidden') + '><div class="nb-r" role="group" aria-label="Categories you are giving up">' + E.CATS.map(function (c) {
-          var on = L.indexOf(c.k) >= 0; return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-mck="' + esc(c.k) + '" aria-pressed="' + on + '" title="' + esc(c.name) + '">' + face(c.k, on) + '</button>'; }).join('') + '</div>' +
-          '<p class="muted">Tap what you give up on purpose, up to ' + MAX + ': pickups, trade ideas and the lineup to beat an opponent then go by the rest. It only pays if the rest gains more than these lose, because the standings count all ' + E.NC + '. So do win chances, player values and the Fantrax lineup check.</p></div>') + '</div>';
+          var on = L.indexOf(c.k) >= 0; return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-mck="' + esc(c.k) + '" aria-pressed="' + on + '" title="' + esc(c.name + (W ? ': you win it in about ' + share(W, c.k) + ' of the weeks left' : '')) + '">' + face(c.k, on, W) + '</button>'; }).join('') + '</div>' +
+          (W ? '<p class="muted">The % is your projected chance to win each category in an average week still to come. <span class="mc-k">' + stake(team, W) + '</span></p>' : '') + '<p class="muted">Tap what you give up on purpose, up to ' + MAX + ': pickups, trade ideas and the lineup to beat an opponent then go by the rest. It only pays if the rest gains more than these lose, because the standings count all ' + E.NC + '. So do win chances, player values and the Fantrax lineup check.</p></div>') + '</div>';
     }
   };
-  function face(k, on) { return (on ? ui.icon('ban') + ' ' : '') + C.names([k]); }
+  function face(k, on, W) { return (on ? ui.icon('ban') + ' ' : '') + C.names([k]) + (W ? ' <span class="mc-w">' + share(W, k) + '</span>' : ''); }
+  // what each category is still worth to the team: the expected wins in it over the weeks not locked yet, as everywhere else on
+  // the site (E.baseWins: best lineups, a tie counts half), and as a share of those weeks. Null when no week is left
+  function wins(team) {
+    var E = DP.E, from = E.openFrom(), n = DP.meta.h2h.filter(function (m) { return m[0] - 1 >= from && (m[1] === team || m[2] === team); }).length;
+    return n && E.rosters[team] ? { n: n, B: E.baseWins(team) } : null;
+  }
+  function worth(W, k) { return W.B.byCat[DP.E.CATS.map(function (c) { return c.k; }).indexOf(k)]; }
+  function share(W, k) { return U.pct(worth(W, k) / W.n); }
+  function stake(team, W) {
+    var L = C.on(team); if (!L.length) return '';
+    return C.names(L) + ': still worth ' + U.fmt(DP.E.sum(L.map(function (k) { return worth(W, k); })), 1) + ' of the ' + U.fmt(W.B.total, 1) + ' category wins you can expect in those ' + W.n + ' weeks.';
+  }
   function say(L) { return L.length ? 'giving up ' + C.names(L) : 'all ' + DP.E.NC + ' count'; }
 
   // Changed by one tap, seen at once; the page's own numbers follow when the tapping stops. The buttons stay where they are on
@@ -81,7 +94,7 @@
       var i = L.indexOf(b.dataset.mck), on = i < 0;
       if (on && L.length >= MAX) { U.toast(MAX + ' is the most: take one back first'); return; }
       if (on) L.push(b.dataset.mck); else L.splice(i, 1);
-      C.set(me, L); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.innerHTML = face(b.dataset.mck, on); still(function () { U.qs('.mc-t', box).innerHTML = say(C.on(me)); });
+      C.set(me, L); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); still(function () { var W = wins(me), k2 = U.qs('.mc-k', box); b.innerHTML = face(b.dataset.mck, on, W); if (k2) k2.innerHTML = W ? stake(me, W) : ''; U.qs('.mc-t', box).innerHTML = say(C.on(me)); });
       again(600, b.dataset.mck); return;
     }
     if (k === 'open') {

@@ -258,6 +258,8 @@ moved on, it can't set up that summer's auction or bring in roster changes for i
    (`fantrax.com/fantasy/league/<ID>/home`) into `fantraxLeagueId`. This one line can (and should) change as soon as Fantrax has the new league, even before the
    auction: HQ then reads rosters, trades, traded cap space and picks from the new league and keeps last season's calendar
    and standings until step 2.
+   (Before step 2: the season in review, Record Book > Season in review, starts over with the new season. Share or save the
+   pictures you want to keep first.)
 2. Set `season` (e.g. `"2027-28"`), `rawFolder` (e.g. `"raw/2027-28"`), `contractSheet`, the new `capByYear` values,
    `capNote` (its text is shown under Contracts & Cap),
    `hometownDiscount.tradeDeadline`, and `playoffs.weeks` if the playoff weeks move. (`nhlGames` can be added if the

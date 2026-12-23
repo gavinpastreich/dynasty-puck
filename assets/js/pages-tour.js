@@ -52,7 +52,7 @@
       ['weekly', '🗞️', 'The Weekly', 'A written preview of every matchup before the week, the recap after it. Copy either into the chat.'],
       ['power', '⚡', 'Power Rankings', 'Every team ranked each week, with movement and a line on each, every other ranking next to it, and who has had a lucky schedule.'],
       ['rivals', '⚔️', 'Rivalries', 'Any two teams side by side, their meetings, and who has whose number.'],
-      ['records', '📚', 'Record Book', 'Best weeks, biggest wins, streaks, individual highs, every team\'s badges and its season review.'],
+      ['records', '📚', 'Record Book', 'The season so far as a story in pictures, for the league and for your team. Then the records: best weeks, biggest wins, streaks and badges.'],
       ['grades', '📝', 'GM Report Cards', 'Every GM graded on results, lineup calls, pickups, trades and roster value.']
     ]]
   ];

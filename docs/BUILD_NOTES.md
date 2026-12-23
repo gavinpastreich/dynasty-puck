@@ -427,7 +427,7 @@ In-season sweep (2026-11-10), bugs that only showed once weeks had been played:
     above `<main>` (index.html wraps main in `.mainwrap`). Weekly Preview left the menu (tab row + search via PAGE_EXTRA).
   - Offline: `sw.js` (network first, saved copy after 4 s or offline; same-origin GET only), registered only on https;
     deploy.yml and refresh-data.yml copy it into the site.
-  - Share as image: `assets/js/share.js` `DP.drawCard(spec)` (1080px canvas: head / game / team / text rows) and
+  - Share as image: `assets/js/share.js` `DP.drawCard(spec)` (1080px canvas: head / game / team / text rows, and the season review's lead / nums / item / bars / path) and
     `DP.shareCard(spec, file)` (preview, Download, Share on phones). Buttons on The Weekly, Live Scoreboard, Trade Machine.
   - pages-season.js: `DP.irCheck` / `DP.irCard` / `DP.irTodo` / `DP.irLeagueHtml` (Injuries page), `DP.lineupUsage`,
     Trade Deadline (`deadline`, `DP.htdValue` = 10% × model 2027 price × term, `DP.pendingUFA`), Playoff Picture
@@ -3111,6 +3111,11 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   in (its column in a table, else its list or card; only rows on the screen) in sessionStorage `dp_trail`, and `DP.trailBar(p)` draws
   "‹ name, 3 of 48, name ›" in the quick view and on the player page. The full page steps with `location.replace`, so Back goes to the list.
   Arrow keys only when nothing else uses them; a sideways swipe on the quick view, never from the screen's edge. Test: `step_check.js`.
+- **Prospects in the quick view:** any `a.plink` leading to `#/radar?p=<key>` or `#/draft?p=<key>` opens the panel (`DP.prosId(a)` in quick.js reads the link, so a page needs
+  nothing but the ordinary link). What it shows comes from `DP.quickFor.radar` (pages-radar.js) and `DP.quickFor.draft` (pages-draft.js), built from the full reports' own
+  functions. In step.js such a prospect's id is `radar:<key>` or `draft:<key>`. Watch lists of later drafts (links with `&y=`) go to the report. Test: `quick_check.js pros`.
+- **Safari and dropdowns:** Safari counts a dropdown's longest choice as part of the page's width. A label around a select, and `.stepper`, are clipped sideways on phones for
+  that reason (`overflow-x: clip` in app.css); a new wrapper around a select needs the same, or the page scrolls sideways there and nowhere else.
 - **assets/js/notes.js**: your own tags and notes on players (plan 9.4), in `dp_notes` on this device only. `DP.notes.tag(p)` gives a
   tag only while it fits who owns him (untouchable / would trade: yours; target / not interested: anyone else's), so a trade never leaves
   an old tag at work. `DP.notes.off(p)` is what every trade idea asks before it offers or suggests a player: the Trade Finder both ways,
@@ -3239,7 +3244,7 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
 - **A part that moved** (a tab or view of a page that still exists): `DP.MOVED_PART`, the same functions by route; null means it
   stayed. `DP.linkNow('moves?team=SPG')` gives the new address of an old link (the update list's "Open" links use it).
 - **One time of the year**: `DP.inSeason(route)` hides Trade Deadline, World Juniors and Mock Draft from the menu, tabs and tour
-  outside their weeks; their addresses and the search always work. The season review and the playoff weeks open up the same way.
+  outside their weeks; their addresses and the search always work. The playoff weeks open up the same way (so did the season review until it became the Record Book's first tab).
 - **Offseason**: compared player by player before the merge (December 23, 2026). The contract sheet's list of next summer's
   decisions (`DP.offseason.act27`) and the planner's own (`E.nextDecision`) named the same 20 players, and the cap outlook, the
   War Room's budgets and the planner's cap space were equal for all 14 teams, so one of each is left. `DP.sheetCalls()`
@@ -3529,3 +3534,31 @@ aren't missing. On December 23 all 19 graduates were fine.
 `assets/js/print.js` listens for the browser's beforeprint and afterprint: it switches to the light look, puts one line on top (page, team, day printed, date
 of the data) and writes each dropdown's chosen value as text; the "On paper" block at the end of `assets/app.css` hides what only a screen
 needs. Something that shouldn't print gets the class `noprint`. `tools/test/print_check.js` prints seven pages and reads them back.
+
+## Season in review (2026-12-23)
+`records?view=review`, the first tab of the Record Book (assets/js/pages-review.js; the old `#/awards` address goes there).
+It replaces the "Season review" card, which only showed one team from March on. The tab reads "The season so far" until the
+regular season is over, then "Season in review"; the Record Book opens on it by itself once then (`recYear` in the
+browser's storage), after that on the tab last used.
+- **A card is a list of rows** `{ id, title, sub, rows, note, links }`. `rows()` draws it on the page, `DP.review.picture()`
+  hands the same list to `DP.shareCard`, and `DP.chat.card` makes the text from it, so the three can't differ
+  (review_check compares them). Row kinds added to share.js for it, free for any other picture: `lead` (a big line with a
+  badge), `nums` (tiles), `item` (label, line, small print), `bars` (both ways from 0) and `path` (place week by week).
+  Words are strings or parts (`{ p: player }`, `{ t: team }`, `{ w: week, s: words }`): links on the page, plain in the picture.
+- **Order:** the year; one team's year (yours, or the champion's/leader's when no team is picked); final table and playoffs
+  when there are any (`E.poSeeds()`, `E.poWeeks()`, `E.champion()`); month by month; weeks to remember; moves; players;
+  schedule luck; totals. The first card needs no extra files; the rest wait for data/values.js and data/weeks/wNN.js and are
+  added one at a time from the top, so nothing on screen moves.
+- **Where the numbers come from:** results, all-play and schedule luck `E.history()`; the table after each week
+  `standingsAfter()` (The Weekly); the closest matchup = won by the fewest categories, then the smallest `DP.closeCalls` z
+  (matchups with `g.off` are left out: which category decided them isn't certain);
+  the upset = the last odds recorded before the lock (`DP.modelCalls`, never the re-scored ones); players of the year = the MVP race
+  (`DP.mvpRace`), for a team over its own lineups; best pickup = value gained + 0.6 per week started (as in the League Feed);
+  the trade that moved most = the widest gap between the sides' change in dynasty value of what they received, players and
+  the players taken with used picks, from the first night on file on or after the deal (the history starts in late September,
+  so summer trades count from there; the card names the date). Months: a week belongs to the month its fourth day is in.
+- **A team's headline** is the first that fits: champion, finalist, 1st place, five or more wins in a row, up five places or
+  more, first in a category, three in a row, up three places, top three, a better record against the whole league than its
+  own, and otherwise its best week. Always a fact, never a dig at anyone.
+- The review reads the season that is loaded. When config/league.json moves to the next season it starts over
+  (docs/COMMISSIONER.md, new season checklist).

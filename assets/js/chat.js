@@ -71,9 +71,13 @@
     spec.rows.forEach(function (r) {
       if (r.kind === 'head') out.push('', r.text + ':');
       else if (r.kind === 'game') out.push(U.teamName(r.a) + ' ' + r.sa + '–' + r.sb + ' ' + U.teamName(r.b) + (r.note ? ' (' + r.note + ')' : ''));
+      else if (r.kind === 'lead' || r.kind === 'item') out.push(r.top + ': ' + r.text + (r.sub ? '. ' + r.sub : ''));
+      else if (r.kind === 'nums') out.push(r.list.map(function (x) { return x[0] + ' ' + x[1].charAt(0).toLowerCase() + x[1].slice(1); }).join(', '));
+      else if (r.kind === 'bars') r.list.forEach(function (x) { out.push(U.teamName(x.t) + ': ' + x.s); });
+      else if (r.kind === 'path') out.push(r.title + ': ' + r.list.map(function (x) { return U.ord(x.p); }).join(', '));
       else out.push(r.text + (r.right ? ': ' + r.right : ''));
     });
-    var f = spec.foot || link('');
+    var f = spec.link ? link(spec.link) : spec.foot || link('');
     return out.concat('', /^https?:/.test(f) ? f : link('')).join('\n');
   };
 

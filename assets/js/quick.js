@@ -27,6 +27,7 @@
   // the last season under the current contract, from the same cap hits as the player page's contract path
   function thru(p) { if (!p.gm || !p.cy || p.ct === 'MNR') return ''; var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); return i >= 0 ? ' through ' + DP.sy(i) : ''; }
 
+  DP.quickCells = cells;
   function cells(L) { return '<dl class="qv-s">' + L.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl>'; }
 
   DP.quickHtml = function (p) {
@@ -65,21 +66,43 @@
     else { U.store.set('quickEnter', c.checked); U.toast(c.checked ? 'Enter on a name opens the full page' : 'Enter on a name does the same as a tap'); }
   });
 
-  DP.quickView = function (id) {
-    var p = DP.E.byId[id]; if (!p) return;
-    var b = DP.sidePanel(DP.quickHtml(p) + (DP.trailBar ? DP.trailBar(p) : ''));
-    if (DP.fillWhy) DP.fillWhy(b.closest('.modal') || b);
-    if (DP.noteRecent) DP.noteRecent(p.id);
-  };
-  // anything else in the same panel (tables.js: a table's columns, a saved view); returns the panel's body
-  DP.sidePanel = function (html) {
+  function show(html) {
     var b = bg(), m = b.querySelector('.modal'), was = b.classList.contains('qv') && b.classList.contains('open');
     unpanel(); b.classList.add('qv'); b.classList.toggle('qv-in', !was);
-    swipe(m); var body = base(html); m.scrollTop = 0; return body;
+    swipe(m); base(html); m.scrollTop = 0;
+    return m;
+  }
+  // anything else in the same panel (tables.js: a table's columns, a saved view); returns the panel's body
+  DP.sidePanel = function (html) { show(html); return U.qs('#modal-body'); };
+  DP.quickView = function (id) {
+    if (id.indexOf(':') > 0) return prosView(id);
+    var p = DP.E.byId[id]; if (!p) return;
+    var m = show(DP.quickHtml(p) + (DP.trailBar ? DP.trailBar(p) : ''));
+    if (DP.fillWhy) DP.fillWhy(m);
+    if (DP.noteRecent) DP.noteRecent(p.id);
   };
+  // a prospect's name leads to his report on the Radar (#/radar?p=...) or in the Draft Center (#/draft?p=...): the same panel,
+  // with what a prospect is judged on (DP.quickFor.radar in pages-radar.js, .draft in pages-draft.js)
+  DP.prosId = function (a) {
+    var m = /^#\/(radar|draft)\?p=([^&]+)$/.exec((a && a.classList.contains('plink') && a.getAttribute('href')) || '');
+    return m && DP.quickFor && DP.quickFor[m[1]] ? m[1] + ':' + decodeURIComponent(m[2]) : null;
+  };
+  DP.quickPros = function (id, nameOnly) { var i = id.indexOf(':'), f = i > 0 && DP.quickFor && DP.quickFor[id.slice(0, i)]; return f ? f(id.slice(i + 1), nameOnly) : null; };
+  function prosView(id) {
+    var x = DP.quickPros(id); if (!x) return false;
+    show('<div class="qv-grab" aria-hidden="true"></div>' + x.html + '<details class="fine qv-set"><summary>What tapping a name does</summary>' + DP.quickSettingsHtml() + '</details>' + (DP.trailBar ? DP.trailBar(x) : ''));
+    return true;
+  }
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest('a.plink'), id = a && DP.prosId(a); if (!id) return;
+    if (DP.quickMode() === 'page' || (Date.now() - enterAt < 800 && U.store.get('quickEnter', false))) return;   // the link itself
+    if (prosView(id)) e.preventDefault();
+  });
+
   // what a tap (or the Enter key) on a player's name opens; ev = the click, when there is one
   var enterAt = 0;
-  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.closest && e.target.closest('[data-pid]')) enterAt = Date.now(); }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.closest && e.target.closest('[data-pid], a.plink')) enterAt = Date.now(); }, true);
   document.addEventListener('pointerdown', function () { enterAt = 0; }, true);   // a click by hand after all (the click Enter makes has no detail in Chrome, but one in Firefox)
   DP.quickOpen = function (id, ev) {
     var m = DP.quickMode(), key = !!ev && (ev.key === 'Enter' || Date.now() - enterAt < 800);   // {key: 'Enter'}: picked in the search box
@@ -92,9 +115,9 @@
   document.addEventListener('click', function (e) {
     var b = bg(); if (e.target !== b || !b.classList.contains('qv') || U.vw() <= 700) return;
     var off = U.qsa('[data-m-inert]'); off.forEach(function (x) { x.removeAttribute('inert'); }); b.style.pointerEvents = 'none';
-    var at = document.elementFromPoint(e.clientX, e.clientY), a = at && at.closest('[data-pid]');
+    var at = document.elementFromPoint(e.clientX, e.clientY), a = at && at.closest('[data-pid], a.plink'), id = a && (a.dataset.pid || DP.prosId(a));
     b.style.pointerEvents = ''; off.forEach(function (x) { x.setAttribute('inert', ''); });
-    if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.stopPropagation(); DP.quickView(a.dataset.pid); }
+    if (id && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.stopPropagation(); DP.quickView(id); }
   }, true);
 
   // swipe the sheet down to close it (phones): from anywhere while it's scrolled to its top. On the dialog only: a

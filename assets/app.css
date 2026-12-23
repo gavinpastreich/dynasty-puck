@@ -949,6 +949,13 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .feed li.feed-result { border-left-color: var(--link); }
 .feed .feed-ic { font-size: var(--fs-lg); line-height: 1.3; color: var(--muted); }
 /* Trophy Case */
+/* the season in review (pages-review.js): a big line, then its rows. The cards after the first two go side by side on a computer */
+.yr { display: grid; gap: var(--gap); } .yr-card { border-top: 3px solid var(--accent); } .yr-card > .yr-sub { margin: -4px 0 10px; }
+.yr-lead { display: flex; gap: 14px; align-items: center; margin: 4px 0 14px; } .yr-lead p { margin: 4px 0 0; color: var(--ink2); text-wrap: pretty; } .yr-lead > div, .yr-list li > div { min-width: 0; }
+.yr-big { font-size: min(var(--fs-3xl), 10.5vw); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; } .yr-big a, .yr-list b a { color: inherit; font-weight: inherit; } .yr-big a:not(:hover) { text-decoration: none; }
+.yr-list li { align-items: flex-start; padding: 9px 0; gap: 12px; } .yr-list li > .tbadge { margin-top: 2px; } .yr-list li.mine-li { background: var(--mine); box-shadow: -8px 0 0 var(--mine), 8px 0 0 var(--mine); }
+.yr-links { display: flex; flex-wrap: wrap; gap: 6px 18px; } .yr-path { margin-bottom: 10px; }
+@media (min-width: 1000px) { .yr { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } #yr-year, #yr-team { grid-column: 1 / -1; } #yr-team .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } #yr-tb .yr-list { columns: 2; column-gap: 32px; } #yr-tb .yr-list li { break-inside: avoid; } }
 .troph { display: flex; flex-wrap: wrap; gap: 6px; }
 .tro { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 6px; border-radius: var(--r-full); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--mine); font-size: var(--fs-sm); cursor: help; }
 .tro-ic { font-size: var(--fs-md); line-height: 1; color: var(--accent); }
@@ -2202,6 +2209,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 /* your own tags and notes on players (notes.js) */
 .nmk { display: inline-flex; gap: 2px; margin-left: 2px; color: var(--muted); vertical-align: -.1em; } .nmk .gi { width: 1.05em; height: 1.05em; }
 .n-keep, .n-want { color: var(--accent); } .n-shop { color: var(--good); } .n-no { color: var(--faint); }
+.mc-w { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .nbox { margin: var(--s-3) 0; } .nb-r { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .nb-r .chip { cursor: pointer; font: inherit; font-size: var(--fs-sm); color: var(--ink2); padding: 4px 11px; min-height: 32px; } .nb-r .chip:hover { border-color: var(--accent); color: var(--ink); }
 .nb-r .chip.on { border-color: var(--accent); background: var(--accent-bg, var(--card)); color: var(--ink); font-weight: 600; }
@@ -2237,7 +2245,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .qv .trail { position: sticky; bottom: 0; margin: var(--s-3) calc(-1 * var(--s-4)) calc(-1 * var(--s-5)); padding: 8px var(--s-4); background: var(--card); border-top: 1px solid var(--line2); }
 @media (max-width: 700px) { .qv .trail { margin-bottom: calc(-1 * (var(--s-4) + env(safe-area-inset-bottom, 0px))); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); } }
 @media (max-width: 600px) {
-  .controls > label:has(> .stepper) { flex: 1 1 100%; flex-flow: column nowrap; align-items: stretch; gap: 3px; font-size: var(--fs-xs); min-width: 0; max-width: 100%; } .stepper { display: flex; } .controls .stepper select { flex: 1 1 0; width: 0; max-width: none; } .stepb { min-width: 44px; min-height: 40px; }
+  .controls > label:has(> .stepper) { flex: 1 1 100%; flex-flow: column nowrap; align-items: stretch; gap: 3px; font-size: var(--fs-xs); min-width: 0; max-width: 100%; } /* clip: Safari counts a dropdown's longest choice as part of the page's width (as for .controls label above); the 3px are for the focus ring */ .stepper { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; overflow-x: clip; max-width: none; padding: 0 3px; margin: 0 -3px; } .controls .stepper select { width: 100%; min-width: 0; max-width: 100%; } .stepb { min-width: 44px; min-height: 40px; }
 }
 /* Commissioner Checks: the week's list */
 .cm-l > li { align-items: flex-start; } .cm-l .badge { flex: none; min-width: 44px; justify-content: center; text-align: center; margin-top: 2px; } .cm-t { flex: 1 1 220px; min-width: 0; line-height: 1.5; } .cm-t .teamchip { vertical-align: top; } .cm-l .btn { flex: none; margin-left: auto; }

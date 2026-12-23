@@ -1,9 +1,10 @@
 // "What needs me today" (needs.js), the player quick view (quick.js) and Jump anywhere (jump.js), in a browser:
-//   PW_PATH=... node tools/test/quick_check.js            all three parts (about a minute)
-//   PW_PATH=... node tools/test/quick_check.js needs      one part alone (needs, view or jump)
+//   PW_PATH=... node tools/test/quick_check.js            all four parts (about a minute)
+//   PW_PATH=... node tools/test/quick_check.js needs      one part alone (needs, view, pros or jump)
 // needs: the card's lines against the pages they link to, for every team; made-up rosters for the lines no team has today
 // jump:  what the search finds for things people type, the keys, recents, actions, on a desk and a phone
 // view:  the panel's numbers against the player page for 40 random players, how fast it opens on a slow phone, how it closes
+// pros:  the same panel for prospects (Radar, Draft Center, World Juniors, Mock Draft) against their full reports
 const path = require('path');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
 const ROOT = process.env.DP_ROOT || path.join(__dirname, '..', '..'); // DP_ROOT: test a built site (e.g. _site/staging)
@@ -226,6 +227,56 @@ PARTS.view = async (open) => {
   // a busy machine slows the page more than the throttling does (and never speeds it up, so one of the quicker taps counts):
   // the limit then grows with the load
   ok(ms.length === 9 && ms[2] < 100 * Math.max(1, load), 'view: from tap to picture, 4x slower: ' + ms[2] + ' ms, the third of nine (' + ms.join(', ') + '; load ' + load.toFixed(1) + ' per core)');
+};
+
+PARTS.pros = async (open) => {
+  let page = await open(DESK, 'ROO');
+  await page.goto(URL + 'radar'); await page.waitForSelector('#main a.plink');
+  // 60 prospects and the whole draft class: every number in the panel is on the full report
+  const r = await page.evaluate(() => {
+    const tx = (e) => e.textContent.replace(/\s+/g, ' ').trim(), bad = []; let n = 0;
+    const V = DP.radarView(), D = DP.draftView(), pick = V.rows.filter((x, i) => i < 20 || i % Math.ceil(V.rows.length / 40) === 0), box = document.createElement('div'), full = document.createElement('div');
+    const tiles = (e) => [...e.querySelectorAll('.stat')].map((x) => [tx(x.querySelector('.l')), tx(x.querySelector('.v'))]);
+    const one = (kind, key, route) => {
+      const q = DP.quickFor[kind](key); n++; if (!q) { bad.push(kind + ' ' + key + ': no panel'); return; }
+      box.innerHTML = q.html; DP.pages[route].render(full, { q: { p: key } }); const f = tx(full), F = tiles(full);
+      if (/undefined|NaN|null|\[object/.test(tx(box))) bad.push(q.n + ': ' + tx(box).match(/.{20}(undefined|NaN|null|\[object).{10}/)[0]);
+      if (f.indexOf(q.n) < 0) bad.push(q.n + ': the report is someone else');
+      tiles(box).forEach(([l, v]) => { const t = F.find((x) => x[0] === l); if (t ? t[1] !== v : f.indexOf(v) < 0) bad.push(q.n + ': ' + l + ' ' + v + ' / ' + (t && t[1])); });
+      const cells = [...box.querySelectorAll('.qv-s dd')].map(tx);
+      cells.forEach((c) => { if (f.indexOf(c) < 0) bad.push(q.n + ': ' + c + ' is not on the report'); });
+      if (q.href !== '#/' + route + '?p=' + encodeURIComponent(key)) bad.push(q.n + ': link ' + q.href);
+    };
+    pick.forEach((x) => one('radar', x.key, 'radar')); D.rows.forEach((x) => one('draft', x.k, 'draft'));
+    return { n, bad: bad.slice(0, 8), k: bad.length };
+  });
+  ok(r.n > 100 && !r.k, 'pros: ' + r.n + ' panels say what the full reports say', r);
+
+  // a click on a name opens the panel, on every page that lists prospects; the list can be gone through
+  const qv = () => page.evaluate(() => { const m = document.querySelector('#modal-bg.qv.open'), t = m && m.querySelector('.trail'); return m && { n: m.querySelector('h2').firstChild.textContent.trim(), t: t && t.querySelector('.nw').textContent, full: m.querySelector('.qv-b a').getAttribute('href') }; });
+  for (const route of ['radar?tab=rank', 'draft', 'wjc', 'mock', 'draft?tab=day', 'weekly']) {
+    await page.goto(URL + route); await page.waitForTimeout(700);
+    const L = page.locator('#main a.plink[href*="?p="]:visible'), k = await L.count(); if (!k) { ok(route === 'weekly', 'pros: names on ' + route, k); continue; }
+    const name = (await L.nth(Math.min(1, k - 1)).textContent()).trim(); await L.nth(Math.min(1, k - 1)).click(); await page.waitForTimeout(250); const q = await qv();
+    ok(q && q.n === name && (await page.evaluate(() => location.hash)).indexOf('?p=') < 0, 'pros: ' + route + ' opens the panel', [name, q]);
+    if (route === 'draft') {
+      await page.click('.qv [data-trail="1"]'); await page.waitForTimeout(150); const q2 = await qv(); ok(q2 && q2.n !== q.n && /^\d+ of \d+$/.test(q2.t), 'pros: next goes to the next of the class', q2);
+      await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(150); ok((await qv()).n === q.n, 'pros: the left arrow goes back to the first');
+      await page.click('.qv [data-dq]'); const on = await page.evaluate(() => JSON.parse(localStorage.getItem('dp_mockq_ROO') || '[]')); await page.click('.qv [data-dq]'); const off = await page.evaluate(() => JSON.parse(localStorage.getItem('dp_mockq_ROO') || '[]'));
+      ok(on.length === 1 && !off.length, 'pros: his star is the draft list\'s', [on, off]);
+      await page.click('.qv .qv-b a.primary'); await page.waitForTimeout(400); const at = await page.evaluate(() => [location.hash, document.querySelector('#main h1').textContent, (document.querySelector('#main .trail .nw') || {}).textContent]);
+      ok(at[0] === q.full && at[1] === q.n && at[2] === q.t, 'pros: the full report, with the same next and previous', at);
+      await page.goBack(); await page.waitForTimeout(400); ok(await page.evaluate(() => location.hash) === '#/draft', 'pros: Back returns to the class');
+    } else { await page.keyboard.press('Escape'); await page.waitForTimeout(150); ok(!(await qv()), 'pros: ' + route + ', Escape closes it'); }
+  }
+  // names that should open the full page do
+  await page.goto(URL + 'radar'); await page.waitForTimeout(400); await page.evaluate(() => DP.U.store.set('quick', 'page')); await page.locator('#main a.plink[href*="?p="]:visible').first().click(); await page.waitForTimeout(300);
+  ok(/^#\/radar\?p=/.test(await page.evaluate(() => location.hash)) && !(await qv()), 'pros: set to the full page, a name opens the report');
+  // a phone: fits, buttons big enough, a swipe down closes it (the dialog's own)
+  page = await open(PHONE, 'ROO'); await page.goto(URL + 'draft'); await page.waitForSelector('#main a.plink[href*="?p="]');
+  await page.locator('#main a.plink[href*="?p="]:visible').nth(2).tap(); await page.waitForTimeout(400);
+  const f = await page.evaluate(() => { const m = document.querySelector('#modal-bg.qv.open .modal'); return m && { over: m.scrollWidth - m.clientWidth, page: document.documentElement.scrollWidth - innerWidth, low: [...m.querySelectorAll('.qv-b .btn, .trail .btn')].filter((b) => b.getBoundingClientRect().height < 40).length }; });
+  ok(f && f.over <= 0 && f.page <= 0 && !f.low, 'pros: the panel fits a phone', f);
 };
 
 PARTS.jump = async (open) => {

@@ -185,22 +185,50 @@
       '<path d="' + path + '" fill="none" stroke="var(--accent)" stroke-width="2"/>' + pts.map(function (e) { return '<circle cx="' + sx(e[0]).toFixed(1) + '" cy="' + sy(e[1]).toFixed(1) + '" r="3" fill="var(--accent)"><title>' + esc(day(e[0]) + ': #' + e[1]) + '</title></circle>'; }).join('') +
       '<text x="30" y="' + (H - 4) + '" class="ax">' + esc(day(pts[0][0])) + '</text><text x="' + (W - 14) + '" y="' + (H - 4) + '" class="ax" text-anchor="end">' + esc(day(D.tkUpdated)) + '</text></svg>';
   }
+  // a draft-class prospect's tiles, on his page and in the quick view (p: his line in the mock's projection; null = leave it out; mini: the season is in the line below)
+  function tilesHtml(V, x, m, p, mini) {
+    var D = V.D;
+    return '<div class="stats">' +
+      DP.statTile('Tankathon rank', x.rk ? '#' + x.rk : 'off the board', m.dr !== undefined ? (m.dr ? (m.dr > 0 ? '▲' : '▼') + Math.abs(m.dr) + ' since ' + day(D.seeded) + ' (#' + m.then + ')' : 'same as ' + day(D.seeded)) : m.isNew ? 'new since ' + day(D.seeded) : '') +
+      DP.statTile('Preseason consensus', x.pre ? '#' + x.pre : '–', 'four boards, September') +
+      DP.statTile('Central Scouting', x.css ? '#' + x.css.rank : '–', x.css ? ['', 'North American skaters', 'International skaters', 'North American goalies', 'International goalies'][x.css.cat] + ', ' + x.css.kind : 'first list due in January') +
+      (mini ? '' : DP.statTile('This season', x.s ? x.s.pts + ' pts' : '–', x.s ? line(x.s) + (x.s.nhle !== undefined ? ' · NHLe ' + U.fmt(x.s.nhle, 1) : '') : x.ls ? 'no games yet this season' : x.g === 'G' ? 'Tankathon shows no goalie stats' : '')) +
+      (p === null ? '' : DP.statTile('League pick (mock model)', p && p.med ? DP.pickLabel(p.med) : x.gm ? 'owned' : 'undrafted', p && p.med ? 'range ' + DP.pickLabel(p.p10) + ' to ' + DP.pickLabel(p.p90) + ' · round 1 in ' + U.pct(p.r1) + ' of mocks' : p ? 'taken in ' + U.pct(p.any) + ' of mocks' : '')) + '</div>';
+  }
+  // the quick view of a name in the draft class (quick.js)
+  DP.quickFor = DP.quickFor || {};
+  DP.quickFor.draft = function (k, nameOnly) {
+    var V = DP.draftView(), x = V.by[k]; if (!x) return null;
+    var o = { id: 'draft:' + k, n: x.n, href: reportHref(k) }; if (nameOnly) return o;
+    var me = DP.state.team, ready = DP.mockProjectionReady(), b = x.b, L = b && b.last_season && b.last_season.gp ? b.last_season : null, s = x.s, star = 'c:' + k, on = me && queueOf(me).indexOf(star) >= 0;
+    var cells = function (s) { return DP.quickCells([['GP', s.gp], ['G', s.g], ['A', s.a], ['P', s.pts], ['P/GP', s.gp ? U.fmt(s.pts / s.gp, 2) : '–']]); };
+    o.html = '<div class="phead"><div><h2>' + esc(x.n) + '</h2><div class="muted small">' + esc(DP.yr(1) + ' NHL draft class · ' + bioTxt(x)) + '</div></div></div><div class="qv-c">' +
+      (x.gm ? U.teamChip(x.gm, { b: 1 }) : '<span class="badge info">' + (x.p ? 'In Fantrax, unowned' : 'Not in Fantrax yet') + '</span>') + (x.team || x.lg ? ' <span class="small">' + esc((x.team || '') + (x.lg ? ' (' + x.lg + ')' : '')) + '</span>' : '') + '</div>' +
+      tilesHtml(V, x, x.m.pre, ready ? DP.mockProjection().by[star] : null, true) +
+      (s && s.gp ? '<h3 class="lab">' + DP.sy(0) + ' so far' + (s.nhle !== undefined ? ' · NHLe ' + U.fmt(s.nhle, 1) : '') + '</h3>' + cells(s) : '') + (L ? '<h3 class="lab">' + esc(L.season) + ', ' + esc(L.league || L.team || '') + '</h3>' + cells(L) : '') +
+      (b && b.style ? '<p class="small"><b>' + esc(b.style) + '</b>' + (b.cats && b.cats.length ? ' · helps ' + b.cats.map(esc).join(', ') : '') + ' <span class="badge">opinion</span></p>' : '') +
+      (x.news.length ? '<ul class="list-plain small">' + newsLi(x.news[0]) + '</ul>' : '') +
+      '<div class="qv-b"><a class="btn primary" href="' + o.href + '">Full report</a>' + (me && !x.gm ? '<button type="button" class="btn star' + (on ? ' on' : '') + '" data-dq="' + esc(star) + '" aria-pressed="' + !!on + '">' + (on ? '★ On your draft list' : '☆ Draft list') + '</button>' : '') + '</div>';
+    return o;
+  };
+  // his star is the one on the Mock Draft and Draft day pages
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-dq]'), me = DP.state.team; if (!b || !me) return;
+    var q = queueOf(me).slice(), i = q.indexOf(b.dataset.dq), on = i < 0; if (on) q.push(b.dataset.dq); else q.splice(i, 1);
+    U.store.set('mockq_' + me, q); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '★ On your draft list' : '☆ Draft list';
+    U.toast(on ? 'On your list for the Mock Draft and Draft day' : 'Off your draft list');
+  });
   function report(el, V, k, y) {
     var D = V.D, x = y === DP.E.Y0 + 1 ? V.by[k] : null, B = ((DP.prospects || {}).boards || {})[y] || {}, b = x ? x.b : (B.players || []).filter(function (r) { return DP.draftKey(r.name) === k; })[0];
     if (!x && !b) { el.innerHTML = '<p><a href="#/draft">← Draft Center</a></p><div class="callout bad">That player isn\'t on the ' + y + ' board.</div>'; return; }
     var name = x ? x.n : b.name, news = x ? x.news : ((D && D.news && D.news['d' + (y % 100) + ':' + k]) || []);
     document.title = name + ' · Draft Center · Dynasty Puck HQ';
-    var h = '<p><a href="' + U.hash('draft', null, { tab: y === DP.E.Y0 + 1 ? undefined : 'b' + y }) + '">← ' + (y === DP.E.Y0 + 1 ? DP.yr(1) + ' class' : y + ' watch list') + '</a></p><div class="page-head"><h1>' + esc(name) + '</h1><p class="sub">' + esc(y + ' NHL draft class') +
+    var h = '<p><a href="' + U.hash('draft', null, { tab: y === DP.E.Y0 + 1 ? undefined : 'b' + y }) + '">← ' + (y === DP.E.Y0 + 1 ? DP.yr(1) + ' class' : y + ' watch list') + '</a></p>' + (x && DP.trailBar ? DP.trailBar({ id: 'draft:' + k }) : '') + '<div class="page-head"><h1>' + esc(name) + '</h1><p class="sub">' + esc(y + ' NHL draft class') +
       (x ? ' · ' + esc(bioTxt(x)) + ' · ' + esc((x.team || '') + (x.lg ? ' (' + x.lg + ')' : '')) : ' · ' + esc([b.pos, b.team, b.league].filter(Boolean).join(' · '))) +
       (x && x.gm ? ' · <span class="badge info">on ' + esc(U.teamName(x.gm)) + '</span>' : x && x.p ? ' · already in Fantrax\'s player pool' : '') + '</p></div>';
     if (x) {
       var p = DP.mockProjection().by['c:' + k], m = x.m.pre, sn = x.since(addDays(V.last, -14));
-      h += '<div class="stats">' +
-        DP.statTile('Tankathon rank', x.rk ? '#' + x.rk : 'off the board', m.dr !== undefined ? (m.dr ? (m.dr > 0 ? '▲' : '▼') + Math.abs(m.dr) + ' since ' + day(D.seeded) + ' (#' + m.then + ')' : 'same as ' + day(D.seeded)) : m.isNew ? 'new since ' + day(D.seeded) : '') +
-        DP.statTile('Preseason consensus', x.pre ? '#' + x.pre : '–', 'four boards, September') +
-        DP.statTile('Central Scouting', x.css ? '#' + x.css.rank : '–', x.css ? ['', 'North American skaters', 'International skaters', 'North American goalies', 'International goalies'][x.css.cat] + ', ' + x.css.kind : 'first list due in January') +
-        DP.statTile('This season', x.s ? x.s.pts + ' pts' : '–', x.s ? line(x.s) + (x.s.nhle !== undefined ? ' · NHLe ' + U.fmt(x.s.nhle, 1) : '') : x.ls ? 'no games yet this season' : x.g === 'G' ? 'Tankathon shows no goalie stats' : '') +
-        DP.statTile('League pick (mock model)', p && p.med ? DP.pickLabel(p.med) : x.gm ? 'owned' : 'undrafted', p && p.med ? 'range ' + DP.pickLabel(p.p10) + ' to ' + DP.pickLabel(p.p90) + ' · round 1 in ' + U.pct(p.r1) + ' of mocks' : p ? 'taken in ' + U.pct(p.any) + ' of mocks' : '') + '</div>';
+      h += tilesHtml(V, x, m, p);
       h += '<div class="grid g2"><div class="card"><h2>Rank on Tankathon\'s board</h2>' + (rankChart(x.r, D) || '<p class="small muted">One board so far' + (x.rk ? ' (#' + x.rk + ')' : '') + '. The line fills in each time Tankathon re-ranks.</p>') +
         '<p class="small muted">' + x.r.map(function (e) { return esc(day(e[0])) + ': ' + (e[1] === null ? 'off' : '#' + e[1]); }).join(' · ') + '</p></div>';
       h += '<div class="card"><h2>Production</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Season</th><th>Team</th><th class="num">GP</th><th class="num">G</th><th class="num">A</th><th class="num">P</th><th class="num">P/GP</th></tr></thead><tbody>' +

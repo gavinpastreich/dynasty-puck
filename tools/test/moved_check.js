@@ -24,7 +24,7 @@ const CASES = [
   ['draftrace', 'picks', '#p-race', 'Who gets the top picks'], ['draftrace?t=CGN', 'picks', '#p-race'],
   ['moves', 'feed?view=moves', '#fd-moves', 'got away'], ['moves?team=SPG', 'feed?view=moves&team=SPG', '#fd-moves', 'got away'], ['preview', 'weekly?w=next', '#pv-out', ''], ['preview?w=2', 'weekly?w=2', '.page-head', 'The Weekly'],
   ['usage', 'lines?view=ice', '#ln-ice', 'Underused scorers'], ['usage?sort=dS&owner=fa', 'lines?view=ice&sort=dS&owner=fa', '#ln-ice', 'Rising'], ['shots', 'luck', '.page-head', 'Buy Low'], ['shots?k=G', 'luck?k=G', '.page-head', 'Buy Low'],
-  ['trophies', 'records?view=badges', '#rb-badges', 'badge'], ['awards', 'records?view=review', '#rb-review', 'Rookie of the year'], ['awards?team=SPG', 'records?view=review&team=SPG', '#rb-review', 'Category record'],
+  ['trophies', 'records?view=badges', '#rb-badges', 'badge'], ['awards', 'records?view=review', '#rb-review', 'Weeks in first place'], ['awards?team=SPG', 'records?view=review&team=SPG', '#yr-team', 'South Philly Gravy'],
   ['tape', 'rivals?view=two', '#rv-two', 'Head to head'], ['tape?a=CGN&b=SPG', 'rivals?a=CGN&b=SPG', '#rv-two', 'Colganites'],
   ['season', 'playoffs'], ['season?n=500&po=6&noise=2', 'playoffs?n=500&po=6&noise=2', '#po-again #s-table tbody', '%'],
   ['scenarios', 'race', '#rc-whatif', 'What if these teams win?'], ['path?team=CGN&n=500', 'deadline?team=CGN&n=500', '#dl-path', 'Which one player would help most?'],
@@ -73,10 +73,10 @@ if (require.main === module) (async () => {
   }
   // ---- pages that wait for their time of the year: out of the menu and the tabs, never out of reach
   if (!only) {
-    const when = await page.evaluate(() => { const E = DP.E, end = E.seasonEnd(), d = (x) => new Date(x).toISOString(), day = 864e5, W = DP.research.wjc, dl = Date.parse(E.RULES.tradeDeadline), all = ['deadline', 'wjc', 'mock', 'plweeks', 'review'], r = {};
+    const when = await page.evaluate(() => { const E = DP.E, end = E.seasonEnd(), d = (x) => new Date(x).toISOString(), day = 864e5, W = DP.research.wjc, dl = Date.parse(E.RULES.tradeDeadline), all = ['deadline', 'wjc', 'mock', 'plweeks'], r = {};
       const at = { september: Date.parse(E.weeks[0].start + 'T12:00:00Z') - 10 * day, november: Date.parse(W.start) - 40 * day, tournament: Date.parse(W.start) + 2 * day, afterDeadline: dl + 5 * day, lastWeek: Date.parse(E.weeks[E.REG_WEEKS - 1].start + 'T12:00:00Z') + day, summer: end.getTime() + 20 * day };
       Object.keys(at).forEach((k) => { DP.nowOverride = d(at[k]); r[k] = all.filter((x) => DP.inSeason(x)).join(' '); }); DP.nowOverride = null; return r; });
-    ok(when.september === '' && when.november === 'deadline' && when.tournament === 'deadline wjc' && when.afterDeadline === 'plweeks' && when.lastWeek === 'plweeks review' && when.summer === 'mock plweeks review', 'pages for one part of the year show then', when);
+    ok(when.september === '' && when.november === 'deadline' && when.tournament === 'deadline wjc' && when.afterDeadline === 'plweeks' && when.lastWeek === 'plweeks' && when.summer === 'mock plweeks', 'pages for one part of the year show then', when);
     const hid = await page.evaluate(async () => { DP.nowOverride = new Date(DP.E.seasonEnd().getTime() - 5 * 864e5).toISOString(); const wait = (ms) => new Promise((r) => setTimeout(r, ms)), has = (r) => !!document.querySelector('#nav a[href="#/' + r + '"], #famtabs a[href="#/' + r + '"]'), o = {};
       location.hash = '#/trade'; await wait(1500); o.trade = has('deadline'); location.hash = '#/radar'; await wait(1500); o.mock = has('mock'); location.hash = '#/deadline'; await wait(2500); o.open = has('deadline') && /Trade Deadline/.test(document.querySelector('#main h1').innerText); DP.nowOverride = null; return o; });
     ok(!hid.trade && !hid.mock && hid.open, 'out of its season a page is not in the menu, its address still opens it', hid);

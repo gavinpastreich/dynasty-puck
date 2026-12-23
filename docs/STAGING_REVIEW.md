@@ -218,7 +218,7 @@ the settings. All in one function, `DP.inSeason` in `assets/js/app.js`: take a l
 | Mock Draft | From the end of our playoffs until the league draft |
 | Auction plan (once the War Room) inside the Offseason Planner | All year: it is one button on a page you open for next summer anyway, and the prices matter for trades now |
 | Playoff-week schedule, and your players in those weeks (Playoff Picture) | From about February. They take almost four phone screens now, three months early. |
-| Team Wrapped and the season awards | From March |
+| Team Wrapped and the season awards | Now the first tab of the Record Book, all season: "The season so far", a story in cards that each make a picture. The final table, the playoffs and the champion join by themselves, and the Record Book opens on it once when the regular season ends |
 
 ## Your call
 
