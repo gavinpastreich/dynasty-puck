@@ -2032,7 +2032,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .livebtn { min-width: 34px; justify-content: center; }
 }
 @media (max-width: 600px) {
-  .aur-adm .controls > .btn { flex: 1 1 40%; } .aur-calls + .controls { margin-top: var(--gap); }
+  .aur-adm .controls { flex-wrap: nowrap; gap: 6px; } .aur-adm .controls > .btn { flex: 1 1 auto; min-width: 0; padding: 4px 6px; white-space: normal; line-height: 1.2; justify-content: center; } .aur-calls + .controls { margin-top: var(--gap); }
   .aurapp .t th { white-space: normal; } .aurapp .t td:first-child { min-width: 118px; }
 }
 /* ---------- the Style guide page (assets/js/pages-style.js): the only styles that are its own */
