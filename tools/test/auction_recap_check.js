@@ -121,7 +121,9 @@ const fm = (c) => '$' + (c / 100).toFixed(c % 10 ? 2 : 1) + 'M', add = (L, f) =>
   ok(!secret(await whole(tv)).length && !secret(await whole(mg)).length, 'no private max or queue on the page, the manager\'s own included', secret(await whole(tv) + await whole(mg)));
   ok(!JUNK.test(await whole(tv)), 'no stray values in the text');
   const over = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(await over(tv) <= 1 && await over(cm) <= 1, 'nothing off the side on a phone or a computer');
-  await tv.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); ok(await over(tv) <= 1, 'nor with the text at 200%', await over(tv)); await tv.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  await tv.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); const off = () => tv.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > W + 0.5 && r.right < document.documentElement.scrollWidth + 1; }).slice(0, 8).map((e) => [e.tagName + '.' + e.className, Math.round(e.getBoundingClientRect().right - W), (e.innerText || '').slice(0, 50)]); });
+  ok(await over(tv) <= 1, 'nor with the text at 200%', JSON.stringify([await over(tv), await off()]));
+  if (process.env.WIDER) for (const l of ['.02em', '.05em', '.1em']) { await tv.evaluate((x) => { document.body.style.letterSpacing = x; }, l); console.log(l, await over(tv), JSON.stringify(await off())); } await tv.evaluate(() => { document.documentElement.style.fontSize = ''; });
   if (SHOTS) for (const [n, p] of [['phone-light', tv], ['phone-dark', mg]]) await p.screenshot({ path: path.join(SHOTS, `recap-${n}.png`), fullPage: true });
 
   // ------------------------------------------------------------------ pictures and texts
