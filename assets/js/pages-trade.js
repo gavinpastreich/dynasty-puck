@@ -67,12 +67,14 @@
         : E.YEARS[0] + ' production is worth ×' + U.fmt(c.k[0], 2) + ' to you but up to ×' + U.fmt(top, 2) + ' to a contender, so veterans on short deals should fetch more in picks and young players than they add here.') + (c.rise ? ' The core already under contract stacks up well against the league by ' + E.YEARS[c.rise] + ', so build toward that.' : '') };
   };
   // "Team context" card for a trade: use value (roster fit x window) for each team
-  // the deal in a line for one team: category wins this season (g0, the Δ of Impact by team) against everything else in its total
-  // (later seasons, picks, salary). u = its part of E.tradeUse, f = what one category win this season is worth to it
+  // the deal in a line for one team, in the parts Team context adds up: category wins this season (g0, the Δ of Impact by team), what
+  // this season's salary and cap space add to that or take off it (the rest of u.now), and the later seasons with the picks (u.later).
+  // u = its part of E.tradeUse, f = what one category win this season is worth to it
   function inShort(t, u, f, late) {
-    var sg = function (x, m) { return x >= m ? 1 : x <= -m ? -1 : 0; }, n = late || typeof u.g0 !== 'number' ? 0 : sg(u.g0, 0.3), l = sg(u.total - (late ? 0 : f * u.g0), 0.5), T = sg(u.total, 0.5), you = t === DP.state.team;
-    var a = (n > 0 ? 'more' : 'fewer') + ' category wins this season', b = (l > 0 ? 'more' : 'less') + ' long-term value';
-    var why = n && l ? a + (n === l ? ' and ' + b : ', ' + b + (T ? '; the ' + (T === n ? 'first' : 'second') + ' counts for more' : '; the two about cancel out')) : n ? a + ', little change after' : l ? (late ? '' : 'little change this season, ') + b : '';
+    var sg = function (x, m) { return x >= m ? 1 : x <= -m ? -1 : 0; }, this0 = !late && typeof u.g0 === 'number';
+    var n = this0 ? sg(u.g0, 0.3) : 0, m = this0 ? sg(u.now - f * u.g0, 0.5) : 0, l = sg(u.later, 0.5), T = sg(u.total, 0.5), you = t === DP.state.team;
+    var a = (n ? (n > 0 ? 'more' : 'fewer') + ' category wins' : 'little change') + ' this season' + (m < 0 ? (n > 0 ? ' for' : ' and') + ' more salary' : m > 0 ? (n < 0 ? ' but' : ' and') + ' more cap room' : ''), b = (l > 0 ? 'more' : 'less') + ' long-term value';
+    var why = late ? (l ? b : '') : n && l ? a + (n === l ? ' and ' + b : ', ' + b + (T ? '; the ' + (T === n ? 'first' : 'second') + ' counts for more' : '; the two about cancel out')) : l ? a + ', ' + b : n ? a + ', little change after' : m ? a : '';
     return '<li>' + U.teamBadge(t, 'sm') + ' <span><b' + (T ? ' class="' + (T > 0 ? 'good' : 'bad') + '"' : '') + '>' + (T > 0 ? 'Helps ' : T < 0 ? 'Costs ' : 'About even for ') + (you ? 'you' : esc(U.teamName(t))) + '</b>' + (why ? ': ' + why : '') + '.</span></li>';
   }
   function contextCard(teams, moves, L, marketBal, out) {
