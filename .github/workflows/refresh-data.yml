@@ -52,6 +52,8 @@ jobs:
           node tools/data_gate.js --inputs || echo "injury and line lists not checked"
           python tools/research/depth_log.py || echo "line-change log failed; keeping the previous file"
           python tools/build_data.py --refresh
+          # only while the World Juniors are on (tools/research/wjc.json); the player pages it reads are the build's
+          python tools/research/wjc_log.py || echo "World Juniors log failed; keeping the previous file"
           python tools/research/moneypuck.py || echo "MoneyPuck shot-quality fetch failed; keeping the previous file"
           python tools/research/nhl_edge.py || echo "NHL EDGE fetch failed; keeping the previous file"
           python tools/research/nhl_moves.py || echo "NHL roster moves failed; keeping the previous file"
@@ -77,7 +79,7 @@ jobs:
           # this season's raw folder comes from config/league.json (a new season's folder may not have every part yet)
           raw=$(python -c "import json; print(json.load(open('config/league.json', encoding='utf-8'))['rawFolder'])")
           git add data raw/nhl-history tools/research/injuries.json tools/research/depth.json tools/build_report.txt
-          for d in fantrax weekly prospects draft values depth avail rosters gamelog cor startgoalies; do
+          for d in fantrax weekly prospects draft values depth avail rosters gamelog cor startgoalies wjc; do
             if [ -d "$raw/$d" ]; then git add "$raw/$d"; fi
           done
           if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else
@@ -137,6 +139,7 @@ jobs:
           python tools/test/check_nhlmoves.py || rc=1
           python tools/test/check_gamelog.py || rc=1
           python tools/test/check_nhlteams.py || rc=1
+          python tools/test/check_wjclog.py || rc=1
           python tools/test/check_live.py || rc=1
           python tools/test/check_pbpcor.py || rc=1
           python tools/test/check_avail.py || rc=1

@@ -107,6 +107,9 @@ function D(f) { return load(f); }
 function len(o) { return Object.keys(o || {}).length; }
 b = files({ 'data/mp.js': 'window.DP=window.DP||{};DP.mp={"sk":{' });
 ok(b.length === 1 && /MoneyPuck/.test(b[0].group) && b[0].hard, 'shot quality that doesn\'t parse: only it');
+ok(files({ 'data/wjclog.js': text({ wjcLog: { season: 1, now: { s: {}, g: {} }, days: [] } }), [R + '/wjc/' + mid + '.json']: '{"s":{},"g":{}}' }).length === 0, 'the World Juniors log before the first game: fine');
+b = files({ 'data/wjclog.js': 'window.DP=window.DP||{};DP.wjcLog={"now":{', [R + '/wjc/' + mid + '.json']: '{"s":{' });
+ok(b.length === 2 && b.every((x) => x.group === 'World Juniors nights'), 'half a World Juniors log: only it (' + list(b) + ')');
 if (builtIn && last.list('data/gl').length > 5) {
   const gone = {}; last.list('data/gl').forEach((f, i) => { if (i % 2) gone[f] = 'window.DP=window.DP||{};DP.gl=DP.gl||{};DP.gl.X={"p":{}};'; });
   b = files(gone);
