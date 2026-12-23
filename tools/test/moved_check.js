@@ -1,0 +1,83 @@
+// Pages that moved into another page or were put away (DP.MOVED in assets/js/app.js, docs/STAGING_REVIEW.md):
+//   node tools/test/moved_check.js            all of it, about a minute
+//   node tools/test/moved_check.js scout      only the old addresses that start with "scout"
+// 1. every old address opens its new place without a note, with the parts of the link that still mean something, and the
+//    card it was about on screen; Back goes to the page before it, not to the old address
+// 2. favorites, the phone bar and My Page's quick links saved under an old name show the page it is now
+// 3. every page put away (assets/js/parked/) works again when its script line is back in index.html, and is in the menu
+const fs = require('fs'), path = require('path');
+const K = require('./page_kit.js');
+const only = process.argv[2] || '';
+let fails = 0, n = 0;
+const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 400)); } else console.log('ok  ', m); };
+
+// [old address, new address, what must be on screen (a selector) or null, words on it]
+const CASES = [
+  ['stacks', 'schedule'], ['stacks?all=1', 'schedule'], ['leaders', 'players'], ['leaders?view=teams', 'players'],
+  ['nhlteams', 'schedule?tab=opp'], ['nhlteams?v=stats', 'schedule?tab=opp'], ['adp', 'values'],
+  ['punt', 'cats?view=mine'], ['punt?p=Hit,PIM&team=CGN', 'cats?view=mine&team=CGN'],
+];
+module.exports = { CASES };
+
+if (require.main === module) (async () => {
+  const S = await K.open({ team: 'ROO', first: 'rules' });
+  const { page, errs, browser } = S;
+  const hash = () => page.evaluate(() => location.hash.slice(2));
+  // ---- 1. old addresses
+  const listed = await page.evaluate(() => Object.keys(DP.MOVED));
+  const tested = new Set(CASES.map((c) => c[0].split('?')[0].split('/')[0]));
+  listed.forEach((r) => { if (!tested.has(r)) ok(false, 'every old address is tested: ' + r); });
+  for (const [from, to, sel, words] of CASES.filter((c) => c[0].indexOf(only) === 0)) {
+    errs.length = 0;
+    await K.go(page, 'rules');
+    await K.go(page, from, 25000);
+    const r = await page.evaluate(({ sel, words }) => {
+      const m = document.querySelector('#main'), e = sel ? [...m.querySelectorAll(sel)].filter((x) => x.getClientRects().length)[0] : null, b = e && e.getBoundingClientRect();
+      return { h: location.hash.slice(2), note: /There is no page called/.test(m.innerText), broke: /Something went wrong/.test(m.innerText), h1: (m.querySelector('h1') || {}).innerText, sel: !sel || !!e,
+        seen: !sel || !!(b && b.top < innerHeight - 40 && b.bottom > 60), y: b ? Math.round(b.top) : null, words: !words || (e && e.innerText.indexOf(words) >= 0), nav: document.querySelectorAll('#nav a.on').length };
+    }, { sel, words });
+    ok(r.h === to && !r.note && !r.broke && r.sel && r.seen && r.words && r.nav > 0 && !errs.length, `#/${from} opens #/${to}` + (sel ? ' at ' + sel : ''), Object.assign(r, { errs }));
+    const len = await page.evaluate(() => { history.back(); return true; }); await page.waitForFunction(() => location.hash === '#/rules', null, { timeout: 5000 }).catch(() => {});
+    if (len && (await hash()) !== 'rules') ok(false, `#/${from}: Back goes to the page before`, await hash());
+  }
+  if (!only) {
+    // ---- 2. saved under an old name
+    const olds = listed.slice(), sv = await page.evaluate((olds) => {
+      const U = DP.U, out = {};
+      U.store.set('favs', ['radar'].concat(olds)); const f = DP.favs(); out.favs = f; out.favOk = f.every((r) => DP.pageInfo(r)) && new Set(f).size === f.length && f[0] === 'radar' && olds.every((r) => f.indexOf(DP.routeNow(r)) >= 0);
+      U.store.set('tabs', ['live', olds[0], 'trade', olds[1]]); const t = DP.tabRoutes(); out.tabs = t; out.tabOk = t.length === 4 && new Set(t).size === 4 && t.every((r) => DP.pageInfo(r)) && t[0] === 'live' && t.indexOf(DP.routeNow(olds[0])) >= 0;
+      const b = document.createElement('div'); DP.WIDGETS.links.render(b, { pages: ['live'].concat(olds) }); const L = [...b.querySelectorAll('a')].map((a) => a.getAttribute('href').slice(2)); out.links = L; out.linkOk = L.length === new Set(L).size && L.every((r) => DP.pages[r]) && olds.every((r) => L.indexOf(DP.routeNow(r)) >= 0);
+      U.store.set('favs', []); U.store.set('tabs', null); return out;
+    }, olds);
+    ok(sv.favOk, 'favorites saved under an old name', sv.favs); ok(sv.tabOk, 'the phone bar with an old page in it keeps its other pages', sv.tabs); ok(sv.linkOk, 'My Page quick links to old pages', sv.links);
+    // links inside the site point at the new places (the redirect is for old links from outside)
+    const src = fs.readdirSync(path.join(K.ROOT, 'assets/js')).filter((f) => /^(pages-|player|quick|needs|jump|live|ui)/.test(f) && f !== 'pages-info.js').map((f) => [f, fs.readFileSync(path.join(K.ROOT, 'assets/js', f), 'utf8')]);
+    const re = new RegExp("#/(" + listed.join('|') + ")\\b(?!-)|(?:DP\\.go|U\\.hash)\\('(" + listed.join('|') + ")'");
+    const stale = []; src.forEach(([f, s]) => s.split('\n').forEach((l, i) => { const m = re.exec(l); if (m) stale.push(f + ':' + (i + 1) + ' ' + m[0]); }));
+    ok(!stale.length, 'no page links to an old address', stale);
+  }
+  await S.ctx.close();
+  // ---- 3. pages put away come back with their script line
+  if (!only) {
+    const files = fs.readdirSync(path.join(K.ROOT, 'assets/js/parked')).filter((f) => /\.js$/.test(f)), html = fs.readFileSync(path.join(K.ROOT, 'index.html'), 'utf8');
+    ok(files.every((f) => html.indexOf('assets/js/parked/' + f) > 0) && !/src="assets\/js\/parked/.test(html), 'index.html lists every page put away and loads none', files);
+    const ctx = await browser.newContext({ viewport: K.DESK });
+    await ctx.addInitScript(() => { try { localStorage.setItem('dp_team', JSON.stringify('ROO')); } catch (e) { /* none */ } });
+    await ctx.route(/^https?:/, (r) => r.abort());
+    const p2 = await ctx.newPage(), e2 = []; p2.on('pageerror', (e) => e2.push(e.message));
+    const back = path.join(K.ROOT, 'index.parked-test.html');   // next to index.html, so its links work; removed below
+    fs.writeFileSync(back, html.replace('  <script src="assets/js/live.js"></script>', files.map((f) => '  <script src="assets/js/parked/' + f + '"></script>\n').join('') + '  <script src="assets/js/live.js"></script>'));
+    try {
+      await p2.goto('file://' + back + '#/rules'); await p2.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot'), null, { timeout: 20000 });
+      for (const f of files) {
+        const r = f.replace(/\.js$/, ''); e2.length = 0; await K.go(p2, r, 20000);
+        const x = await p2.evaluate((r) => { const m = document.querySelector('#main'); return { h: location.hash.slice(2), menu: !!document.querySelector('#nav a.on[href="#/' + r + '"]') || !!document.querySelector('#famtabs a.on[href="#/' + r + '"]'), len: m.innerText.length, broke: /Something went wrong|There is no page/.test(m.innerText), icon: !!m.querySelector('h1 svg') }; }, r);
+        ok(x.h === r && x.menu && x.len > 400 && !x.broke && !e2.length, `put away, and back with its script line: ${r}`, Object.assign(x, { e2 }));
+      }
+    } finally { fs.unlinkSync(back); }
+    await ctx.close();
+  }
+  await browser.close();
+  console.log((n - fails) + '/' + n + ' moved-page checks passed');
+  process.exit(fails ? 1 : 0);
+})();

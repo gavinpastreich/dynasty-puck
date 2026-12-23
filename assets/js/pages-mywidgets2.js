@@ -23,7 +23,7 @@
       box.innerHTML = H.list(R.slice(0, o.n || 6).map(function (x) { return H.li(ui.plink(x.p) + ' <span class="faint small">' + (o.team === '*' ? esc(x.p.gm || 'FA') + ' · ' : '') + DP.mmss(x.s.toi) + '</span>', '<b>' + U.fmt(x.s.p60, 2) + '</b> <span class="faint small">P/60</span>'); }), o.team === '*' ? 'Nobody yet (needs 10+ games).' : 'None of your skaters is underused right now.');
     } });
 
-  reg('market', { name: 'Market check', ic: '🏷️', cat: 'players', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Fantrax ADP rank vs our categories\' rank: who the wider fantasy market rates higher or lower than our league\'s scoring does.', link: function () { return '#/adp'; },
+  reg('market', { name: 'Market check', ic: '🏷️', cat: 'players', team: 1, anyTeam: 1, ns: [5, 8, 12], n: 6, desc: 'Fantrax ADP rank vs our categories\' rank: who the wider fantasy market rates higher or lower than our league\'s scoring does.', link: function () { return '#/values'; },
     render: function (box, o, t) {
       var D = DP.marketData ? DP.marketData() : null; if (!D || !D.n) { box.innerHTML = H.list([], 'The Fantrax ADP arrives with the nightly update.'); return; }
       var R = D.rows.filter(function (r) { return o.team === '*' ? r.gap > 0 && r.wR <= 150 && !(r.p.inj && /OUT|IR|Injured/i.test(r.p.inj[0])) : r.p.gm === t; }).sort(function (a, b) { return o.team === '*' ? b.gap - a.gap : Math.abs(b.gap) - Math.abs(a.gap); });

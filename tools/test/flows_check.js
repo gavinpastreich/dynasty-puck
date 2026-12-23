@@ -239,7 +239,7 @@ if (PART) (async () => {
   await go('trade', 1500);
   ok(await page.evaluate(() => document.querySelectorAll('#famtabs .tabs1 a').length >= 5 && !!document.querySelector('#famtabs .tabs1 a.on[href="#/trade"]') && !document.querySelector('#famtabs .subtabs')), 'menu: the Trades hub tab row');
   await go('movers', 2000);
-  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Values' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/values,#/movers,#/adp' && !!document.querySelector('#famtabs .subtabs a.on[href="#/movers"]')), 'menu: pages that share a tab switch from a second row');
+  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Values' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/values,#/movers' && !!document.querySelector('#famtabs .subtabs a.on[href="#/movers"]')), 'menu: pages that share a tab switch from a second row');
   await go('path', 2000);
   ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Season Sim' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/season,#/scenarios,#/path'), 'menu: Season Sim, Scenarios and Title Path share one Models tab');
   await go('compare', 1500);
@@ -427,16 +427,7 @@ if (PART) (async () => {
   await page.evaluate(() => scrollTo(0, 0)); await page.click('.pjump .chip >> nth=-1'); await page.waitForTimeout(1200);
   ok(await page.evaluate(() => scrollY > 300 && /#\/player\//.test(location.hash)), 'player page: a section chip scrolls to its card and keeps the page');
   ok(await page.evaluate(() => { const id = decodeURIComponent(location.hash.split('/')[2] || ''), c = DP.comps && DP.comps.by[id]; const h = [...document.querySelectorAll('#main h2')].find((x) => /seasons like his/.test(x.textContent)); return c ? !!h && h.closest('.card').querySelectorAll('tbody tr').length === c.c.length : !h; }), 'player page: historical comps');
-  await go('adp', 2500);
-  ok(await page.evaluate(() => { const D = DP.marketData(); return /Market Check/.test(document.title) && (D.n > 0 ? document.querySelectorAll('#mk-t tbody tr').length > 10 && document.querySelectorAll('.uslist li').length > 0 : /next nightly update/.test(document.querySelector('#main').innerText)); }), 'market check: lists and the table (or the wait-for-data note)');
-  await go('punt?p=Hit,PIM', 4000);
-  ok(await page.evaluate(() => document.querySelectorAll('#pp-t tbody tr').length > 10 && /Chance to win the week/.test(document.querySelector('#main').innerText) && document.querySelectorAll('.punt-pick .btn.on').length === 2), 'punt planner: re-valued players and the weekly cost');
   ok(await page.evaluate(() => { const d = document.createElement('div'); d.className = 'lz'; d.textContent = 'Loading the test…'; document.querySelector('#main').prepend(d); DP.stuckError('test error'); return /Something went wrong/.test(d.innerText) && !!d.querySelector('button'); }), 'a page stuck on "Loading" after an error shows a message and a reload button');
-  ok(await page.evaluate(() => /Rank change/.test(document.querySelector('#pp-t').innerText) && [...document.querySelectorAll('.uslist a[href*="finder"]')].length > 0), 'punt planner: links to the Trade Finder');
-  // swap ideas: rows match DP.puntSwaps, and a swap opens in the Trade Machine with both players in it
-  ok(await page.evaluate(() => { const h = [...document.querySelectorAll('#main h3')].find((x) => /Swap ideas/.test(x.textContent)); const n = h ? h.closest('.card').querySelectorAll('tbody tr').length : -1; return n === DP.puntSwaps(DP.state.team, ['Hit', 'PIM'], 8).length && n > 0; }), 'punt planner: swap ideas listed');
-  await page.click('#main a.btn.sm[href^="#/trade?"]'); await page.waitForTimeout(1500);
-  ok(await q('#tr-cols .pl') === 2, 'punt planner: a swap opens in the Trade Machine with both players');
   await go('draftrace', 5000);
   ok(await page.evaluate(() => document.querySelectorAll('.dr-t tbody tr').length === DP.E.teams.length && document.querySelectorAll('.dr-heat i').length === DP.E.teams.length * DP.E.teams.length && document.querySelectorAll('.drh li').length > 5), 'draft race: table, slot odds and holders');
   ok(await page.evaluate(() => /If they win/.test(document.querySelector('#dr-wc').innerText) || /No regular-season/.test(document.querySelector('#dr-wc').innerText)), 'draft race: what a win costs');
@@ -478,8 +469,6 @@ if (PART) (async () => {
   await page.evaluate(() => { DP.setFavs([]); DP.setTabs(DP.TAB_DEFAULT.slice()); });
   }
   if (PART === 5) {
-  await go('stacks', 3000);
-  ok(await page.evaluate(() => document.querySelectorAll('.stk tbody tr').length === DP.stacksData(false).clubs.length && document.querySelectorAll('.stk thead .stk-t').length === DP.E.teams.length), 'nhl team stacks: a row per club, a column per team');
   await go('path?n=500', 2500);
   await page.click('#pt-go'); await page.waitForFunction(() => /Done:/.test((document.querySelector('#pt-prog') || {}).innerText || ''), null, { timeout: 120000 }).catch(() => {});
   // 12 free agents, 24 players on other teams and up to 8 more whose salary fits the cap space, each with a cap-fit cell

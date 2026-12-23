@@ -3100,3 +3100,17 @@ December 16 (no rosters for two days, five builds). The gate compares tonight's 
   belongs in `groups()` (and `extras` for its counts), else it counts as core.
 - `node tools/test/check_gate.js`: each kind of nonsense, the summer, a renewed league, a new season, and the whole run in a
   scratch repository (what goes back, what stays, exit codes).
+
+## Fewer pages (staging, December 23, 2026)
+
+`docs/STAGING_REVIEW.md` says what and why; its "Built on staging" table says where each page is now and how to get it back.
+
+- **Old addresses**: `DP.MOVED` in `assets/js/app.js`, one line per old route: a function of the query and argument that gives
+  `[new route, query, argument]`. `render()` swaps the address in place (`replaceState`, so Back skips the old one). A query
+  key `at=<element id>` scrolls to that card, opens it when it is a closed block, and is taken out of the address.
+- **Saved names**: `DP.favs()`, `DP.tabRoutes()` and My Page's quick links go through `DP.routeNow()`/`DP.nowList()`, so an old
+  page saved on a phone shows the page it is now.
+- **Search**: `DP.SPOTS` (a page that is now part of another one) and `DP.OLD_NAMES` (a page put away) keep the old names findable.
+- **Put away**: `assets/js/parked/` holds the code of the dropped pages. Not loaded; `index.html` lists them. With its script line
+  back, `PARKED` in app.js puts the page in the menu and the search again, and its old address stops redirecting.
+- **Test**: `node tools/test/moved_check.js [route]`. Every key of `DP.MOVED` needs a line in its CASES.

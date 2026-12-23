@@ -301,7 +301,7 @@
   reg('links', { name: 'Quick links', ic: '🔗', cat: 'custom', desc: 'Buttons for the pages you use most. Pick them in its settings.', pages: 1,
     render: function (box, o) {
       var all = {}; (DP.NAV || []).forEach(function (g) { g[1].forEach(function (x) { all[x[0]] = x; }); });
-      var ks = (o.pages && o.pages.length ? o.pages : ['live', 'team', 'trade', 'pickup']).filter(function (k) { return all[k]; });
+      var ks = DP.nowList(o.pages && o.pages.length ? o.pages : ['live', 'team', 'trade', 'pickup']).filter(function (k) { return all[k]; });
       box.innerHTML = '<div class="mw-links">' + ks.map(function (k) { return '<a class="btn" href="#/' + k + '">' + all[k][1] + ' ' + esc(all[k][2]) + '</a>'; }).join('') + '</div>';
     } });
 
@@ -357,7 +357,7 @@
     if (spec.text) h += '<label class="u-full">Text <textarea data-o="text" rows="4" maxlength="2000" class="u-full">' + esc(o.text || '') + '</textarea></label>';
     if (spec.ids) h += '<div class="u-full"><label>Add a player <input data-pfind list="mw-plist" placeholder="Type a name…" autocomplete="off"></label> <button class="btn sm" data-padd>Add</button><datalist id="mw-plist">' + DP.E.P.filter(function (p) { return p.r || p.gm; }).map(function (p) { return '<option value="' + esc(p.n) + '">'; }).join('') + '</datalist><div class="u-mts small">' + (o.ids || []).map(function (id) { var p = DP.E.byId[id]; return p ? '<span class="mw-pill">' + esc(p.n) + ' <button class="btn sm ghost" data-pdel="' + esc(id) + '" aria-label="Remove ' + esc(p.n) + '">✕</button></span>' : ''; }).join('') + '</div></div>';
     if (spec.pages) {
-      var sel = o.pages || [];
+      var sel = DP.nowList(o.pages);
       h += '<div class="u-full mw-pages">' + (DP.NAV || []).map(function (g) { return g[1].map(function (p) { return '<label class="small"><input type="checkbox" data-pg="' + esc(p[0]) + '"' + (sel.indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + p[1] + ' ' + esc(p[2]) + '</label>'; }).join(''); }).join('') + '</div>';
     }
     if (!spec.team && !spec.ns && !spec.text && !spec.ids && !spec.pages) h += '<span class="small muted">Nothing to set for this widget.</span>';

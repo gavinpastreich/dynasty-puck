@@ -216,7 +216,7 @@ PARTS.jump = async (open) => {
   await page.goto(URL + 'standings'); await page.waitForSelector('.page-head'); await page.evaluate(() => DP.closePicker());
   // [typed, the first result, or any result when it starts with ~]
   const T = [['cap', 'Contracts & Cap'], ['salary', 'Contracts & Cap'], ['waivers', '~Free Agents'], ['score', 'Live Scoreboard'], ['trade machine', 'Trade Machine'], ['go to the trade machine', 'Trade Machine'], ['who is hot', '~Hot & Cold'],
-    ['what needs me today', 'Dashboard'], ['watchlist', '~Prospect Radar'], ['standings', 'Standings'], ['standigns', 'Standings'], ['compre', 'Compare'], ['world juniors', 'World Juniors'], ['punt', 'Punt Planner'], ['kalam', 'Kalamazoo Kangaroo'], ['kangaro', 'Kalamazoo Kangaroo'],
+    ['what needs me today', 'Dashboard'], ['watchlist', '~Prospect Radar'], ['standings', 'Standings'], ['standigns', 'Standings'], ['compre', 'Compare'], ['world juniors', 'World Juniors'], ['punt', '~Category Insights'], ['leaderboards', '~Players'], ['nhl standings', '~Schedule Tools'], ['kalam', 'Kalamazoo Kangaroo'], ['kangaro', 'Kalamazoo Kangaroo'],
     ['switch team', '~Pick your team'], ['switch to colganites', 'Switch to Colganites'], ['dark mode', 'Light mode'], ['theme', 'Light mode'], ['settings', '~Customize the site'], ['favorite', '~Add this page to favorites']];
   const got = await page.evaluate((T) => T.map((t) => DP.jumpFind(t[0]).map((x) => (x.p ? x.p.n : x.label))), T);
   const miss = T.map((t, i) => (t[1][0] === '~' ? got[i].indexOf(t[1].slice(1)) >= 0 : got[i][0] === t[1]) ? null : t[0] + ' → ' + got[i].slice(0, 3).join(', ')).filter(Boolean);
@@ -243,8 +243,8 @@ PARTS.jump = async (open) => {
   ok(/Hughes/.test(first) && s.act === 'gopt0' && s2.act === 'gopt1' && s2.sel !== first && s3.sel === first && s4.act !== 'gopt0', 'jump: Ctrl+K, and the arrow keys move through the results', [s.act, s2.act, s3.act, s4.act]);
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForTimeout(250); s = await st(); ok(s.modal && !s.open && s.hash === '#/standings', 'jump: Enter on a player opens the quick view', s);
   await page.keyboard.press('Control+k'); await page.waitForTimeout(200); s = await st(); ok(!s.modal && s.open && s.foc === 'gsearch' && s.heads[0] === 'Recently opened' && /Hughes/.test(s.txt), 'jump: Ctrl+K closes the panel first; the player is under "Recently opened"', s);
-  await page.keyboard.type('punt'); await page.keyboard.press('Enter'); await page.waitForTimeout(500); s = await st(); ok(s.hash === '#/punt', 'jump: Enter opens a page', s.hash);
-  await page.reload(); await page.waitForSelector('.page-head'); await page.keyboard.press('/'); await page.waitForTimeout(150); s = await st(); ok(/^\s*Recently opened\s+Punt Planner[^]*Hughes/i.test(s.txt), 'jump: recents are kept, newest first', s.txt.slice(0, 120));
+  await page.keyboard.type('breakout'); await page.keyboard.press('Enter'); await page.waitForTimeout(500); s = await st(); ok(s.hash === '#/breakout', 'jump: Enter opens a page', s.hash);
+  await page.reload(); await page.waitForSelector('.page-head'); await page.keyboard.press('/'); await page.waitForTimeout(150); s = await st(); ok(/^\s*Recently opened\s+Breakout Watch[^]*Hughes/i.test(s.txt), 'jump: recents are kept, newest first', s.txt.slice(0, 120));
   // the field itself: "/" typed in it (or in any other field) is a letter
   await page.keyboard.type('a/b'); ok(await page.evaluate(() => document.querySelector('#gsearch').value === 'a/b'), 'jump: "/" typed in a field stays a letter');
   // actions

@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - Players database, Free-agent finder, Compare, Leaderboards. */
+/* Dynasty Puck HQ - Players database, Free-agent finder, Compare. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, C = DP.C;
@@ -9,12 +9,24 @@
     title: 'Players',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, view = q.view || 'value';
+      // ready-made orders (they were the Leaderboards): [key, name, column, highest first, contracts only, what it says]
+      var FIRST = [['', 'Highest dynasty value', 'DV', true], ['war', 'Best this season (WAR)', 'WAR', true],
+        ['best', 'Best contracts', 'sur', true, true, 'Surplus = what his ' + DP.sy(0) + ' WAR is worth minus his salary. MNR players ($0) are left out.'],
+        ['worst', 'Toughest contracts', 'sur', false, true, 'Salary furthest above what his ' + DP.sy(0) + ' WAR is worth. Dropping a BID, RFA1 or ELC deal keeps 50% of each remaining year on the cap.'],
+        ['mnr', 'Best MNR players', 'WAR', true, false, 'MNR players cost $0 until they graduate.']];
+      var first = FIRST.filter(function (x) { return x[0] === (q.first || ''); })[0] || FIRST[0];
       var h = '<div class="page-head"><h1>' + ui.icon('players') + 'Players</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Click a name for the full card. Values are model estimates (see Rules & Methods).</p></div>';
-      h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div></div><div id="pl-t"></div>';
+      h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' +
+        (view === 'value' ? '<label>First <select id="pl-first">' + FIRST.map(function (x) { return '<option value="' + x[0] + '"' + (x === first ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' : '') + '</div>' +
+        (view === 'value' && first[5] ? '<p class="small muted">' + first[5] + '</p>' : '') + '<div id="pl-t"></div>';
       el.innerHTML = h;
       U.qsa('[data-view]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('players', null, { view: b.dataset.view }); }); });
       var ownerF = { l: 'Owner', opts: [['', 'All'], ['__owned', 'Owned'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), fn: function (p, v) { return v === '__owned' ? !!p.gm : v === '__fa' ? !p.gm : p.gm === v; } };
-      if (view === 'value') { DP.rosterTable(U.qs('#pl-t', el), E.P, { csv: 'dynasty-puck-players.csv', extraFilters: [ownerF] }); return; }
+      if (view === 'value') {
+        U.qs('#pl-first', el).addEventListener('change', function (e) { DP.go('players', null, { first: e.target.value }); });
+        DP.rosterTable(U.qs('#pl-t', el), first[4] ? E.P.filter(function (p) { return p.gm && p.ct !== 'MNR'; }) : E.P, { csv: 'dynasty-puck-players.csv', extraFilters: [ownerF], sort: first[2], desc: first[3], start: first[0] === 'mnr' ? { 1: 'MNR' } : null });
+        return;
+      }
       var skCols = function (arr, per) {
         var f = function (i, d) { return function (p) { var v = p[arr][i]; if (per) v = p[arr][0] ? v / p[arr][0] : null; return v; }; };
         var fmt = function (d) { return function (x) { return x === null || x === undefined ? '–' : U.fmt(x, d); }; };
@@ -177,54 +189,6 @@
         if (sh) sh.addEventListener('click', function () { var url = location.href.split('#')[0] + U.hash('compare', null, { ids: ids.join(',') }); U.copy(url, 'Link copied'); });
         el.addEventListener('click', function (e) { var b = e.target.closest('[data-rmc]'); if (!b) return; DP.cmp = DP.cmp.filter(function (x) { return x !== b.dataset.rmc; }); U.store.set('cmp', DP.cmp); DP.go('compare'); DP.render(); });
       }
-    }
-  };
-
-  // ------------------------------------------------------------ Leaderboards
-  DP.pages.leaders = {
-    title: 'Leaderboards',
-    render: function (el, hsh) {
-      var E = DP.E, TS = DP.teamSummary(), me = DP.state.team;
-      var owned = E.P.filter(function (p) { return p.gm; });
-      var V = ui.views([['players', 'Players'], ['teams', 'Teams'], ['cats', 'Category leaders']], hsh && hsh.q.view, 'leadView', 'Leaderboards views');
-      var h = '<div class="page-head"><h1>' + ui.icon('leaders') + 'Leaderboards</h1><p class="sub">Contracts, dynasty value, prospect pools, roster age and cap efficiency across the league.</p></div>' + V.html + '<div class="grid g2">';
-      var top = function (title, hint, rows, f) { return '<div class="card" data-tv="players"><h2>' + title + '</h2><div class="hint">' + hint + '</div><ol class="list-plain">' + rows.map(function (p, i) { return '<li><span class="rank">' + (i + 1) + '</span>' + f(p) + '</li>'; }).join('') + '</ol></div>'; };
-      var pl = function (right) { return function (p) { return ui.pcell(p, { pos: 1, more: U.teamLabel(p.gm) + ' · ' + ui.pill(p.ct) + ' ' + U.m(p.sal26) }) + '<span class="u-right num">' + right(p) + '</span>'; }; };
-      h += top('Best contracts (surplus)', 'Market value minus ' + DP.sy(0) + ' salary. MNR at $0 excluded.', owned.filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.surplus; }, true)).slice(0, 10), pl(function (p) { return '<b class="good">' + U.sm(p.surplus) + '</b>'; }));
-      h += top('Toughest contracts', 'Salary furthest above market value in 2026-27. Dropping a BID, RFA1 or ELC deal keeps 50% of each remaining year on the cap.', owned.filter(function (p) { return p.ct !== 'MNR'; }).sort(U.by(function (p) { return p.surplus; })).slice(0, 10), pl(function (p) { return '<b class="bad">' + U.sm(p.surplus) + '</b>'; }));
-      h += top('Most valuable MNR contracts', 'MNR players produce at $0 until they graduate; ranked by this-season WAR.', owned.filter(function (p) { return p.ct === 'MNR' && p.r; }).sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 10), pl(function (p) { return '<b>' + U.fmt(p.WAR, 1) + '</b> WAR'; }));
-      h += top('Dynasty value', 'Discounted category wins over 7 seasons net of cap cost.', E.P.slice().sort(U.by(function (p) { return p.DV; }, true)).slice(0, 10), pl(function (p) { return '<b>' + U.fmt(p.DV, 1) + '</b>'; }));
-      h += top('Cap efficiency', 'WAR per $1M of salary (min $3M salary).', owned.filter(function (p) { return p.sal26 >= 3 && p.r; }).sort(U.by(function (p) { return p.WAR / p.sal26; }, true)).slice(0, 10), pl(function (p) { return '<b>' + U.fmt(p.WAR / p.sal26, 2) + '</b> /$M'; }));
-      var teams = E.teams.map(function (t) { return TS[t]; });
-      var tt = function (title, hint, key, fmt, asc) {
-        var rows = teams.slice().sort(function (a, b) { return asc ? a[key] - b[key] : b[key] - a[key]; });
-        return '<div class="card" data-tv="teams"><h2>' + title + '</h2><div class="hint">' + hint + '</div>' + C.hbars(rows.map(function (r) { return { label: U.teamName(r.t), value: r[key], hl: r.t === me, color: U.teamColor(r.t) }; }), { fmt: fmt, labelW: 150, title: title }) + '</div>';
-      };
-      teams.forEach(function (r) {
-        var ros = E.rosters[r.t];
-        r.effic = r.war / Math.max(1, r.pay);
-        r.rosterAge = E.sum(ros.map(function (p) { return p.age || 25; })) / ros.length;
-      });
-      h += tt('Prospect pools', 'Sum of dynasty value of each team\'s MNR players.', 'pros', function (v) { return U.fmt(v, 1); });
-      h += tt('Team dynasty value', 'Sum of every owned player\'s dynasty value.', 'dv', function (v) { return U.fmt(v, 0); });
-      h += tt('Youngest rosters', 'Average age of all owned players (ascending).', 'rosterAge', function (v) { return U.fmt(v, 1); }, true);
-      h += tt('Cap efficiency', 'Starter WAR per $1M of payroll.', 'effic', function (v) { return U.fmt(v, 2); });
-      h += '<div class="card span2" data-tv="cats"><h2>Projected category leaders (2026-27)</h2><div class="hint">Top 5 projected totals in each category (goalies: 30+ GP for GAA/SV%). ★ = owned by your team.</div><div id="leaders" class="grid g4"></div></div>';
-      h += '</div>';
-      el.innerHTML = h;
-      V.wire(el);
-      // leaders
-      var cats = [['Pt-D', function (p) { return p.D ? p.p26[1] : null; }], ['G', function (p) { return p.p26[2]; }], ['A', function (p) { return p.p26[3]; }], ['2G+A', function (p) { return 2 * p.p26[2] + p.p26[3]; }], ['PIM', function (p) { return p.p26[4]; }], ['SOG', function (p) { return p.p26[5]; }], ['STP', function (p) { return p.p26[6]; }], ['Hit', function (p) { return p.p26[7]; }], ['Blk', function (p) { return p.p26[8]; }], ['Tk', function (p) { return p.p26[9]; }], ['Cor', function (p) { return p.p26[10]; }]];
-      var gcats = [['W', function (p) { return p.p26[1]; }], ['GAA', function (p) { return p.p26[0] >= 30 ? -p.p26[2] : null; }, function (v) { return (-v).toFixed(2); }], ['SV%', function (p) { return p.p26[0] >= 30 ? p.p26[3] : null; }, function (v) { return U.rate(v); }], ['SHO', function (p) { return p.p26[4]; }]];
-      var lh = '';
-      cats.concat(gcats).forEach(function (c, ci) {
-        var pool = E.P.filter(function (p) { return ci < cats.length ? !p.G : p.G; });
-        var top = pool.map(function (p) { return [p, c[1](p)]; }).filter(function (x) { return x[1] !== null && x[1] > -99; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
-        lh += '<div><h3 class="u-mt0 u-mbs small">' + esc(c[0]) + '</h3><ol class="u-ul small">' + top.map(function (x) {
-          return '<li>' + ui.plink(x[0]) + (x[0].gm === me && me ? ' ★' : '') + ' <span class="muted">' + (c[2] ? c[2](x[1]) : U.fmt(x[1])) + ' · ' + U.teamLabel(x[0].gm) + '</span></li>';
-        }).join('') + '</ol></div>';
-      });
-      U.qs('#leaders', el).innerHTML = lh;
     }
   };
 })();

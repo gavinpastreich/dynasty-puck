@@ -68,8 +68,12 @@
     playoffs: 'race', schedule: 'who plays most games off night back to back', moves: 'who dropped who added', lines: 'pp units power play units goalie starts', form: 'who is hot last two weeks', luck: 'buy sell', wjc: 'junior tournament', records: 'history best ever', tour: 'faq tutorial'
   };
   function pages() {
-    var out = [], W = DP.PAGE_WORDS || {};
-    (DP.NAV || []).forEach(function (g) { g[1].forEach(function (it) { out.push(item({ kind: 'page', key: 'page:' + it[0], route: it[0], icon: ui.icon(it[0]) || it[1], label: it[2], sub: g[0] }, it[2], g[0] + ' ' + (W[it[0]] || '') + ' ' + (MORE[it[0]] || ''))); }); });
+    var out = [], W = DP.PAGE_WORDS || {}, was = {}, S = DP.SPOTS || {}, name = {}, words = function (r) { return ' ' + (W[r] || '') + ' ' + (MORE[r] || ''); };
+    // the old name and words of a page that was put away find the page that took its place
+    Object.keys(DP.OLD_NAMES || {}).forEach(function (r) { if (!DP.pages[r]) { var k = DP.routeNow(r); was[k] = (was[k] || '') + ' ' + DP.OLD_NAMES[r] + words(r); } });
+    (DP.NAV || []).forEach(function (g) { g[1].forEach(function (it) { name[it[0]] = it[2]; out.push(item({ kind: 'page', key: 'page:' + it[0], route: it[0], icon: ui.icon(it[0]) || it[1], label: it[2], sub: g[0] }, it[2], g[0] + words(it[0]) + (was[it[0]] || ''))); }); });
+    // parts of a page that used to be a page of their own: found by name, and opened at their place (DP.MOVED)
+    Object.keys(S).forEach(function (r) { if (!DP.pages[r]) out.push(item({ kind: 'page', key: 'page:' + r, route: r, icon: ui.icon(r), label: S[r], sub: 'in ' + (name[DP.routeNow(r)] || '') }, S[r], words(r))); });
     return out;
   }
   function teams() { return DP.meta.gms.map(function (g) { return item({ kind: 'team', key: 'team:' + g.code, code: g.code, label: g.name, sub: g.code }, g.name + ' ' + g.code + ' ' + (U.teamAbbr ? U.teamAbbr(g.code) : ''), 'team hub roster'); }); }

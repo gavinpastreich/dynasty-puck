@@ -627,7 +627,7 @@
         var low = function (f) { var v = f(t); return 1 + all.filter(function (x) { return f(x) < v; }).length; };
         if (p.G) bits.push(t.sag.toFixed(1) + ' shots against a game (' + U.ord(low(function (x) { return x.sag; })) + ' fewest)', U.fmt(gag(t), 2) + ' goals against a game (' + U.ord(low(gag)) + ' fewest)');
         else bits.push('PP ' + (100 * t.pp).toFixed(1) + '% (' + U.ord(rank(function (x) { return x.pp; })) + ')', U.fmt(gfg(t), 2) + ' goals a game (' + U.ord(rank(gfg)) + ')');
-        return '<p class="small gl-team">' + bits.join(' · ') + ' <a href="#/nhlteams?v=stats">NHL Standings →</a></p>';
+        return '<p class="small gl-team">' + bits.join(' · ') + '</p>';
       };
       var paint = function () {
         var L = showAll ? all : all.slice(0, 10), prevWk = null;

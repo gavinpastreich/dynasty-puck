@@ -9,13 +9,13 @@
   // and the phone bar read it through DP.NAV / DP.pageInfo)
   var PAGES = [
     ['Overview', [['home', '🏠', 'Dashboard'], ['mypage', '🛠️', 'My Page'], ['team', '🧢', 'Team Hub'], ['live', '📺', 'Live Scoreboard'], ['weekly', '🗞️', 'The Weekly'], ['standings', '📊', 'Standings'], ['race', '🏁', 'Playoff Race'], ['playoffs', '🏆', 'Playoff Picture']]],
-    ['Players', [['players', '📋', 'Players'], ['rater', '⭐', 'Player Rater'], ['breakout', '🚀', 'Breakout Watch'], ['fa', '🛒', 'Free Agents'], ['pickup', '📥', 'Pickup Planner'], ['form', '🔥', 'Hot & Cold'], ['movers', '📈', 'Market Movers'], ['luck', '🎰', 'Buy Low / Sell High'], ['shots', '🎯', 'Shot Quality'], ['compare', '⚖️', 'Compare'], ['leaders', '🥇', 'Leaderboards'], ['injuries', '🩹', 'Injuries & Depth'], ['lines', '🔀', 'Line & PP Changes'], ['usage', '🕒', 'Ice Time']]],
-    ['Trades', [['deadline', '⏳', 'Trade Deadline'], ['trade', '🔁', 'Trade Machine'], ['finder', '🔎', 'Trade Finder'], ['values', '💎', 'Trade Value Chart'], ['adp', '🏷️', 'Market Check'], ['history', '📜', 'Trade History'], ['moves', '🧾', 'Transactions'], ['picks', '🎟️', 'Draft Picks']]],
-    ['Models & Sims', [['scout', '🔭', 'Opponent Scouting'], ['matchup', '🥊', 'Weekly Matchup'], ['outlook', '🌡️', 'Category Outlook'], ['season', '🎲', 'Season Sim'], ['scenarios', '🔮', 'Scenario Builder'], ['path', '🗺️', 'Title Path'], ['punt', '🎯', 'Punt Planner'], ['scorecard', '🧮', 'Model Scorecard'], ['aging', '📉', 'Aging Curves'], ['signing', '✍️', 'Signing Sim']]],
+    ['Players', [['players', '📋', 'Players'], ['rater', '⭐', 'Player Rater'], ['breakout', '🚀', 'Breakout Watch'], ['fa', '🛒', 'Free Agents'], ['pickup', '📥', 'Pickup Planner'], ['form', '🔥', 'Hot & Cold'], ['movers', '📈', 'Market Movers'], ['luck', '🎰', 'Buy Low / Sell High'], ['shots', '🎯', 'Shot Quality'], ['compare', '⚖️', 'Compare'], ['injuries', '🩹', 'Injuries & Depth'], ['lines', '🔀', 'Line & PP Changes'], ['usage', '🕒', 'Ice Time']]],
+    ['Trades', [['deadline', '⏳', 'Trade Deadline'], ['trade', '🔁', 'Trade Machine'], ['finder', '🔎', 'Trade Finder'], ['values', '💎', 'Trade Value Chart'], ['history', '📜', 'Trade History'], ['moves', '🧾', 'Transactions'], ['picks', '🎟️', 'Draft Picks']]],
+    ['Models & Sims', [['scout', '🔭', 'Opponent Scouting'], ['matchup', '🥊', 'Weekly Matchup'], ['outlook', '🌡️', 'Category Outlook'], ['season', '🎲', 'Season Sim'], ['scenarios', '🔮', 'Scenario Builder'], ['path', '🗺️', 'Title Path'], ['scorecard', '🧮', 'Model Scorecard'], ['aging', '📉', 'Aging Curves'], ['signing', '✍️', 'Signing Sim']]],
     ['League', [['rankings', '🧭', 'Rankings Hub'], ['feed', '📣', 'League Feed'], ['power', '⚡', 'Power Rankings'], ['elo', '📐', 'Elo & Luck'], ['rivals', '⚔️', 'Rivalries'], ['tape', '📏', 'Tale of the Tape'], ['records', '📚', 'Record Book'], ['grades', '📝', 'GM Report Cards'], ['trophies', '🏅', 'Trophy Case'], ['cats', '🧩', 'Category Insights'], ['windows', '🪟', 'Contention Windows'], ['awards', '🎁', 'Awards & Wrapped']]],
     ['Cap & Contracts', [['cap', '💰', 'Contracts & Cap'], ['offseason', '📅', 'Offseason Planner'], ['auction', '🔨', 'Auction War Room']]],
     ['Prospects', [['radar', '📡', 'Prospect Radar'], ['prospects', '🌱', 'Prospects & MNR'], ['wjc', '🌍', 'World Juniors'], ['draft', '🎯', 'Draft Center'], ['mock', '🧪', 'Mock Draft'], ['draftrace', '🏁', 'Draft Race']]],
-    ['Schedule', [['calendar', '📆', 'Weekly Calendar'], ['fixtures', '📅', 'Season Grid'], ['schedule', '🗓️', 'Schedule Tools'], ['stacks', '🧱', 'NHL Team Stacks'], ['nhlteams', '🏒', 'NHL Standings']]],
+    ['Schedule', [['calendar', '📆', 'Weekly Calendar'], ['fixtures', '📅', 'Season Grid'], ['schedule', '🗓️', 'Schedule Tools']]],
     ['About', [['tour', '👋', 'Start Here'], ['alerts', '🔔', 'Alerts'], ['commish', '🧑‍⚖️', 'Commissioner Checks'], ['rules', '📖', 'Rules & Methods'], ['data', '🗂️', 'Data & Updates'], ['styleguide', '🎨', 'Style guide']]]
   ];
   PAGES.push(['More', [['preview', '📰', 'Weekly Preview']]]);
@@ -28,11 +28,11 @@
   var HUBS = [
     ['home', '🏠', 'Home', [['Dashboard', ['home']], ['My Page', ['mypage']], ['League Feed', ['feed']]]],
     ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Calendar', ['calendar']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason', 'auction', 'signing']], ['Alerts', ['alerts']]]],
-    ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup', 'scout', 'outlook']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule', 'nhlteams']], ['Next week', ['preview']], ['Last week', ['weekly']]]],
-    ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater', 'leaders']], ['Form', ['form', 'usage']], ['Signals', ['breakout', 'luck', 'shots']], ['Lineups', ['injuries', 'lines', 'stacks']]]],
-    ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers', 'adp']], ['History', ['history', 'moves']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
+    ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup', 'scout', 'outlook']], ['Pickups', ['pickup']], ['Schedule', ['fixtures', 'schedule']], ['Next week', ['preview']], ['Last week', ['weekly']]]],
+    ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater']], ['Form', ['form', 'usage']], ['Signals', ['breakout', 'luck', 'shots']], ['Lineups', ['injuries', 'lines']]]],
+    ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers']], ['History', ['history', 'moves']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', ['standings', 'race', 'playoffs']], ['Rankings', ['rankings', 'power', 'elo']], ['Rivalries', ['rivals', 'tape']], ['Honors', ['records', 'trophies', 'awards', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
-    ['models', '🎲', 'Models', [['Season Sim', ['season', 'scenarios', 'path']], ['Punt Planner', ['punt']], ['Aging Curves', ['aging']], ['Scorecard', ['scorecard']]]],
+    ['models', '🎲', 'Models', [['Season Sim', ['season', 'scenarios', 'path']], ['Aging Curves', ['aging']], ['Scorecard', ['scorecard']]]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock', 'draftrace']], ['World Juniors', ['wjc']]]],
     ['about', 'ℹ️', 'About', [['Start Here', ['tour']], ['Rules & Methods', ['rules']], ['Data & Updates', ['data']], ['Commissioner', ['commish']], ['Style guide', ['styleguide']]]],
     // a prototype of a fantasy app for the league (fx-*.js): separate from HQ, sandboxed on this device
@@ -40,6 +40,39 @@
     // the league's own live auction (pages-auctionroom.js + auction-core.js, served by tools/auction-server): replaces CouchManagers
     ['auctionroom', '🔨', 'Auction room (CouchManagers replacement)', [['Room', ['auction-room']], ['Contract calls', ['auction-calls']], ['Market', ['auction-market']], ['Board', ['auction-board']], ['Bid history', ['auction-log']], ['Results', ['auction-results']], ['Teams & cap', ['auction-teams']], ['Rules', ['auction-rules']], ['Commissioner', ['auction-admin']], ['Sign in & setup', ['auction-setup']]], 'new']
   ];
+  // Pages that were put away or went into another page (docs/STAGING_REVIEW.md). Their old addresses (links in chats,
+  // bookmarks, favorites, the phone bar) open the new place without a word: old route -> function of the old link's
+  // query (and argument) giving [route, query, argument], with the parts that still mean something there. `at` in a
+  // query is the id of the card to open and bring into view; it is taken out of the address again (see render)
+  DP.MOVED = {
+    stacks: function () { return ['schedule']; },
+    leaders: function () { return ['players']; },
+    nhlteams: function () { return ['schedule', { tab: 'opp' }]; },
+    adp: function () { return ['values']; },
+    punt: function (q) { return ['cats', { view: 'mine', team: q.team }]; }
+  };
+  // Pages put away whole: their code is in assets/js/parked/, not loaded. index.html lists the files: with a page's
+  // script line back in there, the page is in the menu again and its line in DP.MOVED is no longer used.
+  // [route, icon, name, hub, tab]
+  var PARKED = [
+    ['stacks', '🧱', 'NHL Team Stacks', 'players', 'Lineups'], ['leaders', '🥇', 'Leaderboards', 'players', 'Rankings'], ['nhlteams', '🏒', 'NHL Standings', 'week', 'Schedule'],
+    ['adp', '🏷️', 'Market Check', 'trades', 'Values'], ['punt', '🎯', 'Punt Planner', 'league', 'Categories']
+  ];
+  PARKED.forEach(function (x) {
+    if (!(DP.pages || {})[x[0]]) return;
+    PG[x[0]] = [x[0], x[1], x[2]];
+    HUBS.forEach(function (h) { if (h[0] === x[3]) { var t = h[3].filter(function (y) { return y[0] === x[4]; })[0]; if (t) t[1].push(x[0]); else h[3].push([x[4], [x[0]]]); } });
+  });
+  // pages that live on as a part of another page, for the search (jump.js): old route -> what that part is called now
+  DP.SPOTS = {
+  };
+  // a page put away: its old name still finds the page that took its place
+  DP.OLD_NAMES = {}; PARKED.forEach(function (x) { DP.OLD_NAMES[x[0]] = x[2]; });
+  function movedTo(r, q, arg) { var f = DP.MOVED[r]; return f && !(DP.pages || {})[r] ? f(q || {}, arg) : null; }
+  DP.routeNow = function (r) { var m = movedTo(r); return m ? m[0] : r; };   // where a page saved under its old name is now
+  // a saved list of pages: old names become the pages they are now, each once
+  function nowList(a) { var o = []; (a || []).forEach(function (r) { r = DP.routeNow(r); if (o.indexOf(r) < 0) o.push(r); }); return o; }
+  DP.nowList = nowList;
   if (!DP.FX) {
     HUBS = HUBS.filter(function (h) { return h[0] !== 'fxapp'; });
     DP.NEWS = (DP.NEWS || []).filter(function (x) { return !/^(App:|Preview: a fantasy app)/.test(x[1]); });
@@ -74,7 +107,7 @@
   function pageInfo(r) { for (var i = 0; i < NAV.length; i++) for (var j = 0; j < NAV[i][1].length; j++) if (NAV[i][1][j][0] === r) return NAV[i][1][j]; return null; }
   DP.pageInfo = pageInfo;
   // favorites: pages starred in the menu (☆), pinned in a group at the top; kept on this device
-  DP.favs = function () { return (U.store.get('favs', []) || []).filter(function (r) { return pageInfo(r); }); };
+  DP.favs = function () { return nowList(U.store.get('favs', [])).filter(function (r) { return pageInfo(r); }); };
   DP.setFavs = function (a) { U.store.set('favs', a); if (U.qs('#nav')) U.qs('#nav').innerHTML = navHtml(DP._navCur); };
   // The menu: favorites first, then the nine hubs. The hub you're in lists its pages; the others are one line each
   // and open with their arrow (remembered on this device).
@@ -99,7 +132,14 @@
   var SHORT = { home: 'Home', team: 'My team', live: 'Live', trade: 'Trade', mypage: 'My Page', weekly: 'Weekly', standings: 'Standings', playoffs: 'Playoffs', race: 'Race', players: 'Players', fa: 'Free agents', pickup: 'Pickups', form: 'Hot', movers: 'Movers', finder: 'Finder', values: 'Values', history: 'Trades', moves: 'Moves', scout: 'Scout', matchup: 'Matchup', power: 'Power', feed: 'Feed', records: 'Records', grades: 'Grades', trophies: 'Trophies', cap: 'Cap', offseason: 'Offseason', radar: 'Radar', prospects: 'Prospects', draft: 'Draft', schedule: 'Schedule', lines: 'Lines', injuries: 'Injuries' };
   DP.TAB_DEFAULT = TABS.slice(0, 4).map(function (t) { return t[0]; });
   // phones: the four pages in the bottom bar can be chosen (My Page → Customize); the menu is always the last button
-  DP.tabRoutes = function () { var a = U.store.get('tabs', null); return Array.isArray(a) && a.length === 4 && a.every(function (r) { return pageInfo(r) || r === 'team'; }) ? a : DP.TAB_DEFAULT; };
+  // (a page that went into another one keeps its place under that page's name; two that are now the same page leave a
+  // free place for one of the usual four)
+  DP.tabRoutes = function () {
+    var a = U.store.get('tabs', null); if (!Array.isArray(a) || a.length !== 4) return DP.TAB_DEFAULT;
+    a = nowList(a).filter(function (r) { return pageInfo(r); });
+    DP.TAB_DEFAULT.forEach(function (r) { if (a.length < 4 && a.indexOf(r) < 0) a.push(r); });
+    return a;
+  };
   DP.setTabs = function (a) { U.store.set('tabs', a); tabbar(DP._route || 'home'); };
   function tabbar(route) {
     var el = U.qs('#tabbar'); if (!el) return;
@@ -270,8 +310,27 @@
   // a part of the page drawing itself again on a timer (the auction and draft rooms): focus and half-typed text stay
   DP.keepFocus = function (root, fn) { var m = focusMark(root); fn(); focusBack(m, root, true); };
   DP.focusMark = focusMark; DP.focusBack = function (m, root) { focusBack(m, root, false); };
+  // brings a card into view after a link that names it (at=<id>): cards above it may still be filling in, so it looks
+  // again for a few seconds, until the reader scrolls, taps or types
+  function goAt(id) {
+    var token = ++nav.token;
+    [0, 80, 300, 800, 1600, 2800, 4500].forEach(function (ms) {
+      setTimeout(function () {
+        var t = token === nav.token && document.getElementById(id); if (!t) return;
+        for (var d = t.closest('details'); d; d = d.parentNode.closest('details')) d.open = true;
+        var top = U.qs('header.top'), gap = (top ? top.getBoundingClientRect().bottom : 0) + 10, r = t.getBoundingClientRect();
+        if (Math.abs(r.top - gap) > 3) window.scrollTo(0, Math.max(0, window.scrollY + r.top - gap));
+      }, ms);
+    });
+  }
+  DP.goAt = goAt;
   function render() {
-    var h = U.parseHash(), missing = DP.pages[h.route] ? null : h.route;
+    // an address from before a page moved: put the new one in its place (no new history entry, no second draw)
+    var h = U.parseHash(), mv = movedTo(h.route, h.q, h.arg), at = null;
+    if (mv) h = { route: mv[0], q: mv[1] || {}, arg: mv[2] || null };
+    if (h.q.at) { at = h.q.at; delete h.q.at; }
+    if (mv || at) { try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the page still opens */ } h = U.parseHash(); }
+    var missing = DP.pages[h.route] ? null : h.route;
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
     // inside the fantasy app (app-…) its own home
     var fallback = missing && /^app(-|$)/.test(missing) && DP.pages.app ? 'app' : 'home';
@@ -327,6 +386,7 @@
     else if (fromPage) { var h1 = U.qs('h1', main) || main; if (h1 !== main) h1.setAttribute('tabindex', '-1'); try { h1.focus({ preventScroll: true }); } catch (e) { h1.focus(); } }
     main.insertAdjacentHTML('beforeend', '<div class="foot">Dynasty Puck HQ · ' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + ' · Fantrax league data (' + (DP.live && DP.live.state === 'ok' ? 'live' : U.fxStale() ? 'from ' + esc(U.fxText()) : 'nightly') + ') + contract sheet + NHL public APIs · projections are model estimates, not facts · <a href="#/rules">methods</a> · <a href="#/data">data</a></div>');
     if (fresh) window.scrollTo(0, 0);
+    if (at) goAt(at);
   }
   DP.render = render;
   // the skip button (first Tab stop): to the page's heading (the app's pages: the content under its tab row)
