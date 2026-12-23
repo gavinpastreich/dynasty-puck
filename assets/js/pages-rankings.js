@@ -27,10 +27,10 @@
   DP.rankingsTable = function (box) {
     var E = DP.E, me = DP.state.team;
     var ns = E.history().weeks.filter(function (w) { return w.games && w.games.length; }).map(function (w) { return w.n; });
-    DP.getSim(function (sim) { DP.loadValues(function () { DP.loadWeeks(ns, function (details) {
+    DP.getSim(function (sim) { DP.loadValues(function () { DP.gmWeeks(ns, function (rep) {
       if (!document.body.contains(box)) return;
       // drawn at once; "Easiest left" fills in when the weeks ahead are simulated (DP.gridWarm, a slice at a time)
-      var rep = DP.gmReport ? DP.gmReport(details) : null, draw = function () {
+      var draw = function () {
       if (!document.body.contains(box)) return;
       var R = DP.rankingsData(sim, rep, true);
       var rk = function (r, k) { var v = r[k + 'R']; return v === null || v === undefined ? '<span class="faint">–</span>' : '<span class="rk-n' + (v <= 3 ? ' top' : v >= E.teams.length - 2 ? ' bot' : '') + '">' + v + '</span>'; };
@@ -47,6 +47,6 @@
       };
       draw();
       DP.gridWarm(draw, function () { return document.body.contains(box); });
-    }); }); });
+    }, function () { return document.body.contains(box); }); }); });
   };
 })();

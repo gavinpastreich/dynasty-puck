@@ -138,6 +138,12 @@
     return { rows: rows, by: by, weeks: nW, from: V ? V.dates[0] : null };
   };
 
+  // the weekly lines of the weeks ns, then the report card. It weighs every team's lineups, 0.13 s in one go on a phone-speed
+  // CPU: a week at a time first (the Team Hub does the same)
+  DP.gmWeeks = function (ns, cb, alive) {
+    DP.loadWeeks(ns, function (details) { U.inTurns(ns, function (n) { if (DP.lineupRegrets) DP.lineupRegrets(n); }, function () { cb(DP.gmReport(details)); }, alive); });
+  };
+
   function dt(d) { return U.date(new Date(d + 'T12:00:00Z')); }
   function others(tr, t) { return tr.teams.filter(function (x) { return x !== t; }).map(function (x) { return esc(U.teamName(x)); }).join(' and '); }
   // a few lines per GM, all from the numbers above
@@ -171,9 +177,8 @@
       el.innerHTML = h + '<div class="lz"><p class="muted small">Loading the value history and the weekly lines…</p></div>';
       var weeks = E.history().weeks.map(function (w) { return w.n; });
       DP.loadValues(function () {
-        DP.loadWeeks(weeks, function (details) {
+        DP.gmWeeks(weeks, function (G) {
           var box = U.qs('.lz', el); if (!box) return;
-          var G = DP.gmReport(details);
           var hh = '<div class="controls"><button class="btn sm" id="gr-img">' + ui.icon('image') + 'Share as image</button><button class="btn sm" id="gr-copy">' + ui.icon('copy') + 'Copy for the chat</button><span class="small muted">' + G.weeks + ' week' + (G.weeks === 1 ? '' : 's') + ' played' + (G.from ? ' · values since ' + dt(G.from) : '') + '</span></div>';
           hh += '<div class="card flush"><div class="tbl-wrap"><table class="t grtab"><thead><tr><th>#</th><th>GM</th><th>Overall</th>' + KEYS.map(function (k) { return '<th>' + esc(k[1]) + '</th>'; }).join('') + '<th title="Category points (W + ½T) vs what the weekly projections expected: luck plus projection misses; not graded. Schedule luck on Elo &amp; Luck is a different measure.">Luck vs proj.</th></tr></thead><tbody>' +
             G.rows.map(function (r) {
@@ -194,7 +199,7 @@
           U.qs('#gr-img', el).addEventListener('click', function () {
             DP.shareCard({ title: 'GM Report Cards', sub: 'results · lineup calls · waiver wire · trades · roster value', rows: G.rows.map(function (r) { return { kind: 'team', t: r.t, text: r.rank + '. ' + U.teamName(r.t), right: r.overall + '  ' + KEYS.map(function (k) { return r.g[k[0]] ? r.g[k[0]].l : '–'; }).join(' ') }; }), foot: ((DP.meta.alerts || {}).siteUrl || '') + '#/grades' }, 'dynasty-puck-report-cards.png');
           });
-        });
+        }, function () { return !!U.qs('.lz', el); });
       });
     }
   };
