@@ -1588,7 +1588,7 @@ if (E.actual() && !E.actual().odd) {
   // counteroffers: every piece of the giver's inside the bound is tried (only the 36 cheapest were, so real
   // counteroffers were missed and a false "none" printed). Lopsided deals: a team's best player for another's cheapest
   // useful one; the page's list must equal a brute-force search over all the giver's pieces.
-  let tried = 0, big = 0, same = 0;
+  let tried = 0, big = 0, same = 0, both = 0;
   E.teams.slice(0, 7).forEach((a, i) => {
     const b = E.teams[(i * 3 + 5) % E.teams.length]; if (a === b) return;
     const pa = E.rosters[a].filter((p) => p.r).sort((x, y) => y.DV - x.DV)[0];
@@ -1607,11 +1607,12 @@ if (E.actual() && !E.actual().odd) {
     if (cands.length > 36) big++;
     const want = cands.map((c) => { const U2 = E.tradeUse(moves.concat([{ asset: c.a, from: giver, to: loser }]), LM); return { c, l: (U2[loser] || {}).total || 0, g: (U2[giver] || {}).total || 0 }; })
       .filter((x) => x.l >= 0.3).sort((x, y) => y.g - x.g).slice(0, 3);
+    if (want.length && want[0].g <= -0.05) both++;
     const esc = DP.U.esc, got = want.every((x, j) => html.indexOf('>' + esc(x.c.lab) + '</a>') >= 0 && (j === 0 || html.indexOf('>' + esc(x.c.lab) + '</a>') > html.indexOf('>' + esc(want[j - 1].c.lab) + '</a>')));
-    if (want.length ? got : /no single extra piece/.test(html)) same++;
+    if (want.length ? got && /each of them makes it a loss for/.test(html) === want[0].g <= -0.05 : /no single extra piece from/.test(html)) same++;
     else console.log('  counteroffer differs', a, b, want.map((x) => x.c.lab).join(', '), '|', html.replace(/<[^>]+>/g, '').slice(0, 200));
   });
-  ok(tried >= 3 && same === tried, `counteroffers: the page lists the best pieces from all of the giver's assets in the bound (${same}/${tried} deals; ${big} with over 36 pieces to try)`);
+  ok(tried >= 3 && same === tried, `counteroffers: the page lists the best pieces from all of the giver's assets in the bound (${same}/${tried} deals; ${big} with over 36 pieces to try) and says when each of them is a loss for the giver`); ok(both > 0, 'counteroffers: a deal where every piece is a loss for the giver came up');
   ok(/three times what the deal is short for the losing side \(in use value\) plus 2/.test(src('assets/js/pages-about.js')), 'Rules 18 states the bound the code uses (3 x the use-value shortfall + 2)');
   // the Value Chart's floor and ceiling are valued on its lens: the model lens gives E.dvRange exactly, any lens keeps the
   // value inside its range, and on the league lens it differs from the old "model range moved by the difference"
