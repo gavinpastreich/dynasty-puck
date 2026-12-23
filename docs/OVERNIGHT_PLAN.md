@@ -229,6 +229,12 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - Auction sign-in links as a QR code on the commissioner's page, for a room full of people.
 - Team names instead of short codes in the live page's win badge.
 - The top reason a value moved in My Page's Market Movers card.
+- When staging goes live: run `python tools/research/slot_history.py` once on `main` (the graduation check's history, 4.9).
+- Load the auction room's code only on the auction pages (167 of 1,463 KB on every first visit).
+- An arrow key on the closed "Add asset" list adds the next player on the live site; staging opens the list instead.
+- The build could read Draft day's own CSV, so nobody has to make next year's draft file by hand; and after the NHL draft, show which NHL team took each player.
+- What giving a category up costs or gains in expected category wins, next to the picker.
+- The Trade Value Chart's "Worth to you" could follow your categories.
 - Run the random mock auctions for ten minutes each night on GitHub (`check_auction_random.js --secs 600`).
 
 ## Not on the list, on purpose

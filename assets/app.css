@@ -2213,3 +2213,6 @@ input[aria-invalid=true] { border-color: var(--bad); }
 @media (max-width: 600px) {
   .controls > label:has(> .stepper) { flex: 1 1 100%; flex-flow: column nowrap; align-items: stretch; gap: 3px; font-size: var(--fs-xs); min-width: 0; max-width: 100%; } .stepper { display: flex; } .controls .stepper select { flex: 1 1 0; width: 0; max-width: none; } .stepb { min-width: 44px; min-height: 40px; }
 }
+/* Commissioner Checks: the week's list */
+.cm-l > li { align-items: flex-start; } .cm-l .badge { flex: none; min-width: 44px; justify-content: center; text-align: center; margin-top: 2px; } .cm-t { flex: 1 1 220px; min-width: 0; line-height: 1.5; } .cm-t .teamchip { vertical-align: top; } .cm-l .btn { flex: none; margin-left: auto; }
+@media (max-width: 600px) { .cm-l > li { flex-wrap: wrap; } .cm-l .cm-t { flex-basis: calc(100% - 60px); } }

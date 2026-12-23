@@ -35,7 +35,7 @@ const G = {
     'settings_check',
     'moved_check',
     'wjcday_check',
-    'draftday_check',
+    'draftday_check', 'commish_check',
     'live_fx_check',
     'days_check',
     'baddata_check',

@@ -610,10 +610,14 @@
     });
     var gmiss = [];
     (DP.league.hist || []).forEach(function (w) { E.teams.forEach(function (t) { var x = w.teams[t]; if (x && (x.GGP || 0) < minGP) gmiss.push({ n: w.n, t: t, g: x.GGP || 0 }); }); });
-    var irHealthy = [], grads = [];
+    var irHealthy = [], grads = [], soon = [], gradBad = [], G = DP.league.grads || null;
     E.teams.forEach(function (t) {
       DP.irCheck(t).rows.forEach(function (r) { if (r.st === 'healthy') irHealthy.push({ t: t, p: r.p }); });
-      E.rosters[t].forEach(function (p) { if (p.ct === 'MNR' && (p.cgp || 0) >= p.gradThr) grads.push({ t: t, p: p }); });
+      E.rosters[t].forEach(function (p) {
+        if (p.ct !== 'MNR') return; var g = G && G[p.id], left = p.gradThr - (p.cgp || 0);
+        if (left > 0) { if (left <= 4) soon.push({ t: t, p: p, left: left }); return; }
+        grads.push({ t: t, p: p, g: g }); if (g && g[2] && p.fs === 'M') gradBad.push({ t: t, p: p, g: g });
+      });
     });
     // trades dated after the deadline's day (the Fantrax export's dates are the league's, Eastern; 11:59 PM ET is the
     // next day in UTC, so the UTC date let a trade made the day after through)
@@ -628,7 +632,51 @@
       return (isNaN(prev) ? tr.date > dlDay : prev >= +dl) && U.moveDay(tr) <= endDay;
     }) : [];
     var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.map(function (t) { return { t: t, c: E.lineupCheck(t, wi) }; });
-    return { teams: teams, lim: lim, gmiss: gmiss, irHealthy: irHealthy, grads: grads, late: late, lineups: lineups, wi: wi, asOf: asOf, minGP: minGP };
+    return { teams: teams, lim: lim, gmiss: gmiss, irHealthy: irHealthy, grads: grads, soon: soon, gradBad: gradBad, gradLog: !!G, late: late, lineups: lineups, wi: wi, asOf: asOf, minGP: minGP };
+  };
+  // what the commissioner has to act on this week, worst first: { lv: 2 against a rule, 1 to look at, 0 to know, t: html,
+  // say: a message to the manager, to: the team }
+  var andList = function (a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || ''; };
+  DP.commishWeek = function (X) {
+    var E = DP.E, out = [], now = E.now(), wk = X.wi !== null ? E.weeks[X.wi] : null, L = DP.league, week = wk ? (wk.po ? 'Playoff round ' + wk.po : 'Week ' + wk.n) : '';
+    var add = function (lv, to, t, say) { out.push({ lv: lv, to: to, t: t, say: say || '' }); }, team = function (t) { return U.teamChip(t, { link: 1 }); };
+    var names = function (a) { return andList(a.map(function (p) { return p.n; })); }, links = function (a) { return andList(a.map(function (p) { return ui.plink(p); })); };
+    X.teams.forEach(function (r) {
+      if (r.space < 0) add(2, r.t, team(r.t) + ' is <b>' + U.m(-r.space) + ' over the cap</b>.', 'Your team is ' + U.m(-r.space) + ' over the ' + DP.sy(0) + ' cap. Please get under it.');
+      if (r.ar > X.lim) add(2, r.t, team(r.t) + ' has <b>' + r.ar + ' players</b> on Active + Bench; the limit is ' + X.lim + '.', 'You have ' + r.ar + ' players on your active roster and bench; the limit is ' + X.lim + '.');
+    });
+    X.late.forEach(function (tr) { add(2, null, '<b>A trade after the deadline:</b> ' + tr.teams.map(function (t) { return team(t); }).join(' and ') + ', ' + esc(U.moveDate(tr)) + '.'); });
+    // the graduation rule: on the active roster at graduation or promoted since = he stays up (gradNote; L.grads from the build)
+    X.gradBad.forEach(function (x) {
+      var g = x.g; add(2, x.t, team(x.t) + ': ' + ui.plink(x.p) + ' <b>is in the minors, but has to stay up</b>. He graduated ' + (g[0] ? U.date(new Date(g[0] + 'T12:00:00Z')).replace(/,.*/, '') : 'before the season') + ' and has been on the active roster since.', x.p.n + ' has graduated and has been on your active roster since, so he can\'t go back to the minors. Please move him up or release him.');
+    });
+    X.lineups.forEach(function (r) {
+      var c = r.c, lock = wk && E.lockTime(X.wi) ? U.leagueTime(E.lockTime(X.wi), { weekday: 'short', month: 'short', day: 'numeric' }) : '', w = [], m = [];
+      if (!c) { w.push('no lineup set'); m.push('no lineup is set'); } else {
+        if (c.hurt.length) { w.push('starting ' + links(c.hurt) + ', injured'); m.push(names(c.hurt) + (c.hurt.length > 1 ? ' are' : ' is') + ' injured'); }
+        if (c.dead.length) { w.push(links(c.dead) + ' without a game'); m.push(names(c.dead) + (c.dead.length > 1 ? ' have' : ' has') + ' no games'); }
+        if (c.gFailSet > 0.12) { w.push(U.pct(c.gFailSet) + ' risk of missing the ' + X.minGP + '-goalie-game minimum'); m.push('there\'s a ' + U.pct(c.gFailSet) + ' chance your goalies play fewer than ' + X.minGP + ' games'); }
+      }
+      if (w.length) add(!c || c.gFailSet > 0.3 ? 1.5 : 1, r.t, team(r.t) + ': ' + w.join('; ') + '.', week + ' locks ' + lock + '. In the lineup you have now, ' + m.join('; ') + '.');
+    });
+    // prospects a few games short of graduating: the last days to choose where he spends the rest of the season
+    X.soon.forEach(function (x) {
+      var g = x.left + ' NHL game' + (x.left > 1 ? 's' : ''), up = x.p.fs === 'A' || x.p.fs === 'R';
+      add(1, x.t, team(x.t) + ': ' + ui.plink(x.p) + ' graduates in ' + g + (up ? ', on the active roster: after that he can\'t go down.' : ', in the minors: he can stay there, but once promoted he stays up.'),
+        x.p.n + ' graduates in ' + g + '. ' + (up ? 'He\'s on your active roster: once he graduates he can\'t go back to the minors this season.' : 'He can stay in the minors after that, but once you promote him he can\'t go back down this season.'));
+    });
+    // contracts dropped since the last lock but one: what Fantrax's cap hit penalties should show
+    var from = new Date(now - 8 * 864e5).toISOString().slice(0, 10), pen = {};
+    (L.penalties || []).forEach(function (x) { pen[x.gm + '|' + x.n] = x; });
+    (L.moves || []).filter(function (m) { return m.type === 'drop' && m.d >= from; }).forEach(function (m) {
+      var p = E.byId[m.id], d = pen[m.from + '|' + (p ? p.n : m.n)]; if (!d) return;
+      var y = d.amt.map(function (a, k) { return a > 0 ? '<b>' + U.m(a) + '</b> ' + (k ? 'in ' + DP.sy(k) : 'this season') : ''; }).filter(Boolean);
+      add(1, m.from, team(m.from) + ' dropped ' + (p ? ui.plink(p) : esc(m.n || '')) + ' (' + esc(m.ct) + '): dead cap of ' + andList(y) + '. Check that Fantrax has it.');
+    });
+    var lastW = (L.hist || []).slice(-1)[0];
+    X.gmiss.filter(function (x) { return lastW && x.n === lastW.n; }).forEach(function (x) { add(0, x.t, team(x.t) + ' had ' + x.g + ' goalie game' + (x.g === 1 ? '' : 's') + ' in week ' + x.n + ' and lost ' + esc(E.gMinLabel()) + ': <a href="' + U.hash('live', null, { w: x.n }) + '">box score</a>.'); });
+    if (X.asOf && X.irHealthy.length) add(0, null, X.irHealthy.length + ' player' + (X.irHealthy.length > 1 ? 's' : '') + ' in an IR slot ' + (X.irHealthy.length > 1 ? 'aren\'t' : 'isn\'t') + ' on the injury list: ' + X.irHealthy.map(function (x) { return ui.plink(x.p) + ' <span class="faint">(' + esc(U.teamName(x.t)) + ')</span>'; }).join(', ') + '.');
+    return out.map(function (x, i) { x.i = i; return x; }).sort(function (a, b) { return b.lv - a.lv || a.i - b.i; });
   };
   DP.pages.commish = {
     title: 'Commissioner Checks',
@@ -638,6 +686,15 @@
       // with old Fantrax rosters the cap and roster checks are as of that day, not now: no green light on them
       var stale = U.fxStale(), fxDay = stale && U.fxDate() ? U.fxDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
       var h = '<div class="page-head"><h1>' + ui.icon('commish') + 'Commissioner Checks</h1><p class="sub">The league rules, watched from the nightly Fantrax sync, the weekly results and Daily Faceoff\'s injury lists. These are flags to look at, not rulings: Fantrax enforces most limits itself and a flag can have a good reason.</p></div>';
+      // one list to act on (4.9), with a message for each manager
+      var W = DP.commishWeek(X), wn = X.wi !== null ? E.weeks[X.wi] : null, told = W.filter(function (x) { return x.say; });
+      DP.chat.make.cmweek = function (k) {
+        if (k !== 'all') return U.teamName(W[+k].to) + ': ' + W[+k].say;
+        var by = {}, ord = []; told.forEach(function (x) { if (!by[x.to]) { by[x.to] = []; ord.push(x.to); } by[x.to].push(x.say); });
+        return [(wn ? (wn.po ? 'Playoff round ' + wn.po : 'Week ' + wn.n) + ' ' + DP.lockText(X.wi).replace(/ \(in .*/, '') + '. ' : '') + 'To look at before then:', ''].concat(ord.map(function (t) { return U.teamName(t) + ': ' + by[t].map(function (s) { return s.replace(/^(Week \d+|Playoff round \d+) locks [^.]*\. /, ''); }).join(' '); })).join('\n');
+      };
+      h += '<div class="card u-mb" id="cm-week"><h2>This week' + (told.length > 1 ? '<span class="u-right">' + DP.chat.btn('cmweek', 'all', 'Copy for the chat') + '</span>' : '') + '</h2><div class="hint">What needs you or a manager' + (X.wi !== null ? ' before week ' + (X.wi + 1) + ' ' + esc(DP.lockText(X.wi)) : '') + ', most urgent first. Copy makes a message for that manager.</div>' +
+        (W.length ? '<ul class="list-plain cm-l">' + W.map(function (x, k) { return '<li><span class="badge ' + (x.lv >= 2 ? 'bad' : x.lv >= 1 ? 'warn' : '') + '">' + (x.lv >= 2 ? 'Rule' : x.lv >= 1 ? 'Look' : 'Info') + '</span><span class="cm-t">' + x.t + '</span>' + (x.say ? DP.chat.btn('cmweek', k, 'Copy') : '') + '</li>'; }).join('') + '</ul>' : '<p class="small muted">✓ Nothing to do.</p>') + '</div>';
       h += '<div class="stats stats6">' +
         DP.statTile('Over the cap', String(X.teams.filter(function (r) { return r.space < 0; }).length), stale ? 'teams on Fantrax, ' + fxDay : 'teams right now') +
         DP.statTile('Roster over ' + X.lim, String(X.teams.filter(function (r) { return r.ar > X.lim; }).length), 'Active + Bench') +
@@ -647,13 +704,13 @@
         DP.statTile('Trades after deadline', String(X.late.length), E.deadlineText() || 'no deadline set') + '</div>';
       if (stale) h += '<div class="callout warn"><b>To do: the Fantrax API key.</b> The cap and roster checks here use Fantrax\'s rosters from ' + esc(U.fxText()) + ', the last time Fantrax answered: ' + (flags ? '' : 'no team was over the cap or the roster limit then, but ') + 'moves since then aren\'t checked. Fantrax\'s league API has needed a key since Dec 16: save it as the GitHub secret <code>FANTRAX_API_KEY</code> (steps in <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/COMMISSIONER.md" target="_blank" rel="noopener">docs/COMMISSIONER.md</a>) and the next refresh brings everything up to date.</div>';
       else if (!flags) h += '<div class="callout good">✓ No team is over the cap or the roster limit' + (X.late.length ? '' : ', and no trade is dated after the deadline') + '.</div>';
-      h += '<div class="card flush"><h2>Cap and roster, every team</h2><div class="hint">' + DP.sy(0) + ' cap space against each team\'s own cap (traded cap included), what IR and Minors slots take off it, dead cap from dropped contracts, and Active + Bench count (limit ' + X.lim + ').</div><div id="cm-cap" class="u-pad u-padb"></div></div>';
+      h += '<div class="u-mt card flush"><h2>Cap and roster, every team</h2><div class="hint">' + DP.sy(0) + ' cap space against each team\'s own cap (traded cap included), what IR and Minors slots take off it, dead cap from dropped contracts, and Active + Bench count (limit ' + X.lim + ').</div><div id="cm-cap" class="u-pad u-padb"></div></div>';
       h += '<div class="u-mt grid g2">';
       h += '<div class="card"><h2>Goalie minimum misses</h2><div class="hint">Weeks a team\'s locked lineup had fewer than ' + X.minGP + ' goalie games, which loses ' + esc(E.gMinLabel()) + ' (' + esc(E.gMinWhy()) + ').</div>' +
         (X.gmiss.length ? '<ul class="list-plain">' + X.gmiss.map(function (x) { return '<li>' + U.teamChip(x.t, { link: 1 }) + '<span class="u-right small muted">week ' + x.n + ' · ' + x.g + ' goalie GP · <a href="' + U.hash('live', null, { w: x.n }) + '">box score</a></span></li>'; }).join('') + '</ul>' : '<p class="small muted">None this season.</p>') + '</div>';
       h += '<div class="card"><h2>In an IR slot, not on the injury list</h2><div class="hint">IR slots take a player\'s salary off this season\'s cap. These players aren\'t on Daily Faceoff\'s injury lists' + (X.asOf ? ' (' + esc(U.date(new Date(X.asOf + 'T12:00:00Z'))) + ')' : '') + ': healthy, or the list hasn\'t caught up.</div>' +
         (!X.asOf ? '<p class="small muted">The injury list didn\'t load, so this can\'t be checked.</p>' : X.irHealthy.length ? '<ul class="list-plain">' + X.irHealthy.map(function (x) { return '<li>' + ui.pcell(x.p, { pos: 1 }) + '<span class="u-right small muted">' + U.teamLabel(x.t) + ' · ' + U.m(x.p.sal26) + ' off the cap</span></li>'; }).join('') + '</ul>' : '<p class="small muted">Every IR slot holds a player on the injury list.</p>') + '</div>';
-      h += '<div class="card"><h2>MNR players past the graduation line</h2><div class="hint">' + esc(E.RULES.gradNote || '') + '</div>' +
+      h += '<div class="card"><h2>MNR players past the graduation line</h2><div class="hint">' + esc(E.RULES.gradNote || '') + (X.gradLog && X.grads.length && !X.gradBad.length ? ' <b>Checked against each night\'s rosters: nobody has gone back down.</b>' : '') + '</div>' +
         (X.grads.length ? '<ul class="list-plain">' + X.grads.map(function (x) { return '<li>' + ui.pcell(x.p, { pos: 1 }) + '<span class="u-right small muted">' + U.teamLabel(x.t) + ' · ' + x.p.cgp + '/' + x.p.gradThr + ' GP · ' + esc((DP.SLOT_NAME || {})[x.p.fs] || x.p.fs || '') + '</span></li>'; }).join('') + '</ul>' : '<p class="small muted">None yet.</p>') + '</div>';
       h += '<div class="card"><h2>Next lock: lineups</h2><div class="hint">' + (X.wi !== null ? esc(DP.lockText(X.wi)) + '. Teams with no Fantrax lineup, injured or idle starters, or a real risk of missing the goalie minimum.' : 'No locks left.') + '</div>' +
         (X.lineups.length ? (function () {

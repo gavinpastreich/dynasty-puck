@@ -45,6 +45,7 @@ MOVES = os.path.join(DIR, "moves.json")
 WEEKS = os.path.join(DIR, "standings_weeks.json")
 MATCHUPS = os.path.join(DIR, "matchup_weeks.json")          # weeks scored from getMatchupScores (fill_weeks)
 MATCHUPS_UNREAD = os.path.join(DIR, "matchup_unread.json")  # the last such answer that couldn't be read, to fix the reader
+SLOTS = os.path.join(DIR, "minors_slots.json")  # where each MNR player was, from when (note_slots)
 NCAT = 15  # category results per team per week (11 skater + 4 goalie categories)
 SLOT = {"ACTIVE": "A", "RESERVE": "R", "MINORS": "M", "INJURED_RESERVE": "IR"}
 # the app's league server, when the league lives there (see above); empty = Fantrax
@@ -391,6 +392,21 @@ def diff_moves(old, new, when):
     return ev
 
 
+def note_slots(snap, slots):
+    """The Fantrax slot of every MNR player over time: {id: [[from when, team, slot], ...]}, a new entry only when the team
+    or the slot changes. The graduation rule needs it: a graduated player who has been on the active roster can't go back
+    down (build_data.py graduates()). True when something was added."""
+    new = False
+    for pid, p in snap["rosters"].items():
+        if p["ct"] != "MNR":
+            continue
+        log = slots.setdefault(pid, [])
+        if not log or log[-1][1:] != [p["gm"], p["slot"]]:
+            log.append([snap["fetched"], p["gm"], p["slot"]])
+            new = True
+    return new
+
+
 def cap_base(caps):
     """The league's cap = the figure most teams have (a team that traded cap space sits above or below it).
     Ties go to the figure nearest the average, since cap sent and cap received cancel out."""
@@ -627,6 +643,10 @@ def sync(offline=False, log=print):
     if archive_week(snap, weeks):
         with open(WEEKS, "w", encoding="utf-8") as f:
             json.dump(weeks, f, indent=0, sort_keys=True)
+    slots = _load(SLOTS, {})
+    if note_slots(snap, slots):
+        with open(SLOTS, "w", encoding="utf-8") as f:
+            json.dump(slots, f, indent=0, sort_keys=True)
     if not LEAGUE_SERVER and not snap.get("ahead"):  # Fantrax's matchup scores (a league on the server has its own weekly results)
         fill_weeks(snap, weeks, log=log)
     log(f"{src}: synced {len(snap['rosters'])} rostered players, {len(snap['picks'])} future picks, "

@@ -915,6 +915,7 @@ AV_DIR = os.path.join(RAW, "avail")
 # the first night: the build of 2026-12-14 04:15 UTC stored week 11 one game short for the 38 players in TBL @ STL on
 # Dec 13, and every later build reused it (fourth data audit, 2026-12-18). The game logs re-read their last 3 days too.
 AV_SETTLE = 3
+GRAD_SK, GRAD_G = (CFG.get("graduation", {}).get(k, d) for k, d in (("skaterGP", 84), ("goalieGP", 42)))   # career NHL games
 GL_DIR = os.path.join(RAW, "gamelog")   # tools/research/game_log.py: one file a day, each player's team in every game
 
 
@@ -1908,6 +1909,42 @@ def load_trades(players):
             "note": "Pick ownership replayed from the Fantrax trade history (each team starts with its own picks)."}
 
 
+def graduates(players, slots, today):
+    """The MNR players past the career-games line, for the graduation rule (gradNote in config/league.json): one on the
+    active roster when he graduates, or promoted since, can't go back to the minors. {id: [the day of the game that
+    graduated him, the slot he was in then, 1 if he has been up since, the day he was first seen back in the minors or None]}. The day comes from the
+    game logs; a line crossed in games not logged yet (last night's) counts as today, one from before the season as None."""
+    days = defaultdict(list)
+    grads = {i: p for i, p in players.items() if p["gm"] and p["ct"] == "MNR" and p.get("cgp", 0) >= (GRAD_G if p["pos"] == "G" else GRAD_SK)}
+    ids = {str(p["nhl"]): i for i, p in grads.items() if p.get("nhl")}
+    for fn in sorted(os.listdir(GL_DIR)) if grads and os.path.isdir(GL_DIR) else []:
+        if re.match(r"\d{4}-\d\d-\d\d\.json$", fn):
+            x = json.load(open(os.path.join(GL_DIR, fn), encoding="utf-8"))
+            for k in ("s", "g"):
+                for nid in x.get(k) or {}:
+                    if nid in ids:
+                        days[ids[nid]].append(fn[:10])
+    out = {}
+    for i, p in grads.items():
+        over, mine = p["cgp"] - (GRAD_G if p["pos"] == "G" else GRAD_SK), days[i]
+        gp = max((p.get("ytd") or [0])[0] or 0, len(mine))   # (the logs can be a night behind his career total)
+        k = gp - over - 1                                    # the index, among this season's games, of the one that did it
+        day = None if k < 0 else mine[k] if k < len(mine) else today
+        log = slots.get(i.strip("*")) or []
+        then = [e for e in log if e[0][:10] <= day] if day else log[:1]
+        was, up, down = (then[-1][2] if then else log[0][2] if log else p.get("fs")), False, None
+        up = was in ("A", "R")
+        for e in log:
+            if day and e[0][:10] <= day:
+                continue
+            if e[2] in ("A", "R"):
+                up = True
+            elif e[2] == "M" and up and not down:
+                down = e[0][:10]
+        out[i] = [day, was, 1 if up else 0, down]
+    return out
+
+
 def cap_penalties(players, sheet, moves):
     """Cap hit penalties (dead cap): a dropped contract keeps deadCapPct of every remaining season.
     Sources, in order: (1) contract-sheet deals whose player is no longer on that team (and wasn't traded with the
@@ -2541,6 +2578,7 @@ def main():
     league["form"] = form
     apply_fantrax_league(league, weeks, players, fx_snap, fx_moves)
     league["penalties"] = cap_penalties(players, sheet, fx_moves)
+    league["grads"] = graduates(players, FX._load(FX.SLOTS, {}), dt.date.today().isoformat())
     league["drafts"] = load_drafts(players)
     build_prospects(players, act27, hist26, bios, leagues)
     write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, league, opp)

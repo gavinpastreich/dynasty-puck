@@ -3464,3 +3464,13 @@ runs on Fantrax; this is each manager's own copy to follow it, entered by hand. 
 - **The TV view** redraws on the browser's `storage` event, so a second window of the same browser follows; other devices don't
   (`docs/wip/DRAFT_ROOM.md` is the design for that).
 - `node tools/test/draftday_check.js` (about 20 s) runs a whole draft on a phone.
+
+## The commissioner's list and the graduation rule (Dec 23, 2026; staging)
+
+`DP.commishWeek(DP.commishChecks())` (pages-season.js) is the list on top of Commissioner Checks; `tools/test/commish_check.js` makes every
+kind of line happen. The graduation rule ("on the active roster when he graduates, or promoted since: he can't go back down") needs to know
+where a prospect was on a given day: the nightly sync keeps `raw/<season>/fantrax/minors_slots.json` (`note_slots()` in tools/fantrax_api.py: a
+new entry when an MNR player's team or slot changes), and `graduates()` in the build puts `DP.league.grads` = {id: [day he graduated, slot then,
+1 if he has been up since, day he was first seen back in the minors]} next to it. `python tools/research/slot_history.py` rebuilds the file
+from the snapshots in git's history (full clone, about a minute): **run it once on `main` when this goes live**, so the days in between
+aren't missing. On December 23 all 19 graduates were fine.
