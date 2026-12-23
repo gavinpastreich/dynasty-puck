@@ -931,9 +931,10 @@ Run these before any change to the room goes out:
   own words, a sale corrected in one step, undone bids said as that, clocks changed while a manager was away, the view-only
   link (what a guest sees, one link replaced by another), the Nominate list on a computer. Needs Playwright.
 - `node tools/test/auction_people_browser_check.js` (Playwright, under a minute): what people at a test night couldn't make out
-  from the screen (20 checks): what the computer did for a team before its manager signed in, "goalie" and "defense" in the
+  from the screen (21 checks): what the computer did for a team before its manager signed in, "goalie" and "defense" in the
   pool search, a bid that came after the clock ran out (who, how much, both times to the second for the commissioner), a sale
-  put back up told to every team, an undo that names the bid, the chat on the Commissioner page, a pause that stands out.
+  put back up told to every team, an undo that names the bid, the chat on the Commissioner page, what comes first for
+  somebody who was away, a pause that stands out.
 - `node tools/test/auction_big_browser_check.js` (Playwright, half a minute): the big-button view on a phone (the tap guard, a
   jump, more than the team has, a max, a pause, kept after a reload), players that stay in place on live clocks, the sign-in's
   answer under the box, small words tall enough to tap, one orange button on My plan, "Bid for a team" keeping up with the
