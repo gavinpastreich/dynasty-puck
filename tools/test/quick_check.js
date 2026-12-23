@@ -77,6 +77,10 @@ PARTS.needs = async (open) => {
   if (most[1]) { await ph.goto(URL + 'rules'); const t = await ph.waitForFunction(() => document.querySelector('#tabbar .tab-n'), null, { timeout: 15000 }).then(tab, () => ''); ok(t === most[1] + ' ' + most[1] + ' thing' + (most[1] === 1 ? '' : 's') + ' to look at:', 'needs: ' + most[0] + ' has ' + most[1] + ' on the My team tab, from any page', t); }
   if (none) { await ph.evaluate((t) => { DP.setTeam ? DP.setTeam(t) : (DP.state.team = t); DP.go('home'); }, none[0]); await ph.waitForTimeout(1200); await ph.waitForFunction(() => document.querySelector('#main .needs')); ok(!(await tab()), 'needs: ' + none[0] + ' has nothing urgent and no number', await tab()); }
 
+  // the same number on the app's icon, only when it is opened from the home screen
+  const badge = (installed) => ph.evaluate(([t, home]) => { const got = [], mm = window.matchMedia; navigator.setAppBadge = (n) => { got.push(n); return Promise.resolve(); }; navigator.clearAppBadge = () => { got.push(0); return Promise.resolve(); }; window.matchMedia = (q) => (/standalone/.test(q) ? { matches: home } : mm.call(window, q)); const was = DP.state.team; DP.state.team = t; DP.needs(t); DP.state.team = was; window.matchMedia = mm; return got; }, [most[0], installed]);
+  const inApp = await badge(true), inTab = await badge(false); ok(inApp.length === 1 && inApp[0] === most[1] && !inTab.length, 'needs: ' + most[1] + ' on the app\'s icon when it is on the home screen, nothing in a browser tab', [inApp, inTab]);
+
   // lines no team may have today: made-up rosters and clocks (put back afterwards)
   const S = await page.evaluate(() => {
     const E = DP.E, out = {}, t = E.teams[0], save = DP.nowOverride, txt = () => { E.version++; const d = document.createElement('div'); d.innerHTML = DP.needsCard(t); return d.textContent.replace(/\s+/g, ' '); };

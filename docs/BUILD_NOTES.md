@@ -3499,6 +3499,9 @@ name on the site needs a line here; a new table heading needs its `title`. Test:
 - **The number on My team** (phones): the red and orange lines of "What needs you today" (`DP.needs`, `DP.needBadge` in needs.js). It
   is kept from the last time the list was made for your team; when no page has made it, it's worked out once the phone is idle, and again
   when the rosters or the day change. Grey lines (nice to do) don't count. Test: `quick_check.js needs`.
+  The same number goes on the app's icon when the site was opened from the home screen (`navigator.setAppBadge`; iPhones show it only
+  when notifications are allowed, Android doesn't). A long press on the icon offers My team, Matchup, Live and Trade: `shortcuts` in
+  manifest.json, icons `assets/shortcut-*.png` drawn from `ui.icon`.
 - **"Worth to you"** on the Trade Value Chart leaves out the categories you're giving up (`E.useValue`'s last argument), like the Trade
   Finder's own side. The market columns don't move. Test: `mycats_check.js`.
 - **My Page's Market movers** name the biggest reason for each move (`DP.whyParts`), the first one that goes the same way as the move.

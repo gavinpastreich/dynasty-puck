@@ -1199,6 +1199,9 @@ if (DP.comps) {
   ok(og && fs.existsSync(path.join(ROOT, og)), `link preview image exists (${og})`);
   ok(/rel="apple-touch-icon" href="([^"]+)"/.test(html) && fs.existsSync(path.join(ROOT, html.match(/rel="apple-touch-icon" href="([^"]+)"/)[1])), 'apple touch icon exists');
   ok(man.icons.length >= 3 && man.icons.every((i) => fs.existsSync(path.join(ROOT, i.src))) && man.icons.some((i) => i.sizes === '512x512'), 'manifest icons exist, a 512px one included');
+  // what a long press on the icon offers: a page in the menu each, with a picture of its own
+  const nav = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'app.js'), 'utf8'), cut = man.shortcuts || [];
+  ok(cut.length === 4 && cut.every((x) => /^\.\/#\/[a-z-]+$/.test(x.url) && nav.includes(`['${x.url.slice(4)}'`) && fs.existsSync(path.join(ROOT, x.icons[0].src))) && new Set(cut.map((x) => x.icons[0].src)).size === 4, 'home-screen shortcuts: ' + cut.map((x) => x.short_name).join(', ') + ', all pages of the site with an icon each');
 }
 
 // ---- Start Here tour: every link is a page in the menu

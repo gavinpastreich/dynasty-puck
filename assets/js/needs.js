@@ -114,7 +114,10 @@
   // how many of them can't wait (red and orange lines), as a number on the phone's My team tab. Kept from the last time the
   // list was made; when no page has made it, once the phone has nothing else to do
   var cnt = null, sig = function () { var t = DP.state.team; return t ? t + '|' + DP.E.version + '|' + etDay(DP.E.now()) : null; };
-  function count(team, items) { cnt = { k: sig(), n: items.filter(function (x) { return x.lvl; }).length }; paint(); }
+  function count(team, items) { cnt = { k: sig(), n: items.filter(function (x) { return x.lvl; }).length }; paint(); icon(cnt.n); }
+  // the same number on the app's icon, for somebody who put the site on the home screen (iPhones show it only when the site may
+  // send notifications; Android and browsers without it: nothing happens). It is as old as the last visit
+  function icon(n) { try { if (navigator.setAppBadge && window.matchMedia('(display-mode: standalone)').matches) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {}); } catch (e) { /* no badge */ } }
   DP.needBadge = function () { return cnt && cnt.n && cnt.k === sig() ? '<span class="tab-n"><span aria-hidden="true">' + (cnt.n > 9 ? '9+' : cnt.n) + '</span><span class="sr-only">' + pl(cnt.n, 'thing') + ' to look at: </span></span>' : ''; };
   function paint() { var a = U.qs('#tabbar a[href="#/team"] .i'), b; if (!a) return; if ((b = U.qs('.tab-n', a.parentNode))) b.remove(); a.insertAdjacentHTML('afterend', DP.needBadge()); }
   var idle = function (f, ms) { setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 6000 }); else f(); }, ms); };

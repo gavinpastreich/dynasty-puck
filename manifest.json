@@ -35,36 +35,24 @@
   ],
   "shortcuts": [
     {
-      "name": "Auction room",
-      "short_name": "Auction",
-      "url": "./#/auction-room",
-      "icons": [
-        {
-          "src": "assets/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
       "name": "My team",
       "short_name": "My team",
       "url": "./#/team",
       "icons": [
         {
-          "src": "assets/icon-192.png",
+          "src": "assets/shortcut-team.png",
           "sizes": "192x192",
           "type": "image/png"
         }
       ]
     },
     {
-      "name": "Trade Machine",
-      "short_name": "Trade",
-      "url": "./#/trade",
+      "name": "This week's matchup",
+      "short_name": "Matchup",
+      "url": "./#/matchup",
       "icons": [
         {
-          "src": "assets/icon-192.png",
+          "src": "assets/shortcut-matchup.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -76,7 +64,19 @@
       "url": "./#/live",
       "icons": [
         {
-          "src": "assets/icon-192.png",
+          "src": "assets/shortcut-live.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Trade Machine",
+      "short_name": "Trade",
+      "url": "./#/trade",
+      "icons": [
+        {
+          "src": "assets/shortcut-trade.png",
           "sizes": "192x192",
           "type": "image/png"
         }
