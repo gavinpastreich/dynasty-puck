@@ -14,9 +14,15 @@
       : ' Then each category is pulled toward its average' + (r.ice ? ', in ' + Object.keys(r.ice).length + ' of them the average of players at his position with his ice time' : '') + ' (he keeps ' + rng + ' of his gap from it, depending on the category), since the highest projections fell back this season and the lowest did better (Rules, section 1).';
   }
   // the rest-of-season blend weights from the build (DP.league.ros): "15-150" style range for the player's kind
+  // the share of them a skater's preseason number gets: less with little NHL history (ROS_K_NEW in the build)
+  function kShare(p) {
+    var n = !p.G && DP.league && DP.league.ros && DP.league.ros.kNew; if (!n) return 1;
+    var y = DP.E.Y0 - 3, gp = (p.h || []).reduce(function (s, h) { return s + (h[0] >= y * 10000 + y + 1 && h[0] < DP.E.Y0 * 10000 ? h[1] : 0); }, 0);
+    return Math.min(1, n[0] + (1 - n[0]) * gp / n[1]);
+  }
   function rosK(p) {
-    var r = DP.league && DP.league.ros, k = r && (p.G ? r.kG : r.k);
-    var v = k ? Object.keys(k).map(function (c) { return k[c]; }) : [];
+    var r = DP.league && DP.league.ros, k = r && (p.G ? r.kG : r.k), f = kShare(p);
+    var v = k ? Object.keys(k).map(function (c) { return Math.max(1, Math.round(k[c] * f)); }) : [];
     if (!v.length) return 'a set number of';
     var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
     return lo === hi ? String(lo) : lo + '-' + hi;

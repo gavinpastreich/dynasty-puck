@@ -4015,3 +4015,19 @@ finished weeks (`calib_days.js`) have no games in progress.
 - **"Copy link" on a table** writes your own team by name (the Team Hub's address, a filter that lists the teams). Where a filter only has "My team",
   the message says that it means the team of whoever opens the link. A view that asks for a filter or a column the table doesn't have says so.
 - Test: `tools/test/shell_check.js`.
+
+## Rest-of-season blend: less preseason weight with little NHL history (2026-12-23)
+- `ROS_K_NEW` (tools/build_data.py): a skater's preseason number counts as k x (0.25 + 0.75 x his NHL games over the last three seasons / 120)
+  games, all of k from 120 on; goalies unchanged. Published as `league.ros.kNew`, said on the Rules page and in the "preseason counts as ..." line
+  of a player page (`kShare()` in player-page.js), checked on hits in `check_weekly.js` (the one category with no level and no pull). Test:
+  `tools/research/young_k.py [--past]`; numbers in docs/wip/model-changes.md, 7. `asof.py` has the same rule and rebuilds the build's rates.
+- A local build without the network needs these in tools/cache first (through tools/nhl_api.py), or it says "no games yet" and stops: the date
+  ranges `<Sep 1>_<yesterday>`, the last 14 days, this week so far, and `team_games()` of this season and the last.
+
+## Backtests with more than our 84 matchups (2026-12-23)
+- `tools/research/pairs_check.py`: any model change scored on every pairing of the locked lineups (91 a week), ranges over teams and weeks. Use
+  it before `calib_weeks.py`'s 84 matchups, which are too few for anything small.
+- `tools/research/practice_leagues.py`: made-up leagues of real players' past weeks for `E.simSeason`'s `noise`. 0.035 stays (5% as good,
+  0% and 7% worse). `past_weeks.py --fetch` first.
+- `tools/research/goalie_shots.py`: GAA = (1 - SV%) x shots faced (his and his team's), better in five past seasons, not in our lineups. Re-run in
+  February; `asof_weeks.py --cfg '{"gsa":[20,1,1]}'` then `pairs_check.py` for our own weeks. Everything tried and left alone: model-changes.md, 8.

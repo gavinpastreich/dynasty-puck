@@ -195,6 +195,15 @@ if (O && O.t) {
       const want = SH[k] === 1 ? base : MU[k] + SH[k] * (base - MU[k]);
       return near(p.p26[c] / p.p26[0], want, 0.006 * (1 + Math.abs(want)) / p.p26[0] + 1e-9);
     })), 'no NHL games yet: every rate = average + shrink x (preseason rate x level - average)');
+    // little NHL history: the preseason number counts for less (ROS_K_NEW). Hits have no level and no pull, so the blend shows
+    // (games are rounded to 0.1, totals to 0.01)
+    if (SH.Hit === 1 && R.k) {
+      const y3 = E.Y0 - 3, share = (p) => !R.kNew ? 1 : Math.min(1, R.kNew[0] + (1 - R.kNew[0]) * (p.h || []).reduce((s, h) => s + (h[0] >= y3 * 10000 + y3 + 1 ? h[1] : 0), 0) / R.kNew[1]);
+      const sk = withAv.filter((p) => !p.G && p.ytd && p.ytd[0] > 0 && p.pre && p.pre[0] > 0 && p.p26[0] - p.ytd[0] > 5);
+      const off = sk.filter((p) => { const k = R.k.Hit * share(p), w = (k * p.pre[7] / p.pre[0] + p.ytd[7]) / (k + p.ytd[0]); return !near(p.p26[7] / p.p26[0], w, (0.006 + 0.055 * w) / p.p26[0]); });
+      ok(sk.length > 300 && !off.length, `hits: the preseason rate counts as k games, fewer with little NHL history (${sk.filter((p) => share(p) < 1).length} of ${sk.length} skaters; off: ${off.slice(0, 3).map((p) => p.n).join(', ') || 'none'})`);
+      ok(!R.kNew || (R.kNew[0] > 0 && R.kNew[0] <= 1 && R.kNew[1] > 0), 'the share for little NHL history is published for the Rules page');
+    }
     const sg = R.shrinkG || {};
     ok(sg.SV > 0.3 && sg.SV <= 1 && typeof MU.SV === 'number', `goalie SV% pulled toward ${MU.SV} (x${sg.SV})`);
     ok(zg.every((p) => { const sv0 = p.pre[3] <= 1 ? p.pre[3] : p.pre[3] / 1000, b = 1 - (1 - sv0) * lv.GoalsPerShot; return near(p.p26[3], MU.SV + sg.SV * (b - MU.SV), 0.0006); }), 'no NHL games yet: goalie SV% = average + shrink x (level-adjusted preseason - average)');

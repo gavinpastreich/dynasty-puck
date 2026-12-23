@@ -902,6 +902,12 @@ ROS_SEASON = int(os.environ.get("DP_ROS_SEASON", SEASON_ID))   # override only t
 # docs/BUILD_NOTES.md "Rest-of-season blend backtest"): 1-4% lower error than the old hand-set values
 ROS_K = {"PtD": 25, "G": 10, "A": 40, "PIM": 150, "SOG": 15, "STP": 30, "Hit": 20, "Blk": 45, "Tk": 20, "Cor": 50}
 ROS_K_G = {"W": 20, "GAA": 20, "SV": 20, "SHO": 20}
+# ... and fewer for a skater with little NHL history, whose preseason number is closer to a guess: k x (0.25 + 0.75 x his
+# NHL games over the last three seasons / 120), all of k from 120 games on. Tested 2026-12-23 (tools/research/
+# young_k.py), error against the same k for everyone: chosen on the locks of weeks 2-7, scored on weeks 9-12's locks and
+# every game after them 0.993 (0.988-0.997); skaters under 120 games 0.977 (0.965-0.989); the same rule on 2024-25 and
+# 2025-26 (a stand-in preseason projection) 0.986 and 0.985. Halving k for everyone is worse: veterans' numbers are good.
+ROS_K_NEW = (0.25, 120)
 # goals evidence = 0.3 x goals so far + 0.7 x shots so far x his normal shooting % (goals / shots over the last three NHL
 # seasons, pulled toward last season's rate for his position with SH_PRIOR shots: the Buy Low / Sell High norm). Shots
 # carry most of the signal and goals are mostly shooting luck early on. Fitted 2026-12-12 (tools/research/
@@ -1355,6 +1361,10 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
         rows = [r for s_, r in (sk_hist.get(nid) or {}).items() if ROS_SEASON - 30003 <= s_ < ROS_SEASON]
         return (sum(r["g"] for r in rows) + lg_sh[is_d] * SH_PRIOR) / (sum(r["sog"] for r in rows) + SH_PRIOR)
 
+    def k_share(nid):   # ROS_K_NEW: the share of k his preseason number gets
+        gp3 = sum(r["gp"] for s_, r in (sk_hist.get(nid) or {}).items() if ROS_SEASON - 30003 <= s_ < ROS_SEASON)
+        return min(1.0, ROS_K_NEW[0] + (1 - ROS_K_NEW[0]) * gp3 / ROS_K_NEW[1])
+
     # PROJ_LEVEL: what projected skaters have done so far against their preseason rates over the same games
     lvl_c = {c: cats.index(c) for c in PROJ_LEVEL}
     lvl_num, lvl_den, lvl_gp = {c: 0.0 for c in PROJ_LEVEL}, {c: 0.0 for c in PROJ_LEVEL}, 0
@@ -1460,7 +1470,8 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             new = [round(tot_gp, 1)]
             ev = ytd[1:]
             ev[1] = ROS_G_MIX * h["g"] + (1 - ROS_G_MIX) * h["sog"] * norm_sh(nid, p["pos"] == "D")
-            rr = [(ROS_K[cat] * base[c] + ev[c]) / (ROS_K[cat] + h["gp"]) for c, cat in enumerate(cats)]
+            kf = k_share(nid)
+            rr = [(ROS_K[cat] * kf * base[c] + ev[c]) / (ROS_K[cat] * kf + h["gp"]) for c, cat in enumerate(cats)]
             new += [round(r * tot_gp, 2) for r in rr]
             rates.append((p, rr, tot_gp, h["gp"]))
             ICE_GP[p["id"]] = (h["toi"] / h["gp"], h["pp"] / h["gp"])
@@ -1533,7 +1544,7 @@ def season_to_date(players, sk_hist, cor_est, sched, season_start, avail=None, a
             v = mu + sh * (r[c] - mu)
             p["p26"][c + 1] = round(v * tgp, nd) if total else round(v, nd)
     lvl_txt = ", ".join("%s x%.3f" % (c, v) for c, v in proj_lvl.items())   # (no nested quotes in f-strings: CI runs Python 3.11)
-    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {lvl_txt}, goalies goals/shot x{g_sv:.3f} GAA x{g_gaa:.3f}; rates pulled toward the category averages by {ROS_SHRINK}, toward players with the same ice time by {ROS_ICE}, goalies {ROS_SHRINK_G})")
+    log(f"Season to date ({ROS_SEASON}): {n} players with games; rest-of-season projections blended (k = {ROS_K}, less with little NHL history {ROS_K_NEW}, goalies {ROS_K_G}; goals evidence {ROS_G_MIX} x goals + {1 - ROS_G_MIX:.1f} x shots x normal SH%, league SH% F {lg_sh[False]:.3f} D {lg_sh[True]:.3f}; takeaway level x{tk_env:.3f} vs {last_s}; preseason {lvl_txt}, goalies goals/shot x{g_sv:.3f} GAA x{g_gaa:.3f}; rates pulled toward the category averages by {ROS_SHRINK}, toward players with the same ice time by {ROS_ICE}, goalies {ROS_SHRINK_G})")
     log(f"  rest-of-season games: {n_mis[0]} injured players expected to miss {n_mis[1]:.0f} more games in all ("
         f"{'curves from ' + os.path.relpath(INJ_CURVES, ROOT) if curves else 'no injury curves'})")
     return n
@@ -2686,7 +2697,7 @@ def main():
     league["score"] = score
     league["hist"] = hist
     league["fxWeeks"] = fx_week_scores(h2h)
-    league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR,
+    league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR, "kNew": ROS_K_NEW,
                      "tk": {str(k): v for k, v in TK_LEVEL.items()}, "shrink": ROS_SHRINK, "shrinkG": ROS_SHRINK_G, "ice": ROS_ICE, "shrinkMu": SHRINK_MU}
     if avail:
         league["ros"]["av"], league["ros"]["avG"] = AV_SK, AV_G

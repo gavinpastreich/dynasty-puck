@@ -34,7 +34,7 @@ December's fixes, were too sure of themselves; today's model, run on what was kn
 - During the week (497 checks): favorites were given 80% on average and won 79%.
 - Projected team totals: a fixed correction by category would not have helped. Assists, defense points and special-teams
   points ran 4-9% over the projection in weeks 1-10 and 4-10% under it in weeks 11-12.
-- **Playoff odds: tested, not changed.** The season simulation seems too sure of how good each team is. Letting teams differ
+- **Playoff odds: tested, not changed** (tested again on many more cases in section 8, where they hold up). The season simulation seems too sure of how good each team is. Letting teams differ
   more from their projection (the setting "Projection uncertainty" from 3.5% to 6%) lowered the error of the playoff odds
   from 0.118 to 0.112, but it helped only 5 of 14 teams and the range is -0.015 to +0.001. With one season and one playoff
   race that isn't enough. Worth checking again when the regular season ends. Until then, read a 95% in December as "very
@@ -156,6 +156,97 @@ estimate, and 1 in 5 for less than half or about double. A $5M estimate means a 
   when carried from the 2026 auction to the 2025 one, so the range stays.
 - Now said in words on the Auction War Room, the auction room's Market page, the Cap page and Rules. The auction room's Nominate
   box shows the range for the player you're about to put up.
+
+# Second round, December 23
+
+Same rules: a change goes in only when it is better on games it wasn't fitted to. **One change came out of it.** Ranges in
+brackets are 90% ranges; in the tables 100 = today's error, under 100 = better.
+
+**Not tried again**, because an earlier test already said no: refitting how fast each category moves off the preseason number;
+a fixed correction by category; back-to-backs for skaters, teams and goalie starts; home ice and arena counting; opponent
+effects on takeaways, penalty minutes and goalie starts; power-play role; recent form and recent ice time; tracking data; aging by
+category; other goalie-start settings (35 of them); wider or narrower mid-week odds. Shot quality still can't be tested before
+February.
+
+## 7. Players with little NHL history: their preseason number now counts for less
+
+**In plain words.** The preseason projection of a 10-year veteran is worth a lot. A rookie's is closer to a guess, yet HQ let both
+count the same. Now a skater with fewer than 120 NHL games over the last three seasons moves faster toward what he is actually doing:
+with no NHL games his preseason number counts for a quarter of the usual weight, with 60 for a bit over half, from 120 on for
+all of it. Goalies stay as they were.
+
+| Error against today's model | Everyone | Players under 120 games |
+|---|---|---|
+| This season, setting picked on weeks 2-8, scored on every game after the locks of weeks 9-12 | 99.3 (98.8-99.7) | 97.7 (96.5-98.9) |
+| The same, only the week after each lock | 99.5 (99.2-99.7) | |
+| Players in the league's own locked lineups, next week | 99.8 (99.6-99.9) | 98.3 (97.0-99.3) |
+| 2024-25, first 13 weeks, rest of the season | 98.6 (97.7-99.5) | 96.4 (93.4-99.4) |
+| 2025-26, the same | 98.5 (97.7-99.3) | 94.9 (92.4-97.3) |
+
+- Hits gain most (95.2), then blocks (98.8) and shots (99.0); defense points and takeaways are a hair worse (100.6 and 100.7).
+- Settings around it do about as well, so it isn't a lucky pick. Halving the weight for veterans too is 3% worse for them: their
+  preseason numbers are good.
+- The two past seasons use a stand-in for the preseason projection (the three seasons before), since the real ones aren't kept.
+- Weekly matchup odds barely move: over all 1,092 pairings of locked lineups the error goes from 0.5255 to 0.5242
+  (-0.0040 to +0.0009).
+
+**Players it moves most** (full-season projections, December 23 data):
+
+| Player | Team | NHL games before this season | Dynasty value | Goals + assists | Shots | Hits |
+|---|---|---|---|---|---|---|
+| Porter Martone | South Philly Gravy | 9 | 28.5 → 20.1 | 50 → 43 | 153 → 134 | 149 → 146 |
+| Michael Brandsegg-Nygard | mcianfrani | 14 | 20.2 → 27.4 | 27 → 31 | 121 → 124 | 306 → 328 |
+| Cole Hutson | Wags8210 | 14 | 71.6 → 78.1 | 54 → 56 | 183 → 186 | 90 → 90 |
+| Anton Frondell | Upper Darby Rats | 12 | 16.5 → 12.1 | 47 → 45 | 171 → 159 | 58 → 60 |
+| Victor Eklund | Cake Eaters | 1 | 13.5 → 10.6 | 49 → 39 | 104 → 97 | 185 → 201 |
+| Easton Cowan | Milwaukee Musketeers | 66 | 5.8 → 8.1 | 42 → 43 | 133 → 135 | 113 → 116 |
+| Matthew Schaefer | TommyG1095 | 82 | 108.3 → 110.5 | 68 → 69 | 260 → 264 | 48 → 49 |
+| Beckett Sennecke | Worcester Gators | 82 | 44.7 → 45.7 | 73 → 74 | 208 → 210 | 72 → 70 |
+| Connor McDavid | Upper Darby Rats | 225 | 16.6 → 16.7 | 130 → 130 | 245 → 245 | 58 → 58 |
+
+Martone was projected for 0.97 points a game and has 0.39 after 36. Fifteen owned skaters move by more than 1; no team's playoff
+chance moves by more than a point. Script: `tools/research/young_k.py`.
+
+## 8. Tested and left alone
+
+**In plain words.** The weekly odds and the playoff odds hold up when they're checked on far more cases than our own 84 matchups. A few
+other ideas helped in past seasons or on paper, but not clearly here.
+
+| Question | What we checked it on | Result | Changed? |
+|---|---|---|---|
+| Are the weekly odds right? | Every pairing of the 14 locked lineups, weeks 1-12: 1,092 instead of 84 | Favorites were given 72.9% and won 72.3% | No |
+| Is any category too sure or too unsure? | The same, 15 categories | None clearly. Assists looked too unsure on the 84 matchups; that was the luck of the schedule | No |
+| When HQ says 80% for the playoffs, is it 80%? | 120 practice leagues, below | Yes: said 88%, happened 87% | No |
+| A goalie's GAA from his save % and the shots he and his team face | Five past seasons, and this one | Better in the past, not in our lineups, below | No, look again in February |
+| Half of a goalie's shutouts from his GAA | The same | Next two weeks 99.0 (98.8-99.3) in past seasons, 98.4 (95.7-100.4) this season | No, goes with the GAA question |
+| A goalie's wins pulled toward his team's record | The same | 99.1 (98.5-99.7) in past seasons, 100.5 (98.4-102.4) this season: Fantrax's preseason wins already know the team | No |
+| Do goals against swing less than HQ assumes? | Random pairs of two starters a side, six seasons | GAA odds are a touch too unsure (error 0.6804, best 0.6796) | No, too small |
+| Do players under 27 keep improving during the season, and older ones fade? | Half a percent a year on every rate, this season and two past ones | 99.5 (99.2-99.7) this season, 99.1 (98.6-99.5) in 2024-25, 99.9 (99.5-100.4) in 2025-26 | No, not the same every year |
+| Are players worse right after an injury? | 167 returns after 3 or more missed games this season | Full ice time from the first game (100%, 98-101) and as many shots (103%); goals 87%, but 71-105 | No |
+| The aging curves at both ends (18-22, 33 and older) | Ten seasons, 6,476 pairs of seasons | Within the noise at every age | No |
+
+**Playoff odds.** Our league has had one playoff race, so we built practice leagues: 14 teams drafted from real players, a schedule,
+and what those players really did each week in 2024-25, in 2025-26 and so far this season. 40 leagues a season, playoff odds at
+three or four points in each, 6,160 in all.
+
+| HQ's "projection uncertainty" | Said 11%, 50%, 71%, 88%: what happened | Error | Finishes inside the middle 80% |
+|---|---|---|---|
+| 0 (none) | 17%, 53%, 65%, 82% | 0.325 | 68% |
+| **3.5% (today)** | **11%, 52%, 67%, 87%** | **0.317** | **76%** |
+| 5% | 8%, 52%, 69%, 91% | 0.318 | 81% |
+| 7% | 6%, 51%, 71%, 94% | 0.326 | 87% |
+
+This replaces the "a bit too sure" of section 1, which rested on our 14 teams alone. Somewhere from 3.5% to 5% is right. The practice
+leagues use a simpler copy of the model (no trades, no opponent effects), and leagues of one season share the same players, so three
+seasons are closer to three tests than to 120.
+
+**GAA from shots.** Save % is mostly the goalie, shots faced are mostly the team. Building GAA from the two cut the error over a
+goalie's next two weeks in all five past seasons (97.9, 97.4-98.4) and probably this one (98.4, 96.3-100.5). But on the goalies our teams
+actually started it did nothing (100.4, 98.6-102.4), and the GAA category over all 1,092 pairings got slightly worse (0.0055, -0.0053 to
++0.0180). So it stays out. It is the best idea to test again: by February there will be about twice as many games.
+
+Scripts, all in `tools/research`: `pairs_check.py` (every pairing), `practice_leagues.py`, `goalie_shots.py`; `past_weeks.py --fetch` gets the past
+seasons from the NHL once. The goals-against, age, injury and aging-curve rows were one-off checks without a script of their own.
 
 ## When this goes live
 
