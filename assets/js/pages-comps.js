@@ -43,9 +43,9 @@
     if (!byNhl || byNhlV !== E.version) { byNhl = {}; byNhlV = E.version; E.P.forEach(function (q) { if (q.nhl) byNhl[q.nhl] = q; }); }
     return byNhl[nid] || null;
   }
-  var chg = function (q) { return (q >= 1 ? '+' : '−') + Math.abs(Math.round((q - 1) * 100)) + '%'; };
+  var chg = function (q) { return U.chg((q - 1) * 100) + '%'; };
   // goalie values are save % above the league's that season: +.008 = eight more saves per 1,000 shots than average
-  var svs = function (v) { return v.toFixed(3).replace(/^0/, ''); }, svd = function (d) { return (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(3).replace(/^0/, ''); };
+  var svs = function (v) { return v.toFixed(3).replace(/^0/, ''); }, svd = function (d) { return U.chg(d, 3).replace(/0\./, '.'); };
   function cell(base, v, g) {
     if (v === null || v === undefined) return '<span class="faint">not yet</span>';
     if (v === -1) return '<span class="bad">under 20 GP</span>';
@@ -185,7 +185,7 @@
       var R = C && DP.gcompsFor(p, pr, C);
       if (!R || !R.nb.length || !document.body.contains(holder)) return;
       var show = R.nb.slice(0, DP.PCOMP.show), lg = C.lgs;
-      var rel = function (sc) { var d = sc * 0.010; return (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(3).replace(/^0/, ''); };
+      var rel = function (sc) { var d = sc * 0.010; return U.chg(d, 3).replace(/0\./, '.'); };
       var became = function (q) {
         var g = q[3], sv = q[4] !== null && g >= 10 ? ' · ' + q[4].toFixed(3).replace(/^0/, '') + ' NHL SV%' : '';
         if (g >= 100) return '<span class="good">' + g + ' GP</span>' + sv;

@@ -87,11 +87,11 @@
         var nx = DP.agingNext(p, DP.agingCurves(A)); if (!nx || !document.body.contains(box)) return;
         if (p.G) {
           var gm = DP.E.ageRatio('G', nx.age, nx.age + 1), dsv = (nx.sv - 1) * 0.905;
-          box.innerHTML = '<span class="pct-k">📉 Age outlook</span> From ' + nx.age + ' to ' + (nx.age + 1) + ', a typical goalie: <b class="' + (dsv >= 0.002 ? 'good' : dsv <= -0.002 ? 'bad' : '') + '">' + (dsv >= 0 ? '+' : '−') + Math.abs(dsv * 1000).toFixed(1) + '</b> saves per 1,000 shots, wins a game ' + pctCell(nx.w) + ' (NHL goalies, ten seasons; the dynasty value model: ' + pctCell(gm) + '). <a href="#/aging?pos=G">Aging Curves →</a>';
+          box.innerHTML = '<span class="pct-k">📉 Age outlook</span> From ' + nx.age + ' to ' + (nx.age + 1) + ', a typical goalie: <b class="' + (dsv >= 0.002 ? 'good' : dsv <= -0.002 ? 'bad' : '') + '">' + U.chg(dsv * 1000, 1) + '</b> saves per 1,000 shots, wins a game ' + pctCell(nx.w) + ' (NHL goalies, ten seasons; the dynasty value model: ' + pctCell(gm) + '). <a href="#/aging?pos=G">Aging Curves →</a>';
           box.classList.add('on'); return;
         }
         var sl = p.pos === 'D' ? 'D' : 'F', m = DP.E.ageMult(sl, nx.age + 1) / DP.E.ageMult(sl, nx.age);
-        var f = function (k) { var d = (nx[k] - 1) * 100; return esc(LAB[k].toLowerCase().replace('pim', 'PIM').replace('sog', 'SOG')) + ' <b class="' + (d >= 3 ? 'good' : d <= -3 ? 'bad' : '') + '">' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(0) + '%</b>'; };
+        var f = function (k) { var d = (nx[k] - 1) * 100; return esc(LAB[k].toLowerCase().replace('pim', 'PIM').replace('sog', 'SOG')) + ' <b class="' + (d >= 3 ? 'good' : d <= -3 ? 'bad' : '') + '">' + U.chg(d, 0) + '%</b>'; };
         box.innerHTML = '<span class="pct-k">📉 Age outlook</span> From ' + nx.age + ' to ' + (nx.age + 1) + ', a typical ' + (sl === 'D' ? 'defenseman' : 'forward') + ': ' + ['g', 'a', 'sog', 'hit', 'blk'].map(f).join(', ') + ' a game (ten NHL seasons of data); the dynasty values assume ' + (m >= 1 ? '+' : '−') + Math.abs((m - 1) * 100).toFixed(0) + '%. <a href="#/aging' + (sl === 'D' ? '?pos=D' : '') + '">Aging Curves →</a>';
         box.classList.add('on');
       });
@@ -100,8 +100,8 @@
   // of a player's historical comps (data/comps.js), how many fell off the next season: "3/8"
   var compsFell = function (CP, p) { var c = CP && CP.by && CP.by[p.id], S = c && DP.compSummary ? DP.compSummary(c) : null; if (!S || !S.known) return '<span class="faint">–</span>'; var f = S.down + S.out; return '<span class="' + (f / S.known >= 0.5 ? 'bad' : f / S.known <= 0.2 ? 'good' : 'muted') + '">' + f + '/' + S.known + '</span>'; };
   // save % ratio -> change in saves per 1,000 shots at a .905 save %
-  var svCell = function (r) { if (r === undefined || r === null) return '<span class="faint">–</span>'; var d = (r - 1) * 905; return '<span class="' + (d >= 2 ? 'good' : d <= -2 ? 'bad' : 'muted') + '">' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '</span>'; };
-  var pctCell = function (r) { if (r === undefined || r === null) return '<span class="faint">–</span>'; var d = (r - 1) * 100; return '<span class="' + (d >= 3 ? 'good' : d <= -3 ? 'bad' : 'muted') + '">' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(0) + '%</span>'; };
+  var svCell = function (r) { if (r === undefined || r === null) return '<span class="faint">–</span>'; var d = (r - 1) * 905; return '<span class="' + (d >= 2 ? 'good' : d <= -2 ? 'bad' : 'muted') + '">' + U.chg(d, 1) + '</span>'; };
+  var pctCell = function (r) { if (r === undefined || r === null) return '<span class="faint">–</span>'; var d = (r - 1) * 100; return '<span class="' + (d >= 3 ? 'good' : d <= -3 ? 'bad' : 'muted') + '">' + U.chg(d, 0) + '%</span>'; };
 
   DP.pages.aging = {
     title: 'Aging Curves',

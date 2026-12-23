@@ -143,8 +143,8 @@ async function doDeadline() {
   if (!dl || isNaN(dl)) return;
   const hrs = (dl - now()) / 36e5;
   if (FORCE !== 'deadline' && !(hrs <= 24 && hrs > 13)) return;   // first run in the 11 hours after "one day to go"
-  const title = 'Trade deadline tomorrow ' + et(dl, { hour: 'numeric', minute: '2-digit' }) + ' ET';
-  const msg = 'Last day to trade this season (' + E.deadlineText() + '). Players you hold from the deadline until they become free agents get the ' +
+  const title = 'Trade deadline: ' + E.deadlineText();   // no "tomorrow": the first run in the window is nearly always on the day itself
+  const msg = 'After that, no trades until the offseason. Players you hold from the deadline until they become free agents get the ' +
     Math.round((E.RULES.htdPct || 0.1) * 100) + '% hometown discount at the auction. Trade Finder and Trade Machine: ' + SITE + '#/finder';
   for (const t of E.teams.concat(['league'])) {
     const topic = topicOf(t);
