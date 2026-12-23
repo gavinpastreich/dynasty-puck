@@ -2422,9 +2422,9 @@
   }
   // (a bid that came in while the reason was typed was undone in place of the one the question named: it asks again)
   function askUndo(lid, pid, b, typed) {
-    var top = function () { return lastBids(lid).map(function (e) { return e.s; }).join(); }, was = top();
+    var top = function () { return lastBids(lid).map(function (e) { return e.s; }).join(); }, was = top(), n = (lotOf(lid) || {}).n;
     sure((typed === undefined ? '' : 'A new bid came in while you were asked. ') + undoTxt(lid, pid), 'Undo it', function (wu) {
-      if (top() !== was) askUndo(lid, pid, b, wu); else act({ type: 'cm.undo', lot: lid, why: wu }, 'Bid undone', b);
+      if (top() !== was) askUndo(lid, pid, b, wu); else act({ type: 'cm.undo', lot: lid, n: n, why: wu }, 'Bid undone', b);
     }, Object.assign({}, WHY, { input: typed || '' }));
   }
   // what putting a sale back up does: the price, who leads, and the clock (the time a bid leaves, not a whole new one)
