@@ -1750,5 +1750,31 @@ if (E.actual() && !E.actual().odd) {
   let d = 0, low = 0, late = ''; css.split('\n').forEach((l) => { if (/^@media/.test(l) && d > 0 && !late) late = l.slice(0, 60); for (const ch of l) { if (ch === '{') d++; else if (ch === '}') { d--; low = Math.min(low, d); } } });
   ok(d === 0 && low === 0, `app.css: every brace is closed (${d} left open${late ? ', first seen before "' + late + '"' : ''})`);
 }
+// ---- the lineup with too few forwards: a dual F/D player goes to forward when a spare defenseman can take his place at D
+// (until 2026-12-23 he stayed at D, the defenseman sat and a forward's place scored nothing). Checked against the best
+// possible total: a greedy pick by value is optimal here (12 F, 6 D, dual players fit either)
+{
+  const L = E.RULES.lineup, w = Math.min(E.REG_WEEKS - 1, Math.max(0, E.openFrom())), rnd = E.rng(5), sk = E.P.filter((p) => p.r && p.gm && !p.G);
+  const duals = sk.filter((p) => p.fd), pick = (a, k) => { const b = a.slice(), o = []; while (k-- > 0 && b.length) o.push(b.splice(Math.floor(rnd() * b.length), 1)[0]); return o; };
+  const best = (ros) => {
+    let f = 0, d = 0, u = 0, s = 0;
+    ros.map((p) => ({ p, v: E.weeklyValue(p, w) })).sort((a, b) => b.v - a.v).forEach((x) => {
+      const any = f + d + u < L.F + L.D; if (!any || (!x.p.fd && (x.p.D ? d >= L.D : f >= L.F))) return;
+      if (x.p.fd) u++; else if (x.p.D) d++; else f++; s += x.v;
+    });
+    return s;
+  };
+  let bad = 0, short = 0, eg = '';
+  for (let i = 0; i < 400; i++) {
+    const ros = pick(sk.filter((p) => !p.D && !p.fd), 9 + Math.floor(rnd() * 7)).concat(pick(sk.filter((p) => p.D && !p.fd), 4 + Math.floor(rnd() * 5)), pick(duals, 1 + Math.floor(rnd() * 4)));
+    const lu = E.lineup(ros, w), got = lu.F.concat(lu.D).reduce((s, x) => s + x.v, 0), top = best(ros);
+    if (ros.filter((p) => !p.D && !p.fd).length < L.F) short++;
+    if (top - got > 1e-9) { bad++; eg = eg || `${got.toFixed(3)} against ${top.toFixed(3)}`; }
+  }
+  ok(duals.length > 0 && short > 50, `lineups with dual players and too few forwards to test (${duals.length} dual, ${short} short)`);
+  ok(bad === 0, `E.lineup: the best possible lineup for 400 made-up rosters (${bad} worse${eg ? ', ' + eg : ''})`);
+}
+
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

@@ -481,11 +481,13 @@
     // F: forwards and the dual F/D players not used at D (a D-listed dual player left out of D sat on the bench while a
     // lesser forward started: Ian Moore, 0.565 of weekly value, behind Kulich's 0.465. Tenth data audit)
     pool.forEach(function (x) { if (!used[x.p.id] && !x.p.G && (!x.p.D || x.p.fd) && F.length < L.F) { F.push(x); used[x.p.id] = 1; } });
-    // swap pass: a dual player in D could be worth more at F if it frees a better D
+    // swap pass: a dual player in D could be worth more at F if it frees a better D, or if a forward's place is empty (too
+    // few forwards: the dual player held a D place while a defenseman sat and a forward's place scored nothing. 2026-12-23)
     for (var i = 0; i < D.length; i++) {
       var d = D[i];
-      if (!d.p.fd || F.length < L.F) continue;
+      if (!d.p.fd) continue;
       var nextD = pool.find(function (x) { return !used[x.p.id] && x.p.D && !x.p.fd; });
+      if (F.length < L.F) { if (nextD && nextD.v > 0) { D[i] = nextD; used[nextD.p.id] = 1; F.push(d); } continue; }
       var worstF = F.reduce(function (a, b) { return a.v < b.v ? a : b; }, F[0]);
       if (nextD && worstF && nextD.v > worstF.v) {
         D[i] = nextD; used[nextD.p.id] = 1;
