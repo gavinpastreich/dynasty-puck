@@ -3464,3 +3464,30 @@ runs on Fantrax; this is each manager's own copy to follow it, entered by hand. 
 - **The TV view** redraws on the browser's `storage` event, so a second window of the same browser follows; other devices don't
   (`docs/wip/DRAFT_ROOM.md` is the design for that).
 - `node tools/test/draftday_check.js` (about 20 s) runs a whole draft on a phone.
+
+## Season in review (2026-12-23)
+`records?view=review`, the first tab of the Record Book (assets/js/pages-review.js; the old `#/awards` address goes there).
+It replaces the "Season review" card, which only showed one team from March on. The tab reads "The season so far" until the
+regular season is over, then "Season in review"; the Record Book opens on it by itself once then (`recYear` in the
+browser's storage), after that on the tab last used.
+- **A card is a list of rows** `{ id, title, sub, rows, note, links }`. `rows()` draws it on the page, `DP.review.picture()`
+  hands the same list to `DP.shareCard`, and `DP.chat.card` makes the text from it, so the three can't differ
+  (review_check compares them). Row kinds added to share.js for it, free for any other picture: `lead` (a big line with a
+  badge), `nums` (tiles), `item` (label, line, small print), `bars` (both ways from 0) and `path` (place week by week).
+  Words are strings or parts (`{ p: player }`, `{ t: team }`, `{ w: week, s: words }`): links on the page, plain in the picture.
+- **Order:** the year; one team's year (yours, or the champion's/leader's when no team is picked); final table and playoffs
+  when there are any (`E.poSeeds()`, `E.poWeeks()`, `E.champion()`); month by month; weeks to remember; moves; players;
+  schedule luck; totals. The first card needs no extra files; the rest wait for data/values.js and data/weeks/wNN.js and are
+  added one at a time from the top, so nothing on screen moves.
+- **Where the numbers come from:** results, all-play and schedule luck `E.history()`; the table after each week
+  `standingsAfter()` (The Weekly); the closest matchup = won by the fewest categories, then the smallest `DP.closeCalls` z;
+  the upset = the recorded odds of the last night before the lock (`DP.modelCalls`); players of the year = the MVP race
+  (`DP.mvpRace`), for a team over its own lineups; best pickup = value gained + 0.6 per week started (as in the League Feed);
+  the trade that moved most = the widest gap between the sides' change in dynasty value of what they received, players and
+  the players taken with used picks, from the first night on file on or after the deal (the history starts in late September,
+  so summer trades count from there; the card names the date). Months: a week belongs to the month its fourth day is in.
+- **A team's headline** is the first that fits: champion, finalist, 1st place, five or more wins in a row, up five places or
+  more, first in a category, three in a row, up three places, top three, a better record against the whole league than its
+  own, and otherwise its best week. Always a fact, never a dig at anyone.
+- The review reads the season that is loaded. When config/league.json moves to the next season it starts over
+  (docs/COMMISSIONER.md, new season checklist).
