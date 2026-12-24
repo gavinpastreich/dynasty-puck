@@ -1241,6 +1241,8 @@ ok(['magic', 'rounds', 'random', 'trophies', 'carriers'].every((k) => DP.WIDGETS
     ok(DP.lineNet([ev2[1]], ev2).length === 1 && DP.lineNet([ev2[1]], ev2)[0].up && DP.lineNet([ev2[1]], ev2)[0].from === 'F3', 'line moves: back from out to a higher line is a promotion from where he was'); }
   ok(B.every((x) => near(x.score, w.prod * x.prod + w.role * x.role + w.trend * x.trend + w.form * x.form + w.ice * x.ice, 1e-9) && Math.abs(x.ice) <= 1 && (x.io && x.io.dS !== null ? near(x.ice, Math.max(-1, Math.min(1, x.io.dS / 2)), 1e-9) : x.ice === 0) && Math.abs(x.prod) <= 2.5 && near(x.prod, Math.max(-2.5, Math.min(2.5, x.r.vs / 2)), 1e-9) && Math.abs(x.form) <= 1), 'breakout: signal = the weighted sum, clipped');
   ok(B.every((x, i) => !i || B[i - 1].score >= x.score), 'breakout: strongest first');
+  // what the table shows for the last 14 days is what Hot & Cold shows (the capped part of the signal read "+100%" for +174%)
+  ok(B.every((x) => { const f = DP.formOf(x.p), v = f && f.pct !== undefined ? f.pct : null; return x.pct === v && near(x.form, v === null ? 0 : Math.max(-1, Math.min(1, v)), 1e-9); }), 'breakout: the last 14 days as Hot & Cold has them, capped only in the signal');
   const BF = DP.breakoutData(DP.depthLog || null, { maxAge: 99, fa: true });
   ok(BF.length > 10 && BF.every((x) => !x.p.gm) && BF.some((x) => x.p.age > 26), `breakout signal for free agents of any age: ${BF.length}`);
 }
