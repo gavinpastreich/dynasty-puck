@@ -58,6 +58,16 @@
     var t = 'Back to the auction' + (v.paused ? ' (paused)' : turn ? ': your turn to nominate' : out ? ': outbid on ' + out : v.lots.length ? ' (' + v.lots.length + ' up)' : '');
     if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = ui.icon('gavel') + ' ' + esc(t); b.classList.toggle('primary', !v.paused && (turn || out > 0)); }
   }
+  // what the menu shows of the room (DP.MENU_WHEN in app.js): signed in or not, the commissioner's page, and the contract
+  // calls until they're closed. Nothing changes while the room is still loading
+  function menuNow() {
+    var c = AU.conn, v = AU.v, on = c && c.mode === 'server' && c.token && c.me, j = door.j;
+    if (c && !v && (c.mode === 'practice' ? AU.P : c.token)) return;
+    var s = { on: on && (on.t || on.c) ? 1 : 0, cm: v && AU.isCm() ? 1 : 0, calls: v ? ((v.calls || []).length && (v.status === 'setup' || v.calls.some(function (x) { return x.pick == null; })) ? 1 : 0) : j && j.setup && j.status !== 'setup' ? 0 : 1 };
+    if (JSON.stringify(s) === JSON.stringify(U.store.get('aur_menu', null))) return;
+    U.store.set('aur_menu', s); if (DP.menuDraw && DP._navCur) DP.menuDraw();
+  }
+  AU.on(menuNow);
   AU.on(backBtn); window.addEventListener('hashchange', function () { setTimeout(backBtn, 0); });
   AU.watching = function () { var m = AU.me(); return !!(AU.conn && AU.conn.mode === 'server' && AU.conn.token && !m.t && !m.c); };
   // a test: the computer led him, or won him, with a bid it made for this team before somebody signed in here
@@ -1306,7 +1316,7 @@
       // what every bid turns on, in one line that stays on screen: the most you can bid, the spots, the players you lead.
       // The rest (cap space by season, nominations) beside it on a wide screen, under My team on a phone
       var full = r.spotsLeft < 1, over0 = v.status === 'done', nWon = v.done.filter(function (d) { return d.by === me.t && !d.ret && !d.void; }).length;
-      h += '<div class="aur-me">' + chip(me.t, true) +
+      h += '<div class="aur-me">' + (c.mode === 'server' ? '<a class="aur-wide" href="#/auction-setup" title="Your sign-in: password, other devices, sign out">' + chip(me.t, true) + '</a>' : chip(me.t, true)) +
         (over0 ? '<span><span class="faint">Won</span> <b>' + nWon + '</b></span><span><span class="faint">Open spots</span> <b>' + Math.max(0, r.spotsLeft) + '</b></span><span class="aur-nar"><span class="faint">Left</span> <b>' + fm(r.money) + '</b></span>'
           : full ? '<span class="warn"><b>Roster full:</b> you can\'t bid</span>'
           : '<span title="On a player you don\'t lead now. On one you lead, or one with your hometown discount, it can be more: his own card says so."><span class="faint">Can bid up to</span> <b>' + fm(Math.max(0, cap)) + '</b></span><span><span class="faint"><span class="aur-wide">Open spots</span><span class="aur-nar">Spots</span></span> <b>' + r.spotsLeft + '</b></span>') +
@@ -1440,9 +1450,9 @@
         paint(U.qs('#aur-lots', el), lh);
         // the last sales
         var sold = v.done.filter(function (d) { return !d.ret && !d.void; }).slice(-8).reverse();
-        paint(U.qs('#aur-done', el), sold.length ? '<h2 class="aur-h">Just sold</h2><div class="card"><ul class="aur-sold">' + sold.map(function (d) {
+        paint(U.qs('#aur-done', el), (sold.length ? '<h2 class="aur-h">Just sold</h2><div class="card"><ul class="aur-sold">' + sold.map(function (d) {
           return '<li>' + badge(d.by) + '<b>' + esc(pn(d.pid)) + '</b> <span class="faint">' + esc(tname(d.by)) + '</span> <span class="num">' + fm(d.bid) + (d.htd ? ' → pays ' + fm(d.pay) : '') + ' · ' + years(d.term) + '</span></li>';
-        }).join('') + '</ul><a href="#/auction-results" class="small">Everybody sold so far</a></div>' : '');
+        }).join('') + '</ul><a href="#/auction-results" class="small">Everybody sold so far</a></div>' : '') + '<p class="aur-tv aur-noprint"><a class="btn sm ghost" href="#/auction-board">' + ui.icon('screen') + ' Board for a TV</a></p>');
         drawNom(S, v, me, now);
         var qb = U.qs('#aur-queue', el), qh = me ? queueHtml(S, v, me) : ''; paint(qb, qh); qb.hidden = !qh;
         drawMine(S, v, me);
@@ -1579,6 +1589,7 @@
               (pre.length > rm.spotsLeft ? ', and more players than your ' + rm.spotsLeft + ' open spots' : '') + (mOver ? '. A max only bids what you can afford when he\'s up, so the first ones put up take the money.' : '.') + '</p>';
           }
         }
+        if (AU.conn && AU.conn.mode === 'server') h += '<p class="small muted aur-acc">Signed in as ' + esc(tname(me)) + (AU.isCm() ? ', with the commissioner tools' : '') + '. <a href="#/auction-setup">Password, other devices or sign out</a></p>';   // (that page is out of the menu once you're in)
         paint(box, h);
       }
       function drawFeed(v) {
@@ -3247,7 +3258,7 @@
       function check(u) {
         u = cleanUrl(u); if (!u) { U.toast('Type the server address'); return; }
         url0 = u; U.store.set('aur_url', u); asking++;
-        api('GET', '/api/hello', undefined, u, null).then(function (j) { asking--; hello = j.ok && j.server === 'dynasty-puck-auction' ? j : { ok: false, err: j.ok ? 'That address answers, but it isn\'t an auction server' : j.err }; drawSignIn(); notYet();
+        api('GET', '/api/hello', undefined, u, null).then(function (j) { asking--; hello = j.ok && j.server === 'dynasty-puck-auction' ? j : { ok: false, err: j.ok ? 'That address answers, but it isn\'t an auction server' : j.err }; if (hello.ok) { door = { url: u, at: Date.now(), j: hello }; menuNow(); } drawSignIn(); notYet();
           // ready to type on a computer; on a phone the keyboard would cover the form before anyone has read it
           var t = U.qs('#aur-lt', el), p = U.qs('#aur-lp', el); if (p && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) (t.value ? p : t).focus(); });
       }
@@ -3269,7 +3280,7 @@
         if (AU.conn && AU.conn.mode === 'server' && AU.conn.token && (mw.t || mw.c)) ui.ask('Open another auction server, view only?\n' + cleanUrl(url0) + '\n\nIt signs this device out of ' + AU.conn.url + (mw.t ? ' (' + tname(mw.t) + ')' : '') + '.', 'Open it', { careful: true, no: 'Stay signed in' }).then(function (y) { if (y) watch(); else if (el.isConnected) location.hash = '#/auction-room'; });
         else watch();
       } else if (url0 && (!(AU.conn && AU.conn.token) || AU.watching() || (hsh.q.server && AU.conn.url !== url0))) check(url0);
-      else if (!url0 && !(AU.conn && AU.conn.token) && /^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) api('GET', '/api/hello', undefined, location.origin, null).then(function (j) { if (j.ok && j.server === 'dynasty-puck-auction' && !url0) { url0 = location.origin; hello = j; drawSignIn(); notYet(); var su = U.qs('#aur-surl', el); if (su && !su.value) su.value = url0; } });
+      else if (!url0 && !(AU.conn && AU.conn.token) && /^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname)) api('GET', '/api/hello', undefined, location.origin, null).then(function (j) { if (j.ok && j.server === 'dynasty-puck-auction' && !url0) { url0 = location.origin; hello = j; door = { url: url0, at: Date.now(), j: j }; menuNow(); drawSignIn(); notYet(); var su = U.qs('#aur-surl', el); if (su && !su.value) su.value = url0; } });
       opened = true;
       if (hsh.q.practice) setTimeout(function () { var pr = U.qs('#aur-pr0', el); if (pr && el.isConnected) pr.scrollIntoView({ block: 'start' }); }, 60);
       el.addEventListener('change', function (e) { if (e.target.id === 'aur-lshow') U.qs('#aur-lp', el).type = e.target.checked ? 'text' : 'password'; });
