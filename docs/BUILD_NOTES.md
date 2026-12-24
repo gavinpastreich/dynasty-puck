@@ -4597,32 +4597,39 @@ setting. A single week's odds (`E.simWeek`, `DP.weekSim`) have never used it and
 ## How many taps a job takes (2026-12-23, staging)
 Sixteen jobs of a normal week, done by a script on a 390 px phone with the published version, from the Dashboard with a team picked: seven for a
 contender (C), six for a rebuilding team (R), three for somebody who looks in once a week (W). A screen is what fits between the header and the
-bottom bar. Jobs not marked "same" are the ones that were changed.
+bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after" was counted on the 24th, on top of the shorter pages of that night.
 
 | Job | Taps, before → after | Screens scrolled, before → after | |
 |---|---|---|---|
-| C: my score, and what is still open this week | 1 → 1 | 1.4 → 0.5 | |
-| C: next week's lineup from the suggestion, on to Fantrax | 1 → 1 | 0.9 → 0.6 | |
-| C: two free agents beside the player I'd drop | 17 → 10 | 1.2 → 0.2 | |
-| C: best pickup for next week, and who makes room | 1 → 1 | 1.6 → 1.6 | same |
+| C: my score, and what is still open this week | 1 → 1 | 1.4 → 0.3 | |
+| C: next week's lineup from the suggestion, on to Fantrax | 1 → 1 | 0.9 → 0.1 | |
+| C: two free agents beside the player I'd drop | 17 → 10 | 1.2 → 0 | |
+| C: best pickup for next week, and who makes room | 1 → 1 | 1.6 → 0.8 | |
 | C: is this offer from the chat good for me? | 2 → 2 (23 letters typed) | 0 → 0 | same |
 | C: a trade with the team I dealt with last time | 7 → 5 | 0 → 0 | |
-| C: next week's opponent, category by category | 1 → 1 | 1.2 → 0.5 | |
+| C: next week's opponent, category by category | 1 → 1 | 1.2 → 0.4 | |
 | R: how my prospects did last week | 4 → 2 | 0 → 0 | |
 | R: what a player costs over the next seasons | 3 → 3 (5 letters typed) | 2.6 → 0 | |
 | R: who would trade for my veteran | 4 → 4 | 1.2 → 0.7 | |
 | R: who on my team is hot or cold | 3 → 3 | 1.9 → 0.2 | |
 | R: follow a player, and look at the list | 4 → 4 (5 letters typed) | 0 → 0 | same |
 | R: my watchlist, a week later | 3 → 3 | 0 → 0 | same |
-| W: what changed since I last looked | 0 → 0 | 2.0 → 1.2 | |
-| W: last week, my result | 1 → 1 | 0.9 → 0.9 | same |
+| W: what changed since I last looked | 0 → 0 | 2.0 → 1.1 | |
+| W: last week, my result | 1 → 1 | 0.9 → 0.8 | the shorter pages |
 | W: who is hurt on my team, and until when | 3 → 3 | 0 → 0; sideways twice → once | |
 
+- Counted in between, before the shorter pages: 0.5 for the score, 0.6 for the lineup, 0.2 for the two free agents, 0.5 for the opponent and 1.2 for
+  what changed. The rest of those five is the shorter pages' doing; no card that starts closed on a phone costs one of these jobs a tap.
 - The two versions were not walked by the identical script: where a new way was made (the message after "+ Compare", the salary in the quick view,
   "vs <team>" on the Dashboard), the "after" run takes it. Somebody who goes the old way still needs what they needed before.
 - "Two free agents beside the player I'd drop" is 10 taps when the player is one of the four suggested; anybody else has to be typed or starred first.
 - Waiting was measured too, and says nothing: the same job on the same version took from 1.1 to 1.5 s or from 1.7 to 4.9 s, depending on what else
-  the machine was doing. No page was made faster here.
+  the machine was doing.
+- **Free Agents has no list before it has an order** (pages-players.js). The table was drawn before the fits were worked out, in the order the data
+  file has them, and drawn again: 1.4 to 5 s on a slowed phone with the wrong five names on top, and a tap in that moment was lost. The rows are out
+  of sight (`.fa-wait`) until the fits are in, somebody searches, filters or sorts, or 8 s have passed. `DP._faFits` keeps the fits for a
+  team, the data (`E.version`), the next lock and the categories given up. How it was found: the script's own tap missed, twice; a longer wait
+  for the tap didn't help, because the name it was going to press had been replaced.
 - **Kept, and how to get back.** `tradeWith` (the team of the last deal in the Trade Machine; Clear forgets it) and `radarShow` (whose prospects on the
   Radar's Stock watch and News; "All prospects" is a choice like the others). An address that names a team or a group wins over both. They are in
   `DP.SETUP`, so they travel with a setup and go with "Back to normal". On staging "forget" stores the normal value: a deleted key would fall back to
