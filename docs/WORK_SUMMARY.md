@@ -1,11 +1,11 @@
 # Work summary: Dynasty Puck HQ
 
-**Period:** Sep 26 – Dec 24, 2026. **Last updated:** Dec 24, 2026, 06:58 UTC. **Commits:** 472 on the live site and 1612 more only on
+**Period:** Sep 26 – Dec 24, 2026. **Last updated:** Dec 24, 2026, 07:15 UTC. **Commits:** 472 on the live site and 1642 more only on
 staging, listed by date at the end.
 
 ## Morning report: Thursday, December 24
 
-*Last updated at 12:58 AM Central. The run is still going, and this page is updated as work finishes.*
+*Last updated at 1:15 AM Central. The run is still going, and this page is updated as work finishes.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
 prospects did the day before, every morning from December 27 to January 6. It's tested and ready, and I'd say yes: answer "Yes to the World Juniors card". Without an answer
@@ -2404,7 +2404,7 @@ Live site (`main`), 9:
 - Morning report and plan, December 24, midnight Central
 - Live scoreboard: an NHL report that comes back empty mid-week is asked for again, and the last complete numbers stay
 
-Staging only, 408:
+Staging only, 438:
 
 - iPhones on iOS 15: the week picker no longer makes the Live page scroll sideways
 - Commissioner page: cards as tall as what's in them, and the sale form beside the players up
@@ -2814,3 +2814,33 @@ Staging only, 408:
 - Ice time: underused scorers are a record, the points don't usually follow
 - Soak check: a room's work is counted, not timed by the clock
 - Notes: the auction room on a slow phone; a pointer that led nowhere
+- The commissioner's PDF: what a tester with only the PDF asked (if it breaks, what a skipped question means, dates), and fifteen minutes, not ten
+- Live scoreboard: a Fantrax answer about the bench that can't be read leaves the bench out, and doesn't stop the scores
+- Auction: a leader whose limit a trade put below his bid is told his max can't go higher
+- The commissioner's PDF is built by a team's code: the list of teams now shows each one's limit
+- Auction pages: who is level is named, and five sentences say what their number is
+- The commissioner's PDF, second edition: if the room breaks, what a skipped question means, mistyped bids, dates to settle, fifteen minutes
+- The preview's playoff odds are the preview's own
+- Going live: one sentence for the yes, and a refused push scores the histories again
+- The yes: the same sentence everywhere, and what the preview can't show
+- Work summary: 23 auction questions, two pages left to drop, a menu of eight parts
+- Playoffs: one chance for a matchup in the bracket and in the table under it; between rounds the Dashboard names the next one
+- Tiles: every number stands on the page and the spot it opens, and a check that reads them all
+- Season check: how many trades Make room finds is the night's doing
+- Round-trip check: a quick machine told to slow down isn't a fault; plan and report
+- Trade Deadline: a bubble team nearly sure of the playoffs isn't told to pick a lane
+- Settings: the red number of My team no longer lands at the top of the page
+- Preview: odds before and after a trade come from the same simulation
+- Going live: the check for old histories has its test, and needs no node
+- Elo & Luck's old address says where the Elo ratings went too
+- Lineup check: the cap before the moves and the cap after them are told apart
+- The preview shows its own season odds and histories, worked out at each deploy with its own formulas
+- Trade Finder: a goalie "to win more this season" is one who helps this season
+- Histories scored with today's formulas; the models' page as a PDF again; the World Juniors card as a patch for the live site; plan and report
+- The tab over Contracts & Cap has the page's name
+- Take back the preview's exception for the saved season simulation
+- Search box on a phone: its word is whole again ("Searc", "Jump to.")
+- The guide says where to send a screenshot, like the message for the chat; log entry
+- One category: its two tables fit beside each other on a laptop
+- Dashboard: this week's score stands right under the title; the first-page check waits until the odds are in
+- Dashboard: a day-to-day player to start is named as one who has to be back
