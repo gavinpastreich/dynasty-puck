@@ -169,7 +169,8 @@
         if (i >= ns.length) return;
         var n = ns[i++];
         DP.loadDays(n, function (D) {
-          var todo = D ? boxes.filter(function (b) { return +b.dataset.wf.split('|')[0] === n; }) : [], j = 0;
+          var mine = boxes.filter(function (b) { return +(b.dataset.wf || '').split('|')[0] === n; }), todo = D ? mine : [], j = 0;
+          if (!D) mine.forEach(function (b) { b.removeAttribute('data-wf'); });   // (no line for that week: its place goes)
           (function one() {
             if (j >= todo.length) { setTimeout(next, 0); return; }
             var b = todo[j++];
@@ -181,7 +182,7 @@
                 b.innerHTML = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><line x1="0" x2="' + w + '" y1="' + h / 2 + '" y2="' + h / 2 + '" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 2"/><polyline points="' +
                   F.pts.map(function (p, i) { return (1 + i / k * (w - 2)).toFixed(1) + ',' + (1 + (1 - p.win - p.tie / 2) * (h - 2)).toFixed(1); }).join(' ') + '" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
                 b.title = 'Win chance after each day';
-              }
+              } else b.removeAttribute('data-wf');
               one();
             }, function () { return document.body.contains(b); });
           })();

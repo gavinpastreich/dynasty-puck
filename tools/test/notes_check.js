@@ -46,9 +46,12 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok((await store())[K2].g === 'keep' && !(await page.$$eval('#ds-out .deal', (d) => d.flatMap((x) => [...x.querySelectorAll('.deal-s > div:nth-child(2) a.plink')].map((a) => a.dataset.pid)))).includes(K2), '... a player marked there gets the same tag, and the deals change');
   await go('finder?mode=get&p=' + encodeURIComponent(target)); await page.waitForSelector('#f-out table, #f-out .muted + .muted');
   const pk1 = await ids('#f-out'); ok(!pk1.includes(K1) && !pk1.includes(K2) && /2 untouchables left out/.test(await page.innerText('#f-out')), 'the Finder builds no package with an untouchable, and says so (' + pk0.length + ' of my players before, ' + pk1.length + ' now)');
-  const x = await page.evaluate((id) => { const E = DP.E, L = DP.lenses({}, true).model, v = E.dvWith(E.byId[id], L); return E.rosters.BHHC.map((p) => [p.id, Math.abs(E.dvWith(p, L) - v)]).sort((a, b) => a[1] - b[1])[0][0]; }, N1);
-  await go('finder?mode=give&p=' + encodeURIComponent(x)); await page.waitForSelector('#f-t table');
-  ok(!(await ids('#f-t')).includes(N1) && /left out, by your own tags/.test(await page.innerText('#f-out')), '"Who could I get" leaves out a player you aren\'t interested in');
+  // (a player of mine and the one elsewhere closest to him in value: N1 may be the smaller half of a deal, worth nobody of mine)
+  const [x, y] = await page.evaluate(() => { const E = DP.E, L = DP.lenses({}, true).model, v = (p) => E.dvWith(p, L), x = E.rosters.BHHC.slice().sort((a, b) => v(b) - v(a))[5]; return [x.id, E.P.filter((p) => p.gm && p.gm !== 'BHHC' && !DP.notes.off(p)).sort((a, b) => Math.abs(v(a) - v(x)) - Math.abs(v(b) - v(x)))[0].id]; });
+  const give = async () => { await go('finder?mode=give&p=' + encodeURIComponent(x)); await page.waitForSelector('#f-t table'); };
+  await give(); const there = !/left out, by your own tags/.test(await page.innerText('#f-out')); await T(y, 'no'); await go('home'); await give();
+  ok(there && !(await ids('#f-t')).includes(y) && /left out, by your own tags/.test(await page.innerText('#f-out')), '"Who could I get" leaves out a player you aren\'t interested in');
+  await T(y, null);
   await T(N1, 'want'); await page.waitForTimeout(300);
   ok(await page.evaluate(() => !/left out/.test(document.querySelector('#f-out').innerText)), '... and redraws when the tag changes');
   await go('finder?mode=get'); ok(await page.evaluate((id) => document.querySelector('#f-p option').value === id && /· target$/.test(document.querySelector('#f-p option').textContent), N1), 'a target comes first in the list');

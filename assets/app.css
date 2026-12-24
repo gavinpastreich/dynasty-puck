@@ -880,6 +880,7 @@ table.t th { font-size: var(--fs-xs); }
 .recind .rk { width: 150px; flex: none; color: var(--muted); font-size: var(--fs-sm); padding-top: 1px; }
 .recind .who { flex: 1; min-width: 0; }
 @media (min-width: 1000px) { .recind { columns: 2; column-gap: 40px; } .recind li { break-inside: avoid; } }
+.wait-tall { min-height: 70vh; }   /* a long card's place while it is worked out: the next card stays off the screen instead of jumping */
 #rb-ind:has(> p) { min-height: 560px; } #rb-mvp:has(> p) { min-height: 580px; }
 @media (max-width: 600px) { .recind li { display: block; } .recind .rk { display: block; width: auto; margin-bottom: 2px; font-weight: 700; color: var(--ink2); } }
 
@@ -965,7 +966,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .yw-flow { display: flex; align-items: center; gap: 8px; margin-top: 6px; } a.yw-flow { min-height: 40px; color: var(--link); }
 .yw-flow:empty { display: none; }
 .wkflow { display: inline-flex; margin-left: 4px; opacity: .85; }
-.wkflow:empty { display: none; }
+.wkflow:empty { display: none; } .wkflow[data-wf]:empty { display: inline-block; width: 54px; height: 16px; }   /* the line's place until it is worked out */
 .pc-next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
 .pc-opp { margin-top: 6px; }
 .pc-g { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 1px 7px; background: var(--card2); white-space: nowrap; }

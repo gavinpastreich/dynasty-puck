@@ -3,8 +3,12 @@
 //   onAsk(page, (d) => { said.push(d.message()); d.accept(); });        // d.type(), d.message(), d.defaultValue(), d.accept(text), d.dismiss()
 // The buttons are really clicked, a moment later, since the site ignores the second tap of a double tap. Call it before the page
 // is opened; the browser's own pop-ups go to the same function.
+// And it keeps the league's own live roster feed out: a real trade made since the nightly data (December 24, 2026: six players) put other
+// players on the page than in the auction the check had set up. (The feed has its own check, live_fx_check.js.)
 'use strict';
+const quiet = new WeakSet();
 module.exports = function (pg, fn) {
+  const c = pg.context(); if (!quiet.has(c)) { quiet.add(c); c.route(/\/live-data\//, (r) => r.abort()).catch(() => {}); }
   pg.on('dialog', fn);
   pg.exposeFunction('__ask', (q) => new Promise((done) => fn({
     type: () => q.def === null ? 'confirm' : 'prompt', message: () => q.text, defaultValue: () => q.def || '',
