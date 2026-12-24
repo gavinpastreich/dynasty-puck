@@ -34,7 +34,7 @@
     // ---- the lineup for the next lock. More than four days before it, a better lineup is worth knowing but nothing to hurry for:
     // no color, and it isn't counted on the menu (right after Monday's lock every team had an orange line about next week)
     var early = wi !== null && E.lockTime(wi) - now > 4 * DAY, soon = function (lvl) { return early ? '' : lvl; };
-    if (wi !== null) {
+    if (wi !== null && !(early && DP.early(0))) {   // (before the auction "7 starting spots are empty" is what the auction is for)
       if (!chk) add(20, 'nolineup', 'bad', 'lock', 'No starters are set in Fantrax for ' + wk + ' yet.', hub('week'), 'tj-slots');
       else {
         // starting, but not expected to play that week: on the injury list, no NHL games, or no NHL projection

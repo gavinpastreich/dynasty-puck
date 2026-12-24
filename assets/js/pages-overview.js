@@ -185,14 +185,15 @@
     });
     var st = {}; E.expStandings.forEach(function (r) { st[r.t] = r; });
     E.teams.forEach(function (t) { out[t].exp = st[t]; });
-    // power score: 55% this season (expected cat win%), 35% dynasty value, 10% prospect pool (z-scores)
+    // power score: 55% this season (expected cat win%), 35% dynasty value, 10% prospect pool (z-scores); this season
+    // doesn't count while its auction is to come (DP.early)
     var z = function (k) {
       var vals = E.teams.map(function (t) { return k === 'pct' ? out[t].exp.pct : out[t][k]; });
       var m = E.sum(vals) / vals.length, sd = Math.sqrt(E.sum(vals.map(function (v) { return (v - m) * (v - m); })) / vals.length) || 1;
       E.teams.forEach(function (t, i) { out[t]['z_' + k] = (vals[i] - m) / sd; });
     };
-    ['pct', 'dv', 'pros'].forEach(z);
-    E.teams.forEach(function (t) { var o = out[t]; o.power = 0.55 * o.z_pct + 0.35 * o.z_dv + 0.10 * o.z_pros; });
+    ['pct', 'dv', 'pros'].forEach(z); var now = !DP.early(0);
+    E.teams.forEach(function (t) { var o = out[t]; o.power = (now ? 0.55 * o.z_pct : 0) + 0.35 * o.z_dv + 0.10 * o.z_pros; });
     var order = E.teams.slice().sort(function (a, b) { return out[b].power - out[a].power; });
     order.forEach(function (t, i) { out[t].prank = i + 1; });
     var pOrder = E.teams.slice().sort(function (a, b) { return out[b].pros - out[a].pros; });
@@ -200,6 +201,9 @@
     DP._ts = { v: E.version, d: out, order: order };
     return out;
   };
+
+  // what the dynasty power rank adds up
+  DP.powerOf = function () { return (DP.early(0) ? '' : 'now + ') + 'dynasty + prospects'; };
 
   function nextMatch(team) { // the matchup your lineup changes apply to now (next lock)
     var E = DP.E, lw = E.lockWeek(); if (lw === null) return null;
@@ -397,7 +401,7 @@
             var off = !tnt.length && DP.idleDays && DP.idleDays(E.nowWeek()).indexOf(tday) >= 0 ? DP.idleText(E.nowWeek()) : '';   // the holiday break: "none of your skaters has a game" read as bad news
             if (di >= 0 && !tdone) todo.push(['', '🌙', off ? off : 'Today: ' + (st ? st + ' of your ' + stw + (st === 1 ? ' has' : ' have') + ' a game' : 'none of your ' + stw + ' has a game'), U.hash('calendar', null, { w: E.nowWeek() + 1 })]);   // this week (the calendar alone opens on the week being planned)
           }
-          if (DP.pickupData && wiL !== null && E.opponent(me, wiL)) { // the best free-agent add for the next lock, when it really helps
+          if (DP.pickupData && wiL !== null && E.opponent(me, wiL) && !DP.early(0)) {   // (not before the auction: it fills the lineup first) // the best free-agent add for the next lock, when it really helps
             var pk = DP.pickupData(me, wiL, 40), top = pk && pk.good[0];
             if (top && top.gain >= 0.15) todo.push(['', '📥', 'Best pickup for ' + (E.weeks[wiL].po ? 'the playoffs' : 'week ' + E.weeks[wiL].n) + ': ' + esc(top.p.n) + ' (' + top.g + ' games, ' + U.sgn(top.gain, 1) + ' expected cats vs ' + esc(U.teamName(pk.opp)) + (pk.punt.length ? ', without ' + DP.mycats.names(pk.punt) : '') + ')' + (top.R.over > 1 ? '. ' + top.R.over + ' players would have to go' + (top.R.up.length ? ': that lineup also calls up ' + esc(top.R.up.map(function (p) { return p.n; }).join(' and ')) : '') : '') + (top.room < 0 ? '. ' + U.m(-top.room) + ' over the cap after it' : ''), '#/pickup']);
           }
@@ -407,16 +411,16 @@
           if (dlDays !== null && dlDays <= 75 && !(needs && dlDays <= 14)) todo.push([dlDays <= 14 ? 'warn' : '', '⏳', (dlDays === 0 ? 'Trade deadline today' : 'Trade deadline in ' + dlDays + ' day' + (dlDays === 1 ? '' : 's')) + ' (' + esc(E.deadlineText()) + ')', '#/finder']);
           C.week = '<div class="hero yw" style="' + U.heroTc(me) + '"><div class="yw-id">' + U.teamBadge(me, 'xl') + '<div class="hero-tx"><h2>' + esc(U.teamName(me)) + '</h2>' +
             (arec ? '<p class="sub"><b class="num">' + arec.W + '-' + arec.L + '-' + arec.T + '</b> · ' + U.ord(aRank) + ' of ' + E.teams.length + (DP.withWeekText(me) ? ' · ' + DP.withWeekText(me) : '') + '</p>' : '') +
-            '<p class="sub">' + (PS && (PS.out || PS.champ) ? esc(PS.text.charAt(0).toUpperCase() + PS.text.slice(1)) : wiL !== null ? ui.icon('lock') + ' ' + U.wk(E.weeks[wiL], 'sh') + ' ' + esc(DP.lockText(wiL)) + (opp ? ' · <a href="#/matchup">vs ' + esc(U.teamName(opp)) + '</a>' + (pr !== null ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
+            '<p class="sub">' + (PS && (PS.out || PS.champ) ? esc(PS.text.charAt(0).toUpperCase() + PS.text.slice(1)) : wiL !== null ? ui.icon('lock') + ' ' + U.wk(E.weeks[wiL], 'sh') + ' ' + esc(DP.lockText(wiL)) + (opp ? ' · <a href="#/matchup">vs ' + esc(U.teamName(opp)) + '</a>' + (pr !== null && !DP.early(0) ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
             live + (todo.length ? '<ul class="yw-todo">' : '<ul class="yw-todo" hidden>') + todo.map(function (x) { return '<li class="' + x[0] + '"><a href="' + x[3] + '"><span class="ic" aria-hidden="true">' + ui.em(x[1]) + '</span><span>' + x[2] + '</span></a></li>'; }).join('') + '</ul>' +
             '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a>' + (done ? '<a href="#/playoffs">Playoff bracket</a><a href="#/records?view=review">The season in review</a><a href="#/offseason">Offseason Planner</a>' : '<a href="#/matchup">' + (!E.weekGames(DP.lockWeekNo()).length ? 'Your matchup' : DP.lockWeekNo() === 1 ? 'Week 1\'s matchup' : 'Next week\'s matchup') + '</a>') + (PS && !done ? '<a href="#/playoffs">Playoff bracket</a>' : '') + (E.history().n ? '<a href="#/weekly">Last week\'s recap</a>' : '') + '<a href="#/fa">Best FA fits</a>' + (E.tradesClosed() ? '' : '<a href="#/finder">Trade ideas</a><a href="#/luck">Buy low / sell high</a>') + '<a href="#/alerts">Alerts</a></p></div>';
         }
         if (on('tiles')) C.tiles = '<div class="stats stats6">' +
-          DP.statTile('Dynasty power', '#' + s.prank, 'now + dynasty + prospects') +
+          DP.statTile('Dynasty power', '#' + s.prank, DP.powerOf()) + (DP.early(0) ? DP.earlyTile(me) :
           DP.statTile(PS ? 'Final standing' : 'Projected finish', U.ord(PS ? aRank : s.exp.rank), U.wlt(PS && arec ? arec : s.exp) + ' cats') +
           (PS && (PS.out || PS.champ) ? DP.statTile('Playoffs', PS.short, PS.made ? U.ord(PS.seed) + ' seed' + (PS.by ? ' · lost to ' + U.teamName(PS.by) : '') : U.rule('po') + ' made it')
             : PS ? '<div class="stat"><div class="l">Title odds</div><div class="v" data-sim="champ" data-t="' + esc(me) + '">…</div><div class="d">' + U.ord(PS.seed) + ' seed' + (DP.liveRound() ? ' · with the score so far' : '') + '</div></div>'
-            : '<div class="stat"><div class="l">Playoff odds</div><div class="v" data-sim="po" data-t="' + esc(me) + '">…</div><div class="d">' + U.rule('po') + ' make it</div></div>') +
+            : '<div class="stat"><div class="l">Playoff odds</div><div class="v" data-sim="po" data-t="' + esc(me) + '">…</div><div class="d">' + U.rule('po') + ' make it</div></div>')) +
           ((DP.capNextTile ? DP.capNextTile(me) : '') || DP.statTile('Cap space', U.m(s.space), U.m(s.pay) + ' of ' + U.m(s.cap[0].cap, s.cap[0].adj ? 1 : 0) + (s.cap[0].adj ? ' (' + U.sm(s.cap[0].adj, 1) + ' traded)' : '') + (s.ir ? ' · IR relief ' + U.m(s.ir) : '') + DP.deadNote(s.t))) +
           DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons') +
           DP.statTile('Prospect pool', s.prosGrade, '#' + s.prosRank + ' of ' + E.teams.length + ' · ' + s.nMnr + ' MNR') + '</div>';

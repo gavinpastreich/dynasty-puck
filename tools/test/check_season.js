@@ -1870,6 +1870,35 @@ if (E.actual() && !E.actual().odd) {
   ok(!bad.length, 'no page writes playoff, title or win chances with U.pct (use DP.poPct, U.odds) ' + bad.join('; '));
 }
 
+// ---- a season whose auction is still to come has no odds, projected standings or power ranking (E.auctionDue, DP.early): only
+// before its first lock and in the summer before it, only while most starting places are empty, and never in a season under way
+{
+  const now0 = DP.nowOverride, R0 = E.rosters, ver0 = E.version, L = E.RULES.lineup, one = L.F + L.D + L.G, T = E.teams, H = 36e5;
+  const slot = (p) => p.G ? 'G' : p.D ? 'D' : 'F', signed = (t, y) => E.rosters[t].filter((p) => p.ct !== 'MNR' && typeof p.cy[y] === 'number'), places = (t, y) => E.sum(['F', 'D', 'G'].map((s) => Math.min(L[s], signed(t, y).filter((p) => slot(p) === s).length)));
+  const set = (at, R) => { DP.nowOverride = new Date(at).toISOString(); E.rosters = R; E.version++; E._cont = E._bsim = null; };
+  // a made-up league: the whole lineup signed for this season and the next (full), or its first eight places (few)
+  const mk = (n) => Object.fromEntries(T.map((t) => { let k = 0; const c = { F: 0, D: 0, G: 0 }; return [t, R0[t].map((p) => { const s = slot(p), on = p.ct !== 'MNR' && c[s] < L[s] && k < n; if (on) { c[s]++; k++; } return Object.assign({}, p, { cy: on ? p.cy.map(() => 1) : p.cy.map(() => null) }); })]; }));
+  const full = mk(99), few = mk(8), lock1 = E.lockTime(0).getTime(), over = E.seasonEnd().getTime() + 12 * H, mid = lock1 + 30 * 24 * H;
+  try {
+    ok(E.openFrom() === 0 || (DP.early(0) === null && DP.earlyText(0) === '' && DP.earlyHtml(0) === '' && DP.earlyNote('x') === ''), 'before the auction: nothing of it with a season under way');
+    ok(E.seasonOver() || DP.early(1) === null, 'before the auction: next season\'s status stays until this one is over');
+    set(mid, few); ok(E.openFrom() > 0 && DP.early(0) === null && DP.poPct(.5) === '50%', 'before the auction: short rosters mid-season change nothing');
+    set(lock1 - 24 * H, full); const F = T.map((t) => places(t, 0)); ok(E.sum(F) < E.AUCTION_FULL * one * T.length || (DP.early(0) === null && DP.poPct(.5) === '50%'), 'before week 1 with the lineups signed: the odds are there');
+    set(lock1 - 24 * H, few); const D = DP.early(0);
+    ok(D && D.need === one * T.length && T.every((t) => D.by[t] === places(t, 0) && D.by[t] <= 8) && D.have === E.sum(T.map((t) => D.by[t])), 'before the auction: the starting places filled, counted by hand' + (D ? ' (' + D.have + ' of ' + D.need + ')' : ''));
+    ok(DP.poPct(.5) === '–' && /still to come/.test(DP.earlyText(0, T[0])) && DP.earlyText(0, T[0]).includes(DP.U.teamName(T[0]) + ': ' + D.by[T[0]] + ' of ' + one) && !/NaN|undefined/.test(DP.earlyText(0) + DP.earlyHtml(0, T[0]) + DP.earlyNote('matchup') + DP.earlyTile(T[0])), 'before the auction: no chances, and one sentence that says why');
+    ok(T.every((t) => DP.tierBadge(t).includes(D.by[t] + ' of ' + one + ' signed') && DP.strategy(t).key === 'early' && !/\d%/.test(DP.tierBadge(t) + DP.strategy(t).text)), 'before the auction: no team is a contender or a seller yet');
+    const pk = (DP.league.picks || []).filter((p) => p.year === E.Y0 + 1 && p.round === 1); ok(pk.every((p) => Math.abs(E.pickValue(p) - E.pickValue(pk[0])) < 1e-9 && E.pickOverall(p) === E.pickOverall(pk[0])), 'before the auction: every first-round pick counts as a middle one');
+    ok(DP.gridData(true).rows.every((r) => r.cells.every((c) => c.p === undefined)), 'before the auction: the Season Grid has no win chances');
+    set(over, few); const N = DP.early(1); ok(DP.early(0) === null && N && N.y === 1 && T.every((t) => N.by[t] === places(t, 1)) && DP.earlyText(1).includes(DP.sy(1)) && T.every((t) => DP.strategy(t).key === 'early'), 'the summer: next season has no status yet');
+    set(over, full); ok(T.some((t) => places(t, 1) < one) || (DP.early(1) === null && T.every((t) => DP.strategy(t).key !== 'early')), 'the summer with the lineups signed: the statuses are back');
+  } finally { DP.nowOverride = now0; E.rosters = R0; E.version = ver0; E._due = E._cont = E._bsim = E._slots = null; }
+  // a page with this season's chances knows about it
+  const RE = /DP\.getSim|E\.baseSim|expStandings|DP\.bestOdds|\.exp\.(?:pct|rank)/, okBy = { 'pages-rankings.js': 'only after week 1', 'pages-scenarios.js': 'the Playoff Race leaves its card out', 'pages-scout.js': 'on the Weekly Matchup', 'pages-season.js': 'read by pages that know', 'app.js': 'not shown', 'live.js': 'only works them out' };
+  const miss = fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /\.js$/.test(f) && !/^(engine|fx-)/.test(f) && !okBy[f]).filter((f) => { const s = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8'); return RE.test(s) && !/DP\.early/.test(s); });
+  ok(!miss.length, 'every page with a season\'s odds leaves them out before its auction (DP.early) ' + miss.join(', '));
+}
+
 // ---- the standings with the week that isn't in them yet (DP.withWeek): official record + the matchup's score, and nothing once it's in
 {
   const act = E.actual(), sc0 = DP.league.score, wk = act && !act.odd ? act.done + 1 : 0;

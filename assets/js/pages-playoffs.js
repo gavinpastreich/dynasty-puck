@@ -37,6 +37,7 @@
     title: 'Playoff Picture',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, act = E.actual(), M = DP.playoffMath(), divs = (DP.league.fantrax || {}).divisions || {};
+      if (DP.early(0)) { el.innerHTML = '<div class="page-head"><h1>' + ui.icon('playoffs') + 'Playoff Picture</h1><p class="sub">The bracket and every team\'s odds round by round.</p></div>' + DP.earlyHtml(0, me); return; }
       var PO = DP.meta.playoffs || {}, wks = (PO.weeks || [25, 26, 27]).map(function (n) { return n - 1; });
       // once the regular season is in the standings the bracket is real: its seeds, then its results (null before that)
       var real = E.poSeeds(), champT = E.champion(), pastPo = E.poWeeks(), leftPo = wks.filter(function (wi) { return !pastPo[wi]; });

@@ -137,6 +137,7 @@
     render: function (el, hsh) {
       var E = DP.E, me = (hsh && hsh.q && E.rosters[hsh.q.team] ? hsh.q.team : null) || DP.state.team, L = DP.raceLine(), act = E.actual(), wk = act && !act.odd ? act.done + 1 : null;
       var h = '<div class="page-head"><h1>' + ui.icon('race') + 'Playoff Race</h1><p class="sub">This week in the race: where the line is, which other results help you, and who can be settled. The bracket and the odds round by round are on the <a href="#/playoffs">Playoff Picture</a>.</p></div>';
+      if (DP.early(0)) { el.innerHTML = h + DP.earlyHtml(0, me); return; }
       var wif = DP.whatIfCard && DP.scenarioWeeks().length ? '<div class="u-mt card" id="rc-whatif"' + (hsh && hsh.q && hsh.q.f ? '' : ' data-fold="Pick winners and see every team\'s playoff and title odds"') + '>' + DP.whatIfHead() + '</div>' : '';
       var whatIf = function () { var c = U.qs('#rc-whatif', el); if (c) DP.whatIfCard(c, hsh && hsh.q && hsh.q.f); };
       if (!L || wk > E.REG_WEEKS) { el.innerHTML = h + '<div class="card"><p>' + (L ? 'The regular season is over: the <a href="#/playoffs">Playoff Picture</a> has the bracket.' : 'The race starts with the first week\'s results.') + '</p></div>' + (L ? '' : wif); if (!L) whatIf(); return; }

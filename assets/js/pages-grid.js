@@ -55,7 +55,7 @@
           var od = ready ? DP.liveNow(m[1], m[2]) : DP.liveOdds(m[1], m[2]), ls = od ? E.liveScore(od) : null;   // ready: the score at once, its odds when simulated
           if (ls) { var mine = t === m[1]; cell.live = { W: mine ? ls[0] : ls[1], L: mine ? ls[1] : ls[0], p: od.final || od.win === undefined ? null : (mine ? od.win : od.loss) }; if (!od.final && od.win === undefined) cell.wait = 1; }
         }
-        else if (n - 1 >= from && E.baseline[t] && E.baseline[t][n - 1]) {
+        else if (n - 1 >= from && !DP.early(0) && E.baseline[t] && E.baseline[t][n - 1]) {
           var k2 = n + '|' + [t, o].sort().join('|');
           if (ready && (!cache[k2] || cache[k2].v !== key)) cell.wait = 1;
           else { var c = odds(n, t, o, key); cell.p = c.a === t ? c.win : c.loss; }
@@ -95,7 +95,7 @@
       var me = DP.state.team, sort = hsh.q.sort || 'rec';
       var h = '<div class="page-head"><h1>' + DP.ui.icon('fixtures') + 'Season Grid</h1><p class="sub">Every team\'s whole regular season on one screen: results for the weeks played (' + U.hue('green') + ' won, red lost, grey tied, with the category score), the week being played with its live score (●) and the projected chance to win each week still ahead (darker = better odds). Projections use today\'s rosters with optimal lineups.</p></div>';
       h += '<div class="controls"><div class="seg">' + [['rec', 'By record'], ['sos', 'Easiest schedule left'], ['name', 'By name']].map(function (s) { return '<button data-sort="' + s[0] + '" class="' + (s[0] === sort ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
-      el.innerHTML = h + '<div class="lz"><p class="muted small">Projecting the weeks ahead…</p></div><details class="u-mt card fold" id="fx-starts"><summary><h2>Starter games in the weeks ahead</h2></summary><div></div></details>';
+      el.innerHTML = h + DP.earlyHtml(0, me) + '<div class="lz"><p class="muted small">Projecting the weeks ahead…</p></div><details class="u-mt card fold" id="fx-starts"><summary><h2>Starter games in the weeks ahead</h2></summary><div></div></details>';
       var fold = U.qs('#fx-starts', el), startsIn = function () { if (fold.open && !fold.dataset.in) { fold.dataset.in = 1; fold.lastElementChild.innerHTML = DP.starterGames(me); } };
       fold.addEventListener('toggle', startsIn);
       U.qsa('[data-sort]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('fixtures', null, { sort: b.dataset.sort === 'rec' ? undefined : b.dataset.sort }); }); });
