@@ -344,7 +344,7 @@ PARTS.pros = async (open) => {
   ok(r.n > 100 && !r.k, 'pros: ' + r.n + ' panels say what the full reports say', r);
 
   // a click on a name opens the panel, on every page that lists prospects; the list can be gone through
-  const qv = () => page.evaluate(() => { const m = document.querySelector('#modal-bg.qv.open'), t = m && m.querySelector('.trail'); return m && { n: m.querySelector('h2').firstChild.textContent.trim(), t: t && t.querySelector('.nw').textContent, full: m.querySelector('.qv-b a').getAttribute('href') }; });
+  const qv = () => page.evaluate(() => { const m = document.querySelector('#modal-bg.qv.open'), t = m && m.querySelector('.trail'); return m && { n: [...m.querySelector('h2').childNodes].filter((x) => !(x.matches && x.matches('.pos, .nmk'))).map((x) => x.textContent).join('').trim(), t: t && t.querySelector('.nw').textContent, full: m.querySelector('.qv-b a').getAttribute('href') }; });
   for (const route of ['radar?tab=rank', 'draft', 'wjc', 'mock', 'draft?tab=day', 'weekly']) {
     await page.goto(URL + route); await page.waitForTimeout(700);
     const L = page.locator('#main a.plink[href*="?p="]:visible'), k = await L.count(); if (!k) { ok(route === 'weekly', 'pros: names on ' + route, k); continue; }
