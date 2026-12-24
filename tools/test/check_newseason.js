@@ -106,6 +106,9 @@ B.check_setup(); print("complete")`], { cwd: dir, encoding: 'utf8', env: Object.
     const wrong = G.picks.filter((p) => p.year === Y1 && last[p.round + p.orig] && last[p.round + p.orig] !== p.owner); ok(!wrong.length && G.picks.some((p) => p.year === Y1), 'the ' + Y1 + ' picks are with the team that had them: ' + wrong.map((p) => `${p.round} ${p.orig}: ${p.owner}`).join(', '));
     const dr = G.drafts || {}, d1 = (dr[Y1] || {}).picks || []; ok(Object.keys(H.drafts || {}).every((y) => dr[y] && dr[y].picks.length === H.drafts[y].picks.length), 'the older drafts are there: ' + Object.keys(dr).join(', '));
     ok(d1.length === 41 && d1.every((p) => p.id && p.owner && p.orig) && d1.filter((p) => p.owner !== p.orig).length === 9 && !d1.some((p) => p.ov === 8), `the Draft day tab's CSV as this summer's draft: ${d1.length} picks, a skipped one left out`);
+    // the nightly keeps the players' values from the first night on, but no odds before the auction; in a season under way it does
+    const VH = require('../value_history.js'), files = (d) => ['data/league.js', 'data/prospects.js'].map((f) => fs.readFileSync(path.join(d, f), 'utf8')), nx = VH.score(...files(dir), true, 20), on = HQ.league.standings.some((s) => s.W || s.L), td = on ? VH.score(...files(REPO), true, 20) : null;
+    ok(Object.keys(nx.rows).length > 300 && !Object.keys(nx.odds).length && (!on || Object.keys(td.odds).length === CFG.teams.length), `no odds kept before the auction (${Object.keys(nx.odds).length} teams${on ? '; today ' + Object.keys(td.odds).length : ''})`);
     ok(Object.keys(D.nhl.sched).length === 32 && Object.values(D.nhl.sched).every((g) => g.length > 70), 'the NHL\'s new schedule');
   }
   console.log(`check_newseason: ${pass}/${pass + fail} ok (${Math.round((Date.now() - T0) / 1000)} s)${fail || process.argv.includes('--keep') ? '; files in ' + SP : ''}`);
