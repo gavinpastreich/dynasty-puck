@@ -4,10 +4,11 @@
  *  daily  - once a day (after the nightly data refresh): roster moves, new injuries and line/PP moves -> team topics;
  *           trades -> league topic
  *  deadline - the day before the trade deadline: a reminder to every team topic and the league topic
+ *  dates  - the day before one of the league's own dates (`dates` in config/league.json): to <prefix>-dates, for whoever added it
  *  weekly - Monday morning: writes tools/out/digest.{txt,html} + subject.txt for tools/alerts_email.py to email
  * Topics: <alerts.ntfyPrefix>-<team code letters> (e.g. dynastypuck-7q2-MM), the same with -lock at the end for whoever wants only the
  *           lineup and deadline reminders (Alerts page), and <prefix>-league.
- * Usage: node tools/alerts.js [--dry] [--force lock|daily|deadline|weekly] [--now 2026-10-05T20:30:00Z] [--send]
+ * Usage: node tools/alerts.js [--dry] [--force lock|daily|deadline|dates|weekly] [--now 2026-10-05T20:30:00Z] [--send]
  * It writes to every team's phone, so it sends only on GitHub or with --send; anywhere else it's a dry run. An argument it
  * doesn't know stops it (--help did a live run on Dec 23, 2026; only the day's message already being there kept it silent).
  */
@@ -19,8 +20,8 @@ const A = CFG.alerts || {};
 const args = process.argv.slice(2), arg = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const FORCE = arg('--force'), NOW = arg('--now');
 { const odd = args.filter((a, i) => !['--dry', '--send', '--force', '--now'].includes(a) && !['--force', '--now'].includes(args[i - 1]));
-  if (odd.length || (args.includes('--force') && !['lock', 'daily', 'deadline', 'weekly'].includes(FORCE)) || (args.includes('--now') && isNaN(Date.parse(NOW)))) {
-    console.error('Nothing was sent. node tools/alerts.js [--dry] [--force lock|daily|deadline|weekly] [--now 2026-10-05T20:30:00Z] [--send]' + (odd.length ? '\nNot known: ' + odd.join(' ') : '')); process.exit(2);
+  if (odd.length || (args.includes('--force') && !['lock', 'daily', 'deadline', 'dates', 'weekly'].includes(FORCE)) || (args.includes('--now') && isNaN(Date.parse(NOW)))) {
+    console.error('Nothing was sent. node tools/alerts.js [--dry] [--force lock|daily|deadline|dates|weekly] [--now 2026-10-05T20:30:00Z] [--send]' + (odd.length ? '\nNot known: ' + odd.join(' ') : '')); process.exit(2);
   } }
 const DRY = args.includes('--dry') || !(process.env.GITHUB_ACTIONS === 'true' || args.includes('--send'));
 
@@ -263,6 +264,18 @@ async function doDeadline() {
   }
 }
 
+// ------------------------------------------------------------------ the league's own dates (the day before)
+// To a topic of its own (the Alerts page gives it once there is a date): who hasn't added it gets nothing. From 9 AM Eastern on the day before
+async function doDates() {
+  const ymd = (d) => d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), next = ymd(new Date(+now() + 864e5)), L = (DP.meta.dates || []).filter((x) => x.date > ymd(now()));
+  if (FORCE !== 'dates' && +et(now(), { hour: 'numeric', hourCycle: 'h23' }) < 9) return;
+  for (const x of L.filter((y) => y.date === (FORCE === 'dates' ? L[0].date : next))) {
+    const day = x.at ? et(new Date(x.at), { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET' : shortDay(x.date), topic = PREFIX + '-dates', title = `${x.name}: ${day}`;
+    if (FORCE !== 'dates' && await alreadySent(topic, title, '24h') !== false) continue;
+    await ntfy(topic, title, (x.date === next ? 'Tomorrow. ' : '') + (x.note ? x.note.replace(/([^.!?])$/, '$1.') + ' ' : '') + 'All the league\'s dates: ' + SITE + '#/calendar?at=league-dates', SITE + '#/calendar?at=league-dates');
+  }
+}
+
 // ------------------------------------------------------------------ weekly digest (emailed by tools/alerts_email.py)
 async function doWeekly() {
   const d = now(), day = et(d, { weekday: 'long' }), hour = +et(d, { hour: 'numeric', hour12: false });
@@ -336,9 +349,9 @@ async function doWeekly() {
 
 (async () => {
   E.init();
-  const which = FORCE ? [FORCE] : ['lock', 'daily', 'deadline', 'weekly'];
+  const which = FORCE ? [FORCE] : ['lock', 'daily', 'deadline', 'dates', 'weekly'];
   for (const k of which) {
-    try { await ({ lock: doLock, daily: doDaily, deadline: doDeadline, weekly: doWeekly })[k](); } catch (e) { console.error(k, 'failed:', e); process.exitCode = 1; }
+    try { await ({ lock: doLock, daily: doDaily, deadline: doDeadline, dates: doDates, weekly: doWeekly })[k](); } catch (e) { console.error(k, 'failed:', e); process.exitCode = 1; }
   }
   if (missed) { console.log(missed + ' request' + (missed > 1 ? 's' : '') + ' ntfy didn\'t answer: the next run sends what is missing'); process.exitCode = 1; }
 })();
