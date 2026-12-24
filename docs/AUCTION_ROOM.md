@@ -218,7 +218,8 @@ at once, 3 minutes each, at least 45 seconds after a bid), and:
   the computer's private maxes go, and if the computer had spent the team's nominations, the manager gets one to use. Commissioner → "This test" stops or starts them. In a real auction they never play, whatever the setting;
 - the Room page has a list of **things to try** that ticks itself;
 - **Start the test over** puts every player and budget back, with the settings as they are now. Passwords and sign-ins stay, and a
-  backup is kept.
+  backup is kept. "Things to try" starts empty on every device, and the reports already ticked off leave the list (they stay in the
+  server's `reports.jsonl`); one nobody has ticked off stays.
 
 **Report a problem** (**Report** on a phone) is on every auction page, in tests and in the real auction. The commissioner reads the reports on the
 Commissioner page and ticks them off with **Done** (they stay there, folded away); the manager then finds "Seen by the commissioner" in

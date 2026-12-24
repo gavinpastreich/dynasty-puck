@@ -38,7 +38,12 @@
     { k: 'c-pw', t: 'Give a team a new password', w: 'Its old sign-in ends and the new one works.', srv: 1, done: function () { return AU.log.some(function (e) { return e.k === 'note' && /a new password/.test(e.x || ''); }); } },
     { k: 'c-res', t: 'Open Results and copy the rows for the contract sheet', w: 'Every sale, with salary and years.' }
   ];
-  var tried = function () { return U.store.get(KEY, {}) || {}; };
+  // of: the test the ticks are from (its id and when it began). The same test started over: the list starts again too
+  var tried = function () {
+    var d = U.store.get(KEY, {}) || {}, v = AU.v, of = v && v.created ? v.id + '|' + v.created : '';
+    if (of && d.of !== of) { d = String(d.of || '').split('|')[0] === v.id ? {} : d; d.of = of; U.store.set(KEY, d); }
+    return d;
+  };
   function mark(k, on) { var d = tried(); if (!!d[k] === on) return; if (on) d[k] = 1; else d[k] = 0; U.store.set(KEY, d); }
   function lists(v) {
     var srv = AU.conn && AU.conn.mode === 'server', me = AU.me(), ok = function (x) { return srv || !x.srv; };
@@ -112,7 +117,7 @@
     var b = v.bots || [];
     return '<div class="card"><h2>This test</h2><p class="small">' + (v.settings.bots ? (b.length ? 'The computer plays <b>' + esc(listNames(b)) + '</b> until someone signs in.' : 'Every team is signed in: the computer plays none.') : 'Only people play: a team nobody signs in to does nothing.') + '</p>' +
       '<div class="controls"><button type="button" class="btn sm" data-test="bots">' + (v.settings.bots ? 'Stop the computer\'s teams' : 'Let the computer play the empty teams') + '</button><button type="button" class="btn sm" data-test="reset">↺ Start the test over</button></div>' +
-      '<p class="small muted">Starting over puts every player and every budget back' + (v.calls ? ', takes back the contract calls' : '') + ' and keeps the settings, the passwords and everyone\'s sign-in. The real auction isn\'t this one started over: it\'s set up new, with new passwords.</p></div>';
+      '<p class="small muted">Starting over puts every player and every budget back' + (v.calls ? ', takes back the contract calls' : '') + ' and empties "Things to try" and the problems you ticked off. The settings, the passwords and everyone\'s sign-in stay. The real auction isn\'t this one started over: it\'s set up new, with new passwords.</p></div>';
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-test]'); if (!b || !AU.v) return;

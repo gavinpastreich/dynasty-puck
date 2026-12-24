@@ -169,9 +169,11 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   ok(worst < 6000, 'and what others do shows within seconds (' + (worst / 1000).toFixed(1) + ' s)');
   await w.context().close(); held.close(); held.closeAllConnections();
   // ------------------------------------------------ over again
+  const tk = () => m.evaluate(() => { const d = JSON.parse(localStorage.getItem('dp_aur_tried') || '{}'); return ['nom', 'max', 'over', 'chat', 'sleep'].filter((k) => d[k]); }), tk0 = await tk();
   await cm.click('[data-test="reset"]'); await m.waitForFunction(() => DP.AU.v && DP.AU.v.status === 'setup' && !DP.AU.v.lots.length, null, { timeout: 10000 }).catch(() => {});
   ok(await m.evaluate(() => DP.AU.v.status === 'setup' && !DP.AU.v.lots.length && !DP.AU.log.some((e) => e.k === 'open') && DP.AU.me().t) === team, 'started over: the phone follows by itself, still signed in');
   await m.waitForSelector('.aur-note', { timeout: 5000 }).catch(() => {}); ok(/started the test over/.test(await m.innerText('.aur-note').catch(() => '')) && !(await cm.$('.aur-note')), '... and says why everything is gone (the commissioner isn\'t told their own move)');
+  await m.waitForTimeout(400); const tk1 = await tk(), bx = await m.$$eval('[data-try]', (l) => [l.length, l.filter((x) => x.checked).length]); ok(tk0.length === 5 && !tk1.length && bx[0] > 5 && bx[1] === 0, '... and "Things to try" starts again on the phone: ' + tk0.length + ' ticked before, ' + tk1.length + ' after, ' + bx.join(' boxes, ') + ' ticked');
   await cm.goto(link.replace(/#.*/, '#/auction-teams')); await cm.waitForSelector('.aur-test'); await cm.waitForTimeout(500); await snap(cm, 'tn-teams');
   // the practice room has the checklist too, without the server's items
   const pr = await mk('practice'); await pr.goto('http://localhost:' + PORT + '/#/auction-setup'); await pr.waitForSelector('#aur-pf'); await pr.click('#aur-pf button'); await pr.waitForSelector('.aur-try');

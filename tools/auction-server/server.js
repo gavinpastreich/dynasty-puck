@@ -569,7 +569,9 @@ setInterval(() => {
 // off, how many in all, and when that last changed
 let reports = 0, repN = 0, repV = 0;
 const readReps = () => { try { return fs.readFileSync(F_REP, 'utf8').split('\n').filter(Boolean).map((x) => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean); } catch (e) { return []; } };
-const countReps = (l) => { reports = l.filter((r) => !r.done).length; repN = l.length; repV = Math.max(repV + 1, nowMs()); };
+// (old: ticked off in a test that has since been started over. They stay in the file, and out of the lists and the counts)
+const freshReps = () => readReps().filter((r) => !r.old);
+const countReps = (l) => { l = l.filter((r) => !r.old); reports = l.filter((r) => !r.done).length; repN = l.length; repV = Math.max(repV + 1, nowMs()); };
 countReps(readReps());
 const saveReps = (l) => { l = l.slice(-2000); writeAtomic(F_REP, l.map((r) => JSON.stringify(r)).join('\n') + '\n'); countReps(l); streams.forEach((c) => { if (c.c) try { push(c); } catch (e) { /* the next change tells it */ } }); };
 // keep refused.jsonl to its last 5,000 lines
@@ -872,7 +874,7 @@ const routes = {
     const b = await body(req, 1024), l = readReps(), r = l.find((x) => x.at === b.at);
     if (!r) return send(res, 404, { ok: false, err: 'That report isn\'t there any more: reload the page' });
     if (!r.done !== !b.done) {
-      if (b.done) r.done = nowMs(); else delete r.done;
+      if (b.done) r.done = nowMs(); else { delete r.done; delete r.old; }
       try { saveReps(l); } catch (e) { return send(res, 503, { ok: false, err: 'The server couldn\'t save that: try again' }); }
     }
     send(res, 200, { ok: true });
@@ -881,7 +883,7 @@ const routes = {
   'GET /api/my-reports': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Your sign-in ended: sign in again' });
     if (sess.w) return send(res, 403, { ok: false, err: 'This is a view-only link' });
-    send(res, 200, { ok: true, reports: readReps().filter((r) => r.t === (sess.t || null)).slice(-10).reverse().map((r) => ({ at: r.at, text: r.text, done: !!r.done })) });
+    send(res, 200, { ok: true, reports: freshReps().filter((r) => r.t === (sess.t || null)).slice(-10).reverse().map((r) => ({ at: r.at, text: r.text, done: !!r.done })) });
   },
   // a move that got no answer: did it count? One that never came is crossed out, so it can't arrive late and count after all
   'POST /api/moved': async (req, res, sess) => {
@@ -973,12 +975,15 @@ const routes = {
     let N; try { N = A.create(Object.assign({}, setup, { settings: set, lastAt: la }), at); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
     backup('before-test-reset');
     N.created = Math.max(at, S.created + 1); N.v = Math.max(N.v, S.v) + 1;
-    switchTo(N, ''); AL.reset(); broadcast();
+    switchTo(N, ''); AL.reset();
+    // the problems ticked off belong to the round that's over; one nobody has looked at yet stays on the list
+    try { const l = readReps(); if (l.some((r) => r.done && !r.old)) { l.forEach((r) => { if (r.done) r.old = 1; }); saveReps(l); } } catch (e) { console.error('reports of the round before not put aside:', e.message); }
+    broadcast();
     send(res, 200, { ok: true, v: S.v });
   },
   'GET /api/reports': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
-    send(res, 200, { ok: true, reports: readReps().slice(-500).reverse() });
+    send(res, 200, { ok: true, reports: freshReps().slice(-500).reverse() });
   },
   // the moves the rules refused, newest first, for "I bid in time": who, when by the server's clock, what, and the answer
   // (bids and nominations only: that a team tried to set a max is its own business)
