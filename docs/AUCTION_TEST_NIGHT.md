@@ -39,8 +39,8 @@ unzipped. In its folder: `node tools/auction-server/test-night.js`. It shows the
 **Commissioner (no team)**, the last one under "Your team", and do the rest from there (their part is on page 4 of [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf)).
 Keep the room switched on: only you can start it again.
 
-To bid from your phone as well, open the message's link there and sign in as your team. Everyone in one room? **Board for a TV**,
-at the bottom of the Room, is for a big screen: until the auction opens it shows a QR code that takes a phone to the sign-in page.
+To bid from your phone as well, open the message's link there and sign in as your team. Everyone in one room? **Board for a second screen**,
+a button in the Room, is for a big screen: until the auction opens it shows a QR code that takes a phone to the sign-in page.
 
 ## During the test
 

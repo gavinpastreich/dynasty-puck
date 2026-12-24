@@ -21,7 +21,7 @@
   ];
   // the prospective fantasy app: only when its scripts are loaded (hidden since 2026-12-22: tools/app-server/apppage.js)
   if (DP.FX) PAGES.push(['Fantasy app', [['app', '🏟️', 'League home (app)'], ['app-team', '🧢', 'My team (app)'], ['app-match', '🥊', 'Matchup (app)'], ['app-news', '📰', 'News (app)'], ['app-players', '📋', 'Players (app)'], ['app-trades', '🔁', 'Trades (app)'], ['app-league', '📊', 'Standings (app)'], ['app-season', '🏆', 'Season playout & playoffs (app)'], ['app-moves', '🧾', 'League activity (app)'], ['app-msgs', '💬', 'Messages (app)'], ['app-off', '📅', 'Offseason Center'], ['app-auction', '🔨', 'Auction room'], ['app-draft', '🎯', 'Draft room'], ['app-commish', '🧑‍⚖️', 'Commissioner (app)'], ['app-cmtools', '🛠️', 'Commissioner tools (app)'], ['app-lab', '🧪', 'Rules lab (app)'], ['app-sched', '📅', 'Schedule maker (app)'], ['app-rules', '📜', 'Rulebook (app)'], ['app-plan', '🧭', 'Fantrax vs our app'], ['app-net', '🌐', 'Shared league (app)']]]);
-  PAGES.push(['Auction room', [['auction-room', '🔨', 'Room'], ['auction-plan', '📋', 'My plan'], ['auction-calls', '✍️', 'Contract calls'], ['auction-market', '💹', 'Market'], ['auction-board', '📺', 'Board for a TV'], ['auction-log', '📜', 'Bid history'], ['auction-results', '🏆', 'Results'], ['auction-recap', '🎬', 'How it went'], ['auction-teams', '🧾', 'Teams & cap'], ['auction-rules', '📖', 'Auction rules'], ['auction-admin', '🧑‍⚖️', 'Commissioner'], ['auction-setup', '🔑', 'Practice & sign in']]]);
+  PAGES.push(['Auction room', [['auction-room', '🔨', 'Room'], ['auction-plan', '📋', 'My plan'], ['auction-calls', '✍️', 'Contract calls'], ['auction-market', '💹', 'Market'], ['auction-board', '📺', 'Board for a second screen'], ['auction-log', '📜', 'Bid history'], ['auction-results', '🏆', 'Results'], ['auction-recap', '🎬', 'How it went'], ['auction-teams', '🧾', 'Teams & cap'], ['auction-rules', '📖', 'Auction rules'], ['auction-admin', '🧑‍⚖️', 'Commissioner'], ['auction-setup', '🔑', 'Practice & sign in']]]);
   var PG = {}; PAGES.forEach(function (g) { g[1].forEach(function (x) { PG[x[0]] = x; }); });
   // The menu: eight hubs. Each hub's pages share a row of tabs at the top. [key, icon, name, [[tab, [routes], name in the menu]]]
   // A page made of several (docs/BUILD_NOTES.md "One page, one row of buttons") lists its buttons instead of routes:
@@ -788,7 +788,7 @@
     if (!DP.menuEditing(navCur)) menu(false);   // (a phone's menu stays open while it is being changed)
     // the fantasy app's pages get phone-sized tap targets and their own menu (app.css body.fxapp)
     document.body.classList.toggle('fxapp', /^app(-|$)/.test(route));
-    document.body.classList.toggle('aurapp', /^auction-/.test(route)); document.body.classList.remove('inroom');   // (the room on a wide screen fills the window: pages-auctiondraft.js)
+    document.body.classList.toggle('aurapp', /^auction-/.test(route)); document.body.classList.remove('inroom', 'bdalone');   // (the room on a wide screen fills the window: pages-auctiondraft.js)
     tabbar(route); ui._tn = 0; ui._tk = k ? k.tk : [];
     // a fresh <main> each render: pages attach click handlers to it, and a reused node would stack them
     // (one click firing several times, e.g. a Mock Draft pick taken twice) and leak them onto other pages

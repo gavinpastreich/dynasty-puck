@@ -129,7 +129,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
 
   // ---- an announcement on a TV: nobody is there to press Got it, so it goes after ten minutes
   await act(cm, { type: 'chat', text: 'Ten more minutes, then a break', note: 1 }); await go(a, 'auction-board', '.aur-ann'); const old = () => a.evaluate(() => { DP.AU.log.forEach((e) => { if (e.k === 'note') e.at -= 11 * 60000; }); DP.AU.redraw(); });
-  await old(); ok(await until(a, () => !document.querySelector('.aur-ann')), 'on the Board an announcement goes away after ten minutes'); await go(a, 'auction-room', '.aur-ann'); ok(true, '...and stays in the room until it\'s read');
+  await old(); ok(await until(a, () => !document.querySelector('.aur-ann')), 'on the Board an announcement goes away after ten minutes'); await go(a, 'auction-room', '.adr-grid'); ok(await until(a, () => [...document.querySelectorAll('.adr-nl > span, .aur-ann')].some((e) => e.offsetParent && /^\W*From the commissioner: Ten more minutes/.test(e.textContent))), '...and stays in the room until it\'s read, first of the notices');
 
   // ---- what a screen reader is told: bids while few players are up, and a clock about to run out (nothing of it on the screen)
   await b.evaluate(() => { window.__said = []; const x = document.querySelector('#say'); new MutationObserver(() => { if (x.textContent) window.__said.push(x.textContent); }).observe(x, { childList: true, characterData: true, subtree: true }); });

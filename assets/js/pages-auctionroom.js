@@ -1765,10 +1765,10 @@
       paint(U.qs('#aur-nomp', box), '<ul class="aur-pl">' + list.slice(0, nomN).map(function (p) {
           var mx = v.my && v.my.maxes[p.id];
           return '<li><span class="aur-pn">' + (me ? star(p.id, p.n) : '') + pl(p.id, p.n) + ' <span class="faint small">' + pline(p.id) + '</span>' +
-            '<br><span class="small muted">' + esc(AU.lineTxt(p.id, o)) + (mx ? ' · <span class="good">your max ' + fm(mx) + '</span>' : '') + htdTag(p, me, !narrow()) + '</span></span>' +
+            '<br><span class="small muted">' + esc(AU.lineTxt(p.id, o)) + (mx ? ' · <span class="good">your max ' + fm(mx) + '</span>' : '') + htdTag(p, me, !narrow() && 'tag') + '</span></span>' +
             (!me ? '' : '<span class="aur-pb">' + (!why ? '<button class="btn sm" data-nom="' + esc(p.id) + '" aria-label="Nominate ' + esc(p.n) + '">Nominate</button>' : '') + '<button class="btn sm" data-pre="' + esc(p.id) + '" aria-label="' + (mx ? 'Max' : 'Set max') + ' for ' + esc(p.n) + '" title="A max bid that goes in as soon as he\'s nominated">' + (mx ? 'Max' : 'Set max') + '</button>' + queueBtn(p.id) + '</span>') + '</li>';
         }).join('') + '</ul>' + (list.length > nomN ? '<p class="small faint"><button type="button" class="btn sm ghost" data-act="nommore">Show more</button> ' + (list.length - nomN) + ' more, or type to narrow</p>' : !list.length ? '<p class="small muted">No available player matches' + (fit.length ? ' with these filters. <button type="button" class="linkbtn" data-act="nomall">Show the ' + (fit.length === 1 ? 'one' : fit.length) + ' without them</button>' : '.') + '</p>' : '') +
-        '<p class="small faint aur-nomn">Numbers: ' + esc(AU.lineSeason()) + ', NHL.</p>');
+        '<p class="small faint aur-nomn">Numbers: ' + esc(AU.lineSeason()) + ', NHL.' + (!narrow() && v.settings.htdPct ? ' ' + ui.icon('home') + ' = this team pays ' + v.settings.htdPct + '% less (hometown discount).' : '') + '</p>');
     }
     var again = function () { var c = AU.ctx(); if (c) draw(c); };
     box.addEventListener('click', function (e) {
@@ -1982,6 +1982,8 @@
   function htdTag(p, me, short) {
     var pc = AU.v.settings.htdPct, mine = p.htd === me; if (!p.htd || !pc) return '';
     // short: in a table, where a phone has room for the team's badge, not its name (.aur-best in app.css)
+    // 'tag': in the draft room's column, where the players are a line shorter with the house and the team alone
+    if (short === 'tag') return ' <span class="aur-htd tag' + (mine ? ' good' : '') + '" title="' + esc(mine ? 'Hometown discount: you\'d pay ' + pc + '% less' : 'Hometown discount: ' + tname(p.htd) + ' would pay ' + pc + '% less') + '">' + ui.icon('home') + ' ' + (mine ? 'you' : badge(p.htd)) + '<span class="sr-only"> ' + pc + '% off</span></span>';
     var x = short ? (mine ? pc + '% off for you' : badge(p.htd) + '<span class="hn">' + esc(tname(p.htd)) + ': </span>' + pc + '% off') : (mine ? 'Hometown discount: you\'d pay ' : esc(tname(p.htd)) + ' would pay ') + pc + '% less';
     return ' <span class="aur-htd' + (mine ? ' good' : '') + '"' + (short ? ' title="Hometown discount"' : '') + '>' + ui.icon('home') + ' ' + x + '</span>';
   }
@@ -3492,7 +3494,7 @@
     }
     if (k === 'signin') {
       var sl = signLink(AU.conn.url);
-      box.innerHTML = '<p class="small"><b>Where managers sign in.</b> They pick their team and type its password; the link alone lets nobody in. <b>Board for a TV</b>, a button in the room, shows the QR code too until the auction opens.</p><p class="small"><label>The link <input type="text" readonly value="' + esc(sl) + '" onclick="this.select()"></label> <button type="button" class="btn sm" id="aur-slc">Copy</button> ' + qrBtn(sl, QRW, 'sm ghost') + '</p>';
+      box.innerHTML = '<p class="small"><b>Where managers sign in.</b> They pick their team and type its password; the link alone lets nobody in. <b>Board for a second screen</b>, a button in the room, shows the QR code too until the auction opens.</p><p class="small"><label>The link <input type="text" readonly value="' + esc(sl) + '" onclick="this.select()"></label> <button type="button" class="btn sm" id="aur-slc">Copy</button> ' + qrBtn(sl, QRW, 'sm ghost') + '</p>';
       U.qs('#aur-slc').addEventListener('click', function () { U.copy(sl, 'Sign-in link copied'); });
       return;
     }
@@ -3892,7 +3894,7 @@
     ui.modal('<h2>' + (p.first ? 'The auction is set up' : 'The passwords') + '</h2><p>' + (p.test ? 'It\'s a test, so one message to the group with every team\'s password is fine.' : 'Send each manager their own password, privately: <b>Copy</b> makes the message (the link, the team and its password).') + ' <b>Save yours too, the commissioner\'s, before you close this page.</b></p>' +
       '<p class="controls">' + (p.test ? '<button class="btn primary" id="aur-pwgc">Copy a message for the group chat</button>' : '') + '<button class="btn' + (p.test ? '' : ' primary') + '" id="aur-pwdl">' + ui.icon('download') + ' Save them all to a file</button><button class="btn" id="aur-pwcp">Copy them all</button><button class="btn' + (p.first ? '' : ' ghost') + '" id="aur-pwdone">' + (p.first ? 'Done: to the Commissioner page' : 'Done') + '</button></p>' +
       '<div class="tbl-wrap"><table class="t aur-pwt"><tbody>' + [[p.mine ? 'Commissioner' : 'Commissioner (you)', p.cm]].concat(rows).map(function (r, i) { var k = i - 1; return '<tr><td>' + (i ? esc(r[0]) + (r[2] === p.mine ? ' <b>(you)</b>' : '') : '<b>' + esc(r[0]) + '</b>') + '</td><td class="aur-pw">' + esc(r[1]) + '</td><td><button class="btn sm ghost" data-pwone="' + k + '" aria-label="Copy ' + esc(i ? U.poss(r[0]) + ' sign-in message' : 'the commissioner\'s password') + '">' + (p.sent[k] ? '✓ Copied' : 'Copy') + '</button></td></tr>'; }).join('') + '</tbody></table></div>' +
-      '<p class="small muted">Everyone signs in at <code>' + esc(link) + '</code>. Everyone in one room? <b>Board for a TV</b>, a button in the room, shows it as a QR code until the auction opens. A team that loses its password gets a new one from you: Commissioner page, Teams.</p>');
+      '<p class="small muted">Everyone signs in at <code>' + esc(link) + '</code>. Everyone in one room? <b>Board for a second screen</b>, a button in the room, shows it as a QR code until the auction opens. A team that loses its password gets a new one from you: Commissioner page, Teams.</p>');
     var gc = U.qs('#aur-pwgc'); if (gc) gc.addEventListener('click', function () { U.copy('🧪 Dynasty Puck test auction: nothing counts\nIt\'s the room that would replace CouchManagers. Bid, win players, try to break it.\n\n1. Open this on your phone or computer:\n' + link + '\n2. Pick your team and type its password (they\'re below). You stay signed in.\n3. ' + (p.calls ? 'Before it starts, say which of your players you keep: the "Contract calls" page. ' : '') + 'When it starts, tap Bid on anyone. "Things to try", on the same page, is a short list.\nSomething odd? Tap Report at the top and say what happened.\n\nHow it works, in two pages with pictures:\n' + new URL(GUIDE, location.href.replace(/[?#].*$/, '')).href + '\n(They\'re about the real auction in the summer. This test has quicker clocks' + (p.calls ? '' : ' and no contract calls') + '.)\n\nPasswords\n' + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n') + '\n', 'Copied the group message (not the commissioner\'s password)'); pwSent(teams); });
     U.qs('#aur-pwcp').addEventListener('click', function () { U.copy(text, 'Copied every password, the commissioner\'s too: paste it somewhere safe'); pwSent([-1].concat(teams)); });
     U.qsa('[data-pwone]').forEach(function (b) { b.addEventListener('click', function () {

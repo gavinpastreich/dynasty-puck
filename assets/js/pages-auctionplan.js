@@ -342,28 +342,30 @@
   // ================================================================== the board: the whole auction on one screen (a TV, a laptop)
   DP.pages['auction-board'] = {
     title: 'Auction board',
-    render: function (el) {
+    render: function (el, hsh) {
       h.ensureStarted();
+      // (alone: in the window of its own the room opens for a second screen, the board fills it, with nothing of the site around it)
+      var alone = !!(hsh && hsh.q && hsh.q.alone);
       el.innerHTML = h.pageHead('📺 Board', 'The whole auction on one screen, for a TV or a second monitor. It updates by itself. The commissioner can make a view-only link for it.') +
-        '<p class="controls"><button type="button" class="btn sm" id="aur-fs">Full screen</button></p><div id="aur-bds"><div id="aur-bd" class="aur-board"></div></div>';
+        (alone ? '' : '<p class="controls"><button type="button" class="btn sm" id="aur-fs">Full screen</button></p>') + '<div id="aur-bds">' + (alone ? '<button type="button" class="btn sm bd-fs" id="aur-fs">Full screen</button>' : '') + '<div id="aur-bd" class="aur-board"></div></div>';
       var bd = U.qs('#aur-bd', el), full = U.qs('#aur-bds', el), off = U.qs('#aur-off', el), lock = null;
       function draw() {
         h.paint(U.qs('#aur-bar', el), h.barHtml());
-        var v = AU.v, S = AU.state(); if (!v || !S) { h.paint(bd, ''); return; }
+        var v = AU.v, S = AU.state(); if (alone) { document.body.classList.toggle('bdalone', !!(v && S)); if (v) document.title = 'Board · ' + v.settings.name; } if (!v || !S) { h.paint(bd, ''); return; }
         if (v.status === 'done' && A.results(S).length) { h.paint(bd, (document.fullscreenElement === full ? h.annHtml(v) : '') + over(v, S)); return; }
         var now = AU.now(), night = v.status === 'live' && A.asleep(v.settings, now), lots = AU.order(v), cur = v.settings.nomMode === 'turns' && v.status === 'live' && v.turn ? v.order[v.turn.i] : null;
         var st = v.status === 'setup' ? 'Not open yet' + (v.settings.startAt ? ': opens ' + h.when(v.settings.startAt) : '') : v.status === 'done' ? 'Over' : v.paused ? 'Paused' + (!v.paused.auto && h.pauseWhy(v) ? ': ' + h.pauseWhy(v) : '') : night ? 'Overnight: clocks stopped until ' + h.clock(A.wakeAt(v.settings, now)) : v.last ? 'Last players: nobody new goes up' + (v.last.end ? '' : ' for now') : 'Open' + (v.lastAt ? '. Last players ' + h.atTxt(v.lastAt.at) : '');
-        var o = '<div class="bd-top"><b>' + esc(v.settings.name) + '</b><span class="bd-st' + (v.status === 'live' && (v.paused || v.last) ? ' warn' : '') + '">' + esc(st) + '</span>' + (cur ? '<span>On the clock: ' + h.chip(cur, true) + (v.turn.ends ? ' ' + h.clk(v.turn.ends, v.paused) : '') + '</span>' : '') + '<span class="bd-n">' + v.lots.length + ' up · ' + A.results(S).length + ' sold</span></div><div class="bd-main"><div class="bd-lots" data-n="' + Math.min(lots.length, 13) + '">';
+        var o = '<div class="bd-top"><b>' + esc(v.settings.name) + '</b><span class="bd-st' + (v.status === 'live' && (v.paused || v.last) ? ' warn' : '') + '">' + esc(st) + '</span>' + (cur ? '<span>On the clock: ' + h.chip(cur, true) + (v.turn.ends ? ' ' + h.clk(v.turn.ends, v.paused) : '') + '</span>' : '') + '<span class="bd-n">' + v.lots.length + ' up · ' + A.results(S).length + ' sold</span></div><div class="bd-main"><div class="bd-lots" data-n="' + (lots.length > 24 ? 25 : Math.min(lots.length, 13)) + '">';
         // one or two up, as on a live night: his picture, his season and how the bidding went, as large as the screen allows
         var big = function (L, p) {
           var who = DP.E && DP.E.byId && DP.E.byId[L.pid], b = AU.log.filter(function (e) { return e.l === L.id && !e.u && e.a != null && e.t && /^(open|bid|auto|cm)$/.test(e.k); }), n = lots.length === 1 ? 7 : 4;
           return '<div class="bd-x">' + (who ? '<div class="bd-face">' + DP.headshot(who, lots.length === 1 ? 220 : 130) + '</div>' : '') + '<div class="bd-how">' + '<p>' + esc(AU.lineSeason()) + ': <b>' + esc(AU.lineTxt(L.pid)) + '</b>' + (p.htd && v.settings.htdPct ? '<br>' + h.chip(p.htd) + ' would pay ' + v.settings.htdPct + '% less' : '') + '</p>' +
             '<ol>' + b.slice(-n).reverse().map(function (e, i) { return '<li' + (i ? '' : ' class="on"') + '>' + h.chip(e.t) + '<b>' + fm(e.a) + '</b></li>'; }).join('') + '</ol>' + (b.length > n ? '<p class="faint">' + (b.length - n) + ' more before these</p>' : '') + '</div></div>';
         };
-        o += lots.slice(0, 24).map(function (L) {
+        o += lots.slice(0, 48).map(function (L) {
           var p = AU.pool[L.pid] || { n: L.pid };
           return '<div class="bd-lot" data-l="' + esc(L.id) + '" style="--tc:' + esc((h.T(L.by) || {}).color || '#666') + '"><div class="bd-p"><b>' + esc(p.n) + '</b><span>' + h.pline(L.pid) + '</span></div><div class="bd-b"><span class="bd-a">' + fm(L.bid) + '</span><span class="bd-c">' + h.clk(L.ends, v.paused || v.status !== 'live', night && A.wakeAt(v.settings, now)) + '</span></div><div class="bd-l">' + h.chip(L.by) + '<span class="faint">' + h.years(A.term(S, L.bid)) + '</span></div>' + (lots.length < 3 ? big(L, p) : '') + '</div>';
-        }).join('') + (lots.length > 24 ? '<div class="bd-more">and ' + (lots.length - 24) + ' more</div>' : '') + (v.status === 'setup' && AU.conn && AU.conn.mode === 'server' && h.qrOf(h.signLink(AU.conn.url)) ? '<div class="bd-join"><div>' + h.qrOf(h.signLink(AU.conn.url)) + '</div><p><b>Join on your phone</b>Point its camera here, pick your team and type its password.</p></div>' : '') + (lots.length ? '' : '<div class="bd-more">' + (v.status === 'live' ? 'Nobody up right now' : v.status === 'done' ? 'The auction is over: nobody was sold' : 'Players show here once the auction opens') + '</div>') + '</div>';
+        }).join('') + (lots.length > 48 ? '<div class="bd-more">and ' + (lots.length - 48) + ' more</div>' : '') + (v.status === 'setup' && AU.conn && AU.conn.mode === 'server' && h.qrOf(h.signLink(AU.conn.url)) ? '<div class="bd-join"><div>' + h.qrOf(h.signLink(AU.conn.url)) + '</div><p><b>Join on your phone</b>Point its camera here, pick your team and type its password.</p></div>' : '') + (lots.length ? '' : '<div class="bd-more">' + (v.status === 'live' ? 'Nobody up right now' : v.status === 'done' ? 'The auction is over: nobody was sold' : 'Players show here once the auction opens') + '</div>') + '</div>';
         var sold = A.results(S).slice(-8).reverse(), next = cur ? v.order.slice(v.turn.i + 1).concat(v.order.slice(0, v.turn.i)).filter(function (t) { return A.canTurn(S, t); }).slice(0, 4) : [];
         o += '<div class="bd-side">' + (next.length ? '<h2>Next to nominate</h2><p class="bd-next">' + next.map(function (t) { return h.chip(t); }).join('') + '</p>' : '') + '<h2>Last sold</h2>' + (sold.length ? '<ul>' + sold.map(function (r) { return '<li>' + h.badge(r.t) + ' <b>' + esc(r.n) + '</b><span>' + fm(r.bid) + ' · ' + h.years(r.term) + '</span></li>'; }).join('') + '</ul>' : '<p class="muted">Nobody yet.</p>') +
           '<h2>' + (A.capsOn(S) ? 'Cap space' : 'Money left') + '</h2><table><thead><tr><th>Team</th><th>Left</th>' + (v.status === 'done' ? '' : '<th>Can bid</th>') + '<th>Spots</th></tr></thead><tbody>' + v.teams.slice().sort(function (a, b) { return b.money - a.money; }).map(function (x) { return '<tr' + (x.t === cur ? ' class="on"' : '') + '><td>' + h.chip(x.t) + '</td><td>' + fm(x.money) + (v.status === 'done' ? '' : '</td><td>' + fm(Math.max(0, x.maxNow))) + '</td><td>' + Math.max(0, x.spotsLeft) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
@@ -382,12 +384,13 @@
           top.slice(0, 7).map(function (r) { var who = DP.E && DP.E.byId && DP.E.byId[r.pid]; return '<li>' + (who ? '<div class="bd-face">' + DP.headshot(who, 92) + '</div>' : '') + '<div><b>' + esc(r.n) + '</b>' + h.chip(r.t) + '</div><div class="bd-a">' + fm(r.bid) + '<span>' + h.years(r.term) + (r.pay !== r.bid ? ', pays ' + fm(r.pay) : '') + '</span></div></li>'; }).join('') + '</ol></section>' +
           '<section><h2>Every team <span>' + (caps ? 'cap space left, ' + esc(v.settings.firstSeason) : 'money left') + '</span></h2><ul>' + v.teams.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).map(card).join('') + '</ul></section></div>';
       }
+      if (alone) full.insertBefore(off, bd);
       draw(); h.live(el, draw);
       // the screen stays on while the board fills it (where the browser can)
       function awake() { if (document.fullscreenElement === full && navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () { /* not allowed: the TV's own setting decides */ }); else if (document.fullscreenElement !== full && lock) { lock.release(); lock = null; } }
       U.qs('#aur-fs', el).addEventListener('click', function () { if (full.requestFullscreen) full.requestFullscreen().then(awake, function () { U.toast('This browser won\'t go full screen from here: use its own full screen'); }); else U.toast('This browser has no full screen for pages'); });
       // (what the page says over itself comes along: a TV that lost its connection went on counting down old prices)
-      full.addEventListener('fullscreenchange', function () { if (document.fullscreenElement === full) full.insertBefore(off, bd); else U.qs('.page-head', el).after(off); draw(); awake(); });
+      full.addEventListener('fullscreenchange', function () { if (alone || document.fullscreenElement === full) full.insertBefore(off, bd); else U.qs('.page-head', el).after(off); draw(); awake(); });
     }
   };
 
