@@ -177,7 +177,9 @@
     var reset = !!pv && (!same || v.seq < AU.seq);
     if (reset) { AU.log = []; AU.seq = 0; AU.pv = -1; AU.pool = {}; }
     AU.v = v;
+    if (wantHeld) { var wh = wantHeld, wg = gen; wantHeld = null; wantN = wh.wn || 0; setTimeout(function () { if (wg === gen) wantFrom(wh); }, 0); }   // (once this view is all in)
     if (v.wn > wantN) { var w0 = wantN; wantN = v.wn; if (!wantBusy && (w0 || AU.alTok === AU.conn.token)) AU.alertsLoad(); }   // the ★ list changed on another of the team's devices
+    else wantAgain();
     if (log && !reset) addLog(log);
     if (live && pv && !reset) alerts(pv, v, log || []);
     // a test started over: the players you led and won are gone from one moment to the next, and nothing said why
@@ -346,7 +348,7 @@
   AU.start = function () {
     stop();
     var c = AU.conn, my = gen;
-    fails = 0; esBad = 0; esAt = null; offNew = true; lastM = 0; AU.heard = null; AU.oldSrv = false; wantN = 0; HAVE = null;
+    fails = 0; esBad = 0; esAt = null; offNew = true; lastM = 0; AU.heard = null; AU.oldSrv = false; wantN = 0; wantHeld = null; HAVE = null;
     if (!c) { AU.v = null; AU.live = 'off'; emit(); return; }
     if (c.mode === 'practice') { practiceStart(); return; }
     if (!c.token) { AU.v = null; AU.live = 'out'; emit(); return; }
@@ -451,12 +453,39 @@
   AU.wantSet = function (list) { var k = wantKey(); if (k) U.store.set(k, list); };
   // the server's list (the team's, whichever device changed it); not over a star of this device's still on its way there
   // wantN: the newest list this device was told of; wantGot: the one it has. One that couldn't be fetched is asked for again with the next news
-  var wantN = 0, wantGot = 0, wantBusy = 0, wantTry = 0;
+  // wantHeld: a list that came before the auction itself did (which says whose list it is): put down with the first view (setView). It was
+  // dropped, and a star set on the team's other device stayed off here until the next one changed
+  var wantN = 0, wantGot = 0, wantBusy = 0, wantTry = 0, wantHeld = null, wantAt = 0;
+  // a star or a "hide him" on its way to the server, in this device's memory until there's an answer: a phone locked, or the page left, right after
+  // the tap may never have sent it, and there may be no network. The next look at the list sends it again, up to a day later. {want: {pid: [on or off, when]}, hide: the same}
+  function waiting(k) { var x = U.store.get(k.replace('_want_', '_sent_'), null) || {}; return { want: x.want || {}, hide: x.hide || {} }; }
+  function waitPut(k, x) { k = k.replace('_want_', '_sent_'); if (Object.keys(x.want).length || Object.keys(x.hide).length) U.store.set(k, x); else U.store.del(k); }
+  // (no answer to that either: again with the next news, or 16 seconds later)
+  function wantAgain() { var k = wantKey(); if (!k || wantBusy || wantHeld || Date.now() - wantAt < 15000 || !U.store.get(k.replace('_want_', '_sent_'), null)) return; wantAt = Date.now(); AU.alertsLoad().then(function (j) { if (!j) setTimeout(wantAgain, 16000); }); }
+  // o: {want: {pid: on}} or {hide: ...}, one of the two (the server takes one at a time). cb(its answer or null, what came, true with no answer): not when
+  // another team signed in on this device meanwhile. again: sent once more, from the time it was tapped
+  function wantSend(o, cb, again) {
+    var k = wantKey(), n = o.want ? 'want' : 'hide', w = waiting(k), was = {}, at = Date.now();
+    Object.keys(o[n]).forEach(function (p) { if (!again) { w[n][p] = [o[n][p], at]; if (n === 'want' && o[n][p]) delete w.hide[p]; } was[p] = w[n][p][1]; });
+    if (!again) waitPut(k, w); wantBusy++;
+    return api('POST', '/api/alerts', o).then(function (j) {
+      var no = !(j.ok || (j.http && j.http < 500 && j.http !== 429 && j.http !== 401)); wantBusy--;
+      if (no) setTimeout(wantAgain, 16000);
+      else { w = waiting(k); Object.keys(was).forEach(function (p) { if (w[n][p] && w[n][p][1] === was[p]) delete w[n][p]; }); waitPut(k, w); wantAt = 0; }
+      if (wantKey() === k) cb(j.ok && j[n] ? j : null, j, no);
+    });
+  }
   function wantFrom(j) {
     if (!j || !Array.isArray(j.want) || wantBusy) return;
+    var k = wantKey(); if (!k) { wantHeld = j; return; }
+    var w = waiting(k), day = Date.now() - 864e5, n, o = {};
+    ['want', 'hide'].forEach(function (x) { Object.keys(w[x]).forEach(function (p) { if (!(w[x][p][1] > day)) delete w[x][p]; }); }); waitPut(k, w);
+    n = Object.keys(w.want).length ? 'want' : Object.keys(w.hide).length ? 'hide' : '';
+    if (n) { o[n] = {}; Object.keys(w[n]).forEach(function (p) { o[n][p] = w[n][p][0]; }); wantSend(o, function (r, x, no) { if (!no) wantFrom(r || j); }, true); return; }   // (the other of the two then, and the list last)
     if (j.wn < wantN && wantTry++ < 2) { AU.alertsLoad(); return; }   // (changed again since this answer was written)
     wantTry = 0; wantGot = wantN = j.wn || wantN; AU.wantSet(j.want.reduce(function (m, x) { m[x] = 1; return m; }, {})); if (j.hide) hideSet(j.hide); emit();
   }
+  function wantLate(j) { if (j.http !== 401) U.toast((j.err || 'Couldn\'t reach the auction server') + '. Your list is kept on this device and sent when the server answers', 5000); }
   AU.wantToggle = function (pid) {
     var w = AU.want(), on = !w[pid];
     if (on) w[pid] = 1; else delete w[pid];
@@ -464,10 +493,10 @@
     AU.wantSet(w); emit();
     var c = AU.conn;
     if (c && c.mode === 'server' && c.token && AU.me().t) {
-      var o = {}; o[pid] = on; wantBusy++;
-      api('POST', '/api/alerts', { want: o }).then(function (j) {
-        wantBusy--;
-        if (j && j.ok && j.want) { if (AU.al) AU.al.want = j.want; wantFrom(j); return; }
+      var o = {}; o[pid] = on;
+      wantSend({ want: o }, function (r, j, no) {
+        if (r) { if (AU.al) AU.al.want = r.want; wantFrom(r); return; }
+        if (no) { wantLate(j); return; }
         // not saved: put the star back the way it was (the server's list is the team's, and comes back at the next sign-in)
         var w2 = AU.want(); if (on) delete w2[pid]; else w2[pid] = 1; AU.wantSet(w2); if (hid) { h = AU.hides(); h[pid] = hid; hideSet(h); AU.lotSig = null; } emit();
         U.toast(((j && j.err) || 'Couldn\'t reach the auction server') + ': your list wasn\'t changed', 5000);
@@ -496,9 +525,10 @@
     var h = AU.hides(), was = h[pid]; if (on) h[pid] = AU.now(); else delete h[pid];
     hideSet(h); AU.lotSig = null; emit();
     var c = AU.conn; if (!(c && c.mode === 'server' && c.token && AU.me().t)) return;
-    var o = {}; o[pid] = on; wantBusy++;
-    api('POST', '/api/alerts', { hide: o }).then(function (j) {
-      wantBusy--; if (j && j.ok && j.hide) { wantFrom(j); return; }
+    var o = {}; o[pid] = on;
+    wantSend({ hide: o }, function (r, j, no) {
+      if (r) { wantFrom(r); return; }
+      if (no) { wantLate(j); return; }
       var h2 = AU.hides(); if (was) h2[pid] = was; else delete h2[pid]; hideSet(h2); AU.lotSig = null; emit();
       U.toast(((j && j.err) || 'Couldn\'t reach the auction server') + ': your list wasn\'t changed', 5000);
     });
@@ -2085,7 +2115,8 @@
   // the team's alert settings, kept for the room's "turn on alerts" note (fetched once a sign-in)
   AU.alertsLoad = function () {
     var c = AU.conn; if (!c || c.mode !== 'server' || !c.token || !AU.me().t) { AU.al = null; return Promise.resolve(null); }
-    return api('GET', '/api/alerts').then(function (j) {
+    var tok = c.token; return api('GET', '/api/alerts').then(function (j) {
+      if (!AU.conn || AU.conn.token !== tok) return AU.al;   // (another team signed in on this device meanwhile: that one's list isn't this)
       AU.al = j && j.ok ? j : null; if (!AU.al) wantN = wantGot;
       // the server's list is the team's (made on any of its devices); this device's copy follows it
       wantFrom(AU.al);

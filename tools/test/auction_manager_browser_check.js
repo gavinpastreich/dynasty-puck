@@ -28,7 +28,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   if (!/SETUP KEY: /.test(out)) throw new Error('the auction server did not start: ' + (out.slice(-500) || 'it said nothing in 30 seconds'));
   const key = /SETUP KEY: (\S+)/.exec(out)[1];
   const browser = await chromium.launch();
-  const errs = [];
+  const errs = []; let cutOff = false;   // (cutOff: the check itself stops what goes to /api/alerts)
   // every toast a page shows, in order (one #toast element, rewritten each time)
   const toasts = async (pg) => pg.evaluate(() => (window._toasts || []).join(' | '));
   const TOASTS = "window._toasts = []; document.addEventListener('DOMContentLoaded', () => { const t = document.getElementById('toast'); if (t) new MutationObserver(() => window._toasts.push(t.textContent)).observe(t, { childList: true, characterData: true, subtree: true }); });";
@@ -36,7 +36,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const ctx = await browser.newContext(Object.assign({ viewport: vp || { width: 1280, height: 900 } }, vp && vp.width < 500 ? { isMobile: true, hasTouch: true } : {}));
     await ctx.addInitScript(TOASTS);
     ctx.on('page', (pg) => {
-      pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
+      pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text()) && !(cutOff && /\/api\/alerts$/.test(m.location().url))) errs.push(name + ': ' + m.text()); });
       pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
       onAsk(pg, (d) => d.accept());
     });
@@ -272,6 +272,31 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.reload(); await b2.waitForSelector('#aur-nom [data-want]');   // (a phone draws only the part that shows)
   await b2.waitForFunction((p) => { const x = document.querySelector('#aur-nom [data-want="' + p + '"]'); return x && x.getAttribute('aria-pressed') === 'true'; }, wp, { timeout: 15000 }).catch(() => {});
   ok(await b2.evaluate((p) => { const x = document.querySelector('#aur-nom [data-want="' + p + '"]'); return !!x && x.getAttribute('aria-pressed') === 'true'; }, wp), '... and after a reload with this device\'s copy gone, the star is still on (the list is the team\'s, on the server)');
+  // the list's answer in before the auction's own (a busy server): kept until the room knows whose list it is
+  const starOn = (p, on) => b2.waitForFunction(([x, y]) => { const s = document.querySelector('#aur-nom [data-want="' + x + '"]'); return !!s && s.getAttribute('aria-pressed') === String(y); }, [p, on], { timeout: 15000 }).then(() => true, () => false), b2Al = () => fetch(URL0 + '/api/alerts', { headers: { Authorization: 'Bearer ' + b2Tok } }).then((x) => x.json()), b2Tok = await b2.evaluate(() => DP.AU.conn.token);
+  await b2.evaluate(() => Object.keys(localStorage).filter((k) => /aur_want_/.test(k)).forEach((k) => localStorage.removeItem(k)));
+  let first = ''; const VIEW = /\/api\/(state|since)/, ALR = /\/api\/alerts$/, seen1 = (x) => { if (ALR.test(x.url()) && x.request().method() === 'GET') first += 'list '; else if (VIEW.test(x.url())) first += 'auction '; };
+  b2.on('response', seen1); await b2.route(VIEW, async (x) => { await wait(1200); await x.continue().catch(() => {}); });
+  await b2.reload(); await b2.waitForSelector('#aur-nom [data-want]'); const late = await starOn(wp, true); await b2.unroute(VIEW); b2.off('response', seen1);
+  ok(late && /^list .*auction/.test(first), '... also when the list comes before the auction itself (' + first.trim() + ')');
+  // the page gone right after the tap, before the server heard of it: a star, a star taken off and a "hide him" are sent when it's back
+  const wq = await b2.$eval('#aur-nom [data-want][aria-pressed=false]', (x) => x.dataset.want), gone = async (f) => {
+    let cut = 0; await b2.route(ALR, async (x) => { if (x.request().method() !== 'POST') return x.continue(); cut++; await wait(1500); await x.abort().catch(() => {}); });
+    await f(); for (let i = 0; i < 100 && !cut; i++) await wait(50); await b2.goto('about:blank'); await b2.unroute(ALR); return cut;
+  }, back = async (f) => { await b2.goto(URL0 + '/#/auction-room?s=nom'); await b2.waitForSelector('#aur-nom [data-want]'); for (let i = 0; i < 100; i++) { if (f(await b2Al())) return true; await wait(100); } return false; };
+  let cut = await gone(() => b2.tap('#aur-nom [data-want="' + wq + '"]')), had = (await b2Al()).want.indexOf(wq) >= 0;
+  ok(cut === 1 && !had && await back((j) => j.want.indexOf(wq) >= 0) && await starOn(wq, true), 'a star tapped and the page gone before the server had it: it is sent when the page is back, and still on');
+  cut = await gone(() => b2.tap('#aur-nom [data-want="' + wq + '"]')); had = (await b2Al()).want.indexOf(wq) >= 0;
+  ok(cut === 1 && had && await back((j) => j.want.indexOf(wq) < 0) && await starOn(wq, false), '... the same for a star taken off');
+  cut = await gone(() => b2.evaluate((p) => { DP.AU.hideToggle(p, true); }, wq)); had = !!(await b2Al()).hide[wq];
+  ok(cut === 1 && !had && await back((j) => !!j.hide[wq]) && await b2.evaluate((p) => !!DP.AU.hides()[p], wq), '... and for a player hidden');
+  ok(await b2.evaluate(() => !Object.keys(localStorage).some((k) => /aur_sent_/.test(k))), '... and nothing is left waiting on this phone');
+  // no network at the tap: the star stays, the room says it is kept, and it goes with the next news
+  cutOff = true; await b2.route(ALR, (x) => x.abort()); await b2.evaluate(() => { window._toasts = []; }); await b2.evaluate((p) => { DP.AU.hideToggle(p, false); }, wq); await b2.waitForFunction(() => window._toasts.length).catch(() => {}); await b2.tap('#aur-nom [data-want="' + wq + '"]');
+  await b2.waitForTimeout(300); const kept2 = [await toasts(b2), await starOn(wq, true), (await b2Al()).want.indexOf(wq) >= 0]; await b2.unroute(ALR); cutOff = false; await cm.evaluate(() => DP.AU.act({ type: 'chat', text: 'All good?' }));
+  let k2; for (let i = 0; i < 100; i++) { k2 = await b2Al(); if (k2.want.indexOf(wq) >= 0 && !k2.hide[wq]) break; await wait(100); }
+  ok(/Your list is kept on this device and sent when the server answers/.test(kept2[0]) && kept2[1] && !kept2[2] && k2.want.indexOf(wq) >= 0 && !k2.hide[wq] && await starOn(wq, true), 'a star tapped with no network stays, the room says so, and the server has it once it answers: ' + kept2[0].split(' | ').pop());
+  await b2.tap('#aur-nom [data-want="' + wq + '"]'); for (let i = 0; i < 60 && (await b2Al()).want.indexOf(wq) >= 0; i++) await wait(50);
   // another team puts him up with B's room closed: B's phone is told
   await b2.goto('about:blank');
   k0 = PS.got.length;
@@ -324,8 +349,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await b2.reload(); await b2.waitForSelector('.aur-upl'); ok((await cards()).join() === onlyD.join(), '... still after a reload'); await b2.tap('.aur-upl button'); await b2.tap('[data-upo]');
   const byBid = (await cards()).map((x) => +x.slice(1)); await b2.tap('[data-upo]'); const byPos = (await cards()).map((x) => x[0]).join(''); await b2.tap('[data-upo]');
   ok(byBid.length === all0 && byBid.every((x, i) => !i || x <= byBid[i - 1]) && /^F+D+G+$/.test(byPos), 'the order: highest bid first, then by position: ' + byBid.join(' ') + ', ' + byPos);
-  await b2.tap('#aur-lots .plink:text-is("' + upn[0] + '")'); await b2.tap('.aur-pcard [data-hide="1"]'); await b2.waitForTimeout(400);
-  const h1 = [await hidn(), (await cards()).length]; await b2.tap('.aur-hidn button'); const h2 = await b2.$$eval('[data-unhide]', (x) => x.length); await b2.tap('[data-unhide]'); await b2.waitForTimeout(400);
+  await b2.tap('#aur-lots .plink:text-is("' + upn[0] + '")'); await b2.tap('.aur-pcard [data-hide="1"]'); await b2.waitForSelector('.aur-hidn', { timeout: 8000 }).catch(() => {});   // (a busy machine draws the tap's answer later)
+  const h1 = [await hidn(), (await cards()).length]; await b2.tap('.aur-hidn button'); const h2 = await b2.$$eval('[data-unhide]', (x) => x.length); await b2.tap('[data-unhide]'); await b2.waitForSelector('.aur-hidn', { state: 'detached', timeout: 8000 }).catch(() => {});
   ok(h1[0] === '1 hidden, show' && h1[1] === all0 - 1 && h2 === 1 && !(await hidn()) && (await cards()).length === all0, 'a player hidden from his card: gone from the list, "1 hidden, show" at its end, and back: ' + h1);
   // a small phone: the boxes' buttons end above the keyboard (an iPhone SE's leaves 290 px) and stand still while an amount is typed; the lowest bid needs no keyboard; a card is as tall when you lead as before
   const vp0 = b2.viewportSize(), foot = (q) => b2.$eval(q, (x) => Math.round(x.getBoundingClientRect().bottom)); await b2.setViewportSize({ width: 360, height: 640 }); await b2.reload(); await b2.waitForSelector('.aur-lot [data-bidm]:not([disabled])'); await b2.waitForTimeout(400);

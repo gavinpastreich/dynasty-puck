@@ -5233,3 +5233,17 @@ and nominations that are under zero or not a whole number.
 - **Salary and years are worked out again from the winning bid** only when no setting changed after the sale: a new discount or other bid ranges count from then on, and the sales before keep theirs.
 - Quiet on what the commissioner may do: a corrected price or team, a sale entered by hand (under the minimum too), a sale put back up, a trade.
 - `check_auction_core.js` plants each fault, and does each of those.
+
+## Auction room: a ★ or a "hide him" that got lost (2026-12-24, staging)
+
+Two ways the room lost one, both found because `auction_manager_browser_check.js` failed now and then on a busy machine:
+
+- **The list came before the auction.** The room asks for the team's list and for the auction at the same time after a load. The list belongs to an auction and a team, so one that came first had nowhere to go, and was dropped but counted as
+  read. A device whose own copy was older then kept the old list until the next change. Now it's held (`wantHeld`) until the first view.
+- **The page gone right after the tap** (phone locked, page reloaded, no signal). The change was only in the request on its way, and the server's list then replaced this device's copy at the next load. Now each change also stays in this device's
+  memory (`aur_sent_<auction>_<team>`) until the server has answered, and is sent again (`wantSend()`, `wantAgain()`): at the next load, with the next news, or 16 seconds later, for up to a day.
+- A tap with no signal used to jump back with "your list wasn't changed". It stays now, and the message says it's kept and sent later. Only a refusal by the server (a full list) puts it back.
+- **A browser may end a request with an error while the page is closing**, and the code after it still runs. Nothing on that path may throw the change away.
+- `/api/alerts` takes stars or hidden players in one request, never both: two requests, one after the other.
+
+The check's other failure ("a player hidden from his card") was the check: it looked 0.4 seconds after the tap. It waits for the line now.
