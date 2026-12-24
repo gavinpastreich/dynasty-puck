@@ -21,7 +21,7 @@
   ];
   // the prospective fantasy app: only when its scripts are loaded (hidden since 2026-12-22: tools/app-server/apppage.js)
   if (DP.FX) PAGES.push(['Fantasy app', [['app', '🏟️', 'League home (app)'], ['app-team', '🧢', 'My team (app)'], ['app-match', '🥊', 'Matchup (app)'], ['app-news', '📰', 'News (app)'], ['app-players', '📋', 'Players (app)'], ['app-trades', '🔁', 'Trades (app)'], ['app-league', '📊', 'Standings (app)'], ['app-season', '🏆', 'Season playout & playoffs (app)'], ['app-moves', '🧾', 'League activity (app)'], ['app-msgs', '💬', 'Messages (app)'], ['app-off', '📅', 'Offseason Center'], ['app-auction', '🔨', 'Auction room'], ['app-draft', '🎯', 'Draft room'], ['app-commish', '🧑‍⚖️', 'Commissioner (app)'], ['app-cmtools', '🛠️', 'Commissioner tools (app)'], ['app-lab', '🧪', 'Rules lab (app)'], ['app-sched', '📅', 'Schedule maker (app)'], ['app-rules', '📜', 'Rulebook (app)'], ['app-plan', '🧭', 'Fantrax vs our app'], ['app-net', '🌐', 'Shared league (app)']]]);
-  PAGES.push(['Auction room', [['auction-room', '🔨', 'Room'], ['auction-plan', '📋', 'My plan'], ['auction-calls', '✍️', 'Contract calls'], ['auction-market', '💹', 'Market'], ['auction-board', '📺', 'Board for a TV'], ['auction-log', '📜', 'Bid history'], ['auction-results', '🏆', 'Results'], ['auction-recap', '🎬', 'How it went'], ['auction-teams', '🧾', 'Teams & cap'], ['auction-rules', '📖', 'Auction rules'], ['auction-admin', '🧑‍⚖️', 'Commissioner'], ['auction-setup', '🔑', 'Sign in & setup']]]);
+  PAGES.push(['Auction room', [['auction-room', '🔨', 'Room'], ['auction-plan', '📋', 'My plan'], ['auction-calls', '✍️', 'Contract calls'], ['auction-market', '💹', 'Market'], ['auction-board', '📺', 'Board for a TV'], ['auction-log', '📜', 'Bid history'], ['auction-results', '🏆', 'Results'], ['auction-recap', '🎬', 'How it went'], ['auction-teams', '🧾', 'Teams & cap'], ['auction-rules', '📖', 'Auction rules'], ['auction-admin', '🧑‍⚖️', 'Commissioner'], ['auction-setup', '🔑', 'Practice & sign in']]]);
   var PG = {}; PAGES.forEach(function (g) { g[1].forEach(function (x) { PG[x[0]] = x; }); });
   // The menu: eight hubs. Each hub's pages share a row of tabs at the top. [key, icon, name, [[tab, [routes], name in the menu]]]
   // A page made of several (docs/BUILD_NOTES.md "One page, one row of buttons") lists its buttons instead of routes:
@@ -48,7 +48,7 @@
     // a prototype of a fantasy app for the league (fx-*.js): separate from HQ, sandboxed on this device
     ['fxapp', '🏟️', 'Potential fantasy app replacement', [['Home', ['app']], ['My team', ['app-team']], ['Matchup', ['app-match']], ['News', ['app-news']], ['Players', ['app-players']], ['Trades', ['app-trades']], ['Standings', ['app-league']], ['Season & playoffs', ['app-season']], ['Activity', ['app-moves']], ['Messages', ['app-msgs']], ['Offseason', ['app-off', 'app-auction', 'app-draft']], ['Commissioner', ['app-commish', 'app-cmtools', 'app-lab', 'app-sched']], ['Rulebook', ['app-rules']], ['Shared league', ['app-net']], ['Fantrax vs ours', ['app-plan']]], 'prototype'],
     // the league's own live auction (pages-auctionroom.js + auction-core.js, served by tools/auction-server): replaces CouchManagers
-    ['auctionroom', '🔨', 'Auction room', [['Room', ['auction-room']], ['My plan', ['auction-plan']], ['Contract calls', ['auction-calls']], ['Market', ['auction-market']], ['Board', ['auction-board']], ['Teams & cap', ['auction-teams']], ['Results', [['auction-results', 'Who won whom'], ['auction-recap', 'How it went'], ['auction-log', 'Every bid']]], ['Rules', ['auction-rules']], ['Commissioner', ['auction-admin']], ['Sign in & setup', ['auction-setup']]], 'new']
+    ['auctionroom', '🔨', 'Auction room', [['Room', ['auction-room']], ['Practice & sign in', ['auction-setup']], ['My plan', ['auction-plan']], ['Contract calls', ['auction-calls']], ['Market', ['auction-market']], ['Board', ['auction-board']], ['Teams & cap', ['auction-teams']], ['Results', [['auction-results', 'Who won whom'], ['auction-recap', 'How it went'], ['auction-log', 'Every bid']]], ['Rules', ['auction-rules']], ['Commissioner', ['auction-admin']]], 'new']
   ];
   // Pages that were put away or went into another page (docs/STAGING_REVIEW.md). Their old addresses (links in chats,
   // bookmarks, favorites, the phone bar) open the new place (the first time, a short message says so to
@@ -171,13 +171,17 @@
   DP.MENU_WHEN = {
     mypage: function () { return !!U.store.get('mypage', null); }   // once there is one; until then the way to it is in Settings
   };
-  // The auction room: the TV board opens from its button in the room. Contract calls: until they are closed. The commissioner's page:
-  // only for the commissioner. Sign in & setup: until this device is signed in (then your team's name in the bar and My team in the room lead there). The room keeps
-  // what it knows on the device (menuNow in pages-auctionroom.js), as its code isn't there on the site's other pages
+  // The auction room. Until this device is in an auction (signed in, watching, or practising) only the two pages with something to show:
+  // Practice & sign in, and My plan; the others would say "sign in" (they still do, by a link or the search). In one: the TV board opens
+  // from its button in the room; contract calls until they are closed; the commissioner's page only for the commissioner; Practice & sign
+  // in until this device is signed in (then your team's name in the bar and My team in the room lead there). The room keeps what it knows
+  // on the device (menuNow in pages-auctionroom.js), as its code isn't there on the site's other pages
   (function (W) {
-    var a = function () { return U.store.get('aur_menu', null) || {}; };   // { on: signed in, cm: as the commissioner, calls: 0 once closed }
+    var a = function () { return U.store.get('aur_menu', null) || {}; };   // { in: an auction is open here, on: signed in to it, cm: as the commissioner, calls: 0 once closed }
+    var on = function () { return !!(a().in || a().on || a().cm); };
+    ['room', 'market', 'teams', 'results', 'recap', 'log', 'rules'].forEach(function (r) { W['auction-' + r] = on; });
     W['auction-board'] = function () { return false; };
-    W['auction-calls'] = function () { return a().calls !== 0; };
+    W['auction-calls'] = function () { return on() && a().calls !== 0; };
     W['auction-admin'] = function () { return !!a().cm; };
     W['auction-setup'] = function () { return !a().on; };
   })(DP.MENU_WHEN);
@@ -194,6 +198,7 @@
     return true;
   };
   // a hub's tabs with only the pages in season, and the page that is open
+  function hubFront(h) { var t = hubTabs(h)[0]; return t ? t.J ? front(t.J) : t[1][0] : h[3][0][1][0]; }   // the page a section's own line in the menu opens: its first one there now
   function hubTabs(h, cur) {
     return h[3].map(function (t) { var x = [t[0], t[1].filter(function (r) { return r === cur || DP.inSeason(r); })]; x.J = t.J; return x; }).filter(function (t) { return t[1].length; });
   }
@@ -256,7 +261,7 @@
     return (ST.length ? '<div class="grp">★ Favorites</div>' + ST.map(function (x) { return x.view ? view(x) : item(pageInfo(x.r), true); }).join('') : '') +
       '<div class="grp">' + (ST.length ? 'Everything' : 'Menu') + '</div>' + HUBS.map(function (h, i) {
         var at = here === h, open = at || !!opened[h[0]];
-        return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + h[3][0][1][0] + '" class="hubl"><span class="i" aria-hidden="true">' + (ui.icon(h[0]) || h[1]) + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
+        return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + esc(hubFront(h)) + '" class="hubl"><span class="i" aria-hidden="true">' + (ui.icon(h[0]) || h[1]) + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
           (at ? '' : '<button type="button" class="hubx" data-hub="' + h[0] + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the ' + esc(h[2]) + ' pages">' + (open ? '▾' : '▸') + '</button>') + '</div>' +
           (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return (pg[0] === cur || DP.inSeason(pg[0])) && !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(function (pg, k, L) {
             var J = joined(pg[0]); return !J ? item(pg) : L.filter(function (x) { return joined(x[0]) === J; })[0] === pg ? item(PG[J.r[0]], false, J) : '';   // (once, however many pages it has)
