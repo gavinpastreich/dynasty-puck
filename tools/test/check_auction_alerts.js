@@ -166,7 +166,7 @@ async function unused() {
   // ---- what a team sees, and who may see it
   let v = await al(tok.ROO);
   ok(v.status === 200 && v.web.avail && v.web.on === false && v.web.n === 0 && WP.unb64u(v.web.key).length === 65 && v.mail.avail && !v.mail.ok, 'a team: notifications and email available, off, with the server\'s public key');
-  ok(Object.keys(v.kinds).join() === 'bids,want,soon,won,turn,calls,home,room' && Object.values(v.kinds).every((x) => x === true), 'every kind of alert is on to start');
+  ok(Object.keys(v.names).join() === 'bids,want,soon,won,turn,calls,home,room' && Object.values(v.kinds).every((x) => x === true), 'every kind of alert is on to start');
   ok((await al(cm)).status === 403 && (await al(null)).status === 401, 'the commissioner (no team) and no sign-in get no alert settings');
   // ---- devices
   const dR1 = device('roo1'), dR2 = device('roo2'), dT = device('tommy'), dW = device('wags'), d10 = device('t10');
