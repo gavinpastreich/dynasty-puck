@@ -46,6 +46,11 @@
   // of the weeks 1-10 residual correlations). Index = category (2G+A follows from G and A). Leave-one-week-out log loss
   // of the matchup calls: 0.568 -> 0.551.
   E.CAT_LOAD = [0.47, 0.61, 0.66, 0, 0, 0.38, 0.6, 0.12, 0.11, 0.13, 0.09, 0, 0, 0, 0];
+  // The season simulation: how far a team can be from its projection for the rest of the season (trades and pickups still to
+  // come, long injuries, players who are better or worse than thought). Every simulated season draws one push for each team,
+  // this wide (0.06 = 6% on all its counts). One week's odds don't use it. 0.035 until 2026-12-24, which made the playoff odds
+  // too sure (docs/BUILD_NOTES.md "How sure the season odds are").
+  E.SEASON_NOISE = 0.06;
   E.catZ = function (nrm) { // one team-week's correlated standard normals for the skater categories
     var f = nrm(), z = [];
     for (var c = 0; c < 11; c++) { var l = E.CAT_LOAD[c]; z[c] = l * f + Math.sqrt(1 - l * l) * nrm(); }
@@ -2664,7 +2669,7 @@
     // (ninth data audit: the re-draws shifted the main stream, so teams outside the picked matchup moved by about 1 point of
     // title odds on noise alone).
     var force = opts.force && Object.keys(opts.force).length ? opts.force : null, SEED0 = opts.seed || 20262027, sn = 0;
-    var nPO = opts.playoffTeams || DP.meta.playoffs.teams, noise = opts.noise === undefined ? 0.035 : opts.noise;
+    var nPO = opts.playoffTeams || DP.meta.playoffs.teams, noise = opts.noise === undefined ? E.SEASON_NOISE : opts.noise;
     var teams = E.teams, nt = teams.length, idx = {};
     teams.forEach(function (t, i) { idx[t] = i; });
     var act = opts.fromScratch ? null : E.actual(), done = act ? act.done : 0;

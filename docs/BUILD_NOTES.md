@@ -1206,7 +1206,7 @@ teams or trades. One rule: a change has to beat today's model on data it wasn't 
 
 ### Were the odds right?
 
-**Settled on 2026-12-23: see "Backtests with more than our 84 matchups".** On 120 practice leagues the season simulation's `noise` of 0.035 holds (0.05 did as well, 0.07 worse).
+**The season simulation's `noise`: replaced on 2026-12-24, see "How sure the season odds are".** It is `E.SEASON_NOISE` = 0.06 now.
 
 `tools/research/asof.py` rebuilds the season-to-date projection as of any past day from the game logs, the counted Cor and
 `p.pre` (its self-check rebuilds tonight's to 0.1% of the rate); `asof_weeks.py` writes rates, availability and opponent factors
@@ -1265,8 +1265,8 @@ weeks, and score the goals after the later ones as `ros_refit.py` does.
 ## Backtests with more than our 84 matchups (2026-12-23)
 - `tools/research/pairs_check.py`: any model change scored on every pairing of the locked lineups (91 a week), ranges over teams and weeks. Use
   it before `calib_weeks.py`'s 84 matchups, which are too few for anything small.
-- `tools/research/practice_leagues.py`: made-up leagues of real players' past weeks for `E.simSeason`'s `noise`. 0.035 stays (5% as good,
-  0% and 7% worse). `past_weeks.py --fetch` first.
+- `tools/research/practice_leagues.py`: made-up leagues of real players' past weeks for `E.simSeason`'s `noise`. `past_weeks.py --fetch` first. The first
+  version (0.035 stays) had rosters that never changed. **Replaced on 2026-12-24: see "How sure the season odds are".**
 - `tools/research/goalie_shots.py`: GAA = (1 - SV%) x shots faced (his and his team's), better in five past seasons, not in our lineups. Re-run in
   February; `asof_weeks.py --cfg '{"gsa":[20,1,1]}'` then `pairs_check.py` for our own weeks. Everything tried and left alone: model-changes.md, 8.
 
@@ -4394,7 +4394,7 @@ for managers is in [wip/model-changes.md](wip/model-changes.md), section 8.
 | Wider or narrower rest-of-week odds | 0.4171 -> 0.4192 to 0.4259 | [Mid-week odds](#mid-week-odds-2026-12-12) |
 | A steady correction per category | Pt-D, A, STP: 4-9% over to week 10, 4-10% under after | [Were the odds right?](#were-the-odds-right) |
 | Counting wins, Pt-D and the rest one by one, like shutouts | 1.0048 -> 1.0044 | wip/model-changes.md, 9 |
-| Other `noise` in the season simulation | error 0.317 now, 0.318 at 5%, 0.326 at 7% | [Backtests with more than our 84 matchups](#backtests-with-more-than-our-84-matchups-2026-12-23) |
+| A `noise` in the season simulation that follows the weeks left | held-out seasons -0.0086, one size -0.0087 | [How sure the season odds are](#how-sure-the-season-odds-are-2026-12-24-staging) |
 | **Values and prices** | | |
 | An aging curve for each category | error 5.886 -> 6.045 | [Aging by category](#aging-by-category-tried-and-left-out-2026-12-12) |
 | A correction for values that chase a hot week | none needed: r +0.11, moves aren't given back | [Do the dynasty values overreact?](#do-the-dynasty-values-overreact-2026-12-13) |
@@ -4548,6 +4548,36 @@ what the team records x what its opponents record against it x the arena).
   Brier 0.1628 -> 0.1637; locked lineups 0.5944 -> 0.5957. Category by category on locked lineups: Pt-D +0.003,
   2G+A +0.002, SOG +0.001, Blk -0.001, GAA -0.001. A back-to-back moves a player's week by about 2%, under the
   noise of 70 matchups. Left out, like home ice ("Home ice and arena counting").
+
+## How sure the season odds are (2026-12-24, staging)
+`E.SEASON_NOISE` (engine.js) is how far a team can be from its projection for the rest of the season: each simulated season draws one push
+per team that lasts. **0.06, was 0.035.** The Season Sim's played-out season (fx-season.js) and the "medium" of "Run it again" read the same
+setting. A single week's odds (`E.simWeek`, `DP.weekSim`) have never used it and don't move. Playoff, title and draft-pick odds do.
+
+- **Our 12 weeks** (`season_sure.py`: every lock's rosters with today's model against every later week). A week's luck runs 1.3x the
+  simulation's variance and the lasting part fits a noise of 0.105 (90% 0.060-0.175); without any one team 0.065-0.125, so two teams (one far
+  over its projection, one far under) carry much of it. Between a lock and a week's own lock a team's expected points move 0.6 a week two weeks
+  ahead and 1.2 eight weeks ahead, about half of it rosters.
+- **Practice leagues** (`practice_leagues.py`, 120 leagues, five past seasons and this one). Without roster moves 0.035 is best and
+  0.06 is worse (that was the first test, and why it stayed at 0.035 on December 23). But rosters do change. With swaps set so that expected points move as much as
+  they did in our league (3.5 a week, up to the trade deadline; not fitted on the odds), 0.06 is best, whichever season is held out:
+
+| 0.06 against 0.035 (90% range, below 0 is better) | Log loss | Brier |
+|---|---|---|
+| Practice: who finishes ahead of whom, 6 of 6 seasons better | -0.0087 (-0.0126 to -0.0051) | -0.0013 (-0.0020 to -0.0006) |
+| Practice: a top-8 place, 4 of 6 seasons better | -0.0101 (-0.0177 to -0.0034) | -0.0015 (-0.0030 to -0.0002) |
+| Practice: each later week's matchups | -0.0016 (-0.0023 to -0.0008) | -0.0005 (-0.0008 to -0.0002) |
+| Our weeks (not used to choose): who finishes ahead of whom | -0.037 (-0.070 to -0.008) | -0.0063 (-0.0116 to -0.0007) |
+| Our weeks: a top-8 place after week 12 | -0.024 (-0.064 to +0.013) | -0.0075 (-0.018 to +0.002) |
+| Our weeks: each later week's matchups | +0.001 (-0.005 to +0.006) | 0.000 (-0.002 to +0.002) |
+
+- What came true in practice when the odds of a top-8 place said 12 / 30 / 50 / 70 / 88 / 99%: with 0.035 19 / 34 / 50 / 68 / 84 / 97%, with 0.06
+  15 / 29 / 48 / 71 / 88 / 98%. Finishes inside the simulation's middle 80%: 72% and 82%.
+- **A size that follows the weeks left: no.** The fitted size hardly moves (0.062 before week 1, 0.055 after week 12, 0.047 after week 20: what is known
+  better by then is made up for by what can still change), and a size per number of weeks played did no better on held-out seasons (-0.0086 against
+  -0.0087; top-8 place -0.0070 against -0.0089).
+- Our own weeks alone would ask for 0.10. On practice leagues that is worse than 0.06, and it rests on 14 teams. Look again when the regular season
+  is over: steps at the top of `season_sure.py`, about 15 minutes.
 
 ## New notes, not sorted yet
 

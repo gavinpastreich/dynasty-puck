@@ -2089,6 +2089,20 @@ if (!DP.liveRound()) {
   [E._bsim, global.setTimeout, E.simSeason, E.version] = keep; U.page = page;
 }
 
+// ---- how far a team can be from its projection for the rest of the season (E.SEASON_NOISE, docs/BUILD_NOTES.md "How sure the season
+// odds are"): the season simulation and the Season Sim's own season use the one setting, and a single week's odds don't
+{
+  const keep = E.SEASON_NOISE, run = (o) => JSON.stringify(E.simSeason(Object.assign({ n: 200, seed: 9, stakes: 0 }, o)));
+  const wk = () => JSON.stringify([E.simWeek(E.baseline[E.teams[0]][14], E.baseline[E.teams[1]][14], 200, 5), E.matchupProbs(E.baseline[E.teams[0]][14], E.baseline[E.teams[1]][14])]);
+  ok(keep >= 0.05 && keep <= 0.07, `season odds: a team's lasting push is about 6% (0.035 made them too sure): ${keep}`);
+  const a = run({}), w = wk(); ok(a === run({ noise: keep }), 'season odds: a run that asks for nothing else uses the setting');
+  E.SEASON_NOISE = 0; const b = run({}), w0 = wk(); E.SEASON_NOISE = keep;
+  ok(b === run({ noise: 0 }) && b !== a, '...and follows it when it changes');
+  ok(w0 === w, "...a single week's odds don't");
+  const sure = (r) => JSON.parse(r).reduce((s, t) => s + Math.abs(t.po - 0.5), 0); ok(sure(a) <= sure(b) + 0.05, `...no more sure of the playoff places than without it (${sure(a).toFixed(2)}, ${sure(b).toFixed(2)})`);
+  ok(!/eps\[t\] = 0\.\d/.test(fs.readFileSync(path.join(ROOT, 'assets', 'js', 'fx-season.js'), 'utf8')), 'one played-out season (fx-season.js) has no size of its own');
+}
+
 // ---- "Run it again with other settings" (Playoff Bracket): a link's settings only when they are ones the page offers; five
 // playoff teams has no bracket, and the run stopped with an error under "Running 1,500 seasons" (until 2026-12-23)
 {
@@ -2097,7 +2111,7 @@ if (!DP.liveRound()) {
   const keep = [E.simSeason, global.setTimeout, DP.getSim], runs = []; let tonight = 0;
   E.simSeason = (o) => { runs.push([o.n, o.playoffTeams, +(o.noise * 100).toFixed(1)].join()); }; global.setTimeout = (f) => { f(); return 0; }; DP.getSim = () => { tonight++; };
   const go = (q) => { runs.length = 0; tonight = 0; DP.simAgain({ querySelector: node }, q); return runs.join(' ') || (tonight ? 'tonight' : ''); };
-  [[{ po: '5' }, 'tonight'], [{ po: 'x', n: '1e9' }, 'tonight'], [{ n: '0', noise: 'x' }, 'tonight'], [{}, 'tonight'], [{ po: '6' }, '1500,6,3.5'], [{ po: '4', n: '500', noise: '0' }, '500,4,0'], [{ n: '2000', po: '12' }, '2000,8,3.5']]
+  [[{ po: '5' }, 'tonight'], [{ po: 'x', n: '1e9' }, 'tonight'], [{ n: '0', noise: 'x' }, 'tonight'], [{}, 'tonight'], [{ po: '6' }, '1500,6,6'], [{ po: '4', n: '500', noise: '0' }, '500,4,0'], [{ n: '2000', po: '12' }, '2000,8,6']]
     .forEach(([q, want]) => { const got = go(q); ok(got === want, `playoffs, run again with ${JSON.stringify(q)}: ${want} (${got})`); });
   E.simSeason = keep[0]; global.setTimeout = keep[1]; DP.getSim = keep[2];
 }
