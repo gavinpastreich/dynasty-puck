@@ -27,7 +27,8 @@
 
    The start makes the auction again from whatever is left of these (load, settle; tools/test/check_auction_crash.js).
 
-   Other flags: --new-setup-key (print a new setup key, for starting over), --new-commish-password (print a new
+   Other flags: --pause-at-start (a running auction comes back paused, however short the stop: a test night's new address),
+   --new-setup-key (print a new setup key, for starting over), --new-commish-password (print a new
    commissioner password, then stop; the server has to be stopped first), --verify (replay and compare, then stop),
    --restore <backups/file.json|latest> (go back to a backup, then stop), --backup-cmd '<shell>' (run after each
    backup with AUCTION_BACKUP set to the file, to copy it off the machine), --site (also serve the HQ site from the
@@ -1052,7 +1053,7 @@ function serveSite(req, res, pathname) {
 }
 
 // the pause after an outage (or a clock changed while the server was down), and anything due since
-if (S && RAN && Math.abs(nowMs() - RAN) > DOWN_PAUSE) halt = { from: RAN, jump: nowMs() < RAN ? -1 : 0 };
+if (S && RAN && (Math.abs(nowMs() - RAN) > DOWN_PAUSE || (flag('--pause-at-start') && nowMs() >= RAN))) halt = { from: RAN, jump: nowMs() < RAN ? -1 : 0 };
 else if (S && RAN && nowMs() - RAN > SHORT_STOP) blink = { from: RAN };
 try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) throw e; if (halt || blink) disk.since = Math.min(disk.since, (halt || blink).from); }
 const server = http.createServer(async (req, res) => {

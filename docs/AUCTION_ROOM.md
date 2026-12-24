@@ -691,6 +691,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `--proxy-hops` | `AUCTION_PROXY_HOPS` | without a header: how many proxies append to X-Forwarded-For (default 1) |
 | `--site` | `AUCTION_SITE=1` | also serve the site itself, for a test with no GitHub Pages |
 | `--down-pause-secs` | `AUCTION_DOWN_PAUSE_SECS` | after a server outage longer than this (default 60 s), the auction starts paused |
+| `--pause-at-start` | | a running auction comes back paused after any stop, however short (a test night uses it: its address is new each time) |
 | `--backup-cmd '<shell>'` | `AUCTION_BACKUP_CMD` | run after each backup with `AUCTION_BACKUP` set to the file, to copy it off the machine |
 | `--site-url` | `AUCTION_SITE_URL` | where the room is, for the link in alert emails (and the push contact address) |
 | | `AUCTION_SMTP` | the mail account alert emails go from (environment only; see Alerts) |
