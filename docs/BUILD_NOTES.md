@@ -2638,6 +2638,8 @@ Menu: "Navigation and declutter". What the Dashboard and the Team Hub show, and 
   functions. In step.js such a prospect's id is `radar:<key>` or `draft:<key>`. Watch lists of later drafts (links with `&y=`) go to the report. Test: `quick_check.js pros`.
 - **Safari and dropdowns:** Safari counts a dropdown's longest choice as part of the page's width. A label around a select, and `.stepper`, are clipped sideways on phones for
   that reason (`overflow-x: clip` in app.css); a new wrapper around a select needs the same, or the page scrolls sideways there and nowhere else.
+  iOS 15 doesn't know `clip`: the same two are `overflow: hidden` in the block "Phones without overflow: clip". Which element makes a page too wide, and
+  what would cure it, is worked out by `tooWide()` in tools/test/page_kit.js (monkey_check.js and oldphone_check.js print it).
 - **Closed cards on a phone** (`data-fold="what is inside"` on a card, `foldCards()` in app.js, `[data-fold]` in app.css, 700 px and under): what
   somebody opens is kept in `dp_folds` (page and heading without its badges and small print, or the card's id; the last 40), so a card opened on one player's page is open on the next one's. A card
   that is drawn again needs `removeAttribute('data-fw')` first. `DP.unfold(el)` opens one for a link into it without keeping it. The line
