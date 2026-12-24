@@ -484,7 +484,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | # | What | In their words | State |
 |---|---|---|---|
 | 30.1 | A PDF on the auction room for the league's commissioner, who is another person: try it alone in ten minutes, what to look at, a test with a few managers, the rules to decide | "separate documentation for that offseason auction so I can send to the league commisioner to test out a bit" | Done and sent: `docs/AUCTION_FOR_THE_COMMISSIONER.pdf`, six pages; every step walked on the published test site |
-| 30.2 | A PDF on the new site for the rest of the league. PDFs from now on, films only as an extra | "the same sort of updated documentation for the rest of the league. MP4 was cool but a PDF of sort probably is better" | Final pictures under way: `assets/Dynasty-Puck-HQ-Guide.pdf`, eight pages by what a manager wants to do |
+| 30.2 | A PDF on the new site for the rest of the league. PDFs from now on, films only as an extra | "the same sort of updated documentation for the rest of the league. MP4 was cool but a PDF of sort probably is better" | Done: `assets/Dynasty-Puck-HQ-Guide.pdf`, eight pages by what a manager wants to do, with the final screens |
 | 30.3 | The model changes on one page, yes or no, each with its test | "need confirmation on the models" | Done: `docs/MODEL_CHANGES.md` and PDF |
 | 30.4 | A harder look at every page: keep, join, out of the menu, gone; and what is missing. Measured by what a manager in this league decides during a week and a year, and by what Fantrax already shows | "some might not be needed whatsoever ... what is "too much" and what is too little. Try to tailor everything to the dynasty league as you know it from fantrax" | Built, on staging: 51 site pages are 30, 12 auction pages 7, and the four things that were missing are there. What went where and why: `docs/STAGING_REVIEW.md` |
 | 30.5 | The nudge for unused nominations is a setting, off unless the commissioner turns it on | "unsure about the buy in that I would get" | Done: off by default; with it on, the commissioner gets one button, nothing goes out by itself, and each team can switch it off |
@@ -496,17 +496,19 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 
 | # | What | Why | State |
 |---|---|---|---|
-| 31.1 | The league's PDF finished, looked at page by page, sent to the owner, both PDFs linked in the morning report | The owner's list, 30.2 | First edition sent to the owner and linked in the morning report. The second one, with the last screens, comes with 31.11 |
-| 31.2 | What two fresh readers stumble over: one walks the commissioner's PDF, one runs 15 errands through the shorter menu | Nobody who built it can see it fresh | Both are through. The commissioner's PDF: every step worked, eight things made easier. The shorter menu: 14 of 15 errands done, ten stumbles; being fixed (past trades by season and the biggest first, rivalries, the heading that stays on a phone are in; next: cap space with IR back, "Your coldest", best contracts, picks with their worth) |
+| 31.1 | The league's PDF finished, looked at page by page, sent to the owner, both PDFs linked in the morning report | The owner's list, 30.2 | Done: the second edition, with the final screens, went to the owner on December 24 |
+| 31.2 | What two fresh readers stumble over: one walks the commissioner's PDF, one runs 15 errands through the shorter menu | Nobody who built it can see it fresh | Done. The commissioner's PDF: every step worked, eight things made easier. The shorter menu: 14 of 15 errands done; all ten stumbles fixed |
 | 31.3 | The practice auction without what gets in a first visitor's way: made-up sales offered for Fantrax, a warning nobody caused, clocks that run on with the page closed, the real set-up next to the practice, no way to list your own free agents | The commissioner opens it next | Done, staging (`auction_practice_browser_check.js`) |
 | 31.4 | A trade during the auction entered in one form for both teams: players, picks and cap space, checked against both caps before it counts | Today it takes two entries, and between them one team looks over its cap | Done, staging: "Enter a trade" on the Commissioner page. The second set of rules, written from the text alone, knows trades too and agrees |
-| 31.5 | A whole evening as the commissioner alone would run it, on the final version: set-up, 14 teams, pauses, a wrong sale, a trade, last players, results | The last such walk was before the rooms got fewer pages | Under way |
+| 31.5 | A whole evening as the commissioner alone would run it, on the final version: set-up, 14 teams, pauses, a wrong sale, a trade, last players, results | The last such walk was before the rooms got fewer pages | Done: every number right; one real fault (the computer's teams passed their turns in a live night), fixed; nine small stumbles being fixed |
 | 31.6 | The joined site read once more, page by page, for words about pages that no longer exist, doubled answers and dead code | 51 pages became 30 in one night | Done, staging |
 | 31.7 | How fast each page opens, measured on a quiet machine | Every fix adds a little (25.5) | To do |
 | 31.8 | GitHub's twelve marks green on the final version, in Chrome, Firefox and Safari's engine | The proof behind "ready for your yes" | Under way: on a71634d6 the pages passed in the engines of Chrome and Safari; one check misread Firefox |
 | 31.9 | Latvia's World Juniors roster (December 25); on the 26th the first games: scores, lines and the live scoreboard's restart looked at on the live site | The live site's next real day | December 25 and 26 |
 | 31.10 | Every morning: the nightly run, the numbers it wrote, no "run failed" mail | The owner's third priority | December 24, 25, 26 |
 | 31.11 | The before-and-after PDF and the go-live steps with the final screens; the morning report closed | So a yes on Tuesday needs nothing else | Last |
+| 31.12 | The owner's own part of a test night (docs/AUCTION_TEST_NIGHT.md) walked by somebody who has never seen it | The commissioner's and the managers' parts are tested; the owner starts it | Under way |
+| 31.13 | The night's code read by fresh eyes: the auction's pages and the joined pages | A lot changed in one night | Under way |
 
 ## Ready for New Year's?
 
@@ -566,6 +568,13 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 05:10** (11 PM Central on the 23rd) *Both PDFs are final and with the owner*: the commissioner's (six pages, live) and the league's guide (eight pages, for the day the new version is live).
+  Somebody ran a whole evening as the commissioner alone: 42 sales, two trades, a restart, a phone offline; every price, contract length and discount was right. *Fixed because of it:* in "A live night" (one player
+  at a time, in turns) the computer's teams all passed, so it was the same manager's turn again and again. *A fault that came and went for days, found:* a window closed right after another one stepped the browser
+  back twice and left the page (18 of 45 tries, none of 45 now); the check for it fails without the fix. Also: a trade between two teams during the auction in one form; the room waits for the players' names
+  instead of showing their numbers for a moment; a category's rank is the same on every page; Cap space with the injured back; "Your coldest"; the best contracts on a phone; a re-score of the value history
+  takes half the time and can be continued. The second set of rules now knows trades: 233 auctions, 103,999 steps, no difference. *Next:* what still tripped the commissioner (nine small things), the owner's own
+  part of a test night walked by a fresh reader, a review of the night's code, speed on a quiet machine.
 - **Dec 24, 03:50** (10 PM Central on the 23rd) *The owner used the limit reset: the run goes on until Saturday, 2 PM Central* (section 31). The switch to the live site was rehearsed again with the
   shorter menu (25.4). The commissioner's PDF is out, and somebody who had never seen the room walked it on a phone and a laptop: it works from the first tap to the results. *Fixed since the last push:* deleting
   a saved view on the goalies' table led to the skaters; a row of buttons that goes on past the side of a phone shows an arrow, also on the auction's Commissioner page; the practice auction waits while
