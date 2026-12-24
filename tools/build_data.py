@@ -31,6 +31,7 @@ with open(os.path.join(ROOT, "config", "league.json"), encoding="utf-8") as _f:
                          + (f", at line {_e.lineno} or just above it" if getattr(_e, "lineno", 0) else "") + " (the file's History on GitHub has the last good one)")
 
 import fantrax_api as FX  # noqa: E402
+import league_notes  # noqa: E402
 import nhl_api as API  # noqa: E402
 import scoreboard as SB  # noqa: E402
 from scoreboard import skater_rows, goalie_rows  # noqa: E402 (shared with the live scoreboard job)
@@ -47,6 +48,8 @@ SEASON_LABEL = CFG.get("season", "2026-27")
 _y0 = int(SEASON_LABEL[:4])
 SEASON_FROM = f"{_y0}-07-01"  # league year: cap space traded from here on counts against this season's cap
 SEASON_ID = _y0 * 10000 + _y0 + 1
+# the commissioner's notice: whatever is wrong in it is left out and said, never a stopped build
+LEAGUE_NOTES = league_notes.read(CFG, _y0)
 
 
 def sy(k):
@@ -2938,6 +2941,10 @@ def main():
     league["auctions"] = auction_records()
     write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, league, opp)
     write_calendars(weeks, h2h)
+    for m in LEAGUE_NOTES.get("setNotes", []):
+        log(f"  ! config/league.json: {m}")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::warning title=config/league.json::{m}")
     write_aging(sk, bios, gk)
     write_comps(players, sk, bios, gk)
     with open(os.path.join(ROOT, "tools", "build_report.txt"), "w", encoding="utf-8") as f:
@@ -3698,6 +3705,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, leagu
         "weeks": weeks, "h2h": h2h,
         "playoffs": dict(CFG.get("playoffs", {}), source="config/league.json (Fantrax schedule pasted by the commissioner 2026-09-25)"),
         "rules": rules_from_config(),
+        **LEAGUE_NOTES,   # notice, setNotes: each only when there is one (tools/league_notes.py)
         # the seasons before this one that are on file (tools/season_book.js): the Record Book's "Past seasons"
         "past": sorted(f[:-5] for f in (os.listdir(os.path.join(ROOT, "raw", "seasons")) if os.path.isdir(os.path.join(ROOT, "raw", "seasons")) else [])
                        if re.fullmatch(r"\d{4}-\d\d\.json", f) and f[:-5] < SEASON_LABEL),

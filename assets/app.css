@@ -2341,6 +2341,9 @@ input[aria-invalid=true] { border-color: var(--bad); }
 @media (max-width: 700px) { .sg-two { grid-template-columns: minmax(0, 1fr); } }
 
 /* ===== needs / quick view / jump: begin (needs.js, quick.js, jump.js) ===== */
+/* the commissioner's notice above the Dashboard and your own Team Hub (league-notes.js): one quiet line */
+.notice { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 var(--gap); padding: 8px 6px 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--r-md); background: var(--card); }
+.notice > .gi { flex: none; margin-top: 2px; } .notice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .notice > .btn { flex: none; margin: -4px 0; }
 /* what needs me today (home page and your own Team Hub): the dashboard's to-do rows, in a card */
 .needs { margin-bottom: var(--gap); }
 .needs .yw-todo li a { background: var(--card2); min-height: 40px; align-items: center; }

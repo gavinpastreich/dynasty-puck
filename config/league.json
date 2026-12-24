@@ -23,6 +23,13 @@
   },
   "capNote": "2026-27 $104.0M and 2027-28 $113.5M: NHL/NHLPA agreement. 2028-29 $127.5M: NHL projection to the Board of Governors (Elliotte Friedman, Sportsnet). Later seasons held at $127.5M (assumption; no published figure).",
 
+  "notice": {
+    "_what": "One line from the commissioner on top of everybody's Dashboard and Team Hub. text: plain text, 200 characters at most. until: the last day it stands there (\"2027-01-15\"). link: optional, an address (https://...) or a page of the site (#/cap). Empty text = no notice.",
+    "text": "",
+    "until": "",
+    "link": ""
+  },
+
   "minSalary": 1.0,
   "deadCapPct": 0.5,
   "deadCapContracts": ["BID", "ELC1", "RFA1"],

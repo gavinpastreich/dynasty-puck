@@ -1,8 +1,10 @@
 // "What needs me today" (needs.js), the player quick view (quick.js) and Jump anywhere (jump.js), in a browser:
-//   PW_PATH=... node tools/test/quick_check.js            all five parts (about a minute)
-//   PW_PATH=... node tools/test/quick_check.js needs      one part alone (needs, view, pros, jump or rules)
+//   PW_PATH=... node tools/test/quick_check.js            all six parts (about a minute)
+//   PW_PATH=... node tools/test/quick_check.js needs      one part alone (needs, view, pros, jump, rules or notes)
 // rules: the league's rules by subject: findable, at their card, the numbers those of config/league.json
 // needs: the card's lines against the pages they link to, for every team; made-up rosters for the lines no team has today
+// notes: what the commissioner writes in the settings (league-notes.js), made up here: the notice, shown and hidden; odd values show
+//        nothing. SHOTS=<folder>/ keeps a phone picture of each
 // jump:  what the search finds for things people type, the keys, recents, actions, on a desk and a phone
 // view:  the panel's numbers against the player page for 40 random players, how fast it opens on a slow phone, how it closes
 // pros:  the same panel for prospects (Radar, Draft Center, World Juniors, Mock Draft) against their full reports
@@ -425,6 +427,27 @@ PARTS.noteam = async (open) => {
   await at('compare?ids=' + [await id('Connor McDavid'), await id('Quinn Hughes')].join(',')); const like = await page.evaluate(() => { const b = document.querySelector('[data-addc]'), p = DP.E.byId[b.dataset.addc]; b.click(); return p.n; }); await page.waitForTimeout(300);
   ok(JSON.stringify(await cmp()) === JSON.stringify(['Connor McDavid', 'Quinn Hughes', like]), 'compare: a list from a link keeps its two when a third is added', await cmp());
   await page.evaluate(() => document.querySelector('[data-rmc]').click()); await page.waitForTimeout(300); ok(JSON.stringify(await cmp()) === JSON.stringify(['Quinn Hughes', like]), 'compare: and the others when one is taken out', await cmp());
+};
+PARTS.notes = async (open) => {
+  const p = await open(PHONE, 'ROO'), go = async (h) => { await p.goto(URL + h); await p.waitForSelector('#main .foot'); await p.waitForTimeout(250); }, shot = async (f) => { if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + f + '.png' }); };
+  // the made-up settings, as the build would have put them into DP.meta (the site's own are taken away first)
+  const put = (m) => p.evaluate((m) => { ['notice', 'ruleChanges', 'dates', 'setNotes'].forEach((k) => { delete DP.meta[k]; }); Object.assign(DP.meta, m); DP.render(); }, m), day = (k) => new Date(Date.now() + k * 864e5).toISOString();
+  const bar = () => p.evaluate(() => [...document.querySelectorAll('[data-notice]')].map((x) => ({ t: x.textContent, b: x.querySelectorAll('span b').length, a: [...x.querySelectorAll('a')].map((y) => y.getAttribute('href')), top: x.getBoundingClientRect().top < document.querySelector('#main .needs').getBoundingClientRect().top, h: Math.round(x.getBoundingClientRect().height) })));
+  const wide = () => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  await go('home'); await put({}); ok(!(await bar()).length, 'notes: without a notice there is no line');
+  const text = 'Playoff lineups lock on Monday, <b>two hours</b> early: the league office has moved the first games of the week. Questions go to the group chat, not to me at work, and please set your lineup by Sunday. Thanks';
+  await put({ notice: { text, until: day(3), link: '#/cap' } }); let b = await bar(); await shot('notice');
+  ok(b.length === 1 && b[0].t.includes(text) && b[0].b === 1 && b[0].top && b[0].a.join() === '#/cap' && /Contracts & Cap/.test(b[0].t) && await wide() <= 0, 'notes: the notice, plain text, once, above "What needs me today"', b);
+  await go('team/ROO'); await put({ notice: { text, until: day(3), link: 'https://example.org/a' } }); b = await bar(); await shot('notice-hub');
+  ok(b.length === 1 && b[0].top && b[0].a.join() === 'https://example.org/a' && await wide() <= 0, 'notes: on your own Team Hub too', b);
+  await go('team/SPG'); await put({ notice: { text, until: day(3) } }); ok(await p.evaluate(() => !document.querySelector('[data-notice]')), 'notes: not on another team\'s');
+  await go('home'); await put({ notice: { text, until: day(3) } }); await p.click('[data-noticehide]'); ok(!(await bar()).length, 'notes: Hide takes it away');
+  await p.reload(); await p.waitForSelector('#main .foot'); await put({ notice: { text, until: day(9) } }); ok(!(await bar()).length, 'notes: and it stays away after a reload, with a later last day too');
+  await put({ notice: { text: 'Another one', until: day(3) } }); ok((await bar()).length === 1, 'notes: a new text shows again');
+  await p.click('[data-noticehide]'); await p.click('#toast button'); await p.waitForTimeout(200); ok((await bar()).length === 1, 'notes: Undo brings it back');
+  await put({ notice: { text: 'Old', until: day(-0.01) } }); ok(!(await bar()).length, 'notes: gone by itself once its last day is over');
+  for (const x of [{ notice: 'text' }, { notice: {} }, { notice: { text: 5, until: day(3) } }, { notice: { text: 'x' } }, { notice: { text: 'x', until: 'soon' } }, { notice: null }]) { await put(x); ok(!(await bar()).length, 'notes: nothing for ' + JSON.stringify(x)); }
+  await put({ notice: { text: 'x', until: day(3), link: 'javascript:alert(1)' } }); b = await bar(); ok(b.length === 1 && !b[0].a.length, 'notes: no link but https and the site\'s own pages', b);
 };
 
 (async () => {

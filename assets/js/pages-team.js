@@ -184,6 +184,7 @@
         '<label class="hero-sel small muted">Team ' + ui.teamSelect('tsel', t) + '</label></div>';
       // your own team only (needs.js). On a phone the four views come before it: they were more than a screen down, and a tap on one goes to what it shows
       var tabs = TV.html.replace('tviews', 'tviews stay'), need = DP.needsCard ? DP.needsCard(t) : '';
+      if (t === DP.state.team && DP.noticeHtml) h = DP.noticeHtml() + h;   // the commissioner's line, on your own team
       h += C.phone() ? tabs + need : need + tabs;
       var PS = DP.poStatus ? DP.poStatus(t) : null;   // the playoffs are on or over: the result, not odds
       h += '<div id="hub-now" data-tvph="1"><div class="stats stats6">' +

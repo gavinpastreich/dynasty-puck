@@ -49,6 +49,7 @@ The site shows the change about 10 minutes later. Money is in $ millions. Keep t
 | Setting | Meaning |
 | --- | --- |
 | `capByYear`, `capNote` | The cap per season, and the text under it on Contracts & Cap. Add the new season each year. |
+| `notice` | One line from you on top of everybody's Dashboard and Team Hub ([how](#a-notice-to-everybody)). |
 | `minSalary` | The smallest salary and the smallest bid. |
 | `deadCapPct`, `deadCapContracts` | Dead cap on dropped contracts: the share of each remaining year, and which contract types leave it. |
 | `irCapExempt`, `minorsCapExempt` | `true`: a salary in an IR or a Minors slot in Fantrax isn't on this season's cap. (Later seasons always count every contract.) |
@@ -69,6 +70,19 @@ The site shows the change about 10 minutes later. Money is in $ millions. Keep t
 **A team changed its name?** Change its `name`, nothing else (Commissioner Checks says when a team has a new one in Fantrax). The league schedule and old trades on file keep the old name, and the nightly
 refresh works out whose it was. If two teams change theirs in the same week, it can happen that it can't tell them apart: that refresh
 then stops with a message naming both, the site stays as it was, and adding the old names to `oldTeamNames` (`"Old name": "CODE"`) settles it.
+
+### A notice to everybody
+
+In `notice`, between the quotes: `text` (plain text, up to 200 characters) and `until`, the last day it stands there:
+
+```
+"notice": { "text": "Lineups lock on Sunday this week, not Monday.", "until": "2027-01-17", "link": "#/calendar" }
+```
+
+It stands above everybody's Dashboard and their own Team Hub until that day is over (Eastern time); each person can hide it, and a new text shows again
+for everyone. `link` can stay empty; it takes a web address (`https://...`) or a page of the site (`#/cap`, the end of its address). To take the notice
+down early, empty `text`. If something in it can't be used (no last day, a text that is too long), Commissioner Checks says so under **This week** after
+the next refresh.
 
 ## Files that need you now and then
 

@@ -97,7 +97,10 @@ B.check_setup(); print("complete")`], { cwd: dir, encoding: 'utf8', env: Object.
   delete snap.newer; delete snap.ahead; Object.assign(snap.league, { id: 'nextyear', season: Y1, start: up(snap.league.start), end: up(snap.league.end) });
   fs.mkdirSync(path.join(R1, 'fantrax'), { recursive: true }); put(path.join(R1, 'fantrax/snapshot.json'), JSON.stringify(snap)); put(path.join(R1, 'fantrax/moves.json'), '[]');
   const T = CFG.teams[3], NEW = 'A Whole New Name'; [path.join(R1, 'h2h_schedule_fantrax.txt'), path.join(R1, `league/dynasty-puck-draft-${Y1}.csv`)].forEach((f) => put(f, get(f).split(T.name).join(NEW)));
-  const c = JSON.parse(get(path.join(dir, cfgFile))); c.teams[3].name = NEW; c.fantraxLeagueId = 'nextyear'; put(path.join(dir, cfgFile), JSON.stringify(c, null, 1));
+  const c = JSON.parse(get(path.join(dir, cfgFile))); c.teams[3].name = NEW; c.fantraxLeagueId = 'nextyear';
+  // what the commissioner writes for the managers goes through the whole build: a notice, with a link that isn't one
+  c.notice = { text: 'Welcome to the new season', until: Y1 + '-10-01', link: 'the tour' };
+  put(path.join(dir, cfgFile), JSON.stringify(c, null, 1));
   fs.cpSync(path.join(REPO, 'data'), path.join(dir, 'data'), { recursive: true });   // the last data of the old season is there, as on GitHub
   // the prices the pages show with that data: the engine and the notes as they are, `then` first (a line of JS)
   const prices = (then) => {
@@ -111,6 +114,8 @@ B.check_setup(); print("complete")`], { cwd: dir, encoding: 'utf8', env: Object.
   if (b.ok) {
     const D = read(path.join(dir, 'data/league.js')), M = D.meta, G = D.league, H = HQ.league, own = D.players.filter((p) => p.gm), key = (t) => t.date + '|' + t.teams.join() + '|' + t.moves.map((m) => m.from + m.to + (m.id || [m.year, m.round, m.orig, m.amt].join())).sort().join();
     ok(M.season === sy(Y1) && M.seasonId === sid(Y1) && M.years[0] === sy(Y1) && M.years.length === 7 && M.cap === cap, `the season, its years and its cap: ${M.season}, ${M.seasonId}, ${M.cap}`);
+    const set = M.setNotes || [];
+    ok(M.notice && !M.notice.link && M.notice.until.startsWith(Y1 + '-10-02T00:00') && set.length === 1 && /without its link/.test(set[0]) && b.log.includes('! config/league.json: ' + set[0]), 'the notice is in the data, what can\'t be used of it is named: ' + JSON.stringify([M.notice, set]));
     ok(M.weeks.length === HQ.meta.weeks.length && M.weeks.every((w) => w.start >= Y1 + '-09' && w.start < (Y1 + 1) + '-05'), 'every week is the new season\'s: ' + M.weeks[0].start);
     ok(own.length > 300 && own.every((p) => !p.ytd && !p.l14 && !p.ice), `no player has games this season yet (${own.filter((p) => p.ytd || p.l14 || p.ice).length} of ${own.length} had)`);
     if (HQ.players.filter((p) => p.ytd && p.ytd[0]).length > 300) ok(own.filter((p) => p.h && p.h.length && p.h[p.h.length - 1][0] === sid(Y1 - 1)).length > 150, 'last season\'s NHL lines are the newest in the histories');
