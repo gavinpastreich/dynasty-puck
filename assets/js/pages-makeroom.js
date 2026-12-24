@@ -21,7 +21,7 @@
     var E = DP.E, L = [], ir, y;
     if (E.lockWeek() !== null) {   // (after the last lock nothing more is played for: this season's cap has no use left)
       ir = E.capWithIR(t);
-      if (ir.back.length) L.push({ k: 'back', y: 0, l: DP.sy(0) + ', ' + (ir.back.length === 1 ? 'IR player' : 'IR players') + ' back', have: ir.low, back: ir.back.map(function (x) { return x.p; }), today: ir.space });
+      if (ir.back.length) L.push({ k: 'back', y: 0, l: DP.sy(0) + ', ' + 'IR back', have: ir.low, back: ir.back.map(function (x) { return x.p; }), today: ir.space });
       L.push({ k: 'now', y: 0, l: DP.sy(0) + (ir.back.length ? ', today' : ''), have: ir.space });
     }
     // later seasons as the Offseason Planner has them: signed contracts, dead cap and the contract calls (yours, else HQ's)
