@@ -677,6 +677,16 @@ PARTS.eyes = async (open) => {
   // Prospect rankings: another number than the Players list's Dynasty value has another name, on a phone too, and is on the screen
   await go('radar?tab=rank', '#rk tbody tr'); const V = await p.evaluate(() => { const h = [...document.querySelectorAll('#rk thead th')].find((x) => /^Prospect value/.test(x.textContent)), r = h && h.getBoundingClientRect(); return { on: !!r && r.right <= innerWidth - 8, right: r && r.right, say: /It isn't the Dynasty value of the Players list/.test(document.querySelector('#main').innerText), heads: [...document.querySelectorAll('#rk thead th')].map((x) => x.textContent) }; });
   ok(V.on && V.say, 'eyes: the prospects\' own value has its own name, in view', V);
+  // a goalie's page: his club's shots and goals against are counted from the nearer end ("30th fewest" of 32 teams)
+  const gs = await p.evaluate(() => DP.E.P.filter((x) => x.G && x.gm && x.nt && x.ytd && x.ytd[0] > 8).slice(0, 12).filter((x, i, a) => a.findIndex((y) => y.nt === x.nt) === i).slice(0, 5).map((x) => x.id)), GL = [];
+  for (const id of gs) { await go('player/' + encodeURIComponent(id), '#main .gl-team'); await p.waitForFunction((x) => location.hash.includes(encodeURIComponent(x)), id); await p.waitForTimeout(200); GL.push(await p.$eval('#main .gl-team', (e) => e.textContent)); }
+  ok(GL.length > 2 && GL.every((s) => { const m = [...s.matchAll(/\((the|(\d+)(?:st|nd|rd|th)) (fewest|most)\)/g)]; return m.length === 2 && m.every((x) => !x[2] || +x[2] <= 17); }), 'eyes: a goalie\'s club, its place from the nearer end', GL);
+  // a prospect's page says the same chance to graduate as the Graduation list
+  const pid = await p.evaluate(() => { const E = DP.E, x = E.P.find((q) => { const g = q.gm && q.ct === 'MNR' && E.graduation(q); return g && g.status === 'stays MNR' && g.prob > 0.05; }); return x ? [x.id, DP.gradOdds(E.graduation(x))] : null; });
+  if (pid) { await go('player/' + encodeURIComponent(pid[0]), '#main .stats'); await p.waitForTimeout(200); const s = await tx('#main .stats'); ok(s.includes('not projected to graduate in ') && s.includes('(' + pid[1] + ' chance)'), 'eyes: a prospect\'s page has the chance to graduate beside it', [pid, s.slice(0, 500)]); }
+  // Decisions and the calculator on Contracts & Cap: the same call at the same price, called the same
+  const DC = await p.evaluate(() => { const E = DP.E, L = E.P.filter((x) => { const d = x.gm && E.nextDecision(x); return d && d.y === 1 && d.pick; }); return { n: L.length, bad: L.filter((x) => { const d = document.createElement('div'); d.innerHTML = DP.decisionHtml(x); const r = [...d.querySelectorAll('tr')].filter((y) => /site's pick/.test(y.textContent)); return r.length !== 1 || !DP.resignCall(x).label.endsWith('@ ' + r[0].cells[1].textContent); }).map((x) => x.n) }; });
+  ok(!DC.bad.length, 'eyes: the calculator and the Offseason Planner make the same call, ' + DC.n + ' players', DC);
   // the change under the playoff odds is the difference of the two numbers beside it ("34%", "41%", "-6 pts")
   await go('home', '#main .foot'); const O = await p.evaluate(async () => {
     const box = document.createElement('div'), out = [], real = DP.getSim, load = DP.loadValues, t = DP.state.team; document.body.appendChild(box);
