@@ -132,7 +132,7 @@ class Referee:
                                'at': d['soldAt'], 'off': bool(d.get('ret') or d.get('void')), 'tok': d.get('tok'), 'nom': d.get('nomBy'), 'to': d.get('to')})
         for x in b.get('trades') or []:
             one, two = x['t']
-            sale = lambda p: ([None] + [s['id'] for s in self.sales if s['pid'] == p and s['at'] <= x['at']])[-1]
+            sale = lambda p: ([None] + [(s['id'], s['at']) for s in self.sales if s['pid'] == p and s['at'] <= x['at']])[-1]
             self.trades.append({'id': x['id'], 't': x['t'], 'cap': x['cap'], 'on': not x.get('u'),
                                 'moves': [(m['p'], t, to, sale(m['p']) if m.get('w') else None) for t, to, ms in ((one, two, x['mv'][0]), (two, one, x['mv'][1])) for m in ms]})
         if b.get('lastAt'):
@@ -1286,7 +1286,7 @@ class Referee:
     def hand_over(self, pid, t, to, sale=None):
         """one player from t to the other team: with his sale, or with his row on the cap sheet"""
         if sale:
-            s = self.sale(sale)
+            s = self.sale(sale[0])
             s['to'] = to if to != s['by'] else None
             return
         r = self.row(t, pid)
@@ -1328,6 +1328,8 @@ class Referee:
             raise No('not opened yet')
         two = a.get('sides') or []
         ts = [x.get('t') for x in two]
+        if len(a.get('note') or '') > 120:
+            raise No('a note over 120 characters')
         if len(two) != 2 or ts[0] == ts[1] or any(t not in self.teams for t in ts):
             raise No('two different teams')
         moves, caps, n = [], [], self.seasons(ts)
@@ -1342,7 +1344,7 @@ class Referee:
                 if self.lot_of(p):
                     raise No('up for bids')
                 if s and holder(s) == x['t']:
-                    moves.append((p, x['t'], to, s['id']))
+                    moves.append((p, x['t'], to, (s['id'], s['at'])))      # (that sale: one corrected or reopened since is another)
                 elif not s and self.row(x['t'], p):
                     if (self.teams[to].get('cap') or {}).get('sheet') is None:
                         raise No('no cap sheet to put his row on')
@@ -1367,7 +1369,7 @@ class Referee:
         for p, t, to, sale in x['moves']:
             if any(y['on'] and p in [m[0] for m in y['moves']] for y in self.trades[k + 1:]):
                 raise No('in a later trade: that one is taken back first')
-            if not any(s['id'] == sale and not s['off'] and holder(s) == to for s in self.sales) if sale else not self.row(to, p):
+            if not any((s['id'], s['at']) == sale and not s['off'] and holder(s) == to for s in self.sales) if sale else not self.row(to, p):
                 raise No('the team doesn\'t have him any more')
         self.deal(x['t'], [(p, to, t, sale) for p, t, to, sale in x['moves']], [x['cap'][1], x['cap'][0]], force)
         x['on'] = False
