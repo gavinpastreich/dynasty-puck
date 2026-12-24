@@ -250,7 +250,7 @@
           if (onShow) onShow(v);
           if (DP.starMark) DP.starMark();   // a starred view of this page lights up in the menu (stars.js)
         };
-        show(cur); if (row) el._view = show;
+        show(cur); if (row) { el._view = show; el._front = views[0][0]; }   // (the view the page opens on: stars.js)
         ui.showOn(el);
         // where what a button shows starts below the screen (Team Hub on a phone: the tiles stand in between), the tap goes there:
         // it looked as if nothing had happened

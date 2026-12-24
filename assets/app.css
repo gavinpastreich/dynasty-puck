@@ -570,7 +570,7 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .controls label select, .controls label input { min-width: 0; }
 .tradecol .pl select { max-width: 110px; }
 .tradecol .pl input.capamt { width: 62px; padding: 2px 6px; margin: 0 2px; }
-.nw { white-space: nowrap; }
+.nw { white-space: nowrap; } @media (max-width: 700px) { .nw > a:only-child { display: inline-block; padding: 5px 0; } }   /* a link of its own among others in a line: tall enough for a thumb */
 @media (max-width: 860px) {
   .grid[style*="repeat"] { grid-template-columns: minmax(0, 1fr) !important; }
   .controls label select { max-width: 100%; }
