@@ -132,6 +132,15 @@
   function overBy(t, space, y) { return space < -0.0005 && !(y && space >= DP.E.teamCap(t)[y].space - 0.0005); }
   function contextCard(teams, moves, L, marketBal, out, note) {   // note: what "In short" says besides: not legal, legal only for now, a hometown discount that moves, good for everybody
     var E = DP.E, UV = E.tradeUse(moves, L);
+  // the players in a deal between two teams who are probably not for sale (DP.core), when what comes back is less than an offer their team can't refuse
+  function heldBack(teams, moves, L, rows) {
+    var E = DP.E, LL = L.key === 'league' ? null : E.tradeL(E.fitLeagueLens());
+    return [].concat.apply([], teams.map(function (t) {
+      var ps = moves.filter(function (m) { return m.from === t && m.asset.kind === 'player'; }).map(function (m) { return m.asset.p; }), core = ps.filter(DP.core); if (!core.length) return [];
+      var of = function (lens) { return ['from', 'to'].map(function (k) { return E.sum(moves.filter(function (m) { return m[k] === t; }).map(function (m) { return E.assetValue(m.asset, lens); })); }); };
+      return DP.noRefuse(of(L), LL && of(LL), rows.filter(function (r) { return r.t === t; })[0].u.total, ps) ? [] : core;
+    }));
+  }
     var rows = teams.map(function (t) { return { t: t, u: UV[t] || { now: 0, later: 0, picks: 0, total: 0, k: E.contention()[t].k }, c: E.contention()[t] }; });
     if (out) rows.forEach(function (r) { out[r.t] = r.u; });
     var good = rows.filter(function (r) { return r.u.total > 0.5; }), bad = rows.filter(function (r) { return r.u.total < -0.5; });
@@ -190,7 +199,11 @@
       var A = P.map(function (p) { return E.auctionPrice(p, 1); });
       note.li.push('<li>' + ui.icon('home') + ' <span title="' + esc('The team that has him at the trade deadline (' + E.deadlineText() + ') and keeps him until he becomes a free agent pays that much less than its winning bid') + '"><b>' + (n > 1 ? 'Their hometown discounts go along' : 'His hometown discount goes along') + '</b>: ' + (n > 1 ? 'the contracts of ' + and(P.map(function (p) { return esc(p.n); })) + ' end' : esc(P[0].n) + '\'s contract ends') + ' this season, and ' + (you ? 'you' : esc(U.teamName(t))) + ' would pay ' + Math.round(htd * 100) + '% less than ' + (you ? 'your' : 'its') + ' winning bid' + (n > 1 ? 's' : '') + ' at the ' + DP.yr(1) + ' auction' + (A.every(Boolean) ? ' (about ' + and(A.map(function (x) { return U.m(x.mid * htd); })) + ' a year)' : '') + '.</span></li>');
     });
-    if (teams.length === 2 && win) note.li.unshift('<li>' + ui.icon('check') + ' <span>' + (fairMkt ? '<b class="good">Fair, and good for both</b>: the kind of deal that gets accepted.' : '<b class="good">Good for both</b>, even though the trade value isn\'t even: the team getting less on paper may still say yes.') + '</span></li>');
+    // good for both on paper, but it takes somebody who is probably not for sale at that price: as the Trade Finder says it (it called the same deal
+    // "probably not a thing", and this page "the kind of deal that gets accepted")
+    var held = teams.length === 2 && win && DP.core ? heldBack(teams, moves, L, rows) : [];
+    if (held.length) note.li.unshift('<li>' + ui.icon('alert') + ' <span><b class="warn">Good for both on paper, but ' + (held.some(function (p) { return p.gm === DP.state.team; }) ? 'probably not a thing' : 'hard to get') + '</b>: ' + held.map(function (p) { return esc(p.n) + ' is ' + DP.holdSay(p).replace(/^(you|they) sent/, 'on ' + (p.gm === DP.state.team ? 'your' : 'their') + ' team since $1 sent'); }).join('; ') + '.</span></li>');
+    else if (teams.length === 2 && win) note.li.unshift('<li>' + ui.icon('check') + ' <span>' + (fairMkt ? '<b class="good">Fair, and good for both</b>: the kind of deal that gets accepted.' : '<b class="good">Good for both</b>, even though the trade value isn\'t even: the team getting less on paper may still say yes.') + '</span></li>');
     h += '</div>';
     return h;
   }

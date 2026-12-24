@@ -285,6 +285,18 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
       ok((await main('#f-out')).includes('Probably not a thing: ' + k[2] + ' is ' + k[3]), 'a search for a player who is probably not for sale says so, with the reason', k); await page.evaluate((x) => DP.setTeam(x), me);
     }
   }
+  // one deal, one answer: what "Acquire" calls probably not a thing isn't "the kind of deal that gets accepted" once it is opened, and the other way round
+  { const was = await page.evaluate(() => DP.state.team), seen = {}, T = await page.evaluate(() => DP.E.teams.slice().sort((a, b) => (b === DP.state.team) - (a === DP.state.team)).slice(0, 5));
+    for (const t of T) { if (seen.true && seen.false) break; await page.evaluate((x) => DP.setTeam(x), t);
+      for (const id of await page.evaluate((x) => DP.E.P.filter((p) => p.gm && p.gm !== x && DP.E.dvWith(p, DP.E.LENS_MODEL) < 22).sort((a, b) => b.DV - a.DV).filter((p, i) => i % 3 === 0).slice(0, 6).map((p) => p.id), t)) {
+        if (seen.true && seen.false) break; await go('finder?mode=get&p=' + encodeURIComponent(id)); await page.waitForFunction(() => { const o = document.querySelector('#f-out'); return o && o.innerText && !/^(Searching the league|Building packages)/.test(o.innerText); });
+        const R = await page.evaluate(() => { const L = [...document.querySelectorAll('#f-get tbody tr')].map((r) => { const d = r.querySelectorAll('td.num'), v = [...d].slice(-2).map((x) => +x.textContent.replace('−', '-')); return [!!r.querySelector('.f-built'), Math.min(...v), r.querySelector('a.btn').getAttribute('href')]; }).filter((x) => x[1] >= 0.6); return { L, say: /Probably not a thing: it takes a young player/.test(document.querySelector('#f-out').innerText), any: !!document.querySelector('#f-get .f-built'), hard: DP.core(DP.E.byId[document.querySelector('#f-p').value]) }; });
+        if (R.say !== R.any) ok(false, 'Acquire: what "probably not a thing" means stands over the list when a deal has it', id);
+        for (const x of R.L) { if (!x[0] && R.hard) x[0] = 'hard'; if (seen[x[0]]) continue; await go(x[2].slice(2)); await page.waitForSelector('#tr-res h2'); seen[x[0]] = [x[2], await page.innerText('#tr-res')]; } } }
+    if (seen.true) ok(/Good for both on paper, but probably not a thing: .+ (is|sent) /.test(seen.true[1]) && !/gets accepted|may still say yes/.test(seen.true[1]), 'Trade Machine: a deal the Trade Finder calls probably not a thing is called that, with the reason', [seen.true[0], seen.true[1].slice(0, 400)]);
+    if (seen.false) ok(/Good for both|good for both/.test(seen.false[1]) && !/on paper, but/.test(seen.false[1]), '... and one it has nothing against is not', [seen.false[0], seen.false[1].slice(0, 400)]);
+    if (seen.hard) ok(/Good for both on paper, but hard to get: .+ (is|sent) /.test(seen.hard[1]) && !/gets accepted|may still say yes/.test(seen.hard[1]), '... and one for a player the list calls hard to get says that', [seen.hard[0], seen.hard[1].slice(0, 400)]);
+    ok(seen.true || seen.false, 'a deal good for both was there to look at'); await page.evaluate((x) => DP.setTeam(x), was); }
   // ---- 9c. a team on the edge: its lean in a sentence, the list that goes with it open and the others behind a line that fills when it is opened;
   // the Trade Deadline and the Dashboard say the same. All three leans, made here when no team has one
   if (await page.evaluate(() => !DP.E.nextOnly() && !DP.early(0))) {
