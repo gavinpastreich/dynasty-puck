@@ -37,6 +37,21 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(R.L.length === 3 && R.L[1].c === a && R.L[1].c2 === b && R.L[1].a === 'B2', 'three answers read out of a chat, the talk around them left alone', R.L);
   ok(R.col[R.T[0]] === a && R.col[R.T[1]] === b && /second choice/.test(R.note[R.T[1]]) && R.ab[R.T[0]] === 'AAA', 'the same color twice: the first to answer has it, the other one gets the second choice', [R.col, R.note]);
   ok(R.min >= 5 && R.ink.every((x) => x >= 4.5), 'all fourteen can be told apart, white letters readable on each', [R.min, R.ink]); ok(R.X > 0, 'fourteen who want the same two: said, not hidden');
+  // what people paste: a chat as one long line, other languages, a team's name inside another's, a phone's curly apostrophe, HTML, 5,000 answers
+  const Z = await page.evaluate(() => {
+    const E = DP.E, U = DP.U, T = E.teams, was = U.teamName, line = (t, c, a, n) => `Team color, ${n || was(t)}: ${c}, letters ${a}`, read = (s) => DP.readColors(s).map((x) => [x.t, x.c, x.c2, x.a].join()), two = [line(T[0], '#111111', 'AAA'), line(T[1], '#222222', 'BBB')], want = [T[0] + ',#111111,,AAA', T[1] + ',#222222,,BBB'].join('|');
+    const o = { want, one: read(two.join(' ')).join('|'), cr: read(two.join('\r')).join('|'), tr: read('\u0130'.repeat(40) + ' ' + two[0] + '\n\u0130\u015fte: ' + two[1]).join('|') };
+    U.teamName = (t) => (t === T[1] ? was(T[0]) + ' II' : t === T[2] ? "Nobody's (Luck)" : was(t)); o.inside = read(line(T[1], '#222222', 'BBB', was(T[0]) + ' II') + '\n' + line(T[2], '#333333', 'CC', 'nobody\u2019s (luck)')); U.teamName = was;
+    const big = Array.from({ length: 5000 }, (_, i) => line(T[i % T.length], '#1c8271', 'AAA')).join('\n'), t0 = performance.now(); o.big = DP.readColors(big).length; o.ms = Math.round(performance.now() - t0);
+    const box = document.querySelector('#tc-in'); box.value = two[0] + ' <img src=x onerror="window.__x=1">\n<script>window.__x=1</scr' + 'ipt>'; box.dispatchEvent(new Event('input')); o.html = !!document.querySelector('#tc-out img, #tc-out script') || !!window.__x; o.n = document.querySelector('#tc-out').textContent.slice(0, 8);
+    return Object.assign(o, { T });
+  });
+  ok(Z.one === Z.want && Z.cr === Z.want && Z.tr === Z.want, 'a chat pasted as one line, and in another language: each team its own answer', Z);
+  ok(Z.inside.join('|') === `${Z.T[1]},#222222,,BBB|${Z.T[2]},#333333,,CC`, 'a team\'s name inside another\'s, a curly apostrophe: the right team, once', Z.inside);
+  ok(Z.big === Z.T.length && Z.ms < 150, '5,000 answers in a moment', Z.ms); ok(!Z.html && Z.n === '1 of ' + Z.T.length + ' '.repeat(Z.n.length - 5 - String(Z.T.length).length), 'HTML in it is only text', Z);
+  // what an older page or a broken copy could have left on the device
+  for (const v of ['{"SPG":{"c":"blue","c2":7,"a":{}}}', '{"SPG":"#112233"}', '["#112233"]', '"x"', 'null']) { await page.evaluate((v) => localStorage.setItem('dp_teamcolor', v), v); await page.reload(); await page.waitForSelector('.tcl-c').catch(() => {}); ok(await page.evaluate(() => { const l = document.querySelector('#tc-line'); return !!l && l.textContent.includes(DP.U.teamColor('SPG').toLowerCase() + ', letters SPG'); }), 'kept on the device: ' + v + ' reads as nothing picked'); }
+  await page.evaluate(() => { localStorage.removeItem('dp_teamcolor'); window.__t = []; DP.U.copy = (t) => window.__t.push(t); document.querySelector('#tc-all').open = true; });
   const J = JSON.parse('{' + R.lines + '}').teams, cfg = fs.readFileSync(path.join(__dirname, '../../config/league.json'), 'utf8'), old = JSON.parse(cfg).teams;
   ok(J.length === old.length && J.every((x, i) => x.code === old[i].code && x.name === old[i].name && Object.keys(x).join() === 'code,name,color,abbr' && x.color === R.col[x.code]), 'the lines for the settings file: the same teams in the same order', J[0]);
   const at = cfg.indexOf('"teams": [\n'), swapped = cfg.slice(0, at) + R.lines + cfg.slice(cfg.indexOf('\n  ]', at) + 4); ok(at > 0 && JSON.parse(swapped).teams[1].abbr === 'B2' && Object.keys(JSON.parse(swapped)).join() === Object.keys(JSON.parse(cfg)).join(), 'put in the place of the old block, the file still reads');

@@ -60,7 +60,7 @@
   }
   DP.fillCard = function (root) {
     if (!root || !U.qs('[data-cpw]', root)) return;
-    DP.loadValues(function (V) { DP.noValues = !V; U.qsa('[data-cpw]', root).forEach(function (b) { var t = PART[b.dataset.cpw][4](DP.E.byId[b.dataset.p]); b.outerHTML = b.dataset.pc ? pin(t, b.dataset.pc) : t; }); });   // (without a connection: nothing in its place)
+    DP.loadValues(function (V) { DP.noValues = !V; U.qsa('[data-cpw]', root).forEach(function (b) { var t = PART[b.dataset.cpw][4](DP.E.byId[b.dataset.p]); b.outerHTML = b.dataset.pc ? pin(t, b.dataset.pc) : t; }); DP.noValues = false; });   // (without a connection: nothing in its place, and the next card asks again)
   };
 
   // ------------------------------------------------------------ the last two weeks beside his season, a game
@@ -77,7 +77,7 @@
   function worth(p, y) { var E = DP.E; return y === 0 && p.r ? p.mkt : num((p.yWar || [])[y]) ? E.RULES.minSalary + Math.max(0, p.yWar[y]) * E.dpwY(y) : null; }
   function cost(p) {
     if (!p.r) return '';
-    var c = p.gm ? p.sal26 : DP.E.RULES.minSalary, w = p.mkt, d = w - c, m = Math.max(c, w, 1), bar = function (n, v, k) { return '<div><span>' + n + '</span><i aria-hidden="true"><i class="' + k + '" style="width:' + Math.max(1, Math.round(100 * v / m)) + '%"></i></i><b class="num">' + (v ? U.m(v, 1) : '$0') + '</b></div>'; };
+    var c = p.gm ? p.sal26 : DP.E.RULES.minSalary, w = p.mkt, d = w - c, m = Math.max(c, w, 1), bar = function (n, v, k) { return '<div><span>' + n + '</span><i aria-hidden="true"><i class="' + k + '" style="width:' + Math.max(1, Math.round(100 * v / m)) + '%"></i></i><b class="num">' + (!v ? '$0' : k ? U.m(v, 1) : p.gm ? U.m(v) : U.usd(v)) + '</b></div>'; };   // (his salary as in the contract line: $3.55M there was $3.5M here)
     return '<section class="cp cp-cost"><h3 class="cp-h">' + (Math.abs(d) < 0.5 ? 'About what he\'s worth' : d > 0 ? 'A bargain by ' + U.m(d, 1) : 'Overpaid by ' + U.m(-d, 1)) + '</h3><p class="hc-p muted">This season. Worth: our league\'s price for his wins.</p>' + bar(p.gm ? 'He costs' : 'To sign him', c, '') + bar('He\'s worth', w, 'k2') + '</section>';
   }
   function years(p) {
@@ -100,8 +100,10 @@
   // ------------------------------------------------------------ for my team
   function fit(p) {
     var E = DP.E, me = DP.state.team, wi = E.lockWeek(); if (!me || wi === null || E.seasonOver()) return null;
-    var mine = p.gm === me, ros = E.rosters[me] || [], less = ros.filter(function (q) { return q.id !== p.id; }), o = { injuries: true };
-    var k = mine ? DP.lineupChk(me, wi) : null, A = k && k.opt ? k.opt.lu : E.lineup(mine ? ros : ros.concat(p), wi, o), Z = E.lineup(less, wi, o), of = function (L) { return L.F.concat(L.D, L.G); };
+    // the lineup the site says to set, with him in it or without him (DP.weekLu, as on the Team Hub). Against one picked from the whole roster, a
+    // forward in the minors "played" without his goalie, and he replaced somebody who wasn't starting
+    var mine = p.gm === me, of = function (L) { return L.F.concat(L.D, L.G); }, out = {}, set = DP.weekLu(me, wi).lu; out[p.id] = 1;
+    var A = mine ? set : E.lineup(of(set).map(function (x) { return x.p; }).concat(p), wi, { injuries: true }), Z = mine ? DP.weekLu(me, wi, out).lu : set;
     var g = ['F', 'D', 'G'].filter(function (s) { return A[s].some(function (x) { return x.p.id === p.id; }); })[0], has = {}, L = g ? A[g].slice().sort(function (a, b) { return b.v - a.v; }) : [];
     of(A).forEach(function (x) { has[x.p.id] = 1; });
     var other = g ? of(Z).filter(function (x) { return !has[x.p.id]; })[0] : null, G = p.r ? E.gain(me, mine ? [] : [p], mine ? [p] : []) : null;
@@ -110,7 +112,7 @@
   function myTeam(p) {
     var E = DP.E, me = DP.state.team; if (!me) return '<section class="cp cp-team"><p class="cp-h">For which team?</p><p class="hc-p">Pick yours, and this says whether he\'d start for you and where he\'d help. <button type="button" class="btn sm" data-act="pick-team">Pick your team</button></p></section>';
     var f = fit(p), n = NAMES[p.slot]; if (!f) return '';
-    var say = !p.r ? 'Too early to help you' : f.out && !f.on ? (f.mine ? 'Hurt: he sits for now' : 'Hurt: he couldn\'t start now') : f.mine ? (f.on ? 'He starts for you' : 'He\'s on your bench') : f.on ? 'He\'d start for you' : 'He wouldn\'t start for you';
+    var say = !p.r ? 'Too early to help you' : f.out && !f.on ? (f.mine ? 'Hurt: he sits for now' : 'Hurt: he couldn\'t start now') : f.mine ? (f.on ? (p.fs === 'A' ? 'He starts for you' : 'He\'d start for you') : { A: 'He\'d sit for you', M: 'He\'s in the minors', IR: 'He\'s in an IR slot' }[p.fs] || 'He\'s on your bench') : f.on ? 'He\'d start for you' : 'He wouldn\'t start for you';
     var sub = !p.r ? 'No NHL games projected this season' : f.on ? (f.at === 1 ? 'The best' : U.ord(f.at) + ' best') + ' of your ' + f.of + ' ' + NAMES[f.g] + ' in week ' + f.wk : f.out ? '' : 'Your ' + f.of + ' ' + n + ' are worth more in week ' + f.wk;
     var h = '<div class="cp-hero" style="' + U.heroTc(me) + '">' + U.teamBadge(me, 'lg') + '<p><b class="cp-h">' + say + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</p></div>', G = f.gain;
     if (f.on && f.other) h += '<div class="hc-rs">' + B.row(f.mine ? 'Without him' : 'He\'d replace', '<p>' + ui.plink(f.other) + (f.mine ? ' plays' : ', who\'d go to the bench') + '</p>') + '</div>';

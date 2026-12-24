@@ -48,7 +48,8 @@
     var out = T.moves.filter(function (m) { return m.from === p.gm && m.kind !== 'cap'; }), v = E.sum(out.map(val)) - E.sum(T.moves.filter(function (m) { return m.to === p.gm && m.id !== p.id; }).map(val));
     if (w === undefined) w = E.dvWith(p, L);
     if (v < DP.HOLD || v < HAUL * w) return null;
-    var nm = out.filter(function (m) { return m.kind !== 'pick'; }).map(function (m) { return E.byId[m.id] ? E.byId[m.id].n : m.n || ''; }).filter(Boolean), k = out.length - nm.length;
+    // (one who has left Fantrax's list, retired say, has only the name in the trade: he was counted as a pick)
+    var nm = out.filter(function (m) { return m.kind !== 'pick'; }).map(function (m) { return E.byId[m.id] ? E.byId[m.id].n : m.label || m.n || 'a player'; }), k = out.length - nm.length;
     return { d: x.d, v: v, now: x.d >= E.Y0 + '-07-01', sent: nm.concat(k ? [k === 1 ? 'a pick' : (k === 2 ? 'two' : k) + ' picks'] : []) };
   };
   DP.holdPaid = function (p) { var h = hold(p); return h && h.paid; };

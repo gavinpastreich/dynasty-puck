@@ -106,7 +106,9 @@
       GOT = { T: T, n: T.length, by: {} };
       T.forEach(function (x) { x.moves.forEach(function (m) { if (m.kind === 'cap') return; var k = m.kind === 'pick' ? DP.E.pickKey(m) : m.id; (GOT.by[k] = GOT.by[k] || []).push({ d: x.date, from: m.from, to: m.to }); }); });
     }
-    return (has(GOT.by, a.id || DP.E.pickKey(a)) ? GOT.by[a.id || DP.E.pickKey(a)] : []).filter(function (x) { return x.to === t; }).sort(function (x, y) { return x.d < y.d ? 1 : x.d > y.d ? -1 : 0; })[0] || null;
+    var x = (has(GOT.by, a.id || DP.E.pickKey(a)) ? GOT.by[a.id || DP.E.pickKey(a)] : []).filter(function (x) { return x.to === t; }).sort(function (x, y) { return x.d < y.d ? 1 : x.d > y.d ? -1 : 0; })[0];
+    // (dropped since, and claimed again: he didn't come by that trade any more)
+    return x && !(a.id && (DP.league.moves || []).some(function (m) { return m.type === 'drop' && m.id === a.id && m.from === t && m.d >= x.d; })) ? x : null;
   };
   // ... in the last GOT_DAYS days. One of yours you marked "Would trade" is on offer all the same
   DP.justGot = function (p) {
