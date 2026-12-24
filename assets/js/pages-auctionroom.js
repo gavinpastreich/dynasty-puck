@@ -815,16 +815,19 @@
       return { t: t, name: String(g.name || t).slice(0, 60), abbr: U.teamAbbr(t), color: /^#[0-9a-fA-F]{6}$/.test(U.teamColor(t)) ? U.teamColor(t) : '#555555',
         budget: set.caps[0] + adj[0] - com[0], spots: rosterMax - n, cap: cap };
     });
-    // the pool: players whose rights end entering the auction's season (still on a roster, or already let go) and the
-    // unowned players HQ values; the hometown team is HQ's (E.htdTeam: on its roster from the trade deadline until he
+    // the pool: players whose rights end entering the auction's season (still on a roster, or already let go), everybody a team dropped
+    // this season (whatever he's worth: somebody had him) and the other unowned players HQ values; the hometown team is HQ's (E.htdTeam: on its roster from the trade deadline until he
     // became a free agent)
     if (o.noPool) return { id: 'dp-' + set.firstSeason, settings: set, teams: teams, pool: [] };   // (for pages that only show the rules)
     // each player's hometown team once (E.htdInfo reads the season's moves and trades; asked twice per player it was
     // most of a second on a phone-speed CPU)
     var htdM = {}, htdTeam = function (p) { return p.id in htdM ? htdM[p.id] : (htdM[p.id] = E.htdTeam(p)); };
+    // (who was dropped: Fantrax's moves say it, and the dead cap for a drop from before they begin. That has a name only: not one two players share)
+    var cut = {}; (DP.league.moves || []).forEach(function (m) { if (m.type === 'drop') cut[m.id] = 1; });
+    (DP.league.penalties || []).forEach(function (d) { var L = E.P.filter(function (p) { return p.n === d.n; }); if (L.length === 1) cut[L[0].id] = 1; });
     var pool = E.P.filter(function (p) {
       if (p.gm) return sta(p) && sta(p)[1] === 'UFA';
-      return p.r && (o.all || E.auctionValue(p, 1) > 1 || !!htdTeam(p));
+      return cut[p.id] || (p.r && (o.all || E.auctionValue(p, 1) > 1 || !!htdTeam(p)));
     }).map(function (p) {
       var ap = E.auctionPrice(p, 1), x = { id: String(p.id), n: String(p.n).slice(0, 60), pos: String(p.pos || '').slice(0, 12), nhl: String(p.nt || p.t || '').slice(0, 12) };
       if (typeof p.age === 'number') x.age = Math.floor(U.ageNow(p));   // as his card says it
@@ -3460,7 +3463,7 @@
           '<div class="aur-setg"><label>Commissioner password (empty = one is made) <input type="password" id="aur-scp" autocomplete="new-password"></label>' +
           '<label>Your own team, if you\'re bidding too <select id="aur-smine"><option value="">None: I only run it</option>' + s.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === DP.state.team ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label></div>' +
           chk('aur-scalls', true, 'Contract calls first: before it opens, each team keeps or lets go its players whose ELC or RFA deal is up and its graduated prospects (' + s.calls.length + ' in all). Off: what HQ expects stands') +
-          chk('aur-sall', false, 'Put every unowned NHL player in the pool, not only those worth more than the minimum') +
+          chk('aur-sall', false, 'Put every unowned NHL player in the pool, not only those worth more than the minimum or dropped this season') +
           '<p class="small muted" id="aur-spool"></p>' +
           '<details class="aur-sec" id="aur-srules"><summary><b>Bid rules and settings</b> <span class="small muted aur-rsum"></span></summary><div class="aur-form">' + rulesHtml(s.settings, { fresh: 1 }) + '</div></details><div class="aur-caut"></div>' +
           '<details class="aur-sec" id="aur-steams"><summary><b>Teams: cap space and open spots</b> <span class="small ' + (over ? 'warn' : 'muted') + '">' + (over ? plural(over, 'team') + ' over the cap as things stand' : 'every team is under the cap') + '</span></summary><p class="small muted">Cap space is the cap, plus traded cap, minus the contracts a team already has and its dead cap. Open spots are the roster limit minus the players it has signed.</p><div class="tbl-wrap"><table class="t aur-tedit"><thead><tr><th>Team</th><th class="num">On the books ' + esc(fs0) + '</th><th class="num">Traded cap</th><th class="num">Budget $M</th><th class="num">Open spots</th></tr></thead><tbody>' + s.teams.map(function (x) {

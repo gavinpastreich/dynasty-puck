@@ -419,8 +419,8 @@ What the room does where the rules above don't say. The league can want any of t
 
 At setup the page builds the pool and budgets from HQ's data:
 
-- **Pool**: the UFAs coming off league contracts, plus valued unowned players; or every unowned player, with one
-  checkbox.
+- **Pool**: the UFAs coming off league contracts, everybody a team dropped this season (whatever he's worth now), and the other unowned players worth
+  more than the minimum; or every unowned player, with one checkbox.
 - **Budgets and spots**: each team's cap space and open spots for the auction's first season. The setup table shows
   what each team has on the books and its traded cap, so the budget's sum is visible; a new first-season cap moves every
   budget with it. Each team's cap sheet (every contract for six seasons) goes into the auction, so the room can check

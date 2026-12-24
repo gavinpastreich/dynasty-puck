@@ -45,7 +45,7 @@ row in AUCTION_DECISIONS.md.
   where the dead cap comes from. Rows of deals that have ended can stay or go.
 - **A trade during the auction.** It goes in twice: on Fantrax, and in the room (Commissioner, under Teams: **Enter a trade**), where both teams' cap space and spots follow at once. HQ's nightly
   changes don't reach the room any more by then.
-- **A player missing from the pool.** HQ leaves out unowned players of little value. Add him by hand (Commissioner page).
+- **A player missing from the pool.** HQ leaves out unowned players of little value whom nobody dropped this season. Add him by hand (Commissioner page).
 - **Dropped in June, bought back in July.** The team that dropped him still gets the hometown discount. ⚖️ 15
 - **Fantrax's own fixes.** A roster change that isn't in Fantrax's transaction list may not reach HQ: check the 🏠 teams.
 
