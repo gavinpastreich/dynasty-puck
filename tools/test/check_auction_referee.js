@@ -21,7 +21,7 @@ const COUNT = num('--count', +process.env.REFEREE_COUNT || 24), SEED = num('--se
 node('check_auction_random.js', '--dump', T, '--count', COUNT, '--from', SEED);
 // ... the ones the two didn't agree on at first, each settled since (the room's fault or the referee's: docs/AUCTION_ROOM.md, "The fine print")
 [541, 553, 603, 646, 1001, 1128, 1202, 650067, 650076, 1300041, 210].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s, '--plain'));
-[670049, 700029, 1610009, 1640002, 1620000, 1620051, 1620058].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s));   // (with the moves people seldom make)
+[670049, 700029, 1610009, 1640002, 1620000, 1620051, 1620058, 5419].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s));   // (with the moves people seldom make)
 [1, 14, 27].forEach((i) => node('check_auction_mocks.js', '--only', i, '--seed', SEED, '--dump', T));
 const files = fs.readdirSync(T).map((f) => path.join(T, f));
 let r = referee(...files); ok(r.ok, 'the room and the referee don\'t agree:\n' + r.out.split('\n').filter((l) => !l.startsWith('✅')).join('\n').slice(0, 6000));
@@ -38,7 +38,7 @@ const download = (f, change) => {
   const X = lines(f), S = X[X.length - 1].end, to = path.join(DIR, 'download-' + path.basename(f, '.jsonl') + (change ? '-changed' : '') + '.json');
   Object.keys(S.maxes).forEach((t) => { S.maxes[t] = {}; }); delete S.nq; delete S.mn; S.log.forEach((e) => { delete e.g; }); if (change) change(S); fs.writeFileSync(to, J(S)); return to;   // (what "Download everything" leaves out)
 };
-const some = files.filter((f, i) => /mock/.test(f) || i % 3 === 0);
+const some = files.filter((f, i) => /mock|-5419\./.test(f) || i % 3 === 0);   // (5419: sold, given back and then kept after all, a download doesn't say what his hometown team was)
 r = referee(...some.map((f) => folder(f))); ok(r.ok, 'the server\'s folder:\n' + r.out.slice(0, 4000));
 r = referee(...some.map((f) => download(f))); ok(r.ok, 'the download:\n' + r.out.slice(0, 4000));
 
