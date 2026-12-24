@@ -4578,3 +4578,58 @@ bottom bar. Jobs not marked "same" are the ones that were changed.
 - The draft board: Tankathon goes on showing the class just drafted for some weeks. `tankathon()` compares the median birth month with the class
   the season needs and keeps out another one; until ours is up the board carries `"ranked": false` and the pages show our own early order (`pre`).
 - Checked by `tools/test/check_newseason.js` (with `newseason_kit.js`, a scratch copy moved on by a season: the numbers in it are 2026-27's under next season's names).
+
+## Speed on a phone, second round (2026-12-23)
+The simulations had become slower on staging than on the live site (the stakes are re-decided exactly there), and some pages held up the screen for half a second
+on a phone. Processor time in ms, old and new in turns in one process (15 pairs, medians) or one browser, a fresh load each time; a slow phone takes about four times these. "Longest" = the longest
+single piece of work after the tap: the screen doesn't answer meanwhile.
+
+| Engine | Before | After | What it was |
+|---|---|---|---|
+| 300 seasons with the stakes | 120 ±11 | 54 ±1 | numbers kept in closures (stored anew at every draw), a new array for every team-week and score, the whole bracket played again for every changed seed |
+| 300 seasons without (a trade, a scenario) | 55 ±2 | 28 ±1 | the same |
+| One matchup's live odds | 7.4 ±1.1 | 4.0 ±0.4 | what doesn't change from draw to draw worked out in every draw |
+| 100 roster what-ifs (`E.useValue`) | 48 ±2 | 17 ±1 | a player's week added up again for every lineup of every roster tried; ids as object keys |
+| `E.init` | 106 ±20 | 73 ±15 | the same |
+| The league's lens, first time in a visit | 69 ±4 | 47 ±10 | a player's seasons weighed again for each of 900 lenses |
+
+| Page (phone width) | All the work, before | after | Longest, before | after |
+|---|---|---|---|---|
+| Playoff Race | 1104 ±58 | 472 ±49 | 107 ±9 | 42 ±2 |
+| Playoff Bracket, "Run it again" | 466 ±12 | 244 ±22 | 40 ±1 | 39 ±2 |
+| Trade Machine, a deal opened | 174 ±9 | 114 ±12 | 130 ±12 | 44 ±7 |
+| ... its playoff odds before/after | 371 ±24 | 195 ±23 | 40 ±0 | 41 ±1 |
+| Trade Finder, the search | 1704 ±17 | 800 ±48 | 45 ±6 | 40 ±1 |
+| Pickup Planner | 197 ±18 | 173 ±20 | 69 ±8 | 31 ±5 |
+| Free Agents | 499 ±39 | 291 ±15 | 41 ±3 | 38 ±1 |
+| Trade Value Chart | 787 ±83 | 434 ±37 | 46 ±7 | 36 ±2 |
+| Power rankings | 818 ±16 | 400 ±6 | 49 ±5 | 45 ±5 |
+| The Weekly | 346 ±28 | 222 ±17 | 51 ±6 | 41 ±5 |
+| Dashboard | 214 ±6 | 147 ±7 | 72 ±2 | 55 ±3 |
+| Team Hub | 129 ±5 | 114 ±3 | 62 ±5 | 58 ±2 |
+| My Page | 89 ±11 | 82 ±6 | 45 ±6 | 34 ±2 |
+
+The first, third, sixth and last from 15 pairs, the others from 6. The text of every one of these pages is the same as before, letter for letter (but for the seconds "Run it again" says it took).
+Without the engine's part (15 pairs, the engine the same on both sides), what drawing the page first did to the longest piece: Playoff Race 59 ±5 to 40 ±1, a deal opened 67 ±5 to 34 ±4,
+Pickup Planner 52 ±14 to 26 ±5, My Page 38 ±4 to 30 ±1; the work itself stayed the same, within the noise, but for My Page's (74 ±6 to 63 ±2).
+
+How it hangs together, for whoever changes it:
+- **The random numbers stay in their order.** `stream`, `normals`, `drawWeek` and `weekScore` (engine.js) draw what `E.rng`, `E.normalSampler` and `E.catZ` would, a row at a time.
+  `tools/presim.js --check` and check_season.js fail when a draw moves.
+- **`WEEK[number of the player]`** (`weekOf`) keeps his games, his share of the team's totals and his value for every week. It is dropped when anything it comes from is another
+  object or number (his rates, share of games, injury, NHL team, the schedule, the category weights, `E.version`). Something new that `skaterPart`, `E.games` or `weeklyValue` reads
+  has to be added to that list. The number comes from his id, so a page's changed copy of a player shares it and the entry is worked out again when the two take turns.
+- **`MARK`** says who has a place in the lineup being made. `benchOf` reads it, so whoever calls it puts the starters in first (`take`, or the two lines in `E.lineupCheck`). That second
+  caller was missed at first: a starter stood on the bench, and only after thousands of other lineups. Compare old and new in one process that has done other work too.
+- **`DP.getSim(cb)`** runs the season in slices when the nightly simulation doesn't fit, once for all who ask; after a move `live.js` waits for it before it draws the page again.
+  `E.baseSim()` still answers at once and runs in one piece: only for what can't wait.
+- **`DP.warmOdds(then, alive)`** before anything that wants all of a week's live odds (`DP.stakes`). **`U.hold()`** marks a page as waiting for something, so it isn't kept half done for Back.
+- `U.inTurns` runs its first slice at once. Called while a page is being drawn, that slice belongs to the first draw: put it in a `setTimeout`.
+- A search for ten ids in one selector (`#a, #b, …`) reads the whole page (0.1 to 0.2 ms); `getElementById` ten times doesn't. The ‹ › buttons (step.js) did it after every change on a page:
+  a few ms, too little to see in a page's total.
+
+Tried or looked at, and left:
+- One small object per player and week for what is kept: `E.init` got no faster, the memory clean-up ate it. One array per player did.
+- Not done: keeping the opponent's side of a what-if (about 3% of one, by the profile), and reusing a team's week when its starters stay the same (not measured). Each is one more thing that can go stale.
+- `E.init` still makes 36 MB of small objects (season totals and values against replacement, twice a player); a fifth of its time is cleaning up.
+- The Trade Finder is now mostly the 1,500 seasons for each deal it shows, in slices; only fewer seasons would make it quicker.
