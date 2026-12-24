@@ -26,6 +26,7 @@ GCATS = ["W", "GAA", "SV", "SHO"]
 CFG = {"k": dict(B.ROS_K), "kG": dict(B.ROS_K_G), "gmix": B.ROS_G_MIX, "sh": B.SH_PRIOR, "s": dict(B.ROS_SHRINK),
        "sG": dict(B.ROS_SHRINK_G), "level": list(B.PROJ_LEVEL), "level_k": B.PROJ_LEVEL_K, "tk_k": B.TK_ENV_K,
        "glevel_k": tuple(B.G_LEVEL_K), "ice": dict(getattr(B, "ROS_ICE", {})),
+       "att": getattr(B, "ROS_SOG_ATT", None),   # [share of his real shots, attempts the position's share on net counts]
        "new": getattr(B, "ROS_K_NEW", None),   # [least share of k, NHL games in three seasons for all of it]
        # tested 2026-12-23, not used by the site (goalie_shots.py): GAA from (1 - SV%) x shots faced [games the preseason
        # shots rate counts, his team's weight, share of the change]; share of shutouts that comes from his GAA
@@ -61,6 +62,8 @@ class Data:
         n = (self.last - self.day0).days + 1
         self.sk = np.zeros((len(self.S), n, 13))
         self.gk = np.zeros((len(self.G), n, 7))
+        self.at = np.zeros((len(self.S), n))            # all shot attempts; days without them (filed before 2026-12-24): attOk False
+        self.attOk = np.ones(n, bool)
         self.team = {}                                  # (player row, day) -> team that night
         cm = meta["corModel"]
         # season totals of every NHL skater a day, for the takeaway level
@@ -76,6 +79,7 @@ class Data:
                 for g in json.load(open(cf, encoding="utf-8")).values():
                     for pid, v in g["pl"].items():
                         cor[pid] = cor.get(pid, 0) + v
+            self.attOk[d] = all(len(r) > 15 for r in x["s"].values())
             for pid, r in x["s"].items():
                 self.lgday[d] += [1, r[10]]
                 i = si.get(pid)
@@ -83,6 +87,7 @@ class Data:
                     continue
                 c = cor[pid] if pid in cor else cm[0] * r[11] + cm[1] * r[12] + cm[2] * r[13] + cm[3]
                 self.sk[i, d] = [1, r[3] + r[4] if self.isD[i] else 0, r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], c, r[14], r[12]]
+                self.at[i, d] = r[15] if len(r) > 15 else 0
                 self.team[("s", i, d)] = r[0]
             for t in {r[0] for r in x["g"].values()}:
                 self.tm[tn.setdefault(t, len(tn)), d, 0] = 1
@@ -137,8 +142,9 @@ class Data:
         """totals over days lo..hi-1"""
         return (self.gk if goalie else self.sk)[:, max(0, lo):hi].sum(1)
 
-    def skater_rates(self, cut, cfg=CFG, ev=None):
-        """Rest-of-season per-game rates (players x CATS) with games through day cut-1, as season_to_date() makes them."""
+    def skater_rates(self, cut, cfg=CFG, ev=None, att=None):
+        """Rest-of-season per-game rates (players x CATS) with games through day cut-1, as season_to_date() makes them.
+        ev: other totals than the ones on file (att: their shot attempts; without them shots alone count)"""
         h = self.tot(0, cut) if ev is None else ev
         gp = h[:, 0]
         mult = np.ones(10)
@@ -153,6 +159,16 @@ class Data:
         base = self.pre * mult
         e = h[:, 1:11].copy()
         e[:, 1] = cfg["gmix"] * h[:, 2] + (1 - cfg["gmix"]) * h[:, 5] * self.norm_sh(cfg["sh"])
+        if ev is None and self.attOk[:cut].all():
+            att = self.at[:, :cut].sum(1)
+        if cfg.get("att") and att is not None:   # shots and all shot attempts (ROS_SOG_ATT)
+            m, K = cfg["att"]
+            for d in (True, False):
+                q = (self.isD == d) & (h[:, 5] > 0)
+                if att[q].sum():
+                    share = h[q, 5].sum() / att[q].sum()
+                    w = (self.isD == d) & (att >= h[:, 5])
+                    e[w, 4] = m * h[w, 5] + (1 - m) * att[w] * (h[w, 5] + K * share) / (att[w] + K)
         k = np.array([cfg["k"][c] for c in CATS], float)
         if cfg.get("new"):      # little NHL history: the preseason number counts for less (ROS_K_NEW)
             k = k * np.clip(cfg["new"][0] + (1 - cfg["new"][0]) * self.gp3 / cfg["new"][1], 0, 1)[:, None]

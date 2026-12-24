@@ -1276,6 +1276,19 @@ weeks, and score the goals after the later ones as `ros_refit.py` does.
 - A local build without the network needs these in tools/cache first (through tools/nhl_api.py), or it says "no games yet" and stops: the date
   ranges `<Sep 1>_<yesterday>`, the last 14 days, this week so far, and `team_games()` of this season and the last.
 
+## All shot attempts in the shots projection (2026-12-24, staging)
+- `ROS_SOG_ATT = (0.5, 200)` (tools/build_data.py): the evidence for a skater's shots is half his shots so far, half all his attempts so far x his share on
+  net (his own, pulled toward his position's with 200 attempts). `None` turns it off. The attempts are `totalShotAttempts` of the NHL's realtime report,
+  which the build reads anyway (`att` in `skater_rows()`, tools/scoreboard.py); the NHL has none before 2022-23. `p.ytd` keeps his real shots.
+- **Fallback**: `on_net_share()` wants attempts for 95% of the skaters who shot, never fewer than their shots, and a believable share on net. Else the night's
+  projection is the one from shots alone, to the byte, the build log says "Shot attempts not used tonight (...)", and `league.ros.sogAtt` is null, so the Rules page
+  and the player pages don't claim it.
+- Test: `tools/research/shot_attempts.py [--past]`. Matchups: `asof_weeks.py --cfg '{"att":null}'` against `asof_weeks.py`, then `pairs_check.py --cats`:
+  1,092 pairings, matchup log loss 0.5243 -> 0.5241 (-0.0007 to +0.0004), shots category 0.5538 -> 0.5492 (-0.0106 to +0.0011).
+- `asof.py` needs the attempts of every past day: the game logs keep them as the last column of a skater's row. Days filed before get them from one report each, 8 days
+  a night (`patch_att()` in game_log.py), so the backtests above say "shots alone" for about ten nights after this goes live.
+- Goals: the same idea gave 0.988-0.994 over past seasons and nothing this season (1.000-1.003), so goals keep his shots.
+
 ## Backtests with more than our 84 matchups (2026-12-23)
 - `tools/research/pairs_check.py`: any model change scored on every pairing of the locked lineups (91 a week), ranges over teams and weeks. Use
   it before `calib_weeks.py`'s 84 matchups, which are too few for anything small.
@@ -5439,7 +5452,7 @@ that a slice at a time (`DP.getSim`); the ones that read `E.contention()`, `E.pi
 **A false alarm in `auction_monkey_check.js`** (2026-12-24): "another team's max in the stream", seed 9912, was that team's money left, which everybody may see: $106.95M less $12.1M paid and $7.56M led is $87.29M, by chance one of the
 amounts the check gives as secret maxes (a hometown price doesn't end in 0 or 5). The check does that sum itself now and leaves such a number out. A list of maxes by player outside a team's own part is noticed by its name too. `--plant=leak` and `--plant=shown` are still found.
 
-**Leaving out one of the seven model changes** (2026-12-24, staging): the owner may say no to one, so each has a line that turns it off: `ROS_ICE = {}` (1), `ROS_K_NEW = (1, 120)` (2) and `AV_PART = False` (6) in build_data.py,
+**Leaving out one of the seven model changes** (2026-12-24, staging): the owner may say no to one, so each has a line that turns it off: `ROS_ICE = {}` (1), `ROS_K_NEW = (1, 120)` (2), `AV_PART = False` (6) and, since the eighth, `ROS_SOG_ATT = None` (8) in build_data.py,
 `E.SHO_COUNT` (3), `E.FREE_GRAD` (4), `E.SEASON_NOISE = 0.035` (5) and `return null;` at the top of `E.nextShare` (7) in engine.js. `check_switches.js` starts the engine once per switch and looks that the old behavior is back and nothing else moved.
 The three in build_data.py were each built once on December 24 with the line changed: every build ran through and moved the players it should. With one off, that check and the ones written for the change fail: take those lines out with it. The two switches can go a season after the site is live.
 

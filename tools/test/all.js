@@ -45,6 +45,7 @@ const G = {
     'check_nhlmoves.py',
     'check_gamelog.py',
     'check_nhlteams.py',
+    'check_advanced.py',
     'check_live.py',
     'check_wjclog.py',
     'check_wjcresults.py',

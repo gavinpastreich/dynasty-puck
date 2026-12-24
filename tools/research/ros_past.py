@@ -96,7 +96,9 @@ def build(s, cut, sk_hist):
         pre[q] = (L[q, 1:10] + 40 * mu) / (L[q, 0:1] + 40)
         pre[q & (preGP == 0)] = 0.7 * mu          # no NHL games in three seasons: a call-up, as in the build
         lgsh[q] = L[q, 2].sum() / L[q, 5].sum()
-    return {"isD": isD, "pre": pre, "gp": Ev[:, 0], "e": Ev[:, 1:10], "toi": Ev[:, 10], "pp": Ev[:, 11],
+    gp3 = np.array([sum(r[0] for r in lags.get(p, [None] * 3) if r) for p in pids], float)
+    att = np.array([(ev.get(p) or {}).get("att") or 0 for p in pids], float)
+    return {"gp3": gp3, "att": att, "isD": isD, "pre": pre, "gp": Ev[:, 0], "e": Ev[:, 1:10], "toi": Ev[:, 10], "pp": Ev[:, 11],
             "nsh": (shG + lgsh * B.SH_PRIOR) / (shS + B.SH_PRIOR), "y": (T - Ev), "s": s, "cut": cut}
 
 
