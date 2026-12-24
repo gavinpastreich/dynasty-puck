@@ -857,21 +857,21 @@
       if (one && !top) top = cards.filter(function (c) { return Math.abs(Date.parse(c.tr.date) - Date.parse(one.slice(0, 10))) <= 2 * 864e5 && one.slice(11) === c.tr.teams.slice().sort().join('-'); })[0];
       if (top) list = list.filter(function (c) { return c !== top; });
       if (one) U.qs('.page-head', el).insertAdjacentHTML('afterend', top ? '<div id="h-one">' + card(top) + '</div><h2 class="u-mt">All trades</h2>' : '<div class="callout warn">That trade isn\'t in the log any more. All the others are below.</div>');
-      U.qs('#h-list', el).innerHTML = list.map(card).join('') || '<p class="muted">No ' + (top ? 'other ' : '') + 'trades' + (ft ? ' for this team' : '') + (fs ? ' in ' + esc(fs) : '') + '.</p>';
-      // the newest six (three on a phone); the rest one click away (the list ran 20 screens on a phone)
-      if (list.length > (DP.C.phone() ? 3 : 6)) {
-        var hl = U.qs('#h-list', el); hl.classList.add('clip');
-        var nOld = list.length - (DP.C.phone() ? 3 : 6);   // a phone shows the newest three
+      var first = DP.C.phone() ? 3 : 6;   // the newest six (three on a phone); the rest are drawn when they're asked for (the list ran 20 screens on a phone)
+      U.qs('#h-list', el).innerHTML = list.slice(0, first).map(card).join('') || '<p class="muted">No ' + (top ? 'other ' : '') + 'trades' + (ft ? ' for this team' : '') + (fs ? ' in ' + esc(fs) : '') + '.</p>';
+      if (list.length > first) {
+        var nOld = list.length - first, hl = U.qs('#h-list', el);
         hl.insertAdjacentHTML('afterend', '<p><button type="button" class="btn" id="h-more">Show ' + nOld + (big ? ' smaller' : ' older') + ' trade' + (nOld === 1 ? '' : 's') + '</button></p>');
-        U.qs('#h-more', el).addEventListener('click', function () { hl.classList.remove('clip'); this.parentNode.remove(); });
+        U.qs('#h-more', el).addEventListener('click', function () { hl.insertAdjacentHTML('beforeend', list.slice(first).map(card).join('')); this.parentNode.remove(); if (since) since(); });
       }
       // (a trade opened from the feed stays on top while the list under it is narrowed)
       var pick = function (k) { return function (e) { var o = { trade: one || undefined, team: ft || undefined, season: fs || undefined, sort: big ? 'big' : undefined }; o[k] = e.target.value || undefined; DP.go('history', null, o); }; };
       U.qs('#h-team', el).addEventListener('change', pick('team')); if (SE.length > 1) U.qs('#h-season', el).addEventListener('change', pick('season')); U.qs('#h-sort', el).addEventListener('change', pick('sort'));
       // since the trade: each side's players, valued the night of the trade vs tonight (Market Movers history)
+      var since = null;
       if (DP.loadValues && DP.valueAt) DP.loadValues(function (V) {
         if (!V) return;
-        U.qsa('[data-since]', el).forEach(function (box) {
+        since = function () { U.qsa('[data-since]:empty', el).forEach(function (box) {
           var c = cards[+box.dataset.since]; if (!c || c.tr.date < V.dates[0] || c.tr.date >= V.dates[V.dates.length - 1]) return;   // (made today: nothing since)
           var n = V.dates.length - 1, parts = Object.keys(c.sides).map(function (t) {
             var v0 = 0, v1 = 0, k = 0;
@@ -884,7 +884,7 @@
           }).filter(Boolean);
           if (!parts.length) return;
           box.innerHTML = '<b>Since the trade</b> (players received, valued the night of the trade → tonight): ' + parts.map(function (x) { return U.teamLabel(x.t) + ' ' + U.fmt(x.v0, 1) + ' → ' + U.fmt(x.v1, 1) + ' (' + ui.delta(x.v1 - x.v0, 1) + ')'; }).join(' · ') + ' <a href="#/movers?w=s">What moved</a>';
-        });
+        }); }; since();
       });
     }
   };

@@ -105,10 +105,11 @@ if (PART) (async () => {
   ok(await page.evaluate(() => !/Not legal as built/.test(document.querySelector('#tr-res').innerText) && document.querySelectorAll('#tr-cols input.capamt').length === 2), 'trade: the one-click cap fix makes the deal legal');
   await page.evaluate(() => { const i = document.querySelector('#tr-cols input.capamt'); i.value = '0'; i.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(900);
   ok(await q('#tr-cols input.capamt') === 1, 'trade: setting the amount to 0 removes the cap entry');
-  await go('history', 1500);
+  await go('history', 1500); const few = await page.evaluate(() => { const n = document.querySelectorAll('#h-list .card').length; document.querySelector('#h-more').click(); return [n, document.querySelectorAll('#h-list .card').length, DP.league.trades.length, !document.querySelector('#h-more')]; });
+  ok(few[0] === 6 && few[1] === few[2] && few[3], 'history: the newest six, the others at a click (' + few + ')');
   ok(await page.evaluate(() => [...document.querySelectorAll('#h-list .card')].some((c) => /Cap space \$\d/.test(c.innerText) && /from [A-Za-z.0-9]+ · 2026-27 cap/.test(c.innerText))), 'history: this season\'s traded cap is listed with its sender');
   const oneT = await page.evaluate(() => { const T = DP.league.trades, tr = T[Math.min(5, T.length - 1)], K = T.map(DP.tradeKey); return { own: new Set(K).size === K.length, k: DP.tradeKey(tr), href: DP.tradeHref(tr).slice(2), n: T.length }; });
-  await go(oneT.href, 1500);
+  await go(oneT.href, 1500); await page.evaluate(() => { document.querySelector('#h-more') && document.querySelector('#h-more').click(); });
   const oneP = await page.evaluate((k) => { const box = document.querySelector('#h-one'); return { on: !!box && box.querySelectorAll('.card').length === 1 && box.getBoundingClientRect().top < 700, rest: document.querySelectorAll('#h-list .card').length }; }, oneT.k);
   ok(oneT.own && oneP.on && oneP.rest === oneT.n - 1, 'history: a trade opened from the feed stands on top, the others below');
   await go('feed?k=trade&days=all&view=all', 2500);

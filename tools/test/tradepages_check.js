@@ -165,9 +165,10 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(!(await wide()), 'nothing runs off the side');
 
   // the biggest first, one season's: the order is the value it says, and a season's list has only its own
-  await page.selectOption('#h-sort', 'big'); await K.settle(page, 8000); const B1 = await page.$$eval('#h-list > .card > h3 b.num', (l) => l.map((x) => +x.textContent)), SE = await page.$$eval('#h-season option', (l) => l.map((x) => x.value).filter(Boolean));
+  const more = () => page.evaluate(() => { const b = document.querySelector('#h-more'); if (b) b.click(); });
+  await page.selectOption('#h-sort', 'big'); await K.settle(page, 8000); await more(); const B1 = await page.$$eval('#h-list > .card > h3 b.num', (l) => l.map((x) => +x.textContent)), SE = await page.$$eval('#h-season option', (l) => l.map((x) => x.value).filter(Boolean));
   ok(B1.length === H.cards.length && B1.every((v, i) => !i || v <= B1[i - 1]) && Math.abs(B1[0] - Math.max(...H.cards.map((c) => c.reduce((a, x) => a + x.got, 0)))) < 0.21, 'past trades, biggest first: in the order of the value that moved', B1.slice(0, 4));
-  await page.selectOption('#h-season', SE[SE.length - 1]); await K.settle(page, 8000); const B2 = await page.evaluate((s) => [[...document.querySelectorAll('#h-list > .card > h3')].map((x) => x.innerText.includes(s)), location.hash, DP.league.trades.filter((t) => t.season === s).length], SE[SE.length - 1]);
+  await page.selectOption('#h-season', SE[SE.length - 1]); await K.settle(page, 8000); await more(); const B2 = await page.evaluate((s) => [[...document.querySelectorAll('#h-list > .card > h3')].map((x) => x.innerText.includes(s)), location.hash, DP.league.trades.filter((t) => t.season === s).length], SE[SE.length - 1]);
   ok(SE.length > 1 && B2[0].length === B2[2] && B2[0].every(Boolean) && /sort=big/.test(B2[1]) && /season=/.test(B2[1]), 'and one season of them, both in the address', B2); ok(!(await wide()), 'nothing runs off the side');
 
   // ---- 6. what the Trade Machine offers on its own: never a player tagged Untouchable, never cap space a team only has while somebody is on IR

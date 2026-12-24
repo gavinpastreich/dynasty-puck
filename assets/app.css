@@ -1213,8 +1213,6 @@ table.t tr td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%)
 .card.tv-off, .tv-off { display: none !important; }
 /* Dashboard "New on the site": titles only (the full notes are on Data & Updates) */
 #newscard .newsd { display: none; }
-#h-list.clip > .card:nth-child(n+7) { display: none; }
-@media (max-width: 700px) { #h-list.clip > .card:nth-child(n+4) { display: none; } }
 /* Rules & Methods: one closed section per method */
 details.mgrp { border-top: 1px solid var(--line2); } details.mgrp > summary { cursor: pointer; padding: 11px 2px; } details.mgrp > summary b { font-size: var(--fs-lg); margin-right: 6px; } details.mgrp > summary:hover b, details.mgrp[open] > summary b { color: var(--accent); } details.mgrp > .msec { margin-left: 14px; }
 details.msec { border-top: 1px solid var(--line2); }
