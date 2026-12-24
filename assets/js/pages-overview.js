@@ -188,8 +188,10 @@
   };
   DP.teamSummary = function () {
     var E = DP.E;
-    if (DP._ts && DP._ts.v === E.version) return DP._ts.d;
-    var cats = E.teamCats(), out = {};
+    // categories: the weeks still to come, as the pages that show them say, and as Category Insights' "Rest of season" (they
+    // counted every week from the first: a team was 11th in SV% here and 8th there)
+    var from = E.openFrom(); if (DP._ts && DP._ts.v === E.version && DP._ts.f === from) return DP._ts.d;
+    var cats = E.teamCats(null, from), out = {};
     E.teams.forEach(function (t) {
       var ros = E.rosters[t], cap = E.teamCap(t);
       var wk = DP.planWeek ? DP.planWeek() - 1 : 0, lu = (E.baseline[t][wk] || E.baseline[t][0]).lu, starters = lu.F.concat(lu.D, lu.G).map(function (x) { return x.p; });
@@ -220,7 +222,7 @@
     order.forEach(function (t, i) { out[t].prank = i + 1; });
     var pOrder = E.teams.slice().sort(function (a, b) { return out[b].pros - out[a].pros; });
     pOrder.forEach(function (t, i) { out[t].prosRank = i + 1; out[t].prosGrade = ui.gradeOf(1 - i / (E.teams.length - 1)); });
-    DP._ts = { v: E.version, d: out, order: order };
+    DP._ts = { v: E.version, f: from, d: out, order: order };
     return out;
   };
 

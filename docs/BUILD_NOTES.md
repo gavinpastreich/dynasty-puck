@@ -4692,7 +4692,12 @@ How the buttons work: "One page, one row of buttons". What is particular to thes
 - **Power Rankings** = Ranking, This year or later (`#/windows`, it was Contention Windows).
 - **League History** = This season (`#/records?view=review`), Records (`#/records`), Rivalries, Report cards. `pages-records.js` draws only what is open: the season, or the kind of record picked in
   its list (`view=teams`, `days`, `runs`, `players`, `past`: the addresses its buttons had). `view=badges` opens the closed card on "This season" (`DP.MOVED_PART`).
-- **Rivalries**: who has whose number, with every pair, is a closed card above the two teams (`view=all` opens it).
+- **Rivalries**: who has whose number, with every pair, is a closed card above the two teams (`view=all` opens it). The pair's card says which season its meetings start
+  with (`DP.sy(0)`, and where the seasons before it are once there are some) and what all-play is. The search opens a pair: "bethesda rivalry" (`chat()` in jump.js).
+- **Past trades** can be one season's and the biggest first (`season=`, `sort=big`: by what all sides got, today's values).
+- **Where a team ranks in a category** has two bases, and each place says which: the weeks still to come (`DP.teamSummary().rank`, the same as `E.catStrength('proj')`: Team Hub,
+  Trade Deadline, the finder's categories) and so far; Category Insights starts with both weighed together. Until December 24 `teamSummary` counted all 24 weeks, the played ones
+  too, against what those pages said: a team was 11th in SV% in the Trade Finder and 8th on Category Insights' "Rest of season".
 
 ## This Week and Players: fewer pages (2026-12-24, staging)
 
@@ -4891,6 +4896,16 @@ Three cards that answer a question other pages only raised. None of them has a n
 - The PDF for the commissioner counts its questions from 1. The number in `AUCTION_DECISIONS.md` is `data-decision` in `auction_commissioner.html`, and that document's second column has the
   PDF's number: `check_docs.js` compares the two lists.
 
+## Names after the joining: What's new, "Where did it go?" and first sentences (2026-12-24, staging)
+
+- What's new keeps its older entries as they were written. `DP.sayNow` (pages-tour.js) puts what a page is called today behind
+  the first mention of its old name, "Punt Planner (gone now)", from `WENT` and `DP.PAGE_WAS`, so a page renamed later needs its
+  old name in one of the two and nothing else. New entries say the names of the menu.
+- `DP.nameAt(link)`: what an address opens is called, button included ("Injuries & Lines: ice time"). Use it wherever a link's
+  words come from its address; `DP.pageInfo(route)[2]` is the name of the page's file and says the wrong button for a view.
+- The buttons of one row share the page's title, so the first sentence under it (`.sub`) is what tells them apart: each
+  button has its own, and on a phone only its first two lines show.
+
 ## Fifteen errands in the shorter menu (2026-12-24, staging)
 Somebody who had never seen the site did fifteen errands on a phone as one of the teams. What came of it on the pages of This Week, Players and the tiles:
 - **A call-up's two numbers** (+0.19 on the Dashboard, +0.12 on "Call him up or keep him down?") answer two questions, so each now says which: "vs the lineup set now" is the
@@ -4907,13 +4922,3 @@ Somebody who had never seen the site did fifteen errands on a phone as one of th
   own reminder is the one at `lockReminderHours`.
 - **The league's year**: "next" stands on the first date still to come, whatever it is (it left out the weekly lock and the World Juniors, so it stood on the third line). The Dashboard's line
   still names the next one something is due on (`DP.nextLeagueDate`).
-
-## Names after the joining: What's new, "Where did it go?" and first sentences (2026-12-24, staging)
-
-- What's new keeps its older entries as they were written. `DP.sayNow` (pages-tour.js) puts what a page is called today behind
-  the first mention of its old name, "Punt Planner (gone now)", from `WENT` and `DP.PAGE_WAS`, so a page renamed later needs its
-  old name in one of the two and nothing else. New entries say the names of the menu.
-- `DP.nameAt(link)`: what an address opens is called, button included ("Injuries & Lines: ice time"). Use it wherever a link's
-  words come from its address; `DP.pageInfo(route)[2]` is the name of the page's file and says the wrong button for a view.
-- The buttons of one row share the page's title, so the first sentence under it (`.sub`) is what tells them apart: each
-  button has its own, and on a phone only its first two lines show.
