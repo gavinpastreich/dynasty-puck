@@ -101,23 +101,29 @@ function feeds(DP) {
 const cell = (v) => { let s = v === null || v === undefined ? '' : String(v); if (typeof v === 'string' && /^[=+@-]/.test(s)) s = ' ' + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const csv = (f) => [f.cols].concat(f.rows).map((row) => row.map(cell).join(',')).join('\n') + '\n';
 
+// Tables that can be empty: nobody has played yet (a new season, from the summer's move to the first game), no dead cap, no standings of
+// a league just renewed. They get their header row. Every other table without rows is a fault
+const MAY_BE_EMPTY = ['standings', 'skaters', 'goalies', 'picks', 'deadcap'];
+/** Writes the files. Each deploy puts the site together from nothing, so a file left out is gone from its address, and with it every
+ *  sheet that reads it: a table with a fault is left out alone. -> { F: the tables written, bad: what is wrong with the others } */
 function write(site) {
-  const DP = load(site), F = feeds(DP), dir = path.join(site, 'sheet');
-  Object.keys(F).forEach((k) => {   // an empty or broken table would empty somebody's sheet: better the old file than that, so nothing is written
-    const f = F[k];
-    if (!f.rows.length && k !== 'deadcap') throw new Error(k + ': no rows');
-    f.rows.forEach((row) => { if (row.length !== f.cols.length || row.some((v) => typeof v === 'number' && !isFinite(v))) throw new Error(k + ': a broken row: ' + row.join(',')); });
+  const DP = load(site), F = feeds(DP), dir = path.join(site, 'sheet'), bad = [];
+  Object.keys(F).forEach((k) => {
+    const f = F[k], odd = f.rows.find((row) => row.length !== f.cols.length || row.some((v) => typeof v === 'number' && !isFinite(v)));
+    if (odd) bad.push(k + ': a broken row: ' + odd.join(',')); else if (!f.rows.length && !MAY_BE_EMPTY.includes(k)) bad.push(k + ': no rows'); else return;
+    delete F[k];
   });
   fs.mkdirSync(dir, { recursive: true });
   Object.keys(F).forEach((k) => fs.writeFileSync(path.join(dir, k + '.csv'), csv(F[k])));
   fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify({ built: DP.meta.built, files: Object.keys(F).map((k) => ({ k: k, what: F[k].what, rows: F[k].rows.length, cols: F[k].cols.length })) }) + '\n');
-  return F;
+  return { F, bad };
 }
 
 module.exports = { load, feeds, csv, write };
 if (require.main === module) {
   const site = path.resolve(process.argv[2] || '');
   if (!process.argv[2] || !fs.existsSync(path.join(site, 'data', 'league.js'))) { console.error('Usage: node tools/sheet_feeds.js <site folder>'); process.exit(2); }
-  const F = write(site);
+  const { F, bad } = write(site);
   console.log('sheet feeds: ' + Object.keys(F).map((k) => k + ' ' + F[k].rows.length).join(', '));
+  bad.forEach((m) => console.log('::warning title=A file for spreadsheets is missing::' + m));
 }

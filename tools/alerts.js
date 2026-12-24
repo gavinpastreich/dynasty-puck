@@ -98,8 +98,8 @@ async function lastDaily(d) {
       for (const f of ['league', 'depthlog', 'nhlmoves']) { const q = await fetch(`https://raw.githubusercontent.com/${repo}/${run.sha}/data/${f}.js`); if (q.ok) txt[f] = await q.text(); }
       old = read((f) => txt[f]); console.log(`last morning message: ${run.at}, built from ${run.sha.slice(0, 7)}`);
     }
-    const S = (l, k) => new Set((l || []).map(k)), key = { move: (x) => [x.type, x.id || x.n, x.from, x.to, x.d].join('|'), inj: (p) => [p.id].concat(p.inj.slice(0, 3)).join('|'), line: (e) => [e.d, e.t, e.n, e.k, e.from, e.to].join('|'), nhl: (e) => e.slice(0, 6).join('|') };
-    const had = { move: S(old.league.moves, key.move), inj: S(old.players.filter((p) => p.inj), key.inj), line: S(old.depthLog && old.depthLog.events, key.line), nhl: S(old.nhlmoves && old.nhlmoves.ev, key.nhl) };
+    const S = (l, k) => new Set((l || []).map(k)), key = { move: (x) => [x.type, x.id || x.n, x.from, x.to, x.d].join('|'), inj: (p) => [p.id].concat(p.inj.slice(0, 3)).join('|'), line: (e) => [e.d, e.t, e.n, e.k, e.from, e.to].join('|'), nhl: (e) => e.slice(0, 6).join('|'), grad: (p) => p.id + '|' + p.cgp };
+    const had = { move: S(old.league.moves, key.move), inj: S(old.players.filter((p) => p.inj), key.inj), line: S(old.depthLog && old.depthLog.events, key.line), nhl: S(old.nhlmoves && old.nhlmoves.ev, key.nhl), grad: S(old.players, key.grad) };
     const from = new Date(Date.parse(day + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
     return { isNew: (kind, x, on) => on >= from && !had[kind].has(key[kind](x)) };
   } catch (e) { console.log('last morning message not known (' + e.message + '): by day'); return null; }
@@ -172,7 +172,8 @@ function lockMessage(team, wi, stale) {
   if (idle.length) lines.push('Active but not expected to play: ' + idle.map((p) => p.n + (p.inj ? ` (${p.inj[0]})` : '')).join(', ') + '.');
   // the players who have to leave Active + Bench for the ones brought in, cheapest way first (DP.roomText says it on the site):
   // "Start: Tippett (IR)" was a change Fantrax refuses with 23 of 23 on the roster
-  if (c.room) lines.push(`Making room (${c.room.lim} at most on Active + Bench): ` + c.room.moves.map((x) => (x.how === 'IR' ? `move ${x.p.n} to IR` : x.how === 'minors' ? `move ${x.p.n} to a Minors slot` : `drop ${x.p.n}`)).join(', ') + '.');
+  if (c.room) lines.push(`Making room (${c.room.lim} at most on Active + Bench): ` + c.room.moves.map((x) => (x.how === 'IR' ? `move ${x.p.n} to IR` : x.how === 'minors' ? `move ${x.p.n} to a Minors slot` : `drop ${x.p.n}`))
+    .concat(c.room.short ? `${c.room.short} more ${c.room.short > 1 ? 'have' : 'has'} to go, with no free way to do it` : []).join(', ') + '.');   // (everybody else starts, or has graduated)
   if (c.gradRisk && c.gradRisk.length) lines.push('Graduation watch: ' + c.gradRisk.map((x) => `${x.p.n} ${x.g.cgp}/${x.g.thr} GP`).join(', ') + '. A player on the active roster when he graduates can\'t go back to the minors.');
   if (c.irCap) lines.push(`Moving the suggested starters up from IR or the minors adds $${c.irCap.sal.toFixed(2)}M back to your cap (space after: $${c.irCap.space.toFixed(2)}M${c.irCap.space < 0 ? ', does not fit' : ''}).`);
   if (c.gFailSet > 0.12) lines.push(`Goalie minimum: ${Math.round(c.gFailSet * 100)}% chance of fewer than ${E.RULES.goalieMinGP} goalie GP.`);
@@ -224,7 +225,9 @@ async function doDaily() {
       .forEach((mv) => list.push(mv[4] && mv[5] ? `NHL: ${mv[2]} ${mv[4]} → ${mv[5]} (traded or claimed)` : mv[5] ? `NHL: ${mv[2]} added to ${mv[5]}'s roster (called up, claimed or signed)` : `NHL: ${mv[2]} off ${mv[4]}'s roster (sent down, waived or released)`));
     E.rosters[t].filter((p) => p.ct === 'MNR').forEach((p) => {
       const g = E.graduation(p);
-      if (g.status !== 'graduated' && g.need > 0 && g.need <= 3) list.push(`Graduation watch: ${p.n} is ${g.need} NHL GP from ${g.thr}.`);
+      // news when he has played since the last message. (It went out every morning, also for somebody who had stopped playing: two
+      // teams would have had the same line on their phones each day from April to October)
+      if (g.status !== 'graduated' && g.need > 0 && g.need <= 3 && (had ? had.isNew('grad', p, today) : !E.seasonOver())) list.push(`Graduation watch: ${p.n} is ${g.need} NHL GP from ${g.thr}.`);
     });
     if (!list.length) continue;
     const topic = topicOf(t);
