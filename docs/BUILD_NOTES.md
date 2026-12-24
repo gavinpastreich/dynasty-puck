@@ -5138,3 +5138,16 @@ in every run. It prints the number when it passes too: GitHub's machine had neve
 
 Tried and left: dividing by a "cold" piece of work, fresh code read and run once like a first load, in the hope that machines differ less in it. Its readings spread as much as the present unit's or more (30 loads each).
 Nothing to gain: the first date written in Eastern time costs 15 ms (the browser loads its time zones), and whoever is first pays it. What is left is `E.init`, which every page needs.
+
+## Random taps in the auction room (2026-12-24, staging)
+
+`node tools/test/auction_monkey_check.js` lets six people loose on one running auction at once: two managers on phones, one on a laptop, the commissioner, the
+view-only link and the practice room. After every step the page has to be whole and its money the server's own; everything each browser is sent is searched for other
+teams' max bids and queues (two teams have maxes no other number looks like); at the end the sums, the referee and a restart from the folder have to agree. The seed
+gives the auction and the dice, but bids and clocks go on by themselves, so a replay comes close and isn't equal. What it found, each fixed:
+
+- **Report a problem, opened on Results, lost the report.** Its form had the same id as the page's own filters, so Send wasn't handled: the page loaded again and
+  nothing was sent. Ids in a box (`ui.modal`) must not be used by any page under it; the check now looks for doubled ids at every step.
+- **An announcement with a long link in it made every page wider than the phone.** Boxes with a message (`.callout`) break a long word now.
+- **How it went: a player's card opened while the example is being made took the example away when it closed.** An open card is an entry of its own in the browser's
+  history, and `U.setQuery` writes on the entry that is there: an address written later than the press that asked for it has to wait until `history.state.dpModal` is gone.

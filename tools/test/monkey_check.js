@@ -18,7 +18,7 @@ function rng(str) { let h = 1779033703; for (const c of str) { h = Math.imul(h ^
 
 // in the page: one press, choice or word, picked by the numbers u and v; returns what it did
 function act(kind, u, v, words) {
-  const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.disabled;
+  const vis = (e) => e.getClientRects().length && (!e.checkVisibility || e.checkVisibility()) && getComputedStyle(e).visibility !== 'hidden' && !e.disabled;
   const name = (e) => (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ' "' + (e.getAttribute('aria-label') || e.textContent || e.placeholder || e.name || '').replace(/\s+/g, ' ').trim().slice(0, 40) + '"');
   const box = document.querySelector('#modal-bg.open') || (kind === 'menu' ? document.querySelector('header') || document.body : document.getElementById('main'));
   const pick = (sel) => { const L = [...box.querySelectorAll(sel)].filter(vis); return L.length ? L[Math.floor(u * L.length)] : null; };
@@ -42,7 +42,8 @@ function act(kind, u, v, words) {
 }
 const ADDR = (r, u, v) => { const T = ['?team=nobody', '?w=99', '?w=-3', '?w=abc', '/nobody', '/%E0%A4%A', '?view=nothing', '?p=*zzz*', '?q=%', '?a=1&b=2', '?sort=x&page=9', '?ids=1,2,3,4,5,6', '?y=1999', '?t=ROO,XX']; return (u < 0.8 ? r : 'no-such-page') + T[Math.floor(v * T.length)]; };
 
-(async () => {
+module.exports = { rng, act, WORDS };   // (auction_monkey_check.js: the same hands in the signed-in auction room)
+if (require.main === module) (async () => {
   const t0 = Date.now(), browser = await K.chromium.launch(), found = {}; let nRuns = 0, nSteps = 0, seed = SEED, lastSeed = SEED;
   let S = {}; const get = async (scr) => { if (!S[scr]) { S[scr] = await K.open({ browser, phone: scr === 'phone', team: 'ROO' }); S[scr].n = 0;
     await S[scr].page.evaluate(() => {
