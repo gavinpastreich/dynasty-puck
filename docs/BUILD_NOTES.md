@@ -1517,7 +1517,6 @@ Prospect Radar (2026-11-10):
 **Partly replaced on 2026-12-23: see "Fewer pages".** Draft Race is a card on Draft Picks now.
 
   - Development curve (pages-devcurve.js): `DP.devCurve(p)` / `DP.devCurveCard(p)` on player pages (skaters <= 25).
-  - Ahead of the curve: `DP.devLeaders()` (pages-devcurve.js), second table on Breakout Watch (`#bo-dev`).
   - Draft Race (pages-draftrace.js): `DP.draftRaceData(sim)` (rows by expected slot from the base sim's `r.slot`,
     `holders` = every 2027 pick valued for its current owner), `DP.slotPickValue(slotOdds, round)` (= E.pickValue for
     2027 picks), `DP.winCost(t, n)` (next matchup forced as a win and as a loss, seed 9091, 1,000 seasons each).

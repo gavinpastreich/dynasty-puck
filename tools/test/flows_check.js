@@ -461,8 +461,6 @@ if (PART) (async () => {
   if (oldId) {
     await page.evaluate((id) => { location.hash = '#/player/' + encodeURIComponent(id); }, oldId); await page.waitForTimeout(2500);
     ok(await page.evaluate((id) => { const c = [...document.querySelectorAll('.card')].find((x) => /Career by league/.test((x.querySelector('h3') || {}).textContent || '')); const p = DP.E.byId[id]; return !!c && c.querySelectorAll('tbody tr').length === p.car.length && [...c.querySelectorAll('tbody tr td:first-child')].some((td) => /^20(0|1|2[0-2])/.test(td.textContent)); }, oldId), 'player page: career table includes the seasons before 2023-24');
-    await go('breakout', 3500);
-    ok(await page.evaluate(() => document.querySelectorAll('#bo-dev tbody tr').length > 5), 'breakout: ahead-of-the-curve table fills once careers are in');
   }
   await go('values?lens=model', 4000);
   ok(await page.evaluate(() => [...document.querySelectorAll('#v-t th')].some((t) => /Floor – ceiling/.test(t.innerText))), 'trade value chart: floor and ceiling column');
@@ -472,7 +470,6 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('#bo-t tbody tr').length > 10), 'breakout watch: the table');
   ok(await page.evaluate(() => [...document.querySelectorAll('#bo-t th')].some((t) => /Ice vs LY/.test(t.innerText))), 'breakout watch: the ice time column');
   ok(await page.evaluate(() => { const th = [...document.querySelectorAll('#bo-t th')].map((t) => t.innerText.replace(/[▾▴]/g, '').trim()), i = th.indexOf('History'); return i > 0 && [...document.querySelectorAll('#bo-t tbody tr')].some((r) => /^\d\/\d$/.test(r.children[i].innerText.trim())); }), 'breakout watch: history column from the comps');
-  ok(await page.evaluate(() => document.querySelectorAll('#bo-dev tbody tr').length > 5), 'breakout watch: ahead of the development curve');
   await go('lines?view=ice', 3000);
   ok(await page.evaluate(() => document.querySelectorAll('#us-t tbody tr').length > 10 && document.querySelectorAll('.uslist li').length >= 10), 'ice time: lists and the table');
   ok(await page.evaluate(() => { const h = [...document.querySelectorAll('#main h2')].find((x) => /Underused scorers/.test(x.textContent)); return h && h.closest('.card').querySelectorAll('li').length === Math.min(12, DP.underused().length) && [...document.querySelectorAll('#us-t th')].some((t) => /P\/60/.test(t.innerText)); }), 'ice time: underused scorers and the P/60 column');

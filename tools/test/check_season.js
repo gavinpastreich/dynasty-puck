@@ -1291,11 +1291,6 @@ if (E.lockWeek() !== null) {
   ok(D.filter((x) => x.d.trend.label !== 'jump').every((x) => x.d.trend.from.nhl === x.d.trend.to.nhl), 'development curve: ahead/behind only within the same level');
   ok(D.filter((x) => x.d.trend.label === 'ahead').every((x) => x.d.trend.rel >= 0.15) && D.filter((x) => x.d.trend.label === 'behind').every((x) => x.d.trend.rel <= -0.15), 'development curve: the 15% thresholds');
 }
-{
-  const L = DP.devLeaders();
-  ok(L.length > 5 && L.every((x) => x.p.age <= 25.99 && !x.p.G && x.d.trend.label === 'ahead' && x.d.trend.rel >= 0.15 && x.d.trend.to.gp >= 20 && x.d.trend.from.adj >= 10), `ahead of the curve: ${L.length} young skaters, 15%+ up from 10+, 20+ GP`);
-  ok(L.every((x, i) => !i || L[i - 1].d.trend.d >= x.d.trend.d), 'ahead of the curve: biggest gain first');
-}
 // ---- Weekly Calendar: games per player = the engine's schedule count for the week
 E.teams.slice(0, 4).forEach((t) => {
   const wi = Math.max(0, E.nowWeek()), C = DP.calendarData(t, wi);
