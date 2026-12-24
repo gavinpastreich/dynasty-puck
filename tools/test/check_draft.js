@@ -40,6 +40,10 @@ if (D) {
 
 // ---- the view model
 const V = DP.draftView();
+ok(DP.draftView() === V, 'the board is worked out once');
+{ // ... and again the next day: "Last 30 days" counts back from today (a tab left open over midnight)
+  const now = E.now; try { E.now = () => new Date(now().getTime() + 864e5); const W = DP.draftView(); ok(!V.refs['30'] || W.refs['30'] > V.refs['30'], 'the next day its 30 days start a day later'); } finally { E.now = now; }
+}
 ok(V.rows.length === (D ? D.rows.length : 0), 'the view has every player');
 V.rows.forEach((x) => {
   ['pre', '30', 'up'].forEach((w) => {
