@@ -2487,6 +2487,11 @@ input[aria-invalid=true] { border-color: var(--bad); }
   .aurapp #main > div > [id^=aur-] ~ .card { margin-top: var(--gap); }
   @media (max-width: 700px) { .seg:not(.tviews) { overflow: auto hidden; } }
 }
+/* Phones without overflow: clip (iOS 15): Safari counts a dropdown's longest choice as part of the page's width, see .controls label and .stepper */
+@supports not (overflow: clip) {
+  @media (max-width: 860px) { .controls label { overflow: hidden; } }
+  @media (max-width: 600px) { .stepper { overflow: hidden; padding: 3px; margin: -3px; } }
+}
 
 /* On paper (assets/js/print.js turns the light look on and adds the line on top): the numbers, without what only a screen needs */
 .prt-h, .prt-v { display: none; }
