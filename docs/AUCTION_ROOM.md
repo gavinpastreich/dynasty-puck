@@ -45,12 +45,15 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **A phone and a laptop at once** is fine: what you do on one shows on the other within a second. If one was offline when you changed the queue, both changes count.
    - **Nomination queue**: tap **+ Queue** by a player and put them in your order. The room can just keep the list, put them up **as soon as you can nominate**, or
      (with turns) **only if my turn runs out**, with your phone off too. It never spends a nomination on a choice you didn't make. Private, like a max.
-4. **Alerts** (the bell): with the room closed, you're told when you're outbid, when a player you set a max on or starred is put up, when you win, when it's your
-   turn, when the auction starts, pauses, runs again or ends, and when the commissioner sets a time for the last players.
+4. **Alerts** (the bell): with the room closed, you're told when you're outbid, when a player you set a max on or starred is put up, when a player
+   you starred or were outbid on has about an hour left and you don't lead, when you win, when it's your turn, when the auction starts, pauses, runs again
+   or ends, and when the commissioner sets a time for the last players.
    - **Notifications**: **Turn on for this device**, on each phone or computer. On an iPhone or iPad they only come to the site on the Home Screen (Safari → Share → Add
      to Home Screen, open it from there, sign in): that's Apple's rule.
    - **Email**: type an address, then the six-digit code sent to it. At most one email every 10 minutes, with everything since the last.
-   - **What to send** leaves out what you don't want; **Send a test** checks each way.
+   - **About an hour left** comes once for each player, and again only if a bid has put his clock back over the hour. An overnight pause doesn't count as time
+     left. If you were outbid (or he was put up) within that last hour, that alert was the one. Auctions with clocks under two hours don't have it.
+   - **What to send** (all on at the start) leaves out what you don't want; **Send a test** checks each way.
    - **Sounds** are for the room open on the screen, all off until you switch them on. A browser stays silent after a reload until you touch the page, and an iPhone on silent
      plays nothing. With short clocks the room also keeps the screen on.
 5. **Contract calls** (before it opens): every player whose entry-level or RFA deal is up, and every graduated prospect, with the league's price for each length. Tap
