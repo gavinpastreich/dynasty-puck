@@ -1700,7 +1700,7 @@
       case 'turn': x = who + 'is on the clock to nominate'; break;
       case 'miss': x = who + 'ran out of time to nominate'; break;
       case 'pass': x = who + 'passed'; break;
-      case 'start': x = ui.icon('flag') + ' The auction ' + esc(e.x === 'opened on schedule' ? 'opened' : 'started'); break;
+      case 'start': x = ui.icon('flag') + ' The auction ' + esc(e.x !== 'opened on schedule' ? 'started' : 'opened' + (AU.v && e.at - AU.v.settings.startAt > 9e4 && AU.v.settings.startAt ? ', later than the ' + clock(AU.v.settings.startAt) + ' set for it: its server was off then' : '')); break;
       case 'pause': x = /^Restored from a backup/.test(e.x || '') && bkAt(e.x) ? ui.icon('history') + ' The auction was put back to how it stood ' + esc(when(bkAt(e.x))) + ' (a backup), and paused' : (e.cm ? 'Commissioner paused the auction' : 'Paused') + (e.x && e.x !== 'Paused by the commissioner' ? ': ' + esc(myTime(e.x)) : ''); break;
       case 'resume': x = 'Resumed'; break;
       case 'last': x = ui.icon('flag') + (e.off ? ' Teams can put players up again' : e.end ? ' Last players: nobody new goes up, and the auction ends when the ones who are up are sold' : ' No new players for now: the ones who are up run on'); break;
