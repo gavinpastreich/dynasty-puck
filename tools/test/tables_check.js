@@ -1,5 +1,6 @@
 // Every sortable table on every page: does its CSV say what the page says, does its search box find a team by the name
 // shown, and does the owner column sort by that name? And no zero in green or red. About a minute.
+// Nor does a page's text name a page that joined another one or was put away.
 //   node tools/test/tables_check.js              every page; exit 1 on a finding
 //   node tools/test/tables_check.js form,usage   these pages only
 // A column sorts by a number or word of its own, sometimes one that only holds a row's place (-99 for "no ice time last
@@ -17,6 +18,12 @@ const only = process.argv[2] ? process.argv[2].split(',') : null, TEAM = 'ROO', 
   for (const h of pages) {
     await P.evaluate(() => { __T.length = 0; });
     const stuck = await K.go(P, h); if (stuck) (bad['still "' + stuck + '"'] = bad['still "' + stuck + '"'] || []).push(h);
+    // no sentence sends anybody to a page that isn't there any more ("What's new" says beside each old name where it went)
+    if (!/^(data|tour)/.test(h)) (await P.evaluate(() => {
+      const now = {}; DP.JOINED.forEach((j) => j.r.forEach((r) => DP.pageNames(r).forEach((x) => { now[x] = 1; }))); const old = DP.tourWent().map((x) => x[1]).filter((x) => !now[x] && x !== 'Signing Sim' && x !== 'Compare');
+      const m = document.querySelector('#main'), t = (m.textContent + ' ~ ' + [...m.querySelectorAll('[title]')].map((e) => e.title).join(' ~ ')).replace(/\s+/g, ' ');
+      return old.filter((x) => t.indexOf(x) >= 0).map((x) => x + ': "' + t.substr(Math.max(0, t.indexOf(x) - 40), 100) + '"');
+    })).forEach((x) => { const k = 'a page that is gone is named'; (bad[k] = bad[k] || []).push(h + ' ' + x); });
     const R = await P.evaluate(() => {
       const names = DP.E.teamName, codes = Object.keys(names).filter((c) => names[c] !== c), out = { f: [], t: 0, c: 0, s: 0 }, say = (s) => { if (out.f.indexOf(s) < 0) out.f.push(s); };
       const inert = document.implementation.createHTMLDocument('').body, text = (html) => { inert.innerHTML = String(html); return inert.textContent.replace(/\s+/g, ' ').trim(); };

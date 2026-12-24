@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - Leaderboards: put away (docs/STAGING_REVIEW.md), not loaded. The page as it was: contracts, dynasty value, prospect pools, roster age, cap efficiency and projected category leaders. */
+/* Dynasty Puck HQ - Leaderboards: put away (docs/wip/staging-pages.md), not loaded. The page as it was: contracts, dynasty value, prospect pools, roster age, cap efficiency and projected category leaders. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, C = DP.C;

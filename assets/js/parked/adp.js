@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - Market Check: put away (docs/STAGING_REVIEW.md), not loaded. The page as it was: our categories against Fantrax average draft position. DP.marketData and the line on player pages are in pages-market.js. */
+/* Dynasty Puck HQ - Market Check: put away (docs/wip/staging-pages.md), not loaded. The page as it was: our categories against Fantrax average draft position. DP.marketData and the line on player pages are in pages-market.js. */
 (function () {
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, C = DP.C;

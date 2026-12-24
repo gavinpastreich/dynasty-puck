@@ -65,7 +65,7 @@
     title: 'Power Rankings',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, H = E.history(), done = H.weeks.filter(function (w) { return w.games && w.games.length; });
-      var h = '<div class="page-head"><h1>' + DP.pageHead('power') + '</h1><p class="sub">Every team ranked after each week, with movement and a line on each. A model, not an opinion: 45% season all-play strength (the share of the league each team\'s weekly categories beat), 25% the last ' + RECENT + ' weeks, 30% the rest-of-season projection: how today\'s roster ranks in the 15 categories over the weeks left (not the WAR of Contention Windows).</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('power') + '</h1><p class="sub">Every team ranked after each week, with movement and a line on each. A model, not an opinion: 45% season all-play strength (the share of the league each team\'s weekly categories beat), 25% the last ' + RECENT + ' weeks, 30% the rest-of-season projection: how today\'s roster ranks in the 15 categories over the weeks left (not the WAR of "This year or later").</p></div>';
       var col = hsh.q.col; if (col) U.setQuery({ col: '' });
       if (!done.length) { el.innerHTML = h + '<div class="callout">Power rankings start after week 1.</div>' + (DP.dynastyTable ? DP.dynastyTable(me) : ''); return; }
       var n = +hsh.q.w || done[done.length - 1].n; if (!done.some(function (w) { return w.n === n; })) n = done[done.length - 1].n;

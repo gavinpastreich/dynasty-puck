@@ -789,11 +789,14 @@
   // there with its own max before the money the bid set free goes to its max on another player
   function resolveAll(S, at, g, just) {
     if (S.status !== 'live' || S.paused) return;
-    if (!S.settings.sleepBids && A.asleep(S.settings, at)) { S.wait = just && S.settings.outbid === 'same' ? just.id : S.wait || 1; return; }   // bids closed overnight: the max bids answer in the morning (A.tick), first on the player the commissioner's bid was on
+    // bids closed overnight: the max bids answer in the morning (A.tick), first on the players the commissioner bid on, in the order of those bids
+    var same = S.settings.outbid === 'same', first = S.wait && S.wait !== 1 ? [].concat(S.wait) : [];
+    if (same && just && first.indexOf(just.id) < 0) first.push(just.id);
+    if (!S.settings.sleepBids && A.asleep(S.settings, at)) { S.wait = first.length ? first : 1; return; }
     delete S.wait;
-    var first = S.settings.outbid === 'same' ? just : null;
+    var rank = function (l) { var i = same ? first.indexOf(l.id) : -1; return i < 0 ? first.length : i; };
     for (var pass = 0; pass < 200; pass++) {
-      var moved = false, lots = S.lots.slice().sort(function (x, y) { return (first ? (y === first) - (x === first) : 0) || x.ends - y.ends || (x.id < y.id ? -1 : 1); });
+      var moved = false, lots = S.lots.slice().sort(function (x, y) { return rank(x) - rank(y) || x.ends - y.ends || (x.id < y.id ? -1 : 1); });
       for (var i = 0; i < lots.length; i++) if (resolve(S, lots[i], at, g)) moved = true;
       if (!moved) return;
     }
@@ -970,7 +973,7 @@
     if (S.dry && S.lots.length) { delete S.dry; changed = true; }
     // something moved while bids were closed overnight (the commissioner's bid, an undo, a budget): the standing max bids answer
     // now, before any lot can close
-    if (S.wait && (S.settings.sleepBids || !A.asleep(S.settings, at))) { var wg = ++S.ng; resolveAll(S, at, wg, lotOf(S, S.wait)); sealGroup(S, wg); changed = true; }
+    if (S.wait && (S.settings.sleepBids || !A.asleep(S.settings, at))) { var wg = ++S.ng; resolveAll(S, at, wg); sealGroup(S, wg); changed = true; }
     var due = S.lots.filter(function (l) { return l.ends <= at; }).sort(function (x, y) { return x.ends - y.ends || (x.id < y.id ? -1 : 1); });
     // the time set for the last players: at that very moment, after whoever is sold by then and before any turn or queue
     var T = S.lastAt ? S.lastAt.at : 0, call = function () { if (T && at >= T) { callLast(S, T, S.lastAt.end, 0); T = 0; changed = true; } };
