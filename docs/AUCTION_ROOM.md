@@ -419,8 +419,8 @@ What the room does where the rules above don't say. The league can want any of t
 
 At setup the page builds the pool and budgets from HQ's data:
 
-- **Pool**: the UFAs coming off league contracts, plus valued unowned players; or every unowned player, with one
-  checkbox.
+- **Pool**: the UFAs coming off league contracts, everybody a team dropped this season (whatever he's worth now), and the other unowned players worth
+  more than the minimum; or every unowned player, with one checkbox.
 - **Budgets and spots**: each team's cap space and open spots for the auction's first season. The setup table shows
   what each team has on the books and its traded cap, so the budget's sum is visible; a new first-season cap moves every
   budget with it. Each team's cap sheet (every contract for six seasons) goes into the auction, so the room can check
@@ -664,6 +664,9 @@ are looked after separately). If `alerts.json` can't be read at the start (a dam
 `alerts.json.bad-<time>` and never written over, and the copy in `backups/` takes its place. Without one the server starts with new keys: managers turn notifications on
 again.
 
+If the server stops between a bid and its alert (a power cut, an update), its next start sends what was still on its way and looks up in the records whom
+nobody had told yet (`alerts-out.json` says how far it was). An alert a phone's push service had taken isn't sent again, and one that's no longer true is left out.
+
 ### The container by itself
 
 ```sh
@@ -722,6 +725,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `late.jsonl` | the moves a page was told "never reached the server", so none counts later, after a restart either |
 | `moves.json` | the ids of the moves that counted when the records last started again (a restore), and which backup each restore came from. A phone that sends a move again after a restore is told whether it counts, after a restart too. A folder without it starts as before |
 | `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list, hidden players, choices and quiet hours (see Alerts) |
+| `alerts-out.json` | how far the auction's changes were looked at for alerts, and the alerts on their way (nothing to back up) |
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them). `access-copy.json` in it holds the same hashes as `access.json` (no password or key) and `alerts-copy.json` is `alerts.json` again, so this folder alone brings the whole room back |
 | `alive` | when the server last ran |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
@@ -831,7 +835,8 @@ One folder, one server: a second one started on the same folder stops itself wit
   The commissioner can make a team a new password, which signs its devices out and clears that team's wrong-password
   lockout. A device that was signed out this way (or by a new commissioner password, or a fresh setup) is told why
   the next time it asks.
-- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device. If it's
+- **Commissioner password**: a separate password, 8+ characters. It unlocks the Commissioner page on a device: until then that page isn't in the
+  menu there, and the sign-in page and the foot of **My team** say where it is. If it's
   lost, a device still signed in with it keeps working; the server can also make a new one (`--new-commish-password`,
   with the server stopped; the commands are under [Hosting](#a-server-of-your-own-recommended)).
 - **View-only link** (Commissioner → Server → **View-only link**): for a TV, a co-owner or a friend. Whoever opens it

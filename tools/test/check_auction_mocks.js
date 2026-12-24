@@ -376,6 +376,14 @@ const long = (d) => (d < 1 ? (d * 24 < 10 ? (d * 24).toFixed(1) : Math.round(d *
   const list = only ? SETUPS.filter((s) => String(s.i) === only || (isNaN(+only) && s.name.toLowerCase().indexOf(only.toLowerCase()) >= 0)) : SETUPS;
   if (!list.length) { console.log('No setup "' + only + '"'); process.exit(2); }
   if (argv.indexOf('--dump') >= 0) { list.forEach((s) => { const x = run(s, seed, { dump: arg('--dump') }); console.log(x.i + ' ' + s.name + ': ' + x.recs + ' moves written, ' + x.sold + ' sold'); }); process.exit(0); }
+  // the pool those setups start with: nobody twice, nobody who stays on a roster, and everybody a team dropped this season and nobody has now
+  // (46 of them had to be added by hand on December 24, 2026: HQ values them under the minimum, seven had dead cap)
+  if (!only) {
+    const { DP, E } = X.hq(), P = X.setupNext().pool.map((x) => x.id), has = new Set(P), cut = [...new Set((DP.league.moves || []).filter((m) => m.type === 'drop').map((m) => String(m.id)))].filter((id) => E.byId[id] && !E.byId[id].gm);
+    const out = cut.filter((id) => !has.has(id)).map((id) => E.byId[id].n), kept = P.filter((id) => E.byId[id].gm && E.byId[id].yStatus[1] !== 'UFA').map((id) => E.byId[id].n);
+    if (out.length || kept.length || has.size !== P.length) { console.log('FAIL the pool: missing ' + JSON.stringify(out) + ', under contract ' + JSON.stringify(kept) + ', twice ' + (P.length - has.size)); process.exit(1); }
+    console.log('ok      the pool: ' + P.length + ' players, with all ' + cut.length + ' who were dropped this season and nobody has');
+  }
   const table = argv.indexOf('--table') >= 0 ? +arg('--table', 12) : 0, todo = [];
   (table ? list.filter((s) => s.row) : list).forEach((s) => { for (let k = 0; k < (table || 1); k++) todo.push({ i: s.i, seed: seed + k }); });
   let fails = 0;

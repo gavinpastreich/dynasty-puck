@@ -30,7 +30,10 @@
    Quiet hours (a team's own, off until it sets them): nothing goes out in them. When they end, one notification and one
    email with what still matters, a line for each player (a lead lost and won back is left out).
    Kept in alerts.json in the data folder (the server's push key, each team's devices and address): not part of the
-   auction, so not in its records or backups. */
+   auction, so not in its records or backups.
+   A server that stops between a bid and its alert (a power cut, an update): alerts-out.json has how far the auction's changes were
+   looked at and the alerts still on their way. The next start sends those, and finds the changes nobody was told of in the
+   records. What a push service had taken isn't sent again. */
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
 const MAIL = require(path.join(__dirname, '..', 'app-server', 'mail.js'));
@@ -61,7 +64,7 @@ function make(o) {
   if (!D || typeof D !== 'object') D = {};
   D.teams = D.teams || {};
   // never throws: a full or read-only disk must not take the auction down with it (the auction itself has its own care)
-  const put = (f) => { const t = f + '.tmp', fd = fs.openSync(t, 'w', 0o600); try { fs.writeFileSync(fd, JSON.stringify(D)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } fs.renameSync(t, f); };
+  const put = (f, x) => { const t = f + '.tmp', fd = fs.openSync(t, 'w', 0o600); try { fs.writeFileSync(fd, JSON.stringify(x || D)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } fs.renameSync(t, f); };
   const save = () => {
     if (noSave) return false;
     try { put(F); try { put(F2); } catch (e) { /* the copy only: the next save writes it again */ } return true; }
@@ -95,7 +98,21 @@ function make(o) {
     return { id: X.id, v: X.v, status: X.status, mode: X.settings.nomMode, paused: !!X.paused, last: X.last ? 1 + X.last.end : 0, lastAt: X.lastAt ? X.lastAt.at : 0, told: X.lastAt ? X.lastAt.told : 0, turn: X.turn && X.order ? X.order[X.turn.i] || null : null,
       lots: new Map(X.lots.map((L) => [L.id, { by: L.by, bid: L.bid, pid: L.pid }])), seq: X.seq, done: new Map(X.done.map((d) => [d.id + ':' + d.soldAt, { by: d.ret || d.void ? null : d.by, pid: d.pid }])), tok: Object.assign({}, X.tok) };
   }
-  function reset() { prev = S() ? snap(S()) : null; fseq = 0; track(); pauseNews(); }
+  // ---- what a stop would lose (alerts-out.json). at: the auction and its version when changes were last looked at with somebody to tell;
+  // out: the alerts not yet taken by a push service. Both are written before anything is sent, in one go
+  const FO = path.join(o.dir, 'alerts-out.json'), stampOf = (X) => ({ id: X.id, c: X.created, r: X.rid || 0, v: X.v });
+  let box = { at: null, out: [] }, todo = [];
+  const saveBox = () => { if (!noSave) try { put(FO, box); } catch (e) { console.error('alerts-out.json not saved (' + (e.code || e.message) + ')'); } };
+  function mark() { box.at = S() ? stampOf(S()) : null; saveBox(); }
+  function begin() {
+    let was = null; try { was = JSON.parse(fs.readFileSync(FO, 'utf8')); } catch (e) { /* none yet */ }
+    const X = S(), a = was && was.at, here = !!(X && a && a.id === X.id && a.c === X.created && a.r === (X.rid || 0));
+    Object.keys(D.teams).forEach((t) => { const q = D.teams[t].q; if (q && q.going) { q.pend = q.going.filter((y) => !(q.pend || []).some((z) => z.k === y.k)).concat(q.pend || []); delete q.going; } });   // (an email the stop cut off goes with the next one)
+    reset(); if (!here) return;
+    (Array.isArray(was.out) ? was.out : []).forEach((e) => { const it = e && D.teams[e.t] && e.it && (e.it.long ? e.it : fresh(e.t, e.it)); if (it) out(e.t, it); });
+    const p = a.v < X.v && o.past ? o.past(a.v, snap) : null; if (p) { prev = p; scan(); } else go();
+  }
+  function reset() { prev = S() ? snap(S()) : null; fseq = 0; box.out = []; todo = []; mark(); track(); pauseNews(); go(); }
   const pauseKey = (X) => X.id + ':' + X.paused.at + (X.paused.rs ? ':' + X.paused.rs : '');
   function pauseItem(X) {
     // (the server's own notes give times in UTC, for its records: here in the league's zone, like every other alert)
@@ -202,7 +219,7 @@ function make(o) {
       else if (cur.lastAt && cur.told && !P.told) all({ k: 'last', form: 'lastat', to: cur.lastAt, ic: '🏁', t: 'Soon: last players ' + when(cur.lastAt) + '. Put up anybody you still want before then' });
       else if (P.lastAt && !cur.lastAt) all({ k: 'last', ic: '🔨', t: 'There\'s no set time for the last players any more: teams can go on putting players up' });
     }
-    ev.forEach((e) => deliver(e[0], e[1], e[2]));
+    ev.forEach((e) => deliver(e[0], e[1], e[2])); go();
   }
   // contract calls a team hasn't made, told once in the last day before they close (again if the deadline moves later)
   const toMake = (X, t) => (X.calls || []).filter((c) => c.t === t && c.pick == null).length;
@@ -269,19 +286,28 @@ function make(o) {
     const to = l.filter((t) => gets(t, 'nag')), miss = l.length - to.length;
     if (!to.length) return no('No reminder went out: ' + (miss === 1 ? 'the one team that is due for it has no alerts on, or has switched reminders off. Write to it' : 'the ' + miss + ' teams that are due for it have no alerts on, or have switched reminders off. Write to them') + ' yourself');
     to.forEach((t) => { f.nag[t] = now; }); nagN++; save();
-    to.forEach((t) => { const n = X.tok[t], h = Math.floor((now - f.at[t]) / 36e5); deliver(t, 'nag', { k: 'nag', form: 'nag', url: '#/auction-room?nom=1', ic: '🎯', t: 'A reminder from the commissioner: you can put a player up (' + n + ' nomination' + (n === 1 ? '' : 's') + ', free for ' + (h < 48 ? h + ' h' : Math.floor(h / 24) + ' days') + ')' }); });
+    to.forEach((t) => { const n = X.tok[t], h = Math.floor((now - f.at[t]) / 36e5); deliver(t, 'nag', { k: 'nag', form: 'nag', url: '#/auction-room?nom=1', ic: '🎯', t: 'A reminder from the commissioner: you can put a player up (' + n + ' nomination' + (n === 1 ? '' : 's') + ', free for ' + (h < 48 ? h + ' h' : Math.floor(h / 24) + ' days') + ')' }); }); go();
     return { teams: to, miss };
   }
   // every minute: what the clock brings, with nobody doing anything
-  function minute() { [due, soon, quietOver].forEach((f) => { try { f(); } catch (e) { console.error('alerts:', e.stack || e); } }); }
+  function minute() { [due, soon, quietOver, go].forEach((f) => { try { f(); } catch (e) { console.error('alerts:', e.stack || e); } }); }
   if (webOn || mailOn) setInterval(minute, Math.min(6e4, Math.max(100, GAP / 4))).unref();
   function deliver(t, kind, it) {
     if (!D.teams[t] || !kindsOf(t)[kind]) return;
     // outbid (or put up) in his last hour: that alert says who leads and when he ends, so no second one a moment later
     if (it.lot && it.form !== 'soon' && soonOn(S())) { const L = S().lots.find((y) => y.id === it.lot); if (L && inHour(S(), L, Date.now()) && told(L.id, t)) save(); }
     it.kind = kind; it.at = Date.now();
-    if (webOn) { if (quietNow(t)) hold(t, it); else webSend(t, it, null); }
+    if (webOn && live(t).length) out(t, it);
     if (mailOn && D.teams[t].mail && D.teams[t].mail.ok) queue(t, it);
+  }
+
+  function out(t, it) { const e = { n: crypto.randomBytes(6).toString('hex'), t, it }; box.out.push(e); todo.push(e); }
+  // everything since the last time, once it's written down: to the phones, or kept for the end of a team's quiet hours
+  function go() {
+    if (!todo.length) return;
+    const l = todo, off = (e) => { box.out = box.out.filter((x) => x !== e); }; let held = 0; todo = []; mark();
+    l.forEach((e) => { if (!e.it.long && quietNow(e.t)) { hold(e.t, e.it); off(e); held = 1; } else webSend(e.t, e.it, null, e.n).then(() => { off(e); saveBox(); }); });
+    if (held) saveBox();
   }
 
   // ---- quiet hours, a team's own (quiet: {on, from, to, tz}, minutes after midnight in its zone): notifications wait in x.held,
@@ -307,13 +333,13 @@ function make(o) {
       const x = D.teams[t]; if (!x.held || quietNow(t)) return;
       const k = kindsOf(t), l = oneEach(x.held.filter((y) => k[y.kind]).map((y) => fresh(t, y)).filter(Boolean)), from = o.A.hhmm((x.quiet || {}).from || 0);
       delete x.held; save();
-      if (l.length < 2) { if (l.length) webSend(t, l[0], null); return; }
+      if (l.length < 2) { if (l.length) out(t, l[0]); return; }
       const at = (y) => (y.gone ? ORDER.length : ORDER.indexOf(y.kind));
       l.sort((a, b) => at(a) - at(b) || a.at - b.at);
       let txt = 'Since ' + from + ', ' + l.length + ' alerts:', n = 0;
       for (const y of l) { const s = '\n' + (y.ic ? y.ic + ' ' : '') + y.t; if (txt.length + s.length > 800) break; txt += s; n++; }
       if (n < l.length) txt += '\n…and ' + (l.length - n) + ' more: open the room';
-      webSend(t, { k: 'quiet', kind: 'bids', t: txt, long: 1 }, null);
+      out(t, { k: 'quiet', kind: 'bids', t: txt, long: 1 });
     });
   }
 
@@ -325,13 +351,13 @@ function make(o) {
     return ok;
   };
   const sent = new Map();   // team -> times of the last pushes (a runaway loop can't flood a phone)
-  function webSend(t, it, only) {
+  function webSend(t, it, only, n) {
     let subs = live(t); if (only) subs = subs.filter((s) => s.sid === only);
     if (!subs.length) return Promise.resolve(0);
     const now = Date.now(), recent = (sent.get(t) || []).filter((x) => now - x < 6e5);
     if (recent.length >= 60 && !it.test) { console.error('alerts: over 60 notifications in 10 minutes for ' + t + ', the rest held back'); return Promise.resolve(0); }
     recent.push(now); sent.set(t, recent);
-    const msg = { title: ((S() && S().settings.name) || 'Auction') + (it.test ? '' : ' · ' + nm(t)), body: ((it.ic ? it.ic + ' ' : '') + it.t).slice(0, it.long ? 900 : 300), url: it.url || '#/auction-room', tag: sha(t + '|' + it.k).slice(0, 24) };
+    const msg = { title: ((S() && S().settings.name) || 'Auction') + (it.test ? '' : ' · ' + nm(t)), body: ((it.ic ? it.ic + ' ' : '') + it.t).slice(0, it.long ? 900 : 300), url: it.url || '#/auction-room', tag: sha(t + '|' + it.k).slice(0, 24), n };
     return Promise.all(subs.map((s) => WP.send(s, msg, { keys: vapid(), subject: o.subject, urgent: it.kind !== 'room', ttl: it.ttl || 172800 }).then((r) => {
       if (r.ok) { stat.push++; s.last = Date.now(); return 1; }
       stat.pushFail++; stat.err = scrub(r.err || 'push service answered ' + r.status); stat.errAt = Date.now();
@@ -395,9 +421,9 @@ function make(o) {
       const text = 'The auction for ' + nm(t) + ':\n\n' + pend.slice(0, 30).map((y) => (y.ic ? y.ic + ' ' : '') + y.t).join('\n\n') +
         (pend.length > 30 ? '\n\n…and ' + (pend.length - 30) + ' more' : '') + '\n\nThe room: ' + roomLink() +
         '\n\n--\nYou get this because a manager of ' + nm(t) + ' turned on email alerts for this address in the auction room. Choose what is sent, or stop them, from the room\'s 🔔 Alerts.\n';
-      q.last = now; q.n++; busy.add(t); save();
+      q.last = now; q.n++; q.going = was; busy.add(t); save();
       mailOut(x.mail.to, subject, text).then((okd) => {
-        if (okd || D.teams[t] !== x || !x.q) return;
+        delete q.going; if (okd || D.teams[t] !== x || !x.q) { save(); return; }
         // not sent: back in the queue, to go with the next batch a gap later (it still counts toward the day's 40, so an
         // address that keeps bouncing isn't tried all day)
         x.q.pend = was.filter((y) => !x.q.pend.some((z) => z.k === y.k)).concat(x.q.pend).slice(-60); save();
@@ -433,7 +459,7 @@ function make(o) {
       if (!min(q.from) || !min(q.to)) return fail(400, 'Quiet hours are times of day');
       if (q.from === q.to) return fail(400, 'Quiet hours can\'t start and end at the same time');
       try { if (typeof q.tz !== 'string' || !q.tz || q.tz.length > 60) throw new Error('zone'); new Intl.DateTimeFormat('en-US', { timeZone: q.tz }); } catch (e) { return fail(400, 'Unknown time zone'); }
-      team(t).quiet = { on: q.on, from: q.from, to: q.to, tz: q.tz }; save(); quietOver();
+      team(t).quiet = { on: q.on, from: q.from, to: q.to, tz: q.tz }; save(); quietOver(); go();
       return done(q.on ? 'Quiet hours on' : 'Quiet hours off');
     }
     if (b.want && typeof b.want === 'object' && !Array.isArray(b.want)) {
@@ -513,7 +539,9 @@ function make(o) {
     delete x.mail; delete x.q; save(); return true;
   }
   function newAuction() { D.teams = {}; delete D.soon; delete D.free; asks.clear(); sent.clear(); busy.clear(); save(); reset(); }
-  reset();
-  return { scan, reset, view, post, wantN, status, flush, minute, track, free, remind, nagN: () => nagN, forget, newAuction, KINDS };
+  begin();
+  // (a team's choices changed: whatever came before is over for it, or a restart could bring up something older than its alerts)
+  const posted = async (sess, b) => { const r = await post(sess, b); if (r.code === 200) mark(); return r; };
+  return { scan, reset, view, post: posted, wantN, status, flush, minute, track, free, remind, nagN: () => nagN, forget, newAuction, KINDS };
 }
 module.exports = make;

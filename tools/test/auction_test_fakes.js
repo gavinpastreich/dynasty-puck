@@ -16,6 +16,7 @@ function pushService(port, subject) {
   };
   const srv = http.createServer((rq, rs) => {
     const chunks = []; rq.on('data', (d) => chunks.push(d)); rq.on('end', () => {
+      if (api.mute) { api.mute++; return; }   // (a push service that takes no message and says nothing)
       const body = Buffer.concat(chunks), name = rq.url.replace(/^\/push\//, ''), x = { name, why: [] };
       const a = String(rq.headers.authorization || '').match(/^vapid t=([\w-]+)\.([\w-]+)\.([\w-]+), k=([\w-]+)$/);
       if (!a) x.why.push('no VAPID');
@@ -35,8 +36,9 @@ function pushService(port, subject) {
       rs.writeHead(gone.has(name) ? 410 : x.why.length ? 400 : 201); rs.end();
     });
   });
-  return { base, devs, got, gone, device, listen: () => new Promise((r) => srv.listen(port, '127.0.0.1', r)), close: () => srv.close(),
+  const api = { mute: 0, base, devs, got, gone, device, listen: () => new Promise((r) => srv.listen(port, '127.0.0.1', r)), close: () => srv.close(),
     to: (name, k0) => got.slice(k0 || 0).filter((x) => x.name === name), bodies: (name, k0) => got.slice(k0 || 0).filter((x) => x.name === name).map((x) => (x.msg || {}).body || '') };
+  return api;
 }
 
 // a mail server on 127.0.0.1:port (no TLS, no password: mail.js allows that to this machine only); a recipient that starts with

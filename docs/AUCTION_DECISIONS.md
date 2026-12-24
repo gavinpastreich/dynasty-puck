@@ -48,7 +48,7 @@ answer comes from the PDF, tell Claude so: "from the PDF, 3: refused".
 - **Want it faster? Let each team have 3 players up instead of 2** (about two days less), or use a 12-hour clock (half the time).
 - **Taking turns doesn't suit a slow auction.** One team that isn't looking holds everyone up. Keep turns for a live night.
 - Managers who are away for a few days don't slow it down much. With half the league missing, fewer players are sold.
-- Under any of these rules about 50 of the 194 free agents are signed. In 2026 it was 62.
+- Under any of these rules about 50 of the 240 or so free agents are signed. In 2026 it was 62.
 - A live night assumes everyone is there and quick, with no breaks. Plan for double.
 
 If players sit with no new bids in the first days of the real one, shorten the clocks or give each team a third nomination while it runs.

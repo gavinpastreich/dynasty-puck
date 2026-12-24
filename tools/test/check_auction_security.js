@@ -66,6 +66,9 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     // what an undo would put back holds the max bids of that moment, and mn counts a team's private changes
     await act(tok.SPG, { type: 'max', pid: 'p1', amt: 930 }); await act(tok.T3, { type: 'bid', lot: 'L1', amt: 200 }); const ex2 = (await call('GET', '/api/export', CM)).text;
     ok(/"lots":\[\{/.test(ex2) && !/"(_u|q|mn|nq)":/.test(ex2) && !/(?<!\d)930(?!\d)/.test(ex2), '... nor one on a player who is up, in what an undo keeps' + (/.{30}"(_u|q|mn|nq)":.{30}|.{30}(?<!\d)930(?!\d).{20}/.exec(ex2) || [''])[0]);
+    // who had a max on a player sold to somebody else: each team hears of its own only
+    await act(tok.ROO, { type: 'max', pid: 'p3', amt: 640 }); await act(CM, { type: 'cm.assign', team: 'T3', pid: 'p3', amt: 700 }); const seen = {}; for (const k of ['ROO', 'T3', 'SPG']) seen[k] = (await call('GET', '/api/state', tok[k])).text; const ex3 = (await call('GET', '/api/export', CM)).text, all3 = (await call('GET', '/api/state', CM)).text;
+    ok(/"gone":\["L\d+"\]/.test(seen.ROO) && !/"gone"|_mx/.test(seen.T3 + seen.SPG + all3 + ex3), 'a max on a player who went elsewhere: its own team is told, no other, and the download doesn\'t say it');
   }
 
   // ---- password guessing: an IPv6 visitor has a whole /64 of addresses to pick from, so they count as one

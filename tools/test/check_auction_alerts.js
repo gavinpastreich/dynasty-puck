@@ -61,7 +61,7 @@ function onClock(id, set) {
   o.act = (t, a) => { A.tick(X, now); const r = A.apply(X, { at: ++now, by: { t, c: t ? 0 : 1 }, a }); if (!r.ok) ok(false, id + ': ' + JSON.stringify(a) + ': ' + r.err); o.Z.scan(); return r; };
   o.post = async (t, b) => (await o.Z.post({ t, sid: t }, b)).body;
   o.phone = async (t) => { const d = device(id + t); await o.post(t, { sub: d.sub }); };
-  o.settle = () => sleep(120);
+  o.settle = async () => { for (let n = -1, i = 0; n !== got.length && i < 30; i++) { n = got.length; await sleep(120); } };   // (until nothing more comes: a busy machine)
   o.go = async (ms) => { const end = now + ms; while (now < end) { now = Math.min(end, now + 6e4); A.tick(X, now); o.Z.scan(); o.Z.minute(); } await o.settle(); };
   o.news = async (t) => { await o.settle(); const a = got.slice(k).map((x) => x.name.slice(id.length) + ': ' + x.msg.body); if (t !== undefined) return a.filter((x) => x.startsWith(t + ': ')).map((x) => x.slice(t.length + 2)); k = got.length; return a; };
   o.seen = () => { k = got.length; };
@@ -423,6 +423,18 @@ async function unused() {
   await act(tok.T7, { type: 'bid', lot: L30, amt: 110 });
   await until(() => bodies('roo1', k0).length);
   ok(bodies('roo1', k0).some((b) => /Outbid on Player 30: Team T7/.test(b)), '... and alerts keep coming');
+  // ---- the server gone between a bid and its alert: the next start says it, once
+  const OUT = path.join(DIR, 'alerts-out.json'), dead = () => new Promise((r) => { proc.once('exit', r); proc.kill('SIGKILL'); }), about = (n) => bodies('roo1', k0).concat(bodies('roo2', k0)).filter((b) => b.indexOf(n) >= 0);
+  await sleep(300); k0 = got.length; PS.mute = 1; r = await act(tok.ROO, { type: 'nominate', pid: 'p32', amt: 100 }); await act(tok.T7, { type: 'bid', lot: r.view.lots.find((l) => l.pid === 'p32').id, amt: 110 });
+  await until(() => PS.mute > 1); await dead(); PS.mute = 0; ok(!about('Player 32').length, 'killed while an alert is on its way: nobody has it'); await start(); await until(() => about('Player 32').length); await sleep(300);
+  ok(about('Player 32').length === 1 && /^⚠️ Outbid on Player 32: Team T7 leads at \$1\.1M/.test(about('Player 32')[0]), '... started again, it goes out: ' + about('Player 32').join(' | '));
+  await dead(); await start(); await sleep(500); ok(about('Player 32').length === 1 && !JSON.parse(fs.readFileSync(OUT, 'utf8')).out.length, '... and never a second time');
+  // before the alert was even thought of: the records have the bid, and the file still has the version before it
+  r = await act(tok.ROO, { type: 'nominate', pid: 'p33', amt: 100 }); await al(tok.ROO, { kinds: {} }); await sleep(300); const was = fs.readFileSync(OUT); await act(tok.T7, { type: 'bid', lot: r.view.lots.find((l) => l.pid === 'p33').id, amt: 110 }); await until(() => about('Player 33').length); await sleep(200);
+  await act(tok.T7, { type: 'chat', text: 'he is mine' }); await dead(); fs.writeFileSync(OUT, was); k0 = got.length; await start(); await until(() => got.length > k0); await sleep(300); const late = got.slice(k0).map((x) => x.name + ': ' + (x.msg || {}).body);
+  ok(late.length === 1 && /^roo1: ⚠️ Outbid on Player 33: Team T7 leads at \$1\.1M/.test(late[0]), 'killed between the bid and its alert: the records say who was outbid, and nothing older comes up: ' + late.join(' | '));
+  // (records that don't lead to the auction as it is say nothing, and nothing goes twice)
+  await kill(); await start(); await sleep(400); ok(got.length === k0 + 1, '... once');
   v = await al(tok.ROO, { email: '' });
   ok(v.status === 200 && !v.mail.ok && !v.mail.to, 'email alerts off');
   v = await al(tok.ROO, { off: 'web' });
