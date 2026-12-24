@@ -8,7 +8,7 @@ let n = 0, bad = 0; const fail = (m) => { bad++; if (bad <= 60) console.log('  â
 const list = (d, sub) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? (sub && f.name !== 'node_modules' ? list(d + '/' + f.name, sub) : []) : /\.js$/.test(f.name) && !/\.min\.js$/.test(f.name) ? [d + '/' + f.name] : []));
 const words = (s) => Object.fromEntries(s.trim().split(/\s+/).map((x) => [x, 'readonly']));
 const PAGE = words(`window document localStorage sessionStorage navigator location history setTimeout clearTimeout setInterval clearInterval requestAnimationFrame
-  cancelAnimationFrame requestIdleCallback getComputedStyle matchMedia fetch URL URLSearchParams Blob File FileReader Image CustomEvent Event KeyboardEvent MouseEvent MutationObserver
+  cancelAnimationFrame requestIdleCallback getComputedStyle matchMedia fetch URL URLSearchParams Blob File FileReader Image CustomEvent Event KeyboardEvent MouseEvent MutationObserver History
   IntersectionObserver ResizeObserver performance console innerWidth innerHeight scrollY scrollX scrollTo addEventListener removeEventListener Notification caches self crypto btoa atob TextEncoder
   TextDecoder EventSource AbortController Response Request Headers CSS Element HTMLElement Node screen visualViewport CompressionStream DecompressionStream queueMicrotask ClipboardItem getSelection
   BroadcastChannel PublicKeyCredential clients registration skipWaiting DPA`);
