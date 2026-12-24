@@ -46,8 +46,10 @@
     if (ends && C.tier !== 'contender') con.push(gets.length > 1 ? esc(ends.n) + '\'s contract ends this season' : 'His contract ends this season');
     else if (next && next === main && next.surplus > 1) pro.push('A good contract: ' + U.m(next.sal26) + ', and the market would pay ' + U.m(next.sal26 + next.surplus, 1));
     // 5. the cap, this season and next
-    var c = DP.tradeCap(t, gets, gives), need = -Math.min(c.space, c.low);
-    if (!c.ok) con.push('No cap room: ' + U.m(need) + ' has to ' + (own ? 'go' : 'come back'));
+    // (what the rules ask for on the day, as the lists say beside a deal ("they $3.0M over cap"); what it takes once their injured are back after it: "No cap
+    // room: $9.50M has to come back" stood over a team with $8.5M of room)
+    var c = DP.tradeCap(t, gets, gives), today = -c.space, back = -c.low, hurtBack = ' once ' + their + ' injured are back';
+    if (!c.ok) con.push(today < 0.0005 ? 'Cap room today, but ' + U.m(back) + ' over' + hurtBack : 'No cap room: ' + U.m(today) + ' has to ' + (own ? 'go' : 'come back') + (back - today > 0.005 ? ', ' + U.m(back) + hurtBack : ''));
     if (!y && E.YEARS[1]) {
       var out = {}, s1; gives.forEach(function (p) { out[p.id] = 1; }); s1 = E.teamCap(t, E.rosters[t].filter(function (p) { return !out[p.id]; }).concat(gets))[1];
       if (s1.space < -0.0005 && gets.some(function (p) { return p.cy && p.cy[1] > 0; })) con.push(U.m(-s1.space) + ' over the ' + DP.sy(1) + ' cap with ' + (gets.length > 1 ? 'them' : 'him'));
