@@ -35,7 +35,7 @@ say = lambda d: d.strftime("%b %-d, %Y, %-I:%M %p")
 def copy(src, name):
     if not src.endswith(".md"):
         return shutil.copy(os.path.join(NEW, src), os.path.join(out, name))
-    text, here = open(os.path.join(NEW, src), encoding="utf-8").read(), {s: n for s, n, *_ in SITE + ROOM}
+    text, here = open(os.path.join(NEW, src), encoding="utf-8").read(), dict({s: n for s, n, *_ in SITE + ROOM}, **{"docs/MODEL_CHANGES.md": "3-model-changes.pdf"})
 
     def link(m):
         to, mark = (m[1].split("#") + [""])[:2]
@@ -70,7 +70,7 @@ Everything about the new version of the site (staging) and the 2027 auction room
 ## Everything that was done
 
 - [WORK_SUMMARY.pdf](../WORK_SUMMARY.pdf): the latest report, on its first page.
-- [WORK_LOG.md](../WORK_LOG.md): every change since September, newest first, with dates.
+- [WORK_LOG.md](../WORK_LOG.md): every change since September, by date (the newest at the end of each list).
 
 *Copies made {say(datetime.now(tz))} Central.*
 """
