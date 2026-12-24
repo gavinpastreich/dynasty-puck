@@ -42,6 +42,7 @@
    difference 20 and more, green and red 3). A shade away from the links' blue. U.hue() says the word in texts */
 [data-gb="b"][data-theme="dark"], [data-gb="b"] [data-theme="dark"] { --good: #35bdf2; --good-bg: rgba(53,189,242,.14); }
 [data-gb="b"][data-theme="light"], [data-gb="b"] [data-theme="light"] { --good: #0069a8; --good-bg: rgba(0,105,168,.10); }
+:root[data-gb="b"] :is(.badge.info, .gr-B) { background: color-mix(in srgb, var(--ink2) 12%, transparent); color: var(--ink2); border-color: color-mix(in srgb, var(--ink2) 30%, transparent); }   /* blue means good then: the middle tag (Middle, Not contending, a B) is gray */
 /* one look for "this one is selected" (tabs, toggles, filters) and "this is your team"; solid orange is for the main button */
 :root, [data-theme] {
   --on-bg: color-mix(in srgb, var(--accent) 17%, transparent); --on-line: color-mix(in srgb, var(--accent) 70%, transparent);
