@@ -997,6 +997,16 @@ function mkCalls(o) {
   const id = lotFor(S, 'p1').id; must(go(S, T0 + 5e3, 'C', { type: 'bid', lot: id, amt: 510 }), 'equal maxes: C bids $5.1M'); must(go(S, T0 + 6e3, null, { type: 'cm.undo', lot: id }, 1), 'equal maxes: undone'); eq(at(), ['A', 500], 'equal maxes: A leads as before');
   ok(!/_from|"from"/.test(JSON.stringify([A.view(S, 'B').lots, A.view(S, null).lots])), 'equal maxes: when the leader\'s max was set is on nobody else\'s page');
 })();
+// a max as high as the opening bid was there first, and he put him up with a higher max of his own: he leads, and still does at that price without that max
+(function () {
+  const go2 = (S, at, t, a, m) => must(go(S, at, t, a, t ? 0 : 1), 'a max like the opening bid: ' + m), who = (S) => { const L = lotFor(S, 'p1'); return [L.by, L.bid]; };
+  const up = (o, mx) => { const S = mk(Object.assign({ settings: { nomPerTeam: 3 } }, o)); go2(S, T0, null, { type: 'cm.start' }, 'started'); go2(S, T0 + 1e3, 'B', { type: 'max', pid: 'p1', amt: 100 }, 'B waits with $1.0M'); go2(S, T0 + 2e3, 'A', { type: 'nominate', pid: 'p1', amt: 100, max: mx }, 'A puts him up'); return S; };
+  eq(who(up({})), ['B', 100], 'a max like the opening bid: with no max of its own A doesn\'t lead: B\'s was first');
+  const S = up({}, 400); eq(who(S), ['A', 100], 'a max like the opening bid: with a higher one it does');
+  for (const [m, a] of [['off', 0], ['down to the bid', 100]]) { const X = JSON.parse(JSON.stringify(S)); go2(X, T0 + 3e3, 'A', { type: 'max', pid: 'p1', amt: a }, 'A takes its max ' + m); eq(who(X), ['A', 100], 'a max like the opening bid: A\'s max ' + m + ': it still leads');
+    go2(X, T0 + 4e3, 'C', { type: 'bid', lot: 'L1', amt: 110 }, 'C bids $1.1M'); eq(who(X), ['C', 110], 'a max like the opening bid: C leads'); go2(X, T0 + 5e3, null, { type: 'cm.undo', lot: 'L1' }, 'undone'); eq(who(X), ['A', 100], 'a max like the opening bid: A leads as before'); }
+  const M1 = up({ budget: 600, spots: 2 }, 400); go2(M1, T0 + 3e3, 'A', { type: 'nominate', pid: 'p2', amt: 500 }, 'A\'s money goes to p2'); eq([A.capFor(M1, 'A', 'p1'), who(M1)], [100, ['A', 100]], 'a max like the opening bid: its max can do no more, and it still leads p1');
+})();
 
 // four finds of the second rule book and the server's review, December 23
 (function () {

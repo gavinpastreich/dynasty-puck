@@ -5395,3 +5395,11 @@ Thirteen of the 14 teams still get eight deals, Wags8210 seven (it had eight). T
 
 **Options with a slip in them (2026-12-24).** `tools/auction-server/server.js` and `tools/build_data.py` print their usage with `--help` (both used to start), and stop with one sentence at an option they don't know or one without its value.
 Test: `check_auction_server.js`.
+
+## Auction room: who leads when a max was already as high as the opening bid (2026-12-24, staging)
+
+Team B waits with a max of $1.0M, team A puts him up at $1.0M with a max of $4.0M: A leads. A then took its max off, lowered it to $1.0M, or spent the money on somebody else, and B led at the same $1.0M: B's max was older than A's bid.
+docs/AUCTION_ROOM.md says a leader's place doesn't go that way. `resolve()` now remembers the older of the two moments on the player (`_from`) when a leader with a higher max meets a max as high as its bid.
+
+- With no higher max of its own A never leads there: B's was first. That stays.
+- The referee has the same rule, from the text. Tests: `check_auction_core.js` ("a max like the opening bid"), `check_auction_referee.js` ("equal-max-at-the-opening-bid").

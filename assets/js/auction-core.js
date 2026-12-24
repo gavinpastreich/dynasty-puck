@@ -733,8 +733,8 @@
     L.ends = e;
   }
   // the teams that could lead lot L, best first: each one's max (the leader's own bid counts as one) held to what it can
-  // afford, of equal ones the earlier. _from: when the max that made the leading bid was set (private; none: he bid by hand, at leadAt).
-  // Between equal maxes the lead goes by that, and it still does once the leader has taken his off
+  // afford, of equal ones the earlier. _from: when the max that made the leading bid was set, or an equal one he led over (private; none: he bid
+  // by hand, at leadAt). Between equal maxes the lead goes by that, and it still does once the leader has taken his off
   function cands(S, L) {
     var out = [];
     S.teams.forEach(function (x, i) {
@@ -784,7 +784,11 @@
     if (!c.length) return false;
     var W = c[0], s2 = c[1];
     if (W.t === L.by) {
-      if (!s2 || s2.eff <= L.bid) return false;
+      if (!s2 || s2.eff <= L.bid) {
+        // (a max as high as his bid, set before it, that he leads over with his own max: he keeps the lead at this price, whatever he does with his max or his money)
+        if (s2 && s2.eff === L.bid && s2.at < (L._from || L.leadAt)) L._from = s2.at;
+        return false;
+      }
       touch(S, L, g);
       var p = s2.eff === W.eff ? W.eff : Math.min(W.eff, nx(s2.eff));
       bidLog(S, L, at, s2.t, s2.eff, 'auto', g);
