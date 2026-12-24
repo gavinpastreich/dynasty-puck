@@ -223,6 +223,7 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates. The older ones: pages-about.js
   DP.NEWS = [
+    ['2026-12-24', 'Three questions the site now answers', 'Make room, on Contracts & Cap: say how much cap space you need and see the cheapest ways to free it, with what each one costs you. Call him up or keep him down, with the prospects: a clear answer for each of your minor leaguers before the next lock. Your picks, on top of the Draft Center: where each one should fall, what it is worth and who is likely still there.', 'cap?view=room'],
     ['2026-12-24', 'Took over a team? Start with one card', 'The Team Hub has a closed card, "New to this team?", with the roster, the cap, who is up in the summer, the prospects closest to the NHL, the picks, and three things to do first.', 'team?at=tj-new'],
     ['2026-12-24', 'What changed in the rules, and when', 'Under the league rules there is now a list of the changes with their dates. The commissioner can also put a notice on top of everybody\'s Dashboard, and the league\'s own dates on the calendar.', 'rules?view=rules&at=rl-changes'],
     ['2026-12-24', 'Auction: hide a player, quiet hours, ask before a bid', 'A player you don\'t want can leave your list. Alerts can wait for the morning. And a switch asks once more before every bid. All of it is under the bell or on a player\'s card, and off until you turn it on.', 'auction-room'],

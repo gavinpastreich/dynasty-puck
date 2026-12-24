@@ -22,7 +22,7 @@ const LINKS = !opt('--buttons'), BUTTONS = !opt('--links');
     const S = await K.open({ team, browser }), page = S.page, who = team ? '' : ' (no team picked)';
     // the fantasy app's pages (app-…) and the auction room have their own checks; the room is opened for errors only
     const routes = ONLY.length ? ONLY : (await K.routes(page)).filter((r) => r !== 'player');
-    const subs = team && !ONLY.length ? ['team/' + encodeURIComponent(team) + '?view=season', 'team/' + encodeURIComponent(team) + '?view=strat', 'team/' + encodeURIComponent(team) + '?view=roster', 'cats?view=mine', 'player/*05w9c*', 'player/*0457k*'] : [];
+    const subs = team && !ONLY.length ? ['team/' + encodeURIComponent(team) + '?view=season', 'team/' + encodeURIComponent(team) + '?view=strat', 'team/' + encodeURIComponent(team) + '?view=roster', 'cats?view=mine', 'cap?view=room', 'player/*05w9c*', 'player/*0457k*'] : [];
     if (team) await page.evaluate(() => {
       // what a press can do besides changing the page, written down instead of done
       const W = window.__did = { n: 0 }, hit = (k) => { W.n++; W.last = k; };

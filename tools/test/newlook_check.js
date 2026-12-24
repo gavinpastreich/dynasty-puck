@@ -30,7 +30,7 @@ const DAY = 864e5;
   let S = await visit(OLD), p = S.page, t = await p.evaluate(() => (document.querySelector('#newlook') || {}).innerText || '');
   ok(JSON.stringify(await boxes(p)) === '["#newlook"]', 'a manager who knew the site gets one box on Home', await boxes(p));
   ok((await p.evaluate(() => document.querySelectorAll('#newlook li').length)) === 5 && t.length < 900, 'five things, short', t.length);
-  ok(/Opponent Scouting is now on Weekly Matchup/.test(t) && /Season Sim is now on Playoff Picture/.test(t) && /Market Check is gone, the closest is Trade Value Chart/.test(t) && !/The Weekly/.test(t), 'it says where the starred pages went', t.slice(-300));
+  ok(/Opponent Scouting is now on Weekly Matchup/.test(t) && /Season Sim is now on Standings: playoff odds/.test(t) && /Market Check is gone, the closest is Trade Values/.test(t) && !/The Weekly/.test(t), 'it says where the starred pages went', t.slice(-300));
   await p.reload(); await K.settle(p); ok((await boxes(p))[0] === '#newlook', 'it is still there after a reload');
   await K.go(p, 'team'); ok(!(await boxes(p)).length, 'not on every page');
   await p.goBack(); await K.settle(p); await p.tap('#newlook [data-act=look-seen]');

@@ -285,7 +285,7 @@ if (PART) (async () => {
   await go('trade', 1500);
   ok(await page.evaluate(() => document.querySelectorAll('#famtabs .tabs1 a').length >= 5 && !!document.querySelector('#famtabs .tabs1 a.on[href="#/trade"]') && !document.querySelector('#famtabs .subtabs')), 'menu: the Trades hub tab row');
   await go('movers', 2000);
-  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Values' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/values,#/movers' && !!document.querySelector('#famtabs .subtabs a.on[href="#/movers"]')), 'menu: pages that share a tab switch from a second row');
+  ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'Values' && [...document.querySelectorAll('#famtabs .subtabs a')].map((a) => a.getAttribute('href')).join() === '#/values,#/movers,#/history' && !!document.querySelector('#famtabs .subtabs a.on[href="#/movers"]')), 'menu: a page made of several has one row of buttons');
   await go('compare', 1500);
   ok(await page.evaluate(() => document.querySelector('#famtabs .tabs1 a.on').innerText === 'All players' && !!document.querySelector('#famtabs .subtabs a.on[href="#/compare"]')), 'menu: Compare sits under All players');
   // ---- Trade Machine: counteroffer for a lopsided deal, picture of the trade
@@ -333,11 +333,13 @@ if (PART) (async () => {
   await page.evaluate(() => { location.hash = '#/form'; }); await page.waitForTimeout(1500); await page.evaluate(() => { const d = document.querySelector('#fm-all'); if (d) d.open = true; }); await page.waitForTimeout(400);
   ok(await page.evaluate(() => !DP.league.form || !DP.streaks || (document.querySelectorAll('#fm-t tbody tr').length > 10 && /with a point|without/.test(document.querySelector('#fm-t tbody').innerText))), 'hot & cold: opens a second time, with its streaks');
   await go('rivals', 2500);
-  await page.click('[data-tview="all"]'); await page.waitForTimeout(200);
-  ok(await page.evaluate(() => DP.raceData().weeks.length < 2 || (document.querySelectorAll('.h2hmx tbody tr').length === DP.E.teams.length && document.querySelector('.h2hmx').getClientRects().length > 0 && !document.querySelector('#rv-two').getClientRects().length)), 'rivalries: the all-play matrix in its own view');
-  await page.click('[data-tview="two"]');
+  ok(await page.evaluate(() => !!document.querySelector('.tp-head') && document.querySelector('#rv-all').open === false), 'rivalries: two teams side by side, every pair in a closed card');
+  await page.click('#rv-all > summary'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => DP.raceData().weeks.length < 2 || (document.querySelectorAll('.h2hmx tbody tr').length === DP.E.teams.length && document.querySelector('#rv-all').open)), 'rivalries: the all-play matrix, one tap away');
   await go('records', 3500);
-  ok(await page.evaluate(() => document.querySelector('.recgrid').querySelectorAll('.rec').length === 15 && !/Loading the weekly lines/.test(document.querySelector('#rb-ind').innerText)), 'record book: 15 category records and the individual highs');
+  ok(await page.evaluate(() => document.querySelector('.recgrid').querySelectorAll('.rec').length === 15 && !document.querySelector('#rb-ind')), 'records: 15 category records, and only the open list is worked out');
+  await page.selectOption('#rb-kind', 'players'); await page.waitForTimeout(3500);
+  ok(await page.evaluate(() => /view=players/.test(location.hash) && document.querySelectorAll('#rb-ind li').length > 8), 'records: the players\' weekly highs');
   // ---- Market Movers, Line & PP Changes, Tale of the Tape, Start Here
   await go('movers', 2500);
   ok(await page.evaluate(() => !DP.values || (document.querySelectorAll('.fmlist li').length >= 10 && !document.querySelector('#main .tbl-wrap') && !!document.querySelector('.foot'))), 'what moved: risers and fallers, no table (footer kept)');
@@ -449,7 +451,7 @@ if (PART) (async () => {
   }
   if (PART === 4) {
   await go('records?view=badges', 5000);
-  ok(await page.evaluate(() => document.querySelectorAll('#rb-badges .grid .card').length === DP.E.teams.length && document.querySelectorAll('#rb-badges .tro').length > 10), 'record book, badges: a card per team with badges');
+  ok(await page.evaluate(() => document.querySelectorAll('#rb-badges[open] .grid .card').length === DP.E.teams.length && document.querySelectorAll('#rb-badges .tro').length > 10), 'this season, badges: a card per team with badges, open from the old address');
   await go('history', 3500);
   ok(await page.evaluate(() => [...document.querySelectorAll('#h-list .tradecol h3')].every((h) => !!h.querySelector('.gr'))), 'trade history: a grade for every side');
   await go('team/ROO?view=season', 7000);
@@ -515,7 +517,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => /pos=G/.test(location.hash) && /save % peaks at/.test(document.querySelector('.lz .callout').innerText) && document.querySelectorAll('.lz svg').length >= 2 && document.querySelectorAll('.olk tbody tr').length === 4), 'aging curves: goalies');
   await go('rater', 3000);
   ok(await page.evaluate(() => [...document.querySelectorAll('#rt-t th')].some((t) => /vs preseason/.test(t.innerText))), 'player rater: vs preseason column');
-  await go('scenarios', 3000);   // the old address: a card of the Playoff Race now
+  await go('scenarios', 3000);   // the old address: a card of This week's race now
   await page.click('.scn-b[data-v="1"]'); await page.waitForFunction(() => document.querySelectorAll('#sc-out tbody tr').length > 0, null, { timeout: 40000 }).catch(() => 0);   // (the simulation takes as long as the machine is busy)
   ok(await page.evaluate(() => /^#\/race\?f=/.test(location.hash) && document.querySelectorAll('#sc-out tbody tr').length === DP.E.teams.length && document.querySelectorAll('.scn-b.on[data-v="1"]').length === 1), 'playoff race, what if: a pick re-simulates the season and stays in the link');
   { // the pick changed the address under the table: sorted by hand before or after it, a reload shows it the same way
@@ -563,10 +565,11 @@ if (PART) (async () => {
   ok(await page.evaluate(() => document.querySelectorAll('.fmlist li').length >= 3 && document.querySelectorAll('#mv-log tbody tr').length > 10), 'league feed, pickups and drops: the best pickups and the full log');
   await go('history', 3500);
   ok(await page.evaluate(() => !DP.values || [...document.querySelectorAll('.h-since')].some((x) => /Since the trade/.test(x.innerText))), 'trade history: value since the trade');
-  await go('records', 6000);
-  ok(await page.evaluate(() => !DP.weekDays || document.querySelectorAll('#rb-days .rec').length === 13), 'record book: best single days');
-  ok(await page.evaluate(() => document.querySelectorAll('#rb-mvp li').length >= 12), 'record book: MVP race');
-  ok(await page.evaluate(() => /instead of|aren't published/.test(document.querySelector('#rb-regret').innerText)), 'record book: biggest lineup regrets');
+  await go('records?view=days', 6000);
+  ok(await page.evaluate(() => !DP.weekDays || document.querySelectorAll('#rb-days .rec').length === 13), 'records: best single days');
+  await go('records?view=players', 5000);
+  ok(await page.evaluate(() => document.querySelectorAll('#rb-mvp li').length >= 12), 'records: MVP race');
+  ok(await page.evaluate(() => /instead of|aren't published/.test(document.querySelector('#rb-regret').innerText)), 'records: biggest lineup regrets');
   await go('team/ROO?view=season', 7000);
   ok(await page.evaluate(() => document.querySelectorAll('.wkchip .wkflow svg').length >= Math.min(3, DP.E.history().weeks.length)), 'team hub: day-by-day line in each week');
   ok(await page.evaluate(() => { const g = document.querySelector('#t-grade'); return !!g && !g.hidden && /GM report card/.test(g.innerText) && g.querySelectorAll('.gr').length === 6; }), 'team hub: GM report card line');
@@ -721,10 +724,11 @@ if (PART) (async () => {
   await pp.tap('#menubtn'); await pp.waitForTimeout(300);
   ok(await pp.evaluate(() => document.querySelector('#nav').classList.contains('open')), 'phone: menu opens');
   await pp.tap('#nav [data-hub="league"]'); await pp.waitForTimeout(300);
-  ok(await pp.evaluate(() => document.querySelector('#nav').classList.contains('open') && !!document.querySelector('#nav a[href="#/windows"]')), 'phone: a hub opens inside the menu');
-  await pp.tap('#nav a[href="#/windows"]'); await pp.waitForTimeout(2500);
-  ok(await pp.evaluate(() => location.hash === '#/windows' && !document.querySelector('#nav').classList.contains('open')), 'phone: nav link navigates and closes the menu');
-  ok(await pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 2), 'phone: no sideways scroll on Windows'); // clientWidth: an emulated phone's document.documentElement.clientWidth grows with the page
+  ok(await pp.evaluate(() => document.querySelector('#nav').classList.contains('open') && !!document.querySelector('#nav a[href="#/power"]')), 'phone: a hub opens inside the menu');
+  await pp.tap('#nav a[href="#/power"]'); await pp.waitForTimeout(2500);
+  ok(await pp.evaluate(() => location.hash === '#/power' && !document.querySelector('#nav').classList.contains('open')), 'phone: nav link navigates and closes the menu');
+  await pp.tap('#famtabs .subtabs a[href="#/windows"]'); await pp.waitForTimeout(2500);
+  ok(await pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 2), 'phone: no sideways scroll on This year or later'); // clientWidth: an emulated phone's document.documentElement.clientWidth grows with the page
   // tables that scroll sideways can be reached from the keyboard (tabindex, role=region, named after their card)
   await pp.goto(URL + 'aging'); await pp.waitForTimeout(2500);
   await pp.evaluate(() => document.querySelectorAll('#main .card[data-fold]:not(.fo) .fold-b').forEach((b) => b.click())); await pp.waitForTimeout(600);   // a card closed on a phone has nothing to scroll yet

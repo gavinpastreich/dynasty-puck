@@ -6,7 +6,7 @@
 
   // ------------------------------------------------------------ Trade Value Chart
   DP.pages.values = {
-    title: 'Trade Value Chart',
+    title: 'Trade Values',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = DP.state.team, LS = DP.lenses(q, true), lensKey = q.lens || 'league', L = LS[lensKey] || LS.league, punt = DP.mycats.on(me);
       var assets = E.P.filter(function (p) { return p.gm || (p.r && p.projGP >= 20); }).map(function (p) { return { kind: 'player', p: p, v: E.dvWith(p, L) }; })
@@ -22,7 +22,7 @@
       var rng = function (a) { if (a.kind !== 'player' || !E.dvRange) { a.up = -1; return; } var r = E.dvRangeWith(a.p, L); a.lo = Math.max(0, r.lo / top * 100); a.hi = r.hi / top * 100; a.up = a.hi - a.pts; };
       var rngLater = !!E.dvRange && assets.some(function (a) { return a.kind === 'player' && !(a.p._rng && a.p._rng.v === E.version); });
       assets.forEach(function (a) { if (rngLater && a.kind === 'player') a.up = -1; else rng(a); });
-      var h = '<div class="page-head"><h1>' + ui.icon('values') + 'Dynasty Trade Value Chart</h1><p class="sub">Every player and future pick on one scale (100 = the most valuable). A new tier starts 12% below the top of the last one. The <b>league-implied</b> lens is fitted to our real trades' + (LS.league && LS.league.pick > 1.5 ? ', where draft picks count ×' + U.fmt(LS.league.pick, 1) + ', so they rank higher than on pages with the model lens.' : '.') + (me ? ' <b>Worth to you</b> is the same scale for your roster: ' + U.hue('green') + ' fits you better than most, red is worth more to others.' : '') + '</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('values') + '</h1><p class="sub">Every player and future pick on one scale (100 = the most valuable). A new tier starts 12% below the top of the last one. The <b>league-implied</b> lens is fitted to our real trades' + (LS.league && LS.league.pick > 1.5 ? ', where draft picks count ×' + U.fmt(LS.league.pick, 1) + ', so they rank higher than on pages with the model lens.' : '.') + (me ? ' <b>Worth to you</b> is the same scale for your roster: ' + U.hue('green') + ' fits you better than most, red is worth more to others.' : '') + '</p></div>';
       h += '<div class="controls"><label>Lens <select id="v-lens">' + ['league', 'model'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label><span class="small muted">' + esc(DP.lensText(L)) + '</span></div>' + (me ? DP.mycats.line(me, { say: '"Worth to you" leaves them out; the values count all ' + E.NC + '.' }) : '') + '<div id="v-t"></div>';
       el.innerHTML = h;
       var moLater = !!DP.loadValues;
@@ -86,7 +86,7 @@
 
   // ------------------------------------------------------------ Contention windows
   DP.pages.windows = {
-    title: 'Contention Windows',
+    title: 'This year or later',
     render: function (el) {
       var E = DP.E, me = DP.state.team, CT = E.contention();
       var rows = E.teams.map(function (t) { var c = CT[t], s = c.strength; return { t: t, c: c, s: s, now: s[0], avg3: (s[0] + s[1] + s[2]) / 3 }; });
@@ -100,7 +100,7 @@
       var due = DP.early(y0);
       // during a playoff round the title odds start from its live score, as on every other page (DP.getSim): filled in below
       var round = !y0 && DP.liveRound();
-      var h = due ? '<div class="page-head"><h1>' + ui.icon('windows') + 'Contention Windows</h1><p class="sub">Who is built for which seasons: each roster\'s projected strength by season (best ' + U.rule('lineup') + ', only players it still controls then). Window = the seasons where its projected title odds beat an average team\'s 1 in ' + E.teams.length + ', with nobody added.</p></div>' + DP.earlyHtml(y0, me) : '<div class="page-head"><h1>' + ui.icon('windows') + 'Contention Windows</h1><p class="sub">Who is really playing for the ' + DP.sy(y0) + ' title, and who is built for later. Status comes from ' + (y0 ? 'each roster\'s projected strength that season, with the players already under contract for it' : 'the season sim\'s title odds' + (round ? ' from before this round (the title odds in the table start from its score so far)' : '')) + '; the heat map is each roster\'s projected strength by season (best ' + U.rule('lineup') + ', only players it still controls then). Window = the seasons where its projected title odds beat an average team\'s 1 in ' + E.teams.length + '.</p></div>';
+      var h = due ? '<div class="page-head"><h1>' + DP.pageHead('windows') + '</h1><p class="sub">Who is built for which seasons: each roster\'s projected strength by season (best ' + U.rule('lineup') + ', only players it still controls then). Window = the seasons where its projected title odds beat an average team\'s 1 in ' + E.teams.length + ', with nobody added.</p></div>' + DP.earlyHtml(y0, me) : '<div class="page-head"><h1>' + DP.pageHead('windows') + '</h1><p class="sub">Who is really playing for the ' + DP.sy(y0) + ' title, and who is built for later. Status comes from ' + (y0 ? 'each roster\'s projected strength that season, with the players already under contract for it' : 'the season sim\'s title odds' + (round ? ' from before this round (the title odds in the table start from its score so far)' : '')) + '; the heat map is each roster\'s projected strength by season (best ' + U.rule('lineup') + ', only players it still controls then). Window = the seasons where its projected title odds beat an average team\'s 1 in ' + E.teams.length + '.</p></div>';
       if (!due) h += '<div class="stats">' + DP.statTile('Contenders', String(nC), (round ? '…' : U.pct(topShare, 0)) + ' of the title ' + (y0 ? 'share' : 'odds') + ' between them') + DP.statTile('On the bubble', String(nB), 'one big move from contending') + DP.statTile('Not contending', String(rows.length - nC - nB), E.nextOnly() && !y0 ? 'out of this season\'s race' : 'better off selling ' + DP.sy(y0) + ' value') + '</div>';
       // phones: the strength-by-season heat map comes right after the team, the status columns after it (they pushed the
       // heat map off a 412px screen. HQ usability test 10)
@@ -150,7 +150,7 @@
     render: function (el) {
       // over: every regular-season week is in, so nothing here is a projection any more except the title odds
       var E = DP.E, act = E.actual(), PO = DP.meta.playoffs || {}, FX = DP.league.fantrax || {}, div = FX.divisions || {}, me = DP.state.team, over = !!E.poSeeds(), soon = !!DP.early(0);   // soon: before the auction, no projections
-      var h = '<div class="page-head"><h1>' + ui.icon('standings') + 'Standings</h1><p class="sub">Category W-L-T straight from Fantrax (' + (DP.live.state === 'ok' ? 'live' : 'nightly sync') + ')' + (over ? ': how the regular season ended, and where each team stands in the <a href="#/playoffs">playoffs</a>.' : soon ? '.' : ', with projected final records and playoff odds: the real standings plus a simulation of the weeks left.') + (DP.midWeekNote && DP.midWeekNote() ? ' ' + esc(DP.midWeekNote()) : '') + '</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('standings') + '</h1><p class="sub">Category W-L-T straight from Fantrax (' + (DP.live.state === 'ok' ? 'live' : 'nightly sync') + ')' + (over ? ': how the regular season ended, and where each team stands in the <a href="#/playoffs">playoffs</a>.' : soon ? '.' : ', with projected final records and playoff odds: the real standings plus a simulation of the weeks left.') + (DP.midWeekNote && DP.midWeekNote() ? ' ' + esc(DP.midWeekNote()) : '') + '</p></div>';
       if (soon) h += DP.earlyHtml(0, me);
       else if (!act && E.nowWeek() > 0) h += '<div class="callout">The standings aren\'t in the data right now, so this page shows projections only.</div>';
       else if (!act) h += '<div class="callout">No matchups completed yet. ' + esc(DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Until its results are in, this page shows projections only.</div>';
@@ -182,7 +182,7 @@
           { k: 'proj', l: 'Proj final', cls: 'num', v: function (r) { return r.x ? r.x.pct : null; }, f: recX, title: 'Projected final category record: the real record so far plus the expected categories in the weeks left' },
           { k: 'seed', l: 'Avg seed', cls: 'num', v: function (r) { return r.sim ? -r.sim.avgSeed : null; }, f: function (r) { return r.sim ? U.fmt(r.sim.avgSeed, 1) : '…'; } },
           { k: 'po', ph: 1, l: 'Playoffs', cls: 'num', title: 'Chance of a top-8 finish (season sim). ' + (DP.midWeekNote ? DP.midWeekNote() : ''), v: function (r) { return r.sim ? r.sim.po : null; }, f: function (r) { return r.sim ? DP.poPct(r.sim.po) : '…'; } },
-          { k: 'otr', l: 'Odds, 30 days', cls: 'num', title: 'Playoff odds since the night on file nearest 30 days back (nightly season sim; Playoff Picture)', v: function (r) { return r.od; }, f: function (r) { return r.od === undefined || r.od === null ? '' : (DP.oddsSpark ? DP.oddsSpark(r.t, 30, 64, 24) : '') + ' <span class="small u-dw">' + ui.delta(r.od * 100, 0) + '</span>'; } },
+          { k: 'otr', l: 'Odds, 30 days', cls: 'num', title: 'Playoff odds since the night on file nearest 30 days back (nightly season sim)', v: function (r) { return r.od; }, f: function (r) { return r.od === undefined || r.od === null ? '' : (DP.oddsSpark ? DP.oddsSpark(r.t, 30, 64, 24) : '') + ' <span class="small u-dw">' + ui.delta(r.od * 100, 0) + '</span>'; } },
           { k: 'champ', ph: over ? 0 : 1, l: 'Title', cls: 'num', v: function (r) { return r.sim ? r.sim.champ : null; }, f: function (r) { return over && !DP.poStatus(r.t).made ? '–' : r.sim ? DP.poPct(r.sim.champ, 1) : '…'; } },
           { k: 'p1', l: '#1 pick', cls: 'num', v: function (r) { return r.sim ? r.sim.slot[0] : null; }, f: function (r) { return r.sim ? DP.poPct(r.sim.slot[0], 1) : '…'; }, title: 'Chance of the worst record = first pick in the ' + DP.yr(1) + ' league draft' }
         ].filter(function (c) { return c && !((over || soon) && /^(now|proj|seed|po|otr|p1)$/.test(c.k)) && !(soon && c.k === 'champ') && !(c.k === 'champ' && E.champion()); }).concat(over ? [
