@@ -135,7 +135,7 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 #live-stamp { flex-basis: 100%; min-height: 1.4em; } .fa-wait1 { min-height: 62px; } .fa-wait tbody { visibility: hidden; }
 @media (max-width: 700px) { .fa-wait1 { min-height: 86px; } }
 /* the hub's tab row above the page, and the switch between pages that share a tab */
-.famtabs { border-bottom: 1px solid var(--line2); }
+.famtabs { position: relative; border-bottom: 1px solid var(--line2); }
 .famtabs[hidden] { display: none; }
 .famtabs .tabs1 { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding: 10px 22px 0; }
 .famtabs .tabs1::-webkit-scrollbar, .famtabs .subtabs::-webkit-scrollbar { display: none; }
@@ -143,9 +143,15 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .famtabs a:hover { color: var(--ink); text-decoration: none; }
 .famtabs .tabs1 a.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
 .famtabs .subtabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 22px; background: var(--bg2, transparent); border-top: 1px solid var(--line2); }
-.famtabs .more-r { -webkit-mask-image: linear-gradient(to left, transparent, #000 36px); mask-image: linear-gradient(to left, transparent, #000 36px); }
-.famtabs .more-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px); mask-image: linear-gradient(to right, transparent, #000 36px); }
-.famtabs .more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+:is(.famtabs > *, .seg).more-r { -webkit-mask-image: linear-gradient(to left, transparent, #000 36px); mask-image: linear-gradient(to left, transparent, #000 36px); }
+:is(.famtabs > *, .seg, .pjump).more-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px); mask-image: linear-gradient(to right, transparent, #000 36px); }
+:is(.famtabs > *, .seg).more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+:is(.famtabs > .subtabs, .tvrow > *).more-r { --cut: 26px; -webkit-mask-image: linear-gradient(to left, transparent var(--cut), #000 calc(var(--cut) + 30px)); mask-image: linear-gradient(to left, transparent var(--cut), #000 calc(var(--cut) + 30px)); }
+:is(.famtabs > .subtabs, .tvrow > *).more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - var(--cut) - 30px), transparent calc(100% - var(--cut))); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - var(--cut) - 30px), transparent calc(100% - var(--cut))); }
+.famnext { display: none; position: absolute; right: 0; bottom: 0; width: 40px; height: 44px; align-items: center; justify-content: center; padding: 0 0 3px; border: 0; background: none; color: var(--ink); font-size: 24px; line-height: 1; cursor: pointer; }
+.more-r + .famnext { display: flex; }
+/* a page's own row with its arrow (ui.moreRow): the row under the page's title, the chips of a player's page */
+.tvrow { position: relative; margin: 4px 0 var(--gap); } .tvrow.pj { margin: 0; } .tvrow .famnext { top: 0; height: auto; } .tvrow.pj .famnext { bottom: 8px; }
 .famtabs .subtabs a { flex: none; position: relative; padding: 4px 12px; border-radius: var(--r-full); border: 1px solid var(--line); color: var(--ink2); font-size: var(--fs-sm); white-space: nowrap; }
 .famtabs .subtabs a.on { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
 .page-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: var(--s-4); }
@@ -488,6 +494,7 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 /* Make room: a player and the ways to free his salary, beside each other where there is room */
 .list-plain.mr li { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 4px 16px; align-items: start; } .mr-t { grid-column: 1 / -1; margin: 0; } .mr-p { grid-column: 1; } .mr-x [data-pk] { min-height: 3em; } .mr-x { grid-column: 2; }
 .mr-x + .mr-x { margin-top: 6px; } .mr-f { font-variant-numeric: tabular-nums; } .mr-have { margin: 12px 0 8px; } #cap-room h3 { margin-top: 14px; }
+@media (max-width: 600px) { #cap-room .controls > label { flex: 1 1 100%; } #cap-room .controls > .mr-sp { flex: 0 0 96px; min-width: 0; } #cap-room .controls > .mr-se { flex: 1 1 180px; } }
 @media (max-width: 700px) { .list-plain.mr li { grid-template-columns: minmax(0, 1fr); } .mr-x { grid-column: 1; } }
 .list-plain li:has(> :is(.good, .bad):first-child) { align-items: baseline; }   /* a check's ✓ or ✗ beside its first line */
 @media (min-width: 1000px) { .list-plain.two { columns: 2; column-gap: 32px; } .list-plain.two li { break-inside: avoid; } }   /* a long list in a full-width card */
@@ -550,7 +557,7 @@ summary h2, summary h3, summary > b { color: var(--ink); }
   .controls > select { flex: 1 1 calc(50% - 4px); min-width: 132px; }
   .controls > .seg, .tbl-tools > .seg { flex: 1 1 100%; }
   /* a page's views stay on one line: swipe to the next */
-  .seg.tviews { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 0 16px; scroll-padding: 0 16px; } .seg.tviews::-webkit-scrollbar { display: none; } .seg.tviews button { flex: none; }
+  .seg.tviews { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 16px; scroll-padding: 0 16px; } .seg.tviews::-webkit-scrollbar { display: none; } .seg.tviews button { flex: none; }
   .seg:not(.tviews) { display: flex; } .seg:not(.tviews) button { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; }
   .tbl-tools > .grow { display: none; } .tbl-tools > [data-r=count] { flex: 1 0 auto; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -604,7 +611,7 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .newsitem .nd { min-width: 48px; padding-top: 2px; white-space: nowrap; }
 .newsitem > div { min-width: 0; overflow-wrap: anywhere; }
 .newsday { margin: 14px 0 2px; font-size: var(--fs-md); color: var(--muted); }
-.newsday:first-child { margin-top: 0; } .card > h3.newsday { font-size: var(--fs-md); } .newsday + ul .nd { display: none; }   /* (the day is in the heading) */
+.newsday:first-child { margin-top: 0; } .card > h2.newsday { font-size: var(--fs-md); } .newsday + ul .nd { display: none; }   /* (the day is in the heading) */
 details.card > summary { cursor: pointer; }
 @media (max-width: 700px) { details.card ul { columns: 1 !important; } }
 
@@ -1181,13 +1188,13 @@ table.t tr td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%)
 .staging-bar a { color: #fff; font-weight: 600; }
 /* dashboard: where the rest of the league's numbers live */
 /* Team Hub: one view at a time. On a phone its buttons stay under the header, as the page's old jump bar did (what they show starts under the tiles) */
-@media (max-width: 700px) { .seg.tviews.stay { position: sticky; top: var(--top-h); z-index: 20; padding-top: 8px !important; padding-bottom: 8px !important; margin-top: 0; margin-bottom: 6px; background: var(--bg); } [id^="tj-"] { scroll-margin-top: calc(var(--top-h) + 62px); } }
+@media (max-width: 700px) { .tvrow.stay { position: sticky; top: var(--top-h); z-index: 20; padding: 8px 0; margin-top: 0; margin-bottom: 6px; background: var(--bg); } [id^="tj-"] { scroll-margin-top: calc(var(--top-h) + 62px); } }
 /* a page's views (ui.views): outlined pills, so they don't read as an option toggle (.seg) or the page tabs above */
-.seg.tviews { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 var(--gap); padding: 0; border: 0; border-radius: 0; background: none; }
+.seg.tviews { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; border: 0; border-radius: 0; background: none; }
 .seg.tviews button { font-weight: 600; padding: 6px 14px; min-height: var(--ctl); border: 1px solid var(--line); border-radius: var(--r-full); }
 .seg.tviews button:hover { border-color: var(--muted); background: none; }
 .seg.tviews button.on { border-color: var(--on-line); }
-@media (max-width: 600px) { .seg.tviews { flex-wrap: nowrap; } .seg.tviews button { flex: 1 0 auto; padding: 6px 9px; font-size: var(--fs-sm); } .seg.tviews { margin-left: -16px; margin-right: -16px; padding: 0 16px; max-width: none; }
+@media (max-width: 600px) { .seg.tviews { flex-wrap: nowrap; } .seg.tviews button { flex: 1 0 auto; padding: 6px 9px; font-size: var(--fs-sm); } .tvrow:not(.pj) { margin-left: -16px; margin-right: -16px; } .seg.tviews { padding: 0 16px; max-width: none; }
   .t td:first-child > .teamchip { min-width: 112px; } }
 .card.tv-off, .tv-off { display: none !important; }
 /* Dashboard "New on the site": titles only (the full notes are on Data & Updates) */
@@ -2557,7 +2564,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
   @page { margin: 12mm 11mm; }
   html, body { background: #fff !important; } body { font-size: 12px; }
   main, .wrap, .layout { padding: 0 !important; margin: 0 !important; max-width: none !important; display: block !important; }
-  .top, nav.side, .tabbar, .famtabs, .tabs, .seg, .tog, .foot, .fold-b, .search, .toast, .tip, .modal-bg, .picker-bg, #newscard, #newlook, .noprint, .tbl-more, .tbl-tools { display: none !important; }
+  .top, nav.side, .tabbar, .famtabs, .tabs, .famnext, .seg, .tog, .foot, .fold-b, .search, .toast, .tip, .modal-bg, .picker-bg, #newscard, #newlook, .noprint, .tbl-more, .tbl-tools { display: none !important; }
   main button, main .btn, main input:not([type=checkbox]):not([type=radio]), main select, main textarea { display: none !important; }
   .prt-h { display: flex; gap: 4px 14px; align-items: baseline; border-bottom: 2px solid var(--accent); padding-bottom: 6px; margin-bottom: 12px; font-size: 11px; color: var(--muted); } .prt-h b { color: var(--accent); font-size: 13px; } .prt-h span:last-child { margin-left: auto; }
   .prt-v { display: inline; font-weight: 600; }

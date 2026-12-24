@@ -18,7 +18,7 @@
     return ALIAS[s] || s;
   };
   var TAGCLS = { 'call-up': 'good', hot: 'good', honor: 'info', contract: 'info', trade: 'info', 'sent down': 'warn', injury: 'bad' };
-  var WIN = [['pre', 'Since September'], ['30', 'Last 30 days'], ['up', 'Last board update']];
+  var WIN = [['pre', 'Since September'], ['30', '30 days'], ['up', 'Last update']];
   var CHL = { OHL: 1, WHL: 1, QMJHL: 1 };
   // "Tri-City (WHL)" already says its league: there are two Tri-Citys
   function inLg(x) { var t = x.team || ''; return t + (x.lg && t.indexOf('(' + x.lg + ')') < 0 ? ' (' + x.lg + ')' : ''); }
@@ -77,7 +77,7 @@
     if (m.back) return '<span class="good" title="Back on the board">back</span>';
     return m.dr > 0 ? '<span class="good">▲' + m.dr + '</span>' : m.dr < 0 ? '<span class="bad">▼' + (-m.dr) + '</span>' : '<span class="faint">–</span>';
   }
-  function reportHref(k, y) { return U.hash('draft', null, { p: k, y: y && y !== DP.E.Y0 + 1 ? y : undefined }); }
+  function reportHref(k, y) { var l = y && y !== DP.E.Y0 + 1; return U.hash('draft', null, { tab: l ? 'later' : undefined, p: k, y: l ? y : undefined }); }
   function nameHtml(x) { return '<a class="plink" href="' + reportHref(x.k) + '">' + esc(x.n) + '</a>' + (x.gm ? ' <span class="badge info" title="' + esc('On ' + U.poss(U.teamName(x.gm)) + ' roster') + '">' + esc(U.teamAbbr(x.gm)) + '</span>' : x.p ? ' <span class="badge" title="In Fantrax\'s player pool already">in Fantrax</span>' : ''); }
   function bioTxt(x) { return [x.pos, x.nat, x.dob ? 'b. ' + new Date(x.dob + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '', x.ht, x.wt ? x.wt + ' lb' : ''].filter(Boolean).join(' · '); }
   function newsLi(it, who) {
@@ -100,19 +100,15 @@
     render: function (el, hsh) {
       var q = hsh.q, V = DP.draftView(), D = V.D;
       if (q.p) { report(el, V, q.p, +q.y || DP.E.Y0 + 1); return; }
-      var tab = q.tab === 'b' + DP.yr(1) ? 'c27' : q.tab || 'c27';
-      var nNews = D ? Object.keys(D.news || {}).reduce(function (s, k) { return s + D.news[k].length; }, 0) : 0;
-      var h = '<div class="page-head"><h1>' + ui.icon('draft') + 'Draft Center</h1><p class="sub">' + (tab === 'day' ? 'The league\'s ' + DP.draftDay.year() + ' prospect draft, pick by pick: who is on the clock, who is left, and who took whom. The draft itself runs on Fantrax.</p></div>' : 'The ' + DP.yr(1) + ' NHL draft class followed all season: Tankathon\'s live board' + (D && D.tkUpdated ? ' (updated ' + esc(day(D.tkUpdated)) + ')' : '') + ', this season\'s stats, who is rising and falling, and headlines. Plus the ' + DP.yr(0) + ' class, the league\'s own rookie drafts and early ' + DP.yr(2) + ' and ' + DP.yr(3) + ' boards.</p></div>');
-      h += '<div class="tabs" role="tablist">' + [['c27', DP.yr(1) + ' class'], ['day', 'Draft day'], ['news', 'News wire' + (nNews ? ' (' + nNews + ')' : '')], ['nhl26', DP.yr(0) + ' NHL Draft'], ['league', 'League drafts'], ['b' + DP.yr(2), DP.yr(2) + ' watch'], ['b' + DP.yr(3), DP.yr(3) + ' watch']].map(function (t) {
-        return '<button role="tab" aria-selected="' + (t[0] === tab) + '" class="' + (t[0] === tab ? 'on' : '') + '" data-tab="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="dc-body"></div>';
-      el.innerHTML = h;
-      U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('draft', null, { tab: b.dataset.tab === 'c27' ? undefined : b.dataset.tab }); }); });
+      // its five buttons are in the row under the tabs (HUBS in app.js); "Past drafts" is our own and the NHL's last one (d=nhl), "Later classes" the two after the next (y=)
+      var tab = q.tab || '';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('draft') + '</h1><p class="sub">' + (tab === 'day' ? 'The league\'s ' + DP.draftDay.year() + ' prospect draft, pick by pick: who is on the clock, who is left, and who took whom. The draft itself runs on Fantrax.</p></div>' : 'The ' + DP.yr(1) + ' NHL draft class followed all season: Tankathon\'s live board' + (D && D.tkUpdated ? ' (updated ' + esc(day(D.tkUpdated)) + ')' : '') + ', this season\'s stats, who is rising and falling, and headlines. Plus the ' + DP.yr(0) + ' class, the league\'s own rookie drafts and early ' + DP.yr(2) + ' and ' + DP.yr(3) + ' boards.</p></div>');
+      el.innerHTML = h + '<div id="dc-body"></div>';
       var body = U.qs('#dc-body', el);
       if (tab === 'day') DP.draftDay.render(body, q);   // pages-draftday.js
       else if (tab === 'news') newsTab(body, V, q);
-      else if (tab === 'nhl26') nhl26Tab(body);
-      else if (tab === 'league') leagueDrafts(body, q);
-      else if (tab === 'b' + DP.yr(2) || tab === 'b' + DP.yr(3)) boardTab(body, +tab.slice(1));
+      else if (tab === 'league') pastDrafts(body, q);
+      else if (tab === 'later') laterClasses(body, +q.y === DP.E.Y0 + 3 ? +q.y : DP.E.Y0 + 2);
       else classTab(body, V, q);
     }
   };
@@ -224,7 +220,7 @@
     if (!x && !b) { el.innerHTML = '<p><a href="#/draft">← Draft Center</a></p><div class="callout bad">That player isn\'t on the ' + y + ' board.</div>'; return; }
     var name = x ? x.n : b.name, news = x ? x.news : ((D && D.news && D.news['d' + (y % 100) + ':' + k]) || []);
     document.title = name + ' · Draft Center · Dynasty Puck HQ';
-    var h = '<p><a href="' + U.hash('draft', null, { tab: y === DP.E.Y0 + 1 ? undefined : 'b' + y }) + '">← ' + (y === DP.E.Y0 + 1 ? DP.yr(1) + ' class' : y + ' watch list') + '</a></p>' + (x && DP.trailBar ? DP.trailBar({ id: 'draft:' + k }) : '') + '<div class="page-head"><h1>' + esc(name) + '</h1><p class="sub">' + esc(y + ' NHL draft class') +
+    var h = '<p><a href="' + U.hash('draft', null, y === DP.E.Y0 + 1 ? {} : { tab: 'later', y: y }) + '">← ' + (y === DP.E.Y0 + 1 ? DP.yr(1) + ' class' : y + ' watch list') + '</a></p>' + (x && DP.trailBar ? DP.trailBar({ id: 'draft:' + k }) : '') + '<div class="page-head"><h1>' + esc(name) + '</h1><p class="sub">' + esc(y + ' NHL draft class') +
       (x ? ' · ' + esc(bioTxt(x)) + ' · ' + esc(inLg(x)) : ' · ' + esc([b.pos, b.team, b.league].filter(Boolean).join(' · '))) +
       (x && x.gm ? ' · <span class="badge info">on ' + esc(U.teamName(x.gm)) + '</span>' : x && x.p ? ' · already in Fantrax\'s player pool' : '') + '</p></div>';
     if (x) {
@@ -269,7 +265,7 @@
     var shown = list.filter(function (g) { return (!cls || g.cls[cls]) && (!tag || (g.it.k || []).indexOf(tag) >= 0); });
     var set = function (o) { DP.go('draft', null, Object.assign({ tab: 'news', cls: cls || undefined, tag: tag || undefined }, o)); };
     var h = '<p class="small muted">Headlines that name a player in the ' + DP.yr(1) + ', ' + DP.yr(2) + ' or ' + DP.yr(3) + ' draft class, or a ' + DP.yr(0) + ' draftee, from NHL.com and ' + (D ? D.sources.length - 1 : 'about 50') + ' public feeds (league sites, junior and college hockey, scouting services, team blogs), checked every night' + (D && D.newsAsOf ? ', last ' + esc(U.date(new Date(D.newsAsOf))) : '') + '. A headline counts when the player\'s full name is in it, or in the summary under a headline about prospects or the draft. Only the headline and link are kept, and headlines never change a ranking. Kept for 45 days.</p>';
-    h += '<div class="controls"><div class="seg">' + [['', 'All classes'], [DP.yr(1), DP.yr(1)], [DP.yr(2), DP.yr(2)], [DP.yr(3), DP.yr(3)], [DP.yr(0), DP.yr(0) + ' draftees']].map(function (c) { return '<button data-cls="' + c[0] + '" class="' + (c[0] === cls ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+    h += '<div class="controls"><div class="seg">' + [['', 'All'], [DP.yr(1), DP.yr(1)], [DP.yr(2), DP.yr(2)], [DP.yr(3), DP.yr(3)], [DP.yr(0), DP.yr(0) + ' draftees']].map(function (c) { return '<button data-cls="' + c[0] + '" class="' + (c[0] === cls ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>' +
       (Object.keys(tags).length ? '<label>Tag <select id="nw-tag"><option value="">All</option>' + Object.keys(tags).sort().map(function (t) { return '<option value="' + esc(t) + '"' + (t === tag ? ' selected' : '') + '>' + esc(t) + ' (' + tags[t] + ')</option>'; }).join('') + '</select></label>' : '') + '</div>';
     h += '<div class="card">' + (shown.length ? '<ul class="list-plain">' + shown.slice(0, 120).map(function (g, i) { return newsLi(g.it, g.who.join(', ')).replace('<li class="newsitem', '<li class="newsitem' + ui.xm2(i, 20, 50)); }).join('') + '</ul>' + ui.xmore2(Math.min(shown.length, 120), 20, 50, 'headlines') : '<p class="muted">No headlines for this filter in the last 45 days.</p>') + '</div>';
     box.innerHTML = h;
@@ -278,13 +274,28 @@
     void E;
   }
 
+  // ---------------------------------------------------------------- past drafts: our own, newest first, and the NHL's last one
+  function pick1(box, label, id, opts, cur, go) {   // one choice on top of a view, and the box under it
+    box.innerHTML = '<div class="controls"><label>' + label + ' <select id="' + id + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label></div><div id="' + id + '-in"></div>';
+    U.qs('#' + id, box).addEventListener('change', function (e) { go(e.target.value); });
+    return U.qs('#' + id + '-in', box);
+  }
+  function pastDrafts(box, q) {
+    var D = (DP.league && DP.league.drafts) || {}, L = Object.keys(D).sort().reverse(), nhl = q.d === 'nhl', which = q.d && D[q.d] ? q.d : D[DP.yr(0)] ? DP.yr(0) : String(DP.E.curveYear());
+    var b = pick1(box, 'Draft', 'pd-w', L.map(function (k) { return [k, D[k].name]; }).concat([['nhl', DP.yr(0) + ' NHL draft']]), nhl ? 'nhl' : which, function (v) { DP.go('draft', null, { tab: 'league', d: v }); });
+    if (nhl) nhl26Tab(b); else leagueDrafts(b, which);
+  }
+  function laterClasses(box, y) {
+    boardTab(pick1(box, 'Class', 'lc-y', [2, 3].map(function (k) { return [DP.yr(k), DP.yr(k) + ' NHL draft']; }), String(y), function (v) { DP.go('draft', null, { tab: 'later', y: v }); }), y);
+  }
+
   // ---------------------------------------------------------------- 2026 NHL draft: the class this season
   function nhl26Tab(box) {
     var E = DP.E, PR = DP.prospects || {}, me = DP.state.team, picks = PR['draft' + DP.yr(0)] || [], RV = DP.radar ? DP.radarView() : null;
     var rowOf = function (r) { return RV ? RV.by[r.fid] || RV.by['n' + r.nhl] || null : null; };
     var lineTxt = function (row) { var l = row && row.lines[0]; if (!l) return ''; return row.p.slot === 'G' ? l[0] + ' ' + l[2] + ' GP, ' + l[3] + ' W, ' + U.rate(l[5]) : l[0] + ' ' + l[2] + ' GP, ' + l[3] + '-' + l[4] + '-' + l[5]; };
     if (!picks.length) { box.innerHTML = '<div class="callout">The ' + DP.yr(0) + ' NHL Draft\'s picks aren\'t in the data yet. They come with a nightly update after the draft.</div>'; return; }
-    box.innerHTML = '<p class="small muted">' + picks.length + ' picks (NHL API). "League" = the Dynasty Puck team that owns him now. <b>This season</b> and <b>Radar</b> come from the Prospect Radar (re-scored nightly; ▲▼ = rank change over 30 days). Scouting notes, styles and risers/fallers are the pre-draft notes from the old Prospect app.</p><div id="d26"></div>';
+    box.innerHTML = '<p class="small muted">' + picks.length + ' picks (NHL API). "League" = the Dynasty Puck team that owns him now. <b>This season</b> and <b>Rank</b> are the ones under Prospects (scored again every night; ▲▼ = rank change over 30 days). Scouting notes, styles and risers/fallers are the pre-draft notes from the old Prospect app.</p><div id="d26"></div>';
     ui.table(U.qs('#d26', box), {
       rows: picks, sort: 'ov', desc: false, csv: 'nhl-draft-' + DP.yr(0) + '.csv', page: 64, search: function (r) { return r.n + ' ' + r.team + ' ' + (r.club || '') + ' ' + (r.gm || ''); },
       filters: [{ l: 'Round', opts: [['', 'All'], ['1', '1'], ['2', '2'], ['3', '3'], ['4+', '4+']], fn: function (r, v) { return v === '4+' ? r.rd >= 4 : r.rd === +v; } },
@@ -294,7 +305,7 @@
         { k: 'n', l: 'Player', v: function (r) { return r.n; }, f: function (r) { var p = r.fid && E.byId[r.fid], row = rowOf(r); return (p ? ui.plink(p) : row ? '<a class="plink" href="' + U.hash('radar', null, { p: row.key }) + '">' + esc(r.n) + '</a>' : '<b>' + esc(r.n) + '</b>') + ' <span class="faint small">' + esc((r.pos || '') + ' · ' + (r.nat || '') + ' · ' + r.team) + '</span>'; } },
         { k: 'gm', l: 'League', v: function (r) { return r.gm || 'zz'; }, f: function (r) { return r.gm ? U.teamLabel(r.gm) : '<span class="faint">unowned</span>'; } },
         { k: 'now', l: 'This season', v: function (r) { var row = rowOf(r), l = row && row.lines[0]; return l ? l[5] : null; }, f: function (r) { var t = lineTxt(rowOf(r)); return t ? '<span class="small nw">' + esc(t) + '</span>' : '<span class="faint small">–</span>'; }, csv: function (r) { return lineTxt(rowOf(r)); } },
-        { k: 'radar', l: 'Radar', cls: 'num', title: 'Prospect Radar rank (all prospects) and its change over 30 days', v: function (r) { var row = rowOf(r); return row ? row.rank : null; }, f: function (r) { var row = rowOf(r); if (!row) return '–'; var d = row.d['30']; return '<a href="' + U.hash('radar', null, { p: row.key }) + '">#' + row.rank + '</a>' + (d && d.dr ? ' <span class="small ' + (d.dr > 0 ? 'good' : 'bad') + '">' + (d.dr > 0 ? '▲' : '▼') + Math.abs(d.dr) + '</span>' : ''); } },
+        { k: 'radar', l: 'Rank', cls: 'num', title: 'Rank among all prospects, as under Prospects, and its change over 30 days', v: function (r) { var row = rowOf(r); return row ? row.rank : null; }, f: function (r) { var row = rowOf(r); if (!row) return '–'; var d = row.d['30']; return '<a href="' + U.hash('radar', null, { p: row.key }) + '">#' + row.rank + '</a>' + (d && d.dr ? ' <span class="small ' + (d.dr > 0 ? 'good' : 'bad') + '">' + (d.dr > 0 ? '▲' : '▼') + Math.abs(d.dr) + '</span>' : ''); } },
         { k: 'stock', l: 'Stock', cls: 'num', title: 'His dynasty value as a prospect on a $0 minors contract, with a whole season counted: one scale for every prospect, owned or not', v: function (r) { var row = rowOf(r); return row ? row.stock : null; }, f: function (r) { var row = rowOf(r); return row ? U.fmt(row.stock, 1) : '–'; } },
         { k: 'pre', l: 'Pre-draft rank', cls: 'num', v: function (r) { return r.pre ? r.pre.rank : null; }, f: function (r) { return r.pre ? r.pre.rank + (r.pre.rank - r.ov >= 10 ? ' <span class="badge good" title="Went earlier than the pre-draft rank">↑</span>' : r.ov - r.pre.rank >= 10 ? ' <span class="badge warn" title="Slid past the pre-draft rank">↓</span>' : '') : '–'; } },
         { k: 'style', l: 'Style', cls: 'nw', v: function (r) { return r.pre ? r.pre.style : ''; }, f: function (r) { return r.pre ? '<span class="small">' + esc(r.pre.style) + '</span>' : ''; } },
@@ -323,10 +334,8 @@
   }
 
   // ---------------------------------------------------------------- the league's own rookie drafts
-  function leagueDrafts(body, q) {
-    var E = DP.E, D = (DP.league && DP.league.drafts) || {}, which = q.d && D[q.d] ? q.d : D[DP.yr(0)] ? DP.yr(0) : E.curveYear(), me = DP.state.team, RV = DP.radar ? DP.radarView() : null;
-    var d = D[which];
-    var h = '<div class="controls"><div class="seg">' + Object.keys(D).sort().reverse().map(function (k) { return '<button data-d="' + k + '" class="' + (k === which ? 'on' : '') + '">' + esc(D[k].name) + '</button>'; }).join('') + '</div></div>';
+  function leagueDrafts(body, which) {
+    var E = DP.E, D = (DP.league && DP.league.drafts) || {}, me = DP.state.team, RV = DP.radar ? DP.radarView() : null, d = D[which], h = '';
     if (!d) { body.innerHTML = h + '<p class="muted">No league draft data.</p>'; return; }
     var rows = d.picks.map(function (pk) { var p = pk.id && E.byId[pk.id], rr = p && RV ? RV.by[p.id] : null; return { pk: pk, p: p, v: p ? p.DV : 0, rr: rr }; });
     var byV = rows.slice().sort(function (a, b) { return b.v - a.v; });
@@ -336,10 +345,9 @@
     var gl = Object.keys(grade).map(function (k) { return grade[k]; }).sort(function (a, b) { return b.v - a.v; });
     gl.forEach(function (g, i) { g.grade = ui.gradeOf(1 - i / Math.max(1, gl.length - 1)); });
     var since = RV && RV.R ? day(RV.R.dates[RV.R.ref[4]]) : 'the start of the season';
-    h += '<div class="grid g2"><div class="card span2"><h2>' + esc(d.name) + '</h2><div class="hint">' + d.picks.length + ' picks, ' + d.rounds + ' rounds' + (d.snake ? ' (snake)' : ' (straight order, reverse standings)') + '. Value = each player\'s dynasty value today. <b>Stock since ' + esc(since) + '</b> = his change in Prospect Radar stock since then. <b>Steal</b> = the model ranks him 8+ spots above where he went; <b>reach</b> = 8+ below. ' + (which === E.curveYear() ? 'This draft sets the pick-value curve used for future picks.' : !d.snake ? '' : 'Picks are credited to today\'s team. Three 2025 franchises have since changed hands (now Beginner\'s Luck, Colganites and Bethesda Bullies), inferred from where their picks sit today.') + '</div><div id="ld"></div></div>';
+    h += '<div class="grid g2"><div class="card span2"><h2>' + esc(d.name) + '</h2><div class="hint">' + d.picks.length + ' picks, ' + d.rounds + ' rounds' + (d.snake ? ' (snake)' : ' (straight order, reverse standings)') + '. Value = each player\'s dynasty value today. <b>Stock since ' + esc(since) + '</b> = his change in stock (his value as a prospect) since then. <b>Steal</b> = the model ranks him 8+ spots above where he went; <b>reach</b> = 8+ below. ' + (which === E.curveYear() ? 'This draft sets the pick-value curve used for future picks.' : !d.snake ? '' : 'Picks are credited to today\'s team. Three 2025 franchises have since changed hands (now Beginner\'s Luck, Colganites and Bethesda Bullies), inferred from where their picks sit today.') + '</div><div id="ld"></div></div>';
     h += '<div class="card span2"><h2>Draft grades (by value drafted)</h2><div id="lg"></div></div></div>';
     body.innerHTML = h;
-    U.qsa('[data-d]', body).forEach(function (b) { b.addEventListener('click', function () { DP.go('draft', null, { tab: 'league', d: b.dataset.d }); }); });
     ui.table(U.qs('#ld', body), {
       rows: rows, sort: 'ov', desc: false, page: 60, csv: 'league-draft-' + which + '.csv', search: function (r) { return r.pk.n + ' ' + (r.pk.owner || '') + ' ' + (r.pk.orig || ''); },
       filters: [{ l: 'Team', opts: [['', 'All']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), fn: function (r, v) { return r.pk.owner === v || r.pk.orig === v; } },
@@ -351,14 +359,14 @@
         { k: 'now', l: 'Now with', v: function (r) { return r.p ? (r.p.gm || 'FA') : ''; }, f: function (r) { return r.p ? ui.owner(r.p) : ''; } },
         { k: 'line', l: 'This season', v: function (r) { var l = r.rr && r.rr.lines[0]; return l ? l[5] : null; }, f: function (r) { var l = r.rr && r.rr.lines[0]; return l ? '<span class="small nw">' + esc(r.p.slot === 'G' ? l[0] + ' ' + l[2] + ' GP, ' + U.rate(l[5]) : l[0] + ' ' + l[2] + ' GP, ' + l[3] + '-' + l[4] + '-' + l[5]) + '</span>' : ''; } },
         { k: 'v', l: 'Value today', cls: 'num', v: function (r) { return r.v; }, f: function (r) { return '<b>' + U.fmt(r.v, 1) + '</b>'; } },
-        { k: 'up', l: 'Stock since ' + since, cls: 'num', title: 'Change in Prospect Radar stock since the start of the season', v: function (r) { return r.rr && r.rr.d.s ? r.rr.d.s.dv : null; }, f: function (r) { return r.rr && r.rr.d.s ? ui.delta(r.rr.d.s.dv, 1) : '<span class="faint">–</span>'; } },
+        { k: 'up', l: 'Stock since ' + since, cls: 'num', title: 'Change in stock (his value as a prospect) since the start of the season', v: function (r) { return r.rr && r.rr.d.s ? r.rr.d.s.dv : null; }, f: function (r) { return r.rr && r.rr.d.s ? ui.delta(r.rr.d.s.dv, 1) : '<span class="faint">–</span>'; } },
         { k: 'mr', l: 'Model rank', cls: 'num', v: function (r) { return r.mrank; }, f: function (r) { var d2 = r.pk.ov - r.mrank; return r.mrank + (d2 >= 8 ? ' <span class="badge good">steal</span>' : d2 <= -8 ? ' <span class="badge warn">reach</span>' : ''); } }]
     });
     ui.table(U.qs('#lg', body), {
       rows: gl, sort: 'v', rowCls: function (g) { return g.t === me ? 'mine' : ''; },
       cols: [{ k: 't', l: 'Team', v: function (g) { return U.teamName(g.t); }, f: function (g) { return U.teamChip(g.t, { b: 1 }); } }, { k: 'grade', l: 'Grade', v: function (g) { return g.v; }, f: function (g) { return '<b>' + g.grade + '</b>'; } },
         { k: 'n', l: 'Picks made', cls: 'num' }, { k: 'v', l: 'Value drafted', cls: 'num', v: function (g) { return g.v; }, f: function (g) { return U.fmt(g.v, 1); } },
-        { k: 'up', l: 'Stock since ' + since, cls: 'num', title: 'Total change in Prospect Radar stock of the players picked, since the start of the season', v: function (g) { return g.up; }, f: function (g) { return ui.delta(g.up, 1); } },
+        { k: 'up', l: 'Stock since ' + since, cls: 'num', title: 'Total change in stock (value as a prospect) of the players picked, since the start of the season', v: function (g) { return g.up; }, f: function (g) { return ui.delta(g.up, 1); } },
         { k: 'best', l: 'Best pick', v: null, f: function (g) { return g.best && g.best.p ? ui.plink(g.best.p) + ' <span class="small muted">#' + g.best.pk.ov + '</span>' : ''; } }]
     });
   }
@@ -376,7 +384,7 @@
       out.push({ key: 'c:' + x.k, name: x.n, pos: x.g, team: inLg(x), src: x.rk ? 'Tankathon #' + x.rk : !live ? 'our early list' + (x.pre ? ' #' + x.pre : '') : 'off Tankathon\'s board' + (x.pre ? ' (Sep consensus #' + x.pre + ')' : ''), rank: rank, v: curve(rank), x: x, href: reportHref(x.k) });
     });
     E.prospectPool().filter(function (y) { return !y.owned && y.stock > 0.15 && !seen[DP.draftKey(y.p.n)]; }).forEach(function (y) {
-      out.push({ key: y.key, name: y.p.n, pos: y.p.slot, team: y.p.t, src: y.inPool ? 'unowned prospect (Radar #' + y.rank + ')' : DP.yr(0) + ' NHL draft #' + y.p.dr[2] + ', not in Fantrax yet', v: y.stock, p: y.inPool ? y.p : null, href: U.hash('radar', null, { p: y.key }) });
+      out.push({ key: y.key, name: y.p.n, pos: y.p.slot, team: y.p.t, src: y.inPool ? 'unowned prospect (ranked #' + y.rank + ')' : DP.yr(0) + ' NHL draft #' + y.p.dr[2] + ', not in Fantrax yet', v: y.stock, p: y.inPool ? y.p : null, href: U.hash('radar', null, { p: y.key }) });
     });
     return out.sort(function (a, b) { return b.v - a.v; });
   }

@@ -50,7 +50,7 @@
     var nhl = keys.map(function (k) { var p = V.by[k] ? null : watchedNhl(k); return p ? { k: k, w: W[k], p: p } : null; }).filter(Boolean), isNhl = {}; nhl.forEach(function (r) { isNhl[r.k] = 1; });
     var rows = keys.filter(function (k) { return !isNhl[k]; }).map(function (k) { var row = V.by[k]; return { k: k, w: W[k], row: row }; });
     body.innerHTML = (nhl.length ? '<h3>NHL players</h3><div id="wl-n"></div><p class="small muted">Dynasty value when you starred them, and now. Kept on this device only.</p>' + (rows.length ? '<h3>Prospects</h3>' : '') : '') +
-      (rows.length ? '<div id="wl-t"></div><p class="small muted">Stock and rank when you starred him, and now (Prospect Radar model). Kept on this device only.</p>' : '');
+      (rows.length ? '<div id="wl-t"></div><p class="small muted">Stock and rank when you starred him, and now, as in the Rankings. Kept on this device only.</p>' : '');
     if (nhl.length) ui.table(U.qs('#wl-n', body), {
       rows: nhl, sort: 'dv', csv: 'my-player-watchlist.csv',
       cols: [
@@ -60,7 +60,7 @@
         { k: 'dv', l: 'Dynasty', cls: 'num', v: function (r) { return r.p.DV; }, f: function (r) { return U.fmt(r.p.DV, 1); } },
         { k: 'chg', l: 'Since starred', cls: 'num', v: function (r) { return typeof r.w.dv === 'number' ? +(r.p.DV - r.w.dv).toFixed(1) : null; }, f: function (r) { return typeof r.w.dv === 'number' ? ui.delta(+(r.p.DV - r.w.dv).toFixed(1) || 0, 1) : '–'; } },
         { k: 'war', l: 'WAR', cls: 'num', v: function (r) { return r.p.r ? r.p.WAR : null; }, f: function (r) { return r.p.r ? U.fmt(r.p.WAR, 1) : '–'; } },
-        { k: 'x', l: '', v: null, csv: false, f: function (r) { return '<button type="button" class="btn sm star on mini" data-watch="' + esc(r.k) + '" aria-pressed="true" title="Remove">★</button>'; } }
+        { k: 'x', l: '', v: null, csv: false, f: function (r) { return '<button type="button" class="btn sm star on mini" data-watch="' + esc(r.k) + '" aria-pressed="true" aria-label="Watch ' + esc(r.w.n || '') + '" title="Remove">★</button>'; } }
       ]
     });
     if (!rows.length) return;
@@ -74,7 +74,7 @@
         { k: 'stock', l: 'Stock', cls: 'num', title: 'His dynasty value as a prospect on a $0 minors contract, with a whole season counted: one scale for every prospect, owned or not', v: function (r) { return r.row ? r.row.stock : null; }, f: function (r) { return r.row ? U.fmt(r.row.stock, 1) + ' <span class="faint small">#' + r.row.rank + '</span>' : '–'; } },
         { k: 'chg', l: 'Since starred', cls: 'num', v: function (r) { return r.row && typeof r.w.s === 'number' ? r.row.stock - r.w.s : null; }, f: function (r) { if (!r.row || typeof r.w.s !== 'number') return '–'; var d = +(r.row.stock - r.w.s).toFixed(1) || 0, dr = r.w.r ? r.w.r - r.row.rank : 0; return ui.delta(d, 1) + (dr ? ' <span class="small ' + (dr > 0 ? 'good' : 'bad') + '">' + (dr > 0 ? '▲' : '▼') + Math.abs(dr) + '</span>' : ''); } },
         { k: 'news', l: 'Latest headline', v: null, f: function (r) { var it = r.row && r.row.news[0]; return it ? '<span class="small"><a target="_blank" rel="noopener" href="' + esc(it.u) + '">' + esc(it.t.slice(0, 70)) + (it.t.length > 70 ? '…' : '') + '</a> <span class="faint">' + esc(U.date(new Date(it.d + 'T12:00:00Z'))) + '</span></span>' : '<span class="faint small">–</span>'; } },
-        { k: 'x', l: '', v: null, csv: false, f: function (r) { return '<button type="button" class="btn sm star on mini" data-watch="' + esc(r.k) + '" aria-pressed="true" title="Remove">★</button>'; } }
+        { k: 'x', l: '', v: null, csv: false, f: function (r) { return '<button type="button" class="btn sm star on mini" data-watch="' + esc(r.k) + '" aria-pressed="true" aria-label="Watch ' + esc(r.w.n || '') + '" title="Remove">★</button>'; } }
       ]
     });
   };

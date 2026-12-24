@@ -2,235 +2,240 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Dynasty Puck HQ: league guide {{season}}</title>
+<title>Dynasty Puck HQ: the league's guide {{season}}</title>
 <style>
 @font-face { font-family: "Inter"; src: url("Inter-latin.woff2") format("woff2"); font-weight: 100 900; }
-/* A tall, narrow page: on a phone it fills the screen's width with text that reads without zooming; it still prints on Letter. */
-@page { size: 6in 13.3in; margin: 0; }
+/* The auction guides' page: tall and narrow, so a phone shows it full width without zooming; it still prints on Letter. */
+@page { size: 6in 14in; margin: 0; }
 :root { --navy: #0d1117; --ink: #1f2328; --ink2: #3b4250; --muted: #59636e; --line: #e3e7ec; --orange: #f0883e; --orange2: #bc4c00; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { font-family: "Inter", "Liberation Sans", "DejaVu Sans", sans-serif; color: var(--ink); font-size: 10.9pt; line-height: 1.34; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.page { width: 6in; height: 13.3in; padding: 0 0.32in 0.42in; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+body { font-family: "Inter", "Liberation Sans", "DejaVu Sans", sans-serif; color: var(--ink); font-size: 11.2pt; line-height: 1.36; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 6in; height: 14in; padding: 0 0.32in 0.42in; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
 .page:last-child { page-break-after: auto; }
-.top { margin: 0 -0.32in 11px; padding: 0.24in 0.32in 0.18in; color: #e6edf3; background: radial-gradient(520px 260px at 108% -10%, rgba(240,136,62,.42), transparent 62%), var(--navy); }
+.top { margin: 0 -0.32in 12px; padding: 0.24in 0.32in 0.18in; color: #e6edf3; background: radial-gradient(520px 260px at 108% -10%, rgba(240,136,62,.42), transparent 62%), var(--navy); }
 .top h1 { font-size: 22pt; line-height: 1.08; margin: 2px 0 4px; letter-spacing: -0.02em; font-weight: 800; color: #fff; }
-.top p { margin: 0; color: #b1bac4; font-size: 11pt; }
+.top p { margin: 0; color: #b1bac4; font-size: 11.2pt; }
 .kicker { text-transform: uppercase; letter-spacing: .12em; font-size: 8pt; font-weight: 700; color: #ffb77a; }
-h2 { font-size: 14pt; line-height: 1.15; margin: 0 0 4px; letter-spacing: -0.012em; font-weight: 800; display: flex; align-items: center; gap: 7px; }
-h2 i { font-style: normal; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--orange); color: #fff; font-size: 10.5pt; display: flex; align-items: center; justify-content: center; }
-p { margin: 0 0 5px; }
-ul { margin: 0 0 4px; padding-left: 15px; } li { margin: 0 0 3px; }
-section > .b { border-top: 1px solid var(--line); padding: 9px 0 8px; } section > .top + .b { border-top: 0; padding-top: 0; }
-.row { display: flex; gap: 13px; align-items: flex-start; } .row > * { flex: 1; min-width: 0; }
-.row .w { flex: 1.18; } .row .n { flex: .82; }
-.shot { display: block; width: 100%; border-radius: 8px; border: 1px solid #d0d7de; box-shadow: 0 4px 12px rgba(13,17,23,.18); background: #161b22; }
-.cap { font-size: 9pt; color: var(--muted); margin: 4px 1px 0; }
-.tip { background: #fff8f1; border: 1px solid #ffd8b5; border-left: 4px solid var(--orange); border-radius: 7px; padding: 6px 9px; font-size: 10.6pt; margin: 6px 0 0; }
-table { width: 100%; border-collapse: collapse; font-size: 10.6pt; } th { text-align: left; font-size: 9pt; color: var(--muted); font-weight: 600; padding: 1px 6px 3px; }
-td { padding: 3px 6px; border-top: 1px solid var(--line); } td:last-child, th:last-child { text-align: right; } td:last-child { font-weight: 700; }
-.foot { position: absolute; left: 0.32in; right: 0.32in; bottom: 0.17in; display: flex; justify-content: space-between; font-size: 8pt; color: #8c959f; }
-.ck { list-style: none; padding: 0; } .ck li { position: relative; padding-left: 21px; } .ck li::before { content: ""; position: absolute; left: 0; top: 2.5px; width: 11px; height: 11px; border: 1.5px solid var(--orange2); border-radius: 3px; }
-/* the league guide's own */
-.top .url { display: inline-block; margin-top: 9px; font-size: 12pt; font-weight: 800; color: #fff; background: linear-gradient(90deg, #d9732f, #c2551f); padding: 6px 12px; border-radius: 8px; text-decoration: none; }
-.top .hd { display: flex; gap: 14px; align-items: flex-end; } .top .hd > div { flex: 1; } .qr { width: 0.95in; height: 0.95in; background: #fff; border-radius: 8px; padding: 5px; flex: none; }
-b.p { color: var(--orange2); } a.n { color: var(--orange2); font-weight: 700; text-decoration: none; }
-table.m td { vertical-align: top; padding: 4px 6px; } table.m td:last-child { text-align: left; font-weight: 400; } table.m td:first-child { font-weight: 700; white-space: nowrap; }
-table.r td { vertical-align: top; padding: 4.5px 6px; font-size: 10.1pt; line-height: 1.3; } table.r td:first-child { font-weight: 700; width: 27%; } table.r td:last-child { text-align: left; font-weight: 400; }
-table.g td { padding: 0; font-size: 8.8pt; line-height: 1.25; border-top: 0; white-space: nowrap; } table.g td:first-child { color: var(--muted); padding-right: 8px; } table.g td:last-child { text-align: left; font-weight: 400; }
+h2 { font-size: 14pt; line-height: 1.15; margin: 0 0 6px; letter-spacing: -0.012em; font-weight: 800; }
+p { margin: 0 0 7px; }
+a { color: var(--orange2); font-weight: 700; text-decoration: none; }
+ul { margin: 0 0 4px; padding-left: 16px; } li { margin: 0 0 5px; }
+section > .b { border-top: 1px solid var(--line); padding: 11px 0 10px; } section > .top + .b { border-top: 0; padding-top: 0; }
+.row { display: flex; gap: 15px; align-items: flex-start; } .row > * { flex: 1; min-width: 0; } .row > .pic { flex: 0 0 2.98in; }
+.shot { display: block; width: 100%; border-radius: 9px; border: 1px solid #d0d7de; box-shadow: 0 4px 12px rgba(13,17,23,.18); background: #161b22; }
+.pc { font-size: 9.6pt; color: var(--muted); margin: 0 0 5px; }
+.tip { background: #fff8f1; border: 1px solid #ffd8b5; border-left: 4px solid var(--orange); border-radius: 7px; padding: 7px 10px; font-size: 10.8pt; margin: 9px 0 0; } .tip p:last-child { margin: 0; }
+.foot { position: absolute; left: 0.32in; right: 0.32in; bottom: 0.17in; display: flex; justify-content: space-between; font-size: 8pt; color: #8c959f; } .foot a { color: inherit; font-weight: 400; }
+/* this guide's own: the letter in a ring, the way there in the menu, the list of jobs on page 1 */
+i.k { font-style: normal; display: inline-block; width: 19px; height: 19px; border-radius: 50%; background: #ff8a2b; color: #1b1005; font-weight: 800; font-size: 9.6pt; line-height: 19px; text-align: center; vertical-align: 1px; margin-right: 2px; }
+a.at { display: block; background: #fff1e5; border-radius: 7px; padding: 5px 9px; margin: 0 0 8px; font-size: 10pt; line-height: 1.3; } a.at span { white-space: nowrap; } a.at em { font-style: normal; font-weight: 400; color: #a0662f; padding: 0 1px; }
+.top .url { display: inline-block; margin-top: 10px; font-size: 12.4pt; font-weight: 800; color: #1b1005; background: var(--orange); padding: 7px 12px; border-radius: 8px; }
+.top .hd { display: flex; gap: 14px; align-items: flex-end; } .top .hd > div { flex: 1; } .qr { width: 0.98in; height: 0.98in; background: #fff; border-radius: 8px; padding: 5px; flex: none; }
+.jobs { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 9px; } .jobs a { display: flex; justify-content: space-between; align-items: center; background: #f6f8fa; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 10.8pt; line-height: 1.2; color: var(--ink); } .jobs a b { color: var(--orange2); font-size: 9.6pt; padding-left: 6px; white-space: nowrap; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } figure { margin: 0; } figcaption { font-size: 9.6pt; font-weight: 700; color: var(--muted); margin: 0 0 4px; } figcaption.n { color: var(--orange2); }
+table { width: 100%; border-collapse: collapse; } td { vertical-align: top; padding: 5px 8px 5px 0; border-top: 1px solid var(--line); font-size: 10.4pt; line-height: 1.32; } tr:first-child td { border-top: 0; } td:first-child { font-weight: 700; width: 1.36in; }
+.top p a { color: #ffb77a; }
+.went { columns: 2; column-gap: 20px; margin: 0 0 6px; } .went p { break-inside: avoid; display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 2px 0; border-bottom: 1px solid var(--line); font-size: 9.2pt; line-height: 1.28; } .went b { text-align: right; }
 .nb { white-space: nowrap; }
-.two { display: grid; align-items: start; grid-template-columns: 1fr 1fr; gap: 0 18px; }
 </style>
 </head>
 <body>
 
-<!-- ============================ 1: start -->
-<section class="page">
-  <div class="top"><div class="hd"><div><div class="kicker">Dynasty Puck · league guide {{season}}</div><h1>Dynasty Puck HQ</h1>
-    <p>Our league's own website. It knows your roster, our rules and tonight's games. Free, with no login.</p>
-    <a class="url" href="{{site}}">gavinpastreich.github.io/dynasty-puck</a></div><img class="qr" src="{{qr}}"></div></div>
+<!-- ============================ 1  START -->
+<section class="page" id="p1">
+  <div class="top"><div class="hd"><div><div class="kicker">Dynasty Puck · guide for managers · {{season}}</div><h1>Our league's own website</h1>
+    <p>It knows your roster, our rules and tonight's games. Free, no login. It only reads: you still set your lineup and make your moves in Fantrax.</p>
+    <a class="url" href="{{site}}">Open Dynasty Puck HQ</a></div><img class="qr" src="{{qr}}"></div></div>
 
-  <div class="b"><h2><i>1</i>Set up in a minute</h2>
-    <ul class="ck">
-      <li><b>Open the link</b> on your phone or computer.</li>
-      <li><b>Pick your team</b> at the top right. Every page is then about your players, your matchup and your cap.</li>
-      <li><b>Put it on your home screen.</b> iPhone: Share, then Add to Home Screen. Android: ⋮, then Install app. It opens like an app, and still works without a signal, with the last data it loaded.</li>
-      <li><b>Want reminders?</b> The [[alerts|Alerts]] page sets up a push before every lineup lock, a calendar, or a Monday email.</li>
-    </ul></div>
+  <div class="b"><div class="row"><div>
+    <h2>Set it up once</h2>
+    <p><b>1. Open it.</b> Tap the button above, or point your phone's camera at the code. The address is <a href="{{site}}">gavinpastreich.github.io<wbr>/dynasty-puck</a></p>
+    <p><b>2. Pick your team.</b> It asks the first time. After that every page is about your players, your matchup and your cap.</p>
+    <p><b>3. Put it on your phone</b> like an app.</p>
+    <p>iPhone: <b>Share</b>, then <b>Add to Home Screen</b>.</p>
+    <p>Android: <b>⋮</b>, then <b>Add to home screen</b> or <b>Install app</b>.</p>
+  </div><div class="pic"><img class="shot" src="{{img:new}}"></div></div></div>
 
-  <div class="b"><div class="row"><div class="n">
-    <h2><i>2</i>Start here each day</h2>
-    <p><b>What needs me today</b> is at the top of the home page. Red can't wait, like an injured starter. Yellow is worth a look.</p>
-    <p>The number on your phone's <b>My team</b> button counts the red and yellow ones.</p>
-  </div><div class="w"><img class="shot" src="{{img:today}}"></div></div></div>
+  <div class="b"><div class="row"><div>
+    <h2>Find your way</h2>
+    <p>In this guide an orange ring is the place to tap.</p>
+    <p><i class="k">A</i> <b>Just type.</b> A player, a team, a page, or a question: "who has Makar", "cap space Gators", "when do lineups lock".</p>
+    <p><i class="k">B</i> <b>Your team.</b> A number here means that something needs you.</p>
+    <p><i class="k">C</i> <b>Everything else</b> is behind More.</p>
+    <p>And tap any player's name for his contract, his value and his next games.</p>
+  </div><div class="pic"><img class="shot" src="{{img:around}}"></div></div></div>
 
-  <div class="b"><h2><i>3</i>Where things are</h2>
-    <table class="m">
-      <tr><td>Home</td><td>Your day, a page you build yourself, and the league's news on one timeline</td></tr>
-      <tr><td>My Team</td><td>Lineup check, roster, calendar, contracts and cap, the summer</td></tr>
-      <tr><td>This Week</td><td>Live scores, your matchup, pickups, the schedule, The Weekly</td></tr>
-      <tr><td>Players</td><td>Everyone, free agents, rankings, who is hot, lines and injuries</td></tr>
-      <tr><td>Trades</td><td>Build one, find one, what everybody is worth, the deadline</td></tr>
-      <tr><td>League</td><td>Standings, playoff race, power rankings, rivalries, records</td></tr>
-      <tr><td>Prospects</td><td>Radar, graduations, the draft, World Juniors</td></tr>
-      <tr><td>About</td><td>Settings, the rules, where the numbers come from</td></tr>
-    </table>
-    <div class="tip"><b>Or just type.</b> The search box at the top finds players, teams, pages and actions. On a computer, press <b>/</b>.</div></div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>1</span></div>
+  <div class="b"><h2>What do you want to do?</h2>
+    <div class="jobs"><a href="#p2">Set my lineup<b>page 2</b></a><a href="#p2">Find a free agent<b>page 2</b></a><a href="#p3">See the score<b>page 3</b></a><a href="#p3">Get a reminder<b>page 3</b></a><a href="#p4">Make a trade<b>page 4</b></a><a href="#p5">Know my cap space<b>page 5</b></a><a href="#p5">Follow my prospects<b>page 5</b></a><a href="#p6">Plan the draft and summer<b>page 6</b></a><a href="#p7">See what's new<b>page 7</b></a><a href="#p8">Look up a rule<b>page 8</b></a></div></div>
+  <div class="foot"><span>Dynasty Puck HQ · {{date}}</span><span>1 of 8</span></div>
 </section>
 
-<!-- ============================ 2: the week -->
-<section class="page">
-  <div class="top"><div class="kicker">Every week</div><h1>Before the lock, and after it</h1><p>Lineups lock for the whole week, usually on Monday. Five minutes the day before is worth the most.</p></div>
+<!-- ============================ 2  EVERY MONDAY -->
+<section class="page" id="p2">
+  <div class="top"><div class="kicker">Every Monday</div><h1>Before lineups lock</h1><p>They lock for the whole week when its first game starts, usually on a Monday. Five minutes the evening before are worth the most.</p></div>
 
-  <div class="b"><div class="row"><div class="n">
-    <h2><i>1</i>Check your lineup</h2>
-    <p>[[team?view=week|Team Hub]] compares the lineup you set in Fantrax with the best one for that week: games played, injuries, and the 15 categories.</p>
-    <p>You still set it in Fantrax. HQ only reads.</p>
-  </div><div class="w"><img class="shot" src="{{img:lineup}}"></div></div></div>
+  <div class="b"><div class="row"><div>
+    <h2>Is my lineup right?</h2>
+    {{go:team?view=week|This week}}
+    <p>The lineup you have in Fantrax next to the best one for that week: who plays most, who is hurt, what our 15 categories need.</p>
+    <p>Change it <b>in Fantrax</b>.</p>
+  </div><div class="pic"><img class="shot" src="{{img:week}}"></div></div></div>
 
-  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:matchup}}"></div><div class="n">
-    <h2><i>2</i>Size up the matchup</h2>
-    <p>[[matchup|Matchup]] simulates the week against your opponent and shows each category's odds: which are up for grabs, and which are gone.</p>
-    <p>Further down, a <b>lineup to beat them</b> starts the players who help most in the close ones.</p>
-  </div></div></div>
+  <div class="b"><div class="row"><div>
+    <h2>Who should I pick up?</h2>
+    {{go:pickup}}
+    <p>The free agents who would help you most that week, best first, and who has to go to make room.</p>
+    <p>The ring puts him in your lineup, to see what changes. Nothing happens in Fantrax.</p>
+  </div><div class="pic"><img class="shot" src="{{img:pickups}}"></div></div></div>
 
-  <div class="b"><div class="row"><div class="n">
-    <h2><i>3</i>Find a pickup</h2>
-    <p>[[pickup|Pickups]] tries every free agent on your roster and ranks them by how much they raise your chance to win that week. It also says who to move to make room.</p>
-  </div><div class="w"><img class="shot" src="{{img:pickup}}"></div></div></div>
-
-  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:live}}"></div><div class="n">
-    <h2><i>4</i>Follow it live</h2>
-    <p>[[live|Live]] scores every matchup during NHL games, a few minutes behind the ice. The arrow is where each category is heading.</p>
-    <p>[[weekly|The Weekly]] writes the preview before the lock and the recap after the last game. Both copy straight into the chat.</p>
-  </div></div></div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>2</span></div>
+  <div class="b"><div class="row"><div>
+    <h2>Can I win this week?</h2>
+    {{go:matchup}}
+    <p>Your chance in every category. <b>Up for grabs</b> is where a good pickup or a different starter can turn it.</p>
+    <div class="tip"><b>Goalies:</b> a team with fewer than {{gmingp}} goalie games loses {{gmin}}.</div>
+  </div><div class="pic"><img class="shot" src="{{img:odds}}"></div></div></div>
+  <div class="foot"><a href="#p1">Back to page 1</a><span>2 of 8</span></div>
 </section>
 
-<!-- ============================ 3: trades and players -->
-<section class="page">
-  <div class="top"><div class="kicker">Building the team</div><h1>Trades and players</h1><p>One scale of value for players, prospects and picks, made for our 15 categories and our contracts.</p></div>
+<!-- ============================ 3  DURING THE WEEK -->
+<section class="page" id="p3">
+  <div class="top"><div class="kicker">During the week</div><h1>What's going on</h1><p>You don't have to look every day. The first page says if there's something to do.</p></div>
 
-  <div class="b"><div class="row"><div class="n">
-    <h2><i>1</i>Build a trade</h2>
-    <p>[[trade|Trade Machine]] takes 2 to 4 teams, players, picks and cap space. It shows who gains, for this season and for later, what it does to your categories, and whether it fits under both caps.</p>
-    <p>Then <b>send the link</b>: the other manager opens the same trade. Still talking? <b>Keep this deal</b>.</p>
-  </div><div class="w"><img class="shot" src="{{img:trade}}"></div></div>
-    <p style="margin-top:7px">[[finder|Trade Finder]] goes the other way: name a player you want, or one you'd move, and it looks for deals that help both teams. [[deadline|Trade Deadline]] lists buyers, sellers and players whose contracts are up.</p></div>
+  <div class="b"><div class="row"><div>
+    <h2>Does anything need me?</h2>
+    {{go:home}}
+    <p><b>What needs me today</b> comes first. Red can't wait, like an injured starter. Yellow is worth a look. A tap takes you to the place.</p>
+  </div><div class="pic"><img class="shot" src="{{img:needs}}"></div></div></div>
 
-  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:movers}}"></div><div class="n">
-    <h2><i>2</i>Know what he's worth</h2>
-    <p>[[values|Trade Value Chart]] ranks every player and pick, with the top one at 100.</p>
-    <p>[[movers|Market Movers]] follows each value night by night, with the reason it moved.</p>
-  </div></div></div>
+  <div class="b"><div class="row"><div>
+    <h2>What's the score?</h2>
+    {{go:live}}
+    <p>Every matchup in our league, a few minutes behind the ice while games are on. The arrow is where a category is heading, the bar your chance to win it.</p>
+  </div><div class="pic"><img class="shot" src="{{img:score}}"></div></div></div>
 
-  <div class="b"><div class="row"><div class="n">
-    <h2><i>3</i>Look at a player</h2>
-    <p>Tap any name for a quick look: contract, value, the season, his next games. <b>Full page</b> has the game log, whether his numbers should last, and players who were like him.</p>
-    <p>Add a <b>tag or a note</b>. Only you see them.</p>
-  </div><div class="w"><img class="shot" src="{{img:quick}}"></div></div></div>
+  <div class="b"><div class="row"><div>
+    <h2>What did I miss?</h2>
+    {{go:feed}}
+    <p>Trades, pickups and drops, who moved up a line, every result. The ring leaves only what's about your team.</p>
+    <p>[[weekly|The Weekly]] writes a preview before the lock and a recap after it, ready to paste into the chat.</p>
+  </div><div class="pic"><img class="shot" src="{{img:news}}"></div></div></div>
 
-  <div class="b"><h2><i>4</i>Work a list</h2>
-    <p>The tables on [[players|Players]] and [[fa|Free Agents]] sort by any heading. <b>Columns</b> picks what you see and in which order, <b>Filters</b> narrows it, and you can save the result under a name or send it as a link. <b>Back</b> returns you to the list where you left it.</p></div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>3</span></div>
+  <div class="b"><h2>Rather be told?</h2>
+    <p style="margin:0">[[alerts|Alerts]] can send your phone a message before every lock or when one of your players gets hurt, put every lock in your calendar, or send an email on Mondays. Pick any, all or none.</p></div>
+  <div class="foot"><a href="#p1">Back to page 1</a><span>3 of 8</span></div>
 </section>
 
-<!-- ============================ 4: league, prospects -->
-<section class="page">
-  <div class="top"><div class="kicker">The league and the future</div><h1>The race, the records, the prospects</h1><p>Who is in, who is out, and who is coming.</p></div>
+<!-- ============================ 4  A TRADE -->
+<section class="page" id="p4">
+  <div class="top"><div class="kicker">Any time</div><h1>A trade</h1><p>Players, prospects and picks are on one scale, made for our 15 categories and our contracts.</p></div>
 
-  <div class="b"><div class="row"><div class="n">
-    <h2><i>1</i>The playoff race</h2>
-    <p>[[race|Playoff Race]] gives your odds with a win and with a loss, and which other results help you.</p>
-    <p>Pick winners yourself to see what would happen. [[playoffs|Playoff Picture]] has the bracket.</p>
-  </div><div class="w"><img class="shot" src="{{img:race}}"></div></div></div>
+  <div class="b"><div class="row"><div>
+    <h2>Is this a good deal?</h2>
+    {{go:trade}}
+    <p>Pick the two teams, then add players, picks or cap space on each side.</p>
+    <p><b>In short</b> says who it helps and why, now and in later seasons, and if it fits under both caps.</p>
+    <p>The ring copies a link. Send it, and the other manager opens the same trade.</p>
+    <p class="pc">Still talking? <b>Keep this deal</b> saves it for you, and nobody else sees it.</p>
+  </div><div class="pic"><img class="shot" src="{{img:deal}}"></div></div></div>
 
-  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:season}}"></div><div class="n">
-    <h2><i>2</i>Bragging rights</h2>
-    <p>The [[records?view=review|Record Book]] keeps the records and tells the season so far in pictures, with a card for every team. <b>Share</b> saves a card for the chat.</p>
-    <p>[[power|Power Rankings]] come out every week, [[rivals|Rivalries]] compares any two teams, and there are [[grades|GM Report Cards]].</p>
-  </div></div></div>
+  <div class="b"><div class="row"><div>
+    <h2>Who would trade with me?</h2>
+    {{go:finder}}
+    <p>It tries every team and shows deals that help <b>both</b> sides. Or name one player you want, or one you'd move.</p>
+    <p>The ring opens the deal in the Trade Machine.</p>
+  </div><div class="pic"><img class="shot" src="{{img:ideas}}"></div></div></div>
 
-  <div class="b"><div class="row"><div class="n">
-    <h2><i>3</i>Prospects</h2>
-    <p>[[radar|Prospect Radar]] ranks every prospect each night from his numbers, his league, his age and where he was picked.</p>
-    <p>[[prospects|Prospects & MNR]] shows who is close to graduating. [[wjc|World Juniors]] has every prospect in the tournament and who owns him.</p>
-  </div><div class="w"><img class="shot" src="{{img:radar}}"></div></div></div>
-
-  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:draftday}}"></div><div class="n">
-    <h2><i>4</i>Draft day</h2>
-    <p>On [[draft?tab=day|Draft]], rank your own list beforehand. On the day, tap each pick as it's made: you see who is on the clock, who is still there and when you pick.</p>
-    <p>There's a big-screen view, and a [[mock|Mock Draft]] for practice.</p>
-  </div></div></div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>4</span></div>
+  <div class="b"><div class="row"><div>
+    <h2>What is he worth?</h2>
+    {{go:values}}
+    <p>Every player and every pick, the best one at 100.</p>
+    <p>[[movers|What moved]] shows who went up or down, and why.</p>
+    <div class="tip">Last day to trade: <b>{{deadline}}</b></div>
+  </div><div class="pic"><img class="shot" src="{{img:worth}}"></div></div></div>
+  <div class="foot"><a href="#p1">Back to page 1</a><span>4 of 8</span></div>
 </section>
 
-<!-- ============================ 5: cap and summer -->
-<section class="page">
-  <div class="top"><div class="kicker">Money</div><h1>The cap and the summer</h1><p>Contracts, dead cap and every decision that waits for you in {{summer}}.</p></div>
+<!-- ============================ 5  CAP AND PROSPECTS -->
+<section class="page" id="p5">
+  <div class="top"><div class="kicker">Money and the future</div><h1>The cap and your prospects</h1><p>What you can spend, what a drop costs, and when a prospect stops being free.</p></div>
 
-  <div class="b"><div class="row"><div class="n">
-    <h2><i>1</i>Your cap, by season</h2>
-    <p>[[cap|Contracts & Cap]] counts every deal, dead cap, traded cap space and IR relief, this season and later.</p>
-    <p>It also works out what dropping somebody would cost you.</p>
-  </div><div class="w"><img class="shot" src="{{img:cap}}"></div></div></div>
+  <div class="b"><div class="row"><div>
+    <h2>How much can I spend?</h2>
+    {{go:cap}}
+    <p>Your contracts against the cap, this season and the next ones. Players on IR and in the minors don't count this season. They do later.</p>
+    <p>Over it? [[cap?view=room|Make room]] finds the cheapest way back under.</p>
+  </div><div class="pic"><img class="shot" src="{{img:space}}"></div></div></div>
 
-  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:calls}}"></div><div class="n">
-    <h2><i>2</i>Plan the summer</h2>
-    <p>The [[offseason|Offseason Planner]] lists the calls you'll have to make: graduates who need an entry-level deal, players who can be re-signed, and at what price.</p>
-    <p>The star is what HQ would do. Choose differently and your cap follows.</p>
-  </div></div></div>
+  <div class="b"><div class="row"><div>
+    <h2>What does a drop cost?</h2>
+    {{go:cap?view=tools|Calculators & dead cap}}
+    <p>{{dead}} of his salary stays on your cap for every season he had left. That's <b>dead cap</b>. Pick the player and see it before you do it.</p>
+    <p>Signed as a free agent during the season? Then dropping him costs nothing.</p>
+  </div><div class="pic"><img class="shot" src="{{img:drop}}"></div></div></div>
 
-  <div class="b"><div class="row"><div class="n">
-    <h2><i>3</i>Plan the auction</h2>
-    <p>The same page has a private plan: who you want, about what he'll cost, and the price at which you stop.</p>
-    <p>In the summer your plan opens in the <b>auction room</b>, next to each player while you bid. The room has its own three-page guide.</p>
-  </div><div class="w"><img class="shot" src="{{img:aplan}}"></div></div></div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>5</span></div>
+  <div class="b"><div class="row"><div>
+    <h2>When does he graduate?</h2>
+    {{go:prospects}}
+    <p>At <b>{{grad}} NHL games</b> in his career, {{gradg}} for a goalie. He stays at $0 until the season is over, then needs an entry-level deal of {{elc}}.</p>
+    <p>If he's on your active roster by then, he can't go back to the minors.</p>
+    <p>[[radar|Stock watch]] shows whose prospects are rising.</p>
+  </div><div class="pic"><img class="shot" src="{{img:grads}}"></div></div></div>
+  <div class="foot"><a href="#p1">Back to page 1</a><span>5 of 8</span></div>
 </section>
 
-<!-- ============================ 6: your own -->
-<section class="page">
-  <div class="top"><div class="kicker">Your way</div><h1>Make it your own</h1><p>None of this is needed. All of it stays on your device.</p></div>
+<!-- ============================ 6  DRAFT AND SUMMER -->
+<section class="page" id="p6">
+  <div class="top"><div class="kicker">When the season is over</div><h1>The draft and the summer</h1><p>All of it can be tried out now. Your lists and choices stay on your phone, and nobody else sees them.</p></div>
 
-  <div class="b"><div class="row"><div class="n">
-    <h2><i>1</i>Settings</h2>
-    <p>[[settings|Settings]] has dark or light, your team's color, bigger text, the page the site opens on, and the buttons at the bottom of your phone.</p>
-    <p><b>Take it with you</b> moves your setup to another phone with a code.</p>
-  </div><div class="w"><img class="shot" src="{{img:settings}}"></div></div></div>
+  <div class="b"><div class="row"><div>
+    <h2>The prospect draft</h2>
+    {{go:draft?tab=day}}
+    <p><i class="k">A</i> Beforehand, tap the star of every player you like. That's your own list.</p>
+    <p><i class="k">B</i> On the day, tap each pick as it's made. You see who is still there and when it's your turn.</p>
+  </div><div class="pic"><img class="shot" src="{{img:draftday}}"></div></div></div>
 
-  <div class="b"><div class="row"><div class="w"><img class="shot" src="{{img:mypage}}"></div><div class="n">
-    <h2><i>2</i>My Page</h2>
-    <p>[[mypage|My Page]] is one you put together from more than 60 small cards: your matchup, your watchlist, a rival, the standings.</p>
-  </div></div></div>
+  <div class="b"><div class="row"><div>
+    <h2>Who stays, and for how much?</h2>
+    {{go:offseason}}
+    <p>Your contract calls: graduates who need a deal, and deals that are up. Every choice has its price, and your cap space follows.</p>
+    <p>The ★ is what the site would do.</p>
+  </div><div class="pic"><img class="shot" src="{{img:summer}}"></div></div></div>
 
-  <div class="b"><h2><i>3</i>Your categories</h2>
-    <p>Giving up on PIM or hits this season? Say so once, under [[cats?view=mine|Categories]]. Pickups, trade ideas and your best lineup then go by the others.</p></div>
-
-  <div class="b"><div class="row"><div class="n">
-    <h2><i>4</i>What does that mean?</h2>
-    <p>Type a short name into the search box, or tap <b>Words on this page</b> at the foot of it. On a phone, hold a finger on a table's heading.</p>
-  </div><div class="w"><img class="shot" src="{{img:words}}"></div></div></div>
-
-  <div class="b"><h2><i>5</i>For the chat, and on paper</h2>
-    <p><b>Copy for the chat</b> writes out a matchup, a lineup, a trade or a player as text. <b>Print</b> gives a clean page, and every table saves as a file for a spreadsheet.</p></div>
-
-  <div class="b"><h2><i>6</i>Can't find a page?</h2>
-    <p>Old links still open the right place. If you knew the site before the new menu:</p>
-    <div class="two">{{moved}}</div></div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>6</span></div>
+  <div class="b"><div class="row"><div>
+    <h2>The auction</h2>
+    <p>Our site has an <b>auction room</b> that could take over from CouchManagers. Whether we use it in {{summer}} isn't decided.</p>
+    <p>It knows our contracts, everybody's cap space and the hometown discount. The ring is where you type your most: up to that, it bids for you while you're away.</p>
+    <p><a href="{{practice}}">Try a practice auction</a> against the computer. Nothing in it counts.</p>
+    <p><a href="{{auctionpdf}}">The auction room in three pages (PDF)</a></p>
+  </div><div class="pic"><img class="shot" src="{{img:room}}"></div></div></div>
+  <div class="foot"><a href="#p1">Back to page 1</a><span>6 of 8</span></div>
 </section>
 
-<!-- ============================ 7: rules -->
-<section class="page">
-  <div class="top"><div class="kicker">For the arguments</div><h1>Our rules, as HQ counts them</h1><p>The commissioner keeps them in one file, so every page follows a change. The full text is on the site, under Rules &amp; Methods.</p></div>
-  <div class="b"><table class="r">{{rules}}</table></div>
-  <div class="b"><h2>Dates</h2><table class="r">{{dates}}</table></div>
+<!-- ============================ 7  WHAT'S NEW -->
+<section class="page" id="p7">
+  <div class="top"><div class="kicker">If you know the old version</div><h1>What's new</h1><p>Your team, your favorites and your lists are still there, and every old link still opens the right page.</p></div>
+
+  <div class="b"><h2>The first page: what needs you comes first</h2>
+    <div class="pair"><figure><figcaption>Before</figcaption><img class="shot" src="{{img:old_home}}"></figure><figure><figcaption class="n">Now</figcaption><img class="shot" src="{{img:now_home}}"></figure></div></div>
+
+  <div class="b"><h2>The menu: {{menuold}} pages before, {{menunew}} now</h2>
+    <div class="pair"><figure><figcaption>Before</figcaption><img class="shot" src="{{img:old_menu}}"></figure><figure><figcaption class="n">Now</figcaption><img class="shot" src="{{img:now_menu}}"></figure></div></div>
+
+  <div class="b"><h2>Where did my page go?</h2>
+    {{moved}}</div>
+  <div class="foot"><a href="#p1">Back to page 1</a><span>7 of 8</span></div>
+</section>
+
+<!-- ============================ 8  RULES -->
+<section class="page" id="p8">
+  <div class="top"><div class="kicker">For the arguments</div><h1>Our rules, as the site counts them</h1><p>The commissioner keeps them in one place, and every page follows. The full text is under [[rules|Rules & Methods]].</p></div>
+  <div class="b"><table>{{rules}}</table></div>
+  <div class="b"><h2>Dates</h2><table>{{dates}}</table></div>
   <div class="b"><h2>Where the numbers come from</h2>
-    <p><b>Fantrax</b> for rosters, contracts and standings, and it's always the official record. The <b>NHL</b> for stats and schedules. Daily Faceoff for lines and injuries, MoneyPuck.com for shot quality, public rankings for the draft. Everything is rebuilt each night, and scores and rosters during games.</p>
-    <p>Projections and odds are estimates. The [[scorecard|Model Scorecard]] shows how they've done so far. Something looks wrong? Tell the commissioner.</p></div>
-  <div class="foot"><span>Dynasty Puck HQ · league guide · {{date}}</span><span>7</span></div>
+    <p>Rosters, contracts and standings from <b>Fantrax</b>, which is always the official record. Stats and schedules from the <b>NHL</b>. Everything is updated each night, scores and rosters during games too.</p>
+    <p>Projections, values and odds are the site's own estimates. [[scorecard|How good are the odds?]] shows how they've done. Something looks wrong? Tell the commissioner.</p></div>
+  <div class="foot"><a href="#p1">Back to page 1</a><span>8 of 8</span></div>
 </section>
 </body>
 </html>

@@ -310,9 +310,8 @@
       if (DP.fillEdge) DP.fillEdge(el);
       fillMoves(el);
       // a row of section chips at the top (the page is long on a phone); rebuilt once the slower cards have loaded
-      var jump = document.createElement('div'); jump.className = 'pjump'; jump.setAttribute('role', 'navigation'); jump.setAttribute('aria-label', 'Sections on this page');
-      var back = el.querySelector('p'); if (back) back.insertAdjacentElement('afterend', jump);
-      var build = function () { if (document.body.contains(jump)) DP.playerJump(el, jump); };
+      var back = el.querySelector('p'), jump = null; if (back) { back.insertAdjacentHTML('afterend', ui.moreRow('<div class="pjump" role="navigation" aria-label="Sections on this page"></div>', 'pj')); jump = U.qs('.pjump', el); }
+      var build = function () { if (jump && document.body.contains(jump)) DP.playerJump(el, jump); };
       setTimeout(build, 600); setTimeout(build, 2500);
       fillCareer(build);
     }
@@ -338,6 +337,7 @@
       return '<button type="button" class="chip" data-jump="' + i + '">' + esc(m ? m[1] : t.split(/[:·(]/)[0].trim().split(' ').slice(0, 3).join(' ')) + '</button>';
     }).join('');
     U.qsa('[data-jump]', box).forEach(function (b) { b.addEventListener('click', function () { var h = hs[+b.dataset.jump]; if (!el.contains(h)) h = heads()[+b.dataset.jump];   /* a card drawn again since (Splits in the game log) has a new heading */ if (h) DP.unfold(h); if (h) (h.id === 'pc-cy' ? h : h.closest('.card')).scrollIntoView({ behavior: U.glide(), block: 'start' }); }); });
+    DP.rowFade(box);
   };
   DP.similarPlayers = function (p, n) {
     if (!p || !p.r) return [];

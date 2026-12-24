@@ -1,7 +1,7 @@
 # Summer 2027, step by step (for the commissioner)
 
 **Now:** nothing is due before April. If you like, try the room on any evening ([`AUCTION_TEST_NIGHT.md`](AUCTION_TEST_NIGHT.md), free) and
-read the six league questions at the top of [`AUCTION_DECISIONS.md`](AUCTION_DECISIONS.md).
+read the five league questions at the top of [`AUCTION_DECISIONS.md`](AUCTION_DECISIONS.md).
 
 **The one rule about order: hold the auction first, move HQ to 2027-28 after it.** Once HQ is on the new season it can't set up
 this auction or bring in roster changes for it.
