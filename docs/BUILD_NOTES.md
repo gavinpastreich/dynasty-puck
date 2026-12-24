@@ -4648,6 +4648,7 @@ bottom bar. Jobs not marked "same" are the ones that were changed.
   build goes on with `meta.fewSales` = [n, 28], shown by `DP.fewSales()` on Commissioner Checks and Data & Updates. The limit is two a team (`MIN_SALES`, `E.minSales()`): under
   half of the only normal summer on file (62 sales in 2026), and where the price line stops meaning much. Drawing n of those 62 sales at random (with repeats) 4,000 times and fitting the
   line again, 90% of the draws land within 0.67 to 1.33 of the full line with 28 sales, 0.48 to 1.52 with 12.
+  The sheet is read whatever kind of cells it was saved with (`cell()`, `year_cell()`): numbers and years kept as text count as numbers, a day under Contract Signed as its year.
 - **The price line with too few sales.** `calibrateAuction()` counts the sheet's and Fantrax's sales. Under `E.minSales()` it doesn't fit them (12 minimum-price sales made every player $1.0M) but
   goes on with `meta.lastAuction`: the line filed under `"auction"` in the last season's book (raw/seasons/, `priceLine()` in tools/season_book.js: summer `y`, `k`, the spread, that
   summer's cap space and value on the market), scaled to the new summer's space and supply like any other. `E.auctionOff()` says which auction the prices go by. With no line on file
