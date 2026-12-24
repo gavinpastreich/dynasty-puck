@@ -26,7 +26,7 @@ const fair = (p) => p.evaluate(() => {
 });
 // [name, team (null: somebody new), route (a function of the page for one that needs live data), the element (an expression; null: the
 //  whole screen, its bars too), { h: most pixels of it (the cut goes up to the end of a line or a box), from: start at this element
-//  inside it, vh: the phone's height, top: leave out so much of the screen, act: something to do first, mark: [[what to ring, its letter]] }]
+//  inside it, vh: the phone's height, top: leave out so much of the screen, wait: for this, act: something to do first, mark: [[what to ring, its letter]] }]
 const SHOTS = [
   ['new', null, 'home', null, { vh: 700, top: 16, h: 662, mark: [[`[...document.querySelectorAll('#picker-bg button')].map((b) => b.parentElement).sort((a, b) => b.children.length - a.children.length)[0]`]] }],
   ['around', 'BULLIES', 'home', null, { vh: 500, mark: [[el('#gsearch'), 'A'], [`[...document.querySelectorAll('#tabbar > *')].find((b) => /My team/i.test(b.textContent))`, 'B'], [`[...document.querySelectorAll('#tabbar > *')].pop()`, 'C']] }],
@@ -37,21 +37,17 @@ const SHOTS = [
   ['score', 'CGN', 'live', el('#main .card'), { h: 400 }],
   ['news', 'CGN', 'feed', el('#main'), { h: 440, from: `${el('#fd-team')}.closest('label')`, mark: [[tap('Just my team')]] }],
   ['deal', 'BHHC', fair, el('.tr-short'), { h: 700, mark: [[el('#tr-share')]] }],
-  ['ideas', 'CGN', 'finder', `(${tap('Open')}).closest('.card')`, { h: 400, mark: [[tap('Open')]] }],
+  ['ideas', 'CGN', 'finder', el('#main .card.deal'), { h: 400, wait: '#main .card.deal', mark: [[tap('Open')]] }],
   ['worth', 'CGN', 'values', el('#main .twrap, #main table'), { h: 345 }],
   ['space', 'CGN', 'cap?view=cap', card('Team cap by season'), { h: 430 }],
   ['drop', 'CGN', 'cap?view=tools', card('Dead-cap calculator'), { h: 400, mark: [[el('#dc-p')]], act: async (p) => { // the biggest contract of the team with at least two seasons after this one
     const id = await p.evaluate(() => DP.E.rosters.CGN.filter((x) => ['BID', 'RFA1'].includes(x.ct) && !DP.E.offCap(x) && x.cy[1] > 0 && x.cy[2] > 0).sort((a, b) => b.sal26 - a.sal26)[0].id);
     await p.selectOption('#dc-p', id);
   } }],
-  ['grads', 'CGN', 'prospects', el('#main .twrap, #main table'), { h: 400 }],
-  ['draftday', 'CGN', 'draft?tab=day', card('Who did'), { h: 420, mark: [[tap('☆'), 'A'], [tap('Pick'), 'B']] }],
+  ['room', 'CGN', 'cap?view=room', el('#cap-room'), { h: 540, mark: [[el('#mr-need')]] }],
+  ['callup', 'CGN', 'prospects', el('#callup'), { h: 420 }],
+  ['picks', 'CGN', 'draft', el('#dc-mine'), { h: 420 }],
   ['summer', 'CGN', 'offseason', el('#pl-calls'), { h: 420 }],
-  ['room', 'CGN', 'auction-setup?practice=1', el('#main'), { h: 440, from: `[...document.querySelectorAll('.aur-lot')].find((c) => c.offsetHeight)`, mark: [[tap('Max or other bid')]], act: async (p) => { // the practice auction, against the computer
-    await p.evaluate(() => { let s = 20270701; Math.random = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; });   // (it bids alike each time)
-    await p.locator('button:visible').filter({ hasText: 'Start a practice auction' }).first().click();
-    await p.waitForFunction(() => DP.AU.v && DP.AU.v.status === 'live' && DP.AU.v.lots.length > 2 && DP.AU.v.lots[0].n > 1, null, { timeout: 60000 });
-  } }],
   // before and now: the old site's folder, and this one
   ['old_home', 'ROO', 'home', null, { vh: 440, old: 1 }],
   ['old_menu', 'ROO', 'standings', null, { vh: 440, old: 1, act: (p) => p.tap('#menubtn') }],
@@ -82,7 +78,7 @@ function rings(list) {
   const browser = await chromium.launch(), photos = {}, pages = {};
   const miss = (s) => { console.log('  ! ' + s); if (!DRAFT) process.exitCode = 1; };
   const open = async (team, w, root) => {
-    const ctx = await browser.newContext({ viewport: { width: w || W, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block', timezoneId: 'America/New_York' });
+    const ctx = await browser.newContext({ viewport: { width: w || W, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, serviceWorkers: 'block', timezoneId: 'America/New_York' });
     // somebody who has used the site before: no welcome, no news of an update
     if (team) await ctx.addInitScript((t) => { try { if (localStorage.getItem('dp_team')) return; const o = { team: t, newsTop: '*', tourSeen: 1, newlook: { at: Date.now(), ok: 1 }, visitAt: Date.now() - 864e5 }; Object.keys(o).forEach((k) => localStorage.setItem('dp_' + k, JSON.stringify(o[k]))); } catch (e) {} }, team);
     await ctx.route(/^https?:/, (r) => r.abort());
@@ -120,6 +116,7 @@ function rings(list) {
     const key = [team, o.chat || W, o.old ? 'old' : ''].join(), p = pages[key] = pages[key] || await open(team, o.chat, o.old && OLD);
     await p.setViewportSize({ width: o.chat || W, height: o.vh || 844 });
     if (team) { const r = typeof route === 'function' ? await route(p) : route, stuck = await kit.go(p, r, 20000); if (stuck) console.log('  ! ' + name + ': ' + stuck); }
+    if (o.wait) await p.waitForSelector(o.wait, { timeout: 60000 }).catch(() => {});   // (a search that takes a while)
     if (o.act) { await o.act(p); await kit.settle(p, 5000); }
     await p.waitForTimeout(700); await p.evaluate(() => { const t = document.querySelector('#toast'); if (t) t.style.display = 'none'; });
     let c = { x: 0, y: o.top || 0, width: W, height: o.h || o.vh }, full = '';
