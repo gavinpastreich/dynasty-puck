@@ -2138,7 +2138,7 @@ tools/value_why.js), never in the browser.
 - **The split.** The later night's league is held still (replacement level, category weights, market, prospect fits) and the
   player's own numbers are put back to the earlier night's one group at a time (`E.revalue`). Shapley value: each group's
   effect averaged over every order of putting them back, so the parts add up and no order had to be picked. What is left of
-  the change shown is "the rest of the league". Groups: **production** (projected numbers per game), **games** (projected
+  the change shown is "other players getting better" (or worse; "the rest of the league" until 2026-12-24). Groups: **production** (projected numbers per game), **games** (projected
   games, with injuries and availability; his games and his team's so far go back together, `_tg`, or every regular looks as if he had
   missed games then, which said "better prospect numbers" about McDavid until December 24), **contract** (owned or not, type, salary, years), **record** (what the prospect
   model reads: this season's lines in every league, career NHL games, draft, birth date), **calendar** (this season counts
