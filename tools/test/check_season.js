@@ -699,7 +699,7 @@ TX.adds.forEach((a) => {
 if (V) {
   const id0 = Object.keys(V.p)[0], last = V.dates.length - 1;
   ok(Object.keys(V.p).every((id) => { const v = V.p[id].v[last], x = DP.valueNow(id), p = E.byId[id]; return v === null ? x === null : Math.abs(x - v) < 0.0051 && (!p || Math.abs(p.DV - v) > 0.0051 || x === p.DV); }), 'valueNow: the value every other page shows, not the file\'s two decimals');
-  ok(DP.valueAt(id0, '2000-01-01') === V.p[id0].v[0] && DP.valueAt(id0, '2999-01-01') === DP.valueNow(id0) && DP.valueAt(id0, V.dates[2]) === V.p[id0].v[2], 'valueAt: first night on or after a date');
+  ok(DP.valueAt(id0, '2000-01-01') === (V.half ? null : V.p[id0].v[0]) && DP.valueAt(id0, '2999-01-01') === DP.valueNow(id0) && DP.valueAt(id0, V.dates[2]) === V.p[id0].v[2], 'valueAt: first night on or after a date, nothing before the nights a re-score got done');
   // the player card's trend row and the Trade Machine's: the same value and change (4.345, kept as 4.35, read 4.4 there and 4.3 beside it)
   const qa = (b) => ({ querySelectorAll: () => [b], querySelector: () => b }), off = [], plain = (h) => h.replace(/<[^>]*>/g, ' ');
   Object.keys(V.p).filter((id) => E.byId[id] && V.p[id].v[last] !== null).forEach((id) => {
@@ -1016,7 +1016,7 @@ if (DP.values) {
 // ---- Model Scorecard: every finished matchup with a recorded call, scored against the real result
 if (DP.values && DP.values.calls) {
   const M = DP.modelCalls(), S = DP.modelScore(M), C = DP.values.calls;
-  const withCall = HW.filter((w) => w.games && w.games.length && C[w.n]);
+  const withCall = HW.filter((w) => w.games && w.games.length && ((DP.values.asCalled || {})[w.n] || C[w.n]));
   ok(M.length === E.sum(withCall.map((w) => w.games.length)), `scorecard: every matchup of the ${withCall.length} called weeks is scored (${M.length})`);
   Object.keys(C).forEach((n) => {
     const c = C[n], w = E.weeks[n - 1], lt = E.lockTime(n - 1);

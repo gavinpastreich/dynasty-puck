@@ -84,11 +84,12 @@
     out.push(item({ kind: 'page', key: 'page:sheets', route: 'data', icon: ui.icon('data'), label: 'Your own Google Sheet', sub: 'in ' + DP.viewName('data'), run: function () { DP.go('data', null, { at: 'sheets' }); } }, 'Your own Google Sheet', 'google sheets spreadsheet excel csv formulas importdata import export download data my numbers cap sheet contracts sheet standings sheet rosters sheet'));
     if (DP.leagueYear) out.push(item({ kind: 'page', key: 'page:year', route: 'tour', icon: ui.icon('calendar'), label: 'The league\'s year', sub: 'on Start Here', run: function () { DP.go('tour', null, { at: 'league-year' }); } }, 'The league\'s year', 'league calendar key dates important dates when is the draft auction date playoffs start season end contract calls due date rookie draft day'));
     if (DP.newTeamCard) out.push(item({ kind: 'page', key: 'page:newteam', route: 'team', icon: ui.icon('team'), label: 'New to this team?', sub: 'on the Team Hub', run: function () { DP.go('team', null, { at: 'tj-new' }); } }, 'New to this team', 'new owner manager take over takeover took over inherited first steps overview'));
-    // cards that answer a question of their own: [the page, its address there, name, where, other words for it]
-    [[DP.makeRoom, 'cap', { view: 'room' }, 'Make room', 'on Contracts & Cap', 'cap room free up cap space over the cap clear salary who to drop trade away get under the cap'],
+    // cards that answer a question of their own: [there?, the page, its address there, name, where, other words for it]
+    DP.CARDS = [[DP.makeRoom, 'cap', { view: 'room' }, 'Make room', 'on Contracts & Cap', 'cap room free up cap space over the cap clear salary who to drop trade away get under the cap'],
       [DP.callUp, 'prospects', { at: 'callup' }, 'Call him up or keep him down?', 'under Prospects', 'call up callup send down promote prospect minors mnr graduate graduation start my prospect games left limit'],
-      [DP.yourPicks, 'draft', { at: 'dc-mine' }, 'Your picks', 'in the Draft Center', 'my picks own picks my draft picks when do i pick draft position slot spot number who will be there next draft']].forEach(function (c) {
-      if (c[0]) out.push(item({ kind: 'page', key: 'page:' + c[1] + ':' + (c[2].at || c[2].view), route: c[1], icon: ui.icon(c[1]), label: c[3], sub: c[4], run: function () { DP.go(c[1], null, c[2]); } }, c[3], c[5]));
+      [DP.yourPicks, 'draft', { at: 'dc-mine' }, 'Your picks', 'in the Draft Center', 'my picks own picks my draft picks when do i pick draft position slot spot number who will be there next draft']].filter(function (c) { return c[0]; });
+    DP.CARDS.forEach(function (c) {
+      out.push(item({ kind: 'page', key: 'page:' + c[1] + ':' + (c[2].at || c[2].view), route: c[1], icon: ui.icon(c[1]), label: c[3], sub: c[4], run: function () { DP.go(c[1], null, c[2]); } }, c[3], c[5]));
     });
     // parts of a page that used to be a page of their own: found by name, and opened at their place (DP.MOVED)
     Object.keys(S).forEach(function (r) { if (!DP.pages[r]) out.push(item({ kind: 'page', key: 'page:' + r, route: r, icon: ui.icon(r), label: S[r], sub: 'in ' + (name[DP.routeNow(r)] || ''), was: old[r] ? [[norm(old[r])]] : null }, S[r], (old[r] || '') + words(r))); });
@@ -179,6 +180,11 @@
       if (a && b && a !== b) { put('rivals', U.teamName(a) + ' and ' + U.teamName(b), 'all their meetings, and how they compare', 'rivals', { a: a, b: b }); put('matchup', 'If ' + U.teamName(a) + ' played ' + U.teamName(b), 'Weekly Matchup', 'matchup', { a: a, b: b }); return out; }
       var A = DP.jumpPeople(m[1]), B = DP.jumpPeople(m[2]);
       A.forEach(function (x) { B.forEach(function (y) { if (x !== y && out.length < 3) put('compare', 'Compare ' + x.n + ' and ' + y.n, 'side by side', 'compare', { ids: x.id + ',' + y.id }); }); });
+      return out;
+    }
+    // "bethesda rivalry", "rivalry with bullies", "my record against bethesda": yours with them (nobody picked: that team's page, with whoever it meets next)
+    if ((m = /^\s*(?:my\s+)?(?:rivalr(?:y|ies)|rivals?|(?:record|history|head[ -]to[ -]head|h2h)\s+(?=with|against|vs))\s*(?:with|against|vs\.?)?\s+(\S.*)$/i.exec(text) || /^\s*(\S.*?)(?:'s)?\s+(?:rivalr(?:y|ies)|rivals?|h2h|head[ -]to[ -]head)$/i.exec(text)) && (w = DP.jumpTeam(m[1]))) {
+      if (me && w !== me) put('rivals', U.teamName(me) + ' and ' + U.teamName(w), 'all their meetings, and how they compare', 'rivals', { a: me, b: w }); else put('rivals', U.poss(U.teamName(w)) + ' rivalries', 'side by side with any other team', 'rivals', { a: w });
       return out;
     }
     if (!(m = /^\s*(?:(?:should|would|do|did|can)\s+(?:i|you|we)\s+)?(?:(?:trade|swap|give(?:\s+up)?|send|offer|deal|get)\s+)?(\S.*?)\s+for\s+(\S.*)$/i.exec(text))) return out;

@@ -4,7 +4,7 @@
 
 | When | What to do |
 | --- | --- |
-| Before a lineup lock, if you like | Open **Commissioner Checks** (menu → About → Commissioner). **This week** lists what needs you or a manager, most urgent first, with a **Copy** button for the message. |
+| Before a lineup lock, if you like | Open **Commissioner Checks** (menu → Rules & help → Commissioner). **This week** lists what needs you or a manager, most urgent first, with a **Copy** button for the message. |
 | GitHub emails you that a run failed | [A run failed](#a-run-failed) |
 | Every page has a yellow note with an old Fantrax date | [Fantrax API key](#fantrax-api-key) |
 | A league rule or a color changes | [Changing league settings](#changing-league-settings) |
@@ -151,7 +151,7 @@ the auction room are. Not for copying the league to another fantasy service or f
 
 ## Emails and phone alerts
 
-Both are on; nothing to set up. Managers choose theirs on the **Alerts** page:
+Both are on; nothing to set up. Managers choose theirs under **Settings & Alerts**, **Alerts**:
 
 - **Phone**: each team has its own topic in the free ntfy app: a reminder before each lock, a last call if the lineup still has a
   problem, a morning note when something happens to the team, and the day before the trade deadline. A second topic, the same name with
@@ -211,7 +211,7 @@ always win), or the last part of the story's new address as `"resultsStory"`.
 set up that summer's auction any more (it checks, and refuses). The whole summer in order: [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
 
 **After that summer's rookie draft too.** Once the site is on 2027-28, the 2027 picks count as used: Draft Picks and the trade pages no longer
-have them, no team's value includes them, and a trade link with one leaves it out. Only the board on the Draft Center's **Draft day** tab still works for a
+have them, no team's value includes them, and a trade link with one leaves it out. Only the board under Draft Center, **Draft day**, still works for a
 draft held after the move, with the order set by hand (the site no longer has last season's finish).
 
 **Nothing breaks if you stop halfway.** After every change the refresh first looks whether everything for the new season is there. If not, the run fails
@@ -238,7 +238,7 @@ The easiest way: give Claude this list and the files. By hand:
    - Fantrax's exports of skaters and goalies: last season's official stats and the new projections (the old file names, or
      numbered for their season: `...Skaters_Official2627.csv`, `...Skaters_Projected2728.csv`);
    - the schedule, copied from Fantrax as text: `h2h_schedule_fantrax.txt`;
-   - the summer's rookie draft, in a folder `league/` inside it: the file from the Draft Center's **Draft day** tab, **Results** → **CSV**, as it downloads
+   - the summer's rookie draft, in a folder `league/` inside it: the file from Draft Center, **Draft day**, **Results** → **CSV**, as it downloads
      (`league/dynasty-puck-draft-2027.csv`), or `league/draft_2027_rookie.xlsx`, laid out like 2026's (tab `2027 Rookie Draft`).
 
    Nothing is copied from last season's folder, and nothing in it is moved or deleted: older trades and drafts are read from there. Make the folder

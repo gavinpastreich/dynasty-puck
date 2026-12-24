@@ -40,7 +40,7 @@ async function walk(browser, wide) {
     await pg.goto(URL0 + LINK, { timeout: 60000 }); await pg.waitForSelector('#aur-pf', { timeout: 60000 }); await wait(1200);
     need(await pg.locator('#aur-pf').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 200; }), 'the link opens with the practice room in sight');
     if (!wide) { fs.writeFileSync(path.join(OUT, 'qr.svg'), await st((u) => DP.qr(u), 'https://gavinpastreich.github.io/dynasty-puck/staging/' + LINK)); }
-    await shot('#aur-pr0', 'start');
+    await shot('#aur-pr0', 'start', 0, await pg.locator('#aur-pr0 label').filter({ hasText: 'Play as' }).first().evaluate((e) => e.getBoundingClientRect().top - document.querySelector('#aur-pr0').getBoundingClientRect().top - 12));   // (from "Play as" on)
     await tap('Start a practice auction'); await until(() => DP.AU.v && DP.AU.v.status === 'live' && /auction-room/.test(location.hash)); step('the practice auction is open');
     // (the rules as the real room sets them up from HQ, and the practice room's own clocks)
     if (!wide) fs.writeFileSync(path.join(OUT, 'facts.json'), JSON.stringify(await st(() => Object.assign({ practice: [DP.AU.v.settings.openSecs, DP.AU.v.settings.extSecs] }, DP.AU.hqSetup({ noPool: 1 }).settings, {
@@ -48,13 +48,15 @@ async function walk(browser, wide) {
       rfa21: ((L) => { const x = L.find((c) => /Edvinsson/.test(c.n)) || L[0]; return { n: x.n, salary: x.sal / 100, opts: x.opts, names: L.map((c) => c.n) }; })(DP.AU.hqSetup().calls.filter((c) => c.kind === 'rfa')) }))));
     // ---- 2  one of your own free agents, with a max
     const me = await st(() => DP.AU.me().t), P = await st((t) => { const L = Object.values(DP.AU.pool).filter((p) => p.htd === t).sort((a, b) => b.v - a.v), g = L.filter((p) => p.v >= 150 && p.v <= 280)[0] || L[0]; return { id: g.id, n: g.n, v: g.v }; }, me);
-    const find = P.n.split(' ').pop(), max = (Math.ceil(P.v / 50) * 0.5 + 1).toFixed(1);
+    const max = (Math.ceil(P.v / 50) * 0.5 + 1).toFixed(1);
     if (!wide) await bar('Nominate');
-    await pg.locator('input:visible[placeholder="Name, team or position"]').fill(find); await wait(500);
+    await tap('Yours', pg.locator('#aur-nomb')); need(await pg.locator('#aur-nom button:visible', { hasText: /^\s*Nominate\s*$/ }).count() > 0, 'Yours lists players');
+    need(!(await pg.locator('#aur-nom').innerText()).split('\n').some((l) => /^\W*\S.* would pay 10% less/.test(l)), 'Yours: nobody with another team\'s discount');
     const row = pg.locator('#aur-nom').locator('li, div').filter({ hasText: P.n }).filter({ has: pg.locator('button') }).last();
     need(/Hometown discount: you'd pay 10% less/.test(await row.innerText()), 'the green line by your own player: ' + (await row.innerText()));
     await tap('Nominate', row); await box().getByLabel('Your max').fill(max); await wait(300);
     const say = await box().innerText(); need(/you pay \$/.test(say) && /cap space left after it/.test(say) && /\d yrs? through/.test(say), 'the box says years, price and cap left: ' + say);
+    const top = await st(() => { const e = [...document.querySelectorAll('main *')].filter((x) => x.offsetHeight && /^Can bid up to \$[\d.]+M$/.test(x.innerText.trim())).pop(); return +/\$([\d.]+)M/.exec(e.innerText)[1]; }), can = +/You can bid up to \$([\d.]+)M/.exec(say)[1]; need(can > top, 'he can be bid higher than the line at the top: $' + can + 'M, there $' + top + 'M');
     await shot(pg.locator('#modal-bg > *').last(), 'nominate'); await clearSticky();
     await tap('Put him up'); await until((id) => DP.AU.v.lots.some((l) => l.pid === id), P.id); step(P.n + ' is up, max $' + max + 'M (HQ estimate $' + P.v / 100 + 'M)');
     // ---- 3  the max answers by itself
@@ -63,7 +65,7 @@ async function walk(browser, wide) {
     const card = pg.locator('.aur-lot:visible').filter({ hasText: P.n }).first(); need(/You lead/.test(await card.innerText()) && /Your max: \$/.test(await card.innerText()), 'you lead, and the card shows your max'); step('outbid and answered: ' + (await card.innerText()).replace(/\s+/g, ' ').slice(0, 120));
     // ---- 4  more than the cap allows
     const other = pg.locator('.aur-lot:visible').filter({ hasNotText: P.n }).first();
-    if (wide) { await other.locator('input[placeholder="bid $M"]').fill('60'); await wait(400); need(/The most you can bid on him is \$/.test(await other.innerText()), 'the refusal under the box'); await other.locator('input[placeholder="bid $M"]').fill(''); }
+    if (wide) { await other.locator('input[placeholder="bid $M"]').fill('60'); await wait(400); need(/The most you can bid on him is \$/.test(await other.innerText()), 'the refusal under the box'); const w0 = await other.innerText(); await tap(/^\s*Bid\s*$/, other); await wait(700); need(!(await st(() => DP.AU.v.lots.some((l) => l.bid >= 6000 || l.my >= 6000))), 'Bid refuses the $60M'); await other.locator('input[placeholder="bid $M"]').fill(''); }
     else {
       await tap('Max or other bid', other); await box().locator('input').first().fill('60'); await wait(400);
       need(/The most you can bid on him is \$/.test(await box().innerText()) && await box().locator('button', { hasText: 'Bid $60.0M now' }).isDisabled(), 'the room says no: ' + await box().innerText());
@@ -74,6 +76,8 @@ async function walk(browser, wide) {
       await st(() => { document.activeElement.blur(); scrollTo(0, 0); [...document.querySelectorAll('main .card, main details, main div')].filter((e) => /^\s*(Hear it when you|Things to try)/.test(e.innerText || '') && e.offsetHeight && e.offsetHeight < 200).forEach((e) => { e.style.display = 'none'; }); }); await wait(400);
       const y = (await pg.locator('main').getByText('Can bid up to').locator('visible=true').first().boundingBox()).y - 9; await pg.screenshot({ path: path.join(OUT, 'room.png'), clip: { x: 0, y: y, width: 390, height: 844 - y } }); console.log('       shot room 390x' + Math.round(844 - y));
     }
+    // ---- called away: the page closed for ten seconds, then Go on
+    if (!wide) { const at = pg.url(); await pg.goto('about:blank'); await wait(10000); await pg.goto(at); await until(() => DP.AU && DP.AU.v && !!DP.AU.v.paused, null, 60000); need(/Paused while you were away/.test(await pg.locator('main').innerText()), 'it says it waited'); await tap('Go on'); await until(() => !DP.AU.v.paused); step('closed for ten seconds, then Go on'); }
     // ---- 5  the commissioner: pause
     await page('Commissioner'); await until(() => /auction-admin/.test(location.hash)); await tap('Pause'); await tap('Pause', box()); await until(() => !!DP.AU.v.paused); step('paused');
     if (!wide) {   // (the bar that stays at the top, the row of buttons and the first card, as they stand)
@@ -88,12 +92,21 @@ async function walk(browser, wide) {
     if (wide) need(await pg.locator('h2:visible').filter({ hasText: /^Players up/ }).isVisible(), 'Players up on a laptop'); await part('Players up'); const was = await st((id) => DP.AU.v.lots.find((l) => l.pid === id).bid, P.id), mine = pg.locator('#aur-cl li').filter({ hasText: P.n }).first();
     await shot(mine, 'undo', 0, 0, 8); await clearSticky();
     await tap('Undo last bid', mine); await tap('Undo it', box()); await until((a) => DP.AU.v.lots.find((l) => l.pid === a[0]).bid < a[1], [P.id, was]); step('a bid taken back');
+    // (it stays on record: the number of bids on his card)
+    await page('Room'); await until(() => /auction-room/.test(location.hash)); const c2 = pg.locator('.aur-lot:visible').filter({ hasText: P.n }).first(); await tap(/^\s*\d+ bids?\s*$/, c2); await wait(400); need(/\(undone\)/.test(await box().innerText()), 'the history on his card has the undone bid: ' + (await box().innerText()).slice(0, 400)); step('his bids: ' + (await box().innerText()).replace(/\s+/g, ' ').slice(0, 160)); await pg.keyboard.press('Escape'); await wait(300); await page('Commissioner'); await until(() => /auction-admin/.test(location.hash));
     // ---- 8  a sale by hand, then corrected
     await part('Enter a sale'); const S = await st((t) => { const v = DP.AU.v, up = v.lots.map((l) => l.pid), p = Object.values(DP.AU.pool).filter((x) => x.htd && x.htd !== t && up.indexOf(x.id) < 0 && x.v >= 200).sort((a, b) => a.v - b.v)[0], T = v.teams.filter((x) => x.t !== t && x.t !== p.htd); return { n: p.n, htd: v.teams.find((x) => x.t === p.htd).name, to: T[0].name }; }, me), f = pg.locator('#aur-assign');
     await pg.getByPlaceholder('Find a player in the pool').fill(S.n.split(' ').pop()); await wait(600); const opt = await f.locator('select[name=pid] option').evaluateAll((L, n) => L.filter((o) => o.text.indexOf(n) === 0).map((o) => o.value)[0], S.n); await f.locator('select[name=pid]').selectOption(opt);
     await f.locator('select[name=team]').selectOption({ label: S.to }); await f.getByLabel('Price or opening bid').fill('4.0');
     await tap('Enter the sale'); await until(() => DP.AU.v.done.length > 0); step(S.n + ' sold to ' + S.to + ' by hand');
     await part('Sales'); const sold = pg.locator('#aur-cd li').filter({ hasText: S.n }).first(); await tap('Correct the sale', sold); await box().locator('select').first().selectOption({ label: S.htd }); await tap('Save', box()); await until((n) => /\$/.test(document.querySelector('#aur-cd').innerText) && document.querySelector('#aur-cd').innerText.indexOf(n) >= 0, S.htd); step('corrected: he went to ' + S.htd);
+    // ---- 8b  a trade between two teams, with both caps before and after
+    await part('Teams'); await pg.locator('#aur-trd > summary').click(); await wait(400); need(await pg.locator('#aur-trf').isVisible(), 'the form for a trade');
+    const X = await st((t) => { const A = DPA, S = DP.AU.state(); return DP.AU.v.teams.filter((x) => x.t !== t && x.money > 1500 && x.spotsLeft > 2).map((x) => ({ t: x.t, p: (A.tradable(S, x.t).filter((y) => y.sp && y.a > 100 && !A.call(S, y.p)).sort((a, b) => a.a - b.a)[0] || {}).p })).filter((x) => x.p).slice(0, 2); }, me); need(X.length === 2, 'two teams that can trade');
+    for (const i of [0, 1]) await pg.locator('#aur-trf [data-tr="t"][data-i="' + i + '"]').selectOption(X[i].t);
+    for (const i of [0, 1]) await pg.locator('#aur-trf [data-tr="p"][data-i="' + i + '"]').selectOption(X[i].p);
+    await wait(300); const both = (await pg.locator('#aur-trp').innerText()).replace(/\s+/g, ' '); need((both.match(/\$[\d.]+M → \$[\d.]+M/g) || []).length >= 2, 'both teams\' cap space before and after: ' + both);
+    await tap('Enter the trade'); await until(() => DPA.tradesOn(DP.AU.state()).length === 1); step('a trade entered: ' + both.slice(0, 200));
     // ---- 9  finish
     await tap('Last players'); await tap('Call the last players'); await until(() => !!DP.AU.v.last); await tap('Resume'); await tap('Resume', box()); await until(() => !DP.AU.v.paused); const nUp = await st(() => DP.AU.v.lots.length), tr = Date.now(); step('last players, clocks on again, ' + nUp + ' up');
     await until(() => DP.AU.v.status === 'done', null, 6e5); step('over by itself after ' + Math.round((Date.now() - tr) / 1000) + ' s');
@@ -103,7 +116,7 @@ async function walk(browser, wide) {
     if (!wide) await st(() => scrollTo(0, 0));
     await tap('How it went'); await until(() => /auction-recap/.test(location.hash)); await tap('Every bid'); await until(() => /auction-log/.test(location.hash) && document.querySelectorAll('#aur-lt li').length > 10); await tap('Who won whom'); await until(() => /auction-results/.test(location.hash)); await wait(600); step('How it went, Every bid, Who won whom');
     const inView = (re) => until((r) => [...document.querySelectorAll('#aur-rs h2, .aur-noprint h2, h2')].some((h) => { const b = h.getBoundingClientRect(); return new RegExp(r).test(h.textContent) && b.height && b.top > 0 && b.top < innerHeight; }), re);
-    await tap('Enter on Fantrax'); await inView('^Enter on Fantrax'); await st(() => scrollTo(0, 0)); await tap('Downloads and the sheet copy'); await inView('^Downloads'); step('the two buttons go to the Fantrax list and the downloads');
+    await tap('Enter on Fantrax'); await inView('^Enter on Fantrax'); const eText = await pg.locator('#aur-ent').innerText(); need(/\d+ bought here and \d+ kept in a contract call/.test(eText) && /Then the trades/.test(eText), 'the list counts bought and kept players apart, and has the trade: ' + eText.slice(0, 700)); await st(() => scrollTo(0, 0)); await tap('Downloads and the sheet copy'); await inView('^Downloads'); step('the two buttons go to the Fantrax list and the downloads');
     const [dl] = await Promise.all([pg.waitForEvent('download'), tap('Results CSV')]), csv = fs.readFileSync(await dl.path(), 'utf8'); need(csv.split('\n').length > 5 && /Winning bid/.test(csv), 'the results file has the sales'); step('results file: ' + dl.suggestedFilename() + ', ' + (csv.trim().split('\n').length - 1) + ' sales');
     // ---- 11  once more, with contract calls
     await pg.goto(URL0 + LINK); await pg.waitForSelector('#aur-pcalls'); await wait(800); await pg.locator('label', { hasText: 'Make my contract calls first' }).click(); need(await pg.locator('#aur-pcalls').isChecked(), 'the box is ticked'); await tap('Start a new practice auction'); await tap('Start over', box());

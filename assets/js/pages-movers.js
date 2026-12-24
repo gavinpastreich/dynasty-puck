@@ -37,6 +37,10 @@
     }
     return OFF.is && (id === undefined || off(id)) ? '<p class="small muted v-off">Saved with the live site\'s formulas; this preview counts shutouts differently.</p>' : '';
   };
+  // the formulas changed and the nightly ran out of time re-scoring the nights before (tools/value_history.js): they are missing for now
+  DP.valuesHalf = function () {
+    var V = DP.values; return V && V.half ? '<div class="callout info small v-half">The formulas behind the values changed. The nights before ' + esc(day(V.dates[0])) + ' are being worked out again and come back with the next updates.</div>' : '';
+  };
   // ---- why a value moved (V.p[id].y from tools/value_why.js): per window [production, games, contract, record, calendar in
   // hundredths, then the numbers behind the first, second and fourth, and his old NHL team]. docs/BUILD_NOTES.md "Why a value moved"
   var MORE = { p: 'points', g: 'goals', a: 'assists', s: 'shots', h: 'hits', b: 'blocks', i: 'penalty minutes', t: 'takeaways', w: 'wins', o: 'shutouts' }, RATE = { c: 'Corsi', v: 'save percentage' };
@@ -227,7 +231,7 @@
   // fromAfter: start from the first night on or after `from` (a week's Monday: the nightly runs before that day's games, after
   // the week before is booked) instead of the last night on or before it (Sunday's run comes before that week is booked)
   DP.oddsBetween = function (from, to, fromAfter) {
-    var V = DP.values; if (!V || !V.odds) return null;
+    var V = DP.values; if (!V || !V.odds || (V.half && from < V.dates[0])) return null;
     var at = function (d, after) { var k = -1; V.dates.forEach(function (x, i) { if (after ? (k < 0 && x >= d) : x <= d) k = i; }); return k; };
     var i0 = at(from, !!fromAfter), i1 = at(to, true); if (i0 < 0) { if (fromAfter) return null; i0 = 0; } if (i1 < 0) i1 = V.dates.length - 1;
     if (i1 <= i0) return null;
@@ -323,7 +327,7 @@
         var from = V.dates[V.ref[j]], to = V.dates[V.dates.length - 1];
         var who = q.who === 'fa' || (q.who === 'mine' && me) ? q.who : '';
         var rows = Object.keys(V.p).map(function (id) { return DP.moverRow(id, j); }).filter(function (r) { return r && r.p && (!who || (who === 'fa' ? !r.own1 : r.own1 === me)); });
-        var hh = (V.stale ? '<div class="callout warn">The valuation changed since this history was scored; older nights may not compare exactly until it is re-scored.</div>' : '') + DP.valuesOff();
+        var hh = (V.stale ? '<div class="callout warn">The valuation changed since this history was scored; older nights may not compare exactly until it is re-scored.</div>' : '') + DP.valuesHalf() + DP.valuesOff();
         // projection updates in the data build inside this window: their one-night step is booked to the model
         (V.breaks || []).filter(function (b) { return b.date > from && b.date <= to; }).forEach(function (b) {
           hh += '<p class="small muted">' + esc(day(b.date)) + ': ' + esc(b.note) + '. The values that night moved because of the model, so that step is left out of the changes here (the night\'s game results go with it).</p>';

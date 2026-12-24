@@ -729,6 +729,7 @@
     render: function (el, hsh) {
       var one = hsh.q.trade || '';   // #/history?trade=…: a trade opened from the feed, on top
       var E = DP.E, T = (DP.league && DP.league.trades) || [], LS = DP.lenses(), me = DP.state.team, ft = hsh.q.team || '';
+      var SE = T.map(function (tr) { return tr.season; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort().reverse(), fs = SE.indexOf(hsh.q.season) >= 0 ? hsh.q.season : '', big = hsh.q.sort === 'big';
       var h = '<div class="page-head"><h1>' + DP.pageHead('history') + '</h1><p class="sub">Every trade in the Fantrax log (' + T.length + ' trades), judged with <b>today\'s</b> projections. Teams go by today\'s names: ' + Object.keys(DP.league.aliases).filter(function (k) { return DP.league.aliases[k] !== k; }).map(function (k) { return esc(k) + ' is now ' + esc(U.teamName(DP.league.aliases[k])); }).join(', ') + '.</p></div>';
       // scoreboard
       var score = {}; E.teams.forEach(function (t) { score[t] = { t: t, n: 0, m: 0, l: 0 }; });
@@ -756,8 +757,9 @@
       // on a phone the newest trade comes first: the scoreboard is one line that opens
       var fold = DP.C.phone(), lead = Object.keys(score).map(function (t) { return score[t]; }).sort(function (a, b) { return b.m - a.m; })[0];
       h += (fold ? '<details class="card fold th-sb"><summary><h2>Trade scoreboard' + (lead ? ' <span class="small muted">' + 'led by ' + esc(U.teamName(lead.t)) + ' (' + U.sgn(lead.m, 1) + ')</span>' : '') + '</h2></summary>' : '<div class="card"><h2>Trade scoreboard</h2>') + '<div class="hint">Net value gained across all trades (value received minus value given), using today\'s projections. A ' + DP.yr(0) + ' pick is valued as the player drafted with it (an average pick in that round if nobody was).</div><div id="h-score"></div>' + (fold ? '</details>' : '</div>');
-      h += '<div class="u-mt controls"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label></div>' +
-        '<p class="small muted">The letter is what a side got minus what it gave, at today\'s values, as a share of the deal\'s size: A = 40% or more ahead, B = 15% or more, C = about even, D = 15% or more behind, F = 40% or more. A deal worth less than 2 a side counts as 2.</p><div id="h-list"></div>';
+      h += '<div class="u-mt controls"><label>Team <select id="h-team"><option value="">All teams</option>' + U.teamOptions(ft) + '</select></label>' + (SE.length > 1 ? '<label>Season <select id="h-season"><option value="">All seasons</option>' + SE.map(function (x) { return '<option' + (x === fs ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' : '') +
+        ui.choice('h-sort', 'Order', [['', 'Newest first'], ['big', 'Biggest first']], big ? 'big' : '') + '</div>' +
+        '<p class="small muted">' + (big ? 'Biggest = the most value moved: everything all sides got, at today\'s values. ' : '') + 'The letter is what a side got minus what it gave, at today\'s values, as a share of the deal\'s size: A = 40% or more ahead, B = 15% or more, C = about even, D = 15% or more behind, F = 40% or more. A deal worth less than 2 a side counts as 2.</p><div id="h-list"></div>';
       el.innerHTML = h;
       ui.table(U.qs('#h-score', el), {
         rows: Object.keys(score).map(function (t) { return score[t]; }), sort: 'm',
@@ -772,11 +774,12 @@
         ts.forEach(function (t) { var net = c.sides[t].m - c.sides[t].gm, r = net / size; out[t] = { net: net, r: r, l: r >= 0.4 ? 'A' : r >= 0.15 ? 'B' : r > -0.15 ? 'C' : r > -0.4 ? 'D' : 'F' }; });
         return out;
       };
-      var list = cards.filter(function (c) { return !ft || c.tr.teams.indexOf(ft) >= 0; });
+      var list = cards.filter(function (c) { return (!ft || c.tr.teams.indexOf(ft) >= 0) && (!fs || c.tr.season === fs); }), moved = function (c) { return E.sum(Object.keys(c.sides).map(function (t) { return c.sides[t].m; })); };
+      if (big) list.sort(function (a, b) { return moved(b) - moved(a); });
       var card = function (c) {
         var tr = c.tr, ts = Object.keys(c.sides);
         var best = ts.slice().sort(function (a, b) { return c.sides[b].m - c.sides[a].m; })[0], grade = DP.tradeGrades ? DP.tradeGrades(c) : {};
-        return '<div class="u-mb card"><h3>' + esc(U.moveDate(tr)) + ', ' + esc(U.moveDay(tr).slice(0, 4)) + ' <span class="faint small">' + esc(tr.season) + (tr.obj ? ' · ' + tr.obj + ' objection' + (tr.obj > 1 ? 's' : '') : '') + '</span></h3><div class="grid" style="grid-template-columns:repeat(' + ts.length + ',minmax(0,1fr))">' +
+        return '<div class="u-mb card"><h3>' + esc(U.moveDate(tr)) + ', ' + esc(U.moveDay(tr).slice(0, 4)) + ' <span class="faint small">' + esc(tr.season) + (tr.obj ? ' · ' + tr.obj + ' objection' + (tr.obj > 1 ? 's' : '') : '') + (big ? ' · <span class="nw">value moved <b class="num">' + U.fmt(moved(c), 1) + '</b></span>' : '') + '</span></h3><div class="grid" style="grid-template-columns:repeat(' + ts.length + ',minmax(0,1fr))">' +
           ts.map(function (t) {
             var s = c.sides[t], net = +U.fmt(s.m, 1) - +U.fmt(s.gm, 1);   // (of the two numbers as shown: 2.6 - 21.1 read -18.4)
             return '<div class="tradecol"><h3 class="small">' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + ' received ' + (grade[t] ? '<span title="Net ' + U.sgn(net, 1) + ' in dynasty value today (model lens), ' + U.sgn(grade[t].r * 100, 0) + '% of the deal\'s size">' + DP.gradeChip(grade[t].l) + '</span> ' : '') + (t === best && ts.length === 2 && grade[t].l !== 'C' ? '<span class="badge good">wins today</span>' : '') + '</h3>' +
@@ -795,15 +798,17 @@
       var top = one && cards.filter(function (c) { return DP.tradeKey(c.tr) === one; })[0];
       if (top) list = list.filter(function (c) { return c !== top; });
       if (one) U.qs('.page-head', el).insertAdjacentHTML('afterend', top ? '<div id="h-one">' + card(top) + '</div><h2 class="u-mt">All trades</h2>' : '<div class="callout warn">That trade isn\'t in the log any more. All the others are below.</div>');
-      U.qs('#h-list', el).innerHTML = list.map(card).join('') || '<p class="muted">No ' + (top ? 'other ' : '') + 'trades for this team.</p>';
+      U.qs('#h-list', el).innerHTML = list.map(card).join('') || '<p class="muted">No ' + (top ? 'other ' : '') + 'trades' + (ft ? ' for this team' : '') + (fs ? ' in ' + esc(fs) : '') + '.</p>';
       // the newest six (three on a phone); the rest one click away (the list ran 20 screens on a phone)
       if (list.length > (DP.C.phone() ? 3 : 6)) {
         var hl = U.qs('#h-list', el); hl.classList.add('clip');
         var nOld = list.length - (DP.C.phone() ? 3 : 6);   // a phone shows the newest three
-        hl.insertAdjacentHTML('afterend', '<p><button type="button" class="btn" id="h-more">Show ' + nOld + ' older trade' + (nOld === 1 ? '' : 's') + '</button></p>');
+        hl.insertAdjacentHTML('afterend', '<p><button type="button" class="btn" id="h-more">Show ' + nOld + (big ? ' smaller' : ' older') + ' trade' + (nOld === 1 ? '' : 's') + '</button></p>');
         U.qs('#h-more', el).addEventListener('click', function () { hl.classList.remove('clip'); this.parentNode.remove(); });
       }
-      U.qs('#h-team', el).addEventListener('change', function (e) { DP.go('history', null, { team: e.target.value }); });
+      // (a trade opened from the feed stays on top while the list under it is narrowed)
+      var pick = function (k) { return function (e) { var o = { trade: one || undefined, team: ft || undefined, season: fs || undefined, sort: big ? 'big' : undefined }; o[k] = e.target.value || undefined; DP.go('history', null, o); }; };
+      U.qs('#h-team', el).addEventListener('change', pick('team')); if (SE.length > 1) U.qs('#h-season', el).addEventListener('change', pick('season')); U.qs('#h-sort', el).addEventListener('change', pick('sort'));
       // since the trade: each side's players, valued the night of the trade vs tonight (Market Movers history)
       if (DP.loadValues && DP.valueAt) DP.loadValues(function (V) {
         if (!V) return;

@@ -61,6 +61,18 @@
     var now = Object.keys(DP.PAGE_WAS || {}).filter(function (r) { return !/^auction-/.test(r) && DP.pageName(r).indexOf(DP.PAGE_WAS[r]); });
     return WENT.filter(function (x) { return !DP.pages[x[0]]; }).concat(now.map(function (r) { return [r, OLD_SITE[r] || DP.PAGE_WAS[r]]; }));
   };
+  // what an address opens is called: "Injuries & Lines: ice time" (the page's own name says its first button, not this one)
+  function named(l) { var h = U.parseHash(l), n = DP.pageInfo(h.route) ? DP.viewName(h.route, h.q) : ''; return h.route === 'auction-room' ? 'Auction room' : /^auction-/.test(h.route) ? 'Auction room: ' + n : n; }
+  DP.nameAt = named;
+  // an older entry under What's new has the names of its day: behind the first of each stands what it is called now. (A lone
+  // "Compare" or "Alerts" is a word like any other)
+  DP.sayNow = function (s) {
+    DP.tourWent().forEach(function (x) {
+      var i = /^(Compare|Alerts)$/.test(x[1]) ? -1 : s.search(new RegExp('\\b' + x[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b')), n = i < 0 ? 0 : i + x[1].length;
+      if (n) s = s.slice(0, n) + (x[2] ? ' (gone now)' : ' (now ' + named(DP.linkNow(x[0])) + ')') + s.slice(n);
+    });
+    return s;
+  };
 
   // ------------------------------------------------------------ "what's different", for somebody who used the site before the new menu
   // 'newlook' on this device: { fresh: 1 } first came after the change (never told), or { at: when the note could first be
@@ -92,8 +104,8 @@
   function movedOn() {
     var had = [].concat(U.store.get('favs', []) || [], U.store.get('tabs', []) || [], U.store.get('startPage', '') || []), out = [];
     DP.tourWent().forEach(function (x) {
-      if (had.indexOf(x[0]) < 0) return; var l = DP.linkNow(x[0]), to = DP.pageInfo(U.parseHash(l).route);
-      if (to) out.push('<b>' + esc(x[1]) + '</b> is ' + (x[2] ? 'gone, the closest is ' : 'now on ') + '<a href="' + esc(l) + '">' + esc(to[2]) + '</a>');
+      if (had.indexOf(x[0]) < 0) return; var l = DP.linkNow(x[0]), to = named(l);
+      if (to) out.push('<b>' + esc(x[1]) + '</b> is ' + (x[2] ? 'gone, the closest is ' : 'now on ') + '<a href="' + esc(l) + '">' + esc(to) + '</a>');
     });
     return out;
   }
@@ -112,11 +124,11 @@
     var h1 = U.qs('#main h1'); if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
   });
   // an old bookmark or a link from the chat opened the page that took its place: say so, once for each old page
-  DP.sayMoved = function (r, route) {
+  DP.sayMoved = function (r) {
     if (!DP.knewOld()) return;
-    var x = DP.tourWent().filter(function (y) { return y[0] === r; })[0], to = DP.pageInfo(route), said = U.store.get('went', []) || [];
+    var x = DP.tourWent().filter(function (y) { return y[0] === r; })[0], to = named(location.hash), said = U.store.get('went', []) || [];
     if (!x || !to || said.indexOf(r) >= 0) return;
-    U.store.set('went', said.concat(r)); U.toast(x[2] ? x[1] + ' is gone. The closest page is ' + to[2] + '.' : x[1] + ' is part of ' + to[2] + ' now.', 5000);
+    U.store.set('went', said.concat(r)); U.toast(x[2] ? x[1] + ' is gone. The closest page is ' + to + '.' : x[1] + ' is part of ' + to + ' now.', 5000);
   };
   DP.tourSteps = STEPS;
   DP.pages.tour = {
@@ -142,8 +154,8 @@
       var went = DP.knewOld(30) ? DP.tourWent() : [];   // (for a month after somebody first saw the new menu; whoever never knew the old one isn't told)
       if (went.length) h += '<div class="card" id="tour-went" data-fold="Five things to know, and every page with another name or place"><h2>If you knew the site before the new menu</h2>' + fiveThings(me) +
         '<h3 id="went-list">Where did it go?</h3><div class="hint">Old links and favorites still open the right place.</div><ul class="list-plain went">' + went.map(function (x) {
-          var l = DP.linkNow(x[0]), to = DP.pageInfo(U.parseHash(l).route);
-          return '<li><span>' + esc(x[1]) + '</span><span class="u-right">' + (x[2] ? '<span class="faint">put away, see </span>' : '') + '<a href="' + esc(l) + '">' + esc(to ? to[2] : 'open') + '</a></span></li>';
+          var l = DP.linkNow(x[0]);
+          return '<li><span>' + esc(x[1]) + '</span><span class="u-right">' + (x[2] ? '<span class="faint">put away, see </span>' : '') + '<a href="' + esc(l) + '">' + esc(named(l) || 'open') + '</a></span></li>';
         }).join('') + '</ul></div>';
       h += '<p class="small muted">Something missing or wrong? Tell the commissioner. The site is rebuilt from the league\'s own data every night.</p>';
       el.innerHTML = h;

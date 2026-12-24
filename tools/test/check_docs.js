@@ -84,8 +84,10 @@ GUIDES.forEach((f) => {
   ok(asked(s.slice(0, cut)) === said(d.slice(five, rest)), f + ', page 5: the questions are (PDF = document) ' + asked(s.slice(0, cut)) + ', in docs/AUCTION_DECISIONS.md ' + said(d.slice(five, rest)));
   ok(asked(s.slice(cut)) === said(d.slice(rest, end)), f + ', page 6: the questions are ' + asked(s.slice(cut)) + ', in docs/AUCTION_DECISIONS.md ' + said(d.slice(rest, end)));
   ok([...s.matchAll(/data-q="(\d+)"/g)].every((m, i) => +m[1] === i + 1), f + ': the questions are numbered 1, 2, 3 ... in order');
+  // the ones the PDF only tells in its last lines: "smaller" in the document's second column
+  { const small = [...d.matchAll(/^\| (\d+) \| smaller \|/gm)].map((m) => m[1]).join(' '), told = (/data-smaller="([\d ]+)"/.exec(s) || [])[1]; ok(small && small === told, f + ': the smaller questions are ' + told + ', in docs/AUCTION_DECISIONS.md ' + small); }
   for (const m of s.matchAll(/data-q="(\d+)" data-decision="\d+">(.*?)<\/div>/gs)) ok((m[2].match(/class="d"/g) || []).length === 1 && (m[2].match(/<span/g) || []).length > 1, f + ' question ' + m[1] + ': one answer in bold (what the room does now) and at least one other');
-  ['Edvinsson, Byram, Kasper', '7.2 days', '9.9 days', '3.5 days', '5.0 days', '2.0 hours', 'all 15 such players'].forEach((x) => { const t = x === '9.9 days' ? 'the slowest 9.9' : x; ok(s.includes(t) && d.includes(x), 'the same in ' + f + ' and docs/AUCTION_DECISIONS.md: ' + x); });
+  ['Edvinsson, Byram, Kasper', '7.2 days', '9.9 days', '3.5 days', '5.0 days', '2.0 hours', 'all 15'].forEach((x) => { const t = x === '9.9 days' ? 'the slowest 9.9' : x; ok(s.includes(t) && d.includes(x), 'the same in ' + f + ' and docs/AUCTION_DECISIONS.md: ' + x); });
   // (question 21's prices are worked out from config/league.json when the PDF is built; the words around them are these)
   const F = cfg.initialAuctionRfa, more = F.sheet2027Tab.base.map((x, i) => x - F.formula.base[i]); ok(Math.min(...more) === 0.5 && Math.max(...more) === 1 && F.formula.mult.join() === F.sheet2027Tab.mult.join() && s.includes('$0.5M to $1M more per season'), f + ', question 21: the 2027 tab is $0.5M to $1M dearer');
   const L = /^LINK = "(.*)"$/m.exec(read('tools/guide/build_auction_commissioner.py')), r = L && /#\/([\w-]+)/.exec(L[1]); ok(r && routes.has(r[1]) && read('tools/guide/shoot_commissioner.js').includes(L[1].replace(/^.*\/staging\//, '')), 'the practice link of ' + f + ' opens a page, and the steps start from it');
@@ -108,7 +110,7 @@ GUIDES.forEach((f) => {
   const have = new Set([...srv.matchAll(/(?:arg|flag)\('(--[\w-]+)'/g)].map((m) => m[1])), say = new Set((tab.match(/`(--[\w-]+)/g) || []).map((x) => x.slice(1)));
   ok(say.size > 10, 'the table of server options is in docs/AUCTION_ROOM.md');
   say.forEach((x) => ok(have.has(x), 'docs/AUCTION_ROOM.md: the server has no option ' + x));
-  (t.match(/\bAUCTION_[A-Z_]+\b/g) || []).forEach((x) => ok(/^AUCTION_(ROOM|SUMMER|TEST_NIGHT|DECISIONS|QUICK_GUIDE|FOR_THE_COMMISSIONER)$/.test(x) || [srv, read('tools/auction-server/deploy/docker-compose.yml'), read('tools/auction-server/deploy/env.example')].some((s) => s.includes(x)), 'docs/AUCTION_ROOM.md: nothing reads ' + x));
+  (t.match(/\bAUCTION_[A-Z_]+\b/g) || []).forEach((x) => ok(['.md', '.pdf'].some((e) => fs.existsSync(at('docs/' + x + e))) || [srv, read('tools/auction-server/deploy/docker-compose.yml'), read('tools/auction-server/deploy/env.example')].some((s) => s.includes(x)), 'docs/AUCTION_ROOM.md: nothing reads ' + x));
   const sec = t.slice(t.indexOf('\n## Tests'));
   fs.readdirSync(at('tools/test')).filter((x) => /^(check_auction_\w+|auction_\w*check|auction_soak|auction_https_rehearsal)\.js$/.test(x)).forEach((x) => ok(sec.includes('`' + x + '`'), 'docs/AUCTION_ROOM.md, "Tests", leaves out ' + x));
 }

@@ -27,7 +27,8 @@
      prospects; its cap sheet, open spots and the player pool follow. A call not made is HQ's projection until the start.
    - The commissioner can change any setting at any time, pause, undo a lot's last bid, take a lot down, give a sale back
      (to the pool, or reopen the bidding), sell a player directly, change budgets, spots and nominations, bid or
-     nominate for a team, and edit the player pool. Every one of those is in the public history. */
+     nominate for a team, enter a trade between two teams, and edit the player pool. Every one of those is in the public
+     history. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.DPA = factory();
@@ -382,17 +383,14 @@
     if (y > 0 && !(isInt(a) && a >= 0 && a <= 1e6)) return 'Type ' + c.n + '\'s salary for ' + y + ' year' + (y === 1 ? '' : 's') + ': the rules have no price for that';
     if (openLotOfPid(S, c.id)) return c.n + ' is up for bids: take him down first';
     if (soldOf(S, c.id)) return c.n + ' is already sold: give the sale back first';
+    if (c.to) return goneTxt(S, c.n, c.to);
     return '';
   }
   // would these calls ([{c, y, a}]) put a team over its cap or roster (or further over it) with the players it has won and leads?
   // The team, or null. Before the start that is the sales the commissioner entered: a team with none is still working out its
   // roster, and nothing stops it. Tried on the sums alone, so a refused call has touched nothing
   function callsOver(S, todo) {
-    var left = function (x) {   // what must not go (further) under zero: its money, its spots and, when they bind, its later seasons
-      var r = A.room(S, x.t), o = [r.money, r.spotsLeft], k;
-      if (S.settings.futureCap === 'block') for (k = 1; k < S.settings.caps.length; k++) o.push(A.seasonRoom(S, x.t, k) || 0);
-      return o;
-    };
+    var left = function (x) { return limits(S, x.t); };
     var was = S.teams.map(left), keep = S.teams.map(function (x) { return { cap: x.cap, spots: x.spots, budget: x.budget }; });
     S.teams.forEach(function (x) { if (x.cap) x.cap = Object.assign({}, x.cap, { com: x.cap.com.slice() }); });
     todo.forEach(function (z) { capMove(S, teamOf(S, z.c.t), callNow(z.c), z.y === null ? z.c.base : callAs(z.y, z.a)); });
@@ -402,6 +400,12 @@
     });
     S.teams.forEach(function (x, i) { x.cap = keep[i].cap; if (!x.cap) delete x.cap; x.spots = keep[i].spots; x.budget = keep[i].budget; });
     return bad[0] || null;
+  }
+  // what must not go (further) under zero: a team's money, its spots and, when they bind, its later seasons
+  function limits(S, t) {
+    var r = A.room(S, t), o = [r.money, r.spotsLeft], k;
+    if (S.settings.futureCap === 'block') for (k = 1; k < S.settings.caps.length; k++) o.push(A.seasonRoom(S, t, k) || 0);
+    return o;
   }
   function logCall(S, at, c, cm) { var e = { k: 'call', t: c.t, p: c.id, n: c.n, y: c.pick == null ? null : c.pick, x: callTxt(c) }; if (c.pick > 0) e.a = c.a; if (cm) e.cm = 1; logE(S, at, e); }
   // the auction opens: a call nobody made becomes HQ's projected one, or lets him go (settings.callsDef)
@@ -425,6 +429,9 @@
   function openLotOfPid(S, pid) { for (var i = 0; i < S.lots.length; i++) if (S.lots[i].pid === pid) return S.lots[i]; return null; }
   function soldOf(S, pid) { for (var i = 0; i < S.done.length; i++) if (S.done[i].pid === pid && !S.done[i].ret) return S.done[i]; return null; }
   A.lot = lotOf; A.openLot = openLotOfPid; A.sale = soldOf;
+  // the team that has him now: the one that won him, or the one he was traded to since (cm.trade). A sale stays its winner's (d.by)
+  function holder(d) { return d.to || d.by; }
+  A.holder = holder;
   A.term = function (S, bid) { var b = S.settings.bands, y = 1; for (var i = 0; i < b.length; i++) if (bid >= b[i][0]) y = b[i][2]; return y; };
   A.htdTeam = function (S, pid) { var p = S.pool[pid]; return p && p.htd ? p.htd : null; };
   // what the winning team pays: the bid, less the hometown discount for the team holding it (never under the minimum)
@@ -441,7 +448,7 @@
     var tm = teamOf(S, t), caps = S.settings.caps || [];
     if (!tm || !tm.cap || caps[k] == null || !caps.length) return null;
     var r = caps[k] + (tm.cap.adj[k] || 0) - (tm.cap.com[k] || 0);
-    S.done.forEach(function (d) { if (d.by === t && !d.ret && !d.void && d.term > k) r -= d.pay; });
+    S.done.forEach(function (d) { if (holder(d) === t && !d.ret && !d.void && d.term > k) r -= d.pay; });
     S.lots.forEach(function (l) { if (l.by === t && l !== skipLot && A.term(S, l.bid) > k) r -= A.payFor(S, t, l.pid, l.bid); });
     return r;
   };
@@ -466,14 +473,14 @@
     }
     return out;
   };
-  // a team's money and spots: sold (won, paid), leading (open lots it leads, at what they'd pay), what is left.
+  // a team's money and spots: the players it has from the auction (won, paid), leading (open lots it leads, at what they'd pay), what is left.
   // low: how far the players it leads are under the minimum bid (a hometown player at $1.0M costs $0.9M). Outbid on one, his spot
   // needs the whole minimum again, so with 'reserve' that much is kept too until he's won. An auction from before that rule (and from before
   // the 'outbid' setting, of the same night) goes on without it, or its records would play back to another auction
   A.room = function (S, t, skipLot) {
     var tm = teamOf(S, t), won = 0, paid = 0, leads = 0, lead = 0, low = 0;
     if (!tm) return null;
-    S.done.forEach(function (d) { if (d.by === t && !d.ret && !d.void) { won++; paid += d.pay; } });
+    S.done.forEach(function (d) { if (holder(d) === t && !d.ret && !d.void) { won++; paid += d.pay; } });
     S.lots.forEach(function (l) { if (l.by === t && l !== skipLot) { var p = A.payFor(S, t, l.pid, l.bid); leads++; lead += p; if (S.settings.outbid) low += Math.max(0, S.settings.minBid - p); } });
     return { won: won, paid: paid, leads: leads, lead: lead, money: tm.budget - paid - lead, spotsLeft: tm.spots - won - leads, low: low };
   };
@@ -538,6 +545,137 @@
   };
   function nameOf(S, t) { var x = teamOf(S, t); return x ? x.name : t; }
   A.name = nameOf;
+
+  // ------------------------------------------------------------------ a trade while the auction is on (cm.trade; the rule: docs/AUCTION_ROOM.md)
+  // S.trades: [{id, at, t: [two teams], mv: [[what the first gives], [what the second gives]], cap: [[cap space by season], [...]],
+  // note, u: 1 = taken back}]. mv: {p, n, a: his salary in the first season, w: 1 = from the auction (his sale's d.to changes; else
+  // his row on the cap sheet moves), s: which sale of his that was (its id and time: a trade isn't about a later sale)}
+  function rowOf(T, pid) { var L = (T.cap && T.cap.sheet) || [], i; for (i = 0; i < L.length; i++) if (L[i].id === pid) return L[i]; return null; }
+  // does his contract take a roster spot: it runs in the first season, and not in the minors
+  function rowSpot(r) { return isInt(r.c[0]) && r.ct !== 'MNR' ? 1 : 0; }
+  // what team t can give, for the form: [{p, n, pos, w, a, c: [by season], sp}], the dearest first
+  A.tradable = function (S, t) {
+    var T = teamOf(S, t), out = []; if (!T) return out;
+    S.done.forEach(function (d) { if (d.ret || d.void || holder(d) !== t) return; var p = S.pool[d.pid] || { n: d.pid }, c = []; for (var k = 0; k < d.term; k++) c.push(d.pay); out.push({ p: d.pid, n: p.n, pos: p.pos || '', w: 1, a: d.pay, c: c, sp: 1 }); });
+    ((T.cap && T.cap.sheet) || []).forEach(function (r) { if (r.id && !S.done.some(function (d) { return d.pid === r.id && !d.ret; }) && !openLotOfPid(S, r.id)) out.push({ p: r.id, n: r.n, pos: r.pos || '', w: 0, a: r.c[0] || 0, c: r.c.map(function (x) { return x || 0; }), sp: rowSpot(r) }); });
+    return out.sort(function (a, b) { return b.a - a.a || (a.n < b.n ? -1 : 1); });
+  };
+  function plName(S, pid) { var p = S.pool[pid] || callOf(S, pid); if (p) return p.n; for (var i = 0, r; i < S.teams.length; i++) if ((r = rowOf(S.teams[i], pid))) return r.n; return 'That player'; }
+  function goneTxt(S, n, t) { return n + ' was traded to ' + nameOf(S, t) + ' since: take that trade back first'; }
+  // the trade somebody asks for ({sides: [{t, pids, cap}, {t, pids, cap}], note}): a string says why it can't be one
+  function readTrade(S, a) {
+    var sd = a.sides, caps = A.capsOn(S) ? S.settings.caps.length : 1, x = { t: [], mv: [[], []], cap: [[], []] }, seen = {}, n = 0, i, k, T, U, L, C;
+    if (!Array.isArray(sd) || sd.length !== 2 || !sd.every(function (o) { return o && typeof o === 'object' && !badId(o.t) && teamOf(S, o.t); })) return 'Pick both teams';
+    if (sd[0].t === sd[1].t) return 'Pick two different teams';
+    if (a.note != null && !str(a.note, 120)) return 'The note is up to 120 characters';
+    for (i = 0; i < 2; i++) {
+      T = teamOf(S, sd[i].t); U = teamOf(S, sd[1 - i].t); L = sd[i].pids == null ? [] : sd[i].pids; C = sd[i].cap == null ? [] : sd[i].cap; x.t.push(T.t);
+      if (!Array.isArray(L) || L.length > 30 || L.some(function (p) { return p == null || badId(p); })) return 'A team gives up to 30 players';
+      for (k = 0; k < L.length; k++) {
+        var pid = String(L[k]), d = soldOf(S, pid), r = d ? null : rowOf(T, pid), nm = r ? r.n : plName(S, pid);
+        if (seen[pid]) return nm + ' is in the trade twice';
+        seen[pid] = 1;
+        if (openLotOfPid(S, pid)) return nm + ' is up for bids: he can be traded once he\'s sold';
+        if (d && holder(d) !== T.t) return nm + ' is with ' + nameOf(S, holder(d)) + ', not ' + T.name;
+        if (!d && !r) return nm + ' isn\'t on ' + poss(T.name) + ' cap sheet, and ' + T.name + ' didn\'t get him in this auction';
+        if (r && !(U.cap && U.cap.sheet)) return U.name + ' has no list of contracts here, so ' + nm + ' can\'t go onto it: change both teams by hand';
+        x.mv[i].push(d ? { p: pid, n: nm, a: d.pay, w: 1, s: d.id + ':' + d.soldAt } : { p: pid, n: nm, a: r.c[0] || 0 }); n++;
+      }
+      if (!Array.isArray(C) || !C.every(function (v) { return v == null || intIn(v, 0, 1e6); })) return 'Type the cap space in $M';
+      for (k = 0; k < C.length; k++) {
+        if (!C[k]) continue;
+        if (k >= caps || (k && !(T.cap && U.cap))) return 'There is no ' + A.season(S, k) + ' cap in this auction to trade space under';
+        for (; x.cap[i].length < k;) x.cap[i].push(0);
+        x.cap[i].push(C[k]); n++;
+      }
+    }
+    if (!n) return 'Pick a player or type some cap space. Picks and prospects at $0 don\'t touch the cap: a trade of only those doesn\'t have to be entered';
+    if (a.note && a.note.trim()) x.note = a.note.replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim();
+    return x;
+  }
+  function poss(n) { return n + (/s$/i.test(n) ? '\'' : '\'s'); }
+  // carry a trade out, or (back) take it back
+  function doTrade(S, x, back) {
+    [0, 1].forEach(function (i) {
+      var G = teamOf(S, x.t[back ? 1 - i : i]), H = teamOf(S, x.t[back ? i : 1 - i]);   // gives, gets
+      x.mv[i].forEach(function (m) {
+        if (m.w) { var d = soldOf(S, m.p); if (H.t === d.by) delete d.to; else d.to = H.t; return; }
+        var r = rowOf(G, m.p), has = { c: r.c, sp: rowSpot(r) }, none = { c: [], sp: 0 }, c = callOf(S, m.p), k;
+        capMove(S, G, has, none); capMove(S, H, none, has);
+        G.cap.sheet.splice(G.cap.sheet.indexOf(r), 1);
+        for (k = 0; k < H.cap.sheet.length && (H.cap.sheet[k].c[0] || 0) >= (r.c[0] || 0); k++); H.cap.sheet.splice(k, 0, r);
+        if (c) { if (H.t === c.t) delete c.to; else c.to = H.t; }
+      });
+      x.cap[i].forEach(function (v, k) {
+        if (v) [[G, -v], [H, v]].forEach(function (y) {
+          var T = y[0]; if (T.cap) { for (; T.cap.adj.length <= k;) T.cap.adj.push(0); T.cap.adj[k] = (T.cap.adj[k] || 0) + y[1]; }
+          if (!k) T.budget += y[1];
+        });
+      });
+    });
+  }
+  // the two teams as a trade would leave them, worked out on a copy: [{t, name, was: limits, now: limits, rooms: [[season, was, now]]}]
+  function tradeLook(S, x, back) {
+    var c = Object.assign({}, S), two = x.t.map(function (t) { return { t: t, name: nameOf(S, t), was: limits(S, t), s0: seasons(S, t) }; });
+    function seasons(Z, t) { var r = A.room(Z, t), o = [r.money]; for (var k = 1; k < (S.settings.caps || []).length; k++) o.push(A.seasonRoom(Z, t, k)); return o; }
+    c.teams = S.teams.map(function (T) { return x.t.indexOf(T.t) < 0 ? T : Object.assign({}, T, T.cap ? { cap: Object.assign({}, T.cap, { com: T.cap.com.slice(), adj: T.cap.adj.slice() }, T.cap.sheet ? { sheet: T.cap.sheet.slice() } : {}) } : {}); });
+    c.done = S.done.map(function (d) { return Object.assign({}, d); }); if (S.calls) c.calls = S.calls.map(function (y) { return Object.assign({}, y); });
+    doTrade(c, x, back);
+    two.forEach(function (o) { o.now = limits(c, o.t); o.s1 = seasons(c, o.t); });
+    return two;
+  }
+  // a team it would leave with less than nothing, and with less than before: the sentence, or ''
+  function tradeShort(S, look) {
+    for (var i = 0; i < 2; i++) for (var o = look[i], k = 0; k < o.now.length; k++) if (o.now[k] < 0 && o.now[k] < o.was[k]) {
+      return o.name + ' would then ' + (k === 1 ? 'have ' + -o.now[1] + (o.now[1] === -1 ? ' player' : ' players') + ' more than it has roster spots for' : 'be ' + A.fmtM(-o.now[k]) + ' over ' + (k ? 'the ' + A.season(S, k - 1) + ' cap' : A.capsOn(S) ? 'its ' + S.settings.firstSeason + ' cap' : 'its budget')) + ', with the players it leads now';
+    }
+    return '';
+  }
+  // what the form shows before the button: {err} (it can't be one), or {x: in words, teams: [{t, money: [was, now], spots: [was, now],
+  // seasons: [[was, now]]}], short: a team it would leave over, or ''}
+  function lookAt(S, x, back) {
+    var L = tradeLook(S, x, back);
+    return { x: A.tradeTxt(S, x), short: tradeShort(S, L), teams: L.map(function (o) { return { t: o.t, money: [o.was[0], o.now[0]], spots: [o.was[1], o.now[1]], seasons: o.s0.map(function (v, k) { return [v, o.s1[k]]; }) }; }) };
+  }
+  A.tradeLook = function (S, a) { var x = readTrade(S, a); return typeof x === 'string' ? { err: x } : lookAt(S, x); };
+  // "Kalamazoo Kangaroo gives X ($5.0M) and $1.0M of 2027-28 cap space to Upper Darby Rats for Y ($2.0M) (also: a 2028 2nd)"
+  A.tradeTxt = function (S, x) {
+    var side = function (i) {
+      var L = x.mv[i].map(function (m) { return m.n + ' (' + (m.a ? A.fmtM(m.a) : '$0') + ')'; });
+      x.cap[i].forEach(function (v, k) { if (v) L.push(A.fmtM(v) + ' of ' + (A.capsOn(S) ? A.season(S, k) + ' cap space' : 'budget')); });
+      return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
+    }, i = side(0) ? 0 : 1, back = side(1 - i);
+    return nameOf(S, x.t[i]) + ' gives ' + side(i) + ' to ' + nameOf(S, x.t[1 - i]) + (back ? ' for ' + back : '') + (x.note ? ' (also: ' + x.note + ')' : '');
+  };
+  function standing(S) { return (S.trades || []).filter(function (x) { return !x.u; }); }
+  A.tradesOn = standing;
+  // every player in a trade that counts: {his id: {t: the team that has him now, was: {the teams that gave him up: 1}}}
+  A.tradedTo = function (S) {
+    var o = {}; standing(S).forEach(function (x) { x.mv.forEach(function (L, i) { L.forEach(function (m) { var y = o[m.p] = o[m.p] || { was: {} }; y.t = x.t[1 - i]; y.was[x.t[i]] = 1; }); }); });
+    return o;
+  };
+  // the trades that count, to enter on the fantasy site after the contracts (A.entries): ticked off the same way (cm.entered)
+  A.tradeEntries = function (S) {
+    return standing(S).map(function (x) { var o = { pid: 'trade:' + x.id, id: x.id, t: x.t.slice(), x: A.tradeTxt(S, x), at: x.at, sig: x.id + '|' + x.at }; o.ok = !!(S.ent && S.ent[o.pid] === o.sig); return o; });
+  };
+  // can trade x be taken back? '' or why not (anyway doesn't help)
+  function backBad(S, x) {
+    var L = standing(S), i, k, later = L.slice(L.indexOf(x) + 1);
+    for (i = 0; i < 2; i++) for (k = 0; k < x.mv[i].length; k++) {
+      var m = x.mv[i][k], T = teamOf(S, x.t[1 - i]), d = soldOf(S, m.p);
+      if (later.some(function (y) { return y.mv[0].concat(y.mv[1]).some(function (z) { return z.p === m.p; }); })) return m.n + ' was traded again after that: take that trade back first';
+      if (m.w && d && d.id + ':' + d.soldAt !== m.s) return m.n + ' was sold again since, so this trade can\'t be taken back: enter one the other way instead';
+      if (m.w ? !d || holder(d) !== T.t : d || !rowOf(T, m.p)) return T.name + ' doesn\'t have ' + m.n + ' any more, so this trade can\'t be taken back: change the two teams by hand';
+    }
+    return '';
+  }
+  // ... and what taking it back would do, for the question before it: as A.tradeLook
+  A.tradeBack = function (S, id) { var x = standing(S).filter(function (y) { return y.id === id; })[0], why = x ? backBad(S, x) : 'That trade isn\'t there to take back'; return why ? { err: why } : lookAt(S, x, 1); };
+  // a team's money or spots changed under the players who are up: the max bids answer, and a team on the clock that can't nominate any more is passed over
+  function refit(S, at) {
+    var g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
+    if (S.turn && !canTurn(S, S.order[S.turn.i])) nextTurn(S, at, S.turn.i);
+  }
 
   // ------------------------------------------------------------------ the log (public: every bid, sale and change)
   function logE(S, at, e) {
@@ -1213,9 +1351,7 @@
         if (ovr) return 'That puts ' + ovr.name + ' over its cap or roster with the players it has won' + (S.status === 'setup' ? '' : ' and leads') + ': tick "anyway" to do it';
         todo.forEach(function (z) { setCall(S, z.c, z.y, z.a); });
         todo.forEach(function (z) { z.c.by = 'c'; z.c.at = at; if (z.y === null) { delete z.c.by; delete z.c.at; } logCall(S, at, z.c, true); });
-        g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
-        if (S.turn && !canTurn(S, S.order[S.turn.i])) nextTurn(S, at, S.turn.i);
-        return '';
+        refit(S, at); return '';
       }
       case 'cm.sync': return syncHq(S, at, a, {});
       case 'cm.pause':
@@ -1283,7 +1419,26 @@
         S.status = 'live'; logE(S, at, { k: 'start', cm: 1, x: 'reopened by the commissioner' });
         if (set.nomMode === 'turns') nextTurn(S, at, S.lastT ? S.order.indexOf(S.lastT) : -1);
         return '';
+      case 'cm.trade': {
+        // two teams trade while the auction is on: contracts, players from the auction and cap space, all at once
+        if (S.status === 'setup') return 'The auction hasn\'t opened yet: make the trade on Fantrax, and once HQ has read it press "Bring in HQ\'s changes". Entered here as well, it would count twice';
+        var X = readTrade(S, a); if (typeof X === 'string') return X;
+        why = a.force ? '' : tradeShort(S, tradeLook(S, X)); if (why) return why + '. Change the trade, or do it anyway';
+        X = Object.assign({ id: 'T' + ((S.trades || []).length + 1), at: at }, X);
+        x = A.tradeTxt(S, X); doTrade(S, X); (S.trades = S.trades || []).push(X);
+        logE(S, at, { k: 'trade', cm: 1, tr: X.id, t: X.t[0], t2: X.t[1], ps: X.mv[0].concat(X.mv[1]).map(function (m) { return m.p; }), x: x });
+        refit(S, at); return '';
+      }
       case 'cm.undo': {
+        if (a.trade != null) {
+          var B = standing(S).filter(function (y) { return y.id === String(a.trade); })[0]; if (!B) return 'That trade isn\'t there to take back';
+          why = backBad(S, B); if (why) return why;
+          why = a.force ? '' : tradeShort(S, tradeLook(S, B, 1)); if (why) return why + '. Leave the trade as it is, or do it anyway';
+          x = A.tradeTxt(S, B); doTrade(S, B, 1); B.u = 1;
+          var ts = []; S.log.forEach(function (e) { if (e.k === 'trade' && e.tr === B.id && !e.u) { e.u = 1; ts.push(e.s); } });
+          logE(S, at, { k: 'untrade', cm: 1, tr: B.id, t: B.t[0], t2: B.t[1], ps: B.mv[0].concat(B.mv[1]).map(function (m) { return m.p; }), us: ts, x: x + (str(a.why, 200) && a.why.trim() ? ': ' + a.why.trim() : '') });
+          refit(S, at); return '';
+        }
         L = lotOf(S, String(a.lot)); if (!L) return 'He is sold: give the sale back instead';
         var u = L._u && L._u[L._u.length - 1];
         if (!u) return 'Nothing to undo on him (his opening bid is undone by taking him down)';
@@ -1341,6 +1496,7 @@
       case 'cm.unsell': {
         var d = null; S.done.forEach(function (x) { if (x.id === String(a.lot) && !x.ret) d = x; });
         if (!d) return 'No sale to give back';
+        if (d.to) return goneTxt(S, plName(S, d.pid), d.to);
         if (a.how === 'reopen') {
           if (S.status !== 'live') return 'Reopen the auction first';
           if (openLotOfPid(S, d.pid)) return 'He is already up again';
@@ -1373,6 +1529,7 @@
         // team's queue least of all) can put him up in between
         var F = null; S.done.forEach(function (x) { if (x.id === String(a.lot) && !x.ret && !x.void) F = x; });
         if (!F) return 'No sale to correct';
+        if (F.to) return goneTxt(S, plName(S, F.pid), F.to);
         var fa = { pid: F.pid, team: a.team != null ? a.team : F.by, amt: a.amt != null ? a.amt : F.bid, force: a.force, why: a.why };
         if (fa.team === F.by && fa.amt === F.bid) return 'Nothing changed';
         F.ret = 1; why = assignBad(S, fa); if (why) { delete F.ret; return why; }
@@ -1428,9 +1585,7 @@
         if (a.name != null) { if (a.name.trim() !== T.name) { ch.push('renamed from ' + T.name + ' to ' + a.name.trim()); T.name = a.name.trim(); } }
         if (!ch.length) return 'Nothing changed';
         logE(S, at, { k: 'team', cm: 1, t: T.t, x: ch.join(', ') });
-        g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
-        if (S.turn && !canTurn(S, S.order[S.turn.i])) nextTurn(S, at, S.turn.i);
-        return '';
+        refit(S, at); return '';
       }
       case 'cm.clock': {
         L = lotOf(S, String(a.lot)); if (!L) return 'He isn\'t up for bids any more';
@@ -1444,7 +1599,7 @@
         // entered, so a sale corrected later shows as not entered again. Not in the history: it's the commissioner's own list
         if (!Array.isArray(a.pids) || !a.pids.length || a.pids.length > 1000) return 'Pick the contracts to tick';
         // sigs: the contracts as the page showed them. One corrected since isn't ticked off by a page that hasn't caught up
-        var en = {}, ne = 0, old = 0; A.entries(S).forEach(function (x) { en[x.pid] = x.sig; });
+        var en = {}, ne = 0, old = 0; A.entries(S).concat(A.tradeEntries(S)).forEach(function (x) { en[x.pid] = x.sig; });
         a.pids.forEach(function (z, i) {
           if (badId(z)) return; z = String(z); var on1 = a.on === undefined || !!a.on; if (!Object.prototype.hasOwnProperty.call(en, z)) return;
           if (on1 && Array.isArray(a.sigs) && a.sigs[i] !== en[z]) { old++; return; }
@@ -1645,6 +1800,7 @@
     if (S.lastAt) v.lastAt = { at: S.lastAt.at, end: S.lastAt.end };
     if (S.asof) v.asof = S.asof;
     if (S.ent) v.ent = S.ent;
+    if (S.trades) v.trades = S.trades;
     if (S.calls) v.calls = S.calls.map(function (c) { var o = {}; for (var k in c) if (k !== 'base' && k !== 'row') o[k] = c[k]; o.now = callNow(c); return o; });
     if (t && S.maxes[t]) { var m = {}; Object.keys(S.maxes[t]).forEach(function (pid) { m[pid] = S.maxes[t][pid].a; }); v.my = { t: t, maxes: m, n: (S.mn && S.mn[t]) || 0 }; if (A.queue(S, t)) v.my.nq = S.nq[t]; }
     return v;
@@ -1668,11 +1824,12 @@
     return S;
   };
   // ------------------------------------------------------------------ the results
-  // every sale, in order: who won him, the winning bid, what the team pays (after the hometown discount), the years
+  // every sale, in order: who won him (now: the team that has him, after a trade), the winning bid, what the team pays (after the hometown
+  // discount), the years
   A.results = function (S) {
     return S.done.filter(function (d) { return !d.ret && !d.void; }).map(function (d, i) {
       var p = S.pool[d.pid] || { n: d.pid }, T = teamOf(S, d.by);
-      return { i: i + 1, id: d.id, pid: d.pid, n: p.n, pos: p.pos || '', nhl: p.nhl || '', age: p.age, t: d.by, team: T ? T.name : d.by, bid: d.bid, htd: !!d.htd,
+      return { i: i + 1, id: d.id, pid: d.pid, n: p.n, pos: p.pos || '', nhl: p.nhl || '', age: p.age, t: d.by, team: T ? T.name : d.by, now: holder(d), bid: d.bid, htd: !!d.htd,
         pay: d.pay, term: d.term, first: S.settings.firstSeason, last: A.thru(S, d.term), soldAt: d.soldAt, nomBy: d.nomBy ? nameOf(S, d.nomBy) : 'commissioner', bids: d.n || 0, cm: !!d.cm };
     });
   };
@@ -1690,12 +1847,13 @@
   // One finished auction as a file for raw/auctions/ (the build puts it on the site): every sale, every bid and what the
   // moves around them were, the teams' money and the players' estimates. Only what every team saw anyway, and not what
   // people wrote: no chat, no announcements, no max bids, no queues, no sign-ins.
-  var KEPT = { open: 1, bid: 1, auto: 1, cm: 1, sold: 1, unsold: 1, undo: 1, void: 1, clock: 1, reopen: 1, set: 1, pause: 1, resume: 1, start: 1, end: 1, last: 1 };
+  var KEPT = { open: 1, bid: 1, auto: 1, cm: 1, sold: 1, unsold: 1, undo: 1, void: 1, clock: 1, reopen: 1, trade: 1, untrade: 1, set: 1, pause: 1, resume: 1, start: 1, end: 1, last: 1 };
   A.record = function (v, pool, log) {
     // (a line's words go too: they carry the reasons the commissioner typed for a pause or a correction. The settings' are the room's own)
     var L = log.filter(function (e) { return KEPT[e.k]; }).map(function (e) { var c = {}; for (var k in e) if (k !== 'x' || e.k === 'set') c[k] = e[k]; return c; }), P = {}, use = function (pid) { if (pid && pool[pid]) P[pid] = pool[pid]; }, o = {};
     v.done.concat(L).forEach(function (x) { use(x.pid); use(x.p); }); (v.calls || []).forEach(function (c) { use(c.id); use(c.pid); });
     ['fmt', 'id', 'seq', 'pv', 'status', 'settings', 'order', 'created', 'teams', 'lots', 'done', 'calls', 'asof'].forEach(function (k) { if (v[k] !== undefined) o[k] = v[k]; });
+    if (v.trades) o.trades = v.trades.map(function (x) { var c = Object.assign({}, x); delete c.note; return c; });   // (the note is what the commissioner typed)
     return { kind: 'dynasty-puck-auction', v: 1, year: A.year(v), view: o, pool: P, log: L };
   };
   A.year = function (v) { return (/\d{4}/.exec(v.settings.firstSeason) || [''])[0]; };
@@ -1714,9 +1872,9 @@
   A.toTsv = function (rows) { return rows.map(function (r) { return r.map(function (x) { x = text(x).replace(/[\t\r\n]+/g, ' '); return x.charAt(0) === '"' ? '"' + x.replace(/"/g, '""') + '"' : x; }).join('\t'); }).join('\n') + '\n'; };
   // Every file has its columns in one order, the league sheet's: the player, his team, the salary, the contract, the years
   A.resultsRows = function (S) {
-    var rows = [['Sale', 'Player', 'Pos', 'NHL team', 'Fantasy team', 'Winning bid ($M)', 'Hometown discount', 'Pays ($M)', 'Contract', 'Years', 'First season', 'Last season', 'Sold at (UTC)', 'Nominated by', 'Bids']];
+    var rows = [['Sale', 'Player', 'Pos', 'NHL team', 'Fantasy team', 'Winning bid ($M)', 'Hometown discount', 'Pays ($M)', 'Contract', 'Years', 'First season', 'Last season', 'Sold at (UTC)', 'Nominated by', 'Bids', 'Traded to']];
     A.results(S).forEach(function (r) {
-      rows.push([r.i, r.n, r.pos, r.nhl, r.team, (r.bid / 100).toFixed(2), r.htd ? 'yes' : '', (r.pay / 100).toFixed(2), 'BID', r.term, r.first, r.last, new Date(r.soldAt).toISOString().replace('T', ' ').slice(0, 16), r.nomBy, r.bids]);
+      rows.push([r.i, r.n, r.pos, r.nhl, r.team, (r.bid / 100).toFixed(2), r.htd ? 'yes' : '', (r.pay / 100).toFixed(2), 'BID', r.term, r.first, r.last, new Date(r.soldAt).toISOString().replace('T', ' ').slice(0, 16), r.nomBy, r.bids, r.now !== r.t ? nameOf(S, r.now) : '']);
     });
     return rows;
   };
@@ -1727,17 +1885,19 @@
   // o.after(r): what the sheet writes the season after the deal ends ('RFA' or 'UFA | BID'; blank without it)
   A.sheetPos = function (pos) { var p = String(pos || '').toUpperCase(); return /(^|[^A-Z])G($|[^A-Z])/.test(p) || p === 'G' ? 'G' : /^D($|[^A-Z])/.test(p) || p === 'D' ? 'D' : p ? 'F' : ''; };
   // every contract that comes out of the auction, to enter on the fantasy site: the players won, then the ones kept in a
-  // contract call. sig = what has to be entered for him; ok = ticked off as it stands now
+  // contract call: typed in for the team that won or kept him (t), whoever has him now (now: the trades are entered after, A.tradeEntries).
+  // sig = what has to be entered for him; ok = ticked off as it stands now
   A.entries = function (S) {
     var out = [], add = function (x) { x.sig = [x.t, x.sal, x.ct, x.y, x.at].join('|');   /* (with its time: a sale given back and made again on the same terms is a new contract) */ x.ok = !!(S.ent && S.ent[x.pid] === x.sig); out.push(x); };
-    A.results(S).forEach(function (r) { add({ pid: r.pid, n: r.n, t: r.t, sal: r.pay, ct: 'BID', y: r.term, at: S.done.filter(function (d) { return d.id === r.id; })[0].soldAt, why: 'won' }); });
-    if (S.status !== 'setup') (S.calls || []).forEach(function (c) { if (c.pick > 0) add({ pid: c.id, n: c.n, t: c.t, sal: c.a, ct: A.callCt(c), y: c.pick, at: c.at || 0, why: 'kept' }); });
+    A.results(S).forEach(function (r) { add({ pid: r.pid, n: r.n, t: r.t, now: r.now, sal: r.pay, ct: 'BID', y: r.term, at: S.done.filter(function (d) { return d.id === r.id; })[0].soldAt, why: 'won' }); });
+    if (S.status !== 'setup') (S.calls || []).forEach(function (c) { if (c.pick > 0) add({ pid: c.id, n: c.n, t: c.t, now: c.to || c.t, sal: c.a, ct: A.callCt(c), y: c.pick, at: c.at || 0, why: 'kept' }); });
     return out;
   };
   // what the fantasy site has for him ({t, sal, ct}, or null: on nobody's roster) against what the auction says: '' = right
   A.entryDiff = function (x, has, name) {
     if (!has || !has.t) return 'not on a roster yet';
-    if (has.t !== x.t) return 'on ' + (name ? name(has.t) : has.t);
+    var nm = function (t) { return name ? name(t) : t; };
+    if (has.t !== (x.now || x.t)) return has.t === x.t ? 'still with ' + nm(x.t) + ': the trade to ' + nm(x.now) + ' isn\'t in yet' : 'on ' + nm(has.t);
     var d = [];
     if (has.sal !== x.sal) d.push('salary ' + A.fmtM(has.sal));
     if (has.ct !== x.ct) d.push('contract ' + (has.ct || 'blank'));
@@ -1753,7 +1913,7 @@
     for (var y = f0; y <= f1; y++) head.push(y + '-' + String(y + 1).slice(2));
     var rows = [head];
     res.forEach(function (r) {
-      var row = [r.n, r.nhl, A.sheetPos(r.pos), r.t, r.age != null ? r.age : '', r.pay * 10000, 'BID', y0, r.term, ''];
+      var row = [r.n, r.nhl, A.sheetPos(r.pos), r.now, r.age != null ? r.age : '', r.pay * 10000, 'BID', y0, r.term, ''];
       var aft = o.after ? o.after(r) || '' : '';
       for (var y = f0; y <= f1; y++) row.push(y >= y0 && y < y0 + r.term ? +(r.pay / 100).toFixed(2) : y === y0 + r.term ? aft : '');
       rows.push(row);
@@ -1767,7 +1927,7 @@
     var head = ['Player', 'Team', 'Position', 'GM', 'Age', 'Salary', 'Contract', 'Contract Signed', 'Term Length', String(y0 + 1).slice(2) + ' Offseason Action Required'];
     for (var y = f0; y <= f1; y++) head.push(y + '-' + String(y + 1).slice(2));
     return [head].concat((S.calls || []).filter(function (c) { return c.pick > 0; }).map(function (c) {
-      var row = [c.n, c.nhl, A.sheetPos(c.pos), c.t, c.age != null ? c.age : '', c.a * 10000, A.callCt(c), y0, c.pick, ''], aft = o.after ? o.after({ pid: c.id, term: c.pick, kind: c.kind, ct: A.callCt(c) }) || '' : '';
+      var row = [c.n, c.nhl, A.sheetPos(c.pos), c.to || c.t, c.age != null ? c.age : '', c.a * 10000, A.callCt(c), y0, c.pick, ''], aft = o.after ? o.after({ pid: c.id, term: c.pick, kind: c.kind, ct: A.callCt(c) }) || '' : '';
       for (var y = f0; y <= f1; y++) row.push(y >= y0 && y < y0 + c.pick ? +(c.a / 100).toFixed(2) : y === y0 + c.pick ? aft : '');
       return row;
     }));
@@ -1949,7 +2109,7 @@
   };
   var DID = { setup: 'Set up', note: 'Note', call: 'Contract call', start: 'Auction opened', end: 'Auction over', open: 'Nominated', bid: 'Bid', auto: 'Bid by a max', cm: 'Bid for the team', sold: 'Sold', unsold: 'Sale given back',
     undo: 'Bid undone', void: 'Taken down', clock: 'Clock set', reopen: 'Back up for bids', set: 'Settings changed', pause: 'Paused', resume: 'Resumed', last: 'Last players', lastat: 'Time for the last players', team: 'Team changed',
-    order: 'Nomination order', pool: 'Player pool', turn: 'Turn to nominate', miss: 'Turn ran out', pass: 'Turn passed', sync: 'HQ\'s changes brought in' };
+    trade: 'Trade', untrade: 'Trade taken back', order: 'Nomination order', pool: 'Player pool', turn: 'Turn to nominate', miss: 'Turn ran out', pass: 'Turn passed', sync: 'HQ\'s changes brought in' };
   A.historyRows = function (S) {
     var rows = [['#', 'Time (UTC)', 'What', 'Player', 'Fantasy team', 'Listing', 'Amount ($M)', 'Undone', 'By the commissioner', 'Note']];
     S.log.forEach(function (e) {
@@ -1981,6 +2141,7 @@
       if (!w.pool && p) bad.push(c.n + ' is kept but in the pool');
       if (S.status !== 'setup' && c.pick == null) bad.push('no contract call on ' + c.n + ' after the start');
     });
+    S.done.forEach(function (d) { if (d.to && (d.to === d.by || d.ret || d.void || !teamOf(S, d.to))) bad.push(d.pid + ' was traded, and his sale says otherwise'); });
     if (S.last && S.turn) bad.push('a team is on the clock to nominate after the last players were called');
     if (S.lastAt && (S.last || S.status === 'done')) bad.push('a time is still set for the last players, who were called');
     for (var i = 1; i < S.log.length; i++) if (S.log[i].s <= S.log[i - 1].s) { bad.push('log out of order at ' + S.log[i].s); break; }

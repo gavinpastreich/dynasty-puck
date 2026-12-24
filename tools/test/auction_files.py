@@ -78,7 +78,7 @@ def check(files, T, how):
     ok(len(R) == len(T['sales']), how + ', results: a row for each sale', len(R))
     for r, s in zip(R, T['sales']):
         ok(bare(r['Player']) == bare(s['n']) and bare(r['Fantasy team']) == bare(s['team']) and isnum(r['Winning bid ($M)']) and isnum(r['Pays ($M)']) and cents(r['Winning bid ($M)']) == s['bid'] and
-           cents(r['Pays ($M)']) == s['pay'] and y(r['Years']) == s['y'] and r['First season'] == season(0) and r['Last season'] == season(s['y'] - 1) and bool(r['Hometown discount']) == (s['bid'] != s['pay']), how + ', results: ' + s['n'], r)
+           cents(r['Pays ($M)']) == s['pay'] and y(r['Years']) == s['y'] and r['First season'] == season(0) and r['Last season'] == season(s['y'] - 1) and bool(r['Hometown discount']) == (s['bid'] != s['pay']) and bare(r['Traded to'] or '') == bare(s['to']), how + ', results: ' + s['n'], r)
         ok(r['Sold at (UTC)'] == utc(s['at']) if typed else r['Sold at (UTC)'] == utc(s['at']).strftime('%Y-%m-%d %H:%M'), how + ', results: when ' + s['n'] + ' was sold is a date', r['Sold at (UTC)'], utc(s['at']))
     # ---- the contract sheet's rows, and the ones to paste
     heads = []
@@ -97,7 +97,7 @@ def check(files, T, how):
         head, R = table(files[f])
         ok(head[:4] + head[6:7] == ['Player', 'Team', 'Position', 'GM', 'Contract'] and len(R) == T['calls'], '%s, %s: the columns, and a row for each call' % (how, f), head)
         K = [r for r in R if r['Decision'] == 'Resign']
-        ok([(bare(r['Player']), r['GM'], y(r['Years']), cents(r['New Salary ($M)'])) for r in K] == [(bare(s['n']), s['t'], s['y'], s['pay']) for s in T['kept']], '%s, %s: the ones kept' % (how, f))
+        ok([(bare(r['Player']), r['GM'], y(r['Years']), cents(r['New Salary ($M)'])) for r in K] == [(bare(s['n']), s['by'], s['y'], s['pay']) for s in T['kept']], '%s, %s: the ones kept' % (how, f))
         ok(all(isnum(r['Salary ($M)']) and isnum(r['2-Yr']) for r in R), '%s, %s: money is numbers' % (how, f))
     # ---- the history
     head, R = table(files['history.csv'])
@@ -115,9 +115,9 @@ def check(files, T, how):
     ok(live == {bare(s['n']): s['bid'] for s in T['sales']}, how + ', history: the sales that stand are the results')
     # ---- every file adds up to the room's own money, team by team
     for t in T['teams']:
-        a = [r for r in table(files['results.csv'])[1] if bare(r['Fantasy team']) == bare(t['name'])]
+        a = [r for r in table(files['results.csv'])[1] if bare(r['Traded to'] or r['Fantasy team']) == bare(t['name'])]
         b = [r for r in table(files['contract-sheet-rows.csv'])[1] if r['GM'] == t['t']]
-        ok([len(a), sum(cents(r['Pays ($M)']) for r in a)] == [t['won'], t['paid']] == [len(b), sum(cents(r[season(0)]) for r in b)] and sum(float(r['Salary']) for r in b) == t['paid'] * 10000, how + ': ' + t['name'] + '\'s sales add up to the room\'s', len(a), t)
+        ok([len(a), sum(cents(r['Pays ($M)']) for r in a)] == [t['won'], t['paid']] == [len(b), sum(cents(r[season(0)]) for r in b)] and sum(float(r['Salary']) for r in b) == t['paid'] * 10000, how + ': ' + t['name'] + '\'s players from the auction add up to the room\'s', len(a), t)
     for b in T['bad']:
         ok(b in live or all(bare(b) != bare(r['Player']) for r in table(files['results.csv'])[1]), how + ': a sale given back is in no file', b)
 

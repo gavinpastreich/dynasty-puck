@@ -14,8 +14,8 @@ row in AUCTION_DECISIONS.md.
 | **April** (*suggested*: after the season ends April 10) | You | Settle the league decisions. Every one has a default, so an unanswered one stops nothing. ⚖️ all | [AUCTION_DECISIONS.md](AUCTION_DECISIONS.md) |
 | | You | Choose a server that stays on and put the auction on it (about 20 minutes, once). | [AUCTION_ROOM.md](AUCTION_ROOM.md), "Hosting" |
 | | Everyone | **Test night**: a pretend auction with short clocks. Each manager signs in on their own phone, turns on alerts, nominates and bids. Whatever confused people goes in through **Report**. | [AUCTION_TEST_NIGHT.md](AUCTION_TEST_NIGHT.md) |
-| **May** | You | Get what the test night found fixed (paste the problem reports to Claude). Then one more short test on the real server, with the final settings. | Sign in & setup |
-| **Mid June** (*suggested*) | You | Set up the real auction: check the pool, each team's cap space and open spots, and the 🏠 hometown team of the big names. Send each team its password (**Copy** next to a team makes its message), and save your own. (A test on that server before? Open the server's setup link again, signed in as the commissioner: it asks you to type START OVER, and every password is a new one.) | Sign in & setup; Commissioner; Teams & cap |
+| **May** | You | Get what the test night found fixed (paste the problem reports to Claude). Then one more short test on the real server, with the final settings. | Practice & sign in |
+| **Mid June** (*suggested*) | You | Set up the real auction: check the pool, each team's cap space and open spots, and the 🏠 hometown team of the big names. Send each team its password (**Copy** next to a team makes its message), and save your own. (A test on that server before? Open the server's setup link again, signed in as the commissioner: it asks you to type START OVER, and every password is a new one.) | Practice & sign in; Commissioner; Teams & cap |
 | | You | Set when contract calls close (*suggested*: 3 days before the auction). ⚖️ 11, 12 | Contract calls, "Set a deadline" |
 | **Until the calls close** | Each team | Keep or let go every player whose entry-level or RFA deal is up and every graduated prospect, and pick the years. The price of each length is shown. | Contract calls |
 | | You | Decisions kept in a Google Sheet? Paste them in. Remind the teams still missing. A team that never decides gets HQ's projection. ⚖️ 12 | Contract calls |
@@ -43,7 +43,8 @@ row in AUCTION_DECISIONS.md.
   says so; the old numbers stay up until you paste again.
 - **Dropped players with years left.** The downloaded sheet has their rows. On a sheet of your own, leave the old ones in: that's
   where the dead cap comes from. Rows of deals that have ended can stay or go.
-- **A trade during the auction.** Fix both teams' cap sheets by hand (Commissioner page).
+- **A trade during the auction.** It goes in twice: on Fantrax, and in the room (Commissioner, under Teams: **Enter a trade**), where both teams' cap space and spots follow at once. HQ's nightly
+  changes don't reach the room any more by then.
 - **A player missing from the pool.** HQ leaves out unowned players of little value. Add him by hand (Commissioner page).
 - **Dropped in June, bought back in July.** The team that dropped him still gets the hometown discount. ⚖️ 15
 - **Fantrax's own fixes.** A roster change that isn't in Fantrax's transaction list may not reach HQ: check the 🏠 teams.

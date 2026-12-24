@@ -49,14 +49,14 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await act(cm, { type: 'cm.end' }); await until(cm, () => DP.AU.v.status === 'done');
   ok(/HQ still reads Fantrax's 2026-27 league/.test(await text(cm, '#aur-ent')), 'with HQ on last season it says it can\'t check yet');
   const nL = await cm.evaluate(() => DP.AUC ? 0 : (DP.AU.v.calls || []).filter((c) => c.pick > 0).length + DP.AU.v.done.filter((d) => !d.ret && !d.void).length);
-  ok(new RegExp('0 of ' + nL + ' done').test(await text(cm, '#aur-ent h2')), nL + ' contracts to enter: 3 won and every one kept');
+  ok(new RegExp('0 of 3 bought, 0 of ' + (nL - 3) + ' kept').test(await text(cm, '#aur-ent h2')) && new RegExp('3 bought here and ' + (nL - 3) + ' kept in a contract call\\. .*new salary and contract to enter').test(await text(cm, '#aur-ent')), nL + ' contracts to enter: 3 won and every one kept, counted apart');
   // ---- ticks: one, the rest of a team, and a second device
   const card = `#aur-ent [data-entt="${T1}"]`;
   await cm.click(card + ' summary'); await cm.waitForSelector(card + ' [data-ent]');
   const c0 = await cm.locator(card + ' [data-ent]').count(); ok(c0 === 3, N1 + ' has its two wins and the one kept contract (' + c0 + ')');
   await cm.check(`${card} [data-ent="${S[0][0]}"]`);
-  ok(await until(cm, (n) => document.querySelector('#aur-ent h2').textContent.includes('1 of ' + n), nL) && await cm.locator(card).evaluate((d) => d.open), 'a tick counts, and the team stays open');
-  ok(await until(ph, (n) => /Enter on Fantrax/.test(document.querySelector('#aur-ent').textContent) && document.querySelector('#aur-ent h2').textContent.includes('1 of ' + n), nL) && await ph.locator('#aur-ent [data-ent]').count() === 0, 'a manager follows it on a phone once the auction is over, without boxes to tick');
+  ok(await until(cm, (n) => document.querySelector('#aur-ent h2').textContent.includes('1 of 3 bought, 0 of ' + (n - 3) + ' kept'), nL) && await cm.locator(card).evaluate((d) => d.open), 'a tick counts, and the team stays open');
+  ok(await until(ph, (n) => /Enter on Fantrax/.test(document.querySelector('#aur-ent').textContent) && document.querySelector('#aur-ent h2').textContent.includes('1 of 3 bought, 0 of ' + (n - 3) + ' kept'), nL) && await ph.locator('#aur-ent [data-ent]').count() === 0, 'a manager follows it on a phone once the auction is over, without boxes to tick');
   await cm.click(card + ' [data-enta]'); ok(await until(cm, (s) => /3 of 3/.test(document.querySelector(s + ' summary').textContent), card), '"Tick all" finishes a team');
   await cm.click('[data-act=entleft]'); ok(await cm.locator(card).count() === 0 && await cm.locator('#aur-ent [data-entt]').count() > 0, '"Only what\'s left" hides the finished team'); await cm.click('[data-act=entleft]');
   await cm.click('[data-act=entcopy]'); const clip = await cm.evaluate(() => navigator.clipboard.readText());
