@@ -123,6 +123,7 @@ function rings(list) {
     if (what) {
       const h = await p.evaluateHandle(what).catch(() => null), e = h && h.asElement(), g = o.from && await p.evaluateHandle(o.from).catch(() => null), f = o.from ? g && g.asElement() : e;
       if (!e || !f) { console.log('  ! ' + name + ': not on the page'); process.exitCode = 1; continue; }
+      if (o.chat) await e.evaluate((n) => Object.assign(n.style, { borderColor: 'transparent', borderRadius: '0', boxShadow: 'none' }));   // (it gets the tile's own edge)
       // the bars that stay on screen don't belong in a picture
       await p.evaluate((x) => document.querySelectorAll('body *').forEach((n) => { const c = getComputedStyle(n).position; if ((c === 'fixed' || c === 'sticky') && !n.contains(x) && !x.contains(n)) { n.dataset.v = n.style.visibility; n.style.visibility = 'hidden'; } }), e);
       const up = () => f.evaluate((n) => window.scrollTo(0, n.getBoundingClientRect().top + scrollY - 90)); await up();
