@@ -2460,6 +2460,11 @@ if (!DP.liveRound()) {
   v = M.verdict(L, r({ use: 8 })); ok(v.k === 'keep' && /graduate this week/.test(v.why), `call him up: wanted up, graduates this week (${v.why})`);
   v = M.verdict(L, r({ of: 0, use: 0, g: { week: 6, date: E.lockTime(7) } })); ok(v.k === 'send' && !/0 weeks/.test(v.why), `call him up: nothing of "the 0 weeks left" in the playoffs (${v.why})`);
   v = M.verdict(L, r({ of: 0, use: 0, inn: true })); ok(v.k === 'keep' && !/0 weeks/.test(v.why), `call him up: in the next playoff lineup, so he stays up (${v.why})`);
+  // before the last lineup of the regular season one week is left ("in none of the 1 weeks left", "starts 1 of 1 weeks"), here and on the IR card
+  for (const use of [0, 1]) for (const o of [{}, { g: { week: 6, date: E.lockTime(7) } }, { up: false, inn: true }]) { const x = r(Object.assign({ of: 1, use, rest: 0.1, wk: 0.1 }, o)); x.v = M.verdict(L, x); const s = M.row(L, x).replace(/<[^>]+>/g, ''); ok(!/\b1 weeks/.test(s) && / of 1 week\b/.test(s) && (/in the one week left/.test(x.v.why) || (x.v.k === 'up' && use)), `call him up, one week left: ${s}`); }
+  { const wk = E.lockWeek, now = DP.nowOverride; DP.nowOverride = new Date(E.lockTime(E.REG_WEEKS - 1) - 864e5).toISOString(); let k = 0;
+    try { ok(E.lockWeek() === E.REG_WEEKS - 1, 'the last lineup of the regular season is next'); E.teams.forEach((t) => { const s = (DP.irCard(t) || '').replace(/<[^>]+>/g, ''); if (/in the one week left/.test(s)) k++; ok(!/\b1 weeks/.test(s), `IR card, one week left, ${t}: ${(/.{60}\b1 weeks.{20}/.exec(s) || [''])[0]}`); }); } finally { DP.nowOverride = now; }
+    console.log(`     IR card with one week left: ${k} teams told who starts in it`); }
   const rows = two.map((p, i) => { const x = r({ p, g: { week: 6 + i, date: E.lockTime(7) }, good: false }); x.v = M.verdict(L, x); return x; }), say = M.answer(Object.assign({ rows }, L), true).replace(/<[^>]+>/g, '');
   ok(say.includes(`Send ${two[0].n} down by ${day(6)} and ${two[1].n} down by ${day(7)}.`), `call him up: two to send down (${say})`);
   // What needs me today names the lock to act by, the one of the week he graduates in: before the next lock, in its week, a week later; on the roster and in the minors
