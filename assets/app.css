@@ -131,7 +131,7 @@ nav.side .hubp a .i { width: 16px; font-size: var(--fs-sm); }
 .mainwrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 100px); }
 /* places held for parts that come a moment later, so what is below them doesn't jump */
-#live-stamp { flex-basis: 100%; min-height: 1.4em; } .fa-wait1 { min-height: 62px; }
+#live-stamp { flex-basis: 100%; min-height: 1.4em; } .fa-wait1 { min-height: 62px; } .fa-wait tbody { visibility: hidden; }
 @media (max-width: 700px) { .fa-wait1 { min-height: 86px; } }
 /* the hub's tab row above the page, and the switch between pages that share a tab */
 .famtabs { border-bottom: 1px solid var(--line2); }

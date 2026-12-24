@@ -131,9 +131,15 @@
       // the likeliest fits first. (It used to stop at the quick estimate's top 80 and show the rest as that estimate,
       // which is on another scale (~10 vs ~1.5: it counts every game the player plays, not the starter he replaces), so
       // the estimates sorted above every exact fit and the best pickup sat at row 323. HQ usability test, 2026-12-13.)
+      // kept while nothing they depend on has changed: coming back to the page is no new wait
+      var key = [me, E.version, E.openFrom(), P.join()].join('|'), tok = el._faTok = {}, box = U.qs('#fa-t', el), K = DP._faFits;
+      if (K && K.key === key) { fas.forEach(function (p) { var g = K.by[p.id]; if (g) { p._fit = g[0]; p._by = g[1]; } }); if (fas.every(function (p) { return K.by[p.id]; })) { draw(); U.qs('#fa-status', el).textContent = 'Fit worked out for all ' + fas.length + ' free agents.'; return; } }
       fas.forEach(function (p) { p._q = E.quickGain(me, p); delete p._fit; delete p._by; });
-      var queue = fas.slice().sort(U.by(function (p) { return p._q; }, true)), tok = el._faTok = {};
-      draw();
+      var queue = fas.slice().sort(U.by(function (p) { return p._q; }, true));
+      // until the fits are in, the rows have no order: a list that isn't one stood there for a second (a goalie worth -1.2 WAR
+      // on top), and a name changed under the finger. They stay out of sight, unless somebody searches, filters or sorts meanwhile, or it takes very long
+      draw(); box.classList.add('fa-wait'); var show = function () { box.classList.remove('fa-wait'); }; setTimeout(show, 8000);
+      ['input', 'change', 'click'].forEach(function (ev) { box.addEventListener(ev, function (e) { if (ev !== 'click' || e.target.closest('th')) show(); }); });
       U.qs('#fa-status', el).textContent = 'Working out each player\'s fit…';
       // about 40 ms of fits a turn (U.inTurns; fixed 60-player batches took 0.15 s each on a phone-speed CPU)
       var alive = function () { return el._faTok === tok && !!U.qs('#fa-t', el); };   // the page was left or drawn again (another team)
@@ -142,7 +148,8 @@
           var g = E.gain(me, [p], []); p._fit = P.length ? DP.mycats.kept(g.byCat, P) : g.total; p._by = g.byCat;
           if ((i + 1) % 20 === 0 && i + 1 < queue.length) { var st = U.qs('#fa-status', el); if (st) st.textContent = 'Working out each player\'s fit: ' + (i + 1) + ' of ' + queue.length + '…'; }
         }, function () {
-          draw();
+          var by = {}; queue.forEach(function (p) { by[p.id] = [p._fit, p._by]; }); DP._faFits = { key: key, by: by };
+          draw(); show();
           var st = U.qs('#fa-status', el);
           if (st) st.textContent = 'Fit worked out for all ' + queue.length + ' free agents.';
         }, alive);

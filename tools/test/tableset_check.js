@@ -77,7 +77,7 @@ async function open(o) {
   await P.evaluate(() => { localStorage.removeItem('dp_tcols'); localStorage.removeItem('dp_tviews'); });
 
   // ---- a filter set while the fits are still being worked out stays
-  await K.go(P, 'rules'); await P.evaluate(() => { DP.E.version++; location.hash = '#/fa'; }); await P.waitForSelector('#fa-t tbody tr'); await pick('fa-t', 0, 'G'); await P.fill('#fa-t [data-r=q]', 'a');
+  await K.go(P, 'rules'); await P.evaluate(() => { DP.E.version++; location.hash = '#/fa'; }); await P.waitForSelector('#fa-t tbody tr', { state: 'attached' }); await pick('fa-t', 0, 'G'); await P.fill('#fa-t [data-r=q]', 'a');
   await P.waitForFunction(() => /worked out for all/.test(document.getElementById('fa-status').textContent), null, { timeout: 30000 }); ok(await P.$eval('#fa-t [data-r=f0]', (e) => e.value) === 'G' && await P.$eval('#fa-t [data-r=q]', (e) => e.value) === 'a', 'Free agents: filters set while the fits come in stay');
 
   // ---- the heading row and the name column that stay
