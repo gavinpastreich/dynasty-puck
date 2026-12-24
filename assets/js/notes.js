@@ -9,6 +9,7 @@
      DP.notes.mark(p)               the small sign beside a name (ui.pcell)
      DP.notes.box(p)                the buttons and the note, for the quick view and the player page
      DP.notes.watch(fn)             runs after every change; false stops it
+     DP.justGot(p), DP.notFor(p, team)   came by trade in the last three weeks; not one to name for that team (they are below)
    Used by the Trade Finder, "Search every team", the Team Hub's buy and sell lists, and wherever the site names somebody to
    drop or to pick up (Pickup Planner, Dashboard, lineup check, IR card, Trade Machine, Try a lineup). Test: tools/test/notes_check.js */
 (function () {
@@ -87,6 +88,45 @@
       return [{ l: 'My tags', opts: [['', 'All'], ['any', 'Tagged or noted']].concat(Object.keys(TAGS).map(function (k) { return [k, TAGS[k].l]; }), [['t', 'With a note']]),
         fn: function (p, v) { return v === 'any' ? !!(N.tag(p) || N.text(p)) : v === 't' ? !!N.text(p) : N.tag(p) === v; } }];
     }
+  };
+
+  // ---- who just came by trade. Nobody offers a player again days after getting him, least of all to the team that sent him: the Trade Finder's
+  // first three deals for a team gave up the star it had got that morning, one of them back to where he came from. So for GOT_DAYS after a trade
+  // no page names him by itself as somebody to trade, and the same season never back to that team. A search that names him works, and says when he came.
+  // Of the ten players traded twice since November 2025, two were passed on within three days, the others went after 27 days or more.
+  // From the trade list, which holds the trades seen since the nightly too (live.js)
+  DP.GOT_DAYS = 21;
+  var GOT = {};
+  // a: a player or a pick. The last trade that brought him to the team he is on, {d: '2026-12-24', from: team}, or null
+  DP.cameBy = function (a) {
+    var T = (DP.league && DP.league.trades) || [], t = a.gm || a.owner;
+    if (GOT.T !== T || GOT.n !== T.length) {
+      GOT = { T: T, n: T.length, by: {} };
+      T.forEach(function (x) { x.moves.forEach(function (m) { if (m.kind === 'cap') return; var k = m.kind === 'pick' ? DP.E.pickKey(m) : m.id; (GOT.by[k] = GOT.by[k] || []).push({ d: x.date, from: m.from, to: m.to }); }); });
+    }
+    return (has(GOT.by, a.id || DP.E.pickKey(a)) ? GOT.by[a.id || DP.E.pickKey(a)] : []).filter(function (x) { return x.to === t; }).sort(function (x, y) { return x.d < y.d ? 1 : x.d > y.d ? -1 : 0; })[0] || null;
+  };
+  // ... in the last GOT_DAYS days. One of yours you marked "Would trade" is on offer all the same
+  DP.justGot = function (p) {
+    var x = p.gm ? DP.cameBy(p) : null, n = x ? Math.round((Date.parse(U.today()) - Date.parse(x.d)) / 864e5) : 99;
+    return n < DP.GOT_DAYS && N.tag(p) !== 'shop' ? x : null;
+  };
+  // would he (or the pick) go back to the team that sent him, days after it or in the same season
+  DP.sentBack = function (a, to) { var x = DP.cameBy(a); return !!x && x.from === to && (x.d >= DP.E.Y0 + '-07-01' || !!DP.justGot(a)); };
+  // may a page name him by itself as somebody for that team
+  DP.notFor = function (p, to) { return !!DP.justGot(p) || DP.sentBack(p, to); };
+  function day(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }); }
+  // "Left out: Brandon Hagel and Philip Broberg, who came by trade on December 24." others: how many players of other teams, too
+  // what: the words before the names. A <span>, as leftOut above
+  DP.leftNew = function (L, others, what) {
+    var X = L.map(function (p) { return { p: p, d: (DP.cameBy(p) || {}).d }; }), one = U.uniq(X.map(function (x) { return x.d; })).length === 1, n = X.map(function (x) { return ui.plink(x.p) + (one ? '' : ' (' + day(x.d) + ')'); });
+    var o = others ? others + ' player' + (others > 1 ? 's' : '') + ' other teams got by trade in the last three weeks' : '';
+    return !L.length && !others ? '' : '<span class="small muted left-new">' + (what || 'Left out: ') + (L.length ? (n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' : '') + n[n.length - 1] + ', who came by trade ' + (one ? 'on ' + day(X[0].d) : 'in the last three weeks') : '') + (L.length && o ? ', and ' : '') + o + '.</span>';
+  };
+  // on a search that names him: when he came and from whom
+  DP.cameText = function (p) {
+    var x = DP.justGot(p) || (DP.cameBy(p) && DP.sentBack(p, DP.cameBy(p).from) ? DP.cameBy(p) : null), own = mine(p); if (!x) return '';
+    return esc(p.n) + ' came by trade on ' + day(x.d) + ', from ' + (x.from === DP.state.team ? 'you' : esc(U.teamName(x.from))) + (own ? ', so no deal here sends him back there' : '') + '.';
   };
 
   // the signs beside this player's name on the page now
