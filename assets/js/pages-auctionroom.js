@@ -1131,7 +1131,7 @@
     var ci = A.capInfo(S, t, pid), L = A.openLot(S, pid), r = A.room(S, t, L && L.by === t ? L : null), set = S.settings, n = r ? r.spotsLeft - 1 : 0;
     if (!r) return '';
     if (r.spotsLeft < 1) return 'Your roster is full' + (r.leads ? ', counting the players you lead' : '') + ': you can\'t bid on him';
-    var why = fm(Math.max(0, r.money)) + ' left' + (set.reserve && n > 0 ? ', and ' + fm(set.minBid) + ' of it is kept for ' + (n === 1 ? 'your other open spot' : 'each of your ' + n + ' other open spots') : '') + (set.reserve && r.low ? ', and ' + A.lowTxt(r.low, 'you') : '') + (A.htdTeam(S, pid) === t && set.htdPct ? '; you\'d pay ' + set.htdPct + '% less than you bid' : '');
+    var why = fm(Math.max(0, r.money)) + ' left' + (set.reserve && n > 0 ? ', and ' + fm(set.minBid) + ' of it is kept for ' + (n === 1 ? 'your other open spot' : 'each of your ' + n + ' other open spots') : '') + (set.reserve && r.low ? ', and ' + A.lowTxt(r.low, 'you', set.minBid) : '') + (A.htdTeam(S, pid) === t && set.htdPct ? '; you\'d pay ' + set.htdPct + '% less than you bid' : '');
     if (ci.cap < set.minBid) return 'You can\'t bid on him: ' + why;
     return 'The most you can bid on him is ' + fm(ci.cap) + ' (' + (ci.why === 'max' ? 'the top bid on one player' : ci.why === 'future' ? 'more would run into a later season\'s cap' : why) + ')';
   }
@@ -1522,7 +1522,7 @@
   // why the most you can bid is less than the money you have
   function keptTxt(S, v, t) {
     var r = A.room(S, t), set = v.settings, n = r.spotsLeft - 1, ci = A.capInfo(S, t, ''); if (v.status === 'done' || !set.reserve || (n < 1 && !r.low) || ci.why !== 'money' || ci.cap < set.minBid) return '';
-    return '<p class="small muted">You can bid up to <b>' + fm(ci.cap) + '</b>: ' + (n < 1 ? '' : fm(set.minBid) + ' is kept back for ' + (n === 1 ? 'your other open spot' : 'each of your other ' + n + ' open spots')) + (r.low ? (n < 1 ? '' : ', and ') + A.lowTxt(r.low, 'you').replace(' in case ', n < 1 ? ' is kept back in case ' : ' in case ') : '') + (r.leads ? '. The players you lead count as bought' : '') + '.</p>';
+    return '<p class="small muted">You can bid up to <b>' + fm(ci.cap) + '</b>: ' + (n < 1 ? '' : fm(set.minBid) + ' is kept back for ' + (n === 1 ? 'your other open spot' : 'each of your other ' + n + ' open spots')) + (r.low ? (n < 1 ? '' : ', and ') + A.lowTxt(r.low, 'you', set.minBid).replace(' in case ', n < 1 ? ' is kept back in case ' : ' in case ') : '') + (r.leads ? '. The players you lead count as bought' : '') + '.</p>';
   }
   // the bar at the bottom of every auction page on a phone (in place of the site's own): the room's parts, one tap apart
   function tabsHtml() {
