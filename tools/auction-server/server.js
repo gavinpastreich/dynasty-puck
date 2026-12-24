@@ -407,7 +407,15 @@ const VAPID_SUBJECT = (() => {
 const NO_ALERTS = flag('--no-alerts') || process.env.AUCTION_ALERTS === '0';
 // --push-hosts 127.0.0.1:9999: an extra push service (a test's stand-in; plain http only on this machine)
 const PUSH_HOSTS = String(arg('--push-hosts', process.env.AUCTION_PUSH_HOSTS || '')).split(',').map((x) => x.trim()).filter(Boolean);
-const AL = require('./alerts.js')({ dir: DIR, A, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && s.t === t && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
+// the auction as it was at version v (look at it with `look`), played again from the records: what a stop kept from being told. Nothing when they
+// don't lead to the auction as it is
+const past = (v, look) => {
+  const R = readJson(F_BASE, null), key = (X) => JSON.stringify([X.v, X.status, X.lots.map((l) => [l.id, l.by, l.bid]), X.done.map((d) => [d.id, d.by, d.bid])]); let at = null;
+  if (!good(R) || R.id !== S.id || R.created !== S.created || (R.rid || 0) !== (S.rid || 0) || R.v > v) return null;
+  for (const l of recLines()) { if (R.v === v) at = look(R); if (!play(R, [l])) return null; }
+  return key(R) === key(S) ? (R.v === v ? look(R) : at) : null;
+};
+const AL = require('./alerts.js')({ dir: DIR, A, past, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && s.t === t && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
   subject: NO_ALERTS ? '' : VAPID_SUBJECT, pushHosts: PUSH_HOSTS, smtp: NO_ALERTS ? '' : MAIL_URL, mailFrom: MAIL_FROM, siteUrl: SITE_URL,
   gapMs: +arg('--mail-gap-ms', process.env.AUCTION_MAIL_GAP_MS || 6e5) });
 

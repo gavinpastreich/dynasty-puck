@@ -664,6 +664,9 @@ are looked after separately). If `alerts.json` can't be read at the start (a dam
 `alerts.json.bad-<time>` and never written over, and the copy in `backups/` takes its place. Without one the server starts with new keys: managers turn notifications on
 again.
 
+If the server stops between a bid and its alert (a power cut, an update), its next start sends what was still on its way and looks up in the records whom
+nobody had told yet (`alerts-out.json` says how far it was). An alert a phone's push service had taken isn't sent again, and one that's no longer true is left out.
+
 ### The container by itself
 
 ```sh
@@ -722,6 +725,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `late.jsonl` | the moves a page was told "never reached the server", so none counts later, after a restart either |
 | `moves.json` | the ids of the moves that counted when the records last started again (a restore), and which backup each restore came from. A phone that sends a move again after a restore is told whether it counts, after a restart too. A folder without it starts as before |
 | `alerts.json` | the push signing keys, each team's notification addresses, alert email, ★ list, hidden players, choices and quiet hours (see Alerts) |
+| `alerts-out.json` | how far the auction's changes were looked at for alerts, and the alerts on their way (nothing to back up) |
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them). `access-copy.json` in it holds the same hashes as `access.json` (no password or key) and `alerts-copy.json` is `alerts.json` again, so this folder alone brings the whole room back |
 | `alive` | when the server last ran |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
