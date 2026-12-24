@@ -2122,6 +2122,7 @@ body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
    again at any change anywhere on the site, each second's clocks included. A rule that ends in "~ *" or "+ *" needs a class on what comes before) */
 main #aur-bar.aur-shut ~ *, main:has(.aur-door) .page-head :is(.sub, .sub-more) { display: none; }
 /* "How it went" (pages-auctionrecap.js): the season review's cards; the numbers and the whole league across both columns */
+main #aur-bar.aur-shut ~ #aur-rl { display: block; margin-top: 18px; }   /* the rules can be read before signing in */
 main #aur-bar.aur-shut ~ :is(#arc-ex, #arc-yrs) { display: block; max-width: 520px; margin: 0 auto; }
 .arc :is(.yr-list li, h2) { flex-wrap: wrap; } .arc h2 { overflow-wrap: anywhere; } .arc .stat .l { overflow-wrap: anywhere; } .arc .yr-list + .stats { margin-top: var(--s-3); } #arc-team .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } #arc-sum .stats, #arc-est .stats, #arc-pos .stats { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
 @media (min-width: 1000px) { .arc > :is(#arc-sum, #arc-home, #arc-team, #arc-all) { grid-column: 1 / -1; } .arc > :is(#arc-sum, #arc-home, #arc-team, #arc-all) .yr-list { columns: 2; column-gap: 32px; } .arc .yr-list li { break-inside: avoid; }

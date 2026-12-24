@@ -5073,3 +5073,7 @@ are every team's cap sheet and the contract calls, mostly the same as a moment a
 - **"What needs me today": red and orange lines first**, then the rest, each by its old order.
 - **The Trade Finder names no deal that gives a healthy player for nothing but injured ones** (`DP.hurtOnly`: every player of a side still out the week after the next lock, no pick
   with them): even on paper, and nobody says yes to it. In all three lists. 76 of the 2,334 possible deals over the 14 teams were that, 2 of the 112 shown.
+- **The auction's rules can be read before signing in** (`#/auction-rules`): below the sign-in card, from the league's settings as they would be set up today (`AU.hqSetup`), and
+  the card says they can still change. Test: `auction_testnight_browser_check.js`.
+- **The test night's setup link opened a second time lost its "set up already" note** a moment later, on any evening Fantrax's rosters were newer than the night's data: the setup
+  form is drawn again for them (`AU.fresh`), and the note was in the old one. A commissioner who then pressed "Create" would have replaced the test. `auction_testnight_browser_check.js` failed on it.
