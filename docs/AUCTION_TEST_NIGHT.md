@@ -57,6 +57,7 @@ is at the top of every auction page; the reports come to your Commissioner page 
 | tell everybody something | **Announce** |
 | take back a bid | **Undo last bid**, next to the player |
 | fix a wrong winner or price | **Correct the sale**, under Sales |
+| enter a trade two teams just made | **Enter a trade**, a closed line under Teams: pick both teams and what each gives, look at both caps before and after, press **Enter the trade**. **Take it back**, under it, undoes all of it. |
 | settle "I bid before the clock ran out" | **Show refused bids**, under Problems reported: when the bid got there and when his clock ran out, to the second. To give everyone another go: **Back up for bids**, under Sales. Every team is told. |
 | help someone who lost their password | **New password**, next to the team (under Teams). Send them the message. The old one stops working, and the computer leaves their team alone for 15 minutes. |
 | end the evening | **Last players**: nobody new goes up, not from the computer either, and it ends by itself when the ones who are up are sold (about 3 minutes). Everybody is told. You can also set a time for it ("At a set time"), and it happens without you. |

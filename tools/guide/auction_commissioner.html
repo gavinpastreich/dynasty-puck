@@ -68,7 +68,7 @@ ol.do { margin: 4px 0 0; padding-left: 20px; } ol.do li { margin-bottom: 4px; }
     <p>Our own rules, which somebody otherwise has to check by hand:</p>
     <table>
       <tr><td>Contract years</td><td>The winning bid sets them, by our own table: {{band1}} is 1 year, {{bandtop}} and up is {{topyears}}. You see the years before you bid.</td></tr>
-      <tr><td>The cap</td><td>Each team's space for {{season}}, after the contracts it already has, dead cap and traded cap space. A bid that doesn't fit is refused, and the room says why.</td></tr>
+      <tr><td>The cap</td><td>Each team's space for {{season}}, after the contracts it already has, dead cap and traded cap space. A bid that doesn't fit is refused. Two teams trade that week? You enter it once, and both teams' cap space follows.</td></tr>
       <tr><td>Open spots</td><td>{{min}} stays set aside for each other open spot, so nobody ends up unable to fill a roster.</td></tr>
       <tr><td>Hometown discount</td><td>It knows whose player he was, and takes {{htd}}% off for that team. The full bid still sets the years.</td></tr>
       <tr><td>Keep or let go</td><td>Before it opens, each team decides on its entry-level and RFA deals in the same place, with the price of every length shown.</td></tr>
@@ -114,9 +114,8 @@ ol.do { margin: 4px 0 0; padding-left: 20px; } ol.do li { margin-bottom: 4px; }
     <h2><i>2</i>Put up one of your own</h2>
     <p>Tap <b>Nominate</b> (on a laptop it's the box on the right), then <b>Yours</b>: the free agents from your own team. Their green line says <i>Hometown discount</i>.</p>
     <p>Press <b>Nominate</b> by his name. Leave the opening bid. Under <b>Your max</b>, type about a million more than the <i>HQ estimate</i>, the site's guess of his price.</p>
-    <p>Below it are his years, what <b>you</b> pay after the discount, and your cap space.</p>
-  </div><div><img class="shot" src="{{img:nominate}}"></div></div>
-    <p style="margin-top:6px">You can bid a bit more on him than the top of the page says: that's the discount too. Press <b>Put him up</b>.</p></div>
+    <p>Below it are his years, what <b>you</b> pay after the discount, and your cap space. Press <b>Put him up</b>.</p>
+  </div><div><img class="shot" src="{{img:nominate}}"></div></div></div>
 
   <div class="b">
     <h2><i>3</i>Watch your max work</h2>
@@ -159,6 +158,7 @@ ol.do { margin: 4px 0 0; padding-left: 20px; } ol.do li { margin-bottom: 4px; }
     <h2><i>8</i>Enter a sale by hand</h2>
     <p>For a sale made outside the room. Go to <b>Enter a sale</b>, type a free agent's name, pick a team, type 4 as the price and press <b>Enter the sale</b>.</p>
     <p>Wrong team or price? Go to <b>Sales</b>, press <b>Correct the sale</b>, change it and press <b>Save</b>. Years, discount and cap space follow.</p>
+    <p><b>Two teams trade that week?</b> Go to <b>Teams</b>, open <b>Enter a trade</b> and pick both teams and what each gives. You see both teams' cap space before and after, then press <b>Enter the trade</b>.</p>
   </div>
 
   <div class="b">
@@ -171,7 +171,7 @@ ol.do { margin: 4px 0 0; padding-left: 20px; } ol.do li { margin-bottom: 4px; }
     <p>Go to <b>Results</b> (on a phone under <b>More</b>). Each sale has the bid, what the team <b>pays</b> (a little house marks a hometown discount) and the years.</p>
     <p>At the top, <b>How it went</b> has the auction in numbers, and <b>Every bid</b> who bid what, and when.</p>
   </div><div><img class="shot" src="{{img:results}}"></div></div>
-    <p style="margin-top:8px">The button <b>Enter on Fantrax</b> goes to a list to tick off while you type the contracts in: the sales, and the players teams kept before the auction. <b>Downloads and the sheet copy</b> goes to <b>Results CSV</b>, a file for Excel. <b>Leave Fantrax alone this time:</b> these sales are made up.</p>
+    <p style="margin-top:8px"><b>Enter on Fantrax</b> goes to the list to tick off while you type the contracts in. It counts the players bought and the ones kept before the auction apart: those have a new deal to type in too. <b>Downloads and the sheet copy</b> goes to <b>Results CSV</b>, a file for Excel. <b>Leave Fantrax alone this time:</b> these sales are made up.</p>
   </div>
   <div class="foot"><span>Dynasty Puck auction room · test version</span><span>3 of 6</span></div>
 </section>

@@ -100,6 +100,13 @@ async function walk(browser, wide) {
     await f.locator('select[name=team]').selectOption({ label: S.to }); await f.getByLabel('Price or opening bid').fill('4.0');
     await tap('Enter the sale'); await until(() => DP.AU.v.done.length > 0); step(S.n + ' sold to ' + S.to + ' by hand');
     await part('Sales'); const sold = pg.locator('#aur-cd li').filter({ hasText: S.n }).first(); await tap('Correct the sale', sold); await box().locator('select').first().selectOption({ label: S.htd }); await tap('Save', box()); await until((n) => /\$/.test(document.querySelector('#aur-cd').innerText) && document.querySelector('#aur-cd').innerText.indexOf(n) >= 0, S.htd); step('corrected: he went to ' + S.htd);
+    // ---- 8b  a trade between two teams, with both caps before and after
+    await part('Teams'); await pg.locator('#aur-trd > summary').click(); await wait(400); need(await pg.locator('#aur-trf').isVisible(), 'the form for a trade');
+    const X = await st((t) => { const A = DPA, S = DP.AU.state(); return DP.AU.v.teams.filter((x) => x.t !== t && x.money > 1500 && x.spotsLeft > 2).map((x) => ({ t: x.t, p: (A.tradable(S, x.t).filter((y) => y.sp && y.a > 100 && !A.call(S, y.p)).sort((a, b) => a.a - b.a)[0] || {}).p })).filter((x) => x.p).slice(0, 2); }, me); need(X.length === 2, 'two teams that can trade');
+    for (const i of [0, 1]) await pg.locator('#aur-trf [data-tr="t"][data-i="' + i + '"]').selectOption(X[i].t);
+    for (const i of [0, 1]) await pg.locator('#aur-trf [data-tr="p"][data-i="' + i + '"]').selectOption(X[i].p);
+    await wait(300); const both = (await pg.locator('#aur-trp').innerText()).replace(/\s+/g, ' '); need((both.match(/\$[\d.]+M → \$[\d.]+M/g) || []).length >= 2, 'both teams\' cap space before and after: ' + both);
+    await tap('Enter the trade'); await until(() => DPA.tradesOn(DP.AU.state()).length === 1); step('a trade entered: ' + both.slice(0, 200));
     // ---- 9  finish
     await tap('Last players'); await tap('Call the last players'); await until(() => !!DP.AU.v.last); await tap('Resume'); await tap('Resume', box()); await until(() => !DP.AU.v.paused); const nUp = await st(() => DP.AU.v.lots.length), tr = Date.now(); step('last players, clocks on again, ' + nUp + ' up');
     await until(() => DP.AU.v.status === 'done', null, 6e5); step('over by itself after ' + Math.round((Date.now() - tr) / 1000) + ' s');
@@ -109,7 +116,7 @@ async function walk(browser, wide) {
     if (!wide) await st(() => scrollTo(0, 0));
     await tap('How it went'); await until(() => /auction-recap/.test(location.hash)); await tap('Every bid'); await until(() => /auction-log/.test(location.hash) && document.querySelectorAll('#aur-lt li').length > 10); await tap('Who won whom'); await until(() => /auction-results/.test(location.hash)); await wait(600); step('How it went, Every bid, Who won whom');
     const inView = (re) => until((r) => [...document.querySelectorAll('#aur-rs h2, .aur-noprint h2, h2')].some((h) => { const b = h.getBoundingClientRect(); return new RegExp(r).test(h.textContent) && b.height && b.top > 0 && b.top < innerHeight; }), re);
-    await tap('Enter on Fantrax'); await inView('^Enter on Fantrax'); await st(() => scrollTo(0, 0)); await tap('Downloads and the sheet copy'); await inView('^Downloads'); step('the two buttons go to the Fantrax list and the downloads');
+    await tap('Enter on Fantrax'); await inView('^Enter on Fantrax'); const eText = await pg.locator('#aur-ent').innerText(); need(/\d+ bought here and \d+ kept in a contract call/.test(eText) && /Then the trades/.test(eText), 'the list counts bought and kept players apart, and has the trade: ' + eText.slice(0, 700)); await st(() => scrollTo(0, 0)); await tap('Downloads and the sheet copy'); await inView('^Downloads'); step('the two buttons go to the Fantrax list and the downloads');
     const [dl] = await Promise.all([pg.waitForEvent('download'), tap('Results CSV')]), csv = fs.readFileSync(await dl.path(), 'utf8'); need(csv.split('\n').length > 5 && /Winning bid/.test(csv), 'the results file has the sales'); step('results file: ' + dl.suggestedFilename() + ', ' + (csv.trim().split('\n').length - 1) + ' sales');
     // ---- 11  once more, with contract calls
     await pg.goto(URL0 + LINK); await pg.waitForSelector('#aur-pcalls'); await wait(800); await pg.locator('label', { hasText: 'Make my contract calls first' }).click(); need(await pg.locator('#aur-pcalls').isChecked(), 'the box is ticked'); await tap('Start a new practice auction'); await tap('Start over', box());
