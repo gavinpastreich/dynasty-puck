@@ -5551,7 +5551,7 @@ The owner: "customizable sidebars for people … if they want to remove somethin
 - Tests of all three advanced stats: `check_advanced.py`, `advanced_check.js` (Playwright).
 
 ## Rooms to try: 13 drafts of the auction room, to compare (2026-12-24, staging)
-- Asked for by the owner: many formats people can click through and say what they think. `#/try-rooms` (gallery), `?r=<room>` (one room), `&t=live` (the one-evening auction). Part `rooms` in index.html, needs the part `auction`.
+- Asked for by the owner: many formats people can click through and say what they think. `#/try-rooms?all=1` (gallery), `?r=<room>` (one room), `&t=live` (the one-evening auction). Part `rooms` in index.html, needs the part `auction`.
 - `pages-rooms.js`: one practice auction on the real rules (`auction-core.js`, teams from `DP.AU.hqSetup()`, computer teams from `auction-bots.js`), $45M and 9 open spots for every team, starting 37 hours in, always from the same seed. It lives in the
   page only: nothing is sent or kept, and it stops while the tab is hidden. `rooms-kinds.js`: the rooms, each a `draw(c)` that returns HTML; what `c` offers is at the top of pages-rooms.js. The styles are in pages-rooms.js, added when the page opens.
 - The five things to do are the same in every room and timed: who closes next, bid, who has the most money, notice being outbid (the room makes another team do it), put a player up. The arena only has the two to look up.
@@ -5559,6 +5559,16 @@ The owner: "customizable sidebars for people … if they want to remove somethin
 - No projected price or value in any room; a player's line is his real season so far. `rooms_check.js` looks for the words.
 - When the owner has picked: the parts people liked go into the real room, and this page, its two files, its test and its two documents go.
 - Tests: `rooms_check.js` (every room on a laptop and a phone), and a11y_check and look_check walk the rooms too.
+
+## Build your room: the auction room out of pieces (2026-12-24, staging)
+- The owner looked for "puzzle pieces" to put together live and send back as a screenshot, so `#/try-rooms` opens with a builder now, and the 13 rooms stay behind it as examples.
+- `pieces.js` knows nothing about auctions: a board that is split into rows and columns (a tree; `{d: 'R'|'C', w, k}` or a piece), dragging, tapping, keys, resizing, undo, the code and the words. `rooms-build.js` has the 18 pieces (each draws with the same `c` as a room
+  in pages-rooms.js), the formats, the four starts, "Try it", the note and "Copy it all". Another page can use `pieces.js` with pieces of its own.
+- A layout is one short code in the address (`?l=R250C325f0…`): R or C and how many parts, each part's share in two digits, a piece as its letter and the number of its style, `w6` for six side by side. **Codes that are out there have to go on opening**: letters are never given to
+  another piece, styles are only added at the end.
+- What somebody builds is kept on the device (`dp_rooms_built`). Below 900 px the pieces are under each other, and "Fit it all in one picture" shrinks them into one screen.
+- Its styles are in `pieces.js` (`.pz-…`) and `rooms-build.js` (`.rb-…`), not in app.css. The card builder had used `.pz` as well, and its boxes showed up in the rooms' chat; it is `.cz` now, and check_names fails when app.css and a page's own styles share a class.
+- Test: `rooms_check.js build` (the builder alone, about 90 seconds).
 
 ## The looks of a player's card (December 24, 2026)
 The owner answered "how the player cards should look" with "unsure yet, I was thinking more about the visual", so the five looks of the decisions folder (number 13)

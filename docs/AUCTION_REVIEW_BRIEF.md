@@ -4,7 +4,7 @@
 
 ## The league and the job
 
-Dynasty Puck is a 14-team Fantrax dynasty hockey league. Every summer it auctions its free agents. The usual form is slow: a team puts up to 3 players up at a time, so up to 42 are up at once, and a player closes when 24 hours pass without a better bid. We want to replace the tool we use now with our own room, ready for summer 2027. It has to work without a fault: real people, phones, bad connections, a commissioner who also bids.
+Dynasty Puck is a 14-team Fantrax dynasty hockey league. Every summer it auctions its free agents. The usual form is slow: a team puts up to 3 players up at a time, so up to 42 are up at once, each of them for 24 hours, and a new high bid leaves at least 12 hours on the clock (both are settings). We want to replace the tool we use now with our own room, ready for summer 2027. It has to work without a fault: real people, phones, bad connections, a commissioner who also bids.
 
 The winning bid sets the contract's length, a team can't bid more than its cap space and open roster spots allow, and the team that held a player from the trade deadline until he became a free agent pays 10% less.
 
@@ -16,7 +16,7 @@ The winning bid sets the contract's length, a team can't bid more than its cap s
 - The server, one Node file without packages: `tools/auction-server/server.js`
 - The room: `assets/js/pages-auctionroom.js` and the other `assets/js/pages-auction*.js`; the drafts: `assets/js/pages-rooms.js`, `assets/js/rooms-kinds.js`; the builder: `assets/js/pieces.js`, `assets/js/rooms-build.js`
 - How it works and where it could run: `docs/AUCTION_ROOM.md`, `docs/AUCTION_HOSTING_OPTIONS.pdf`. Rules still open: `docs/AUCTION_DECISIONS.md`
-- Tests: `tools/test/check_auction_*.js` run with plain Node; the ones named `*_browser_check.js` need Playwright. `tools/test/auction_referee.py` is a second set of the money rules, written separately, that checks the first
+- Tests: most of `tools/test/check_auction_*.js` run with plain Node (`container` and `https` need Docker, `roundtrip` and a part of `security` need Playwright, `setup_script` needs ports 80 and 443 free); the ones named `*_browser_check.js` need Playwright. `tools/test/auction_referee.py` is a second set of the money rules, written separately, that checks the first
 
 ## What would help most
 
