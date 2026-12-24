@@ -57,8 +57,10 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   await go('finder?mode=get'); ok(await page.evaluate((id) => document.querySelector('#f-p option').value === id && /· target$/.test(document.querySelector('#f-p option').textContent), N1), 'a target comes first in the list');
   await T(N1, 'no');
   await go('team?view=strat'); await page.waitForFunction(() => /Buy targets|Sell candidates/.test(document.querySelector('#main').innerText), null, { timeout: 60000 }).catch(() => {});
-  const hub = await page.evaluate(() => { const u = [...document.querySelectorAll('#main h3')].filter((h) => /Sell candidates|Buy targets/.test(h.textContent)); return u.flatMap((h) => [...h.parentNode.querySelectorAll('li a.plink')].map((a) => a.dataset.pid)); });
-  const kids = await page.evaluate(() => { const h = [...document.querySelectorAll('#main h3')].find((x) => /Sell candidates/.test(x.textContent)); return h ? [...h.parentNode.querySelectorAll('li a.plink')].filter((x) => DP.U.ageNow(DP.E.byId[x.dataset.pid]) < 23).length : 0; });
+  // (the list a team on the edge doesn't lean to is behind a line: opened here)
+  for (const d of await page.$$('#t-strat details.st-late')) { await d.$eval('summary', (x) => x.click()); await page.waitForFunction((x) => !/Working it out/.test(x.textContent), d, { timeout: 60000 }).catch(() => {}); }
+  const hub = await page.evaluate(() => [...document.querySelectorAll('#t-strat li a.plink')].map((a) => a.dataset.pid));
+  const kids = await page.evaluate(() => [...document.querySelectorAll('#t-strat li a.plink')].map((a) => DP.E.byId[a.dataset.pid]).filter((p) => p.gm === DP.state.team && DP.U.ageNow(p) < 23 && !DP.pendingUFA(p)).length);
   ok(kids === 0, 'players under 23 stand apart from the sell list');
   ok(hub.length > 0 && !hub.includes(K1) && !hub.includes(K2) && !hub.includes(N1), 'the Team Hub\'s buy and sell lists leave them out');
 

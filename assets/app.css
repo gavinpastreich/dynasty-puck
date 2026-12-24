@@ -494,6 +494,8 @@ body:is(.aurapp, .fxapp) #two-tabs { display: none; }
 .list-plain { list-style: none; margin: 0; padding: 0; }
 .list-plain li { padding: var(--row-y) 0; border-bottom: 1px solid var(--line2); display: flex; gap: 8px; align-items: center; }
 .list-plain li:last-child { border-bottom: 0; }
+.st-l li { flex-wrap: wrap; row-gap: 1px; } .st-l li > .pc { flex: 1 1 9rem; min-width: 0; } .smore { flex: 1 0 100%; padding-left: 58px; line-height: 1.4; } .smore > span { display: block; } @media (max-width: 700px) { .smore { padding-left: 31px; } }   /* the Team Hub's Strategy lists: two short lines under a player */
+.st-late > summary { padding: 6px 0; } .st-late > summary h3 { display: inline; } .st-late + .st-late { border-top: 1px solid var(--line2); }
 /* Make room: a player and the ways to free his salary, beside each other where there is room */
 .list-plain.mr li { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 4px 16px; align-items: start; } .mr-t { grid-column: 1 / -1; margin: 0; } .mr-p { grid-column: 1; } .mr-x [data-pk] { min-height: 3em; } .mr-x { grid-column: 2; }
 .mr-x + .mr-x { margin-top: 6px; } .mr-f { font-variant-numeric: tabular-nums; } .mr-have { margin: 12px 0 8px; } #cap-room h3 { margin-top: 14px; }

@@ -220,10 +220,10 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     const t = await page.evaluate(() => { const C = DP.E.contention(); return DP.E.teams.filter((x) => C[x].tier === 'contender').sort((a, b) => DP.E.capWithIR(a).low - DP.E.capWithIR(b).low)[0]; });
     if (t) {
       await go('team/' + encodeURIComponent(t) + '?view=strat'); await page.waitForFunction(() => /Help for this season/.test(document.querySelector('#main').textContent), null, { timeout: 30000 }).catch(() => {});
-      const B = await page.evaluate((x) => { const E = DP.E, low = Math.max(0, E.capWithIR(x).low), h = [...document.querySelectorAll('#main h3')].filter((y) => /Help for this season/.test(y.textContent))[0]; return h ? [...h.parentNode.querySelectorAll('li')].map((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid], m = /\$([\d.]+)M has to go back/.exec(l.textContent), w = p.sal26 - low; return [p.n, m ? +m[1] : 0, w > 0.0005 ? +w.toFixed(2) : 0]; }) : null; }, t);
+      const B = await page.evaluate((x) => { const E = DP.E, low = Math.max(0, E.capWithIR(x).low), h = [...document.querySelectorAll('#main h3')].filter((y) => /Help for this season/.test(y.textContent))[0]; return h ? [...h.parentNode.querySelectorAll('li')].map((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid], m = /send back \$([\d.]+)M/.exec(l.textContent), w = p.sal26 - low; return [p.n, m ? +m[1] : 0, w > 0.0005 ? +w.toFixed(2) : 0]; }) : null; }, t);
       ok(B && B.length && B.every((x) => Math.abs(x[1] - x[2]) < 0.06), 'Team Hub, help for a contender: what has to go back for the cap counts its injured players too', [t, B]);
       // ... and the line of contenders under the lists gives the same room (it read $22.7M for a team with $0.00M once its three are back)
-      const G = await page.evaluate((x) => { const E = DP.E, C = E.contention(), p = [...document.querySelectorAll('#t-strat p')].filter((y) => /Value gap = /.test(y.textContent))[0]; return E.teams.filter((u) => u !== x && C[u].tier === 'contender').filter((u) => !p || p.textContent.indexOf(DP.U.teamName(u) + ' ' + DP.poPct(C[u].odds, 0) + ' · ' + DP.U.m(E.capWithIR(u).low) + ' space') < 0); }, t);
+      const G = await page.evaluate((x) => { const E = DP.E, C = E.contention(), p = document.querySelector('#t-strat .st-how'); return E.teams.filter((u) => u !== x && C[u].tier === 'contender').filter((u) => !p || p.textContent.indexOf(DP.U.teamName(u) + ' ' + DP.poPct(C[u].odds, 0) + ' · ' + DP.U.m(E.capWithIR(u).low) + ' space') < 0); }, t);
       ok(!G.length, 'Team Hub: the contenders named under the lists, with their room once their injured players are back', G);
     }
   }
@@ -236,14 +236,38 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
     for (const t of V.s.slice(0, 2)) {
       const H = await heads(t, 'Sell candidates');
       const L = await page.evaluate((me) => {
-        const E = DP.E, C = E.contention(), h = [...document.querySelectorAll('#t-strat h3')].filter((x) => x.textContent === 'Sell candidates')[0]; if (!h) return null;
-        const txt = h.parentNode.textContent, out = { n: 0, bad: [] }, ahead = E.teams.filter((u) => u !== me && C[u].tier !== 'out' && C[u].k[0] > C[me].k[0]);
-        h.parentNode.querySelectorAll('li').forEach((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid], lose = E.useValue(me, [], [p]).total, fit = ahead.filter((u) => E.capWithIR(u).low >= p.sal26 - 0.0005 && E.useValue(u, [p], []).total + lose >= DP.DEAL_MIN); out.n++;
-          const g = (fit.length ? fit : ahead).map((u) => [E.useValue(u, [p], []).total, u]).sort((a, b) => b[0] - a[0]); if (!g.some((x) => x[0] > g[0][0] - 0.05 && l.textContent.includes('best fit: ' + DP.U.teamName(x[1])))) out.bad.push([p.n, g[0][1]]); });
+        const E = DP.E, C = E.contention(), h = [...document.querySelectorAll('#t-strat h3')].filter((x) => x.textContent === 'Sell candidates')[0], box = document.querySelector('#t-strat'); if (!h) return null;
+        const out = { n: 0, bad: [] }, ahead = E.teams.filter((u) => u !== me && C[u].tier !== 'out' && C[u].k[0] > C[me].k[0]);
+        box.querySelectorAll('li').forEach((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid], lose = E.useValue(me, [], [p]).total, fit = ahead.filter((u) => E.capWithIR(u).low >= p.sal26 - 0.0005 && E.useValue(u, [p], []).total + lose >= DP.DEAL_MIN); out.n++;
+          const g = (fit.length ? fit : ahead).map((u) => [E.useValue(u, [p], []).total, u]).sort((a, b) => b[0] - a[0]); if (!g.some((x) => x[0] > g[0][0] - 0.05 && l.textContent.includes('best for ' + DP.U.teamName(x[1])))) out.bad.push([p.n, g[0][1]]); });
         return out;
       }, t);
       ok(H.includes('Sell candidates') && L && !L.bad.length, 'Team Hub, sell candidates: the best fit is the team that gains most with the room (' + t + ', ' + (L ? L.n : 0) + ' players)', L && L.bad);
     }
+  }
+  // ---- 9c. a team on the edge: its lean in a sentence, the list that goes with it open and the others behind a line that fills when it is opened;
+  // the Trade Deadline and the Dashboard say the same. All three leans, made here when no team has one
+  if (await page.evaluate(() => !DP.E.nextOnly() && !DP.early(0))) {
+    for (const [lean, po] of [['buy', 0.78], ['sell', 0.42], ['even', 0.55]]) {
+      const t = await page.evaluate(([l, p]) => {
+        const E = DP.E, C = E.contention(), has = E.teams.find((t) => DP.strategy(t).lean === l); if (has) return has;
+        const t = E.teams.find((x) => C[x].tier === 'bubble') || E.teams[6], c = C[t], at = c.at; window.__was = [t, c.tier, c.po, c.champ, c.at, E.RULES.tradeDeadline]; c.tier = 'bubble'; c.po = p; c.champ = 0.05; c.at = (y) => Object.assign({}, at(y), y ? { odds: 0.05 } : { tier: 'bubble' }); if (l === 'sell') E.RULES.tradeDeadline = new Date(+E.now() + 20 * 864e5).toISOString(); return DP.strategy(t).lean === l ? t : null;
+      }, [lean, po]);
+      if (!t) { ok(false, 'a team with the lean ' + lean); continue; }
+      await page.evaluate((x) => DP.setTeam(x), t); await go('team?view=strat'); await page.waitForFunction(() => document.querySelector('#t-strat h3'), null, { timeout: 30000 }).catch(() => {});
+      const X = await page.evaluate((x) => { const s = DP.strategy(x), box = document.querySelector('#t-strat'); return { s, b: (box.querySelector('p b') || {}).textContent, tx: box.textContent, open: [...box.querySelectorAll('h3')].filter((h) => !h.closest('details')).map((h) => h.textContent), shut: [...box.querySelectorAll('details.st-late')].map((d) => [d.open, d.querySelector('h3').textContent, d.querySelectorAll('li').length]) }; }, t);
+      ok(X.s.lean === lean && X.b === X.s.lead && X.tx.includes(X.s.text) && !/Pick a lane/.test(X.tx), 'Strategy, on the edge: ' + X.s.text, X.b);
+      ok(X.open.join() === { buy: 'Help for this season', sell: 'Sell candidates', even: 'Buy targets,Sell candidates' }[lean] && X.shut.map((d) => d[1]).join() === { buy: 'Buy targets,Sell candidates', sell: 'Signed for longer,Buy targets', even: '' }[lean] && X.shut.every((d) => !d[0] && !d[2]), '... what is open and what is behind a line (' + lean + ')', [X.open, X.shut]);
+      for (let i = 0; i < X.shut.length; i++) { await page.click('#t-strat details.st-late >> nth=' + i + ' >> summary'); await page.waitForFunction((k) => !/Working it out/.test(document.querySelectorAll('#t-strat details.st-late')[k].textContent), i, { timeout: 30000 }).catch(() => {}); }
+      const Y = await page.evaluate(() => [...document.querySelectorAll('#t-strat details.st-late')].map((d) => [d.querySelectorAll('li').length, d.lastElementChild.innerText.slice(0, 90)])); ok(Y.every((d) => d[0] || /Nobody|None/.test(d[1])) && !(await wide()), '... and it fills when it is opened', Y);
+      if (lean === 'sell') ok(await page.evaluate((x) => { const L = [...document.querySelectorAll('#t-strat > .grid li')].filter((l) => !l.closest('details')).map((l) => DP.E.byId[l.querySelector('[data-pid]').dataset.pid]); return L.length > 0 && L.every((p) => DP.pendingUFA(p) && p.gm === x); }, t), '... whom to sell first: contracts that end this season, and only those');
+      // four short lines a row on a phone, the name and the club among them
+      const tall = await page.$$eval('#t-strat li', (l) => l.map((x) => [x.querySelector('.plink').textContent, Math.round(x.getBoundingClientRect().height)]).filter((x) => x[1] > 112)); ok(!tall.length, '... no row over four lines on a phone', tall);
+      await go('deadline'); const D9 = await page.innerText('#main'); ok(D9.includes(X.s.short) && D9.includes({ buy: 'Who to buy, and from whom', sell: 'Who to sell, and to whom', even: 'Who to buy or sell' }[lean]) && !/pick a lane/i.test(D9), 'Trade Deadline: the same lean', X.s.short);
+      await go('home'); await page.waitForFunction(() => { const l = document.querySelector('[data-lean]'); return !l || l.textContent; }, null, { timeout: 30000 }).catch(() => {}); const H9 = await page.innerText('#main'); if (/trade deadline/i.test(H9)) ok(H9.includes(X.s.short.charAt(0).toLowerCase() + X.s.short.slice(1)), 'Dashboard: the same lean beside the trade deadline', (/[^\n]*trade deadline[^\n]*/i.exec(H9) || [])[0]);
+      await page.evaluate(() => { const w = window.__was; if (w) { const c = DP.E.contention()[w[0]]; [c.tier, c.po, c.champ, c.at] = w.slice(1, 5); DP.E.RULES.tradeDeadline = w[5]; window.__was = null; } });
+    }
+    await page.evaluate(() => DP.setTeam('CGN'));
   }
   // ---- 10. an errand test on the other pages: the answer is where the question is asked
   await go('cap?view=cap'); const C9 = await page.evaluate(() => ({ t: document.querySelector('#cap-me').innerText.replace(/\s+/g, ' '), top: Math.round(document.querySelector('#cap-me').getBoundingClientRect().bottom + scrollY), w: DP.E.teamCap('CGN').slice(0, 3).map((c, i) => DP.U.m(c.space) + ' left in ' + DP.E.YEARS[i]).concat(DP.U.m(DP.E.capWithIR('CGN').low) + ' with IR back') }));

@@ -5263,3 +5263,18 @@ The check's other failure ("a player hidden from his card") was the check: it lo
 worse one for him: "Faulk + a second for a first" (+0.3 for TommyG1095) with Garand for Faulk (+2.7) named nowhere. `DP.dealPick` now swaps the best one in when it is worth 0.5 more to you (`CLEAR`; in one category: `CAT_MIN`).
 Over 14 teams and 24 searches each: 41 of 1,697 deals change, no piece is in more than three. 43 of the 112 deals on the first screens have a draft pick in them (51 before): refilling the list to reach half threw out
 +2.4 deals for +0.5 ones, so it isn't done. Test: `check_deals.js`.
+
+## A team on the edge leans one way, and the Strategy view goes by it (2026-12-24, staging)
+
+A team in the mix and under 85% for the playoffs (`DP.strategy` key `decide`) was only told "Pick a lane". Now it has a lean, `st.lean`, with the numbers in the sentence (`onTheEdge()` in pages-trade.js). No model number changed.
+
+- **buy** (small upgrades, no first-round pick): the playoffs are likely (60% or more) and next season isn't clearly better. **sell** (what ends this season, keep the young ones): they are less likely than not, and the trade deadline is at
+  most six weeks away (`U.DEAL_SEASON`, 42 days). **even**: anything between, with what this week's result would tip (`stakes` of the season sim), or 60% and more with next season clearly better, or under 50% with the deadline still far off.
+- "Clearly better" is half as much title share again and 3 points more: both numbers move by a point or two from one night to the next.
+- `st.short`, `DP.laneText` (Trade Deadline) and `DP.leanText` (the deadline's line on the Dashboard and in "What needs me today") are the same lean in fewer words. `DP.leanText` is '' until the season sim is there (`DP.oddsReady`), and the page
+  fills it in after `DP.getSim`: nothing on the Dashboard may start the sim in one piece.
+- **Strategy view.** Leaning to small upgrades: "Help for this season" open. Leaning to selling: the contracts that end this season open. Level: both lists. The other lists are behind a line (`.st-late`) and are worked out when it is opened. A
+  team out of the race has the contracts that end this season and the ones signed for longer beside each other, a contender what it had.
+- **Rows.** Four short lines on a phone (seven before): name, club and age, whose he is or who gains most, the rest. The status badge, "mostly next season" and the reason money has to come back are for wide screens. The win-now weights, who buys
+  and sells, and what a value gap is are in "Who else buys and sells, and how this is worked out".
+- Tests: `check_season.js` (each lean's sentence), `tradepages_check.js` 9c (what is open, that the rest fills in, the same lean on three pages).

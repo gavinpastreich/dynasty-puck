@@ -115,7 +115,7 @@
     var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, dates = [];
     if (dl && !isNaN(dl) && dl > now) {
       var dd = Math.round((Date.parse(etDay(dl)) - Date.parse(etDay(now))) / DAY);
-      if (dd <= 14) add(dd <= 3 ? 12 : 50, 'deadline', 'warn', 'hourglass', 'The trade deadline is ' + (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ' (' + esc(E.deadlineText()) + ').', '#/deadline');
+      if (dd <= 14) add(dd <= 3 ? 12 : 50, 'deadline', 'warn', 'hourglass', 'The trade deadline is ' + (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ' (' + esc(E.deadlineText()) + ')' + esc(DP.leanText ? DP.leanText(team) : '') + '.', '#/deadline');
       dates.push([+dl, 'the trade deadline, ' + esc(E.deadlineText())]);
     }
     var wj = DP.wjcTodo ? DP.wjcTodo(team) : null, mine = wj ? DP.wjcMine(team).rows.filter(function (r) { return r.named; }).length : 0;
@@ -180,14 +180,19 @@
   function wjc(team) {
     var D = !DP.wjcLog && DP.loadWjcLog ? DP.wjcOn() : null;
     if (!D || DP.E.now() - Date.parse(D.W.end) > 3 * DAY) return;
-    DP.loadWjcLog(function (L) {
-      if (L && DP.state.team === team) U.qsa('.needs').forEach(function (b) { if (b.tagName === 'SECTION') b.outerHTML = DP.needsCard(team); else b.innerHTML = DP.needsHtml(team); });
-    });
+    DP.loadWjcLog(function (L) { if (L) redraw(team); });
+  }
+  function redraw(team) { if (DP.state.team === team) U.qsa('.needs').forEach(function (b) { if (b.tagName === 'SECTION') b.outerHTML = DP.needsCard(team); else b.innerHTML = DP.needsHtml(team); }); }
+  // what is said before the trade deadline goes by the season's odds: when they aren't worked out yet, the cards are drawn again once they are
+  var asked = null;
+  function odds(team) {
+    var E = DP.E, d = U.deadlineIn(); if (d === null || d > U.DEAL_SEASON || DP.early(0) || !DP.getSim || DP.oddsReady() || asked === E.version) return;
+    asked = E.version; DP.getSim(function () { asked = null; if (DP.oddsReady()) redraw(team); });
   }
   // your own team only: nobody can act on another team's list
   DP.needsCard = function (team) {
     if (!team || team !== DP.state.team || !DP.E.rosters[team]) return '';
-    wjc(team);
+    wjc(team); odds(team);
     var body;
     try { body = DP.needsHtml(team); } catch (e) { console.error(e); return ''; }
     return '<section class="card needs" id="needs-c" aria-labelledby="needs-t"><h2 id="needs-t">What needs me today</h2>' + body + '</section>';
@@ -218,5 +223,5 @@
   });
 
   (DP.regWidget || function (k, w) { (DP._wq = DP._wq || []).push([k, w]); })('needs', { name: 'What needs me today', ic: '📝', cat: 'week', size: 2, desc: 'What your team needs from you now: lineup, IR, cap, goalies and graduations, most urgent first.', link: function (t) { return '#/team/' + encodeURIComponent(t || DP.state.team || ''); },
-    render: function (box) { if (DP.state.team) wjc(DP.state.team); box.innerHTML = DP.state.team ? '<div class="needs">' + DP.needsHtml(DP.state.team) + '</div>' : '<p class="small muted">Pick your team first.</p>'; } });
+    render: function (box) { if (DP.state.team) { wjc(DP.state.team); odds(DP.state.team); } box.innerHTML = DP.state.team ? '<div class="needs">' + DP.needsHtml(DP.state.team) + '</div>' : '<p class="small muted">Pick your team first.</p>'; } });
 })();

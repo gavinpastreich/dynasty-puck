@@ -492,6 +492,13 @@
     var pk = D && D.picks ? D.picks.filter(function (x) { return x.rd === round && x.orig === orig; })[0] : null;
     return pk && pk.id && E && E.byId[pk.id] ? E.byId[pk.id] : null;
   };
+  // days to the trade deadline (calendar days, Eastern), or null: none set, or it has passed. U.DEAL_SEASON: the last weeks before it, when
+  // a team out of the race is asked whom it will sell and one on the edge can lean that way (42% for the playoffs in October says little)
+  U.DEAL_SEASON = 42;
+  U.deadlineIn = function () {
+    var E = DP.E, d = E && E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, et = function (x) { return Date.parse(x.toLocaleDateString('en-CA', { timeZone: 'America/New_York' })); };
+    return !d || isNaN(d) || E.now() >= d ? null : Math.round((et(d) - et(new Date(+E.now()))) / 864e5);
+  };
   U.htdIf = function (short) {
     var E = DP.E, d = E && E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null;
     if (!d || isNaN(d) || E.now() >= d) return '';
