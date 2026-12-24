@@ -38,7 +38,7 @@
   var two = function (C) { return C.tiles.replace('class="stats"', 'class="stats cl-two"'); };
   var end = function (C) { return C.form + C.games + C.btns + C.foot; };
   var line = function (S) { return S ? DP.quickCells(S) : ''; };
-  function cost(p) { if (!p.gm) return p.wv ? 'On waivers' : 'Free agent'; var n = p.cy ? p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true) : -1; return p.ct === 'MNR' ? '$0, in the minors' : U.m(p.sal26) + (n >= 0 ? ' through ' + DP.sy(n) : ''); }
+  function cost(p) { if (!p.gm) return p.wv ? 'On waivers' : 'Free agent'; var n = p.cy ? p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true) : -1; return p.ct === 'MNR' ? '$0' + (p.fs === 'M' ? ', in the minors' : ' (minors contract)') : U.m(p.sal26) + (n >= 0 ? ' through ' + DP.sy(n) : ''); }
   function ask(q, a, more) { return '<div class="cl-q"><h3>' + q + '</h3>' + (a ? '<p class="cl-a">' + a + '</p>' : '') + (more || '') + '</div>'; }
   var small = function (t) { return t ? '<p class="small muted">' + t + '</p>' : ''; };
 

@@ -34,7 +34,10 @@
     var t = L.accent === 'team' && DP.state.team, own = t ? U.teamColor(t) : HEX.test(L.accent || '') ? L.accent : ''; own = /^#[0-9a-f]{3}$/i.test(own) ? own.replace(/[0-9a-f]/gi, '$&$&') : own.slice(0, 7);
     var pre = isMade(L.scheme), menu = L.menu || (pre && MADE[L.scheme][1]); if (!own && !HEX.test(L.page || '') && !menu && !pre) return null;
     var out = {}; ['d', 'l'].forEach(function (th) {
-      var S = sheet(L.scheme, th), v = {}, o = null, G; if (HEX.test(L.page || '')) o = page(L.page, S, th); if (o || pre) Object.keys(o || S).forEach(function (k) { if (o || k !== 'good' || L.gb !== 'b') v['--' + k] = (o || S)[k]; });
+      var S = Object.assign({}, sheet(L.scheme, th)), v = {}, o = null, G;
+      // (what "good" looks like is a choice of its own, "Good and bad"; the page's own style may still be the one before it)
+      if (!DP.CLEAR.some(function (s) { return s[0] === L.scheme; })) S.good = L.gb === 'b' ? (th === 'd' ? '#35bdf2' : '#0069a8') : pre ? S.good : P.BASE[th].good;
+      if (HEX.test(L.page || '')) o = page(L.page, S, th); if (o || pre) Object.keys(o || S).forEach(function (k) { if (o || k !== 'good' || L.gb !== 'b') v['--' + k] = (o || S)[k]; });
       G = o || S; if (own) { v['--accent'] = tone(own, [G.bg, G.card, G.card2], th); v['--on-accent'] = P.finish({ bg: G.bg, card: G.card, card2: G.card2 }, th, v['--accent'])['on-accent']; }
       if (menu) { var A = Object.assign({}, S, o || {}); if (own) A.accent = v['--accent']; else if (pre && !L.menu) A.accent = P.polar(menu)[0] < 0.64 ? MADE[L.scheme][2] : MADE[L.scheme][3] || MADE[L.scheme][2]; var x = polar(A.accent), m = P.menu(HEX.test(menu) ? menu : th === 'd' ? of(0.27, Math.min(0.08, x[1]), x[2]) : A.accent, A); Object.keys(m).forEach(function (k) { v['--m-' + k] = m[k]; }); }
       out[th] = v;

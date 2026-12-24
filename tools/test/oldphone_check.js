@@ -66,6 +66,8 @@ function lost(a, b) {
     }, [raw, old.sheet()]);
     ok(r.n > 2500 && r.n === r.m && !r.no.length && r.far < 6, 'css: the published sheet has the same ' + r.n + ' rules in the same order for today\'s browsers', r); await p.close();
     const left = old.css(old.sheet(), 'old').replace(/\/\*[\s\S]*?\*\//g, '').match(/@supports not \(color: x-mix[^{]*\{ [^}]*x-mix[^}]*\}/g); ok(!left, 'css: none of the lines for older phones needs color-mix() itself', left && left.slice(0, 2));
+    // a ground in the text's own color would hide the text (the contract pills in the schemes that are easier to tell apart)
+    const own = old.sheet().replace(/\/\*[\s\S]*?\*\//g, '').match(/background(-color)?:\s*currentcolor/gi); ok(!own, 'css: no ground in the color of its own text for older phones', own);
     const d = path.join(DIR, 'site'); fs.mkdirSync(d + '/assets/js', { recursive: true }); fs.writeFileSync(d + '/index.html', '<script src="assets/js/a.js"></script>\n'); fs.writeFileSync(d + '/assets/js/a.js', 'var a;'); fs.writeFileSync(d + '/assets/app.css', raw);
     cp.execFileSync('python3', [path.join(REPO, 'tools/bundle_site.py'), d, '--plain']); ok(fs.readFileSync(d + '/assets/app.css', 'utf8') === old.sheet(), 'css: tools/bundle_site.py publishes that sheet');
   }
