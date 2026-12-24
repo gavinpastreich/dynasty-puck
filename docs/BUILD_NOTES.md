@@ -5151,3 +5151,5 @@ gives the auction and the dice, but bids and clocks go on by themselves, so a re
 - **An announcement with a long link in it made every page wider than the phone.** Boxes with a message (`.callout`) break a long word now.
 - **How it went: a player's card opened while the example is being made took the example away when it closed.** An open card is an entry of its own in the browser's
   history, and `U.setQuery` writes on the entry that is there: an address written later than the press that asked for it has to wait until `history.state.dpModal` is gone.
+- **Two boxes closed one after the other on a slow phone left the page.** Closing a box steps the browser's history back over its entry; `ui.closeModal` waited a
+  second for that step before it dared another, and a busy phone can take longer. It waits five now, as `ownBack()` in app.js does.
