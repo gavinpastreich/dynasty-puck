@@ -209,16 +209,6 @@ const upFloor = (t, wi, big, small) => {
   return Math.max(0.05, 0.1 * (drops(big) - drops(small)));
 };
 const luIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
-// each call-up of a lineup by itself (E.earned), worked out here again: week(no) = the best lineup without starting those (ids).
-// One that brings in less than its floor with the others in place goes, the worst first
-const earnUps = (t, wi, week, val, fa) => {
-  const off = {}, plus = (l) => (fa && !l.includes(fa) ? l.concat(fa) : l); E.rosters[t].forEach((p) => { if (p.fs === 'M' || p.fs === 'IR') off[p.id] = 1; });
-  for (let A = week({}); ;) {
-    const l = luIds(A), bar = Object.fromEntries(Object.keys(off).filter((id) => !l.includes(id)).map((id) => [id, 1]));
-    const bad = l.filter((id) => off[id]).map((id) => { const L = week(Object.assign({ [id]: 1 }, bar)); return [val(A) - val(L) - upFloor(t, wi, plus(l), plus(luIds(L))), L]; }).filter((x) => x[0] < 0).sort((a, b) => a[0] - b[0])[0];
-    if (!bad) return A; A = bad[1];
-  }
-};
 { // what E.earned keeps, on made-up lineups of three prospects a team could call up without a drop
   const t = E.teams.find((x) => E.rosters[x].filter((p) => p.fs === 'M').length > 2), ros = E.rosters[t], was = ros.map((p) => p.fs), [a, b, c] = ros.filter((p) => p.fs === 'M').map((p) => p.id);
   const keeps = (worth) => { const lu = (no) => ({ lu: { F: [a, b, c].filter((id) => !no[id]).map((id) => ({ p: E.byId[id] })), D: [], G: [] } }), nm = { [a]: 'a', [b]: 'b', [c]: 'c' }, key = (A) => luIds(A).map((id) => nm[id]).sort().join('');
@@ -349,16 +339,6 @@ ok(CK.grads.every((x) => x.p.ct === 'MNR' && x.p.cgp >= x.p.gradThr), 'checks: g
 // makes too, for the best lineup with him in it. Recounted here from the slots and the salaries
 const pkIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
 const pkExp = (P) => E.sum(P.map((x) => x.w + x.t / 2));
-// the two ways to bring somebody in (r null: nobody): the best lineup, with the call-ups that are worth it by themselves (earnUps
-// above; with them all when none is), and the best one that calls nobody up from a Minors or IR slot; the second is the one to
-// set when the call-ups bring less than they have to (upFloor above)
-const pkWays = (t, p, B, wi) => {
-  const ros = E.rosters[t], off = {}; ros.forEach((q) => { if (q.fs === 'M' || q.fs === 'IR') off[q.id] = 1; });
-  const wk = wi === undefined ? lw : wi, val = (A) => pkExp(E.matchupProbs(A, B)), lineup = (o) => E.teamWeek(p ? ros.concat([p]) : ros, wk, Object.assign({ injuries: true }, o)), nUp = (A) => pkIds(A).filter((id) => off[id]).length;
-  const got = earnUps(t, wk, (no) => lineup({ sit: no }), val, p && p.id), all = lineup({}), w = [nUp(got) ? got : all, lineup({ exclude: off })].map((A) => ({ A, e: val(A) })), ups = nUp(w[0].A);
-  const inn = (A) => { const l = pkIds(A); return p && l.indexOf(p.id) < 0 ? l.concat(p.id) : l; }, floor = upFloor(t, wi === undefined ? lw : wi, inn(w[0].A), inn(w[1].A));
-  return { big: w[0], small: ups ? w[1] : null, ups, floor, isSmall: ups > 0 && (!nUp(got) || w[1].e > w[0].e - floor) };
-};
 const pkRoom = (t, r, A) => {   // the same sums without the page's code
   const ros = E.rosters[t], L = pkIds(A), inn = {}; L.concat(r.p.id).forEach((id) => { inn[id] = 1; });
   const up = ros.filter((p) => inn[p.id] && (p.fs === 'M' || p.fs === 'IR')), over = Math.max(0, ros.filter((p) => p.fs === 'A' || p.fs === 'R').length + up.length + 1 - lim), mv = E.roomMoves(t, lw, inn).slice(0, over);
@@ -366,15 +346,19 @@ const pkRoom = (t, r, A) => {   // the same sums without the page's code
   return { up, over, mv, cap: E.teamCap(t)[0].space - pay - back + E.sum(mv.map((x) => (x.how === 'minors' ? 0 : x.free))) };
 };
 let pkAlt = 0;
-const pkSame = (t, X, m) => { const none = pkWays(t, null, X.B), base = (none.isSmall ? none.small : none.big).e; X.rows.forEach((r) => {
-  const W = pkWays(t, r.p, X.B), mine = W.isSmall ? W.small : W.big, not = W.isSmall ? W.big : W.small;
-  ok(r.small === W.isSmall && near(r.gain, mine.e - base, 1e-9) && pkIds(X.best(r)).join() === pkIds(mine.A).join(), `${m || t}: ${r.p.n}: ${W.isSmall ? 'nobody called up, it gets as much' : 'the best lineup'} (${r.gain}, ${mine.e - base})`);
+const pkSame = (t, X, m) => { const wk = X.wi, val = (A) => pkExp(E.matchupProbs(A, X.B)), base = val(X.A0), key = (A) => pkIds(A).slice().sort().join(), chk = E.lineupCheck(t, wk), sc = X.punt.length ? null : DP.scoutData(t, wk), nUp = (A) => pkIds(A).filter((id) => { const p = E.rosters[t].find((q) => q.id === id); return p && p.fs !== 'A' && p.fs !== 'R'; }).length;
+  // the week it starts from is the lineup check's and the Weekly Matchup's "lineup to beat them": the same players, the same number
+  if (chk && sc) ok(key(X.A0) === key(chk.opt) && key(X.A0) === key(sc.T.tuned) && near(X.e0, chk.eOpt, 1e-9) && near(X.e0, sc.T.eTuned, 1e-9), `${m || t}, week ${wk + 1}: the Team Hub, the Weekly Matchup and the Pickup Planner start from one lineup (${chk.eOpt}, ${sc.T.eTuned}, ${X.e0})`);
+  X.rows.forEach((r) => {
+  const A = X.best(r), W = { ups: nUp(A) }, inn = (x) => { const l = pkIds(x); return l.includes(r.p.id) ? l : l.concat(r.p.id); };
+  ok(near(r.gain, val(A) - base, 1e-9) && r.starts === pkIds(A).includes(r.p.id) && (r.starts ? r.gain > 0 : key(A) === key(X.A0)), `${m || t}: ${r.p.n}: ${r.starts ? 'starts and adds' : 'would not start, so nothing changes'} (${r.gain}, ${val(A) - base})`);
   // the other way, when there is one: what it adds, its spots and its cap; without the call-ups nobody is called up and fewer have to go
-  ok(!!r.alt === !!not, `${m || t}: ${r.p.n}: the other way is shown when the best lineup calls somebody up`);
-  if (r.alt) { pkAlt++; const v = pkRoom(t, r, not.A), few = W.isSmall ? r : r.alt, more = W.isSmall ? r.alt : r;
-    ok(near(r.alt.gain, not.e - base, 1e-9) && r.alt.R.over === v.over && near(r.alt.room, v.cap, 1e-9) && r.alt.R.up.length === v.up.length, `${m || t}: ${r.p.n}: the other way adds ${r.alt.gain}, ${v.over} spot(s), ${v.cap} of cap`);
-    ok(few.R.up.length === 0 && more.R.up.length === W.ups && few.R.over === Math.max(0, few.R.now + 1 - lim) && more.R.over === Math.max(0, few.R.now + 1 + W.ups - lim), `${m || t}: ${r.p.n}: ${few.R.over} to go without the call-ups, ${more.R.over} with them`); }
-  const w = pkRoom(t, r, mine.A), id = (l) => l.map((x) => (x.p || x).id).join(), S = DP.tryLu.state(t, lw), l = pkIds(X.best(r)); S.from = 'best'; S.vs = 'best'; S.mv = { set: [], best: [], beat: [] };
+  ok(r.small ? !W.ups : !!r.alt === W.ups > 0, `${m || t}: ${r.p.n}: the other way is shown when the lineup calls somebody up`);
+  if (r.alt) { pkAlt++; const v = pkRoom(t, r, r.alt.A), few = r.small ? r : r.alt, more = r.small ? r.alt : r, floor = upFloor(t, wk, inn(r.small ? r.alt.A : A), inn(r.small ? A : r.alt.A));
+    ok(near(r.alt.gain, val(r.alt.A) - base, 1e-9) && r.alt.R.over === v.over && near(r.alt.room, v.cap, 1e-9) && r.alt.R.up.length === v.up.length, `${m || t}: ${r.p.n}: the other way adds ${r.alt.gain}, ${v.over} spot(s), ${v.cap} of cap`);
+    ok(few.R.up.length === 0 && more.R.up.length > 0 && few.R.over === Math.max(0, few.R.now + 1 - lim) && more.R.over === Math.max(0, few.R.now + 1 + more.R.up.length - lim), `${m || t}: ${r.p.n}: ${few.R.over} to go without the call-ups, ${more.R.over} with them`);
+    if (!r.small && r.starts) ok(r.gain >= r.alt.gain + floor - 1e-9, `${m || t}: ${r.p.n}: the call-ups are worth their spots (${r.gain} against ${r.alt.gain}, floor ${floor})`); }
+  const w = pkRoom(t, r, A), id = (l) => l.map((x) => (x.p || x).id).join(), S = DP.tryLu.state(t, lw), l = pkIds(A); S.from = 'beat'; S.vs = 'best'; S.mv = { set: [], best: [], beat: [] };
   ok(r.R.over === w.over && id(r.R.up) === id(l.map((x) => E.byId[x]).filter((p) => w.up.includes(p))) && r.R.up.length === w.up.length, `${m || t}: ${r.p.n} needs ${w.over} spot(s) with ${w.up.length} called up (${r.R.over}, ${r.R.up.length})`);
   ok(id(r.R.moves.slice(0, r.R.over)) === id(w.mv), `${m || t}: ${r.p.n}: Making room = the Team Hub's list (E.roomMoves), same moves in the same order`);
   ok(near(r.room, w.cap, 1e-9), `${m || t}: ${r.p.n}: Cap after ${r.room} = ${w.cap}`);
@@ -413,12 +397,14 @@ if (lw !== null) (function () {
 // over the next weeks both cases come up: call-ups worth their spots, and ones that get no more (or a wash), where bringing in only the
 // free agent is the one to set and the way into Try a lineup means the same lineup
 if (lw !== null) (function () {
-  let small = 0, big = 0, neg = 0;
+  let small = 0, big = 0, neg = 0, moved = 0;
   for (let wi = lw; wi < Math.min(lw + 5, E.REG_WEEKS); wi++) E.teams.forEach((t) => {
     const X = DP.pickupData(t, wi, 20); if (!X) return;
-    X.rows.forEach((r) => { const W = pkWays(t, r.p, X.B, wi); ok(r.small === W.isSmall && !!r.alt === (W.ups > 0), `week ${wi + 1}, ${t}: ${r.p.n}: ${W.isSmall ? 'without' : 'with'} the call-ups`); if (r.small) { small++; if (r.R.over > r.alt.R.over || r.alt.gain > r.gain + W.floor + 1e-9) neg++; } else if (r.alt) { big++; if (r.gain < r.alt.gain + W.floor - 1e-9) neg++; } });
+    const chk = E.lineupCheck(t, wi), key = (A) => pkIds(A).slice().sort().join(); if (chk && !X.punt.length) { ok(key(X.A0) === key(chk.opt) && near(X.e0, chk.eOpt, 1e-9), `week ${wi + 1}, ${t}: the Pickup Planner starts from the lineup check's lineup (${X.e0}, ${chk.eOpt})`); if (chk.start.length) moved++; }
+    X.rows.forEach((r) => { if (!r.alt || !r.starts) return; const inn = (A) => { const l = pkIds(A); return l.includes(r.p.id) ? l : l.concat(r.p.id); }, W = r.small ? [r.alt.A, X.best(r)] : [X.best(r), r.alt.A], floor = upFloor(t, wi, inn(W[0]), inn(W[1]));
+      if (r.small) { small++; if (r.R.over > r.alt.R.over || r.alt.gain > r.gain + floor * r.alt.R.up.length + 1e-9) neg++; } else { big++; if (r.gain < r.alt.gain + floor - 1e-9) neg++; } });
   });
-  ok(neg === 0, `${neg} pickups where the wrong way is the one to set`); console.log(`     pickups over five weeks: ${big} where the call-ups are worth it, ${small} where only the free agent should come in`);
+  ok(neg === 0, `${neg} pickups where the wrong way is the one to set`); console.log(`     pickups over five weeks: ${big} where the call-ups are worth it, ${small} where only the free agent should come in; ${moved} lineups to change`);
 })();
 
 // ---- Hot & Cold (last 14 days, published nightly as p.l14)

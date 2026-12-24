@@ -1801,6 +1801,11 @@
   // gives away a prospect, so he is left out unless he can go to IR. keep: ids that must stay (this week's starters).
   // (Tenth HQ usability test: the IR card and the Pickup Planner sorted by dynasty value alone, so a goalie who starts 9
   // of the 12 weeks left, with $5.05M of dead cap a season, came before a free FA drop.)
+  // how a player on Active + Bench can leave it: 'IR', 'minors', 'drop', or '' (a graduated MNR player who isn't hurt)
+  function wayOff(p, wi) {
+    if (wi !== null && wi !== undefined && E.injuredOut(p, wi)) return 'IR';
+    return p.ct !== 'MNR' ? 'drop' : E.graduation(p).status === 'graduated' ? '' : 'minors';
+  }
   E.roomMoves = function (team, wi, keep) {
     var ros = E.rosters[team] || [], use = {}, nW = 0, from = wi === null || wi === undefined ? E.lockWeek() : wi;
     if (from === null || from === undefined) from = E.REG_WEEKS;
@@ -1810,10 +1815,9 @@
     }
     var rank = function (x) { return x.how === 'IR' ? 0 : x.how === 'minors' ? 1 : 2; };
     return ros.filter(function (p) { return (p.fs === 'A' || p.fs === 'R') && !(keep && keep[p.id]); }).map(function (p) {
-      var hurt = wi !== null && wi !== undefined && E.injuredOut(p, wi), g = p.ct === 'MNR' ? E.graduation(p) : null;
-      var how = hurt ? 'IR' : g && g.status !== 'graduated' ? 'minors' : 'drop', dc = E.deadCap(p), sal = typeof p.cy[0] === 'number' ? p.cy[0] : p.sal26 || 0;
+      var off = wayOff(p, wi), how = off || 'drop', dc = E.deadCap(p), sal = typeof p.cy[0] === 'number' ? p.cy[0] : p.sal26 || 0;
       return { p: p, how: how, dead: how === 'drop' ? E.sum(dc) : 0, dead0: how === 'drop' ? dc[0] || 0 : 0, free: how === 'drop' ? sal - (dc[0] || 0) : sal,
-        use: use[p.id] || 0, of: nW, no: !!(g && g.status === 'graduated' && !hurt), cost: how === 'drop' ? E.dropCost(p) : 0 };
+        use: use[p.id] || 0, of: nW, no: !off, cost: how === 'drop' ? E.dropCost(p) : 0 };
     }).filter(function (x) { return !x.no; }).sort(function (a, b) { return rank(a) - rank(b) || (a.how === 'drop' ? E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)) : a.use - b.use || (a.p.DV || 0) - (b.p.DV || 0)); });
   };
   // Active + Bench with these players starting (ids): up = the ones the team has in a Minors or IR slot, add = the ones from
@@ -1834,9 +1838,9 @@
   E.DROP_WORTH = 0.1;
   E.upFloor = function (team, wi, big, small) {
     var drops = function (ids) {
-      var over = E.spots(team, ids).over, keep = {}; if (!over) return 0;
-      ids.forEach(function (id) { keep[id] = 1; });
-      return Math.max(0, over - E.roomMoves(team, wi, keep).filter(function (x) { return x.how !== 'drop'; }).length);
+      var over = E.spots(team, ids).over;
+      if (over) E.rosters[team].forEach(function (p) { if (over && (p.fs === 'A' || p.fs === 'R') && ids.indexOf(p.id) < 0 && /IR|minors/.test(wayOff(p, wi))) over--; });
+      return over;
     };
     return Math.max(E.WASH, E.DROP_WORTH * (drops(big) - drops(small)));
   };
@@ -1888,15 +1892,22 @@
   // then all the call-ups together. Otherwise stay is the lineup to set
   // The lineup as set is one of the lineups to choose from, whatever the weekly values say: the best one can't project less
   // than it does (asSet = that lineup, with who is left on the bench)
-  E.toSet = function (team, wi, B, val, punt) {
-    var ros = E.rosters[team], act = E.setLineupIds(team), notAR = {}, was = {}, set = act ? E.teamWeek(ros, wi, { only: act, injuries: true }) : null, eSet = set ? val(set) : null;
-    var ids = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p.id; }); };
-    ros.forEach(function (p) { if (p.fs !== 'A' && p.fs !== 'R') notAR[p.id] = 1; if (act ? act[p.id] && p.r && !E.injuredOut(p, wi) && E.games(p, wi).N : !notAR[p.id]) was[p.id] = 1; });
+  // fa: a free agent, on the roster for this question (the Pickup Planner): the lineup with him, chosen the same way. T0 = the
+  // answer without him: it stays the lineup to set when he isn't worth a place in any of the lineups it was chosen from (most
+  // free agents, and quick to see), or when the lineup with him doesn't start him or can't expect more
+  // ways = with the call-ups (big) and without (small), null when no call-up earns his place: the one to set is one of the two
+  E.toSet = function (team, wi, B, val, punt, fa, T0) {
+    if (fa && T0 && !T0.tries.some(function (t) { return E.withWeights(t.w, function () { return E.weeklyValue(fa, wi); }) > (fa.G ? t.G : fa.fd ? Math.min(t.D, t.F) : fa.D ? t.D : t.F); })) return T0;
+    var tries = [], low = function (l, n) { return l.length < n ? -1 : Math.min.apply(null, l.map(function (x) { return x.v; })); };   // (the weekly value a player has to beat for a place)
+    var saw = function (w, A) { var l = A.lu, L = E.RULES.lineup, F = low(l.F, L.F), D = low(l.D, L.D); tries.push({ w: w, F: F, D: l.D.some(function (x) { return x.p.fd; }) ? Math.min(D, F) : D, G: low(l.G, L.G) }); };
+    var ros = fa ? E.rosters[team].concat([fa]) : E.rosters[team], act = E.setLineupIds(team), notAR = {}, was = {}, set = act ? E.teamWeek(ros, wi, { only: act, injuries: true }) : null, eSet = set ? val(set) : null;
+    var ids = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p.id; }); }, inn = function (A) { var l = ids(A); return fa && l.indexOf(fa.id) < 0 ? l.concat(fa.id) : l; };   // (he takes a spot on the bench too)
+    ros.forEach(function (p) { if (p === fa) { was[p.id] = 1; return; } if (p.fs !== 'A' && p.fs !== 'R') notAR[p.id] = 1; if (act ? act[p.id] && p.r && !E.injuredOut(p, wi) && E.games(p, wi).N : !notAR[p.id]) was[p.id] = 1; });
     var find = function (off) {
       var week = function (sit) { return E.teamWeek(ros, wi, { injuries: true, exclude: off, sit: sit }); };
-      var base = week(), eBase = val(base), A = base, v = eBase, w = {}, cur = base; (punt || []).forEach(function (k) { w[k] = 0; });
-      for (var it = 0; B && it < 2; it++) { var m = E.flipWeights(cur, B, punt || []); cur = E.withWeights(m, week); var e = val(cur); if (e > v + 1e-6) { A = cur; v = e; w = m; } }
-      var L = E.earned(team, wi, A, was, function (sit) { return E.withWeights(w, function () { return week(sit); }); }, val), T = { base: base, eBase: eBase, tuned: L, eTuned: L === A ? v : val(L) };
+      var base = week(), eBase = val(base), A = base, v = eBase, w = {}, cur = base; saw({}, base); (punt || []).forEach(function (k) { w[k] = 0; });
+      for (var it = 0; B && it < 2; it++) { var m = E.flipWeights(cur, B, punt || []); cur = E.withWeights(m, week); saw(m, cur); var e = val(cur); if (e > v + 1e-6) { A = cur; v = e; w = m; } }
+      var L = E.earned(team, wi, A, was, function (sit) { return E.withWeights(w, function () { return week(sit); }); }, val, fa && fa.id), T = { base: base, eBase: eBase, tuned: L, eTuned: L === A ? v : val(L) };
       if (set && eSet > T.eTuned) {
         mark++; set.lu.F.concat(set.lu.D, set.lu.G).forEach(function (x) { MARK[numOf(x.p)] = mark; });   // who has a place (taken)
         var pool = ros.filter(function (p) { return p.r && !E.injuredOut(p, wi); }).map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; });
@@ -1904,9 +1915,11 @@
       }
       return T;
     };
-    var T = find(null), on = ids(T.tuned), s = E.spots(team, on), S = s.up.length || s.over ? find(notAR) : null;
-    if (S && s.up.length && T.eTuned - S.eTuned < E.upFloor(team, wi, on, ids(S.tuned))) T = S;
-    T.eStay = S ? S.eTuned : null; T.set = set; T.eSet = eSet;
+    var big = find(null), T = big, on = inn(T.tuned), s = E.spots(team, on), S = s.up.length || s.over ? find(notAR) : null;
+    if (S && s.up.length && T.eTuned - S.eTuned < E.upFloor(team, wi, on, inn(S.tuned))) T = S;
+    T.ways = s.up.length ? { big: big, small: S } : null;
+    T.eStay = S ? S.eTuned : null; T.set = set; T.eSet = eSet; T.tries = tries;
+    if (fa && T0 && (T.eTuned <= T0.eTuned || ids(T.tuned).indexOf(fa.id) < 0)) return T0;
     return T;
   };
   E.lineupCheck = function (team, wi) {

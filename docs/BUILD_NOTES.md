@@ -602,7 +602,10 @@ week-end blind spot and the site's too. Each was reproduced on the data it faile
   measured against everybody in an Active or Bench slot, a bench player against the starters he replaces; for a place nobody
   healthy holds he only has to be better than nobody. (Week 14 before: "start Crouse, Hanifin and Hyman", Crouse -0.01.) `E.toSet` picks the
   lineup, tuned to this week's opponent, for the lineup check, the alerts and the Weekly Matchup alike; they each had their
-  own, and named different players for 2 of 28 team-weeks on Dec 23 and 4 of 28 at the deadline.
+  own, and named different players for 2 of 28 team-weeks on Dec 23 and 4 of 28 at the deadline. The Pickup Planner (and its
+  way into Try a lineup) starts from it too since that evening: it had kept a choice of its own, "5.5 expected cats now"
+  where the Team Hub said 5.57. A free agent's gain is that lineup against the one `E.toSet` picks with him on the roster;
+  when that one doesn't start him or gets no more, the lineup stays as it was and he adds 0.
 - **"Optimal bench: Active/Bench players before Minors or IR."** With fewer than three healthy spares, `E.lineup` filled
   the bench from the Minors, against its own rule. The injured players still in Active or Bench slots sit there now; a
   bench can hold fewer than three. (Rosters frozen since Dec 15, with nobody moved to IR, made this common.)
