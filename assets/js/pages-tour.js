@@ -96,7 +96,7 @@
     return '<ul class="u-ul small five">' +
       '<li><b>A shorter menu.</b> Pages that answered the same question are one page now. <a href="#/tour?at=went-list">Where did my page go?</a></li>' +
       '<li><b>What needs me today</b> comes first on the ' + (home ? 'Dashboard' : '<a href="#/home">Dashboard</a>') + (me ? '' : ', once your team is picked') + ': your lineup, IR slots, prospects about to graduate.</li>' +
-      '<li><b>Tap a player</b> and a small panel opens, with Full page for the rest. You can choose <a href="#/settings?at=set-how">what a tap does</a>.</li>' +
+      '<li><b>Tap a player</b> and a small panel opens, with Full page for the rest. You can have <a href="#/settings?at=set-how">the full card</a> back.</li>' +
       '<li><b>Tables</b> have buttons for filters and columns. On a phone the CSV download is behind the columns button.</li>' +
       '<li><b>The search box</b> goes anywhere: a player, a team, a page by its old or new name.</li></ul>';
   }
