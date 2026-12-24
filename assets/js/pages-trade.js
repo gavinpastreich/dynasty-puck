@@ -725,11 +725,11 @@
     return L.length ? '<div class="small u-mts th-next"><b>What became of it</b><ul class="tight">' + L.join('') + '</ul></div>' : '';
   }
   DP.pages.history = {
-    title: 'Trade History',
+    title: 'Past trades',
     render: function (el, hsh) {
       var one = hsh.q.trade || '';   // #/history?trade=…: a trade opened from the feed, on top
       var E = DP.E, T = (DP.league && DP.league.trades) || [], LS = DP.lenses(), me = DP.state.team, ft = hsh.q.team || '';
-      var h = '<div class="page-head"><h1>' + ui.icon('trades') + 'Trade History</h1><p class="sub">Every trade in the Fantrax log (' + T.length + ' trades), judged with <b>today\'s</b> projections. Teams go by today\'s names: ' + Object.keys(DP.league.aliases).filter(function (k) { return DP.league.aliases[k] !== k; }).map(function (k) { return esc(k) + ' is now ' + esc(U.teamName(DP.league.aliases[k])); }).join(', ') + '.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('history') + '</h1><p class="sub">Every trade in the Fantrax log (' + T.length + ' trades), judged with <b>today\'s</b> projections. Teams go by today\'s names: ' + Object.keys(DP.league.aliases).filter(function (k) { return DP.league.aliases[k] !== k; }).map(function (k) { return esc(k) + ' is now ' + esc(U.teamName(DP.league.aliases[k])); }).join(', ') + '.</p></div>';
       // scoreboard
       var score = {}; E.teams.forEach(function (t) { score[t] = { t: t, n: 0, m: 0, l: 0 }; });
       var cards = T.map(function (tr) {

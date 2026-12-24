@@ -349,14 +349,14 @@
     var mc = BO[ck] || (BO[ck] = DP.bestWeekSim(lu(g[1]), lu(g[2]), w, gi));
     return g[1] === team ? { win: mc.win, loss: mc.loss, tie: mc.tie } : { win: mc.loss, loss: mc.win, tie: mc.tie };
   };
-  DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Matchup page. The Pickup Planner pits your lineup against the one they have set in Fantrax.';
+  DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Matchup page. Free Agents, For next week, pits your lineup against the one they have set in Fantrax.';
   DP.midWeekNote = function () {
     var E = DP.E, sc = DP.league.score, act = E.actual(), w = sc && E.weeks[sc.week - 1];
     if (DP.liveRound()) return U.wk(w) + ' is ' + (sc.final ? 'over' : 'in progress') + ': these odds start from its score so far and play out what is left.';
     if (!w || w.po || !sc.teams || !act || sc.week !== act.done + 1) return '';   // (a round that is over: its results are in the odds)
     var play = 'these odds play the whole week from last night\'s projection, not the score so far.';
-    return sc.final ? 'Week ' + sc.week + ' is over but not in the standings yet: these odds still play it from last night\'s projection. The Playoff Race page also shows each team\'s odds with its result.'
-      : 'Week ' + sc.week + ' is in progress: ' + play + ' The Playoff Race page also shows each team\'s odds with the live score.';
+    return sc.final ? 'Week ' + sc.week + ' is over but not in the standings yet: these odds still play it from last night\'s projection. This week\'s race (Standings) also shows each team\'s odds with its result.'
+      : 'Week ' + sc.week + ' is in progress: ' + play + ' This week\'s race (Standings) also shows each team\'s odds with the live score.';
   };
   // one team's playoff odds with its live matchup: {po, live, pw, wk} or null (no week in progress / no live odds yet)
   DP.poLive = function (t, sim) {

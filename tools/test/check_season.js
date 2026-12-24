@@ -2015,7 +2015,7 @@ if (E.actual() && !E.actual().odd) {
 }
 // ---- Contention Windows during a playoff round: the title odds that start from its live score, as on the Standings
 {
-  const lr = DP.liveRound, gs = DP.getSim, st = DP.state, got = {}, el = { innerHTML: '', querySelector: (s) => (got[s] = got[s] || {}), querySelectorAll: () => [] }, x = E.teams[3]; DP.state = {}; load(['assets/js/pages-extras.js']);
+  const lr = DP.liveRound, gs = DP.getSim, st = DP.state, got = {}, el = { innerHTML: '', querySelector: (s) => (got[s] = got[s] || {}), querySelectorAll: () => [] }, x = E.teams[3]; DP.state = {}; load(['assets/js/pages-extras.js']); DP.pageHead = DP.pageHead || (() => '');   // (the heading comes with the menu, app.js)
   DP.liveRound = () => ({}); DP.getSim = (cb) => cb(E.teams.map((t) => ({ t, champ: t === x ? 0.547 : 0.02 })));
   DP.pages.windows.render(el); ok((got['[data-odds="' + x + '"]'] || {}).textContent === DP.poPct(0.547, 1) && /^\d+% of the title odds/.test((got['.stat .d'] || {}).textContent || '') && (el.innerHTML.match(/data-odds="[^"]*">…</g) || []).length === E.teams.length, 'contention windows in a playoff round: title odds from the round\'s score, none from before it');
   DP.liveRound = () => null; DP.pages.windows.render(el); ok((el.innerHTML.match(/data-odds="[^"]*">[<>~]?\d/g) || []).length === E.teams.length, '... and straight away the rest of the season');
@@ -2225,12 +2225,23 @@ if (!DP.liveRound()) {
     L.rows.forEach((r) => {
       const g = E.graduation(r.p), off = r.p.fs === 'A' || r.p.fs === 'R'; ok(r.p.ct === 'MNR' && r.up === off && r.wk >= 0 && r.rest >= 0, `call him up, ${r.p.n}: numbers`);
       if (r.v.k === 'up') ok(r.wk > 0 && /can't go back down/.test(r.v.why) === E.upForGood(r.p, L.wi), `call him up, ${r.p.n}: adds something, and says when it is for good`);
-      if (r.up) ok(g.week !== null && r.v.k === (r.use >= M.KEEP * r.of ? 'keep' : 'send'), `call him up, ${r.p.n}: up and about to graduate`);
+      if (r.up) ok(g.week !== null && r.v.k === ((r.of ? r.use >= M.KEEP * r.of : r.inn) ? 'keep' : g.week < L.wi ? 'late' : 'send'), `call him up, ${r.p.n}: up and about to graduate`);
+      if (r.v.k === 'late') { ok(g.week < L.wi, `call him up, ${r.p.n}: late only when he graduates before the next lock`); return; }
       if (r.v.k === 'send') ok(r.v.l.endsWith(E.lockTime(g.week).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' })), `call him up, ${r.p.n}: down by the lock of the week he graduates in`);
     });
     L.stuck.forEach((p) => ok(E.graduation(p).status === 'graduated', `call him up, ${p.n}: up for good`));
   });
   ok(E.lockWeek() === null || (n0 > 10 && seen.up && seen.stay), `call him up: ${n0} players looked at`);
+  // one who is up and gets there in the week that is running: no "send him down by" a day that is over. In the playoffs no weeks are
+  // left to count, the next lineup decides. And two to send down, each with the day in full ("by Mon and Mar 29" once)
+  const day = (w) => E.lockTime(w).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' });
+  const L = { wi: 5, chk: null }, two = E.rosters[E.teams[0]].slice(0, 2), r = (o) => Object.assign({ p: two[0], g: { week: 4, date: E.lockTime(5), cgp: 83, thr: 84 }, up: true, inn: false, use: 1, of: 9, good: true }, o);
+  let v = M.verdict(L, r()); ok(v.k === 'late' && !(v.l + v.why).includes(day(4)) && v.why.includes(day(5)) && /graduate this week/.test(v.why), `call him up: graduates before the next lock (${v.l}: ${v.why})`);
+  v = M.verdict(L, r({ use: 8 })); ok(v.k === 'keep' && /graduate this week/.test(v.why), `call him up: wanted up, graduates this week (${v.why})`);
+  v = M.verdict(L, r({ of: 0, use: 0, g: { week: 6, date: E.lockTime(7) } })); ok(v.k === 'send' && !/0 weeks/.test(v.why), `call him up: nothing of "the 0 weeks left" in the playoffs (${v.why})`);
+  v = M.verdict(L, r({ of: 0, use: 0, inn: true })); ok(v.k === 'keep' && !/0 weeks/.test(v.why), `call him up: in the next playoff lineup, so he stays up (${v.why})`);
+  const rows = two.map((p, i) => { const x = r({ p, g: { week: 6 + i, date: E.lockTime(7) }, good: false }); x.v = M.verdict(L, x); return x; }), say = M.answer(Object.assign({ rows }, L), true).replace(/<[^>]+>/g, '');
+  ok(say.includes(`Send ${two[0].n} down by ${day(6)} and ${two[1].n} down by ${day(7)}.`), `call him up: two to send down (${say})`);
 }
 
 console.log(`${n - fails}/${n} checks passed`);

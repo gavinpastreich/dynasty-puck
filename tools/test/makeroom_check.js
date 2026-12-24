@@ -45,7 +45,8 @@ const text = (P, s) => P.evaluate((s) => { const e = document.querySelector(s); 
   r = await P.evaluate(() => { const h = DP.E.teams.map((t) => DP.needs(t).items.find((x) => x.k === 'grad')).find(Boolean); return h ? h.href : null; }); ok(!r || /at=callup/.test(r), 'call him up: "What needs me today" opens it', r);
 
   // ---- Your picks
-  await K.go(P, 'draft', 20000); r = await text(P, '#dc-mine'); c = await P.evaluate(() => DP.yourPicks.list('M.M').length);
+  await K.go(P, 'draft', 20000); await P.waitForFunction(() => { const c = document.querySelector('#dc-mine'); return c && !/Running the mock/.test(c.textContent); }, null, { timeout: 40000 }).catch(() => {});   // (the 300 drafts run in turns)
+  r = await text(P, '#dc-mine'); c = await P.evaluate(() => DP.yourPicks.list('M.M').length);
   ok(/^Your picks/.test(r) && await P.evaluate(() => document.querySelectorAll('#dc-mine li').length) === c && !/Running the mock/.test(r), 'your picks: a line for each, the names filled in', r);
   ok(!c || !(await P.evaluate(() => !!DP.E.slotDist('M.M'))) || /Likely still there: /.test(r), 'your picks: who is likely still there', r);
 

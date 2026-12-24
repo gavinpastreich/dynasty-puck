@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - Season Grid: every team's 24-week schedule on one screen. Played weeks show the result (W/L/T and
+/* Dynasty Puck HQ - Schedule, "The league's season": every team's 24-week schedule on one screen. Played weeks show the result (W/L/T and
    the category score, from the weekly results); weeks ahead show the projected chance to win (DP.bestOdds: the Weekly
    Preview's own number, both teams' best lineups, 3,000 weeks each). Remaining schedule strength = the average
    projected chance to win the matchups left. */
@@ -90,15 +90,15 @@
       }).join('') + '</tbody></table></div>';
   };
   DP.pages.fixtures = {
-    title: 'Season Grid',
+    title: 'Schedule',
     render: function (el, hsh) {
       var me = DP.state.team, sort = hsh.q.sort || 'rec';
-      var h = '<div class="page-head"><h1>' + DP.ui.icon('fixtures') + 'Season Grid</h1><p class="sub">Every team\'s whole regular season on one screen: results for the weeks played (' + U.hue('green') + ' won, red lost, grey tied, with the category score), the week being played with its live score (●) and the projected chance to win each week still ahead (darker = better odds). Projections use today\'s rosters with optimal lineups.</p></div>';
-      h += '<div class="controls"><div class="seg">' + [['rec', 'By record'], ['sos', 'Easiest schedule left'], ['name', 'By name']].map(function (s) { return '<button data-sort="' + s[0] + '" class="' + (s[0] === sort ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('fixtures') + '</h1><p class="sub">Every team\'s whole regular season on one screen: results for the weeks played (' + U.hue('green') + ' won, red lost, grey tied, with the category score), the week being played with its live score (●) and the projected chance to win each week still ahead (darker = better odds). Projections use today\'s rosters with optimal lineups.</p></div>';
+      h += '<div class="controls">' + DP.ui.choice('fx-sort', 'Order', [['rec', 'By record'], ['sos', 'Easiest schedule left'], ['name', 'By name']], sort) + '</div>';
       el.innerHTML = h + DP.earlyHtml(0, me) + '<div class="lz"><p class="muted small">Projecting the weeks ahead…</p></div><details class="u-mt card fold" id="fx-starts"><summary><h2>Starter games in the weeks ahead</h2></summary><div></div></details>';
       var fold = U.qs('#fx-starts', el), startsIn = function () { if (fold.open && !fold.dataset.in) { fold.dataset.in = 1; fold.lastElementChild.innerHTML = DP.starterGames(me); } };
       fold.addEventListener('toggle', startsIn);
-      U.qsa('[data-sort]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('fixtures', null, { sort: b.dataset.sort === 'rec' ? undefined : b.dataset.sort }); }); });
+      U.qs('#fx-sort', el).addEventListener('change', function (e) { DP.go('fixtures', null, { sort: e.target.value === 'rec' ? undefined : e.target.value }); });
       var box = U.qs('.lz', el);
       // drawn at once with the weeks played, then the weeks ahead fill in as they are simulated (three times the weeks a
       // matchup than before: waiting for all of them would have made the page slower)

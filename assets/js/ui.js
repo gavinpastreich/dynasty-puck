@@ -228,7 +228,7 @@
     return c;
   };
   // a view opened by something else than its button in the row (a card it holds, a search): the address and the row say so
-  function said(v) { var h = U.parseHash(); h.q.view = v; try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the view is open all the same */ } DP.famAgain(); }
+  function said(v) { var h = U.parseHash(); h.q.view = v; try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the view is open all the same */ } DP.famAgain(); document.title = DP.viewName(h.route, h.q) + ' · Dynasty Puck HQ'; }
   ui.views = function (views, q, store, label) {
     var has = function (k) { return views.some(function (v) { return v[0] === k; }); };
     var row = DP.inRow && DP.inRow('view');   // its views are buttons in the row under the tabs (app.js): the address says which, and there is no second row
@@ -267,6 +267,10 @@
   };
   ui.teamSelect = function (id, sel, blank) {
     return '<select id="' + esc(id) + '" aria-label="Team">' + U.teamOptions(sel, { blank: blank }) + '</select>';
+  };
+  // a choice that changes what a page shows, as a list: a page has one row of buttons, the one under the tabs. opts: [[value, name]]
+  ui.choice = function (id, label, opts, cur) {
+    return '<label>' + esc(label) + ' <select id="' + esc(id) + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>';
   };
   // a page that is about one team, and none is chosen: the fourteen, right there to tap (data-myteam: app.js). `what` ends the
   // sentence "Pick your team to see ..."; `any` = the page also has a list to look at a team without making it yours

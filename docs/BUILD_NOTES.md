@@ -4662,6 +4662,41 @@ Tried or looked at, and left:
 - `E.init` still makes 36 MB of small objects (season totals and values against replacement, twice a player); a fifth of its time is cleaning up.
 - The Trade Finder is now mostly the 1,500 seasons for each deal it shows, in slices; only fewer seasons would make it quicker.
 
+## Trades and League: pages that joined (2026-12-24, staging)
+How the buttons work: "One page, one row of buttons". What is particular to these pages:
+- **Trade Values** = Values, What moved (`#/movers`, it was Market Movers), Past trades (`#/history`). The table "Everyone" went: `values` has the change of the last 30 days, in percent
+  because the page's scale is 0-100 and depends on the lens (`DP.moverRow(id, 3)`, the same change the player's card gives in points). It comes with data/values.js, asked for after the table is drawn.
+- **Standings** = Table, This week's race (`#/race`), Playoff odds (`#/playoffs`). "What if these teams win?" is a closed card that simulates only once it is opened: a check that reads it has
+  to open it first (`agree_check.js` does).
+- **Power Rankings** = Ranking, This year or later (`#/windows`, it was Contention Windows).
+- **League History** = This season (`#/records?view=review`), Records (`#/records`), Rivalries, Report cards. `pages-records.js` draws only what is open: the season, or the kind of record picked in
+  its list (`view=teams`, `days`, `runs`, `players`, `past`: the addresses its buttons had). `view=badges` opens the closed card on "This season" (`DP.MOVED_PART`).
+- **Rivalries**: who has whose number, with every pair, is a closed card above the two teams (`view=all` opens it).
+
+## This Week and Players: fewer pages (2026-12-24, staging)
+
+Notes above and below still say the names the pages had. What each is now (the routes haven't changed, how a join works:
+"One page, one row of buttons"):
+
+| In the notes | In the menu | Button | Route |
+|---|---|---|---|
+| Weekly Calendar | Schedule (This Week) | My week | `calendar` |
+| Schedule Tools | Schedule | NHL games, Goalies, Opponents | `schedule`, `?tab=goalie`, `?tab=opp` |
+| Season Grid | Schedule | The league's season | `fixtures` |
+| Pickup Planner | Free Agents (This Week) | For next week | `pickup` |
+| Free Agents, Free-Agent Finder | Free Agents | For good | `fa` |
+| Players, Player Rater, Compare | Players | All players, Best so far, Compare | `players`, `rater`, `compare` |
+| Hot & Cold, Buy Low / Sell High, Breakout Watch | Buy or Sell (Players) | Hot & cold, Buy low, sell high, Breakouts | `form`, `luck`, `breakout` |
+| Injuries & Depth, Lines & Ice Time | Injuries & Lines (Players) | Injuries, Line changes, Ice time | `injuries`, `lines?view=moves`, `lines?view=ice` |
+
+- One row of buttons: what these pages switched with buttons of their own is a list box now, `ui.choice(id, label, [[value, text]],
+  value)`: the season grid's order (`#fx-sort`), the opponents' weeks (`#op-span`), the line changes' days (`#ln-days`), the
+  columns of Players (`#pl-view`), the seasons of Compare (`#c-span`), totals or per game on Best so far (`#rt-per`), skaters or
+  goalies on Hot & cold (`#fm-k`) and Buy low, sell high (`#lk-k`; its old "Show" is "Signal").
+- Free Agents opens on "For next week" while a lineup lock is still to come this season (`E.lockWeek()`), then on "For good".
+- Gone from these pages: "Do streaks carry on?" (a sentence in Hot & cold), "Ahead of the development curve" (Breakouts), "Free
+  agents moving up" (line changes), "Plays like" (a player's page; `DP.similarPlayers` stays for Compare's "Like …" buttons).
+
 ## New notes, not sorted yet
 
 (Add a note here: `## What it is about (date)`, then what the next maintainer has to know.)

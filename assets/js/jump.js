@@ -124,7 +124,7 @@
     if (DP.watch) add('watch', 'star', 'My watchlist', 'watch list watched starred stars players prospects following', function () { DP.go('radar', null, { tab: 'watch' }); }, 'players you starred');
     if (DP.state.team && DP.E.lockWeek() !== null) add('trylu', 'swap', 'Try a lineup', 'swap swaps what if start sit bench my lineup next week change try out', function () { DP.go('matchup', null, { view: 'try' }); }, 'your win chance with other players');
     if (DP.state.team) add('cats', 'target', 'Say which categories I\'m giving up', 'punt punting give up ignore weigh my categories', function () { DP.go('cats', null, { view: 'mine', at: 'my-cats' }); });
-    if ((DP.tourWent ? DP.tourWent() : []).length) add('went', 'tour', 'Where did it go?', 'old menu old page pages missing moved new name place find a page whats different changed new version look', function () { DP.go('tour', null, { at: 'went-list' }); }, 'pages with a new place');
+    if (DP.knewOld && DP.knewOld(30)) add('went', 'tour', 'Where did it go?', 'old menu old page pages missing moved new name place find a page whats different changed new version look', function () { DP.go('tour', null, { at: 'went-list' }); }, 'pages with a new place');
     if (url) add('fantrax', 'screen', 'Open the league on Fantrax', 'fantrax website set lineup', function () { window.open(url, '_blank', 'noopener'); });
     if (DP.report && !/^auction-/.test(r || '')) add('report', 'alert', 'Report a problem with this page', 'bug broken wrong number error mistake feedback tell commissioner', function () { DP.report(); });
     add('guide', 'book', 'Open the league guide (PDF)', 'manual handbook help print', function () { window.open('assets/Dynasty-Puck-HQ-Guide.pdf', '_blank', 'noopener'); });
@@ -238,7 +238,9 @@
       });
     };
     run(false); if (n < 2) run(true);
-    var cmds = orders(q), out = DP.answers ? DP.answers(q) : [];
+    // a page's whole name, or the one it had, is no question ("Record Book" gave the record of a team called Book ...)
+    var named = (G.page || []).some(function (x) { return (ws.full.indexOf(' ') > 0 && norm(x.label || '') === ws.full) || (x.was || []).some(function (o) { return o[0] === ws.full; }); });
+    var cmds = orders(q), out = DP.answers && !named ? DP.answers(q) : [];
     Object.keys(G).forEach(function (k) { G[k].sort(function (a, b) { return a.s - b.s || a.i - b.i; }); G[k] = G[k].slice(0, MAX[k]); });
     if (cmds.length) G.act = cmds.concat(G.act).slice(0, 5);
     // whole points only between groups, so pages stay above players with an equal match (as the search always had it)
