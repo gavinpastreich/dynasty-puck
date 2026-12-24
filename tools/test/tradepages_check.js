@@ -111,6 +111,12 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   // ---- 6. what the Trade Machine offers on its own: never a player tagged Untouchable, never cap space a team only has while somebody is on IR
   const Z = await page.evaluate(() => {
     const E = DP.E, L = E.tradeL(E.LENS_MODEL), R = { deals: 0, cap: 0, short: [], tag: null }, top = (t) => E.rosters[t].filter((p) => p.r).sort((a, b) => b.DV - a.DV), box = document.createElement('div');
+  // the biggest first, one season's: the order is the value it says, and a season's list has only its own
+  await page.selectOption('#h-sort', 'big'); await K.settle(page, 8000); const B1 = await page.$$eval('#h-list > .card > h3 b.num', (l) => l.map((x) => +x.textContent)), SE = await page.$$eval('#h-season option', (l) => l.map((x) => x.value).filter(Boolean));
+  ok(B1.length === H.cards.length && B1.every((v, i) => !i || v <= B1[i - 1]) && Math.abs(B1[0] - Math.max(...H.cards.map((c) => c.reduce((a, x) => a + x.got, 0)))) < 0.21, 'past trades, biggest first: in the order of the value that moved', B1.slice(0, 4));
+  await page.selectOption('#h-season', SE[SE.length - 1]); await K.settle(page, 8000); const B2 = await page.evaluate((s) => [[...document.querySelectorAll('#h-list > .card > h3')].map((x) => x.innerText.includes(s)), location.hash, DP.league.trades.filter((t) => t.season === s).length], SE[SE.length - 1]);
+  ok(SE.length > 1 && B2[0].length === B2[2] && B2[0].every(Boolean) && /sort=big/.test(B2[1]) && /season=/.test(B2[1]), 'and one season of them, both in the address', B2); ok(!(await wide()), 'nothing runs off the side');
+
     E.teams.forEach((a, i) => { for (let k = 1; k < E.teams.length; k++) { const b = E.teams[(i + k) % E.teams.length]; [[1, 6], [3, 9], [6, 14]].forEach((s) => {
       const x = top(a)[s[0]], y = top(b)[s[1]]; if (!x || !y) return; const mv = [{ asset: { kind: 'player', p: x }, from: a, to: b }, { asset: { kind: 'player', p: y }, from: b, to: a }], v = E.tradeValue(mv, L); R.deals++;
       box.innerHTML = DP._balancer([a, b], mv, L, v[a].in, v[b].in);
