@@ -38,7 +38,12 @@
     { k: 'c-pw', t: 'Give a team a new password', w: 'Its old sign-in ends and the new one works.', srv: 1, done: function () { return AU.log.some(function (e) { return e.k === 'note' && /a new password/.test(e.x || ''); }); } },
     { k: 'c-res', t: 'Open Results and copy the rows for the contract sheet', w: 'Every sale, with salary and years.' }
   ];
-  var tried = function () { return U.store.get(KEY, {}) || {}; };
+  // of: the test the ticks are from (its id and when it began). The same test started over: the list starts again too
+  var tried = function () {
+    var d = U.store.get(KEY, {}) || {}, v = AU.v, of = v && v.created ? v.id + '|' + v.created : '';
+    if (of && d.of !== of) { d = String(d.of || '').split('|')[0] === v.id ? {} : d; d.of = of; U.store.set(KEY, d); }
+    return d;
+  };
   function mark(k, on) { var d = tried(); if (!!d[k] === on) return; if (on) d[k] = 1; else d[k] = 0; U.store.set(KEY, d); }
   function lists(v) {
     var srv = AU.conn && AU.conn.mode === 'server', me = AU.me(), ok = function (x) { return srv || !x.srv; };
@@ -112,7 +117,7 @@
     var b = v.bots || [];
     return '<div class="card"><h2>This test</h2><p class="small">' + (v.settings.bots ? (b.length ? 'The computer plays <b>' + esc(listNames(b)) + '</b> until someone signs in.' : 'Every team is signed in: the computer plays none.') : 'Only people play: a team nobody signs in to does nothing.') + '</p>' +
       '<div class="controls"><button type="button" class="btn sm" data-test="bots">' + (v.settings.bots ? 'Stop the computer\'s teams' : 'Let the computer play the empty teams') + '</button><button type="button" class="btn sm" data-test="reset">↺ Start the test over</button></div>' +
-      '<p class="small muted">Starting over puts every player and every budget back' + (v.calls ? ', takes back the contract calls' : '') + ' and keeps the settings, the passwords and everyone\'s sign-in. The real auction isn\'t this one started over: it\'s set up new, with new passwords.</p></div>';
+      '<p class="small muted">Starting over puts every player and every budget back' + (v.calls ? ', takes back the contract calls' : '') + ' and empties "Things to try" and the problems you ticked off. The settings, the passwords and everyone\'s sign-in stay. The real auction isn\'t this one started over: it\'s set up new, with new passwords.</p></div>';
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-test]'); if (!b || !AU.v) return;
@@ -153,9 +158,9 @@
       var n = Math.round((r.at - s.at) / 1000);
       return '<br><b>His clock ran out at ' + esc(t(s.at)) + '</b>' + (n < 1 ? ', less than a second before' : n < 120 ? ', ' + n + ' second' + (n === 1 ? '' : 's') + ' before' : '');
     };
-    return '<h3 class="aur-h3">"I bid in time"</h3><p class="small muted">Look up the bids and nominations the server got but turned down: when, to the second, and why. One that isn\'t here or under Results, Every bid never reached it. (Turned-down maxes aren\'t listed: a max is private.)</p>' +
+    return '<h3 class="aur-h3">"I bid in time"</h3><p class="small muted">Look up the bids and nominations the server got but turned down: when, to the second, and why, the commissioner\'s for a team too. One that isn\'t here or under Results, Every bid never reached it. (Turned-down maxes aren\'t listed: a max is private.)</p>' +
       (REF.err ? '<p class="small bad">' + esc(REF.err) + '</p>' : !REF.l ? '' : !REF.l.length ? '<p class="small">None so far.</p>' : '<div class="tbl-wrap aur-refw" tabindex="0" role="region" aria-label="Refused bids"><table class="t" id="aur-ref"><thead><tr><th>Time</th><th>Team</th><th>Player</th><th class="num">Bid</th><th>What it was told</th></tr></thead><tbody>' + REF.l.map(function (r) {
-        return '<tr><td class="nw" title="' + esc(h.when(r.at)) + '">' + esc(t(r.at)) + '</td><td>' + h.chip(r.t) + '</td><td>' + esc(r.pid && AU.pool[r.pid] ? h.pn(r.pid) : '–') + (r.type === 'nominate' ? ' <span class="faint small">(nomination)</span>' : '') + '</td><td class="num">' + (r.amt ? A.fmtM(r.amt) : '–') + '</td><td class="small">' + esc(r.err) + shut(r) + '</td></tr>';
+        return '<tr><td class="nw" title="' + esc(h.when(r.at)) + '">' + esc(t(r.at)) + '</td><td>' + h.chip(r.t) + '</td><td>' + esc(r.pid && AU.pool[r.pid] ? h.pn(r.pid) : '–') + (r.type === 'nominate' ? ' <span class="faint small">(nomination)</span>' : '') + (r.cm ? ' <span class="faint small">(by the commissioner)</span>' : '') + '</td><td class="num">' + (r.amt ? A.fmtM(r.amt) : '–') + '</td><td class="small">' + esc(r.err) + shut(r) + '</td></tr>';
       }).join('') + '</tbody></table></div>') +
       '<div class="controls" style="margin-top:8px"><button type="button" class="btn sm" data-refused="1">' + (REF.l ? 'Look again' : 'Show refused bids') + '</button></div>';
   }

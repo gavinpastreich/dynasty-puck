@@ -3580,7 +3580,7 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   refresh, the deadline snapshot and a deploy still fail loudly, because the site is out of date then.
 - **Questions to the user** ("Drop him?", "Bid $5M?") are `ui.ask(message, okLabel, options)` in assets/js/ui.js, never the browser's own
   confirm() or prompt(): those stop the page's clocks, and some phones block them. It gives back a Promise: `true`, the typed text, or
-  `null` for no. `{careful: true}` puts the keyboard on "Cancel". In a browser test, `require('./ask_kit')` answers them.
+  `null` for no. `{careful: true}` puts the keyboard on "Cancel"; `{careful: 'anyway'}`, for a yes that goes against a rule, also takes the orange off it. In a browser test, `require('./ask_kit')` answers them.
 - **Safari and Firefox** open the pages from a small web server that tools/test/other_browser.js starts, not from files: they refuse
   the site's own live data on `file://`. `DP_BROWSER=http` does the same in Chromium.
 - `node tools/test/check_trade.js`: assertions for contention weights, use value, in-season proration, IR cap, picks.
@@ -3700,6 +3700,9 @@ What they found, fixed at the cause:
   Pick them: `--list` writes every bug it can think of, `--only=FILE` plants the lines you kept. A server stopped dead leaves no coverage, so every check
   in `--checks` is tried. Which check a hole belongs in: who may do what `check_auction_security.js`, disks, restarts and restores `check_auction_crash.js`,
   what teams are told `check_auction_alerts.js`, the rest `check_auction_server.js`.
+- `python tools/test/mutate_py.py scoreboard|fantrax|build` does it to the live scoreboard, the Fantrax sync and the data build (same options), with no
+  network at all: 1 to 5 seconds a bug, so a whole function or file is quick (`--n=0`). Holes go into the "by hand" parts of `check_live.py` (a made-up week,
+  its feeds also down or answering nonsense), `check_fantrax.py` (snapshot, sync, contracts, caps, picks, trades) and `check_avail.py`.
 - A survivor is a hole only if somebody could see the difference. For a hole, work the answer out a second way (by hand, or by trying every
   possibility) on made-up data, not from the engine's own functions: checks of the kind "the sum equals the engine's parts" let most of them through.
 - That is what the "by hand" blocks at the end of `check_trade.js` and `check_auction_core.js` are. They swap settings, rosters or the schedule for made-up

@@ -97,6 +97,9 @@ async function testAuction() {
   const L1 = Date.now() + 5 * 36e5; ok((await act(cm, { type: 'cm.lastat', to: L1, end: 0 })).ok, 'and a time for the last players');
   ok((await call('POST', '/api/test-reset', aa, {})).http === 403, 'a manager can\'t start it over');
   const before = await view(cm), rs = await call('POST', '/api/test-reset', cm, {}); ok(rs.ok, 'the commissioner starts it over: ' + rs.err);
+  // the problems ticked off are the old round's; one nobody has looked at yet stays ("again 0" to "again 7")
+  { const f = path.join(dir, 'reports.jsonl'), n = fs.readFileSync(f, 'utf8').trim().split('\n').length, l = (await call('GET', '/api/reports', cm)).reports, w = await view(cm);
+    ok(n === 9 && l.length === 8 && l.every((r) => !r.done && /^again/.test(r.text)) && w.reports === 8 && w.rep[0] === 8 && !/clock/.test(await my(aa)), 'the report ticked off before it is out of the list, the eight open ones stay, and the server keeps all nine: ' + JSON.stringify([n, l.length, w.reports, w.rep])); }
   v = await view(aa); ok(v && v.status === 'setup' && !v.lots.length && !v.done.length && v.settings.extSecs === 30 && v.settings.test, 'nothing up, nothing sold, the changed setting kept, AA still signed in');
   ok(v.created > before.created && v.v > before.v, 'every open room sees it as a new auction');
   ok(v.lastAt && v.lastAt.at === L1 && v.lastAt.end === 0, 'the time for the last players is kept as well, as it is now: ' + JSON.stringify(v.lastAt));
@@ -114,10 +117,11 @@ async function testAuction() {
   // off
   ok((await act(cm, { type: 'cm.settings', patch: { bots: false } })).ok, 'the computer\'s teams turned off'); await sleep(700);
   const n1 = (await view(cm)).v; await sleep(4000); const w2 = await view(cm); ok(!w2.bots.length && w2.v - n1 <= 1, 'nothing moves by itself after that (' + (w2.v - n1) + ')');
+  const at2 = (await call('GET', '/api/reports', cm)).reports[0].at; ok((await tick(cm, at2, true)).ok, 'one of them is ticked off in the new round');
   // a restart in the middle keeps it all
   p.kill('SIGKILL'); await new Promise((r) => p.once('exit', r)); run(PORT, dir); await until(() => call('GET', '/api/hello').catch(() => null), 10000);
   const w3 = await view(aa); ok(w3 && w3.settings.test && w3.created === v.created, 'a crash and restart after starting over: the same test goes on');
-  const rq = (await call('GET', '/api/reports', cm)).reports, wc = await view(cm); ok(rq.length === 9 && rq.filter((r) => r.done).map((r) => r.at).join() === String(at1) && wc.reports === 8 && wc.rep[0] === 9, 'the report ticked off still is, the other 8 aren\'t: ' + [rq.length, wc.reports, wc.rep[0]].join());
+  const rq = (await call('GET', '/api/reports', cm)).reports, wc = await view(cm); ok(rq.length === 8 && rq.filter((r) => r.done).map((r) => r.at).join() === String(at2) && wc.reports === 7 && wc.rep[0] === 8, 'the report ticked off since still is, the other 7 aren\'t, and the old round\'s stays away: ' + [rq.length, wc.reports, wc.rep[0]].join());
   // the real auction, set up on the same server afterwards: nothing of the test comes along
   const re = await call('POST', '/api/setup', cm, { key, confirm: 'START OVER', setup: doc(false) }), rv = await view(re.token);
   ok(re.ok && !rv.settings.test && rv.bots === undefined && !rv.reports && !(await call('GET', '/api/reports', re.token)).reports.length && !fs.existsSync(path.join(dir, 'setup.json')), 'the real auction set up where the test was: no computer teams, none of the test\'s problem reports: ' + (re.err || rv.reports));
@@ -151,11 +155,13 @@ async function starter() {
   const port = PORT + 2, cf = path.join(TMP, 'cloudflared'), hook = path.join(TMP, 'hook.js');
   fs.writeFileSync(cf, '#!/usr/bin/env node\nif (process.argv[2] === "--version") { console.log("cloudflared version test"); process.exit(0); }\nconsole.error("INF Requesting new quick Tunnel on trycloudflare.com... https://api.trycloudflare.com/tunnel");\nsetTimeout(() => console.error("INF |  https://some-plain-words-here.trycloudflare.com  |"), 400);\nsetInterval(() => {}, 1000);\n', { mode: 0o755 });
   fs.writeFileSync(hook, 'const f = globalThis.fetch; globalThis.fetch = (u, o) => f(String(u).replace("https://some-plain-words-here.trycloudflare.com", "http://localhost:' + port + '"), o);');
-  const go = (extra) => { const p = cp.spawn(process.execPath, ['--require', hook, path.join(SRV, 'test-night.js'), '--port', String(port), '--dir', path.join(TMP, 'c')].concat(extra), { stdio: ['ignore', 'pipe', 'pipe'] }); kids.push(p); p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); return p; };
+  const go = (extra, env) => { const p = cp.spawn(process.execPath, ['--require', hook, path.join(SRV, 'test-night.js')].concat(extra, ['--port', String(port), '--dir', path.join(TMP, 'c')]), { stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, env) }); kids.push(p); p.out = ''; p.stdout.on('data', (d) => { p.out += d; }); p.stderr.on('data', (d) => { p.out += d; }); return p; };
   const no = go(['--cloudflared', '/nowhere/cloudflared']); await new Promise((r) => no.once('exit', r)); ok(/winget install --id Cloudflare\.cloudflared/.test(no.out) && no.exitCode === 1, 'without cloudflared it says how to get it');
   const p = go(['--cloudflared', cf, '--every-ms', '1500', '--alone', '2']);
   const link = await until(() => (/(https:\/\/\S+#\/auction-setup\?server=\S+)/.exec(p.out) || [])[1], 25000); ok(!!link, 'it prints the setup link: ' + p.out.slice(-300)); if (!link) return;
   const q = new URLSearchParams(link.split('?')[1]); ok(q.get('server') === 'https://some-plain-words-here.trycloudflare.com' && q.get('test') === '1' && link.startsWith('https://gavinpastreich.github.io/dynasty-puck/staging/#'), 'with the public address, for a test, on the staging site');
+  // started twice (a Codespace does it each time its page is opened again): the link once more, not an error, and the first one goes on
+  const dup = go(['--cloudflared', cf]); await new Promise((r) => dup.once('exit', r)); ok(dup.exitCode === 0 && /running already/.test(dup.out) && dup.out.includes(link), 'a second start shows the setup link again: ' + dup.out.slice(0, 200));
   const call = caller(port), su = await call('POST', '/api/setup', null, { key: q.get('key'), setup: doc(true) }); ok(su.ok, 'the key in it sets the auction up');
   const lan = Object.values(os.networkInterfaces()).flat().find((x) => x.family === 'IPv4' && !x.internal);
   if (lan) ok(!await fetch('http://' + lan.address + ':' + port + '/api/hello', { signal: AbortSignal.timeout(4000) }).then(() => 1, () => 0), 'only the tunnel reaches the server, not the rest of the Wi-Fi (who could make up the address the password limits count)');
@@ -165,9 +171,14 @@ async function starter() {
   // forgotten: it goes quiet (a Codespace then stops by itself), and is back with the first one who opens the room
   ok(!!await until(() => /Nobody has had the room open/.test(p.out), 9000), 'nobody in the room for long: it says so once'); const q0 = p.out.length; await new Promise((r) => setTimeout(r, 3600)); ok(p.out.length === q0, '... and then writes nothing');
   const sid = (await call('POST', '/api/login', null, { team: 'AA', password: su.passwords.AA })).token; await call('POST', '/api/since', sid, { v: 0 }); ok(!!sid && !!await until(() => /running, .* 1 rooms? open/.test(p.out.slice(q0)), 6000), '... until somebody opens it again');
-  const two = go(['--cloudflared', cf]); await new Promise((r) => two.once('exit', r)); ok(/already running on port/.test(two.out), 'a second one on the same port says so');
-  for (const type of ['cm.start', 'cm.pause']) await call('POST', '/api/act', su.token, { a: { type } });   // (as after an outage of more than a minute)
+  const two = go(['--cloudflared', cf]); await new Promise((r) => two.once('exit', r)); ok(two.exitCode === 0 && /running already/.test(two.out) && /auction-setup\?server=https%3A%2F%2Fsome-plain/.test(two.out) && !/key=/.test(two.out), 'once it\'s set up, a second start shows the managers\' link, without the key');
+  const three = go(['--cloudflared', cf, '--dir', path.join(TMP, 'd')]); await new Promise((r) => three.once('exit', r)); ok(three.exitCode === 1 && /running on port \d+ already/.test(three.out), 'another test on the same port says so');
+  await call('POST', '/api/act', su.token, { a: { type: 'cm.start' } });
   p.kill('SIGINT'); await new Promise((r) => p.once('exit', r)); ok(/The test is kept/.test(p.out) && !await fetch('http://127.0.0.1:' + port + '/api/hello').then(() => 1, () => 0), 'Ctrl+C stops the server too');
-  const again = go(['--cloudflared', cf]); const l2 = await until(() => /is still here/.test(again.out) && again.out, 25000); ok(!!l2 && !/key=/.test(l2), 'started again: the same test, a new link, no setup key'); ok(/is still here \(paused: .*press Resume/.test(l2 || ''), '... and a paused one says to press Resume'); again.kill('SIGINT'); await new Promise((r) => again.once('exit', r));
+  const again = go(['--cloudflared', cf]); const l2 = await until(() => /is still here[^]*server=/.test(again.out) && again.out, 25000); ok(!!l2 && !/key=/.test(l2), 'started again: the same test, a new link, no setup key'); ok(/is still here \(paused\)/.test(l2 || '') && await until(() => /"Resume"/.test(again.out), 3000) && await call('GET', '/api/status').then((x) => x.paused), '... paused after a stop of seconds too (nobody can bid before they have the new link), and it says to press Resume'); again.kill('SIGINT'); await new Promise((r) => again.once('exit', r));
+  const sp = go(['--cloudflared', cf], { CODESPACES: 'true' }); ok(!!await until(() => /Keep this browser page open/.test(sp.out), 25000) && !/computer awake/.test(sp.out), 'in a Codespace it says what has to stay open there'); sp.kill('SIGINT'); await new Promise((r) => sp.once('exit', r)); ok(/reload this browser page/.test(sp.out), '... and how to go on');
 }
+// the Codespace: no notes about ports (the test has its own public address), and a download that failed is told by the starter (a failed
+// postCreateCommand keeps postAttachCommand from running)
+const dc = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', '.devcontainer', 'devcontainer.json'), 'utf8')); ok(dc.postAttachCommand === 'node tools/auction-server/test-night.js' && /\|\| true$/.test(dc.postCreateCommand) && dc.otherPortsAttributes.onAutoForward === 'ignore', 'the Codespace starts the test night, whatever its setup did');
 Promise.all([testAuction(), realAuction(), starter()]).catch((e) => { fail++; console.log('FAIL', e.stack); }).then(() => { console.log((fail ? '❌' : '✅') + ' auction test night: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); });

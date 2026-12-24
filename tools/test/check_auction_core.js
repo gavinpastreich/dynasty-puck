@@ -167,6 +167,14 @@ const lotFor = (S, pid) => A.openLot(S, pid);
   ok(A.audit(S).length === 0, 'proxy: sums check out');
 })();
 
+// ------------------------------------------------------------------ a team whose name ends in s: "Rats' turn", not "Rats's turn"
+(function () {
+  const S = A.create({ id: 'poss', settings: { nomMode: 'turns', sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } }, teams: [{ t: 'A', name: 'The Rats', budget: 500, spots: 3 }, { t: 'B', name: 'The Owl', budget: 2000, spots: 3 }], pool: [{ id: 'p1', n: 'One' }, { id: 'p2', n: 'Two' }] }, T0);
+  must(go(S, T0, null, { type: 'cm.start' }, 1), 'start, with turns');
+  const r = go(S, T0, 'B', { type: 'nominate', pid: 'p1', amt: 100 }).err, m = go(S, T0, null, { type: 'cm.assign', pid: 'p2', team: 'A', amt: 900 }, 1).err;
+  ok(/^It's The Rats' turn to nominate/.test(r) && /^That is over The Rats' max bid/.test(m), 'a team name that ends in s takes the apostrophe alone: ' + r + ' / ' + m);
+})();
+
 // ------------------------------------------------------------------ budgets, open spots, the reserve and cascades
 (function () {
   const S = mk({ budget: 1000, spots: 3, htd: { 5: 'A' }, settings: { openSecs: 86400, extSecs: 3600, nomPerTeam: 5 } });

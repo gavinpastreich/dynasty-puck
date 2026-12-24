@@ -86,6 +86,11 @@ const FILES = /\bdocs\/|\braw\/|\bconfig\/|GitHub|\.md\b|\.json\b|repositor|cont
     await P.click('[data-goon]'); await P.waitForFunction(() => !DP.AU.v.paused, null, { timeout: 5000 }); ok(!(await line()) && (await now()).left.every((x) => x >= 15), at + 'Go on: it runs again, without a question, and no player goes in a second', (await now()).left);
     await P.waitForFunction((k) => DP.AU.P.log.length > k, (await now()).log, { timeout: 40000 }); ok(true, at + 'and the computers bid on');
 
+    // ---- another page of the site
+    a = await now(); await P.evaluate(() => { location.hash = '#/players'; }); await P.waitForTimeout(7000); b = await now(); await P.waitForTimeout(3000); c = await now();
+    ok(b.away && b.bids === a.bids && c.log === b.log, at + 'on another page of the site it waits too', [a, b, c]);
+    await K.go(P, 'auction-room'); l = await line(); ok(l && l.b === 'Go on', at + '... and says so back in the room', l); await P.click('[data-goon]'); await P.waitForFunction(() => !DP.AU.v.paused);
+
     // ---- closed, and opened again a good while later
     await P.evaluate(() => { window.dispatchEvent(new Event('pagehide')); }); a = await now();
     await P.evaluate(() => { const k = Object.keys(localStorage).find((x) => /aur_practice$/.test(x)), s = localStorage.getItem(k), back = 9 * 60e3, o = JSON.parse(s), shift = (x) => { if (x && typeof x === 'object') Object.keys(x).forEach((q) => { if (typeof x[q] === 'number' && x[q] > 1.5e12 && x[q] < 4e12) x[q] -= back; else shift(x[q]); }); }; shift(o); Storage.prototype.setItem.call(localStorage, k, JSON.stringify(o)); const set = Storage.prototype.setItem; Storage.prototype.setItem = function (q, x) { if (q !== k) set.call(this, q, x); }; });

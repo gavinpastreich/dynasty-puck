@@ -293,7 +293,7 @@
         var row = { n: r.n, c: r.c.slice() };
         if (str(r.pos, 12) && r.pos) row.pos = r.pos;
         if (str(r.ct, 20) && r.ct) row.ct = r.ct;
-        if (r.est) row.est = 1;
+        if (r.est) { row.est = 1; if (intIn(r.ek, 0, 14)) row.ek = r.ek; }   // (part of it is HQ's projection, from season ek of c on)
         if (r.id != null && ID_RE.test(String(r.id))) row.id = String(r.id);
         out.sheet.push(row);
       }
@@ -380,7 +380,7 @@
     if (y === null) return soldOf(S, c.id) ? c.n + ' is already sold: give the sale back first' : '';
     if (!isInt(y) || y < -1 || y > 8) return 'Keep ' + c.n + ' for 1 to 8 years, or let him go (0)';
     if (y === -1 && c.kind !== 'grad') return c.n + ' isn\'t a prospect: keep him or let him go';
-    if (y > 0 && !(isInt(a) && a >= 0 && a <= 1e6)) return 'Type ' + c.n + '\'s salary for ' + y + ' year' + (y === 1 ? '' : 's') + ': the rules have no price for that';
+    if (y > 0 && !(isInt(a) && a >= 0 && a <= 1e6)) return 'Type ' + poss(c.n) + ' salary for ' + y + ' year' + (y === 1 ? '' : 's') + ': the rules have no price for that';
     if (openLotOfPid(S, c.id)) return c.n + ' is up for bids: take him down first';
     if (soldOf(S, c.id)) return c.n + ' is already sold: give the sale back first';
     if (c.to) return goneTxt(S, c.n, c.to);
@@ -539,7 +539,7 @@
     if (!r) return 'No such team';
     if (r.spotsLeft < 1) return 'No open roster spots left (counting the players you lead)';
     if (!canOpen(S, t)) return 'Not enough budget left to open a bid at the minimum';
-    if (set.nomMode === 'turns') { var cur = S.turn && S.order[S.turn.i]; if (cur !== t) return cur ? 'It\'s ' + nameOf(S, cur) + '\'s turn to nominate' : 'Nobody is on the clock to nominate'; }
+    if (set.nomMode === 'turns') { var cur = S.turn && S.order[S.turn.i]; if (cur !== t) return cur ? 'It\'s ' + poss(nameOf(S, cur)) + ' turn to nominate' : 'Nobody is on the clock to nominate'; }
     else if ((S.tok[t] || 0) < 1) return 'No nominations left: one comes back when ' + (set.tokenTo === 'winner' ? 'you win a player' : 'a player you put up is sold');
     return '';
   };
@@ -639,12 +639,14 @@
   }
   A.tradeLook = function (S, a) { var x = readTrade(S, a); return typeof x === 'string' ? { err: x } : lookAt(S, x); };
   // "Kalamazoo Kangaroo gives X ($5.0M) and $1.0M of 2027-28 cap space to Upper Darby Rats for Y ($2.0M) (also: a 2028 2nd)"
+  // what side i gives in trade x, in words ('' for nothing)
+  A.tradeSide = function (S, x, i) {
+    var L = x.mv[i].map(function (m) { return m.n + ' (' + (m.a ? A.fmtM(m.a) : '$0') + ')'; });
+    x.cap[i].forEach(function (v, k) { if (v) L.push(A.fmtM(v) + ' of ' + (A.capsOn(S) ? A.season(S, k) + ' cap space' : 'budget')); });
+    return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
+  };
   A.tradeTxt = function (S, x) {
-    var side = function (i) {
-      var L = x.mv[i].map(function (m) { return m.n + ' (' + (m.a ? A.fmtM(m.a) : '$0') + ')'; });
-      x.cap[i].forEach(function (v, k) { if (v) L.push(A.fmtM(v) + ' of ' + (A.capsOn(S) ? A.season(S, k) + ' cap space' : 'budget')); });
-      return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
-    }, i = side(0) ? 0 : 1, back = side(1 - i);
+    var side = function (i) { return A.tradeSide(S, x, i); }, i = side(0) ? 0 : 1, back = side(1 - i);
     return nameOf(S, x.t[i]) + ' gives ' + side(i) + ' to ' + nameOf(S, x.t[1 - i]) + (back ? ' for ' + back : '') + (x.note ? ' (also: ' + x.note + ')' : '');
   };
   function standing(S) { return (S.trades || []).filter(function (x) { return !x.u; }); }
@@ -748,7 +750,7 @@
     if (!isInt(amt) || amt < 0) return 'Type a price in $M';
     if (amt > 1e6) return 'That price is too high';
     if (!a.force && A.room(S, T.t).spotsLeft < 1) return T.name + ' has no open roster spot left (counting the players it leads). Tick "even if it\'s more than the team can bid" to do it anyway';
-    if (!a.force && amt > A.capFor(S, T.t, pid)) return 'That is over ' + T.name + '\'s max bid (' + A.fmtM(A.capFor(S, T.t, pid)) + '). Tick "even if it\'s more than the team can bid" to do it anyway';
+    if (!a.force && amt > A.capFor(S, T.t, pid)) return 'That is over ' + poss(T.name) + ' max bid (' + A.fmtM(A.capFor(S, T.t, pid)) + '). Tick "even if it\'s more than the team can bid" to do it anyway';
     return '';
   }
   function assign(S, at, a, note) {
@@ -1261,7 +1263,7 @@
       case 'call': {
         // a team's own contract call: y years (0 = let him go), or null to take it back
         var C = callOf(S, String(a.pid)); if (!C) return 'That player has no contract call to make';
-        if (C.t !== t) return C.n + ' is ' + nameOf(S, C.t) + '\'s call';
+        if (C.t !== t) return C.n + ' is ' + poss(nameOf(S, C.t)) + ' call';
         if (S.status !== 'setup') return 'Contract calls closed when the auction opened: ask the commissioner';
         if (set.callsWho === 'cm') return 'The commissioner enters the contract calls: tell them yours';
         if (set.callsBy && at >= set.callsBy) return 'Contract calls have closed: ask the commissioner';
@@ -1725,7 +1727,7 @@
     // the same when his call was let go here and HQ has since moved him to another team: that call is to be made again, and he
     // isn't in the pool until it is (his sale, put back up later, was a lot without a player: random auction 214383, Dec 23)
     var none = sold0.filter(function (d) { return !N.pool[d.pid]; })[0], nc = none && callOf(N, none.pid);
-    if (none) return (nc ? nc.n : 'A player') + ' is already sold here, and HQ now has ' + (nc && teamOf(N, nc.t) ? teamOf(N, nc.t).name + '\'s contract call on him' : 'him elsewhere') + ': give the sale back first';
+    if (none) return (nc ? nc.n : 'A player') + ' is already sold here, and HQ now has ' + (nc && teamOf(N, nc.t) ? poss(teamOf(N, nc.t).name) + ' contract call on him' : 'him elsewhere') + ': give the sale back first';
     out.lost = lost;
     S.teams.forEach(function (x) { Object.keys(S.maxes[x.t]).forEach(function (pid) { if (N.pool[pid] && !N.pool[pid].out) N.maxes[x.t][pid] = S.maxes[x.t][pid]; }); });
     // each team it moved and by how much: its cap space is what it bids with, and only the commissioner sees the preview
@@ -1740,7 +1742,7 @@
     if (JSON.stringify(caps0) !== JSON.stringify(N.settings.caps)) ch.push(A.setChange('caps', caps0, N.settings.caps));
     ch.push(tc + ' team' + (tc === 1 ? '\'s' : 's\'') + ' cap or spots changed' + (tc ? ' (' + td.join('; ') + ')' : ''), ins + ' player' + (ins === 1 ? '' : 's') + ' into the pool, ' + outs + ' out');
     // a budget the commissioner set is a difference from HQ's: where HQ's number moved, the history says so
-    S.teams.forEach(function (x) { var n = teamOf(N, x.t), own = ownBudget(S, x); if (own && n.budget !== x.budget) ch.push(x.name + '\'s budget, set by hand, ' + A.fmtM(x.budget) + ' → ' + A.fmtM(n.budget) + ' (HQ\'s number ' + (own > 0 ? 'plus ' : 'less ') + A.fmtM(Math.abs(own)) + ')'); });
+    S.teams.forEach(function (x) { var n = teamOf(N, x.t), own = ownBudget(S, x); if (own && n.budget !== x.budget) ch.push(poss(x.name) + ' budget, set by hand, ' + A.fmtM(x.budget) + ' → ' + A.fmtM(n.budget) + ' (HQ\'s number ' + (own > 0 ? 'plus ' : 'less ') + A.fmtM(Math.abs(own)) + ')'); });
     if (kept) ch.push(kept + ' contract call' + (kept === 1 ? '' : 's') + ' kept');
     if (lost.length) ch.push('to be made again: ' + lost.join(', '));
     S.settings = N.settings; S.teams = N.teams; S.pool = N.pool; S.maxes = N.maxes; S.pv++;
