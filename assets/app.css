@@ -469,6 +469,7 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 
 /* ---------- misc components */
 .lineup { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 4px 12px; }
+#t-lineup .lineup { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }   /* (at 220 px "Matthew…" between two tags and his games) */
 .lineup .slot { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px; border-radius: var(--r-sm); background: var(--card2); font-size: var(--fs-sm); }
 /* a long name is cut rather than pushing the card off the screen (Matchup page between 860 and 1280px) */
 .lineup .slot .plink { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
