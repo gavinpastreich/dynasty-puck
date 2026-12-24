@@ -44,6 +44,7 @@
   }
   // the default call: what stands if nobody makes it (setup: AU.hqSetup). defTxt: by this auction's rule
   function projTxt(c) { return c.proj ? 'keep, ' + what(c, c.proj) : 'let go'; }
+  function defY(v, c) { return v.settings.callsDef === 'pool' ? 0 : c.proj; }   // ("the default for the rest" kept players the league's rule lets go)
   function defTxt(v, c) { return v.settings.callsDef === 'pool' ? 'let go' : projTxt(c); }
 
   // ================================================================== Contract calls
@@ -93,7 +94,7 @@
         if (d.centry) { entryModal(d.centry); return; }
         if (d.cx === 'rest') restOf(v, AU.me().t, b);
         else if (d.cx === 'ideas') { var I = ideas(v, AU.me().t); if (I.length) ui.ask('Make ' + (I.length === 1 ? 'this call' : 'these ' + I.length + ' calls') + ' from your Offseason Planner?\n\n' + I.map(function (x) { return x.c.n + ': ' + what(x.c, x.y); }).join('\n') + '\n\nYou can still change each one until the calls close.', I.length === 1 ? 'Make it' : 'Make them').then(function (y) { if (y) makeAll(I, b); }); }
-        else if (d.cx === 'restall') { var L = v.calls.filter(function (c) { return c.pick == null; }); ui.ask('Enter the default call for the ' + L.length + ' not made yet? Each can still be changed until the auction opens.', 'Enter them').then(function (y) { if (y) send({ type: 'cm.calls', picks: L.map(function (c) { return { pid: c.id, y: c.proj }; }) }, plural(L.length, 'call') + ' entered', b); }); }
+        else if (d.cx === 'restall') { var L = v.calls.filter(function (c) { return c.pick == null; }); ui.ask('Enter the default call for the ' + L.length + ' not made yet' + (v.settings.callsDef === 'pool' ? ': all of them let go' : '') + '? Each can still be changed until the auction opens.', 'Enter them').then(function (y) { if (y) send({ type: 'cm.calls', picks: L.map(function (c) { return { pid: c.id, y: defY(v, c) }; }) }, plural(L.length, 'call') + ' entered', b); }); }
         else if (d.cx === 'copy') { var rows = A.callSheet(AU.state()); U.copy(A.toTsv(rows), (rows.length - 1) + ' calls copied: paste them into cell A1 of an empty sheet tab'); }
         else if (d.cx === 'csv') U.download('contract-calls.csv', A.toCsv(A.callSheet(AU.state())), 'text/csv');
         else if (d.cx === 'paste') pasteModal();
@@ -108,7 +109,7 @@
   // the default call for each one the team hasn't made, one after another
   function restOf(v, me, b) {
     var L = v.calls.filter(function (c) { return c.t === me && c.pick == null; });
-    if (L.length) ui.ask('Use the default call for these?\n\n' + L.map(function (c) { return c.n + ': ' + projTxt(c); }).join('\n') + '\n\nYou can still change each one.', 'Use them').then(function (y) { if (y) makeAll(L.map(function (c) { return { c: c, y: c.proj }; }), b); });
+    if (L.length) ui.ask('Use the default call for these?\n\n' + L.map(function (c) { return c.n + ': ' + defTxt(v, c); }).join('\n') + '\n\nYou can still change each one.', 'Use them').then(function (y) { if (y) makeAll(L.map(function (c) { return { c: c, y: defY(v, c) }; }), b); });
   }
   // one after another ([{c, y}])
   function makeAll(L, b) {

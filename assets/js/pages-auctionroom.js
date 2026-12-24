@@ -1208,7 +1208,7 @@
   // ok: the message when it goes through, or a function that writes it from the room as it is right after
   function act(a, ok, btn) {
     // (a button that can't be pressed loses the keyboard: with the answer it gets it back, or the one that stands in its place now, or the first of its card)
-    var mark = btn && btn === document.activeElement ? DP.focusMark(document.body) : null, card = mark && btn.closest('[id]');
+    var mark = btn && btn === document.activeElement ? DP.focusMark(document.body) : null, card = mark && !mark.bid && btn.closest('[id]');   // (after a bid never the first button around it: that one can be another player's)
     var back = function () {
       if (!mark || (document.activeElement && document.activeElement !== document.body) || U.qs('dialog.ask')) return;
       if (btn.isConnected && !btn.disabled && btn.getClientRects().length) btn.focus({ preventScroll: true }); else DP.focusBack(mark, document.body);
@@ -1290,8 +1290,12 @@
   function heldFor(lid) { return (AU.lotHold[lid] || 1500) - Math.abs(Date.now() - (AU.lotMoved[lid] || 0)); }
   // a bid in one tap: the next step on a card, and the big buttons' larger ones. Held back when the card has only just
   // changed, then the same limits and questions as a typed bid. held: from a window of his own, how long that one still holds it back
+  var tapped = {};
   function quickBid(lid, amt, btn, held) {
     var S = AU.state(), L = lotOf(lid), me = AU.me().t; if (!S || !L || !me) return;
+    // two quick taps are one bid on one player: the second one, on somebody else, is asked for again
+    var t0 = Date.now(), twice = tapped.lot && tapped.lot !== lid && t0 - tapped.at < 600; tapped = { lot: lid, at: t0 };
+    if (twice) { setTimeout(function () { U.toast('Two taps very close together, on two players. Tap again to bid on ' + pn(L.pid), 4000); }, 500); return; }   // (after the answer to the first one)
     if ((held === undefined ? heldFor(lid) : held) > 0) { U.toast((held !== undefined || AU.lotHold[lid] === 1000 ? 'The bid on ' + pn(L.pid) + ' just changed: ' + fm(L.bid) + ', ' + (L.by === me ? 'you lead' : tname(L.by) + ' leads') + '. Tap' : 'The card just changed (another player moved there). Check who it is, and tap') + ' again if you still want to', 4000); return; }
     if (tooMuch(L.pid, amt)) return;
     if (isJump(S, L, me, amt)) { jumpModal(S, L, amt); return; }

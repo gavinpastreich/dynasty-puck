@@ -2108,7 +2108,7 @@ body:has(.aur-isbig[data-sec=bids]):has(.aur-goa) #toast { margin: 58px 0 0; }
 .aur-sold li:first-child, .aur-pl li:first-child { border-top: 0; }
 .aur-chat { display: flex; gap: 6px; margin: 8px 0; }
 .aur-chat input { flex: 1; min-width: 0; }
-.aur-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .aur-form > *, .aur-setg > * { min-width: 0; }
+.aur-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .aur-form[hidden] { display: none; } .aur-form > *, .aur-setg > * { min-width: 0; }
 .aur-form label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; font-size: var(--fs-sm); color: var(--muted); }
 .aur-form label:has(> input[type=checkbox]) { display: flex; align-items: center; gap: 6px; color: var(--ink2); }
 .aur-form input[type=text], .aur-form input[type=url], .aur-form input[type=password], .aur-form input[type=search], .aur-form select { width: 100%; }

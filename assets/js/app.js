@@ -703,7 +703,8 @@
   function focusMark(root) {
     var a = document.activeElement;
     if (!a || a === document.body || !root || !root.contains(a)) return null;
-    var m = { id: a.id, tag: a.tagName, txt: (a.textContent || '').trim().slice(0, 60), attrs: [], ti: a.tabIndex };
+    var m = { id: a.id, tag: a.tagName, txt: (a.textContent || '').trim().slice(0, 60), attrs: [], ti: a.tabIndex, bid: a.dataset.quick || a.dataset.cbid ? 1 : 0, kb: true };
+    if (m.bid) { try { m.kb = a.matches(':focus-visible'); } catch (e) { /* a browser that can't say */ } }   // a bid by mouse or finger: the page stays where it is
     for (var i = 0; i < a.attributes.length; i++) { var at = a.attributes[i]; if (/^data-/.test(at.name) && at.value && at.value.length < 120) m.attrs.push([at.name, at.value]); }
     // what is being typed in a box survives the page drawing itself again (a bid amount while the auction runs)
     if (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit)$/i.test(a.type) || a.tagName === 'TEXTAREA') { m.val = a.value; try { m.sel = [a.selectionStart, a.selectionEnd]; } catch (e) { /* number inputs have none */ } }
@@ -721,20 +722,23 @@
     if (cand && !reach(cand)) cand = null;
     // the same control: every data- attribute alike first (+0.5 on a lot, not that lot's +0.1), then any one of them
     if (!cand && m.attrs.length) cand = first(m.tag.toLowerCase() + m.attrs.map(function (x) { return '[' + x[0] + '="' + css(x[1]) + '"]'; }).join(''));
+    // (an amount or a direction says nothing about whose control it is: after "Bid $1.4M" the focus went to the next player
+    // with a $1.4M button, off the screen, and the next Enter or click was a bid nobody meant. Dec 24, 2026)
+    m.attrs = m.attrs.filter(function (x) { return !/^data-(amt|cbid|qmv)$/.test(x[0]); });
     for (var i = 0; !cand && i < m.attrs.length; i++) cand = first('[' + m.attrs[i][0] + '="' + css(m.attrs[i][1]) + '"]');
     if (!cand && m.attrs.length) {
       var vals = m.attrs.map(function (x) { return x[1]; });
       var hit = function (b) { if (!reach(b)) return false; for (var j = 0; j < b.attributes.length; j++) if (/^data-/.test(b.attributes[j].name) && vals.indexOf(b.attributes[j].value) >= 0) return true; return false; };
       cand = U.qsa(m.tag === 'BUTTON' ? 'button' : 'button, a[href], input, select', root).filter(hit)[0] || U.qsa('button, a[href], input, select', root).filter(hit)[0] || null;   // a button for a button (his Move, not his name)
     }
-    if (!cand && m.txt) cand = U.qsa(m.tag.toLowerCase(), root).filter(function (b) { return reach(b) && (b.textContent || '').trim().slice(0, 60) === m.txt; })[0] || null;
+    if (!cand && m.txt && !m.bid) cand = U.qsa(m.tag.toLowerCase(), root).filter(function (b) { return reach(b) && (b.textContent || '').trim().slice(0, 60) === m.txt; })[0] || null;
     if (cand && !cand.disabled && cand.offsetParent !== null) {
       try { cand.focus({ preventScroll: true }); } catch (e) { cand.focus(); }
       // the text, and where the cursor was in it: a box drawn again with the same text puts the cursor at its start, and
       // the next letter typed lands in front ("pospi" came out "ipsop": auction usability test)
       if (keepVal && m.val !== undefined) { if (cand.value !== m.val) cand.value = m.val; if (m.sel && m.sel[0] !== null) { try { cand.setSelectionRange(m.sel[0], m.sel[1]); } catch (e) { /* number inputs */ } } }
       // the control moved off screen (a player swapped to another row): bring it into view, as little as needed
-      var r = cand.getBoundingClientRect(); if (r.bottom > window.innerHeight || r.top < 0) { try { cand.scrollIntoView({ block: 'nearest' }); } catch (e) { /* old browser */ } }
+      var r = cand.getBoundingClientRect(); if (m.kb && (r.bottom > window.innerHeight || r.top < 0)) { try { cand.scrollIntoView({ block: 'nearest' }); } catch (e) { /* old browser */ } }
     }
   }
   // a part of the page drawing itself again on a timer (the auction and draft rooms): focus and half-typed text stay

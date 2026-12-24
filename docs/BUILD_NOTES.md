@@ -5588,3 +5588,10 @@ are built, and each person picks one: at the bottom of any card ("Another look f
 - Tests: `auction_layout_browser_check.js`; the room it looks at is `auction_busy.js` (42 up; `--port` keeps one open to look at). `room_kit.js` opens, types and presses
   in the window. Pages don't know HQ's estimates any more ("Nothing in the auction says what a player is worth" in docs/AUCTION_ROOM.md): a check that wants dear or cheap players
   takes them from `prices()` in `auction_bots.js`.
+
+### One press, one player (Dec 24, 2026)
+- After a one-tap bid the button is gone ("Set a max" stands there), and `focusBack()` (app.js) looked for any control sharing one `data-` value with it: `data-amt` is an amount, so the next player at the same price got
+  the cursor, and the page scrolled to him; the next Enter or click was a bid nobody meant. Now an amount or a direction (`data-amt`, `data-cbid`, `data-qmv`) never decides whose control it is, a bid's button is never matched by
+  its text, and after a bid by mouse or finger the page doesn't scroll (`m.bid`, `m.kb`). In the room, two presses on two players within 0.6 s are one bid; the second is asked for again (`quickBid`).
+- `defY()` in pages-auctionplan.js: "the default for the N left" follows the league's rule for a call nobody made (kept them all before, also under "let go").
+- Test: `auction_onetap_browser_check.js` (11 of its 20 checks fail on the code before).
