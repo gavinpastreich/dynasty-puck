@@ -1,18 +1,18 @@
 # Work summary: Dynasty Puck HQ
 
-**Period:** Sep 26 – Dec 24, 2026. **Last updated:** Dec 24, 2026, 04:12 UTC. **Commits:** 465 on the live site and 1454 more only on
+**Period:** Sep 26 – Dec 24, 2026. **Last updated:** Dec 24, 2026, 04:59 UTC. **Commits:** 466 on the live site and 1483 more only on
 staging, listed by date at the end.
 
 ## Morning report: Thursday, December 24
 
-*Last updated at 10:12 PM Central. The run is still going, and this page is updated as work finishes.*
+*Last updated at 10:59 PM Central. The run is still going, and this page is updated as work finishes.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
 prospects did the day before, every morning from December 27 to January 6. It's finished and on staging, and I'd say yes. Everything else can wait.
 
 **1. For the commissioner: [a PDF to send](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf).** It says what the auction room does, walks through trying it alone in
 about ten minutes on a phone or laptop, and has the rule questions with boxes to tick, each with a suggested answer. Nothing in it can touch Fantrax. A helper who knew nothing about the room
-ran through it on a (simulated) phone and laptop: every step worked, and this is the second edition, with what slowed them down put right. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
+ran through it on a (simulated) phone and laptop: every step worked. This is the final edition, with what slowed them down put right, and a trade between two teams that week is one form. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
 The nudge is built and off. The commissioner can turn it on, and gets one button; nothing goes out by itself.
 
 **2. For the league: [a new guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/assets/Dynasty-Puck-HQ-Guide.pdf), as a PDF.** It goes by what a manager wants to do, and shows the new version of the site, so send it when that is live.
@@ -2388,12 +2388,13 @@ Staging only, 996:
 
 ### Thu Dec 24, 2026
 
-Live site (`main`), 2:
+Live site (`main`), 3:
 
 - Work summary and plan: December 23, evening
 - Morning message: a prospect near graduation is news when he has played, not every day
+- Morning report, December 24: both guides, the shorter menu; the plan until Saturday; the commissioner's PDF, second edition
 
-Staging only, 250:
+Staging only, 279:
 
 - iPhones on iOS 15: the week picker no longer makes the Live page scroll sideways
 - Commissioner page: cards as tall as what's in them, and the sale form beside the players up
@@ -2631,17 +2632,46 @@ Staging only, 250:
 - Plan log, December 24, 03:50
 - check_docs knows the commissioner's PDF
 - The league's year at 200% text: one column
+- Auction room: two teams can trade while the auction is on (rule and engine)
+- Random auctions make trades and take them back
 - The league's guide as a PDF, rebuilt from the new site: 8 pages, by job
 - The league's guide: what the colors on the first page mean, and a smaller file (2.6 MB)
 - Test night check: the sale it enters never goes to the phone's own team
 - The commissioner's PDF: Yours, Go on and the bid history in the steps, and in the walk that checks them
 - Auction checks: a refused undo keeps a longer clock, last players' time after opening early by hand, the clock's next stop, a restore's version
+- Auction's referee knows trades while the auction is on; two gaps in the text closed
+- Trades: one can't be taken back when the player's sale isn't the one that was traded
 - Auction section of the menu: until somebody signs in or starts a practice, only Practice & sign in and My plan
 - What's new and "Where did it go?" call every page by its name of today
 - Old page names in hints, buttons and widgets, and a widget's link to the standings race
 - No empty lists for a team without minor leaguers, without a player to sit or with one contract call
 - Every button of a joined page says in its first sentence what it answers
+- Auction's referee check: trades worked out by hand, random auctions with trades, planted faults
 - Docs: the names of the menu as it is now
 - The commissioner's PDF: page 4 says who does what, the pages fit again, pictures from the room with Yours and Go on
+- Unused DP.KIND removed
 - mutate.js: the auction's faults run against the server check again (it needs its own copy of the site)
+- Auction's referee reads the record "Keep this auction" makes again
 - Auction room on a phone: the row of filters shows that it goes on
+- Draft Center, News: what the headlines are about is said once
+- The picture for the group chat: no second edge inside the tiles
+- Morning report: second edition of the commissioner's PDF
+- Auction room: Enter a trade, one closed line on the Commissioner page
+- Trades: both teams are told in their alerts, and the server, file and security checks have some
+- Tables on a phone: the heading that stays has each name over its own numbers
+- Rivalries: says it starts with this season, and what all-play is
+- Past trades: one season's, and the biggest first
+- The auction's round trip has a trade in it
+- Auction, number boxes: the first tap takes all of what's in one, so typing replaces it
+- Auction, Nominate: the filters stay in one row with "Yours", on phones and in the laptop's side column
+- Results, "Enter on Fantrax": players bought here and contracts kept in a call are counted apart
+- Auction room: six things from the walk through the commissioner's PDF
+- Joined pages check: 'auction' runs the auction's section alone
+- Auction guides: a trade during the auction, Yours, bought and kept players counted apart
+- Trade pages check: the new lines stand before part 6, not inside it
+- Auction's referee: a hometown team set by hand is marked on the player in the record too
+- Enter a trade on a phone: each team's name stands over its own numbers
+- Check of old addresses: a list's choice counts as its words in Firefox too
+- Plan: where section 31 stands
+- The menu's last section is "Rules & help"; Settings & Alerts stands in it once
+- Market Movers: a re-score takes the kept nights only, the newest first, and is saved when its time runs out
