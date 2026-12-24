@@ -6,11 +6,12 @@
    The rooms themselves: rooms-kinds.js (DP.rooms.add). What a room gets to draw with: `c` below. Docs: docs/AUCTION_ROOMS_TO_TRY.md */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, E = DP.E, A = window.DPA;
-  if (!A) return;
+  var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc, E = DP.E, A, fm;
+  // (this file is a part of the site of its own and can be here before the auction's rules: they are taken when a room is drawn)
+  function rules() { A = window.DPA; fm = c.fm = A.fmtM; }
   var R = DP.rooms = { list: [], by: {} }, KEY = 'rooms', X = null, box = null, timer = null, sheet = null, seen = -1;
   R.add = function (r) { R.list.push(r); R.by[r.k] = r; };
-  var fm = A.fmtM, many = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
+  var many = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
 
   // ================================================================== the practice auction behind every room
   // slow: 24 hours a player, three up per team, as our auctions usually run; it starts a day and a half in, and time runs 60 times as
@@ -356,6 +357,6 @@
   DP.pages = DP.pages || {};
   DP.pages['try-rooms'] = {
     title: 'Rooms to try',
-    render: function (el, hsh) { if (!U.qs('#rm-css')) { var st = document.createElement('style'); st.id = 'rm-css'; st.textContent = CSS; document.head.appendChild(st); } stop(); box = null; var r = R.by[(hsh.q || {}).r]; if (r) room(el, r, hsh.q); else { if (ROOT.classList.contains('rm-full')) full(false); gallery(el, hsh.q || {}); } }
+    render: function (el, hsh) { rules(); if (!U.qs('#rm-css')) { var st = document.createElement('style'); st.id = 'rm-css'; st.textContent = CSS; document.head.appendChild(st); } stop(); box = null; var r = R.by[(hsh.q || {}).r]; if (r) room(el, r, hsh.q); else { if (ROOT.classList.contains('rm-full')) full(false); gallery(el, hsh.q || {}); } }
   };
 })();
