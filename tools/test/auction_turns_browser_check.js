@@ -69,7 +69,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(await until(cm, (x) => DP.AU.v.order.join() !== x, was) && (await ordN()).o.slice().sort().join() === O.slice().sort().join() && await nIs(n1 + 3) && /Shuffle the whole/.test(dialogs[0]), 'shuffled in one change, after asking, with every team still in it once');
   await act(cm, { type: 'cm.order', order: O }); await ordIs(O); await cm.setViewportSize({ width: 1280, height: 900 });
   // the history opens on bids and sales: it says the commissioner's changes are elsewhere and leads there, and ?show=cm opens on them
-  await go(b, 'auction-log', '#aur-lt [data-kind=cm]'); ok(!/Nomination order/i.test(await b.locator('#aur-lt ol').innerText()), 'Bid history says commissioner changes aren\'t in its first view');
+  await go(b, 'auction-log', '#aur-lt [data-kind=cm]'); ok(!/Nomination order/i.test(await b.locator('#aur-lt ol').innerText()), 'Every bid says commissioner changes aren\'t in its first view');
   await b.click('#aur-lt [data-kind=cm]'); ok(await says(b, '#aur-lt ol', '[Oo]rder') && await b.locator('#aur-fk').inputValue() === 'cm', '... and its button shows them');
   await go(b, 'auction-rules', '#main .card'); await go(b, 'auction-log?show=cm', '#aur-fk'); ok(await b.locator('#aur-fk').inputValue() === 'cm' && await says(b, '#aur-lt ol', '[Oo]rder'), 'a link can open the history on commissioner changes');
   const rules = await c.locator('#main').innerText();

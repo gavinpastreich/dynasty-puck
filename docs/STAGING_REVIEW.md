@@ -182,15 +182,15 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | **AUCTION ROOM** | | | |
 | Room | Auction nights | **Stays** | |
 | My plan | The weeks before, and while it runs | **Stays** | |
-| Contract calls | Before the room opens | **Stays** until it opens, then out of the menu | |
+| Contract calls | Before the room opens | **Done**: in the menu until the calls are closed | |
 | Market | While it runs: who can still pay | **Stays** | |
 | Teams & cap | While it runs: my cap season by season | **Stays** | |
-| Results | While it runs and after it | **Stays**. Buttons: Who won whom, How it went, Every bid | |
-| How it went, Bid history | After it; or when a bid is in doubt | **Join** Results | |
+| Results | While it runs and after it | **Done**: one page with the buttons Who won whom, How it went, Every bid | |
+| How it went, Bid history | After it; or when a bid is in doubt | **Done**: joined Results, at the addresses they had | |
 | Auction rules | The first night | **Stays** | |
-| Board for a TV | One screen in one house | **Out of the menu**, a button in the Room | |
-| Commissioner | The commissioner | In the menu only for the commissioner | |
-| Sign in & setup | Once | In the menu until you are signed in | |
+| Board for a TV | One screen in one house | **Done**: out of the menu, a button under the players in the Room | |
+| Commissioner | The commissioner | **Done**: in the menu only for the commissioner | |
+| Sign in & setup | Once | **Done**: in the menu until you are signed in, then a link under My team in the Room | |
 
 **Too little.** Four things our year needs that are missing or thin. All of them use numbers the site already has. (A fifth, a manager's new team on one page, is being built already.)
 

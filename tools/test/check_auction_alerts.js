@@ -6,8 +6,8 @@
    to which devices (only signed-in ones of that team; a push service's "gone" forgets one), the team's choices, the
    email code, batched emails that leave out what's no longer true, and what survives a restart; a team's ★ list; what a
    lost password or a new auction clears; a disk that can't be written and a file that can't be read. First, on a clock the test
-   moves: "about an hour left".
-   Usage: node tools/test/check_auction_alerts.js [--clock]   (--clock: only that first part, 4 seconds) */
+   moves: "about an hour left", quiet hours and the commissioner's reminder about unused nominations.
+   Usage: node tools/test/check_auction_alerts.js [--clock]   (--clock: only that first part, 6 seconds) */
 'use strict';
 const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os'), crypto = require('crypto');
 const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
@@ -54,7 +54,7 @@ function setupDoc() {
 // player, quiet hours). go(ms) moves the clock, then does what the server does every minute; news(name) is what a phone got since
 function onClock(id, set) {
   const A = require('../../assets/js/auction-core.js'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction-clock-')), real = Date.now, doc = Object.assign(setupDoc(), { id });
-  let now = Date.UTC(2027, 6, 12, 16), X = null, k = 0; Object.assign(doc.settings, set); Date.now = () => now;   // (noon in New York)
+  let now = Date.UTC(2027, 6, 12, 16), X = null, k = 0; const g0 = got.length; Object.assign(doc.settings, set); Date.now = () => now;   // (noon in New York)
   X = A.create(doc, now);
   const make = () => require('../auction-server/alerts.js')({ dir, A, getS: () => X, sessOk: () => true, subject: 'mailto:auction@example.test', pushHosts: ['127.0.0.1:' + FP], smtp: { host: 'localhost', port: 1 }, mailFrom: 'auction@example.test', gapMs: 864e5 });
   const o = { Z: make(), A, X: () => X, now: () => now, dev: {}, file: () => JSON.parse(fs.readFileSync(path.join(dir, 'alerts.json'), 'utf8')) };
@@ -68,7 +68,7 @@ function onClock(id, set) {
   o.pend = (t) => ((o.file().teams[t].q || {}).pend || []).map((x) => x.t);
   o.restart = () => { o.Z = make(); o.Z.reset(); };
   o.lot = (pid) => X.lots.find((l) => l.pid === pid);
-  o.end = async () => { await o.settle(); Date.now = real; fs.rmSync(dir, { recursive: true, force: true }); };
+  o.end = async () => { await o.settle(); Date.now = real; X = null; got.splice(g0); fs.rmSync(dir, { recursive: true, force: true }); };
   o.Z.reset(); k = got.length;
   return o;
 }
@@ -103,10 +103,54 @@ async function hourLeft() {
   const q = onClock('quick', { openSecs: 7100, extSecs: 600 }); await q.phone('SPG'); q.act(null, { type: 'cm.start' }); await q.post('SPG', { want: { p1: true } }); q.act('ROO', { type: 'nominate', pid: 'p1', amt: 100 }); await q.settle(); q.seen();
   await q.go(1.9 * H); ok(!(await q.news()).length && q.lot('p1'), 'clocks under two hours: no such alert'); await q.end();
 }
+// quiet hours: a team's own, off until it sets them; one message when they end, with what still matters
+async function quietHours() {
+  const c = onClock('quiet', { openSecs: 24 * 3600, extSecs: 4 * 3600 }), H = 36e5, act = c.act, set = { on: true, from: 23 * 60, to: 8 * 60, tz: 'America/New_York' }; let n;
+  const v0 = await c.post('ROO', {}), q0 = (c.Z.view({ t: 'ROO', sid: 'ROO' }) || {}).quiet; ok(v0 && q0 && q0.on === false && q0.from === 1380 && q0.to === 480, 'quiet hours are off until a team sets them: ' + JSON.stringify(q0));
+  for (const b of [{ on: true, from: 480, to: 480, tz: 'America/New_York' }, { on: true, from: -5, to: 480, tz: 'America/New_York' }, { on: true, from: 1.5, to: 480, tz: 'America/New_York' }, { on: true, from: 0, to: 480, tz: 'Mars/Base' }, { on: true }]) { const r = await c.post('ROO', { quiet: b }); if (r.ok) ok(false, 'quiet hours that make no sense are refused: ' + JSON.stringify(b)); }
+  ok(!c.Z.view({ t: 'ROO', sid: 'ROO' }).quiet.on, '... and hours that make no sense are refused');
+  for (const t of ['ROO', 'SPG', 'T7', 'T8']) await c.phone(t);
+  const r = await c.post('ROO', { quiet: set }); ok(r.ok && r.quiet.on && r.msg === 'Quiet hours on', 'set'); await c.post('SPG', { quiet: Object.assign({}, set, { from: 22 * 60, to: 7 * 60 }) }); await c.post('T8', { quiet: Object.assign({}, set, { tz: 'America/Vancouver' }) });
+  ok(!/quiet|1380/.test(JSON.stringify(c.Z.status())) && !JSON.stringify(c.Z.view({ t: 'T7', sid: 'T7' }).quiet).includes('true'), 'a team\'s quiet hours aren\'t in what the commissioner or another team gets');
+  act(null, { type: 'cm.start' });
+  ['p1', 'p2', 'p3'].forEach((p) => act('ROO', { type: 'nominate', pid: p, amt: 100 })); act('SPG', { type: 'nominate', pid: 'p4', amt: 100 }); await c.post('ROO', { want: { p5: true } }); await c.settle(); c.seen();
+  await c.go(11.5 * H);   // 11:30 PM in New York, 8:30 PM in Vancouver
+  const b0 = (p, t, amt) => act(t, { type: 'bid', lot: c.lot(p).id, amt });
+  b0('p1', 'T7', 110); b0('p2', 'T7', 110); b0('p2', 'ROO', 120); act('T7', { type: 'nominate', pid: 'p5', amt: 100 }); b0('p4', 'T8', 110); b0('p4', 'T7', 120);
+  act(null, { type: 'cm.pause', why: 'a check' }); act(null, { type: 'cm.resume' });
+  n = await c.news(); ok(!n.some((x) => /^(ROO|SPG):/.test(x)) && n.some((x) => /^T8: ⚠️ Outbid on Player 4/.test(x)) && n.some((x) => /^T7: ⏸/.test(x)), 'in a team\'s quiet hours nothing reaches its phone; a team in another zone, or without them, hears at once: ' + n.join(' | '));
+  c.restart(); await c.go(7.6 * H); n = await c.news('SPG'); await c.news();
+  ok(n.length === 1 && /^⚠️ Outbid on Player 4: Team T7 leads at \$1\.2M/.test(n[0]), 'one thing in the night: sent as it is when they end, a restart in between: ' + n.join(' | '));
+  c.act('T8', { type: 'bid', lot: c.lot('p5').id, amt: 130 }); await c.settle(); c.seen(); await c.go(H); n = await c.news('ROO');
+  ok(n.length === 1 && /^Since 11:00 PM, 2 alerts:\n⚠️ Outbid on Player 1: Team T7 leads at \$1\.1M, ends [^\n]*\n★ Player 5 \(on your list\) is up for bids: Team T8 leads at \$1\.3M, ends [^\n]*$/.test(n[0]), 'more than one: a single message, as things stand; a lead lost and won back and a pause that is over are left out: ' + JSON.stringify(n));
+  c.seen(); await c.go(H); n = await c.news('ROO'); ok(!n.length, '... once: ' + n.join(' | ')); c.seen();
+  // sold in the night, and a sale of one's own; switched off, what waits comes at once
+  act(null, { type: 'cm.clock', lot: c.lot('p1').id, secs: 14.9 * 3600 }); act(null, { type: 'cm.clock', lot: c.lot('p2').id, secs: 15 * 3600 }); act(null, { type: 'cm.clock', lot: c.lot('p3').id, secs: 40 * 3600 }); act(null, { type: 'cm.clock', lot: c.lot('p5').id, secs: 16.8 * 3600 }); await c.go(16 * H); n = await c.news(); ok(!n.some((x) => /^ROO:/.test(x)), 'the next night is quiet too');
+  await c.post('ROO', { quiet: { on: false } }); n = await c.news('ROO');
+  ok(n.length === 1 && /^Since 11:00 PM, 3 alerts:\n⏳ .* left on Player 5, on your list/.test(n[0]) && /✅ You won Player 2/.test(n[0]) && /🔨 Player 1 went to Team T7 for \$1\.1M/.test(n[0]) && n[0].indexOf('went to') > n[0].indexOf('You won') && (n[0].match(/Player 1/g) || []).length === 1, 'switched off in the night: what waited comes at once, a line for each player: ' + JSON.stringify(n));
+  c.seen(); act('T7', { type: 'bid', lot: c.lot('p3').id, amt: 110 }); n = await c.news('ROO'); ok(n.length === 1 && /^⚠️ Outbid on Player 3/.test(n[0]), '... and later alerts go straight away: ' + n.join(' | '));
+  await c.end();
+}
+// a nomination a team has and hasn't used: since when, and the commissioner's reminder (only in an auction set to have it)
+async function unused() {
+  const c = onClock('unused', { openSecs: 24 * 3600, extSecs: 3600, nomPerTeam: 2 }), H = 36e5, act = c.act, hrs = (t) => { const w = c.Z.free()[t]; return w ? Math.round((c.now() - w.at) / H * 10) / 10 : null; }; let n, r;
+  for (const t of ['ROO', 'SPG', 'T7', 'T8']) await c.phone(t);
+  ok(!Object.keys(c.Z.free()).length, 'before the start no team has one'); act(null, { type: 'cm.start' }); c.Z.track(); await c.settle(); c.seen();
+  await c.go(5 * H); act('ROO', { type: 'nominate', pid: 'p1', amt: 100 }); act('SPG', { type: 'nominate', pid: 'p2', amt: 100 }); act('SPG', { type: 'nominate', pid: 'p3', amt: 100 }); c.Z.track(); await c.go(3 * H);
+  ok(hrs('T7') === 8 && hrs('ROO') === 3 && hrs('SPG') === null && c.Z.free().ROO.n === 1, 'since the start, since the last player it put up, and none for a team with both out: ' + [hrs('T7'), hrs('ROO'), hrs('SPG')]);
+  act(null, { type: 'cm.pause', why: 'dinner' }); c.Z.track(); await c.go(2 * H); act(null, { type: 'cm.resume' }); c.Z.track(); ok(hrs('T7') === 8 && hrs('ROO') === 3, 'a pause doesn\'t count: ' + [hrs('T7'), hrs('ROO')]);
+  c.restart(); ok(hrs('T7') === 8 && hrs('ROO') === 3, 'nor does a restart start it over'); await c.settle(); c.seen();
+  r = c.Z.remind(); await c.go(14 * H); n = await c.news(); ok(r.code === 409 && /no reminders/.test(r.err) && !n.some((x) => /reminder/.test(x)) && !('nag' in JSON.parse(JSON.stringify(c.Z.view({ t: 'ROO', sid: 'ROO' }).names))), 'off (as it is unless the commissioner turns it on): refused, nothing is sent, and no choice for it under Alerts: ' + r.err);
+  act(null, { type: 'cm.settings', patch: { remind: true }, force: true }); await c.go(H); n = await c.news(); ok(!n.some((x) => /reminder/.test(x)) && /commissioner/.test(c.Z.view({ t: 'ROO', sid: 'ROO' }).names.nag), 'on: still nothing by itself');
+  await c.post('T8', { kinds: { nag: false } }); act('T7', { type: 'nominate', pid: 'p5', amt: 100 }); c.Z.track(); await c.settle(); c.seen(); r = c.Z.remind(); n = await c.news();
+  ok(r.teams && r.teams.includes('ROO') && r.teams.includes('T8') && !r.teams.includes('T7') && n.length === 1 && /^ROO: 🎯 A reminder from the commissioner: you can put a player up \(1 nomination, free for 18 h\)$/.test(n[0]), 'the button: one alert to each team free for an hour or more; not to one that put somebody up just now, or switched it off: ' + n.join(' | '));
+  r = c.Z.remind(); await c.go(2 * H); const r2 = c.Z.remind(); n = await c.news(); ok(r.code === 409 && r2.teams.join() === 'T7' && !n.some((x) => /^ROO: .*reminder/.test(x)), 'again within 12 hours: only a team not reminded yet: ' + (r2.teams || r2.err));
+  await c.end();
+}
 
 (async function main() {
   await PS.listen(); await MS.listen();
-  await hourLeft(); if (process.argv.indexOf('--clock') > 0) { PS.close(); MS.close(); console.log((fail ? '❌' : '✅') + ' alerts by the clock: ' + pass + ' checks passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); }
+  await hourLeft(); await quietHours(); await unused(); if (process.argv.indexOf('--clock') > 0) { PS.close(); MS.close(); console.log((fail ? '❌' : '✅') + ' alerts by the clock: ' + pass + ' checks passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); }
   await start();
   ok(/notifications on \(sender mailto:auction@example\.test\), email on \(from auction@example\.test\), room at https:\/\/site\.example\/dp\//.test(out), 'the start-up says alerts are on, the sender, and where the room is: ' + (out.match(/Alerts with[^\n]*/) || [''])[0]);
   for (let i = 0; i < 200 && !/SETUP KEY: /.test(out); i++) await new Promise((r) => setTimeout(r, 50));   // (it can answer before its first lines arrive here)
@@ -202,6 +246,11 @@ async function hourLeft() {
   ok(!bodies('roo1', k0).some((b) => /on your list/.test(b)), 'the team that put him up isn\'t told about its own list');
   v = await al(tok.TommyG10, { want: { p7: false } });
   ok(v.want.join() === 'p6', 'a player taken off the list');
+  // ---- players up that a team hides from its list: kept with the list, its own alone, and its alerts go on
+  v = await al(tok.TommyG10, { hide: { p6: true, p9: true, nobody: true, p8: 'yes' } }); const hid0 = v.hide;
+  ok(v.status === 200 && Object.keys(v.hide).join() === 'p6,p9' && Math.abs(v.hide.p6 - Date.now()) < 5000 && v.want.join() === 'p6', 'a team hides players (since when; not one outside the pool), and its list stays: ' + JSON.stringify(v.hide));
+  v = await al(tok.TommyG10, { hide: { p9: false } }); ok(Object.keys(v.hide).join() === 'p6' && v.hide.p6 === hid0.p6 && v.wn > 0, '... one shown again');
+  ok(!Object.keys((await al(tok.ROO)).hide).length && !/hide/.test(JSON.stringify(await call('GET', '/api/devices', cm))), '... which no other team and no commissioner gets');
   // ---- the team's choices: Tommy turns off wins
   v = await al(tok.TommyG10, { kinds: { won: false, bogus: true } });
   ok(v.status === 200 && v.kinds.won === false && v.kinds.bids === true && !('bogus' in v.kinds), 'a team turns one kind off (unknown kinds ignored)');
@@ -324,9 +373,13 @@ async function hourLeft() {
   ok(mails[m0] && /^From: "Alert test" <auction@example\.test>$/m.test(mails[m0].data), 'the sender\'s name is quoted (an auction name can have a colon): ' + (mails[m0] && (/^From: .*$/m.exec(mails[m0].data) || [''])[0]));
   // a max that leads, and a player on the list, in an email: said as they are, not as "Outbid"
   await act(tok.ROO, { type: 'max', pid: 'p40', amt: 300 }); await al(tok.ROO, { want: { p41: true } });
-  await sleep(1600); m0 = mails.length;
+  // (it all happens in the team's quiet hours: neither its phone nor its address hears until they're off)
+  const nowMin = new Date().getUTCHours() * 60 + new Date().getUTCMinutes(); v = await al(tok.ROO, { quiet: { on: true, from: (nowMin + 1410) % 1440, to: (nowMin + 30) % 1440, tz: 'UTC' } });
+  await sleep(1600); m0 = mails.length; k0 = got.length;
   await act(tok.TommyG10, { type: 'nominate', pid: 'p40', amt: 100 }); await act(tok.TommyG10, { type: 'nominate', pid: 'p41', amt: 100 });
   r = await act(tok.TommyG10, { type: 'nominate', pid: 'p57', amt: 100 }); await sleep(200); await act(tok.SPG, { type: 'bid', lot: r.view.lots.find((l) => l.pid === 'p57').id, amt: 130 });
+  await sleep(2300); ok(v.status === 200 && v.quiet.on && !mails.slice(m0).some((m) => m.to === 'roo.manager@example.com') && !bodies('roo1', k0).length, 'quiet hours: no email and no notification');
+  v = await al(tok.ROO, { quiet: { on: false } }); await until(() => bodies('roo1', k0).length); ok(bodies('roo1', k0).length === 1 && /^Since [^\n]*, 3 alerts:\n.*Player 40[^\n]*\n.*Player 57[^\n]*\n.*Player 41/.test(bodies('roo1', k0)[0]), '... and one of each when they end: ' + JSON.stringify(bodies('roo1', k0)));
   await until(() => mails.slice(m0).some((m) => m.to === 'roo.manager@example.com'), 5000);
   const e3 = mails.slice(m0).find((m) => m.to === 'roo.manager@example.com'), e3t = e3 ? textOf(e3) : '';
   ok(/🤖 Player 40 is up: your max bid leads at \$1\.1M/.test(e3t) && !/Outbid on Player 40/.test(e3t), 'emailed: a max that leads says so (not "Outbid"): ' + e3t.split('\n').slice(2, 5).join(' / '));
@@ -408,6 +461,9 @@ async function hourLeft() {
     A.tick(X, to1 - 16 * 6e4); Z.scan(); sent.push(pend());
     A.tick(X, to1 - 14 * 6e4); Z.scan(); sent.push(pend());
     ok(/^Last players .+: nobody new goes up after that$/.test(sent[0].join('|')) && sent[1].join() === sent[0].join() && /^Soon: last players .+\. Put up anybody you still want before then$/.test(sent[2].join('|')), 'the reminder about 15 minutes before takes the place of the first alert: ' + JSON.stringify(sent));
+    // ... and it's told once: nobody hears it again at every bid of the last quarter of an hour
+    const when1 = () => JSON.parse(fs.readFileSync(path.join(dir, 'alerts.json'), 'utf8')).teams.ROO.q.pend.map((x) => x.at).join(), w1 = when1();
+    await sleep(20); ok(cmd({ type: 'chat', text: 'hello' }, to1 - 81e4).ok, 'the reminder: something else happens'); Z.scan(); ok(when1() === w1 && pend().join() === sent[2].join(), 'the reminder is told once, not again at the next change');
     // called by hand with nobody up, before its time: over within the second, and not "no set time any more"
     ok(cmd({ type: 'cm.last' }, to1 - 13 * 6e4).ok, 'the reminder: called by hand'); Z.scan(); ok(pend().join() === sent[2].join(), 'the last players called before their time, nobody up: nothing about the time: ' + JSON.stringify(pend()));
     // a time that goes by before the auction opens: the opening says nothing of it
@@ -532,6 +588,7 @@ async function hourLeft() {
   ok(bodies('calls', k0).filter((x) => /The auction is open: .+\. Last players .+ P[SD]T: nobody new goes up after that$/.test(x)).length === 1 && bodies('calls', k0).filter((x) => /[Ll]ast players/.test(x)).length === 1, 'the opening says when the last players are, once: ' + bodies('calls', k0).filter((x) => /[Ll]ast players/.test(x)).join(' | '));
   await until(() => mails.slice(m0).some((m) => /queue/.test(textOf(m))), 8000);
   ok(mails.slice(m0).some((m) => /Player 5, next in your queue, is up for bids: you lead at \$1\.0M/.test(textOf(m))), '... and by email too');
+  ok(mails.slice(m0).filter((m) => /^🏁 Last players .+: nobody new goes up after that$/m.test(textOf(m))).length === 1, 'the last players\' time, by email: once: ' + mails.slice(m0).map((m) => textOf(m).split('\n').filter((x) => /[Ll]ast players/.test(x)).join(' / ')).join(' | '));
   await act(su3.token, { type: 'cm.lastat', off: 1 }); await sleep(200);
   // the league goes from turns to nominations: a queue that waited for its team's turn to run out puts nobody up, and that team hears it
   await act(su3.token, { type: 'cm.settings', patch: { nomMode: 'turns' } }); await act(roo4, { type: 'queue', on: 'late', items: [{ pid: 'p9' }] }); await act(tg4, { type: 'queue', on: 'now', items: [] }); await sleep(300);

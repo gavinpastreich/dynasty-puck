@@ -62,7 +62,8 @@
     ['nhlteams', 'NHL Standings', 1], ['stacks', 'NHL Team Stacks', 1], ['scout', 'Opponent Scouting'], ['punt', 'Punt Planner', 1], ['rankings', 'Rankings Hub'], ['scenarios', 'Scenario Builder'], ['season', 'Season Sim'],
     ['signing', 'Signing Sim'], ['tape', 'Tale of the Tape'], ['path', 'Title Path'], ['moves', 'Transactions'], ['trophies', 'Trophy Case'], ['preview', 'Weekly Preview']];
   DP.WENT = WENT;
-  DP.tourWent = function () { return WENT.filter(function (x) { return !DP.pages[x[0]]; }); };   // (a page brought back isn't on the list)
+  // (a page brought back isn't on the list; one that is a button of another page now is, by itself: DP.PAGE_WAS in app.js. Not the auction room's: the old site had none)
+  DP.tourWent = function () { return WENT.filter(function (x) { return !DP.pages[x[0]]; }).concat(Object.keys(DP.PAGE_WAS || {}).filter(function (r) { return !/^auction-/.test(r); }).map(function (r) { return [r, DP.PAGE_WAS[r]]; })); };
 
   // ------------------------------------------------------------ "what's different", for somebody who used the site before the new menu
   // 'newlook' on this device: { fresh: 1 } first came after the change (never told), or { at: when the note could first be
@@ -127,7 +128,7 @@
       var me = DP.state.team;
       U.store.set('tourSeen', true); // the Dashboard's "Start here" nudge stops once the tour has been opened
       var h = '<div class="page-head"><h1>' + DP.ui.icon('tour') + 'Start Here</h1><p class="sub">A two-minute tour: what the site does and when to use each part, in the order a week goes. Everything is optional; use what helps you.</p></div>';
-      h += '<div class="callout info">' + (me ? 'You\'re set up as <b>' + esc(U.teamName(me)) + '</b>. ' : '<b>First:</b> <button class="btn sm" data-pick>Pick your team</button> ') +
+      h += '<div class="callout info">' + (me ? 'You\'re set up as <b>' + esc(U.teamName(me)) + '</b>. Just took it over? <a href="#/team?at=tj-new">Your team on one page</a>. ' : '<b>First:</b> <button class="btn sm" data-pick>Pick your team</button> ') +
         'Search any player, team or page with the box at the top (or press /).' + (DP.knewOld() ? ' <b>Know the site already?</b> <a href="#/tour?at=tour-went">What\'s different</a>, and <a href="#/tour?at=went-list">where each page went</a>.' : '') + '<details class="fine"><summary>Where the numbers come from</summary><p>Fantrax league data and NHL stats refresh every night (the scoreboard is live during games). Projections, values and odds are model estimates, explained on <a href="#/rules">Rules & Methods</a>.</p></details>' +
         (DP.HUBS ? '<details class="fine"><summary>Getting around</summary><p>The menu (More at the bottom of a phone) has ' + DP.HUBS.length + ' sections (' + DP.HUBS.map(function (x) { return esc(x[2]); }).join(', ') + '); inside a section, the tabs across the top of the page switch between its pages.</p></details>' : '') + '</div>';
       // on a phone step 1 is open and the others start as their name and the pages in them; the whole tour was five screens

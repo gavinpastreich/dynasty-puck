@@ -25,6 +25,7 @@
       var h = '<div class="page-head"><h1>' + ui.icon('values') + 'Dynasty Trade Value Chart</h1><p class="sub">Every player and future pick on one scale (100 = the most valuable). A new tier starts 12% below the top of the last one. The <b>league-implied</b> lens is fitted to our real trades' + (LS.league && LS.league.pick > 1.5 ? ', where draft picks count ×' + U.fmt(LS.league.pick, 1) + ', so they rank higher than on pages with the model lens.' : '.') + (me ? ' <b>Worth to you</b> is the same scale for your roster: ' + U.hue('green') + ' fits you better than most, red is worth more to others.' : '') + '</p></div>';
       h += '<div class="controls"><label>Lens <select id="v-lens">' + ['league', 'model'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label><span class="small muted">' + esc(DP.lensText(L)) + '</span></div>' + (me ? DP.mycats.line(me, { say: '"Worth to you" leaves them out; the values count all ' + E.NC + '.' }) : '') + '<div id="v-t"></div>';
       el.innerHTML = h;
+      var moLater = !!DP.loadValues;
       // a new lens redraws the page; the table keeps its filters, search and sort (sixth HQ usability test: comparing your
       // players across lenses meant setting Owner again every time)
       var keep = DP._valuesKeep; DP._valuesKeep = null;
@@ -44,6 +45,11 @@
           { k: 'ct', l: 'Contract', v: function (a) { return a.kind === 'player' ? a.p.ct : 'pick'; }, f: function (a) { return a.kind === 'player' ? ui.pill(a.p.ct) + ' ' + (a.p.gm ? U.m(a.p.sal26) : '') : ''; } },
           { k: 'age', l: 'Age', cls: 'num', title: 'Age today', v: function (a) { return a.kind === 'player' && a.p.age ? U.ageNow(a.p) : null; }, f: function (a) { return a.kind === 'player' && a.p.age ? U.fmt(U.ageNow(a.p), 1) : ''; } },
           { k: 'pts', ph: 1, l: 'Value (100 = top)', cls: 'num', v: function (a) { return a.pts; }, f: function (a) { return '<div class="pbar">' + ui.meter(a.pts / 100) + '<b class="num" style="width:40px" title="Dynasty value ' + U.fmt(a.v, 1) + ' on this lens">' + U.fmt(a.pts, 1) + '</b></div>'; } },
+          // the change of the last month, in percent: it reads the same on any lens and scale. The value history comes after the table is drawn
+          DP.loadValues ? { k: 'mo', l: '30 days', cls: 'num', title: 'How much his dynasty value changed since the night on file nearest 30 days back. "What moved" has the reasons.', v: function (a) { return a.mo ? a.mo.pct : null; }, f: function (a) {
+            if (a.kind !== 'player' || a.mo === undefined) return '<span class="faint">' + (a.kind === 'player' && moLater ? '…' : '–') + '</span>';
+            return a.mo && a.mo.pct !== null ? '<span title="Dynasty value ' + U.fmt(a.mo.v0, 1) + ' → ' + U.fmt(a.mo.v1, 1) + ' in ' + DP.valueWin(3) + '">' + ui.delta(Math.round(a.mo.pct * 100), 0) + '<span class="faint">%</span></span>' : '<span class="faint">–</span>';
+          } } : null,
           { k: 'rng', l: 'Floor – ceiling', cls: 'num', title: 'The value in a bad case and a good case (10th and 90th percentile of the model\'s outcomes), valued on this lens, on the same 100 scale. Sort for the biggest upside.', v: function (a) { return a.up; }, f: function (a) { return a.kind === 'player' && a.lo !== undefined ? '<span class="small nw"><span class="muted">' + U.fmt(a.lo, 0) + '</span> – <b>' + U.fmt(a.hi, 0) + '</b></span>' : '<span class="faint">' + (a.kind === 'player' && rngLater ? '…' : '–') + '</span>'; } },
           me ? { k: 'you', ph: 1, l: 'Worth to you', cls: 'num', title: 'Use value for ' + U.teamName(me) + ' on the same 100 scale: roster fit x your win-now weight (what you would lose, for your own players)' + (punt.length ? ', without the categories you are giving up (' + DP.mycats.names(punt) + ')' : '') + '. Colored against how you value assets overall.', v: function (a) { return a.you === undefined ? null : a.you; }, f: function (a) {
             if (a.you === undefined) return '<span class="faint">…</span>';
@@ -54,6 +60,9 @@
       // work done in turns stops when the table is gone (`el` is the page's frame, which stays when another page is drawn,
       // so checking it kept the work going on the next page)
       var box = U.qs('#v-t', el), alive = function () { return document.body.contains(box); };
+      if (moLater) setTimeout(function () {
+        DP.loadValues(function (V) { if (!alive()) return; moLater = false; if (V) assets.forEach(function (a) { if (a.kind === 'player') a.mo = DP.moverRow(a.p.id, 3); }); tbl.update(); });
+      }, 400);
       if (rngLater) setTimeout(function () { U.inTurns(assets, rng, function () { rngLater = false; tbl.update(); }, alive); }, 0);
       // "worth to you": exact roster-fit use value, filled in small batches so the page stays responsive
       var rel = null; // this team's median (worth to you / market) ratio, set when every asset is priced
@@ -134,6 +143,8 @@
   };
 
   // ------------------------------------------------------------ Standings (Fantrax, live) + projected finish
+  // at the foot of a page whose table is also one of the Google Sheet formulas (Data & Updates); tv: the view of the page it belongs to
+  DP.sheetLink = function (tv) { return '<p class="small muted u-mt"' + (tv ? ' data-tv="' + tv + '"' : '') + '>These numbers in your own Google Sheet, kept up to date: <a href="#/data?at=sheets">copy a formula →</a></p>'; };
   DP.pages.standings = {
     title: 'Standings',
     render: function (el) {
@@ -145,7 +156,7 @@
       else if (!act) h += '<div class="callout">No matchups completed yet. ' + esc(DP.lockText(0) ? 'Week 1 ' + DP.lockText(0) + '.' : '') + ' Until its results are in, this page shows projections only.</div>';
       else if (act.odd) h += '<div class="callout warn">The Fantrax standings don\'t add up to 15 categories per week, so the sim is projecting from scratch.</div>';
       else if (!over) h += '<div class="callout">' + act.done + ' of ' + E.REG_WEEKS + ' regular-season weeks played.' + (DP.withWeek && DP.withWeek() ? ' <span class="ph-only">Under each record: with week ' + DP.withWeek().wk + (DP.withWeek().final ? '' : ' as it stands') + ', and the places it moves.</span>' : '') + '</div>';
-      h += '<div class="card flush"><div id="st-table" style="padding:12px"></div><p class="small muted u-pad u-padb" id="st-why" hidden></p></div>' + (Object.keys(div).length ? '<p class="small muted">Divisions come from Fantrax. Playoffs: ' + (PO.teams || 8) + ' teams, no byes; ' + (PO.divisionWinnersTopSeeds ? 'the two division winners are seeds 1-2, everyone else by category win%' : 'seeded by category win%') + '.</p>' : '');
+      h += '<div class="card flush"><div id="st-table" style="padding:12px"></div><p class="small muted u-pad u-padb" id="st-why" hidden></p></div>' + (Object.keys(div).length ? '<p class="small muted">Divisions come from Fantrax. Playoffs: ' + (PO.teams || 8) + ' teams, no byes; ' + (PO.divisionWinnersTopSeeds ? 'the two division winners are seeds 1-2, everyone else by category win%' : 'seeded by category win%') + '.</p>' : '') + DP.sheetLink();
       if (DP.bumpChart && act && !act.odd && act.done >= 2) h += '<div class="u-mt card"><h2>The race so far <a class="u-right btn sm" href="#/rivals">Rivalries →</a></h2><div class="hint">Every team\'s place after each week (from the weekly results: Fantrax\'s official scores). Dashed line = the playoff cut.</div>' + DP.bumpChart(me) + '</div>';
       el.innerHTML = h;
       // projected final record: the expected one the dashboard and Team Hub show (E.expStandings), not the sim's average, which

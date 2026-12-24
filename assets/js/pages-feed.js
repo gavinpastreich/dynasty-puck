@@ -66,7 +66,7 @@
         sw.sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); });
         var top = sw.slice(0, 6).filter(function (x) { return E.byId[x.id]; }), gap = Math.round((Date.parse(V.dates[i]) - Date.parse(V.dates[i - 1])) / 864e5);
         if (!top.length) continue;
-        out.push({ d: V.dates[i], k: 'value', teams: top.map(function (x) { return E.byId[x.id].gm; }).filter(Boolean), w: 0, html: '<b>Value swings</b>' + (gap > 1 ? ' over ' + gap + ' days' : '') + ': ' + top.map(function (x) { var p = E.byId[x.id]; return ui.plink(p) + ' ' + ui.delta(x.d, 1) + (p.gm ? ' ' + U.teamLabel(p.gm) : ''); }).join(', ') + '. <a href="#/movers">Market Movers →</a>' });
+        out.push({ d: V.dates[i], k: 'value', teams: top.map(function (x) { return E.byId[x.id].gm; }).filter(Boolean), w: 0, html: '<b>Value swings</b>' + (gap > 1 ? ' over ' + gap + ' days' : '') + ': ' + top.map(function (x) { var p = E.byId[x.id]; return ui.plink(p) + ' ' + ui.delta(x.d, 1) + (p.gm ? ' ' + U.teamLabel(p.gm) : ''); }).join(', ') + '. <a href="#/movers">What moved →</a>' });
       }
     }
     out.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : b.w - a.w; });
@@ -114,7 +114,7 @@
         var F = DP.feedFilter(items, { team: team, kinds: kinds, since: since });
         // the newest 60 (25 on a phone), then 100 more at a time
         var shown = DP.C.phone() ? 25 : 60, drawFeed = function () {
-          box.innerHTML = '<p class="small muted">' + F.length + ' item' + (F.length === 1 ? '' : 's') + (since ? ' since ' + esc(U.date(new Date(since + 'T12:00:00Z'))) : ' this season') + '.</p>' + DP.feedHtml(F, shown) +
+          box.innerHTML = '<p class="small muted">' + F.length + ' item' + (F.length === 1 ? '' : 's') + (since ? ' since ' + esc(U.date(new Date(since + 'T12:00:00Z'))) : ' this season') + '.' + (F.some(function (x) { return x.k === 'trade'; }) ? ' Where a trade\'s players and picks went next: <a href="#/history">Trade History →</a>' : '') + '</p>' + DP.feedHtml(F, shown) +
             (F.length > shown ? '<p><button type="button" class="btn" id="feed-more">Show ' + Math.min(100, F.length - shown) + ' more</button> <span class="small muted">of ' + (F.length - shown) + ' older</span></p>' : '');
           var mb = U.qs('#feed-more', box); if (mb) mb.addEventListener('click', function () { shown += 100; drawFeed(); });
         };

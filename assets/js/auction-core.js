@@ -67,6 +67,7 @@
       outbid: 'same',              // a team outbid on a player, with a max waiting on another too, and money for one of them: the max on the 'same' player answers first, or the one whose 'clock' ends first (an auction from before this setting has none: 'clock')
       test: false,                 // a test auction: marked as one everywhere, can be started over with one tap; chosen at the setup only
       bots: false,                 // in a test: the computer plays every team nobody has signed in to
+      remind: false,               // the commissioner can remind teams that have a nomination and haven't used it (the server's alerts.js)
       lockRules: false,            // once the auction starts, settings change only with "anyway" (and the log says so)
       caps: [],                    // the salary cap for each season from firstSeason on; empty = budgets typed in directly
       callsWho: 'teams',           // who makes the contract calls before it opens: 'teams' (each its own) or 'cm' (the commissioner)
@@ -100,7 +101,7 @@
       if (own(ints, k)) { if (!intIn(v, ints[k][0], ints[k][1])) return { err: badSetting(k, ints[k][0], ints[k][1]) }; s[k] = v; }
       else if (k === 'name') { if (!str(v, 80) || !v.trim()) return { err: 'The auction needs a name (up to 80 characters)' }; s.name = v.trim(); }
       else if (k === 'firstSeason') { if (!str(v, 7) || !/^\d{4}-\d{2}$/.test(v)) return { err: 'First season looks like 2027-28' }; s.firstSeason = v; }
-      else if (k === 'sleepBids' || k === 'reserve' || k === 'lockRules' || k === 'test' || k === 'bots' || k === 'wonRfa') s[k] = !!v;
+      else if (k === 'sleepBids' || k === 'reserve' || k === 'lockRules' || k === 'test' || k === 'bots' || k === 'wonRfa' || k === 'remind') s[k] = !!v;
       else if (k === 'unit') { if (!intIn(v, 1, 10000)) return { err: 'Bids in units of $0.01M to $100M' }; s.unit = v; }
       else if (k === 'maxBid') { if (!intIn(v, 0, 1e6)) return { err: 'The most anyone can bid is $0 (no limit) to $10,000M' }; s.maxBid = v; }
       else if (k === 'futureCap') { if (v !== 'off' && v !== 'warn' && v !== 'block') return { err: 'Later seasons over the cap: off, warn or block' }; s.futureCap = v; }
@@ -896,7 +897,7 @@
   // settings in words, for the history and the commissioner's prompts ("overnight pause 12:00 AM to 8:00 AM → off")
   var SET_NAME = { name: 'name', firstSeason: 'first contract season', minBid: 'minimum bid', step: 'bid step', openSecs: 'clock for a new player',
     extSecs: 'time after a new high bid', extMode: 'a new high bid', extMax: 'the most a clock can be pushed up to', sleep: 'overnight pause', sleepBids: 'bids overnight', nomMode: 'nominations', nomPerTeam: 'nominations per team',
-    tokenTo: 'a sold player\'s nomination goes to', maxLots: 'most players up at once', nomSecs: 'time to nominate', reserve: 'keep the minimum for open spots',
+    tokenTo: 'a sold player\'s nomination goes to', remind: 'reminders for teams that haven\'t used a nomination', maxLots: 'most players up at once', nomSecs: 'time to nominate', reserve: 'keep the minimum for open spots',
     htdPct: 'hometown discount', minSalary: 'lowest salary after the discount', wonRfa: 'RFA rights when an auction deal ends under 27', bands: 'contract years by bid', startAt: 'opening time', stepTiers: 'bigger steps',
     unit: 'bid unit', maxBid: 'top bid', outbid: 'money for only one of a team\'s max bids goes to', lockRules: 'locked rules', test: 'test auction', bots: 'the computer plays the teams nobody has signed in to', caps: 'caps', futureCap: 'a later season over the cap',
     callsWho: 'contract calls made by', callsBy: 'contract calls close', callsDef: 'a contract call not made' };

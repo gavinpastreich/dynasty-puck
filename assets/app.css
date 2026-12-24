@@ -143,6 +143,9 @@ main { flex: 1; min-width: 0; padding: 18px 22px 60px; min-height: calc(100vh - 
 .famtabs a:hover { color: var(--ink); text-decoration: none; }
 .famtabs .tabs1 a.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
 .famtabs .subtabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 22px; background: var(--bg2, transparent); border-top: 1px solid var(--line2); }
+.famtabs .more-r { -webkit-mask-image: linear-gradient(to left, transparent, #000 36px); mask-image: linear-gradient(to left, transparent, #000 36px); }
+.famtabs .more-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px); mask-image: linear-gradient(to right, transparent, #000 36px); }
+.famtabs .more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 .famtabs .subtabs a { flex: none; position: relative; padding: 4px 12px; border-radius: var(--r-full); border: 1px solid var(--line); color: var(--ink2); font-size: var(--fs-sm); white-space: nowrap; }
 .famtabs .subtabs a.on { background: var(--on-bg); border-color: var(--on-line); color: var(--ink); font-weight: 600; }
 .page-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: var(--s-4); }
@@ -1900,7 +1903,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 var(--s-2); }
 .aur-filter .aur-h { margin: 0; } #aur-filter { scroll-margin-top: calc(var(--top-h) + 62px); } #aur-tp .card { scroll-margin-top: calc(var(--top-h) + 58px); }
 .aur-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .aur-chips::-webkit-scrollbar { display: none; }
-.aur-chips .btn { flex: none; } .aur-upl { flex: 1 1 100%; margin: 0; }
+.aur-chips .btn { flex: none; } .aur-upl { flex: 1 1 100%; margin: 0; } .aur-hidn { margin: 12px 0; } .aur-hidp { margin: 8px 0 0; } #aur-cfree { margin-top: 10px; } .aur-cfl { list-style: none; margin: 6px 0; padding: 0; } .aur-cfl li { padding: 3px 0; }
 .aur-alnote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; margin: 0 0 10px; }
 .aur-alnote > span { flex: 1 1 190px; } #aur-since:has(.aur-since) ~ #aur-alhint { display: none; }   /* one note at a time: what you missed first */
 .aur-nums { list-style: none; margin: 0; padding: 0; }
@@ -2092,7 +2095,7 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
   .aur-dot.good + .aur-bt .aur-conn { display: none; } .aur-dot:not(.good) + .aur-bt .aur-conn { display: block; margin: 0; }
   .aur-filter .aur-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .aur-chips { width: 100%; } .aur-bt { font-size: var(--fs-sm); } .aur-test { margin-left: 2px; }
-  .aur-me { top: calc(var(--top-h) + 1px); justify-content: space-between; gap: 2px 10px; min-height: 38px; padding: 5px 16px; margin: 0 -16px 10px; border-width: 1px 0; border-radius: 0; } .aur-me .teamchip { display: none; }
+  .aur-me { top: calc(var(--top-h) + 1px); justify-content: space-between; gap: 2px 10px; min-height: 38px; padding: 5px 16px; margin: 0 -16px 10px; border-width: 1px 0; border-radius: 0; } .aur-me .teamchip { display: none; } .aur-cml { flex-wrap: nowrap; } #aur-cm .card, #aur-crep { scroll-margin-top: calc(var(--top-h) + 62px); } .aur-cjump { display: flex; margin: 0 0 10px; } #aur-cm h2:focus { outline: 0; } .aur-cml > span:first-child { white-space: normal !important; }
   /* one part of the room at a time */
   .aur[data-sec] #aur-nom, .aur[data-sec] #aur-queue, .aur[data-sec] #aur-mine, .aur[data-sec] #aur-feed, .aur[data-sec] #aur-try, .aur[data-sec]:not([data-sec=bids]) .aur-main > * { display: none; }
   .aur[data-sec=bids] #aur-try, .aur[data-sec=nom] #aur-nom, .aur[data-sec=nom] #aur-queue:not([hidden]), .aur[data-sec=nom] .aur-main > #aur-turn, .aur[data-sec=team] #aur-mine:not([hidden]), .aur[data-sec=chat] #aur-feed { display: block; }
@@ -2207,6 +2210,17 @@ main:has(.aur-door) #aur-bar ~ :is(#arc-ex, #arc-yrs) { display: block; max-widt
   .bd-lots[data-n="13"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45cqw; } .bd-lots[data-n="13"] .bd-lot { padding: .3cqw .5cqw; gap: .1cqw; } .bd-lots[data-n="13"] :is(.bd-p span, .bd-l > :last-child) { display: none; }
   .bd-lots[data-n="13"] .bd-p b { font-size: clamp(1rem, 1.4cqw, 2rem); } .bd-lots[data-n="13"] .bd-a { font-size: clamp(1.2rem, 2cqw, 2.6rem); } .bd-lots[data-n="13"] .bd-c .aur-clk { font-size: clamp(1rem, 1.5cqw, 2rem); } .bd-lots[data-n="13"] .bd-l { font-size: clamp(.8rem, 1.2cqw, 1.6rem); }
   .bd-lots[data-n="13"] .bd-more { padding: 0 4px; line-height: 1.2; }
+}
+/* the auction is over: the biggest sales on the left, what every team won and has left on the right */
+.bd-over { display: grid; gap: 16px; font-size: clamp(.9rem, 1.35cqw, 2.1rem); line-height: 1.3; font-variant-numeric: tabular-nums; } .bd-over > section { min-width: 0; }
+.bd-over h2 { margin: 0 0 6px; font-size: 1.15em; } .bd-over h2 > span { color: var(--muted); font-weight: 400; font-size: .87em; margin-left: .4em; } .bd-over :is(ol, ul) { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bd-over li { background: var(--card); border: 1px solid var(--line2); border-radius: 12px; padding: 8px 12px; min-width: 0; } .bd-over ol > li { display: flex; align-items: center; gap: 12px; } .bd-over ol > li > div:nth-last-child(2) { flex: 1; min-width: 0; } .bd-over ol > li > div > b { display: block; font-size: 1.2em; line-height: 1.15; overflow-wrap: anywhere; }
+.bd-over .bd-face > * { width: clamp(44px, 5cqw, 110px) !important; height: clamp(44px, 5cqw, 110px) !important; font-size: 1em; } .bd-over .bd-a { flex: none; text-align: right; font-size: 1.6em; } .bd-over .bd-a > span { display: block; font-size: .56em; font-weight: 400; line-height: 1.2; color: var(--ink2); }
+.bd-over .noimg { display: grid; place-items: center; color: var(--faint); font-weight: 700; }
+.bd-t { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .bd-over ul p { margin: .1em 0 0; color: var(--ink2); } .bd-over ul p > .nw { margin-right: .4em; } .bd-over .m { display: none; }
+@container (min-width: 50rem) {
+  .bd-over { grid-template-columns: minmax(0, 32fr) minmax(0, 68fr); gap: 1.2cqw; } .bd-over ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bd-over :is(ol, ul) { gap: .45cqw; grid-auto-rows: minmax(6.45cqw, auto); } .bd-over li { padding: .2cqw .7cqw; } .bd-over ol > li { gap: .7cqw; }
+  .bd-over .tbadge.sm { font-size: .52em; width: 2.1em; height: 2.1em; } .bd-over .x { display: none; } .bd-over .m { display: inline; } .bd-t { line-height: 1.15; } .bd-over ul p { margin: 0; font-size: 1.21cqw; line-height: 1.2; } .bd-over ol .teamchip { font-size: 1.2cqw; }
 }
 .bd-side h2 { margin: 0 0 6px; font-size: 1.15em; } .bd-side ul { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 5px; }
 .bd-side li { display: flex; gap: 6px; align-items: baseline; } .bd-side li b { min-width: 0; overflow-wrap: anywhere; } .bd-side li span:last-child { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink2); }
@@ -2343,6 +2357,11 @@ input[aria-invalid=true] { border-color: var(--bad); }
 @media (max-width: 700px) { .sg-two { grid-template-columns: minmax(0, 1fr); } }
 
 /* ===== needs / quick view / jump: begin (needs.js, quick.js, jump.js) ===== */
+/* the commissioner's notice above the Dashboard and your own Team Hub (league-notes.js): one quiet line */
+.notice { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 var(--gap); padding: 8px 6px 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--r-md); background: var(--card); }
+.lg-d { margin: var(--gap) 0; } .lg-d li { display: flex; gap: 10px; align-items: baseline; } .lg-d li > span:last-child { min-width: 0; overflow-wrap: anywhere; } .lg-w { flex: 0 0 148px; color: var(--ink2); } @media (max-width: 480px) { .lg-w { flex-basis: 104px; } }
+.rl-ch { margin: 0; } .rl-ch dt { font-weight: 600; margin-top: 10px; } .rl-ch dd { margin: 2px 0 0; }
+.notice > .gi { flex: none; margin-top: 2px; } .notice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .notice > .btn { flex: none; margin: -4px 0; }
 /* what needs me today (home page and your own Team Hub): the dashboard's to-do rows, in a card */
 .needs { margin-bottom: var(--gap); }
 .needs .yw-todo li a { background: var(--card2); min-height: 40px; align-items: center; }
