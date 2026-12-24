@@ -1190,6 +1190,8 @@ if (DP.values && DP.values.calls) {
   DP.state.team = wasT;
 }
 ok(['feed', 'catprofile', 'ranges', 'upcoming', 'outlook', 'rivals', 'topassets'].every((k) => DP.WIDGETS[k]), 'my page: the extra widgets are registered');
+// next week's ranges: both teams' columns are said with the team's name, not its letters
+{ const x = {}, wi = E.lockWeek(), t = wi === null ? null : E.teams.find((c) => E.opponent(c, wi)); if (t) { DP.WIDGETS.ranges.render(x, {}, t); const th = (x.innerHTML.match(/<th[^>]*>.*?<\/th>/g) || []).filter((h) => / expected/.test(h)); ok(th.length === 2 && [t, E.opponent(t, wi)].every((c, i) => th[i].includes(U.teamShort(c) + ' expected')), 'my page: next week\'s ranges name both teams', th.join(' ')); } }
 
 // ---- Trophy Case: every badge comes with its reason, and the ones that can be recounted are
 {
