@@ -795,6 +795,12 @@ table.t td, .stat .v { font-variant-numeric: tabular-nums; }
 .card > h2 { font-weight: 700; letter-spacing: -.005em; }
 .stat { transition: border-color .15s; }
 .stat:hover { border-color: var(--line); }
+/* who leaves in the summer, and what it takes to win them back (pages-planner.js) */
+.pl-gone li { display: flex; flex-wrap: wrap; gap: 0 var(--s-2); align-items: baseline; padding-block: 4px; } .pl-gone .pl-back { margin-left: auto; text-align: right; }
+/* a tile that opens the page behind its number */
+#main a.stat { display: block; color: inherit; text-decoration: none; } #main a.stat:hover { border-color: var(--accent); }
+.stat.go > span { display: block; } .stat.go > .l::after { content: '›'; float: right; font-size: 1.1em; line-height: 1; }
+.stat .v2 { display: block; font-size: var(--fs-md); font-weight: 500; letter-spacing: 0; } .stat .v2 b { font-weight: 700; }
 table.t th { font-size: var(--fs-xs); }
 .page-head h1 { letter-spacing: -.02em; }
 

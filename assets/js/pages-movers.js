@@ -250,7 +250,8 @@
     DP.loadValues(function (V) {
       if (!V || !V.teams || !V.teams[t] || !box || !document.body.contains(box)) return;
       var v = V.teams[t], n = v.length - 1, j = V.ref[3];
-      box.innerHTML = '<br><a href="#/movers?w=30">' + DP.valueWin(3) + ' ' + ui.delta(v[n] - v[j], 1) + '</a> ' + spark(v, 64, 16);
+      var x = DP.valueWin(3) + ' ' + ui.delta(v[n] - v[j], 1);   // (no link inside a tile that is one: DP.statTile)
+      box.innerHTML = '<br>' + (box.closest('a') ? x : '<a href="#/movers?w=30">' + x + '</a>') + ' ' + spark(v, 64, 16);
     });
   };
   // player card / page: value trend (data/values.js) and recent line moves (data/depthlog.js), both loaded on demand

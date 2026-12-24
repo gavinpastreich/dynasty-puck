@@ -177,7 +177,7 @@
     var E = DP.E; if (!E.seasonOver()) return '';
     var M = DP.auctionMoney(t), mine = Object.keys(DP.planOf(t)).length;
     return DP.statTile('Cap space ' + E.YEARS[1], '<span class="' + (M.space < 0 ? 'bad' : '') + '">' + fm(M.space) + '</span>',
-      (M.open < 0 ? '<span class="bad">' + (-M.open) + ' players too many</span>' : M.open + ' open spot' + (M.open === 1 ? '' : 's')) + ' · ' + (mine ? 'with your calls so far' : 'on HQ\'s contract calls'));
+      { h: (M.open < 0 ? '<span class="bad">' + (-M.open) + ' players too many</span>' : M.open + ' open spot' + (M.open === 1 ? '' : 's')) + ' · ' + (mine ? 'with your calls so far' : 'on HQ\'s contract calls') }, '', U.hash('offseason', null, { team: t === DP.state.team ? undefined : t }));
   };
 
   // ---------------------------------------------------------------- page
