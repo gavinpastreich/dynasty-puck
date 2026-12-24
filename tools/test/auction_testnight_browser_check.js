@@ -121,7 +121,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   ok(!(await m.$eval('.aur-try', (x) => x.open)), 'on a phone the checklist is one line until it\'s opened');
   await m.evaluate(() => { document.querySelector('.aur-try').open = true; document.querySelector('.aur-try').scrollIntoView(); }); await snap(m, 'tn-try-phone');
   await m.click('[data-try="sleep"]'); await m.waitForTimeout(1200); ok(await m.isChecked('[data-try="sleep"]'), 'one can be ticked by hand, and stays ticked while bids come in');
-  await m.click('.aur-bar [data-report]'); await m.fill('#aur-rt', 'The clock jumped when I came back\nfrom the other app'); await snap(m, 'tn-report-phone'); await m.click('#aur-rf button.primary');
+  await m.click('.aur-bar [data-report]'); await m.fill('#aur-bugt', 'The clock jumped when I came back\nfrom the other app'); await snap(m, 'tn-report-phone'); await m.click('#aur-bugf button.primary');
   await cm.waitForFunction(() => /The clock jumped/.test(document.querySelector('#aur-crep').textContent), null, { timeout: 8000 }).catch(() => {});
   ok(/The clock jumped when I came back/.test(await cm.textContent('#aur-crep')), 'the report shows on the commissioner\'s page by itself: ' + (await cm.textContent('#aur-crep li')).replace(/\s+/g, ' ').slice(0, 140));
   ok(/Auction room/.test(await cm.textContent('#aur-crep li')) && !/auction-room/.test(await cm.textContent('#aur-crep li')), '... with the page\'s name, not its code');
@@ -133,6 +133,10 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
   await m.waitForFunction(() => !document.querySelector('#modal-bg').classList.contains('open')); await m.click('.aur-bar [data-report]'); await m.waitForSelector('#aur-rmine li'); const seen = await m.innerText('#aur-rmine'); await snap(m, 'tn-report-seen'); await m.keyboard.press('Escape'); await m.waitForFunction(() => !document.querySelector('#modal-bg').classList.contains('open'));
   ok(/^What you reported\s+Sent/.test(sent) && /^What you reported\s+Seen by the commissioner/.test(seen) && /The clock jumped/.test(seen) && !/Seen by/.test(await m.innerText('body')) && (await m.innerText('.aur-bar')) === bar0, 'the manager reads "Seen by the commissioner" in the Report box, and nowhere else');
   await cm.click('#aur-crep .aur-repd > summary'); await cm.click('#aur-crep .aur-repd [data-repdone]'); await cm.waitForSelector('#aur-crep .aur-repd', { state: 'detached', timeout: 8000 }).catch(() => {}); const hb = await cm.textContent('#aur-crep h2'); ok(hb === 'Problems reported (1)' && !await cm.$('#aur-crep .aur-repd'), '"Back on the list" counts it again: ' + hb);
+  // ... and one written on Results, whose own filters once had the box's names: Send loaded the page again and the report was gone
+  await m.evaluate(() => { location.hash = '#/auction-results'; }); await m.waitForSelector('#aur-rf select'); await m.click('.aur-bar [data-report]'); await m.fill('#aur-bugt', 'A sale I can\'t find'); await m.click('#aur-bugf button.primary');
+  await cm.waitForFunction(() => /A sale I can't find/.test(document.querySelector('#aur-crep').textContent), null, { timeout: 8000 }).catch(() => {}); ok(/A sale I can't find/.test(await cm.textContent('#aur-crep')) && !/\?/.test(m.url().split('#')[0]), 'a report sent from Results arrives too');
+  await m.evaluate(() => { location.hash = '#/auction-room'; }); await m.waitForSelector('#aur-lots');
   // ------------------------------------------------ an announcement, a pause and a resume
   await cm.fill('#aur-note input', 'Break at nine'); await cm.click('#aur-note button'); await m.waitForSelector('.aur-ann', { timeout: 8000 }).catch(() => {});
   ok(/From the commissioner: Break at nine/.test(await m.textContent('#aur-bar')) && !(await cm.$('.aur-ann')), 'an announcement is at the top of a manager\'s page'); await snap(m, 'tn-announce-phone');
