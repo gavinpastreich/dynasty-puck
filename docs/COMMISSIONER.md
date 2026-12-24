@@ -186,7 +186,9 @@ The easiest way: give Claude this list and the files. By hand:
      ends at `2033-34`), then paste **Copy the kept contracts** and **Copy for Google Sheets** (Results) under the last row. Old rows can stay,
      and the row of a player who was dropped with years left has to: his old team's dead cap comes from it.
 3. **The new folder**, `raw/2027-28/`, with
-   - the contract sheet;
+   - the contract sheet, with the auction's results on it: contracts won there are `BID` with 2027 under **Contract Signed**. With none of them the move
+     stops (last season's sheet saved under the new name, or the results never pasted in). With fewer than 28, two a team, it goes on, and Commissioner Checks
+     and Data & Updates say what's missing: paste the rest in and upload the sheet again, same name;
    - Fantrax's exports of skaters and goalies: last season's official stats and the new projections (the old file names, or
      numbered for their season: `...Skaters_Official2627.csv`, `...Skaters_Projected2728.csv`);
    - the schedule, copied from Fantrax as text: `h2h_schedule_fantrax.txt`;
@@ -251,4 +253,4 @@ Texts to read again each summer, because they describe one summer or one check (
 - `assets/js/pages-about.js`, Rules & Methods: "2027 tab", "Checked against Fantrax's 2025-26", "Checked on ten NHL seasons", "in a test on 2018-2025".
 - "since 2025-26" (Rules & Methods, My Page, the player page) is the league's first season in the trade log: right as long as `raw/2026-27/league/` stays.
 
-`node tools/test/check_newseason.js` moves a copy to the next season, half done in fifteen ways and complete, and checks what the build says and makes of it (20 seconds).
+`node tools/test/check_newseason.js` moves a copy to the next season, half done in seventeen ways, complete, and with too few auction sales, and checks what the build says and makes of it (under a minute).

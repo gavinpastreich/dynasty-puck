@@ -399,8 +399,10 @@ def check_files():
         gone.append(f'"{SHEET_NAME}" ("contractSheet"' + (f"; {', '.join(other)} is there" if other else "") + ")")
     elif not last_seasons(SHEET_NAME):
         import openpyxl
+        import warnings
+        warnings.filterwarnings("ignore")
         try:
-            wb = openpyxl.load_workbook(os.path.join(RAW, SHEET_NAME), read_only=True)
+            wb = openpyxl.load_workbook(os.path.join(RAW, SHEET_NAME), data_only=True)
             head = [str(c) for c in next(wb["Contract Sheet"].iter_rows(max_row=1, values_only=True), ())] if "Contract Sheet" in wb.sheetnames else None
         except Exception as e:   # (a page saved as .xlsx, half an upload)
             bad.append(f'"{SHEET_NAME}" can\'t be opened as an Excel file ({type(e).__name__})')
@@ -409,6 +411,8 @@ def check_files():
                 bad.append(f'"{SHEET_NAME}" has no tab called "Contract Sheet"')
             elif sy(0) not in head:
                 bad.append(f'"{SHEET_NAME}" has no {sy(0)} column')
+            elif not FX.LEAGUE_SERVER:
+                bad += check_auction(sheet_rows(wb)[0])
     for what, k in (("Skaters_Official", -1), ("Skaters_Projected", 0), ("Goalies_Official", -1), ("Goalies_Projected", 0)):
         n = fx_name(what, k)
         if n not in names:
@@ -425,6 +429,39 @@ def check_files():
     if (logs and logs[0] < f"{_y0}-07") or first < f"{_y0}-07":
         bad.append(f"{RAW_NAME} has last season's nightly files in it: of last season's folders only league/ may be copied")
     return ([f"not in {RAW_NAME}: " + ", ".join(gone)] if gone else []) + bad + same
+
+
+def auction_deals(sheet):
+    """The contract sheet's rows won at the auction this season started with, counted the way the price model counts them
+    (engine.js calibrateAuction): a BID deal of a team, signed that summer."""
+    return [r for r in sheet if r["gm"] and r["ct"] == "BID" and r["signed"] == _y0]
+
+
+# fewer than two a team: under half of the only normal summer on file (2026: 62 to 64 sales), and too few to fit the price of a
+# win to (docs/BUILD_NOTES.md "The change to a new season"). The price model stops at the same number (E.minSales)
+MIN_SALES = 2 * len(GMS)
+
+
+def check_auction(sheet):
+    """No sale of this summer's auction on the contract sheet: last season's sheet under a new name (saved again, so its bytes
+    differ), or the results were never pasted in. Every deal's length and the price model would be wrong."""
+    if auction_deals(sheet):
+        return []
+    import openpyxl
+
+    def same(folder, fn):   # the same contracts, row by row, whatever else about the file is different
+        try:
+            wb = openpyxl.load_workbook(os.path.join(folder, fn), data_only=True)
+            old = sheet_rows(wb)[0] if "Contract Sheet" in wb.sheetnames else []
+        except Exception:   # (another table, or not one at all)
+            return False
+        key = lambda r: (norm_name(r["name"]), r["gm"], r["ct"], r["signed"], *r["yrs"])
+        have = {key(r) for r in old}
+        return bool(old) and len(sheet) >= 0.95 * len(old) and sum(key(r) in have for r in sheet) >= 0.95 * len(sheet)
+    was = next((f"{os.path.basename(f)}/{fn}" for f in earlier(RAW)[:1] for fn in sorted(os.listdir(f))
+                if fn.lower().endswith(".xlsx") and not fn.startswith("~") and same(f, fn)), None)
+    return [(f'"{SHEET_NAME}" is last season\'s sheet ({was}) saved again: ' if was else f'"{SHEET_NAME}": ')
+            + f'the {_y0} auction\'s results aren\'t on it (no BID contract with {_y0} under Contract Signed)']
 
 
 def check_league(snap):
@@ -629,15 +666,12 @@ def apply_fantrax(players, snap):
     log(f"{src[0].upper() + src[1:]} sync ({snap['fetched']}): {len(snap['rosters'])} rostered; changes vs CSV: {dict(ch) or 'none'}")
 
 
-def load_contracts():
-    import openpyxl
-    import warnings
-    warnings.filterwarnings("ignore")
-    wb = openpyxl.load_workbook(os.path.join(RAW, SHEET_NAME), data_only=True)
+def sheet_rows(wb):
+    """(every contract of the sheet's main tab, what the build report says about odd cells)"""
     rows = [r for r in wb["Contract Sheet"].iter_rows(values_only=True)]
     hdr = [str(h) if h else "" for h in rows[0]]
     idx = {h: i for i, h in enumerate(hdr)}
-    sheet = []
+    sheet, notes = [], []
     for r in rows[1:]:
         if not r[0]:
             continue
@@ -656,14 +690,25 @@ def load_contracts():
             # left them out of the auction model). A BID deal with no 2025-26 salary that pays in 2026-27 was won in
             # the 2026 auction; anything else stays unknown
             fix = _y0 if r[6] == "BID" and not yrs[0] and isinstance(yrs[1], (int, float)) else None
-            log(f"  ~ contract sheet: {str(r[0]).strip()}'s Contract Signed is {signed!r}, not a year: "
-                + (f"{fix} (a BID deal first paid in {SEASON_LABEL})" if fix else "left unknown"))
+            notes.append(f"  ~ contract sheet: {str(r[0]).strip()}'s Contract Signed is {signed!r}, not a year: "
+                         + (f"{fix} (a BID deal first paid in {SEASON_LABEL})" if fix else "left unknown"))
             signed = fix
         sheet.append({
             "name": str(r[0]).strip(), "team": r[1], "pos": r[2], "gm": r[3], "age": r[4],
             "sal": r[5], "ct": r[6], "signed": signed, "term": r[8], "act27": bool(r[9]),
             "y2526": yrs[0], "yrs": yrs[1:],
         })
+    return sheet, notes
+
+
+def load_contracts():
+    import openpyxl
+    import warnings
+    warnings.filterwarnings("ignore")
+    wb = openpyxl.load_workbook(os.path.join(RAW, SHEET_NAME), data_only=True)
+    sheet, notes = sheet_rows(wb)
+    for m in notes:
+        log(m)
     check_columns(sheet)
     # next summer's offseason action (extension price table). A new season's sheet made by copying last year's has no such
     # tab yet: the list is then every contract on the sheet with RFA rights ending next summer (the pages price them
@@ -3605,6 +3650,29 @@ def auction_records(src=None, out=None):
     return [best[y][0] for y in sorted(best, reverse=True)]
 
 
+def auction_meta(sheet):
+    """What the price model and the notes need about the auction, each only when there is something to say:
+    lastAuction: the price line fitted to the newest auction before this season's, from that season's book
+    (tools/season_book.js "auction"), for a season with too few sales on file to fit one;
+    fewSales: [this auction's contracts on the sheet, the fewest a summer should have]."""
+    out, d = {}, os.path.join(ROOT, "raw", "seasons")
+    for f in sorted(os.listdir(d) if os.path.isdir(d) else [], reverse=True):
+        if re.fullmatch(r"\d{4}-\d\d\.json", f) and f[:-5] < SEASON_LABEL:
+            try:
+                with open(os.path.join(d, f), encoding="utf-8") as fh:
+                    a = json.load(fh).get("auction")
+            except (OSError, ValueError, AttributeError):
+                a = None
+            if a:
+                out["lastAuction"] = a
+                break
+    n = len(auction_deals(sheet))
+    if n < MIN_SALES and not FX.LEAGUE_SERVER:
+        out["fewSales"] = [n, MIN_SALES]
+        log(f"  ! contract sheet: only {n} contracts won at the {_y0} auction are on it (a normal summer has {MIN_SALES} or more)")
+    return out
+
+
 def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, league, opp=None):
     plist = []
     for p in sorted(players.values(), key=lambda p: (p["gm"] is None, -(p["fxp"][0] or 0), p["n"])):
@@ -3633,6 +3701,7 @@ def write_league(players, weeks, h2h, sched, tstr, sheet, act27, beta_cor, leagu
         # the seasons before this one that are on file (tools/season_book.js): the Record Book's "Past seasons"
         "past": sorted(f[:-5] for f in (os.listdir(os.path.join(ROOT, "raw", "seasons")) if os.path.isdir(os.path.join(ROOT, "raw", "seasons")) else [])
                        if re.fullmatch(r"\d{4}-\d\d\.json", f) and f[:-5] < SEASON_LABEL),
+        **auction_meta(sheet),
         "corModel": [round(b, 4) for b in beta_cor], "corR2": COR_FIT.get("r2"),
         "sources": [
             {"name": f"Fantrax exports ({sy(-1)} official, {SEASON_LABEL} projected)", "file": f"{RAW_NAME}/*.csv"},
