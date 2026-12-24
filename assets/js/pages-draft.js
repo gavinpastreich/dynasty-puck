@@ -125,19 +125,11 @@
     var mv = function (x) { var m = x.m[w]; return m && m.dr !== undefined ? m.dr : null; };
     var risers = on.filter(function (x) { return mv(x) > 0; }).sort(function (a, b) { return mv(b) - mv(a) || a.rk - b.rk; }).slice(0, 8);
     var fallers = rows.filter(function (x) { return mv(x) < 0; }).sort(function (a, b) { return mv(a) - mv(b); }).slice(0, 8);
-    var hot = on.filter(function (x) { return x.s && x.s.gp >= 5 && x.s.nhle !== undefined; }).sort(function (a, b) { return b.s.nhle - a.s.nhle; });
-    var f0 = fallers[0];
-    var d14 = addDays(V.last || D.built.slice(0, 10), -14), news14 = rows.reduce(function (s, x) { return s + x.news.filter(function (it) { return it.d >= d14; }).length; }, 0);
     // (a tester who came for a mock draft never found it: the link was the last words of the cut-off text at the top)
-    var h = '<p class="small muted"><a class="btn sm" id="dc-mock" href="#/mock">' + ui.icon('mock') + ' Try a mock draft</a> Our ' + DP.yr(1) + ' draft, you against the other ' + (DP.E.teams.length - 1) + ' teams.</p><p class="small muted">' + on.length + ' players on <a href="' + esc(D.status.tk.url) + '" target="_blank" rel="noopener">Tankathon\'s ' + DP.yr(1) + ' big board</a> (updated ' + esc(day(D.tkUpdated)) + '), checked every night since ' + esc(day(D.seeded)) + '.' + (D.status.tk.ok ? '' : ' <span class="bad">Tankathon could not be read last night; showing the last good board.</span>') + '</p><details class="fine"><summary>What the columns mean</summary><p>' +
-      'Rank and this season\'s stats are Tankathon\'s; <b>NHLe</b> is Tankathon\'s NHL-equivalent points over 82 games at this season\'s pace. ' +
+    var h = '<p class="small muted"><a class="btn sm" id="dc-mock" href="#/mock">' + ui.icon('mock') + ' Try a mock draft</a> Our ' + DP.yr(1) + ' draft, you against the other ' + (DP.E.teams.length - 1) + ' teams.</p>' + (D.status.tk.ok ? '' : '<p class="small bad">Tankathon could not be read last night; showing the last good board.</p>') + '<details class="fine"><summary>What the columns mean</summary><p>' +
+      on.length + ' players on <a href="' + esc(D.status.tk.url) + '" target="_blank" rel="noopener">Tankathon\'s ' + DP.yr(1) + ' big board</a>, checked every night since ' + esc(day(D.seeded)) + '. Rank and this season\'s stats are Tankathon\'s; <b>NHLe</b> is Tankathon\'s NHL-equivalent points over 82 games at this season\'s pace. ' +
       (cssN ? 'NHL Central Scouting\'s list is in (' + css.map(function (c) { return c.cat + ' ' + c.n; }).join(', ') + ').' : 'NHL Central Scouting hasn\'t published its ' + DP.yr(1) + ' list yet (its midterm ranking usually comes out in January); it appears here the night it does.') +
       ' <b>Preseason</b> = the September consensus of four boards. Style, ceiling and notes are Dynasty Puck HQ\'s fantasy read, not facts.</p></details>';
-    h += '<div class="stats">' +
-      DP.statTile('Biggest riser', risers[0] ? esc(risers[0].n) : '–', risers[0] ? '▲' + mv(risers[0]) + ' to #' + risers[0].rk + ' · ' + { pre: 'since ' + day(D.seeded), '30': 'last 30 days', up: 'at the last board update' }[w] : 'no moves in this window yet') +
-      DP.statTile('Biggest faller', f0 ? esc(f0.n) : '–', f0 ? '▼' + (-mv(f0)) + ' to #' + f0.rk : 'no drops in this window yet') +
-      DP.statTile('Top NHLe', hot[0] ? esc(hot[0].n) : '–', hot[0] ? U.fmt(hot[0].s.nhle, 1) + ' · ' + line(hot[0].s) + ' (' + (hot[0].lg || '') + ')' : '') +
-      DP.statTile('Headlines', '<a href="' + U.hash('draft', null, { tab: 'news' }) + '">' + news14 + '</a>', 'last 14 days, on the news wire') + '</div>';
     h += '<div class="controls"><div class="seg">' + WIN.map(function (x) { return '<button data-w="' + x[0] + '" class="' + (x[0] === w ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><span class="small muted">' +
       (w === 'pre' ? 'vs Tankathon\'s board on ' + day(D.seeded) : w === '30' ? 'vs Tankathon\'s board on ' + day(V.refs['30']) : 'vs Tankathon\'s board before its ' + day(V.last) + ' update (' + day(V.refs.up) + ')') + '</span></div>';
     var card = function (title, list, up) {
@@ -152,7 +144,7 @@
     // the League pick column fills in once its 300 mock drafts are run (a slice at a time; kept after the first time)
     var proj = DP.mockProjectionReady() ? DP.mockProjection() : null, tbl;
     tbl = ui.table(U.qs('#c27', box), {
-      rows: rows, sort: 'rk', desc: false, page: 50, csv: 'draft-' + DP.yr(1) + '-class.csv', search: function (x) { return x.n + ' ' + (x.team || '') + ' ' + (x.lg || '') + ' ' + (x.nat || ''); },
+      rows: rows, sort: 'rk', desc: false, page: 50, phPage: 15, csv: 'draft-' + DP.yr(1) + '-class.csv', search: function (x) { return x.n + ' ' + (x.team || '') + ' ' + (x.lg || '') + ' ' + (x.nat || ''); },
       filters: [{ l: 'Pos', opts: [['', 'All'], ['F', 'Forwards'], ['D', 'Defense'], ['G', 'Goalies']], fn: function (x, v) { return x.g === v; } },
         { l: 'League', opts: [['', 'All'], ['CHL', 'CHL'], ['USHL', 'USHL'], ['NCAA', 'NCAA'], ['Europe', 'Europe'], ['Other', 'Other']], fn: function (x, v) { return x.grp === v; } },
         { l: 'Move', opts: [['', 'All'], ['up', 'Rising'], ['down', 'Falling'], ['new', 'New to the board']], fn: function (x, v) { var m = x.m[w]; return v === 'up' ? m.dr > 0 : v === 'down' ? m.dr < 0 || m.off : m.isNew; } }],
