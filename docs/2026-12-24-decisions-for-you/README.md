@@ -21,6 +21,7 @@ No answer means nothing breaks: I keep to what is marked "until then".
 | 8 | A test night for the auction | An evening in January or February | Any time |
 | 9 | Five facts only you know | A word each | Any time |
 | 10 | A shorter instruction file for Claude | Yes | Any time |
+| 11 | Advanced stats: which ones to add | One of three now | Any time |
 
 ---
 
@@ -70,7 +71,7 @@ You wanted to go over these together. This is what they look like on a phone tod
 | 4b | "Down 1.0 in 9 days: -1.8 from the rest of the league..." Is that worth a place in the panel? | Only when the value moved by 3 or more. The full page always has it |
 | 4c | Which value first, dynasty or this season? | Dynasty first: it's a dynasty league. The full page has them the other way round now, and I'd make it match |
 | 4d | The full page starts with five boxes. "Career NHL GP" only matters for a prospect who may graduate | Show that box only for players on a minors contract, so four are left |
-| 4e | What's missing? Something you look up elsewhere for every player? | Your call. A short list of advanced stats that could be worth adding is on its way to this folder |
+| 4e | What's missing? Something you look up elsewhere for every player? | Your call. Advanced stats have their own number, 11 |
 
 **Your answers:** 4a: &nbsp; 4b: &nbsp; 4c: &nbsp; 4d: &nbsp; 4e:
 
@@ -127,3 +128,17 @@ The file every Claude session reads first (CLAUDE.md) has grown very long. A ver
 **I'd switch: say "Use the new CLAUDE.md".**
 
 **Your answer:**
+
+## 11. Advanced stats: which ones to add
+
+About 50 advanced numbers were tried against our 15 categories: does a projection get better with it? Most don't help, or help less than what the site already uses
+(expected goals, high-danger chances, skating speed, linemates and ice time are on it now). MoneyPuck has no API; it gives away spreadsheet files, and the site reads two of them every night.
+Lines and pairs are in a third one. The whole list with the test results: [advanced-stats.md](advanced-stats.md).
+
+| | What | What the test says | What I'd do |
+|---|---|---|---|
+| 11a | **All shot attempts** (also wide and blocked) in the shots on goal projection | The one clear win: the miss gets 6% smaller over four past seasons, 1.5 to 3% this season. No new number on the page | Add it |
+| 11b | **How his line is doing**, one line on the player page: "McDavid, Draisaitl and Podkolzin: 446 minutes together, 32 goals on 23.5 expected" | Good to look at, says little about what comes next | Add it if you'd read it |
+| 11c | **How much of the shots his NHL team takes**, for goalie wins | 3% smaller over nine seasons, nothing sure this season | Test it again in February |
+
+**Your answers:** 11a: &nbsp; 11b: &nbsp; 11c:
