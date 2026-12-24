@@ -117,5 +117,17 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
     ok(D.length > 0 && D.every((d) => d.capMe.low >= -1.001), `${t}: and it still finds deals (${D.length}, ${still.length} of them still over)`);
     p.cy = was; E.nextOnly = next;
   }
+  // "Balance it" under a deal in the Trade Machine: no piece it names, alone or two together, puts a team over the cap that was under it ("The closest
+  // is Evan Bouchard + Will Cuylle" did). One team's best players for another's lesser ones, every pair of teams
+  {
+    const ph = U.parseHash, LT = E.tradeL(L), top = (t) => E.rosters[t].filter((p) => p.r).sort((a, b) => E.dvWith(b, LT) - E.dvWith(a, LT)), bad = []; let links = 0, two = 0; U.parseHash = () => ({ q: {} });
+    try { E.teams.forEach((a) => E.teams.forEach((b) => { if (a !== b) [[0, 5], [1, 7], [2, 12]].forEach(([i, j]) => {
+      const x = top(a)[i], y = top(b)[j]; if (!x || !y) return; const mv = [{ asset: { kind: 'player', p: x }, from: a, to: b }, { asset: { kind: 'player', p: y }, from: b, to: a }], v = E.tradeValue(mv, LT);
+      for (const m of DP._balancer([a, b], mv, LT, v[a].in, v[b].in).matchAll(/a=([^"&]+)/g)) {
+        const P = decodeURIComponent(m[1]).split('|').slice(2).map((z) => /^p:(.*)>(.*)$/.exec(z)).filter(Boolean); if (!P.length) continue; links++; two += P.length > 1; const to = P[0][2], got = P.map((z) => E.byId[z[1]]), gets = to === a ? y : x, gives = to === a ? x : y;
+        if (DP.tradeCap(to, [gets], [gives]).ok && !DP.tradeCap(to, [gets].concat(got), [gives]).ok) bad.push(`${to}: ${got.map((p) => p.n).join(' + ')} on top of ${gets.n} for ${gives.n}`);
+      } }); })); } finally { U.parseHash = ph; }
+    ok(links > 100 && two > 5 && !bad.length, `Balance it: ${links} offers (${two} of two players), ${bad.length} over the cap: ${bad.slice(0, 3).join('; ')}`);
+  }
   console.log(`${n - fails}/${n} checks passed (${deals} deals, ${nPk} with a draft pick)`); process.exit(fails ? 1 : 0);
 })();

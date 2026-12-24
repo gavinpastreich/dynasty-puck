@@ -574,7 +574,7 @@
     var ok = one.filter(fair).sort(near).slice(0, 5), best;
     if (!ok.length) {
       one.forEach(function (x, i) { for (var j = i + 1; j < one.length; j++) two.push({ l: x.v < one[j].v ? [one[j].l[0], x.l[0]] : [x.l[0], one[j].l[0]], v: x.v + one[j].v }); });
-      two.sort(near); best = one.concat(two).sort(near)[0]; var seen = {};
+      two.sort(near); best = one.concat(two).sort(near).find(function (c) { return c.l.length < 2 || fits(c.l.map(function (x) { return x.p; }).filter(Boolean), giver, getter); }); var seen = {};   // (the closest two that fit the cap: a pair that put the other team over it stood there)
       two = two.filter(fair).filter(function (c) { if (c.l.some(function (x) { return seen[x.k]; }) || !fits(c.l.map(function (x) { return x.p; }).filter(Boolean), giver, getter)) return false; c.l.forEach(function (x) { seen[x.k] = 1; }); return true; }).slice(0, 3);   // (three pairs without a piece in common)
     }
     var cur = U.parseHash().q, base = cur.a && !cur.p ? cur.a : encode(moves);
