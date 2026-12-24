@@ -24,6 +24,8 @@ let ME = 'BHHC'; const near = (a, b, d) => Math.abs(a - b) <= (d || 1e-9);
   { const t = await page.evaluate((me) => { const E = DP.E, w = E.lockWeek(), fit = (x) => w !== null && E.setLineupIds(x) && E.opponent(x, w) && E.rosters[x].some((p) => p.fs === 'R' && !p.G && p.r && E.games(p, w).N), T = Object.keys(E.rosters); return fit(me) ? me : T.find(fit) || null; }, ME);
     if (!t) { console.log('no team has a lineup it can still change (the season is over, or no lineups are read): nothing to try'); await browser.close(); process.exit(0); }
     if (t !== ME) { ME = t; await page.evaluate((x) => DP.U.store.set('team', x), t); await page.reload(); await page.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot')); } }
+  // the site's best lineup as the engine takes it: names only
+  const withBest = () => { window.__best = (t, wi) => { const l = DP.weekLu(t, wi).lu, o = {}; l.F.concat(l.D, l.G).forEach((x) => { o[x.p.id] = 1; }); return { only: o, injuries: true }; }; }; await page.addInitScript(withBest); await page.evaluate(withBest);
   page.on('request', (r) => { if (/^https?:/.test(r.url()) && r.method() !== 'GET') sent.push(r.url()); });
   const shot = async (f) => { if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + f + '.png' }); };
   const done = () => page.waitForFunction(() => document.querySelector('.tl-bar') && !/…/.test(document.querySelector('.tl-bar').textContent + document.querySelector('.tl-from').textContent), null, { timeout: 20000 });
@@ -40,7 +42,7 @@ let ME = 'BHHC'; const near = (a, b, d) => Math.abs(a - b) <= (d || 1e-9);
   // the same from the engine alone: ids (or null for the site's best), their lineup, week index
   const engine = (ids, vs, wi) => page.evaluate(({ ids, vs, wi, me }) => {
     const E = DP.E, U = DP.U, opp = E.opponent(me, wi), only = (l) => { const o = {}; l.forEach((i) => { o[i] = 1; }); return o; }, wk = (t, l) => E.teamWeek(E.rosters[t].concat((t === me && l || []).map((i) => E.byId[i]).filter((p) => p.gm !== t)), wi, l ? { only: only(l), injuries: true } : { injuries: true });
-    const A = wk(me, ids), th = vs === 'set' ? E.rosters[opp].filter((p) => p.fs === 'A').map((p) => p.id) : null, B = wk(opp, th), P = E.matchupProbs(A, B), gs = E.weekGames(wi + 1), gi = gs.findIndex((g) => g[1] === me || g[2] === me), first = gs[gi][1] === me;
+    const names = (t) => Object.keys(__best(t, wi).only), A = wk(me, ids || names(me)), th = vs === 'set' ? E.rosters[opp].filter((p) => p.fs === 'A').map((p) => p.id) : names(opp), B = wk(opp, th), P = E.matchupProbs(A, B), gs = E.weekGames(wi + 1), gi = gs.findIndex((g) => g[1] === me || g[2] === me), first = gs[gi][1] === me;
     const mc = first ? E.simWeek(A, B, 3000, (wi + 1) * 97 + gi) : E.simWeek(B, A, 3000, (wi + 1) * 97 + gi), e = P.reduce((s, x) => s + x.w + x.t / 2, 0);
     return { odds: U.odds(first ? mc.win : mc.loss), exp: U.fmt(e, 1), e, cats: P.map((x) => U.pct(x.w)), n: A.lu.F.length + A.lu.D.length + A.lu.G.length };
   }, { ids, vs, wi, me: ME });
@@ -124,7 +126,7 @@ let ME = 'BHHC'; const near = (a, b, d) => Math.abs(a - b) <= (d || 1e-9);
 
   // ---- the categories you're giving up: out of the ranking, not out of the odds
   await page.evaluate(() => DP.U.store.set('mycats', { [DP.state.team]: ['PIM', 'Hit'] })); await go(); r = await read(); ok(same(r, base) && /giving up PIM, Hit/.test(await page.textContent('#main .mycats')), 'giving up PIM and Hit: the same win chance and all 15 rows');
-  s = await open(out); const kept = await page.evaluate(({ L, set, wi }) => { const E = DP.E, B = E.teamWeek(E.rosters[E.opponent(DP.state.team, wi)], wi, { injuries: true }), k = (l) => { const o = {}; l.forEach((i) => { o[i] = 1; }); return E.matchupProbs(E.teamWeek(E.rosters[DP.state.team], wi, { only: o, injuries: true }), B).reduce((s, x, c) => s + (/^(PIM|Hit)$/.test(E.CATS[c].k) ? 0 : x.w + x.t / 2), 0); }, b = k(set); return L.map((x) => k(set.filter((i) => i !== x[0]).concat(x[1] ? [x[1]] : [])) - b); }, { L: s.list, set: setIds, wi });
+  s = await open(out); const kept = await page.evaluate(({ L, set, wi }) => { const E = DP.E, B = E.teamWeek(E.rosters[E.opponent(DP.state.team, wi)], wi, __best(E.opponent(DP.state.team, wi), wi)), k = (l) => { const o = {}; l.forEach((i) => { o[i] = 1; }); return E.matchupProbs(E.teamWeek(E.rosters[DP.state.team], wi, { only: o, injuries: true }), B).reduce((s, x, c) => s + (/^(PIM|Hit)$/.test(E.CATS[c].k) ? 0 : x.w + x.t / 2), 0); }, b = k(set); return L.map((x) => k(set.filter((i) => i !== x[0]).concat(x[1] ? [x[1]] : [])) - b); }, { L: s.list, set: setIds, wi });
   ok(s.list.every((x, i) => near(+x[2], kept[i], 0.0051)), 'the players to swap are ranked without them', s.list.map((x, i) => [x[2], kept[i]])); await page.tap('#modal-close'); await page.waitForTimeout(300); await clear();
 
   // ---- 5. a free agent
@@ -136,7 +138,7 @@ let ME = 'BHHC'; const near = (a, b, d) => Math.abs(a - b) <= (d || 1e-9);
   await page.evaluate((me) => { const R = DP.E.rosters[me], n = () => R.filter((p) => p.fs === 'A' || p.fs === 'R').length, one = (f, to) => { const p = R.find((q) => q.fs === f); if (p) p.fs = to; return p; }; while (n() < 23 && one('M', 'R')); while (n() > 23 && one('R', 'M')); }, ME);
   await go(); await page.evaluate(() => DP.render()); await done(); await tap('[data-tlfree]'); let L = await freeList(); await shot('free');
   // every free agent the league has, in for whoever it pays most to replace, by the engine alone
-  const all = await page.evaluate(({ set, wi, me }) => { const E = DP.E, B = E.teamWeek(E.rosters[E.opponent(me, wi)], wi, { injuries: true }), v = (l, x) => { const o = {}; l.forEach((i) => { o[i] = 1; }); return E.matchupProbs(E.teamWeek(x ? E.rosters[me].concat([x]) : E.rosters[me], wi, { only: o, injuries: true }), B).reduce((s, y) => s + y.w + y.t / 2, 0); }, b = v(set), out = {};
+  const all = await page.evaluate(({ set, wi, me }) => { const E = DP.E, B = E.teamWeek(E.rosters[E.opponent(me, wi)], wi, __best(E.opponent(me, wi), wi)), v = (l, x) => { const o = {}; l.forEach((i) => { o[i] = 1; }); return E.matchupProbs(E.teamWeek(x ? E.rosters[me].concat([x]) : E.rosters[me], wi, { only: o, injuries: true }), B).reduce((s, y) => s + y.w + y.t / 2, 0); }, b = v(set), out = {};
     E.P.filter((p) => !p.gm && p.r && E.games(p, wi).N && !E.injuredOut(p, wi)).forEach((p) => { let m = -99; set.forEach((o) => { if (E.byId[o].slot === p.slot && !E.byId[o].fd && !p.fd) m = Math.max(m, v(set.filter((i) => i !== o).concat(p.id), p) - b); }); out[p.id] = m; }); return out; }, { set: setIds, wi, me: ME });
   ok(L.length === 12 && L.every((x, i) => near(+x[2].replace('−', '-'), all[x[1]], 0.0051) && (!i || +L[i - 1][2] >= +x[2])), 'free agents: each number is the engine\'s, best first', L.map((x) => [x[3], x[2], all[x[1]]]));
   ok(Math.max(...Object.values(all)) - all[L[0][1]] < 0.02 && L.every((x) => /in for .+ · \$/.test(x[3])), '... and out of all ' + Object.keys(all).length + ' nobody would help more than the first; each says for whom and at what salary', L[0]);
