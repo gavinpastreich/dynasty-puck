@@ -574,7 +574,7 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
-- **Dec 24, 06:25** (12:25 AM Central) **Live site**: if one of the NHL's reports comes back empty in the middle of a week, the scoreboard asks again and keeps the last complete numbers;
+- **Dec 24, 06:22** (12:22 AM Central) **Live site**: if one of the NHL's reports comes back empty in the middle of a week, the scoreboard asks again and keeps the last complete numbers;
   before, finished days would have shown 0 hits, blocks and takeaways for up to half an hour. The new version also says so on the page. **Staging**: the auction room does less than
   half the work at each bid on a phone (only the rows that changed are drawn, and only the part that is open); the goalie of the week goes by all four goalie categories; small moves in
   playoff odds after a trade read "about the same" when they are within the simulation's noise; [docs/README.md](README.md) says which document is for whom. **GitHub's marks** on the
