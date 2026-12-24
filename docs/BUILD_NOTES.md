@@ -3575,6 +3575,7 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   names. The ones that need Docker, the full-size auction and the hidden fantasy app's run only by name.
   `--browser=webkit` or `firefox` runs them in Safari's or Firefox's engine (tools/test/other_browser.js); GitHub does that and the rest on
   every push to staging (.github/workflows/site-checks.yml).
+  Two runs at once on one machine never share a port: each check claims its hundred in /tmp/dp-ports for as long as it runs.
 - **A failed check never sends an email.** Both check workflows ("Site checks", "Auction room checks") always finish green; what failed is
   a mark on the commit ("checks: 2 of 21 failed"), a warning and a table on the run's page (.github/actions/say). Only the nightly
   refresh, the deadline snapshot and a deploy still fail loudly, because the site is out of date then.
