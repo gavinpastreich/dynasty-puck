@@ -166,8 +166,8 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | Rivalries | The week you play them | **Joins** League History; Weekly Matchup links to your pair | |
 | GM Report Cards | A few times a season, for fun | **Joins** League History | |
 | **PROSPECTS** | | | |
-| Prospect Radar | Weekly for whoever builds | **Stays**, called Prospects. Buttons: Stock watch, Rankings, Graduation, Teams, News, Watchlist | |
-| Prospects & MNR | Before a call-up: when does he graduate | **Joins** it, as Graduation and Teams | |
+| Prospect Radar (**done**) | Weekly for whoever builds | **Stays**, called Prospects. Buttons: Stock watch, Rankings, Graduation, Teams, News, Watchlist | |
+| Prospects & MNR (**done**) | Before a call-up: when does he graduate | **Joins** it, as Graduation and Teams | |
 | Draft Center | From spring until the rookie draft | **Stays** | Seven buttons become five: the two later classes share one, and so do the NHL draft and our own past drafts |
 | World Juniors | Two weeks a year | **Stays**, in season | |
 | Mock Draft | After our playoffs | **Stays**, in season | |

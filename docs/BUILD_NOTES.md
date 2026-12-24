@@ -4805,3 +4805,8 @@ Three cards that answer a question other pages only raised. None of them has a n
 - **Your picks** (`assets/js/pages-yourpicks.js`, on top of the Draft Center's class). `DP.mockProjection()` keeps each prospect's slots in its 300 drafts now (`by[key].at`, sorted), so the share still
   there at any pick is a count and needs no run of its own.
 - **Checks**: `check_season.js` (every move against `E.teamCap`, every trade against `E.tradeUse`, all teams and seasons), `check_draft.js`, `makeroom_check.js` (in a browser).
+
+## Prospects, the Draft Center, Contracts & Cap and the Team Hub after the cuts (2026-12-24, staging)
+- **Prospects** is the Prospect Radar and Prospects & MNR in one row of buttons (HUBS): Stock watch, Rankings, News and Watchlist are `pages-radar.js` (`radar`, `?tab=`), Graduation and Teams
+  `pages-prospects.js` (`prospects`, `?tab=pipes`). Neither draws tabs of its own. The name "Radar" is gone from the pages; the code, the data file and the addresses keep it. `prospects?tab=rank` goes to
+  `radar?tab=rank` (`DP.MOVED_PART`).
