@@ -36,6 +36,19 @@ E.teams.forEach((t) => {
   ok(U.fxLabel('2027 R1 (constructor)') === '2027 R1 (constructor)' && U.fxLabel('2027 R1 (Nobody HC)') === '2027 R1 (Nobody HC)', 'a team nobody knows stays as it is written');
 }
 
+// "29y" beside "30.0": to one decimal an age is never the one he turns next, on any day of the year
+{
+  const was = DP.nowOverride, L = E.P.filter((p) => p.dob).slice(0, 60), bad = [];
+  for (let d = 0; d < 366; d++) { DP.nowOverride = new Date(Date.parse(E.Y0 + '-07-01T17:00:00Z') + d * 864e5).toISOString(); L.forEach((p) => { const a = U.ageNow(p); if (Math.floor(+a.toFixed(1)) !== Math.floor(a)) bad.push(p.n + ' ' + a); }); }
+  DP.nowOverride = was; ok(!bad.length, 'an age to one decimal and in whole years agree: ' + bad.slice(0, 3).join(', '));
+}
+
+// a part of a stacked bar that is in the legend is in the bar: $1.25M of dead cap was a gap between two others
+{
+  const parts = (svg) => [...svg.matchAll(/<(rect|path) class="mark"([^>]*)>/g)].map((m) => (m[1] === 'rect' ? +/ height="([^"]+)"/.exec(m[2])[1] : (() => { const v = /d="M[\d.]+,([\d.]+)V/.exec(m[2]), t = /Q[\d.]+,([\d.]+) /.exec(m[2]); return v && t ? +v[1] - +t[1] : 0; })()));
+  [[90, 1.25, 10], [90, 10, 1.25], [90, 0.2, 0.2], [0, 0.5, 90]].forEach((v) => { const h = parts(DP.C.stacked(['A'], v.map((x, i) => ({ name: 's' + i, values: [x] })), { title: 'test' })); ok(h.length === v.filter((x) => x > 0).length && h.slice(1).every((x) => x >= 1.9), `stacked bar ${v}: every part shows (${h.map((x) => x.toFixed(1))})`); });
+}
+
 // a number's minus is one sign on every page: the "-" of U.fmt and U.m ("−" stands between two things in a formula)
 {
   const D = path.join(ROOT, 'assets/js'), odd = []; fs.readdirSync(D).filter((f) => /\.js$/.test(f) && !/^fx-/.test(f)).forEach((f) => fs.readFileSync(path.join(D, f), 'utf8').split('\n').forEach((l, i) => { if (/'−'|>−'|[\s'">(]−\$?\d/.test(l.replace(/\/\/ .*$/, ''))) odd.push(f + ':' + (i + 1)); }));
