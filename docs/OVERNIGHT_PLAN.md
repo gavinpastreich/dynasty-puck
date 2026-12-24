@@ -507,10 +507,12 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.9 | Latvia's World Juniors roster (December 25); on the 26th the first games: scores, lines and the live scoreboard's restart looked at on the live site | The live site's next real day | December 25 and 26 |
 | 31.10 | Every morning: the nightly run, the numbers it wrote, no "run failed" mail | The owner's third priority | December 24: green, numbers looked at. The 25th and 26th to come |
 | 31.11 | The before-and-after PDF and the go-live steps with the final screens; the morning report closed | So a yes on Tuesday needs nothing else | Last |
-| 31.12 | The owner's own part of a test night (docs/AUCTION_TEST_NIGHT.md) walked by somebody who has never seen it | The commissioner's and the managers' parts are tested; the owner starts it | Under way |
+| 31.12 | The owner's own part of a test night (docs/AUCTION_TEST_NIGHT.md) walked by somebody who has never seen it | The commissioner's and the managers' parts are tested; the owner starts it | Done, staging: from the guide alone the owner gets through on a laptop's browser (GitHub Codespaces); a second start shows the link again, and at the new address everybody is still signed in. Not tried: a real codespace and a real public address, only the owner can |
 | 31.13 | The night's code read by fresh eyes: the auction's pages and the joined pages | A lot changed in one night | Under way |
-| 31.14 | Faults planted in the live scoreboard and the Fantrax reader | They run without anybody watching, from December 26 again every game night | Under way |
+| 31.14 | Faults planted in the live scoreboard and the Fantrax reader | They run without anybody watching, from December 26 again every game night | Under way: scoreboard, Fantrax reader and the contract part of the data build done; one real gap found and closed |
 | 31.15 | Every sentence the site writes itself, read by a doubtful fan, for all 14 teams | The Weekly said a team that had lost 3-10-2 had better playoff odds than before. The night on file was one on which Fantrax hadn't answered and the week wasn't booked. Fixed, on the live site too | Under way |
+| 31.16 | Two test runs on this machine never share a port, and a merge is checked for names used twice | A helper's run answered on another run's port and looked like a fault in the auction server | Done |
+| 31.17 | The final version tried once more by three people who have never seen it: a manager on the day it goes live, the commissioner with the PDF as it was sent, the owner with the go-live steps | About 60 changes went in after the last such walk | After 31.7 |
 
 ## Ready for New Year's?
 
