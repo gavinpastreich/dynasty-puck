@@ -102,7 +102,8 @@
         if (h < INK) out.push(what + ' is light: the white letters are hard to read on it. <button type="button" class="btn sm" data-deep>Make it a little darker</button>');
         if (P().contrast('#161b22', c) < DIM) out.push(what + ' is very dark: on a dark page its line in a chart is hard to see.');
 var who = badge(cols[n[0]], U.teamAbbr(n[0]), 'sm') + ' ' + esc(U.poss(U.teamName(n[0]))) + ' today';
-        if (n[1] < NEAR) out.push(what + (n[1] < 1 ? ' is ' + who : n[1] < SAME ? ' looks like ' + who : ' is close to ' + who + ': easy to mix up in a chart') + '. Teams can change, so pick it if you want it, with a second choice.');
+        if (n[1] < NEAR && c === cols[t]) out.push('Your color today ' + (n[1] < SAME ? 'looks like ' : 'is close to ') + who.replace(/ today$/, '') + ': easy to mix up in a chart. A good reason to pick another one.');
+        else if (n[1] < NEAR) out.push(what + (n[1] < 1 ? ' is ' + who : n[1] < SAME ? ' looks like ' + who : ' is close to ' + who + ': easy to mix up in a chart') + '. Teams can change, so pick it if you want it, with a second choice.');
         return out.map(function (x) { return '<li>' + ui.icon('alert') + '<span>' + x + '</span></li>'; }).join('');
       };
       var sw = function (x) {
