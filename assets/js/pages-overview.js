@@ -338,6 +338,7 @@
       el.innerHTML = h;
       var tn = U.qs('[data-tourhide]', el); if (tn) tn.addEventListener('click', function () { U.store.set('tourSeen', true); var c = U.qs('#tour-nudge', el); if (c) c.remove(); });
       if (DP.fillSinceLines) DP.fillSinceLines(el, me);
+      if (DP.wjcHome) DP.wjcHome(el, me);   // yesterday at the World Juniors (pages-wjcday.js)
       // the win odds left out above: a matchup per turn, yours first (the same odds and cache as before, only later). The
       // card at the top goes last: its goalie-minimum line (DP.goalieWatch) reads every matchup's odds
       var mineFirst = function (x) { return x.hero ? 2 : x.a === me || x.b === me ? 0 : 1; };

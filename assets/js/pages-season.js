@@ -676,6 +676,7 @@
   // the tournament's games (W.games: start times in Eastern time, as NHL.com lists them; late December = EST, UTC-5)
   var etDate = function (g) { return new Date(g.d + 'T' + g.t + ':00-05:00'); };
   var etTime = function (t) { var hr = +t.slice(0, 2), mi = t.slice(3, 5); return (hr % 12 || 12) + (mi !== '00' ? ':' + mi : '') + (hr < 12 ? ' a.m.' : ' p.m.') + ' ET'; };
+  DP.WJC = { flag: FLAG, nation: NATION }; DP.wjcAt = etDate; DP.wjcTime = function (g) { return etTime(g.t); };   // for the day-by-day card (pages-wjcday.js)
   var dayName = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); };
   function gamesCard(W, rows, me) {
     if (!(W.games || []).length) return '';
@@ -726,7 +727,7 @@
     }).filter(Boolean);
     var po = (W.playoffs || []).filter(function (x) { return x.d === today; });
     var pts = mine.map(function (r) { var t = DP.wjcLine(r.p); return t && !t.G ? t.pts : 0; }).reduce(function (a, b) { return a + b; }, 0);
-    var tail = pts ? ' · ' + pts + ' points so far' : '';
+    var tail = pts ? ' · ' + pts + ' point' + (pts === 1 ? '' : 's') + ' so far' : '';
     if (g.length) return ['', '🌍', 'World Juniors today: ' + g.join(' · ') + tail, '#/wjc'];
     if (po.length) return ['', '🌍', 'World Juniors today: ' + esc(po.map(function (x) { return x.g.replace(/ \d+$/, 's'); }).filter(function (x, i, A) { return A.indexOf(x) === i; }).join(', ')) + (mine.length ? ' · ' + mine.length + ' of your prospects were on a roster' : '') + tail, '#/wjc'];
     return ['', '🌍', 'World Juniors: ' + mine.length + ' of your prospects on a roster (' + names(mine, 4) + '), no games for them today' + tail, '#/wjc'];
@@ -746,6 +747,7 @@
       h += '<div class="countdown">' + (cd ? '<div title="' + esc('Days to opening day; first game in ' + cd.text) + '"><div class="cd-n num">' + cdays + '</div><div class="cd-l">' + (cdays === 1 ? 'day' : 'days') + '</div></div>' : '<div><div class="cd-n">' + (live ? '🔴' : '🏁') + '</div><div class="cd-l">' + (live ? 'on now' : 'over') + '</div></div>') +
         '<div class="cd-t"><b>' + esc(W.name) + '</b>: ' + esc(U.date(new Date(W.start + 'T12:00:00Z'))) + ' – ' + esc(U.date(new Date(W.end + 'T12:00:00Z'))) + ', ' + esc((W.venues || []).join(' and ')) + '. ' + esc(W.eligibility || '') + '</div></div>';
       (W.status || []).forEach(function (t) { h += '<div class="callout warn small">' + esc(t) + '</div>'; });
+      h += '<div id="wj-day"></div>';
       var rows = D.rows, owned = rows.filter(function (r) { return r.owned; });
       var inT = function (r) { return !!r.g; };
       h += '<div class="stats stats6">' + DP.statTile('Eligible by age', String(rows.length), 'prospects on the site, born ' + W.born + ' or later') +
@@ -773,6 +775,7 @@
       h += '<div class="card flush" style="margin-top:14px"><h2>The watch list</h2><div class="hint">Every prospect born ' + W.born + ' or later, with his country and where he plays now. "In the NHL" players usually stay with their NHL team. Stock = the Prospect Radar\'s score.</div><div id="wj-t" style="padding:0 12px 12px"></div></div>';
       h += '<p class="small muted">Sources (checked ' + esc(W.checked || '') + '): ' + (W.sources || []).map(function (x) { return '<a target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.name) + '</a>'; }).join(' · ') + '.</p>';
       el.innerHTML = h;
+      if (DP.wjcDraw) DP.wjcDraw(U.qs('#wj-day', el));   // yesterday's lines, once there are any
       var natOpts = [['', 'All countries']].concat(Object.keys(D.teams).map(function (c) { return [c, (NATION[c] || c)]; })).concat([['other', 'Not in the tournament']]);
       ui.table(U.qs('#wj-t', el), {
         rows: rows, sort: 'stock', csv: 'world-juniors-watch-list.csv', search: function (r) { return r.p.n + ' ' + (NATION[r.nat] || r.nat || ''); },
