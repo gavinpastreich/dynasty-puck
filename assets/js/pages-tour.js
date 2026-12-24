@@ -53,12 +53,12 @@
   var WENT = [['auction', 'Auction War Room'], ['awards', 'Awards & Wrapped'], ['outlook', 'Category Outlook'], ['draftrace', 'Draft Race'], ['elo', 'Elo & Luck', 0, 'The Elo ratings are a block for My Page, "Team ratings from results".'], ['usage', 'Ice Time'], ['leaders', 'Leaderboards', 1], ['adp', 'Market Check', 1],
     ['nhlteams', 'NHL Standings', 1], ['stacks', 'NHL Team Stacks', 1], ['scout', 'Opponent Scouting'], ['punt', 'Punt Planner', 1], ['rankings', 'Rankings Hub'], ['scenarios', 'Scenario Builder'], ['season', 'Season Sim'],
     ['signing', 'Signing Sim'], ['tape', 'Tale of the Tape'], ['path', 'Title Path'], ['moves', 'Transactions'], ['trophies', 'Trophy Case'], ['preview', 'Weekly Preview']];
-  DP.WENT = WENT;
-  // (a page brought back isn't on the list; one that is a button of another page now is, by itself: DP.PAGE_WAS in app.js. Not the auction room's: the old site had none)
+  DP.WENT = WENT; DP.NEVER_OLD = /^(auction-.*|team-colors|race)$/;   // pages the old site had none of: they never moved
+  // (a page brought back isn't on the list; one that is a button of another page now is, by itself: DP.PAGE_WAS in app.js. Not the auction room's, the team colors and the playoff race: the old site had none)
   // The names are the old site's: a page it had under the start of its new name (Settings) or not at all needs no line
   var OLD_SITE = { lines: 'Line & PP Changes' };
   DP.tourWent = function () {
-    var now = Object.keys(DP.PAGE_WAS || {}).filter(function (r) { return !/^auction-/.test(r) && DP.pageName(r).indexOf(DP.PAGE_WAS[r]); });
+    var now = Object.keys(DP.PAGE_WAS || {}).filter(function (r) { return !DP.NEVER_OLD.test(r) && DP.pageName(r).indexOf(DP.PAGE_WAS[r]); });
     return WENT.filter(function (x) { return !DP.pages[x[0]]; }).concat(now.map(function (r) { return [r, OLD_SITE[r] || DP.PAGE_WAS[r]]; }));
   };
   // what an address opens is called: "Injuries & Lines: ice time" (the page's own name says its first button, not this one)
