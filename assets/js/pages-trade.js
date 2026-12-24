@@ -61,6 +61,24 @@
     var split = sides.some(function (s) { var a = s.m - s.gm, b = s.l - s.gl; return a * b < 0 && Math.abs(a) >= 0.5 && Math.abs(b) >= 0.5; });
     return split ? '<p class="small muted lens-note">The grade and our league\'s own prices don\'t agree here. The grade counts what each piece is worth in the site\'s model today; the other number counts what teams in this league have paid for such pieces in their own trades.</p>' : '';
   };
+  // A team on the edge (in the mix, the playoffs not sure): which way it leans, from numbers the site has already. Buy small when the playoffs
+  // are likely (LIKELY) and next season doesn't look clearly better; sell what ends this season when it misses them more often than not; level
+  // in between, and then what would tip it. lead = the lean itself, text = with its reason. A season looks clearly better with half as much
+  // title share again and 3 points more (both numbers move by a point or two from one night to the next)
+  var LIKELY = 0.6, EVEN = 0.5;
+  DP.leanRule = function () { return 'A team in the mix leans to small upgrades while the playoffs are likely (' + U.pct(LIKELY, 0) + ' or more) and to selling once they are less likely than not and the deadline is at most ' + U.DEAL_SEASON / 7 + ' weeks away; in between there is no lean yet.'; };
+  function onTheEdge(t, c) {
+    var E = DP.E, po = c.po, P = DP.poPct(po), n = E.YEARS.length > 1 ? c.at(1).odds : 0, yn = E.YEARS[1], better = n >= 1.5 * c.champ && n - c.champ >= 0.03, d = U.deadlineIn();
+    var ends = E.rosters[t].filter(function (p) { return p.r && DP.pendingUFA && DP.pendingUFA(p); }).length;
+    var o = function (lean, short, lead, rest) { return { key: 'decide', lean: lean, short: short, lead: lead, text: lead + rest }; };
+    if (po >= LIKELY && !better) return o('buy', 'Leaning to small upgrades', 'Lean: small upgrades now, no first-round pick', ', because the playoffs are likely (' + P + ')' + (!yn ? '.' : c.champ >= n ? ' and this year looks better than next: ' + DP.poPct(c.champ, 1) + ' title odds now, ' + DP.poPct(n, 1) + ' projected for ' + yn + '.' : ' and next year doesn\'t look clearly better: ' + DP.poPct(c.champ, 1) + ' title odds now, ' + DP.poPct(n, 1) + ' projected for ' + yn + '.'));
+    if (po >= LIKELY) return o('even', 'No lean yet', 'No lean yet', ': the playoffs are likely (' + P + '), but next year looks better: ' + DP.poPct(c.champ, 1) + ' title odds now, ' + DP.poPct(n, 1) + ' projected for ' + yn + '. So buy only players signed past this season. If the playoffs drop under ' + U.pct(EVEN, 0) + ', sell the contracts that end this season.');
+    if (po < EVEN && d !== null && d > U.DEAL_SEASON) return o('even', 'No lean yet', 'No lean yet', ': the playoffs are less likely than not (' + P + '), but the trade deadline is still ' + d + ' days away. If that is still so in its last six weeks, sell the contracts that end this season.');
+    if (po < EVEN) return o('sell', 'Leaning to selling', 'Lean: sell ' + (ends ? 'the contract' + (ends === 1 ? ' that ends' : 's that end') + ' this season' : 'a veteran or two') + ', keep the young ones', ', because the playoffs are less likely than not (' + P + ')' + (ends ? ' and ' + (ends === 1 ? 'that player leaves' : 'those ' + ends + ' players leave') + ' for nothing in the summer' : '') + '.' + (better ? ' Next year looks better too: ' + DP.poPct(c.champ, 1) + ' title odds now, ' + DP.poPct(n, 1) + ' projected for ' + yn + '.' : ''));
+    // level: this week's result can tip it (the same seasons, split by who won the week)
+    var r = E.openSim().filter(function (x) { return x.t === t; })[0], s = r && r.stakes, wk = s && E.weeks[s.wk] ? U.wk(E.weeks[s.wk], 'in') : '', L = wk && s.poL < EVEN, W = wk && s.poW >= LIKELY;
+    return o('even', 'No lean yet', 'No lean yet', ': the playoffs are close to a coin flip (' + P + '). ' + (L || W ? (L ? 'A loss in ' + wk + ' would tip it to selling (' + DP.poPct(s.poL) + ')' : '') + (L && W ? ', a win' : W ? 'A win in ' + wk + ' would tip it' : '') + (W ? ' to small upgrades (' + DP.poPct(s.poW) + ')' : '') + '.' : 'Under ' + U.pct(EVEN, 0) + ' it is time to sell, from ' + U.pct(LIKELY, 0) + ' on small upgrades fit.'));
+  }
   DP.strategy = function (t) {
     var E = DP.E, C = E.contention(), c = C[t], D = DP.early(c.y0);
     // before the auction nobody is a buyer or a seller: what a team has signed, and what is still to be won
@@ -72,20 +90,22 @@
       if (n.tier === 'bubble') return { key: 'decide', short: 'Pick a lane for ' + yn, text: pre + 'That is close to the middle: the auction and a big move can lift it into the title race' + when + ', or your veterans signed past ' + E.YEARS[0] + ' can fetch younger pieces.' };
       return { key: 'sell', short: n.rise ? 'Build for ' + E.YEARS[n.rise] : 'Sell & build', text: pre + 'Players whose value comes in ' + yn + ' should fetch more in picks and young players than they add here' + when + '.' + (n.rise ? ' The core already under contract stacks up well against the league by ' + E.YEARS[n.rise] + ', so build toward that.' : '') };
     }
-    var top = E.teams.reduce(function (m, x) { return Math.max(m, C[x].k[0]); }, 0);
     if (c.tier === 'contender') return { key: 'buy', short: 'Buy for this season', text: 'A real title shot (' + DP.poPct(c.champ, 1) + ' title odds). Each ' + DP.sy(0) + ' category win is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you, so trading picks, prospects and later-year value for help this season makes sense.' };
     // nearly sure of the playoffs, but not among the title favorites: there is no lane to pick
     if (c.tier === 'bubble' && c.po >= 0.85) return { key: 'in', short: 'In, but not a title favorite', text: (c.po === 1 ? 'In the playoffs' : DP.poPct(c.po) + ' playoff odds') + ', with ' + DP.poPct(c.champ, 1) + ' title odds. Small upgrades fit: they cost little and help the seed. A rental by itself isn\'t worth a first-round pick or one of your best prospects.' };
-    if (c.tier === 'bubble') return { key: 'decide', short: 'Pick a lane', text: 'On the edge (' + DP.poPct(c.champ, 1) + ' title odds). A big move could make you a contender; otherwise your veterans are worth more to the teams ahead of you.' };
+    if (c.tier === 'bubble') return onTheEdge(t, c);
     // still well below average next season too: say so, since the sell list then includes young regulars whose value
     // is mostly next season's (the text said "veterans" above a list led by 22-year-olds. HQ usability test)
-    var top1 = E.teams.reduce(function (m, x) { return Math.max(m, C[x].k[1] || 0); }, 0), two = E.YEARS.length > 1 && c.k[1] < 0.9 && top1 > c.k[1];
+    var two = E.YEARS.length > 1 && c.k[1] < 0.9 && E.teams.some(function (x) { return C[x].k[1] > c.k[1]; });
     return { key: 'sell', short: c.rise ? 'Build for ' + E.YEARS[c.rise] : 'Sell & build', text: 'Not a title team this season (' + DP.poPct(c.champ, 1) + ' title odds)' + (two ? ' and not projected to be one in ' + E.YEARS[1] : '') + '. ' +
-      (two ? E.YEARS[0] + ' and ' + E.YEARS[1] + ' production is worth ×' + U.fmt(c.k[0], 2) + ' and ×' + U.fmt(c.k[1], 2) + ' to you (×1 = its worth to an average team), but up to ×' + U.fmt(top, 2) + ' and ×' + U.fmt(top1, 2) + ' to a contender, so players whose value comes in those two seasons (veterans, and young regulars on deals that end by then) should fetch more in picks and prospects than they add here.'
-        : E.YEARS[0] + ' production is worth ×' + U.fmt(c.k[0], 2) + ' to you but up to ×' + U.fmt(top, 2) + ' to a contender, so veterans on short deals should fetch more in picks and young players than they add here.') + (c.rise ? ' The core already under contract stacks up well against the league by ' + E.YEARS[c.rise] + ', so build toward that.' : '') };
+      (two ? 'What a player adds in those two seasons counts far more for a contender than for you, so the ones whose value comes then (veterans, and young regulars on deals that end by then) should fetch more in picks and prospects than they add here.'
+        : 'What a player adds this season counts far more for a contender than for you, so veterans on short deals should fetch more in picks and young players than they add here.') + (c.rise ? ' The core already under contract stacks up well against the league by ' + E.YEARS[c.rise] + ', so build toward that.' : '') };
   };
-  // the same in two or three words, for a team that isn't selling (Trade Deadline: a team at 98% of the playoffs was told to pick a lane)
-  DP.laneText = function (t) { return { buy: 'buying', in: 'small upgrades' }[DP.strategy(t).key] || 'pick a lane'; };
+  // the same in two or three words, for a team that isn't out of it (Trade Deadline: a team at 98% of the playoffs was told to pick a lane)
+  DP.laneText = function (t) { var s = DP.strategy(t); return { buy: 'buying', in: 'small upgrades' }[s.key] || { buy: 'small upgrades', sell: 'leaning to selling', even: 'no lean yet' }[s.lean] || (s.key === 'sell' ? 'selling' : 'pick a lane'); };
+  // which way a team on the edge leans, after a line about the deadline (Dashboard, What needs me today); '' for every other team. Only once the
+  // season sim's numbers are there (DP.oddsReady): it is asked for on pages that don't wait for them
+  DP.leanText = function (t) { var s = DP.oddsReady() && !DP.E.nextOnly() ? DP.strategy(t) : {}; return s.lean ? ': ' + s.short.charAt(0).toLowerCase() + s.short.slice(1) : ''; };
   // "Team context" card for a trade: use value (roster fit x window) for each team
   // the deal in a line for one team, in the parts Team context adds up: category wins this season (g0, the Δ of Impact by team), what
   // this season's salary and cap space add to that or take off it (the rest of u.now), and the later seasons with the picks (u.later).
