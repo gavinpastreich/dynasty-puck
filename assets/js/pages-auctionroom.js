@@ -684,7 +684,7 @@
     if (P && P.fmt !== A.FORMAT) P = null;
     AU.P = P; AU.live = 'practice'; AU.err = ''; hidP = document.visibilityState === 'hidden' ? Date.now() : 0;
     if (!P) { AU.v = null; emit(); return; }
-    practiceAway(8000); syncPractice(); emit();
+    practiceAway(15000); syncPractice(); emit();
     practT = setInterval(practiceTick, 500);
   }
   function syncPractice() {
@@ -725,7 +725,7 @@
   function practiceTick() {
     var P = AU.P; if (!P) return;
     // (out of sight nothing moves, a slowed page's clock included; in sight, a gap is a computer that slept)
-    if (practiceAway(hidP ? 4000 : 15000)) { syncPractice(); emit(); return; }
+    if (practiceAway(hidP ? 4000 : 30000)) { syncPractice(); emit(); return; }
     if (hidP) return;
     practiceSeen();
     var now = Date.now(), ch = A.tick(P, now);
@@ -1602,7 +1602,7 @@
         // (the boxes are made once: a new one closes an iPhone's keyboard; what's around them is drawn)
         if (!U.qs('#aur-q', box)) box.innerHTML = '<h2>Nominate</h2><div id="aur-nomw"></div><input type="search" id="aur-q" placeholder="Name, team or position" aria-label="Find a player to nominate" autocomplete="off">' +
           '<div class="aur-nomf" role="group" aria-label="Which players, and in what order"><span id="aur-nomb"></span>' +
-          '<label><span><span class="aur-wide">up </span>to $</span> <input type="text" inputmode="decimal" id="aur-nmax" size="4" placeholder="any" autocomplete="off" aria-label="Highest estimate, in millions of dollars"> M</label></div><div id="aur-nomp"></div>';
+          '<label><span><span class="aur-nfw">up to </span>$</span> <input type="text" inputmode="decimal" id="aur-nmax" size="4" placeholder="' + (box.clientWidth < 380 ? 'max' : 'any') + '" autocomplete="off" aria-label="Highest estimate, in millions of dollars"><span class="aur-nfw">M</span></label></div><div id="aur-nomp"></div>';
         var qi = U.qs('#aur-q', box), qx = U.qs('#aur-nmax', box); if (qi.value !== q) qi.value = q; if (qx.value !== (nomF.t || '')) qx.value = nomF.t || '';
         paint(U.qs('#aur-nomw', box), why ? '<p class="small ' + (v.status === 'live' ? 'warn' : 'muted') + '">' + esc(why) + '.</p>' : '<p class="small good">You can put a player up now' + (v.settings.nomMode === 'tokens' ? ' (' + (v.tok[me] || 0) + ' left' + (v.fs && (v.paused ? v.paused.at : now) - v.fs >= 36e5 ? ', free for ' + freeFor(v, v.fs) : '') + ')' : '') + '.</p>');
         paint(U.qs('#aur-nomb', box), [['F', 'Forwards'], ['D', 'Defensemen'], ['G', 'Goalies']].concat(yours ? [['Y', 'Free agents from your own team']] : []).map(function (x) { return '<button type="button" class="btn sm' + (nomP === x[0] ? ' on' : '') + '" data-nomp="' + x[0] + '" aria-pressed="' + (nomP === x[0]) + '" title="' + x[1] + ' only" aria-label="' + (x[0] === 'Y' ? 'Yours: free agents from your own team only' : x[1] + ' only') + '">' + (x[0] === 'Y' ? 'Yours' : x[0]) + '</button>'; }).join('') +

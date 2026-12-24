@@ -2011,6 +2011,7 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 #aur-nom input[type=search] { width: 100%; }
 /* position, order and price in one row, also on a 360 px phone */
 .aur-nomf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0; } #aur-nomb { display: contents; } .aur-nomf .btn { flex: none; min-width: 34px; padding-left: 8px; padding-right: 8px; } .aur-nomf label { display: flex; align-items: center; gap: 3px; margin-left: auto; white-space: nowrap; font-size: var(--fs-sm); color: var(--muted); } .aur-nomf input[type=text] { width: 46px; padding-left: 6px; padding-right: 6px; }
+#aur-nom { container-type: inline-size; } @container (max-width: 345px) { .aur-nfw { display: none; } .aur-nomf .btn { min-width: 32px; } } @container (max-width: 318px) { .aur-nomf .btn { min-width: 30px; padding-left: 6px; padding-right: 6px; } }   /* (one row, also with "Yours": on a phone and in the laptop's side column) */
 .aur-feed { list-style: none; margin: 8px 0; padding: 0; font-size: var(--fs-sm); max-height: 420px; overflow: auto; }
 .aur-feed-l { max-height: none; }
 .aur-feed li { padding: 4px 0; border-top: 1px solid var(--line2); overflow-wrap: anywhere; }
