@@ -113,7 +113,10 @@ print(read({8: lambda v: dt.datetime(int(v), 8, 28) if v > 1999 else v}) == base
   delete snap.newer; delete snap.ahead; Object.assign(snap.league, { id: 'nextyear', season: Y1, start: up(snap.league.start), end: up(snap.league.end) });
   fs.mkdirSync(path.join(R1, 'fantrax'), { recursive: true }); put(path.join(R1, 'fantrax/snapshot.json'), JSON.stringify(snap)); put(path.join(R1, 'fantrax/moves.json'), '[]');
   const T = CFG.teams[3], NEW = 'A Whole New Name'; [path.join(R1, 'h2h_schedule_fantrax.txt'), path.join(R1, `league/dynasty-puck-draft-${Y1}.csv`)].forEach((f) => put(f, get(f).split(T.name).join(NEW)));
-  const c = JSON.parse(get(path.join(dir, cfgFile))); c.teams[3].name = NEW; c.fantraxLeagueId = 'nextyear'; put(path.join(dir, cfgFile), JSON.stringify(c, null, 1));
+  const c = JSON.parse(get(path.join(dir, cfgFile))); c.teams[3].name = NEW; c.fantraxLeagueId = 'nextyear';
+  // what the commissioner writes for the managers goes through the whole build: a notice, the rule changes on file, two dates and one that is no date
+  c.notice = { text: 'Welcome to the new season', until: Y1 + '-10-01', link: '#/tour' }; c.dates = [{ date: Y1 + '-09-20T19:00', name: 'Draft night' }, { date: Y1 + '-09-31', name: 'No such day' }, { date: Y1 + '-09-10', name: 'Calls due' }];
+  put(path.join(dir, cfgFile), JSON.stringify(c, null, 1));
   fs.cpSync(path.join(REPO, 'data'), path.join(dir, 'data'), { recursive: true });   // the last data of the old season is there, as on GitHub
   // the prices the pages show with that data: the engine and the notes as they are, `then` first (a line of JS)
   const prices = (then) => {
@@ -127,6 +130,9 @@ print(read({8: lambda v: dt.datetime(int(v), 8, 28) if v > 1999 else v}) == base
   if (b.ok) {
     const D = read(path.join(dir, 'data/league.js')), M = D.meta, G = D.league, H = HQ.league, own = D.players.filter((p) => p.gm), key = (t) => t.date + '|' + t.teams.join() + '|' + t.moves.map((m) => m.from + m.to + (m.id || [m.year, m.round, m.orig, m.amt].join())).sort().join();
     ok(M.season === sy(Y1) && M.seasonId === sid(Y1) && M.years[0] === sy(Y1) && M.years.length === 7 && M.cap === cap, `the season, its years and its cap: ${M.season}, ${M.seasonId}, ${M.cap}`);
+    const set = M.setNotes || [], cal = get(path.join(dir, 'data/cal/league.ics')).replace(/\r\n /g, '');
+    ok(M.notice && M.notice.link === '#/tour' && M.notice.until.startsWith(Y1 + '-10-02T00:00') && (M.ruleChanges || []).length === (CFG.ruleChanges || []).length && (M.dates || []).map((d) => d.name).join() === 'Calls due,Draft night', 'the notice, the rule changes and the dates are in the data: ' + JSON.stringify([M.notice, M.dates]));
+    ok(set.length === 1 && /No such day/.test(set[0]) && b.log.includes('! config/league.json: ' + set[0]) && /SUMMARY:Dynasty Puck: Draft night/.test(cal) && /SUMMARY:Dynasty Puck: Calls due/.test(cal) && !/No such day/.test(cal), 'a date that can\'t be read stops nothing: it is named and left out of the calendars: ' + set.join(' '));
     ok(M.weeks.length === HQ.meta.weeks.length && M.weeks.every((w) => w.start >= Y1 + '-09' && w.start < (Y1 + 1) + '-05'), 'every week is the new season\'s: ' + M.weeks[0].start);
     ok(own.length > 300 && own.every((p) => !p.ytd && !p.l14 && !p.ice), `no player has games this season yet (${own.filter((p) => p.ytd || p.l14 || p.ice).length} of ${own.length} had)`);
     if (HQ.players.filter((p) => p.ytd && p.ytd[0]).length > 300) ok(own.filter((p) => p.h && p.h.length && p.h[p.h.length - 1][0] === sid(Y1 - 1)).length > 150, 'last season\'s NHL lines are the newest in the histories');
