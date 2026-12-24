@@ -172,7 +172,8 @@ function lockMessage(team, wi, stale) {
   if (idle.length) lines.push('Active but not expected to play: ' + idle.map((p) => p.n + (p.inj ? ` (${p.inj[0]})` : '')).join(', ') + '.');
   // the players who have to leave Active + Bench for the ones brought in, cheapest way first (DP.roomText says it on the site):
   // "Start: Tippett (IR)" was a change Fantrax refuses with 23 of 23 on the roster
-  if (c.room) lines.push(`Making room (${c.room.lim} at most on Active + Bench): ` + c.room.moves.map((x) => (x.how === 'IR' ? `move ${x.p.n} to IR` : x.how === 'minors' ? `move ${x.p.n} to a Minors slot` : `drop ${x.p.n}`)).join(', ') + '.');
+  if (c.room) lines.push(`Making room (${c.room.lim} at most on Active + Bench): ` + c.room.moves.map((x) => (x.how === 'IR' ? `move ${x.p.n} to IR` : x.how === 'minors' ? `move ${x.p.n} to a Minors slot` : `drop ${x.p.n}`))
+    .concat(c.room.short ? `${c.room.short} more ${c.room.short > 1 ? 'have' : 'has'} to go, with no free way to do it` : []).join(', ') + '.');   // (everybody else starts, or has graduated)
   if (c.gradRisk && c.gradRisk.length) lines.push('Graduation watch: ' + c.gradRisk.map((x) => `${x.p.n} ${x.g.cgp}/${x.g.thr} GP`).join(', ') + '. A player on the active roster when he graduates can\'t go back to the minors.');
   if (c.irCap) lines.push(`Moving the suggested starters up from IR or the minors adds $${c.irCap.sal.toFixed(2)}M back to your cap (space after: $${c.irCap.space.toFixed(2)}M${c.irCap.space < 0 ? ', does not fit' : ''}).`);
   if (c.gFailSet > 0.12) lines.push(`Goalie minimum: ${Math.round(c.gFailSet * 100)}% chance of fewer than ${E.RULES.goalieMinGP} goalie GP.`);

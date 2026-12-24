@@ -29,6 +29,14 @@ for (const now of times) for (const k of ['lock', 'daily', 'deadline', 'weekly']
   if (wi !== null) E.teams.forEach((t) => { const c = E.lineupCheck(t, wi), m = M.find((x) => x.split(' | ')[0].endsWith('-' + t.replace(/[^A-Za-z0-9]/g, ''))); if (!c || !m || /doesn't|can't check/.test(m)) return; if (c.room) n++;
     ok(c.room ? /Making room/.test(m) && c.room.moves.every((x) => m.split('Making room')[1].includes(x.p.n)) : !/Making room/.test(m), t + ': the lock message says who has to go'); });
   console.log('     lock messages with somebody who has to go: ' + n); }
+// ... and when nobody can go for free (the whole bench has graduated), how many it is about: it ended in "on Active + Bench): ."
+{ const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-room-')), w = {}, L = E.RULES.lineup; w.window = w; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'data/league.js'), 'utf8'), w); const D = w.DP, t = E.teams[0];
+  ['tools', 'data'].forEach((f) => fs.mkdirSync(path.join(d, f))); ['assets', 'config', 'data/prospects.js', 'data/research.js'].forEach((f) => fs.symlinkSync(path.join(ROOT, f), path.join(d, f))); fs.copyFileSync(path.join(ROOT, 'tools/alerts.js'), path.join(d, 'tools/alerts.js'));
+  D.players.forEach((p) => { if (p.gm === t && (p.fs === 'A' || p.fs === 'R')) { p.ct = 'MNR'; p.cgp = 500; p.inj = null; } }); D.league.fantrax = Object.assign({}, D.league.fantrax, { roster: Object.assign({}, D.league.fantrax.roster, { maxTotalPlayers: L.F + L.D + L.G - 1 }) });
+  fs.writeFileSync(path.join(d, 'data/league.js'), 'window.DP=window.DP||{};' + Object.keys(D).map((k) => 'DP.' + k + '=' + JSON.stringify(D[k]) + ';').join('\n'));
+  if (E.lockWeek() !== null) { const r = cp.spawnSync(process.execPath, [path.join(d, 'tools/alerts.js'), '--dry', '--force', 'lock'], { encoding: 'utf8', env: Object.assign({}, process.env, { FANTRAX_API_KEY: '' }) }), l = (/Making room.*/.exec(r.stdout.split('[dry] ')[1]) || [''])[0];
+    ok(/: \d+ more ha(s|ve) to go, with no free way to do it\.$/.test(l), 'nobody can leave for free: the message says how many have to', l || r.stdout.slice(0, 200) + r.stderr.slice(-200)); }
+  fs.rmSync(d, { recursive: true }); }
 // what the last morning message was built from has been told; everything else since is new, a day without a run included
 const built = DP.meta.built.slice(0, 10), noon = built + 'T12:00:00Z', back = (k) => new Date(Date.parse(noon) - k * 864e5).toISOString().slice(0, 10);
 for (const f of ['data/depthlog.js', 'data/nhlmoves.js']) if (fs.existsSync(path.join(ROOT, f))) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
