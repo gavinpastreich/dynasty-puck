@@ -20,6 +20,14 @@
   var etDay = function (d) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); };
   DP.weekName = DP.weekName || function (wi) { var w = DP.E.weeks[wi]; return U.wk(w, 'in'); };
 
+  // how many contracts that end this season a team out of the race could still sell; 0 when it's in the race, when none of them is worth a call
+  // to anybody, before the auction and until the season's odds are there (odds() below draws the card again then)
+  function toSell(team) {
+    var E = DP.E, C = !DP.early(0) && DP.oddsReady && DP.oddsReady() && !E.nextOnly() ? E.contention()[team] : null;
+    var L = C && C.tier === 'out' ? E.rosters[team].filter(function (p) { return p.r && DP.pendingUFA(p) && !(DP.notes && team === DP.state.team && DP.notes.off(p)); }) : [];
+    return L.some(function (p) { return p.yVal && p.yVal[0] > 0.5; }) ? L.length : 0;
+  }
+
   // {wi, chk, items: [{k, lvl: 'bad'|'warn'|'', ic, html, href, sec}], notes: [the same], next: text}
   // sec = the card on the Team Hub the line is about: the page opens on it
   DP.needs = function (team) {
@@ -115,7 +123,11 @@
     var dl = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, dates = [];
     if (dl && !isNaN(dl) && dl > now) {
       var dd = Math.round((Date.parse(etDay(dl)) - Date.parse(etDay(now))) / DAY);
-      if (dd <= 14) add(dd <= 3 ? 12 : 50, 'deadline', 'warn', 'hourglass', 'The trade deadline is ' + (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ' (' + esc(E.deadlineText()) + ')' + esc(DP.leanText ? DP.leanText(team) : '') + '.', '#/deadline');
+      // a team out of the race, in the last weeks before it: its contracts that end this season leave for nothing in the summer. In the last two
+      // weeks that is part of the deadline's own line. Those marked Untouchable aren't counted, and when nobody left is worth a call there is no line
+      var is = 'the trade deadline is ' + (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days'), at = ' (' + esc(E.deadlineText()) + ')', go = dd <= U.DEAL_SEASON ? toSell(team) : 0, who = '<b>' + pl(go, 'contract') + '</b> end' + (go === 1 ? 's' : '') + ' this season', T = 'T' + is.slice(1);
+      if (dd <= 14) add(dd <= 3 ? 12 : 50, 'deadline', 'warn', 'hourglass', T + at + (go ? ': ' + who + ', see who to sell.' : esc(DP.leanText ? DP.leanText(team) : '') + '.'), go ? hub('strat') : '#/deadline', go ? 'tj-strat' : null);
+      else if (go) add(70, 'sell', '', 'trade', who + ' and ' + is + ': who to sell.', hub('strat'), 'tj-strat');
       dates.push([+dl, 'the trade deadline, ' + esc(E.deadlineText())]);
     }
     var wj = DP.wjcTodo ? DP.wjcTodo(team) : null, mine = wj ? DP.wjcMine(team).rows.filter(function (r) { return r.named; }).length : 0;

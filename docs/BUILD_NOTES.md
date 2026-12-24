@@ -5278,3 +5278,14 @@ A team in the mix and under 85% for the playoffs (`DP.strategy` key `decide`) wa
 - **Rows.** Four short lines on a phone (seven before): name, club and age, whose he is or who gains most, the rest. The status badge, "mostly next season" and the reason money has to come back are for wide screens. The win-now weights, who buys
   and sells, and what a value gap is are in "Who else buys and sells, and how this is worked out".
 - Tests: `check_season.js` (each lean's sentence), `tradepages_check.js` 9c (what is open, that the rest fills in, the same lean on three pages).
+
+## "What needs me today": who to sell before the trade deadline (2026-12-24, staging)
+
+A team out of the race (`E.contention()` tier `out`) gets "10 contracts end this season and the trade deadline is in 36 days: who to sell", as something it could do (no color, not on the menu's number). It opens the sell list on the Team
+Hub. `toSell()` in needs.js has the conditions:
+
+- from six weeks before the deadline (`U.DEAL_SEASON`); in the last two weeks it is part of the deadline's own line, so there is one line and not two;
+- not for a team in the race, not before the auction, not once trades are closed; players marked Untouchable aren't counted, and with nobody left who is worth something this season there is no line;
+- only when the season sim is there. The card asks for it (`odds()`) and is drawn again when it has come.
+
+Tests: `quick_check.js` ("needs: out of the race"), `days_check.js` (`BUY`: not a word of it on the days after the deadline).
