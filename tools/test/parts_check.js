@@ -9,6 +9,7 @@
 //    a link to one card of a page of several parts opens there even when they are slow; asked for twice, the code runs once
 // 4. a page opened before a release: the new code opens the new site once, never in circles
 // 5. a device that has been in the auction room has the code before it is asked for
+// 6. the parts come in any order
 'use strict';
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), kit = require('./ask_kit');
 const { chromium } = require(process.env.PW_PATH || 'playwright');
@@ -114,6 +115,16 @@ const server = http.createServer((q, r) => {
   ok(!early && parts() === 1 && await p.evaluate(() => !!DP.AU && !!document.querySelector('#main .foot')), 'a device that has been in the auction room has its code a few seconds after the first page'); await p.context().close();
 
   const real = errs.filter((e) => !/earlier version of the site/.test(e)); ok(!real.length, 'no page errors', real);
+  // 6. the parts a page needs come in any order: each of them is there with nothing but the Dashboard before it, and a page made of several
+  //    opens when any one of them is the last (the rooms to try came before the auction's rules on the real site, and "couldn't be loaded")
+  for (const k of Object.keys(all)) {
+    const a = await device(); await a.route('**/assets/*.min.js*', (r) => (r.request().url().includes('/app.min.js') || r.request().url().includes('/' + k + '.min.js') ? r.continue() : new Promise(() => {}))); await a.goto(AT, { waitUntil: 'domcontentloaded' }); await a.waitForFunction(() => window.DP && DP.E && DP.loadPart);
+    const e0 = errs.length, got = await a.evaluate((x) => new Promise((f) => { DP.loadPart(x, f); setTimeout(() => f('no answer'), 9000); }), k); ok(got === true && errs.length === e0, 'the part "' + k + '" loads by itself', [got, errs.slice(e0)]); await a.context().close();
+  }
+  for (const [r, sel] of [['try-rooms', '.rm-card'], ['try-rooms?r=draft', '.rk-draft'], ['offseason', '#main .card'], ['auction-setup', '#main .card'], ['rules', '#main .card'], ['draft', '#main .card']]) for (const last of ['auction', 'rooms', 'rest', 'about']) {
+    if (!all[last]) continue; const a = await device(), e0 = errs.length; await a.route('**/assets/' + last + '.min.js*', async (x) => { await new Promise((f) => setTimeout(f, 1800)); await x.continue(); });
+    await a.goto(AT + '#/' + r, { waitUntil: 'domcontentloaded' }); const there = await up(a, sel); ok(there && errs.length === e0 && !/couldn.t be loaded/.test(await text(a)), r + ' opens when "' + last + '" comes last', [there, errs.slice(e0), (await text(a)).slice(0, 80)]); await a.context().close();
+  }
   await browser.close(); server.close(); fs.rmSync(D, { recursive: true, force: true });
   console.log((bad ? '❌ ' : '✅ ') + (n - bad) + '/' + n + ' checks of the site in parts passed (' + Math.round((Date.now() - t0) / 1000) + ' s)'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
