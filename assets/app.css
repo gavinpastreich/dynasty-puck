@@ -1219,6 +1219,7 @@ details.msec > summary { cursor: pointer; padding: 9px 2px; font-weight: 600; fo
 details.msec > summary:hover { color: var(--accent); }
 details.msec[open] > summary { color: var(--accent); } @media (min-width: 701px) { details.msec > summary { margin-left: 16px; } }   /* (the triangle sat on the card's edge) */
 details.msec > :not(summary) { margin-left: 2px; }
+details.mlim > summary { list-style-position: inside; margin-left: 0; padding: 11px 2px; font-weight: inherit; font-size: inherit; } details.mlim > summary b { font-size: var(--fs-lg); } details.mlim > summary:hover b, details.mlim[open] > summary b { color: var(--accent); }
 .msec-tools input[type=search] { flex: 1; min-width: 200px; }
 @media (max-width: 700px) { .nw-ph { white-space: nowrap; } }
 /* a card that opens on demand: the heading is the summary line */
