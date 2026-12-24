@@ -891,8 +891,8 @@ const routes = {
     req.on('close', () => streams.delete(c));
     push(c);
   },
-  'GET /api/results.csv': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, A.resultsCsv(S), 'text/csv; charset=utf-8'); },
-  'GET /api/history.csv': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, A.historyCsv(S), 'text/csv; charset=utf-8'); },
+  'GET /api/results.csv': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, sheetCsv(A.resultsCsv(S)), 'text/csv; charset=utf-8'); },
+  'GET /api/history.csv': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, sheetCsv(A.historyCsv(S)), 'text/csv; charset=utf-8'); },
   // ---------------------------------------------------------------- the commissioner
   'GET /api/devices': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });

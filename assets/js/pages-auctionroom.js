@@ -2060,7 +2060,7 @@
         h += '</div>';
         // the contracts kept before it opened: they go on the sheet too, in place of each player's old row
         var kept = (v.calls || []).filter(function (c) { return c.pick > 0 && (!f.team || c.t === f.team); }).sort(function (a, b) { return b.a - a.a; });
-        if (v.calls) h += '<div class="card"><h2>Kept before the auction <span class="faint">(' + kept.length + ')</span></h2>' + (v.status === 'setup' ? '<p class="small muted">Contract calls can still change until the auction opens.</p>' : '') + (kept.length ? '<details><summary>' + kept.length + ' contracts, ' + fm(kept.reduce(function (s, c) { return s + c.a; }, 0)) + ' for ' + esc(v.settings.firstSeason) + '</summary><div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Team</th><th class="num">Pays</th><th class="num">Years</th><th>Contract</th><th class="fxc-ph">Then</th></tr></thead><tbody>' +
+        if (v.calls) h += '<div class="card"><h2>Kept before the auction <span class="faint">(' + kept.length + ')</span></h2>' + (v.status === 'setup' ? '<p class="small muted">Contract calls can still change until the auction opens.</p>' : '') + (kept.length ? '<details data-prt="1"><summary>' + kept.length + ' contracts, ' + fm(kept.reduce(function (s, c) { return s + c.a; }, 0)) + ' for ' + esc(v.settings.firstSeason) + '</summary><div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Team</th><th class="num">Pays</th><th class="num">Years</th><th>Contract</th><th class="fxc-ph">Then</th></tr></thead><tbody>' +
           kept.map(function (c) { var ct = A.callCt(c); return '<tr><td>' + pl(c.id, c.n) + ' <span class="faint small">' + esc([c.pos, c.nhl].filter(Boolean).join(' · ')) + '</span></td><td>' + chip(c.t) + '</td><td class="num">' + fm(c.a) + '</td><td class="num">' + c.pick + '</td><td class="small">' + ct + '</td><td class="small fxc-ph">' + (esc(afterDeal(S, { pid: c.id, term: c.pick, kind: c.kind, ct: ct }).replace(' | BID', '')) || '<span class="faint">?</span>') + '</td></tr>'; }).join('') + '</tbody></table></div></details>' : '<p class="muted small">Nobody kept yet.</p>') + '</div>';
         // each team's haul, and (with the cap) where it leaves them
         var caps = A.capsOn(S), by = {};
@@ -2093,7 +2093,7 @@
         if (b.dataset.act === 'entleft') { eu.left = !eu.left; draw(); }
         if (b.dataset.act === 'entcopy') {
           var S2 = AU.state(), er = S2 ? A.entries(S2).filter(function (x) { return !f.team || x.t === f.team; }).sort(function (a, b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : b.sal - a.sal; }) : [];
-          if (er.length) U.copy(A.toTsv([['Team', 'Player', 'Salary', 'Contract', 'Years']].concat(er.map(function (x) { return [tname(x.t), x.n, x.sal * 10000, x.ct, x.y]; }))), er.length + ' contracts copied');
+          if (er.length) U.copy(A.toTsv([['Player', 'Fantasy team', 'Salary', 'Contract', 'Years']].concat(er.map(function (x) { return [x.n, tname(x.t), x.sal * 10000, x.ct, x.y]; }))), er.length + ' contracts copied');
         }
         if (b.dataset.enta) act({ type: 'cm.entered', pids: b.dataset.enta.split(','), sigs: b.dataset.sigs.split(','), on: 1 }, 'Ticked', b);
         if (b.dataset.act === 'toexp') { var x = U.qs('#aur-exp', el); if (x) x.scrollIntoView({ behavior: U.glide(), block: 'start' }); }
@@ -3307,7 +3307,7 @@
   function pwHere() { var p = AU.pw; return p && AU.conn && AU.conn.url === p.url && AU.me().c ? p : null; }
   function pwNote() {
     var p = pwHere(); if (!p) return '';
-    if (!p.saved) return '<div class="callout warn"><b>You haven\'t saved ' + (p.rows.every(function (r, i) { return p.sent[i] || r[2] === p.mine; }) ? 'your commissioner password' : 'the passwords') + ' yet.</b> They can\'t be shown again once this page is closed or reloaded. <button type="button" class="btn sm" data-pwshow="1">Show them</button></div>';
+    if (!p.saved) return '<div class="callout warn aur-noprint"><b>You haven\'t saved ' + (p.rows.every(function (r, i) { return p.sent[i] || r[2] === p.mine; }) ? 'your commissioner password' : 'the passwords') + ' yet.</b> They can\'t be shown again once this page is closed or reloaded. <button type="button" class="btn sm" data-pwshow="1">Show them</button></div>';
     return /^#\/auction-(admin|setup)/.test(location.hash) ? '<p class="small muted">The passwords can be shown again until you close or reload this page. <button type="button" class="btn sm ghost" data-pwshow="1">Show the passwords</button></p>' : '';
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-pwshow]') && pwHere()) passwordsModal(); });

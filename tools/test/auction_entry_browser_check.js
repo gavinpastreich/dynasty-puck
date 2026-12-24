@@ -60,7 +60,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.click(card + ' [data-enta]'); ok(await until(cm, (s) => /3 of 3/.test(document.querySelector(s + ' summary').textContent), card), '"Tick all" finishes a team');
   await cm.click('[data-act=entleft]'); ok(await cm.locator(card).count() === 0 && await cm.locator('#aur-ent [data-entt]').count() > 0, '"Only what\'s left" hides the finished team'); await cm.click('[data-act=entleft]');
   await cm.click('[data-act=entcopy]'); const clip = await cm.evaluate(() => navigator.clipboard.readText());
-  ok(clip.split('\n').filter(Boolean).length === nL + 1 && clip.includes(N1 + '\t') && /\t5000000\tBID\t3/.test(clip), 'the list copies out: team, player, salary in dollars, contract, years');
+  ok(clip.split('\n').filter(Boolean).length === nL + 1 && clip.startsWith('Player\tFantasy team\tSalary\tContract\tYears\n') && clip.includes('\t' + N1 + '\t') && /\t5000000\tBID\t3/.test(clip), 'the list copies out: player, team, salary in dollars, contract, years');
   const d0 = await cm.evaluate((p) => DP.AU.v.done.find((d) => d.pid === p && !d.ret).id, S[1][0]);
   await act(cm, { type: 'cm.fixsale', lot: d0, amt: 350 }); ok(await until(cm, (s) => /2 of 3/.test(document.querySelector(s + ' summary').textContent), card), 'a sale corrected afterwards comes back unticked');
   // ---- HQ on the new season's league: it checks itself

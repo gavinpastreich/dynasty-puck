@@ -3244,7 +3244,7 @@ their addresses are.
 
 `assets/js/print.js` listens for the browser's beforeprint and afterprint: it switches to the light look, puts one line on top (page, team, day printed, date
 of the data) and writes each dropdown's chosen value as text; the "On paper" block at the end of `assets/app.css` hides what only a screen
-needs. Something that shouldn't print gets the class `noprint`. `tools/test/print_check.js` prints seven pages and reads them back.
+needs. Something that shouldn't print gets the class `noprint`; a list folded on the screen that belongs on paper gets `<details data-prt>`. `tools/test/print_check.js` prints seven pages and reads them back.
 
 # 11. Alerts, offline copy, preview, going live and guides
 
