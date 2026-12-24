@@ -657,6 +657,8 @@ select { max-width: 100%; text-overflow: ellipsis; }
 /* text columns in tables that scroll sideways: wide enough that a row stays a few lines tall on a phone or a small
    laptop (wider than 1300 px the tables fit their cards without it, and the minimum would make them scroll) */
 @media (max-width: 1300px) { .t td.cw-s { min-width: 116px; } .t td.cw-n { min-width: 168px; } .t td.cw-m { min-width: 150px; } .t td.cw-l { min-width: 260px; } }
+.gr-say { display: inline-block; width: 11.5rem; white-space: normal; }   /* "not projected to graduate this season (41% chance)" in two lines */
+.rk-n { display: block; width: 9rem; white-space: normal; }   /* Prospect rankings on a phone: a long name takes two lines, so the value fits beside the owner */
 :root[data-text="xl"] .t td.cw-s { min-width: 9rem; } :root[data-text="xl"] .t td.cw-l { min-width: 14rem; }
 .mv { align-items: flex-start !important; }
 .mv .rk { min-width: 38px; color: var(--muted); font-variant-numeric: tabular-nums; font-size: var(--fs-md); padding-top: 1px; }

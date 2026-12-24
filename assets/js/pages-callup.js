@@ -21,7 +21,7 @@
       var g = E.graduation(p), up = p.fs === 'A' || p.fs === 'R', r = { p: p, g: g, up: up, inn: !!inn[p.id], use: use[p.id] || 0, of: use._n, next: null };
       if (!up && p.fs !== 'M') return;   // on IR: nothing to call up
       if (up && g.status === 'graduated') { stuck.push(p); return; }
-      if (up && (g.week === null || E.seasonOver())) return;   // free to go up and down all season
+      if (up && (g.week === null || E.seasonOver())) return;   // not projected to graduate, so nothing to decide
       if (!up && !r.inn && !r.use) return;   // no lineup of the weeks left has him
       r.good = !up ? E.upForGood(p, wi) : g.week <= wi;
       for (var w = wi + 1; w < E.REG_WEEKS && r.next === null; w++) { var b = E.baseline[t][w].lu; if (b.F.concat(b.D, b.G).some(function (x) { return x.p === p; })) r.next = w; }
@@ -51,7 +51,8 @@
       has = one ? (r.use ? 'has him' : 'doesn\'t have him') + ' in the one week left' : 'has him in ' + (r.use ? 'only ' + r.use : 'none') + ' of the ' + r.of + ' weeks left';
     // (now: he gets there in the week that is running, before the next lock. r.of is 0 in the playoffs: the next lineup decides)
     if (!r.up) {
-      var back = gw !== null ? (r.inn ? 'He can' : 'Called up, he could') + ' go back down until lineups lock on ' + by + ': he should graduate that week.' : 'He can go up and down all season.';
+      var back = gw !== null ? (r.inn ? 'He can' : 'Called up, he could') + ' go back down until lineups lock on ' + by + ': he should graduate that week.' : DP.gradCant(r.p, r.g) ? 'He can go up and down all season: he can\'t graduate in it.' :
+        (r.inn ? 'He can' : 'Called up, he could') + ' go back down until he graduates, which isn\'t projected for this season (' + DP.gradOdds(r.g) + ' chance).';
       if (r.inn) return { k: 'up', l: 'Call him up', cls: 'good', why: r.good ? 'After that he can\'t go back down, so he keeps an Active or Bench spot for the rest of the season' + (r.of && !often ? ', and the best lineup ' + has + '.' : '.') : back };
       return { k: 'stay', l: often ? 'Not this week' : 'Keep him down', cls: '', why: (r.next !== null ? 'The best lineup first has him in ' + DP.weekName(r.next) + '. ' : 'He would help in ' + wk + ', but not enough. ') + (r.good ? 'A call-up is for good, so wait until you want him for the rest of the season.' : back) };
     }
@@ -72,7 +73,7 @@
     return '<p>' + (own ? h : h.replace('Your Active', 'Their Active')) + '</p>';
   }
   function row(L, r) {
-    var E = DP.E, d = [], elc = r.g.status === 'stays MNR' ? '$0 next season too' : 'ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') next summer, up or down';
+    var E = DP.E, d = [], elc = r.g.status === 'stays MNR' ? '$0 next season too' + (DP.gradCant(r.p, r.g) ? '' : ', unless he graduates') : 'ELC (' + U.m(E.RULES.elcSalary || 1.5) + ') next summer, up or down';
     // (two questions, two numbers, so each says which: what he adds to the best lineup, and what the whole change adds to the lineup
     // set in Fantrax, which is the one on the Dashboard and the Team Hub. The first +0.12, the second +0.19 looked like an error)
     var ch = L.chk && L.chk.start.some(function (x) { return x.p === r.p; }) ? L.chk.start.length : 0, a = U.sgn(r.wk, 2), b = ch ? U.sgn(DP.lineupGain(L.chk), 2) : a, set = 'vs the lineup set now';

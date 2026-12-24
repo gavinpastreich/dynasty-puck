@@ -1818,9 +1818,10 @@
       if (cum >= line - 1e-9) { res.week = wi; res.date = E.dateOfDay(games[i][0]); break; }
     }
     res.delayed = Object.keys(skipped).length;
-    // P(games still to come >= need): expected remaining GP ~ Normal(mean, sd = 30% + 4 games scaled to the season left)
+    // P(games still to come >= need): expected remaining GP ~ Normal(mean, sd = 30% + 4 games scaled to the season left); none for
+    // one who needs more games than his club has left (the curve goes past them: 24% for 53 games of the 47 there are)
     var sd = 0.3 * rem + 4 * Math.sqrt(games.length / E.GP_SEASON);
-    res.prob = sd > 0 ? 1 - E.Phi((need - 0.5 - rem) / sd) : 0;
+    res.prob = need <= games.length && sd > 0 ? 1 - E.Phi((need - 0.5 - rem) / sd) : 0;
     res.status = res.week !== null ? 'projected' : 'stays MNR';
     return res;
   };

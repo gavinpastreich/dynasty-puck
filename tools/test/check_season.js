@@ -2493,6 +2493,19 @@ if (!DP.liveRound()) {
     const T = [[wi - 1, 'A', /before lineups can change again, and can't go back/], [wi, 'A', /send him down by the next lock, DAY\./], [wi + 1, 'A', /send him down by the lock on DAY\./], [wi - 1, 'M', /before lineups can change again: a call-up is for good/], [wi, 'M', /a call-up at the next lock, DAY, is for good/], [wi + 1, 'M', /he can go back down until lineups lock on DAY, after that he is up for good/]];
     T.forEach(([w, fs, re]) => { const s = line(w, fs); ok(new RegExp(re.source.replace('DAY', day(w))).test(s) && (w >= wi || !/lock,? (on )?(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/.test(s)), `what needs me today, a graduating player: ${s}`); });
   }
+  // "won't graduate this season" stood next to 41%, and "he can go up and down all season" too. It is said for certain only of one whose club has too
+  // few games left, a trade counted; for the others the chance stands beside it, one and the same on every page. More games than are left is no chance
+  if (!E.seasonOver()) {
+    let sure = 0, maybe = 0; const left = (p) => (DP.nhl.sched[p.nt26] || []).filter((g) => g[0] >= E.dataDay()).length, plain = (h) => h.replace(/<[^>]+>/g, '');
+    E.teams.forEach((t) => { const L = M.list(t); (L ? L.rows : []).forEach((r) => {
+      const g = r.g; if (g.status !== 'stays MNR') return; const s = DP.gradSay(r.p, g), x = DP.gradText(g), pc = U.odds(g.prob, 0); r.wk = M.week(L, r); r.rest = M.rest(L, r); r.v = M.verdict(L, r); const row = plain(M.row(L, r));
+      if (g.need > left(r.p) + 4) { sure++; ok(/^can't graduate this season$/.test(s) && !/chance/.test(row), `${r.p.n}: ${g.need} games to go, ${left(r.p)} left (${s})`); }
+      else { maybe++; ok(s === `not projected to graduate this season (${pc} chance)` && !/up and down all season/.test(row) && (!/graduates, which/.test(row) || row.includes(`(${pc} chance)`)), `${r.p.n}: a chance of ${pc} is said (${s} | ${row})`); }
+      ok(x.endsWith(`not projected to graduate this season (${pc} chance)`), `${r.p.n}: the Dashboard's words (${x})`);
+    }); });
+    E.P.filter((p) => p.gm && p.ct === 'MNR' && p.r && p.nt26).forEach((p) => { const g = E.graduation(p); ok(!(g.need > left(p)) || g.prob === 0, `${p.n} needs ${g.need} games and has ${left(p)}: ${g.prob}`); });
+    ok(sure + maybe > 5, `graduation: ${sure} who can't, ${maybe} who aren't projected to`);
+  }
 }
 
 // ---- one of a thing is one: the counts in a card's heading, for a team with one veteran, one prospect, one trade, one player too many
