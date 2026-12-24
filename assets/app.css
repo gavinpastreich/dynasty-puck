@@ -1592,6 +1592,7 @@ table.fxcmp td { vertical-align: top; }
 .fxact li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line2); }
 .fxact-ic { width: 18px; text-align: center; }
 @media (max-width: 860px) { body:has(.fxtabbar) #tabbar { display: none; } }
+body:has(.fxtabbar) fieldset { min-width: 0; }
 .fxcard-st .stat .v { font-size: 1.05rem; line-height: 1.3; }
 .fxcstrip { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 4px; margin: 10px 0 4px; }
 .fxcstrip > div { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; border: 1px solid var(--line); border-radius: 8px; font-size: .78rem; }
