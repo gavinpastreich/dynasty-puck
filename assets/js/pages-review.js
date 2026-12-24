@@ -260,7 +260,7 @@
 
   // ------------------------------------------------------------ on the page
   function pathSvg(r) {
-    var W = DP.C.w(1040), H = W > 700 ? 210 : 170, L = 30, R = 14, T = 12, B = 24, n = r.list.length, px = function (i) { return L + i / Math.max(1, n - 1) * (W - L - R); }, py = function (p) { return T + (p - 1) / (r.of - 1) * (H - T - B); }, col = { W: 'var(--good)', L: 'var(--bad)', T: 'var(--faint)' };
+    var W = Math.min(1040, DP.C.full()), H = W > 700 ? 210 : 170, L = 30, R = 14, T = 12, B = 24, n = r.list.length, px = function (i) { return L + i / Math.max(1, n - 1) * (W - L - R); }, py = function (p) { return T + (p - 1) / (r.of - 1) * (H - T - B); }, col = { W: 'var(--good)', L: 'var(--bad)', T: 'var(--faint)' };
     var every = Math.max(1, Math.ceil(n * 30 / (W - L - R))), s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(r.title + ': ' + r.list.map(function (x) { return U.ord(x.p); }).join(', ')) + '">';
     [1, r.line, r.of].forEach(function (p) { s += '<line class="gridl" x1="' + L + '" x2="' + (W - R) + '" y1="' + py(p) + '" y2="' + py(p) + '"' + (p === r.line ? ' stroke-dasharray="5 4"' : '') + '/><text class="axis" x="' + (L - 6) + '" y="' + (py(p) + 4) + '" text-anchor="end">' + U.ord(p) + '</text>'; });
     s += '<path d="' + r.list.map(function (x, i) { return (i ? 'L' : 'M') + px(i).toFixed(1) + ',' + py(x.p).toFixed(1); }).join('') + '" fill="none" stroke="var(--ink2)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
@@ -277,7 +277,7 @@
       if (r.kind === 'lead') h += '<div class="yr-lead">' + U.teamBadge(r.t, 'lg') + '<div><div class="lab">' + esc(r.top) + '</div><div class="yr-big">' + linked(r.text) + '</div><p>' + linked(r.sub) + '</p></div></div>';
       else if (r.kind === 'nums') h += '<div class="stats">' + r.list.map(function (x) { return DP.statTile(x[1], esc(typeof x[0] === 'number' ? U.fmt(x[0]) : x[0])); }).join('') + '</div>';
       else if (r.kind === 'path') h += pathSvg(r);
-      else if (r.kind === 'bars') { var mb = Math.max.apply(null, r.list.map(function (x) { return Math.abs(x.v); })) * 1.3; h += DP.C.hbars(r.list.map(function (x) { return { label: tn(x.t), value: x.v, hl: x.t === me }; }), { divergent: true, title: r.title, fmt: function (v) { return U.sgn(v, 1); }, tickFmt: function (v) { return U.sgn(v, 0); }, labelW: 150, min: -mb, max: mb }); }
+      else if (r.kind === 'bars') { var mb = Math.max.apply(null, r.list.map(function (x) { return Math.abs(x.v); })) * 1.3; h += DP.C.hbars(r.list.map(function (x) { return { label: tn(x.t), value: x.v, hl: x.t === me }; }), { divergent: true, title: r.title, fmt: function (v) { return U.sgn(v, 1); }, tickFmt: function (v) { return U.sgn(v, 0); }, width: Math.min(560, matchMedia('(min-width: 1000px)').matches ? DP.C.half() : DP.C.full()), labelW: 150, min: -mb, max: mb }); }
       else if (r.kind === 'head') h += '<h3>' + esc(r.text) + '</h3>';
       else if (r.kind === 'text') h += '<p>' + linked(r.text) + '</p>';
       else if (r.kind === 'item') h += '<li' + mine(r) + '>' + (r.t ? U.teamBadge(r.t) : '') + '<div><div class="lab">' + esc(r.top) + '</div><b>' + linked(r.text) + '</b><div class="small muted">' + linked(r.sub) + '</div></div></li>';
