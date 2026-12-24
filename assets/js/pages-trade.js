@@ -412,13 +412,13 @@
     var h = '\u0001SHORT\u0001', USE = {}, NOTE = { li: [] };
     // fairness
     if (teams.length === 2) {
-      var a = teams[0], b = teams[1], ia = (val[a] || {}).in || 0, ib = (val[b] || {}).in || 0, tot = ia + ib || 1, bal = (ia - ib) / tot;
+      var a = teams[0], b = teams[1], ia = (val[a] || {}).in || 0, ib = (val[b] || {}).in || 0, bal = lean(ia, ib);
       var verdict = Math.abs(bal) < 0.1 ? 'Fair' : Math.abs(bal) < 0.3 ? 'Leans ' + U.teamName(bal > 0 ? a : b) : 'Lopsided toward ' + U.teamName(bal > 0 ? a : b);
       h += '<div class="card"><h2>Trade value <span class="badge ' + (Math.abs(bal) < 0.1 ? 'good' : Math.abs(bal) < 0.3 ? 'warn' : 'bad') + '">' + esc(verdict) + '</span></h2><div class="hint">The needle leans to the team that gets more, priced by ' + esc((L.name || 'custom').replace(/^(What|The)/, function (x) { return x.toLowerCase(); }).replace(/^Custom$/, 'your own settings')) + '.</div>' +
         '<div class="fair-t small"><span>' + esc(U.teamName(b)) + '</span><span>' + esc(U.teamName(a)) + '</span></div><div class="fair" role="meter" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="' + bal.toFixed(2) + '" aria-valuetext="' + esc(verdict) + '" aria-label="Trade balance"><div class="needle" style="left:' + (50 + U.clamp(bal, -1, 1) * 50).toFixed(1) + '%"></div></div>' +
         '<p class="u-mts small muted">By the site\'s model: ' + balTxt(valM, a, b) + '. By what our own trades paid: ' + balTxt(valL, a, b) + '.</p>' + balancer(teams, moves, L, ia, ib) + '\u0001CO\u0001</div></div>';   // (the .grid opened by the card before it, "In short")
     }
-    h += contextCard(teams, moves, L, teams.length === 2 ? (function () { var ia = (val[teams[0]] || {}).in || 0, ib = (val[teams[1]] || {}).in || 0; return (ia - ib) / (ia + ib || 1); })() : null, USE, NOTE);
+    h += contextCard(teams, moves, L, teams.length === 2 ? (function () { var ia = (val[teams[0]] || {}).in || 0, ib = (val[teams[1]] || {}).in || 0; return lean(ia, ib); })() : null, USE, NOTE);
     // the counteroffer stands with "Balance it": two answers to the same question (filled in after the page is drawn)
     h = h.replace('\u0001CO\u0001', teams.length === 2 && counterFor(teams, USE) ? '<div id="tr-co"><p class="small muted">Searching for a counteroffer…</p></div>' : '');
     // per-team impact table (this season's columns only while the deal could still help it)
@@ -546,14 +546,14 @@
   // does, two of them; when no two do either, the closest there is and what is still missing (testers: "could add one of 16.9, 16.4, 15.6
   // to cover the 27.4 gap": anything from half the gap up used to be on the list)
   function balancer(teams, moves, L, ia, ib) {
-    var E = DP.E, gap = Math.abs(ia - ib), tot = ia + ib;
-    if (!tot || gap / tot < 0.1) return '';
+    var E = DP.E, gap = Math.abs(ia - ib), low = Math.min(ia, ib), top = Math.max(ia, ib);
+    if (Math.abs(lean(ia, ib)) < 0.1) return '';
     var giver = ia > ib ? teams[0] : teams[1], getter = giver === teams[0] ? teams[1] : teams[0], you = giver === DP.state.team, who = you ? 'You' : esc(U.teamName(giver));
     var used = {}, nOff = 0, nNew = []; moves.forEach(function (m) { used[key(m)] = 1; });
     var one = E.rosters[giver].map(function (p) { return { k: 'p:' + p.id, p: p, v: E.dvWith(p, L), lab: p.n }; })
       .concat(E.picksOf(giver).map(function (pk) { return { k: 'k:' + E.pickKey(pk), pk: pk, v: E.pickValue(pk, L), lab: E.pickLabel(pk) + ' pick' }; }))
       .filter(function (c) { if (used[c.k] || c.v <= 0.3 || newly(c.p || c.pk, getter, nNew)) return false; if (!c.p || !DP.notes || !DP.notes.off(c.p)) return true; nOff++; return false; }).map(function (c) { return { l: [c], v: c.v }; });
-    var fair = function (c) { return Math.abs(gap - c.v) / (tot + c.v) < 0.1; }, near = function (x, y) { return Math.abs(x.v - gap) - Math.abs(y.v - gap); }, two = [];
+    var fair = function (c) { return Math.abs(lean(low + c.v, top)) < 0.1; }, near = function (x, y) { return Math.abs(x.v - gap) - Math.abs(y.v - gap); }, two = [];
     var ok = one.filter(fair).sort(near).slice(0, 5), best;
     if (!ok.length) {
       one.forEach(function (x, i) { for (var j = i + 1; j < one.length; j++) two.push({ l: x.v < one[j].v ? [one[j].l[0], x.l[0]] : [x.l[0], one[j].l[0]], v: x.v + one[j].v }); });
@@ -579,9 +579,13 @@
     return '<p class="small"><b>Balance it:</b> nothing ' + (you ? 'you have' : who + ' has') + ' closes the gap of ' + g + ', alone or in twos.' + (best ? ' The closest is ' + a(best) + ', ' + U.fmt(Math.abs(left), 1) + (left > 0 ? ' short' : ' too much') + '.' : '') + (capTxt ? ' Or ' + capTxt + '.' : '') + off + '</p>';
   }
   DP._balancer = balancer;   // for tools/test/tradepages_check.js
+  // which way a deal leans, from -1 (all of it to the second team) to 1. Over the two sides' size, not their sum: a contract nobody wants has a
+  // value below zero, and two of those traded for each other pointed at the wrong team (and one for a good player read "+203%")
+  function lean(ia, ib) { return (ia - ib) / (Math.abs(ia) + Math.abs(ib) || 1); }
+  DP._lean = lean;   // tools/test/check_trade.js
   function balTxt(v, a, b) {
-    var ia = (v[a] || {}).in || 0, ib = (v[b] || {}).in || 0, tot = ia + ib || 1, bal = (ia - ib) / tot;
-    return Math.abs(bal) < 0.1 ? 'fair' : esc(U.teamName(bal > 0 ? a : b)) + ' +' + Math.round(Math.abs(bal) * 100) + '%';
+    var bal = lean((v[a] || {}).in || 0, (v[b] || {}).in || 0), t = esc(U.teamName(bal > 0 ? a : b));
+    return Math.abs(bal) < 0.1 ? 'fair' : Math.abs(bal) > 0.99 ? 'everything to ' + t : t + ' +' + Math.round(Math.abs(bal) * 100) + '%';
   }
 
   function leaguePanel(box) {   // (the fit itself: the lens a deal is priced with leaves this season out once trades are closed, and it read "weighted ×0")
