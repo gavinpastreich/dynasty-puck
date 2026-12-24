@@ -715,7 +715,7 @@
     if (v.paused && !pv.paused && !v.paused.away) msgs.push('Auction paused' + (pauseWhy(v) ? ': ' + pauseWhy(v) : ''));
     if (!v.paused && pv.paused && !pv.paused.away && v.status === 'live') msgs.push('The auction is running again');   // (ended during a pause: that is said below)
     if (v.status === 'live' && pv.status === 'setup') msgs.push('The auction is open');
-    if (v.status === 'done' && pv.status === 'live') msgs.push('The auction is over: every sale is on Results');
+    if (v.status === 'done' && pv.status === 'live') msgs.unshift('The auction is over: every sale is on Results');   // (first: a message shows two, and the last sale and the commissioner's closing words can come with it)
     if (v.status === 'live' && pv.status === 'done') msgs.push('The commissioner reopened the auction');
     sayBids(pv, v);
     var all = msgs.concat(maxNews(pv, v, did));
