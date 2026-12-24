@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-24T11:51+00:00",
+"fetched": "2026-12-24T12:30+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -5489,6 +5489,16 @@
 "w": 1
 }
 ],
+"n8485410": [
+{
+"d": "2026-12-24",
+"k": [],
+"s": "Last Word on Hockey",
+"t": "2027 World Junior Championships: Players to Watch Pool B",
+"u": "https://lastwordonsports.com/hockey/2026/12/24/2027-world-junior-pool-b/",
+"w": 1
+}
+],
 "n8485412": [
 {
 "d": "2026-11-26",
@@ -7287,7 +7297,7 @@
 {
 "n": 9,
 "name": "Last Word on Hockey",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
