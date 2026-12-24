@@ -1836,15 +1836,23 @@
         pay: d.pay, term: d.term, first: S.settings.firstSeason, last: A.thru(S, d.term), soldAt: d.soldAt, nomBy: d.nomBy ? nameOf(S, d.nomBy) : 'commissioner', bids: d.n || 0, cm: !!d.cm };
     });
   };
+  // the first of a list by f: all of them when they are level. Names in a row: "A, B and C", from five on "A, B, C and 2 more".
+  // The three highest bids as text, and how many more went for as much as the third
+  A.best = function (L, f) { var m = -Infinity, o = []; L.forEach(function (x) { var y = f(x); if (y > m + 1e-9) { m = y; o = [x]; } else if (y > m - 1e-9) o.push(x); }); return o; };
+  A.row = function (N) { if (N.length > 4) N = N.slice(0, 3).concat(N.length - 3 + ' more'); return N.length < 2 ? N.join('') : N.slice(0, -1).join(', ') + ' and ' + N[N.length - 1]; };
+  A.highest = function (R) {
+    var L = R.slice().sort(function (a, b) { return b.bid - a.bid || a.i - b.i; }), k = L.length > 3 ? L.filter(function (r, i) { return i > 2 && r.bid === L[2].bid; }).length : 0;
+    return L.slice(0, 3).map(function (r) { return r.n + ' ' + A.fmtM(r.bid) + ' (' + r.team + ')'; }).join(', ') + (k ? ' and ' + k + ' more at ' + A.fmtM(L[2].bid) : '');
+  };
   // the auction in a few lines, for the room's chat when it ends (the whole story is on Results, How it went)
   A.wrap = function (S) {
-    var R = A.results(S), by = {}, top, spent; if (!R.length) return '';
+    var R = A.results(S), by = {}, spent; if (!R.length) return '';
     R.forEach(function (r) { var o = by[r.t] = by[r.t] || { n: 0, a: 0, name: r.team }; o.n++; o.a += r.pay; });
-    top = R.slice().sort(function (a, b) { return b.bid - a.bid || a.i - b.i; }); spent = Object.keys(by).map(function (t) { return by[t]; }).sort(function (a, b) { return b.a - a.a || b.n - a.n; })[0];
-    var long = R.slice().sort(function (a, b) { return b.bids - a.bids || a.i - b.i; })[0], sum = R.reduce(function (s, r) { return s + r.pay; }, 0);
+    spent = A.best(Object.keys(by).map(function (t) { return by[t]; }), function (o) { return o.a; });
+    var long = A.best(R, function (r) { return r.bids; }), sum = R.reduce(function (s, r) { return s + r.pay; }, 0);
     return 'That\'s the auction: ' + R.length + (R.length === 1 ? ' player' : ' players') + ' sold for ' + A.fmtM(sum) + ' a year. ' + (R.length > 1 ? 'Highest bids: ' : 'The bid: ') +
-      top.slice(0, 3).map(function (r) { return r.n + ' ' + A.fmtM(r.bid) + ' (' + r.team + ')'; }).join(', ') + '.' + (R.length > 3 && long.bids > 2 ? ' Most bids: ' + long.n + ', ' + long.bids + '.' : '') +
-      (Object.keys(by).length > 1 ? ' Spent the most: ' + spent.name + ', ' + A.fmtM(spent.a) + ' on ' + spent.n + (spent.n === 1 ? ' player' : ' players') + '.' : '') + ' The whole story is on Results, under How it went.';
+      A.highest(R) + '.' + (R.length > 3 && long[0].bids > 2 ? ' Most bids: ' + A.row(long.map(function (r) { return r.n; })) + ', ' + long[0].bids + (long.length > 1 ? ' each' : '') + '.' : '') +
+      (Object.keys(by).length > 1 ? ' Spent the most: ' + A.row(spent.map(function (o) { return o.name; })) + ', ' + A.fmtM(spent[0].a) + (spent.length > 1 ? ' each' : ' on ' + spent[0].n + (spent[0].n === 1 ? ' player' : ' players')) + '.' : '') + ' The whole story is on Results, under How it went.';
   };
   // ------------------------------------------------------------------ the record the site keeps
   // One finished auction as a file for raw/auctions/ (the build puts it on the site): every sale, every bid and what the

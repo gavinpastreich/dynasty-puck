@@ -17,6 +17,8 @@
   function plural(n, w) { return U.fmt(n) + ' ' + w + (n === 1 ? '' : 's'); }
   function sum(L, f) { return L.reduce(function (s, x) { return s + f(x); }, 0); }
   function most(L, f) { var b = null, v = -Infinity; L.forEach(function (x) { var y = f(x); if (y > v) { v = y; b = x; } }); return b; }
+  // the others that are level with the one a line names ("" when it stands alone)
+  function level(L, f, b, name) { var o = A.best(L, f).filter(function (x) { return x !== b; }).map(name); return o.length ? '. Level with ' + A.row(o) : ''; }
   function mon(a) { return (a < 0 ? '-' : '') + fm(Math.abs(a)); }
   function yrs(n) { return n + ' year' + (n === 1 ? '' : 's'); }
 
@@ -68,9 +70,9 @@
     });
     F.up = S.lots.map(function (l) { return { pid: l.pid, t: l.by, lot: l.id, b: by[l.id] || [], nom: l.nomBy }; });
     F.lots = F.sales.concat(F.up).filter(function (x) { return x.b.length; });
-    F.lots.forEach(function (x) {   // who was in on him: bids and highest bid by team; second = the best of the others
-      x.in = {}; x.b.forEach(function (e) { var o = x.in[e.t] = x.in[e.t] || { t: e.t, n: 0, top: 0 }; o.n++; o.top = Math.max(o.top, e.a); });
-      x.second = F.up.indexOf(x) >= 0 ? null : most(Object.keys(x.in).filter(function (t) { return t !== x.t; }).map(function (t) { return x.in[t]; }), function (o) { return o.top; });
+    F.lots.forEach(function (x) {   // who was in on him: bids and highest bid by team; second = the best of the others (two at the same price: the one that led at it, whose bid is the later line)
+      x.in = {}; x.b.forEach(function (e, i) { var o = x.in[e.t] = x.in[e.t] || { t: e.t, n: 0, top: 0, i: 0 }; o.n++; if (e.a >= o.top) { o.top = e.a; o.i = i; } });
+      x.second = F.up.indexOf(x) >= 0 ? null : most(Object.keys(x.in).filter(function (t) { return t !== x.t; }).map(function (t) { return x.in[t]; }), function (o) { return o.top + o.i / 1e5; });
     });
     F.bids = [].concat.apply([], F.lots.map(function (x) { return x.b; })).sort(function (a, b) { return a.s - b.s; });
     F.teams = S.teams.map(function (x) {
@@ -85,7 +87,7 @@
     // bids in the last moments of a clock: ten seconds, or ten minutes when clocks run for hours
     var W = set.openSecs <= 3600 ? 10 : 600, C = F.sales.filter(function (r) { return r.clk; });
     C.forEach(function (r) { r.late = r.clk.filter(function (ms) { return ms <= W * 1000; }).length; });
-    F.late = { secs: W, n: sum(C, function (r) { return r.late; }), lots: C.length, of: F.sales.filter(function (r) { return r.b.length; }).length, top: most(C, function (r) { return r.late; }) };
+    F.late = { secs: W, all: C, n: sum(C, function (r) { return r.late; }), lots: C.length, of: F.sales.filter(function (r) { return r.b.length; }).length, top: most(C, function (r) { return r.late; }) };
     F.busy = busy(F, ran);
     return F;
   }
@@ -120,19 +122,19 @@
   function sub(F) { return F.set.name + ' · ' + state(F); }
   var CARD = {
     sum: function (F) {
-      var R = F.sales, n = R.length, pay = sum(R, function (r) { return r.pay; }), big = most(R, function (r) { return r.bid; }), long = most(R.filter(function (r) { return r.up; }), function (r) { return r.up; }), L = F.late;
+      var R = F.sales, n = R.length, pay = sum(R, function (r) { return r.pay; }), big = most(R, function (r) { return r.bid; }), long = most(R.filter(function (r) { return r.up; }), function (r) { return r.up; }), L = F.late, by = function (r) { return r.n + ' (' + tn(F, r.t) + ')'; };
       var buy = F.teams.filter(function (x) { return x.won.length; }).length, o = [{ kind: 'nums', list: [[n, 'Players sold'], [fm(pay), 'In salary handed out'], [F.bids.length, F.up.length ? 'Bids, with ' + F.up.length + ' still up' : 'Bids'], [sum(R, function (r) { return r.term; }), 'Contract years'], [fm(Math.round(pay / n)), 'Average salary'], [buy + ' of ' + F.teams.length, 'Teams that bought somebody']] }];
-      o.push({ kind: 'item', t: big.t, top: 'Highest bid', text: [who(big), ', ' + fm(big.bid)], sub: tn(F, big.t) + ', ' + yrs(big.term) + (big.pay !== big.bid ? '; pays ' + fm(big.pay) + ' with the hometown discount' : '') });
+      o.push({ kind: 'item', t: big.t, top: 'Highest bid', text: [who(big), ', ' + fm(big.bid)], sub: tn(F, big.t) + ', ' + yrs(big.term) + (big.pay !== big.bid ? '; pays ' + fm(big.pay) + ' with the hometown discount' : '') + level(R, function (r) { return r.bid; }, big, by) });
       if (long && R.length > 2 && long.up > F.set.openSecs * 1000 + 1500) o.push({ kind: 'item', t: long.t, top: 'Longest on the clock', text: [who(long), ', ' + dur(long.up)], sub: 'From nomination to sale' + (A.sleepAt(F.set, 0) ? ', nights and pauses left out' : ', pauses left out') + '. ' + tn(F, long.t) + ' waited it out for ' + fm(long.bid) });
       if (F.busy) o.push({ kind: 'item', top: F.busy.step === 60 ? 'Busiest hour' : 'Busiest ten minutes', text: F.busy.text, sub: F.busy.n === F.bids.length ? 'All ' + U.fmt(F.busy.n) + ' bids' : plural(F.busy.n, 'bid') + ' of the ' + U.fmt(F.bids.length) });
-      if (L.n && L.lots >= L.of / 2) o.push({ kind: 'item', top: 'Down to the wire', text: L.n === 1 ? 'One bid came in with ' + lastly(L) + ' left' : 'Bids came in with ' + lastly(L) + ' left ' + U.fmt(L.n) + ' times', sub: L.n > 1 ? [String(L.top.late) + ' of them on ', who(L.top)].concat(L.lots < L.of ? ['. Counted for ' + L.lots + ' of ' + L.of + ' players; the other clocks were changed by hand'] : []) : [who(L.top)] });
+      if (L.n && L.lots >= L.of / 2) o.push({ kind: 'item', top: 'Down to the wire', text: L.n === 1 ? 'One bid came in with ' + lastly(L) + ' left' : 'Bids came in with ' + lastly(L) + ' left ' + U.fmt(L.n) + ' times', sub: L.n > 1 ? (L.top.late > 1 ? [(L.top.late === L.n ? 'All' : String(L.top.late)) + ' of them on ', who(L.top), level(L.all, function (r) { return r.late; }, L.top, function (r) { return r.n; })] : ['Never twice on the same player']).concat(L.lots < L.of ? ['. Counted for ' + L.lots + ' of ' + L.of + ' players; the other clocks were changed by hand'] : []) : [who(L.top)] });
       if (F.trades.length) o.push({ kind: 'item', top: 'Traded while it ran', text: plural(F.trades.length, 'trade') + ' between teams', sub: (F.moved.length ? F.moved.join(', ') + (F.moved.length === 1 ? ' has' : ' have') + ' a new team. ' : '') + 'The cards go by who won each player' });
       if (F.kept.length) o.push({ kind: 'item', top: 'Before it opened', text: plural(F.kept.length, 'player') + ' kept for ' + fm(sum(F.kept, function (c) { return c.a; })), sub: 'Entry-level and RFA deals, by the teams that had them' });
       return { id: 'sum', title: 'The auction in numbers', sub: sub(F), rows: o };
     },
     fight: function (F) {
       var L = F.sales.filter(function (r) { return r.b.length >= 4 && r.second; }).sort(function (a, b) { return b.b.length - a.b.length || b.bid - a.bid; }), x = L[0]; if (!x) return null;
-      var ts = Object.keys(x.in).length, B = x.b, keep = 9, cut = B.length > keep + 2, o = [{ kind: 'lead', t: x.t, top: meta(x), text: [who(x)], sub: plural(B.length, 'bid') + ' from ' + ts + ' teams before ' + tn(F, x.t) + ' had the last word at ' + fm(x.fixed ? B[B.length - 1].a : x.bid) + ', for ' + yrs(x.term) + '.' }];
+      var ts = Object.keys(x.in).length, B = x.b, keep = 9, cut = B.length > keep + 2, o = [{ kind: 'lead', t: x.t, top: meta(x), text: [who(x)], sub: plural(B.length, 'bid') + ' from ' + ts + ' teams, and ' + tn(F, x.t) + ' had the last word at ' + fm(x.fixed ? B[B.length - 1].a : x.bid) + ', for ' + yrs(x.term) + '.' }];
       o.push({ kind: 'head', text: 'The bidding' });
       B.forEach(function (e, i) {
         if (cut && i && i < B.length - keep) { if (i === 1) o.push({ kind: 'text', flat: 1, muted: 1, text: '… ' + plural(B.length - keep - 1, 'more bid') + ' …' }); return; }
@@ -157,19 +159,19 @@
       var R = F.sales, min = F.set.minBid, o = [], tot = sum(R, function (r) { return r.pay; }); if (R.length < 3) return null;
       POS.forEach(function (k) {
         var L = R.filter(function (r) { return r.pos1 === k; }), p = sum(L, function (r) { return r.pay; }), b = most(L, function (r) { return r.pay; });
-        o.push({ kind: 'item', top: PNAME[k], text: L.length ? fm(p) + ' for ' + plural(L.length, 'player') : 'Nobody sold', sub: b ? [Math.round(p / tot * 100) + '% of the money. Most: ', who(b), ', ' + fm(b.pay) + ' to ' + tn(F, b.t)] : '' });
+        o.push({ kind: 'item', top: PNAME[k], text: L.length ? fm(p) + ' for ' + plural(L.length, 'player') : 'Nobody sold', sub: b ? [Math.round(p / tot * 100) + '% of the money. Most: ', who(b), ', ' + fm(b.pay) + ' to ' + tn(F, b.t) + level(L, function (r) { return r.pay; }, b, function (r) { return r.n + ' (' + tn(F, r.t) + ')'; })] : '' });
       });
       o.push({ kind: 'nums', per: 3, list: [[R.filter(function (r) { return r.bid === min; }).length, 'Went for the ' + fm(min) + ' minimum'], [R.filter(function (r) { return r.bid >= 500; }).length, 'Went for $5M or more'], [fm(median(R.map(function (r) { return r.bid; }))), 'The middle price']] });
       return { id: 'pos', title: 'Where the money went', sub: sub(F), rows: o };
     },
     bid: function (F) {
       if (F.bids.length < 10) return null;
-      var T = F.teams, o = [], b = most(T, function (x) { return x.bids + x.on.length / 1e3; }), s = most(T, function (x) { return x.second.length; }), nm = most(T, function (x) { return x.nom.length; }), q = T.filter(function (x) { return x.won.length >= 2 && x.won.every(function (r) { return r.b.length; }); });
+      var T = F.teams, o = [], nam = function (x) { return x.name; }, b = most(T, function (x) { return x.bids + x.on.length / 1e3; }), s = most(T, function (x) { return x.second.length; }), nm = most(T, function (x) { return x.nom.length; }), q = T.filter(function (x) { return x.won.length >= 2 && x.won.every(function (r) { return r.b.length; }); });
       var ef = q.length ? most(q, function (x) { return -x.bids / x.won.length + x.won.length / 1e4; }) : null;
-      o.push({ kind: 'item', t: b.t, top: 'Most bids', text: b.name + ', ' + b.bids, sub: 'On ' + plural(b.on.length, 'player') + '. Won ' + b.won.length });
-      if (s.second.length > 1) o.push({ kind: 'item', t: s.t, top: 'Second place most often', text: s.name + ', ' + s.second.length + ' times', sub: ['Somebody has to set the price: '].concat(list(s.second.slice().sort(function (a, c) { return c.bid - a.bid; }))) });
-      if (ef) o.push({ kind: 'item', t: ef.t, top: 'Least fuss', text: ef.name + ', ' + plural(ef.won.length, 'player') + ' with ' + plural(ef.bids, 'bid'), sub: 'The fewest bids for each player won, of the teams with two or more' });
-      if (nm.nom.length > 1) o.push({ kind: 'item', t: nm.t, top: 'Put up the most players', text: nm.name + ', ' + nm.nom.length, sub: (function (n) { return n ? 'Won ' + n + ' of them' : 'Other teams took it from there'; })(nm.nom.filter(function (l) { return l.i && l.t === nm.t; }).length) });
+      o.push({ kind: 'item', t: b.t, top: 'Most bids', text: b.name + ', ' + b.bids, sub: 'On ' + plural(b.on.length, 'player') + '. Won ' + b.won.length + level(T, function (x) { return x.bids; }, b, nam) });
+      if (s.second.length > 1) o.push({ kind: 'item', t: s.t, top: 'Second place most often', text: s.name + ', ' + s.second.length + ' times', sub: ['Somebody has to set the price: '].concat(list(s.second.slice().sort(function (a, c) { return c.bid - a.bid; })), level(T, function (x) { return x.second.length; }, s, nam)) });
+      if (ef) o.push({ kind: 'item', t: ef.t, top: 'Least fuss', text: ef.name + ', ' + plural(ef.won.length, 'player') + ' with ' + plural(ef.bids, 'bid'), sub: 'The fewest bids for each player won, of the teams with two or more' + level(q, function (x) { return -x.bids / x.won.length; }, ef, nam) });
+      if (nm.nom.length > 1) o.push({ kind: 'item', t: nm.t, top: 'Put up the most players', text: nm.name + ', ' + nm.nom.length, sub: (function (n) { return n ? 'Won ' + n + ' of them' : 'Other teams took it from there'; })(nm.nom.filter(function (l) { return l.i && l.t === nm.t; }).length) + level(T, function (x) { return x.nom.length; }, nm, nam) });
       return { id: 'bid', title: 'Who did the bidding', sub: sub(F), rows: o, note: 'Every bid in the public history counts, the ones a team\'s max bid made for it too. Bids undone by the commissioner don\'t, nor do bids on players taken down or given back. Second place is the highest bid by another team.' };
     },
     home: function (F) {
@@ -206,8 +208,8 @@
   }
   // the evening in a few lines, for a chat that doesn't want seven pictures
   function brief(F) {
-    var R = F.sales, big = R.slice().sort(function (a, b) { return b.bid - a.bid; }).slice(0, 3), f = CARD.fight(F), e = CARD.est(F), o = [sub(F), plural(R.length, 'player') + ' sold for ' + fm(sum(R, function (r) { return r.pay; })) + ', ' + plural(F.bids.length, 'bid')];
-    o.push('Highest bids: ' + big.map(function (r) { return r.n + ' ' + fm(r.bid) + ' (' + tn(F, r.t) + ')'; }).join(', '));
+    var R = F.sales, f = CARD.fight(F), e = CARD.est(F), o = [sub(F), plural(R.length, 'player') + ' sold for ' + fm(sum(R, function (r) { return r.pay; })) + ', ' + plural(F.bids.length, 'bid')];
+    o.push('Highest bids: ' + A.highest(R));
     if (f) o.push('Biggest fight: ' + plain(f.rows[0].text) + ', ' + plain(f.rows[0].sub).replace(/\.$/, ''));
     ['Slipped through', 'Wanted more than HQ thought'].forEach(function (w) { var i = e ? e.rows.map(function (r) { return r.text; }).indexOf(w) : -1, r = i >= 0 && e.rows[i + 1]; if (r) o.push(w + ': ' + plain(r.text) + ' to ' + plain(r.sub) + ' HQ\'s estimate'); });
     var hm = R.filter(function (r) { return r.htd; }); if (hm.length) o.push('Hometown discounts: ' + hm.length + ', ' + fm(sum(hm, function (r) { return r.bid - r.pay; })) + ' off');
