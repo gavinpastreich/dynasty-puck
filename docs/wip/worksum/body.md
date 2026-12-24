@@ -28,6 +28,7 @@ what I kept, joined or dropped, and how to get a page back. The switch and the w
 
 - **[Try a lineup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup?view=try):** move players in and out, free agents too, and watch your chance to win change.
 - **The search box:** ask it "cap space Gators" or "when do lineups lock", or type a trade: "Makar for Quinn Hughes".
+- **The league's numbers in your own Google Sheet:** [one formula to copy](https://gavinpastreich.github.io/dynasty-puck/staging/#/data?at=sheets) for rosters and contracts, cap space, scores or stats. The sheet then keeps itself current. It starts working the day the new version is live.
 - **[A trade in short](https://gavinpastreich.github.io/dynasty-puck/staging/#/trade):** one line per team saying whether the deal helps and why. Keep a deal you're still talking about.
 
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code. Stats, contracts, caps, standings and schedules were right; about 30
