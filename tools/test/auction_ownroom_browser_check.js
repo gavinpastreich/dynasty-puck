@@ -13,7 +13,7 @@ const until = async (pg, f, arg, ms) => { try { await pg.waitForFunction(f, arg,
 // every piece in every style it has, spread over a few layouts
 const CODES = {
   start: 'R316k062C308f066a0w626R250p050q022C256h044g0', needs: 'R268C310f046e044a132C255h045p0', sheet: 'R274C210f190a226C255c045g0', tv: 'C346R262b138q040j014a3', small: 'R320C250b050d045C334r133s033m035C260c040t0',
-  odd: 'R222r178C250j0w450R340n030x030a3w4', wide: 'C230b170a0w8', one: 'a0'
+  odd: 'R222r178C250j0w450R340n030x030a3w4', wide: 'C230b170a0w8', wall: 'C346R262b138q040j114a4', one: 'a0'
 };
 
 let M0 = null;
@@ -35,8 +35,11 @@ let M0 = null;
     // (the league board and the hours in columns scroll to the side on purpose)
     out.wide = S.filter((s) => !/[jra]/.test(s.dataset.p)).map((s) => [s.dataset.p, s.lastElementChild.scrollWidth - s.lastElementChild.clientWidth]).filter((x) => x[1] > 1);
     out.high = S.filter((s) => /[bfx]/.test(s.dataset.p)).map((s) => [s.dataset.p, s.lastElementChild.scrollHeight - s.lastElementChild.clientHeight]).filter((x) => x[1] > 1);
-    out.spill = [...document.querySelectorAll('.amy .adr-lot')].filter((k) => vis(k) && [...k.querySelectorAll('*')].some((e) => !e.closest('.aur-go') && R(e).width && (R(e).right > R(k).right + 0.5 || R(e).bottom > R(k).bottom + 0.5))).map((k) => k.textContent.slice(0, 40)).slice(0, 3);
+    out.spill = [...document.querySelectorAll('.amy .adr-lot')].filter((k) => vis(k) && R(k).height > 20 && [...k.querySelectorAll('*')].some((e) => !e.closest('.aur-go') && R(e).width && (R(e).right > R(k).right + 0.5 || R(e).bottom > R(k).bottom + 0.5))).map((k) => k.textContent.slice(0, 40)).slice(0, 3);
     out.small = [...new Set([...document.querySelectorAll('.amy *')].filter((e) => vis(e) && [...e.childNodes].some((t) => t.nodeType === 3 && t.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11.9 && !e.closest('.tbadge, .sr-only')).map((e) => e.className + ':' + e.textContent.trim().slice(0, 20)))].slice(0, 4);
+    const tv = document.querySelector('.amy-j.amy-s1 .amy-cols'); if (tv && (tv.scrollWidth > tv.clientWidth + 1 || tv.children.length !== DP.AU.v.teams.length)) out.wide.push(['every team on the TV board', tv.scrollWidth - tv.clientWidth]);
+    const cutTv = (box, its) => { const b = box && box.getBoundingClientRect(); return box ? [...its].filter((e) => { const r = e.getBoundingClientRect(); return r.top < b.bottom - 1 && r.left < r.width + e.parentElement.getBoundingClientRect().left && r.height > 3 && (r.bottom > b.bottom + 1 || e.scrollHeight > e.clientHeight + 1); }).map((e) => e.textContent.slice(0, 40)) : []; };
+    if (tv) [...tv.children].forEach((s) => cutTv(tv, s.children).forEach((x) => out.high.push(['TV board', x]))); const wall = document.querySelector('.amy-a.amy-s4 .adr-grid'); cutTv(wall, wall ? wall.children : []).forEach((x) => out.high.push(['TV cards', x])); if (wall && !wall.querySelector('.adr-lot')) out.empty.push('TV cards');
     out.two = Object.entries([...document.querySelectorAll('[id]')].reduce((o, e) => { o[e.id] = (o[e.id] || 0) + 1; return o; }, {})).filter((x) => x[1] > 1).map((x) => x[0]);
     return out;
   };
@@ -90,6 +93,13 @@ let M0 = null;
   // ---- the commissioner without a team, and a phone
   await room(C, '?layout=mine&l=' + CODES.small); ok(await C.evaluate(() => !!document.querySelector('.amy-t [data-cm]') && !document.querySelector('.amy [data-quick]')), 'the commissioner\'s piece has his buttons, and nobody without a team has a bid button'); await room(C, '?layout=mine&l=' + CODES.needs);
   const P = await B.page(br, B.teams[1], { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, '#/auction-room?layout=mine&l=' + CODES.start); ok(await P.evaluate(() => !document.querySelector('.amy') && !!document.querySelector('.aur-lot')), 'a phone has the phone\'s room');
+
+  // ---- from the builder, on a device that knows no auction: a practice one, in that layout; back to the builder and to the draft room
+  { const cx = await br.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' }), N = await cx.newPage(); N.setDefaultTimeout(20000); N.on('pageerror', (e) => B.errs.push('builder: ' + e.message)); await N.addInitScript(() => { if (!localStorage.getItem('dp_team')) localStorage.setItem('dp_team', JSON.stringify('ROO')); });
+    await N.goto(B.url + '/#/try-rooms?l=' + CODES.needs); await N.waitForSelector('#rb-use'); await N.waitForFunction(() => DP.AU && document.querySelectorAll('#rb-board .pz').length === 5); await sleep(300); await shot(N, 'builder-1366'); await N.click('#rb-use'); await N.waitForSelector('.amy-i'); await sleep(500); await shot(N, 'from-the-builder-1366');
+    ok(await N.evaluate(() => DP.AU.conn.mode === 'practice' && DP.AU.me().t === 'ROO' && document.querySelector('.adr').dataset.layout === 'mine' && [...document.querySelectorAll('.amy-i')].map((s) => s.dataset.p).sort().join('') === 'aefhp'), '"Use it in the auction room": a practice auction as my team, with the pieces I put together'); ok((await N.evaluate(measure)).page.every((x) => x <= 0), 'and nothing of the builder left around it');
+    await N.reload(); await N.waitForSelector('.amy-i'); ok(true, 'still so after a reload'); await N.click('.adr-menu summary'); await N.click('.adr-menu a[href="#/try-rooms"]'); await N.waitForSelector('#rb-use'); await N.waitForFunction(() => document.querySelectorAll('#rb-board .pz').length > 1); ok(true, '"Change my layout" goes back to building');
+    await N.click('#rb-empty'); await N.click('#rb-use'); ok(await N.evaluate(() => /try-rooms/.test(location.hash) && /Empty/.test(document.querySelector('#rb-say').textContent)), 'an empty room isn\'t used'); await cx.close(); }
 
   ok(!B.errs.length, 'no errors in any browser', B.errs); await br.close(); B.stop(); console.log((bad ? '❌ ' + bad + ' of ' : '✅ the room in a layout of your own: ') + n + ' checks' + (bad ? ' failed' : ' passed')); process.exit(bad ? 1 : 0);
 })().catch(async (e) => { console.log('✗ stopped: ' + e.stack + '\n' + (M0 ? await M0.evaluate(() => location.hash + ' | ' + ((document.querySelector('.adr') || { dataset: {} }).dataset.layout) + ' | ' + document.querySelector('#main').innerText.slice(0, 300)).catch((x) => x.message) : '')); process.exit(1); });
