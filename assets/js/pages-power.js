@@ -61,6 +61,18 @@
     return bits.join(' ');
   };
 
+  // the same for the group chat, a line or two each: the week's result and one thing about it (a big move in the odds, else who led the way)
+  DP.powerChat = function (n, P, prev, W, O) {
+    var E = DP.E, w = E.history().weeks.filter(function (x) { return x.n === n; })[0];
+    return P.rows.map(function (r) {
+      var t = r.t, d = prev && prev.by[t] ? prev.by[t].rank - r.rank : 0, g = w && w.games.filter(function (x) { return x.a === t || x.b === t; })[0], s = r.rank + '. ' + U.teamName(t) + (d ? ' (' + (d > 0 ? '▲' + d : '▼' + -d) + ')' : '');
+      if (g) { var me = g.a === t ? g.sa : g.sb; s += (me.W > me.L ? ' beat ' : me.W < me.L ? ' lost to ' : ' tied ') + U.teamName(g.a === t ? g.b : g.a) + ' ' + me.W + '-' + me.L + (me.T ? '-' + me.T : ''); }
+      if (O && O[t] && Math.abs(O[t].d) >= 0.05) return s + ', playoff odds ' + DP.poPct(O[t].a) + ' → ' + DP.poPct(O[t].b);
+      var pl = W && W.teams && W.teams[t] ? W.teams[t].pl || {} : {}, top = Object.keys(pl).map(function (id) { return { p: E.byId[id], l: pl[id] }; }).filter(function (x) { return x.p && !x.p.G; }).sort(function (a, b) { return 2 * b.l[1] + b.l[2] - 2 * a.l[1] - a.l[2]; })[0];
+      return s + (top && 2 * top.l[1] + top.l[2] >= 5 ? ', ' + top.p.n + ' ' + top.l[1] + ' G, ' + top.l[2] + ' A' : '');
+    });
+  };
+
   DP.pages.power = {
     title: 'Power Rankings',
     render: function (el, hsh) {
@@ -87,15 +99,15 @@
       if (DP.rankingsTable) DP.rankingsTable(U.qs('.pw-all', el), col);
       U.qs('#pw-w', el).addEventListener('change', function (e) { DP.go('power', null, { w: e.target.value }); });
       // the week's standouts need the week's player lines
-      var wk = E.weeks[n - 1], addD = function (d, k) { return new Date(Date.parse(d + 'T12:00:00Z') + k * 864e5).toISOString().slice(0, 10); };
+      var got = [], wk = E.weeks[n - 1], addD = function (d, k) { return new Date(Date.parse(d + 'T12:00:00Z') + k * 864e5).toISOString().slice(0, 10); };
       if (DP.loadWeek) DP.loadWeek(n, function (W) {
-        var fill = function (O) { U.qsa('[data-blurb]', el).forEach(function (b) { b.innerHTML = DP.powerBlurb(b.dataset.blurb, n, P, prev, W, O); }); };
+        var fill = function (O) { got = [W, O]; U.qsa('[data-blurb]', el).forEach(function (b) { b.innerHTML = DP.powerBlurb(b.dataset.blurb, n, P, prev, W, O); }); };
         fill(null);
         if (DP.loadValues && DP.oddsBetween) DP.loadValues(function () { if (U.qs('[data-blurb]', el)) fill(DP.oddsBetween(wk.start, addD(wk.end, 1), true)); });
       });
       var mvTxt = function (r) { var d = prev && prev.by[r.t] ? prev.by[r.t].rank - r.rank : 0; return !prev ? '' : d > 0 ? ' (▲' + d + ')' : d < 0 ? ' (▼' + (-d) + ')' : ' (–)'; };
       U.qs('#pw-copy', el).addEventListener('click', function () {
-        var txt = 'Dynasty Puck power rankings after week ' + n + '\n' + P.rows.map(function (r) { var b = U.qs('[data-blurb="' + r.t + '"]', el); return r.rank + '. ' + U.teamName(r.t) + mvTxt(r) + (b ? ': ' + b.textContent : ''); }).join('\n') + '\n' + location.href;
+        var txt = 'Dynasty Puck power rankings after week ' + n + '\n' + DP.powerChat(n, P, prev, got[0], got[1]).join('\n') + '\n' + location.href;
         U.copy(txt, 'Power rankings copied. Paste them in the league chat.');
       });
       U.qs('#pw-img', el).addEventListener('click', function () {
