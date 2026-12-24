@@ -5571,7 +5571,7 @@ are built, and each person picks one: at the bottom of any card ("Another look f
 - **`DP.tradeBtn(p, cls)` (ui.js)** is the one "Trade" button on a player, in the quick view, on his page and in the Prospects list: your own
   player opens the Trade Finder with what he could bring, anybody else's the Trade Machine with him in the deal. A deal with one player coming
   and nothing going back has a link to the Trade Finder's offers for him (`.tr-one`). The search box still takes "trade for" and "trade away".
-- **`fold-w`** on a card with `data-fold`: it starts shut on a computer too, not only on a phone. In the Trade Machine: "Impact by team" and
-  "How this league values things".
+- **`fold-w`** on a card with `data-fold`: it starts shut on a computer too, not only on a phone. In the Trade Machine: "How this
+  league values things". ("Impact by team" stays open: the owner isn't sure yet.)
 - **Trade away and Acquire** leave out the deals that are worse for both teams as the page rounds them (`worse()`), with "Show the rest" under
   the list. When every deal is like that they're all shown, with the warning that was there before.
