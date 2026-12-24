@@ -4758,6 +4758,10 @@ bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after
 | W: last week, my result | 1 → 1 | 0.9 → 0.8 | the shorter pages |
 | W: who is hurt on my team, and until when | 3 → 3 | 0 → 0; sideways twice → once | |
 
+- Counted a third time on December 24, with the joined pages (base1 at 4181e132 and the two changes named here). Fewer: the two free agents
+  **10 → 4 taps, 0.3 screens**: "Free Agents, For next week" has a link that puts the best two and the one who would go side by side (`#pk-cmp`), so nobody has to
+  collect them. Picked by hand from "For good" it is 11 now, one more than before, for the button. Who is hurt: no sideways swipe any more. A little further down: the best pickup 0.8 → 0.9,
+  what changed since the last visit 1.1 → 1.2 (longer lines on the Dashboard), who would trade for my veteran 0.7 → 0.8 (the Team Hub's roster). Everything else as in the table.
 - Counted in between, before the shorter pages: 0.5 for the score, 0.6 for the lineup, 0.2 for the two free agents, 0.5 for the opponent and 1.2 for
   what changed. The rest of those five is the shorter pages' doing; no card that starts closed on a phone costs one of these jobs a tap.
 - The two versions were not walked by the identical script: where a new way was made (the message after "+ Compare", the salary in the quick view,
