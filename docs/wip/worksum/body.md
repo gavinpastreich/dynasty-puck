@@ -23,10 +23,10 @@ World Juniors start at noon Central. To say yes: *"Follow docs/GO_LIVE.md. Yes, 
 - **World Juniors:** your prospects first, then everybody else's by team, the draft eligibles, and the drafted players nobody here has. Goes live with the rest on Saturday; rosters and schedule are on the live site already.
 - **The eight model changes** you said yes to are in the numbers there, worked out again every night. [Which, and who moves](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md).
 
-**3. With 42 players up at once,** a bid reaches the other screens in about an eighth of a second on one network, and in under a second on a slow line (measured with 15 browsers here, not over the internet). The time a bid adds was right to the
-second in all 11 clock settings I tried.
+**3. With 42 players up at once,** a bid reaches the other screens in about an eighth of a second on one network (0.37 at the slowest), and in under a second on a slow line. That was measured with 15 browsers here, not over the
+internet. The time a bid adds was right to the second in all 11 clock settings I tried.
 
-**4. Waiting for your word:** the five small trade page changes (number 14) are built and tested, but not on staging.
+**4. Waiting for your word:** the small trade page changes (number 14) are built and tested, but not on staging.
 
 **5. To send the commissioner:** [the auction PDF](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf), with your answers in it; three rule questions are left for the league. Hosting stays aside, as you said;
 [the options](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/2026-12-24-new-site-and-auction/7-auction-where-it-could-run.pdf) are there when you want them. No real person has used the room yet, so go through it yourself first.
@@ -54,7 +54,7 @@ second in all 11 clock settings I tried.
 |---|---|---|---|
 | 1 | **Decide when staging goes live.** | Only fixes from `main` flow into staging, never the other way round. The menu redesign and the auction room reach the live site only when you say so. The hidden fantasy app isn't part of that. | [docs/GO_LIVE.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md) |
 | 2 | **Pick a host for the auction room** (by about March 2027). | The room needs an always-on HTTPS server with a disk. Three setups are ready and tested. The recommended one is a small rented server (1 CPU, 1 GB) set up by one script in about 20 minutes. The league has to pick it, pay for it and point a web address at it. | [docs/AUCTION_ROOM.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_ROOM.md), "Hosting" |
-| 3 | **Confirm the auction's rule settings.** | Each has a default that works. A sheet lists 23 questions with a suggestion for each and how long the auction would take; answer only the ones you want changed. The commissioner's PDF asks the 20 that matter. | [docs/AUCTION_DECISIONS.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md) |
+| 3 | **Three rule questions for the league.** | You answered the others on December 24. Left: what keeping an auction-won RFA costs, what a team with a full roster may do, and whether a team may drop a player while the auction runs. The commissioner's PDF asks them first. | [docs/AUCTION_DECISIONS.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md) |
 | 4 | **Contract calls: in the room, or in a shared Google Sheet?** | Both work now. Teams can make their ELC and RFA calls in the room, or you paste the sheet's rows in and it fills them. You can also turn the page off when you set the auction up. | [Contract calls](https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-calls) in the auction room |
 | 5 | **Hold a test night with a few managers.** | The auction room was tested by scripts and up to 15 automated browsers, not yet by people. A test night costs nothing and needs two or three people; the computer plays the other teams. Try it alone once first. | [docs/AUCTION_TEST_NIGHT.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md) |
 
