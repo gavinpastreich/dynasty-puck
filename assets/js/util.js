@@ -92,6 +92,18 @@
     if (R) { v.opt.lu.F.concat(v.opt.lu.D, v.opt.lu.G).forEach(function (x) { keep[x.p.id] = 1; }); mv = DP.roomMoves(team, wi, keep); R.moves = mv.slice(0, R.over); R.alt = mv.slice(R.over, R.over + 3); }   // (your tags may have changed since)
     return v;
   };
+  // A lineup in Fantrax that no longer fits its spots: a trade puts the new players straight into it (2026-12-24: 14 forwards and 5
+  // defensemen active after one, 21 starters for 20 spots, and no page said so). null when it fits, else "14 forwards for 12 spots and
+  // 5 defensemen for 6". A player Fantrax lets start at both F and D (p.fd) counts where there is room. Empty spots alone are not this
+  DP.lineupShape = function (team) {
+    var L = DP.E.RULES.lineup, n = { F: 0, D: 0, G: 0 }, both = 0;
+    (DP.E.rosters[team] || []).forEach(function (p) { if (p.fs !== 'A') return; if (p.fd && !p.G) both++; else n[p.G ? 'G' : p.pos === 'D' ? 'D' : 'F']++; });
+    while (both--) n[L.D - n.D > 0 && L.D - n.D >= L.F - n.F ? 'D' : 'F']++;
+    if (n.F <= L.F && n.D <= L.D && n.G <= L.G) return null;
+    var w = { F: ['forward', 'forwards'], D: ['defenseman', 'defensemen'], G: ['goalie', 'goalies'] };
+    return ['F', 'D', 'G'].filter(function (k) { return n[k] !== L[k]; }).sort(function (a, b) { return (n[b] - L[b]) - (n[a] - L[a]); })
+      .map(function (k, i) { return (n[k] || 'no') + ' ' + w[k][n[k] === 1 ? 0 : 1] + ' for ' + L[k] + (i ? '' : ' spots'); }).join(' and ').replace(/ and (.* and )/, ', $1');
+  };
   // the best lineup of week wi: for the next lock the one the lineup check suggests, as the Team Hub lists it
   DP.bestWeek = function (t, wi) { var E = DP.E, chk = wi === E.lockWeek() ? DP.lineupChk(t, wi) : null; return chk ? chk.opt : E.baseline[t][wi] || E.baseline[t][0]; };   // (no check: no lineup set on Fantrax)
   // where a pick of the next draft is expected, as "1.02" (round 1, 2nd pick)

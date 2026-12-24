@@ -119,8 +119,9 @@ for fn in files:
 ok(games >= 400, f"stored games: {games}")
 # apply(): a player gets counted Cor only when every game of his in the range is counted
 if files:
-    day = files[-1][:-5]
-    rec = json.load(open(os.path.join(folder, files[-1]), encoding="utf-8"))
+    last = next(f for f in reversed(files) if len(json.load(open(os.path.join(folder, f), encoding="utf-8"))))     # (a day without games, a holiday break, has an empty file)
+    day = last[:-5]
+    rec = json.load(open(os.path.join(folder, last), encoding="utf-8"))
     pid = int(next(iter(next(iter(rec.values()))["pl"])))
     val = sum(g["pl"].get(str(pid), 0) for g in rec.values())
     sk = {pid: {"gp": 1}, 999999999: {"gp": 1}}
@@ -146,11 +147,11 @@ if files:
 # the night's last game is counted from play-by-play before the NHL's reports have it (2026-12-21, CAR at VGK: 36 players
 # had the game in their Cor and nowhere else until the morning): left out until the rest of the row has it
 if len(files) > 7:
-    lo, day = files[-8][:-5], files[-1][:-5]
+    lo, day = files[-8][:-5], last[:-5]
     late = dt.date.fromisoformat(day) + dt.timedelta(days=30)
     PC.ZEROS.clear()
     tot, cnt = PC.range_cor(lo, day, today=late)
-    rec = json.load(open(os.path.join(folder, files[-1]), encoding="utf-8"))
+    rec = json.load(open(os.path.join(folder, last), encoding="utf-8"))
     gid = sorted(rec)[-1]
     last = {int(p): v for p, v in rec[gid]["pl"].items()}
     sk = {p: {"gp": c - (p in last)} for p, c in cnt.items() if c > (p in last)}

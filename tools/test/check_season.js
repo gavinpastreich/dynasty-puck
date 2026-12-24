@@ -198,7 +198,9 @@ if (lw !== null) E.teams.forEach((t) => {
   ok(lu.F.length <= L.F && lu.D.length <= L.D && lu.G.length <= L.G, `${t}: tuned lineup fits 12F / 6D / 2G`);
   ok(X.P.length === E.NC && X.P.every((x) => x.w >= 0 && x.w <= 1 && x.w + x.t <= 1 + 1e-9), `${t}: category odds are probabilities`);
   ok(X.odds.win >= 0 && X.odds.win <= 1 && near(X.odds.win + X.odds.loss + X.odds.tie, 1, 1e-9), `${t}: week odds add up`);
-  ok(X.start.length === X.sit.length, `${t}: every start has a sit`);
+  // (a lineup a trade left too long, or with an empty spot, has more to sit, or fewer)
+  const nSet = E.rosters[t].filter((p) => p.fs === 'A').length, nLu = lu.F.length + lu.D.length + lu.G.length;
+  ok(!nSet || X.start.length - X.sit.length === nLu - nSet, `${t}: every start has a sit, and every player over the spots too (${X.start.length} in, ${X.sit.length} out, ${nSet} set)`);
   ok(!!DP.scoutMore(X) === !!DP.scoutOdds(X), `${t}: "The chance with other lineups" is there when there is another one to tell, and never opens to nothing`);
 });
 
@@ -1319,8 +1321,32 @@ E.teams.slice(0, 4).forEach((t) => {
   const wi = Math.max(0, E.nowWeek()), C = DP.calendarData(t, wi);
   ok(C.days.length === E.weeks[wi].days || C.days.length === E.dayIndex(E.weeks[wi].end) - E.dayIndex(E.weeks[wi].start) + 1, `calendar ${t}: every day of the week`);
   ok(C.rows.filter((r) => r.p.r && r.p.nt26).every((r) => r.n === (E.wg[r.p.nt26] ? E.wg[r.p.nt26][wi] : 0)), `calendar ${t}: games per player match the schedule`);
-  ok(C.rows.filter((r) => r.start).length === E.baseline[t][wi].lu.F.length + E.baseline[t][wi].lu.D.length + E.baseline[t][wi].lu.G.length, `calendar ${t}: the projected starters`);
+  if (!C.set) ok(C.rows.filter((r) => r.start).length === E.baseline[t][wi].lu.F.length + E.baseline[t][wi].lu.D.length + E.baseline[t][wi].lu.G.length, `calendar ${t}: the projected starters`);
 });
+// a locked week: the lineup that locked, not the next one in Fantrax (a player traded away in the middle of the week counts for his old team to its
+// end, one who came in that way doesn't yet); a week that is over: the players it was played with
+{
+  const sc = DP.league.score, over = (DP.league.hist || []).map((h) => h.n), n = over[over.length - 1], ids = (C, f) => C.rows.filter(f || ((r) => r.start)).map((r) => r.p.id).sort().join();
+  if (sc && sc.teams && !sc.final && sc.week === E.nowWeek() + 1) E.teams.forEach((t) => {
+    const C = DP.calendarData(t, sc.week - 1), act = sc.teams[t].active.filter((id) => E.byId[id]);
+    ok(C.set && C.asPlayed && ids(C) === act.slice().sort().join(), `calendar ${t}: week ${sc.week}'s starters are the lineup that locked`);
+    ok(C.rows.every((r) => !r.gone || (r.start && !E.rosters[t].includes(r.p))) && E.rosters[t].every((p) => C.rows.some((r) => r.p === p)), `calendar ${t}: the whole roster, and nobody else but a starter who has left since`);
+    // one of the starters traded away, today
+    const p = E.byId[act.find((id) => E.byId[id].gm === t)], ros = E.rosters[t]; if (!p) return; E.rosters[t] = ros.filter((x) => x !== p); const gm = p.gm; p.gm = E.teams.find((x) => x !== t);
+    const D = DP.calendarData(t, sc.week - 1); ok(ids(D) === ids(C) && D.rows.find((r) => r.p === p).gone && D.starts === C.starts, `calendar ${t}: ${p.n}, traded away, still counts this week`); E.rosters[t] = ros; p.gm = gm;
+  });
+  if (n) {
+    eval(fs.readFileSync(path.join(__dirname, '../../data/weeks/w' + (n < 10 ? '0' : '') + n + '.js'), 'utf8')); const W = DP.weekDetail[n];
+    E.teams.forEach((t) => { const C = DP.calendarData(t, n - 1), T = W.teams[t], has = (l) => l.filter((id) => E.byId[id]).sort().join(); ok(C.past && ids(C) === has(T.active) && ids(C, () => true) === has(T.active.concat(Object.keys(T.bench || {}), Object.keys(T.minors || {}))), `calendar ${t}: week ${n} with the players it was played with`); });
+  }
+  // a lineup that doesn't fit its spots, as a trade leaves it
+  const t = E.teams[0], A = E.rosters[t].filter((p) => p.fs === 'A'), was = E.rosters[t].map((p) => [p, p.fs, p.fd]), F = E.P.filter((p) => !p.G && p.pos !== 'D' && p.gm !== t).slice(0, 14), D = E.P.filter((p) => p.pos === 'D' && p.gm !== t).slice(0, 7), Gs = E.P.filter((p) => p.G && p.gm !== t).slice(0, 3), keep = F.concat(D, Gs).map((p) => [p, p.fs, p.fd]), ros = E.rosters[t];
+  const sh = (f, d, g, dual) => { E.rosters[t] = F.slice(0, f).concat(D.slice(0, d), Gs.slice(0, g)); E.rosters[t].forEach((p) => { p.fs = 'A'; p.fd = 0; }); if (dual) E.rosters[t][0].fd = 1; return DP.lineupShape(t); };
+  ok(A.length > 0 && sh(12, 6, 2) === null && sh(11, 6, 1) === null, 'a lineup that fits, or has a spot empty, is no misfit');
+  ok(sh(14, 5, 2) === '14 forwards for 12 spots and 5 defensemen for 6' && sh(12, 7, 2) === '7 defensemen for 6 spots' && sh(14, 7, 1) === '14 forwards for 12 spots, 7 defensemen for 6 and 1 goalie for 2', 'a lineup that doesn\'t fit is told by position: ' + sh(14, 7, 1));
+  ok(sh(13, 5, 2, 1) === null && sh(13, 6, 2, 1) === '13 forwards for 12 spots', 'a player who can start at both counts where there is room');
+  E.rosters[t] = ros; was.concat(keep).forEach(([p, s, d]) => { p.fs = s; if (d === undefined) delete p.fd; else p.fd = d; });
+}
 // ---- Player Rater: z-scores sum to the value; the regulars average zero in each category
 {
   const D = DP.raterData(), S = D.rows.filter((r) => r.kind === 'S'), ref = S.filter((r) => r.gp >= 10);

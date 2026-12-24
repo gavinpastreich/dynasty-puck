@@ -5263,3 +5263,11 @@ The check's other failure ("a player hidden from his card") was the check: it lo
 worse one for him: "Faulk + a second for a first" (+0.3 for TommyG1095) with Garand for Faulk (+2.7) named nowhere. `DP.dealPick` now swaps the best one in when it is worth 0.5 more to you (`CLEAR`; in one category: `CAT_MIN`).
 Over 14 teams and 24 searches each: 41 of 1,697 deals change, no piece is in more than three. 43 of the 112 deals on the first screens have a draft pick in them (51 before): refilling the list to reach half threw out
 +2.4 deals for +0.5 ones, so it isn't done. Test: `check_deals.js`.
+
+**The week that locked is the lineup that locked (2026-12-24).** The Schedule page's "My week" and the Dashboard's "Today: N of your starting skaters" took the starters of a locked week from the Active slots in
+Fantrax. From the lock on those hold the *next* lineup: after a trade in the middle of the week (Hagel and Broberg, on a Thursday) the new players stood there as starters and Broberg, who counts for his old team
+until Monday, didn't. `DP.lockedWeek(team, wi)` (pages-calendar.js) reads the live scoreboard's locked lineup, and the week's own file for a week that is over (`DP.loadWeek`, fetched when such a week is opened);
+players who have left since stay in the table ("left, still counts"), and a past week shows the players it was played with, not today's roster. Checks: check_season.js, "a locked week".
+**A lineup that doesn't fit its spots.** A trade puts the new players straight into the lineup, and Fantrax then holds 14 forwards and 5 defensemen for 12 and 6 spots. `DP.lineupShape(team)` (util.js) says so on the
+Dashboard and the Team Hub, in the commissioner's checks and in the lock reminder (which also counts as a reason for a last call). `E.lineupCheck` now lists the players over the spots among the ones to sit;
+they were in neither lineup, so nobody was told about them.

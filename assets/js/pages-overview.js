@@ -303,7 +303,8 @@
         (chk.room ? ' ' + DP.roomText(chk, true) : '') +
         ' <a href="#/team/' + encodeURIComponent(team) + '">Details →</a></div>';
     }
-    var h = '<p class="small">' + head + '</p><div class="stats" style="margin:6px 0 10px">' +
+    var shape = DP.lineupShape(team);
+    var h = '<p class="small">' + head + '</p>' + (shape ? '<div class="callout warn small">The lineup in Fantrax has <b>' + shape + '</b>: it has to be set again before the lock.</div>' : '') + '<div class="stats" style="margin:6px 0 10px">' +
       DP.statTile('As set in Fantrax', U.fmt(chk.eSet, 2), 'expected cats of 15') + DP.statTile('Optimal', U.fmt(chk.eOpt, 2), 'best ' + U.rule('lineup')) +
       DP.statTile('Left on the table', U.fmt(DP.lineupGain(chk), 2), 'expected category wins') + '</div>';
     if (fine) h += '<div class="callout good">✓ ' + (chk.start.length ? 'The swaps below would be a wash (under 0.05 expected cats)' : 'No change to this lineup gets you more than a wash (0.05 expected cats)') + '.</div>';

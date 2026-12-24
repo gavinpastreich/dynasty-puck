@@ -2014,7 +2014,9 @@
     var T = E.toSet(team, wi, oppW, exp), opt = T.tuned, set = T.set;
     var io = ids(opt.lu), is = ids(set.lu);
     var start = Object.keys(io).filter(function (id) { return !is[id]; }).map(function (id) { return io[id]; });
-    var sit = Object.keys(is).filter(function (id) { return !io[id]; }).map(function (id) { return is[id]; });
+    // (after a trade more players can be set than there are spots for: the ones over were in neither lineup, and nobody was told to sit them)
+    var spare = ros.filter(function (p) { return act[p.id] && !is[p.id] && !io[p.id]; }).map(function (p) { return { p: p, v: 0 }; });
+    var sit = Object.keys(is).filter(function (id) { return !io[id]; }).map(function (id) { return is[id]; }).concat(spare);
     var hurt = ros.filter(function (p) { return act[p.id] && p.r && E.injuredOut(p, wi); });
     var dead = ros.filter(function (p) { return act[p.id] && hurt.indexOf(p) < 0 && (!p.r || !E.games(p, wi).N); });   // (an injured starter is counted once, as hurt)
     var byV = function (a, b) { return b.v - a.v; };

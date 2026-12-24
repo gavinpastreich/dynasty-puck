@@ -40,7 +40,7 @@
       var prev = tr.seen ? Date.parse(tr.prev) : NaN;
       return (isNaN(prev) ? tr.date > dlDay : prev >= +dl) && U.moveDay(tr) <= endDay;
     }) : [];
-    var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.filter(function (t) { return !isOut(t); }).map(function (t) { return { t: t, c: DP.lineupChk(t, wi) }; });
+    var wi = E.lockWeek(), lineups = wi === null ? [] : E.teams.filter(function (t) { return !isOut(t); }).map(function (t) { return { t: t, c: DP.lineupChk(t, wi), shape: DP.lineupShape(t) }; });
     return { teams: teams, lim: lim, gmiss: gmiss, irHealthy: irHealthy, grads: grads, soon: soon, gradBad: gradBad, gradLog: !!G, late: late, clash: DP.typeClash ? DP.typeClash() : [], lineups: lineups, wi: wi, asOf: asOf, minGP: minGP };
   };
   // hardly any contract of this summer's auction is on the contract sheet (from the build: L.meta.fewSales = [how many, the fewest
@@ -76,6 +76,7 @@
     if (near) X.lineups.forEach(function (r) {
       var c = r.c, lock = wk && E.lockTime(X.wi) ? U.leagueTime(E.lockTime(X.wi), { weekday: 'short', month: 'short', day: 'numeric' }) : '', w = [], m = [];
       if (!c) { w.push('no lineup set'); m.push('no lineup is set'); } else {
+        if (r.shape) { w.push(r.shape + ' in the lineup'); m.push('there are ' + r.shape); }
         if (c.hurt.length) { w.push('starting ' + links(c.hurt) + ', injured'); m.push(names(c.hurt) + (c.hurt.length > 1 ? ' are' : ' is') + ' injured'); }
         if (c.dead.length) { w.push(links(c.dead) + ' without a game'); m.push(names(c.dead) + (c.dead.length > 1 ? ' have' : ' has') + ' no games'); }
         if (c.gFailSet > 0.12) { w.push(U.odds(c.gFailSet) + ' risk of missing the ' + X.minGP + '-goalie-game minimum'); m.push('there\'s ' + U.an(U.odds(c.gFailSet)) + ' chance your goalies play fewer than ' + X.minGP + ' games'); }
@@ -154,10 +155,10 @@
         (!X.asOf ? '<p class="small muted">The injury list didn\'t load, so this can\'t be checked.</p>' : X.irHealthy.length ? '<ul class="list-plain">' + X.irHealthy.map(function (x) { return '<li>' + ui.pcell(x.p, { pos: 1 }) + '<span class="u-right small muted">' + U.teamLabel(x.t) + ' · ' + U.m(x.p.sal26) + ' off the cap</span></li>'; }).join('') + '</ul>' : '<p class="small muted">Every IR slot holds a player on the injury list.</p>') + '</div>';
       h += '<div class="card"' + fold(!X.grads.length ? 'None yet' : X.grads.length + (E.seasonOver() ? ', an ELC to sign this summer' : ', at $0 for the rest of this season') + (X.gradBad.length ? '; ' + X.gradBad.length + ' went back down' : '')) + '><h2>MNR players past the graduation line</h2><div class="hint">' + (X.grads.length ? '<b>' + X.grads.length + ' so far.</b> ' : '') + esc(E.RULES.gradNote || '') + (X.gradLog && X.grads.length && !X.gradBad.length ? ' <b>Checked against each night\'s rosters: nobody has gone back down.</b>' : '') + '</div>' +
         (X.grads.length ? '<ul class="list-plain">' + X.grads.map(function (x) { return '<li>' + ui.pcell(x.p, { pos: 1 }) + '<span class="u-right small muted">' + U.teamLabel(x.t) + ' · ' + x.p.cgp + '/' + x.p.gradThr + ' GP · ' + esc((DP.SLOT_NAME || {})[x.p.fs] || x.p.fs || '') + '</span></li>'; }).join('') + '</ul>' : '<p class="small muted">None yet.</p>') + '</div>';
-      var bad = X.lineups.filter(function (r) { return !r.c || r.c.gFailSet > 0.12 || r.c.hurt.length || r.c.dead.length; });
+      var bad = X.lineups.filter(function (r) { return !r.c || r.shape || r.c.gFailSet > 0.12 || r.c.hurt.length || r.c.dead.length; });
       h += '<div class="card"' + fold(X.wi === null ? 'No locks left' : bad.length ? bad.length + (bad.length === 1 ? ' team' : ' teams') + ' to look at' : 'Every team is ready') + '><h2>Next lock: lineups</h2><div class="hint">' + (X.wi !== null ? esc(DP.lockText(X.wi).replace(/^l/, 'L')) + '. Teams with no Fantrax lineup, injured or idle starters, or a real risk of missing the goalie minimum.' : 'No locks left.') + '</div>' +
         (X.lineups.length ? bad.length ? '<ul class="list-plain">' + bad.map(function (r) {
-            var why = !r.c ? 'no lineup set' : [r.c.gFailSet > 0.12 ? U.odds(r.c.gFailSet) + ' goalie-minimum risk' : '', r.c.hurt.length ? r.c.hurt.length + ' injured starter' + (r.c.hurt.length > 1 ? 's' : '') : '', r.c.dead.length ? r.c.dead.length + ' starter' + (r.c.dead.length > 1 ? 's' : '') + ' with no games' : ''].filter(Boolean).join(' · ');
+            var why = !r.c ? 'no lineup set' : [r.shape || '', r.c.gFailSet > 0.12 ? U.odds(r.c.gFailSet) + ' goalie-minimum risk' : '', r.c.hurt.length ? r.c.hurt.length + ' injured starter' + (r.c.hurt.length > 1 ? 's' : '') : '', r.c.dead.length ? r.c.dead.length + ' starter' + (r.c.dead.length > 1 ? 's' : '') + ' with no games' : ''].filter(Boolean).join(' · ');
             return '<li>' + U.teamChip(r.t, { link: 1 }) + '<span class="u-right small ' + (!r.c || r.c.gFailSet > 0.3 ? 'bad' : 'warn') + '">' + why + '</span></li>';
           }).join('') + '</ul>' : '<p class="small muted">✓ Every team has a lineup with healthy, playing starters.</p>' : '') + '</div>';
       h += '</div>';

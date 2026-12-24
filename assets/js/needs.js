@@ -51,7 +51,10 @@
         // Pettersson, OUT, named; the Team Hub sat McKenna as well)
         var out = chk.sit.map(function (x) { return x.p; }).filter(function (p) { return chk.hurt.indexOf(p) < 0 && idle.indexOf(p) < 0; }).reverse();
         var swap = worth ? 'start ' + names(up, 3, function (p) { return p.inj ? inj(p).replace(/\)$/, ', if he\'s back)') : '<b>' + esc(p.n) + '</b>'; }) + (out.length ? ', sit ' + names(out, 3) : '') + ' (' + U.sgn(DP.lineupGain(chk), 2) + ' expected categories vs the lineup set now' + fit + ')' : '';
-        if (empty) add(21, 'empty', soon('bad'), 'users', '<b>' + pl(empty, 'starting spot') + '</b> ' + (empty === 1 ? 'is' : 'are') + ' empty for ' + wk + ifIn + (swap && !waste ? ': ' + swap : '') + '.', hub('week'), 'tj-lineup');
+        // more players set than there are spots for a position: a trade does it, and the line below names the changes
+        var shape = DP.lineupShape(team);
+        if (shape) add(19, 'shape', soon('bad') || 'warn', 'users', 'Your ' + wkA + ' lineup in Fantrax doesn\'t fit: <b>' + shape + '</b>. Set it again there before it locks.', hub('week'), 'tj-lineup');
+        if (empty && !shape) add(21, 'empty', soon('bad'), 'users', '<b>' + pl(empty, 'starting spot') + '</b> ' + (empty === 1 ? 'is' : 'are') + ' empty for ' + wk + ifIn + (swap && !waste ? ': ' + swap : '') + '.', hub('week'), 'tj-lineup');
         if (waste) {
           var who = names(chk.hurt.concat(idle), 3, function (p) { return chk.hurt.indexOf(p) >= 0 ? inj(p) : '<b>' + esc(p.n) + '</b> (' + (E.games(p, wi).N ? 'no NHL projection' : 'no games') + ')'; });
           add(22, 'waste', soon('bad'), 'cross', who + (waste === 1 ? ' is' : ' are') + ' in your ' + wkA + ' lineup and not expected to play' + (swap ? ': ' + swap : '. Nobody on your roster does better, so look for a pickup') + '.', swap ? hub('week') : '#/pickup', swap ? 'tj-lineup' : null);

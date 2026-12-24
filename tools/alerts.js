@@ -171,6 +171,7 @@ function lockMessage(team, wi, stale) {
   // where he is now, and that he is on the injury list (a day-to-day player counts as healthy until the lock: "Start: Zach
   // Hyman (IR)" didn't say he was still listed)
   const slot = (p) => { const x = [p.fs && p.fs !== 'A' ? DP.SLOT_NAME[p.fs] + (p.fs === 'IR' ? ' slot' : '') : '', p.inj ? p.inj[0] + ': check the news' : ''].filter(Boolean); return x.length ? ` (${x.join(', ')})` : ''; };
+  const shape = DP.lineupShape(team); if (shape) lines.push(`It doesn't fit its spots: ${shape}. Set it again before the lock.`);
   if (c.start.length) lines.push('Start: ' + c.start.map((x) => x.p.n + slot(x.p)).join(', ') + '.');
   if (c.sit.length) lines.push('Sit: ' + c.sit.map((x) => x.p.n).join(', ') + '.');
   const idle = c.hurt.concat(c.dead).filter((p, i, a) => a.indexOf(p) === i && !c.sit.some((x) => x.p === p));
@@ -198,7 +199,7 @@ async function doLock() {
     const msg = lockMessage(t, wi, stale), topic = topicOf(t);
     if (FORCE !== 'lock' && !await alreadySent(topic, msg.title, '12h')) { await ntfy(topic, msg.title, msg.message, SITE + '#/team/' + encodeURIComponent(t), 1); continue; }
     if (FORCE === 'lock') { await ntfy(topic, msg.title, msg.message, SITE + '#/team/' + encodeURIComponent(t), 1); continue; }
-    const c = DP.lineupChk(t, wi), fix = c && (c.eOpt - c.eSet >= 0.3 || c.hurt.length || c.dead.length || c.gFailSet > 0.25);
+    const c = DP.lineupChk(t, wi), fix = c && (c.eOpt - c.eSet >= 0.3 || c.hurt.length || c.dead.length || c.gFailSet > 0.25 || DP.lineupShape(t));
     const t2 = 'Last call: ' + msg.title;
     if (last && fix && !await alreadySent(topic, t2, '12h')) await ntfy(topic, t2, msg.message, SITE + '#/team/' + encodeURIComponent(t), 1);
   }
