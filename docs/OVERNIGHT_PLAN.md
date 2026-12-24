@@ -503,9 +503,9 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.5 | A whole evening as the commissioner alone would run it, on the final version: set-up, 14 teams, pauses, a wrong sale, a trade, last players, results | The last such walk was before the rooms got fewer pages | Done: every number right; one real fault (the computer's teams passed their turns in a live night), fixed; nine small stumbles being fixed |
 | 31.6 | The joined site read once more, page by page, for words about pages that no longer exist, doubled answers and dead code | 51 pages became 30 in one night | Done, staging |
 | 31.7 | How fast each page opens, measured on a quiet machine | Every fix adds a little (25.5) | To do |
-| 31.8 | GitHub's twelve marks green on the final version, in Chrome, Firefox and Safari's engine | The proof behind "ready for your yes" | Under way: on a71634d6 the pages passed in the engines of Chrome and Safari; one check misread Firefox |
+| 31.8 | GitHub's twelve marks green on the final version, in Chrome, Firefox and Safari's engine | The proof behind "ready for your yes" | Under way: 11 of 12 on 0bffe7bf; the two faults in Safari's engine are fixed, the proof comes with the next push |
 | 31.9 | Latvia's World Juniors roster (December 25); on the 26th the first games: scores, lines and the live scoreboard's restart looked at on the live site | The live site's next real day | December 25 and 26 |
-| 31.10 | Every morning: the nightly run, the numbers it wrote, no "run failed" mail | The owner's third priority | December 24, 25, 26 |
+| 31.10 | Every morning: the nightly run, the numbers it wrote, no "run failed" mail | The owner's third priority | December 24: green, numbers looked at. The 25th and 26th to come |
 | 31.11 | The before-and-after PDF and the go-live steps with the final screens; the morning report closed | So a yes on Tuesday needs nothing else | Last |
 | 31.12 | The owner's own part of a test night (docs/AUCTION_TEST_NIGHT.md) walked by somebody who has never seen it | The commissioner's and the managers' parts are tested; the owner starts it | Under way |
 | 31.13 | The night's code read by fresh eyes: the auction's pages and the joined pages | A lot changed in one night | Under way |
@@ -570,6 +570,13 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 05:45** (11:45 PM Central) **The night's data refresh ran without an error.** **Live site**: the playoff odds of December 21 were scored while Fantrax's table was a week
+  behind, so The Weekly told a team that had lost 3-10-2 that its odds had gone up; put right in the history and for every later night. **Staging**: that too; a commissioner's nine
+  sticking points of an evening alone (31.5: "open spots 0" stops a team, each team's limit beside its name, trades in My team, projected contracts marked, the refused bids made for a team listed too, and
+  so on); the test night from the owner's chair (a second start shows the link again, everybody stays signed in at the new address, the guide says what you see at each step); a table
+  sorted by hand stays sorted when late numbers arrive; a cap sheet left open no longer undoes a trade; Safari's two last faults found and fixed (GitHub then: 11 of 12 marks green).
+  **Checks**: bugs planted in the live scoreboard and the Fantrax reader; one real gap closed (a week counted from an NHL report that came back empty would have been kept for good).
+  *Going on:* 31.7, 31.12 to 31.15; a fifth of the skaters' availability jumped every Tuesday without a game being played (31.15; fixed on staging, a sixth line for the model list).
 - **Dec 24, 05:10** (11 PM Central on the 23rd) *Both PDFs are final and with the owner*: the commissioner's (six pages, live) and the league's guide (eight pages, for the day the new version is live).
   Somebody ran a whole evening as the commissioner alone: 42 sales, two trades, a restart, a phone offline; every price, contract length and discount was right. *Fixed because of it:* in "A live night" (one player
   at a time, in turns) the computer's teams all passed, so it was the same manager's turn again and again. *A fault that came and went for days, found:* a window closed right after another one stepped the browser
