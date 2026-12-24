@@ -147,7 +147,7 @@ if files:
 # the night's last game is counted from play-by-play before the NHL's reports have it (2026-12-21, CAR at VGK: 36 players
 # had the game in their Cor and nowhere else until the morning): left out until the rest of the row has it
 if len(files) > 7:
-    lo, day = files[-8][:-5], last[:-5]
+    lo, day = files[max(0, files.index(last) - 7)][:-5], last[:-5]
     late = dt.date.fromisoformat(day) + dt.timedelta(days=30)
     PC.ZEROS.clear()
     tot, cnt = PC.range_cor(lo, day, today=late)
