@@ -467,12 +467,13 @@
   };
   // a team's money and spots: sold (won, paid), leading (open lots it leads, at what they'd pay), what is left.
   // low: how far the players it leads are under the minimum bid (a hometown player at $1.0M costs $0.9M). Outbid on one, his spot
-  // needs the whole minimum again, so with 'reserve' that much is kept too until he's won
+  // needs the whole minimum again, so with 'reserve' that much is kept too until he's won. An auction from before that rule (and from before
+  // the 'outbid' setting, of the same night) goes on without it, or its records would play back to another auction
   A.room = function (S, t, skipLot) {
     var tm = teamOf(S, t), won = 0, paid = 0, leads = 0, lead = 0, low = 0;
     if (!tm) return null;
     S.done.forEach(function (d) { if (d.by === t && !d.ret && !d.void) { won++; paid += d.pay; } });
-    S.lots.forEach(function (l) { if (l.by === t && l !== skipLot) { var p = A.payFor(S, t, l.pid, l.bid); leads++; lead += p; low += Math.max(0, S.settings.minBid - p); } });
+    S.lots.forEach(function (l) { if (l.by === t && l !== skipLot) { var p = A.payFor(S, t, l.pid, l.bid); leads++; lead += p; if (S.settings.outbid) low += Math.max(0, S.settings.minBid - p); } });
     return { won: won, paid: paid, leads: leads, lead: lead, money: tm.budget - paid - lead, spotsLeft: tm.spots - won - leads, low: low };
   };
   // the most team t can bid on player pid right now (bid terms): money left, less the minimum bid for every other open
@@ -824,7 +825,7 @@
       if (L.ends > T) call();
       var d = closeLot(S, L, L.ends > 0 ? Math.min(at, Math.max(L.ends, L.at)) : at); changed = true;
       // a hometown player won for less than the minimum bid: what was kept in case his team was outbid is free, and its other maxes answer with it
-      if (S.settings.reserve && d.pay < S.settings.minBid) { var dg = ++S.ng, q0 = S.seq; resolveAll(S, at, dg); sealGroup(S, dg); if (S.seq === q0) S.ng--; }
+      if (S.settings.reserve && S.settings.outbid && d.pay < S.settings.minBid) { var dg = ++S.ng, q0 = S.seq; resolveAll(S, at, dg); sealGroup(S, dg); if (S.seq === q0) S.ng--; }
     });
     call();
     if (S.settings.nomMode === 'turns') {
@@ -903,11 +904,11 @@
     return o;
   };
   function setVal(k, x) {
+    if (k === 'outbid') return { same: 'the player it was just outbid on', clock: 'the player whose clock ends first' }[x || 'clock'] || String(x);
     if (x == null || x === '') return 'none';
     if (k === 'minBid' || k === 'step' || k === 'minSalary' || k === 'unit') return A.fmtM(x);
     if (k === 'maxBid' || k === 'maxLots') return x ? (k === 'maxBid' ? A.fmtM(x) : String(x)) : 'no limit';
     if (k === 'extMode') return { least: 'leaves at least that time', add: 'adds that time' }[x] || String(x);
-    if (k === 'outbid') return { same: 'the player it was just outbid on', clock: 'the player whose clock ends first' }[x] || String(x);
     if (k === 'extMax') return x ? secsTxt(x) : 'no limit';
     if (k === 'openSecs' || k === 'extSecs' || k === 'nomSecs') return secsTxt(x);
     if (k === 'sleep') return x.on ? hhmm(x.from) + ' to ' + hhmm(x.to) + ' ' + String(x.tz || '').replace(/^.*\//, '').replace(/_/g, ' ') : 'off';
@@ -1517,7 +1518,8 @@
       N = A.create({ id: S.id, settings: S.settings, order: S.order, asof: a.asof, pool: a.pool, calls: a.calls || [],
         teams: S.teams.map(function (x) { return { t: x.t, name: x.name, abbr: x.abbr, color: x.color, budget: x.budget, spots: by[x.t].spots, cap: by[x.t].cap }; }) }, at);
     } catch (e) { return e.message; }
-    if (a.caps != null) { var cs = A.cleanSettings({ caps: a.caps }, S.settings); if (cs.err) return cs.err; N.settings = cs.set; }
+    // (the rules stay as they are: create gives a setting this auction is too old to have its value for a new one)
+    N.settings = S.settings; if (a.caps != null) { var cs = A.cleanSettings({ caps: a.caps }, S.settings); if (cs.err) return cs.err; N.settings = cs.set; }
     // the commissioner's own changes: what each team shows, less what HQ said and what its calls moved
     var mv0 = {};
     N.teams.forEach(function (x) {
