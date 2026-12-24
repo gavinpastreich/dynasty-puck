@@ -5332,3 +5332,8 @@ and phone size. `a11y_check.js` looks at a page as it stands; what was missing c
   `disabled`: a disabled button drops the keyboard. The search box remembers where it was called from (`came` in jump.js), and gives it back when it is left or the card it opened is closed.
 - **A phone's menu**: closed it is `visibility: hidden` (it was only pushed off the screen, and could be walked into); open it has the keyboard, and Escape gives the button back (`menu()` in app.js).
 - A card's heading with a button in it needs an `aria-label` of its own, or the button is read as part of the title. Cards that fold (`foldCards()`) get theirs there.
+
+  history, and `U.setQuery` writes on the entry that is there: an address written later than the press that asked for it has to wait until `U.entry().dpModal` is gone.
+- **A choice made after a reload with a box open was taken back when the next box closed** (a team picked on How it went, a tab of the room on a phone that had
+  dropped the page). The box's history entry survives the reload without its box, and the next box took it for its own. `U.setQuery` writes through `U.entry()`,
+  which makes such an entry the page's; so must any other `history.replaceState` with a new address.

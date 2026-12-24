@@ -72,7 +72,7 @@ biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of 14 t
 - *What does it cost to keep a restricted free agent from an auction next summer?* The site uses last summer's formula, as you chose in September. The contract sheet's 2027
   tab has higher prices: Edvinsson for 2 years is $6.9M there and $6.4M here. The two should match before anyone plans around them.
 - *Jet Greaves:* his entry-level deal ends in 2028 and the sheet marks him RFA, but he'll be 27 by then, which makes him a free agent under the league's rule. Which one counts?
-- *Does a team have three IR slots in Fantrax?* Fantrax's public data doesn't say. On every night since September no team had more than three players there, so the new version sends nobody to a fourth
+- *Does a team have three IR slots in Fantrax?* Fantrax's public data doesn't say. In the site's nightly records since September no team had more than three players there, so the new version sends nobody to a fourth
   slot. If it's another number, tell me.
 
 ## More from this run
