@@ -152,11 +152,12 @@
 
   // ------------------------------------------------------------------ the bid box, and putting a player up: the same in every room
   function open(html, L) {
-    var body = ui.modal(html); body.classList.add('rm-box'); sheet = { el: body, id: L ? L.id : null };
-    body.onclick = onClick; body.oninput = function (e) { if (e.target.id === 'rm-amt') sheetNow(); if (e.target.id === 'rm-find') found(); };
+    var body = ui.modal(html); body.classList.add('rm-box'); sheet = { el: body, id: L ? L.id : null, top: body.querySelector('h2') };
+    body.onclick = onClick; body.oninput = function (e) { closed(); if (e.target.id === 'rm-amt') sheetNow(); if (e.target.id === 'rm-find') found(); };
     body.onkeydown = function (e) { if (e.key === 'Enter' && e.target.id === 'rm-amt') { e.preventDefault(); var b = U.qs('[data-say=bid]', body); if (b) b.click(); } };
   }
-  function closed() { if (sheet && !U.qs('#modal-bg').classList.contains('open')) { sheet.el.onclick = sheet.el.oninput = sheet.el.onkeydown = null; sheet.el.classList.remove('rm-box'); sheet = null; } }
+  // shut, or another window took its place (a player's card opened from it)
+  function closed() { if (sheet && (!U.qs('#modal-bg').classList.contains('open') || !sheet.el.contains(sheet.top))) { sheet.el.onclick = sheet.el.oninput = sheet.el.onkeydown = null; sheet.el.classList.remove('rm-box'); sheet = null; } }
   function shut() { ui.closeModal(); closed(); }
   function more(id) {
     var L = lot(id); if (!L) { U.toast('He\'s sold'); return; } var p = c.P(L.pid), mx = A.myMax(X.S, X.me, L.pid);
@@ -182,7 +183,7 @@
     U.qs('#rm-found').innerHTML = L.length ? '<ul class="list-plain">' + L.slice(0, 30).map(function (p) { return '<li><span class="u-grow">' + c.nm(p) + ' <span class="small muted">' + c.sub(p) + '</span></span><button type="button" class="btn sm" data-nompid="' + esc(p) + '">Put up at ' + fm(100) + '</button></li>'; }).join('') + '</ul>' + (L.length > 30 ? '<p class="small muted">' + (L.length - 30) + ' more: type a name.</p>' : '') : '<p class="muted">Nobody by that name is left.</p>';
   }
   function onClick(e) {
-    var b = e.target.closest('[data-bid],[data-more],[data-put],[data-say],[data-nompid],[data-set]'); if (!b || !X) return;
+    closed(); var b = e.target.closest('[data-bid],[data-more],[data-put],[data-say],[data-nompid],[data-set]'); if (!b || !X) return;
     if (b.dataset.bid) bidNext(b.dataset.bid);
     else if (b.dataset.more) more(b.dataset.more);
     else if (b.dataset.put) putUp();
