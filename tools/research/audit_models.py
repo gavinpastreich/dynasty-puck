@@ -4,13 +4,13 @@ description, not from the first tests. Results: docs/wip/model-audit.md.
     python tools/research/past_weeks.py --fetch ; python tools/research/next_share.py --fetch     once (the NHL's reports of past seasons)
     python tools/research/audit_models.py rates      1 and 2: ice time, rookies' preseason number, and the two together
     python tools/research/audit_models.py shutouts   3
-    python tools/research/audit_models.py season     5 (practice leagues of its own)
+    python tools/research/audit_models.py season     5 (practice leagues of its own; 1-2 minutes. Then: leagues, free agents a team, trades a week, seed)
     python tools/research/audit_models.py week       6
     python tools/research/audit_models.py next       7
 
 What it shares with the first tests: the stored files (the NHL reports in tools/cache, raw/), and the settings being judged
-(1 and 2: read from tools/build_data.py; 6 and 7, AV_SK and E.GP_NEXT: written in below). No code of theirs. In every test a season's constants are the site's, or the best on the OTHER
-seasons (said in each line). Ranges are 90%, players resampled (seasons where it says so). 100 = the old rule's error.
+(1 and 2: read from tools/build_data.py; 6 and 7, AV_SK and E.GP_NEXT: written in below). No code of theirs. In every test a
+season's constants are the site's, or the best on the OTHER seasons (said in each line). Ranges are 90%, players resampled (seasons where it says so). 100 = the old rule's error.
 """
 import ast
 import datetime as dt
