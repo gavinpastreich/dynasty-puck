@@ -105,6 +105,8 @@ GUIDES.forEach((f) => {
   const F = cfg.initialAuctionRfa, more = F.sheet2027Tab.base.map((x, i) => x - F.formula.base[i]); ok(Math.min(...more) === 0.5 && Math.max(...more) === 1 && F.formula.mult.join() === F.sheet2027Tab.mult.join() && s.includes('$0.5M to $1M more per season'), f + ', question 21: the 2027 tab is $0.5M to $1M dearer');
   const L = /^LINK = "(.*)"$/m.exec(read('tools/guide/build_auction_commissioner.py')), r = L && /#\/([\w-]+)/.exec(L[1]); ok(r && routes.has(r[1]) && read('tools/guide/shoot_commissioner.js').includes(L[1].replace(/^.*\/staging\//, '')), 'the practice link of ' + f + ' opens a page, and the steps start from it');
   ok([...s.matchAll(/<h2><i>(\d+)<\/i>/g)].map((m) => m[1]).join() === '1,2,3,4,5,6,7,8,9,10', f + ': the steps are numbered 1 to 10');
+  // a link in a PDF goes to the web, never to the folder it was built in (2026-12-24: two in the work summary did)
+  ['docs', 'assets'].forEach((d) => fs.readdirSync(at(d)).filter((f) => /\.pdf$/.test(f)).forEach((f) => ok(!fs.readFileSync(at(d + '/' + f), 'latin1').includes('file:///'), d + '/' + f + ': no link to a file on the computer that built it')));
   ok(fs.existsSync(at('docs/AUCTION_FOR_THE_COMMISSIONER.pdf')), 'docs/AUCTION_FOR_THE_COMMISSIONER.pdf is there');
 }
 

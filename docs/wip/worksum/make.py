@@ -86,6 +86,7 @@ a { color: #0b5394; text-decoration: none; }
 """
 h = h.replace('<h2>In one minute</h2>', '<h2 class="pg">In one minute</h2>')   # page one is the report
 css += ".pg { break-before: page; }"
+h = re.sub(r'href="(?!https?:|#|mailto:)([^"]+)"', r'href="https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/\1"', h)   # in the PDF a link to a file beside it needs its address
 page = "<!doctype html><html><head><meta charset='utf-8'><title>Dynasty Puck: work summary</title><style>" + css + "</style></head><body>" + h + "</body></html>"
 tmp = os.path.join(HERE, "summary.html")
 open(tmp, "w").write(page)
