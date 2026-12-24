@@ -5688,3 +5688,7 @@ look for everybody who never chose one**. `classic` is the card from before; the
 ### A hometown team set by hand stays (auction, 2026-12-24)
 - Set by the commissioner for a player who had been let go in his contract call, it went back to HQ's team with the next "Bring in HQ's rosters", without a word. It is kept on the call as well now (`hh`, `handHtd()` in auction-core.js).
   The referee had the same gap for players not sold yet; one auction in about 450 with a sale in between made the two differ (random auction 3400155, now in its list of settled ones).
+
+### Cards against pages, and one range for "about the same value" (2026-12-24)
+- `tools/test/check_cardpage.js` reads a player's card and his own page as text and compares every number on both, for every owned player and the better free agents (16,872 on the day it was written). A text that changed so that nothing is found any more fails too.
+- `DP.nearValue(v)` (pages-trade.js): from what to what a return counts as about even in the Trade Finder, within a quarter of the larger value or 1.5. The same from both sides, so a deal one manager finds under Trade away is there for the other under Acquire.

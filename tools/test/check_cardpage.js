@@ -1,0 +1,44 @@
+// A player's card says what his own page says: every number that stands on both, for every owned player and every free agent worth
+// something, and his age on every card design. Both are read as text, as somebody would who opens the one and then the other.
+// (From $10M on the site gives one decimal: $10.85M is $10.8M everywhere.) About 10 s.   node tools/test/check_cardpage.js
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm'), ROOT = path.join(__dirname, '..', '..');
+// the site's files in the page's own order, with a page that takes everything and shows nothing
+const el = () => ({ style: {}, dataset: {}, children: [], classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, appendChild() {}, setAttribute() {}, insertAdjacentHTML() {}, getContext: () => null, querySelector: () => null, querySelectorAll: () => [] }), G = global, LS = {}, none = () => {};
+Object.assign(G, { window: G, self: G, addEventListener: none, removeEventListener: none, matchMedia: () => ({ matches: false, addEventListener: none }), innerWidth: 1360, innerHeight: 900, requestAnimationFrame: () => 0, getComputedStyle: () => ({ getPropertyValue: () => '' }), CSS: { supports: () => true, escape: (s) => s },
+  history: { replaceState: none, pushState: none }, location: { hash: '', href: 'http://x/', search: '', protocol: 'http:', hostname: 'x', pathname: '/' }, sessionStorage: { getItem: () => null, setItem: none, removeItem: none }, localStorage: { getItem: (k) => (k in LS ? LS[k] : null), setItem: (k, v) => { LS[k] = String(v); }, removeItem: (k) => { delete LS[k]; }, key: (i) => Object.keys(LS)[i], get length() { return Object.keys(LS).length; } },
+  document: { addEventListener: none, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, createElement: el, createElementNS: el, createTextNode: () => ({}), head: el(), body: el(), documentElement: el(), readyState: 'loading', activeElement: null, visibilityState: 'visible', cookie: '', contains: () => true } });
+const read = (f) => vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
+[...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).filter((f) => !/live\.js$|app\.js$|auction|rooms|pieces/.test(f)).forEach(read);
+DP.go = none; DP.SLOT_NAME = DP.SLOT_NAME || { A: 'Active', R: 'Bench', M: 'Minors', IR: 'IR' }; DP.state = DP.state || {};
+const E = DP.E, U = DP.U; E.init(); DP.state.team = E.teams[0]; read('data/values.js');
+
+const seen = {}, bad = {}, ok = (k, c, p, ...x) => { seen[k] = (seen[k] || 0) + 1; if (!c) (bad[k] = bad[k] || []).push(p.n + ': ' + x.map(String).join(' | ')); };
+const txt = (h) => String(h || '').replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ').trim(), one = (re, s) => { const m = re.exec(s); return m ? m[1] : null; };
+const part = (k, p) => { const X = DP.cardKit(p); return txt(DP.CARD_PARTS.find((q) => q[0] === k)[4](p, X[0], X[1])); }, stats = (s) => (s.match(/[\d.]+ [A-Z0-9+%-]+/g) || []).map((x) => x.replace(/ SO$/, ' SHO').replace('SHOG', 'SOG')).filter((x) => !/^0 /.test(x)).sort().join(', '), dol = (s) => +String(s).replace(/[$M~]/g, '');
+const list = E.P.filter((p) => p.gm || p.DV > 1);
+for (const p of list) {
+  const P = txt(DP.playerHtml(p, true)), from = P.slice(P.indexOf('So far'));
+  // what he is worth, and his place
+  const dv = part('dv', p); ok('dynasty value', one(/Dynasty value (-?[\d.]+)/, P) === one(/Dynasty value (-?[\d.]+)/, dv), p, dv); ok('its place', one(/Dynasty value -?[\d.]+ (\d+\w\w overall, \d+\w\w)/, P) === one(/(\d+\w\w overall, \d+\w\w)/, dv), p, dv);
+  const war = part('war', p), w = one(/\(WAR\) (-?[\d.]+)/, war); if (w !== null) { ok('season value', one(/Season value \(WAR\) (-?[\d.]+)/, P) === w, p, war); ok('its place', one(/Season value \(WAR\) -?[\d.]+ (\d+\w\w)/, P) === one(/\(WAR\) -?[\d.]+ (\d+\w\w)/, war), p, war); }
+  // the contract: salary, every season's cap hit
+  if (p.gm) {
+    const c = part('contract', p); ok('salary', Math.abs(dol(one(/(\$[\d.]+M?)/, c)) - p.sal26) < (p.sal26 >= 10 ? 0.051 : 0.001), p, c, p.sal26);
+    const cap = /Cap hit (.*?) Status/.exec(P), y = part('years', p), r = (x) => (x[0] === '–' ? x : (x[0] === '~' ? '~' : '') + dol(x).toFixed(1));
+    if (cap && y) ok('every season', (cap[1].match(/~?\$[\d.]+M?|–/g) || []).map(r).join() === (y.replace(/^.*?\$ millions/, '').match(/~?\d[\d.]* (?=\d\d-\d\d)|– (?=\d\d-\d\d)/g) || []).map((x) => r(x.trim())).join(), p, cap[1], y);
+  }
+  // his last 14 days, his next seven, this week
+  const l = /Last 14 days \([^)]*\): (\d+) GP, (.*?)(?: · | Hot &| Ice time| Availability| How| Next 7)/.exec(P), f = part('form', p); if (l || f) { ok('last 14 days, games', l && l[1] === one(/(\d+) games?/, f), p, l && l[0], f); ok('last 14 days', stats(l ? l[2] : '') === stats((f.split(':')[1] || '').split(/[+-±]\d+%|vs/)[0]), p, l && l[2], f); }
+  const days = (s) => (s.match(/\d+\/\d+ (?:vs|@) \w+/g) || []).join(), N = (/Next 7 days (.*?)(?: Week \d+| Opponents| Career| Dynasty)/.exec(P) || [])[1] || ''; ok('next 7 days', days(N) === days(part('games', p)), p, N, part('games', p));
+  // the season so far, category by category
+  const S = part('season', p); if (/So far Preseason/.test(P)) for (const k of p.slot === 'G' ? ['W', 'GAA', 'SV%', 'SHO'] : ['G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor']) { const a = new RegExp(' ' + k + ' (\\S+) (\\S+) ').exec(from), b = new RegExp(' ' + k + ' (\\S+)').exec(S); if (a && b) ok('season so far', a[2] === b[1], p, k, a[0], b[0]); }
+  // when and by whom he was drafted
+  const d = /Drafted (\d+) #(\d+) \(R\d+\)(?: by (\w+))?/.exec(P), e = part('draft', p); ok('draft', d ? e.includes(' in ' + d[1]) && one(/Drafted (\d+)/, e) === d[2] && (!d[3] || e.includes('by ' + d[3])) : !e, p, d && d[0], e);
+  const age = one(/Age (\d+\.?\d*)/, P); if (age) DP.CARD_LOOKS.forEach((x) => { const a = one(/age (\d+\.?\d*)/i, txt(DP.quickHtml(p, x[0]))); if (a) ok('age, every design', +a === +age, p, x[0], a, age); });
+}
+// (each of them has to have been on both for enough players: a text that changed would otherwise pass by not being found)
+const least = { 'dynasty value': 500, 'its place': 500, 'season value': 300, salary: 500, 'every season': 300, 'next 7 days': 500, draft: 500, 'age, every design': 3000 }; let n = 0, fails = 0;
+Object.keys(least).forEach((k) => { if ((seen[k] || 0) < least[k]) { fails++; console.log('✗ ' + k + ': read on ' + (seen[k] || 0) + ' cards only: has the text changed?'); } });
+for (const k in seen) { n += seen[k]; if (bad[k]) { fails += bad[k].length; console.log('✗ ' + k + ': ' + bad[k].length + ' of ' + seen[k] + ' differ'); bad[k].slice(0, 5).forEach((x) => console.log('    ' + x.slice(0, 300))); } }
+console.log((fails ? '❌ ' + fails + ' differences: ' : '✅ ') + n + ' numbers on the cards of ' + list.length + ' players say what their pages say'); process.exit(fails ? 1 : 0);

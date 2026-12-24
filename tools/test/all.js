@@ -37,6 +37,7 @@ const G = {
     'check_scoreboard',
     'check_gate',
     'check_why',
+    'check_cardpage',
     'check_alerts',
     'check_fantrax.py',
     'check_pbpcor.py',
