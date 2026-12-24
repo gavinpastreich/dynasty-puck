@@ -227,6 +227,24 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
       ok(!G.length, 'Team Hub: the contenders named under the lists, with their room once their injured players are back', G);
     }
   }
+  // ---- 9b. Team Hub, Strategy: a team nearly sure of the playoffs gets help for this season, not whom to sell; a seller's list names the
+  // team ahead of it that really gains most among those with the room, and every contract that ends this season
+  if (await page.evaluate(() => !DP.E.nextOnly())) {
+    const V = await page.evaluate(() => ({ i: DP.E.teams.filter((t) => DP.strategy(t).key === 'in')[0], s: DP.E.teams.filter((t) => DP.strategy(t).key === 'sell') }));
+    const heads = async (t, re) => { await go('team/' + encodeURIComponent(t) + '?view=strat'); await page.waitForFunction((r) => [...document.querySelectorAll('#t-strat h3')].some((h) => new RegExp(r).test(h.textContent)), re, { timeout: 30000 }).catch(() => {}); return page.evaluate(() => [...document.querySelectorAll('#t-strat h3')].map((h) => h.textContent)); };
+    if (V.i) { const H = await heads(V.i, 'Buy targets|Sell candidates'); ok(H.includes('Help for this season') && !H.includes('Sell candidates'), 'Team Hub: nearly sure of the playoffs = small upgrades, nobody to sell', [V.i, H]); }
+    for (const t of V.s.slice(0, 2)) {
+      const H = await heads(t, 'Sell candidates');
+      const L = await page.evaluate((me) => {
+        const E = DP.E, C = E.contention(), h = [...document.querySelectorAll('#t-strat h3')].filter((x) => x.textContent === 'Sell candidates')[0]; if (!h) return null;
+        const txt = h.parentNode.textContent, out = { n: 0, bad: [] }, ahead = E.teams.filter((u) => u !== me && C[u].tier !== 'out' && C[u].k[0] > C[me].k[0]);
+        h.parentNode.querySelectorAll('li').forEach((l) => { const p = E.byId[l.querySelector('[data-pid]').dataset.pid], lose = E.useValue(me, [], [p]).total, fit = ahead.filter((u) => E.capWithIR(u).low >= p.sal26 - 0.0005 && E.useValue(u, [p], []).total + lose >= DP.DEAL_MIN); out.n++;
+          const g = (fit.length ? fit : ahead).map((u) => [E.useValue(u, [p], []).total, u]).sort((a, b) => b[0] - a[0]); if (!g.some((x) => x[0] > g[0][0] - 0.05 && l.textContent.includes('best fit: ' + DP.U.teamName(x[1])))) out.bad.push([p.n, g[0][1]]); });
+        return out;
+      }, t);
+      ok(H.includes('Sell candidates') && L && !L.bad.length, 'Team Hub, sell candidates: the best fit is the team that gains most with the room (' + t + ', ' + (L ? L.n : 0) + ' players)', L && L.bad);
+    }
+  }
   // ---- 10. an errand test on the other pages: the answer is where the question is asked
   await go('cap?view=cap'); const C9 = await page.evaluate(() => ({ t: document.querySelector('#cap-me').innerText.replace(/\s+/g, ' '), top: Math.round(document.querySelector('#cap-me').getBoundingClientRect().bottom + scrollY), w: DP.E.teamCap('CGN').slice(0, 3).map((c, i) => DP.U.m(c.space) + ' left in ' + DP.E.YEARS[i]).concat(DP.U.m(DP.E.capWithIR('CGN').low) + ' with IR back') }));
   ok(C9.w.every((x) => C9.t.includes(x)) && C9.top < 844 && !(await wide()), 'Contracts & Cap: your own space, three seasons and with IR back, on the first screen', C9);
