@@ -52,10 +52,12 @@ const ME = 'BHHC', L = ['PIM', 'Hit'], near = (a, b, d) => Math.abs(a - b) <= (d
   // ---- 2. every page that uses it, against the engine's own sums
   await go('finder?mode=give'); await page.waitForSelector('#f-t table');
   const sum = await page.evaluate(() => { const E = DP.E, x = E.byId[document.querySelector('#f-p').value], o = {}; E.P.forEach((p) => { if (p.gm && p.gm !== 'BHHC') o[p.id] = 1; }); window.__mine = (id, P) => E.useValue('BHHC', [E.byId[id]], [x], E.LENS_MODEL, P).total; return x.n; });
-  let R = (await rows('#f-t', ['For you'])).filter((r) => r[0]).slice(0, 12), W = await page.evaluate(([ids, P]) => ids.map((i) => [window.__mine(i, P), window.__mine(i, [])]), [R.map((r) => r[0]), L]);
+  // (a player with a pick next to him: "For you" has the pick's value too, tradepages_check.js looks at those)
+  const bare = () => page.evaluate(() => document.querySelectorAll('#f-t .f-plus').forEach((x) => { x.closest('tr').querySelector('a.plink[data-pid]').removeAttribute('data-pid'); }));
+  await bare(); let R = (await rows('#f-t', ['For you'])).filter((r) => r[0]).slice(0, 12), W = await page.evaluate(([ids, P]) => ids.map((i) => [window.__mine(i, P), window.__mine(i, [])]), [R.map((r) => r[0]), L]);
   ok(R.length > 5 && R.every((r, i) => near(+r[1], W[i][0])) && R.some((r, i) => !near(+r[1], W[i][1])), 'Trade Finder, ' + sum + ' away: "For you" is E.useValue without them', R.slice(0, 3).map((r, i) => [r, W[i]]));
   await go('finder?mode=give&punt=SOG,Cor'); await page.waitForSelector('#f-t table');
-  R = (await rows('#f-t', ['For you'])).filter((r) => r[0]).slice(0, 12); W = await page.evaluate(([ids, P]) => ids.map((i) => window.__mine(i, P)), [R.map((r) => r[0]), ['SOG', 'Cor']]);
+  await bare(); R = (await rows('#f-t', ['For you'])).filter((r) => r[0]).slice(0, 12); W = await page.evaluate(([ids, P]) => ids.map((i) => window.__mine(i, P)), [R.map((r) => r[0]), ['SOG', 'Cor']]);
   ok(/this link gives up SOG, Cor/.test(await line()) && R.every((r, i) => near(+r[1], W[i])), 'a link\'s own list wins, and says so');
   await page.tap('.mycats [data-mc=drop]'); await page.waitForTimeout(400); ok(/giving up PIM, Hit/.test(await line()) && !/punt/.test(page.url()) && (await store())[ME].join() === 'PIM,Hit', '"Use mine" goes back to yours');
   await go('finder?mode=all'); await page.waitForSelector('#ds-out .deal, #ds-out .callout', { timeout: 60000 });

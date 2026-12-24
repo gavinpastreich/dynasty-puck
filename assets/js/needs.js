@@ -124,7 +124,7 @@
       dates.push([x.t, esc(x.name) + ', ' + esc(DP.leagueDateText(x))]);
       if (dd <= 3) notes.push({ k: 'date', ic: 'calendar', html: '<b>' + esc(x.name) + '</b> is ' + (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ' (' + esc(DP.leagueDateText(x)) + ')' + (x.note ? ': ' + esc(x.note) : '') + (/[.!?]$/.test(x.note) ? '' : '.'), href: '#/calendar?at=league-dates' });
     });
-    if (wi !== null) dates.push([+E.lockTime(wi), wk + ' lineups ' + esc(DP.lockText(wi).replace(/^locks /, 'lock '))]);
+    if (wi !== null) dates.push([+E.lockTime(wi), wk.charAt(0).toUpperCase() + wk.slice(1) + ' lineups ' + esc(DP.lockText(wi).replace(/^locks /, 'lock '))]);
     dates.sort(function (a, b) { return a[0] - b[0]; });
     items.sort(function (a, b) { return a.rank - b.rank; });
     if (team === DP.state.team) count(team, items);

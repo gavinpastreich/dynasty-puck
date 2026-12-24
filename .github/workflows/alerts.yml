@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Send now instead of waiting: lock, daily, deadline or weekly. emailtest = send this week's digest only to the league inbox itself. Leave empty for the normal schedule check."
+        description: "Send now instead of waiting: lock, daily, deadline, dates or weekly. emailtest = send this week's digest only to the league inbox itself. Leave empty for the normal schedule check."
         required: false
         default: ""
 permissions:

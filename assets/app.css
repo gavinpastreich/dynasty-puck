@@ -225,7 +225,7 @@ h3:not(.card > h3) > .tbadge { margin-right: 4px; }   /* (the card headings abov
 .stat .d { font-size: var(--fs-sm); color: var(--muted); }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); } .card .stats { gap: 10px; }
 /* no team chosen: the fourteen, to tap (ui.teamAsk) */
-.ta-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+.ta-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(150px, 9rem)), 1fr)); gap: 8px; margin-top: 12px; }
 @media (max-width: 360px) { .ta-grid { grid-template-columns: 1fr 1fr; } }
 .ta-grid .btn { display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: left; white-space: normal; min-height: 44px; line-height: 1.25; }
 .callout { border-radius: var(--r-lg); padding: 10px 14px; text-wrap: pretty; background: var(--info-bg); border: 1px solid color-mix(in srgb, var(--link) 35%, transparent); margin: 8px 0 14px; }
@@ -405,7 +405,7 @@ table.t.pcy :is(th, td) { padding-left: 4px; padding-right: 4px; white-space: no
 .catbar .track .mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--axis); }
 .catbar .track span { position: absolute; top: 0; bottom: 0; border-radius: var(--r-sm); }
 /* a team's draft picks, a line a season */
-.pk-y { display: grid; grid-template-columns: 3em minmax(0, 1fr); line-height: 1.5; margin-top: 2px; } .pk-g { display: block; margin-top: 6px; }
+.pk-y { display: grid; grid-template-columns: 3em minmax(0, 1fr); line-height: 1.5; margin-top: 2px; } :is(.pk-g, .pk-pp) { display: block; margin-top: 6px; }
 @media (min-width: 861px) { .callout > p:has(> .pk-g) { columns: 2; } .callout .pk-g { break-before: column; margin-top: 0; } }
 
 /* ---------- charts */
@@ -488,6 +488,8 @@ dialog.ask::backdrop { background: rgba(1,4,9,.66); }
 .drop.over { border-color: var(--accent); background: var(--warn-bg); }
 .toast .btn { margin: -3px -5px -3px 10px; }
 .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(560px, calc(100vw - 24px)); background: var(--card2); border: 1px solid var(--line); padding: 9px 14px; border-radius: var(--r-md); z-index: 120; box-shadow: var(--shadow); display: none; }
+#two-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; z-index: 45; } #two-tabs .tt-b { display: flex; gap: 6px; } #two-tabs .btn { margin: 0; } body:has(#two-tabs) #toast { margin-bottom: 64px; } @media (max-width: 860px) { body:has(#two-tabs) #toast { margin-bottom: 112px; } }   /* another team picked in another tab (app.js) */
+body:is(.aurapp, .fxapp) #two-tabs { display: none; }
 .list-plain { list-style: none; margin: 0; padding: 0; }
 .list-plain li { padding: var(--row-y) 0; border-bottom: 1px solid var(--line2); display: flex; gap: 8px; align-items: center; }
 .list-plain li:last-child { border-bottom: 0; }
@@ -2621,3 +2623,5 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .dl-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 2px; }
 .th-next ul { margin: 4px 0 0; padding-left: 18px; } .th-next li { margin: 3px 0; }
 .sheet-l li { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .sheet-l li[hidden] { display: none; } .sheet-l .btn { flex: none; }
+/* Trade Finder, one player's returns: Open was cut off at the edge of a phone */
+@media (max-width: 480px) { :is(#f-t, #f-get) td:first-child { max-width: 38vw; } :is(#f-t, #f-get) .badge { padding-left: 5px; padding-right: 5px; white-space: normal; } :is(#f-t, #f-get) .btn.sm { padding-left: 9px; padding-right: 9px; } }

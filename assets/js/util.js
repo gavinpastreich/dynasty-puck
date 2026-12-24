@@ -430,6 +430,8 @@
     if (!DP.E.weeks.some(function (x) { return x.po > w.po; })) return form === 'in' ? 'the playoff final' : 'Playoff final';
     return form === 'in' ? 'playoffs round ' + w.po : form === 'sh' ? 'Playoffs R' + w.po : 'Playoffs round ' + w.po;
   };
+  // a week's name with where its score stands: "Week 13 so far", "Week 13 final", "The playoff final is over" (it read "The playoff final final")
+  U.wkIs = function (name, fin) { return name + (!fin ? ' so far' : /final$/.test(name) ? ' is over' : ' final'); };
   // hours the Fantrax snapshot is behind the build (0 when there is none to compare)
   U.fxLag = function () { var d = U.fxDate(), b = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); return d && !isNaN(b) ? Math.max(0, (b - d) / 36e5) : 0; };
   // a week the live scoreboard scores with each team's last known lineup, because Fantrax's own locked lineups for it
@@ -437,6 +439,8 @@
   // the NHL's report of some categories came back empty (tools/scoreboard.py): the finished days stand without them for now
   U.scGapText = function (sc) { return 'The NHL\'s ' + sc.gap.join(' and ') + ' of the finished days are missing right now, so they count as 0 here. They come back by themselves.'; };
   U.scEst = function (sc) { return sc && sc.est ? ' <span class="badge warn" title="' + esc(U.scEstText(sc)) + '">estimated lineups</span>' : ''; };
+  // the same in short when a report of the NHL's is missing from the week's numbers (the Live page says it in full)
+  U.scGap = function (sc) { return sc && sc.gap ? ' <span class="badge warn" title="' + esc(U.scGapText(sc)) + '">numbers missing</span>' : ''; };
   U.scEstText = function (sc) {
     var e = (sc && sc.est) || {}, f = e.fetched ? new Date(e.fetched) : null, wk = (DP.E && DP.E.weeks || []).filter(function (w) { return w.n === e.period; })[0];
     return 'Fantrax\'s locked lineups for Week ' + sc.week + ' can\'t be read (its API needs a key), so this week is scored with each team\'s last lineup the site has: ' +

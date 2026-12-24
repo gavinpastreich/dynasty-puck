@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* The league's own alerts (tools/alerts.js): every message written out, none sent (--dry), read like a manager would.
-   Every kind on ordinary days, the deadline's eve, a playoff week and with old Fantrax lineups: no team codes, no bare
+   Every kind on ordinary days, the deadline's eve, a league date's eve, a playoff week and with old Fantrax lineups: no team codes, no bare
    dates, no undefined, nobody told twice about one player, and every address opens a page.   node tools/test/check_alerts.js */
 'use strict';
 const cp = require('child_process'), fs = require('fs'), path = require('path'), vm = require('vm'), ROOT = path.join(__dirname, '..', '..');
@@ -46,6 +46,13 @@ for (const now of times) for (const k of ['lock', 'daily', 'deadline', 'weekly']
   if (E.lockWeek() !== null) { const r = cp.spawnSync(process.execPath, [path.join(d, 'tools/alerts.js'), '--dry', '--force', 'lock'], { encoding: 'utf8', env: Object.assign({}, process.env, { FANTRAX_API_KEY: '' }) }), l = (/Making room.*/.exec(r.stdout.split('[dry] ')[1]) || [''])[0];
     ok(/: \d+ more ha(s|ve) to go, with no free way to do it\.$/.test(l), 'nobody can leave for free: the message says how many have to', l || r.stdout.slice(0, 200) + r.stderr.slice(-200)); }
   fs.rmSync(d, { recursive: true }); }
+// the league's own dates: the day before from 9 AM to 8 PM Eastern (within the 12 hours ntfy remembers), one message, only to the topic of whoever asked for them; the days around it nothing
+{ const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-dates-')), src = fs.readFileSync(path.join(ROOT, 'data/league.js'), 'utf8'), D = [{ date: (Y + 1) + '-06-15', name: 'Contract calls due', note: 'Send them to the group chat' }, { date: (Y + 1) + '-07-10', at: (Y + 1) + '-07-10T19:00:00-04:00', name: 'Rookie draft' }];
+  ['tools', 'data'].forEach((f) => fs.mkdirSync(path.join(d, f))); ['assets', 'config', 'data/prospects.js', 'data/research.js'].forEach((f) => fs.symlinkSync(path.join(ROOT, f), path.join(d, f))); fs.copyFileSync(path.join(ROOT, 'tools/alerts.js'), path.join(d, 'tools/alerts.js')); fs.writeFileSync(path.join(d, 'data/league.js'), src + '\nDP.meta.dates=' + JSON.stringify(D) + ';');
+  const at = (now, k) => { const r = cp.spawnSync(process.execPath, [path.join(d, 'tools/alerts.js'), '--dry', '--now', now].concat(k ? ['--force', k] : []), { encoding: 'utf8', env: Object.assign({}, process.env, { FANTRAX_API_KEY: '' }) }); return r.stdout.split('[dry] ').slice(1).filter((x) => D.some((y) => x.includes(y.name))); };
+  const J = (Y + 1) + '-06-', a = at(J + '14T13:20:00Z'), b = at((Y + 1) + '-07-09T14:00:00Z'), no = [J + '14T12:40:00Z', J + '13T15:00:00Z', J + '15T15:00:00Z', J + '15T00:10:00Z', J + '14T23:50:00Z'].map((t) => at(t).length); a.concat(b).forEach((x) => read('a league date', x.replace(/^\S+ \| /, '')));
+  ok(a.length === 1 && /^\S+-dates \| Contract calls due: Jun 15\nTomorrow\. Send them to the group chat\. /.test(a[0]) && b.length === 1 && /-dates \| Rookie draft: .*Jul 10.* 7:00 PM ET\n/.test(b[0]), 'the day before a league date, to its own topic', a.concat(b));
+  ok(no.join() === '0,0,0,0,1', 'not before 9 AM, not two days before, not on the day, not late in the evening (at 7:50 PM still)', no); ok(!run('dates').stdout.includes('[dry]') || (DP.meta.dates || []).length, 'no dates written, no message'); fs.rmSync(d, { recursive: true }); }
 // what the last morning message was built from has been told; everything else since is new, a day without a run included
 const built = DP.meta.built.slice(0, 10), noon = built + 'T12:00:00Z', back = (k) => new Date(Date.parse(noon) - k * 864e5).toISOString().slice(0, 10);
 for (const f of ['data/depthlog.js', 'data/nhlmoves.js']) if (fs.existsSync(path.join(ROOT, f))) vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });

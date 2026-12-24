@@ -158,6 +158,9 @@
   DP.pageName = function (r) { var J = joined(r), i = pageInfo(r); return J ? J.name : i ? i[2] : ''; };
   // every name a page goes by on screen: the menu's, its tab's, its buttons' (the league guide may use any: tools/guide, moved_check.js)
   DP.pageNames = function (r) { var J = joined(r), t = TAB_OF[r]; return [DP.pageName(r), t ? t[0] : '', DP.viewName(r)].concat(J ? J.b.filter(function (b) { return rt(b[0]) === r; }).map(function (b) { return b[1]; }) : []).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); };
+  // in a list of pages (favorites, the ones to choose from) a page of several buttons stands next to its own others: "Free Agents"
+  // and "Free Agents: for good" didn't say what the first one is, so there it has its button's name too
+  DP.pageLong = function (r) { var J = joined(r); return J && J.r.length > 1 && J.r[0] === r ? J.name + ': ' + low(J.b.filter(function (b) { return rt(b[0]) === r; })[0][1]) : (pageInfo(r) || [])[2] || ''; };
   DP.pageFront = function (r) { var J = joined(r); return J ? front(J) : r; };   // where the menu's line for it goes
   DP.viewName = function (r, q) { var J = joined(r), b = J && button(r, q), i = pageInfo(r); return J ? (b === J.b[0] ? J.name : J.name + ': ' + low(b[1])) : i ? i[2] : ''; };
   // is a choice of the page that is open (its ?view=, its ?tab=) in the row of buttons? Then the page doesn't show buttons for it (ui.views)
@@ -239,7 +242,7 @@
   DP.famAgain = function () { famTabs(DP._route || 'home'); };   // the address changed to another view of the same page without a redraw
   DP.menuDraw = function () { U.qs('#nav').innerHTML = navHtml(DP._navCur); DP.famAgain(); DP.starMark(); };
   DP.NAV = NAV;
-  DP.NAV_PICK = NAV.map(function (g) { return [g[0], g[1].filter(function (p) { return p[0] !== 'styleguide'; })]; });   // the pages to choose from (Settings, My Page, stars): not the one for whoever builds the site
+  DP.NAV_PICK = NAV.map(function (g) { return [g[0], g[1].filter(function (p) { return p[0] !== 'styleguide'; }).map(function (p) { return [p[0], p[1], DP.pageLong(p[0])]; })]; });   // the pages to choose from (Settings, My Page, stars): not the one for whoever builds the site
 
   // a page's [route, icon, name] from the menu
   function pageInfo(r) { for (var i = 0; i < NAV.length; i++) for (var j = 0; j < NAV[i][1].length; j++) if (NAV[i][1][j][0] === r) return NAV[i][1][j]; return null; }
@@ -259,7 +262,7 @@
       var pi = pageInfo(x.r), h = esc(x.h);
       return '<div class="navi"><a href="#/' + h + '" data-star="' + h + '" title="' + esc(pi[2]) + '"><span class="i" aria-hidden="true">' + (ui.icon(x.r) || pi[1]) + '</span><span class="nt">' + esc(x.n) + '<span class="sr-only"> (' + esc(pi[2]) + ')</span></span></a><button type="button" class="fav on" data-fav="' + h + '" aria-pressed="true" aria-label="Remove ' + esc(x.n) + ' from favorites" title="Remove from favorites">★</button></div>';
     };
-    return (ST.length ? '<div class="grp">★ Favorites</div>' + ST.map(function (x) { return x.view ? view(x) : item(pageInfo(x.r), true); }).join('') : '') +
+    return (ST.length ? '<div class="grp">★ Favorites</div>' + ST.map(function (x) { return x.view ? view(x) : item([x.r, pageInfo(x.r)[1], x.n], true); }).join('') : '') +
       '<div class="grp">' + (ST.length ? 'Everything' : 'Menu') + '</div>' + HUBS.map(function (h, i) {
         var at = here === h, open = at || !!opened[h[0]];
         return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + esc(hubFront(h)) + '" class="hubl"><span class="i" aria-hidden="true">' + (ui.icon(h[0]) || h[1]) + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
@@ -333,7 +336,7 @@
     (r && document.body.contains(r) && r !== document.body ? r : U.qs('#teambtn')).focus();
   };
   DP.setTeam = function (code) {
-    DP.state.team = code; U.store.set('team', code); teamBtn();
+    DP.state.team = code; U.store.set('team', code); teamBtn(); twoTabs();
     if (DP.applyLook) DP.applyLook();   // the accent can be your team's color
     DP.closePicker();
     render();
@@ -554,6 +557,22 @@
     if (only) nav.kept = nav.kept.filter(function (x) { return !only.test(x.hash); }); else nav.rev++;
   };
   window.addEventListener('storage', function (e) { U.onStore(String(e.key || '').replace(/^dps?_/, '')); });   // changed in another tab
+  // Another team picked in another tab: this one goes on about the old one (what it keeps would be under that team, and a reload would
+  // be about the other), so it says so and asks. It doesn't follow by itself: somebody may be typing here, or have both open on purpose
+  var kept = null;   // the other tab's team this one was told to leave alone
+  function twoTabs() {
+    var t = U.store.get('team', null), me = DP.state.team, b = U.qs('#two-tabs'), show = !!me && t !== me && t !== kept && DP.meta.gms.some(function (g) { return g.code === t; });
+    if (t === me) kept = null;
+    if (!show) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'two-tabs'; b.className = 'toast'; document.body.appendChild(b); b.addEventListener('click', function (e) {
+      var x = e.target.closest('button'); if (!x) return;
+      if (x.dataset.tt === 'go') DP.setTeam(U.store.get('team', null)); else { kept = U.store.get('team', null); twoTabs(); }
+      var m = U.qs('#main'); if (m) m.focus({ preventScroll: true });
+    }); }
+    b.innerHTML = '<span>You switched to <b>' + esc(U.teamName(t)) + '</b> in another tab. This one is still about <b>' + esc(U.teamName(me)) + '</b>.</span><span class="tt-b"><button type="button" class="btn sm primary" data-tt="go">Switch here too</button><button type="button" class="btn sm" data-tt="stay">Leave it</button></span>';
+    U.say(b.firstChild.textContent);
+  }
+  window.addEventListener('storage', function (e) { if (!e.key || /^dps?_team$/.test(e.key)) twoTabs(); });
   DP.keptPages = function () { return nav.kept.map(function (x) { return x.node; }); };
   // a long page intro shows its first two lines; "More" opens the rest (the page's content comes first). On a wide screen
   // only an intro of four lines or more: three short lines cost less than a tap

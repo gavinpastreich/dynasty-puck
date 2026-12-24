@@ -32,6 +32,12 @@ const pick = (P, id, i, v) => P.selectOption('#' + id + ' [data-r=f' + i + ']', 
   await P.click('#nav [data-star^="players?"]'); await K.settle(P); ok(await P.evaluate(() => document.querySelectorAll('#pl-t tbody tr').length > 20), 'a star with junk for a table opens the page');
   await set(P, { favs: 'nonsense', tabs: { a: 1 } }); await again(P); ok(await P.evaluate(() => DP.stars().length === 0 && DP.tabRoutes().join() === DP.TAB_DEFAULT.join()), 'something that isn\'t a list at all: none, and the usual tabs');
 
+  // ---- two buttons of one page: each says which it is, in the menu, in Settings and where a page is chosen; alone it goes by the page's name
+  await set(P, { favs: ['pickup', 'fa', 'standings'] }); await again(P); await K.go(P, 'settings');
+  r = await P.evaluate(() => ({ menu: [...document.querySelectorAll('#nav [data-star]')].map((a) => a.textContent), set: [...document.querySelectorAll('.st-l li .st-n a')].map((a) => a.textContent), pick: [...document.querySelectorAll('#set-fav option')].map((o) => o.textContent).filter((t) => /^Free Agents/.test(t)) }));
+  ok(eq(r.menu, ['Free Agents: for next week', 'Free Agents: for good', 'Standings']) && eq(r.set, r.menu) && eq(r.pick, r.menu.slice(0, 2)), 'two favorites of one page have a name each', r);
+  await P.evaluate(() => DP.flipFav('fa')); ok(await P.evaluate(() => document.querySelector('#nav [data-star]').textContent) === 'Free Agents', 'and the one that is left the page\'s own');
+
   // ---- the front door: one tap, as in the menu
   await set(P, { favs: [], tabs: null }); await again(P); await K.go(P, 'feed'); r = await lit(P); ok(r.star === 'Add this page to favorites' && !r.on, 'a star next to the title', r);
   ok(await P.evaluate(() => document.querySelector('#main h1').textContent) === 'League Feed', 'the title itself stays as it was');

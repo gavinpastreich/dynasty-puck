@@ -185,7 +185,8 @@ if (flag('--verify')) {
   const base = readJson(F_BASE, null), cur = readJson(F_STATE, null);
   if (!base || !cur) { console.log('Nothing to verify (no auction in ' + DIR + ')'); process.exit(0); }
   const lines = recLines(), R = replay(base, lines);
-  const okSame = JSON.stringify(strip(R)) === JSON.stringify(strip(cur)), bad = A.audit(R);
+  const txt = (x) => JSON.stringify(strip(x), (k, v) => (k === '_mx' ? undefined : v)), okSame = txt(R) === txt(cur),   // (_mx, who had a max on a player sold: a sale from before Dec 24, 2026 hasn't got it)
+    bad = A.audit(R);
   console.log((okSame ? '✅' : '❌') + ' replaying ' + lines.length + ' records ' + (okSame ? 'rebuilds state.json exactly' : 'does NOT match state.json') + '; sums: ' + (bad.length ? bad.join('; ') : 'fine'));
   process.exit(!okSame ? 1 : bad.length ? 2 : 0);   // (2: the record is right, and a team is over its cap or spots, which the commissioner can allow)
 }
@@ -406,7 +407,15 @@ const VAPID_SUBJECT = (() => {
 const NO_ALERTS = flag('--no-alerts') || process.env.AUCTION_ALERTS === '0';
 // --push-hosts 127.0.0.1:9999: an extra push service (a test's stand-in; plain http only on this machine)
 const PUSH_HOSTS = String(arg('--push-hosts', process.env.AUCTION_PUSH_HOSTS || '')).split(',').map((x) => x.trim()).filter(Boolean);
-const AL = require('./alerts.js')({ dir: DIR, A, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && s.t === t && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
+// the auction as it was at version v (look at it with `look`), played again from the records: what a stop kept from being told. Nothing when they
+// don't lead to the auction as it is
+const past = (v, look) => {
+  const R = readJson(F_BASE, null), key = (X) => JSON.stringify([X.v, X.status, X.lots.map((l) => [l.id, l.by, l.bid]), X.done.map((d) => [d.id, d.by, d.bid])]); let at = null;
+  if (!good(R) || R.id !== S.id || R.created !== S.created || (R.rid || 0) !== (S.rid || 0) || R.v > v) return null;
+  for (const l of recLines()) { if (R.v === v) at = look(R); if (!play(R, [l])) return null; }
+  return key(R) === key(S) ? (R.v === v ? look(R) : at) : null;
+};
+const AL = require('./alerts.js')({ dir: DIR, A, past, getS: () => S, sessOk: (sid, t) => { const s = acc.sessions[sid]; return !!(s && s.t === t && nowMs() - (s.used || s.at || 0) <= SESSION_DAYS * 864e5); },
   subject: NO_ALERTS ? '' : VAPID_SUBJECT, pushHosts: PUSH_HOSTS, smtp: NO_ALERTS ? '' : MAIL_URL, mailFrom: MAIL_FROM, siteUrl: SITE_URL,
   gapMs: +arg('--mail-gap-ms', process.env.AUCTION_MAIL_GAP_MS || 6e5) });
 
@@ -1040,7 +1049,7 @@ const routes = {
     const X = JSON.parse(JSON.stringify(S)); delete X._rn;
     // max bids stay private for good, the unused ones left at the end included (the room promises "not even the
     // commissioner"): the bids they made are in the history; the server's own backups keep them for a restore
-    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l.q; }); delete X.nq; delete X.mn; X.log = X.log.map(A.noG); X.ng = 0;
+    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l.q; }); X.done.forEach((d) => { delete d._mx; }); delete X.nq; delete X.mn; X.log = X.log.map(A.noG); X.ng = 0;
     X.note = 'Max bids and nomination queues are left out: they are private (the bids and nominations they made are in the history)';
     send(res, 200, JSON.stringify(X), 'application/json; charset=utf-8');
   }

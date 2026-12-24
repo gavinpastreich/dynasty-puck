@@ -186,7 +186,7 @@
             ])
           });
         };
-        var wb = U.qs('#rc-why', el), why = DP.oddsWhy ? DP.oddsWhy(sim) : ''; if (wb) { wb.innerHTML = why; wb.hidden = !why; }
+        var wb = U.qs('#rc-why', el), why = DP.oddsWhy ? DP.oddsWhy(sim, true) : ''; if (wb) { wb.innerHTML = why; wb.hidden = !why; }
         line(); if (DP.loadValues && !DP.values) DP.loadValues(function () { line(); });
         if (me) getCheer(alive, function (C) {
           var box = U.qs('#rc-cheer', el); if (!box) return;

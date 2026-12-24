@@ -12,9 +12,14 @@ self.addEventListener('push', function (e) {
   var m = {};
   try { m = e.data ? e.data.json() : {}; } catch (x) { m = { body: e.data ? e.data.text() : '' }; }
   var tag = /^[A-Za-z0-9_-]{1,40}$/.test(String(m.tag || '')) ? m.tag : '';
-  var o = { body: String(m.body || '').slice(0, 400), icon: new URL('icon-192.png', self.location.href).href, data: { url: page(m.url) } };
+  var o = { body: String(m.body || '').slice(0, 900), icon: new URL('icon-192.png', self.location.href).href, data: { url: page(m.url), n: m.n } }, reg = self.registration;
   if (tag) { o.tag = tag; o.renotify = true; }   // the same alert again (outbid again) replaces the old one and buzzes
-  e.waitUntil(self.registration.showNotification(String(m.title || 'Dynasty Puck').slice(0, 120), o));
+  var show = function (l) {
+    // n: the very same message (a server that stopped before it knew this one had arrived sends it again): it stays, with no second buzz
+    if (m.n && (l || []).some(function (x) { return x.data && x.data.n === m.n; })) o.renotify = false;
+    return reg.showNotification(String(m.title || 'Dynasty Puck').slice(0, 120), o);
+  };
+  e.waitUntil(tag && m.n && reg.getNotifications ? reg.getNotifications({ tag: tag }).then(show, function () { return show(); }) : show());
 });
 // a tap: the app's window if one is open (told which page to show), else a new one
 self.addEventListener('notificationclick', function (e) {

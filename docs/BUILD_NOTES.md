@@ -4881,6 +4881,8 @@ bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after
 - A day in `until` counts to its end in Eastern time. "Hide" keeps the text itself on the device (dp_noticeOff), so a new text shows again.
 - A date's event id in the feeds is its name, not its place in the list: a date that moves takes the event in people's calendars along, a renamed one is a new event.
 - An empty `dates` writes the same feeds to the letter (`check_gate.js`, which also puts feeds with odd names in them through the gate). The rest: `quick_check.js notes`, `check_newseason.js`.
+- The day before a date `doDates()` in tools/alerts.js writes to `<ntfyPrefix>-dates`, a topic of its own that the Alerts page names only while there are dates. The window is 9 AM to 8 PM
+  Eastern because ntfy.sh keeps 12 hours of messages, which is how a run knows that an earlier one has sent it. Test: `check_alerts.js`.
 - Not in `ruleChanges` because the repository has no sure date, or no decision of the commissioner's: the 2026 auction bands, the ELC price list, the RFA formulas, the hometown discount and
   the goalie minimum's categories.
 
@@ -5014,6 +5016,15 @@ over 200 ms on the slowed phone) and with the phone slowed to an eighth; the slo
 
 Looked at and left: the other rules with `:has()` on `body`, `main` or `html` (without them a change costs 1 to 2 ms less). Each change still sends the whole auction to each room, 62 to 83 KB in that auction, of which some 60 KB
 are every team's cap sheet and the contract calls, mostly the same as a moment ago: reading it takes 0.3 ms, but the live stream isn't compressed, so that auction was 73 MB for one phone. (Not any more: next section.)
+- **The Trade Finder suggests deals the way this league makes them (2026-12-24).** 25 of the league's 28 trades on file had a draft pick in them, and one of its suggestions in ten did
+  (11 of 112 over the 14 teams): a pick is worth the same to both sides, so it adds nothing to the fit the list is ranked by. When most of the league's trades have one
+  (`DP.tradesWithPick`), deals without a pick now fill no more than half of the list as long as there are others (54 of 112); the best deal stays first and the order is the fit's.
+  Not when looking for help in one category (there the most help comes first) or for picks. Test: `check_deals.js`.
+  "Trade away" got the same league's most common deal, a player for a lesser player and a pick (10 of the 28): of the other team's picks the one that suits both best, the two together within 15% of his
+  value. Each player is on the list once, alone or with the pick. Test: `tradepages_check.js` works every row out again with `E.tradeUse` from its Open button's link.
+  "Trade away" and "Acquire" asked only for even value on the model's lens; "Search every team" asks for the league's own lens as well. That one prices a pick at four times the model's (in 91% of the
+  resamples at twice or more, `lens_check.js`), so on 30 lists tried only 91 of the 233 returns among the first eight were even by what this league pays: two first-round picks for Gabe Perreault stood on
+  top, where its trades say one. Both lists now hold to both lenses (25%, as the search); fewer than five such returns and the others are listed too, with "more than usual here" or "less than usual here".
 
 ## A bid on a weak phone signal (2026-12-24, staging)
 
