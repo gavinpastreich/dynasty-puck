@@ -98,14 +98,17 @@
   DP.TILE = { power: '#/power', finish: '#/standings', odds: '#/playoffs', value: '#/power?at=pw-all', pool: '#/prospects?tab=pipes' };
   // a team's league draft picks in words: the ones it owns by year (whose they were, when not its own) and its own picks
   // traded away. The picks grid shows one year on a phone and the Team Hub had none (HQ usability test 10)
-  DP.picksSummary = function (t) {
-    var P = ((DP.league || {}).picks || []).filter(function (p) { return p.year > DP.E.Y0; });
+  // full: on Draft Picks itself, with what each is worth and the way to who might be there (a tester looked for both in this card)
+  DP.picksSummary = function (t, full) {
+    var worth = function (p) { return full ? ' <b>' + U.fmt(DP.E.pickValue(p), 1) + '</b>' : ''; }, mine, P = ((DP.league || {}).picks || []).filter(function (p) { return p.year > DP.E.Y0; });
     var yrs = U.uniq(P.map(function (p) { return p.year; })).sort(), byR = function (a, b) { return a.round - b.round; };
     // one line a season: who owns what in 2029 was in the middle of a run-on line
-    var line = function (y, l, say) { return ' <span class="pk-y"><b>' + y + '</b> ' + (l.length ? l.sort(byR).map(say).join(', ') : 'none') + '</span>'; }, at = function (y, f) { return P.filter(function (p) { return p.year === y && f(p); }); };
-    var own = yrs.map(function (y) { return line(y, at(y, function (p) { return p.owner === t; }), function (p) { return 'R' + p.round + (p.orig !== t ? ' (from ' + esc(U.teamName(p.orig)) + ')' : ''); }); });
+    var line = function (y, l, say) { return ' <span class="pk-y"><b>' + y + '</b> <span>' + (l.length ? l.sort(byR).map(say).join(', ') : 'none') + '</span></span>'; }, at = function (y, f) { return P.filter(function (p) { return p.year === y && f(p); }); };
+    var own = yrs.map(function (y) { return line(y, at(y, function (p) { return p.owner === t; }), function (p) { return 'R' + p.round + (p.orig !== t ? ' (from ' + esc(U.teamName(p.orig)) + ')' : '') + worth(p); }); });
     var gone = yrs.map(function (y) { var l = at(y, function (p) { return p.orig === t && p.owner !== t; }); return l.length ? line(y, l, function (p) { return 'R' + p.round + ' to ' + esc(U.teamName(p.owner)); }) : ''; }).join('');
-    return '<p class="small"><b>Draft picks owned:</b>' + own.join('') + (gone ? '<b class="pk-g">Own picks traded away:</b>' + gone : '') + ' <a href="#/picks">All picks →</a></p>';
+    mine = full ? DP.E.picksOf(t) : [];
+    return '<p class="small"><b>Draft picks owned' + (mine.length ? ' and what each is worth, ' + U.fmt(DP.E.sum(mine.map(function (p) { return DP.E.pickValue(p); })), 1) + ' in all' : '') + ':</b>' + own.join('') + (gone ? '<b class="pk-g">Own picks traded away:</b>' + gone : '') + ' ' +
+      (full ? '<a class="nw" href="#/draft?at=dc-mine">Who might be there →</a>' : '<a href="#/picks">All picks →</a>') + '</p>';
   };
   DP.minorsNote = function (ps) {
     var m = (ps || []).filter(function (p) { return p && p.fs === 'M'; }); if (!m.length) return '';
