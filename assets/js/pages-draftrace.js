@@ -53,6 +53,7 @@
   (DP.regWidget || function (k, s) { (DP._wq = DP._wq || []).push([k, s]); })('draftrace', { name: 'Draft race', ic: '🏁', cat: 'prospects', ns: [4, 6, 14], n: 5, desc: 'The teams heading for the top ' + YEAR + ' picks: expected slot, the chance at #1 and who owns the 1st.', link: function () { return '#/picks'; },
     render: function (box, o) {
       var H = DP.myWidgetHelpers;
+      if (DP.early(0)) { box.innerHTML = '<p class="small muted">' + esc(DP.earlyText(0)) + '</p>'; return; }
       DP.getSim(function (sim) {
         var D = DP.draftRaceData(sim);
         box.innerHTML = H.list(D.rows.slice(0, o.n || 5).map(function (r) { var o1 = r.r1 ? r.r1.pk.owner : null; return H.li(U.teamChip(r.t, { link: 1 }) + (o1 && o1 !== r.t ? ' <span class="faint small">→ ' + esc(U.teamAbbr(o1)) + '</span>' : ''), '~' + U.fmt(r.exp, 1) + ' <span class="faint small">#1 ' + DP.poPct(r.p1, 0) + '</span>'); }));

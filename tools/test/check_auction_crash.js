@@ -242,6 +242,9 @@ const parts = {
       await s.kill();
     }
     await s.start(); ok((await s.act('T1', { type: 'chat', text: 'all well' })).ok, 'and all is well once there is room'); await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said);
+    // nothing changes: no new backup every ten minutes, or fifty quiet hours would push the older ones out (the last 300 are kept)
+    { const list = () => fs.readdirSync(path.join(s.dir, 'backups')).filter((x) => /^auction-/.test(x)); await s.start({ bk: 1000 }); await sleep(2300); const n0 = list().length; await sleep(2300); const n1 = list().length;
+      await s.act('T1', { type: 'max', pid: 'p33', amt: 200 }); await sleep(2300); const l2 = list(), n2 = l2.length; ok(n1 === n0 && n2 === n0 + 1 && /-own\.json$/.test(l2.sort().pop()), 'a quiet auction makes no more backups; a max bid nobody sees makes one, marked as the team\'s own: ' + [n0, n1, n2]); await s.kill(); }
     // no room for longer than the pause after an outage: nobody could bid meanwhile, so the clocks stopped when it began
     await s.start({ pause: 5 }); await s.act('cm', { type: 'cm.resume' }); await s.act('cm', { type: 'cm.clock', lot: 'L1', secs: 60 }); await s.msg({ full: 1 }); const t0 = Date.now(); await s.act('T1', { type: 'chat', text: 'x' }); await sleep(5600); await s.msg({});
     const pv = await until(async () => { const x = await s.view(s.cm); return x.paused && x; }, 5000), L = pv && pv.lots.find((x) => x.id === 'L1');
@@ -366,6 +369,11 @@ const parts = {
       ok(L && L.ends - back.at > 14900 && v.done.length === n0 && !v.paused && says.test(e.x), what + ' with 5 s on a player: he isn\'t sold, and the clocks go on (' + (L ? Math.round((L.ends - back.at) / 1000) + ' s left when they did' : 'sold') + '; ' + e.x + ')');
       await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 1800 });
     }
+    // the same for a turn: long clocks on the players up, seconds on the team whose turn it is to put one up
+    { const tr = async (t) => (await s.act('cm', { type: 'cm.turn', team: t })).ok, n0 = Date.now(), set = (await s.act('cm', { type: 'cm.settings', patch: { nomMode: 'turns', nomSecs: 10 }, force: true })).ok && await tr('T3');
+      s.p.kill('SIGSTOP'); await sleep(11e3); s.p.kill('SIGCONT'); await sleep(400); v = await s.view(s.cm); const back = (await s.call('GET', '/api/log?after=0', s.cm)).log.filter((x) => x.k === 'resume').pop();
+      ok(set && v.turn && v.order[v.turn.i] === 'T3' && back.at > n0 && v.turn.ends - back.at > 9900, 'frozen for 11 s with 10 s on a turn: the team still has it, all of it: ' + JSON.stringify([set, v.turn && v.order[v.turn.i], v.turn && Math.round((v.turn.ends - back.at) / 1000)]));
+      await s.act('cm', { type: 'cm.settings', patch: { nomMode: 'tokens', nomSecs: 0 }, force: true }); }
     await s.msg({ skew: 0 }); await sleep(300); await s.kill(); ok(s.verify(), 'the records rebuild it after those: ' + s.said);
     // the clock was changed while the server was down
     await s.start({ pause: 5 }); await s.act('cm', { type: 'cm.resume' }); await s.kill(); await s.start({ pause: 5, fault: { skew: -3600e3 } }); v = await s.view(s.cm);

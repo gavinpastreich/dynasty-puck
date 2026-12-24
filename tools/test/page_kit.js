@@ -63,4 +63,20 @@ async function routes(page) {
     return own.concat(at.filter((h, i) => at.indexOf(h) === i && own.indexOf(h) < 0));
   });
 }
-module.exports = { ROOT, URL0, PHONE, DESK, JUNK, LOADING, open, settle, go, routes, chromium };
+// is the page wider than the screen, and which element is it, with what around it and which remedy? (runs in the page)
+function tooWide() {
+  const d = document.documentElement;
+  const over = d.scrollWidth - d.clientWidth; let who = ''; if (over > 1) {   // the deepest element without which the page is no longer too wide
+    const wide = () => d.scrollWidth - d.clientWidth > 1, without = (e) => { const o = e.style.cssText; e.style.setProperty('display', 'none', 'important'); const r = !wide(); e.style.cssText = o; return r; };
+    let e = document.body, c; while (e.children.length < 400 && (c = [...e.children].find((x) => x.style && without(x)))) e = c;
+    const cs = getComputedStyle(e), q = e.getBoundingClientRect(), nm = (x) => x ? x.tagName.toLowerCase() + (x.id ? '#' + x.id : '') + '.' + String(x.className.baseVal === undefined ? x.className : x.className.baseVal).trim().replace(/\s+/g, '.') : '';
+    who = nm(e) + ' "' + (e.textContent || '').trim().slice(0, 30) + '" in ' + nm(e.parentElement) + ' in ' + nm(e.parentElement && e.parentElement.parentElement) + ', ' + Math.round(q.left) + ' to ' + Math.round(q.right) + ' px, ' + cs.position + ' ' + cs.display + ' overflow ' + cs.overflowX;
+    // which remedy would cure it (one run on GitHub then says it: only there is a Safari)
+    const st = document.head.appendChild(document.createElement('style')), cures = { 'select overflow hidden': 'select{overflow:hidden!important}', 'label clip': 'label{overflow-x:clip!important}', 'label overflow hidden': 'label{overflow:hidden!important}', 'controls clip': '.controls{overflow-x:clip!important}', 'select width 100%': 'select{width:100%!important;max-width:100%!important}', 'main clip': '#main{overflow-x:clip!important}', 'grid stepper': '.stepper{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important}.stepper select{width:100%!important;min-width:0!important}' };
+    const W = (x) => x ? x.tagName.toLowerCase() + '.' + String(x.className).split(' ')[0] + ' ' + Math.round(x.getBoundingClientRect().left) + '-' + Math.round(x.getBoundingClientRect().right) : '';
+    who += '; around it: ' + [e.parentElement && e.parentElement.parentElement, e.parentElement].concat([...(e.parentElement || e).children]).slice(0, 8).map(W).join(', ') + '; cured by: ' + (Object.keys(cures).filter((k) => { st.textContent = cures[k]; return !wide(); }).join(', ') || 'none of them'); st.remove();
+    const sl = e.matches('select') ? e : e.querySelector('select'); if (sl) who += '; select ' + Math.round(sl.getBoundingClientRect().width) + ' wide, inside ' + sl.scrollWidth; }
+  return { over, who };
+}
+
+module.exports = { ROOT, URL0, PHONE, DESK, JUNK, LOADING, open, settle, go, routes, tooWide, chromium };

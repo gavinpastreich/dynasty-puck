@@ -298,8 +298,10 @@ function make(o) {
     const x = D.teams[sess.t] || {}, subs = webOn ? live(sess.t) : [];
     return { ok: true, web: { avail: webOn, key: webOn ? WP.pubOf(vapid()) : undefined, on: subs.some((s) => s.sid === sess.sid), n: subs.length, max: WEB_MAX },
       mail: { avail: mailOn, to: x.mail ? mask(x.mail.to) : '', ok: !!(x.mail && x.mail.ok), wait: !!(x.mail && !x.mail.ok), gap: GAP },
-      kinds: kindsOf(sess.t), names: KINDS, want: (x.want || []).slice() };
+      kinds: kindsOf(sess.t), names: KINDS, want: (x.want || []).slice(), wn: wantN(sess.t) };
   }
+  // a number that moves with a team's list, in its own rooms' view only: its other devices fetch the list again when it does
+  const wn = new Map(), wn0 = Date.now(), wantN = (t) => wn.get(t) || wn0;
   const asks = new Map();   // team -> times a code or a test email went out (a team can't make the server spam an address)
   const askOk = (t, n) => { const now = Date.now(), a = (asks.get(t) || []).filter((x) => now - x < 36e5); if (a.length >= n) return false; a.push(now); asks.set(t, a); return true; };
   async function post(sess, b) {
@@ -314,7 +316,7 @@ function make(o) {
       const ks = Object.keys(b.want).slice(0, WANT_MAX);
       ks.forEach((pid) => { if (b.want[pid] === true && Object.prototype.hasOwnProperty.call(pool, pid)) w.add(pid); else if (b.want[pid] === false) w.delete(pid); });
       if (w.size > WANT_MAX) return fail(400, 'A list holds up to ' + WANT_MAX + ' players');
-      x.want = Array.from(w); save();
+      x.want = Array.from(w); save(); wn.set(t, wantN(t) + 1);
       return done('Saved');
     }
     if (b.sub) {
@@ -378,6 +380,6 @@ function make(o) {
   }
   function newAuction() { D.teams = {}; asks.clear(); sent.clear(); busy.clear(); save(); reset(); }
   reset();
-  return { scan, reset, view, post, status, flush, forget, newAuction, KINDS };
+  return { scan, reset, view, post, wantN, status, flush, forget, newAuction, KINDS };
 }
 module.exports = make;

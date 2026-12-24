@@ -220,7 +220,7 @@ if (PART) (async () => {
   await go('luck', 1500);
   ok(await page.evaluate(() => /MoneyPuck\.com/.test(document.querySelector('#lk-mp').innerText) && [...document.querySelectorAll('#lk-t th')].some((t) => /vs chances/.test(t.innerText))), 'luck: the shot-model columns, with the credit under the table');
   ok(await q('#lk-t tbody tr') > 3 && await page.evaluate(() => /Sell high on your roster|Buy-low targets/.test(document.querySelector('#main').innerText)), 'luck: flagged players and the cards for my team');
-  ok(await page.evaluate(() => [...document.querySelectorAll('.lk-cards > .card')].every((e) => e.getBoundingClientRect().bottom - e.lastElementChild.getBoundingClientRect().bottom < 110)), 'luck: none of the three cards ends in an empty half');
+  ok(await page.evaluate(() => [...document.querySelectorAll('.lk-cards > .card')].every((e) => e.getBoundingClientRect().bottom - Math.max(...[...e.children].map((x) => x.getBoundingClientRect().bottom)) < 110)), 'luck: none of the three cards ends in an empty half');
   await page.click('[data-k="G"]'); await page.waitForTimeout(900);
   ok(/k=G/.test(await page.evaluate(() => location.hash)) && await page.evaluate(() => [...document.querySelectorAll('#lk-t thead th')].some((t) => /SV%/.test(t.textContent))), 'luck: goalie view');
   await page.evaluate(() => { const s = document.querySelector('#lk-sig'); s.value = 'all'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(900);
@@ -309,7 +309,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => { const E = DP.E, wi = E.lockWeek(), t = DP.state.team, X = DP.scoutData(t, wi), pct = DP.U.pct(DP.bestOdds(wi, t).win), tile = document.querySelector('#main .stats .stat').innerText; return tile.indexOf(pct) >= 0 && (!X.oddsFix || document.querySelector('#m-alt').innerText.indexOf(DP.U.pct(X.odds.win)) >= 0); }), 'weekly matchup: one headline chance (both best lineups), the others under it');
   // text at twice the size on a phone (a font size set on the page, not the browser's own setting: a11y_check.js has that one)
   await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await page.waitForTimeout(300);
-  const big = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, Math.max(...[...document.querySelectorAll('#main .probrow > *')].map((x) => Math.round(x.getBoundingClientRect().right))), Math.min(...[...document.querySelectorAll('#main .probbar')].map((x) => Math.round(x.getBoundingClientRect().width)))]);
+  const big = await page.evaluate(() => [document.documentElement.scrollWidth - document.documentElement.clientWidth, Math.max(...[...document.querySelectorAll('#main .probrow > *')].map((x) => Math.round(x.getBoundingClientRect().right))), Math.min(...[...document.querySelectorAll('#main .probbar')].map((x) => Math.round(x.getBoundingClientRect().width)))]);
   ok(big[0] <= 0 && big[1] <= 390 && big[2] >= 24, 'weekly matchup: with text at 200% every category fits the phone, its bar too (' + big + ')');
   await go('mypage', 1500); await page.evaluate(() => { for (let d = document.querySelector('.mp-tabs').parentElement; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true; });
   const mps = await page.evaluate(() => [...document.querySelectorAll('.mp-tabs select')].map((x) => Math.round(x.getBoundingClientRect().right))); ok(mps.length === 4 && Math.max(...mps) <= 390, 'my page: at that size the four lists for the phone\'s tab bar are on the screen too (' + mps + ')');
@@ -515,13 +515,14 @@ if (PART) (async () => {
   await page.click('.scn-b[data-v="1"]'); await page.waitForFunction(() => document.querySelectorAll('#sc-out tbody tr').length > 0, null, { timeout: 40000 }).catch(() => 0);   // (the simulation takes as long as the machine is busy)
   ok(await page.evaluate(() => /^#\/race\?f=/.test(location.hash) && document.querySelectorAll('#sc-out tbody tr').length === DP.E.teams.length && document.querySelectorAll('.scn-b.on[data-v="1"]').length === 1), 'playoff race, what if: a pick re-simulates the season and stays in the link');
   { // the pick changed the address under the table: sorted by hand before or after it, a reload shows it the same way
-    const head = () => page.evaluate(() => { const t = document.querySelector('#rc-line th.sorted'); return t ? t.textContent.trim() : ''; }), tap = (k) => page.evaluate((x) => [...document.querySelectorAll('#rc-line th.sortable')].find((t) => t.textContent.trim().startsWith(x)).click(), k);
+    const head = () => page.evaluate(() => { const t = document.querySelector('#rc-line th.sorted'); return t ? t.textContent.trim() : ''; }), tap = async (k) => { const h = await page.waitForFunction((x) => [...document.querySelectorAll('#rc-line th.sortable')].find((t) => t.textContent.trim().startsWith(x)), k, { timeout: 15000 }); await h.evaluate((t) => t.click()); };   // (the table is drawn again when the season has been played: with a busy machine that can be right now)
     await tap('Points'); await page.click('.scn-b[data-v="-1"]'); await page.waitForTimeout(300); const a = await head();
     await page.reload();
     // (the page draws it once without the column that needs the value history: the sort comes with the second drawing)
     await page.waitForFunction(() => { const t = document.querySelector('#rc-line th.sorted'); return t && /^Points/.test(t.textContent.trim()); }, null, { timeout: 15000 }).catch(() => 0); const b = await head();
     ok(/^Points/.test(a) && a === b, `playoff race: the table stays sorted through a pick and a reload (${a} -> ${b})`);
     // ... and sorted again after the pick
+    await page.waitForSelector('.scn-b[data-v="1"]');   // (the what-if card comes after the page's first draw, by now often later than the table)
     await page.evaluate(() => { const x = document.querySelector('.scn-b.on[data-v="1"], .scn-b[data-v="1"]'); x.click(); }); await page.waitForTimeout(300); await tap('Team'); const c = await head(); await page.reload();
     await page.waitForFunction(() => { const t = document.querySelector('#rc-line th.sorted'); return t && /^Team/.test(t.textContent.trim()); }, null, { timeout: 15000 }).catch(() => 0); const d = await head();
     ok(/^Team/.test(c) && c === d, `playoff race: sorted after the pick, the same (${c} -> ${d})`);
@@ -603,6 +604,20 @@ if (PART) (async () => {
   ok(C1[0].length > 0 && C1[0].join() === C1[1].join() && await J.evaluate(() => document.querySelectorAll('.cmp-h').length === 2 && /^Like/.test(document.querySelector('.cmp-add').innerText)), '... beside a free agent it offers the ones you could drop for him, one tap each');
   const K1 = await J.evaluate(() => DP.E.rosters.ROO.filter((p) => p.ct === 'BID' && p.r).sort((a, b) => b.sal26 - a.sal26)[0].id); await jgo('team/ROO?view=roster'); await J.evaluate((k) => document.querySelector('#t-roster a.plink[data-pid="' + k + '"]').click(), K1); await J.waitForSelector('#modal-bg.open .qv-c a[href*="at=pc-cy"]'); await J.tap('#modal-bg.open .qv-c a[href*="at=pc-cy"]'); await J.waitForTimeout(1500);
   ok(await J.evaluate((k) => { const r = document.querySelector('#main #pc-cy').getBoundingClientRect(); return DP.U.parseHash().arg === k && r.top > 50 && r.top < 500; }, K1), 'phone, a player\'s quick view: his salary leads to what he costs each season');
+  // Free Agents: no list in the wrong order while the fits are worked out (a name changed under the finger), and none to wait for the second time
+  await jgo('rules'); const F1 = await J.evaluate(async () => {
+    const see = async () => { const seen = [], first = () => { const a = document.querySelector('#fa-t tbody tr:nth-child(1) a.plink'); return a && getComputedStyle(a).visibility === 'visible' ? a.innerText : ''; }, t0 = performance.now(); let early = 0; location.hash = '#/fa';
+      while (performance.now() - t0 < 20000) { await new Promise((r) => requestAnimationFrame(r)); const n = first(), st = (document.querySelector('#fa-status') || {}).textContent || ''; if (/Working out/.test(st) && document.querySelector('#fa-t tbody tr')) early++; if (n && seen[seen.length - 1] !== n) seen.push(n); if (/worked out for all/.test(st) && n) { if (performance.now() - t0 > 600) break; } } return { seen, early }; };
+    DP._faFits = null; const a = await see(); location.hash = '#/rules'; await new Promise((r) => setTimeout(r, 700)); const b = await see(), E = DP.E, best = E.P.filter((p) => !p.gm && p.r && p.projGP >= 5).sort((x, y) => E.gain('ROO', [y], []).total - E.gain('ROO', [x], []).total)[0].n; return { a, b, best };
+  });
+  ok(F1.a.early > 0 && F1.a.seen.join() === F1.best && F1.b.early === 0 && F1.b.seen.join() === F1.best, 'phone, Free Agents: the first name seen is the best fit and stays it; the second visit has no wait ' + JSON.stringify(F1));
+  // who makes room is named above the best adds: the first ones of "Making room", a screen further down; a wide window has the two side by side
+  const G1 = await J.evaluate(() => { const wi = DP.E.lockWeek(); return DP.E.teams.filter((t) => { const X = DP.pickupData(t, wi, 20), r = X && X.good[0]; return r && r.net >= DP.E.WASH && r.R.over > 0 && r.R.moves.length >= r.R.over; })[0] || null; });
+  if (G1) {
+    await jgo('pickup?team=' + G1); await J.waitForSelector('#pk-room'); const go1 = () => J.evaluate(() => { const g = document.querySelector('.pk-go'), n = g ? g.querySelectorAll('a.plink').length : 0, ids = (x) => [...x.querySelectorAll('a.plink')].map((a) => a.dataset.pid); return { h: g ? g.offsetHeight : 0, up: !!g && g.getBoundingClientRect().bottom <= document.querySelector('#pk-best').getBoundingClientRect().top, mine: g ? ids(g).join() : '', room: ids(document.querySelector('#pk-room ul')).slice(0, n).join(), over: +(/so (\d+) players have/.exec(document.querySelector('#pk-room').innerText) || [0, 1])[1], n }; });
+    const g1 = await go1(); await J.setViewportSize({ width: 1200, height: 844 }); const g2 = await go1(); await J.setViewportSize({ width: 390, height: 844 });
+    ok(g1.h > 0 && g1.up && g1.n === g1.over && g1.n > 0 && g1.mine === g1.room && g2.h === 0, 'phone, Pickup Planner: who makes room stands above the best adds, the same as in Making room ' + JSON.stringify([G1, g1, g2.h]));
+  } else console.log('–    no team needs room for a pickup this week');
   await jgo('trade'); const T1 = await J.$eval('[data-team="1"]', (e) => e.value); await J.selectOption('[data-team="1"]', 'SPG'); await J.waitForTimeout(700); await jgo('home'); await jgo('trade');
   ok(T1 !== 'SPG' && await J.$eval('[data-team="1"]', (e) => e.value) === 'SPG', 'phone, Trade Machine: it opens with the team of the last deal'); await jgo('trade?t=ROO,CGN'); ok(await J.$eval('[data-team="1"]', (e) => e.value) === 'CGN', '... a link says otherwise');
   await jgo('trade'); await J.tap('#tr-clear'); await J.waitForTimeout(500); await jgo('home'); await jgo('trade'); ok(await J.$eval('[data-team="1"]', (e) => e.value) === T1, '... and Clear forgets it');
@@ -705,7 +720,7 @@ if (PART) (async () => {
   ok(await pp.evaluate(() => document.querySelector('#nav').classList.contains('open') && !!document.querySelector('#nav a[href="#/windows"]')), 'phone: a hub opens inside the menu');
   await pp.tap('#nav a[href="#/windows"]'); await pp.waitForTimeout(2500);
   ok(await pp.evaluate(() => location.hash === '#/windows' && !document.querySelector('#nav').classList.contains('open')), 'phone: nav link navigates and closes the menu');
-  ok(await pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 2), 'phone: no sideways scroll on Windows'); // clientWidth: an emulated phone's innerWidth grows with the page
+  ok(await pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 2), 'phone: no sideways scroll on Windows'); // clientWidth: an emulated phone's document.documentElement.clientWidth grows with the page
   // tables that scroll sideways can be reached from the keyboard (tabindex, role=region, named after their card)
   await pp.goto(URL + 'aging'); await pp.waitForTimeout(2500);
   await pp.evaluate(() => document.querySelectorAll('#main .card[data-fold]:not(.fo) .fold-b').forEach((b) => b.click())); await pp.waitForTimeout(600);   // a card closed on a phone has nothing to scroll yet
@@ -788,7 +803,7 @@ if (PART) (async () => {
     ok(/Live Scoreboard/.test(await res('score')) && /Free Agents/.test(await res('waiv')), 'search: finds pages by what people call them');
     // the phone's keyboard put away (the box loses focus, the list stays to pick from): nothing hangs off the screen
     await res('mc'); await np.evaluate(() => document.querySelector('#gsearch').blur()); await np.waitForTimeout(200);
-    const gr = await np.evaluate(() => { const b = document.querySelector('#gresults'), r = b.getBoundingClientRect(); return { open: b.classList.contains('open'), l: Math.round(r.left), r: Math.round(r.right), w: window.innerWidth, page: document.documentElement.scrollWidth }; });
+    const gr = await np.evaluate(() => { const b = document.querySelector('#gresults'), r = b.getBoundingClientRect(); return { open: b.classList.contains('open'), l: Math.round(r.left), r: Math.round(r.right), w: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }; });
     ok(gr.open && gr.l >= 0 && gr.r <= gr.w && gr.page <= gr.w, 'phone search: the list stays on screen when the keyboard is put away ' + JSON.stringify(gr));
     await np.evaluate(() => { location.hash = '#/cap'; }); await np.waitForTimeout(700);
     ok(await np.evaluate(() => !document.querySelector('#gresults').classList.contains('open')), 'search: the list closes when the page changes');

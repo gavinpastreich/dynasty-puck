@@ -179,7 +179,7 @@
       // header: the team's color, its official record and place (Fantrax), then six tiles
       var act = E.actual(), arec = act && !act.odd ? act.rec[t] : null, divs = (DP.league.fantrax || {}).divisions || {}, aRank = DP.standPlace(t);
       h += '<div class="hero" style="' + U.heroTc(t) + '"><div class="hero-id">' + U.teamBadge(t, 'xl') + '<div class="hero-tx"><h1>' + esc(U.teamName(t)) + '</h1>' +
-        '<p class="sub">' + (U.teamName(t) !== t ? 'GM ' + esc(t) + ' · ' : '') + (divs[t] ? esc(divs[t]) + ' division · ' : '') + ros.length + ' players (' + s.nMnr + ' MNR) · dynasty power #' + s.prank + ' <span class="faint">(now + dynasty + prospects)</span></p></div></div>' +
+        '<p class="sub">' + (U.teamName(t) !== t ? 'GM ' + esc(t) + ' · ' : '') + (divs[t] ? esc(divs[t]) + ' division · ' : '') + ros.length + ' players (' + s.nMnr + ' MNR) · dynasty power #' + s.prank + ' <span class="faint">(' + DP.powerOf() + ')</span></p></div></div>' +
         '<div class="hero-rec">' + (arec ? '<div class="big num">' + arec.W + '-' + arec.L + '-' + arec.T + '</div><div class="small">' + U.ord(aRank) + ' of ' + E.teams.length + ' · ' + act.done + ' week' + (act.done === 1 ? '' : 's') + ' played</div>' + (DP.withWeekText(t) ? '<div class="small">' + DP.withWeekText(t) + '</div>' : '') : '<div class="small muted">Season not started</div>') + '</div>' +
         '<label class="hero-sel small muted">Team ' + ui.teamSelect('tsel', t) + '</label></div>';
       // your own team only (needs.js). On a phone the four views come before it: they were more than a screen down, and a tap on one goes to what it shows
@@ -187,10 +187,10 @@
       h += C.phone() ? tabs + need : need + tabs;
       var PS = DP.poStatus ? DP.poStatus(t) : null;   // the playoffs are on or over: the result, not odds
       h += '<div id="hub-now" data-tvph="1"><div class="stats stats6">' +
-        DP.statTile(PS ? 'Final standing' : 'Projected finish', U.ord(PS ? aRank : s.exp.rank), U.wlt(PS && arec ? arec : s.exp) + ' category record') +
+        (DP.early(0) ? DP.earlyTile(t) : DP.statTile(PS ? 'Final standing' : 'Projected finish', U.ord(PS ? aRank : s.exp.rank), U.wlt(PS && arec ? arec : s.exp) + ' category record') +
         (PS && !PS.out && !PS.champ ? '<div class="stat"><div class="l">Playoffs</div><div class="v">' + PS.short + '</div><div class="d">' + U.ord(PS.seed) + ' seed · <span id="t-champ">title odds …</span></div></div>'
           : PS ? DP.statTile('Playoffs', PS.short, PS.made ? U.ord(PS.seed) + ' seed' + (PS.by ? ' · lost to ' + U.teamName(PS.by) : '') : U.rule('po') + ' made it')
-          : '<div class="stat"><div class="l">Playoff odds</div><div class="v" id="t-po">…</div><div class="d" id="t-champ">title odds …</div></div>') +
+          : '<div class="stat"><div class="l">Playoff odds</div><div class="v" id="t-po">…</div><div class="d" id="t-champ">title odds …</div></div>')) +
         ((DP.capNextTile ? DP.capNextTile(t) : '') || DP.statTile('Cap space', U.m(s.space), 'payroll ' + U.m(s.pay) + (s.cap[0].adj ? ' of a ' + U.m(s.cap[0].cap, 1) + ' cap' : '') + (s.ir ? ' · ' + U.m(s.ir) + ' on IR, off the cap' : '') + DP.deadNote(s.t))) +
         DP.statTile('Starters', U.fmt(s.war, 1) + ' <span class="unit">WAR</span>', 'average age ' + U.fmt(s.age, 1) + ' · optimal lineup, week ' + (DP.planWeek ? DP.planWeek() : 1) + (DP.planWeek && DP.lockWeekNo && DP.planWeek() < DP.lockWeekNo() ? ' (under way)' : '')) +
         DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons') +
@@ -247,7 +247,7 @@
       };
       if (DP.teamValueTrend) { var dvTile = U.qsa('.stat', el).filter(function (x) { return /Dynasty value/.test((U.qs('.l', x) || {}).textContent || ''); })[0]; if (dvTile && U.qs('.d', dvTile)) { var dvBox = document.createElement('span'); U.qs('.d', dvTile).appendChild(dvBox); DP.teamValueTrend(t, dvBox); } }
 
-      DP.getSim(function (sim) {
+      if (!DP.early(0)) DP.getSim(function (sim) {
         var r = sim.find(function (x) { return x.t === t; });
         var a = U.qs('#t-po', el), b = U.qs('#t-champ', el);
         if (a) a.textContent = DP.poPct(r.po); if (b) b.textContent = 'title odds ' + DP.poPct(r.champ, 1) + (a ? ' · avg seed ' + U.fmt(r.avgSeed, 1) : '');
@@ -344,7 +344,7 @@
       var shortlist = E.P.filter(function (p) { return p.gm && p.gm !== me && p.yVal && p.yVal[ky] > 0.5 && sy[p.gm].k < sy[me].k && !(own && DP.notes.off(p)); })
         .map(function (p) { return { p: p, q: E.valueGap(p, me) }; }).sort(function (a, b) { return b.q - a.q; }).slice(0, punt.length ? 48 : 24);   // (the quick order counts every category)
       U.inTurns(shortlist, function (x) { var a = E.useValue(me, [x.p], [], undefined, punt), m = E.useValue(x.p.gm, [], [x.p]); x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m); }, function () {
-        done(shortlist.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6));
+        done(shortlist.filter(function (x) { return x.gap >= DP.DEAL_MIN; }).sort(function (a, b) { return b.gap - a.gap; }).slice(0, 6));
       }, alive);
     };
     var young = function (p) { var a = U.ageNow(p); return !!a && a < 23; };
@@ -366,7 +366,7 @@
       // opened with a 20-year-old on an entry deal was no advice (the deadline days, lived)
       shortlist = shortlist.filter(function (x) { return !young(x.p); }).slice(0, 14).concat(shortlist.filter(function (x) { return young(x.p); }).slice(0, 4));
       U.inTurns(shortlist, function (x) { var a = E.useValue(x.to, [x.p], []), m = E.useValue(me, [], [x.p], undefined, punt); x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m); }, function () {
-        var L = shortlist.filter(function (x) { return x.gap > 0; }).sort(function (a, b) { return b.gap - a.gap; }), out = L.filter(function (x) { return !young(x.p); }).slice(0, 6);
+        var L = shortlist.filter(function (x) { return x.gap >= DP.DEAL_MIN; }).sort(function (a, b) { return b.gap - a.gap; }), out = L.filter(function (x) { return !young(x.p); }).slice(0, 6);
         out.young = L.filter(function (x) { return young(x.p) && x.gap >= 1; });
         done(out);
       }, alive);
@@ -394,7 +394,7 @@
       h += '<div class="grid g2">' + cols.join('') + '</div>';
       var others = E.teams.filter(function (u) { return u !== me; });
       var contenders = others.filter(function (u) { return sy[u].tier === 'contender'; }).sort(function (a, b) { return sy[b].odds - sy[a].odds; }), sellers = others.filter(function (u) { return sy[u].tier === 'out'; });
-      h += '<p class="small muted">Contenders ' + (ky ? 'for ' + esc(E.YEARS[1]) + ' (projected title share)' : '(buyers; cap space once their IR players are back)') + ': ' + (contenders.map(function (u) { return esc(U.teamName(u)) + ' ' + DP.poPct(sy[u].odds, 0) + ' · ' + U.m(ky ? E.teamCap(u)[1].space : E.capWithIR(u).low) + (ky ? ' ' + esc(E.YEARS[1]) : '') + ' space'; }).join(', ') || 'none') + '. Not contending' + (ky ? '' : ' (sellers)') + ': ' + (sellers.map(function (u) { return esc(U.teamName(u)); }).join(', ') || 'none') + '. Value gap = the player\'s use value to the new team minus what he is worth to the old one (roster fit × win-now weight, all seasons, in discounted category wins). <a href="#/windows">How status is set →</a></p>';
+      if (sy[me].tier !== 'early') h += '<p class="small muted">Contenders ' + (ky ? 'for ' + esc(E.YEARS[1]) + ' (projected title share)' : '(buyers; cap space once their IR players are back)') + ': ' + (contenders.map(function (u) { return esc(U.teamName(u)) + ' ' + DP.poPct(sy[u].odds, 0) + ' · ' + U.m(ky ? E.teamCap(u)[1].space : E.capWithIR(u).low) + (ky ? ' ' + esc(E.YEARS[1]) : '') + ' space'; }).join(', ') || 'none') + '. Not contending' + (ky ? '' : ' (sellers)') + ': ' + (sellers.map(function (u) { return esc(U.teamName(u)); }).join(', ') || 'none') + '. Value gap = the player\'s use value to the new team minus what he is worth to the old one (roster fit × win-now weight, all seasons, in discounted category wins). <a href="#/windows">How status is set →</a></p>';
       box.innerHTML = h;
     };
     var doSell = function () { if (sy[me].tier === 'contender') return help(function (r) { now = r; finish(); }); sell(function (r) { sl = r; finish(); }); };

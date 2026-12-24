@@ -63,6 +63,13 @@
     }
     return DP.liveOddsCache[k];
   };
+  // the odds of every matchup of the week worked out, a few a turn, and then then(): what is riding on each (DP.stakes) asks for all of
+  // them at once, and in one piece a phone stood still for a quarter of a second. At once when they are there already
+  DP.warmOdds = function (then, alive) {
+    var sc = DP.league.score, todo = !sc || !sc.teams ? [] : DP.E.weekGames(sc.week).filter(function (m) { return !DP.liveOddsCache[oddsKey(m[1], m[2], sc)]; });
+    if (!todo.length) return then();
+    setTimeout(function () { U.inTurns(todo, function (m) { DP.liveOdds(m[1], m[2]); }, then, alive); }, 0);
+  };
   // the score as it stands without the rest of the week simulated (instant): the full odds when they're already worked
   // out, otherwise E.liveNow (no .win). The home page draws this first and adds the odds a matchup per turn
   DP.liveNow = function (a, b) {

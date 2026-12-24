@@ -81,7 +81,7 @@
       var V = ui.views([['league', 'League'], ['mine', 'My team'], ['drill', 'One category']], q.view || (q.cat !== undefined && q.cat !== '' ? 'drill' : ''), 'catsView', 'Category Insights views');
       var state = function (o) { return Object.assign({ v: mode, show: show, cat: q.cat, team: q.team, ccpos: q.ccpos, view: V.cur }, o || {}); };
       var h = '<div class="page-head"><h1>' + ui.icon('cats') + 'Category Insights</h1><p class="sub">Where every team is strong and weak across the 15 categories, and who lines up as a trade partner. ' +
-        (H.nReg ? 'Actual numbers: each week\'s locked lineup and NHL stats, ' + H.nReg + ' week' + (H.nReg > 1 ? 's' : '') + ' so far.' : 'Actual results appear after Week 1.') + '</p></div>';
+        (H.nReg ? 'Actual numbers: each week\'s locked lineup and NHL stats, ' + H.nReg + ' week' + (H.nReg > 1 ? 's' : '') + ' so far.' : 'Actual results appear after Week 1.') + '</p></div>' + DP.earlyNote('rank');
       var modes = ended ? '' : '<div class="seg" role="group" aria-label="Basis">' + MODES.filter(function (m) { return m[0] !== 'next' || lw !== null; }).map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (m[0] === mode ? 'on' : '') + '">' + esc(m[0] === 'proj' && E.openFrom() >= E.REG_WEEKS ? 'Projected' : m[1]) + '</button>'; }).join('') + '</div>';
       var wireModes = function () { U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('cats', null, state({ v: b.dataset.mode })); }); }); };
       // next week: one table (every team against the average team that week), with a week to pick

@@ -77,7 +77,7 @@ async function open(o) {
   await P.evaluate(() => { localStorage.removeItem('dp_tcols'); localStorage.removeItem('dp_tviews'); });
 
   // ---- a filter set while the fits are still being worked out stays
-  await K.go(P, 'rules'); await P.evaluate(() => { DP.E.version++; location.hash = '#/fa'; }); await P.waitForSelector('#fa-t tbody tr'); await pick('fa-t', 0, 'G'); await P.fill('#fa-t [data-r=q]', 'a');
+  await K.go(P, 'rules'); await P.evaluate(() => { DP.E.version++; location.hash = '#/fa'; }); await P.waitForSelector('#fa-t tbody tr', { state: 'attached' }); await pick('fa-t', 0, 'G'); await P.fill('#fa-t [data-r=q]', 'a');
   await P.waitForFunction(() => /worked out for all/.test(document.getElementById('fa-status').textContent), null, { timeout: 30000 }); ok(await P.$eval('#fa-t [data-r=f0]', (e) => e.value) === 'G' && await P.$eval('#fa-t [data-r=q]', (e) => e.value) === 'a', 'Free agents: filters set while the fits come in stay');
 
   // ---- the heading row and the name column that stay
@@ -140,7 +140,7 @@ async function open(o) {
   x = await head(P, 'pl-t', 500); ok(x.on && x.top === 0 && x.off <= 1 && x.name === 0 && !x.grew, 'phone: the heading stays, over its columns', x);
   await K.go(P, 'injuries'); x = await head(P, 'inj', 300); ok(x.on && x.same && x.off <= 1, 'phone: and is this table\'s, not that of a closed card above it', x); await K.go(P, 'players'); await head(P, 'pl-t', 500);
   await P.evaluate(() => { const w = document.querySelector('#pl-t .tbl-wrap'); scrollTo(0, scrollY + w.getBoundingClientRect().bottom - 70); }); await P.waitForTimeout(120); ok(await P.evaluate(() => { const f = document.querySelector('.fhead'), w = document.querySelector('#pl-t .tbl-wrap'); return f.hidden || f.getBoundingClientRect().bottom <= w.getBoundingClientRect().bottom + 1; }), 'phone: and leaves with the table');
-  await P.evaluate(() => scrollTo(0, 0)); await P.tap('#pl-t [data-r=cols]'); await P.waitForSelector('.qv .tc-l'); await P.waitForTimeout(250); ok(await P.evaluate(() => { const r = document.querySelector('.modal').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.width === innerWidth; }) && await sees2('[data-tc=now]') && !(await sees2('#pl-t [data-r=csv]')), 'phone: the Columns sheet, with the CSV');
+  await P.evaluate(() => scrollTo(0, 0)); await P.tap('#pl-t [data-r=cols]'); await P.waitForSelector('.qv .tc-l'); await P.waitForTimeout(250); ok(await P.evaluate(() => { const r = document.querySelector('.modal').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.width === document.documentElement.clientWidth; }) && await sees2('[data-tc=now]') && !(await sees2('#pl-t [data-r=csv]')), 'phone: the Columns sheet, with the CSV');
   await P.uncheck('.tc-l li[data-k=pos] input'); await P.goBack(); await P.waitForTimeout(200); ok((await heads(P, 'pl-t')).slice(0, 3).join() === 'Player,Dynasty,Owner' && await P.evaluate(() => location.hash) === '#/players', 'phone: Back closes the sheet; the table has the change', await heads(P, 'pl-t'));
   S.errs.forEach((e) => ok(false, e)); await S.browser.close();
   console.log((bad ? '✗ ' : '✓ ') + n + ' checks, ' + bad + ' failed (' + Math.round((Date.now() - t0) / 1000) + ' s)'); process.exit(bad ? 1 : 0);

@@ -109,7 +109,8 @@ the auction room are. Not for copying the league to another fantasy service or f
 Both are on; nothing to set up. Managers choose theirs on the **Alerts** page:
 
 - **Phone**: each team has its own topic in the free ntfy app: a reminder before each lock, a last call if the lineup still has a
-  problem, a morning note when something happens to the team, and the day before the trade deadline. If spam ever shows up on a
+  problem, a morning note when something happens to the team, and the day before the trade deadline. A second topic, the same name with
+  `-lock` at the end, carries only the reminders, for whoever wants less. If spam ever shows up on a
   topic, change `alerts.ntfyPrefix` and everybody subscribes again.
 - **Calendar**: every lock of the season.
 - **Weekly email**, Mondays: a manager taps **Sign me up** and sends the message that opens. The list lives only in the league's mailbox,
@@ -186,7 +187,9 @@ The easiest way: give Claude this list and the files. By hand:
      ends at `2033-34`), then paste **Copy the kept contracts** and **Copy for Google Sheets** (Results) under the last row. Old rows can stay,
      and the row of a player who was dropped with years left has to: his old team's dead cap comes from it.
 3. **The new folder**, `raw/2027-28/`, with
-   - the contract sheet;
+   - the contract sheet, with the auction's results on it: contracts won there are `BID` with 2027 under **Contract Signed**. With none of them the move
+     stops (last season's sheet saved under the new name, or the results never pasted in). With fewer than 28, two a team, it goes on, and Commissioner Checks
+     and Data & Updates say what's missing: paste the rest in and upload the sheet again, same name;
    - Fantrax's exports of skaters and goalies: last season's official stats and the new projections (the old file names, or
      numbered for their season: `...Skaters_Official2627.csv`, `...Skaters_Projected2728.csv`);
    - the schedule, copied from Fantrax as text: `h2h_schedule_fantrax.txt`;
@@ -227,6 +230,13 @@ steps already run on Node 24.
 - To follow another news site, add its RSS feed to `tools/research/feeds.json`; one that stops working is skipped and shown under Prospect Radar → News wire → Sources.
 - The hand-written draft profiles (style, ceiling, notes) are in `tools/research/boards_src.py`; after an edit run `python tools/research/make_boards.py`.
 
+## The numbers in a Google Sheet
+
+Data & Updates → "In your own Google Sheet" has a formula to copy for rosters and contracts, cap space, standings, scores, skaters, goalies,
+values, draft picks and dead cap. Paste it into an empty cell and press "Allow access" once. Every update of the site writes the files again, and
+Google looks for new ones every hour while the sheet is open. The columns keep their order, so formulas built on them go on working; in a new season
+only the years in their names move on. They start on the day the new version goes live.
+
 ## Pictures and films for the group chat
 
 Made from the site's own pages by one command each, in a copy of the repository (they need Playwright; the films ffmpeg too). Run one again after a change to what it shows, and look at it before you send it.
@@ -251,4 +261,4 @@ Texts to read again each summer, because they describe one summer or one check (
 - `assets/js/pages-about.js`, Rules & Methods: "2027 tab", "Checked against Fantrax's 2025-26", "Checked on ten NHL seasons", "in a test on 2018-2025".
 - "since 2025-26" (Rules & Methods, My Page, the player page) is the league's first season in the trade log: right as long as `raw/2026-27/league/` stays.
 
-`node tools/test/check_newseason.js` moves a copy to the next season, half done in fifteen ways and complete, and checks what the build says and makes of it (20 seconds).
+`node tools/test/check_newseason.js` moves a copy to the next season, half done in seventeen ways, complete, and with too few auction sales, and checks what the build says and makes of it (under a minute).

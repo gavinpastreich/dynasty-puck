@@ -114,18 +114,25 @@
     if (x.how === 'minors') return nm + ' to a Minors slot';
     return 'drop ' + nm + ' (' + (dc.length ? U.m(E.sum(dc)) + ' dead cap' + (dc.length > 1 ? ' over ' + dc.length + ' seasons' : '') : x.p.ct + ' contract, no dead cap') + ')';
   };
+  // bringing in the team's own players from outside Active + Bench, in words: up from a Minors slot, off an IR slot ("calling up
+  // Zach Hyman" was said of a star coming off IR). how: 'Ing', 's' or ''; fmt(p) = his name
+  DP.callUps = function (ps, how, fmt) {
+    var on = function (ir) { return ps.filter(function (p) { return (p.fs === 'IR') === ir; }).map(fmt).join(', ').replace(/, ([^,]*)$/, ' and $1'); }, M = on(false), I = on(true);
+    var v = how === 'Ing' ? ['Calling up ', M ? 'taking ' : 'Taking '] : how === 's' ? ['calls up ', 'takes '] : ['call up ', 'take '];
+    return (M ? v[0] + M : '') + (M && I ? ' and ' : '') + (I ? v[1] + I + ' off IR' : '');
+  };
   // the roster-room line for a lineup check whose call-ups go past the Active + Bench limit (tenth HQ usability test:
   // "4 changes" that made it 25 of 23 with 5 on a 3-man bench, the 2 moves to make room never named)
   DP.roomText = function (chk, html) {
     var R = chk && chk.room; if (!R) return '';
-    var E = DP.E, up = chk.start.filter(function (x) { return x.p.fs === 'M' || x.p.fs === 'IR'; }).map(function (x) { return html ? ui.plink(x.p) : esc(x.p.n); });
+    var E = DP.E, up = chk.start.map(function (x) { return x.p; }).filter(function (p) { return p.fs === 'M' || p.fs === 'IR'; });
     var cap = chk.irCap ? chk.irCap.space : E.teamCap(chk.room.team || DP.state.team)[0].space;
     var after = cap + E.sum(R.moves.map(function (x) { return x.how === 'minors' ? 0 : x.free; }));
     // no call-ups: the roster itself is over the limit
-    return (up.length ? 'Calling up ' + up.join(' and ') + ' puts ' + (R.now + R.up) + ' players on your Active + Bench' : 'Your Active + Bench holds ' + R.now + ' players') + ' (max ' + R.lim + '), so ' + R.over + ' more ' + (R.over > 1 ? 'have' : 'has') + ' to go: ' +
+    return (up.length ? DP.callUps(up, 'Ing', function (p) { return html ? ui.plink(p) : esc(p.n); }) + ' puts ' + (R.now + R.up) + ' players on your Active + Bench' : 'Your Active + Bench holds ' + R.now + ' players') + ' (max ' + R.lim + '), so ' + R.over + ' more ' + (R.over > 1 ? 'have' : 'has') + ' to go: ' +
       R.moves.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + (R.short ? ' (and ' + R.short + ' more with no free option)' : '') + '. ' + DP.sy(0) + ' cap space after all of it: ' + U.m(after) + '. ' +
       (R.alt.length ? 'Other options: ' + R.alt.map(function (x) { return DP.roomMoveText(x, html); }).join(', ') + '. ' : '') +
-      (up.length ? 'Without calling anyone up, the best lineup projects ' + U.fmt(R.eStay, 2) + ' expected cats (vs ' + U.fmt(chk.eOpt, 2) + ').' : '');
+      (up.length ? 'Without ' + (up.length > 1 ? 'them' : 'him') + ', the best lineup projects ' + U.fmt(R.eStay, 2) + ' expected cats (vs ' + U.fmt(chk.eOpt, 2) + ').' : '');
   };
   // a team's place in the real standings, the same on every page: by category win %, exact ties in Fantrax's order (two
   // teams at 87-75-18 were both "7th" on Home and their Team Hubs, 7th and 8th on every other page)
@@ -185,14 +192,15 @@
     });
     var st = {}; E.expStandings.forEach(function (r) { st[r.t] = r; });
     E.teams.forEach(function (t) { out[t].exp = st[t]; });
-    // power score: 55% this season (expected cat win%), 35% dynasty value, 10% prospect pool (z-scores)
+    // power score: 55% this season (expected cat win%), 35% dynasty value, 10% prospect pool (z-scores); this season
+    // doesn't count while its auction is to come (DP.early)
     var z = function (k) {
       var vals = E.teams.map(function (t) { return k === 'pct' ? out[t].exp.pct : out[t][k]; });
       var m = E.sum(vals) / vals.length, sd = Math.sqrt(E.sum(vals.map(function (v) { return (v - m) * (v - m); })) / vals.length) || 1;
       E.teams.forEach(function (t, i) { out[t]['z_' + k] = (vals[i] - m) / sd; });
     };
-    ['pct', 'dv', 'pros'].forEach(z);
-    E.teams.forEach(function (t) { var o = out[t]; o.power = 0.55 * o.z_pct + 0.35 * o.z_dv + 0.10 * o.z_pros; });
+    ['pct', 'dv', 'pros'].forEach(z); var now = !DP.early(0);
+    E.teams.forEach(function (t) { var o = out[t]; o.power = (now ? 0.55 * o.z_pct : 0) + 0.35 * o.z_dv + 0.10 * o.z_pros; });
     var order = E.teams.slice().sort(function (a, b) { return out[b].power - out[a].power; });
     order.forEach(function (t, i) { out[t].prank = i + 1; });
     var pOrder = E.teams.slice().sort(function (a, b) { return out[b].pros - out[a].pros; });
@@ -200,6 +208,9 @@
     DP._ts = { v: E.version, d: out, order: order };
     return out;
   };
+
+  // what the dynasty power rank adds up
+  DP.powerOf = function () { return (DP.early(0) ? '' : 'now + ') + 'dynasty + prospects'; };
 
   function nextMatch(team) { // the matchup your lineup changes apply to now (next lock)
     var E = DP.E, lw = E.lockWeek(); if (lw === null) return null;
@@ -397,9 +408,10 @@
             var off = !tnt.length && DP.idleDays && DP.idleDays(E.nowWeek()).indexOf(tday) >= 0 ? DP.idleText(E.nowWeek()) : '';   // the holiday break: "none of your skaters has a game" read as bad news
             if (di >= 0 && !tdone) todo.push(['', '🌙', off ? off : 'Today: ' + (st ? st + ' of your ' + stw + (st === 1 ? ' has' : ' have') + ' a game' : 'none of your ' + stw + ' has a game'), U.hash('calendar', null, { w: E.nowWeek() + 1 })]);   // this week (the calendar alone opens on the week being planned)
           }
-          if (DP.pickupData && wiL !== null && E.opponent(me, wiL)) { // the best free-agent add for the next lock, when it really helps
-            var pk = DP.pickupData(me, wiL, 40), top = pk && pk.good[0];
-            if (top && top.gain >= 0.15) todo.push(['', '📥', 'Best pickup for ' + (E.weeks[wiL].po ? 'the playoffs' : 'week ' + E.weeks[wiL].n) + ': ' + esc(top.p.n) + ' (' + top.g + ' games, ' + U.sgn(top.gain, 1) + ' expected cats vs ' + esc(U.teamName(pk.opp)) + (pk.punt.length ? ', without ' + DP.mycats.names(pk.punt) : '') + ')' + (top.R.over > 1 ? '. ' + top.R.over + ' players would have to go' + (top.R.up.length ? ': that lineup also calls up ' + esc(top.R.up.map(function (p) { return p.n; }).join(' and ')) : '') : '') + (top.room < 0 ? '. ' + U.m(-top.room) + ' over the cap after it' : ''), '#/pickup']);
+          if (DP.pickupData && wiL !== null && E.opponent(me, wiL) && !DP.early(0)) {   // (not before the auction: it fills the lineup first)
+            // the best free-agent add for the next lock, when it really helps
+            var pk = DP.pickupData(me, wiL, 40), top = pk && pk.good[0], nGo = top ? DP.roomDrops(top.R) : 0;
+            if (top && top.gain >= 0.15 && top.net >= E.WASH) todo.push(['', '📥', 'Best pickup for ' + (E.weeks[wiL].po ? 'the playoffs' : 'week ' + E.weeks[wiL].n) + ': ' + esc(top.p.n) + ' (' + top.g + ' games, ' + U.sgn(top.gain, 1) + ' expected cats vs ' + esc(U.teamName(pk.opp)) + (pk.punt.length ? ', without ' + DP.mycats.names(pk.punt) : '') + ')' + (nGo ? '. ' + (nGo > 1 ? nGo + ' players' : 'One player') + ' would have to be dropped' + (top.R.up.length ? ': that lineup also ' + DP.callUps(top.R.up, 's', function (p) { return esc(p.n); }) : '') : '') + (top.room < 0 ? '. ' + U.m(-top.room) + ' over the cap after it' : ''), '#/pickup']);
           }
           var mine = E.rosters[me].filter(function (p) { return p.ct === 'MNR'; }).map(function (p) { return [p, E.graduation(p)]; })
             .filter(function (x) { return x[1].week !== null && x[1].week < 10; }).sort(function (a, b) { return a[1].week - b[1].week; });
@@ -407,16 +419,16 @@
           if (dlDays !== null && dlDays <= 75 && !(needs && dlDays <= 14)) todo.push([dlDays <= 14 ? 'warn' : '', '⏳', (dlDays === 0 ? 'Trade deadline today' : 'Trade deadline in ' + dlDays + ' day' + (dlDays === 1 ? '' : 's')) + ' (' + esc(E.deadlineText()) + ')', '#/finder']);
           C.week = '<div class="hero yw" style="' + U.heroTc(me) + '"><div class="yw-id">' + U.teamBadge(me, 'xl') + '<div class="hero-tx"><h2>' + esc(U.teamName(me)) + '</h2>' +
             (arec ? '<p class="sub"><b class="num">' + arec.W + '-' + arec.L + '-' + arec.T + '</b> · ' + U.ord(aRank) + ' of ' + E.teams.length + (DP.withWeekText(me) ? ' · ' + DP.withWeekText(me) : '') + '</p>' : '') +
-            '<p class="sub">' + (PS && (PS.out || PS.champ) ? esc(PS.text.charAt(0).toUpperCase() + PS.text.slice(1)) : wiL !== null ? ui.icon('lock') + ' ' + U.wk(E.weeks[wiL], 'sh') + ' ' + esc(DP.lockText(wiL)) + (opp ? ' · <a href="#/matchup">vs ' + esc(U.teamName(opp)) + '</a>' + (pr !== null ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
+            '<p class="sub">' + (PS && (PS.out || PS.champ) ? esc(PS.text.charAt(0).toUpperCase() + PS.text.slice(1)) : wiL !== null ? ui.icon('lock') + ' ' + U.wk(E.weeks[wiL], 'sh') + ' ' + esc(DP.lockText(wiL)) + (opp ? ' · <a href="#/matchup">vs ' + esc(U.teamName(opp)) + '</a>' + (pr !== null && !DP.early(0) ? ' (expected ' + U.fmt(pr, 1) + ' of 15 cats, both best lineups)' : '') : '') : 'No lineup locks left this season') + '</p></div></div>' +
             live + (todo.length ? '<ul class="yw-todo">' : '<ul class="yw-todo" hidden>') + todo.map(function (x) { return '<li class="' + x[0] + '"><a href="' + x[3] + '"><span class="ic" aria-hidden="true">' + ui.em(x[1]) + '</span><span>' + x[2] + '</span></a></li>'; }).join('') + '</ul>' +
             '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a>' + (done ? '<a href="#/playoffs">Playoff bracket</a><a href="#/records?view=review">The season in review</a><a href="#/offseason">Offseason Planner</a>' : '<a href="#/matchup">' + (!E.weekGames(DP.lockWeekNo()).length ? 'Your matchup' : DP.lockWeekNo() === 1 ? 'Week 1\'s matchup' : 'Next week\'s matchup') + '</a>') + (PS && !done ? '<a href="#/playoffs">Playoff bracket</a>' : '') + (E.history().n ? '<a href="#/weekly">Last week\'s recap</a>' : '') + '<a href="#/fa">Best FA fits</a>' + (E.tradesClosed() ? '' : '<a href="#/finder">Trade ideas</a><a href="#/luck">Buy low / sell high</a>') + '<a href="#/alerts">Alerts</a></p></div>';
         }
         if (on('tiles')) C.tiles = '<div class="stats stats6">' +
-          DP.statTile('Dynasty power', '#' + s.prank, 'now + dynasty + prospects') +
+          DP.statTile('Dynasty power', '#' + s.prank, DP.powerOf()) + (DP.early(0) ? DP.earlyTile(me) :
           DP.statTile(PS ? 'Final standing' : 'Projected finish', U.ord(PS ? aRank : s.exp.rank), U.wlt(PS && arec ? arec : s.exp) + ' cats') +
           (PS && (PS.out || PS.champ) ? DP.statTile('Playoffs', PS.short, PS.made ? U.ord(PS.seed) + ' seed' + (PS.by ? ' · lost to ' + U.teamName(PS.by) : '') : U.rule('po') + ' made it')
             : PS ? '<div class="stat"><div class="l">Title odds</div><div class="v" data-sim="champ" data-t="' + esc(me) + '">…</div><div class="d">' + U.ord(PS.seed) + ' seed' + (DP.liveRound() ? ' · with the score so far' : '') + '</div></div>'
-            : '<div class="stat"><div class="l">Playoff odds</div><div class="v" data-sim="po" data-t="' + esc(me) + '">…</div><div class="d">' + U.rule('po') + ' make it</div></div>') +
+            : '<div class="stat"><div class="l">Playoff odds</div><div class="v" data-sim="po" data-t="' + esc(me) + '">…</div><div class="d">' + U.rule('po') + ' make it</div></div>')) +
           ((DP.capNextTile ? DP.capNextTile(me) : '') || DP.statTile('Cap space', U.m(s.space), U.m(s.pay) + ' of ' + U.m(s.cap[0].cap, s.cap[0].adj ? 1 : 0) + (s.cap[0].adj ? ' (' + U.sm(s.cap[0].adj, 1) + ' traded)' : '') + (s.ir ? ' · IR relief ' + U.m(s.ir) : '') + DP.deadNote(s.t))) +
           DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons') +
           DP.statTile('Prospect pool', s.prosGrade, '#' + s.prosRank + ' of ' + E.teams.length + ' · ' + s.nMnr + ' MNR') + '</div>';

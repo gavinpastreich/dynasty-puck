@@ -64,6 +64,9 @@ PARTS.needs = async (open) => {
         const key = m + JSON.stringify(q); if (!pages[key]) { pages[key] = box(); document.body.appendChild(pages[key]); DP.pages[m].render(pages[key], { route: m, q, arg: null }); }
         return tx(pages[key]);
       };
+      // a call-up who can't be sent back down is said to be one where the change is named
+      { const wi = E.lockWeek(), c = wi === null ? null : DP.lineupChk(t, wi), good = c ? c.start.map((x) => x.p).filter((p) => p.fs === 'M' && p.ct === 'MNR' && (E.graduation(p).status === 'graduated' || (E.graduation(p).week !== null && E.graduation(p).week <= wi))) : [], txt = N.items.map((x) => x.html).join(' ');
+        if (good.length && !/can't go back to the minors(;|\))/.test(txt)) out.bad.push('swap: ' + good.map((p) => p.n).join() + ' up for good, not said'); }
       N.items.forEach((x) => {
         out.kinds.push(x.k); const d = box(); d.innerHTML = x.html; const T = target(x);
         if (!T) { out.bad.push(x.k + ': nothing at ' + x.href + ' ' + x.sec); return; }
@@ -198,7 +201,7 @@ PARTS.view = async (open) => {
   ok(cmp.n >= 38 && !cmp.bad.length, 'view: ' + cmp.n + ' random players, every number the same as on the player page', cmp.bad.slice(0, 8));
   ok(cmp.keys === 0, 'view: watchlist keys match the Prospect Radar\'s', cmp.keys);
 
-  const st = () => page.evaluate(() => { const b = document.getElementById('modal-bg'), m = b.querySelector('.modal'), r = m.getBoundingClientRect(); return { open: b.classList.contains('open'), qv: b.classList.contains('qv'), name: b.querySelector('h2') ? b.querySelector('h2').textContent : '', l: Math.round(r.left), t: Math.round(r.top), r: Math.round(innerWidth - r.right), bt: Math.round(innerHeight - r.bottom), full: !!b.querySelector('table.pstat'), hash: location.hash, y: Math.round(scrollY), sw: document.documentElement.scrollWidth - document.documentElement.clientWidth, inside: b.contains(document.activeElement), foc: document.activeElement.dataset ? document.activeElement.dataset.pid || '' : '' }; });
+  const st = () => page.evaluate(() => { const b = document.getElementById('modal-bg'), m = b.querySelector('.modal'), r = m.getBoundingClientRect(); return { open: b.classList.contains('open'), qv: b.classList.contains('qv'), name: b.querySelector('h2') ? b.querySelector('h2').textContent : '', l: Math.round(r.left), t: Math.round(r.top), r: Math.round(document.documentElement.clientWidth - r.right), bt: Math.round(innerHeight - r.bottom), full: !!b.querySelector('table.pstat'), hash: location.hash, y: Math.round(scrollY), sw: document.documentElement.scrollWidth - document.documentElement.clientWidth, inside: b.contains(document.activeElement), foc: document.activeElement.dataset ? document.activeElement.dataset.pid || '' : '' }; });
   const links = await page.evaluate(() => [...document.querySelectorAll('#main table a[data-pid]')].slice(0, 12).map((a) => [a.dataset.pid, a.textContent]));
   const L = (i) => '#main table a[data-pid="' + links[i][0] + '"]';
   await page.evaluate(() => window.scrollTo(0, 200)); await page.click(L(5)); await page.waitForTimeout(150);
@@ -395,7 +398,7 @@ PARTS.jump = async (open) => {
   }
   ok(words.every((x) => !x[0] || x[1] >= -2) && words[3][0] !== 'Jump to…', 'jump: the word in the box is never cut', words); await page.evaluate(() => { delete document.documentElement.dataset.text; }); await page.setViewportSize(vp); await page.waitForTimeout(250);
   await page.tap('#gsearch'); await page.keyboard.type('makar'); await page.waitForTimeout(250);
-  const g = await page.evaluate(() => { const r = document.querySelector('#gresults').getBoundingClientRect(), b = document.querySelector('#gresults button').getBoundingClientRect(); return { l: r.left, r: innerWidth - r.right, h: b.height, sw: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+  const g = await page.evaluate(() => { const r = document.querySelector('#gresults').getBoundingClientRect(), b = document.querySelector('#gresults button').getBoundingClientRect(); return { l: r.left, r: document.documentElement.clientWidth - r.right, h: b.height, sw: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
   ok(g.l >= 0 && g.r >= 0 && g.h >= 44 && g.sw <= 0, 'jump: results fit a phone, rows big enough to tap', g);
   await page.tap('#gresults button'); await page.waitForTimeout(300); s = await st(); ok(s.modal && !s.open, 'jump: a tap on a player opens the quick view');
   await page.goBack(); await page.waitForTimeout(300); s = await st(); ok(!s.modal && s.hash === '#/standings', 'jump: Back closes it');

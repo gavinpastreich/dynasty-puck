@@ -52,13 +52,18 @@ const T0 = Date.now(), lap = (m) => console.log(`-- ${m} (${((Date.now() - T0) /
   const dead = HQ.league.penalties.filter((x) => x.amt[1] > 0).map((x) => ({ gm: x.gm, p: HQ.players.find((p) => p.n === x.n), amt: x.amt })).filter((x) => x.p && x.p.pos);
   for (const d of dead) if (!(await cm.evaluate((id) => !!DP.AU.pool[id], d.p.id))) { const e = await act({ type: 'cm.pool', add: { id: d.p.id, n: d.p.n, pos: d.p.pos, nhl: d.p.nt || d.p.t } }); if (e) ok(false, e); await cm.waitForFunction((id) => !!DP.AU.pool[id], d.p.id); }
   const pool = await cm.evaluate(() => Object.values(DP.AU.pool).filter((p) => DP.E.byId[p.id]).sort((a, b) => (b.v || 0) - (a.v || 0)).map((p) => ({ id: p.id, n: p.n, pos: p.pos, htd: p.htd, from: p.from })));
-  const codes = CFG.teams.map((t) => t.code), used = new Set(), sales = [], bids = [100, 290, 300, 440, 450, 740, 750, 990, 1000, 1390, 1400, 1720, 110, 250, 310, 815, 100, 100, 100, 130];
-  const sell = async (p, t, amt) => { used.add(p.id); const e = await act({ type: 'cm.assign', pid: p.id, team: t, amt, force: true }); if (e) ok(false, 'sale of ' + p.n + ': ' + e); else sales.push([p.id, t, amt]); };
+  const codes = CFG.teams.map((t) => t.code), used = new Set(), sales = [], bids = [100, 290, 300, 440, 450, 740, 750, 990, 1000, 1390, 1400, 1720, 110, 250, 310, 815, 100, 100, 100, 130].concat(Array.from({ length: 40 }, (_, i) => (i === 9 ? 0 : 100 + 10 * (i % 13))));   // (60 sales, about what a summer has; one at $0)
+  const sell = async (p, t, amt) => { used.add(p.id); let e; for (let k = 0; k < 6; k++) { e = await act({ type: 'cm.assign', pid: p.id, team: t, amt, force: true }); if (!/Slow down/.test(e)) break; await cm.waitForTimeout(2000); } if (e) ok(false, 'sale of ' + p.n + ': ' + e); else sales.push([p.id, t, amt]); await cm.waitForTimeout(220); };   // (the server takes 60 moves in 10 seconds from one device)
   if (dead[0]) await sell(pool.find((p) => p.id === dead[0].p.id), dead[0].gm, 320);
   if (dead[1]) await sell(pool.find((p) => p.id === dead[1].p.id), codes.find((t) => t !== dead[1].gm), 180);
   const odd = pool.filter((p) => /[^A-Za-z .-]/.test(p.n)).slice(0, 2), goalies = pool.filter((p) => p.pos === 'G').slice(0, 2), letgo = pool.filter((p) => made.some(([c, y]) => c.id === p.id && y === 0)).slice(0, 2), fa = pool.filter((p) => !p.from).slice(0, 2);
   const list = [...odd, ...goalies, ...letgo, ...fa, ...pool].filter((p, i, a) => a.indexOf(p) === i && !used.has(p.id)).slice(0, bids.length);
-  for (let i = 0; i < list.length; i++) await sell(list[i], i % 2 && list[i].htd ? list[i].htd : codes[(i * 5) % codes.length], bids[i]);
+  for (let i = 0; i < list.length; i++) {
+    // (from the 21st on to whoever has the most open spots, his old team first when it has one)
+    const L = i < 20 ? null : await cm.evaluate(() => { const S = DP.AU.state(); return S.teams.map((t) => ({ t: t.t, n: DPA.room(S, t.t).spotsLeft })).sort((a, b) => b.n - a.n); }), home = list[i].htd && (!L || L.find((x) => x.t === list[i].htd).n > 1);
+    if (L && L[0].n < 1) { ok(false, 'every roster is full after ' + i + ' sales'); break; }
+    await sell(list[i], i % 2 && home ? list[i].htd : L ? L[0].t : codes[(i * 5) % codes.length], bids[i]);
+  }
   // one sale put right afterwards, one given back
   const fix = sales[4], back = sales.pop(), lotOf = (pid) => cm.evaluate((p) => DP.AU.v.done.find((d) => d.pid === p && !d.ret).id, pid);
   await act({ type: 'cm.fixsale', lot: await lotOf(fix[0]), amt: 460, force: true }); await act({ type: 'cm.unsell', lot: await lotOf(back[0]) });
@@ -75,11 +80,26 @@ const T0 = Date.now(), lap = (m) => console.log(`-- ${m} (${((Date.now() - T0) /
   await cm.click('[data-nsheet=check]'); await cm.waitForSelector('#aur-nsl');
   const chk = await cm.evaluate(() => ({ warn: [...document.querySelectorAll('#aur-nsl li.warn')].map((x) => x.innerText), all: document.querySelector('#modal-body').innerText }));
   // (what it may say here: a team these made-up calls and sales put over the cap, and a prospect Fantrax has as something else)
-  const broke = want.teams.filter((w) => w.room[0] < 0).map((w) => CFG.teams.find((t) => t.code === w.t).name), oddOnes = HQ.players.filter((p) => p.gm && !p.sal && p.ct !== 'MNR' && p.c && p.c.sct === 'MNR').map((p) => p.n), says = (x, n) => chk.warn.some((w) => w.includes(n) && x.test(w));
+  const broke = want.teams.filter((w) => w.room.slice(0, 6).some((x) => x < 0)).map((w) => CFG.teams.find((t) => t.code === w.t).name), oddOnes = HQ.players.filter((p) => p.gm && !p.sal && p.ct !== 'MNR' && p.c && p.c.sct === 'MNR').map((p) => p.n), says = (x, n) => chk.warn.some((w) => w.includes(n) && x.test(w));
   const extra = chk.warn.filter((w) => !broke.some((n) => w.includes(n) && /is over the cap/.test(w)) && !oddOnes.some((n) => w.includes(n)));
   ok(!extra.length && broke.every((n) => says(/is over the cap/, n)) && oddOnes.every((n) => says(/minors/, n)) && /cap space and open spots come out as the auction left them/.test(chk.all), `the check before the new sheet: every team's cap space and spots agree with the room, and it names the ${broke.length} team over its cap` + (extra.length ? ', but also: ' + extra.join(' | ') : ''));
   const FILE = path.join(SP, 'downloaded.xlsx'), [dl] = await Promise.all([cm.waitForEvent('download'), cm.click('[data-nsheet=get]')]); await dl.saveAs(FILE); await cm.evaluate(() => DP.ui.closeModal(true));
   ok(dl.suggestedFilename() === `Contract Sheet ${sy(Y1)}.xlsx`, 'it downloads as ' + dl.suggestedFilename());
+  // every file against the Teams & cap page as it stands on the screen, team by team; the new sheet as LibreOffice and openpyxl
+  // read it; and the page on paper
+  const file = async (sel) => { const [d] = await Promise.all([cm.waitForEvent('download'), cm.click(sel)]); return cm.evaluate((x) => DP.U.parseCSV(x), fs.readFileSync(await d.path(), 'utf8')); };
+  const fRes = await file('[data-dl=results]'), fRows = await file('[data-dl=sheet]'), sum = (L, k) => Math.round(L.reduce((s, r) => s + +r[k] * 100, 0)), names = want.entries.map((e) => e.n);
+  const PDF = path.join(SP, 'results.pdf'); await cm.pdf({ path: PDF, format: 'Letter' });
+  await go(cm, 'auction-teams', '#aur-tt tbody tr'); const page = await cm.$$eval('#aur-tt tbody tr', (rs) => rs.map((r) => { const c = [...r.cells].map((x) => x.textContent.trim()), w = /^(\d+)(?: · \$([\d.]+)M)?$/.exec(c[4]), t = r.querySelector('[data-team]').dataset.team; return { t, name: DP.AU.h.tname(t), won: +w[1], paid: Math.round(100 * (w[2] || 0)) }; }));
+  const apart = page.map((x) => { const a = fRes.filter((r) => r['Fantasy team'].replace(/^'/, '') === x.name), b = fRows.filter((r) => r.GM === x.t), y = sy(Y1); return [x.won, x.paid].join() === [a.length, sum(a, 'Pays ($M)')].join() && [x.won, x.paid].join() === [b.length, sum(b, y)].join() ? '' : JSON.stringify([x, a.length, sum(a, 'Pays ($M)'), b.length, sum(b, y)]); }).filter(Boolean);
+  ok(page.length === 14 && page.reduce((s, x) => s + x.won, 0) === sales.length && sales.length > 55 && sales.some((x) => x[2] === 0) && !apart.length, `the results and the contract-sheet rows add up to the Teams & cap page, team by team (${sales.length} sales, one at $0, $${page.reduce((s, x) => s + x.paid, 0) / 100}M)` + (apart.length ? ': ' + apart.slice(0, 3).join(' ') : ''));
+  ok(await cm.evaluate(() => { const x = new TextDecoder().decode(DP.AU.xlsx([{ name: 'a', head: 0, rows: [['Salary'], [NaN], [Infinity], [undefined], [0]], widths: [9] }])); return !/NaN|Infinity|undefined/.test(x) && /<v>0<\/v>/.test(x); }), 'a number that isn\'t one leaves its cell empty: the file still opens');
+  fs.writeFileSync(path.join(SP, 'page.json'), JSON.stringify({ y0: Y1, teams: page }));
+  const bk = spawnSync('python3', [path.join(__dirname, 'auction_files.py'), SP, '--book', FILE], { encoding: 'utf8', timeout: 120e3 }); ok(!bk.status, 'the new sheet as a spreadsheet program reads it: ' + (bk.stdout + bk.stderr.slice(-800)).trim());
+  const pt = spawnSync('pdftotext', ['-layout', PDF, '-'], { encoding: 'utf8' });
+  if (pt.error) console.log('    (no pdftotext here: the page on paper is not read)');
+  else { const x = pt.stdout.replace(/\s+/g, ' '), miss = names.filter((n) => !x.includes(n)); ok(!miss.length && /By team/.test(x), `on paper, all ${names.length} players sold or kept are there` + (miss.length ? ', except ' + miss.slice(0, 6).join(', ') : '')); ok(!/password|Signed in as/.test(x) && !await cm.$('details[data-prt][open]'), 'without the notes for the screen, and the fold is closed again'); }
+  if (process.env.SHOTS_DIR) { fs.mkdirSync(process.env.SHOTS_DIR, { recursive: true }); fs.copyFileSync(PDF, path.join(process.env.SHOTS_DIR, 'results.pdf')); fs.copyFileSync(FILE, path.join(process.env.SHOTS_DIR, 'sheet.xlsx')); }
   const rfaOn = await cm.evaluate(() => { const S = DP.AU.state(), n = (t) => t.split('\n').filter((l) => /\tBID\t/.test(l) && /\tRFA/.test(l)).length, off = n(DP.AU.sheetCopy(S)); S.settings.wonRfa = true; return [off, n(DP.AU.sheetCopy(S)), S.done.filter((d) => !d.ret && !d.void && DP.E.ageJune30(DP.E.byId[d.pid], d.term + 1) < 27).length]; });
   ok(rfaOn[0] === 0 && rfaOn[1] === rfaOn[2] && rfaOn[1] > 0, `a player won goes back to the auction when his deal ends; with the league setting on, the ${rfaOn[1]} still under 27 are RFAs`);
   // ------------------------------------------------------------------ Fantrax's new league once the list is typed in, and the new sheet

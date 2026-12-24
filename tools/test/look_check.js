@@ -28,7 +28,8 @@ const AUCTION = ['auction-room', 'auction-plan', 'auction-teams', 'auction-marke
       await K.go(P, h); n++;
       if (h === 'auction-board' && w === 1920) { await P.click('#aur-fs'); await P.waitForFunction(() => document.fullscreenElement, null, { timeout: 5000 }); await P.waitForTimeout(400); }
       (await P.evaluate(() => {
-        const out = [], say = (s) => { if (out.indexOf(s) < 0) out.push(s); }, seen = (e) => e.getClientRects().length > 0, txt = (e) => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40);
+        const out = [], say = (s) => { if (out.indexOf(s) < 0) out.push(s); }, seen = (e) => e.getClientRects().length > 0 && (!e.checkVisibility || e.checkVisibility()), txt = (e) => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40);
+        // (what is inside a closed <details> has a size in Firefox, and no words)
         const words = (e, f) => { const W = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let t; (t = W.nextNode());) for (const m of t.data.matchAll(/[\p{L}\p{N}.'’-]+/gu)) { const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); f(m[0], r.getClientRects(), t.parentElement); } };
         document.querySelectorAll('#main table.t').forEach((T) => {
           if (!seen(T)) return;
@@ -72,7 +73,7 @@ const AUCTION = ['auction-room', 'auction-plan', 'auction-teams', 'auction-marke
         });
         const tv = document.fullscreenElement && document.querySelector('#aur-bd');
         if (tv) { words(tv, (word, R, e) => { const f = parseFloat(getComputedStyle(e).fontSize); if (R.length && !e.closest('.tbadge, .sr-only') && f < innerWidth * 0.011) say('"' + word + '" on the TV board is ' + Math.round(f) + ' px'); }); if (tv.getBoundingClientRect().bottom > innerHeight + 1) say('the TV board is taller than the screen'); }
-        if (document.documentElement.scrollWidth > innerWidth + 1) say('the page scrolls sideways');
+        if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) say('the page scrolls sideways');
         document.querySelectorAll('nav.side :is(.hubp .navi a, .hub .hubl)').forEach((a) => { const top = []; if (seen(a)) words(a, (word, R, e) => { if (!e.closest('.sr-only')) for (const r of R) top.push(r.top); }); if (top.length && Math.max(...top) - Math.min(...top) > 12) say('the menu\'s "' + txt(a) + '" takes two lines'); });
         return out;
       })).forEach((f) => add(f, h + at));

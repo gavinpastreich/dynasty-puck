@@ -139,10 +139,12 @@
     var tabs = h[0] === 'fxapp' && cmHidden() ? all.filter(function (t) { return t[0] !== 'Commissioner' || t === cur; }) : all;
     el.innerHTML = '<div class="tabs1">' + tabs.map(function (t) { var on = t === cur; return '<a href="#/' + t[1][0] + '"' + (on ? ' class="on"' + (t[1].length === 1 && t[1][0] === route ? ' aria-current="page"' : '') : '') + '>' + esc(t[0]) + '</a>'; }).join('') + '</div>' + sub;
     el.hidden = false;
-    // a long row scrolls sideways on a phone: bring the current tab (and page) into view
-    U.qsa('.tabs1, .subtabs', el).forEach(function (row) {
-      var on = U.qs('a.on', row); if (!on || row.scrollWidth <= row.clientWidth) return;
-      row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+    // a long row scrolls sideways on a phone: bring the current tab (and page) into view. With the page's first frame: measured here,
+    // the browser had to lay the whole site out once more, for a page that was about to go
+    var rows = U.qsa('.tabs1, .subtabs', el); requestAnimationFrame(function () {
+      rows.map(function (row) {
+        var on = U.qs('a.on', row); return !on || row.scrollWidth <= row.clientWidth ? null : Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+      }).forEach(function (x, i) { if (x !== null) rows[i].scrollLeft = x; });
     });
   }
   DP.NAV = NAV;

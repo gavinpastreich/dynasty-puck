@@ -70,6 +70,7 @@
     } });
   reg('rounds', { name: 'Odds by round', ic: '🎟️', cat: 'league', ns: [8, 14], n: 8, desc: 'Each team\'s chance to make the playoffs, the semifinal, the final and win it all.', link: function () { return '#/playoffs'; },
     render: function (box, o) {
+      if (DP.early(0)) { box.innerHTML = '<p class="small muted">' + esc(DP.earlyText(0)) + '</p>'; return; }
       box.innerHTML = '<p class="small muted">Simulating the season…</p>';
       DP.getSim(function (res) {
         if (!H.alive(box)) return;

@@ -53,7 +53,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   const ordN = () => cm.evaluate(() => ({ o: DP.AU.v.order, n: DP.AU.log.filter((e) => e.k === 'order').length }));
   const ordIs = (o) => until(cm, (x) => DP.AU.v.order.join() === x, o.join()), nIs = (n) => until(cm, (x) => DP.AU.log.filter((e) => e.k === 'order').length === x, n), last = O[O.length - 1];
   await cm.setViewportSize({ width: 390, height: 844 }); let n1 = (await ordN()).n;
-  const fit = await cm.evaluate(() => { const o = [...document.querySelectorAll('.aur-ordt select, .aur-ordt button')].map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.height)]; }); return { w: innerWidth, page: document.documentElement.scrollWidth, o }; });
+  const fit = await cm.evaluate(() => { const o = [...document.querySelectorAll('.aur-ordt select, .aur-ordt button')].map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.height)]; }); return { w: document.documentElement.clientWidth, page: document.documentElement.scrollWidth, o }; });
   if (process.env.SHOT) await cm.locator('#aur-co').screenshot({ path: process.env.SHOT });
   ok(fit.page <= fit.w + 1 && fit.o.length === 5 && fit.o.every((r) => r[0] >= 0 && r[1] <= fit.w && r[2] >= 24), 'on a phone the order\'s tools fit the screen ' + JSON.stringify(fit));
   await cm.getByLabel('Team to move').selectOption(last); await cm.getByLabel('Place in the nomination order').selectOption('1');

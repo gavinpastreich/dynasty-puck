@@ -19,6 +19,7 @@
   function lastPlayed() { return E0().history().weeks.filter(function (w) { return DP.weekResults(w).length; }).slice(-1)[0] || null; }   // a playoff round too
   function lastWeek() { var f = finished(); return f.length ? f[f.length - 1] : null; }
   function alive(box) { return document.body.contains(box); }
+  function early(box) { var x = DP.earlyText(0); if (x) box.innerHTML = '<p class="small muted">' + esc(x) + '</p>'; return !!x; }   // no odds before the auction
   function li(left, right, cls) { return '<li' + (cls ? ' class="' + cls + '"' : '') + '><span class="mw-l">' + left + '</span>' + (right !== undefined ? '<span class="mw-r small">' + right + '</span>' : '') + '</li>'; }
   function list(items, empty) { return items.length ? '<ul class="list-plain mwlist">' + items.join('') + '</ul>' : '<p class="small muted">' + (empty || 'Nothing to show right now.') + '</p>'; }
   function dt(d) { return U.date(new Date(d + 'T12:00:00Z')); }
@@ -82,15 +83,16 @@
     render: function (box, o, t) { box.innerHTML = DP.lineupCheckHtml ? DP.lineupCheckHtml(t, true).replace('<b>Lineup check</b>, ', '') : ''; } });
   reg('stakes', { name: 'What this week is worth', ic: '🎯', cat: 'week', ns: [3, 5, 7], n: 5, desc: 'Playoff odds if each team wins or loses this week, the matchups with the most riding on them first.', link: function () { return '#/race'; },
     render: function (box, o) {
+      if (early(box)) return;
       box.innerHTML = '<p class="small muted">Simulating the season…</p>';
-      DP.getSim(function (res) {
+      DP.getSim(function (res) { DP.warmOdds(function () {
         if (!alive(box)) return;
         var S = DP.stakes ? DP.stakes(res) : null;
         if (!S || !S.games) { box.innerHTML = '<p class="small muted">No regular-season week left to decide.</p>'; return; }
         box.innerHTML = list(S.games.slice(0, o.n || 5).map(function (g) {
           return li(U.teamChip(g.a.t, { link: 1 }) + ' vs ' + U.teamChip(g.b.t, { link: 1 }), g.a.sure && g.b.sure ? 'as good as decided' : 'playoff swing ' + Math.round(g.a.sw * 100) + ' / ' + Math.round(g.b.sw * 100) + ' pts');
         }));
-      });
+      }, function () { return alive(box); }); });
     } });
   reg('countdown', { name: 'Countdowns', ic: '⏳', cat: 'week', desc: 'The next lineup lock, the trade deadline, the playoffs and the end of the regular season.',
     render: function (box) {
@@ -119,6 +121,7 @@
     } });
   reg('odds', { name: 'Playoff odds', ic: '🏆', cat: 'league', ns: [5, 8, 14], n: 8, desc: 'Playoff and title odds from the season simulation.', link: function () { return '#/playoffs'; },
     render: function (box, o) {
+      if (early(box)) return;
       box.innerHTML = '<p class="small muted">Simulating the season…</p>';
       DP.getSim(function (res) {
         if (!alive(box)) return;
@@ -126,7 +129,7 @@
       });
     } });
   reg('oddschart', { name: 'Playoff odds through the season', ic: '📉', cat: 'league', team: 1, size: 2, desc: 'Every team\'s playoff odds night by night, your team highlighted.', link: function () { return '#/playoffs'; },
-    render: function (box, o, t) { box.innerHTML = '<p class="small muted">Loading…</p>'; DP.loadValues(function () { DP.getSim(function (sim) { if (alive(box)) box.innerHTML = DP.oddsChart(t, 'po', box.clientWidth || 0, sim) || '<p class="small muted">No history yet.</p>'; }); }); } });
+    render: function (box, o, t) { if (early(box)) return; box.innerHTML = '<p class="small muted">Loading…</p>'; DP.loadValues(function () { DP.getSim(function (sim) { if (alive(box)) box.innerHTML = DP.oddsChart(t, 'po', box.clientWidth || 0, sim) || '<p class="small muted">No history yet.</p>'; }); }); } });
   reg('race', { name: 'Standings race', ic: '🏁', cat: 'league', team: 1, size: 2, desc: 'Every team\'s place after each week (bump chart).', link: function () { return '#/rivals'; },
     render: function (box, o, t) { box.innerHTML = DP.bumpChart ? DP.bumpChart(t, box.clientWidth || 0) : ''; } });
   reg('results', { name: 'Last week\'s results', ic: '🗞️', cat: 'league', desc: 'Every matchup of the last finished week.', link: function () { var lw = lastPlayed(); return '#/weekly' + (lw ? '?w=' + lw.n : ''); },

@@ -11,6 +11,7 @@
   'use strict';
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   var FAIR = 0.15, FAIR_LG = 0.25, KEEP = 24, PICKS = 6, CAT_MIN = 0.15;   // CAT_MIN: the Trade Machine's line for "Biggest category changes"
+  DP.DEAL_MIN = 0.2;   // what a deal has to be worth to a team to be named, in category wins over the seasons (the Team Hub's buy and sell lists too)
 
   // a, b: totals of the two sides under a lens; how far apart, as a share of the larger
   function gap(a, b) { var m = Math.max(a, b); return m > 0 ? Math.abs(a - b) / m : 1; }
@@ -69,7 +70,7 @@
         if (gap(sum(g, 'vl'), sum(r, 'vl')) > FAIR_LG) return;
         if (!g.concat(r).some(function (a) { return a.kind === 'player'; })) return;
         var m = sum(g, 'out') + sum(r, 'in'), h = sum(r, 'out'); g.forEach(function (a) { h += B.into[a.k]; });
-        if (m >= 0.2 && h >= 0.1) all.push({ t: t, g: g, r: r });
+        if (m >= DP.DEAL_MIN && h >= 0.1) all.push({ t: t, g: g, r: r });
       };
       for (i = 0; i < mine.length; i++) for (j = 0; j < th.length; j++) {
         tryIt([mine[i]], [th[j]]);
@@ -84,7 +85,7 @@
       var moves = d.g.map(function (a) { return { asset: a.asset, from: me, to: d.t }; }).concat(d.r.map(function (a) { return { asset: a.asset, from: d.t, to: me }; }));
       var u = E.tradeUse(moves, S.L); d.moves = moves; d.mine = u[me]; d.theirs = u[d.t];
       if (S.punt.length) { var v = E.useValue(me, pls(d.r), pls(d.g), S.L, S.punt); v.picks = d.mine.picks; v.total += v.picks; v.later += v.picks; d.mine = v; d.punt = 1; }
-      d.s = score(d.mine.total, d.theirs.total); d.ok = d.mine.total > 0.2 && d.theirs.total > 0.1;
+      d.s = score(d.mine.total, d.theirs.total); d.ok = d.mine.total > DP.DEAL_MIN && d.theirs.total > 0.1;
     };
     if (!then) { if (!S.all) { Object.keys(S.by).forEach(screen); S.all = all; } S.all.forEach(exact); S.ready = 1; return; }
     var go = function () { S.all = S.all || all; U.inTurns(S.all, exact, function () { S.ready = 1; then(); }, alive); };
@@ -182,7 +183,7 @@
       }).join('') + '</div><p class="small muted">' + (C ? 'The most help in ' + esc(catName(C)) + ' first: the change in your expected category wins in it over the weeks still to lock, the number the Trade Machine shows under "Biggest category changes". ' : '') + '"For you" and "for them" are the Trade Finder\'s use values: roster fit × how much each season counts for that team. Fair = market values within ' + Math.round(FAIR * 100) + '%, and within ' + Math.round(FAIR_LG * 100) + '% on the lens fitted to this league\'s own trades. It is a starting point for a talk, not advice that they will say yes. Pieces worth little on their own aren\'t searched: add those in the Trade Machine.</p>';
       // odds one deal at a time, on the same random draws as the site's own run, for the deals that have been on the screen: all
       // eight are some ten seconds of a slow phone's processor
-      if (E.nextOnly()) return;   // no odds for a deal that can't touch this season
+      if (E.nextOnly() || DP.early(0)) return;   // no odds for a deal that can't touch this season, or before its auction
       var base = null, busy = 0, todo = [], live = function () { return alive() && id === run; };
       DP.getSim(function (res) {
         base = res.filter(function (r) { return r.t === me; })[0];

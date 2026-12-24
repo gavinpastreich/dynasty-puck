@@ -139,7 +139,7 @@ function setupDoc() {
   for (let i = 0; i < 40; i++) { const x = await call('GET', '/api/status'); if (x.v === (vCm.view || {}).v && Date.parse(x.lastBackup) > 0 && T2.views && fs.readdirSync(path.join(DIR, 'backups')).some((f) => f.indexOf('-v' + x.v + '.') > 0 || f.indexOf('-v' + x.v + '-') > 0)) break; await sleep(100); }   // the start's own backup is made
   const look = async () => { const pick = (o, ks) => ks.map((k) => JSON.stringify(o[k])).join(); const a = await call('GET', '/api/status'), b = await call('GET', '/api/hello'), c = await call('GET', '/api/state', tok.SPG), d = await call('GET', '/api/state', CM), e = await call('GET', '/api/backups', CM), g = await call('GET', '/api/log?after=0', CM);
     [a, b].forEach((x) => { delete x.now; delete x.up; }); [c, d].forEach((x) => { delete x.view.now; }); return pick({ a, b, c, d, e, g }, ['a', 'b', 'c', 'd', 'e', 'g']); };
-  const seen0 = await look(), sig = () => S14.concat([SC]).map((s) => s.views + '/' + s.bytes), s0 = sig(), t2 = T2.views, acts = [];
+  const seen0 = await look(), sig = () => S14.concat([SC]).map((s) => s.views + '/' + s.bytes), s0 = sig(), t2 = T2.views, w0 = T2.last.wn, acts = [];
   acts.push(await act(tok.BULLIES, { type: 'max', pid: 'p7', amt: 778 }), await act(tok.BULLIES, { type: 'max', pid: 'p20', amt: 300 }), await act(tok.BULLIES, { type: 'max', pid: 'p20', amt: 0 }), await act(tok.BULLIES, { type: 'max', pid: 'p7', amt: 777 }),
     await act(tok.BULLIES, { type: 'queue', on: '', items: [{ pid: 'p30' }, { pid: 'p31', amt: 150 }] }), await act(tok.BULLIES, { type: 'queue', on: '', items: [] }),
     await call('POST', '/api/alerts', tok.BULLIES, { want: { p30: true } }), await call('POST', '/api/alerts', tok.BULLIES, { kinds: { bids: false } }), await call('POST', '/api/alerts', tok.BULLIES, { want: { p30: false }, kinds: { bids: true } }));
@@ -147,7 +147,7 @@ function setupDoc() {
   ok(acts.every((r) => r.ok), 'private moves: two maxes set and changed, a queue, the ★ list, the alerts');
   const s1 = sig(), bi = TEAMS.indexOf('BULLIES'); s0[bi] = s1[bi] = '';
   ok(s1.join() === s0.join(), 'no other room gets a single message, the commissioner\'s included (' + s0.filter((x, i) => x !== s1[i]).join(' ') + ')');
-  ok(T2.views === t2 + 6 && T2.last.my.maxes.p7 === 777 && !(T2.last.my.nq.items || []).length, 'the team\'s own other device gets each one (' + (T2.views - t2) + ')');
+  ok(T2.views === t2 + 7 && T2.last.wn > w0 && T2.last.my.maxes.p7 === 777 && !(T2.last.my.nq.items || []).length, 'the team\'s own other device gets each one, the ★ list\'s new number too (' + (T2.views - t2) + ')');
   ok((await look()) === seen0, 'the status, the sign-in page, another team\'s view, the commissioner\'s view, the history and the backups list are the same to the letter');
   ok(fs.readdirSync(path.join(DIR, 'backups')).some((f) => /-own\.json$/.test(f)), 'they\'re in a backup all the same, one the commissioner\'s list leaves out'); T2.ctl.abort();
   const own0 = S14[0].views; ok((await act(tok.BULLIES, { type: 'chat', text: 'hello all' })).ok, 'a public move after them'); await sleep(300);
@@ -469,6 +469,23 @@ function setupDoc() {
     const rr = cp.spawnSync(process.execPath, [SERVER, '--dir', D2, '--restore', fp]), X = JSON.parse(fs.readFileSync(path.join(D2, 'state.json'), 'utf8'));
     ok(rr.status === 0 && X.status === 'setup' && X.settings.startAt === 0 && !A.tick(X, Date.now() + 5000), 'an early backup restored after the opening time doesn\'t open by itself');
     ok(cp.spawnSync(process.execPath, [SERVER, '--dir', D2, '--verify']).status === 0, 'and it verifies'); fs.rmSync(D2, { recursive: true, force: true });
+  }
+  // two moves in the same instant (here a clock that only moves every 50 ms): of two equal max bids the one that came in first leads, not the first team on the list
+  {
+    const D3 = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction3-')), js = path.join(D3, 'coarse.js'), P3 = PORT + 1, U3 = 'http://127.0.0.1:' + P3; let o3 = '';
+    fs.writeFileSync(js, 'const now = Date.now; Date.now = () => { const n = now(); return n - n % 50; };');
+    const p3 = cp.spawn(process.execPath, ['-r', js, SERVER, '--port', String(P3), '--dir', D3], { stdio: ['ignore', 'pipe', 'pipe'] }); p3.stdout.on('data', (d) => { o3 += d; }); p3.stderr.on('data', (d) => { o3 += d; });
+    const post = async (p, tk, b) => (await fetch(U3 + p, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, tk ? { Authorization: 'Bearer ' + tk } : {}), body: JSON.stringify(b) })).json();
+    try {
+      for (let i = 0; i < 200 && !/SETUP KEY: \S+/.test(o3); i++) await sleep(50);
+      const s3 = await post('/api/setup', null, { key: /SETUP KEY: (\S+)/.exec(o3)[1], setup: setupDoc(), commishPassword: 'commish-secret-1' }), t3 = {}, five = TEAMS.slice(0, 5).reverse();
+      for (const t of five) t3[t] = (await post('/api/login', null, { team: t, password: s3.passwords[t] })).token;
+      await post('/api/act', s3.token, { a: { type: 'cm.start' } }); const by = [];
+      for (let k = 1; k <= 4; k++) { for (const t of five) await post('/api/act', t3[t], { a: { type: 'max', pid: 'p' + k, amt: 300 } }); const r = await post('/api/act', s3.token, { a: { type: 'cm.nominate', team: 'T14', pid: 'p' + k, amt: 100 } }); by.push(r.ok); }
+      const at = fs.readFileSync(path.join(D3, 'records.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((r) => !r.tick).map((r) => r.at), L3 = JSON.parse(fs.readFileSync(path.join(D3, 'state.json'), 'utf8')).lots.map((l) => l.by + ' ' + l.bid);
+      ok(by.every(Boolean) && L3.length === 4 && at.every((x, i) => !i || x > at[i - 1]), 'no two moves have the same time'); ok(L3.every((x) => x === five[0] + ' 300'), 'equal max bids in the same instant: the first one in leads (' + L3.join(', ') + ')');
+    } catch (e) { ok(false, 'the same instant: ' + (e.stack || e) + o3.slice(-500)); }
+    await new Promise((r) => { if (p3.exitCode !== null) return r(); p3.once('exit', r); p3.kill(); }); fs.rmSync(D3, { recursive: true, force: true });
   }
   // odd but valid JSON: answered, never a server error
   const raw = async (p, tk, b) => (await fetch(URL0 + p, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: b })).status, odd = [];

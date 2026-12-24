@@ -6,7 +6,7 @@ Ranges in brackets are 90% ranges: if one crosses "no difference", the result co
 
 | Question | Answer | Changed? |
 |---|---|---|
-| Were the odds right? | Yes for weekly matchups and categories. Playoff odds look a bit too sure | No |
+| Were the odds right? | Yes for weekly matchups and categories. Playoff odds were too sure (section 11) | **Yes** |
 | Do this season's stats beat the preseason numbers at the right speed? | Yes, but players should be compared with players who get the same ice time | **Yes** |
 | Injury returns, goalie starts, save % | Injury estimates were right on new lists; goalie settings were already the best | Injury numbers refreshed |
 | Does shot quality help project goals? | Can't be tested yet: we only have 11 days of it | We now save it weekly |
@@ -34,7 +34,7 @@ December's fixes, were too sure of themselves; today's model, run on what was kn
 - During the week (497 checks): favorites were given 80% on average and won 79%.
 - Projected team totals: a fixed correction by category would not have helped. Assists, defense points and special-teams
   points ran 4-9% over the projection in weeks 1-10 and 4-10% under it in weeks 11-12.
-- **Playoff odds: tested, not changed** (tested again on many more cases in section 8, where they hold up). The season simulation seems too sure of how good each team is. Letting teams differ
+- **Playoff odds: tested, not changed** (tested again in section 11, and changed there). The season simulation seems too sure of how good each team is. Letting teams differ
   more from their projection (the setting "Projection uncertainty" from 3.5% to 6%) lowered the error of the playoff odds
   from 0.118 to 0.112, but it helped only 5 of 14 teams and the range is -0.015 to +0.001. With one season and one playoff
   race that isn't enough. Worth checking again when the regular season ends. Until then, read a 95% in December as "very
@@ -236,7 +236,7 @@ three or four points in each, 6,160 in all.
 | 5% | 8%, 52%, 69%, 91% | 0.318 | 81% |
 | 7% | 6%, 51%, 71%, 94% | 0.326 | 87% |
 
-This replaces the "a bit too sure" of section 1, which rested on our 14 teams alone. Somewhere from 3.5% to 5% is right. The practice
+**Replaced by section 11:** these practice teams kept the same players all season, which ours don't. From this table alone, somewhere from 3.5% to 5% is right. The practice
 leagues use a simpler copy of the model (no trades, no opponent effects), and leagues of one season share the same players, so three
 seasons are closer to three tests than to 120.
 
@@ -315,6 +315,47 @@ model that released all ten would have been wrong about what nine of the ten tea
 - The planner, Cap Space, the player's page and the War Room show the same two-year contract as before; the planner still lets you
   release him. The Cap page calls these players "Borderline", not "Sign ELC".
 - One summer and 17 players is little. Look again after next summer.
+
+## 11. The playoff and title odds were too sure
+
+**In plain words.** The season simulation plays the rest of the season many times. In each one every team is a bit better or worse than
+its projection, for the whole season: trades and pickups still to come, long injuries, players who surprise. HQ let that be about 3.5%.
+It is 6% now. Teams near the line move toward 50%, the favorites for the title give a little back. The odds of a single matchup don't change.
+
+**Why it was missed in section 8.** The practice teams there kept the same players all season. Ours don't: over eight weeks, moves alone
+change what a team can expect by about 0.6 categories a week. With moves of that size in the practice leagues (set on our rosters, not on the odds), 6%
+came out best whichever season was left out, and it then beat 3.5% on who finishes ahead of whom in all six left-out seasons.
+
+| Odds of a playoff spot, six seasons of practice leagues (10,920 chances) | Said 12, 30, 50, 70, 88, 99%: what happened | Finishes inside the middle 80% |
+|---|---|---|
+| 3.5% (before) | 19, 34, 50, 68, 84, 97% | 72% |
+| **6% (now)** | **15, 29, 48, 71, 88, 98%** | **82%** |
+
+On our own 12 weeks, which had no part in the choice, 6% was better too: the error in who finishes ahead of whom went from 0.157 to
+0.151 (better by 0.001 to 0.012), a place in the top 8 after week 12 from 0.142 to 0.135 (0.018 better to 0.002 worse: 14 teams are few).
+
+**The 14 teams** (20,000 simulated seasons before and after, %):
+
+| | Playoffs | Title |
+|---|---|---|
+| mcianfrani | 100.0 → 100.0 | 16.5 → 15.9 |
+| South Philly Gravy | 99.9 → 99.6 | 18.6 → 17.5 |
+| nebsnave | 99.6 → 98.6 | 10.4 → 10.7 |
+| TommyG1095 | 98.6 → 96.9 | 10.6 → 10.8 |
+| Upper Darby Rats | 98.4 → 96.5 | 15.2 → 14.8 |
+| Cake Eaters | 97.5 → 95.2 | 12.5 → 12.3 |
+| Kalamazoo Kangaroo | 90.1 → 86.8 | 3.3 → 3.7 |
+| Book Hockey HC | 80.2 → 77.5 | 8.4 → 8.0 |
+| Wags8210 | 33.9 → 41.7 | 4.5 → 6.1 |
+| Beginner's Luck | 1.4 → 4.3 | 0.0 → 0.1 |
+| Worcester Gators | 0.4 → 1.8 | 0.0 → 0.1 |
+| Milwaukee Musketeers | 0.1 → 1.0 | 0.0 → 0.0 |
+| Colganites | 0.0 → 0.0 | 0.0 → 0.0 |
+| Bethesda Bullies | 0.0 → 0.0 | 0.0 → 0.0 |
+
+- One size for the whole season is as good as one that shrinks with the weeks left.
+- Our own weeks alone would ask for even more (10%), but two teams make most of that. Look again when the regular season is over.
+- Scripts: `tools/research/practice_leagues.py`, `tools/research/season_sure.py`. Numbers: `docs/BUILD_NOTES.md`, "How sure the season odds are".
 
 ## When this goes live
 

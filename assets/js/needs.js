@@ -34,7 +34,7 @@
     // ---- the lineup for the next lock. More than four days before it, a better lineup is worth knowing but nothing to hurry for:
     // no color, and it isn't counted on the menu (right after Monday's lock every team had an orange line about next week)
     var early = wi !== null && E.lockTime(wi) - now > 4 * DAY, soon = function (lvl) { return early ? '' : lvl; };
-    if (wi !== null) {
+    if (wi !== null && !(early && DP.early(0))) {   // (before the auction "7 starting spots are empty" is what the auction is for)
       if (!chk) add(20, 'nolineup', 'bad', 'lock', 'No starters are set in Fantrax for ' + wk + ' yet.', hub('week'), 'tj-slots');
       else {
         // starting, but not expected to play that week: on the injury list, no NHL games, or no NHL projection
@@ -44,6 +44,9 @@
         // go to an IR slot isn't one who has to move out (a day-to-day listing Fantrax may refuse there still counts as one)
         var toIR = chk.room && !chk.room.short && chk.room.moves.every(function (x) { return x.how === 'IR' && x.p.inj && /OUT|IR|Injured/i.test(x.p.inj[0]); });
         var fit = chk.irCap && chk.irCap.space < 0 ? '; clear ' + U.m(-chk.irCap.space) + ' of cap first' : toIR ? '; put ' + names(chk.room.moves.map(function (x) { return x.p; }), 2) + ' on IR first' : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
+        // one brought up from a Minors slot who has graduated, or does that week, can't go back down (the Team Hub said so, this line didn't)
+        var stay = up.filter(function (p) { return E.upForGood(p, wi); });
+        if (stay.length) fit += '; after that ' + names(stay, 2) + ' can\'t go back to the minors';
         // who goes out for them is named too: the ones the line opens with are, the others here (Colganites: two to start, and only
         // Pettersson, OUT, named; the Team Hub sat McKenna as well)
         var out = chk.sit.map(function (x) { return x.p; }).filter(function (p) { return chk.hurt.indexOf(p) < 0 && idle.indexOf(p) < 0; }).reverse();

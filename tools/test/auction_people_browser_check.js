@@ -23,7 +23,8 @@ const doc = { id: 'people', settings: { name: 'Test auction', openSecs: 600, ext
   const act = (a) => call('POST', '/api/act', su.token, { a }), view = async () => (await call('GET', '/api/state', su.token)).view, nm = (pid) => doc.pool.find((x) => x.id === pid).n, club = (t) => 'Club ' + (TEAMS.indexOf(t) + 1);
   await act({ type: 'cm.start' });
   // the computer's teams put players up and bid
-  let v = null, late = null; for (let i = 0; i < 200 && !late; i++) { await sleep(300); v = await view(); const L = v.lots.find((l) => l.n > 1 && l.ends - v.now > 60000) || (i > 100 && v.lots[0]); late = L && L.by; }
+  let v = null, late = null; for (let i = 0; i < 200 && !late; i++) { await sleep(300); v = await view(); const L = v.lots.find((l) => l.n > 1 && l.ends - v.now > 60000) || (i > 100 && v.lots[0]); late = L && L.by;
+    if (late) { await act({ type: 'cm.pause' }); v = await view(); if (!v.lots.some((l) => l.by === late)) { late = null; await act({ type: 'cm.resume' }); } } }   // (paused until the team is signed in: a slow browser start gave the computer time to outbid it)
   ok(!!late, 'the computer leads somebody');
   const browser = await chromium.launch(), errs = [];
   const mk = async (name, o) => {
@@ -43,6 +44,7 @@ const doc = { id: 'people', settings: { name: 'Test auction', openSecs: 600, ext
   v = await view(); const led = v.lots.concat(v.done).filter((l) => l.by === late).map((l) => nm(l.pid)), note = await a.innerText('#aur-since');
   ok(/The computer played your team until you signed in/.test(note) && led.length && led.every((n) => note.includes(n)), 'somebody who signs in late reads what the computer did for the team: ' + JSON.stringify(note.replace(/\s+/g, ' ')));
   ok(!(await a.evaluate(() => { const c = document.querySelector('[data-try=nom]'); return c && c.checked; })) && !(await a.evaluate(() => (JSON.parse(localStorage.getItem('dp_aur_tried') || '{}').win))), 'and nothing on the list to try is ticked for what the computer did');
+  await act({ type: 'cm.resume' });
   await a.screenshot({ path: path.join(SHOT, 'people-late.png') });
   await a.click('[data-act=botseen]'); await a.waitForTimeout(300); await a.reload(); await a.waitForFunction(() => DP.AU && DP.AU.live === 'live' && DP.AU.v); await a.waitForTimeout(500);
   ok(!/The computer played/.test(await a.innerText('#aur-since')), '"Got it" keeps it away, also after a reload');
@@ -80,7 +82,7 @@ const doc = { id: 'people', settings: { name: 'Test auction', openSecs: 600, ext
   ok(new RegExp('^Undo ' + club(T[0]) + '\'s \\$1\\.1M bid on ' + nm(p2) + '\\?').test(cm._asked[0] || ''), 'the undo question names the team and the price: ' + JSON.stringify(cm._asked[0]));
   // ---- his history on a phone: every column on the screen, and how a wrong bid is taken back
   await a.waitForSelector('[data-hist="' + L2 + '"]'); await a.evaluate((id) => { document.querySelector('[data-hist="' + id + '"]').click(); }, L2); await a.waitForSelector('#modal-body table');
-  const hist = await a.evaluate(() => { const t = document.querySelector('#modal-body table').getBoundingClientRect(); return { fits: t.right <= innerWidth + 1, text: document.querySelector('#modal-body').innerText }; });
+  const hist = await a.evaluate(() => { const t = document.querySelector('#modal-body table').getBoundingClientRect(); return { fits: t.right <= document.documentElement.clientWidth + 1, text: document.querySelector('#modal-body').innerText }; });
   ok(hist.fits && /put him up/.test(hist.text) && /only be taken back by the commissioner/.test(hist.text), 'one player\'s history fits a phone and says who can take a bid back' + (hist.fits ? '' : ' (wider than the screen)')); await a.screenshot({ path: path.join(SHOT, 'people-history.png') });
   // ---- away for a while: what it cost comes first, then what the commissioner changed
   const p3 = free[2]; await act({ type: 'cm.nominate', team: late, pid: p3, amt: 100 }); await a.evaluate(() => DP.ui.closeModal()); await until(a, (p) => DP.AU.v.lots.some((l) => l.pid === p), p3); await a.waitForTimeout(500); await a.goto('about:blank');
