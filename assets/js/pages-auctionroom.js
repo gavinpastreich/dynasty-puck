@@ -685,7 +685,7 @@
   function practiceStart() {
     var P = AU.P || U.store.get(PK, null);
     if (P && P.fmt !== A.FORMAT) P = null;
-    AU.P = P; AU.live = 'practice'; AU.err = ''; hidP = document.visibilityState === 'hidden' ? Date.now() : 0;
+    AU.P = P; AU.live = 'practice'; AU.err = ''; hidP = outP() ? Date.now() : 0;
     if (!P) { AU.v = null; emit(); return; }
     practiceAway(15000); syncPractice(); emit();
     practT = setInterval(practiceTick, 500);
@@ -709,7 +709,7 @@
   // Nobody there, nothing happens: closed, another app or tab in front, a computer asleep. It pauses as of the moment it was last
   // seen (P.seen), so no clock and no bot has moved meanwhile, and one button goes on. (A tester put his phone away for ten
   // minutes and came back to half an auction played without him.) ms: how long is more than a moment
-  var hidP = 0;   // since when the page is out of sight
+  var hidP = 0;   // since when nobody looks: the page out of sight, or another page of the site open
   function practiceAway(ms) {
     var P = AU.P, l = P && P.log[P.log.length - 1], at = P ? Math.max(P.seen || 0, l ? l.at : 0) : 0;
     if (!P || P.status !== 'live' || P.paused || !at || Date.now() - at < ms) return false;
@@ -718,12 +718,15 @@
   }
   function practiceSeen() { if (AU.P && !hidP) AU.P.seen = Date.now(); }
   window.addEventListener('pagehide', function () { if (AU.conn && AU.conn.mode === 'practice') { practiceSeen(); flushPractice(); } });
-  document.addEventListener('visibilitychange', function () {
+  // (another page of the site is somewhere else too: a few minutes on Players were a few minutes of auction)
+  function outP() { return document.visibilityState === 'hidden' || !/^#\/auction-/.test(location.hash); }
+  function lookP() {
     if (!AU.conn || AU.conn.mode !== 'practice') { hidP = 0; return; }
-    if (document.visibilityState === 'hidden') { practiceSeen(); hidP = Date.now(); flushPractice(); return; }
+    if (outP()) { if (!hidP) { practiceSeen(); hidP = Date.now(); flushPractice(); } return; }
     if (practiceAway(4000)) { syncPractice(); emit(); }
     hidP = 0;
-  });
+  }
+  document.addEventListener('visibilitychange', lookP); window.addEventListener('hashchange', lookP);
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-goon]'); if (b && AU.v && AU.v.paused) act({ type: 'cm.resume', minSecs: 20 }, null, b); });
   function practiceTick() {
     var P = AU.P; if (!P) return;
@@ -2795,8 +2798,9 @@
       '<p><button class="btn primary" id="aur-capok">Save</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     U.qs('#aur-capf').addEventListener('submit', function (e) {
       e.preventDefault();
-      var rd = function (sel) { return U.qsa(sel).map(function (i) { var neg = /^\s*-/.test(i.value), m = parseM(i.value.replace(/^\s*-/, '')); return neg ? -m : m; }); };
-      var adj = rd('[data-cadj]'), com = rd('[data-ccom]');
+      // a box nobody changed sends the team's amount of now: a trade entered on another device while this stood open was undone by Save
+      var now = (T(t) || {}).cap || x.cap, rd = function (sel, was) { return U.qsa(sel).map(function (i, k) { if (i.value === i.defaultValue) return was[k] || 0; var neg = /^\s*-/.test(i.value), m = parseM(i.value.replace(/^\s*-/, '')); return neg ? -m : m; }); };
+      var adj = rd('[data-cadj]', now.adj), com = rd('[data-ccom]', now.com);
       if (adj.concat(com).some(function (m) { return isNaN(m); })) { U.toast('Type each amount in $M'); return; }
       if (com.some(function (m) { return m < 0; })) { U.toast('What a team has on the books can\'t be negative'); return; }
       var a = { type: 'cm.team', team: t, cap: { com: com, adj: adj } }, btn = U.qs('#aur-capok');

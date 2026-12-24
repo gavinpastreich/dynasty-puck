@@ -127,9 +127,10 @@
       if (o.outAt !== null) li.push('<li>' + nm(t) + ' <span class="badge bad">can be eliminated</span> <span>with <b>' + pt(o.outAt) + ' or fewer</b> category points this week, whatever else happens.</span></li>');
       else if (o.outHelp) li.push('<li>' + nm(t) + ' <span class="badge bad">could be eliminated</span> <span class="small">Only with a heavy loss and other results too, for example: ' + games(o.outHelp) + '.</span></li>');
     });
-    var wkTxt = function (w) { return w === null ? 'not before the season\'s last week' : 'week ' + w + ' at the earliest'; };
+    var wkTxt = function (w) { return w === null ? 'not before the season\'s last week' : 'week ' + w + ' at the earliest'; }, some = function (st) { return done.some(function (t) { return X.teams[t].st === st; }); };
     return (done.length ? '<p class="small">Already settled: ' + done.map(function (t) { return nm(t) + ' ' + (X.teams[t].st === 'in' ? 'in' : 'out'); }).join(', ') + '.</p>' : '') +
-      (li.length ? '<ul class="list-plain racelist">' + li.join('') + '</ul>' : '<p>Nobody can clinch a place or be eliminated in week ' + X.wk + '. A first clinch: ' + wkTxt(X.firstIn) + '; a first elimination: ' + wkTxt(X.firstOut) + '.</p>');
+      (li.length ? '<ul class="list-plain racelist">' + li.join('') + '</ul>' : done.length === E.teams.length ? '<p>Every team is in or out: nothing is left to settle.</p>' :
+        '<p>Nobody can clinch a place or be eliminated in week ' + X.wk + '. The ' + (some('in') ? 'next' : 'first') + ' clinch: ' + wkTxt(X.firstIn) + '; the ' + (some('out') ? 'next' : 'first') + ' elimination: ' + wkTxt(X.firstOut) + '.</p>');
   }
 
   var LAST = null;   // the page drawn last, and for whom: a new live score draws it again where it stands

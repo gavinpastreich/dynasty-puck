@@ -186,6 +186,9 @@
     var half = DP.E.teams.length / 2;
     return DP.E.CATS.map(function (c, i) { return i; }).filter(function (c) { return s.rank[c] <= half; }).sort(function (a, b) { return s.rank[a] - s.rank[b] || s.z[b] - s.z[a]; }).slice(0, k);
   };
+  // the weeks its category ranks are about, in words: once the last regular lineups have locked none is to come, and they are the
+  // average week of today's roster (E.teamCats)
+  DP.catsOver = function () { return DP.E.openFrom() < DP.E.REG_WEEKS ? 'over the regular-season weeks still to come' : 'in an average week of the regular season'; };
   DP.teamSummary = function () {
     var E = DP.E;
     // categories: the weeks still to come, as the pages that show them say, and as Category Insights' "Rest of season" (they
