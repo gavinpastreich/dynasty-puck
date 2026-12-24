@@ -52,10 +52,14 @@
     var by = {}; rows.forEach(function (r) { by[r.p.id] = r; });
     return (cache = { v: E.version, rows: rows, by: by, lg: lg });
   };
+  // the flag says what is happening; "sell high" is only said of your own players and "buy low" of the others: the Team Hub may
+  // have a hot player of another team on your list to buy
   function sigBadge(r) {
     if (!r.sig) return '<span class="faint small">–</span>';
-    return r.sig === 'sell' ? '<span class="badge warn" title="Running well above his normal rate: likely to cool off">sell high</span>' : '<span class="badge good" title="Running well below his normal rate: likely to pick up">buy low</span>';
+    var me = DP.state.team, own = !!me && r.p.gm === me;
+    return r.sig === 'sell' ? '<span class="badge warn" title="Well above his normal rate: likely to cool off">' + (own ? 'sell high' : 'running hot') + '</span>' : '<span class="badge good" title="Well below his normal rate: likely to pick up">' + (own ? 'running cold' : 'buy low') + '</span>';
   }
+  DP.luckBadge = sigBadge;
   function howTxt(r) { var a = Math.abs(r.z); return a >= 3 ? 'extreme' : a >= 2 ? 'strong' : a >= 1.5 ? 'clear' : a >= 1 ? 'mild' : 'normal'; }
   function why(r) {
     if (r.kind === 'S') return r.G + (r.G === 1 ? ' goal on ' : ' goals on ') + r.S + ' shots (' + U.pct(r.sh, 1) + ') vs his normal ' + U.pct(r.base, 1) + ': ' + (r.d > 0 ? '+' : '') + U.fmt(r.d, 1) + ' goals vs expected' + (r.ros !== null ? '; projected at ' + U.pct(r.ros, 1) + ' from here' : '');
@@ -90,7 +94,7 @@
       }
       h += '<div class="u-mt controls"><div class="seg"><button data-k="S" class="' + (kind === 'S' ? 'on' : '') + '">Skaters: shooting</button><button data-k="G" class="' + (kind === 'G' ? 'on' : '') + '">Goalies: save %</button></div>' +
         '<label>Owner <select id="lk-owner"><option value="">Everyone</option>' + (me ? '<option value="mine"' + (owner === 'mine' ? ' selected' : '') + '>My team</option><option value="others"' + (owner === 'others' ? ' selected' : '') + '>Other teams</option>' : '') + '<option value="fa"' + (owner === 'fa' ? ' selected' : '') + '>Free agents</option>' + DP.meta.gms.map(function (g) { return '<option value="' + esc(g.code) + '"' + (owner === g.code ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select></label>' +
-        '<label>Show <select id="lk-sig"><option value="flag"' + (sig === 'flag' ? ' selected' : '') + '>Flagged only</option><option value="sell"' + (sig === 'sell' ? ' selected' : '') + '>Sell high</option><option value="buy"' + (sig === 'buy' ? ' selected' : '') + '>Buy low</option><option value="all"' + (sig === 'all' ? ' selected' : '') + '>Everyone (' + (kind === 'S' ? LUCK.minSOG + '+ shots' : LUCK.minGP + '+ GP') + ')</option></select></label></div><div id="lk-t"></div>';
+        '<label>Show <select id="lk-sig"><option value="flag"' + (sig === 'flag' ? ' selected' : '') + '>Flagged only</option><option value="sell"' + (sig === 'sell' ? ' selected' : '') + '>Running hot</option><option value="buy"' + (sig === 'buy' ? ' selected' : '') + '>Running cold</option><option value="all"' + (sig === 'all' ? ' selected' : '') + '>Everyone (' + (kind === 'S' ? LUCK.minSOG + '+ shots' : LUCK.minGP + '+ GP') + ')</option></select></label></div><div id="lk-t"></div>';
       h += '<details class="fine"><summary>What gets a flag, and what the columns mean</summary><p>Flag: ' + (kind === 'S' ? 'at least ' + LUCK.sk.goals + ' goals away from expected' : 'at least ' + LUCK.g.goals + ' goals saved away from his norm') + ' and at least ' + LUCK.sk.z + ' standard deviations from it (about a 1-in-15 swing by chance alone). ' +
         (kind === 'S' ? '<b>Projection assumes</b> = the shooting % the site\'s rest-of-season projection implies from here (it blends this season into the preseason projection), so you can see whether his value already expects him to cool off.' : 'Shots against are the NHL\'s count for this season (a ~ marks an estimate from GAA × games ÷ (1 − SV%), used only until the nightly build has the real count).') + '</p><p id="lk-mpx"></p></details><p class="small muted" id="lk-mp"></p>';
       el.innerHTML = h;
@@ -109,7 +113,7 @@
         var cols = kind === 'S' ? [
           { k: 'n', l: 'Player', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
           { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); } },
-          { k: 'sig', ph: 1, l: 'Signal', title: 'Sell high: well above his normal rate, so likely to cool off. Buy low: well below it, so likely to pick up', v: function (r) { return r.z; }, f: sigBadge },
+          { k: 'sig', ph: 1, l: 'Signal', title: 'Running hot (your own: sell high): well above his normal rate, so likely to cool off. Running cold (other teams: buy low): well below it, so likely to pick up', v: function (r) { return r.z; }, f: sigBadge },
           { k: 'gp', l: 'GP', cls: 'num' },
           { k: 'G', l: 'G', cls: 'num' }, { k: 'S', l: 'SOG', cls: 'num' },
           { k: 'sh', l: 'Sh%', cls: 'num', v: function (r) { return r.sh; }, f: function (r) { return U.pct(r.sh, 1); } },
@@ -121,7 +125,7 @@
         ] : [
           { k: 'n', l: 'Goalie', v: function (r) { return r.p.n; }, f: function (r) { return ui.pcell(r.p); } },
           { k: 'gm', l: 'Owner', v: function (r) { return r.p.gm || 'zz'; }, f: function (r) { return ui.owner(r.p); } },
-          { k: 'sig', ph: 1, l: 'Signal', title: 'Sell high: well above his normal rate, so likely to cool off. Buy low: well below it, so likely to pick up', v: function (r) { return r.z; }, f: sigBadge },
+          { k: 'sig', ph: 1, l: 'Signal', title: 'Running hot (your own: sell high): well above his normal rate, so likely to cool off. Running cold (other teams: buy low): well below it, so likely to pick up', v: function (r) { return r.z; }, f: sigBadge },
           { k: 'gp', l: 'GP', cls: 'num' },
           { k: 'sv', l: 'SV%', cls: 'num', v: function (r) { return r.sv; }, f: function (r) { return U.rate(r.sv); } },
           { k: 'base', l: 'Normal', cls: 'num', v: function (r) { return r.base; }, f: function (r) { return U.rate(r.base) + ' <span class="faint small">' + r.S0 + ' sh</span>'; } },
