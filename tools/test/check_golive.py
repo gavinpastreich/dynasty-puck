@@ -4,8 +4,9 @@
 
 What must hold: the script never pushes; the printed push is all or nothing (branch and tag, or both branches); when the
 nightly job got to the live branch first, the push is refused, the live site is untouched and the documented steps (prepare,
-push, switch, push: docs/GO_LIVE.md) work from there; back keeps the nights since; and the new version can go live again.
+score the histories again, push, switch, push: docs/GO_LIVE.md) work from there; histories made with the old formulas are pointed out; back keeps the nights since; and the new version can go live again.
 """
+import hashlib
 import os
 import re
 import subprocess
@@ -36,16 +37,18 @@ def sh(cmd, cwd, **k):
 with tempfile.TemporaryDirectory() as tmp:
     me, job, hub = (os.path.join(tmp, x) for x in ("me", "job", "hub.git"))
     sh("git init -q --bare -b live hub.git && git clone -q hub.git job && git clone -q hub.git me", tmp)
+    hist = lambda code: '{\n  "engine": "%s",\n  "dates": []\n}\n' % hashlib.sha1(code.encode()).hexdigest()[:10]   # noqa: E731  (what value_history.js writes: made with this engine.js)
     put = lambda where, f, text: (os.makedirs(os.path.dirname(os.path.join(where, f)), exist_ok=True), open(os.path.join(where, f), "w").write(text))   # noqa: E731
     for f, text in {"data/league.js": "night 1", "raw/2026-27/values/v.json": "[1]", "raw/2026-27/prospects/p.json": "[1]", "raw/2026-27/fantrax/snap.json": "1",
                     "tools/build_report.txt": "1", "tools/research/injuries.json": "1", "tools/research/depth.json": "1", "tools/research/wjc.json": "1",
-                    "assets/app.js": "old code", "docs/x.md": "old", "tools/assemble_site.sh": 'echo "${BUNDLE:-all}"', "tools/research/slot_history.py": "print('slots')",
+                    "assets/app.js": "old code", "assets/js/engine.js": "old formulas", "config/league.json": '{"rawFolder": "raw/2026-27"}', "docs/x.md": "old",
+                    "raw/2026-27/values/history.json": hist("old formulas"), "raw/2026-27/prospects/history.json": hist("old formulas"), "tools/assemble_site.sh": 'echo "${BUNDLE:-all}"', "tools/research/slot_history.py": "print('slots')",
                     "tools/model_breaks.js": "module.exports = [\n  { date: '2026-11-19', note: 'a' },\n];\n"}.items():
         put(job, f, text)
     with open(os.path.join(ROOT, "tools", "go_live.sh"), encoding="utf-8") as f:
         put(job, "tools/go_live.sh", f.read())
     sh("git checkout -q -b live; git add -A; git commit -qm start; git push -q origin live; git checkout -q -b preview", job)
-    put(job, "assets/app.js", "new code"); put(job, "assets/new.js", "only in the new one"); put(job, "data/league.js", "preview night"); put(job, "tools/research/injuries.json", "p")   # noqa: E702
+    put(job, "assets/app.js", "new code"); put(job, "assets/new.js", "only in the new one"); put(job, "assets/js/engine.js", "new formulas"); put(job, "data/league.js", "preview night"); put(job, "tools/research/injuries.json", "p")   # noqa: E702
     sh("git add -A; git commit -qm new; git push -q origin preview; git checkout -q live", job)
 
     def night(k):
@@ -67,8 +70,12 @@ with tempfile.TemporaryDirectory() as tmp:
     c, out = go("prepare")
     ok(c == 0 and refs() == r0, f"prepare: works, and pushes nothing ({out[-300:]})")
     ok(printed(out)[0] == 0 and hub_has("preview", "data/league.js") == "night 2" and hub_has("preview", "assets/app.js") == "new code", "... the preview has its own code and the live site's data")
-    c, out = go("check")
-    ok(c == 0, f"check: ready ({out[-300:]})")
+    c, chk = go("check")
+    ok("rescore_staging.sh" in out and c == 1 and "NOT   the value history" in chk and "Ready" not in chk, f"the histories are the live site's now: prepare and check both say to score them again ({chk[-300:]})")
+    for f in ("values", "prospects"):   # what tools/rescore_staging.sh does
+        put(me, f"raw/2026-27/{f}/history.json", hist("new formulas"))
+    c, out = sh("git commit -qam scored && git push -q origin preview", me)[0], go("check")
+    ok(c == 0 and out[0] == 0, f"check: ready ({out[1][-300:]})")
     r0 = refs()
     c, sw = go("switch")
     ok(c == 0 and refs() == r0 and "--atomic" in sw, f"switch: works, pushes nothing ({sw[-300:]})")
