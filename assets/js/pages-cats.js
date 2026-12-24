@@ -102,7 +102,7 @@
 
       // ---------------- league matrix
       var order = E.teams.slice().sort(function (a, b) { return E.sum(S.rank[a]) - E.sum(S.rank[b]); });
-      var valOf = function (t, c) { return mode === 'act' && H.nReg ? H.avg[t][c] : P.avg[t][c]; };
+      var valOf = function (t, c) { return S.avg[t][c]; };   // (the number the rank and the color go by)
       h += '<div class="card flush" data-tv="league"><h2>League by category</h2><div class="hint">Blue = stronger than the league, orange = weaker. Teams are sorted by average rank. Hover or tap a cell for the details; tap a category name to drill in.</div>' +
         '<div class="u-pad u-padb tbl-wrap"><table class="t heat catmx"><thead><tr><th>Team</th>' + E.CATS.map(function (cat, c) { return '<th class="num hc"><a href="' + U.hash('cats', null, state({ cat: c, view: 'drill' })) + '" title="' + esc(cat.name) + '">' + esc(cat.l) + '</a></th>'; }).join('') + '<th class="num" title="Average rank across the 15 categories">Avg</th></tr></thead><tbody>' +
         order.map(function (t) {
@@ -199,14 +199,16 @@
     var teams = E.teams.slice().sort(function (a, b) { return S.rank[a][c] - S.rank[b][c]; });
     var span = function (get) { var vs = teams.map(get).filter(function (x) { return x !== null && !isNaN(x); }); return [Math.min.apply(null, vs), Math.max.apply(null, vs)]; };
     var bar = function (v, rng) { if (v === null || isNaN(v)) return ''; var f = rng[1] === rng[0] ? 0.5 : (v - rng[0]) / (rng[1] - rng[0]); if (cat.low) f = 1 - f; return ui.meter(0.08 + 0.92 * f); };
-    var two = function (far, rest) { return S.mode === 'proj' ? rest + far : far + rest; };   // the number the list is ordered by first: a phone shows only that one
-    var ra = H.nReg ? span(function (t) { return H.avg[t][c]; }) : null, rp = span(function (t) { return P.avg[t][c]; });
+    // the number the list is ordered by first: a phone shows only that one. Going by what happened and what is projected, it is the two together
+    var both = S.wA > 0 && S.wA < 1, two = function (far, rest) { return S.mode === 'proj' ? rest + far : far + rest; };
+    var ra = H.nReg ? span(function (t) { return H.avg[t][c]; }) : null, rp = span(function (t) { return P.avg[t][c]; }), rb = span(function (t) { return S.avg[t][c]; });
     var h = '<div class="u-mt card" id="ct-drill"><h2>Category drill-down <select id="ct-cat" aria-label="Category" style="margin-left:8px">' + E.CATS.map(function (x, i) { return '<option value="' + i + '"' + (i === c ? ' selected' : '') + '>' + esc(x.l + ' · ' + x.name) + '</option>'; }).join('') + '</select></h2>' +
-      '<div class="grid g2"><div><h3>Every team in ' + esc(cat.l) + '</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>#</th><th>Team</th>' + two(H.nReg ? '<th class="num">So far' + (cat.ratio ? '' : ' /wk') + '</th><th style="min-width:70px"></th><th class="num">Record</th>' : '', '<th class="num">' + ahead() + (cat.ratio ? '' : ' /wk') + '</th><th style="min-width:70px"></th>') + '</tr></thead><tbody>' +
+      '<div class="grid g2"><div><h3>Every team in ' + esc(cat.l) + '</h3><div class="tbl-wrap"><table class="t"><thead><tr><th>#</th><th>Team</th>' + (both ? '<th class="num">Both' + (cat.ratio ? '' : ' /wk') + '</th><th style="min-width:60px"></th>' : '') + two(H.nReg ? '<th class="num">So far' + (cat.ratio ? '' : ' /wk') + '</th>' + (both ? '' : '<th style="min-width:70px"></th>') + '<th class="num">Record</th>' : '', '<th class="num">' + ahead() + (cat.ratio ? '' : ' /wk') + '</th>' + (both ? '' : '<th style="min-width:70px"></th>')) + '</tr></thead><tbody>' +
       teams.map(function (t) {
         return '<tr class="' + (t === me ? 'mine' : '') + '"><td class="num">' + S.rank[t][c] + '</td><td>' + U.teamChip(t, { link: 1 }) + '</td>' +
-          two(H.nReg ? '<td class="num">' + fmt(c, H.avg[t][c]) + '</td><td>' + bar(H.avg[t][c], ra) + '</td><td class="num">' + recTxt(H.rec[t][c]) + '</td>' : '', '<td class="num">' + fmt(c, P.avg[t][c]) + '</td><td>' + bar(P.avg[t][c], rp) + '</td>') + '</tr>';
-      }).join('') + '</tbody></table></div><p class="small muted">Ranked by what is picked at the top (' + esc(MODES.filter(function (m) { return m[0] === S.mode; })[0][1].toLowerCase()) + ').' + (cat.low ? ' Lower is better.' : '') + '</p></div>';
+          (both ? '<td class="num"><b>' + fmt(c, S.avg[t][c]) + '</b></td><td>' + bar(S.avg[t][c], rb) + '</td>' : '') +
+          two(H.nReg ? '<td class="num">' + fmt(c, H.avg[t][c]) + '</td>' + (both ? '' : '<td>' + bar(H.avg[t][c], ra) + '</td>') + '<td class="num">' + recTxt(H.rec[t][c]) + '</td>' : '', '<td class="num">' + fmt(c, P.avg[t][c]) + '</td>' + (both ? '' : '<td>' + bar(P.avg[t][c], rp) + '</td>')) + '</tr>';
+      }).join('') + '</tbody></table></div><p class="small muted">Ranked by what is picked at the top (' + esc(MODES.filter(function (m) { return m[0] === S.mode; })[0][1].toLowerCase()) + ').' + (both ? ' "Both" puts the two together as the ranks do: ' + Math.round(S.wA * 100) + '% so far, ' + Math.round((1 - S.wA) * 100) + '% ' + ahead().toLowerCase() + ', each by how far it is from the league\'s average.' : '') + (cat.low ? ' Lower is better.' : '') + '</p></div>';
     // players who move this category
     var all = contribs().filter(function (r) { return r.p.G === goalie && r.g > 0.8; }).sort(function (a, b) { return b.z[c] - a.z[c]; });
     var unit = cat.ratio ? '' : '/wk', val = function (r) { return cat.ratio ? fmt(c, r.raw[c]) : U.fmt(r.raw[c], 1); };
