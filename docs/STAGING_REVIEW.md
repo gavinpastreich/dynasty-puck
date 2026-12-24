@@ -40,7 +40,7 @@ first four lines were put away whole and come back quickly; one that became part
 
 ## What is new
 
-- **Make room** (Cap & contracts): type how much cap space you need, get the cheapest ways to free it.
+- **Make room** (Contracts & Cap): type how much cap space you need, get the cheapest ways to free it.
 - **Call him up or keep him down** (Prospects): for each minor leaguer close to 84 games, what he adds next week against what you give up.
 - **Your picks** (Draft): where each should fall, what it is worth, who is likely still there.
 - **The league's year** (Start Here, and the next date on the Dashboard): what is due, when, and the page for it.
