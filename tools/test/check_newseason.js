@@ -146,6 +146,13 @@ print(read({8: lambda v: dt.datetime(int(v), 8, 28) if v > 1999 else v}) == base
     // the nightly keeps the players' values from the first night on, but no odds before the auction; in a season under way it does
     const VH = require('../value_history.js'), files = (d) => ['data/league.js', 'data/prospects.js'].map((f) => fs.readFileSync(path.join(d, f), 'utf8')), nx = VH.score(...files(dir), true, 20), live = HQ.league.standings.some((s) => s.W || s.L), td = live ? VH.score(...files(REPO), true, 20) : null;
     ok(Object.keys(nx.rows).length > 300 && !Object.keys(nx.odds).length && (!live || Object.keys(td.odds).length === CFG.teams.length), `no odds kept before the auction (${Object.keys(nx.odds).length} teams${live ? '; today ' + Object.keys(td.odds).length : ''})`);
+    // the site's formulas change in the new season: every night is scored again from git, this season's only (last season's nights
+    // came in too, with its title odds)
+    const old = path.join(SP, 'git'), g = (at, ...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { cwd: old, env: Object.assign({}, process.env, { GIT_AUTHOR_DATE: at, GIT_COMMITTER_DATE: at }) });
+    ['data', 'config', 'raw'].forEach((f) => fs.mkdirSync(path.join(old, f), { recursive: true })); fs.cpSync(path.join(dir, 'tools'), path.join(old, 'tools'), { recursive: true, filter: (f) => !/cache$/.test(f) }); fs.symlinkSync(path.join(REPO, 'assets'), path.join(old, 'assets')); fs.copyFileSync(path.join(dir, cfgFile), path.join(old, cfgFile)); g('', 'init', '-q');
+    [[REPO, `${Y1}-08-28T12:00:00Z`], [dir, `${Y1}-09-01T15:00:00Z`]].forEach(([d, t]) => { ['league', 'prospects'].forEach((f) => fs.copyFileSync(path.join(d, `data/${f}.js`), path.join(old, `data/${f}.js`))); g(t, 'add', 'data'); g(t, 'commit', '-qm', 'night'); });
+    const bf = spawnSync('node', ['tools/value_history.js', '--backfill'], { cwd: old, encoding: 'utf8' }), hf = path.join(old, RN, 'values/history.json'), dates = fs.existsSync(hf) ? JSON.parse(get(hf)).dates : [];
+    ok(dates.length === 1 && dates[0] === M.built.slice(0, 10), `an engine change in the new season: only its own nights are scored again (${dates.join(', ')}) ${bf.stderr.slice(-200)}`);
     ok(Object.keys(D.nhl.sched).length === 32 && Object.values(D.nhl.sched).every((g) => g.length > 70), 'the NHL\'s new schedule');
     // the auction: a full one gives this season's prices and no note
     const x = prices(); ok(!M.fewSales && !M.lastAuction && x.A.n === SALES && x.A.y === Y1 && x.priced > 500 && x.top > 3 && x.note === '' && x.min === MIN, `${SALES} sales on the sheet: prices of the ${Y1} auction, no note: ${JSON.stringify(x).slice(0, 300)}`);

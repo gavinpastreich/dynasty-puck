@@ -1389,7 +1389,7 @@ after each day against the final result (70 matchups, 413 mid-week points).
   tiles. `DP.poPct` answers "–" as a safety net. Dynasty power leaves its this-season part out, picks count as the middle of
   their round (`E.slotDist` is null), and the win-now weights are pulled toward 1 by one more step of `E.CONTEND.shrink`.
 - The nightly history (tools/value_history.js) keeps no odds for those nights either, or October's odds chart and "30 days ago" would
-  start from them.
+  start from them. When the engine changes, only the nights of the season in the settings are scored again.
 - A new page with a season's odds has to ask too: check_season.js lists the ones that don't.
 
 ## Season totals, odds after a result, projected records (2026-12-23)
@@ -4656,7 +4656,8 @@ bottom bar. Jobs not marked "same" are the ones that were changed.
 - Checked by `tools/test/check_newseason.js` (with `newseason_kit.js`, a scratch copy moved on by a season: the numbers in it are 2026-27's under next season's names).
 - Files for spreadsheets (2026-12-24): `tools/sheet_feeds.js` writes sheet/*.csv into the site while it's put together (`tools/assemble_site.sh`), from the
   same data files and engine as the pages; nothing is committed. Rules: a column keeps its place and name (new ones at the end), and no MoneyPuck numbers.
-  If one table comes out empty or broken, none is written. The page's list is `DP.SHEETS` (pages-about.js). "Only my team" uses FILTER, not QUERY: QUERY
+  Each deploy starts from an empty folder, so a file that isn't written is gone from its address: a table with nothing in it yet (skaters and goalies before
+  a season's first game) gets its header row, and one with a fault is left out alone, with a warning on the run. The page's list is `DP.SHEETS` (pages-about.js). "Only my team" uses FILTER, not QUERY: QUERY
   gives each column one type and empties "UFA" among the salaries. Google's own help says an import looks for updates every hour while the document is
   open and that an editor has to press "Allow access" once ([Import functions](https://support.google.com/docs/answer/12188454)). The formulas haven't been tried in a real sheet yet: the addresses exist from the switch on.
   Checked by `tools/test/check_sheetfeeds.js`: salaries and dead cap add up to each team's cap, the weeks to the standings.
