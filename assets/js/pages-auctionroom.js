@@ -1196,6 +1196,13 @@
   }
   // ok: the message when it goes through, or a function that writes it from the room as it is right after
   function act(a, ok, btn) {
+    // (a button that can't be pressed loses the keyboard: with the answer it gets it back, or the one that stands in its place now, or the first of its card)
+    var mark = btn && btn === document.activeElement ? DP.focusMark(document.body) : null, card = mark && btn.closest('[id]');
+    var back = function () {
+      if (!mark || (document.activeElement && document.activeElement !== document.body) || U.qs('dialog.ask')) return;
+      if (btn.isConnected && !btn.disabled && btn.getClientRects().length) btn.focus({ preventScroll: true }); else DP.focusBack(mark, document.body);
+      var c = card && document.getElementById(card.id), x = c && document.activeElement === document.body && !U.qs('#modal-bg.open') && U.qsa('button:not([disabled]), a[href]', c).filter(function (z) { return z.getClientRects().length; })[0]; if (x) x.focus({ preventScroll: true });
+    };
     if (btn) btn.disabled = true;
     return AU.act(a).then(function (r) {
       if (btn && document.body.contains(btn)) btn.disabled = false;
