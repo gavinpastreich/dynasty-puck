@@ -193,17 +193,21 @@
   function draw(own) { if (!X || !box || !box.isConnected) return; if (!own && Date.now() - down < 1500) seen = -1; else still(paint, own); }
   var down = 0; window.addEventListener('pointerup', function () { down = 0; }, true); window.addEventListener('pointercancel', function () { down = 0; }, true);
   function paint() {
-    var f = document.activeElement, k = f && box.contains(f) ? f.getAttribute('data-k') : null, val = {}, scr = {}, sel = f && f.selectionStart !== undefined && f.type !== 'range' ? f.selectionStart : null;
-    U.qsa('input[data-k],textarea[data-k]', box).forEach(function (i) { val[i.getAttribute('data-k')] = i.value; });
-    U.qsa('[data-scr]', box).forEach(function (s) { scr[s.getAttribute('data-scr')] = [s.scrollLeft, s.scrollTop]; });
+    seen = X.S.v; var r = X.room; if (r.paint) { r.paint(c); clocks(); if (sheet) sheetNow(); return; }
     var talk = U.qs('[data-chat]', box), end = !talk || !talk.clientHeight || talk.scrollHeight - talk.scrollTop - talk.clientHeight < 40;   // (the newest message in sight, unless somebody is reading further up)
-    seen = X.S.v; var r = X.room; box.innerHTML = r.draw(c);
-    U.qsa('input[data-k],textarea[data-k]', box).forEach(function (i) { var v = val[i.getAttribute('data-k')]; if (v !== undefined && !i.hasAttribute('data-own')) i.value = v; });
-    U.qsa('[data-scr]', box).forEach(function (s) { var p = scr[s.getAttribute('data-scr')]; if (p) { s.scrollLeft = p[0]; s.scrollTop = p[1]; } if (/^(bd|cols|hrs)$/.test(s.getAttribute('data-scr'))) DP.rowFade(s); });
-    if (end && (talk = U.qs('[data-chat]', box))) talk.scrollTop = talk.scrollHeight;
-    if (r.after) r.after(box, c, scr);
-    if (k) { var g = U.qsa('[data-k]', box).filter(function (e) { return e.getAttribute('data-k') === k; })[0]; if (g) { g.focus({ preventScroll: true }); if (sel !== null && g.setSelectionRange) try { g.setSelectionRange(sel, sel); } catch (e) { /* a number box has no caret to set */ } } }
+    repaint(box, r.draw(c), function (scr) { if (end && (talk = U.qs('[data-chat]', box))) talk.scrollTop = talk.scrollHeight; if (r.after) r.after(box, c, scr); });
     clocks(); if (sheet) sheetNow();
+  }
+  // other HTML in an element: what somebody typed, where they scrolled and what the keyboard is on stay
+  function repaint(el, html, after) {
+    var f = document.activeElement, k = f && el.contains(f) ? f.getAttribute('data-k') : null, val = {}, scr = {}, sel = f && f.selectionStart !== undefined && f.type !== 'range' ? f.selectionStart : null;
+    U.qsa('input[data-k],textarea[data-k]', el).forEach(function (i) { val[i.getAttribute('data-k')] = i.value; });
+    U.qsa('[data-scr]', el).forEach(function (s) { scr[s.getAttribute('data-scr')] = [s.scrollLeft, s.scrollTop]; });
+    el.innerHTML = html;
+    U.qsa('input[data-k],textarea[data-k]', el).forEach(function (i) { var v = val[i.getAttribute('data-k')]; if (v !== undefined && !i.hasAttribute('data-own')) i.value = v; });
+    U.qsa('[data-scr]', el).forEach(function (s) { var p = scr[s.getAttribute('data-scr')]; if (p) { s.scrollLeft = p[0]; s.scrollTop = p[1]; } if (/^(bd|cols|hrs)$/.test(s.getAttribute('data-scr'))) DP.rowFade(s); });
+    if (after) after(scr);
+    if (k) { var g = U.qsa('[data-k]', el).filter(function (e) { return e.getAttribute('data-k') === k; })[0]; if (g) { g.focus({ preventScroll: true }); if (sel !== null && g.setSelectionRange) try { g.setSelectionRange(sel, sel); } catch (e) { /* a number box has no caret to set */ } } }
   }
   function clocks() {
     var n = now(); U.qsa('[data-end]', box).concat(sheet ? U.qsa('[data-end]', sheet.el) : []).forEach(function (e) { var ms = +e.getAttribute('data-end') - n, t = c.left(ms); if (e.textContent !== t) e.textContent = t; e.classList.toggle('hot', ms < X.S.settings.openSecs * 1000 / (X.kind === 'slow' ? 24 : 6)); });
@@ -229,18 +233,25 @@
   function closed() { if (sheet && (!U.qs('#modal-bg').classList.contains('open') || !sheet.el.contains(sheet.top))) { sheet.el.onclick = sheet.el.oninput = sheet.el.onkeydown = null; sheet.el.classList.remove('rm-box'); sheet = null; } }
   function shut() { ui.closeModal(); closed(); }
   function more(id) {
-    var L = lot(id); if (!L) { U.toast(sold(id)); return; } var p = c.P(L.pid), mx = A.myMax(X.S, X.me, L.pid);
-    open('<h2>' + c.nm(L.pid) + '</h2><p class="muted small">' + c.sub(L.pid) + '<br>' + c.nums(L.pid) + '</p><p id="rm-hi"></p><div class="rm-amt"><button type="button" class="btn" data-say="-" aria-label="Less">−</button><label class="sr-only" for="rm-amt">Your bid in millions</label><input id="rm-amt" inputmode="decimal" autocomplete="off" value="' + ((L.by === X.me ? L.bid + 10 : c.next(L)) / 100).toFixed(1) + '"><button type="button" class="btn" data-say="+" aria-label="More">+</button></div><p id="rm-tell" class="small" aria-live="polite"></p>' +
-      '<div class="rm-go"><button type="button" class="btn primary" data-say="bid"></button><button type="button" class="btn" data-say="max"></button></div>' + (mx && L.by !== X.me && mx < c.next(L) ? '<p class="small bad">Your max of ' + fm(mx) + ' isn\'t enough any more.</p>' : mx ? '<p class="small">Your max on him: <b>' + fm(mx) + '</b> <button type="button" class="btn sm ghost" data-say="nomax">Take it off</button></p>' : '') + '<p class="hint">A max bids for you, a step at a time, up to that amount. Nobody sees it.</p>', L);
-    sheet.n = p.n; sheetNow();
+    var L = lot(id); if (!L) { U.toast(sold(id)); return; } if (X.room.more && X.room.more(id)) return;
+    open(boxHtml(L, 'rm-'), L); sheet.n = c.P(L.pid).n; sheetNow();
   }
-  function amt() { var v = parseFloat(String((U.qs('#rm-amt') || {}).value || '').replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(v) ? Math.round(v * 10) * 10 : 0; }
+  // what's in the box (id: rm- in the window, another start when it stands in a room)
+  function boxHtml(L, id) {
+    var mx = A.myMax(X.S, X.me, L.pid);
+    return '<h2>' + c.nm(L.pid) + '</h2><p class="muted small">' + c.sub(L.pid) + '<br>' + c.nums(L.pid) + '</p><p data-hi></p><div class="rm-amt"><button type="button" class="btn" data-say="-" aria-label="Less">−</button><label class="sr-only" for="' + id + 'amt">Your bid in millions</label><input id="' + id + 'amt" data-amtin="1" inputmode="decimal" autocomplete="off" value="' + ((L.by === X.me ? L.bid + 10 : c.next(L)) / 100).toFixed(1) + '"><button type="button" class="btn" data-say="+" aria-label="More">+</button></div><p id="' + id + 'tell" data-tell="1" class="small" aria-live="polite"></p>' +
+      '<div class="rm-go"><button type="button" class="btn primary" data-say="bid"></button><button type="button" class="btn" data-say="max"></button></div>' + (mx && L.by !== X.me && mx < c.next(L) ? '<p class="small bad">Your max of ' + fm(mx) + ' isn\'t enough any more.</p>' : mx ? '<p class="small">Your max on him: <b>' + fm(mx) + '</b> <button type="button" class="btn sm ghost" data-say="nomax">Take it off</button></p>' : '') + '<p class="hint">A max bids for you, a step at a time, up to that amount. Nobody sees it.</p>';
+  }
+  function amt(el) { var v = parseFloat(String((U.qs('[data-amtin]', el) || {}).value || '').replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(v) ? Math.round(v * 10) * 10 : 0; }
   function sheetNow() {
     closed(); if (sheet && sheet.team) teamNow(); if (!sheet || !sheet.id) return;
-    var L = lot(sheet.id), q = function (s) { return U.qs(s, sheet.el); }; if (!L) { var was = sheet.id; shut(); U.toast(sold(was), 4000); return; }
-    var a = amt(), lead = L.by === X.me, cap = A.capFor(X.S, X.me, L.pid), nx = c.next(L), m = c.money(X.me), bad = a > cap ? 'More than you can bid: ' + fm(cap) + ' at most, with ' + fm(100) + ' kept for each other open spot.' : !lead && a < nx ? 'At least ' + fm(nx) + '.' : lead && a <= L.bid ? 'You lead already.' : '';
-    q('#rm-hi').innerHTML = (lead ? '<b class="good">You lead</b>' : c.who(L.by) + ' leads') + ' at <b class="num">' + fm(L.bid) + '</b> · ' + c.clk(L) + ' left';
-    q('#rm-tell').innerHTML = bad ? '<span class="bad">' + bad + '</span>' : 'At ' + fm(a) + ': <b>' + c.term(a) + '</b>' + (c.pay(L.pid, a) < a ? ', and you pay <b>' + fm(c.pay(L.pid, a)) + '</b>: your hometown discount' : '') + '. You would have ' + fm(m.m + (lead ? c.pay(L.pid, L.bid) : 0) - c.pay(L.pid, a)) + ' left for ' + many(m.s - (lead ? 0 : 1), 'spot') + '.';
+    var L = lot(sheet.id); if (!L) { var was = sheet.id; shut(); U.toast(sold(was), 4000); return; } boxNow(sheet.el, L);
+  }
+  function boxNow(el, L) {
+    var q = function (s) { return U.qs(s, el); };
+    var a = amt(el), lead = L.by === X.me, cap = A.capFor(X.S, X.me, L.pid), nx = c.next(L), m = c.money(X.me), bad = a > cap ? 'More than you can bid: ' + fm(cap) + ' at most, with ' + fm(100) + ' kept for each other open spot.' : !lead && a < nx ? 'At least ' + fm(nx) + '.' : lead && a <= L.bid ? 'You lead already.' : '';
+    q('[data-hi]').innerHTML = (lead ? '<b class="good">You lead</b>' : c.who(L.by) + ' leads') + ' at <b class="num">' + fm(L.bid) + '</b> · ' + c.clk(L) + ' left';
+    q('[data-tell]').innerHTML = bad ? '<span class="bad">' + bad + '</span>' : 'At ' + fm(a) + ': <b>' + c.term(a) + '</b>' + (c.pay(L.pid, a) < a ? ', and you pay <b>' + fm(c.pay(L.pid, a)) + '</b>: your hometown discount' : '') + '. You would have ' + fm(m.m + (lead ? c.pay(L.pid, L.bid) : 0) - c.pay(L.pid, a)) + ' left for ' + many(m.s - (lead ? 0 : 1), 'spot') + '.';
     var b = q('[data-say=bid]'), x = q('[data-say=max]'); b.textContent = 'Bid ' + fm(a); b.disabled = !!bad || lead; b.hidden = lead; x.textContent = 'Set ' + fm(a) + ' as my max'; x.disabled = !!bad;
   }
   function putUp() {
@@ -252,22 +263,23 @@
     U.qs('#rm-found').innerHTML = L.length ? '<ul class="list-plain">' + L.slice(0, 30).map(function (p) { return '<li><span class="u-grow">' + c.nm(p) + ' <span class="small muted">' + c.sub(p) + (c.line(p) ? '<br>' + c.line(p) : '') + (c.home(p) ? '<br>your hometown discount: you pay ' + X.S.settings.htdPct + '% less' : '') + '</span></span><button type="button" class="btn sm" data-nompid="' + esc(p) + '">Put up at ' + fm(100) + '</button></li>'; }).join('') + '</ul>' + (L.length > 30 ? '<p class="small muted">' + (L.length - 30) + ' more: type a name.</p>' : '') : '<p class="muted">Nobody by that name is left.</p>';
   }
   function onClick(e) {
-    closed(); var b = e.target.closest('[data-bid],[data-more],[data-put],[data-say],[data-nompid],[data-set],[data-team],[data-looked],[data-to]'); if (!b || !X) return;
-    if ((b.dataset.say || b.dataset.nompid) && sheet && Date.now() - sheet.at < 350) return;   // (the second tap of the double tap that opened it)
+    closed(); var b = e.target.closest('[data-bid],[data-more],[data-put],[data-say],[data-nompid],[data-set],[data-team],[data-looked],[data-to],[data-amt]'); if (!b || !X) return;
+    if ((b.dataset.say && !b.closest('[data-box]') || b.dataset.nompid) && sheet && Date.now() - sheet.at < 350) return;   // (the second tap of the double tap that opened it)
     if (b.dataset.bid) bidNow(b.dataset.bid);
+    else if (b.dataset.amt) bidNow(b.dataset.id, +b.dataset.amt);
     else if (b.dataset.more) more(b.dataset.more);
     else if (b.dataset.put) putUp();
-    else if (b.dataset.nompid) { var pid = b.dataset.nompid, n = c.P(pid).n; if (act({ type: 'nominate', pid: pid, amt: 100 }, n + ' is up, and you lead')) shut(); }
+    else if (b.dataset.nompid) { var pid = b.dataset.nompid, n = c.P(pid).n; if (act({ type: 'nominate', pid: pid, amt: 100 }, n + ' is up, and you lead') && sheet) shut(); }
     else if (b.dataset.set) { var s = b.dataset.set.split('='); c.set(s[0], s.slice(1).join('=')); draw(1); if (s[0] === 'tab') top(); else if (s[0] === 'team') show('#rm-team'); }   // (what's open or picked in a room: data-set="team=ROO")
     else if (b.dataset.team) { var tm = b.dataset.team; open('<h2>' + (tm === X.me ? 'Your team' : esc(c.team(tm).name)) + '</h2><div id="rm-tm"></div>'); sheet.team = tm; teamNow(); }
     else if (b.dataset.looked) { X.looked = now(); draw(1); }
     else if (b.dataset.to) show(b.dataset.to, 1);
     else if (b.dataset.say) {
-      var L = sheet && lot(sheet.id), k = b.dataset.say, i = U.qs('#rm-amt'); if (!L) return;
-      if (k === '+' || k === '-') { i.value = (Math.max(100, amt() + (k === '+' ? 10 : -10)) / 100).toFixed(1); sheetNow(); }
-      else if (k === 'nomax') { act({ type: 'max', pid: L.pid, amt: 0 }, 'Your max is off'); shut(); }
-      else if (k === 'max') { if (act({ type: 'max', pid: L.pid, amt: amt() }, function () { return told(L.id, L.pid, 'Your max on ' + c.P(L.pid).n + ': ' + fm(amt()), 1); })) shut(); }
-      else bidNow(L.id, amt(), 1, shut);
+      var own = b.closest('[data-box]'), el = own || sheet && sheet.el, L = el && lot(own ? own.dataset.box : sheet.id), k = b.dataset.say, i = L && U.qs('[data-amtin]', el), done = own ? function () { delete i.dataset.typed; draw(1); } : shut; if (!L) return;
+      if (k === '+' || k === '-') { i.value = (Math.max(100, amt(el) + (k === '+' ? 10 : -10)) / 100).toFixed(1); i.dataset.typed = 1; boxNow(el, L); }
+      else if (k === 'nomax') { act({ type: 'max', pid: L.pid, amt: 0 }, 'Your max is off'); done(); }
+      else if (k === 'max') { if (act({ type: 'max', pid: L.pid, amt: amt(el) }, function () { return told(L.id, L.pid, 'Your max on ' + c.P(L.pid).n + ': ' + fm(amt(el)), 1); })) done(); }
+      else bidNow(L.id, amt(el), 1, done);
     }
   }
 
@@ -327,7 +339,7 @@
   function onForm(e) {
     e.preventDefault(); var g = function (n) { var i = U.qs('[name=rm-' + n + ']:checked', e.target); return i ? i.value : undefined; }, o = { note: U.qs('#rm-note').value.trim(), w: window.innerWidth, at: Date.now() };
     if (g('ease')) o.ease = +g('ease'); if (g('use')) o.use = g('use'); save(X.room.k, o); X.task = null; var i = R.list.indexOf(X.room), nx = R.list[(i + 1) % R.list.length];
-    U.qs('#rm-task').innerHTML = '<p><b>Thanks, saved on this device.</b> <a class="btn sm primary" href="' + U.hash('try-rooms', null, { r: nx.k }) + '">Next: ' + esc(nx.n) + '</a> <a class="btn sm" href="#/try-rooms">All rooms and my answers</a></p>';
+    U.qs('#rm-task').innerHTML = '<p><b>Thanks, saved on this device.</b> <a class="btn sm primary" href="' + U.hash('try-rooms', null, { r: nx.k }) + '">Next: ' + esc(nx.n) + '</a> <a class="btn sm" href="#/try-rooms?all=1">All rooms and my answers</a></p>';
   }
 
   // ================================================================== answers: as text to send, and everybody's added up
@@ -364,8 +376,8 @@
   function gallery(el, q) {
     var m = mem(), f = q.for || '', done = R.list.filter(function (r) { return m[r.k]; }).length;
     var h = '<div class="page-head"><h1>' + DP.pageHead('try-rooms') + '</h1><p class="sub">The same auction in ' + R.list.length + ' different rooms. Try two or three on the device you\'d really use, and tell us which one you\'d want in the summer.</p></div>' +
-      '<div class="callout"><b>How it works.</b> Every room is a practice auction against the computer: our teams, real players, practice money. Nothing you do reaches anybody. In each room there are a few quick things to do, timed, and three questions; then copy your answers at the bottom of this page into the group chat. No room shows what a player is projected to cost: what he\'s worth is up to you.</div>' +
-      '<div class="rm-for pills" role="group" aria-label="Rooms for">' + FOR.map(function (x) { return '<a class="btn sm' + (x[0] === f ? ' primary" aria-current="true' : '') + '" href="' + U.hash('try-rooms', null, { for: x[0] || undefined }) + '">' + x[1] + '</a>'; }).join('') + '</div>' +
+      '<p><a class="btn primary" href="#/try-rooms">← Build your own room</a> <span class="muted">These are examples to look at.</span></p><div class="callout"><b>How it works.</b> Every room is a practice auction against the computer: our teams, real players, practice money. Nothing you do reaches anybody. In each room there are a few quick things to do, timed, and three questions; then copy your answers at the bottom of this page into the group chat. No room shows what a player is projected to cost: what he\'s worth is up to you.</div>' +
+      '<div class="rm-for pills" role="group" aria-label="Rooms for">' + FOR.map(function (x) { return '<a class="btn sm' + (x[0] === f ? ' primary" aria-current="true' : '') + '" href="' + U.hash('try-rooms', null, { for: x[0] || undefined, all: x[0] ? undefined : 1 }) + '">' + x[1] + '</a>'; }).join('') + '</div>' +
       '<div class="rm-all">' + R.list.filter(function (r) { return !f || r.for.indexOf(f) >= 0; }).map(function (r) {
         var x = m[r.k]; return '<a class="card rm-card" href="' + U.hash('try-rooms', null, { r: r.k }) + '">' + pic(r) + '<h2>' + esc(r.n) + '</h2><p class="rm-idea">' + esc(r.idea) + '</p><p class="small muted"><b>For</b> ' + esc(r.who) + '</p>' + (r.live ? '<p class="small rm-live">Better for a live night: ' + esc(r.live) + '</p>' : '') + (x ? '<p class="small good">✓ Tried' + (x.ease ? ', easy ' + x.ease + '/5' : '') + (x.use ? ', ' + x.use : '') + '</p>' : '') + '</a>'; }).join('') + '</div>' +
       '<div class="grid g2 u-mt"><div class="card" id="rm-mine"><h2>My answers <span class="faint small">' + done + '</span></h2>' + (done ? '<p><label for="rm-who">Your name or team (if you like)</label><br><input id="rm-who" maxlength="40" value="' + esc(m._who || '') + '"></p><p><label for="rm-fav">The one I\'d pick</label><br><select id="rm-fav"><option value="">Not sure yet</option>' + R.list.filter(function (r) { return m[r.k]; }).map(function (r) { return '<option value="' + r.k + '"' + (m._fav === r.k ? ' selected' : '') + '>' + esc(r.n) + '</option>'; }).join('') + '</select></p><pre class="rm-txt" tabindex="0">' + esc(R.text(m)) + '</pre><p><button type="button" class="btn primary" id="rm-copy">Copy my answers</button> <button type="button" class="btn ghost" id="rm-clear">Start over</button></p><p class="hint">Paste them into the group chat, or send them to whoever sent you this page.</p>' : '<p class="muted">Nothing yet. Open a room above and press Start.</p>') + '</div>' +
@@ -383,25 +395,34 @@
     try { var p = on ? ROOT.requestFullscreen && ROOT.requestFullscreen() : document.fullscreenElement && document.exitFullscreen(); if (p && p.catch) p.catch(function () { /* the bars are gone either way */ }); } catch (e) { /* the same */ }
   }
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && ROOT.classList.contains('rm-full')) full(false, true); });
+  // the auction behind it (the same one from room to room, for an hour), the element it is drawn in, and off it goes
+  function begin(r, kind) {
+    var me = DP.state && DP.state.team && E.teams.indexOf(DP.state.team) >= 0 ? DP.state.team : E.teams[0];
+    if (!X || X.kind !== kind || X.me !== me || Date.now() - X.t0 > 36e5) X = make(kind, me); else { X.st = {}; X.task = null; X.hit = null; } X.room = r; seen = -1;
+  }
+  function into(el) {
+    box = el; box.addEventListener('click', function (e) { TAP = e.detail ? [e.clientX, e.clientY] : null; }, true); box.addEventListener('pointerdown', function () { down = Date.now(); }); box.addEventListener('click', onClick); if (X.room.on) X.room.on(box, c);
+  }
+  function run() { WAS = []; SHOWN = {}; FRESH = {}; draw(1); stop(); timer = setInterval(tick, 500); }
+  R.enter = function (r, kind, el) { begin(r, kind); into(el); run(); }; R.repaint = repaint; R.boxHtml = boxHtml; R.boxNow = boxNow; R.full = function (on) { full(on, true); };
   function room(el, r, q) {
-    var kind = KINDS[q.t] ? q.t : r.t || 'slow', me = DP.state && DP.state.team && E.teams.indexOf(DP.state.team) >= 0 ? DP.state.team : E.teams[0], i = R.list.indexOf(r), P = R.list[(i + R.list.length - 1) % R.list.length], N = R.list[(i + 1) % R.list.length];
-    if (!X || X.kind !== kind || X.me !== me || Date.now() - X.t0 > 36e5) X = make(kind, me); else { X.st = {}; X.task = null; X.hit = null; }
-    X.room = r; seen = -1;
+    var kind = KINDS[q.t] ? q.t : r.t || 'slow', i = R.list.indexOf(r), P = R.list[(i + R.list.length - 1) % R.list.length], N = R.list[(i + 1) % R.list.length];
+    begin(r, kind);
     el.innerHTML = '<div class="page-head rm-head"><h1>' + ui.icon('gavel') + esc(r.n) + '</h1><p class="sub">' + esc(r.idea) + ' <span class="faint">For ' + esc(r.who) + '.</span></p></div>' +
-      '<div class="rm-bar"><a class="btn sm" href="#/try-rooms">← All rooms</a><details class="rm-set"><summary>' + (kind === 'slow' ? 'Practice: 24 hours a player' : 'Practice: one evening') + ' <span class="faint">· change</span></summary><div class="rm-opt"><div class="seg" role="group" aria-label="Which auction">' + Object.keys(KINDS).map(function (k) { return '<button type="button" data-kind="' + k + '" class="' + (k === kind ? 'on' : '') + '" aria-pressed="' + (k === kind) + '">' + (k === 'slow' ? '24 hours a player' : 'One evening') + '</button>'; }).join('') + '</div>' + (kind === 'slow' ? '<label class="small">Time runs <select id="rm-speed"><option value="60">60 times as fast</option><option value="600">600 times as fast</option><option value="1">as in real life</option></select></label>' : '') +
+      '<div class="rm-bar"><a class="btn sm" href="#/try-rooms?all=1">← All rooms</a><details class="rm-set"><summary>' + (kind === 'slow' ? 'Practice: 24 hours a player' : 'Practice: one evening') + ' <span class="faint">· change</span></summary><div class="rm-opt"><div class="seg" role="group" aria-label="Which auction">' + Object.keys(KINDS).map(function (k) { return '<button type="button" data-kind="' + k + '" class="' + (k === kind ? 'on' : '') + '" aria-pressed="' + (k === kind) + '">' + (k === 'slow' ? '24 hours a player' : 'One evening') + '</button>'; }).join('') + '</div>' + (kind === 'slow' ? '<label class="small">Time runs <select id="rm-speed"><option value="60">60 times as fast</option><option value="600">600 times as fast</option><option value="1">as in real life</option></select></label>' : '') +
       '<button type="button" class="btn sm" id="rm-again">Start over</button></div></details><button type="button" class="btn sm" id="rm-full" aria-pressed="false">Full screen</button><span class="u-right rm-nav"><a class="btn sm" href="' + U.hash('try-rooms', null, { r: P.k }) + '" aria-label="The room before: ' + esc(P.n) + '">←</a> <a class="btn sm" href="' + U.hash('try-rooms', null, { r: N.k }) + '">' + esc(N.n) + ' →</a></span></div>' +
       '<div class="callout rm-task" id="rm-task" role="region" aria-label="Things to do" aria-live="polite"></div><div class="rm rk-' + r.k + '" id="rm-box"></div><p class="hint">Practice: our teams and real players, but every team starts with ' + fm(4500) + ' and 9 open spots, and the computer plays the others.</p>';
-    box = U.qs('#rm-box', el); box.addEventListener('click', function (e) { TAP = e.detail ? [e.clientX, e.clientY] : null; }, true); box.addEventListener('pointerdown', function () { down = Date.now(); }); box.addEventListener('click', onClick); if (r.on) r.on(box, c);
+    into(U.qs('#rm-box', el));
     U.qs('#rm-task', el).addEventListener('click', onTask); U.qs('#rm-task', el).addEventListener('submit', onForm);
     U.qsa('[data-kind]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('try-rooms', null, { r: r.k, t: b.dataset.kind }); }); });
     U.qs('#rm-full', el).addEventListener('click', function () { full(!ROOT.classList.contains('rm-full')); }); full(ROOT.classList.contains('rm-full'), true);
     U.qs('#rm-again', el).addEventListener('click', function () { X = null; DP.render(); U.toast('A fresh auction', 1800); });
     var sp = U.qs('#rm-speed', el); if (sp) { sp.value = String(X.speed); sp.addEventListener('change', function () { speed(+sp.value); draw(); }); }
-    WAS = []; SHOWN = {}; FRESH = {}; taskDraw(); draw(1); stop(); timer = setInterval(tick, 500);
+    taskDraw(); run();
   }
 
   // the rooms' own look, on the page only while it is needed: drafts, so not in app.css. The site's colors, plain CSS for older phones
-  var CSS = '.rm-all{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:14px}.rm-for{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.rm-card{display:block;color:inherit;text-decoration:none}.rm-card:hover{border-color:var(--accent)}.rm-card h2{margin:10px 0 4px}.rm-card p{margin:0 0 6px}.rm-idea{color:var(--ink2)}' +
+  R.css = '.rm-all{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:14px}.rm-for{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.rm-card{display:block;color:inherit;text-decoration:none}.rm-card:hover{border-color:var(--accent)}.rm-card h2{margin:10px 0 4px}.rm-card p{margin:0 0 6px}.rm-idea{color:var(--ink2)}' +
     '.rm-pic{display:block;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px}.rm-pic .p0{fill:var(--line)}.rm-pic .p1{fill:var(--axis)}.rm-pic .p2{fill:var(--accent)}.rm-pic .p3{fill:var(--line2)}.rm-txt{white-space:pre-wrap;font-size:var(--fs-sm);background:var(--card2);padding:10px;border-radius:8px;max-height:260px;overflow:auto}' +
     '.rm-all .card,.rm .rm-stats .card{margin:0}.rm-set{flex:0 1 auto;font-size:var(--fs-sm)}.rm-set[open]{flex-basis:100%}.rm-opt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px}.rm-full .top,.rm-full .side,.rm-full .famtabs,.rm-full .tabbar,.rm-full .rm-head .sub,.rm-full .foot{display:none !important}.rm-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}.rm-nav{display:flex;gap:6px}.rm-task{margin-bottom:12px}.rm-task p{margin:0 0 6px}.rm-picks{display:flex;flex-wrap:wrap;gap:6px}.rm-task fieldset{border:0;padding:0;margin:0 0 8px}.rm-task legend{font-weight:600;padding:0}.rm-r{display:inline-flex;gap:4px;align-items:center;margin-right:14px;min-height:32px}.rm-task textarea,#rm-paste{width:100%;margin-top:4px}' +
     '.rm h2{font-size:var(--fs-lg);margin:0 0 6px}.rm h3{font-size:var(--fs-md);margin:10px 0 4px}.rm-h{margin:16px 0 6px !important}.rm-c{text-align:center}.rm-clk{font-weight:700;white-space:nowrap}.rm-clk.hot{color:var(--bad)}.rm-who{display:inline-flex;gap:5px;align-items:center;min-width:0}.rm-who>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
@@ -435,6 +456,6 @@
   DP.pages = DP.pages || {};
   DP.pages['try-rooms'] = {
     title: 'Rooms to try',
-    render: function (el, hsh) { rules(); if (!U.qs('#rm-css')) { var st = document.createElement('style'); st.id = 'rm-css'; st.textContent = CSS; document.head.appendChild(st); } stop(); box = null; var r = R.by[(hsh.q || {}).r]; if (r) room(el, r, hsh.q); else { if (ROOT.classList.contains('rm-full')) full(false); gallery(el, hsh.q || {}); } }
+    render: function (el, hsh) { rules(); if (!U.qs('#rm-css')) { var st = document.createElement('style'); st.id = 'rm-css'; st.textContent = R.css; document.head.appendChild(st); } stop(); box = null; var r = R.by[(hsh.q || {}).r]; if (r) room(el, r, hsh.q); else if (R.build && !(hsh.q || {}).all && !(hsh.q || {}).for) R.build(el, hsh.q || {}); else { if (ROOT.classList.contains('rm-full')) full(false); gallery(el, hsh.q || {}); } }
   };
 })();
