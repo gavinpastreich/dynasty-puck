@@ -50,7 +50,7 @@
     // the last two days: say so on the trade pages too, not only on the Deadline page and the dashboard
     if (ms > 0 && ms < 2 * 864e5 && !(opts && opts.noSoon)) {
       var hh = Math.floor(ms / 36e5), mm = Math.floor(ms % 36e5 / 6e4);
-      return '<div class="callout warn">' + ui.icon('hourglass') + ' The trade deadline is <b>' + esc(E.deadlineText()) + '</b>, in ' + (hh ? hh + ' hour' + (hh === 1 ? '' : 's') + ' ' : '') + mm + ' minute' + (mm === 1 ? '' : 's') + '. A deal has to go through in Fantrax by then; after it, trades wait until the season is over. <a href="#/deadline">Deadline hub</a></div>';
+      return '<div class="callout warn">' + ui.icon('hourglass') + ' The trade deadline is <b>' + esc(E.deadlineText()) + '</b>, in ' + (hh ? hh + ' hour' + (hh === 1 ? '' : 's') + ' ' : '') + mm + ' minute' + (mm === 1 ? '' : 's') + '. A deal has to go through in Fantrax by then; after it, trades wait until the season is over. <a href="#/deadline">Trade Deadline</a></div>';
     }
     if (end && now > end) return '<div class="callout info">The ' + esc(E.YEARS[0]) + ' season is over and trades are open again. The hometown discount goes only to a team that held a player from the deadline (' + esc(E.deadlineText()) + ') until he became a free agent, so a pending free agent traded now carries none.</div>';
     return '';
@@ -75,8 +75,8 @@
     var top = E.teams.reduce(function (m, x) { return Math.max(m, C[x].k[0]); }, 0);
     if (c.tier === 'contender') return { key: 'buy', short: 'Buy for this season', text: 'A real title shot (' + DP.poPct(c.champ, 1) + ' title odds). Each ' + DP.sy(0) + ' category win is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you, so trading picks, prospects and later-year value for help this season makes sense.' };
     // nearly sure of the playoffs, but not among the title favorites: there is no lane to pick
-    if (c.tier === 'bubble' && c.po >= 0.85) return { key: 'in', short: 'In, but not a title favorite', text: (c.po === 1 ? 'In the playoffs' : DP.poPct(c.po) + ' playoff odds') + ', with ' + DP.poPct(c.champ, 1) + ' title odds (win-now weight ×' + U.fmt(c.k[0], 2) + '; ' + U.fmt(E.CONTEND.contender, 1) + ' is a contender\'s). Small upgrades fit: they cost little and help the seed. A rental by itself isn\'t worth a first-round pick or one of your best prospects.' };
-    if (c.tier === 'bubble') return { key: 'decide', short: 'Pick a lane', text: 'On the edge (' + DP.poPct(c.champ, 1) + ' title odds, win-now weight ×' + U.fmt(c.k[0], 2) + '). A big move could make you a contender; otherwise your veterans are worth more to the teams ahead of you.' };
+    if (c.tier === 'bubble' && c.po >= 0.85) return { key: 'in', short: 'In, but not a title favorite', text: (c.po === 1 ? 'In the playoffs' : DP.poPct(c.po) + ' playoff odds') + ', with ' + DP.poPct(c.champ, 1) + ' title odds. Small upgrades fit: they cost little and help the seed. A rental by itself isn\'t worth a first-round pick or one of your best prospects.' };
+    if (c.tier === 'bubble') return { key: 'decide', short: 'Pick a lane', text: 'On the edge (' + DP.poPct(c.champ, 1) + ' title odds). A big move could make you a contender; otherwise your veterans are worth more to the teams ahead of you.' };
     // still well below average next season too: say so, since the sell list then includes young regulars whose value
     // is mostly next season's (the text said "veterans" above a list led by 22-year-olds. HQ usability test)
     var top1 = E.teams.reduce(function (m, x) { return Math.max(m, C[x].k[1] || 0); }, 0), two = E.YEARS.length > 1 && c.k[1] < 0.9 && top1 > c.k[1];
