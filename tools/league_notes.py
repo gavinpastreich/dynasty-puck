@@ -1,5 +1,5 @@
-"""What the commissioner writes for the managers in config/league.json: a notice on top of the site (`notice`),
-read for tools/build_data.py. Nothing here can stop a build: what can't
+"""What the commissioner writes for the managers in config/league.json: a notice on top of the site (`notice`) and the rule changes with
+their dates (`ruleChanges`), read for tools/build_data.py. Nothing here can stop a build: what can't
 be used is left out, what is too long is cut, and each time a note says so in words. The notes are in the build's output and on
 Commissioner Checks (DP.meta.setNotes), so whoever made the slip hears of it. Shown by assets/js/league-notes.js.
 Test: tools/test/check_newseason.js."""
@@ -8,7 +8,7 @@ import re
 from zoneinfo import ZoneInfo
 
 ET = ZoneInfo("America/New_York")
-NOTICE_MAX = 200
+NOTICE_MAX, RULE_MAX = 200, 300
 
 
 def line(x):
@@ -38,7 +38,7 @@ HOW = 'write it like "2027-06-15", or "2027-06-15T19:00" with an Eastern time'
 
 
 def read(cfg, y0):
-    """{notice, setNotes}, each only when there is something in it. y0: the year the season starts in."""
+    """{notice, ruleChanges, setNotes}, each only when there is something in it. y0: the year the season starts in."""
     out, notes = {}, []
     say = notes.append
 
@@ -75,6 +75,37 @@ def read(cfg, y0):
                         out["notice"]["link"] = link
                     else:
                         say('The notice is shown without its link: it has to start with "https://", or with "#/" for a page of the site.')
+
+    def rows(key, form):
+        v = cfg.get(key)
+        if v is None:
+            return []
+        if not isinstance(v, list):
+            say(f"`{key}` isn't a list ([ ... ]), so nothing of it is shown.")
+            return []
+        for i, x in enumerate(v):
+            if not isinstance(x, dict):
+                say(f"`{key}`, entry {i + 1} isn't written as {form}, so it is left out.")
+        return [(i + 1, x) for i, x in enumerate(v) if isinstance(x, dict)]
+
+    # ---- rule changes, newest first
+    got = []
+    for i, x in rows("ruleChanges", '{"date": "...", "text": "..."}'):
+        text = said(x.get("text"), f"`ruleChanges`, entry {i}: `text`")
+        if not text:
+            if text == "":
+                say(f"`ruleChanges`, entry {i} has no `text`, so it is left out.")
+            continue
+        try:
+            day, _ = moment(x.get("date"))
+        except ValueError:
+            say(f"`ruleChanges`, \"{cut(text, 40)}\" is left out: its date can't be read ({HOW.split(',')[0]}).")
+            continue
+        if len(text) > RULE_MAX:
+            say(f"`ruleChanges`, \"{cut(text, 40)}\" has {len(text)} characters; {RULE_MAX} fit, so its end is cut off.")
+        got.append({"date": day.isoformat(), "text": cut(text, RULE_MAX)})
+    if got:
+        out["ruleChanges"] = sorted(got, key=lambda x: x["date"], reverse=True)
 
     if notes:
         out["setNotes"] = notes

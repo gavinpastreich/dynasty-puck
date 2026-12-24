@@ -30,6 +30,16 @@
     "link": ""
   },
 
+  "ruleChangesNote": "Shown on Rules & Methods as \"What changed in the rules, and when\". One line for each change: its date and a plain sentence, 300 characters at most. Add new ones anywhere in the list; the site sorts them. The numbers themselves are the settings below.",
+  "ruleChanges": [
+    { "date": "2026-11-13", "text": "Settled: the salary of a player in a Minors slot doesn't count against this season's cap, only Active and Bench do." },
+    { "date": "2026-11-13", "text": "Settled: traded cap space counts for the season it is traded in and no longer." },
+    { "date": "2026-09-26", "text": "Changed: a minor leaguer graduates at 84 career NHL games, a goalie at 42. It was 82 and 41." },
+    { "date": "2026-09-26", "text": "Settled: the salary of a player in an IR slot doesn't count against this season's cap." },
+    { "date": "2026-09-26", "text": "Settled: dropping an RFA1 contract leaves dead cap, as dropping a BID or an ELC1 does." },
+    { "date": "2026-09-26", "text": "Settled: the two division winners are seeds 1 and 2 in the playoffs." }
+  ],
+
   "minSalary": 1.0,
   "deadCapPct": 0.5,
   "deadCapContracts": ["BID", "ELC1", "RFA1"],

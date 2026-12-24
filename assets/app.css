@@ -2343,6 +2343,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 /* ===== needs / quick view / jump: begin (needs.js, quick.js, jump.js) ===== */
 /* the commissioner's notice above the Dashboard and your own Team Hub (league-notes.js): one quiet line */
 .notice { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 var(--gap); padding: 8px 6px 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--r-md); background: var(--card); }
+.rl-ch { margin: 0; } .rl-ch dt { font-weight: 600; margin-top: 10px; } .rl-ch dd { margin: 2px 0 0; }
 .notice > .gi { flex: none; margin-top: 2px; } .notice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .notice > .btn { flex: none; margin: -4px 0; }
 /* what needs me today (home page and your own Team Hub): the dashboard's to-do rows, in a card */
 .needs { margin-bottom: var(--gap); }

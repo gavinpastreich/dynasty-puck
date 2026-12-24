@@ -100,7 +100,7 @@
     var ren = (L.fantrax || {}).renamed || {}; E.teams.filter(function (t) { return ren[t]; }).forEach(function (t) {
       add(1, null, team(t) + ' is called <b>' + esc(ren[t]) + '</b> in Fantrax. If that is the new name, change the team\'s <code>name</code> in the <a href="https://github.com/gavinpastreich/dynasty-puck/blob/main/config/league.json" target="_blank" rel="noopener">settings file</a>, and the next morning it\'s everywhere. If it\'s the old one, it still has to be changed in Fantrax.');
     });
-    // what the last build couldn't use of the notice in the settings (tools/league_notes.py)
+    // what the last build couldn't use of the notice and the rule changes in the settings (tools/league_notes.py)
     (Array.isArray(DP.meta.setNotes) ? DP.meta.setNotes : []).forEach(function (x) { add(1, null, '<b>In the settings file:</b> ' + esc(x).replace(/`([^`]+)`/g, '<code>$1</code>')); });
     if (DP.fewSales()) add(1, null, DP.fewSales());
     // contracts dropped since the last lock but one: what Fantrax's cap hit penalties should show

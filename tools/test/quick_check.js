@@ -448,6 +448,13 @@ PARTS.notes = async (open) => {
   await put({ notice: { text: 'Old', until: day(-0.01) } }); ok(!(await bar()).length, 'notes: gone by itself once its last day is over');
   for (const x of [{ notice: 'text' }, { notice: {} }, { notice: { text: 5, until: day(3) } }, { notice: { text: 'x' } }, { notice: { text: 'x', until: 'soon' } }, { notice: null }]) { await put(x); ok(!(await bar()).length, 'notes: nothing for ' + JSON.stringify(x)); }
   await put({ notice: { text: 'x', until: day(3), link: 'javascript:alert(1)' } }); b = await bar(); ok(b.length === 1 && !b[0].a.length, 'notes: no link but https and the site\'s own pages', b);
+  // the rule changes: closed at the foot of the rules, found by the search; without any there is neither
+  await go('rules?view=rules'); await put({}); ok(await p.evaluate(() => !document.querySelector('#rl-changes') && !DP.jumpFind('rule changes').some((x) => x.key === 'rule:changes')), 'notes: no rule changes, no list and nothing in the search');
+  await put({ ruleChanges: [{ date: '2026-11-13', text: 'Second <i>one</i>' }, { date: '2026-09-26', text: 'First one' }, { date: '2026-09-26', text: 'Same day' }, { date: 'soon', text: 'x' }, null, { date: '2026-09-26' }] });
+  let r = await p.evaluate(() => { const d = document.querySelector('#rl-changes'); return { open: d.open, h: d.querySelector('summary').textContent, dt: [...d.querySelectorAll('dt')].map((x) => x.textContent), dd: [...d.querySelectorAll('dd')].map((x) => x.textContent) }; });
+  ok(!r.open && /What changed in the rules, and when last Nov 13, 2026/.test(r.h) && r.dt.join('|') === 'Nov 13, 2026|Sep 26, 2026' && r.dd.join('|') === 'Second <i>one</i>|First one|Same day', 'notes: the rule changes, closed, a date once, odd entries left out', r);
+  await go('home'); await p.evaluate(() => DP.jumpFind('what changed in the rules').find((x) => x.key === 'rule:changes').run()); await p.waitForTimeout(900); await shot('rules');
+  r = await p.evaluate(() => { const d = document.querySelector('#rl-changes'), q = d.getBoundingClientRect(); return { open: d.open, top: Math.round(q.top), bot: q.bottom <= innerHeight + 1 || q.top < 160 }; }); ok(r.open && r.top > 0 && r.bot && await wide() <= 0, 'notes: the search opens it', r);
 };
 
 (async () => {

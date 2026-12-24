@@ -88,7 +88,8 @@
     ['elc', 'After an ELC', 'entry level contract expired up resign re-sign extension options price', 'After an entry-level contract'], ['rfa', 'After an RFA deal', 'restricted free agent premium 27 re-sign resign offer sheet times', 'After an RFA contract'],
     ['mnr', 'Prospects', 'graduation graduate mnr 84 42 games minor league rookie call up send down'], ['draft', 'League draft', 'rookie draft order rounds picks lottery'], ['playoffs', 'Season and playoffs', 'seeds division winners bracket rounds weeks tiebreak final'],
     ['open', 'Not settled', 'assumptions undecided open questions unclear tied', 'Not settled: what the site assumes']];
-  function rules() { return DP.RULES.map(function (r) { return item({ kind: 'rule', key: 'rule:' + r[0], icon: ui.icon('rules'), label: r[1], sub: 'the rule', run: function () { DP.go('rules', null, { view: 'rules', at: 'rl-' + r[0] }); } }, r[1], r[2] + ' rule rules'); }); }
+  function rules() { return DP.RULES.map(function (r) { return item({ kind: 'rule', key: 'rule:' + r[0], icon: ui.icon('rules'), label: r[1], sub: 'the rule', run: function () { DP.go('rules', null, { view: 'rules', at: 'rl-' + r[0] }); } }, r[1], r[2] + ' rule rules'); })
+    .concat(DP.ruleChanges && DP.ruleChanges().length ? [item({ kind: 'rule', key: 'rule:changes', icon: ui.icon('rules'), label: 'What changed in the rules', sub: 'and when', run: function () { DP.go('rules', null, { view: 'rules', at: 'rl-changes' }); } }, 'What changed in the rules', 'rule changes changed history new rule when date since')] : []); }
   function teams() { return DP.meta.gms.map(function (g) { return item({ kind: 'team', key: 'team:' + g.code, code: g.code, label: g.name, sub: g.code }, g.name + ' ' + g.code + ' ' + (U.teamAbbr ? U.teamAbbr(g.code) : ''), 'team hub roster'); }); }
   var plist = null;
   function players() {

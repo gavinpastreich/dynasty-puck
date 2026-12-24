@@ -50,6 +50,7 @@ The site shows the change about 10 minutes later. Money is in $ millions. Keep t
 | --- | --- |
 | `capByYear`, `capNote` | The cap per season, and the text under it on Contracts & Cap. Add the new season each year. |
 | `notice` | One line from you on top of everybody's Dashboard and Team Hub ([how](#a-notice-to-everybody)). |
+| `ruleChanges` | The list "What changed in the rules, and when" on Rules & Methods ([how](#a-rule-changes)). |
 | `minSalary` | The smallest salary and the smallest bid. |
 | `deadCapPct`, `deadCapContracts` | Dead cap on dropped contracts: the share of each remaining year, and which contract types leave it. |
 | `irCapExempt`, `minorsCapExempt` | `true`: a salary in an IR or a Minors slot in Fantrax isn't on this season's cap. (Later seasons always count every contract.) |
@@ -83,6 +84,18 @@ It stands above everybody's Dashboard and their own Team Hub until that day is o
 for everyone. `link` can stay empty; it takes a web address (`https://...`) or a page of the site (`#/cap`, the end of its address). To take the notice
 down early, empty `text`. If something in it can't be used (no last day, a text that is too long), Commissioner Checks says so under **This week** after
 the next refresh.
+
+### A rule changes
+
+Two edits in the same file: the setting itself (the table above), and a line in `ruleChanges` so everybody can see what changed and since when:
+
+```
+"ruleChanges": [
+  { "date": "2027-07-01", "text": "Changed: the smallest salary is $1.5M. It was $1M." },
+```
+
+A plain sentence of up to 300 characters; the order doesn't matter. The list is closed at the foot of Rules & Methods → **League rules** until somebody opens it. It
+starts with the six decisions of 2026 that this repository has a date for. An entry without a readable date is left out, and Commissioner Checks says so.
 
 ## Files that need you now and then
 
