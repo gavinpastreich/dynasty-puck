@@ -1285,7 +1285,7 @@
   E.dpwY = function (y) { return E.dollarPerWAR * E.capY(y) / E.capY(0); };
   // age on June 30 of the offseason before season y (y = 1 -> June 30, 2027): RFA rights need age < 27
   E.ageJune30 = function (p, y) {
-    if (p.dob) { var a = ageOn(p.dob, (E.Y0 + y) + '-06-30'); return p.dob.slice(5) === '06-30' ? Math.round(a) : a; }   // born on June 30: 27 that day, not 26.999
+    if (p.dob) { var a = ageOn(p.dob, (E.Y0 + y) + '-06-30'), n = Math.floor(a); return p.dob.slice(5) === '06-30' ? Math.round(a) : n + Math.min(0.949, a - n); }   // born on June 30: 27 that day, not 26.999; born in July: "26.9", not "27.0" beside an RFA
     return (p.age || 27) - 0.21 + y;
   };
   // auction salary bands (winning bid sets the term). Each set applies from its offseason until a newer one is added
@@ -1818,9 +1818,10 @@
       if (cum >= line - 1e-9) { res.week = wi; res.date = E.dateOfDay(games[i][0]); break; }
     }
     res.delayed = Object.keys(skipped).length;
-    // P(games still to come >= need): expected remaining GP ~ Normal(mean, sd = 30% + 4 games scaled to the season left)
+    // P(games still to come >= need): expected remaining GP ~ Normal(mean, sd = 30% + 4 games scaled to the season left); none for
+    // one who needs more games than his club has left (the curve goes past them: 24% for 53 games of the 47 there are)
     var sd = 0.3 * rem + 4 * Math.sqrt(games.length / E.GP_SEASON);
-    res.prob = sd > 0 ? 1 - E.Phi((need - 0.5 - rem) / sd) : 0;
+    res.prob = need <= games.length && sd > 0 ? 1 - E.Phi((need - 0.5 - rem) / sd) : 0;
     res.status = res.week !== null ? 'projected' : 'stays MNR';
     return res;
   };

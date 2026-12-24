@@ -104,6 +104,10 @@ async function open(o) {
   await P.evaluate(() => scrollTo(0, 0)); await P.waitForTimeout(120); ok(await P.evaluate(() => document.querySelector('.fhead').hidden), 'and it is gone at the top');
   await P.setViewportSize({ width: 1000, height: 860 });   // (it fits a wider screen)
   await K.go(P, 'cap'); x = await head(P, 'cap-league', 300); ok(x.on && x.top === 0 && x.off <= 1 && x.name === 0 && !x.grew, 'a small laptop, the cap table in its card', x);
+  // a narrow window with a mouse: the site's header is 2px lower than the place kept for it, and the heading lay over the Team Hub's view buttons
+  await P.setViewportSize({ width: 600, height: 860 }); await K.go(P, 'team/ROO?view=roster'); await head(P, 't-roster', 500);
+  x = await P.evaluate(() => { const f = document.querySelector('.fhead:not([hidden])'), b = document.querySelector('.tvrow.stay').getBoundingClientRect(), r = f && f.getBoundingClientRect(); return { on: !!r, f: r && Math.round(r.top), b: Math.round(b.bottom), at: b.top < 80 }; });
+  ok(x.on && x.at && Math.abs(x.f - x.b) <= 1, 'a narrow window with a mouse: the heading stands under the view buttons, not over them', x);
   await P.setViewportSize({ width: 1280, height: 860 });
   await K.go(P, 'players'); x = await head(P, 'pl-t', 700); ok(!x.on && Math.abs(x.top) <= 2, 'laptop, a table that fits: its own heading stays', x);
 

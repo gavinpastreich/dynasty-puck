@@ -97,11 +97,22 @@
   };
 
   // team summaries (payroll, DV, prospects, age) - cached per engine version
+  // E.graduation's word, for people. Not projected to get there isn't "won't": the chance stands beside it ("won't graduate this season" stood next
+  // to 41%, and one who graduates while he is up can't go back down). "Won't" is only for one whose club has too few games left
+  var MOVE = 4;   // games in hand another club can have over his, if he is traded
+  DP.gradCant = function (p, g) {
+    var E = DP.E, d0 = E.dataDay(); if (g.need <= 0) return false; if (E.seasonOver()) return true;
+    return !!p.nt26 && (DP.nhl.sched[p.nt26] || []).filter(function (x) { return x[0] >= d0; }).length + MOVE < g.need;
+  };
+  DP.gradOdds = function (g) { return U.odds(g.prob, 0, g.status === 'graduated'); };
+  DP.gradSay = function (p, g) {
+    return g.status !== 'stays MNR' ? g.status : DP.E.seasonOver() ? 'didn\'t graduate this season' : DP.gradCant(p, g) ? 'can\'t graduate this season' : 'not projected to graduate this season (' + DP.gradOdds(g) + ' chance)';
+  };
   // a recommended starter in a Fantrax Minors slot has to be moved up first, and an MNR player on the active roster when
   // he graduates can't go back down (eighth HQ usability test: "start Gridin" with neither said on the Dashboard or Scouting)
   DP.gradText = function (g) {
     var E = DP.E;
-    return g.cgp + '/' + g.thr + ' career GP' + (g.status === 'graduated' ? ', already past the threshold' : g.status === 'projected' ? ', projected to graduate week ' + E.weeks[g.week].n : g.status === 'stays MNR' ? ', not projected to graduate this season' : ', no NHL games projected');
+    return g.cgp + '/' + g.thr + ' career GP' + (g.status === 'graduated' ? ', already past the threshold' : g.status === 'projected' ? ', projected to graduate week ' + E.weeks[g.week].n : g.status === 'stays MNR' ? ', not projected to graduate this season (' + DP.gradOdds(g) + ' chance)' : ', no NHL games projected');
   };
   // this season's dead cap in a stat tile: " · incl. $1.40M dead cap (Olivier)" (it was only a color in the cap chart. HQ usability test 10)
   DP.deadNote = function (team) {

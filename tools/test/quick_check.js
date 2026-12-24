@@ -8,6 +8,7 @@
 // once:  what stood on a page or on two pages twice, lines of a phone that didn't say what they mean, two tabs with two teams
 // jump:  what the search finds for things people type, the keys, recents, actions, on a desk and a phone
 // oneway: the same thing said the same way on the pages that say it (a veteran's reading, 2026-12-24)
+// eyes:  what three people with a phone tripped over (2026-12-24): a word or a number that needs the one beside it
 // view:  the panel's numbers against the player page for 40 random players, how fast it opens on a slow phone, how it closes
 // pros:  the same panel for prospects (Radar, Draft Center, World Juniors, Mock Draft) against their full reports
 const path = require('path');
@@ -139,7 +140,7 @@ PARTS.needs = async (open) => {
     const v = E._bsim; E._bsim = null; O.noOdds = at(36); E._bsim = v; E.RULES.tradeDeadline = null; O.noDate = DP.needs(t).items.filter((x) => /deadline|to sell/.test(x.html)).length; DP.state.team = was[0]; E.RULES.tradeDeadline = was[1]; O.t = t; return O;
   });
   if (SL) {
-    ok(SL.d36.length === 1 && SL.d36[0].slice(0, 4).join('|') === ['sell', '', SL.n + ' contracts end this season and the trade deadline is in 36 days: who to sell.', 'tj-strat'].join('|') && /view=strat/.test(SL.d36[0][4]), 'needs: out of the race, with contracts that end: who to sell, as something you could do', SL.d36);
+    ok(SL.d36.length === 1 && SL.d36[0].slice(0, 4).join('|') === ['sell', '', SL.n + ' contracts end this season and the trade deadline is in 36 days: who to sell. Listed are the ones worth more to another team.', 'tj-strat'].join('|') && /view=strat/.test(SL.d36[0][4]), 'needs: out of the race, with contracts that end: who to sell, as something you could do', SL.d36);
     ok(SL.d42.length === 1 && !SL.d43.length && SL.d15.length === 1 && !SL.d15[0][1] && !SL.past.length && !SL.noDate && !SL.noOdds.length, '... only in the last six weeks before the deadline, and once the odds are there', SL);
     ok([SL.d14, SL.d1].every((r) => r.length === 1 && r[0][0] === 'deadline' && r[0][1] === 'warn' && r[0][2].includes(SL.n + ' contracts end this season, see who to sell.')), '... in the last two weeks one line, the deadline\'s own', [SL.d14, SL.d1]);
     ok(!SL.race.length && !SL.race14.length, '... never for a team in the race', [SL.race, SL.race14]);
@@ -654,6 +655,50 @@ PARTS.oneway = async (open) => {
     b.querySelectorAll('#os-elc tbody tr').forEach((r) => { const p = E.byId[(r.querySelector('[data-pid]') || { dataset: {} }).dataset.pid]; if (p) look(p, r, E.RULES.elcSalary, 'Decisions, ELC'); });
     [a, b].forEach((x) => x.remove()); return bad.concat(!seen.a && E.rosters[t].some((p) => { const d = E.nextDecision(p); return d && d.y === 1; }) ? ['no calls read'] : []).join('; ');
   });
+};
+
+PARTS.eyes = async (open) => {
+  const p = await open(PHONE, 'ROO'), go = async (r, sel) => { await p.goto(URL + r); await p.waitForSelector(sel, { state: 'attached', timeout: 20000 }); await p.waitForTimeout(150); }, tx = (sel) => p.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').trim());
+  // Rules, "A week": every category with its name, as text (chips with the name in a tooltip looked like buttons and did nothing)
+  await go('rules', '#rl-week'); const R = await p.evaluate(() => { const c = document.querySelector('#rl-week'); return { li: [...c.querySelectorAll('.rl-c li')].map((x) => [x.querySelector('b').textContent, x.textContent.replace(x.querySelector('b').textContent, '').trim(), x.getClientRects().length]), l: DP.E.CATS.map((x) => x.l), chip: c.querySelectorAll('.chip, button').length }; });
+  ok(R.li.map((x) => x[0]).sort().join() === R.l.slice().sort().join() && R.li.every((x) => x[1].length > 3 && x[2]) && !R.chip, 'eyes: the rules name every category in full, and nothing there looks like a button and isn\'t one', R);
+  // ... and no salary is in two bands of an auction ("$9.0M – $12.5M" over "$12.5M and up")
+  const B = await p.evaluate(() => [...document.querySelectorAll('.rl table')].filter((t) => /Winning bid/.test(t.textContent)).map((t) => [...t.querySelectorAll('tbody tr')].map((r) => [...r.cells[0].textContent.matchAll(/\$([\d.]+)M/g)].map((m) => +m[1]))));
+  ok(B.length > 1 && B.every((T) => T.every((x, i) => !i || T[i - 1][1] < x[0])), 'eyes: the bands of an auction don\'t share a salary', B);
+  // the league's season: the number beside a team has its name, the same one on a phone and a desk, and the note speaks of that
+  await go('fixtures', '.sgrid tbody tr'); await p.waitForFunction(() => !/…/.test(document.querySelector('.sgrid tbody').innerText), null, { timeout: 20000 }).catch(() => {});
+  const G = await p.evaluate(() => ({ cell: document.querySelector('.sgrid .sgn .ph-only').innerText.replace(/\s+/g, ' '), heads: [...document.querySelectorAll('.sgrid thead th')].map((x) => x.textContent.trim()), main: document.querySelector('#main').textContent }));
+  ok(/^\d+-\d+-\d+( · avg\. odds \d+%)?$/.test(G.cell) && G.heads.includes('Avg. odds') && !/"Left"/.test(G.main) && /"Avg\. odds" = /.test(G.main), 'eyes: the average chance beside a team is called that', [G.cell, G.heads.slice(0, 4)]);
+  // Compare: the chart starts at another number than the table's WAR when a player has missed games; it says so, with both
+  const ids = await p.evaluate(() => { const E = DP.E, x = E.P.filter((q) => q.gm && q.r && q.yWar && q.yWar[0] - q.WAR > 1), y = E.P.filter((q) => q.gm && q.r && q.yWar && Math.abs(q.yWar[0] - q.WAR) <= 0.05); return x.length && y.length ? [x[0].id, y[0].id] : null; });
+  if (ids) {
+    const both = async (L) => { await go('compare?ids=' + L.map(encodeURIComponent).join(','), '#cmp-vt'); return p.evaluate((id) => { const c = [...document.querySelectorAll('#main .card')].find((x) => /^Dynasty curves/.test(x.innerText.trim())), t = [...document.querySelectorAll('#main table tr')].find((r) => /^WAR \(/.test(r.textContent)); return { hint: c.querySelector('.hint').innerText, war: t.cells[1].textContent, n: DP.U.fmt(DP.E.byId[id].yWar[0], 1), nm: DP.E.byId[id].n }; }, L[0]); };
+    const C = await both(ids); ok(C.hint.includes(`${C.nm} ${C.n} here, ${C.war} there`), 'eyes: Compare says why the chart starts elsewhere than the table', C);
+    const D = await both([ids[1]]); ok(!/ here, /.test(D.hint), '... only when it does', D);
+  }
+  // Prospect rankings: another number than the Players list's Dynasty value has another name, on a phone too, and is on the screen
+  await go('radar?tab=rank', '#rk tbody tr'); const V = await p.evaluate(() => { const h = [...document.querySelectorAll('#rk thead th')].find((x) => /^Prospect value/.test(x.textContent)), r = h && h.getBoundingClientRect(); return { on: !!r && r.right <= innerWidth - 8, right: r && r.right, say: /It isn't the Dynasty value of the Players list/.test(document.querySelector('#main').innerText), heads: [...document.querySelectorAll('#rk thead th')].map((x) => x.textContent) }; });
+  ok(V.on && V.say, 'eyes: the prospects\' own value has its own name, in view', V);
+  // a goalie's page: his club's shots and goals against are counted from the nearer end ("30th fewest" of 32 teams)
+  const gs = await p.evaluate(() => DP.E.P.filter((x) => x.G && x.gm && x.nt && x.ytd && x.ytd[0] > 8).slice(0, 12).filter((x, i, a) => a.findIndex((y) => y.nt === x.nt) === i).slice(0, 5).map((x) => x.id)), GL = [];
+  for (const id of gs) { await go('player/' + encodeURIComponent(id), '#main .gl-team'); await p.waitForFunction((x) => location.hash.includes(encodeURIComponent(x)), id); await p.waitForTimeout(200); GL.push(await p.$eval('#main .gl-team', (e) => e.textContent)); }
+  ok(GL.length > 2 && GL.every((s) => { const m = [...s.matchAll(/\((the|(\d+)(?:st|nd|rd|th)) (fewest|most)\)/g)]; return m.length === 2 && m.every((x) => !x[2] || +x[2] <= 17); }), 'eyes: a goalie\'s club, its place from the nearer end', GL);
+  // a prospect's page says the same chance to graduate as the Graduation list
+  const pid = await p.evaluate(() => { const E = DP.E, x = E.P.find((q) => { const g = q.gm && q.ct === 'MNR' && E.graduation(q); return g && g.status === 'stays MNR' && g.prob > 0.05; }); return x ? [x.id, DP.gradOdds(E.graduation(x))] : null; });
+  if (pid) { await go('player/' + encodeURIComponent(pid[0]), '#main .stats'); await p.waitForTimeout(200); const s = await tx('#main .stats'); ok(s.includes('not projected to graduate in ') && s.includes('(' + pid[1] + ' chance)'), 'eyes: a prospect\'s page has the chance to graduate beside it', [pid, s.slice(0, 500)]); }
+  // Decisions and the calculator on Contracts & Cap: the same call at the same price, called the same
+  const DC = await p.evaluate(() => { const E = DP.E, L = E.P.filter((x) => { const d = x.gm && E.nextDecision(x); return d && d.y === 1 && d.pick; }); return { n: L.length, bad: L.filter((x) => { const d = document.createElement('div'); d.innerHTML = DP.decisionHtml(x); const r = [...d.querySelectorAll('tr')].filter((y) => /site's pick/.test(y.textContent)); return r.length !== 1 || !DP.resignCall(x).label.endsWith('@ ' + r[0].cells[1].textContent); }).map((x) => x.n) }; });
+  ok(!DC.bad.length, 'eyes: the calculator and the Offseason Planner make the same call, ' + DC.n + ' players', DC);
+  // the change under the playoff odds is the difference of the two numbers beside it ("34%", "41%", "-6 pts")
+  await go('home', '#main .foot'); const O = await p.evaluate(async () => {
+    const box = document.createElement('div'), out = [], real = DP.getSim, load = DP.loadValues, t = DP.state.team; document.body.appendChild(box);
+    for (const [now, then] of [[0.344, 0.4051], [0.355, 0.4049], [0.62, 0.62], [0.5049, 0.4951], [0.499, 0.501]]) {
+      DP.getSim = (f) => real((s) => f(s.map((x) => (x.t === t ? Object.assign({}, x, { po: now }) : x)))); DP.loadValues = (f) => f({ ref: [0, 0, 0, 0], dates: [], odds: { [t]: { po: [then], ch: [0.1] } }, teams: {}, p: {} });
+      box.innerHTML = ''; DP.pages.team.render(box, { route: 'team', arg: t, q: {} }); await new Promise((f) => setTimeout(f, 400));
+      const a = (box.querySelector('#t-po') || {}).textContent, b = (box.querySelector('#t-champ') || {}).innerText || ''; out.push([a, (b.match(/ago.*/) || [''])[0]]);
+    }
+    DP.getSim = real; DP.loadValues = load; box.remove(); return out; });
+  ok(O.every(([a, b]) => { const m = /ago (\d+)%(?: ([+-]?\d+) pts)?/.exec(b); return m && parseInt(a, 10) - +m[1] === +(m[2] || 0); }), 'eyes: the change in the odds is the difference of the two shown', O);
 };
 
 (async () => {

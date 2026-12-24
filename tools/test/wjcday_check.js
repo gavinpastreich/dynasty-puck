@@ -13,6 +13,7 @@ const M = ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31',
 const upto = (d) => am(...M.filter((x) => x <= d));
 const DAYS = {
   'dec25': ['2026-12-25T15:00:00Z', am('2026-12-25')],
+  'dec26-morning': ['2026-12-26T15:00:00Z', am('2026-12-25')],
   'dec26-evening': ['2026-12-27T01:30:00Z', am('2026-12-25')],
   'dec26-evening-run': ['2026-12-27T02:45:00Z', ['2026-12-27T02:40']],
   'dec27': ['2026-12-27T13:00:00Z', am('2026-12-27')],
@@ -76,7 +77,7 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
       ok(wide <= 0, `${day} ${vn}: no sideways scroll`, String(wide));
       ok(!/undefined|NaN|null/.test(t), `${day} ${vn}: no blanks`, t);
       if (vn === 'desk') {
-        said[day] = { card: t, asked: S.asked() };
+        said[day] = { card: t, asked: S.asked(), clock: await P.evaluate(() => { const c = document.querySelector('.countdown'); return c ? c.innerText.replace(/\s+/g, ' ') : ''; }) };
         // the changes shown are the log's, and the totals the page's own
         const bad = await P.evaluate(() => {
           const D = DP.wjcDay(), out = []; if (!D || !D.L) return out;
@@ -107,6 +108,9 @@ const only = process.argv.slice(2).filter((a) => !/^--/.test(a));   // day names
   const has = (d, re, m) => { if (said[d]) ok(re.test(said[d].card), `${d}: ${m}`, said[d].card); }, note = (d, re, m) => { if (said[d]) ok(re.test(said[d].note), `${d}: ${m}`, said[d].note); };
   if (said.dec25) ok(said.dec25.card === '' && said.dec25.asked === 0, 'the day before: no card, the file not even asked for');
   note('dec25', /^World Juniors tomorrow: /, 'the countdown');
+  if (said.dec25) ok(/^1 day /i.test(said.dec25.clock), 'dec25: the page counts the day', said.dec25.clock);
+  if (said['dec26-morning']) ok(/^Today \d+(:\d\d)? [ap]\.m\. ET /i.test(said['dec26-morning'].clock), 'the morning of the first day: today, and the hour of the first game, not "0 days"', said['dec26-morning'].clock);
+  if (said['dec26-evening']) ok(!said['dec26-evening'].clock, 'no countdown once they are playing', said['dec26-evening'].clock);
   has('dec26-evening', /^The World Juniors are on\s+The first lines come in overnight\.[\s\S]*Today's games/, 'opening night before the first update');
   note('dec26-evening', /^World Juniors today: /, 'today\'s games');
   has('dec26-evening-run', /^Today so far at the World Juniors/, 'an update during the evening');

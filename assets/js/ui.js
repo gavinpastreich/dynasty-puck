@@ -218,8 +218,10 @@
   // how much of the screen's top is taken: the header, and on a phone the Team Hub's view buttons once they stand under it
   // (t: something to scroll to; they will stand there by then when it comes after them)
   ui.headH = function (t) {
-    var hd = U.qs('header.top'), H = hd ? hd.getBoundingClientRect().bottom : 0, s = U.qs('#main .tvrow.stay');
-    return s && getComputedStyle(s).position === 'sticky' && (t ? s.compareDocumentPosition(t) & 4 : s.getBoundingClientRect().top <= H + 1) ? H + s.offsetHeight : H;
+    var hd = U.qs('header.top'), H = hd ? hd.getBoundingClientRect().bottom : 0, s = U.qs('#main .tvrow.stay'), c = s && getComputedStyle(s);
+    if (!c || c.position !== 'sticky') return H;
+    var top = Math.max(H, parseFloat(c.top) || 0);   // where the row stands: with a mouse the header is a little lower than the place kept for it (51 of 53 px), and a table's heading lay over the buttons
+    return (t ? s.compareDocumentPosition(t) & 4 : s.getBoundingClientRect().top <= top + 1) ? top + s.offsetHeight : H;
   };
   // the card a link names (needs.js, at=), its view opened first when it stands in another one; null when it isn't here. A page
   // that builds a view only when it is opened puts _bring(id) on its <main>: it gives the card, built if need be

@@ -87,11 +87,10 @@
         segs.map(function (g) { return '<div class="row"><span class="key" style="background:' + (g.sr.color || C.SERIES[g.k]) + '"></span>' + esc(g.sr.name) + ': ' + esc(o.fmt ? o.fmt(g.v) : U.fmt(g.v, 1)) + '</div>'; }).join('');
       s += '<g data-tip="' + esc(tip) + '"><rect class="hit" x="' + (padL + i * band) + '" y="' + padT + '" width="' + band + '" height="' + (H - padT - padB) + '"/>';
       segs.forEach(function (g, j) {
-        var y1 = py(acc + g.v), y0 = py(acc), h = y0 - y1 - (j < segs.length - 1 ? 0 : 0);
-        var top = j === segs.length - 1;
-        var gap = j > 0 ? 2 : 0;
-        s += top ? '<path class="mark" d="' + roundedBar(x, y1, bw, Math.max(0, h - gap), 4, true) + '" fill="' + (g.sr.color || C.SERIES[g.k]) + '"/>'
-          : '<rect class="mark" x="' + x + '" y="' + y1 + '" width="' + bw + '" height="' + Math.max(0, h - gap) + '" fill="' + (g.sr.color || C.SERIES[g.k]) + '"/>';
+        var y1 = py(acc + g.v), y0 = py(acc), top = j === segs.length - 1;
+        var h = j > 0 ? Math.max(2, y0 - y1 - 2) : y0 - y1;   // 2px between two parts, and a part too small for that is still a line ($1.25M of dead cap was in the legend and not in the bar)
+        s += top ? '<path class="mark" d="' + roundedBar(x, y1, bw, h, 4, true) + '" fill="' + (g.sr.color || C.SERIES[g.k]) + '"/>'
+          : '<rect class="mark" x="' + x + '" y="' + y1 + '" width="' + bw + '" height="' + h + '" fill="' + (g.sr.color || C.SERIES[g.k]) + '"/>';
         acc += g.v;
       });
       s += '</g><text class="axis" x="' + (x + bw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(c) + '</text>';

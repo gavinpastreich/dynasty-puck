@@ -95,6 +95,12 @@
       });
     });
   }
+  // why the outlook's first season isn't the WAR of the season rankings: one player's page, or the ones being compared (a list, against the table there)
+  DP.war0Note = function (x) {
+    var L = [].concat(x).filter(function (p) { return p.yWar && typeof p.WAR === 'number' && p.yWar[0] - p.WAR > 0.05; }), one = !Array.isArray(x), a = function (p) { return U.fmt(p.yWar[0], 1); }, b = function (p) { return U.fmt(p.WAR, 1); }; if (!L.length) return '';
+    return ' ' + DP.E.YEARS[0].slice(2) + ' counts the games ' + (one ? 'he' : 'a player') + ' misses beyond his normal season at replacement level (he goes to IR and his manager adds a player), so ' +
+      (one ? 'it is ' + a(x) + ' here against ' + b(x) + ' in the season rankings; only the part still to play counts toward his value.' : 'it is above the WAR in the table: ' + L.map(function (p) { return esc(p.n) + ' ' + a(p) + ' here, ' + b(p) + ' there'; }).join('; ') + '.');
+  };
   DP.playerHtml = function (p, full) {
     var E = DP.E, h = '', dr = p.dr;
     var bio = [];
@@ -122,7 +128,7 @@
     h += stat(p.gm ? 'Contract surplus' : 'Pickup value', U.sm(p.surplus), p.gm ? 'market − salary (' + DP.sy(0) + ')' : 'vs a ' + U.rule('min') + ' signing', '');
     var rng = E.dvRange ? E.dvRange(p) : null;
     h += stat('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p, ' · ') + [DP.dvAfter(p), rng && rng.hi - rng.lo > 0.15 ? 'range ' + U.fmt(rng.lo, 1) + ' to ' + U.fmt(rng.hi, 1) : DP.dvAfter(p) ? '' : 'discounted wins, 7 seasons'].filter(Boolean).join(' · '), 'Sum of projected WAR ' + DP.sy(0) + ' to ' + DP.sy(6) + ' net of ' + (E.LAMBDA * 100) + '% of cap cost, discounted ' + E.DISCOUNT + '/yr, contract rules applied.');
-    if (grad) h += stat('Career NHL GP', (p.cgp || 0) + ' / ' + grad.thr, grad.status === 'graduated' ? 'already graduated' : grad.week !== null ? 'projected to graduate wk ' + (grad.week + 1) + (grad.date ? ' (' + U.date(grad.date) + ')' : '') : 'not projected to graduate in ' + DP.sy(0), 'MNR graduation uses career NHL regular-season GP: ' + E.RULES.gradSkater + ' skaters / ' + E.RULES.gradGoalie + ' goalies.');
+    if (grad) h += stat('Career NHL GP', (p.cgp || 0) + ' / ' + grad.thr, grad.status === 'graduated' ? 'already graduated' : grad.week !== null ? 'projected to graduate wk ' + (grad.week + 1) + (grad.date ? ' (' + U.date(grad.date) + ')' : '') : 'not projected to graduate in ' + DP.sy(0) + (grad.status === 'stays MNR' ? ' (' + DP.gradOdds(grad) + ' chance)' : ''), 'MNR graduation uses career NHL regular-season GP: ' + E.RULES.gradSkater + ' skaters / ' + E.RULES.gradGoalie + ' goalies.');
     else h += stat('Career NHL GP', U.fmt(p.cgp || 0), p.cgps === 'est' ? 'estimate (' + DP.sy(-1) + ' only)' : 'regular season, NHL API', '');
     h += '</div>';
     if (grad && p.inj && grad.week !== null && grad.week - Math.max(0, E.nowWeek()) < 8) h += '<div class="callout warn">Injury/absence flag: projected to graduate around week ' + (grad.week + 1) + ', but currently listed ' + esc(p.inj[4] ? 'as a contract holdout' : p.inj[0] + (p.inj[2] ? ' (' + p.inj[2] + ')' : '')) + '. Missed games push that back. If he hasn\'t graduated by the end of the regular season, he can stay at $0 next season too.</div>';
@@ -176,7 +182,7 @@
 
     // dynasty curve + contract timeline
     var yrs = E.YEARS.map(function (y) { return y.slice(2); });
-    h += (side ? '<div class="pstack">' : '') + '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + (p.yWar && typeof p.WAR === 'number' && p.yWar[0] - p.WAR > 0.05 ? ' ' + E.YEARS[0].slice(2) + ' counts the games he misses beyond his normal season at replacement level (he goes to IR and his manager adds a player), so it is ' + U.fmt(p.yWar[0], 1) + ' here against ' + U.fmt(p.WAR, 1) + ' in the season rankings; only the part still to play counts toward his value.' : '') + '</div>';
+    h += (side ? '<div class="pstack">' : '') + '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + DP.war0Note(p) + '</div>';
     if (rng && rng.hi - rng.lo > 0.15) {
       // on the league's scale: 0 to the highest ceiling of any owned player, so players can be compared at a glance
       if (!E._dvTop || E._dvTop.v !== E.version) E._dvTop = { v: E.version, x: Math.max.apply(null, E.P.filter(function (q) { return q.gm; }).map(function (q) { return E.dvRange(q).hi; }).concat([1])) };
@@ -502,7 +508,9 @@
         var gfg = function (x) { return x.gfs != null ? (x.sgp ? x.gfs / x.sgp : 0) : x.gp ? x.gf / x.gp : 0; }, gag = function (x) { return x.gas != null ? (x.sgp ? x.gas / x.sgp : 0) : x.gp ? x.ga / x.gp : 0; };
         var bits = ['<b>' + esc(c) + '</b> ' + t.w + '-' + t.l + '-' + t.otl + ', ' + U.ord(t.divSeq) + ' in the ' + esc(t.div), 'last 10: ' + t.l10.join('-')];
         var low = function (f) { var v = f(t); return 1 + all.filter(function (x) { return f(x) < v; }).length; };
-        if (p.G) bits.push(t.sag.toFixed(1) + ' shots against a game (' + U.ord(low(function (x) { return x.sag; })) + ' fewest)', U.fmt(gag(t), 2) + ' goals against a game (' + U.ord(low(gag)) + ' fewest)');
+        // from the nearer end: "30th fewest" of 32 is the 3rd most
+        var end = function (f) { var a = low(f), b = rank(f), n = Math.min(a, b); return (n > 1 ? U.ord(n) + ' ' : 'the ') + (a <= b ? 'fewest' : 'most'); };
+        if (p.G) bits.push(t.sag.toFixed(1) + ' shots against a game (' + end(function (x) { return x.sag; }) + ')', U.fmt(gag(t), 2) + ' goals against a game (' + end(gag) + ')');
         else bits.push('PP ' + (100 * t.pp).toFixed(1) + '% (' + U.ord(rank(function (x) { return x.pp; })) + ')', U.fmt(gfg(t), 2) + ' goals a game (' + U.ord(rank(gfg)) + ')');
         return '<p class="small gl-team">' + bits.join(' · ') + '</p>';
       };

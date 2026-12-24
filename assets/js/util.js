@@ -261,7 +261,7 @@
     var b = p && p.dob && /^(\d{4})-(\d\d)-(\d\d)$/.exec(p.dob); if (!b) return p ? p.age : null;
     var d = new Date((DP.E ? DP.E.now() : new Date()).getTime() - 5 * 36e5), t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
     var y = d.getUTCFullYear(), on = function (k) { return Date.UTC(k, b[2] - 1, +b[3]); }; if (on(y) > t) y--;
-    return y - b[1] + (t - on(y)) / (on(y + 1) - on(y));
+    return y - b[1] + Math.min(0.949, (t - on(y)) / (on(y + 1) - on(y)));   // (to one decimal he isn't 30.0 before his birthday: "29y" stood beside "30.0")
   };
   // names, colors and letters as they were in an earlier season ({code: {n, c, a}}), while fn runs (League History's past seasons)
   var back = null;

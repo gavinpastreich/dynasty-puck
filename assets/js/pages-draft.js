@@ -407,6 +407,9 @@
     return order;
   }
   DP.pickLabel = function (ov) { var n = DP.E.teams.length; ov = Math.round(ov); return Math.ceil(ov / n) + '.' + ('0' + ((ov - 1) % n + 1)).slice(-2); };
+  // place i (from 0) of the projected order of the next draft, where the teams stand in line (the 6th worst picks 6th), and where the pick lands on
+  // average, as every other page has it (DP.pickAt), when that is another place; '' when it isn't
+  DP.pickAvg = function (orig, i) { var n = DP.E.teams.length, a = DP.pickAt({ year: DP.E.Y0 + 1, round: Math.floor(i / n) + 1, orig: orig }); return a === DP.pickLabel(i + 1) ? '' : a + ' on average'; };
   // positional need from each team's MNR pipeline (thin at D or G: those count a little more)
   function needs() {
     var E = DP.E, out = {};
@@ -559,8 +562,8 @@
     var range = function (orig, i) {
       var d = E.slotDist(orig); if (!d) return '';
       var c = 0, lo = null, hi = null; d.forEach(function (p, k) { c += p; if (lo === null && c >= 0.1) lo = k + 1; if (hi === null && c >= 0.9) hi = k + 1; });
-      var n = E.teams.length, avg = Math.round(E.expSlot(orig, E.Y0 + 1)), rd = Math.floor(i / n) + 1;   // (the teams stand in order here, so the 6th worst picks 6th; Draft Center and Draft Picks say where the pick lands on average)
-      return lo === hi ? '' : ' <span class="faint small">(' + (avg === i % n + 1 ? '' : DP.pickLabel((rd - 1) * n + avg) + ' on average, ') + 'slot ' + lo + '–' + hi + ' in 80% of season sims)</span>';
+      var avg = DP.pickAvg(orig, i);
+      return lo === hi ? '' : ' <span class="faint small">(' + (avg ? avg + ', ' : '') + 'slot ' + lo + '–' + hi + ' in 80% of season sims)</span>';
     };
     var h = '<div class="u-mb card"><h2>' + U.teamBadge(me) + ' ' + esc(U.teamName(me)) + ': picks and needs</h2><p class="small">' + (mine.length ? mine.map(function (i) {
       var o = st.order[i], l = st.log[i];

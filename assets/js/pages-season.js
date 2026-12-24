@@ -637,9 +637,9 @@
       var W = D.W, g0 = (W.games || [])[0], st = g0 ? etDate(g0) : new Date(W.start + 'T17:00:00Z'), now = E.now();
       var cd = st > now ? DP.countdown(st) : null;
       // calendar days (Eastern) to opening day, as the dashboard counts them (the whole days left read 7 here and 8 there.
-      // HQ usability test); the exact time to the first game is in the tooltip
+      // HQ usability test); the exact time to the first game is in the tooltip. The morning of the first day says so, with the hour ("0 days" stood there until the puck dropped)
       var cdays = cd && g0 ? Math.round((Date.parse(g0.d + 'T12:00:00Z') - Date.parse(etToday() + 'T12:00:00Z')) / 864e5) : cd ? cd.d : 0;
-      h += (cd ? '<div class="countdown"><div title="' + esc('Days to opening day; first game in ' + cd.text) + '"><div class="cd-n num">' + cdays + '</div><div class="cd-l">' + (cdays === 1 ? 'day' : 'days') + '</div></div><div class="cd-t">' : '<div class="small muted u-mt u-mb"><div>') + '<b>' + esc(W.name) + '</b>: ' + esc(U.date(new Date(W.start + 'T12:00:00Z'))) + ' – ' + esc(U.date(new Date(W.end + 'T12:00:00Z'))) + ', ' + esc((W.venues || []).join(' and ')) + '. ' + esc(W.eligibility || '') + '</div></div>';
+      h += (cd ? '<div class="countdown"><div title="' + esc((cdays ? 'Days to opening day; first' : 'First') + ' game in ' + cd.text) + '"><div class="cd-n num">' + (cdays || 'Today') + '</div><div class="cd-l">' + (!cdays ? (g0 ? esc(etTime(g0)) : '') : cdays === 1 ? 'day' : 'days') + '</div></div><div class="cd-t">' : '<div class="small muted u-mt u-mb"><div>') + '<b>' + esc(W.name) + '</b>: ' + esc(U.date(new Date(W.start + 'T12:00:00Z'))) + ' – ' + esc(U.date(new Date(W.end + 'T12:00:00Z'))) + ', ' + esc((W.venues || []).join(' and ')) + '. ' + esc(W.eligibility || '') + '</div></div>';
       var rows = D.rows, owned = rows.filter(function (r) { return r.owned; }), named = rows.filter(function (r) { return r.named; }), fin = named.filter(function (r) { return DP.wjcFinal(W, r.named); }).length;
       // who it's about: yours and the games, then everybody else's, the draft eligibles and the drafted ones without an owner
       h += '<div class="grid g2">' + (me ? mineCard(W, rows, me) : '') + gamesCard(W, rows, me) + '</div>';

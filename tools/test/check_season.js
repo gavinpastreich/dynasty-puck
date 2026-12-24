@@ -36,6 +36,19 @@ E.teams.forEach((t) => {
   ok(U.fxLabel('2027 R1 (constructor)') === '2027 R1 (constructor)' && U.fxLabel('2027 R1 (Nobody HC)') === '2027 R1 (Nobody HC)', 'a team nobody knows stays as it is written');
 }
 
+// "29y" beside "30.0": to one decimal an age is never the one he turns next, on any day of the year
+{
+  const was = DP.nowOverride, L = E.P.filter((p) => p.dob).slice(0, 60), bad = [];
+  for (let d = 0; d < 366; d++) { DP.nowOverride = new Date(Date.parse(E.Y0 + '-07-01T17:00:00Z') + d * 864e5).toISOString(); L.forEach((p) => { const a = U.ageNow(p); if (Math.floor(+a.toFixed(1)) !== Math.floor(a)) bad.push(p.n + ' ' + a); }); }
+  DP.nowOverride = was; ok(!bad.length, 'an age to one decimal and in whole years agree: ' + bad.slice(0, 3).join(', '));
+}
+
+// a part of a stacked bar that is in the legend is in the bar: $1.25M of dead cap was a gap between two others
+{
+  const parts = (svg) => [...svg.matchAll(/<(rect|path) class="mark"([^>]*)>/g)].map((m) => (m[1] === 'rect' ? +/ height="([^"]+)"/.exec(m[2])[1] : (() => { const v = /d="M[\d.]+,([\d.]+)V/.exec(m[2]), t = /Q[\d.]+,([\d.]+) /.exec(m[2]); return v && t ? +v[1] - +t[1] : 0; })()));
+  [[90, 1.25, 10], [90, 10, 1.25], [90, 0.2, 0.2], [0, 0.5, 90]].forEach((v) => { const h = parts(DP.C.stacked(['A'], v.map((x, i) => ({ name: 's' + i, values: [x] })), { title: 'test' })); ok(h.length === v.filter((x) => x > 0).length && h.slice(1).every((x) => x >= 1.9), `stacked bar ${v}: every part shows (${h.map((x) => x.toFixed(1))})`); });
+}
+
 // a number's minus is one sign on every page: the "-" of U.fmt and U.m ("−" stands between two things in a formula)
 {
   const D = path.join(ROOT, 'assets/js'), odd = []; fs.readdirSync(D).filter((f) => /\.js$/.test(f) && !/^fx-/.test(f)).forEach((f) => fs.readFileSync(path.join(D, f), 'utf8').split('\n').forEach((l, i) => { if (/'−'|>−'|[\s'">(]−\$?\d/.test(l.replace(/\/\/ .*$/, ''))) odd.push(f + ':' + (i + 1)); }));
@@ -1357,6 +1370,18 @@ E.teams.slice(0, 4).forEach((t) => {
   ok(C.rows.filter((r) => r.p.r && r.p.nt26).every((r) => r.n === (E.wg[r.p.nt26] ? E.wg[r.p.nt26][wi] : 0)), `calendar ${t}: games per player match the schedule`);
   if (!C.set) ok(C.rows.filter((r) => r.start).length === E.baseline[t][wi].lu.F.length + E.baseline[t][wi].lu.D.length + E.baseline[t][wi].lu.G.length, `calendar ${t}: the projected starters`);
 });
+// one who is out isn't counted as playing, today and later in the week; the games he had before today stand. His next lineup's rule, E.injuredOut
+{
+  const t = E.teams[0], wi = E.nowWeek(), w = E.weeks[Math.max(0, wi)], was = DP.nowOverride, p = wi >= 0 && DP.calendarData(t, wi).rows.find((r) => r.start && !r.p.G && !r.out && r.n > 1 && !r.p.inj);
+  if (p) {
+    const at = (d) => { DP.nowOverride = new Date(Date.parse(w.start + 'T17:00:00Z') + d * 864e5).toISOString(); return DP.calendarData(t, wi); }, sum = (C) => E.sum(C.perDay), n = Math.round((Date.parse(w.end) - Date.parse(w.start)) / 864e5) + 1;
+    try {
+      const full = at(0), days = full.days.filter((d) => p.by[d]); p.p.inj = ['OUT', 'Lower body', '', w.start, 0];
+      if (E.injuredOut(p.p, wi)) for (let d = 0; d < n; d++) { const C = at(d), td = full.days[0] + d, lost = days.filter((x) => x >= td).length; ok(sum(C) === sum(full) - lost && C.starts === sum(C) && C.rows.find((r) => r.p === p.p).n === p.n, `calendar: ${p.p.n} out on day ${d + 1}: ${lost} games fewer (${sum(full)} -> ${sum(C)})`); }
+    } finally { p.p.inj = null; DP.nowOverride = was; }
+    ok(!p.p.inj, 'calendar: put back');
+  }
+}
 // a locked week: the lineup that locked, not the next one in Fantrax (a player traded away in the middle of the week counts for his old team to its
 // end, one who came in that way doesn't yet); a week that is over: the players it was played with
 {
@@ -2471,6 +2496,19 @@ if (!DP.liveRound()) {
     L.stuck.forEach((p) => ok(E.graduation(p).status === 'graduated', `call him up, ${p.n}: up for good`));
   });
   ok(E.lockWeek() === null || (n0 > 10 && seen.up && seen.stay), `call him up: ${n0} players looked at`);
+  // "won't graduate this season" stood next to 41%, and "he can go up and down all season" too. It is said for certain only of one whose club has too
+  // few games left, a trade counted; for the others the chance stands beside it, one and the same on every page. More games than are left is no chance
+  if (!E.seasonOver()) {
+    let sure = 0, maybe = 0; const left = (p) => (DP.nhl.sched[p.nt26] || []).filter((g) => g[0] >= E.dataDay()).length, plain = (h) => h.replace(/<[^>]+>/g, '');
+    E.teams.forEach((t) => { const L = M.list(t); (L ? L.rows : []).forEach((r) => {
+      const g = r.g; if (g.status !== 'stays MNR') return; const s = DP.gradSay(r.p, g), x = DP.gradText(g), pc = U.odds(g.prob, 0); r.wk = M.week(L, r); r.rest = M.rest(L, r); r.v = M.verdict(L, r); const row = plain(M.row(L, r));
+      if (g.need > left(r.p) + 4) { sure++; ok(/^can't graduate this season$/.test(s) && !/chance/.test(row), `${r.p.n}: ${g.need} games to go, ${left(r.p)} left (${s})`); }
+      else { maybe++; ok(s === `not projected to graduate this season (${pc} chance)` && !/up and down all season/.test(row) && (!/graduates, which/.test(row) || row.includes(`(${pc} chance)`)), `${r.p.n}: a chance of ${pc} is said (${s} | ${row})`); }
+      ok(x.endsWith(`not projected to graduate this season (${pc} chance)`), `${r.p.n}: the Dashboard's words (${x})`);
+    }); });
+    E.P.filter((p) => p.gm && p.ct === 'MNR' && p.r && p.nt26).forEach((p) => { const g = E.graduation(p); ok(!(g.need > left(p)) || g.prob === 0, `${p.n} needs ${g.need} games and has ${left(p)}: ${g.prob}`); });
+    ok(sure + maybe > 5, `graduation: ${sure} who can't, ${maybe} who aren't projected to`);
+  }
   // one who is up and gets there in the week that is running: no "send him down by" a day that is over. In the playoffs no weeks are
   // left to count, the next lineup decides. And two to send down, each with the day in full ("by Mon and Mar 29" once)
   const day = (w) => E.lockTime(w).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' });

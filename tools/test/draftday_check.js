@@ -21,6 +21,14 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   ok(s.live && s.o.length === truth.rounds * truth.n && !(await kept()), truth.rounds + ' rounds of ' + truth.n + ', nothing kept yet');
   ok(s.o.map((x) => [x.r, x.f, x.t].join()).join('|') === truth.order.join('|'), 'the Mock Draft\'s order, each pick with its owner on Fantrax');
   ok(truth.over || /projection until the season is over/.test(await text('#dd-st')), 'the order says it is a projection');
+  if (!truth.over) {   // in December it read like the draft itself: "On the clock", and nothing about when
+    ok(/^The draft is in the summer, after the season \(no day set yet\)\. Until then this page is a try-out/.test(await text('#dd-st')) || await page.evaluate(() => !!DP.leagueDay('draft')), 'it says when the draft is, and that this is a try-out', await text('#dd-st'));
+    const day = await page.evaluate(() => { const was = DP.meta.dates; DP.meta.dates = [{ date: DP.E.Y0 + 1 + '-07-11', name: 'Prospect draft' }]; DP.render(); const t = document.querySelector('#dd-st').innerText; DP.meta.dates = was; DP.render(); return t.replace(/\s+/g, ' '); });
+    ok(/^The draft is \w{3}, Jul 11\. Until then/.test(day), '... with the day once the commissioner has set one', day); await K.settle(page, 20000);
+    ok(/On the clock in this try-out/i.test(await text('#dd-top')) && /^Who would /.test(await text('#dd-avh')), 'who would take whom, not who did');
+    const off = await page.evaluate(() => { const o = DP.draftDay.board().o; return [...document.querySelectorAll('.dd-or li')].map((l, i) => { const a = DP.pickAt({ year: DP.E.Y0 + 1, round: o[i].r, orig: o[i].f }), m = /\(([\d.]+) on average\)/.exec(l.innerText); return (m ? m[1] : DP.pickLabel(i + 1)) === a ? 0 : DP.pickLabel(i + 1) + ' / ' + a; }).filter(Boolean); });
+    ok(!off.length, 'a pick whose average place, as on every other page, is another one says so', off);
+  }
   const mine = s.o.findIndex((x) => x.t === 'BHHC');
   ok(new RegExp('You pick ' + (await page.evaluate((i) => DP.U.ord(i + 1), mine)) + ', in ' + mine + ' picks?').test(await text('#dd-top')) || mine === 0, 'your next pick and how far off it is', await text('#dd-top'));
   const tr = s.o.findIndex((x) => x.t !== x.f); if (tr >= 0) ok(/ from /.test(await text('.dd-or li >> nth=' + tr)), 'a traded pick says whose it was');

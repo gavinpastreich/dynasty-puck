@@ -219,7 +219,7 @@
         h += row('W' + tag, gl(1), 'max') + row('GAA' + tag, gl(2), 'min') + row('SV%' + tag, gl(3), 'max') + row('SHO' + tag, gl(4), 'max');
       }
       h += '</tbody></table></div><p class="small muted">' + U.hue('Green') + ' = best in the row.</p></div>';
-      h += '<div class="u-mt card"><h2>Dynasty curves</h2><div class="hint">Projected WAR per season.</div>' + C.lines(E.YEARS.map(function (y) { return y.slice(2); }), ps.map(function (p, i) { return { name: p.n, values: p.yWar.map(function (x) { return +x.toFixed(2); }), color: C.SERIES[i] }; }), { height: 240, width: C.full(), title: 'Projected WAR by season' }) + '</div>';
+      h += '<div class="u-mt card"><h2>Dynasty curves</h2><div class="hint">Projected WAR per season.' + DP.war0Note(ps) + '</div>' + C.lines(E.YEARS.map(function (y) { return y.slice(2); }), ps.map(function (p, i) { return { name: p.n, values: p.yWar.map(function (x) { return +x.toFixed(2); }), color: C.SERIES[i] }; }), { height: 240, width: C.full(), title: 'Projected WAR by season' }) + '</div>';
       h += '<div class="u-mt card"><h2>Dynasty value through the season</h2><div class="hint">Each player\'s dynasty value on every night on file (every night for the last three weeks, Mondays before that), scored with today\'s model.</div><div id="cmp-vt"><p class="small muted">Loading the value history…</p></div></div>';
       el.innerHTML = h;
       if (DP.loadValues) DP.loadValues(function (V) {
