@@ -2074,7 +2074,8 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 .aur-trs > * + *:not(legend) { margin-top: 8px; } .aur-trs > legend + * { margin-top: 0; }
 /* (on a phone each line's name stands over its two numbers, so both teams are always in sight) */
 @media (max-width: 600px) {
-  .aur-trt thead tr, .aur-trt tbody tr { display: grid; grid-template-columns: 1fr 1fr; } #main .aur-trt tr > :first-child { grid-column: 1 / -1; position: static; box-shadow: none; max-width: none; border-bottom: 0; padding-bottom: 0; color: var(--muted); }
+  .aur-trt, .aur-trt thead, .aur-trt tbody { display: block; }   /* (no table layout left: Safari made it wider than its box) */
+  .aur-trt thead tr, .aur-trt tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #main .aur-trt tr > :first-child { grid-column: 1 / -1; position: static; box-shadow: none; max-width: none; border-bottom: 0; padding-bottom: 0; color: var(--muted); }
   .aur-trt thead tr > :first-child { display: none; } #main .aur-trt tr > .num { text-align: left; white-space: normal; }
 }
 .aur-trl { list-style: none; margin: 0 0 8px; padding: 0; }

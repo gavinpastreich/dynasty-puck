@@ -437,6 +437,19 @@ PARTS.noteam = async (open) => {
   ok(JSON.stringify(await cmp()) === JSON.stringify(['Connor McDavid', 'Quinn Hughes', like]), 'compare: a list from a link keeps its two when a third is added', await cmp());
   await page.evaluate(() => document.querySelector('[data-rmc]').click()); await page.waitForTimeout(300); ok(JSON.stringify(await cmp()) === JSON.stringify(['Quinn Hughes', like]), 'compare: and the others when one is taken out', await cmp());
 };
+// a window closed, another opened and closed before the browser had taken its step back: it stepped back twice and left the
+// page (the commissioner's "Take it back" was gone with it, once in a few test evenings)
+PARTS.windows = async (open) => {
+  const p = await open({ viewport: { width: 1280, height: 900 } }, 'ROO'); await p.goto(URL + 'standings'); await p.waitForSelector('#main table'); await p.evaluate(() => { location.hash = '#/values'; }); await p.waitForSelector('#main tbody .plink');
+  const r = await p.evaluate(async () => {
+    const w = (t) => new Promise((f) => setTimeout(f, t)), back = history.back.bind(history), n = []; let k = 0; history.back = () => { k++; setTimeout(back, 40); };   // (as long as a busy phone or Safari takes over it)
+    for (let i = 0; i < 6; i++) { k = 0; DP.ui.modal('<h2>a</h2>'); await w(40); DP.ui.closeModal(); for (let j = 0; j < i % 3; j++) { if (i > 2) await w(1); DP.ui.modal('<h2>b</h2>'); DP.ui.closeModal(); } await w(250); n.push(k); }
+    DP.ui.modal('<h2>a</h2>'); await w(40); DP.ui.closeModal(); DP.ui.modal('<h2>c</h2>'); await w(250); const open = document.querySelector('#modal-bg').classList.contains('open'); history.back(); await w(250);
+    return { n, hash: location.hash, open, shut: !document.querySelector('#modal-bg').classList.contains('open') };
+  });
+  ok(r.n.every((x) => x === 1), 'windows: one step back however many were opened and closed meanwhile', r.n);
+  ok(/^#\/values/.test(r.hash) && r.open && r.shut, 'windows: still on the page, and Back closes the one that is open', r);
+};
 PARTS.notes = async (open) => {
   const p = await open(PHONE, 'ROO'), go = async (h) => { await p.goto(URL + h); await p.waitForSelector('#main .foot'); await p.waitForTimeout(250); }, shot = async (f) => { if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + f + '.png' }); };
   // the made-up settings, as the build would have put them into DP.meta (the site's own are taken away first)

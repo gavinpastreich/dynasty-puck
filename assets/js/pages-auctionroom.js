@@ -195,8 +195,10 @@
     });
   }
   function refresh(my) {
-    return api('GET', '/api/state').then(function (j) {
-      if (my !== gen) return false;
+    // (a page that has no names yet waits for them too: for a moment, a long one on a slow phone, the room showed every
+    // player's number instead of his name)
+    return Promise.all([api('GET', '/api/state'), AU.pv === -1 ? loadPool(my) : true]).then(function (r) {
+      var j = r[0]; if (my !== gen) return false;
       if (!j.ok) { AU.err = j.err || 'The server didn\'t answer'; return false; }
       setView(j.view);
       return fill(my, j.view).then(function () { return my === gen; });
@@ -865,7 +867,7 @@
   function pn(pid) {
     var p = AU.pool[pid]; if (p) return p.n;
     var c = ((AU.v && AU.v.calls) || []).filter(function (x) { return x.id === pid; })[0];   // kept in a contract call: not in the pool
-    return c ? c.n : pid;
+    return c ? c.n : AU.pv === -1 ? '…' : pid;   // (his number says nothing to anybody)
   }
   // his name, opening HQ's player card (AU.card) where HQ knows him
   function pl(pid, n) { n = n || pn(pid); return DP.E && DP.E.byId[pid] ? '<b class="aur-pl1">' + ui.plink(DP.E.byId[pid], n) + '</b>' : '<b>' + esc(n) + '</b>'; }
