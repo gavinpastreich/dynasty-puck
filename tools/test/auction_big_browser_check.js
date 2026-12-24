@@ -115,6 +115,9 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
   // each team in that list with the most it can bid; a bid over it goes to the room, which says why it can't be, with no question before it
   await cm.click('[data-bidfor="' + ids[2] + '"]'); await cm.waitForSelector('#aur-bfa'); const lim = await cm.evaluate(([t, p]) => { const c = DPA.capFor(DP.AU.state(), t, p); return { cap: c, say: DPA.fmtM(c), n: document.querySelector('#aur-bft option[value="' + t + '"]').textContent }; }, [B, ps[2]]);
   ok(lim.cap > 0 && lim.n === nameOf(B) + ' · up to ' + lim.say, 'each team in that list has the most it can bid beside it: ' + lim.n);
+  // the same beside each team in "Put a player up for a team" (nobody picked yet: on any player)
+  const lp = await cm.evaluate((t) => { const f = document.querySelector('#aur-assign'); return [f.querySelector('[name=team] option[value="' + t + '"]').textContent, DPA.fmtM(DPA.capFor(DP.AU.state(), t, ''))]; }, B);
+  ok(lp[0] === nameOf(B) + ' · up to ' + lp[1], '... and in "Put a player up for a team": ' + lp[0]);
   asked.length = 0; await cm.selectOption('#aur-bft', B); await cm.fill('#aur-bfa', String((lim.cap + 500) / 100)); await cm.click('#aur-bfok'); await cm.waitForTimeout(700); const t2 = await toast(cm);
   ok(!asked.length && /That is over the most this team can bid/.test(t2) && (await lot(cm, ps[2])).bid === 170, 'a bid over it is turned down at once, with no "are you sure" first: ' + t2 + (asked[0] ? ' / asked: ' + asked[0] : '')); await cm.keyboard.press('Escape');
 
