@@ -117,11 +117,11 @@
     });
   }
   DP.pages.lines = {
-    title: 'Lines & Ice Time',
+    title: 'Injuries & Lines',
     render: function (el, hsh) {
       var q = hsh.q, me = DP.state.team, days = +q.days || 7;
-      var V = ui.views([['moves', 'Line changes'], ['ice', 'Ice time']], q.view || (q.days || q.all ? 'moves' : q.sort || q.owner || q.age ? 'ice' : ''), 'linesView', 'Lines & Ice Time views');
-      var h = '<div class="page-head"><h1>' + ui.icon('lines') + 'Lines & Ice Time</h1><p class="sub">Who moved up or down in the lineup, on the power play and in net, and who is getting more minutes. Lines from Daily Faceoff, minutes from the NHL, both nightly.</p></div>';
+      var V = ui.views([['moves', 'Line changes'], ['ice', 'Ice time']], q.view || (q.days || q.all ? 'moves' : q.sort || q.owner || q.age ? 'ice' : ''), 'linesView', 'Injuries & Lines views');
+      var h = '<div class="page-head"><h1>' + DP.pageHead('lines') + '</h1><p class="sub">Who moved up or down in the lineup, on the power play and in net, and who is getting more minutes. Lines from Daily Faceoff, minutes from the NHL, both nightly.</p></div>';
       el.innerHTML = h + V.html + '<div class="lz" data-tv="moves"><p class="muted small">Loading the depth-chart log…</p></div><div data-tv="ice" id="ln-ice"></div>';
       var ice = 0;
       V.wire(el, function (v) { if (v === 'ice' && !ice++) DP.iceView(U.qs('#ln-ice', el), q); });
@@ -130,7 +130,7 @@
         if (!L) { box.innerHTML = '<div class="callout">The history of line changes didn\'t load.</div>'; return; }
         if (!L.events.length) { box.innerHTML = '<div class="callout">No depth-chart changes logged yet. They come with the nightly refresh.</div>'; return; }
         var all = DP.lineEvents(L, days), raw = all.filter(function (e) { return e.p; }), inLeague = DP.lineNet(raw), every = q.all === '1';
-        var hh = '<div class="controls"><div class="seg" role="group">' + [3, 7, 14, 30].map(function (d) { return '<button data-days="' + d + '" class="' + (d === days ? 'on' : '') + '">' + d + ' days</button>'; }).join('') + '</div><span class="small muted">' + inLeague.length + ' changes for ' + Object.keys(inLeague.reduce(function (o, e) { o[e.p.id] = 1; return o; }, {})).length + ' players (' + raw.length + ' night-to-night moves) in the league\'s player pool · Daily Faceoff, compared night to night</span><a class="small" href="#/fa?at=fa-rise">Free agents on the rise →</a></div>';
+        var hh = '<div class="controls">' + ui.choice('ln-days', 'Last', [3, 7, 14, 30].map(function (d) { return [d, d + ' days']; }), days) + '<span class="small muted">' + inLeague.length + ' changes for ' + Object.keys(inLeague.reduce(function (o, e) { o[e.p.id] = 1; return o; }, {})).length + ' players (' + raw.length + ' night-to-night moves) in the league\'s player pool · Daily Faceoff, compared night to night</span><a class="small" href="#/fa?at=fa-rise">Free agents on the rise →</a></div>';
         var li = function (e, i, a, n) { return '<li' + (i >= n ? ' class="xrowm"' : '') + '><div class="fml">' + ui.pcell(e.p, { pos: 1 }) + '<div class="fmd small muted">' + esc(KIND[e.k]) + ' · ' + esc(U.date(new Date(e.d + 'T12:00:00Z'))) + (e.n0 > 1 ? ' (' + e.n0 + ' moves)' : '') + '</div></div><span class="fmr">' + chip(e) + '</span></li>'; };
         var mine = me ? inLeague.filter(function (e) { return e.p.gm === me; }).reverse() : [];
         if (!me) hh += '<div class="card"><h2>Your players</h2><p class="small muted">Pick your team at the top of the page to see every move for your players here.</p></div>';
@@ -138,7 +138,7 @@
         hh += '<div class="u-mt card flush"' + (every ? '' : ' data-fold="All ' + inLeague.length + ' changes, to search and sort"') + '><h2>' + (every ? 'Every nightly change' : 'Every player who moved') + '</h2><div class="hint">' + (every ? 'Each night\'s change on its own. <a href="#/lines?view=moves' + (days !== 7 ? '&days=' + days : '') + '">Show one row per player</a> (where he started the window and where he is now).' : 'One row per player and kind: where he was at the start of the window and where he is now (a move that was undone is left out). <a href="#/lines?all=1' + (days !== 7 ? '&days=' + days : '') + '">Show every nightly change</a>.') + '</div><div id="ln-t" class="u-pad u-padb"></div></div>';
         box.innerHTML = hh + '<div class="mvz"></div>';
         movesCard(U.qs('.mvz', box), days, me);
-        U.qsa('[data-days]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('lines', null, { view: 'moves', days: b.dataset.days === '7' ? undefined : b.dataset.days, all: every ? '1' : undefined }); }); });
+        U.qs('#ln-days', box).addEventListener('change', function (e) { DP.go('lines', null, { view: 'moves', days: e.target.value === '7' ? undefined : e.target.value, all: every ? '1' : undefined }); });
         ui.table(U.qs('#ln-t', el), {
           rows: (every ? raw : inLeague).slice().reverse(), sort: 'd', csv: 'line-changes.csv', search: function (e) { return e.n + ' ' + e.t; },
           rowCls: function (e) { return e.p.gm && e.p.gm === me ? 'mine' : ''; },

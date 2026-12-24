@@ -70,7 +70,7 @@
     }
 
     // ---- limits: the cap and Active + Bench
-    if (cap.space < -0.0005 && !over) add(10, 'cap', 'bad', 'money', 'You are <b>' + U.m(-cap.space) + ' over</b> the ' + DP.sy(0) + ' cap: clear room.', U.hash('cap', null, { view: 'cap' }));
+    if (cap.space < -0.0005 && !over) add(10, 'cap', 'bad', 'money', 'You are <b>' + U.m(-cap.space) + ' over</b> the ' + DP.sy(0) + ' cap: clear room.', DP.makeRoom.href(team, -cap.space));
     if (X.n > X.lim) add(11, 'roster', 'bad', 'list', 'Your Active + Bench holds <b>' + X.n + ' players</b>, ' + (X.n - X.lim) + ' over the limit of ' + X.lim + '.', hub('week'), 'tj-lineup');
 
     // ---- IR slots: injured players outside one, healthy players still in one
@@ -94,8 +94,8 @@
       if (g.status === 'graduated') { past.push(p); return; }
       if (g.week === null || !g.date || g.date - now > 28 * DAY) return;
       var who = '<b>' + esc(p.n) + '</b> (' + g.cgp + '/' + g.thr + ' career games)', when = 'around ' + U.date(g.date);
-      if (on) add(45, 'grad', 'warn', 'check', who + ' graduates ' + when + ' and can\'t go back to the minors after that: move down before then to keep the choice.', U.hash('prospects', null, { team: team }));
-      else add(65, 'grad', '', 'check', who + ' graduates ' + when + ': until then you can call up and send back, after that a call-up is for good.', U.hash('prospects', null, { team: team }));
+      if (on) add(45, 'grad', 'warn', 'check', who + ' graduates ' + when + ' and can\'t go back to the minors after that: move down before then to keep the choice.', U.hash('prospects', null, { team: team, at: 'callup' }));
+      else add(65, 'grad', '', 'check', who + ' graduates ' + when + ': until then you can call up and send back, after that a call-up is for good.', U.hash('prospects', null, { team: team, at: 'callup' }));
     });
     // starters who are hurt but may play: nothing to decide today (the projections count them), something to look up before the lock.
     // One the lineup line already says to sit is left out (errand test: "sit Michael Misa", and below it "check the news on Misa")

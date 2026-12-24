@@ -9,14 +9,14 @@ explained under **Rules & Methods** in the app, and the **league guide PDF** (`a
 walks through the main pages with screenshots. Main areas:
 
 - **Your team**: Dashboard, My Page (build your own from more than 60 boxes), Team Hub (lineup check against Fantrax, needs,
-  prospects, trade strategy), Weekly Calendar, alerts (phone, calendar, email; opt-in).
+  prospects, trade strategy), alerts (phone, calendar, email; opt-in).
 - **This week**: Live Scoreboard (category score during games, projected finals, win odds by day), Weekly Matchup (your
-  chances in every category, the lineup that beats this opponent), Pickup Planner, Season Grid and Schedule Tools (games per
-  week, opponents, goalies), The Weekly (a preview before the week, a recap after it; copy for the chat).
-- **Players**: Players, Compare, Free Agents (and who is on the rise), Player Rater, Hot & Cold, Breakout Watch, Buy Low /
-  Sell High (with shot quality), Injuries & Depth, Lines & Ice Time (line changes, points per 60, underused scorers).
+  chances in every category, the lineup that beats this opponent), Free Agents (for next week, for good), Schedule (your players night by
+  night, games per week, goalies, opponents, the league's season), The Weekly (a preview before the week, a recap after it; copy for the chat).
+- **Players**: Players (all of them, the best so far, side by side), Buy or Sell (hot and cold, buy low and sell high with
+  shot quality, breakouts), Injuries & Lines (injuries, line changes, ice time).
   Every player page: projections, this season, dynasty value with a floor and ceiling, contract path, NHL history,
-  development curve, linemates, Fantrax ADP, "plays like", historical comps (similar seasons at his age and what
+  development curve, linemates, Fantrax ADP, historical comps (similar seasons at his age and what
   happened next), season log in our league, moves.
 - **Trades**: Trade Machine (2-4 teams, picks, cap space), Trade Finder, Trade Value Chart, Market Movers, Trade History
   with grades, Draft Picks (who gets the top picks, who owns what), Trade Deadline (in season).

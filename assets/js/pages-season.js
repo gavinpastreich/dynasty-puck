@@ -68,6 +68,8 @@
       X.rows.map(function (r) {
         return '<tr><td>' + ui.pcell(r.p, { pos: 1, team: true }) + '</td><td class="ir-st">' + statusText(r, X.asOf) + '</td><td class="num">' + U.m(r.p.sal26) + '</td><td class="num ' + (r.after < 0 ? 'bad' : '') + '"><b>' + U.m(r.after) + '</b>' + (r.after < 0 ? ' over' : '') + '</td>' + (X.wi !== null ? '<td class="num">' + r.g + '</td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>';
+    var no = X.rows.filter(function (r) { return r.after < -0.0005 && r.st !== 'out'; })[0] || X.rows.filter(function (r) { return r.after < -0.0005; })[0];
+    if (no) h += '<p class="small"><a href="' + DP.makeRoom.href(team, -no.after) + '">The cheapest ways to make room for ' + esc(no.p.n) + ' →</a></p>';
     if (X.rows.length > 1) h += '<p class="small">Activating all ' + X.rows.length + ' leaves <b class="' + (X.all < 0 ? 'bad' : '') + '">' + U.m(X.all) + '</b> of space.</p>';
     // injured players in an Active or Bench spot (with nobody on IR there was no card at all, so nothing said they could go there)
     if (X.toIR.length && !(X.full && X.rows.length)) h += '<ul class="u-mts u-ul small">' + X.toIR.map(toIRLine).join('') + '</ul>';
@@ -347,7 +349,7 @@
     var mc = BO[ck] || (BO[ck] = DP.bestWeekSim(lu(g[1]), lu(g[2]), w, gi));
     return g[1] === team ? { win: mc.win, loss: mc.loss, tie: mc.tie } : { win: mc.loss, loss: mc.win, tie: mc.tie };
   };
-  DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Matchup page. The Pickup Planner pits your lineup against the one they have set in Fantrax.';
+  DP.bestOddsNote = 'Both teams\' best lineups, as on the Weekly Matchup page. Free Agents, For next week, pits your lineup against the one they have set in Fantrax.';
   DP.midWeekNote = function () {
     var E = DP.E, sc = DP.league.score, act = E.actual(), w = sc && E.weeks[sc.week - 1];
     if (DP.liveRound()) return U.wk(w) + ' is ' + (sc.final ? 'over' : 'in progress') + ': these odds start from its score so far and play out what is left.';

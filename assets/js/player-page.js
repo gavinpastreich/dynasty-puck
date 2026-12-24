@@ -77,7 +77,7 @@
     return '<p class="u-mts small"><b>' + ui.icon('plan') + ' Availability</b>: about <b>' + U.fmt(rem, 0) + '</b> of ' + esc(p.nt26) + '\'s ' + left + ' games left' +
       (mis ? '. Listed ' + esc(p.inj[0] + (p.inj[2] ? ', ' + p.inj[2] : '')) + ': players listed that way this season went on to miss about <b>' + U.fmt(mis, 0) + '</b> more of their team\'s games, then he plays about ' + U.pct(rest) + ' of the rest' : ' (about ' + U.pct(rest) + ' of them)') +
       // on the injury list the week line replaces the recent share (the weekly model uses the list, then his long-run share)
-      (iwl ? '.' + iwl : '. Next few weeks: <b>' + U.pct(p.av) + '</b> of games (' + why.join('; ') + ').') + ' <a href="#/rules">How</a></p>';
+      (iwl ? '.' + iwl : '. Next few weeks: <b>' + U.pct(p.av) + '</b> of games (' + why.join('; ') + ').') + ' <a href="#/rules?view=methods">How</a></p>';
   }
   // his NHL roster moves in the last 30 days (data/nhlmoves.js, loaded on demand by the Line & PP Changes page code)
   function fillMoves(root) {
@@ -181,7 +181,7 @@
       var span = Math.max(1, E._dvTop.x, rng.hi), pos = function (v) { return Math.max(0, Math.min(100, v / span * 100)).toFixed(1); };
       h += '<div class="dvr"><div class="dvr-bar"><span class="dvr-r" style="left:' + pos(rng.lo) + '%;width:' + (pos(rng.hi) - pos(rng.lo)).toFixed(1) + '%"></span><span class="dvr-m" style="left:' + pos(p.DV) + '%"></span></div>' +
         '<div class="dvr-l small"><span>Floor <b>' + U.fmt(rng.lo, 1) + '</b></span><span>Expected <b>' + U.fmt(p.DV, 1) + '</b></span><span>Ceiling <b>' + U.fmt(rng.hi, 1) + '</b></span></div>' +
-        '<div class="small muted">The 10th to 90th percentile of what the model sees; the bar ends at the league\'s best ceiling, ' + U.fmt(span, 0) + (rng.pNhl !== null && rng.pNhl !== undefined ? '; chance of an NHL career ' + U.pct(rng.pNhl) : '') + (rng.hi - p.DV > Math.max(5, 0.6 * Math.max(1, p.DV)) ? '. <b class="good">Big upside</b>: the good case is worth far more than the expected value.' : rng.hi - rng.lo < 0.3 * Math.max(1, p.DV) ? '. A safe value: a narrow range.' : '.') + ' <a href="#/rules">How it works</a></div></div>';
+        '<div class="small muted">The 10th to 90th percentile of what the model sees; the bar ends at the league\'s best ceiling, ' + U.fmt(span, 0) + (rng.pNhl !== null && rng.pNhl !== undefined ? '; chance of an NHL career ' + U.pct(rng.pNhl) : '') + (rng.hi - p.DV > Math.max(5, 0.6 * Math.max(1, p.DV)) ? '. <b class="good">Big upside</b>: the good case is worth far more than the expected value.' : rng.hi - rng.lo < 0.3 * Math.max(1, p.DV) ? '. A safe value: a narrow range.' : '.') + ' <a href="#/rules?view=methods">How it works</a></div></div>';
     }
     h += C.lines(yrs, [{ name: 'Projected WAR', values: p.yWar.map(function (x) { return +x.toFixed(2); }) }, { name: 'Value net of cap cost', values: p.yVal.map(function (x) { return +x.toFixed(2); }), color: 'var(--s3)' }], { height: 170, title: 'Dynasty outlook' });
     // what is signed, and what is only the model's next contract, look different (a tester took $7.35M in 2028-29 for signed money)

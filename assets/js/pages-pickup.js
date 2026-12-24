@@ -94,10 +94,10 @@
   };
 
   DP.pages.pickup = {
-    title: 'Pickup Planner',
+    title: 'Free Agents',
     render: function (el, hsh) {
       var E = DP.E, q = hsh.q, me = q.team || DP.state.team;
-      var h = '<div class="page-head"><h1>' + ui.icon('pickup') + 'Pickup Planner</h1><p class="sub">The free agents who would win you the most categories in the week you choose, by the model\'s projections, with your best lineup around them. For the whole season: <a href="#/fa">Free Agents</a>.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('pickup') + '</h1><p class="sub">The free agents who would win you the most categories in the week you choose, by the model\'s projections, with your best lineup around them.</p></div>';
       if (!me) { el.innerHTML = h; ui.needTeam(el.appendChild(document.createElement('div')), 'pickups for your team'); return; }
       var lw = E.lockWeek(), wi = lw !== null && +q.w - 1 > lw ? +q.w - 1 : lw;   // (an old link to a week that has locked: the next one)
       if (wi === null || wi === undefined) { el.innerHTML = h + '<div class="callout">No lineup locks left this season.</div>'; return; }

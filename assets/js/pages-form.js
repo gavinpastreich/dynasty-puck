@@ -43,7 +43,7 @@
     var line = p.G ? L[0] + ' GP, ' + L[1] + ' W, ' + (L[2] || 0).toFixed(2) + ' GAA, ' + U.rate(L[3]) + ' SV%, ' + L[4] + ' SO'
       : L[0] + ' GP, ' + L[2] + ' G, ' + L[3] + ' A, ' + L[5] + ' SOG, ' + L[7] + ' Hit, ' + L[8] + ' Blk, ' + L[4] + ' PIM' + (L[6] ? ', ' + L[6] + ' STP' : '');
     var vs = !f ? '' : f.kind === 'S' && f.pct !== null ? ' · <b class="' + (f.pct > 0 ? 'good' : 'bad') + '">' + U.sgn(f.pct * 100, 0) + '%</b> vs his projection in our categories' : f.kind === 'G' ? ' · <b class="' + (f.gsax > 0 ? 'good' : 'bad') + '">' + U.sgn(f.gsax, 1) + '</b> goals saved vs his projected SV%' : '';
-    return '<p class="u-mts small"><b>Last 14 days</b> (' + esc(span) + '): ' + line + vs + ' ' + DP.formBadge(p) + ' <a href="#/form">Hot & Cold →</a></p>';
+    return '<p class="u-mts small"><b>Last 14 days</b> (' + esc(span) + '): ' + line + vs + ' ' + DP.formBadge(p) + ' <a href="#/form">Hot & cold →</a></p>';
   };
 
   // goalies' quality starts from the nightly game logs (DP.streaks, tools/research/game_log.py); one who hasn't played in 7+ days is marked
@@ -81,13 +81,13 @@
   }
 
   DP.pages.form = {
-    title: 'Hot & Cold',
+    title: 'Buy or Sell',
     render: function (el, hsh) {
       var E = DP.E, me = DP.state.team, F = DP.league.form, q = hsh.q, k = q.k === 'G' ? 'G' : 'S';
-      var h = '<div class="page-head"><h1>' + ui.icon('form') + 'Hot & Cold</h1><p class="sub">Every player\'s last 14 days of NHL games against his own projection, in our 15 categories. What already happened, not a forecast: so far this season, a hot two weeks said no more about the next week than the season-long projection does.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('form') + '</h1><p class="sub">Every player\'s last 14 days of NHL games against his own projection, in our 15 categories. What already happened, not a forecast: so far this season, a hot two weeks said no more about the next week than the season-long projection does.' + (k === 'S' ? ' <span id="fm-do">' + streakLine(DP.streaks) + '</span>' : '') + '</p></div>';
       if (!F) { el.innerHTML = h + '<div class="callout">No recent games published yet. This fills in every night once games are played.</div>'; return; }
-      h += '<p class="small muted"><b>' + esc(U.date(new Date(F.from + 'T12:00:00Z'))) + ' – ' + esc(U.date(new Date(F.to + 'T12:00:00Z'))) + '</b>, ' + F.n + ' players with games. Is a scoring run luck? <a href="#/luck">Buy Low / Sell High</a>. Who to add: <a href="#/pickup">Pickup Planner</a>.</p>' + (k === 'S' ? '<p class="small muted" id="fm-do">' + streakLine(DP.streaks) + '</p>' : '');
-      h += '<div class="controls"><div class="seg" role="group"><button data-k="S" class="' + (k === 'S' ? 'on' : '') + '">Skaters</button><button data-k="G" class="' + (k === 'G' ? 'on' : '') + '">Goalies</button></div></div>';
+      h += '<p class="small muted"><b>' + esc(U.date(new Date(F.from + 'T12:00:00Z'))) + ' – ' + esc(U.date(new Date(F.to + 'T12:00:00Z'))) + '</b>, ' + F.n + ' players with games. Is a scoring run luck? <a href="#/luck">Buy low, sell high</a> says.</p>';
+      h += '<div class="controls">' + ui.choice('fm-k', 'Show', [['S', 'Skaters'], ['G', 'Goalies']], k) + '</div>';
       var rows = E.P.map(function (p) { var f = DP.formOf(p); return f && f.kind === k ? { p: p, f: f } : null; }).filter(Boolean);
       var line = function (r) {
         var f = r.f, p = r.p;
@@ -112,7 +112,7 @@
       // everybody, closed: the lists above answer the question (drawn when it is opened, or by a link to a view of the table)
       h += '</div><div id="fm-st"></div><details class="u-mt card flush fold" id="fm-all"' + (/(^|~~)fm-t~/.test(q.tv || '') ? ' open' : '') + '><summary><h2>Everyone <span class="small muted">' + rows.length + ' ' + (k === 'G' ? 'goalies' : 'skaters') + ', to search, filter and sort</span></h2></summary><div class="hint">Per-game numbers over the last 14 days next to his projection (the preseason projection once the season has started).</div><div id="fm-t" class="u-pad u-padb"></div></details>';
       el.innerHTML = h;
-      U.qsa('[data-k]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('form', null, { k: b.dataset.k === 'G' ? 'G' : undefined }); }); });
+      U.qs('#fm-k', el).addEventListener('change', function (e) { DP.go('form', null, { k: e.target.value === 'G' ? 'G' : undefined }); });
       var ST = null, tbl, run = function (r) { var v = ST && ST.sk[r.p.id]; return !v ? null : v[1] >= 2 ? v[1] : v[6] >= 2 ? -v[6] : 0; };   // games in a row with a point (+) or without one (-)
       if (DP.loadStreaks) DP.loadStreaks(function (S) {
         if (!S || !document.body.contains(el)) return; ST = S;
