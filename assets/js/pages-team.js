@@ -179,12 +179,16 @@
         '<p class="sub">' + (divs[t] ? esc(divs[t]) + ' division · ' : '') + ros.length + ' players (' + s.nMnr + ' MNR) · dynasty power #' + s.prank + ' <span class="faint">(' + DP.powerOf() + ')</span></p></div></div>' +
         '<div class="hero-rec">' + (arec ? '<div class="big num">' + arec.W + '-' + arec.L + '-' + arec.T + '</div><div class="small">' + U.ord(aRank) + ' of ' + E.teams.length + ' · ' + act.done + ' week' + (act.done === 1 ? '' : 's') + ' played</div>' + (DP.withWeekText(t) ? '<div class="small">' + DP.withWeekText(t) + '</div>' : '') : '<div class="small muted">Season not started</div>') + '</div>' +
         '<label class="hero-sel small muted">Team ' + ui.teamSelect('tsel', t) + '</label></div>';
-      // your own team only (needs.js). On a phone the four views come before it: they were more than a screen down, and a tap on one goes to what it shows
+      // your own team only (needs.js): the whole list on the first view, its sum in a line on the others. The four views come before it: they
+      // were more than a screen down on a phone, and on a computer they would jump with the list
       var tabs = TV.html.replace('tvrow', 'tvrow stay'), need = DP.needsCard ? DP.needsCard(t) : '';
+      if (need) need = '<div data-tv="' + VW[0][0] + '">' + need + '</div><p class="small need1" data-tv="' + VW.slice(1).map(function (v) { return v[0]; }).join(' ') + '">' + DP.needsLine(t) + '</p>';
       if (t === DP.state.team && DP.noticeHtml) h = DP.noticeHtml() + h;   // the commissioner's line, on your own team
-      h += C.phone() ? tabs + need : need + tabs;
+      h += tabs + need;
       var HL = off ? null : DP.hubLineup(t), PS = DP.poStatus ? DP.poStatus(t) : null;   // the playoffs are on or over: the result, not odds
-      h += '<div id="hub-now" data-tvph="1"><div class="stats stats6">' +
+      // your own: the numbers alone, the Dashboard has them with their explanations (and "More on these numbers" here)
+      var own = t === DP.state.team;
+      h += '<div id="hub-now" data-tvph="1"><div class="stats stats6' + (own ? ' slim' : '') + '">' +
         (DP.early(0) ? DP.earlyTile(t) : DP.statTile(PS ? 'Final standing' : 'Projected finish', U.ord(PS ? aRank : s.exp.rank), U.wlt(PS && arec ? arec : s.exp) + ' category record', '', DP.tileTo('finish', t)) +
         (PS && !PS.out && !PS.champ ? DP.statTile('Playoffs', PS.short, { h: U.ord(PS.seed) + ' seed · <span id="t-champ">title odds …</span>' }, '', DP.tileTo('odds', t))
           : PS ? DP.statTile('Playoffs', PS.short, PS.made ? U.ord(PS.seed) + ' seed' + (PS.by ? ' · lost to ' + U.teamName(PS.by) : '') : U.rule('po') + ' made it', '', DP.tileTo('odds', t))
@@ -195,11 +199,12 @@
           : DP.statTile('Week ' + DP.planWeek() + ' lineup', U.fmt(HL.war, 1) + ' <span class="unit">WAR</span>', (DP.planWeek() < DP.lockWeekNo() ? 'under way · ' : '') + 'its starters\' season WAR · average age ' + U.fmt(HL.age, 1), '', U.hash('team', t, { view: 'week', wk: DP.planWeek() - 1 === wk0 ? undefined : DP.planWeek(), at: 'tj-slots' }))) +
         DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons', '', DP.tileTo('value', t)) +
         DP.statTile('Prospect pool', s.prosGrade, '#' + s.prosRank + ' of ' + E.teams.length + ' · ' + s.nMnr + ' MNR', '', DP.tileTo('pool', t)) + '</div>';
-      h += '<details class="small muted" style="margin:-4px 0 10px"><summary>What WAR and dynasty value mean</summary><b>WAR</b> = projected ' + DP.sy(0) + ' category wins above replacement level (the players just outside the league\'s 14 starting lineups, about what the waiver wire offers): a 3.0 WAR player adds about three category wins over the season compared with one of them. <b>Dynasty value</b> = WAR in every season from now to ' + DP.sy(6) + ', less what his contract costs, with later seasons counting less (Rules &amp; Methods, section 4). A team\'s dynasty value adds up its players\'. The lineup\'s WAR counts only the starters of that one week. Power Rankings, This year or later, takes the best ' + U.rule('lineup') + ' of the whole roster over a full season, so its number is higher.</details>' +
-        '<details class="small muted" id="t-why" hidden style="margin:-4px 0 12px"><summary>Why the title odds are where they are</summary><span></span></details></div>';
+      h += '<details class="small muted"' + (own ? ' id="hub-more"' : '') + ' style="margin:-4px 0 10px"><summary>' + (own ? 'More on these numbers' : 'What WAR and dynasty value mean') + '</summary>' + (own ? '<p id="t-why" hidden><b>Why the title odds are where they are:</b> <span></span></p>' : '') + '<b>WAR</b> = projected ' + DP.sy(0) + ' category wins above replacement level (the players just outside the league\'s 14 starting lineups, about what the waiver wire offers): a 3.0 WAR player adds about three category wins over the season compared with one of them. <b>Dynasty value</b> = WAR in every season from now to ' + DP.sy(6) + ', less what his contract costs, with later seasons counting less (<a href="#/rules?view=methods&amp;at=m-4">how it is worked out</a>). A team\'s dynasty value adds up its players\'. The lineup\'s WAR counts only the starters of that one week. Power Rankings, This year or later, takes the best ' + U.rule('lineup') + ' of the whole roster over a full season, so its number is higher.</details>' +
+        (own ? '' : '<details class="small muted" id="t-why" hidden style="margin:-4px 0 12px"><summary>Why the title odds are where they are</summary><span></span></details>') + '</div>';
       h += '<div id="hub-v"></div>';
       el.innerHTML = h;
       U.qs('#tsel', el).addEventListener('change', function (e) { DP.go('team', e.target.value); });
+      var more = U.qs('#hub-more', el); if (more) more.addEventListener('toggle', function () { U.qs('#hub-now .stats', el).classList.toggle('slim', !more.open); });
 
       var grids = {};
       var add = function (v, k) {   // one card in its place among the ones that are there

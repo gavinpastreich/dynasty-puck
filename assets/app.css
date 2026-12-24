@@ -747,8 +747,9 @@ span.av.noimg { display: inline-grid; place-items: center; font-size: .58rem; fo
   .stats:not(.stats6, .card .stats):has(> .stat:nth-child(5):last-child) > .stat { grid-column: span 2; }
   .stats:not(.stats6, .card .stats):has(> .stat:nth-child(5):last-child) > .stat:nth-child(n+4) { grid-column: span 3; }
 }
+.stats.slim .stat { padding: 8px 12px; } .stats.slim .stat .d { display: none; } .stats.slim .stat .v { font-size: 1.125rem; }
 @media (max-width: 1180px) { .stats.stats6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .stats.stats6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .stats.stats6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stats.stats6.slim { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .stats.slim .stat { padding: 7px 8px; } .stats.slim .stat .v { font-size: 1rem; } .stats.slim .stat .v2 { font-size: var(--fs-sm); } .stats.slim .stat.go > .l::after { content: none; } }
 .stat .v .unit { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 /* week-by-week result chips */
 .wkchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -2415,6 +2416,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .notice > .gi { flex: none; margin-top: 2px; } .notice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .notice > .btn { flex: none; margin: -4px 0; }
 /* what needs me today (home page and your own Team Hub): the dashboard's to-do rows, in a card */
 .needs { margin-bottom: var(--gap); }
+.need1 { margin: 0 0 var(--gap); }
 .needs .yw-todo li a { background: var(--card2); min-height: 40px; align-items: center; }
 .needs .yw-todo li a > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .needs .needs-n li a { background: none; color: var(--ink2); font-size: var(--fs-sm); }

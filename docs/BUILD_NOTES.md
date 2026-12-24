@@ -2862,7 +2862,9 @@ one's own page and as somebody else's, no difference.
 - **A card is only in the document once its view has been opened.** A link to one goes through `ui.bring(id)` (at=, "What needs me today"): it
   asks the page (`main._bring(id)`), which builds the view, and opens its tab. A card its reader has put away is there for that visit and says
   so. A check that reads all four views opens the tabs first (agree_check.js).
-- The category profile is in two views and is built for each, with an id of its own in Season (`tj-cats-season`).
+- The category profile was in two views, Season and Strategy; since December 24 it is on Strategy alone (`tj-cats`; a link to `tj-cats-season` still opens it).
+- Your own team (December 24): "What needs me today" is whole on the first view and one line (`DP.needsLine`) on the others; the six tiles are the numbers alone
+  (`.stats.slim`), "More on these numbers" brings back what stands under them. Another team's page has the full tiles.
 - On paper only the open view prints, as before.
 - **Season is made ready ahead of the tap** (`ahead` in pages-team.js): 1.2 s after the page is up, one card or one fill per
   `requestIdleCallback`, out of sight. A tap in the middle does the rest at once (`steps`). Not when the browser says to save data
