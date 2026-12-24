@@ -523,9 +523,11 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.25 | The Trade Finder suggests the kind of deal this league makes | 25 of its 28 trades had a draft pick in them, one suggestion in ten did. And it pays about twice the model's price for a pick | Done, staging: "Trade away" and "Acquire" leave out returns the league's own trades call uneven, or say so; Draft Picks says what those trades paid |
 | 31.26 | Past trades: what each team got and gave in picks and cap space, and with whom it deals; the Trade Finder says how often you've dealt with a team | In a league of 14 it matters who answers | Done, staging |
 | 31.27 | A player's value for the coming seasons no longer jumps because he missed one game | One night out of the lineup moved a few prospects by a quarter or more, and back the night after | Done, staging, as model change 7: 3% closer on nine past seasons and better in each; nights with a jump of more than a quarter went from 24 to 7 |
-| 31.28 | The whole site judged by a dynasty veteran who has never seen it, as a contender and as a team at the bottom: too much, too little, numbers that don't add up | The owner's own question, answered by somebody who didn't build it | Report in, being worked through: one price for a player on every trade page, one best lineup for the week, strong and weak categories by the same measure everywhere are done |
+| 31.28 | The whole site judged by a dynasty veteran who has never seen it, as a contender and as a team at the bottom: too much, too little, numbers that don't add up | The owner's own question, answered by somebody who didn't build it | Done, staging: one price for a player on every trade page, one best lineup for the week, strong and weak categories by one measure, a warning when players back from injury put you over the cap, and eleven pages shorter |
 | 31.29 | A computer taps around at random on every page for half an hour, longer than the check on GitHub does | Finds what nobody would think of trying | Done: 9,279 random steps on 732 page visits, no crash and no error, two things a little too wide on a phone or a narrowed window (fixed) |
 | 31.30 | The same random tapping in the auction room while an auction runs: managers on phones, the commissioner, a view-only screen, each signed in | The room was tried along planned paths and by computer bidders, never by somebody who presses anything at any time | Under way |
+| 31.31 | Last night's changes to the auction's engine and server read by somebody who didn't write them, with the money rules tried by a second random driver | "Work with no fault"; a bid sends only what a phone doesn't have yet, and a wrong leftover would show a wrong number | Under way |
+| 31.32 | The seven model changes tested again by somebody else, with their own code | The owner asked for "confirmation on the models", and all the tests came from whoever made the changes | Under way |
 
 ## Ready for New Year's?
 
@@ -585,6 +587,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 10:11** (4:11 AM Central) *The veteran's list is worked off.* Shorter: Weekly Matchup shows one chance to win, Rules & Methods is nine groups instead of 68 chapters, the texts for the chat are a line a
+  team, a team that is out of it sees its two best picks where its playoff odds stood. New: "What needs me today" says when players back from injury will put you over the cap. Wrong, and fixed on the
+  live site too: Free Agents told teams out of the race to sign "players with a future", but whoever is signed during the season is a free agent again in the summer (all 109 pickups so far). All seven
+  model changes measured together: 40 of 622 owned players move by more than 2 points. In progress: a second person tests the models with their own code, a second person reads the auction's engine and
+  server, and a computer taps around in a running auction. Next: page speed, the before-and-after PDF, Latvia's roster on the 25th.
 - **Dec 24, 09:50** (3:50 AM Central) *A dynasty veteran read the whole site as a contender and as a team at the bottom, and it was mostly numbers that didn't agree.* A player had one value on Trade Values and
   another in the Trade Machine: now it is one, with "Our trades paid" in the column next to it on the same scale. The Weekly Matchup and the Team Hub meant two different best lineups: now one. A category
   called strong here and weak there: now every page goes by the rest of the season. The Trade Finder no longer offers a healthy player for only injured ones. **Model change 7:** one missed game no longer moves a

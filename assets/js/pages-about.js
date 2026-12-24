@@ -409,7 +409,7 @@
           var box = document.createElement('details'), L = g[2].map(function (n) { var d = byNo['m-' + n]; delete byNo['m-' + n]; return d; }).filter(Boolean);
           box.className = 'mgrp'; box.innerHTML = '<summary><b>' + esc(g[0]) + '</b> <span class="small muted">' + esc(g[1]) + '</span></summary>'; L.forEach(function (d) { box.appendChild(d); }); mc.appendChild(box); return (last = box);
         });
-        secs.forEach(function (d) { if (d.id && byNo[d.id]) last.appendChild(d); else if (!d.id) mc.appendChild(d); });
+        secs.forEach(function (d) { if (d.id && byNo[d.id]) last.appendChild(d); else if (!d.id) { var lm = d.firstChild; lm.innerHTML = '<b>' + esc(lm.textContent) + '</b>'; d.className = 'msec mlim'; mc.appendChild(d); } });
         // "section 26" in a text: that chapter's name, and the way to it
         secs.forEach(function (d) { d.innerHTML = d.innerHTML.replace(/(see )?\bsection (\d+)\b/g, function (x, see, n) { var t = U.qs('#m-' + n + ' > summary', mc); return t ? (see || '') + '<a href="#/rules?view=methods&at=m-' + n + '">' + esc(t.textContent) + '</a>' : x; }); });
         var find = U.qs('#m-find', el), n = U.qs('#m-n', el), allBtn = U.qs('#m-all', el);

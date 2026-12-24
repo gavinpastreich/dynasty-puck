@@ -94,8 +94,10 @@
         if (DP.early(0)) { box.innerHTML = DP.earlyHtml(0, me); return; }
         // in the playoffs a pickup counts from the next round on, if the team gets there
         if (S && S.made && !S.champ) { var nx = E.lockWeek(); box.innerHTML = '<div class="callout">' + esc(U.teamName(me)) + ' is still in the playoffs (' + DP.poPct(ch, 1) + ' title odds). ' + (nx === null ? 'No lineup locks are left, so a pickup now is for later seasons.' : 'A pickup now can play from ' + esc(U.wk(E.weeks[nx], 'in')) + ' on' + (E.weeks[nx].po > 1 && !E.poWeeks()[nx - 1] ? ', if you go through' : '') + '.') + '</div>'; return; }
+        // (until December 24 it said that players with a future come first: the list never had them first, and nobody signed in the season stays past it)
+        var D0 = E.RULES.tradeDeadline ? new Date(E.RULES.tradeDeadline) : null, dl = D0 && E.now() < D0 ? D0.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }) : '';
         box.innerHTML = c.tier === 'contender' ? '<div class="callout good">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(ch, 1) + ' title odds: a category win this season is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you, so use your pickups.</div>'
-          : '<div class="callout">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(ch, 1) + ' title odds: a category win this season is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you, so players with a future (<b>Age ≤ 23</b>) come first. <a href="#/windows">Why →</a></div>';
+          : '<div class="callout">' + DP.tierBadge(me) + ' ' + esc(U.teamName(me)) + ' has ' + DP.poPct(ch, 1) + ' title odds: a category win this season is worth ×' + U.fmt(c.k[0], 2) + ' the league average to you. Whoever you sign during the season is a free agent again in the summer' + (dl ? '; hold him from the trade deadline (' + dl + ') on and winning him back costs you ' + Math.round(100 * (E.RULES.htdPct || 0)) + '% less' : '') + '. <a href="#/windows">Why →</a></div>';
       }, 1500);
       U.qs('#fa-team', el).addEventListener('change', function (e) { DP.go('fa', null, { team: e.target.value }); });
       var tr = U.qs('#fa-torise', el); if (tr) tr.addEventListener('click', function (e) { e.preventDefault(); DP.goAt('fa-rise'); });
