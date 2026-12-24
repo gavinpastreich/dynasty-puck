@@ -1437,8 +1437,6 @@ after each day against the final result (70 matchups, 413 mid-week points).
   and data/sim.js with the branch's own engine. On main the nightly scores them again by itself. On the preview, while its engine.js differs from
   main's, run `bash tools/rescore_staging.sh` after every merge of main's nightly data (or in the middle of it: it settles the conflicts in data/ and
   raw/ with main's side), then commit the five files it names. The matchup calls "as made" (`asCalled`) stay the live site's.
-- The published preview simulates the season on the device: `DP.simPreFor` never takes data/sim.js there (`DP.STAGING`). It was simulated with main's engine, and
-  the odds after a trade come from this one: on December 24 a deal that adds 1.1 points of title odds showed as costing 2.1. Check: `settings_check.js code`.
 - The published preview still reads main's data files, scored with main's engine, so Market Movers and the value line on a player's page can end off
   the value beside them. `DP.valuesOff()` (pages-movers.js) says so in one line there, only on the preview and only while it is so. Its words name the
   shutouts: change them when another formula is what differs.
