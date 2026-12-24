@@ -1862,9 +1862,28 @@
   // names it (left: {caps: h}) and puts a 0 where it was. The page works its hashes out itself, from the text it keeps, and
   // compares again before it puts a part back: a message lost, doubled or late can't put an old part under a new number.
   // A page from before says nothing and is sent everything; a server from before leaves nothing out.
+  // Of the players up, 42 at once and one of them changed by a bid, a page that has the list as it was gets only the changed ones
+  // ({to: the new list's hash, ch: them, ids: everybody up in order, when somebody came or went}), and works out the new hash as well.
   // Each part: get it (undefined: the view has none), put a 0 in its place, put it back (false: it doesn't fit)
   function onePart(k) { return { get: function (v) { return v[k]; }, cut: function (v) { v[k] = 0; }, put: function (v, x) { if (v[k] !== 0) return false; v[k] = x; return true; }, holes: function (v) { return v[k] === 0; } }; }
-  var PARTS = { calls: onePart('calls'), done: onePart('done'), caps: {
+  var LISTS = Object.create(null), LISTN = [];   // the last lists of players up that were sent, by hash: { player's lot id: its text }, and in what order
+  function listOf(h, list) {
+    if (LISTS[h]) return; if (LISTN.length > 40) delete LISTS[LISTN.shift()];
+    var o = LISTS[h] = { t: {}, ids: '' }; LISTN.push(h); list.forEach(function (l) { o.t['.' + l.id] = JSON.stringify(l); }); o.ids = list.map(function (l) { return l.id; }).join();
+  }
+  var lots = onePart('lots');
+  lots.holes = function (v) { return !Array.isArray(v.lots); };
+  lots.less = function (list, from, to) {   // what's different from the list with that hash; null: not known any more, or most of it is
+    listOf(to, list); var was = LISTS[from]; if (!was) return null;
+    var ch = list.filter(function (l) { return was.t['.' + l.id] !== JSON.stringify(l); }), ids = list.map(function (l) { return l.id; });
+    return ch.length * 2 > list.length ? null : { to: to, ch: ch, ids: ids.join() === was.ids ? 0 : ids };
+  };
+  lots.more = function (d, had) {   // the whole list again (undefined: it doesn't fit)
+    if (!Array.isArray(d.ch) || (d.ids && !Array.isArray(d.ids))) return undefined;
+    var by = {}, o, whole = true; had.concat(d.ch).forEach(function (l) { by['.' + l.id] = l; });
+    o = (d.ids || had.map(function (l) { return l.id; })).map(function (id) { var l = by['.' + id]; if (!l) whole = false; return l; }); return whole ? o : undefined;
+  };
+  var PARTS = { lots: lots, settings: onePart('settings'), calls: onePart('calls'), done: onePart('done'), caps: {
     get: function (v) { return v.teams.some(function (x) { return x.cap; }) ? v.teams.map(function (x) { return [x.t, x.cap || null]; }) : undefined; },
     cut: function (v) { v.teams.forEach(function (x) { if (x.cap) x.cap = 0; }); },
     put: function (v, c) {
@@ -1886,11 +1905,16 @@
   A.haveTxt = function (has) { return NAMES.map(function (k) { return k + ':' + (has && has[k] ? has[k][0] : ''); }).join(); };
   function join(d, box) {
     var v = d.view, left = d.left, had = box.has || {}, now = {}, odd = false;
-    var ok = Object.keys(left).every(function (k) { return NAMES.indexOf(k) >= 0 && had[k] && had[k][0] === left[k]; }) && NAMES.every(function (k) {
-      if (left[k]) { now[k] = had[k]; odd = odd || had[k][2]; return PARTS[k].put(v, JSON.parse(had[k][1])); }
-      if (PARTS[k].holes(v)) return false;
-      var x = PARTS[k].get(v), txt; if (x !== undefined) { txt = JSON.stringify(x); now[k] = [hashOf(k, txt), txt, ODD.test(txt)]; }
-      return true;
+    // (again: a change that is in already, the same message a second time)
+    var again = function (k) { return !!PARTS[k].more && !!v[k] && typeof v[k].to === 'string' && v[k].to === had[k][0]; };
+    var ok = Object.keys(left).every(function (k) { return NAMES.indexOf(k) >= 0 && had[k] && (had[k][0] === left[k] || again(k)); }) && NAMES.every(function (k) {
+      var x = PARTS[k].get(v), to = '', txt;
+      if (left[k] && again(k)) { now[k] = had[k]; odd = odd || had[k][2]; v[k] = JSON.parse(had[k][1]); return true; }
+      if (left[k] && PARTS[k].more && x && typeof x.to === 'string') { to = x.to; x = v[k] = PARTS[k].more(x, JSON.parse(had[k][1])); if (!x) return false; }
+      else if (left[k]) { now[k] = had[k]; odd = odd || had[k][2]; return PARTS[k].put(v, JSON.parse(had[k][1])); }
+      else if (PARTS[k].holes(v)) return false;
+      if (x !== undefined) { txt = JSON.stringify(x); now[k] = [hashOf(k, txt), txt, ODD.test(txt)]; odd = odd || now[k][2]; }
+      return !to || now[k][0] === to;
     });
     if (ok) { box.has = now; box.odd = odd; }
     return ok;
@@ -1905,7 +1929,8 @@
     var left = {}, now = {};
     Object.keys(have).forEach(function (k) {
       var x = PARTS[k].get(v); now[k] = ''; if (x === undefined) return;
-      var h = now[k] = hashOf(k, JSON.stringify(x)); if (have[k] === h) { left[k] = h; PARTS[k].cut(v); }
+      var h = now[k] = hashOf(k, JSON.stringify(x)), d; if (have[k] === h) { left[k] = h; PARTS[k].cut(v); }
+      else if (PARTS[k].less && (d = PARTS[k].less(x, have[k], h))) { left[k] = have[k]; v[k] = d; }
     });
     return { left: left, have: now };
   };

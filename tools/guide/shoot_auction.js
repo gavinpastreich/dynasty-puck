@@ -8,7 +8,7 @@ const { chromium } = require(process.env.PW_PATH || 'playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path'), os = require('os');
 const REPO = path.resolve(__dirname, '../..'), OUT = path.resolve(process.argv[2] || 'shots'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-aqg-'));
-const PORT = +process.env.PORT || 8961, URL0 = 'http://localhost:' + PORT;
+const PORT = +process.env.PORT || 8961, URL0 = 'http://localhost:' + PORT, PRICES = require('../test/auction_bots').prices();
 let srv = null;
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -43,7 +43,7 @@ let srv = null;
   await cm.fill('#aur-skey', key); await cm.fill('#aur-scp', 'guide-shots-only'); await cm.click('#aur-sf button.btn.primary'); await cm.waitForSelector('.aur-pw');
   const pws = await cm.$$eval('#modal-body tr', (rs) => rs.map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()]));
   await cm.click('text=Done'); await cm.setViewportSize(PHONE);
-  const st = await cm.evaluate(() => ({ teams: DP.AU.v.teams.map((x) => [x.t, x.name, x.money]), calls: DP.AU.v.calls.map((c) => ({ id: c.id, t: c.t, n: c.n, kind: c.kind })), pool: Object.values(DP.AU.pool).filter((p) => p.v >= 100).sort((a, b) => b.v - a.v).map((p) => ({ id: p.id, n: p.n, v: p.v, htd: p.htd })) }));
+  const st = await cm.evaluate((V) => ({ teams: DP.AU.v.teams.map((x) => [x.t, x.name, x.money]), calls: DP.AU.v.calls.map((c) => ({ id: c.id, t: c.t, n: c.n, kind: c.kind })), pool: Object.values(DP.AU.pool).filter((p) => V[p.id] >= 100).sort((a, b) => V[b.id] - V[a.id]).map((p) => ({ id: p.id, n: p.n, v: V[p.id], htd: p.htd })) }), PRICES);
   const nameOf = (t) => st.teams.find((x) => x[0] === t)[1], callsOf = (t) => st.calls.filter((c) => c.t === t).length;
   // the team on the phone: one with a hometown player worth bidding on and calls to make; the rival: the most cap space left
   const htds = st.pool.filter((p) => p.htd && p.v <= 900 && callsOf(p.htd) >= 2), H = htds[0] || st.pool.find((p) => p.htd), T1 = H.htd;
@@ -73,7 +73,7 @@ let srv = null;
   const most = await a.evaluate((t) => DP.AU.v.teams.find((x) => x.t === t).maxNow, T1);
   await lot(a, Q.n).locator('[data-bidm]').click(); await a.fill('#aur-bma', String((most + 500) / 100)); await a.waitForTimeout(300); await tryShot(a, '#modal-body', 'refused', 312);
   await a.evaluate(() => DP.ui.closeModal()); await a.waitForTimeout(400);
-  // a max at HQ's estimate, then a rival's bid it answers
+  // a max, then a rival's bid it answers
   await act(a, { type: 'max', pid: H.id, amt: Math.max(400, Math.round(H.v / 10) * 10) }); await until(a, (id) => DP.AU.v.my.maxes[id], H.id); await act(b, { type: 'bid', lot: await b.evaluate((id) => DP.AU.v.lots.find((l) => l.pid === id).id, H.id), amt: 200 }); await a.waitForTimeout(500);
   // outbid: the two buttons the guide talks about, the first one orange
   const lq = await b.evaluate((id) => DP.AU.v.lots.find((l) => l.pid === id).id, Q.id); await act(a, { type: 'bid', lot: lq, amt: 160 }); await act(b, { type: 'bid', lot: lq, amt: 170 }); await a.waitForTimeout(500); await a.evaluate(() => document.activeElement.blur()); await a.mouse.move(1, 1);
@@ -93,5 +93,13 @@ let srv = null;
   await go(a, 'auction-room', '#aur-bar .aur-bar');
   srv.kill(); srv = null; await until(a, () => DP.AU.live === 'reconnecting' || DP.AU.live === 'down').catch(() => {}); await a.waitForTimeout(300);
   console.log('offline:', await a.evaluate(() => DP.AU.live)); await tryShot(a, '#aur-bar .aur-bar', 'offline', 60, 0, 6);
+  // on a laptop: a full room of its own (auction_busy.js, made-up bids), a player's window, and the board
+  const B = await require('../test/auction_busy')({ port: PORT + 1 });
+  try {
+    const d = await B.page(browser, B.teams[0], { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 2 }), save = async (pg, name, o) => { await pg.evaluate(() => document.querySelectorAll('#toast, .toast, .toasts').forEach((e) => { e.style.visibility = 'hidden'; })); await pg.screenshot(Object.assign({ path: path.join(OUT, name + '.png') }, o || {})); console.log('shot', name); };
+    await d.waitForSelector('.adr-lot'); await d.waitForTimeout(5000); await save(d, 'desk');
+    await d.click('.adr-lot:not(.lead) .adr-l1'); await d.waitForSelector('.aur-bidm'); await d.waitForTimeout(400); { const b = await d.locator('#modal-bg > *').last().boundingBox(); await save(d, 'deskbid', { clip: { x: b.x, y: b.y, width: b.width, height: Math.min(b.height, 430) } }); }
+    const t = await B.page(browser, B.teams[1], { viewport: { width: 1920, height: 1080 } }, '#/auction-board?alone=1'); await t.waitForSelector('.bd-lot'); await t.waitForTimeout(5000); await save(t, 'board');
+  } finally { B.stop(); }
   await browser.close();
 })().catch((e) => { console.log('stopped: ' + (e.stack || e.message)); process.exitCode = 1; }).finally(() => { if (srv) srv.kill(); process.exit(); });

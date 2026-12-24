@@ -9,6 +9,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const REPO = path.resolve(__dirname, '../..'), arg = (k) => (process.argv.find((a) => a.startsWith('--' + k + '=')) || '').split('=').slice(1).join('=');
 const OUT = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || 'shots'), PORT = +process.env.PORT || 8963, SUB = '/dynasty-puck/staging/', LINK = '#/auction-setup?practice=1';
 const URL0 = arg('url') || 'http://localhost:' + PORT + SUB, TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/json' };
+const PRICES = require('../test/auction_bots').prices();
 const need = (c, m) => { if (!c) throw new Error(m); };
 
 async function walk(browser, wide) {
@@ -20,7 +21,7 @@ async function walk(browser, wide) {
   // a button or a link by the name on it, as somebody reading would look for it
   const tap = async (name, where) => { const re = name instanceof RegExp ? name : new RegExp('^\\W*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\W*$'); await (where || pg).locator('button:visible, a:visible, [role=button]:visible').filter({ hasText: re }).last().click(); await wait(500); };
   const bar = async (name) => { await pg.locator('a[href^="#/auction-room?s="]:visible').filter({ hasText: new RegExp('^\\W*' + name + '\\W*\\d*\\W*$') }).last().click(); await wait(600); };   // (the phone's row at the bottom; its names carry a number)
-  const page = async (name) => { if (wide) await pg.locator('nav a:visible, aside a:visible').filter({ hasText: new RegExp('^\\W*' + name + '\\W*$') }).first().click(); else { const L = await pg.locator('button:visible, a:visible').filter({ hasText: /^\W*More\W*$/ }).all(), y = await Promise.all(L.map(async (e) => (await e.boundingBox() || { y: -1 }).y)); await L[y.indexOf(Math.max(...y))].click(); await wait(700); await pg.locator('nav a:visible').filter({ hasText: new RegExp('^\\W*' + name + '\\W*$') }).first().click(); } await wait(900); };   // (phone: More, then its name; laptop: the menu on the left)
+  const page = async (name) => { if (wide) await pg.locator(await wait(500).then(() => st(() => document.body.classList.contains('inroom'))) ? '.adr-top a:visible' : 'nav a:visible, aside a:visible').filter({ hasText: new RegExp('^\\W*' + name + '\\W*$') }).first().click(); else { const L = await pg.locator('button:visible, a:visible').filter({ hasText: /^\W*More\W*$/ }).all(), y = await Promise.all(L.map(async (e) => (await e.boundingBox() || { y: -1 }).y)); await L[y.indexOf(Math.max(...y))].click(); await wait(700); await pg.locator('nav a:visible').filter({ hasText: new RegExp('^\\W*' + name + '\\W*$') }).first().click(); } await wait(900); };   // (phone: More, then its name; laptop: the menu on the left, in the room the bar above the players)
   const st = (fn, a) => pg.evaluate(fn, a), until = (fn, a, ms) => pg.waitForFunction(fn, a, { timeout: ms || 15000 });
   const shot = async (sel, name, h, y0, pad) => {
     if (wide) return;
@@ -47,13 +48,13 @@ async function walk(browser, wide) {
       // question 21: the players it is about, and the one the text takes as its example
       rfa21: ((L) => { const x = L.find((c) => /Edvinsson/.test(c.n)) || L[0]; return { n: x.n, salary: x.sal / 100, opts: x.opts, names: L.map((c) => c.n) }; })(DP.AU.hqSetup().calls.filter((c) => c.kind === 'rfa')) }))));
     // ---- 2  one of your own free agents, with a max
-    const me = await st(() => DP.AU.me().t), P = await st((t) => { const L = Object.values(DP.AU.pool).filter((p) => p.htd === t).sort((a, b) => b.v - a.v), g = L.filter((p) => p.v >= 150 && p.v <= 280)[0] || L[0]; return { id: g.id, n: g.n, v: g.v }; }, me);
+    const me = await st(() => DP.AU.me().t), P = await st(([t, V]) => { const L = Object.values(DP.AU.pool).filter((p) => p.htd === t).sort((a, b) => V[b.id] - V[a.id]), g = L.filter((p) => V[p.id] >= 150 && V[p.id] <= 280)[0] || L[0]; return { id: g.id, n: g.n, v: V[g.id] }; }, [me, PRICES]);   // (the room itself knows no estimates)
     const max = (Math.ceil(P.v / 50) * 0.5 + 1).toFixed(1);
     if (!wide) await bar('Nominate');
     await tap('Yours', pg.locator('#aur-nomb')); need(await pg.locator('#aur-nom button:visible', { hasText: /^\s*Nominate\s*$/ }).count() > 0, 'Yours lists players');
     need(!(await pg.locator('#aur-nom').innerText()).split('\n').some((l) => /^\W*\S.* would pay 10% less/.test(l)), 'Yours: nobody with another team\'s discount');
     const row = pg.locator('#aur-nom').locator('li, div').filter({ hasText: P.n }).filter({ has: pg.locator('button') }).last();
-    need(/Hometown discount: you'd pay 10% less/.test(await row.innerText()), 'the green line by your own player: ' + (await row.innerText()));
+    need((wide ? /\byou\b/ : /Hometown discount: you'd pay 10% less/).test(await row.innerText()), 'the green line by your own player: ' + (await row.innerText()));
     await tap('Nominate', row); await box().getByLabel('Your max').fill(max); await wait(300);
     const say = await box().innerText(); need(/you pay \$/.test(say) && /cap space left after it/.test(say) && /\d yrs? through/.test(say), 'the box says years, price and cap left: ' + say);
     const top = await st(() => { const e = [...document.querySelectorAll('main *')].filter((x) => x.offsetHeight && /^Can bid up to \$[\d.]+M$/.test(x.innerText.trim())).pop(); return +/\$([\d.]+)M/.exec(e.innerText)[1]; }), can = +/You can bid up to \$([\d.]+)M/.exec(say)[1]; need(can > top, 'he can be bid higher than the line at the top: $' + can + 'M, there $' + top + 'M');
@@ -62,14 +63,13 @@ async function walk(browser, wide) {
     // ---- 3  the max answers by itself
     if (!wide) await bar('Players');
     await until((id) => { const l = DP.AU.v.lots.find((x) => x.pid === id); return l && l.n >= 3; }, P.id, 90000);
-    const card = pg.locator('.aur-lot:visible').filter({ hasText: P.n }).first(); need(/You lead/.test(await card.innerText()) && /Your max: \$/.test(await card.innerText()), 'you lead, and the card shows your max'); step('outbid and answered: ' + (await card.innerText()).replace(/\s+/g, ' ').slice(0, 120));
+    const LOT = wide ? '.adr-lot:visible' : '.aur-lot:visible', card = pg.locator(LOT).filter({ hasText: P.n }).first(); need(/You lead/.test(await card.innerText()) && (wide ? /Max \$/ : /Your max: \$/).test(await card.innerText()), 'you lead, and the card shows your max'); step('outbid and answered: ' + (await card.innerText()).replace(/\s+/g, ' ').slice(0, 120));
     // ---- 4  more than the cap allows
-    const others = pg.locator('.aur-lot:visible').filter({ hasNotText: P.n }), plain = others.filter({ hasNotText: 'you\'d pay' }), other = (await plain.count() ? plain : others).first();   // (one without a discount of your own: the shorter answer)
-    if (wide) { await other.locator('input[placeholder="bid $M"]').fill('60'); await wait(400); need(/The most you can bid on him is \$/.test(await other.innerText()), 'the refusal under the box'); const w0 = await other.innerText(); await tap(/^\s*Bid\s*$/, other); await wait(700); need(!(await st(() => DP.AU.v.lots.some((l) => l.bid >= 6000 || l.my >= 6000))), 'Bid refuses the $60M'); await other.locator('input[placeholder="bid $M"]').fill(''); }
-    else {
-      await tap('Max or other bid', other); await box().locator('input').first().fill('60'); await wait(400);
+    const others = pg.locator(LOT).filter({ hasNotText: P.n }), plain = others.filter({ hasNotText: 'you\'d pay' }), other = (await plain.count() ? plain : others).first();   // (one without a discount of your own: the shorter answer)
+    {
+      if (wide) await other.click({ position: { x: 60, y: 45 } }); else await tap('Max or other bid', other); await wait(300); await box().locator('input').first().fill('60'); await wait(400);
       need(/The most you can bid on him is \$/.test(await box().innerText()) && await box().locator('button', { hasText: 'Bid $60.0M now' }).isDisabled(), 'the room says no: ' + await box().innerText());
-      await shot(pg.locator('#modal-bg > *').last(), 'refused', await st(() => { const m = document.querySelector('#modal-bg').lastElementChild, w = [...m.querySelectorAll('*')].filter((e) => /The most you can bid on him/.test(e.textContent)).pop(); return w.getBoundingClientRect().bottom - m.getBoundingClientRect().top + 10; })); await clearSticky();   // (down to the end of the reason)
+      if (!wide) await shot(pg.locator('#modal-bg > *').last(), 'refused', await st(() => { const m = document.querySelector('#modal-bg').lastElementChild, w = [...m.querySelectorAll('*')].filter((e) => /The most you can bid on him/.test(e.textContent)).pop(); return w.getBoundingClientRect().bottom - m.getBoundingClientRect().top + 10; })); await clearSticky();   // (down to the end of the reason)
       await pg.locator('#modal-close').click(); await wait(400); need(!await st(() => document.querySelector('#modal-bg').classList.contains('open')), 'the ✕ closes it');
     }
     step('a $60M bid refused');
@@ -94,9 +94,9 @@ async function walk(browser, wide) {
     await shot(mine, 'undo', 0, 0, 8); await clearSticky();
     await tap('Undo last bid', mine); await tap('Undo it', box()); await until((a) => DP.AU.v.lots.find((l) => l.pid === a[0]).bid < a[1], [P.id, was]); step('a bid taken back');
     // (it stays on record: the number of bids on his card)
-    await page('Room'); await until(() => /auction-room/.test(location.hash)); const c2 = pg.locator('.aur-lot:visible').filter({ hasText: P.n }).first(); await tap(/^\s*\d+ bids?\s*$/, c2); await wait(400); need(/\(undone\)/.test(await box().innerText()), 'the history on his card has the undone bid: ' + (await box().innerText()).slice(0, 400)); step('his bids: ' + (await box().innerText()).replace(/\s+/g, ' ').slice(0, 160)); await pg.keyboard.press('Escape'); await wait(300); await page('Commissioner'); await until(() => /auction-admin/.test(location.hash));
+    await page('Room'); await until(() => /auction-room/.test(location.hash)); const c2 = pg.locator(LOT).filter({ hasText: P.n }).first(); if (wide) await c2.click({ position: { x: 60, y: 45 } }); else await tap(/^\s*\d+ bids?\s*$/, c2); await wait(400); need(/\(undone\)/.test(await box().innerText()), 'the history on his card has the undone bid: ' + (await box().innerText()).slice(0, 400)); step('his bids: ' + (await box().innerText()).replace(/\s+/g, ' ').slice(0, 160)); await pg.keyboard.press('Escape'); await wait(300); await page('Commissioner'); await until(() => /auction-admin/.test(location.hash));
     // ---- 8  a sale by hand, then corrected
-    await part('Enter a sale'); const S = await st((t) => { const v = DP.AU.v, up = v.lots.map((l) => l.pid), p = Object.values(DP.AU.pool).filter((x) => x.htd && x.htd !== t && up.indexOf(x.id) < 0 && x.v >= 200).sort((a, b) => a.v - b.v)[0], T = v.teams.filter((x) => x.t !== t && x.t !== p.htd); return { n: p.n, h: p.htd, htd: v.teams.find((x) => x.t === p.htd).name, t: T[0].t, to: T[0].name }; }, me), f = pg.locator('#aur-assign');
+    await part('Enter a sale'); const S = await st(([t, V]) => { const v = DP.AU.v, up = v.lots.map((l) => l.pid), p = Object.values(DP.AU.pool).filter((x) => x.htd && x.htd !== t && up.indexOf(x.id) < 0 && V[x.id] >= 200).sort((a, b) => V[a.id] - V[b.id])[0], T = v.teams.filter((x) => x.t !== t && x.t !== p.htd); return { n: p.n, h: p.htd, htd: v.teams.find((x) => x.t === p.htd).name, t: T[0].t, to: T[0].name }; }, [me, PRICES]), f = pg.locator('#aur-assign');
     await pg.getByPlaceholder('Find a player in the pool').fill(S.n.split(' ').pop()); await wait(600); const opt = await f.locator('select[name=pid] option').evaluateAll((L, n) => L.filter((o) => o.text.indexOf(n) === 0).map((o) => o.value)[0], S.n); await f.locator('select[name=pid]').selectOption(opt);
     await f.locator('select[name=team]').selectOption(S.t); await f.getByLabel('Price or opening bid').fill('4.0');
     await tap('Enter the sale'); await until(() => DP.AU.v.done.length > 0); step(S.n + ' sold to ' + S.to + ' by hand');

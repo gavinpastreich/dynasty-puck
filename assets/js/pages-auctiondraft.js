@@ -23,14 +23,26 @@
   function layoutKey(q) { var k = q && AU.LAYOUTS[q.layout] ? q.layout : AU.LAYOUTS[desk.layout] ? desk.layout : 'draft'; return k; }
 
   // ------------------------------------------------------------------ my own line, and what has to be known now
-  // the strip never moves; the notes under it are held to a part of the height and scroll, so the players stay in view
+  // the strip never moves. What there is to know stands under it on one line: a single short notice as it is, more of them as "2 notices: the
+  // first one", which opens (and stays as it was left on this device). Somebody's turn to nominate and a pause (.aur-pz) always stand there
   BLOCKS.strip = function (box) { return function () { var P = h.barParts(); h.paint(box, P.me || '<div class="adr-who">' + (AU.me().c ? '<b>Commissioner</b>, without a team. To bid as well, <a href="#/auction-setup">sign in as your team</a> and unlock the tools there.' : P.low) + '</div>'); }; };
   BLOCKS.notes = function (box) {
-    box.innerHTML = '<div class="adr-strip"></div><div class="adr-notes"><div id="aur-turn"></div><div class="adr-n1"></div><div class="adr-n2"></div><div id="aur-since"></div><div id="aur-alhint"></div><div id="aur-try"></div></div>';
+    box.innerHTML = '<div class="adr-strip"></div><div id="aur-turn"></div><button type="button" class="adr-nl" aria-controls="adr-nts" hidden></button><div class="adr-notes" id="adr-nts"><div class="adr-n1"></div><div class="adr-n2"></div><div id="aur-since"></div><div id="aur-alhint"></div><div id="aur-try"></div></div>';
     var q = function (s) { return U.qs(s, box); }, strip = BLOCKS.strip(q('.adr-strip')), turn = BLOCKS.turn(q('#aur-turn')), since = BLOCKS.since(q('#aur-since')), al = BLOCKS.alerts(q('#aur-alhint'));
+    var line = q('.adr-nl'), all = q('.adr-notes'), RANK = { bad: 4, 'aur-ann': 3, warn: 2, 'aur-try': 1 };   // (what the commissioner says before what can wait)
+    var said = function (e) { var x = e.cloneNode(true); U.qsa('button, input, select, .sr-only, li:not(:first-child)', x).forEach(function (b) { b.remove(); }); return x.textContent.replace(/\s+/g, ' ').trim(); };
+    var rank = function (e) { return Object.keys(RANK).reduce(function (n, k) { return Math.max(n, e.classList.contains(k) ? RANK[k] : 0); }, 0); };
+    function sum() {
+      var L = U.qsa('.adr-notes > div > *', box).filter(function (e) { return e.textContent.trim() && !e.hidden && !e.classList.contains('aur-pz'); }).map(function (e) { return { x: said(e), k: rank(e) }; }).sort(function (a, b) { return b.k - a.k; });
+      var own = !L.length || (L.length === 1 && L[0].x.length < 105), open = own || !!desk.notes;   // (one short one needs no line for it)
+      all.classList.toggle('one', own); all.classList.toggle('shut', !open); all.hidden = !U.qs('.aur-pz', all) && (!L.length || !open); line.hidden = own; if (own) return;
+      line.className = 'adr-nl' + (L[0].k ? L[0].k > 3 ? ' bad' : ' warn' : ''); line.setAttribute('aria-expanded', String(open));
+      h.paint(line, '<b>' + h.plural(L.length, 'notice') + '</b><span>' + (open ? '' : esc(L.map(function (x) { return x.x; }).join(' · '))) + '</span><i aria-hidden="true">' + (open ? 'Close ▴' : 'Open ▾') + '</i>');
+    }
+    line.addEventListener('click', function () { keep('notes', desk.notes ? 0 : 1); sum(); });
     return function (c) {
       var P = h.barParts(); strip(c); turn(c); h.paint(q('.adr-n1'), P.top); h.paint(q('.adr-n2'), P.me ? P.low : ''); since(c); al(c);
-      if (AU.tryHtml) h.paint(q('#aur-try'), AU.tryHtml(c.v));
+      if (AU.tryHtml) h.paint(q('#aur-try'), AU.tryHtml(c.v)); sum();
     };
   };
 
@@ -166,20 +178,23 @@
   var seen = {};
   var NEWS = {
     chat: function (c) { return h.chatNew(c.v, ''); },
-    activity: function (c) { var s = seen.activity, n = 0; if (s == null) { seen.activity = AU.seq; return ''; } for (var i = AU.log.length - 1; i >= 0 && AU.log[i].s > s; i--) if (AU.log[i].k !== 'chat' && AU.log[i].k !== 'note') n++; return n || ''; },
+    activity: function (c) { var s = seen.activity, n = 0; if (s == null) { if (AU.seq && AU.seq >= c.v.seq) seen.activity = AU.seq; return ''; } for (var i = AU.log.length - 1; i >= 0 && AU.log[i].s > s; i--) if (AU.log[i].k !== 'chat' && AU.log[i].k !== 'note') n++; return n || ''; },
     sold: function (c) { var n = c.v.done.filter(function (d) { return !d.ret && !d.void; }).length, s = seen.sold; if (s == null) { seen.sold = n; return ''; } return n > s ? n - s : ''; }
   };
   function sawIt(k, c) { if (k === 'activity') seen.activity = AU.seq; else if (k === 'sold') seen.sold = c.v.done.filter(function (d) { return !d.ret && !d.void; }).length; }
+  // on a laptop's screen the strip starts as its line of tabs, with what is new counted and the latest thing that happened written beside
+  // them: that is a row of players more. Once somebody opened or folded it, it stays that way on this device
+  var LOW = 960;
   // key: left, right, foot or side (the two bars in one, on a narrower window); all: every block side by side, no tabs
   function area(box, key, names, all) {
-    var cur = names.indexOf(desk[key]) >= 0 ? desk[key] : key === 'right' && !AU.me().t && names.indexOf('money') >= 0 ? 'money' : names[0], fold = !!desk[key + 'f'], D = {}, name = AREA[key];
-    box.innerHTML = '<div class="adr-ah"><div class="adr-tabs" role="tablist" aria-label="' + name + '">' + names.map(function (k) { return '<button type="button" role="tab" id="t-' + k + '" data-tab="' + k + '" aria-controls="' + ID[k] + '">' + esc(TAB[k]) + '<b class="adr-n" hidden></b></button>'; }).join('') + '</div><button type="button" class="adr-fold" data-foldb="' + key + '"></button></div>' +
+    var cur = names.indexOf(desk[key]) >= 0 ? desk[key] : key === 'right' && !AU.me().t && names.indexOf('money') >= 0 ? 'money' : names[0], fold = desk[key + 'f'] == null ? key === 'foot' && window.innerHeight < LOW : !!desk[key + 'f'], D = {}, name = AREA[key];
+    box.innerHTML = '<div class="adr-ah"><div class="adr-tabs" role="tablist" aria-label="' + name + '">' + names.map(function (k) { return '<button type="button" role="tab" id="t-' + k + '" data-tab="' + k + '" aria-controls="' + ID[k] + '">' + esc(TAB[k]) + '<b class="adr-n" hidden></b></button>'; }).join('') + '</div>' + (key === 'foot' ? '<div class="adr-last"></div>' : '') + '<button type="button" class="adr-fold" data-foldb="' + key + '"></button></div>' +
       '<div class="adr-ps">' + names.map(function (k) { return '<div class="adr-p adr-p-' + k + '" id="' + ID[k] + '"' + (all ? ' role="region" aria-label="' + esc(TAB[k]) + '"' : ' role="tabpanel" aria-labelledby="t-' + k + '"') + '></div>'; }).join('') + '</div>';
     names.forEach(function (k) { D[k] = BLOCKS[k](U.qs('#' + ID[k], box), key === 'foot' && k === 'sold' ? 40 : undefined); });
-    var fb = U.qs('.adr-fold', box);
+    var fb = U.qs('.adr-fold', box), last = U.qs('.adr-last', box);
     function on(k) { return !fold && (!!all || k === cur); }
     function look() {
-      box.classList.toggle('folded', fold); box.classList.toggle('all', !!all);
+      box.classList.toggle('folded', fold); box.classList.toggle('all', !!all && !fold);
       names.forEach(function (k) { var t = U.qs('#t-' + k, box); t.setAttribute('aria-selected', String(k === cur)); t.tabIndex = k === cur ? 0 : -1; U.qs('#' + ID[k], box).hidden = !on(k); });
       fb.setAttribute('aria-expanded', String(!fold)); fb.setAttribute('aria-label', (fold ? 'Open: ' : 'Fold away: ') + name); fb.title = fold ? 'Open' : 'Fold away';
       fb.innerHTML = key === 'foot' ? '<span aria-hidden="true">' + (fold ? '▴' : '▾') + '</span>' : (fold ? '<span class="adr-v">' + name + '</span>' : '') + '<span aria-hidden="true">' + ((key === 'left') === fold ? '»' : '«') + '</span>';
@@ -188,6 +203,7 @@
       key: key, names: names, on: on,
       show: function (k) { if (names.indexOf(k) < 0) return false; fold = false; cur = k; keep(key, k); keep(key + 'f', 0); look(); AU.redraw(); return true; },
       draw: function (c) {
+        if (last) { var e = AU.log[AU.log.length - 1]; h.paint(last, fold && e ? h.feedRow(e).replace(/^<li[^>]*>|<\/li>$/g, '') : ''); }
         names.forEach(function (k) {
           if (on(k)) { D[k](c); sawIt(k, c); }
           var n = !NEWS[k] || on(k) && k !== 'chat' ? '' : NEWS[k](c), b = U.qs('#t-' + k + ' .adr-n', box), t = n ? n + '<span class="sr-only"> new</span>' : ''; if (b._t !== t) { b._t = t; b.innerHTML = t; b.hidden = !n; }
@@ -215,14 +231,15 @@
     menu.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.open) { menu.open = false; U.qs('summary', menu).focus(); e.stopPropagation(); } });
     return function () {
       h.paint(U.qs('.adr-stt', box), h.barParts().bar);
-      h.paint(U.qs('.adr-tb', box), '<button type="button" class="btn sm" data-board="1">' + ui.icon('screen') + ' Board for a second screen</button>' + (AU.isCm() && AU.conn.mode === 'server' ? '<button type="button" class="btn sm" data-cmo="1" aria-expanded="' + !!U.qs('.adr-cm') + '">' + ui.icon('guard') + ' Commissioner</button>' : ''));
+      h.paint(U.qs('.adr-tb', box), '<button type="button" class="btn sm" data-board="1">' + ui.icon('screen') + ' Board for a second screen</button>' + (AU.isCm() && AU.conn.mode === 'server' ? '<button type="button" class="btn sm" data-cmo="1" aria-expanded="' + !!U.qs('.adr-cm') + '">' + ui.icon('guard') + ' Commissioner</button>' : AU.isCm() ? '<a class="btn sm" href="#/auction-admin">' + ui.icon('guard') + ' Commissioner</a>' : ''));   // (a practice auction has the page only)
     };
   }
   document.addEventListener('click', function (e) { var m = U.qs('.adr-menu[open]'); if (m && !m.contains(e.target)) m.open = false; });
-  // the board in a window of its own, to drag to the other screen. (A practice auction lives in this window: there it opens here)
+  // the board in a window of its own, to drag to the other screen, with nothing of the site around it (alone=1). (A practice auction lives in
+  // this window: there it opens here)
   function openBoard() {
     if (AU.conn && AU.conn.mode === 'practice') { location.hash = '#/auction-board'; return; }
-    var w = window.open(location.href.replace(/#.*$/, '') + '#/auction-board', 'dp-board', 'popup=1,width=1280,height=760'); if (w) w.focus(); else location.hash = '#/auction-board';
+    var w = window.open(location.href.replace(/#.*$/, '') + '#/auction-board?alone=1', 'dp-board', 'popup=1,width=1280,height=760'); if (w) w.focus(); else location.hash = '#/auction-board';
   }
 
   // ------------------------------------------------------------------ the commissioner's tools, over the page

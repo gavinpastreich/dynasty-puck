@@ -1,48 +1,54 @@
 # Auction room: the league's decisions
 
-**What to do now:** nothing blocks anything, and there is time until April. When you're ready, answer the five questions in the first table (they are your league's to
-decide) and look through the second one. Reply to Claude with the numbers you want changed, for example "5: refuse, 1: 12 hours". Anything you don't mention keeps the default.
+**What to do now:** nothing blocks anything, and there is time until April. On December 24, 2026 the league's owner of this site answered most of what was open (second table). Three questions
+are left for the league and its commissioner, in the first table. Reply to Claude with the numbers you want changed, for example "21: the 2027 tab, 1: 12 hours". Anything you don't mention keeps the default.
 Most answers are settings you can also change yourself, on the auction's setup form or the Commissioner page. Only three of the other choices aren't built, because the default looks better:
 a late bid that still counts (17), another time after a server break (18) and a second chance in the same round (19). Say so if you want one.
 
 The PDF for the league's commissioner ([`AUCTION_FOR_THE_COMMISSIONER.md`](AUCTION_FOR_THE_COMMISSIONER.md)) asks the same questions, numbered from 1. The second column has its numbers ("smaller": it only tells what the room does, in its last lines). When an
-answer comes from the PDF, tell Claude so: "from the PDF, 3: refused".
+answer comes from the PDF, tell Claude so: "from the PDF, 1: the 2027 tab".
 
-## Five only your league can answer
+## Only your league can answer
 
 | # | In the PDF | Question | Default now | Other choices | My suggestion |
 |---|---|---|---|---|---|
 | 21 | 1 | Players won in the first auction (2025) are restricted free agents if they're under 27 when that deal ends. What does it cost to keep one (Edvinsson, Byram, Kasper and 15 more in 2027)? | Last summer's formula, as you chose on September 26: 1 year = salary + $1M, 2 years = 1.5 × salary + $1M, and so on | the contract sheet's **2027 tab**, which adds $0.5M to $1M more at every length (Edvinsson for 2 years: $6.9M there, $6.4M here). It also prices Silovs and Savoie that way, where the site uses the entry-level menu | Say which one counts, before anyone plans around it; the other is then made to match. A pasted sheet with other prices is pointed out, and the room's are entered. |
-| 13 | 2 | And a player won in a later auction, still under 27 when that deal ends? The contract sheet has the two auctions so far the opposite way: every such player still on a 2025 deal is marked "RFA" (26 of them), all 15 won in 2026 "UFA \| BID". | Like 2026: back to the auction | like 2025: an RFA, so his team can keep him | Your league's call, for players won from 2027 on. The 15 from 2026 follow the sheet: to change those too, change their mark there. |
-| 5 | 3 | A bid that puts a team over a **later** season's cap? | Allowed, with a warning | refused; not checked | Your league's call. Refused is safer if the cap is strict every year; the warning leaves room to trade before that season. The first season's cap is always enforced, unless the commissioner overrides it. |
-| 15 | 4 | A team drops a player in the summer with years left on his deal, then wins him in the auction. Hometown discount? | Yes (he was there from the deadline until he became a free agent), and it still pays his dead cap | no | Your league's call. To refuse it, take the 🏠 off that player on the Commissioner page. |
-| 16 | 5 | A team drops out halfway. What happens to the players it won and its cap space? | Nothing by itself: the commissioner can set its open spots to 0 or give its sales back one by one | its players go back up; or the team is finished by somebody else | Your league's call, best settled before the first auction. Keeping the sales is simplest, because other teams bid against them. |
+| 24 | 2 | A team comes in with a full roster (or over the limit). What may it do? | Nothing until it has an open spot: a nomination is a bid too, and whoever wins needs the spot. It is told before the opening, with who could go and what each drop costs | it bids like the others and has to be under the limit by a date you set: give it open spots on the Commissioner page | Keep, and tell those teams early. They hold nobody up. |
+| 25 | 3 | May a team drop a player while the auction runs, to make room? | Yes, through the commissioner, who enters it by hand: the team's **Cap sheet** (what is left on its books each season, dead cap included), one more open spot, and the player under **Player pool** | no drops from the opening to the last sale | Your league's call. If drops are allowed, say whether the dropped player goes up for bids at once. |
+
+Also open: **the dates** (contract calls close, the auction opens) and **the computer the room runs on** ([`AUCTION_ROOM.md`](AUCTION_ROOM.md), "Hosting", has every option with its price).
+
+**Settled on December 24, 2026.** The league's commissioner sees these in the PDF too and can still say otherwise.
+
+| # | In the PDF | Question | Settled | Other choices | In the owner's words, and what it means here |
+|---|---|---|---|---|---|
+| 13 | 4 | A player won in a later auction (2026 on), still under 27 when that deal ends? | Back to the auction, whatever his age | like 2025: an RFA, so his team can keep him | An RFA is "a guy that comes up through a person's minor league system". The contract sheet has all 15 won in 2026 the same way ("UFA \| BID"). The players won in 2025 stay as the sheet has them ("RFA", 26 of them). |
+| 5 | 5 | A bid that puts a team over a **later** season's cap? | Allowed, with a warning | refused; not checked | "Allowed with warning for sure cause they would have to fix it." The first season's cap is always enforced, unless the commissioner overrides it. |
+| 15 | 6 | A team drops a player in the summer with years left on his deal, then wins him in the auction. Hometown discount? | Yes, when he was on its roster from the trade deadline to the end of the season, the playoffs included; it still pays his dead cap | no | Dropped in February after the deadline, or during the playoffs: no discount for anybody. To refuse it for one player, take the 🏠 off him on the Commissioner page. |
+| 16 | 7 | A team drops out halfway. What happens to the players it won and its cap space? | Nothing by itself: the commissioner can set its open spots to 0 or give its sales back one by one | its players go back up; or the team is finished by somebody else | "Don't think this will be happening": new members were always found. |
 
 ## The rest: the defaults work
 
 | # | In the PDF | Question | Default now | Other choices | My suggestion |
 |---|---|---|---|---|---|
-| 1 | 6 | How long is a player up for bids? | 24 hours of clock time | any length | Keep. Everyone gets a full day to see each player. |
-| 2 | 7 | What does a new high bid do to the clock? | Leaves at least 12 hours | a different time; or **adds** a set time to what's left, with a most it can reach | Keep "leaves at least". It gives everyone time to answer without rewarding early bids. |
-| 3 | 8 | Do the clocks stop overnight? | Yes, midnight to 8 AM Eastern | other hours, or never | Keep. Nobody loses a player while asleep. |
-| 4 | 9 | Can people bid overnight, while the clocks rest? (While the commissioner has paused the auction, nobody can.) | Yes | no | Keep. The clock waits for morning, so a late bid can't win by itself. |
-| 6 | 10 | How do nominations work? | Each team can have 3 players up at a time, as the league usually does | more or fewer; or **turns**, for a live auction night | **Settled** (December 24, 2026): 3 each, with the 24 hours of number 1. Use turns only if everyone is online together. |
-| 7 | 11 | Must a team keep $1M for each open roster spot? | Yes | no | Keep. It stops a team spending everything and being unable to fill its roster. |
-| 8 | 12 | Smallest raise | $0.1M at any price | bigger steps from a price up, e.g. $0.25M from $5M | Keep, unless long $0.1M bidding wars bother people. |
-| 9 | 13 | Highest bid allowed on one player | No limit | any amount | Keep. The cap already limits it. |
-| 10 | 14 | Who can be bid on? | Free agents not on a contract here. Of the players nobody had this season, only those HQ puts over the minimum of $1.0M (a checkbox on the setup form takes every one) | the commissioner can add or remove anyone | Confirm that restricted free agents stay out unless their team lets them go. |
-| 11 | 15 | Who makes the ELC and RFA decisions? | Each team, in the room, before it opens | the commissioner; or a shared Google Sheet pasted in | Each team in the room. The price of every length is shown and each team's cap updates as it chooses. |
-| 12 | 16 | A team that never makes those decisions? | The default choice stands (each player's line names it) | the player goes to the auction | Keep, and set a deadline a few days before the auction. |
-| 14 | 17 | A $1.0M win with a hometown discount pays... | $0.9M, as last summer (the 2026-27 sheet has two $0.9M deals: Doughty, Podkolzin) | $1.0M (never under the league minimum) | Keep $0.9M: it's what the league did, and what HQ's other pages say. For a floor of $1.0M, set "Lowest salary after the discount" to 1.0. |
-| 17 | 18 | A bid reached the server after the clock ran out. May it still count? | No. The commissioner sees every refused bid with its time, to the second, and can correct the sale | yes, within a few seconds | Keep. Everyone sees the same clock, and a max bid set early never comes too late. |
+| 1 | 8 | How long is a player up for bids? | 24 hours of clock time | any length | **Settled** (December 24, 2026): 24 hours, "as we would usually do". Everyone gets a full day to see each player. |
+| 2 | 9 | What does a new high bid do to the clock? | Leaves at least 12 hours | a different time; or **adds** a set time to what's left, with a most it can reach | Keep "leaves at least". It gives everyone time to answer without rewarding early bids. |
+| 3 | 10 | Do the clocks stop overnight? | Yes, midnight to 8 AM Eastern | other hours, or never | Keep. Nobody loses a player while asleep. |
+| 4 | 11 | Can people bid overnight, while the clocks rest? (While the commissioner has paused the auction, nobody can.) | Yes | no | Keep. The clock waits for morning, so a late bid can't win by itself. |
+| 6 | 12 | How do nominations work? | Each team can have 3 players up at a time, as the league usually does | more or fewer; or **turns**, for a live auction night | **Settled** (December 24, 2026): 3 each, with the 24 hours of number 1. Use turns only if everyone is online together. |
+| 7 | 13 | Must a team keep $1M for each open roster spot? | Yes | no | Keep. It stops a team spending everything and being unable to fill its roster. |
+| 8 | 14 | Smallest raise | $0.1M at any price | bigger steps from a price up, e.g. $0.25M from $5M | Keep, unless long $0.1M bidding wars bother people. |
+| 9 | 15 | Highest bid allowed on one player | No limit | any amount | Keep. The cap already limits it. |
+| 10 | 16 | Who can be bid on? | Free agents not on a contract here. Of the players nobody had this season, only those HQ puts over the minimum of $1.0M (a checkbox on the setup form takes every one) | the commissioner can add or remove anyone | Confirm that restricted free agents stay out unless their team lets them go. |
+| 11 | 17 | Who makes the ELC and RFA decisions? | Each team, in the room, before it opens | the commissioner; or a shared Google Sheet pasted in | Each team in the room: the owner likes having it there (December 24, 2026). The price of every length is shown and each team's cap updates as it chooses. |
+| 12 | 18 | A team that never makes those decisions? | The default choice stands (each player's line names it) | the player goes to the auction | Keep, and set a deadline a few days before the auction. |
+| 14 | 19 | A $1.0M win with a hometown discount pays... | $0.9M, as last summer (the 2026-27 sheet has two $0.9M deals: Doughty, Podkolzin) | $1.0M (never under the league minimum) | Keep $0.9M: it's what the league did, and what HQ's other pages say. For a floor of $1.0M, set "Lowest salary after the discount" to 1.0. |
+| 17 | 20 | A bid reached the server after the clock ran out. May it still count? | No. The commissioner sees every refused bid with its time, to the second, and can correct the sale | yes, within a few seconds | Keep. Everyone sees the same clock, and a max bid set early never comes too late. |
 | 18 | smaller | The server is away for a moment. How long does each clock have when it's back? | What was left, and at least 15 seconds | any time | Keep for an auction over days. For a live night with 12-second clocks, 15 seconds is one extra breath. |
 | 19 | smaller | Only with turns: a team's time to nominate runs out. What then? | It goes to the next team, and this one waits for its next turn | a second chance at the end of the round; or the first player on its list goes up by itself (each manager can already switch that on) | Keep. The message says so, and the nomination queue covers anyone who expects to be away. |
-| 20 | 19 | A manager can't get in. May somebody bid for that team? | Only the commissioner ("Bid for a team"), and the history shows it was them | nobody | Keep, but agree beforehand that it needs the manager's word, for example a text with player and price. |
+| 20 | 21 | A manager can't get in. May somebody bid for that team? | Only the commissioner ("Bid for a team"), and the history shows it was them | nobody | Keep, but agree beforehand that it needs the manager's word, for example a text with player and price. |
 | 22 | smaller | A team is outbid on one player while its max on another was waiting for the same money. Which max answers first? | The one on the player it was just outbid on | the one on the player whose clock ends first | Keep. Most managers expect a max to answer on the player it was set on. It's rare: only a team short of money with maxes on two players. |
-| 23 | 20 | May the commissioner remind teams that have a player to put up and haven't? | No | yes: one button on the Commissioner page, **Remind teams that haven't used a nomination** in the bid rules switches it on. Each such team gets one alert, at most every 12 hours; nothing goes out by itself | Your league's taste. In a slow auction it keeps the board full; some may find it pushy. Each manager can switch these alerts off. |
-
-The PDF's last open line asks for the dates, and whether a team may **drop a player while the auction runs** to make room. The room has no rule for it. If your league allows it, the
-commissioner enters it by hand on the Commissioner page: the team's **Cap sheet** (what is left on its books each season, dead cap included), one more open spot, and the player under **Player pool**.
+| 23 | 22 | May the commissioner remind teams that have a player to put up and haven't? | No | yes: one button on the Commissioner page, **Remind teams that haven't used a nomination** in the bid rules switches it on. Each such team gets one alert, at most every 12 hours; nothing goes out by itself | Your league's taste. In a slow auction it keeps the board full; some may find it pushy. Each manager can switch these alerts off. |
 
 Two more things the room does, in case somebody asks:
 

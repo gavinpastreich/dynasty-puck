@@ -6,6 +6,7 @@
    const B = await require('./auction_busy')({ port, lots, bids, chat, sold, settings })     for a check:
      B.url, B.su (the setup's answer: token, passwords), B.teams (the busiest first), B.tok[team], B.act(team or 'cm', move), B.view(team), B.call(), B.browser(chromium),
      o.before(B): called while the auction is still being set up; o.doc(setup): to change the setup first
+     (B.url can be changed for the pages: another way to the same server)
      B.page(browser, team or '*commish*', options) -> a page signed in and in the room, B.errs, B.stop() */
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
@@ -28,7 +29,7 @@ module.exports = async function busy(o) {
     const ctx = await br.newContext(Object.assign({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' }, opt || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(20000); pg._asked = [];
     pg.on('pageerror', (e) => errs.push(t + ' pageerror: ' + e.message)); pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 4\d\d|ERR_INTERNET|ERR_NETWORK_CHANGED|ERR_CONNECTION|Failed to load resource/.test(m.text())) errs.push(t + ': ' + m.text()); });
     onAsk(pg, (d) => { pg._asked.push(d.message()); if (pg._no) { pg._no = 0; d.dismiss(); } else d.accept(d.defaultValue()); });
-    await pg.goto(url + '/#/auction-setup?server=' + encodeURIComponent(url)); await pg.waitForSelector('#aur-lt'); await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', t === '*commish*' ? 'commish-pass-1' : su.passwords[t]); await pg.click('#aur-lf2 button.primary');
+    await pg.goto(base.url + '/#/auction-setup?server=' + encodeURIComponent(base.url)); await pg.waitForSelector('#aur-lt'); await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', t === '*commish*' ? 'commish-pass-1' : su.passwords[t]); await pg.click('#aur-lf2 button.primary');
     await pg.waitForFunction(() => DP.AU.live === 'live' && DP.AU.v); await pg.evaluate((x) => { location.hash = x; }, route || '#/auction-room'); await pg.waitForSelector('.aur-lot, .aur-lc, .aur, #aur-bar > *'); return pg;
   };
   const base = { url, su, T, tok, doc, errs, call, act, must, view, page, dir: DIR, srv, stop: () => { srv.kill('SIGTERM'); } };

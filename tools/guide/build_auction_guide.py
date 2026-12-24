@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build the auction quick guide: two pages for the managers, one for the commissioner. The same file goes to two places:
+"""Build the auction quick guide: three pages for the managers (the third is the room on a laptop), one for the commissioner. The same file goes to two places:
 assets/Auction-Quick-Guide.pdf (on the site: the sign-in page, Auction rules and the group message of a test link to it) and
 docs/AUCTION_QUICK_GUIDE.pdf (to find it on GitHub).
 
     python3 tools/guide/build_auction_guide.py                 screenshots and PDF
     python3 tools/guide/build_auction_guide.py --work DIR --no-shots     the text only, with the screenshots already in DIR
 
-It runs shoot_auction.js (its own auction server on a throwaway folder; PORT=8961 by default), fills auction_guide.html with
+It runs shoot_auction.js (its own auction servers on throwaway folders; PORT=8961 by default, and the one after it), fills auction_guide.html with
 the screenshots and with the rules as the room sets them up from config/league.json, and prints it with Chromium (pdf.js).
 Needs: Pillow, Node 22 + Playwright (PW_PATH to point at it), and the Inter font (installed, or --font path/to/Inter.woff2).
 """
@@ -70,6 +70,7 @@ def main():
     html = open(os.path.join(HERE, "auction_guide.html"), encoding="utf-8").read()
     for name in set(re.findall(r"\{\{img:(\w+)\}\}", html)):
         im = Image.open(os.path.join(shots, name + ".png")).convert("RGB")   # stops here if a screenshot is missing
+        im.thumbnail((2000, 4000))   # (a laptop's whole screen: enough to zoom in to)
         im.save(os.path.join(page, "img", name + ".jpg"), "JPEG", quality=84, optimize=True)
         html = html.replace("{{img:%s}}" % name, "img/%s.jpg" % name)
     for k, v in facts(json.load(open(os.path.join(shots, "facts.json"), encoding="utf-8"))).items():

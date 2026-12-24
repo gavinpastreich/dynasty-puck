@@ -90,7 +90,7 @@ GUIDES.forEach((f) => {
 // ---- the PDF for the league's commissioner: its questions are the ones in docs/AUCTION_DECISIONS.md (same number, same page: the
 // league's five, then the rest), with the same names and measured lengths; its link opens a page; no step number is missing
 {
-  const f = 'tools/guide/auction_commissioner.html', s = read(f), d = read('docs/AUCTION_DECISIONS.md'), five = d.indexOf('## Five only'), rest = d.indexOf('## The rest'), end = d.indexOf('## How long');
+  const f = 'tools/guide/auction_commissioner.html', s = read(f), d = read('docs/AUCTION_DECISIONS.md'), five = d.indexOf('## Only your league'), rest = d.indexOf('## The rest'), end = d.indexOf('## How long');
   // (the PDF counts from 1; the document's second column has the PDF's number next to its own)
   const said = (t) => [...t.matchAll(/^\| (\d+) \| (\d+) \|/gm)].map((m) => m[2] + '=' + m[1]).join(), asked = (t) => [...t.matchAll(/data-q="(\d+)" data-decision="(\d+)"><i>(\d+)<\/i>/g)].map((m) => (m[1] === m[3] ? m[1] : '?') + '=' + m[2]).join(), cut = s.indexOf('6  THE DEFAULTS');
   ok(five > 0 && rest > five && end > rest && cut > 0, f + ' and docs/AUCTION_DECISIONS.md have their two lists of questions');

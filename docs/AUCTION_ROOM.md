@@ -10,7 +10,7 @@ the summer of 2027.
 3. **By April, put it on a server that stays on** (about 20 minutes): [Hosting](#hosting-needed-before-the-real-auction).
 4. The whole summer in order, with dates: [`AUCTION_SUMMER.md`](AUCTION_SUMMER.md).
 
-**For the managers:** [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), two pages with pictures made for a phone, and a third one for you:
+**For the managers:** [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), three pages with pictures (the third is the room on a laptop), and a fourth one for you:
 the auction day on one card. The sign-in page, the Rules page and a test's group message link to it.
 **For a commissioner who hasn't seen the room:** [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf), six pages: try it alone in fifteen minutes, then the rules to decide.
 
@@ -22,10 +22,10 @@ the auction day on one card. The sign-in page, the Rules page and a test's group
 
 The quick guide has what they need. This is how each thing works, for when somebody asks.
 
-1. **Signing in.** The commissioner sends each manager a link and the team's password. A phone or computer stays signed in for 120 days. In one room, **Board
-   for a TV** (a button in the Room) shows the sign-in page as a QR code until the auction opens. **Add to calendar** (on the sign-in page, in the bar on top and on Contract calls)
+1. **Signing in.** The commissioner sends each manager a link and the team's password. A phone or computer stays signed in for 120 days. In one room, the
+   **board** (**Board for a second screen**, a button in the Room) shows the sign-in page as a QR code until the auction opens. **Add to calendar** (on the sign-in page, in the bar on top and on Contract calls)
    takes the opening time and the day the calls close; a time moved later has to be added again.
-2. **Room**: every player up, the high bid, who leads and the clock, ending soonest first (on a live evening in the order they were put up, so nothing moves
+2. **Room** (on a computer: [The room's layouts](#the-rooms-layouts)): every player up, the high bid, who leads and the clock, ending soonest first (on a live evening in the order they were put up, so nothing moves
    under your thumb). Tap **Bid** for the next step, or **Max or other bid** to type one.
    - With more than six players up, the row of buttons above them also has **F**, **D** and **G** (one position only) and the order: ending soonest, highest bid first
      or by position. Tap the order for the next one. Kept on that device; a line above the list says when only one position shows.
@@ -75,8 +75,8 @@ The quick guide has what they need. This is how each thing works, for when someb
    past your stop asks once. **It's kept in your browser and never sent anywhere**; **Move it to another device** copies it as a code.
 7. **Market**: what players went for, the money and spots left in the league, and who is still in the pool, by real stats. **Teams & cap**: every team's cap sheet. How much
    of a season's contracts isn't signed yet (an ELC or RFA decision at the default) stands under them, and a team over its cap is in red, with "over the cap".
-   **Results**: who won whom, how it went, and every bid in order. **Board for a TV** (a button under the room's players): the whole auction on one screen;
-   once it is over, the biggest sales and what every team won and has left.
+   **Results**: who won whom, how it went, and every bid in order. **Board for a second screen** (in the Room's bar on a computer; it opens in a window
+   of its own, to drag to another monitor or a TV): everybody who is up, the last sales, and every team's money and spots, up to 48 players without scrolling; once it is over, the biggest sales and what every team won and has left.
    Before you're in an auction the menu shows two pages, **Practice & sign in** and **My plan**: the others have nothing to show yet (a link to one still opens it, and says how to get in).
    Once you've signed in or started a practice the rest is there: contract calls until they're closed, Practice & sign in until you're signed in (then your team's name in the bar and **My team** in
    the room lead there), Commissioner only for the commissioner.
@@ -85,6 +85,27 @@ The quick guide has what they need. This is how each thing works, for when someb
 To learn the buttons alone: Practice & sign in → **Practice room** → **Start a practice auction**, on your own device against bots. It stands still while the
 page is closed or out of sight, and **Go on** starts it again. **Back to the auction** in
 the bar brings you back, still signed in.
+
+### The room's layouts
+
+On a phone the room is one column with its parts in the bar at the bottom. Over 860 px of width it is a **draft room** that fills the window. Nothing pushes anything else out of
+view: each part scrolls by itself.
+
+- **Left**: **Nominate** (who can be put up, found by name, position or last season's numbers) and **Queue & list** (your nomination queue, your maxes and your ★ players).
+- **Middle**: your own line (what you can bid, open spots, who you lead), the players up, six in a row on a laptop, the least time left always first, and a strip with **Activity**,
+  **Chat** and **Sold**. A card has the price, the years, who leads, the clock and one button for the next bid. A click anywhere else on it opens the player: another amount, a max, every bid so far.
+- **Right**: **Roster** (any team's: its contracts, high bids and open spots, with its cap space and most it can bid; the arrows go to the next team) and **All teams** (everybody's money and spots in one list).
+
+What's worth knowing:
+
+- **A card moves when a bid adds time**, but never under your mouse: while the mouse is over the players they stay where they are. A card that has just moved takes no bid for a second and a half.
+- **Several notices** share one line ("2 notices"); a click opens them. A single short one stands there as it is; your turn to nominate and a pause always do.
+- **The strip starts folded** to its tabs on a low screen (under 960 px), with the latest thing that happened beside them. A number on a tab is how much is new. A click on a tab opens it; drag its upper edge
+  for more room.
+- The columns fold too («, »). What you opened, folded or dragged stays that way on that device.
+- 18 players are fully in view at 1366x768, 24 at 1440x900.
+
+(For whoever changes it: the parts and the places they stand in are the table `AU.LAYOUTS` in `assets/js/pages-auctiondraft.js`. A second row in it makes a second layout, and the room's menu then offers both.)
 
 ## For the commissioner
 
@@ -139,7 +160,7 @@ The kept contracts are on **Results**, with a copy for the contract sheet.
 ### A team with a full roster
 
 A team whose contracts for the new season already fill its roster (or go over the limit) when the auction opens. Players in the minors at $0 don't count. The league hasn't
-settled what such a team may do; this is how the room does it until it does:
+settled what such a team may do (question 24 in [`AUCTION_DECISIONS.md`](AUCTION_DECISIONS.md)); this is how the room does it until it does:
 
 - **It can't nominate or bid until it has an open spot**, because here a nomination is a bid too: whoever puts a player up leads, and gets him if nobody else bids.
 - **It holds nobody up.** Its nominations wait and work the moment a spot opens; by turns it is skipped. In 20 mock auctions with five such teams it took 5.4 days instead of 5.2.
@@ -187,6 +208,9 @@ the unit is easy to miss):
   hours a bid, ten bids in a row add five days). An auction already running without a limit is never changed; it only gets
   the warning. The time goes on what the clock has left; on one that has just run out (a max that answers late, after the server was
   away for a moment) it counts from the answer.
+
+The new end is worked out from the moment the server takes the bid, to the millisecond, and written into the history with it; every screen counts down to that same moment, whatever its own clock says. Overnight
+hours and pauses don't count, two bids in the same second each get their time, and a bid that comes in after the end is refused. `tools/test/auction_clock_check.js` holds 42 players' clocks against the rule for every setting.
 
 Lengths are typed as 24, 1.5 or 1:30 (an hour and a half; with the unit on minutes, a minute and a half).
 
@@ -959,6 +983,8 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_trade_browser_check.js` | a trade while the auction is on: the form, both teams, and every page that has to agree | Playwright |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |
 | `auction_novalues_browser_check.js` | no estimate, projection or suggested price on any auction page or window, before and while it runs, for a manager, the commissioner, a phone and the practice room; none sent by the server; the comparison appears once it's over (about a minute) | Playwright |
+| `auction_clock_check.js` | the time a bid adds, with 42 players up: eleven settings against a rule written down a second time, to the millisecond, then a server with a phone, a laptop and the board (two bids at once, one in the last second, one just after it, a pause, a reload) | Playwright |
+| `auction_speed_check.js` | how long a bid takes to every other screen: fifteen pages, 42 players up, single bids and ten within a second; `--long`: also over a line of 80 and 250 ms (a minute, or two and a half) | Playwright |
 | `auction_layout_browser_check.js` | the room on laptops and larger screens, in a full room (`auction_busy.js`: 42 players up): everything in reach without scrolling the page, tabs, counts, order, folding, the commissioner's tools (about 40 s) | Playwright |
 | `auction_words_check.js` | every number and every "most" on How it went, the Market, My plan and Contract calls, worked out again from the bid history of auctions the computer played (under a minute) | Playwright |
 | `auction_monkey_check.js` | random taps by six people at once (two managers on phones, one on a laptop, the commissioner, the view-only link, the practice room) on every page of a running auction: nothing breaks, the money shown is the server's, no other team's max or queue gets out, and the referee and a restart agree at the end (a minute; `--seed=7 --minutes=30` for longer, `--replay=7:phone1` for one again, `--plant=leak` and others put a fault in) | Playwright, Python |

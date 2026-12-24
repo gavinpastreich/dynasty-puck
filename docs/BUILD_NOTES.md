@@ -5576,7 +5576,15 @@ are built, and each person picks one: at the bottom of any card ("Another look f
   room each, drawn from `AU.ctx()`) and a row of `AU.LAYOUTS` that says which block stands where: another layout is another row, and the menu for it appears by itself.
 - A card there has a price and one button. Every other amount, a max, the bids so far and the commissioner's buttons are in the window a click on the card opens
   (`bidModal`, the phone's bid box with more in it). Only the tabs in front are drawn; a look at a tab counts as having seen it.
-- What a person opened, folded or dragged is kept per device in `aur_desk`.
+- What a person opened, folded or dragged is kept per device in `aur_desk`. Without a choice of its own the strip starts folded under 960 px of height (`LOW`), and more than one notice (or a long one) is
+  one line (`sum()` in `BLOCKS.notes`).
+- The board (`#/auction-board`) opens in its own window from the room with `?alone=1` (`body.bdalone`): nothing of the site around it.
+- **What a bid sends**: with 42 up, 4.1 KB to each page; it was 10.3 KB, and the whole view is 71 KB. Of the players up only the changed ones go over the line (`lots.less`/`lots.more` in
+  `auction-core.js`), and the page checks the hash of the list it puts together; anything odd and it asks for everything. The server keeps the last 40 lists for it.
+- **How fast it is there**: `auction_speed_check.js` with 15 browsers and 15 more connections, everything on 4 busy cores. On one network a bid is on the other screens after about 0.1 s (slowest
+  0.2 to 0.4 s; ten bids in one second: up to 0.75 s, a phone slowed to a quarter 0.9 s). With 80 ms each way about 0.3 s, with 250 ms each way about 0.7 s. So it depends on the line between each
+  person and the server (twice its one-way delay), the upload of the place where the server stands, and each device's drawing. The server's own part is 30 to 40 ms.
+- **The time a bid adds**: `auction_clock_check.js` works it out by hand for 11 clock settings on 42 players and holds the server, the history, a phone, a laptop, the board and a reload to it, to the second.
 - Tests: `auction_layout_browser_check.js`; the room it looks at is `auction_busy.js` (42 up; `--port` keeps one open to look at). `room_kit.js` opens, types and presses
   in the window. Pages don't know HQ's estimates any more ("Nothing in the auction says what a player is worth" in docs/AUCTION_ROOM.md): a check that wants dear or cheap players
   takes them from `prices()` in `auction_bots.js`.
