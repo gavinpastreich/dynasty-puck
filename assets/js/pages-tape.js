@@ -121,7 +121,7 @@
     // the tale
     h += '<div class="u-mt grid g2"><div class="card tp-card"><h2>Side by side</h2><div class="hint">The highlighted side is better on that line (age, roster size and next season\'s commitments have no better side). The edge count above adds them up.</div><div class="tp-rows">' + D.rows.map(function (r) {
       if (r.g) return '<div class="tp-g">' + esc(r.g) + '</div>';
-      return '<div class="tp-row"><span class="tp-v l' + (r.win === 'a' ? ' win' : '') + '">' + (r.a === null ? '–' : r.f(r.a, A)) + '</span><span class="tp-l">' + esc(r.l) + '</span><span class="tp-v r' + (r.win === 'b' ? ' win' : '') + '">' + (r.b === null ? '–' : r.f(r.b, B)) + '</span></div>';
+      return '<div class="tp-row"><span class="tp-v l' + (r.win === 'a' ? ' win' : '') + '">' + (r.a === null ? '–' : r.f(r.a, A)) + '</span><span class="tp-l">' + esc(r.l).replace(/\d{4}-\d\d/, '<span class="nw">$&</span>') + '</span><span class="tp-v r' + (r.win === 'b' ? ' win' : '') + '">' + (r.b === null ? '–' : r.f(r.b, B)) + '</span></div>';
     }).join('') + '</div></div>';
     // categories
     var S = E.catStrength('blend'), Hh = S.hist, P = S.proj, nT = T.length, catEdge = [0, 0];
