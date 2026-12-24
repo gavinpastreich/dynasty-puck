@@ -52,6 +52,9 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **Email**: type an address, then the six-digit code sent to it. At most one email every 10 minutes, with everything since the last.
    - **About an hour left** comes once for each player, and again only if a bid has put his clock back over the hour. An overnight pause doesn't count as time
      left. If you were outbid (or he was put up) within that last hour, that alert was the one. Auctions with clocks under two hours don't have it.
+   - **Quiet hours** (off until you set them): from 11 PM to 8 AM in your own time zone, or any hours you pick, for the whole team. Nothing is sent in them, being outbid
+     included, so set a max first on a player whose clock can run out at night. When they end you get one message with what still matters: not a lead you
+     lost and won back, and one line for each player.
    - **What to send** (all on at the start) leaves out what you don't want; **Send a test** checks each way.
    - **Sounds** are for the room open on the screen, all off until you switch them on. A browser stays silent after a reload until you touch the page, and an iPhone on silent
      plays nothing. With short clocks the room also keeps the screen on.
@@ -541,7 +544,8 @@ What it keeps (`alerts.json`, readable only by the server): the signing keys; ea
 (the push service's, one per signed-in device, at most 8 a team; a browser gets one team's alerts, so a shared
 computer signed in for a second team stops getting the first's), dropped when that device signs out, its sign-in
 runs out (120 days unused) or the push service says it's gone; the email address once its code was typed (the code
-itself is kept only as a keyed hash, for a day); each team's ★ list (up to 200 players); and each team's choices.
+itself is kept only as a keyed hash, for a day); each team's ★ list (up to 200 players); and each team's choices, its quiet hours
+included, with the notifications waiting for them to end.
 
 What clears it: a team's **email alerts** go off when the commissioner gives the team a new password, when the team
 signs out everywhere, and when its password is changed with "Sign out my other devices" ticked (whoever had the old
@@ -734,7 +738,7 @@ One folder, one server: a second one started on the same folder stops itself wit
 - **Setup key**: the server prints it at its first start. It sets the auction up, and again to start over (signed in as the commissioner; type START OVER).
 - **How passwords are stored**: hashed with scrypt and a salt per team. Signed-in devices hold a random key; the
   server keeps only its hash.
-- **What stays private**: a max bid, a queue, the ★ list and alert choices. When one changes, only that team's own devices
+- **What stays private**: a max bid, a queue, the ★ list, alert choices and quiet hours. When one changes, only that team's own devices
   hear of it. No other room gets a message (not even an empty one), and no number anyone else can read moves: the version,
   the status page, the bid history's numbering. A timed backup made only for such a change is marked `-own`; the
   commissioner's backups list leaves it out, because its time would say somebody had just done something. A max shows when it
