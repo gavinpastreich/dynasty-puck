@@ -563,6 +563,14 @@ PARTS.oneway = async (open) => {
     if (row !== undefined && row.split(', ').filter(Boolean).some((l) => !(R[l] > E.teams.length / 2))) bad.push('Trade Deadline ' + row);
     [c, f, g, h].forEach((x) => x.remove()); return bad.join('; ');
   });
+  if (await p.evaluate(() => !DP.E.auction.none)) await each('a call that costs more than winning him back says so, whatever kind of call it is, on My calls and on Decisions', (t) => {
+    const E = DP.E, a = __as(t, 'offseason'), b = __as(t, 'offseason', { tab: 'dec', team: t }), bad = [], say = /cheaper to win back at the auction/, seen = { a: 0, b: 0 };
+    const price = (p) => { const x = E.auctionPrice(p, 1); return E.htdTeam(p) === t ? E.htdPrice(x.mid) : x.mid; }, look = (p, box, cost, where) => { if ((cost - price(p) >= 0.005) !== say.test(__tx(box))) bad.push(where + ' ' + p.n + ' ' + cost + ' / ' + price(p).toFixed(2)); };
+    a.querySelectorAll('#pl-calls .aur-call').forEach((r) => { const s = r.querySelector('select'), p = s && E.byId[s.dataset.plan], m = s && /\(★ .*\$([\d.]+)M\)/.exec(s.options[0].textContent); if (!p) return; seen.a++; if (m) look(p, r, +m[1], 'My calls'); else if (say.test(__tx(r))) bad.push('My calls ' + p.n + ': HQ lets him go'); });
+    b.querySelectorAll('#os-dec tbody tr').forEach((r) => { const p = E.byId[(r.querySelector('[data-pid]') || { dataset: {} }).dataset.pid], m = /(?:Re-sign \dyr|1-yr ELC ext) @ \$([\d.]+)M/.exec(__tx(r)); if (!p) return; seen.b++; if (m) look(p, r, +m[1], 'Decisions'); });
+    b.querySelectorAll('#os-elc tbody tr').forEach((r) => { const p = E.byId[(r.querySelector('[data-pid]') || { dataset: {} }).dataset.pid]; if (p) look(p, r, E.RULES.elcSalary, 'Decisions, ELC'); });
+    [a, b].forEach((x) => x.remove()); return bad.concat(!seen.a && E.rosters[t].some((p) => { const d = E.nextDecision(p); return d && d.y === 1; }) ? ['no calls read'] : []).join('; ');
+  });
 };
 
 (async () => {
