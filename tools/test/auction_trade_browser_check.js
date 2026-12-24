@@ -148,6 +148,14 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await must(su.token, { type: 'cm.trade', sides: [{ t: ta.t, pids: [], cap: [125] }, { t: tb.t, pids: [] }], force: 1 }); await until(cm, (n) => DP.AU.v.teams.find((x) => x.t === n[0]).cap.adj[0] === n[1], [ta.t, adj0[0] - 125]);
   await cm.fill('#aur-capf [data-cadj="1"]', '2'); await cm.click('#aur-capok'); await until(cm, () => !document.querySelector('#modal-bg.open')); ok(JSON.stringify(await adj()) === JSON.stringify([adj0[0] - 125, 200]), 'a cap sheet open meanwhile doesn\'t undo the trade: ' + JSON.stringify([adj0, await adj()]));
 
+  // the leader's own max, over what a trade leaves him: it said "bids up to your limit, $1.5M now" on a player he led at $2.0M
+  const lim = (n) => b.evaluate((p) => DPA.capFor(DP.AU.state(), DP.AU.me().t, p), up.id), upL = await cm.evaluate((p) => DP.AU.v.lots.find((l) => l.pid === p).id, up.id), card = '.aur-lot[data-l="' + upL + '"]';
+  await must(btok, { type: 'max', pid: up.id, amt: Math.min(900, await lim()) }); await go(b, 'auction-room?s=up', card); ok(await until(b, (c) => /You lead/.test(document.querySelector(c).innerText) && /Your max: \$[\d.]+M$/m.test(document.querySelector(c).innerText), card), 'the leader\'s max, with room for it: ' + (await text(b, card + ' .aur-lb')));
+  const give = await b.evaluate((p) => { const S = DP.AU.state(), t = DP.AU.me().t; return DPA.payFor(S, t, p, DPA.capFor(S, t, p)) - DPA.payFor(S, t, p, 150); }, up.id);   // (he may pay the hometown price)
+  await must(su.token, { type: 'cm.trade', sides: [{ t: tb.t, pids: [], cap: [give] }, { t: tc.t, pids: [] }], force: 1 }); await until(b, (p) => DPA.capFor(DP.AU.state(), DP.AU.me().t, p) < 200, up.id); const l1 = await lim(), lt = await text(b, card + ' .aur-lb');
+  ok(l1 < 200 && l1 >= 100 && lt.indexOf('(it can\'t go higher: your limit is $' + (l1 / 100).toFixed(l1 % 10 ? 2 : 1) + 'M now)') > 0, '... and once a trade puts his limit under his own bid: ' + lt); await shot(b, 'leader-limit');
+  await must(atok, { type: 'bid', lot: upL, amt: 250 }); ok(await until(b, (n) => { const l = DP.AU.v.lots.find((x) => x.pid === n[0]); return l.by === n[1] && l.bid === 250; }, [up.id, ta.t]) && /waiting/.test(await text(b, card)), 'true: the next bid takes him, his max doesn\'t answer: ' + (await text(b, card)).slice(0, 260));
+
   const r = await call('/api/act', btok, { a: act }); ok(!r.ok && /commissioner/i.test(r.err), 'a manager can\'t send one: ' + r.err); await go(b, 'auction-admin', '#aur-elev'); ok(!await b.$(TR), 'and has no form for it');
   ok(!errs.length, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
   await browser.close();
