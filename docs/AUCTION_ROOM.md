@@ -12,7 +12,7 @@ the summer of 2027.
 
 **For the managers:** [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), two pages with pictures made for a phone, and a third one for you:
 the auction day on one card. The sign-in page, the Rules page and a test's group message link to it.
-[`AUCTION_IN_40_SECONDS.mp4`](AUCTION_IN_40_SECONDS.mp4) shows how to bid, for the group chat.
+**For a commissioner who hasn't seen the room:** [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf), six pages: try it alone in ten minutes, then the rules to decide.
 
 **On this page:** [For the managers](#for-the-managers) · [For the commissioner](#for-the-commissioner) · [Fixing things](#fixing-things) ·
 [Results](#results) · [Hosting](#hosting-needed-before-the-real-auction) · [Auction-day runbook](#auction-day-runbook) (also: the server goes down, a big mistake) ·
