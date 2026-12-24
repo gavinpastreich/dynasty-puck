@@ -32,6 +32,7 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **Not after somebody?** Tap his name, then **Hide him from my list of players up**. The end of the list says how many are hidden and shows them again. Private,
      and the same on your other devices. A player you lead, have a max on or were outbid on in the last 24 hours always shows, and a new bid of yours, or
      a ★, brings him back. While he's hidden you get no alerts about him either.
+     A ★ or a "hide him" tapped with no signal is kept on the phone and sent when the server answers (up to a day later).
    - A **max bid** bids for you, one step at a time, only as far as it must, and only what you can afford at that moment. Nobody else sees it, not even the commissioner.
      Of two equal maxes the one set first leads. You can set one before a player is put up (**Set max**, on the Market page or under Nominate).
      With the money tied up elsewhere it says **waiting**, and bids by itself once it can.
