@@ -817,6 +817,7 @@ const routes = {
     const b = await body(req, 1024);
     const all = !!(b.all && sess.t);
     const n = all ? dropSessions((s) => s.t === sess.t, 'your team signed out of every device') : dropSessions((s, k) => k === sess.sid);
+    saveAcc();   // (at once: a restart reads the file, and a phone that was signed out would be in again)
     // every device out: the email alerts go too (a lost phone may have set them up)
     send(res, 200, { ok: true, signedOut: n, mailOff: all ? AL.forget(sess.t) : false });
   },
