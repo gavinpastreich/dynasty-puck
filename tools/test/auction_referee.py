@@ -117,6 +117,8 @@ class Referee:
         # (the room keeps a plain bid among the maxes as well, with its amount and its moment: here it's a bid and no more)
         plain = {(e['t'], e['p'], e['a'], e['at']) for e in b.get('log') or [] if e['k'] in ('open', 'bid', 'cm') and e.get('a') and e.get('p')}
         chosen = lambda t, p, m: [m['a'], m['at']] if m and (t, p, m['a'], m['at']) not in plain else None
+        for p in self.pool.values():        # (the room's words for the commissioner's own changes: hand = a player added, hh = a hometown team set)
+            p['added'], p['hand'] = p.get('hand'), p.get('hh')
         for t, ms in b['maxes'].items():
             for p, m in ms.items():
                 if chosen(t, p, m):
@@ -469,7 +471,7 @@ class Referee:
         for _ in range(10000):
             if self.paused:                 # (a round of turns went by with nobody put up: no queue acts either until the auction is resumed)
                 return
-            due = sorted((l for l in self.lots if l.ends <= now), key=lambda l: l.ends)
+            due = sorted((l for l in self.lots if l.ends <= now), key=lambda l: (l.ends, l.id))         # (OPEN: which of two that end in the same second)
             if self.closes and self.closes['at'] <= now and not (due and due[0].ends <= self.closes['at']):
                 self.close(self.closes['end'])      # its time has come: whoever was sold by then is, and no turn or queue acts any more
                 continue
@@ -1008,7 +1010,10 @@ class Referee:
             self.empty = 0
             who = s['tok']
             if s.get('owed'):
-                self.owe[s['owed']] = self.owe.get(s['owed'], 0) + 1
+                if self.tok[s['owed']] > 0:         # (he's one of its players up again: with one free as well it would have more than the number per team)
+                    self.tok[s['owed']] -= 1
+                else:
+                    self.owe[s['owed']] = self.owe.get(s['owed'], 0) + 1
                 l.tok = l.nom
             elif not who and self.set['nomMode'] == 'tokens' and s.get('nom') and not l.spent:        # (a sale from before a change to tokens counts as one up too)
                 who = s['by'] if self.set['tokenTo'] == 'winner' else s['nom']
