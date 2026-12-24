@@ -31,7 +31,7 @@ auction room's from 12 to 7. Old links still work. [This list](https://github.co
 **To say yes**, by Tuesday, December 29: *"Follow docs/GO_LIVE.md. Yes, put the new site live on December 30."* That is all you type; [this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md) says
 what your managers will notice and has the message for the chat. Nothing goes live without your yes, and one step takes it back.
 
-**4. Seven model changes come with it,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. I'd take all seven. To leave one out, add "without model change 3" to your yes.
+**4. Seven model changes come with it,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. A second tester checked them again with separate code: all seven hold, and two gains came out smaller than I had said (corrected). I'd take all seven. To leave one out, add "without model change 3" to your yes.
 
 **5. Fixed on the live site.** I rebuilt about 385,000 numbers from the raw files with separate code: about 30 smaller things were wrong and are fixed. The
 biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of 14 teams, and Free Agents told teams out of the race to sign for the future, though anybody signed in the season is free again in the summer.
