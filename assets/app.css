@@ -518,8 +518,9 @@ summary h2, summary h3, summary > b { color: var(--ink); }
 @media (max-width: 1100px) { .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) {
   .menubtn { display: inline-block; }
-  nav.side { position: fixed; left: 0; top: var(--top-h); z-index: 50; background: var(--bg); transform: translateX(-105%); transition: transform .2s; box-shadow: var(--shadow); width: max(264px, min(15.8rem, 86vw)); }
-  nav.side.open { transform: none; }
+  /* (closed, it is out of the way of the keyboard and a screen reader too, not only out of sight) */
+  nav.side { position: fixed; left: 0; top: var(--top-h); z-index: 50; background: var(--bg); transform: translateX(-105%); visibility: hidden; transition: transform .2s, visibility 0s .2s; box-shadow: var(--shadow); width: max(264px, min(15.8rem, 86vw)); }
+  nav.side.open { transform: none; visibility: visible; transition: transform .2s; }
   .g2, .g3, .g4 { grid-template-columns: minmax(0, 1fr); }
   .span2 { grid-column: auto; }
   main { padding: 14px 16px 60px; }
