@@ -51,7 +51,8 @@
         // call-ups that don't fit as things stand are said so: the Team Hub lists the moves. An injured player who only has to
         // go to an IR slot isn't one who has to move out (a day-to-day listing Fantrax may refuse there still counts as one)
         var toIR = chk.room && !chk.room.short && chk.room.moves.every(function (x) { return x.how === 'IR' && x.p.inj && /OUT|IR|Injured/i.test(x.p.inj[0]); });
-        var fit = chk.irCap && chk.irCap.space < 0 ? '; clear ' + U.m(-chk.irCap.space) + ' of cap first' : toIR ? '; put ' + names(chk.room.moves.map(function (x) { return x.p; }), 2) + ' on IR first' : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
+        // (no IR slot is open for him until the one who starts has left his)
+        var fit = chk.irCap && chk.irCap.space < 0 ? '; clear ' + U.m(-chk.irCap.space) + ' of cap first' : toIR ? '; put ' + names(chk.room.moves.map(function (x) { return x.p; }), 2) + (chk.room.moves.length > DP.irOpen(team) ? ' in the IR slot' + (chk.room.moves.length > 1 ? 's' : '') + ' that opens up' : ' on IR first') : chk.room ? '; ' + pl(chk.room.over, 'player') + ' ' + (chk.room.over === 1 ? 'has' : 'have') + ' to move out first' : '';
         // one brought up from a Minors slot who has graduated, or does that week, can't go back down (the Team Hub said so, this line didn't)
         var stay = up.filter(function (p) { return E.upForGood(p, wi); });
         if (stay.length) fit += '; after that ' + names(stay, 2) + ' can\'t go back to the minors';
@@ -93,10 +94,18 @@
       if (r.st === 'out' || r.st === 'none' || over) return;
       // a day-to-day player the lineup line already says to start needs no second line
       if (r.st === 'soon' && chk && chk.eOpt - chk.eSet >= SWAP_MIN && chk.start.some(function (x) { return x.p === r.p; })) return;
+      // every IR slot is taken and an injured player waits outside: one line for the two of them, since the one makes way for the other
+      var s = X.swaps.filter(function (x) { return x.r === r; })[0];
+      if (s) {
+        add(r.st === 'healthy' ? 40 : 60, r.st === 'healthy' ? 'irhealthy' : 'irsoon', r.st === 'healthy' ? 'warn' : '', 'cross', '<b>' + esc(r.p.n) + '</b> is ' + (r.st === 'healthy' ? 'in an IR slot but not on the injury report' : 'day-to-day and in an IR slot') + ', and all ' + DP.irSlots() + ' are taken: activate him and ' + inj(s.o.p) + ' can have it. That needs no roster spot and ' + (s.after < -0.0005 ? U.m(-s.after) + ' more cap room' : 'leaves ' + U.m(s.after) + ' of cap space (' + U.m(X.space) + ' now)') + '.', hub('week'), 'tj-ir'); return;
+      }
       var cost = r.after < -0.0005 ? 'activating needs ' + U.m(-r.after) + ' more cap room' + (X.full ? ' and a roster spot' : '') : 'activating uses ' + U.m(r.add) + ' of cap (' + U.m(r.after) + ' left)' + (X.full ? ' and needs a roster spot' : '');
       if (r.st === 'healthy') add(40, 'irhealthy', 'warn', 'cross', '<b>' + esc(r.p.n) + '</b> is in an IR slot but not on the injury report: ' + cost + '.', hub('week'), 'tj-ir');
       else add(60, 'irsoon', '', 'cross', '<b>' + esc(r.p.n) + '</b> is day-to-day and in an IR slot: ' + cost + '.', hub('week'), 'tj-ir');
     });
+
+    var wait = X.noSlot.filter(function (o) { return !X.swaps.some(function (s) { return s.o === o; }); }).map(function (o) { return o.p; });
+    if (wait.length && !over) notes.push({ k: 'irfull', ic: 'cross', html: names(wait, 3, inj) + (wait.length === 1 ? ' takes up a roster spot' : ' take up roster spots') + ': all ' + DP.irSlots() + ' IR slots are taken, by players who are still out.', href: hub('week'), sec: 'tj-ir' });
 
     // ---- minor leaguers near or past the graduation limit
     var past = [];

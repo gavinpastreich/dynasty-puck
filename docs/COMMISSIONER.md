@@ -54,6 +54,7 @@ The site shows the change about 10 minutes later. Money is in $ millions. Keep t
 | `ruleChanges` | The list "What changed in the rules, and when" on Rules & Methods ([how](#a-rule-changes)). |
 | `minSalary` | The smallest salary and the smallest bid. |
 | `deadCapPct`, `deadCapContracts` | Dead cap on dropped contracts: the share of each remaining year, and which contract types leave it. |
+| `irSlots` | How many IR slots a team has in Fantrax. An injured player is told to go to IR only while one is open. |
 | `irCapExempt`, `minorsCapExempt` | `true`: a salary in an IR or a Minors slot in Fantrax isn't on this season's cap. (Later seasons always count every contract.) |
 | `lineup`, `goalieMinGP` | The weekly lineup and the goalie-games minimum. |
 | `goalieMinCats` | What a team below the minimum loses. `["GAA", "SV%"]` is how Fantrax scores it; `["W", "GAA", "SV%", "SHO"]` takes all four. |

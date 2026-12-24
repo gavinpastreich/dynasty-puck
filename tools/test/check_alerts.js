@@ -26,7 +26,7 @@ for (const now of times) for (const k of ['lock', 'daily', 'deadline', 'weekly']
 }
 // the lock message names the players who have to leave Active + Bench for the ones it brings in (it said only "Start: Tippett (IR)")
 { const r = run('lock'), M = r.stdout.split('[dry] ').slice(1), wi = E.lockWeek(); let n = 0;
-  if (wi !== null) E.teams.forEach((t) => { const c = E.lineupCheck(t, wi), m = M.find((x) => x.split(' ')[0].endsWith('-' + t.replace(/[^A-Za-z0-9]/g, ''))); ok(m || E.poOut(t), t + ': no lock message'); if (!c || !m || /doesn't|can't check/.test(m)) return; if (c.room) n++;
+  if (wi !== null) E.teams.forEach((t) => { const c = DP.lineupChk(t, wi), m = M.find((x) => x.split(' ')[0].endsWith('-' + t.replace(/[^A-Za-z0-9]/g, ''))); ok(m || E.poOut(t), t + ': no lock message'); if (!c || !m || /doesn't|can't check/.test(m)) return; if (c.room) n++;
     ok(c.room ? /Making room/.test(m) && c.room.moves.every((x) => m.split('Making room')[1].includes(x.p.n)) : !/Making room/.test(m), t + ': the lock message says who has to go');
     if (c.room) c.room.moves.filter((x) => x.how !== 'IR' && x.how !== 'minors').forEach((x) => { const v = E.deadCap(x.p).filter((d) => d > 0); ok(!v.length || m.includes(`drop ${x.p.n} ($${E.sum(v).toFixed(2)}M dead cap`), t + ': dropping ' + x.p.n + ' costs dead cap, the message says how much', m.slice(-300)); }); });
   console.log('     lock messages with somebody who has to go: ' + n); }

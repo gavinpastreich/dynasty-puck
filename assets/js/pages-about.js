@@ -196,7 +196,7 @@
       '<p><b>Goalie minimum:</b> fewer than ' + R.goalieMinGP + ' goalie games in a week loses ' + esc(E.gMinLabel()) + '.</p>');
     add('roster', tbl(['Slot', '#Players', 'Counts to the ' + lim, 'On this season\'s cap'], [
       ['<b>Starters</b><br><span class="small muted">' + L.F + ' F, ' + L.D + ' D, ' + L.G + ' G</span>', L.F + L.D + L.G, 'yes', 'yes'], ['<b>Bench</b>', L.bench, 'yes', 'yes'],
-      ['<b>Minors</b>', '–', 'no', R.minorsCapExempt !== false ? 'no' : 'yes'], ['<b>IR</b>', '–', 'no', R.irCapExempt !== false ? 'no' : 'yes']]) +
+      ['<b>Minors</b>', '–', 'no', R.minorsCapExempt !== false ? 'no' : 'yes'], ['<b>IR</b>', DP.irSlots(), 'no', R.irCapExempt !== false ? 'no' : 'yes']]) +
       '<p>At ' + lim + ' players, bringing somebody up from Minors or back from IR means dropping someone, or moving someone to Minors or IR, first. His salary goes back on the cap with him.</p>' +
       '<p class="small muted">Later seasons count every contract, whatever slot he is in today. Adds and drops are made in Fantrax, under its settings.</p>');
     add('contracts', tbl(['Type', 'What it is', 'Dead cap if dropped'], ['BID', 'RFA1', 'ELC1', 'MNR', 'FA'].map(function (k) { return [ui.pill(k), esc((ui.CT_DESC[k] || '').replace(/; dropping it leaves no dead cap/, '')), D.indexOf(k) >= 0 ? dead + '%' : 'none']; }), 'rl-w') +

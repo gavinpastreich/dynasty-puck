@@ -5302,3 +5302,17 @@ Hub. `toSell()` in needs.js has the conditions:
 - only when the season sim is there. The card asks for it (`odds()`) and is drawn again when it has come.
 
 Tests: `quick_check.js` ("needs: out of the race"), `days_check.js` (`BUY`: not a word of it on the days after the deadline).
+
+
+## A team has three IR slots (2026-12-24, staging)
+
+The site told every team with an injured player on Active or Bench to put him on IR, also the ones whose IR was full: nebsnave, with three on IR, read "Brandon Hagel could go to an IR slot: that frees 1 roster spot and $8.10M"
+on the Dashboard and "Room for any of them: Brandon Hagel to IR" in the Pickup Planner. Fantrax's public answer doesn't give the number of slots. In the nightly snapshots from September 26 to December 24 a team had three on IR
+328 times and four never, and 144 of those 328 times an injured player sat on the roster beside them; so it is three, as `irSlots` in `config/league.json` (the commissioner can change it).
+- `DP.irOpen(team, keep)` (util.js) = the slots open once the players in `keep` have left theirs (called up, or traded away). `DP.roomMoves` and `DP.lineupRoom` send no more players to IR than that, the highest salary first;
+  one without a slot goes to the minors if he can, or is a drop like anybody else.
+- `DP.irCheck`: `toIR` = the ones there is a slot for, `noSlot` = the others, `swaps` = who could make way for whom (a healthy or day-to-day player in a slot). "What needs me today" has one line for the two of them.
+- Still without the limit, in the engine: `E.roomMoves`, `E.lineupCheck(...).room` (`DP.lineupChk` puts the right moves in) and `E.upFloor`, which counts an injured player on the bench as a free spot when it weighs a call-up.
+
+`E.lineupCheck` also lists everybody who has to leave an Active slot when those hold more players at a position than a lineup has places (see "A lineup that doesn't fit its spots").
+Test: `check_season.js` ("full IR").

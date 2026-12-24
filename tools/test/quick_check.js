@@ -80,7 +80,7 @@ PARTS.needs = async (open) => {
         if (!T) { out.bad.push(x.k + ': nothing at ' + x.href + ' ' + x.sec); return; }
         const names = [...d.querySelectorAll('b')].map((b) => b.textContent).filter((s) => E.P.some((p) => p.n === s));
         names.forEach((s) => { if (T.indexOf(s) < 0) out.bad.push(x.k + ': ' + s + ' is not on ' + (x.sec || x.href)); });
-        const money = x.sec === 'tj-ir' ? (tx(d).match(/\(\$[\d.]+M left\)|needs \$[\d.]+M more/g) || []).map((s) => /\$[\d.]+M/.exec(s)[0]) : [];
+        const money = x.sec === 'tj-ir' ? (tx(d).match(/\(\$[\d.]+M left\)|needs \$[\d.]+M more|leaves \$[\d.]+M of cap space/g) || []).map((s) => /\$[\d.]+M/.exec(s)[0]) : [];
         money.forEach((s) => { if (T.indexOf(s) < 0) out.bad.push(x.k + ': ' + s + ' is not on the IR card'); });
         const gm = /(\d+%) chance your .* goalies play fewer/.exec(tx(d)); if (gm && tx(hub.querySelector('#tj-lineup')).indexOf(gm[1] + ' chance of fewer') < 0) out.bad.push('gmin: the lineup check has another chance');
       });
