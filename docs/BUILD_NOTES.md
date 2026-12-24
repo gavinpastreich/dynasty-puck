@@ -3526,6 +3526,11 @@ app's own menu. `check_app.js` has 12 checks for these (`ux:`).
   The setup can bring it: `setup.lastAt = {at, end}`, the same limits (`A.lastAtErr`), counted from the opening.
 - `check_auction_random.js` sets such times from dice of their own; `--plain` leaves them out, so the auctions `check_auction_referee.js` keeps by number stay what they were.
 
+## Auction: the menu follows the auction (2026-12-24)
+- Contract calls, Commissioner and Sign in & setup come and go (the rules: `DP.MENU_WHEN` in app.js). What they go by is `aur_menu` on the device, written by
+  `menuNow()` (pages-auctionroom.js) each time the auction's state changes: pages outside the room don't load the room's code, so app.js can't ask the room itself.
+  A page that is out of the menu still opens by its address, so alerts and links to the contract calls keep working after they're closed.
+
 ## Auction: one team on two devices (2026-12-23)
 - `queue` can carry `was`: the queue as that device had it before the change. The engine (`mergeQ`) then keeps what the team's other device did meanwhile: added and
   taken out on either side counts, and the order, an opening bid and the switch are the one's that changed them. Without `was` the list replaces the old one, as before.
