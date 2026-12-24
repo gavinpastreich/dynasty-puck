@@ -4736,8 +4736,7 @@ Tried or looked at, and left:
 - Not done: keeping the opponent's side of a what-if (about 3% of one, by the profile), and reusing a team's week when its starters stay the same (not measured). Each is one more thing that can go stale.
 - Reusing the projection `E.init` made in `E.prospectPool` (it makes each prospect's a second time): the same numbers, 45 to 33 ms the first time in Node, nothing on
   the Dashboard (15 pairs: work 157 ±8 to 157 ±11, longest 68 ±4 to 73 ±6), where the function has already been run hundreds of times by then. Taken out again.
-- The Dashboard's first draw is still one piece (about 70 ms on December 24, 0.3 s on a slow phone) when nothing it needs was worked out before: the World Juniors line
-  (`DP.wjcRows` values every prospect, `DP.radarView`) and "Best pickup" (`DP.pickupData`) are most of it. Filled in later they would push the page down.
+- The Dashboard's first draw was still one piece (about 70 ms on December 24, 0.3 s on a slow phone), most of it the World Juniors line and "Best pickup". Done the same day: "The Dashboard's first look".
 - `E.init` still makes 36 MB of small objects (season totals and values against replacement, twice a player); a fifth of its time is cleaning up.
 - The Trade Finder is now mostly the 1,500 seasons for each deal it shows, in slices; only fewer seasons would make it quicker.
 

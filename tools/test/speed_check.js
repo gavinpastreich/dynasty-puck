@@ -8,6 +8,7 @@
 // to lay it out, how far it jumps while it fills in, all the work it takes and the longest single piece of it (the screen doesn't
 // answer meanwhile); for the site opened fresh also the kilobytes and the work before anything shows. Work is the processor time the page itself used (Chromium's trace), not the time that went by, in units: 1 = a
 // fixed piece of the same kind of work, measured next to it (about 0.03 s on a laptop, 0.12 s on a slow phone).
+// The site opened fresh is measured three times, for the budget as for the check, and the lowest work counts: nothing makes a load do less than it has to.
 'use strict';
 if (process.env.DP_BROWSER && !/^(chromium|http)$/.test(process.env.DP_BROWSER)) { console.log('✓ runs in Chromium only (it reads Chromium\'s trace)'); process.exit(0); }
 const fs = require('fs'), path = require('path');
@@ -16,8 +17,10 @@ const ARG = process.argv.slice(2), ONLY = (ARG.find((a) => !a.startsWith('--')) 
 const FILE = path.join(__dirname, 'speed_budget.json'), B = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, TEAM = 'ROO', t0 = Date.now();
 const EXTRA = ['team/' + TEAM + '?view=season', 'team/' + TEAM + '?view=strat', 'team/' + TEAM + '?view=roster', 'player/*05w9c*', 'player/*0457k*', 'matchup?view=try', 'draft?tab=day'], FIRST = ((ARG.find((a) => a.startsWith('--first=')) || '').slice(8) || 'home,team/' + TEAM).split(',');
 const NAME = { n: 'elements', w: 'units of work', max: 'units in one piece', first: 'units before anything shows', lay: 'layouts', kb: 'KB', cls: 'jump' };
-// what a page may take: its budget with room for a week's new games and trades; a page without one yet gets the last line
-const room = (b) => ({ n: b.n * 1.35 + 150, w: b.w * 1.5 + 1.5, max: b.max * 1.5 + 0.8, first: (b.first || 0) * 1.3 + 0.5, lay: b.lay * 1.5 + 12, kb: b.kb ? b.kb * 1.15 : 1e9, cls: Math.max(0.05, b.cls + 0.03) }), NEW = { n: 4000, w: 9, max: 5, first: 99, lay: 30, kb: 1e9, cls: 0.05 };
+// what a page may take: its budget with room for a week's new games and trades; a page without one yet gets the last line.
+// first: code that runs for the first time costs more units on GitHub's machine than on the one the budgets come from: 9.6 and 10.0 for a commit
+// that takes 7.2 to 7.6 here (a5b53988, five runs), 1.3 times. That, and 12% to grow (docs/BUILD_NOTES.md "The Dashboard's first look")
+const room = (b) => ({ n: b.n * 1.35 + 150, w: b.w * 1.5 + 1.5, max: b.max * 1.5 + 0.8, first: (b.first || 0) * 1.3 * 1.12, lay: b.lay * 1.5 + 12, kb: b.kb ? b.kb * 1.15 : 1e9, cls: Math.max(0.05, b.cls + 0.03) }), NEW = { n: 4000, w: 9, max: 5, first: 99, lay: 30, kb: 1e9, cls: 0.05 };
 
 (async () => {
   const S = await K.open({ team: TEAM, phone: true }), got = {}, size = {};
@@ -47,7 +50,7 @@ const room = (b) => ({ n: b.n * 1.35 + 150, w: b.w * 1.5 + 1.5, max: b.max * 1.5
       await P.evaluate((r) => { performance.mark('dp:' + r); location.hash = '#/' + r; }, h); await quiet(P, LOAD); await mark(P, 'dp:end'); await seen(P, h, kb, l0);
     }
     // the site opened fresh on a page
-    for (const h of first) {
+    for (const h of first.flatMap((x) => [x, x, x])) {
       const Q = await S.ctx.newPage(), at = 'first load: ' + h; count(Q); await Q.addInitScript((m) => { performance.mark('dp:' + m); }, at); await Q.addInitScript(watch); const k0 = kb;
       await Q.goto(K.URL0 + '#/' + h); await Q.waitForFunction(() => window.DP && document.querySelector('#main .foot')); await quiet(Q, LOAD); await mark(Q, 'dp:end'); await seen(Q, at, k0, 0); await unit(Q); await Q.close();
     }
@@ -57,7 +60,7 @@ const room = (b) => ({ n: b.n * 1.35 + 150, w: b.w * 1.5 + 1.5, max: b.max * 1.5
       // (a task that is running when the mark is made counts: it is the one that draws the page)
       const T = (task[m.pid + '|' + m.tid] || []).filter((e) => e.ts + e.dur > m.ts && e.ts < z.ts).map((e) => e.tdur / 1000); const sh = /first load/.test(m.name) && ev.find((e) => e.name === 'shown' && e.pid === m.pid && e.ts > m.ts && e.ts < z.ts), F = sh ? (task[m.pid + '|' + m.tid] || []).filter((e) => e.ts + e.dur > m.ts && e.ts < sh.ts).reduce((a, e) => a + e.tdur / 1000, 0) : 0; seg.push([m.name.slice(3), T.reduce((a, b) => a + b, 0), Math.max(0, ...T), F]); });
     seg.forEach((s, i) => { if (s[0] === 'unit') units.push([i, s[1]]); });
-    seg.forEach((s, i) => { if (s[0] === 'unit') return; const near = units.slice().sort((a, b) => Math.abs(a[0] - i) - Math.abs(b[0] - i)).slice(0, 5).map((x) => x[1]).sort((a, b) => a - b), u = near[near.length >> 1]; Object.assign(got[s[0]], { w: +(s[1] / u).toFixed(2), max: +(s[2] / u).toFixed(2), first: +(s[3] / u).toFixed(2), u: Math.round(u) }); });
+    seg.forEach((s, i) => { if (s[0] === 'unit') return; const near = units.slice().sort((a, b) => Math.abs(a[0] - i) - Math.abs(b[0] - i)).slice(0, 5).map((x) => x[1]).sort((a, b) => a - b), u = near[near.length >> 1]; const g = got[s[0]], o = { w: +(s[1] / u).toFixed(2), max: +(s[2] / u).toFixed(2), first: +(s[3] / u).toFixed(2), u: Math.round(u) }; ['w', 'max', 'first'].forEach((k) => { g[k] = g[k] === undefined ? o[k] : Math.min(g[k], o[k]); }); g.u = o.u; });
   };
   count(S.page); await S.page.evaluate(watch);
   const R = ONLY.length ? ONLY.filter((h) => !/^first/.test(h)) : (await K.routes(S.page)).concat(EXTRA), F = ONLY.length && !ARG.some((a) => a.startsWith('--first=')) ? [] : FIRST;
@@ -73,6 +76,6 @@ const room = (b) => ({ n: b.n * 1.35 + 150, w: b.w * 1.5 + 1.5, max: b.max * 1.5
   const L = WRITE ? [] : Object.keys(got).map((h) => [h, over(h)]).filter((x) => x[1].length); L.forEach((x) => console.log('✗ ' + x[0] + ': ' + x[1].join(', ')));
   if (L.some((x) => x[1].some((y) => /^layouts/.test(y)))) console.log('  (many layouts: something asks for a size, like innerWidth or offsetHeight, while the page draws; U.vw() keeps the width)');
   const sum = (k) => Object.keys(got).reduce((a, h) => a + got[h][k], 0); await S.browser.close();
-  console.log((L.length ? '✗ ' : '✓ ') + Object.keys(got).length + ' pages, ' + Math.round(sum('w')) + ' units of work in all, longest piece ' + Math.max(...Object.keys(got).map((h) => got[h].max)).toFixed(1) + ', ' + L.length + ' over budget (' + Math.round((Date.now() - t0) / 1000) + ' s)');
+  console.log((L.length ? '✗ ' : '✓ ') + Object.keys(got).length + ' pages, ' + Math.round(sum('w')) + ' units of work in all, longest piece ' + Math.max(...Object.keys(got).map((h) => got[h].max)).toFixed(1) + ', ' + L.length + ' over budget' + Object.keys(got).filter((h) => got[h].first).map((h) => ', ' + h + ' ' + got[h].first.toFixed(1) + (B.pages && B.pages[h] ? ' of ' + room(B.pages[h]).first.toFixed(1) : '')).join('') + ' (' + Math.round((Date.now() - t0) / 1000) + ' s)');
   process.exit(L.length ? 1 : 0);
 })().catch((e) => { console.log('✗ the check stopped: ' + e.message.split('\n')[0]); process.exit(1); });

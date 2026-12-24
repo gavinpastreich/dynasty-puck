@@ -7,10 +7,14 @@
    - a phone asleep 20 minutes, one with a wrong clock or another time zone, one that keeps no sign-in, a slow network;
    - two tabs and two devices of one team; an older page than the server; the site's offline copy;
    - the server stopped, taken back to a backup, and its folder put back, with rooms open;
-   - fourteen rooms asking every few seconds from one address: what that costs the server.
-   Usage: node tools/test/auction_network_check.js   (ports from PORT, 8951 by default; ONLY=sleep,clock runs some; V=1 prints all) */
+   - fourteen rooms asking every few seconds from one address: what that costs the server;
+   - the parts of the auction that are left out because the phone has them (A.leave): a line that loses, doubles or garbles
+     a message, a server that knows nothing of it. And every auction any phone here ever took over is held against the whole
+     one at the same number, letter for letter (view_kit.js), while players are being sold all along.
+   Usage: node tools/test/auction_network_check.js   (ports from PORT, 8951 by default; ONLY=sleep,clock runs some; V=1 prints all;
+   STALE=1 plants phones that show an old list of sales: the last check must then fail) */
 'use strict';
-const onAsk = require('./ask_kit');
+const onAsk = require('./ask_kit'), VK = require('./view_kit');
 const { chromium } = require('playwright'), http = require('http'), cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const REPO = path.resolve(__dirname, '../..'), PORT = +(process.env.PORT || 8951), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-net-')), ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const URL0 = 'http://127.0.0.1:' + PORT, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), T0 = Date.now();
@@ -40,12 +44,13 @@ function net(port) {
   n.srv = http.createServer((q, r) => {
     const parts = []; q.on('data', (d) => parts.push(d)); q.on('error', () => {}); r.on('error', () => {});
     q.on('end', async () => {
-      const api = q.url.startsWith('/api/'), isAct = q.url === '/api/act', body = Buffer.concat(parts); let how = '';
+      const api = q.url.startsWith('/api/'), isAct = q.url === '/api/act'; let body = Buffer.concat(parts), how = '';
       if (isAct) { n.acts++; how = n.act || ''; if (how !== 'late') n.act = how && --n.actN > 0 ? how : ''; }
       if (q.url === '/api/since') n.asks++; if (q.url === '/api/ticket') n.tickets++;
       if (n.silent) return;                                   // nothing ever comes back, and nobody is told
       if (api && n.page && how !== 'page') return gate(r);    // an error page (or a sign-in page) in the server's place
       if (n.noSince && q.url === '/api/since') { r.writeHead(404, { 'Content-Type': 'application/json' }); return r.end('{"ok":false,"err":"No such call"}'); }
+      if (n.noHave) { q.url = q.url.replace(/&have=[^&]*/, ''); if (/"have":/.test(body)) { const y = JSON.parse(body); delete y.have; body = Buffer.from(JSON.stringify(y)); q.headers['content-length'] = String(body.length); } }   // (a server from before: it doesn't look at it)
       if (n.delay) await sleep(n.delay);
       const send = () => new Promise((done) => {
         const u = http.request({ host: '127.0.0.1', port: PORT, path: q.url, method: q.method, headers: q.headers }, async (a) => {
@@ -54,7 +59,12 @@ function net(port) {
             if (n.streams === 'hold') { a.resume(); return done(); }             // kept back until it ends: not even a header
             r.writeHead(a.statusCode, a.headers); r.flushHeaders();
             if (n.streams === 'body') { a.resume(); return done(); }             // opens, and brings nothing
-            a.on('data', (d) => { if (n.silent || n.streams === 'mute') return; if (n.streams === 'late') setTimeout(() => r.write(d), 7000); else r.write(d); }); a.on('end', () => r.end()); a.on('error', () => r.destroy()); return done();
+            // (message by message: swallow: the next change that has this in it never arrives, and the ones after it do; garble: done to the next one)
+            let buf = ''; a.setEncoding('utf8'); a.on('data', (x) => { buf += x; for (let i; (i = buf.indexOf('\n\n')) >= 0;) {
+              let d = buf.slice(0, i + 2); buf = buf.slice(i + 2); if (n.silent || n.streams === 'mute') continue;
+              if (/^event: s\n/.test(d)) { if (n.swallow && n.swallow.test(d)) { n.swallow = null; continue; } if (n.garble) { const y = n.garble(d); if (y !== d) n.garble = null; d = y; } }
+              if (n.streams === 'late') setTimeout(() => r.write(d), 7000); else r.write(n.streams === 'double' ? d + d : d);
+            } }); a.on('end', () => r.end()); a.on('error', () => r.destroy()); return done();
           }
           const got = []; a.on('data', (d) => got.push(d)); a.on('error', () => r.destroy());
           a.on('end', async () => {
@@ -87,22 +97,27 @@ function net(port) {
   for (let i = 0; i < 200 && !/SETUP KEY: /.test(srv.out); i++) await new Promise((r) => setTimeout(r, 50));   // (it can answer before its first lines arrive here)
   const key = (/SETUP KEY: (\S+)/.exec(srv.out) || [])[1];
   const su = await call('POST', '/api/setup', null, { key, commishPassword: 'commish-pass-1', setup: { id: 'net', settings: { name: 'Network test', openSecs: 7200, extSecs: 600, nomPerTeam: 20, reserve: false, sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' } },
-    teams: TEAMS.map((t) => ({ t, name: 'Team ' + t, abbr: t, color: '#225', budget: 90000, spots: 60 })), pool: Array.from({ length: 300 }, (_, i) => ({ id: 'p' + (i + 1), n: 'Player ' + (i + 1), pos: 'C', nhl: 'TOR', age: 25, v: 300 })) } });
+    teams: TEAMS.map((t) => ({ t, name: 'Team ' + t, abbr: t, color: '#225', budget: 90000, spots: 60, cap: { com: [0, 0], adj: [], sheet: Array.from({ length: 10 }, (_, i) => ({ id: 'k' + t + i, n: 'Contract ' + i, pos: 'F', ct: 'BID', c: [0, 0] })) } })), pool: Array.from({ length: 300 }, (_, i) => ({ id: 'p' + (i + 1), n: 'Player ' + (i + 1), pos: 'C', nhl: 'TOR', age: 25, v: 300 })) } });
   const cm = su.token, tok = {};
   for (const t of TEAMS) tok[t] = (await call('POST', '/api/login', null, { team: t, password: su.passwords[t] })).token;
   await call('POST', '/api/act', cm, { a: { type: 'cm.start' } });
   let pn = 0; const act = (t, a) => call('POST', '/api/act', tok[t] || cm, { a });
   // a player of its own for each part, put up by a team nobody else uses. Returns the lot
-  const lot = async () => { const pid = 'p' + (++pn), t = TEAMS[13 - (pn % 2)]; const j = await act(t, { type: 'nominate', pid, amt: 100 }); if (!j.ok) throw new Error('nominate: ' + j.err); return j.view.lots.find((l) => l.pid === pid); };
+  const lot = async (by) => { const pid = 'p' + (++pn), t = by || TEAMS[13 - (pn % 2)]; const j = await act(t, { type: 'nominate', pid, amt: 100 }); if (!j.ok) throw new Error('nominate: ' + j.err); return j.view.lots.find((l) => l.pid === pid); };
   const truth = async (L) => { const j = await call('GET', '/api/state', cm), l = j.view.lots.find((x) => x.id === L.id), h = (await call('GET', '/api/log?after=0', cm)).log.filter((e) => e.l === L.id && (e.k === 'bid' || e.k === 'auto')); return { bid: l && l.bid, by: l && l.by, ends: l && l.ends, bids: h, view: j.view }; };
 
-  const B = await chromium.launch(), errs = [], nets = [];
+  const B = await chromium.launch(), errs = [], nets = [], LG = VK.ledger();
+  // the whole auction of each team at every number, straight from the server. And somebody is sold every second or so, for the parts to change
+  const wholes = TEAMS.map((t) => VK.follow({ url: URL0, tok: tok[t], on: (g, x) => { LG.whole(t + ' ' + g, x); if (t === 'T8') LG.whole(t + ' ' + g, x.replace(/"net":\d+/, '"net":99')); } }));   // (T8's phone is told it is an older page than the server, below)
+  let selling = true, held = false, sales = 0; const sale = async (i) => { const r = await act('cm', { type: 'cm.assign', pid: 'p' + (300 - i), team: TEAMS[i % 14], amt: 100 }); if (r.ok) sales++; if (r.ok && i % 4 === 3) await act('cm', { type: 'cm.unsell', lot: r.view.done[r.view.done.length - 1].id, how: 'pool' }); return r; };
+  const seller = (async () => { for (let i = 0; selling && i < 140;) { if (!held) await sale(i++).catch(() => {}); await sleep(1100); } })(); let byHand = 150, nudge = 0;
   // a phone signed in as a team, on a network of its own. o.ctx: another tab of that phone
   async function phone(team, o) {
     o = o || {}; const n = o.net || await net(++nport); if (!o.net) nets.push(n); if (o.streams) n.streams = o.streams;
     const c = o.ctx || await B.newContext(Object.assign({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: o.sw ? 'allow' : 'block' }, o.opt)), g = await c.newPage();
     g.setDefaultTimeout(45000); g.net = n; g.ctx = c;
     g.on('pageerror', (e) => errs.push(team + ': ' + e.message)); onAsk(g, (d) => d.accept());
+    await VK.watch(g, (tag, h) => LG.seen(team + ' on ' + n.port, team + ' ' + tag, h), !!process.env.STALE); g.parts = () => g.evaluate(() => window.__parts); g.sales = (k, ms) => until(() => g.evaluate((x) => DP.AU.v.done.length === x, k), ms);
     if (o.before) await o.before(g);
     if (!o.ctx && !o.noConn) await c.addInitScript((x) => { try { ['dp_', 'dps_'].forEach((k) => { if (!localStorage.getItem(k + 'aur_conn')) localStorage.setItem(k + 'aur_conn', JSON.stringify(x)); }); } catch (e) { /* storage blocked */ } }, { mode: 'server', url: n.url, token: o.token || (await call('POST', '/api/login', null, { team, password: su.passwords[team] })).token, me: { t: team, c: false } });
     await g.goto(n.url + '/#/' + (o.at || 'auction-room'), { waitUntil: 'commit' });
@@ -144,7 +159,7 @@ function net(port) {
     g.net.act = ''; g.net.on();
     ok(await g.is(() => /Bid of \$1\.5M on Player \d+: it did get through, and counted/.test((document.querySelector('.aur-note') || {}).textContent || ''), 15000), 'back again: ' + await g.txt('.aur-note'));
     ok((await truth(L)).bids.length === 1, '...once'); ok(await g.is(() => document.querySelector('#aur-off').hidden && DP.AU.live === 'live'), '...and the page is live again by itself');
-    await g.click('[data-aunote]'); ok(!(await g.txt('.aur-note')), 'the note goes with a tap on OK');
+    await g.click('[data-aunote]'); ok(await g.is(() => !document.querySelector('.aur-note'), 2000), 'the note goes with a tap on OK');
     // a bid stuck on the way that turns up after the phone was told it didn't count
     L = await lot(); await g.sees(L.id, 100); g.net.act = 'late';
     const k = await g.evaluate((id) => DP.AU.act({ type: 'bid', lot: id, amt: 170 }), L.id); ok(!k.ok && /isn't sure/.test(k.err), 'a bid the server never got: not sure either');
@@ -239,7 +254,28 @@ function net(port) {
     ok(r.said && r.ok, 'a bid that takes 4.5 s says it\'s still being sent, then counts ' + JSON.stringify(r)); const t = await truth(L); ok(t.bids.length === 1, '...once'); await g.ctx.close();
   });
 
-  await Promise.all([pBid, pNet, pHold]); await Promise.all([pLate, pSleep, pClock, pTabs, pStore, pOld, pSlow]);
+  // ================================================================ the parts left out, on a line that loses or garbles them
+  const pParts = part('parts', async () => {
+    held = true; await sleep(1500);   // (sold by hand here)
+    const g = await phone('T13'), n = g.net, chat = async (t) => { const r = await act('T' + (1 + nudge++ % 12), { type: 'chat', text: t }); if (!r.ok) throw new Error('a chat was refused: ' + r.err); }, left = /"left":\{"[a-z]+":"/, doneNow = async () => (await call('GET', '/api/state', cm)).view.done.length;
+    // right again: the phone has the sales the server has, and is live
+    const right = (ms) => until(async () => { const a = await doneNow(), b = await g.evaluate(() => DP.AU.v.done.length); return a === b && (await g.live()) === 'live'; }, ms || 12000);
+    await g.is(() => DP.AU.live === 'live'); for (let i = 0; i < 4; i++) { await chat('parts ' + i); await sleep(250); } let p = await g.parts(); ok(p.put >= 4 && p.miss === 0, 'the big parts this phone has are left out: ' + JSON.stringify(p));
+    // the message with a sale in it never arrives, and the one after it says "the sales you have"
+    const lost = async (what, f) => { const m0 = (await g.parts()).miss; await f(); const t = Date.now(); ok(await until(async () => (await g.parts()).miss === m0 + 1, 12000), what + ': the phone notices (' + (Date.now() - t) + ' ms)'); ok(await right(), '...asks for all of it, and is right and live again in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); };
+    await lost('a message lost with a sale in it', async () => { n.swallow = /"done":\[/; await sale(byHand++); ok(await until(() => !n.swallow, 5000), 'the message with the sale is lost on the way'); await sleep(300); await chat('after the lost one'); });
+    await lost('a hash that isn\'t the phone\'s', async () => { n.garble = (d) => d.replace(left, '$&x'); await chat('garbled'); });
+    // your own bid's answer garbled: the bid counts, and nothing says otherwise
+    const L = await lot('T14'); ok(await g.sees(L.id, 100), 'a new player is there'); n.edit = (x) => { if (!/^\{"ok":true,"v":/.test(x) || !left.test(x)) return x; n.edit = null; return x.replace(left, '$&x'); }; await quick(g, L);
+    const gb = [await g.sees(L.id, 110), (await truth(L)).bids.length, await until(async () => (await g.parts()).miss === 3, 4000), !n.edit, (await g.txt('.aur-note')) || '']; ok(gb[0] && gb[1] === 1 && gb[2] && gb[3] && !gb[4], 'the answer to a bid garbled: it counts once and shows, and nothing says it failed ' + JSON.stringify(gb)); ok(await right(), '...right and live again');
+    // three times is enough: from here on it asks for whole ones
+    p = await g.parts(); await chat('whole 1'); await chat('whole 2'); await until(async () => (await g.parts()).whole >= p.whole + 3, 8000); const q = await g.parts(); ok(q.put === p.put && q.miss === 3 && q.whole > p.whole + 1 && await right(), 'after the third time it only takes whole ones: ' + JSON.stringify([p, q])); await g.ctx.close();
+    // every message twice; a server from before
+    const h = await phone('T14', { streams: 'double' }), k = await phone('T13', { net: Object.assign(await net(++nport), { noHave: true }) }); nets.push(k.net); const M = await lot(); ok(await h.sees(M.id, 100) && await k.sees(M.id, 100), 'every message twice, and a server that knows nothing of parts: a new player is there'); await act('T12', { type: 'bid', lot: M.id, amt: 140 });
+    ok(await h.sees(M.id, 140) && await k.sees(M.id, 140), '...and a bid'); await sale(byHand++); await chat('twice'); await chat('and twice'); await sleep(900); const a = await h.parts(), b = await k.parts(); ok(a.put > 3 && !a.miss && b.put === 0 && !b.miss && b.whole > 3, '...one with parts left out, one with all of it each time: ' + JSON.stringify([a, b])); ok(await until(async () => { const x = await doneNow(); return x === await h.evaluate(() => DP.AU.v.done.length) && x === await k.evaluate(() => DP.AU.v.done.length); }, 6000), '...and both have the sale'); await h.ctx.close(); await k.ctx.close(); held = false;
+  });
+
+  await Promise.all([pBid, pNet, pHold]); await pParts; await Promise.all([pLate, pSleep, pClock, pTabs, pStore, pOld, pSlow]);
 
   // ================================================================ the server goes, comes back, goes back in time: all rooms open
   await part('server', async () => {
@@ -251,6 +287,11 @@ function net(port) {
     await kill(); await start(old); ok(await both((x) => x.sees(L.id, 100, 15000)) && await both((x) => x.is(() => DP.AU.log.length === DP.AU.v.seq)), 'an older copy of the folder put back: both rooms show what the server has now');
     await act('T11', { type: 'bid', lot: L.id, amt: 130 }); ok(await both((x) => x.sees(L.id, 130, 9000)), 'and go on from there'); await g.ctx.close(); await h.ctx.close();
   });
+
+  selling = false; await seller; await sleep(400); await Promise.all(wholes.map((w) => w.stop())); const lg = LG.sum();
+  if (!ONLY.length) ok(!lg.wrong && lg.same > 1500 && lg.alone < lg.same / 10 && sales > 20, 'every auction every phone took over is the one the server meant, letter for letter, with ' + sales + ' sales meanwhile: ' + JSON.stringify(Object.assign({ phones: Object.keys(lg.who).length }, lg, { who: undefined })));
+  else ok(!lg.wrong, 'every auction every phone took over is the one the server meant: ' + JSON.stringify(lg));
+  console.log('  ' + lg.same + ' auctions taken over by ' + Object.keys(lg.who).length + ' phones held against the whole ones: ' + lg.wrong + ' wrong, ' + lg.alone + ' with no whole one to compare; ' + sales + ' players sold meanwhile');
 
   // ================================================================ fourteen rooms asking, all from one address
   await part('cost', async () => {

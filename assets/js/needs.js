@@ -115,7 +115,7 @@
       if (dd <= 14) add(dd <= 3 ? 12 : 50, 'deadline', 'warn', 'hourglass', 'The trade deadline is ' + (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : 'in ' + dd + ' days') + ' (' + esc(E.deadlineText()) + ').', '#/deadline');
       dates.push([+dl, 'the trade deadline, ' + esc(E.deadlineText())]);
     }
-    var wj = DP.wjcTodo ? DP.wjcTodo(team) : null, mine = wj ? DP.wjcRows().rows.filter(function (r) { return r.p.gm === team && r.named; }).length : 0;
+    var wj = DP.wjcTodo ? DP.wjcTodo(team) : null, mine = wj ? DP.wjcMine(team).rows.filter(function (r) { return r.named; }).length : 0;
     if (wj && mine) notes.push({ k: 'wjc', ic: wj[1], html: wj[2], href: wj[3] });
     if (team === DP.state.team && DP.deals) DP.deals.news(team).slice(0, 3).forEach(function (x) { notes.push({ k: 'deal', ic: 'trade', html: x.html, href: x.href }); });
     // the league's own dates (config/league.json): the next one, and a line of its own from three days before
@@ -175,7 +175,7 @@
   // how your World Juniors prospects did yesterday comes from a file only loaded while the tournament is on
   // (pages-wjcday.js): the cards on the page are drawn again when it's there
   function wjc(team) {
-    var D = !DP.wjcLog && DP.loadWjcLog ? DP.wjcDay() : null;
+    var D = !DP.wjcLog && DP.loadWjcLog ? DP.wjcOn() : null;
     if (!D || DP.E.now() - Date.parse(D.W.end) > 3 * DAY) return;
     DP.loadWjcLog(function (L) {
       if (L && DP.state.team === team) U.qsa('.needs').forEach(function (b) { if (b.tagName === 'SECTION') b.outerHTML = DP.needsCard(team); else b.innerHTML = DP.needsHtml(team); });

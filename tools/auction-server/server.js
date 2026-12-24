@@ -453,6 +453,9 @@ const sheetCsv = (x) => (/[^\x00-\x7f]/.test(x) ? '\ufeff' : '') + x;   // (Exce
 function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) { v.reports = reports; v.rep = [repN, repV]; v.free = AL.free(); } v.net = A.NET; if (t) v.wn = AL.wantN(t); if (t && S.settings.remind) v.fs = (AL.free()[t] || {}).at; if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
 // what a room has: it sends this back to ask for news (POST /api/since), and the same again means nothing changed
 const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t]) || 0, t ? AL.wantN(t) : 0, disk ? 1 : 0, c ? repV + '.' + AL.nagN() : 0, S.settings.test ? botTeams().join('.') : ''].join();
+// the same view for a page that said which big parts it has (have, A.leave in auction-core.js): those are left out and named in
+// left. A page that said nothing is sent all of it
+const newsFor = (sess, txt) => { const view = viewFor(sess.t, sess.c), have = A.haveOf(txt); return have ? { view, left: A.leave(view, have).left } : { view }; };
 // the heartbeat on every live stream (below). Each change on a stream says so (hb), so a room knows from the first message
 // that a quiet stream is a dead one
 const HB_MS = 5000;
@@ -461,10 +464,12 @@ function push(c) {
   // another auction since this stream's last change (a test started over, a backup put back): its history is numbered from the
   // start again, and the room fetches it whole. A stream that kept its old place sent no lines until the new history got that
   // far, so no room heard "You won" or "Your turn ran out" after a start-over
-  const k = S.created + '.' + (S.rid || 0); if (c.k !== k) { if (c.k) c.seq = S.seq; c.k = k; }
+  const k = S.created + '.' + (S.rid || 0); if (c.k !== k) { if (c.k) { c.seq = S.seq; if (c.have) Object.keys(c.have).forEach((x) => { c.have[x] = ''; }); } c.k = k; }
   const log = A.logAfter(S, c.seq, 500);
   if (log.length) c.seq = log[log.length - 1].s;
-  c.res.write('event: s\ndata: ' + JSON.stringify({ view: viewFor(c.t, c.c), log, more: c.seq < S.seq, hb: HB_MS }) + '\n\n');
+  // what this page has already is left out (c.have: what it had when it asked for the stream, then what this stream brought it)
+  const view = viewFor(c.t, c.c), x = c.have ? A.leave(view, c.have) : {}; if (c.have) c.have = x.have;
+  c.res.write('event: s\ndata: ' + JSON.stringify({ view, left: x.left, log, more: c.seq < S.seq, hb: HB_MS }) + '\n\n');
 }
 // a stream that can't be written to is ended as well as forgotten: one only forgotten stayed open in the browser, "live"
 // with nothing coming
@@ -834,7 +839,7 @@ const routes = {
   'GET /api/state': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
     try { if (durably(tickNow)) commit(); } catch (e) { if (!e.disk) throw e; }   // (the view says when the disk is failing)
-    send(res, 200, { ok: true, view: viewFor(sess.t, sess.c) });
+    send(res, 200, { ok: true, view: viewFor(sess.t, sess.c), left: {} });   // (always all of it)
   },
   // a room without a live stream asks every few seconds: anything new since version v? One line when nothing is
   'POST /api/since': async (req, res, sess) => {
@@ -842,7 +847,7 @@ const routes = {
     asked.set(sess.sid, nowMs()); const b = await body(req, 2048);
     if (b.tag === tagFor(sess.t, sess.c)) return send(res, 200, { ok: true, same: 1, now: nowMs() });
     const seq = typeof b.seq === 'number' ? Math.max(0, Math.min(S.seq, b.seq)) : 0, log = A.logAfter(S, seq, 500);
-    send(res, 200, { ok: true, view: viewFor(sess.t, sess.c), log, more: (log.length ? log[log.length - 1].s : seq) < S.seq });
+    send(res, 200, { ok: true, ...newsFor(sess, b.have), log, more: (log.length ? log[log.length - 1].s : seq) < S.seq });
   },
   'GET /api/pool': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, { ok: true, pv: S.pv, pool: S.pool }); },
   'GET /api/log': (req, res, sess, ip, q) => {
@@ -866,7 +871,7 @@ const routes = {
       // (a move the disk refused didn't count: the same move sent again later is tried again)
       if (mid && !x.disk) remember(mid, r);
     }
-    send(res, r.ok ? 200 : r.disk ? 503 : 409, { ok: r.ok, err: r.err, v: S.v, view: viewFor(sess.t, sess.c) });
+    send(res, r.ok ? 200 : r.disk ? 503 : 409, { ok: r.ok, err: r.err, v: S.v, ...newsFor(sess, b.have) });
   },
   // "Report a problem" in the room: what the manager wrote, with the page, the time and what the room was showing
   'POST /api/report': async (req, res, sess) => {
@@ -934,7 +939,7 @@ const routes = {
     if (streams.size >= 400) return send(res, 503, { ok: false, err: 'Too many open rooms' });
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write('retry: 3000\n\n');
-    const c = { res, t: s.t, c: s.c, w: s.w ? 1 : 0, sid: tk.sid, seq: Math.max(0, Math.min(S.seq, +q.get('seq') || 0)) };
+    const c = { res, t: s.t, c: s.c, w: s.w ? 1 : 0, sid: tk.sid, seq: Math.max(0, Math.min(S.seq, +q.get('seq') || 0)), have: A.haveOf(q.get('have')) };
     streams.add(c);
     req.on('close', () => streams.delete(c));
     push(c);

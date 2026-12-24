@@ -115,6 +115,8 @@
   U.qs = function (sel, root) { return (root || document).querySelector(sel); };
   U.qsa = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   U.by = function (f, desc) { return function (a, b) { var x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1); }; };
+  // fn once the page as it is now has been on the screen: for what may come a turn later (a page out of sight has no frames)
+  U.afterLook = function (fn) { if (document.visibilityState === 'hidden' || !window.requestAnimationFrame) setTimeout(fn, 0); else requestAnimationFrame(function () { setTimeout(fn, 0); }); };
   // fn(item, i) for each item in order, a slice at a time (about 40 ms, then the page gets a turn), then done(); stops
   // when alive() turns false (the page moved on). In one loop a phone-speed CPU froze for a third of a second or more
   // done runs in a turn of its own when the last slice took a while (it often draws the page)

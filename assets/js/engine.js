@@ -1726,14 +1726,15 @@
   // ("stock"). Rostered MNR players, unowned players aged 22 or under in the Fantrax pool, and 2026 NHL draft picks
   // Fantrax hasn't added yet (valued as if a team held them on an MNR deal). Counting the full season keeps the
   // number from drifting down as weeks lock, so a move in it is new information: games, scoring, call-ups.
+  function asMnr(p) {
+    var q = Object.assign({}, p, { gm: p.gm || '~', ct: 'MNR' });
+    dynastyOf(q, 1);
+    return q;
+  }
+  E.stockOf = function (p) { return asMnr(p).DV; };   // one prospect's stock, as the pool has it
   E.prospectPool = function () {
     if (E._pool) return E._pool;
     var out = [], seenNhl = {};
-    var asMnr = function (p) {
-      var q = Object.assign({}, p, { gm: p.gm || '~', ct: 'MNR' });
-      dynastyOf(q, 1);
-      return q;
-    };
     E.P.forEach(function (p) {
       var owned = !!(p.gm && p.ct === 'MNR');
       if (!owned && !(!p.gm && (p.age || 30) <= 22 && (p.cgp || 0) < 82)) return;

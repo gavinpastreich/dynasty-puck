@@ -107,21 +107,30 @@
   // a test night's address (tools/auction-server/test-night.js): a free one, and another one every time the test is started
   function nightUrl(u) { return /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u || ''); }
 
+  // the big parts of the auction that hardly ever change (A.fromServer): HAVE is what this page keeps of the last answer. It
+  // tells the server, which leaves those out. One that was left out and isn't here as the server means it: nothing of that
+  // answer is used and all of it is asked for, and after the third time this page only asks for whole ones
+  var HAVE = null, missed = 0;
+  function whole() { return missed > 2; }
+  function missing() { missed++; HAVE = null; AU.missed = missed; if (whole() && AU.es && AU.es._box) dropStream(gen, true); }   // (the stream that is open goes too: it was asked for with parts left out)
   function api(method, path, body, url, token, ms) {
     var c = AU.conn || {}, base = url || c.url, tok = token === undefined ? c.token : token, h = {};
     if (!base) return Promise.resolve({ ok: false, http: 0, err: 'No auction server address yet' });
     if (tok) h.Authorization = 'Bearer ' + tok;
     if (body !== undefined) h['Content-Type'] = 'application/json';
     var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, ms || 20000) : null, hello = path === '/api/hello', asked = mark();
+    var box = !url && !whole() && /^\/api\/(state|since|act)$/.test(path) ? { has: HAVE } : null;
+    if (box && body) body = Object.assign({ have: A.haveTxt(HAVE) }, body);
     return fetch(base + path, { method: method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store', signal: ctl ? ctl.signal : undefined })
       .then(function (r) { return r.text().then(function (t) { return { r: r, t: t }; }); })   // (an answer cut off part way is no answer)
       .then(function (x) {
         clearTimeout(tm);
-        var j = null; try { j = A.fromServer(x.t); } catch (e) { /* not from the auction server */ }
+        var j = null; try { j = A.fromServer(x.t, box); } catch (e) { /* not from the auction server */ }
         // the auction server always says ok or not. Anything else came from something in between (a proxy's error page while
         // the server restarts, a Wi-Fi sign-in page): the move may or may not have got through, so it counts as no answer
         if (!j || typeof j !== 'object' || (typeof j.ok !== 'boolean' && !(x.r.ok && path === '/api/export'))) return { ok: false, http: 0, gate: x.r.status, err: hello ? 'That address answers, but it isn\'t an auction server' : 'The auction server isn\'t answering right now (' + (x.r.ok ? 'another page answered instead' : 'error ' + x.r.status) + ')' };
         j.http = x.r.status;
+        if (box && box.miss) { missing(); j.miss = 1; } else if (box && j.view && j.left && AU.conn === c) HAVE = box.has;
         if (!url && AU.conn === c) serverSays((j.view && j.view.now) || j.now, asked);
         if (x.r.status === 401 && tok && !url && AU.conn && AU.conn.token === tok) signedOut(j.err);
         return j;
@@ -236,7 +245,8 @@
   function ask(my, full) {
     if (my !== gen || asking) return;
     var id = asking = ++askN, v = AU.v, ms = [8000, 15000, 25000][Math.min(fails, 2)]; askedAt = mark();
-    (full || !v || AU.oldSrv ? refresh(my) : api('POST', '/api/since', { tag: v.tag || '', seq: AU.seq }, undefined, undefined, ms).then(function (j) {
+    var news = function () { return api('POST', '/api/since', { tag: v.tag || '', seq: AU.seq }, undefined, undefined, ms); };
+    (full || !v || AU.oldSrv ? refresh(my) : news().then(function (j) { return j.miss && my === gen ? news() : j; }).then(function (j) {   // (the second time nothing can be left out)
       if (my !== gen) return false;
       if (j.http === 404) { AU.oldSrv = true; return refresh(my); }   // a server from before this question
       if (!j.ok) { AU.err = j.err || 'The server didn\'t answer'; return false; }
@@ -260,8 +270,8 @@
     api('POST', '/api/ticket', {}).then(function (j) {
       if (opening === my) opening = 0;
       if (my !== gen || !j.ok || (AU.es && AU.es.readyState !== 2)) return;
-      var es = new EventSource(AU.conn.url + '/api/events?ticket=' + encodeURIComponent(j.ticket) + '&seq=' + AU.seq);
-      AU.es = es;
+      var es = new EventSource(AU.conn.url + '/api/events?ticket=' + encodeURIComponent(j.ticket) + '&seq=' + AU.seq + (whole() ? '' : '&have=' + encodeURIComponent(A.haveTxt(HAVE))));
+      AU.es = es; es._box = whole() ? null : { has: HAVE };
       // _last: when it last said anything, a change or the server's heartbeat. _hb: how often this server sends those,
       // said in its first message (an older one doesn't, and its quiet stream is fine). _trial: the streams before it brought
       // nothing, so the page goes on asking until this one has kept up for two heartbeats
@@ -269,7 +279,9 @@
       es.addEventListener('hb', function (ev) { if (AU.es !== es) return; es._hb = es._hb || 10000; onTime(es, +ev.data); if (!es._late && ++es._beats > 1) esBad = 0; label(); if (AU.pulse) AU.pulse(); });
       es.addEventListener('s', function (ev) {
         if (my !== gen || AU.es !== es) { es.close(); return; }
-        var d; try { d = A.fromServer(ev.data); } catch (e) { return; }
+        var d; try { d = A.fromServer(ev.data, es._box); } catch (e) { return; }
+        if (es._box && es._box.miss) { missing(); dropStream(my, true); asking = opening = 0; ask(my); return; }
+        if (es._box && d.left) HAVE = es._box.has;
         es._ok = true; if (d.hb) es._hb = d.hb;
         onTime(es, d.view && d.view.now);
         take(my, d); label();
@@ -334,7 +346,7 @@
   AU.start = function () {
     stop();
     var c = AU.conn, my = gen;
-    fails = 0; esBad = 0; esAt = null; offNew = true; lastM = 0; AU.heard = null; AU.oldSrv = false; wantN = 0;
+    fails = 0; esBad = 0; esAt = null; offNew = true; lastM = 0; AU.heard = null; AU.oldSrv = false; wantN = 0; HAVE = null;
     if (!c) { AU.v = null; AU.live = 'off'; emit(); return; }
     if (c.mode === 'practice') { practiceStart(); return; }
     if (!c.token) { AU.v = null; AU.live = 'out'; emit(); return; }
@@ -396,7 +408,7 @@
       clearTimeout(slow);
       // your own move's answer can be the first to say that someone outbid you elsewhere (a manager's move only: a
       // commissioner's own changes aren't news to them)
-      if (j.view && my === gen) { if (setView(j.view, null, !/^cm\./.test(a.type)) === 'reset') refresh(my); else if (AU.seq < j.view.seq && !streamOk()) catchUp(my).then(emit); emit(); }
+      if (j.view && my === gen) { if (setView(j.view, null, !/^cm\./.test(a.type)) === 'reset') refresh(my); else if (AU.seq < j.view.seq && !streamOk()) catchUp(my).then(emit); emit(); } else if (j.miss && my === gen) { asking = 0; ask(my); }
       // no answer at all: this page can't know if it counted. The server is asked once it's back (settleMoves)
       if (j.http === 0) { unsure.push({ id: id, what: what, tok: c.token, pid: /^(bid|max|nominate)$/.test(a.type) ? a.pid || (lotOf(a.lot) || {}).pid : '', amt: a.amt }); askedAt = null; j.err = 'No answer from the auction server yet, so it isn\'t sure your ' + what + ' got through. This page says so here as soon as it knows'; }
       return { ok: !!j.ok, err: j.err };
