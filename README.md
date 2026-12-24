@@ -23,7 +23,7 @@ walks through the main pages with screenshots. Main areas:
 - **League**: Standings (the table, this week's race with who to cheer for and what-ifs, playoff odds), Power Rankings (and
   who is built for this year or later), Category Insights, League History (this season with badges, records, rivalries, report
   cards), League Feed (with every pickup and drop).
-- **Cap & contracts**: Contracts & Cap (dead cap, IR and minors relief, the cheapest way to make room, option calculator), Offseason Planner (your
+- **Contracts & Cap**: Contracts & Cap (dead cap, IR and minors relief, the cheapest way to make room, option calculator), Offseason Planner (your
   contract calls and the space each leaves, auction targets, decisions, Signing Sim).
 - **Prospects**: Prospects (who is rising and falling, rankings remade nightly, who is about to graduate at 84 / 42 career NHL GP
   and whom to call up, every team's group, headlines, your watchlist), Draft Center (your picks, the live board of the coming

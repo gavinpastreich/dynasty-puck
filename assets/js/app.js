@@ -32,7 +32,7 @@
   // search finds it by that, and shows it as "Schedule: goalies". Its heading is '<h1>' + DP.pageHead('fa') + '</h1>'
   var HUBS = [
     ['home', '🏠', 'Home', [['Dashboard', ['home']], ['League Feed', ['feed']], ['My Page', ['mypage']]]],
-    ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason']]]],
+    ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Contracts & Cap', ['cap']], ['Offseason', ['offseason']]]],
     ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup']],
       ['Free agents', [['pickup', 'For next week'], ['fa', 'For good', function () { return DP.E.lockWeek() === null; }]], 'Free Agents'],   // (for good once no lineup can be set any more this season)
       ['Schedule', [['calendar', 'My week'], ['schedule', 'NHL games'], ['schedule?tab=goalie', 'Goalies'], ['schedule?tab=opp', 'Opponents'], ['fixtures', 'The league\'s season']]], ['The Weekly', ['weekly']]]],
