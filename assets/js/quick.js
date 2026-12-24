@@ -73,7 +73,7 @@
   DP.cardLook = function () { var k = U.store.get('cardLook', ''); return LOOKS.some(function (x) { return x[0] === k; }) ? k : LOOKS[0][0]; };
   DP.quickSettingsHtml = function () {
     var m = DP.quickMode(), lk = DP.cardLook();
-    return '<div class="qset small"><label>The quick view looks like <select data-qset="look">' + LOOKS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === lk ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+    return '<div class="qset small"><label>The quick view looks like <select data-qset="look">' + LOOKS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === lk ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label><a href="#/try-cards">See them all, or build your own</a>' +
       '<label>Tapping a player\'s name opens <select data-qset="mode">' + MODES.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === m ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
       '<label><input type="checkbox" data-qset="enter"' + (U.store.get('quickEnter', false) ? ' checked' : '') + '> The Enter key on a name always opens the full page</label></div>';
   };
@@ -98,11 +98,11 @@
   // anything else in the same panel (tables.js: a table's columns, a saved view); returns the panel's body
   DP.sidePanel = function (html) { show(html); return U.qs('#modal-body'); };
   var cur = null;   // whose card is open
-  DP.quickView = function (id) {
+  DP.quickView = function (id, k) {   // (k: another look than the one chosen, to see it: pages-trycards.js)
     cur = null; if (id.indexOf(':') > 0) return prosView(id);
     var p = DP.E.byId[id]; if (!p) return;
-    if (DP.waitParts && DP.waitParts(['rest'], function () { DP.quickView(id); })) return;   // why his value moved, his form and ice time: a second after the Dashboard, at most
-    cur = id; var m = show(DP.quickHtml(p) + (DP.trailBar ? DP.trailBar(p) : ''));
+    if (DP.waitParts && DP.waitParts(['rest'], function () { DP.quickView(id, k); })) return;   // why his value moved, his form and ice time: a second after the Dashboard, at most
+    cur = id; var m = show(DP.quickHtml(p, k) + (DP.trailBar ? DP.trailBar(p) : ''));
     if (DP.fillWhy) DP.fillWhy(m);
     if (DP.fillCard) DP.fillCard(m);
     if (DP.noteRecent) DP.noteRecent(p.id);
