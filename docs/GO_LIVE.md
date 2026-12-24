@@ -65,6 +65,12 @@ git fetch && git switch --detach origin/claude/happy-lamport-cxojhx && git branc
   green. If it held something back, the site shows the last good files, and the run says which and why.
 - Look at Trade Values → What moved and Prospects → Stock watch: moves should look like hockey news, not like everybody jumping.
 
+## A week later
+
+- `CLAUDE.md`, the instructions Claude reads first, still describes the rebuild and names pages and checks that have changed. A shorter one lies
+  ready ([`docs/wip/CLAUDE_MD_PROPOSAL.md`](wip/CLAUDE_MD_PROPOSAL.md)): the ground rules and league facts word for word, only the middle is new. It's your file, so tell Claude "Use the
+  new CLAUDE.md" if you want it.
+
 ## Going back
 
 One small thing wrong on one page? Fix that instead. Go back when pages don't open or the numbers are wrong. Tell Claude "Go back, docs/GO_LIVE.md",

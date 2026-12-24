@@ -4699,7 +4699,12 @@ How the buttons work: "One page, one row of buttons". What is particular to thes
 - **Power Rankings** = Ranking, This year or later (`#/windows`, it was Contention Windows).
 - **League History** = This season (`#/records?view=review`), Records (`#/records`), Rivalries, Report cards. `pages-records.js` draws only what is open: the season, or the kind of record picked in
   its list (`view=teams`, `days`, `runs`, `players`, `past`: the addresses its buttons had). `view=badges` opens the closed card on "This season" (`DP.MOVED_PART`).
-- **Rivalries**: who has whose number, with every pair, is a closed card above the two teams (`view=all` opens it).
+- **Rivalries**: who has whose number, with every pair, is a closed card above the two teams (`view=all` opens it). The pair's card says which season its meetings start
+  with (`DP.sy(0)`, and where the seasons before it are once there are some) and what all-play is. The search opens a pair: "bethesda rivalry" (`chat()` in jump.js).
+- **Past trades** can be one season's and the biggest first (`season=`, `sort=big`: by what all sides got, today's values).
+- **Where a team ranks in a category** has two bases, and each place says which: the weeks still to come (`DP.teamSummary().rank`, the same as `E.catStrength('proj')`: Team Hub,
+  Trade Deadline, the finder's categories) and so far; Category Insights starts with both weighed together. Until December 24 `teamSummary` counted all 24 weeks, the played ones
+  too, against what those pages said: a team was 11th in SV% in the Trade Finder and 8th on Category Insights' "Rest of season".
 
 ## This Week and Players: fewer pages (2026-12-24, staging)
 
@@ -4907,3 +4912,20 @@ Three cards that answer a question other pages only raised. None of them has a n
   words come from its address; `DP.pageInfo(route)[2]` is the name of the page's file and says the wrong button for a view.
 - The buttons of one row share the page's title, so the first sentence under it (`.sub`) is what tells them apart: each
   button has its own, and on a phone only its first two lines show.
+
+## Fifteen errands in the shorter menu (2026-12-24, staging)
+Somebody who had never seen the site did fifteen errands on a phone as one of the teams. What came of it on the pages of This Week, Players and the tiles:
+- **A call-up's two numbers** (+0.19 on the Dashboard, +0.12 on "Call him up or keep him down?") answer two questions, so each now says which: "vs the lineup set now" is the
+  whole change next to the starters in Fantrax (`DP.lineupGain`), "vs the best lineup without him" is what he alone adds (`DP.callUp.week`): somebody already on the Active + Bench
+  would have brought part of the change. His card has both. All 14 teams are compared in check_season.js.
+- **Tiles are links** (`DP.statTile(…, href)`, `DP.TILE`): each opens the page behind its number. A tile is one link, so nothing inside it may be a link of its own (the 30-day lines were).
+  `DP.capTile(team)` is the cap tile of the Dashboard and the Team Hub: the space today and, when it differs, with the IR players back (`E.capWithIR`). It opens Contracts & Cap, or
+  Make room when they wouldn't fit.
+- **Players has one list, "Show"**: the ready-made orders (`?first=`) and the views (`?view=`) in one, instead of a second list behind Filters on a phone. Best and toughest contracts
+  have salary, worth and surplus beside the name there (`o.ph` of `DP.rosterTable`) and the owner under it. With that `ui.table` has no `extra` any more.
+- **Draft Picks**: your own card has each pick's worth and "Who might be there" (`DP.picksSummary(team, true)`).
+- **Offseason, who is leaving**: each with what it would cost to win him back, the hometown discount taken off where this team has it.
+- **Lock reminders**: the page said "about 3 hours before". They go out on the first run of the alert job in the 8 hours before a lock (`doLock` in tools/alerts.js), so it says that now. The calendar's
+  own reminder is the one at `lockReminderHours`.
+- **The league's year**: "next" stands on the first date still to come, whatever it is (it left out the weekly lock and the World Juniors, so it stood on the third line). The Dashboard's line
+  still names the next one something is due on (`DP.nextLeagueDate`).

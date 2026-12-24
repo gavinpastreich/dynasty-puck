@@ -212,7 +212,7 @@ function install() {
       if (/^Dynasty power$/.test(l)) add(pg, T0 + 'dynasty power place', v.replace('#', ''));
       if (/^Projected finish$/.test(l)) { add(pg, T0 + 'projected finish', v); one(pg, T0 + 'projected record', d, /(\d+-\d+-\d+)/, 'text'); }
       if (/^Playoff odds$/.test(l)) { add(pg, T0 + 'playoff odds', v); one(pg, T0 + 'playoff odds with the live score', d, /(\S+%) with week/); one(pg, T0 + 'title odds', d, /title odds (\S+%)/); one(pg, T0 + 'average seed', d, /avg seed ([\d.]+)/); }
-      if (/^Cap space$/.test(l)) { add(pg, T0 + 'cap space', v); one(pg, T0 + 'cap hit', d, /(?:payroll )?(\$[\d.]+M)/); one(pg, T0 + 'on IR, off the cap', d, /(\$[\d.]+M) on IR/); one(pg, T0 + 'dead cap', d, /incl\. (\$[\d.]+M) dead/); if (/IR relief/.test(d)) one(pg, T0 + 'on IR, off the cap', d, /IR relief (\$[\d.]+M)/); }
+      if (/^Cap space$/.test(l)) { one(pg, T0 + 'cap space', v, /^(-?\$[\d.]+M)/); one(pg, T0 + 'cap space with IR back', v, /(-?\$[\d.]+M) with IR back/); one(pg, T0 + 'cap hit', d, /(?:payroll )?(\$[\d.]+M)/); one(pg, T0 + 'on IR, off the cap', d, /(\$[\d.]+M) on IR/); one(pg, T0 + 'dead cap', d, /incl\. (\$[\d.]+M) dead/); }
       if (/^Dynasty value$/.test(l)) { add(pg, T0 + 'team dynasty value', v); one(pg, T0 + 'dynasty value place', d, /^(\d+)\w\w in league/); }
       if (/^Prospect pool$/.test(l)) { add(pg, T0 + 'prospect pool grade', v, 'text'); one(pg, T0 + 'prospect pool place', d, /#(\d+)/); one(pg, T0 + 'MNR players', d, /(\d+) MNR/); }
     }); };

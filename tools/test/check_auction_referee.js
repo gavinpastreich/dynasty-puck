@@ -23,6 +23,7 @@ node('check_auction_random.js', '--dump', T, '--trades', '--count', COUNT, '--fr
 // ... the ones the two didn't agree on at first, each settled since (the room's fault or the referee's: docs/AUCTION_ROOM.md, "The fine print")
 [541, 553, 603, 646, 1001, 1128, 1202, 650067, 650076, 1300041, 210].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s, '--plain'));
 [670049, 700029, 1610009, 1640002, 1620000, 1620051, 1620058, 5419].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s));   // (with the moves people seldom make)
+[1820009, 1820060, 1890050].forEach((s) => node('check_auction_random.js', '--dump', T, '--trades', '--count', 1, '--from', s));   // (with trades)
 [1, 14, 27].forEach((i) => node('check_auction_mocks.js', '--only', i, '--seed', SEED, '--dump', T));
 // trades between two teams, worked out by hand from docs/AUCTION_ROOM.md, "A trade while the auction is on". Four teams with $14.0M and five spots (caps of
 // $104M, $113.5M and $127.5M). Each step: who (0: the commissioner; or a number: so many seconds go by), what, and what it must leave: every number

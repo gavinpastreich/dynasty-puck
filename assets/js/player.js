@@ -84,8 +84,11 @@
   // "worthless"; it is his wins less what his cap money would buy)
   DP.dvAfter = function (p) { return p.gm && p.DV < 0 && p.sal26 > 1 && !DP.dvRank(p) ? 'wins over 7 seasons, less his ' + U.m(p.sal26) + ' salary' : ''; };
   DP.dvRankText = function (p, end) { var r = DP.dvRank(p); return r ? U.ord(r.all) + ' overall, ' + U.ord(r.pos) + ' among ' + DP.slotText(p) + (end || '') : ''; };
-  function stat(l, v, d, title) {
-    return '<div class="stat"' + (title ? ' title="' + esc(title) + '"' : '') + '><div class="l">' + esc(l) + '</div><div class="v">' + v + '</div><div class="d">' + esc(d || '') + '</div></div>';
+  // href: the page behind the number; the whole tile is a link to it then. va: attributes for the number's box ('id="t-po"').
+  // d: { h: … } is HTML
+  function stat(l, v, d, title, href, va) {
+    var t = href ? 'a' : 'div', b = href ? 'span' : 'div';
+    return '<' + t + ' class="stat' + (href ? ' go" href="' + esc(href) : '') + '"' + (title ? ' title="' + esc(title) + '"' : '') + '><' + b + ' class="l">' + esc(l) + '</' + b + '><' + b + ' class="v"' + (va ? ' ' + va : '') + '>' + v + '</' + b + '><' + b + ' class="d">' + (d && d.h !== undefined ? d.h : esc(d || '')) + '</' + b + '></' + t + '>';
   }
   DP.statTile = stat;
 

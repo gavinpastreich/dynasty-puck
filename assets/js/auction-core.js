@@ -1621,7 +1621,7 @@
         if (!Array.isArray(o) || o.length !== S.teams.length || new Set(o).size !== o.length || !o.every(function (q) { return !!teamOf(S, q); })) return 'The order lists every team once';
         var cur = S.turn ? S.order[S.turn.i] : null;
         S.order = o.slice(); if (cur) S.turn.i = S.order.indexOf(cur);
-        logE(S, at, { k: 'order', cm: 1, x: o.join(' › ') }); return '';
+        logE(S, at, { k: 'order', cm: 1, x: o.map(function (q) { return nameOf(S, q); }).join(' › ') }); return '';
       }
       case 'cm.bid':
         L = lotOf(S, String(a.lot)); if (!L || (a.pid != null && String(a.pid) !== L.pid)) return 'He isn\'t up for bids any more';
@@ -1720,6 +1720,7 @@
       var n = callOf(N, c.id), own = c.pick > 0 && A.callPrice(c, c.pick) !== c.a;   // own: a salary the commissioner typed
       if (!n || n.t !== c.t || (c.pick > 0 && !own && A.callPrice(n, c.pick) !== c.a)) { lost.push(c.n); return; }
       setCall(N, n, c.pick, c.a); n.by = c.by; n.at = c.at; kept++;
+      if (S.pool[c.id] && S.pool[c.id].out && N.pool[c.id]) N.pool[c.id].out = 1;   // (let go, then taken out by hand: he stays out)
     });
     // the same when his call was let go here and HQ has since moved him to another team: that call is to be made again, and he
     // isn't in the pool until it is (his sale, put back up later, was a lot without a player: random auction 214383, Dec 23)

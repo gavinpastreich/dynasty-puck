@@ -16,8 +16,11 @@
   DP.pages.alerts = {
     title: 'Alerts',
     render: function (el, hsh) {
-      var A = DP.meta.alerts || {}, t = hsh.q.team || DP.state.team || U.store.get('alertTeam', null) || '';   // (your team first: a choice kept here from before you switched teams won over it)
-      var h = '<div class="page-head"><h1>' + DP.pageHead('alerts') + '</h1><p class="sub">Heads-ups for your team: pick any, all or none, and stop any time. Only you get them, never the league\'s group chat. They go out every hour (lineup reminders about ' + (A.lockReminderHours || 3) + ' hours before each lock, a morning note when something happens to your team, a Monday digest).</p></div>';
+      // H: the hours before a lock in which the reminder goes out, on the first run of the job in them (doLock in tools/alerts.js: GitHub
+      // starts it hours apart, so "about 3 hours before" wasn't what came. The calendar's own reminder is)
+      var A = DP.meta.alerts || {}, H = Math.max(A.lockReminderHours || 3, 8), WHEN = 'some time in the ' + H + ' hours before every lock', LAST = 'a last call in the final 90 minutes if something is still open',
+        t = hsh.q.team || DP.state.team || U.store.get('alertTeam', null) || '';   // (your team first: a choice kept here from before you switched teams won over it)
+      var h = '<div class="page-head"><h1>' + DP.pageHead('alerts') + '</h1><p class="sub">Heads-ups for your team: pick any, all or none, and stop any time. Only you get them, never the league\'s group chat. A lineup reminder comes in the ' + H + ' hours before each lock, a note in the morning when something has happened to your team, and a digest on Mondays.</p></div>';
       h += '<div class="controls"><label>My team ' + ui.teamSelect('al-team', t, 'Choose your team…') + '</label></div>';
       if (!t) { el.innerHTML = h + ui.teamAsk('the calendar and alerts made for it'); bind(el); return; }
       var lock = hsh.q.only === 'lock', topic = DP.alertTopic(t) + (lock ? '-lock' : ''), league = DP.alertTopic('league'), base = siteBase();
@@ -26,8 +29,8 @@
       h += '<div class="grid g3">';
       // push
       h += '<div class="card"><h2>Phone push</h2><div class="controls"><div class="seg" role="group" aria-label="What comes to your phone">' + [['', 'Everything'], ['lock', 'Only reminders']].map(function (x) { var on = (lock ? 'lock' : '') === x[0]; return '<button type="button" data-only="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
-        '<p class="small">' + (lock ? 'Your Fantrax lineup check before every lock (who to start or sit, injured starters, goalie-minimum risk), a last call if something is still open, and a heads-up the day before the trade deadline. Nothing else.' + (DP.STAGING ? ' <b>These start when the new version goes live.</b>' : '')
-          : '<b>A morning note when one of your players gets hurt</b>, your roster changes, a player moves up or down a line or power-play unit, or a prospect is about to graduate. Plus the reminders: your Fantrax lineup check before every lock (who to start or sit, injured starters, goalie-minimum risk) and a heads-up the day before the trade deadline.') + '</p>' +
+        '<p class="small">' + (lock ? 'Your Fantrax lineup check, <b>' + WHEN + '</b> (who to start or sit, injured starters, goalie-minimum risk), ' + LAST + ', and a heads-up the day before the trade deadline. Nothing else.' + (DP.STAGING ? ' <b>These start when the new version goes live.</b>' : '')
+          : '<b>A morning note when one of your players gets hurt</b>, your roster changes, a player moves up or down a line or power-play unit, or a prospect is about to graduate. Plus the reminders: your Fantrax lineup check, <b>' + WHEN + '</b> (who to start or sit, injured starters, goalie-minimum risk), ' + LAST + ', and a heads-up the day before the trade deadline.') + '</p>' +
         '<div class="hint">Free <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a> app, no sign-up.' + (lock ? ' Had everything before? Unsubscribe from ' + esc(DP.alertTopic(t)) + ' in the app, or both come.' : '') + '</div>' +
         '<ol class="u-ul small"><li>Install ntfy: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a> · <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a> (or use the <a href="https://ntfy.sh/app" target="_blank" rel="noopener">web app</a> on a computer)</li>' +
         '<li>Tap <b>Subscribe</b> below on your phone, or add this topic in the app: <code id="al-topic">' + esc(topic) + '</code> <button class="btn sm ghost" data-copy="' + esc(topic) + '" aria-label="Copy your topic">Copy</button></li>' +
