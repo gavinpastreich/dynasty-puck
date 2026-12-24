@@ -1,9 +1,9 @@
-# The models: six changes, yes or no
+# The models: seven changes, yes or no
 
-The new version of the site comes with six changes to the numbers. All but the fourth were tested on games or seasons they hadn't seen. None is on the live site yet.
-**My advice is yes to all six.** Your yes to the new site covers them. Don't want one? Add its number, "without model change 3", and it stays out.
+The new version of the site comes with seven changes to the numbers. All but the fourth were tested on games or seasons they hadn't seen. None is on the live site yet.
+**My advice is yes to all seven.** Your yes to the new site covers them. Don't want one? Add its number, "without model change 3", and it stays out.
 
-The preview shows changes 3, 4 and 5. Changes 1, 2 and 6 are worked out when the night's data is built, so Schaefer, Martone and the others only move on the first refresh after the
+The preview shows changes 3, 4, 5 and 7. Changes 1, 2 and 6 are worked out when the night's data is built, so Schaefer, Martone and the others only move on the first refresh after the
 new site is live. Each line has what that change does alone.
 
 | # | What changes | Why: the test | What you'd notice |
@@ -14,8 +14,9 @@ new site is live. Each line has what that change does alone.
 | 4 | **A fringe prospect is never worth less than zero.** A team can simply let him go when he graduates. | No test, just sense. Cap space isn't touched | 44 players go from slightly below 0 to 0 |
 | 5 | **The playoff odds are less sure of themselves.** Trades, pickups and long injuries still come, and the old odds left too little room for them. | In practice leagues built from six real seasons, teams told 88% made it 84% of the time before and 88% now. Better in all six | Kalamazoo 90% → 87%, Wags8210 34% → 42%, nobody else by more than 4 points |
 | 6 | **A new week no longer pushes the old ones aside before it is played.** How often a player plays is read from the last weeks, the newest counting most. On Tuesdays the week that had just begun already counted as a whole one, also for teams that hadn't played in it, so values jumped without a game. | How many of the next 7 days' games he plays, asked on every morning from October 20 to December 16: 8% closer on Tuesdays, 4% on Wednesdays, 2% over all days | Fewer jumps early in the week: 20 of 100 skaters moved clearly on a Tuesday, now 3. On December 24: Solberg 10.5 → 14.9, Victor Eklund 10.6 → 14.4, T.J. Hughes 0.4 → 2.4, everybody else by less than 2 |
+| 7 | **One missed game no longer moves the next six seasons.** How often a skater plays in later seasons was read from his last few weeks. Now most of it is his whole season so far and his preseason number, and the weeks he misses go to a replacement. | How many of the next season's games 1,575 skaters played, asked in the middle of nine past seasons: 3% closer, and better in all nine | Values stand still when a healthy player sits out a night: since December 13 jumps of more than a quarter in one night went from 24 to 7. Victor Eklund 15.0 → 25.5, Silayev 2.3 → 8.7, Rantanen -2.5 → 3.1, Faber 11.2 → 6.4; 25 players by more than 2 |
 
-With all six together, 30 of the 622 players on our rosters move by more than 2 points of dynasty value, and the odds move a little further: Wags8210 35% → 46%, Kalamazoo 90% → 83%
+With the first six together, 30 of the 622 players on our rosters move by more than 2 points of dynasty value, and the odds move a little further: Wags8210 35% → 46%, Kalamazoo 90% → 83%
 (data of December 24).
 
 ## Can you trust the rest?

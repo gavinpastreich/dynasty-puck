@@ -51,20 +51,30 @@ if (vet) {
   // this-season value scales with the win-now weight: a contender's now-gain per cat win beats the rebuilder's
   if (!late) ok(uTop.now / Math.max(1e-9, uTop.g0) > -uBot.now / Math.max(1e-9, -uBot.g0), 'contender weighs this season\'s wins more');
 }
-// future seasons: a skater's carried-over missed games are filled at the replacement's per-game totals (IR + pickup)
+// later seasons of a skater (E.GP_NEXT, tools/research/next_share.py): his own games from his share of the season so far
+// and a preseason share, the rest of 95% of the games at the replacement's per-game totals
 {
   const short = E.P.filter((p) => p.r && p.war && !p.G && p.projGP > 0 && E.GP_SEASON * Math.max(p.avail, p.pre && p.pre[0] ? Math.min(1, p.pre[0] / E.GP_SEASON) : 0) > p.projGP + 1);
   ok(short.length > 10, `skaters short of their normal season to test (${short.length})`);
-  const save = E.GP_FILL.S, W = E.W8;
-  const noFill = (p) => { E.GP_FILL.S = 0; try { return E.futureWar(p); } finally { E.GP_FILL.S = save; } };
-  let worst = 0;
-  short.forEach((p) => {
-    const a0 = p.pre && p.pre[0] ? Math.min(1, p.pre[0] / E.GP_SEASON) : 0, full = E.GP_SEASON * Math.max(p.avail, a0);
-    const fill = E.GP_CARRY.S * (full - p.projGP), rep = E.repl[p.slot];
-    const want = E.CATS.filter((c) => c.grp === 'S').reduce((s, c) => s + W[c.k] * rep[c.k] / rep.gp * fill, 0);
-    worst = Math.max(worst, Math.abs(E.futureWar(p) - noFill(p) - want));
-  });
-  ok(worst < 1e-9, `the fill adds exactly the replacement's value of the carried games (worst ${worst})`);
+  const save = E.GP_FILL.S, W = E.W8, N = E.GP_NEXT, day = E.dataDay();
+  const sk = E.P.filter((p) => p.r && p.war && !p.G && p.projGP > 0 && p.pre && typeof p.av === 'number');
+  if (sk.length) {
+    let worst = 0, better = 0;
+    sk.forEach((p) => {
+      const played = p.ytd ? p.ytd[0] : 0, T = p.nt26 ? Math.max(played, DP.nhl.sched[p.nt26].filter((r) => r[0] < day).length) : E.teamGP(p), rep = E.repl[p.slot], tot = E.seasonTotals(p);
+      const perGame = (o, gp) => { const t = {}; Object.keys(o).forEach((k) => { t[k] = o[k] / gp; }); return t; }, his = perGame(tot, p.projGP), other = perGame(rep, rep.gp);
+      const gain = E.CATS.filter((c) => c.grp === 'S').reduce((s, c) => s + W[c.k] * ((his[c.k] || 0) - other[c.k]), 0) > 0;   // a game of his is worth more than a replacement's
+      const pre = Math.max((p.pre[0] || 0) / 84, 0.3, gain && T ? Math.min(0.9, played / T) : 0);
+      const own = 84 * (0.2 * p.avail + 0.8 * (40 * Math.min(1, pre) + played) / (40 + T)), fill = Math.max(0, 84 * 0.95 - own), t2 = {};
+      Object.keys(tot).forEach((k) => { t2[k] = his[k] * own + (E.CATS.some((c) => c.k === k && c.grp === 'S') ? other[k] * fill : 0); });
+      worst = Math.max(worst, Math.abs(E.futureWar(p) - E.warOf(p, t2, rep).total));
+      better += gain;
+    });
+    ok(worst < 1e-9, `a later season: his own games (preseason share, season so far, recent weeks) + the replacement's up to 95% (${sk.length} skaters, ${better} above a replacement a game; worst ${worst})`);
+    // one missed game is one missed game: 0.1 less in how often he plays now moves a later season by 0.02 of the games
+    const reg = sk.filter((p) => p.avail > 0.8 && p.ytd);
+    ok(reg.every((p) => near(E.nextShare(p) - E.nextShare(Object.assign({}, p, { avail: p.avail - 0.1 })), 0.1 * N.now, 1e-12)) && N.now <= 0.3, `a missed game moves the later seasons by ${(8.4 * N.now).toFixed(1)} games, not by 5 to 8 (${reg.length} regulars)`);
+  }
   ok(short.every((p) => { E.GP_FILL.S = 0; const v = E.futureWar(p, 0); E.GP_FILL.S = save; return near(v, E.futureWar(p, 0), 1e-12); }), 'a normal season (carry 0) has nothing to fill');
   // this season in the dynasty path: his games plus the filled shortfall (futureWar with all of it carried)
   ok(short.every((p) => E.seasonWar(p) >= p.WAR - 1e-9), 'the filled season WAR is never below the season ranking WAR');
@@ -103,7 +113,7 @@ if (vet) {
   const nhl = E.P.filter((p) => p.r && p.war && p.projGP >= 20 && p.yWar && !p._pros);
   let worst = 0, n = 0;
   nhl.forEach((p) => {
-    const m0 = E.ageMult(p.slot, p.age || 25), wF = E.futureWar(p), th = p.G ? 0 : E.AGE_PROD.S * E.repl[p.slot].val;
+    const m0 = E.ageMult(p.slot, p.age || 25), wF = E.futureWar(p), lg = E.laterGames(p), th = p.G ? 0 : E.AGE_PROD.S * E.repl[p.slot].val * (lg ? Math.min(1, lg.own / (84 * 0.95)) : 1);
     for (let y = 1; y < 7; y++) {
       let ratio = Math.min(1.8, E.ageMult(p.slot, (p.age || 25) + y) / Math.max(0.2, m0));
       if (p.G && ratio < 1) ratio = Math.max(0, 1 + E.G_DECLINE * (ratio - 1));   // goalies decline twice as fast
