@@ -4930,7 +4930,10 @@ Somebody who had never seen the site did fifteen errands on a phone as one of th
 - **A call-up's two numbers** (+0.19 on the Dashboard, +0.12 on "Call him up or keep him down?") answer two questions, so each now says which: "vs the lineup set now" is the
   whole change next to the starters in Fantrax (`DP.lineupGain`), "vs the best lineup without him" is what he alone adds (`DP.callUp.week`): somebody already on the Active + Bench
   would have brought part of the change. His card has both. All 14 teams are compared in check_season.js.
-- **Tiles are links** (`DP.statTile(…, href)`, `DP.TILE`): each opens the page behind its number. A tile is one link, so nothing inside it may be a link of its own (the 30-day lines were).
+- **Tiles are links** (`DP.statTile(…, href)`, `DP.tileTo(which, team)`): each opens the page behind its number. A tile is one link, so nothing inside it may be a link of its own (the 30-day lines were).
+  The number has to stand there, in the team's own line, column or box, on a phone's first screen: `node tools/test/tiles_check.js` reads all of them off the pages for the 14 teams (45 s;
+  `--at=` another day of the season). A new tile on the Dashboard or the Team Hub is in it by itself. Standings and Playoff odds start with the team's line (`DP.oddsLine`), "Roster by slot"
+  with what its starters add up to (`DP.starterSum`, the same lineup as the tile's: `DP.bestWeek`).
   `DP.capTile(team)` is the cap tile of the Dashboard and the Team Hub: the space today and, when it differs, with the IR players back (`E.capWithIR`). It opens Contracts & Cap, or
   Make room when they wouldn't fit.
 - **Players has one list, "Show"**: the ready-made orders (`?first=`) and the views (`?view=`) in one, instead of a second list behind Filters on a phone. Best and toughest contracts

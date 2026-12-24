@@ -59,7 +59,7 @@ const G = {
     'chat_check',
     'step_check',
     'links_check',
-    'agree_check',
+    'agree_check', 'tiles_check',
     ['check_facts.py', ['--pages']],
     'tables_check',
     'tableset_check',

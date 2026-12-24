@@ -94,8 +94,16 @@
       U.m(c.total) + ' of ' + U.m(c.cap, c.adj || c.cap % 1 ? 1 : 0) + (c.adj ? ' (' + U.sm(c.adj, 1) + ' traded)' : '') + (c.ir ? ' · ' + U.m(c.ir) + ' on IR, off the cap' : '') + DP.deadNote(t),
       two ? 'Once ' + ir.back.map(function (x) { return x.p.n + ' (' + U.m(x.sal) + ')'; }).join(', ') + (ir.back.length > 1 ? ' are' : ' is') + ' back from IR' : '', over ? U.hash('cap', null, { view: 'room', for: 'back', team: tm }) : U.hash('cap', null, { view: 'cap', team: tm }));
   };
-  // the page behind each of the other tiles
-  DP.TILE = { power: '#/power?at=pw-all&col=dp', finish: '#/standings', odds: '#/playoffs', value: '#/power?at=pw-all&col=dv', pool: '#/prospects?tab=pipes' };
+  // the page behind each of the other tiles, on the spot where the tile's number stands (tools/test/tiles_check.js): the table's column, the
+  // team's own line at the top of the page (team= when it isn't yours) or its card
+  DP.tileTo = function (k, t) {
+    var tm = t === DP.state.team ? undefined : t;
+    return k === 'power' || k === 'value' ? '#/power?at=pw-all&col=' + (k === 'power' ? 'dp' : 'dv') : k === 'pool' ? U.hash('prospects', null, { tab: 'pipes', at: 'pp-' + t }) : U.hash(k === 'finish' ? 'standings' : 'playoffs', null, { team: tm });
+  };
+  // the best lineup of week wi: for the next lock the one the lineup check suggests, as the Team Hub lists it. And what its starters add up to
+  DP.bestWeek = function (t, wi) { var E = DP.E; return wi === E.lockWeek() ? DP.lineupChk(t, wi).opt : E.baseline[t][wi] || E.baseline[t][0]; };
+  DP.starterSum = function (lu) { var E = DP.E, L = lu.F.concat(lu.D, lu.G).map(function (x) { return x.p; }); return { n: L.length, war: E.sum(L.map(function (p) { return p.WAR; })), age: E.sum(L.map(function (p) { return p.age || 27; })) / Math.max(1, L.length) }; };
+  DP.hubLineup = function (t) { return DP.starterSum(DP.bestWeek(t, DP.planWeek() - 1).lu); };
   // a team's league draft picks in words: the ones it owns by year (whose they were, when not its own) and its own picks
   // traded away. The picks grid shows one year on a phone and the Team Hub had none (HQ usability test 10)
   // full: on Draft Picks itself, with what each is worth and the way to who might be there (a tester looked for both in this card)
@@ -357,8 +365,10 @@
         // calendar days to the deadline's day in Eastern time, as the countdown on the Trade Deadline page reads (it said 43 days
         // beside that page's 42 days 18 hours: fourth HQ usability test)
         dlDays = dl && dl > E.now() ? Math.round(etDay(dl) - etDay(E.now())) : null, days = Math.round(Date.parse(E.weeks[0].start) / 864e5 - etDay(E.now()));   // both in Eastern days, whatever the visitor's time zone
+      // the playoff round being played; on the Monday before the lock, when the week before it is over, the round to come
+      var wk0 = E.weeks[E.nowWeek()], next = wk0 && Date.parse(wk0.end) / 864e5 < etDay(E.now()) ? E.weeks[E.nowWeek() + 1] : null, po = next || wk0;
       h += '<div class="page-head"><h1>Dynasty Puck HQ</h1><p class="sub">' + esc(DP.meta.season) + ' · ' + E.teams.length + ' teams · 15 weekly H2H categories · weekly lineup lock · ' +
-        (days > 0 ? 'Week 1 starts ' + U.date(new Date(E.weeks[0].start + 'T12:00:00Z')) + ' (' + days + ' day' + (days === 1 ? '' : 's') + ')' : E.seasonEnd() && E.now() > E.seasonEnd() ? 'season over' : (E.weeks[E.nowWeek()] || {}).po ? U.wk(E.weeks[E.nowWeek()], 'in') + ' this week' : 'season underway') +
+        (days > 0 ? 'Week 1 starts ' + U.date(new Date(E.weeks[0].start + 'T12:00:00Z')) + ' (' + days + ' day' + (days === 1 ? '' : 's') + ')' : E.seasonEnd() && E.now() > E.seasonEnd() ? 'season over' : po && po.po ? U.wk(po, 'in') + (next ? ' is next' : ' this week') : 'season underway') +
         (dlDays !== null ? ' · trade deadline ' + esc(E.deadlineText()) : '') + '</p></div>';
       // what this team needs from its manager now, first thing on the page (needs.js); the week panel below keeps the rest
       var needs = !me || !DP.needsCard ? '' : edit ? ' ' : DP.needsCard(me);
@@ -455,14 +465,14 @@
             '<p class="yw-links small"><a href="#/team/' + encodeURIComponent(me) + '">Team Hub →</a>' + (done ? '<a href="#/playoffs">Playoff bracket</a><a href="#/records?view=review">The season in review</a><a href="#/offseason">Offseason Planner</a>' : '<a href="#/matchup">' + (!E.weekGames(DP.lockWeekNo()).length ? 'Your matchup' : DP.lockWeekNo() === 1 ? 'Week 1\'s matchup' : 'Next week\'s matchup') + '</a>') + (PS && !done ? '<a href="#/playoffs">Playoff bracket</a>' : '') + (E.history().n ? '<a href="#/weekly">Last week\'s recap</a>' : '') + '<a href="#/fa">Best FA fits</a>' + (E.tradesClosed() ? '' : '<a href="#/finder">Trade ideas</a><a href="#/luck">Buy low, sell high</a>') + '<a href="#/alerts">Alerts</a></p></div>';
         }
         if (on('tiles')) C.tiles = '<div class="stats stats6">' +
-          DP.statTile('Dynasty power', '#' + s.prank, DP.powerOf(), '', DP.TILE.power) + (DP.early(0) ? DP.earlyTile(me) :
-          DP.statTile(PS ? 'Final standing' : 'Projected finish', U.ord(PS ? aRank : s.exp.rank), U.wlt(PS && arec ? arec : s.exp) + ' cats', '', DP.TILE.finish) +
-          (PS && (PS.out || PS.champ) ? DP.statTile('Playoffs', PS.short, PS.made ? U.ord(PS.seed) + ' seed' + (PS.by ? ' · lost to ' + U.teamName(PS.by) : '') : U.rule('po') + ' made it', '', DP.TILE.odds)
-            : PS ? DP.statTile('Title odds', '…', U.ord(PS.seed) + ' seed' + (DP.liveRound() ? ' · with the score so far' : ''), '', DP.TILE.odds, 'data-sim="champ" data-t="' + esc(me) + '"')
-            : DP.statTile('Playoff odds', '…', U.rule('po') + ' make it', '', DP.TILE.odds, 'data-sim="po" data-t="' + esc(me) + '"'))) +
+          DP.statTile('Dynasty power', '#' + s.prank, DP.powerOf(), '', DP.tileTo('power', me)) + (DP.early(0) ? DP.earlyTile(me) :
+          DP.statTile(PS ? 'Final standing' : 'Projected finish', U.ord(PS ? aRank : s.exp.rank), U.wlt(PS && arec ? arec : s.exp) + ' cats', '', DP.tileTo('finish', me)) +
+          (PS && (PS.out || PS.champ) ? DP.statTile('Playoffs', PS.short, PS.made ? U.ord(PS.seed) + ' seed' + (PS.by ? ' · lost to ' + U.teamName(PS.by) : '') : U.rule('po') + ' made it', '', DP.tileTo('odds', me))
+            : PS ? DP.statTile('Title odds', '…', U.ord(PS.seed) + ' seed' + (DP.liveRound() ? ' · with the score so far' : ''), '', DP.tileTo('odds', me), 'data-sim="champ" data-t="' + esc(me) + '"')
+            : DP.statTile('Playoff odds', '…', U.rule('po') + ' make it', '', DP.tileTo('odds', me), 'data-sim="po" data-t="' + esc(me) + '"'))) +
           DP.capTile(me) +
-          DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons', '', DP.TILE.value) +
-          DP.statTile('Prospect pool', s.prosGrade, '#' + s.prosRank + ' of ' + E.teams.length + ' · ' + s.nMnr + ' MNR', '', DP.TILE.pool) + '</div>';
+          DP.statTile('Dynasty value', U.fmt(s.dv, 0), U.ord(Object.keys(TS).filter(function (k) { return TS[k].dv > s.dv; }).length + 1) + ' in league · players, all seasons', '', DP.tileTo('value', me)) +
+          DP.statTile('Prospect pool', s.prosGrade, '#' + s.prosRank + ' of ' + E.teams.length + ' · ' + s.nMnr + ' MNR', '', DP.tileTo('pool', me)) + '</div>';
       }
       if (!me) pin += '<div class="callout">Welcome! <button class="btn sm primary" data-act="pick-team">Pick your team</button> to get your matchup, needs and targets. Everything else works without it.</div>';
       if (DP.sinceCard && on('since')) C.since = DP.sinceCard(me);
