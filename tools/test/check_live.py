@@ -1008,6 +1008,10 @@ try:
     FX._fetch, FX.LEAGUE_SERVER = was
     FX._fetch = lambda ep: {"rosters": None}
     ok(SB.period_bench(12, T2) is None, "the bench when Fantrax sends no rosters: none")
+    for ans in (None, [], "busy", {"rosters": []}, {"rosters": {"t1": None}}, {"rosters": {"t1": {"rosterItems": [{"status": "RESERVE"}]}}}):
+        FX._fetch = lambda ep, ans=ans: ans
+        with contextlib.redirect_stdout(io.StringIO()):
+            ok(SB.period_bench(12, T2) is None, f"the bench when Fantrax answers {str(ans)[:50]}: none, and no crash")
     ok([SB.plan({"live": {"games": [{"st": "pre", "start": f"2026-12-18T{t}Z"}]}}, thu, 3600) for t in ("01:33:59", "01:34:30", "02:34:00", "02:34:01")] == [("poll", 0), ("wait", 30), ("wait", 3600), ("done", 0)], "plan: there four minutes before the puck drops")
 finally:
     SB.API.range_report, SB.API.get, SB.API.OFFLINE, SB.PC.day_cor, SB.PC.game_cor, SB.PC._text, FX._fetch = real
