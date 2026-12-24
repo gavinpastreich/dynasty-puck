@@ -12,6 +12,10 @@ const txt = (d) => d.t + ': ' + d.r.map((a) => a.k).join('+') + ' for ' + d.g.ma
 (async () => {
   let deals = 0, nCat = 0, nPk = 0;
   const H = DP.tradesWithPick(); { let n1 = 0; for (const t of DP.league.trades) for (const m of t.moves) if (m.kind === 'pick') { n1++; break; } ok(H.n === n1 && H.of === DP.league.trades.length && H.usual === (H.of >= 10 && 2 * n1 > H.of), `trades with a draft pick in them: ${H.n} of ${H.of}`); }
+  // how often two teams have dealt: every pair, counted by the pairs in each trade's moves
+  { const w = {}, all = {}, bad = [], T = DP.league.trades; for (const t of T) { const ps = new Set(), ts = new Set(); for (const m of t.moves) { ps.add([m.from, m.to].sort().join()); ts.add(m.from).add(m.to); } ps.forEach((p) => { w[p] = (w[p] || 0) + 1; }); ts.forEach((x) => { all[x] = (all[x] || 0) + 1; }); }
+    for (const a of E.teams) for (const b of E.teams) if (a !== b) { const o = DP.dealt(a, b), us = w[[a, b].sort().join()] || 0, h = DP.dealtText(a, b).replace(/<[^>]+>/g, ''); if (o.us !== us || o.all !== (all[b] || 0) || o.of !== T.length || (T.length >= 10 && h !== (us ? `${us} trade${us > 1 ? 's' : ''} with you` : !all[b] ? 'no trade on file' : all[b] > 1 ? `${all[b]} trades, none with you` : '1 trade, not with you'))) bad.push([a, b, o, us, h]); }
+    ok(!bad.length, 'how often two teams have dealt, all pairs: ' + JSON.stringify(bad.slice(0, 3))); }
   for (const me of teams) {
     const S = await new Promise((r) => DP.dealSearch(me, { then: r })), D = DP.dealPick(S, { n: 8 });
     { const D2 = await new Promise((r) => DP.dealPick(S, { n: 8 }, r)); ok(JSON.stringify(D2.map((d) => [d.t, d.s, d.g.map((a) => a.k), d.r.map((a) => a.k)])) === JSON.stringify(D.map((d) => [d.t, d.s, d.g.map((a) => a.k), d.r.map((a) => a.k)])), `${me}: worked out in slices, the same deals`); }
