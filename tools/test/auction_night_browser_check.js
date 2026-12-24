@@ -74,7 +74,7 @@ const WRAP = (standIn) => {
   };
   const [a, b, c] = await Promise.all([login(T1, PHONE), login(T2, Object.assign({ reducedMotion: 'reduce' }, PHONE)), login(T3)]);
   const got = (pg) => pg.evaluate(() => window.__snd.splice(0).join()), buzzed = (pg) => pg.evaluate(() => window.__buzz.splice(0).length);
-  const has = (pg, L, by) => until(pg, (x) => DP.AU.v.lots.some((l) => l.id === x[0] && (!x[1] || l.by === x[1])), [L.id, by]);
+  const has = (pg, L, by) => until(pg, (x) => !!DP.AU.v && DP.AU.v.lots.some((l) => l.id === x[0] && (!x[1] || l.by === x[1])), [L.id, by]);
   // ---------------------------------------------------------------- off by default
   let L = await put(R); await bid(L, T1, 110); await has(a, L, T1); await bid(L, R, 120); await has(a, L, R); await wait(500);
   ok(await a.evaluate(() => window.__ctx) === 0 && await got(a) === '' && await buzzed(a) === 0, 'off by default: an outbid makes no sound and no buzz, and the page never asks for audio');
