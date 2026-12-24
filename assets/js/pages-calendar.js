@@ -26,26 +26,44 @@
     var xmas = D.some(function (d) { var x = new Date(E.seasonStart + d * 864e5); return x.getUTCMonth() === 11 && x.getUTCDate() >= 23 && x.getUTCDate() <= 26; });
     return 'No NHL games ' + runs.join(', ') + (xmas ? ' (holiday break)' : '');
   };
+  // the lineup a team locked for a week, {bench, minors} beside it for one that is over, or null: the live scoreboard's while the week is
+  // being played, the week's own file (DP.loadWeek) after it. Never today's roster: from the lock on Fantrax shows the NEXT lineup, with
+  // the players a trade brought in the middle of the week, and without the ones who still count for their old team until the lock
+  // (2026-12-24: Philip Broberg, traded on a Thursday, plays for his old team to the end of the week)
+  DP.lockedWeek = function (t, wi) {
+    var w = DP.E.weeks[wi], n = w && (w.n || wi + 1), D = DP.scoreWeek ? DP.scoreWeek(n) : (DP.weekDetail || {})[n], sc = DP.league.score;
+    var T = D && D.teams ? D.teams[t] : sc && sc.week === n && sc.teams ? sc.teams[t] : null;
+    return T && T.active && T.active.length ? T : null;
+  };
+  var tried = {};   // finished weeks whose file was asked for
   DP.calendarData = function (t, wi) {
     var E = DP.E, w = E.weeks[wi]; if (!w) return null;
     var d0 = E.dayIndex(w.start), d1 = E.dayIndex(w.end), days = []; for (var d = d0; d <= d1; d++) days.push(d);
     var lu = E.baseline[t] && E.baseline[t][wi] ? E.baseline[t][wi].lu : null, start = {};
-    // a week that has locked: the starters are the lineup that locked, when the Fantrax snapshot was read after the lock
-    // (lineups lock weekly, so it is the locked one); otherwise the optimal lineup (fourth HQ usability test)
-    var lt = E.lockTime(wi), fd = U.fxDate(), set = lt && lt.getTime() <= E.now().getTime() && fd && fd.getTime() >= lt.getTime() ? E.setLineupIds(t) : null;
+    // a week that has locked: the starters are the lineup that locked (without the scoreboard: the one in Fantrax, when it was read
+    // after the lock); otherwise the optimal lineup (fourth HQ usability test)
+    var lt = E.lockTime(wi), on = !!lt && lt.getTime() <= E.now().getTime(), past = E.dayIndex(etNow()) > d1, T = on ? DP.lockedWeek(t, wi) : null, fd = U.fxDate();
+    var set = T ? {} : on && !past && fd && fd.getTime() >= lt.getTime() ? E.setLineupIds(t) : null, ros = E.rosters[t] || [];
+    if (T) {
+      T.active.forEach(function (id) { set[id] = 1; });
+      var was = Object.keys(set).concat(past ? Object.keys(T.bench || {}).concat(Object.keys(T.minors || {})) : []).map(function (id) { return E.byId[id]; }).filter(Boolean);
+      ros = past ? was : ros.concat(was.filter(function (p) { return ros.indexOf(p) < 0; }));   // (a week that is over: the players it was played with)
+    }
     if (set) start = set;
     else if (lu) lu.F.concat(lu.D, lu.G).forEach(function (x) { start[x.p.id] = 1; });
-    var rows = (E.rosters[t] || []).map(function (p) {
+    var rows = ros.map(function (p) {
       // no projection = not in the NHL (a junior or minor-league prospect): his NHL club's games aren't his (eighth HQ
       // usability test: an 18-year-old in junior had 4 games), as E.games counts them
       var sc = p.nt26 && p.r && DP.nhl.sched[p.nt26], by = {}, has = {};
       (sc || []).forEach(function (r) { has[r[0]] = 1; if (r[0] >= d0 && r[0] <= d1) by[r[0]] = r; });
       var g = days.filter(function (d) { return by[d]; });
-      return { p: p, start: !!start[p.id], ir: p.fs === 'IR' && !start[p.id], by: by, b2b: g.filter(function (d) { return has[d - 1]; }), n: g.length };
+      return { p: p, start: !!start[p.id], ir: p.fs === 'IR' && !start[p.id] && !past, gone: p.gm !== t, by: by, b2b: g.filter(function (d) { return has[d - 1]; }), n: g.length };
     }).sort(function (a, b) { return (b.start - a.start) || ((a.p.G ? 2 : a.p.pos === 'D' ? 1 : 0) - (b.p.G ? 2 : b.p.pos === 'D' ? 1 : 0)) || b.n - a.n || (b.p.WAR || 0) - (a.p.WAR || 0); });
     var perDay = days.map(function (d) { return rows.filter(function (r) { return r.start && !r.p.G && r.by[d]; }).length; });   // skaters, like the GP total beside them (the days counted goalies too, so they added up to more: third HQ usability test)
-    return { w: w, wi: wi, days: days, rows: rows, perDay: perDay, set: !!set, starts: E.sum(rows.filter(function (r) { return r.start && !r.p.G; }).map(function (r) { return r.n; })), gStarts: E.sum(rows.filter(function (r) { return r.start && r.p.G; }).map(function (r) { return r.n; })) };
+    return { w: w, wi: wi, days: days, rows: rows, perDay: perDay, set: !!set, past: past, asPlayed: !!T, starts: E.sum(rows.filter(function (r) { return r.start && !r.p.G; }).map(function (r) { return r.n; })), gStarts: E.sum(rows.filter(function (r) { return r.start && r.p.G; }).map(function (r) { return r.n; })) };
   };
+
+  function etNow() { return DP.E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); }
 
   DP.pages.calendar = {
     title: 'Weekly Calendar',
@@ -57,10 +75,14 @@
       h += '<div class="controls"><label>Team ' + ui.teamSelect('cl-team', t, 'Choose a team…') + '</label><label>Week <select id="cl-w">' + E.weeks.map(function (w, i) { return '<option value="' + (i + 1) + '"' + (i === wi ? ' selected' : '') + '>' + (w.po ? 'Playoffs ' + w.po : 'Week ' + w.n) + (i === wi0 ? ' (now)' : '') + '</option>'; }).join('') + '</select></label></div>';
       if (!t) { el.innerHTML = h + '<div class="callout">Pick a team.</div>'; U.qs('#cl-team', el).addEventListener('change', function (e) { DP.go('calendar', null, { team: e.target.value }); }); return; }
       var C = DP.calendarData(t, wi);
+      if (C.past && !C.asPlayed && DP.loadWeek && !tried[wi]) {   // a finished week's lineups are in a file of their own
+        tried[wi] = 1; el.innerHTML = h + '<p class="muted small">Loading that week\'s lineups…</p>';
+        DP.loadWeek(C.w.n || wi + 1, function () { if (document.body.contains(el) && U.qs('#cl-w', el) && location.hash.indexOf('calendar') > 0) DP.pages.calendar.render(el, hsh); }); return;
+      }
       var idleD = DP.idleDays(wi), off = function (d) { return idleD.indexOf(d) >= 0; };
       var dayLab = function (d) { var x = new Date(E.seasonStart + d * 864e5); return '<span>' + x.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) + '</span><b>' + (x.getUTCMonth() + 1) + '/' + x.getUTCDate() + '</b>' + (off(d) ? '<span class="faint" title="No NHL games this day">off</span>' : ''); };
       var row = function (r) {
-        return '<tr class="' + (r.start ? '' : 'cal-bench') + '"><td class="nw">' + ui.pos(r.p) + ui.plink(r.p) + (r.p.inj ? ' ' + ui.injBadge(r.p) : '') + (r.start ? '' : ' <span class="faint small">' + (r.ir ? 'IR slot' : r.p.fs === 'M' ? 'minors' : 'bench') + '</span>') + '</td><td class="num"><b>' + r.n + '</b></td>' +
+        return '<tr class="' + (r.start ? '' : 'cal-bench') + '"><td class="nw">' + ui.pos(r.p) + ui.plink(r.p) + (r.p.inj ? ' ' + ui.injBadge(r.p) : '') + (r.start ? r.gone && !C.past ? ' <span class="faint small">left, still counts</span>' : '' : ' <span class="faint small">' + (C.past ? 'didn\'t start' : r.ir ? 'IR slot' : r.p.fs === 'M' ? 'minors' : C.asPlayed && r.p.fs === 'A' ? 'in the next lineup' : 'bench') + '</span>') + '</td><td class="num"><b>' + r.n + '</b></td>' +
           C.days.map(function (d) { var g = r.by[d]; return g ? '<td class="cal-g' + (r.b2b.indexOf(d) >= 0 ? ' b2b' : '') + '" title="' + esc((g[2] ? 'vs ' : '@ ') + g[1]) + (r.b2b.indexOf(d) >= 0 ? ' (second night of a back-to-back)' : '') + '">' + (g[2] ? '' : '@') + esc(g[1]) + (r.b2b.indexOf(d) >= 0 ? '⚡' : '') + '</td>' : '<td class="cal-x"></td>'; }).join('') + '</tr>';
       };
       if (idleD.length) {   // the whole NHL off: say so, with the range of games teams play that week
