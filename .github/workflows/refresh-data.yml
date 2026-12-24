@@ -105,7 +105,7 @@ jobs:
         continue-on-error: true
         run: |
           timeout 300 node tools/data_gate.js --publish || { python tools/nightly_health.py note gate "The data gate itself stopped, so nothing was published"; exit 1; }
-          python tools/nightly_health.py gate
+          python tools/nightly_health.py gate || { python tools/nightly_health.py note gate "What the data gate decided couldn't be read, so nothing was published"; exit 1; }
       - name: Commit if data changed
         id: commit
         if: steps.gate.outcome == 'success'
