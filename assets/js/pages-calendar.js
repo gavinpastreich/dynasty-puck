@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - Weekly Calendar: a team's players day by day for one fantasy week, from the NHL schedule
+/* Dynasty Puck HQ - Schedule, "My week": a team's players day by day for one fantasy week, from the NHL schedule
    (DP.nhl.sched): each game with the opponent (vs = home, @ = away), back-to-backs marked, games per player and the
    number of the team's starters playing each night. Starters = the lineup that locked (a locked week the Fantrax
    snapshot was read after), else the optimal lineup by weekly value (games × per-game value)
@@ -48,12 +48,12 @@
   };
 
   DP.pages.calendar = {
-    title: 'Weekly Calendar',
+    title: 'Schedule',
     render: function (el, hsh) {
       // after the final no week is "now" (the calendar opened on "Playoffs 3 (now)" ten days after it: fifth HQ usability test)
       var over = !!(DP.E.seasonEnd() && DP.E.now() > DP.E.seasonEnd());
       var E = DP.E, t = hsh.q.team || DP.state.team, wi0 = over ? -1 : DP.weekAhead(), wi = hsh.q.w ? +hsh.q.w - 1 : DP.planWeek() - 1;
-      var h = '<div class="page-head"><h1>' + ui.icon('calendar') + 'Weekly Calendar</h1><p class="sub">A team\'s players night by night for one fantasy week, from the NHL schedule: who plays when, back-to-backs (' + ui.icon('bolt') + ' the second night, when goalies often sit) and how many of the projected starters play each night.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('calendar') + '</h1><p class="sub">A team\'s players night by night for one fantasy week, from the NHL schedule: who plays when, back-to-backs (' + ui.icon('bolt') + ' the second night, when goalies often sit) and how many of the projected starters play each night.</p></div>';
       h += '<div class="controls"><label>Team ' + ui.teamSelect('cl-team', t, 'Choose a team…') + '</label><label>Week <select id="cl-w">' + E.weeks.map(function (w, i) { return '<option value="' + (i + 1) + '"' + (i === wi ? ' selected' : '') + '>' + (w.po ? 'Playoffs ' + w.po : 'Week ' + w.n) + (i === wi0 ? ' (now)' : '') + '</option>'; }).join('') + '</select></label></div>';
       var dates = DP.leagueDatesHtml ? DP.leagueDatesHtml() : '';   // the commissioner's own (league-notes.js)
       if (!t) { el.innerHTML = h + dates + ui.teamAsk('who plays when', true); U.qs('#cl-team', el).addEventListener('change', function (e) { DP.go('calendar', null, { team: e.target.value }); }); return; }

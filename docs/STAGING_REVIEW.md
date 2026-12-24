@@ -127,15 +127,15 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | Team Hub | Weekly, before the lock | **Stays** | Gone: its small playoff odds chart (Standings has it). New, closed: what age does to your veterans next season, from Aging Curves |
 | Contracts & Cap | Before a trade or a pickup, and in summer | **Stays**, with "Make room" (below) | Gone: "Salary vs value" (Players lists the best and worst contracts). Closed: the contract option calculator (the Offseason Planner has the options for your own players) |
 | Offseason Planner | From January: who to keep, what is left to spend | **Stays** | |
-| Weekly Calendar | Thursday to Sunday: which nights my players play | **Joins** Schedule, as its first button | |
+| Weekly Calendar | Thursday to Sunday: which nights my players play | **Joins** Schedule, as its first button | Done |
 | Alerts | Once, to switch them on | **Joins** Settings | |
 | **THIS WEEK** | | | |
 | Live Scoreboard | Game nights | **Stays** | |
-| Weekly Matchup | Before the lock: who to start against this opponent | **Stays** | |
-| Pickup Planner | Weekly: who helps me next week, and who makes room | **Stays**, called Free Agents, "For next week" | |
-| Free Agents | A few times a season: who is worth keeping | **Joins** it, "For good" | |
-| Schedule Tools | Before a pickup, above all goalies | **Stays**, called Schedule. Buttons: My week, NHL games, Goalies, Opponents, The league's season | |
-| Season Grid | Rarely: who plays whom, and how likely each win is | **Joins** Schedule | |
+| Weekly Matchup | Before the lock: who to start against this opponent | **Stays** | Done: a link to all the meetings of the two teams |
+| Pickup Planner | Weekly: who helps me next week, and who makes room | **Stays**, called Free Agents, "For next week" | Done |
+| Free Agents | A few times a season: who is worth keeping | **Joins** it, "For good" | Done. Once no lineup can be set any more this season, the menu opens this one |
+| Schedule Tools | Before a pickup, above all goalies | **Stays**, called Schedule. Buttons: My week, NHL games, Goalies, Opponents, The league's season | Done |
+| Season Grid | Rarely: who plays whom, and how likely each win is | **Joins** Schedule | Done |
 | The Weekly | Mondays, for the chat | **Stays** | |
 | **PLAYERS** | | | |
 | Players | Any time | **Stays** | |

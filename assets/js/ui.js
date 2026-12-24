@@ -268,6 +268,10 @@
   ui.teamSelect = function (id, sel, blank) {
     return '<select id="' + esc(id) + '" aria-label="Team">' + U.teamOptions(sel, { blank: blank }) + '</select>';
   };
+  // a choice that changes what a page shows, as a list: a page has one row of buttons, the one under the tabs. opts: [[value, name]]
+  ui.choice = function (id, label, opts, cur) {
+    return '<label>' + esc(label) + ' <select id="' + esc(id) + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>';
+  };
   // a page that is about one team, and none is chosen: the fourteen, right there to tap (data-myteam: app.js). `what` ends the
   // sentence "Pick your team to see ..."; `any` = the page also has a list to look at a team without making it yours
   ui.teamAsk = function (what, any) {

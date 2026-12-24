@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - Schedule tools, Injuries & depth, the news on the Dashboard, data files and exports.
+/* Dynasty Puck HQ - Schedule (NHL games, Goalies, Opponents), Injuries, the news on the Dashboard, data files and exports.
  * Rules & Methods and Data & updates: pages-about.js. */
 (function () {
   'use strict';
@@ -12,15 +12,13 @@
   }
   DP.wkDates = wkDates;
   function dayT(d) { return /^\d{4}-/.test(d) ? U.date(new Date(d + 'T12:00:00Z')) : esc(d); }
-  // ------------------------------------------------------------ Schedule tools
+  // ------------------------------------------------------------ Schedule: tab = heat (NHL games), goalie or opp, the buttons in the row under the tabs (app.js)
   DP.pages.schedule = {
-    title: 'Schedule Tools',
+    title: 'Schedule',
     render: function (el, hsh) {
-      var E = DP.E, q = hsh.q, tab = q.tab || 'heat', me = DP.state.team;
-      var h = '<div class="page-head"><h1>' + ui.icon('schedule') + 'Schedule Tools</h1><p class="sub">Real ' + DP.sy(0) + ' NHL schedule (' + E.GP_SEASON + ' games per team, ' + U.date(E.dateOfDay(0)) + ' – ' + U.date(E.dateOfDay(Object.keys(DP.nhl.sched).reduce(function (m, t) { return DP.nhl.sched[t].reduce(function (x, g) { return Math.max(x, g[0]); }, m); }, 0))) + ') in the league\'s weeks: lineups lock for the week, so a team\'s number of games counts.</p></div>';
-      h += '<div class="tabs">' + [['heat', 'NHL games per week'], ['goalie', 'Goalie planner'], ['opp', 'Opponents']].map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="sc-body"></div>';
-      el.innerHTML = h;
-      U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('schedule', null, { tab: b.dataset.tab }); }); });
+      var E = DP.E, q = hsh.q, tab = q.tab === 'goalie' || q.tab === 'opp' ? q.tab : 'heat', me = DP.state.team;
+      var h = '<div class="page-head"><h1>' + DP.pageHead('schedule') + '</h1><p class="sub">Real ' + DP.sy(0) + ' NHL schedule (' + E.GP_SEASON + ' games per team, ' + U.date(E.dateOfDay(0)) + ' – ' + U.date(E.dateOfDay(Object.keys(DP.nhl.sched).reduce(function (m, t) { return DP.nhl.sched[t].reduce(function (x, g) { return Math.max(x, g[0]); }, m); }, 0))) + ') in the league\'s weeks: lineups lock for the week, so a team\'s number of games counts.</p></div>';
+      el.innerHTML = h + '<div id="sc-body"></div>';
       var body = U.qs('#sc-body', el), W = E.weeks, teams = Object.keys(E.wg).sort();
       var wkLab = function (w, i) { return w.po ? 'P' + w.po : String(w.n); };
       if (tab === 'heat') {
@@ -42,15 +40,18 @@
         var gh = '<div class="controls"><label>Team ' + ui.teamSelect('gp-team', t, 'Choose a team…') + '</label></div>';
         if (!t) { body.innerHTML = gh + ui.teamAsk('its goalies\' games, week by week', true); U.qs('#gp-team', body).addEventListener('change', function (e) { DP.go('schedule', null, { tab: 'goalie', team: e.target.value }); }); return; }
         var gs = E.rosters[t].filter(function (p) { return p.G; }).sort(U.by(function (p) { return p.projGP; }, true));
-        gh += '<p class="small"><b>Back-to-backs:</b> in 2024-25 and 2025-26, goalies with 60%+ of their team\'s starts started only 33% of second nights of a back-to-back (75% of other games), and backups under 40% started 44% of them (24% otherwise). A week with a back-to-back usually means one fewer start for a No. 1 than his share suggests and one more for his backup. <span class="muted">NHL stats API goalie game logs from 2,624 regular-season games. The projections use each goalie\'s overall share; adding the back-to-back pattern changed weekly start forecasts by only about 1% in testing, so it is shown here rather than built in.</span></p>' + '<p class="small muted">League rule: fewer than ' + E.RULES.goalieMinGP + ' goalie GP in a week loses ' + esc(E.gMinLabel()) + ' (' + esc(E.gMinWhy().replace(/\. The commissioner.*$/, '')) + '). Expected starts = team games × his share of his team\'s games (' + (DP.league && DP.league.ros && DP.league.ros.av ? 'from recent weeks with his preseason share mixed in, Rules section 1' : 'projected GP ÷ ' + DP.E.GP_SEASON) + '). The weekly lock means the goalies you start are fixed for the week. B2B = back-to-backs, when a starter often sits.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Week</th>' + gs.map(function (p) { return '<th class="num">' + ui.plink(p) + '<br><span class="faint small">' + esc(p.nt || p.t) + ' · ' + U.pct(p.avail) + ' share</span></th>'; }).join('') + '<th class="num">Starters exp. GP</th><th class="num">P(≥2 GP)</th></tr></thead><tbody>';
+        var wk0 = E.seasonOver() ? 0 : Math.max(0, E.nowWeek());   // from this week on: what is played is on The league's season
+        gh += '<p class="small">Fewer than ' + E.RULES.goalieMinGP + ' goalie games in a week loses ' + esc(E.gMinLabel()) + '. Each cell: his NHL team\'s games, then the starts to expect from him; ' + U.hue('green') + ' = the goalies in the best lineup that week.</p><div class="tbl-wrap"><table class="t"><thead><tr><th>Week</th>' + gs.map(function (p) { return '<th class="num">' + ui.plink(p) + '<br><span class="faint small">' + esc(p.nt || p.t) + ' · ' + U.pct(p.avail) + ' share</span></th>'; }).join('') + '<th class="num">Starts, both</th><th class="num">Chance of ' + E.RULES.goalieMinGP + '+</th></tr></thead><tbody>';
         W.forEach(function (w, wi) {
+          if (wi < wk0) return;
           var agg = E.baseline[t][wi], starters = agg.lu.G.map(function (x) { return x.p.id; });
           gh += '<tr><td>' + U.wk(w, 'sh') + '</td>' + gs.map(function (p) {
             var g = E.games(p, wi), on = starters.indexOf(p.id) >= 0;
             return '<td class="num" style="' + (on ? 'background:var(--good-bg)' : '') + '">' + g.N + 'G · ' + g.m.toFixed(1) + (E.b2b[p.nt26] && E.b2b[p.nt26][wi] ? ' <span class="badge warn" title="Back-to-backs that week. In the second game NHL teams average about 8% fewer goals and 4% fewer shots, and their opponents about 8% more goals (2021-22 to 2025-26); not in the projection, which was no better with it">B2B×' + E.b2b[p.nt26][wi] + '</span>' : '') + '</td>';
           }).join('') + '<td class="num">' + agg.m.GGP.toFixed(1) + '</td><td class="num ' + (agg.r.gFail > 0.1 ? 'bad' : '') + '">' + U.odds(1 - agg.r.gFail) + '</td></tr>';
         });
-        body.innerHTML = gh + '</tbody></table></div><p class="small muted">' + U.hue('Green') + ' = the goalies the optimizer starts that week.</p>';
+        body.innerHTML = gh + '</tbody></table></div><details class="fine"><summary>What a back-to-back changes, and how the starts are counted</summary><p>In 2024-25 and 2025-26, goalies with 60%+ of their team\'s starts started only 33% of second nights of a back-to-back (75% of other games), and backups under 40% started 44% of them (24% otherwise). A week with a back-to-back (B2B) usually means one fewer start for a No. 1 than his share suggests and one more for his backup. From the NHL\'s goalie game logs, 2,624 regular-season games. The projections use each goalie\'s overall share; adding the back-to-back pattern changed weekly start forecasts by only about 1% in testing, so it is shown here rather than built in.</p>' +
+          '<p>The goalie minimum, ' + esc(E.gMinWhy().replace(/\. The commissioner.*$/, '')) + '. Starts to expect = his team\'s games × his share of them (' + (DP.league && DP.league.ros && DP.league.ros.av ? 'from recent weeks with his preseason share mixed in, Rules section 1' : 'projected GP ÷ ' + E.GP_SEASON) + '). Lineups lock for the week, so the goalies you start are fixed for it.</p></details>';
         U.qs('#gp-team', body).addEventListener('change', function (e) { DP.go('schedule', null, { tab: 'goalie', team: e.target.value }); });
       } else DP.oppTab(body, q);
     }
@@ -177,12 +178,12 @@
     var wks = []; for (var i = wsel; i < Math.min(E.NW, wsel + span); i++) wks.push(i);
     var lab = function (i) { return U.wk(W[i], 'sh'); };
     var h = '<div class="controls"><label>From <select id="op-w">' + W.map(function (w, i) { return '<option value="' + (i + 1) + '"' + (i === wsel ? ' selected' : '') + '>' + lab(i) + ' · ' + U.date(new Date(w.start + 'T12:00:00Z')) + (i === base ? ' (next lock)' : '') + '</option>'; }).join('') + '</select></label>' +
-      '<div class="seg" role="group" aria-label="How many weeks"><button data-span="1" class="' + (span === 1 ? 'on' : '') + '">1 week</button><button data-span="3" class="' + (span === 3 ? 'on' : '') + '">3 weeks</button></div></div>';
+      ui.choice('op-span', 'For', [['1', '1 week'], ['3', '3 weeks']], span) + '</div>';
     h += '<p class="small muted">How each NHL team\'s opponents ' + (span === 1 ? 'in ' + lab(wsel) : 'over ' + lab(wks[0]) + ' to ' + lab(wks[wks.length - 1])) + ' compare with its usual schedule: <b>skaters</b> get more shots, hits, blocks and scoring against teams that give them up, <b>goalies</b> face fewer shots and goals against teams that don\'t generate them, and win more often against teams that lose a lot. These are the multipliers the weekly projections, lineup optimizer and matchup odds use (Rules &amp; Methods, section 2). ' + U.hue('Green') + ' helps the player, red hurts.</p><div id="op-t"></div>';
     h += '<div class="u-mt card"><h2>What each team gives up</h2><p class="small muted">Per game, vs the league average: what opponents record against the team (shots, hits, blocks, goals) and what the team itself generates (the goalie side). This season\'s ' + O.games + ' games blended with last season\'s, so early numbers move slowly. Source: NHL stats API, per-game team reports, updated nightly.</p><div id="op-l"></div></div>';
     body.innerHTML = h;
     U.qs('#op-w', body).addEventListener('change', function (e) { DP.go('schedule', null, { tab: 'opp', w: e.target.value, span: String(span) }); });
-    U.qsa('[data-span]', body).forEach(function (b) { b.addEventListener('click', function () { DP.go('schedule', null, { tab: 'opp', w: String(wsel + 1), span: b.dataset.span }); }); });
+    U.qs('#op-span', body).addEventListener('change', function (e) { DP.go('schedule', null, { tab: 'opp', w: String(wsel + 1), span: e.target.value }); });
     var rows = Object.keys(E.om).sort().map(function (t) {
       var days = (DP.nhl.sched[t] || []).filter(function (r) { var wi = E.dayWeek[r[0]]; return wks.indexOf(wi) >= 0; });
       var k = DP.oppMix(t, days.map(function (r) { return r[0]; })) || {};
