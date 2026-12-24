@@ -69,7 +69,8 @@ async function walk(browser, wide) {
     else {
       await tap('Max or other bid', other); await box().locator('input').first().fill('60'); await wait(400);
       need(/The most you can bid on him is \$/.test(await box().innerText()) && await box().locator('button', { hasText: 'Bid $60.0M now' }).isDisabled(), 'the room says no: ' + await box().innerText());
-      await shot(pg.locator('#modal-bg > *').last(), 'refused', await st(() => { const m = document.querySelector('#modal-bg').lastElementChild, w = [...m.querySelectorAll('*')].filter((e) => /The most you can bid on him/.test(e.textContent)).pop(); return w.getBoundingClientRect().bottom - m.getBoundingClientRect().top + 10; }));   // (down to the end of the reason) await clearSticky(); await pg.keyboard.press('Escape'); await wait(300);
+      await shot(pg.locator('#modal-bg > *').last(), 'refused', await st(() => { const m = document.querySelector('#modal-bg').lastElementChild, w = [...m.querySelectorAll('*')].filter((e) => /The most you can bid on him/.test(e.textContent)).pop(); return w.getBoundingClientRect().bottom - m.getBoundingClientRect().top + 10; })); await clearSticky();   // (down to the end of the reason)
+      await pg.locator('#modal-close').click(); await wait(400); need(!await st(() => document.querySelector('#modal-bg').classList.contains('open')), 'the ✕ closes it');
     }
     step('a $60M bid refused');
     if (!wide) {   // (the room as it stands: the money line, the players; the one-time notes above them are left out)
