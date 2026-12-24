@@ -144,8 +144,10 @@
     if (v) { t.view = v.id; t.vw = v; t.c = tidy(v.c); lost(t, v); }
     return v;
   };
+  // (o.on: the page's options this table is there with, {k: 'G'} for the goalies' own: "Normal" and a deleted view stay on it)
   function open(t, v) {
-    if (at(t, v ? plainQ(v.q) : {}) !== at(t, pageQ(t)) || (t.page.q.tv && (!v || v.id !== 'link'))) { var to = at(t, v ? v.q : {}); TS.next = v ? { base: t.base, v: v, at: to } : null; location.hash = to; return; }
+    var on = t.o.on || {};
+    if (at(t, v ? plainQ(v.q) : on) !== at(t, pageQ(t)) || (t.page.q.tv && (!v || v.id !== 'link'))) { var to = at(t, v ? v.q : on); TS.next = v ? { base: t.base, v: v, at: to } : null; location.hash = to; return; }
     t.view = v ? v.id : null; t.vw = v; t.c = tidy(v ? v.c : allCols()[t.key]); t.put(v); if (v) lost(t, v);
   }
   // what a view asks for and this table doesn't have (a filter of last season's, a column that was dropped) is said: it looked complete

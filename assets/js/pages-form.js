@@ -55,7 +55,7 @@
     var h = '<div class="u-mt card flush"><h2>Quality starts</h2><div class="hint">' + esc(DP.qsDef(S)) + (lq ? ' League rate this season: ' + Math.round(100 * lq) + '% of starts.' : '') + ' Goalies with 3+ starts, through ' + esc(date(Math.max.apply(null, Object.keys(S.teamLast).map(function (t) { return S.teamLast[t]; })))) + '; one who hasn\'t played in 7+ days has the date of his last game.</div><div id="fm-qs" class="u-pad u-padb"></div></div>';
     box.innerHTML = h;
     ui.table(U.qs('#fm-qs', box), {
-      rows: rows, sort: 'qs', csv: 'quality-starts.csv', search: function (r) { return r.p.n + ' ' + r.p.t; },
+      rows: rows, on: { k: 'G' }, sort: 'qs', csv: 'quality-starts.csv', search: function (r) { return r.p.n + ' ' + r.p.t; },
       rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; },
       filters: [{ l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], fn: function (r, v) { return v === 'mine' ? r.p.gm === me : v === 'owned' ? !!r.p.gm : !r.p.gm; } }],
       cols: [
@@ -143,7 +143,7 @@
         { k: 'gsax', l: 'Goals saved vs proj', cls: 'num', v: function (r) { return r.f.gsax; }, f: function (r) { return '<b>' + ui.delta(r.f.gsax, 1) + '</b>'; } }
       ];
       var all = U.qs('#fm-all', el), draw = function () { if (all.open && !tbl) tbl = ui.table(U.qs('#fm-t', el), {
-        rows: rows, sort: k === 'G' ? 'gsax' : 'extra', csv: 'hot-cold-' + (k === 'G' ? 'goalies' : 'skaters') + '.csv', search: function (r) { return r.p.n + ' ' + r.p.t; },
+        rows: rows, on: k === 'G' ? { k: 'G' } : {}, sort: k === 'G' ? 'gsax' : 'extra', csv: 'hot-cold-' + (k === 'G' ? 'goalies' : 'skaters') + '.csv', search: function (r) { return r.p.n + ' ' + r.p.t; },
         rowCls: function (r) { return r.p.gm && r.p.gm === me ? 'mine' : ''; },
         filters: [{ l: 'Owner', opts: [['', 'Everyone'], ['mine', 'My team'], ['owned', 'Owned'], ['fa', 'Free agents']], fn: function (r, v) { return v === 'mine' ? r.p.gm === me : v === 'owned' ? !!r.p.gm : !r.p.gm; } }]
           .concat(k === 'S' ? [{ l: 'Pos', opts: [['', 'All'], ['F', 'F'], ['D', 'D']], fn: function (r, v) { return v === 'D' ? r.p.D || r.p.fd : !r.p.D; } }] : []),
