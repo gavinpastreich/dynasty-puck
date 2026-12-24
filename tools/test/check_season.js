@@ -42,7 +42,7 @@ E.teams.forEach((t) => {
 }
 
 // ---- IR activation check
-const lim = ((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23;
+const lim = ((DP.league.fantrax || {}).roster || {}).maxTotalPlayers || 23, tx0 = (h) => h.replace(/<[^>]+>/g, '');
 E.teams.forEach((t) => {
   const X = DP.irCheck(t), ros = E.rosters[t], space = E.teamCap(t)[0].space;
   const ir = ros.filter((p) => p.fs === 'IR');
@@ -52,9 +52,26 @@ E.teams.forEach((t) => {
   ok(X.rows.every((r) => (r.st === 'healthy') === !r.p.inj), `${t}: "not on the injury report" = no Daily Faceoff entry`);
   ok(X.n === ros.filter((p) => p.fs === 'A' || p.fs === 'R').length && X.full === (X.n >= lim), `${t}: Active + Bench count`);
   ok(X.toIR.every((o) => (o.p.fs === 'A' || o.p.fs === 'R') && o.p.inj && /OUT|IR|Injured/i.test(o.p.inj[0])), `${t}: IR suggestions are injured players on the active roster`);
+  { // no more of them than there are IR slots open, the highest salary first, and the rest told so: with the one in a slot who could make way, if there is one
+    const free = Math.max(0, (E.RULES.irSlots || 3) - ir.length), hurt = X.toIR.concat(X.noSlot), h = tx0(DP.irCard(t)); ok(X.toIR.length === Math.min(free, hurt.length) && X.toIR.every((o) => X.noSlot.every((q) => o.free >= q.free)), `${t}: ${X.toIR.length} to IR with ${free} of the slots open`);
+    ok(X.swaps.every((s) => s.r.st !== 'out' && X.noSlot.includes(s.o) && near(s.after, space - s.r.add + s.o.free)) && X.swaps.length === Math.min(X.noSlot.length, X.rows.filter((r) => /healthy|soon/.test(r.st)).length), `${t}: who makes way for whom`);
+    ok(X.noSlot.every((o) => h.includes(`${o.p.n} is injured`) && h.includes('IR slots are taken')) && E.roomMoves(t, X.wi).filter((x) => x.how === 'IR').length - DP.roomMoves(t, X.wi).filter((x) => x.how === 'IR').length >= 0 && DP.roomMoves(t, X.wi).filter((x) => x.how === 'IR').length <= free, `${t}: nobody is sent to an IR slot that isn't there`); }
   ok(X.low.every((o) => near(o.drop, o.p.sal26 * (E.deadCapCounts(o.p) ? 1 - E.RULES.deadCapPct : 1)) && near(o.drop + o.dead, o.p.sal26)), `${t}: drop frees salary minus dead cap`);
   ok(X.low.every((o, i) => i === 0 || E.cmpKeys(E.dropKey(X.low[i - 1].p, X.low[i - 1].use), E.dropKey(o.p, o.use)) <= 0), `${t}: cheapest to lose first (dynasty value plus dead cap, then use)`);
 });
+{ // a full IR, made up: four hurt or healthy players where only three slots are. One out for good, one day-to-day and one healthy in a slot, and one hurt on the bench
+  const t = E.teams[0], ros = E.rosters[t], L = ros.filter((p) => (p.fs === 'A' || p.fs === 'R') && p.ct !== 'MNR' && p.r).sort((a, b) => b.sal26 - a.sal26).slice(0, 5), was = ros.map((p) => [p, p.fs, p.inj]), asOf = '2026-12-24', wi = E.lockWeek();
+  ros.forEach((p) => { if (p.fs === 'IR') p.fs = 'M'; if (p.fs === 'A' || p.fs === 'R') p.inj = null; });
+  L.slice(1, 4).forEach((p, i) => { p.fs = 'IR'; p.inj = [['IR', 'knee', '', asOf], ['DTD', 'knee', '', asOf], null][i]; }); [L[0], L[4]].forEach((p) => { p.inj = ['IR', 'knee', '', asOf]; });
+  let X = DP.irCheck(t); const h = () => tx0(DP.irCard(t)), mv = (keep) => DP.roomMoves(t, wi, keep).filter((x) => x.how === 'IR').map((x) => x.p.n).join();
+  ok(DP.irOpen(t) === 0 && !X.toIR.length && X.noSlot.map((o) => o.p).join() === [L[0], L[4]].join() && X.noSlot[0].p === L[0], 'full IR: nobody can go there');
+  ok(X.swaps.length === 2 && X.swaps[0].o.p === L[0] && X.swaps.every((s) => s.r.p !== L[1]), 'full IR: the ones who are not out make way, for the highest salary first');
+  ok(h().includes(`${L[0].n} is injured (IR) but on the active roster, and all 3 IR slots are taken. With ${X.swaps[0].r.p.n} (`) && !/moving them to IR frees/.test(h()), 'full IR: the card says so');
+  ok(mv() === '' && mv({ [L[1].id]: 1 }) === L[0].n, 'full IR: no room there, until one of the three leaves it: ' + mv());
+  ok(DP.roomMoves(t, wi).some((x) => x.p === L[0] && x.how === 'drop' && near(x.free + x.dead0, L[0].cy[0])) && DP.roomMoves(t, wi).length === E.roomMoves(t, wi).length, 'full IR: he can be dropped like anybody else');
+  L[1].fs = 'M'; X = DP.irCheck(t); ok(X.toIR.map((o) => o.p).join() === [L[0]].join() && X.noSlot.length === 1 && mv() === L[0].n && h().includes(`${L[0].n} is injured (IR) but on the active roster: moving`), 'one slot open: the highest salary has it');
+  was.forEach(([p, fs, inj]) => { p.fs = fs; p.inj = inj; });
+}
 const use = DP.lineupUsage(E.teams[0]), lw = E.lockWeek();
 ok(use._n === (lw === null ? 0 : Math.max(0, E.REG_WEEKS - lw)) && Object.keys(use).every((k) => k === '_n' || use[k] <= use._n), 'lineup usage counts the weeks left');
 
@@ -205,7 +222,10 @@ if (lw !== null) E.teams.forEach((t) => {
 // what call-ups have to bring in a week, worked out here again (E.upFloor): more than a wash (0.05), or 0.1 for each player who
 // has to be dropped for them or can't go back to the minors after it. Players who can go to IR or down to the minors make room
 // without a drop. big, small = starters (ids)
-const dropsFor = (t, wi, l) => {
+// slots: count the IR slots too, as the pages do (DP.roomMoves); the engine's floor for a call-up (E.upFloor) takes it that there is one for everybody
+const dropsFor = (t, wi, l, slots) => {
+  if (slots) { const off = E.rosters[t].filter((p) => (p.fs === 'A' || p.fs === 'R') && !l.includes(p.id)), kid = off.filter((p) => p.ct === 'MNR' && E.graduation(p).status !== 'graduated'), hurt = off.filter((p) => !kid.includes(p) && E.injuredOut(p, wi)), n = E.rosters[t].filter((p) => p.fs === 'A' || p.fs === 'R'), open = Math.max(0, (E.RULES.irSlots || 3) - E.rosters[t].filter((p) => p.fs === 'IR' && !l.includes(p.id)).length);
+    return Math.max(0, n.length + l.filter((id) => !n.some((p) => p.id === id)).length - E.rosterLimit() - kid.length - Math.min(open, hurt.length)); }
   const on = E.rosters[t].filter((p) => p.fs === 'A' || p.fs === 'R');
   return Math.max(0, on.length + l.filter((id) => !on.some((p) => p.id === id)).length - E.rosterLimit() - on.filter((p) => l.indexOf(p.id) < 0 && (E.injuredOut(p, wi) || (p.ct === 'MNR' && E.graduation(p).status !== 'graduated'))).length);
 };
@@ -364,7 +384,7 @@ const pkIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
 const pkExp = (P) => E.sum(P.map((x) => x.w + x.t / 2));
 const pkRoom = (t, r, A) => {   // the same sums without the page's code
   const ros = E.rosters[t], L = pkIds(A), inn = {}; L.concat(r.p.id).forEach((id) => { inn[id] = 1; });
-  const up = ros.filter((p) => inn[p.id] && (p.fs === 'M' || p.fs === 'IR')), over = Math.max(0, ros.filter((p) => p.fs === 'A' || p.fs === 'R').length + up.length + 1 - lim), mv = E.roomMoves(t, lw, inn).slice(0, over);
+  const up = ros.filter((p) => inn[p.id] && (p.fs === 'M' || p.fs === 'IR')), over = Math.max(0, ros.filter((p) => p.fs === 'A' || p.fs === 'R').length + up.length + 1 - lim), mv = DP.roomMoves(t, lw, inn).slice(0, over);
   const back = E.sum(up.map((p) => (E.offCap(p) && typeof p.cy[0] === 'number' ? p.cy[0] : 0))), pay = r.p.sal ? r.p.sal / 1e6 : E.RULES.minSalary || 1;
   return { up, over, mv, cap: E.teamCap(t)[0].space - pay - back + E.sum(mv.map((x) => (x.how === 'minors' ? 0 : x.free))) };
 };
@@ -376,7 +396,7 @@ const pkSame = (t, X, m) => { const wk = X.wi, val = (A) => pkExp(E.matchupProbs
   const A = X.best(r), W = { ups: nUp(A) }, inn = (x) => { const l = pkIds(x); return l.includes(r.p.id) ? l : l.concat(r.p.id); };
   ok(near(r.gain, val(A) - base, 1e-9) && r.starts === pkIds(A).includes(r.p.id) && (r.starts ? r.gain > 0 : key(A) === key(X.A0)), `${m || t}: ${r.p.n}: ${r.starts ? 'starts and adds' : 'would not start, so nothing changes'} (${r.gain}, ${val(A) - base})`);
   // how many have to be dropped for him alone, and what he is worth with 0.1 for each of them off
-  const go = Math.max(0, dropsFor(t, wk, inn(A)) - dropsFor(t, wk, pkIds(X.A0))); ok(r.go === go && near(r.net, r.gain - 0.1 * go, 1e-9), `${m || t}: ${r.p.n}: ${go} to drop for him (${r.go}), worth ${r.net}`);
+  const go = Math.max(0, dropsFor(t, wk, inn(A), true) - dropsFor(t, wk, pkIds(X.A0), true)); ok(r.go === go && near(r.net, r.gain - 0.1 * go, 1e-9), `${m || t}: ${r.p.n}: ${go} to drop for him (${r.go}), worth ${r.net}`);
   // the other way, when there is one: what it adds, its spots and its cap; without the call-ups nobody is called up and fewer have to go
   ok(r.small ? !W.ups : !!r.alt === W.ups > 0, `${m || t}: ${r.p.n}: the other way is shown when the lineup calls somebody up`);
   if (r.alt) { pkAlt++; const v = pkRoom(t, r, r.alt.A), few = r.small ? r : r.alt, more = r.small ? r.alt : r, floor = upFloor(t, wk, inn(r.small ? r.alt.A : A), inn(r.small ? A : r.alt.A));
@@ -385,7 +405,7 @@ const pkSame = (t, X, m) => { const wk = X.wi, val = (A) => pkExp(E.matchupProbs
     if (!r.small && r.starts) ok(r.gain >= r.alt.gain + floor - 1e-9, `${m || t}: ${r.p.n}: the call-ups are worth their spots (${r.gain} against ${r.alt.gain}, floor ${floor})`); }
   const w = pkRoom(t, r, A), id = (l) => l.map((x) => (x.p || x).id).join(), S = DP.tryLu.state(t, lw), l = pkIds(A); S.from = 'beat'; S.vs = 'best'; S.mv = { set: [], best: [], beat: [] };
   ok(r.R.over === w.over && id(r.R.up) === id(l.map((x) => E.byId[x]).filter((p) => w.up.includes(p))) && r.R.up.length === w.up.length, `${m || t}: ${r.p.n} needs ${w.over} spot(s) with ${w.up.length} called up (${r.R.over}, ${r.R.up.length})`);
-  ok(id(r.R.moves.slice(0, r.R.over)) === id(w.mv), `${m || t}: ${r.p.n}: Making room = the Team Hub's list (E.roomMoves), same moves in the same order`);
+  ok(id(r.R.moves.slice(0, r.R.over)) === id(w.mv), `${m || t}: ${r.p.n}: Making room = the Team Hub's list (DP.roomMoves), same moves in the same order`);
   ok(near(r.room, w.cap, 1e-9), `${m || t}: ${r.p.n}: Cap after ${r.room} = ${w.cap}`);
   if (!l.includes(r.p.id)) return;
   // Try a lineup with him in it: as many spots, and the same cap once the first of the list are picked
@@ -398,7 +418,7 @@ if (lw !== null) E.teams.forEach((t) => {
   ok(X.rows.every((r, i) => i === 0 || r.gain <= X.rows[i - 1].gain), `${t}: best gain first`);
   // the first one named is the best for what he costs: nobody adds as much for fewer drops, or more for as many
   ok(X.good.every((r, i) => !i || X.good[i - 1].net >= r.net - 1e-9) && X.rows.every((r) => !(r.gain > X.good[0].gain + 1e-9 && r.go <= X.good[0].go) && !(r.gain >= X.good[0].gain && r.go < X.good[0].go)), `${t}: the best pickup is the best for what he costs`);
-  const all = E.roomMoves(t, lw);
+  const all = DP.roomMoves(t, lw);
   ok(all.every((d) => !(d.p.ct === 'MNR' && d.p.cgp >= d.p.gradThr) || d.how === 'IR'), `${t}: never suggests sending a graduated player down`);
   // a drop frees this season's cap number minus this season's dead cap
   ok(all.every((d) => { const sal = typeof d.p.cy[0] === 'number' ? d.p.cy[0] : d.p.sal26 || 0; return near(d.free + (d.how === 'drop' ? d.dead0 : 0), sal, 1e-9); }), `${t}: drop frees salary minus dead cap`);
@@ -411,10 +431,10 @@ if (lw !== null) E.teams.forEach((t) => {
   // the dashboard's line (40 free agents, not 80) names the same player with the same count
   const Y = DP.pickupData(t, lw, 40), y0 = Y.good[0], x0 = y0 && X.good.find((r) => r.p === y0.p); ok(!X.good.length || (y0.net >= X.good[0].net - 1e-9 && y0.R.over === x0.R.over && near(y0.room, x0.room)), `${t}: the dashboard's best pickup is the planner's`);
   // the Team Hub's "Roster room" counts the same way (E.spots, for both)
-  const chk = E.lineupCheck(t, lw), R = chk && DP.lineupRoom(t, lw, pkIds(chk.opt)); if (chk && R.up.length) ok(R.over === (chk.room ? chk.room.over : 0) && (!chk.room || chk.room.moves.every((x, i) => x.p === R.moves[i].p)), `${t}: Roster room on the Team Hub, ${chk.room ? chk.room.over : 0} to go, here ${R.over}`);
+  const chk = DP.lineupChk(t, lw), R = chk && DP.lineupRoom(t, lw, pkIds(chk.opt)); if (chk && R.up.length) ok(R.over === (chk.room ? chk.room.over : 0) && (!chk.room || chk.room.moves.every((x, i) => x.p === R.moves[i].p)), `${t}: Roster room on the Team Hub, ${chk.room ? chk.room.over : 0} to go, here ${R.over}`);
 });
 { // the IR card names who can leave the roster in the order the lineup check and the Pickup Planner do: to IR, to the minors, a drop
-  E.teams.forEach((t) => { const X = DP.irCheck(t), R = E.roomMoves(t, X.wi), m = R.filter((x) => x.how === 'minors').map((x) => x.p.id).join(), h = DP.irCard(t); if (!X.full || !X.rows.length) return;
+  E.teams.forEach((t) => { const X = DP.irCheck(t), R = DP.roomMoves(t, X.wi).filter((x) => !X.noSlot.some((o) => o.p === x.p)), m = R.filter((x) => x.how === 'minors').map((x) => x.p.id).join(), h = DP.irCard(t); if (!X.full || !X.rows.length) return;
     ok(X.toMin.map((x) => x.p.id).join() === m && X.toMin.every((x) => h.includes('can go to a Minors slot') && h.indexOf(U.esc(x.p.n)) < h.indexOf('dropping him frees')), `${t}: the IR card says who can go to the minors before who to drop`);
     ok(X.low.map((o) => o.p.id).join() === R.filter((x) => x.how === 'drop' && x.p.ct !== 'MNR' && (x.p.sal26 || 0) > 0).slice(0, X.low.length).map((x) => x.p.id).join(), `${t}: and the drops in the same order`); });
 }
@@ -2277,6 +2297,10 @@ if (!DP.liveRound()) {
     });
   });
   // (how many there are is the night's doing, and this runs every night: the first build with the new projections had 9 trades, not more than 10)
+  { // an injured player's own starts don't count against his IR slot, and that slot comes before a Minors slot Fantrax may refuse (BULLIES: Castagna to the minors before Kane to IR)
+    const P3 = E.P.filter((p) => p.gm).slice(0, 3), st = (p, how, use) => ({ p, how, free: 1, dead: [], v: 0, lu: how === 'IR' ? null : 0, use });
+    const R = M.pick([st(P3[0], 'IR', 9), st(P3[1], 'minors', 0), st(P3[2], 'IR', 5)], 2), one = M.pick([st(P3[0], 'minors', 0), st(P3[1], 'IR', 9)], 1); ok(R.two[0].parts.every((x) => x.how === 'IR') && one.one[0].parts[0].how === 'IR', 'make room: IR slots first');
+    ok(M.amounts(14.95).join() === '20,25,30,35' && M.amounts(4.45)[0] === 5 && M.amounts(4.5)[0] === 5 && M.amounts(4.51)[0] === 8 && M.amounts(0)[0] === 1, 'make room: the first amount asks for half a million or more'); }
   ok([nDrop, nDeal, nPair, nMany, nCall].every((n) => n > 0), `make room: every kind of move was seen (drops, trades, pairs, sets, contracts to come: ${[nDrop, nDeal, nPair, nMany, nCall]})`);
   const d = [0, 1.25, 1.25, 0, 0, 0, 0]; ok(M.deadWords(d) === `$1.25M dead cap a season, ${DP.sy(1)} to ${DP.sy(2)}` && M.deadWords([2, 0]) === `$2.00M dead cap in ${DP.sy(0)}` && M.deadWords([0, 0]) === 'no dead cap' && /\$2\.00M in .*, \$1\.00M in /.test(M.deadWords([2, 1])), 'make room: dead cap in words');
   ok(M.when(1, false).includes(`the summer of ${DP.yr(1)}: a drop then costs nothing this season and leaves`) && M.when(1, true) === `A drop now leaves dead cap from ${DP.sy(1)} on.` && M.when(2, true).includes(`the summer of ${DP.yr(2)}: a drop then leaves dead cap only from ${DP.sy(2)}`), 'make room: when a drop counts, in the season and in the summer');
@@ -2297,10 +2321,6 @@ if (!DP.liveRound()) {
     if (/space drops from/.test(card)) { const m = / to -?\$[\d.]+M(, before the moves under Roster room)?/.exec(card.slice(card.indexOf('space drops from'))); ok(m && !!m[1] === /Roster room\./.test(card), `${t}: the cap before the moves and after them are told apart`); }
     c.start.map((x) => x.p).filter((p) => p.inj).forEach((p) => {
       nInj++; const g = E.games(p, wi).m, iw = E.injWeek(p, wi);
-  { // an injured player's own starts don't count against his IR slot, and that slot comes before a Minors slot Fantrax may refuse (BULLIES: Castagna to the minors before Kane to IR)
-    const P3 = E.P.filter((p) => p.gm).slice(0, 3), st = (p, how, use) => ({ p, how, free: 1, dead: [], v: 0, lu: how === 'IR' ? null : 0, use });
-    const R = M.pick([st(P3[0], 'IR', 9), st(P3[1], 'minors', 0), st(P3[2], 'IR', 5)], 2), one = M.pick([st(P3[0], 'minors', 0), st(P3[1], 'IR', 9)], 1); ok(R.two[0].parts.every((x) => x.how === 'IR') && one.one[0].parts[0].how === 'IR', 'make room: IR slots first');
-    ok(M.amounts(14.95).join() === '20,25,30,35' && M.amounts(4.45)[0] === 5 && M.amounts(4.5)[0] === 5 && M.amounts(4.51)[0] === 8 && M.amounts(0)[0] === 1, 'make room: the first amount asks for half a million or more'); }
       if (needs && c.start.length <= 4) ok(tx(needs).includes(`${p.n} (${p.inj[0]}, if he's back)`), `to start, and on the injury list: ${p.n} is named as ${p.inj[0]}, and as one who has to be back`, tx(needs).slice(0, 200));
       if (iw && g - iw.curve >= 0.2) { nTwo++; ok(card.includes(`about ${U.fmt(g, 1)} if he's back; players listed like him played ${U.fmt(iw.curve, 1)}`), `lineup check: ${p.n}'s games say which number is which`, card.slice(0, 300)); }
     });

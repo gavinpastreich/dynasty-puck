@@ -3606,7 +3606,7 @@ def rules_from_config():
         "goalieMinNote": C.get("goalieMinNote", ""),
         "deadCapPct": C.get("deadCapPct", 0.5),
         "deadCapContracts": C.get("deadCapContracts", ["BID", "ELC1", "RFA1"]),
-        "irCapExempt": C.get("irCapExempt", True),
+        "irSlots": C.get("irSlots", 3), "irCapExempt": C.get("irCapExempt", True),
         "minorsCapExempt": C.get("minorsCapExempt", True),
         "gradSkater": g.get("skaterGP", 84), "gradGoalie": g.get("goalieGP", 42), "gradNote": C.get("gradNote", ""),
         "elcSalary": e.get("salary", 1.5), "elcYears": e.get("years", 2), "elcNote": e.get("note", ""),

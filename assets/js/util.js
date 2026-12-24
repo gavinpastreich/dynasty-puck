@@ -98,7 +98,7 @@
     var key = [E.version, team, wi, slots(team), opp ? slots(opp) : ''].join('|');
     if (!(key in chkMemo)) { if (chkMemo.n >= 60) chkMemo = { n: 0 }; chkMemo[key] = spare(E.lineupCheck(team, wi), team, wi); chkMemo.n++; }
     var v = chkMemo[key], R = v && v.room, keep = {}, mv;
-    if (R) { v.opt.lu.F.concat(v.opt.lu.D, v.opt.lu.G).forEach(function (x) { keep[x.p.id] = 1; }); mv = DP.roomMoves(team, wi, keep); R.moves = mv.slice(0, R.over); R.alt = mv.slice(R.over, R.over + 3); }   // (your tags may have changed since)
+    if (R) { v.opt.lu.F.concat(v.opt.lu.D, v.opt.lu.G).forEach(function (x) { keep[x.p.id] = 1; }); mv = DP.roomMoves(team, wi, keep); R.moves = mv.slice(0, R.over); R.alt = mv.slice(R.over, R.over + 3); R.short = Math.max(0, R.over - mv.length); }   // (your tags may have changed since)
     return v;
   };
   // the best lineup of week wi: for the next lock the one the lineup check suggests, as the Team Hub lists it
@@ -126,8 +126,26 @@
     });
     return free.length ? E.teamWeek(ros, wi, { only: on, injuries: true }) : A;
   };
-  // the ways to free a roster spot (E.roomMoves), a player you tagged Untouchable last (notes.js)
-  DP.roomMoves = function (team, wi, keep) { var L = DP.E.roomMoves(team, wi, keep); return DP.notes ? DP.notes.last(L, team) : L; };
+  // A team has irSlots IR slots (config/league.json). How many are open once the players in keep (ids: called up, or traded away)
+  // have left theirs; and which of the injured players in L ({p, free}) those take, the highest salary first
+  DP.irSlots = function () { return DP.E.RULES.irSlots || 3; };
+  DP.irOpen = function (team, keep) { return Math.max(0, DP.irSlots() - (DP.E.rosters[team] || []).filter(function (p) { return p.fs === 'IR' && !(keep && keep[p.id]); }).length); };
+  DP.irFit = function (team, L, keep) { return L.slice().sort(function (a, b) { return b.free - a.free || (b.p.DV || 0) - (a.p.DV || 0); }).slice(0, DP.irOpen(team, keep)); };
+  // the ways to free a roster spot (E.roomMoves), a player you tagged Untouchable last (notes.js). An injured player goes to IR only
+  // where there is a slot for him (nebsnave had three on IR and read "Room for any of them: Brandon Hagel to IR". 2026-12-24): without
+  // one he can go down if he is a minor leaguer, or be dropped like anybody else. DP.roomFit: the same for a list that is there already
+  DP.roomMoves = function (team, wi, keep) { return DP.roomFit(team, DP.E.roomMoves(team, wi, keep), keep); };
+  DP.roomFit = function (team, L, keep) {
+    var E = DP.E, ir = L.filter(function (x) { return x.how === 'IR'; }), fit = DP.irFit(team, ir, keep), at = { IR: 0, minors: 1, drop: 2 };
+    if (fit.length < ir.length) {
+      L = L.map(function (x) {
+        if (x.how !== 'IR' || fit.indexOf(x) >= 0) return x;
+        var p = x.p, dc = E.deadCap(p); if (p.ct === 'MNR') return E.graduation(p).status === 'graduated' ? null : Object.assign({}, x, { how: 'minors' });
+        return Object.assign({}, x, { how: 'drop', dead: E.sum(dc), dead0: dc[0] || 0, free: x.free - (dc[0] || 0), cost: E.dropCost(p) });
+      }).filter(Boolean).sort(function (a, b) { return at[a.how] - at[b.how] || (a.how === 'drop' ? E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)) : a.use - b.use || (a.p.DV || 0) - (b.p.DV || 0)); });
+    }
+    return DP.notes ? DP.notes.last(L, team) : L;
+  };
   // the word for the "good" color, as Settings has it: green, or blue
   U.hue = function (w) { return document.documentElement.dataset.gb === 'b' ? w.replace('green', 'blue').replace('Green', 'Blue') : w; };
   U.pct = function (x, d) { return x === null || x === undefined || isNaN(x) ? '–' : (x * 100).toFixed(d === undefined ? 0 : d) + '%'; };

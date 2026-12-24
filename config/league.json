@@ -46,6 +46,8 @@
   "minSalary": 1.0,
   "deadCapPct": 0.5,
   "deadCapContracts": ["BID", "ELC1", "RFA1"],
+  "irSlots": 3,
+  "irSlotsNote": "IR slots per team in Fantrax. Fantrax's public answer doesn't give the number: on the site's nightly snapshots from September 26 to December 24, 2026 a team had three players on IR 328 times and four never, and 144 of those times an injured player was left on the roster beside them. If the league's setting is another number, change it here.",
   "irCapExempt": true,
   "irNote": "Players in an IR slot in Fantrax don't count against the current season's cap (commissioner 2026-09-26). Moving one back to the active roster adds his salary back.",
   "minorsCapExempt": true,

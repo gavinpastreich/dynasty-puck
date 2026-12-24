@@ -39,16 +39,18 @@
     }).sort(function (a, b) { return (a.st === 'healthy' ? 0 : a.st === 'soon' ? 1 : 2) - (b.st === 'healthy' ? 0 : b.st === 'soon' ? 1 : 2) || b.p.WAR - a.p.WAR; });
     // ways to make room: an injured player still on the active roster can go to IR (frees his salary and a spot);
     // otherwise the least-used salaried players: sent to a Minors slot (off this season's cap, if he's eligible) or dropped
-    var toIR = onRoster.filter(hurt).map(function (p) { return { p: p, free: p.sal26 || 0 }; });
+    // as far as there are IR slots open; for the rest (noSlot) a healthy or day-to-day player in one can make way: swaps, one for one
+    var ill = onRoster.filter(hurt).map(function (p) { return { p: p, free: p.sal26 || 0 }; }), toIR = DP.irFit(team, ill), noSlot = ill.filter(function (o) { return toIR.indexOf(o) < 0; }).sort(function (a, b) { return b.free - a.free; });
+    var swaps = rows.filter(function (r) { return r.st === 'healthy' || r.st === 'soon'; }).slice(0, noSlot.length).map(function (r, i) { return { r: r, o: noSlot[i], after: r.after + noSlot[i].free }; });
     // an MNR player who can go back down costs nobody: the lineup check and the Pickup Planner name him first (E.roomMoves), and this
     // card went straight to a drop (the Rats: Karlsson before Barkey)
-    var toMin = E.roomMoves(team, wi).filter(function (x) { return x.how === 'minors'; });
+    var toMin = DP.roomMoves(team, wi).filter(function (x) { return x.how === 'minors'; });
     var usage = DP.lineupUsage ? DP.lineupUsage(team) : null;
     var low = onRoster.filter(function (p) { return !hurt(p) && p.ct !== 'MNR' && (p.sal26 || 0) > 0 && !(DP.notes && team === DP.state.team && DP.notes.off(p)); }).map(function (p) {
       var dead = E.deadCapCounts(p) ? pct : 0;
       return { p: p, minors: p.sal26, drop: p.sal26 * (1 - dead), dead: p.sal26 * dead, use: usage ? usage[p.id] || 0 : null, of: usage ? usage._n : null };
     }).sort(function (a, b) { return E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)); }).slice(0, 4); // cheapest to lose first: dynasty value plus the dead cap a drop leaves (E.dropKey), then how often he starts
-    return { team: team, space: space, n: onRoster.length, lim: lim, full: onRoster.length >= lim, rows: rows, toIR: toIR, toMin: toMin, low: low, asOf: asOf, wi: wi,
+    return { team: team, space: space, n: onRoster.length, lim: lim, full: onRoster.length >= lim, rows: rows, toIR: toIR, noSlot: noSlot, swaps: swaps, toMin: toMin, low: low, asOf: asOf, wi: wi,
       all: space - E.sum(rows.map(function (r) { return r.add; })) };
   };
   function statusText(r, asOf) {
@@ -59,6 +61,12 @@
     return '<span class="badge ' + (r.st === 'soon' ? 'warn' : 'bad') + '">' + esc(p.inj[0]) + '</span> <span class="small muted">' + esc(p.inj[1] || '') + ret + ' · Daily Faceoff, ' + esc(U.date(new Date(p.inj[3] + 'T12:00:00Z'))) + '</span>';
   }
   function toIRLine(o) { return '<li>' + ui.plink(o.p) + ' is injured (' + esc(o.p.inj[0]) + ') but on the active roster: moving them to IR frees a spot and ' + U.m(o.free) + ' of cap.</li>'; }
+  // one who has no slot to go to: they are all taken, and the healthy or day-to-day player in one who could make way
+  function noSlotLine(X, o) {
+    var s = X.swaps.filter(function (x) { return x.o === o; })[0], h = '<li>' + ui.plink(o.p) + ' is injured (' + esc(o.p.inj[0]) + ') but on the active roster, and all ' + DP.irSlots() + ' IR slots are taken.';
+    return h + (s ? ' With ' + ui.plink(s.r.p) + ' (' + (s.r.st === 'soon' ? 'day-to-day' : 'not on the injury report') + ') activated, that slot is free for ' + esc(o.p.n) + ': no roster spot needed, and cap space goes to <b class="' + (s.after < -0.0005 ? 'bad' : '') + '">' + U.m(s.after) + '</b>.' : '') + '</li>';
+  }
+  function hurtLines(X) { return X.toIR.map(toIRLine).join('') + X.noSlot.map(function (o) { return noSlotLine(X, o); }).join(''); }
   DP.irCard = function (team) {
     var X = DP.irCheck(team); if (!X.rows.length && !X.toIR.length) return '';
     // (closed on a phone: who looks healthy again, or could go there, is in "What needs me" on top)
@@ -72,10 +80,10 @@
     if (no) h += '<p class="small"><a href="' + DP.makeRoom.href(team, -no.after) + '">The cheapest ways to make room for ' + esc(no.p.n) + ' →</a></p>';
     if (X.rows.length > 1) h += '<p class="small">Activating all ' + X.rows.length + ' leaves <b class="' + (X.all < 0 ? 'bad' : '') + '">' + U.m(X.all) + '</b> of space.</p>';
     // injured players in an Active or Bench spot (with nobody on IR there was no card at all, so nothing said they could go there)
-    if (X.toIR.length && !(X.full && X.rows.length)) h += '<ul class="u-mts u-ul small">' + X.toIR.map(toIRLine).join('') + '</ul>';
+    if (X.toIR.length + X.noSlot.length && !(X.full && X.rows.length)) h += '<ul class="u-mts u-ul small">' + hurtLines(X) + '</ul>';
     if (X.full && X.rows.length) {
       h += '<p class="small"><b>Roster:</b> ' + X.n + ' of ' + X.lim + ' Active + Bench spots are used, so activating anyone also means moving someone out. Cheapest to lose first: what a drop costs (his dynasty value plus the dead cap it leaves), then how often he starts.</p><ul class="small" style="margin:4px 0 0;padding-left:18px">';
-      h += X.toIR.map(toIRLine).join('') + X.toMin.map(function (x) { return '<li>' + ui.plink(x.p) + ' (MNR' + (x.of ? ', starts ' + x.use + ' of the ' + x.of + ' weeks left in the optimal lineup' : '') + ') can go to a Minors slot: that frees a spot and nobody has to be dropped.</li>'; }).join('');
+      h += hurtLines(X) + X.toMin.map(function (x) { return '<li>' + ui.plink(x.p) + ' (MNR' + (x.of ? ', starts ' + x.use + ' of the ' + x.of + ' weeks left in the optimal lineup' : '') + ') can go to a Minors slot: that frees a spot and nobody has to be dropped.</li>'; }).join('');
       X.low.forEach(function (o) {
         h += '<li>' + ui.plink(o.p) + ' (' + esc(o.p.ct) + ' ' + U.m(o.p.sal26) + (o.use !== null && o.of ? ', starts ' + o.use + ' of the ' + o.of + ' weeks left in the optimal lineup' : '') + '): a Minors slot (if Fantrax lets him) takes ' + U.m(o.minors) + ' off this season\'s cap; dropping him frees ' + U.m(o.drop) + (o.dead ? ' (' + U.m(o.dead) + ' stays as dead cap every remaining year)' : '') + '.</li>';
       });

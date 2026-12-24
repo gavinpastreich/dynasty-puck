@@ -5263,3 +5263,16 @@ The check's other failure ("a player hidden from his card") was the check: it lo
 worse one for him: "Faulk + a second for a first" (+0.3 for TommyG1095) with Garand for Faulk (+2.7) named nowhere. `DP.dealPick` now swaps the best one in when it is worth 0.5 more to you (`CLEAR`; in one category: `CAT_MIN`).
 Over 14 teams and 24 searches each: 41 of 1,697 deals change, no piece is in more than three. 43 of the 112 deals on the first screens have a draft pick in them (51 before): refilling the list to reach half threw out
 +2.4 deals for +0.5 ones, so it isn't done. Test: `check_deals.js`.
+
+## A team has three IR slots (2026-12-24, staging)
+
+The site told every team with an injured player on Active or Bench to put him on IR, also the ones whose IR was full: nebsnave, with three on IR, read "Brandon Hagel could go to an IR slot: that frees 1 roster spot and $8.10M"
+on the Dashboard and "Room for any of them: Brandon Hagel to IR" in the Pickup Planner. Fantrax's public answer doesn't give the number of slots. In the nightly snapshots from September 26 to December 24 a team had three on IR
+328 times and four never, and 144 of those 328 times an injured player sat on the roster beside them; so it is three, as `irSlots` in `config/league.json` (the commissioner can change it).
+- `DP.irOpen(team, keep)` (util.js) = the slots open once the players in `keep` have left theirs (called up, or traded away). `DP.roomMoves` and `DP.lineupRoom` send no more players to IR than that, the highest salary first;
+  one without a slot goes to the minors if he can, or is a drop like anybody else.
+- `DP.irCheck`: `toIR` = the ones there is a slot for, `noSlot` = the others, `swaps` = who could make way for whom (a healthy or day-to-day player in a slot). "What needs me today" has one line for the two of them.
+- Still without the limit, in the engine: `E.roomMoves`, `E.lineupCheck(...).room` (`DP.lineupChk` puts the right moves in) and `E.upFloor`, which counts an injured player on the bench as a free spot when it weighs a call-up.
+
+`DP.lineupChk` also lists everybody who has to leave an Active slot when those hold more players at a position than a lineup has places, as after a trade (BULLIES had 14 forwards: "Start Salomonsson" on the Team Hub, "sit Kane and Demidov" only on the Weekly Matchup).
+Test: `check_season.js` ("full IR").

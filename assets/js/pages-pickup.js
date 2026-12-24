@@ -18,13 +18,13 @@
   // it from outside (add) and the ones it calls up from a Minors or IR slot (up), how many Active + Bench would hold with
   // them (n), how many have to go for that (over), this season's cap space with their salaries on it (cap), the ways to make
   // room without touching the lineup, cheapest first (moves), and who can't be moved at all (stuck: a graduated MNR player).
-  // all: DP.roomMoves(team, wi) when many lineups are asked about. (The planner used to count the pickup alone, so a best
+  // all: E.roomMoves(team, wi) when many lineups are asked about. (The planner used to count the pickup alone, so a best
   // lineup that calls up two of its own needed one spot there and three here)
   DP.lineupRoom = function (team, wi, list, all) {
     var E = DP.E, S = E.spots(team, list), keep = {}; list.forEach(function (id) { keep[id] = 1; });
-    var sal = E.sum(S.up.map(function (p) { return E.offCap(p) && typeof p.cy[0] === 'number' ? p.cy[0] : 0; })) + E.sum(S.add.map(DP.faSalary)), any = all || DP.roomMoves(team, wi);
-    return { add: S.add, up: S.up, now: S.now, n: S.n, lim: S.lim, over: S.add.length + S.up.length ? S.over : 0, sal: sal, cap: E.teamCap(team)[0].space - sal, moves: any.filter(function (x) { return !keep[x.p.id]; }),
-      stuck: E.rosters[team].filter(function (p) { return (p.fs === 'A' || p.fs === 'R') && !keep[p.id] && !any.some(function (x) { return x.p === p; }); }) };
+    var sal = E.sum(S.up.map(function (p) { return E.offCap(p) && typeof p.cy[0] === 'number' ? p.cy[0] : 0; })) + E.sum(S.add.map(DP.faSalary)), mv = DP.roomFit(team, (all || E.roomMoves(team, wi)).filter(function (x) { return !keep[x.p.id]; }), keep);
+    return { add: S.add, up: S.up, now: S.now, n: S.n, lim: S.lim, over: S.add.length + S.up.length ? S.over : 0, sal: sal, cap: E.teamCap(team)[0].space - sal, moves: mv,
+      stuck: E.rosters[team].filter(function (p) { return (p.fs === 'A' || p.fs === 'R') && !keep[p.id] && !mv.some(function (x) { return x.p === p; }); }) };
   };
   // the cap one of those moves frees, and the space left once the cheapest of them have made the room
   DP.roomFrees = function (x) { return x.how === 'minors' ? 0 : x.free; };
@@ -80,7 +80,7 @@
     // opens: one for him when the roster is full, one for each player the lineup calls up from a Minors or IR slot, and one
     // for each player already over the limit. alt: the other way (DP.pickupWeek), when the best lineup with him in it calls
     // somebody up: what it adds, its spots and its cap
-    var all = DP.roomMoves(me, wi);
+    var all = E.roomMoves(me, wi);
     var N = n || 80, per = Math.max(10, Math.round(N / 4));
     var rows = DP.faPool(wi, punt, N).map(function (p) {
       var W = DP.pickupWeek(me, wi, p, B, punt, W0), inn = start(W.A), starts = inn.indexOf(p) >= 0;
