@@ -5316,3 +5316,19 @@ on the Dashboard and "Room for any of them: Brandon Hagel to IR" in the Pickup P
 
 `E.lineupCheck` also lists everybody who has to leave an Active slot when those hold more players at a position than a lineup has places (see "A lineup that doesn't fit its spots").
 Test: `check_season.js` ("full IR").
+
+
+## By ear: whole errands with a screen reader (2026-12-24, staging)
+
+Eight errands were done with only what a screen reader says and where the keyboard is (to-do list, next week's lineup, a trade, a pickup, the search box, the scoreboard, a practice auction, the settings), at laptop
+and phone size. `a11y_check.js` looks at a page as it stands; what was missing came between two pages or after a press. `tools/test/ear_check.js` holds it (Chromium only).
+
+- **Say what a press did.** A page that draws itself again after a press says nothing by itself. `U.say()` says it in one line, after the page is drawn: "<piece> added. Trade value: Fair. Everybody fits the cap" (`tell`
+  in pages-trade.js; `results()` returns the second half), "<name> is out. <team> 41% to win" on Weekly Matchup, "12 rows" after a table's search or filter, "3 results, first ..." in the search box (both only once the typing stops).
+- **A row is named by its player, team or category.** `ui.table` gives its name column `role="rowheader"`; `rowNames()` in app.js does it for tables a page writes itself (the first of the first two cells with a word in it).
+- **Ten buttons with one name** ("Nominate", "Remove", "Bid $1.1M") each say on whom in their `aria-label`. The words on screen stay the start of it, so that voice control finds them ("Nominate <name>").
+- **Colors and team letters**: a leader shown by a green number has " (ahead)" in `.sr-only` behind it, `U.teamShort(code)` shows the letters and says the name.
+- **The keyboard after what was pressed is gone**: a page reached by a press gets the focus on its heading, even when the button is no longer there (`U.acted`). Refresh on the scoreboard is `aria-disabled` while it looks, not
+  `disabled`: a disabled button drops the keyboard. The search box remembers where it was called from (`came` in jump.js), and gives it back when it is left or the card it opened is closed.
+- **A phone's menu**: closed it is `visibility: hidden` (it was only pushed off the screen, and could be walked into); open it has the keyboard, and Escape gives the button back (`menu()` in app.js).
+- A card's heading with a button in it needs an `aria-label` of its own, or the button is read as part of the title. Cards that fold (`foldCards()`) get theirs there.
