@@ -14,7 +14,7 @@ const num = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? +argv[i + 1] 
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const node = (f, ...a) => { const r = cp.spawnSync(process.execPath, [path.join(HERE, f), ...a.map(String)], { encoding: 'utf8' }); ok(r.status === 0, f + ' ' + a.join(' ') + ': ' + (r.stderr || r.stdout).slice(-400)); };
 const referee = (...f) => { const r = cp.spawnSync('python3', [path.join(HERE, 'auction_referee.py'), ...f], { encoding: 'utf8', maxBuffer: 1 << 28 }); return { ok: r.status === 0, out: (r.stdout || '') + (r.stderr || (r.error && r.error.message) || '') }; };
-const { write } = require('./auction_trace.js'), { create, record, view } = require('../../assets/js/auction-core.js');
+const { write } = require('./auction_trace.js'), { create, record, view, apply, tick } = require('../../assets/js/auction-core.js');
 const J = JSON.stringify, lines = (f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)), put = (f, rows) => { fs.writeFileSync(f, rows.map(J).join('\n') + '\n'); return f; };
 const COUNT = num('--count', +process.env.REFEREE_COUNT || 24), SEED = num('--seed', +process.env.RANDOM_FROM || 1), T = path.join(DIR, 'traces');
 
@@ -24,6 +24,11 @@ node('check_auction_random.js', '--dump', T, '--trades', '--count', COUNT, '--fr
 [541, 553, 603, 646, 1001, 1128, 1202, 650067, 650076, 1300041, 210].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s, '--plain'));
 [670049, 700029, 1610009, 1640002, 1620000, 1620051, 1620058, 5419].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s));   // (with the moves people seldom make)
 [1820009, 1820060, 1890050].forEach((s) => node('check_auction_random.js', '--dump', T, '--trades', '--count', 1, '--from', s));   // (with trades)
+// ... and every third one from its middle on, as after a backup is put back: the room's file at that moment is all the referee gets of the first half
+fs.readdirSync(T).sort().forEach((f, i) => {
+  if (i % 3) return; const L = lines(path.join(T, f)), S = L[0].base, recs = L.slice(1, -1).map((x) => x.r), half = Math.floor(recs.length / 2);
+  recs.slice(0, half).forEach((r) => (r.tick ? tick(S, r.at) : apply(S, JSON.parse(J(r))))); write(path.join(T, f.replace('random', 'middle')), JSON.parse(J(S)), recs.slice(half));
+});
 [1, 14, 27].forEach((i) => node('check_auction_mocks.js', '--only', i, '--seed', SEED, '--dump', T));
 // trades between two teams, worked out by hand from docs/AUCTION_ROOM.md, "A trade while the auction is on". Four teams with $14.0M and five spots (caps of
 // $104M, $113.5M and $127.5M). Each step: who (0: the commissioner; or a number: so many seconds go by), what, and what it must leave: every number
@@ -121,7 +126,7 @@ missed(referee(download(mock, (S) => { sale(S).at += 3600e3; })), 'sold an hour 
 missed(referee(download(mock, (S) => { const e = sale(S); e.t = S.teams.find((x) => x.t !== e.t).t; S.done.find((d) => d.id === e.l).by = e.t; })), 'sold to somebody else');
 
 // the last players at a set time: the room called them at another moment than the commissioner set
-const timed = files.find((f) => { const X = lines(f), L = X[X.length - 1].end.log, i = L.findIndex((e) => e.k === 'last' && e.auto); return i > 0 && L.slice(0, i).some((e) => e.k === 'lastat' && e.cm && !e.off); });
+const timed = files.find((f) => { if (/middle-/.test(f)) return false; const X = lines(f), L = X[X.length - 1].end.log, i = L.findIndex((e) => e.k === 'last' && e.auto); return i > 0 && L.slice(0, i).some((e) => e.k === 'lastat' && e.cm && !e.off); });
 if (timed) {
   const late = (e) => { e.to += 90 * 86400e3; };
   missed(referee(download(timed, (S) => { S.log.filter((e) => e.k === 'lastat' && e.cm && !e.off).forEach(late); })), 'the last players called before the time in the history');

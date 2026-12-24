@@ -5156,3 +5156,6 @@ gives the auction and the dice, but bids and clocks go on by themselves, so a re
 - **A choice made after a reload with a box open was taken back when the next box closed** (a team picked on How it went, a tab of the room on a phone that had
   dropped the page). The box's history entry survives the reload without its box, and the next box took it for its own. `U.setQuery` writes through `U.entry()`,
   which makes such an entry the page's; so must any other `history.replaceState` with a new address.
+- **The referee was wrong about an auction that goes on from a backup** (the server was right): it took a plain bid in the file for a max somebody had chosen,
+  didn't know the queues kept before the opening, nor which sales had cost nobody a nomination. `check_auction_referee.js` plays every third of its auctions from the
+  middle on as well now, with the room's file at that moment as all it gets of the first half.
