@@ -25,7 +25,7 @@ what is new. Before noon Central on Saturday is best, because the World Juniors 
 - **One "Trade" button on a player,** the league's values folded shut, and deals that are worse for both teams hidden (14 a, b, e). c and d stay as they are.
 
 **4. New on staging the day before:** 90 color looks, the draft room with six players across and no projected prices, the World Juniors page, and the eight model changes ([which, and who moves](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md)). With 42 players up at once, a bid
-reaches the other screens in about an eighth of a second on one network (0.37 at the slowest), and in under a second on a slow line, measured with 15 browsers here, not over the internet.
+is typically on the other screens in 0.16 seconds on one network (0.38 at the slowest) and in 0.7 on a slow line (0.8), measured with 15 browsers here, not over the internet.
 
 **5. To send around, when you like:** [the auction PDF](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf) for the commissioner, [the auction brief](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_REVIEW_BRIEF.md) for your friend's Claude, and, once it is live,
 [the new guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/assets/Dynasty-Puck-HQ-Guide.pdf) for the league. No real person has used the auction room yet, so go through it yourself first. Hosting stays aside, as you said.
