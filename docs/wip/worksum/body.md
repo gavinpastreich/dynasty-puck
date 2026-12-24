@@ -86,7 +86,7 @@ All of it is on staging and tested. Pick your team first, then go in this order;
 
 - *Two evenings were played here* with made-up managers: a full auction with 14 of them, then one with people who had only your invitation. They stumbled over 38 things, all fixed. In the
   full one, every dollar, roster spot and contract year matched a separate count.
-- *How long yours would take* (simulated): about a week with today's settings, 3 to 4 days with a 12-hour clock, 2 hours as a live night.
+- *How long yours would take* (simulated): five or six days with today's settings, about 3 with a 12-hour clock, 2 hours as a live night.
 - *A fresh reviewer read all of its code* and found 13 rare faults, such as a corrected sale that could take a team further over its cap. Then 16,000 random auctions found two more. All are fixed.
 - *Six made-up people now tap at random* through a running auction: managers on phones and a laptop, the commissioner, a view-only screen and the practice room. That found small faults no planned test had, such as
   two boxes closed quickly one after the other leaving the page. They are fixed, and the test stays.
