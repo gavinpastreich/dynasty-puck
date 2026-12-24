@@ -195,7 +195,7 @@
               (r.notes.length ? '<ul class="small grnotes">' + r.notes.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') + '</div>';
           }).join('') + '</div>' + (nHid ? '<div class="tbl-more"><button class="btn sm" data-xrows>Every GM\'s card (' + nHid + ' more)</button></div>' : '') + '</div>';
           box.innerHTML = hh;
-          var txt = function () { return 'Dynasty Puck GM report cards (' + G.weeks + ' weeks)\n' + G.rows.map(function (r) { return r.rank + '. ' + U.teamName(r.t) + ': ' + r.overall + ' (' + KEYS.map(function (k) { return k[1] + ' ' + (r.g[k[0]] ? r.g[k[0]].l : '–'); }).join(', ') + ')'; }).join('\n') + '\n' + location.href; };
+          var txt = function () { return 'Dynasty Puck GM report cards (' + G.weeks + ' week' + (G.weeks === 1 ? '' : 's') + ')\n' + G.rows.map(function (r) { return r.rank + '. ' + U.teamName(r.t) + ': ' + r.overall + ' (' + KEYS.map(function (k) { return k[1] + ' ' + (r.g[k[0]] ? r.g[k[0]].l : '–'); }).join(', ') + ')'; }).join('\n') + '\n' + location.href; };
           U.qs('#gr-copy', el).addEventListener('click', function () { U.copy(txt(), 'Report cards copied. Paste them in the league chat.'); });
           U.qs('#gr-img', el).addEventListener('click', function () {
             DP.shareCard({ title: 'Report cards', sub: 'results · lineup calls · waiver wire · trades · value change', rows: G.rows.map(function (r) { return { kind: 'team', t: r.t, text: r.rank + '. ' + U.teamName(r.t), right: r.overall + '  ' + KEYS.map(function (k) { return r.g[k[0]] ? r.g[k[0]].l : '–'; }).join(' ') }; }), foot: ((DP.meta.alerts || {}).siteUrl || '') + '#/grades' }, 'dynasty-puck-report-cards.png');

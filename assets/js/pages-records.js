@@ -231,7 +231,7 @@
         }
         var mb = U.qs('#rb-mvp', el);
         if (mb) {
-          var MV = DP.mvpRace(R.weeks, details), row = function (o, i) { return '<li><div class="fml">' + ui.pcell(o.p, { pos: 1 }) + '<div class="fmd small muted">' + (i + 1) + '. ' + o.teams.map(function (t) { return U.teamLabel(t); }).join(', ') + ' · ' + o.wk + ' weeks · ' + o.gp + ' GP</div></div><span class="fmr num"><b>' + U.fmt(o.v, 1) + '</b><br><span class="faint small">' + U.fmt(o.per, 2) + '/wk</span></span></li>'; };
+          var MV = DP.mvpRace(R.weeks, details), row = function (o, i) { return '<li><div class="fml">' + ui.pcell(o.p, { pos: 1 }) + '<div class="fmd small muted">' + (i + 1) + '. ' + o.teams.map(function (t) { return U.teamLabel(t); }).join(', ') + ' · ' + o.wk + ' week' + (o.wk === 1 ? '' : 's') + ' · ' + o.gp + ' GP</div></div><span class="fmr num"><b>' + U.fmt(o.v, 1) + '</b><br><span class="faint small">' + U.fmt(o.per, 2) + '/wk</span></span></li>'; };
           mb.innerHTML = '<div class="grid g2"><div><h3 class="small">Skaters</h3><ol class="list-plain fmlist">' + MV.sk.slice(0, 10).map(row).join('') + '</ol></div><div><h3 class="small">Goalies</h3><ol class="list-plain fmlist">' + MV.gk.slice(0, 6).map(row).join('') + '</ol></div></div>';
         }
       });

@@ -2494,5 +2494,17 @@ if (!DP.liveRound()) {
   } finally { E.rosters[t] = ros; DP.radarView = rv; DP.tradePairs = tp; E.seasonOver = over; DP.auctionMoney = am; DP.state.team = me; }
 }
 
+// ---- after Week 1 of a season: "1 week", in Category Insights, Opponent Scouting and under the Power Rankings
+{
+  const el = DP.eloData, D = el(), H = E.history(), X = E.lockWeek() !== null ? DP.scoutData(E.teams[0], E.lockWeek()) : null, plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), said = {};
+  try {
+    for (const k of [1, 2]) {
+      const h = Object.assign({}, H, { nReg: k }); DP.eloData = () => Object.assign({}, D, { weeks: D.weeks.slice(0, k) });
+      Object.assign(said, { ['cats' + k]: DP.catModeNote({ mode: 'both', hist: h, wA: 0.5 }), ['scout' + k]: X && DP.scoutSeason(Object.assign({}, X, { hist: h })), ['luck' + k]: DP.luckCard() });
+      for (const w of X ? ['cats', 'scout', 'luck'] : ['cats', 'luck']) { const x = plain(said[w + k]); ok(x.includes(k === 1 ? '1 week' : '2 weeks') && !/\b1 weeks/.test(x), `after ${k} week${k > 1 ? 's' : ''}: the count reads right (${w})`, x.slice(0, 220)); }
+    }
+  } finally { DP.eloData = el; }
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
