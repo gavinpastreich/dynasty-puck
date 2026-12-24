@@ -1626,6 +1626,10 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
   // a test auction's fast clocks: 10 seconds a player, the computer bidding
   require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-bots.js')); open({ settings: { openSecs: 10, extSecs: 5, nomPerTeam: 2, test: true, bots: true } }); cm(T0, { type: 'cm.start' }); cm(T0, { type: 'cm.lastat', to: T0 + 60e3 }); const mem = {}; let at = T0, late = 0;
   for (; at < T0 + 5 * M && S.status === 'live'; at += 500) { tick(at); A.botStep(S, at, ['A', 'B', 'C', 'D'], mem, (t, a) => { const r = { at, by: { t }, a }, x = A.apply(S, r); if (x.ok) recs.push(r); return x.ok; }); } late = was('open', (e) => e.at >= T0 + 60e3).length; ok(was('open').length > 2 && !late && S.status === 'done' && at < T0 + 4 * M, 'last at: fast clocks: ' + was('open').length + ' went up, ' + late + ' after it, over after ' + (at - T0) / 1000 + ' s'); again('fast clocks');
+  // one player at a time, in turns: a computer team whose turn comes while somebody is up waits, and puts one up once he's sold (they all
+  // passed until then, and it was the one real manager's turn after every sale)
+  S = mk({ settings: { nomMode: 'turns', nomSecs: 120, maxLots: 1, openSecs: 20, extSecs: 5, test: true, bots: true } }); must(go(S, T0, null, { type: 'cm.start' }, 1), 'computer teams in turns: start'); { const m2 = {}; for (at = T0; at < T0 + 4 * M; at += 500) { A.tick(S, at); if (S.order[S.turn.i] === 'A' && !S.lots.length) go(S, at, 'A', { type: 'nominate', pid: Object.keys(S.pool).filter((q) => A.available(S, q))[0], amt: 100 }); A.botStep(S, at, ['B', 'C', 'D'], m2, (t, a) => A.apply(S, { at, by: { t }, a }).ok); }
+    const put = S.log.filter((e) => e.k === 'open').map((e) => e.t), pass = S.log.filter((e) => e.k === 'pass').length; ok(put.length >= 4 && !pass && put.slice(0, 4).join() === 'A,B,C,D', 'computer teams in turns: each puts one up when it is its turn, nobody passes while a player is up: ' + put.join(' ') + ', ' + pass + ' passes'); }
 })();
 
 // ------------------------------------------------------------------ against the rules written out again, the slow way (2026-12-23,
