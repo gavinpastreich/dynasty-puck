@@ -43,8 +43,9 @@
   var RD = null, rdWait = null;
   function roundSim(R, cb) {
     if (RD && RD.key === R.key) return cb(RD.res);
-    if (rdWait && rdWait.key === R.key) { rdWait.cbs.push(cb); return; }
-    var w = rdWait = { key: R.key, cbs: [cb] }, E = DP.E, p = {};
+    var over = U.hold(), ask = function (res) { over(); cb(res); };   // (the page isn't finished until then)
+    if (rdWait && rdWait.key === R.key) { rdWait.cbs.push(ask); return; }
+    var w = rdWait = { key: R.key, cbs: [ask] }, E = DP.E, p = {};
     U.inTurns(R.pairs, function (m) { var o = DP.liveOdds(m[0], m[1]); if (o) p[m[0] + '|' + m[1]] = 1 - o.loss; }, function () {   // level goes to the higher seed
       E.simSeason({ n: 1500, stakes: false, round: { wi: R.wi, p: p }, then: function (res) {
         RD = { key: w.key, res: res, round: { wi: R.wi, p: p } }; if (rdWait === w) rdWait = null;
