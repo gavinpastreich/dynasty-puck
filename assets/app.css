@@ -225,7 +225,7 @@ h3:not(.card > h3) > .tbadge { margin-right: 4px; }   /* (the card headings abov
 .stat .d { font-size: var(--fs-sm); color: var(--muted); }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); } .card .stats { gap: 10px; }
 /* no team chosen: the fourteen, to tap (ui.teamAsk) */
-.ta-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+.ta-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(150px, 9rem)), 1fr)); gap: 8px; margin-top: 12px; }
 @media (max-width: 360px) { .ta-grid { grid-template-columns: 1fr 1fr; } }
 .ta-grid .btn { display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: left; white-space: normal; min-height: 44px; line-height: 1.25; }
 .callout { border-radius: var(--r-lg); padding: 10px 14px; text-wrap: pretty; background: var(--info-bg); border: 1px solid color-mix(in srgb, var(--link) 35%, transparent); margin: 8px 0 14px; }
