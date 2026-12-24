@@ -591,6 +591,12 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 11:02** (5:02 AM Central) *A real trade came in, and tested the new version.* nebsnave got Brandon Hagel and Philip Broberg from Bethesda Bullies this morning. Rosters and caps were right on
+  staging at once, but the League Feed and Past trades would have shown it only tomorrow, and the $3.0M of cap space in it stood apart: now the whole trade is one line everywhere, valued, as soon as Fantrax has
+  it. The seven model changes were tested again by somebody else with their own code: all hold; the page for the owner says more exactly what each one gains, and one row there was wrong and is corrected. The
+  auction server's reader found four faults around restarts (the worst: a device signed out of everywhere was signed in again after one), all fixed. Also: clean table lines on phones and tablets, "In the mix"
+  instead of "Bubble" for a team with 97% playoff odds, and every red test on GitHub traced and fixed. In progress: random tapping in a running auction, two leftovers in the auction's engine, and a second
+  veteran who reads the site for three teams in the middle of the table.
 - **Dec 24, 10:11** (4:11 AM Central) *The veteran's list is worked off.* Shorter: Weekly Matchup shows one chance to win, Rules & Methods is nine groups instead of 68 chapters, the texts for the chat are a line a
   team, a team that is out of it sees its two best picks where its playoff odds stood. New: "What needs me today" says when players back from injury will put you over the cap. Wrong, and fixed on the
   live site too: Free Agents told teams out of the race to sign "players with a future", but whoever is signed during the season is a free agent again in the summer (all 109 pickups so far). All seven
