@@ -158,6 +158,9 @@
   DP.pageName = function (r) { var J = joined(r), i = pageInfo(r); return J ? J.name : i ? i[2] : ''; };
   // every name a page goes by on screen: the menu's, its tab's, its buttons' (the league guide may use any: tools/guide, moved_check.js)
   DP.pageNames = function (r) { var J = joined(r), t = TAB_OF[r]; return [DP.pageName(r), t ? t[0] : '', DP.viewName(r)].concat(J ? J.b.filter(function (b) { return rt(b[0]) === r; }).map(function (b) { return b[1]; }) : []).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); };
+  // in a list of pages (favorites, the ones to choose from) a page of several buttons stands next to its own others: "Free Agents"
+  // and "Free Agents: for good" didn't say what the first one is, so there it has its button's name too
+  DP.pageLong = function (r) { var J = joined(r); return J && J.r.length > 1 && J.r[0] === r ? J.name + ': ' + low(J.b.filter(function (b) { return rt(b[0]) === r; })[0][1]) : (pageInfo(r) || [])[2] || ''; };
   DP.pageFront = function (r) { var J = joined(r); return J ? front(J) : r; };   // where the menu's line for it goes
   DP.viewName = function (r, q) { var J = joined(r), b = J && button(r, q), i = pageInfo(r); return J ? (b === J.b[0] ? J.name : J.name + ': ' + low(b[1])) : i ? i[2] : ''; };
   // is a choice of the page that is open (its ?view=, its ?tab=) in the row of buttons? Then the page doesn't show buttons for it (ui.views)
@@ -239,7 +242,7 @@
   DP.famAgain = function () { famTabs(DP._route || 'home'); };   // the address changed to another view of the same page without a redraw
   DP.menuDraw = function () { U.qs('#nav').innerHTML = navHtml(DP._navCur); DP.famAgain(); DP.starMark(); };
   DP.NAV = NAV;
-  DP.NAV_PICK = NAV.map(function (g) { return [g[0], g[1].filter(function (p) { return p[0] !== 'styleguide'; })]; });   // the pages to choose from (Settings, My Page, stars): not the one for whoever builds the site
+  DP.NAV_PICK = NAV.map(function (g) { return [g[0], g[1].filter(function (p) { return p[0] !== 'styleguide'; }).map(function (p) { return [p[0], p[1], DP.pageLong(p[0])]; })]; });   // the pages to choose from (Settings, My Page, stars): not the one for whoever builds the site
 
   // a page's [route, icon, name] from the menu
   function pageInfo(r) { for (var i = 0; i < NAV.length; i++) for (var j = 0; j < NAV[i][1].length; j++) if (NAV[i][1][j][0] === r) return NAV[i][1][j]; return null; }
@@ -259,7 +262,7 @@
       var pi = pageInfo(x.r), h = esc(x.h);
       return '<div class="navi"><a href="#/' + h + '" data-star="' + h + '" title="' + esc(pi[2]) + '"><span class="i" aria-hidden="true">' + (ui.icon(x.r) || pi[1]) + '</span><span class="nt">' + esc(x.n) + '<span class="sr-only"> (' + esc(pi[2]) + ')</span></span></a><button type="button" class="fav on" data-fav="' + h + '" aria-pressed="true" aria-label="Remove ' + esc(x.n) + ' from favorites" title="Remove from favorites">★</button></div>';
     };
-    return (ST.length ? '<div class="grp">★ Favorites</div>' + ST.map(function (x) { return x.view ? view(x) : item(pageInfo(x.r), true); }).join('') : '') +
+    return (ST.length ? '<div class="grp">★ Favorites</div>' + ST.map(function (x) { return x.view ? view(x) : item([x.r, pageInfo(x.r)[1], x.n], true); }).join('') : '') +
       '<div class="grp">' + (ST.length ? 'Everything' : 'Menu') + '</div>' + HUBS.map(function (h, i) {
         var at = here === h, open = at || !!opened[h[0]];
         return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + esc(hubFront(h)) + '" class="hubl"><span class="i" aria-hidden="true">' + (ui.icon(h[0]) || h[1]) + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +

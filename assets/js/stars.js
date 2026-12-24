@@ -30,7 +30,12 @@
   DP.starClean = clean;
   // { h: address, r: its page, n: name, view: more than the page itself, raw: as it is kept }
   DP.starItem = function (x) { var v = isV(x), r = v ? U.parseHash('#/' + x.h).route : x; return { h: key(x), r: r, n: v ? x.n : page(x)[2], view: v, raw: x }; };
-  DP.stars = function () { return tidy(U.store.get('favs', [])).map(DP.starItem); };
+  // (a page by its name; two buttons of one page each by its own: "Free Agents: for next week", "Free Agents: for good")
+  DP.stars = function () {
+    var L = tidy(U.store.get('favs', [])).map(DP.starItem), of = function (r) { return (DP.JOINED || []).filter(function (J) { return J.r.indexOf(r) >= 0; })[0]; };
+    L.forEach(function (x) { var J = !x.view && of(x.r); if (J && L.some(function (y) { return !y.view && y.r !== x.r && of(y.r) === J; })) x.n = DP.pageLong(x.r); });
+    return L;
+  };
   DP.favs = function () { return DP.stars().filter(function (x) { return !x.view; }).map(function (x) { return x.r; }); };   // the pages starred as they open
   // the bar's four places. A page that went into another one keeps its place under that page's name; a place that isn't
   // anything (any more) goes to one of the usual four
