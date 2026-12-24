@@ -7,6 +7,7 @@ failure.
 import datetime as dt
 import json
 import os
+import shutil
 import sys
 import time
 
@@ -308,7 +309,7 @@ try:
     # locked lineups its own record kept (fourth HQ usability test: Week 11 still "provisional" five days on)
     with tempfile.TemporaryDirectory() as tmp:
         look2 = {"g1": ("*g1*", 101, True, False)}.get
-        SB.range_stats = lambda a, b, max_age_days=0.02: ({555: {"gp": 1}}, {101: {"gp": 1, "w": 1, "ga": 2, "sa": 30, "sho": 0, "toi": 60.0, "svs": 28}})
+        SB.range_stats = lambda a, b, max_age_days=0.02: ({555: {"gp": 1, "hit": 1, "toi": 9.0}}, {101: {"gp": 1, "w": 1, "ga": 2, "sa": 30, "sho": 0, "toi": 60.0, "svs": 28}})
         with open(os.path.join(tmp, "week_12.json"), "w") as f:
             json.dump({"n": 12, "from": "2026-12-14", "to": "2026-12-20", "final": False, "cor": "pbp", "svx": True,
                        "teams": {"AAA": {"active": ["*g1*"], "tot": {"GA": 9}, "pl": {}, "bench": {}, "minors": {}}}}, f)
@@ -517,6 +518,8 @@ DAYS = {   # {day: {NHL id: that day's line}}; skaters: goals, assists, PIM, sho
     "2026-12-17": {101: (1, 0, 0, 2, 1, 0, 1, 0, 1, 2, 60, 0), 104: (1, 0, 0, 3, 0, 1, 0, 0, 0, -4, 0, 60), 201: ("W", 1, 28, 27, 0, 3600), 202: ("L", 2, 9, 7, 0, 1200)},
     "2026-12-18": {102: (0, 1, 0, 3, 0, 0, 0, 0, 0, 6, 0, 0)},
     "2026-12-19": {}, "2026-12-20": {}}
+for d in list(DAYS)[:5]:   # and two players nobody has
+    DAYS[d].update({150: (3, 3, 3, 3, 0, 0, 3, 3, 3, 3, 0, 0), 250: ("L", 3, 30, 27, 0, 3600)})
 WHO = {"f1": ("*f1*", 101, False, False), "d2": ("*d2*", 102, False, True), "d3": ("*d3*", 103, False, True), "w4": ("*w4*", 104, False, False), "f5": ("*f5*", 105, False, False),
        "m6": ("*m6*", 106, False, False), "i7": ("*i7*", 107, False, False), "g1": ("*g1*", 201, True, False), "g2": ("*g2*", 202, True, False), "n8": ("*n8*", None, False, False)}
 SLOTS = {"t1": [("f1", "F", "ACTIVE"), ("d2", "D", "ACTIVE"), ("d3", "F", "ACTIVE"), ("g1", "G", "ACTIVE"), ("f5", "F", "RESERVE"), ("m6", "F", "MINORS"), ("i7", "F", "INJURED_RESERVE")],
@@ -616,7 +619,7 @@ try:
     sk, gk = SB.range_stats("2026-12-14", "2026-12-16")
     ok(sk[101] == {"gp": 2, "g": 1, "a": 2, "pts": 3, "pim": 2, "sog": 5, "stp": 3, "hit": 2, "blk": 3, "tk": 3, "gv": 2, "sat": 20, "satf": 60, "sata": 40, "pp": 3, "shtoi": 1, "toi": 30, "team": "NJD", "pos": "C"},
        f"by hand: two games of one skater ({sk[101]})")
-    ok(sk[102] == dict(sk[102], gp=1, stp=0, hit=0, blk=0, tk=0, gv=0, pp=0, shtoi=0, sat=10, toi=15) and set(sk) == set(range(101, 108)), "by hand: a skater one report doesn't have, or has nulls for")
+    ok(sk[102] == dict(sk[102], gp=1, stp=0, hit=0, blk=0, tk=0, gv=0, pp=0, shtoi=0, sat=10, toi=15) and set(sk) == {*range(101, 108), 150}, "by hand: a skater one report doesn't have, or has nulls for")
     ok(gk[201] == {"gp": 2, "gs": 2, "w": 1, "ga": 5, "sa": 50, "sho": 0, "gaa": 9.9, "sv": 0.5, "svs": 46, "toi": 119, "team": "NJD"}, f"by hand: two games of one goalie ({gk[201]})")
     ok({x[3] for x in reads} == {0.02} and len(reads) == 5, f"by hand: four skater reports and one of goalies, at most half an hour old ({reads})")
 
@@ -691,6 +694,19 @@ try:
         reads.clear()
         DAYS["2026-12-16"][101] = was
         ok(hist(utc(2026, 12, 24, 15)) == h and not reads, "by hand: and then it stays, without asking the NHL again")
+        # one of the NHL's reports comes back empty (no hits all week, or no goalies): that isn't a week, and never kept for good
+        for gone in ("realtime", "timeonice", "goalie"):
+            SB.API.range_report = lambda kind, report, *a, gone=gone, **k: [] if gone in (kind, report) else nhl_report(kind, report, *a, **k)
+            with tempfile.TemporaryDirectory() as t2:
+                said = []
+                ok(SB.history(WEEKS[1:], WHO.get, CORM, T2, None, raw_dir=t2, now=utc(2026, 12, 23, 15), log=said.append) == [] and not os.listdir(t2) and "empty" in said[0], f"an empty NHL report ({gone}): the week isn't counted ({said})")
+                ok(SB.week_days(WEEKS[1], WHO.get, CORM, T2, None, raw_dir=t2, now=utc(2026, 12, 23, 15), log=quiet) is None, f"... nor its days ({gone})")
+                shutil.copy(os.path.join(tmp, "week_12.json"), t2)
+                rec = json.load(open(os.path.join(t2, "week_12.json"))); rec["final"] = False
+                json.dump(rec, open(os.path.join(t2, "week_12.json"), "w"))
+                h2 = SB.history(WEEKS[1:], WHO.get, CORM, T2, None, raw_dir=t2, now=utc(2026, 12, 23, 15), log=quiet)
+                ok(h2 == [dict(h[0], final=False)], f"... and an earlier count stays, not final, until the report is there ({gone})")
+        SB.API.range_report = nhl_report
         # a record from before goalie saves were kept is made once more; one of an unread week is no record
         old = file()
         del old["svx"]

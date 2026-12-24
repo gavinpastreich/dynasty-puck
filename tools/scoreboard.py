@@ -603,6 +603,12 @@ def starting_goalies(live, now, cache, log=print):
 
 
 # ----------------------------------------------------------------------------- finished weeks
+def all_reports(sk, gk):
+    """Whether every NHL report of these days came. One that comes back empty reads as days without a single hit, block and
+    takeaway (or without goalies): a week counted from it would be kept for good (history), so it is asked for again."""
+    return bool(gk) and all(any(h.get(k) for h in sk.values()) for k in ("hit", "toi"))
+
+
 def history(weeks, lookup, cor_model, teams, snap=None, now=None, raw_dir=None, log=print):
     """[{n, from, to, final, teams: {code: totals}}] for every finished week. A week's file is recomputed until three
     days after it ends (stat corrections), then frozen. A frozen file from before Cor was counted from play-by-play
@@ -637,7 +643,9 @@ def history(weeks, lookup, cor_model, teams, snap=None, now=None, raw_dir=None, 
                 bench = {c: {k: [(a.strip("*"), None) for a in (t.get(k) or {})] for k in ("bench", "minors")} for c, t in rec["teams"].items()}
             if lineups:
                 sk, gk = range_stats(w["start"], w["end"], max_age_days=0.25)
-                if sk:
+                if sk and not all_reports(sk, gk):
+                    log(f"  ! Weekly history: one of the NHL's reports for week {w['n']} came back empty: {'the last count stays' if rec else 'not counted'} until it is there")
+                elif sk:
                     rec = {"n": w["n"], "from": w["start"], "to": w["end"], "final": (day - end).days >= 3,
                            "computed": now.isoformat(timespec="minutes"), "cor": count_cor(sk, w["start"], w["end"], day), "svx": True,
                            "teams": {c: team_totals(lu, lookup, sk, gk, cor_est)[0] for c, lu in lineups.items()}}
@@ -703,7 +711,7 @@ def week_days(w, lookup, cor_model, teams, snap=None, raw_dir=None, now=None, fr
             if mode is None:   # the same rule as the week's totals: counted Cor only if every day of it is counted
                 mode = "pbp" if PC.days_counted(w["start"], str(last), today) else "model"
             sk, gk = range_stats(key, key, max_age_days=0.25)
-            if sk or gk:
+            if all_reports(sk, gk):
                 if mode == "pbp":
                     PC.apply(sk, key, key, today)
                 rec["days"][key] = {c: team_totals(lu, lookup, sk, gk, cor_est)[0]["tot"] for c, lu in lineups.items()}
