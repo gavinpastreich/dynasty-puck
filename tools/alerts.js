@@ -186,7 +186,7 @@ async function doLock() {
   // GitHub starts this job hours apart (not hourly), so the reminder goes out on the first run inside the window
   // instead of at an exact hour: the configured lead time, stretched to 8 hours so a run always lands in it. A second
   // "last call" goes out in the final 90 minutes only to teams whose lineup still has something to fix.
-  const hrs = (E.lockTime(wi) - now()) / 36e5, H = Math.max(A.lockReminderHours || 3, 8);
+  const hrs = (E.lockTime(wi) - now()) / 36e5, H = Math.max(A.lockReminderHours || 3, 8);   // (pages-alerts.js says these hours)
   if (FORCE !== 'lock' && !(hrs <= H && hrs > 0.05)) return;
   const stale = lineupsStale(await syncFantrax(wi + 1));
   const last = hrs <= 1.5 && !stale;   // no "last call" built on an old lineup
