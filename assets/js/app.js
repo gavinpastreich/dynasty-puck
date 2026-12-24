@@ -454,11 +454,14 @@
   var turn = 0;
   function oddsHere() {
     var box = U.qs('#main'), here = location.hash, my = ++turn, T = U.qs('#toast'), SAY = 'Working out the season odds with the newest rosters…', on = function () { return U.qs('#main') === box && my === turn; };
-    box._old = 1; waits = function () { return on() && location.hash === here; };
+    // text: a field being filled in meanwhile, which a redraw would empty. A choice made after that wants the page redrawn, so it no longer counts
+    var text = 0, field = function (e) { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !/^(checkbox|radio|range)$/.test(e.target.type)) text = 1; };
+    box.addEventListener('focusin', field); box.addEventListener('input', field);
+    box._old = 1; waits = function () { if (!on() || location.hash !== here) return false; text = 0; return true; };
     var t = setTimeout(function () { if (on() && (!T || getComputedStyle(T).display === 'none')) U.toast(SAY, DP.partWait); }, 400);
     DP.simFirst(function () {
-      clearTimeout(t); if (!on()) return; waits = null; if (T && T.textContent === SAY) T.style.display = 'none';
-      if (document.querySelector('.modal-bg.open')) { box._soon = 0; DP.renderSoon(); } else render();
+      clearTimeout(t); box.removeEventListener('focusin', field); box.removeEventListener('input', field); if (!on()) return; waits = null; if (T && T.textContent === SAY) T.style.display = 'none';
+      if (text || document.querySelector('.modal-bg.open')) { box._soon = 0; DP.renderSoon(); } else render();
     });
   }
   // the Dashboard was opened without the later code, which says more: once it has come it is drawn again where it stands
