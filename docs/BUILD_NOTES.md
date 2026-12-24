@@ -3560,8 +3560,12 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
   disagreed" at the end), 2-3 minutes. `links_check.js`: every link and button on every page, about 4 minutes.
   `monkey_check.js`: a minute of seeded random use of the HQ pages, each finding with a line that replays it. All three
   share `page_kit.js`; `DP_ROOT=path` tests another copy. `tables_check.js` (30 seconds): every table's CSV, search box and
-  owner column say what the page says. `look_check.js` (a minute; `all` = every page; the tablet in light too, and the auction's pages with a practice auction): cards that touch, text on a card's edge, text that runs into the next column, a
-  name broken mid-word, a heading beside its colored cells (`th.hc` over `td.hc`), your own row without its green and red.
+  owner column say what the page says. `look_check.js` (a minute or two; `all` = every page): a phone (also with
+  "Larger" text), a tablet upright (dark and light) and sideways, a laptop, a 1,920 px screen, and the auction's pages with a
+  practice auction, its TV board included. It looks for cards that touch, text on a card's edge, text that runs into the next
+  column, a name broken mid-word or cut off, a heading beside its colored cells (`th.hc` over `td.hc`), your own row without
+  its green and red, a menu name on two lines, a card empty on one side, a chart drawn far from its own size, lines over 175
+  letters, a page that scrolls sideways, and letters on the TV board under 1.1% of the screen's width.
 - Pages attach click handlers to their container; app.js gives each render a fresh `<main>` so they never stack
   (stacked handlers made one Mock Draft click take two picks and crash at the end of the draft).
 
