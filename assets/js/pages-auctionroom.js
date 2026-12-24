@@ -2218,7 +2218,7 @@
         if (!v) { U.qs('#aur-res', el).innerHTML = ''; U.qs('#aur-lt', el).innerHTML = ''; return; }
         var sold = v.done.filter(function (d) { return !d.ret && !d.void; });
         var tot = sold.reduce(function (s, d) { return s + d.pay; }, 0);
-        paint(U.qs('#aur-res', el), '<div class="card"><p style="margin:0">' + sold.length + ' sold for ' + fm(tot) + ' so far.</p><div class="controls" style="margin-top:8px"><button class="btn sm" data-dl="history">' + ui.icon('download') + ' Full history CSV</button></div></div>');
+        paint(U.qs('#aur-res', el), '<div class="card"><p style="margin:0">' + sold.length + ' sold for ' + fm(tot) + (v.status === 'done' ? ' in salary.' : ' in salary so far.') + '</p><div class="controls" style="margin-top:8px"><button class="btn sm" data-dl="history">' + ui.icon('download') + ' Full history CSV</button></div></div>');
         if (!U.qs('#aur-lf', el).innerHTML) {
           U.qs('#aur-lf', el).innerHTML = '<label>Team <select id="aur-ft"><option value="">Every team</option>' + v.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === f.team ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>' +
             '<label>Show <select id="aur-fk"><option value="bids">Bids & sales</option><option value="all">Everything</option><option value="sales">Sales only</option>' + (v.calls ? '<option value="calls">Contract calls</option>' : '') + '<option value="cm">Commissioner changes</option><option value="chat">Chat</option></select></label>' +

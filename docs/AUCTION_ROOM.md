@@ -481,7 +481,7 @@ bidding, bids against HQ's estimates (said to be a model's guess), where the mon
 team's auction, team by team. **Share** makes a card a picture or text for the group chat; **Copy the short version** is a few lines.
 
 - Everything is counted from the public bid history and sales as they stand now: undone bids are out, a corrected sale has
-  its new price and team, a sale given back is gone. Max bids, queues and plans are never used, not even your own.
+  its new price and team, a sale given back is gone. Where two are level for a "most", both are named. Max bids, queues and plans are never used, not even your own.
 - "Under ten seconds left" is worked out by replaying each clock. A player whose clock was changed by hand or by an undo is
   left out, and the card says how many. With clocks over an hour it counts the last ten minutes instead.
 - Before there is anything to show (or signed out), **Show me an example** plays an auction between the computer's teams in the
@@ -897,6 +897,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `check_auction_files.js` | every file and copy of a full-size auction, read back as text and in LibreOffice (`auction_files.py`) | Python with openpyxl; LibreOffice if it's there |
 | `auction_trade_browser_check.js` | a trade while the auction is on: the form, both teams, and every page that has to agree | Playwright |
 | `auction_entry_browser_check.js`, `auction_recap_check.js`, `check_auction_roundtrip.js` | Enter on Fantrax, How it went, and the results back into HQ as next season's sheet | Playwright; the last also Python with openpyxl |
+| `auction_words_check.js` | every number and every "most" on How it went, the Market, My plan and Contract calls, worked out again from the bid history of auctions the computer played (under a minute) | Playwright |
 | `check_auction_container.js`, `check_auction_https.js`, `check_auction_setup_script.js` | the image, the compose file over HTTPS, `setup-vps.sh` | Docker (the last: ports 80 and 443 free) |
 | `auction_https_rehearsal.js`, `auction_soak.js` | a whole auction night in 15 browsers over HTTPS; a full-size one with limits on memory, answer time and how long one piece of a room's work takes (by processor time, so any machine can run it; `SOAK_SLOW=1` plants a slow room) | Playwright; the first also Docker |
 
