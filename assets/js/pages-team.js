@@ -359,7 +359,9 @@
     };
     var young = function (p) { var a = U.ageNow(p); return !!a && a < 23; };
     var sell = function (done) {
-      var buyers = E.teams.filter(function (u) { return u !== me && sy[u].k > sy[me].k; });
+      // (a team that isn't contending is no buyer, though its window may be a little better than a seller's: "best fit: Worcester Gators
+      // Not contending" stood over a line that calls it a seller. Only if nobody else is ahead)
+      var ahead = E.teams.filter(function (u) { return u !== me && sy[u].k > sy[me].k; }), inIt = ahead.filter(function (u) { return sy[u].tier !== 'out'; }), buyers = inIt.length ? inIt : ahead;
       // the best fit is a buyer that can take his salary with nothing coming back, counting the cap space left once its IR
       // players are back (ninth HQ usability test: all six pointed at one team that was over the cap with its IR back);
       // when none can, the best buyer, with the salary that has to come back
@@ -368,20 +370,21 @@
       var salOf = function (p) { var v = p.cy && p.cy[ky]; return typeof v === 'number' ? v : ky ? 0 : (p.sal26 || 0); };
       // shortlist: a quick order by the teams' weights. Which of them gains most depends on its lineup too, so that is worked out below for
       // every buyer (the quick order's own pick stood here: a seller's rentals went to a team that gained less than another with the room)
-      var pick = function (p, val) {
+      // Cap room alone is no fit: he has to be worth `min` to that team
+      var pick = function (p, val, min) {
         var best = null, fit = null, s = salOf(p);
-        buyers.forEach(function (u) { var x = val(u); x.u = u; if (!best || x.total > best.total) best = x; if (room[u] >= s - 0.0005 && (!fit || x.total > fit.total)) fit = x; });
+        buyers.forEach(function (u) { var x = val(u); x.u = u; if (!best || x.total > best.total) best = x; if (room[u] >= s - 0.0005 && x.total >= min && (!fit || x.total > fit.total)) fit = x; });
         return best && { to: (fit || best).u, u: fit || best, over: fit ? 0 : s - room[best.u] };
       };
       var shortlist = E.rosters[me].filter(function (p) { return p.yVal && p.yVal[ky] > 0.5 && !(own && DP.notes.off(p)); }).map(function (p) {
-        var b = pick(p, function (u) { return { total: E.valueGap(p, u) }; });
+        var b = pick(p, function (u) { return { total: E.valueGap(p, u) }; }, DP.DEAL_MIN);
         return b ? { p: p, q: b.u.total } : null;
       }).filter(Boolean).sort(function (a, b) { return b.q - a.q; });
       // under 23 apart: a contender's window puts the highest price on the best young players, and a list of whom to sell that
       // opened with a 20-year-old on an entry deal was no advice (the deadline days, lived)
       shortlist = shortlist.filter(function (x) { return !young(x.p); }).slice(0, 14).concat(shortlist.filter(function (x) { return young(x.p); }).slice(0, 4));
       U.inTurns(shortlist, function (x) {
-        var b = pick(x.p, function (u) { return E.useValue(u, [x.p], []); }), a = b.u, m = E.useValue(me, [], [x.p], undefined, punt);
+        var m = E.useValue(me, [], [x.p], undefined, punt), b = pick(x.p, function (u) { return E.useValue(u, [x.p], []); }, DP.DEAL_MIN - m.total), a = b.u;
         x.to = b.to; x.over = b.over; x.gap = a.total + m.total; x.now = a.now + m.now; x.by = byY(a, m);
       }, function () {
         var L = shortlist.filter(function (x) { return x.gap >= DP.DEAL_MIN; }).sort(function (a, b) { return b.gap - a.gap; }), out = L.filter(function (x) { return !young(x.p); }).slice(0, 6);

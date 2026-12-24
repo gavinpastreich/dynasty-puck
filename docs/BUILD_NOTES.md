@@ -5213,3 +5213,17 @@ Found with a real one (nebsnave and Bethesda Bullies, seen in the live roster fe
 
 With collapsed borders a column that stays put (`position: sticky`) draws its row lines double, or not at all, depending on the browser and the screen's density, and gets no shadow. Every cell of `table.t` now has
 its own line (`border-spacing: 0`). The line beside the name column shows only on tables that scroll sideways (`.tbl-wrap.wide`).
+
+## Buy, sell or small upgrades: what the Strategy view lists (2026-12-24, staging)
+
+From reading the site as three middle teams (a sure playoff team, one on the edge, a seller).
+
+- **A team nearly sure of the playoffs but no title favorite** (`DP.strategy(t).key === 'in'`) gets "Help for this season", like a contender, and no "Sell candidates". Its advice is "small upgrades fit", and the list below it said whom to
+  sell. A team on the edge (`decide`) still gets both lists.
+- **Best fit** is `E.useValue` for every team ahead, not `E.valueGap`: the quick order knows the teams' windows but not their lineups. It only picks the short list (14 players and 4 under 23). Only teams in the race are
+  buyers (a team that isn't contending was named as one), and a team with the cap room is a fit only if the deal is worth `DP.DEAL_MIN` (0.2); else the best buyer stands there with the salary that has to come back.
+- **Contracts that end this season** and don't make the six stand in one line under them, with the team that gains most.
+- **`DP.dealWhy`** adds what a deal does this season when its gain comes later and the team is a contender or close (win-now weight of 1.15 or more): "+3 from next season on" alone hid that it lowers this year's chances.
+- **`DP.nextLeagueDate`** gives the date's own page (`href`), so the Dashboard's line about the deadline opens Trade Deadline, not Start Here.
+- Title odds on a deal come from 1,500 seasons: a change under about 1.6 points can be chance.
+- `tools/test/tradepages_check.js` (9b) checks the first two.
