@@ -30,7 +30,7 @@ answer comes from the PDF, tell Claude so: "from the PDF, 3: refused".
 | 7 | 11 | Must a team keep $1M for each open roster spot? | Yes | no | Keep. It stops a team spending everything and being unable to fill its roster. |
 | 8 | 12 | Smallest raise | $0.1M at any price | bigger steps from a price up, e.g. $0.25M from $5M | Keep, unless long $0.1M bidding wars bother people. |
 | 9 | 13 | Highest bid allowed on one player | No limit | any amount | Keep. The cap already limits it. |
-| 10 | 14 | Who can be bid on? | Free agents not on a contract here | the commissioner can add or remove anyone | Confirm that restricted free agents stay out unless their team lets them go. |
+| 10 | 14 | Who can be bid on? | Free agents not on a contract here. Of the players nobody had this season, only those HQ puts over the minimum of $1.0M (a checkbox on the setup form takes every one) | the commissioner can add or remove anyone | Confirm that restricted free agents stay out unless their team lets them go. |
 | 11 | 15 | Who makes the ELC and RFA decisions? | Each team, in the room, before it opens | the commissioner; or a shared Google Sheet pasted in | Each team in the room. The price of every length is shown and each team's cap updates as it chooses. |
 | 12 | 16 | A team that never makes those decisions? | HQ's projected choice stands | the player goes to the auction | Keep, and set a deadline a few days before the auction. |
 | 14 | 17 | A $1.0M win with a hometown discount pays... | $0.9M, as last summer (the 2026-27 sheet has two $0.9M deals: Doughty, Podkolzin) | $1.0M (never under the league minimum) | Keep $0.9M: it's what the league did, and what HQ's other pages say. For a floor of $1.0M, set "Lowest salary after the discount" to 1.0. |
@@ -43,6 +43,13 @@ answer comes from the PDF, tell Claude so: "from the PDF, 3: refused".
 
 The PDF's last open line asks for the dates, and whether a team may **drop a player while the auction runs** to make room. The room has no rule for it. If your league allows it, the
 commissioner enters it by hand on the Commissioner page: the team's **Cap sheet** (what is left on its books each season, dead cap included), one more open spot, and the player under **Player pool**.
+
+Two more things the room does, in case somebody asks:
+
+- **A player just won can be traded at once**, one won with a hometown discount too. The commissioner enters the trade; the new team takes over his salary as it is, discount included, and his years.
+  There is no waiting time. If your league wants one, say so, and the commissioner enters such a trade only after it.
+- **Who can see a private max?** No page and no download shows it to anybody else, not even to the commissioner. Whoever looks after the computer the room runs on is the one person who could look one up
+  there, in the server's files or its backups. The PDF says both, on pages 2 and 6.
 
 ## How long the auction will take
 
