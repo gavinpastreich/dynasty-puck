@@ -8,7 +8,7 @@ global.document = { addEventListener() {}, querySelector() { return null; }, que
 const opt = (f) => (fs.existsSync(path.join(ROOT, f)) ? [f] : []);
 load(['data/league.js', 'data/prospects.js'].concat(opt('data/radar.js'), opt('data/draft.js'), opt('data/research.js'), opt('data/career.js'))
   .concat(['assets/js/util.js', 'assets/js/engine.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/dash.js', 'assets/js/pages-overview.js', 'assets/js/pages-cats.js', 'assets/js/pages-team.js', 'assets/js/pages-trade.js',
-    'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-makeroom.js', 'assets/js/pages-season.js', 'assets/js/pages-deadline.js', 'assets/js/pages-playoffs.js', 'assets/js/pages-commish.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
+    'assets/js/pages-radar.js', 'assets/js/pages-weekly.js', 'assets/js/pages-season.js', 'assets/js/pages-deadline.js', 'assets/js/pages-playoffs.js', 'assets/js/pages-commish.js', 'assets/js/pages-race.js', 'assets/js/pages-scout.js',
     'assets/js/pages-trylineup.js', 'assets/js/pages-pickup.js', 'assets/js/pages-form.js', 'assets/js/pages-rivals.js', 'assets/js/pages-records.js', 'assets/js/pages-me.js',
     'assets/js/pages-makeroom.js', 'assets/js/pages-movers.js', 'assets/js/pages-lines.js', 'assets/js/pages-tape.js', 'assets/js/league-notes.js', 'assets/js/pages-tour.js', 'assets/js/pages-flow.js', 'assets/js/pages-wire.js', 'assets/js/pages-power.js', 'assets/js/player.js', 'assets/js/player-page.js', 'assets/js/pages-regret.js', 'assets/js/pages-warroom.js', 'assets/js/pages-grades.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-network.js', 'assets/js/pages-mypage.js', 'assets/js/pages-path.js', 'assets/js/parked/stacks.js', 'assets/js/pages-nhlteams.js', 'assets/js/pages-feed.js', 'assets/js/pages-mywidgets.js', 'assets/js/pages-trophies.js', 'assets/js/pages-carriers.js', 'assets/js/pages-grid.js', 'assets/js/pages-rater.js', 'assets/js/pages-calendar.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-elo.js', 'assets/js/pages-breakout.js', 'assets/js/pages-rankings.js', 'assets/js/pages-outlook.js', 'assets/js/pages-devcurve.js', 'assets/js/pages-usage.js', 'assets/js/pages-aging.js', 'assets/js/pages-agedrift.js', 'assets/js/pages-scenarios.js', 'assets/js/pages-draftrace.js', 'assets/js/pages-teamrange.js', 'assets/js/parked/catmap.js', 'assets/js/pages-thresholds.js', 'assets/js/parked/punt.js', 'assets/js/pages-market.js', 'assets/js/pages-comps.js', 'assets/js/pages-mywidgets2.js', 'assets/js/pages-luck.js', 'assets/js/pages-sims.js']).concat(opt('data/sim.js'), opt('data/aging.js')).concat(opt('data/values.js'), opt('data/depthlog.js'), opt('data/comps.js')));
 const E = DP.E, U = DP.U; E.init(); DP.state = DP.state || { team: null };   // (app.js, which has the reader's team, isn't loaded)
@@ -2211,6 +2211,8 @@ if (!DP.liveRound()) {
   });
   ok(nDrop > 300 && nDeal > 10 && nPair > 5 && nMany > 5 && nCall > 20, `make room: every kind of move was seen (${[nDrop, nDeal, nIR, nPair, nMany, nCall]})`);
   const d = [0, 1.25, 1.25, 0, 0, 0, 0]; ok(M.deadWords(d) === `$1.25M dead cap a season, ${DP.sy(1)} to ${DP.sy(2)}` && M.deadWords([2, 0]) === `$2.00M dead cap in ${DP.sy(0)}` && M.deadWords([0, 0]) === 'no dead cap' && /\$2\.00M in .*, \$1\.00M in /.test(M.deadWords([2, 1])), 'make room: dead cap in words');
+  ok(M.when(1, false).includes(`the summer of ${DP.yr(1)}: a drop then costs nothing this season and leaves`) && M.when(1, true) === `A drop now leaves dead cap from ${DP.sy(1)} on.` && M.when(2, true).includes(`the summer of ${DP.yr(2)}: a drop then leaves dead cap only from ${DP.sy(2)}`), 'make room: when a drop counts, in the season and in the summer');
+  const a = E.P.find((p) => p.gm); ok(M.toIR([]) === '' && /is injured and could go to an IR slot: that frees \$2\.50M/.test(M.toIR([{ p: a, free: 2.5 }])), 'make room: nobody else to put on IR, nothing said');
 }
 
 // ---- "Call him up or keep him down?" (Prospects, pages-callup.js): the verdict for the next lock is the lineup check's
@@ -2225,12 +2227,23 @@ if (!DP.liveRound()) {
     L.rows.forEach((r) => {
       const g = E.graduation(r.p), off = r.p.fs === 'A' || r.p.fs === 'R'; ok(r.p.ct === 'MNR' && r.up === off && r.wk >= 0 && r.rest >= 0, `call him up, ${r.p.n}: numbers`);
       if (r.v.k === 'up') ok(r.wk > 0 && /can't go back down/.test(r.v.why) === E.upForGood(r.p, L.wi), `call him up, ${r.p.n}: adds something, and says when it is for good`);
-      if (r.up) ok(g.week !== null && r.v.k === (r.use >= M.KEEP * r.of ? 'keep' : 'send'), `call him up, ${r.p.n}: up and about to graduate`);
+      if (r.up) ok(g.week !== null && r.v.k === ((r.of ? r.use >= M.KEEP * r.of : r.inn) ? 'keep' : g.week < L.wi ? 'late' : 'send'), `call him up, ${r.p.n}: up and about to graduate`);
+      if (r.v.k === 'late') { ok(g.week < L.wi, `call him up, ${r.p.n}: late only when he graduates before the next lock`); return; }
       if (r.v.k === 'send') ok(r.v.l.endsWith(E.lockTime(g.week).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' })), `call him up, ${r.p.n}: down by the lock of the week he graduates in`);
     });
     L.stuck.forEach((p) => ok(E.graduation(p).status === 'graduated', `call him up, ${p.n}: up for good`));
   });
   ok(E.lockWeek() === null || (n0 > 10 && seen.up && seen.stay), `call him up: ${n0} players looked at`);
+  // one who is up and gets there in the week that is running: no "send him down by" a day that is over. In the playoffs no weeks are
+  // left to count, the next lineup decides. And two to send down, each with the day in full ("by Mon and Mar 29" once)
+  const day = (w) => E.lockTime(w).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' });
+  const L = { wi: 5, chk: null }, two = E.rosters[E.teams[0]].slice(0, 2), r = (o) => Object.assign({ p: two[0], g: { week: 4, date: E.lockTime(5), cgp: 83, thr: 84 }, up: true, inn: false, use: 1, of: 9, good: true }, o);
+  let v = M.verdict(L, r()); ok(v.k === 'late' && !(v.l + v.why).includes(day(4)) && v.why.includes(day(5)) && /graduate this week/.test(v.why), `call him up: graduates before the next lock (${v.l}: ${v.why})`);
+  v = M.verdict(L, r({ use: 8 })); ok(v.k === 'keep' && /graduate this week/.test(v.why), `call him up: wanted up, graduates this week (${v.why})`);
+  v = M.verdict(L, r({ of: 0, use: 0, g: { week: 6, date: E.lockTime(7) } })); ok(v.k === 'send' && !/0 weeks/.test(v.why), `call him up: nothing of "the 0 weeks left" in the playoffs (${v.why})`);
+  v = M.verdict(L, r({ of: 0, use: 0, inn: true })); ok(v.k === 'keep' && !/0 weeks/.test(v.why), `call him up: in the next playoff lineup, so he stays up (${v.why})`);
+  const rows = two.map((p, i) => { const x = r({ p, g: { week: 6 + i, date: E.lockTime(7) }, good: false }); x.v = M.verdict(L, x); return x; }), say = M.answer(Object.assign({ rows }, L), true).replace(/<[^>]+>/g, '');
+  ok(say.includes(`Send ${two[0].n} down by ${day(6)} and ${two[1].n} down by ${day(7)}.`), `call him up: two to send down (${say})`);
 }
 
 console.log(`${n - fails}/${n} checks passed`);

@@ -89,7 +89,9 @@ async function open(o) {
   const head = async (Q, id, where) => Q.evaluate(async ([id, where]) => {
     const w = document.querySelector('#' + id + ' .tbl-wrap'), wait = (ms) => new Promise((f) => setTimeout(f, ms)), t = w.querySelector('table'), H = document.querySelector('header.top').getBoundingClientRect().bottom; await wait(650);
     const tall = document.documentElement.scrollHeight; scrollTo(0, w.getBoundingClientRect().top + scrollY + where); await wait(120); w.scrollLeft = 90; await wait(120); for (let i = 0; i < 15 && !document.querySelector('.fhead:not([hidden])'); i++) await wait(100);
-    const f = document.querySelector('.fhead'), on = !!f && !f.hidden && f.getClientRects().length > 0, A = on ? [...f.querySelectorAll('th')] : [...t.tHead.rows[0].cells], B = [...t.tHead.rows[0].cells], name = t.tBodies[0].rows[0].querySelector('.stick'), off = Math.max(...A.map((c, i) => Math.abs(c.getBoundingClientRect().left - B[i].getBoundingClientRect().left)));
+    const f = document.querySelector('.fhead'), on = !!f && !f.hidden && f.getClientRects().length > 0, A = on ? [...f.querySelectorAll('th')] : [...t.tHead.rows[0].cells], B = [...t.tHead.rows[0].cells], name = t.tBodies[0].rows[0].querySelector('.stick'), apart = () => Math.max(...A.map((c, i) => Math.abs(c.getBoundingClientRect().left - B[i].getBoundingClientRect().left)));
+    // (the heading follows the browser's scroll message, which comes late on a busy machine)
+    for (let i = 0; i < 15 && apart() > 1; i++) await wait(100); const off = apart();
     return { on, top: Math.round((on ? f : t.tHead.rows[0].cells[0]).getBoundingClientRect().top - H), off: Math.round(off), name: Math.round(name.getBoundingClientRect().left - w.getBoundingClientRect().left), left: w.scrollLeft, grew: document.documentElement.scrollHeight - tall, same: A.map((c) => c.textContent).join() === B.map((c) => c.textContent).join() };
   }, [id, where]);
   // (the graduation tracker opens on your team: everyone's players, for a long and wide table)
@@ -117,7 +119,7 @@ async function open(o) {
   for (const [r, id, k] of [['luck', 'lk-t', 'GP'], ['race', 'rc-line', 'To the line']]) {
     let up = null; for (let i = 0; i < 6 && !up; i++) {
       await K.go(P, r); await P.evaluate(([id, k]) => { [...document.querySelectorAll('#' + id + ' th[aria-sort]')].find((t) => t.textContent.startsWith(k)).click(); sessionStorage.setItem('mark', '1'); }, [id, k]);
-      await P.reload(); await P.waitForSelector('#main .foot', { state: 'attached' }); await K.settle(P); await P.waitForTimeout(400); if (await P.evaluate(() => sessionStorage.getItem('mark'))) up = await P.evaluate((id) => document.querySelector('#' + id + ' th[aria-sort$="ending"]').textContent, id);
+      await P.waitForTimeout(350); await P.reload(); await P.waitForSelector('#main .foot', { state: 'attached' }); await K.settle(P); await P.waitForTimeout(400); await P.waitForFunction(([id, k]) => (document.querySelector('#' + id + ' th[aria-sort$="ending"]') || { textContent: '' }).textContent.startsWith(k), [id, k], { timeout: 3000 }).catch(() => 0); if (await P.evaluate(() => sessionStorage.getItem('mark'))) up = await P.evaluate((id) => document.querySelector('#' + id + ' th[aria-sort$="ending"]').textContent, id);
     }
     ok(up && up.startsWith(k), 'a reload of ' + r + ', where a column comes late: still sorted by ' + k, up);
   }

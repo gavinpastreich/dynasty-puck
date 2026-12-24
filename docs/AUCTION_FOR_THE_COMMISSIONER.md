@@ -8,6 +8,7 @@ They need nothing else: no account, no password, and nothing to start on your si
 > I've been working on an auction room for our league, for next summer's free agents, in place of CouchManagers. It knows our contracts, the cap and hometown discounts, and
 > you'd run it. Could you try it for ten minutes? The PDF takes you through it step by step, on your phone or a laptop. It's only practice against the computer: nothing in
 > it touches Fantrax or the real league. The last two pages are rule questions, with five that only you and the league can answer. No hurry, there's time until April.
+> For those, tick the boxes and send me a photo, or just reply with the numbers.
 > If something is odd, a photo of the screen and three words are enough.
 
 ## What's in it
@@ -18,9 +19,10 @@ They need nothing else: no account, no password, and nothing to start on your si
 | 2, 3 | Try it alone: first as a manager, then with the commissioner's tools |
 | 4 | What to look at, how a test evening with a few managers goes, what hasn't been tried yet |
 | 5 | The five questions only your league can answer |
-| 6 | The other 17, with the answer the room has now |
+| 6 | The other 18, with the answer the room has now |
 
-The numbers on pages 5 and 6 are the ones in [`AUCTION_DECISIONS.md`](AUCTION_DECISIONS.md). When the answers come back, send Claude just the numbers that change, for example "5: refuse, 13: RFA".
+The questions are the ones in [`AUCTION_DECISIONS.md`](AUCTION_DECISIONS.md), numbered from 1 here; its second column says which is which. The answers come back as a photo of
+pages 5 and 6 or as numbers. Send Claude the photo, or the numbers with "from the PDF" in front: "from the PDF, 2: refused, 3: RFA rights".
 
 Do they want to try it with managers next? That part is yours to start: [`AUCTION_TEST_NIGHT.md`](AUCTION_TEST_NIGHT.md).
 
@@ -33,3 +35,8 @@ After a change to the auction room or its rules, ask Claude to run this, or do i
 It does every step of pages 2 and 3 on a phone-size screen, takes the pictures on the way, and stops if a step no longer works as written. The words are in
 `tools/guide/auction_commissioner.html`; the clocks, prices and dates come from the room's own settings. To try the steps at both sizes on the published test site, without making a PDF:
 `node tools/guide/shoot_commissioner.js /tmp/shots --url=https://gavinpastreich.github.io/dynasty-puck/staging/`
+
+It also stops, and writes no PDF, when a page's text or picture runs into its last line or a picture is missing (`tools/guide/pdf.js`, the same for every guide).
+
+"Does it count right?" on page 1 has its numbers from `node tools/test/check_auction_referee.js --count 200 --seed 20261224` (222 auctions, 100,632 moves, about 3 minutes). Run it again after a
+change to the auction's rules, and put the new numbers in `auction_commissioner.html`.

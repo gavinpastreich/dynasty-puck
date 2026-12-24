@@ -1,7 +1,7 @@
 /* Dynasty Puck HQ - "Your picks", the first card of the Draft Center: each pick a team owns in the next league draft, where it should
    fall, what it is worth and who is likely still there; the later years in a closed line under it. Nothing new is worked out: the
    order and the share of drafts a player is still there come from the 300 mock drafts the page runs for its "League pick" column
-   (DP.mockProjection), the range from the season simulation (E.slotDist), the worth from E.pickValue, as on Draft Picks.
+   (DP.mockProjection), the range and the average from the season simulation (E.slotDist, E.pickOverall: the "~#9" in trades), the worth from E.pickValue, as on Draft Picks.
      DP.yourPicks.list(t)        [{ pk, i: place in the order (0 = first), lo, hi: 80% range of the slot, v }] in the next draft
      DP.yourPicks.there(P, i)    [{ x: prospect, s: share of the mock drafts in which he is still there at that pick }], best value first
    Test: tools/test/check_draft.js, tools/test/makeroom_check.js */
@@ -31,14 +31,15 @@
   M.html = function (t) {
     var E = DP.E, L = M.list(t), own = t === DP.state.team, n = E.teams.length, late = E.picksOf(t).filter(function (k) { return k.year > E.Y0 + 1; }), ys = U.uniq(late.map(function (k) { return k.year; })).sort(), set = E.seasonOver(), open = L.length && !L[0].lo;   // (open: the auction is still to come, so nobody knows who finishes last)
     var from = function (k) { return k.orig === t ? '' : ' from ' + esc(U.teamName(k.orig)); }, gone = (DP.league.picks || []).filter(function (k) { return k.year === E.Y0 + 1 && k.orig === t && k.owner !== t; }).sort(function (a, b) { return a.round - b.round; });
-    var h = '<div class="u-mb card" id="dc-mine"><h2>' + (own ? 'Your picks' : 'The picks of ' + esc(U.teamName(t))) + '</h2>';
-    if (!L.length) h += '<p>' + (own ? 'You have' : 'This team has') + ' no pick in the ' + DP.yr(1) + ' draft' + (gone.length ? ': ' + gone.map(function (k) { return 'round ' + k.round + ' went to ' + esc(U.teamName(k.owner)); }).join(', ') : '') + '.</p>';
-    else h += '<div class="hint">Where each one ' + (set ? 'falls' : 'should fall') + ' in the ' + DP.yr(1) + ' draft, what it is worth, and how often a prospect was still there in 300 mock drafts.' + (open ? ' The order can be told once the ' + DP.sy(0) + ' auction has filled the rosters; until then a pick counts as one in the middle of its round.' : '') + '</div><ul class="list-plain mr">' + L.map(function (o) {
-      return '<li><div class="mr-p"><b>' + (open ? 'Round ' + o.pk.round : 'Pick ' + DP.pickLabel(o.i + 1)) + '</b><div class="small muted">' + (open ? (from(o.pk) ? 'F' + from(o.pk).slice(2) + '.' : (own ? 'Your own.' : 'Its own.')) : 'Round ' + o.pk.round + from(o.pk) + '. ') + (o.lo && o.lo !== o.hi ? 'Likely ' + DP.pickLabel((o.pk.round - 1) * n + o.lo) + ' to ' + DP.pickLabel((o.pk.round - 1) * n + o.hi) + '.' : set ? 'The order is set.' : '') + '</div></div>' +
+    // (the mock draft stands above the picks: under them it was below the first screen)
+    var mock = '<p class="small"><a class="btn sm" id="dc-mock" href="#/mock">' + ui.icon('mock') + ' Try a mock draft</a></p>', h = '<div class="u-mb card" id="dc-mine"><h2>' + (own ? 'Your picks' : 'The picks of ' + esc(U.teamName(t))) + '</h2>';
+    if (!L.length) h += '<p>' + (own ? 'You have' : 'This team has') + ' no pick in the ' + DP.yr(1) + ' draft' + (gone.length ? ': ' + gone.map(function (k) { return 'round ' + k.round + ' went to ' + esc(U.teamName(k.owner)); }).join(', ') : '') + '.</p>' + mock;
+    else h += '<div class="hint">Where each one ' + (set ? 'falls' : 'should fall') + ' in the ' + DP.yr(1) + ' draft, what it is worth, and how often a prospect was still there in 300 mock drafts.' + (open ? ' The order can be told once the ' + DP.sy(0) + ' auction has filled the rosters; until then a pick counts as one in the middle of its round.' : '') + '</div>' + mock + '<ul class="list-plain mr">' + L.map(function (o) {
+      return '<li><div class="mr-p"><b>' + (open ? 'Round ' + o.pk.round : 'Pick ' + DP.pickLabel(o.i + 1)) + '</b><div class="small muted">' + (open ? (from(o.pk) ? 'F' + from(o.pk).slice(2) + '.' : (own ? 'Your own.' : 'Its own.')) : 'Round ' + o.pk.round + from(o.pk) + '. ') + (o.lo && o.lo !== o.hi ? 'Likely ' + DP.pickLabel((o.pk.round - 1) * n + o.lo) + ' to ' + DP.pickLabel((o.pk.round - 1) * n + o.hi) + ', on average ' + DP.pickLabel(E.pickOverall(o.pk)) + '.' : set ? 'The order is set.' : '') + '</div></div>' +
         '<div class="mr-x"><span title="Expected dynasty value of the prospect taken there, as on Draft Picks and in trades">Worth <b>' + U.fmt(o.v, 1) + '</b></span>' + (open ? '' : '<div class="small" data-pk="' + o.i + '"><span class="muted">Running the mock drafts…</span></div>') + '</div></li>'; }).join('') + '</ul>';
-    if (late.length) h += '<details class="fine"><summary>Later years: ' + late.length + ' picks, worth ' + U.fmt(E.sum(late.map(function (k) { return E.pickValue(k); })), 1) + ' in all</summary>' + ys.map(function (y) {
+    if (late.length) h += '<details class="fine"><summary>Later years: ' + late.length + (late.length === 1 ? ' pick' : ' picks') + ', worth ' + U.fmt(E.sum(late.map(function (k) { return E.pickValue(k); })), 1) + (late.length === 1 ? '' : ' in all') + '</summary>' + ys.map(function (y) {
       return '<p><b>' + y + '</b> ' + late.filter(function (k) { return k.year === y; }).sort(function (a, b) { return a.round - b.round || E.pickOverall(a) - E.pickOverall(b); }).map(function (k) { return '<span class="nw">R' + k.round + from(k) + ' <span class="faint">(' + U.fmt(E.pickValue(k), 1) + ')</span></span>'; }).join(', ') + '</p>'; }).join('') + '</details>';
-    return h + '<p class="small u-mb0"><a class="btn sm" id="dc-mock" href="#/mock">' + ui.icon('mock') + ' Try a mock draft</a> <a class="nw" href="#/picks">Who owns every pick →</a></p></div>';
+    return h + '<p class="small u-mb0"><a class="nw" href="#/picks">Who owns every pick →</a></p></div>';
   };
   // the names, once the mock drafts are run
   M.fill = function (box, P) {

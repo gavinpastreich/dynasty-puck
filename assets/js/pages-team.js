@@ -12,7 +12,7 @@
     ['week', 'This week', [['lineup', 'Fantrax lineup check'], ['slots', 'Roster by slot'], ['ir', 'IR slots and the cap']]],
     ['season', 'Season', [['season', 'Season so far'], ['regret', 'Lineup regrets'], ['carry', 'Category carriers'], ['cats', 'Category profile'], ['usage', 'Lineup usage by week']]],
     ['strat', 'Strategy', [['strat', 'Trade strategy'], ['cats', 'Category profile'], ['recs', 'Strengths and contract notes']]],
-    ['roster', 'Roster', [['new', 'New to this team?'], ['roster', 'Full roster'], ['pipe', 'Age profile and pipeline'], ['radar', 'Prospect Radar']]]
+    ['roster', 'Roster', [['new', 'New to this team?'], ['roster', 'Full roster'], ['pipe', 'Age profile and pipeline'], ['radar', 'Prospects this week'], ['age', 'Veterans and age']]]
   ] });
   DP.pages.team = {
     title: 'Team Hub',
@@ -50,6 +50,7 @@
         pipe: function () { return '<div class="card" id="tj-pipe"><h2>Age profile & pipeline</h2><div id="t-age"></div>' + DP.picksSummary(t) + '</div>'; },
         ir: function () { return DP.irCard ? DP.irCard(t) : ''; },
         new: function () { return DP.newTeamCard ? DP.newTeamCard(t) : ''; },   // pages-newteam.js
+        age: function () { return DP.agingCard ? DP.agingCard(t) : ''; },   // pages-aging.js
         // a turn later: the first one builds the whole radar (a tenth of a second on a phone)
         radar: function () { return !DP.radarTeamCard ? '' : edit ? DP.radarTeamCard(t) : '<div id="t-radar" hidden></div>'; },
         usage: function () { return '<div class="card" id="tj-usage"><h2>Lineup usage by week</h2><div class="hint">How often each player makes the optimal weekly lineup (24 regular-season weeks). Part-time starters are your streaming and trade chips.</div><div id="t-usage"></div></div>'; },
@@ -97,16 +98,9 @@
         setTimeout(function () { recs(t, s, rb, function () { setTimeout(function () { strategyCard(t, s, sb); }, 0); }); }, 30);
       };
       var FILL = {
-        regret: weeks, carry: weeks, recs: market, strat: market, new: function () { if (DP.newTeamFill) DP.newTeamFill(t, U.qs('#t-new', el)); },
+        regret: weeks, carry: weeks, recs: market, strat: market, new: function () { if (DP.newTeamFill) DP.newTeamFill(t, U.qs('#t-new', el)); }, age: function () { if (DP.agingFill) DP.agingFill(t, U.qs('#t-vets', el)); },
         season: function () {
           var sc = U.qs('#tj-season', el); if (DP.fillWeekFlows) DP.fillWeekFlows(sc); weeks();
-          // the season's line under the season strip, from the nightly odds history (Playoff Picture chart); not once this team's playoffs are over
-          if (DP.loadValues && U.qs('#t-champ', el)) DP.loadValues(function (V) {
-            var o = V && V.odds && V.odds[t]; if (!o || !here(sc) || V.dates.length <= 2) return;
-            sc.insertAdjacentHTML('beforeend', '<h3 class="u-mt small">Playoff odds through the season</h3>' +
-              C.lines(V.dates.map(function (d) { return U.date(new Date(d + 'T12:00:00Z')).replace(/,.*/, ''); }), [{ name: 'Playoff odds', values: o.po.map(function (p) { return p === null ? null : Math.round(p * 1000) / 10; }), color: U.teamColor(t), area: true, dots: false }], { height: 150, width: DP.C.full(), min: 0, max: 100, maxLabels: 8, tickFmt: function (v) { return v + '%'; }, title: 'Playoff odds through the season' }) +
-              '<p class="small muted">The season simulation re-run on each night\'s standings, rosters and projections. <a href="#/playoffs">Every team</a></p>');
-          });
         },
         slots: function () { lineup(wk0); U.qs('#t-week', el).addEventListener('change', function (e) { lineup(+e.target.value); }); },
         radar: function () {   // (its lists are in the part of the data that comes after the first page)
@@ -125,7 +119,7 @@
             '<h3 class="u-mt">Top MNR prospects</h3><ul class="list-plain">' + pipe.slice(0, 8).map(function (p) {
               var g = E.graduation(p);
               return '<li>' + ui.pcell(p, { pos: 1, more: (p.cgp || 0) + '/' + p.gradThr + ' GP · ' + (g.week !== null ? 'grad ~wk ' + (g.week + 1) : g.status) }) + '<span class="u-right num">DV <b>' + U.fmt(p.DV, 1) + '</b></span></li>';
-            }).join('') + '</ul><p><a href="' + U.hash('prospects', null, { team: t }) + '">Graduation tracker (' + pipe.length + ' MNR) →</a> · <a href="' + U.hash('radar', null, { tab: 'rank', scope: t }) + '">Prospect Radar →</a></p>';
+            }).join('') + '</ul><p><a href="' + U.hash('prospects', null, { team: t }) + '">Call-ups and graduation (' + pipe.length + ' MNR) →</a> · <a href="' + U.hash('radar', null, { tab: 'rank', scope: t }) + '">Prospect rankings →</a></p>';
         },
         roster: function () { DP.rosterTable(U.qs('#t-roster', el), ros, { csv: 'roster-' + t + '.csv', owner: false, team: true }); },
         usage: function () {
@@ -184,7 +178,7 @@
         '<div class="hero-rec">' + (arec ? '<div class="big num">' + arec.W + '-' + arec.L + '-' + arec.T + '</div><div class="small">' + U.ord(aRank) + ' of ' + E.teams.length + ' · ' + act.done + ' week' + (act.done === 1 ? '' : 's') + ' played</div>' + (DP.withWeekText(t) ? '<div class="small">' + DP.withWeekText(t) + '</div>' : '') : '<div class="small muted">Season not started</div>') + '</div>' +
         '<label class="hero-sel small muted">Team ' + ui.teamSelect('tsel', t) + '</label></div>';
       // your own team only (needs.js). On a phone the four views come before it: they were more than a screen down, and a tap on one goes to what it shows
-      var tabs = TV.html.replace('tviews', 'tviews stay'), need = DP.needsCard ? DP.needsCard(t) : '';
+      var tabs = TV.html.replace('tvrow', 'tvrow stay'), need = DP.needsCard ? DP.needsCard(t) : '';
       if (t === DP.state.team && DP.noticeHtml) h = DP.noticeHtml() + h;   // the commissioner's line, on your own team
       h += C.phone() ? tabs + need : need + tabs;
       var PS = DP.poStatus ? DP.poStatus(t) : null;   // the playoffs are on or over: the result, not odds

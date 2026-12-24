@@ -216,7 +216,7 @@
   // how much of the screen's top is taken: the header, and on a phone the Team Hub's view buttons once they stand under it
   // (t: something to scroll to; they will stand there by then when it comes after them)
   ui.headH = function (t) {
-    var hd = U.qs('header.top'), H = hd ? hd.getBoundingClientRect().bottom : 0, s = U.qs('#main .tviews.stay');
+    var hd = U.qs('header.top'), H = hd ? hd.getBoundingClientRect().bottom : 0, s = U.qs('#main .tvrow.stay');
     return s && getComputedStyle(s).position === 'sticky' && (t ? s.compareDocumentPosition(t) & 4 : s.getBoundingClientRect().top <= H + 1) ? H + s.offsetHeight : H;
   };
   // the card a link names (needs.js, at=), its view opened first when it stands in another one; null when it isn't here. A page
@@ -229,6 +229,10 @@
   };
   // a view opened by something else than its button in the row (a card it holds, a search): the address and the row say so
   function said(v) { var h = U.parseHash(); h.q.view = v; try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the view is open all the same */ } DP.famAgain(); document.title = DP.viewName(h.route, h.q) + ' · Dynasty Puck HQ'; }
+  // a page's own row of buttons: on a phone it goes on past the side, fades there, and an arrow brings the next ones (rowFade() in app.js)
+  ui.moreRow = function (row, cls) { return '<div class="tvrow' + (cls ? ' ' + cls : '') + '">' + row + '<button type="button" class="famnext" tabindex="-1" aria-hidden="true" title="More buttons">›</button></div>'; };
+  // a phone shows the first few only: the one that is on comes into view, clear of the arrow
+  ui.showOn = function (el) { var on = U.qs('.tviews .on', el), row = on && on.parentNode; if (row && row.scrollWidth > row.clientWidth && on.offsetLeft + on.offsetWidth > row.clientWidth - 40) row.scrollLeft = on.offsetLeft - 24; };
   ui.views = function (views, q, store, label) {
     var has = function (k) { return views.some(function (v) { return v[0] === k; }); };
     var row = DP.inRow && DP.inRow('view');   // its views are buttons in the row under the tabs (app.js): the address says which, and there is no second row
@@ -237,7 +241,7 @@
     if (row && cur !== (U.parseHash().q.view || views[0][0])) said(cur);
     var o = {
       cur: cur,
-      html: row ? '' : '<div class="seg tviews" role="tablist" aria-label="' + esc(label || 'Views') + '">' + views.map(function (v) { return '<button type="button" role="tab" data-tview="' + v[0] + '" aria-selected="' + (v[0] === cur) + '" class="' + (v[0] === cur ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>',
+      html: row ? '' : ui.moreRow('<div class="seg tviews" role="tablist" aria-label="' + esc(label || 'Views') + '">' + views.map(function (v) { return '<button type="button" role="tab" data-tview="' + v[0] + '" aria-selected="' + (v[0] === cur) + '" class="' + (v[0] === cur ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>'),
       wire: function (el, onShow) {
         var show = function (v) {
           cur = o.cur = v; if (!row) U.store.set(store, v);
@@ -246,14 +250,14 @@
           if (onShow) onShow(v);
           if (DP.starMark) DP.starMark();   // a starred view of this page lights up in the menu (stars.js)
         };
-        show(cur); if (row) el._view = show;
-        var on = U.qs('.tviews .on', el); if (on && on.parentNode && on.offsetLeft + on.offsetWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - 24;   // a phone shows the first few only
+        show(cur); if (row) { el._view = show; el._front = views[0][0]; }   // (the view the page opens on: stars.js)
+        ui.showOn(el);
         // where what a button shows starts below the screen (Team Hub on a phone: the tiles stand in between), the tap goes there:
         // it looked as if nothing had happened
         U.qsa('[data-tview]', el).forEach(function (b) { b.addEventListener('click', function () {
           show(b.dataset.tview);
           // (data-tvph: part of a view on a phone only)
-          var c = U.qsa('[data-tv]:not(.tv-off)' + (U.vw() <= 600 ? ', [data-tvph]' : ''), el).filter(function (x) { return x.getClientRects().length; })[0], to = b.parentNode;
+          var c = U.qsa('[data-tv]:not(.tv-off)' + (U.vw() <= 600 ? ', [data-tvph]' : ''), el).filter(function (x) { return x.getClientRects().length; })[0], to = b.closest('.tvrow');
           if (!c) return; var y = c.getBoundingClientRect().top, up = ui.headH(c) + 8;
           if (y < up - 60) { window.scrollTo(0, window.scrollY + y - up); return; }   // tapped from further down (the buttons stay on screen): the new view from its start, not from its middle
           if (y <= window.innerHeight * 0.75) return;
@@ -279,6 +283,9 @@
       DP.meta.gms.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (g) { return '<button type="button" class="btn" data-myteam="' + esc(g.code) + '">' + U.teamBadge(g.code) + '<span>' + esc(g.name) + '</span></button>'; }).join('') + '</div></section>';
   };
   ui.needTeam = function (el, what) { el.innerHTML = ui.teamAsk(what); };
+
+  // short facts in a row, each kept in one piece, with the dot in front of the next one (at the end of a line it looked like a slip)
+  ui.facts = function (L) { return L.map(function (x, i) { return '<span' + (x.replace(/<[^>]*>/g, '').length < 34 ? ' class="nw"' : '') + '>' + (i ? '· ' : '') + x + '</span>'; }).join(' '); };
 
   // ---------------------------------------------------------------- tooltip (delegated, for any [data-tip])
   var tipEl;

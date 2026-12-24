@@ -11,6 +11,13 @@ const sizes = process.argv.includes("--desk") ? [false] : [false, true];
 let fails = 0, n = 0;
 const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more === undefined ? '' : '→ ' + JSON.stringify(more).slice(0, 500)); } else console.log('ok  ', m); };
 
+// a row of buttons on a phone: when they don't all fit an arrow says so, and tapping it brings the last one
+async function arrow(page, name, row) {
+  const at = () => page.evaluate((row) => { const r = document.querySelector(row), a = r.nextElementSibling, l = r.lastElementChild.getBoundingClientRect(), on = r.querySelector('.on'), b = on && on.getBoundingClientRect(); return { over: r.scrollWidth > r.clientWidth + 1, arrow: !!a && a.matches('.famnext') && !!a.getClientRects().length, last: l.left >= 0 && l.right <= innerWidth, on: !b || (b.left >= 0 && b.right <= innerWidth) }; }, row);
+  const a0 = await at(); let a1 = a0, taps = 0; while (a1.arrow && taps < 6) { await page.tap(row + ' + .famnext'); taps++; await page.waitForTimeout(700); a1 = await at(); }
+  ok((a0.arrow || !a0.over || a0.last) && a0.on && !a1.arrow && a1.last, `360 px: ${name}, ${a0.arrow ? taps + (taps > 1 ? ' taps' : ' tap') + ' on the arrow to the last button' : a0.over ? 'at its end already' : 'every button fits'}`, [a0, a1]);
+}
+
 (async () => {
   let browser;
   for (const phone of sizes) {
@@ -37,9 +44,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
         ok(!cut.length, `phone: ${J.name}: a name that fits in the bar for each part`, cut);
         // a narrow phone: when the buttons don't fit, an arrow says so, and tapping it brings the last one
         const full = page.viewportSize(); await page.setViewportSize({ width: 360, height: full.height }); await K.go(page, J.b[0][0]);
-        const at = () => page.evaluate(() => { const r = document.querySelector('#famtabs .subtabs'), a = document.querySelector('#famtabs .famnext'), l = r.lastElementChild.getBoundingClientRect(); return { over: r.scrollWidth > r.clientWidth + 1, arrow: !!a && !!a.getClientRects().length, last: l.left >= 0 && l.right <= innerWidth }; });
-        const a0 = await at(); let a1 = a0, taps = 0; while (a1.arrow && taps < 5) { await page.tap('#famtabs .famnext'); taps++; await page.waitForTimeout(700); a1 = await at(); }
-        ok(a0.over === a0.arrow && !a1.arrow && a1.last, `360 px: ${J.name}, ${a0.over ? taps + (taps > 1 ? ' taps' : ' tap') + ' on the arrow to the last button' : 'every button fits'}`, [a0, a1]);
+        await arrow(page, J.name, '#famtabs .subtabs');
         await page.setViewportSize(full); continue;
       }
       const found = await page.evaluate((J) => J.was.filter((x) => x[1]).map(([r, was]) => { const f = DP.jumpFind(was)[0]; return f && (f.route === r || was === J.name && f.route === J.r[0]) ? null : [was, f && f.label]; }).filter(Boolean), J);
@@ -56,6 +61,10 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
         await K.go(page, at); const r = await page.evaluate(([sel, to]) => sel ? [...document.querySelectorAll(sel)].some((a) => a.getAttribute('href') === '#/' + to) : document.title.startsWith(DP.viewName('rules', { view: 'methods' }) + ' '), [sel, to]); if (!r) L2.push(at + ' ' + to);
       }
       ok(!L2.length, 'links to how the numbers are made, and to the alerts, open those; a word to find is looked for in the methods, and the title says so', L2);
+    }
+    if (phone && !only) {   // a page's own row (ui.moreRow): the same arrow
+      await page.setViewportSize({ width: 360, height: 800 }); const id = await page.evaluate(() => DP.E.rosters.SPG[0].id);
+      for (const h of ['offseason', 'offseason?tab=auction', 'offseason?tab=league', 'cap', 'cap?view=tools', 'cats', 'team', 'draft?tab=day', 'player/' + id]) { await K.go(page, h); if (/^player/.test(h)) await page.waitForFunction(() => document.querySelectorAll('.pjump .chip').length > 3); await page.waitForTimeout(700); await arrow(page, '#/' + h.replace(id, 'a player'), '#main .tvrow > *'); }
     }
     await S.ctx.close();
   }

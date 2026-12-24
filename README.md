@@ -18,19 +18,21 @@ walks through the main pages with screenshots. Main areas:
   Every player page: projections, this season, dynasty value with a floor and ceiling, contract path, NHL history,
   development curve, linemates, Fantrax ADP, historical comps (similar seasons at his age and what
   happened next), season log in our league, moves.
-- **Trades**: Trade Machine (2-4 teams, picks, cap space), Trade Finder, Trade Value Chart, Market Movers, Trade History
-  with grades, Draft Picks (who gets the top picks, who owns what), Trade Deadline (in season).
-- **League**: Standings, Playoff Race (who to cheer for, what a win is worth, what-ifs), Playoff Picture, Power Rankings,
-  Rivalries, Record Book (with badges and the season review), GM Report Cards, Category Insights, Contention Windows, League
-  Feed (with every pickup and drop).
+- **Trades**: Trade Machine (2-4 teams, picks, cap space), Trade Finder, Trade Values (values, what moved and why, past
+  trades with grades), Draft Picks (who gets the top picks, who owns what), Trade Deadline (in season).
+- **League**: Standings (the table, this week's race with who to cheer for and what-ifs, playoff odds), Power Rankings (and
+  who is built for this year or later), Category Insights, League History (this season with badges, records, rivalries, report
+  cards), League Feed (with every pickup and drop).
 - **Cap & contracts**: Contracts & Cap (dead cap, IR and minors relief, option calculator), Offseason Planner (your
   contract calls and the space each leaves, auction targets, decisions, Signing Sim).
 - **Prospects**: Prospect Radar (re-ranked nightly with headlines), Prospects & MNR graduation tracker (84 / 42 career
   NHL GP), Draft Center (the live board of the coming class), World Juniors and Mock Draft (each at its time of the year).
-- **How good are the models**: Model Scorecard, Aging Curves (ten NHL seasons, goalies included), Rules & Methods.
+- **Rules & Methods**: the league's rules, how the numbers are made, data and updates, how good the odds have been, aging
+  curves (ten NHL seasons, goalies included).
+- **Start Here**: the league's year (what is due, when, and the page for it), and what each page is for.
 - **Auction room**: the league's own live auction (docs/AUCTION_ROOM.md).
 
-What changed and when is listed under **What's new** on the Data & Updates page; how it is built is in
+What changed and when is listed under **What's new** under Rules & Methods, Data & updates; how it is built is in
 `docs/BUILD_NOTES.md`, and upkeep for the commissioner in `docs/COMMISSIONER.md`.
 
 ## Updating the data

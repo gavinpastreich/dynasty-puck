@@ -132,6 +132,7 @@
       (li.length ? '<ul class="list-plain racelist">' + li.join('') + '</ul>' : '<p>Nobody can clinch a place or be eliminated in week ' + X.wk + '. A first clinch: ' + wkTxt(X.firstIn) + '; a first elimination: ' + wkTxt(X.firstOut) + '.</p>');
   }
 
+  var LAST = null;   // the page drawn last, and for whom: a new live score draws it again where it stands
   DP.pages.race = {
     title: 'This week\'s race',
     render: function (el, hsh) {
@@ -154,6 +155,10 @@
       h += '<div class="card"><h2>Can be settled this week</h2><div id="rc-set"><p class="muted small">Working through the results…</p></div><p class="small muted">Exact, from the schedule and the standings: no simulation in this one.</p></div>';
       h += '<div class="card" data-fold="Every team\'s playoff odds with a win and with a loss this week"><h2>What is riding on each matchup</h2><div class="hint">Both teams\' playoff odds if they win the week and if they lose it, and the title odds for teams that have any. The order goes by how much those odds can still move, title odds counted three times, and by how open the matchup still is.</div><div id="po-stakes"><p class="muted small">Simulating the season…</p></div></div>' + wif;
       el.innerHTML = h;
+      // drawn again in place: what was on the screen stays until the new odds are worked out (the table was
+      // empty for a moment with each new score)
+      var was = ui._again && !ui.restore && LAST && LAST.me === me && LAST.wk === wk ? LAST.el : null; LAST = { el: el, me: me, wk: wk };
+      if (was) ['rc-cheer', 'rc-set', 'rc-line', 'rc-why', 'po-stakes'].forEach(function (id) { var a = U.qs('#' + id, was), b = U.qs('#' + id, el); if (a && b && a.innerHTML) { b.innerHTML = a.innerHTML; b.hidden = a.hidden; } });
       setTimeout(whatIf, 60);   // the last card, with every matchup's odds to work out: after the page's first draw
       var alive = function () { return document.body.contains(U.qs('#rc-cheer', el)) && U.qs('#rc-cheer', el) !== null; };
       U.qs('#rc-team', el).addEventListener('change', function (e) { DP.go('race', null, { team: e.target.value !== DP.state.team ? e.target.value : undefined, f: U.parseHash().q.f }); });
@@ -180,7 +185,7 @@
             ])
           });
         };
-        var wb = U.qs('#rc-why', el), why = DP.oddsWhy ? DP.oddsWhy(sim) : ''; if (wb && why) { wb.innerHTML = why; wb.hidden = false; }
+        var wb = U.qs('#rc-why', el), why = DP.oddsWhy ? DP.oddsWhy(sim) : ''; if (wb) { wb.innerHTML = why; wb.hidden = !why; }
         line(); if (DP.loadValues && !DP.values) DP.loadValues(function () { line(); });
         if (me) getCheer(alive, function (C) {
           var box = U.qs('#rc-cheer', el); if (!box) return;

@@ -220,7 +220,7 @@ with one sentence that names every file and setting still missing or wrong, and 
 
 The easiest way: give Claude this list and the files. By hand:
 
-1. **The new league id**, as soon as Fantrax has renewed the league (this one can change before the auction). Data & Updates shows it once
+1. **The new league id**, as soon as Fantrax has renewed the league (this one can change before the auction). Rules & Methods → Data & updates shows it once
    it exists; it's also in the league's address (`fantrax.com/fantasy/league/<ID>/home`). Put it into `fantraxLeagueId`. The site then reads
    rosters, trades and picks from the new league and keeps last season's calendar and standings until step 4.
 2. **From the auction room, before its server is switched off** (Results):
@@ -234,7 +234,7 @@ The easiest way: give Claude this list and the files. By hand:
 3. **The new folder**, `raw/2027-28/`, with
    - the contract sheet, with the auction's results on it: contracts won there are `BID` with 2027 under **Contract Signed**. With none of them the move
      stops (last season's sheet saved under the new name, or the results never pasted in). With fewer than 28, two a team, it goes on, and Commissioner Checks
-     and Data & Updates say what's missing: paste the rest in and upload the sheet again, same name;
+     and Data & updates say what's missing: paste the rest in and upload the sheet again, same name;
    - Fantrax's exports of skaters and goalies: last season's official stats and the new projections (the old file names, or
      numbered for their season: `...Skaters_Official2627.csv`, `...Skaters_Projected2728.csv`);
    - the schedule, copied from Fantrax as text: `h2h_schedule_fantrax.txt`;
@@ -258,7 +258,7 @@ steps already run on Node 24.
 
 | Job (Actions) | When | What it does |
 | --- | --- | --- |
-| **Nightly data refresh** | About 20 minutes after a game night's last final; also 05:17 and 10:17 UTC, when `config/` or `raw/` changes, and by hand | Reads Fantrax, the NHL, injuries, lines and news, rebuilds the site's data, counts the season simulation, compares the result with the sources (Data & Updates shows it) and publishes |
+| **Nightly data refresh** | About 20 minutes after a game night's last final; also 05:17 and 10:17 UTC, when `config/` or `raw/` changes, and by hand | Reads Fantrax, the NHL, injuries, lines and news, rebuilds the site's data, counts the season simulation, compares the result with the sources (Data & updates shows it) and publishes |
 | **Live scoreboard** | Runs all day in season; counts every 3 minutes while games are on | Scores the week in progress and, on game days, reads the rosters. It writes only to the branch `live-data`: leave that alone |
 | **Wake the live scoreboard** | On GitHub's timer | Starts the live scoreboard when none is running |
 | **Alerts** | Whenever GitHub starts it, about hourly in season | Phone reminders and the weekly email, never twice |
@@ -272,27 +272,28 @@ steps already run on Node 24.
 - In the offseason the live scoreboard can be switched off: **Actions** → **Wake the live scoreboard** → **⋯** → **Disable workflow**, then the same for **Live scoreboard**. Switch both on again in September.
 - The preview, https://gavinpastreich.github.io/dynasty-puck/staging/, is the branch `claude/happy-lamport-cxojhx` with the live site's data. It has a purple banner, saves its own settings and is
   rebuilt with every deploy. Going live and back: [`GO_LIVE.md`](GO_LIVE.md).
-- To follow another news site, add its RSS feed to `tools/research/feeds.json`; one that stops working is skipped and shown under Prospect Radar → News wire → Sources.
+- To follow another news site, add its RSS feed to `tools/research/feeds.json`; one that stops working is skipped and shown under Prospects → News → Sources.
 - The hand-written draft profiles (style, ceiling, notes) are in `tools/research/boards_src.py`; after an edit run `python tools/research/make_boards.py`.
 
 ## The numbers in a Google Sheet
 
-Data & Updates → "In your own Google Sheet" has a formula to copy for rosters and contracts, cap space, standings, scores, skaters, goalies,
+Rules & Methods → Data & updates → "In your own Google Sheet" has a formula to copy for rosters and contracts, cap space, standings, scores, skaters, goalies,
 values, draft picks and dead cap. Paste it into an empty cell and press "Allow access" once. Every update of the site writes the files again, and
 Google looks for new ones every hour while the sheet is open. The columns keep their order, so formulas built on them go on working; in a new season
 only the years in their names move on. They start on the day the new version goes live.
 
-## Pictures and films for the group chat
+## Guides and pictures to send
 
-Made from the site's own pages by one command each, in a copy of the repository (they need Playwright; the films ffmpeg too). Run one again after a change to what it shows, and look at it before you send it.
+PDFs first; the two short films are an extra. Each is made from the site's own pages by one command, in a copy of the repository (they need Playwright; the films ffmpeg
+too). Run one again after a change to what it shows, and look at it before you send it.
 
-| What | Command |
-| --- | --- |
-| [`NEW_SITE_IN_40_SECONDS.mp4`](NEW_SITE_IN_40_SECONDS.mp4), the new site | `node tools/guide/build_video.js site` |
-| [`AUCTION_IN_40_SECONDS.mp4`](AUCTION_IN_40_SECONDS.mp4), how to bid | `node tools/guide/build_video.js auction` |
-| [`NEW_SITE_FOR_THE_CHAT.png`](NEW_SITE_FOR_THE_CHAT.png) | `python3 tools/guide/build_news_card.py site` |
-| [`TEST_NIGHT_FOR_THE_CHAT.png`](TEST_NIGHT_FOR_THE_CHAT.png) | `python3 tools/guide/build_news_card.py auction` |
-| The league guide and the auction guide (PDF) | `python3 tools/guide/build_guide.py`, `python3 tools/guide/build_auction_guide.py` |
+| What | For whom | Command |
+| --- | --- | --- |
+| [`Dynasty-Puck-HQ-Guide.pdf`](../assets/Dynasty-Puck-HQ-Guide.pdf), the site by what you want to do | every manager | `python3 tools/guide/build_guide.py` |
+| [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf), the auction room to try alone, and the rules to decide | the league's commissioner | `python3 tools/guide/build_auction_commissioner.py` |
+| [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), how to bid | every manager, before the auction | `python3 tools/guide/build_auction_guide.py` |
+| [`NEW_SITE_FOR_THE_CHAT.png`](NEW_SITE_FOR_THE_CHAT.png) and [`TEST_NIGHT_FOR_THE_CHAT.png`](TEST_NIGHT_FOR_THE_CHAT.png) | the group chat | `python3 tools/guide/build_news_card.py site` or `auction` |
+| [`NEW_SITE_IN_40_SECONDS.mp4`](NEW_SITE_IN_40_SECONDS.mp4) and [`AUCTION_IN_40_SECONDS.mp4`](AUCTION_IN_40_SECONDS.mp4) | an extra | `node tools/guide/build_video.js site` or `auction` |
 
 ## For whoever changes the code: a new season
 

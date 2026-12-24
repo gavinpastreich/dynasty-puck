@@ -255,6 +255,8 @@ function make(o) {
   // {team: {at, n: how many, nag: when it was last reminded}}. Who has a nomination is on everybody's Teams page already
   function free() { const X = S(), f = D.free, r = {}; if (X && f && f.id === X.id) Object.keys(f.at).forEach((t) => { r[t] = { at: f.at[t], n: X.tok[t] || 0, nag: f.nag[t] || undefined }; }); return r; }
   let nagN = 0;
+  // does an alert of this kind get to anybody of the team's: a device or an email, and the kind not switched off
+  const gets = (t, kind) => !!(D.teams[t] && kindsOf(t)[kind] && ((webOn && live(t).length) || (mailOn && D.teams[t].mail && D.teams[t].mail.ok)));
   function remind() {
     const X = S(), now = Date.now(), no = (err) => ({ code: 409, err });
     if (!X || !X.settings.remind) return no('This auction has no reminders: they are switched on under Bid rules and settings, Nominations');
@@ -262,9 +264,12 @@ function make(o) {
     if (X.status !== 'live' || X.last || X.paused) return no(X.paused ? 'The auction is paused' : 'Nobody can put a player up right now');
     track(); const f = D.free, able = Object.keys(f.at).filter((t) => !o.A.canNominate(X, t, now)), l = able.filter((t) => now - f.at[t] >= NAG_FREE && now - (f.nag[t] || 0) >= NAG_MS);
     if (!l.length) return no(able.length || !Object.keys(f.at).length ? 'No team to remind: one gets a reminder after an hour, and at most every 12 hours' : o.A.canNominate(X, Object.keys(f.at)[0], now));
-    l.forEach((t) => { f.nag[t] = now; }); nagN++; save();
-    l.forEach((t) => { const n = X.tok[t], h = Math.floor((now - f.at[t]) / 36e5); deliver(t, 'nag', { k: 'nag', form: 'nag', url: '#/auction-room?nom=1', ic: '🎯', t: 'A reminder from the commissioner: you can put a player up (' + n + ' nomination' + (n === 1 ? '' : 's') + ', free for ' + (h < 48 ? h + ' h' : Math.floor(h / 24) + ' days') + ')' }); });
-    return { teams: l };
+    // only a team it gets to counts as reminded; how many it doesn't get to is said, not which ones
+    const to = l.filter((t) => gets(t, 'nag')), miss = l.length - to.length;
+    if (!to.length) return no('No reminder went out: ' + (miss === 1 ? 'the one team that is due for it has no alerts on, or has switched reminders off. Write to it' : 'the ' + miss + ' teams that are due for it have no alerts on, or have switched reminders off. Write to them') + ' yourself');
+    to.forEach((t) => { f.nag[t] = now; }); nagN++; save();
+    to.forEach((t) => { const n = X.tok[t], h = Math.floor((now - f.at[t]) / 36e5); deliver(t, 'nag', { k: 'nag', form: 'nag', url: '#/auction-room?nom=1', ic: '🎯', t: 'A reminder from the commissioner: you can put a player up (' + n + ' nomination' + (n === 1 ? '' : 's') + ', free for ' + (h < 48 ? h + ' h' : Math.floor(h / 24) + ' days') + ')' }); });
+    return { teams: to, miss };
   }
   // every minute: what the clock brings, with nobody doing anything
   function minute() { [due, soon, quietOver].forEach((f) => { try { f(); } catch (e) { console.error('alerts:', e.stack || e); } }); }

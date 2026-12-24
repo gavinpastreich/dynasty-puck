@@ -59,6 +59,8 @@ RAW = os.path.join(ROOT, *CFG["rawFolder"].split("/"))
 raw = lambda *p: os.path.join(RAW, *p)  # noqa: E731
 Y0 = int(CFG["season"][:4])
 YEARS = [f"{Y0 + k}-{(Y0 + k + 1) % 100:02d}" for k in range(7)]
+for _a, _b in zip(YEARS, YEARS[1:]):   # a season the settings don't have yet (the last ones, from each summer on): the cap stays as it was
+    CFG["capByYear"].setdefault(_b, CFG["capByYear"][_a])
 TEAMS = [t["code"] for t in CFG["teams"]]
 NAME = {t["code"]: t["name"] for t in CFG["teams"]}
 CODE = {**{t["name"]: t["code"] for t in CFG["teams"]}, **{t["code"]: t["code"] for t in CFG["teams"]}, **old_names(CFG, RAW)}
@@ -66,6 +68,9 @@ CATS = ["PtD", "G", "A", "GA2", "PIM", "SOG", "STP", "Hit", "Blk", "Tk", "Cor", 
 LABEL = {"GAA": "GAA", "SV%": "SV", "SV": "SV", "W": "W", "SHO": "SHO"}
 SNAP = load(raw("fantrax", "snapshot.json"))
 MOVES = load(raw("fantrax", "moves.json"), [])
+# ... and what was traded in the seasons before: a pick keeps its owner, a trade stays in the history
+TRADED = [e for f in sorted(glob.glob(os.path.join(ROOT, "raw", "20??-??", "fantrax", "moves.json"))) if f.split(os.sep)[-3] < CFG["season"]
+          for e in load(f) if e["type"] in ("move", "pick", "cap")] + MOVES
 
 
 # ------------------------------------------------------------------------------------------------- the report
@@ -789,7 +794,7 @@ def picks(P):
     for date, frm, to, what in once(trade_rows):
         if what[0] == "pick":
             log.append((date, what[1:], frm, to))
-    log += [(e["d"], (e["year"], e["round"], e["orig"]), e["from"], e["to"]) for e in MOVES if e["type"] == "pick"]
+    log += [(e["d"], (e["year"], e["round"], e["orig"]), e["from"], e["to"]) for e in TRADED if e["type"] == "pick"]
     for d, k, frm, to in sorted(log, key=lambda x: x[0]):
         if k in own:
             if own[k] not in (frm, to):
@@ -824,7 +829,7 @@ def all_trades():
     """([(day, from, to, asset)], notes): the uploaded trade exports plus what the nightly log saw changing teams both ways."""
     names, mine, odd = {p["id"].strip("*"): p["n"] for p in SITE["players"]}, list(once(trade_rows)), []
     logged = defaultdict(list)
-    for e in MOVES:
+    for e in TRADED:
         if e["type"] in ("move", "pick", "cap") and e.get("to") and e.get("from"):
             logged[e["d"]].append(e)
     for d, evs in sorted(logged.items()):
