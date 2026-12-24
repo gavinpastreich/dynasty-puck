@@ -5435,3 +5435,6 @@ that a slice at a time (`DP.getSim`); the ones that read `E.contention()`, `E.pi
   runs both simulations they may need (`E._bsim`; from the first finished playoff week also `E._osim`). It joins a run that is under way, and after one try per `E.version` nobody waits again.
 - A part of a page that comes a moment later: `DP.withOdds(fn)` (the player page's "worth to each team").
 - Test: `quick_check.js once` raises `E.version` before each of 16 pages and fails when `E.simSeason` runs without `then`. A new page that reads the odds while it draws belongs in `ODDS`.
+
+**A false alarm in `auction_monkey_check.js`** (2026-12-24): "another team's max in the stream", seed 9912, was that team's money left, which everybody may see: $106.95M less $12.1M paid and $7.56M led is $87.29M, by chance one of the
+amounts the check gives as secret maxes (a hometown price doesn't end in 0 or 5). The check does that sum itself now and leaves such a number out. A list of maxes by player outside a team's own part is noticed by its name too. `--plant=leak` and `--plant=shown` are still found.
