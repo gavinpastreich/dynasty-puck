@@ -753,11 +753,17 @@
     if (!a.force && amt > A.capFor(S, T.t, pid)) return 'That is over ' + poss(T.name) + ' max bid (' + A.fmtM(A.capFor(S, T.t, pid)) + '). Tick "even if it\'s more than the team can bid" to do it anyway';
     return '';
   }
+  // he's sold: the max bids on him go. The sale keeps which other teams had one (private: each hears only of its own, A.view), so a team's page can say
+  // he's gone on a device that never heard of the max: one that never had to bid is nowhere in the history
+  function maxesGone(S, d) {
+    var had = S.teams.filter(function (x) { return S.maxes[x.t][d.pid] && x.t !== d.by; }).map(function (x) { return x.t; }); if (had.length) d._mx = had;
+    S.teams.forEach(function (x) { delete S.maxes[x.t][d.pid]; });
+  }
   function assign(S, at, a, note) {
     var bad = assignBad(S, a); if (bad) return bad;
     var pid = String(a.pid), T = teamOf(S, a.team), amt = money(a.amt), pay = A.payFor(S, T.t, pid, amt), term = A.term(S, amt), id = 'L' + (++S.nl);
     S.done.push({ id: id, pid: pid, nomBy: null, at: at, by: T.t, bid: amt, pay: pay, term: term, htd: pay !== amt ? 1 : 0, soldAt: at, n: 0, cm: 1 });
-    S.teams.forEach(function (x) { delete S.maxes[x.t][pid]; });
+    maxesGone(S, S.done[S.done.length - 1]);
     if (S.pool[pid].out) { S.pool[pid].out = 0; S.pv++; }   // (the pages fetch the pool again: given back later, he's in it)
     logE(S, at, { k: 'sold', cm: 1, t: T.t, p: pid, l: id, a: amt, pay: pay, term: term, x: note + (str(a.why, 200) && a.why ? ': ' + a.why : '') });
     return '';
@@ -903,7 +909,7 @@
     var d = { id: L.id, pid: L.pid, nomBy: L.nomBy, at: L.at, by: L.by, bid: L.bid, pay: pay, term: term, htd: pay !== L.bid ? 1 : 0, soldAt: at, n: L.n, ends: L.ends, leadAt: L.leadAt };
     S.done.push(d);
     logE(S, at, { k: 'sold', t: L.by, p: L.pid, l: L.id, a: L.bid, pay: pay, term: term });
-    S.teams.forEach(function (x) { delete S.maxes[x.t][L.pid]; });
+    maxesGone(S, d);
     // a closed lot gives a nomination back (to its nominator or its winner); the sale notes whose it was, so a reopen
     // takes back exactly that one. A lot reopened from a sale the commissioner entered was never nominated: none
     if (L.noTok) d.noTok = 1;
@@ -1808,7 +1814,8 @@
     if (S.ent) v.ent = S.ent;
     if (S.trades) v.trades = S.trades;
     if (S.calls) v.calls = S.calls.map(function (c) { var o = {}; for (var k in c) if (k !== 'base' && k !== 'row') o[k] = c[k]; o.now = callNow(c); return o; });
-    if (t && S.maxes[t]) { var m = {}; Object.keys(S.maxes[t]).forEach(function (pid) { m[pid] = S.maxes[t][pid].a; }); v.my = { t: t, maxes: m, n: (S.mn && S.mn[t]) || 0 }; if (A.queue(S, t)) v.my.nq = S.nq[t]; }
+    if (t && S.maxes[t]) { var m = {}; Object.keys(S.maxes[t]).forEach(function (pid) { m[pid] = S.maxes[t][pid].a; }); v.my = { t: t, maxes: m, n: (S.mn && S.mn[t]) || 0 }; if (A.queue(S, t)) v.my.nq = S.nq[t];
+      var g = S.done.filter(function (d) { return d._mx && d._mx.indexOf(t) >= 0; }).map(function (d) { return d.id; }); if (g.length) v.my.gone = g; }   // (sold to another team while this one had a max on him)
     return v;
   };
   // an answer from a server, read on the page. The address can come from a link, so the server may be anybody's: outside the

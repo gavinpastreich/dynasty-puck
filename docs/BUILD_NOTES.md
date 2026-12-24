@@ -5016,3 +5016,12 @@ over 200 ms on the slowed phone) and with the phone slowed to an eighth; the slo
 
 Looked at and left: the other rules with `:has()` on `body`, `main` or `html` (without them a change costs 1 to 2 ms less). Each change still sends the whole auction to each room, 62 to 83 KB in that auction, of which some 60 KB
 are every team's cap sheet and the contract calls, mostly the same as a moment ago: reading it takes 0.3 ms, but the live stream isn't compressed, so that auction was 73 MB for one phone.
+- **The Trade Finder suggests deals the way this league makes them (2026-12-24).** 25 of the league's 28 trades on file had a draft pick in them, and one of its suggestions in ten did
+  (11 of 112 over the 14 teams): a pick is worth the same to both sides, so it adds nothing to the fit the list is ranked by. When most of the league's trades have one
+  (`DP.tradesWithPick`), deals without a pick now fill no more than half of the list as long as there are others (54 of 112); the best deal stays first and the order is the fit's.
+  Not when looking for help in one category (there the most help comes first) or for picks. Test: `check_deals.js`.
+  "Trade away" got the same league's most common deal, a player for a lesser player and a pick (10 of the 28): of the other team's picks the one that suits both best, the two together within 15% of his
+  value. Each player is on the list once, alone or with the pick. Test: `tradepages_check.js` works every row out again with `E.tradeUse` from its Open button's link.
+  "Trade away" and "Acquire" asked only for even value on the model's lens; "Search every team" asks for the league's own lens as well. That one prices a pick at four times the model's (in 91% of the
+  resamples at twice or more, `lens_check.js`), so on 30 lists tried only 91 of the 233 returns among the first eight were even by what this league pays: two first-round picks for Gabe Perreault stood on
+  top, where its trades say one. Both lists now hold to both lenses (25%, as the search); fewer than five such returns and the others are listed too, with "more than usual here" or "less than usual here".

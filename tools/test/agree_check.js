@@ -224,7 +224,7 @@ function install() {
     if ((m = s.match(/(\w+) division · (\d+) players \((\d+) MNR\) · dynasty power #(\d+)/))) { add('team', T0 + 'division', m[1], 'text'); add('team', T0 + 'roster size', m[2]); add('team', T0 + 'MNR players', m[3]); add('team', T0 + 'dynasty power place', m[4]); }
     if ((m = s.match(/(\d+-\d+-\d+) (\d+)\w\w of 14 · \d+ weeks/))) { add('team', T0 + 'record', m[1], 'text'); add('team', T0 + 'place', m[2]); }
     if ((m = s.match(/As set in Fantrax ([\d.]+) expected cats of 15 Optimal ([\d.]+) .*?Left on the table ([\d.]+)/))) { add('team', T0 + 'lineup as set, expected cats', m[1]); add('team', T0 + 'best lineup, expected cats', m[2]); add('team', T0 + 'expected cats the lineup fix adds', m[3]); }
-    if ((m = s.match(re('Week (\\d+) locks [^·]*· vs TEAM')))) add('team', wk(t, m[1], 'opponent'), NAME[m[2]], 'text');
+    if ((m = s.match(re('Week (\\d+) · vs TEAM')))) add('team', wk(t, m[1], 'opponent'), NAME[m[2]], 'text');
     if ((m = s.match(/GM report card: ([A-D][+-]?) \((\d+)\w\w of 14\) · Results ([A-D][+-]?)/))) add('team', T0 + 'report card', m[1], 'text');
     one('team', T0 + 'matchup record', s, /Matchups (\d+-\d+-\d+) ·/, 'text');
     if ((m = s.match(/Cap space now (-?\$[\d.]+M)/))) add('team', T0 + 'cap space', m[1]);

@@ -111,6 +111,8 @@ PARTS.needs = async (open) => {
   ok(!bad.length, 'needs: ' + lines + ' lines of ' + teams.length + ' teams agree with the pages they open (' + Object.keys(kinds).map((k) => k + ' ' + kinds[k]).join(', ') + ')', bad);
 
   // the number on the phone's My team tab: the card's red and orange lines, also when no page has drawn the card
+  // "most urgent first": no gray line above a red or orange one, on any team's list
+  const upside = await page.evaluate(() => DP.E.teams.filter((t) => DP.needs(t).items.some((x, i, a) => i && x.lvl && !a[i - 1].lvl))); ok(!upside.length, 'the lines that can\'t wait come first' + (upside.length ? ': ' + upside.join() : ''));
   const worst = await page.evaluate(() => { const was = DP.state.team, L = DP.E.teams.map((t) => { DP.state.team = t; return [t, DP.needs(t).items.filter((x) => x.lvl).length]; }); DP.state.team = was; return L; });
   const most = worst.slice().sort((x, y) => y[1] - x[1])[0], none = worst.filter((x) => !x[1])[0], tab = () => ph.evaluate(() => { const b = document.querySelector('#tabbar a[href="#/team"] .tab-n'); return b ? b.innerText.replace(/\s+/g, ' ').trim() : ''; });
   let ph = await open(PHONE, most[0]);

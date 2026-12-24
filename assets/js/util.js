@@ -306,15 +306,22 @@
   // how to scroll to a card: gliding, or at once for someone who asked their device for less motion
   U.glide = function () { return document.documentElement.dataset.calm || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; };
   // a phone's keyboard lies over the foot of the page, where the message is, and a question's buttons: they go above the
-  // keyboard while one is up
+  // keyboard while one is up. The keyboard makes only the visual viewport smaller (iOS Safari, Android's Chrome since 108), so
+  // how much it covers is measured on the thing itself: an iPhone's innerHeight is no use meanwhile (WebKit bug 191204)
   function aboveKeys() {
-    var t = U.qs('#toast'), q = U.qs('dialog.ask'), vv = window.visualViewport;
-    var under = vv && vv.scale < 1.05 ? Math.round(window.innerHeight - vv.height - vv.offsetTop) : 0;
-    if (q && window.innerWidth <= 560) { q.style.marginBottom = under > 100 ? under + 'px' : ''; q.style.maxHeight = under > 100 ? Math.round(vv.height - 12) + 'px' : ''; }
+    var t = U.qs('#toast'), q = U.qs('dialog.ask'), vv = window.visualViewport, free = vv && vv.scale < 1.05 ? vv.offsetTop + vv.height : Infinity;
+    if (q) {
+      q.style.marginBottom = q.style.maxHeight = '';
+      var c = window.innerWidth <= 560 ? Math.round(q.getBoundingClientRect().bottom - free) : 0;
+      if (c > 100) { q.style.marginBottom = c + 'px'; q.style.maxHeight = Math.round(vv.height - 12) + 'px'; }
+    }
     if (!t) return;
-    t.style.bottom = under > 100 ? under + 10 + 'px' : ''; t.style.top = under > 100 ? 'auto' : '';
+    t.style.bottom = t.style.top = '';
+    var up = t.offsetHeight ? Math.round(t.getBoundingClientRect().bottom - free) : 0;
+    if (up > 0) { t.style.bottom = (parseFloat(getComputedStyle(t).bottom) || 0) + up + 10 + 'px'; t.style.top = 'auto'; }
   }
-  if (window.visualViewport) visualViewport.addEventListener('resize', aboveKeys);
+  // (scroll: an iPhone moves the visual viewport to the field after the keyboard is up)
+  if (window.visualViewport) ['resize', 'scroll'].forEach(function (k) { visualViewport.addEventListener(k, aboveKeys); });
   // for a screen reader only: a region that is in the page from the start (the message box itself is hidden between two
   // messages, and what comes up together with its text is often not read)
   var saying = [];
@@ -430,6 +437,8 @@
     if (!DP.E.weeks.some(function (x) { return x.po > w.po; })) return form === 'in' ? 'the playoff final' : 'Playoff final';
     return form === 'in' ? 'playoffs round ' + w.po : form === 'sh' ? 'Playoffs R' + w.po : 'Playoffs round ' + w.po;
   };
+  // a week's name with where its score stands: "Week 13 so far", "Week 13 final", "The playoff final is over" (it read "The playoff final final")
+  U.wkIs = function (name, fin) { return name + (!fin ? ' so far' : /final$/.test(name) ? ' is over' : ' final'); };
   // hours the Fantrax snapshot is behind the build (0 when there is none to compare)
   U.fxLag = function () { var d = U.fxDate(), b = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); return d && !isNaN(b) ? Math.max(0, (b - d) / 36e5) : 0; };
   // a week the live scoreboard scores with each team's last known lineup, because Fantrax's own locked lineups for it
@@ -437,6 +446,8 @@
   // the NHL's report of some categories came back empty (tools/scoreboard.py): the finished days stand without them for now
   U.scGapText = function (sc) { return 'The NHL\'s ' + sc.gap.join(' and ') + ' of the finished days are missing right now, so they count as 0 here. They come back by themselves.'; };
   U.scEst = function (sc) { return sc && sc.est ? ' <span class="badge warn" title="' + esc(U.scEstText(sc)) + '">estimated lineups</span>' : ''; };
+  // the same in short when a report of the NHL's is missing from the week's numbers (the Live page says it in full)
+  U.scGap = function (sc) { return sc && sc.gap ? ' <span class="badge warn" title="' + esc(U.scGapText(sc)) + '">numbers missing</span>' : ''; };
   U.scEstText = function (sc) {
     var e = (sc && sc.est) || {}, f = e.fetched ? new Date(e.fetched) : null, wk = (DP.E && DP.E.weeks || []).filter(function (w) { return w.n === e.period; })[0];
     return 'Fantrax\'s locked lineups for Week ' + sc.week + ' can\'t be read (its API needs a key), so this week is scored with each team\'s last lineup the site has: ' +

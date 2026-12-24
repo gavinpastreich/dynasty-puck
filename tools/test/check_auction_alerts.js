@@ -61,7 +61,7 @@ function onClock(id, set) {
   o.act = (t, a) => { A.tick(X, now); const r = A.apply(X, { at: ++now, by: { t, c: t ? 0 : 1 }, a }); if (!r.ok) ok(false, id + ': ' + JSON.stringify(a) + ': ' + r.err); o.Z.scan(); return r; };
   o.post = async (t, b) => (await o.Z.post({ t, sid: t }, b)).body;
   o.phone = async (t) => { const d = device(id + t); await o.post(t, { sub: d.sub }); };
-  o.settle = () => sleep(120);
+  o.settle = async () => { for (let n = -1, i = 0; n !== got.length && i < 30; i++) { n = got.length; await sleep(120); } };   // (until nothing more comes: a busy machine)
   o.go = async (ms) => { const end = now + ms; while (now < end) { now = Math.min(end, now + 6e4); A.tick(X, now); o.Z.scan(); o.Z.minute(); } await o.settle(); };
   o.news = async (t) => { await o.settle(); const a = got.slice(k).map((x) => x.name.slice(id.length) + ': ' + x.msg.body); if (t !== undefined) return a.filter((x) => x.startsWith(t + ': ')).map((x) => x.slice(t.length + 2)); k = got.length; return a; };
   o.seen = () => { k = got.length; };
@@ -99,6 +99,12 @@ async function hourLeft() {
   await d.go(11.4 * H); ok(!(await d.news()).length, 'half an hour before midnight, the pause between: not yet'); await d.go(0.3 * H); n = await d.news();
   ok(n.length === 1 && /^SPG: ⏳ About an hour left on Player 1 \(the overnight pause not counted\), on your list: Team ROO leads at \$1\.0M, ends Tue 8:30 AM EDT$/.test(n[0]), 'an hour of clock left with the overnight pause in it: told the evening before: ' + n.join(' | '));
   await d.go(9 * H); ok(!(await d.news()).filter((x) => /⏳/.test(x)).length, '... and not again in the morning'); await d.end();
+  // hidden from the team's list: nothing about him, until it stars him again or bids
+  const h = onClock('hide', { openSecs: 24 * 3600, extSecs: 1800 }); for (const t of ['SPG', 'T7', 'T8']) await h.phone(t);
+  h.act(null, { type: 'cm.start' }); for (const t of ['SPG', 'T7', 'T8']) await h.post(t, { want: { p1: true, p2: true } }); h.act('ROO', { type: 'nominate', pid: 'p1', amt: 100 }); await h.settle(); h.seen();
+  for (const t of ['SPG', 'T7', 'T8']) await h.post(t, { hide: { p1: true } }); const s1 = await h.post('T7', { want: { p1: true } }); h.act('T8', { type: 'bid', lot: 'L1', amt: 110 }); h.act('ROO', { type: 'bid', lot: 'L1', amt: 120 }); await h.settle(); h.seen();
+  await h.go(23.2 * H); n = await h.news(); ok(!Object.keys(s1.hide).length && s1.want.join() === 'p1,p2' && n.length === 2 && ['T7: ⏳', 'T8: ⏳'].every((x) => n.some((y) => y.startsWith(x))), 'a player a team hides brings it no alert; one it starred again, or bid on since, does: ' + n.join(' | '));
+  await h.go(H); h.seen(); h.act(null, { type: 'cm.unsell', lot: 'L1' }); h.act('ROO', { type: 'nominate', pid: 'p1', amt: 100 }); n = await h.news(); ok(n.some((x) => /^T7: ★ Player 1/.test(x)) && !n.some((x) => /^SPG: .*(★|is up)/.test(x)), '... nor when he is put up again: ' + n.join(' | ')); await h.end();
   // clocks under two hours: none
   const q = onClock('quick', { openSecs: 7100, extSecs: 600 }); await q.phone('SPG'); q.act(null, { type: 'cm.start' }); await q.post('SPG', { want: { p1: true } }); q.act('ROO', { type: 'nominate', pid: 'p1', amt: 100 }); await q.settle(); q.seen();
   await q.go(1.9 * H); ok(!(await q.news()).length && q.lot('p1'), 'clocks under two hours: no such alert'); await q.end();
@@ -248,7 +254,7 @@ async function unused() {
   ok(!bodies('roo1', k0).some((b) => /on your list/.test(b)), 'the team that put him up isn\'t told about its own list');
   v = await al(tok.TommyG10, { want: { p7: false } });
   ok(v.want.join() === 'p6', 'a player taken off the list');
-  // ---- players up that a team hides from its list: kept with the list, its own alone, and its alerts go on
+  // ---- players up that a team hides from its list: kept with the list, its own alone (its alerts: hourLeft)
   v = await al(tok.TommyG10, { hide: { p6: true, p9: true, nobody: true, p8: 'yes' } }); const hid0 = v.hide;
   ok(v.status === 200 && Object.keys(v.hide).join() === 'p6,p9' && Math.abs(v.hide.p6 - Date.now()) < 5000 && v.want.join() === 'p6', 'a team hides players (since when; not one outside the pool), and its list stays: ' + JSON.stringify(v.hide));
   v = await al(tok.TommyG10, { hide: { p9: false } }); ok(Object.keys(v.hide).join() === 'p6' && v.hide.p6 === hid0.p6 && v.wn > 0, '... one shown again');
@@ -423,6 +429,18 @@ async function unused() {
   await act(tok.T7, { type: 'bid', lot: L30, amt: 110 });
   await until(() => bodies('roo1', k0).length);
   ok(bodies('roo1', k0).some((b) => /Outbid on Player 30: Team T7/.test(b)), '... and alerts keep coming');
+  // ---- the server gone between a bid and its alert: the next start says it, once
+  const OUT = path.join(DIR, 'alerts-out.json'), dead = () => new Promise((r) => { proc.once('exit', r); proc.kill('SIGKILL'); }), about = (n) => bodies('roo1', k0).concat(bodies('roo2', k0)).filter((b) => b.indexOf(n) >= 0);
+  await sleep(300); k0 = got.length; PS.mute = 1; r = await act(tok.ROO, { type: 'nominate', pid: 'p32', amt: 100 }); await act(tok.T7, { type: 'bid', lot: r.view.lots.find((l) => l.pid === 'p32').id, amt: 110 });
+  await until(() => PS.mute > 1); await dead(); PS.mute = 0; ok(!about('Player 32').length, 'killed while an alert is on its way: nobody has it'); await start(); await until(() => about('Player 32').length); await sleep(300);
+  ok(about('Player 32').length === 1 && /^⚠️ Outbid on Player 32: Team T7 leads at \$1\.1M/.test(about('Player 32')[0]), '... started again, it goes out: ' + about('Player 32').join(' | '));
+  await dead(); await start(); await sleep(500); ok(about('Player 32').length === 1 && !JSON.parse(fs.readFileSync(OUT, 'utf8')).out.length, '... and never a second time');
+  // before the alert was even thought of: the records have the bid, and the file still has the version before it
+  r = await act(tok.ROO, { type: 'nominate', pid: 'p33', amt: 100 }); await al(tok.ROO, { kinds: {} }); await sleep(300); const was = fs.readFileSync(OUT); await act(tok.T7, { type: 'bid', lot: r.view.lots.find((l) => l.pid === 'p33').id, amt: 110 }); await until(() => about('Player 33').length); await sleep(200);
+  await act(tok.T7, { type: 'chat', text: 'he is mine' }); await dead(); fs.writeFileSync(OUT, was); k0 = got.length; await start(); await until(() => got.length > k0); await sleep(300); const late = got.slice(k0).map((x) => x.name + ': ' + (x.msg || {}).body);
+  ok(late.length === 1 && /^roo1: ⚠️ Outbid on Player 33: Team T7 leads at \$1\.1M/.test(late[0]), 'killed between the bid and its alert: the records say who was outbid, and nothing older comes up: ' + late.join(' | '));
+  // (records that don't lead to the auction as it is say nothing, and nothing goes twice)
+  await kill(); await start(); await sleep(400); ok(got.length === k0 + 1, '... once');
   v = await al(tok.ROO, { email: '' });
   ok(v.status === 200 && !v.mail.ok && !v.mail.to, 'email alerts off');
   v = await al(tok.ROO, { off: 'web' });

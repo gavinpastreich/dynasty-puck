@@ -1143,6 +1143,12 @@ if (DP.values && DP.values.calls) {
   const me = 'ROO', mine = DP.feedFilter(F, { team: me });
   ok(mine.length > 0 && mine.every((x) => x.teams.includes(me)), 'feed: the team filter');
   ok(DP.feedFilter(F, { kinds: ['trade'] }).every((x) => x.k === 'trade'), 'feed: the kind filter');
+  // the whole league at once: every line change is still there, once; the own team's and free agents' stand open, the others in one line a day
+  const wasT = DP.state.team; for (const t of ['ROO', 'SPG', null]) { DP.state.team = t; const G = DP.feedFold(F), n = (a, k) => a.filter((x) => x.k === k).length, open = G.filter((x) => x.k === 'line' && !x.n), rows = (x) => (x.html.match(/<li>/g) || []).length;
+    const days = {}; F.filter((x) => x.k === 'line' && !x.fa && x.teams[0] !== t).forEach((x) => { (days[x.d] = days[x.d] || []).push(x.html); });
+    ok(['trade', 'move', 'value', 'result'].every((k) => n(F, k) === n(G, k)) && open.length + G.reduce((s, x) => s + (x.n || 0), 0) === n(F, 'line') && G.every((x) => !x.n || (x.n === rows(x) && days[x.d].length === x.n && days[x.d].every((y) => x.html.indexOf('<li>' + y + '</li>') >= 0))), 'feed: nothing gets lost in a folded day (' + t + ')');
+    ok(Object.keys(days).every((d) => G.filter((x) => x.n && x.d === d).length === (days[d].length > 2 ? 1 : 0)) && F.filter((x) => x.k === 'line' && (x.fa || x.teams[0] === t)).every((x) => open.indexOf(x) >= 0) && G.every((x, j) => !j || G[j - 1].d >= x.d) && !G.some((x, j) => j && t && x.k === 'line' && x.teams[0] === t && G[j - 1].d === x.d && G[j - 1].k === 'line'), 'feed: a line of its own only for the own team and free agents (' + t + ')'); }
+  DP.state.team = wasT;
 }
 ok(['feed', 'catprofile', 'ranges', 'upcoming', 'outlook', 'rivals', 'topassets'].every((k) => DP.WIDGETS[k]), 'my page: the extra widgets are registered');
 
@@ -1995,6 +2001,11 @@ if (E.actual() && !E.actual().odd) {
       const g0 = E.weekGames(wk)[0], TM = DP.tapeMeetings(g0[1], g0[2]); ok(TM.next.indexOf(wk) < 0 && TM.real.some((g) => g.n === wk), 'two teams side by side: a week that is over is a result, not the next meeting');
       DP.league.score = mk({}); ok(DP.stakes(S0).final === false && /in progress/.test(DP.midWeekNote()), 'and a week being played is in progress');
       const z = mk({}); Object.values(z.teams).forEach((t) => { t.tot = {}; }); DP.league.score = z; ok(DP.withWeek() === null, 'standings with this week: none before a game has been played');
+      { // the score under the Dashboard's title: the playoff final on its last night, and gone once the season is over
+        const wg = E.weekGames, wn = DP.weekName, no = DP.nowOverride, [x, y] = E.teams, l = E.weeks[E.weeks.length - 1], say = (at) => { DP.nowOverride = at; return DP.scoreLine(x).replace(/<[^>]*>/g, ''); };
+        try { DP.weekName = (wi) => U.wk(E.weeks[wi], 'in'); E.weekGames = () => [[l.n, x, y]]; DP.league.score = mk({ week: l.n, final: true }); const a = say(l.end + 'T23:00:00-04:00'), b = say(new Date(+E.seasonEnd() + 36e5).toISOString()); ok(/^The playoff final is over: \d/.test(a) && b === '', 'the score line: the playoff final is over, and nothing after the season ' + a + ' / ' + b);
+          const est = (e) => { DP.league.score = mk({ week: l.n, est: e }); return /estimated lineups/.test(say(l.end + 'T23:00:00-04:00')); }; ok(est({ period: l.n - 1 }) && !est(), 'the score line says when the lineups are estimated, as the card under it does'); } finally { E.weekGames = wg; DP.weekName = wn; DP.nowOverride = no; }
+      }
     } finally { DP.league.score = sc0; DP.withWeek.k = 0; }
   }
 }

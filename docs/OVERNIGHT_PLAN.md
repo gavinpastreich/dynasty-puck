@@ -503,7 +503,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.5 | A whole evening as the commissioner alone would run it, on the final version: set-up, 14 teams, pauses, a wrong sale, a trade, last players, results | The last such walk was before the rooms got fewer pages | Done: every number right; one real fault (the computer's teams passed their turns in a live night), fixed; nine small stumbles being fixed |
 | 31.6 | The joined site read once more, page by page, for words about pages that no longer exist, doubled answers and dead code | 51 pages became 30 in one night | Done, staging |
 | 31.7 | How fast each page opens, measured on a quiet machine | Every fix adds a little (25.5) | To do |
-| 31.8 | GitHub's twelve marks green on the final version, in Chrome, Firefox and Safari's engine | The proof behind "ready for your yes" | Version of 06:38: 11 of 12 green. The twelfth was a check that sold players faster than the room allows (fixed); the next push proves it |
+| 31.8 | GitHub's twelve marks green on the final version, in Chrome, Firefox and Safari's engine | The proof behind "ready for your yes" | Version of 08:40: 9 of 12 green. The other three were two checks, not the site: one read a team's name in a list as only Chrome does (fixed), one measures the first look on GitHub's slower machine (being made steadier) |
 | 31.9 | Latvia's World Juniors roster (December 25); on the 26th the first games: scores, lines and the live scoreboard's restart looked at on the live site | The live site's next real day | December 25 and 26 |
 | 31.10 | Every morning: the nightly run, the numbers it wrote, no "run failed" mail | The owner's third priority | December 24: green, numbers looked at. The 25th and 26th to come |
 | 31.11 | The before-and-after PDF and the go-live steps with the final screens; the morning report closed | So a yes on Tuesday needs nothing else | Last |
@@ -517,9 +517,14 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.19 | Every tile's number is on the page it opens, by script, for all 14 teams | "Dynasty power #5" opened a list with the team in 7th | Done, staging: four of the tiles opened a page without their number; `tiles_check.js` keeps it so |
 | 31.20 | The "Yesterday at the World Juniors" card ready for the live site, tested and not pushed | A yes before the 27th then costs one push | Done, waiting for a yes: [`wip/wjc-live.patch`](wip/wjc-live.patch), 419 checks. In a checkout of main: `git am docs/wip/wjc-live.patch` (take the file from the preview branch), push, then merge main into the preview branch at once and keep the preview's side of the six files it touches there |
 | 31.21 | Less to send at each bid: the parts of the auction that didn't change are left out | A phone got about 73 MB in a full-size auction | Under way; only if it stays without a fault in every test |
-| 31.22 | The small things on the list "found, not fixed" (HQ): the same lock line twice on the Team Hub, one card on two pages, a second open tab that stays on the old team, long team names on a phone, links that change the address without the Back button | About twenty of them, each a minute of somebody's puzzling | Under way |
+| 31.22 | The small things on the list "found, not fixed" (HQ): the same lock line twice on the Team Hub, one card on two pages, a second open tab that stays on the old team, long team names on a phone, links that change the address without the Back button | About twenty of them, each a minute of somebody's puzzling | Done, staging |
 | 31.23 | The same for the auction room: a commissioner on a new device, several bids entered for one player in a closed night, a max set on another device, dropped players nobody listed | They come up in a real auction, not in a test | Under way |
 | 31.24 | [STAGING_REVIEW.md](STAGING_REVIEW.md) as one page for the owner, the long list moved behind it | 4,000 words nobody reads | Done, staging: 670 words; every page's story is in [`wip/staging-pages.md`](wip/staging-pages.md) |
+| 31.25 | The Trade Finder suggests the kind of deal this league makes | 25 of its 28 trades had a draft pick in them, one suggestion in ten did. And it pays about twice the model's price for a pick | Done, staging: "Trade away" and "Acquire" leave out returns the league's own trades call uneven, or say so; Draft Picks says what those trades paid |
+| 31.26 | Past trades: what each team got and gave in picks and cap space, and with whom it deals; the Trade Finder says how often you've dealt with a team | In a league of 14 it matters who answers | Done, staging |
+| 31.27 | A player's value for the coming seasons no longer jumps because he missed one game | One night out of the lineup moved a few prospects by a quarter or more, and back the night after | Being tested on past NHL seasons; it changes only if that predicts better |
+| 31.28 | The whole site judged by a dynasty veteran who has never seen it, as a contender and as a team at the bottom: too much, too little, numbers that don't add up | The owner's own question, answered by somebody who didn't build it | Under way |
+| 31.29 | A computer taps around at random on every page for half an hour, longer than the check on GitHub does | Finds what nobody would think of trying | Under way |
 
 ## Ready for New Year's?
 
@@ -579,6 +584,17 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 09:02** (3:02 AM Central) *The Trade Finder, once more by the league's own trades.* "Trade away" and "Acquire" asked only for even value on the model's scale, which gives a pick half of
+  what this league pays next to a player: on 30 lists tried, 91 of the 233 returns among the first eight were even by its trades (two 1st-round picks for Gabe Perreault stood on top). Now those come
+  first and the others say "more than usual here". On a phone Open is on the screen in both. A fresh reader of the night's code found four faults, all fixed: a team without a lineup got an error on its
+  Team Hub, an empty NHL report counted goals and shots as 0 without a word (fixed on the live site too), "the playoff final final". Auction: a player you hide brings no alerts, quiet hours say what
+  they cost.
+- **Dec 24, 08:45** (2:45 AM Central) *A usage limit stopped the work from 07:25 to 08:30; the real-clock auction sat it out with its clocks stopped and was resumed.* GitHub's marks on the 07:15
+  version: 6 of 12 green, and three real faults behind the others, all fixed: the score line hid "playoffs round 1 is next" on the Mondays between rounds, a team without players couldn't open its Team
+  Hub, and one page's tables were 9 pixels too wide with wider letters. **Live site**: if the NHL's skater report comes back empty, the finished days' goals no longer turn into zeros, and the page says when
+  numbers are missing. **Made for this league**: 25 of its 28 trades had a draft pick in them, and only 11 of the Trade Finder's 112 suggestions did; now 54 do, the best deal still first. Auction: overnight bids
+  the commissioner enters are answered in the order they came in, an alert lost to a restart goes out at the next start, and a bid costs a phone 8 KB instead of 73 (the last one still being tested). Nine small
+  things on the HQ list done. *In progress:* the last of the small lists, a fresh read of the night's code. *Next:* speed on a quiet machine, the before-and-after PDF, Latvia's roster on the 25th.
 - **Dec 24, 07:02** (1:02 AM Central) *Two of the three fresh walks are done.* The **commissioner**, with nothing but the PDF: every step and every extra found, 57 taps. Fixed: "Undo last bid" named the
   wrong team, "Enter on Fantrax" hid the years on a phone, seven swipes back to the top (now one button). The PDF has a second edition that answers what was asked. The **owner**, from the report to
   going live: yes, with one sentence that is now the same everywhere. Found on the way: the **preview showed the live site's playoff odds**, so nearly every trade there seemed to cost a few points of
