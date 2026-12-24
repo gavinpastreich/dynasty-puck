@@ -840,7 +840,9 @@ One folder, one server: a second one started on the same folder stops itself wit
   stays that team. At most 150 watching devices, 100 at once.
 - **Links to other servers**: a link names the server it opens, so anybody can write one. A view-only link to another
   server asks before it ends a team's sign-in on the device; a sign-in link to a server the device hasn't used says so
-  beside the password box; and nothing a server sends can run as page code.
+  beside the password box; and nothing a server sends can run as page code. One case goes on without a password: a test night started
+  again. A device takes its sign-in to the new address only if both addresses are free `trycloudflare.com` ones, it was signed in to a **test**, and the new
+  server, asked first without the sign-in, says it is that same test. For a real auction it never does.
 - **Setup key**: the server prints it at its first start. It sets the auction up, and again to start over (signed in as the commissioner; type START OVER).
 - **How passwords are stored**: hashed with scrypt and a salt per team. Signed-in devices hold a random key; the
   server keeps only its hash.
