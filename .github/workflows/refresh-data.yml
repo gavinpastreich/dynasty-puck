@@ -83,6 +83,7 @@ jobs:
           # only while the World Juniors are on (tools/research/wjc.json); the player pages it reads are the build's
           timeout 300 python tools/research/wjc_log.py || echo "World Juniors log failed; keeping the previous file"
           timeout 300 python tools/research/moneypuck.py || echo "MoneyPuck shot-quality fetch failed; keeping the previous file"
+          timeout 300 python tools/research/mp_lines.py || echo "MoneyPuck lines fetch failed; keeping the previous file"
           timeout 900 python tools/research/nhl_edge.py || echo "NHL EDGE fetch failed; keeping the previous file"
           timeout 300 python tools/research/nhl_moves.py || echo "NHL roster moves failed; keeping the previous file"
           timeout 600 python tools/research/game_log.py || echo "game logs failed; keeping the previous files"
@@ -116,7 +117,7 @@ jobs:
           raw=$(python -c "import json; print(json.load(open('config/league.json', encoding='utf-8'))['rawFolder'])")
           git add data raw/nhl-history tools/research/injuries.json tools/research/depth.json tools/build_report.txt
           if [ -d raw/seasons ]; then git add raw/seasons; fi
-          for d in fantrax weekly prospects draft values depth avail rosters gamelog cor startgoalies wjc moneypuck; do
+          for d in fantrax weekly prospects draft values depth avail rosters gamelog cor startgoalies wjc moneypuck teamshots; do
             if [ -d "$raw/$d" ]; then git add "$raw/$d"; fi
           done
           if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi

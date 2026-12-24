@@ -78,6 +78,7 @@ const G = {
     'monkey_check',
     'quick_check',
     'notes_check', 'deals_check', 'folds_check',
+    'advanced_check',
     'mycats_check', 'words_check', 'answers_check', 'tradenext_check',
     'tradepages_check',
     'tradelate_check',

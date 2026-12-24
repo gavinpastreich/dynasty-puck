@@ -93,6 +93,7 @@ ok(core(b) && says(b, /whole calendar/), 'half a calendar');
 const extra = (f, change) => { const D = load(f); change(D); return G.check(night({ [f]: text(D) }), last); };
 const cut = (o, k) => { const x = {}; Object.keys(o).slice(0, k).forEach((i) => { x[i] = o[i]; }); return x; };
 [['data/mp.js', (D) => { D.mp.sk = cut(D.mp.sk, 50); }, /MoneyPuck/, () => len(D('data/mp.js').mp.sk) > 100],
+  ['data/mplines.js', (D) => { D.mpl.u = D.mpl.u.slice(0, 20); }, /how lines have done/, () => D('data/mplines.js').mpl.u.length > 60],
   ['data/edge.js', (D) => { D.edge.sk = {}; }, /EDGE/, () => len(D('data/edge.js').edge.sk) > 1],
   ['data/nhlteams.js', (D) => { delete D.nhlteams.t.ANA; delete D.nhlteams.t.BOS; }, /NHL standings/, () => builtIn],
   ['data/streaks.js', (D) => { D.streaks.sk = {}; }, /game logs/, () => len(D('data/streaks.js').streaks.sk) > 1],

@@ -1586,6 +1586,7 @@ table.fxcmp td { vertical-align: top; }
 /* Shot Quality (MoneyPuck) line on player pages and cards */
 .pc-shots { margin-top: 6px; }
 .pc-shots:empty { display: none; }
+.pc-adv { margin-top: 10px; } .pc-adv p { margin: 4px 0; }
 .mp-credit { white-space: nowrap; color: var(--muted); }
 .mp-src { margin: -4px 0 10px; }
 /* app: play the season */

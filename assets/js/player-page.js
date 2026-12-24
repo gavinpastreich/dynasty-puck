@@ -172,6 +172,7 @@
     h += '<div class="pc-trend" data-trend="' + esc(p.id) + '"></div>';
     var tkc = !p.tkc ? '' : '<p class="note">Preseason Tk/Cor projection (Fantrax doesn\'t project them): per-GP rates ' + U.fmt(p.tkc[0], 2) + ' Tk and ' + U.fmt(p.tkc[1], 1) + ' Cor, blended from his ' + DP.yr(-3) + '-' + DP.yr(0).slice(2) + ' NHL games (' + U.fmt(p.tkc[4], 0) + ' weighted games for Tk' + (p.tkc[5] != null ? ', ' + U.fmt(p.tkc[5], 0) + ' for Cor, which leans on last season: it follows his team and linemates' : '') + ') with a role prior of ' + U.fmt(p.tkc[2], 2) + ' / ' + U.fmt(p.tkc[3], 1) + '. This season\'s games then move it like every other category (the rest-of-season column).</p>';
     if (apart) more += tkc; else h += tkc;
+    if (full && Y && DP.advBox) { var adv = DP.advBox(p, apart && !side); if (apart) more += adv; else h += adv; }
     h += '</div>';
 
     // dynasty curve + contract timeline
@@ -310,6 +311,7 @@
       if (DP.fillAgeOutlook) DP.fillAgeOutlook(el);
       if (DP.fillShots) DP.fillShots(el);
       if (DP.fillEdge) DP.fillEdge(el);
+      if (DP.fillAdv) DP.fillAdv(el);
       fillMoves(el);
       // a row of section chips at the top (the page is long on a phone); rebuilt once the slower cards have loaded
       var back = el.querySelector('p'), jump = null; if (back) { back.insertAdjacentHTML('afterend', ui.moreRow('<div class="pjump" role="navigation" aria-label="Sections on this page"></div>', 'pj')); jump = U.qs('.pjump', el); }

@@ -1,15 +1,22 @@
-"""The advanced stats: all shot attempts in the shots projection (ROS_SOG_ATT in tools/build_data.py, the game logs' "att").
+"""The advanced stats: all shot attempts in the shots projection (ROS_SOG_ATT in tools/build_data.py, the game logs' "att"),
+how lines have done (mp_lines.py -> data/mplines.js), and the teams' shares of the shot attempts (nhl_teams.py ->
+raw/<season>/teamshots) with the test that waits for February (goalie_share.py).
 
     python tools/test/check_advanced.py
 
 Made-up players, no network: the attempts move the shots projection and nothing else; without them (the NHL's report
-empty, without the column, or half there) the projection is the one from shots alone, and the build log says so.
+empty, without the column, or half there) the projection is the one from shots alone, and the build log says so. A lines file
+that isn't one leaves the last good one alone. The page itself: advanced_check.js.
 """
 import copy
 import datetime as dt
+import io
+import contextlib
 import json
 import os
 import random
+import re
+import subprocess
 import sys
 import tempfile
 
@@ -18,6 +25,8 @@ sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "tools", "resear
 os.environ["DP_OFFLINE"] = "1"
 import build_data as B  # noqa: E402
 import game_log as GL  # noqa: E402
+import mp_lines as ML  # noqa: E402
+import nhl_teams as NT  # noqa: E402
 n, fails = 0, []
 
 
@@ -95,6 +104,87 @@ with tempfile.TemporaryDirectory() as T:
     finally:
         GL.day_report = keep
 ok(GL.COLS_S[-1] == "att" and len(GL.COLS_S) == 16, "the attempts are the last column, so older readers still find theirs")
+
+# ---- 3. lines and pairs from MoneyPuck's file
+TEAMS = [f"T{k:02d}" for k in range(32)]
+YEAR = B.SEASON_ID // 10000
+
+
+def table(rows, head=ML.NEED):
+    return ",".join(head) + "\n" + "\n".join(",".join(str(r.get(c, "")) for c in head) for r in rows) + "\n"
+
+
+def unit(k, sec, pair=False, **more):
+    return dict({"lineId": "".join(str(8470000 + 3 * k + j) for j in range(2 if pair else 3)), "season": YEAR, "team": TEAMS[k % 32], "position": "pairing" if pair else "line",
+                 "situation": "5on5", "games_played": 20.0, "icetime": sec, "goalsFor": 12.0, "xGoalsFor": 9.96, "goalsAgainst": 7.0, "xGoalsAgainst": 8.04}, **more)
+
+
+rows = [unit(k, 60 * (20 + 4 * k), pair=k % 2 == 1) for k in range(64)] + [unit(70, 5999.0), unit(71, 6000.0, True)]
+u, got = ML.units(table(rows), YEAR)
+ok(got == 66 and len(u) == 45 and all(x[4] >= 100 for x in u), f"only lines with 100 full minutes are kept ({got}, {len(u)})")
+ok([x[4] for x in u] == sorted((x[4] for x in u), reverse=True), "most minutes first")
+ok(u[0] == ["D", TEAMS[31], [8470189, 8470190], 20, 272, 12, 10.0, 7, 8.0] and all(len(x[2]) == (3 if x[0] == "F" else 2) for x in u), f"a row, by hand ({u[0]})")
+ok(len(ML.units(table(rows + [unit(90, 9000, situation="all"), unit(91, 9000, season=YEAR - 1)]), YEAR)[0]) == 45, "5 on 5 of this season only")
+
+
+def refused(text):
+    try:
+        ML.units(text, YEAR)
+    except SystemExit as e:
+        return "keeping the previous file" in str(e)
+    return False
+
+
+ok(refused("") and refused("<html>busy</html>") and refused(table(rows, ML.NEED[:-1])), "an empty file, a web page, a column gone: refused")
+ok(refused(table(rows[:20])) and refused(table([dict(r, season=YEAR - 1) for r in rows])), "half the teams, last season's file: refused")
+with tempfile.TemporaryDirectory() as T:
+    keep, argv = (ML.OUT, ML.MP.fetch), sys.argv
+    ML.OUT, asked = os.path.join(T, "mplines.js"), []
+
+    def run(*a):
+        sys.argv = ["mp_lines.py", *a]
+        with contextlib.redirect_stdout(io.StringIO()):
+            ML.main()
+
+    try:
+        ML.MP.fetch = lambda url: asked.append(url) or table(rows)
+        run()
+        t = open(ML.OUT, encoding="utf-8").read(); d = ML.previous()
+        ok(re.fullmatch(r"/\* .*MoneyPuck.* \*/\nwindow\.DP=window\.DP\|\|\{\};DP\.mpl=\{.*\};\n", t) and d["season"] == B.SEASON_ID and d["min"] == 100 and d["src"] == "MoneyPuck.com", "the published file names its source")
+        ok(asked == [f"https://moneypuck.com/moneypuck/playerData/seasonSummary/{YEAR}/regular/lines.csv"], f"one request, for the listed season file ({asked})")
+        run()
+        ok(len(asked) == 1, "not asked again within 12 hours")
+
+        def bad(url):
+            raise RuntimeError("503")
+        for f_ in (bad, lambda url: "<html></html>"):
+            ML.MP.fetch = f_
+            try:
+                run("--force")
+            except (RuntimeError, SystemExit):
+                pass
+            ok(open(ML.OUT, encoding="utf-8").read() == t, "a download that fails or is something else: the last good file stays")
+    finally:
+        (ML.OUT, ML.MP.fetch), sys.argv = keep, argv
+
+# ---- 4. the teams' shares, filed a day at a time, and February's test
+G = lambda i, day, a, b, s: [{"gameId": i, "gameDate": day, "opponentTeamAbbrev": b, "satPct": s}, {"gameId": i, "gameDate": day, "opponentTeamAbbrev": a, "satPct": round(1 - s, 4)}]
+gs = G(1, "2030-10-01", "BOS", "NYR", .55) + G(2, "2030-10-02", "BOS", "DAL", .45) + G(3, "2030-10-03", "NYR", "DAL", .6)
+ok(NT.game_shares(gs, "2030-10-02") == {"BOS": [2, .5], "NYR": [1, .45], "DAL": [1, .55]}, "a team's share is the average over its games so far")
+with tempfile.TemporaryDirectory() as T:
+    f = os.path.join(T, "x", "share.json")
+    ok(NT.shares(gs, "2030-10-02", f) == ["2030-10-01", "2030-10-02"], "days are filed up to last night")
+    first = json.load(open(f))
+    gs2 = [dict(r, satPct=.5) if r["gameId"] == 1 else r for r in gs]
+    ok(NT.shares(gs2, "2030-10-03", f) == ["2030-10-03"] and NT.shares(gs2, "2030-10-03", f) == [], "the next night adds its own day, once")
+    d = json.load(open(f))
+    ok(d["days"]["2030-10-02"] == first["days"]["2030-10-02"] and d["teams"][:2] == first["teams"][:2] and len(d["days"]["2030-10-03"]["sat"]) == len(d["teams"]) == 3, "a day on file stays as it was filed")
+f = os.path.join(B.RAW, "teamshots", "share.json")
+if os.path.exists(f):
+    d = json.load(open(f, encoding="utf-8")); z = d["days"][max(d["days"])]
+    ok(len(d["teams"]) == 32 and len(z["sat"]) == 32 and all(.35 < x < .65 for x in z["sat"]) and abs(sum(z["sat"]) / 32 - .5) < .01, "the shares on file: 32 teams around one half")
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "research", "goalie_share.py")], capture_output=True, text=True, encoding="utf-8")
+    ok(r.returncode == 0 and len(re.findall(r"all together: \d\.\d{3} \(.*-> it (?:goes in|stays out)", r.stdout)) == 2, f"February's test runs with one command ({(r.stdout + r.stderr)[-300:]})")
 
 print(f"{n - len(fails)}/{n} checks passed")
 for x in fails:

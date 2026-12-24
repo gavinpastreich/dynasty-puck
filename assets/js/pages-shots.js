@@ -6,6 +6,7 @@
    Also NHL EDGE tracking (data/edge.js, DP.edge, written nightly by tools/research/nhl_edge.py from the NHL's public EDGE
    summaries; the NHL's own percentiles): the player-page line. (The Shot Quality page itself, with the "Speed & zone time"
    view, is put away in assets/js/parked/shots.js; Buy Low / Sell High shows the MoneyPuck numbers.)
+   Also "Advanced" on a player's page: his lines or pairs, and a goalie's team's share of the shots (below).
    DP.edge.sk[id] = [GP, top speed mph, pct, bursts 20+ mph, pct, hardest shot mph, pct, OZ share of EV time, pct,
    HD shots on goal, pct, HD goals, pct, distance (mi), pct]; DP.edge.gk[id] = [GP, HD SV%, pct, HD shots, goal support/GP,
    pct, share of starts at .900+, pct, SV%, pct] */
@@ -143,6 +144,55 @@
         var p = DP.E.byId[box.dataset.edge], h = p ? DP.edgeLine(p) : '';
         if (h) { box.innerHTML = h; box.classList.add('on'); }
       });
+    });
+  };
+
+  // ---- "Advanced" on a player's page, closed (inside "More numbers" on a phone, which is closed itself): a skater's lines or pairs
+  // with 100+ minutes at 5 on 5 (data/mplines.js, DP.mpl.u rows: ["F" or "D", NHL team, [NHL ids], games, minutes, goals for, expected,
+  // goals against, expected], nightly from tools/research/mp_lines.py), a goalie's team's share of the shot attempts (data/nhlteams.js).
+  // Nothing is loaded before somebody looks. Information only: no model reads either (Rules & Methods, section 67)
+  var lwait = null;
+  DP.loadMpl = function (cb) {
+    if (DP.mpl || DP._mplFailed) return cb(DP.mpl || null);
+    if (lwait) { lwait.push(cb); return; }
+    lwait = [cb];
+    var end = function () { var w = lwait || []; lwait = null; if (!(DP.mpl = now(DP.mpl))) DP._mplFailed = true; w.forEach(function (f) { f(DP.mpl || null); }); };
+    var s = document.createElement('script');
+    s.src = 'data/mplines.js?v=' + encodeURIComponent((DP.meta && DP.meta.built) || '');
+    s.onload = end; s.onerror = end;
+    document.head.appendChild(s);
+  };
+  var LATER = '<p class="muted">Nothing here yet: it comes with the nightly update.</p>';
+  DP.linesText = function (p) {
+    var X = DP.mpl, D = p.slot === 'D'; if (!X || !X.u) return LATER;
+    var by = {}; DP.E.P.forEach(function (q) { if (q.nhl) by[q.nhl] = q; });
+    var names = function (ids) { return ids.filter(function (i) { return i !== p.nhl; }).map(function (i) { return by[i] ? ui.plink(by[i]) : 'a player not on the site'; }).join(' and '); };
+    var L = X.u.filter(function (u) { return u[2].indexOf(p.nhl) >= 0; });   // (the file has the most minutes first)
+    if (!L.length) return '<p>' + (D ? 'No partner has' : 'No line of his has') + ' played ' + X.min + ' minutes at 5 on 5 with him' + asOf(X) + '. ' + CREDIT + '</p>';
+    return L.map(function (u) {
+      return '<p>With ' + names(u[2]) + (u[1] !== p.nt ? ' (for ' + U.esc(u[1]) + ')' : '') + ': <b>' + u[4] + '</b> minutes, <b>' + u[5] + '</b> goal' + (u[5] === 1 ? '' : 's') + ' for and <b>' + u[7] + '</b> against, on chances worth ' + U.fmt(u[6], 1) + ' and ' + U.fmt(u[8], 1) + '.</p>';
+    }).join('') + '<p class="muted">' + (D ? 'His pairs' : 'His lines') + ' with ' + X.min + ' minutes or more together at 5 on 5' + asOf(X) + '. It tells you what happened, and little about what comes next: the lines that score the most come most of the way back to the others the year after. ' + CREDIT + '</p>';
+  };
+  DP.teamShotsText = function (p, N) {
+    var t = N && N.t && p.nt ? N.t[p.nt] : null; if (!t || !t.sat) return LATER;
+    var rank = 1 + Object.keys(N.t).filter(function (k) { return N.t[k].sat > t.sat; }).length;
+    return '<p>His team, the ' + U.esc(t.n) + ', takes <b>' + U.pct(t.sat, 1) + '</b> of the shot attempts at 5 on 5 in its games, ' + U.ord(rank) + ' of the ' + Object.keys(N.t).length + ' teams. <span class="muted">Goalies of teams that shoot more than they allow won a little more than projected over nine past seasons. This season it isn\'t clear yet, so his projection leaves it out.</span> <span class="mp-credit small">Data: <a href="https://www.nhl.com/stats/teams" target="_blank" rel="noopener">NHL</a></span></p>';
+  };
+  DP.advBox = function (p, plain) {   // plain: it stands in a card that is closed already
+    var name = 'Advanced: ' + (p.G ? 'his team\'s shots' : p.slot === 'D' ? 'how his pair has done' : 'how his line has done'), body = '<div class="small" aria-live="polite"></div>';
+    return plain ? '<div class="pc-adv" data-adv="' + U.esc(p.id) + '"><p class="pct-k">' + name + '</p>' + body + '</div>' : '<details class="fold-in pc-adv" data-adv="' + U.esc(p.id) + '"><summary>' + name + '</summary>' + body + '</details>';
+  };
+  DP.fillAdv = function (root) {
+    U.qsa('[data-adv]', root).forEach(function (box) {
+      if (box.dataset.done) return; box.dataset.done = '1';
+      var p = DP.E.byId[box.dataset.adv], to = U.qs('div', box), begun = false; if (!p) return;
+      var go = function () {
+        if (begun) return; begun = true; to.innerHTML = '<p class="muted">Loading…</p>';
+        if (p.G) DP.loadNhlTeams(function (N) { to.innerHTML = DP.teamShotsText(p, N); }); else DP.loadMpl(function () { to.innerHTML = DP.linesText(p); });
+      };
+      if (box.tagName === 'DETAILS') box.addEventListener('toggle', function () { if (box.open) go(); });
+      else if (!window.IntersectionObserver) go();
+      else { var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); go(); } }); io.observe(box); }
     });
   };
 })();
