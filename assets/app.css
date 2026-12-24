@@ -2387,7 +2387,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 }
 @media (max-width: 600px) {
   .aur-adm .controls { flex-wrap: nowrap; align-items: stretch; gap: 6px; } .aur-adm .controls > .btn { flex: 1 1 auto; min-width: 0; padding: 4px 6px; white-space: normal; line-height: 1.2; justify-content: center; } .aur-calls + .controls { margin-top: var(--gap); }
-  .aurapp .t th { white-space: normal; } .aurapp .t td:first-child { min-width: 118px; }
+  .aurapp .t th { white-space: normal; } .aurapp .t td:first-child { min-width: 118px; } .aurapp .t:is(.aur-hist, .aur-entt) td:first-child { min-width: 0; } .tbl-wrap .t.aur-hist :is(th, td) { padding-left: 4px; padding-right: 4px; }   /* (a time, a box to tick: the last column went off the screen) */
 }
 /* ---------- the Style guide page (assets/js/pages-style.js): the only styles that are its own */
 .sg { margin-bottom: var(--s-5); } .sg > h2 { margin-bottom: 2px; } .sg > .hint { color: var(--muted); font-size: var(--fs-sm); margin: 0 0 var(--s-2); }
