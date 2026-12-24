@@ -48,8 +48,11 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   const pk1 = await ids('#f-out'); ok(!pk1.includes(K1) && !pk1.includes(K2) && /2 untouchables left out/.test(await page.innerText('#f-out')), 'the Finder builds no package with an untouchable, and says so (' + pk0.length + ' of my players before, ' + pk1.length + ' now)');
   const x = await page.evaluate((id) => { const E = DP.E, L = DP.lenses({}, true).model, v = E.dvWith(E.byId[id], L); return E.rosters.BHHC.map((p) => [p.id, Math.abs(E.dvWith(p, L) - v)]).sort((a, b) => a[1] - b[1])[0][0]; }, N1);
   await go('finder?mode=give&p=' + encodeURIComponent(x)); await page.waitForSelector('#f-t table');
-  ok(!(await ids('#f-t')).includes(N1) && /left out, by your own tags/.test(await page.innerText('#f-out')), '"Who could I get" leaves out a player you aren\'t interested in');
-  await T(N1, 'want'); await page.waitForTimeout(300);
+  // (somebody the list shows: the player tagged above is only on it while one of BHHC's is worth about as much)
+  const back0 = await ids('#f-t'), N2 = await page.evaluate(([L, no]) => L.find((id) => id !== no && DP.E.byId[id].gm !== 'BHHC'), [back0, N1]);
+  await T(N2, 'no'); await page.waitForTimeout(300); const back1 = await ids('#f-t');
+  ok(!!N2 && !back1.includes(N2) && !back1.includes(N1) && /left out, by your own tags/.test(await page.innerText('#f-out')), '"Who could I get" leaves out a player you aren\'t interested in', [N2, back0.length, back1.length]);
+  await T(N2, ''); await T(N1, 'want'); await page.waitForTimeout(300); ok((await ids('#f-t')).includes(N2), '... who is back without the tag');
   ok(await page.evaluate(() => !/left out/.test(document.querySelector('#f-out').innerText)), '... and redraws when the tag changes');
   await go('finder?mode=get'); ok(await page.evaluate((id) => document.querySelector('#f-p option').value === id && /· target$/.test(document.querySelector('#f-p option').textContent), N1), 'a target comes first in the list');
   await T(N1, 'no');

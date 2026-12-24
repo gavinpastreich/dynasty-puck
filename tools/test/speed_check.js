@@ -50,9 +50,12 @@ const room = (b) => ({ n: b.n * 1.35 + 150, w: b.w * 1.5 + 1.5, max: b.max * 1.5
       await P.evaluate((r) => { performance.mark('dp:' + r); location.hash = '#/' + r; }, h); await quiet(P, LOAD); await mark(P, 'dp:end'); await seen(P, h, kb, l0);
     }
     // the site opened fresh on a page
-    for (const h of first.flatMap((x) => [x, x, x])) {
-      const Q = await S.ctx.newPage(), at = 'first load: ' + h; count(Q); await Q.addInitScript((m) => { performance.mark('dp:' + m); }, at); await Q.addInitScript(watch); const k0 = kb;
-      await Q.goto(K.URL0 + '#/' + h); await Q.waitForFunction(() => window.DP && document.querySelector('#main .foot')); await quiet(Q, LOAD); await mark(Q, 'dp:end'); await seen(Q, at, k0, 0); await unit(Q); await Q.close();
+    for (const h of first) for (const k of [1, 2, 3]) {
+      const Q = await S.ctx.newPage(), at = 'first load: ' + h + '#' + k; count(Q); await Q.addInitScript((m) => { performance.mark('dp:' + m); }, at); await Q.addInitScript(watch); const k0 = kb;
+      await Q.goto(K.URL0 + '#/' + h); await Q.waitForFunction(() => window.DP && document.querySelector('#main .foot'));
+      // (the Team Hub starts on its next view 1.2 s later: ended before that, one load had 824 elements and the next 1,675)
+      await Q.waitForTimeout(1600); await quiet(Q, LOAD);
+      await mark(Q, 'dp:end'); await seen(Q, at, k0, 0); await unit(Q); await Q.close();
     }
     const ev = JSON.parse(await S.browser.stopTracing()).traceEvents, M = ev.filter((e) => /^dp:/.test(e.name)).sort((a, b) => a.ts - b.ts), task = {}, units = [], seg = [];
     ev.forEach((e) => { if (e.name === 'RunTask' && e.ph === 'X' && e.tdur) (task[e.pid + '|' + e.tid] = task[e.pid + '|' + e.tid] || []).push(e); });
@@ -60,7 +63,13 @@ const room = (b) => ({ n: b.n * 1.35 + 150, w: b.w * 1.5 + 1.5, max: b.max * 1.5
       // (a task that is running when the mark is made counts: it is the one that draws the page)
       const T = (task[m.pid + '|' + m.tid] || []).filter((e) => e.ts + e.dur > m.ts && e.ts < z.ts).map((e) => e.tdur / 1000); const sh = /first load/.test(m.name) && ev.find((e) => e.name === 'shown' && e.pid === m.pid && e.ts > m.ts && e.ts < z.ts), F = sh ? (task[m.pid + '|' + m.tid] || []).filter((e) => e.ts + e.dur > m.ts && e.ts < sh.ts).reduce((a, e) => a + e.tdur / 1000, 0) : 0; seg.push([m.name.slice(3), T.reduce((a, b) => a + b, 0), Math.max(0, ...T), F]); });
     seg.forEach((s, i) => { if (s[0] === 'unit') units.push([i, s[1]]); });
-    seg.forEach((s, i) => { if (s[0] === 'unit') return; const near = units.slice().sort((a, b) => Math.abs(a[0] - i) - Math.abs(b[0] - i)).slice(0, 5).map((x) => x[1]).sort((a, b) => a - b), u = near[near.length >> 1]; const g = got[s[0]], o = { w: +(s[1] / u).toFixed(2), max: +(s[2] / u).toFixed(2), first: +(s[3] / u).toFixed(2), u: Math.round(u) }; ['w', 'max', 'first'].forEach((k) => { g[k] = g[k] === undefined ? o[k] : Math.min(g[k], o[k]); }); g.u = o.u; });
+    seg.forEach((s, i) => { if (s[0] === 'unit') return; const near = units.slice().sort((a, b) => Math.abs(a[0] - i) - Math.abs(b[0] - i)).slice(0, 5).map((x) => x[1]).sort((a, b) => a - b), u = near[near.length >> 1]; Object.assign(got[s[0]], { w: +(s[1] / u).toFixed(2), max: +(s[2] / u).toFixed(2), first: +(s[3] / u).toFixed(2), u: Math.round(u) }); });
+    // three loads, one answer: the lowest work, of the ones that filled in all the way; the most elements and kilobytes; the middle jump
+    for (const h of first) {
+      const at = 'first load: ' + h, L = [1, 2, 3].map((k) => { const g = got[at + '#' + k]; delete got[at + '#' + k]; return g; }), top = Math.max(...L.map((g) => g.n)), full = L.filter((g) => g.n >= top * 0.95), lo = (A, k) => Math.min(...A.map((g) => g[k]));
+      got[at] = { n: top, cls: L.map((g) => g.cls).sort((a, b) => a - b)[1], lay: lo(full, 'lay'), kb: Math.max(...L.map((g) => g.kb)), w: lo(full, 'w'), max: lo(full, 'max'), first: lo(L, 'first'), u: L[1].u };
+      if (process.env.V) console.log(at + ': ' + L.map((g) => g.n + ' elements, ' + g.w + ' units, first look ' + g.first).join(' | '));
+    }
   };
   count(S.page); await S.page.evaluate(watch);
   const R = ONLY.length ? ONLY.filter((h) => !/^first/.test(h)) : (await K.routes(S.page)).concat(EXTRA), F = ONLY.length && !ARG.some((a) => a.startsWith('--first=')) ? [] : FIRST;
