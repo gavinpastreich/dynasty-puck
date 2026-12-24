@@ -162,7 +162,7 @@
       var k = C[t], b = [], cw = d.punt && t === me ? 'wins in the categories you keep' : 'category wins';
       if (E.nextOnly()) b.push(u.later >= 0.3 ? 'better from ' + DP.sy(1) + ' on' : 'a small gain over the seasons ahead');   // a deal now can't help this season
       else if (u.g0 >= 0.3 && u.now >= u.later) b.push('better now (' + U.sgn(u.g0, 1) + ' ' + cw + ' the rest of this season' + (k.k[0] >= 1.15 ? ', and this season counts extra for a team in the title race' : '') + ')');
-      else if (u.later >= 0.3 && u.later >= u.now) b.push('better from ' + DP.sy(1) + ' on' + (u.g0 <= -0.3 ? ', for ' + U.fmt(-u.g0, 1) + ' ' + cw + ' this season' + (k.k[0] < 0.6 ? ' that hardly count for ' + (t === me ? 'you' : 'them') : '') : ''));
+      else if (u.later >= 0.3 && u.later >= u.now) b.push('better from ' + DP.sy(1) + ' on' + (u.g0 <= -0.3 ? ', costs ' + (t === me ? 'you ' : 'them ') + U.fmt(-u.g0, 1) + ' ' + cw + ' this season' + (k.k[0] < 0.6 ? ', which matter little to ' + (t === me ? 'you' : 'them') : '') : ''));
       else if (u.g0 < 0.3 && u.now >= 0.2) b.push('about as good now for less salary');
       else b.push('a small gain over the seasons ahead');
       var rent = DP.pendingUFA ? pls(gives).filter(DP.pendingUFA) : [], ds = next(gets) - next(gives);

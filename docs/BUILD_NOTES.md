@@ -2383,7 +2383,7 @@ outside the two numbers it is made of.
     deals, new ELCs, re-signs, auction targets, dead cap, cap, space, roster count, F/D/G, MNR count). Season 0 is
     Fantrax as it stands (Active + Bench = the 23; IR and Minors off the cap) and must equal E.teamCap; later seasons
     count every contract and every contracted player as a roster spot.
-  - League outlook: cap space by team x season (with HQ's calls, or signed deals only), what comes off the
+  - League outlook: cap space by team x season (with the site's picks, or signed deals only), what comes off the
     books each summer (DP.contractEvent: UFA / RFA / ELC up / ELC to sign), and every event for a chosen summer.
   - Decisions, Auction plan, Signing Sim (staging, December 2026): `DP.decisionTables` (pages-cap.js), `DP.auctionPlan`
     (pages-warroom.js) and `DP.signingView` (pages-sims.js, plans in `dp_sign_<team>`), see "Fewer pages".

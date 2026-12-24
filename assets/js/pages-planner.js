@@ -149,7 +149,7 @@
   // the four figures, the same on the planner and its auction plan (and, in the room's own drawing, on My plan)
   var fm = DP.fmM = function (c) { return c < 0 ? '-' + fm(-c) : window.DPA ? DPA.fmtM(c) : U.m(c / 100); };
   // what next season's cap space counts, for wherever that number stands: the contract calls due next summer and whose they are
-  // (until one is made on this device HQ's call counts). { list: the calls, best player first, left: still to decide, kept: "2 ELCs
+  // (until one is made on this device the site's pick counts). { list: the calls, best player first, left: still to decide, kept: "2 ELCs
   // signed ($3.00M), 2 let go", signed: the space ($0.01M) under only the contracts signed today }
   DP.callsIn = function (t) {
     var E = DP.E, plan = DP.planOf(t), L = callsOf(DP.planFor(t, plan)).sort(function (a, b) { return b.p.DV - a.p.DV; }), c100 = function (r) { return typeof r.cost[1] === 'number' ? cents(r.cost[1]) : 0; };
@@ -159,13 +159,13 @@
   };
   DP.callsNote = function (t) {
     var X = DP.callsIn(t), n = X.list.length, me = DP.state.team, who = me && t !== me ? 'their' : 'your', did = n - X.left; if (!n) return '';
-    return 'The cap space counts ' + (!did ? 'HQ\'s call (★) on ' + who + ' ' + calls(n) + ' until ' + (who === 'your' ? 'you decide' : 'they are made') : !X.left ? who + ' ' + calls(n) : who + ' ' + count(did, 'contract call') + ' and HQ\'s (★) on the ' + X.left + ' still to decide') +
+    return 'The cap space counts ' + (!did ? 'the site\'s pick (★) on ' + who + ' ' + calls(n) + ' until ' + (who === 'your' ? 'you decide' : 'they are made') : !X.left ? who + ' ' + calls(n) : who + ' ' + count(did, 'contract call') + ' and the site\'s (★) on the ' + X.left + ' still to decide') +
       ': ' + X.kept + '. With only the contracts signed today it is <b>' + fm(X.signed) + '</b>.';
   };
   DP.auctionTiles = function (t, M) {
     var E = DP.E, base = DP.auctionMoney(t, {}), room = E.rosterLimit(), note = DP.callsNote(t);
     return '<div class="stats pl-money">' +
-      DP.statTile('Cap space ' + E.YEARS[1], '<span class="' + (M.space < 0 ? 'bad' : '') + '">' + fm(M.space) + '</span>', fm(M.cap - M.space) + ' of ' + fm(M.cap) + (base.space !== M.space ? ' · ' + fm(base.space) + ' on HQ\'s calls' : '')) +
+      DP.statTile('Cap space ' + E.YEARS[1], '<span class="' + (M.space < 0 ? 'bad' : '') + '">' + fm(M.space) + '</span>', fm(M.cap - M.space) + ' of ' + fm(M.cap) + (base.space !== M.space ? ' · ' + fm(base.space) + ' on the site\'s picks' : '')) +
       DP.statTile('Open spots', M.open < 0 ? '<span class="bad">' + (-M.open) + ' too many</span>' : String(M.open), M.n + ' of ' + room + ' filled · F ' + M.pos.F + ' · D ' + M.pos.D + ' · G ' + M.pos.G) +
       DP.statTile('Per open spot', M.open > 0 ? fm(M.per) : '–', M.open > 0 ? 'if you fill every one' : 'no spot to fill') +
       DP.statTile('Most on one player', fm(M.most), M.open > 0 ? 'keeps $' + E.RULES.minSalary + 'M for each other spot' : 'no spot to fill') + '</div>' +
@@ -177,7 +177,7 @@
     var E = DP.E; if (!E.seasonOver()) return '';
     var M = DP.auctionMoney(t), mine = Object.keys(DP.planOf(t)).length;
     return DP.statTile('Cap space ' + E.YEARS[1], '<span class="' + (M.space < 0 ? 'bad' : '') + '">' + fm(M.space) + '</span>',
-      { h: (M.open < 0 ? '<span class="bad">' + (-M.open) + ' players too many</span>' : M.open + ' open spot' + (M.open === 1 ? '' : 's')) + ' · ' + (mine ? 'with your calls so far' : 'on HQ\'s contract calls') }, '', U.hash('offseason', null, { team: t === DP.state.team ? undefined : t }));
+      { h: (M.open < 0 ? '<span class="bad">' + (-M.open) + ' players too many</span>' : M.open + ' open spot' + (M.open === 1 ? '' : 's')) + ' · ' + (mine ? 'with your calls so far' : 'on the site\'s contract picks') }, '', U.hash('offseason', null, { team: t === DP.state.team ? undefined : t }));
   };
 
   // ---------------------------------------------------------------- page
@@ -236,7 +236,7 @@
     var sum = count(n, 'target') + ', ' + fm(pl.cost) + ' of your ' + fm(Math.max(0, pl.money)) + ' at your target price' + (n === 1 ? '' : 's');
     if (pl.left < 0 || pl.more < 0) return ['Your plan doesn\'t fit: ' + sum + (pl.more < 0 ? ', and ' + (-pl.more) + ' more than your open spots' : '') + '.', 'Fix it on My plan', my];
     var hq = pl.on.filter(function (x) { return !x.typed; }).length;
-    if (hq) return ['Set your own prices. ' + sum.replace('your target', hq === n ? 'HQ\'s suggested' : 'the target') + (hq === n ? '' : ', ' + hq + ' of them still HQ\'s') + '.', 'My plan', my];
+    if (hq) return ['Set your own prices. ' + sum.replace('your target', hq === n ? 'the site\'s suggested' : 'the target') + (hq === n ? '' : ', ' + hq + ' of them still the site\'s') + '.', 'My plan', my];
     return ['Your plan is set: ' + sum + '. ' + (rm ? 'The auction opens ' + (esc(rm.at) || 'when the commissioner starts it') + '.' : over ? 'Sign in to the auction room when the commissioner sends your password.' : 'The auction room shows it next summer.'), rm || !over ? 'My plan' : 'Sign in', rm || !over ? my : '#/auction-setup'];
   }
   // the same step for "What needs me today" once the season is over (needs.js): { html, href, hot: the auction room waits for you }
@@ -270,14 +270,14 @@
     var gone = B.rows.filter(function (r) { return r.ch && r.ch.kind === 'rebuy' && r.status[0] !== 'UFA'; }).sort(function (a, b) { return (b.cost[0] || 0) - (a.cost[0] || 0) || b.p.DV - a.p.DV; });
     var h = '<div class="card" id="pl-calls"><h2>' + (mine ? 'Your' : 'Contract') + ' calls, summer ' + yr(1) + (L.length ? ' <span class="badge ' + (left ? 'warn' : 'good') + '">' + (left ? (L.length - left) + ' of ' + L.length + ' decided' : 'all decided') + '</span>' : '') + '</h2>';
     if (!L.length) h += '<p class="muted">No player here has a deal up or is due to graduate, so there is nothing to decide.</p>';
-    else h += '<div class="hint">Every player whose entry-level or RFA deal ends and every graduated prospect, with the ' + E.YEARS[1] + ' cap space each choice leaves. ★ is HQ\'s call (the best projected surplus), and it counts until you pick. It keeps him where that beats losing him; “less than ★” = winning him back at the auction could be cheaper, if nobody outbids you. Your picks stay on this device; the auction room suggests them when the real calls are made. “For ' + (mine ? 'you' : 'this team') + '” is with the hometown discount' + U.htdIf(1) + '.</div>' +
+    else h += '<div class="hint">Every player whose entry-level or RFA deal ends and every graduated prospect, with the ' + E.YEARS[1] + ' cap space each choice leaves. ★ is the site\'s pick (the best projected surplus), and it counts until you pick. It keeps him where that beats losing him; “cheaper to win back at auction” = winning him back at the auction could be cheaper, if nobody outbids you. Your picks stay on this device; the auction room suggests them when the real calls are made. “For ' + (mine ? 'you' : 'this team') + '” is with the hometown discount' + U.htdIf(1) + '.</div>' +
       '<div class="aur-calls">' + L.map(function (r) {
         var p = r.p, ch = r.ch, gr = p.ct === 'MNR' ? E.graduation(p) : null, a = E.auctionPrice(p, 1), now = typeof r.cost[1] === 'number' ? r.cost[1] : 0;
         var cost = function (o) { return pathOf(p, ch.kind === 'elc' ? { elc: +o[0] } : { dec: { 1: +o[0] } }).cost[1] || 0; };
         // "3 yrs, $4.0M", short enough for a phone
         var say = function (o) { return o[0] === '0' ? 'Let go' : (ch.up === 'elcUp' && o[0] === '1' ? '1 more ELC year' : count(+o[0], 'yr')) + ', ' + U.m(cost(o)); }, hq = ch.opts.filter(function (o) { return o[0] === ch.model; })[0];
         return '<div class="aur-call' + (ch.made ? '' : ' todo') + '"><div><b>' + ui.plink(p) + '</b> <span class="faint small">' + [p.fd ? 'F/D' : p.pos, p.nt || p.t, p.age ? 'age ' + Math.floor(U.ageNow(p)) : ''].filter(Boolean).map(esc).join(' · ') + '</span><br><span class="small muted">' +
-          (gr ? (gr.status === 'graduated' ? 'Graduated prospect' : 'Prospect due to graduate, ' + gr.cgp + ' of ' + gr.thr + ' games') : (UP[ch.up] || 'Deal up') + ', makes ' + U.m(p.sal26)) + (a ? ' · auction ~' + U.m(a.mid) + (E.htdTeam(p) === t ? ', ' + U.m(E.htdPrice(a.mid)) + ' for ' + (mine ? 'you' : 'this team') + U.htdQ(p) : '') + (hq && hq[0] !== '0' && cost(hq) - (E.htdTeam(p) === t ? E.htdPrice(a.mid) : a.mid) >= 0.005 ? ', <span class="warn">less than ★</span>' : '') : '') + '</span></div>' +
+          (gr ? (gr.status === 'graduated' ? 'Graduated prospect' : 'Prospect due to graduate, ' + gr.cgp + ' of ' + gr.thr + ' games') : (UP[ch.up] || 'Deal up') + ', makes ' + U.m(p.sal26)) + (a ? ' · auction ~' + U.m(a.mid) + (E.htdTeam(p) === t ? ', ' + U.m(E.htdPrice(a.mid)) + ' for ' + (mine ? 'you' : 'this team') + U.htdQ(p) : '') + (hq && hq[0] !== '0' && cost(hq) - (E.htdTeam(p) === t ? E.htdPrice(a.mid) : a.mid) >= 0.005 ? ', <span class="warn">cheaper to win back at auction</span>' : '') : '') + '</span></div>' +
           (r.pl && r.pl.r ? '<p class="small u-m0">Made in the auction room: <b>' + esc(ch.opts.filter(function (o) { return o[0] === ch.cur; }).map(say)[0] || 'done') + '</b></p>' :
             '<select class="plsel' + (ch.cur !== ch.model ? ' chg' : '') + '" data-plan="' + esc(p.id) + '" data-kind="' + ch.kind + '" data-y="1" data-model="' + esc(ch.model) + '" aria-label="Your call on ' + esc(p.n) + '"><option value=""' + (ch.made ? '' : ' selected') + '>' + (ch.made ? 'Not decided' : 'To decide') + (hq ? ' (★ ' + esc(say(hq)) + ')' : '') + '</option>' + ch.opts.map(function (o) { return '<option value="' + o[0] + '"' + (ch.made && o[0] === ch.cur ? ' selected' : '') + '>' + esc(say(o)) + ' · leaves ' + fm(M.space + cents(now) - cents(cost(o))) + (o[0] === ch.model ? ' ★' : '') + '</option>'; }).join('') + '</select>') + '</div>';
       }).join('') + '</div>';
@@ -289,7 +289,7 @@
         return '<li' + (i >= 5 ? ' class="xrow"' : '') + '>' + ui.plink(r.p) + ' <span class="faint">makes ' + U.m(r.cost[0] || 0) + '</span><span class="pl-back">' + (a ? who + (mine ? ' pay' : ' pays') + ' about <b>' + U.m(own ? E.htdPrice(a.mid) : a.mid) + '</b>' + (own ? ' <span class="faint">with the discount</span>' + U.htdQ(r.p) : '') : '<span class="faint">no price estimate yet</span>') + '</span></li>';
       }).join('') + '</ul>' + ui.xmore2(gone.length, 5, 5, 'players') + '<p class="small u-mb0"><a href="' + here(t, 'auction') + '">Win someone back →</a></p></div>';
     }
-    if (L.some(function (r) { return r.ch.made && !r.pl.r; })) h += '<p class="u-m0"><button type="button" class="btn sm ghost" id="pl-reset">Back to HQ\'s calls</button></p>';
+    if (L.some(function (r) { return r.ch.made && !r.pl.r; })) h += '<p class="u-m0"><button type="button" class="btn sm ghost" id="pl-reset">Back to the site\'s picks</button></p>';
     return h + '</div>';
   }
   function planTab(box, t) {
@@ -301,8 +301,8 @@
     else if (n1.open < 0) h += '<div class="callout warn">That\'s ' + n1.n + ' players for ' + ROSTER + ' Active and Bench spots in ' + Y[1] + '. Prospects still in the minors don\'t need one; everyone else does.</div>';
     else if (short.length) h += '<p class="small muted pl-short">Starters still to find for ' + Y[1] + ': ' + short.map(function (k) { return '<b>' + (need[k] - n1.pos[k]) + ' ' + k + '</b>'; }).join(', ') + ' (a lineup is ' + need.F + ' F, ' + need.D + ' D, ' + need.G + ' G).</p>';
     h += callsCard(t, B, M);
-    h += '<div class="u-mt card flush" data-fold="What every player costs each season, later decisions, cap space by season"><h2>Roster by season' + (changed ? ' <span class="badge warn">' + changed + ' change' + (changed > 1 ? 's' : '') + ' from HQ\'s calls</span>' : '') + '</h2>' +
-      '<div class="hint">Every player and what he costs each season, with the calls above' + (MP ? ' and the players on your auction plan at their target prices' : '') + '. Decisions of later summers can be tried in the table; ★ marks HQ\'s call. ' +
+    h += '<div class="u-mt card flush" data-fold="What every player costs each season, later decisions, cap space by season"><h2>Roster by season' + (changed ? ' <span class="badge warn">' + changed + ' change' + (changed > 1 ? 's' : '') + ' from the site\'s picks</span>' : '') + '</h2>' +
+      '<div class="hint">Every player and what he costs each season, with the calls above' + (MP ? ' and the players on your auction plan at their target prices' : '') + '. Decisions of later summers can be tried in the table; ★ marks the site\'s pick. ' +
       '<span class="pk c-con">signed</span> <span class="pk c-elc">new ELC</span> <span class="pk c-re">re-sign (planned)</span> <span class="pk c-auc">auction (planned)</span> <span class="pk c-mnr">MNR, $0</span> <span class="pk c-ufa">rights end</span></div>';
     var main = P.rows.filter(function (r) { return r.tg || r.p.ct !== 'MNR' || (known(r.p.grad) && r.p.grad <= 1); });
     var far = P.rows.filter(function (r) { return main.indexOf(r) < 0; });
@@ -339,7 +339,7 @@
       foot('Open spots', function (o) { return o.open < 0 ? '<span class="bad" title="More players than Active + Bench spots: some go to the minors (MNR) or are let go">' + (-o.open) + ' over</span>' : o.open; }) +
       foot('Forwards / defense / goalies', function (o) { return ['F', 'D', 'G'].map(function (k) { return '<span class="' + (o.y > 0 && o.pos[k] < need[k] ? 'warn' : '') + '">' + (o.pos[k] || 0) + '</span>'; }).join('<span class="faint">/</span>'); }) +
       foot('MNR prospects <span class="faint small">$0</span>', function (o) { return o.mnr; }) + '</tfoot></table></div>' +
-      '<p class="u-pad small muted">' + DP.sy(0) + ' is the roster as it stands in Fantrax (Active and Bench slots count against the cap; IR and Minors slots don\'t). Later seasons count every contract, because nobody knows yet who will be on IR or in the minors. A graduated MNR signs his ELC the summer after he graduates: $' + E.RULES.elcSalary + 'M for 1 or 2 years, your choice. Re-sign prices follow the league rules; decisions after the first one on each player follow HQ\'s call. Auction prices are projections, or your own target prices.</p></div>';
+      '<p class="u-pad small muted">' + DP.sy(0) + ' is the roster as it stands in Fantrax (Active and Bench slots count against the cap; IR and Minors slots don\'t). Later seasons count every contract, because nobody knows yet who will be on IR or in the minors. A graduated MNR signs his ELC the summer after he graduates: $' + E.RULES.elcSalary + 'M for 1 or 2 years, your choice. Re-sign prices follow the league rules; decisions after the first one on each player follow the site\'s pick. Auction prices are projections, or your own target prices.</p></div>';
     if (far.length) h += '<details class="u-mt card"><summary><b>' + far.length + ' prospects further out</b> <span class="small muted">MNR players not projected to need an ELC before ' + Y[3] + '</span></summary><ul class="small" style="columns:2;margin:8px 0 0;padding-left:18px">' +
       far.sort(function (a, b) { return (known(a.p.grad) ? a.p.grad : 9) - (known(b.p.grad) ? b.p.grad : 9) || b.p.DV - a.p.DV; }).map(function (r) { return '<li>' + ui.plink(r.p) + ' <span class="faint">' + esc(r.p.slot) + ' · ' + Math.floor(r.p.age || 0) + 'y · ' + (known(r.p.grad) && r.p.grad + 1 <= 6 ? 'ELC from ' + Y[r.p.grad + 1] + ' (projected)' : 'not projected to graduate by ' + Y[6]) + '</span></li>'; }).join('') + '</ul></details>';
     h += '<div class="u-mt card" data-fold="Signed deals, new ELCs, re-signs and dead cap against the cap"><h2>Committed money by season</h2><div class="hint">Dashed line = ' + esc(U.poss(U.teamName(t))) + ' cap each season.</div><div id="pl-chart"></div></div>';
@@ -374,7 +374,7 @@
     if (MP) MP.watch(function () { if (!document.body.contains(box)) return false; DP.render(); });
     var rs = U.qs('#pl-reset', box); if (rs) rs.addEventListener('click', function () {
       var was = U.store.get('plan_' + t, null); keep(t, function (pl) { Object.keys(pl).forEach(function (id) { delete pl[id]; }); }); DP.render();
-      U.undo('Back to HQ\'s calls', function () { if (was) U.store.set('plan_' + t, was); DP.render(); });
+      U.undo('Back to the site\'s picks', function () { if (was) U.store.set('plan_' + t, was); DP.render(); });
     });
   }
 
@@ -385,8 +385,8 @@
     var tot = function (o) { return mode === 'signed' ? o.signed + o.dead : o.total; }, cnt = function (o) { return o.y === 0 ? o.n : mode === 'signed' ? o.nSigned : o.n; };
     var ev = E.P.filter(function (p) { return p.gm; }).map(function (p) { var e = DP.contractEvent(p); return e ? { p: p, e: e } : null; }).filter(Boolean);
     var h = '<div class="card flush"><h2>Cap space by team and season</h2><div class="hint">Each team\'s cap space, with what it has committed and how many players that covers. ' +
-      '<b>With HQ\'s calls</b> adds the ELCs for MNR players projected to graduate and the re-signs HQ would make; <b>signed deals only</b> counts contracts that exist today (plus dead cap). ' + DP.sy(0) + ' is each team\'s own cap after traded cap space.</div>' +
-      '<div class="u-pad controls"><div class="seg"><button data-mode="model" class="' + (mode === 'model' ? 'on' : '') + '">With HQ\'s calls</button><button data-mode="signed" class="' + (mode === 'signed' ? 'on' : '') + '">Signed deals only</button></div></div><div id="lg-cap" class="u-pad u-padb"></div></div>';
+      '<b>With the site\'s picks</b> adds the ELCs for MNR players projected to graduate and the re-signs the site would make; <b>signed deals only</b> counts contracts that exist today (plus dead cap). ' + DP.sy(0) + ' is each team\'s own cap after traded cap space.</div>' +
+      '<div class="u-pad controls"><div class="seg"><button data-mode="model" class="' + (mode === 'model' ? 'on' : '') + '">With the site\'s picks</button><button data-mode="signed" class="' + (mode === 'signed' ? 'on' : '') + '">Signed deals only</button></div></div><div id="lg-cap" class="u-pad u-padb"></div></div>';
     h += '<div class="u-mt card flush" data-fold="Contracts ending and decisions due, by team"><h2>What comes off the books each summer</h2><div class="hint">Contracts ending and decisions due, by team. <span class="pk c-ufa">UFA</span> rights end, back to the auction (contract up, or ' + U.rule('age') + ' and older) · <span class="pk c-re">RFA</span> re-sign decision · <span class="pk c-elc">ELC up</span> entry-level deal ends · <span class="pk c-mnr">sign</span> a graduated MNR needs his ELC. The $ figure is the salary those contracts carry in their last season.</div><div id="lg-exp" class="u-pad u-padb"></div></div>';
     h += '<div class="u-mt card flush" data-fold="Every player whose deal ends or needs a decision"><h2>Every contract event, summer by summer</h2><div class="u-pad controls"><div class="seg">' + [1, 2, 3, 4].map(function (k) { return '<button data-s="' + k + '" class="' + (k === s ? 'on' : '') + '">Summer ' + yr(k) + '</button>'; }).join('') + '</div></div><div id="lg-ev" class="u-pad u-padb"></div></div>';
     box.innerHTML = h;
