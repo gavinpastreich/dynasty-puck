@@ -94,7 +94,7 @@
   DP.pages['team-colors'] = {
     title: 'Team colors',
     render: function (el, arg) {
-      var E = DP.E, q = U.parseHash().q, t = E.rosters[arg] ? arg : DP.state.team || E.teams[0], cols = today(), first = !mine(t).c;
+      var E = DP.E, q = U.parseHash().q, t = E.rosters[arg] ? arg : DP.state.team || E.teams[0], cols = today();
       var v = { c: mine(t).c || cols[t], c2: mine(t).c2 || '', a: mine(t).a || U.teamAbbr(t) }, slot = q.two ? 'c2' : 'c', groups = [['Plain colors', plain()], ['NHL clubs', clubs()]];
       var close = function (c) { return nearest(c, t, cols); };
       var warn = function (c, what) {
@@ -132,7 +132,7 @@ var who = badge(cols[n[0]], U.teamAbbr(n[0]), 'sm') + ' ' + esc(U.poss(U.teamNam
           '<div class="controls"><button type="button" class="btn" id="tc-json">' + ui.icon('copy') + 'Copy the lines for the settings file</button><a class="btn" href="' + FILE + '" target="_blank" rel="noopener">Open the settings file on GitHub</a></div><p class="small muted">In config/league.json they take the place of the block that starts with "teams": [. The site has the new colors the next morning.</p>';
         U.qs('#tc-json', el).addEventListener('click', function () { U.copy(DP.colorLines(R), 'Copied: the lines for config/league.json'); });
       };
-      var set = function (c) { v[slot] = c.toLowerCase(); if (slot === 'c2' && v.c2 === v.c) v.c2 = ''; first = false; keep(t, v); redraw(); };
+      var set = function (c) { v[slot] = c.toLowerCase(); if (slot === 'c2' && v.c2 === v.c) v.c2 = ''; keep(t, v); redraw(); };
       var redraw = function () { var a = document.activeElement, k = a && (a.id ? '#' + a.id : a.dataset && a.dataset.c ? '[data-c="' + a.dataset.c + '"]' : a.dataset && a.dataset.slot ? '[data-slot="' + a.dataset.slot + '"]' : ''), y = window.scrollY, txt = (U.qs('#tc-in', el) || {}).value, op = (U.qs('#tc-all', el) || {}).open; draw(); if (txt) { U.qs('#tc-in', el).value = txt; all(); } if (op) U.qs('#tc-all', el).open = true; var f = k && U.qs(k, el); if (f) f.focus({ preventScroll: true }); window.scrollTo(0, y); };
       var wire = function () {
         U.qs('#tc-t', el).addEventListener('change', function () { location.hash = '#/team-colors/' + encodeURIComponent(this.value); });
