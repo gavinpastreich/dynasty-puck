@@ -25,6 +25,7 @@ from build_auction_guide import facts as guide_facts
 
 OUT = os.path.join(ROOT, "docs", "AUCTION_FOR_THE_COMMISSIONER.pdf")
 LINK = "https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-setup?practice=1"
+ROOMS = LINK.split("#")[0] + "#/try-rooms"   # "Rooms to try": page 4
 
 
 def facts(s):
@@ -44,7 +45,8 @@ def facts(s):
     rules = cfg["initialAuctionRfa"]
     prices = lambda k: "".join(f"<td>{money(round((m * s['rfa21']['salary'] + a) * 100))}</td>" for a, m in zip(rules[k]["base"], rules[k]["mult"]))
     tz = "Eastern" if sl["tz"] == "America/New_York" else sl["tz"]
-    d.update(link=LINK, linktext="".join(f'<span class="nb">{x}</span><wbr>' for x in re.findall(r"[^/#?]*[/#]|[?]?[^/#?]+", LINK.replace("https://", ""))), band1=money(b[0][0]), bandtop=money(b[-1][0]), topyears=f"{b[-1][2]} years",
+    spell = lambda u: "".join(f'<span class="nb">{x}</span><wbr>' for x in re.findall(r"[^/#?]*[/#]|[?]?[^/#?]+", u.replace("https://", "")))
+    d.update(link=LINK, linktext=spell(LINK), roomslink=ROOMS, roomstext=spell(ROOMS), Rooms={11: "Eleven", 12: "Twelve", 13: "Thirteen", 14: "Fourteen", 15: "Fifteen"}[s["rooms"]], band1=money(b[0][0]), bandtop=money(b[-1][0]), topyears=f"{b[-1][2]} years",
              popen=hours(s["practice"][0]), pext=f"{s['practice'][1]} seconds",
              auction1=held[0], auction2=held[1], rfamore=str(len(s["rfa21"]["names"]) - 3),
              rfaname=s["rfa21"]["n"], rfasalary=money(s["rfa21"]["salary"] * 100), rfayears="".join(f"<td>{i} year{'s' if i > 1 else ''}</td>" for i in range(1, 7)),

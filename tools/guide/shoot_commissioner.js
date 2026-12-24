@@ -124,6 +124,14 @@ async function walk(browser, wide) {
     await until(() => /auction-calls/.test(location.hash) && DP.AU.v && DP.AU.v.status === 'setup'); need(/Let go/.test(await pg.locator('main').innerText()), 'a player to keep or let go'); await shot('.aur-call', 'calls', 420); await clearSticky();
     await tap('Let go', pg.locator('.aur-call').first()); await tap(/^Open the practice auction$/); await wait(600); if (await pg.locator('dialog[open]').count()) await box().locator('button.primary, button.danger').first().click(); await until(() => DP.AU.v.status === 'live'); step('contract calls, then open');
     await page('Commissioner'); await tap('Throw away this practice auction'); await wait(500); if (await pg.locator('dialog[open]').count()) await box().locator('button').first().click(); await wait(800); need(!(await st(() => DP.U.store.get('aur_practice', null))), 'thrown away'); step('thrown away');
+    // ---- 12  the other looks (page 4), as somebody who has no team picked
+    await pg.goto(URL0 + '#/try-rooms'); await pg.waitForSelector('.rm-card'); const kinds = await pg.locator('.rm-card').count(), rooms = await st(() => DP.rooms.list.filter((r) => /^(list|chat|stage)$/.test(r.k)).length); need(rooms === 3, 'a plain list, a group chat and one player at a time are among them');
+    for (const [i, press] of [[1, 'Start'], [2, 'Just tell us what you think']]) {
+      await pg.locator('.rm-card').nth(i).click(); await pg.waitForSelector('#rm-task button'); await wait(500); await tap(press, pg.locator('#rm-task'));
+      for (let k = 0; k < 5 && press === 'Start'; k++) { await tap("I can't find it", pg.locator('#rm-task')); await tap(k < 4 ? 'Next' : 'Three short questions', pg.locator('#rm-task')); }
+      need(await pg.locator('#rm-form legend, #rm-form > label').count() === 3, 'three questions'); await pg.locator('#rm-form label', { hasText: '4' }).first().click(); await pg.locator('#rm-form label', { hasText: /^\s*Maybe/ }).click(); await tap('Save', pg.locator('#rm-form')); await tap('All rooms and my answers'); await pg.waitForSelector('#rm-copy');
+    }
+    await tap('Copy my answers'); need((await pg.locator('.rm-txt').innerText()).split('\n').length >= 3, 'both rooms are in the answers'); if (!wide) { const F = path.join(OUT, 'facts.json'); fs.writeFileSync(F, JSON.stringify(Object.assign(JSON.parse(fs.readFileSync(F, 'utf8')), { rooms: kinds }))); } step(kinds + ' other looks, two tried, the answers copied');
     need(!errs.length, 'errors on the page: ' + errs.join(' | '));
   } catch (e) { await pg.screenshot({ path: path.join(OUT, 'stopped.png') }).catch(() => {}); e.message = (wide ? 'laptop: ' : 'phone: ') + e.message + '  (stopped.png shows where)'; throw e; }
   await ctx.close();
