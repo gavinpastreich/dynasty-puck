@@ -5157,7 +5157,7 @@ elements for the same page). It waits past that now and gets 1,583 every time; t
 
 **The Team Hub's Season and Strategy views no longer jump while they fill in.** Since "What needs me today" is one line on them their cards stand higher, and what came late moved what was on the screen: the report card and the
 trophy case pushed the season's graph down (0.04 to 0.13 on a phone, all 14 teams), the finished Trade strategy pushed the category profile off the screen (0.29; 0.13 to 0.18 on a computer). The report card and the trophies stand
-under the graph now, and Trade strategy keeps 90% of the screen's height for itself until it is there (it is longer than that for every team). After: 0.004 at most on a phone, 0.05 on a computer. `speed_check.js` had found it.
+under the graph now, and Trade strategy keeps 70% of the screen's height for itself until it is there (`.wait-tall`; it is longer than that for every team). After, measured with 90%: 0.004 at most on a phone, 0.05 on a computer. `speed_check.js` had found it.
 
 Tried and left: dividing by a "cold" piece of work, fresh code read and run once like a first load, in the hope that machines differ less in it. Its readings spread as much as the present unit's or more (30 loads each).
 Nothing to gain: the first date written in Eastern time costs 15 ms (the browser loads its time zones), and whoever is first pays it. What is left is `E.init`, which every page needs.
