@@ -2815,7 +2815,7 @@ In `assets/js/pages-tour.js`; what a regular stumbled over is in `docs/wip/habit
   (`fiveThings`), and the starred pages and phone tabs that have another name now. While it is due, Home leaves out "New on the
   site" and "Start here"; reading it also marks the updates so far as seen (`newsTop`), so nobody gets a second box.
 - **Later**: the same five lines and "Where did it go?" are a card on Start Here (`#/tour?at=tour-went`, the list alone
-  `?at=went-list`). The menu links the list for 60 days, the search always ("Where did it go?").
+  `?at=went-list`). The menu links the list for everybody and for good (the owner, December 24: it "needs to be kept"), and so does the search. Don't take it out.
 - **Old addresses**: `DP.sayMoved()` says "Season Sim is part of Playoff Picture now." once per old page (`went`).
 - **Search**: an old name typed in full (`WENT` in pages-tour.js) comes first; for a page put away the row says "instead of
   Market Check".
@@ -5491,3 +5491,22 @@ referee the same). The two books had picked a different one of the two to settle
 Tests: `check_auction_core.js` ("fewer nominations, same second"), a rule after every reopening in `check_auction_random.js`, the auction itself in `check_auction_referee.js`.
 
 **A sale reopened "anyway"** (auction 1500143): the room takes `force` when he would cost his team more than it has now, the referee refused. No page sends it, only a move made by hand can; the referee allows it now.
+
+## The menu your way (2026-12-24, staging)
+
+The owner: "customizable sidebars for people … if they want to remove something they can as well. Anything that they may remove can just end up in a sidebar that mentions that it's there."
+
+- `assets/js/menu.js`. "Change this menu" (bottom of the menu, Settings, the search) turns the menu itself into its own editor, on a phone too: an eye beside every page and section, arrows for the order of the sections and of the favorites, "Add a page…" (that is a favorite, `stars.js`), Done, Back to normal with Undo. A page change ends it.
+- Kept as `dp_menu` `{ hide: [keys], order: [sections] }`, only what differs from normal. A key is a page's first address (`DP.menuKey`: a page of several buttons is one line), `h:players` a section, `x:guide` and `x:went` the two lines that are no pages. `DP.menuClean` lets nothing else through; Settings can't be hidden, the way back is there.
+- What is hidden stands under "Hidden N" at the bottom of the menu, still a link, with a + that puts it back. Hiding changes the menu only: every page opens from links, the search and its address as before, and the row of buttons on a page keeps all of them.
+- A new page or section shows up for everybody: only what somebody hid is kept, not what they see.
+- It goes along in the setup code (`DP.SETUP`, group "you"). Test: `node tools/test/menu_check.js` (computer and phone).
+
+## Color schemes, color blindness, colors of one's own (2026-12-24, staging)
+
+- **Twelve schemes** (`DP.SCHEMES`; the first is the site as it is). `tools/schemes.js` holds one line for each (hue, how much of it, accent) and writes the block between `schemes: start` and `schemes: end` in `assets/app.css`; never edit that block by hand. Good, bad, warning, contracts, categories and charts are the same in all twelve.
+- **Four that are easier to tell apart** (`DP.CLEAR`): Red-green (deutan and protan), Blue-yellow (tritan), Light and dark (no color at all), High contrast (7 to 1). Here the colors with a meaning are others too. They were looked for by calculation: the distance between two colors (100 x OKLab) as those eyes see them, after Machado, Oliveira and Fernandes 2009. Site colors, good against bad: 3 for deutan eyes in the dark theme, 6 in the light one. In Red-green 28 and 29, Blue-yellow 34 and 29, Light and dark 19 and 19. `U.hue('Green, red')` writes the words in the colors that are on ("Blue, orange"): use it whenever a text names a color.
+- **Colors of one's own**: `look.accent` (`team` or a color), `look.page`, `look.menu` (`s` = the scheme's color, or one's own). `DP.paint(look)` works out every variable for both themes, moved until each word has 4.5 to 1; kept as `dp_paint` so that `dpLook` (index.html) can set them before the first paint. The menu's are `--m-*`, read by `.top`, `nav.side` and `.tabbar` under `:root[data-menu]`. While the browser's color picker is open the page tries the color on (`DP.applyLook(look)`), nothing is kept until it closes. Choosing a scheme takes own colors off, with Undo.
+- The arithmetic is in `assets/js/paint.js` (no page in it), for the site and for `tools/schemes.js`.
+- Paper is white in every scheme; the four keep their meaning colors on it.
+- Tests: `check_schemes.js` (contrast, distances, one source), `settings_check.js`, and `DP_SCHEME=ice node tools/test/<any browser check>.js` runs that check in a scheme (`a11y_check.js --phone` was run in all 16).

@@ -202,7 +202,7 @@
     return true;
   };
   // a hub's tabs with only the pages in season, and the page that is open
-  function hubFront(h) { var t = hubTabs(h)[0]; return t ? t.J ? front(t.J) : t[1][0] : h[3][0][1][0]; }   // the page a section's own line in the menu opens: its first one there now
+  function hubFront(h) { var hid = DP.menuNow().hide, T = hubTabs(h), t = T.filter(function (x) { return !hid[DP.menuKey(x[1][0])]; })[0] || T[0]; return t ? t.J ? front(t.J) : t[1][0] : h[3][0][1][0]; }   // the page a section's own line in the menu opens: its first one there now
   function hubTabs(h, cur) {
     return h[3].map(function (t) { var x = [t[0], t[1].filter(function (r) { return r === cur || DP.inSeason(r); })]; x.J = t.J; return x; }).filter(function (t) { return t[1].length; });
   }
@@ -253,7 +253,10 @@
   // and open with their arrow (remembered on this device).
   var opened = U.store.get('navOpen', {}) || {};
   DP.menuAgain = function () { opened = U.store.get('navOpen', {}) || {}; };   // the saved choice changed somewhere else (Settings)
+  // What is in it, and in which order, is each person's (menu.js): what they hid stands under "Hidden", at the end
   function navHtml(cur) {
+    if (DP.menuEditing(cur)) return DP.menuEditHtml();
+    var M = DP.menuNow(), hid = M.hide;
     var fv = DP.favs(), ST = DP.stars(), item = function (it, star, J) {
       var on = fv.indexOf(it[0]) >= 0, at = J ? J.r.indexOf(cur) >= 0 : cur === it[0];
       return '<div class="navi"><a href="#/' + (J ? esc(front(J)) : it[0]) + '"' + (star === true ? ' data-star="' + it[0] + '"' : '') + ' class="' + (at ? 'on' : '') + '"' + (at ? ' aria-current="page"' : '') + '><span class="i" aria-hidden="true">' + (ui.icon(it[0]) || it[1]) + '</span>' + esc(it[2]) + '</a><button type="button" class="fav' + (on ? ' on' : '') + '" data-fav="' + esc(it[0]) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remove ' + esc(it[2]) + ' from favorites' : 'Add ' + esc(it[2]) + ' to favorites') + '" title="' + (on ? 'Remove from favorites' : 'Pin to favorites (this device)') + '">' + (on ? '★' : '☆') + '</button></div>';
@@ -262,17 +265,30 @@
       var pi = pageInfo(x.r), h = esc(x.h);
       return '<div class="navi"><a href="#/' + h + '" data-star="' + h + '" title="' + esc(pi[2]) + '"><span class="i" aria-hidden="true">' + (ui.icon(x.r) || pi[1]) + '</span><span class="nt">' + esc(x.n) + '<span class="sr-only"> (' + esc(pi[2]) + ')</span></span></a><button type="button" class="fav on" data-fav="' + h + '" aria-pressed="true" aria-label="Remove ' + esc(x.n) + ' from favorites" title="Remove from favorites">★</button></div>';
     };
+    var more = function (k) { var x = DP.MENU_MORE[k]; return hid[k] ? '' : '<a href="' + x[2] + '"' + (/^#/.test(x[2]) ? '' : ' target="_blank" rel="noopener"') + '><span class="i" aria-hidden="true">' + ui.icon(x[0]) + '</span>' + esc(x[1]) + '</a>'; };
+    var hidden = function () {   // what is hidden: a section as one line, a page of a section that is there, a line from below. Open while you are on one of them
+      var L = [], line = function (k, ic, n, href, on) { L.push([on, '<div class="navi"><a href="' + esc(href) + '" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page"' : '') + (/^#/.test(href) ? '' : ' target="_blank" rel="noopener"') + '><span class="i" aria-hidden="true">' + ic + '</span>' + esc(n) + '</a><button type="button" class="fav put" data-mn="back" data-k="' + esc(k) + '" aria-label="Put ' + esc(n) + ' back in the menu" title="Put it back">+</button></div>']); };
+      M.hubs.forEach(function (h) {
+        if (hid['h:' + h[0]]) { line('h:' + h[0], ui.icon(h[0]) || h[1], h[2], '#/' + hubFront(h), here === h); return; }
+        var had = {}; NAV[HUBS.indexOf(h)][1].forEach(function (pg) { var k = DP.menuKey(pg[0]); if (!hid[k] || had[k] || pg[0] !== cur && !DP.inSeason(pg[0])) return; had[k] = 1; line(k, ui.icon(k) || PG[k][1], DP.pageName(k), '#/' + DP.pageFront(k), DP.menuKey(cur) === k); });
+      });
+      Object.keys(DP.MENU_MORE).forEach(function (k) { var x = DP.MENU_MORE[k]; if (hid[k]) line(k, ui.icon(x[0]), x[1], x[2], false); });
+      var open = !!opened.hidden || L.some(function (x) { return x[0]; });
+      return L.length ? '<button type="button" class="grp mn-hid" data-hub="hidden" aria-expanded="' + open + '"><span>Hidden <b>' + L.length + '</b></span><span aria-hidden="true">' + (open ? '▾' : '▸') + '</span></button>' + (open ? '<div class="hubp">' + L.map(function (x) { return x[1]; }).join('') + '</div>' : '') : '';
+    };
     return (ST.length ? '<div class="grp">★ Favorites</div>' + ST.map(function (x) { return x.view ? view(x) : item([x.r, pageInfo(x.r)[1], x.n], true); }).join('') : '') +
-      '<div class="grp">' + (ST.length ? 'Everything' : 'Menu') + '</div>' + HUBS.map(function (h, i) {
+      '<div class="grp">' + (ST.length ? 'Everything' : 'Menu') + '</div>' + M.hubs.map(function (h) {
+        var i = HUBS.indexOf(h), P = NAV[i][1].filter(function (pg) { return (pg[0] === cur || DP.inSeason(pg[0])) && !hid[DP.menuKey(pg[0])]; });
+        if (hid['h:' + h[0]] || !P.length) return '';
         var at = here === h, open = at || !!opened[h[0]];
         return '<div class="hub' + (at ? ' here' : '') + (h[4] ? ' fxhub' : '') + '"><a href="#/' + esc(hubFront(h)) + '" class="hubl"><span class="i" aria-hidden="true">' + (ui.icon(h[0]) || h[1]) + '</span>' + (h[4] ? '<span class="fxlab">' + esc(h[2]) + ' <span class="fxnew">' + esc(h[4]) + '</span></span>' : esc(h[2])) + '</a>' +
           (at ? '' : '<button type="button" class="hubx" data-hub="' + h[0] + '" aria-expanded="' + open + '" aria-label="' + (open ? 'Hide' : 'Show') + ' the ' + esc(h[2]) + ' pages">' + (open ? '▾' : '▸') + '</button>') + '</div>' +
-          (open ? '<div class="hubp">' + NAV[i][1].filter(function (pg) { return (pg[0] === cur || DP.inSeason(pg[0])) && !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(function (pg, k, L) {
+          (open ? '<div class="hubp">' + P.filter(function (pg) { return !(h[0] === 'fxapp' && CM_ONLY[pg[0]] && cmHidden()); }).map(function (pg, k, L) {
             var J = joined(pg[0]); return J && J === SET ? '' : !J ? item(pg) : L.filter(function (x) { return joined(x[0]) === J; })[0] === pg ? item(PG[J.r[0]], false, J) : '';   // (once, however many pages it has)
           }).join('') + '</div>' : '');
-      }).join('') + '<a href="assets/Dynasty-Puck-HQ-Guide.pdf" target="_blank" rel="noopener"><span class="i" aria-hidden="true">' + ui.icon('download') + '</span>League guide (PDF)</a>' + item(PG.settings, false, SET) +   // Settings & Alerts: always in sight, so not a second time under "Rules & help"
+      }).join('') + more('x:guide') + item(PG.settings, false, SET) +   // Settings & Alerts: always in sight, so not a second time under "Rules & help"
       // somebody who knows the old menu looks for an old name here first
-      (DP.knewOld && DP.knewOld(30) ? '<a href="#/tour?at=went-list"><span class="i" aria-hidden="true">' + ui.icon('tour') + '</span>Where did it go?</a>' : '') + '<div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
+      more('x:went') + '<button type="button" class="mn-go" data-act="menu-edit"><span class="i" aria-hidden="true">' + ui.icon('sliders') + '</span>Change this menu</button>' + hidden() + '<div class="grp">Season</div><div class="small muted" style="padding:0 10px">' + esc(DP.meta.season) + ' · data updated ' + esc(U.builtText()) + '</div>';
   }
 
   // phones: the five places people go most, one thumb away (the full menu is the last button)
@@ -304,8 +320,9 @@
     n.classList.toggle('open', on);
     U.qsa('#menubtn, [data-act="menu"]').forEach(function (b) { b.setAttribute('aria-expanded', on); });
     if (on) { menuBy = by; n.tabIndex = -1; n.focus({ preventScroll: true }); }
-    else { if (inIt && menuBy && menuBy.isConnected) menuBy.focus({ preventScroll: true }); menuBy = null; }
+    else { if (DP.menuEditing()) DP.menuEdit(false); if (inIt && menuBy && menuBy.isConnected) menuBy.focus({ preventScroll: true }); menuBy = null; }
   }
+  DP.menuOpen = menu;
   function teamBtn() {
     var t = DP.state.team, b = U.qs('#teambtn');
     b.innerHTML = t ? U.teamBadge(t, 'sm') + '<span class="tn">' + esc(U.teamName(t)) + '</span>' : ui.icon('jersey') + '<span class="tn">Pick your team</span>';
@@ -768,7 +785,7 @@
     var navCur = route === 'player' ? 'players' : route;
     U.qs('#nav').innerHTML = navHtml(navCur); DP._navCur = navCur; var btn = nav.btn;
     famTabs(route);
-    menu(false);
+    if (!DP.menuEditing(navCur)) menu(false);   // (a phone's menu stays open while it is being changed)
     // the fantasy app's pages get phone-sized tap targets and their own menu (app.css body.fxapp)
     document.body.classList.toggle('fxapp', /^app(-|$)/.test(route));
     document.body.classList.toggle('aurapp', /^auction-/.test(route));
@@ -1031,6 +1048,7 @@
       U.say(document.documentElement.dataset.theme === 'light' ? 'Light colors' : 'Dark colors');
     });
     U.qs('#menubtn').addEventListener('click', function () { menu(null, this); });
+    DP.menuWire(U.qs('#nav'));
     U.qs('#nav').addEventListener('click', function (e) {
       var fb = e.target.closest('[data-fav]');
       if (fb) {
@@ -1096,7 +1114,7 @@
       if (tm) { var open = tm.previousElementSibling.classList.toggle('open'); tm.textContent = open ? 'less' : 'more'; tm.setAttribute('aria-expanded', String(open)); return; }
       // a tap outside the open menu closes it (phones)
       var nv = U.qs('#nav');
-      if (nv.classList.contains('open') && !e.target.closest('#nav') && !e.target.closest('#menubtn')) menu(false);
+      if (nv.classList.contains('open') && !e.target.closest('#nav, #menubtn, .toast, #undo')) menu(false);   // (Undo has left the message by now)
     });
     navInit();
     window.addEventListener('hashchange', onHash);

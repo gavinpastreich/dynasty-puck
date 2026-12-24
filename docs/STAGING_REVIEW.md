@@ -45,6 +45,9 @@ first four lines were put away whole and come back quickly; one that became part
 - **Your picks** (Draft): where each should fall, what it is worth, who is likely still there.
 - **The league's year** (Start Here, and the next date on the Dashboard): what is due, when, and the page for it.
 - **New to this team?** (Team Hub): a team on one card, for a manager who takes one over.
+- **Your own colors** (Settings, Look): twelve schemes, four that are easier to tell apart for color-blind people, or your own background, menu and accent. Everybody picks for
+  themselves; the site stays as it is for whoever changes nothing.
+- **Your own menu** ("Change this menu" at its bottom): hide pages, change the order, add favorites. What is hidden waits under "Hidden".
 
 ## Two more that could go
 

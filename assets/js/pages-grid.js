@@ -93,7 +93,7 @@
     title: 'Schedule',
     render: function (el, hsh) {
       var me = DP.state.team, sort = hsh.q.sort || 'rec';
-      var h = '<div class="page-head"><h1>' + DP.pageHead('fixtures') + '</h1><p class="sub">Every team\'s whole regular season on one screen: results for the weeks played (' + U.hue('green') + ' won, red lost, grey tied, with the category score), the week being played with its live score (●) and the projected chance to win each week still ahead (darker = better odds). Projections use today\'s rosters with optimal lineups.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('fixtures') + '</h1><p class="sub">Every team\'s whole regular season on one screen: results for the weeks played (' + U.hue('green') + ' won, ' + U.hue('red') + ' lost, grey tied, with the category score), the week being played with its live score (●) and the projected chance to win each week still ahead (darker = better odds). Projections use today\'s rosters with optimal lineups.</p></div>';
       h += '<div class="controls">' + DP.ui.choice('fx-sort', 'Order', [['rec', 'By record'], ['sos', 'Easiest schedule left'], ['name', 'By name']], sort) + '</div>';
       el.innerHTML = h + DP.earlyHtml(0, me) + '<div class="lz"><p class="muted small">Projecting the weeks ahead…</p></div><details class="u-mt card fold" id="fx-starts"><summary><h2>Starter games in the weeks ahead</h2></summary><div></div></details>';
       var fold = U.qs('#fx-starts', el), startsIn = function () { if (fold.open && !fold.dataset.in) { fold.dataset.in = 1; fold.lastElementChild.innerHTML = DP.starterGames(me); } };

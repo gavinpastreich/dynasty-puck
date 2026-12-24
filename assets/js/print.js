@@ -6,7 +6,7 @@
   var DP = window.DP, U = DP.U, esc = U.esc, root = document.documentElement, was = null, opened = [], folds = [];
   DP.printPage = function () { setTimeout(function () { window.print(); }, 60); };   // after the search list has closed
   function before() {
-    if (was !== null) return; was = root.dataset.theme || 'dark'; root.dataset.theme = 'light'; delete root.dataset.scheme;   // (dpLook puts it back)
+    if (was !== null) return; was = root.dataset.theme || 'dark'; if (window.dpLook) window.dpLook('paper'); root.dataset.theme = 'light';
     var m = U.qs('#main'), h = m && m.querySelector('h1'), d = document.createElement('div'); if (!m) return;
     d.className = 'prt-h'; d.innerHTML = '<b>Dynasty Puck HQ</b><span>' + esc([h ? h.textContent.trim() : '', DP.state.team ? U.teamName(DP.state.team) : ''].filter(Boolean).join(' · ')) + '</span><span>Printed ' + esc(U.date(new Date(U.today() + 'T12:00:00Z'))) + (DP.meta && DP.meta.built ? ' · data of ' + esc(U.builtText()) : '') + '</span>';
     m.insertBefore(d, m.firstChild);

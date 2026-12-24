@@ -68,7 +68,7 @@ const G = {
     ['check_facts.py', ['--pages']],
     'tables_check',
     'tableset_check',
-    'stars_check',
+    'menu_check', 'stars_check',
     'dash_check',
     'hub_check',
     'makeroom_check',

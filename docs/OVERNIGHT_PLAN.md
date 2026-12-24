@@ -556,6 +556,11 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 32.3 | The switch, when the owner says so | "potentially push it" | Waits for the yes |
 | 32.4 | Ways to run the auction without a rented server, with what each costs and can't do | "is there a way it can just be hosted on the github without some external server thing need a list of options" | Done: [two pages to share](AUCTION_HOSTING_OPTIONS.pdf). The owner: no building for now, act as if it runs on their own PC; somebody else may take it over later |
 | 32.5 | What changes between staging and live, and what is needed from the owner | "give me an update on whats changing between the staging and live and what input is needed from me to continue on" | Answered in the chat |
+| 32.6 | Twelve color schemes, four for color blindness and high contrast, and colors of one's own for the background, the menu and the accent | "Need like 12 different potential options", "address different types of color blindness", "allow for customization of multiple parts" | Done, staging |
+| 32.7 | A menu each person can change; "Where did it go?" stays for good | "customizable sidebars for people … needs to be kept" | Done, staging |
+| 32.8 | The trade pages clean and nice, the player cards gone over with the owner | "go over the player cards with you, and ensure that the different trade things are clean and nice" | Trade pages: under way. Cards: pictures and questions are in the decisions folder |
+| 32.9 | A short list of advanced stats worth adding, tested, before anything is built | "am curious on advanced statistics" | Done: [the list](wip/advanced-stats.md). One clear win: all shot attempts, for shots on goal |
+| 32.10 | Everything waiting for the owner in one folder on GitHub | "put the potential decisions of things you need in a folder on the github" | Done, on `main`: `docs/2026-12-24-decisions-for-you` |
 
 ## Ready for New Year's?
 

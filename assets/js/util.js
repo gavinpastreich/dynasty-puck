@@ -149,8 +149,9 @@
     }
     return DP.notes ? DP.notes.last(L, team) : L;
   };
-  // the word for the "good" color, as Settings has it: green, or blue
-  U.hue = function (w) { return document.documentElement.dataset.gb === 'b' ? w.replace('green', 'blue').replace('Green', 'Blue') : w; };
+  // "green", "red" and "yellow" in a text, in the colors somebody has chosen for them (Settings: "Good and bad", and the schemes for color-blind people)
+  var HUE = { b: { green: 'blue' }, rg: { green: 'blue', red: 'orange', yellow: 'pale yellow' }, by: { green: 'teal' }, any: { green: 'blue', red: 'orange' } };
+  U.hue = function (w) { var d = document.documentElement.dataset, m = HUE[d.gb === 'b' ? 'b' : d.scheme]; return m ? w.replace(/green|red|yellow/gi, function (x) { var y = m[x.toLowerCase()]; return !y ? x : x[0] < 'a' ? y[0].toUpperCase() + y.slice(1) : y; }) : w; };
   U.pct = function (x, d) { return x === null || x === undefined || isNaN(x) ? '–' : (x * 100).toFixed(d === undefined ? 0 : d) + '%'; };
   // signed number; one that rounds to zero shows plain 0.0 (not -0.0 or +0.0)
   U.sgn = function (x, d) { if (x === null || x === undefined || isNaN(x)) return '–'; var s = U.fmt(x, d === undefined ? 1 : d); if (/^-?0(\.0+)?$/.test(s)) return s.replace(/^-/, ''); return x > 0 ? '+' + s : s; };

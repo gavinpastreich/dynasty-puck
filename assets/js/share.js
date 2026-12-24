@@ -63,13 +63,13 @@
       ctx.fillStyle = '#484f58'; ctx.fillRect(x0 - 1, y + 22, 2, r.list.length * 46 - 4);
     },
     path: function (ctx, r, y) {
-      var n = r.list.length, L = PAD + 66, R = W - PAD - 14, T = y + 84, B = y + 300, px = function (i) { return L + i / Math.max(1, n - 1) * (R - L); }, py = function (p) { return T + (p - 1) / (r.of - 1) * (B - T); }, col = { W: document.documentElement.dataset.gb === 'b' ? '#35bdf2' : '#3fb950', L: '#ff6b63', T: '#868f9b' };
+      var n = r.list.length, L = PAD + 66, R = W - PAD - 14, T = y + 84, B = y + 300, px = function (i) { return L + i / Math.max(1, n - 1) * (R - L); }, py = function (p) { return T + (p - 1) / (r.of - 1) * (B - T); }, hue = U.hue('green red').split(' '), col = { W: { green: '#3fb950', blue: '#35bdf2', teal: '#2fe6cf' }[hue[0]], L: hue[1] === 'orange' ? '#f07b28' : '#ff6b63', T: '#868f9b' };
       font(ctx, 700, 23, '#8b949e'); ctx.fillText(r.title, PAD, y + 44);
       [1, r.line, r.of].forEach(function (p) { ctx.strokeStyle = '#30363d'; ctx.lineWidth = 2; ctx.setLineDash(p === r.line ? [12, 10] : []); ctx.beginPath(); ctx.moveTo(L, py(p)); ctx.lineTo(R, py(p)); ctx.stroke(); font(ctx, 400, 22, '#8b949e'); ctx.textAlign = 'right'; ctx.fillText(U.ord(p), L - 14, py(p) + 8); ctx.textAlign = 'left'; });
       ctx.setLineDash([]); ctx.strokeStyle = '#b1bac4'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.beginPath(); r.list.forEach(function (x, i) { ctx[i ? 'lineTo' : 'moveTo'](px(i), py(x.p)); }); ctx.stroke();
       r.list.forEach(function (x, i) { ctx.fillStyle = col[x.r]; ctx.beginPath(); ctx.arc(px(i), py(x.p), n > 18 ? 9 : 12, 0, 7); ctx.fill(); });
       font(ctx, 400, 21, '#8b949e'); ctx.fillText('Week ' + r.list[0].n, L, y + 342); ctx.textAlign = 'right'; ctx.fillText('Week ' + r.list[n - 1].n, R, y + 342);
-      ctx.textAlign = 'center'; ctx.fillText(U.hue('green') + ' won, red lost; dashed: the last playoff place', (L + R) / 2, y + 342); ctx.textAlign = 'left';
+      ctx.textAlign = 'center'; ctx.fillText(U.hue('green') + ' won, ' + U.hue('red') + ' lost; dashed: the last playoff place', (L + R) / 2, y + 342); ctx.textAlign = 'left';
     }
   };
   DP.drawCard = function (spec) {

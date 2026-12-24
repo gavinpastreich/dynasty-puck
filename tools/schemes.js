@@ -7,7 +7,8 @@
 
    A scheme is a hue for the surfaces, how strongly they are tinted, and an accent for each theme. The lightness of every surface and
    text stays that of the two themes, so what is readable there stays so; what falls short all the same is moved until it isn't.
-   Good, bad, warning, the contract colors, the categories and the charts are the same in every scheme: they mean something. */
+   Good, bad, warning, the contract colors, the categories and the charts are the same in every one of them: they mean something. The four of
+   CLEAR are the exception, for color-blind people and for high contrast. The arithmetic is in assets/js/paint.js. */
 'use strict';
 const fs = require('fs'), path = require('path'), CSS = path.join(__dirname, '..', 'assets', 'app.css');
 // key, name, [hue, tint] dark and light, accent dark and light, and what differs from the rule
@@ -24,39 +25,43 @@ const SCHEMES = [
   ['rose', 'Rose', [350, 1.5], [350, 2.8], '#ff9ccb', '#ad2470'],
   ['royal', 'Royal', [300, 2.6], [300, 2.6], '#cdaeff', '#6f35c4']
 ];
-const SURF = ['bg', 'card', 'card2', 'line', 'line2'], TEXT = ['ink', 'ink2', 'muted', 'faint'], MEAN = ['good', 'bad', 'warn', 'link', 'accent2', 'ct-bid', 'ct-mnr', 'ct-elc', 'ct-rfa'];
-// ---- colors: sRGB <-> OKLab (Björn Ottosson's numbers, public domain)
-const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), hex = (c) => '#' + c.map((v) => ('0' + Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16)).slice(-2)).join('');
-const lin = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)), gam = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
-const lab = (h) => { const [r, g, b] = rgb(h).map(lin), c = Math.cbrt, l = c(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = c(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = c(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]; };
-const unlab = ([L, a, b]) => { const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3), m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3), s = Math.pow(L - 0.0894841775 * a - 1.291485548 * b, 3);
-  return hex([4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map((v) => gam(Math.max(0, v)))); };
-const lum = (h) => { const [r, g, b] = rgb(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }, contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-const far = (a, b) => { const x = lab(a), y = lab(b); return 100 * Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };   // (difference as in the chart rules: 100 x OKLab)
+// Four that are easier to tell apart: the colors that mean something change with them (good, bad, warning, links, contracts, charts). Looked for by
+// calculation, against the way each kind of color blindness sees them (paint.js, EYES): green and red are 3 apart for the commonest kind,
+// where 8 is little; here good and bad are 16 and more. `eyes`: who it is for, `need`: the words' contrast
+const CLEAR = [
+  ['rg', 'Red-green', { eyes: ['protan', 'deutan'],
+    d: { good: '#5a9fff', bad: '#f07b28', warn: '#fce67c', link: '#c2caff', accent2: '#b9a5ff', 'ct-bid': '#a9dcff', 'ct-elc': '#ffdb5a', 'ct-mnr': '#8f93f5', 'ct-rfa': '#e2801f', s1: '#3f80e6', s2: '#c06a12', s3: '#8df0ea', s4: '#f3d02a', s5: '#95698f', s6: '#8fb84a', s7: '#c299ff', s8: '#eaaca5' },
+    l: { good: '#1261db', bad: '#9a5012', warn: '#443c00', link: '#22206e', accent2: '#5a48b0', 'ct-bid': '#2f66c2', 'ct-elc': '#3a2c00', 'ct-mnr': '#2b1f80', 'ct-rfa': '#a15200', s1: '#3a86f3', s2: '#592300', s3: '#66938f', s4: '#756416', s5: '#521c4e', s6: '#778e00', s7: '#350d8b', s8: '#694545' } }],
+  ['by', 'Blue-yellow', { eyes: ['tritan'],
+    d: { good: '#2fe6cf', bad: '#ff6a52', warn: '#e0bd30', link: '#8ea6ff', accent2: '#c39bff', 'ct-bid': '#5fe9f2', 'ct-elc': '#7db13a', 'ct-mnr': '#ffb7ff', 'ct-rfa': '#fa695c', s1: '#3f76d2', s2: '#d5502c', s3: '#3deee2', s4: '#ffcd1a', s5: '#9a6b8b', s6: '#34c97a', s7: '#ba88ff', s8: '#fd8298' },
+    l: { good: '#00705a', bad: '#c40a0a', warn: '#5c3802', link: '#2e2f9a', accent2: '#7a2fb0', 'ct-bid': '#006e92', 'ct-elc': '#23400a', 'ct-mnr': '#6d0e62', 'ct-rfa': '#bc2e27', s1: '#1d83e2', s2: '#dd5f20', s3: '#0a3a28', s4: '#6e5120', s5: '#5c1238', s6: '#077826', s7: '#a463d6', s8: '#af244c' } }],
+  ['any', 'Light and dark', { eyes: ['none', 'protan', 'deutan', 'tritan'],
+    d: { good: '#8fd3ff', bad: '#e8691f', warn: '#d9b440', link: '#dfe6ff', accent2: '#c9b6ff', 'ct-bid': '#cbebff', 'ct-elc': '#b9ae8a', 'ct-mnr': '#d5c0ff', 'ct-rfa': '#e2724a', s1: '#8cc3fc', s2: '#a3591c', s3: '#eee6d0', s4: '#9f82d2', s5: '#a4dfe2', s6: '#b5695d', s7: '#c697c1', s8: '#f0fbec' },
+    l: { good: '#12356e', bad: '#a5571a', warn: '#5b4c2e', link: '#1b1b4a', accent2: '#513899', 'ct-bid': '#00084d', 'ct-elc': '#392c0c', 'ct-mnr': '#513899', 'ct-rfa': '#965a2b', s1: '#003160', s2: '#ae6329', s3: '#171103', s4: '#5f418b', s5: '#00282c', s6: '#974e43', s7: '#5e355a', s8: '#6e9a65' } }],
+  ['high', 'High contrast', { need: 7,
+    d: { good: '#5fe07a', bad: '#ff9a94', warn: '#ffcf5c', link: '#9ecbff', accent2: '#d3b8ff', 'ct-bid': '#a8d6ff', 'ct-elc': '#7ee58c', 'ct-mnr': '#e0c4ff', 'ct-rfa': '#f5cb62' },
+    l: { good: '#0a4d20', bad: '#8c0f19', warn: '#5c3900', link: '#00419a', accent2: '#5a2fb0', 'ct-bid': '#003d86', 'ct-elc': '#0c4a1e', 'ct-mnr': '#4d2496', 'ct-rfa': '#5c3900' } }]
+];
+const P = require('../assets/js/paint.js'), { SURF, TEXT, MEAN, contrast, far } = P;
 // ---- the two themes as they stand in the file
 function theme(css, t) { const i = css.indexOf(t === 'd' ? ':root, [data-theme="dark"] {' : '[data-theme="light"] {'), s = css.slice(i, css.indexOf('}', i)), o = {}; s.replace(/--([\w-]+):\s*(#[0-9a-f]{6})\b/gi, (_, k, v) => { o[k] = v.toLowerCase(); }); return o; }
+const BW = SCHEMES[0][6];
 function make(css) {
   const base = { d: theme(css, 'd'), l: theme(css, 'l') }, out = {};
-  SCHEMES.forEach(([k, name, dk, lt, ad, al, own]) => {
-    out[k] = { name };
+  SCHEMES.forEach(([k, name, dk, lt, ad, al, own]) => { out[k] = { name, d: P.scheme('d', dk[0], dk[1], ad, (own || {}).d), l: P.scheme('l', lt[0], lt[1], al, (own || {}).l) }; });
+  CLEAR.forEach(([k, name, X]) => {
+    out[k] = { name, eyes: X.eyes || [], need: X.need || 4.5, clear: 1 };
     ['d', 'l'].forEach((t) => {
-      const [h, c] = t === 'd' ? dk : lt, B = base[t], o = {}, a = h * Math.PI / 180, X = (own || {})[t] || {};
-      const tint = (v, base0) => { const L = lab(v)[0], C = base0 * c; return unlab([L, C * Math.cos(a), C * Math.sin(a)]); };
-      // (the surfaces of the dark theme carry a tint of .012 to .02, the light ones .002 to .01: c times that)
-      const S = t === 'd' ? { bg: 0.014, card: 0.015, card2: 0.02, line: 0.018, line2: 0.016 } : { bg: 0.0055, card: 0, card2: 0.007, line: 0.012, line2: 0.008 };
-      SURF.forEach((v) => { o[v] = X[v] || (t === 'l' && v === 'card' ? '#ffffff' : tint(B[v], S[v])); });
-      const G = [o.bg, o.card, o.card2], ok = (v) => G.every((g) => contrast(v, g) >= 4.6), push = (v) => { let x = lab(v), n = 0; while (!ok(v) && n++ < 60) { x[0] += t === 'd' ? 0.005 : -0.005; v = unlab(x); } return v; };
-      TEXT.forEach((v) => { o[v] = push(X[v] || tint(B[v], v === 'ink' ? 0.006 : 0.01)); });
-      o.accent = push(t === 'd' ? ad : al); o['on-accent'] = t === 'd' ? o.bg : '#ffffff'; o.seq0 = o.card2; o.grid = o.line2; o.axis = o.line;
-      out[k][t] = o;
+      const hi = X.need, o = hi ? P.scheme(t, 0, 0, t === 'd' ? '#ffffff' : '#000000', Object.assign({}, BW[t], t === 'd' ? { ink2: '#e4e4e7', muted: '#c9c9cf', faint: '#bdbdc4', line: '#77777f', line2: '#4c4c52' } : { ink: '#000000', ink2: '#1f1f22', muted: '#3a3a3f', faint: '#45454b', line: '#6c6c73', line2: '#a3a3aa' })) : P.scheme(t, 265, t === 'd' ? 0.25 : 0.3, t === 'd' ? '#f4f4f5' : '#18181b');
+      const c = X[t], a = (h, v) => 'rgba(' + P.rgb(h).map((x) => Math.round(x * 255)).join(',') + ',' + v + ')';
+      Object.assign(o, c, { 'good-bg': a(c.good, t === 'd' ? 0.15 : 0.12), 'bad-bg': a(c.bad, t === 'd' ? 0.15 : 0.12), 'warn-bg': a(c.warn, t === 'd' ? 0.15 : 0.14) }); out[k][t] = o;
     });
   });
   return { base, out };
 }
 const START = '/* schemes: start (written by tools/schemes.js: change the table there, then run it) */', END = '/* schemes: end */';
 const block = (out) => START + '\n' + Object.keys(out).map((k) => ['d', 'l'].map((t) => '[data-scheme="' + k + '"][data-theme="' + (t === 'd' ? 'dark' : 'light') + '"] { ' + Object.keys(out[k][t]).map((v) => '--' + v + ': ' + out[k][t][v]).join('; ') + '; }').join('\n')).join('\n') + '\n' + END;
-module.exports = { SCHEMES, SURF, TEXT, MEAN, contrast, far, theme, make, block, START, END, CSS };
+module.exports = { SCHEMES, CLEAR, SURF, TEXT, MEAN, contrast, far, theme, make, block, START, END, CSS, P };
 if (require.main === module) {
   const css = fs.readFileSync(CSS, 'utf8'), M = make(css), b = block(M.out), i = css.indexOf(START), j = css.indexOf(END);
   if (process.argv.includes('--check')) { const same = i >= 0 && css.slice(i, j + END.length) === b; console.log(same ? 'the same' : 'assets/app.css differs from tools/schemes.js: run it'); process.exit(same ? 0 : 1); }
@@ -65,6 +70,6 @@ if (require.main === module) {
   const G = (o) => [o.bg, o.card, o.card2], low = (v, o) => Math.min(...G(o).map((g) => contrast(v, g)));
   Object.keys(M.out).forEach((k) => ['d', 'l'].forEach((t) => {
     const o = M.out[k][t], B = M.base[t];
-    console.log(k.padEnd(9), t, o.bg, o.card, o.card2, 'accent', o.accent, low(o.accent, o).toFixed(1), '| text', TEXT.map((v) => low(o[v], o).toFixed(1)).join(' '), '| meaning', Math.min(...MEAN.map((v) => low(B[v], o))).toFixed(1), '| button', contrast(o.accent, o['on-accent']).toFixed(1), '| accent to good, bad, warn', ['good', 'bad', 'warn'].map((v) => far(o.accent, B[v]).toFixed(0)).join(' '), '| to blue good', far(o.accent, t === 'd' ? '#35bdf2' : '#0069a8').toFixed(0));
+    console.log(k.padEnd(9), t, o.bg, o.card, o.card2, 'accent', o.accent, low(o.accent, o).toFixed(1), '| text', TEXT.map((v) => low(o[v], o).toFixed(1)).join(' '), '| meaning', Math.min(...MEAN.map((v) => low(o[v] || B[v], o))).toFixed(1), '| button', contrast(o.accent, o['on-accent']).toFixed(1), '| accent to good, bad, warn', ['good', 'bad', 'warn'].map((v) => far(o.accent, o[v] || B[v]).toFixed(0)).join(' '), '| to blue good', far(o.accent, t === 'd' ? '#35bdf2' : '#0069a8').toFixed(0));
   }));
 }

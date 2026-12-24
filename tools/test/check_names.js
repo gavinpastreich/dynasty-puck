@@ -24,7 +24,7 @@ const lint = (files, globals, unused, sourceType) => files.forEach((f) => {
     // (two functions of one name in one place: the later one is used everywhere, also by the code written for the first. A `var` said twice is fine)
     .filter((m) => m.ruleId === 'no-redeclare' ? /\bfunction $/.test(src.split('\n')[m.line - 1].slice(0, m.column - 1)) : m.ruleId || m.fatal).forEach((m) => fail(f + ':' + m.line + '  ' + m.message));
 });
-const APP = /\/parked\/|\/fx[-\w]*\.js$|\/pages-fantasy/, site = list('assets/js', true), both = site.filter((f) => /auction-(core|bots)\.js$|fx-/.test(f));
+const APP = /\/parked\/|\/fx[-\w]*\.js$|\/pages-fantasy/, site = list('assets/js', true), both = site.filter((f) => /auction-(core|bots)\.js$|\/paint\.js$|fx-/.test(f));
 lint(site.filter((f) => !APP.test(f) && !both.includes(f)).concat('sw.js'), PAGE, true);
 lint(both, Object.assign({}, PAGE, NODE, MORE), false); lint(site.filter((f) => APP.test(f) && !both.includes(f)), Object.assign({}, PAGE, MORE), false);   // (used by the server too; the app that is put away)
 const tools = list('tools', true); lint(tools, Object.assign({}, PAGE, NODE, MORE), false, 'commonjs');   // (a browser check's page functions use the page's names)
