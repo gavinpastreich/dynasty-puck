@@ -2583,10 +2583,11 @@
   }
   function minsFor(secs) { return String(Math.max(1, Math.min(60, Math.ceil(secs / 60)))); }
   // the start, with contract calls still to make said first (they follow the league's default)
-  function startNow(b) {
+  // (then: what follows once it is open)
+  function startNow(b, then) {
     var v = AU.v, n = ((v && v.calls) || []).filter(function (c) { return c.pick == null; }).length;
     var no = v.teams.map(function (x) { var w = stuck(x); return w ? x.name + ': ' + w : ''; }).filter(Boolean);
-    sure('Open the auction now? Nominations and bidding start immediately.' + (v.lastAt && v.lastAt.at > AU.now() ? ' Last players ' + atTxt(v.lastAt.at) + ': nobody new goes up after that.' : '') + (no.length ? '\n\n' + (no.length === 1 ? 'One team' : no.length + ' teams') + ' won\'t be able to bid on anyone:\n' + no.join('\n') + '\nFix it first (their contract calls, a drop, their cap sheet), or it stays out until you do.' : '') + (n ? '\n\n' + n + ' contract call' + (n === 1 ? ' isn\'t' : 's aren\'t') + ' made yet. If you open now, ' + (v.settings.callsDef === 'pool' ? 'those players are let go, into the pool' : 'HQ\'s projected call stands for each (marked as not made by the team)') + '.' : ''), 'Open it', function () { act(n ? { type: 'cm.start', force: true } : { type: 'cm.start' }, 'The auction is open', b); });
+    sure('Open the auction now? Nominations and bidding start immediately.' + (v.lastAt && v.lastAt.at > AU.now() ? ' Last players ' + atTxt(v.lastAt.at) + ': nobody new goes up after that.' : '') + (no.length ? '\n\n' + (no.length === 1 ? 'One team' : no.length + ' teams') + ' won\'t be able to bid on anyone:\n' + no.join('\n') + '\nFix it first (their contract calls, a drop, their cap sheet), or it stays out until you do.' : '') + (n ? '\n\n' + n + ' contract call' + (n === 1 ? ' isn\'t' : 's aren\'t') + ' made yet. If you open now, ' + (v.settings.callsDef === 'pool' ? 'those players are let go, into the pool' : 'HQ\'s projected call stands for each (marked as not made by the team)') + '.' : ''), 'Open it', function () { act(n ? { type: 'cm.start', force: true } : { type: 'cm.start' }, 'The auction is open', b).then(function (r) { if (r.ok && then) then(); }); });
   }
   AU.startNow = startNow;
   // the clocks on their own, from the Auction card: what changes most while it runs
