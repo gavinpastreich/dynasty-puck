@@ -223,6 +223,10 @@ const luIds = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id);
     ok(keeps({ abc: 0.09, ab: 0.06, ac: 0.06, bc: 0.06, a: 0.03, b: 0.03, c: 0.03 }) === 'nobody', 'call-ups: washes don\'t add up to a reason');
   } finally { ros.forEach((p, i) => { p.fs = was[i]; }); }
 }
+if (lw !== null) { // a team with nobody in an Active slot (a new season, before anyone has set a lineup): the Team Hub and the Tale of the Tape list the best lineup, as they do for a later week
+  const t = E.teams[0], ros = E.rosters[t], was = ros.map((p) => p.fs);
+  try { ros.forEach((p) => { if (p.fs === 'A') p.fs = 'R'; }); ok(DP.lineupChk(t, lw) === null && DP.bestWeek(t, lw) === E.baseline[t][lw] && DP.hubLineup(t).n > 0, 'no lineup set on Fantrax: the best one of the week, not an error'); } catch (e) { ok(false, 'no lineup set on Fantrax: the best one of the week, not an error', e.message); } finally { ros.forEach((p, i) => { p.fs = was[i]; }); }
+}
 if (lw !== null) { // the quick look at a free agent (no place for him in any lineup tried) never hides one who would help, also when a call-up was left out
   const miss = []; let n = 0;
   E.teams.forEach((t) => {
