@@ -604,6 +604,18 @@ if (PART) (async () => {
   ok(await page.evaluate(() => /Value \/ game/.test(document.querySelector('#rt-t thead').innerText) && document.querySelectorAll('#rt-t tbody tr').length > 10), 'player rater: goalies per game');
   await go('fixtures', 6000);
   ok(await page.evaluate(() => document.querySelectorAll('.sgrid tbody tr').length === DP.E.teams.length && document.querySelectorAll('.sgrid td.sg.W').length === document.querySelectorAll('.sgrid td.sg.L').length), 'season grid: a row per team, wins and losses balance');
+  { // the weeks ahead fill in cell by cell: the table is drawn at first and once more at the end, not after every week (a fifth of the page's work), and ends as a table drawn in one go
+    const gp = await ctx.newPage(); gp.on('pageerror', (e) => errs.push(e.message)); const gu = page.url().split('#')[0]; await gp.goto(gu + '#/rules'); await gp.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot'));
+    await gp.evaluate(() => { window.__g = { tables: new Set(), cells: 0, one: null }; new MutationObserver((L) => { const t = document.querySelector('.sgrid'); if (t) __g.tables.add(t); L.forEach((m) => m.addedNodes.forEach((x) => { if (x.tagName === 'TD' && m.target.tagName === 'TR' && document.contains(x)) __g.cells++; })); }).observe(document.body, { childList: true, subtree: true }); location.hash = '#/fixtures'; });
+    await gp.waitForFunction(() => document.querySelector('.sgrid') && !document.querySelector('.sgrid td[data-w]') && !/…/.test(document.querySelector('.sgrid tbody').textContent), null, { timeout: 60000 }).catch(() => 0); await gp.waitForTimeout(300);
+    const r = await gp.evaluate(() => { const G = DP.gridData(), ts = [...document.querySelectorAll('.sgrid tbody tr')], bad = [], n = G.rows.reduce((q, x) => q + x.cells.filter((c) => c.p !== undefined).length, 0);
+      const byT = {}; G.rows.forEach((x) => { byT[x.t] = x; });
+      ts.forEach((tr) => { const x = byT[((/team\/([^"?]+)/.exec(tr.querySelector('.sgn').innerHTML) || [])[1])], c0 = tr.cells.length - G.weeks; if (!x) return bad.push('no row');
+        for (let i = 0; i < G.weeks; i++) { const c = x.cells.find((y) => y.n === i + 1), t = tr.cells[c0 + i].textContent, w = !c ? '' : DP.U.teamAbbr(c.o) + (c.live ? c.live.W + '-' + c.live.L + ' ●' : c.res ? c.s.W + '-' + c.s.L : c.p !== undefined ? Math.round(c.p * 100) + '%' : ''); if (t !== w) bad.push(i + 1 + ': ' + t + ' / ' + w); } });
+      return { tables: __g.tables.size, cells: __g.cells, ahead: n, bad: bad.slice(0, 4), nb: bad.length, rows: ts.length, teams: G.rows.length }; });
+    ok(r.rows > 1 && r.rows === r.teams && !r.nb && r.tables <= 2 && (!r.ahead || r.cells > 0), `season grid: the weeks ahead fill in cell by cell (${r.tables} tables drawn, ${r.cells} cells filled of ${r.ahead} ahead${r.nb ? '; wrong: ' + r.bad.join(', ') : ''})`);
+    await gp.close();
+  }
   // favorites: star a page in the menu, it shows in Favorites at the top; the phone tab bar can be changed
   await page.evaluate(() => { try { localStorage.removeItem('dp_favs'); localStorage.removeItem('dp_tabs'); } catch (e) {} });
   await go('home', 1500);
