@@ -217,7 +217,7 @@
       owned.map(function (r) { return row(r, '<td class="small">' + U.ord(S.rank[r.p.gm][c]) + (surplus(r.p.gm) ? ' <span class="badge good" title="His team is strong here, so it can spare some">can spare</span>' : '') + '</td>'); }).join('') + '</tbody></table></div>' +
       (fa.length ? '<h3 class="u-mt">Best free agents for ' + esc(cat.l) + '</h3><div class="tbl-wrap"><table class="t small">' + head + '</tr></thead><tbody>' + fa.map(function (r) { return row(r); }).join('') + '</tbody></table></div>' : '') +
       (mine.length ? '<h3 class="u-mt">Your top ' + esc(cat.l) + ' players</h3><div class="tbl-wrap"><table class="t small">' + head + '</tr></thead><tbody>' + mine.map(function (r) { return row(r); }).join('') + '</tbody></table></div>' : '') +
-      '<p class="small muted">' + (cat.ratio ? 'Goalies ranked by how far their projected ' + esc(cat.l) + ' beats the league average, weighted by starts.' : 'Projected ' + esc(cat.l) + ' per week = per-game rate × NHL games per week × availability.') + ' <a href="#/fa">Free-Agent Finder →</a></p></div></div></div>';
+      '<p class="small muted">' + (cat.ratio ? 'Goalies ranked by how far their projected ' + esc(cat.l) + ' beats the league average, weighted by starts.' : 'Projected ' + esc(cat.l) + ' per week = per-game rate × NHL games per week × availability.') + ' <a href="#/fa">Free Agents →</a></p></div></div></div>';
     void state;
     return h;
   }

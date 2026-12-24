@@ -33,9 +33,10 @@
   var HUBS = [
     ['home', '🏠', 'Home', [['Dashboard', ['home']], ['My Page', ['mypage']], ['League Feed', ['feed']]]],
     ['myteam', '🧢', 'My Team', [['Team Hub', ['team']], ['Cap & contracts', ['cap']], ['Offseason', ['offseason']]]],
-    ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup']], ['Pickups', ['pickup']], 
+    ['week', '📺', 'This Week', [['Live', ['live']], ['Matchup', ['matchup']],
+      ['Free agents', [['pickup', 'For next week'], ['fa', 'For good', function () { return DP.E.lockWeek() === null; }]], 'Free Agents'],   // (for good once no lineup can be set any more this season) 
       ['Schedule', [['calendar', 'My week'], ['schedule', 'NHL games'], ['schedule?tab=goalie', 'Goalies'], ['schedule?tab=opp', 'Opponents'], ['fixtures', 'The league\'s season']]], ['The Weekly', ['weekly']]]],
-    ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Free agents', ['fa']], ['Rankings', ['rater']], ['Form', ['form']], ['Signals', ['breakout', 'luck']], ['Lineups', ['injuries', 'lines']]]],
+    ['players', '📋', 'Players', [['All players', ['players', 'compare']], ['Rankings', ['rater']], ['Form', ['form']], ['Signals', ['breakout', 'luck']], ['Lineups', ['injuries', 'lines']]]],
     ['trades', '🔁', 'Trades', [['Trade Machine', ['trade']], ['Trade Finder', ['finder']], ['Values', ['values', 'movers']], ['History', ['history']], ['Draft picks', ['picks']], ['Deadline', ['deadline']]]],
     ['league', '📊', 'League', [['Standings', ['standings', 'race', 'playoffs']], ['Power', ['power']], ['Rivalries', ['rivals']], ['Honors', ['records', 'grades']], ['Categories', ['cats']], ['Windows', ['windows']]]],
     ['prospects', '🌱', 'Prospects', [['Radar', ['radar']], ['Prospects & MNR', ['prospects']], ['Draft', ['draft', 'mock']], ['World Juniors', ['wjc']]]],
