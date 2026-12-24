@@ -91,7 +91,7 @@
   DP.capTile = function (t) {
     var E = DP.E, c = E.teamCap(t)[0], ir = E.capWithIR(t), two = E.lockWeek() !== null && Math.abs(ir.low - ir.space) > 0.005, over = two && ir.low < -0.0005, tm = t === DP.state.team ? undefined : t;
     return (DP.capNextTile ? DP.capNextTile(t) : '') || DP.statTile('Cap space', '<span class="' + (c.space < -0.0005 ? 'bad' : '') + '">' + U.m(c.space) + '</span>' + (two ? ' <span class="unit">today</span> <span class="v2"><b' + (over ? ' class="bad"' : '') + '>' + U.m(ir.low) + '</b> with IR back</span>' : ''),
-      U.m(c.total) + ' of ' + U.m(c.cap, c.adj ? 1 : 0) + (c.adj ? ' (' + U.sm(c.adj, 1) + ' traded)' : '') + (c.ir ? ' · ' + U.m(c.ir) + ' on IR, off the cap' : '') + DP.deadNote(t),
+      U.m(c.total) + ' of ' + U.m(c.cap, c.adj || c.cap % 1 ? 1 : 0) + (c.adj ? ' (' + U.sm(c.adj, 1) + ' traded)' : '') + (c.ir ? ' · ' + U.m(c.ir) + ' on IR, off the cap' : '') + DP.deadNote(t),
       two ? 'Once ' + ir.back.map(function (x) { return x.p.n + ' (' + U.m(x.sal) + ')'; }).join(', ') + (ir.back.length > 1 ? ' are' : ' is') + ' back from IR' : '', over ? U.hash('cap', null, { view: 'room', for: 'back', team: tm }) : U.hash('cap', null, { view: 'cap', team: tm }));
   };
   // the page behind each of the other tiles
