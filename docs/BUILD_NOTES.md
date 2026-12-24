@@ -5150,6 +5150,9 @@ gives the auction and the dice, but bids and clocks go on by themselves, so a re
   nothing was sent. Ids in a box (`ui.modal`) must not be used by any page under it; the check now looks for doubled ids at every step.
 - **An announcement with a long link in it made every page wider than the phone.** Boxes with a message (`.callout`) break a long word now.
 - **How it went: a player's card opened while the example is being made took the example away when it closed.** An open card is an entry of its own in the browser's
-  history, and `U.setQuery` writes on the entry that is there: an address written later than the press that asked for it has to wait until `history.state.dpModal` is gone.
+  history, and `U.setQuery` writes on the entry that is there: an address written later than the press that asked for it has to wait until `U.entry().dpModal` is gone.
 - **Two boxes closed one after the other on a slow phone left the page.** Closing a box steps the browser's history back over its entry; `ui.closeModal` waited a
   second for that step before it dared another, and a busy phone can take longer. It waits five now, as `ownBack()` in app.js does.
+- **A choice made after a reload with a box open was taken back when the next box closed** (a team picked on How it went, a tab of the room on a phone that had
+  dropped the page). The box's history entry survives the reload without its box, and the next box took it for its own. `U.setQuery` writes through `U.entry()`,
+  which makes such an entry the page's; so must any other `history.replaceState` with a new address.

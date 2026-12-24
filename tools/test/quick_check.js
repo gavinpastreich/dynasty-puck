@@ -261,6 +261,10 @@ PARTS.view = async (open) => {
     H.back = function () { setTimeout(() => back.call(history), 1600); };
     DP.ui.modal('<h2>x</h2>'); await w(250); DP.ui.closeModal(); await w(1200); DP.ui.modal('<h2>y</h2>'); await w(100); DP.ui.closeModal(); await w(2600); H.back = back; return location.hash + ' ' + !!(history.state || {}).dpModal; });
   ok(slow === '#/players false', 'view: two boxes closed on a slow phone step back once', slow);
+  // the page loaded again while a box was open: what is chosen then stays chosen when the next box closes
+  await page.evaluate(() => DP.ui.modal('<h2>x</h2>')); await page.waitForTimeout(250); await page.reload(); await page.waitForSelector('#main a[data-pid]'); await page.waitForTimeout(500);
+  const kept = await page.evaluate(async () => { const w = (n) => new Promise((r) => setTimeout(r, n)); DP.U.setQuery({ q: 'mak' }); DP.ui.modal('<h2>y</h2>'); await w(250); DP.ui.closeModal(); await w(900); return location.hash + ' ' + !!(history.state || {}).dpModal; });
+  ok(kept === '#/players?q=mak false', 'view: a choice made after a reload with a box open outlives the next box', kept);
   await page.goto(URL + 'mypage'); await page.waitForTimeout(700); await page.click('.mp-cust summary'); await page.selectOption('.mp-cust [data-qset="mode"]', 'page');
   await page.goto(URL + 'players'); await page.waitForTimeout(700); await page.click(L(1)); await page.waitForTimeout(500); s = await st();
   ok(!s.open && /^#\/player\//.test(s.hash), 'view: set on My Page to open the full page', s);

@@ -1771,7 +1771,7 @@
       var secY = {};
       function section(k) {
         var box = U.qs('.aur', el), was = AU.sec || 'bids'; if (was === k) { window.scrollTo(0, 0); return; }
-        secY[was] = window.scrollY; AU.sec = k; box.dataset.sec = k; draw(); history.replaceState(history.state, '', '#/auction-room' + (k === 'bids' ? '' : '?s=' + k)); drawTabs(); window.scrollTo(0, secY[k] || 0);
+        secY[was] = window.scrollY; AU.sec = k; box.dataset.sec = k; draw(); history.replaceState(U.entry(), '', '#/auction-room' + (k === 'bids' ? '' : '?s=' + k)); drawTabs(); window.scrollTo(0, secY[k] || 0);
       }
       // clicks and forms on the page
       el.addEventListener('click', function (e) {

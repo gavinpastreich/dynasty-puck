@@ -560,9 +560,17 @@
     // (a power play has no position: the forward. Daily Faceoff calls Vancouver's defenseman Elias Nils Pettersson)
     return c.length === 1 ? c[0] : one(c.filter(can)) || (at === 'P' ? one(c.filter(function (p) { return !p.G && p.pos !== 'D'; })) : null);
   };
+  // the browser's history entry, to be written again with another address (app.js numbers the entries). A box's own entry with no box
+  // on it (the page was loaded again while one was open, or the phone had dropped the tab) becomes the page's: the next box would
+  // take it for its own, and closing that one stepped back over it to the old address
+  U.entry = function () {
+    var st = history.state, bg = document.getElementById('modal-bg'), own = DP.ui && DP.ui.selfBack && Date.now() - DP.ui.selfBack < 5000;
+    if (st && st.dpModal && bg && !bg.classList.contains('open') && !own) { st = Object.assign({}, st); delete st.dpModal; }
+    return st;
+  };
   U.setQuery = function (q) { // update the query part of the current route without re-rendering
     var cur = U.parseHash(), nq = Object.assign({}, cur.q, q), was = location.hash;
-    history.replaceState(history.state, '', U.hash(cur.route, cur.arg, nq)); // keep the entry's state (app.js numbers the entries)
+    history.replaceState(U.entry(), '', U.hash(cur.route, cur.arg, nq));
     if (DP.ui && DP.ui.tablesTo) DP.ui.tablesTo(was);
   };
 })();
