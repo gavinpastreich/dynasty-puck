@@ -350,7 +350,7 @@
       return '<li class="mv"><span class="rk">#' + r.rank + '</span><div class="who">' + nameHtml(r, 1) + '<div class="small rmeta">' + metaHtml(r) + '</div><div class="small muted">' + why(r, '7').join(' · ') + '</div></div><div class="chg"><b class="' + (d.dv > 0 ? 'good' : 'bad') + '">' + U.sgn(d.dv, 1) + '</b><div class="small">' + rankMove(d) + '</div></div></li>';
     };
     var news = wire(rows).slice(0, 4);
-    return '<div class="card"><h2>Prospects this week</h2><div class="hint">' + rows.length + ' prospects, re-scored nightly. Biggest moves in model value over the last 7 days, and the latest headlines.</div>' +
+    return '<div class="card"><h2>Prospects this week</h2><div class="hint">' + rows.length + ' prospect' + (rows.length === 1 ? '' : 's') + ', re-scored nightly. Biggest moves in model value over the last 7 days, and the latest headlines.</div>' +
       (mv.length ? '<ul class="list-plain">' + mv.map(li).join('') + '</ul>' : '<p class="muted small">No prospect here moved by more than 0.1 this week.</p>') +
       (news.length ? '<h3 class="u-mt">Headlines</h3><ul class="list-plain">' + news.map(function (g) { return newsLi(g.it, g.rows); }).join('') + '</ul>' : '') +
       '<p class="small"><a href="' + U.hash('radar', null, { tab: 'rank', scope: team }) + '">All ' + rows.length + ' in the rankings →</a> · <a href="' + U.hash('radar', null, { tab: 'news', scope: team }) + '">All headlines →</a></p></div>';

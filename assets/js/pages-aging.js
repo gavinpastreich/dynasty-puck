@@ -112,7 +112,7 @@
   // the Team Hub's card (#/team/<team>?at=tj-age): closed, and its data only fetched when it's opened
   DP.agingCard = function (t) {
     var n = DP.E.rosters[t].filter(function (p) { return p.age >= 27; }).length;
-    return !n ? '' : '<details class="card fold span2" id="tj-age"><summary><h2>What does age do to ' + (t === DP.state.team ? 'your' : 'its') + ' veterans? <span class="faint small">' + n + ' players of 27 or older</span></h2></summary><div id="t-vets"></div></details>';
+    return !n ? '' : '<details class="card fold span2" id="tj-age"><summary><h2>What does age do to ' + (t === DP.state.team ? 'your' : 'its') + ' veterans? <span class="faint small">' + n + ' player' + (n === 1 ? '' : 's') + ' of 27 or older</span></h2></summary><div id="t-vets"></div></details>';
   };
   DP.agingFill = function (t, box) {
     var d = box && box.closest('details'); if (!d) return;

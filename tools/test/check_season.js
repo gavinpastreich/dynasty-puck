@@ -2474,5 +2474,20 @@ if (!DP.liveRound()) {
   }
 }
 
+// ---- one of a thing is one: the counts in a card's heading, for a team with one veteran, one prospect, one trade, one player too many
+{
+  const t = E.teams[0], ros = E.rosters[t], me = DP.state.team, plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), many = /\b1 (players|prospects|trades|headlines)\b/;
+  const old = ros.filter((p) => p.age >= 27), kid = ros.filter((p) => p.ct === 'MNR'), rv = DP.radarView, V = rv(), tp = DP.tradePairs, N = tp(), am = DP.auctionMoney, over = E.seasonOver;
+  try {
+    for (const k of [1, 2]) {
+      const s = k === 1 ? '' : 's', has = (h, w) => { const x = plain(h); ok(x.includes(w) && !many.test(x), `one of a thing is one: "${w}"`, x.slice(0, 200)); };
+      E.rosters[t] = old.slice(0, k); has(DP.agingCard(t), `${k} player${s} of 27 or older`); E.rosters[t] = ros;
+      DP.radarView = () => Object.assign({}, V, { rows: V.rows.filter((r) => kid.slice(0, k).includes(r.p)) }); has(DP.radarTeamCard(t), `${k} prospect${s}, re-scored`); DP.radarView = rv;
+      DP.tradePairs = () => Object.assign({}, N, { per: { [t]: k } }); has(DP.tradeNetworkSvg(t), `: ${k} trade${s} `); DP.tradePairs = tp;
+      E.seasonOver = () => true; DP.auctionMoney = (x) => Object.assign({}, am(x), { open: -k }); has(DP.capNextTile(t), `${k} player${s} too many`); E.seasonOver = over; DP.auctionMoney = am;
+    }
+  } finally { E.rosters[t] = ros; DP.radarView = rv; DP.tradePairs = tp; E.seasonOver = over; DP.auctionMoney = am; DP.state.team = me; }
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
