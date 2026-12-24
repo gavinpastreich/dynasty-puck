@@ -11,7 +11,8 @@
 //   node tools/test/mutate.js engine --retry=FILE              only the survivors listed in an earlier run's results file
 //   --out=FILE    one JSON line per bug, written as it goes (default: <temp folder>/mutate-<name>.jsonl); a run that was cut
 //                 short goes on where it stopped when started again with the same --out
-//   --mins=N      stop after N minutes (exit code 3 while there is more to do)      --load=N   ... or when the machine is busier than that
+//   --mins=N      stop after N minutes (exit code 3 while there is more to do)      --load=N   waits while the machine is busier than
+//                 that, three minutes at most, then stops too
 //   --list        only shows the bugs it would plant        --checks=a,b    only these checks (server, alerts: in this order)
 //   --only=FILE   the bugs in a saved --list, with the lines that aren't worth a try taken out by hand
 // A survivor is one of three: no visible difference (equivalent), a detail not worth a check, or a hole. For a hole: write
@@ -157,9 +158,10 @@ function reach(c) {
   }).sort((a, b) => (a.c[2] || 0) - (b.c[2] || 0) || a.ms - b.ms);
   fs.writeFileSync(RF, JSON.stringify({ sig, c: kept }));
   let killed = 0, none = 0, left = [], cut = 0; const t0 = Date.now(), MINS = +opt('mins', 0), LOAD = +opt('load', 0);
+  const busy = () => { for (let i = 0; LOAD && os.loadavg()[0] > LOAD; i++) { if (i > 36) return true; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000); } return false; };
   pick.forEach((m, i) => {
     const k = key(m); let r = done.get(k);
-    if (!r && (cut || (MINS && Date.now() - t0 > MINS * 60e3) || (LOAD && os.loadavg()[0] > LOAD))) { cut++; return; }
+    if (!r && (cut || (MINS && Date.now() - t0 > MINS * 60e3) || busy())) { cut++; return; }
     if (!r) {
       r = { fn: m.fn, line: m.line, kind: m.kind, show: show(m), key: k, killed: '', why: '', reach: [] };
       let on = R.filter((x) => x.hit[m.a] || x.hit[m.b - 1]); r.reach = on.map((x) => x.c[0]);
