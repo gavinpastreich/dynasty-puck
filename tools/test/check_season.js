@@ -184,7 +184,9 @@ if (lw !== null) E.teams.forEach((t) => {
   ok(lu.F.length <= L.F && lu.D.length <= L.D && lu.G.length <= L.G, `${t}: tuned lineup fits 12F / 6D / 2G`);
   ok(X.P.length === E.NC && X.P.every((x) => x.w >= 0 && x.w <= 1 && x.w + x.t <= 1 + 1e-9), `${t}: category odds are probabilities`);
   ok(X.odds.win >= 0 && X.odds.win <= 1 && near(X.odds.win + X.odds.loss + X.odds.tie, 1, 1e-9), `${t}: week odds add up`);
-  ok(X.start.length === X.sit.length, `${t}: every start has a sit`);
+  // (a trade puts new players straight into the lineup: more set than there are spots have more to sit)
+  const nSet = E.rosters[t].filter((p) => p.fs === 'A').length;
+  ok(!nSet || X.start.length - X.sit.length === lu.F.length + lu.D.length + lu.G.length - nSet, `${t}: every start has a sit, and every player over the spots too (${X.start.length} in, ${X.sit.length} out, ${nSet} set)`);
 });
 
 // ---- season strip (Team Hub) = The Weekly's standings
