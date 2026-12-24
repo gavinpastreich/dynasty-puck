@@ -74,7 +74,8 @@
     var c = e.target.closest && e.target.closest('[data-qset]'); if (!c) return;
     if (c.dataset.qset === 'look') {
       if (!U.store.set('cardLook', c.value)) return U.notKept(); var b = bg();
-      if (cur && b.classList.contains('open') && b.classList.contains('qv') && b.contains(c)) { DP.quickView(cur); var d = U.qs('.qv-set', b); if (d) { d.open = true; var q = U.qs('[data-qset=look]', d); if (q) q.focus({ preventScroll: true }); } }
+      if (cur && b.classList.contains('open') && b.classList.contains('qv') && b.contains(c)) {   // the card from its top, and the choice at the bottom of it for the next one
+        DP.quickView(cur); var d = U.qs('.qv-set', b); if (d) { d.open = true; d.classList.add('stick'); var q = U.qs('[data-qset=look]', d); if (q) q.focus({ preventScroll: true }); } return; }
       return U.toast('The quick view: ' + LOOKS.filter(function (x) { return x[0] === c.value; })[0][1]);
     }
     if (c.dataset.qset === 'mode') { if (!U.store.set('quick', c.value)) return U.notKept(); U.toast({ panel: 'Names open the quick view', card: 'Names open the full card', page: 'Names open the full player page' }[c.value] + ' on this device. Change it any time in Settings.'); }

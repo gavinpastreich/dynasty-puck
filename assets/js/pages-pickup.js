@@ -87,7 +87,8 @@
       var need = function (w) { var l = start(w.A).map(function (x) { return x.id; }), R = DP.lineupRoom(me, wi, l.indexOf(p.id) < 0 ? l.concat(p.id) : l, all); return { gain: w.e - W0.e, R: R, room: DP.roomCap(R), ir: DP.roomIR(me, R), A: w.A }; };
       var r = need(W), bw = W0.ways[W.small ? 'small' : 'big'] || W0.ways.big, o = W.ways[W.small ? 'big' : 'small'], alt = o ? need(o) : null;
       if (alt && !(W.small ? alt : r).R.up.length) alt = null;
-      return { p: p, g: E.games(p, wi).N || 0, gain: r.gain, starts: starts, bumped: starts ? start(bw.A).filter(function (q) { return inn.indexOf(q) < 0; })[0] || null : null,
+      return { p: p, g: E.games(p, wi).N || 0, gain: r.gain, starts: starts, bumped: starts ? start(bw.A).filter(function (q) { return inn.indexOf(q) < 0; }).sort(function (a, b) { return (b.slot === p.slot) - (a.slot === p.slot); })[0] || null : null,   // (two spots can change: the one of his own position)
+       
         by: W.Q.map(function (x, k) { return (x.w + x.t / 2) - (W0.Q[k].w + W0.Q[k].t / 2); }), sal: DP.faSalary(p), R: r.R, room: r.room, ir: r.ir, small: W.small, alt: alt, best: W.A };
     }).sort(function (a, b) { return b.gain - a.gain; });
     // go: how many have to be dropped for him that the lineup without him doesn't ask for. A spot is worth E.DROP_WORTH, as for a

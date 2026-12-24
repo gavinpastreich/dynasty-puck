@@ -153,7 +153,7 @@
       }).join('');
       var went = DP.tourWent();   // (for good: the league asked to keep it, December 24, 2026)
       if (went.length) h += '<div class="card" id="tour-went" data-fold="Five things to know, and every page with another name or place"><h2>If you knew the site before the new menu</h2>' + fiveThings(me) +
-        '<h3 id="went-list">Where did it go?</h3><div class="hint">Old links and favorites still open the right place.</div><ul class="list-plain went">' + went.map(function (x) {
+        '<h3 id="went-list">Where did it go?</h3><div class="hint">Old links and favorites still open the right place.</div><ul class="list-plain went">' + went.slice().sort(function (a, b) { return a[1].toLowerCase() < b[1].toLowerCase() ? -1 : 1; }).map(function (x) {
           var l = DP.linkNow(x[0]);
           return '<li><span>' + esc(x[1]) + '</span><span class="u-right">' + (x[2] ? '<span class="faint">put away, see </span>' : '') + '<a href="' + esc(l) + '">' + esc(named(l) || 'open') + '</a></span></li>';
         }).join('') + '</ul></div>';

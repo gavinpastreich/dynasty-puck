@@ -366,6 +366,11 @@
   };
 
   // how to scroll to a card: gliding, or at once for someone who asked their device for less motion
+  // a part that opens below the screen looks like a button that does nothing: bring it up, with the button (b) still on the screen
+  U.bringUp = function (x, b) {
+    var H = window.innerHeight, t = x.getBoundingClientRect().top; if (!x.getClientRects().length || t < H * 0.6) return;
+    window.scrollBy({ top: Math.max(0, Math.min(t - H * 0.35, b ? b.getBoundingClientRect().top - 90 : 1e9)), behavior: U.glide() });
+  };
   U.glide = function () { return document.documentElement.dataset.calm || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; };
   // a phone's keyboard lies over the foot of the page, where the message is, and a question's buttons: they go above the
   // keyboard while one is up. The keyboard makes only the visual viewport smaller (iOS Safari, Android's Chrome since 108), so

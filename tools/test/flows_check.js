@@ -168,7 +168,7 @@ if (PART) (async () => {
   await page.goto(URL + href.replace(/^#\//, '')); await page.waitForTimeout(1500);
   ok(await q('#tr-cols .pl') >= 2, 'finder → trade machine opens the deal');
   await go('finder?mode=get', 3000);
-  ok(await page.evaluate(() => /Mutual fit|No one- or two-asset package/.test(document.querySelector('#f-out').innerText)), 'finder get: packages or a clear message');
+  ok(await page.evaluate(() => /Good for both|No one- or two-asset package/.test(document.querySelector('#f-out').innerText)), 'finder get: packages or a clear message');
 
   // ---- Signing sim: add / drop / remove / reset
   await page.evaluate(() => localStorage.removeItem('dp_sign_ROO'));

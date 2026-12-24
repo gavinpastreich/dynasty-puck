@@ -228,6 +228,7 @@
         var d = U.qs('#' + b.dataset.lines, el); if (!d) return;
         d.hidden = !d.hidden; open[b.dataset.key] = !d.hidden; b.setAttribute('aria-expanded', !d.hidden);
         if (!d.hidden && d.dataset.week) loadLines(d);
+        if (!d.hidden) U.bringUp(d, b);
       });
       if (sel.cur && !done) {
         var games = DP.E.weekGames(w.n);

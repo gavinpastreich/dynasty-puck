@@ -194,7 +194,8 @@
   T.lu = function (S, list) { var s = T.spots(list), f = function (id) { return { p: P(id) }; }; return { F: s.F.map(f), D: s.D.map(f), G: s.G.map(f) }; };
 
   // ------------------------------------------------------------ the page
-  function gamesOf(p, wi) { var g = DP.E.games(p, wi); return '<span class="gms">' + (g.N || 0) + 'G' + (p.inj && g.N && g.m < g.N - 0.2 ? ' <span title="Games he is expected to play">(' + U.fmt(g.m, 1) + ')</span>' : '') + '</span>' + DP.oppTag(p, g); }
+  // (somebody on the injury list: "~1.8", as in the Team Hub's lineup and everywhere else; "(3.4)" stood here for the same week)
+  function gamesOf(p, wi) { var g = DP.E.games(p, wi), it = p.inj && g.N && DP.E.injWeek(p, wi) ? DP.avTag(p, wi) : ''; return '<span class="gms">' + (g.N || 0) + 'G' + (it ? ' ' + it : p.inj && g.N && g.m < g.N - 0.2 ? ' <span title="Games he is expected to play">(' + U.fmt(g.m, 1) + ')</span>' : '') + '</span>' + DP.oppTag(p, g); }
   function row(S, id, cls, tag, say) {
     var p = P(id);
     return '<button type="button" class="slot tl-row' + cls + '" data-tl="' + esc(id) + '">' + ui.pos(p) + '<span class="plink">' + esc(p.n) + '</span>' + ui.injBadge(p) + (tag || DP.fsTag(p)) + gamesOf(p, S.wi) + '<span class="sr-only">' + say + '</span></button>';

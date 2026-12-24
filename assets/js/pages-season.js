@@ -572,7 +572,7 @@
       return '<li><span class="wj-f" title="' + esc(NATION[r.named] || r.named) + '">' + (FLAG[r.named] || esc(r.named)) + '</span><span class="wj-p"><b>' + wjcLink(r) + '</b> <span class="small faint">' + esc((r.p.pos || '') + (r.p.t ? ' · ' + r.p.t : '')) + '</span>' + (n ? '<br><span class="small muted">' + n + '</span>' : '') + '</span>' +
         '<span class="u-right small">' + (t ? '<span class="num nw">' + esc(wjcText(t)) + '</span>' : DP.wjcFinal(W, r.named) ? '<span class="badge good">on the roster</span>' : '<span class="badge" title="On a camp or preliminary list: can still be cut">camp list</span>') + '</span></li>';
     }).join('') + '</ul>' : '<p class="small">None of yours is on a roster or camp list.</p>') +
-      (order.length ? '<p class="small muted u-mts">Old enough to play, but not there: ' + order.map(function (k) { return by[k].map(wjcLink).join(', ') + ' (' + esc(k) + ')'; }).join('; ') + '.</p>' : '') + '</div>';
+      (order.length ? '<p class="small muted u-mts">Young enough to play, but not there: ' + order.map(function (k) { return by[k].map(wjcLink).join(', ') + ' (' + esc(k) + ')'; }).join('; ') + '.</p>' : '') + '</div>';
   }
   function gamesCard(W, rows, me) {
     if (!(W.games || []).length) return '';

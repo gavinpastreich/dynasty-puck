@@ -68,7 +68,7 @@ const T = {
   moves: [['Value then → now', 'player', { 'Value then → now': ['dynasty value', /→ (\S+)/] }]],
   pickup: [['Replaces', 'player', { Salary: 'salary now', 'Season WAR': 'WAR' }]],
   values: [['Tier', 'player', { Contract: [['contract', /^([A-Z0-9]+)/, 'text'], ['salary', /(\$\S+M)/]], Age: 'age', Value: 'dynasty value' }]],
-  finder: [['Mutual fit', 'player', { 'Trade value': 'dynasty value', WAR: 'WAR', Salary: 'salary' }]],
+  finder: [['Good for both', 'player', { 'Trade value': 'dynasty value', WAR: 'WAR', Salary: 'salary' }]],
   signing: [], trade: [], compare: [],
   team: [['Career GP', 'player', { Pos: ['position', null, 'text'], Age: 'age', Contract: ['contract', null, 'text'], Salary: 'salary', Thru: ['contract through', /^(\d+)/], GP: 'projected GP', WAR: 'WAR', 'Worth $': 'worth in $', Surplus: 'surplus', Dynasty: 'dynasty value', 'Career GP': 'career GP' }],
     ['Space if activated', 'player', { Salary: 'salary' }]],

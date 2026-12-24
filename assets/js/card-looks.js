@@ -25,11 +25,11 @@
     if (at !== E.version) { at = E.version; pools = {}; }
     var L = pools[p.slot] || (pools[p.slot] = E.P.filter(function (x) { return x.slot === p.slot && x.ytd && x.ytd[0] >= need; })); if (L.length < 10) return null;
     return { n: L.length, need: need, by: IDX[p.slot].map(function (c) {
-      var v = per(p, c[0], c[1]), low = L.filter(function (x) { return per(x, c[0], c[1]) < v; }).length; return { l: c[0], v: DP.catFmt(c[0], p.ytd[c[1]]), q: Math.round(100 * low / (L.length - 1)) }; }) };
+      var v = per(p, c[0], c[1]), low = L.filter(function (x) { return per(x, c[0], c[1]) < v; }).length; return { l: c[0], v: DP.catFmt(c[0], p.ytd[c[1]]), q: Math.round(100 * low / (L.length - 1)), top: low === L.length - 1 }; }) };
   };
   function bars(p, S) {
     var R = DP.catRank(p); if (!R) return '';
-    return '<div class="cl-bars">' + R.by.map(function (x) { return '<div><span>' + esc(x.l) + '</span><span class="cl-bar" aria-hidden="true"><i class="' + (x.q >= 67 ? 'hi' : x.q >= 34 ? 'mid' : 'lo') + '" style="width:' + Math.max(3, x.q) + '%"></i></span><b class="num">' + x.v + '</b><span class="small muted">better than ' + x.q + '%</span></div>'; }).join('') + '</div><p class="small muted">' + (S ? S[0][1] + ' games. ' : '') + 'Per game this season, among ' + R.n + ' ' + DP.slotText(p) + ' with ' + R.need + ' or more.</p>';
+    return '<div class="cl-bars">' + R.by.map(function (x) { return '<div><span>' + esc(x.l) + '</span><span class="cl-bar" aria-hidden="true"><i class="' + (x.q >= 67 ? 'hi' : x.q >= 34 ? 'mid' : 'lo') + '" style="width:' + Math.max(3, x.q) + '%"></i></span><b class="num">' + x.v + '</b><span class="small muted">' + (x.top ? 'the best of all' : 'better than ' + Math.min(99, x.q) + '%') + '</span></div>'; }).join('') + '</div><p class="small muted">' + (S ? S[0][1] + ' games. ' : '') + 'Per game this season, among ' + R.n + ' ' + DP.slotText(p) + ' with ' + R.need + ' or more.</p>';
   }
   function best(p) {
     var R = DP.catRank(p); if (!R) return ''; var T = R.by.slice().sort(function (a, b) { return b.q - a.q; }), k = p.slot === 'G' ? 1 : 3, lo = T.slice(-Math.min(2, k)).filter(function (x) { return x.q < 50; }), hi = T.slice(0, k).filter(function (x) { return x.q >= 50; }), names = function (L) { return '<b>' + L.map(function (x) { return esc(x.l); }).join(', ') + '</b>'; };

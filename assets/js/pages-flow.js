@@ -196,6 +196,7 @@
     var box = document.getElementById(b.dataset.flowbtn); if (!box) return;
     box.hidden = !box.hidden; up[box.dataset.week + box.id] = !box.hidden; b.setAttribute('aria-expanded', !box.hidden);
     if (!box.hidden && !box.dataset.done) { box.dataset.done = '1'; DP.flowFill(box); }
+    if (!box.hidden) U.bringUp(box, b);
   });
   // after the matchups are drawn: open the charts that were, and yours when a link asks for it (#/live?flow=1), once
   DP.flowOpen = function (el, hsh) {
