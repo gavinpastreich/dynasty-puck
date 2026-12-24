@@ -53,9 +53,9 @@ const text = (P, s) => P.evaluate((s) => { const e = document.querySelector(s); 
   // ---- nobody's team picked, on a phone; then somebody's
   const B2 = await K.chromium.launch(), S2 = await K.open({ browser: B2, phone: true }), Q = S2.page; errs.push(S2.errs); Q.setDefaultTimeout(8000);
   await K.go(Q, 'cap?view=room'); ok(/Which team is yours/.test(await text(Q, '#cap-room-box')), 'make room: without a team it asks for one'); await Q.tap('#cap-room-box [data-myteam="ROO"]'); await Q.waitForFunction(() => document.querySelector('#mr-out li, #mr-out .callout')); await K.settle(Q, 20000);
-  ok((await K.tooWide(Q)).over <= 1, 'make room: fits a phone'); r = await Q.evaluate(() => [...document.querySelectorAll('#cap-room button, #cap-room select, #cap-room input')].filter((e) => e.offsetHeight && e.offsetHeight < 32).map((e) => e.outerHTML.slice(0, 80))); ok(!r.length, 'make room: nothing too small to tap', r);
-  await K.go(Q, 'draft', 20000); ok((await K.tooWide(Q)).over <= 1 && /^Your picks/.test(await text(Q, '#dc-mine')), 'your picks: fits a phone');
-  await K.go(Q, 'prospects', 20000); ok((await K.tooWide(Q)).over <= 1 && !!(await text(Q, '#callup')), 'call him up: fits a phone');
+  ok((await Q.evaluate(K.tooWide)).over <= 1, 'make room: fits a phone'); r = await Q.evaluate(() => [...document.querySelectorAll('#cap-room button, #cap-room select, #cap-room input')].filter((e) => e.offsetHeight && e.offsetHeight < 32).map((e) => e.outerHTML.slice(0, 80))); ok(!r.length, 'make room: nothing too small to tap', r);
+  await K.go(Q, 'draft', 20000); ok((await Q.evaluate(K.tooWide)).over <= 1 && /^Your picks/.test(await text(Q, '#dc-mine')), 'your picks: fits a phone');
+  await K.go(Q, 'prospects', 20000); ok((await Q.evaluate(K.tooWide)).over <= 1 && !!(await text(Q, '#callup')), 'call him up: fits a phone');
   await B2.close(); ok(!errs.flat().length, 'no errors on a phone', errs.flat().slice(0, 3));
   console.log((bad ? bad + ' of ' + n + ' checks failed' : 'Make room, call-ups and your picks: all ' + n + ' checks passed') + ', ' + Math.round((Date.now() - t0) / 1000) + ' s'); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
