@@ -56,7 +56,7 @@ const T = {
   preview: [['Optimal', 'team', { Set: 'lineup as set, expected cats', Optimal: 'best lineup, expected cats' }]],
   matchup: [],
   players: [['Worth $', 'player', { Pos: ['position', null, 'text'], Age: 'age', Contract: ['contract', null, 'text'], Salary: 'salary', Thru: ['contract through', /^(\d+)/], GP: 'projected GP', WAR: 'WAR', 'Worth $': 'worth in $', Surplus: 'surplus', Dynasty: 'dynasty value', 'Career GP': 'career GP' }]],
-  fa: [['Proj GP', 'player', { Pos: ['position', null, 'text'], WAR: 'WAR', 'Last 14 days': ['last 14 days', /([+-]?\d+%)/], 'Proj GP': 'projected GP', Age: 'age', 'Market $': 'worth in $' }]],
+  fa: [['Proj GP', 'player', { Pos: ['position', null, 'text'], WAR: 'WAR', 'Last 14 days': ['last 14 days', /([+-]?\d+%)/], 'Proj GP': 'projected GP', Age: 'age', 'Auction estimate': 'worth in $' }]],
   rater: [['vs preseason', 'player', { GP: 'GP so far', 'Proj. WAR': 'WAR', Dynasty: 'dynasty value' }]],
   breakout: [['30-day moves', 'player', { Age: ['age', null, 'floor'], 'Last 14 d': ['last 14 days', /([+-]?\d+%)/], Dynasty: 'dynasty value' }]],
   luck: [['Normal', 'player', { GP: 'GP so far', G: 'goals so far', SOG: 'shots so far', Value: 'dynasty value' }]],
@@ -167,7 +167,7 @@ function install() {
 
   // ------ the league pages, once
   await as(L.teams[0][0]);
-  const AT = { auction: 'offseason?tab=auction', signing: 'offseason?tab=try', preview: 'weekly?w=next', moves: 'feed?view=moves', usage: 'lines?view=ice', lines: 'lines?view=moves', feed: 'feed?view=all', form: 'form?tv=fm-t~s.extra.1' };   // a view of another page, or with its closed table open
+  const AT = { auction: 'offseason?tab=auction', signing: 'offseason?tab=try', preview: 'weekly?w=next', moves: 'feed?view=moves', usage: 'lines?view=ice', lines: 'lines?view=moves', feed: 'feed?view=all', form: 'form?tv=fm-t~s.extra.1', fa: 'fa?tv=fa-t~x.WAR', pickup: 'pickup?tv=pk-t~x.war' };   // a view of another page, or with its closed table open
   for (const pg of Object.keys(T)) {
     await go(AT[pg] || pg);
     if (pg === 'form') { await page.evaluate(() => { const d = document.querySelector('#fm-all'); if (d) d.open = true; }); await K.settle(page); }   // "Everyone" is a closed card

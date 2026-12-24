@@ -338,7 +338,7 @@ a.chip, button.chip { border-radius: var(--r-full); }
 .tbl-tools label { display: inline-flex; align-items: center; gap: 6px; }
 table.t { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 table.t th { position: sticky; top: 0; background: var(--card2); color: var(--muted); font-weight: 600; text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1; }
-@media (min-width: 701px) { table.t th.hw { white-space: normal; vertical-align: bottom; } table.t.t :is(th, td).fa-nw { white-space: nowrap; } } .t td.opp-c { min-width: 8em; }   /* a heading of a few words takes two lines when the table is short of room */
+@media (min-width: 701px) { table.t th.hw { white-space: normal; vertical-align: bottom; } table.t.t :is(th, td).fa-nw { white-space: nowrap; } } .t td.opp-c { min-width: 8em; }   /* a heading of a few words takes two lines when the table is short of room */ .t th:is(.hw1, .hw2, .hw3) { white-space: normal; } .t th.hw2 { min-width: 88px; } .t th.hw3 { min-width: 112px; }   /* long ones do at any width */
 table.t th.sortable { cursor: pointer; user-select: none; }
 table.t th.sortable:hover { color: var(--ink); }
 table.t th.sorted { color: var(--accent); }

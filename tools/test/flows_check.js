@@ -376,7 +376,7 @@ if (PART) (async () => {
   await go('trade?t=M.M,ROO&a=p:*04lc0*>M.M', 3500);
   ok(await page.evaluate(() => !DP.values || new RegExp(DP.valueWin(3, 1) + '|steady').test((document.querySelector('#tr-cols [data-vt]') || {}).innerText || '')), 'trade machine: 30-day value trend on each player (its real span)');
   await go('pickup?cat=7', 3500);
-  ok(await page.evaluate(() => [...document.querySelectorAll('#pk-t th')].some((x) => /Δ Hit\b/.test(x.innerText) && /expected result in Hits/.test(x.title))), 'pickup planner: category focus column (its header says it is the expected result, a tie counting half)');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#pk-t th')].some((x) => /Hit win chance/.test(x.innerText) && /expected result in Hits/.test(x.title))), 'pickup planner: category focus column (its header says it is the expected result, a tie counting half)');
   await go('standings', 4000);
   ok(await page.evaluate(() => !DP.values || !DP.values.odds || [...document.querySelectorAll('#st-table th')].some((t) => /Odds, 30 days/.test(t.innerText)) && document.querySelectorAll('#st-table tbody svg.spark').length === DP.E.teams.length), 'standings: 30-day odds trend for every team');
   await go('playoffs', 4500);
@@ -664,7 +664,7 @@ if (PART) (async () => {
   // Free Agents: no list in the wrong order while the fits are worked out (a name changed under the finger), and none to wait for the second time
   await jgo('rules'); const F1 = await J.evaluate(async () => {
     const see = async () => { const seen = [], first = () => { const a = document.querySelector('#fa-t tbody tr:nth-child(1) a.plink'); return a && getComputedStyle(a).visibility === 'visible' ? a.innerText : ''; }, t0 = performance.now(); let early = 0; location.hash = '#/fa';
-      while (performance.now() - t0 < 20000) { await new Promise((r) => requestAnimationFrame(r)); const n = first(), st = (document.querySelector('#fa-status') || {}).textContent || ''; if (/Working out/.test(st) && document.querySelector('#fa-t tbody tr')) early++; if (n && seen[seen.length - 1] !== n) seen.push(n); if (/worked out for all/.test(st) && n) { if (performance.now() - t0 > 600) break; } } return { seen, early }; };
+      while (performance.now() - t0 < 20000) { await new Promise((r) => requestAnimationFrame(r)); const n = first(), st = (document.querySelector('#fa-status') || {}).textContent || ''; if (/Working out/.test(st) && document.querySelector('#fa-t tbody tr')) early++; if (n && seen[seen.length - 1] !== n) seen.push(n); if (/Worked out for all/.test(st) && n) { if (performance.now() - t0 > 600) break; } } return { seen, early }; };
     DP._faFits = null; const a = await see(); location.hash = '#/rules'; await new Promise((r) => setTimeout(r, 700)); const b = await see(), E = DP.E, best = E.P.filter((p) => !p.gm && p.r && p.projGP >= 5).sort((x, y) => E.gain('ROO', [y], []).total - E.gain('ROO', [x], []).total)[0].n; return { a, b, best };
   });
   ok(F1.a.early > 0 && F1.a.seen.join() === F1.best && F1.b.early === 0 && F1.b.seen.join() === F1.best, 'phone, Free Agents: the first name seen is the best fit and stays it; the second visit has no wait ' + JSON.stringify(F1));
