@@ -20,7 +20,7 @@ phone-bar button and My Page block opens the right place.**
 - **Punt Planner**: which categories to give up. In our standings that gains about 0.1 category wins in a whole season; the Trade Finder has a small version.
 - **Market Check**: the whole list next to other leagues' drafts. Each player's page has his own line.
 - **War Room**: "Mark sold". The auction room does it.
-- **Transactions**: how active each GM is. **Trade History** (Past trades now): who trades with whom.
+- **Transactions**: how active each GM is.
 - **Draft Race**: "Who holds the tickets" and "What a win costs" (it's about losing on purpose).
 - **Awards**: contract, trade and pickup of the year, and the luck list.
 - **Category Insights**: which categories come together. **Schedule**: strength of schedule for the whole season.

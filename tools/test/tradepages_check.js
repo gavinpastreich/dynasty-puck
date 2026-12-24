@@ -88,6 +88,15 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
   { await go('picks'); const r = await page.evaluate(() => { const E = DP.E, L = E.LENS_MODEL, f = E.fitLeagueLens(), LL = E.tradeL(f), mid = (a) => a.sort((x, y) => x - y)[a.length >> 1], pk = DP.league.picks.filter((p) => p.year > E.Y0 && E.pickValue(p, L) > 0.2).map((p) => E.pickValue(p, LL) / E.pickValue(p, L)), pl = E.P.filter((p) => p.gm && E.dvWith(p, L) >= 3).map((p) => E.dvWith(p, LL) / E.dvWith(p, L)), e = document.querySelector('.pk-pp'); return { x: mid(pk) / mid(pl), n: f.n, said: e ? e.innerText : '' }; });
     const w = r.x >= 1.5 && r.x < 2.5 ? 'twice' : r.x >= 2.5 ? Math.round(r.x) + ' times' : null; ok(w ? r.said.indexOf('Our own ' + r.n + ' trades paid about ' + w + ' that for a pick') === 0 : r.x <= 0.67 || !r.said, 'Draft Picks says what this league\'s trades paid for a pick', r); }
 
+  // Past trades: how each team deals, counted again from the log; picks and cap space only change hands, so each column adds up to nothing
+  { await go('history'); const r = await page.evaluate(() => { const T = DP.league.trades, E = DP.E, d = document.querySelector('.th-sb'); if (d) d.open = true; const col = {}; [...document.querySelectorAll('#h-score thead th')].forEach((x, i) => { col[x.innerText.replace(/[▴▾]/g, '').trim()] = i; }); let pk = 0, cap = 0; const bad = [];
+      const nm = (s) => E.teams.find((t) => s.indexOf(DP.U.teamName(t)) >= 0), num = (s) => (/^–$/.test(s.trim()) ? 0 : +s.replace(/[$M+\s]/g, '').replace('−', '-'));
+      const rows = [...document.querySelectorAll('#h-score tbody tr')]; rows.forEach((tr) => { const c = [...tr.cells].map((x) => x.innerText), t = nm(c[0]), mv = [].concat(...T.map((x) => x.moves)), p = mv.filter((m) => m.kind === 'pick' && m.to === t).length - mv.filter((m) => m.kind === 'pick' && m.from === t).length, $ = mv.filter((m) => m.kind === 'cap').reduce((s, m) => s + (m.to === t ? m.amt : m.from === t ? -m.amt : 0), 0);
+        const w = E.teams.filter((x) => x !== t).map((x) => [x, T.filter((q) => q.moves.some((m) => (m.from === t && m.to === x) || (m.from === x && m.to === t))).length]).sort((a, b) => b[1] - a[1]), top = w[0][1] > 1 && w[0][1] !== w[1][1] ? w[0] : null, pal = c[col['Most with']];
+        pk += num(c[col.Picks]); cap += num(c[col['Cap space']]); if (num(c[col.Picks]) !== p || Math.abs(num(c[col['Cap space']]) - $) > 0.006 || (top ? nm(pal) !== top[0] || !new RegExp('\\b' + top[1] + '\\s*$').test(pal) : pal.trim() !== '–')) bad.push([t, c.slice(1), p, $, top]); });
+      return { n: rows.length, pk, cap: Math.round(cap * 100) / 100, bad }; });
+    ok(r.n > 0 && !r.bad.length && r.pk === 0 && Math.abs(r.cap) < 0.05, 'Past trades: picks, cap space and the team dealt with most, as in the log', r); }
+
   // ---- 2. "Balance it": what it offers closes the gap, and what doesn't is called that
   const R = await page.evaluate(() => {
     const E = DP.E, L = E.tradeL(E.LENS_MODEL), out = [], top = (t) => E.rosters[t].slice().sort((a, b) => b.DV - a.DV), box = document.createElement('div');

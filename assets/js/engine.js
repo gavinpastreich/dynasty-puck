@@ -1170,21 +1170,62 @@
   // A goalie's fill adds the replacement's wins and shutouts per game; his GAA and SV% terms are unchanged, since
   // games at the replacement's rates leave (replacement - his rate) x his own games / shots as they were.
   E.GP_FILL = { S: 1, G: 1 };
-  E.futureWar = function (p, carry) {
-    if (!p.r || !p.war) return p.WAR;
-    var a0 = p.pre && p.pre[0] ? Math.min(1, p.pre[0] / E.GP_SEASON) : 0;
-    var gp = p.projGP, full = E.GP_SEASON * Math.max(p.avail, a0);
-    if (!(gp > 0) || !(full > gp)) return p.WAR;
-    var short = full - gp, out = p.G ? Math.min(short, Math.max(0, p.ig || 0)) : short, role = short - out;
-    var cOut = carry === undefined ? E.GP_CARRY.S : carry, cRole = carry === undefined ? E.GP_CARRY.G : carry;
-    var f = (gp + (1 - cOut) * out + (1 - cRole) * role) / gp, tot = E.seasonTotals(p), t2 = {};
+  // A skater's games in the later seasons (2026-12-24, tools/research/next_share.py: nine NHL seasons, 1,575 skaters, asked
+  // after 20, 36 and 55 team games what share of the NEXT season's games they played, 0 if they left the NHL). The rule
+  // above read it from p.avail and the games still projected, which answer "how many of the next games": one missed game
+  // took about 5 games off each of the six later seasons, and as many off his normal season. Now:
+  //  - his own games: `now` x p.avail + the rest x his share of the season so far, counted together with `k` team games
+  //    at his preseason share. That share is at least `least`, and for a skater who gives more a game than a replacement
+  //    at least his share of this season so far, up to `regular` (newcomers like that played 72-94% of the next season,
+  //    whatever Fantrax had projected; the others 40-49%).
+  //  - the games out of his roster spot, his own and the weeks he misses whole (filled as above), are `spot` for
+  //    everybody: how often he plays now says nothing about them.
+  // Held out by season: 2.8% less squared error on the games, 21% less on the value of the spot. Goalies keep the rule above.
+  E.GP_NEXT = { now: 0.2, k: 40, regular: 0.9, least: 0.3, spot: 0.95 };
+  // games his team has played in the data (its schedule up to the build's day, whatever day DP.nowOverride makes it; his own
+  // count if that is higher: two teams)
+  E.teamGP = function (p) {
+    var built = String(DP.meta.built);
+    if (!E._bd || E._bd.k !== built) E._bd = { k: built, v: E.dayIndex(new Date(built.slice(0, 16) + ':00Z').toLocaleDateString('en-CA', { timeZone: 'America/New_York' })) };
+    var d0 = E._bd.v, sched = p.nt26 && DP.nhl.sched[p.nt26], n = 0;
+    if (sched) { while (n < sched.length && sched[n][0] < d0) n++; } else n = p.ytd ? E.teamGP({ nt26: Object.keys(DP.nhl.sched)[0] }) : 0;
+    return Math.max(n, p.ytd ? p.ytd[0] : 0);
+  };
+  // his share of the later seasons' games (better: he gives more a game than a replacement); null = nothing to go by yet
+  // (before the season) or a goalie
+  E.nextShare = function (p, better) {
+    if (p.G || !p.pre || typeof p.av !== 'number') return null;
+    var N = E.GP_NEXT, T = E.teamGP(p), gp = p.ytd ? p.ytd[0] : 0;
+    var a0 = Math.max(N.least, Math.min(1, (p.pre[0] || 0) / E.GP_SEASON), better && T ? Math.min(N.regular, gp / T) : 0);
+    return N.now * p.avail + (1 - N.now) * (N.k * a0 + gp) / (N.k + T);
+  };
+  // his WAR over `own` games at this season's rates + `fill` games at the replacement's
+  function warFor(p, own, fill) {
+    var f = own / p.projGP, tot = E.seasonTotals(p), t2 = {}, rep = E.repl[p.slot];
     Object.keys(tot).forEach(function (k) { t2[k] = k === 'GAA' || k === 'SV' ? tot[k] : tot[k] * f; });
-    var rep = E.repl[p.slot], fill = cOut * out * E.GP_FILL[p.G ? 'G' : 'S'];
+    fill *= E.GP_FILL[p.G ? 'G' : 'S'];
     if (fill > 0 && rep && rep.gp > 0) E.CATS.forEach(function (cat) {
       if (p.G ? cat.k === 'W' || cat.k === 'SHO' : cat.grp === 'S' && typeof t2[cat.k] === 'number') t2[cat.k] += rep[cat.k] / rep.gp * fill;
     });
     var w = E.warOf(p, t2, rep);
     return w ? w.total : p.WAR;
+  }
+  // a later season of a skater in games: { own, fill, part }, part = his own share of the spot (the fill-in doesn't age)
+  E.laterGames = function (p) {
+    if (!p.r || !p.war || !(p.projGP > 0) || E.nextShare(p) === null) return null;
+    var spot = E.GP_SEASON * E.GP_NEXT.spot, own = E.GP_SEASON * E.nextShare(p, warFor(p, spot, 0) > warFor(p, 0, spot));
+    return { own: own, fill: Math.max(0, spot - own), part: Math.min(1, own / spot) };
+  };
+  E.futureWar = function (p, carry) {
+    if (!p.r || !p.war || !(p.projGP > 0)) return p.WAR;
+    var later = carry === undefined ? E.laterGames(p) : null;
+    if (later) return warFor(p, later.own, later.fill);
+    var a0 = p.pre && p.pre[0] ? Math.min(1, p.pre[0] / E.GP_SEASON) : 0;
+    var gp = p.projGP, full = E.GP_SEASON * Math.max(p.avail, a0);
+    if (!(full > gp)) return p.WAR;
+    var short = full - gp, out = p.G ? Math.min(short, Math.max(0, p.ig || 0)) : short, role = short - out;
+    var cOut = carry === undefined ? E.GP_CARRY.S : carry, cRole = carry === undefined ? E.GP_CARRY.G : carry;
+    return warFor(p, gp + (1 - cOut) * out + (1 - cRole) * role, cOut * out);
   };
 
   // this season for the dynasty value (year 0, of which only the part still to play counts): his own games plus the
@@ -1198,6 +1239,7 @@
   // players who left the NHL as 0) the best share of R to age with him was 0.25-0.35 (0.3 within 0.2% of the best on
   // both bases tried; 0 = aging the WAR, today's form before, 2-9% more error; 1 = all of the production, overshoots).
   // Skaters only: the goalie value has no production-vs-nothing in the same sense, so goalies keep aging the WAR.
+  // part = his own share of the games (E.laterGames): the replacement who fills in for the rest stays as he is.
   E.AGE_PROD = { S: 0.3, G: 0 };
   // Goalies decline about twice as fast as the curve says (tools/research/goalie_aging.js, 2026-12-12: twenty NHL seasons,
   // 2005-06 to 2025-26, goalies with 25+ games, each season valued in our categories against that season's replacement
@@ -1212,19 +1254,19 @@
     var r = Math.min(1.8, E.ageMult(slot, to) / Math.max(0.2, E.ageMult(slot, from)));
     return slot === 'G' && r < 1 ? Math.max(0, 1 + E.G_DECLINE * (r - 1)) : r;
   };
-  E.ageWar = function (p, war, age, m0) {
+  E.ageWar = function (p, war, age, m0, part) {
     var ratio = Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0));
     if (p.G && ratio < 1) ratio = Math.max(0, 1 + E.G_DECLINE * (ratio - 1));
-    var rep = E.repl && E.repl[p.slot], th = E.AGE_PROD[p.G ? 'G' : 'S'] * (rep && rep.val > 0 ? rep.val : 0);
+    var rep = E.repl && E.repl[p.slot], th = E.AGE_PROD[p.G ? 'G' : 'S'] * (rep && rep.val > 0 ? rep.val : 0) * (part === undefined ? 1 : part);
     return (war + th) * ratio - th;
   };
   E.projectYears = function (p) {
     var years = [], m0 = E.ageMult(p.slot, p.age || 25);
-    var nhlNow = p.r && p.projGP >= 20, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0;
+    var nhlNow = p.r && p.projGP >= 20, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0, lg = nhlNow ? E.laterGames(p) : null, part = lg ? lg.part : 1;
     var pros = (p.age || 30) < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || !nhlNow || (p.cgp || 0) < 150) ? E.prospect(p) : null;
     for (var y = 0; y < 7; y++) {
       var age = (p.age || 25) + y, war = 0;
-      if (nhlNow) war = y ? E.ageWar(p, wF, age, m0) : w0;   // this season is this season: no aging (the floor of 0.2 under m0 cut it 25% past 40)
+      if (nhlNow) war = y ? E.ageWar(p, wF, age, m0, part) : w0;   // this season is this season: no aging (the floor of 0.2 under m0 cut it 25% past 40)
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = pros.arr ? pros.peak * pros.arr[y] : pros.peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
@@ -1620,7 +1662,7 @@
   };
   function invPhi(q) { var lo = -8, hi = 8; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (E.Phi(m) < q) lo = m; else hi = m; } return (lo + hi) / 2; }
   function scenarioWar(p, z) {
-    var years = [], age0 = p.age || 25, m0 = E.ageMult(p.slot, age0), nhlNow = p.r && p.projGP >= 20, cgp = p.cgp || 0, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0;
+    var years = [], age0 = p.age || 25, m0 = E.ageMult(p.slot, age0), nhlNow = p.r && p.projGP >= 20, cgp = p.cgp || 0, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0, lg = nhlNow ? E.laterGames(p) : null, part = lg ? lg.part : 1;
     var pros = age0 < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || !nhlNow || cgp < 150) ? E.prospect(p) : null, peak = 0;
     if (pros) {
       var q = E.Phi(z), bust = 1 - pros.p;
@@ -1632,7 +1674,7 @@
     }
     for (var y = 0; y < 7; y++) {
       var age = age0 + y, war = 0;
-      if (nhlNow) { if (y) { var mid = E.ageWar(p, wF, age, m0); war = mid + z * E.rangeSd(mid, y, cgp); } else war = w0; }
+      if (nhlNow) { if (y) { var mid = E.ageWar(p, wF, age, m0, part); war = mid + z * E.rangeSd(mid, y, cgp); } else war = w0; }
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = pros.arr ? peak * pros.arr[y] : peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);

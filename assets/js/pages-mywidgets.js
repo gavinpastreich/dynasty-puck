@@ -8,7 +8,7 @@
   reg('feed', { name: 'League feed', ic: '📣', cat: 'league', team: 1, anyTeam: 1, ns: [6, 10, 20], n: 8, size: 2, desc: 'The latest trades, moves, line changes, value swings and results, for your team or everyone.', link: function () { return '#/feed'; },
     render: function (box, o, t) {
       box.innerHTML = '<p class="small muted">Loading…</p>';
-      DP.loadFeed(function (items) { if (!H.alive(box)) return; box.innerHTML = DP.feedHtml(DP.feedFilter(items, { team: o.team === '*' ? '' : t }), o.n || 8); });
+      DP.loadFeed(function (items) { if (!H.alive(box)) return; box.innerHTML = DP.feedHtml(o.team === '*' ? DP.feedFold(items) : DP.feedFilter(items, { team: t }), o.n || 8); });
     } });
   reg('catprofile', { name: 'Category profile', ic: '🧩', cat: 'team', team: 1, desc: 'Your average weekly starter totals in each category against the league, with your rank.', link: function () { return '#/cats'; },
     render: function (box, o, t) { var s = DP.teamSummary()[t]; box.innerHTML = s && DP.C ? DP.C.catProfile(s.z, s.rank) : ''; } });

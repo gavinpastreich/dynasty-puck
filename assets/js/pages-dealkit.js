@@ -103,6 +103,20 @@
     var T = DP.league.trades || [], n = T.filter(function (t) { return t.moves.some(function (m) { return m.kind === 'pick'; }); }).length;
     return { n: n, of: T.length, usual: T.length >= 10 && n > T.length / 2 };
   };
+  // how often two teams have dealt, and how often the other one has at all, from the trades on file: who is likely to answer
+  DP.dealt = function (me, t) {
+    var o = { us: 0, all: 0, of: 0, from: '' };
+    (DP.league.trades || []).forEach(function (x) {
+      o.of++; if (!o.from || x.date < o.from) o.from = x.date; if (!x.moves.some(function (m) { return m.from === t || m.to === t; })) return;
+      o.all++; if (x.moves.some(function (m) { return (m.from === t && m.to === me) || (m.from === me && m.to === t); })) o.us++;
+    });
+    return o;
+  };
+  DP.dealtText = function (me, t) {
+    var o = DP.dealt(me, t); if (o.of < 10) return '';
+    return '<span class="muted small d-with" title="' + esc('Of the ' + o.of + ' trades on file since ' + new Date(o.from + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) + ', ' + U.teamName(t) + ' made ' + (o.all || 'none') + (o.all ? ', ' + (o.us || 'none') + ' of them with you' : '')) + '">' +
+      (o.us ? o.us + ' trade' + (o.us > 1 ? 's' : '') + ' with you' : o.all ? (o.all > 1 ? o.all + ' trades, none with you' : '1 trade, not with you') : 'no trade on file') + '</span>';
+  };
   // what this league's own trades paid for a pick next to a player, as times the model's price of one: the lens fitted to them weighs picks ×4,
   // but this season's production ×2 as well, so ×4 alone says too much (2026-12-24: 2.2 times). null with too few trades to say
   DP.pickPremium = function () {
@@ -210,7 +224,7 @@
         var w = DP.dealWhy(d, me), link = U.hash('trade', null, { t: me + ',' + d.t, a: d.g.map(function (a) { return a.k + '>' + d.t; }).concat(d.r.map(function (a) { return a.k + '>' + me; })).join('|') });
         // Active + Bench after the deal (prospects in Minors slots and picks take no spot)
         var sp = [['You', DP.tradeSpots(me, pls(d.r), pls(d.g))], ['They', DP.tradeSpots(d.t, pls(d.g), pls(d.r))]].filter(function (x) { return x[1] && x[1].over; });
-        return '<div class="card deal"><div class="deal-h"><span class="faint">' + (i + 1) + '</span> ' + U.teamChip(d.t, { link: 1, b: 1 }) + ' ' + DP.tierBadge(d.t, 1) + '<a class="u-right btn sm" href="' + link + '" aria-label="Open this deal with ' + esc(U.teamName(d.t)) + ' in the Trade Machine">Open</a></div>' +
+        return '<div class="card deal"><div class="deal-h"><span class="faint">' + (i + 1) + '</span> ' + U.teamChip(d.t, { link: 1, b: 1 }) + ' ' + DP.tierBadge(d.t, 1) + ' ' + DP.dealtText(me, d.t) + '<a class="u-right btn sm" href="' + link + '" aria-label="Open this deal with ' + esc(U.teamName(d.t)) + ' in the Trade Machine">Open</a></div>' +
           '<div class="deal-s"><div><div class="small muted">You get</div>' + side(d.r) + '</div><div><div class="small muted">You give</div>' + side(d.g) + '</div></div>' +
           '<p class="small"><b>You:</b> ' + w.mine + '.<br><b>They:</b> ' + w.theirs + '.</p>' +
           '<div class="deal-n small">' + (C ? '<span title="Expected category wins in ' + esc(C.name) + ' over the weeks still to lock, with the best lineups after the deal">' + esc(C.l) + ' <b>' + ui.delta(catGain(d, cat), 1) + '</b> wins</span>' : '') + '<span>For you <b>' + ui.delta(d.mine.total, 1) + '</b></span><span>For them <b>' + ui.delta(d.theirs.total, 1) + '</b></span><span title="' + (d.capMe.y ? 'Cap space in ' + DP.sy(1) + ' after the deal, with the contracts already signed for it' : 'Cap space left this season after the deal, once injured players the projection brings back return') + '">Your ' + (d.capMe.y ? DP.sy(1) + ' ' : '') + 'cap space after <b>' + U.m(d.capMe.low) + '</b>' + (d.capMe.back.length ? ' once IR is back' : '') + '</span>' + (E.nextOnly() ? '' : '<span data-od="' + i + '" class="muted">odds…</span>') + '</div>' +

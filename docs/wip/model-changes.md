@@ -13,6 +13,7 @@ Ranges in brackets are 90% ranges: if one crosses "no difference", the result co
 | The league's own trade values | They describe trades they hadn't seen better than the model's values, probably | No |
 | Auction prices | The range we show is honest: half of real prices land in it | Now said in words |
 | How often does a player play, in the first days of a week? | Read wrong until December 24: values jumped on Tuesdays without a game (section 12) | **Yes** |
+| How many games will he play in the next seasons? | Read from his last weeks until December 24: one missed game moved every later season (section 13) | **Yes** |
 
 ## 1. Were the odds right? (84 matchups, weeks 1-12)
 
@@ -384,6 +385,35 @@ To leave it out: `AV_PART = False` in `tools/build_data.py`. Checks: `tools/test
 
 **The night it goes live** What moved books the step from the night before to the projections. Saturday to Monday that step is close to nothing; on a Wednesday
 to Friday the night before still has the old model's jump in it, and the 7- and 30-day changes of those players are off by that much until the night has left the window.
+
+## 13. One missed game moved every later season
+
+**In plain words.** A dynasty value adds up seven seasons. How many games a skater plays in the six later ones was read from his last few weeks, so one night
+off cost him about 5 games in each of them, and came back a week later. Now it is 20% the last weeks and 80% his whole season so far, counted together with 40 games
+at his preseason share. The weeks he misses go to a replacement, so his spot gives 95% of the games whoever he is.
+
+| 19,182 looks at 1,575 skaters of nine past seasons (2016-17 to 2024-25), after about 20, 36 and 55 games | Before | Now |
+|---|---|---|
+| Next season's games, typical error (0 games if he left the NHL) | 24.3 | 24.0 (squared error 2.8% lower, range 2.0 to 3.6) |
+| The rule picked on eight seasons, judged on the ninth | | 2.8% lower (2.2 to 3.5) |
+| Seasons in which it was better | | 9 of 9 |
+| Players who had missed one or two games lately | | 4.0% lower (1.4 to 6.5) |
+| Games out of his roster spot, his own and the weeks filled (error as a share of the season) | 0.157 | 0.071 |
+| Value of the spot in points, for players better than a replacement | | squared error 21% lower (18 to 24) |
+
+**Newcomers.** Victor Eklund's preseason number was one game. Newcomers who outscored a replacement played 72 to 94% of the next season's games, the others 40 to 49%, so
+a newcomer who does well is now taken at his own share of the season so far.
+
+**What the test can't say.** Nobody kept the injury lists of past seasons. A week without a game stands in for a week out hurt, which makes the old rule look a little worse than it was.
+
+**Who it moves** (December 24, this change alone): Victor Eklund 15.0 → 25.5, Bedard -10.9 → -2.5, Silayev 2.3 → 8.7, Rantanen -2.5 → 3.1, Faber 11.2 → 6.4, Bonk 3.1 → 7.8,
+Solberg 9.0 → 13.7, Brandsegg-Nygard 19.5 → 23.6, Sennecke 41.5 → 37.9, Kindel 14.9 → 11.7. 25 of 622 owned players move by more than 2; prospects who aren't in the NHL and goalies don't move.
+Nights with a jump of more than 25%, December 13 to 24: 24 before, 7 now.
+
+**Left as it was:** goalies (level, and their injuries can't be rebuilt), and the games left this season: skaters without a preseason number who had played nearly every game went on to play 81% this season
+(16 players) and 74% in the past (157), where the site says 70 to 74%.
+
+To leave it out: revert its commit, then `bash tools/rescore_staging.sh`. Script: `tools/research/next_share.py`. Notes: `docs/BUILD_NOTES.md`, "Later seasons: one missed game is one missed game".
 
 ## When this goes live
 

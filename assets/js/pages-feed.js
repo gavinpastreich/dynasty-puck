@@ -80,11 +80,27 @@
       return true;
     });
   };
+  // the whole league at once: other teams' line changes of a day in one line that opens (19 of the 25 newest lines were those, and the
+  // trades and pickups got lost among them). The own team's stay as they are, and so do free agents who move up
+  DP.feedFold = function (items) {
+    var out = [], me = DP.state.team, by = {}, other = function (x) { return x.k === 'line' && !x.fa && x.teams[0] !== me; };
+    items.forEach(function (x) { if (other(x)) (by[x.d] = by[x.d] || []).push(x); });
+    var left = {}; Object.keys(by).forEach(function (d) { left[d] = by[d].length; });
+    items.forEach(function (x, i) {
+      var L = other(x) ? by[x.d] : null;
+      if (!L || L.length < 3) return out.push(x);
+      if (--left[x.d]) return;   // the day's last one stands for all of them, below the own team's
+      out.push({ d: x.d, k: 'line', teams: [], w: x.w, n: L.length, html: '<details><summary>Line changes of ' + L.length + (me ? ' other' : '') + ' teams</summary><ul class="list-plain">' + L.map(function (y) { return '<li>' + y.html + '</li>'; }).join('') + '</ul></details>' });
+    });
+    // the own team's line first, then the free agents', then the folded one
+    var rank = function (x) { return x.n ? 2 : x.fa ? 1 : 0; };
+    return out.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return a[0].d !== b[0].d || a[0].k !== 'line' || b[0].k !== 'line' ? a[1] - b[1] : rank(a[0]) - rank(b[0]) || a[1] - b[1]; }).map(function (x) { return x[0]; });
+  };
   DP.feedHtml = function (items, max) {
     var h = '', last = null;
     items.slice(0, max || 999).forEach(function (x) {
       if (x.d !== last) { h += (last ? '</ul>' : '') + '<h2 class="feed-day">' + esc(U.date(new Date(x.d + 'T12:00:00Z'))) + '</h2><ul class="list-plain feed">'; last = x.d; }
-      h += '<li class="feed-' + x.k + (x.teams.indexOf(DP.state.team) >= 0 ? ' mine' : '') + '"><span class="feed-ic" aria-hidden="true">' + ui.em(KIC[x.k]) + '</span><span class="small">' + x.html + '</span></li>';
+      h += '<li class="feed-' + x.k + (x.teams.indexOf(DP.state.team) >= 0 ? ' mine' : '') + '"><span class="feed-ic" aria-hidden="true">' + ui.em(KIC[x.k]) + '</span>' + (x.n ? '<div class="small">' + x.html + '</div>' : '<span class="small">' + x.html + '</span>') + '</li>';
     });
     return h ? h + '</ul>' : '<p class="small muted">Nothing in this window.</p>';
   };
@@ -111,10 +127,10 @@
       DP.loadFeed(function (items) {
         var box = U.qs('[data-tv="all"] .lz', el); if (!box) return;
         var last = items.length ? items[0].d : null, since = days && last ? addDay(last, -(days - 1)) : null;
-        var F = DP.feedFilter(items, { team: team, kinds: kinds, since: since });
+        var F = DP.feedFilter(items, { team: team, kinds: kinds, since: since }), nAll = F.length; if (!team && !kinds.length) F = DP.feedFold(F);
         // the newest 60 (25 on a phone), then 100 more at a time
         var shown = DP.C.phone() ? 25 : 60, drawFeed = function () {
-          box.innerHTML = '<p class="small muted">' + F.length + ' item' + (F.length === 1 ? '' : 's') + (since ? ' since ' + esc(U.date(new Date(since + 'T12:00:00Z'))) : ' this season') + '.' + (F.some(function (x) { return x.k === 'trade'; }) ? ' Where a trade\'s players and picks went next: <a href="#/history">Past trades →</a>' : '') + '</p>' + DP.feedHtml(F, shown) +
+          box.innerHTML = '<p class="small muted">' + nAll + ' item' + (nAll === 1 ? '' : 's') + (since ? ' since ' + esc(U.date(new Date(since + 'T12:00:00Z'))) : ' this season') + '.' + (F.some(function (x) { return x.k === 'trade'; }) ? ' Where a trade\'s players and picks went next: <a href="#/history">Past trades →</a>' : '') + '</p>' + DP.feedHtml(F, shown) +
             (F.length > shown ? '<p><button type="button" class="btn" id="feed-more">Show ' + Math.min(100, F.length - shown) + ' more</button> <span class="small muted">of ' + (F.length - shown) + ' older</span></p>' : '');
           var mb = U.qs('#feed-more', box); if (mb) mb.addEventListener('click', function () { shown += 100; drawFeed(); });
         };

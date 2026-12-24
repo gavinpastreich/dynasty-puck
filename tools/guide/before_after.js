@@ -17,7 +17,7 @@ const PH = [
 ];
 const PC = [['home', 'The first page on a computer'], ['trade', 'A trade on a computer'], ['team', 'Your team on a computer'], ['players', 'Players on a computer']];
 const LOSE = ['Leaderboards: the top-10 list for each statistic. Players sorts by any column instead.', 'NHL Standings with the NHL teams\' own stats, and NHL Team Stacks.', 'Punt Planner. The Trade Finder keeps a small version, and you can tell the site which categories you\'re giving up.',
-  'Market Check: the whole list next to other leagues\' drafts. A player\'s page still has his own line.', 'A few cards: who trades with whom, how active each GM is, what a win costs in the draft race, the awards for contract, trade and pickup of the year, which categories come together.'];
+  'Market Check: the whole list next to other leagues\' drafts. A player\'s page still has his own line.', 'A few cards: how active each GM is, what a win costs in the draft race, the awards for contract, trade and pickup of the year, which categories come together.'];
 
 async function shoot(b, root) {
   const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }); r.end(e ? '' : d); }); });
