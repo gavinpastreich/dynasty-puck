@@ -543,7 +543,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => /Age outlook/.test((document.querySelector('.pc-ageout') || {}).innerText || '')), 'player page: age outlook');
   await go('aging', 3500);
   ok(await page.evaluate(() => document.querySelectorAll('.olk tbody tr').length >= 12 && document.querySelectorAll('.lz svg').length >= 2 && /goals peak at/.test(document.querySelector('.lz .callout').innerText)), 'aging curves: findings, charts and heatmap');
-  ok(await page.evaluate(() => document.querySelectorAll('td.adr').length === DP.E.teams.length * (DP.AGEDRIFT_MAP.length + 1)), 'aging curves: age drift for every team');
+  ok(await page.evaluate(() => document.querySelectorAll('td.agd').length === DP.E.teams.length * (DP.AGEDRIFT_MAP.length + 1)), 'aging curves: age drift for every team');
   ok(await page.evaluate(() => { const a = document.querySelector('.lz a[href*="at=tj-age"]'); return a ? a.getAttribute('href').indexOf('#/team/' + DP.state.team + '?') === 0 : !DP.state.team; }), 'aging curves: your veterans are one tap away, on the Team Hub');
   await page.click('[data-pos="D"]'); await page.waitForTimeout(2000);
   ok(await page.evaluate(() => /pos=D/.test(location.hash) && /Defensemen/.test(document.querySelector('.lz .callout').innerText)), 'aging curves: defense');

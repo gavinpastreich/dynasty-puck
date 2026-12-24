@@ -1248,7 +1248,7 @@ nav.side .navi .fav.put { opacity: 1; color: var(--muted); } nav.side .navi .fav
 .ccmap td.ccm { text-align: center; font-variant-numeric: tabular-nums; min-width: 38px; background: color-mix(in srgb, var(--c) calc(var(--a) * 52%), transparent); }
 .ccmap tbody th { text-align: left; white-space: nowrap; }
 
-table.t tr td.adr { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transparent); white-space: nowrap; }
+table.t tr td.agd { background: color-mix(in srgb, var(--c) calc(var(--a) * 45%), transparent); white-space: nowrap; }
 
 /* links inside running text: underlined, so they don't rely on color alone */
 #main a:not([class]), #modal-body a:not([class]), .foot a:not([class]) { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; }
