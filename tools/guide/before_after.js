@@ -1,7 +1,7 @@
 // "Today's site and the new one": the same pages in both, side by side, for the go-live decision (docs/BEFORE_AND_AFTER.pdf on main).
 //   NODE_PATH=$(npm root -g) node tools/guide/before_after.js <checkout of main> <checkout of the preview branch> <out.pdf>
 // Two builds of the same night's data should be compared, so give the second one main's data folder. About a minute. The words are in PH and PC below;
-// a phone's page lengths are measured, the first-visit seconds in FACTS were measured by hand on December 23, 2026 (docs/BUILD_NOTES.md "The Dashboard first").
+// a phone's page lengths are measured, the first-visit seconds in FACTS were measured by hand on December 23, 2026 (docs/BUILD_NOTES.md, the note about the Dashboard coming first).
 const { chromium } = require('playwright'), path = require('path'), http = require('http'), fs = require('fs');
 const [oldRoot, newRoot, out] = process.argv.slice(2);
 const TYPE = { js: 'text/javascript', css: 'text/css', html: 'text/html', png: 'image/png', svg: 'image/svg+xml', json: 'application/json', woff2: 'font/woff2' };
