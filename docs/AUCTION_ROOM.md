@@ -27,8 +27,11 @@ The quick guide has what they need. This is how each thing works, for when someb
    takes the opening time and the day the calls close; a time moved later has to be added again.
 2. **Room**: every player up, the high bid, who leads and the clock, ending soonest first (on a live evening in the order they were put up, so nothing moves
    under your thumb). Tap **Bid** for the next step, or **Max or other bid** to type one.
+   - With more than six players up, the row of buttons above them also has **F**, **D** and **G** (one position only) and the order: ending soonest, highest bid first
+     or by position. Tap the order for the next one. Kept on that device; a line above the list says when only one position shows.
    - A **max bid** bids for you, one step at a time, only as far as it must, and only what you can afford at that moment. Nobody else sees it, not even the commissioner.
      Of two equal maxes the one set first leads. You can set one before a player is put up (**Set max**, on the Market page or under Nominate).
+     With the money tied up elsewhere it says **waiting**, and bids by itself once it can.
    - **Can bid up to** (the bar at the top) is the most you can bid on one player: your money left, less the minimum bid for each other open spot. The
      room refuses anything over it and says why. On one you lead, or one with your hometown discount, it can be more: his card says so.
    - Amounts are in $M: `5.5`, `$5.5M`, `5,5` and `5500000` are the same, and the line under the box says how it was read, the years it buys and what you'd pay.
@@ -42,12 +45,15 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **A phone and a laptop at once** is fine: what you do on one shows on the other within a second. If one was offline when you changed the queue, both changes count.
    - **Nomination queue**: tap **+ Queue** by a player and put them in your order. The room can just keep the list, put them up **as soon as you can nominate**, or
      (with turns) **only if my turn runs out**, with your phone off too. It never spends a nomination on a choice you didn't make. Private, like a max.
-4. **Alerts** (the bell): with the room closed, you're told when you're outbid, when a player you set a max on or starred is put up, when you win, when it's your
-   turn, when the auction starts, pauses, runs again or ends, and when the commissioner sets a time for the last players.
+4. **Alerts** (the bell): with the room closed, you're told when you're outbid, when a player you set a max on or starred is put up, when a player
+   you starred or were outbid on has about an hour left and you don't lead, when you win, when it's your turn, when the auction starts, pauses, runs again
+   or ends, and when the commissioner sets a time for the last players.
    - **Notifications**: **Turn on for this device**, on each phone or computer. On an iPhone or iPad they only come to the site on the Home Screen (Safari → Share → Add
      to Home Screen, open it from there, sign in): that's Apple's rule.
    - **Email**: type an address, then the six-digit code sent to it. At most one email every 10 minutes, with everything since the last.
-   - **What to send** leaves out what you don't want; **Send a test** checks each way.
+   - **About an hour left** comes once for each player, and again only if a bid has put his clock back over the hour. An overnight pause doesn't count as time
+     left. If you were outbid (or he was put up) within that last hour, that alert was the one. Auctions with clocks under two hours don't have it.
+   - **What to send** (all on at the start) leaves out what you don't want; **Send a test** checks each way.
    - **Sounds** are for the room open on the screen, all off until you switch them on. A browser stays silent after a reload until you touch the page, and an iPhone on silent
      plays nothing. With short clocks the room also keeps the screen on.
 5. **Contract calls** (before it opens): every player whose entry-level or RFA deal is up, and every graduated prospect, with the league's price for each length. Tap
@@ -162,7 +168,7 @@ Auction name; first contract season; overnight pause (default 12:00–8:00 AM Ea
 morning; on or off, any hours, any time zone); nominations by **tokens** (the form says "when they like, a few each": each team holds N, one comes back when a player
 is sold, to his nominator or his winner; when they go to the winner and the board has stood empty as long as a new high bid
 leaves, an hour at most, every team with an open spot and none left gets one, so the auction can't run dry) or **turns** (an order, with an optional time limit per turn); the most players
-up at once; the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
+up at once; which player a team bids on when it's outbid with money for only one of its two maxes ("The fine print"); the roster-spot reserve; the hometown discount percent and floor; the contract-term bands; an automatic
 start time.
 
 **Settings that don't go together** are said in yellow under the rules on the setup form as you pick them, and on the
@@ -192,7 +198,8 @@ at once, 3 minutes each, at least 45 seconds after a bid), and:
   backup is kept.
 
 **Report a problem** (**Report** on a phone) is on every auction page, in tests and in the real auction. The commissioner reads the reports on the
-Commissioner page; they aren't part of the auction's public history.
+Commissioner page and ticks them off with **Done** (they stay there, folded away); the manager then finds "Seen by the commissioner" in
+the box they reported it in. The reports aren't part of the auction's public history.
 
 ### Ending an evening
 
@@ -245,8 +252,9 @@ Commissioner page; they aren't part of the auction's public history.
 - **How many each team can have up** can be changed while it runs (Bid rules and settings): every team gets the difference right away.
 - With nominations that go to the **winner**, they can all end up with teams that are full or done. If the board stays empty for as
   long as a new high bid leaves on a clock (an hour at most), each team with an open spot and none left gets one.
-- Go back to a backup (**Server** → **Backups…**): each shows when it was made. Every open page follows, paused, and says which
-  moment the auction was put back to; bids, maxes, nominations and sales after it don't count.
+- Go back to a backup (**Server** → **Backups…**): each shows when it was made, and the ones from a test are marked (they can't be put
+  back into the real auction). Every open page follows, paused, and says which moment the auction was put back to; bids, maxes,
+  nominations and sales after it don't count.
 - Edit the player pool: take a player out (the maxes on him go), put one back, add one who's missing, change the hometown discount.
 - Post an announcement: every device says it at once, and it stays at the top of every auction page until that person presses
   "Got it" (on the Board, for ten minutes: nobody is at a TV to press it).
@@ -262,12 +270,14 @@ player 24 h → 2 h").
 What the room does where the rules above don't say. The league can want any of these another way: say which.
 
 - **One team's maxes, and money for one of them.** A team is outbid on one player, and its max on another player was waiting for that
-  money. The max on the player it was just outbid on answers first; what is left after that goes to the other one. The setting under
+  money. The max on the player it was just outbid on answers first; what is left after that goes to the other one. The max that doesn't
+  answer isn't lost: its card says "waiting", and it bids by itself if there's money again while he's up. The setting under
   "Bids" can give it to the player whose clock ends first instead (that was the rule until December 24, 2026, and an auction set up
   before then keeps it). When money comes free any other way (a sale taken back, a changed budget), the clock that ends first goes first.
 - **Equal bids**: the one made first leads. That goes for maxes and for typed bids. The team that leads doesn't lose its place by changing its max.
 - **A hometown player led for less than the minimum bid** ($1.0M costs $0.9M): the other $0.1M stays kept until he's won. If another team outbids
-  you on him, his open spot needs the whole $1.0M again.
+  you on him, his open spot needs the whole $1.0M again. The moment he's won it's free, and a max of yours that was short of it bids then. (An
+  auction set up before December 24, 2026 has neither this nor the setting above, and goes on by the rules it started with.)
 - **Less than a step**: a max that can't go a full step over the next best still leads if it's higher (steps of $0.1M: a max of $1.75M
   beats one of $1.7M, at $1.75M). A typed bid always needs the full step.
 - **An undo takes back one move**: the bid and every max that answered it on that player. A max set earlier is still there and bids again
@@ -297,7 +307,7 @@ What the room does where the rules above don't say. The league can want any of t
 - **New bid rules and the queues**: an opening bid on somebody's queue that the new rules don't take becomes the nearest lower one they do.
 - **Reopening a sale after the discount or the years were changed** is refused when he'd cost his team more than it has now.
 - **A sale entered under the minimum bid, then reopened** (a $0 one, say) goes on from that price: his team leads, and the next bid is one step more.
-- **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up; the maxes answer in the morning. Nobody can
+- **Nights with no bids** (that setting): the commissioner can still bid for a team or put a player up; the maxes answer in the morning, first on the player the commissioner bid on last. Nobody can
   pass a turn either.
 - **The hometown discount** is rounded to the nearest $0.01M (half a cent up), and a bid already under the lowest salary is paid as it is.
 
@@ -339,7 +349,7 @@ numbers, times are dates (UTC), and a name or a message that starts like a formu
   2026-27 sheet has them. The first season column is a choice on the page (2026-27 by default: a season's sheet starts with
   the season before). It has to be the same as your sheet's; if the rows land a season off, the data build stops and says so.
   The copy has no header, so it pastes under the sheet's last row.
-- **Print**.
+- **Print**, also at the top of the page.
 
 **Enter on Fantrax** (under the downloads) is the checklist for typing the results into Fantrax, which has no import for
 them. It lists every contract won, and every one kept in the contract calls, by team: player, salary after a hometown
@@ -609,7 +619,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them). `access-copy.json` in it holds the same hashes as `access.json` (no password or key) and `alerts-copy.json` is `alerts.json` again, so this folder alone brings the whole room back |
 | `alive` | when the server last ran |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
-| `reports.jsonl` | problems managers reported from the room (the last 2,000); a new setup puts the old ones aside |
+| `reports.jsonl` | problems managers reported from the room (the last 2,000; `done`: when the commissioner ticked it off); a new setup puts the old ones aside |
 | `...bad-<time>` | a file that couldn't be read, kept aside |
 | `records-aside-...`, `base-aside-...`, `...-before-restore-...` | the records from before they had to start again, or before a restore |
 

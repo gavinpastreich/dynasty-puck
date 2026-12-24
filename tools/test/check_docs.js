@@ -109,5 +109,10 @@ GUIDES.forEach((f) => {
     if (f !== 'tools/test/check_docs.js') for (const m of s.matchAll(/BUILD_NOTES(?:\.md)?`? "([^"]{4,120})"/g)) ok(has(m[1]), f + ' points to a note that isn\'t in docs/BUILD_NOTES.md: "' + m[1] + '"');
   });
 }
+// ---- all.js --port=N: the first check gets N itself, the next N + 100 (it began at N + 100, in the next helper's ports)
+{
+  const l = require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'all.js'), 'check_docs', 'check_names', '--list', '--port=28500'], { encoding: 'utf8' }).trim().split('\n');
+  ok(l.join() === 'check_docs  28500,check_names  28600', 'all.js --port=28500 gives its checks the ports 28500 and 28600: ' + l.join(', '));
+}
 console.log(`${n - fails}/${n} checks of the instructions passed`);
 process.exit(fails ? 1 : 0);

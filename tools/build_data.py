@@ -669,6 +669,23 @@ def apply_fantrax(players, snap):
     log(f"{src[0].upper() + src[1:]} sync ({snap['fetched']}): {len(snap['rosters'])} rostered; changes vs CSV: {dict(ch) or 'none'}")
 
 
+def cell(v):
+    """A cell of the contract sheet; a number kept as text ("2027", "4.5", "$4,500,000": a column formatted as text, or pasted
+    into one) is that number. As text a salary counted as no salary at all, and a year as unknown."""
+    if isinstance(v, str):
+        s = v.strip().replace("$", "")
+        return float(s.replace(",", "")) if re.fullmatch(r"(\d+|\d{1,3}(,\d{3})+)(\.\d+)?", s) else v
+    return v
+
+
+def year_cell(v):
+    """Contract Signed: a year, also written as text or as the day it was signed; a cell with 2027 in it that is formatted as a
+    date reads as July 1905."""
+    if isinstance(v, dt.datetime):
+        return v.year if v.year >= 2000 else (v - dt.datetime(1899, 12, 30)).days
+    return cell(v)
+
+
 def sheet_rows(wb):
     """(every contract of the sheet's main tab, what the build report says about odd cells)"""
     rows = [r for r in wb["Contract Sheet"].iter_rows(values_only=True)]
@@ -680,14 +697,14 @@ def sheet_rows(wb):
             continue
         yrs = []
         for y in [sy(-1)] + YEARS:
-            v = r[idx[y]] if y in idx else None
+            v = cell(r[idx[y]]) if y in idx else None
             if isinstance(v, (int, float)):
                 yrs.append(round(float(v), 3))
             elif v:
                 yrs.append(str(v).strip())
             else:
                 yrs.append(None)
-        signed = r[7]
+        signed = year_cell(r[7])
         if signed is not None and not (isinstance(signed, (int, float)) and float(signed).is_integer() and 2000 <= signed <= 2100):
             # the cell isn't a year (the 2026-27 sheet has six 1-year BID deals with numbers like 66.92 there, which
             # left them out of the auction model). A BID deal with no 2025-26 salary that pays in 2026-27 was won in
@@ -697,8 +714,8 @@ def sheet_rows(wb):
                          + (f"{fix} (a BID deal first paid in {SEASON_LABEL})" if fix else "left unknown"))
             signed = fix
         sheet.append({
-            "name": str(r[0]).strip(), "team": r[1], "pos": r[2], "gm": r[3], "age": r[4],
-            "sal": r[5], "ct": r[6], "signed": signed, "term": r[8], "act27": bool(r[9]),
+            "name": str(r[0]).strip(), "team": r[1], "pos": r[2], "gm": r[3], "age": cell(r[4]),
+            "sal": cell(r[5]), "ct": r[6], "signed": signed, "term": cell(r[8]), "act27": bool(r[9]),
             "y2526": yrs[0], "yrs": yrs[1:],
         })
     return sheet, notes

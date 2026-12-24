@@ -6,6 +6,9 @@
    What is sent (each team picks which, on the room's 🔔 Alerts):
      bids   outbid on a player it led (its max bid topped included); a player it had a max on put up, and whether
             that max leads
+     want   a player on its ★ list put up by another team
+     soon   about an hour left on a player on its ★ list, or one it was outbid on, that it doesn't lead. Once for each
+            player, and again only after a bid took his clock back over the hour; none with clocks under two hours
      won    a player it won, the price, the years (and what it pays with a hometown discount)
      turn   its turn to nominate (turns), a nomination back (tokens), a player its nomination queue put up for it
      calls  before the auction: contract calls it hasn't made, a day before they close
@@ -28,9 +31,9 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const WP = require(path.join(__dirname, '..', 'app-server', 'webpush.js'));
 const MAIL = require(path.join(__dirname, '..', 'app-server', 'mail.js'));
 
-const KINDS = { bids: 'Outbid, and players you have a max on put up', want: 'Players on your ★ list put up', won: 'Players you win', turn: 'Your turn to nominate, a nomination back, or your queue putting a player up', calls: 'Contract calls still to make, a day before they close', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends, and the time for the last players' };
-const DEF = { bids: true, want: true, won: true, turn: true, calls: true, home: true, room: true };
-const WEB_MAX = 8, MAIL_DAY = 40, CODE_MS = 864e5, WANT_MAX = 200, DUE_MS = 864e5;
+const KINDS = { bids: 'Outbid, and players you have a max on put up', want: 'Players on your ★ list put up', soon: 'About an hour left on a ★ player, or one you were outbid on, if you don\'t lead (only with clocks of two hours or more)', won: 'Players you win', turn: 'Your turn to nominate, a nomination back, or your queue putting a player up', calls: 'Contract calls still to make, a day before they close', home: 'Your hometown-discount players put up', room: 'The auction starts, pauses, runs again or ends, and the time for the last players' };
+const DEF = { bids: true, want: true, soon: true, won: true, turn: true, calls: true, home: true, room: true };
+const WEB_MAX = 8, MAIL_DAY = 40, CODE_MS = 864e5, WANT_MAX = 200, DUE_MS = 864e5, SOON_MS = 36e5, SLOW_SECS = 7200;
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
 const mask = (em) => { const [u, d] = String(em).split('@'); return u.slice(0, 1) + '•••@' + d; };
 
@@ -107,9 +110,14 @@ function make(o) {
     const lead = L.by === t, at = fm(L.bid) + ', ends ' + when(L.ends);
     if (form === 'max') return lead ? { ic: '🤖', t: pn(L.pid) + ' is up: your max bid leads at ' + at } : { ic: '⚠️', t: pn(L.pid) + ' is up and your max bid doesn\'t lead: ' + nm(L.by) + ' is at ' + at };
     if (form === 'want') return { ic: '★', t: pn(L.pid) + ' (on your list) is up for bids: ' + (lead ? 'you lead at ' : nm(L.by) + ' leads at ') + at };
+    if (form === 'soon') {
+      const X = S(), now = Date.now(), m = Math.round(o.A.awakeBetween(X.settings, now, L.ends) / 6e4);
+      return { ic: '⏳', t: (m > 50 ? 'About an hour' : m > 1 ? m + ' minutes' : 'A minute') + ' left on ' + pn(L.pid) + (L.ends - now > (m + 2) * 6e4 ? ' (the overnight pause not counted)' : '') + (inBids(X, L, t) ? ', and you were outbid: ' : (D.teams[t].want || []).indexOf(L.pid) >= 0 ? ', on your list: ' : ', and your max doesn\'t lead: ') + nm(L.by) + ' leads at ' + at };
+    }
     if (form === 'home') return { ic: '🏠', t: pn(L.pid) + ' is up for bids, and you have his hometown discount (you pay ' + S().settings.htdPct + '% less than your bid). ' + (lead ? 'You lead at ' : nm(L.by) + ' leads at ') + at };
     if (form === 'q') return { ic: '📋', t: pn(L.pid) + ', next in your queue, is up for bids: ' + (lead ? 'you lead at ' : nm(L.by) + ' leads at ') + at };
-    return { ic: '⚠️', t: 'Outbid on ' + pn(L.pid) + ': ' + nm(L.by) + ' leads at ' + at };
+    const m = o.A.myMax(S(), t, L.pid), held = o.A.maxHeld(S(), t, L, m);   // (its max there is higher, but the money or the spot went to somebody else)
+    return { ic: '⚠️', t: 'Outbid on ' + pn(L.pid) + ': ' + nm(L.by) + ' leads at ' + at + (held ? '. Your max of ' + fm(m) + ' stopped: ' + held : '') };
   }
   function scan() {
     const X = S(); if (!X) { prev = null; return; }
@@ -200,9 +208,34 @@ function make(o) {
     D.due = { id: X.id, by }; save();
     X.teams.forEach((x) => { const n = toMake(X, x.t); if (n) deliver(x.t, 'calls', { k: 'calls', url: '#/auction-calls', ic: '✍️', t: n + ' contract call' + (n === 1 ? '' : 's') + ' to make by ' + when(by) + ': keep or let go. One you don\'t make ' + (X.settings.callsDef === 'pool' ? 'lets the player go' : 'follows HQ\'s projection') }); });
   }
-  if (webOn || mailOn) setInterval(() => { try { due(); } catch (e) { console.error('alerts:', e.stack || e); } }, Math.min(6e4, Math.max(100, GAP / 4))).unref();
+  // ---- about an hour left on somebody a team is after and doesn't lead. The hour is his clock's: it stands still overnight.
+  // D.soon: who has been told about each player up, until his clock is back over the hour; kept, so a restart says nothing twice
+  const inBids = (X, L, t) => X.log.some((e) => e.l === L.id && e.t === t && !e.u && /^(open|bid|auto|cm)$/.test(e.k));
+  const soonOn = (X) => !!X && X.status === 'live' && X.settings.openSecs >= SLOW_SECS;
+  const inHour = (X, L, now) => o.A.awakeBetween(X.settings, now, L.ends) <= SOON_MS;
+  function told(id, t) { if (!D.soon || D.soon.id !== S().id) D.soon = { id: S().id, l: {} }; const l = D.soon.l[id] = D.soon.l[id] || []; if (l.indexOf(t) >= 0) return false; l.push(t); return true; }
+  function soon() {
+    const X = S(), now = Date.now(); if (!X || X.paused) return;
+    let ch = 0; const l = D.soon ? D.soon.l : {}, on = soonOn(X), up = new Map(X.lots.map((L) => [L.id, L]));
+    Object.keys(l).forEach((id) => { if (D.soon.id !== X.id || !up.has(id) || !inHour(X, up.get(id), now)) { delete l[id]; ch = 1; } });
+    if (on && !o.A.asleep(X.settings, now)) X.lots.forEach((L) => {
+      if (L.ends <= now || !inHour(X, L, now)) return;
+      X.teams.forEach((x) => {
+        const t = x.t, d = D.teams[t]; if (!d || t === L.by || !kindsOf(t).soon || (l[L.id] || []).indexOf(t) >= 0) return;
+        if ((d.want || []).indexOf(L.pid) < 0 && !(X.maxes[t] || {})[L.pid] && !inBids(X, L, t)) return;
+        told(L.id, t); ch = 1;
+        deliver(t, 'soon', Object.assign({ k: 'soon:' + L.id, lot: L.id, form: 'soon', ttl: Math.max(60, Math.round((L.ends - now) / 1000)) }, lotText('soon', t, L)));
+      });
+    });
+    if (ch) save();
+  }
+  // every minute: what the clock brings, with nobody doing anything
+  function minute() { [due, soon].forEach((f) => { try { f(); } catch (e) { console.error('alerts:', e.stack || e); } }); }
+  if (webOn || mailOn) setInterval(minute, Math.min(6e4, Math.max(100, GAP / 4))).unref();
   function deliver(t, kind, it) {
     if (!D.teams[t] || !kindsOf(t)[kind]) return;
+    // outbid (or put up) in his last hour: that alert says who leads and when he ends, so no second one a moment later
+    if (it.lot && it.form !== 'soon' && soonOn(S())) { const L = S().lots.find((y) => y.id === it.lot); if (L && inHour(S(), L, Date.now()) && told(L.id, t)) save(); }
     it.kind = kind; it.at = Date.now();
     if (webOn) webSend(t, it, null);
     if (mailOn && D.teams[t].mail && D.teams[t].mail.ok) queue(t, it);
@@ -223,7 +256,7 @@ function make(o) {
     if (recent.length >= 60 && !it.test) { console.error('alerts: over 60 notifications in 10 minutes for ' + t + ', the rest held back'); return Promise.resolve(0); }
     recent.push(now); sent.set(t, recent);
     const msg = { title: ((S() && S().settings.name) || 'Auction') + (it.test ? '' : ' · ' + nm(t)), body: ((it.ic ? it.ic + ' ' : '') + it.t).slice(0, 300), url: it.url || '#/auction-room', tag: sha(t + '|' + it.k).slice(0, 24) };
-    return Promise.all(subs.map((s) => WP.send(s, msg, { keys: vapid(), subject: o.subject, urgent: it.kind !== 'room', ttl: 2 * 864e5 }).then((r) => {
+    return Promise.all(subs.map((s) => WP.send(s, msg, { keys: vapid(), subject: o.subject, urgent: it.kind !== 'room', ttl: it.ttl || 172800 }).then((r) => {
       if (r.ok) { stat.push++; s.last = Date.now(); return 1; }
       stat.pushFail++; stat.err = scrub(r.err || 'push service answered ' + r.status); stat.errAt = Date.now();
       if (r.gone) { stat.gone++; const x = D.teams[t]; if (x) { x.web = (x.web || []).filter((y) => y.endpoint !== s.endpoint); save(); } }
@@ -243,8 +276,10 @@ function make(o) {
     const X = S(); if (!X) return null;
     if (it.lot) {
       const L = X.lots.find((l) => l.id === it.lot);
-      // an outbid fixed since is left out; a max, list or queue alert is said as it stands
-      if (L) return (it.form || 'out') === 'out' && L.by === t ? null : Object.assign({}, it, lotText(it.form || 'out', t, L));
+      // an outbid fixed since is left out; a max, list or queue alert is said as it stands. (An hour left: not when the team
+      // leads now, or a bid gave him more: then it's told again)
+      if (L && it.form === 'soon' && !inHour(X, L, Date.now())) return null;
+      if (L) return /^(out|soon)$/.test(it.form || 'out') && L.by === t ? null : Object.assign({}, it, lotText(it.form || 'out', t, L));
       const d = X.done.filter((y) => y.id === it.lot && !y.ret && !y.void).pop();
       if (!d || d.by === t) return null;
       return Object.assign({}, it, { ic: '🔨', t: pn(d.pid) + ' went to ' + nm(d.by) + ' for ' + fm(d.bid) });
@@ -314,6 +349,8 @@ function make(o) {
     if (b.want && typeof b.want === 'object' && !Array.isArray(b.want)) {
       const X = S(), pool = (X && X.pool) || {}, x = team(t), w = new Set(x.want || []);
       const ks = Object.keys(b.want).slice(0, WANT_MAX);
+      // (starred in his last hour: that manager is looking at him)
+      if (soonOn(X)) X.lots.forEach((L) => { if (b.want[L.pid] === true && !w.has(L.pid) && inHour(X, L, Date.now())) told(L.id, t); });
       ks.forEach((pid) => { if (b.want[pid] === true && Object.prototype.hasOwnProperty.call(pool, pid)) w.add(pid); else if (b.want[pid] === false) w.delete(pid); });
       if (w.size > WANT_MAX) return fail(400, 'A list holds up to ' + WANT_MAX + ' players');
       x.want = Array.from(w); save(); wn.set(t, wantN(t) + 1);
@@ -378,8 +415,8 @@ function make(o) {
     const x = D.teams[t]; if (!x || !(x.mail || x.q)) return false;
     delete x.mail; delete x.q; save(); return true;
   }
-  function newAuction() { D.teams = {}; asks.clear(); sent.clear(); busy.clear(); save(); reset(); }
+  function newAuction() { D.teams = {}; delete D.soon; asks.clear(); sent.clear(); busy.clear(); save(); reset(); }
   reset();
-  return { scan, reset, view, post, wantN, status, flush, forget, newAuction, KINDS };
+  return { scan, reset, view, post, wantN, status, flush, minute, forget, newAuction, KINDS };
 }
 module.exports = make;

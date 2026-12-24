@@ -41,7 +41,7 @@ auction opens it shows a QR code that takes a phone to the sign-in page (also un
 An hour is plenty: 10 minutes to sign in and look around, 30 to bid (then **Last players**), 10 for a second round with other settings.
 
 **Everyone** has a **Things to try** list on the Room page (on a phone, a line above the players; tap it). It ticks itself. **Report a problem** (**Report** on a phone)
-is at the top of every auction page; the reports come to your Commissioner page with the page, the time and the kind of phone.
+is at the top of every auction page; the reports come to your Commissioner page with the page, the time and the kind of phone. **Done** puts one away.
 
 **You**, on the **Commissioner** page (the row of pages at the top; on a phone, slide it sideways), from the top:
 

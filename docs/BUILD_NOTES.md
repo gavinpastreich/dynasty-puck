@@ -1398,7 +1398,7 @@ after each day against the final result (70 matchups, 413 mid-week points).
   tiles. `DP.poPct` answers "–" as a safety net. Dynasty power leaves its this-season part out, picks count as the middle of
   their round (`E.slotDist` is null), and the win-now weights are pulled toward 1 by one more step of `E.CONTEND.shrink`.
 - The nightly history (tools/value_history.js) keeps no odds for those nights either, or October's odds chart and "30 days ago" would
-  start from them.
+  start from them. When the engine changes, only the nights of the season in the settings are scored again.
 - A new page with a season's odds has to ask too: check_season.js lists the ones that don't.
 
 ## Season totals, odds after a result, projected records (2026-12-23)
@@ -4719,6 +4719,7 @@ bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after
   build goes on with `meta.fewSales` = [n, 28], shown by `DP.fewSales()` on Commissioner Checks and Data & Updates. The limit is two a team (`MIN_SALES`, `E.minSales()`): under
   half of the only normal summer on file (62 sales in 2026), and where the price line stops meaning much. Drawing n of those 62 sales at random (with repeats) 4,000 times and fitting the
   line again, 90% of the draws land within 0.67 to 1.33 of the full line with 28 sales, 0.48 to 1.52 with 12.
+  The sheet is read whatever kind of cells it was saved with (`cell()`, `year_cell()`): numbers and years kept as text count as numbers, a day under Contract Signed as its year.
 - **The price line with too few sales.** `calibrateAuction()` counts the sheet's and Fantrax's sales. Under `E.minSales()` it doesn't fit them (12 minimum-price sales made every player $1.0M) but
   goes on with `meta.lastAuction`: the line filed under `"auction"` in the last season's book (raw/seasons/, `priceLine()` in tools/season_book.js: summer `y`, `k`, the spread, that
   summer's cap space and value on the market), scaled to the new summer's space and supply like any other. `E.auctionOff()` says which auction the prices go by. With no line on file
@@ -4726,7 +4727,8 @@ bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after
 - Checked by `tools/test/check_newseason.js` (with `newseason_kit.js`, a scratch copy moved on by a season: the numbers in it are 2026-27's under next season's names).
 - Files for spreadsheets (2026-12-24): `tools/sheet_feeds.js` writes sheet/*.csv into the site while it's put together (`tools/assemble_site.sh`), from the
   same data files and engine as the pages; nothing is committed. Rules: a column keeps its place and name (new ones at the end), and no MoneyPuck numbers.
-  If one table comes out empty or broken, none is written. The page's list is `DP.SHEETS` (pages-about.js). "Only my team" uses FILTER, not QUERY: QUERY
+  Each deploy starts from an empty folder, so a file that isn't written is gone from its address: a table with nothing in it yet (skaters and goalies before
+  a season's first game) gets its header row, and one with a fault is left out alone, with a warning on the run. The page's list is `DP.SHEETS` (pages-about.js). "Only my team" uses FILTER, not QUERY: QUERY
   gives each column one type and empties "UFA" among the salaries. Google's own help says an import looks for updates every hour while the document is
   open and that an editor has to press "Allow access" once ([Import functions](https://support.google.com/docs/answer/12188454)). The formulas haven't been tried in a real sheet yet: the addresses exist from the switch on.
   Checked by `tools/test/check_sheetfeeds.js`: salaries and dead cap add up to each team's cap, the weeks to the standings.
@@ -4734,6 +4736,7 @@ bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after
   (`resolveAll(…, just)`), so the team that led him answers there with its own max before the money the bid set free goes to its max on another player.
   'clock': the player whose clock ends first, as before; an auction whose settings lack the key keeps that, so older records play back the same. Only a typed
   bid needs it: when a max takes the lead, the old leader's max has already answered as high as its money goes.
+  Why a max doesn't answer is said in one set of words, `A.maxHeld()`: on the card ("waiting"), in the pop-up and in the alert with the room closed.
 - Auction, the minimum kept for open spots (2026-12-24): a team leading its hometown player for less than the minimum bid ($1.0M costs $0.9M) could spend the
   other $0.1M, be outbid on him, and then miss $0.1M for its last open spot. `A.room().low` is that gap, kept by `capInfo` until he's won. Found by
   `check_auction_mocks.js --table 20 --seed 101` (3 of 380 auctions); the one-a-setup run never met it, so run the table after any change to the money rules (about 2 minutes).

@@ -476,7 +476,18 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 29.3 | Auction: a team is outbid on one player while its max on another waits for the same money. The max answers where it was just outbid (a setting) | The last answer on the decision sheet that needed building | Done, staging, in the rules, the referee and the random auctions |
 | 29.4 | 380 whole mock auctions with new seeds, after every change to the money rules | Three of them broke a rule: $0.1M saved on a hometown player was spent, he was lost, and a roster spot couldn't be filled | Done, staging: the minimum is kept in full until he's won |
 | 29.5 | The evening's changes read by three people who wrote none of them: the site, the auction, the build | Every earlier reading found real faults | Under way |
+| 29.6 | The site and the auction room compared with what managers praise and miss in other tools | Fresh ideas from outside, comfort first | Done: about 15 gaps. Choosing which phone alerts you get is built; under way: an "ending soon" alert, quiet hours, a nudge for unused nominations, hiding a player, sorting the players up for bids, a notice from the commissioner, dated rule changes, the summer's dates in the calendar, a card for whoever takes over a team |
 | 29.2 | Checks that couldn't fail: "too wide for the phone" was measured with a ruler that grows with the page | Seven checks had it | Done |
+
+## 30. The owner's list of December 23, 8 PM Central (comes before everything else)
+
+| # | What | In their words | State |
+|---|---|---|---|
+| 30.1 | A PDF on the auction room for the league's commissioner, who is another person: try it alone in ten minutes, what to look at, a test with a few managers, the rules to decide | "separate documentation for that offseason auction so I can send to the league commisioner to test out a bit" | Under way: `docs/AUCTION_FOR_THE_COMMISSIONER.pdf` |
+| 30.2 | A PDF on the new site for the rest of the league. PDFs from now on, films only as an extra | "the same sort of updated documentation for the rest of the league. MP4 was cool but a PDF of sort probably is better" | After 30.4, so that the pictures show the final pages |
+| 30.3 | The model changes on one page, yes or no, each with its test | "need confirmation on the models" | Done: `docs/MODEL_CHANGES.md` and PDF |
+| 30.4 | A harder look at every page: keep, join, out of the menu, gone; and what is missing. Measured by what a manager in this league decides during a week and a year, and by what Fantrax already shows | "some might not be needed whatsoever ... what is "too much" and what is too little. Try to tailor everything to the dynasty league as you know it from fantrax" | The plan first (`docs/STAGING_REVIEW.md`), then four packages side by side |
+| 30.5 | The nudge for unused nominations is a setting, off unless the commissioner turns it on | "unsure about the buy in that I would get" | Under way with the other auction comforts (29.6) |
 
 ## Ready for New Year's?
 
@@ -523,6 +534,8 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - Going live, step by step, and the way back: `docs/GO_LIVE.md` (`tools/go_live.sh` runs the graduation check's history, 4.9, too).
 - An arrow key on the closed "Add asset" list adds the next player on the live site; staging opens the list instead.
 - The build could read Draft day's own CSV, so nobody has to make next year's draft file by hand; and after the NHL draft, show which NHL team took each player.
+- Auction results into Fantrax as a file, if its Commissioner menu has an import (an old Fantrax page says so; the owner has to look). Then the exact columns.
+- For spring, because they touch the money rules: "one of these two" max bids (a max on B counts only if A is lost), and a trade made during the auction entered in one form for both teams.
 - Run the random mock auctions for ten minutes each night on GitHub (`check_auction_random.js --secs 600`).
 
 ## Not on the list, on purpose
@@ -534,6 +547,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 02:10** (8 PM Central on the 23rd) *The owner's list (section 30) goes first.* The model page is written, the commissioner's PDF and the plan for fewer pages are under way.
+  *Merged since the last push:* everything the three evening readers found so far (a max that didn't answer when a sale freed the money, the closed-room alerts that didn't say why, a page drawn twice
+  when new rosters came in, numbers saved as text in the contract sheet, last season's nights in a new season's history), "Best pickup" counts what it costs to make room, problems
+  managers report can be ticked off, a clock box that says what is left, players up for bids by position and order, phone alerts "only the reminders".
+  *GitHub's five red marks on the last push:* two cut team names (fixed), three checks that measured wrongly in Safari and Firefox (fixed), and one where GitHub couldn't install the browser.
 - **Dec 24, 01:35** (7:35 PM Central) About 85 commits went to staging at 01:31, checked here first and opened once as published. It has **the league's numbers in a Google
   Sheet** (29.1). In the next batch: **a max bid answers where the team was just outbid** (29.3, the last answer on the decision sheet that needed building); **380 mock auctions found a real
   hole** (a team leading its hometown player at $0.9M could spend the $0.1M it saved, be outbid, and miss it for its last roster spot: kept now, and all 380 follow every rule);

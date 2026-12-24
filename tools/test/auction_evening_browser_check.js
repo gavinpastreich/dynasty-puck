@@ -25,7 +25,7 @@ const doc = { id: 'evening', settings: { name: 'Test auction', openSecs: 600, ex
   const mk = async (name, o) => {
     const ctx = await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(15000); pg._asked = [];
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message)); pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 4\d\d/.test(m.text())) errs.push(name + ': ' + m.text()); });
-    onAsk(pg, (d) => { pg._asked.push(d.message()); d.accept(d.defaultValue()); });
+    onAsk(pg, (d) => { pg._asked.push(d.message()); if (!pg._hold) d.accept(d.defaultValue()); });   // (_hold: the check looks at the question itself)
     await pg.addInitScript(() => { window.__t = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { const e = n.nodeType === 1 ? n : n.parentElement; if (e && e.closest && e.closest('#toast, .toast, .toasts')) window.__t.push(e.textContent); }))).observe(document, { childList: true, subtree: true }); });
     return pg;
   };
@@ -48,6 +48,15 @@ const doc = { id: 'evening', settings: { name: 'Test auction', openSecs: 600, ex
   // ---- taken back, then again with only one up: over by itself
   await said(a); await cm.click('[data-cm=lastoff]'); ok(await heard(a, /Teams can put players up again/) && await until(cm, () => !DP.AU.v.last && !document.querySelector('#aur-clast')), 'taken back: every team is told, and it goes on');
   await act({ type: 'cm.settings', patch: { bots: false } }); v = await view(); for (const l of v.lots.slice(1)) await act({ type: 'cm.void', lot: l.id }); const L = v.lots[0];
+
+  // ---- the Clock box says how long he has left now, and goes on saying it: as it runs, when somebody else changes it, paused, sold
+  {
+    cm._hold = true; await cm.click('[data-clockl="' + L.id + '"]'); await cm.waitForSelector('dialog.ask .aur-ckn'); const rd = () => cm.innerText('dialog.ask .aur-ckn').catch(() => 'no box'), sec = (x) => { const m = /has (?:(\d+)m )?(\d+)s left now/.exec(x); return m ? 60 * (m[1] || 0) + +m[2] : NaN; };
+    const t1 = await rd(); await sleep(2200); const t2 = await rd(), el = await view().then((x) => (x.lots[0].ends - Date.now()) / 1000); ok(sec(t1) - sec(t2) >= 2 && Math.abs(sec(t2) - el) < 3, 'the Clock box counts down with him: ' + t1 + ' / ' + t2); await shot(cm, 'evening-clockbox');
+    await act({ type: 'cm.clock', lot: L.id, secs: 90 }); ok(await until(cm, () => /has 1m [12]\ds left now\.$/.test(document.querySelector('dialog.ask .aur-ckn').textContent)), 'his clock is changed meanwhile: it follows (' + await rd() + ')');
+    await act({ type: 'cm.pause' }); await until(cm, () => /paused/.test(document.querySelector('dialog.ask .aur-ckn').textContent)); const p1 = await rd(); await sleep(1500); ok(/left now \(stopped, it's paused\)\.$/.test(p1) && p1 === await rd(), 'paused, it stands still: ' + p1);
+    await act({ type: 'cm.resume' }); await cm.fill('dialog.ask input', '10'); await cm.click('dialog.ask [value=ok]'); ok(await until(cm, (id) => { const l = DP.AU.v.lots.find((x) => x.id === id); return l && !DP.AU.v.paused && l.ends - DP.AU.now() > 580e3; }, L.id) && !await cm.$('dialog.ask'), 'and 10 minutes typed there are set'); cm._hold = false;
+  }
 
   // ---- a cheap defenseman on a phone: two taps
   await a.waitForTimeout(400); await a.tap('[data-nomp=D]'); await a.tap('[data-nomup]'); await a.waitForTimeout(300);
