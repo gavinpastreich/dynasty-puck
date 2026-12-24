@@ -215,7 +215,8 @@ class Referee:
         s, left = self.set, self.left(t, skip)
         later = range(1, len(s['caps'])) if s['futureCap'] == 'block' and self.caps_on(t) else []
         # (a hometown player t leads for less than the minimum bid: outbid on him, his spot needs the whole minimum again)
-        back = sum(max(0, s['minBid'] - self.pay(t, l.pid, l.bid)) for l in self.lots if l.by == t and l is not skip)
+        # (in an auction from before that rule, which has no 'outbid' setting either, it never was)
+        back = sum(max(0, s['minBid'] - self.pay(t, l.pid, l.bid)) for l in self.lots if l.by == t and l is not skip) if s.get('outbid') else 0
         return left, self.money(t, skip) - (s['minBid'] * (left - 1) + back if s['reserve'] else 0), [self.room(t, k, skip) for k in later]
 
     def fits(self, t, pid, bid, skip=None, books=None, rules=True):

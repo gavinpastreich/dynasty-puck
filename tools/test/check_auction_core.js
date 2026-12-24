@@ -1748,6 +1748,13 @@ soak('soak (turns, queues)', { seed: 31, settings: { nomMode: 'turns', nomSecs: 
     must(go(S, T0 + 4, 'B', { type: 'bid', lot: 'L2', amt: 420 }), w + 'B bids 4.2, over the 4.1 A can'); must(cm(T0 + 5, { type: 'cm.clock', lot: 'L1', secs: left - 1 }), w + 'p1 ends first'); eq([S.lots[1].by, S.lots[1].bid], ['B', 420], w + 'B leads');
     const at = T0 + (left === 900 ? 901e3 : 1801e3), ng = S.ng; A.tick(S, at); eq([A.sale(S, 'p1').pay, S.lots.map((l) => [l.pid, l.by, l.bid, l.ends])], [90, [['p2', 'A', 420, left === 900 ? T0 + 2 + 1800e3 : at + 60e3]]], w + 'p1 won, and A\'s max leads p2'); eq(S.ng, ng + 1, w + 'one move');
   });
+  // an auction from before the money kept for a hometown player and the 'outbid' setting (neither was there before Dec 24, 2026): its records give the auction
+  // it was, whatever is in them. HQ's changes brought in don't set the new rule unasked, and the history names both when it's picked
+  { const sheet = { com: [500], adj: [] }, teams = ['A', 'B', 'C'].map((t) => ({ t, name: 'Team ' + t, budget: 400, spots: 4, cap: sheet })), pool = [1, 2, 3].map((i) => ({ id: 'p' + i, n: 'Player ' + i, pos: 'F', htd: i === 1 ? 'A' : undefined }));
+    const S = A.create({ id: 'old', settings: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' }, nomPerTeam: 3 }, teams, pool }, T0), cm = h(S), w = 'from before: '; delete S.settings.outbid;
+    must(cm(T0, { type: 'cm.sync', teams: teams.map((x) => ({ t: x.t, spots: x.t === 'B' ? 5 : 4, cap: sheet })), pool }), w + 'HQ\'s changes'); eq([S.settings.outbid, A.team(S, 'B').spots], [undefined, 5], w + 'no new rule with them'); must(cm(T0, { type: 'cm.start' }), w + 'start');
+    must(go(S, T0 + 1, 'A', { type: 'nominate', pid: 'p1', amt: 100 }), w + 'A leads p1 for 0.9'); eq([A.room(S, 'A').low, A.capFor(S, 'A', 'p2')], [0, 110], w + 'nothing more is kept'); must(go(S, T0 + 2, 'A', { type: 'nominate', pid: 'p2', amt: 110 }), w + 'as it was then');
+    must(cm(T0 + 3, { type: 'cm.settings', patch: { outbid: 'same' } }), w + 'picked now'); const x = S.log.filter((e) => e.k === 'set').pop().x || ''; ok(/ends first → the player it was just outbid on/.test(x), w + 'said in words: ' + x); eq(A.room(S, 'A').low, 10, w + 'and kept from then on'); }
   // an undo puts a team back where its own bid had been taken: $1.9M for two spots, led by a hometown player at $0.9M. With the money really spent it's
   // still refused, and says what is kept
   S = mk({ htd: { 1: 'A', 2: 'A' }, settings: { openSecs: 1800, extSecs: 60, nomPerTeam: 3 } }); cm = h(S); must(cm(T0, { type: 'cm.start' }), 'back: start'); must(cm(T0, { type: 'cm.team', team: 'A', budget: 190, spots: 2 }), 'back: A has 1.9 for two');
