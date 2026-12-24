@@ -336,7 +336,7 @@ a.chip, button.chip { border-radius: var(--r-full); }
 @media (min-width: 701px) { .tbl-tools:has(> label ~ label ~ label) > input[type=search] { width: 150px; } .tbl-tools:has(> label ~ label ~ label) select { max-width: 140px; } }   /* three filters or more: still one row */
 @media (min-width: 1024px) and (max-width: 1279px) { .tbl-tools:has(> label ~ label ~ label) > input[type=search] { width: 118px; } .tbl-tools:has(> label ~ label ~ label) select { max-width: 112px; } }
 .tbl-tools label { display: inline-flex; align-items: center; gap: 6px; }
-table.t { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+table.t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--fs-sm); }
 table.t th { position: sticky; top: 0; background: var(--card2); color: var(--muted); font-weight: 600; text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1; }
 @media (min-width: 701px) { table.t th.hw { white-space: normal; vertical-align: bottom; } table.t.t :is(th, td).fa-nw { white-space: nowrap; } } .t td.opp-c { min-width: 8em; }   /* a heading of a few words takes two lines when the table is short of room */ .t th:is(.hw1, .hw2, .hw3) { white-space: normal; } .t th.hw2 { min-width: 88px; } .t th.hw3 { min-width: 112px; }   /* long ones do at any width */
 table.t th.sortable { cursor: pointer; user-select: none; }
@@ -623,7 +623,8 @@ details.card > summary { cursor: pointer; }
 .card, .tradecol { --tbg: var(--card); }
 @media (max-width: 860px) {
   .tbl-wrap table.t.hasstick .stick, .tbl-wrap table.t:not(.hasstick) th:first-child, .tbl-wrap table.t:not(.hasstick) td:first-child {
-    position: sticky; left: 0; z-index: 1; background: var(--tbg); box-shadow: 1px 0 0 var(--line2), inset 0 -1px 0 var(--line2); max-width: max(44vw, calc(13rem - 37px)); white-space: normal; }   /* (inset: its background covers the row's own line) */
+    position: sticky; left: 0; z-index: 1; background: var(--tbg); max-width: max(44vw, calc(13rem - 37px)); white-space: normal; }   /* (each cell has its own line: borders in collapse mode came out double or not at all under a column that stays put) */
+  .tbl-wrap.wide table.t.hasstick .stick, .tbl-wrap.wide table.t:not(.hasstick) :is(th, td):first-child { box-shadow: 1px 0 0 var(--line2); }
   .tbl-wrap table.t.hasstick th.stick, .tbl-wrap table.t:not(.hasstick) th:first-child { z-index: 2; background: var(--card2); }
   .tbl-wrap table.t tr.mine .stick, .tbl-wrap table.t:not(.hasstick) tr.mine td:first-child {
     background: linear-gradient(var(--mine), var(--mine)), var(--tbg); }
