@@ -155,7 +155,7 @@ async function tryPage(browser, phone) {
     const now = () => page.evaluate((id) => { DP.quickView(id); const s = document.querySelector('.qv [data-qset=look]'); return [s.value, s.selectedOptions[0].text, !!document.querySelector('.qv .cl-top'), !!document.querySelector('.qv .cl-bars')].join(); }, who.forward);
     await page.evaluate(() => DP.U.store.set('cardLook', 'nonsense')); ok(await now() === 'hockey,Hockey card,true,false', dev + ': an unknown look is the hockey card', await now());
     await page.evaluate(() => DP.U.store.del('cardLook')); ok(await now() === 'hockey,Hockey card,true,false', dev + ': the hockey card for who never chose');
-    await page.evaluate(() => DP.U.store.set('cardLook', '')); await page.reload(); await K.go(page, 'players', 30000); await page.waitForFunction(() => DP.CARDS); ok(await now() === 'classic,Classic,false,false', dev + ': who had chosen the classic one keeps it');
+    await page.evaluate(() => DP.U.store.set('cardLook', '')); await page.reload(); await K.go(page, 'players', 30000); await page.waitForFunction(() => DP.CARDS); let w = await now(); for (let i = 0; i < 10 && w !== 'classic,Classic,false,false'; i++) { await page.waitForTimeout(200); const v = await now(); if (v !== w) console.log('  (' + dev + ', after the reload: ' + w + ', then ' + v + ')'); w = v; } ok(w === 'classic,Classic,false,false', dev + ': who had chosen the classic one keeps it', w);
     ok(!errs.length, dev + ': no errors', errs.slice(0, 3)); await S.ctx.close();
   }
   for (const phone of [false, true]) browser = await tryPage(browser, phone);

@@ -112,7 +112,7 @@ var who = badge(cols[n[0]], U.teamAbbr(n[0]), 'sm') + ' ' + esc(U.poss(U.teamNam
       };
       var draw = function () {
         var c = v[slot] || v.c, w = warn(v.c, 'Your color') + (v.c2 ? warn(v.c2, 'Your second choice').replace('data-deep', 'data-deep="2"') : '');
-        el.innerHTML = '<div class="page-head"><h1>' + ui.icon('team-colors') + 'Team colors</h1><p class="sub">Pick your team\'s color for the badge, the charts and the matchups. Today\'s fourteen were the site\'s own pick.</p></div>' +
+        el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('team-colors') + '</h1><p class="sub"><b>Team colors.</b> Pick your team\'s color for the badge, the charts and the matchups. Today\'s fourteen were the site\'s own pick.</p></div>' +
           '<div class="tcl"><div class="card tcl-pick"><div class="controls"><label>Team <select id="tc-t">' + E.teams.slice().sort(function (a, b) { return U.teamName(a).toLowerCase() < U.teamName(b).toLowerCase() ? -1 : 1; }).map(function (x) { return '<option value="' + esc(x) + '"' + (x === t ? ' selected' : '') + '>' + esc(U.teamName(x)) + '</option>'; }).join('') + '</select></label>' +
           '<label>Letters <input id="tc-a" type="text" maxlength="3" size="4" autocomplete="off" value="' + esc(v.a) + '"></label></div>' +
           '<div class="seg tcl-slot" role="group" aria-label="Which choice">' + [['c', 'First choice'], ['c2', 'Second choice']].map(function (x) { return '<button type="button" data-slot="' + x[0] + '" class="' + (slot === x[0] ? 'on' : '') + '" aria-pressed="' + (slot === x[0]) + '">' + (v[x[0]] ? '<span class="tcl-dot" style="background:' + v[x[0]] + '"></span>' : '') + x[1] + '</button>'; }).join('') + '</div>' +

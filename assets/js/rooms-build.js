@@ -125,7 +125,11 @@
   function paint(l, body, w, h, e) {
     var K = PIECES[l.p], c = R.c; if (!K) return; if (K.box) return bidBox(c, l, body, e);
     var html = K.draw(c, l, w, h), key = html.replace(/(data-end="\d+">)[^<]*/g, '$1'); if (e.html === key) return; e.html = key; var bot = l.p === 'p' ? U.qs('[data-chat]', body) : null, end = !bot || bot.scrollHeight - bot.scrollTop - bot.clientHeight < 40;
-    R.repaint(body, html); if (l.p === 'p' && end && (bot = U.qs('[data-chat]', body))) bot.scrollTop = bot.scrollHeight;
+    R.repaint(body, html); if (l.p === 'b' && h) shrink(body); if (l.p === 'p' && end && (bot = U.qs('[data-chat]', body))) bot.scrollTop = bot.scrollHeight;
+  }
+  // the big card is planned for our font; a wider one (it hasn't come yet, or the device has another) gets a little less zoom
+  function shrink(body) {
+    var x = body.firstElementChild; for (var i = 0; x && i < 3 && (body.scrollHeight > body.clientHeight + 1 || body.scrollWidth > body.clientWidth + 1); i++) x.style.zoom = Math.floor(98 * (+x.style.zoom || 1) * Math.min(body.clientHeight / body.scrollHeight, body.clientWidth / body.scrollWidth)) / 100;
   }
   // the bid box stays open here: the amount somebody typed is left alone, an untouched one follows the next bid
   function bidBox(c, l, body, e) {
