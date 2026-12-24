@@ -198,7 +198,7 @@ if (lw !== null) E.teams.forEach((t) => {
   ok(lu.F.length <= L.F && lu.D.length <= L.D && lu.G.length <= L.G, `${t}: tuned lineup fits 12F / 6D / 2G`);
   ok(X.P.length === E.NC && X.P.every((x) => x.w >= 0 && x.w <= 1 && x.w + x.t <= 1 + 1e-9), `${t}: category odds are probabilities`);
   ok(X.odds.win >= 0 && X.odds.win <= 1 && near(X.odds.win + X.odds.loss + X.odds.tie, 1, 1e-9), `${t}: week odds add up`);
-  ok(X.start.length === X.sit.length, `${t}: every start has a sit`);
+  const nAct = E.rosters[t].filter((p) => p.fs === 'A').length, over = nAct ? nAct - lu.F.length - lu.D.length - lu.G.length : 0; ok(X.sit.length - X.start.length === over, `${t}: every start has a sit, and one for each player too many in the Active slots (${X.start.length}, ${X.sit.length}, ${over})`);
   ok(!!DP.scoutMore(X) === !!DP.scoutOdds(X), `${t}: "The chance with other lineups" is there when there is another one to tell, and never opens to nothing`);
 });
 
@@ -277,7 +277,7 @@ if (lw !== null) (function () {
     const gr = c.start.map((x) => x.p).filter((p) => p.fs === 'M' && p.ct === 'MNR' && (E.graduation(p).status === 'graduated' || E.graduation(p).week !== null));
     ok(c.gradRisk.map((x) => x.p.id).sort().join() === gr.map((p) => p.id).sort().join(), `${w}: ${gr.length ? 'a graduation warning for the player called up' : 'no graduation warning'}`); if (gr.length) warned++;
     // the Weekly Matchup's lineup to beat them is the same one (their categories given up aside: none here)
-    const X = DP.scoutData(t, wi), l = (a) => a.map((x) => (x.p || x).id).sort().join(); ok(near(X.T.eTuned, c.eOpt) && l(X.start) === l(c.start) && l(X.sit) === l(c.sit), `${w}: the lineup check and the Weekly Matchup name the same changes`);
+    const X = DP.scoutData(t, wi), l = (a) => a.map((x) => (x.p || x).id).sort().join(), cp = DP.lineupChk(t, wi); ok(near(X.T.eTuned, c.eOpt) && l(X.start) === l(cp.start) && l(X.sit) === l(cp.sit), `${w}: the lineup check and the Weekly Matchup name the same changes`);
   };
   for (let wi = lw; wi < Math.min(lw + 3, E.REG_WEEKS); wi++) E.teams.forEach((t) => same(t, wi));
   // the case the night's rosters may not have: the best forward and one of the last starters in a Minors slot, the roster full. The
@@ -1319,7 +1319,7 @@ E.teams.slice(0, 4).forEach((t) => {
   const wi = Math.max(0, E.nowWeek()), C = DP.calendarData(t, wi);
   ok(C.days.length === E.weeks[wi].days || C.days.length === E.dayIndex(E.weeks[wi].end) - E.dayIndex(E.weeks[wi].start) + 1, `calendar ${t}: every day of the week`);
   ok(C.rows.filter((r) => r.p.r && r.p.nt26).every((r) => r.n === (E.wg[r.p.nt26] ? E.wg[r.p.nt26][wi] : 0)), `calendar ${t}: games per player match the schedule`);
-  ok(C.rows.filter((r) => r.start).length === E.baseline[t][wi].lu.F.length + E.baseline[t][wi].lu.D.length + E.baseline[t][wi].lu.G.length, `calendar ${t}: the projected starters`);
+  ok(C.rows.filter((r) => r.start).length === (C.set ? E.rosters[t].filter((p) => p.fs === 'A').length : 0) || C.rows.filter((r) => r.start).length === E.baseline[t][wi].lu.F.length + E.baseline[t][wi].lu.D.length + E.baseline[t][wi].lu.G.length, `calendar ${t}: the projected starters`);
 });
 // ---- Player Rater: z-scores sum to the value; the regulars average zero in each category
 {

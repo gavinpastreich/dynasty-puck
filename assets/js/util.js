@@ -83,11 +83,20 @@
   var chkMemo = { n: 0 };
   // what the better lineup adds, as the two figures next to it show: 8.15 against 7.43 is 0.72, not the 0.73 their unrounded values give
   DP.lineupGain = function (chk) { return Math.max(0, (Math.round(chk.eOpt * 100) - Math.round(chk.eSet * 100)) / 100); };
+  // After a trade the Active slots can hold more players at a position than a lineup has places (BULLIES on 2026-12-24: 14 forwards). Whoever is in one and
+  // has no place in the better lineup sits, as the Weekly Matchup has it; the check left out the ones it had no place for either way
+  function spare(v, team, wi) {
+    var E = DP.E, on = {}; if (!v || v.nAct <= v.set.lu.F.length + v.set.lu.D.length + v.set.lu.G.length) return v;
+    v.opt.lu.F.concat(v.opt.lu.D, v.opt.lu.G).forEach(function (x) { on[x.p.id] = 1; });
+    v.start = v.start.filter(function (x) { return x.p.fs !== 'A'; });
+    v.sit = E.rosters[team].filter(function (p) { return p.fs === 'A' && !on[p.id]; }).map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return a.v - b.v; });
+    return v;
+  }
   DP.lineupChk = function (team, wi) {
     var E = DP.E, opp = wi === null || wi === undefined ? null : E.opponent(team, wi);
     var slots = function (t) { return (E.rosters[t] || []).map(function (p) { return p.id + p.fs; }).join(); };
     var key = [E.version, team, wi, slots(team), opp ? slots(opp) : ''].join('|');
-    if (!(key in chkMemo)) { if (chkMemo.n >= 60) chkMemo = { n: 0 }; chkMemo[key] = E.lineupCheck(team, wi); chkMemo.n++; }
+    if (!(key in chkMemo)) { if (chkMemo.n >= 60) chkMemo = { n: 0 }; chkMemo[key] = spare(E.lineupCheck(team, wi), team, wi); chkMemo.n++; }
     var v = chkMemo[key], R = v && v.room, keep = {}, mv;
     if (R) { v.opt.lu.F.concat(v.opt.lu.D, v.opt.lu.G).forEach(function (x) { keep[x.p.id] = 1; }); mv = DP.roomMoves(team, wi, keep); R.moves = mv.slice(0, R.over); R.alt = mv.slice(R.over, R.over + 3); }   // (your tags may have changed since)
     return v;
