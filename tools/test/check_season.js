@@ -2257,7 +2257,7 @@ if (!DP.liveRound()) {
     if (/space drops from/.test(card)) { const m = / to -?\$[\d.]+M(, before the moves under Roster room)?/.exec(card.slice(card.indexOf('space drops from'))); ok(m && !!m[1] === /Roster room\./.test(card), `${t}: the cap before the moves and after them are told apart`); }
     c.start.map((x) => x.p).filter((p) => p.inj).forEach((p) => {
       nInj++; const g = E.games(p, wi).m, iw = E.injWeek(p, wi);
-      if (needs && c.start.length <= 4) ok(tx(needs).includes(`${p.n} (${p.inj[0]})`), `to start, and on the injury list: ${p.n} is named as ${p.inj[0]}`, tx(needs).slice(0, 200));
+      if (needs && c.start.length <= 4) ok(tx(needs).includes(`${p.n} (${p.inj[0]}, if he's back)`), `to start, and on the injury list: ${p.n} is named as ${p.inj[0]}, and as one who has to be back`, tx(needs).slice(0, 200));
       if (iw && g - iw.curve >= 0.2) { nTwo++; ok(card.includes(`about ${U.fmt(g, 1)} if he's back; players listed like him played ${U.fmt(iw.curve, 1)}`), `lineup check: ${p.n}'s games say which number is which`, card.slice(0, 300)); }
     });
   });
