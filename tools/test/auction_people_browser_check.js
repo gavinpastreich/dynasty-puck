@@ -80,7 +80,7 @@ const doc = { id: 'people', settings: { name: 'Test auction', openSecs: 600, ext
   ok(new RegExp('^Undo ' + club(T[0]) + '\'s \\$1\\.1M bid on ' + nm(p2) + '\\?').test(cm._asked[0] || ''), 'the undo question names the team and the price: ' + JSON.stringify(cm._asked[0]));
   // ---- his history on a phone: every column on the screen, and how a wrong bid is taken back
   await a.waitForSelector('[data-hist="' + L2 + '"]'); await a.evaluate((id) => { document.querySelector('[data-hist="' + id + '"]').click(); }, L2); await a.waitForSelector('#modal-body table');
-  const hist = await a.evaluate(() => { const t = document.querySelector('#modal-body table').getBoundingClientRect(); return { fits: t.right <= innerWidth + 1, text: document.querySelector('#modal-body').innerText }; });
+  const hist = await a.evaluate(() => { const t = document.querySelector('#modal-body table').getBoundingClientRect(); return { fits: t.right <= document.documentElement.clientWidth + 1, text: document.querySelector('#modal-body').innerText }; });
   ok(hist.fits && /put him up/.test(hist.text) && /only be taken back by the commissioner/.test(hist.text), 'one player\'s history fits a phone and says who can take a bid back' + (hist.fits ? '' : ' (wider than the screen)')); await a.screenshot({ path: path.join(SHOT, 'people-history.png') });
   // ---- away for a while: what it cost comes first, then what the commissioner changed
   const p3 = free[2]; await act({ type: 'cm.nominate', team: late, pid: p3, amt: 100 }); await a.evaluate(() => DP.ui.closeModal()); await until(a, (p) => DP.AU.v.lots.some((l) => l.pid === p), p3); await a.waitForTimeout(500); await a.goto('about:blank');

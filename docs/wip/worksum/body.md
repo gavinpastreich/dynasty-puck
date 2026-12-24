@@ -82,10 +82,14 @@ two days or more, when the live site really is out of date.
 - *A second round on December 23* went over the room, its server and every clock again. The ones that mattered: a bid on a player who was taken down came back by itself the next time he
   was up; a player could be sold seconds after a bid was undone; a computer that froze for a few seconds sold somebody nobody could bid on. All fixed, each with a test.
 - *New:* "Last players" ends an evening: nobody new goes up, and the auction is over when the last one is sold. You can press it, or set a time for it
-  ("no new players after 10 PM") and it happens by itself.
+  ("no new players after 10 PM"), in the setup form or while it runs, and it happens by itself.
 - *If anybody ever doubts a result*, one command replays the whole auction by a second set of rules and says whether every price and winner is right.
-- *One auction is running in real time*, nights included, since the afternoon of the 23rd: 14 made-up managers, a 4-hour clock, and a server that gets stopped or killed every
-  seven hours. How it went will be here when it's over.
+- *One auction is running in real time*, nights included, since the afternoon of the 23rd: 14 made-up managers and a 4-hour clock. On the first evening the machine under it
+  really was switched off for 41 minutes. The room came back by itself, paused, with all 24 players, prices and leaders as they were and the clocks stopped at the second it
+  went down. How it ends will be here when it's over.
+- *New:* phones and emails say when you set a time for the last players, move it or take it back, and once more 15 minutes before.
+- *A commissioner who knew nothing but the printed guide* is running a test evening now. First finds, fixed: "Bid for a team" had the first team filled in, so one tap was a real
+  bid for the wrong one, and the start time was hard to find.
 - *New:* your auction plan prints on one page, with your prices, the best players left at each position, and room to write who went where.
 - *One rule I changed:* a $1.0M win with a hometown discount costs $0.9M, because that's what Doughty and Podkolzin cost last summer. The other settings are on
   [one sheet](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md), each with a suggestion. No rush.
@@ -102,7 +106,8 @@ two days or more, when the live site really is out of date.
 - **The first visit on a phone:** all 14 teams on one screen to pick from, then a two-minute tour before anything else.
 - **Ask the search box:** "cap space Gators", "who has Makar", "when do lineups lock". It answers right there, and only when it understands every word.
 - **[What became of a trade](https://gavinpastreich.github.io/dynasty-puck/staging/#/history):** under each old deal, where every piece went next.
-- **Faster:** on a simulated slow phone the first visit takes 5 seconds. The live site takes almost 9.
+- **Faster:** on a simulated slow phone the first visit takes 5 seconds. The live site takes almost 9. The season simulation and the live odds need half the
+  time or less, with exactly the same results.
 - **Works without a signal** after one visit (once it's live). **"Something wrong here?"** at the foot of every page writes a message for the group chat, with the page and device in it.
 - **It knows the time of year:** at the deadline, in the playoffs and in the summer, pages say what's next instead of going quiet.
 - **Next season won't erase this one.** Until now the records, the playoffs and the season's story would have been gone once 2027-28 was set. The site now files a
@@ -111,7 +116,11 @@ two days or more, when the live site really is out of date.
   the last good day. Trades, drafts and names from before stay.
 - **Older phones:** an iPhone or Android from 2021 shows the site properly. An even older one gets one sentence on what to do instead of a broken page.
 - **Your tags count:** a player you mark "untouchable" is the last one named to drop, and one you're not interested in isn't named as your best pickup. The tables still list everybody.
-- **Smaller things:** shorter pages on a phone, a link for every trade, blue and red in place of green and red if you need it. The rest is under "What's new" on the Dashboard.
+- **Lineup advice** names only changes that are worth it one by one. It used to bring a pointless swap along with a good one.
+- **Shorter pages on a phone:** the 15 longest are a third shorter. Long cards start closed, with their answer in the title, and nothing is gone for good:
+  [what went where, and six more I'd drop if you agree](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md).
+- **One lineup on every page:** the Team Hub, Weekly Matchup, Pickup Planner and the alerts name the same players to start, and count the same chance to win.
+- **Smaller things:** a link for every trade, blue and red in place of green and red if you need it. The rest is under "What's new" on the Dashboard.
 - **Type a trade** in the search box the way you'd write it in the chat ("Leonard and a 1st for Makar"), and it opens with both sides filled in.
 
 **Fixed on the live site**

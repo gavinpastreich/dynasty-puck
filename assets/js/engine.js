@@ -281,6 +281,7 @@
   // per-player rates from the 2026-27 projection
   function prepPlayer(p) {
     var pr = p.p26, gp = pr[0];
+    p._n = 0;   // (numOf)
     p.G = p.pos === 'G';
     p.D = p.pos === 'D';
     p.slot = p.G ? 'G' : (p.D ? 'D' : 'F');
@@ -323,9 +324,9 @@
     p.sal26 = p.gm ? p.sal / 1e6 : 0;
     p.gradThr = p.G ? E.RULES.gradGoalie : E.RULES.gradSkater;
   }
-  function ageOn(dob, on) {
-    return (new Date(on + 'T12:00:00Z') - new Date(dob + 'T12:00:00Z')) / (365.2425 * 864e5);
-  }
+  var NOON = {};   // a date's noon: the same few days and birthdays are asked for thousands of times
+  function noonOf(d) { var t = NOON[d]; return t === undefined ? (NOON[d] = +new Date(d + 'T12:00:00Z')) : t; }
+  function ageOn(dob, on) { return (noonOf(on) - noonOf(dob)) / (365.2425 * 864e5); }
   E.ageOn = ageOn;
 
   // expected games (and variance) for a player in week wi
@@ -436,17 +437,23 @@
       // goalie totals' spread per start only (no games-count term), for E.liveOdds, which draws the starts itself
       gs: { W: 0, SA: 0, GA: 0, GASA: 0 } };
   }
-  function addSkater(agg, p, g) {
-    if (!g.m) return;
-    var r = p.r, m = agg.m, v = agg.v, ok = g.k;
-    for (var i = 0; i < SK.length; i++) {
+  // what a skater with games g adds to his team: out[at...] = the means in ADD's order, then the variances
+  var ADD = SK.concat('GA2'), NADD = ADD.length, ONE = new Float64Array(2 * NADD);
+  function skaterPart(p, g, out, at) {
+    var r = p.r, ok = g.k, n = SK.length;
+    for (var i = 0; i < n; i++) {
       var k = SK[i], x = r[k] * (ok && E.OPP_MAP[k] ? ok[E.OPP_MAP[k]] : 1);
-      m[k] += g.m * x;
-      v[k] += (k === 'Cor' ? g.m * E.COR_VAR : g.m * x * E.DISP[k]) + g.v * x * x;
+      out[at + i] = g.m * x;
+      out[at + NADD + i] = (k === 'Cor' ? g.m * E.COR_VAR : g.m * x * E.DISP[k]) + g.v * x * x;
     }
     var kg = ok ? ok.G : 1, rg = r.G * kg, ra = r.A * kg, ga2 = 2 * rg + ra;
-    m.GA2 += g.m * ga2;
-    v.GA2 += g.m * (4 * rg * E.DISP.G + ra * E.DISP.A) + g.v * ga2 * ga2;
+    out[at + n] = g.m * ga2;
+    out[at + NADD + n] = g.m * (4 * rg * E.DISP.G + ra * E.DISP.A) + g.v * ga2 * ga2;
+  }
+  function addSkater(agg, p, g) {
+    if (!g.m) return;
+    skaterPart(p, g, ONE, 0);
+    for (var i = 0; i < NADD; i++) { agg.m[ADD[i]] += ONE[i]; agg.v[ADD[i]] += ONE[NADD + i]; }
   }
   function addGoalie(agg, p, g) {
     if (!g.m) return;
@@ -463,6 +470,31 @@
     var gs = agg.gs; gs.W += g.m * r.w * (1 - r.w); gs.SA += g.m * varSA; gs.GA += g.m * varGA; gs.GASA += g.m * q * varSA;
     // goalie GP distribution: binomial(N, a) convolved into the team pmf
     agg.gpmf = convolve(agg.gpmf, g.pmf || binomPmf(g.Ni === undefined ? g.N : g.Ni, p.avail));
+  }
+  // What a player gives in each fantasy week, worked out once: his games (E.games), a skater's part of the team's week
+  // (skaterPart), his weekly value. A team's week is the sum of twenty of these, and a page tries hundreds of rosters over every
+  // week left (E.gain, the Trade Finder); the start of the site needs 1,000 team-weeks. Kept until something it comes from is another
+  // object or number: a new data load, live changes, the schedule, the weights of the categories (E.withWeights: values only)
+  var SUMS = new Float64Array(2 * NADD), WEEK = [], NUM = {}, nNum = 0;
+  function numOf(p) { return p._n || (p._n = NUM[p.id] || (NUM[p.id] = ++nNum)); }   // his number here, from his id: a page's changed copy of a player has the same
+  function weekOf(p) {
+    var n = numOf(p), k = WEEK[n];
+    if (!k || k.r !== p.r || k.a !== p.avail || k.i !== p.inj || k.b !== p._ib || k.t !== p.nt26 || k.wg !== E.wg || k.om !== E.om || k.adj !== E.INJ_ADJ || k.f !== E.games || k.ver !== E.version)
+      k = WEEK[n] = { r: p.r, a: p.avail, i: p.inj, b: p._ib, t: p.nt26, wg: E.wg, om: E.om, adj: E.INJ_ADJ, f: E.games, ver: E.version, g: [], gs: [], part: null, has: null, W8: null, v: [] };
+    if (k.W8 !== E.W8) { k.W8 = E.W8; k.v = []; }
+    return k;
+  }
+  function gamesOf(k, p, wi, set) { var a = set ? k.gs : k.g; return a[wi] || (a[wi] = E.games(p, wi, set)); }
+  // the skaters of a lineup, added to SUMS one after the other
+  function addParts(list, wi, set) {
+    var w = 2 * NADD, n = E.NW;
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i].p, k = weekOf(p), c = set ? n + wi : wi;
+      if (!k.part) { k.part = new Float64Array(w * n * (set ? 2 : 1)); k.has = new Uint8Array(2 * n); }
+      else if (set && k.part.length < 2 * w * n) { var old = k.part; k.part = new Float64Array(2 * w * n); k.part.set(old); }
+      if (!k.has[c]) { var g = gamesOf(k, p, wi, set); if (g.m) { skaterPart(p, g, k.part, c * w); k.has[c] = 1; } else k.has[c] = 2; }
+      if (k.has[c] === 1) for (var j = 0, at = c * w, x = k.part; j < w; j++) SUMS[j] += x[at + j];
+    }
   }
   // a goalie's per-game rates against this games object's opponents: shots and goals against scale with the
   // opponents' "for" factors (save% follows from the two), shutout odds as a Poisson zero (e^-GA), wins with the
@@ -543,7 +575,9 @@
   // weekly value of a player for lineup decisions (category-win units)
   E.weeklyValue = function (p, wi) {
     if (!p.r) return 0;
-    var g = E.games(p, wi);
+    var k = weekOf(p), v = k.v[wi]; return v === undefined ? (k.v[wi] = weeklyValue(p, wi, gamesOf(k, p, wi))) : v;
+  };
+  function weeklyValue(p, wi, g) {
     if (!g.m) return 0;
     var w = E.W8, r = p.r;
     if (p.G) {
@@ -556,7 +590,7 @@
     var o = g.k || { SOG: 1, Hit: 1, Blk: 1, G: 1 };
     return g.m * (o.G * (r.PtD * w.PtD + r.G * (w.G + 2 * w.GA2) + r.A * (w.A + w.GA2) + r.STP * w.STP) + r.PIM * w.PIM + o.SOG * r.SOG * w.SOG +
       o.Hit * r.Hit * w.Hit + o.Blk * r.Blk * w.Blk + r.Tk * w.Tk + r.Cor * w.Cor);
-  };
+  }
 
   // Is a player expected to miss fantasy week wi, per the Daily Faceoff injury list? (used only when asked)
   E.injuredOut = function (p, wi) {
@@ -570,64 +604,79 @@
     var base = E.lockWeek(); if (base === null) base = E.NW;
     return wi - base < weeks;
   };
+  // who has a place in the lineup being made: MARK[his number] = this lineup's. Lineups are made tens of thousands of times: a
+  // list of ids as object keys was a third of it
+  var MARK = [], mark = 0;
+  function taken(p) { return MARK[numOf(p)] === mark; }
+  function take(x, A) { A.push(x); MARK[numOf(x.p)] = mark; }
+  // {p, v: his value that week} for these players, best first (level: in the order they came)
+  var byValue = function (a, b) { return b.v - a.v; };
+  function ranked(list, wi) {
+    var out = [], n = list.length, i, j, x;
+    for (i = 0; i < n; i++) {
+      x = { p: list[i], v: E.weeklyValue(list[i], wi) }; j = i; out.push(x); if (n > 80) continue;
+      while (j > 0 && out[j - 1].v < x.v) { out[j] = out[j - 1]; j--; }
+      out[j] = x;
+    }
+    return n > 80 ? out.sort(byValue) : out;
+  }
   // weekly-lock optimizer: best 12F / 6D / 2G from every owned player (MNR included)
+  // opts.sit: players (ids) who don't start but can be on the bench (E.earned); opts.exclude: not there at all
   E.lineup = function (roster, wi, opts) {
-    var L = E.RULES.lineup, excl = (opts && opts.exclude) || null, inj = opts && opts.injuries, only = (opts && opts.only) || null;
+    var L = E.RULES.lineup, excl = (opts && opts.exclude) || null, inj = opts && opts.injuries, only = (opts && opts.only) || null, sit = (opts && opts.sit) || null;
     // injuries: keep players the weekly rule has out of a lineup being chosen; a lineup already set keeps them (their
     // games are the chance they are back, E.games)
-    var pool = roster.filter(function (p) { return p.r && (!excl || !excl[p.id]) && (!only || only[p.id]) && (!inj || only || !E.injuredOut(p, wi)); })
-      .map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; })
-      .sort(function (a, b) { return b.v - a.v; });
-    var G = [], D = [], F = [], used = {};
-    pool.forEach(function (x) { if (x.p.G && G.length < L.G) { G.push(x); used[x.p.id] = 1; } });
+    var pool = ranked(roster.filter(function (p) { return p.r && (!excl || !excl[p.id]) && (!only || only[p.id]) && (!inj || only || !E.injuredOut(p, wi)); }), wi), all = pool;
+    if (sit) pool = all.filter(function (x) { return !sit[x.p.id]; });
+    var G = [], D = [], F = [], n = pool.length, k, x; mark++;
+    for (k = 0; k < n && G.length < L.G; k++) if (pool[k].p.G) take(pool[k], G);
     if (only) {
       // a lineup already set: everyone in it starts. Defensemen and forwards first, then dual F/D players fill
       // whichever side has room (a dual player started at F used to be put at D, pushing a real defenseman out)
-      var put = function (x, A, n) { if (!used[x.p.id] && A.length < n) { A.push(x); used[x.p.id] = 1; } };
+      var put = function (x, A, n) { if (!taken(x.p) && A.length < n) take(x, A); };
       pool.forEach(function (x) { if (!x.p.G && !x.p.fd) put(x, x.p.D ? D : F, x.p.D ? L.D : L.F); });
       pool.forEach(function (x) { if (!x.p.G && x.p.fd) { put(x, D, L.D); put(x, F, L.F); } });
-      return { F: F, D: D, G: G, bench: pool.filter(function (x) { return !used[x.p.id]; }).slice(0, L.bench) };
+      return { F: F, D: D, G: G, bench: pool.filter(function (x) { return !taken(x.p); }).slice(0, L.bench) };
     }
     // D first (dual F,D players can fill either), then F
-    pool.forEach(function (x) { if (!used[x.p.id] && (x.p.D || x.p.fd) && !x.p.G && D.length < L.D) { D.push(x); used[x.p.id] = 1; } });
+    for (k = 0; k < n && D.length < L.D; k++) { x = pool[k]; if ((x.p.D || x.p.fd) && !x.p.G && !taken(x.p)) take(x, D); }
     // F: forwards and the dual F/D players not used at D (a D-listed dual player left out of D sat on the bench while a
     // lesser forward started: Ian Moore, 0.565 of weekly value, behind Kulich's 0.465. Tenth data audit)
-    pool.forEach(function (x) { if (!used[x.p.id] && !x.p.G && (!x.p.D || x.p.fd) && F.length < L.F) { F.push(x); used[x.p.id] = 1; } });
+    for (k = 0; k < n && F.length < L.F; k++) { x = pool[k]; if (!x.p.G && (!x.p.D || x.p.fd) && !taken(x.p)) take(x, F); }
     // swap pass: a dual player in D could be worth more at F if it frees a better D, or if a forward's place is empty (too
     // few forwards: the dual player held a D place while a defenseman sat and a forward's place scored nothing. 2026-12-23)
     for (var i = 0; i < D.length; i++) {
       var d = D[i];
       if (!d.p.fd) continue;
-      var nextD = pool.find(function (x) { return !used[x.p.id] && x.p.D && !x.p.fd; });
-      if (F.length < L.F) { if (nextD && nextD.v > 0) { D[i] = nextD; used[nextD.p.id] = 1; F.push(d); } continue; }
+      var nextD = pool.find(function (x) { return !taken(x.p) && x.p.D && !x.p.fd; });
+      if (F.length < L.F) { if (nextD && nextD.v > 0) { D[i] = nextD; MARK[numOf(nextD.p)] = mark; F.push(d); } continue; }
       var worstF = F.reduce(function (a, b) { return a.v < b.v ? a : b; }, F[0]);
       if (nextD && worstF && nextD.v > worstF.v) {
-        D[i] = nextD; used[nextD.p.id] = 1;
-        F.splice(F.indexOf(worstF), 1, d); delete used[worstF.p.id];
+        D[i] = nextD; MARK[numOf(nextD.p)] = mark;
+        F.splice(F.indexOf(worstF), 1, d); MARK[numOf(worstF.p)] = 0;
       }
     }
     // nobody healthy for a place: an injured player who is in the lineup already keeps it, his chance of being back is worth
     // more than an empty place (the lineup check's "without calling anyone up" left two empty: BULLIES, Week 14, 3.4 expected
     // categories where the lineup as set had 3.5). One on the bench or IR is never put in. 2026-12-23
     if (inj && G.length + D.length + F.length < L.G + L.D + L.F) {
-      roster.filter(function (p) { return p.r && p.fs === 'A' && !used[p.id] && !(excl && excl[p.id]) && E.injuredOut(p, wi); })
-        .map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; }).forEach(function (x) {
+      ranked(roster.filter(function (p) { return p.r && p.fs === 'A' && !taken(p) && !(excl && excl[p.id]) && !(sit && sit[p.id]) && E.injuredOut(p, wi); }), wi).forEach(function (x) {
           var A = !x.v ? null : x.p.G ? (G.length < L.G ? G : null) : (x.p.D || x.p.fd) && D.length < L.D ? D : (!x.p.D || x.p.fd) && F.length < L.F ? F : null;
-          if (A) { A.push(x); used[x.p.id] = 1; }
+          if (A) take(x, A);
         });
     }
-    return { F: F, D: D, G: G, bench: benchOf(roster, pool, used, excl, inj, wi) };
+    return { F: F, D: D, G: G, bench: benchOf(roster, all, excl, inj, wi) };
   };
   // bench: players already on the active roster. A bench spot doesn't score, so it never pulls anyone up from a Minors
   // or IR slot (it named a graduated MNR player, whose promotion can't be undone. Tenth HQ usability test). Short of
   // healthy ones, the injured players still in Active or Bench slots are who sits there (it used to fill up with
   // minor-leaguers: M.M, two injured on the bench, was shown calling up Cowan and Simashev to sit. 2026-12-22)
-  function benchOf(roster, pool, used, excl, inj, wi) {
-    var n = E.RULES.lineup.bench, onAct = function (p) { return p.fs !== 'M' && p.fs !== 'IR'; };
-    var bench = pool.filter(function (x) { return !used[x.p.id] && onAct(x.p); }).slice(0, n);
+  // (who has a place already: the marks, so take() the lineup first)
+  function benchOf(roster, pool, excl, inj, wi) {
+    var n = E.RULES.lineup.bench, onAct = function (p) { return p.fs !== 'M' && p.fs !== 'IR'; }, bench = [];
+    for (var k = 0; k < pool.length && bench.length < n; k++) if (onAct(pool[k].p) && !taken(pool[k].p)) bench.push(pool[k]);
     if (bench.length < n && inj) {
-      bench = bench.concat(roster.filter(function (p) { return p.r && onAct(p) && !used[p.id] && !(excl && excl[p.id]) && E.injuredOut(p, wi); })
-        .map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; })).slice(0, n);
+      bench = bench.concat(ranked(roster.filter(function (p) { return p.r && onAct(p) && !taken(p) && !(excl && excl[p.id]) && E.injuredOut(p, wi); }), wi)).slice(0, n);
     }
     return bench;
   }
@@ -639,8 +688,9 @@
     // way and the lineup as set the other, and a day-to-day goalie both started counted 1.44 games in one and 1.04 in the
     // other ("left on the table" 1.01 cats where swapping the lineups gained 0.58; tenth data audit). opts.locked forces it.
     var lu = E.lineup(roster, wi, opts), agg = emptyAgg(), set = !!(opts && opts.only) && (opts.locked !== undefined ? !!opts.locked : E.weekLocked(wi));
-    lu.F.concat(lu.D).forEach(function (x) { addSkater(agg, x.p, E.games(x.p, wi, set)); });
-    lu.G.forEach(function (x) { addGoalie(agg, x.p, E.games(x.p, wi, set)); });
+    SUMS.fill(0); addParts(lu.F, wi, set); addParts(lu.D, wi, set);
+    for (var i = 0; i < NADD; i++) { agg.m[ADD[i]] = SUMS[i]; agg.v[ADD[i]] = SUMS[NADD + i]; }
+    lu.G.forEach(function (x) { addGoalie(agg, x.p, gamesOf(weekOf(x.p), x.p, wi, set)); });
     agg.r = ratios(agg);
     agg.lu = lu;
     agg.wi = wi;
@@ -1751,6 +1801,11 @@
   // gives away a prospect, so he is left out unless he can go to IR. keep: ids that must stay (this week's starters).
   // (Tenth HQ usability test: the IR card and the Pickup Planner sorted by dynasty value alone, so a goalie who starts 9
   // of the 12 weeks left, with $5.05M of dead cap a season, came before a free FA drop.)
+  // how a player on Active + Bench can leave it: 'IR', 'minors', 'drop', or '' (a graduated MNR player who isn't hurt)
+  function wayOff(p, wi) {
+    if (wi !== null && wi !== undefined && E.injuredOut(p, wi)) return 'IR';
+    return p.ct !== 'MNR' ? 'drop' : E.graduation(p).status === 'graduated' ? '' : 'minors';
+  }
   E.roomMoves = function (team, wi, keep) {
     var ros = E.rosters[team] || [], use = {}, nW = 0, from = wi === null || wi === undefined ? E.lockWeek() : wi;
     if (from === null || from === undefined) from = E.REG_WEEKS;
@@ -1760,10 +1815,9 @@
     }
     var rank = function (x) { return x.how === 'IR' ? 0 : x.how === 'minors' ? 1 : 2; };
     return ros.filter(function (p) { return (p.fs === 'A' || p.fs === 'R') && !(keep && keep[p.id]); }).map(function (p) {
-      var hurt = wi !== null && wi !== undefined && E.injuredOut(p, wi), g = p.ct === 'MNR' ? E.graduation(p) : null;
-      var how = hurt ? 'IR' : g && g.status !== 'graduated' ? 'minors' : 'drop', dc = E.deadCap(p), sal = typeof p.cy[0] === 'number' ? p.cy[0] : p.sal26 || 0;
+      var off = wayOff(p, wi), how = off || 'drop', dc = E.deadCap(p), sal = typeof p.cy[0] === 'number' ? p.cy[0] : p.sal26 || 0;
       return { p: p, how: how, dead: how === 'drop' ? E.sum(dc) : 0, dead0: how === 'drop' ? dc[0] || 0 : 0, free: how === 'drop' ? sal - (dc[0] || 0) : sal,
-        use: use[p.id] || 0, of: nW, no: !!(g && g.status === 'graduated' && !hurt), cost: how === 'drop' ? E.dropCost(p) : 0 };
+        use: use[p.id] || 0, of: nW, no: !off, cost: how === 'drop' ? E.dropCost(p) : 0 };
     }).filter(function (x) { return !x.no; }).sort(function (a, b) { return rank(a) - rank(b) || (a.how === 'drop' ? E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)) : a.use - b.use || (a.p.DV || 0) - (b.p.DV || 0)); });
   };
   // Active + Bench with these players starting (ids): up = the ones the team has in a Minors or IR slot, add = the ones from
@@ -1784,16 +1838,93 @@
   E.DROP_WORTH = 0.1;
   E.upFloor = function (team, wi, big, small) {
     var drops = function (ids) {
-      var over = E.spots(team, ids).over, keep = {}; if (!over) return 0;
-      ids.forEach(function (id) { keep[id] = 1; });
-      return Math.max(0, over - E.roomMoves(team, wi, keep).filter(function (x) { return x.how !== 'drop'; }).length);
+      var over = E.spots(team, ids).over;
+      if (over) E.rosters[team].forEach(function (p) { if (over && (p.fs === 'A' || p.fs === 'R') && ids.indexOf(p.id) < 0 && /IR|minors/.test(wayOff(p, wi))) over--; });
+      return over;
     };
     return Math.max(E.WASH, E.DROP_WORTH * (drops(big) - drops(small)));
+  };
+  // A suggested lineup with only the changes that earn their place. A = the lineup, was = who may start without a word (ids: the
+  // lineup as set, or everybody in an Active or Bench slot); every other starter in A has to bring in what E.upFloor asks with
+  // the rest of A in place, or he is left out, the one furthest from it first. (All the changes were weighed as one: a call-up
+  // worth 0.00, or a swap that cost a little, came along with a good one. 2026-12-23) Two who only pay together stay: without
+  // either one the other's worth goes too. A call-up is measured against everybody already in an Active or Bench slot, a bench
+  // player against the ones he starts for; for a place nobody else could fill he only has to be better than nobody.
+  // week(sit) = the best lineup without starting those players (ids), val(A) = what it can expect to win. fa: a free agent (id)
+  // who takes a spot whether he starts or not
+  E.earned = function (team, wi, A, was, week, val, fa) {
+    var ids = function (X) { return X.lu.F.concat(X.lu.D, X.lu.G).map(function (x) { return x.p.id; }); }, ros = E.rosters[team], no = {}, act = {}, has = function (l) { return fa && l.indexOf(fa) < 0 ? l.concat(fa) : l; };
+    ros.forEach(function (p) { if (p.fs === 'A' || p.fs === 'R') act[p.id] = 1; });
+    for (;;) {
+      var on = ids(A), add = on.filter(function (id) { return !was[id]; }), v = add.length ? val(A) : 0, out = null;
+      add.forEach(function (id) {
+        var o = {}; o[id] = 1;   // (a bench player left out for a wash is still there to do a call-up's job)
+        ros.forEach(function (p) { if ((act[id] || !act[p.id]) && (no[p.id] || (!was[p.id] && on.indexOf(p.id) < 0))) o[p.id] = 1; });
+        var L = week(o), l = ids(L), f = E.upFloor(team, wi, has(on), has(l)), d = v - val(L) - (act[id] && l.length < on.length && f <= E.WASH ? 0 : f);
+        if (d < 0 && (!out || d < out.d)) out = { d: d, id: id, L: L };
+      });
+      if (!out) return A;
+      no[out.id] = 1; A = out.L;
+    }
+  };
+  // The usual lineup optimizer values a stat by what it's worth in an even matchup. Against one known opponent a category
+  // you'll win or lose by a mile is worth little, and a close one is worth a lot: weight each category by how likely one more
+  // unit is to flip it (the normal density at the projected margin). punt: the categories a team gives up (mycats.js), no weight
+  E.flipWeights = function (A, B, punt) {
+    var a = E.catVec(A), b = E.catVec(B), mult = {};
+    E.CATS.forEach(function (cat, c) {
+      if (punt.indexOf(cat.k) >= 0) { mult[cat.k] = 0; return; }
+      if (a.mu[c] === null || b.mu[c] === null) { mult[cat.k] = 1; return; }
+      if (cat.k === 'SHO') { mult.SHO = Math.max(0.1, E.shoGain(a.sho.p, b.sho.p) / E.W8.SHO); return; }
+      var z = (a.mu[c] - b.mu[c]) / Math.sqrt(Math.max(1e-9, a.va[c] + b.va[c]));
+      mult[cat.k] = Math.max(0.1, Math.exp(-0.5 * z * z));
+    });
+    return mult;
+  };
+  // The lineup to set for week wi: the one answer for the lineup check, the Weekly Matchup and the alerts (each picked its own,
+  // so on a near-tie the Team Hub started a player the Weekly Matchup sat. 2026-12-23). B = the opponent's week (null: none yet),
+  // val(A) = what a lineup can expect to win. Two passes of E.flipWeights over the best lineup against the league (base).
+  // Active + Bench: starting a Minors or IR player adds him to the active roster, so past the limit someone has to go
+  // (tenth HQ usability test: "4 changes" that made it 25 of 23, the bench holding 5). stay = the best lineup without
+  // calling anyone up. A call-up has to be worth more than a wash, and more than that when somebody has to be dropped for
+  // it (E.upFloor): TommyG10, Week 14: "start Fowler", who graduates that week, and drop Ekman-Larsson for it, for 9.20
+  // against 9.18. Each change on its own first (E.earned; a starter who is out or has no games has no claim to his place),
+  // then all the call-ups together. Otherwise stay is the lineup to set
+  // The lineup as set is one of the lineups to choose from, whatever the weekly values say: the best one can't project less
+  // than it does (asSet = that lineup, with who is left on the bench)
+  // fa: a free agent, on the roster for this question (the Pickup Planner): the lineup with him, chosen the same way. T0 = the
+  // answer without him: it stays the lineup to set when he isn't worth a place in any of the lineups it was chosen from (most
+  // free agents, and quick to see), or when the lineup with him doesn't start him or can't expect more
+  // ways = with the call-ups (big) and without (small), null when no call-up earns his place: the one to set is one of the two
+  E.toSet = function (team, wi, B, val, punt, fa, T0) {
+    if (fa && T0 && !T0.tries.some(function (t) { return E.withWeights(t.w, function () { return E.weeklyValue(fa, wi); }) > (fa.G ? t.G : fa.fd ? Math.min(t.D, t.F) : fa.D ? t.D : t.F); })) return T0;
+    var tries = [], low = function (l, n) { return l.length < n ? -1 : Math.min.apply(null, l.map(function (x) { return x.v; })); };   // (the weekly value a player has to beat for a place)
+    var saw = function (w, A) { var l = A.lu, L = E.RULES.lineup, F = low(l.F, L.F), D = low(l.D, L.D); tries.push({ w: w, F: F, D: l.D.some(function (x) { return x.p.fd; }) ? Math.min(D, F) : D, G: low(l.G, L.G) }); };
+    var ros = fa ? E.rosters[team].concat([fa]) : E.rosters[team], act = E.setLineupIds(team), notAR = {}, was = {}, set = act ? E.teamWeek(ros, wi, { only: act, injuries: true }) : null, eSet = set ? val(set) : null;
+    var ids = function (A) { return A.lu.F.concat(A.lu.D, A.lu.G).map(function (x) { return x.p.id; }); }, inn = function (A) { var l = ids(A); return fa && l.indexOf(fa.id) < 0 ? l.concat(fa.id) : l; };   // (he takes a spot on the bench too)
+    ros.forEach(function (p) { if (p === fa) { was[p.id] = 1; return; } if (p.fs !== 'A' && p.fs !== 'R') notAR[p.id] = 1; if (act ? act[p.id] && p.r && !E.injuredOut(p, wi) && E.games(p, wi).N : !notAR[p.id]) was[p.id] = 1; });
+    var find = function (off) {
+      var week = function (sit) { return E.teamWeek(ros, wi, { injuries: true, exclude: off, sit: sit }); };
+      var base = week(), eBase = val(base), A = base, v = eBase, w = {}, cur = base; saw({}, base); (punt || []).forEach(function (k) { w[k] = 0; });
+      for (var it = 0; B && it < 2; it++) { var m = E.flipWeights(cur, B, punt || []); cur = E.withWeights(m, week); saw(m, cur); var e = val(cur); if (e > v + 1e-6) { A = cur; v = e; w = m; } }
+      var L = E.earned(team, wi, A, was, function (sit) { return E.withWeights(w, function () { return week(sit); }); }, val, fa && fa.id), T = { base: base, eBase: eBase, tuned: L, eTuned: L === A ? v : val(L) };
+      if (set && eSet > T.eTuned) {
+        mark++; set.lu.F.concat(set.lu.D, set.lu.G).forEach(function (x) { MARK[numOf(x.p)] = mark; });   // who has a place (taken)
+        var pool = ros.filter(function (p) { return p.r && !E.injuredOut(p, wi); }).map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; });
+        T.tuned = Object.assign({}, set, { lu: { F: set.lu.F, D: set.lu.D, G: set.lu.G, bench: benchOf(ros, pool, null, true, wi) } }); T.eTuned = eSet;
+      }
+      return T;
+    };
+    var big = find(null), T = big, on = inn(T.tuned), s = E.spots(team, on), S = s.up.length || s.over ? find(notAR) : null;
+    if (S && s.up.length && T.eTuned - S.eTuned < E.upFloor(team, wi, on, inn(S.tuned))) T = S;
+    T.ways = s.up.length ? { big: big, small: S } : null;
+    T.eStay = S ? S.eTuned : null; T.set = set; T.eSet = eSet; T.tries = tries;
+    if (fa && T0 && (T.eTuned <= T0.eTuned || ids(T.tuned).indexOf(fa.id) < 0)) return T0;
+    return T;
   };
   E.lineupCheck = function (team, wi) {
     var ros = E.rosters[team], act = E.setLineupIds(team);
     if (!act || wi === null || wi === undefined) return null;
-    var opt = E.teamWeek(ros, wi, { injuries: true }), set = E.teamWeek(ros, wi, { only: act, injuries: true });
     var opp = E.opponent(team, wi), oppW = null;
     if (opp) { var oa = E.setLineupIds(opp); oppW = E.teamWeek(E.rosters[opp], wi, oa ? { only: oa, injuries: true } : { injuries: true }); }
     var exp = function (A) {
@@ -1803,27 +1934,7 @@
       return s / n;
     };
     var ids = function (lu) { var o = {}; lu.F.concat(lu.D, lu.G).forEach(function (x) { o[x.p.id] = x; }); return o; };
-    // Active + Bench: starting a Minors or IR player adds him to the active roster, so past the limit someone has to go
-    // (tenth HQ usability test: "4 changes" that made it 25 of 23, the bench holding 5). stay = the best lineup without
-    // calling anyone up. A call-up has to be worth more than a wash, and more than that when somebody has to be dropped for
-    // it (E.upFloor), against this week's opponent: the optimizer picks by weekly value at an even matchup (TommyG10, Week 14: Fowler for Sorokin, 9.329
-    // expected cats against 9.330 without him; "start Fowler", who graduates that week, and drop Ekman-Larsson for it, for
-    // 9.20 against 9.18). Otherwise stay is the lineup to set
-    // The lineup as set is one of the lineups to choose from, whatever the weekly values say: the best one can't project less
-    // than it does (asSet = that lineup, with who is left on the bench)
-    var asSet = function () {
-      var used = ids(set.lu), pool = ros.filter(function (p) { return p.r && !E.injuredOut(p, wi); }).map(function (p) { return { p: p, v: E.weeklyValue(p, wi) }; }).sort(function (a, b) { return b.v - a.v; });
-      return Object.assign({}, set, { lu: { F: set.lu.F, D: set.lu.D, G: set.lu.G, bench: benchOf(ros, pool, used, null, true, wi) } });
-    };
-    var notAR = {}, stay = null;
-    ros.forEach(function (p) { if (p.fs !== 'A' && p.fs !== 'R') notAR[p.id] = 1; });
-    var S0 = E.spots(team, Object.keys(ids(opt.lu)));
-    if (S0.up.length || S0.over) {
-      stay = E.teamWeek(ros, wi, { injuries: true, exclude: notAR });
-      if (exp(set) > exp(stay)) stay = asSet();
-      if (exp(opt) - exp(stay) < E.upFloor(team, wi, Object.keys(ids(opt.lu)), Object.keys(ids(stay.lu)))) opt = stay;
-    }
-    if (exp(set) > exp(opt)) opt = asSet();
+    var T = E.toSet(team, wi, oppW, exp), opt = T.tuned, set = T.set;
     var io = ids(opt.lu), is = ids(set.lu);
     var start = Object.keys(io).filter(function (id) { return !is[id]; }).map(function (id) { return io[id]; });
     var sit = Object.keys(is).filter(function (id) { return !io[id]; }).map(function (id) { return is[id]; });
@@ -1842,9 +1953,9 @@
     if (over > 0) {
       var keep = {}; Object.keys(io).forEach(function (id) { keep[id] = 1; });
       var mv = E.roomMoves(team, wi, keep);
-      room = { team: team, lim: S.lim, now: S.now, up: S.up.length, over: over, moves: mv.slice(0, over), alt: mv.slice(over, over + 3), short: Math.max(0, over - mv.length), eStay: exp(stay) };
+      room = { team: team, lim: S.lim, now: S.now, up: S.up.length, over: over, moves: mv.slice(0, over), alt: mv.slice(over, over + 3), short: Math.max(0, over - mv.length), eStay: T.eStay };
     }
-    return { wi: wi, opp: opp, opt: opt, set: set, eOpt: exp(opt), eSet: exp(set), start: start.sort(byV), sit: sit.sort(byV).reverse(),
+    return { wi: wi, opp: opp, opt: opt, set: set, eOpt: T.eTuned, eSet: T.eSet, start: start.sort(byV), sit: sit.sort(byV).reverse(),
       hurt: hurt, dead: dead, nAct: Object.keys(act).length, gFailSet: set.r.gFail, gFailOpt: opt.r.gFail, irCap: irCap, gradRisk: gradRisk, room: room };
   };
 
@@ -2041,18 +2152,18 @@
     E.CATS.forEach(function (c) { var v = w[c.k]; if (typeof v !== 'number') return; gross += Math.abs(v); if (punt.indexOf(c.k) >= 0) m += v; });
     return gross > 1e-9 ? 1 - m / gross : 1;
   };
+  var TOPF = new Float64Array(12), TOPD = new Float64Array(6), TOPG = new Float64Array(2);
+  function keepTop(a, w) { var j = a.length - 1; if (!(w > a[j])) return; for (; j > 0 && a[j - 1] < w; j--) a[j] = a[j - 1]; a[j] = w; }   // a: the highest so far, best first, 0 = an empty place
   E.windowStrength = function (team, roster, punt) {
     roster = roster || E.rosters[team];
     return E.YEARS.map(function (_, y) {
-      var f = [], d = [], g = [];
-      roster.forEach(function (p) {
-        if (!p.yWar) return;
-        if (p.gm && p.yCost && p.yCost[y] === null) return; // rights expire (UFA)
+      TOPF.fill(0); TOPD.fill(0); TOPG.fill(0);
+      for (var i = 0; i < roster.length; i++) {
+        var p = roster[i]; if (!p.yWar || (p.gm && p.yCost && p.yCost[y] === null)) continue;   // rights expire (UFA)
         var w = p.yWar[y]; if (punt && punt.length && w > 0) w *= E.puntShare(p, punt);
-        (p.slot === 'G' ? g : p.slot === 'D' ? d : f).push(w);
-      });
-      var top = function (a, n) { return a.sort(function (x, z) { return z - x; }).slice(0, n).reduce(function (s, v) { return s + Math.max(0, v); }, 0); };
-      return top(f, 12) + top(d, 6) + top(g, 2);
+        keepTop(p.slot === 'G' ? TOPG : p.slot === 'D' ? TOPD : TOPF, w);
+      }
+      return sum(TOPF) + sum(TOPD) + sum(TOPG);
     });
   };
 
@@ -2146,21 +2257,34 @@
   // A lens = how a GM weighs things: lam (share of cap cost counted), disc (yearly discount), pick (pick multiplier),
   // now (extra weight on the 2026-27 season).
   E.LENS_MODEL = { key: 'model', name: 'Model default', lam: 0.5, disc: 0.85, pick: 1, now: 1 };
-  E.dvWith = function (p, L) {
-    L = L || E.LENS_MODEL;
-    if (!p.yWar) return 0;
-    var minS = E.RULES.minSalary, v = 0, rem = E.remFrac(), g = E.signsAt(p, p.yStatus), after = 0;   // after: from his ELC on (valueYears)
+  // each season's worth with lam of the cap cost counted into out (null: a season that counts for nothing); then the seasons put together
+  // under a discount and a win-now weight. In two steps, because the league's lens (E.fitLeagueLens) tries 20 of those for every lam
+  function yearVals(p, lam, out) {
+    var minS = E.RULES.minSalary;
     for (var y = 0; y < 7; y++) {
-      var c = p.yCost[y], w = Math.max(0, p.yWar[y]);
+      var c = p.yCost[y], w = Math.max(0, p.yWar[y]); out[y] = null;
       if (c === null && p.gm) continue;
       if (!p.gm && y > 0) continue;
       if (c === null) c = minS;
-      var dy = E.dpwY(y), val = w - L.lam * Math.max(0, c - minS) / dy;
+      var dy = E.dpwY(y), val = w - lam * Math.max(0, c - minS) / dy;
       if (DECLINE.test(p.yStatus[y]) && val < 0) val = 0;
-      if (p.yStatus[y] === 'contract' || p.yStatus[y] === p.ct) val = Math.max(val, E.deadCapCounts(p) ? -L.lam * E.RULES.deadCapPct * c / dy : 0);
-      if (y >= g) after += Math.pow(L.disc, y) * val; else v += Math.pow(L.disc, y) * val * (y === 0 ? L.now * rem : 1);
+      if (p.yStatus[y] === 'contract' || p.yStatus[y] === p.ct) val = Math.max(val, E.deadCapCounts(p) ? -lam * E.RULES.deadCapPct * c / dy : 0);
+      out[y] = val;
+    }
+  }
+  function sumVals(vals, g, disc, now) {   // g: his first season after his ELC; those count together as an option (valueYears)
+    var v = 0, after = 0;
+    for (var y = 0; y < 7; y++) {
+      var val = vals[y]; if (val === null) continue;
+      if (y >= g) after += Math.pow(disc, y) * val; else v += Math.pow(disc, y) * val * (y === 0 ? now : 1);
     }
     return v + Math.max(0, after);
+  }
+  var YV = [];
+  E.dvWith = function (p, L) {
+    L = L || E.LENS_MODEL;
+    if (!p.yWar) return 0;
+    yearVals(p, L.lam, YV); return sumVals(YV, E.signsAt(p, p.yStatus), L.disc, L.now * E.remFrac());
   };
   // league-draft value curve. Preferred: the league's real 2026 rookie draft (value today of the player actually taken
   // at each slot, smoothed with a decreasing isotonic fit). Fallback: 2026 draftees on rosters sorted by value.
@@ -2282,34 +2406,36 @@
       if (a.kind === 'usedpick') return curve[Math.round((a.round - 1) * n + n / 2)] * L.pick;
       return E.assetValue(a, L);
     };
-    // a player's value moves with lam, disc and now only, a pick's with disc and pick: each kept per asset and those
-    // settings (the 900-lens grid re-valued every player 9 times over; the same numbers)
-    var LAMS = [0, 0.25, 0.5, 0.75, 1], DISCS = [0.7, 0.8, 0.85, 0.9, 0.95], PICKS = [0.5, 1, 1.5, 2, 3, 4, 6, 8, 10], NOWS = [0.5, 1, 1.5, 2];
-    var memo = function (a, L, li, di, pi, ni) {
-      var k = a.kind === 'player' ? (li * DISCS.length + di) * NOWS.length + ni : a.kind === 'pick' ? di * PICKS.length + pi : -1;
-      if (k < 0) return val(a, L);
-      var m = a._m || (a._m = []), v = m[k];
-      return v !== undefined ? v : (m[k] = val(a, L));
-    };
-    var best = null, grid = [];
-    LAMS.forEach(function (lam, li) {
-      DISCS.forEach(function (disc, di) {
-        PICKS.forEach(function (pick, pi) {
-          NOWS.forEach(function (now, ni) {
-            var L = { lam: lam, disc: disc, pick: pick, now: now }, err = 0, by = keep && [];
-            usable.forEach(function (x) {
-              var e0 = err;
-              var vals = Object.keys(x.sides).map(function (k) { return x.sides[k].reduce(function (s, a) { return s + Math.max(0, memo(a, L, li, di, pi, ni)); }, 0); });
-              var tot = vals.reduce(function (s, v) { return s + v; }, 0) || 1;
-              var mean = tot / vals.length;
-              vals.forEach(function (v) { err += Math.pow((v - mean) / tot, 2); });
-              if (keep) by.push(err - e0);
-            });
-            grid.push({ L: L, err: err, by: by });
-            if (!best || err < best.err) best = { L: L, err: err };
-          });
-        });
+    var LAMS = [0, 0.25, 0.5, 0.75, 1], DISCS = [0.7, 0.8, 0.85, 0.9, 0.95], PICKS = [0.5, 1, 1.5, 2, 3, 4, 6, 8, 10], NOWS = [0.5, 1, 1.5, 2], LS = [], KP = [], KD = [];
+    LAMS.forEach(function (lam, li) { DISCS.forEach(function (disc, di) { PICKS.forEach(function (pick, pi) { NOWS.forEach(function (now, ni) {
+      LS.push({ lam: lam, disc: disc, pick: pick, now: now }); KP.push((li * DISCS.length + di) * NOWS.length + ni); KD.push(di * PICKS.length + pi);
+    }); }); }); });
+    // what each side of each deal got, under every one of the 900 lenses. A player's value moves with lam, disc and now only (KP), a pick's
+    // with disc and pick (KD): worked out once for each of those, and a player of two deals once
+    var kept = {}, N = LS.length, rem = E.remFrac(), one = LS.map(function (L, i) { return i; }), vals = function (a) {
+      var id = a.kind === 'player' ? a.p.id : '', K = id ? KP : a.kind === 'pick' ? KD : one, m = kept[id]; if (m) return m;
+      m = { k: K, v: new Float64Array(N) };
+      if (!id) { for (var i = 0; i < N; i++) if (K === one || !m.v[K[i]]) m.v[K[i]] = Math.max(0, val(a, LS[i])); return m; }
+      if (a.p.yWar) LAMS.forEach(function (lam, li) {
+        yearVals(a.p, lam, YV); var g = E.signsAt(a.p, a.p.yStatus), k = li * DISCS.length * NOWS.length;
+        DISCS.forEach(function (disc) { NOWS.forEach(function (now) { m.v[k++] = Math.max(0, sumVals(YV, g, disc, now * rem)); }); });
       });
+      return (kept[id] = m);
+    };
+    usable.forEach(function (x) {
+      x.got = Object.keys(x.sides).map(function (t) {
+        var s = new Float64Array(N); x.sides[t].forEach(function (a) { var m = vals(a), v = m.v, k = m.k; for (var i = 0; i < N; i++) s[i] += v[k[i]]; }); return s;
+      });
+    });
+    var best = null, grid = LS.map(function (L, i) {
+      var err = 0, by = keep && [];
+      for (var u = 0; u < usable.length; u++) {
+        var got = usable[u].got, e0 = err, tot = 0, k; for (k = 0; k < got.length; k++) tot += got[k][i];
+        tot = tot || 1; for (k = 0; k < got.length; k++) err += Math.pow((got[k][i] - tot / got.length) / tot, 2);
+        if (keep) by.push(err - e0);
+      }
+      if (!best || err < best.err) best = { L: L, err: err };
+      return { L: L, err: err, by: by };
     });
     var res = { key: 'league', name: 'League-implied (fit to ' + usable.length + ' trades)', lam: best.L.lam, disc: best.L.disc, pick: best.L.pick, now: best.L.now, err: best.err, n: usable.length,
       base: grid.find(function (g) { return g.L.lam === 0.5 && g.L.disc === 0.85 && g.L.pick === 1 && g.L.now === 1; }).err };

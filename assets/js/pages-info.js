@@ -223,7 +223,8 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates. The older ones: pages-about.js
   DP.NEWS = [
-    ['2026-12-23', 'Auction: last players at a set time', 'The commissioner can also set a time, like "no new players after 10:00 PM". Everyone sees it in their own time zone, and it happens by itself.', 'auction-room'],
+    ['2026-12-24', 'Every lineup change has to earn its place', 'The Team Hub, Weekly Matchup, Pickup Planner and the alerts now name the same players to start, and only changes that are worth making one by one. A call-up that would win you nothing is no longer suggested.', 'matchup'],
+    ['2026-12-23', 'Auction: last players at a set time', 'The commissioner can also set a time, like "no new players after 10:00 PM". Everyone sees it in their own time zone, and it happens by itself. With alerts on, your phone says so when it\'s set and again 15 minutes before.', 'auction-room'],
     ['2026-12-23', 'Your tags count for pickups too', 'A free agent you tagged "Not interested" is no longer named as your best pickup, and somebody you tagged "Untouchable" is the last one named to drop. The tables still list everybody. The Trade Machine and the Prospect Radar also open as you left them.', 'radar?tab=watch'],
     ['2026-12-23', 'Your week, day by day, in one tap', 'The small line on the Dashboard opens the whole chart: your chance to win after each day, and how the categories stood.', 'live?flow=1'],
     ['2026-12-23', 'Help in one category', 'Category Insights lists what your team needs. Each need now has a link to the trades that would help with it, already filtered to that category.', 'cats?view=mine'],
@@ -336,7 +337,7 @@
         ov2.what = U.uniq(ov2.what.concat([(goalie ? 'goalies ' : 'skaters ') + kind]));
         ov2.when = new Date().toLocaleString();
         U.store.set(OV_KEY, ov2);
-        DP.applyOverrides(); DP._ts = null; DP.simCache = null;
+        DP.applyOverrides(); DP._ts = null;
         return n + ' players matched, ' + rosterChanges + ' roster changes. Model recomputed.' + (kind === 'p26' && !goalie ? ' Tk/Cor rates carried over from the build (Fantrax projects them as 0).' : '');
       }
       U.qs('#sch-apply', el).addEventListener('click', function () {
@@ -356,7 +357,7 @@
         if (games.length < 50) { log2.innerHTML = '<span class="bad">Only ' + games.length + ' matchups recognized. Check the format.</span>'; return; }
         var ov3 = U.store.get(OV_KEY, null) || { players: {}, what: [], when: '' };
         ov3.h2h = games; ov3.what = U.uniq(ov3.what.concat(['H2H schedule'])); ov3.when = new Date().toLocaleString();
-        U.store.set(OV_KEY, ov3); DP.applyOverrides(); DP._ts = null; DP.simCache = null;
+        U.store.set(OV_KEY, ov3); DP.applyOverrides(); DP._ts = null;
         log2.innerHTML = '<span class="good">✓ ' + games.length + ' matchups applied.</span>';
       });
       U.qs('#exp-all', el).addEventListener('click', function () {

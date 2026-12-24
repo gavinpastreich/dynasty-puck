@@ -54,10 +54,19 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   ok(Math.abs(+b1 - +b0 - 6.5) < 0.001, `a higher first-season cap moves the budgets with it (${b0} -> ${b1})`);
   await cm.selectOption('#aur-sf [name=futureCap]', 'block');
   await cm.check('#aur-sf [name=lockRules]');
+  // the last players at a set time, next to the start time: read back in words, checked, and in the folded rules' line
+  const box = (ms) => cm.evaluate((x) => DP.AU.dtl(x), ms), lat = (sel) => cm.$eval('#aur-sf ' + sel, (e) => (e.offsetParent ? e.textContent : '')), hr = (n) => Math.ceil(Date.now() / 36e5 + n) * 36e5, T1 = hr(48), T2 = T1 + 3 * 36e5;
+  ok((await lat('.aur-lastn')) === '' && !(await cm.isVisible('#aur-sf [name=lastEnd]')) && !/last players/.test(await lat('.aur-rsum')), 'setup: no time for the last players unless one is picked');
+  await cm.fill('#aur-sf [name=startAt]', await box(T1)); await cm.fill('#aur-sf [name=lastAt]', await box(T1 - 36e5));
+  ok(/isn't open by then: it opens \w{3}, \w{3} \d+/.test(await lat('.aur-lastn')) && /isn't open by then/.test(await caut()), 'setup: before the start time says so, under the box and above the button');
+  await cm.fill('#aur-skey', 'k'); await cm.click('#aur-sf button.btn.primary'); await cm.waitForTimeout(300); ok(await cm.evaluate(() => !DP.AU.pw && !!document.querySelector('#aur-sf')), '... and isn\'t sent');
+  await cm.fill('#aur-sf [name=lastAt]', await box(T2)); await cm.selectOption('#aur-sf [name=lastEnd]', '0'); const lw = await cm.evaluate((t) => DP.AU.h.when(t), T2), ow = await cm.evaluate((t) => DP.AU.h.when(t), T1);
+  ok((await lat('.aur-lastn')).startsWith(lw + ', in 2d') && (await caut()) === '' && (await lat('.aur-rsum')).startsWith('opens ' + ow + ' · last players ' + lw + ' · bids from'), 'setup: a good one is read back, and both times lead the folded line: ' + (await lat('.aur-rsum')).slice(0, 90));
+  await cm.setViewportSize({ width: 390, height: 844 }); await cm.locator('#aur-sf [name=lastAt]').scrollIntoViewIfNeeded(); await cm.waitForTimeout(150); ok(await cm.evaluate(() => { const r = [...document.querySelectorAll('#aur-sf [name=lastAt], #aur-sf [name=lastEnd], #aur-sf [name=startAt]')].map((x) => x.getBoundingClientRect()); return r.every((x) => x.left >= 0 && x.right <= document.documentElement.clientWidth) && document.documentElement.scrollWidth <= document.documentElement.clientWidth; }), 'setup: both fit a phone'); await cm.screenshot({ path: path.join(SP, 'aur-setup-last-phone.png') }); await cm.setViewportSize({ width: 1280, height: 900 });
   await cm.screenshot({ path: path.join(SP, 'aur-setup-rules.png'), fullPage: true });
   // another page and back (a tester lost a changed bid time that way): everything typed is still there, the setup key is not kept
   await cm.fill('#aur-skey', 'not-to-be-kept'); await cm.selectOption('#aur-sf [name=extHU]', 'h'); await cm.fill('#aur-sf [name=extH]', '6'); await cm.uncheck('#aur-scalls');
-  const formNow = () => cm.evaluate(() => { const f = document.querySelector('#aur-sf'), v = (n) => f.elements[n].value; return { ext: v('extH') + v('extHU'), unit: v('unit'), max: v('maxBid'), cap: v('cap0'), b: f.querySelector('[data-sb]').value, fc: v('futureCap'), lock: f.elements.lockRules.checked, calls: f.querySelector('#aur-scalls').checked, tiers: [...f.querySelectorAll('[data-rowsof=tiers] tbody tr')].map((r) => [...r.querySelectorAll('input')].map((i) => i.value).join('/')).join() }; });
+  const formNow = () => cm.evaluate(() => { const f = document.querySelector('#aur-sf'), v = (n) => f.elements[n].value; return { last: v('startAt') + ' ' + v('lastAt') + ' ' + v('lastEnd'), ext: v('extH') + v('extHU'), unit: v('unit'), max: v('maxBid'), cap: v('cap0'), b: f.querySelector('[data-sb]').value, fc: v('futureCap'), lock: f.elements.lockRules.checked, calls: f.querySelector('#aur-scalls').checked, tiers: [...f.querySelectorAll('[data-rowsof=tiers] tbody tr')].map((r) => [...r.querySelectorAll('input')].map((i) => i.value).join('/')).join() }; });
   const was = await formNow(); await cm.waitForTimeout(100);
   await cm.evaluate(() => { location.hash = '#/standings'; }); await cm.waitForFunction(() => !document.querySelector('#aur-sf'));
   await cm.reload(); await cm.evaluate(() => { location.hash = '#/auction-setup?setup=1'; }); await cm.waitForSelector('#aur-sf'); await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
@@ -74,6 +83,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   // "Try it as a manager": a practice room with these rules, and the form as it was afterwards
   await cm.click('[data-si=formtry]'); await cm.waitForFunction(() => DP.AU.conn && DP.AU.conn.mode === 'practice' && DP.AU.state());
   const tr1 = await cm.evaluate(() => { const S = DP.AU.state().settings; return [S.unit, S.maxBid, JSON.stringify(S.stepTiers), S.futureCap, S.openSecs, S.sleep.on, S.caps[0]]; });
+  ok(await cm.evaluate(() => !DP.AU.state().lastAt), 'setup: the practice room leaves the two times out');
   ok(JSON.stringify(tr1) === JSON.stringify([10, 3000, '[[500,50]]', 'block', 120, false, hq.caps[0] + 650]), 'setup: a practice room with the rules on the form and short clocks: ' + JSON.stringify(tr1));
   await cm.evaluate(() => { location.hash = '#/auction-setup?setup=1'; }); await cm.waitForSelector('#aur-sf'); await cm.waitForFunction(() => document.querySelector('#aur-surl').value);
   ok(JSON.stringify(await formNow()) === JSON.stringify(Object.assign({}, was, { ext: '12h', calls: true })), 'setup: and the form is still as it was after trying it');
@@ -87,12 +97,16 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail
   await cm.click('text=Done');
   const st = await cm.evaluate(() => { const S = DP.AU.state(); return { set: S.settings, b: S.teams.map((x) => [x.t, x.budget]) }; });
   ok(st.set.unit === 10 && st.set.maxBid === 3000 && JSON.stringify(st.set.stepTiers) === '[[500,50]]', 'the server has the bid rules: units of $0.1M, top bid $30M, $0.5M steps from $5M');
+  ok(await cm.evaluate((x) => { const v = DP.AU.v; return v.settings.startAt === x[0] && v.lastAt.at === x[1] && v.lastAt.end === 0; }, [T1, T2]), 'the server has both times, and what comes after the last one');
   ok(st.set.caps[0] === hq.caps[0] + 650 && st.set.futureCap === 'block' && st.set.lockRules === true, 'the server has the cap, the future-season rule and the lock');
   ok(st.b[0][1] === hq.teams[0][1] + 650, `first team's budget on the server follows the new cap (${st.b[0][1]})`);
   // the commissioner page before the start: Start first, the rules folded with a line that says them
   await cm.goto(URL0 + '/#/auction-admin');
   await cm.waitForSelector('[data-cm="start"]');
   ok(await cm.evaluate(() => !!document.querySelector('#aur-cm .card').querySelector('[data-cm=start]') && !document.querySelector('#aur-setd').open && /steps of \$0\.1M.*locked at the start/.test(document.querySelector('#aur-setl').textContent)), 'before the start, the first card has the Start button, and the folded rules say what they are');
+  ok((await cm.innerText('#aur-clat')).includes('Last players') && !(await cm.$('#aur-set [name=lastAt]')), 'before the start: the last players\' time is on the first card, with its own buttons');
+  { const T = await cm.evaluate(async (x) => { await DP.AU.act({ type: 'cm.settings', patch: { startAt: x + 36e5 } }); await new Promise((z) => setTimeout(z, 300)); return [document.querySelector('#aur-clat').innerText, (await DP.AU.act({ type: 'cm.settings', patch: { startAt: x - 36e5 } })).ok]; }, T2);
+    ok(/comes before the auction opens, so it won't count/.test(T[0]) && T[1], 'an opening moved past it: said, not dropped without a word: ' + T[0].split('\n')[0]); }
   await cm.click('.aur-pre [data-cm=rules]'); ok(await cm.isVisible('#aur-set [name=minBid]'), '... "Change them" opens the rules');
   await cm.screenshot({ path: path.join(SP, 'aur-admin-setup.png'), fullPage: true });
   let r = await cm.evaluate(() => DP.AU.act({ type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' }, openSecs: 3600, extSecs: 60, nomPerTeam: 2 } }));

@@ -390,7 +390,7 @@
     var not = w ? v.teams.filter(function (x) { return !w.d[x.t]; }) : [], open = v.calls && s.callsWho !== 'cm' && !(s.callsBy && AU.now() >= s.callsBy), todo = {};
     if (open) v.calls.forEach(function (c) { if (c.pick == null) todo[c.t] = (todo[c.t] || 0) + 1; });
     var due = v.teams.filter(function (x) { return todo[x.t]; });
-    return s.name + (s.startAt ? ' opens ' + z(s.startAt) : ' opens soon') + '.\nSign in once on your phone or computer, with the password I sent you: ' + h.signLink(AU.conn.url) +
+    return s.name + (s.startAt ? ' opens ' + z(s.startAt) : ' opens soon') + '.' + (v.lastAt && v.lastAt.at > Math.max(AU.now(), s.startAt) ? ' Last players ' + z(v.lastAt.at) + ': nobody new goes up after that.' : '') + '\nSign in once on your phone or computer, with the password I sent you: ' + h.signLink(AU.conn.url) +
       (not.length ? '\nNot signed in yet: ' + not.map(function (x) { return x.name; }).join(', ') : '') +
       (due.length ? '\nContract calls still to make' + (s.callsBy ? ', by ' + z(s.callsBy) : '') + ': ' + due.map(function (x) { return x.name + ' (' + todo[x.t] + ')'; }).join(', ') : '') + '\n';
   }

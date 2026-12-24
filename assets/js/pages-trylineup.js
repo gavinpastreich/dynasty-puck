@@ -82,9 +82,9 @@
   var short = function (l) { return l.map(function (id) { return id.replace(/^\*|\*$/g, ''); }).join('.'); };
   var long = function (s) { return U.uniq(String(s || '').split('.').filter(Boolean)).slice(0, 40).map(function (x) { return ['*' + x + '*', x].filter(function (id) { return Object.prototype.hasOwnProperty.call(DP.E.byId, id); })[0] || '?' + x; }); };
 
-  // the Pickup Planner's way in: its own lineup (the best one with the free agent in it, against the lineup it counts), so
-  // the win chance there is the one here
-  T.href = function (id, wi, vs, team) { return U.hash('matchup', null, { view: 'try', w: wi + 1, from: 'best', vs: vs, add: short([id]), team: team === DP.state.team ? '' : team }); };
+  // the Pickup Planner's way in: its own lineup (the one to beat them with the free agent in it, against the lineup it counts),
+  // so the win chance there is the one here
+  T.href = function (id, wi, vs, team) { return U.hash('matchup', null, { view: 'try', w: wi + 1, from: 'beat', vs: vs, add: short([id]), team: team === DP.state.team ? '' : team }); };
 
   // the way in from anywhere else (the quick view, Free Agents): one small link, or '' when there is nothing to try: no team
   // chosen, no lineup left to set, the player on another team, or with no games to play that week. Your own player goes in
@@ -228,7 +228,7 @@
       (DP.mycats ? DP.mycats.line(me, { say: 'The players to swap are ranked without them; win chances count all ' + E.NC + '.' }) : '') +
       (S.link ? '<div class="callout small tl-link"><span>' + (me === DP.state.team ? 'A lineup for your team' : 'A lineup for <b>' + esc(U.teamName(me)) + '</b>') + ', from a link. ' + (!DP.state.team ? 'Change what you like: only you see it. For your own lineup, pick your team.' : tried ? 'What you tried yourself is still there.' : 'Change what you like: only you see it.') + '</span> <span class="tl-lb">' +
         (DP.state.team ? '<a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: E.opponent(DP.state.team, wi) ? wi + 1 : '' }) + '">' + (tried ? 'Use' : 'Try') + ' my own</a>' : '<button type="button" class="btn sm primary" data-act="pick-team">Pick your team</button>') + (me === DP.state.team ? ' <button type="button" class="btn sm" data-tlkeep>Keep this one</button>' : '') + '</span></div>' : '') +
-      (aside ? '<div class="callout small tl-link" id="tl-aside"><span>This starts again from the ' + (S.from === 'best' ? 'site\'s best lineup' : 'same lineup') + ', with ' + esc(P(came).n) + ' in it.</span> <button type="button" class="btn sm" data-tlback>Bring back your swaps</button></div>' : '') +
+      (aside ? '<div class="callout small tl-link" id="tl-aside"><span>This starts again from the ' + (S.from === 'set' ? 'same lineup' : 'site\'s best lineup') + ', with ' + esc(P(came).n) + ' in it.</span> <button type="button" class="btn sm" data-tlback>Bring back your swaps</button></div>' : '') +
       (forced ? '<p class="small muted" id="tl-forced">The best lineup has no place for ' + esc(P(came).n) + ' that week: the Pickup Planner counts that one on the bench. Here you see the starting spot where it costs least.</p>' : '') +
       (S.lost.length ? '<div class="callout warn small" id="tl-lost">' + lostText(S) + '</div>' : '') +
       '<div class="tl-from"><span class="small muted" id="tl-fl">Start from</span><div class="seg" role="group" aria-labelledby="tl-fl"></div></div><div class="card tl-bar"></div><p class="sr-only" role="status" id="tl-say"></p>' +
@@ -239,7 +239,7 @@
     var changed = function () { return S.mv[S.from].length > 0; }, nSw = function (k) { return S.mv[k].filter(function (m) { return m[0] || m[1]; }).length; };
     // the lineup to beat them is only a choice of its own when it isn't one of the other two
     var chips = function () { return KEYS.filter(function (k) { return k !== 'set' || S.hasSet; }).filter(function (k) { return k !== 'beat' || S.from === k || S.mv.beat.length || key(S.start(k).ids) !== key(S.start('best').ids); }); };
-    // the lineup the planner means: the best one with the free agent in it, without call-ups that get no more (DP.pickupWeek);
+    // the lineup the planner means: the one to set with the free agent on the roster (DP.pickupWeek);
     // where that lineup has no place for the player, the spot where it costs least
     function bring(id) {
       var p = P(id), st = S.start(S.from).ids, l; if (!p) return '';
@@ -249,8 +249,8 @@
         return at ? id : '';
       }
       S.fa[id] = 1; if (!S.has(id)) { S.lose(id); return ''; }
-      if (S.from === 'best' && p.r) { l = ids(DP.pickupWeek(me, wi, p, S.them(S.vs), S.punt).A); if (l.indexOf(id) < 0) l = null; }
-      if (!l) { var w = best(p, st, ['']); forced = !!w && S.from === 'best'; if (!w) { S.lost.push({ n: p.n, why: T.no(st, '', id, wi, me) }); return ''; } l = T.after(st, w.o, id); }
+      if (S.from !== 'set' && p.r) { l = ids(DP.pickupWeek(me, wi, p, S.them(S.vs), S.punt).A); if (l.indexOf(id) < 0) l = null; }
+      if (!l) { var w = best(p, st, ['']); forced = !!w && S.from !== 'set'; if (!w) { S.lost.push({ n: p.n, why: T.no(st, '', id, wi, me) }); return ''; } l = T.after(st, w.o, id); }
       var old = S.mv[S.from], two = function (m) { return m.slice(0, 2).join(); }; S.set(l);
       if (old.map(two).join(';') === S.mv[S.from].map(two).join(';')) S.mv[S.from] = old; else if (old.length) aside = { k: S.from, mv: old };   // (the same again: who goes has been picked)
       return id;

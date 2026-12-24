@@ -37,6 +37,7 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
 
 (async function main() {
   await start();
+  for (let i = 0; i < 200 && !/SETUP KEY: /.test(out); i++) await new Promise((r) => setTimeout(r, 50));   // (it can answer before its first lines arrive here)
   const key = (/SETUP KEY: (\S+)/.exec(out) || [])[1];
   const su = (await call('POST', '/api/setup', null, { key, setup: setupDoc(), commishPassword: 'commish-secret-1' })).j, CM = su.token, tok = {};
   for (const t of TEAMS) tok[t] = (await call('POST', '/api/login', null, { team: t, password: su.passwords[t] })).j.token;
@@ -333,12 +334,24 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     ok((await call('POST', '/api/login', null, { team: 'SPG', password: su.passwords.SPG })).code === 200, '... and the teams\' passwords are what they were');
     // ---- started over (the last thing here): the auction before it is in the backups, and nobody who was signed in still is
     const cm2 = (await call('POST', '/api/login', null, { team: '*commish*', password: pw })).j.token, wl = (await call('POST', '/api/watch-link', cm2, {})).j.key; await act(tok.SPG, { type: 'bid', lot: 'L1', amt: 1 });
-    const v0 = (await call('GET', '/api/state', cm2)).j.view.v, rf = (await call('GET', '/api/refused', cm2)).j.refused.length, so = (await call('POST', '/api/setup', cm2, { key, setup: setupDoc(), confirm: 'START OVER' })).j;
+    const v0 = (await call('GET', '/api/state', cm2)).j.view.v, rf = (await call('GET', '/api/refused', cm2)).j.refused.length, so = (await call('POST', '/api/setup', cm2, { key, setup: Object.assign(setupDoc(), { teams: setupDoc().teams.slice(0, 3).concat([{ t: 'T5', name: 'Team T5', abbr: 'T5', color: '#2255aa', budget: 5000, spots: 8 }]) }), confirm: 'START OVER' })).j;
     const bk = (await call('GET', '/api/backups', so.token)).j.backups.map((x) => x.file).find((x) => /-before-start-over\.json$/.test(x)), kept = bk ? JSON.parse(fs.readFileSync(path.join(DIR, 'backups', bk), 'utf8')) : null, out1 = await call('GET', '/api/state', tok.SPG);
     ok(so.ok && kept && kept.log.length > 10 && kept.v >= v0, 'started over: the auction before it is in the backups, whole');
     ok(out1.code === 401 && /set up again.*with the new password/.test(out1.j.err) && (await call('GET', '/api/state', cm2)).code === 401 && (await call('POST', '/api/watch', null, { key: wl })).code === 403 && (await call('POST', '/api/login', null, { team: 'SPG', password: su.passwords.SPG })).code === 403, '... every sign-in, view-only link and password of the one before is done with: ' + out1.j.err);
     ok((await call('GET', '/api/state', so.token)).j.view.v > v0, '... and every room still open sees it as newer than what it has');
     ok(rf > 0 && (await call('GET', '/api/refused', so.token)).j.refused.length === 0, '... and the bids refused in it aren\'t listed under the new one (' + rf + ')');
+    // put back after all: one of its teams isn't in the new one, so this server has no password for it. The commissioner makes it one
+    const v1 = (await call('GET', '/api/state', so.token)).j.view.v, rs = await call('POST', '/api/restore', so.token, { file: bk }), none = await call('POST', '/api/login', null, { team: 'T4', password: '' }), np = (await call('POST', '/api/team-password', so.token, { team: 'T4' })).j;
+    ok(rs.code === 200 && rs.j.v > v1 && rs.j.v > kept.v && none.code === 403 && np.ok && (await call('POST', '/api/login', null, { team: 'T4', password: np.password })).code === 200, 'the auction before it put back: newer than what any room has, and a team with no password gets one from the commissioner: ' + JSON.stringify([rs.code, rs.j.err, none.code, np.ok, np.err]));
+  }
+
+  // ---- a page gone wild asks "anything new?" 3,000 times a minute from one address, then it waits. Those questions have a count
+  // of their own (a bid is never the one refused for them), and other addresses don't notice
+  {
+    const ag = new http.Agent({ keepAlive: true, maxSockets: 40 }), one = (m, p, ip) => new Promise((r) => http.request(URL0 + p, { method: m, agent: ag, headers: { 'X-Forwarded-For': ip } }, (x) => { x.resume(); x.on('end', () => r(x.statusCode)); }).on('error', () => r(0)).end());
+    const t0 = Date.now(), n = {}; let k = 0; await Promise.all(Array.from({ length: 40 }, async () => { while (k < 3010) { k++; const c = await one('POST', '/api/since', '10.9.9.9'); n[c] = (n[c] || 0) + 1; } }));
+    const bid = await one('GET', '/api/hello', '10.9.9.9'), next = await one('POST', '/api/since', '10.9.9.10'); ag.destroy();
+    ok(Date.now() - t0 > 55e3 || (n[401] === 3000 && n[429] === 10 && bid === 200 && next === 401), 'more than 3,000 questions a minute from one address wait, and nothing else does: ' + JSON.stringify([n, bid, next]));
   }
 
   // ---- HQ's update before the opening sets every team's cap space: the history says whose moved, and by how much

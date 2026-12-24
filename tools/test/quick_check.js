@@ -75,8 +75,8 @@ PARTS.needs = async (open) => {
       });
       // and the other way round: what those cards flag is on the list
       const L = tx(hub.querySelector('#tj-lineup')), has = (k) => N.items.some((x) => x.k === k), all = tx(ct);
-      if (/lineup is optimal/.test(L) && (has('swap') || has('waste') || has('empty'))) out.bad.push('the lineup check says optimal');
-      if (!/lineup is optimal/.test(L) && /As set in Fantrax/.test(L) && !(has('swap') || has('waste') || has('empty'))) out.bad.push('the lineup check has changes, the card none');
+      if (/No change to this lineup|swaps below would be a wash/.test(L) && (has('swap') || has('waste') || has('empty'))) out.bad.push('the lineup check says optimal');
+      if (!/No change to this lineup|swaps below would be a wash/.test(L) && /As set in Fantrax/.test(L) && !(has('swap') || has('waste') || has('empty'))) out.bad.push('the lineup check has changes, the card none');
       if (/Goalie minimum: your set lineup/.test(L) !== /goalies play fewer/.test(all)) out.bad.push('goalie minimum on one only');
       const starts = N.items.filter((x) => /start <b>/.test(x.html)); if (starts.length > 1) out.bad.push('the lineup changes are on ' + starts.length + ' lines');
       // ... with everybody who comes in and everybody who goes out, and the gain the lineup check has, to the same decimal
@@ -198,7 +198,7 @@ PARTS.view = async (open) => {
   ok(cmp.n >= 38 && !cmp.bad.length, 'view: ' + cmp.n + ' random players, every number the same as on the player page', cmp.bad.slice(0, 8));
   ok(cmp.keys === 0, 'view: watchlist keys match the Prospect Radar\'s', cmp.keys);
 
-  const st = () => page.evaluate(() => { const b = document.getElementById('modal-bg'), m = b.querySelector('.modal'), r = m.getBoundingClientRect(); return { open: b.classList.contains('open'), qv: b.classList.contains('qv'), name: b.querySelector('h2') ? b.querySelector('h2').textContent : '', l: Math.round(r.left), t: Math.round(r.top), r: Math.round(innerWidth - r.right), bt: Math.round(innerHeight - r.bottom), full: !!b.querySelector('table.pstat'), hash: location.hash, y: Math.round(scrollY), sw: document.documentElement.scrollWidth - document.documentElement.clientWidth, inside: b.contains(document.activeElement), foc: document.activeElement.dataset ? document.activeElement.dataset.pid || '' : '' }; });
+  const st = () => page.evaluate(() => { const b = document.getElementById('modal-bg'), m = b.querySelector('.modal'), r = m.getBoundingClientRect(); return { open: b.classList.contains('open'), qv: b.classList.contains('qv'), name: b.querySelector('h2') ? b.querySelector('h2').textContent : '', l: Math.round(r.left), t: Math.round(r.top), r: Math.round(document.documentElement.clientWidth - r.right), bt: Math.round(innerHeight - r.bottom), full: !!b.querySelector('table.pstat'), hash: location.hash, y: Math.round(scrollY), sw: document.documentElement.scrollWidth - document.documentElement.clientWidth, inside: b.contains(document.activeElement), foc: document.activeElement.dataset ? document.activeElement.dataset.pid || '' : '' }; });
   const links = await page.evaluate(() => [...document.querySelectorAll('#main table a[data-pid]')].slice(0, 12).map((a) => [a.dataset.pid, a.textContent]));
   const L = (i) => '#main table a[data-pid="' + links[i][0] + '"]';
   await page.evaluate(() => window.scrollTo(0, 200)); await page.click(L(5)); await page.waitForTimeout(150);
@@ -395,7 +395,7 @@ PARTS.jump = async (open) => {
   }
   ok(words.every((x) => !x[0] || x[1] >= -2) && words[3][0] !== 'Jump to…', 'jump: the word in the box is never cut', words); await page.evaluate(() => { delete document.documentElement.dataset.text; }); await page.setViewportSize(vp); await page.waitForTimeout(250);
   await page.tap('#gsearch'); await page.keyboard.type('makar'); await page.waitForTimeout(250);
-  const g = await page.evaluate(() => { const r = document.querySelector('#gresults').getBoundingClientRect(), b = document.querySelector('#gresults button').getBoundingClientRect(); return { l: r.left, r: innerWidth - r.right, h: b.height, sw: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+  const g = await page.evaluate(() => { const r = document.querySelector('#gresults').getBoundingClientRect(), b = document.querySelector('#gresults button').getBoundingClientRect(); return { l: r.left, r: document.documentElement.clientWidth - r.right, h: b.height, sw: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
   ok(g.l >= 0 && g.r >= 0 && g.h >= 44 && g.sw <= 0, 'jump: results fit a phone, rows big enough to tap', g);
   await page.tap('#gresults button'); await page.waitForTimeout(300); s = await st(); ok(s.modal && !s.open, 'jump: a tap on a player opens the quick view');
   await page.goBack(); await page.waitForTimeout(300); s = await st(); ok(!s.modal && s.hash === '#/standings', 'jump: Back closes it');

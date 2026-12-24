@@ -11,7 +11,7 @@
 // tooold   a browser from before iOS 14.5 or Chrome 87 gets one plain sentence, and nothing else runs; "Open it anyway" does
 'use strict';
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
-const { chromium } = require(process.env.PW_PATH || 'playwright'), old = require('./old_phone.js');
+const { chromium } = require(process.env.PW_PATH || 'playwright'), old = require('./old_phone.js'), { tooWide } = require('./page_kit.js');
 const REPO = path.join(__dirname, '..', '..'), arg = (k) => (process.argv.find((a) => a.startsWith('--' + k + '=')) || '=').split('=')[1], PORT = +(process.env.PORT || arg('port') || 8661), AT = 'http://localhost:' + PORT + '/';
 const ONLY = process.argv.slice(2).filter((a) => !/^-/.test(a)), run = (p) => !ONLY.length || ONLY.includes(p), SHOTS = arg('shots'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-oldphone-'));
 const PAGES = ['home', 'team', 'live', 'matchup', 'trade', 'fa', 'player', 'cap', 'standings', 'settings', 'cats?view=mine', 'rivals?view=all', 'players', 'auction-board'];
@@ -26,10 +26,10 @@ function looks() {
     if (e.closest('svg, .sr-only, .tog') || !e.getClientRects().length) return;
     const s = getComputedStyle(e), r = e.getClientRects()[0], o = { t: (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30), c: s.color, bg: s.backgroundImage !== 'none' ? 1 : alpha(s.backgroundColor), b: '' };
     ['Top', 'Left', 'Bottom'].forEach((k) => { if (s['border' + k + 'Style'] !== 'none' && parseFloat(s['border' + k + 'Width'])) o.b += (s['border' + k + 'Color'] === s.color ? 'text' : 'own') + ' '; });
-    if (/^(A|BUTTON|SELECT|INPUT)$/.test(e.tagName) && !e.disabled && r.width && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth) { const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!h || e.closest('.top, .famtabs, .tabbar') || !h.closest('.top, .famtabs, .tabbar')) { o.hit = h && (e.contains(h) || h.contains(e)) ? 1 : 0; o.over = h ? h.tagName + ' ' + (h.getAttribute('class') || h.id) : ''; } }   // (what the page scrolls under is no cover)
+    if (/^(A|BUTTON|SELECT|INPUT)$/.test(e.tagName) && !e.disabled && r.width && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= document.documentElement.clientWidth) { const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!h || e.closest('.top, .famtabs, .tabbar') || !h.closest('.top, .famtabs, .tabbar')) { o.hit = h && (e.contains(h) || h.contains(e)) ? 1 : 0; o.over = h ? h.tagName + ' ' + (h.getAttribute('class') || h.id) : ''; } }   // (what the page scrolls under is no cover)
     out[at(e)] = o;
   });
-  return { all: out, wide: document.documentElement.scrollWidth - innerWidth };
+  return { all: out };
 }
 // what a new browser shows (a) and an old one (b) doesn't
 function lost(a, b) {
@@ -51,7 +51,7 @@ function lost(a, b) {
     const p = await c.newPage(); p.errs = []; p.on('pageerror', (e) => { p.errs.push(e.message); errs.push(who + ': ' + e.message); }); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|status of/.test(m.text())) errs.push(who + ': ' + m.text()); });
     p.on('dialog', (d) => { said.push(d.message()); d.accept(); }); return p;
   };
-  const shot = async (p, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, name.replace(/\W+/g, '-') + '.png') }); } };
+  const wide = [], shot = async (p, name) => { if (/^room/.test(name)) { const w = await p.evaluate(tooWide); if (w.over > 1) wide.push(name + ': ' + w.over + ' px, ' + w.who); } if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, name.replace(/\W+/g, '-') + '.png') }); } };
   const theme = (p, t) => p.evaluate((x) => { localStorage.setItem('dp_theme', JSON.stringify(x)); window.dpLook(); }, t);
   const still = async (p) => { let h = '', k = 0; for (let i = 0; i < 60 && k < 3; i++) { await wait(120); const x = await p.evaluate(() => document.getElementById('main').innerHTML.length + location.hash); k = x === h ? k + 1 : 0; h = x; } };
 
@@ -81,7 +81,8 @@ function lost(a, b) {
     for (const r of LIST) {
       const L = []; let same = 0, of = 0;
       await Promise.all([N, O].map(async (p) => { await p.evaluate((x) => { location.hash = '#/' + (x === 'player' ? 'player/' + encodeURIComponent(DP.E.P.filter((q) => q.gm && q.ytd)[0].id) : x); }, r); await still(p); await p.evaluate(() => scrollTo(0, 0)); }));
-      for (const t of ['light', 'dark']) { await Promise.all([N, O].map((p) => theme(p, t))); await wait(60); const [a, b] = await Promise.all([N, O].map((p) => p.evaluate(looks))), x = lost(a, b); same += x.same; of += x.of; x.L.forEach((y) => L.push(t + ': ' + y)); if (b.wide > 1) L.push('the page is ' + b.wide + ' px wider than the screen'); await shot(O, r + ' ' + t); }
+      for (const t of ['light', 'dark']) { await Promise.all([N, O].map((p) => theme(p, t))); await wait(60); const [a, b] = await Promise.all([N, O].map((p) => p.evaluate(looks))), x = lost(a, b); same += x.same; of += x.of; x.L.forEach((y) => L.push(t + ': ' + y)); await shot(O, r + ' ' + t); }
+      for (const [p, who] of [[N, 'a new browser'], [O, 'the old phone']]) { const w = await p.evaluate(tooWide); if (w.over > 1) L.unshift(who + ': the page is ' + w.over + ' px wider than the screen: ' + w.who); }
       ok(!L.length && same > of * 0.8, 'pages: ' + r + ' (' + same + ' parts compared)', L.length ? L.slice(0, 5).concat(L.length + ' in all') : same + ' of ' + of);
     }
     // (.tog, left out above: its tick shows in place of its color)
@@ -111,6 +112,7 @@ function lost(a, b) {
     ok(await a.waitForFunction(() => DP.AU.v.done.length === 1 && DP.AU.v.done[0].by === DP.AU.me().t, null, { timeout: 16000 }).then(() => 1, () => 0), 'room: and the player is won', await a.evaluate(() => DP.AU.v.done)); await a.waitForTimeout(500); await shot(a, 'room won');
     await a.evaluate(() => document.querySelector('[data-alerts], .aur-bar button[aria-label*="lert"]').click()); await a.waitForSelector('#aur-alnow'); await a.waitForTimeout(700); await shot(a, 'room alerts'); const al = await a.evaluate(() => document.querySelector('#modal-body').innerText.replace(/\s+/g, ' '));
     ok(/from iOS 16\.4 on, and this one has 15\.0/.test(al) && !/Add to Home Screen/.test(al) && /can't keep the screen on/.test(al), 'room: Alerts says what this iPhone can\'t do', al);
+    await cm.evaluate(() => { document.querySelectorAll('#main details').forEach((d) => { d.open = true; }); }); await shot(cm, 'room commissioner, all open'); ok(!wide.length, 'room: none of these screens is wider than the phone', wide.slice(0, 3));
     await Promise.all([a, b, cm].map((p) => p.context().close()));
   }
 

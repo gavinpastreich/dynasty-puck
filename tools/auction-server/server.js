@@ -147,7 +147,7 @@ function readMoves(B) {   // B: the backup, when there is no auction to say whic
   if (cameFrom) return;
   const M = readJson(F_MOVES, null) || {}; cameFrom = M.from || {};
   Object.keys(M.moves || {}).forEach((l) => M.moves[l].forEach((x) => moved.set(x[0], { ok: true, at: x[1], l })));
-  const now = S ? stretch(S) : Object.keys(cameFrom).pop() || stretch(B);
+  const now = S ? stretch(S) : Object.keys(cameFrom).filter((l) => l.startsWith(B.created + '.')).pop() || stretch(B);
   recLines().forEach((x) => { try { const r = JSON.parse(x); if (r.m) moved.set(r.m, { ok: true, at: r.at, l: now }); } catch (e) { /* settle sees to it */ } });
   for (const k of moved.keys()) { if (moved.size <= MOVED) break; moved.delete(k); }
 }
@@ -459,7 +459,7 @@ setInterval(() => { streams.forEach((c) => { try { if (!acc.sessions[c.sid]) { c
 function tickNow() {
   if (!S) return false;
   lookAtClock();
-  const at = nowMs(), d = disk;
+  const at = seenAt, d = disk;   // (the same look: a machine that stands still between two of them would sell what it slept through)
   let ch = false;
   if (halt) { const v = S.v; pauseAt(); ch = S.v !== v; }
   else if (blink && !d) { const v = S.v; clocksBack(); ch = S.v !== v; }   // (while the disk fails, the lines below do it, once)
@@ -931,7 +931,9 @@ const routes = {
     const at = nowMs(), set = JSON.parse(JSON.stringify(S.settings));
     if (set.startAt && set.startAt <= at) set.startAt = 0;
     if (set.callsBy && set.callsBy <= at) set.callsBy = 0;
-    let N; try { N = A.create(Object.assign({}, setup, { settings: set }), at); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
+    // the time for the last players as it is now: moved or taken back since the setup, or gone by
+    const la = S.lastAt && !A.lastAtErr({ status: 'setup', settings: set }, S.lastAt.at, at) ? { at: S.lastAt.at, end: S.lastAt.end } : undefined;
+    let N; try { N = A.create(Object.assign({}, setup, { settings: set, lastAt: la }), at); } catch (e) { return send(res, 400, { ok: false, err: e.message }); }
     backup('before-test-reset');
     N.created = Math.max(at, S.created + 1); N.v = Math.max(N.v, S.v) + 1;
     switchTo(N, ''); AL.reset(); broadcast();

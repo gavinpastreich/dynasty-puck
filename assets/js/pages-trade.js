@@ -301,7 +301,7 @@
       });
       // on a phone the lens comes after the answer: with it on top, somebody opening a deal from the chat saw no result on the first screen
       h += '</div><div id="tr-res" class="u-mt"></div>' + (C.phone() ? '<div class="u-mt">' + lensH + '</div>' : '');
-      h += '<div id="tr-deals"></div><div class="u-mt card"><h2>How this league values things</h2><div id="tr-league"></div></div>';
+      h += '<div id="tr-deals"></div><div class="u-mt card" data-fold="What the league\'s own trades say about its prices"><h2>How this league values things</h2><div id="tr-league"></div></div>';
       el.innerHTML = h;
       if (DP.fillValueTrends) DP.fillValueTrends(el);
 
@@ -371,7 +371,7 @@
     h += contextCard(teams, moves, L, teams.length === 2 ? (function () { var ia = (val[teams[0]] || {}).in || 0, ib = (val[teams[1]] || {}).in || 0; return (ia - ib) / (ia + ib || 1); })() : null, USE);
     // per-team impact table (this season's columns only while the deal could still help it)
     var late = E.nextOnly(), y0 = late && E.YEARS[1] ? 1 : 0;   // y0: the season the deal's cap is counted in (a deal made after the deadline is next season's)
-    h += '<div class="u-mt card"><h2>Impact by team</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + (late ? '' : '<th class="num">Δ exp. cat wins (' + DP.sy(0) + ')</th><th>Biggest category changes</th>') + '<th class="num" title="' + (y0 ? 'Cap room in ' + E.YEARS[1] : 'This season\'s cap room') + ' after the deal: the team\'s cap (league cap plus or minus traded cap space) minus ' + (y0 ? 'the contracts already signed for it' : 'payroll') + '">Cap space ' + (y0 ? E.YEARS[1] : 'after') + '</th><th class="num">Value in</th><th class="num">Value out</th><th class="num">Payroll ' + DP.sy(y0).slice(2) + ' after</th><th class="num">Roster</th></tr></thead><tbody>';
+    h += '<div class="u-mt card" data-fold="' + (late ? 'Value in and out, payroll and roster size' : 'Which categories move, value in and out, payroll') + '"><h2>Impact by team</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + (late ? '' : '<th class="num">Δ exp. cat wins (' + DP.sy(0) + ')</th><th>Biggest category changes</th>') + '<th class="num" title="' + (y0 ? 'Cap room in ' + E.YEARS[1] : 'This season\'s cap room') + ' after the deal: the team\'s cap (league cap plus or minus traded cap space) minus ' + (y0 ? 'the contracts already signed for it' : 'payroll') + '">Cap space ' + (y0 ? E.YEARS[1] : 'after') + '</th><th class="num">Value in</th><th class="num">Value out</th><th class="num">Payroll ' + DP.sy(y0).slice(2) + ' after</th><th class="num">Roster</th></tr></thead><tbody>';
     var capRows = [], capIn = capNet(moves), SUM = [];
     teams.forEach(function (t) {
       var v = val[t] || { in: 0, out: 0, net: 0 };
@@ -412,7 +412,7 @@
         '</tbody></table></div><div class="controls u-mts">' + (late ? '' : '<button class="btn sm" id="tr-odds">' + ui.icon('dice') + 'Playoff odds before/after</button>') + '<button class="btn sm" id="tr-share">' + ui.icon('link') + 'Copy share link</button><button class="btn sm" id="tr-img">' + ui.icon('image') + 'Image</button><button class="btn sm" id="tr-text">' + ui.icon('copy') + 'Copy as text</button>' + DP.deals.button(moves) + '</div><div id="tr-odds-out" class="small" aria-live="polite"></div></div>';
     });
     // multi-year cap
-    h += '<div class="u-mt card"><h2>Multi-year cap impact</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    h += '<div class="u-mt card" data-fold="Each team\'s committed salary, season by season"><h2>Multi-year cap impact</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th>' + E.YEARS.map(function (y) { return '<th class="num">' + y + '</th>'; }).join('') + '</tr></thead><tbody>' +
       capRows.map(function (r) {
         return '<tr><td><b>' + esc(U.teamName(r.t)) + '</b></td>' + r.a.map(function (y, i) { var d = y.total - r.b[i].total; return '<td class="num ' + (y.space < -0.0005 ? 'bad' : '') + '">' + U.m(y.total, 1) + (Math.abs(d) > 0.001 ? '<br><span class="small ' + (d > 0 ? 'bad' : 'good') + '">' + U.sm(d, 1) + '</span>' : '') + (i === 0 && Math.abs(y.adj) > 0.001 ? '<br><span class="small muted" title="This team\'s own ' + DP.sy(0) + ' cap after traded cap space">cap ' + U.m(y.cap, 1) + '</span>' : '') + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div><p class="small muted">Committed salary after the trade (league cap $' + E.capY(0) + 'M, $' + E.capY(1) + 'M next season, $' + E.capY(2) + 'M projected after). Expiring RFA/UFA seasons are not counted.' +
@@ -430,7 +430,7 @@
         return +s.toFixed(2);
       });
     });
-    if (moves.some(function (m) { return m.asset.kind === 'player'; })) h += '<div class="u-mt card"><h2>Who wins when?</h2><div class="hint">Net player value gained per season (model, before discounting; picks and cap space excluded). Above zero = that team comes out ahead that season.</div>' +
+    if (moves.some(function (m) { return m.asset.kind === 'player'; })) h += '<div class="u-mt card" data-fold="Which team comes out ahead in which season"><h2>Who wins when?</h2><div class="hint">Net player value gained per season (model, before discounting; picks and cap space excluded). Above zero = that team comes out ahead that season.</div>' +
       C.lines(E.YEARS.slice(y1).map(function (y) { return y.slice(2); }), teams.map(function (t, i) { return { name: U.teamName(t), values: yearsVal[i], color: U.teamColor(t) }; }), { height: 230, width: C.full(), zero: true, title: 'Net value by season' }) + '</div>';
     box.innerHTML = h; DP.deals.wire(box, teams, moves);
     U.qs('#tr-share', box).addEventListener('click', function () {

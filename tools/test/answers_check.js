@@ -72,7 +72,7 @@ const ok = (c, what, got) => { n++; if (!c) { bad++; console.log('  ✗ ' + what
   const ph = await kit.open({ url, team: null, first: 'home' }), pp = ph.page; await pp.evaluate(() => DP.closePicker && DP.closePicker());
   ok(!(await say('cap space', pp)).length && !(await say('my record', pp)).length && (await say('gators record', pp)).length === 1, 'no team chosen: nothing about "my" team, other teams still');
   await pp.evaluate(() => DP.setTeam('ROO')); await pp.waitForTimeout(300); await pp.tap('#gsearch'); await pp.keyboard.type('who do i play next week'); await pp.waitForTimeout(200);
-  s = await pp.evaluate(() => { const b = document.querySelector('#gresults button'), t = b.querySelector('b').getBoundingClientRect(), r = b.getBoundingClientRect(); return { over: document.documentElement.scrollWidth - innerWidth, cut: b.scrollWidth - b.clientWidth, inside: t.right <= r.right && t.bottom <= r.bottom + 1, h: r.height }; });
+  s = await pp.evaluate(() => { const b = document.querySelector('#gresults button'), t = b.querySelector('b').getBoundingClientRect(), r = b.getBoundingClientRect(); return { over: document.documentElement.scrollWidth - document.documentElement.clientWidth, cut: b.scrollWidth - b.clientWidth, inside: t.right <= r.right && t.bottom <= r.bottom + 1, h: r.height }; });
   ok(s.over <= 0 && s.cut <= 0 && s.inside && s.h >= 44, 'phone: the whole line shows', s);
   // the smallest phones: the box in the header is only its icon there; a tap on it is a box as wide as the screen, and what it finds can be tapped
   await pp.evaluate(() => { document.activeElement.blur(); document.querySelector('#gsearch').value = ''; }); await pp.setViewportSize({ width: 320, height: 568 }); await pp.waitForTimeout(200);
