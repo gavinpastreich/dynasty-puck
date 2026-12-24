@@ -2253,6 +2253,8 @@ if (!DP.liveRound()) {
     DP.lineupChk = (x, w) => { const c = chk0(x, w); return c && x === (p0 && p0.gm) && !c.start.some((y) => y.p === p0) ? Object.assign({}, c, { start: c.start.concat({ p: p0 }), eOpt: Math.max(c.eOpt, c.eSet + 0.5) }) : c; };
     const c = DP.lineupChk(t, wi), card = c && tx(DP.lineupCheckHtml(t)), needs = c && (DP.needs(t).items.find((x) => / vs the lineup set now/.test(x.html)) || { html: '' }).html;
     DP.lineupChk = chk0; if (!c) return;
+    // two amounts for the cap in one card, after the call-ups and after the moves that make room too: the first says which it is
+    if (/space drops from/.test(card)) { const m = / to -?\$[\d.]+M(, before the moves under Roster room)?/.exec(card.slice(card.indexOf('space drops from'))); ok(m && !!m[1] === /Roster room\./.test(card), `${t}: the cap before the moves and after them are told apart`); }
     c.start.map((x) => x.p).filter((p) => p.inj).forEach((p) => {
       nInj++; const g = E.games(p, wi).m, iw = E.injWeek(p, wi);
       if (needs && c.start.length <= 4) ok(tx(needs).includes(`${p.n} (${p.inj[0]})`), `to start, and on the injury list: ${p.n} is named as ${p.inj[0]}`, tx(needs).slice(0, 200));
@@ -2282,7 +2284,8 @@ if (!DP.liveRound()) {
   // nearly sure of the playoffs and not a contender: no lane to pick, and no picks or top prospects for a rental
   E.teams.forEach((t) => { const c = C[t]; keep[t] = [c.tier, c.po]; });
   if (!DP.early(C[E.teams[0]].y0) && !E.nextOnly()) [[0.97, 'in'], [0.85, 'in'], [0.84, 'decide'], [1, 'in']].forEach(([po, key]) => {
-    const t = E.teams[0]; C[t].tier = 'bubble'; C[t].po = po; const s = DP.strategy(t); [C[t].tier, C[t].po] = keep[t];
+    const t = E.teams[0]; C[t].tier = 'bubble'; C[t].po = po; const s = DP.strategy(t), lane = DP.laneText(t); [C[t].tier, C[t].po] = keep[t];
+    ok(lane === (key === 'in' ? 'small upgrades' : 'pick a lane') && /DP\.laneText\(r\.t\)/.test(src('assets/js/pages-deadline.js')), `trade deadline: a bubble team at ${po} of the playoffs: ${lane}`);
     ok(s.key === key && (key === 'in' ? s.short === 'In, but not a title favorite' && /Small upgrades/.test(s.text) && /isn't worth a first-round pick or one of your best prospects/.test(s.text) && !/A big move/.test(s.text) : /Pick a lane/.test(s.short)), `strategy: a bubble team at ${po} of the playoffs: ${s.short}`);
   });
   // odds after a deal: a change only beyond the noise of the seasons drawn, which the same seed's other draws keep to

@@ -104,9 +104,12 @@
   DP.dealPick = function (S, f, then, alive) {
     var keep = f.keep || {}, want = f.want || '', aim = f.aim || '', cat = catOf(want);
     var isWant = function (b) { return !want || cat >= 0 || (want === 'pick' ? b.kind === 'pick' : want === 'young' ? b.kind === 'player' && b.p.age !== null && b.p.age <= 23 : b.kind === 'player' && (b.p.slot === want || (b.p.fd && (want === 'F' || want === 'D')))); };
+    // to win more this season, the forward, defenseman or goalie asked for has to add to it himself (a contender after a goalie was shown
+    // five deals with a 19 to 21-year-old in the minors thrown in)
+    var isNow = function (b) { return isWant(b) && (aim !== 'now' || !/^[FDG]$/.test(want) || b.inG >= DP.DEAL_MIN); };
     var kept = function (a) { return keep[a.k]; }, top = function (l) { return l.slice().sort(function (a, b) { return b.v - a.v; })[0].k; };
     var best = function () {
-      var all = S.all.filter(function (d) { return d.ok && !d.g.some(kept) && !d.r.some(kept) && d.r.some(isWant) && (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || d.mine.later >= 0.3) && (cat < 0 || catGain(d, cat) > CAT_MIN); }).sort(function (a, b) { return cat >= 0 && catGain(b, cat) - catGain(a, cat) || b.s - a.s; });
+      var all = S.all.filter(function (d) { return d.ok && !d.g.some(kept) && !d.r.some(kept) && d.r.some(isNow) && (aim !== 'now' || d.mine.g0 >= 0.5) && (aim !== 'later' || d.mine.later >= 0.3) && (cat < 0 || catGain(d, cat) > CAT_MIN); }).sort(function (a, b) { return cat >= 0 && catGain(b, cat) - catGain(a, cat) || b.s - a.s; });
       var out = [], nT = {}, nG = {}, nR = {};
       for (var q = 0; q < all.length && out.length < (f.n || 8); q++) {
         var d = all[q], g1 = top(d.g), r1 = top(d.r);
