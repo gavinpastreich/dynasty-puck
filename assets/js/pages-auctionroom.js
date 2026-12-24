@@ -2713,7 +2713,9 @@
     var l = AU.log.filter(function (e) { return e.l === lid && !e.u && /^(bid|auto|cm)$/.test(e.k); }), z = l[l.length - 1]; return z ? l.filter(function (e) { return e.at === z.at; }) : [];
   }
   function undoTxt(lid, pid) {
-    var g = lastBids(lid);
+    var g = lastBids(lid), was = g.length && AU.log.filter(function (e) { return e.l === lid && !e.u && e.at !== g[0].at && e.t && /^(open|bid|auto|cm|reopen)$/.test(e.k); }).pop();
+    // (a max over the leader's own is written after it: the bid is the other team's, and the leader's max answered it)
+    if (g.length > 1 && was && g[0].k === 'auto' && g[0].t === was.t) g.sort(function (a, b) { return (a.t === was.t) - (b.t === was.t); });
     var one = function (e) { return U.poss(tname(e.t)) + ' ' + fm(e.a) + ' bid'; };
     return 'Undo ' + (g.length ? one(g[0]) : 'the last bid') + ' on ' + pn(pid) + '? ' + (g.length > 1 ? 'The ' + (g.length === 2 ? 'max bid that answered it goes too (' : 'max bids that answered it go too (') + g.slice(1).map(function (e) { return tname(e.t) + ', ' + fm(e.a); }).join('; ') + '). ' : '') + 'The price and leader go back to what they were before it.';
   }
