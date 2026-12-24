@@ -118,7 +118,7 @@
           U.qs('#t-age', el).innerHTML = C.hbars(ageData, { title: 'Players by age', labelW: 60, fmt: function (v) { return v + ' players'; }, rowH: 22 }) +
             '<h3 class="u-mt">Top MNR prospects</h3><ul class="list-plain">' + pipe.slice(0, 8).map(function (p) {
               var g = E.graduation(p);
-              return '<li>' + ui.pcell(p, { pos: 1, more: (p.cgp || 0) + '/' + p.gradThr + ' GP · ' + (g.week !== null ? 'grad ~wk ' + (g.week + 1) : g.status) }) + '<span class="u-right num">DV <b>' + U.fmt(p.DV, 1) + '</b></span></li>';
+              return '<li>' + ui.pcell(p, { pos: 1, more: (p.cgp || 0) + '/' + p.gradThr + ' GP · ' + (g.week !== null ? 'grad ~wk ' + (g.week + 1) : DP.gradSay(g)) }) + '<span class="u-right num">DV <b>' + U.fmt(p.DV, 1) + '</b></span></li>';
             }).join('') + '</ul><p><a href="' + U.hash('prospects', null, { team: t }) + '">Call-ups and graduation (' + pipe.length + ' MNR) →</a> · <a href="' + U.hash('radar', null, { tab: 'rank', scope: t }) + '">Prospect rankings →</a></p>';
         },
         roster: function () { DP.rosterTable(U.qs('#t-roster', el), ros, { csv: 'roster-' + t + '.csv', owner: false, team: true }); },
