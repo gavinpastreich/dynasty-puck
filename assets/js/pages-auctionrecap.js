@@ -463,7 +463,8 @@
   };
 
   // a workbook, without a library: an .xlsx is a zip of a few small XML files (stored, not compressed). sheets: [{name,
-  // rows, head: which row is the heading, widths}]; a cell is a number or text ('' = empty)
+  // rows, head: which row is the heading, widths}]; a cell is a number or text ('' = empty,
+  // and so is a number that isn't one: Excel won't open a file with NaN in it)
   var CRC = null;
   function crc(b) {
     var i, k, c;
@@ -495,7 +496,7 @@
         s.rows.map(function (r, y) {
           return '<row r="' + (y + 1) + '">' + r.map(function (v, x) {
             var at = ' r="' + col(x) + (y + 1) + '"', st = y === s.head ? ' s="1"' : s.money && s.money[x] ? ' s="' + s.money[x] + '"' : '';
-            return v === '' || v == null ? '' : typeof v === 'number' ? '<c' + at + st + '><v>' + v + '</v></c>' : '<c' + at + (y === s.head ? st : '') + ' t="inlineStr"><is><t xml:space="preserve">' + xml(v) + '</t></is></c>';
+            return v === '' || v == null || v !== v || v === Infinity ? '' : typeof v === 'number' ? '<c' + at + st + '><v>' + v + '</v></c>' : '<c' + at + (y === s.head ? st : '') + ' t="inlineStr"><is><t xml:space="preserve">' + xml(v) + '</t></is></c>';
           }).join('') + '</row>';
         }).join('') + '</sheetData></worksheet>';
     });

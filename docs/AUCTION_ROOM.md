@@ -39,6 +39,7 @@ The quick guide has what they need. This is how each thing works, for when someb
 3. **Nominate** when you have a nomination, or when it's your turn, with an opening bid of at least the minimum.
    - Above the list: **F**, **D** or **G**, **Cheapest** first, and a highest price (HQ's estimate). A cheap defenseman is two taps away.
    - **My list**: tap ☆ by a player to follow him. It's private, and follows you to your other devices.
+   - **A phone and a laptop at once** is fine: what you do on one shows on the other within a second. If one was offline when you changed the queue, both changes count.
    - **Nomination queue**: tap **+ Queue** by a player and put them in your order. The room can just keep the list, put them up **as soon as you can nominate**, or
      (with turns) **only if my turn runs out**, with your phone off too. It never spends a nomination on a choice you didn't make. Private, like a max.
 4. **Alerts** (the bell): with the room closed, you're told when you're outbid, when a player you set a max on or starred is put up, when you win, when it's your
@@ -771,6 +772,7 @@ Run these before a change to the room goes out (each file says at its top what i
 | `auction_rules_browser_check.js`, `auction_guard_browser_check.js`, `auction_big_browser_check.js` | bid rules and the cap, costly mistakes, the big buttons | Playwright |
 | `auction_people_browser_check.js` | what people at a test night couldn't make out from the screen: late bids, an undo by name, a sale put back up | Playwright |
 | `auction_evening_browser_check.js` | the last players (at once, or at a set time) and the end, a cheap player to nominate, two devices on one team | Playwright |
+| `auction_devices_browser_check.js` | a phone and a laptop on one team: both bid, a max, the ★ list and the queue changed on both, one offline or asleep meanwhile | Playwright |
 | `auction_steady_browser_check.js` | nothing jumps, closes or gets lost when the room redraws: the setup form, scrolled pages and lists, boxes being typed in, late answers, the player card's bid, the practice room giving the sign-in back, a full-screen Board that lost the server | Playwright |
 | `auction_manager_browser_check.js`, `auction_night_browser_check.js`, `auction_turns_browser_check.js` | a manager's side, an evening with sounds and the last ten seconds, turns | Playwright |
 | `auction_plan_browser_check.js`, `auction_game_browser_check.js`, `summer_check.js` | contract calls and live clock changes, My plan, the Offseason Planner and the room as one path | Playwright |

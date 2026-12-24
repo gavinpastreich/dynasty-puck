@@ -2025,7 +2025,7 @@ body:has(.aur-isbig[data-sec=bids]) .aur-goa, body:has(.aur-isbig[data-sec=bids]
 .aur-res-tot td { font-weight: 600; }
 /* (a phone: the team's name under the player's, where two letters stood in a column of their own) */
 .aur-rpt { display: none; } @media (max-width: 640px) { .aur-res tr > :nth-child(3), .aur-res .aur-rpl { display: none; } .aur-res .aur-rpt { display: inline; } .aur-res td .aur-rpt { display: block; } #main table.aur-res td, #main table.aur-res th { padding-left: 3px; padding-right: 3px; } }
-@media print { .aur-noprint, .aur-bar, .aur-me { display: none !important; } }
+@media print { .aur-noprint, .aur-bar, .aur-me, .aur-who { display: none !important; } }
 /* My plan on paper: a page of its own (pages-auctiongame.js) */
 .aur-paper { display: none; }
 @media print {

@@ -800,6 +800,12 @@ function mkCalls(o) {
   ok(!A.tick(S, T0 + 2000), 'queue: nothing more to do');
   must(go(S, T0 + 3000, null, { type: 'cm.void', lot: lotFor(S, 'p1').id }, 1), 'queue: A gets one back'); A.tick(S, T0 + 4000);
   ok(!!lotFor(S, 'p2') && lotFor(S, 'p2').q === 1, 'queue: its next one goes up');
+  // changed on two devices, one of them behind: it says what it had (was), and what each changed counts
+  { const q = (s) => { const [on, l] = s.split(':'); return { on, items: l ? l.split(' ').map((x) => { const [pid, amt] = x.split('@'); return amt ? { pid, amt: +amt } : { pid }; }) : [] }; }, D = mk({}), both = (there, had, mine) => { D.nq = { A: q(there) }; must(go(D, T0, 'A', Object.assign({ type: 'queue', was: q(had) }, q(mine))), 'queue, two devices: ' + mine); const x = D.nq.A; return x.on + ':' + x.items.map((i) => i.pid + (i.amt ? '@' + i.amt : '')).join(' '); };
+    [[':p1 p2 p4', ':p1 p2', ':p1 p2 p3', ':p1 p2 p4 p3', 'one added on each'], [':p2', ':p1 p2', ':p2 p1', ':p2', 'one taken out there isn\'t brought back by a move here'], [':p1 p2 p3', ':p1 p2', ':p1', ':p1 p3', 'one taken out here, one added there'],
+      [':p3 p1 p2', ':p1 p2 p3', ':p1 p2 p3 p4', ':p3 p1 p2 p4', 'the order is the one\'s that changed it'], [':p1 p2 p3', ':p1 p2 p3', ':p3 p1 p2', ':p3 p1 p2', 'moved here'], [':p1 p2@200', ':p1 p2', ':p1@150 p2', ':p1@150 p2@200', 'an opening bid changed on each'],
+      ['now:p1', ':p1', ':p1 p2', 'now:p1 p2', 'switched on there'], ['now:p1 p2', 'now:p1', ':p1', ':p1 p2', 'switched off here'], [':p1', ':p1', ':', ':', 'cleared'], [':p1 p5', ':p1', ':', ':p5', 'cleared here, one added there']].forEach(([a, b, c, want, what]) => eq(both(a, b, c), want, 'queue, two devices: ' + what));
+    no(go(D, T0, 'A', { type: 'queue', on: '', items: [], was: { on: '', items: [{ pid: '__proto__' }] } }), 'queue, two devices: a made-up name', /isn't a player/); must(go(D, T0, 'A', { type: 'queue', on: '', items: [{ pid: 'p1' }], was: { items: [null, {}, 5] } }), 'queue, two devices: rubbish in what it had'); must(go(D, T0, 'A', { type: 'queue', on: '', items: [{ pid: 'p2' }], was: 7 }), 'queue, two devices: no list at all'); eq(D.nq.A, { on: '', items: [{ pid: 'p2' }] }, 'queue, two devices: ... is the list as sent'); }
   // a pre-set max goes in with him, and one it can't open on waits
   S = mk({ budget: 600, spots: 3, settings: { nomPerTeam: 1 } });
   must(go(S, T0, 'A', { type: 'max', pid: 'p2', amt: 300 }), 'queue max: set');

@@ -86,7 +86,8 @@
   [The instructions](#the-instructions-2026-12-23) · [A page left open, and what comes late](#a-page-left-open-and-what-comes-late-2026-12-23) · [The two short films for the group chat](#the-two-short-films-for-the-group-chat-2026-12-23)
 - **[12. The auction room and the fantasy app prototype](#12-the-auction-room-and-the-fantasy-app-prototype)**
   [Fantasy app prototype](#fantasy-app-prototype-preview-only-2026-12-12) · [Fantasy app rules test](#fantasy-app-rules-test-preview-2026-12-12) · [The auction's second rule book](#the-auctions-second-rule-book-2026-12-23) ·
-  [Auction: the commissioner's "Last players"](#auction-the-commissioners-last-players-2026-12-23)
+  [Auction: the commissioner's "Last players"](#auction-the-commissioners-last-players-2026-12-23) ·
+  [Auction: one team on two devices](#auction-one-team-on-two-devices-2026-12-23)
 - **[13. Tests and tools](#13-tests-and-tools)**
   [How to run the checks](#how-to-run-the-checks) · [November tests](#november-tests-2026-11-19-and-20) · [Days ahead and bad data](#days-ahead-and-bad-data-2026-12-23) ·
   [Pages that disagreed, dead links, random use](#pages-that-disagreed-dead-links-random-use-2026-12-23) · [2026-12-23: the facts checked from outside, and career games a night late](#2026-12-23-the-facts-checked-from-outside-and-career-games-a-night-late) ·
@@ -3268,7 +3269,7 @@ their addresses are.
 
 `assets/js/print.js` listens for the browser's beforeprint and afterprint: it switches to the light look, puts one line on top (page, team, day printed, date
 of the data) and writes each dropdown's chosen value as text; the "On paper" block at the end of `assets/app.css` hides what only a screen
-needs. Something that shouldn't print gets the class `noprint`. `tools/test/print_check.js` prints seven pages and reads them back.
+needs. Something that shouldn't print gets the class `noprint`; a list folded on the screen that belongs on paper gets `<details data-prt>`. `tools/test/print_check.js` prints seven pages and reads them back.
 
 # 11. Alerts, offline copy, preview, going live and guides
 
@@ -3516,6 +3517,12 @@ app's own menu. `check_app.js` has 12 checks for these (`ux:`).
   its `at`; `cm.resume` does it when the time went by in the pause. Log `{k: 'lastat', to, end, was | off | soon | past}`. No timer anywhere: `A.nextDue` says when it's next needed.
   The setup can bring it: `setup.lastAt = {at, end}`, the same limits (`A.lastAtErr`), counted from the opening.
 - `check_auction_random.js` sets such times from dice of their own; `--plain` leaves them out, so the auctions `check_auction_referee.js` keeps by number stay what they were.
+
+## Auction: one team on two devices (2026-12-23)
+- `queue` can carry `was`: the queue as that device had it before the change. The engine (`mergeQ`) then keeps what the team's other device did meanwhile: added and
+  taken out on either side counts, and the order, an opening bid and the switch are the one's that changed them. Without `was` the list replaces the old one, as before.
+- The ★ list isn't part of the auction (alerts.js keeps it), so no version moves with it: `view.wn` does, in the team's own view and tag only, and the page then fetches the list.
+- "Since you were last here" on a page left open (`drawSince`): worked out only once the server has answered since the page came back (`AU.woke`), and only after a minute away or more.
 
 # 13. Tests and tools
 

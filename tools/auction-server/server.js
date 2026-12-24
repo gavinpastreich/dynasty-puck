@@ -426,9 +426,10 @@ const tickets = new Map();   // ticket -> {sid, exp}
 const asked = new Map();   // sid -> when
 const openRoom = (sid) => nowMs() - (asked.get(sid) || 0) < 45000 || Array.from(streams).some((c) => c.sid === sid);
 const roomsOpen = () => { let n = streams.size; asked.forEach((at, sid) => { if (nowMs() - at >= 45000) asked.delete(sid); else if (!Array.from(streams).some((c) => c.sid === sid)) n++; }); return n; };
-function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) v.reports = reports; v.net = A.NET; if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
+const sheetCsv = (x) => (/[^\x00-\x7f]/.test(x) ? '\ufeff' : '') + x;   // (Excel reads a file without the mark as Windows text: "TerÃ¤vÃ¤inen")
+function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) v.reports = reports; v.net = A.NET; if (t) v.wn = AL.wantN(t); if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
 // what a room has: it sends this back to ask for news (POST /api/since), and the same again means nothing changed
-const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t]) || 0, disk ? 1 : 0, c ? reports : 0, S.settings.test ? botTeams().join('.') : ''].join();
+const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t]) || 0, t ? AL.wantN(t) : 0, disk ? 1 : 0, c ? reports : 0, S.settings.test ? botTeams().join('.') : ''].join();
 // the heartbeat on every live stream (below). Each change on a stream says so (hb), so a room knows from the first message
 // that a quiet stream is a dead one
 const HB_MS = 5000;
@@ -864,8 +865,9 @@ const routes = {
   'POST /api/alerts': async (req, res, sess) => {
     if (!sess || !sess.t) return send(res, sess ? 403 : 401, { ok: false, err: 'Sign in as your team to set up alerts' });
     if (limited('alerts:' + sess.sid, 30, 60000)) return send(res, 429, { ok: false, err: 'Too many changes: wait a minute' });
-    const b = await body(req, 8192), r = await AL.post(sess, b && typeof b === 'object' ? b : {});
+    const b = await body(req, 8192), n = AL.wantN(sess.t), r = await AL.post(sess, b && typeof b === 'object' ? b : {});
     send(res, r.code, r.body);
+    if (S && AL.wantN(sess.t) !== n) broadcast(sess.t);   // (the ★ list, on the team's other devices)
   },
   'POST /api/ticket': (req, res, sess) => {
     if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' });
@@ -889,8 +891,8 @@ const routes = {
     req.on('close', () => streams.delete(c));
     push(c);
   },
-  'GET /api/results.csv': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, A.resultsCsv(S), 'text/csv; charset=utf-8'); },
-  'GET /api/history.csv': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, A.historyCsv(S), 'text/csv; charset=utf-8'); },
+  'GET /api/results.csv': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, sheetCsv(A.resultsCsv(S)), 'text/csv; charset=utf-8'); },
+  'GET /api/history.csv': (req, res, sess) => { if (!sess) return send(res, 401, { ok: false, err: 'Not signed in' }); send(res, 200, sheetCsv(A.historyCsv(S)), 'text/csv; charset=utf-8'); },
   // ---------------------------------------------------------------- the commissioner
   'GET /api/devices': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
