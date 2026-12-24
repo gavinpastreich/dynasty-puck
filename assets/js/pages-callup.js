@@ -45,7 +45,7 @@
   };
   // the last lock he can be sent down at: the one of the week he graduates in (lineups are set by the week)
   function and(L) { return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L.join(''); }
-  function lockDay(w) { return DP.E.lockTime(w).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' }); }
+  function lockDay(w) { return DP.lockDay(w); }
   M.verdict = function (L, r) {
     var wk = DP.weekName(L.wi), gw = r.g.week, by = gw !== null ? lockDay(gw) : '', now = gw !== null && gw < L.wi, often = r.of ? r.use >= M.KEEP * r.of : r.inn, share = r.use ? 'only ' + r.use : 'none';
     // (now: he gets there in the week that is running, before the next lock. r.of is 0 in the playoffs: the next lineup decides)

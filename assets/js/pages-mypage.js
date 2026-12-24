@@ -56,7 +56,7 @@
       var E = E0(), wi = E.lockWeek(); if (wi === null) { box.innerHTML = '<p class="small muted">No lineup locks left.</p>'; return; }
       var g = DP.E.weekGames(wi + 1).filter(function (m) { return (m[1] === t || m[2] === t); })[0];
       if (!g) { box.innerHTML = '<p class="small muted">' + esc(U.teamName(t)) + ' has no matchup in ' + U.wk(E.weeks[wi], 'in') + (E.poPairs(wi) ? '' : ' yet') + '.</p>'; return; }
-      var opp = g[1] === t ? g[2] : g[1], A = E.baseline[t][wi], B = E.baseline[opp][wi], pr = E.matchupProbs(A, B), ex = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), mc = DP.bestOdds(wi, t);   // the Weekly Preview's number
+      var opp = g[1] === t ? g[2] : g[1], A = DP.weekLu(t, wi), B = DP.weekLu(opp, wi), pr = E.matchupProbs(A, B), ex = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), mc = DP.bestOdds(wi, t);   // the Weekly Preview's number
       var sw = pr.map(function (x, c) { return { c: c, w: x.w }; }).sort(function (a, b) { return Math.abs(a.w - 0.5) - Math.abs(b.w - 0.5); }).slice(0, 4);
       box.innerHTML = '<div class="mw-score">' + U.teamBadge(t) + '<span class="small">vs</span>' + U.teamBadge(opp) + '<span class="small"><b>' + esc(U.teamName(opp)) + '</b> · ' + U.wk(E.weeks[wi]) + ' · ' + esc(DP.lockText(wi)) + '</span></div>' +
         '<p class="small" style="margin:6px 0"><b>' + U.odds(mc.win) + '</b> to win (projected, optimal lineups) · ' + U.fmt(ex, 1) + ' of 15 categories expected</p><p class="u-m0 small muted">Swing categories: ' + sw.map(function (s) { return esc(E.CATS[s.c].l) + ' ' + U.pct(s.w); }).join(', ') + '</p>';

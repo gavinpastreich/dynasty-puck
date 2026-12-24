@@ -255,7 +255,7 @@
       // a matchup a turn (all seven 3,000-run week simulations in one go froze a phone for 0.4 s; each is seeded by
       // its week and place, so the same numbers)
       U.inTurns(games, function (g, gi) {
-        var A = E.teamWeek(E.rosters[g[1]], wi, { injuries: true }), B = E.teamWeek(E.rosters[g[2]], wi, { injuries: true });
+        var A = DP.weekLu(g[1], wi), B = DP.weekLu(g[2], wi);
         var pr = E.matchupProbs(A, B), mc = DP.bestWeekSim(A, B, w, gi), ea = E.sum(pr.map(function (x) { return x.w + x.t / 2; }));
         var fav = mc.win >= mc.loss ? g[1] : g[2], favP = Math.max(mc.win, mc.loss);
         var ES = DP.edgesText(pr, U.teamName(g[1]), U.teamName(g[2]));

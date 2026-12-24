@@ -35,7 +35,7 @@
         (E.opponent(a, wi) && E.opponent(a, wi) !== b ? '<button class="btn sm" id="m-sched">Use scheduled opponent</button>' : '') + '<span class="togs"><label class="tog" title="Bench players listed OUT / on IR / holding out on Daily Faceoff for the weeks their status implies"><input type="checkbox" id="m-inj"' + (autoInj ? ' checked' : '') + '> Bench the injured</label>' +
         '<label class="tog" title="Use the lineups each team has set in Fantrax (Active slots) instead of the optimal lineup"><input type="checkbox" id="m-set"' + (useSet ? ' checked' : '') + '> Lineups as set in Fantrax</label></span></div>';
       var oA = { exclude: excl, injuries: autoInj, only: useSet ? E.setLineupIds(a) : null }, oB = { exclude: excl, injuries: autoInj, only: useSet ? E.setLineupIds(b) : null };
-      var A = E.teamWeek(E.rosters[a], wi, oA), B = E.teamWeek(E.rosters[b], wi, oB);
+      var lineup = function (t, o) { return o.only || !autoInj ? E.teamWeek(E.rosters[t], wi, o) : DP.weekLu(t, wi, excl); }, A = lineup(a, oA), B = lineup(b, oB);   // (the best lineup is the one every page means)
       if (useSet && (!oA.only || !oB.only)) h += '<div class="callout warn small">' + [a, b].filter(function (t) { return !E.setLineupIds(t); }).map(function (t) { return esc(U.teamName(t)); }).join(' and ') + ': no Fantrax lineup set, so the best lineup is used.</div>';
       var pr = E.matchupProbs(A, B), ca = E.catVec(A), cb = E.catVec(B);
       // each side's own expected cats: when both miss the goalie minimum both lose GAA and SV%, so the two don't add up
@@ -73,7 +73,7 @@
       var dist = Object.keys(mc.dist).map(function (k) { return [k, mc.dist[k]]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 6);
       h += '<p class="small muted">Most likely final scores (' + esc(U.teamName(a)) + '–' + esc(U.teamName(b)) + '): ' + dist.map(function (d) { return d[0] + ' (' + U.pct(d[1] / DP.WEEK_SIMS) + ')'; }).join(', ') + '</p><p class="small u-mb0"><a href="' + esc(U.hash('rivals', null, { view: 'two', a: a, b: b })) + '">All their meetings, side by side →</a></p></div>';
       h += (scout ? '<div class="mu-side"><div class="card" id="m-beat"><p class="small muted">Trying lineups…</p></div><div id="m-them"></div></div>' : '') + '</div>';
-      h += '<div class="u-mt card"' + (Object.keys(excl).length ? '' : ' data-fold="Who starts for each team; take a player out to see what changes"') + '><h2>Starting lineups</h2><div class="hint">' + (useSet ? 'As set in Fantrax' + esc(U.fxAsOf()) : 'Each team\'s best ' + U.rule('lineup') + ' for the week') + '. G = NHL games that week. Click ✕ to take a player out (injury what-if).</div><div class="grid g2">' + side(A, a, wi, 'a') + side(B, b, wi, 'b') + '</div></div>';
+      h += '<div class="u-mt card"' + (Object.keys(excl).length ? '' : ' data-fold="Who starts for each team; take a player out to see what changes"') + '><h2>Starting lineups</h2><div class="hint">' + (useSet ? 'As set in Fantrax' + esc(U.fxAsOf()) : 'Each team\'s best ' + U.rule('lineup') + ' for the week') + '. G = NHL games that week. Click ✕ to take a player out (injury what-if).</div><div class="grid g2">' + side(A, a, wi, 'a', !useSet && autoInj) + side(B, b, wi, 'b', !useSet && autoInj) + '</div></div>';
       el.innerHTML = h;
       var how = useSet ? 'lineups as set in Fantrax' : 'both best lineups', gone = Object.keys(excl).map(function (id) { return E.byId[id].n; });
       if (gone.length) how += ', without ' + gone.join(' and ');
@@ -117,14 +117,20 @@
     pr.forEach(function (x, c) { var p = x.w + x.t / 2; G[p >= 0.8 ? 0 : p >= 0.6 ? 1 : p > 0.4 ? 2 : p > 0.2 ? 3 : 4].push(DP.E.CATS[c].l); });
     return '<p class="small mu-tags">' + G.map(function (g, i) { return g.length ? '<span><span class="badge ' + T[i][1] + '">' + esc(T[i][0]) + '</span> ' + g.map(esc).join(', ') + '</span>' : ''; }).join('') + '</p>';
   };
-  function side(agg, t, wi, key) {
+  // what a team has to do before that lineup can be set, when it starts somebody from an IR or Minors slot: "" when nobody is
+  DP.weekLuNeeds = function (t, wi) {
+    var E = DP.E, c = wi === E.lockWeek() ? DP.lineupChk(t, wi) : null; if (!c) return '';
+    var up = c.opt.lu.F.concat(c.opt.lu.D, c.opt.lu.G).map(function (x) { return x.p; }).filter(function (p) { return p.fs === 'IR' || p.fs === 'M'; }); if (!up.length) return '';
+    return 'Needs ' + up.map(function (p) { return ui.plink(p) + (p.fs === 'IR' ? ' activated from his IR slot' : ' called up from the minors'); }).join(' and ') + ' (' + (c.irCap ? U.m(c.irCap.sal) + ' of cap, ' : '') + (up.length > 1 ? up.length + ' roster spots' : 'a roster spot') + (c.room ? '; ' + (c.room.over > 1 ? c.room.over + ' players have' : 'one player has') + ' to go' : '') + ').';
+  };
+  function side(agg, t, wi, key, best) {
     var E = DP.E, lu = agg.lu;
     var row = function (x) {
       var g = E.games(x.p, wi);
-      return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + ui.injBadge(x.p) + '<span class="gms">' + g.N + 'G</span>' + DP.oppTag(x.p, g) + '<button class="btn sm ghost xout" data-out="' + esc(x.p.id) + '" title="Take out of the lineup" aria-label="Remove ' + esc(x.p.n) + '">✕</button></div>';
+      return '<div class="slot">' + ui.pos(x.p) + ui.plink(x.p) + ui.injBadge(x.p) + (best && (x.p.fs === 'IR' || x.p.fs === 'M') ? DP.fsTag(x.p) : '') + '<span class="gms">' + g.N + 'G</span>' + DP.oppTag(x.p, g) + '<button class="btn sm ghost xout" data-out="' + esc(x.p.id) + '" title="Take out of the lineup" aria-label="Remove ' + esc(x.p.n) + '">✕</button></div>';
     };
-    var ng = E.sum(lu.F.concat(lu.D).map(function (x) { return E.games(x.p, wi).N; }));
-    return '<div><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</h3><p class="small muted">' + ng + ' skater games · goalies ' + U.fmt(agg.m.GGP, 1) + ' exp GP</p><div class="lineup" style="grid-template-columns:1fr">' + lu.F.concat(lu.D, lu.G).map(row).join('') + '</div><p class="u-mts">' + DP.chat.btn('lineup', key, 'Copy this lineup') + '</p></div>';
+    var ng = E.sum(lu.F.concat(lu.D).map(function (x) { return E.games(x.p, wi).N; })), need = best ? DP.weekLuNeeds(t, wi) : '';
+    return '<div><h3>' + U.teamBadge(t) + ' ' + esc(U.teamName(t)) + '</h3><p class="small muted">' + ng + ' skater games · goalies ' + U.fmt(agg.m.GGP, 1) + ' exp GP</p>' + (need ? '<p class="small warn">' + need + '</p>' : '') + '<div class="lineup" style="grid-template-columns:1fr">' + lu.F.concat(lu.D, lu.G).map(row).join('') + '</div><p class="u-mts">' + DP.chat.btn('lineup', key, 'Copy this lineup') + '</p></div>';
   }
 
   // ------------------------------------------------------------ the season simulation with other settings

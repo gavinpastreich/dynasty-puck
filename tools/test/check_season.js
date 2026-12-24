@@ -402,6 +402,11 @@ if (lw !== null) E.teams.forEach((t) => {
   // a drop frees this season's cap number minus this season's dead cap
   ok(all.every((d) => { const sal = typeof d.p.cy[0] === 'number' ? d.p.cy[0] : d.p.sal26 || 0; return near(d.free + (d.how === 'drop' ? d.dead0 : 0), sal, 1e-9); }), `${t}: drop frees salary minus dead cap`);
   pkSame(t, X);
+  // the space with the IR players back: those the projection has back who aren't called up already, and the ones a move puts there
+  const irB = E.capWithIR(t).back; X.rows.concat(X.rows.map((r) => r.alt).filter(Boolean)).forEach((r) => {
+    const go = r.R.moves.slice(0, r.R.over).filter((d) => d.how === 'IR').map((d) => d.p), bk = r.ir.back.map((x) => x.p.id), want = irB.filter((x) => !r.R.up.some((p) => p.id === x.p.id)).map((x) => x.p.id);
+    ok(want.every((id) => bk.includes(id)) && bk.every((id) => want.includes(id) || go.some((p) => p.id === id)) && near(r.ir.low, r.room - E.sum(r.ir.back.map((x) => x.sal)), 1e-9), `${t}: the cap after a pickup with IR back (${r.ir.low} of ${r.room})`);
+  });
   // the dashboard's line (40 free agents, not 80) names the same player with the same count
   const Y = DP.pickupData(t, lw, 40), y0 = Y.good[0], x0 = y0 && X.good.find((r) => r.p === y0.p); ok(!X.good.length || (y0.net >= X.good[0].net - 1e-9 && y0.R.over === x0.R.over && near(y0.room, x0.room)), `${t}: the dashboard's best pickup is the planner's`);
   // the Team Hub's "Roster room" counts the same way (E.spots, for both)
@@ -1604,15 +1609,30 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
   const wi = lw, gs = DP.meta.h2h.filter((g) => g[0] === wi + 1);
   if (gs.length && wi < E.REG_WEEKS) {
     const g = gs[0], a = DP.bestOdds(wi, g[1]), b = DP.bestOdds(wi, g[2]);
-    const mc = DP.bestWeekSim(E.teamWeek(E.rosters[g[1]], wi, { injuries: true }), E.teamWeek(E.rosters[g[2]], wi, { injuries: true }), wi + 1, 0);
+    const mc = DP.bestWeekSim(DP.lineupChk(g[1], wi).opt, DP.lineupChk(g[2], wi).opt, wi + 1, 0);
     ok(a && b && a.win === mc.win && b.win === mc.loss && near(a.tie, b.tie, 0), 'best-lineup week odds: the Preview\'s seeded run, from either side');
-    const P1 = DP.weekSim(g[1], g[2], E.baseline[g[1]][wi], E.baseline[g[2]][wi], wi + 1), P2 = DP.weekSim(g[2], g[1], E.baseline[g[2]][wi], E.baseline[g[1]][wi], wi + 1);
+    const P1 = DP.weekSim(g[1], g[2], DP.weekLu(g[1], wi), DP.weekLu(g[2], wi), wi + 1), P2 = DP.weekSim(g[2], g[1], DP.weekLu(g[2], wi), DP.weekLu(g[1], wi), wi + 1);
     ok(P1.win === P2.loss && P1.loss === P2.win && P1.tie === P2.tie && Object.keys(P1.dist).every((k) => P2.dist[k.split('-').reverse().join('-')] === P1.dist[k]), 'Matchup page: the same odds and scores whichever team is Team A');
     ok(P1.win === a.win && P1.loss === a.loss, 'DP.weekSim: the same two lineups have the Preview\'s chance (every page draws the same weeks)');
+    // one best lineup for the next lock on every page: the one the Team Hub says to set (the Weekly Matchup, the Dashboard and Try a
+    // lineup started a goalie in an IR slot, with the roster full, for a chance the lineup to set hadn't: 54% beside 53%)
+    const ids = (A) => A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p.id).sort().join();
+    E.teams.forEach((t) => {
+      const c = DP.lineupChk(t, wi), o = E.opponent(t, wi), A = DP.weekLu(t, wi); if (!c || !o || !DP.lineupChk(o, wi)) return;
+      ok(A === c.opt && DP.bestWeek(t, wi) === A, `${t}: the week's best lineup is the lineup check's`);
+      ok(DP.bestOdds(wi, t).win === DP.weekSim(t, o, c.opt, DP.lineupChk(o, wi).opt, wi + 1).win, `${t}: the week's win chance is that lineup's`);
+      const S = DP.tryLu.state(t, wi); ok(ids(S.start('best').A) === ids(A) && ids(S.them('best')) === ids(DP.weekLu(o, wi)), `${t}: Try a lineup starts from it, against theirs`);
+      const X = DP.scoutData(t, wi), up = A.lu.F.concat(A.lu.D, A.lu.G).map((x) => x.p).filter((p) => p.fs === 'IR' || p.fs === 'M');
+      ok(X.punt.length || (X.same && near(X.eBest, c.eOpt, 1e-9)), `${t}: with no category given up, the lineup to beat them is the same one`);
+      const sv = A.lu.G[0] && A.lu.G[0].p; if (sv) { const B = DP.weekLu(t, wi, { [sv.id]: 1 }), b = B.lu.F.concat(B.lu.D, B.lu.G).map((x) => x.p); ok(b.indexOf(sv) < 0 && b.every((p) => p.fs === 'A' || p.fs === 'R' || up.indexOf(p) >= 0) && ids(B).split(',').filter((id) => ids(A).indexOf(id) < 0).length <= 1, `${t}: without a starter, one of the players on Active or Bench takes his place`); }
+    });
+    // and no page goes round it for that week (E.baseline is the projection of the weeks after it: the season's odds, the games left)
+    const round = [['pages-sims.js', /DP\.weekLu\(t, wi, excl\)/], ['pages-scout.js', /DP\.weekLu\(me, wi\)/], ['pages-mypage.js', /DP\.weekLu\(t, wi\), B = DP\.weekLu/], ['pages-overview.js', /matchupProbs\(DP\.weekLu/], ['pages-weekly.js', /DP\.weekLu\(g\[1\], wi\)/], ['pages-extras.js', /DP\.weekLu\(g\[1\], wi\)/], ['pages-outlook.js', /DP\.weekLu\(t, wi\)/], ['pages-tape.js', /DP\.weekLu\(a, wi\)/], ['pages-power.js', /DP\.weekLu\(t, n\)/]];
+    round.forEach(([f, re]) => ok(re.test(fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8')), f + ' shows that lineup'));
     // no page draws a matchup its own way (each had its own number of weeks and seed until 2026-12-23)
     const own = fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /^(pages-|player|live|share|charts)/.test(f) && !/^pages-(season|auction)/.test(f) && /\.simWeek\(/.test(fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8')));
     ok(!own.length, 'every page simulates a matchup through DP.weekSim or DP.bestOdds: ' + own.join(', '));
-    ok(/E\.simWeek\(A, B, 3000, n \* 97 \+ gi\)/.test(fs.readFileSync(path.join(ROOT, 'tools/value_history.js'), 'utf8')) && DP.WEEK_SIMS === 3000, 'the Model Scorecard records the odds the pages show');
+    ok(/c = E\.lineupCheck\(t, lw\); return c \? c\.opt[^]*E\.simWeek\(A, B, 3000, n \* 97 \+ gi\)/.test(fs.readFileSync(path.join(ROOT, 'tools/value_history.js'), 'utf8')) && DP.WEEK_SIMS === 3000, 'the Model Scorecard records the odds the pages show');
     const up = DP.meta.h2h.find((m) => m[0] === E.REG_WEEKS - 1), TP = DP.tapeMeetings(up[1], up[2]);
     ok(TP.sim && (TP.sim.live || TP.sim.win === DP.bestOdds(TP.sim.n - 1, up[1]).win), 'Tale of the Tape: the next meeting has the Weekly Preview\'s odds');
     const X = DP.scoutData(g[1], wi);
@@ -2370,6 +2390,16 @@ if (!DP.liveRound()) {
   v = M.verdict(L, r({ of: 0, use: 0, inn: true })); ok(v.k === 'keep' && !/0 weeks/.test(v.why), `call him up: in the next playoff lineup, so he stays up (${v.why})`);
   const rows = two.map((p, i) => { const x = r({ p, g: { week: 6 + i, date: E.lockTime(7) }, good: false }); x.v = M.verdict(L, x); return x; }), say = M.answer(Object.assign({ rows }, L), true).replace(/<[^>]+>/g, '');
   ok(say.includes(`Send ${two[0].n} down by ${day(6)} and ${two[1].n} down by ${day(7)}.`), `call him up: two to send down (${say})`);
+  // What needs me today names the lock to act by, the one of the week he graduates in: before the next lock, in its week, a week later; on the roster and in the minors
+  const wi = E.lockWeek(), t0 = E.teams.find((t) => E.rosters[t].some((p) => p.ct === 'MNR' && p.fs === 'M')), was = E.graduation;
+  if (wi !== null && wi > 0 && wi + 1 < E.NW) {
+    const x = E.rosters[t0].find((p) => p.ct === 'MNR' && p.fs === 'M'), line = (w, fs) => {
+      E.graduation = (p) => (p === x ? { week: w, date: new Date(E.now().getTime() + 5 * 864e5), cgp: 82, thr: 84, status: 'projected' } : { week: null, date: null, status: 'stays MNR' });
+      x.fs = fs; try { return (DP.needs(t0).items.find((i) => i.k === 'grad') || { html: '' }).html.replace(/<[^>]+>/g, ''); } finally { x.fs = 'M'; E.graduation = was; }
+    };
+    const T = [[wi - 1, 'A', /before lineups can change again, and can't go back/], [wi, 'A', /send him down by the next lock, DAY\./], [wi + 1, 'A', /send him down by the lock on DAY\./], [wi - 1, 'M', /before lineups can change again: a call-up is for good/], [wi, 'M', /a call-up at the next lock, DAY, is for good/], [wi + 1, 'M', /he can go back down until lineups lock on DAY, after that he is up for good/]];
+    T.forEach(([w, fs, re]) => { const s = line(w, fs); ok(new RegExp(re.source.replace('DAY', day(w))).test(s) && (w >= wi || !/lock,? (on )?(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/.test(s)), `what needs me today, a graduating player: ${s}`); });
+  }
 }
 
 console.log(`${n - fails}/${n} checks passed`);

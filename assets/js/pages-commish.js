@@ -84,9 +84,9 @@
     });
     // prospects a few games short of graduating: the last days to choose where he spends the rest of the season
     if (!over) X.soon.forEach(function (x) {
-      var g = x.left + ' NHL game' + (x.left > 1 ? 's' : ''), up = x.p.fs === 'A' || x.p.fs === 'R';
-      add(1, x.t, team(x.t) + ': ' + ui.plink(x.p) + ' graduates in ' + g + (up ? ', on the active roster: after that he can\'t go down.' : ', in the minors: he can stay there, but once promoted he stays up.'),
-        x.p.n + ' graduates in ' + g + '. ' + (up ? 'He\'s on your active roster: once he graduates he can\'t go back to the minors this season.' : 'He can stay in the minors after that, but once you promote him he can\'t go back down this season.'));
+      var g = x.left + ' NHL game' + (x.left > 1 ? 's' : ''), up = x.p.fs === 'A' || x.p.fs === 'R', gw = E.graduation(x.p).week, by = up && gw !== null && X.wi !== null && gw >= X.wi ? DP.lockDay(gw) : '';
+      add(1, x.t, team(x.t) + ': ' + ui.plink(x.p) + ' graduates in ' + g + (up ? ', on the active roster: after that he can\'t go down' + (by ? ' (projected: ' + by + ' is the last lock to send him down at)' : '') + '.' : ', in the minors: he can stay there, but once promoted he stays up.'),
+        x.p.n + ' graduates in ' + g + '. ' + (up ? 'He\'s on your active roster: once he graduates he can\'t go back to the minors this season' + (by ? ', and by the projection the lineup lock on ' + by + ' is the last one before that' : '') + '.' : 'He can stay in the minors after that, but once you promote him he can\'t go back down this season.'));
     });
     // in an IR slot, but on no injury list: one line and one message for each team (they stood in one line without a message, and
     // the text for the chat left them out)
