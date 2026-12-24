@@ -11,7 +11,7 @@ exports.where = (list) => {
     const J = (DP.JOINED || []).find((j) => j.r.indexOf(r) >= 0), of = (b) => U.parseHash('#/' + b[0]);
     const b = J && J.b.filter((x) => of(x).route === r && Object.keys(of(x).q).every((k) => String(h.q[k]) === of(x).q[k])).sort((x, y) => y[0].length - x[0].length)[0];
     R.where[a] = [hub[2], J ? J.name : i[2]].concat(b ? [b[1]] : []);
-    R.names[a] = [i[2], hub[3].find((t) => t[1].indexOf(r) >= 0)[0]].concat(R.where[a], DP.viewName ? [DP.viewName(r, h.q)] : [],
+    R.names[a] = DP.pageNames(r).concat(R.where[a], DP.viewName(r, h.q),
       (DP.CARDS || []).filter((c) => c[1] === r && Object.keys(c[2]).every((k) => String(h.q[k]) === c[2][k])).map((c) => c[3]));   // a card with a name of its own (jump.js)
   });
   return R;

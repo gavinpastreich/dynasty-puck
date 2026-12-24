@@ -33,6 +33,10 @@ Only a look around by yourself first? Add `--no-tunnel` to that line: no `cloudf
    the page can show them again until you close or reload it.)
 4. Press **Done: to the Commissioner page**. When people are in, press **Start the auction now**.
 
+**Somebody else runs it**, for example the league's commissioner? Send them the commissioner's password from that file, to them alone. They open the message's link, pick
+**Commissioner (no team)**, the last one under "Your team", and do the rest from there (their part is on page 4 of [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf)).
+Keep the room switched on: only you can start it again.
+
 To bid from your phone as well, open the message's link there and sign in as your team. Everyone in one room? **Board for a TV**,
 a button at the bottom of the Room, puts the auction on a big screen: until it opens it shows a QR code that takes a phone to the sign-in page (also under
 Commissioner → Server → **Sign-in page**).
