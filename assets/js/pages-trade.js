@@ -564,7 +564,7 @@
       if (!punt.length) punt = own;
       var cats = DP.mycats.line(me, { always: true, link: link, say: 'Your side of a deal leaves them out; odds and the Trade Machine count all ' + E.NC + '.' });
       if (mode === 'all') {   // no player picked: the best deals across the league (pages-dealkit.js)
-        el.innerHTML = h + '<div class="controls"><div class="seg" role="group"><button data-mode="all" class="on">Search every team</button><button data-mode="give">Trade away one of mine</button><button data-mode="get">Acquire a target</button></div></div>' + cats + '<div id="f-all"></div>';
+        el.innerHTML = h + '<div class="controls"><div class="seg" role="group"><button data-mode="all" class="on">Search every team</button><button data-mode="give">Trade away</button><button data-mode="get">Acquire</button></div></div>' + cats + '<div id="f-all"></div>';
         U.qsa('[data-mode]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('finder', null, { mode: b.dataset.mode, punt: link ? q.punt : undefined }); }); });
         DP.dealSearchUi(U.qs('#f-all', el), me, punt, q.want); return;   // (want: a link from a category you need, #/finder?want=cat:Hit)
       }
@@ -573,7 +573,7 @@
       // your own tags (notes.js): would trade and targets come first in the lists; untouchables and not interested stay out
       var N = DP.notes, tagged = function (l) { return l.filter(N.first).concat(l.filter(function (p) { return !N.first(p); })); }, tg = function (p) { var g = N.tag(p); return g ? ' · ' + N.TAGS[g].l.toLowerCase() : ''; };
       var best = E.rosters[me].slice().sort(U.by(function (p) { return E.dvWith(p, L); }, true)), mine = tagged(best);
-      h += '<div class="controls"><div class="seg" role="group"><button data-mode="all">Search every team</button><button data-mode="give" class="' + (mode === 'give' ? 'on' : '') + '">Trade away one of mine</button><button data-mode="get" class="' + (mode === 'get' ? 'on' : '') + '">Acquire a target</button></div>' +
+      h += '<div class="controls"><div class="seg" role="group"><button data-mode="all">Search every team</button><button data-mode="give" class="' + (mode === 'give' ? 'on' : '') + '">Trade away</button><button data-mode="get" class="' + (mode === 'get' ? 'on' : '') + '">Acquire</button></div>' +
         '<label>Lens <select id="f-lens">' + ['model', 'league'].map(function (k) { return '<option value="' + k + '"' + (k === lensKey ? ' selected' : '') + '>' + esc(LS[k].name) + '</option>'; }).join('') + '</select></label></div>' +
         cats;
       // no player in the link, or one who has moved since (said on top): the one picked last time on this device, else a sensible first choice

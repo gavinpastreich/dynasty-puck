@@ -189,10 +189,10 @@
       var own = tab === 'dec' ? '' : me || '', asked = q.team !== undefined && (E.rosters[q.team] || q.team === '') ? q.team : undefined, t = asked === undefined ? own : asked;
       var go = function (o) { DP.go('offseason', null, Object.assign({ tab: tab === 'plan' ? '' : tab, team: asked || undefined, s: q.s, mode: q.mode }, o || {})); };
       var h = '<div class="page-head"><h1>' + ui.icon('offseason') + 'Offseason Planner</h1><p class="sub">Your summer in order: who you keep, the cap space that leaves, who to go after with it, then the auction.</p></div>';
-      h += '<div class="seg tviews" role="group" aria-label="Planner views">' + [['plan', 'Roster planner'], ['dec', 'Decisions'], ['auction', 'Auction plan'], ['try', 'Signing Sim'], ['league', 'League']].map(function (x) { return '<button data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      h += ui.moreRow('<div class="seg tviews" role="group" aria-label="Planner views">' + [['plan', 'Roster planner'], ['dec', 'Decisions'], ['auction', 'Auction plan'], ['try', 'Signing Sim'], ['league', 'League']].map(function (x) { return '<button data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>') +
         (tab !== 'league' ? '<div class="controls"><label>Team ' + ui.teamSelect('os-team', t, tab === 'dec' ? 'All teams' : 'Choose a team…') + '</label></div>' : '') + '<div id="os-step"></div><div id="os-body"></div>';
       el.innerHTML = h;
-      var on = U.qs('.tviews .on', el); if (on && on.parentNode && on.offsetLeft + on.offsetWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - 24;   // a phone shows the chosen view's button
+      ui.showOn(el);
       U.qsa('[data-tab]', el).forEach(function (b) { b.addEventListener('click', function () { go({ tab: b.dataset.tab === 'plan' ? '' : b.dataset.tab }); }); });
       var ts = U.qs('#os-team', el); if (ts) ts.addEventListener('change', function (e) { go({ team: e.target.value === own ? undefined : e.target.value }); });
       var body = U.qs('#os-body', el);

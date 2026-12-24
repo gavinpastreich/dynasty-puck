@@ -221,8 +221,12 @@
   }
   // a row with more to the side fades out there (a phone)
   function rowFade(w) { var d = w.scrollWidth - w.clientWidth; w.classList.toggle('more-r', d > 1 && w.scrollLeft < d - 1); w.classList.toggle('more-l', d > 1 && w.scrollLeft > 1); }
-  document.addEventListener('scroll', function (e) { var t = e.target; if (t && t.parentNode && t.parentNode.id === 'famtabs') rowFade(t); }, true);
-  window.addEventListener('resize', function () { U.qsa('#famtabs > div').forEach(rowFade); });
+  // (and a page's own: its views, a choice of a few, the chips of a player's page)
+  var ROWS = ':is(#main, #modal-body) :is(.seg, .pjump)';
+  function rowFades() { U.qsa(ROWS).forEach(rowFade); }
+  DP.rowFade = rowFade;
+  document.addEventListener('scroll', function (e) { var t = e.target; if (t && t.parentNode && t.matches && (t.parentNode.id === 'famtabs' || t.matches(ROWS))) rowFade(t); }, true);
+  window.addEventListener('resize', function () { U.qsa('#famtabs > div').forEach(rowFade); rowFades(); });
   // an arrow at the end of the buttons while there are more of them, for whoever doesn't guess that the row scrolls (a finger, a mouse: the
   // keyboard and a screen reader have the buttons themselves). A tap brings the next ones
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.famnext'), row = b && b.previousElementSibling; if (row) row.scrollBy({ left: row.clientWidth * 0.7, behavior: U.glide() }); });
@@ -565,6 +569,7 @@
         var row = on.parentNode, past = row.scrollLeft || row.scrollWidth <= row.clientWidth ? 0 : on.getBoundingClientRect().right - row.getBoundingClientRect().right;
         if (past > 0) row.scrollLeft = past + 20;
       });
+      rowFades();
     }, 0);
   }
   // a page title that still starts with an emoji (the auction room's pages write their own) gets the page's line icon
@@ -807,7 +812,7 @@
     var t = e.target; if (t && t.classList && t.classList.contains('tbl-wrap')) edgeFade(t);
   }, { capture: true, passive: true });
   var fsTimer = null;
-  function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); if (DP.tset) DP.tset.heads(); DP.starMark(); }, 500); }
+  function focusScrollersSoon() { clearTimeout(fsTimer); fsTimer = setTimeout(function () { focusScrollers(); U.qsa('#main .tbl-wrap, #modal-body .tbl-wrap').forEach(edgeFade); rowFades(); if (DP.tset) DP.tset.heads(); DP.starMark(); }, 500); }
   DP.focusScrollers = focusScrollers;
   if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
     new MutationObserver(function (ms) { clampHints(); foldCards(); headIcon(); if (DP.steppers) DP.steppers(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main, #modal-body'); })) { focusScrollersSoon(); if (ms.some(function (m) { return m.target.closest && m.target.closest('#main') && !m.target.closest('.av, [data-ahead]') && !(m.addedNodes[0] && (m.addedNodes[0].className === 'noimg' || (m.addedNodes[0].dataset || {}).ahead)); })) nav.moved = performance.now(); } })

@@ -203,8 +203,8 @@
   function render(el, q) {
     var v = q.v === 'results' || q.v === 'tv' ? q.v : '';
     look.me = q.team === 'none' ? null : team(q.team) ? q.team : DP.state.team || null;
-    el.innerHTML = '<div class="seg tviews" role="group" aria-label="Draft day views">' + [['', 'Draft'], ['results', 'Results'], ['tv', 'Board for a TV']].map(function (x) {
-      return '<button type="button" data-ddv="' + x[0] + '" aria-pressed="' + (x[0] === v) + '" class="' + (x[0] === v ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><div id="dd"></div>';
+    el.innerHTML = ui.moreRow('<div class="seg tviews" role="group" aria-label="Draft day views">' + [['', 'Draft'], ['results', 'Results'], ['tv', 'Board for a TV']].map(function (x) {
+      return '<button type="button" data-ddv="' + x[0] + '" aria-pressed="' + (x[0] === v) + '" class="' + (x[0] === v ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>') + '<div id="dd"></div>';
     U.qsa('[data-ddv]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('draft', null, { tab: 'day', v: b.dataset.ddv || undefined, team: q.team }); }); });
     var box = U.qs('#dd', el);
     page = { el: box, draw: null };
