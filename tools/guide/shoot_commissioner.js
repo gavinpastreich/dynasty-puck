@@ -76,8 +76,8 @@ async function walk(browser, wide) {
       await st(() => { document.activeElement.blur(); scrollTo(0, 0); [...document.querySelectorAll('main .card, main details, main div')].filter((e) => /^\s*(Hear it when you|Things to try)/.test(e.innerText || '') && e.offsetHeight && e.offsetHeight < 200).forEach((e) => { e.style.display = 'none'; }); }); await wait(400);
       const y = (await pg.locator('main').getByText('Can bid up to').locator('visible=true').first().boundingBox()).y - 9; await pg.screenshot({ path: path.join(OUT, 'room.png'), clip: { x: 0, y: y, width: 390, height: 844 - y } }); console.log('       shot room 390x' + Math.round(844 - y));
     }
-    // ---- called away: the page closed for ten seconds, then Go on
-    if (!wide) { const at = pg.url(); await pg.goto('about:blank'); await wait(10000); await pg.goto(at); await until(() => DP.AU && DP.AU.v && !!DP.AU.v.paused, null, 60000); need(/Paused while you were away/.test(await pg.locator('main').innerText()), 'it says it waited'); await tap('Go on'); await until(() => !DP.AU.v.paused); step('closed for ten seconds, then Go on'); }
+    // ---- called away: the page closed for twenty seconds (it waits from fifteen on), then Go on
+    if (!wide) { const at = pg.url(); await pg.goto('about:blank'); await wait(20000); await pg.goto(at); await until(() => DP.AU && DP.AU.v && !!DP.AU.v.paused, null, 60000); need(/Paused while you were away/.test(await pg.locator('main').innerText()), 'it says it waited'); await tap('Go on'); await until(() => !DP.AU.v.paused); step('closed for twenty seconds, then Go on'); }
     // ---- 5  the commissioner: pause
     await page('Commissioner'); await until(() => /auction-admin/.test(location.hash)); await tap('Pause'); await tap('Pause', box()); await until(() => !!DP.AU.v.paused); step('paused');
     if (!wide) {   // (the bar that stays at the top, the row of buttons and the first card, as they stand)
@@ -112,7 +112,7 @@ async function walk(browser, wide) {
     await until(() => DP.AU.v.status === 'done', null, 6e5); step('over by itself after ' + Math.round((Date.now() - tr) / 1000) + ' s');
     // ---- 10  the results
     await page('Results'); await until(() => /auction-results/.test(location.hash)); const res = await pg.locator('main').innerText(); need(/players sold for/.test(res) && /Enter on Fantrax/.test(res), 'Results lists the sales and what to enter on Fantrax');
-    await shot(pg.locator('#aur-rs .card').first(), 'results', await st(() => { const t = document.querySelector('#aur-rs .card'), y = t.getBoundingClientRect().top, b = [...t.querySelectorAll('tbody tr')].map((e) => e.getBoundingClientRect().bottom - y).filter((x) => x < 390); return b[b.length - 1]; })); await clearSticky();   // (whole rows)
+    await shot(pg.locator('#aur-rs .card').first(), 'results', await st(() => { const t = document.querySelector('#aur-rs .card'), y = t.getBoundingClientRect().top, b = [...t.querySelectorAll('tbody tr')].map((e) => e.getBoundingClientRect().bottom - y).filter((x) => x < 340); return b[b.length - 1]; })); await clearSticky();   // (whole rows)
     if (!wide) await st(() => scrollTo(0, 0));
     await tap('How it went'); await until(() => /auction-recap/.test(location.hash)); await tap('Every bid'); await until(() => /auction-log/.test(location.hash) && document.querySelectorAll('#aur-lt li').length > 10); await tap('Who won whom'); await until(() => /auction-results/.test(location.hash)); await wait(600); step('How it went, Every bid, Who won whom');
     const inView = (re) => until((r) => [...document.querySelectorAll('#aur-rs h2, .aur-noprint h2, h2')].some((h) => { const b = h.getBoundingClientRect(); return new RegExp(r).test(h.textContent) && b.height && b.top > 0 && b.top < innerHeight; }), re);
