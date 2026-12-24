@@ -5394,7 +5394,7 @@ player its Strategy view keeps "only for an offer you can't refuse". Two rules, 
 Thirteen of the 14 teams still get eight deals, Wags8210 seven (it had eight). Tests: `check_deals.js` (both rules worked out again for every deal, and by themselves on made-up trades), `check_season.js` (Make room), `tradepages_check.js` 9b2.
 
 **Options with a slip in them (2026-12-24).** `tools/auction-server/server.js` and `tools/build_data.py` print their usage with `--help` (both used to start), and stop with one sentence at an option they don't know or one without its value.
-Test: `check_auction_server.js`.
+`--help` of the auction server ends with every option there is; a new one goes into `TAKES` (with a value) or `ALONE` at the top of server.js, or the server refuses it. Test: `check_auction_server.js`.
 
 ## Auction room: who leads when a max was already as high as the opening bid (2026-12-24, staging)
 
