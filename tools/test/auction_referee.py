@@ -117,6 +117,8 @@ class Referee:
         # (the room keeps a plain bid among the maxes as well, with its amount and its moment: here it's a bid and no more)
         plain = {(e['t'], e['p'], e['a'], e['at']) for e in b.get('log') or [] if e['k'] in ('open', 'bid', 'cm') and e.get('a') and e.get('p')}
         chosen = lambda t, p, m: [m['a'], m['at']] if m and (t, p, m['a'], m['at']) not in plain else None
+        for p in self.pool.values():        # (the room's words for the commissioner's own changes: hand = a player added, hh = a hometown team set)
+            p['added'], p['hand'] = p.get('hand'), p.get('hh')
         for t, ms in b['maxes'].items():
             for p, m in ms.items():
                 if chosen(t, p, m):

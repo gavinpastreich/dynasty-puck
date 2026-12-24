@@ -5457,3 +5457,6 @@ The three in build_data.py were each built once on December 24 with the line cha
 first one reopened, C had a nomination free next to the player who was up again, one more than the number per team. Now the free one goes, and comes back when he's sold; only a team with none free owes it again (`cm.unsell` in auction-core.js, the
 referee the same). The two books had picked a different one of the two to settle it, as both clocks ended in the same second: the documents didn't say, the referee follows the room now, and "The fine print" in docs/AUCTION_ROOM.md has a line.
 Tests: `check_auction_core.js` ("fewer nominations, same second"), a rule after every reopening in `check_auction_random.js`, the auction itself in `check_auction_referee.js`.
+
+**The referee and a backup with an added player** (2026-12-24, auction 1400092 from its middle on): the room's file says `hand` for a player the commissioner added and `hh` for a hometown team set by hand; the referee has other words for both and
+didn't translate them when it starts from a file. HQ's rosters brought in later took the added player out of its pool. The room was right (docs/AUCTION_ROOM.md: players you added stay). Test: that auction, always from its middle, in `check_auction_referee.js`.
