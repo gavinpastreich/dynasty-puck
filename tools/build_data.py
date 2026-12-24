@@ -1095,7 +1095,7 @@ ROS_K_G = {"W": 20, "GAA": 20, "SV": 20, "SHO": 20}
 # young_k.py), error against the same k for everyone: chosen on the locks of weeks 2-7, scored on weeks 9-12's locks and
 # every game after them 0.993 (0.988-0.997); skaters under 120 games 0.977 (0.965-0.989); the same rule on 2024-25 and
 # 2025-26 (a stand-in preseason projection) 0.986 and 0.985. Halving k for everyone is worse: veterans' numbers are good.
-ROS_K_NEW = (0.25, 120)
+ROS_K_NEW = (0.25, 120)   # (1, 120): the same k for everyone, the rule until then
 # goals evidence = 0.3 x goals so far + 0.7 x shots so far x his normal shooting % (goals / shots over the last three NHL
 # seasons, pulled toward last season's rate for his position with SH_PRIOR shots: the Buy Low / Sell High norm). Shots
 # carry most of the signal and goals are mostly shooting luck early on. Fitted 2026-12-12 (tools/research/
@@ -1132,7 +1132,7 @@ ROS_SHRINK = {"PtD": 0.85, "G": 0.9, "A": 0.85, "PIM": 0.8, "SOG": 0.85, "STP": 
 # rest of the season): 0.90-0.97, lower in 35 of 36. The values are halfway between what the two tests prefer (0.5-0.7
 # this season, 0.6-0.9 over whole seasons). PIM, hits and Cor gain nothing and keep the plain pull; blocks gained in one
 # past season and lost in two. docs/BUILD_NOTES.md "Toward players with his ice time".
-ROS_ICE = {"PtD": 0.7, "G": 0.7, "A": 0.7, "SOG": 0.8, "STP": 0.7, "Tk": 0.7}
+ROS_ICE = {"PtD": 0.7, "G": 0.7, "A": 0.7, "SOG": 0.8, "STP": 0.7, "Tk": 0.7}   # {}: the plain pull, the rule until then
 ROS_ICE_MIN = 3   # games: the line is fitted on players with this many, and a player's own ice time counts gp / (gp + 3)
 # Shots and blocks: the preseason projections run high this season (players' SOG so far 0.95 of what their preseason
 # rates said over the same games, Blk 0.97-0.98), so the preseason rate is scaled by that ratio (what the projected
@@ -2948,8 +2948,8 @@ def main():
     league["score"] = score
     league["hist"] = hist
     league["fxWeeks"] = fx_week_scores(h2h)
-    league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR, "kNew": ROS_K_NEW,
-                     "tk": {str(k): v for k, v in TK_LEVEL.items()}, "shrink": ROS_SHRINK, "shrinkG": ROS_SHRINK_G, "ice": ROS_ICE, "shrinkMu": SHRINK_MU}
+    league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR, "kNew": ROS_K_NEW if ROS_K_NEW[0] < 1 else None,   # (None: left out, so no page says it's in)
+                     "tk": {str(k): v for k, v in TK_LEVEL.items()}, "shrink": ROS_SHRINK, "shrinkG": ROS_SHRINK_G, "ice": ROS_ICE or None, "shrinkMu": SHRINK_MU}
     if avail:
         league["ros"]["av"], league["ros"]["avG"], league["ros"]["avPart"] = AV_SK, AV_G, AV_PART
         if os.path.exists(INJ_CURVES):   # injury return curves for the engine's week-by-week games (E.games)

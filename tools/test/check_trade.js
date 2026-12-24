@@ -58,7 +58,14 @@ if (vet) {
   ok(short.length > 10, `skaters short of their normal season to test (${short.length})`);
   const save = E.GP_FILL.S, W = E.W8, N = E.GP_NEXT, day = E.dataDay();
   const sk = E.P.filter((p) => p.r && p.war && !p.G && p.projGP > 0 && p.pre && typeof p.av === 'number');
-  if (sk.length) {
+  if (sk.length && sk.every((p) => E.nextShare(p) === null)) {   // model change 7 left out (docs/GO_LIVE.md): the rule until then, a share of the missed games carried and filled
+    const noFill = (p) => { E.GP_FILL.S = 0; try { return E.futureWar(p); } finally { E.GP_FILL.S = save; } };
+    const off = Math.max(...short.map((p) => {
+      const a0 = p.pre && p.pre[0] ? Math.min(1, p.pre[0] / E.GP_SEASON) : 0, fill = E.GP_CARRY.S * (E.GP_SEASON * Math.max(p.avail, a0) - p.projGP), rep = E.repl[p.slot];
+      return Math.abs(E.futureWar(p) - noFill(p) - E.CATS.filter((c) => c.grp === 'S').reduce((s, c) => s + W[c.k] * rep[c.k] / rep.gp * fill, 0));
+    }));
+    ok(off < 1e-9, `without model change 7: the fill adds exactly the replacement's value of the carried games (worst ${off})`);
+  } else if (sk.length) {
     let worst = 0, better = 0;
     sk.forEach((p) => {
       const played = p.ytd ? p.ytd[0] : 0, T = p.nt26 ? Math.max(played, DP.nhl.sched[p.nt26].filter((r) => r[0] < day).length) : E.teamGP(p), rep = E.repl[p.slot], tot = E.seasonTotals(p);
