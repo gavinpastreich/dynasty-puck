@@ -244,7 +244,11 @@ const parts = {
     await s.start(); ok((await s.act('T1', { type: 'chat', text: 'all well' })).ok, 'and all is well once there is room'); await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said);
     // nothing changes: no new backup every ten minutes, or fifty quiet hours would push the older ones out (the last 300 are kept)
     { const list = () => fs.readdirSync(path.join(s.dir, 'backups')).filter((x) => /^auction-/.test(x)); await s.start({ bk: 1000 }); await sleep(2300); const n0 = list().length; await sleep(2300); const n1 = list().length;
-      await s.act('T1', { type: 'max', pid: 'p33', amt: 200 }); await sleep(2300); const l2 = list(), n2 = l2.length; ok(n1 === n0 && n2 === n0 + 1 && /-own\.json$/.test(l2.sort().pop()), 'a quiet auction makes no more backups; a max bid nobody sees makes one, marked as the team\'s own: ' + [n0, n1, n2]); await s.kill(); }
+      await s.act('T1', { type: 'max', pid: 'p33', amt: 200 }); await sleep(2300); const l2 = list(), n2 = l2.length; ok(n1 === n0 && n2 === n0 + 1 && /-own\.json$/.test(l2.sort().pop()), 'a quiet auction makes no more backups; a max bid nobody sees makes one, marked as the team\'s own: ' + [n0, n1, n2]);
+      // the 301st pushes out the oldest, never the newest
+      const mine = list(), old = Array.from({ length: 310 }, (x, i) => 'auction-2001-01-01T00-00-00-' + String(i).padStart(3, '0') + 'Z-v1.json'); old.forEach((x) => fs.writeFileSync(path.join(s.dir, 'backups', x), '{}'));
+      const made = (await s.call('POST', '/api/backup-now', s.cm)).file, l3 = list(), stay = 300 - mine.length - 1;
+      ok(l3.length === 300 && l3.includes(made) && mine.every((x) => l3.includes(x)) && old.every((x, i) => l3.includes(x) === i >= old.length - stay), 'the last 300 backups are kept, the oldest go first: ' + l3.length + ', from ' + l3.sort()[0]); await s.kill(); }
     // no room for longer than the pause after an outage: nobody could bid meanwhile, so the clocks stopped when it began
     await s.start({ pause: 5 }); await s.act('cm', { type: 'cm.resume' }); await s.act('cm', { type: 'cm.clock', lot: 'L1', secs: 60 }); await s.msg({ full: 1 }); const t0 = Date.now(); await s.act('T1', { type: 'chat', text: 'x' }); await sleep(5600); await s.msg({});
     const pv = await until(async () => { const x = await s.view(s.cm); return x.paused && x; }, 5000), L = pv && pv.lots.find((x) => x.id === 'L1');
