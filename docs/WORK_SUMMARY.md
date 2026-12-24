@@ -1,42 +1,34 @@
 # Work summary: Dynasty Puck HQ
 
-**Period:** Sep 26 – Dec 24, 2026. **Last updated:** Dec 24, 2026, 16:26 UTC. **Commits:** 487 on the live site and 1901 more only on
+**Period:** Sep 26 – Dec 24, 2026. **Last updated:** Dec 24, 2026, 23:08 UTC. **Commits:** 496 on the live site and 2032 more only on
 staging, listed in [the work log](WORK_LOG.md).
 
-## Morning report: Thursday, December 24
+## Morning report: Friday, December 25
 
-*Last updated at 10:26 AM Central. The run is still going; Latvia's World Juniors roster comes on December 25.*
+*Last updated at 5:08 PM Central.*
 
-**Waiting for your answer:** may the new site go live? Today and tomorrow are the best days for weeks: no NHL games until Saturday, no lineup lock until Monday. See point 3.
-The "Yesterday at the World Juniors" card went live today, as you said. It fills from the morning of December 27.
+**1. One decision has a date: may the new site go live on Saturday?** (number 12 in [the decisions folder](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-new-decisions)) Look at [staging](https://gavinpastreich.github.io/dynasty-puck/staging/) first; ten minutes are enough, and the folder says
+what is new. Before noon Central on Saturday is best, because the World Juniors start then. To say yes: *"Follow docs/GO_LIVE.md. Yes, put the new site live."* Without a yes the live site stays as it is. Going back is one step, and I've rehearsed it.
 
-**All documents are in one folder now, with dates:** [2026-12-24-new-site-and-auction](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-new-site-and-auction). Start with the first one.
+**2. Two things to play with, both made for a screenshot:**
 
-**1. For the commissioner: [a PDF to send](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf).** It says what the auction room does, walks through trying it alone in
-about fifteen minutes on a phone or laptop, and has the rule questions with boxes to tick. Nothing in it can touch Fantrax. **Go through it yourself first:** no real phone has used the room yet. A shared evening with a few managers is the step after ([guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md)).
-The nudge (a reminder to teams that have put nobody up) is built and off: question 20 asks about it.
-**Where it runs:** your own PC for now, nothing new gets built. [Two pages to share](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/2026-12-24-new-site-and-auction/7-auction-where-it-could-run.pdf) have all the options, for the day somebody else takes it over.
+- **[Build your room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms):** the auction room as 18 numbered puzzle pieces, best on a laptop. Drag them, resize them, press "Try it". The line at the bottom says your layout in words, so one screenshot tells me everything. What's missing goes
+  into "What I'd change", and an empty piece can be named anything.
+- **[Player cards](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-24-player-cards):** every design as a picture, with room for your notes. [Build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) works like the room.
 
-**2. For the league: [a new guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/assets/Dynasty-Puck-HQ-Guide.pdf), as a PDF.** It shows the new version, so send it when that is live.
+**3. What I made of your answers last night, all on staging:**
 
-**3. Fewer tools, and the new version is ready for your yes.** The menu goes from 69 pages to **30** (three of them only in their season), and the
-auction room's from 12 to 7. Old links still work. [This list](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/STAGING_REVIEW.md) says what I kept, joined or dropped. Four things were missing, and are there now:
+- **The hockey card** (your B) is cleaned up, with the photo on it, and is the card everybody sees first. The colors are the player's NHL club's.
+- **Trades:** every idea says what speaks for it and what stands in the way, for both teams. A player has all the teams that could want him, not one. Young players under control, and those somebody paid a lot for, aren't blocked, but they come last,
+  under "Probably not a thing", with the reason.
+- **[Team colors](https://gavinpastreich.github.io/dynasty-puck/staging/#/team-colors):** our 14 colors were the site's own pick. Now each manager can choose one. The page has a message for the group chat and puts the answers together.
+- **One "Trade" button on a player,** the league's values folded shut, and deals that are worse for both teams hidden (14 a, b, e). c and d stay as they are.
 
-- **[Make room](https://gavinpastreich.github.io/dynasty-puck/staging/#/cap?view=room):** say how much cap space you need, and see the cheapest ways to free it.
-- **[Call him up or keep him down](https://gavinpastreich.github.io/dynasty-puck/staging/#/prospects?at=callup):** a clear answer for each of your minor leaguers before the next lock.
-- **[Your picks](https://gavinpastreich.github.io/dynasty-puck/staging/#/draft):** where each should fall, what it is worth, and who is likely still there.
-- **[The league's year](https://gavinpastreich.github.io/dynasty-puck/staging/#/tour?at=league-year):** what is due, when, and the page for it.
+**4. New on staging the day before:** 90 color looks, the draft room with six players across and no projected prices, the World Juniors page, and the eight model changes ([which, and who moves](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md)). With 42 players up at once, a bid
+is typically on the other screens in 0.16 seconds on one network (0.38 at the slowest) and in 0.7 on a slow line (0.8), measured with 15 browsers here, not over the internet.
 
-**To say yes:** *"Follow docs/GO_LIVE.md. Yes, put the new site live."* After Friday the next good day is Wednesday, December 30. [This page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md) says
-what your managers will notice and has the message for the chat. One step takes it back.
-
-**4. Seven model changes come with it,** each on one line [on this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) with its test and who moves. A second tester checked them with separate code: all seven hold. I'd take all seven. To leave one out, add "without model change 3" to your yes.
-
-**5. The live site** has this morning's trade (Hagel and Broberg to nebsnave). Three fixes came with it: the Weekly Calendar goes by the lineup that locked, cap space is right the hour a player
-moves on or off IR, and a win chance no longer reads 100% while games are left.
-I also rebuilt about 385,000 numbers with separate code and fixed about 30 smaller things.
-
-**6. The failed-run emails are fixed.** You should now only hear about trouble that lasts two days or more, when the live site really is out of date.
+**5. To send around, when you like:** [the auction PDF](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf) for the commissioner, [the auction brief](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_REVIEW_BRIEF.md) for your friend's Claude, and, once it is live,
+[the new guide](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/assets/Dynasty-Puck-HQ-Guide.pdf) for the league. No real person has used the auction room yet, so go through it yourself first. Hosting stays aside, as you said.
 
 ## In one minute
 
@@ -59,19 +51,16 @@ I also rebuilt about 385,000 numbers with separate code and fixed about 30 small
 |---|---|---|---|
 | 1 | **Decide when staging goes live.** | Only fixes from `main` flow into staging, never the other way round. The menu redesign and the auction room reach the live site only when you say so. The hidden fantasy app isn't part of that. | [docs/GO_LIVE.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/GO_LIVE.md) |
 | 2 | **Pick a host for the auction room** (by about March 2027). | The room needs an always-on HTTPS server with a disk. Three setups are ready and tested. The recommended one is a small rented server (1 CPU, 1 GB) set up by one script in about 20 minutes. The league has to pick it, pay for it and point a web address at it. | [docs/AUCTION_ROOM.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_ROOM.md), "Hosting" |
-| 3 | **Confirm the auction's rule settings.** | Each has a default that works. A sheet lists 23 questions with a suggestion for each and how long the auction would take; answer only the ones you want changed. The commissioner's PDF asks the 20 that matter. | [docs/AUCTION_DECISIONS.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md) |
+| 3 | **Three rule questions for the league.** | You answered the others on December 24. Left: what keeping an auction-won RFA costs, what a team with a full roster may do, and whether a team may drop a player while the auction runs. The commissioner's PDF asks them first. | [docs/AUCTION_DECISIONS.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_DECISIONS.md) |
 | 4 | **Contract calls: in the room, or in a shared Google Sheet?** | Both work now. Teams can make their ELC and RFA calls in the room, or you paste the sheet's rows in and it fills them. You can also turn the page off when you set the auction up. | [Contract calls](https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-calls) in the auction room |
 | 5 | **Hold a test night with a few managers.** | The auction room was tested by scripts and up to 15 automated browsers, not yet by people. A test night costs nothing and needs two or three people; the computer plays the other teams. Try it alone once first. | [docs/AUCTION_TEST_NIGHT.md](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_TEST_NIGHT.md) |
 
-**Four questions that can wait**
+**Two questions that can wait**
 
 - *Can Fantrax take the auction's results as a file?* Please look in your league's Commissioner menu for something like "Import Rosters" or a salary upload. An old
   Fantrax page mentions both, and I couldn't confirm it from public pages. If one is there, send me its column names and I'll make that exact file: it saves typing about 50 contracts.
 - *What does it cost to keep a restricted free agent from an auction next summer?* The site uses last summer's formula, as you chose in September. The contract sheet's 2027
   tab has higher prices: Edvinsson for 2 years is $6.9M there and $6.4M here. The two should match before anyone plans around them.
-- *Jet Greaves:* his entry-level deal ends in 2028 and the sheet marks him RFA, but he'll be 27 by then, which makes him a free agent under the league's rule. Which one counts?
-- *Does a team have three IR slots in Fantrax?* Fantrax's public data doesn't say. In the site's nightly records since September no team had more than three players there, so the new version sends nobody to a fourth
-  slot. If it's another number, tell me.
 
 ## What to look at before you say yes
 
@@ -84,7 +73,7 @@ All of it is on staging and tested. Pick your team first, then go in this order;
 | 3 | [Trade Machine](https://gavinpastreich.github.io/dynasty-puck/staging/#/trade) and [Trade Finder](https://gavinpastreich.github.io/dynasty-puck/staging/#/finder) | Type in a trade you know well. Do the values, the cap and the counteroffers look sensible? |
 | 4 | [Weekly Matchup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup) and [Try a lineup](https://gavinpastreich.github.io/dynasty-puck/staging/#/matchup?view=try) | This week and next against what you see in Fantrax. |
 | 5 | [Contracts & Cap](https://gavinpastreich.github.io/dynasty-puck/staging/#/cap) and [Make room](https://gavinpastreich.github.io/dynasty-puck/staging/#/cap?view=room) | Your cap, your contracts, and what it says you could clear. |
-| 6 | [The seven model changes](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) | Do the players who move go the way you'd expect? |
+| 6 | [The eight model changes](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/MODEL_CHANGES.md) | Do the players who move go the way you'd expect? |
 | 7 | [The rules](https://gavinpastreich.github.io/dynasty-puck/staging/#/rules) | The dozen cards every manager will read: are they the league's rules? |
 | 8 | [Auction room](https://gavinpastreich.github.io/dynasty-puck/staging/#/auction-setup?practice=1), practice | Run one against the computer: bids, clocks, contract calls, results. |
 
@@ -94,7 +83,7 @@ All of it is on staging and tested. Pick your team first, then go in this order;
 
 - *Two evenings were played here* with made-up managers: a full auction with 14 of them, then one with people who had only your invitation. They stumbled over 38 things, all fixed. In the
   full one, every dollar, roster spot and contract year matched a separate count.
-- *How long yours would take* (simulated): about a week with today's settings, 3 to 4 days with a 12-hour clock, 2 hours as a live night.
+- *How long yours would take* (simulated): five or six days with today's settings, about 3 with a 12-hour clock, 2 hours as a live night.
 - *A fresh reviewer read all of its code* and found 13 rare faults, such as a corrected sale that could take a team further over its cap. Then 16,000 random auctions found two more. All are fixed.
 - *Six made-up people now tap at random* through a running auction: managers on phones and a laptop, the commissioner, a view-only screen and the practice room. That found small faults no planned test had, such as
   two boxes closed quickly one after the other leaving the page. They are fixed, and the test stays.

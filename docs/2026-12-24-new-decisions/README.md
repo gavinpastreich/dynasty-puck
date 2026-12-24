@@ -2,14 +2,14 @@
 
 *Only what is new since your answers today. The ones you already answered are in [decisions for you](../2026-12-24-decisions-for-you), and I go on numbering from there.*
 
-**To answer:** in the chat, the number and a word is enough ("12 yes, 13 B, 14a yes"). Or right here: the pencil at the top right, write behind "Your answer:", then "Commit changes".
+**Answered on the evening of December 24, except 12.** Your answers stand under each number, with what I made of them. To add something: in the chat, or right here with the pencil at the top right, then "Commit changes".
 
-| # | The decision | What I'd do | By when |
+| # | The decision | Where it stands | When |
 |---|---|---|---|
-| **12** | Put the new site live on Saturday? | Yes, once you've looked at staging | Saturday, December 26, before noon Central |
-| **13** | Which look for the player card? | B, with the bars from C in it | No rush; you can try them all on staging now |
-| **14** | Five small things on the trade pages | Yes to all five | No rush |
-| **15** | Which auction room? | Try two or three, then pick | No rush; send the link to the others first |
+| **12** | Put the new site live on Saturday? | **Open:** you want to test first. Nothing goes live without your yes | Saturday, December 26, before noon Central |
+| **13** | Which look for the player card? | **B**, with the photo, cleaned up | Done on staging. [Eleven designs to mark up](../2026-12-24-player-cards), and pieces for your own |
+| **14** | Five small things on the trade pages | **a, b and e: yes.** c and d: you're not sure, so they stay as they are | a, b, e done on staging |
+| **15** | Which auction room? | **None of the 13 as they are:** pieces to put a room together yourself | [On staging, ready for you](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms). Send me a screenshot |
 
 ---
 
@@ -19,17 +19,17 @@ Staging is here: **https://gavinpastreich.github.io/dynasty-puck/staging/**
 
 New since you last looked, about ten minutes to go through:
 
-1. **Colors.** Settings, then "Color scheme": 90 looks, with your NHL club's among them, and four for color-blind eyes.
+1. **Colors.** [Settings, "Color scheme"](https://gavinpastreich.github.io/dynasty-puck/staging/#/settings?at=set-scheme): 90 looks, with your NHL club's among them, and four for color-blind eyes.
 2. **The menu your way.** "Change this menu", at the bottom of the menu.
-3. **World Juniors.** Prospects, then World Juniors: your prospects and their next game, everybody else's by team, the draft eligibles with their rank, and the drafted players nobody in our league has.
+3. **[World Juniors](https://gavinpastreich.github.io/dynasty-puck/staging/#/wjc).** Prospects, then World Juniors: your prospects and their next game, everybody else's by team, the draft eligibles with their rank, and the drafted players nobody in our league has.
 4. **Player cards.** Tap any name; at the bottom of the card, "Another look for this card".
-5. **Trades.** Build one in the Trade Machine and see whether it reads well from top to bottom.
+5. **Trades.** Build one in the [Trade Machine](https://gavinpastreich.github.io/dynasty-puck/staging/#/trade) and see whether it reads well from top to bottom.
 
 - **Why before noon:** the World Juniors start at 1 PM Eastern, noon Central. The live site already has the rosters and the schedule; the new page only comes with the new site.
 - **If you say no, or nothing:** the live site stays as it is, and nothing breaks.
 - **If you change your mind later:** going back to the old site is one command, and I've rehearsed it.
 
-**Your answer:**
+**Your answer:** you'll test it later; this stays here as the reminder. The live site doesn't change until you say yes.
 
 ---
 
@@ -47,13 +47,20 @@ This is the card that opens when you tap a name. Same player, same numbers, five
 |---|---|---|
 | **A. As it is now** | You know it | A lot of boxes; nothing stands out |
 | **B. Hockey card** | Looks like hockey: his club's colors, a big name, two big numbers | The colored top takes some room |
-| **C. Strengths first** | You see in a second what he helps with | His value is only one line |
+| **C. Strengths first** | You see in a second what he helps with | No season stat line, only the bars |
 | **D. Straight answers** | Four questions, four answers. Easiest for somebody new | Fewest numbers |
-| **E. Stat sheet** | The most numbers in the least room | Reads like a spreadsheet |
+| **E. Stat sheet** | The most numbers, in tables you know from hockey sites | The longest of the five, and it reads like a spreadsheet |
 
 **What I'd do:** B, with the bars from C in place of the row of season numbers.
 
-**Your answer:**
+**Your answer:** B, "assuming the picture of the player will also be there". The lines and how the information fits need cleaning up, and you weren't sure whether clubs have colors. Later: you want possible cards here on GitHub, to work on them.
+
+**What I did with it:**
+
+- **[Player cards: every design, to mark up](../2026-12-24-player-cards).** Eleven of them, B first, with a line for your notes under each picture. The same page on staging puts them side by side with any player, and lets you [build your own](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards) from 25 pieces.
+- B is the card everybody sees first on staging now, with the photo, fewer lines and the numbers in one grid. Whoever liked another look can still pick it.
+- The colors on the card are the player's NHL club's.
+- The 14 teams of our league have colors too, but the site picked them. Now there is a page to choose: [Team colors](https://gavinpastreich.github.io/dynasty-puck/staging/#/team-colors). At the bottom it has a message for the group chat, and a place to paste everybody's answers.
 
 ---
 
@@ -61,21 +68,29 @@ This is the card that opens when you tap a name. Same player, same numbers, five
 
 ![The Trade Machine](trade-machine.png)
 
-These are built and tested, and waiting: once you say yes, they go to staging with the next update.
+**a, b and e are on staging since your yes.** c and d stay as they are until you have an opinion.
 
-- **a. One button "Trade" on a player**, instead of "Trade for", "Trade away" and "Trade finder" in different places. It would open the right page by itself. *I'd do it.* **Your answer:**
-- **b. "How this league values things" folded shut** in the Trade Machine on a computer too, as it is on a phone. It's good to read once, not at every trade. *I'd do it.* **Your answer:**
-- **c. "Impact by team" folded shut** too. "In short" at the top already says the result. *I'd do it.* **Your answer:**
-- **d. Keep the name "Worth to the team"** for the number that says what a deal does for a team, given its roster and whether it's playing for this season. *I'd keep it.* **Your answer:**
-- **e. In the Trade Finder, hide the deals that are worse for both teams** behind "Show the rest". In the picture that's 4 of the 19. *I'd do it.* **Your answer:**
+- **a. One button "Trade" on a player**, instead of "Trade for", "Trade away" and "Trade finder" in different places. It would open the right page by itself. **Your answer:** yes. On staging.
+- **b. "How this league values things" folded shut** in the Trade Machine on a computer too, as it is on a phone. It's good to read once, not at every trade. **Your answer:** "sure". On staging.
+- **c. "Impact by team" folded shut** too. "In short" at the top already says the result. **Your answer:** unsure. Stays open, as it was.
+- **d. Keep the name "Worth to the team"** for the number that says what a deal does for a team, given its roster and whether it's playing for this season. **Your answer:** unsure. The name stays.
+- **e. In the Trade Finder, hide the deals that are worse for both teams** behind "Show the rest". In the picture that's 4 of the 19. **Your answer:** "I guess so". On staging, together with what you wrote about trades, below.
 
 ![The Trade Finder](trade-finder.png)
+
+**What you wrote about trades,** and what the Trade pages do now:
+
+- *Different things should count, and why a deal could work.* Every idea says what speaks for it and what stands in the way, for both teams.
+- *A young player under team control isn't for sale.* He isn't blocked, but he ranks last, with the reason, under "Probably not a thing". The same goes for a player somebody paid a lot for: what was sent for him counts, and it would take at least that to get him.
+- *One player, one suitor.* A player now has every team that could want him: why, what they could send, and what stands in the way.
 
 ---
 
 ## 15. Which auction room?
 
-**Open this: https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms**
+**Since your answer, first this: [Build your room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms)** (on a laptop). More at the end of this page.
+
+**The 13 rooms: https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms?all=1**
 
 It's one practice auction in 13 different rooms: a draft room like a fantasy football draft, a plain list, one player at a time, a board for the TV, a group chat, one for the commissioner, and more. Real players and our teams, but practice money, and the computer plays the others. None of them shows what a player is projected to cost.
 
@@ -85,11 +100,21 @@ Each room has five quick things to do (it times how long you need) and three que
 
 **To send around:**
 
-- **The commissioner and the league:** the link above, or [this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_ROOMS_TO_TRY.md), which says what each room is for and what to do.
+- **The commissioner and the league:** the link to the 13 rooms, or [this page](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_ROOMS_TO_TRY.md), which says what each room is for and what to do.
 - **Your friend with Claude:** [this brief](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_REVIEW_BRIEF.md). It tells their Claude where the code is and what we'd like a second opinion on. The repository is public, so the link is enough.
 
-When the answers come back, paste them all at the bottom of the same page, under "Everybody's answers", and you get one table. Or paste them to me.
+When the answers come back, paste them all at the bottom of the page with the 13 rooms, under "Everybody's answers", and you get one table. Or paste them to me.
 
 **What I'd do:** the draft room on a laptop and "What needs me" on a phone. But I built them, so what the others trip over counts more than my pick. Only programs have clicked through them so far, no people.
 
-**Your answer:**
+**Your answer:** you're not sure the 13 rooms are what you were after. You want the parts as puzzle pieces that can be put together in different formats, first by you, then by others, and a screenshot should tell me what you built.
+
+**What I did with it:** [Build your room](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-rooms). On a laptop, about ten minutes:
+
+1. Take a format at the top (one big part and a side, three columns, and so on), or "Start empty".
+2. Drag pieces from the left into the room. There are 18, each with a number: players up, bid box, rosters, everybody's money, chat... Drag their edges to make them bigger or smaller. Some have a menu for how they look, for example cards or a list.
+3. "Try it" takes the building tools away and lets you play: the practice auction runs in your room, against the computer.
+4. Is something missing? Take piece 18, "Something else", and give it a name, or write it into the box at the bottom right.
+5. **Send me a screenshot.** The line at the bottom says your layout in words, so one picture is enough. "Copy it all" gives you a link that opens the same room, for the commissioner or anybody else.
+
+It keeps what you built on that device. Then I'd make the real auction room look like it. If this way of putting things together works for you, the same can be done for other pages: the player card already has it.

@@ -4,22 +4,21 @@
 
 > Follow docs/GO_LIVE.md. Yes, put the new site live.
 
-That one yes covers the new pages and the seven [model changes](3-model-changes.pdf). Want one of the seven left out? Add "without model change 3", for example.
+That one yes covers the new pages. The eight [model changes](3-model-changes.pdf) come along; you said yes to them on December 24. Changed your mind about one? Add "without model change 3", for example.
 Two small things are yours on the day: open the site once on your own phone, and send the league the message at the end of
 ["What managers will notice"](#what-managers-will-notice).
 
 Nothing here happens by itself: if Claude isn't at work on this project that morning, send the sentence then. The steps below are for Claude, or for anybody
 who knows git. The auction room comes along as practice only; the fantasy app stays hidden.
 
-**Good moment:** a day without NHL games. **December 24 and 25 are the best two for weeks**: the night's refresh then runs once on the new site before the first
-games on Saturday the 26th, and lineups don't lock before Monday. After that: Wednesday, December 30, in the morning (Eastern), when the night's refresh has
-finished and no games are on. Not on a Monday (lineups lock) and not on January 29 (trade deadline). Allow an hour: about 15 minutes of checks before the switch,
-20 minutes for it, most of that waiting.
+**Planned: Saturday, December 26, in the morning, done by noon Central.** The World Juniors start then, and the new version has a page for them. The night's refresh has
+finished by then, and lineups don't lock before Monday. If it isn't that day: Wednesday, December 30, in the morning. Not on a Monday (lineups lock) and
+not on January 29 (trade deadline). Allow an hour: about 15 minutes of checks before the switch, 20 minutes for it, most of that waiting.
 
 ## Before (the day before, and again right before)
 
 1. The owner has said yes, and knows that a merged page is hard to bring back later ([STAGING_REVIEW.md](1-whats-changing-START-HERE.md)). A model change they
-   don't want is taken out on the preview branch first, with its checks: in `tools/build_data.py` 1 with `ROS_ICE = {}`, 2 with `ROS_K_NEW = (1, 120)` and 6 with `AV_PART = False`; in
+   don't want is taken out on the preview branch first, with its checks: in `tools/build_data.py` 1 with `ROS_ICE = {}`, 2 with `ROS_K_NEW = (1, 120)`, 6 with `AV_PART = False` and 8 with `ROS_SOG_ATT = None`; in
    `assets/js/engine.js` 3 with `E.SHO_COUNT = false`, 4 with `E.FREE_GRAD = false`, 5 with `E.SEASON_NOISE = 0.035` and 7 with `return null;` as the first line of
    `E.nextShare` (`node tools/test/check_switches.js` tries each of the four). The sentence about it goes from Rules & Methods and from [MODEL_CHANGES.md](3-model-changes.pdf) too.
 2. In a fresh, full clone of the repository (about 250 MB), with an account that may push to it:
@@ -110,7 +109,7 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 
 - **A new menu**: 30 pages in eight parts instead of 69 (29 until our playoffs are over, then Mock Draft comes in). Old links, favorites and phone buttons open the right place, the search knows
   the old names, and Start Here lists what went where. A note on the Dashboard says so, until it is tapped away or three days have passed.
-- **A new look**, a Settings page (dark, light, text size), notes and tags on players, "What needs me today".
+- **A new look**, a Settings page (90 color schemes, dark, light, text size), the hockey card on a tap on a name (with ten other looks and one of one's own), notes and tags on players, "What needs me today".
 - **Player values move a little** ([eight changes to the model](3-model-changes.pdf): ice time, rookies, shutouts, prospects nobody would keep, the season odds, a week just begun, one missed game, shot attempts):
   0.6 points on average, more than 2 for 40 of 622 owned players, with the first seven together ([MODEL_CHANGES.md](3-model-changes.pdf) has what each does alone; the eighth
   moves Brock Faber down by 3 and nobody else we own by more than 1.4). The preview shows them all. Up most: Stian Solberg (+13), Michael Brandsegg-Nygard (+12),
@@ -129,7 +128,8 @@ The old site is back when "Deploy to GitHub Pages" is green, about two minutes l
 
 > The league site has a new look and a shorter menu: https://gavinpastreich.github.io/dynasty-puck/
 > Your team, favorites, watchlist and plans are still there, and old links still work. Can't find a page? Search for its old name, or
-> look under Start Here. New: a list of what needs you today, the cheapest way to make cap space, who to call up from the minors, what your picks are worth, notes on players. Player values moved a bit, goalies and
+> look under Start Here. New: a list of what needs you today, the cheapest way to make cap space, who to call up from the minors, what your picks are worth, notes on players,
+> a World Juniors page with everybody's prospects, and 90 color schemes to pick from (Settings), your NHL club's too. Player values moved a bit, goalies and
 > rookies most, because the projections got better. If something looks wrong, send me a screenshot.
 
 ## What was rehearsed, and what couldn't be

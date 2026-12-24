@@ -51,7 +51,10 @@ first four lines were put away whole and come back quickly; one that became part
   league has. The tournament starts December 26.
 - **Your own colors** (Settings, Look): 90 looks, the 32 NHL clubs among them, four that are easier to tell apart for color-blind people, or your own background, menu and
   accent. Everybody picks for themselves; the site stays as it is for whoever changes nothing.
-- **Your own player cards** ("Another look for this card", at the bottom of any card): six looks. The one everybody starts with is the one there is now, until you pick another.
+- **Player cards** (tap any name): the hockey card, with his club's colors and his photo, is the one everybody starts with. There are ten other looks, and one you put together from 25 pieces
+  ("Another look for this card", at the bottom of any card). [All of them side by side](https://gavinpastreich.github.io/dynasty-puck/staging/#/try-cards).
+- **Team colors** (Settings, Team colors): each manager can pick the color of their team; a message for the group chat and the answers put together. Nothing changes until answers are in.
+- **Trade ideas with reasons:** what speaks for a deal and what stands in the way, every team that could want a player, and "Probably not a thing" for young players under control and for those a lot was paid for.
 - **Advanced stats** on a player's page, behind a closed line "Advanced".
 - **Your own menu** ("Change this menu" at its bottom): hide pages, change the order, add favorites. What is hidden waits under "Hidden".
 
@@ -59,7 +62,8 @@ first four lines were put away whole and come back quickly; one that became part
 
 It comes along in its own part of the menu, and nobody needs it before next summer. Since December 24, on a laptop, it's laid out like a draft room: nominations on the left, up to 42
 players in the middle with the least time left first, any team's roster and money on the right, chat and activity below. No page of it shows what a player is projected to cost.
-"Rooms to try" has 13 other ways it could look, for people to click through and give their opinion ([what to send them](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_ROOMS_TO_TRY.md)).
+"Rooms to try" opens with "Build your room": the auction room as 18 numbered pieces to put together, with a practice auction running in them. Behind "Examples to look at" are 13 other ways it could look, for people to click through and give their opinion
+([what to send them](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/AUCTION_ROOMS_TO_TRY.md)).
 
 ## Two more that could go
 
