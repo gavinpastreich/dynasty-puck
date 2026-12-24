@@ -235,6 +235,17 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   await page.waitForFunction(() => !window.old && window.DP && DP.live && DP.live.state === 'off', null, { timeout: 15000 }); const back = await page.evaluate(() => { DP.U.store.set('liveOff', false); return DP.live.changes.length; });
   ok(had > 0 && back === 0, 'switched off with newer rosters on the page: back to the nightly\'s (' + had + ' changes, then ' + back + ')');
 
+  // only a slot has changed (a paid player came off IR): the cap space is the new one everywhere, on the page that is open and in what was
+  // worked out before Fantrax's rosters came (the Team Hub's "over the cap", New to this team?)
+  { const back = JSON.parse(JSON.stringify(base.rosters)), it = tids.map((k) => back[k].rosterItems.find((x) => x.status === 'INJURED_RESERVE' && x.salary > 1e6)), at = it.findIndex(Boolean), team = base.teamIds[tids[at]];
+    if (at >= 0) {
+      it[at].status = 'RESERVE'; fx = { at: new Date().toISOString(), period: base.period, rosters: back, standings: null }; let go2; held = new Promise((res) => { go2 = res; });
+      await page.goto(BASE + '?v=' + (++visit) + '#/cap'); await page.waitForFunction(() => window.DP && DP.live && DP.E.teams && document.querySelector('#main table.t'), null, { timeout: 15000 });
+      const row = (t) => page.evaluate((c) => { const E = DP.E, a = [...document.querySelectorAll('#main tr')].find((x) => x.querySelector('[data-team="' + c + '"], a[href*="' + encodeURIComponent(c) + '"]')); return { sum: +DP.teamSummary()[c].space.toFixed(3), now: +E.teamCap(c)[0].space.toFixed(3), row: a ? a.innerText.replace(/\s+/g, ' ') : '', say: DP.U.m(E.teamCap(c)[0].space), state: DP.live.state }; }, t);
+      const was = await row(team); held = null; go2(); await page.waitForFunction(() => DP.live.state === 'ok', null, { timeout: 15000 }); await page.waitForTimeout(700); const is = await row(team);
+      ok(was.state === 'loading' && was.row.includes(was.say) && is.now < was.now - 1 && is.sum === is.now && is.row.includes(is.say), `a player off IR: the cap space is the new one on the page and in the summary (${JSON.stringify([it[at].salary, was, is])})`);
+    } }
+
   ok(!fantrax.length, `the page never called Fantrax (${fantrax.slice(0, 3).join(', ')})`);
   ok(!errs.length, `no page errors (${errs.join(' | ')})`);
   await b.close();

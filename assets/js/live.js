@@ -185,10 +185,11 @@
       var stChanged = live.standings && JSON.stringify(live.standings.map(function (x) { return [x.t, x.W, x.L, x.T]; })) !==
         JSON.stringify((DP.league.standings || []).map(function (x) { return [x.t, x.W, x.L, x.T]; }));
       if (r.changes.length) live.log();
-      if (r.changes.length || stChanged) { E.init(); DP._ts = null; }
+      if (r.changes.length || stChanged) E.init();
+      if (r.changes.length || stChanged || r.slots) DP._ts = null;   // (a player on or off IR changes a team's cap space without a change of roster: DP.teamSummary)
       chip();
       var route = U.parseHash().route;
-      if (r.changes.length || stChanged || (r.slots && /^(home|team|matchup|preview|standings)$/.test(route || 'home'))) {
+      if (r.changes.length || stChanged || (r.slots && /^(home|team|matchup|preview|standings|cap|deadline|commish|injuries|prospects)$/.test(route || 'home'))) {
         // the auction room runs on its own server: drawing the page again would only empty a sign-in or setup form being
         // filled in (the CI's manager check met the sign-in form gone for a moment, Dec 23, 2026)
         if (/^auction-/.test(route)) { if (DP.AU && DP.AU.fresh) DP.AU.fresh(); }
