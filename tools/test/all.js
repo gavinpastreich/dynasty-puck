@@ -54,6 +54,7 @@ const G = {
   // (one per line: helpers add theirs at the same time)
   pages: [...parts('browser_check', 3, 'pages'), ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => ['flows_check', [String(i)]]),
     ...['--phone', '--desk', '--keys'].map((x) => ['a11y_check', [x]]),
+    'ear_check',
     'speed_check',
     ...parts('interact_check', 4, 'buttons'),
     'chat_check',
