@@ -2227,6 +2227,33 @@ if (!DP.liveRound()) {
   const a = E.P.find((p) => p.gm); ok(M.toIR([]) === '' && /is injured and could go to an IR slot: that frees \$2\.50M/.test(M.toIR([{ p: a, free: 2.5 }])), 'make room: nobody else to put on IR, nothing said');
 }
 
+// ---- the doubtful reader (December 24): a day-to-day player to start is named as one everywhere, and the games beside him are
+// not two numbers for one question ("about 3.1 expected" on the lineup check, "~1.7" in the lineup below it)
+{
+  const wi = E.lockWeek(), tx = (h) => h.replace(/<[^>]+>/g, ''); let nInj = 0, nTwo = 0;
+  const p0 = wi !== null && E.P.find((p) => p.inj && E.injGroup(p) === 'DTD (no estimate)' && p.gm && p.r && E.games(p, wi).m - (E.injWeek(p, wi) || { curve: 99 }).curve >= 0.2), chk0 = DP.lineupChk;
+  if (wi !== null) E.teams.filter((t) => !E.poOut(t)).forEach((t) => {
+    // the next day-to-day player somewhere stands in where no team is told to start one tonight
+    DP.lineupChk = (x, w) => { const c = chk0(x, w); return c && x === (p0 && p0.gm) && !c.start.some((y) => y.p === p0) ? Object.assign({}, c, { start: c.start.concat({ p: p0 }), eOpt: Math.max(c.eOpt, c.eSet + 0.5) }) : c; };
+    const c = DP.lineupChk(t, wi), card = c && tx(DP.lineupCheckHtml(t)), needs = c && (DP.needs(t).items.find((x) => / vs the lineup set now/.test(x.html)) || { html: '' }).html;
+    DP.lineupChk = chk0; if (!c) return;
+    c.start.map((x) => x.p).filter((p) => p.inj).forEach((p) => {
+      nInj++; const g = E.games(p, wi).m, iw = E.injWeek(p, wi);
+      if (needs && c.start.length <= 4) ok(tx(needs).includes(`${p.n} (${p.inj[0]})`), `to start, and on the injury list: ${p.n} is named as ${p.inj[0]}`, tx(needs).slice(0, 200));
+      if (iw && g - iw.curve >= 0.2) { nTwo++; ok(card.includes(`about ${U.fmt(g, 1)} if he's back; players listed like him played ${U.fmt(iw.curve, 1)}`), `lineup check: ${p.n}'s games say which number is which`, card.slice(0, 300)); }
+    });
+  });
+  ok(!p0 || nTwo > 0, `day-to-day players to start looked at: ${nInj}, with two numbers ${nTwo}`);
+  // the preview's edges and its swing categories never name one category twice, and an edge is one the side leads in
+  const L = E.CATS.map((c) => c.l), of = (s) => s.split('/').filter((x) => L.includes(x));
+  E.schedule.filter((g) => g[0] > (wi || 0) && g[0] <= (wi || 0) + 3).forEach((g) => {
+    const w = E.weeks.findIndex((x) => x.n === g[0]), a = (t) => E.teamWeek(E.rosters[t], w, { injuries: true }), pr = E.matchupProbs(a(g[1]), a(g[2])), s = DP.edgesText(pr, 'Us', 'Them');
+    const m = /^Edges: Us(?: in ([^;]+)|: none \(.*?\)); Them(?: in ([^;.]+)|: none \(.*?\))\. Swing cats: (.+)\.$/.exec(s); ok(m, 'preview: edges and swing cats', s); if (!m) return;
+    const us = of(m[1] || ''), them = of(m[2] || ''), sw = m[3].split(', ');
+    ok(sw.length === 3 && !us.concat(them).some((c) => sw.includes(c)) && us.every((c) => pr[L.indexOf(c)].w > pr[L.indexOf(c)].l) && them.every((c) => pr[L.indexOf(c)].l > pr[L.indexOf(c)].w), `preview week ${g[0]}, ${g[1]}-${g[2]}: an edge is no swing category`, s);
+  });
+}
+
 // ---- "Call him up or keep him down?" (Prospects, pages-callup.js): the verdict for the next lock is the lineup check's
 {
   const M = DP.callUp, seen = {}; let n0 = 0, nTwo = 0;

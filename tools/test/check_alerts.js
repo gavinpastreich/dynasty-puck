@@ -29,6 +29,14 @@ for (const now of times) for (const k of ['lock', 'daily', 'deadline', 'weekly']
   if (wi !== null) E.teams.forEach((t) => { const c = E.lineupCheck(t, wi), m = M.find((x) => x.split(' ')[0].endsWith('-' + t.replace(/[^A-Za-z0-9]/g, ''))); ok(m || E.poOut(t), t + ': no lock message'); if (!c || !m || /doesn't|can't check/.test(m)) return; if (c.room) n++;
     ok(c.room ? /Making room/.test(m) && c.room.moves.every((x) => m.split('Making room')[1].includes(x.p.n)) : !/Making room/.test(m), t + ': the lock message says who has to go'); });
   console.log('     lock messages with somebody who has to go: ' + n); }
+// a change to make never stands beside two equal numbers ("projects 7.6 of 15 cats (optimal 7.6)"), a player to start who is on the
+// injury list is named as such, and the email calls a matchup a coin flip where the site's preview would (61% was one)
+{ const r = run('lock'), M = r.stdout.split('[dry] ').slice(1), wi = E.lockWeek();
+  if (wi !== null) E.teams.forEach((t) => { const m = M.find((x) => x.split(' ')[0].endsWith('-' + t.replace(/[^A-Za-z0-9]/g, ''))) || '', x = /projects ([\d.]+) of 15 cats \(optimal ([\d.]+)\)/.exec(m), c = E.lineupCheck(t, wi);
+    ok(!x || x[1] !== x[2], t + ': the best lineup shown as better than the one set', x && x[0]); if (c && /^Start: /m.test(m)) c.start.filter((y) => y.p.inj).forEach((y) => ok(new RegExp(y.p.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\([^)]*' + y.p.inj[0]).test(m), t + ': ' + y.p.n + ' is to start and ' + y.p.inj[0] + ', the message says so', m.slice(0, 300))); });
+  run('weekly'); const d = fs.readFileSync(path.join(ROOT, 'tools/out/digest.txt'), 'utf8'), g = [...d.matchAll(/^- .+ (?:at|vs) .+: (coin flip|.+ (\d+)%)$/gm)];
+  if (/^MATCHUPS$/m.test(d)) ok(g.length > 0 && /Win chances with the lineups/.test(d) && g.every((x) => !x[2] || +x[2] >= 50), 'the email says whose lineups its win chances are for', g.map((x) => x[0]));
+  ok(!/p < 0\.6 \? 'coin flip'/.test(fs.readFileSync(path.join(ROOT, 'tools/alerts.js'), 'utf8')), 'the email: a coin flip is a gap under 10 points, as in the preview'); }
 // ... and when nobody can go for free (the whole bench has graduated), how many it is about: it ended in "on Active + Bench): ."
 { const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dp-room-')), w = {}, L = E.RULES.lineup; w.window = w; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'data/league.js'), 'utf8'), w); const D = w.DP, t = E.teams[0];
   ['tools', 'data'].forEach((f) => fs.mkdirSync(path.join(d, f))); ['assets', 'config', 'data/prospects.js', 'data/research.js'].forEach((f) => fs.symlinkSync(path.join(ROOT, f), path.join(d, f))); fs.copyFileSync(path.join(ROOT, 'tools/alerts.js'), path.join(d, 'tools/alerts.js'));

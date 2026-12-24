@@ -255,9 +255,16 @@
     var head = '<b>' + lab + '</b> ' + esc(DP.lockText(wi)) + (chk && chk.opp ? ' · vs ' + esc(U.teamName(chk.opp)) : '');
     if (!chk) return compact ? '' : '<p class="small">' + head + '</p><p class="small muted">No Fantrax lineup found for this team yet (no players in Active slots).</p>';
     var gap = chk.eOpt - chk.eSet, fine = gap < 0.05 && !chk.hurt.length && !chk.dead.length;
+    // (a day-to-day player counts as healthy until the lock, so his number is said as what it is: "about 3.1 expected" stood
+    // here and "~1.7" for the same games in the lineup below it)
+    var gamesNote = function (p, m, N) {
+      var iw = p.inj && E.injWeek ? E.injWeek(p, wi) : null; if (!p.inj || m === undefined || m === null) return '';
+      if (iw && m - iw.curve >= 0.2) return ', about ' + U.fmt(m, 1) + ' if he\'s back; players listed like him played ' + U.fmt(iw.curve, 1);
+      return m < N - 0.2 ? ', about ' + U.fmt(m, 1) + ' expected' : '';
+    };
     // a listed injury (DTD too) shows on the suggestion, with the games the model expects him to play: the expected cats
     // already count it, but a manager deciding needs to see it (third HQ usability test: a DTD player suggested bare)
-    var nm = function (x) { var p = x.p || x, g = E.games(p, wi), N = g.N || 0, m = g.m; return ui.plink(p) + DP.fsTag(p) + (p.inj ? ' ' + ui.injBadge(p) : '') + ' <span class="faint small">' + N + (N === 1 ? ' game' : ' games') + (p.inj && m !== undefined && m !== null && m < N - 0.2 ? ', about ' + U.fmt(m, 1) + ' expected' : '') + '</span>'; };
+    var nm = function (x) { var p = x.p || x, g = E.games(p, wi), N = g.N || 0, m = g.m; return ui.plink(p) + DP.fsTag(p) + (p.inj ? ' ' + ui.injBadge(p) : '') + ' <span class="faint small">' + N + (N === 1 ? ' game' : ' games') + gamesNote(p, m, N) + '</span>'; };
     var why = function (p) { return E.injuredOut(p, wi) ? ' <span class="bad small">' + esc(p.inj[0]) + '</span>' : !E.games(p, wi).N ? ' <span class="bad small">no games</span>' : !p.r ? ' <span class="bad small">no projection</span>' : ''; };
     if (compact) {
       if (fine) return '<div class="callout good">✓ Your Fantrax lineup for ' + head + ' needs no change (' + U.fmt(chk.eSet, 1) + ' expected cats' + (chk.start.length ? '; ' + chk.start.length + ' swap' + (chk.start.length > 1 ? 's' : '') + ' would be a wash' : '') + ').</div>';
