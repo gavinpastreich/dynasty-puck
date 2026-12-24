@@ -2859,3 +2859,15 @@ body.inroom nav.side.open { transform: none; visibility: visible; transition: tr
 .su-x { color: var(--warn); font-weight: 600; margin-left: 4px; }
 .deal .su-l { margin: 0 0 var(--s-2); }
 .su-d .btn { white-space: normal; text-align: left; height: auto; max-width: 100%; }
+/* pick your team's color (pages-colors.js) */
+.tcl { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; margin-bottom: var(--s-4); } @media (max-width: 900px) { .tcl { grid-template-columns: minmax(0, 1fr); } }
+.tcl > .card { margin: 0; } .tcl-slot { margin-top: var(--s-3); } .tcl-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; box-shadow: 0 0 0 1px var(--line); }
+.tcl-cs { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; } .tcl-c { min-height: 38px; border: 2px solid transparent; border-radius: var(--r-md); color: #fff; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; display: grid; place-items: center; padding: 0; box-shadow: 0 0 0 1px var(--line); }
+.tcl-c.on { border-color: var(--ink); } .tcl-c .gi { width: 18px; height: 18px; stroke-width: 3; }
+.tcl-both { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); } @media (max-width: 480px) { .tcl-both { grid-template-columns: 1fr; } }
+.tcl-s { border-radius: var(--radius); padding: var(--s-3); display: grid; gap: var(--s-3); border: 1px solid var(--line); align-content: start; min-width: 0; } .tcl-d { background: #161b22; color: #e6edf3; } .tcl-l { background: #fff; color: #1f2328; }
+.tcl-g { font-size: var(--fs-xs); opacity: 0.75; } .tcl-h { display: flex; align-items: center; gap: var(--s-2); } .tcl-h b { overflow-wrap: anywhere; } .tcl-row { display: grid; gap: 6px; font-size: var(--fs-sm); }
+.tcl-bar { display: flex; border-radius: 5px; overflow: hidden; gap: 2px; font-size: var(--fs-xs); font-weight: 700; } .tcl-bar span { flex: 1 1 auto; padding: 3px 8px; color: #fff; } .tcl-bar span:last-child { text-align: right; } .tcl-s svg { width: 100%; height: auto; display: block; }
+.tcl-w { list-style: none; margin: 0 0 var(--s-3); padding: 0; display: grid; gap: 6px; } .tcl-w li { display: flex; gap: 8px; align-items: flex-start; } .tcl-w > li > .gi { flex: none; width: 16px; height: 16px; color: var(--warn); margin-top: 2px; }
+.tcl-send { margin-top: var(--s-3); } #tc-line { color: var(--ink); overflow-wrap: anywhere; } #tc-all > summary { cursor: pointer; } #tc-all > summary h2 { display: inline; } #tc-own { width: 28px; min-height: 0; } #tc-pickown { flex-direction: row; } #tc-in { width: 100%; }
+.tcl-res { list-style: none; padding: 0; display: grid; gap: var(--s-2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); } .tcl-res li { display: flex; gap: 8px; align-items: flex-start; } .tcl-res li > span:last-child { display: grid; }

@@ -453,7 +453,7 @@ if (lw !== null) E.teams.forEach((t) => {
     ok(m.length ? shown === Math.min(2, m.length) && said === Math.max(0, m.length - 2) : !h, `${t}: picks tile, ${shown} shown and ${said} more of ${m.length}`); });
 }
 { // the Team Hub's buy and sell lists ask for the same gain as the Trade Finder (they named players for 0.02)
-  const f = (n) => fs.readFileSync(path.join(ROOT, 'assets/js/' + n), 'utf8'); ok(/DP\.DEAL_MIN = 0\.2;/.test(f('pages-dealkit.js')) && (f('pages-team.js').match(/x\.gap >= (DP\.DEAL_MIN|\(ends\(x\) \|\| !young\(x\.p\) \? DP\.DEAL_MIN : 1\))/g) || []).length === 2 && !/x\.gap > 0/.test(f('pages-team.js')), 'buy and sell lists: nothing under the Trade Finder\'s own line');
+  const f = (n) => fs.readFileSync(path.join(ROOT, 'assets/js/' + n), 'utf8'); ok(/DP\.DEAL_MIN = 0\.2;/.test(f('pages-dealkit.js')) && (f('pages-team.js').match(/x\.gap >= (DP\.DEAL_MIN|\(ends\(x\) \|\| !DP\.core\(x\.p\) \? DP\.DEAL_MIN : 1\))/g) || []).length === 2 && !/x\.gap > 0/.test(f('pages-team.js')), 'buy and sell lists: nothing under the Trade Finder\'s own line');
 }
 { // the dashboard names a pickup only when he is worth his spot, and a player in an IR slot isn't "called up"
   const o = fs.readFileSync(path.join(ROOT, 'assets/js/pages-overview.js'), 'utf8'), nm = (p) => p.n, m = { n: 'Ann', fs: 'M' }, i = { n: 'Bo', fs: 'IR' }, j = { n: 'Cy', fs: 'IR' };
@@ -1987,7 +1987,10 @@ if (E.actual() && !E.actual().odd) {
     const gap = -u(loser), used = { ['p:' + pa.id]: 1, ['p:' + pb.id]: 1 };
     const cands = E.rosters[giver].filter((p) => p.r || p.ct === 'MNR').map((p) => ({ a: { kind: 'player', p }, k: 'p:' + p.id, v: E.dvWith(p, LM), lab: p.n }))
       .concat(E.picksOf(giver).map((pk) => ({ a: { kind: 'pick', pk }, k: 'k:' + E.pickKey(pk), v: E.pickValue(pk, LM), lab: E.pickLabel(pk) + ' pick' })))
-      .filter((c) => !used[c.k] && c.v > 0.2 && c.v <= gap * 3 + 2);
+      .filter((c) => !used[c.k] && c.v > 0.2 && c.v <= gap * 3 + 2)
+      // (a piece that puts a team over the cap, today or once its injured are back, or further over than the deal does, is no counteroffer)
+      .filter((c) => { if (c.a.kind !== 'player') return true; const m = moves.map((x) => ({ id: x.asset.p.id, to: x.to })), r0 = E.applyMoves(m), r1 = E.applyMoves(m.concat([{ id: c.a.p.id, to: loser }]));
+        return [giver, loser].every((t) => { const y = E.nextOnly() ? 1 : 0, at = (r) => { if (!y) return E.capWithIR(t, r[t]); const s = E.teamCap(t, r[t])[1].space; return { space: s, low: s }; }, was = at(r0), now = at(r1); return now.space >= Math.min(0, was.space) - 0.001 && now.low >= Math.min(0, was.low) - 0.001; }); });
     if (cands.length > 36) big++;
     const want = cands.map((c) => { const U2 = E.tradeUse(moves.concat([{ asset: c.a, from: giver, to: loser }]), LM); return { c, l: (U2[loser] || {}).total || 0, g: (U2[giver] || {}).total || 0 }; })
       .filter((x) => x.l >= 0.3).sort((x, y) => y.g - x.g).slice(0, 3);

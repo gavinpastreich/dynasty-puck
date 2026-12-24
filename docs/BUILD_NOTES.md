@@ -5628,3 +5628,9 @@ look for everybody who never chose one**. `classic` is the card from before; the
   one against a side. `tools/test/check_suitors.js` works every sentence out again.
 - "Balance it" and the counteroffers leave out pieces that put a team over the cap (`capRoom`), and say how many.
 - Over the cap once your own injured are back, deal or no deal: said once over the list (`DP.capMine`), no longer on every deal.
+
+### Team colors: ask the league (staging, 2026-12-24)
+- `#/team-colors` (assets/js/pages-colors.js): the owner didn't know whether clubs had colors and thought of a survey. The fourteen in config/league.json were the site's own pick. A manager picks a first and a second
+  choice and the letters, sees them on dark and light (badge, list, matchup bar, a real line chart) and copies one line for the chat. Nothing is sent; the pick stays on the device (`dp_teamcolor`).
+- `DP.readColors(text)` finds the answers in a pasted chat (a team's name with a color after it on the same line), `DP.sortColors(list)` gives them out (first come first served; two colors nearer than `SAME`, 5 in
+  OKLab x 100, count as alike; a team without an answer keeps today's or gets the plain color furthest from all), `DP.colorLines(R)` writes the block for config/league.json. Test: `tools/test/teamcolor_check.js`.
