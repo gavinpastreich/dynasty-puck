@@ -127,7 +127,7 @@
     var fallers = rows.filter(function (x) { return mv(x) < 0; }).sort(function (a, b) { return mv(a) - mv(b); }).slice(0, 8);
     // (a tester who came for a mock draft never found it: the link was the last words of the cut-off text at the top)
     // (tiles for the biggest riser and faller, the top scorer and a count of headlines stood here: all in the lists, the table and the News wire)
-    var h = '<p class="small muted"><a class="btn sm" id="dc-mock" href="#/mock">' + ui.icon('mock') + ' Try a mock draft</a> Our ' + DP.yr(1) + ' draft, you against the other ' + (DP.E.teams.length - 1) + ' teams.</p>' +
+    var h = (me ? DP.yourPicks.html(me) : '<p class="small muted"><a class="btn sm" id="dc-mock" href="#/mock">' + ui.icon('mock') + ' Try a mock draft</a> Our ' + DP.yr(1) + ' draft, you against the other ' + (DP.E.teams.length - 1) + ' teams.</p>') +
       (!on.length ? '<p class="small muted"><a href="' + esc(D.status.tk.url) + '" target="_blank" rel="noopener">Tankathon\'s</a> ' + DP.yr(1) + ' board isn\'t in yet: its page turns to a new class after the June draft, and it is asked every night. Until then, these are the players of our own early list, in its order.</p>' :
         D.status.tk.ok ? '' : '<p class="small bad">Tankathon could not be read last night; showing the last good board.</p>') + '<details class="fine"><summary>What the columns mean</summary><p>' +
       (on.length ? on.length + ' players on <a href="' + esc(D.status.tk.url) + '" target="_blank" rel="noopener">Tankathon\'s ' + DP.yr(1) + ' big board</a>, checked every night since ' + esc(day(D.seeded)) + '. ' : '') + 'Rank and this season\'s stats are Tankathon\'s; <b>NHLe</b> is Tankathon\'s NHL-equivalent points over 82 games at this season\'s pace. ' +
@@ -167,7 +167,8 @@
         .filter(function (c) { return cssN || c.k !== 'css'; }) // no Central Scouting column until its first list is out
     });
     var alive = function () { return document.body.contains(box); };
-    if (!proj) setTimeout(function () { if (alive()) DP.mockProjection(function (P) { proj = P; tbl.update(); }, alive); }, 0);
+    if (proj) DP.yourPicks.fill(box, proj);
+    else setTimeout(function () { if (alive()) DP.mockProjection(function (P) { proj = P; DP.yourPicks.fill(box, P); tbl.update(); }, alive); }, 0);
   }
 
   // ---------------------------------------------------------------- one player's report
@@ -455,9 +456,9 @@
       var by = {};
       pool.forEach(function (x) {
         var a = (at[x.key] || []).sort(function (p, q) { return p - q; }), n = a.length, qt = function (f) { return a[Math.min(n - 1, Math.floor(f * n))]; };
-        by[x.key] = { n: n, any: n / N, med: n >= N / 2 ? qt(0.5) : null, p10: n ? qt(0.1) : null, p90: n ? qt(0.9) : null, r1: a.filter(function (v) { return v <= E.teams.length; }).length / N };
+        by[x.key] = { at: a, n: n, any: n / N, med: n >= N / 2 ? qt(0.5) : null, p10: n ? qt(0.1) : null, p90: n ? qt(0.9) : null, r1: a.filter(function (v) { return v <= E.teams.length; }).length / N };
       });
-      return (projCache = { v: E.version, D: DP.draft, by: by, N: N });
+      return (projCache = { v: E.version, D: DP.draft, by: by, N: N, pool: pool });
     };
     if (!done) { sims.forEach(one); return fin(); }
     setTimeout(function () { U.inTurns(sims, one, function () { done(fin()); }, alive); }, 0); // (the pool itself took a turn)

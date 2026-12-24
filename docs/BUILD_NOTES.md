@@ -4763,4 +4763,6 @@ Three cards that answer a question other pages only raised. None of them has a n
   lineups lose (`E.gain`), whichever is more: counting only dynasty value put trades first that cost two category wins. A page that says "clear X first" links to it with `DP.makeRoom.href(team, short)`.
 - **Call him up or keep him down** (`assets/js/pages-callup.js`, on top of the Graduation list). The verdict for the next lock is `DP.lineupChk()`'s, never a second opinion; `DP.callUp.KEEP` (half of
   the weeks left) is the one limit set by hand, for players about to graduate while they are up.
+- **Your picks** (`assets/js/pages-yourpicks.js`, on top of the Draft Center's class). `DP.mockProjection()` keeps each prospect's slots in its 300 drafts now (`by[key].at`, sorted), so the share still
+  there at any pick is a count and needs no run of its own.
 - **Checks**: `check_season.js` (every move against `E.teamCap`, every trade against `E.tradeUse`, all teams and seasons), `check_draft.js`, `makeroom_check.js` (in a browser).
