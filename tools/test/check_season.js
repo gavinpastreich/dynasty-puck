@@ -1624,7 +1624,7 @@ DP.tourSteps.forEach((s) => s[2].forEach((x) => ok(x[0] === 'pick' || x[0] === '
     // no page draws a matchup its own way (each had its own number of weeks and seed until 2026-12-23)
     const own = fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /^(pages-|player|live|share|charts)/.test(f) && !/^pages-(season|auction)/.test(f) && /\.simWeek\(/.test(fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8')));
     ok(!own.length, 'every page simulates a matchup through DP.weekSim or DP.bestOdds: ' + own.join(', '));
-    ok(/E\.simWeek\(A, B, 3000, n \* 97 \+ gi\)/.test(fs.readFileSync(path.join(ROOT, 'tools/value_history.js'), 'utf8')) && DP.WEEK_SIMS === 3000, 'the Model Scorecard records the odds the pages show');
+    ok(/c = E\.lineupCheck\(t, lw\); return c \? c\.opt[^]*E\.simWeek\(A, B, 3000, n \* 97 \+ gi\)/.test(fs.readFileSync(path.join(ROOT, 'tools/value_history.js'), 'utf8')) && DP.WEEK_SIMS === 3000, 'the Model Scorecard records the odds the pages show');
     const up = DP.meta.h2h.find((m) => m[0] === E.REG_WEEKS - 1), TP = DP.tapeMeetings(up[1], up[2]);
     ok(TP.sim && (TP.sim.live || TP.sim.win === DP.bestOdds(TP.sim.n - 1, up[1]).win), 'Tale of the Tape: the next meeting has the Weekly Preview\'s odds');
     const X = DP.scoutData(g[1], wi);
