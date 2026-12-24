@@ -77,6 +77,7 @@
     (DP.WENT || []).forEach(function (x) { old[x[0]] = x[1]; });   // and the name a part had as a page of its own ("Awards & Wrapped")
     (DP.NAV || []).forEach(function (g) { g[1].forEach(function (it) { name[it[0]] = it[2]; out.push(item({ kind: 'page', key: 'page:' + it[0], route: it[0], icon: ui.icon(it[0]) || it[1], label: it[2], sub: g[0], was: had[it[0]] }, it[2], g[0] + words(it[0]) + (was[it[0]] || ''))); }); });
     out.push(item({ kind: 'page', key: 'page:sheets', route: 'data', icon: ui.icon('data'), label: 'Your own Google Sheet', sub: 'in Data & Updates', run: function () { DP.go('data', null, { at: 'sheets' }); } }, 'Your own Google Sheet', 'google sheets spreadsheet excel csv formula importdata import export download data'));
+    if (DP.newTeamCard) out.push(item({ kind: 'page', key: 'page:newteam', route: 'team', icon: ui.icon('team'), label: 'New to this team?', sub: 'on the Team Hub', run: function () { DP.go('team', null, { at: 'tj-new' }); } }, 'New to this team', 'new owner manager take over takeover took over inherited first steps overview'));
     // parts of a page that used to be a page of their own: found by name, and opened at their place (DP.MOVED)
     Object.keys(S).forEach(function (r) { if (!DP.pages[r]) out.push(item({ kind: 'page', key: 'page:' + r, route: r, icon: ui.icon(r), label: S[r], sub: 'in ' + (name[DP.routeNow(r)] || ''), was: old[r] ? [[norm(old[r])]] : null }, S[r], (old[r] || '') + words(r))); });
     return out;

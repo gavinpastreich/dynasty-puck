@@ -12,7 +12,7 @@
     ['week', 'This week', [['lineup', 'Fantrax lineup check'], ['slots', 'Roster by slot'], ['ir', 'IR slots and the cap']]],
     ['season', 'Season', [['season', 'Season so far'], ['regret', 'Lineup regrets'], ['carry', 'Category carriers'], ['cats', 'Category profile'], ['usage', 'Lineup usage by week']]],
     ['strat', 'Strategy', [['strat', 'Trade strategy'], ['cats', 'Category profile'], ['recs', 'Strengths and contract notes']]],
-    ['roster', 'Roster', [['roster', 'Full roster'], ['pipe', 'Age profile and pipeline'], ['radar', 'Prospect Radar']]]
+    ['roster', 'Roster', [['new', 'New to this team?'], ['roster', 'Full roster'], ['pipe', 'Age profile and pipeline'], ['radar', 'Prospect Radar']]]
   ] });
   DP.pages.team = {
     title: 'Team Hub',
@@ -49,6 +49,7 @@
         slots: function () { return '<div class="card span2" id="tj-slots" data-fold="' + esc('The best lineup for ' + DP.weekName(wk0) + ', player by player, and who sits') + '"><h2>Roster by slot</h2><div class="hint">The best lineup for the week you pick (' + U.rule('lineup') + ' + ' + E.RULES.lineup.bench + ' bench), MNR players included. G = NHL games that week. Tags show a player\'s current Fantrax slot when it isn\'t Active.</div><div class="controls"><label>Week <select id="t-week">' + E.weeks.map(function (w, i) { return '<option value="' + i + '"' + (i === wk0 ? ' selected' : '') + '>' + U.wk(w, 'sh') + ' (' + U.date(new Date(w.start + 'T12:00:00Z')) + ')</option>'; }).join('') + '</select></label></div><div id="t-lineup"></div></div>'; },
         pipe: function () { return '<div class="card" id="tj-pipe"><h2>Age profile & pipeline</h2><div id="t-age"></div>' + DP.picksSummary(t) + '</div>'; },
         ir: function () { return DP.irCard ? DP.irCard(t) : ''; },
+        new: function () { return DP.newTeamCard ? DP.newTeamCard(t) : ''; },   // pages-newteam.js
         // a turn later: the first one builds the whole radar (a tenth of a second on a phone)
         radar: function () { return !DP.radarTeamCard ? '' : edit ? DP.radarTeamCard(t) : '<div id="t-radar" hidden></div>'; },
         usage: function () { return '<div class="card" id="tj-usage"><h2>Lineup usage by week</h2><div class="hint">How often each player makes the optimal weekly lineup (24 regular-season weeks). Part-time starters are your streaming and trade chips.</div><div id="t-usage"></div></div>'; },
@@ -96,7 +97,7 @@
         setTimeout(function () { recs(t, s, rb, function () { setTimeout(function () { strategyCard(t, s, sb); }, 0); }); }, 30);
       };
       var FILL = {
-        regret: weeks, carry: weeks, recs: market, strat: market,
+        regret: weeks, carry: weeks, recs: market, strat: market, new: function () { if (DP.newTeamFill) DP.newTeamFill(t, U.qs('#t-new', el)); },
         season: function () {
           var sc = U.qs('#tj-season', el); if (DP.fillWeekFlows) DP.fillWeekFlows(sc); weeks();
           // the season's line under the season strip, from the nightly odds history (Playoff Picture chart); not once this team's playoffs are over
@@ -272,6 +273,11 @@
     }
   };
 
+  // the contract calls of DP.callsIn by name, each with what it is
+  DP.callNames = function (L) {
+    var UP = { ufa: 'UFA', rfa: 'RFA', elcup: 'ELC up', sign: 'ELC to sign' };
+    return L.map(function (r) { var e = DP.contractEvent(r.p), g = r.p.ct === 'MNR' ? DP.E.graduation(r.p) : null; return ui.plink(r.p) + ' <span class="faint">(' + (g && g.status !== 'graduated' ? 'due to graduate, ELC to sign' : UP[e && e.type] || 'RFA') + ')</span>'; }).join(', ');
+  };
   function recs(t, s, box, then) {
     if (!box) return then && then();
     var E = DP.E, h = '';
@@ -296,8 +302,7 @@
     var K = DP.callsIn(t);
     flags.push(esc(DP.sy(1)) + ' cap space: <b>' + DP.fmM(K.list.length ? DP.auctionMoney(t).space : K.signed) + '</b>' + (K.list.length ? ' with ' + (K.left === K.list.length ? 'HQ\'s contract calls' : K.left ? 'your calls so far and HQ\'s for the rest' : 'your calls') + ': ' + K.kept + '. With only the contracts signed today it is <b>' + DP.fmM(K.signed) + '</b>' : ' with the contracts signed today') +
       ' (' + U.m(nextYr.total) + ' of a ' + U.m(nextYr.cap, 1) + ' cap).');
-    var UP = { ufa: 'UFA', rfa: 'RFA', elcup: 'ELC up', sign: 'ELC to sign' };
-    if (K.list.length) flags.push('<b>' + K.list.length + ' contract call' + (K.list.length > 1 ? 's' : '') + '</b> next summer: ' + K.list.map(function (r) { var e = DP.contractEvent(r.p), g = r.p.ct === 'MNR' ? E.graduation(r.p) : null; return ui.plink(r.p) + ' <span class="faint">(' + (g && g.status !== 'graduated' ? 'due to graduate, ELC to sign' : UP[e && e.type] || 'RFA') + ')</span>'; }).join(', ') + '. <a href="' + U.hash('offseason', null, { team: t === DP.state.team ? '' : t }) + '">Plan ' + (K.list.length > 1 ? 'them' : 'it') + ' →</a>');
+    if (K.list.length) flags.push('<b>' + K.list.length + ' contract call' + (K.list.length > 1 ? 's' : '') + '</b> next summer: ' + DP.callNames(K.list) + '. <a href="' + U.hash('offseason', null, { team: t === DP.state.team ? '' : t }) + '">Plan ' + (K.list.length > 1 ? 'them' : 'it') + ' →</a>');
     var dead = ros.filter(function (p) { return p.gm && p.r && p.ct === 'BID' && p.surplus < -3; });
     if (dead.length) flags.push('Salary well above this season\'s market value: ' + dead.map(function (p) { return ui.plink(p) + ' (by ' + U.m(-p.surplus) + ')'; }).join(', ') + '.');
     h += '<h3>Cap & contract notes</h3><ul>' + flags.map(function (f) { return '<li class="small">' + f + '</li>'; }).join('') + '</ul>';
