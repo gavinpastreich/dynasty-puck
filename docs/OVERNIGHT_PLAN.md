@@ -564,12 +564,11 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Why a player's value moved (4.5) | Built and tested; shows nothing until it is live and one nightly has run | A look the morning after | With the rest |
 | World Juniors recap (4.6) | On staging, tested | **A yes before December 26**: it covers December 26 to January 5 | Yes, ahead of the rest |
 | "Search every team" in the Trade Finder (4.1) | On staging | Checked on past trades | Mid-January is soon enough |
-| Auction room | On staging, well tested by scripts, ready for a test night | A test night with people, a host by March, the 22 questions | Practice room only, or wait for spring |
-| Model change: compare with players who get the same ice time (6.2) | Tested, better on this season and three past ones; players' values move, see `docs/wip/model-changes.md` | The owner's yes | Yes, with the rest, never on a lock day |
-| Model change: a rookie's preseason projection counts for less (second round, 7) | Tested, better this season and in the two before; Porter Martone's value 28.5 to 20.1, Cole Hutson's 71.6 to 78.1 | The owner's yes; staging shows it only after it is live, because staging uses the live site's data | Yes, with the rest |
-| Model change: shutouts are counted (9 in `docs/wip/model-changes.md`) | Tested, better on five past seasons; goalies are worth a little less (Oettinger 19.9 to 16.9), nobody's chance to win moves | The owner's yes | Yes, with the rest |
-| Model change: a prospect who isn't worth his entry-level deal counts as 0, not less (10) | 44 fringe players go from a little below 0 to 0 | The owner's yes | Yes, with the rest |
-| Model change: the playoff and title odds are less sure (11) | Tested, better on six seasons of practice leagues and on our own 12 weeks. **This changes numbers:** the odds of the teams near the line move toward 50% (Wags8210's playoff odds 34% to 42%, Kalamazoo Kangaroo's 90% to 87%); no matchup's odds move | The owner's yes | Yes, with the rest |
+| Make room, Call him up or keep him down, Your picks, The league's year (30.4) | On staging, tested; pages of the site, no new menu lines | A look from the owner | Yes, with the menu |
+| Auction room | On staging, tested by scripts and by a tester who had only the PDF; the last review (December 24) found nothing that should stop a test night | A test night with people, a host by March, the 23 questions | Practice room and test nights now; the real one waits for summer |
+| **The seven model changes** (`docs/MODEL_CHANGES.md` on staging has the test behind each) | All tested on games or seasons they hadn't seen, but the fourth; checked again by a second tester | The owner's yes; 1, 2 and 6 show only after the first refresh on the live site | Yes, with the rest, never on a lock day |
+
+Together the seven move 40 of 622 owned players by more than 2 points of dynasty value; playoff odds move most for Wags8210 (34% to 46%) and Kalamazoo Kangaroo (90% to 84%).
 
 ## Only the owner can do these
 
