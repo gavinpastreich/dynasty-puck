@@ -343,7 +343,8 @@
   AU.lotMoved = {}; AU.lotHold = {};   // when a card last changed under a thumb, and for how long a tap on it is held back
   document.addEventListener('visibilitychange', function () {
     // (a glance of a few seconds at "Since you were last here", then off to another app, isn't reading it: it's there again)
-    if (document.visibilityState === 'hidden') { if (!(AU.since && AU.since.shown && Date.now() - AU.since.shown < 15000)) AU.seenSet(); return; }
+    // (put together anew when it's back, with what happened meanwhile)
+    if (document.visibilityState === 'hidden') { if (AU.since && AU.since.shown && Date.now() - AU.since.shown < 15000) AU.since = undefined; else AU.seenSet(); return; }
     if (document.visibilityState !== 'visible' || !AU.conn || AU.conn.mode !== 'server' || !AU.conn.token) return;
     AU.woke = Date.now(); wake();
     if (document.title.charAt(0) === '•') document.title = document.title.replace(/^• /, '');
@@ -413,11 +414,12 @@
   AU.want = function () { var k = wantKey(); return k ? U.store.get(k, {}) || {} : {}; };
   AU.wantSet = function (list) { var k = wantKey(); if (k) U.store.set(k, list); };
   // the server's list (the team's, whichever device changed it); not over a star of this device's still on its way there
-  var wantN = 0, wantBusy = 0, wantTry = 0;
+  // wantN: the newest list this device was told of; wantGot: the one it has. One that couldn't be fetched is asked for again with the next news
+  var wantN = 0, wantGot = 0, wantBusy = 0, wantTry = 0;
   function wantFrom(j) {
     if (!j || !Array.isArray(j.want) || wantBusy) return;
     if (j.wn < wantN && wantTry++ < 2) { AU.alertsLoad(); return; }   // (changed again since this answer was written)
-    wantTry = 0; wantN = j.wn || wantN; AU.wantSet(j.want.reduce(function (m, x) { m[x] = 1; return m; }, {})); emit();
+    wantTry = 0; wantGot = wantN = j.wn || wantN; AU.wantSet(j.want.reduce(function (m, x) { m[x] = 1; return m; }, {})); emit();
   }
   AU.wantToggle = function (pid) {
     var w = AU.want(), on = !w[pid];
@@ -432,6 +434,7 @@
         // not saved: put the star back the way it was (the server's list is the team's, and comes back at the next sign-in)
         var w2 = AU.want(); if (on) delete w2[pid]; else w2[pid] = 1; AU.wantSet(w2); emit();
         U.toast(((j && j.err) || 'Couldn\'t reach the auction server') + ': your list wasn\'t changed', 5000);
+        if (!wantBusy && wantN > wantGot) AU.alertsLoad();   // (changed on another device meanwhile)
       });
     }
     return on;
@@ -1843,7 +1846,7 @@
   AU.alertsLoad = function () {
     var c = AU.conn; if (!c || c.mode !== 'server' || !c.token || !AU.me().t) { AU.al = null; return Promise.resolve(null); }
     return api('GET', '/api/alerts').then(function (j) {
-      AU.al = j && j.ok ? j : null;
+      AU.al = j && j.ok ? j : null; if (!AU.al) wantN = wantGot;
       // the server's list is the team's (made on any of its devices); this device's copy follows it
       wantFrom(AU.al);
       return AU.al;
