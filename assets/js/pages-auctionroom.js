@@ -83,7 +83,7 @@
   window.addEventListener('storage', function (e) {
     if (!e.key || e.key.slice(-CK.length) !== CK) return;
     var c = U.store.get(CK, null), was = AU.conn;
-    if (c && c.mode === 'server' && c.token && (!was || was.token !== c.token)) { AU.conn = c; AU.err = ''; AU.v = null; AU.start(); }
+    if (c && c.mode === 'server' && c.token && (!was || was.token !== c.token || was.url !== c.url)) { AU.conn = c; AU.err = ''; AU.v = null; AU.start(); }
   });
   // the practice room beside a sign-in: the sign-in is set aside (was) and comes back with a tap, no password
   function toPractice(t) {
@@ -104,6 +104,8 @@
     return u;
   }
   AU.cleanUrl = cleanUrl;
+  // a test night's address (tools/auction-server/test-night.js): a free one, and another one every time the test is started
+  function nightUrl(u) { return /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u || ''); }
 
   function api(method, path, body, url, token, ms) {
     var c = AU.conn || {}, base = url || c.url, tok = token === undefined ? c.token : token, h = {};
@@ -126,7 +128,7 @@
       }).catch(function () {
         clearTimeout(tm);
         var mixed = location.protocol === 'https:' && /^http:/.test(base) && !/^http:\/\/(localhost|127\.)/.test(base);
-        return { ok: false, http: 0, err: mixed ? 'This page is on https, so the browser blocks an http:// server. The auction server needs an https address' : 'Can\'t reach the auction server at ' + base + '. Check your connection (or the address)' };
+        return { ok: false, http: 0, err: mixed ? 'This page is on https, so the browser blocks an http:// server. The auction server needs an https address' : 'Can\'t reach the auction server' + (nightUrl(base) ? '. A test has a new address each time it\'s started: look for a newer link in the group chat, or check your connection' : ' at ' + base + '. Check your connection (or the address)') };
       });
   }
   AU.api = api;
@@ -318,7 +320,7 @@
     var c = AU.conn, off = !!(c && c.mode === 'server' && c.token && AU.v && AU.live !== 'live' && AU.live !== 'polling' && AU.live !== 'connecting' && ago(AU.heard) > 6000);
     if (off) {
       if (!el.firstChild) el.innerHTML = '<b>Not up to date.</b> <span class="aur-off1"></span> <span class="aur-off2" aria-hidden="true"></span>';
-      var t = (AU.heard ? 'Nothing from the auction server since ' + fmt('ts', { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date(AU.heard.w)) : 'No answer from the auction server yet') + ': newer bids aren\'t shown. Trying again by itself.', x = U.qs('.aur-off1', el);
+      var t = (AU.heard ? 'Nothing from the auction server since ' + fmt('ts', { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date(AU.heard.w)) : 'No answer from the auction server yet') + ': newer bids aren\'t shown. Trying again by itself.' + (nightUrl(c.url) && !(ago(AU.heard) < 45000) ? ' If it lasts, look for a newer link in the group chat: a test that was started again has a new address.' : ''), x = U.qs('.aur-off1', el);
       if (x.textContent !== t) x.textContent = t;
       U.qs('.aur-off2', el).textContent = AU.heard ? '(' + left(ago(AU.heard)) + ' ago)' : '';
     }
@@ -3274,6 +3276,13 @@
       // the group chat's link, opened again on a phone that's signed in already: to the room (it looked signed out)
       if (hsh.q.server && !cmLink && !hsh.q.watch && AU.conn && AU.conn.was && AU.conn.was.me && (AU.conn.was.me.t || AU.conn.was.me.c) && AU.conn.was.url === url0) offPractice();
       if (hsh.q.server && !cmLink && !hsh.q.watch && AU.conn && AU.conn.mode === 'server' && AU.conn.token && !AU.watching() && AU.conn.url === url0) { location.replace('#/auction-room'); return; }
+      // a test started again, at its new address: the server knows this device still, so nobody types a password again
+      var was = AU.conn, anew = !!(hsh.q.server && !cmLink && !hsh.q.watch && was && was.mode === 'server' && was.url !== url0 && nightUrl(was.url) && nightUrl(url0));
+      if (anew && was.token && !AU.watching()) api('GET', '/api/me', undefined, url0, was.token).then(function (j) {
+        if (!j.ok || !j.me || AU.conn !== was) return;
+        AU.conn = Object.assign({}, was, { url: url0, me: j.me }); keepConn(); U.store.set('aur_url', url0); AU.err = ''; AU.v = null; AU.start();
+        U.toast('The test goes on here. You\'re still signed in'); if (el.isConnected) location.replace('#/auction-room');
+      });
       // here for the practice auction (its own link: the commissioner's PDF, the door): that card alone, and one line to the rest
       var prac = !!hsh.q.practice && !cmLink && !AU.skey && !hsh.q.server;
       el.innerHTML = pageHead(cmLink ? '🔑 Sign in & set up' : prac ? '🔑 Practice auction' : '🔑 Auction sign-in') + (prac ? '<div class="card" id="aur-pr0"></div><p class="small muted">Not here to practise? <a href="#/auction-setup">Sign in, or set up the real auction</a></p><div hidden><div id="aur-si"></div><div id="aur-new"></div></div>' :
@@ -3302,7 +3311,7 @@
         // your team and its password first: the server's address came with the link, and is asked for only without one
         var ok = hello && hello.ok;
         if (ok && !hello.setup) h += '<p class="callout">This server has no auction set up yet. The commissioner sets it up on this page, under <b>Commissioner: set up the auction</b>.</p>';
-        else if (ok) h += (hsh.q.server && lastIn && lastIn !== url0 ? '<p class="callout warn">This link is for a different server than the one this device used before (' + esc(lastIn) + '). Type your password only if the commissioner said the auction moved.' + (moved ? ' You\'re still signed in there: <a href="#/auction-room">go back to that auction</a>.' : '') + '</p>' : '') +
+        else if (ok) h += (anew || (hsh.q.server && nightUrl(lastIn) && nightUrl(url0) && lastIn !== url0) ? '<p class="callout">A test has a new address each time it\'s started. Sign in with the last password you were sent for your team.</p>' : hsh.q.server && lastIn && lastIn !== url0 ? '<p class="callout warn">This link is for a different server than the one this device used before (' + esc(lastIn) + '). Type your password only if the commissioner said the auction moved.' + (moved ? ' You\'re still signed in there: <a href="#/auction-room">go back to that auction</a>.' : '') + '</p>' : '') +
           '<p>' + esc(hello.name) + ' <span class="badge' + (hello.status === 'live' ? ' good' : '') + '">' + esc({ setup: 'not open yet', live: 'open now', done: 'over' }[hello.status] || hello.status) + '</span>' + (hello.status === 'setup' && hello.startAt ? ' <span class="small muted">opens ' + esc(when(hello.startAt)) + ', your time</span>' + calBtn(hello.startAt, { url: url0, name: hello.name }) : '') + '</p>' +
           '<form id="aur-lf2" class="aur-form"><label>Your team <select id="aur-lt"><option value="">Pick your team</option>' + hello.teams.map(function (x) { return '<option value="' + esc(x.t) + '"' + (x.t === (hsh.q.team || DP.state.team) ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '<option value="*commish*">Commissioner (no team)</option></select></label><label>Its password, from the commissioner <input type="password" id="aur-lp" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-describedby="aur-lerr"></label><label class="aur-alk"><input type="checkbox" id="aur-lshow"> Show it</label><p class="bad" id="aur-lerr" role="alert" hidden></p><p><button class="btn primary">Sign in</button></p></form><p class="small muted">Once on each phone or computer: it stays signed in. New to the room? ' + guideLink('The quick guide (PDF)') + ' has two pages with pictures.</p>';
         else if (hello) h += '<p class="callout bad">' + esc(hello.err || 'That isn\'t an auction server') + '</p>';
@@ -3413,7 +3422,7 @@
         return s;
       }
       function draw() {
-        var c = AU.conn; paint(U.qs('#aur-bar', el), c && (c.mode === 'practice' ? AU.v : c.token) ? barHtml() : ''); drawSignIn(); drawPractice(); drawNew();
+        var c = AU.conn; paint(U.qs('#aur-bar', el), c && (c.mode === 'practice' ? AU.v : c.token && !(anew && c === was)) ? barHtml() : ''); drawSignIn(); drawPractice(); drawNew();
         if (opened && url0 && !hello && !asking && !(c && (c.token || c.was))) check(url0);   // signed out with this page open: it said "Looking for the auction…" until a reload
       }
       // a server with nothing on it yet: whoever is here is most likely the commissioner, so the form is open
