@@ -104,9 +104,10 @@ const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-mutate-')), FILE = path.jo
 function setUp() {
   fs.writeFileSync(path.join(DIR, 'first.js'), "const l = console.log; console.log = (...a) => { l(...a); if (/^FAIL/.test(String(a[0]))) process.exit(1); };\n");   // stop at the first failed line
   fs.mkdirSync(path.join(DIR, 'tmp'));
+  const site = T.checks.some((c) => c[0] === 'check_auction_server');   // (the server hands out no link that leads out of its folder)
   for (const f of fs.readdirSync(ROOT)) {
     if (f === '.git' || f === 'node_modules') continue;
-    if (f === 'assets' || f === 'tools' || (T.servers && (f === 'data' || f === 'index.html'))) fs.cpSync(path.join(ROOT, f), path.join(DIR, f), { recursive: true }); else fs.symlinkSync(path.join(ROOT, f), path.join(DIR, f));
+    if (f === 'assets' || f === 'tools' || (site && (f === 'data' || f === 'index.html'))) fs.cpSync(path.join(ROOT, f), path.join(DIR, f), { recursive: true }); else fs.symlinkSync(path.join(ROOT, f), path.join(DIR, f));
   }
 }
 function run(c, limit, env) {
