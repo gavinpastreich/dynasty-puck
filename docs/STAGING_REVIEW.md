@@ -108,7 +108,8 @@ Minors slots, prospects who graduate, the deadline at the end of January, the ca
 standings, player statistics, the list of moves and the trade offers. A page here has to answer something Fantrax can't: who to start against this opponent, what a
 player costs in three years, whether a trade is fair, how the season ends.
 
-**The menu went from 51 pages to 30 for the site, and from 12 to 8 at most for the auction room** (7 for a manager who has signed in, 6 once the contract calls are closed).
+**The menu went from 51 pages to 30 for the site, and from 12 to 2 for the auction room until somebody signs in or starts a practice** (then 7 for a manager, 6 once the contract
+calls are closed, and one more for the commissioner).
 Three of the 30 are only there in their season; a page of your own adds one. Nothing gets longer:
 pages that answer the same question share one name in the menu and one row of buttons, and each button shows one of them. Every old link, favorite and phone-bar
 button opens the right one. Giving a page its own place in the menu again is a small change in one file; what is Gone can be brought back from the site's history. **A ✓ below: changed, and done.**
@@ -181,17 +182,17 @@ button opens the right one. Giving a page its own place in the menu again is a s
 | Aging Curves | Once | ✓ **Joins** Rules & Methods | Gone: the table of your veterans (Team Hub has it, closed) |
 | Commissioner Checks | The commissioner, weekly | ✓ **Stays**, last in the menu | |
 | **AUCTION ROOM** | | | |
-| Room | Auction nights | **Stays** | |
+| Room | Auction nights | ✓ **Stays**. Like every page of this part but My plan and the last one, in the menu once you have signed in or started a practice: before that it only says how to | |
 | My plan | The weeks before, and while it runs | **Stays** | |
 | Contract calls | Before the room opens | ✓ in the menu until the calls are closed | |
 | Market | While it runs: who can still pay | **Stays** | |
 | Teams & cap | While it runs: my cap season by season | **Stays** | |
 | Results | While it runs and after it | ✓ one page with the buttons Who won whom, How it went, Every bid | |
 | How it went, Bid history | After it; or when a bid is in doubt | ✓ joined Results, at the addresses they had | |
-| Auction rules | The first night | **Stays** | |
+| Auction rules | The first night | **Stays** (without an auction it has nothing to show either: our own rules are on Rules & Methods) | |
 | Board for a TV | One screen in one house | ✓ out of the menu, a button under the players in the Room | |
 | Commissioner | The commissioner | ✓ in the menu only for the commissioner | |
-| Sign in & setup | Once | ✓ in the menu until you are signed in, then your team's name in the bar and My team in the Room lead there | |
+| Sign in & setup | Once, and to practise | ✓ Called **Practice & sign in**, and with My plan all there is until somebody signs in. After that your team's name in the bar and My team in the Room lead there | |
 
 **Too little.** Four things our year needs that were missing or thin; all of them use numbers the site already had. (A fifth is on the Team Hub: "New to this team?", a manager's new team on one card.)
 

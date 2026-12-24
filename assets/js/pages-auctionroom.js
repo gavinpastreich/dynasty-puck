@@ -58,12 +58,12 @@
     var t = 'Back to the auction' + (v.paused ? ' (paused)' : turn ? ': your turn to nominate' : out ? ': outbid on ' + out : v.lots.length ? ' (' + v.lots.length + ' up)' : '');
     if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = ui.icon('gavel') + ' ' + esc(t); b.classList.toggle('primary', !v.paused && (turn || out > 0)); }
   }
-  // what the menu shows of the room (DP.MENU_WHEN in app.js): signed in or not, the commissioner's page, and the contract
+  // what the menu shows of the room (DP.MENU_WHEN in app.js): in an auction or not, signed in or not, the commissioner's page, and the contract
   // calls until they're closed. Nothing changes while the room is still loading
   function menuNow() {
     var c = AU.conn, v = AU.v, on = c && c.mode === 'server' && c.token && c.me, j = door.j;
     if (c && !v && (c.mode === 'practice' ? AU.P : c.token)) return;
-    var s = { on: on && (on.t || on.c) ? 1 : 0, cm: v && AU.isCm() ? 1 : 0, calls: v ? ((v.calls || []).length && (v.status === 'setup' || v.calls.some(function (x) { return x.pick == null; })) ? 1 : 0) : j && j.setup && j.status !== 'setup' ? 0 : 1 };
+    var s = { in: v ? 1 : 0, on: on && (on.t || on.c) ? 1 : 0, cm: v && AU.isCm() ? 1 : 0, calls: v ? ((v.calls || []).length && (v.status === 'setup' || v.calls.some(function (x) { return x.pick == null; })) ? 1 : 0) : j && j.setup && j.status !== 'setup' ? 0 : 1 };
     if (JSON.stringify(s) === JSON.stringify(U.store.get('aur_menu', null))) return;
     U.store.set('aur_menu', s); if (DP.menuDraw && DP._navCur) DP.menuDraw();
   }
@@ -3206,7 +3206,7 @@
     }
   }
 
-  // ================================================================== Sign in & setup
+  // ================================================================== Practice & sign in
   DP.pages['auction-setup'] = {
     title: 'Auction sign-in & setup',
     render: function (el, hsh) {

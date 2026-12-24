@@ -76,10 +76,12 @@ The quick guide has what they need. This is how each thing works, for when someb
 7. **Market**: prices against HQ's estimates so far, the money and spots left in the league, and the best players left. **Teams & cap**: every team's cap sheet.
    **Results**: who won whom, how it went, and every bid in order. **Board for a TV** (a button under the room's players): the whole auction on one screen;
    once it is over, the biggest sales and what every team won and has left.
-   Contract calls are in the menu until they're closed, Sign in & setup until you're signed in (then your team's name in the bar and **My team** in the room lead there), Commissioner only for the commissioner.
+   Before you're in an auction the menu shows two pages, **Practice & sign in** and **My plan**: the others have nothing to show yet (a link to one still opens it, and says how to get in).
+   Once you've signed in or started a practice the rest is there: contract calls until they're closed, Practice & sign in until you're signed in (then your team's name in the bar and **My team** in
+   the room lead there), Commissioner only for the commissioner.
 8. The winning bid sets the years. The team that had a player from the trade deadline until he became a free agent pays 10% less.
 
-To learn the buttons alone: Sign in & setup → **Practice room** → **Start a practice auction**, on your own device against bots. It stands still while the
+To learn the buttons alone: Practice & sign in → **Practice room** → **Start a practice auction**, on your own device against bots. It stands still while the
 page is closed or out of sight, and **Go on** starts it again. **Back to the auction** in
 the bar brings you back, still signed in.
 
@@ -457,7 +459,7 @@ About 20 minutes, once, and a few dollars a month while it runs. If you get stuc
    sudo bash setup-vps.sh auction.example.com
    ```
    It installs Docker if it isn't there, gets the code, starts the server with HTTPS in front (Caddy gets the certificate and renews it by itself), and waits until it answers.
-4. **Open the link it prints at the end.** It's only for you: it holds the setup key. The setup form is filled in: check it and press **Create the auction**. (By hand: Sign in & setup →
+4. **Open the link it prints at the end.** It's only for you: it holds the setup key. The setup form is filled in: check it and press **Create the auction**. (By hand: Practice & sign in →
    **Commissioner: set up the auction** → **Server**: the address `https://<name>` and the setup key.)
    Keep the link: the same one sets up the next auction on this server, the real one after a test (signed in as the commissioner; it asks you to type START OVER).
 
