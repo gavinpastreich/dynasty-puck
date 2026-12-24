@@ -24,7 +24,7 @@ const REPLAY = arg('replay', '').split(':'), today = new Date(), SEED = +(REPLAY
 const MS = +arg('minutes', 1) * 6e4, ONE = Math.min(MS, 12e4), PLANT = arg('plant', ''), SHOTS = arg('shots', '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), J = JSON.stringify, T0 = Date.now(), secs = () => Math.round((Date.now() - T0) / 1000);
 // what gets typed: amounts a bid could be, amounts none could, names, page code, a word longer than any screen
-const WORDS = ['1', '1.5', '2.75', '3', '4.2', '5', '5.5', '7', '9', '12', '20', '3,5', '$4M', '2500000'].concat(M.WORDS, ['me too', 'W'.repeat(90), '=1+1', '2.3.4', '٣', '2027-07-04T12:00']);
+const WORDS = ['1', '1.5', '2.75', '3', '4.2', '5', '5.5', '7', '9', '12', '20', '3,5', '$4M', '2500000'].concat(M.WORDS, ['me too', 'W'.repeat(90), '=1+1', '2.3.4', '٣', new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 16)]);   // (the last one: for a field that takes a day and a time)
 const SHORT = 24, EXT = 8;   // seconds: a new player's clock, and what a new high bid puts it back to
 
 // ------------------------------------------------------------------ in the page, before anything of the site's runs
@@ -49,20 +49,39 @@ function hand(kind, u, v, words) {
   const name = (e) => (e.id ? '#' + e.id + ' ' : '') + '"' + (e.getAttribute('aria-label') || e.textContent || e.placeholder || e.name || '').replace(/\s+/g, ' ').trim().slice(0, 40) + '"', any = (L, x) => L[Math.floor(x * L.length)];
   if (kind === 'button') {   // half the time one of those that matter most: a bid, a max, a nomination; the commissioner's own; a box's main one
     const TOP = document.querySelector('#aur-cs') ? '[data-cm], [data-srv], [data-undo], [data-void], [data-unsell], [data-tsave], [data-turn], [data-pool], [data-ord], [data-test], [data-call], [data-hist], [data-ss], [data-ts], [data-tr]' : '[data-quick], [data-nom], [data-bidm], [data-qm], [data-want], [data-act="pass"], [data-call], [data-form] button', main = [...box.querySelectorAll(open ? '.btn.primary' : TOP)].filter(vis);
-    const e = any(v < 0.5 && main.length ? main : [...box.querySelectorAll('button.btn, .btn.primary, [data-act], [data-cm], [data-srv], [data-sl]')].filter(vis), u); if (!e) return null; const s = 'press button ' + name(e); e.click(); return s;
+    const sort = (e) => { const b = [...e.attributes].filter((x) => /^data-/.test(x.name))[0]; return b ? b.name + (/^data-(cm|srv|test|tr|ss|ts|act|qm)$/.test(b.name) ? b.value : '') : ''; }, kinds = [...new Set(main.map(sort))], often = kinds.filter((x) => /^data-(bidm|quick|nom)$/.test(x)), one = any(kinds.concat(often, often), v * 2 % 1);   // (first which kind of button, a bid, a max and a nomination most, then which one of them)
+    const e = any(v < 0.5 && main.length ? main.filter((x) => sort(x) === one) : [...box.querySelectorAll('button.btn, .btn.primary, [data-act], [data-cm], [data-srv], [data-sl]')].filter(vis), u); if (!e) return null; const s = 'press button ' + name(e); e.click(); return s;
   }
   if (kind === 'form') {
     const f = any([...box.querySelectorAll('form')].filter(vis), u); if (!f) return null; let n = 0; const did = [];
     [...f.elements].filter(vis).forEach((e) => {
       const x = (v * 7919 * (++n) + u) % 1; if (/^(button|submit|file|fieldset)$/.test(e.type) || x < 0.25) return;
       if (e.type === 'checkbox' || e.type === 'radio') { if (x > 0.6) e.click(); return; }
-      if (e.tagName === 'SELECT') { if (e.options.length) e.selectedIndex = Math.floor((x * 13 % 1) * e.options.length); } else e.value = e.type === 'datetime-local' ? '2027-07-04T12:00' : any(x * 29 % 1 < 0.5 ? words.slice(0, 12) : words, x * 17 % 1);
+      if (e.tagName === 'SELECT') { if (e.options.length) e.selectedIndex = Math.floor((x * 13 % 1) * e.options.length); } else e.value = e.type === 'datetime-local' ? words[words.length - 1] : any(x * 29 % 1 < 0.5 ? words.slice(0, 12) : words, x * 17 % 1);
       did.push(e.value); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true }));
     });
     const b = [...f.querySelectorAll('button')].filter((e) => vis(e) && e.type === 'submit')[0]; if (b) b.click(); return 'fill in ' + name(f).slice(0, 46) + ' with ' + JSON.stringify(did).slice(0, 90) + (b ? ' and press ' + name(b) : '');
   }
   const e = any([...(open || document).querySelectorAll('a, button, summary, select, input, tr[tabindex]')].filter(vis), u); if (!e) return null;
   e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); return { x: q.left + q.width * (0.2 + 0.6 * v), y: q.top + q.height / 2, s: 'tap ' + name(e) };
+}
+// one of the commissioner's longer jobs from the first press to the last, which single random presses never get through:
+// a trade between two teams, a sale corrected, HQ's rosters brought in
+async function job(u, v) {
+  const $ = (q) => document.querySelector(q), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), any = (L, x) => L[Math.floor(x * L.length)]; let n = 0; const x = () => (v * 7919 * (++n) + u) % 1;
+  const pick = (e, k) => { if (!e) return ''; const L = [...e.options].filter((o) => o.value && !o.disabled); if (!L.length) return ''; e.value = any(k ? L.slice(0, k) : L, x()).value; e.dispatchEvent(new Event('change', { bubbles: true })); return e.value; };
+  const put = (e, t) => { if (e) { e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } };
+  if ($('#modal-bg.open')) DP.ui.closeModal(true); if (location.hash !== '#/auction-admin') location.hash = '#/auction-admin'; for (let i = 0; i < 40 && !$('#aur-trd'); i++) await sleep(50); await sleep(120); if (!$('#aur-trd')) return null;
+  if (u < 0.45) {
+    $('#aur-trd').open = true; await sleep(60); const S = (q) => $('#aur-trf [data-tr="' + q[0] + '"][data-i="' + q[1] + '"]'), did = [];
+    for (const i of [0, 1]) { did.push(pick(S('t' + i))); await sleep(40); for (let k = 0; k < (x() < 0.3 ? 2 : 1); k++) { if (x() < 0.85) did.push(pick(S('p' + i))); await sleep(40); } if (x() < 0.35) { put(S('c' + i), any(['1', '0.5', '2.25', '40'], x())); await sleep(40); } }
+    const b = $('#aur-trk'); if (b) b.click(); return 'enter a trade: ' + did.join(', ');
+  }
+  if (u < 0.75) {
+    const b = any([...document.querySelectorAll('[data-fixs]')], x()); if (!b) return null; b.click(); await sleep(80); const t = pick($('#aur-fxt')), a = any(['1', '1.5', '2.95', '3', '4.4', '4.5', '7.5', '10', '14', '60'], x()); if (x() < 0.7) put($('#aur-fxa'), a);
+    if ($('#aur-fxk')) $('#aur-fxk').click(); return 'correct a sale: ' + t + ', ' + a;
+  }
+  const b = $('[data-cm="sync"]'); if (!b) return null; b.click(); for (let i = 0; i < 40 && !$('#aur-syk'); i++) await sleep(50); if ($('#aur-syk')) $('#aur-syk').click(); return 'bring in HQ\'s rosters';
 }
 // what is on screen now
 function state(o) {
@@ -96,11 +115,12 @@ async function auction(browser, seed, ms, found) {
   // (every sign-in here comes from an address of its own, as behind a real front: random wrong passwords lock out only the one who typed them)
   let ipN = 0; const call = async (p, tok, body) => { try { const r = await fetch(URL0 + p, { method: body ? 'POST' : 'GET', headers: Object.assign({ 'X-Forwarded-For': '10.7.' + (++ipN >> 8 & 255) + '.' + (ipN & 255) }, tok ? { Authorization: 'Bearer ' + tok } : {}, body ? { 'Content-Type': 'application/json' } : {}), body: body ? J(body) : undefined }); return Object.assign(await r.json(), { http: r.status }); } catch (e) { return { ok: false, http: 0, err: e.message }; } };
   const say = (dev, o, h, st) => {
+    if (dev.id === 'the server') keepIt = true;
     const k = (/^sent to|^another team's max|^wrong money/.test(o) ? o.split(':').slice(0, 2).join().slice(0, 60) : o.replace(/\d+/g, '#').slice(0, 150)) + ' @' + (/^(sideways|sent to)/.test(o) ? '' : String(h || '').replace(/^#\//, '').split(/[/?]/)[0]); if (found[k]) { found[k].n++; return; }
     found[k] = { o, h, n: 1, id: seed + ':' + dev.id, log: dev.log.slice(-9), cm: dev.id === 'commish' ? [] : (cmish ? cmish.log.slice(-3) : []) }; if (ms > 1e5 || REPLAY[0]) console.log('✗ [' + secs() + ' s] ' + dev.id + ': ' + o.slice(0, 300) + '\n    at ' + h + ' after ' + found[k].log.slice(-5).join(' → '));
     if (SHOTS && dev.page && !st) { found[k].shot = path.join(SHOTS, seed + '-' + dev.id + '-' + Object.keys(found).length + '.png'); return dev.page.screenshot({ path: found[k].shot }).catch(() => {}); }
   };
-  let cmish = null;
+  let cmish = null, keepIt = process.argv.includes('--keep');   // (the server's folder stays when its sums or records are what is wrong)
   try {
     await start(); const key = (/SETUP KEY: (\S+)/.exec(out) || [])[1];
     // ---- the auction: next summer's, with this seed's rules
@@ -109,8 +129,8 @@ async function auction(browser, seed, ms, found) {
     if (R() < 0.3) delete doc.calls;
     const over = R() < 0.35;   // (this one is ended by the keeper well before the hands stop: the pages after an auction are pages too)
     const T = doc.teams.map((x) => x.t).sort(() => R() - 0.5), [t1, t2, t3, q1, q2] = T, spare = T.slice(3);
-    // two teams nobody else may learn anything about: rich ones, each with maxes no other number in the auction looks like
-    const amts = [], secret = [q1, q2].map((t, i) => { const x = doc.teams.find((y) => y.t === t); if (x.cap) x.cap.adj = x.cap.adj.map((a) => (a || 0) + 9000); x.budget += 9000; x.spots = Math.max(x.spots, 8); return { t, tok: '', max: doc.pool.slice(i * 5, i * 5 + 5).map((p) => { const a = 6000 + 300 * amts.length + 11 + Math.floor(R() * 8) * 2; amts.push(a); return [p.id, a]; }), q: doc.pool.slice(12 + i * 4, 16 + i * 4).map((p) => ({ pid: p.id })) }; });
+    // two teams nobody else may learn anything about: rich ones, each with maxes no other number in the auction looks like (contracts end in 0 or 5)
+    const amts = [], secret = [q1, q2].map((t, i) => { const x = doc.teams.find((y) => y.t === t); if (x.cap) x.cap.adj = x.cap.adj.map((a) => (a || 0) + 9000); x.budget += 9000; x.spots = Math.max(x.spots, 8); return { t, tok: '', max: doc.pool.slice(i * 5, i * 5 + 5).map((p) => { const a = 6000 + 300 * amts.length + any([11, 13, 17, 19, 21, 23, 27, 29]); amts.push(a); return [p.id, a]; }), q: doc.pool.slice(12 + i * 4, 16 + i * 4).map((p) => ({ pid: p.id })) }; });
     let r = await call('/api/setup', '', { key, setup: doc, commishPassword: 'tapping-pass-1' }); if (!r.ok) throw new Error('setup: ' + r.err);
     const pw = r.passwords, room = r.room; let CM = r.token, watchKey = (await call('/api/watch-link', CM, {})).key;
     const cm = async (a) => { let x = await call('/api/act', CM, { a }); if (x.http === 401) { CM = (await call('/api/login', '', { team: '*commish*', password: 'tapping-pass-1' })).token; x = await call('/api/act', CM, { a }); } return x; };
@@ -124,7 +144,7 @@ async function auction(browser, seed, ms, found) {
           const st = [s.status, !!s.paused, s.settings.openSecs > 120, !!s.last, s.settings.sleep && s.settings.sleep.on, s.settings.maxLots === 1].join(); if (st !== was) { was = st; since = now; }
           if (n % 12 === 0) for (const x of secret) { for (const [pid, a] of x.max) if (!((s.maxes[x.t] || {})[pid]) && A.available(s, pid) !== false) { const y = await call('/api/act', x.tok, { a: { type: 'max', pid, amt: a } }); if (y.http === 401) x.tok = (await login(x.t)).token; } if (!(s.nq && s.nq[x.t])) await call('/api/act', x.tok, { a: { type: 'queue', on: 'late', items: x.q } }); }
           const long = now - since;
-          if (s.status === 'setup' && long > (doc.calls ? 14000 : 5000)) await cm({ type: 'cm.start', force: 1 });
+          if (s.status === 'setup' && long > Math.min(ms / 6, doc.calls ? 14000 : 5000)) await cm({ type: 'cm.start', force: 1 });
           else if (s.paused && long > 4000) await cm({ type: 'cm.resume' });
           else if (over && Date.now() > till - ms * 0.45) {   // the last players, and those still up a while later are taken back
             if (s.status === 'live' && !s.paused && n % 5 === 0) { if (Date.now() < till - ms * 0.3) { if (!s.last && s.lots.length) await cm({ type: 'cm.last' }); } else for (const l of s.lots) await cm({ type: 'cm.void', lot: l.id }); if (!s.lots.length) await cm({ type: 'cm.end' }); }
@@ -171,7 +191,7 @@ async function auction(browser, seed, ms, found) {
       let bad = '', last = null, at = 0; const t0 = Date.now(), v0 = d.prac ? 0 : S().v;
       for (; Date.now() - t0 < 12000; await sleep(120)) {
         const m = await d.page.evaluate(money); if (!m || (m.bar === null && !m.teams)) return ''; last = m; let w = m.own;
-        const lead = (n) => 'Leading ' + n, has = (b, x) => b.replace(/\$/g, ' $').replace(/\s+/g, ' ').includes(x);
+        const lead = (n) => 'Leading ' + n, flat = (x) => x.replace(/-?\$/g, ' $&').replace(/\s+/g, ' '), has = (b, x) => flat(b).includes(flat(x).trim());
         const test1 = (b, o) => (o.over ? has(b, 'Open spots ' + Math.max(0, o.left)) && has(b, 'Left ' + o.money) : (o.left < 1 ? /Roster full/.test(b) : has(b, 'Can bid up to ' + o.cap)) && has(b, lead(o.leads)) && has(b, o.money));
         if (!d.prac) {
           const s = S(); at = s.v; if (s.v !== m.v || (s.rid || 0) !== m.rid || s.created !== m.created || ((s.mn || {})[m.t] || 0) !== m.n) { if (m.v >= v0 && s.v > m.v) bad = ''; continue; }
@@ -209,11 +229,13 @@ async function auction(browser, seed, ms, found) {
         did = 'close the box with ' + by; d.log.push(did); let still = true; for (let i = 0; still && i < 25; i++) { if (i === 6 && u >= 0.5) await d.page.keyboard.press('Escape');   // (the first one closed a list that was open in it)
           await sleep(80); still = await d.page.evaluate(() => !!document.querySelector('#modal-bg.open') && !document.querySelector('dialog.ask')); }
         if (still) { await say(d, 'a box that doesn\'t close with ' + by, c.h); await d.page.evaluate(() => DP.ui.closeModal(true)); }
-        else { await sleep(300); const h = await d.page.evaluate(() => location.hash); if (h !== c.h) await say(d, 'closing a box with ' + by + ' left the page: now at ' + h, c.h); } d.log.pop();
+        else { await sleep(300); const h = await d.page.evaluate(() => location.hash), [r0, q0] = c.h.split('?'), [r2, q2] = h.split('?'), had = [...new URLSearchParams(q0 || '')], has = new URLSearchParams(q2 || '');
+          if (r0 !== r2 || had.some((x) => has.get(x[0]) !== x[1])) await say(d, 'closing a box with ' + by + ' left the page: now at ' + h, c.h); } d.log.pop();
       }
+      else if (d.c && p > 0.27 && p < 0.33 && !c.open) did = await inPage(d, job, [u, v]);
       else if (p < 0.10) did = await go(d.pages[Math.floor(u * d.pages.length)]);
-      else if (p < 0.27) did = await inPage(d, M.act, ['press', u, v, WORDS]);
-      else if (p < 0.43) did = await inPage(d, hand, ['button', u, v, WORDS]);
+      else if (p < (d.c || d.w ? 0.27 : 0.18)) did = await inPage(d, M.act, ['press', u, v, WORDS]);
+      else if (p < 0.43) did = await inPage(d, hand, ['button', u, !d.c && p < 0.39 ? v / 2 : v, WORDS]);   // (v under a half: one that matters. A manager's mostly are)
       else if (p < 0.54) did = await inPage(d, hand, ['form', u, v, WORDS]);
       else if (p < 0.64) { const q = await inPage(d, hand, ['tap', u, v, WORDS]); if (q) { did = q.s; try { if (d.phone) await d.page.touchscreen.tap(q.x, q.y); else await d.page.mouse.click(q.x, q.y); } catch (e) { did = null; } } }
       else if (p < 0.69) did = await inPage(d, M.act, ['tab', u, v, WORDS]);
@@ -222,7 +244,7 @@ async function auction(browser, seed, ms, found) {
       else if (p < 0.87) { did = ['Escape', 'Enter', 'Tab', '/', 'ArrowDown', '?'][Math.floor(u * 6)]; await d.page.keyboard.press(did); did = 'key ' + did; }
       else if (p < 0.90) { did = 'back'; const u0 = d.page.url(), i0 = await d.page.evaluate(() => { const i = (history.state || {}).i; history.back(); return i; }).catch(() => 0); for (let i = 0; i < 12 && (i < 2 || (!i0 && d.page.url() === u0)); i++) await sleep(80); if (!d.page.url().startsWith(URL0)) { await d.page.goto(URL0 + '/#/' + d.pages[0]); await ready(d.page); did = 'back, past the first page'; } }
       else if (p < 0.925) { did = 'reload'; await d.page.reload(); await ready(d.page); }
-      else if (p < 0.95) { await d.ctx.setOffline(true); did = 'a second offline, with ' + await inPage(d, hand, ['button', u, v, WORDS]); await sleep(1000); await d.ctx.setOffline(false); }
+      else if (p < 0.95) { await d.ctx.setOffline(true); did = 'a second offline, with ' + await inPage(d, hand, ['button', u, v, WORDS]); await sleep(1000); await d.ctx.setOffline(false); if (/^chrome-error/.test(d.page.url())) { await d.page.goto(URL0 + '/#/' + d.pages[0]); await ready(d.page); did += ', which loaded the page without one'; } }
       else if (p < 0.98) { d.size = d.phone ? (d.size.width < 500 ? { width: 844, height: 390 } : u < 0.3 ? { width: 340, height: 660 } : K.PHONE) : { width: 700 + Math.floor(u * 800), height: 900 }; await d.page.setViewportSize(d.size); did = 'screen ' + d.size.width + ' by ' + d.size.height; }
       else did = await go(d.pages[Math.floor(u * d.pages.length)].split('?')[0] + ['?team=nobody', '/%E0%A4%A', '?show=nothing', '?q=%', '?nom=zz', '?lot=L999'][Math.floor(v * 6)]);
       if (!did) return; nSteps++; d.log.push(did); if (d.log.length > 60) d.log.splice(0, 30);
@@ -259,7 +281,7 @@ async function auction(browser, seed, ms, found) {
     await start(); const s2 = S(); if (J(s2) !== txt) { const k = Object.keys(s1).filter((q) => J(s1[q]) !== J(s2[q])); await say(srvDev, 'another auction after a restart: ' + k.map((q) => q + ' ' + J(s1[q]).slice(0, 80) + ' / ' + J(s2[q]).slice(0, 80)).join('; '), '', 1); }
     console.log('  seed ' + seed + ': ' + (test ? 'a test' : 'a real one') + ', ' + (turns ? 'in turns' : 'by nominations') + ', ' + nSteps + ' steps; ' + Object.keys(spent).map((k) => Math.round(spent[k]) + ' s ' + k).join(', ') + '; the history: ' + Object.keys(kinds).sort((a, b) => kinds[b] - kinds[a]).map((k) => kinds[k] + ' ' + k).join(', ') + ' [' + secs() + ' s]');
     await end();
-  } finally { stop = true; await end().catch(() => {}); if (!process.argv.includes('--keep')) fs.rmSync(DIR, { recursive: true, force: true }); else console.log('  kept: ' + DIR); }
+  } finally { stop = true; await end().catch(() => {}); if (!keepIt) fs.rmSync(DIR, { recursive: true, force: true }); else console.log('  kept: ' + DIR); }
   return nSteps;
 }
 

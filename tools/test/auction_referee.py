@@ -83,7 +83,7 @@ class Lot:
     def __init__(self, id, pid, nom, by, bid, ends):
         self.id, self.pid, self.nom, self.by, self.bid, self.ends = id, pid, nom, by, bid, ends
         self.back = []          # what to go back to when a bid is undone
-        self.since = 0          # when the leader's bid was made
+        self.since = 0          # when the leader's bid was made (by his max: when he set that)
         self.tok = nom          # whose nomination it took (None: nobody's)
         self.spent = False      # nobody's, and none to take back if his sale is reopened
 
@@ -125,11 +125,11 @@ class Referee:
             c['own'] = c['a'] if c.get('a') and c['a'] != dict(map(tuple, c['opts'])).get(c['pick']) else None           # (a salary the commissioner typed for him)
         for l in b['lots']:
             x = Lot(l['id'], l['pid'], l['nomBy'], l['by'], l['bid'], l['ends'])
-            x.tok, x.since, x.spent = l['nomBy'] if not l.get('noTok') else None, l.get('leadAt', 0), bool(l.get('noTok'))
+            x.tok, x.since, x.spent = l['nomBy'] if not l.get('noTok') else None, l.get('_from') or l.get('leadAt', 0), bool(l.get('noTok'))
             for u in l.get('_u') or []:
                 pre, post = u['pre'], u.get('post') or {}
                 had = {(t, l['pid']): (chosen(t, l['pid'], pre[t]), chosen(t, l['pid'], post.get(t))) for t in pre if pre[t] != post.get(t)}
-                x.back.append({'g': 'before %d' % u['g'], 'bid': u['bid'], 'by': u['by'], 'ends': u['ends'], 'since': u.get('leadAt', 0),
+                x.back.append({'g': 'before %d' % u['g'], 'bid': u['bid'], 'by': u['by'], 'ends': u['ends'], 'since': u.get('_from') or u.get('leadAt', 0),
                                'maxes': {k: a for k, (a, _) in had.items()}, 'set': {k: b for k, (_, b) in had.items()}})
             self.lots.append(x)
         for d in b['done']:
@@ -329,9 +329,7 @@ class Referee:
                 price, who = min(mine, self.next(r)) if mine > r else mine, l.by
             if (price, who) == (l.bid, l.by):
                 return moved
-            if who != l.by:
-                l.since = now
-            l.bid, l.by, moved = price, who, True
+            l.bid, l.by, l.since, moved = price, who, self.maxes[(who, l.pid)][1], True         # (only a max gets anybody here)
             if who != t:
                 # the challenger is beaten: nobody else can go higher than he did
                 return moved
