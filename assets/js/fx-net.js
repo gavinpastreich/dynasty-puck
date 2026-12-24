@@ -440,7 +440,7 @@
     else fetch(location.origin + '/api/status', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (b) {
       N.here = b && b.ok && b.setup ? { name: b.name || 'the league' } : null;
       try { sessionStorage.setItem('fxnethere', JSON.stringify(N.here || 0)); } catch (e) { /* storage off */ }
-      if (N.here && /^app/.test(U.parseHash().route || '') && DP.render) DP.render();
+      if (N.here && /^app/.test(U.parseHash().route || '') && DP.render && DP.E.rosters) DP.render();   // (the answer can be here before the data: the page is drawn with it then)
       if (N.here && DP.pickerJoin) DP.pickerJoin();   // the picker may already be open (first visit)
     });
   }
