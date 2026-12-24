@@ -327,7 +327,7 @@
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; e.stopPropagation();
       if (b.dataset.want) { AU.wantToggle(b.dataset.want); draw(); }
-      else if (b.dataset.hide) { var on = b.dataset.hide === '1'; AU.hideToggle(pid, on); if (on) { ui.closeModal(); U.toast(h.pn(pid) + ' is hidden from your list. To see him again: "hidden, show" at the end of it', 6000); } else draw(); }
+      else if (b.dataset.hide) { var on = b.dataset.hide === '1'; AU.hideToggle(pid, on); if (on) { ui.closeModal(); U.toast(h.pn(pid) + ' is hidden. The end of the list shows him again', 5000); } else draw(); }
       else if (b.dataset.gpadd) { AU.planToggle(b.dataset.gpadd); draw(); }
       else if (b.dataset.cbid) h.quickBid(b.dataset.lot, +b.dataset.cbid, b);
       else if (b.dataset.pre) h.maxModal(b.dataset.pre);
