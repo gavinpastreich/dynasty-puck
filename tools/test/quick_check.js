@@ -203,7 +203,9 @@ PARTS.needs = async (open) => {
 PARTS.view = async (open) => {
   let page = await open(DESK, 'ROO');
   await page.goto(URL + 'players'); await page.waitForSelector('#main a[data-pid]'); await page.waitForTimeout(800);
-  // 40 random players (half of them owned, a few on the injury report, a few prospects): panel against player page
+  // 40 random players (half of them owned, a few on the injury report, a few prospects): panel against player page. The classic look, whose
+  // parts are the page's own; what the others make of them is cards_check's
+  await page.evaluate(() => DP.U.store.set('cardLook', 'classic'));
   await page.evaluate(() => new Promise((r) => (DP.withCareer ? DP.withCareer(r) : r())));
   const cmp = await page.evaluate(() => {
     const E = DP.E, U = DP.U, tx = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : ''), bad = [], pick = (L, n) => { const a = L.slice(), o = []; while (o.length < n && a.length) o.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); return o; };
@@ -228,7 +230,7 @@ PARTS.view = async (open) => {
       if (/NaN|undefined|null/.test(tx(v))) bad.push(p.n + ': junk text');
     });
     const pool = E.prospectPool(), keys = E.P.filter((p) => { const x = pool.by[p.id]; return (x && x.inPool ? x.key : null) !== DP.radarKey(p); });
-    return { n: Q.length, bad, keys: keys.length };
+    DP.U.store.del('cardLook'); return { n: Q.length, bad, keys: keys.length };   // (the rest on the look everybody starts with)
   }).catch((e) => ({ n: 0, bad: [e.message] }));
   ok(cmp.n >= 38 && !cmp.bad.length, 'view: ' + cmp.n + ' random players, every number the same as on the player page', cmp.bad.slice(0, 8));
   ok(cmp.keys === 0, 'view: watchlist keys match the Prospect Radar\'s', cmp.keys);

@@ -5562,12 +5562,17 @@ The owner: "customizable sidebars for people … if they want to remove somethin
 
 ## The looks of a player's card (December 24, 2026)
 The owner answered "how the player cards should look" with "unsure yet, I was thinking more about the visual", so the five looks of the decisions folder (number 13)
-are built, and each person picks one: at the bottom of any card ("Another look for this card") or in Settings, "Player names". Kept as `dp_cardLook`; '' = the classic one.
-- `quick.js` makes the parts once (`C.head`, `C.own`, `C.inj`, `C.tiles`, `C.why`, `C.season`, `C.form`, `C.games`, `C.btns`, `C.foot`); `card-looks.js` (in the "rest" part) only puts
+are built, and each person picks one: at the bottom of any card ("Another look for this card") or in Settings, "Player names". Kept as `dp_cardLook`. The owner then picked B ("phenomenal start", with the lines and the fit to be cleaned up): **the hockey card is the
+look for everybody who never chose one**. `classic` is the card from before; the '' it was kept as until then becomes `classic` when the page loads, so who had gone back to it keeps it.
+- `quick.js` makes the parts once (`C.head`, `C.own`, `C.inj`, `C.tiles`, `C.why`, `C.season`, `C.form`, `C.games`, `C.btns`, `C.notes`, `C.set`); `card-looks.js` (in the "rest" part) puts
   them in another order, and adds a banner, bars or a table. A new fact on the card goes into a part, and every look has it. Until that file is there the card is the classic one.
+- The hockey card (and the same one with bars) has one grid (`.hc…` in app.css): four columns. Team and contract, and the two values, take two each; the season is full lines of
+  four numbers (a forward's points stand with our categories for that, a defenseman's are one); below, a word in the first column and what it says in the other three. A line only between
+  blocks, no boxes but the buttons. A new row goes through `row(word, html)`. `cards_check.js` measures that the columns line up.
 - The bars: `DP.catRank(p)`, this season per game against the players of his position with 15 games or more (goalies 8), "better than x%". GAA counts turned around. Three
   shades (from 67%, from 34%, below), with the number beside each bar, so the color is never the only sign.
-- The banner takes his club's two colors from `PAINT.PRESETS` (as the color schemes do) and writes in white or dark, whichever reaches 4.6:1 on both of its parts.
+- The banner takes his club's two colors from `PAINT.PRESETS` (as the color schemes do): his picture stands in front of the second, his name on the first, in white or dark, whichever can be read
+  on it. The NHL's pictures are see-through around the player and cut straight at the bottom, so they stand on the banner's edge. Without one: his initials.
 - `tools/test/cards_check.js`: eleven kinds of players in six looks, phone and computer: the same facts and buttons, the bars counted again, 32 clubs, text at 200%.
 
 ## The auction room on a computer: a draft room (2026-12-24, staging)

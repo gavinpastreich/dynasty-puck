@@ -36,7 +36,7 @@
 
   DP.quickHtml = function (p) {
     var E = DP.E, page = '#/player/' + encodeURIComponent(p.id), S = DP.seasonLine(p), key = DP.watchKey(p), g = p.ct === 'MNR' ? E.graduation(p) : null;
-    // the card's parts; card-looks.js puts the same ones together in other ways
+    // the card's parts, put together below as the classic card; card-looks.js has the other looks
     var C = { grab: '<div class="qv-grab" aria-hidden="true"></div>' }, h;
     C.head = '<div class="phead">' + DP.headshot(p, 56) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + esc(p.t || 'No NHL team') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.age ? ' · Age ' + U.fmt(U.ageNow(p), 1) : '') + '</div></div></div>';
     C.own = '<div class="qv-c">' + (p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' : p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ') + ui.pill(p.ct) + (!p.gm ? '' : thru(p) ? ' <a href="' + U.hash('player', p.id, { at: 'pc-cy' }) + '" title="What he costs each season"><b>' + U.m(p.sal26) + '</b>' + thru(p) + '</a>' : ' <b>' + U.m(p.sal26) + '</b>') + (DP.fsTag && p.gm ? ' ' + DP.fsTag(p) : '') + '</div>';
@@ -55,15 +55,17 @@
     C.season = h; C.form = DP.formLine ? DP.formLine(p) : ''; C.games = DP.nextGames ? DP.nextGames(p) : '';
     C.btns = '<div class="qv-b"><a class="btn primary" href="' + page + '">Full page</a><button type="button" class="btn" data-cmp="' + esc(p.id) + '">＋ Compare</button>' + (DP.watch ? DP.watch.btn(key).replace('btn sm star', 'btn star') : '') +
       DP.tradeBtn(p) + '</div>';
-    C.foot = (DP.notes ? DP.notes.box(p) : '') + '<div class="controls u-mts u-mb0">' + DP.chat.btn('player', p.id) + (DP.tryLu ? DP.tryLu.link(p) : '') + '</div>';
-    C.foot += '<details class="fine qv-set"><summary>Another look for this card</summary>' + DP.quickSettingsHtml() + '</details>';
+    C.notes = (DP.notes ? DP.notes.box(p) : '') + '<div class="controls u-mts u-mb0">' + DP.chat.btn('player', p.id) + (DP.tryLu ? DP.tryLu.link(p) : '') + '</div>';
+    C.set = '<details class="fine qv-set"><summary>Another look for this card</summary>' + DP.quickSettingsHtml() + '</details>'; C.foot = C.notes + C.set;
     var look = DP.CARDS && DP.CARDS[DP.cardLook()];
     return look ? look(p, C, S) : C.grab + C.head + C.own + C.inj + C.tiles + C.why + C.season + C.form + C.games + C.btns + C.foot;
   };
 
-  // how the card looks: as built here, or one of card-looks.js; kept on this device (dp_cardLook)
-  var LOOKS = [['', 'Classic'], ['hockey', 'Hockey card'], ['mix', 'Hockey card with bars'], ['bars', 'Strengths first'], ['plain', 'Straight answers'], ['sheet', 'Stat sheet']];
-  DP.cardLook = function () { var k = U.store.get('cardLook', ''); return LOOKS.some(function (x) { return x[0] === k; }) ? k : ''; };
+  // how the card looks: one of card-looks.js, or 'classic' as built here; kept on this device (dp_cardLook). Who never chose one gets the
+  // first (until December 24, 2026 that was the classic one, kept as '' by those who had gone back to it: it stays theirs)
+  var LOOKS = DP.CARD_LOOKS = [['hockey', 'Hockey card'], ['mix', 'Hockey card with bars'], ['classic', 'Classic'], ['bars', 'Strengths first'], ['plain', 'Straight answers'], ['sheet', 'Stat sheet']];
+  if (U.store.get('cardLook', null) === '') U.store.set('cardLook', 'classic');
+  DP.cardLook = function () { var k = U.store.get('cardLook', ''); return LOOKS.some(function (x) { return x[0] === k; }) ? k : LOOKS[0][0]; };
   DP.quickSettingsHtml = function () {
     var m = DP.quickMode(), lk = DP.cardLook();
     return '<div class="qset small"><label>The quick view looks like <select data-qset="look">' + LOOKS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === lk ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
