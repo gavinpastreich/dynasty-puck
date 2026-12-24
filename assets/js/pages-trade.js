@@ -804,11 +804,20 @@
         ui.choice('h-sort', 'Order', [['', 'Newest first'], ['big', 'Biggest first']], big ? 'big' : '') + '</div>' +
         '<p class="small muted">' + (big ? 'Biggest = the most value moved: everything all sides got, at today\'s values. ' : '') + 'The letter is what a side got minus what it gave, at today\'s values, as a share of the deal\'s size: A = 40% or more ahead, B = 15% or more, C = about even, D = 15% or more behind, F = 40% or more. A deal worth less than 2 a side counts as 2.</p><div id="h-list"></div>';
       el.innerHTML = h;
+      // how each team deals: picks and cap space it got minus gave, and whom it trades with most (the same count twice: none)
+      var how = {}; cards.forEach(function (c) {
+        c.tr.teams.forEach(function (t) { var o = how[t] = how[t] || { pk: [0, 0], cap: 0, w: {} }; c.tr.teams.forEach(function (x) { if (x !== t && c.tr.moves.some(function (m) { return (m.from === t && m.to === x) || (m.from === x && m.to === t); })) o.w[x] = (o.w[x] || 0) + 1; }); });
+        c.tr.moves.forEach(function (m) { [[m.to, 0, 1], [m.from, 1, -1]].forEach(function (z) { var o = how[z[0]]; if (!o) return; if (m.kind === 'pick') o.pk[z[1]]++; else if (m.kind === 'cap') o.cap += z[2] * (m.amt || 0); }); });
+      });
+      var hw = function (t) { return how[t] || { pk: [0, 0], cap: 0, w: {} }; }, pal = function (t) { var w = hw(t).w, L = Object.keys(w).sort(function (a, b) { return w[b] - w[a]; }); return L.length && w[L[0]] > 1 && w[L[0]] !== w[L[1]] ? { t: L[0], n: w[L[0]] } : null; };
       ui.table(U.qs('#h-score', el), {
         rows: Object.keys(score).map(function (t) { return score[t]; }), sort: 'm',
         rowCls: function (r) { return r.t === me ? 'mine' : ''; },
         cols: [{ k: 't', l: 'Team', v: function (r) { return U.teamName(r.t); }, f: function (r) { return U.teamChip(r.t, { b: 1 }); } }, { k: 'n', l: 'Trades', cls: 'num' },
-          { k: 'm', l: 'Net (model)', cls: 'num', v: function (r) { return r.m; }, f: function (r) { return ui.delta(r.m, 1); } }, { k: 'l', l: 'Net (league lens)', cls: 'num', v: function (r) { return r.l; }, f: function (r) { return ui.delta(r.l, 1); } }]
+          { k: 'm', l: 'Net (model)', cls: 'num', v: function (r) { return r.m; }, f: function (r) { return ui.delta(r.m, 1); } }, { k: 'l', l: 'Net (league lens)', cls: 'num', v: function (r) { return r.l; }, f: function (r) { return ui.delta(r.l, 1); } },
+          { k: 'pk', l: 'Picks', cls: 'num', title: 'Draft picks it got minus the ones it gave, in all its trades', v: function (r) { var p = hw(r.t).pk; return p[0] - p[1]; }, f: function (r) { var p = hw(r.t).pk, d = p[0] - p[1]; return p[0] + p[1] ? '<span title="got ' + p[0] + ', gave ' + p[1] + '">' + (d ? U.sgn(d, 0) : '0') + '</span>' : '–'; } },
+          { k: 'cap', l: 'Cap space', cls: 'num', title: 'Cap space it got minus what it gave, in all its trades', v: function (r) { return hw(r.t).cap; }, f: function (r) { var c = hw(r.t).cap; return Math.abs(c) < 0.005 ? '–' : (c > 0 ? '+' : '') + U.m(c); } },
+          { k: 'pal', l: 'Most with', title: 'The team it has traded with most, two trades or more', v: function (r) { var x = pal(r.t); return x ? x.n : 0; }, f: function (r) { var x = pal(r.t); return x ? U.teamChip(x.t, { b: 1 }) + ' <span class="muted">' + x.n + '</span>' : '–'; } }]
       });
       // a letter per side: net value today (received minus given, model lens) as a share of the deal's size (the average
       // value a side gave up); +40% or more A, +15% B, within 15% C, -15% D, -40% or worse F
