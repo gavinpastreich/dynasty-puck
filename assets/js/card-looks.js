@@ -24,21 +24,24 @@
 
   // ------------------------------------------------------------ the rows of the hockey card. One grid of four columns for all of them:
   // two halves (team and contract, the two values), four numbers a line, or a word in the first column and what it says in the other three
-  var cell = function (k, v, d) { return '<div><dt>' + k + '</dt><dd>' + v + (d ? '<small>' + d + '</small>' : '') + '</dd></div>'; };
+  var cell = function (k, v, d, big) { return '<div' + (big ? ' class="v"' : '') + '><dt>' + k + '</dt><dd>' + v + (d ? '<small>' + d + '</small>' : '') + '</dd></div>'; };
   var row = function (k, h, cls) { return h ? '<div class="hc-r' + (cls ? ' ' + cls : '') + '"><div class="hc-k">' + k + '</div><div>' + h + '</div></div>' : ''; };
   var lab = function (l, r) { return '<h3 class="hc-h"><span>' + l + '</span>' + (r ? '<span>' + r + '</span>' : '') + '</h3>'; };
   var many = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
   var one = { F: 'forward', D: 'defenseman', G: 'goalie' };
-  function owner(p) {
+  // the halves: a word, what it says, and (over a big number's rank) a few words more
+  function team(p) { return cell('Team', p.gm ? U.teamChip(p.gm, { b: 1 }) : '<b>' + (p.wv ? 'On waivers' : 'Free agent') + '</b>'); }
+  function contract(p) {
     var E = DP.E, n = p.gm && p.cy ? p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true) : -1, g = p.ct === 'MNR' && p.gm ? E.graduation(p) : null;
     var c = !p.gm ? '<b>' + U.usd(E.RULES.minSalary) + '</b> and up' : g ? '<b>$0</b> until ' + (g.status === 'graduated' ? 'the summer' : 'he graduates') : '<a class="hc-a" href="' + U.hash('player', p.id, { at: 'pc-cy' }) + '" title="What he costs each season"><b>' + U.m(p.sal26) + '</b> ' + (n > 0 ? 'to ' + DP.sy(n) : 'this season') + '</a>';
-    return '<dl class="hc-2">' + cell('Team', p.gm ? U.teamChip(p.gm, { b: 1 }) : '<b>' + (p.wv ? 'On waivers' : 'Free agent') + '</b>') + cell(p.gm ? 'Contract ' + ui.pill(p.ct) + (DP.fsTag ? DP.fsTag(p) : '') : 'To sign him', c) + '</dl>';
+    return cell(p.gm ? 'Contract ' + ui.pill(p.ct) + (DP.fsTag ? DP.fsTag(p) : '') : 'To sign him', c);
   }
-  function values(p) {
-    var r = DP.dvRank(p), g = p.ct === 'MNR' ? DP.E.graduation(p) : null;
-    return '<dl class="hc-2 hc-v">' + cell('Dynasty value', U.fmt(p.DV, 1), r ? U.ord(r.all) + ' overall, ' + U.ord(r.pos) + ' ' + one[p.slot] : esc(DP.dvAfter(p) || 'over 7 seasons')) +
-      (p.r ? cell('Season value (WAR)', U.fmt(p.WAR, 1), U.ord(p.posRank) + ' ' + one[p.slot]) : g ? cell('NHL games', p.cgp || 0, g.status === 'graduated' ? 'graduated' : 'of ' + g.thr + ' to graduate') : cell('Season value (WAR)', '–', 'no NHL projection')) + '</dl>';
+  function dynasty(p) { var r = DP.dvRank(p); return cell('Dynasty value', U.fmt(p.DV, 1), r ? U.ord(r.all) + ' overall, ' + U.ord(r.pos) + ' ' + one[p.slot] : esc(DP.dvAfter(p) || 'over 7 seasons'), 1); }
+  function season(p) {
+    var g = p.ct === 'MNR' ? DP.E.graduation(p) : null;
+    return p.r ? cell('Season value (WAR)', U.fmt(p.WAR, 1), U.ord(p.posRank) + ' ' + one[p.slot], 1) : g ? cell('NHL games', p.cgp || 0, g.status === 'graduated' ? 'graduated' : 'of ' + g.thr + ' to graduate', 1) : cell('Season value (WAR)', '–', 'no NHL projection', 1);
   }
+  var halves = function (h) { return h ? '<dl class="hc-2">' + h + '</dl>' : ''; }, facts = function (p) { return halves(team(p) + contract(p) + dynasty(p) + season(p)); };
   var four = function (L) { return '<dl class="hc-4">' + L.map(function (x) { return cell(esc(x[0]), x[1]); }).join('') + '</dl>'; };
   // S: his season in our categories. Points stand with them for a forward too (a defenseman's are a category): twelve numbers, three full lines
   function numbers(p, S) {
@@ -81,7 +84,8 @@
     if (at !== E.version) { at = E.version; pools = {}; }
     var L = pools[p.slot] || (pools[p.slot] = E.P.filter(function (x) { return x.slot === p.slot && x.ytd && x.ytd[0] >= need; })); if (L.length < 10) return null;
     return { n: L.length, need: need, by: IDX[p.slot].map(function (c) {
-      var v = per(p, c[0], c[1]), low = L.filter(function (x) { return per(x, c[0], c[1]) < v; }).length; return { l: c[0], v: DP.catFmt(c[0], p.ytd[c[1]]), q: Math.round(100 * low / (L.length - 1)), top: low === L.length - 1 }; }) };
+      var v = per(p, c[0], c[1]), low = 0, up = 0; L.forEach(function (x) { var y = per(x, c[0], c[1]); if (y < v) low++; else if (y > v) up++; });
+      return { l: c[0], v: DP.catFmt(c[0], p.ytd[c[1]]), q: Math.round(100 * low / (L.length - 1)), at: up + 1, top: low === L.length - 1 }; }) };   // (at: his place, 1 = the best)
   };
   function bars(p, S) {
     var R = DP.catRank(p); if (!R) return '';
@@ -96,9 +100,12 @@
   function ask(q, a, more) { return '<div class="cl-q"><h3>' + q + '</h3>' + (a ? '<p class="cl-a">' + a + '</p>' : '') + (more || '') + '</div>'; }
   var small = function (t) { return t ? '<p class="small muted">' + t + '</p>' : ''; };
 
+  // (card-parts.js makes more looks of these, and each person's own card)
+  DP.cardBits = { club: club, banner: banner, cell: cell, row: row, lab: lab, many: many, one: one, halves: halves, team: team, contract: contract, dynasty: dynasty, season: season, numbers: numbers, bars: barRows, form: form, games: games, why: why, btns: btns };
+
   DP.CARDS = {
-    hockey: function (p, C, S) { return card(C, banner(p) + row('Injury', C.inj, 'inj') + owner(p) + values(p) + numbers(p, S) + '<div class="hc-l">' + form(p) + games(p) + why(C) + '</div>'); },
-    mix: function (p, C, S) { return card(C, banner(p) + row('Injury', C.inj, 'inj') + owner(p) + values(p) + (barRows(p) || numbers(p, S)) + '<div class="hc-l">' + form(p) + games(p) + why(C) + '</div>'); },
+    hockey: function (p, C, S) { return card(C, banner(p) + row('Injury', C.inj, 'inj') + facts(p) + numbers(p, S) + '<div class="hc-l">' + form(p) + games(p) + why(C) + '</div>'); },
+    mix: function (p, C, S) { return card(C, banner(p) + row('Injury', C.inj, 'inj') + facts(p) + (barRows(p) || numbers(p, S)) + '<div class="hc-l">' + form(p) + games(p) + why(C) + '</div>'); },
     bars: function (p, C, S) { return C.grab + C.head + C.own + C.inj + best(p) + (bars(p, S) || C.season) + C.tiles + C.why + end(C); },
     plain: function (p, C, S) {
       var r = DP.dvRankText(p), g = p.ct === 'MNR' ? DP.E.graduation(p) : null, n = p.slot === 'G' ? 4 : 3;

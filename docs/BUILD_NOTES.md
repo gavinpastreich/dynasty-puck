@@ -5573,7 +5573,14 @@ look for everybody who never chose one**. `classic` is the card from before; the
   shades (from 67%, from 34%, below), with the number beside each bar, so the color is never the only sign.
 - The banner takes his club's two colors from `PAINT.PRESETS` (as the color schemes do): his picture stands in front of the second, his name on the first, in white or dark, whichever can be read
   on it. The NHL's pictures are see-through around the player and cut straight at the bottom, so they stand on the banner's edge. Without one: his initials.
-- `tools/test/cards_check.js`: eleven kinds of players in six looks, phone and computer: the same facts and buttons, the bars counted again, 32 clubs, text at 200%.
+- "My own card" (`assets/js/card-parts.js`): the card as pieces that fit together. `DP.CARD_PARTS` lists them (key, name, one line about it, size, `draw(p, C, S)`): a half (`h`, two stand side by
+  side), a line (`r`, a word and what it says) or a block (`f`). They all stand on the hockey card's grid, so every order works; one with nothing to say about a player returns '' and leaves no hole. What
+  a person chose is `dp_cardOwn` (`{ v, top, rows, lines, parts }`), made safe by `DP.cardOwnClean` wherever it comes from (this device, a setup code). Who never built one has the hockey
+  card's pieces. A new piece is one row in the list; `cards_check.js` then tries it on every kind of player by itself.
+- Five more looks in the same file, each for one thing: `card` (a trading card with a back, in cream in both themes), `deal` (what he costs against what he's worth), `team` (would he start for you),
+  `board` (a scoreboard, dark in both themes), `glance` (three facts, the rest folded). The first and the fourth have colors of their own; the check measures that everything on them can be read.
+- A piece that needs the value history leaves a place as high as itself (`data-cpw`), filled by `DP.fillCard(root)`: call it wherever a card is put on a page.
+- `tools/test/cards_check.js`: eleven kinds of players in every look, phone and computer: the same facts and buttons, the bars counted again, 32 clubs, every piece alone and all together, text at 200%.
 
 ## The auction room on a computer: a draft room (2026-12-24, staging)
 
