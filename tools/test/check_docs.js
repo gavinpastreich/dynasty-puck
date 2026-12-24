@@ -108,7 +108,7 @@ GUIDES.forEach((f) => {
   const have = new Set([...srv.matchAll(/(?:arg|flag)\('(--[\w-]+)'/g)].map((m) => m[1])), say = new Set((tab.match(/`(--[\w-]+)/g) || []).map((x) => x.slice(1)));
   ok(say.size > 10, 'the table of server options is in docs/AUCTION_ROOM.md');
   say.forEach((x) => ok(have.has(x), 'docs/AUCTION_ROOM.md: the server has no option ' + x));
-  (t.match(/\bAUCTION_[A-Z_]+\b/g) || []).forEach((x) => ok(/^AUCTION_(ROOM|SUMMER|TEST_NIGHT|DECISIONS|QUICK_GUIDE)$/.test(x) || [srv, read('tools/auction-server/deploy/docker-compose.yml'), read('tools/auction-server/deploy/env.example')].some((s) => s.includes(x)), 'docs/AUCTION_ROOM.md: nothing reads ' + x));
+  (t.match(/\bAUCTION_[A-Z_]+\b/g) || []).forEach((x) => ok(/^AUCTION_(ROOM|SUMMER|TEST_NIGHT|DECISIONS|QUICK_GUIDE|FOR_THE_COMMISSIONER)$/.test(x) || [srv, read('tools/auction-server/deploy/docker-compose.yml'), read('tools/auction-server/deploy/env.example')].some((s) => s.includes(x)), 'docs/AUCTION_ROOM.md: nothing reads ' + x));
   const sec = t.slice(t.indexOf('\n## Tests'));
   fs.readdirSync(at('tools/test')).filter((x) => /^(check_auction_\w+|auction_\w*check|auction_soak|auction_https_rehearsal)\.js$/.test(x)).forEach((x) => ok(sec.includes('`' + x + '`'), 'docs/AUCTION_ROOM.md, "Tests", leaves out ' + x));
 }

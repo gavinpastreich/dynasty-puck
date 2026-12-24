@@ -570,7 +570,7 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .controls label select, .controls label input { min-width: 0; }
 .tradecol .pl select { max-width: 110px; }
 .tradecol .pl input.capamt { width: 62px; padding: 2px 6px; margin: 0 2px; }
-.nw { white-space: nowrap; }
+.nw { white-space: nowrap; } @media (max-width: 700px) { .nw > a:only-child { display: inline-block; padding: 5px 0; } }   /* a link of its own among others in a line: tall enough for a thumb */
 @media (max-width: 860px) {
   .grid[style*="repeat"] { grid-template-columns: minmax(0, 1fr) !important; }
   .controls label select { max-width: 100%; }
@@ -915,6 +915,7 @@ table.t th { font-size: var(--fs-xs); }
   .tp-l { font-size: var(--fs-xs); }
 }
 /* Start Here tour */
+.ly a { white-space: nowrap; }
 .ly li { display: grid; grid-template-columns: 170px 1fr; gap: 2px 14px; align-items: start; padding: 8px 0; } .ly li.on .ly-w { color: var(--ink); font-weight: 600; } .ly .ly-w .muted { font-weight: 400; }
 @media (max-width: 600px) { .ly li { grid-template-columns: 104px 1fr; gap: 2px 10px; } }
 .tour-step { margin-top: 14px; }
@@ -1913,6 +1914,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-me { position: sticky; top: calc(var(--top-h) + 4px); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 42px; padding: 5px 12px; margin: 0 0 var(--gap); border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 12px color-mix(in srgb, var(--bg) 70%, transparent); font-size: var(--fs-md); }
 .aur-me a:not(.btn) { color: inherit; } .aur-me > :is(span:not(.aur-more), a) { white-space: nowrap; }
 .aur-me .aur-more { display: inline-flex; flex-wrap: wrap; gap: 6px 12px; margin-right: auto; }
+.aur-awayl { flex-wrap: nowrap; justify-content: space-between; background: color-mix(in srgb, var(--warn) 16%, var(--card)); border-color: color-mix(in srgb, var(--warn) 45%, transparent); } .aur-me.aur-awayl > span { white-space: normal; }
 .aur-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 var(--s-2); }
 .aur-filter .aur-h { margin: 0; } #aur-filter { scroll-margin-top: calc(var(--top-h) + 62px); } #aur-tp .card { scroll-margin-top: calc(var(--top-h) + 58px); }
 .aur-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .aur-chips::-webkit-scrollbar { display: none; }
@@ -2544,6 +2546,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 /* Phones without :has() (an iPhone on iOS 15.0 to 15.3, Chrome 95 to 104): what they can't do without. The other rules with
    :has() only make things nicer, and are skipped there. Older phones in general: tools/old_css.py */
 @supports not selector(:has(a)) {
+  @media (max-width: 600px) { .list-plain li > .teamchip ~ .teamchip ~ .u-right:last-child { white-space: normal; min-width: 0; flex: 0 1 auto; text-align: right; } }   /* a result on one line: its week under its margin */
   .tog input { position: static; opacity: 1; pointer-events: auto; width: 18px; height: 18px; margin: 0; }   /* shows its tick itself */
   .hero-tx { position: relative; } .hero-tx h1 { padding-right: 24px; }
   .aur-tabs { z-index: 41; }   /* the room's own bar lies over the site's */
