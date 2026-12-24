@@ -335,9 +335,11 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
 
   // ---- a lost commissioner password: whoever runs the server makes a new one, and the old one and its devices are out
   {
-    const ex = (await call('POST', '/api/elevate', tok.ROO, { password: 'commish-secret-1' })).j; await kill();
+    const ex = (await call('POST', '/api/elevate', tok.ROO, { password: 'commish-secret-1' })).j, dev = async (t) => (await call('POST', '/api/login', null, { team: t, password: su.passwords[t] }, '10.9.1.1')).j.token, off = [await dev('T4'), await dev('T3'), await dev('T3')];
+    await call('POST', '/api/logout', off[0], {}); await call('POST', '/api/logout', off[1], { all: true }); await kill();
     const r = cp.spawnSync(process.execPath, [SERVER, '--dir', DIR, '--new-commish-password'], { encoding: 'utf8' }), pw = (/PASSWORD: (\S+)/.exec(r.stdout) || [])[1];
     await start();
+    ok((await Promise.all(off.map((t) => call('GET', '/api/me', t)))).every((x) => x.code === 401), 'a device signed out, and every device of a team (a lost phone), are still out after the server starts again');
     ok(ex.me.c && r.status === 0 && pw && (await call('POST', '/api/login', null, { team: '*commish*', password: pw })).code === 200 && (await call('POST', '/api/login', null, { team: '*commish*', password: 'commish-secret-1' })).code === 403, 'a new commissioner password from the server: it works, the old one doesn\'t');
     ok((await call('GET', '/api/devices', CM)).code === 403 && (await call('GET', '/api/devices', tok.ROO)).code === 403 && (await call('GET', '/api/me', tok.ROO)).j.me.t === 'ROO', '... the old commissioner devices lost the tools, and a team stays signed in as its team');
     ok((await call('POST', '/api/login', null, { team: 'SPG', password: su.passwords.SPG })).code === 200, '... and the teams\' passwords are what they were');
