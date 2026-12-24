@@ -45,6 +45,10 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
   ok((await act(CM, { type: 'cm.start' })).code === 200, 'started');
   ok((await act(tok.ROO, { type: 'nominate', pid: 'p1', amt: 100 })).code === 200, 'a lot is up');
 
+  // ---- a trade is the commissioner's to enter, and to take back
+  const swap = { type: 'cm.trade', sides: [{ t: 'ROO', cap: [100] }, { t: 'SPG' }] }, no1 = await act(tok.ROO, swap), no2 = await act(null, swap), yes1 = await act(CM, swap), no3 = await act(tok.SPG, { type: 'cm.undo', trade: 'T1' }), yes2 = await act(CM, { type: 'cm.undo', trade: 'T1' });
+  ok(!no1.j.ok && /commissioner/i.test(no1.j.err) && no2.code === 401 && yes1.j.ok && !no3.j.ok && yes2.j.ok, 'a trade: a manager can\'t enter one or take one back: ' + [no1.code, no1.j.err, no2.code, no3.code].join(' '));
+
   // ---- a private move (a max on someone not up yet) leaves no trace in anything another team, or anybody at all, can read
   {
     const pub = async () => { const s = (await call('GET', '/api/status')).j, b = (await call('GET', '/api/backups', CM)).j; return JSON.stringify([s.records, b.records]); };
@@ -259,7 +263,8 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
       for (let i = 1; i < 6; i++) go(S, i % 2 ? roo : spg, { type: 'nominate', pid: 'p' + i, amt: 100 });
       go(S, spg, { type: 'bid', lot: 'L1', amt: 150 }); go(S, cm, { type: 'cm.undo', lot: 'L1', why: 'w' + X }); go(S, cm, { type: 'cm.void', lot: 'L5', why: 'v' + X });
       go(S, cm, { type: 'cm.assign', team: 'T3', pid: 'p50', amt: 300, why: 's' + X }); go(S, cm, { type: 'cm.unsell', lot: S.done[S.done.length - 1].id, why: 'u' + X });
-      go(S, cm, { type: 'cm.assign', team: 'T3', pid: 'p51', amt: 300, why: 's' + X }); go(S, cm, { type: 'cm.pause', why: 'p' + X });
+      go(S, cm, { type: 'cm.assign', team: 'T3', pid: 'p51', amt: 300, why: 's' + X }); go(S, cm, { type: 'cm.trade', sides: [{ t: 'T3', pids: ['p51'], cap: [10] }, { t: 'ROO' }], note: 't' + X }); go(S, cm, { type: 'cm.trade', sides: [{ t: 'ROO', cap: [10] }, { t: 'SPG' }], note: 't' + X }); go(S, cm, { type: 'cm.undo', trade: 'T2', why: 'b' + X });
+      go(S, cm, { type: 'cm.pause', why: 'p' + X });
       return S;
     };
     const both = { setup: mk(false), live: mk(true) }; let at = 'live';
