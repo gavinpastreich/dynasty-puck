@@ -176,6 +176,7 @@
       // free agents and nobody of yours beside them: the ones you'd drop for them, cheapest to lose first (as the Pickup Planner has it)
       var me = DP.state.team, cut = ps.length < 4 && me && E.rosters[me] && ps.some(function (p) { return !p.gm; }) && !ps.some(function (p) { return p.gm === me; }) ? DP.roomMoves(me, E.lockWeek()).filter(function (x) { return x.how === 'drop'; }).slice(0, 4).map(function (x) { return x.p; }) : [];
       if (ps.length < 4) h += cut.length ? chips('Cheapest to drop on your team:', cut) : chips('Like ' + esc(ps[0].n) + ':', DP.similarPlayers ? DP.similarPlayers(ps[0], 8).map(function (x) { return x.p; }).filter(function (p) { return !inIt(p); }).slice(0, 4) : []);
+      var OP = DP.ourPrices();   // what our own trades paid, as on Trade Values
       var row = function (label, f, best) {
         var vals = ps.map(f), nums = vals.map(function (v) { return typeof v === 'number' ? v : null; });
         var valid = nums.filter(function (v) { return v !== null; }), top = best === 'min' ? Math.min.apply(null, valid) : Math.max.apply(null, valid);
@@ -188,7 +189,7 @@
       h += '<div class="card"><div class="tbl-wrap"><table class="t"><thead><tr><th><span class="sr-only">Stat</span></th>' + ps.map(function (p) { return '<th class="num cmp-h">' + DP.headshot(p, 46) + '<br>' + ui.plink(p) + '<br><span class="faint small">' + esc(p.slot + ' · ' + (p.gm ? U.teamName(p.gm) : 'FA')) + '</span> <button class="btn sm ghost" data-rmc="' + esc(p.id) + '" aria-label="Remove ' + esc(p.n) + '">✕</button></th>'; }).join('') + '</tr></thead><tbody>';
       h += row('Age', function (p) { return p.age ? +U.ageNow(p).toFixed(1) : null; }) + row('Contract', function (p) { return p.ct + (p.gm ? ' ' + U.m(p.sal26) : ''); }) +
         row('WAR (' + DP.sy(0) + ')', function (p) { return p.r ? +p.WAR.toFixed(1) : null; }, 'max') + row('Market value $M', function (p) { return +p.mkt.toFixed(2); }, 'max') +
-        row('Surplus $M', function (p) { return +p.surplus.toFixed(2); }, 'max') + row('Dynasty value', function (p) { return +p.DV.toFixed(1); }, 'max') + row('Dynasty (league lens)', function (p) { return +E.dvWith(p, E.fitLeagueLens()).toFixed(1); }, 'max') +
+        row('Surplus $M', function (p) { return +p.surplus.toFixed(2); }, 'max') + row('Dynasty value', function (p) { return +p.DV.toFixed(1); }, 'max') + (OP ? row('Dynasty value by our trades', function (p) { return +(E.dvWith(p, OP.L) * OP.k).toFixed(1); }, 'max') : '') +
         row('Career NHL GP', function (p) { return p.cgp || 0; }) + row('Proj GP', function (p) { return p.projGP; }, 'max') +
         row('Dynasty floor', function (p) { return +DP.E.dvRange(p).lo.toFixed(1); }, 'max') + row('Dynasty ceiling', function (p) { return +DP.E.dvRange(p).hi.toFixed(1); }, 'max') +
         (DP.iceOf && ps.some(function (p) { return DP.iceOf(p); }) ? row('Ice time a game', function (p) { var o = DP.iceOf(p); return o ? DP.mmss(o.toi) : null; }) + row('Power play a game', function (p) { var o = DP.iceOf(p); return o ? DP.mmss(o.pp) : null; }) + row('Ice time vs last season', function (p) { var o = DP.iceOf(p); return o && o.dS !== null ? (o.dS >= 0 ? '+' : '-') + DP.mmss(Math.abs(o.dS)) : null; }) : '');

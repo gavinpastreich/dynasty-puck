@@ -794,9 +794,10 @@
           return E.assetValue(x.a, L);
         };
         // a side: what it got (items, worth m and l) and what it gave (gave, worth gm and gl), under the model's and the league's lens
-        var sides = {}, side = function (t) { return sides[t] = sides[t] || { items: [], m: 0, l: 0, gave: [], gm: 0, gl: 0 }; };
-        assets.forEach(function (x) { var s = side(x.m.to); s.items.push(x); s.m += v(x, LS.model); s.l += v(x, LS.league); });
-        assets.forEach(function (x) { if (!x.m.from) return; var s = side(x.m.from); s.gave.push(x); s.gm += v(x, LS.model); s.gl += v(x, LS.league); });
+        // (the league's on the model's scale, as on Trade Values: k)
+        var sides = {}, k = (DP.ourPrices() || { k: 1 }).k, side = function (t) { return sides[t] = sides[t] || { items: [], m: 0, l: 0, gave: [], gm: 0, gl: 0 }; };
+        assets.forEach(function (x) { var s = side(x.m.to); s.items.push(x); s.m += v(x, LS.model); s.l += k * v(x, LS.league); });
+        assets.forEach(function (x) { if (!x.m.from) return; var s = side(x.m.from); s.gave.push(x); s.gm += v(x, LS.model); s.gl += k * v(x, LS.league); });
         // (what it gave itself, as the GM report cards count it: with three teams it was the average of what the other two got)
         Object.keys(sides).forEach(function (t) { if (score[t]) { score[t].n++; score[t].m += sides[t].m - sides[t].gm; score[t].l += sides[t].l - sides[t].gl; } });
         return { tr: tr, sides: sides, v: v };
@@ -848,7 +849,7 @@
             }).join('') +
               // with three teams nobody's list is what another one gave
               (ts.length > 2 && s.gave.length ? '<div class="u-mts small"><span class="muted">Gave</span> ' + s.gave.map(function (x) { return thing(x.m) + ' <span class="faint">' + U.fmt(c.v(x, DP.E.LENS_MODEL), 1) + '</span>'; }).join(', ') + '</div>' : '') +
-              '<div class="u-mts small muted">League lens: got <b>' + U.fmt(s.l, 1) + '</b>, gave <b>' + U.fmt(s.gl, 1) + '</b></div></div>';
+              '<div class="u-mts small muted">At our own trades\' prices: got <b>' + U.fmt(s.l, 1) + '</b>, gave <b>' + U.fmt(s.gl, 1) + '</b></div></div>';
           }).join('') + '</div>' + DP.lensNote(ts.map(function (t) { return c.sides[t]; })) + '<div class="small h-since" data-since="' + T.indexOf(tr) + '"></div>' + became(tr) + '</div>';
       };
       var top = one && cards.filter(function (c) { return DP.tradeKey(c.tr) === one; })[0];
