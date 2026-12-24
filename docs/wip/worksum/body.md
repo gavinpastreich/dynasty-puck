@@ -5,10 +5,10 @@ staging, listed in [the work log](WORK_LOG.md).
 
 ## Morning report: Thursday, December 24
 
-*Last updated at {{NOWC}} Central. The run is still going.*
+*Last updated at {{NOWC}} Central. The run is still going; Latvia's World Juniors roster comes on December 25.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
-prospects did the day before, from December 27 to January 6. It's tested, and I'd say yes: answer "Yes to the World Juniors card". Everything else can wait.
+prospects did the day before, from December 27 to January 6. It's tested, and I'd say yes: answer "Yes to the World Juniors card". Everything else can wait, the four questions under "What needs you" too.
 
 **1. For the commissioner: [a PDF to send](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/AUCTION_FOR_THE_COMMISSIONER.pdf).** It says what the auction room does, walks through trying it alone in
 about fifteen minutes on a phone or laptop, and has the rule questions with boxes to tick, each with a suggested answer. Nothing in it can touch Fantrax. **Send this copy**, not an earlier one from the chat:
@@ -37,8 +37,6 @@ moves on or off IR, and a win chance no longer reads 100% while games are left.
 I also rebuilt about 385,000 numbers with separate code and fixed about 30 smaller things. The biggest: the Pickup Planner's "Cap after" was up to $3.9M too high for 8 of 14 teams.
 
 **6. The failed-run emails are fixed.** You should now only hear about trouble that lasts two days or more, when the live site really is out of date.
-
-**Still to come:** Latvia's World Juniors roster (December 25). **Four questions that can wait** are under "What needs you".
 
 ## In one minute
 
