@@ -64,6 +64,9 @@ PARTS.needs = async (open) => {
         const key = m + JSON.stringify(q); if (!pages[key]) { pages[key] = box(); document.body.appendChild(pages[key]); DP.pages[m].render(pages[key], { route: m, q, arg: null }); }
         return tx(pages[key]);
       };
+      // a call-up who can't be sent back down is said to be one where the change is named
+      { const wi = E.lockWeek(), c = wi === null ? null : DP.lineupChk(t, wi), good = c ? c.start.map((x) => x.p).filter((p) => p.fs === 'M' && p.ct === 'MNR' && (E.graduation(p).status === 'graduated' || (E.graduation(p).week !== null && E.graduation(p).week <= wi))) : [], txt = N.items.map((x) => x.html).join(' ');
+        if (good.length && !/can't go back to the minors(;|\))/.test(txt)) out.bad.push('swap: ' + good.map((p) => p.n).join() + ' up for good, not said'); }
       N.items.forEach((x) => {
         out.kinds.push(x.k); const d = box(); d.innerHTML = x.html; const T = target(x);
         if (!T) { out.bad.push(x.k + ': nothing at ' + x.href + ' ' + x.sec); return; }

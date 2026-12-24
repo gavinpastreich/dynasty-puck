@@ -612,7 +612,7 @@ if (PART) (async () => {
   });
   ok(F1.a.early > 0 && F1.a.seen.join() === F1.best && F1.b.early === 0 && F1.b.seen.join() === F1.best, 'phone, Free Agents: the first name seen is the best fit and stays it; the second visit has no wait ' + JSON.stringify(F1));
   // who makes room is named above the best adds: the first ones of "Making room", a screen further down; a wide window has the two side by side
-  const G1 = await J.evaluate(() => { const wi = DP.E.lockWeek(); return DP.E.teams.filter((t) => { const X = DP.pickupData(t, wi, 20), r = X && X.good[0]; return r && r.gain > 0.01 && r.R.over > 0 && r.R.moves.length >= r.R.over; })[0] || null; });
+  const G1 = await J.evaluate(() => { const wi = DP.E.lockWeek(); return DP.E.teams.filter((t) => { const X = DP.pickupData(t, wi, 20), r = X && X.good[0]; return r && r.net >= DP.E.WASH && r.R.over > 0 && r.R.moves.length >= r.R.over; })[0] || null; });
   if (G1) {
     await jgo('pickup?team=' + G1); await J.waitForSelector('#pk-room'); const go1 = () => J.evaluate(() => { const g = document.querySelector('.pk-go'), n = g ? g.querySelectorAll('a.plink').length : 0, ids = (x) => [...x.querySelectorAll('a.plink')].map((a) => a.dataset.pid); return { h: g ? g.offsetHeight : 0, up: !!g && g.getBoundingClientRect().bottom <= document.querySelector('#pk-best').getBoundingClientRect().top, mine: g ? ids(g).join() : '', room: ids(document.querySelector('#pk-room ul')).slice(0, n).join(), over: +(/so (\d+) players have/.exec(document.querySelector('#pk-room').innerText) || [0, 1])[1], n }; });
     const g1 = await go1(); await J.setViewportSize({ width: 1200, height: 844 }); const g2 = await go1(); await J.setViewportSize({ width: 390, height: 844 });
