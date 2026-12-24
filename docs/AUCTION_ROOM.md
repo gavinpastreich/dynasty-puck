@@ -73,7 +73,8 @@ The quick guide has what they need. This is how each thing works, for when someb
    cap or the roster limit, you can't bid until you make room, and the page says so in red.
 6. **My plan** (from May, also before there is an auction): the players you're after, each with a target price and a price to stop at. In the room his card shows both, and a bid
    past your stop asks once. **It's kept in your browser and never sent anywhere**; **Move it to another device** copies it as a code.
-7. **Market**: prices against HQ's estimates so far, the money and spots left in the league, and the best players left. **Teams & cap**: every team's cap sheet.
+7. **Market**: prices against HQ's estimates so far, the money and spots left in the league, and the best players left. **Teams & cap**: every team's cap sheet. How much
+   of a season's contracts is only HQ's projection of a deal not signed yet stands under them, and a team over its cap is in red, with "over the cap".
    **Results**: who won whom, how it went, and every bid in order. **Board for a TV** (a button under the room's players): the whole auction on one screen;
    once it is over, the biggest sales and what every team won and has left.
    Before you're in an auction the menu shows two pages, **Practice & sign in** and **My plan**: the others have nothing to show yet (a link to one still opens it, and says how to get in).

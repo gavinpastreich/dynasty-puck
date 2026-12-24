@@ -2344,8 +2344,8 @@
           '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Can bid up to</th><th class="num">Left now</th><th class="num">Open spots</th><th class="num">Won</th><th class="num">Leading</th><th class="num">Going in</th>' + (s1 ? '<th class="num">' + esc(s1) + ' left</th>' : '') + (set.nomMode === 'tokens' ? '<th class="num">Nominations</th>' : '') + '</tr></thead><tbody>' +
           v.teams.map(function (x) {
             var nr = s1 ? A.seasonRoom(S, x.t, 1) : null;
-            return '<tr class="' + (x.t === me ? 'mine' : '') + '"><td><button class="linkbtn" data-team="' + esc(x.t) + '">' + chip(x.t, x.t === open) + '</button></td><td class="num"><b>' + fm(Math.max(0, x.maxNow)) + '</b></td><td class="num">' + fm(x.money) + '</td><td class="num">' + x.spotsLeft + '</td><td class="num">' + x.won + (x.paid ? ' · ' + fm(x.paid) : '') + '</td><td class="num">' + x.leads + (x.leads ? ' · ' + fm(x.lead) : '') + '</td><td class="num">' + fm(x.budget) + '</td>' +
-              (s1 ? '<td class="num' + (nr != null && nr < 0 ? ' bad' : '') + '">' + (nr == null ? '–' : fm(nr)) + '</td>' : '') + (set.nomMode === 'tokens' ? '<td class="num">' + (v.tok[x.t] || 0) + '</td>' : '') + '</tr>';
+            return '<tr class="' + (x.t === me ? 'mine' : '') + '"><td><button class="linkbtn" data-team="' + esc(x.t) + '">' + chip(x.t, x.t === open) + '</button></td><td class="num"><b>' + fm(Math.max(0, x.maxNow)) + '</b></td><td class="num">' + under(x.money, capsOn ? 'over the cap' : 'over budget') + '</td><td class="num">' + x.spotsLeft + '</td><td class="num">' + x.won + (x.paid ? ' · ' + fm(x.paid) : '') + '</td><td class="num">' + x.leads + (x.leads ? ' · ' + fm(x.lead) : '') + '</td><td class="num">' + fm(x.budget) + '</td>' +
+              (s1 ? '<td class="num">' + (nr == null ? '–' : under(nr, 'over the cap')) + '</td>' : '') + (set.nomMode === 'tokens' ? '<td class="num">' + (v.tok[x.t] || 0) + '</td>' : '') + '</tr>';
           }).join('') + '</tbody></table></div></div>');
         paint(U.qs('#aur-tp', el), open && T(open) ? teamPanel(S, v, open) : '');
       }
@@ -2355,6 +2355,8 @@
       el.addEventListener('click', function (e) { var b = e.target.closest('[data-team]'); if (b) { open = b.dataset.team; draw(); var tp = U.qs('#aur-tp .card', el); if (tp) tp.scrollIntoView({ block: 'start' }); } });
     }
   };
+  // an amount under zero: red, and what that means in words under it (what: "over the cap")
+  function under(m, what) { return m < 0 ? '<span class="bad">' + fm(m) + '<br><span class="small nw">' + what + '</span></span>' : fm(m); }
   // one team: its cap by season (cap, contracts on the books, won here, leading, room), the contracts behind it, and
   // what it has won and leads in the auction
   var booksOpen = false;   // the page draws itself again on every bid: the contracts stay open once opened
@@ -2380,7 +2382,7 @@
         '<tr><td>Contracts' + (x.cap.dead && x.cap.dead.some(function (a) { return a; }) ? ' and dead cap' : '') + '</td>' + seasons.map(function (k) { return '<td class="num">-' + fm(x.cap.com[k] || 0) + '</td>'; }).join('') + '</tr>' + projRow(x.cap, seasons) +
         '<tr><td>' + (away.length || won.some(function (d) { return d.to; }) ? 'From the auction' : 'Won here') + '</td>' + seasons.map(function (k) { var w = sumBy(won, k); return '<td class="num">' + (w ? '-' + fm(w) : '–') + '</td>'; }).join('') + '</tr>' +
         '<tr><td>Leading now</td>' + seasons.map(function (k) { var l = leadBy(k); return '<td class="num">' + (l ? '-' + fm(l) : '–') + '</td>'; }).join('') + '</tr>' +
-        '<tr class="aur-room"><td><b>Room left</b></td>' + seasons.map(function (k) { var r = A.seasonRoom(S, t, k); return '<td class="num"><b class="' + (r < 0 ? 'bad' : '') + '">' + fm(r) + '</b></td>'; }).join('') + '</tr>' +
+        '<tr class="aur-room"><td><b>Room left</b></td>' + seasons.map(function (k) { return '<td class="num"><b>' + under(A.seasonRoom(S, t, k), 'over the cap') + '</b></td>'; }).join('') + '</tr>' +
         '</tbody></table></div><p class="small muted">The caps are the auction\'s settings (set up from the league\'s: the NHL cap, projected past next season). ' +
         (set.futureCap === 'block' ? 'A bid that would put the team over a later season\'s cap is refused.' : set.futureCap === 'warn' ? 'A bid that would put the team over a later season\'s cap is allowed, with a warning.' : '') + '</p>';
       if (x.cap.sheet && x.cap.sheet.length) {
@@ -2735,7 +2737,7 @@
         return '<tr><td>' + chip(x.t) + '</td><td class="num" data-l="Budget $M"><input type="text" inputmode="decimal" data-keep="tb-' + esc(x.t) + '" data-tb="' + esc(x.t) + '" value="' + inM(x.budget) + '" aria-label="' + esc(x.name) + ' budget"></td>' +
           '<td class="num" data-l="Open spots"><input type="number" min="-50" max="99" data-keep="ts-' + esc(x.t) + '" data-ts="' + esc(x.t) + '" value="' + x.spots + '" aria-label="' + esc(x.name) + ' open spots"></td>' +
           (tk ? '<td class="num" data-l="Nominations"><input type="number" min="0" max="50" data-keep="tk-' + esc(x.t) + '" data-tk="' + esc(x.t) + '" value="' + (v.tok[x.t] || 0) + '" aria-label="' + esc(x.name) + ' nominations"></td>' : '') +
-          '<td class="num aur-tleft">' + fm(x.money) + '</td><td class="aur-tbtn"><button class="btn sm" data-tsave="' + esc(x.t) + '">Save</button>' + (x.cap ? '<button class="btn sm ghost" data-tcap="' + esc(x.t) + '">Cap sheet</button>' : '') + (srv ? '<button class="btn sm ghost" data-tpw="' + esc(x.t) + '">New password</button>' : '') + '</td></tr>';
+          '<td class="num aur-tleft">' + under(x.money, A.capsOn(AU.state()) ? 'over the cap' : 'over budget') + '</td><td class="aur-tbtn"><button class="btn sm" data-tsave="' + esc(x.t) + '">Save</button>' + (x.cap ? '<button class="btn sm ghost" data-tcap="' + esc(x.t) + '">Cap sheet</button>' : '') + (srv ? '<button class="btn sm ghost" data-tpw="' + esc(x.t) + '">New password</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
   var saleQ = '';   // the last eight, or what a search finds: forty sales with three buttons each were ten screens on a phone
