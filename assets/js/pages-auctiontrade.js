@@ -81,6 +81,9 @@
   // the form is only drawn again when its lists change (a sale, a trade): what's typed in it stays
   function draw(d, again) {
     var S = AU.state(), box = U.qs('#aur-tr', d); if (!S || !box) return;
+    if (F.id !== S.id) { F = blank(); F.id = S.id; }   // another auction in the room: its teams aren't the ones picked
+    // a trade that got no answer, and is there after all: a second tap would move the cap space twice
+    if (F.sent && (S.trades || []).slice(F.sent.n).some(function (x) { return A.tradeTxt(S, x) === F.sent.x; }) && JSON.stringify(ask().a) === F.sent.a) { F = blank(); F.id = S.id; again = true; }
     var n = A.tradesOn(S).length; h.paint(U.qs('#aur-trn', d), n ? n + ' so far' : 'both teams\' cap space and spots move at once');
     if (!d.open) return;
     if (S.status === 'setup') {
@@ -126,11 +129,13 @@
     var q = ask(), S = AU.state(), b = U.qs('#aur-trk'); if (!S) return;
     if (q.err) { U.toast(q.err, 5000); return; }
     var L = A.tradeLook(S, q.a); if (L.err) { U.toast(L.err, 6000); return; }
+    var sent = { n: (S.trades || []).length, x: L.x, a: JSON.stringify(q.a) };
     var send = function (force) {
       if (force) q.a.force = true;
       h.act(q.a, 'Trade entered: both teams\' cap space and spots have moved', b).then(function (r) {
         if (r.ok) { F = blank(); if (box()) { draw(box(), true); focus('summary'); } }
         else if (!force && /do it anyway$/.test(r.err || '')) h.sure(anyway(r.err), 'Do it anyway', function () { send(true); }, { careful: true });
+        else if (/isn't sure/.test(r.err || '')) { F.sent = sent; if (box()) draw(box()); }
       });
     };
     if (L.short) h.sure(anyway(L.short + '.'), 'Do it anyway', function () { send(true); }, { careful: true }); else send();
