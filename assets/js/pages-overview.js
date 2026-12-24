@@ -365,6 +365,8 @@
       if (!edit && DP.noticeHtml) h += DP.noticeHtml();   // the commissioner's line, before anything else (league-notes.js)
       var top = h; h += needs;
       // with a team picked, your week comes first and these two follow it: the tour nudge right under your team's card (until
+      // the playoff round being played; on the Monday before the lock, when the week before it is over, the round to come
+      var wk0 = E.weeks[E.nowWeek()], next = wk0 && Date.parse(wk0.end) / 864e5 < etDay(E.now()) ? E.weeks[E.nowWeek() + 1] : null, po = next || wk0;
       // the tour is opened or hidden; a new manager who picked a team first used to get only the changelog: HQ usability test
       // 10), the site news after the numbers
       var due = !!(DP.newLookDue && DP.newLookDue()), nudge = ''; if (DP.newsCard && !due && on('news')) C.news = DP.newsCard();   // due: "what's different" is on this page now (pages-tour.js)
