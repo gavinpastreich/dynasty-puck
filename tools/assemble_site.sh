@@ -16,9 +16,25 @@ bundle_js() { python3 "$(dirname "${BASH_SOURCE[0]}")/bundle_site.py" "$1" || ec
 # own_numbers: the preview's own stored numbers, not the live site's: its formulas may be other ones. The season odds are worked out here, on tonight's
 # data (about 5 seconds; if that stops, each device works them out itself). The histories of values and prospects come from the preview
 # branch when they go up to the same night (tools/rescore_staging.sh makes them); else the live site's stay
+# own_players: the players as the preview's own build has them tonight (tools/preview_numbers.sh, in the nightly job). A deploy in between takes the
+# files from the published preview. Used only when they were made from the very data/league.js that is published now
+own_players() {
+  local s=_site/staging d=tools/cache/preview w u f
+  if [ ! -s "$d/preview.txt" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
+    d=$(mktemp -d); w=$(sha1sum data/league.js | cut -c1-40); u="https://${GITHUB_REPOSITORY%%/*}.github.io/${GITHUB_REPOSITORY#*/}/staging/data"
+    curl -fsS --compressed -m 30 -o "$d/preview.txt" "$u/preview.txt?t=$w" 2>/dev/null || true
+    if [ "$(head -n 1 "$d/preview.txt" 2>/dev/null)" = "$w" ]; then
+      for f in $(sed 1d "$d/preview.txt" | grep -xE '[a-z]+\.js'); do curl -fsS --compressed -m 60 -o "$d/$f" "$u/$f?t=$w" || { rm -f "$d/preview.txt"; break; }; done
+    fi
+  fi
+  if [ "$(head -n 1 "$d/preview.txt" 2>/dev/null)" = "$(sha1sum data/league.js | cut -c1-40)" ] && [ -s "$d/league.js" ]; then
+    cp "$d"/* "$s/data/"; echo "Preview: its own numbers ($(sed 1d "$d/preview.txt" | tr '\n' ' '))"
+  else echo "The preview shows the live site's player numbers this time"; fi
+}
 nights() { grep -o '"dates":\[[^]]*\]' | head -n 1; }
 own_numbers() {
   local s=_site/staging f a
+  own_players   # (first: the season odds are worked out from them)
   mkdir -p "$s/tools"; git show FETCH_HEAD:tools/presim.js > "$s/tools/presim.js"; rm -f "$s/data/sim.js"
   (cd "$s" && timeout 120 node tools/presim.js) || rm -f "$s/data/sim.js"
   [ -s "$s/data/sim.js" ] || printf 'window.DP=window.DP||{};\n' > "$s/data/sim.js"

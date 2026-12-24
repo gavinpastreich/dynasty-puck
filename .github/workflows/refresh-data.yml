@@ -117,6 +117,11 @@ jobs:
           if bash tools/push_main.sh; then echo "changed=true" >> "$GITHUB_OUTPUT"; else
             echo "changed=false" >> "$GITHUB_OUTPUT"
             python tools/nightly_health.py note publish "Tonight's data was built but couldn't be saved to GitHub (another change touched the same files, or GitHub didn't answer)"; fi
+      - name: The preview's own numbers (only /staging/; whatever happens here, the live site goes on)
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: bash tools/preview_numbers.sh || echo "The preview shows the live site's numbers tonight"
       - name: Assemble site
         if: steps.commit.outputs.changed == 'true'
         run: bash tools/assemble_site.sh   # the live app, plus the preview at /staging/ (see the script)
