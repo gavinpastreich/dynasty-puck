@@ -408,7 +408,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 24.7 | Trade, cap and prospect pages; and all season, live and player pages, at every time of the year | Most of the season is still ahead | Done: every fault that could be seen this season is fixed on the live site too |
 | 24.8 | The nightly, the live scoreboard and the emails: what happens when a source breaks, a night is skipped, the season ends | Nobody watches it from January to the summer | Done and live: the first refresh with the new rules ran green on December 23 |
 | 24.9 | Better models, only where they win on games they haven't seen | Better numbers, no guesses | Done: shutouts counted, pick values follow the settings; nine other ideas tested and dropped (`docs/wip/model-changes.md`) |
-| 24.10 | Faults planted on purpose, to see which ones the checks miss | A check that can't fail is no check | Under way |
+| 24.10 | Faults planted on purpose, to see which ones the checks miss | A check that can't fail is no check | Done for the models, the auction's rules, its server and its alerts. The checks caught 57 of 119 faults planted in the server before and 101 after the work on them, in the alerts 19 of 55 and 43 of 55; most of the rest makes no difference anybody could see. The code that runs unattended during games is next (31.14) |
 | 24.11 | Every instruction for the owner and the managers, followed word by word | A document that is wrong is worse than none | Done: a check now compares the buttons, files and settings the instructions name with the real ones |
 | 24.12 | Every page looked at on four screen sizes, light and dark | The look decides whether people come back | Done, staging; `look_check.js` keeps it |
 | 24.13 | The auction played by a second rule book, written from the league's documents alone in another language, move by move against the room's | Two rule books that agree on thousands of auctions are hard to argue with | Two finds, both fixed; it also settles an argument afterwards (`auction_referee.py` on a copy of the server's folder). Going on with more auctions |
@@ -463,7 +463,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 28.4 | How sure the season odds should be: with September's data one team stood at 99% for the playoffs | Too sure early in a season; changed only if past weeks prove it | Done, staging: measured on six past seasons with real roster moves. They were too sure; now of the practice teams told 88%, 88% make it (84% before) |
 | 28.5 | The season simulation and the live odds in half the time | The slowest thing the site does on a phone | Done, staging, and the roster what-ifs in a third: 4,257 results the same to the last digit |
 | 28.6 | This evening's changes read by somebody who wrote none of them | Every earlier reading found real faults | Done: no fault in the changes. It did find that `tools/alerts.js` started by hand with a mistyped word would write to all 14 teams; now only GitHub can send (live) |
-| 28.7 | Bugs planted in the auction server and its alerts, to see whether the tests notice | It was done for the rules and the engine; both times real holes turned up | Under way. First find, fixed: a bid that a restored backup had taken back came back after a restart |
+| 28.7 | Bugs planted in the auction server and its alerts, to see whether the tests notice | It was done for the rules and the engine; both times real holes turned up | Done, with 24.10. One real fault found and fixed: a bid that a restored backup had taken back came back after a restart |
 | 28.8 | A second round of cutting inside the pages | The owner asked what can go; fewer words and cards on the same pages | Done, staging: on a phone the long secondary cards start closed, with their answer in the title line (Rules: seven screens, now two and a half) |
 | 28.9 | Advice that contradicts itself: call-ups judged one by one, the same team and week on every page | A useless move could ride along with a good one | Done, staging: one lineup decides on every page, in the alerts and in the Pickup Planner, and a change has to earn its place by itself |
 | 28.10 | Season odds in the summer, before the auction | With half-empty rosters they mean little: a label or nothing | Done, staging: until nine in ten lineup places are signed, one plain sentence instead of the odds |
@@ -509,6 +509,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.11 | The before-and-after PDF and the go-live steps with the final screens; the morning report closed | So a yes on Tuesday needs nothing else | Last |
 | 31.12 | The owner's own part of a test night (docs/AUCTION_TEST_NIGHT.md) walked by somebody who has never seen it | The commissioner's and the managers' parts are tested; the owner starts it | Under way |
 | 31.13 | The night's code read by fresh eyes: the auction's pages and the joined pages | A lot changed in one night | Under way |
+| 31.14 | Faults planted in the live scoreboard and the Fantrax reader | They run without anybody watching, from December 26 again every game night | Under way |
 
 ## Ready for New Year's?
 
