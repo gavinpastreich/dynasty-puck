@@ -243,6 +243,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
         return out;
       }, t);
       ok(H.includes('Sell candidates') && L && !L.bad.length, 'Team Hub, sell candidates: the best fit is the team that gains most with the room (' + t + ', ' + (L ? L.n : 0) + ' players)', L && L.bad);
+      const tall = await page.$$eval('#t-strat li', (l) => l.map((x) => [x.querySelector('.plink').textContent, Math.round(x.getBoundingClientRect().height)]).filter((x) => x[1] > 98)); ok(!tall.length, '... in rows of four lines at most on a phone', tall);
     }
   }
   // ---- 9c. a team on the edge: its lean in a sentence, the list that goes with it open and the others behind a line that fills when it is opened;
@@ -262,7 +263,7 @@ const ok = (c, m, more) => { n++; if (!c) { fails++; console.log('FAIL', m, more
       const Y = await page.evaluate(() => [...document.querySelectorAll('#t-strat details.st-late')].map((d) => [d.querySelectorAll('li').length, d.lastElementChild.innerText.slice(0, 90)])); ok(Y.every((d) => d[0] || /Nobody|None/.test(d[1])) && !(await wide()), '... and it fills when it is opened', Y);
       if (lean === 'sell') ok(await page.evaluate((x) => { const L = [...document.querySelectorAll('#t-strat > .grid li')].filter((l) => !l.closest('details')).map((l) => DP.E.byId[l.querySelector('[data-pid]').dataset.pid]); return L.length > 0 && L.every((p) => DP.pendingUFA(p) && p.gm === x); }, t), '... whom to sell first: contracts that end this season, and only those');
       // four short lines a row on a phone, the name and the club among them
-      const tall = await page.$$eval('#t-strat li', (l) => l.map((x) => [x.querySelector('.plink').textContent, Math.round(x.getBoundingClientRect().height)]).filter((x) => x[1] > 112)); ok(!tall.length, '... no row over four lines on a phone', tall);
+      const tall = await page.$$eval('#t-strat li', (l) => l.map((x) => [x.querySelector('.plink').textContent, Math.round(x.getBoundingClientRect().height)]).filter((x) => x[1] > 98)); ok(!tall.length, '... no row over four lines on a phone', tall);
       await go('deadline'); const D9 = await page.innerText('#main'); ok(D9.includes(X.s.short) && D9.includes({ buy: 'Who to buy, and from whom', sell: 'Who to sell, and to whom', even: 'Who to buy or sell' }[lean]) && !/pick a lane/i.test(D9), 'Trade Deadline: the same lean', X.s.short);
       await go('home'); await page.waitForFunction(() => { const l = document.querySelector('[data-lean]'); return !l || l.textContent; }, null, { timeout: 30000 }).catch(() => {}); const H9 = await page.innerText('#main'); if (/trade deadline/i.test(H9)) ok(H9.includes(X.s.short.charAt(0).toLowerCase() + X.s.short.slice(1)), 'Dashboard: the same lean beside the trade deadline', (/[^\n]*trade deadline[^\n]*/i.exec(H9) || [])[0]);
       await page.evaluate(() => { const w = window.__was; if (w) { const c = DP.E.contention()[w[0]]; [c.tier, c.po, c.champ, c.at] = w.slice(1, 5); DP.E.RULES.tradeDeadline = w[5]; window.__was = null; } });
