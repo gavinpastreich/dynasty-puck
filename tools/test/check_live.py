@@ -736,17 +736,17 @@ try:
     # an NHL report that comes back empty in the middle of a week: asked for once more, then what this run read earlier, then without
     # it, saying so (and such a week is nobody's result)
     full, asked = SB.API.range_report, []
-    for gone, words in (("realtime", ["hits, blocks and takeaways"]), ("goalie", ["goalie numbers"]), ("timeonice", [])):
+    for gone, words in (("realtime", ["hits, blocks and takeaways"]), ("goalie", ["goalie numbers"]), ("timeonice", []), ("summary", ["skater numbers"])):
         def holes(kind, report, *a, gone=gone, **k):
             asked.append((kind, report, k.get("max_age_days")))
-            return [] if gone in (kind, report) else full(kind, report, *a, **k)
+            return [] if gone == kind or (gone, kind) == (report, "skater") else full(kind, report, *a, **k)   # (the goalies' report is called summary too)
         SB.API.range_report = holes
         c2, said = dict(cache), []
         del asked[:]
         ok(SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet, cache=c2)["teams"] == sc["teams"], f"an empty {gone} report on a Thursday night: the finished days stay as this run read them before")
-        ok(gone == "goalie" or [a for a in asked if a[1] == gone][1:] == [("skater", gone, 0)], f"... after asking once more ({asked})")
+        ok(gone == "goalie" or [a for a in asked if a[:2] == ("skater", gone)][1:] == [("skater", gone, 0)], f"... after asking once more ({asked})")
         j = SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=said.append)
-        ok(j.get("gap") == words and j["final"] is False and "empty" in said[0] and j["teams"]["AAA"]["tot"]["G"] == sc["teams"]["AAA"]["tot"]["G"], f"... and a run that never had it says which numbers are missing ({j.get('gap')}, {said[:1]})")
+        ok(j.get("gap") == words and j["final"] is False and "empty" in said[0] and (gone == "summary" or j["teams"]["AAA"]["tot"]["G"] == sc["teams"]["AAA"]["tot"]["G"]), f"... and a run that never had it says which numbers are missing ({j.get('gap')}, {said[:1]})")
     SB.API.range_report = full
     ok("gap" not in sc and "gap" not in SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet), "... and nothing of the kind when every report came")
     # any of the feeds without what it should have: no crash, the finished days stay, and what did come is counted
