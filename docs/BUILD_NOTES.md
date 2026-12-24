@@ -4928,7 +4928,7 @@ bottom bar. "Before" is the version of December 23, 20:19 UTC (5b91351b); "after
   the goalie minimum's categories.
 
 ## New to this team? (2026-12-24, staging)
-A closed card on top of the Team Hub's Roster view (`assets/js/pages-newteam.js`, `#/team/<team>?at=tj-new`), for somebody who takes a team over. It works nothing out: each number is what the
+A closed card under the roster in the Team Hub's Roster view (`assets/js/pages-newteam.js`, `#/team/<team>?at=tj-new`), for somebody who takes a team over. It works nothing out: each number is what the
 function behind its own page gives, and `hub_check.js` compares them for all 14 teams. A new line there should come from such a function too. The Team Hub's list of contract calls is
 `DP.callNames()` now, used by both.
 

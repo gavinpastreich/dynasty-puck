@@ -1,4 +1,4 @@
-/* Dynasty Puck HQ - "New to this team?": a closed card at the top of the Team Hub's Roster view, for somebody who takes a team over
+/* Dynasty Puck HQ - "New to this team?": a closed card under the roster in the Team Hub's Roster view (above it, it pushed the first player off a phone's screen), for somebody who takes a team over
    (or thinks about it): what the roster is, the cap, who is up in the summer and what that means, the prospects closest to the NHL,
    the picks, and three things to do first. It only gathers: every number comes from the function its own page reads (DP.teamSummary,
    E.teamCap, DP.callsIn, DP.pendingUFA, E.graduation, DP.picksSummary, DP.strategy, DP.needs), so it can't disagree with one of

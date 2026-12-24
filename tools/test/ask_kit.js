@@ -8,7 +8,7 @@
 'use strict';
 const quiet = new WeakSet();
 module.exports = function (pg, fn) {
-  const c = pg.context(); if (!quiet.has(c)) { quiet.add(c); c.route(/\/live-data\//, (r) => r.abort()).catch(() => {}); }
+  const c = pg.context(); if (!quiet.has(c)) { quiet.add(c); c.route(/\/live-data\//, (r) => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })).catch(() => {}); }
   pg.on('dialog', fn);
   pg.exposeFunction('__ask', (q) => new Promise((done) => fn({
     type: () => q.def === null ? 'confirm' : 'prompt', message: () => q.text, defaultValue: () => q.def || '',

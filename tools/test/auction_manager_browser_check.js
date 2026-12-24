@@ -36,7 +36,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const ctx = await browser.newContext(Object.assign({ viewport: vp || { width: 1280, height: 900 } }, vp && vp.width < 500 ? { isMobile: true, hasTouch: true } : {}));
     await ctx.addInitScript(TOASTS);
     ctx.on('page', (pg) => {
-      pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
+      pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url + m.text()) && !/status of 409/.test(m.text())) errs.push(name + ': ' + m.text()); });
       pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
       onAsk(pg, (d) => d.accept());
     });

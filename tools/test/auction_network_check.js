@@ -289,8 +289,8 @@ function net(port) {
   });
 
   selling = false; await seller; await sleep(400); await Promise.all(wholes.map((w) => w.stop())); const lg = LG.sum();
-  // (how many there are depends on how busy the machine is: 1,332 to about 2,500 so far. 500 is enough to say that they were compared at all)
-  if (!ONLY.length) ok(!lg.wrong && lg.same > 500 && lg.alone < lg.same / 10 && sales > 20, 'every auction every phone took over is the one the server meant, letter for letter, with ' + sales + ' sales meanwhile: ' + JSON.stringify(Object.assign({ phones: Object.keys(lg.who).length }, lg, { who: undefined })));
+  // (how many there are depends on how busy the machine is: 1,332 to about 2,500 here, 324 with Firefox and Safari on GitHub. 100 is enough to say that they were compared at all)
+  if (!ONLY.length) ok(!lg.wrong && lg.same > 100 && lg.alone < lg.same / 10 && sales > 20, 'every auction every phone took over is the one the server meant, letter for letter, with ' + sales + ' sales meanwhile: ' + JSON.stringify(Object.assign({ phones: Object.keys(lg.who).length }, lg, { who: undefined })));
   else ok(!lg.wrong, 'every auction every phone took over is the one the server meant: ' + JSON.stringify(lg));
   console.log('  ' + lg.same + ' auctions taken over by ' + Object.keys(lg.who).length + ' phones held against the whole ones: ' + lg.wrong + ' wrong, ' + lg.alone + ' with no whole one to compare; ' + sales + ' players sold meanwhile');
 
