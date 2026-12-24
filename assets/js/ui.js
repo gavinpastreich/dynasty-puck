@@ -611,6 +611,7 @@
   //   ui.ask('Clear it? It stops bidding.', 'Clear it').then(function (yes) { … })         yes: true or null
   //   ui.ask('Undo the bid? …', 'Undo it', { input: '', label: 'Reason' }).then(…)         the text, or null when cancelled
   //   { careful: true }: the "no" has the keyboard's focus, not the "yes"
+  //   { careful: 'anyway' }: the "yes" goes against a rule: not the orange main button either
   ui.ask = function (msg, ok, o) {
     o = o || {};
     var typed = o.input !== undefined, d = document.createElement('dialog');
@@ -620,7 +621,7 @@
     d.className = 'ask'; d.setAttribute('aria-labelledby', 'ask-t'); if (m[2]) d.setAttribute('aria-describedby', 'ask-m');
     d.innerHTML = '<form method="dialog"><h2 id="ask-t">' + U.esc(m[1]) + '</h2>' + (m[2] ? '<p id="ask-m">' + U.esc(m[2]) + '</p>' : '') +
       (typed ? '<label>' + U.esc(o.label || '') + ' <input type="text" maxlength="200" autocomplete="off"' + (o.num ? ' inputmode="decimal"' : '') + '></label>' : '') +
-      '<div class="controls"><button class="btn primary" value="ok">' + U.esc(ok || 'OK') + '</button><button class="btn ghost" value="no" formnovalidate>' + U.esc(o.no || 'Cancel') + '</button></div></form>';
+      '<div class="controls"><button class="btn' + (o.careful === 'anyway' ? '' : ' primary') + '" value="ok">' + U.esc(ok || 'OK') + '</button><button class="btn ghost" value="no" formnovalidate>' + U.esc(o.no || 'Cancel') + '</button></div></form>';
     document.body.appendChild(d);
     var inp = U.qs('input', d), yes = U.qs('[value="ok"]', d);
     if (inp) inp.value = o.input == null ? '' : o.input;

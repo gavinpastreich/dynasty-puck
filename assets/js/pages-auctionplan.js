@@ -163,13 +163,13 @@
   function send(a, ok, btn) {
     return h.act(a, ok, btn).then(function (r) {
       if (r.ok || !/anyway/.test(r.err || '')) return r;
-      return ui.ask('Do it anyway? ' + r.err.replace(/: tick "anyway" to do it/, ''), 'Do it anyway', { careful: true }).then(function (y) { if (!y) return r; a.force = true; return h.act(a, ok, btn); });
+      return ui.ask('Do it anyway? ' + r.err.replace(/: tick "anyway" to do it/, ''), 'Do it anyway', { careful: 'anyway' }).then(function (y) { if (!y) return r; a.force = true; return h.act(a, ok, btn); });
     });
   }
   function entryModal(pid) {
     var c = call(pid), v = AU.v; if (!c) return;
     var ys = c.opts.map(function (z) { return z[0]; }), cur = c.pick == null ? '' : String(c.pick);
-    ui.modal('<h2>' + esc(c.n) + ': ' + esc(h.tname(c.t)) + '\'s call</h2><p class="small muted">' + KINDS[c.kind] + (c.sal ? ', makes ' + fm(c.sal) + ' now' : '') + '. HQ projects: ' + projTxt(c) + '. It goes in the history as entered by the commissioner.</p><form id="aur-ce" class="aur-form"><label>Call <select id="aur-cey">' +
+    ui.modal('<h2>' + esc(c.n) + ': ' + esc(U.poss(h.tname(c.t))) + ' call</h2><p class="small muted">' + KINDS[c.kind] + (c.sal ? ', makes ' + fm(c.sal) + ' now' : '') + '. HQ projects: ' + projTxt(c) + '. It goes in the history as entered by the commissioner.</p><form id="aur-ce" class="aur-form"><label>Call <select id="aur-cey">' +
       (v.status === 'setup' ? '<option value="">Not made yet</option>' : '') + '<option value="0">Let go, into the pool</option>' + (c.kind === 'grad' ? '<option value="-1">Didn\'t graduate after all: stays at $0</option>' : '') + [1, 2, 3, 4, 5, 6].map(function (y) { return '<option value="' + y + '">' + (ys.indexOf(y) >= 0 ? 'Keep, ' + what(c, y) : 'Keep, ' + h.years(y) + ' (no league price: type it)') + '</option>'; }).join('') +
       '</select></label><label id="aur-cel">Salary ($M; the league\'s price unless you change it) <input type="text" inputmode="decimal" id="aur-cea"></label><p><button class="btn primary" id="aur-ceok">Save</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     var sy = U.qs('#aur-cey'), ia = U.qs('#aur-cea'); sy.value = cur;

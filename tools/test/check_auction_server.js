@@ -266,6 +266,9 @@ function setupDoc() {
     await act(tok[T0], { type: 'bid', lot: L.id, amt: L.bid }); await act(tok[T0], { type: 'max', pid: L.pid, amt: 5 });
     const rf = await call('GET', '/api/refused', CM), r0 = rf.refused && rf.refused[0];
     ok(rf.ok && r0.t === T0 && r0.pid === L.pid && r0.amt === L.bid && /at least|lead/i.test(r0.err) && Math.abs(r0.at - Date.now()) < 5000 && rf.refused.every((x) => x.type !== 'max'), 'the commissioner sees a refused bid: who, when, how much and why (' + (r0 && r0.err) + '), and no maxes');
+    // one the commissioner makes for a team is in it too, under that team and marked
+    await call('POST', '/api/act', CM, { a: { type: 'cm.bid', team: T0, lot: L.id, amt: L.bid } }); const r1 = (await call('GET', '/api/refused', CM)).refused;
+    ok(r1.length === rf.refused.length + 1 && r1[0].t === T0 && r1[0].cm === 1 && r1[0].type === 'bid' && r1[0].amt === L.bid && r1[0].err && !r0.cm, 'one the commissioner makes for a team too, marked: ' + JSON.stringify(r1[0]));
     const n1 = await call('GET', '/api/refused', tok[T0]), n2 = await call('GET', '/api/refused'); ok(!n1.ok && !n1.refused && !n2.ok && !n2.refused, 'nobody else does (' + n1.status + ', ' + n2.status + ')');
     // a stop of a few seconds with short clocks running: the time nobody could bid in is given back, nobody is sold in it
     // with under a minute on a clock the server notes that it's running every 2 s, not every 10: after a crash that is how exactly the time is given back

@@ -97,6 +97,9 @@ async function testAuction() {
   const L1 = Date.now() + 5 * 36e5; ok((await act(cm, { type: 'cm.lastat', to: L1, end: 0 })).ok, 'and a time for the last players');
   ok((await call('POST', '/api/test-reset', aa, {})).http === 403, 'a manager can\'t start it over');
   const before = await view(cm), rs = await call('POST', '/api/test-reset', cm, {}); ok(rs.ok, 'the commissioner starts it over: ' + rs.err);
+  // the problems ticked off are the old round's; one nobody has looked at yet stays ("again 0" to "again 7")
+  { const f = path.join(dir, 'reports.jsonl'), n = fs.readFileSync(f, 'utf8').trim().split('\n').length, l = (await call('GET', '/api/reports', cm)).reports, w = await view(cm);
+    ok(n === 9 && l.length === 8 && l.every((r) => !r.done && /^again/.test(r.text)) && w.reports === 8 && w.rep[0] === 8 && !/clock/.test(await my(aa)), 'the report ticked off before it is out of the list, the eight open ones stay, and the server keeps all nine: ' + JSON.stringify([n, l.length, w.reports, w.rep])); }
   v = await view(aa); ok(v && v.status === 'setup' && !v.lots.length && !v.done.length && v.settings.extSecs === 30 && v.settings.test, 'nothing up, nothing sold, the changed setting kept, AA still signed in');
   ok(v.created > before.created && v.v > before.v, 'every open room sees it as a new auction');
   ok(v.lastAt && v.lastAt.at === L1 && v.lastAt.end === 0, 'the time for the last players is kept as well, as it is now: ' + JSON.stringify(v.lastAt));
@@ -114,10 +117,11 @@ async function testAuction() {
   // off
   ok((await act(cm, { type: 'cm.settings', patch: { bots: false } })).ok, 'the computer\'s teams turned off'); await sleep(700);
   const n1 = (await view(cm)).v; await sleep(4000); const w2 = await view(cm); ok(!w2.bots.length && w2.v - n1 <= 1, 'nothing moves by itself after that (' + (w2.v - n1) + ')');
+  const at2 = (await call('GET', '/api/reports', cm)).reports[0].at; ok((await tick(cm, at2, true)).ok, 'one of them is ticked off in the new round');
   // a restart in the middle keeps it all
   p.kill('SIGKILL'); await new Promise((r) => p.once('exit', r)); run(PORT, dir); await until(() => call('GET', '/api/hello').catch(() => null), 10000);
   const w3 = await view(aa); ok(w3 && w3.settings.test && w3.created === v.created, 'a crash and restart after starting over: the same test goes on');
-  const rq = (await call('GET', '/api/reports', cm)).reports, wc = await view(cm); ok(rq.length === 9 && rq.filter((r) => r.done).map((r) => r.at).join() === String(at1) && wc.reports === 8 && wc.rep[0] === 9, 'the report ticked off still is, the other 8 aren\'t: ' + [rq.length, wc.reports, wc.rep[0]].join());
+  const rq = (await call('GET', '/api/reports', cm)).reports, wc = await view(cm); ok(rq.length === 8 && rq.filter((r) => r.done).map((r) => r.at).join() === String(at2) && wc.reports === 7 && wc.rep[0] === 8, 'the report ticked off since still is, the other 7 aren\'t, and the old round\'s stays away: ' + [rq.length, wc.reports, wc.rep[0]].join());
   // the real auction, set up on the same server afterwards: nothing of the test comes along
   const re = await call('POST', '/api/setup', cm, { key, confirm: 'START OVER', setup: doc(false) }), rv = await view(re.token);
   ok(re.ok && !rv.settings.test && rv.bots === undefined && !rv.reports && !(await call('GET', '/api/reports', re.token)).reports.length && !fs.existsSync(path.join(dir, 'setup.json')), 'the real auction set up where the test was: no computer teams, none of the test\'s problem reports: ' + (re.err || rv.reports));

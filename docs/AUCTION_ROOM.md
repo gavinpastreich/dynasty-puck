@@ -73,7 +73,8 @@ The quick guide has what they need. This is how each thing works, for when someb
    cap or the roster limit, you can't bid until you make room, and the page says so in red.
 6. **My plan** (from May, also before there is an auction): the players you're after, each with a target price and a price to stop at. In the room his card shows both, and a bid
    past your stop asks once. **It's kept in your browser and never sent anywhere**; **Move it to another device** copies it as a code.
-7. **Market**: prices against HQ's estimates so far, the money and spots left in the league, and the best players left. **Teams & cap**: every team's cap sheet.
+7. **Market**: prices against HQ's estimates so far, the money and spots left in the league, and the best players left. **Teams & cap**: every team's cap sheet. How much
+   of a season's contracts is only HQ's projection of a deal not signed yet stands under them, and a team over its cap is in red, with "over the cap".
    **Results**: who won whom, how it went, and every bid in order. **Board for a TV** (a button under the room's players): the whole auction on one screen;
    once it is over, the biggest sales and what every team won and has left.
    Before you're in an auction the menu shows two pages, **Practice & sign in** and **My plan**: the others have nothing to show yet (a link to one still opens it, and says how to get in).
@@ -217,7 +218,8 @@ at once, 3 minutes each, at least 45 seconds after a bid), and:
   the computer's private maxes go, and if the computer had spent the team's nominations, the manager gets one to use. Commissioner → "This test" stops or starts them. In a real auction they never play, whatever the setting;
 - the Room page has a list of **things to try** that ticks itself;
 - **Start the test over** puts every player and budget back, with the settings as they are now. Passwords and sign-ins stay, and a
-  backup is kept.
+  backup is kept. "Things to try" starts empty on every device, and the reports already ticked off leave the list (they stay in the
+  server's `reports.jsonl`); one nobody has ticked off stays.
 
 **Report a problem** (**Report** on a phone) is on every auction page, in tests and in the real auction. The commissioner reads the reports on the
 Commissioner page and ticks them off with **Done** (they stay there, folded away); the manager then finds "Seen by the commissioner" in
@@ -259,13 +261,15 @@ the box they reported it in. The reports aren't part of the auction's public his
 - Enter a sale made outside the room. A price far over HQ's estimate asks first, like a bid.
 - Nominate or bid for a team (a manager with no signal). You pick the team each time. While that window is open the price, who leads and
   the clock run on, and the amount stays the next bid until you type your own. If a private max tops the bid at once, you're told who still
-  leads. Not while the auction is paused.
+  leads. Not while the auction is paused. Beside each team's name is the most it can bid (on that player); a bid over that is turned
+  down at once.
 - **"I bid in time"**: under **Problems reported**, **Show refused bids** lists the bids and nominations the server got but turned
-  down: the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
+  down, the commissioner's own for a team too (marked): the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
   neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
 - Change a team's budget, spots or nominations. A change that leaves the team over its money or spots needs "anyway": its
   money also when it was further over before; its spots, and a later season's cap where that is refused, only when it gets worse. With the cap on, a new budget is kept as an adjustment to that team's
-  first-season cap. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
+  first-season cap. To stop a team bidding (its manager dropped out), set its open spots to 0: the players it has won or leads keep
+  theirs, so the page asks and sends their number. **Cap sheet** changes what a team has on the books and its cap adjustments, season by season.
 - **Enter a trade** (Teams): two teams, what each gives, and both teams' cap space and open spots before and after. It moves contracts,
   players won here and cap space in one step, with **Take it back** next to each trade entered. The rule is [below](#a-trade-while-the-auction-is-on).
 - Change the nomination order (a place at a time, a team straight to a place, or the whole order reversed or shuffled: each is one
@@ -358,6 +362,7 @@ answer once. The trades don't have to be taken back in order, but it's refused w
 
 - The history has it in words: "Trade: Kalamazoo Kangaroo gives … to Upper Darby Rats for …", each player with his salary in the first season.
   Taken back, that line is struck out and a new one says so. The two teams are told as well, in the room and in their 🔔 Alerts.
+- **My team** lists each of the team's trades: what it got, what it gave, and with whom.
 - **Teams & cap** has each contract and player with the team that has him now. **Results** keeps the team that won him, with "then traded to …"
   (the last column of the results file, **Traded to**). The rows for the contract sheet have the team that has him now under GM.
 - **Enter on Fantrax** has each contract with the team that won or kept him, for typing it in, and then the trades, each with its own box, to
