@@ -2955,7 +2955,7 @@
         '<td class="num"><input type="text" inputmode="decimal" data-ccom="' + k + '" value="' + inM(x.cap.com[k] || 0) + '" aria-label="' + esc(A.season(S, k)) + ' contracts on the books"></td></tr>';
     }
     ui.modal('<h2>Cap sheet: ' + esc(x.name) + '</h2><p class="small muted">Contracts on the books include dead cap. Traded cap and adjustments add to that season\'s cap (negative takes it away). The first season\'s cap space is the team\'s budget. A change is logged.</p>' +
-      '<form id="aur-capf" class="aur-form"><div class="tbl-wrap"><table class="t aur-tedit"><thead><tr><th>Season</th><th class="num">Cap</th><th class="num">Traded cap & adjustments $M</th><th class="num">On the books $M</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<form id="aur-capf" class="aur-form"><div class="tbl-wrap"><table class="t aur-tedit aur-capt"><thead><tr><th>Season</th><th class="num">Cap</th><th class="num">Traded cap & adjustments $M</th><th class="num">On the books $M</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<p><button class="btn primary" id="aur-capok">Save</button> <button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form>');
     U.qs('#aur-capf').addEventListener('submit', function (e) {
       e.preventDefault();

@@ -2410,7 +2410,9 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .sg-sws { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--s-3); } .sg-sw { font-size: var(--fs-sm); } .sg-sw i { display: block; height: 34px; border-radius: var(--r-md); border: 1px solid var(--line); margin-bottom: 4px; }
 .sg code { display: block; font-size: var(--fs-xs); color: var(--muted); background: none; padding: 0; } .sg-type { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line2); line-height: 1.2; }
 .sg-ics { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 12px 6px; text-align: center; } .sg-ics .gi { width: 22px; height: 22px; } .sg-ics small { display: block; font-size: var(--fs-micro); color: var(--muted); }
+  .aurapp .tbl-wrap .t.aur-capt :is(th, td) { min-width: 0; padding-left: 4px; padding-right: 4px; } .aur-form .aur-capt input[type=text] { width: 100%; min-width: 60px; max-width: 84px; padding-left: 3px; padding-right: 3px; }   /* (a team's cap sheet: "On the books" too) */
 @media (max-width: 700px) { .sg-two { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 350px) { .t.aur-capt td:first-child { white-space: nowrap; } }
 
 /* ===== needs / quick view / jump: begin (needs.js, quick.js, jump.js) ===== */
 /* the commissioner's notice above the Dashboard and your own Team Hub (league-notes.js): one quiet line */
