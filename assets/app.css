@@ -2544,6 +2544,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 /* Phones without :has() (an iPhone on iOS 15.0 to 15.3, Chrome 95 to 104): what they can't do without. The other rules with
    :has() only make things nicer, and are skipped there. Older phones in general: tools/old_css.py */
 @supports not selector(:has(a)) {
+  @media (max-width: 600px) { .list-plain li > .teamchip ~ .teamchip ~ .u-right:last-child { white-space: normal; min-width: 0; flex: 0 1 auto; text-align: right; } }   /* a result on one line: its week under its margin */
   .tog input { position: static; opacity: 1; pointer-events: auto; width: 18px; height: 18px; margin: 0; }   /* shows its tick itself */
   .hero-tx { position: relative; } .hero-tx h1 { padding-right: 24px; }
   .aur-tabs { z-index: 41; }   /* the room's own bar lies over the site's */
