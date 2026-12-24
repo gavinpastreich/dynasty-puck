@@ -1085,7 +1085,7 @@
   var WHY = { input: '', label: 'Reason, for the history (you can leave it empty)' };
   function upNow(pid, amt, go, ok) { var m = AU.v.my && AU.v.my.maxes[pid]; return sure('Put ' + pn(pid) + ' up now? You can nominate, so he goes up straight away at ' + fm(amt) + (m > amt ? ', and the room bids for you up to your max of ' + fm(m) : '') + '.', ok || 'Put him up', go); }
   // "Always ask before a bid": a switch of this device's, off until it's on (pages-auctionnight.js, in the Alerts window). A max doesn't ask
-  function askTxt(pid, amt) { var S = AU.state(), t = S && A.term(S, amt); return S && U.store.get('aur_ask', false) ? 'At that price it\'s ' + years(t) + ', through ' + A.thru(S, t) + '.' : ''; }
+  function askTxt(pid, amt) { var S = AU.state(), t = S && A.term(S, amt); return S && U.store.get('aur_ask', false) ? 'At that price it\'s ' + plural(t, 'year') + ', through ' + A.thru(S, t) + '.' : ''; }
   function sureBid(pid, amt, what, go) { var w = farOver(pid, amt) || (what === 'Bid' ? askTxt(pid, amt) : ''); if (!w) return go(); sure((what || 'Bid') + ' ' + fm(amt) + ' on ' + pn(pid) + '?\n\n' + w, 'Yes, ' + fm(amt), go, { careful: true }); }
   // more than you can bid: said straight away (it asked "4.5× the current bid, sure?" first, then said no)
   function tooMuch(pid, amt) { var S = AU.state(), me = AU.me().t; if (!S || !me || amt <= A.capFor(S, me, pid)) return false; U.toast(capText(S, me, pid), 7000); return true; }
@@ -2393,7 +2393,7 @@
         else if (d.remind) {
           b.disabled = true;
           api('POST', '/api/remind', {}).then(function (j) {
-            if (j && j.ok) { AU.v.free = j.free; U.toast('Reminder sent to ' + j.teams.map(tname).join(', '), 7000); } else U.toast((j && j.err) || 'Couldn\'t reach the auction server', 6000);
+            if (j && j.ok) { AU.v.free = j.free; U.toast('Reminder sent to ' + (j.teams.length > 3 ? plural(j.teams.length, 'team') : j.teams.map(tname).join(', ')), 6000); } else U.toast((j && j.err) || 'Couldn\'t reach the auction server', 6000);
             b.disabled = false; freeDraw(el);
           });
         } else if (d.srv) serverTool(d.srv, b);
@@ -2473,7 +2473,7 @@
   // are folded or further down. The same order before and after the start: the Start button was 2.5 screens under the rules
   // nominations teams have and haven't used, longest first: closed until it's opened, in a slow auction on a server. The button
   // is there only when the auction is set to have reminders (settings.remind)
-  function freeFor(v, at) { var h = Math.floor(((v.paused ? v.paused.at : AU.now()) - at) / 36e5); return h < 1 ? 'under an hour' : h < 48 ? h + ' h' : Math.floor(h / 24) + ' days'; }
+  function freeFor(v, at) { var h = Math.floor(((v.paused ? v.paused.at : AU.now()) - at) / 36e5); return h < 1 ? 'less than an hour' : h < 48 ? h + ' h' : Math.floor(h / 24) + ' days'; }
   function freeDraw(box) {
     var v = AU.v, d = U.qs('#aur-cfree', box); if (!d) return;
     var f = v.free || {}, now = AU.now(), l = v.status === 'live' && v.settings.nomMode === 'tokens' && !v.last && v.settings.openSecs >= 7200 ? Object.keys(f).sort(function (a, b) { return f[a].at - f[b].at; }) : [];
