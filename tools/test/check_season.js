@@ -1143,6 +1143,12 @@ if (DP.values && DP.values.calls) {
   const me = 'ROO', mine = DP.feedFilter(F, { team: me });
   ok(mine.length > 0 && mine.every((x) => x.teams.includes(me)), 'feed: the team filter');
   ok(DP.feedFilter(F, { kinds: ['trade'] }).every((x) => x.k === 'trade'), 'feed: the kind filter');
+  // the whole league at once: every line change is still there, once; the own team's and free agents' stand open, the others in one line a day
+  const wasT = DP.state.team; for (const t of ['ROO', 'SPG', null]) { DP.state.team = t; const G = DP.feedFold(F), n = (a, k) => a.filter((x) => x.k === k).length, open = G.filter((x) => x.k === 'line' && !x.n), rows = (x) => (x.html.match(/<li>/g) || []).length;
+    const days = {}; F.filter((x) => x.k === 'line' && !x.fa && x.teams[0] !== t).forEach((x) => { (days[x.d] = days[x.d] || []).push(x.html); });
+    ok(['trade', 'move', 'value', 'result'].every((k) => n(F, k) === n(G, k)) && open.length + G.reduce((s, x) => s + (x.n || 0), 0) === n(F, 'line') && G.every((x) => !x.n || (x.n === rows(x) && days[x.d].length === x.n && days[x.d].every((y) => x.html.indexOf('<li>' + y + '</li>') >= 0))), 'feed: nothing gets lost in a folded day (' + t + ')');
+    ok(Object.keys(days).every((d) => G.filter((x) => x.n && x.d === d).length === (days[d].length > 2 ? 1 : 0)) && F.filter((x) => x.k === 'line' && (x.fa || x.teams[0] === t)).every((x) => open.indexOf(x) >= 0) && G.every((x, j) => !j || G[j - 1].d >= x.d) && !G.some((x, j) => j && t && x.k === 'line' && x.teams[0] === t && G[j - 1].d === x.d && G[j - 1].k === 'line'), 'feed: a line of its own only for the own team and free agents (' + t + ')'); }
+  DP.state.team = wasT;
 }
 ok(['feed', 'catprofile', 'ranges', 'upcoming', 'outlook', 'rivals', 'topassets'].every((k) => DP.WIDGETS[k]), 'my page: the extra widgets are registered');
 
