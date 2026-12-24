@@ -31,11 +31,11 @@ const SHOTS = [
   ['new', null, 'home', null, { vh: 700, top: 16, h: 662, mark: [[`[...document.querySelectorAll('#picker-bg button')].map((b) => b.parentElement).sort((a, b) => b.children.length - a.children.length)[0]`]] }],
   ['around', 'BULLIES', 'home', null, { vh: 500, mark: [[el('#gsearch'), 'A'], [`[...document.querySelectorAll('#tabbar > *')].find((b) => /My team/i.test(b.textContent))`, 'B'], [`[...document.querySelectorAll('#tabbar > *')].pop()`, 'C']] }],
   ['week', 'BULLIES', 'team?view=week', el('#tj-lineup'), { h: 460 }],
-  ['pickups', 'CGN', 'pickup', card('Best adds'), { h: 440, mark: [[tap('Try in my lineup')]] }],
-  ['odds', 'CGN', 'matchup', card('Category by category'), { h: 440 }],
-  ['needs', 'BULLIES', 'home', card('What needs me today'), { h: 385 }],
+  ['pickups', 'CGN', 'pickup', card('Best adds'), { h: 372, mark: [[tap('Try in my lineup')]] }],
+  ['odds', 'CGN', 'matchup', card('Category by category'), { h: 430 }],
+  ['needs', 'BULLIES', 'home', card('What needs me today'), { h: 480 }],
   ['score', 'CGN', 'live', el('#main .card'), { h: 400 }],
-  ['news', 'CGN', 'feed', el('#main'), { h: 440, from: `${el('#fd-team')}.closest('label')`, mark: [[tap('Just my team')]] }],
+  ['news', 'CGN', 'feed', el('#main'), { h: 480, from: `${el('#fd-team')}.closest('label')`, mark: [[tap('Just my team')]] }],
   ['deal', 'BHHC', fair, el('.tr-short'), { h: 700, mark: [[el('#tr-share')]] }],
   ['ideas', 'CGN', 'finder', el('#main .card.deal'), { h: 400, wait: '#main .card.deal', mark: [[tap('Open')]] }],
   ['worth', 'CGN', 'values', el('#main .twrap, #main table'), { h: 345 }],
@@ -44,20 +44,20 @@ const SHOTS = [
     const id = await p.evaluate(() => DP.E.rosters.CGN.filter((x) => ['BID', 'RFA1'].includes(x.ct) && !DP.E.offCap(x) && x.cy[1] > 0 && x.cy[2] > 0).sort((a, b) => b.sal26 - a.sal26)[0].id);
     await p.selectOption('#dc-p', id);
   } }],
-  ['room', 'CGN', 'cap?view=room', el('#cap-room'), { h: 540, mark: [[el('#mr-need')]] }],
+  ['room', 'CGN', 'cap?view=room', el('#cap-room'), { h: 490, from: `${el('#mr-need')}.closest('label')`, mark: [[el('#mr-need')]] }],
   ['callup', 'CGN', 'prospects', el('#callup'), { h: 420 }],
-  ['picks', 'CGN', 'draft', el('#dc-mine'), { h: 420 }],
-  ['summer', 'CGN', 'offseason', el('#pl-calls'), { h: 420 }],
+  ['picks', 'CGN', 'draft', el('#dc-mine'), { h: 345 }],
+  ['summer', 'CGN', 'offseason', el('#pl-calls'), { h: 350 }],
   // before and now: the old site's folder, and this one
-  ['old_home', 'ROO', 'home', null, { vh: 440, old: 1 }],
-  ['old_menu', 'ROO', 'standings', null, { vh: 440, old: 1, act: (p) => p.tap('#menubtn') }],
-  ['now_home', 'ROO', 'home', null, { vh: 440 }],
-  ['now_menu', 'ROO', 'standings', null, { vh: 440, act: (p) => p.tap('#menubtn') }],
+  ['old_home', 'ROO', 'home', null, { vh: 360, old: 1 }],
+  ['old_menu', 'ROO', 'standings', null, { vh: 360, old: 1, act: (p) => p.tap('#menubtn') }],
+  ['now_home', 'ROO', 'home', null, { vh: 360 }],
+  ['now_menu', 'ROO', 'standings', null, { vh: 360, act: (p) => p.tap('#menubtn') }],
   // only for the picture for the group chat (build_news_card.py), taken when asked for by name
   ['today', 'BULLIES', 'home', card('What needs me today'), { h: 397, chat: 390 }],
   ['live', 'CGN', 'live', el('#main .card'), { h: 352, chat: 390 }],
   ['short', 'BHHC', fair, el('.tr-short'), { h: 420, chat: 390 }],
-  ['look', 'CGN', 'settings', card('Look'), { h: 420, chat: 390 }]
+  ['money', 'CGN', 'cap?view=room', el('#cap-room'), { h: 420, chat: 390, from: el('#mr-out') }]
 ];
 
 // rings around what to tap, with a letter when there are several: drawn over the page just before the picture
@@ -106,7 +106,7 @@ function rings(list) {
     all.filter((a) => !F.where[a]).forEach((a) => miss('guide.html links #/' + a + ', which is not a page of this site'));
     for (const x of L.filter((y) => y.btn && F.where[y.a])) { await kit.go(p, x.a, 20000); if (!(await p.evaluate((t) => [...document.querySelectorAll('#main button, #main a')].some((e) => e.offsetHeight && e.textContent.trim() === t), x.btn))) miss('no button "' + x.btn + '" on #/' + x.a); }
     F.menu = await inMenu(p);
-    if (OLD) { const q = pages[['ROO', W, 'old'].join()] = await open('ROO', W, OLD); if (await q.evaluate(() => !!DP.tourWent)) throw new Error('--old is a site with the new menu already'); F.menuOld = await inMenu(q); }
+    if (OLD) { const q = pages[['ROO', W, 'old'].join()] = await open('ROO', W, OLD); if (await q.evaluate(() => !!DP.tourWent)) throw new Error('--old is a site with the new menu already'); F.menuOld = await inMenu(q); console.log('old menu: ' + await q.evaluate(() => { const on = [...document.querySelectorAll('#nav a')].map((a) => a.getAttribute('href')); return DP.NAV.reduce((a, g) => a.concat(g[1].map((x) => x[0])), []).filter((r) => !on.includes('#/' + r)).join(' '); })); }
     await p.context().close(); fs.writeFileSync(path.join(OUT, 'facts.json'), JSON.stringify(F));
     console.log('facts: ' + all.length + ' links, pages in the menu ' + (F.menuOld || '?') + ' -> ' + F.menu);
   }
@@ -132,7 +132,8 @@ function rings(list) {
         const q = n.getBoundingClientRect(), top = f === n ? q.top : f.getBoundingClientRect().top - 9, all = q.bottom - top; let y = Math.min(all, most);
         if (all > most) { // up to where no line, row or small box is cut through
           const R = [...n.querySelectorAll('*')].filter((x) => x.checkVisibility() && !x.closest('.fade, .faint-edge')).map((x) => x.getBoundingClientRect()).filter((r) => r.height > 3 && r.height < 190 && r.width > 3 && r.bottom > top && r.top < top + most);
-          for (let k = most; k > most * 0.72; k--) if (!R.some((r) => r.top < top + k && r.bottom > top + k)) { y = Math.min(most, k + 5); break; }
+          const cut = (k) => R.some((r) => r.top < top + k - 1 && r.bottom > top + k + 1);
+          for (let k = most; k > most * 0.72; k--) if (!cut(k)) { let j = k; while (k - j < 14 && !cut(j - 1)) j--; y = Math.round((k + j) / 2); break; }   // (in the middle of the gap)
         }
         return { x: q.left, y: top, w: q.width, h: y, all };
       }, { f, most: o.h || 1e5 }); full = ' of ' + Math.round(b.all);
