@@ -167,7 +167,7 @@ function install() {
 
   // ------ the league pages, once
   await as(L.teams[0][0]);
-  const AT = { auction: 'offseason?tab=auction', signing: 'offseason?tab=try', preview: 'weekly?w=next', moves: 'feed?view=moves', usage: 'lines?view=ice', lines: 'lines?view=moves', feed: 'feed?view=all' };   // a view of another page
+  const AT = { auction: 'offseason?tab=auction', signing: 'offseason?tab=try', preview: 'weekly?w=next', moves: 'feed?view=moves', usage: 'lines?view=ice', lines: 'lines?view=moves', feed: 'feed?view=all', form: 'form?tv=fm-t~s.extra.1' };   // a view of another page, or with its closed table open
   for (const pg of Object.keys(T)) {
     await go(AT[pg] || pg); await page.evaluate(() => __AG.more()); await K.settle(page);
     await readTables(pg); await readLines(pg);
@@ -270,7 +270,7 @@ function install() {
     if ((m = s.match(/([\d.]+) expected cats now/))) add('pickup', T0 + 'best lineup, expected cats', m[1]);
     one('pickup', wk(t, L.lock, 'win chance, your best against their set lineup'), s, /expected cats now · (\S+%) to win the week vs their Fantrax/);
     one('pickup', wk(t, L.lock, 'win chance, your best against their set lineup'), s, /win (\S+%) → \S+%/);
-    one('pickup', wk(t, L.lock, 'win chance, both best lineups'), s, /as on the Weekly Matchup: (\S+%)/);
+    one('pickup', wk(t, L.lock, 'win chance, both best lineups'), s, /Weekly Matchup → (\S+%) with both teams' best/);
     one('pickup', T0 + 'cap space', s, /Cap space now (-?\$[\d.]+M)/); one('pickup', T0 + 'active and bench players', s, /Active \+ Bench is full \((\d+) of/);
 
 
