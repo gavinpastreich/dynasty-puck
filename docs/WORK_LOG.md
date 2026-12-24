@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 24, 2026, 16:26 UTC.
+**Last updated:** Dec 24, 2026, 23:08 UTC.
 
 ## The live site, step by step
 
@@ -2191,7 +2191,7 @@ Staging only, 996:
 
 ### Thu Dec 24, 2026
 
-Live site (`main`), 24:
+Live site (`main`), 33:
 
 - Work summary and plan: December 23, evening
 - Morning message: a prospect near graduation is news when he has played, not every day
@@ -2217,8 +2217,17 @@ Live site (`main`), 24:
 - Win chances never read 100% or 0% while the week can still turn
 - Work summary: the auction room's last review, today's fixes on the live site
 - World Juniors: what our prospects did yesterday, on the page and on the Dashboard
+- All documents about the new site and the auction in one dated folder: docs/2026-12-24-new-site-and-auction
+- Decisions for the owner in one dated folder: docs/2026-12-24-decisions-for-you
+- Decisions folder: advanced stats, with the short list and what each test said
+- Decisions folder: the owner's answers to 1, 2 and 3
+- Staging shows its own player numbers: the nightly builds tonight's data once more with the preview's code (only for /staging/)
+- Decisions folder: the owner's answers to 4 to 11, and a list for the commissioner
+- Staging's own numbers: how the NHL's lines have done, a file only the preview has so far
+- New decisions folder: Saturday's switch, five looks for the player card, five questions on the trade pages, the auction rooms to come
+- Decisions: the rooms, card looks and draft layout are on staging now; dated folder refreshed
 
-Staging only, 697:
+Staging only, 828:
 
 - iPhones on iOS 15: the week picker no longer makes the Live page scroll sideways
 - Commissioner page: cards as tall as what's in them, and the sale form beside the players up
@@ -2917,3 +2926,134 @@ Staging only, 697:
 - The owner's folder of documents, with dates; the picture book says what happens when they say yes
 - Report: the folder of documents, and the auction's home for now
 - The referee knows a sale reopened "anyway"; plan: the owner's two messages
+- Report: back on one page
+- Twelve color schemes to choose from, each in dark and light (Settings, "Color scheme")
+- Trade Machine: the result reads top down, with less said twice
+- Trade Finder: who goes over the cap is a quiet line under the pieces, shorter text, the player first
+- Search every team: pieces no longer touch, Open stays by the team, the long explanation folds
+- Deals you're working on: Open and remove stay on the first line on a phone
+- Past trades: the grade at the right of each side, league prices once per trade, a shorter legend
+- Trade Deadline on a phone: status under the team's name and the price on the screen; shorter hints
+- Player page, Trade market: the status stands by the team, so the worth is on the screen on a phone
+- GM report cards on a phone: the record under the grade, no longer cut off
+- A menu each person can change, four schemes for color blindness and high contrast, and colors of one's own
+- quick_check: Firefox may move a redrawn page by the line that got longer above
+- Trade Machine: several pending free agents in a deal are one hometown discount line, not one each
+- Color schemes: readable on tinted rows and as badges too, calmer surfaces, better steps for Light and dark; league guide names the colors and the menu
+- Color schemes: softer rows and cells where a word on them couldn't be read
+- Plan and notes: the owner's answers of December 24 (not live yet, gone pages stay listed, yes to the seven model changes)
+- Flows check: traded cap space names its sender only in a deal of three teams or more
+- Trade Machine: which way a deal leans, over the two sides' size (two contracts nobody wants pointed at the wrong team)
+- Color schemes: the red badge in a yellow box on the page is readable too
+- Red-green scheme, light: the yellow stays apart from the red
+- Shots are projected from every try, not only the ones on goal (model change 8)
+- Auction room: 3 players up per team by default, and a team with a full roster is told before the auction opens
+- Color schemes: 74 more ready-made looks in three groups (colored menu, hockey, the 32 NHL clubs), and Surprise me
+- Every team's share of the shot attempts is filed nightly, with February's test of goalie wins
+- Player pages: a closed "Advanced" part, how his line has done and a goalie's team's share of the shots
+- The models' page as a PDF on two pages again
+- Auction room: a draft room on laptops and larger screens, in three columns that fill the window
+- Rooms to try: the same practice auction in 13 different rooms, with things to do, answers to send and a table of everybody's
+- Where the auction could run: free cloud computers added, all ways in one table, our usual 24-hour auction as the measure
+- Claude's instructions, the shorter version: today's rules, where things are, the owner's answers of December 24
+- Player cards in six looks, each person picks one; the rooms to try pass every check
+- Auction: no estimate, projection or suggested price on any page
+- Rooms to try: on a phone less stands around the room; narrower columns use short names; "Start over" draws the whole page
+- Rooms to try: the choices above the rooms are easy to hit on a phone
+- Auction tests: the older browser checks in the draft room
+- Trade pages: one "Trade" button on a player, two cards shut on a computer too, deals worse for both teams behind "Show the rest"
+- Rooms to try: a player's card opened from the bid window no longer stops the room; the random-click test names a page that hangs and leaves full screen before it resizes
+- Notes: the draft room and the pool without estimates
+- Trade checks: the one button, the way to offers, the deals behind "Show the rest"
+- Auction: "Rooms to try" leaves the menu while an auction is open on this device
+- Auction: the owner's answers of December 24 written down, three questions left for the league
+- Auction: the random-tapping test waits for the draft room too
+- Plan: the draft room, the rooms to try, the card looks; what comes next
+- Auction: a bid sends only the player it changed, and checks for the time it adds and how fast it gets around
+- Auction room on a laptop: three full rows of players at 1366x768, four at 1440x900
+- Auction, how it went: names in a sentence are easy to hit on a phone
+- What's changing: the preview shows the model changes; World Juniors, 90 looks, card looks, the auction's draft room
+- Rooms to try open whichever of their files comes first; the check of the parts tries every order
+- Auction room on a laptop: players to nominate on two lines, a pause always in sight, and a guide page about it
+- Auction: a forward's points in the lists are his goals and assists, not 0
+- The aging table has a style name of its own: the auction's draft room had taken it over
+- Checks: a plan without the site's prices, the rooms' code in the offline check, numpy for the goalie study
+- Auction: what GitHub's wider letters showed, and a card's bid button that waited for nothing
+- Auction PDFs: rebuilt from the new room
+- Morning report for December 25; the league guide names the 90 looks
+- The commissioner's PDF: thirteen ways the room could look, on page 4
+- Trades on a phone: the buttons in two rows, a finish that doesn't change says "stays"; the league guide rebuilt from today's screens
+- Settings: the color schemes on the first screen of a computer, one tap away on a phone
+- Going live: planned for Saturday morning; eight model changes, how to leave out the eighth, the message for the chat
+- Pictures for the group chat from today's screens, no word of a price in the auction's; the page check waits for "Sizing up"
+- Auction board: in its own window everything stays on the screen in every browser's letters; two checks that read a page too early
+- Plan and work summary brought up to date (December 24, evening)
+- Work summary: how long an auction takes, as in the commissioner's PDF
+- The room's layout check says after which step a browser stopped answering
+- Old and new side by side: Saturday, and the color schemes
+- "Good" in blue shows at once with your own background; contract pills readable on older phones; the plain card says "in the minors" only when he is
+- What a first-time reader stumbled over: deals that cost a playoff team its season, one number for an injured player, and nine smaller things
+- The stat sheet says "all" for the best at his position, too
+- Team Hub, Strategy: on a laptop the second list is open instead of leaving half of the card empty
+- Auction room: one press bids on one player, and nothing jumps under the next one
+- A cell in the table of checks
+- Plan: the log at 20:50
+- Rules & Methods and the notes say how the Trade Finder treats a team in the race
+- The hidden app isn't drawn before its data has arrived
+- "Impact by team" stays open on a computer: the owner isn't sure yet
+- Rooms to try: a double tap is one bid, and what a bid says is what happened
+- The hockey card is cleaned up, and it is the card everybody starts with
+- Trade ideas with reasons: every team that could want a player, young stars and haul pickups last
+- Graduation: "not projected to graduate this season" with the chance beside it, and no chance at more games than his club has left
+- World Juniors: the first day says "Today" and the hour, not "0 days"
+- Players who are out don't count as playing: Schedule, the Dashboard's line and the box on My Page
+- Draft day says when the draft is and that it is a try-out until then; one place for a pick, its average, beside its place in line
+- A table's floating heading stands under the Team Hub's view buttons in a narrow window with a mouse, not over them
+- A small part of a stacked bar shows: $1.25M of dead cap was a gap
+- An age to one decimal is never the one of the next birthday ("30.0" beside "29y")
+- Rules: every category of the week with its full name, no chips that look like buttons; a salary stands in one auction band
+- The league's season: the average chance beside a team is called "avg. odds", on a phone and a desk
+- Compare says why its chart starts at another WAR than its table; the prospects' value has its own name on a phone; the odds tile's change is the difference of the two numbers shown
+- What needs me today: the card behind "who to sell" lists the ones worth more to another team
+- The tests that read the name on the open card read it on the hockey card too
+- A pick's average place: the function stands with the draft pages that use it
+- Contract calls: "site's pick" in the calculator as in the Offseason Planner; an age on June 30 isn't rounded up to the RFA limit
+- A goalie's page: his club's shots against from the nearer end; Try a lineup says what the arrows are and that the goalie minimum counts; the chance to graduate on a prospect's page
+- Team colors: a page to pick one, a message for the chat, and the answers put together
+- Team colors: an unused name removed
+- Build your room: the rooms to try open with 18 pieces to put together
+- A player's card in pieces: "My own card"
+- Notes: what three people with a phone tripped over
+- Scores worked out again after the phone fixes; the hockey card's band is a layer of its own
+- tables_check: "<1% chance" in a CSV isn't a tag
+- Five more looks for a player's card
+- The flow test finds the salary link on the hockey card
+- Plan: the owner's answers of the evening, and what was built from them
+- Build your room and the rooms to try: easier to read, tap and enlarge
+- agree_check: how many pages show an injury tag depends on the day's players
+- Tag buttons on the hockey card are 40 px high; notes on the phone visits; the Finder's test needs three plain rows, not six
+- flows_check: "not projected to graduate" has its chance beside it
+- Trade Finder: the player picked last time comes back, one who is probably not for sale too
+- Work summary: the morning report for December 25
+- Team colors: says so when today's own color is the one that looks like another team's
+- A page with all player cards side by side, and "Build your own"
+- Pictures of every player card for GitHub
+- Trade Machine: the add list's label fits with larger text
+- The 13 rooms have an address of their own now: links and documents say it, and the news has the builder and the team colors
+- Before and after: the player page's line says what a tap on a name opens now
+- Rooms to try: players' names on cards are tall enough to tap on a phone
+- Build your room: choose how many side by side, fold the tray, one picture on a phone
+- "His last seasons" on a card is the same whatever was open before
+- The card builder's styles no longer reach the auction rooms
+- The flow test finds the contract link on a card in its own window
+- The builder in the notes, the review page and the brief; the brief has the clock's rule right
+- Headings in their order on the team colors page and in the rules
+- Team colors: the two group names are dark enough to read
+- Team colors: the group names have a class of their own
+- Why a value moved: "better prospect numbers" is only said about prospects
+- "Where did it go?" lists only pages the old site had; the league's guide built from today's screens
+- Review page, go-live page and the side-by-side PDF say what the player cards are now
+- With a wider font nothing is cut off on the big card and in "Cost against worth"; Team colors has the heading its neighbors have
+- The auction room's "turn" buttons no longer set off the player card's flip (two parts used one name for a tap); a check for it
+- Plan: what is on staging, and the evening's log
+- The put-away app: its league server page fits a phone
