@@ -5442,3 +5442,13 @@ amounts the check gives as secret maxes (a hometown price doesn't end in 0 or 5)
 **Leaving out one of the seven model changes** (2026-12-24, staging): the owner may say no to one, so each has a line that turns it off: `ROS_ICE = {}` (1), `ROS_K_NEW = (1, 120)` (2) and `AV_PART = False` (6) in build_data.py,
 `E.SHO_COUNT` (3), `E.FREE_GRAD` (4), `E.SEASON_NOISE = 0.035` (5) and `return null;` at the top of `E.nextShare` (7) in engine.js. `check_switches.js` starts the engine once per switch and looks that the old behavior is back and nothing else moved.
 With one off, that check and the ones written for the change fail: take those lines out with it. The two switches can go a season after the site is live.
+
+## After the fifth review (2026-12-24, staging)
+
+- **The odds wait on the page being read.** `fetchPart()` empties `#main`, which is right for a page somebody opens and wrong for a redraw of the one on screen (new rosters while it is open, a piece taken out of a deal, a pick in the Mock Draft):
+  that left it at its top. `render()` now sends a redraw that waits for the odds and nothing else to `oddsHere()`: the page keeps standing, says so in a toast after 0.4 s, and is redrawn in place. Another view of the same page still goes to its top.
+- **A simulation that breaks off.** `DP.simFirst(fn)` calls `fn` after `DP.partWait` at the latest, so an error in a run draws the page with what there is.
+- **Pages that read the odds without looking like it**: Rules & Methods (`E.fitLeagueLens()` prices the picks in our trades), the GM report card on Team Hub's Season (`DP.withOdds`), What if in the Playoff Race (`DP.runScenario` takes `E.baseSim()` only
+  when it is there). Found by raising `E.version` before each of the 88 routes, now and in a playoff round, and noting every `E.simSeason` without `then`. All three are in `quick_check.js once`.
+- **`DP.callUpCap(team, chk)`** is the cap space with the call-ups in and the Roster-room moves made. Every "clear $X of cap first" uses it (What needs me today, Team Hub, the Dashboard's to-do list): `chk.irCap.space` alone leaves out the injured
+  starter who goes to the IR slot that opens.
