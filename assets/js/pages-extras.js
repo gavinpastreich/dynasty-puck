@@ -218,14 +218,14 @@
   // the preview half of The Weekly (pages-weekly.js): every matchup of week w written up, into #pv-out inside el
   // "Edges: A in Hit/PIM; B in W/STP. Swing cats: SOG, G, SHO." The three closest categories are the swing ones; a side's
   // edges are others it is more likely to win than lose (shutouts were an edge for one team and a toss-up in the same line).
-  // One with none gets its closest ones, said as such (it showed "Edges: Bethesda Bullies in Cor/Tk/PIM" while trailing in
-  // all 15: eighth usability test)
+  // One with none has "none": its closest ones are the swing ones, named right after (it showed "Edges: Bethesda Bullies in
+  // Cor/Tk/PIM" while trailing in all 15: eighth usability test)
   DP.edgesText = function (pr, a, b) {
     var E = DP.E, sw = pr.map(function (x, c) { return [c, Math.abs(x.w - x.l)]; }).sort(function (x, y) { return x[1] - y[1]; }).slice(0, 3).map(function (x) { return x[0]; });
     var nm = function (l) { return l.slice(0, 3).map(function (x) { return E.CATS[x[0]].l; }).join('/'); };
     var of = function (sg, t) {
       var r = pr.map(function (x, c) { return [c, sg * (x.w - x.l)]; }).sort(function (x, y) { return y[1] - x[1]; }), up = r.filter(function (x) { return x[1] > 0 && sw.indexOf(x[0]) < 0; });
-      return t + (up.length ? ' in ' + nm(up) : ': none (closest in ' + nm(r) + ')');
+      return t + (up.length ? ' in ' + nm(up) : ': none');
     };
     return 'Edges: ' + of(1, a) + '; ' + of(-1, b) + '. Swing cats: ' + sw.map(function (c) { return E.CATS[c].l; }).join(', ') + '.';
   };
