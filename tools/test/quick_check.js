@@ -578,13 +578,14 @@ PARTS.once = async (open) => {
   }
   // a page that is on the screen already stays there while they are worked out, and the reader where they were: emptied for it, as for a page just
   // opened, Draft Picks and the Trade Machine went back to their top at the first press after a live roster change
+  // (30: Firefox keeps the same text under the eye when a line above it wraps differently, and moves the page by that line)
   const again = (what, press) => p.evaluate(async ([what, press]) => {
     const wait = (ms) => new Promise((f) => setTimeout(f, ms)), m0 = document.querySelector('#main'); scrollTo(0, 700); await wait(150); const y = scrollY; DP.E.version++; eval(press); await wait(30);
     const mid = [scrollY, document.querySelector('#main') === m0 && !!m0.querySelector('.foot')], t0 = Date.now(); while ((DP.simDue() || document.querySelector('#main') === m0) && Date.now() - t0 < 20000) await wait(30); await wait(300);
     return { what, y, mid, after: scrollY, drawn: document.querySelector('#main') !== m0 && !!document.querySelector('#main .foot'), hash: location.hash, toast: getComputedStyle(document.querySelector('#toast')).display };
   }, [what, press]);
   for (const [h, press] of [['picks', 'DP.render()'], ['values', 'DP.renderSoon()'], ['draft', "DP.go('draft', null, { pos: 'D' })"]]) {
-    await go(h); await idle(300); const r = await again(h, press), g = await p.evaluate(() => window.oneGo.splice(0)); ok(r.y > 300 && r.mid[0] === r.y && r.mid[1] && Math.abs(r.after - r.y) < 3 && r.drawn && r.toast === 'none' && !g.length, 'once: ' + h + ' stays where it is while the season odds are worked out again', [r, g]);
+    await go(h); await idle(300); const r = await again(h, press), g = await p.evaluate(() => window.oneGo.splice(0)); ok(r.y > 300 && r.mid[0] === r.y && r.mid[1] && Math.abs(r.after - r.y) < 30 && r.drawn && r.toast === 'none' && !g.length, 'once: ' + h + ' stays where it is while the season odds are worked out again', [r, g]);
   }
   // the Trade Machine too when that takes longer than three seconds (a slow phone): a piece taken out of a deal
   const slowDeal = await p.evaluate(() => { const E = DP.E, B = E.teams.find((t) => t !== 'ROO'), a = E.rosters.ROO.slice(0, 2), b = E.rosters[B][0], f = E.simSeason; E.simSeason = window.slowSim = function (o) { const g = o && o.then; return f.call(this, g ? Object.assign({}, o, { then: (r) => setTimeout(() => g(r), 3200) }) : o); }; window.quickSim = f;
