@@ -5,7 +5,7 @@
 1. Open the preview on your phone: https://gavinpastreich.github.io/dynasty-puck/staging/ (or look through the pictures of old and new side by side:
    [`BEFORE_AND_AFTER.pdf`](BEFORE_AND_AFTER.pdf)).
 2. Read the first list below: what nobody will find any more.
-3. Tell Claude **"Follow docs/GO_LIVE.md. Yes, put the new site live on December 30."**, or name what you want back first. How it's done, and undone: [`GO_LIVE.md`](GO_LIVE.md).
+3. Tell Claude **"Follow docs/GO_LIVE.md. Yes, put the new site live."**, or name what you want back first. How it's done, and undone: [`GO_LIVE.md`](GO_LIVE.md).
 
 Your yes also covers seven changes to the player values and odds, each tested first: [`MODEL_CHANGES.md`](MODEL_CHANGES.md) has them on two pages, and you can leave any of them out.
 **The preview shows four of them:** the other three come with the first nightly refresh after the switch, and move a few players a lot (Schaefer up, Martone down).

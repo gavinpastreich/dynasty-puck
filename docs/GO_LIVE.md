@@ -2,7 +2,7 @@
 
 **What to do now:** tell Claude
 
-> Follow docs/GO_LIVE.md. Yes, put the new site live on December 30.
+> Follow docs/GO_LIVE.md. Yes, put the new site live.
 
 That one yes covers the new pages and the seven [model changes](MODEL_CHANGES.md). Want one of the seven left out? Add "without model change 3", for example.
 Two small things are yours on the day: open the site once on your own phone, and send the league the message at the end of
@@ -11,8 +11,9 @@ Two small things are yours on the day: open the site once on your own phone, and
 Nothing here happens by itself: if Claude isn't at work on this project that morning, send the sentence then. The steps below are for Claude, or for anybody
 who knows git. The auction room comes along as practice only; the fantasy app stays hidden.
 
-**Good moment:** Wednesday, December 30, in the morning (Eastern), when the night's refresh has finished and no games are on. Not
-on a Monday (lineups lock) and not on January 29 (trade deadline). Allow an hour: about 15 minutes of checks before the switch,
+**Good moment:** a day without NHL games. **December 24 and 25 are the best two for weeks**: the night's refresh then runs once on the new site before the first
+games on Saturday the 26th, and lineups don't lock before Monday. After that: Wednesday, December 30, in the morning (Eastern), when the night's refresh has
+finished and no games are on. Not on a Monday (lineups lock) and not on January 29 (trade deadline). Allow an hour: about 15 minutes of checks before the switch,
 20 minutes for it, most of that waiting.
 
 ## Before (the day before, and again right before)

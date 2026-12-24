@@ -515,7 +515,7 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.17 | The final version tried once more by three people who have never seen it: a manager on the day it goes live, the commissioner with the PDF as it was sent, the owner with the go-live steps | About 60 changes went in after the last such walk | The commissioner: done. With only the PDF, 57 taps from the link to the results file, all ten steps and six extras found; six stumbles fixed, and the PDF says what was missing (if the room breaks, what a skipped question means). The owner: done; the verdict was yes. The six documents now give one sentence to say yes with. The walk also found that the preview showed the live site's playoff odds (fixed: it works out its own), a check that would have failed every night after the switch, and a gap after a refused push. Three managers, old site against new: all three glad; the next matchup, the lineup and a player take fewer taps. Eight stumbles fixed, and this week's score now stands under the Dashboard's title |
 | 31.18 | [docs/README.md](README.md): which document is for whom, and when | 25 files, and nothing said which to send, which to decide on and which to leave alone | Done |
 | 31.19 | Every tile's number is on the page it opens, by script, for all 14 teams | "Dynasty power #5" opened a list with the team in 7th | Done, staging: four of the tiles opened a page without their number; `tiles_check.js` keeps it so |
-| 31.20 | The "Yesterday at the World Juniors" card ready for the live site, tested and not pushed | A yes before the 27th then costs one push | Done, waiting for a yes: [`wip/wjc-live.patch`](wip/wjc-live.patch), 419 checks. In a checkout of main: `git am docs/wip/wjc-live.patch` (take the file from the preview branch), push, then merge main into the preview branch at once and keep the preview's side of the six files it touches there |
+| 31.20 | The "Yesterday at the World Juniors" card ready for the live site, tested and not pushed | A yes before the 27th then costs one push | Done, live since December 24 (32.1) |
 | 31.21 | Less to send at each bid: the parts of the auction that didn't change are left out | A phone got about 73 MB in a full-size auction | Done, staging: a bid is 8 KB for a phone instead of 72 KB |
 | 31.22 | The small things on the list "found, not fixed" (HQ): the same lock line twice on the Team Hub, one card on two pages, a second open tab that stays on the old team, long team names on a phone, links that change the address without the Back button | About twenty of them, each a minute of somebody's puzzling | Done, staging |
 | 31.23 | The same for the auction room: a commissioner on a new device, several bids entered for one player in a closed night, a max set on another device, dropped players nobody listed | They come up in a real auction, not in a test | Done, staging: all ten |
@@ -547,10 +547,18 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | 31.49 | No page stands still after a live roster change: the season odds are worked out a slice at a time before the page draws | Measured at 14:14 on the 24th: the Trade Finder stood still for 8 seconds on a slow phone, thirteen other pages for about two | Done, staging |
 | 31.50 | The auction room's changes since its last review read once more by fresh eyes, before people try it | Four helpers changed it since | Done, staging: nothing left that should stop a test night. Four faults fixed, one of them a rule (equal maximums) |
 
+## 32. The owner's message of December 24, 10 AM Central (comes before everything else)
+
+| # | What | In their words | State |
+|---|---|---|---|
+| 32.1 | The World Juniors card on the live site | "something that can go to the live site" | Done, live |
+| 32.2 | Staging final today: last fixes in, every check green, then nothing but what the owner names | "Am i able to review staging today and potentially push it?" | Under way |
+| 32.3 | The switch, when the owner says so | "potentially push it" | Waits for the yes |
+| 32.4 | Ways to run the auction without a rented server, with what each costs and can't do | "is there a way it can just be hosted on the github without some external server thing need a list of options" | Answered in the chat; the pick is the owner's |
+
 ## Ready for New Year's?
 
-The owner decides; this is only a proposal. To leave two quiet days for problems, a yes by **Tuesday, December 29** means
-it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so nothing moves before that.
+The owner decides; this is only a proposal. **December 24 and 25 are the best two days**: no NHL games until the 26th, no lineup lock until the 28th. After that, Wednesday, December 30.
 
 | Piece | Where it stands | What it still needs | Suggestion |
 |---|---|---|---|
@@ -604,6 +612,8 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 15:57** *The owner's message:* the World Juniors card may go live (done at 15:47: tested on the live code, pushed, looked at there); can staging be reviewed today and maybe go live today (yes: no NHL games until the 26th, no lock until
+  Monday, so today and tomorrow are the best two days); and can the auction run on GitHub alone (a list of options, section 32). So staging gets only small, tested fixes from now on.
 - **Dec 24, 14:40** *The auction room was read once more by fresh eyes: nothing left that should stop a test night.* Four faults found and fixed, one in the rules: a team could lose a player at the same price to
   somebody with an equal, later maximum by taking its own off. Random tapping ended without a finding, every errand in the room works by ear on a phone, 576 more made-up auctions were played again without a difference (910 so far),
   and the auction that has been running in real time since yesterday replays exactly under today's rules. On the site: after a live roster change the Trade Finder stood still for 8 seconds on a slow phone and 13 other pages for two;

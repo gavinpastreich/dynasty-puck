@@ -5443,6 +5443,16 @@ amounts the check gives as secret maxes (a hometown price doesn't end in 0 or 5)
 `E.SHO_COUNT` (3), `E.FREE_GRAD` (4), `E.SEASON_NOISE = 0.035` (5) and `return null;` at the top of `E.nextShare` (7) in engine.js. `check_switches.js` starts the engine once per switch and looks that the old behavior is back and nothing else moved.
 The three in build_data.py were each built once on December 24 with the line changed: every build ran through and moved the players it should. With one off, that check and the ones written for the change fail: take those lines out with it. The two switches can go a season after the site is live.
 
+## After the fifth review (2026-12-24, staging)
+
+- **The odds wait on the page being read.** `fetchPart()` empties `#main`, which is right for a page somebody opens and wrong for a redraw of the one on screen (new rosters while it is open, a piece taken out of a deal, a pick in the Mock Draft):
+  that left it at its top. `render()` now sends a redraw that waits for the odds and nothing else to `oddsHere()`: the page keeps standing, says so in a toast after 0.4 s, and is redrawn in place. Another view of the same page still goes to its top.
+- **A simulation that breaks off.** `DP.simFirst(fn)` calls `fn` after `DP.partWait` at the latest, so an error in a run draws the page with what there is.
+- **Pages that read the odds without looking like it**: Rules & Methods (`E.fitLeagueLens()` prices the picks in our trades), the GM report card on Team Hub's Season (`DP.withOdds`), What if in the Playoff Race (`DP.runScenario` takes `E.baseSim()` only
+  when it is there). Found by raising `E.version` before each of the 88 routes, now and in a playoff round, and noting every `E.simSeason` without `then`. All three are in `quick_check.js once`.
+- **`DP.callUpCap(team, chk)`** is the cap space with the call-ups in and the Roster-room moves made. Every "clear $X of cap first" uses it (What needs me today, Team Hub, the Dashboard's to-do list): `chk.irCap.space` alone leaves out the injured
+  starter who goes to the IR slot that opens.
+
 ## How fast each page opens, on a quiet machine (2026-12-24, staging)
 
 62 pages of the menu on a phone (390 px, processor slowed 4 times, 10 Mbit/s and 60 ms, empty cache), three times each, 14:46 to 15:41 UTC, 522 loads without a page error: the live site (b966f162), the version of the last table (189265fa) and bd9f2742.
