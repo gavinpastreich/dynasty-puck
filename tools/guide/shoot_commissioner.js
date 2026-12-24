@@ -67,7 +67,7 @@ async function walk(browser, wide) {
     else {
       await tap('Max or other bid', other); await box().locator('input').first().fill('60'); await wait(400);
       need(/The most you can bid on him is \$/.test(await box().innerText()) && await box().locator('button', { hasText: 'Bid $60.0M now' }).isDisabled(), 'the room says no: ' + await box().innerText());
-      await shot(pg.locator('#modal-bg > *').last(), 'refused', 306); await clearSticky(); await pg.keyboard.press('Escape'); await wait(300);
+      await shot(pg.locator('#modal-bg > *').last(), 'refused', 316); await clearSticky(); await pg.keyboard.press('Escape'); await wait(300);
     }
     step('a $60M bid refused');
     if (!wide) {   // (the room as it stands: the money line, the players; the one-time notes above them are left out)
@@ -78,7 +78,7 @@ async function walk(browser, wide) {
     await page('Commissioner'); await until(() => /auction-admin/.test(location.hash)); await tap('Pause'); await tap('Pause', box()); await until(() => !!DP.AU.v.paused); step('paused');
     if (!wide) {   // (the bar that stays at the top, the row of buttons and the first card, as they stand)
       need(await pg.locator('.aur-cjump button', { hasText: 'Players up' }).isVisible(), 'the row of buttons on a phone'); await wait(5000);
-      const a = await pg.locator('.aur-cjump').boundingBox(), b = await pg.locator('#aur-cs').boundingBox(), y = a.y - 58; await pg.screenshot({ path: path.join(OUT, 'pause.png'), clip: { x: 0, y: y, width: 390, height: b.y + 108 - y } }); console.log('       shot pause');
+      const a = await pg.locator('.aur-cjump').boundingBox(), b = await pg.locator('#aur-cs').boundingBox(), y = a.y - 58; await pg.screenshot({ path: path.join(OUT, 'pause.png'), clip: { x: 0, y: y, width: 390, height: b.y + 98 - y } }); console.log('       shot pause');
       await pg.locator('#aur-ct').scrollIntoViewIfNeeded(); await wait(300); need(await pg.locator('button:visible', { hasText: 'Resume' }).evaluateAll((L) => L.some((e) => { const q = e.getBoundingClientRect(); return q.top >= 0 && q.bottom < 200; })), 'Pause and Resume stay at the top of the screen on a phone'); await st(() => scrollTo(0, 0)); await wait(300);
     }
     // ---- 6  the clocks
@@ -91,7 +91,7 @@ async function walk(browser, wide) {
     // ---- 8  a sale by hand, then corrected
     await part('Enter a sale'); const S = await st((t) => { const v = DP.AU.v, up = v.lots.map((l) => l.pid), p = Object.values(DP.AU.pool).filter((x) => x.htd && x.htd !== t && up.indexOf(x.id) < 0 && x.v >= 200).sort((a, b) => a.v - b.v)[0], T = v.teams.filter((x) => x.t !== t && x.t !== p.htd); return { n: p.n, htd: v.teams.find((x) => x.t === p.htd).name, to: T[0].name }; }, me), f = pg.locator('#aur-assign');
     await pg.getByPlaceholder('Find a player in the pool').fill(S.n.split(' ').pop()); await wait(600); const opt = await f.locator('select[name=pid] option').evaluateAll((L, n) => L.filter((o) => o.text.indexOf(n) === 0).map((o) => o.value)[0], S.n); await f.locator('select[name=pid]').selectOption(opt);
-    await f.locator('select[name=team]').selectOption({ label: S.to }); await f.getByLabel('Price or opening bid').fill('4.0'); await shot(f.locator('xpath=ancestor::div[contains(@class,"card")][1]'), 'sale'); await clearSticky();
+    await f.locator('select[name=team]').selectOption({ label: S.to }); await f.getByLabel('Price or opening bid').fill('4.0');
     await tap('Enter the sale'); await until(() => DP.AU.v.done.length > 0); step(S.n + ' sold to ' + S.to + ' by hand');
     await part('Sales'); const sold = pg.locator('#aur-cd li').filter({ hasText: S.n }).first(); await tap('Correct the sale', sold); await box().locator('select').first().selectOption({ label: S.htd }); await tap('Save', box()); await until((n) => /\$/.test(document.querySelector('#aur-cd').innerText) && document.querySelector('#aur-cd').innerText.indexOf(n) >= 0, S.htd); step('corrected: he went to ' + S.htd);
     // ---- 9  finish
@@ -99,7 +99,7 @@ async function walk(browser, wide) {
     await until(() => DP.AU.v.status === 'done', null, 6e5); step('over by itself after ' + Math.round((Date.now() - tr) / 1000) + ' s');
     // ---- 10  the results
     await page('Results'); await until(() => /auction-results/.test(location.hash)); const res = await pg.locator('main').innerText(); need(/players sold for/.test(res) && /Enter on Fantrax/.test(res), 'Results lists the sales and what to enter on Fantrax');
-    await shot(pg.locator('#aur-rs .card').first(), 'results', 372); await clearSticky();
+    await shot(pg.locator('#aur-rs .card').first(), 'results', await st(() => { const t = document.querySelector('#aur-rs .card'), y = t.getBoundingClientRect().top, b = [...t.querySelectorAll('tbody tr')].map((e) => e.getBoundingClientRect().bottom - y).filter((x) => x < 390); return b[b.length - 1]; }));   // (whole rows) await clearSticky();
     if (!wide) await st(() => scrollTo(0, 0));
     await tap('How it went'); await until(() => /auction-recap/.test(location.hash)); await tap('Every bid'); await until(() => /auction-log/.test(location.hash) && document.querySelectorAll('#aur-lt li').length > 10); await tap('Who won whom'); await until(() => /auction-results/.test(location.hash)); await wait(600); step('How it went, Every bid, Who won whom');
     const [dl] = await Promise.all([pg.waitForEvent('download'), tap('Results CSV')]), csv = fs.readFileSync(await dl.path(), 'utf8'); need(csv.split('\n').length > 5 && /Winning bid/.test(csv), 'the results file has the sales'); step('results file: ' + dl.suggestedFilename() + ', ' + (csv.trim().split('\n').length - 1) + ' sales');
@@ -119,6 +119,6 @@ async function walk(browser, wide) {
     const f = path.join(REPO, decodeURIComponent(q.url.split('?')[0]).replace(SUB, '/').replace(/\/$/, '/index.html'));
     fs.readFile(f.startsWith(REPO) ? f : '', (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); r.end(e ? '' : b); });
   }).listen(PORT);
-  const px = arg('url') && (process.env.HTTPS_PROXY || process.env.https_proxy), browser = await chromium.launch(px ? { proxy: { server: px } } : {});
+  const px = /^https:/.test(arg('url')) && (process.env.HTTPS_PROXY || process.env.https_proxy), browser = await chromium.launch(px ? { proxy: { server: px } } : {});
   try { if (arg('only') !== 'laptop') await walk(browser, false); if (arg('only') !== 'phone') await walk(browser, true); console.log('every step of the PDF works as written'); } finally { await browser.close(); if (srv) srv.close(); }
 })().catch((e) => { console.error('FAIL ' + e.message); process.exit(1); });
