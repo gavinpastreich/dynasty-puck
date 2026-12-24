@@ -5641,3 +5641,18 @@ look for everybody who never chose one**. `classic` is the card from before; the
   choice and the letters, sees them on dark and light (badge, list, matchup bar, a real line chart) and copies one line for the chat. Nothing is sent; the pick stays on the device (`dp_teamcolor`).
 - `DP.readColors(text)` finds the answers in a pasted chat (a team's name with a color after it on the same line), `DP.sortColors(list)` gives them out (first come first served; two colors nearer than `SAME`, 5 in
   OKLab x 100, count as alike; a team without an answer keeps today's or gets the plain color furthest from all), `DP.colorLines(R)` writes the block for config/league.json. Test: `tools/test/teamcolor_check.js`.
+
+## What three people with a phone tripped over (December 24, 2026)
+
+- **Graduation**: `DP.gradSay(p, g)`, `DP.gradText(g)`, `DP.gradOdds(g)` and `DP.gradCant(p, g)` (pages-overview.js) are the words for `E.graduation()` on every page:
+  "not projected to graduate this season (29% chance)", and "can't" (with "up and down all season") only when he needs more games than his club has left, plus 4 for a
+  trade. `E.graduation` gives no chance to more games than are left: the curve went past them (41% for 47 games of the 45 there were).
+- **Who plays today**: `DP.calendarData()` leaves out who is out (`E.injuredOut`, the lineups' rule) from today on: `perDay`, `starts` and `plays(row, day)`. `n` on a row
+  is still his club's games.
+- **Draft day before the summer** says when the draft is (`DP.leagueDay('draft')`, the commissioner's date) and that the page is a try-out. The teams stand in line there and in the
+  Mock Draft (the 6th worst picks 6th); every other page has a pick's average place (`DP.pickAt`). `DP.pickAvg(orig, i)` is the "1.10 on average" beside a place that differs.
+- **Ages to one decimal** (`U.ageNow`, `E.ageJune30`) never round up to the next birthday: "30.0" stood beside "29y".
+- **`DP.war0Note()`** (player-page.js): why a chart of WAR by season starts elsewhere than the season's WAR; on his page and on Compare.
+- **`ui.headH()`** goes by where the Team Hub's row of buttons sticks (`--top-h`), not by the header's edge: with a mouse the header is 51px high and that place is 53.
+- **Prospect value** is called that on a phone too, with a line on what it isn't (the Players list's Dynasty value).
+- Tests: `quick_check.js eyes`, and in `check_season.js`, `check_draft.js`, `check_trade.js`, `draftday_check.js`, `wjcday_check.js` (`dec26-morning`), `tableset_check.js`.
