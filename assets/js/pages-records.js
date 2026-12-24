@@ -165,9 +165,11 @@
       // a matchup two weeks long holds about twice the games: said beside its records
       var wk = function (n) { var d = (E.weeks[n - 1] || {}).days || 7; return '<a href="' + U.hash('weekly', null, { w: n }) + '">week ' + n + '</a>' + (d > 10 ? ' (' + Math.round(d / 7) + ' weeks long)' : ''); };
       if (season) {
-        el.innerHTML = h + '<div id="rb-review"></div><details class="u-mt card fold" id="rb-badges"><summary><h2>Badges <span class="small muted">what every team has earned</span></h2></summary><div></div></details>';
-        DP.reviewView(U.qs('#rb-review', el), q.team);
-        var bd = U.qs('#rb-badges', el); bd.addEventListener('toggle', function () { if (bd.open && !bd.lastChild.innerHTML) DP.badgesView(bd.lastChild); });
+        // a link to the badges: they come first, and the story of the season after them (it fills in for a second or two, and pushed them down)
+        var bf = DP.atNow() === 'rb-badges', rv = '<div id="rb-review"></div>', bh = '<details class="' + (bf ? 'u-mb' : 'u-mt') + ' card fold" id="rb-badges"' + (bf ? ' open' : '') + '><summary><h2>Badges <span class="small muted">what every team has earned</span></h2></summary><div></div></details>';
+        el.innerHTML = h + (bf ? bh + rv : rv + bh);
+        var bd = U.qs('#rb-badges', el), story = function () { var b = U.qs('#rb-review', el); if (b && !b.firstChild) DP.reviewView(b, q.team); };
+        if (bf) DP.badgesView(bd.lastChild, story); else { story(); bd.addEventListener('toggle', function () { if (bd.open && !bd.lastChild.innerHTML) DP.badgesView(bd.lastChild); }); }
         return;
       }
       h += '<div class="controls"><label>Records of <select id="rb-kind">' + KIND.map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === view ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select></label></div>';

@@ -5287,3 +5287,6 @@ A team in the mix and under 85% for the playoffs (`DP.strategy` key `decide`) wa
 - **Rows.** Four short lines on a phone (seven before): name, club and age, whose he is or who gains most, the rest. The status badge, "mostly next season" and the reason money has to come back are for wide screens. The win-now weights, who buys
   and sells, and what a value gap is are in "Who else buys and sells, and how this is worked out".
 - Tests: `check_season.js` (each lean's sentence), `tradepages_check.js` 9c (what is open, that the rest fills in, the same lean on three pages).
+
+**A link to a card can put it first (2026-12-24).** `DP.atNow()` (app.js) is the card the address in the bar was opened for (`at=`), and null on every other visit. League History uses it: a link to the badges
+draws them first and the story of the season after them. Below that story they were pushed down once or twice while it filled in, just after the page had scrolled to them.

@@ -79,7 +79,7 @@
   };
 
   // the card of League History: a card per team, then how often each badge has been earned
-  DP.badgesView = function (box) {
+  DP.badgesView = function (box, done) {   // done: told when they stand there
     var E = DP.E, me = DP.state.team;
     box.innerHTML = '<p class="muted small">Loading the season…</p>';
     DP.loadTrophies(function (T) {
@@ -93,6 +93,7 @@
           '<details class="u-mts small"><summary>What earned them</summary><ul>' + T[t].map(function (b) { return '<li><b>' + esc(b.name) + '</b>: ' + esc(b.why) + '</li>'; }).join('') + '</ul></details></div>';
       }).join('') + '</div>' +
         '<div class="u-mt card"><h2>The rarest badges</h2><div class="hint">How many times each badge has been earned this season.</div><div class="troph">' + kinds.map(function (x) { return '<span class="tro"><span class="tro-ic">' + DP.ui.em(x.b.ic) + '</span>' + esc(x.b.name) + ' <b>×' + x.n + '</b></span>'; }).join('') + '</div></div>';
+      if (done) done();
     });
   };
 })();

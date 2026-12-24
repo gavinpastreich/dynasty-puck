@@ -705,6 +705,8 @@
     });
   }
   DP.goAt = goAt;
+  // the card the address in the bar was opened for, for a page that puts it first (null on every other visit); it stays when the page draws itself again
+  var landed = {}; DP.atNow = function () { return landed.here === location.hash ? landed.at : null; };
   function render(k) {   // k: a kept page to put back
     if (waits && waits()) return;
     // an address from before a page moved: put the new one in its place (no new history entry, no second draw)
@@ -712,6 +714,7 @@
     if (mv) h = { route: mv[0], q: mv[1] || {}, arg: mv[2] || null };
     if (h.q.at) { at = h.q.at; delete h.q.at; }
     if (mv || at) { try { history.replaceState(history.state, '', U.hash(h.route, h.arg, h.q)); } catch (e) { /* the page still opens */ } h = U.parseHash(); }
+    if (at) landed = { here: location.hash, at: at };
     var parts = partsOf(h.route, h.q.arrange); if (parts.length) { fetchPart(parts, h.route, k, at, mv ? was0 : null); return; }
     var missing = DP.pages[h.route] ? null : h.route;
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
