@@ -115,8 +115,6 @@
   // a team's league draft picks in words: the ones it owns by year (whose they were, when not its own) and its own picks
   // traded away. The picks grid shows one year on a phone and the Team Hub had none (HQ usability test 10)
   // full: on Draft Picks itself, with what each is worth and the way to who might be there (a tester looked for both in this card)
-  // where a pick of the next draft is expected, as "1.02" (round 1, 2nd pick)
-  DP.pickAt = function (pk) { var n = DP.E.teams.length, k = Math.max(1, Math.min(n, DP.E.pickOverall(pk) - (pk.round - 1) * n)); return pk.round + '.' + ('0' + k).slice(-2); };
   // the Dashboard's tile for a team that is out of it: where its two best picks of the next draft are expected, for its playoff odds of 0%
   DP.picksTile = function (t, po) {
     var y = DP.E.Y0 + 1, L = DP.E.picksOf(t).filter(function (p) { return p.year === y; }).map(function (p) { return { o: DP.E.pickOverall(p), s: DP.pickAt(p) }; }).sort(function (a, b) { return a.o - b.o; }).slice(0, 2);

@@ -94,6 +94,8 @@
   };
   // the best lineup of week wi: for the next lock the one the lineup check suggests, as the Team Hub lists it
   DP.bestWeek = function (t, wi) { var E = DP.E, chk = wi === E.lockWeek() ? DP.lineupChk(t, wi) : null; return chk ? chk.opt : E.baseline[t][wi] || E.baseline[t][0]; };   // (no check: no lineup set on Fantrax)
+  // where a pick of the next draft is expected, as "1.02" (round 1, 2nd pick)
+  DP.pickAt = function (pk) { var n = DP.E.teams.length, k = Math.max(1, Math.min(n, DP.E.pickOverall(pk) - (pk.round - 1) * n)); return pk.round + '.' + ('0' + k).slice(-2); };
   // The best lineup of a team's week, the one for every page that shows, compares or simulates a week's lineups: for the next
   // lock the one the Team Hub says to set, whose call-ups from an IR or Minors slot are worth the roster spot they take (the
   // Weekly Matchup, the Dashboard and Try a lineup started whoever projects best, a goalie in an IR slot with the roster
