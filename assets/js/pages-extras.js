@@ -130,16 +130,17 @@
   };
 
   // ------------------------------------------------------------ Weekly preview (copy-ready for the league chat)
-  // a team with a much better chance than one above it: why, once, under the Standings and the Playoff Race (a tester: "9th
+  // a team with a much better chance than one above it: why, under the Standings; ask: only the question, as a link to it (the Playoff Race) (a tester: "9th
   // has under 1%, 10th has 35%?"). '' when no two teams are 15 points apart that way, or the regular season is over
-  DP.oddsWhy = function (sim) {
+  DP.oddsWhy = function (sim, ask) {
     var E = DP.E, act = E.actual(), got = null, by = {}, xs = {}; if (!act || act.odd || E.poSeeds()) return '';
     sim.forEach(function (r) { by[r.t] = r; }); (E.expStandings || []).forEach(function (r) { xs[r.t] = r; });
     var rows = act.list.map(function (r) { var t = r.t, a = act.rec[t]; return { t: t, a: a, x: xs[t], sim: by[t], pct: (a.W + a.T / 2) / Math.max(1, a.W + a.L + a.T) }; }).sort(U.by(function (r) { return r.pct; }, true));
     rows.forEach(function (lo, i) { rows.slice(0, i).forEach(function (hi, j) { var d = lo.sim && hi.sim ? lo.sim.po - hi.sim.po : 0; if (d >= 0.15 && (!got || d > got.d)) got = { d: d, lo: lo, hi: hi, i: i + 1, j: j + 1 }; }); });
     if (!got || !got.lo.x || !got.hi.x) return '';
     var left = function (r) { return '<span class="nw">' + U.wlt({ W: r.x.W - r.a.W, L: r.x.L - r.a.L, T: r.x.T - r.a.T }) + '</span>'; }, nm = function (r) { return esc(U.teamName(r.t)); };
-    return '<b>Why does ' + nm(got.lo) + ' (' + U.ord(got.i) + ') have ' + esc(DP.poPct(got.lo.sim.po)) + ' and ' + nm(got.hi) + ' (' + U.ord(got.j) + ') ' + esc(DP.poPct(got.hi.sim.po)) + '?</b> The odds go by the weeks still to play: with today\'s rosters and their schedules, ' + nm(got.lo) + ' projects to go ' + left(got.lo) + ' from here and ' + nm(got.hi) + ' ' + left(got.hi) + '.';
+    var q = 'Why does ' + nm(got.lo) + ' (' + U.ord(got.i) + ') have ' + esc(DP.poPct(got.lo.sim.po)) + ' and ' + nm(got.hi) + ' (' + U.ord(got.j) + ') ' + esc(DP.poPct(got.hi.sim.po)) + '?';
+    return ask ? '<a href="#/standings?at=st-why">' + q + ' →</a>' : '<b>' + q + '</b> The odds go by the weeks still to play: with today\'s rosters and their schedules, ' + nm(got.lo) + ' projects to go ' + left(got.lo) + ' from here and ' + nm(got.hi) + ' ' + left(got.hi) + '.';
   };
 
   // ------------------------------------------------------------ Standings (Fantrax, live) + projected finish
