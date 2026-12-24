@@ -49,7 +49,7 @@ const T = {
   deadline: [["Sellers' chips", 'team', { 'Title window': ['title window', null, 'text'], Title: 'title odds', Playoffs: 'playoff odds', 'Cap space': 'cap space' }],
     ['Buyers with room', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }], ['Hometown discount', 'player', { Salary: 'salary', 'WAR 26-27': 'WAR' }]],
   weekly: [['This week', 'team', { '#': 'place', 'W-L-T': ['record', null, 'text'], 'Win %': 'win %' }]],
-  movers: [['What changed', 'player', { Value: 'dynasty value' }]],
+  movers: [],   // (lists, no table: read below)
   cap: [['Players', 'team', { [SY[0]]: [['cap hit'], ['cap space', /(-?\$\S+M) left/], ['cap space', /(\$\S+M) over/, 'over']], [SY[1]]: [['committed next season'], ['space next season', /(-?\$\S+M) left/]], Players: 'roster size' }],
     ['Last season', 'player', { Contract: ['contract', null, 'text'], Salary: 'salary', WAR: 'WAR', Dynasty: 'dynasty value' }], ['WAR 27-28', 'player', { Contract: ['contract', null, 'text'], Salary: 'salary' }]],
   commish: [['Counted', 'team', { Counted: 'cap hit', Space: 'cap space', 'Off cap: IR': 'on IR, off the cap', 'Dead cap': 'dead cap', 'Active+Bench': ['active and bench players', /^(\d+)/], Roster: 'roster size' }]],
@@ -169,7 +169,9 @@ function install() {
   await as(L.teams[0][0]);
   const AT = { auction: 'offseason?tab=auction', signing: 'offseason?tab=try', preview: 'weekly?w=next', moves: 'feed?view=moves', usage: 'lines?view=ice', lines: 'lines?view=moves', feed: 'feed?view=all' };   // a view of another page
   for (const pg of Object.keys(T)) {
-    await go(AT[pg] || pg); await page.evaluate(() => __AG.more()); await K.settle(page);
+    await go(AT[pg] || pg);
+    if (pg === 'form') { await page.evaluate(() => { const d = document.querySelector('#fm-all'); if (d) d.open = true; }); await K.settle(page); }   // "Everyone" is a closed card
+    await page.evaluate(() => __AG.more()); await K.settle(page);
     await readTables(pg); await readLines(pg);
     const s = await text(); readDates(pg, s);
     if (pg === 'live') (await page.evaluate(() => [...document.querySelectorAll('#main .lv-card h2')].map((h) => __AG.txt(h)))).forEach((h) => {
@@ -180,6 +182,7 @@ function install() {
       const [a, b] = k.split('|'); live(pg, a, b, n[0], n[1], (t.match(/(\d+) tied/) || [])[1]); const m = t.match(re('TEAM (\\S+%) to win')); if (m) add(pg, 'team ' + NAME[m[1]] + ' | live win chance', m[2]);
     });
     if (pg === 'power') (await page.evaluate(() => [...document.querySelectorAll('#main .pwlist li')].map((l) => [__AG.team(l), __AG.txt(l)]))).forEach(([t, x], i) => { add(pg, 'team ' + t + ' | weekly power place', (x.match(/^(\d+)/) || [])[1]); one(pg, 'team ' + t + ' | record', x, /(\d+-\d+-\d+)/, 'text'); const m = x.match(/Playoff odds \S+ → (\S+%)/); if (m) add(pg, 'team ' + t + ' | playoff odds after the last week', m[1]); });
+    if (pg === 'movers') (await page.evaluate(() => [...document.querySelectorAll('#main .fmlist li')].map((l) => [__AG.pid(l), l.querySelector('.fmd')]).filter((x) => x[0] && x[1]).map(([id, d]) => [id, __AG.txt(d.querySelector('b')), __AG.team(d) || (/· FA\b/.test(d.textContent) ? 'free agent' : null)]))).forEach(([id, v, o]) => { add(pg, 'player ' + id + ' | dynasty value', v); if (o) add(pg, 'player ' + id + ' | owner', o, 'text'); });
     if (pg === 'race') { await page.evaluate(() => { const d = document.querySelector('#rc-whatif'); if (d) d.open = true; }); await page.waitForFunction(() => !document.querySelector('#rc-whatif') || document.querySelector('#rc-whatif .scn'), null, { timeout: 15000 }).catch(() => {}); }   // closed, and worked out when it is opened
     if (pg === 'race') (await page.evaluate(() => [...document.querySelectorAll('#rc-whatif .scn')].map((c) => __AG.txt(c.previousElementSibling) + ' ' + __AG.txt(c)))).forEach((x) => { let m; const h = x.match(/^Week (\d+)/); if (!h) return; const isLive = /being played/.test(x), r = re('(?:^| )\\S+ TEAM (\\S+%) no pick \\S+ TEAM (\\S+%)', 'g'); while ((m = r.exec(x))) { [[m[1], m[2]], [m[3], m[4]]].forEach(([n, v]) => add(pg, isLive ? 'team ' + NAME[n] + ' | live win chance' : wk(NAME[n], h[1], 'win chance, both best lineups'), v)); } });
     if (pg === 'preview') { let m; const r = re('\\d\\. TEAM at TEAM: (?:TEAM[^(]*\\((\\S+%)\\)|[^,]*), expected cats ([\\d.]+)-([\\d.]+)\\.', 'g'); while ((m = r.exec(s))) { if (m[3]) add(pg, wk(NAME[m[3]], L.lock, 'win chance, both best lineups'), m[4]); add(pg, wk(NAME[m[1]], L.lock, 'expected cats, both best lineups'), m[5]); add(pg, wk(NAME[m[2]], L.lock, 'expected cats, both best lineups'), m[6]); } const sg = re('\\d\\. TEAM at TEAM:.*?Skater games: (\\d+) vs (\\d+)', 'g'); while ((m = sg.exec(s))) { add(pg, wk(NAME[m[1]], L.lock, 'skater games, best lineup'), m[3]); add(pg, wk(NAME[m[2]], L.lock, 'skater games, best lineup'), m[4]); } }
