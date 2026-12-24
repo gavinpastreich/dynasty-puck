@@ -546,6 +546,14 @@ body:is(.aurapp, .fxapp) #two-tabs { display: none; }
 .rank { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-sm); background: var(--card2); font-weight: 700; font-size: var(--fs-sm); }
 .tradecol { background: var(--card); border: 1px solid var(--line2); border-radius: var(--radius); padding: 12px; min-width: 0; }
 .tradecol .pl { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--line2); font-size: var(--fs-md); }
+.badge.capb { display: block; width: fit-content; max-width: 100%; padding: 0; background: none; border: 0; white-space: normal; text-align: left; }   /* who a deal puts over the cap, under its pieces */
+@media (min-width: 861px) { #f-t .pc ~ :is(.f-plus, .capb) { margin-left: 32px; } }   /* in line with the name */
+@media (max-width: 600px) { .controls > label.f-who:has(> select) { flex-basis: 100%; } .deal-h > .d-with { flex: 1 1 60%; } }
+.tradecol h3.th-h { display: flex; align-items: center; gap: 6px; } .th-h > .u-right { margin-left: auto; flex: none; }
+.fair-t { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.tr-acts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; } .tr-acts > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.tr-short .list-plain li > .gi { flex: none; } .tr-short .callout { margin: 8px 0; } .tr-short .callout .btn { margin-top: 4px; } .tr-px { margin-left: auto; }
+@media (max-width: 600px) { .tr-px { margin-left: 0; } .tr-short.many :is(td, th) { padding-inline: 4px; } }
 .fair { position: relative; height: 14px; border-radius: var(--r-md); background: linear-gradient(90deg, var(--bad), var(--warn) 30%, var(--good) 45%, var(--good) 55%, var(--warn) 70%, var(--bad)); }
 .fair .needle { position: absolute; top: -4px; width: 4px; height: 22px; background: var(--ink); border-radius: 2px; transform: translateX(-2px); box-shadow: 0 0 0 2px var(--card); }
 details summary { cursor: pointer; color: var(--link); }
@@ -613,7 +621,8 @@ summary h2, summary h3, summary > b { color: var(--ink); }
 select { max-width: 100%; text-overflow: ellipsis; }
 .controls label { max-width: 100%; flex-wrap: wrap; min-width: 0; }
 .controls label select, .controls label input { min-width: 0; }
-.tradecol .pl select { max-width: 110px; }
+.tradecol .pl > .pos, .deal-s .pos { flex: none; min-width: 26px; }   /* F, D, G, PK and $: the names after them start in one line */
+.tradecol .pl.to { flex-wrap: wrap; } .tradecol .pl.to > .pos + span { flex: 1 1 calc(100% - 135px); min-width: 0; } .tradecol .pl.to > select { order: 9; flex: 0 1 auto; margin: 0 0 2px 32px; max-width: calc(100% - 32px); min-width: 0; }   /* where a piece goes: under it */
 .tradecol .pl input.capamt { width: 62px; padding: 2px 6px; margin: 0 2px; }
 .nw { white-space: nowrap; } @media (max-width: 700px) { .nw > a:only-child:not(.teamchip, .btn, .chip) { display: inline-block; padding: 5px 0; } }   /* a link of its own among others in a line: tall enough for a thumb */
 @media (max-width: 860px) {
@@ -1024,7 +1033,7 @@ a.tour-item:hover, button.tour-item:hover { text-decoration: none; border-color:
 .gr-C { background: var(--warn-bg); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
 .gr-D { background: var(--bad-bg); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
 .gr-none { color: var(--faint); }
-.grtab td { vertical-align: middle; }
+.grtab td { vertical-align: middle; } @media (max-width: 600px) { .grtab td.nw > .num { display: block; text-align: left; } }
 [data-xbox]:not(.xall) > .grid > .grcard.mine { grid-column: 1 / -1; }   /* alone until the others are opened */
 .grcard { border-left: 4px solid var(--tc); }
 .grcard.mine { background: color-mix(in srgb, var(--accent) 6%, var(--card, transparent)); }
@@ -2398,7 +2407,7 @@ tr.cutline td { border-bottom: 2px solid var(--accent); }
 .deal { margin: 0; }
 .deal-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .deal-h > .badge, .deal-h > .btn { flex: none; } .deal-h > .teamchip { min-width: 0; }
 .deal-s { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9.6em, 40%)), 1fr)); gap: 12px; margin: 10px 0 6px; }   /* (side by side; under each other at the largest text) */
-.deal-s > div { min-width: 0; }
+.deal-s > div { min-width: 0; } .deal-s > div > div + div { margin-top: 4px; }
 .deal-n { display: flex; flex-wrap: wrap; gap: 4px 14px; border-top: 1px solid var(--line); padding-top: 8px; }
 .ds-keep .chip { cursor: pointer; font: inherit; font-size: .8rem; color: var(--ink2); padding: 5px 11px; min-height: 32px; }
 .ds-keep .chip.on { border-color: var(--accent); color: var(--ink); text-decoration: line-through; }
@@ -2708,7 +2717,7 @@ input[aria-invalid=true] { border-color: var(--bad); }
 .th-next ul { margin: 4px 0 0; padding-left: 18px; } .th-next li { margin: 3px 0; }
 .sheet-l li { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .sheet-l li[hidden] { display: none; } .sheet-l .btn { flex: none; }
 /* Trade Finder, one player's returns: Open was cut off at the edge of a phone */
-@media (max-width: 480px) { :is(#f-t, #f-get) td:first-child { max-width: 38vw; } :is(#f-t, #f-get) .badge { padding-left: 5px; padding-right: 5px; white-space: normal; } :is(#f-t, #f-get) .btn.sm { padding-left: 9px; padding-right: 9px; } }
+@media (max-width: 480px) { :is(#f-t, #f-get) td:first-child { max-width: 38vw; } :is(#f-t, #f-get) .badge:not(.capb) { padding-left: 5px; padding-right: 5px; white-space: normal; } :is(#f-t, #f-get) .btn.sm { padding-left: 9px; padding-right: 9px; } }
 @media (max-width: 380px) { :is(#f-t, #f-get) :is(td, th) { padding-left: 5px; padding-right: 5px; } :is(#f-t, #f-get) td:first-child { max-width: 34vw; } }
 /* League Feed: two results under each other, each with two team names to tap */
 @media (max-width: 700px) { .feed a.teamchip { min-height: 24px; } }

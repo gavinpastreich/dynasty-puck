@@ -562,10 +562,10 @@
   function marketHtml(p, box, me, own, rows) {
     var top = rows.slice(0, 5), mine = me && me !== p.gm ? rows.find(function (r) { return r.t === me; }) : null;
     var h = '<p class="small muted">Use value: what adding him does for each team\'s lineup (depth, positions, categories) across the seasons it would control him, × that team\'s win-now weight, minus cap cost. Market value (same for everyone): <b>' + U.fmt(p.DV, 1) + '</b>.</p>' +
-      '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th>Status</th><th class="num">Worth to them</th><th class="num">vs ' + U.teamShort(p.gm) + '</th></tr></thead><tbody>' +
-      '<tr class="' + (p.gm === me ? 'mine' : '') + '"><td>' + U.teamChip(p.gm, { b: 1 }) + ' <span class="faint small">current team</span></td><td>' + DP.tierBadge(p.gm, 1) + '</td><td class="num"><b>' + U.fmt(own, 1) + '</b></td><td></td></tr>' +
+      '<div class="tbl-wrap"><table class="t"><thead><tr><th>Team</th><th class="num">Worth to them</th><th class="num">vs ' + U.teamShort(p.gm) + '</th></tr></thead><tbody>' +
+      '<tr class="' + (p.gm === me ? 'mine' : '') + '"><td>' + U.teamChip(p.gm, { b: 1 }) + ' <span class="nw">' + DP.tierBadge(p.gm, 1) + ' <span class="faint small">his team</span></span></td><td class="num"><b>' + U.fmt(own, 1) + '</b></td><td></td></tr>' +
       top.concat(mine && top.indexOf(mine) < 0 ? [mine] : []).map(function (r) {
-        return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + '</td><td>' + DP.tierBadge(r.t, 1) + '</td><td class="num">' + U.fmt(r.v, 1) + '</td><td class="num">' + ui.delta(r.v - own, 1) + '</td></tr>';
+        return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td>' + U.teamChip(r.t) + ' ' + DP.tierBadge(r.t, 1) + '</td><td class="num">' + U.fmt(r.v, 1) + '</td><td class="num">' + ui.delta(r.v - own, 1) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     var best = rows[0];
     h += '<p class="small">' + (best && best.v > own + 0.5 ? 'Worth most to ' + U.teamChip(best.t, { b: 1 }) + ' (+' + U.fmt(best.v - own, 1) + ' more than to ' + esc(U.teamName(p.gm)) + '), so a deal there can help both sides.' : esc(U.teamName(p.gm)) + ' values him about as much as anyone: no obvious trade surplus.') + ' ' +
