@@ -7,7 +7,7 @@
    Second half: DP.pieces.board, the same with the mouse, a finger and the keyboard. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, P = DP.pieces = {}, EMPTY = '_', MAX = 24;
+  var DP = window.DP, U = DP.U, P = DP.pieces = {}, EMPTY = '_', OLD = '\u0000old', MAX = 24;
   var copy = function (t) { return t ? JSON.parse(JSON.stringify(t)) : null; }, clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   P.copy = copy;
 
@@ -28,21 +28,32 @@
   function at(t, path) { return path.reduce(function (g, n) { return g && g.k ? g.k[n] : null; }, t); }
 
   // A piece goes in. spot: { i, side } at the left, right, top or bottom ('l', 'r', 't', 'b') of a piece; { path, n } between two parts of a
-  // group; { edge } along a whole side. want: the share it would like, [of the width, of the height] of the whole
+  // group; { edge } along a whole side. want: the share it would like, [of the width, of the height] of the whole. Or a function that says so for
+  // every piece: then the new one gets its place by what all of them like (a line of numbers over the players doesn't take half of theirs)
   P.add = function (t, leaf, spot, want) {
-    t = copy(t); leaf = copy(leaf); want = want || [0.25, 0.3]; if (!t) return leaf; var d = 'lr'.indexOf(spot.side || spot.edge) >= 0 ? 'R' : 'C', first = /[lt]/.test(spot.side || spot.edge || '');
-    if (spot.path) { var g = at(t, spot.path); if (!g || !g.k) return t; leaf.w = sum(g) * clamp(want[g.d === 'R' ? 0 : 1], 0.08, 0.6); g.k.splice(spot.n, 0, leaf); return P.norm(t); }
+    t = copy(t); leaf = copy(leaf); var likes = typeof want === 'function' ? want : null; want = (likes ? likes(leaf) : want) || [0.25, 0.3]; if (!t) return leaf; var d = 'lr'.indexOf(spot.side || spot.edge) >= 0 ? 'R' : 'C', first = /[lt]/.test(spot.side || spot.edge || '');
+    if (spot.path) { var g = at(t, spot.path); if (!g || !g.k) return t; if (likes) return enter(t, g, spot.n, leaf, likes); leaf.w = sum(g) * clamp(want[g.d === 'R' ? 0 : 1], 0.08, 0.6); g.k.splice(spot.n, 0, leaf); return P.norm(t); }
+    if (spot.edge && likes) { if (t.d !== d) t = { d: d, k: [t] }; return enter(t, t, first ? 0 : t.k.length, leaf, likes); }
     if (spot.edge) { leaf.w = 100 * clamp(want[d === 'R' ? 0 : 1], 0.08, 0.5); t.w = 100 - leaf.w; return P.norm({ d: d, k: first ? [leaf, t] : [t, leaf] }); }
     var f = P.find(t, spot.i); if (!f) return t;
     if (f.l.p === EMPTY) { leaf.w = f.l.w; if (f.up) f.up.k[f.n] = leaf; else t = leaf; return P.norm(t); }
+    if (likes) { var q = f.up; if (!q || q.d !== d) { q = { d: d, w: f.l.w, k: [f.l] }; if (f.up) f.up.k[f.n] = q; else t = q; } return enter(t, q, q.k.indexOf(f.l) + (first ? 0 : 1), leaf, likes); }
     if (f.up && f.up.d === d) { leaf.w = f.l.w / 2; f.l.w /= 2; f.up.k.splice(f.n + (first ? 0 : 1), 0, leaf); return P.norm(t); }
     var pair = { d: d, w: f.l.w, k: first ? [leaf, f.l] : [f.l, leaf] }; leaf.w = f.l.w = 50; if (f.up) f.up.k[f.n] = pair; else t = pair; return P.norm(t);
   };
+  // a piece comes into group g as its part n. Who has more than it likes gives first, and only when that isn't enough everybody does
+  function enter(t, g, n, leaf, likes) {
+    var R = g.d === 'R' ? 0 : 1, like = function (x) { return !x.k ? likes(x)[R] : x.k.map(like).reduce(function (a, b) { return x.d === g.d ? a + b : Math.max(a, b); }, 0); }, all = 1;
+    (function go(x) { return x === g || !!x.k && x.k.some(function (y) { if (!go(y)) return false; if (x.d === g.d) all *= (y.w || 1) / sum(x); return true; }); })(t);   // (how much of the whole window the group has)
+    var W = sum(g), S = g.k.map(function (x) { return (x.w || 1) / W * all; }), L = g.k.map(like), a = likes(leaf)[R], more = S.map(function (v, i) { return Math.max(0, v - L[i]); }), E = more.reduce(add, 0), mine = all * clamp(a / (a + L.reduce(add, 0)), 0.06, 0.94), from = Math.min(mine, E);
+    S = S.map(function (v, i) { return v - (E ? from * more[i] / E : 0); }); var left = S.reduce(add, 0); g.k.forEach(function (x, i) { x.w = 100 * S[i] * (1 - (mine - from) / left) / all; }); leaf.w = 100 * mine / all; g.k.splice(n, 0, leaf); return P.norm(t);
+  }
+  function add(a, b) { return a + b; }
   P.take = function (t, i) { t = copy(t); var f = P.find(t, i); if (!f) return t; if (!f.up) return null; f.up.k.splice(f.n, 1); return P.norm(t); };
   // two pieces change places; each keeps the place's size
   P.swap = function (t, i, j) { t = copy(t); var a = P.find(t, i), b = P.find(t, j), k; if (!a || !b || i === j) return t; var A = Object.assign({}, a.l), B = Object.assign({}, b.l); for (k in a.l) if (k !== 'w') delete a.l[k]; for (k in b.l) if (k !== 'w') delete b.l[k]; for (k in B) if (k !== 'w') a.l[k] = B[k]; for (k in A) if (k !== 'w') b.l[k] = A[k]; return t; };
   // an existing piece to another spot
-  P.move = function (t, i, spot, want) { var f = P.find(t, i); if (!f || spot.i === i) return copy(t); if (spot.side === 'x') return P.swap(t, i, spot.i); var l = copy(f.l), q = copy(t); P.find(q, i).l.i = '\u0000old'; return P.take(P.add(q, l, spot, want), '\u0000old'); };
+  P.move = function (t, i, spot, want) { var f = P.find(t, i); if (!f || spot.i === i) return copy(t); if (spot.side === 'x') return P.swap(t, i, spot.i); var l = copy(f.l), q = copy(t); P.find(q, i).l.i = OLD; return P.take(P.add(q, l, spot, typeof want === 'function' ? function (x) { return x.i === OLD ? [0.001, 0.001] : want(x); } : want), OLD); };
   // the line between parts n-1 and n of a group: by this many percent of the group
   P.share = function (t, path, n, by) { t = copy(t); var g = at(t, path), a = g && g.k && g.k[n - 1], b = a && g.k[n]; if (!b) return t; by = clamp(by, 3 - a.w, b.w - 3); a.w += by; b.w -= by; return t; };
   // bigger or smaller, in its own group and in the one around it
@@ -139,7 +150,7 @@
     var K = function (l) { return o.pieces[l.p] || {}; }, name = B.name = function (l) { return l.p === EMPTY ? 'Empty place' : (K(l).n + (K(l).many ? String.fromCharCode(64 + (+l.i.slice(1) || 1)) : '')) + ' ' + (l.t || K(l).name); }, say = o.say || function () {};
     host.classList.add('pz-board'); css();
     ghost = document.createElement('div'); ghost.className = 'pz-ghost'; ghost.hidden = true; layer = document.createElement('div'); layer.className = 'pz-bars'; host.appendChild(ghost); host.appendChild(layer);
-    var min = function (l) { var m = K(l).min; return l.p === EMPTY ? [90, 60] : typeof m === 'function' ? m(l) : m || [150, 90]; }, want = function (l) { var w = K(l).want || [260, 220]; return [w[0] / Math.max(1, host.clientWidth), w[1] / Math.max(1, host.clientHeight)]; };
+    var min = function (l) { var m = K(l).min; return l.p === EMPTY ? [90, 60] : typeof m === 'function' ? m(l) : m || [150, 90]; }, want = function (l) { var w = K(l).want || [260, 220]; if (typeof w === 'function') w = w(l); return [w[0] / Math.max(1, host.clientWidth), w[1] / Math.max(1, host.clientHeight)]; };
     B.flat = function () { return host.clientWidth < (o.narrow || 700); };
     // while it's used, empty places are no places
     B.shown = function () { var t = copy(B.tree); if (!B.build) P.leaves(t).forEach(function (l) { if (l.p === EMPTY) t = P.take(t, l.i); }); return t; };
@@ -192,7 +203,7 @@
 
     // ---- a preview: where it would land, the others already making room
     function preview(spot, l, on) {
-      var t = !spot ? null : on ? P.move(B.tree, l.i, spot, want(l)) : P.add(B.tree, l, spot, want(l)), key = JSON.stringify(spot); if (key === seen) return t; seen = key; host.classList.add('pz-live');
+      var t = !spot ? null : on ? P.move(B.tree, l.i, spot, want) : P.add(B.tree, l, spot, want), key = JSON.stringify(spot); if (key === seen) return t; seen = key; host.classList.add('pz-live');
       var O = lay(t || undefined), r = t && O && O.L[l.i]; ghost.hidden = !r; if (r) ghost.style.cssText = 'left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px'; return t;
     }
     function calm() { ghost.hidden = true; seen = null; host.classList.remove('pz-live'); }
@@ -230,7 +241,7 @@
     function where(s) { var S = { l: 'left of ', r: 'right of ', t: 'above ', b: 'under ', x: 'in the place of ' }, E = { l: 'the whole left side', r: 'the whole right side', t: 'all along the top', b: 'all along the bottom' }; return s.edge ? E[s.edge] : S[s.side] + name(P.find(B.tree, s.i).l); }
     B.arm = function (l, on) { arm = { l: l, on: on, at: -1 }; host.classList.add('pz-arming'); shelf(); say('Where should ' + name(l) + ' go? ' + (B.flat() ? 'Tap "Put it here" where you want it.' : 'Tap a spot, or arrow keys and Enter. Esc: leave it.'), true); if (B.flat()) gaps(); else host.focus({ preventScroll: true }); };
     function disarm() { if (!arm) return; arm = null; host.classList.remove('pz-arming'); U.qsa('.pz-gap', host).forEach(function (e) { e.remove(); }); calm(); shelf(); }
-    function land(s) { var a = arm; if (!a || !s) return; var t = a.on ? P.move(B.tree, a.l.i, s, want(a.l)) : P.add(B.tree, a.l, s, want(a.l)); disarm(); B.to(t, name(a.l) + ' is in its place'); B.flash(a.l.i); }
+    function land(s) { var a = arm; if (!a || !s) return; var t = a.on ? P.move(B.tree, a.l.i, s, want) : P.add(B.tree, a.l, s, want); disarm(); B.to(t, name(a.l) + ' is in its place'); B.flash(a.l.i); }
     // on a phone: a button between every two pieces
     function gaps() { var b = function (s, before) { var g = document.createElement('button'); g.type = 'button'; g.className = 'pz-gap'; g.textContent = 'Put it here'; g.onclick = function (e) { e.stopPropagation(); land(s); }; host.insertBefore(g, before); }; var L = P.leaves(B.tree); if (!L.length) { b({ edge: 't' }, null); return; } L.forEach(function (l) { b({ i: l.i, side: l.p === EMPTY ? 'x' : 't' }, El[l.i].el); }); b({ i: L[L.length - 1].i, side: 'b' }, null); }
     host.tabIndex = -1;
