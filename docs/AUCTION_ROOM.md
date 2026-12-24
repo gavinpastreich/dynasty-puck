@@ -27,6 +27,8 @@ The quick guide has what they need. This is how each thing works, for when someb
    takes the opening time and the day the calls close; a time moved later has to be added again.
 2. **Room**: every player up, the high bid, who leads and the clock, ending soonest first (on a live evening in the order they were put up, so nothing moves
    under your thumb). Tap **Bid** for the next step, or **Max or other bid** to type one.
+   - With more than six players up, the row of buttons above them also has **F**, **D** and **G** (one position only) and the order: ending soonest, highest bid first
+     or by position. Tap the order for the next one. Kept on that device; a line above the list says when only one position shows.
    - A **max bid** bids for you, one step at a time, only as far as it must, and only what you can afford at that moment. Nobody else sees it, not even the commissioner.
      Of two equal maxes the one set first leads. You can set one before a player is put up (**Set max**, on the Market page or under Nominate).
      With the money tied up elsewhere it says **waiting**, and bids by itself once it can.

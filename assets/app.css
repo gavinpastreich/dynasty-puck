@@ -1900,7 +1900,7 @@ table.fxros tr.fxsel .faint { color: var(--muted); }
 .aur-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 var(--s-2); }
 .aur-filter .aur-h { margin: 0; } #aur-filter { scroll-margin-top: calc(var(--top-h) + 62px); } #aur-tp .card { scroll-margin-top: calc(var(--top-h) + 58px); }
 .aur-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .aur-chips::-webkit-scrollbar { display: none; }
-.aur-chips .btn { flex: none; }
+.aur-chips .btn { flex: none; } .aur-upl { flex: 1 1 100%; margin: 0; }
 .aur-alnote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; margin: 0 0 10px; }
 .aur-alnote > span { flex: 1 1 190px; } #aur-since:has(.aur-since) ~ #aur-alhint { display: none; }   /* one note at a time: what you missed first */
 .aur-nums { list-style: none; margin: 0; padding: 0; }
