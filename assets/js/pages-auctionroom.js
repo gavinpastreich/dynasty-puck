@@ -355,8 +355,8 @@
   // (m: the players the team had a max on then. A max is gone once he's sold, and one that never bid is nowhere in the history. glance: the mark
   // stays where it was, with the maxes of now as well)
   AU.seenSet = function (glance) {
-    var v = AU.v, was = glance ? U.store.get(v && v.id ? seenKey(v) : '', null) : null, m = Object.keys((v && v.my && v.my.maxes) || {});
-    if (v && v.id && AU.seq) U.store.set(seenKey(v), was ? Object.assign(was, { m: m.concat((was.m || []).filter(function (p) { return m.indexOf(p) < 0; })) }) : { s: AU.seq, at: AU.now(), k: stretchOf(v), m: m });
+    var v = AU.v;
+    if (v && v.id && AU.seq && !(glance && U.store.get(seenKey(v), null))) U.store.set(seenKey(v), { s: AU.seq, at: AU.now(), k: stretchOf(v) });
     AU.since = undefined;
   };
   function seenOut() { var k = AU.v && AU.v.id ? seenKey(AU.v) : '', x = k && U.store.get(k, null); if (x && x.m) { delete x.m; U.store.set(k, x); } }   // (signed out: which players it had a max on doesn't stay on a shared computer)

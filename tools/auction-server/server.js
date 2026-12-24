@@ -185,7 +185,8 @@ if (flag('--verify')) {
   const base = readJson(F_BASE, null), cur = readJson(F_STATE, null);
   if (!base || !cur) { console.log('Nothing to verify (no auction in ' + DIR + ')'); process.exit(0); }
   const lines = recLines(), R = replay(base, lines);
-  const okSame = JSON.stringify(strip(R)) === JSON.stringify(strip(cur)), bad = A.audit(R);
+  const txt = (x) => JSON.stringify(strip(x), (k, v) => (k === '_mx' ? undefined : v)), okSame = txt(R) === txt(cur),   // (_mx, who had a max on a player sold: a sale from before Dec 24, 2026 hasn't got it)
+    bad = A.audit(R);
   console.log((okSame ? '✅' : '❌') + ' replaying ' + lines.length + ' records ' + (okSame ? 'rebuilds state.json exactly' : 'does NOT match state.json') + '; sums: ' + (bad.length ? bad.join('; ') : 'fine'));
   process.exit(!okSame ? 1 : bad.length ? 2 : 0);   // (2: the record is right, and a team is over its cap or spots, which the commissioner can allow)
 }
@@ -1035,7 +1036,7 @@ const routes = {
     const X = JSON.parse(JSON.stringify(S)); delete X._rn;
     // max bids stay private for good, the unused ones left at the end included (the room promises "not even the
     // commissioner"): the bids they made are in the history; the server's own backups keep them for a restore
-    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l.q; }); delete X.nq; delete X.mn; X.log = X.log.map(A.noG); X.ng = 0;
+    Object.keys(X.maxes).forEach((t) => { X.maxes[t] = {}; }); X.lots.forEach((l) => { delete l._u; delete l.q; }); X.done.forEach((d) => { delete d._mx; }); delete X.nq; delete X.mn; X.log = X.log.map(A.noG); X.ng = 0;
     X.note = 'Max bids and nomination queues are left out: they are private (the bids and nominations they made are in the history)';
     send(res, 200, JSON.stringify(X), 'application/json; charset=utf-8');
   }
