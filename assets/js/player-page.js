@@ -95,6 +95,12 @@
       });
     });
   }
+  // why the outlook's first season isn't the WAR of the season rankings: one player's page, or the ones being compared (a list, against the table there)
+  DP.war0Note = function (x) {
+    var L = [].concat(x).filter(function (p) { return p.yWar && typeof p.WAR === 'number' && p.yWar[0] - p.WAR > 0.05; }), one = !Array.isArray(x), a = function (p) { return U.fmt(p.yWar[0], 1); }, b = function (p) { return U.fmt(p.WAR, 1); }; if (!L.length) return '';
+    return ' ' + DP.E.YEARS[0].slice(2) + ' counts the games ' + (one ? 'he' : 'a player') + ' misses beyond his normal season at replacement level (he goes to IR and his manager adds a player), so ' +
+      (one ? 'it is ' + a(x) + ' here against ' + b(x) + ' in the season rankings; only the part still to play counts toward his value.' : 'it is above the WAR in the table: ' + L.map(function (p) { return esc(p.n) + ' ' + a(p) + ' here, ' + b(p) + ' there'; }).join('; ') + '.');
+  };
   DP.playerHtml = function (p, full) {
     var E = DP.E, h = '', dr = p.dr;
     var bio = [];
@@ -176,7 +182,7 @@
 
     // dynasty curve + contract timeline
     var yrs = E.YEARS.map(function (y) { return y.slice(2); });
-    h += (side ? '<div class="pstack">' : '') + '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + (p.yWar && typeof p.WAR === 'number' && p.yWar[0] - p.WAR > 0.05 ? ' ' + E.YEARS[0].slice(2) + ' counts the games he misses beyond his normal season at replacement level (he goes to IR and his manager adds a player), so it is ' + U.fmt(p.yWar[0], 1) + ' here against ' + U.fmt(p.WAR, 1) + ' in the season rankings; only the part still to play counts toward his value.' : '') + '</div>';
+    h += (side ? '<div class="pstack">' : '') + '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + DP.war0Note(p) + '</div>';
     if (rng && rng.hi - rng.lo > 0.15) {
       // on the league's scale: 0 to the highest ceiling of any owned player, so players can be compared at a glance
       if (!E._dvTop || E._dvTop.v !== E.version) E._dvTop = { v: E.version, x: Math.max.apply(null, E.P.filter(function (q) { return q.gm; }).map(function (q) { return E.dvRange(q).hi; }).concat([1])) };

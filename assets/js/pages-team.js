@@ -271,7 +271,7 @@
         // 30 days ago, from the nightly odds history (Playoff Picture chart)
         if (b && DP.loadValues) DP.loadValues(function (V) {
           var o = V && V.odds && V.odds[t]; if (!o || !document.body.contains(b)) return;
-          var x = o.po[V.ref[3]]; if (a && x !== null && x !== undefined) b.insertAdjacentHTML('beforeend', '<br>' + (DP.valueWin ? DP.valueWin(3) : '30 days') + ' ago ' + DP.poPct(x) + (Math.abs(r.po - x) < 0.005 ? '' : ' ' + ui.delta((r.po - x) * 100, 0) + ' pts'));
+          var x = o.po[V.ref[3]]; if (a && x !== null && x !== undefined) b.insertAdjacentHTML('beforeend', '<br>' + (DP.valueWin ? DP.valueWin(3) : '30 days') + ' ago ' + DP.poPct(x) + (Math.round(r.po * 100) === Math.round(x * 100) ? '' : ' ' + ui.delta(Math.round(r.po * 100) - Math.round(x * 100), 0) + ' pts'));   // (the two numbers shown, taken from each other: "34%, 30 days ago 41% -6 pts")
         });
       });
     }
