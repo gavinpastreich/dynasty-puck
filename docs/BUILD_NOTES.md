@@ -1508,7 +1508,7 @@ Prospect Radar (2026-11-10):
     P/GP vs last season, NHLe, preseason consensus, Central Scouting, projected league pick, curated profile, 📰),
     risers and fallers with the reason, a report per player (#/draft?p=<key>[&y=2028]), a news wire across the
     2026-2029 classes, the 2026 NHL draft with this season and Radar rank/stock, league drafts with each pick's stock
-    change this season, 2028/2029 watch lists with reports. Old #/draft?tab=b2027 links open the 2027 class.
+    change this season, 2028/2029 watch lists with reports. Old #/draft?tab=b2027 links open the 2027 class (the tabs' addresses since December 24: `DP.MOVED_PART.draft`).
   - Mock Draft moved here from pages-warroom.js. Queue (localStorage dp_mockq_<team>), odds = 500 drafts from the
     current point for each of your later picks, DP.mockProjection() = 300 all-AI drafts (~0.4 s, cached per engine
     version) for the Draft Center's "League pick". The mock's internals are on DP._mock for check_draft.js.
@@ -4849,8 +4849,8 @@ Three cards that answer a question other pages only raised. None of them has a n
 - **Prospects** is the Prospect Radar and Prospects & MNR in one row of buttons (HUBS): Stock watch, Rankings, News and Watchlist are `pages-radar.js` (`radar`, `?tab=`), Graduation and Teams
   `pages-prospects.js` (`prospects`, `?tab=pipes`). Neither draws tabs of its own. The name "Radar" is gone from the pages; the code, the data file and the addresses keep it. `prospects?tab=rank` goes to
   `radar?tab=rank` (`DP.MOVED_PART`).
-- **Draft Center**: five buttons. "Past drafts" holds our own drafts (`?tab=league&d=`) and the NHL's last one (`?tab=nhl26`), "Later classes" the two after the next (`?tab=b<year>`), each with a choice on top;
-  the old addresses are the ones it uses. Mock Draft has a place of its own in the menu while it is in season, so the Draft Center has one row of buttons.
+- **Draft Center**: five buttons in the row (HUBS). "Past drafts" holds our own drafts (`?tab=league&d=<year>`) and the NHL's last one (`&d=nhl`), "Later classes" the two after the next (`?tab=later&y=<year>`),
+  each with a choice on top. No button's address names a year; the old ones (`c27`, `nhl26`, `b2028`) go to these (`DP.MOVED_PART.draft`). Mock Draft has a place of its own in the menu while it is in season, so the Draft Center has one row of buttons.
 - **Contracts & Cap**: the chart "Salary vs value" is gone with `C.scatter` (Players has the best and the toughest contracts); the contract option calculator is a closed card. A graduate worth a little less
   than his ELC reads "Sign ELC, a close call": every cap number counts him as signed, and "Borderline" said something else.
 - **Team Hub**: the odds chart in "Season so far" is gone (the Playoff Picture has it). New at the end of Roster, closed: what age does to the team's players of 27 and older (`DP.agingCard()`, `#tj-age`),
