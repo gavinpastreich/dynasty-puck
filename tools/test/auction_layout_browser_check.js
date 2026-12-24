@@ -6,8 +6,10 @@
 'use strict';
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), busy = require('./auction_busy');
 const PORT = +(process.env.PORT || 8890), SHOTS = process.env.SHOTS || '', T0 = Date.now(); let n = 0, bad = 0;
-const ok = (c, m, x) => { n++; if (c) return; bad++; console.log('✗ ' + m + (x === undefined ? '' : ': ' + JSON.stringify(x).slice(0, 600))); };
+const steps = []; const ok = (c, m, x) => { n++; steps.push(Math.round((Date.now() - T0) / 1000) + ' s ' + m); if (c) return; bad++; console.log('✗ ' + m + (x === undefined ? '' : ': ' + JSON.stringify(x).slice(0, 600))); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// (a browser that never answers: it says after which step, instead of nothing at all when it is stopped)
+setTimeout(() => { console.log('✗ no answer for too long after ' + n + ' checks. The last ones: ' + steps.slice(-3).join(' | ')); process.exit(1); }, 280e3).unref();
 const until = async (pg, f, arg, ms) => { try { await pg.waitForFunction(f, arg, { timeout: ms || 6000 }); return true; } catch (e) { return false; } };
 
 // what is on the screen, measured in the page
