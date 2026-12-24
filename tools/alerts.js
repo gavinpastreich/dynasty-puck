@@ -165,9 +165,11 @@ function lockMessage(team, wi, stale) {
   if (stale) return { title: `${weekLabel(wi)} locks ${lockLabel(wi)}`, message: `Set your 12 F / 6 D / 2 G in Fantrax before the lock. The site's Fantrax data is from ${U.fxText()} (Fantrax hasn't answered since), so it can't check the lineup you've set this time.` };
   const c = DP.lineupChk(team, wi), lines = [];
   if (!c) return { title: `${weekLabel(wi)} locks ${lockLabel(wi)}`, message: 'No lineup set in Fantrax yet. Set your 12 F / 6 D / 2 G before puck drop.' };
-  const gap = c.eOpt - c.eSet;
-  lines.push((c.opp ? `vs ${E.teamName[c.opp]} · ` : '') + `your Fantrax lineup projects ${c.eSet.toFixed(1)} of 15 cats` + (gap >= 0.05 ? ` (optimal ${c.eOpt.toFixed(1)}).` : ', and no change is worth making. ✓'));
-  const slot = (p) => (p.fs && p.fs !== 'A' ? ` (${DP.SLOT_NAME[p.fs]})` : '');
+  const gap = c.eOpt - c.eSet, d = c.eSet.toFixed(1) === c.eOpt.toFixed(1) ? 2 : 1;   // ("projects 7.6 (optimal 7.6)" and a change to make)
+  lines.push((c.opp ? `vs ${E.teamName[c.opp]} · ` : '') + `your Fantrax lineup projects ${c.eSet.toFixed(d)} of 15 cats` + (gap >= 0.05 ? ` (optimal ${c.eOpt.toFixed(d)}).` : ', and no change is worth making. ✓'));
+  // where he is now, and that he is on the injury list (a day-to-day player counts as healthy until the lock: "Start: Zach
+  // Hyman (IR)" didn't say he was still listed)
+  const slot = (p) => { const x = [p.fs && p.fs !== 'A' ? DP.SLOT_NAME[p.fs] + (p.fs === 'IR' ? ' slot' : '') : '', p.inj ? p.inj[0] + ': check the news' : ''].filter(Boolean); return x.length ? ` (${x.join(', ')})` : ''; };
   if (c.start.length) lines.push('Start: ' + c.start.map((x) => x.p.n + slot(x.p)).join(', ') + '.');
   if (c.sit.length) lines.push('Sit: ' + c.sit.map((x) => x.p.n).join(', ') + '.');
   const idle = c.hurt.concat(c.dead).filter((p, i, a) => a.indexOf(p) === i && !c.sit.some((x) => x.p === p));
@@ -285,12 +287,13 @@ async function doWeekly() {
   }
   const weekGames = E.weekGames(w.n);   // a playoff week: the bracket's pairs (none until they are settled)
   if (weekGames.length) {
-    H('<h3>This week\'s matchups</h3><ul style="padding-left:18px">'); T('MATCHUPS');
+    const by = `Win chances with the lineups ${U.fxStale() ? 'last seen in Fantrax (' + U.fxText() + ')' : 'set in Fantrax now'}. The site's preview uses each team's best lineup.`;
+    H(`<h3>This week's matchups</h3><p style="color:#59636e;margin:0">${esc(by)}</p><ul style="padding-left:18px">`); T('MATCHUPS'); T(by);
     weekGames.forEach((g, gi) => {
       const opt = (t) => { const s = E.setLineupIds(t); return E.teamWeek(E.rosters[t], wi, s ? { only: s, injuries: true } : { injuries: true }); };
       const mc = E.simWeek(opt(g[1]), opt(g[2]), 3000, w.n * 97 + gi);
       const fav = mc.win >= mc.loss ? g[1] : g[2], p = Math.max(mc.win, mc.loss);
-      const line = `${E.teamName[g[1]]} ${w.po ? 'vs' : 'at'} ${E.teamName[g[2]]}: ${p < 0.6 ? 'coin flip' : E.teamName[fav] + ' ' + Math.round(p * 100) + '%'}`;
+      const line = `${E.teamName[g[1]]} ${w.po ? 'vs' : 'at'} ${E.teamName[g[2]]}: ${Math.abs(mc.win - mc.loss) < 0.1 ? 'coin flip' : E.teamName[fav] + ' ' + Math.round(p * 100) + '%'}`;   // (as the preview on the site: 61% was a favorite there, a coin flip here)
       H(`<li>${esc(line)}</li>`); T('- ' + line);
     });
     H('</ul>'); T('');
@@ -300,7 +303,7 @@ async function doWeekly() {
   if (watch.length) {
     H('<h3>Lineup watch</h3><p style="color:#59636e;margin:0">Lineups as set in Fantrax right now vs the best possible lineup.</p><ul style="padding-left:18px">'); T('LINEUP WATCH');
     watch.sort((a, b) => (b.c.eOpt - b.c.eSet) - (a.c.eOpt - a.c.eSet)).forEach((x) => {
-      const line = `${E.teamName[x.t]}: ${DP.lineupGain(x.c).toFixed(2)} cats on the table. Start ${x.c.start.slice(0, 3).map((y) => y.p.n).join(', ')}`;
+      const line = `${E.teamName[x.t]}: ${DP.lineupGain(x.c).toFixed(2)} cats on the table. Start ${x.c.start.slice(0, 3).map((y) => y.p.n + (y.p.inj ? ` (${y.p.inj[0]})` : '')).join(', ')}`;
       H(`<li>${esc(line)}</li>`); T('- ' + line);
     });
     H('</ul>'); T('');

@@ -1241,6 +1241,8 @@ ok(['magic', 'rounds', 'random', 'trophies', 'carriers'].every((k) => DP.WIDGETS
     ok(DP.lineNet([ev2[1]], ev2).length === 1 && DP.lineNet([ev2[1]], ev2)[0].up && DP.lineNet([ev2[1]], ev2)[0].from === 'F3', 'line moves: back from out to a higher line is a promotion from where he was'); }
   ok(B.every((x) => near(x.score, w.prod * x.prod + w.role * x.role + w.trend * x.trend + w.form * x.form + w.ice * x.ice, 1e-9) && Math.abs(x.ice) <= 1 && (x.io && x.io.dS !== null ? near(x.ice, Math.max(-1, Math.min(1, x.io.dS / 2)), 1e-9) : x.ice === 0) && Math.abs(x.prod) <= 2.5 && near(x.prod, Math.max(-2.5, Math.min(2.5, x.r.vs / 2)), 1e-9) && Math.abs(x.form) <= 1), 'breakout: signal = the weighted sum, clipped');
   ok(B.every((x, i) => !i || B[i - 1].score >= x.score), 'breakout: strongest first');
+  // what the table shows for the last 14 days is what Hot & Cold shows (the capped part of the signal read "+100%" for +174%)
+  ok(B.every((x) => { const f = DP.formOf(x.p), v = f && f.pct !== undefined ? f.pct : null; return x.pct === v && near(x.form, v === null ? 0 : Math.max(-1, Math.min(1, v)), 1e-9); }), 'breakout: the last 14 days as Hot & Cold has them, capped only in the signal');
   const BF = DP.breakoutData(DP.depthLog || null, { maxAge: 99, fa: true });
   ok(BF.length > 10 && BF.every((x) => !x.p.gm) && BF.some((x) => x.p.age > 26), `breakout signal for free agents of any age: ${BF.length}`);
 }
@@ -2223,6 +2225,34 @@ if (!DP.liveRound()) {
   const d = [0, 1.25, 1.25, 0, 0, 0, 0]; ok(M.deadWords(d) === `$1.25M dead cap a season, ${DP.sy(1)} to ${DP.sy(2)}` && M.deadWords([2, 0]) === `$2.00M dead cap in ${DP.sy(0)}` && M.deadWords([0, 0]) === 'no dead cap' && /\$2\.00M in .*, \$1\.00M in /.test(M.deadWords([2, 1])), 'make room: dead cap in words');
   ok(M.when(1, false).includes(`the summer of ${DP.yr(1)}: a drop then costs nothing this season and leaves`) && M.when(1, true) === `A drop now leaves dead cap from ${DP.sy(1)} on.` && M.when(2, true).includes(`the summer of ${DP.yr(2)}: a drop then leaves dead cap only from ${DP.sy(2)}`), 'make room: when a drop counts, in the season and in the summer');
   const a = E.P.find((p) => p.gm); ok(M.toIR([]) === '' && /is injured and could go to an IR slot: that frees \$2\.50M/.test(M.toIR([{ p: a, free: 2.5 }])), 'make room: nobody else to put on IR, nothing said');
+}
+
+// ---- the doubtful reader (December 24): a day-to-day player to start is named as one everywhere, and the games beside him are
+// not two numbers for one question ("about 3.1 expected" on the lineup check, "~1.7" in the lineup below it)
+{
+  const wi = E.lockWeek(), tx = (h) => h.replace(/<[^>]+>/g, ''); let nInj = 0, nTwo = 0; const live0 = DP.live; DP.live = live0 || { state: '' };
+  const p0 = wi !== null && E.P.find((p) => p.inj && E.injGroup(p) === 'DTD (no estimate)' && p.gm && p.r && E.games(p, wi).m - (E.injWeek(p, wi) || { curve: 99 }).curve >= 0.2), chk0 = DP.lineupChk;
+  if (wi !== null) E.teams.filter((t) => !E.poOut(t)).forEach((t) => {
+    // the next day-to-day player somewhere stands in where no team is told to start one tonight
+    DP.lineupChk = (x, w) => { const c = chk0(x, w); return c && x === (p0 && p0.gm) && !c.start.some((y) => y.p === p0) ? Object.assign({}, c, { start: c.start.concat({ p: p0 }), eOpt: Math.max(c.eOpt, c.eSet + 0.5) }) : c; };
+    const c = DP.lineupChk(t, wi), card = c && tx(DP.lineupCheckHtml(t)), needs = c && (DP.needs(t).items.find((x) => / vs the lineup set now/.test(x.html)) || { html: '' }).html;
+    DP.lineupChk = chk0; if (!c) return;
+    c.start.map((x) => x.p).filter((p) => p.inj).forEach((p) => {
+      nInj++; const g = E.games(p, wi).m, iw = E.injWeek(p, wi);
+      if (needs && c.start.length <= 4) ok(tx(needs).includes(`${p.n} (${p.inj[0]})`), `to start, and on the injury list: ${p.n} is named as ${p.inj[0]}`, tx(needs).slice(0, 200));
+      if (iw && g - iw.curve >= 0.2) { nTwo++; ok(card.includes(`about ${U.fmt(g, 1)} if he's back; players listed like him played ${U.fmt(iw.curve, 1)}`), `lineup check: ${p.n}'s games say which number is which`, card.slice(0, 300)); }
+    });
+  });
+  DP.live = live0;
+  ok(!p0 || nTwo > 0, `day-to-day players to start looked at: ${nInj}, with two numbers ${nTwo}`);
+  // the preview's edges and its swing categories never name one category twice, and an edge is one the side leads in
+  const L = E.CATS.map((c) => c.l), of = (s) => s.split('/').filter((x) => L.includes(x));
+  DP.meta.h2h.filter((g) => g[1] && g[2] && g[0] > (wi || 0) && g[0] <= (wi || 0) + 3).forEach((g) => {
+    const w = E.weeks.findIndex((x) => x.n === g[0]), a = (t) => E.teamWeek(E.rosters[t], w, { injuries: true }), pr = E.matchupProbs(a(g[1]), a(g[2])), s = DP.edgesText(pr, 'Us', 'Them');
+    const m = /^Edges: Us(?: in ([^;]+)|: none \(.*?\)); Them(?: in ([^;.]+)|: none \(.*?\))\. Swing cats: (.+)\.$/.exec(s); ok(m, 'preview: edges and swing cats', s); if (!m) return;
+    const us = of(m[1] || ''), them = of(m[2] || ''), sw = m[3].split(', ');
+    ok(sw.length === 3 && !us.concat(them).some((c) => sw.includes(c)) && us.every((c) => pr[L.indexOf(c)].w > pr[L.indexOf(c)].l) && them.every((c) => pr[L.indexOf(c)].l > pr[L.indexOf(c)].w), `preview week ${g[0]}, ${g[1]}-${g[2]}: an edge is no swing category`, s);
+  });
 }
 
 // ---- "Call him up or keep him down?" (Prospects, pages-callup.js): the verdict for the next lock is the lineup check's

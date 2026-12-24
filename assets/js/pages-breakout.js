@@ -32,7 +32,7 @@
       var p = r.p, dep = p.dep || {}, role = (dep.ln === 'F1' || dep.ln === 'F2' || dep.ln === 'D1' ? 1 : 0) + (dep.pp === 1 ? 1 : dep.pp === 2 ? 0.5 : 0);
       var f = DP.formOf ? DP.formOf(p) : null, form = f && f.pct !== null && f.pct !== undefined ? clip(f.pct, -1, 1) : 0, tr = net[p.id] ? clip(net[p.id].v, -2, 2) : 0, prod = clip(r.vs / 2, -2.5, 2.5);
       var io = DP.iceOf ? DP.iceOf(p) : null, ice = io && io.dS !== null ? clip(io.dS / 2, -1, 1) : 0;
-      return { r: r, p: p, prod: prod, role: role, trend: tr, form: form, ice: ice, io: io, ev: net[p.id] ? net[p.id].ev : [], score: Wt.prod * prod + Wt.role * role + Wt.trend * tr + Wt.form * form + Wt.ice * ice };
+      return { r: r, p: p, prod: prod, role: role, trend: tr, form: form, pct: f && f.pct !== undefined ? f.pct : null, ice: ice, io: io, ev: net[p.id] ? net[p.id].ev : [], score: Wt.prod * prod + Wt.role * role + Wt.trend * tr + Wt.form * form + Wt.ice * ice };
     }).sort(function (a, b) { return b.score - a.score; });
   };
 
@@ -56,11 +56,11 @@
             { k: 'own', l: 'Owner', v: function (x) { return x.p.gm || 'zz'; }, f: function (x) { return ui.owner(x.p); }, asc: true },
             { k: 'age', l: 'Age', cls: 'num', v: function (x) { return U.ageNow(x.p); }, f: function (x) { return String(Math.floor(U.ageNow(x.p))); } },
             { k: 'score', ph: 1, l: 'Signal', cls: 'num', title: 'Production against his projection, his role and how it is changing, his last 14 days and his ice time, added up. Higher = more signs of a breakout', v: function (x) { return x.score; }, f: function (x) { return '<b>' + U.fmt(x.score, 1) + '</b>'; } },
-            { k: 'prod', l: 'vs proj.', cls: 'num', v: function (x) { return x.prod; }, f: function (x) { return ui.delta(x.prod, 1); } },
+            { k: 'prod', l: 'vs proj.', cls: 'num', title: 'Per game, half the difference on the scale of Players, Best so far. The signal counts at most 2.5 of it', v: function (x) { return x.r.vs / 2; }, f: function (x) { return ui.delta(x.r.vs / 2, 1); } },
             { k: 'role', l: 'Role', v: function (x) { return x.role; }, f: function (x) { var d = x.p.dep || {}; return '<span class="small nw">' + esc([d.ln, d.pp ? 'PP' + d.pp : ''].filter(Boolean).join(' · ') || '–') + '</span>'; } },
             { k: 'trend', l: '30-day moves', v: function (x) { return x.trend; }, f: function (x) { return x.ev.length ? x.ev.map(function (e) { return '<span class="lchip ' + (e.up ? 'up' : 'dn') + '">' + esc(e.from || 'out') + ' → <b>' + esc(e.to || 'out') + '</b></span>'; }).join(' ') : '<span class="faint">–</span>'; } },
             { k: 'ice', l: 'Ice vs LY', cls: 'num', v: function (x) { return x.io && x.io.dS !== null ? x.io.dS : -99; }, f: function (x) { return x.io && x.io.dS !== null ? '<span class="' + (x.io.dS >= 1 ? 'good' : x.io.dS <= -1 ? 'bad' : 'muted') + '">' + (x.io.dS >= 0 ? '+' : '-') + DP.mmss(Math.abs(x.io.dS)) + '</span> <span class="faint small">' + DP.mmss(x.io.toi) + '</span>' : '<span class="faint">–</span>'; }, title: 'Ice time per game, this season minus last season, then this season' },
-            { k: 'form', l: 'Last 14 d', cls: 'num', v: function (x) { return x.form; }, f: function (x) { return x.form ? ui.delta(x.form * 100, 0) + '%' : '<span class="faint">–</span>'; } },
+            { k: 'form', l: 'Last 14 d', cls: 'num', title: 'As on Hot & Cold. The signal counts at most 100% of it', v: function (x) { return x.pct === null ? 0 : x.pct; }, f: function (x) { return x.pct ? ui.delta(x.pct * 100, 0) + '%' : '<span class="faint">–</span>'; } },
             { k: 'hist', l: 'History', cls: 'num', title: 'Of his eight historical comps (similar seasons at his age, player page), how many rose 20%+ in points per game the next season. Not part of the signal.', v: function (x) { var c = CP && CP.by[x.p.id], S = c ? DP.compSummary(c) : null; return S && S.known ? S.up / S.known : -1; }, f: function (x) { var c = CP && CP.by[x.p.id], S = c ? DP.compSummary(c) : null; return S && S.known ? '<span class="' + (S.up / S.known >= 0.5 ? 'good' : S.up / S.known <= 0.15 ? 'muted' : '') + '">' + S.up + '/' + S.known + '</span>' : '<span class="faint">–</span>'; } },
             { k: 'dv', l: 'Dynasty', cls: 'num', v: function (x) { return x.p.DV; }, f: function (x) { return U.fmt(x.p.DV, 1); } }
           ]

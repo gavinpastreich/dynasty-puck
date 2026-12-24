@@ -130,7 +130,7 @@
       else if (u.g0 < 0.3 && u.now >= 0.2) b.push('about as good now for less salary');
       else b.push('a small gain over the seasons ahead');
       var rent = DP.pendingUFA ? pls(gives).filter(DP.pendingUFA) : [], ds = next(gets) - next(gives);
-      if (rent.length) b.push('gives up ' + rent.map(function (p) { return esc(p.n); }).join(' and ') + ', whose contract ends this season');
+      if (rent.length) b.push('gives up ' + rent.map(function (p) { return esc(p.n); }).join(' and ') + ', whose contract' + (rent.length > 1 ? 's end' : ' ends') + ' this season');
       if (ds <= -1) b.push('saves ' + U.m(-ds, 1) + ' of ' + DP.sy(1) + ' cap');
       return b.join('; ');
     };

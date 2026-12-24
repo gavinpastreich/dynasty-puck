@@ -45,6 +45,7 @@
   };
   // a chance of something not decided yet: never 0% or 100% ("<1%", ">99%"; with d decimals "<0.1%", ">99.9%"). settled: it is
   // decided after all (no games left), so 0% and 100% are the truth. The "<" needs no escaping: a tag never starts with a digit
+  U.an = function (s) { return (/^(8|11|18)/.test(s) ? 'an ' : 'a ') + s; };   // "an 8% chance", "a 9% chance"
   U.odds = function (x, d, settled) {
     var s = U.pct(x, d), v = parseFloat(s); if (settled || isNaN(v)) return s;
     return v >= 100 ? '>' + (100 - Math.pow(10, -(d || 0))).toFixed(d || 0) + '%' : v <= 0 ? '<' + Math.pow(10, -(d || 0)).toFixed(d || 0) + '%' : s;

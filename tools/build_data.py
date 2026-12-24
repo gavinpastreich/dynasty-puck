@@ -1150,7 +1150,11 @@ PROJ_LEVEL_K = 500
 G_LEVEL_K = (500, 1000)
 AVAIL_K = 20   # fallback only (a player with no weekly evidence file): preseason availability as k games of evidence
 # Availability = the share of his team's remaining games a player plays. Evidence by fantasy week, the latest week
-# weighted 1, the one before lam, then lam^2 ...; weeks he spent on the injury list (IR/OUT) and missed games are left
+# weighted 1, the one before lam, then lam^2 ... The week in progress moves the earlier ones back only by the share of
+# its team games already played: until 2026-12-24 it counted as a whole week from its first day, so on every Tuesday the
+# evidence of a team that hadn't played yet was halved and its players' values jumped without a game (Victor Eklund's
+# 0.80 -> 0.70 -> 0.74 on Dec 21-23). His next 7 days' games, every morning of Oct 20 - Dec 16: squared error 8% lower
+# on Tuesdays, 2% over all days, no worse on any (docs/BUILD_NOTES.md). Weeks he spent on the injury list (IR/OUT) and missed games are left
 # out (tonight's injuries are handled from the injury list itself); his preseason projected share (GP / 84) counts as
 # k games; for skaters, being in tonight's Daily Faceoff lineup counts as one more game played (out of it: one missed).
 # Fitted 2026-12-12 on this season (cutoffs after weeks 4-8, target = his GP over the next 1 / 2 weeks and the rest of
@@ -1160,6 +1164,7 @@ AVAIL_K = 20   # fallback only (a player with no weekly evidence file): preseaso
 # (fewer of them, starts not lineups): k = 5, lam = 0.9, 13-20% lower.
 AV_SK = {"k": 2, "lam": 0.5, "lineup": 1}
 AV_G = {"k": 5, "lam": 0.9, "lineup": 0}
+AV_PART = True           # the week in progress moves the older ones back by the share of its games played (False: as a whole week, the rule until then)
 AV_WEEKS = 10            # weeks of evidence (0.5^10 < 0.1%; for goalies, 0.9^10 = 35%, ten weeks did as well as all twelve:
                          # tools/research/goalie_ros.py)
 AV_DIR = os.path.join(RAW, "avail")
@@ -1361,15 +1366,15 @@ def availability(players, sched, season_start, weeks, today):
                 elif _inj_dtd(st):
                     dtd[who[key]].add(wk_of[d])
     # team games per fantasy week (games already played)
-    tg = {}
+    tg, plan = {}, {}                                # and the whole week's games on the schedule
     for t, rows in sched.items():
-        c = Counter()
+        tg[t], plan[t] = Counter(), Counter()
         for r in rows:
-            if r[0] < tday:
-                dd = (season_start + dt.timedelta(days=r[0])).isoformat()
-                if dd in wk_of:
-                    c[wk_of[dd]] += 1
-        tg[t] = c
+            dd = (season_start + dt.timedelta(days=r[0])).isoformat()
+            if dd in wk_of:
+                plan[t][wk_of[dd]] += 1
+                if r[0] < tday:
+                    tg[t][wk_of[dd]] += 1
     depth_ok = set()
     if dep:
         for t, d in (dep.get("teams") or {}).items():
@@ -1417,16 +1422,18 @@ def availability(players, sched, season_start, weeks, today):
         dw = set() if goalie else dtd.get(p["id"], set())
         num = den = num2 = den2 = 0.0
         played_any = False
-        for i, w in enumerate(order):
+        age = 0.0                                    # weeks' worth of his team's games since the week looked at
+        for w in reversed(order):
             row = gp[w].get(str(nid))
             g = row[0] if row else 0
             tt = week_team(w, nid, row, team)
             t_games = tg[tt].get(w, 0)
+            wt = P["lam"] ** age
+            age += 1 if not AV_PART else t_games / plan[tt][w] if plan[tt].get(w) else 0
             if not t_games:
                 continue
             if w in hw and g < t_games:
                 continue
-            wt = P["lam"] ** (len(order) - 1 - i)
             played_any = played_any or g > 0
             if not (w in dw and g < t_games):
                 num2 += wt * min(g, t_games)
@@ -2944,7 +2951,7 @@ def main():
     league["ros"] = {"n": ros_n, "k": ROS_K, "kG": ROS_K_G, "season": ROS_SEASON, "gMix": ROS_G_MIX, "shPrior": SH_PRIOR, "kNew": ROS_K_NEW,
                      "tk": {str(k): v for k, v in TK_LEVEL.items()}, "shrink": ROS_SHRINK, "shrinkG": ROS_SHRINK_G, "ice": ROS_ICE, "shrinkMu": SHRINK_MU}
     if avail:
-        league["ros"]["av"], league["ros"]["avG"] = AV_SK, AV_G
+        league["ros"]["av"], league["ros"]["avG"], league["ros"]["avPart"] = AV_SK, AV_G, AV_PART
         if os.path.exists(INJ_CURVES):   # injury return curves for the engine's week-by-week games (E.games)
             doc = json.load(open(INJ_CURVES, encoding="utf-8"))
             league["ros"]["inj"] = {"curves": {g: [round(x, 3) for x in c] for g, c in doc["curves"].items()},

@@ -216,6 +216,19 @@
     return hurt.filter(function (p) { return on[p.id] > 0; }).sort(function (a, b) { return on[b.id] - on[a.id]; });
   };
   // the preview half of The Weekly (pages-weekly.js): every matchup of week w written up, into #pv-out inside el
+  // "Edges: A in Hit/PIM; B in W/STP. Swing cats: SOG, G, SHO." The three closest categories are the swing ones; a side's
+  // edges are others it is more likely to win than lose (shutouts were an edge for one team and a toss-up in the same line).
+  // One with none gets its closest ones, said as such (it showed "Edges: Bethesda Bullies in Cor/Tk/PIM" while trailing in
+  // all 15: eighth usability test)
+  DP.edgesText = function (pr, a, b) {
+    var E = DP.E, sw = pr.map(function (x, c) { return [c, Math.abs(x.w - x.l)]; }).sort(function (x, y) { return x[1] - y[1]; }).slice(0, 3).map(function (x) { return x[0]; });
+    var nm = function (l) { return l.slice(0, 3).map(function (x) { return E.CATS[x[0]].l; }).join('/'); };
+    var of = function (sg, t) {
+      var r = pr.map(function (x, c) { return [c, sg * (x.w - x.l)]; }).sort(function (x, y) { return y[1] - x[1]; }), up = r.filter(function (x) { return x[1] > 0 && sw.indexOf(x[0]) < 0; });
+      return t + (up.length ? ' in ' + nm(up) : ': none (closest in ' + nm(r) + ')');
+    };
+    return 'Edges: ' + of(1, a) + '; ' + of(-1, b) + '. Swing cats: ' + sw.map(function (c) { return E.CATS[c].l; }).join(', ') + '.';
+  };
   DP.weekPreview = function (el, w) {
     var E = DP.E, wi = w - 1, wk = E.weeks[wi];
     U.qs('#pv-out', el).innerHTML = '<p class="muted">Writing previews…</p>';
@@ -232,14 +245,7 @@
         var A = E.teamWeek(E.rosters[g[1]], wi, { injuries: true }), B = E.teamWeek(E.rosters[g[2]], wi, { injuries: true });
         var pr = E.matchupProbs(A, B), mc = DP.bestWeekSim(A, B, w, gi), ea = E.sum(pr.map(function (x) { return x.w + x.t / 2; }));
         var fav = mc.win >= mc.loss ? g[1] : g[2], favP = Math.max(mc.win, mc.loss);
-        var swing = pr.map(function (x, c) { return [c, Math.abs(x.w - x.l)]; }).sort(function (x, y) { return x[1] - y[1]; }).slice(0, 3).map(function (x) { return E.CATS[x[0]].l; });
-        // a side's edges are the categories it is more likely to win than lose; one that leads in none gets its closest
-        // ones, said as such (it showed "Edges: Bethesda Bullies in Cor/Tk/PIM" while trailing in all 15: eighth usability test)
-        var edgeOf = function (sg, t) {
-          var r = pr.map(function (x, c) { return [c, sg * (x.w - x.l)]; }).sort(function (x, y) { return y[1] - x[1]; }), up = r.filter(function (x) { return x[1] > 0; });
-          var nm = function (l) { return l.slice(0, 3).map(function (x) { return E.CATS[x[0]].l; }).join('/'); };
-          return U.teamName(t) + (up.length ? ' in ' + nm(up) : ': none (closest in ' + nm(r) + ')');
-        };
+        var ES = DP.edgesText(pr, U.teamName(g[1]), U.teamName(g[2]));
         var ng = function (agg) { return E.sum(agg.lu.F.concat(agg.lu.D).map(function (x) { return E.games(x.p, wi).N; })); };
         var gA = ng(A), gB = ng(B);
         var inj = [g[1], g[2]].map(function (t) { return [t, DP.missing(t, wi)]; }).filter(function (x) { return x[1].length; });
@@ -247,7 +253,7 @@
         var tone = favP > 0.75 ? 'strong favorite' : favP > 0.6 ? 'favorite' : Math.abs(mc.win - mc.loss) >= 0.1 ? 'slight favorite' : 'coin flip'; // a 37/54 split (9% ties) is no coin flip
         var lines = [
           (gi + 1) + '. ' + U.teamName(g[1]) + (wk.po ? ' vs ' : ' at ') + U.teamName(g[2]) + ': ' + (tone === 'coin flip' ? 'coin flip, ' + U.odds(mc.win) + ' / ' + U.odds(mc.loss) : U.teamName(fav) + ' ' + tone + ' (' + U.odds(favP) + ')') + ', expected cats ' + U.fmt(ea, 1) + '-' + U.fmt(E.sum(E.flipProbs(pr).map(function (x) { return x.w + x.t / 2; })), 1) + '.',
-          '   Edges: ' + edgeOf(1, g[1]) + '; ' + edgeOf(-1, g[2]) + '. Swing cats: ' + swing.join(', ') + '.',
+          '   ' + ES,
           '   Skater games: ' + gA + ' vs ' + gB + (Math.abs(gA - gB) >= 5 ? ' (big schedule edge to ' + U.teamName(gA > gB ? g[1] : g[2]) + ')' : '') + '.' + (A.r.gFail > 0.12 || B.r.gFail > 0.12 ? ' Goalie-minimum risk with each team\'s best goalies started: ' + U.teamName(g[1]) + ' ' + U.odds(A.r.gFail) + ', ' + U.teamName(g[2]) + ' ' + U.odds(B.r.gFail) + '.' : '')
         ];
         if (inj.length) lines.push('   Out, would start if healthy: ' + inj.map(function (x) { return x[1].map(function (p) { return p.n; }).join(', ') + ' (' + U.teamName(x[0]) + ')'; }).join('; ') + '.');

@@ -35,9 +35,9 @@
   // one auto-written line per team: last week's result, form, the week's standout and moves, what's next
   DP.powerBlurb = function (t, n, P, prev, W, O) {
     var E = DP.E, H = E.history(), w = H.weeks.filter(function (x) { return x.n === n; })[0], r = P.by[t], bits = [];
-    var g = w && w.games.filter(function (x) { return x.a === t || x.b === t; })[0];
+    var g = w && w.games.filter(function (x) { return x.a === t || x.b === t; })[0], me, op, res;
     if (g) {
-      var me = g.a === t ? g.sa : g.sb, op = g.a === t ? g.b : g.a, res = me.W > me.L ? 'Beat' : me.W < me.L ? 'Lost to' : 'Tied';
+      me = g.a === t ? g.sa : g.sb; op = g.a === t ? g.b : g.a; res = me.W > me.L ? 'Beat' : me.W < me.L ? 'Lost to' : 'Tied';
       bits.push(res + ' ' + esc(U.teamName(op)) + ' ' + me.W + '-' + me.L + (me.T ? '-' + me.T : '') + '.');
     }
     var a = w && ap(w, t);
@@ -50,7 +50,7 @@
     if (r.recentRank <= 3 && P.rows.length > 6) bits.push('Top-3 form over the last ' + RECENT + ' weeks.');
     else if (r.recentRank >= P.rows.length - 2) bits.push('Bottom-3 form over the last ' + RECENT + ' weeks.');
     if (prev && prev.by[t]) { var d = prev.by[t].rank - r.rank; if (Math.abs(d) >= 3) bits.push(d > 0 ? 'Up ' + d + ' spots.' : 'Down ' + (-d) + ' spots.'); }
-    if (O && O[t] && Math.abs(O[t].d) >= 0.05) bits.push('Playoff odds ' + DP.poPct(O[t].a) + ' → ' + DP.poPct(O[t].b) + ' over the week.');
+    if (O && O[t] && Math.abs(O[t].d) >= 0.05) bits.push('Playoff odds ' + DP.poPct(O[t].a) + ' → ' + DP.poPct(O[t].b) + ' over the week' + (res && (O[t].d > 0 ? me.W < me.L : me.W > me.L) ? ' despite the ' + (me.W > me.L ? 'win' : 'loss') + ' (trades, injuries and the other matchups move them too)' : '') + '.');
     var nx = DP.meta.h2h.filter(function (m) { return m[0] === n + 1 && (m[1] === t || m[2] === t); })[0];
     // only for the latest week: for an older one, week n+1 has been played and today's rosters didn't play it (seventh data audit)
     var act = E.actual ? E.actual() : null;

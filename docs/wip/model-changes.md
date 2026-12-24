@@ -1,6 +1,6 @@
 # Model check, December 23
 
-Six questions about the numbers behind HQ, each tested on games, trades or prices the model hadn't seen. One change to the
+Seven questions about the numbers behind HQ, each tested on games, trades or prices the model hadn't seen. One change to the
 projections, one refresh, better wording on auction prices, and the rest stays as it is. All of it is on staging only.
 Ranges in brackets are 90% ranges: if one crosses "no difference", the result could be luck.
 
@@ -12,6 +12,7 @@ Ranges in brackets are 90% ranges: if one crosses "no difference", the result co
 | Does shot quality help project goals? | Can't be tested yet: we only have 11 days of it | We now save it weekly |
 | The league's own trade values | They describe trades they hadn't seen better than the model's values, probably | No |
 | Auction prices | The range we show is honest: half of real prices land in it | Now said in words |
+| How often does a player play, in the first days of a week? | Read wrong until December 24: values jumped on Tuesdays without a game (section 12) | **Yes** |
 
 ## 1. Were the odds right? (84 matchups, weeks 1-12)
 
@@ -356,6 +357,33 @@ On our own 12 weeks, which had no part in the choice, 6% was better too: the err
 - One size for the whole season is as good as one that shrinks with the weeks left.
 - Our own weeks alone would ask for even more (10%), but two teams make most of that. Look again when the regular season is over.
 - Scripts: `tools/research/practice_leagues.py`, `tools/research/season_sure.py`. Numbers: `docs/BUILD_NOTES.md`, "How sure the season odds are".
+
+## 12. A week that has just begun counted as a whole one
+
+**In plain words.** How often a player plays is read from the last ten weeks. For skaters each week counts half as much as the one after it (goalies 0.9).
+On a Tuesday the new week moved all the others back a place, also for the teams that hadn't played in it yet, so half of what HQ knew about their
+players was gone for a day or two and came back with their first game. Now a week moves the older ones back only by the share of its games the team
+has played. A finished week weighs what it always did.
+
+| The next 7 days' games of every healthy skater, asked every morning from October 20 to December 16 | Before | Now |
+|---|---|---|
+| Error on Tuesdays (games squared) | 0.549 | 0.504 (8% lower) |
+| Wednesdays | 0.523 | 0.504 (4% lower) |
+| Thursdays | 0.513 | 0.505 (2% lower) |
+| Friday to Monday | 0.520 | 0.520 |
+| All days | 0.524 | 0.513 (2% lower; goalies 0.1%) |
+| Skaters whose share moved by more than 0.05 on a Tuesday | 20% | 3% |
+
+**Who it moves** (December 24, evidence through December 22: 26 teams one game into week 13, five not started, one with two; built twice from the same night's data):
+Stian Solberg 10.5 → 14.9, Victor Eklund 10.6 → 14.4, T.J. Hughes 0.4 → 2.4, Owen Power 4.7 → 2.8, Michael Brandsegg-Nygard 25.9 → 27.6, Dmitri Simashev
+4.9 → 6.5, Cole Hutson 78.1 → 79.2. Jake Sanderson moves by 1.0, everybody else by less; no team's playoff odds by more
+than 1 point. Power's games barely change: the others gain a little on him, and that tips HQ's call on keeping him in 2028-29 the other way. From Saturday to Monday hardly
+anybody moves (1 skater in 100 or fewer by more than 0.05 in how often he plays; on a Tuesday 17).
+
+To leave it out: `AV_PART = False` in `tools/build_data.py`. Checks: `tools/test/check_avail.py`, and `check_why.js` for the note on What moved.
+
+**The night it goes live** What moved books the step from the night before to the projections. Saturday to Monday that step is close to nothing; on a Wednesday
+to Friday the night before still has the old model's jump in it, and the 7- and 30-day changes of those players are off by that much until the night has left the window.
 
 ## When this goes live
 

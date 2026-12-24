@@ -17,6 +17,8 @@ const LIST = [
   { key: 'ice', on: (L) => !!(L.ros && L.ros.ice), note: 'Projection update: points, goals, assists, shots, special-teams points and takeaways pulled toward players with the same ice time instead of the league average' },
   // ROS_K_NEW in tools/build_data.py
   { key: 'knew', on: (L) => !!(L.ros && L.ros.kNew), note: 'Projection update: the preseason projection counts for less for skaters with under 120 NHL games in the last three seasons' },
+  // AV_PART in tools/build_data.py
+  { key: 'avpart', on: (L) => !!(L.ros && L.ros.avPart), note: 'Projection update: a week that has just begun no longer counts as a whole one in how often a player plays' },
 ];
 /** The breaks with a date, given the dates on file ({key: date}) and tonight's data (its DP); new dates go into `known`. */
 function dated(known, DP) {

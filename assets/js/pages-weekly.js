@@ -8,6 +8,7 @@
   var DP = window.DP, U = DP.U, ui = DP.ui, esc = U.esc;
   DP.pages = DP.pages || {};
   function day(d) { return U.date(new Date(d + 'T12:00:00Z')); }
+  var STOLE = 0.45;   // "stole one": the winner's numbers beat less than this share of the league (50% was called a steal)
   function addDays(d, n) { var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
   function tn(t) { return U.teamName(t); }
   function score(g, side) { var s = side === 'a' ? g.sa : g.sb; return s.W + '-' + s.L + '-' + s.T; }
@@ -81,6 +82,10 @@
     // nobody climbs or drops in the first week: before it everyone is level, and the order then is only a list
     var moves = !before.list.some(function (r) { return r.W + r.L + r.T; }) ? [] : E.teams.map(function (t) { return { t: t, from: before.by[t].rank, to: after.by[t].rank, d: before.by[t].rank - after.by[t].rank }; });
     var up = moves.filter(function (m) { return m.d > 0; }).sort(function (a, b) { return b.d - a.d; })[0], down = moves.filter(function (m) { return m.d < 0; }).sort(function (a, b) { return a.d - b.d; })[0];
+    // worth a line: a move of 2 places or more by one or two teams, or the only team that moved a place ("Biggest drop:
+    // 7th -> 8th" was one of four teams that had dropped one place)
+    var ext = function (d) { var L = moves.filter(function (m) { return m.d && m.d === d; }); return L.length === 1 || (L.length === 2 && Math.abs(d) >= 2) ? L.sort(function (a, b) { return a.to - b.to; }) : []; };
+    var ups = up ? ext(up.d) : [], downs = down ? ext(down.d) : [];
     // category records of the week: the best number league-wide in each category, with every team that had it. A week under
     // the goalie minimum lost the categories it decides, so it can't be the best in them (as in League History)
     var minG = E.RULES.goalieMinGP || 2;
@@ -94,8 +99,49 @@
     var adds = ((DP.league && DP.league.moves) || []).filter(function (m) { return m.type === 'add' && DP.moveInWeek(m, w) && E.byId[m.id]; })
       .map(function (m) { return { m: m, p: E.byId[m.id] }; }).sort(function (a, b) { return (b.p.WAR || 0) - (a.p.WAR || 0); });
     var latest = H.weeks[H.weeks.length - 1];   // (a playoff week too: "What to watch" under week 24's recap was still there in July)
-    return { n: n, w: w, games: games, sorted: sorted, blow: blow, close: close, unlucky: unlucky, lucky: lucky, best: best, before: before, after: after, up: up, down: down, cats: cats, trades: trades, adds: adds, isLatest: latest && latest.n === n };
+    return { n: n, w: w, games: games, sorted: sorted, blow: blow, close: close, unlucky: unlucky, lucky: lucky, best: best, before: before, after: after, up: up, down: down, ups: ups, downs: downs, cats: cats, trades: trades, adds: adds, isLatest: latest && latest.n === n };
   };
+  // "Biggest climb: A (5th → 2nd) and B (9th → 6th)", '' when there is nothing to say
+  function movesTxt(D, arrow) {
+    var f = function (l, L) { return L.length ? l + L.map(function (m) { return tn(m.t) + ' (' + U.ord(m.from) + arrow + U.ord(m.to) + ')'; }).join(' and ') : ''; };
+    return [f('biggest climb: ', D.ups), f('biggest drop: ', D.downs)].filter(Boolean);
+  }
+  // a pickup's worth, by today's projection and only when it is one ("added Jonathan Castagna (-4.4 WAR projected)")
+  function pickTxt(x) {
+    var bits = [x.p.WAR >= 0.05 ? U.fmt(x.p.WAR, 1) + ' WAR projected today' : '', U.moveSpan(x.m) ? 'some time ' + esc(U.moveDate(x.m)) : ''].filter(Boolean);
+    return bits.length ? ' (' + bits.join('; ') + ')' : '';
+  }
+  // what changed hands: "Stuart Skinner, picks and cap space"
+  function dealTxt(tr) {
+    var has = function (k) { return tr.moves.some(function (m) { return m.kind === k; }); };
+    return tr.moves.filter(function (m) { return m.kind === 'player'; }).map(function (m) { return m.label; }).concat(has('pick') ? ['picks'] : [], has('cap') ? ['cap space'] : []).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  }
+  // the close ones worth telling: Corsi's spread is so wide that 7 to -4 counted as a hair
+  function closest(w) { return DP.closeCalls(w).filter(function (x) { return x.c !== 10 || Math.abs(x.vw - x.vl) <= 5; }).slice(0, 3); }
+  // the playoff odds that moved most over the week. Odds also move with trades, injuries and everybody else's results, so a
+  // team that won and dropped, or lost and rose, has its result beside them (week 4: Kalamazoo lost 6-8-1 and went from 25%
+  // to 58%; it had traded for Crosby and Stamkos that week)
+  function oddsMoves(D, O) {
+    var mv = DP.E.teams.filter(function (t) { return O && O[t]; }).map(function (t) {
+      var g = D.games.filter(function (x) { return x.a === t || x.b === t; })[0], d = O[t].d;
+      var res = g && g.win ? (g.win === t ? 1 : -1) : 0, odd = !!res && res !== (d > 0 ? 1 : -1);
+      return { t: t, a: O[t].a, b: O[t].b, d: d, res: res, odd: odd, why: odd ? (res > 0 ? 'won ' : 'lost ') + score(g.g, t === g.a ? 'a' : 'b') + (D.trades.some(function (x) { return x.teams.indexOf(t) >= 0; }) ? ', made a trade' : '') : '' };
+    }).sort(function (a, b) { return b.d - a.d; });
+    return { up: mv.filter(function (x) { return x.d >= 0.05; }).slice(0, 2), dn: mv.filter(function (x) { return x.d <= -0.05; }).reverse().slice(0, 2) };
+  }
+  // the week's swings, from the seven matchups' win odds rebuilt after each day (F: [{ f, s, x }]) and the odds the site gave
+  // before the week. A comeback happens during the week; an upset is one against the odds that were on the site then (the
+  // rebuilt ones know today's projections: week 2's gave mcianfrani 22%, the site had said 8%)
+  function swingBits(n, F) {
+    var y = F.map(function (z) {
+      var win = z.s.t, lo = null;
+      z.f.pts.slice(0, -1).forEach(function (p) { if (p.d === null) return; var v = win === z.f.a ? p.win : p.loss; if (!lo || v < lo.p) lo = { p: v, d: p.d }; });
+      return { z: z, t: win, lose: win === z.f.a ? z.f.b : z.f.a, low: lo };
+    }).filter(function (q) { return q.low; }).sort(function (a, b) { return a.low.p - b.low.p; });
+    var ups = (DP.values && DP.modelCalls ? DP.modelCalls() || [] : []).filter(function (m) { return m.n === n && m.res === 0 && !m.re; }).sort(function (a, b) { return a.pd - b.pd; })[0];
+    var ww = y.filter(function (q) { return q.low.p >= 0.5; }).pop();
+    return { low: y[0] || null, comeback: y[0] && y[0].low.p < 0.35 ? y[0] : null, upset: ups && ups.pd < 0.35 ? ups : null, wire: ww && ww !== y[0] ? ww : null };
+  }
   // trade value by today's model, per receiving team
   function tradeTake(tr) {
     var E = DP.E, got = {};
@@ -207,7 +253,7 @@
     return head + '<div class="chart">' + s + '</div>' + chips;
   };
 
-  DP._weekly = { standingsAfter: standingsAfter, strength: strength, stars: stars, nowBits: nowBits }; // for tools/test/check_weekly.js
+  DP._weekly = { standingsAfter: standingsAfter, strength: strength, stars: stars, nowBits: nowBits, movesTxt: movesTxt, dealTxt: dealTxt, pickTxt: pickTxt, closest: closest, oddsMoves: oddsMoves, swingBits: swingBits, chatText: chatText, STOLE: STOLE }; // for tools/test/check_weekly.js
   DP.weekDetail = DP.weekDetail || {};
   // a week whose last games ended tonight has no file until the next morning's build (its bench lines come with it): its
   // player lines are the live scoreboard's, final, the same ones E.history counts the week from. Without this the MVP
@@ -294,15 +340,15 @@
       var b0 = D.best[0], lead = D.after.list[0];
       S.push('<b>Team of the week:</b> ' + esc(tn(b0)) + '. Its numbers would have beaten ' + U.pct(strength(w, b0)) + ' of the league category by category (all-play).');
       if (D.unlucky && D.unlucky.sl >= 0.5) S.push('<b>Hard luck:</b> ' + esc(tn(D.unlucky.lose)) + ' lost ' + esc(score(D.unlucky.g, D.unlucky.lose === D.unlucky.g.a ? 'a' : 'b')) + ' to ' + esc(tn(D.unlucky.win)) + ' with a week that beat ' + U.pct(D.unlucky.sl) + ' of the league.');
-      if (D.lucky && D.lucky.sw < 0.5) S.push('<b>Stole one:</b> ' + esc(tn(D.lucky.win)) + ' won with numbers that beat only ' + U.pct(D.lucky.sw) + ' of the league.');
-      S.push('<b>Standings:</b> ' + esc(tn(lead.t)) + ' lead' + (lead.t.slice(-1) === 's' ? '' : 's') + ' at ' + lead.W + '-' + lead.L + '-' + lead.T + '.' + (D.up ? ' Biggest climb: ' + esc(tn(D.up.t)) + ' (' + U.ord(D.up.from) + ' → ' + U.ord(D.up.to) + ').' : '') + (D.down ? ' Biggest drop: ' + esc(tn(D.down.t)) + ' (' + U.ord(D.down.from) + ' → ' + U.ord(D.down.to) + ').' : ''));
+      if (D.lucky && D.lucky.sw < STOLE) S.push('<b>Stole one:</b> ' + esc(tn(D.lucky.win)) + ' won with numbers that beat only ' + U.pct(D.lucky.sw) + ' of the league.');
+      S.push('<b>Standings:</b> ' + esc(tn(lead.t)) + ' lead' + (lead.t.slice(-1) === 's' ? '' : 's') + ' at ' + lead.W + '-' + lead.L + '-' + lead.T + '.' + movesTxt(D, ' → ').map(function (x) { return ' ' + esc(x.charAt(0).toUpperCase() + x.slice(1)) + '.'; }).join(''));
       var ck = D.cats.filter(function (x) { return /^(G|Hit|SOG|SV|GAA)$/.test(x.cat.k) && x.top; }).map(function (x) { var v = x.top.v; return esc(x.cat.l) + ' ' + (x.ts.length > 3 ? x.ts.length + ' teams' : x.ts.map(function (t) { return esc(tn(t)); }).join(', ').replace(/, ([^,]*)$/, ' and $1')) + ' (' + (x.cat.k === 'SV' ? U.rate(v) : x.cat.k === 'GAA' ? U.fmt(v, 2) : U.fmt(v, 0)) + ')'; });
       if (ck.length) S.push('<b>League highs:</b> ' + ck.join(' · ') + '.');
-      h += '<div class="card"><h2>The story</h2><ul class="u-ul small">' + S.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '<li id="wk-stars" class="u-mbs muted">Loading the players of the week…</li><li id="wk-swing" class="u-mbs" hidden></li><li id="wk-odds" class="u-mbs" hidden></li><li id="wk-regret" class="u-mbs" hidden></li>' + (function () { var cc = DP.closeCalls(D.w).slice(0, 3); return cc.length ? '<li class="u-mbs"><b>Closest calls:</b> ' + cc.map(DP.closeTxt).join('; ') + '.</li>' : ''; })() + '</ul></div>';
+      h += '<div class="card"><h2>The story</h2><ul class="u-ul small">' + S.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '<li id="wk-stars" class="u-mbs muted">Loading the players of the week…</li><li id="wk-swing" class="u-mbs" hidden></li><li id="wk-odds" class="u-mbs" hidden></li><li id="wk-regret" class="u-mbs" hidden></li>' + (function () { var cc = closest(D.w); return cc.length ? '<li class="u-mbs"><b>Closest calls:</b> ' + cc.map(DP.closeTxt).join('; ') + '.</li>' : ''; })() + '</ul></div>';
       // moves
       var M = [];
-      D.trades.forEach(function (tr) { var tk = tradeTake(tr); M.push('<b>Trade:</b> ' + tr.teams.map(function (t) { return esc(tn(t)); }).join(' / ') + ' (' + tr.moves.filter(function (m) { return m.kind === 'player'; }).map(function (m) { return esc(m.label); }).join(', ') + (tr.moves.some(function (m) { return m.kind === 'pick'; }) ? ' and picks' : '') + (tr.moves.some(function (m) { return m.kind === 'cap'; }) ? ' and cap space' : '') + '). By today\'s model ' + esc(tn(tk.best)) + ' came out ahead. <a href="' + DP.tradeHref(tr) + '">The trade →</a>'); });
-      D.adds.slice(0, 3).forEach(function (x) { M.push('<b>Pickup:</b> ' + esc(U.teamName(x.m.to)) + ' added ' + ui.plink(x.p) + ' (' + U.fmt(x.p.WAR, 1) + ' WAR projected' + (U.moveSpan(x.m) ? '; some time ' + esc(U.moveDate(x.m)) : '') + ').'); });
+      D.trades.forEach(function (tr) { var tk = tradeTake(tr); M.push('<b>Trade:</b> ' + tr.teams.map(function (t) { return esc(tn(t)); }).join(' / ') + ' (' + esc(dealTxt(tr)) + '). By today\'s model ' + esc(tn(tk.best)) + ' came out ahead. <a href="' + DP.tradeHref(tr) + '">The trade →</a>'); });
+      D.adds.slice(0, 3).forEach(function (x) { M.push('<b>Pickup:</b> ' + esc(U.teamName(x.m.to)) + ' added ' + ui.plink(x.p) + pickTxt(x) + '.'); });
       if (M.length) h += '<div class="card"><h2>Moves</h2><ul class="u-ul small">' + M.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '</ul></div>';
       h += '</div><div id="wk-flow"></div>';
       var X = D.isLatest ? nowBits(n) : {};
@@ -313,7 +359,7 @@
       if (X.draft) W2.push('<b>' + DP.yr(1) + ' draft riser:</b> <a href="' + U.hash('draft', null, { p: X.draft.k }) + '">' + esc(X.draft.n) + '</a>, #' + X.draft.m.up.then + ' → #' + X.draft.rk + ' on Tankathon\'s board.');
       if (X.next && X.next.marquee) {
         var mq = X.next.marquee, cl = X.next.closest;
-        W2.push('<b>Week ' + X.next.n + (X.next.over ? ' (just ended)' : X.next.live ? ' (under way)' : '') + ' marquee:</b> ' + esc(tn(mq.a)) + ' vs ' + esc(tn(mq.b)) + ' (projected ' + U.fmt(mq.ea, 1) + ' – ' + U.fmt(mq.eb, 1) + ' categories).' + (cl && cl !== mq ? ' Closest on paper: ' + esc(tn(cl.a)) + ' vs ' + esc(tn(cl.b)) + ' (' + U.fmt(cl.ea, 1) + ' – ' + U.fmt(cl.eb, 1) + ').' : '') +
+        W2.push('<b>Week ' + X.next.n + (X.next.over ? ' (just ended)' : X.next.live ? ' (under way)' : '') + ' best-placed pairing:</b> ' + esc(tn(mq.a)) + ' (' + U.ord(D.after.by[mq.a].rank) + ') vs ' + esc(tn(mq.b)) + ' (' + U.ord(D.after.by[mq.b].rank) + '; projected ' + U.fmt(mq.ea, 1) + ' – ' + U.fmt(mq.eb, 1) + ' categories).' + (cl && cl !== mq ? ' Closest on paper: ' + esc(tn(cl.a)) + ' vs ' + esc(tn(cl.b)) + ' (' + U.fmt(cl.ea, 1) + ' – ' + U.fmt(cl.eb, 1) + ').' : '') +
           (X.next.live ? ' <a href="#/live">Live scoreboard →</a>' : ' <a href="' + U.hash('weekly', null, { w: X.next.n }) + '">Preview →</a>'));
       }
       if (W2.length) h += '<div class="u-mt card"><h2>What to watch</h2><ul class="u-ul small">' + W2.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '</ul><p class="small muted">From Prospects, the Draft Center, Buy or Sell and next week\'s projections, as of today.</p></div>';
@@ -340,16 +386,15 @@
         starsTxt = parts.map(function (x) { return x[0] + ': ' + x[1].p.n + ' (' + U.teamName(x[1].t) + '), ' + lineTxt(x[1]); });
         // lineup regret of the week: the one swap that would have changed a result most
         var RG = DP.lineupRegrets ? DP.lineupRegrets(n) : null, rg = RG && RG[0], rli = U.qs('#wk-regret', el);
-        if (rli && rg && rg.gain >= 2) { rli.hidden = false; rli.innerHTML = '<b>Lineup regret of the week:</b> ' + DP.regretText(rg) + ' <span class="muted">(' + RG.filter(function (x) { return x.flip; }).length + ' matchup' + (RG.filter(function (x) { return x.flip; }).length === 1 ? '' : 's') + ' a single swap would have flipped)</span>'; }
+        if (rli && rg && rg.gain >= 2) { rli.hidden = false; rli.innerHTML = '<b>Lineup regret of the week:</b> ' + DP.regretText(rg) + ' <span class="muted">(' + (RG.filter(function (x) { return x.flip; }).length || 'no') + ' matchup' + (RG.filter(function (x) { return x.flip; }).length === 1 ? '' : 's') + ' a single swap would have flipped)</span>'; }
         // playoff odds movers over the week (odds history in data/values.js)
         if (DP.loadValues && DP.oddsBetween) DP.loadValues(function () {
           var oi = U.qs('#wk-odds', el), O = DP.oddsBetween(D.w.from, addDays(D.w.to, 1), true); if (!oi || !O) return;
-          var mv = E.teams.filter(function (t) { return O[t]; }).map(function (t) { return { t: t, o: O[t] }; }).sort(function (a, b) { return b.o.d - a.o.d; });
-          var up = mv.filter(function (x) { return x.o.d >= 0.05; }).slice(0, 2), dn = mv.filter(function (x) { return x.o.d <= -0.05; }).reverse().slice(0, 2);
+          var OM = oddsMoves(D, O), up = OM.up, dn = OM.dn;
           if (!up.length && !dn.length) return;
-          var f = function (x) { return esc(tn(x.t)) + ' ' + DP.poPct(x.o.a) + ' → <b>' + DP.poPct(x.o.b) + '</b>'; };
+          var f = function (x) { return esc(tn(x.t)) + ' ' + DP.poPct(x.a) + ' → <b>' + DP.poPct(x.b) + '</b>' + (x.why ? ' (' + esc(x.why) + ')' : ''); };
           oi.hidden = false;
-          oi.innerHTML = '<b>Playoff odds:</b> ' + (up.length ? 'up: ' + up.map(f).join(', ') : '') + (up.length && dn.length ? '; ' : '') + (dn.length ? 'down: ' + dn.map(f).join(', ') : '') + '. <a href="#/playoffs">Odds through the season</a>';
+          oi.innerHTML = '<b>Playoff odds:</b> ' + (up.length ? 'up: ' + up.map(f).join(', ') : '') + (up.length && dn.length ? '; ' : '') + (dn.length ? 'down: ' + dn.map(f).join(', ') : '') + '.' + (up.concat(dn).some(function (x) { return x.odd; }) ? ' Trades, injuries and the other matchups move them too.' : '') + ' <a href="#/playoffs">Odds through the season</a>';
         });
         // the day-by-day swings: biggest comeback and who led wire to wire (data/weeks/dNN.js)
         if (DP.loadDays) DP.loadDays(n, function (Dd) {
@@ -372,18 +417,20 @@
           })();
         });
         function swings(F) {
-          var sw = U.qs('#wk-swing', el); if (!sw) return;
-          if (!F.length) return;
-          F.sort(function (p, q) { return p.s.low.p - q.s.low.p; });
-          var cb = F[0], ww = F.filter(function (y) { return y.s.low.p >= 0.5; }).sort(function (p, q) { return q.s.low.p - p.s.low.p; })[0], g = cb.x.g, lose = cb.s.t === g.a ? g.b : g.a, sc = cb.s.t === g.a ? [g.sa.W, g.sb.W] : [g.sb.W, g.sa.W];
-          var DOWS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+          if (DP.loadValues) DP.loadValues(function () { showSwings(F); }); else showSwings(F);
+        }
+        function showSwings(F) {
+          var sw = U.qs('#wk-swing', el); if (!sw || !F.length) return;
+          var B = swingBits(n, F), cb = B.comeback, DOWS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+          var sc = function (t) { var x = D.games.filter(function (y) { return y.a === t || y.b === t; })[0]; return t === x.a ? score(x.g, 'a') : score(x.g, 'b'); };
           var when = function (d) { return 'after ' + DOWS[new Date(d + 'T12:00:00Z').getUTCDay()] + '\'s games'; };
           sw.hidden = false;
-          sw.innerHTML = (cb.s.low.p >= 0.35 ? '<b>No real comebacks:</b> every winner was at least ' + U.odds(cb.s.low.p) + ' to win all week.'
-            : cb.s.low.d === null ? '<b>Upset of the week:</b> ' + esc(tn(cb.s.t)) + ' had a ' + U.odds(cb.s.low.p) + ' chance before the week started and beat ' + esc(tn(lose)) + ' ' + sc[0] + '-' + sc[1] + '.'
-            : '<b>Comeback of the week:</b> ' + esc(tn(cb.s.t)) + ' was down to a ' + U.odds(cb.s.low.p) + ' chance ' + esc(when(cb.s.low.d)) + ' and still beat ' + esc(tn(lose)) + ' ' + sc[0] + '-' + sc[1] + '.') +
-            (ww && ww !== cb ? ' <b>Wire to wire:</b> ' + esc(tn(ww.s.t)) + ' never dropped below ' + U.pct(ww.s.low.p) + '.' : '') + ' <span class="muted">(win odds rebuilt after each day; <a href="#/live?w=' + n + '">day by day on the scoreboard</a>)</span>';
-          if (cb.s.low.p < 0.35) { var fb = U.qs('#wk-flow', el); if (fb) fb.innerHTML = '<div class="u-mt card"><h2>' + (cb.s.low.d === null ? 'How the upset happened' : 'How the comeback happened') + '</h2><div class="hint">' + esc(U.poss(tn(cb.f.a))) + ' chance to win after each day (above the line = ' + esc(U.teamAbbr(cb.f.a)) + ' favored). Numbers under the days = categories each side led.</div>' + DP.flowChart(cb.f) + '</div>'; }
+          sw.innerHTML = [B.upset ? '<b>Upset of the week:</b> the site gave ' + esc(tn(B.upset.dog)) + ' ' + U.an(U.odds(B.upset.pd)) + ' chance before the lineups locked, and it beat ' + esc(tn(B.upset.fav)) + ' ' + esc(sc(B.upset.dog)) + '.' : '',
+            cb ? '<b>Comeback of the week:</b> ' + esc(tn(cb.t)) + ' was down to ' + U.an(U.odds(cb.low.p)) + ' chance ' + esc(when(cb.low.d)) + ' and still beat ' + esc(tn(cb.lose)) + ' ' + esc(sc(cb.t)) + '.'
+              : B.low ? '<b>No real comebacks:</b> once the games began, no winner\'s chance fell below ' + U.odds(B.low.low.p) + '.' : '',
+            B.wire ? '<b>Wire to wire:</b> ' + esc(tn(B.wire.t)) + ' was at ' + U.odds(B.wire.low.p) + ' or better after every day.' : ''].filter(Boolean).join(' ') +
+            ' <span class="muted">(win odds rebuilt after each day; <a href="#/live?w=' + n + '">day by day on the scoreboard</a>)</span>';
+          if (cb) { var fb = U.qs('#wk-flow', el); if (fb) fb.innerHTML = '<div class="u-mt card"><h2>How the comeback happened</h2><div class="hint">' + esc(U.poss(tn(cb.z.f.a))) + ' chance to win after each day (above the line = ' + esc(U.teamAbbr(cb.z.f.a)) + ' favored). Numbers under the days = categories each side led.</div>' + DP.flowChart(cb.z.f) + '</div>'; }
         }
       });
       U.qs('#wk-copy', el).addEventListener('click', function () { U.copy(chatText(D, X, starsTxt), 'The Weekly copied. Paste it in the league chat.'); });
@@ -406,15 +453,15 @@
     out.push('');
     out.push('Team of the week: ' + tn(D.best[0]) + ' (beat ' + U.pct(strength(w, D.best[0])) + ' of the league category by category)');
     if (D.unlucky && D.unlucky.sl >= 0.5) out.push('Hard luck: ' + tn(D.unlucky.lose) + ' lost with a week that beat ' + U.pct(D.unlucky.sl) + ' of the league');
-    if (D.lucky && D.lucky.sw < 0.5) out.push('Stole one: ' + tn(D.lucky.win) + ' won with numbers that beat only ' + U.pct(D.lucky.sw) + ' of the league');
+    if (D.lucky && D.lucky.sw < STOLE) out.push('Stole one: ' + tn(D.lucky.win) + ' won with numbers that beat only ' + U.pct(D.lucky.sw) + ' of the league');
     var lead = D.after.list[0];
-    out.push('Standings: ' + tn(lead.t) + ' on top at ' + lead.W + '-' + lead.L + '-' + lead.T + (D.up ? '; biggest climb ' + tn(D.up.t) + ' (' + U.ord(D.up.from) + ' to ' + U.ord(D.up.to) + ')' : '') + (D.down ? '; biggest drop ' + tn(D.down.t) + ' (' + U.ord(D.down.from) + ' to ' + U.ord(D.down.to) + ')' : ''));
+    out.push('Standings: ' + tn(lead.t) + ' on top at ' + lead.W + '-' + lead.L + '-' + lead.T + movesTxt(D, ' to ').map(function (x) { return '; ' + x; }).join(''));
     starsTxt.forEach(function (s) { out.push(s); });
-    D.trades.forEach(function (tr) { out.push('Trade: ' + tr.teams.map(tn).join(' / ') + ' (' + tr.moves.filter(function (m) { return m.kind === 'player'; }).map(function (m) { return m.label; }).join(', ') + ')'); });
+    D.trades.forEach(function (tr) { out.push('Trade: ' + tr.teams.map(tn).join(' / ') + ' (' + dealTxt(tr) + ')'); });
     if (X.hot) out.push('Sell-high alert: ' + X.hot.p.n + ' (' + tn(X.hot.p.gm) + '), ' + DP.luckWhy(X.hot));
     if (X.prospect) out.push('Prospect of the week: ' + X.prospect.p.n + (X.prospect.x.owned ? ' (' + tn(X.prospect.p.gm) + ')' : ' (unowned)'));
     if (X.draft) out.push(DP.yr(1) + ' draft riser: ' + X.draft.n + ', #' + X.draft.m.up.then + ' to #' + X.draft.rk + ' on Tankathon');
-    if (X.next && X.next.marquee) out.push('Week ' + X.next.n + (X.next.over ? ' (just ended)' : X.next.live ? ' (under way)' : '') + ' marquee: ' + tn(X.next.marquee.a) + ' vs ' + tn(X.next.marquee.b));
+    if (X.next && X.next.marquee) out.push('Week ' + X.next.n + (X.next.over ? ' (just ended)' : X.next.live ? ' (under way)' : '') + ' best-placed pairing: ' + tn(X.next.marquee.a) + ' (' + U.ord(D.after.by[X.next.marquee.a].rank) + ') vs ' + tn(X.next.marquee.b) + ' (' + U.ord(D.after.by[X.next.marquee.b].rank) + ')');
     out.push('', 'Full recap: ' + ((DP.meta.alerts && DP.meta.alerts.siteUrl) || '') + '#/weekly?w=' + D.n);
     return out.join('\n');
   }

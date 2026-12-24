@@ -83,6 +83,34 @@ weeks.forEach((w) => {
   ok(DP.U.moveDate(gap) === 'Dec 15\u201322' && DP.U.moveDate({ d: '2026-12-14' }) === 'Dec 14' && DP.U.moveDate({ d: '2027-01-02', prev: '2026-12-30T12:00:00Z', seen: '2027-01-02T12:00:00Z' }) === 'Dec 30\u2013Jan 2' && DP.U.moveDate({ d: '2026-12-23', prev: '2026-12-22T21:13:32Z', seen: '2026-12-23T10:00:00Z' }) === 'Dec 23', 'a move first seen after a gap shows the gap, any other its day');
   ok(DP.U.moveDate({ d: '2026-12-23', prev: '2026-12-22T21:13:32Z', seen: '2026-12-23T02:01:10Z' }) === 'Dec 22' && DP.U.moveDay({ d: '2026-12-14' }) === '2026-12-14', 'a move seen at 9 PM Eastern has that day, not tomorrow');
 }
+// ---- the sentences of The Weekly, read by somebody who doubts them (2026-12-24)
+load(opt('data/values.js').concat(['assets/js/charts.js', 'assets/js/pages-movers.js', 'assets/js/pages-power.js', 'assets/js/pages-scorecard.js', 'assets/js/pages-flow.js']));
+weeks.forEach((w) => {
+  load(opt('data/weeks/d' + String(w.n).padStart(2, '0') + '.js').concat(opt('data/weeks/w' + String(w.n).padStart(2, '0') + '.js')));
+  const D = DP.weeklyData(w.n), res = {}, U = DP.U, tn = (t) => U.teamName(t);
+  w.games.forEach((g) => { res[g.a] = Math.sign(g.sa.W - g.sb.W); res[g.b] = -res[g.a]; });
+  // odds that went against the result say so (week 4: "Kalamazoo Kangaroo 25% -> 58%" after a lost week)
+  const nx = new Date(Date.parse(w.to + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10), O = DP.oddsBetween && DP.oddsBetween(w.from, nx, true);
+  if (O && DP.powerAfter) { const P = DP.powerAfter(w.n); E.teams.forEach((t) => { const b = DP.powerBlurb(t, w.n, P, null, null, O), m = /Playoff odds /.test(b), against = m && res[t] && Math.sign(O[t].d) !== res[t]; ok(!!against === /despite the (win|loss) \(/.test(b), `week ${w.n}, power rankings: ${tn(t)}'s odds ${O[t].a} -> ${O[t].b} after a ${res[t]}: ${b.slice(0, 200)}`); }); }
+  if (O) { const M = W.oddsMoves(D, O); M.up.concat(M.dn).forEach((x) => { const against = res[x.t] && Math.sign(x.b - x.a) !== res[x.t]; ok(against ? new RegExp(res[x.t] > 0 ? '^won \\d' : '^lost \\d').test(x.why) : !x.why, `week ${w.n}: ${tn(x.t)}'s odds went ${x.a} -> ${x.b}, its result ${res[x.t]}: "${x.why}"`); }); }
+  // "biggest" is only said of one team, or of two that moved two places or more
+  const mv = E.teams.map((t) => D.before.by[t].rank - D.after.by[t].rank), same = (d) => mv.filter((x) => x === d).length;
+  [D.ups, D.downs].forEach((L) => L.length && ok(L.length === same(L[0].d) && (L.length === 1 || (L.length === 2 && Math.abs(L[0].d) > 1)) && Math.abs(L[0].d) === Math.max(...mv.map((x) => Math.max(0, x * Math.sign(L[0].d)))), `week ${w.n}: the biggest move is shared by ${same(L[0].d)} teams`));
+  // a close call is close to read, too (Corsi 7 vs -4)
+  W.closest(w).forEach((x) => ok(Math.abs(x.vw - x.vl) <= (x.c === 10 ? 5 : x.c === 12 ? 0.3 : 4), `week ${w.n}: "${DP.closeTxt(x)}" is no close call`));
+  D.adds.forEach((x) => ok(!/-\d|\(0\.0/.test(W.pickTxt(x)), `week ${w.n}: a pickup worth less than nothing: ${x.p.n}${W.pickTxt(x)}`));
+  D.trades.forEach((t) => ok(!/ and .* and /.test(W.dealTxt(t)), `week ${w.n}: ${W.dealTxt(t)}`));
+  // upset: the lowest odds of a winner as the site gave them before the lock (League History's "Against the odds" tells
+  // the same number); comeback: the lowest during the week, never the one before it
+  const F = DP.matchFlow ? D.sorted.map((x) => { const f = DP.matchFlow(w.n, x.g.a, x.g.b, 300); return f && f.ok && f.done ? { f, s: DP.flowSwing(f), x } : null; }).filter((y) => y && y.s && y.s.low) : [];
+  const B = W.swingBits(w.n, F), C = (DP.modelCalls ? DP.modelCalls() || [] : []).filter((m) => m.n === w.n && m.res === 0 && !m.re).map((m) => m.pd);
+  ok(!C.length || Math.min(...C) >= 0.35 ? !B.upset : B.upset && B.upset.pd === Math.min(...C), `week ${w.n}: the upset of the week is the site's own longest odds (${B.upset && B.upset.pd} of ${C.join(' ')})`);
+  ok(!B.comeback || (B.comeback.low.d && B.comeback.low.p < 0.35 && res[B.comeback.t] === 1), `week ${w.n}: a comeback is a winner who was behind during the week`);
+  ok(!B.wire || B.wire.z.f.pts.slice(0, -1).every((p) => p.d === null || (B.wire.t === B.wire.z.f.a ? p.win : p.loss) >= Math.max(0.5, B.wire.low.p)), `week ${w.n}: wire to wire`);
+  ok(U.an('8%') === 'an 8%' && U.an('18%') === 'an 18%' && U.an('80%') === 'an 80%' && U.an('22%') === 'a 22%' && U.an('1%') === 'a 1%', 'a or an before a chance');
+  const txt = W.chatText(D, {}, []);
+  ok(!/undefined|NaN|null/.test(txt) && (!/Stole one/.test(txt) || D.lucky.sw < 0.45), `week ${w.n}: the text for the chat`);
+});
 const last = weeks[weeks.length - 1], fin = W.standingsAfter(H, last.n);
 ok(E.teams.every((t) => fin.by[t].W === H.wl[t].W && fin.by[t].L === H.wl[t].L && fin.by[t].T === H.wl[t].T), 'standings after the last week = the season totals');
 ok(!DP.weeklyData(weeks[0].n).up && !DP.weeklyData(weeks[0].n).down, 'week 1: no climb or drop, everyone started level');
