@@ -44,7 +44,7 @@
       if (g) {
         var od = DP.liveOdds ? DP.liveOdds(t, g.opp) : null, ls = od ? DP.scoreNow(t, g.opp, od) : [0, 0, E.NC], fin = !!g.sc.final;
         box.innerHTML = '<div class="mw-score">' + U.teamBadge(t) + '<b class="num">' + ls[0] + '</b><span class="muted">–</span><b class="num">' + ls[1] + '</b>' + U.teamBadge(g.opp) + '<span class="small muted">Week ' + g.n + (fin ? ' final' : ' so far') + ' vs ' + esc(U.teamName(g.opp)) + (ls[2] ? ' · ' + ls[2] + ' tied' : '') + '</span></div>' +
-          (od && !fin ? '<div class="yw-bar"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><p class="small muted" style="margin:4px 0">' + U.pct(od.win) + ' to win the week · ' + U.pct(od.tie) + ' tie</p>' : '') + (od ? catChips(od) : '');
+          (od && !fin ? '<div class="yw-bar"><span style="width:' + (od.win * 100).toFixed(0) + '%"></span></div><p class="small muted" style="margin:4px 0">' + U.odds(od.win) + ' to win the week · ' + U.pct(od.tie) + ' tie</p>' : '') + (od ? catChips(od) : '');
         return;
       }
       W.next.render(box, o, t);
@@ -57,7 +57,7 @@
       var opp = g[1] === t ? g[2] : g[1], A = E.baseline[t][wi], B = E.baseline[opp][wi], pr = E.matchupProbs(A, B), ex = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), mc = DP.bestOdds(wi, t);   // the Weekly Preview's number
       var sw = pr.map(function (x, c) { return { c: c, w: x.w }; }).sort(function (a, b) { return Math.abs(a.w - 0.5) - Math.abs(b.w - 0.5); }).slice(0, 4);
       box.innerHTML = '<div class="mw-score">' + U.teamBadge(t) + '<span class="small">vs</span>' + U.teamBadge(opp) + '<span class="small"><b>' + esc(U.teamName(opp)) + '</b> · week ' + (wi + 1) + ' · ' + esc(DP.lockText(wi)) + '</span></div>' +
-        '<p class="small" style="margin:6px 0"><b>' + U.pct(mc.win) + '</b> to win (projected, optimal lineups) · ' + U.fmt(ex, 1) + ' of 15 categories expected</p><p class="small muted" style="margin:0">Swing categories: ' + sw.map(function (s) { return esc(E.CATS[s.c].l) + ' ' + U.pct(s.w); }).join(', ') + '</p>';
+        '<p class="small" style="margin:6px 0"><b>' + U.odds(mc.win) + '</b> to win (projected, optimal lineups) · ' + U.fmt(ex, 1) + ' of 15 categories expected</p><p class="small muted" style="margin:0">Swing categories: ' + sw.map(function (s) { return esc(E.CATS[s.c].l) + ' ' + U.pct(s.w); }).join(', ') + '</p>';
     } });
   reg('swing', { name: 'Up for grabs', ic: '⚖️', cat: 'week', team: 1, desc: 'The categories in your live matchup that are closest to a coin flip, with the current gap.', link: function () { return '#/live'; },
     render: function (box, o, t) {
@@ -74,7 +74,7 @@
       var E = E0(), sc = DP.league.score; if (!sc || !sc.week || !sc.teams) { box.innerHTML = '<p class="small muted">No week in progress.</p>'; return; }
       box.innerHTML = (sc.est ? '<p class="small">' + U.scEst(sc) + '</p>' : '') + list(DP.meta.h2h.filter(function (m) { return m[0] === sc.week; }).map(function (m) {
         var od = DP.liveOdds ? DP.liveOdds(m[1], m[2]) : null, ls = od ? DP.scoreNow(m[1], m[2], od) : [0, 0, 0];
-        return li(U.teamChip(m[1], { link: 1 }) + ' <b class="num">' + ls[0] + '–' + ls[1] + '</b> ' + U.teamChip(m[2], { link: 1 }), od && !sc.final ? esc(U.teamAbbr(od.win >= od.loss ? m[1] : m[2])) + ' ' + U.pct(Math.max(od.win, od.loss)) : sc.final ? 'final' : '', (m[1] === DP.state.team || m[2] === DP.state.team) ? 'mine' : '');
+        return li(U.teamChip(m[1], { link: 1 }) + ' <b class="num">' + ls[0] + '–' + ls[1] + '</b> ' + U.teamChip(m[2], { link: 1 }), od && !sc.final ? esc(U.teamAbbr(od.win >= od.loss ? m[1] : m[2])) + ' ' + U.odds(Math.max(od.win, od.loss)) : sc.final ? 'final' : '', (m[1] === DP.state.team || m[2] === DP.state.team) ? 'mine' : '');
       }));
     } });
   reg('lineup', { name: 'Lineup check', ic: '🔒', cat: 'week', team: 1, desc: 'Is the lineup set in Fantrax for the next lock the best one? What to change.', link: function (t) { return '#/team/' + encodeURIComponent(t); },

@@ -70,7 +70,7 @@
       var expA = E.sum(pr.map(function (x) { return x.w + x.t / 2; })), expB = eCats(B, A), mc = DP.weekSim(a, b, A, B, w);
       var wk = E.weeks[wi];
       h += '<div class="stats">' + DP.statTile(U.teamName(a) + ' expected cats', U.fmt(expA, 1), 'of 15') + DP.statTile(U.teamName(b) + ' expected cats', U.fmt(expB, 1), 'of 15') +
-        DP.statTile(U.teamName(a) + ' wins the week', U.pct(mc.win), (useSet ? 'lineups as set' : 'both best lineups') + ' · ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks') + DP.statTile(U.teamName(b) + ' wins the week', U.pct(mc.loss), 'tie ' + U.pct(mc.tie) + (wk.po ? ': in the playoffs a tie goes to the higher seed (the site\'s assumption, Rules)' : '')) +
+        DP.statTile(U.teamName(a) + ' wins the week', U.odds(mc.win), (useSet ? 'lineups as set' : 'both best lineups') + ' · ' + U.fmt(DP.WEEK_SIMS) + ' simulated weeks') + DP.statTile(U.teamName(b) + ' wins the week', U.odds(mc.loss), 'tie ' + U.pct(mc.tie) + (wk.po ? ': in the playoffs a tie goes to the higher seed (the site\'s assumption, Rules)' : '')) +
         DP.statTile('Week length', wk.days + ' days', U.date(new Date(wk.start + 'T12:00:00Z')) + ' – ' + U.date(new Date(wk.end + 'T12:00:00Z'))) + '</div>';
       var lw0 = E.lockWeek(), wlab0 = wk.po ? 'Playoffs round ' + wk.po : 'Week ' + w;
       if (lw0 === null || wi < lw0) h += '<div class="callout small">' + esc(wlab0) + (wi === E.nowWeek() && !DP.weekPast(w) ? ' is under way' : ' has been played') + ': this simulates it from the start with ' +

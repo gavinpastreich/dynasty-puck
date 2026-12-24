@@ -162,7 +162,7 @@
         var hw = H.weeks.filter(function (x) { return x.n === sel.n; })[0];
         var games = sel.cur && !done ? DP.meta.h2h.filter(function (m) { return m[0] === sel.n; }).map(function (m) {
           var od = DP.liveOdds(m[1], m[2]), ls = od ? E.liveScore(od) : [0, 0, E.NC], fav = od && od.win >= od.loss;
-          return { kind: 'game', a: m[1], b: m[2], sa: ls[0], sb: ls[1], win: ls[0] > ls[1] ? m[1] : ls[1] > ls[0] ? m[2] : null, note: [ls[2] ? ls[2] + ' tied' : '', od && !sc.final ? U.teamAbbr(fav ? m[1] : m[2]) + ' ' + U.pct(fav ? od.win : od.loss) + ' to win' : ''].filter(Boolean).join(' · ') };
+          return { kind: 'game', a: m[1], b: m[2], sa: ls[0], sb: ls[1], win: ls[0] > ls[1] ? m[1] : ls[1] > ls[0] ? m[2] : null, note: [ls[2] ? ls[2] + ' tied' : '', od && !sc.final ? U.teamAbbr(fav ? m[1] : m[2]) + ' ' + U.odds(fav ? od.win : od.loss) + ' to win' : ''].filter(Boolean).join(' · ') };
         }) : (hw ? hw.games : []).map(function (g) { return { kind: 'game', a: g.a, b: g.b, sa: g.sa.W, sb: g.sb.W, win: g.sa.W > g.sb.W ? g.a : g.sb.W > g.sa.W ? g.b : null, note: g.sa.T ? g.sa.T + ' tied' : '' }; });
         var fin = !sel.cur || sel.final;
         DP.shareCard({ title: weekLabel(w) + (fin ? ' final' : ' so far'), sub: dateRange(w.start, w.end) + (fin ? '' : ' · categories each side leads now'), rows: games }, 'dynasty-puck-week-' + sel.n + (fin ? '-final' : '-live') + '.png');
@@ -236,7 +236,7 @@
     var E = DP.E, o = DP.liveOdds(a, b), sNow = E.liveScore(o), key = a + '|' + b, id = 'l' + key.replace(/[^A-Za-z0-9]/g, '_');
     var onA = playing(a, sc), onB = playing(b, sc), fin = !!sc.final;
     var badge = fin ? (sNow[0] === sNow[1] ? '<span class="badge warn" style="margin-left:auto">Final: tied</span>' : '<span class="badge good" style="margin-left:auto">Final: ' + esc(sNow[0] > sNow[1] ? a : b) + ' wins</span>')
-      : '<span class="badge ' + (Math.abs(o.win - o.loss) < 0.2 ? 'warn' : 'good') + '" style="margin-left:auto">' + esc(U.teamAbbr(o.win >= o.loss ? a : b)) + ' ' + U.pct(Math.max(o.win, o.loss)) + ' to win</span>';
+      : '<span class="badge ' + (Math.abs(o.win - o.loss) < 0.2 ? 'warn' : 'good') + '" style="margin-left:auto">' + esc(U.teamAbbr(o.win >= o.loss ? a : b)) + ' ' + U.odds(Math.max(o.win, o.loss)) + ' to win</span>';
     var h = '<div class="card' + (a === me || b === me ? ' mine-card' : '') + '" style="margin-bottom:12px"><h2 style="flex-wrap:wrap">' + U.teamBadge(a) + ' ' + esc(U.teamName(a)) + ' <span class="num">' + sNow[0] + '</span><span class="muted">–</span><span class="num">' + sNow[1] + '</span> ' + esc(U.teamName(b)) + ' ' + U.teamBadge(b) + (sNow[2] ? ' <span class="small muted">(' + sNow[2] + ' tied)</span>' : '') + badge + '</h2>';
     // "now" only while the feed is fresh (eighth HQ usability test: "On the ice now" under "Not live · 7 h ago")
     if (onA || onB) h += '<p class="small" style="margin:0 0 8px"><span class="' + (feed.fresh() ? 'bad' : 'faint') + '">●</span> ' + (feed.fresh() ? 'On the ice now' : 'On the ice at the last update' + (sc.asOf ? ', ' + esc(ago(sc.asOf)) : '')) + ': ' + esc(U.teamAbbr(a)) + ' ' + onA + ', ' + esc(U.teamAbbr(b)) + ' ' + onB + ' players.</p>';

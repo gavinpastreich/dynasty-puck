@@ -28,6 +28,11 @@
   };
   U.sm = function (x, d) { return (x > 0 ? '+' : '') + U.m(x, d); };
   U.pct = function (x, d) { return x === null || x === undefined || isNaN(x) ? '–' : (x * 100).toFixed(d === undefined ? 0 : d) + '%'; };
+  // a chance of something not decided yet: never 0% or 100% ("<1%", ">99%")
+  U.odds = function (x, d) {
+    var s = U.pct(x, d), v = parseFloat(s); if (isNaN(v)) return s;
+    return v >= 100 ? '>' + (100 - Math.pow(10, -(d || 0))).toFixed(d || 0) + '%' : v <= 0 ? '<' + Math.pow(10, -(d || 0)).toFixed(d || 0) + '%' : s;
+  };
   // playoff and title odds from the season sim: until the regular season is over they never read 100% or 0% (it said "100%" for
   // a team that hasn't clinched, 11 weeks before the end)
   DP.poPct = function (x, d) {

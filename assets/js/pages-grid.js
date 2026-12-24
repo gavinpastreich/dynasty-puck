@@ -92,7 +92,7 @@
             return '<tr class="' + (r.t === me ? 'mine' : '') + '"><td class="nw">' + U.teamChip(r.t, { link: 1 }) + '</td><td class="num nw">' + r.rec.W + '-' + r.rec.L + '-' + r.rec.T + '</td><td class="num">' + (wait ? '…' : r.sos === null ? '–' : U.pct(r.sos)) + '</td>' +
               r.cells.map(function (c) {
                 var ab = esc(U.teamAbbr(c.o)), tip = esc('Week ' + c.n + ' vs ' + U.teamName(c.o) + (c.res ? ': ' + (c.res === 'W' ? 'won ' : c.res === 'L' ? 'lost ' : 'tied ') + c.s.W + '-' + c.s.L + '-' + c.s.T : c.p !== undefined ? ': ' + U.pct(c.p) + ' to win (projected)' : ''));
-                if (c.live) return '<td class="sg LV" title="' + tip + ': live ' + c.live.W + '-' + c.live.L + (c.live.p !== null ? ', ' + U.pct(c.live.p) + ' to win' : '') + '"><a href="#/live"><b>' + ab + '</b><span>' + c.live.W + '-' + c.live.L + ' ●</span></a></td>';
+                if (c.live) return '<td class="sg LV" title="' + tip + ': live ' + c.live.W + '-' + c.live.L + (c.live.p !== null ? ', ' + U.odds(c.live.p) + ' to win' : '') + '"><a href="#/live"><b>' + ab + '</b><span>' + c.live.W + '-' + c.live.L + ' ●</span></a></td>';
                 if (c.res) return '<td class="sg ' + c.res + '" title="' + tip + '"><a href="#/weekly?w=' + c.n + '"><b>' + ab + '</b><span>' + c.s.W + '-' + c.s.L + '</span></a></td>';
                 if (c.p !== undefined) return '<td class="sg P" style="--p:' + c.p.toFixed(2) + '" title="' + tip + '"><b>' + ab + '</b><span>' + Math.round(c.p * 100) + '%</span></td>';
                 return '<td class="sg" title="' + tip + '"><b>' + ab + '</b>' + (c.wait ? '<span>…</span>' : '') + '</td>';
