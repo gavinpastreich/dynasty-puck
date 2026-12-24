@@ -71,11 +71,16 @@
     race: 'who to cheer for root for clinch clinched eliminated bubble cut line magic number scoreboard watching', styleguide: 'design colors icons', playoffs: 'bracket seeds', schedule: 'who plays most games off night back to back', moves: 'who dropped who added', lines: 'pp units power play units goalie starts', form: 'who is hot last two weeks', luck: 'buy sell', wjc: 'junior tournament', records: 'history best ever', tour: 'faq tutorial whats different new look'
   };
   function pages() {
-    var out = [], W = DP.PAGE_WORDS || {}, was = {}, S = DP.SPOTS || {}, name = {}, old = {}, had = {}, words = function (r) { return ' ' + (W[r] || '') + ' ' + (MORE[r] || ''); };
+    var out = [], W = DP.PAGE_WORDS || {}, was = {}, PW = DP.PAGE_WAS || {}, S = DP.SPOTS || {}, name = {}, old = {}, had = {}, words = function (r) { return ' ' + (W[r] || '') + ' ' + (MORE[r] || ''); };
     // the old name and words of a page that was put away find the page that took its place
     Object.keys(DP.OLD_NAMES || {}).forEach(function (r) { if (!DP.pages[r]) { var k = DP.routeNow(r); was[k] = (was[k] || '') + ' ' + DP.OLD_NAMES[r] + words(r); (had[k] = had[k] || []).push([norm(DP.OLD_NAMES[r]), DP.OLD_NAMES[r]]); } });
     (DP.WENT || []).forEach(function (x) { old[x[0]] = x[1]; });   // and the name a part had as a page of its own ("Awards & Wrapped")
-    (DP.NAV || []).forEach(function (g) { g[1].forEach(function (it) { name[it[0]] = it[2]; out.push(item({ kind: 'page', key: 'page:' + it[0], route: it[0], icon: ui.icon(it[0]) || it[1], label: it[2], sub: g[0], was: had[it[0]] }, it[2], g[0] + words(it[0]) + (was[it[0]] || ''))); }); });
+    (DP.NAV || []).forEach(function (g) { g[1].forEach(function (it) { name[it[0]] = it[2]; out.push(item({ kind: 'page', key: 'page:' + it[0], route: it[0], icon: ui.icon(it[0]) || it[1], label: it[2], sub: g[0], was: (had[it[0]] || []).concat(PW[it[0]] ? [[norm(PW[it[0]]), PW[it[0]]]] : []) }, it[2], g[0] + ' ' + (PW[it[0]] || '') + words(it[0]) + (was[it[0]] || ''))); }); });
+    // the buttons of a page that are a view of one of its pages ("Schedule: goalies")
+    (DP.JOINED || []).forEach(function (J) { J.b.forEach(function (b) {
+      if (b[0].indexOf('?') < 0) return; var h = U.parseHash('#/' + b[0]), n = DP.viewName(h.route, h.q); if (n === name[h.route]) return;
+      out.push(item({ kind: 'page', key: 'page:' + b[0], route: h.route, icon: ui.icon(h.route), label: n, sub: 'in ' + J.name, run: function () { DP.go(h.route, null, h.q); } }, n, ''));
+    }); });
     out.push(item({ kind: 'page', key: 'page:sheets', route: 'data', icon: ui.icon('data'), label: 'Your own Google Sheet', sub: 'in Data & Updates', run: function () { DP.go('data', null, { at: 'sheets' }); } }, 'Your own Google Sheet', 'google sheets spreadsheet excel csv formulas importdata import export download data my numbers cap sheet contracts sheet standings sheet rosters sheet'));
     if (DP.newTeamCard) out.push(item({ kind: 'page', key: 'page:newteam', route: 'team', icon: ui.icon('team'), label: 'New to this team?', sub: 'on the Team Hub', run: function () { DP.go('team', null, { at: 'tj-new' }); } }, 'New to this team', 'new owner manager take over takeover took over inherited first steps overview'));
     // parts of a page that used to be a page of their own: found by name, and opened at their place (DP.MOVED)
