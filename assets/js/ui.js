@@ -415,7 +415,7 @@
       thead.innerHTML = o.cols.map(function (c, i) {
         var sortable = c.v !== null && c.sortable !== false;
         var cls = [c.cls || '', sortable ? 'sortable' : '', st.sort === c.k ? 'sorted' : '', i === stick ? 'stick' : '', / /.test(c.l || '') && !/\S-\S/.test(c.l) ? 'hw' : ''].join(' ');   // hw: a few words, which may take two lines (one with a hyphen would break at it)
-        var arrow = st.sort === c.k ? (st.desc ? '\u00a0▾' : '\u00a0▴') : '';
+        var arrow = st.sort === c.k ? '<span aria-hidden="true">\u00a0' + (st.desc ? '▾' : '▴') + '</span>' : '';   // (aria-sort says it)
         return '<th class="' + cls + '" data-i="' + i + '"' + (c.title ? ' title="' + esc(c.title) + '"' : '') + (sortable ? ' tabindex="0" aria-sort="' + (st.sort === c.k ? (st.desc ? 'descending' : 'ascending') : 'none') + '"' : '') + '>' + (c.l ? esc(c.l) : '<span class="sr-only">' + esc(c.title || 'Actions') + '</span>') + arrow + '</th>';
       }).join('');
     }
@@ -474,7 +474,7 @@
         h += '<tr' + (rc ? ' class="' + rc + '"' : '') + '>';
         for (var j = 0; j < o.cols.length; j++) {
           var c = o.cols[j], v = c.f ? c.f(r, i) : esc(val(c, r));
-          h += '<td' + (c.cls || j === stick ? ' class="' + (c.cls || '') + (j === stick ? ' stick' : '') + '"' : '') + '>' + (v === undefined || v === null ? '' : v) + '</td>';
+          h += '<td' + (j === stick ? ' role="rowheader"' : '') + (c.cls || j === stick ? ' class="' + (c.cls || '') + (j === stick ? ' stick' : '') + '"' : '') + '>' + (v === undefined || v === null ? '' : v) + '</td>';
         }
         h += '</tr>';
       }
@@ -511,15 +511,18 @@
       // the button is gone: on to the first of the new rows
       var c = tbody.rows[n] && U.qs('a, button', tbody.rows[n]); if (c) c.focus({ preventScroll: true });
     });
+    // for a screen reader: how many rows a search or a filter leaves, once the typing stops
+    var cntT = 0;
+    function heard() { clearTimeout(cntT); cntT = setTimeout(function () { if (el._table === api && el.isConnected) U.say(api.rows.length ? api.rows.length + (api.rows.length === 1 ? ' row' : ' rows') : 'Nothing matches'); }, 700); }
     el.addEventListener('input', function (e) {
       if (el._table !== api) return;
       var r = e.target.dataset && e.target.dataset.r;
-      if (r === 'q') { st.q = e.target.value; st.shown = PS; hand(); body(); }
+      if (r === 'q') { st.q = e.target.value; st.shown = PS; hand(); body(); heard(); }
     });
     el.addEventListener('change', function (e) {
       if (el._table !== api) return;
       var r = e.target.dataset && e.target.dataset.r;
-      if (r && r[0] === 'f') { st.f[+r.slice(1)] = e.target.value; st.shown = PS; hand(); body(); }
+      if (r && r[0] === 'f') { st.f[+r.slice(1)] = e.target.value; st.shown = PS; hand(); body(); heard(); }
     });
     el.addEventListener('click', function (e) {
       if (el._table !== api) return;
@@ -534,7 +537,7 @@
       } else if (r === 'flt') {
         on.setAttribute('aria-expanded', U.qs('.tbl-tools', el).classList.toggle('open'));
       } else if (on.dataset.fx) {
-        var fi = +on.dataset.fx; st.f[fi] = off(o.filters[fi]); st.shown = PS; hand(); controls(); body(); U.qs('[data-r=flt]', el).focus({ preventScroll: true });
+        var fi = +on.dataset.fx; st.f[fi] = off(o.filters[fi]); st.shown = PS; hand(); controls(); body(); U.qs('[data-r=flt]', el).focus({ preventScroll: true }); heard();
       } else if (T) TS.click(T, e);
     });
     function csv(cols) {
