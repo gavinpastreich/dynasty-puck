@@ -651,6 +651,13 @@
     }
   }
 
+  // a player won (or entered by the commissioner) for less than the minimum bid, as a hometown player can be: the rest of what was kept for his spot
+  // is free, and his team's other maxes answer with it now, not after the next move somebody makes
+  function freed(S, at, d) {
+    if (!S.settings.reserve || !S.settings.outbid || d.pay >= S.settings.minBid) return;   // (no 'outbid': an auction from before this, see A.room)
+    var g = ++S.ng, q = S.seq; resolveAll(S, at, g); sealGroup(S, g); if (S.seq === q) S.ng--;
+  }
+
   // ------------------------------------------------------------------ the clock
   function startAuction(S, at, by) {
     if (S.calls) settleCalls(S, at);
@@ -824,8 +831,7 @@
       if (L.ends > at) return;   // (a max that answered the sale before his gave him time again)
       if (L.ends > T) call();
       var d = closeLot(S, L, L.ends > 0 ? Math.min(at, Math.max(L.ends, L.at)) : at); changed = true;
-      // a hometown player won for less than the minimum bid: what was kept in case his team was outbid is free, and its other maxes answer with it
-      if (S.settings.reserve && S.settings.outbid && d.pay < S.settings.minBid) { var dg = ++S.ng, q0 = S.seq; resolveAll(S, at, dg); sealGroup(S, dg); if (S.seq === q0) S.ng--; }
+      freed(S, at, d);
     });
     call();
     if (S.settings.nomMode === 'turns') {
@@ -1353,7 +1359,7 @@
         g = ++S.ng; resolveAll(S, at, g); sealGroup(S, g);
         return '';
       }
-      case 'cm.assign': return assign(S, at, a, 'entered by the commissioner');
+      case 'cm.assign': why = assign(S, at, a, 'entered by the commissioner'); if (!why) freed(S, at, S.done[S.done.length - 1]); return why;
       case 'cm.fixsale': {
         // a sale entered or closed wrong (the team, the price): taken back and entered again as one move, so nobody (a
         // team's queue least of all) can put him up in between
