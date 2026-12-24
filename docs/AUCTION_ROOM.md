@@ -45,7 +45,9 @@ The quick guide has what they need. This is how each thing works, for when someb
    - **Big buttons** (on a phone, while the auction runs): one player on the screen with one big **Bid** button. **Full room** goes back.
    - Back after a while away, a box at the top says what happened since. **Got it** clears it.
 3. **Nominate** when you have a nomination, or when it's your turn, with an opening bid of at least the minimum.
-   - Above the list: **F**, **D** or **G**, **Cheapest** first, and a highest price (HQ's estimate). A cheap defenseman is two taps away.
+   - The search finds a name, an NHL team, a position or the league team that had the player.
+   - Above the list: **F**, **D** or **G**, **Yours** (the free agents from your own team), **Cheapest** first, and a highest price (HQ's estimate). A cheap
+     defenseman is two taps away.
    - **My list**: tap ☆ by a player to follow him. It's private, and follows you to your other devices.
    - **A phone and a laptop at once** is fine: what you do on one shows on the other within a second. If one was offline when you changed the queue, both changes count.
    - **Nomination queue**: tap **+ Queue** by a player and put them in your order. The room can just keep the list, put them up **as soon as you can nominate**, or
@@ -77,7 +79,8 @@ The quick guide has what they need. This is how each thing works, for when someb
    Contract calls are in the menu until they're closed, Sign in & setup until you're signed in (then your team's name in the bar and **My team** in the room lead there), Commissioner only for the commissioner.
 8. The winning bid sets the years. The team that had a player from the trade deadline until he became a free agent pays 10% less.
 
-To learn the buttons alone: Sign in & setup → **Practice room** → **Start a practice auction**, on your own device against bots. **Back to the auction** in
+To learn the buttons alone: Sign in & setup → **Practice room** → **Start a practice auction**, on your own device against bots. It stands still while the
+page is closed or out of sight, and **Go on** starts it again. **Back to the auction** in
 the bar brings you back, still signed in.
 
 ## For the commissioner

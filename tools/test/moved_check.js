@@ -39,7 +39,11 @@ if (require.main === module) (async () => {
   const { page, errs, browser } = S;
   if (!only) { // the league guide (tools/guide/guide.html) links pages, some with the name it gives them: each has to be there under that name
     const N = require('../guide/names'), L = N.links(fs.readFileSync(path.join(K.ROOT, 'tools/guide/guide.html'), 'utf8')), W = await page.evaluate(N.where, L.map((x) => x.a));
-    const bad = L.filter((x) => !W.where[x.a] || (x.name && !W.names[x.a].includes(x.name))).map((x) => [x.a, x.name || '']);
+    const odd = L.filter((x) => !W.where[x.a] || (x.name && !W.names[x.a].includes(x.name))), bad = [];
+    for (const x of odd) {   // or the name of the page's own button that the address turns on (Contracts & Cap: "Make room")
+      if (W.where[x.a]) { await K.go(page, x.a, 20000); if ((await page.evaluate(() => [...document.querySelectorAll('#main .tviews .on')].map((e) => e.textContent.trim()))).includes(x.name)) continue; }
+      bad.push([x.a, x.name || '']);
+    }
     ok(L.length > 15 && !bad.length, `the league guide's ${L.length} links are pages of the site, under the names it gives them`, bad);
   }
   if (!only) { // the names of pages that are a button of another page now: the search opens the right one, and "Where did it go?" has them

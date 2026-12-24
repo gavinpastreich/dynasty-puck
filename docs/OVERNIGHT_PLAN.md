@@ -401,7 +401,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 |---|---|---|---|
 | 24.1 | The auction's server and rules, read line by line as an attacker and as a lawyer | It has to work without a fault in summer 2027 | Done, staging: about 20 rare faults, each with a test |
 | 24.2 | The auction room's pages, the same way | Fourteen people on phones, for a week | Done, staging, in two rounds: the worst was a taken-down player's bid coming back by itself |
-| 24.3 | A test night played by seven kinds of people: a commissioner who doesn't code, a latecomer, a sleeper, a disputed sale | The first real evening should have no surprises | Under way |
+| 24.3 | A test night played by seven kinds of people: a commissioner who doesn't code, a latecomer, a sleeper, a disputed sale | The first real evening should have no surprises | Done: two evenings, 38 stumbles, all fixed (`auction_people_browser_check.js` plays the seven people again) |
 | 24.4 | The engine (values, cap, odds) against the rules, and against a second, simple version written from scratch | Every page shows its numbers | Done: 7 faults, fixed on both sites where they were live |
 | 24.5 | An outside audit: records, payrolls, dead cap, contracts, graduations worked out again from the raw files, without the site's code | "Never invent stats" only holds if somebody checks | Done: 71,980 facts and 5,014 numbers on the pages match the raw files; the one real fault is fixed on both sites. The audit runs with every push |
 | 24.6 | The frame every page stands on: menu, tables, search, settings, the offline copy | One fault there is a fault on 50 pages | Done, staging |
@@ -410,7 +410,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 24.9 | Better models, only where they win on games they haven't seen | Better numbers, no guesses | Done: shutouts counted, pick values follow the settings; nine other ideas tested and dropped (`docs/wip/model-changes.md`) |
 | 24.10 | Faults planted on purpose, to see which ones the checks miss | A check that can't fail is no check | Under way |
 | 24.11 | Every instruction for the owner and the managers, followed word by word | A document that is wrong is worse than none | Done: a check now compares the buttons, files and settings the instructions name with the real ones |
-| 24.12 | Every page looked at on four screen sizes, light and dark | The look decides whether people come back | Under way |
+| 24.12 | Every page looked at on four screen sizes, light and dark | The look decides whether people come back | Done, staging; `look_check.js` keeps it |
 | 24.13 | The auction played by a second rule book, written from the league's documents alone in another language, move by move against the room's | Two rule books that agree on thousands of auctions are hard to argue with | Two finds, both fixed; it also settles an argument afterwards (`auction_referee.py` on a copy of the server's folder). Going on with more auctions |
 | 24.14 | The list of small leftovers from the last days (large text, old team names, tiny phones) | Small things add up on the first evening | Done |
 | 24.15 | Shutouts and wins counted as whole numbers in the odds | A shutout tie was too rare in the odds (61% of this season's possible matchups; really 71%) | Done, staging: shutouts are counted (72%), better in all five past seasons; wins come out the same either way and stay as they were |
@@ -422,10 +422,10 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 25.1 | "Last players": the commissioner ends an auction evening without leaving anybody half sold | At a test night the board is always full, so "End" could never be pressed | Done, staging |
 | 25.2 | A second errand test: about 42 errands, four people who have never seen the site | The first one found 38 stumbles | Done: twelve fixes. The worst: a playoff chance printed next to the wrong team |
 | 25.3 | The whole of today's work read once more by somebody who wrote none of it | Many hands, one site | Done: ten real faults, all fixed. A third reading, of this evening's changes, is under way (28.6) |
-| 25.4 | Going live rehearsed again with the final version, and the way back | The last rehearsal was 200 changes ago | To do when the helpers are through |
-| 25.5 | How fast each page opens, measured again | Every fix adds a little | To do, after 25.4 |
+| 25.4 | Going live rehearsed again with the final version, and the way back | The last rehearsal was 200 changes ago | Done December 23, 9:25 PM Central, with the shorter menu, in copies: prepare, switch, all 69 old addresses open, and back again |
+| 25.5 | How fast each page opens, measured again | Every fix adds a little | Now 31.7 |
 | 25.6 | `docs/BUILD_NOTES.md` sorted by topic instead of by date | The next maintainer looks for a part, not for a day | Done December 23: fifteen topics, no line lost, 33 overturned notes marked, a table of 32 ideas already tried |
-| 25.7 | The pictures for the league chat, the before-and-after PDF and the guides with today's screens | They show buttons that have moved | To do, last |
+| 25.7 | The pictures for the league chat, the before-and-after PDF and the guides with today's screens | They show buttons that have moved | Now 31.11; the guides are 30.1 and 30.2 |
 
 ## 26. The last two days (added December 23, 2 PM Central)
 
@@ -444,7 +444,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | # | What | Why | State |
 |---|---|---|---|
 | 27.1 | The site and the auction room as a phone from 2021 shows them (iOS 15, Chrome 95), and a plain sentence on anything older | With 14 managers somebody has one, and nobody looked yet | Done, staging: iOS 15 and Chrome 95 show and work everything; older ones get the plain sentence (`oldphone_check.js`) |
-| 27.2 | Fifteen things managers do every week, counted in taps and seconds on a phone, the worst ones shortened | Comfort comes from fewer taps, not from more pages | Under way |
+| 27.2 | Fifteen things managers do every week, counted in taps and seconds on a phone, the worst ones shortened | Comfort comes from fewer taps, not from more pages | Done, staging: the fifteen jobs counted before and after (`docs/BUILD_NOTES.md`); on a phone the free agents' page opens in its real order and compares the best two in one tap |
 | 27.3 | The change to 2027-28 rehearsed in a copy with the checklist in hand, as a commissioner who doesn't code | It happens in August, when nobody is at the keyboard | Done: five things that would have gone wrong in August are fixed, and a sheet without the new auction stops the build and says so (`check_newseason.js`) |
 | 27.4 | One auction on the real clock: 14 simulated managers from December 23 until it's over, nights included, with the server stopped or killed every seven hours | Every other long test moved the clock by hand | Running. At 6 PM Central the machine under it was switched off for 41 minutes: it came back by itself, paused, with every price and leader right and the clocks stopped at the second it went down |
 | 27.5 | A team can be renamed: in the settings file that one line is enough, and Commissioner Checks says when a team has a new name in Fantrax | Changing only the name stopped the nightly | Done, both live and on staging |
@@ -457,7 +457,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 
 | # | What | Why | State |
 |---|---|---|---|
-| 28.1 | A commissioner who has never seen the auction room runs a small test night from the printed guide alone | It's what the owner will do in January; everybody who tested so far knew the room | Under way |
+| 28.1 | A commissioner who has never seen the auction room runs a small test night from the printed guide alone | It's what the owner will do in January; everybody who tested so far knew the room | Done: she got through the evening; "Bid for a team" had a team filled in and the start time was hard to find, both fixed |
 | 28.2 | Every file the auction hands out opened in a real spreadsheet program: accents, amounts as numbers, totals equal to the room's | The results get typed into Fantrax from it | Done, staging: 111 checks, read back in LibreOffice; every file now has its columns in the same order |
 | 28.3 | One manager on a phone and a laptop at the same time: one asleep, one offline | People will do it without thinking | Done, staging: what one device does shows on the other within a second, and neither undoes the other, also after an hour offline |
 | 28.4 | How sure the season odds should be: with September's data one team stood at 99% for the playoffs | Too sure early in a season; changed only if past weeks prove it | Done, staging: measured on six past seasons with real roster moves. They were too sure; now of the practice teams told 88%, 88% make it (84% before) |
@@ -475,7 +475,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | 29.1 | The league's numbers in a Google Sheet: a formula to copy for rosters and contracts, cap, standings, scores, stats, values, picks, dead cap | The commissioner's sheets are filled by hand today | Done, staging; the addresses work from the switch on |
 | 29.3 | Auction: a team is outbid on one player while its max on another waits for the same money. The max answers where it was just outbid (a setting) | The last answer on the decision sheet that needed building | Done, staging, in the rules, the referee and the random auctions |
 | 29.4 | 380 whole mock auctions with new seeds, after every change to the money rules | Three of them broke a rule: $0.1M saved on a hometown player was spent, he was lost, and a roster spot couldn't be filled | Done, staging: the minimum is kept in full until he's won |
-| 29.5 | The evening's changes read by three people who wrote none of them: the site, the auction, the build | Every earlier reading found real faults | Under way |
+| 29.5 | The evening's changes read by three people who wrote none of them: the site, the auction, the build | Every earlier reading found real faults | Done |
 | 29.6 | The site and the auction room compared with what managers praise and miss in other tools | Fresh ideas from outside, comfort first | Done: about 15 gaps. Choosing which phone alerts you get is built; under way: an "ending soon" alert, quiet hours, a nudge for unused nominations, hiding a player, sorting the players up for bids, a notice from the commissioner, dated rule changes, the summer's dates in the calendar, a card for whoever takes over a team |
 | 29.2 | Checks that couldn't fail: "too wide for the phone" was measured with a ruler that grows with the page | Seven checks had it | Done |
 
@@ -484,7 +484,7 @@ same time, each part by its own helper, and each fault comes with a test that wo
 | # | What | In their words | State |
 |---|---|---|---|
 | 30.1 | A PDF on the auction room for the league's commissioner, who is another person: try it alone in ten minutes, what to look at, a test with a few managers, the rules to decide | "separate documentation for that offseason auction so I can send to the league commisioner to test out a bit" | Done and sent: `docs/AUCTION_FOR_THE_COMMISSIONER.pdf`, six pages; every step walked on the published test site |
-| 30.2 | A PDF on the new site for the rest of the league. PDFs from now on, films only as an extra | "the same sort of updated documentation for the rest of the league. MP4 was cool but a PDF of sort probably is better" | After 30.4, so that the pictures show the final pages |
+| 30.2 | A PDF on the new site for the rest of the league. PDFs from now on, films only as an extra | "the same sort of updated documentation for the rest of the league. MP4 was cool but a PDF of sort probably is better" | Final pictures under way: `assets/Dynasty-Puck-HQ-Guide.pdf`, eight pages by what a manager wants to do |
 | 30.3 | The model changes on one page, yes or no, each with its test | "need confirmation on the models" | Done: `docs/MODEL_CHANGES.md` and PDF |
 | 30.4 | A harder look at every page: keep, join, out of the menu, gone; and what is missing. Measured by what a manager in this league decides during a week and a year, and by what Fantrax already shows | "some might not be needed whatsoever ... what is "too much" and what is too little. Try to tailor everything to the dynasty league as you know it from fantrax" | Built, on staging: 51 site pages are 30, 12 auction pages 7, and the four things that were missing are there. What went where and why: `docs/STAGING_REVIEW.md` |
 | 30.5 | The nudge for unused nominations is a setting, off unless the commissioner turns it on | "unsure about the buy in that I would get" | Done: off by default; with it on, the commissioner gets one button, nothing goes out by itself, and each team can switch it off |
@@ -497,11 +497,11 @@ pages only when one of these needs it (section 30 made the site smaller on purpo
 | # | What | Why | State |
 |---|---|---|---|
 | 31.1 | The league's PDF finished, looked at page by page, sent to the owner, both PDFs linked in the morning report | The owner's list, 30.2 | Under way |
-| 31.2 | What two fresh readers stumble over: one walks the commissioner's PDF, one runs 15 errands through the shorter menu | Nobody who built it can see it fresh | Under way |
-| 31.3 | The practice auction without what gets in a first visitor's way: made-up sales offered for Fantrax, a warning nobody caused, clocks that run on with the page closed, the real set-up next to the practice, no way to list your own free agents | The commissioner opens it next | Under way |
-| 31.4 | A trade during the auction entered in one form for both teams: players, picks and cap space, checked against both caps before it counts | Today it takes two entries, and between them one team looks over its cap | To do |
+| 31.2 | What two fresh readers stumble over: one walks the commissioner's PDF, one runs 15 errands through the shorter menu | Nobody who built it can see it fresh | The PDF's reader is through: all ten steps worked, 43 taps on a phone. Being fixed: a number typed over was added to, two questions that seemed to contradict each other, no way to find your own free agents. The errands are under way |
+| 31.3 | The practice auction without what gets in a first visitor's way: made-up sales offered for Fantrax, a warning nobody caused, clocks that run on with the page closed, the real set-up next to the practice, no way to list your own free agents | The commissioner opens it next | Built; two checks to settle |
+| 31.4 | A trade during the auction entered in one form for both teams: players, picks and cap space, checked against both caps before it counts | Today it takes two entries, and between them one team looks over its cap | Under way |
 | 31.5 | A whole evening as the commissioner alone would run it, on the final version: set-up, 14 teams, pauses, a wrong sale, a trade, last players, results | The last such walk was before the rooms got fewer pages | To do, after 31.4 |
-| 31.6 | The joined site read once more, page by page, for words about pages that no longer exist, doubled answers and dead code | 51 pages became 30 in one night | To do |
+| 31.6 | The joined site read once more, page by page, for words about pages that no longer exist, doubled answers and dead code | 51 pages became 30 in one night | Under way |
 | 31.7 | How fast each page opens, measured on a quiet machine | Every fix adds a little (25.5) | To do |
 | 31.8 | GitHub's twelve marks green on the final version, in Chrome, Firefox and Safari's engine | The proof behind "ready for your yes" | After each push |
 | 31.9 | Latvia's World Juniors roster (December 25); on the 26th the first games: scores, lines and the live scoreboard's restart looked at on the live site | The live site's next real day | December 25 and 26 |
@@ -554,7 +554,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 - An arrow key on the closed "Add asset" list adds the next player on the live site; staging opens the list instead.
 - The build could read Draft day's own CSV, so nobody has to make next year's draft file by hand; and after the NHL draft, show which NHL team took each player.
 - Auction results into Fantrax as a file, if its Commissioner menu has an import (an old Fantrax page says so; the owner has to look). Then the exact columns.
-- For spring, because they touch the money rules: "one of these two" max bids (a max on B counts only if A is lost), and a trade made during the auction entered in one form for both teams.
+- For spring, because it touches the money rules: "one of these two" max bids (a max on B counts only if A is lost). (A trade during the auction in one form: 31.4.)
 - Run the random mock auctions for ten minutes each night on GitHub (`check_auction_random.js --secs 600`).
 
 ## Not on the list, on purpose
@@ -566,6 +566,11 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 03:50** (10 PM Central on the 23rd) *The owner used the limit reset: the run goes on until Saturday, 2 PM Central* (section 31). The switch to the live site was rehearsed again with the
+  shorter menu (25.4). The commissioner's PDF is out, and somebody who had never seen the room walked it on a phone and a laptop: it works from the first tap to the results. *Fixed since the last push:* deleting
+  a saved view on the goalies' table led to the skaters; a row of buttons that goes on past the side of a phone shows an arrow, also on the auction's Commissioner page; the practice auction waits while
+  you're away; "Yours" in Nominate; the race page's tables no longer blink with a new score; Make room and Call him up in odd weeks. The auction's rules were played again by the second set of rules: 222 auctions,
+  100,632 steps, no difference. *Next:* the league's guide, then staging, GitHub's twelve marks, and the morning report.
 - **Dec 24, 03:17** (9 PM Central on the 23rd) *The shorter site is built and went to staging* (81764a8f): the menu has 30 pages (69 on the live site), three of them only in their season; the auction room
   shows a signed-in manager 7 (12 before). Pages that joined have one row of buttons; every old address and every old name in the search opens the right one, and "Where did it go?" on Start
   Here has them all. The four things that were missing are there: Make room (Contracts & Cap), Call him up or keep him down? (Prospects), Your picks (Draft), the league's year (Start Here).

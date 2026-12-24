@@ -86,8 +86,8 @@
     if (DP.newTeamCard) out.push(item({ kind: 'page', key: 'page:newteam', route: 'team', icon: ui.icon('team'), label: 'New to this team?', sub: 'on the Team Hub', run: function () { DP.go('team', null, { at: 'tj-new' }); } }, 'New to this team', 'new owner manager take over takeover took over inherited first steps overview'));
     // cards that answer a question of their own: [there?, the page, its address there, name, where, other words for it]
     DP.CARDS = [[DP.makeRoom, 'cap', { view: 'room' }, 'Make room', 'on Contracts & Cap', 'cap room free up cap space over the cap clear salary who to drop trade away get under the cap'],
-      [DP.callUp, 'prospects', { at: 'callup' }, 'Call him up or keep him down?', 'under Prospects', 'call up callup send down promote prospect minors mnr start my prospect games left limit'],
-      [DP.yourPicks, 'draft', { at: 'dc-mine' }, 'Your picks', 'in the Draft Center', 'my picks own picks my draft picks when do i pick who will be there next draft']].filter(function (c) { return c[0]; });
+      [DP.callUp, 'prospects', { at: 'callup' }, 'Call him up or keep him down?', 'under Prospects', 'call up callup send down promote prospect minors mnr graduate graduation start my prospect games left limit'],
+      [DP.yourPicks, 'draft', { at: 'dc-mine' }, 'Your picks', 'in the Draft Center', 'my picks own picks my draft picks when do i pick draft position slot spot number who will be there next draft']].filter(function (c) { return c[0]; });
     DP.CARDS.forEach(function (c) {
       out.push(item({ kind: 'page', key: 'page:' + c[1] + ':' + (c[2].at || c[2].view), route: c[1], icon: ui.icon(c[1]), label: c[3], sub: c[4], run: function () { DP.go(c[1], null, c[2]); } }, c[3], c[5]));
     });
