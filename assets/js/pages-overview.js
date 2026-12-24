@@ -352,18 +352,17 @@
   DP.tradeHref = function (tr) { return U.hash('history', null, { trade: DP.tradeKey(tr) }); };
   DP.activityHtml = function (limit) {
     var E = DP.E, L = DP.league, items = [];
-    // live changes came since the nightly build's Fantrax copy: "today" only when that copy is a day old at most
-    var fd = U.fxDate(), old = fd && DP.live.at && DP.live.at - fd > 1.5 * 864e5;
-    (DP.live.lines ? DP.live.lines() : []).forEach(function (x) { items.push('<li><span class="badge good">' + (old ? 'since ' + esc(U.date(fd)) : 'today') + '</span> ' + x + '</li>'); });
+    // (changes since the nightly build are in the log too, marked live: assets/js/live.js, live.log)
+    var now = E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), day = function (m) { return m.live ? '<span class="badge good">' + (U.moveDay(m) === now && !U.moveSpan(m) ? 'today' : esc(U.moveDate(m))) + '</span> ' : '<span class="faint small">' + esc(U.moveDate(m)) + '</span> '; };
     var told = [];   // a trade is one line, not one for every player and pick in it
     (L.moves || []).slice().reverse().forEach(function (m) {
       var tr = E.tradeOf(m);
-      if (tr) { if (told.indexOf(tr) < 0) { told.push(tr); items.push('<li><span class="faint small">' + esc(U.moveDate(m)) + '</span> ' + DP.tradeGot(tr, function (t) { return esc(U.teamName(t)); }, true) + '</li>'); } return; }
+      if (tr) { if (told.indexOf(tr) < 0) { told.push(tr); items.push('<li>' + day(m) + DP.tradeGot(tr, function (t) { return esc(U.teamName(t)); }, true) + '</li>'); } return; }
       var p = m.type === 'pick' || m.type === 'cap' ? null : E.byId[m.id], who = p ? ui.plink(p) : esc(m.n || m.id), money = m.ct === 'MNR' ? 'MNR' : esc(m.ct) + ' ' + U.m(m.sal / 1e6);
       var txt = m.type === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(m.amt / 1e6) + ': ' + (m.from && m.to ? esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : m.to ? 'added to ' + esc(U.poss(U.teamName(m.to))) + ' cap' : 'taken off ' + esc(U.poss(U.teamName(m.from))) + ' cap')
         : m.type === 'add' ? esc(U.teamName(m.to)) + ' added ' + who + ' (' + money + ')' : m.type === 'drop' ? esc(U.teamName(m.from)) + ' dropped ' + who + (m.ct && m.ct !== 'MNR' ? ' (' + money + ')' : '')
         : m.type === 'move' || m.type === 'pick' ? (m.type === 'pick' ? esc(U.fxLabel(m.n)) : who) + ': ' + esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : who + ' (' + esc(U.teamName(m.to)) + '): ' + esc(m.was[0]) + ' ' + U.m(m.was[1] / 1e6) + ' → ' + money;
-      items.push('<li><span class="faint small">' + esc(U.moveDate(m)) + '</span> ' + txt + '</li>');
+      items.push('<li>' + day(m) + txt + '</li>');
     });
     if (!items.length) return '<p class="small muted">No roster moves logged yet. From ' + esc(((L.fantrax || {}).fetched || '2026-09-26').slice(0, 10)) + ' on, every add, drop, trade and contract change in Fantrax is logged here each night (and changes since then show up live).</p>';
     return '<ul class="u-ul small">' + items.slice(0, limit || 12).join('') + '</ul>' + (items.length > (limit || 12) ? '<p class="small muted">' + (items.length - (limit || 12)) + ' older moves in the <a href="#/feed?view=moves">League Feed</a>.</p>' : '');

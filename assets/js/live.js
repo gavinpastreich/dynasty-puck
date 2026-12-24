@@ -17,6 +17,8 @@
   var OLD_MS = 30 * 36e5;   // the same 30 hours after which U.fxStale calls the nightly copy old
   var live = DP.live = { state: FX ? 'idle' : 'off', changes: [], unknown: [], standings: null, at: null, period: null };
 
+  var seenBy = (FX && FX.fetched) || '';   // when Fantrax was last read before the changes that come next: the nightly's own read, then each live one
+
   // fx.json sits next to score.json on the live-data branch; GitHub serves it through a 5-minute cache, and the job
   // rewrites it at most every 15 minutes, so the cache costs little
   live.url = function () {
@@ -175,12 +177,14 @@
           return { t: teamCode(x.teamId, x.teamName), rank: x.rank, W: w[0] || 0, L: w[1] || 0, T: w[2] || 0, gb: x.gamesBack, pct: x.winPercentage };
         }).filter(function (x) { return x.t; });
       }
+      r.changes.forEach(function (c) { c.prev = seenBy; c.seen = new Date(at).toISOString(); }); seenBy = new Date(at).toISOString();   // (made some time between the two reads, as in the nightly log)
       live.changes = live.changes.concat(r.changes); live.unknown = r.unknown; live.at = new Date(at); live.state = 'ok';
       // the last read is days old (a key that expired, a job that stopped) and still the newest there is: use it, but
       // show its date like any other old Fantrax copy instead of "Live"
       if (Date.now() - at > OLD_MS) { FX.fetched = fx.at; live.state = 'nightly'; live.why = 'stale'; }
       var stChanged = live.standings && JSON.stringify(live.standings.map(function (x) { return [x.t, x.W, x.L, x.T]; })) !==
         JSON.stringify((DP.league.standings || []).map(function (x) { return [x.t, x.W, x.L, x.T]; }));
+      if (r.changes.length) live.log();
       if (r.changes.length || stChanged) { E.init(); DP._ts = null; }
       chip();
       var route = U.parseHash().route;
@@ -201,6 +205,7 @@
   };
 
   live.describe = function (c) {
+    if (c.type === 'cap' && c.of) return '<span class="pos">$</span> ' + U.m(c.amt, 1) + ' of cap space: ' + esc(U.teamName(c.from)) + ' → ' + esc(U.teamName(c.to));
     if (c.type === 'cap') return '<span class="pos">$</span> ' + esc(U.teamName(c.to)) + (c.adj > c.was ? ' took in ' : ' sent ') + U.m(Math.abs(c.adj - c.was), 1) + ' of cap space: its ' + DP.sy(0) + ' cap is now ' + U.m(c.cap, 1);
     if (c.type === 'pick') return esc(DP.E.pickLabel(c.pk)) + ': ' + esc(U.teamName(c.from)) + ' → ' + esc(U.teamName(c.to));
     var p = c.p, money = function (s) { return c.ct === 'MNR' ? 'MNR' : c.ct + ' ' + U.m(s / 1e6); };
@@ -210,13 +215,17 @@
     return DP.ui.plink(p) + ' (' + esc(U.teamName(c.to)) + '): ' + esc(c.was[0]) + ' ' + U.m(c.was[1] / 1e6) + ' → ' + money(c.sal);
   };
 
-  // the changes as lines: a trade is one ("Trade: A got X, Y; B got Z"), not one for every player in it. Players going both ways
-  // between two teams are a trade; so are the ones left over among teams that each gave and got somebody (three teams)
-  live.lines = function () {
-    var C = live.changes || [], mv = C.filter(function (c) { return c.type === 'move' || c.type === 'pick'; }), told = [], out = [];
-    var trade = function (list) {
-      if (!DP.tradeGot) return null;
-      return DP.tradeGot({ teams: U.uniq(list.map(function (c) { return c.from; }).concat(list.map(function (c) { return c.to; }))), moves: list.map(function (c) { return c.pk ? { kind: 'pick', label: DP.E.pickLabel(c.pk), to: c.to, from: c.from } : { kind: 'player', id: c.p.id, to: c.to, from: c.from }; }) }, function (t) { return esc(U.teamName(t)); });
+  // the changes, a trade as one ("A got X, Y; B got Z") and not one for every player in it: [{ L: its changes, tr: the trade, null for
+  // a change on its own }]. Assets going both ways between two teams are a trade; so are the ones left over among teams that each gave
+  // and got something (three teams)
+  live.group = function () {
+    var C = live.changes || [], caps = capMoves(C), told = [], out = [];
+    var mv = C.filter(function (c) { return c.type === 'move' || c.type === 'pick'; }).concat(caps), of = function (c) { return caps.filter(function (x) { return x.of.indexOf(c) >= 0; })[0] || c; };
+    var trade = function (L) {
+      return { teams: U.uniq(L.map(function (c) { return c.from; }).concat(L.map(function (c) { return c.to; }))).sort(), moves: L.map(function (c) {
+        return c.type === 'cap' ? { kind: 'cap', amt: c.amt, label: 'Cap space', from: c.from, to: c.to } : c.pk ? { kind: 'pick', year: c.pk.year, round: c.pk.round, orig: c.pk.orig, label: c.pk.year + ' R' + c.pk.round + ' (' + c.pk.orig + ')', from: c.from, to: c.to }
+          : { kind: 'player', id: c.p.id, label: c.p.n, from: c.from, to: c.to };
+      }) };
     };
     var pair = function (c) { var L = mv.filter(function (x) { return (x.from === c.from && x.to === c.to) || (x.from === c.to && x.to === c.from); }); return L.some(function (x) { return x.from === c.to; }) ? L : null; };
     var rest = mv.filter(function (c) { return !pair(c); });
@@ -224,13 +233,42 @@
       var L = [c], T = [c.from, c.to], n = 0; while (n !== L.length) { n = L.length; rest.forEach(function (x) { if (L.indexOf(x) < 0 && (T.indexOf(x.from) >= 0 || T.indexOf(x.to) >= 0)) { L.push(x); T.push(x.from, x.to); } }); }
       return L.length > 2 && T.every(function (t) { return L.some(function (x) { return x.from === t; }) && L.some(function (x) { return x.to === t; }); }) ? L : null;
     };
-    C.forEach(function (c) {
-      if (told.indexOf(c) >= 0) return;
-      var L = mv.indexOf(c) >= 0 ? pair(c) || ring(c) : null, h = L && trade(L);
-      if (h) told = told.concat(L);
-      out.push(h || live.describe(c));
+    C.forEach(function (c0) {
+      var c = of(c0); if (told.indexOf(c) >= 0) return;
+      var L = mv.indexOf(c) >= 0 ? pair(c) || ring(c) : null;
+      if (L) told = told.concat(L); else told.push(c);
+      out.push({ L: L || [c], tr: L ? trade(L) : null });
     });
     return out;
+  };
+  // cap space that changed hands: a team up by just as much as one other team is down (Fantrax gives every team's cap, not who sent it)
+  function capMoves(C) {
+    var L = C.filter(function (c) { return c.type === 'cap'; }), by = function (d) { return L.filter(function (b) { return Math.abs(b.adj - b.was - d) < 0.0005; }); };
+    return L.filter(function (a) { var d = a.adj - a.was; return d > 0 && by(d).length === 1 && by(-d).length === 1; }).map(function (a) {
+      var d = a.adj - a.was, b = by(-d)[0]; return { type: 'cap', from: b.to, to: a.to, amt: Math.round(d * 1e3) / 1e3, prev: a.prev, seen: a.seen, of: [a, b] };
+    });
+  }
+  live.lines = function () {
+    return live.group().map(function (x) { return x.tr && DP.tradeGot ? DP.tradeGot(x.tr, function (t) { return esc(U.teamName(t)); }) : x.L.map(live.describe).join('; '); });
+  };
+
+  // the changes as the log will have them after the next nightly build (add_logged_trades in tools/build_data.py), marked `live`: trades in
+  // DP.league.trades, the rest in DP.league.moves too. The League Feed, Past trades with what each side is worth, a player's own page and
+  // "since your last visit" know of a trade once Fantrax has it, not the morning after (2026-12-24: Hagel for Iginla, seen 09:28 UTC)
+  live.log = function () {
+    var L = DP.league, T = [], M = [], span = function (l) { var s = l.map(function (c) { return c.seen; }).sort(), p = l.map(function (c) { return c.prev; }).sort(); return { prev: p[0], seen: s[s.length - 1] }; };
+    live.group().forEach(function (x) {
+      if (x.tr) { var w = span(x.L), d = w.seen.slice(0, 10); T.push(Object.assign({ date: d, period: 0, obj: 0, season: DP.meta.season, src: 'Fantrax, since the nightly update', live: 1 }, w, x.tr)); }
+      x.L.forEach(function (c) {
+        var m = { d: c.seen.slice(0, 10), type: c.type, prev: c.prev, seen: c.seen, live: 1 };
+        if (c.type === 'cap') Object.assign(m, c.of ? { from: c.from, to: c.to, amt: Math.round(c.amt * 1e6) } : c.adj > c.was ? { to: c.to, amt: Math.round((c.adj - c.was) * 1e6) } : { from: c.to, amt: Math.round((c.was - c.adj) * 1e6) });
+        else if (c.type === 'pick') Object.assign(m, { from: c.from, to: c.to, year: c.pk.year, round: c.pk.round, orig: c.pk.orig, id: 'pick-' + c.pk.year + '-' + c.pk.round + '-' + c.pk.orig, n: c.pk.year + ' R' + c.pk.round + ' (' + c.pk.orig + ')' });
+        else { Object.assign(m, { id: c.p.id, n: c.p.n, to: c.to, ct: c.ct, sal: c.sal }); if (c.from) m.from = c.from; if (c.was) m.was = c.was; }
+        M.push(m);
+      });
+    });
+    var old = function (x) { return !x.live; };
+    L.trades = T.concat((L.trades || []).filter(old)); L.moves = (L.moves || []).filter(old).concat(M);
   };
 
   // how long ago Fantrax was last read, from now (not from the build: Tue to Fri is 3 days, not "2 days")

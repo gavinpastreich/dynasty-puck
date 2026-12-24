@@ -551,7 +551,7 @@
   }
 
   function leaguePanel(box) {   // (the fit itself: the lens a deal is priced with leaves this season out once trades are closed, and it read "weighted ×0")
-    var f = DP.E.fitLeagueLens(), ds = ((DP.league && DP.league.trades) || []).map(function (t) { return t.date; }).sort();
+    var f = DP.E.fitLeagueLens(), ds = ((DP.league && DP.league.trades) || []).filter(function (t) { return !t.live; }).map(function (t) { return t.date; }).sort();
     var mon = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
     var apart = function (err) { return Math.round(Math.sqrt(2 * err / Math.max(1, f.n)) * 100) + '%'; };   // err = the sum over deals of each side's squared distance from an even split; back to the gap between two sides
     var pp = DP.pickPremium(), h = '<p>The prices that make the league\'s <b>' + f.n + ' actual trades</b> (' + (ds.length ? mon(ds[0]) + ' – ' + mon(ds[ds.length - 1]) : 'none yet') + ') look most even, with today\'s projections. How this league has paid so far, not a rule:</p><ul>' +
@@ -853,6 +853,8 @@
           }).join('') + '</div>' + DP.lensNote(ts.map(function (t) { return c.sides[t]; })) + '<div class="small h-since" data-since="' + T.indexOf(tr) + '"></div>' + became(tr) + '</div>';
       };
       var top = one && cards.filter(function (c) { return DP.tradeKey(c.tr) === one; })[0];
+      // (a link made before the night's build: a trade seen live late in the evening is dated the next day in the log)
+      if (one && !top) top = cards.filter(function (c) { return Math.abs(Date.parse(c.tr.date) - Date.parse(one.slice(0, 10))) <= 2 * 864e5 && one.slice(11) === c.tr.teams.slice().sort().join('-'); })[0];
       if (top) list = list.filter(function (c) { return c !== top; });
       if (one) U.qs('.page-head', el).insertAdjacentHTML('afterend', top ? '<div id="h-one">' + card(top) + '</div><h2 class="u-mt">All trades</h2>' : '<div class="callout warn">That trade isn\'t in the log any more. All the others are below.</div>');
       U.qs('#h-list', el).innerHTML = list.map(card).join('') || '<p class="muted">No ' + (top ? 'other ' : '') + 'trades' + (ft ? ' for this team' : '') + (fs ? ' in ' + esc(fs) : '') + '.</p>';
@@ -870,7 +872,7 @@
       if (DP.loadValues && DP.valueAt) DP.loadValues(function (V) {
         if (!V) return;
         U.qsa('[data-since]', el).forEach(function (box) {
-          var c = cards[+box.dataset.since]; if (!c || c.tr.date < V.dates[0]) return;
+          var c = cards[+box.dataset.since]; if (!c || c.tr.date < V.dates[0] || c.tr.date >= V.dates[V.dates.length - 1]) return;   // (made today: nothing since)
           var n = V.dates.length - 1, parts = Object.keys(c.sides).map(function (t) {
             var v0 = 0, v1 = 0, k = 0;
             c.sides[t].items.forEach(function (x) {

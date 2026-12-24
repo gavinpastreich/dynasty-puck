@@ -2465,7 +2465,7 @@
   // keep = true (tools/research/lens_check.js): also returns every lens's error on every trade
   E.fitLeagueLens = function (keep) {
     if (!keep && E._fit && E._fit.v === E.version) return E._fit.res;
-    var trades = (DP.league && DP.league.trades) || [];
+    var trades = ((DP.league && DP.league.trades) || []).filter(function (t) { return !t.live; });   // (one made since the nightly build counts from the next one on: prices don't move with a visit)
     var usable = trades.map(function (t) {
       var sides = {};
       t.moves.forEach(function (m) {

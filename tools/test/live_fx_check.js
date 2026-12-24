@@ -160,6 +160,19 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
   ok(q.state === 'ok' && q.n === 0, `picks as the build has them: nothing changes (${JSON.stringify(q)})`);
   q = await pickNow({ picks: { rounds, moved: withPick } }, moved);
   ok(q.own === base.teamIds[tids[0]] && q.mine === q0.mine + 1 && q.n === 2 && q.lines.length === 1 && q.lines[0].includes(pickAt.y + ' R' + pickAt.r) && / got /.test(q.lines[0]), `a pick traded for a player: its new owner has it, one line (${JSON.stringify(q)})`);
+  // with cap space in it: still one line, and the log has the trade as the next nightly build will write it (live.log), so the League Feed,
+  // Past trades, his own page and "since your last visit" know of it now; the prices "our trades paid" wait for that build
+  const capped = JSON.parse(JSON.stringify(moved)), adj = await page.evaluate(() => DP.league.capAdj || {}), n0 = await page.evaluate(() => DP.league.trades.filter((t) => !t.live).length);
+  Object.keys(capped).forEach((t) => { capped[t].salaryCap = 104e6 + 1e6 * ((adj[base.teamIds[t]] || [])[0] || 0) + (t === tids[0] ? 1.5e6 : t === tids[1] ? -1.5e6 : 0); });
+  q = await pickNow({ picks: { rounds, moved: withPick } }, capped);
+  ok(q.lines.length === 1 && / got /.test(q.lines[0]) && /\$1\.50M of cap space/.test(q.lines[0]), `... and one with cap space in it (${JSON.stringify(q.lines)})`);
+  const log = await page.evaluate(async (id) => {
+    const T = DP.league.trades, t = T[0], P = DP.E.byId['*' + id + '*'], has = async (h, s) => { location.hash = h; for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 100)); const e = document.querySelector(s); if (e && e.innerText.includes(P.n)) return true; } return false; };
+    return { n: T.length, live: t.live, kinds: t.moves.map((m) => m.kind).sort().join(), M: DP.league.moves.filter((m) => m.live).map((m) => m.type).sort().join(), of: DP.league.moves.filter((m) => m.live).every((m) => DP.E.tradeOf(m) === t), his: DP.playerMoves(P)[0].k, since: DP.sinceData(DP.state.team, Date.now() - 36e5).items.some((x) => /^1 trade:/.test(x.html)),
+      fit: DP.E.fitLeagueLens().n, feed: await has('#/feed', '#main .feed'), past: await has(DP.tradeHref(t), '#h-one'), day: await has(DP.tradeHref(t).replace(t.date, new Date(Date.parse(t.date) - 864e5).toISOString().slice(0, 10)), '#h-one'), home: await has('#/home', '#main') };
+  }, mover.id);
+  ok(log.n === n0 + 1 && log.live === 1 && log.kinds === 'cap,pick,player' && log.M === 'cap,move,pick' && log.of, `the log has it as one trade (${JSON.stringify(log)})`);
+  ok(log.his === 'trade' && log.since && log.feed && log.past && log.day && log.home && log.fit <= n0, `... for the League Feed, Past trades, the Dashboard and his own page (${JSON.stringify(log)})`);
   q = await pickNow({ picks: { rounds, moved: withPick }, picksAt: new Date(Date.parse(base.fetched) - 36e5).toISOString() });
   ok(q.n === 0 && q.own === q0.own, `picks read before the nightly update: not used (${JSON.stringify(q)})`);
   q = await pickNow({ picks: { rounds: rounds.filter((x) => x !== pickAt.y + '-' + pickAt.r), moved: withPick } }); const q2 = await pickNow({ picks: 'x' });
