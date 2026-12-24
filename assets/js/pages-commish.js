@@ -78,7 +78,7 @@
       if (!c) { w.push('no lineup set'); m.push('no lineup is set'); } else {
         if (c.hurt.length) { w.push('starting ' + links(c.hurt) + ', injured'); m.push(names(c.hurt) + (c.hurt.length > 1 ? ' are' : ' is') + ' injured'); }
         if (c.dead.length) { w.push(links(c.dead) + ' without a game'); m.push(names(c.dead) + (c.dead.length > 1 ? ' have' : ' has') + ' no games'); }
-        if (c.gFailSet > 0.12) { w.push(U.odds(c.gFailSet) + ' risk of missing the ' + X.minGP + '-goalie-game minimum'); m.push('there\'s a ' + U.odds(c.gFailSet) + ' chance your goalies play fewer than ' + X.minGP + ' games'); }
+        if (c.gFailSet > 0.12) { w.push(U.odds(c.gFailSet) + ' risk of missing the ' + X.minGP + '-goalie-game minimum'); m.push('there\'s ' + U.an(U.odds(c.gFailSet)) + ' chance your goalies play fewer than ' + X.minGP + ' games'); }
       }
       if (w.length) add(!c || c.gFailSet > 0.3 ? 1.5 : 1, r.t, team(r.t) + ': ' + w.join('; ') + '.', week + ' locks ' + lock + '. In the lineup you have now, ' + m.join('; ') + '.');
     });

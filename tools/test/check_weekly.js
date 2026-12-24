@@ -106,7 +106,8 @@ weeks.forEach((w) => {
   const B = W.swingBits(w.n, F), C = (DP.modelCalls ? DP.modelCalls() || [] : []).filter((m) => m.n === w.n && m.res === 0 && !m.re).map((m) => m.pd);
   ok(!C.length || Math.min(...C) >= 0.35 ? !B.upset : B.upset && B.upset.pd === Math.min(...C), `week ${w.n}: the upset of the week is the site's own longest odds (${B.upset && B.upset.pd} of ${C.join(' ')})`);
   ok(!B.comeback || (B.comeback.low.d && B.comeback.low.p < 0.35 && res[B.comeback.t] === 1), `week ${w.n}: a comeback is a winner who was behind during the week`);
-  ok(!B.wire || B.wire.z.f.pts.slice(0, -1).every((p) => (B.wire.t === B.wire.z.f.a ? p.win : p.loss) >= 0.5), `week ${w.n}: wire to wire`);
+  ok(!B.wire || B.wire.z.f.pts.slice(0, -1).every((p) => p.d === null || (B.wire.t === B.wire.z.f.a ? p.win : p.loss) >= Math.max(0.5, B.wire.low.p)), `week ${w.n}: wire to wire`);
+  ok(U.an('8%') === 'an 8%' && U.an('18%') === 'an 18%' && U.an('80%') === 'an 80%' && U.an('22%') === 'a 22%' && U.an('1%') === 'a 1%', 'a or an before a chance');
   const txt = W.chatText(D, {}, []);
   ok(!/undefined|NaN|null/.test(txt) && (!/Stole one/.test(txt) || D.lucky.sw < 0.45), `week ${w.n}: the text for the chat`);
 });

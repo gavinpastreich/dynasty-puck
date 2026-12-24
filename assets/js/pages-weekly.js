@@ -139,7 +139,7 @@
       return { z: z, t: win, lose: win === z.f.a ? z.f.b : z.f.a, low: lo };
     }).filter(function (q) { return q.low; }).sort(function (a, b) { return a.low.p - b.low.p; });
     var ups = (DP.values && DP.modelCalls ? DP.modelCalls() || [] : []).filter(function (m) { return m.n === n && m.res === 0 && !m.re; }).sort(function (a, b) { return a.pd - b.pd; })[0];
-    var ww = y.filter(function (q) { return q.z.s.low.p >= 0.5; }).sort(function (a, b) { return b.z.s.low.p - a.z.s.low.p; })[0];
+    var ww = y.filter(function (q) { return q.low.p >= 0.5; }).pop();
     return { low: y[0] || null, comeback: y[0] && y[0].low.p < 0.35 ? y[0] : null, upset: ups && ups.pd < 0.35 ? ups : null, wire: ww && ww !== y[0] ? ww : null };
   }
   // trade value by today's model, per receiving team
@@ -359,7 +359,7 @@
       if (X.draft) W2.push('<b>' + DP.yr(1) + ' draft riser:</b> <a href="' + U.hash('draft', null, { p: X.draft.k }) + '">' + esc(X.draft.n) + '</a>, #' + X.draft.m.up.then + ' → #' + X.draft.rk + ' on Tankathon\'s board.');
       if (X.next && X.next.marquee) {
         var mq = X.next.marquee, cl = X.next.closest;
-        W2.push('<b>Week ' + X.next.n + (X.next.over ? ' (just ended)' : X.next.live ? ' (under way)' : '') + ' top of the table:</b> ' + esc(tn(mq.a)) + ' (' + U.ord(D.after.by[mq.a].rank) + ') vs ' + esc(tn(mq.b)) + ' (' + U.ord(D.after.by[mq.b].rank) + '; projected ' + U.fmt(mq.ea, 1) + ' – ' + U.fmt(mq.eb, 1) + ' categories).' + (cl && cl !== mq ? ' Closest on paper: ' + esc(tn(cl.a)) + ' vs ' + esc(tn(cl.b)) + ' (' + U.fmt(cl.ea, 1) + ' – ' + U.fmt(cl.eb, 1) + ').' : '') +
+        W2.push('<b>Week ' + X.next.n + (X.next.over ? ' (just ended)' : X.next.live ? ' (under way)' : '') + ' best-placed pairing:</b> ' + esc(tn(mq.a)) + ' (' + U.ord(D.after.by[mq.a].rank) + ') vs ' + esc(tn(mq.b)) + ' (' + U.ord(D.after.by[mq.b].rank) + '; projected ' + U.fmt(mq.ea, 1) + ' – ' + U.fmt(mq.eb, 1) + ' categories).' + (cl && cl !== mq ? ' Closest on paper: ' + esc(tn(cl.a)) + ' vs ' + esc(tn(cl.b)) + ' (' + U.fmt(cl.ea, 1) + ' – ' + U.fmt(cl.eb, 1) + ').' : '') +
           (X.next.live ? ' <a href="#/live">Live scoreboard →</a>' : ' <a href="' + U.hash('weekly', null, { w: X.next.n }) + '">Preview →</a>'));
       }
       if (W2.length) h += '<div class="u-mt card"><h2>What to watch</h2><ul class="u-ul small">' + W2.map(function (s) { return '<li class="u-mbs">' + s + '</li>'; }).join('') + '</ul><p class="small muted">From Prospects, the Draft Center, Buy or Sell and next week\'s projections, as of today.</p></div>';
@@ -386,7 +386,7 @@
         starsTxt = parts.map(function (x) { return x[0] + ': ' + x[1].p.n + ' (' + U.teamName(x[1].t) + '), ' + lineTxt(x[1]); });
         // lineup regret of the week: the one swap that would have changed a result most
         var RG = DP.lineupRegrets ? DP.lineupRegrets(n) : null, rg = RG && RG[0], rli = U.qs('#wk-regret', el);
-        if (rli && rg && rg.gain >= 2) { rli.hidden = false; rli.innerHTML = '<b>Lineup regret of the week:</b> ' + DP.regretText(rg) + ' <span class="muted">(' + RG.filter(function (x) { return x.flip; }).length + ' matchup' + (RG.filter(function (x) { return x.flip; }).length === 1 ? '' : 's') + ' a single swap would have flipped)</span>'; }
+        if (rli && rg && rg.gain >= 2) { rli.hidden = false; rli.innerHTML = '<b>Lineup regret of the week:</b> ' + DP.regretText(rg) + ' <span class="muted">(' + (RG.filter(function (x) { return x.flip; }).length || 'no') + ' matchup' + (RG.filter(function (x) { return x.flip; }).length === 1 ? '' : 's') + ' a single swap would have flipped)</span>'; }
         // playoff odds movers over the week (odds history in data/values.js)
         if (DP.loadValues && DP.oddsBetween) DP.loadValues(function () {
           var oi = U.qs('#wk-odds', el), O = DP.oddsBetween(D.w.from, addDays(D.w.to, 1), true); if (!oi || !O) return;
@@ -425,10 +425,10 @@
           var sc = function (t) { var x = D.games.filter(function (y) { return y.a === t || y.b === t; })[0]; return t === x.a ? score(x.g, 'a') : score(x.g, 'b'); };
           var when = function (d) { return 'after ' + DOWS[new Date(d + 'T12:00:00Z').getUTCDay()] + '\'s games'; };
           sw.hidden = false;
-          sw.innerHTML = [B.upset ? '<b>Upset of the week:</b> the site gave ' + esc(tn(B.upset.dog)) + ' a ' + U.odds(B.upset.pd) + ' chance before the lineups locked, and it beat ' + esc(tn(B.upset.fav)) + ' ' + esc(sc(B.upset.dog)) + '.' : '',
-            cb ? '<b>Comeback of the week:</b> ' + esc(tn(cb.t)) + ' was down to a ' + U.odds(cb.low.p) + ' chance ' + esc(when(cb.low.d)) + ' and still beat ' + esc(tn(cb.lose)) + ' ' + esc(sc(cb.t)) + '.'
+          sw.innerHTML = [B.upset ? '<b>Upset of the week:</b> the site gave ' + esc(tn(B.upset.dog)) + ' ' + U.an(U.odds(B.upset.pd)) + ' chance before the lineups locked, and it beat ' + esc(tn(B.upset.fav)) + ' ' + esc(sc(B.upset.dog)) + '.' : '',
+            cb ? '<b>Comeback of the week:</b> ' + esc(tn(cb.t)) + ' was down to ' + U.an(U.odds(cb.low.p)) + ' chance ' + esc(when(cb.low.d)) + ' and still beat ' + esc(tn(cb.lose)) + ' ' + esc(sc(cb.t)) + '.'
               : B.low ? '<b>No real comebacks:</b> once the games began, no winner\'s chance fell below ' + U.odds(B.low.low.p) + '.' : '',
-            B.wire ? '<b>Wire to wire:</b> ' + esc(tn(B.wire.t)) + ' never dropped below ' + U.odds(B.wire.z.s.low.p) + '.' : ''].filter(Boolean).join(' ') +
+            B.wire ? '<b>Wire to wire:</b> ' + esc(tn(B.wire.t)) + ' was at ' + U.odds(B.wire.low.p) + ' or better after every day.' : ''].filter(Boolean).join(' ') +
             ' <span class="muted">(win odds rebuilt after each day; <a href="#/live?w=' + n + '">day by day on the scoreboard</a>)</span>';
           if (cb) { var fb = U.qs('#wk-flow', el); if (fb) fb.innerHTML = '<div class="u-mt card"><h2>How the comeback happened</h2><div class="hint">' + esc(U.poss(tn(cb.z.f.a))) + ' chance to win after each day (above the line = ' + esc(U.teamAbbr(cb.z.f.a)) + ' favored). Numbers under the days = categories each side led.</div>' + DP.flowChart(cb.z.f) + '</div>'; }
         }
@@ -461,7 +461,7 @@
     if (X.hot) out.push('Sell-high alert: ' + X.hot.p.n + ' (' + tn(X.hot.p.gm) + '), ' + DP.luckWhy(X.hot));
     if (X.prospect) out.push('Prospect of the week: ' + X.prospect.p.n + (X.prospect.x.owned ? ' (' + tn(X.prospect.p.gm) + ')' : ' (unowned)'));
     if (X.draft) out.push(DP.yr(1) + ' draft riser: ' + X.draft.n + ', #' + X.draft.m.up.then + ' to #' + X.draft.rk + ' on Tankathon');
-    if (X.next && X.next.marquee) out.push('Week ' + X.next.n + (X.next.over ? ' (just ended)' : X.next.live ? ' (under way)' : '') + ' top of the table: ' + tn(X.next.marquee.a) + ' (' + U.ord(D.after.by[X.next.marquee.a].rank) + ') vs ' + tn(X.next.marquee.b) + ' (' + U.ord(D.after.by[X.next.marquee.b].rank) + ')');
+    if (X.next && X.next.marquee) out.push('Week ' + X.next.n + (X.next.over ? ' (just ended)' : X.next.live ? ' (under way)' : '') + ' best-placed pairing: ' + tn(X.next.marquee.a) + ' (' + U.ord(D.after.by[X.next.marquee.a].rank) + ') vs ' + tn(X.next.marquee.b) + ' (' + U.ord(D.after.by[X.next.marquee.b].rank) + ')');
     out.push('', 'Full recap: ' + ((DP.meta.alerts && DP.meta.alerts.siteUrl) || '') + '#/weekly?w=' + D.n);
     return out.join('\n');
   }
