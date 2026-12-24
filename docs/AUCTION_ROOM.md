@@ -225,8 +225,9 @@ Commissioner page; they aren't part of the auction's public history.
   when it closes again). If the team has already spent that token, it keeps the player it spent it on, and the reopened
   one gives none back.
 - Enter a sale made outside the room. A price far over HQ's estimate asks first, like a bid.
-- Nominate or bid for a team (a manager with no signal). While that window is open the price, who leads and the clock run on, and
-  the amount stays the next bid until you type your own. Not while the auction is paused.
+- Nominate or bid for a team (a manager with no signal). You pick the team each time. While that window is open the price, who leads and
+  the clock run on, and the amount stays the next bid until you type your own. If a private max tops the bid at once, you're told who still
+  leads. Not while the auction is paused.
 - **"I bid in time"**: under **Problems reported**, **Show refused bids** lists the bids and nominations the server got but turned
   down: the time to the second by its own clock, the team, the player, the amount and what it was told. A bid that's
   neither there nor in the bid history never reached the server. Turned-down maxes aren't listed (a max is private).
@@ -621,7 +622,7 @@ One folder, one server: a second one started on the same folder stops itself wit
 2. **The day before**
    - Commissioner page, **Before you start**: every line ✅. **Bring in HQ's changes** if the rosters are older than HQ's.
    - Check settings and the Rules page.
-   - Set an automatic start time, or plan to press Start.
+   - **Set a start time** (next to the Start button), or plan to press Start.
    - Back up now, and check the off-machine copy arrived.
 3. **During**
    - Leave it alone. If something breaks, **pause first**, then fix (undo, take down, give back).
