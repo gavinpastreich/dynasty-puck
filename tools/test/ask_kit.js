@@ -8,7 +8,11 @@
 'use strict';
 const quiet = new WeakSet();
 module.exports = function (pg, fn) {
-  const c = pg.context(); if (!quiet.has(c)) { quiet.add(c); c.route(/\/live-data\//, (r) => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })).catch(() => {}); }
+  const c = pg.context(); if (!quiet.has(c)) {
+    quiet.add(c); c.route(/\/live-data\//, (r) => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })).catch(() => {});
+    // DP_WIDE=1: in a font wider than most phones' own, as on GitHub's machines (page_kit.js does the same for its pages)
+    if (process.env.DP_WIDE) c.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'body, body * { font-family: "DejaVu Sans", Verdana, sans-serif !important; }'; document.head.appendChild(s); })).catch(() => {});
+  }
   pg.on('dialog', fn);
   pg.exposeFunction('__ask', (q) => new Promise((done) => fn({
     type: () => q.def === null ? 'confirm' : 'prompt', message: () => q.text, defaultValue: () => q.def || '',
