@@ -32,8 +32,9 @@
     return Object.keys(cols).filter(function (t) { return t !== me; }).map(function (t) { return [t, P().far(c, cols[t])]; }).sort(function (a, b) { return a[1] - b[1]; })[0] || ['', 99];
   }
   function today() { var o = {}; DP.E.teams.forEach(function (t) { o[t] = U.teamColor(t).toLowerCase(); }); return o; }
-  function mine(t) { return (U.store.get(KEY, {}) || {})[t] || {}; }
-  function keep(t, v) { var a = U.store.get(KEY, {}) || {}; a[t] = v; U.store.set(KEY, a); }
+  // (what is kept is read as it should be, or not at all)
+  function mine(t) { var x = U.store.get(KEY, {})[t] || {}, hex = function (c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : ''; }; return { c: hex(x.c), c2: hex(x.c2), a: typeof x.a === 'string' ? letters(x.a) : '' }; }
+  function keep(t, v) { var a = U.store.get(KEY, {}); a[t] = v; if (!U.store.set(KEY, a)) U.notKept(); }
   function letters(s) { return String(s || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase(); }
   function badge(c, a, size) { return '<span class="tbadge' + (size ? ' ' + size : '') + '" style="--tc:' + c + '" aria-hidden="true">' + esc(a) + '</span>'; }
 
@@ -42,12 +43,18 @@
   DP.askColors = function () { return 'Pick your team\'s color for the site: ' + location.href.replace(/#.*/, '') + '#/team-colors\nTap a color you like, and a second choice in case somebody else has it. Then tap "Copy my answer" and paste it here. No answer: your team keeps a color the site picks.'; };
   // the answers in a pasted chat: [{t, c, c2, a}], the first to answer first; a later one of the same team counts instead
   DP.readColors = function (text) {
-    var at = [], low = String(text || ''); DP.E.teams.forEach(function (t) {
-      var n = U.teamName(t).toLowerCase(), i = -1, l = low.toLowerCase(), hits = []; while ((i = l.indexOf(n, i + 1)) >= 0) hits.push(i);
-      // (a name in a sentence of its own is no answer: a color has to follow on the same line)
-      hits.forEach(function (h) { var line = low.slice(h + n.length).split('\n')[0], c = (line.match(HEX) || []).map(function (x) { return x.toLowerCase(); }), a = /letters\s+([A-Za-z0-9]{1,3})\b/i.exec(line); if (c.length) at.push({ t: t, i: h, c: c[0], c2: c[1] && c[1] !== c[0] ? c[1] : '', a: a ? a[1].toUpperCase() : '' }); });
+    // line by line, a name from there to the next team's name: a chat pasted as one long line gave a team the next one's color as its second choice.
+    // The longest name first: "Gavitron II" is no answer of a team called Gavitron. A phone's curly apostrophe is an apostrophe
+    var by = {}, L = DP.E.teams.map(function (t) { var n = U.teamName(t).replace(/[\u2018\u2019]/g, "'").toLowerCase(); by[n] = t; return n; }).sort(function (a, b) { return b.length - a.length; }), last = {}, n = 0;
+    var re = new RegExp(L.map(function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|'), 'ig');
+    String(text || '').replace(/[\u2018\u2019]/g, "'").split(/[\r\n\u2028\u2029]+/).forEach(function (line) {
+      var at = [], m; re.lastIndex = 0; while ((m = re.exec(line)) && m[0]) at.push([by[m[0].toLowerCase()], m.index, m.index + m[0].length]);
+      // (a name in a sentence of its own is no answer: a color has to follow)
+      at.forEach(function (x, i) {
+        var s = line.slice(x[2], i + 1 < at.length ? at[i + 1][1] : line.length), c = (s.match(HEX) || []).map(function (h) { return h.toLowerCase(); }), a = /letters\s+([A-Za-z0-9]{1,3})\b/i.exec(s);
+        if (c.length && x[0]) last[x[0]] = { t: x[0], i: n++, c: c[0], c2: c[1] && c[1] !== c[0] ? c[1] : '', a: a ? a[1].toUpperCase() : '' };
+      });
     });
-    var last = {}; at.sort(function (a, b) { return a.i - b.i; }).forEach(function (x) { last[x.t] = x; });
     return Object.keys(last).map(function (t) { return last[t]; }).sort(function (a, b) { return a.i - b.i; });
   };
   // who gets what: in the order of the answers, the first choice unless it looks like one already given, then the second; teams without an answer keep
