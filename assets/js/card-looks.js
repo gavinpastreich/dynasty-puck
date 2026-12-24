@@ -66,9 +66,10 @@
     var E = DP.E, sc = p.nt26 && DP.nhl.sched[p.nt26]; if (!sc || E.seasonOver()) return '';
     if (DP.offNhl(p)) return row('Next 7 days', '<p>No NHL games until he\'s called up.</p>');
     var t = E.dayIndex(E.now().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })), G = sc.filter(function (r) { return r[0] >= t && r[0] < t + 7; }), has = {}; sc.forEach(function (r) { has[r[0]] = 1; });
+    var up = 0, down = 0;   // (what the signs mean stands under them: a phone has no pointer to hold over them)
     return row('Next 7 days', G.length ? '<ul class="hc-g">' + G.map(function (r) {
-      var o = DP.dayEase(p, r[0]), e = o === null || Math.abs(o - 1) < 0.03 ? '' : o > 1 ? ' <span class="good" title="Soft matchup for him">▲<span class="sr-only">soft matchup</span></span>' : ' <span class="bad" title="Tough matchup for him">▼<span class="sr-only">tough matchup</span></span>', d = E.dateOfDay(r[0]);
-      return '<li><small>' + d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) + ' ' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '</small>' + (r[2] ? 'vs ' : '@ ') + '<b>' + esc(r[1]) + '</b>' + e + (has[r[0] - 1] ? '<small>2nd night</small>' : '') + '</li>'; }).join('') + '</ul>' : '<p>No games.</p>');
+      var o = DP.dayEase(p, r[0]), e = o === null || Math.abs(o - 1) < 0.03 ? '' : o > 1 ? ++up && ' <span class="good" title="Soft matchup for him">▲<span class="sr-only">soft matchup</span></span>' : ++down && ' <span class="bad" title="Tough matchup for him">▼<span class="sr-only">tough matchup</span></span>', d = E.dateOfDay(r[0]);
+      return '<li><small>' + d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) + ' ' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '</small>' + (r[2] ? 'vs ' : '@ ') + '<b>' + esc(r[1]) + '</b>' + e + (has[r[0] - 1] ? '<small>2nd night</small>' : '') + '</li>'; }).join('') + '</ul>' + (up + down ? '<p class="cp-key" aria-hidden="true">' + (up ? '<span><b class="good">▲</b> easier</span>' : '') + (down ? '<span><b class="bad">▼</b> harder</span>' : '') + '</p>' : '') : '<p>No games.</p>');
   }
   var why = function (C) { return row('His value', C.why); };
   // four buttons in a line, their signs over the words, and what is needed less often without boxes
