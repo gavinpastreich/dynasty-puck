@@ -382,6 +382,12 @@ if (PART) (async () => {
   await go('race', 5000);
   ok(await page.evaluate(() => document.querySelectorAll('#rc-line tbody tr').length === DP.E.teams.length || /regular season is over|starts with the first/.test(document.querySelector('#main').innerText)), 'playoff race: every team around the line');
   ok(await page.evaluate(() => { const r = document.querySelectorAll('#po-stakes tbody tr').length; return r === 0 ? /No regular-season week/.test(document.querySelector('#po-stakes').innerText) : r === DP.E.teams.length; }), "playoff race: this week's stakes for every team");
+  { // a new live score draws the page again: what was there stays until the new odds are ready, then the table is a live one again
+    const r = await page.evaluate(() => { const n = () => ['#rc-line', '#po-stakes', '#rc-cheer', '#rc-set'].map((s) => { const e = document.querySelector(s); return !e ? 'gone' : /Simulating the season|Re-deciding this week|Working through/.test(e.innerText) ? 'waiting' : e.innerHTML ? 'filled' : 'empty'; }).join(); const was = document.querySelector('#rc-line'), a = n(); DP.liveOddsCache = {}; DP.render(); return { a, b: n(), other: document.querySelector('#rc-line') !== was || !was }; });
+    ok(r.a === r.b && r.other, `playoff race: a redraw doesn't empty the tables (${r.a} -> ${r.b})`);
+    await page.waitForTimeout(3000); const th = await page.evaluate(() => { const t = [...document.querySelectorAll('#rc-line th.sortable')][1]; if (!t) return null; t.click(); return [...document.querySelectorAll('#rc-line th.sorted')].map((x) => x.textContent.trim()).join(); });
+    ok(th === null || /^Team/.test(th), `playoff race: and the new table sorts (${th})`);
+  }
   await page.evaluate(() => { location.hash = '#/weekly?w=next'; }); await page.waitForTimeout(6000);
   ok(await page.evaluate(() => { const t = (document.querySelector('#pv-text') || {}).value || ''; return /Playoff odds at stake|preview/.test(t); }), 'weekly preview: stakes in the text');
   // who each side misses is on its card and in the text for the chat, named with the team; and the text has no pointer to a page
