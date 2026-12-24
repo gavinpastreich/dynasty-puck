@@ -196,10 +196,10 @@ button opens the right one. Giving a page its own place in the menu again is a s
 
 | When | What is missing | What would be there |
 |---|---|---|
-| A cap crunch | The site says "clear $2.3M of cap first" and stops there | **Make room**, on Contracts & Cap: type or tap the amount, get the cheapest ways to free it (IR, a drop with its dead cap in every season, a trade to a team with room), and what each costs you. Today the Pickup Planner and "Try a lineup" do this only to fit in a free agent |
-| A prospect is close to 84 games | When he graduates is there; whether to call him up isn't | **Call him up or keep him down**, on Prospects: what he adds to next week's lineup, against what you give up when he can't go back down |
-| All year | Each date was on a page of its own, and no page had the whole year | ✓ **The league's year**, on Start Here, with the next date on the Dashboard: what is due, when, and the page for it. The auction, the contract calls and the rookie draft say "no date set yet" until the commissioner puts them into the settings file (`dates`): one with "auction", "calls" or "draft" in its name takes that place |
-| The rookie draft | The odds are in Mock Draft, which needs a run first | **Your picks**, on top of the Draft Center: each pick you own, what it is worth, and who is likely still there |
+| A cap crunch (**built**) | The site says "clear $2.3M of cap first" and stops there | **Make room**, on Contracts & Cap: type or tap the amount, get the cheapest ways to free it (IR, a drop with its dead cap in every season, a trade to a team with room), and what each costs you. Today the Pickup Planner and "Try a lineup" do this only to fit in a free agent |
+| A prospect is close to 84 games (**built**) | When he graduates is there; whether to call him up isn't | **Call him up or keep him down**, on Prospects: what he adds to next week's lineup, against what you give up when he can't go back down |
+| All year (**built**) | Each date was on a page of its own, and no page had the whole year | **The league's year**, on Start Here, with the next date on the Dashboard: what is due, when, and the page for it. The auction, the contract calls and the rookie draft say "no date set yet" until the commissioner puts them into the settings file (`dates`): one with "auction", "calls" or "draft" in its name takes that place |
+| The rookie draft (**built**) | The odds are in Mock Draft, which needs a run first | **Your picks**, on top of the Draft Center: each pick you own, what it is worth, and who is likely still there |
 
 ## Only in season
 

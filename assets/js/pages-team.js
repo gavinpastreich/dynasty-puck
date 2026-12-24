@@ -295,7 +295,7 @@
     var flags = [];
     var ros = E.rosters[t];
     var nextYr = s.cap[1];
-    if (s.space < 0) flags.push('<span class="bad">Over the cap by ' + U.m(-s.space) + ' in ' + DP.sy(0) + '.</span>');
+    if (s.space < 0) flags.push('<span class="bad">Over the cap by ' + U.m(-s.space) + ' in ' + DP.sy(0) + '.</span> <a class="nw" href="' + DP.makeRoom.href(t, -s.space) + '">Cheapest ways to make room →</a>');
     // next season's space and the contract calls, as the Offseason Planner counts them (DP.callsIn): this card gave the space under
     // the deals signed today ($41.0M) and the contract sheet's list (2 players) where the planner had $37.95M and 4 calls. The
     // sheet's list against the planner's is Commissioner Checks' business (DP.sheetCalls)
