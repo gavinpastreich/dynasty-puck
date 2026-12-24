@@ -273,6 +273,19 @@ function record(r) {
   if (disk) { console.log('Writing the records works again (it failed from ' + new Date(disk.since).toISOString() + ')'); disk = null; }
 }
 function backupsByTime() { try { return fs.readdirSync(path.join(DIR, 'backups')).filter((x) => /\.json$/.test(x) && !/-copy\.json$/.test(x)).sort(); } catch (e) { return []; } }
+// is a backup a test's? (the settings are at the front of the file, so the list needn't read a hundred whole auctions; a file never changes)
+const bkTests = new Map();
+function ofTest(x) {
+  if (!bkTests.has(x)) {
+    let t = false;
+    try {
+      const f = path.join(DIR, 'backups', x), b = Buffer.alloc(16384), fd = fs.openSync(f, 'r'); let n = 0; try { n = fs.readSync(fd, b, 0, b.length, 0); } finally { fs.closeSync(fd); }
+      const m = /"settings":(\{[\s\S]*?\}),"teams":\[/.exec(b.toString('utf8', 0, n)); t = !!((m ? JSON.parse(m[1]) : readJson(f, {}).settings) || {}).test;
+    } catch (e) { return false; }   // (not read this time: asked again)
+    if (bkTests.size > 1000) bkTests.clear(); bkTests.set(x, t);
+  }
+  return bkTests.get(x);
+}
 function backup(tag) {
   if (!S) return '';
   const name = 'auction-' + stamp() + '-v' + S.v + (tag ? '-' + tag : '') + '.json', f = path.join(DIR, 'backups', name);
@@ -427,9 +440,9 @@ const asked = new Map();   // sid -> when
 const openRoom = (sid) => nowMs() - (asked.get(sid) || 0) < 45000 || Array.from(streams).some((c) => c.sid === sid);
 const roomsOpen = () => { let n = streams.size; asked.forEach((at, sid) => { if (nowMs() - at >= 45000) asked.delete(sid); else if (!Array.from(streams).some((c) => c.sid === sid)) n++; }); return n; };
 const sheetCsv = (x) => (/[^\x00-\x7f]/.test(x) ? '\ufeff' : '') + x;   // (Excel reads a file without the mark as Windows text: "TerÃ¤vÃ¤inen")
-function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) v.reports = reports; v.net = A.NET; if (t) v.wn = AL.wantN(t); if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
+function viewFor(t, c) { const v = A.view(S, t); v.now = nowMs(); v.me = { t: t || null, c: !!c }; v.disk = disk ? { since: disk.since, err: disk.err } : null; if (S.settings.test) v.bots = botTeams(); if (c) { v.reports = reports; v.rep = [repN, repV]; } v.net = A.NET; if (t) v.wn = AL.wantN(t); if (S.rid) v.rid = S.rid; v.tag = tagFor(t, c); return v; }
 // what a room has: it sends this back to ask for news (POST /api/since), and the same again means nothing changed
-const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t]) || 0, t ? AL.wantN(t) : 0, disk ? 1 : 0, c ? reports : 0, S.settings.test ? botTeams().join('.') : ''].join();
+const tagFor = (t, c) => [S.id, S.created, S.rid || 0, S.v, (t && S.mn && S.mn[t]) || 0, t ? AL.wantN(t) : 0, disk ? 1 : 0, c ? repV : 0, S.settings.test ? botTeams().join('.') : ''].join();
 // the heartbeat on every live stream (below). Each change on a stream says so (hb), so a room knows from the first message
 // that a quiet stream is a dead one
 const HB_MS = 5000;
@@ -551,8 +564,13 @@ setInterval(() => {
   if (!S || !S.settings.test || !S.settings.bots || S.status !== 'live' || S.paused || disk) return;
   try { A.botStep(S, nowMs(), botTeams(), botMem, (t, a) => act({ t, c: 0 }, a, 'computer').ok); } catch (e) { console.error('computer players:', e.stack || e); }
 }, 500).unref();
-// problems managers report from the room: kept outside the auction's own record, for the commissioner
-let reports = 0; try { reports = fs.readFileSync(F_REP, 'utf8').split('\n').filter(Boolean).length; } catch (e) { /* none yet */ }
+// problems managers report from the room, kept outside the auction's own record, for the commissioner: how many aren't ticked
+// off, how many in all, and when that last changed
+let reports = 0, repN = 0, repV = 0;
+const readReps = () => { try { return fs.readFileSync(F_REP, 'utf8').split('\n').filter(Boolean).map((x) => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean); } catch (e) { return []; } };
+const countReps = (l) => { reports = l.filter((r) => !r.done).length; repN = l.length; repV = Math.max(repV + 1, nowMs()); };
+countReps(readReps());
+const saveReps = (l) => { l = l.slice(-2000); writeAtomic(F_REP, l.map((r) => JSON.stringify(r)).join('\n') + '\n'); countReps(l); streams.forEach((c) => { if (c.c) try { push(c); } catch (e) { /* the next change tells it */ } }); };
 // keep refused.jsonl to its last 5,000 lines
 setInterval(() => { try { const l = fs.readFileSync(F_REF, 'utf8').split('\n').filter(Boolean); if (l.length > 6000) fs.writeFileSync(F_REF, l.slice(-5000).join('\n') + '\n'); } catch (e) { /* none yet */ } }, 36e5).unref();
 
@@ -714,7 +732,7 @@ const routes = {
     // the setup key is only kept as a hash from now on (for starting over)
     if (acc.setupKey) { acc.setupHash = sha(acc.setupKey); acc.setupKey = null; }
     if (N.settings.test) { try { writeAtomic(F_SETUP, JSON.stringify(b.setup)); } catch (e) { console.error('setup.json not saved (' + (e.code || e.message) + ')'); } } else fs.rmSync(F_SETUP, { force: true });   // (a test can be started over)
-    try { if (fs.existsSync(F_REP)) fs.renameSync(F_REP, F('reports-' + stamp() + '.jsonl')); reports = 0; } catch (e) { console.error('old reports not put aside:', e.message); }   // problems reported in the one before
+    try { if (fs.existsSync(F_REP)) fs.renameSync(F_REP, F('reports-' + stamp() + '.jsonl')); countReps([]); } catch (e) { console.error('old reports not put aside:', e.message); }   // problems reported in the one before
     saveAcc(); try { backup('setup'); } catch (e) { console.error('backup:', e.message); } AL.newAuction();   // a new auction starts with no alerts set: every team turns its own on
     streams.forEach((c) => { try { c.res.end(); } catch (e) { /* gone */ } }); streams.clear();
     const token = newSession(null, true, req), resp = { ok: true, passwords: pws, commishPassword: cpw, token, me: { t: null, c: true } };
@@ -843,14 +861,26 @@ const routes = {
     if (limited('rep:' + (sess.t || 'cm'), 10, 6e5)) return send(res, 429, { ok: false, err: 'That\'s a lot of reports: wait ten minutes' });
     const b = await body(req, 16384), cut = (x, n) => (typeof x === 'string' ? x.trim().slice(0, n) : '');
     const text = cut(b.text, 2000); if (!text) return send(res, 400, { ok: false, err: 'Write what went wrong first' });
-    const r = { at: nowMs(), t: sess.t || null, c: sess.c ? 1 : 0, text, page: cut(b.page, 80), live: cut(b.live, 20), err: cut(b.err, 200), size: cut(b.size, 20), ua: String(req.headers['user-agent'] || '').slice(0, 160), v: S.v };
-    try {
-      let l = []; try { l = fs.readFileSync(F_REP, 'utf8').split('\n').filter(Boolean); } catch (e) { /* the first */ }
-      l.push(JSON.stringify(r)); if (l.length > 2000) l = l.slice(-2000);
-      writeAtomic(F_REP, l.join('\n') + '\n'); reports = l.length;
-    } catch (e) { return send(res, 503, { ok: false, err: 'The server couldn\'t save that: tell the commissioner another way' }); }
-    streams.forEach((c) => { if (c.c) try { push(c); } catch (e) { /* the next change tells it */ } });
+    const l = readReps(), r = { at: Math.max(nowMs(), l.length ? l[l.length - 1].at + 1 : 0), t: sess.t || null, c: sess.c ? 1 : 0, text, page: cut(b.page, 80), live: cut(b.live, 20), err: cut(b.err, 200), size: cut(b.size, 20), ua: String(req.headers['user-agent'] || '').slice(0, 160), v: S.v };
+    try { saveReps(l.concat(r)); } catch (e) { return send(res, 503, { ok: false, err: 'The server couldn\'t save that: tell the commissioner another way' }); }
     send(res, 200, { ok: true });
+  },
+  // the commissioner ticks a report off, or takes the tick back (at: when it came, its name in the file). It stays in the file
+  'POST /api/report-done': async (req, res, sess) => {
+    if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
+    const b = await body(req, 1024), l = readReps(), r = l.find((x) => x.at === b.at);
+    if (!r) return send(res, 404, { ok: false, err: 'That report isn\'t there any more: reload the page' });
+    if (!r.done !== !b.done) {
+      if (b.done) r.done = nowMs(); else delete r.done;
+      try { saveReps(l); } catch (e) { return send(res, 503, { ok: false, err: 'The server couldn\'t save that: try again' }); }
+    }
+    send(res, 200, { ok: true });
+  },
+  // a team's own reports, for the box it writes them in: what it wrote, and whether the commissioner has ticked it off
+  'GET /api/my-reports': (req, res, sess) => {
+    if (!sess) return send(res, 401, { ok: false, err: 'Your sign-in ended: sign in again' });
+    if (sess.w) return send(res, 403, { ok: false, err: 'This is a view-only link' });
+    send(res, 200, { ok: true, reports: readReps().filter((r) => r.t === (sess.t || null)).slice(-10).reverse().map((r) => ({ at: r.at, text: r.text, done: !!r.done })) });
   },
   // a move that got no answer: did it count? One that never came is crossed out, so it can't arrive late and count after all
   'POST /api/moved': async (req, res, sess) => {
@@ -947,8 +977,7 @@ const routes = {
   },
   'GET /api/reports': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
-    let l = []; try { l = fs.readFileSync(F_REP, 'utf8').split('\n').filter(Boolean).slice(-500).map((x) => JSON.parse(x)).reverse(); } catch (e) { /* none yet */ }
-    send(res, 200, { ok: true, reports: l });
+    send(res, 200, { ok: true, reports: readReps().slice(-500).reverse() });
   },
   // the moves the rules refused, newest first, for "I bid in time": who, when by the server's clock, what, and the answer
   // (bids and nominations only: that a team tried to set a max is its own business)
@@ -967,7 +996,7 @@ const routes = {
   'GET /api/backups': (req, res, sess) => {
     if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' });
     // (not the ones made for a team's own max bids or queue, nor the count of every move saved, nor a file's size: each would say somebody acted. records: the history's lines)
-    const all = backupsByTime().filter((x) => !/-own\.json$/.test(x)).reverse().slice(0, 100).map((x) => ({ file: x, at: fs.statSync(path.join(DIR, 'backups', x)).mtimeMs }));
+    const all = backupsByTime().filter((x) => !/-own\.json$/.test(x)).reverse().slice(0, 100).map((x) => ({ file: x, at: fs.statSync(path.join(DIR, 'backups', x)).mtimeMs, test: ofTest(x) ? 1 : 0 }));
     send(res, 200, { ok: true, backups: all, records: S ? S.seq : 0 });
   },
   'POST /api/backup-now': (req, res, sess) => { if (!sess || !sess.c) return send(res, 403, { ok: false, err: 'Commissioner only' }); send(res, 200, { ok: true, file: backup('by-commissioner') }); },

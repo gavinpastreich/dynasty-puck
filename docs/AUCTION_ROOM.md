@@ -192,7 +192,8 @@ at once, 3 minutes each, at least 45 seconds after a bid), and:
   backup is kept.
 
 **Report a problem** (**Report** on a phone) is on every auction page, in tests and in the real auction. The commissioner reads the reports on the
-Commissioner page; they aren't part of the auction's public history.
+Commissioner page and ticks them off with **Done** (they stay there, folded away); the manager then finds "Seen by the commissioner" in
+the box they reported it in. The reports aren't part of the auction's public history.
 
 ### Ending an evening
 
@@ -245,8 +246,9 @@ Commissioner page; they aren't part of the auction's public history.
 - **How many each team can have up** can be changed while it runs (Bid rules and settings): every team gets the difference right away.
 - With nominations that go to the **winner**, they can all end up with teams that are full or done. If the board stays empty for as
   long as a new high bid leaves on a clock (an hour at most), each team with an open spot and none left gets one.
-- Go back to a backup (**Server** → **Backups…**): each shows when it was made. Every open page follows, paused, and says which
-  moment the auction was put back to; bids, maxes, nominations and sales after it don't count.
+- Go back to a backup (**Server** → **Backups…**): each shows when it was made, and the ones from a test are marked (they can't be put
+  back into the real auction). Every open page follows, paused, and says which moment the auction was put back to; bids, maxes,
+  nominations and sales after it don't count.
 - Edit the player pool: take a player out (the maxes on him go), put one back, add one who's missing, change the hometown discount.
 - Post an announcement: every device says it at once, and it stays at the top of every auction page until that person presses
   "Got it" (on the Board, for ten minutes: nobody is at a TV to press it).
@@ -609,7 +611,7 @@ node tools/auction-server/server.js --port 8810 --host 127.0.0.1 --dir /var/lib/
 | `backups/` | a copy every 10 minutes while anything changes (the last 300), and one before any restore. `-own` in the name: only a team's private max bids or queue had changed (not in the commissioner's list; `--restore latest` counts them). `access-copy.json` in it holds the same hashes as `access.json` (no password or key) and `alerts-copy.json` is `alerts.json` again, so this folder alone brings the whole room back |
 | `alive` | when the server last ran |
 | `setup.json` | a test auction's setup, for starting it over (not kept for a real one) |
-| `reports.jsonl` | problems managers reported from the room (the last 2,000); a new setup puts the old ones aside |
+| `reports.jsonl` | problems managers reported from the room (the last 2,000; `done`: when the commissioner ticked it off); a new setup puts the old ones aside |
 | `...bad-<time>` | a file that couldn't be read, kept aside |
 | `records-aside-...`, `base-aside-...`, `...-before-restore-...` | the records from before they had to start again, or before a restore |
 

@@ -73,6 +73,12 @@ async function testAuction() {
   ok((await call('GET', '/api/reports', aa)).http === 403, 'managers can\'t read the reports');
   const rp = await call('GET', '/api/reports', cm); ok(rp.reports.length === 1 && rp.reports[0].t === 'AA' && rp.reports[0].text === 'The <b>clock</b> jumped' && rp.reports[0].page === '#/auction-room', 'the commissioner reads it as written');
   ok((await view(cm)).reports === 1, 'and sees the count');
+  // ticked off: out of the count, kept in the list, and its manager can see it was read
+  const at1 = rp.reports[0].at, tick = (who, at, done) => call('POST', '/api/report-done', who, { at, done }), my = async (who) => (await call('GET', '/api/my-reports', who)).reports.map((r) => r.text + (r.done ? ': seen' : '')).join();
+  ok(await my(aa) === 'The <b>clock</b> jumped' && await my(cm) === '' && (await tick(aa, at1, true)).http === 403 && (await tick(cm, at1 + 7, true)).http === 404, 'a team sees its own report, nobody else\'s, and can\'t tick it off');
+  ok((await tick(cm, at1, true)).ok && (await tick(cm, at1, true)).ok, 'the commissioner ticks it off (twice is the same)'); v = await view(cm);
+  ok(v.reports === 0 && v.rep[0] === 1 && (await call('GET', '/api/reports', cm)).reports[0].done > at1 && await my(aa) === 'The <b>clock</b> jumped: seen', 'none left to look at, it\'s still there, and its team sees it was read');
+  ok((await tick(cm, at1, false)).ok && (await view(cm)).reports === 1 && await my(aa) === 'The <b>clock</b> jumped' && (await tick(cm, at1, true)).ok, '... and back on the list');
   for (let i = 0; i < 9; i++) await call('POST', '/api/report', aa, { text: 'again ' + i });
   ok((await call('POST', '/api/report', aa, { text: 'one more' })).http === 429, 'the 11th report in ten minutes waits');
   // a team whose manager gets a new password isn't the computer's while they sign in again (they came back to its bids)
@@ -105,9 +111,14 @@ async function testAuction() {
   // a restart in the middle keeps it all
   p.kill('SIGKILL'); await new Promise((r) => p.once('exit', r)); run(PORT, dir); await until(() => call('GET', '/api/hello').catch(() => null), 10000);
   const w3 = await view(aa); ok(w3 && w3.settings.test && w3.created === v.created, 'a crash and restart after starting over: the same test goes on');
+  const rq = (await call('GET', '/api/reports', cm)).reports, wc = await view(cm); ok(rq.length === 10 && rq.filter((r) => r.done).map((r) => r.at).join() === String(at1) && wc.reports === 9 && wc.rep[0] === 10, 'the report ticked off still is, the other 9 aren\'t');
   // the real auction, set up on the same server afterwards: nothing of the test comes along
   const re = await call('POST', '/api/setup', cm, { key, confirm: 'START OVER', setup: doc(false) }), rv = await view(re.token);
   ok(re.ok && !rv.settings.test && rv.bots === undefined && !rv.reports && !(await call('GET', '/api/reports', re.token)).reports.length && !fs.existsSync(path.join(dir, 'setup.json')), 'the real auction set up where the test was: no computer teams, none of the test\'s problem reports: ' + (re.err || rv.reports));
+  // its list of backups says which ones are the test's; those can't be put back into it, its own can
+  const rb = (await call('POST', '/api/backup-now', re.token, {})).file, bl = (await call('GET', '/api/backups', re.token)).backups, told = (b) => JSON.parse(fs.readFileSync(path.join(dir, 'backups', b.file), 'utf8')).settings.test ? 1 : 0, T = bl.filter((b) => b.test);
+  ok(T.length >= 2 && T.length < bl.length && bl.every((b) => b.test === told(b)) && bl.find((b) => b.file === rb).test === 0, 'the backups list marks the test\'s: ' + T.length + ' of ' + bl.length);
+  const no = await call('POST', '/api/restore', re.token, { file: T[0].file }), yes = await call('POST', '/api/restore', re.token, { file: rb }); ok(no.http === 409 && /from a test auction/.test(no.err) && yes.ok && !(await view(re.token)).settings.test, 'one of them is refused, one of its own is taken: ' + [no.err, yes.err].filter(Boolean).join(' / '));
   { const ac = JSON.parse(fs.readFileSync(path.join(dir, 'access.json'), 'utf8')); ok(!ac.held && !ac.left, 'nor who was away or on the way back in the test'); }
 }
 async function realAuction() {
