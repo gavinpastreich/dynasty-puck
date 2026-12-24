@@ -50,7 +50,7 @@
     var nhl = keys.map(function (k) { var p = V.by[k] ? null : watchedNhl(k); return p ? { k: k, w: W[k], p: p } : null; }).filter(Boolean), isNhl = {}; nhl.forEach(function (r) { isNhl[r.k] = 1; });
     var rows = keys.filter(function (k) { return !isNhl[k]; }).map(function (k) { var row = V.by[k]; return { k: k, w: W[k], row: row }; });
     body.innerHTML = (nhl.length ? '<h3>NHL players</h3><div id="wl-n"></div><p class="small muted">Dynasty value when you starred them, and now. Kept on this device only.</p>' + (rows.length ? '<h3>Prospects</h3>' : '') : '') +
-      (rows.length ? '<div id="wl-t"></div><p class="small muted">Stock and rank when you starred him, and now (Prospect Radar model). Kept on this device only.</p>' : '');
+      (rows.length ? '<div id="wl-t"></div><p class="small muted">Stock and rank when you starred him, and now, as in the Rankings. Kept on this device only.</p>' : '');
     if (nhl.length) ui.table(U.qs('#wl-n', body), {
       rows: nhl, sort: 'dv', csv: 'my-player-watchlist.csv',
       cols: [

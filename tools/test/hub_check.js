@@ -8,7 +8,7 @@ const K = require('./page_kit.js');
 let bad = 0, n = 0; const t0 = Date.now();
 const ok = (c, m, x) => { n++; if (!c) bad++; if (!c || process.env.VERBOSE) console.log((c ? '✓ ' : '✗ ') + m + (c || x === undefined ? '' : ': ' + JSON.stringify(x).slice(0, 400))); };
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const NORMAL = { week: ['lineup', 'slots', 'ir'], season: ['season', 'regret', 'carry', 'cats', 'usage'], strat: ['strat', 'cats', 'recs'], roster: ['new', 'roster', 'pipe', 'radar'] };
+const NORMAL = { week: ['lineup', 'slots', 'ir'], season: ['season', 'regret', 'carry', 'cats', 'usage'], strat: ['strat', 'cats', 'recs'], roster: ['new', 'roster', 'pipe', 'radar', 'age'] };
 const kept = (P) => P.evaluate(() => JSON.parse(localStorage.getItem('dp_dash_team')));
 const put = (P, o) => P.evaluate((o) => { Object.keys(o).forEach((k) => (o[k] === null ? localStorage.removeItem('dp_' + k) : localStorage.setItem('dp_' + k, JSON.stringify(o[k])))); }, o);
 const go = async (P, h) => { await P.evaluate(() => { location.hash = '#/rules'; }); await P.waitForTimeout(30); await K.go(P, h, 20000); };
@@ -53,6 +53,10 @@ const text = (P) => P.evaluate(() => document.querySelector('#toast').textConten
   await go(P, 'team/' + T + '?at=tj-roster'); await P.waitForTimeout(400); r = await P.evaluate(() => Math.round(document.querySelector('#tj-roster').getBoundingClientRect().top)); ok(await open(P) === 'roster' && r > 0 && r < 400 && !(await built(P)).season, 'at=: the card\'s view is opened and the page is on it', [await open(P), r]);
   await put(P, { teamView: 'season' }); await go(P, 'home'); r = await P.evaluate(() => { const a = [...document.querySelectorAll('.needs a[data-needsec]')][0]; if (a) a.click(); return a && a.dataset.needsec; }); await K.settle(P, 15000); await P.waitForTimeout(500);
   if (r) ok(await open(P) === 'week' && await P.evaluate((s) => document.activeElement.closest('.card').id === s, r), '“What needs me today” on the Dashboard opens the Hub on its card', r);
+  // what age does to the veterans: closed, its data fetched when it's opened, the rows those of the Aging Curves page
+  await go(P, 'team/' + T + '?view=roster'); r = await P.evaluate(() => { const d = document.querySelector('#tj-age'); return [d.open, document.querySelector('#t-vets').innerHTML]; }); ok(r[0] === false && r[1] === '', 'the veterans\' card is closed and empty', r);
+  await P.click('#tj-age summary'); await P.waitForFunction(() => !/Loading/.test(document.querySelector('#t-vets').textContent) && document.querySelector('#t-vets').children.length);
+  r = await P.evaluate((T) => { const f = (g) => DP.agingVets(T, DP.agingCurves(DP.aging), DP.comps || null, g), n = (h) => (h.match(/<tr>/g) || []).length - (h ? 1 : 0); return [document.querySelectorAll('#t-vets tbody tr').length, n(f(false)) + n(f(true)), DP.E.rosters[T].filter((p) => p.age >= 27).length]; }, T); ok(r[0] === r[1] && r[0] > 0 && r[0] <= r[2], '... opened: a row for each of them', r);
   // "New to this team?": closed, worked out when it's opened; for all 14 teams every number in it is the one its own function gives
   await go(P, 'team/' + T + '?view=roster'); r = await P.evaluate(() => { const d = document.querySelector('#tj-new'); return [d.open, d.querySelector('#t-new').innerHTML, d.offsetHeight]; }); ok(r[0] === false && r[1] === '' && r[2] > 0 && r[2] < 80, 'New to this team? is one closed line, with nothing worked out', r);
   await P.click('#tj-new summary'); await P.waitForFunction(() => document.querySelector('#t-new').children.length > 5); r = await P.evaluate(() => [...document.querySelectorAll('#t-new h3')].map((x) => x.textContent).join()); ok(/^The roster,The cap,Who is up (next|this) summer,Prospects closest to the NHL,Draft picks,Three things to do first$/.test(r), 'opened: the six parts', r);

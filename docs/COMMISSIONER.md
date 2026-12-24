@@ -50,7 +50,7 @@ The site shows the change about 10 minutes later. Money is in $ millions. Keep t
 | --- | --- |
 | `capByYear`, `capNote` | The cap per season, and the text under it on Contracts & Cap. Add the new season each year. |
 | `notice` | One line from you on top of everybody's Dashboard and Team Hub ([how](#a-notice-to-everybody)). |
-| `dates` | The league's own dates, the summer's above all: in every calendar feed and on the Weekly Calendar ([how](#the-leagues-dates)). |
+| `dates` | The league's own dates, the summer's above all: in every calendar feed and on Schedule, My week ([how](#the-leagues-dates)). |
 | `ruleChanges` | The list "What changed in the rules, and when" on Rules & Methods ([how](#a-rule-changes)). |
 | `minSalary` | The smallest salary and the smallest bid. |
 | `deadCapPct`, `deadCapContracts` | Dead cap on dropped contracts: the share of each remaining year, and which contract types leave it. |
@@ -99,8 +99,8 @@ the next refresh.
 ```
 
 (These days are made up.) With a time it is Eastern; without one it's the whole day. Each goes into every team's calendar feed and the league's within a
-few hours of the next refresh, with a reminder the day before; on the site it stands on the Weekly Calendar, and from three days before under "What needs me
-today". Change the `date` and it moves in everybody's calendar; change the `name` and it's a new event. Days that are over disappear from the site by themselves.
+few hours of the next refresh, with a reminder the day before; on the site it stands on Schedule, My week, in "The league's year" on Start Here (with "calls", "auction" or "draft"
+in its name it is the day of that step there), on the Dashboard when it is the next one, and from three days before under "What needs me today". Change the `date` and it moves in everybody's calendar; change the `name` and it's a new event. Days that are over disappear from the site by themselves.
 A date that can't be read is left out, never the others, and Commissioner Checks says which.
 
 ### A rule changes
@@ -177,8 +177,8 @@ Check those players' dates in Fantrax's transaction log before the auction. Trad
 
 ## Past seasons
 
-Nothing to do. From the last regular week on, the nightly refresh keeps the season as `raw/seasons/2026-27.json`, and closes it a week after the final. The
-Record Book then has a view "Past seasons".
+Nothing to do. From the last regular week on, the nightly refresh keeps the season as `raw/seasons/2026-27.json`, and closes it a week after the final.
+League History then has "Past seasons" in its list under Records.
 
 **The season before this site** (2025-26) can be typed in: on GitHub, **Add file** → **Create new file**, name it `raw/seasons/2025-26.json`:
 
@@ -220,7 +220,7 @@ with one sentence that names every file and setting still missing or wrong, and 
 
 The easiest way: give Claude this list and the files. By hand:
 
-1. **The new league id**, as soon as Fantrax has renewed the league (this one can change before the auction). Data & Updates shows it once
+1. **The new league id**, as soon as Fantrax has renewed the league (this one can change before the auction). Rules & Methods → Data & updates shows it once
    it exists; it's also in the league's address (`fantrax.com/fantasy/league/<ID>/home`). Put it into `fantraxLeagueId`. The site then reads
    rosters, trades and picks from the new league and keeps last season's calendar and standings until step 4.
 2. **From the auction room, before its server is switched off** (Results):
@@ -234,7 +234,7 @@ The easiest way: give Claude this list and the files. By hand:
 3. **The new folder**, `raw/2027-28/`, with
    - the contract sheet, with the auction's results on it: contracts won there are `BID` with 2027 under **Contract Signed**. With none of them the move
      stops (last season's sheet saved under the new name, or the results never pasted in). With fewer than 28, two a team, it goes on, and Commissioner Checks
-     and Data & Updates say what's missing: paste the rest in and upload the sheet again, same name;
+     and Data & updates say what's missing: paste the rest in and upload the sheet again, same name;
    - Fantrax's exports of skaters and goalies: last season's official stats and the new projections (the old file names, or
      numbered for their season: `...Skaters_Official2627.csv`, `...Skaters_Projected2728.csv`);
    - the schedule, copied from Fantrax as text: `h2h_schedule_fantrax.txt`;
@@ -258,7 +258,7 @@ steps already run on Node 24.
 
 | Job (Actions) | When | What it does |
 | --- | --- | --- |
-| **Nightly data refresh** | About 20 minutes after a game night's last final; also 05:17 and 10:17 UTC, when `config/` or `raw/` changes, and by hand | Reads Fantrax, the NHL, injuries, lines and news, rebuilds the site's data, counts the season simulation, compares the result with the sources (Data & Updates shows it) and publishes |
+| **Nightly data refresh** | About 20 minutes after a game night's last final; also 05:17 and 10:17 UTC, when `config/` or `raw/` changes, and by hand | Reads Fantrax, the NHL, injuries, lines and news, rebuilds the site's data, counts the season simulation, compares the result with the sources (Data & updates shows it) and publishes |
 | **Live scoreboard** | Runs all day in season; counts every 3 minutes while games are on | Scores the week in progress and, on game days, reads the rosters. It writes only to the branch `live-data`: leave that alone |
 | **Wake the live scoreboard** | On GitHub's timer | Starts the live scoreboard when none is running |
 | **Alerts** | Whenever GitHub starts it, about hourly in season | Phone reminders and the weekly email, never twice |
@@ -272,12 +272,12 @@ steps already run on Node 24.
 - In the offseason the live scoreboard can be switched off: **Actions** → **Wake the live scoreboard** → **⋯** → **Disable workflow**, then the same for **Live scoreboard**. Switch both on again in September.
 - The preview, https://gavinpastreich.github.io/dynasty-puck/staging/, is the branch `claude/happy-lamport-cxojhx` with the live site's data. It has a purple banner, saves its own settings and is
   rebuilt with every deploy. Going live and back: [`GO_LIVE.md`](GO_LIVE.md).
-- To follow another news site, add its RSS feed to `tools/research/feeds.json`; one that stops working is skipped and shown under Prospect Radar → News wire → Sources.
+- To follow another news site, add its RSS feed to `tools/research/feeds.json`; one that stops working is skipped and shown under Prospects → News → Sources.
 - The hand-written draft profiles (style, ceiling, notes) are in `tools/research/boards_src.py`; after an edit run `python tools/research/make_boards.py`.
 
 ## The numbers in a Google Sheet
 
-Data & Updates → "In your own Google Sheet" has a formula to copy for rosters and contracts, cap space, standings, scores, skaters, goalies,
+Rules & Methods → Data & updates → "In your own Google Sheet" has a formula to copy for rosters and contracts, cap space, standings, scores, skaters, goalies,
 values, draft picks and dead cap. Paste it into an empty cell and press "Allow access" once. Every update of the site writes the files again, and
 Google looks for new ones every hour while the sheet is open. The columns keep their order, so formulas built on them go on working; in a new season
 only the years in their names move on. They start on the day the new version goes live.

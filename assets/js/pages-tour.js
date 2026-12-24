@@ -5,57 +5,49 @@
   var DP = window.DP, U = DP.U, esc = U.esc;
   DP.pages = DP.pages || {};
 
+  // [step, its line, [[route, what it is for, 1: its own button, not the one its page opens on]]]. A page goes by its name in the menu (DP.pageName); 'pick' and 'install' are things to do
   var STEPS = [
-    ['Set up once', 'Thirty seconds and the whole site is about your team.', [
-      ['pick', '🧢', 'Pick your team', 'Top right. Every page then highlights your players, your matchup and your cap. Stored on this device only.'],
-      ['home', '🏠', 'Dashboard', 'Your week at a glance: this matchup, the to-do list (lineup, IR, pickups), news and what changed since your last visit.'],
-      ['mypage', '🛠️', 'My Page', 'Build your own page from more than 60 widgets; keep it on your phone, share the layout with a link.'],
-      ['install', '📱', 'Add it to your home screen', 'On a phone: Share → Add to Home Screen (iPhone) or ⋮ → Install app (Android). It opens like an app and keeps working offline with the last data it loaded.']
+    ['Set up once', 'A minute, and the whole site is about your team.', [
+      ['pick', 'Top right. Every page then shows your players, your matchup and your cap. Kept on this device only.'],
+      ['install', 'On a phone: Share → Add to Home Screen (iPhone) or ⋮ → Install app (Android). It opens like an app and works offline with the last numbers it loaded.'],
+      ['alerts', 'A push before every lineup lock, the calendar for your phone, or a Monday email.', 1]
     ]],
-    ['Before the Monday lock', 'Lineups lock for the whole week, so this is the one moment that counts.', [
-      ['matchup', '🥊', 'Weekly Matchup', 'Next week\'s opponent: your win chance, the categories up for grabs, and the lineup that beats this team.'],
-      ['pickup', '📥', 'Pickup Planner', 'Every free agent with games next week, added to your roster one at a time and scored against your opponent, plus who to move to make room.'],
-      ['team', '🧢', 'Team Hub', 'Your roster, the best lineup for the week (games × per-game value), the IR and cap check, and your season so far.']
+    ['Before the Monday lock', 'Lineups lock for the whole week, so this is the moment that counts.', [
+      ['home', 'What needs you today: an empty spot, a player out injured, a prospect about to graduate.'],
+      ['matchup', 'Your win chance against this opponent, the categories up for grabs, and the lineup that beats this team.'],
+      ['pickup', 'Who helps you next week, who makes room for him, and who is worth keeping for good.'],
+      ['schedule', 'Who plays on which night, how many games each NHL team has, and the weeks to plan a goalie for.']
     ]],
-    ['During the week', 'Follow along and spot the next move early.', [
-      ['feed', '📣', 'League Feed', 'Everything that happened, on one timeline: trades, moves, line changes, value swings, results. And the best pickups and drops of the season.'],
-      ['live', '📺', 'Live Scoreboard', 'Every matchup with live NHL stats, updating during games, and the odds with the rest of the week simulated.'],
-      ['form', '🔥', 'Hot & Cold', 'The last 14 days against each player\'s projection: who is running hot, who is cold, and whether it lasts.'],
-      ['lines', '🔀', 'Lines & Ice Time', 'Who moved up or down in the lineup, on the power play and in net, and who is getting more minutes.'],
-      ['fixtures', '📅', 'Season Grid', 'Every team\'s ' + ((DP.meta || {}).weeks || []).filter(function (w) { return !w.po; }).length + ' weeks on one screen: results so far and projected odds ahead.'],
-      ['injuries', '🩹', 'Injuries & Depth', 'The injury report and each NHL team\'s current lines.'],
-      ['race', '🏁', 'Playoff Race', 'What this week\'s matchups are worth, which other results help you, who can clinch or be eliminated, and what happens if the teams you pick win.'],
-      ['playoffs', '🏆', 'Playoff Picture', 'The projected bracket, and odds by round and through the season.']
+    ['During the week', 'Follow along and see the next move coming.', [
+      ['live', 'Every matchup during the games, and the odds with the rest of the week played out.'],
+      ['injuries', 'Who is hurt, who moved up a line or onto the power play, and who starts in net.'],
+      ['standings', 'The table, who to cheer for this week, and every team\'s playoff odds.'],
+      ['feed', 'Trades, pickups, line changes and results since you were last here.']
     ]],
-    ['Trading', 'From "who should I call?" to a link you can send.', [
-      ['finder', '🔎', 'Trade Finder', 'Pick a player to get or give: it searches every team for deals that work for both sides.'],
-      ['trade', '🔁', 'Trade Machine', '2 to 4 teams, players, picks and cap space: value under different lenses, category impact, cap and odds. Share the link to propose it.'],
-      ['values', '💎', 'Trade Value Chart', 'Every player and pick on one dynasty value scale.'],
-      ['deadline', '⏳', 'Trade Deadline', 'Countdown, buyers and sellers, rentals, the hometown discount, and which one player would help you most.']
+    ['Trading', 'From “who should I call?” to a link you can send.', [
+      ['finder', 'Pick a player to get or give: it looks through every team for a deal that helps both.'],
+      ['trade', 'Is it fair? Two to four teams, players, picks and cap space, and what it does to each. Send the link as your offer.'],
+      ['values', 'What every player and pick is worth, whose value moved, and what was paid in past trades.'],
+      ['luck', 'Who is running hot or cold, who is just lucky, and which young players are about to break out.'],
+      ['cats', 'What your team has too much of, what it lacks, and who fits you.'],
+      ['deadline', 'Buyers and sellers, rentals, and the one player who would help you most.']
     ]],
-    ['The long game', 'Dynasty means next season matters too.', [
-      ['cap', '💰', 'Contracts & Cap', 'Every contract, cap space by season (traded cap and IR relief included) and dead cap.'],
-      ['offseason', '📅', 'Offseason Planner', 'Your roster season by season: ELC choices, who to keep and at what price, a plan for the auction, and a place to try signings and drops.'],
-      ['picks', '🎟️', 'Draft Picks', 'Who gets the top ' + DP.yr(1) + ' picks, who owns every pick and what they are worth.'],
-      ['aging', '📉', 'Aging Curves', 'When players peak in each of our categories and how fast they decline, from ten NHL seasons, goalies included.'],
-      ['breakout', '🚀', 'Breakout Watch', 'Young players with a bigger role, promotions and production above their projection, and how often similar players broke out.'],
-      ['movers', '📈', 'Market Movers', 'Every player\'s dynasty value night by night: risers, fallers and why.'],
-      ['windows', '🪟', 'Contention Windows', 'Which teams are built for this season and which for later.']
+    ['Next season and later', 'In a dynasty league the next summers count too.', [
+      ['cap', 'Cap space three seasons out, dead cap, and what each contract is worth.'],
+      ['offseason', 'Whose deals are up, who to keep and at what price, and a plan for the auction.'],
+      ['radar', 'Every prospect ranked, when yours graduate, and who is free.'],
+      ['draft', 'Next summer\'s class, your own list, and draft day itself.'],
+      ['picks', 'Who owns every pick, and what it is worth.'],
+      ['power', 'How strong every team is, and whether it is built for this year or for later.']
     ]],
-    ['Prospects', 'Find the next star before he graduates.', [
-      ['radar', '📡', 'Prospect Radar', 'Every prospect ranked by the model, with this season\'s stats, news and a watchlist of the ones you star.'],
-      ['prospects', '🌱', 'Prospects & MNR', 'Minor-league contracts and how close each player is to graduating.'],
-      ['draft', '🎯', 'Draft Center', 'The ' + DP.yr(1) + ' class: live public rankings, risers and fallers, reports, and every team\'s picks.'],
-      ['mock', '🧪', 'Mock Draft', 'Run your own mock with availability odds for your picks.']
-    ]],
-    ['For fun', 'Bragging rights, with receipts.', [
-      ['weekly', '🗞️', 'The Weekly', 'A written preview of every matchup before the week, the recap after it. Copy either into the chat.'],
-      ['power', '⚡', 'Power Rankings', 'Every team ranked each week, with movement and a line on each, every other ranking next to it, and who has had a lucky schedule.'],
-      ['rivals', '⚔️', 'Rivalries', 'Any two teams side by side, their meetings, and who has whose number.'],
-      ['records', '📚', 'Record Book', 'The season so far as a story in pictures, for the league and for your team. Then the records: best weeks, biggest wins, streaks and badges.'],
-      ['grades', '📝', 'GM Report Cards', 'Every GM graded on results, lineup calls, pickups, trades and roster value.']
+    ['For the group chat', 'Bragging rights, with receipts.', [
+      ['weekly', 'Every matchup previewed before the week and told after it, ready to copy.'],
+      ['records', 'The season so far, the records, any two teams head to head, and a report card for every manager.'],
+      ['wjc', 'Your prospects at the World Juniors, game by game.'],
+      ['mock', 'Practice the rookie draft with your own picks.']
     ]]
   ];
+  var DO = { pick: ['🧢', 'Pick your team'], install: ['📱', 'Add it to your home screen'] };
 
   // Pages that went into another page or were put away: the name they had -> where that is now (DP.MOVED in app.js)
   var WENT = [['auction', 'Auction War Room'], ['awards', 'Awards & Wrapped'], ['outlook', 'Category Outlook'], ['draftrace', 'Draft Race'], ['elo', 'Elo & Luck'], ['usage', 'Ice Time'], ['leaders', 'Leaderboards', 1], ['adp', 'Market Check', 1],
@@ -63,7 +55,12 @@
     ['signing', 'Signing Sim'], ['tape', 'Tale of the Tape'], ['path', 'Title Path'], ['moves', 'Transactions'], ['trophies', 'Trophy Case'], ['preview', 'Weekly Preview']];
   DP.WENT = WENT;
   // (a page brought back isn't on the list; one that is a button of another page now is, by itself: DP.PAGE_WAS in app.js. Not the auction room's: the old site had none)
-  DP.tourWent = function () { return WENT.filter(function (x) { return !DP.pages[x[0]]; }).concat(Object.keys(DP.PAGE_WAS || {}).filter(function (r) { return !/^auction-/.test(r); }).map(function (r) { return [r, DP.PAGE_WAS[r]]; })); };
+  // The names are the old site's: a page it had under the start of its new name (Settings) or not at all needs no line
+  var OLD_SITE = { lines: 'Line & PP Changes' };
+  DP.tourWent = function () {
+    var now = Object.keys(DP.PAGE_WAS || {}).filter(function (r) { return !/^auction-/.test(r) && DP.pageName(r).indexOf(DP.PAGE_WAS[r]); });
+    return WENT.filter(function (x) { return !DP.pages[x[0]]; }).concat(now.map(function (r) { return [r, OLD_SITE[r] || DP.PAGE_WAS[r]]; }));
+  };
 
   // ------------------------------------------------------------ "what's different", for somebody who used the site before the new menu
   // 'newlook' on this device: { fresh: 1 } first came after the change (never told), or { at: when the note could first be
@@ -127,21 +124,22 @@
     render: function (el) {
       var me = DP.state.team;
       U.store.set('tourSeen', true); // the Dashboard's "Start here" nudge stops once the tour has been opened
-      var h = '<div class="page-head"><h1>' + DP.ui.icon('tour') + 'Start Here</h1><p class="sub">A two-minute tour: what the site does and when to use each part, in the order a week goes. Everything is optional; use what helps you.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.ui.icon('tour') + 'Start Here</h1><p class="sub">What the site answers that Fantrax doesn\'t: the league\'s year first, then each page in the order a week goes. Everything is optional; use what helps you.</p></div>';
       h += '<div class="callout info">' + (me ? 'You\'re set up as <b>' + esc(U.teamName(me)) + '</b>. Just took it over? <a href="#/team?at=tj-new">Your team on one page</a>. ' : '<b>First:</b> <button class="btn sm" data-pick>Pick your team</button> ') +
-        'Search any player, team or page with the box at the top (or press /).' + (DP.knewOld() ? ' <b>Know the site already?</b> <a href="#/tour?at=tour-went">What\'s different</a>, and <a href="#/tour?at=went-list">where each page went</a>.' : '') + '<details class="fine"><summary>Where the numbers come from</summary><p>Fantrax league data and NHL stats refresh every night (the scoreboard is live during games). Projections, values and odds are model estimates, explained on <a href="#/rules">Rules & Methods</a>.</p></details>' +
+        'Search any player, team or page with the box at the top (or press /).' + (DP.knewOld(30) ? ' <b>Know the site already?</b> <a href="#/tour?at=tour-went">What\'s different</a>, and <a href="#/tour?at=went-list">where each page went</a>.' : '') + '<details class="fine"><summary>Where the numbers come from</summary><p>Fantrax league data and NHL stats refresh every night (the scoreboard is live during games). Projections, values and odds are model estimates, explained on <a href="#/rules?view=methods">Rules & Methods</a>.</p></details>' +
         (DP.HUBS ? '<details class="fine"><summary>Getting around</summary><p>The menu (More at the bottom of a phone) has ' + DP.HUBS.length + ' sections (' + DP.HUBS.map(function (x) { return esc(x[2]); }).join(', ') + '); inside a section, the tabs across the top of the page switch between its pages.</p></details>' : '') + '</div>';
+      h += DP.leagueYearHtml ? DP.leagueYearHtml() : '';
       // on a phone step 1 is open and the others start as their name and the pages in them; the whole tour was five screens
-      h += STEPS.map(function (s) { return [s[0], s[1], s[2].filter(function (x) { return (x[0] !== 'pick' || !me) && (!DP.inSeason || DP.inSeason(x[0])); })]; }).map(function (s, i) {
+      h += STEPS.map(function (s) { return [s[0], s[1], s[2].filter(function (x) { return (x[0] !== 'pick' || !me) && (DO[x[0]] || DP.inSeason(x[0])); }).map(function (x) { return [x[0], (DO[x[0]] || [''])[0], DO[x[0]] ? DO[x[0]][1] : DP.pageName(x[0]), x[1], x[2]]; })]; }).map(function (s, i) {
         var in3 = s[2].slice(0, 3).map(function (x) { return x[2]; }).join(', ') + (s[2].length > 3 ? ' and ' + (s[2].length - 3) + ' more' : '');
         return '<div class="card tour-step"' + (i ? ' data-fold="' + esc(in3) + '"' : '') + '><h2><span class="tour-n">' + (i + 1) + '</span>' + esc(s[0]) + '</h2><div class="hint">' + esc(s[1]) + '</div><div class="tour-grid">' + s[2].map(function (x) {
-          var href = x[0] === 'pick' || x[0] === 'install' ? null : '#/' + x[0];
+          var href = DO[x[0]] ? null : '#/' + (x[4] ? x[0] : DP.pageFront(x[0]));
           var inner = '<span class="tour-ic">' + (DP.ui.icon(x[0]) || DP.ui.em(x[1])) + '</span><span><b>' + esc(x[2]) + '</b><span class="small muted">' + esc(x[3]) + '</span></span>';
           var cls = 'tour-item';
           return href ? '<a class="' + cls + '" href="' + href + '">' + inner + '</a>' : x[0] === 'pick' ? '<button class="' + cls + '" data-pick>' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>';
         }).join('') + '</div></div>';
       }).join('');
-      var went = DP.tourWent();
+      var went = DP.knewOld(30) ? DP.tourWent() : [];   // (for a month after somebody first saw the new menu; whoever never knew the old one isn't told)
       if (went.length) h += '<div class="card" id="tour-went" data-fold="Five things to know, and every page with another name or place"><h2>If you knew the site before the new menu</h2>' + fiveThings(me) +
         '<h3 id="went-list">Where did it go?</h3><div class="hint">Old links and favorites still open the right place.</div><ul class="list-plain went">' + went.map(function (x) {
           var l = DP.linkNow(x[0]), to = DP.pageInfo(U.parseHash(l).route);

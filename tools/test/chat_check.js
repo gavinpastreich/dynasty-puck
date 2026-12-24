@@ -80,8 +80,8 @@ const JUNK = /undefined|NaN|\[object|<|>|&[a-z]+;|null/;
   await link('Trade Machine', 'trade?p=' + encodeURIComponent(tr.b), '#tr-share', () => [...document.querySelectorAll('#main a.plink')].slice(0, 4).map((a) => a.textContent).concat(document.querySelector('h1').textContent));
   await link('Compare', 'compare?ids=' + tr.a + ',' + tr.b, '#c-share', () => [...document.querySelectorAll('[data-rmc]')].map((b) => b.dataset.rmc));
   { // made on "Full season", it opens on that, whatever the person who opens it looked at last
-    const on = () => page.evaluate(() => (document.querySelector('[data-span].on') || {}).textContent);
-    await go('compare?ids=' + tr.a + ',' + tr.b + '&s=rest'); await page.evaluate(() => { document.querySelector('[data-span]').click(); document.querySelector('#c-share').click(); }); const u = await last(), here = await page.evaluate(() => location.hash);
+    const on = () => page.evaluate(() => { const s = document.querySelector('#c-span'); return s && s.selectedOptions[0].text; });
+    await go('compare?ids=' + tr.a + ',' + tr.b + '&s=rest'); await page.evaluate(() => { const s = document.querySelector('#c-span'); s.value = 'full'; s.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('#c-share').click(); }); const u = await last(), here = await page.evaluate(() => location.hash);
     for (const h of [/#\/(\S+)/.exec(u)[1], here.slice(2)]) { await page.evaluate(() => DP.U.store.set('cmpSpan', 'far')); await go('rules'); await go(h); await page.waitForSelector('#c-share', { state: 'attached' }); ok(await on() === 'Full season', 'Compare: a link made on "Full season" opens on it', [await on(), h]); }
     await page.evaluate(() => DP.U.store.set('cmpSpan', ''));
   }

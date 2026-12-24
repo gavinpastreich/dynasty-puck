@@ -22,8 +22,8 @@ the auction day on one card. The sign-in page, the Rules page and a test's group
 
 The quick guide has what they need. This is how each thing works, for when somebody asks.
 
-1. **Signing in.** The commissioner sends each manager a link and the team's password. A phone or computer stays signed in for 120 days. In one room, the
-   **Board** on a TV shows the sign-in page as a QR code until the auction opens. **Add to calendar** (on the sign-in page, in the bar on top and on Contract calls)
+1. **Signing in.** The commissioner sends each manager a link and the team's password. A phone or computer stays signed in for 120 days. In one room, **Board
+   for a TV** (a button in the Room) shows the sign-in page as a QR code until the auction opens. **Add to calendar** (on the sign-in page, in the bar on top and on Contract calls)
    takes the opening time and the day the calls close; a time moved later has to be added again.
 2. **Room**: every player up, the high bid, who leads and the clock, ending soonest first (on a live evening in the order they were put up, so nothing moves
    under your thumb). Tap **Bid** for the next step, or **Max or other bid** to type one.
@@ -74,7 +74,7 @@ The quick guide has what they need. This is how each thing works, for when someb
 7. **Market**: prices against HQ's estimates so far, the money and spots left in the league, and the best players left. **Teams & cap**: every team's cap sheet.
    **Results**: who won whom, how it went, and every bid in order. **Board for a TV** (a button under the room's players): the whole auction on one screen;
    once it is over, the biggest sales and what every team won and has left.
-   Contract calls are in the menu until they're closed, Sign in & setup until you're signed in (then **My team** in the room leads there), Commissioner only for the commissioner.
+   Contract calls are in the menu until they're closed, Sign in & setup until you're signed in (then your team's name in the bar and **My team** in the room lead there), Commissioner only for the commissioner.
 8. The winning bid sets the years. The team that had a player from the trade deadline until he became a free agent pays 10% less.
 
 To learn the buttons alone: Sign in & setup → **Practice room** → **Start a practice auction**, on your own device against bots. **Back to the auction** in
@@ -185,7 +185,8 @@ start time.
 **Nominations nobody uses.** In a slow auction (clocks of two hours or more, nominations rather than turns) the Commissioner page has a closed line,
 **Nominations not used**, with how long each team has had one free. Only you see it. **Remind teams that haven't used a nomination** (under Nominations, off unless
 you switch it on) adds a button there: each team with one free for an hour or more gets one alert, at most every 12 hours. Nothing goes out by itself,
-and each team can switch these off under 🔔 Alerts. With the setting on, a team also sees its own time under Nominate.
+and each team can switch these off under 🔔 Alerts. The answer names the teams it got to and says how many it didn't (no alerts on, or this one
+switched off): write to those yourself. With the setting on, a team also sees its own time under Nominate.
 
 **Settings that don't go together** are said in yellow under the rules on the setup form as you pick them, and on the
 Commissioner page. Nothing is refused:

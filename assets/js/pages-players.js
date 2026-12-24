@@ -15,15 +15,15 @@
         ['worst', 'Toughest contracts', 'sur', false, true, 'Salary furthest above what his ' + DP.sy(0) + ' WAR is worth. Dropping a ' + U.rule('drop') + ' deal keeps ' + U.rule('dead') + ' of each remaining year on the cap.'],
         ['mnr', 'Best MNR players', 'WAR', true, false, 'MNR players cost $0 until they graduate.']];
       var first = FIRST.filter(function (x) { return x[0] === (q.first || ''); })[0] || FIRST[0];
-      var h = '<div class="page-head"><h1>' + ui.icon('players') + 'Players</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Values are model estimates.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('players') + '</h1><p class="sub">Every rostered player plus every free agent with ' + DP.sy(-1) + ' NHL games or a ' + DP.sy(0) + ' projection (' + E.P.length + ' players). Values are model estimates.</p></div>';
       // the ready-made orders: beside the views; on a phone behind the table's Filters button, in sight only while one is picked
       var phone = U.vw() <= 600, firstSel = view === 'value' ? '<label class="' + (phone ? 'small muted' : '') + (q.first ? ' tf-on' : '') + '">First <select id="pl-first">' + FIRST.map(function (x) { return '<option value="' + x[0] + '"' + (x === first ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' : '';
-      h += '<div class="controls"><div class="seg" role="group">' + [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']].map(function (v) { return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' +
+      h += '<div class="controls">' + ui.choice('pl-view', 'Show', [['value', 'Value & contract'], ['proj', DP.sy(0) + ' projection'], ['last', DP.sy(-1) + ' actual'], ['rates', 'Per-game rates']], view) +
         (phone ? '' : firstSel) + '</div>' +
         (view === 'value' && first[5] ? '<p class="small muted">' + first[5] + '</p>' : '') +
         (view === 'proj' ? '<p class="small muted">Season totals: what each player has so far plus his projected games left at his rest-of-season rates (the Final proj on his page).</p>' : view === 'rates' ? '<p class="small muted">Projected per game for the rest of the season: the preseason projection blended with what he has done so far. Players projected for fewer than ' + RATE_GP + ' games in all are left out: a rate from one game says nothing.</p>' : '') + '<div id="pl-t"></div>';
       el.innerHTML = h;
-      U.qsa('[data-view]', el).forEach(function (b) { b.addEventListener('click', function () { DP.go('players', null, { view: b.dataset.view }); }); });
+      U.qs('#pl-view', el).addEventListener('change', function (e) { DP.go('players', null, { view: e.target.value === 'value' ? undefined : e.target.value }); });
       var ownerF = { l: 'Owner', opts: [['', 'All'], ['__owned', 'Owned'], ['__fa', 'Free agents']].concat(DP.meta.gms.map(function (g) { return [g.code, g.name]; })), fn: function (p, v) { return v === '__owned' ? !!p.gm : v === '__fa' ? !p.gm : p.gm === v; } };
       if (view === 'value') {
         DP.rosterTable(U.qs('#pl-t', el), first[4] ? E.P.filter(function (p) { return p.gm && p.ct !== 'MNR'; }) : E.P, { csv: 'dynasty-puck-players.csv', extraFilters: [ownerF], sort: first[2], desc: first[3], start: first[0] === 'mnr' ? { 1: 'MNR' } : null, extra: phone ? firstSel : '' });
@@ -70,16 +70,16 @@
       // later: no games left to set a lineup for (the season is over, or for this team it is): no fit to work out, the list
       // goes by next season's projection (every fit was 0.0, with a goalie of -1.0 WAR on top)
       var S0 = me && !E.seasonOver() && DP.poStatus ? DP.poStatus(me) : null, later = E.seasonOver() || !!(S0 && S0.out);
-      var h = '<div class="page-head"><h1>' + ui.icon('fa') + 'Free-Agent Finder</h1><p class="sub">' + fas.length + ' unowned players with a ' + DP.sy(0) + ' projection' + (later ? '. ' + (E.seasonOver() ? 'The season is over' : U.teamChip(me, { b: 1 }) + ' has no games left this season') + ', so they are ranked by next season\'s projection.' : me ? ', ranked by fit for ' + U.teamChip(me, { b: 1 }) + ': the change in your expected ' + DP.sy(0) + ' category wins if you add the player (your lineup re-optimized every week, replacing whoever he bumps).' : '. Pick a team to rank them by fit.') + '</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('fa') + '</h1><p class="sub">' + fas.length + ' unowned players with a ' + DP.sy(0) + ' projection' + (later ? '. ' + (E.seasonOver() ? 'The season is over' : U.teamChip(me, { b: 1 }) + ' has no games left this season') + ', so they are ranked by next season\'s projection.' : me ? ', ranked by fit for ' + U.teamChip(me, { b: 1 }) + ': the change in your expected ' + DP.sy(0) + ' category wins if you add the player (your lineup re-optimized every week, replacing whoever he bumps).' : '. Pick a team to rank them by fit.') + '</p></div>';
       if (E.seasonOver()) h += '<div class="callout">Except for that column, the numbers here are from ' + DP.sy(0) + '. What they are likely to cost in the auction is in the <a href="#/offseason?tab=auction">Offseason Planner</a>.</div>';
-      h += '<div class="controls"><label>Fit for ' + ui.teamSelect('fa-team', me, 'No team (rank by WAR)') + '</label><span class="small muted" id="fa-status"></span>' + (me && !later && E.lockWeek() !== null ? '<a class="small" href="#/pickup">Only for next week? Pickup Planner →</a>' : '') + (DP.breakoutData && DP.loadDepthLog ? '<a class="small" id="fa-torise" href="#/fa?at=fa-rise">On the rise ↓</a>' : '') + '</div>';
+      h += '<div class="controls"><label>Fit for ' + ui.teamSelect('fa-team', me, 'No team (rank by WAR)') + '</label><span class="small muted" id="fa-status"></span>' + (DP.breakoutData && DP.loadDepthLog ? '<a class="small" id="fa-torise" href="#/fa?at=fa-rise">On the rise ↓</a>' : '') + '</div>';
       if (later) h += '<div id="fa-ctx"></div>';
       else if (me) {
         var s = DP.teamSummary()[me], order = E.CATS.map(function (c, i) { return i; }).filter(function (c) { return P.indexOf(E.CATS[c].k) < 0; }).sort(function (a, b) { return s.z[a] - s.z[b]; });
         h += '<div class="callout">Weakest categories: ' + order.slice(0, 5).map(function (c) { return '<span class="nw"><b>' + esc(E.CATS[c].l) + '</b> (' + U.ord(s.rank[c]) + ')</span>'; }).join(', ') + '. The fit already counts them.</div>' + DP.mycats.line(me, { always: true, say: 'The fit leaves them out; WAR counts all ' + E.NC + '.' }) + '<div id="fa-ctx"><div class="callout fa-wait1 muted">Working out what a category win is worth to your team…</div></div>';
       }
       // under the table (the link beside the team goes there): the first free agent is on the first screen
-      var rise = '<div class="card" id="fa-rise" data-fold="Unowned players with a bigger role or better numbers than expected"><h2>' + (E.seasonOver() ? 'Free agents who finished ' + DP.sy(0) + ' on the rise' : 'Free agents on the rise') + '</h2><div class="hint">' + (E.seasonOver() ? 'How they stood when the season ended, by the Breakout Watch signal for every age: producing above their projection, a bigger role on the depth chart, more ice time than the season before. A reason to look closer before the auction, not a forecast.' : 'The Breakout Watch signal for every age: producing above their projection, a bigger role on the depth chart, recent promotions, more ice time than last season and a hot two weeks. A reason to look closer, not a forecast.') + '</div>';
+      var rise = '<div class="card" id="fa-rise" data-fold="Unowned players with a bigger role or better numbers than expected"><h2>' + (E.seasonOver() ? 'Free agents who finished ' + DP.sy(0) + ' on the rise' : 'Free agents on the rise') + '</h2><div class="hint">' + (E.seasonOver() ? 'How they stood when the season ended, by the signal of Buy or Sell, Breakouts, for every age: producing above their projection, a bigger role on the depth chart, more ice time than the season before. A reason to look closer before the auction, not a forecast.' : 'The signal of Buy or Sell, Breakouts, for every age: producing above their projection, a bigger role on the depth chart, recent promotions, more ice time than last season and a hot two weeks. A reason to look closer, not a forecast.') + '</div>';
       h += '<div id="fa-t"></div><div id="fa-rw" class="u-mt">' + (DP.breakoutData && DP.loadDepthLog ? rise + '<p class="muted">Reading the depth charts…</p></div>' : '') + '</div>';
       el.innerHTML = h;
       // free agents on the rise: the Breakout Watch signal for every age (role, promotions, ice time, form, production)
@@ -88,7 +88,7 @@
         var B = DP.breakoutData(L, { maxAge: 99, fa: true }).filter(function (x) { return x.score > 1 && !(me === DP.state.team && DP.notes.off(x.p)); }).slice(0, 8);
         if (!B.length) { box.innerHTML = ''; if (tr) tr.remove(); return; }
         box.innerHTML = rise + '<ul class="list-plain uslist two">' +
-          B.map(function (x, i) { var d = x.p.dep || {}, io = x.io; return '<li class="' + ui.xm(i, 4) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small muted">' + esc([d.ln, d.pp ? 'PP' + d.pp : ''].filter(Boolean).join(' · ') || '–') + (io && io.dS !== null ? ' · ice ' + (io.dS >= 0 ? '+' : '-') + DP.mmss(Math.abs(io.dS)) : '') + '</span><span class="us-v num">signal <b>' + U.fmt(x.score, 1) + '</b></span></li>'; }).join('') + '</ul>' + ui.xmore(B.length, 4) + '<p class="small"><a href="' + U.hash('breakout', null, { owner: 'fa' }) + '">Breakout Watch (25 and under) →</a></p></div>';
+          B.map(function (x, i) { var d = x.p.dep || {}, io = x.io; return '<li class="' + ui.xm(i, 4) + '"><span class="us-p">' + ui.pcell(x.p, { pos: 1 }) + '</span><span class="us-o small muted">' + esc([d.ln, d.pp ? 'PP' + d.pp : ''].filter(Boolean).join(' · ') || '–') + (io && io.dS !== null ? ' · ice ' + (io.dS >= 0 ? '+' : '-') + DP.mmss(Math.abs(io.dS)) : '') + '</span><span class="us-v num">signal <b>' + U.fmt(x.score, 1) + '</b></span></li>'; }).join('') + '</ul>' + ui.xmore(B.length, 4) + '<p class="small"><a href="' + U.hash('breakout', null, { owner: 'fa' }) + '">Breakouts, 25 and under →</a></p></div>';
       });
       if (me) DP.getSim(function (sim) {
         var box = U.qs('#fa-ctx', el), c = E.contention()[me], ch = sim.filter(function (r) { return r.t === me; })[0].champ, S = DP.poStatus ? DP.poStatus(me) : null; if (!box || !c) return;
@@ -117,7 +117,7 @@
             me && !later && DP.tryLu && E.lockWeek() !== null ? { k: 'try', l: 'Try', title: 'See ' + DP.weekName(E.lockWeek()) + ' with this player in the lineup, and who makes room', cls: 'nw', v: null, f: function (p) { return DP.tryLu.link(p, me, 1); } } : null,
             me && !later ? { k: 'helps', l: 'Helps most', cls: 'fa-nw', title: 'The categories where he adds the most for your team', v: null, f: function (p) { if (!fit[p.id]) return ''; return '<span class="small">' + fit[p.id][1].map(function (x, c) { return [c, x]; }).filter(function (x) { return P.indexOf(E.CATS[x[0]].k) < 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).filter(function (x) { return x[1] > 0.05; }).map(function (x) { return esc(E.CATS[x[0]].l); }).join(', ') + '</span>'; } } : null,
             { k: 'WAR', l: 'WAR', cls: 'num', v: function (p) { return p.WAR; }, f: function (p) { return ui.warCell(p.WAR, p); } },
-            { k: 'l14', l: 'Last 14 days', cls: 'num', title: 'Last 14 days of NHL games vs his projection, in our categories (goalies: goals saved vs projected save %). Hot & Cold page.', v: function (p) { var f = DP.formOf ? DP.formOf(p) : null; return f ? (f.kind === 'S' ? f.pct : f.gsax / 10) : null; }, f: function (p) { var f = DP.formOf ? DP.formOf(p) : null; if (!f) return '<span class="faint">–</span>'; return (DP.formBadge(p) || '') + ' <span class="small">' + (f.kind === 'S' ? (f.pct === null ? '' : ui.delta(f.pct * 100, 0) + '%') : U.sgn(f.gsax, 1) + ' GSAx') + '</span>'; } },
+            { k: 'l14', l: 'Last 14 days', cls: 'num', title: 'Last 14 days of NHL games vs his projection, in our categories (goalies: goals saved vs projected save %). Buy or Sell, Hot & cold.', v: function (p) { var f = DP.formOf ? DP.formOf(p) : null; return f ? (f.kind === 'S' ? f.pct : f.gsax / 10) : null; }, f: function (p) { var f = DP.formOf ? DP.formOf(p) : null; if (!f) return '<span class="faint">–</span>'; return (DP.formBadge(p) || '') + ' <span class="small">' + (f.kind === 'S' ? (f.pct === null ? '' : ui.delta(f.pct * 100, 0) + '%') : U.sgn(f.gsax, 1) + ' GSAx') + '</span>'; } },
             // season totals are expected values (82.2 games, 14.28 goals): shown whole, sorted on the exact figure
             { k: 'gp', l: 'Proj GP', cls: 'num', v: function (p) { return p.projGP; }, f: function (p) { return U.fmt(p.projGP, 0); } },
             { k: 'g', l: 'G', cls: 'num', v: function (p) { return p.G ? DP.finProj(p, 1) : DP.finProj(p, 2); }, f: function (p) { return U.fmt(p.G ? DP.finProj(p, 1) : DP.finProj(p, 2), 0); }, title: 'Projected season total: goals so far plus the rest of the season (goalies: wins)' },
@@ -167,7 +167,7 @@
       var E = DP.E;
       var ids = (hsh.q.ids ? hsh.q.ids.split(',') : DP.cmp).filter(function (id) { return E.byId[id]; }).slice(0, 4);
       var ps = ids.map(function (id) { return E.byId[id]; });
-      var h = '<div class="page-head"><h1>' + ui.icon('compare') + 'Compare players</h1><p class="sub">Up to four players side by side. Add from any player card (＋ Compare) or search here.</p></div>';
+      var h = '<div class="page-head"><h1>' + DP.pageHead('compare') + '</h1><p class="sub">Up to four players side by side. Add from any player card (＋ Compare) or search here.</p></div>';
       h += '<div class="controls"><label>Add player <input type="search" id="c-q" placeholder="Type a name…" list="c-list" aria-label="Add player to compare"></label><datalist id="c-list">' + E.P.slice().sort(U.by(function (p) { return p.WAR; }, true)).slice(0, 900).map(function (p) { return '<option value="' + esc(p.n) + '">'; }).join('') + '</datalist>' +
         '<button class="btn sm ghost" id="c-clear">Clear</button>' + (ps.length ? '<button class="btn sm" id="c-share">' + ui.icon('link') + 'Copy link</button>' : '') + '</div>';
       // one tap instead of typing: who you looked at last and who you watch; with somebody in the list, players like the first
@@ -205,7 +205,7 @@
         if (p.G && (i === 2 || i === 3)) return p.r ? (i === 2 ? p.r.gaa : p.r.sv) : null;   // his rates from here on
         return typeof all === 'number' ? all - (Y ? Y[i] || 0 : 0) : null;
       };
-      if (SP.length) h += '<tr class="cmp-span"><td colspan="' + (ps.length + 1) + '"><div class="seg" role="group" aria-label="The categories below cover">' + SP.map(function (x) { return '<button type="button" data-span="' + x[0] + '" class="' + (x === S1 ? 'on' : '') + '" aria-pressed="' + (x === S1) + '">' + x[1] + '</button>'; }).join('') + '</div></td></tr>' + row('Games' + tag, function (p) { return p.p26 || p.ytd ? Math.round(cat(p, 0) || 0) : null; }, 'max');
+      if (SP.length) h += '<tr class="cmp-span"><td colspan="' + (ps.length + 1) + '">' + ui.choice('c-span', 'Categories over', SP.map(function (x) { return [x[0], x[1]]; }), S1[0]) + '</td></tr>' + row('Games' + tag, function (p) { return p.p26 || p.ytd ? Math.round(cat(p, 0) || 0) : null; }, 'max');
       if (skaters) {
         ['Pt-D', 'G', 'A', 'PIM', 'SOG', 'STP', 'Hit', 'Blk', 'Tk', 'Cor'].forEach(function (l, j) {
           var i = j + 1; if (i === 1 && !ps.some(function (p) { return p.D; })) return;   // defensemen's points: only with one here
@@ -227,9 +227,7 @@
         if (!have.length) { box.innerHTML = '<p class="small muted">No value history for these players (unowned players with next to no value aren\'t tracked).</p>'; return; }
         box.innerHTML = C.lines(V.dates.map(function (d) { return U.date(new Date(d + 'T12:00:00Z')).replace(/,.*/, ''); }), have.map(function (p) { return { name: p.n, values: V.p[p.id].v, color: C.SERIES[ps.indexOf(p)], dots: false }; }), { height: 220, width: C.full(), zero: false, maxLabels: 8, title: 'Dynasty value by night' });
       });
-      U.qsa('[data-span]', el).forEach(function (b) { b.addEventListener('click', function () {
-        U.store.set('cmpSpan', b.dataset.span); U.setQuery({ s: b.dataset.span }); DP.render(); var n = U.qs('[data-span="' + b.dataset.span + '"]'); if (n) n.focus({ preventScroll: true });
-      }); });
+      var sp = U.qs('#c-span', el); if (sp) sp.addEventListener('change', function () { U.store.set('cmpSpan', sp.value); U.setQuery({ s: sp.value }); DP.render(); var n = U.qs('#c-span'); if (n) n.focus({ preventScroll: true }); });
       wire();
       function wire() {
         var inp = U.qs('#c-q', el), did = '';
