@@ -316,6 +316,47 @@ model that released all ten would have been wrong about what nine of the ten tea
   release him. The Cap page calls these players "Borderline", not "Sign ELC".
 - One summer and 17 players is little. Look again after next summer.
 
+## 11. The playoff and title odds were too sure
+
+**In plain words.** The season simulation plays the rest of the season many times. In each one every team is a bit better or worse than
+its projection, for the whole season: trades and pickups still to come, long injuries, players who surprise. HQ let that be about 3.5%.
+It is 6% now. Teams near the line move toward 50%, the favorites for the title give a little back. The odds of a single matchup don't change.
+
+**Why it was missed in section 8.** The practice teams there kept the same players all season. Ours don't: over eight weeks, moves alone
+change what a team can expect by about 0.6 categories a week. With moves of that size in the practice leagues (set on our rosters, not on the odds), 6%
+came out best whichever season was left out, and it then beat 3.5% on who finishes ahead of whom in all six left-out seasons.
+
+| Odds of a playoff spot, six seasons of practice leagues (10,920 chances) | Said 12, 30, 50, 70, 88, 99%: what happened | Finishes inside the middle 80% |
+|---|---|---|
+| 3.5% (before) | 19, 34, 50, 68, 84, 97% | 72% |
+| **6% (now)** | **15, 29, 48, 71, 88, 98%** | **82%** |
+
+On our own 12 weeks, which had no part in the choice, 6% was better too: the error in who finishes ahead of whom went from 0.157 to
+0.151 (better by 0.001 to 0.012), a place in the top 8 after week 12 from 0.142 to 0.135 (0.018 better to 0.002 worse: 14 teams are few).
+
+**The 14 teams** (20,000 simulated seasons before and after, %):
+
+| | Playoffs | Title |
+|---|---|---|
+| mcianfrani | 100.0 → 100.0 | 16.5 → 15.9 |
+| South Philly Gravy | 99.9 → 99.6 | 18.6 → 17.5 |
+| nebsnave | 99.6 → 98.6 | 10.4 → 10.7 |
+| TommyG1095 | 98.6 → 96.9 | 10.6 → 10.8 |
+| Upper Darby Rats | 98.4 → 96.5 | 15.2 → 14.8 |
+| Cake Eaters | 97.5 → 95.2 | 12.5 → 12.3 |
+| Kalamazoo Kangaroo | 90.1 → 86.8 | 3.3 → 3.7 |
+| Book Hockey HC | 80.2 → 77.5 | 8.4 → 8.0 |
+| Wags8210 | 33.9 → 41.7 | 4.5 → 6.1 |
+| Beginner's Luck | 1.4 → 4.3 | 0.0 → 0.1 |
+| Worcester Gators | 0.4 → 1.8 | 0.0 → 0.1 |
+| Milwaukee Musketeers | 0.1 → 1.0 | 0.0 → 0.0 |
+| Colganites | 0.0 → 0.0 | 0.0 → 0.0 |
+| Bethesda Bullies | 0.0 → 0.0 | 0.0 → 0.0 |
+
+- One size for the whole season is as good as one that shrinks with the weeks left.
+- Our own weeks alone would ask for even more (10%), but two teams make most of that. Look again when the regular season is over.
+- Scripts: `tools/research/practice_leagues.py`, `tools/research/season_sure.py`. Numbers: `docs/BUILD_NOTES.md`, "How sure the season odds are".
+
 ## When this goes live
 
 1. Merge, then let the nightly build run: it redoes the projections, the season simulation, Market Movers and the Prospect

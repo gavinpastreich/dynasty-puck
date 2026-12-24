@@ -474,7 +474,7 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 | Model change: a rookie's preseason projection counts for less (second round, 7) | Tested, better this season and in the two before; Porter Martone's value 28.5 to 20.1, Cole Hutson's 71.6 to 78.1 | The owner's yes; staging shows it only after it is live, because staging uses the live site's data | Yes, with the rest |
 | Model change: shutouts are counted (9 in `docs/wip/model-changes.md`) | Tested, better on five past seasons; goalies are worth a little less (Oettinger 19.9 to 16.9), nobody's chance to win moves | The owner's yes | Yes, with the rest |
 | Model change: a prospect who isn't worth his entry-level deal counts as 0, not less (10) | 44 fringe players go from a little below 0 to 0 | The owner's yes | Yes, with the rest |
-| Model change: the playoff and title odds are less sure (11) | Tested, better on six seasons of practice leagues and on our own 12 weeks. **This changes numbers:** the odds of the teams near the line move toward 50% (@@); no matchup's odds move | The owner's yes | Yes, with the rest |
+| Model change: the playoff and title odds are less sure (11) | Tested, better on six seasons of practice leagues and on our own 12 weeks. **This changes numbers:** the odds of the teams near the line move toward 50% (Kalamazoo Kangaroo 90% to 87%, Wags8210 34% to 42%); no matchup's odds move | The owner's yes | Yes, with the rest |
 
 ## Only the owner can do these
 
