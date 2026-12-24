@@ -613,7 +613,7 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
-- **Dec 24, 15:57** *The owner's message:* the World Juniors card may go live (done, 16:02: tested on the live code, pushed, looked at there); can staging be reviewed today and maybe go live today (yes: no NHL games until the 26th, no lock until
+- **Dec 24, 15:57** *The owner's message:* the World Juniors card may go live (done at 15:47: tested on the live code, pushed, looked at there); can staging be reviewed today and maybe go live today (yes: no NHL games until the 26th, no lock until
   Monday, so today and tomorrow are the best two days); and can the auction run on GitHub alone (a list of options, section 32). So staging gets only small, tested fixes from now on.
 - **Dec 24, 14:40** *The auction room was read once more by fresh eyes: nothing left that should stop a test night.* Four faults found and fixed, one in the rules: a team could lose a player at the same price to
   somebody with an equal, later maximum by taking its own off. Random tapping ended without a finding, every errand in the room works by ear on a phone, 576 more made-up auctions were played again without a difference (910 so far),
