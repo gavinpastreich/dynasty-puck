@@ -496,11 +496,11 @@ it goes live on **Wednesday, December 30**. Lineups lock on Monday the 28th, so 
 
 | Piece | Where it stands | What it still needs | Suggestion |
 |---|---|---|---|
-| Nine-hub menu | On staging for weeks, every page tested | A look from the owner; old links keep working | Yes |
+| Eight-part menu, joined pages with one row of buttons | On staging, every page tested | A look from the owner; old links keep working | Yes |
 | One look, less text, phone polish, faster pages (3.1, 3.6-3.9, 5.9, 5.10) | On staging, tested in Chrome's, Safari's and Firefox's engines | A look from the owner | Yes |
 | "What needs me today", quick view, jump anywhere (3.2-3.4) | On staging, tested | A look from the owner | Yes |
 | Settings, undo, your own tags and notes (9.1, 9.2, 9.4, 9.7) | On staging, tested | A look from the owner | Yes |
-| Fewer pages: 69 in the live site's menu, 50 in the new one (section 8); side by side in `docs/BEFORE_AND_AFTER.pdf` | On staging, tested | The owner's yes or no per page (`docs/STAGING_REVIEW.md`, staging branch) | With the new menu |
+| Fewer pages: 69 in the live site's menu, 30 in the new one (sections 8 and 30.4) | On staging, tested | The owner's yes or no per page (`docs/STAGING_REVIEW.md`, staging branch) | With the new menu |
 | The numbers in a Google Sheet (29.1) | Built and tested; the files exist only from the switch on | One try in a real sheet the day it's live | With the rest |
 | Playoff race (4.2) | On staging | A look from the owner | Yes |
 | Why a player's value moved (4.5) | Built and tested; shows nothing until it is live and one nightly has run | A look the morning after | With the rest |
