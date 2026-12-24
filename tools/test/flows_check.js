@@ -309,7 +309,7 @@ if (PART) (async () => {
   ok(await page.evaluate(() => { const E = DP.E, wi = E.lockWeek(), t = DP.state.team, X = DP.scoutData(t, wi), pct = DP.U.pct(DP.bestOdds(wi, t).win), tile = document.querySelector('#main .stats .stat').innerText; return tile.indexOf(pct) >= 0 && (!X.oddsFix || document.querySelector('#m-alt').innerText.indexOf(DP.U.pct(X.odds.win)) >= 0); }), 'weekly matchup: one headline chance (both best lineups), the others under it');
   // text at twice the size on a phone (a font size set on the page, not the browser's own setting: a11y_check.js has that one)
   await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await page.waitForTimeout(300);
-  const big = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, Math.max(...[...document.querySelectorAll('#main .probrow > *')].map((x) => Math.round(x.getBoundingClientRect().right))), Math.min(...[...document.querySelectorAll('#main .probbar')].map((x) => Math.round(x.getBoundingClientRect().width)))]);
+  const big = await page.evaluate(() => [document.documentElement.scrollWidth - document.documentElement.clientWidth, Math.max(...[...document.querySelectorAll('#main .probrow > *')].map((x) => Math.round(x.getBoundingClientRect().right))), Math.min(...[...document.querySelectorAll('#main .probbar')].map((x) => Math.round(x.getBoundingClientRect().width)))]);
   ok(big[0] <= 0 && big[1] <= 390 && big[2] >= 24, 'weekly matchup: with text at 200% every category fits the phone, its bar too (' + big + ')');
   await go('mypage', 1500); await page.evaluate(() => { for (let d = document.querySelector('.mp-tabs').parentElement; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true; });
   const mps = await page.evaluate(() => [...document.querySelectorAll('.mp-tabs select')].map((x) => Math.round(x.getBoundingClientRect().right))); ok(mps.length === 4 && Math.max(...mps) <= 390, 'my page: at that size the four lists for the phone\'s tab bar are on the screen too (' + mps + ')');
@@ -705,7 +705,7 @@ if (PART) (async () => {
   ok(await pp.evaluate(() => document.querySelector('#nav').classList.contains('open') && !!document.querySelector('#nav a[href="#/windows"]')), 'phone: a hub opens inside the menu');
   await pp.tap('#nav a[href="#/windows"]'); await pp.waitForTimeout(2500);
   ok(await pp.evaluate(() => location.hash === '#/windows' && !document.querySelector('#nav').classList.contains('open')), 'phone: nav link navigates and closes the menu');
-  ok(await pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 2), 'phone: no sideways scroll on Windows'); // clientWidth: an emulated phone's innerWidth grows with the page
+  ok(await pp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 2), 'phone: no sideways scroll on Windows'); // clientWidth: an emulated phone's document.documentElement.clientWidth grows with the page
   // tables that scroll sideways can be reached from the keyboard (tabindex, role=region, named after their card)
   await pp.goto(URL + 'aging'); await pp.waitForTimeout(2500);
   await pp.evaluate(() => document.querySelectorAll('#main .card[data-fold]:not(.fo) .fold-b').forEach((b) => b.click())); await pp.waitForTimeout(600);   // a card closed on a phone has nothing to scroll yet
@@ -788,7 +788,7 @@ if (PART) (async () => {
     ok(/Live Scoreboard/.test(await res('score')) && /Free Agents/.test(await res('waiv')), 'search: finds pages by what people call them');
     // the phone's keyboard put away (the box loses focus, the list stays to pick from): nothing hangs off the screen
     await res('mc'); await np.evaluate(() => document.querySelector('#gsearch').blur()); await np.waitForTimeout(200);
-    const gr = await np.evaluate(() => { const b = document.querySelector('#gresults'), r = b.getBoundingClientRect(); return { open: b.classList.contains('open'), l: Math.round(r.left), r: Math.round(r.right), w: window.innerWidth, page: document.documentElement.scrollWidth }; });
+    const gr = await np.evaluate(() => { const b = document.querySelector('#gresults'), r = b.getBoundingClientRect(); return { open: b.classList.contains('open'), l: Math.round(r.left), r: Math.round(r.right), w: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }; });
     ok(gr.open && gr.l >= 0 && gr.r <= gr.w && gr.page <= gr.w, 'phone search: the list stays on screen when the keyboard is put away ' + JSON.stringify(gr));
     await np.evaluate(() => { location.hash = '#/cap'; }); await np.waitForTimeout(700);
     ok(await np.evaluate(() => !document.querySelector('#gresults').classList.contains('open')), 'search: the list closes when the page changes');

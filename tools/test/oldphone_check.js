@@ -26,7 +26,7 @@ function looks() {
     if (e.closest('svg, .sr-only, .tog') || !e.getClientRects().length) return;
     const s = getComputedStyle(e), r = e.getClientRects()[0], o = { t: (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30), c: s.color, bg: s.backgroundImage !== 'none' ? 1 : alpha(s.backgroundColor), b: '' };
     ['Top', 'Left', 'Bottom'].forEach((k) => { if (s['border' + k + 'Style'] !== 'none' && parseFloat(s['border' + k + 'Width'])) o.b += (s['border' + k + 'Color'] === s.color ? 'text' : 'own') + ' '; });
-    if (/^(A|BUTTON|SELECT|INPUT)$/.test(e.tagName) && !e.disabled && r.width && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth) { const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!h || e.closest('.top, .famtabs, .tabbar') || !h.closest('.top, .famtabs, .tabbar')) { o.hit = h && (e.contains(h) || h.contains(e)) ? 1 : 0; o.over = h ? h.tagName + ' ' + (h.getAttribute('class') || h.id) : ''; } }   // (what the page scrolls under is no cover)
+    if (/^(A|BUTTON|SELECT|INPUT)$/.test(e.tagName) && !e.disabled && r.width && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= document.documentElement.clientWidth) { const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!h || e.closest('.top, .famtabs, .tabbar') || !h.closest('.top, .famtabs, .tabbar')) { o.hit = h && (e.contains(h) || h.contains(e)) ? 1 : 0; o.over = h ? h.tagName + ' ' + (h.getAttribute('class') || h.id) : ''; } }   // (what the page scrolls under is no cover)
     out[at(e)] = o;
   });
   return { all: out };
