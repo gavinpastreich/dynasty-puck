@@ -679,6 +679,13 @@ try:
         t, gm = j["teams"]["AAA"]["tot"], ((j["live"] or {}).get("games") or [{}])[0]
         ok((t["G"], t["STP"], t["Cor"], t["W"]) == (goals, stp, cor, 1) and bool(gm.get("box")) == bool(box_) and (goals == 3 or total(t, **thruA)), f"{url} answers {str(junk)[:60]}: {t}, {gm}")
         feed.update(everything)
+    feed["/boxscore"] = dict(BOX, playerByGameStats={"awayTeam": {"forwards": [{"playerId": 101, "toi": "01:00"}, {"playerId": 108, "toi": None}], "goalies": [{"playerId": 201, "toi": "01:00"}]}})
+    j = SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet)["teams"]["AAA"]["tot"]
+    ok(total(j, **dict(thruA, STP=4, Cor=8, SGP=5, GGP=3, GTOI=120)), f"a boxscore with nothing but ice time: a game each, no numbers ({j})")
+    feed.update(everything)
+    fx_down.append(1)
+    ok(SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet)["teams"] == {} == SB.scoreboard(WEEKS, WHO.get, CORM, T2, None, now=thu, log=quiet, cache={})["teams"], "no lineups from anywhere: no teams, and no crash")
+    fx_down.clear()
     feed["/score/"] = {"games": [{k: v for k, v in nhl_game().items() if k not in ("clock", "periodDescriptor")}]}
     ok(SB.live_day(dt.date(2026, 12, 17), None, thu)["games"][0]["note"] == "P1", "a game without its clock or period")
     # Cor of the night is only as good as its worst game, in whichever order they come
@@ -828,6 +835,14 @@ try:
         os.remove(os.path.join(tmp, "days_12.json"))
         fx_down.append(1)
         ok(total(days(utc(2026, 12, 23, 15))["days"]["2026-12-17"]["BBB"], G=1, PtD=0, GA2=2, SOG=3, STP=1, Cor=-4, SGP=1, GA=2, SA=9, GGP=1, GTOI=20), "by hand: without Fantrax, the days come from the lineups in the week's record")
+        ok([file("days_12.json")["days"][d]["AAA"]["PtD"] for d in ("2026-12-14", "2026-12-15", "2026-12-18")] == [2, 1, 1], "... which has no lineup slots: a defenseman's points are Pt-D")
+        # a file from before Cor was counted from play-by-play is made once more, however old; a week's record from then says "model" while it can't be
+        d = file("days_12.json"); del d["cor"]; json.dump(d, open(os.path.join(tmp, "days_12.json"), "w"))
+        ok(days(utc(2027, 1, 20, 15))["cor"] == "pbp" == file("days_12.json")["cor"], "by hand: an old file without counted Cor is counted once more")
+        r = file(); del r["cor"]; json.dump(r, open(os.path.join(tmp, "week_12.json"), "w"))
+        SB.API.OFFLINE = True
+        ok(hist(utc(2026, 12, 26, 15))[0]["cor"] == "model", "by hand: an old record says how its Cor was made")
+        SB.API.OFFLINE = False
         fx_down.clear()
         # a day the NHL didn't answer for is asked for again once the week is closed; the others aren't
         d = file("days_12.json")

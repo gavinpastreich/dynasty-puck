@@ -3693,6 +3693,9 @@ What they found, fixed at the cause:
   Pick them: `--list` writes every bug it can think of, `--only=FILE` plants the lines you kept. A server stopped dead leaves no coverage, so every check
   in `--checks` is tried. Which check a hole belongs in: who may do what `check_auction_security.js`, disks, restarts and restores `check_auction_crash.js`,
   what teams are told `check_auction_alerts.js`, the rest `check_auction_server.js`.
+- `python tools/test/mutate_py.py scoreboard|fantrax|build` does it to the live scoreboard, the Fantrax sync and the data build (same options), with no
+  network at all: 1 to 5 seconds a bug, so a whole function or file is quick (`--n=0`). Holes go into the "by hand" parts of `check_live.py` (a made-up week,
+  its feeds also down or answering nonsense), `check_fantrax.py` (snapshot, sync, contracts, caps, picks, trades) and `check_avail.py`.
 - A survivor is a hole only if somebody could see the difference. For a hole, work the answer out a second way (by hand, or by trying every
   possibility) on made-up data, not from the engine's own functions: checks of the kind "the sum equals the engine's parts" let most of them through.
 - That is what the "by hand" blocks at the end of `check_trade.js` and `check_auction_core.js` are. They swap settings, rosters or the schedule for made-up
