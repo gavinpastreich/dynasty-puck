@@ -404,6 +404,10 @@ PARTS.jump = async (open) => {
   // its word is whole on a narrower phone and with larger text too (a shorter one, or only the magnifier; which one is up to the font)
   const vp = page.viewportSize(), words = []; for (const [w, t] of [[390, ''], [360, ''], [360, 'xl'], [320, 'xl']]) {
     await page.setViewportSize({ width: w, height: 844 }); await page.evaluate((t) => { document.documentElement.dataset.text = t; }, t); await page.waitForTimeout(250);
+    // (and it looks as in a plain text box: a search box kept a place for its × while empty, over the word's last letters)
+    const box = page.locator('#gsearch'), shot = await box.screenshot(); await page.evaluate(() => { document.querySelector('#gsearch').type = 'text'; }); const plain = await box.screenshot(); await page.evaluate(() => { document.querySelector('#gsearch').type = 'search'; }); 
+    const off = await page.evaluate(async (two) => { const D = []; for (const b of two) { const m = new Image(); m.src = 'data:image/png;base64,' + b; await m.decode(); const c = document.createElement('canvas'); c.width = m.width; c.height = m.height; const x = c.getContext('2d'); x.drawImage(m, 0, 0); D.push(x.getImageData(0, 0, m.width, m.height).data); } return D[0].length === D[1].length ? D[0].filter((v, i) => Math.abs(v - D[1][i]) > 40).length : -1; }, [shot.toString('base64'), plain.toString('base64')]);
+    ok(off === 0, `jump: nothing covers the word in the box at ${w} px ${t}`, off);
     // (typed into the box, the same word would have to be scrolled if it didn't fit)
     words.push(await page.evaluate(() => { const i = document.querySelector('#gsearch'); i.type = 'text'; i.value = i.placeholder; const r = [i.placeholder, i.clientWidth - i.scrollWidth]; i.value = ''; i.type = 'search'; return r; }));
   }
