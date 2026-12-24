@@ -599,6 +599,10 @@ any source that refuses automated reading.
 
 Newest first: date and time (UTC), what was finished, what is in progress, what comes next.
 
+- **Dec 24, 13:11** *The work summary is six pages now* (it was 57); the history is in docs/WORK_LOG.md. A fresh reviewer reads everything that changed on the site since yesterday evening and found one that mattered: "What
+  needs me today" was missing on the published Dashboard for five teams, because it used code that comes a moment later. Fixed, and `check_names.js` now reads the whole first page for such calls. GitHub marked nine of twelve parts
+  red, for three reasons: a check's made-up trade stood beside the league's real one, two phone rows were one line too long in GitHub's wider font, and a slow Safari engine. All three are fixed. 334 made-up auctions with new dice were played
+  again by the second set of rules: no difference. Next: this round to staging, then the trade advice (nobody offers away a player he got this week), the auction room by random taps and by ear, and the speed on a quiet machine.
 - **Dec 24, 12:49** *What a trade does to a lineup.* The Schedule page, and "today" on the Dashboard, marked next week's starters as this week's after a trade; both go by the lineup that locked now (live site too). A lineup
   a trade leaves with 14 forwards for 12 spots is said on the Dashboard, the Team Hub, the commissioner's checks and in the lock reminder. New on staging as well: a lean for a team on the edge, whom to sell before the
   deadline, nobody sent to a fourth IR slot, and the main ways through the site by ear. Every check passes here. The commissioner's PDF was rebuilt, and the morning report on the live branch is from 6:37 AM Central.

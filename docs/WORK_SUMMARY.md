@@ -1,11 +1,11 @@
 # Work summary: Dynasty Puck HQ
 
-**Period:** Sep 26 – Dec 24, 2026. **Last updated:** Dec 24, 2026, 12:51 UTC. **Commits:** 481 on the live site and 1821 more only on
+**Period:** Sep 26 – Dec 24, 2026. **Last updated:** Dec 24, 2026, 13:11 UTC. **Commits:** 482 on the live site and 1821 more only on
 staging, listed in [the work log](WORK_LOG.md).
 
 ## Morning report: Thursday, December 24
 
-*Last updated at 6:51 AM Central. The run is still going.*
+*Last updated at 7:11 AM Central. The run is still going.*
 
 **One answer needed before December 26:** may the "Yesterday at the World Juniors" card go on the live site? It shows what each team's
 prospects did the day before, from December 27 to January 6. It's tested, and I'd say yes: answer "Yes to the World Juniors card". Everything else can wait.

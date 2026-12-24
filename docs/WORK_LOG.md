@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 24, 2026, 12:51 UTC.
+**Last updated:** Dec 24, 2026, 13:11 UTC.
 
 ## The live site, step by step
 
@@ -2191,7 +2191,7 @@ Staging only, 996:
 
 ### Thu Dec 24, 2026
 
-Live site (`main`), 18:
+Live site (`main`), 19:
 
 - Work summary and plan: December 23, evening
 - Morning message: a prospect near graduation is news when he has played, not every day
@@ -2211,6 +2211,7 @@ Live site (`main`), 18:
 - Weekly Calendar and "Today": a locked week shows the lineup that locked
 - Two nightly checks: a lineup a trade left too long, and a day without games
 - Work summary and the commissioner's PDF, December 24, 6:40 AM Central
+- Work summary: six pages instead of 57; the history and the commit list are in WORK_LOG.md
 
 Staging only, 617:
 
