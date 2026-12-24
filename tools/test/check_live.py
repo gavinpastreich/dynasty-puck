@@ -49,7 +49,7 @@ def game(st, start_min=0):
     return {"id": 1, "a": "EDM", "h": "CGY", "st": st, "start": (T0 + dt.timedelta(minutes=start_min)).isoformat().replace("+00:00", "Z")}
 
 
-PASSES = []   # the fake time of each pass of the last run
+PASSES, ENDS = [], []   # the fake time of each pass of the last run; what every run ended with (anything but 0 is a failed job on GitHub)
 
 
 def run(states, env=None, budget=5.3 * 3600, every=180):
@@ -79,7 +79,7 @@ def run(states, env=None, budget=5.3 * 3600, every=180):
     SB.next_puck_drop = lambda sc, now: next((dt.datetime.fromisoformat(g["start"].replace("Z", "+00:00")) for g in ((sc or {}).get("live") or {}).get("games") or [] if g["st"] == "pre"), None)
     time.time, time.sleep = clock.time, clock.sleep
     try:
-        SB.session(None, None, every=every, budget=budget, horizon=9 * 3600, log=lines.append)
+        ENDS.append(SB.session(None, None, every=every, budget=budget, horizon=9 * 3600, log=lines.append))
     finally:
         SB._published, SB.scoreboard, SB.redispatch, SB.now_utc, SB.next_puck_drop, time.time, time.sleep = real
         for k, v in saved.items():
@@ -156,6 +156,7 @@ try:
             calls, lines, el = run(states, budget=5 * 3600)
             r = [c[1] / 60 for c in calls if c[0] == "refresh-data.yml" and (at_min or 0) > c[1] / 60]
             ok(len(r) == want and all(30 <= at_min - x <= 40 for x in r), f"trade deadline in {at_min} minutes, {what}: {want} refresh before it ({r})")
+            ok(len(PASSES) <= (104 if states[0][1][0]["st"] == "live" else 14), f"trade deadline in {at_min} minutes, {what}: no extra passes for it ({len(PASSES)})")
 finally:
     DE.minutes_left = real_left
 
@@ -168,6 +169,12 @@ r = [c[1] / 60 for c in calls if c[0] == "refresh-data.yml"]
 ok(len(r) == 1 and 6 + 20 <= r[0] <= 6 + 21 and len(PASSES) < 20, f"the next game is hours away: the refresh 20 minutes after the last one, then half-hour naps ({r}, {len(PASSES)} passes)")
 calls, lines, el = run([(D, [game("pre", 75)])], budget=80 * 60)
 ok(PASSES[:4] == [0, 1800, 3600, 71 * 60], f"waiting for a puck drop: a look every half hour, and there four minutes before it ({PASSES[:4]})")
+
+calls, lines, el = run([(D, [game("live")])] * 2 + [("2026-12-11", [game("pre", 8 * 60)])] * 4 + [("2026-12-11", [])])
+ok(len([c for c in calls if c[0] == "refresh-data.yml"]) == 1 and el < 3 * 3600, f"refreshed while it waited, then nothing left to wait for: not a second refresh ({calls})")
+calls, lines, el = run([(D, [game("live")])] * 2 + [None] * 15 + [(D, [game("live")])], budget=2 * 3600)
+ok(not [c for c in calls if c[0] == "refresh-data.yml"], f"45 minutes of failed passes in the middle of a game: the night isn't over ({calls})")
+ok(set(ENDS) == {0}, f"every run ends well ({ENDS})")
 
 # 11. plan(): poll while live, wait before a puck drop, done when the next game is far off.
 real_npd = SB.next_puck_drop
@@ -462,11 +469,26 @@ with tempfile.TemporaryDirectory() as tmp:
            and read()["at"] == "2026-12-18T13:00:00Z", "fx refresh: standings failed -> the last ones, with their own time")
         ok(read()["picks"] == {"rounds": ["2027-1"], "moved": [[2027, 1, "t3", "t5"]]} and read()["picksAt"] == at0, "... and the picks the same way")
         ok(SB.fx_refresh(path, SNAP, NOW + dt.timedelta(minutes=75), fetch=no_st(league(extra=moved))) is True and read()["standingsAt"] == at0, "... and that time stays through a second failure")
+        ok(read()["picksAt"] == at0, "... the picks' too")
+        SB.FX_STAND.clear()   # another run of the job: only the file knows them
+        ok(SB.fx_refresh(path, SNAP, NOW + dt.timedelta(minutes=80), fetch=no_st()) is True and read()["standingsAt"] == at0 and len(read()["standings"]) == 14, "... and through the next run of the job")
         os.remove(path)   # a failed publish removes the file
         ok(SB.fx_refresh(path, SNAP, NOW + dt.timedelta(minutes=90), fetch=no_st()) is True and read()["standingsAt"] == at0 and read()["standings"], "... and when the file was removed in between")
         won = [dict(x, points="101-80-5") for x in STAND]
         ok(SB.fx_refresh(path, SNAP, NOW + dt.timedelta(minutes=105), fetch=lambda ep: won if ep.startswith("getStandings") else league()) is True
            and "standingsAt" not in read() and read()["standings"][0]["points"] == "101-80-5", "fx refresh: standings read again -> the new ones")
+        ok(SB.fx_refresh(path, dict(SNAP, teams=TEAMS), NOW, fetch=lambda ep: nine() if ep.startswith("getTeamRosters") else fake(ep), log=lines.append) is False, "fx refresh: teams of ours missing: the last file stays")
+        os.remove(path); SB.FX_STAND.clear()
+        ok(SB.fx_refresh(path, SNAP, NOW, fetch=no_st()) is True and read()["standings"] is None and "standingsAt" not in read() and "picks" not in read(), "fx refresh: standings and picks never read yet: the rosters go out without them")
+        no = lambda ep: (_ for _ in ()).throw(AssertionError("Fantrax asked"))
+        said, was = [], FX.LEAGUE_SERVER
+        SB.API.OFFLINE = True
+        r = [SB.fx_refresh(path, SNAP, NOW, fetch=no, log=said.append)]
+        SB.API.OFFLINE, FX.LEAGUE_SERVER = False, "https://league.example.com"
+        r.append(SB.fx_refresh(path, SNAP, NOW, fetch=no, log=said.append))
+        FX.LEAGUE_SERVER = was
+        r.append(SB.fx_refresh(path, dict(SNAP, source="league-server"), NOW, fetch=no, log=said.append))
+        ok(r == [False] * 3 and not said, f"fx refresh: Fantrax isn't asked offline or for a league on its own server ({said})")
     finally:
         FX.API_KEY, SB.API.OFFLINE = real_key, real_off
 
@@ -494,6 +516,23 @@ with tempfile.TemporaryDirectory() as tmp:
     pubs = open(log_pub).read().count("x") if os.path.exists(log_pub) else 0
     ok(refreshed[:4] == [0, 900, 1800, 2700], f"fx refresh every 15 minutes, not every pass ({refreshed[:6]})")
     ok(pubs == 2, f"published twice: the first pass (scores + rosters) and the 3rd roster read; not on unchanged passes ({pubs})")
+
+# 14b. ... and when the scores change, the rosters or not; a publish that failed is tried again on the next pass, changed or not
+for fails_at, want in ((None, ["1", "2", "3"]), (2, ["1", "2", "2", "3"])):
+    with tempfile.TemporaryDirectory() as tmp:
+        out, log_pub = os.path.join(tmp, "score.json"), os.path.join(tmp, "published.txt")
+        clock, goals = Clock(), [0]
+        real = (SB._published, SB.scoreboard, SB.redispatch, SB.now_utc, SB.next_puck_drop, SB.fx_refresh, time.time, time.sleep)
+        SB._published = lambda: ({"weeks": [], "corModel": [1]}, {}, SNAP)
+        # a goal on the 1st, 3rd and 6th pass
+        SB.scoreboard = lambda *a, **k: goals.__setitem__(0, goals[0] + 1) or {"week": 1 + (goals[0] > 2) + (goals[0] > 5), "teams": {}, "live": {"date": D, "games": [game("live")]}}
+        SB.redispatch, SB.fx_refresh = (lambda log=print, wf=None: True), (lambda *a, **k: False)
+        SB.now_utc, SB.next_puck_drop, time.time, time.sleep = clock.now, (lambda sc, now: None), clock.time, clock.sleep
+        try:
+            SB.session(out, f"sed 's/.*week.:\\([0-9]\\).*/\\1/' {out} >> {log_pub}; echo >> {log_pub}; [ $(grep -c . {log_pub}) -ne {fails_at or 0} ]", every=180, budget=1800, horizon=9 * 3600, log=lambda m: None)
+        finally:
+            SB._published, SB.scoreboard, SB.redispatch, SB.now_utc, SB.next_puck_drop, SB.fx_refresh, time.time, time.sleep = real
+        ok(open(log_pub).read().split() == want, f"published on every change of the scores, again after a failure ({open(log_pub).read().split()})")
 
 # 15. A failed publish when only the rosters changed removes only fx.json: score.json stays, so a following pass that
 # can't score still publishes it (with the old code it went missing from live-data until the next scored change)
@@ -646,6 +685,12 @@ try:
     ok(gk[201] == {"gp": 2, "gs": 2, "w": 1, "ga": 5, "sa": 50, "sho": 0, "gaa": 9.9, "sv": 0.5, "svs": 46, "toi": 119, "team": "NJD"}, f"by hand: two games of one goalie ({gk[201]})")
     ok({x[3] for x in reads} == {0.02} and len(reads) == 5, f"by hand: four skater reports and one of goalies, at most half an hour old ({reads})")
 
+    bare = SB.skater_rows({7: {"playerId": 7, "gamesPlayed": 1, "goals": 1, "assists": 0, "points": 1, "penaltyMinutes": 0, "shots": 2}}, {}, {7: {"satTotal": None}}, {7: {"timeOnIce": None}})[7]
+    ok(bare == {"gp": 1, "g": 1, "a": 0, "pts": 1, "pim": 0, "sog": 2, "stp": 0, "hit": 0, "blk": 0, "tk": 0, "gv": 0, "sat": 0, "satf": 0, "sata": 0, "pp": 0, "shtoi": 0, "toi": 0, "team": None, "pos": None}, f"a skater with nothing but the goals report ({bare})")
+    ok(SB.goalie_rows([{"playerId": 8, "gamesPlayed": 1, "wins": 0, "goalsAgainst": 0, "shotsAgainst": 0, "shutouts": 0, "goalsAgainstAverage": None, "savePct": None, "timeOnIce": None}])[8]["toi"] == 0, "a goalie without ice time")
+    ok([SB._sec(x) for x in ("12:05", "61:30", "00:00", None, "", "--")] == [725, 3690, 0, 0, 0, 0], "ice time in seconds, 0 when it can't be read")
+    ok(SB.team_totals([("f1", "F")], WHO.get, {101: dict(sk[101], g=0)}, {}, lambda h: 1 / 3)[0] == {"tot": dict({k: 0 for k in SB.TOT_KEYS}, A=2, GA2=2, PIM=2, SOG=5, STP=3, Hit=2, Blk=3, Tk=3, Cor=0.33, SGP=2), "pl": {"*f1*": [2, 0, 2, 2, 5, 3, 2, 3, 3, 0.3]}, "active": ["*f1*"]}, "a modeled Cor is rounded")
+
     # Thursday 8:30 PM Eastern: three days done, one game on
     thu, cache = utc(2026, 12, 18, 1, 30), {}
     gets.clear()
@@ -668,6 +713,7 @@ try:
     fx_down.append(1)
     ok(SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet, cache=cache)["teams"] == sc["teams"], "... so Fantrax going down later in the night changes nothing")
     fx_down.clear()
+    ok(SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet, cache={"kept": {"n": 12, "v": {"AAA": [("d3", None)]}}})["teams"] == sc["teams"], "... and Fantrax's own lineups go before the ones the last run kept")
     # any of the feeds without what it should have: no crash, the finished days stay, and what did come is counted
     thruA = dict(G=2, A=4, PtD=2, GA2=8, PIM=6, SOG=8, STP=3, Hit=5, Blk=7, Tk=4, Cor=5, SGP=4, W=1, GA=5, SA=50, GGP=2, GTOI=119, SVx=1)
     everything = dict(feed)
@@ -677,7 +723,7 @@ try:
         feed[url] = junk
         j = SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet)
         t, gm = j["teams"]["AAA"]["tot"], ((j["live"] or {}).get("games") or [{}])[0]
-        ok((t["G"], t["STP"], t["Cor"], t["W"]) == (goals, stp, cor, 1) and bool(gm.get("box")) == bool(box_) and (goals == 3 or total(t, **thruA)), f"{url} answers {str(junk)[:60]}: {t}, {gm}")
+        ok((t["G"], t["STP"], t["Cor"], t["W"]) == (goals, stp, cor, 1) and bool(gm.get("box")) == bool(box_) and bool(gm) == (url != "/score/") and (goals == 3 or total(t, **thruA)), f"{url} answers {str(junk)[:60]}: {t}, {gm}")
         feed.update(everything)
     feed["/boxscore"] = dict(BOX, playerByGameStats={"awayTeam": {"forwards": [{"playerId": 101, "toi": "01:00"}, {"playerId": 108, "toi": None}], "goalies": [{"playerId": 201, "toi": "01:00"}]}})
     j = SB.scoreboard(WEEKS, WHO.get, CORM, T2, {}, now=thu, log=quiet)["teams"]["AAA"]["tot"]
@@ -694,7 +740,8 @@ try:
         SB.PC.game_cor = lambda gid, *a, bad=bad, **k: None if gid == bad else ("shifts", {101: 3, 104: -2, 108: 1})
         ok(SB.live_day(dt.date(2026, 12, 17), None, thu)["cor"] is False, "Cor missing for one of tonight's games: said so")
     # regular season or playoffs (other rules for overtime), and the HTML report only when the shift charts are thin
-    asked = []
+    asked, html_age = [], []
+    SB.PC._text = lambda url, key, max_age_days=None: html_age.append(max_age_days) or ""
     SB.PC.game_cor = lambda gid, pbp, rows, html, regular=True: asked.append((len(rows), html, regular)) or ("shifts", {})
     for g_type, where, shifts in ((2, "/play-by-play", 40), (3, "/play-by-play", 41), (3, "/boxscore", 0)):
         feed.update(everything)
@@ -704,6 +751,7 @@ try:
         feed["shiftcharts"] = {"data": [{"typeCode": 517}] * shifts + [{"typeCode": 505}] * 9}
         SB.live_game(9)
     ok(asked == [(49, "", True), (50, None, False), (9, "", False)], f"Cor: playoffs known from either feed; the HTML report when there are 40 shifts or fewer ({asked})")
+    ok(html_age == [0, 0], "... and that is never read from a saved copy either")
     SB.PC.game_cor = lambda gid, pbp, rows, html, regular=True: ("shifts", {101: 3, 104: -2, 108: 1})
     feed.update(everything)
     # the goalies listed for tonight go with the live part; a finished game's lines are kept, one whose lines didn't come isn't
@@ -771,7 +819,7 @@ try:
         h = hist(utc(2026, 12, 22, 15))
         ok(h[0]["teams"]["AAA"]["Hit"] == 7 and h[0]["final"] is False, "by hand: a stat correction on Tuesday")
         h = hist(utc(2026, 12, 23, 15))
-        ok(h[0]["final"] is True and h[0]["teams"]["AAA"]["Hit"] == 7 and file()["final"] is True, "by hand: final on Wednesday, three days after it ended")
+        ok(h[0]["final"] is True and total(h[0]["teams"]["AAA"], **dict(week, Hit=7)) and file()["final"] is True and "lineups" not in file(), "by hand: final on Wednesday, three days after it ended, from Fantrax's own lineups")
         reads.clear()
         DAYS["2026-12-16"][101] = was
         ok(hist(utc(2026, 12, 24, 15)) == h and not reads, "by hand: and then it stays, without asking the NHL again")
@@ -843,6 +891,12 @@ try:
         SB.API.OFFLINE = True
         ok(hist(utc(2026, 12, 26, 15))[0]["cor"] == "model", "by hand: an old record says how its Cor was made")
         SB.API.OFFLINE = False
+        ok(hist(utc(2026, 12, 26, 15))[0]["cor"] == "pbp" == file()["cor"], "... and is counted once more")
+        with tempfile.TemporaryDirectory() as t2:   # no lineups from anywhere: no days, and the NHL isn't asked
+            fx_down.append(1)
+            reads.clear()
+            ok(SB.week_days(WEEKS[1], WHO.get, CORM, T2, None, raw_dir=t2, now=utc(2026, 12, 23, 15), log=quiet) is None and not reads and not os.listdir(t2), "by hand: a week without lineups has no days")
+            fx_down.clear()
         fx_down.clear()
         # a day the NHL didn't answer for is asked for again once the week is closed; the others aren't
         d = file("days_12.json")
