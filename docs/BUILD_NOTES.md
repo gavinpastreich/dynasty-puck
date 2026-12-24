@@ -5151,3 +5151,22 @@ in every run. It prints the number when it passes too: GitHub's machine had neve
 
 Tried and left: dividing by a "cold" piece of work, fresh code read and run once like a first load, in the hope that machines differ less in it. Its readings spread as much as the present unit's or more (30 loads each).
 Nothing to gain: the first date written in Eastern time costs 15 ms (the browser loads its time zones), and whoever is first pays it. What is left is `E.init`, which every page needs.
+
+## Less on each page: a league veteran's read (2026-12-24, staging)
+
+Somebody who knows dynasty leagues read the whole site as two of the teams and listed what was too much. What stands where now:
+
+- **Weekly Matchup**: one chance to win up front, both best lineups. The chances with other lineups are worked out when their line is opened (`DP.scoutMore`, `DP.scoutOdds`), so the
+  page doesn't run those simulations by itself. Try a lineup shows "To beat them" only against the lineup they have set: it is chosen against that one, and against their best
+  it could read lower than the site's own pick.
+- **Playoff odds**: "Settled" and "Points that guarantee a place" are off (under Columns) until a week in which the math can settle something for anybody: `DP.firstSettle`
+  (pages-race.js), the earliest week if one team wins everything and the others nothing. Never a typed week.
+- **Graduation**: the prospects with no NHL games in sight (`E.graduation` says "not projected") are a line under the table; All under Status has their rows.
+- **Free Agents**, both pages: the season WAR is under Columns. It measures against a replacement player's whole season, so the best pickup of the week read -1.8.
+- **Signing Sim**: the list has the free agents with a projection; the others by name.
+- **Rules & methods**: the 68 chapters in nine groups (`MGROUPS` in pages-about.js). A chapter keeps its number as its address (`rules?view=methods&at=m-16`), the number isn't shown, and
+  "section 16" in a text becomes that chapter's name and a link. `DP.methodOf(route, query)` is the chapter of a page: the "methods" link at its foot. A new chapter goes into a group,
+  or it ends up in the last one; a new page into `MOF`.
+- **Texts for the chat**: a line a team (`DP.powerChat`), two a matchup (`DP.weekPreview`): who is favored and the one thing that matters most. The page has the rest.
+- **Dashboard of a team that is out of it** (playoff odds under 1%): where its two best picks of the next draft are expected (`DP.picksTile`, "1.02" = round 1, 2nd pick) in place of the odds. Draft Picks
+  shows the same numbers.
