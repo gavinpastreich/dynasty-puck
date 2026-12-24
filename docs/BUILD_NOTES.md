@@ -4856,3 +4856,11 @@ Three cards that answer a question other pages only raised. None of them has a n
   than his ELC reads "Sign ELC, a close call": every cap number counts him as signed, and "Borderline" said something else.
 - **Team Hub**: the odds chart in "Season so far" is gone (the Playoff Picture has it). New at the end of Roster, closed: what age does to the team's players of 27 and older (`DP.agingCard()`, `#tj-age`),
   the same rows as on Aging Curves (`DP.agingVets()`), fetched when it is opened.
+
+## Guides as PDFs: when a build stops (2026-12-24)
+
+- Every guide's build ends in `tools/guide/pdf.js`. It writes nothing and stops with an error when text, a picture or a box on a page (`section.page`) reaches below the top of
+  the page's foot line (`.foot`) or past its right edge, or when a picture didn't load. It names the page, how far, and what. Cut words or crop a picture; the type size stays.
+- An SVG made by `DP.qr()` has no `xmlns`, so it shows inline but not as `<img src>`. The commissioner's PDF puts it in the page.
+- The PDF for the commissioner counts its questions from 1. The number in `AUCTION_DECISIONS.md` is `data-decision` in `auction_commissioner.html`, and that document's second column has the
+  PDF's number: `check_docs.js` compares the two lists.

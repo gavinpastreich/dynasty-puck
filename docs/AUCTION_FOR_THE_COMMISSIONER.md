@@ -35,3 +35,8 @@ After a change to the auction room or its rules, ask Claude to run this, or do i
 It does every step of pages 2 and 3 on a phone-size screen, takes the pictures on the way, and stops if a step no longer works as written. The words are in
 `tools/guide/auction_commissioner.html`; the clocks, prices and dates come from the room's own settings. To try the steps at both sizes on the published test site, without making a PDF:
 `node tools/guide/shoot_commissioner.js /tmp/shots --url=https://gavinpastreich.github.io/dynasty-puck/staging/`
+
+It also stops, and writes no PDF, when a page's text or picture runs into its last line or a picture is missing (`tools/guide/pdf.js`, the same for every guide).
+
+"Does it count right?" on page 1 has its numbers from `node tools/test/check_auction_referee.js --count 200 --seed 20261224` (222 auctions, 100,632 moves, about 3 minutes). Run it again after a
+change to the auction's rules, and put the new numbers in `auction_commissioner.html`.
