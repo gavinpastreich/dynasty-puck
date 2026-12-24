@@ -37,6 +37,13 @@ for (const me of list) {
   }
 }
 ok(nPro > 0 && nCon > 0, 'reasons on both sides', [nPro, nCon]);
+// "theirs for years", said to a team that builds for later: signed past next season, in the minors, or rights to sign him again. From the
+// contract as it is on file (Luke Evangelista, one more season and then the auction, was "24 and theirs for years"). Every young player
+{ const C0 = E.contention, t = list[0], at = () => ({ tier: 'out' }), u = { g0: 0, total: 1 }; E.contention = () => Object.fromEntries(E.teams.map((x) => [x, { tier: 'out', po: 0, k: [1, 1], at }])); let yes = 0, no = 0;
+  try { E.P.filter((p) => p.gm && p.gm !== t && p.age && U.ageNow(p) < DP.HOLD_AGE).forEach((p) => {
+    const say = DP.fitSay(t, [p], [], u).pro.some((s) => /for years/.test(s)), y = (p.c && p.c.y) || [], k = y.filter((v) => typeof v === 'number').length, held = p.ct === 'MNR' || k > 2 || (/^RFA/.test(y[k] || '') && !!E.nextDecision(p));
+    if (say) yes++; else no++; ok(!say || held, `${p.n}: theirs for years`, y); ok(say || p.ct !== 'MNR', `${p.n}, in the minors: theirs for years`); }); } finally { E.contention = C0; }
+  ok(yes > 20 && no > 0, 'some are, some aren\'t', [yes, no]); }
 // what a team paid: on made-up trades. A haul (this season, 1.5 times him and a first-round pick's worth) counts until it is last season's
 { const me = list[0]; DP.state.team = me; const T0 = DP.league.trades, by = (a, b) => E.dvWith(b, L) - E.dvWith(a, L);
   const p = E.rosters[me].filter((q) => q.r && U.ageNow(q) >= 27 && E.dvWith(q, L) > 1).sort(by)[3] || E.rosters[me].filter((q) => q.r && U.ageNow(q) >= 27).sort(by)[0], from = E.teams.find((t) => t !== me), big = E.rosters[from].filter((q) => q.r).sort(by).slice(0, 2), day = (k) => new Date(Date.parse(U.today()) - k * 864e5).toISOString().slice(0, 10);

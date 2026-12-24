@@ -19,6 +19,10 @@
     return 1 + E.rosters[t].filter(function (q) { return q !== p && q.r && q.slot === p.slot && !out[q.id] && q.WAR > p.WAR && !(lw !== null && E.injuredOut(q, lw + 1)); }).length;
   }
 
+  // his team's past next season as well: a minors contract, signed that far, or its to sign again when the contract ends (a 24-year-old whose
+  // contract runs one more season and then goes back to the auction was "theirs for years")
+  function years(p) { var d = DP.E.nextDecision(p); return p.ct === 'MNR' || typeof (p.cy || [])[2] === 'number' || !!d && d.why !== 'age'; }
+
   DP.fitSay = function (t, gets, gives, u) {
     var own = t === DP.state.team, they = own ? 'you' : 'they', their = own ? 'your' : 'their', them = own ? 'you' : 'them', E = DP.E, late = E.nextOnly(), y = late && E.YEARS[1] ? 1 : 0, C = E.contention()[t].at(y), pro = [], con = [], rank = DP.teamSummary()[t].rank, lw = E.lockWeek();
     // (somebody still in the minors, or projected for next to nothing, is no reason for this season either way)
@@ -37,7 +41,7 @@
       if (hurt.length) pro.push(hurt.length === 1 ? esc(hurt[0].n) + ' is out' : hurt.length + ' of ' + their + ' ' + ALL[main.slot] + ' are out');
     }
     // 3. what the team is playing for
-    var old = gets.length && gets.every(function (p) { return p.age && U.ageNow(p) >= 28; }), kid = gets.filter(DP.HOLD_AGE ? function (p) { return p.age && U.ageNow(p) < DP.HOLD_AGE && !DP.pendingUFA(p); } : Boolean)[0];
+    var old = gets.length && gets.every(function (p) { return p.age && U.ageNow(p) >= 28; }), kid = gets.filter(DP.HOLD_AGE ? function (p) { return p.age && U.ageNow(p) < DP.HOLD_AGE && !DP.pendingUFA(p) && years(p); } : Boolean)[0];
     if (C.tier === 'contender') { if (!late && u.g0 >= 0.3) pro.push('In the title race, so this season counts most for ' + them); }
     else if (C.tier === 'bubble') { if (!late && u.g0 >= 0.3) pro.push('Fighting for a playoff spot (' + DP.poPct(E.contention()[t].po, 0) + ')'); }
     else if (C.tier === 'out') { if (kid) pro.push('Building for later, and ' + (gets.length > 1 ? esc(kid.n) : 'he') + ' is ' + Math.floor(U.ageNow(kid)) + ' and ' + (own ? 'yours' : 'theirs') + ' for years'); else if (old) con.push('Not contending: ' + (gets.length > 1 ? 'they are ' + gets.map(function (p) { return Math.floor(U.ageNow(p)); }).join(' and ') : 'he is ' + Math.floor(U.ageNow(gets[0]))) + ', and most of what ' + (gets.length > 1 ? 'they give' : 'he gives') + ' comes too early for ' + them); }
