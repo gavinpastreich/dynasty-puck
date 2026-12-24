@@ -1311,6 +1311,19 @@ details.card.fold[open] > summary::after { transform: translateY(-20%) rotate(22
   .fold-b { display: block; position: absolute; inset: 0; z-index: 1; background: none; border: 0; border-radius: inherit; }
   .card[data-fold].fo > :is(h2, h3:first-child) .fold-b { bottom: auto; height: 48px; }
 }
+/* the same on a computer for a card that is good to know and seldom needed (class fold-w) */
+@media screen and (min-width: 701px) {
+  .card.fold-w[data-fold] { position: relative; }
+  .card.fold-w[data-fold] > :is(h2, h3:first-child) { margin: 0; padding-right: 34px; flex-wrap: nowrap; }
+  .card.fold-w[data-fold] > :is(h2, h3:first-child)::after { content: ''; position: absolute; right: 18px; top: 20px; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .card.fold-w[data-fold].fo > :is(h2, h3:first-child)::after { top: 25px; transform: rotate(225deg); }
+  .card.fold-w[data-fold].fo > :is(h2, h3:first-child) { margin-bottom: 8px; }
+  .card.fold-w[data-fold]:not(.fo) { min-height: 0; } .card.fold-w[data-fold]:not(.fo) > :not(h2, h3:first-child) { display: none !important; }
+  .card.fold-w[data-fold]:not(.fo)::after { content: attr(data-fold); display: block; margin-top: 3px; padding-right: 34px; color: var(--muted); font-size: var(--fs-sm); }
+  .card.fold-w.flush[data-fold]:not(.fo)::after { padding: 0 48px var(--s-4) var(--s-4); }
+  .card.fold-w > * > .fold-b { display: block; position: absolute; inset: 0; z-index: 1; background: none; border: 0; border-radius: inherit; }
+  .card.fold-w[data-fold].fo > :is(h2, h3:first-child) .fold-b { bottom: auto; height: 48px; }
+}
 details.card.flush.fold > summary { padding: 14px 48px 14px 16px; }
 details.card.fold[open] > summary { margin-bottom: 8px; }
 details.fold-in { margin-top: 8px; }

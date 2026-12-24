@@ -341,6 +341,12 @@
   // cols: [{k, l, v(row)->sort value, f(row)->html, cls, title, csv(row), ph: next to the name on a phone, off: starts hidden,
   // lead: the name column when it isn't the first one}]. k is how a manager's own choice of columns finds the column again
   // (tables.js): keep it when a column's heading or place changes. o.variant: for a place that shows tables with different columns
+  // the one trade button on a player: yours opens what he could bring (Trade Finder), anybody else's the Trade Machine with him in the deal,
+  // which has the way to offers that suit both teams
+  DP.tradeBtn = function (p, cls) {
+    if (!p.gm) return '';
+    return '<a class="' + (cls || 'btn') + '" href="' + (p.gm === DP.state.team ? U.hash('finder', null, { mode: 'give', p: p.id }) : U.hash('trade', null, { p: p.id })) + '">' + ui.icon('swap') + 'Trade</a>';
+  };
   ui.table = function (el, o) {
     // somebody is typing in its search box, or on a heading, while it is drawn again: they stay there (unless it is off the screen)
     var fm = el._table && DP.focusMark ? DP.focusMark(el) : null, fr = fm && document.activeElement.getBoundingClientRect();

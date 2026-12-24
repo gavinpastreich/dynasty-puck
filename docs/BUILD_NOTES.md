@@ -5565,3 +5565,13 @@ are built, and each person picks one: at the bottom of any card ("Another look f
   shades (from 67%, from 34%, below), with the number beside each bar, so the color is never the only sign.
 - The banner takes his club's two colors from `PAINT.PRESETS` (as the color schemes do) and writes in white or dark, whichever reaches 4.6:1 on both of its parts.
 - `tools/test/cards_check.js`: eleven kinds of players in six looks, phone and computer: the same facts and buttons, the bars counted again, 32 clubs, text at 200%.
+
+## Trade pages: one button, two cards shut, deals nobody wants out of the way (December 24, 2026)
+
+- **`DP.tradeBtn(p, cls)` (ui.js)** is the one "Trade" button on a player, in the quick view, on his page and in the Prospects list: your own
+  player opens the Trade Finder with what he could bring, anybody else's the Trade Machine with him in the deal. A deal with one player coming
+  and nothing going back has a link to the Trade Finder's offers for him (`.tr-one`). The search box still takes "trade for" and "trade away".
+- **`fold-w`** on a card with `data-fold`: it starts shut on a computer too, not only on a phone. In the Trade Machine: "Impact by team" and
+  "How this league values things".
+- **Trade away and Acquire** leave out the deals that are worse for both teams as the page rounds them (`worse()`), with "Show the rest" under
+  the list. When every deal is like that they're all shown, with the warning that was there before.
